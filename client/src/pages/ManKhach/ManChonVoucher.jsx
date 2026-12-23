@@ -4,6 +4,7 @@
  * Chỉ vẽ: chạm gửi lên qua onCham(id); dang = id đang chờ máy chủ trả lời; bao = lời máy chủ từ chối (dải vàng).
  * MANKHACH-3 (demo bản 4, chủ quán 23.12): không thẻ voucher (khách lẻ / khách chưa có voucher) → giỏ NGANG: trái danh sách món; phải tổng, "được N điểm"
  * (số máy chủ — chỉ có khi chắc đúng), gợi ý ăn kèm (chỉ XEM, không nút) + thông điệp từ nội dung `nd`. Chào tên + hạng khi máy chủ gửi (không SĐT / số dư).
+ * Có thẻ voucher: giữ bố cục QUET-2, thêm hạng cạnh tên + cùng khối gợi ý / thông điệp (KhoiKem — một chỗ vẽ cho hai bố cục).
  */
 import { useState } from 'react';
 
@@ -28,6 +29,22 @@ function DongMon({ cv }) {
 
 const DongDiem = ({ diem }) => (diem > 0 ? <div className="mk-diem">{`★ Đơn này bạn được ${diem} điểm`}</div> : null);
 
+/** Gợi ý ăn kèm (chỉ xem) + thông điệp — dùng chung hai bố cục. */
+function KhoiKem({ nd }) {
+  const goiY = nd?.goi_y || [];
+  return (
+    <>
+      {goiY.length > 0 && (
+        <section className="mk-kem">
+          <div className="mk-kem-tieu-de">{nd.tieu_de_goi_y}</div>
+          {goiY.map((m, i) => <MonKem key={i} m={m} />)}
+        </section>
+      )}
+      {nd?.thong_diep && <div className="mk-thong-diep">{nd.thong_diep}</div>}
+    </>
+  );
+}
+
 /** Một món gợi ý: ảnh lỗi / chưa có ảnh → chữ cái đầu (như ô Thực đơn lúc rảnh). */
 function MonKem({ m }) {
   const [hong, setHong] = useState(false);
@@ -42,25 +59,19 @@ function MonKem({ m }) {
 
 /** MANKHACH-3: giỏ khi không có thẻ voucher — bố cục ngang của demo bản 4. */
 function GioNgang({ cv, nd }) {
-  const goiY = nd?.goi_y || [];
   return (
     <div className="mk-don-khung">
-      <header className="mk-dau">
-        <span className="mk-dau-ten">Tứ Quý Đường</span>
-        {cv.ten_khach && <span className="mk-chao">{`Chào ${cv.ten_khach}`}{cv.hang_khach && <span className="mk-hang">{`hạng ${cv.hang_khach}`}</span>}</span>}
-      </header>
+      {cv.ten_khach && (
+        <header className="mk-dau">
+          <span className="mk-chao">{`Chào ${cv.ten_khach}`}{cv.hang_khach && <span className="mk-hang">{`hạng ${cv.hang_khach}`}</span>}</span>
+        </header>
+      )}
       <div className="mk-don">
         <div className="mk-ds"><DongMon cv={cv} /></div>
         <div className="mk-ben">
-          {cv.tong != null && <div className="mk-dong mk-dong-tong"><span>Tạm tính</span><span className="mk-tien">{vnd(cv.tong)}</span></div>}
+          {cv.tong != null && <div className="mk-dong mk-dong-tong"><span>Tổng cộng</span><span className="mk-tien">{vnd(cv.tong)}</span></div>}
           <DongDiem diem={cv.diem} />
-          {goiY.length > 0 && (
-            <section className="mk-kem">
-              <div className="mk-kem-tieu-de">{nd.tieu_de_goi_y}</div>
-              {goiY.map((m, i) => <MonKem key={i} m={m} />)}
-            </section>
-          )}
-          {nd?.thong_diep && <div className="mk-thong-diep">{nd.thong_diep}</div>}
+          <KhoiKem nd={nd} />
         </div>
       </div>
     </div>
@@ -92,10 +103,11 @@ export default function ManChonVoucher({ cv, nd = null, onCham, dang = null, bao
         </div>
       </div>
       <div className="mk-ds">
-        {cv.ten_khach && <div className="mk-vua mk-mo">Khách: {cv.ten_khach}</div>}
+        {cv.ten_khach && <div className="mk-vua mk-mo">Khách: {cv.ten_khach}{cv.hang_khach && ` · hạng ${cv.hang_khach}`}</div>}
         <DongMon cv={cv} />
         {cv.tong != null && <div className="mk-dong mk-dong-tong"><span>Tạm tính sau giảm</span><span className="mk-tien">{vnd(cv.tong)}</span></div>}
         <DongDiem diem={cv.diem} />
+        <KhoiKem nd={nd} />
       </div>
     </div>
   );

@@ -284,7 +284,8 @@ async function trangThai(quayId) {
 }
 
 /** "Cảm ơn": số đã nhận (tiền mặt = số đã tròn — LAM-TRON-1), số trừ tài khoản (SAU chốt — Q3), khách đưa / trả lại / tiền thừa của ĐƠN đã ghi.
- * Tiền thừa vãng lai: số + giờ hết hạn của mã bill (CÙNG hàm tờ bill), KHÔNG bao giờ mã. */
+ * Tiền thừa vãng lai: số + giờ hết hạn của mã bill (CÙNG hàm tờ bill), KHÔNG mã (MANKHACH-3 C2 a). Khách lẻ không tiền thừa: mã nhận điểm (+ url QR) khi bill
+ * có ô mã còn hạn. Khách thành viên: điểm ĐÃ cộng. */
 async function dungCamOn(p) {
   const c = { so_tien: tienMatThu(p), tru_tai_khoan: p.giu_vi + p.giu_vi_me };
   const o = p.order_id ? await queryOne('SELECT * FROM pos_orders WHERE id = ?', [p.order_id]) : null;
@@ -300,7 +301,7 @@ async function dungCamOn(p) {
   if (m?.ma && (m.diem > 0 || m.uu_dai)) {   // CÙNG điều kiện ô mã trên bill (client/src/utils/hoaDon.js) khi không có tiền thừa
     const diaChi = (await caiDat('man_khach_dia_chi_app') || '').trim().replace(/\/+$/, '');
     c.nhan_diem = { ma: m.ma, het_han_chu: gioHetChu(m.het_han_luc),
-      ...(diaChi && await batTrungCaiDat('man_khach_qr_cam_on') ? { url: `${diaChi}/?ma=${encodeURIComponent(m.ma)}` } : {}) };
+      ...(diaChi && await batTrungCaiDat('man_khach_qr_cam_on') ? { url: `${diaChi}${diaChi.includes('?') ? '&' : '/?'}ma=${encodeURIComponent(m.ma)}` } : {}) };
   }
   return c;
 }
@@ -467,7 +468,8 @@ function kiemCaiDat(settings) {
   }
   if ('man_khach_goi_y' in settings) {
     const ds = docJson(String(settings.man_khach_goi_y ?? ''));
-    if (!Array.isArray(ds) || ds.length > GOI_Y_TOI_DA) return `Gợi ý ăn kèm tối đa ${GOI_Y_TOI_DA} món`;
+    if (!Array.isArray(ds)) return 'Gợi ý ăn kèm phải là danh sách món';
+    if (ds.length > GOI_Y_TOI_DA) return `Gợi ý ăn kèm tối đa ${GOI_Y_TOI_DA} món`;
     if (ds.some((x) => typeof x !== 'string' || !x || x.length > MA_MON_TOI_DA)) return 'Gợi ý ăn kèm có món không hợp lệ';
     if (new Set(ds).size !== ds.length) return 'Gợi ý ăn kèm có món bị trùng';
   }

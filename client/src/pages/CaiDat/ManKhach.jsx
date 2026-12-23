@@ -14,7 +14,7 @@ import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
 import { kiemGiay } from '../../components/kiemCaiDat.js';
 import { useAuth } from '../../contexts/AuthContext';
-import { kiemMuc, lamSach, maAnhBiXoa, GOI_Y_TOI_DA, themGoiY, boGoiY, doiChoGoiY, locMonChon } from './manKhachDanhSach';
+import { kiemMuc, lamSach, maAnhBiXoa, GOI_Y_TOI_DA, themGoiY, boGoiY, doiChoGoiY, locMonChon, monHienDuoc } from './manKhachDanhSach';
 
 const LOAI = { menu: 'Thực đơn (giá, hết hàng tự cập nhật)', flash: 'Giờ vàng (chỉ hiện khi đang chạy)', qr_app: 'QR tải App / tích điểm', chu: 'Chữ giới thiệu', anh: 'Ảnh (hiện trọn ảnh)', video: 'Video YouTube (luôn tắt tiếng)' };
 const MAC_DINH = [{ loai: 'menu', bat: true, giay: 15 }, { loai: 'flash', bat: true, giay: 10 }, { loai: 'qr_app', bat: true, giay: 10 }];
@@ -36,7 +36,7 @@ export default function CaiDatManKhach() {
   const [choChon, setChoChon] = useState(true);   // QUET-2: cho khách tự chọn voucher trên màn khách (thiếu dòng = bật)
   const [goiY, setGoiY] = useState([]);           // MANKHACH-3: mã món gợi ý ăn kèm
   const [tieuDe, setTieuDe] = useState('');
-  const [loiNhan, setLoiNhan] = useState('');
+  const [chuDuoiGoiY, setChuDuoiGoiY] = useState('');
   const [hienDiem, setHienDiem] = useState(true);  // thiếu dòng = bật
   const [qrCamOn, setQrCamOn] = useState(true);    // thiếu dòng = bật
   const [mon, setMon] = useState([]);             // menu quầy (GET /products) — tên / giá của mã gợi ý + bảng chọn
@@ -47,7 +47,7 @@ export default function CaiDatManKhach() {
   const [dangLuu, setDangLuu] = useState(false);
   const [dangTaiAnh, setDangTaiAnh] = useState(false);   // MANKHACH-2a: đang tải một ảnh lên
   const [loiO, setLoiO] = useState({});   // tai / giay{i} / link{i} / anh{i} / diaChi / luu / may / mon → câu lỗi hiện dưới chỗ đó
-  const [coDoi, chup] = useThayDoi({ trang, diaChi, hienTen, choChon, goiY, tieuDe, loiNhan, hienDiem, qrCamOn });
+  const [coDoi, chup] = useThayDoi({ trang, diaChi, hienTen, choChon, goiY, tieuDe, chuDuoiGoiY, hienDiem, qrCamOn });
   const daLuu = useRef([]);   // danh sách trang máy chủ đang giữ (lần nạp cuối) — để biết ảnh nào bị bỏ sau khi Lưu
 
   const tai = async () => {
@@ -57,9 +57,9 @@ export default function CaiDatManKhach() {
       const trangMoi = Array.isArray(ds) ? ds : MAC_DINH;
       const moi = { trang: trangMoi, diaChi: s.man_khach_dia_chi_app || '', hienTen: s.man_khach_hien_ten === '1',
         choChon: s.man_khach_chon_voucher !== '0', goiY: Array.isArray(docJson(s.man_khach_goi_y)) ? docJson(s.man_khach_goi_y) : [],
-        tieuDe: s.man_khach_goi_y_tieu_de || '', loiNhan: s.man_khach_thong_diep || '', hienDiem: s.man_khach_hien_diem !== '0', qrCamOn: s.man_khach_qr_cam_on !== '0' };
+        tieuDe: s.man_khach_goi_y_tieu_de || '', chuDuoiGoiY: s.man_khach_thong_diep || '', hienDiem: s.man_khach_hien_diem !== '0', qrCamOn: s.man_khach_qr_cam_on !== '0' };
       setTrang(moi.trang); setDiaChi(moi.diaChi); setHienTen(moi.hienTen); setChoChon(moi.choChon);
-      setGoiY(moi.goiY); setTieuDe(moi.tieuDe); setLoiNhan(moi.loiNhan); setHienDiem(moi.hienDiem); setQrCamOn(moi.qrCamOn);
+      setGoiY(moi.goiY); setTieuDe(moi.tieuDe); setChuDuoiGoiY(moi.chuDuoiGoiY); setHienDiem(moi.hienDiem); setQrCamOn(moi.qrCamOn);
       daLuu.current = trangMoi;
       chup(moi);
       setTaiLoi(false); setLoiO({});
@@ -94,7 +94,7 @@ export default function CaiDatManKhach() {
     const bo = maAnhBiXoa(daLuu.current, trang);   // ảnh đã bị bỏ khỏi danh sách → dọn khỏi kho SAU khi Lưu xong (lỗi dọn không làm hỏng lần Lưu, nhưng KHÔNG im lặng)
     try {
       await api.put('/settings', { settings: { man_khach_trang: JSON.stringify(lamSach(trang)), man_khach_dia_chi_app: diaChi.trim(), man_khach_hien_ten: hienTen ? '1' : '0', man_khach_chon_voucher: choChon ? '1' : '0',
-        man_khach_goi_y: JSON.stringify(goiY), man_khach_goi_y_tieu_de: tieuDe.trim(), man_khach_thong_diep: loiNhan.trim(), man_khach_hien_diem: hienDiem ? '1' : '0', man_khach_qr_cam_on: qrCamOn ? '1' : '0' } });
+        man_khach_goi_y: JSON.stringify(goiY), man_khach_goi_y_tieu_de: tieuDe.trim(), man_khach_thong_diep: chuDuoiGoiY.trim(), man_khach_hien_diem: hienDiem ? '1' : '0', man_khach_qr_cam_on: qrCamOn ? '1' : '0' } });
       baoXong(`Đã lưu màn khách (${trang.filter((t) => t.bat).length} trang đang bật) — màn khách cập nhật trong khoảng một phút`);
       await tai();
       if (bo.length && laChu) {   // quản lý không xoá được ảnh trong kho (chỉ chủ quán) — không gọi để khỏi báo lỗi oan
@@ -137,14 +137,15 @@ export default function CaiDatManKhach() {
 
       <section id="mkcd-1" style={the}>
         <h3 style={{ margin: '0 0 0.5rem' }}>{MUC[0]}</h3>
-        {congTac(hienTen, setHienTen, 'Chào tên + hạng khách (chỉ khi nhân viên đã chọn khách; không bao giờ hiện số điện thoại, số dư)')}
-        {congTac(hienDiem, setHienDiem, 'Hiện điểm: “Đơn này bạn được N điểm” (số máy chủ tính đúng như lúc ghi đơn; khách còn quà chào mừng thì ẩn tới lúc thu) và điểm đã cộng lúc cảm ơn')}
+        {congTac(hienTen, setHienTen, 'Chào tên + hạng khách lúc chọn món, và tên khách lúc thu (chỉ khi nhân viên đã chọn khách; không bao giờ hiện số điện thoại, số dư)')}
+        {congTac(hienDiem, setHienDiem, 'Hiện điểm: “Đơn này bạn được N điểm” lúc chọn món (số máy chủ tính đúng như lúc ghi đơn; khách còn quà chào mừng thì không hiện) và điểm đã cộng lúc cảm ơn')}
         <div style={{ ...hang, flexDirection: 'column', alignItems: 'stretch' }}>
           <label style={{ fontWeight: 600 }}>Gợi ý ăn kèm (tối đa {GOI_Y_TOI_DA} món — chỉ để khách xem; món tắt bán / hết hàng tự ẩn)</label>
           <input className="input" maxLength={TIEU_DE_TOI_DA} placeholder={TIEU_DE_GOI_Y_MAC_DINH} value={tieuDe} onChange={(e) => setTieuDe(e.target.value)} aria-label="Tiêu đề gợi ý" style={nut} />
           {goiY.map((ma, i) => (
             <div key={ma} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <div style={{ flex: 1 }}>{theoMa.get(ma)?.name || 'Món không còn trong thực đơn (sẽ không hiện)'} {theoMa.get(ma) && <span style={{ color: 'var(--phu)' }}>· {vnd(theoMa.get(ma).la_topping ? theoMa.get(ma).gia_ban_rieng : theoMa.get(ma).price)}</span>}</div>
+              <div style={{ flex: 1 }}>{theoMa.get(ma)?.name || 'Món không còn trong thực đơn'} {theoMa.get(ma) && <span style={{ color: 'var(--phu)' }}>· {vnd(theoMa.get(ma).la_topping ? theoMa.get(ma).gia_ban_rieng : theoMa.get(ma).price)}</span>}
+                {mon.length > 0 && !(theoMa.get(ma) && monHienDuoc(theoMa.get(ma))) && <span style={{ color: 'var(--phu)' }}> — đang không hiện trên màn khách (tắt bán / nhóm ẩn ở quầy)</span>}</div>
               <button className="btn btn-outline" style={nut} onClick={() => setGoiY((cu) => doiChoGoiY(cu, i, -1))} aria-label="Lên"><ArrowUp size={16} /></button>
               <button className="btn btn-outline" style={nut} onClick={() => setGoiY((cu) => doiChoGoiY(cu, i, 1))} aria-label="Xuống"><ArrowDown size={16} /></button>
               <button className="btn btn-outline" style={nut} onClick={() => setGoiY((cu) => boGoiY(cu, ma))} aria-label="Bỏ"><X size={16} /></button>
@@ -172,7 +173,7 @@ export default function CaiDatManKhach() {
         </div>
         <div style={{ ...hang, flexDirection: 'column', alignItems: 'stretch' }}>
           <label style={{ fontWeight: 600 }}>Thông điệp dưới gợi ý (để trống = không hiện)</label>
-          <textarea className="input" maxLength={THONG_DIEP_TOI_DA} rows={2} value={loiNhan} onChange={(e) => setLoiNhan(e.target.value)} aria-label="Thông điệp" />
+          <textarea className="input" maxLength={THONG_DIEP_TOI_DA} rows={2} value={chuDuoiGoiY} onChange={(e) => setChuDuoiGoiY(e.target.value)} aria-label="Thông điệp" />
         </div>
       </section>
 
@@ -256,10 +257,12 @@ export default function CaiDatManKhach() {
         ))}
       </section>
 
-      <div style={{ position: 'sticky', bottom: 0, background: 'var(--giay)', padding: '0.6rem 0', borderTop: '1px solid var(--vien)', zIndex: 2 }}>
-        <button className="btn btn-primary" style={{ ...nut, width: '100%' }} onClick={luu} disabled={dangLuu || taiLoi}><Save size={16} /> {dangLuu ? 'Đang lưu…' : 'Lưu'}</button>
-        <LoiO loi={loiO.luu} />
-      </div>
+      {!coDoi && (   /* có thay đổi chưa lưu → thanh ThanhLuu (dính đáy, BAO-1b) thay chỗ này — một nút Lưu ở đáy, không hai lớp chồng nhau */
+        <div style={{ position: 'sticky', bottom: 0, background: 'var(--giay)', padding: '0.6rem 0', borderTop: '1px solid var(--vien)', zIndex: 2 }}>
+          <button className="btn btn-primary" style={{ ...nut, width: '100%' }} onClick={luu} disabled={dangLuu || taiLoi}><Save size={16} /> {dangLuu ? 'Đang lưu…' : 'Lưu'}</button>
+        </div>
+      )}
+      <LoiO loi={loiO.luu} />
       <ThanhLuu id="man-khach" coDoi={coDoi} dangLuu={dangLuu} onLuu={luu} onBo={tai} />
     </div>
   );

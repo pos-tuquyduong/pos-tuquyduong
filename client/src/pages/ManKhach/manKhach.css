@@ -84,7 +84,6 @@ button.mk-vc-the { cursor: pointer; }
 /* MANKHACH-3: giỏ NGANG (không thẻ voucher) — trái món, phải tổng · điểm · gợi ý (chỉ xem) · thông điệp; đầu màn chào tên + hạng */
 .mk-don-khung { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 1.4rem 2rem; gap: 1rem; }
 .mk-dau { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 2px solid var(--mk-vien); padding-bottom: 0.6rem; }
-.mk-dau-ten { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.3rem, 4vmin, 2.2rem); font-weight: 700; color: var(--mk-man); }
 .mk-chao { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.2rem, 3.6vmin, 2rem); color: var(--mk-man); display: flex; align-items: center; gap: 0.6rem; }
 .mk-hang { background: linear-gradient(135deg, var(--mk-vang-nhat), var(--mk-vang-kim)); color: var(--mk-muc); border-radius: 999px; padding: 0.2rem 0.9rem;
   font-family: inherit; font-size: 0.75em; font-weight: 700; }

@@ -4,7 +4,7 @@
  * MANKHACH-2b: bước thu chưa có phiên — `cach` 'tien_mat' (phải trả / làm tròn / khách đưa / trả lại: số MÁY CHỦ) hoặc 'tai_khoan'
  * (chỉ hoá đơn + mời nhập PIN — chủ quán Q5 b). Không `cach` = phiên QR như cũ. "Cảm ơn" vẽ ở ManCamOn (ManChay dùng).
  * MANKHACH-2c: tai_khoan kèm `nhap_pin` → bàn phím PIN (BanPhimPin) thay dòng "Mời nhập PIN"; hoá đơn chỉ khi bước thu đã báo (có tổng).
- * Chữ ghép số viết bằng chuỗi mẫu (một nút chữ) — không chữ "thối", không số dư, không mã bill.
+ * Chữ ghép số viết bằng chuỗi mẫu (một nút chữ) — không chữ "thối", không số dư; lúc thu không mã bill (MANKHACH-3: mã nhận điểm chỉ ở Cảm ơn khách lẻ).
  */
 import { useEffect, useMemo, useState } from 'react';
 import TheQr from '../../components/TheQr';   // GIAO-DIEN-1 F: thẻ QR thương hiệu dùng chung

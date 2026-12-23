@@ -303,7 +303,7 @@ export function thanTinhThu(gio, khach, ma, giao = null, vouchers = []) {
   };
 }
 
-/** QUET-2: thân báo giỏ cho màn khách — null (máy chủ xoá voucher đang chọn) khi không khách có SĐT / giỏ rỗng / giỏ nạp / đang mở QR. */
+/** QUET-2: thân báo giỏ cho màn khách — null (máy chủ xoá giỏ / voucher đang chọn) khi giỏ rỗng / giỏ nạp / đang mở QR / không món thường. MANKHACH-3: mọi khách. */
 export function thanBaoGio({ gio, khach, ma, giao = null, vouchers = [], qr = null }) {
   if (qr || !gio.length || layGoiNap(gio)) return null;   // MANKHACH-3: MỌI khách (khách lẻ cũng thấy giỏ từ món đầu)
   const than = thanTinhThu(gio, khach, ma, giao, vouchers);
