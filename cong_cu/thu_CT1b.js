@@ -439,6 +439,27 @@ async function main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════
+  muc('[M · in lại] Dữ liệu bill của đơn chương trình — chữ lúc bán (pos_don_ct), phần vẽ ở CT-1b2');
+  await chay('M', async () => {
+    const { dungHoaDon } = require(path.join(MAY_CHU, 'routes', 'hoaDon.js'));
+    const mb = await taoCt({ ...HSG, ten: 'Bill thử', ten_nguoi: 'Học sinh A', giay_to: 'giấy khen', gioi_han_so: 9 });
+    const m1 = await ban([mon(A), mon(B)], theoCt(mb.id));
+    await goi('PUT', `/pos/chuong-trinh/${mb.id}`, { ten: 'Đã đổi tên', ten_nguoi: 'Người khác', giay_to: 'thẻ khác' });
+    const oM = await mot('SELECT * FROM pos_orders WHERE id = ?', [m1.order?.id ?? -1]);
+    const hd = oM ? await thu(() => dungHoaDon(oM)) : null;
+    const k3 = hd?.chuong_trinh;
+    k('M3 đổi tên / người / giấy tờ sau khi bán → dữ liệu bill vẫn chữ lúc bán: "Bill thử" · "Học sinh A" · "giấy khen", NV, miễn 30.000 + giảm 12.500 = 42.500',
+      k3?.ten === 'Bill thử' && k3?.ten_nguoi === 'Học sinh A' && k3?.giay_to === 'giấy khen' && k3?.nv === chu.username && k3?.tien_mien === 30000
+      && k3?.tien_giam === 12500 && k3?.giam === 42500 && hd?.tien?.giam_ma === 0 && hd?.tien?.tong === 12500, J(k3) + ' · ' + J(hd?.tien));
+    k('M3b dòng món mang giá + phần chương trình: [[0, "mien"], [12.500, "giam"]]', J(hd?.mon?.map((m) => [m.gia_ct, m.ct_phan])) === '[[0,"mien"],[12500,"giam"]]',
+      J(hd?.mon?.map((m) => [m.gia_ct, m.ct_phan])));
+    const oT = await mot('SELECT * FROM pos_orders WHERE id = ?', [(await ban([mon(B)], {})).order?.id ?? -1]);
+    const hdT = oT ? await thu(() => dungHoaDon(oT)) : null;
+    k('M3c (K5) đơn thường: bill KHÔNG có khối chuong_trinh, dòng không có gia_ct / ct_phan (bố cục cũ y nguyên)', !!hdT && !('chuong_trinh' in hdT)
+      && !('giam_ct' in (hdT.tien || {})) && hdT.mon.every((m) => !('gia_ct' in m) && !('ct_phan' in m)), J(hdT?.mon));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
   muc('[G · NT5] Hoàn / đền theo số ĐÃ TRẢ từng dòng — món miễn 0đ');
   await chay('G', async () => {
     // có SĐT: phần lẻ tiền mặt tròn LÊN vào ví (không bớt tiền hàng) — số đã trả từng dòng không bị phần làm tròn che
