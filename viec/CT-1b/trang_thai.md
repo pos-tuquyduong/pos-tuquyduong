@@ -42,7 +42,8 @@ e236b058 CT-1b: trang_thai — npm sau MT2, ghi push bi tu choi (commit phieu d6
 7e68ac10 CT-1b: trang_thai + bang_chung_do — MT2 (112 ca, 88 dot bien), npm 252/0
 ffb16fa9 CT-1b: dot_bien — BV-CT-BO-CHU-PHU-MT2 (K7b)
 ```
-Soát độc lập vòng 3 đã khởi chạy ở phiên trước (HEAD e236b058) — báo cáo chưa về phiên này.
+Soát độc lập vòng 3 (HEAD e236b058): **KHÔNG ĐẠT** — 3 NẶNG đều là THIẾU KHOÁ bài thử (code đúng: tắt chương trình giữa phiên / phiên qua nửa đêm,
+topping chia lẻ 3 phần, SĐT viết lạ ở đơn ghi trước), 4 NHẸ. Còn 1 vòng sửa (vòng 3) — làm SAU khi chủ quán chọn cách gộp nhánh. Báo cáo: mục cuối file.
 
 **Vòng sửa 2 xong (sau soát vòng 2 KHÔNG ĐẠT) — chờ soát vòng 3 (vòng cuối).** Push bị từ chối: nhánh trên GitHub có commit phiếu d6f90f42 (MT2)
 mà máy chưa có; máy không được `git merge` → làm MT2 theo nội dung commit đó (đọc bằng `git show d6f90f42`), chưa đưa commit vào nhánh — hỏi chủ quán cuối phiên. Từng lỗi soát vòng 2 nêu:
@@ -456,3 +457,112 @@ LUAT §6.3: `trang_thai.md` chưa ghi kết quả `node tu_chay/cong.js chay`.
 - NGUYÊN TẮC (K1, thêm vào KHUON_LOI): mã ca trong kế hoạch (B9, K3, E3…) không được dùng lại cho nội dung khác ở bài thử. Kế hoạch ghi "đã thêm X" thì `grep` nội dung X trong bài, không chỉ grep mã ca.
 - NGUYÊN TẮC (K3): vá theo "lối bỏ qua có ghi dấu" (như cờ `muon` kèm nhật ký) thì cần đủ cặp: ca "có cờ + vượt → ghi" và ca "có cờ + không vượt → không ghi".
 - Không có mục nào lấy từ bộ nhớ (memory trống); không có gì mới cần lưu vào bộ nhớ.
+
+## Soát độc lập — vòng 3 (`/ra-soat`, agent độc lập, HEAD e236b058 / 469c4a24) — chép nguyên văn
+KHÔNG ĐẠT
+
+Tóm tắt: Cả 9 lỗi vòng 2 nêu đều đã được sửa thật trong code. Mình chạy lại 9 đột biến tương ứng, cả 9 đều BẮT. Bài chính `node cong_cu/thu_CT1b.js` cho **112 đạt · 0 hỏng**. `node kiem_tra_truoc_khi_giao.js --day-du` cho **PASS 252 · FAIL 0 · CẢNH BÁO 2**, tức `dist` khớp mã nguồn. Code tiền mình đọc thấy đúng, kể cả bản vá chốt muộn. Tuy vậy mình tự cài thêm 11 đột biến trong bản sao tạm (script ở `/tmp/claude-0/s/665581225883/scratchpad/soat3.py`, dùng lại `ban_sao`/`chay` của `dot_bien.py`, không đụng kho): **5 cái SỐNG nằm trên đường tiền / lượt** (gộp thành lỗi 1–3 bên dưới), **1 cái SỐNG ở trọng tài Đối soát** (lỗi 4), 1 cái SỐNG là đột biến tương đương (không tính). Thêm nữa, 3 dòng "phải giả lập" của Bảng tình huống lỗi trong phiếu vẫn chưa có ca chạy thật; vòng 2 đã nêu mà chưa xử lý. **Cả 3 lỗi NẶNG đều là thiếu khoá trong bài thử, code hiện ĐÚNG.** Mỗi lỗi sửa được bằng 1 ca + 1 đột biến. Chủ quán hoặc chat quyết có làm vòng 4 hay không.
+
+**KIỂM LẠI 9 LỖI VÒNG 2 (đọc code thật):**
+1. Miễn 2 món: đã có B11 (`thu_CT1b.js:286-295`). `VS-CT-CHI-KIEM-MON-DAU-TIEN` → BẮT B11.
+2. Giá tối đa trống: đã có B12 (`:296-300`). `VS-CT-TOI-DA-TRONG-KHONG-MIEN` → BẮT B12.
+3. Ca "phải KHÔNG nhật ký": F4b (`:510-520`) gồm chốt muộn còn lượt và chốt thường F3. `VS-CT-NHAT-KY-MOI-LAN-CHOT-MUON` → BẮT F4b.
+4. Màn khách dùng bản chụp: F5 (`:543-554`). `BV-CT-MAN-KHACH-BO-CHUP` → BẮT. F6 (`:555-564`) khoá công tắc theo bản chụp.
+5. VS cho các chỗ vá: đã thêm `VS-CT-P4-CHI-MA-PT` và `VS-CT-VUOT-LUOT-DEM-TRUOC`. Chạy lại `VS-CT-VUOT-LUOT-DEM-TRUOC` → BẮT F4 + F4c.
+6. L7 đổi sang D7 chạy thật (`:418-437`). `BV-CT-TRONG-TAI-GIA-GOC` → BẮT D7. Nhưng D7 không phủ hết điều L7 từng khoá, xem lỗi 4.
+7. Tên đột biến của kế hoạch: đã có bảng đối chiếu (`trang_thai.md:150-180`) và kịch bản giả lập KB35 (`kich_ban.js:820-839`).
+8. Chú thích: đã sửa đúng ở `orders.js:1346-1349` và `giuCho.js:216`. `grep "bỏ đếm\|ctVuotLuot"` ra rỗng.
+9. Vượt lượt quyết từ số đếm đọc trước giao dịch: đã vá. `orders.js:1352-1367` gọi `ghiSo(0)` trong giao dịch; nếu `changes ≠ 1` mà là chốt muộn thì gọi `ghiSo(1)` rồi ghi nhật ký. `chuongTrinh.js:92` không còn đếm khi chốt muộn. Trên cây f47ae3a7 (trước vòng sửa 2), bài HEAD chỉ đỏ F4c và K7b (đúng như mong đợi), các ca mới khác là ca khoá hành vi vốn đã đúng.
+
+**LỖI TÌM ĐƯỢC:**
+1. `server/utils/chuongTrinh.js:73-76` — thiếu ca cho dòng "chủ quán **tắt / xoá** chương trình GIỮA lúc phiên chờ" (dòng 2 của Bảng tình huống phiếu; F3/F6 chỉ thử SỬA % và công tắc), và thiếu ca phiên qua nửa đêm.
+   - Đột biến S26 (chốt thường đòi chương trình còn chạy: thêm `&& (phien.muon || await docChuongTrinhChay(...))` vào dòng 75) → **SỐNG**.
+   - Đột biến S15 (dòng 73 lấy ngày theo `getNow()` thay vì `phien.taoLuc`) → **SỐNG**.
+   - Hậu quả nếu hỏng: khách đã chuyển QR, chủ quán tắt chương trình (hoặc phiên Sinh nhật tạo 23:58, chốt 00:03), chốt báo `CT_KHONG_HOP_LE` / `CT_KHONG_DUNG_NGAY_SINH`, phiên thành 'loi' dù tiền đã vào.
+   - Bảng đối chiếu (`trang_thai.md:166`) chỉ ghi "xoá hẳn … CHƯA KIỂM", không nói gì về "tắt".
+   - Khuôn K3 + K5 (luồng hợp lệ chưa có ca "phải KHÔNG bị chặn"). — **NẶNG** (tiền: khách đã trả).
+2. `server/utils/uuDai.js:166` — topping của món miễn chia lẻ làm tròn XUỐNG (`Math.floor`) không có ca nào.
+   - Đột biến S6 đổi `floor` → `ceil` → **SỐNG**. B4 (`thu_CT1b.js:261-263`) dùng 2 phần topping, chia chẵn 5.000/2.
+   - Ví dụ tính tay: tối đa 35.000, A 30.000 + topping 5.000 × 3 → phần topping khách trả 3 × 3.333 = 9.999đ. Bản `ceil` thu 10.002đ (thu quá 2đ so với 10.000 thật).
+   - Vi phạm luật KHUON_LOI bổ sung 11.11 (tiền qua phép chia rồi làm tròn phải có bộ số lẻ, so với số tính tay). Câu Phát hiện "làm tròn XUỐNG … nghiêng về khách" không có khoá nào.
+   - Khuôn K3. — **NẶNG** (tiền, lệch vài đồng mỗi dòng).
+3. `server/routes/orders.js:1351` — phía GHI sổ lượt (`sdtCt = phone`) chưa có khoá chuẩn hoá SĐT.
+   - Đột biến S19 (`sdtCt = req.body.customer_phone`) → **SỐNG**.
+   - E1 (`thu_CT1b.js:443-447`) và P12 (`:666-669`) đều ghi đơn 1 bằng SĐT chuẩn, chỉ đơn 2 viết khác. Nếu hỏng: đơn 1 viết "0936 111 222" thì sổ lưu chữ thô, đơn 2 viết "0936111222" lọt qua giới hạn 1 lượt, khách được miễn món hai lần.
+   - Kèm khuôn K4 "một vị từ": `kiemDonCt` trả `sdt` (`chuongTrinh.js:103`) nhưng `orders.js:297` bỏ, rồi tự tính `phone` (`orders.js:787`). Hai biểu thức cho cùng một SĐT; thêm vào đó trường trả về là code chết.
+   - Khuôn K3/K4. — **NẶNG** (lượt = ưu đãi tiền).
+4. `cong_cu/gia_lap/bat_bien.js:192` — đổi L7 sang D7 làm mất khoá "trọng tài I8 giữ 0đ của món miễn (không NULLIF)".
+   - Đột biến S23 (`'NULLIF(i.gia_ct, 0), '`) → **SỐNG**: món miễn trong D7 có `gia_ct` 5.000, không phải 0.
+   - Hồ sơ vẫn trỏ tới ca đã xoá: `trang_thai.md:236` ghi "không NULLIF — giữ 0 … ca L7"; dòng cuối bảng "Chỗ vá" (`:144`) vẫn ghi ca L7.
+   - Hậu quả nếu hỏng: Đối soát báo lệch I8 oan khi đền món miễn có hệ số điểm.
+   - Khuôn K3 + K1. — NHẸ.
+5. Bảng tình huống lỗi phải giả lập — còn 2 dòng chưa có ca chạy thật (dòng thứ 3 là lỗi 1):
+   - "Bấm In hai lần / mất mạng giữa chừng": `grep ma_gui cong_cu/thu_CT1b.js` rỗng, và `trang_thai.md` không có dòng lý do hay CHƯA KIỂM nào cho dòng này.
+   - "Sao lưu → khôi phục": L1/L6 (`thu_CT1b.js:827-831`) chỉ dò chữ; có ghi CHƯA KIỂM.
+   - Vòng 2 đã nêu cả hai. Khuôn K3 / E12. — NHẸ (dựa vào cơ chế chung `ma_gui` của KET-NOI-1 và bảng sao lưu chung).
+6. K1 — số liệu cũ trong `trang_thai.md`:
+   - Dòng "Kiểm (vòng 2)" ghi "gốc: 5 đạt · 100 hỏng · 105 ca". Mình chạy bài 112 ca hiện tại trên goc2 thì ra **5 đạt · 101 hỏng · 106 ca** (con số 105 là của bản trước khi thêm K7b).
+   - Dòng Phát hiện `:229` ghi "đã sửa ở vòng sửa 1, ca D7", nhưng D7 thuộc vòng sửa 2.
+   - — NHẸ.
+7. LUAT §6.3 — `trang_thai.md` vẫn chưa ghi kết quả `node tu_chay/cong.js chay` (vòng 2 đã nêu).
+   - Mình chạy `node tu_chay/cong.js chay <kho> bc43ad4f 469c4a24 viec/CT-1b`: chỉ đỏ **A20** (thiếu dòng "SOÁT BẢO MẬT: ĐẠT" — bước 8b chưa làm) và có cảnh báo A16 (gốc 106 ca ≠ head 112 ca, do bài dừng sớm trên gốc).
+   - — NHẸ (quy trình).
+
+**K5 — mọi luồng hợp lệ qua câu ghi sổ lượt hai lần (`orders.js:1352-1367`):**
+- Quầy không SĐT: vế `? IS NULL` cho ghi ngay lần đầu (E2).
+- Quầy có SĐT, còn lượt: ghi lần đầu (A1).
+- Quầy, đua lượt cuối: `CT_HET_LUOT` + rollback (E6; đột biến S1 bỏ vế `muon` → BẮT E6).
+- Chốt thường còn lượt: câu đếm loại chính phiên đang chốt (F3, F6; đột biến S3 bỏ `p.id <> ?` → BẮT F3/F4b).
+- Chốt muộn còn lượt: ghi lần đầu, không nhật ký (F4b).
+- Chốt muộn hết lượt, dù đếm trước hay trong giao dịch: ghi lần 2 + nhật ký (F4, F4c; đột biến S4 → BẮT F4).
+- Báo giá / màn khách (`chiTinh`): trả về ở `orders.js:1144`, trước giao dịch.
+- Đơn App: bị chặn ở `chuongTrinh.js:74` (C5).
+- Không thấy luồng hợp lệ nào bị chặn oan. Đột biến S24 (không kiểm `changes` của lần ghi 2) là đột biến tương đương: câu có `? = 1` luôn ghi được.
+
+**ĐƯỜNG TIỀN:**
+- Giá do máy chủ tự tra: `orders.js:569` `ct_goc: Number(product.price)`.
+- Bản chụp chương trình chỉ lấy từ tham số phiên, không từ thân yêu cầu: A10, `VS-CT-CHUP-TU-THAN`.
+- Công tắc / % hạng màn hình tự khai bị bỏ qua: C10, giờ đi qua POST /orders. `BV-CT-DOC-CONG-TAC-MAN-HINH` → BẮT.
+- Các ca đi qua `/tinh-thu` mình đã soát với danh sách trắng `TRUONG_TINH_THU` (`orders.js:1751-1752`): B11, B12, A4b, C14 chỉ dùng trường có trong danh sách. C14 có đối chứng khách Vàng còn hạn (C11). Không còn ca nào xanh oan vì bị lọc thân.
+- Không thấy trường tiền nào server tin theo client.
+
+**P1:** commit cuối sửa `client/src` là 960ae954, kèm dựng lại `dist`. `client/dist/index.html` trỏ `index-Do0R4OwA.js`, bundle có đúng chữ MT2. `--day-du` (có so băm) xanh. Chữ trong code khớp nguyên văn phiếu d6f90f42.
+
+**ĐƠN GIẢN:**
+- `kiemDonCt` trả `sdt` mà không ai dùng (`chuongTrinh.js:103`). Gọn hơn: `orders.js` dùng `kq.sdt` cho `sdtCt`, vừa còn một biểu thức vừa hết code chết (lỗi 3).
+- Bản vá chốt muộn đã gọn: bỏ được biến chuyền qua hai file.
+- Đối soát: tiền chương trình đã có dòng riêng + bất biến I23. Riêng đơn ghi vượt lượt (`ct_vuot_luot`) chưa hiện trên màn Đối soát; đã ghi Phát hiện.
+
+**NGHI NGỜ:**
+- Gửi lại cùng `ma_gui` ĐỒNG THỜI với đơn chương trình có SĐT, giới hạn 1. Đường nhanh `giuCho.js:92` chưa thấy phiên; phiên lần đầu commit; `taoDon` chiTinh (`:101`) → `kiemDonCt` đếm phiên vừa tạo → trả `CT_HET_LUOT` thay vì phiên lần đầu, dù QR vẫn hợp lệ. Khe hẹp, cùng khuôn với voucher giữ chỗ có từ trước; chưa có ca.
+- Các nghi ngờ vòng 2 còn treo ở Phát hiện: công tắc món đọc lúc chốt; hai phiên chờ cùng SĐT.
+- Nhánh lệch hai phía: HEAD cục bộ 469c4a24 (chỉ thêm trang_thai so với e236b058) vs GitHub có d6f90f42. Mình soát HEAD cục bộ.
+
+NGHIỆM THU: 9/9 mục thuộc CT-1b1 có bằng chứng: NT1 (A1–A2b, A10, C10, P1, F3, F5) · NT2 (B1, B5, B8, B11) · NT3 (E1, E3, E6, F2, F4/F4b/F4c, P9) · NT4 (D1, D2, D5, P13, C10) · NT5 (G1, G2, P10) · NT6 (H1–H4) · NT8 phần cài đặt chương trình (I2, I6, L3) · NT9 (J1, J2) · NT10 (trang_thai mục "Thử tay"). NT7 và NT8 phần hoá đơn thuộc CT-1b2. Bảng tình huống lỗi phải giả lập: 8/11 dòng có ca chạy thật · thiếu:
+- dòng 2 "tắt / xoá giữa phiên" (S26 SỐNG);
+- dòng 9 "bấm In hai lần";
+- dòng 11 "sao lưu → khôi phục" (chỉ dò chữ).
+Thêm: dòng 6 có ca nhưng chỉ thử một chiều định dạng SĐT (lỗi 3).
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy cả bộ 88 đột biến của máy; mình chạy 9 tên + 11 đột biến tự viết.
+- Chưa chạy `thu_gia_lap.js` / KB35 và đột biến tay KB35.
+- Chưa chạy trên Turso thật.
+- Chưa build lại `client`; chỉ dựa vào so băm của `--day-du`.
+- Chưa đọc các nhánh `viec/*` khác (không `git fetch`).
+- Chưa thử giao diện trên điện thoại.
+- Phần soát bảo mật (A20) chưa làm.
+
+BÀI HỌC:
+- KHOÁ (bài thử):
+  - ca "chủ quán TẮT / XOÁ chương trình lúc phiên chờ → chốt vẫn theo bản chụp";
+  - ca phiên Sinh nhật qua nửa đêm;
+  - ca topping chia lẻ (3 phần, số tay 9.999);
+  - ca SĐT viết khác ở ĐƠN ĐẦU rồi chuẩn ở đơn sau;
+  - ca I8 đền món miễn 0đ có hệ số.
+  - Đưa S6, S15, S19, S23, S26 vào `dot_bien.py`.
+- KHOÁ (người gác): mỗi dòng "Bảng tình huống lỗi phải giả lập" của phiếu phải trỏ tới một tên ca có thật trong bài, hoặc một dòng CHƯA KIỂM có lý do (vòng 1 và 2 đã đề nghị, vẫn chưa có).
+- NGUYÊN TẮC (K3, KHUON_LOI): thay ca dò chữ bằng ca chạy thật thì ca mới phải phủ ĐỦ mọi vế ca cũ khoá. L7 khoá cả "giữ 0" lẫn "có đọc gia_ct", D7 chỉ phủ vế thứ hai. Cho từng vế, chạy một đột biến chỉ phá đúng vế đó.
+- NGUYÊN TẮC (K3/K4): ca "cùng một khách, nhiều cách viết SĐT" phải thử cả hai chiều: cách viết lạ ở đơn GHI trước, chứ không chỉ ở đơn bị chặn.
+- Bộ nhớ trống; không dùng mục nào từ bộ nhớ; không có gì mới cần lưu.
+
