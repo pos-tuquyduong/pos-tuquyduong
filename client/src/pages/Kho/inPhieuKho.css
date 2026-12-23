@@ -24,7 +24,7 @@
 .kho-to-in { display: none; }
 @media print {
   .kho-to-in, .kho-to-in * { visibility: visible; }
-  .kho-to-in { display: block; color: #000; font: 10.5pt/1.35 Arial, Helvetica, sans-serif; overflow-wrap: anywhere; }
+  .kho-to-in { display: block; color: #000; font: 10.5pt/1.35 Arial, Helvetica, sans-serif; overflow-wrap: break-word; }
   .kho-to-in.a4:not(.doi) { font-size: 12.5pt; }
   .kho-lien { display: flex; flex-direction: column; min-height: 186mm; break-after: page; page-break-after: always; }
   .kho-lien:last-child { break-after: auto; page-break-after: auto; }
@@ -39,13 +39,15 @@
   .kho-to-nhan { display: inline-block; border: 1pt solid #000; padding: 0 1.5mm; font-weight: 700; font-size: 0.85em; margin-top: 1mm; }
   .kho-to-ttin { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5mm 4mm; margin-bottom: 2mm; }
   .kho-to-muc { margin: 2mm 0 1mm; font-size: 1em; }
-  .kho-to-in table { width: 100%; border-collapse: collapse; margin-bottom: 1.5mm; }
-  .kho-to-in th, .kho-to-in td { border: 0.6pt solid #000; padding: 0.8mm 1.5mm; text-align: left; vertical-align: top; }
+  .kho-to-in table { width: 100%; border-collapse: collapse; margin-bottom: 1.5mm; font-size: 0.9em; }
+  .kho-to-in th, .kho-to-in td { border: 0.6pt solid #000; padding: 0.6mm 1.2mm; text-align: left; vertical-align: top; }
   .kho-to-in th { background: #eee; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .kho-to-in thead { display: table-header-group; }
   .kho-to-in tr { break-inside: avoid; page-break-inside: avoid; }
   .kho-to-in .s { text-align: right; white-space: nowrap; }
   .kho-to-in .c { text-align: center; width: 6mm; }
+  .kho-to-in .n { white-space: nowrap; }   /* lô, hạn dùng một dòng (gốc dùng break-word, không anywhere: anywhere bóp cột hẹp tới từng chữ) */
+  .kho-to-in th.t { width: 100%; }   /* cột tên nhận hết chỗ thừa, cột số / lô / hạn co vừa chữ: tên ít xuống dòng, tốn ít giấy */
   .kho-to-mon { margin-top: 1.5mm; }
   .kho-to-ky { margin-top: auto; padding-top: 4mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; text-align: center; break-inside: avoid; }
   .kho-to-ky i { display: block; font-style: normal; font-size: 0.8em; }

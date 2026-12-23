@@ -48,7 +48,11 @@ DOT_BIEN = [
   ('VS-22-to-in-luon-ve-tren-man', [(XEM, "{kho && createPortal(<ToInPhieu", "{createPortal(<ToInPhieu", 1)], r'✗ C1 '),
   ('BV-23-bo-lap-dau-bang', [(CSS, "  .kho-to-in thead { display: table-header-group; }\n", "", 1)], r'✗ C3 '),
   ('BV-24-bo-duong-cat-A4', [(CSS, "border-top: 1px dashed #000; padding-top: 4mm; break-after: page;", "padding-top: 4mm;", 1)], r'✗ C4 '),
-  ('VS-25-px-mat-bang-con', [(XEM, "<table><thead><tr><th>Nguyên liệu</th><th className=\"s\">1 phần</th><th className=\"s\">Cả mẻ</th></tr></thead>", "<table><thead><tr><th>Nguyên liệu</th><th className=\"s\">Cả mẻ</th></tr></thead>", 1)], r'✗ V2e '),
+  ('VS-25-px-mat-bang-con', [(XEM, "<table><thead><tr><th className=\"t\">Nguyên liệu</th><th className=\"s\">1 phần</th><th className=\"s\">Cả mẻ</th></tr></thead>", "<table><thead><tr><th className=\"t\">Nguyên liệu</th><th className=\"s\">Cả mẻ</th></tr></thead>", 1)], r'✗ V2e '),
+  # ── tờ gọn (dựng Chromium: 40 dòng A5 4 tờ → 3 tờ) ──
+  ('VS-26-goc-tro-lai-anywhere', [(CSS, "sans-serif; overflow-wrap: break-word; }", "sans-serif; overflow-wrap: anywhere; }", 1)], r'✗ C7 '),
+  ('BV-27-bo-mot-dong-o-lo-han', [(XEM, "<td className=\"n\">{d.so_lo", "<td>{d.so_lo", 1)], r'✗ C7 '),
+  ('BV-28-cot-ten-mon-px-khong-nhan-cho-thua', [(XEM, "<thead><tr><th className=\"t\">Món</th>", "<thead><tr><th>Món</th>", 1)], r'✗ C7 '),
 ]
 
 
