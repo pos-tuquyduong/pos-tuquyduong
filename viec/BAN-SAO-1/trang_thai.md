@@ -362,3 +362,41 @@ sửa mã, mã hiện tại đúng — không thêm chốt.
   mọi bước đạt có ảnh, phép so số 683 / 305 / 598 / 112 / 209 / 8 / 7 / 2 / 504 (16: 8 → 7 vì O3 nay một số phần tăng thay hai số tổng); dòng lệch chỉ
   là lệch khop đã biết (10: 5, 11: 2, 12: 2, 13: 1, 14: 3, 18: 1); khop đơn cố định 43 đơn · 8765 phép · 80 chỗ; một ngày 100 đơn · 18478 · 104;
   tự thử cùng 7 bước đỏ cũ (03, 04×2, 05×2, 06, 07).
+- `python3 viec/BAN-SAO-1/dot_bien.py` trên `47d6042d` (commit sau chỉ đổi `viec/`) → `Đột biến BAN-SAO-1: 20/20 BẮT`:
+```
+ĐỐI CHỨNG 10_quay_cach_tra: hai lần đầu lệch — chạy lần 3: kb:10_quay_cach_tra[may_tinh] BƯỚC HỎNG Q5: thu tiền → màn Đã thanh toán, máy chủ ghi đơn · locator.waitFor: T | kb:10_quay_cach_tra[may_tinh] ✗ Q5 quầy · Tiền món (sau giảm từng dò
+ĐỐI CHỨNG 10_quay_cach_tra: hai lần cùng 16 cặp đỏ nền
+ĐỐI CHỨNG 11_man_khach: hai lần cùng 9 cặp đỏ nền
+ĐỐI CHỨNG 17_,tu_thu: hai lần cùng 7 cặp đỏ nền
+ĐỐI CHỨNG 18_app_qua_cua_kh: hai lần cùng 6 cặp đỏ nền
+ĐỐI CHỨNG mot_ngay: hai lần cùng 552 cặp đỏ nền
+ĐỐI CHỨNG thu_BANSAO1: xanh
+BẮT   BV-KHOA-BO-BOC-LISTEN — ✗ K1 listen(0) không host (qua --require) → nghe 127.0.0.1
+BẮT   VS-KHOA-NGHE-MOI-HOST — ✗ K2 listen(0, "0.0.0.0") → ném BAN_SAO_CHAN_MANG, không nghe
+BẮT   BV-KHOA-BO-CHAN-CONNECT — ✗ K3 net.connect tới IP ngoài viết thẳng → lỗi BAN_SAO_CHAN_MANG (không nối)
+BẮT   VS-SO-MONG-BO-KHOA-LA — ✗ S7 soMong của bản sao: khoá ngoài bảng khop → dòng ✗ (khop bỏ qua im lặng)
+BẮT   BV-SO-MONG-THANG-KHOP — ✗ S9 trong cong_cu/ban_sao/ chỉ quay.js lấy soMong thẳng từ khop
+BẮT   BV-BO-TU-GOI-LAI-KHOA — ✗ K6a tiến trình chạy thân chay.js (dựng máy chủ, trình duyệt) có khoá — chay.js tự gọi lại qua --require khoa.js
+BẮT   BV-CON-BO-REQUIRE-KHOA — ✗ K6b tiến trình con (khớp tiền) có khoá — con() chạy qua --require khoa.js
+BẮT   VS-SO-VOI-TRONG-RA-CHO-QUA — ✗ A6 --so-voi nằm trong --ra → thoát 3 "TỪ CHỐI … nằm trong --ra", mốc còn nguyên
+BẮT   BV-SO-VOI-KHONG-DOC-SOM — ✗ A7 --so-voi không đọc được → thoát 3 "TỪ CHỐI" ngay, không dựng gì
+BẮT   VS-NUT-THEM-QUYEN-GHI — ✗ W2 khối permissions BẰNG đúng một dòng contents: read (không thêm quyền nào), chỉ một khối, không chữ write
+BẮT   VS-NUT-QUYEN-SAU-DONG-TRONG — ✗ W2 khối permissions BẰNG đúng một dòng contents: read (không thêm quyền nào), chỉ một khối, không chữ write
+BẮT   BV-SO-VOI-KHONG-VAO-TRANG — ✗ K6c --so-voi hợp lệ đi tới trang: ket_qua.json có co_moc, câu đầu trang nói "ĐỎ MỚI"
+BẮT   BV-DUONG-TUONG-DOI — ✗ A9 (K5) đứng ngoài gốc kho, --so-voi / --ra tương đối → theo chỗ đứng: không TỪ CHỐI, thư mục kết quả ở chỗ đứng, không tạo trong kho
+BẮT   DB-MANKHACH-TONG — 11_man_khach · ✗ M1 quầy · Còn phải trả · màn khách đang thu 99.580đ · trọng tài 98.580đ
+BẮT   DB-BILL-APP-DONG — 18_app_qua_cua_kh · ✗ A1 App · Giảm hạng · đơn đã ghi 7.420đ · hoá đơn máy chủ 7.420đ · tờ in quầy 7.420đ · báo giá App 7.420đ · bill trong App 98.580đ · trọng tài 7.420đ
+BẮT   DB-LAM-TRON — 10_quay_cach_tra · ✗ Q1 quầy · Làm tròn · màn thu tiền 500đ · trọng tài −500đ
+BẮT   DB-LAM-TRON-CHI-QUAY — 10_quay_cach_tra · ✗ Q1 quầy · Làm tròn · màn thu tiền 500đ · trọng tài −500đ
+BẮT   DB-APP-KHONG-RA-DON — 18_app_qua_cua_kh · ✗ A2 App · đã trả mà không có đơn (phiên #2, mã ATAE46H43)
+BẮT   DB-BAO-CAO-NGAY — mot_ngay · ✗ D45 cả ngày · Báo cáo: tổng bán · báo cáo ngày 21.098.452đ · trọng tài 21.098.324đ
+BẮT   BV-CON-MOI-TRUONG-GOC — 17_,tu_thu · BƯỚC HỎNG đọc báo cáo · không đọc được báo cáo tự thử (index.html rỗng / hỏng — bộ tự thử sập?)
+Đột biến BAN-SAO-1: 20/20 BẮT
+```
+  Tên đột biến (đủ 20): BV-KHOA-BO-BOC-LISTEN · VS-KHOA-NGHE-MOI-HOST · BV-KHOA-BO-CHAN-CONNECT · VS-SO-MONG-BO-KHOA-LA · BV-SO-MONG-THANG-KHOP ·
+  BV-BO-TU-GOI-LAI-KHOA · BV-CON-BO-REQUIRE-KHOA · VS-SO-VOI-TRONG-RA-CHO-QUA · BV-SO-VOI-KHONG-DOC-SOM · VS-NUT-THEM-QUYEN-GHI ·
+  VS-NUT-QUYEN-SAU-DONG-TRONG · BV-SO-VOI-KHONG-VAO-TRANG · BV-DUONG-TUONG-DOI · DB-MANKHACH-TONG · DB-BILL-APP-DONG · DB-LAM-TRON ·
+  DB-LAM-TRON-CHI-QUAY · DB-APP-KHONG-RA-DON · DB-BAO-CAO-NGAY · BV-CON-MOI-TRUONG-GOC.
+- Phát hiện (cập nhật): Q5 (QR, ngân hàng giả) hỏng ở đối chứng 10 lần thứ 3 — cả 3 lần đều trong BẢN CHÉP của dot_bien (node_modules nối tắt),
+  chạy thẳng trong kho 4/4 sạch (3 lần `--chi 10_` + `--nhanh` trên `47d6042d`). Bản sao có thể báo "bước hỏng Q5" oan khoảng 1/7 lần; chưa rõ nguyên
+  nhân → CHƯA KIỂM. Việc sau: ghi giờ máy chủ chốt phiên với giờ màn hỏi lại để truy.
