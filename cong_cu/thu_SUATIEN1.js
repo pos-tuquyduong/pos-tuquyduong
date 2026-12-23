@@ -239,6 +239,17 @@ async function main() {
     const r3 = await goi('GET', '/reports/daily?date=2027-03-03');
     k('C6 (K5) ngày chỉ một đơn tiền mặt chẵn 30.000, không ví mẹ: cash 30.000, balance 0, debt 0, lam_tron 0',
       [r3.order_stats?.cash_revenue, r3.order_stats?.balance_revenue, r3.order_stats?.debt_revenue, r3.order_stats?.lam_tron_revenue].map(Number).join() === '30000,0,0,0', J(r3.order_stats));
+    // Bảng tình huống: ngày có ĐƠN HOÀN — đơn hoàn tiền vẫn ở ngày bán (HOAN-TIEN-2), phần hoàn trừ ở doanh thu thuần; két = Đối soát
+    const N4 = '2027-03-04';
+    const idHoan = Number((await donTay({ created_at: N4 + 'T09:00:00', total: 42750, cash_amount: 42750, lam_tron: 250, status: 'refunded' })).lastInsertRowid);
+    await them('pos_hoan_tien', { order_id: idHoan, yeu_cau_id: 990001, ma_don: 'ST1-hoan', ngay_ban: N4, so_tien: 42750, cach: 'tien_mat', nguoi: 'x', luc: N4 + 'T15:00:00' });
+    await donTay({ created_at: N4 + 'T09:10:00', total: 20000, transfer_amount: 20000, payment_method: 'transfer' });
+    const r4 = await goi('GET', '/reports/daily?date=' + N4);
+    const s4 = r4.order_stats || {};
+    const cong4 = ['cash', 'transfer', 'balance', 'san', 'debt'].reduce((t, x) => t + Number(s4[x + '_revenue']), 0) - Number(s4.lam_tron_revenue);
+    k('C7 ngày có đơn hoàn 42.750 (khách đưa 43.000): Σ cột 43.000 + 20.000 − 250 = 62.750 = total_revenue; thuần 20.000; két 43.000 + 20.000 − 42.750 = 20.250 = thuc_thu',
+      cong4 === 62750 && Number(s4.total_revenue) === 62750 && Number(r4.doanh_thu_thuan) === 20000 && Number(r4.thuc_thu) === 20250
+      && Number(s4.cash_revenue) + Number(s4.transfer_revenue) - Number(r4.hoan_tra?.tong) === Number(r4.thuc_thu), `${cong4} ${J(s4)} ${r4.doanh_thu_thuan} ${r4.thuc_thu}`);
 
     // ═════════ [D] P2 màn Báo cáo (Reports.jsx TheCachTra) ═════════
     muc('[D] P2 màn Báo cáo — ô Trừ tài khoản, dòng làm tròn, ô Còn nợ, dòng chú thích');
@@ -284,6 +295,13 @@ async function main() {
     const l5 = await thu(() => donThu.lietKe({ sdt: [S4] }));
     k('E6 (K5) đơn 30.000đ tiền mặt thường → giữ "Tiền mặt của đơn rơi vào két ngày 2027-02-10"',
       (l5.giu_lai?.don || []).some((d) => d.customer_phone === S4 && /két ngày 2027-02-10/.test(d.ly_do)), J(l5.giu_lai ?? l5));
+    // Bảng tình huống "gói nạp tiền mặt rồi đánh dấu đơn thử": đánh dấu đơn thử = CHÍNH hàm huỷ (thu: true) → đơn nạp bị chặn TRƯỚC mọi câu ghi,
+    // nên két chỉ còn đường dọn dữ liệu thử (E1). Khoá câu chặn đó (đã có từ NAP-1 — ca phải KHÔNG đổi).
+    const huyNap = await thu(() => require(path.join(MAY_CHU, 'routes', 'orders.js')).huyDonTrongGiaoDich(db,
+      { orderId: idNap, user: { role: 'owner', username: 'thu_st' }, body: {}, now: '2027-02-06T09:00:00', thu: true }));
+    const ttNap = (await mot('SELECT status FROM pos_orders WHERE id = ?', [idNap]))?.status;
+    k('E7 (K5) đánh dấu ĐƠN THỬ cho đơn gói nạp → 400 (tiền nạp không hoàn), đơn vẫn completed — két không đổi hai lần',
+      huyNap?.loi?.status === 400 && ttNap === 'completed', `${J(huyNap?.loi ?? huyNap)} ${ttNap}`);
 
     // ═════════ [F] P10 phiên thu xét hạng + hạn mã theo giờ TẠO phiên ═════════
     muc('[F] P10 phiên thanh toán: hạng / hạn mã theo giờ TẠO phiên (như đợt, Giờ vàng, voucher)');
@@ -348,6 +366,52 @@ async function main() {
       { cach_nhan: 'tai_quan', mon: [{ ma: `${D.sx_product_type}_${D.sx_product_id}`, so_luong: 1 }] }));
     k('G5 App báo giá cùng khách G1: qua_chao_mung_dung_duoc = 20.000, diem_du_kien = 30 (= quầy G1)',
       bgApp.status === 200 && bgApp.body?.qua_chao_mung_dung_duoc === 20000 && bgApp.body?.diem_du_kien === 30, J(bgApp.body ?? bgApp));
+
+    // ═════════ [H] Đơn APP QR (datDon → phiên payOS → chotPhien như tiền về) — P3 trước / sau khi trả, P10 đường App ═════════
+    muc('[H] Đơn App QR: Giờ vàng + topping xem trước và sau khi trả · hạng hết giữa lúc đặt và lúc tiền về');
+    const payos = require(path.join(MAY_CHU, 'utils', 'payos.js'));   // cổng QR giả (khuôn thu_GIOVANG1.js): không gọi mạng
+    payos.daCauHinh = () => true;
+    payos.taoQr = async (a) => ({ qr: 'QR_GIA', checkout_url: 'https://gia/' + a.id });
+    const maMon = (p) => `${p.sx_product_type}_${p.sx_product_id}`;
+    let soKhoa = 0;
+    const datApp = async (sdt, mon, tao, chot) => {
+      luc(tao);
+      const kh = await mot('SELECT id, phone, name FROM pos_customers WHERE phone = ?', [sdt]);
+      const than = { mon, cach_nhan: 'tai_quan' };
+      imLang();
+      const bg = await thu(() => donApp.baoGiaKhach(kh, than));
+      const dv = await thu(() => donApp.datDon(kh, { ...than, khoa_gui: 'st1-app-khoa-' + String(++soKhoa).padStart(6, '0'), cach_tra: 'qr', tong_da_xem: bg.body?.tong }));
+      noiLai();
+      const ma = dv.body?.ma_don;
+      const truoc = ma ? await thu(() => donApp.chiTietDon(sdt, ma)) : null;
+      const dongP = await mot('SELECT p.* FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id WHERE a.phone = ? ORDER BY p.id DESC LIMIT 1', [sdt]);
+      luc(chot);
+      imLang();
+      const c = dongP ? await thu(() => giuCho.chotPhien(dongP, 'payos', { nguoi: 'thu_st' })) : null;
+      noiLai();
+      const sau = ma ? await thu(() => donApp.chiTietDon(sdt, ma)) : null;
+      const o = c?.body?.order?.id ? await mot('SELECT * FROM pos_orders WHERE id = ?', [c.body.order.id]) : null;
+      return { bg, dv, truoc, sau, o, tong: dongP?.tong ?? dongP?.con_lai, c };
+    };
+    const bangNhau = (ds) => Array.isArray(ds) && ds.length > 0 && ds.every((m) => m.don_gia * m.so_luong === m.thanh_tien
+      && (m.topping || []).every((t) => t.don_gia * t.so_phan * m.so_luong === t.thanh_tien));
+    for (const [key, v] of [['flash_enabled', 'true'], ['flash_start', '08:00'], ['flash_end', '11:00'], ['flash_percent', '20'],
+      ['flash_product_keys', JSON.stringify([maMon(A)])]]) await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [key, v]);
+    const sGv = await khachMoi(`${NGAY}T11:00:00`);
+    const h1 = await datApp(sGv, [{ ma: maMon(A), so_luong: 2, topping: [{ ma: maMon(T), so_phan: 1 }] }], '10:58', '11:02');
+    k('H1 (K5) đơn App QR Giờ vàng 20 % đặt 10:58, tiền về 11:02 (Giờ vàng hết 11:00): đơn = tổng phiên, có giảm Giờ vàng — không thành phiên lỗi',
+      !!h1.o && Number(h1.o.total) === Number(h1.bg.body?.tong) && Number(h1.o.flash_discount) > 0, `${J(h1.bg.body?.tong)} ${J(h1.o?.total ?? h1.c?.body ?? h1.dv?.body ?? h1.dv)}`);
+    k('H2 P3 đơn App CHƯA trả (Giờ vàng + topping): mọi dòng don_gia × so_luong = thanh_tien (topping × so_phan × số ly)', bangNhau(h1.truoc?.mon), J(h1.truoc?.mon ?? h1.truoc));
+    k('H3 P3 cùng đơn ĐÃ trả: mọi dòng don_gia × so_luong = thanh_tien; don_gia ly = giá GỐC 38.250, topping 7.000 (Giờ vàng ở giam / tien.giam_flash)',
+      bangNhau(h1.sau?.mon) && h1.sau.mon[0].don_gia === 38250 && h1.sau.mon[0].topping?.[0]?.don_gia === 7000
+      && (h1.sau.giam || []).some((g) => /gio_vang/.test(J(g))), J(h1.sau?.mon ?? h1.sau));
+    for (const key of ['flash_enabled']) await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [key, 'false']);
+    const sHa = await khachMoi(`${NGAY}T15:00:00`);
+    const h4 = await datApp(sHa, [{ ma: maMon(B), so_luong: 1 }], '14:58', '15:02');
+    k('H4 P10 đường App: đặt QR 14:58 lúc hạng 7 % còn (hết 15:00), tiền về 15:02 → đơn 37.200 = báo giá, có giảm hạng 2.800 (không thành phiên lỗi)',
+      Number(h4.bg.body?.tong) === 37200 && Number(h4.o?.total) === 37200 && Number(h4.o?.tier_discount) === 2800,
+      `${J(h4.bg.body?.tong)} ${J(h4.o?.total ?? h4.c?.body ?? h4.dv?.body ?? h4.dv)}`);
+    luc('10:00');
   } finally {
     datGio(null);
   }
