@@ -57,8 +57,8 @@ function khoa() {
   const r4b = chayKhoa("const n=require('net');const h=n.createServer(c=>{c.end('ok')});h.listen(0,()=>{const s=n.connect({port:h.address().port,host:'localhost'});s.on('data',d=>{console.log('NHAN '+d);h.close()});s.on('error',e=>console.log('LOI '+e.code))})");
   k('K4b (K5) kết nối "localhost" vẫn qua', /NHAN ok/.test(r4b.stdout), r4b.stdout + r4b.stderr);
   const kk = nap('khoa.js');
-  k('K5 laNoiBo: 127.0.0.1 / localhost / ::1 qua; 10.0.0.1, 127.0.0.2, "" không', ['127.0.0.1', 'localhost', '::1', '::ffff:127.0.0.1'].every(kk.laNoiBo)
-    && !['10.0.0.1', '127.0.0.2', '', '0.0.0.0', 'localhost.evil.com'].some(kk.laNoiBo));
+  k('K5 laNoiBo: 127.0.0.1 / localhost / ::1 qua; 10.0.0.1, 127.0.0.2, "" không', ['127.0.0.1', 'localhost', '::1', '::ffff:127.0.0.1'].every((h) => kk.laNoiBo?.(h))
+    && !['10.0.0.1', '127.0.0.2', '', '0.0.0.0', 'localhost.evil.com'].some((h) => kk.laNoiBo?.(h) !== false));
 }
 
 // ── [T] trang Tổng duyệt ───────────────────────────────────────────────────
@@ -102,7 +102,7 @@ async function trang() {
     k('T3c --so-voi: cùng lỗi, chỉ khác số đơn #… → "như lần trước"', kq2.muc[1].buoc[0].loiMoi === false, JSON.stringify(kq2.muc[1].buoc[0]));
     const kq2b = JSON.parse(JSON.stringify(kq));
     T.soVoi(kq2b, { muc: [{ id: 'kb:10', buoc: [{ ten: 'bước lệch', dat: true, lech: ['✗ Q1 quầy · Tổng phải trả · màn Bán hàng 45.002đ · trọng tài 45.000đ'] }] }] });
-    k('T3d --so-voi: cùng chỗ nhưng SỐ lệch khác → MỚI (số tiền không bị chuẩn hoá)', kq2b.muc[0].buoc[1].dongCu[0] === false, JSON.stringify(kq2b.muc[0].buoc[1].dongCu));
+    k('T3d --so-voi: cùng chỗ nhưng SỐ lệch khác → MỚI (số tiền không bị chuẩn hoá)', kq2b.muc[0].buoc[1].dongCu?.[0] === false, JSON.stringify(kq2b.muc[0].buoc[1].dongCu));
     const dem = T.demDo(kq);
     k('T4 đếm: số tình huống đỏ + dòng MỚI / như lần trước', dem.tinhHuong === 5 && dem.mucDo === 4 && dem.moi === 3 && dem.cu === 1, JSON.stringify(dem));
     const cau = T.tomTat(kq);
