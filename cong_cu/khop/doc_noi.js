@@ -6,9 +6,10 @@
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { NOI, quet, khai, hieu, soTien, tuTo, diemTo } = require('./danh_sach_trang.js');
+const { CACH_TM } = require('./so.js');
 
 /** Cách trả mà câu chốt TRẢ VỀ cho quầy (tiền mặt / trả TK: /chot · CK tay: /xac-nhan-tay). QR (payos) chốt bằng tiền về — quầy không có câu trả lời. */
-const CACH_CO_CHOT = ['tien_mat', 'tai_khoan', 'ck_tay'];
+const CACH_CO_CHOT = [...CACH_TM, 'ck_tay'];
 /** Nơi nào phải có xét theo ĐẦU VÀO bộ kiểm tự chọn (cách trả, có khách, đơn App) — KHÔNG theo câu trả lời đang canh (soát lần 1: /chot bỏ `order`
  *  mà bộ kiểm im vì "bắt buộc khi có order"). */
 const coChot = (kq) => !!kq.thang || CACH_CO_CHOT.includes(kq.man?.cach);
@@ -66,7 +67,7 @@ function taoDoc(K) {
 
   /** Mọi nơi của đơn quầy / App đã ghi (id), kèm câu trả lời lúc đặt (kq của dat.js) và hai ảnh chụp. ngu = đầu vào bộ kiểm (so.js mong). */
   async function docDon(kq, truoc, sau, kh, ngu0) {
-    const ngu = { ...ngu0, id: kq.id, ma: kq.ma, cach_man: kq.man?.cach };
+    const ngu = { ...ngu0, id: kq.id, ma: kq.ma };   // cach_man đã có trong ngu0 (chay.js) — một chỗ gán
     const ds = [];
     const doc = (ten, raw) => ds.push(...docNoi(ten, raw, ngu));
     doc('giỏ quầy', kq.tinh);
