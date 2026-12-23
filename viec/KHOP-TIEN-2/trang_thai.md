@@ -164,8 +164,9 @@ Tên mẫu đổi thêm (từ lượt trước): BV-NHAP-MA-BO-TIEN-THUA (nơi "
    (trong mảng) + W12 (đi trọn tới dòng ✗ in ra) + máy chủ thật `VS-THEM-TRUONG-MOI-JSON` (22 nơi JSON, 22 mẫu) / `VS-THEM-KHOA-TO-IN` /
    `VS-THEM-COT-CAY-TO-IN` / `VS-THEM-LOAI-THANH-TOAN` — BẮT.
    **Gỡ trường đang đọc → HỎNG:** W2 × 27 + `BV-TRANG-TAT` + W10 (khai mà không so) + `VS-TRANG-HAM-BO-TRUONG` — BẮT.
-2. **Mỗi dòng C2 của 2a có đơn + nơi đọc + đột biến BẮT, có đối chứng:** bảng "Chỗ vá → đột biến" trên — 11 trường C6 + 7 đột biến người soát = 20 đột biến
-   máy chủ, BẮT 20; đối chứng NHANH 170 dòng nền. L4: W3 + `VS-KHAI-BAO-TEN-LA`. **Tầng nhanh chỉ đỏ ở lệch thật đã xếp:** 170 dòng, đủ 90 dòng mới xếp
+2. **Mỗi dòng C2 của 2a có đơn + nơi đọc + đột biến BẮT, có đối chứng:** bảng "Chỗ vá → đột biến" trên — 20 đột biến máy chủ
+   = 16 đột biến đổi SỐ (7 người soát dựng và các trường C6 — hai tập có trùng; mỗi trường trong 11 trường C6 có ít nhất một đột biến ở bảng trên)
+   + 4 đột biến THÊM trường, BẮT 20 (câu "11 + 7 = 20" cũ sai số học — sửa theo soát lần 1); đối chứng NHANH 170 dòng nền. L4: W3 + `VS-KHAI-BAO-TEN-LA`. **Tầng nhanh chỉ đỏ ở lệch thật đã xếp:** 170 dòng, đủ 90 dòng mới xếp
    (mục "Tầng nhanh / đầy đủ"); W7 → 0 dòng "Trường chưa xếp / Chưa khai báo / Thiếu số / Thiếu nơi" trên 9 đơn. **K5 không báo oan:** W7 + `VS-K5-…` ×2 +
    tầng nhanh có D01 / D03 / D12–D16 / D20 / D30 / D31 / D34 / D40 / D42 / D43 không dòng "chưa xếp / thiếu".
 3. **`git diff … -- server/ client/src/` rỗng:** `git diff HEAD -- server/ client/src/ tu_chay/` rỗng; HEAD gốc b7e5a4f (người gác không cho `git fetch
@@ -209,3 +210,78 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 1 · BỎ 3 — chi tiết ở ## Bài 
 - **BỎ 1** — 4 đột biến hồi quy LẠC vì câu in đổi: đã có ở K4 (TU-CHAY-5 "đổi tên phép → mẫu đột biến LẠC").
 - **BỎ 2** — người gác chặn `memory_list` (CC-LA), `git worktree`, `git fetch origin main`, heredoc + node (B-PHANTICH), `git -C`: luật đúng, làm cách khác.
 - **BỎ 3** — `ke_hoach` đếm 25 nơi, thực tế 27: một lần, đã ghi ở "Lệch so với kế hoạch".
+
+## Soát độc lập — lần 1 (HEAD 4b3037f, nguyên văn)
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+- cong_cu/khop/doc_noi.js:14 và :69 — NẶNG · K3 (cùng khuôn "bill App rỗng vẫn xanh" mà so.js:4-5 đã cấm) · K4 (một vị từ cho cả "phải có" lẫn "có gì để đọc").
+  Lỗi: nơi "trả lời chốt" / "trả lời tạo đơn thẳng" chỉ BẮT BUỘC khi `kq.chot?.order` có mặt, tức là xét bắt buộc bằng chính dữ liệu đang canh.
+  Thí nghiệm E1: sửa thanh-toan.js:114 trên bản sao để /chot trả `{ success: true }`, không còn order. Chạy `--chi D03` → thoát 1 nhưng chỉ còn đúng dòng lệch nền cũ (Tiền mặt thu · báo cáo ngày). Số phép tụt im lặng 293 → 257, không có dòng "Thiếu nơi". Tức là cả câu chốt (signup_loi / tiền thừa, so_du_vi_sau, balance_after, lam_tron, items…) biến mất mà bộ kiểm vẫn yên.
+  Sửa: xét bắt buộc theo cách trả bộ kiểm TỰ chọn (`tra.cach` ∈ tien_mat / tai_khoan / ck_tay, hoặc `kq.thang`), không theo `.order`. Payos là `chot = { status }` (dat.js:66), giữ ngoài như cũ. Cùng khuôn nhẹ hơn, có từ trước: `kq.man?.qr` (doc_noi.js:13) lấy từ cờ `ph.qr` máy chủ trả (dat.js:70), nên theo `tra.cach` luôn. Thêm một đột biến E1 vào dot_bien.py.
+- cong_cu/khop/don_co_dinh.js:270-288 (donNoCu, D43) — TRUNG BÌNH · K4 / K1.
+  Kế hoạch đã duyệt ghi rõ "D43 đọc GET /orders/:id, /hoa-don/:id bằng CÙNG bảng của đơn thường với trọng tài của D43" (ke_hoach.md:151-152, :230). Code vẫn nhặt tay `o.total`, `o.cash_amount`, `hd.tien?.tong` (:286). Hai câu trả lời này của D43 không qua danh sách trắng, nên trường mới ở đó không ai thấy.
+  Mục "Lệch so với kế hoạch" (trang_thai.md:68-82) không ghi việc này. Câu nghiệm thu "tầng nhanh có … D43 không dòng chưa xếp / thiếu" (trang_thai.md:169-170) đúng một cách rỗng: D43 vốn không được quét thì làm gì có dòng.
+- cong_cu/khop/don_co_dinh.js:236 — NHẸ · K1 / K4.
+  Chú thích viết "trả lại đúng đơn đã ghi → cùng câu, không quét hai lần" là SAI. Lần chốt lặp trả `{ success, order: { id, code }, lap_lai: true }` (server/utils/giuCho.js:185-187), khác hẳn câu chốt đầy đủ. Nhánh `kia.status === 200` của D30 không qua bảng nào cả, trong khi kế hoạch hứa "qua bảng chốt" (ke_hoach.md:231). Cần một bảng riêng cho "chốt lặp lại" (lap_lai: cờ, order.id/code: mã), hoặc ghi CHƯA KIỂM.
+  Với D31 (don_co_dinh.js:260) thì câu "cùng câu" đúng vì cùng `traDon` (donApp.js:342-348, :377), nhưng lần gửi thứ hai vẫn không được so số.
+- cong_cu/khop/danh_sach_trang.js:212 `['phan_tram', VAO]` — NHẸ / TRUNG BÌNH · K1 / K3.
+  % hạng do máy chủ suy ra (server/routes/hoaDon.js:160) và IN cho khách thấy ("Giảm hạng {hang} {phan_tram}%", client/src/utils/hoaDon.js:49, :231), không phải "đầu vào bộ kiểm tự gửi". Kế hoạch ghi: so với % hạng của dữ liệu mẫu nếu suy được, không thì bo + CHƯA KIỂM (ke_hoach.md:132). Thực tế không làm cái nào, và không có trong CHƯA KIỂM (trang_thai.md:190-195). Suy được từ HANG (dung.js).
+  Cùng khuôn: `['tich_diem', VAO]` ở :96 là hệ số do máy chủ tính, có nhân đợt (orders.js:555, :814). `he_so_diem` (:210) và `he_so` (:325) là số khách thấy trên tờ in (nhãn "×1,5", client hoaDon.js:330-331), lý do "đầu vào" chưa đúng hẳn.
+- cong_cu/khop/danh_sach_trang.js:253-255 — NHẸ · K3.
+  Bản cũ bắt buộc số tiền của màn cảm ơn (`cachCamOn`, bắt buộc vô điều kiện — doc_noi.js cũ, xem `git diff 6a2063d^ HEAD -- cong_cu/khop/doc_noi.js`). Bản mới thành `tien_mat_thu?` / `chuyen_khoan?`. Với đơn trả đủ bằng tài khoản (mong 0), `cam_on.so_tien` biến mất thì im lặng. Các nơi khác mình đã so từng nơi bắt buộc cũ với mới: tương đương hoặc chặt hơn.
+- viec/KHOP-TIEN-2/trang_thai.md:167-168 — NHẸ · K1. "11 trường C6 + 7 đột biến người soát = 20 đột biến máy chủ" sai số học. Thực tế: 7 của người soát + 9 của C6 (5 trường C6 trùng với 7 kia) + 4 đột biến THÊM = 20 (dot_bien.py:39-76).
+
+NGHI NGỜ:
+- Không có khoá chống đổi một trường ĐANG ĐỌC sang `bo(...)` (cũng là "gỡ khỏi phần so"). Chỉ W6 (discount) và 27 trường của W2 được canh. Ví dụ đổi `'order.balance_after': 'vi_sau_tk'` thành MA thì bài thử vẫn xanh; chỉ dot_bien bắt được, mà dot_bien không nằm trong npm test.
+- danh_sach_trang.js:265 `tam_tinh_bc` lấy hiệu của `top_products`, mà truy vấn có LIMIT 10 và xếp theo total_quantity không có tiêu chí phụ (reports.js:70-84). Hôm nay chỉ khoảng 6 nhóm món (dung.js:8) nên an toàn. Danh mục > 10 nhóm (2b / 2c) sẽ đỏ oan hoặc "Thiếu số".
+- Bằng chứng đỏ trên gốc chỉ là "chưa có file" (bang_chung_do.txt). Bằng chứng hành vi thật nằm ở 32 đột biến và W13. Mình chỉ chạy lại 4/32 và 0/103 hồi quy.
+- `cho()` đặt trên một khối (`order.nap`, danh_sach_trang.js:159): khi khối có số, lá con báo "Trường chưa xếp" thay vì "chờ đợt sau". Vẫn HỎNG, chỉ sai câu.
+- `hoan_ck: 0` viết cứng (don_co_dinh.js:151–152). Đơn huỷ trả chuyển khoản trong tương lai sẽ đỏ, nên lấy từ `tienHuy`.
+- ke_hoach.md:197 xếp VS-K5-NULL-KHONG-LA-0 vào tầng nhanh ("đơn đầu ngày"). Bản làm là BAI2, chỉ thử ca tay (dot_bien.py:95-96). Không ghi ở mục Lệch.
+
+NGHIỆM THU:    6/6 mục của phiếu có bằng chứng · mục thiếu: không có mục nghiệm thu nào thiếu; KHÔNG ĐẠT vì lỗi NẶNG E1 và mục kế hoạch D43 chưa làm
+  1 trường giả ở từng nơi → HỎNG đúng câu: W1 ×27 (thu_KHOPTIEN2.js:97-102), W1b ×4, VS-THEM-TRUONG-MOI-JSON (22 mẫu) — có
+  2 gỡ trường đang đọc → HỎNG: W2 ×27 (:114-122), BV-TRANG-TAT; W7 bắt khi xoá dòng bảng của trường có trong 9 đơn — có (trừ lỗ đổi sang bo, ghi ở NGHI NGỜ)
+  3 C6 11 trường + 7 đột biến người soát + L4, mỗi cái đột biến BẮT có đối chứng: dot_bien.py:39-67, W3 (:125-132); mình chạy lại 4 cái → BẮT — có
+  4 tầng nhanh chỉ đỏ ở lệch đã xếp: chạy lại ra 170 dòng, đếm thử khớp — có
+  5 ca K5 không báo oan: W7 (:203-206), W5/K5 (:143, :188-193), tầng nhanh 0 dòng thiếu/chưa xếp — có (riêng câu về D43 là rỗng)
+  6 `git diff` server/ client/src/ rỗng: rỗng so với 6a2063d^; so với origin/main chưa chạy được (đã ghi CHƯA KIỂM) — có
+  Câu 6 (P1): không sửa client/src → không cần build. Câu 5 (đường tiền): không có route máy chủ nào đổi.
+  Câu 8 (đơn giản): danh_sach_trang.js 485 dòng, sát ngưỡng ~500 (LUAT §3), đang gộp 27 bảng với bộ máy quét. 2b sẽ thêm bảng → nên tách bảng (vd `bang_noi.js`) khỏi bộ máy (`quet` / `cacLa` / `tim` / `hieu` / `laDoc` / `goDuong`). Mỗi phần tử của `luatTien` (:104-116) gọi `tuTo` một lần, chạy được nhưng khó đọc. Không thấy lan ra ngoài Phạm vi. Không có tính năng tiền mới nên không cần quy tắc đối soát.
+
+CHƯA SOÁT ĐƯỢC: 28/32 đột biến 2a và cả 103 hồi quy (chỉ chạy 4); tầng đầy đủ --so 500 (không chạy lại, tin số 1074); so với origin/main và các nhánh song song (§9.3); 3 bài npm test cần git đủ lịch sử; nhánh "chốt lặp" lap_lai của D30 có thật sự xảy ra hay không (chỉ đọc code).
+
+BÀI HỌC:
+- KHOÁ: điều kiện "nơi phải có" không được lấy từ chính câu trả lời đang canh. Thêm đột biến E1 (/chot bỏ order → "Thiếu nơi · trả lời chốt") vào dot_bien.py. Rà mọi điều kiện của `batBuoc` theo đầu vào bộ kiểm (tra.cach, kh, kq.ma).
+- KHOÁ: khoá việc đổi "đọc → bo": ca thử đếm số đường đang đọc của từng bảng, viết tay, so BẰNG (đổi thì phải sửa bài một cách có chủ ý); hoặc thêm đột biến cho vài trường tiền then chốt.
+- NGUYÊN TẮC (K1 / K3): lý do "bỏ có chủ ý" là một khẳng định. "Đầu vào bộ kiểm" chỉ dùng khi bộ kiểm TỰ GỬI giá trị đó; số máy chủ suy ra mà khách thấy trên tờ in (%, hệ số) thì phải so, hoặc ghi CHƯA KIỂM.
+- NGUYÊN TẮC (K1): chú thích "cùng câu, không quét hai lần" phải dẫn được file:dòng của câu trả lời lần hai (giuCho.js:187 cho thấy khác câu).
+- Quy trình (đề xuất cho chat): từ nay npm test sẽ đỏ với MỌI trường mới máy chủ thêm vào câu trả lời của 9 đơn W7. Phiếu sau nào đổi câu trả lời orders / hoá đơn / App cần có `cong_cu/khop/danh_sach_trang.js` trong Phạm vi, không thì sẽ dừng hỏi. Nên ghi vào CLAUDE.md §8 hoặc CHECKLIST.
+```
+
+## Vòng sửa 1 (theo soát lần 1)
+| Lỗi soát nêu | Sửa | Khoá |
+|---|---|---|
+| NẶNG — nơi "trả lời chốt" / "tạo đơn thẳng" chỉ bắt buộc khi câu chốt CÓ `order` (xét bằng chính dữ liệu đang canh) | `doc_noi.js` `coChot(kq)`: bắt buộc theo cách trả bộ kiểm TỰ chọn (`kq.thang` hoặc `kq.man.cach` ∈ tien_mat / tai_khoan / ck_tay); đọc cũng theo cùng vị từ (một vị từ cho "phải có" và "đọc" — K4). "Màn khách đang thu" bắt buộc theo `cach === 'payos'` (QR chỉ phiên payos — `server/utils/giuCho.js` `if (cach === 'payos')` tạo `qr`), bỏ cờ `ph.qr` máy chủ trả (`dat.js`) | W14 × 6 (5 ca đỏ trên 4b3037f) · `VS-CHOT-BO-ORDER` (đúng thí nghiệm E1: /chot trả `{ success }` → "✗ D03 quầy · Thiếu số · trả lời chốt: …") · `BV-BAT-BUOC-THEO-ORDER` (đưa lại vị từ cũ → W14 đỏ) |
+| TRUNG BÌNH — D43 nhặt tay `o.total`, `cash_amount`, `hd.tien.tong` | `don_co_dinh.js` `donNoCu`: đơn + hoá đơn quét bằng CÙNG bảng của đơn thường, mong = `S.mong(tt, ngu)` (trọng tài cách 'ck' chỉ để có tổng không làm tròn — pay-debt thu đúng số nợ; ghi đè tien_mat_thu = tổng, chuyen_khoan = 0); điểm lúc ghi nợ thành đại lượng riêng `diem_ghi_no` (so.js) để không chồng `diem` của đơn | `VS-D43-NO-CON-LAI` (thu nợ để lại nợ 1.000đ → "✗ D43 quầy · Còn nợ · … đơn đã ghi 1.000đ"; bản nhặt tay cũ không đọc `debt_amount`). D43 tầng nhanh: 0 dòng |
+| NHẸ — D30 nhánh `kia.status === 200` (chốt lặp) không qua bảng nào; chú thích "cùng câu" sai | bảng mới **"trả lời chốt lặp lại"** (`CHOT_LAP`: `lap_lai` cờ, `order.id` / `order.code` mã — `server/utils/giuCho.js` `chotPhien` lapLai) + D30 so `kia.order.id` = đơn vừa ghi; sửa chú thích. D31 giữ (cùng `traDon`, đúng như soát nói). | W1 / W2 / W8 thêm nơi thứ 28. Đo thật: D30 trong giả lập LUÔN ra nhánh 409 `PHIEN_DA_CHOT` (in tạm `kia` rồi gỡ: "kia 409 PHIEN_DA_CHOT lap_lai=false") → nhánh chốt lặp CHƯA KIỂM bằng chạy thật |
+| NHẸ/TB — `phan_tram`, `tich_diem`, `he_so_diem` xếp "đầu vào bộ kiểm" sai lý do; `he_so` (mã bill) cũng vậy | lý do mới `bo('máy chủ suy, chưa so (CHƯA KIỂM)')` = `SUY` cho ba trường máy chủ suy (ghi CHƯA KIỂM); `he_so` mã bill SO thật với hệ số bộ kiểm tự cài (`he_so_ma` = `HE_SO_MA_BILL`) | `VS-MA-BILL-HE-SO` (nhapMaBill.js `he_so` + 1 → "✗ D38 quầy mã bill · Hệ số nhân điểm mã bill (lần đầu) · trả lời nhập mã bill 4 · trọng tài 3") |
+| NHẸ — số tiền màn cảm ơn từ "bắt buộc" (bản cũ `cachCamOn`) thành `?` | `tien_mat_thu?tra_tm` / `chuyen_khoan?tra_ck` — bắt buộc theo cách trả bộ kiểm tự chọn kể cả khi 0; `tra_tm` / `tra_ck` là điều kiện trong `DK` (so.js), từ `ngu.cach_man` (chay.js thêm `cach_man`) | `VS-CAM-ON-BO-SO-TIEN-0` (manKhach.js bỏ `so_tien` khi 0 → "✗ D07 quầy · Thiếu số · màn khách cảm ơn: Tiền mặt thu") |
+| NHẸ — câu "11 + 7 = 20" sai số học | sửa câu ở mục Nghiệm thu | — |
+| NGHI NGỜ — không khoá "đọc → bỏ" | W15: số phép so của từng nơi viết tay, so BẰNG | `VS-DOC-THANH-BO` (ví dụ của soát: `balance_after` → MA → "✗ W15 … trả lời chốt: 21 ≠ 22") |
+| NGHI NGỜ — `hoan_ck: 0` viết cứng | giữ 0, sửa chú thích: trọng tài `tienHuy` (trong_tai.js) không có nhánh hoàn CK — lấy "từ tienHuy" sẽ là số bịa; huỷ trả CK cần nhánh trọng tài riêng (2c) | CHƯA KIỂM |
+| NGHI NGỜ — `top_products` LIMIT 10 không tiêu chí phụ | không đổi (6 nhóm món hôm nay) | Phát hiện F6 |
+| NGHI NGỜ — `cho()` trên khối (`order.nap`) báo "chưa xếp" thay "chờ đợt sau" | không đổi (vẫn HỎNG, chỉ khác câu) | ghi lại cho 2c (khi `nap` thành đọc) |
+| NGHI NGỜ — `VS-K5-NULL-KHONG-LA-0` kế hoạch xếp tầng nhanh, làm ở BAI2 | lệch kế hoạch — ghi ở đây: làm bằng ca tay `hieu(null, …)` ở BAI2; tầng nhanh chưa có đơn "đầu ngày" tất định → CHƯA KIỂM bằng chạy thật | — |
+
+Kết quả sau vòng sửa 1: `thu_KHOPTIEN2.js` **101 đạt · 0 hỏng** (SỐ CA 101); `thu_KHOPTIEN1.js` 106 / 0; tầng nhanh **45 đơn · 15748 phép · 170 dòng** (cùng
+170 dòng đã xếp, thêm 67 phép); tầng đầy đủ **500 đơn · 152344 phép · 1074 dòng** — so nhóm với trước vòng sửa: KHÔNG nhóm nào đổi; đột biến 2a **38 · BẮT 38
+· SỐNG 0 · HỎNG 0 · LẠC 0** (đối chứng BAI2 101/0, NHANH 170); hồi quy 103 đột biến KHOP-TIEN-1 **BẮT 102 · SỐNG 0 · LẠC 0 · chiều ngược ĐÚNG 1**
+(đối chứng BAI1 106/0, NHANH 170, DAY 1074).
+
+### Phát hiện (thêm)
+- **F6 — `top_products` của báo cáo ngày LIMIT 10, xếp theo `total_quantity` không tiêu chí phụ** (`server/routes/reports.js`, theo soát lần 1): hiệu "theo món"
+  của bộ kiểm (`tam_tinh_bc`) đúng khi ≤ 10 nhóm món (giả lập 6). Danh mục > 10 nhóm (2b / 2c) sẽ đỏ oan / "Thiếu số" — 2b phải đổi cách đọc hoặc thêm tiêu chí phụ.
+- **F7 — D30 trong giả lập không bao giờ ra nhánh chốt lặp** (`lap_lai`): móc `truocTx` cho lần chốt thứ hai chạy chồng khi phiên còn `cho` → 409. Nhánh
+  KET-NOI-1 B2 chỉ được thử bằng ca bảng (W1 / W2), chưa có đơn chạy thật — đề xuất 2b thêm một đơn "gửi lại lệnh chốt sau khi đã ghi".
