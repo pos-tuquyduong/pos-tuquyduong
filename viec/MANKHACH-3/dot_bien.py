@@ -42,7 +42,7 @@ DOT_BIEN = [
   # ── máy chủ: giỏ từ món đầu · chào ──
   ('BV-BAOGIO-XOA-KHACH-LE', [(MK, XOA_GIO, XOA_GIO + "\n  if (!(than.customer_phone && normalizePhone(than.customer_phone))) { boNhoChonVc.delete(quayId); return trangThaiChon(null); }", 1)],
    r'✗ C1 ', B),
-  ('BV-CHON-CAN-THE', [(MK, "if (!S || S.hien.tong == null) return goc;", "if (!S || S.hien.tong == null || !S.the?.length) return goc;", 1)], r'✗ C2 ', B),
+  ('BV-CHON-CAN-THE', [(MK, "if (!S || S.hien.tong == null) return goc;", "if (!S || !S.ds.length) return goc;", 1)], r'✗ C1 ', B),   # ĐÚNG điều kiện gốc trở lại
   ('VS-CHAO-KHACH-LE', [(MK, CHAO, "const chao = await hienTenKhach();", 1)], r'✗ C3b ', B),
   ('VS-CHAO-BO-CONG-TAC', [(MK, CHAO, "const chao = !!S.phone;", 1)], r'✗ C2b ', B),
   # ── máy chủ: điểm (C3 — số chính xác) ──
@@ -85,6 +85,13 @@ DOT_BIEN = [
   ('BV-DOICHO-KHONG-KIEM-MEP', [(DS, "  if (i < 0 || i >= ds.length || j < 0 || j >= ds.length) return ds;\n", '', 1)], r'✗ B5 ', B),
   ('VS-LOC-CO-DAU', [(DS, "boDau(p.name).includes(q)", "String(p.name).toLowerCase().includes(String(tim).toLowerCase())", 1)], r'✗ B7 ', B),
   ('VS-LOC-MON-TAT', [(DS, "p.sellable && (!p.la_topping", "(!p.la_topping", 1)], r'✗ B6 ', B),
+  # ── vòng soát 1 ──
+  ('VS-HANG-HET-HAN-VAN-CHAO', [(MK, "return isTierUsable(m.status) ? m.tier_name || null : null;", "return m.tier_name || null;", 1)], r'✗ C3c ', B),
+  ('VS-URL-NOI-SAI', [(MK, "${diaChi.includes('?') ? '&' : '/?'}ma=", "/?ma=", 1)], r'✗ C16c ', B),
+  ('VS-TONG-LA-TAM-TINH', [(CV, "<span>Tổng cộng</span>", "<span>Tạm tính</span>", 1)], r'✗ D1b ', B),
+  ('BV-VOUCHER-KHONG-KEM', [(CV, "        <DongDiem diem={cv.diem} />\n        <KhoiKem nd={nd} />\n", "        <DongDiem diem={cv.diem} />\n", 1)], r'✗ D5b ', B),
+  ('VS-LOC-TOPPING-KHONG-BAN-RIENG', [(DS, " && (!p.la_topping || p.gia_ban_rieng > 0);", ";", 1)], r'✗ B6 ', B),
+  ('VS-LOC-NHOM-AN-QUAY', [(DS, "Number(p.nhom_hien_quay ?? 1) === 1 && ", "", 1)], r'✗ B6 ', B),
   # ── bản mẫu ──
   ('VS-BM-GOI-Y-HET', [(BM, ".filter(s=>s&&s.ton!==0)", ".filter(s=>s)", 1)], r'\[HỎNG\] M1 ', BB),
   ('VS-BM-GOI-Y-4', [(BM, "MK.goiY.slice(0,MK_GOI_Y_TOI_DA)", "MK.goiY", 1)], r'\[HỎNG\] M7 ', BB),

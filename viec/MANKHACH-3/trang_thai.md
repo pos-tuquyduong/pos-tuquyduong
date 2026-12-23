@@ -158,3 +158,6 @@ cần cho mục 1–4, 6–8 (đã rà theo kế hoạch: API màn khách / cài
 - Vi phạm nhỏ luật skill: một lần sửa `cong_cu/thu_MANKHACH3.js` (file có cụm bí mật của bài thử) bằng lệnh python trong bash thay vì công cụ Edit (ca bọc
   AuthProvider). Nội dung sửa không đụng cụm bí mật; các lần sau đều dùng Edit. Người gác không chặn — ghi để chat xét có cần khoá thêm.
 - `git stash` bị người gác cấm (GIT-LENH) → chạy bài trên gốc bằng bản chép `git archive` trong nháp (và `dot_bien.py --goc`).
+- `npm test -- --day-du` lần 1 sau vá: PASS 251 · FAIL 2 — cả hai do mã mới ở trang Cài đặt: thu_BAO1b A3 (file CaiDat còn tên `thongDiep` — bài cấm tên trạng
+  thái báo lỗi kiểu cũ; biến của mình là ô cài đặt "thông điệp", không phải lỗ đó → đổi tên `loiNhan`) và thu_GIAODIEN5 E1a (màu dự phòng `#fff` trong
+  `var(--…, #fff)` → dùng `var(--giay)`). Không sửa bài kiểm. Dựng lại dist; BAO1b 130/0 · GIAODIEN5 81/0 · MANKHACH3 59/0.
