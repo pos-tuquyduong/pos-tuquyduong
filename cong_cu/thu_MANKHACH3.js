@@ -53,7 +53,7 @@ function dung(tep, ten = 'default') {
     stdin: { contents: `import * as M from ${JSON.stringify(tep)}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react';
       export const ve = (p) => renderToStaticMarkup(createElement(M[${JSON.stringify(ten)}], p));`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
     bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
-    define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent', loader: { '.css': 'empty', '.png': 'dataurl' },
+    define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent', loader: { '.css': 'empty', '.png': 'dataurl' },
   });
   const mo = { exports: {} };
   new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
