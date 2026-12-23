@@ -331,6 +331,11 @@ async function main() {
     const g4s = await viQua(30000, 0, null);
     const gq4 = await tinh({ customer_phone: g4s, items: [dong(D)] });
     k('G4 (K5) ví 30.000 không quà → 50 điểm (y như trước)', gq4.diem_du_kien === 50, String(gq4.diem_du_kien));
+    // C5e: App báo giá cùng khách G1 — quà dùng được và điểm dự kiến từ CÙNG hàm quaSeTru (donApp.quaDungDuoc ↔ orders.js tinh-thu)
+    const bgApp = await thu(() => donApp.baoGiaKhach({ id: 0, phone: g1s, name: 'Khách G1' },
+      { cach_nhan: 'tai_quan', mon: [{ ma: `${D.sx_product_type}_${D.sx_product_id}`, so_luong: 1 }] }));
+    k('G5 App báo giá cùng khách G1: qua_chao_mung_dung_duoc = 20.000, diem_du_kien = 30 (= quầy G1)',
+      bgApp.status === 200 && bgApp.body?.qua_chao_mung_dung_duoc === 20000 && bgApp.body?.diem_du_kien === 30, J(bgApp.body ?? bgApp));
   } finally {
     datGio(null);
   }
