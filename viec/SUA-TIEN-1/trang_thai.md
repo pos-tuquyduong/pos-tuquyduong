@@ -480,3 +480,9 @@ BÀI HỌC:
   "chưa khớp" ở Đối soát để chủ quán xử lý) — tiền không mất, nhưng khách phải đặt / quét lại.
   **Đề xuất của mình:** triển khai lúc quán vắng, khi không có QR nào đang chờ (QR tự hết hạn sau vài phút), là đủ — không viết thêm code giữ công thức cũ (sẽ thành
   hai bản công thức, trái luật "một quy tắc một hàm"). Bạn chỉ cần trả lời "đồng ý Q8" hoặc chọn khác.
+
+### Kiểm sau vòng sửa 2
+- `python3 viec/SUA-TIEN-1/dot_bien.py` (trọn bộ): đối chứng thu_BH3 38/0, thu_SUATIEN1 56/0 · **TỔNG 31 đột biến · BẮT 31 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+- `node cong_cu/thu_SUATIEN1.js`: 56 đạt · 0 hỏng; trên gốc b8127678: 19 đạt · 37 hỏng (bang_chung_do.txt, SỐ CA 56).
+- `npm test -- --day-du`: PASS 253 · FAIL 0 · CẢNH BÁO 2 (hai cảnh báo có từ trước, như vòng 1).
+- Không đổi code chạy thật ở vòng 2 (chỉ bài thử, đột biến, tài liệu việc) → client/dist không cần dựng lại.
