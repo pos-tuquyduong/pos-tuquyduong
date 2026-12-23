@@ -248,3 +248,78 @@ Bạn chỉ cần trả lời: "đồng ý làm phiếu riêng" (mình đề xu�
 - `client/src/pages/Kho/index.jsx:159` vẫn truyền prop `chuQuan={vaiTro === 'owner'}` cho thẻ BanKhongKiemKho — thẻ đã tự đọc `hasPermission('qt_ban_khong_kiem')`
   (`CaiDat/BanKhongKiemKho.jsx:40`), prop bị bỏ qua; ngoài Phạm vi, dọn khi phiếu kho chạm tới.
 - Hạ vai quản lý giữ `pin_duyet_bam` (xem trên) — chưa có luật, để nguyên.
+
+## Soát độc lập — vòng 2 (`/ra-soat`, agent độc lập, 23.12.2026) — chép nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt bằng lời thường: cả 9 lỗi vòng 1 đã được sửa đúng ở phần mã chạy. Mình chạy `node cong_cu/thu_QUYENTHEM1.js` ra 119 đạt · 0 hỏng, và dựng thử client vào thư mục nháp thì ra đúng tên băm `index-B0tSM4Ww.js` như `client/dist` đang có. Phần sửa không gây lỗi tiền hay bảo mật mới. Vẫn KHÔNG ĐẠT vì hai lý do: (1) còn thiếu 2 mục nghiệm thu (kết quả đột biến vòng này, thao tác thử tay); (2) còn 7 lỗi NHẸ, trong đó Câu hỏi Q12 đưa cho chủ quán một lý do sai với bản mẫu.
+
+LỖI TÌM ĐƯỢC:
+1. `viec/QUYEN-THEM-1/trang_thai.md` (## Câu hỏi vòng sửa 1, Q12 ý 2) — Q12 nói Chỉnh ví tay và Huỷ gift card nằm ở "các màn của bản mẫu ĐÃ CHỐT (CLAUDE.md §9)". Sai với thực tế:
+   - `ban_mau_pos/ban_mau_pos.html` có 0 chỗ "gift" và 0 chỗ "ngoài máy".
+   - Bảng phạm vi bản mẫu `ban_mau_pos/DAC_TA.md:15-31` không có Ví khách hay Gift card khách.
+   - Hai màn đó là `client/src/components/ViKhach.jsx:41,73` và `client/src/components/GiftCardKhach.jsx:78-93`, đều nằm trong Phạm vi (`client/src/components/**`). Cả hai gửi qua `guiXin` chung (`components/xinDuyet.js:34`). Máy chủ chỉ cần mở rộng `LOAI_CHON` (`server/viec/duong.js:142`).
+   - Phiếu Q11 ghi "làm trong việc này". Vậy chinh_vi và huy_gift lẽ ra làm được trong Phạm vi. Trong vòng 1, phiên chính còn sửa chính GiftCardKhach (nút in thẳng, hộp xin in chọn người), nên lập luận "màn đã chốt" cũng không nhất quán.
+   - Phần đúng: Phiếu kho (`client/src/pages/Kho/**` ngoài Phạm vi; chỉ sửa máy chủ sẽ đổi luồng mà không có nút) thì dừng hỏi là đúng luật. huy_hoan_ngoai_may (HopHuyDon ở ngăn Đơn, thuộc phạm vi bản mẫu DON-GOP-1/P18) thì hỏi cũng có lý.
+   - Khuôn K1. Mức NHẸ về mã (không mở lỗ tiền, vì mặc định `ai_duyet:'chu'` ở `server/viec/tinh.js:12,15,17`), nhưng PHẢI sửa trước khi gửi chủ quán: chủ quán sẽ quyết dựa trên một lý do sai.
+2. Chú thích "mật khẩu" cũ còn sót. Vòng 1 (lỗi 8) chỉ sửa đúng 2 chỗ người soát chỉ ra, không grep cả khuôn. Còn lại:
+   - `server/viec/duong.js:117` và `:120` ("quyền trước mật khẩu / PIN", "báo trước mật khẩu"), cùng file với dòng :93 vừa sửa;
+   - `server/routes/wallets.js:231` ("quản lý làm thẳng bằng mật khẩu");
+   - `server/viec/tinh.js:23` ("quản lý có ô làm thẳng bằng mật khẩu");
+   - `server/viec/duLieu.js:134, 206, 273`.
+   Thực tế quản lý đã duyệt bằng PIN duyệt (`server/utils/xacNhanDuyet.js:10-13`). Khuôn K4 + K1 (TU-CHAY-6). NHẸ.
+3. `server/routes/backup.js:236-237` — chú thích cũ của `BANG_KHOI_PHUC` ("một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_*…") bị dời sang cuối dòng `BANG_CHI_CHU_XEM`. Dòng đó giờ mang hai chú thích, cái thứ hai sai nghĩa. Khuôn K1 (chú thích là khẳng định). NHẸ.
+4. Cờ `khoi_phuc_duoc` chỉ trừ hai cửa đòi PIN chủ quán (`server/routes/nhat-ky-cai-dat.js:35`, `server/utils/nhatKyCaiDat.js:348-349`, bộ `CUA_CHI_CHU_KHOI_PHUC = {tiers, quyen}`). Cờ không xét quyền của cửa đích. Hệ quả: quản lý có qt_khoi_phuc nhưng thiếu qt_goi_nap vẫn thấy nút "Khôi phục" ở dòng Gói nạp / Mệnh giá (`client/src/pages/NhatKyCaiDat/index.jsx:51`), bấm thì 403 ở `chiChuQuan` (`goi-nap.js:77`, `gift-card.js:72`). Dòng Cài đặt mang khoá chỉ chủ quán (kho, Q6) hoặc khoá của quyền thêm khác cũng vậy: gõ PIN duyệt xong mới bị 403. Kế hoạch `ke_hoach.md:87` chấp nhận ("cửa đích tự kiểm"), nhưng luật 5 của phiếu là "không có quyền thì KHÔNG HIỆN". Máy chủ vẫn chặn nên không lộ tiền. Khuôn K4 / luật 5. NHẸ.
+5. Bài thử nhóm I của vòng sửa 1 chỉ dò chuỗi mã nguồn:
+   - I10, I11, I12 và các đột biến BV-HOIPIN-DAT-NGAY, BV-HOAN-DAT-PIN, BV-TRAM-DAT-PIN (`dot_bien.py:144,146`) chỉ xoá đúng chuỗi mà regex tìm, nên bắt là đương nhiên. Một đột biến như `doi('pin', '')` trong `chay` của HopHoan (`client/src/pages/Orders/HopHoan.jsx:101`) hay hỏng nhánh vẽ `{dat && …}` của HoiPin sẽ SỐNG. Bài học BAO-1a: khoá nhánh vẽ.
+   - I13 (`cong_cu/thu_QUYENTHEM1.js:650-651`): chú thích ghi "K4: MỌI ô type=password ở màn có PIN duyệt", nhưng bài lọc từ danh sách cứng 2 file. Tên ca nói một đằng, máy kiểm một nẻo. Mình grep lại thì đúng là chỉ 2 file đó có ô PIN duyệt trên màn; các ô password còn lại thuộc chủ quán, đăng nhập hoặc đổi mật khẩu. Vậy hôm nay không thiếu chỗ, nhưng không có khoá cho chỗ mới.
+   - I14 (`:649`) là ca K5 "như gốc" mà lại ĐỎ trên gốc (`bang_chung_do.txt:108`), vì regex khoá hình dạng `chu ||`. Trong khi đó `bang_chung_do.txt:9` ghi "18 ca xanh trên gốc là ca K5".
+   Khuôn K3. NHẸ.
+6. `client/src/pages/Orders/HopHoan.jsx:93` — object truyền vào `bamGui` có hai khoá `lyDoLoi` (`lyDoLoi, …, lyDoLoi: lyDo`). Hàm định dạng lỗi `lyDo` lại kèm việc phụ `setCanDat(true)` (`:90`). Ca I11 còn khoá đúng hình dạng này. Cách gọn: một khoá `lyDoLoi: lyDo`, hoặc bắt CAN_DAT_PIN_DUYET ở nhánh `loi` của `bamGui`. Đơn giản / K7. NHẸ.
+7. `server/routes/users.js:384` — trao cho quản lý đang tắt trả lại mã `CHI_TRAO_QUAN_LY` (dùng chung với "không phải quản lý"). Màn ★ (`client/src/pages/Settings.jsx:104`) vẫn hiện công tắc cho tài khoản tắt; bấm thì chỉ hiện toast lỗi. Một quy tắc máy chủ mới mà màn không theo (K4, nhẹ). LUAT §2 muốn mỗi tình huống một `code`. NHẸ.
+
+Các lỗi vòng 1, kiểm từng cái:
+- Lỗi 1 (ô MO_O): ĐÚNG. `server/routes/auth.js:18-22` dùng chung bảng `MO_O` với `middleware/auth.js:116`; cả đăng nhập (`:100`) lẫn `/me` (`:123`) đi qua `quyenCua`. Ca B4b dựng menu thật từ `luoiQuanLy`.
+- Lỗi 2: ĐÚNG. Chặn trước khi đọc PIN (`nhatKyCaiDat.js:360`); đủ ba đường (choKhoiPhuc, cờ, `GET /:id/khoi-phuc` ở `nhat-ky-cai-dat.js:51`). Mình rà mọi cửa `choKhoiPhuc` (kho `mon`, `quyen`, `goi_nap`, `mau_voucher`, `cai_dat`, `gia_loat`, `tiers`, `menh_gia`): chỉ `tiers.js` gọi `kiemPinChuQuan` trong thân (đối chiếu danh sách file có `kiemPinChuQuan`), nên bộ hai cửa là đủ.
+- Lỗi 3: ĐÚNG (`gift-card.js:150`). Màn không có đường huỷ thẳng cho quản lý (`GiftCardKhach.jsx:81-93`).
+- Lỗi 5: ĐÚNG; lớp z của HoiPin (9500, `index.css:975`) nằm trên NenHoan (1100).
+- Lỗi 6: ĐÚNG (`users.js:171-182, 334-337`, `quyenThem.js:80-88`). grep `quyen_them =` / `DELETE FROM pos_users` cho thấy không còn đường thu ngầm nào khác.
+- Lỗi 7: ĐÚNG.
+- Lỗi 9: ĐÚNG.
+- Lỗi 4: xem lỗi 1 ở trên. Lỗi 8: xem lỗi 2 ở trên.
+
+NGHI NGỜ:
+- `server/routes/users.js:391` — `dangNhapDung('nv#id','pin_duyet')` còn trừ đi 1 lượt ở bộ đếm chung theo `nv#id` (`gioiHanDangNhap.js:47-51`, "trả lại lượt vừa giữ"), dù lần đặt lại không giữ lượt nào. Bấm đặt lại nhiều lần sẽ rút dần bộ đếm chung của mật khẩu + PIN. Chỉ chủ quán bấm được nên không thành lỗ, nhưng sai ý hàm. Gọn hơn: một hàm "xoá đếm cặp" riêng.
+- `users.js:154` vs `:171-182` — PUT `/users/:id` đọc `user` ngoài giao dịch, rồi xoá `quyen_them` vô điều kiện và ghi nhật ký theo bản đã đọc. Nếu chủ quán trao một mã từ tab khác đúng lúc đó, mã ấy bị xoá mà không có dòng nhật ký. Hiếm, chưa dựng thử.
+- `pos_quyen_them_nk` trong `BANG_KHONG_KHOI_PHUC` cũng vào `BANG_TIEN_CHEP` (`backup.js:282`). Khôi phục sổ tiền vào máy trống sẽ xoá nhật ký của máy mới rồi chép nhật ký cũ (`pos_users` thì bị bỏ qua), nên nhật ký và cột lệch nhau. Chưa có luật nói rõ.
+- HoiPin `datNgay`: nếu PIN vừa được đặt ở tab khác, máy chủ trả 409 PIN_DUYET_DA_CO, báo dưới ô (`loiPin.js:4`), và hộp kẹt ở chế độ đặt PIN, không chuyển sang hỏi PIN.
+- `gift-card.js:148-150`: `chiChuHoac('chi_chu_quan', …)` dựa vào việc `duocLam` trả false cho mã không phải qt_* — tối nghĩa (chú thích còn gõ sai "Duocam"). Vòng 1 thêm ba cách viết "chỉ chủ quán" khác nhau (gift-card, `nhatKyCaiDat.js:349`, `backup.js:378`), trái tinh thần nghiệm thu 1 "một hàm, không rải so sánh vai".
+- `CUA_CHI_CHU_KHOI_PHUC` giữ bằng tay. Chưa có phép tĩnh "cửa có choKhoiPhuc mà thân gọi kiemPinChuQuan thì phải nằm trong bộ" (bài học KHOÁ của vòng 1 chưa làm), nên cửa mới sau này sẽ lặp lại lỗi 2. Vế 'quyen' của cờ chưa có ca.
+- Bằng chứng đỏ chạy trên gốc 11ec74a. Các lỗi do chính nhánh gây ra (lỗi 1, 2, 3, 6, 7) có bằng chứng thật nhờ đột biến đưa đúng lỗi cũ trở lại (BV-ME-MO-O, BV-KP-CHI-CHU, BV-HUY-GIFT-CHI-CHU, BV-NK-DOI-VAI/XOA-TK, BV-BK-KHONG-KP), đúng luật TACH-GL. Kết quả chạy của các đột biến này chưa có.
+
+NGHIỆM THU: 5/7 mục có bằng chứng · mục thiếu: (5) kết quả đột biến của bộ sau vòng sửa 1 (`trang_thai.md` mới có bảng tên, chưa có BẮT/SỐNG/LẠC); (7) 1–3 thao tác chủ quán thử tay.
+- (1) Máy chủ owner hoặc quyền thêm, mục 7 chỉ owner: ca D, E (`thu_QUYENTHEM1.js:445-466`), D-KP `:426`.
+- (2) Trao / thu có hiệu lực ngay: D-N2, F7.
+- (3) Giao diện: B4b dựng menu thật + I1–I4. Phần I chỉ là phép tĩnh, và bản demo artifact chưa đối chiếu được.
+- (4) PIN duyệt: C1–C10, C8b, I10–I13.
+- (6) K5: các ca D (owner / quản lý mọi mã trừ mã này / nhân viên), F3, F7d, I14.
+- Ngoài danh sách nghiệm thu, chưa có: `/soat-bao-mat` (phiếu bắt buộc), `node tu_chay/cong.js chay`, `--day-du` sau vòng 1, báo cáo 7 mục.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy `node kiem_tra_truoc_khi_giao.js --day-du`, `node tu_chay/cong.js chay`, `bash ban_mau_pos/chay_thu.sh`, `dot_bien.py`.
+- P1: kiểm bằng cách dựng `client` vào `/tmp/claude-0/s/814755620973/scratchpad/distthu`: ra cả 3 tên tệp trùng `client/dist/assets`. Commit 36a55951 sửa HoiPin SAU lần dựng 2f1dac69, nhưng chỉ đổi hình dạng mã, kết quả dựng không đổi, cây kho sạch.
+- Chưa dựng thử bằng kho giả các nghi ngờ (chen nhau PUT /:id, khôi phục sổ tiền có `pos_quyen_them_nk`, HoiPin kẹt 409).
+- Không đọc được bản demo artifact; không rà được nhánh `viec/*` song song (LUAT §9.3, số bước 103).
+- Không đọc lại toàn bộ 109 file của nhánh. Phần vòng 1 đã soát được đọc lướt theo diff, tập trung vào `git diff 10ef343f HEAD`.
+
+BÀI HỌC:
+- KHOÁ: phép tĩnh "mọi cửa có `nk.choKhoiPhuc(cua)` mà thân (hoặc hàm phụ) gọi `kiemPinChuQuan` thì `cua` phải nằm trong `CUA_CHI_CHU_KHOI_PHUC`". Đột biến thêm một cửa như vậy phải ĐỎ.
+- KHOÁ: cờ `khoi_phuc_duoc` lấy CÙNG vị từ với cổng cửa đích (luật 5), có ca "quản lý có qt_khoi_phuc, không có qt_goi_nap → cờ false ở dòng Gói nạp".
+- KHOÁ: thay I13 bằng phép quét MỌI file `client/src` có ô PIN gửi `pin`/`pin_duyet` tới cửa dùng `xacNhanPin`/`xacNhanNguoiDuyet`: phải là HoiPin hoặc có nhánh CAN_DAT_PIN_DUYET. Các ca màn (I10–I12) dựng thật bằng bản giả useAuth như BANTHU1/NHUCAU1, không dò chuỗi.
+- NGUYÊN TẮC (K4): sửa lỗi "chú thích cũ" người soát chỉ ra thì grep CẢ khuôn trong mọi file (`mật khẩu` + duyệt/làm thẳng), không chỉ sửa đúng dòng được nêu. Vòng này `viec/duong.js:117,120` sót ngay cùng file.
+- NGUYÊN TẮC (K1): viện dẫn "màn bản mẫu đã chốt" để không làm phải kèm dòng trong bảng phạm vi `ban_mau_pos/DAC_TA.md` hoặc grep `ban_mau_pos.html`. Q12 viện dẫn cho Ví và Gift card trong khi bản mẫu không có hai màn đó.
+- NGUYÊN TẮC (K3): ca gắn nhãn K5 "như gốc" phải XANH trên gốc. Ca K5 đỏ trên gốc là đang khoá hình dạng mã, không khoá hành vi.
+```
+- Bộ đột biến sau vòng sửa 1 (HEAD 36a5595, chạy riêng lúc soát): ĐỐI CHỨNG xanh 119/0 · **94/95 BẮT** · `BV-NK-KHOI-PHUC` HỎNG (neo còn chuỗi cũ trước khi đổi sang
+  vị từ `nguoiKhoiPhucDuoc`) → sửa neo ở 2293e9a, chạy lại riêng: BẮT → **95/95**.
