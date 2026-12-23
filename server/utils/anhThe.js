@@ -38,10 +38,11 @@ const LOAI = {
     if (p === 'moi' && pt === 'PUT') return { id: Number((await db.queryOne("SELECT COALESCE(MAX(ma), 0) + 1 AS n FROM pos_anh_the_them WHERE loai = 'mk'")).n) };
     return /^\d{1,9}$/.test(p) && db.queryOne("SELECT ma AS id FROM pos_anh_the_them WHERE loai = 'mk' AND ma = ?", [Number(p)]);
   } },
+  ct: { goc: '/api/pos/chuong-trinh', tien: '', bang: BANG_THEM, tim: (db, p) => /^\d+$/.test(p) && db.queryOne('SELECT id FROM pos_chuong_trinh WHERE id = ?', [Number(p)]) },   // CT-1b: ảnh chương trình
 };
 const bang = (loai) => LOAI[loai].bang || BANG_071;
 // NHATKY-CAIDAT-1: ghi / xoá ảnh vào nhật ký Cài đặt ("đã đổi" / "đã xoá" — không byte), cùng giao dịch.
-const MAN_ANH = { nap: 'Gói nạp tiền', gift: 'Gói nạp › Gift card', hang: 'Hạng thành viên', nhom: 'Kho › Nhóm món', o: 'Ảnh ô cố định (màn Bán hàng · Nhãn món)', qua: 'Kho quà', mk: 'Màn khách › Danh sách phát' };
+const MAN_ANH = { nap: 'Gói nạp tiền', gift: 'Gói nạp › Gift card', hang: 'Hạng thành viên', nhom: 'Kho › Nhóm món', o: 'Ảnh ô cố định (màn Bán hàng · Nhãn món)', qua: 'Kho quà', mk: 'Màn khách › Danh sách phát', ct: 'Chương trình' };
 const nkAnh = (loai, id) => ({ cua: `anh_${loai}`, man: MAN_ANH[loai], chup: async (tx) => ({ [`${loai}:${id}`]: { ten: `Ảnh ${loai} #${id}`,
   cot: { phien_ban: (await tx.queryOne(`SELECT phien_ban FROM ${bang(loai)} WHERE loai = ? AND ma = ?`, [loai, Number(id)]))?.phien_ban ?? null } } }) });
 
@@ -56,8 +57,9 @@ const nhanAnh = (req, res, next) => docThan(req, res, (e) => {
   res.status(400).json({ error: 'Không đọc được ảnh', code: 'ANH_KHONG_HOP_LE' });
 });
 
-/** Gắn PUT / DELETE `<tien>/:ma/anh` và GET công khai `<tien>/anh/:id/:phienBan` vào router. db = { queryOne, run }; loiGhi = hàm trả lỗi ghi của route. */
-function gan(router, loai, { db, loiGhi }) {
+/** Gắn PUT / DELETE `<tien>/:ma/anh` và GET công khai `<tien>/anh/:id/:phienBan` vào router. db = { queryOne, run }; loiGhi = hàm trả lỗi ghi của route;
+ *  truocXoa(id dòng gốc) → { status, body } | null — CT-1b: chương trình đang bật không được mất ảnh (CT_THIEU_ANH). */
+function gan(router, loai, { db, loiGhi, truocXoa }) {
   const { tien, tim } = LOAI[loai];
   const B = bang(loai);
   const chuQuan = [authenticate, checkPermission('chi_chu_quan')];
@@ -78,6 +80,8 @@ function gan(router, loai, { db, loiGhi }) {
     try {
       const goc = await tim(db, req.params.ma, 'DELETE');
       if (!goc) return khongThay(res);
+      const chan = truocXoa ? await truocXoa(Number(goc.id)) : null;
+      if (chan) return res.status(chan.status).json(chan.body);
       await nk.ghi(req, nkAnh(loai, goc.id), (tx) => tx.run(`DELETE FROM ${B} WHERE loai = ? AND ma = ?`, [loai, Number(goc.id)]));
       res.json({ success: true });
     } catch (err) { loiGhi(res, err); }
