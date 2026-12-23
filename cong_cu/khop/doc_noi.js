@@ -1,6 +1,6 @@
 /**
  * KHOP-TIEN-1 / 2a — đọc số của MỘT đơn ở MỌI nơi nó hiện, quy về cùng tên đại lượng để so (so.js). Mỗi nơi: lấy ĐÚNG câu trả lời màn hình đọc, quét
- * bằng bảng của nơi đó trong danh sách trắng (danh_sach_trang.js) — mọi lá phải được xếp, lá chưa xếp = HỎNG. Hoá đơn dựng bằng ĐÚNG hàm của quầy
+ * bằng bảng của nơi đó trong danh sách trắng (bảng: bang_noi.js, bộ máy quét: danh_sach_trang.js) — mọi lá phải được xếp, lá chưa xếp = HỎNG. Hoá đơn dựng bằng ĐÚNG hàm của quầy
  * (client/src/utils/hoaDon.js dungHoaDon — cùng file trạm in / App nạp). Nơi cộng dồn (báo cáo, ví, điểm) quét HIỆU sau − trước.
  */
 const path = require('path');
