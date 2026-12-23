@@ -409,7 +409,8 @@ async function main() {
   const nhay = (cd.match(/class="mk-cd-nhay"[^]*?<\/nav>/) || [''])[0];
   k('D11 thanh nhảy 5 nút (href #mkcd-1 … #mkcd-5) · một cột tối đa 720px', (nhay.match(/href="#mkcd-\d"/g) || []).length === 5 && /max-width:\s*720px/.test(cd), nhay.slice(0, 300));
   k('D12 nhãn "Chào tên + hạng"; có công tắc "Hiện điểm", "QR nhận điểm"; ô "Địa chỉ App" nằm trong mục ② (sau ② trước ③)', /Chào tên \+ hạng/.test(cd) && /Hiện điểm/.test(cd)
-    && /QR nhận điểm/.test(cd) && cd.indexOf('Địa chỉ App') > cd.indexOf('Lúc thu xong') && cd.indexOf('Địa chỉ App') < cd.indexOf('Lúc rảnh'), cd.slice(0, 200));
+    && /QR nhận điểm/.test(cd) && cd.indexOf('Địa chỉ App') > cd.search(/<h3[^>]*>② Lúc thu xong/) && cd.indexOf('Địa chỉ App') < cd.search(/<h3[^>]*>③ Lúc rảnh/)
+    && cd.search(/<h3[^>]*>② Lúc thu xong/) > 0, cd.slice(0, 200));   // dò theo TIÊU ĐỀ mục (thanh nhảy phía trên cũng có chữ "Lúc rảnh")
   k('D13 nút ≥ 44px (min-height:44px) · nút Lưu dính dưới (position:sticky; bottom)', /min-height:\s*44px/.test(cd) && /position:\s*sticky/.test(cd) && /bottom:\s*0/.test(cd), '');
   const css = (() => { try { return fs.readFileSync(path.join(SRC, 'pages', 'ManKhach', 'manKhach.css'), 'utf8'); } catch { return ''; } })();
   k('D14 nền kiểu App KH (mận / hồng / kem, Georgia, vân giấy + mây vàng) và tôn trọng prefers-reduced-motion (tắt animation)', /#7A2647/i.test(css) && /#FFF6F3/i.test(css)
