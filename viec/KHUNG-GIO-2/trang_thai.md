@@ -429,3 +429,10 @@ GIT (báo cáo 7 mục, `git log --oneline -2` lúc kiểm):
 23db4592 KHUNG-GIO-2: chép soát vòng 3 + vòng sửa 4 + mục Ảnh hưởng
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: 3385f817
+
+## Chủ quán cài khung + gộp main (chat bàn 52, 23.12)
+- Chủ quán chạy `bash tu_chay/cai_dat.sh` trên Replit, commit 8c03d717 (5 file: .claude/tu_chay/{THIET_KE.md,cong.js,cong_github.yml,thu_cong.js} + .github/workflows/cong.yml) — hook pre-commit Replit đỏ 94 mục do môi trường Replit (Secrets → A1 gia_lap từ chối, xem chú thích `kiem_tra_truoc_khi_giao.js` TU-THU-1), chủ quán bỏ hook cho commit cài khung này; cổng GitHub kiểm lại toàn bộ.
+- Ghép `origin/main` bc43ad4f (#259 KHOP-TIEN-1) — tự gộp, `kiem_tra_truoc_khi_giao.js` thêm dòng đăng ký thu_KHOPTIEN1 cạnh chỗ KHUNG-GIO-2 sửa; không đụng `server/`, `client/`.
+- `npm test` trên máy chat (merge d25dc6f5): PASS 247 · FAIL 1 · CẢNH BÁO 2. FAIL duy nhất `thu_NDAPI1.js` (ảnh WebP 413) — đỏ cả trên main ở máy chat (môi trường, như LOI-NHO-1). Cổng GitHub đo lại.
+
+HEAD ĐÃ KIỂM: d25dc6f5
