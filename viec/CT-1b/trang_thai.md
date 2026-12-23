@@ -35,6 +35,25 @@ Mở phiên lần 5 (23.12.2026, `tiep`, phiên tiếp sau tóm tắt + máy kh�
 (cây sửa dở của bước 5) — không kéo: cây sửa dở; HEAD lúc đó `da9fd08`.
 
 ## Đang ở bước
+**Vòng sửa 1 xong (sau soát vòng 1 KHÔNG ĐẠT) — chờ soát vòng 2.** Đã sửa đủ 9 lỗi soát nêu + nghi ngờ trong phạm vi:
+1. Q14 chốt muộn: `kiemDonCt` không chặn lượt khi `phien.muon`, trả `vuotLuot`; `orders.js` ghi nhật ký đơn `ct_vuot_luot` trong giao dịch (F4).
+2. I20 trừ `giam_ct` (C12); cùng khuôn `tienDaTra.js` nhánh mã theo món trừ `giam_ct` (G2). I20 đọc `o.*` để kho dữ liệu tay chưa có cột vẫn chạy (thu_gia_lap).
+3. P4: đơn chương trình luôn cộng dồn hạng + mã, không đọc `uudai_chung_hang_fixed` (C11).
+4. Tích điểm bật: đợt NHÂN ĐIỂM áp như đơn thường (D6); bill tắt điểm không in nhãn ×k (M3d).
+5. Ca kế hoạch thiếu → mục P (P1–P14: phiên QR tĩnh / tài khoản cùng tổng, làm tròn tiền mặt / lẻ vào ví / ví + tiền mặt, sinh nhật + 29.02, kỳ năm học
+   31.08 / 01.09, đợt giảm không áp, hoàn hết giữ lượt, đền đầu-cuối, nhân viên bán, +84, mã bill quầy + App 0 điểm (có đối chứng đơn thường có điểm), bước 102
+   (30, 50) → 50 + tắt), I5 có đột biến quyền, L6 sổ tiền (đọc tĩnh — khôi phục máy trống chưa chạy, xem CHƯA KIỂM).
+6. `hoaDon.js dungHoaDon`: khối `chuong_trinh` (chữ lúc bán từ `pos_don_ct`) + `gia_ct` / `ct_phan` dòng + `tien.giam_ct`; đơn thường y cũ (M3, M3b, M3c).
+7. Chú thích dán chồng tách đúng chỗ (orders.js require chuongTrinh / TOPPING-1, dotCua, totalDiscountAmount; giuCho.js TRUONG_DON GIAO-1, `muon`).
+8. Số dòng `diemThat.js` ở Phát hiện sửa :63, :129 (gốc).
+9. Form Cài đặt › Chương trình: món được miễn bỏ món `khong_vao_ct` (K8), dựng lại `client/dist`.
+Nghi ngờ: `bat_bien.js giaDong` đọc `gia_ct` khi kho có cột (L7); `chi_tai_quan` / `kenh`, I20 + `giam_dot` đơn thường, `discount_scope` lúc hoàn → Phát hiện.
+Kiểm: thu_CT1b **101 đạt · 0 hỏng** (gốc goc2: 5 đạt · 93 hỏng); đột biến **69 · BẮT 69** (đối chứng 101 xanh); thu_gia_lap 210 · 0;
+`npm test -- --day-du` **PASS 252 · FAIL 0 · CẢNH BÁO 2** (hai cảnh báo cũ); neo đột biến các việc khác (`viec/HOC-2b/kiem_neo.py`) HỎNG giống hệt gốc — không lạc thêm.
+Ảnh hưởng mới: loại nhật ký đơn `ct_vuot_luot` chỉ hiện chữ (Đối soát / donThu chỉ cộng loại `thu` — doiSoat.js:149, donThu.js:92); bill: khoá mới chỉ có ở đơn
+chương trình; `orders.js` vòng đợt nhân điểm chạy cho mọi đơn như trước CT-1b (đơn thường không đổi).
+
+Lịch sử (trước soát vòng 1):
 Bước 6: thu_CT1b 75/75 · thu_CT1a 75/75 (bài sửa) · đột biến 43/43 BẮT · bản mẫu `bash ban_mau_pos/chay_thu.sh` 432 đạt · 0 hỏng (không đụng màn bản mẫu —
 chạy để hồi quy). Máy khởi động lại giữa phiên (lần 5) cắt ngang lượt chạy `npm test -- --day-du` đầu → chạy lại.
 `npm test -- --day-du` lượt 1: PASS 244 · FAIL 8 — 3 đỏ do kho NÔNG (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2 so với commit cũ không có trong bản tải: `git fetch -q
@@ -78,6 +97,24 @@ Bước 7 xong (commit từng file). Tiếp: bước 8 soát.
 | `kho/mon.js` công tắc món | BV-KHO-BO-GHI-KHONG-VAO-CT · VS-KHO-KHONG-VAO-CT-NHAN-LA | K1 |
 | sao lưu / ẩn danh / nhãn / hợp đồng | BV-CT-BACKUP-KHOI-PHUC · BV-CT-AN-DANH · BV-CT-NHAN-COT · BV-CT-HOP-DONG | L1 · L2 · L3 · J2 |
 | `donThu.js` dọn đơn thử: sổ lượt đi theo đơn (bộ kiểm D14 của thu_KHSDT1 bắt — đường song song sót ở bước 5) | BV-CT-DON-THU | L5 |
+| **Vòng sửa 1** — `chuongTrinh.js kiemDonCt` + `orders.js`: chốt muộn không chặn lượt, ghi nhật ký `ct_vuot_luot` (Q14) | VS-CT-CHOT-MUON-VAN-CHAN · BV-CT-CHOT-MUON-KHONG-NHAT-KY | F4 |
+| `orders.js` đơn chương trình luôn cộng dồn hạng + mã (P4) | BV-CT-P4-DUNG-CHUNG | C11 |
+| `orders.js` đợt NHÂN ĐIỂM áp cho đơn chương trình bật điểm (9.2) | BV-CT-BO-DOT-NHAN-DIEM | D6 |
+| `bat_bien.js` I20 trừ `giam_ct` · `tienDaTra.js` nhánh mã theo món trừ `giam_ct` (K4) | BV-CT-I20-BO-GIAM-CT · BV-CT-DA-TRA-MA-MON-BO-GIAM-CT | C12 · G2 |
+| `hoaDon.js dungHoaDon` khối `chuong_trinh` từ `pos_don_ct` + `gia_ct` / `ct_phan` dòng; đơn thường y cũ | BV-CT-BILL-DOC-CAI-DAT-MOI · BV-CT-BILL-BO-GIA-DONG · VS-CT-BILL-DOI-BO-CUC-DON-THUONG · BV-CT-BILL-HE-SO-KHI-TAT-DIEM | M3 · M3b · M3c · M3d |
+| sinh nhật (Q6) · 29.02 · kỳ năm học 01.09 (Q5) | BV-CT-BO-KIEM-NGAY-SINH · VS-CT-29-02-KHONG-LUI · VS-CT-NAM-HOC-LECH-THANG | P5 · P6 · P7 |
+| đợt GIẢM GIÁ không áp (luật a) | BV-CT-BO-TAT-DOT | P8 |
+| hoàn hết vẫn giữ lượt (chỉ huỷ trả) | VS-CT-HOAN-TRA-LUOT | P9 |
+| đền đầu-cuối theo giá chương trình | BV-CT-GIA-DONG-BO-GIA-CT | P10 |
+| SĐT +84 một khách | VS-CT-SDT-THO | P12 |
+| mã bill quầy / App → 0 điểm | BV-CT-MA-BILL-CO-DIEM | P13 |
+| bước 102 (Q4) gộp % · cả hai > 0 thì tắt · chạy lại không đổi | BV-102-BO-GOP-PT · VS-102-HAI-PT-VAN-BAT · VS-102-CHAY-LAI-DOI | P14 |
+| quyền: sửa cần quyền, `/dang-chay` không | BV-CT-QUYEN-SUA · VS-CT-DANG-CHAY-CAN-QUYEN | I5 |
+| sao lưu chế độ sổ tiền chép `pos_don_ct` | BV-CT-SO-TIEN-BO-DON-CT | L6 |
+| form Cài đặt: món được miễn bỏ món tắt (Q7) | BV-CT-FORM-MIEN-CO-MON-TAT | K8 |
+| `bat_bien.js giaDong` (đền nhân điểm) đọc `gia_ct` (K4) | BV-CT-TRONG-TAI-GIA-GOC | L7 |
+
+**Vòng sửa 1:** `python3 viec/CT-1b/dot_bien.py` (HEAD a4f85659 + neo BV-CT-BO-LUOT-TRUOC sửa theo dòng mới): ĐỐI CHỨNG thu_CT1b.js XANH · 101 đạt · 0 hỏng → **TỔNG 69 đột biến · BẮT 69 · SỐNG 0 · HỎNG 0 · LẠC 0** (lượt toàn bộ: 68 BẮT + 1 HỎNG neo cũ `BV-CT-BO-LUOT-TRUOC` lạc vì dòng kiểm lượt đổi ở Q14 → sửa neo, chạy riêng: BẮT).
 
 Kết quả `python3 viec/CT-1b/dot_bien.py` (HEAD ba298e1 + code bước 5): ĐỐI CHỨNG thu_CT1b.js XANH · 74 đạt · 0 hỏng → **TỔNG 42 đột biến · BẮT 42 · SỐNG 0 ·
 HỎNG 0 · LẠC 0**. Sau khi thêm L5 + BV-CT-DON-THU (HEAD 10029cf2): ĐỐI CHỨNG XANH · 75 đạt → **TỔNG 43 · BẮT 43 · SỐNG 0 · HỎNG 0 · LẠC 0**. Lượt đầu (bài 69 ca) còn 7 SỐNG + 1 HỎNG → siết bài: A2b (ghi đơn thật, không qua danh sách trắng báo giá), A3b (chữ "true" / số 1), B10 (cỡ Lớn
@@ -118,20 +155,27 @@ Sổ việc: `python3 dong_tien_do.py` — CT-1b còn mở `[ ]`. Agent phụ ch
 - Tiêu đề thẻ Cài đặt › Chương trình vẫn là "Chương trình đặc biệt — hiển thị trên App" (chữ khoá bởi thu_NHANRO1 N6), trong khi từ CT-1b chương trình có kênh quầy / app / cả hai. Đổi chữ cần chủ quán chốt + sửa N6 — để CT-1b2 hoặc việc sau.
 - `CLAUDE.md` §3 và §9 ghi bản mẫu "186 phép"; thực tế `bash ban_mau_pos/chay_thu.sh` hôm nay ra **432 đạt · 0 hỏng** (khớp `ban_mau_pos/DAC_TA.md` §7).
   CLAUDE.md máy không sửa — chat cập nhật ở lần ghi sổ.
-- `server/utils/tienDaTra.js:19`, `server/utils/diemThat.js:45,108`, `server/utils/donApp.js:572,574`, `cong_cu/gia_lap/bat_bien.js:191` đều đọc giá dòng
+- `server/utils/tienDaTra.js:19`, `server/utils/diemThat.js:63,129` (số dòng trên gốc; sau vá :65, :131), `server/utils/donApp.js:572,574`, `cong_cu/gia_lap/bat_bien.js:191` đều đọc giá dòng
   bằng `flash || tier || unit` (`||`, `NULLIF(…, 0)`): giá dòng **0đ** (món miễn) sẽ rơi về giá gốc. Kế hoạch thêm cột riêng `gia_ct` và MỘT hàm đọc giá
   dòng (mục 3.4) — không ghi 0 vào `tier_unit_price`.
 - `server/utils/uuDai.js` `banGia` tính giá theo % bằng số thực `Math.round(g * (1 - pt / 100))`; chương trình dùng phép số nguyên
   `Math.round(g * (100 - pt) / 100)` (KHUON_LOI bổ sung 11.11). Không đổi `banGia` (Cấm: không đổi luật giá đơn thường).
 - Kế hoạch đặt mã `CT_SAI` cho lỗi cài đặt chương trình; code dùng lại mã CÓ SẴN `CHUONG_TRINH_SAI` (cùng tình huống → cùng mã, LUAT §2). Bài thử I6 / I7 theo mã có sẵn.
 - Topping của món miễn khi vượt tối đa: phần còn phải trả chia đều theo số phần, làm tròn XUỐNG (`floor`) — lệch < số phần đồng, nghiêng về khách.
-- `cong_cu/gia_lap/bat_bien.js:191` (I-cũ) vẫn đọc giá dòng `NULLIF(…, 0)`; đơn chương trình đã có I23 riêng — không sửa phép cũ.
+- `cong_cu/gia_lap/bat_bien.js` `giaDong` (đền nhân điểm của I8): vòng sửa 1 đã thêm `i.gia_ct` (không NULLIF — giữ 0 của món miễn) theo soát vòng 1 (K4, ca L7).
 - Báo cáo `/discounts` (màn Báo cáo) chưa tách tiền chương trình thành dòng riêng — tiền chương trình nằm trong `discount_amount` tổng của đơn. Để CT-1b2 / việc sau.
 - Màn khách (`manKhach.js`) hiện thêm một dòng giảm "<tên chương trình>" để tổng khách thấy khớp; chữ dòng này chưa có trong Cài đặt › Chữ gửi khách (dùng tên chương trình).
 - Kế hoạch §3.5 ghi `/api/kh/chuong-trinh` không đổi; chủ quán sau đó duyệt CT9 (ảnh, không thời hạn, kênh) và PHIEN_BAN kế tiếp → làm v67 (+5 trường), giữ 5 trường cũ.
 - Mục 4 "0 điểm mọi đường": lúc bán, báo giá (`diem_du_kien`), nhận mã bill (`/nhan-diem`, `/kh/nhap-ma-bill`, hoá đơn) đều đi qua `tienTinhDiem` đọc
   `tien_hang_diem` đã lưu = 0 → `DON_KHONG_DU_DIEM`. Riêng thưởng GIỚI THIỆU BẠN (`gioiThieu.js laDonDau`, thưởng voucher — không phải điểm) vẫn tính đơn
   chương trình có tiền > 0 là "đơn đầu". Không sửa (ngoài luật phiếu) — chủ quán xem có muốn loại đơn chương trình khỏi thưởng giới thiệu không.
+- (Soát vòng 1, nghi ngờ) `chi_tai_quan` (cột cũ trước CT-1b, vẫn nhận / trả ở `server/routes/chuong-trinh.js:125,137,175,183`) và `kenh` (CT-1b) cùng nói
+  "chương trình ở đâu" — API cho lưu `chi_tai_quan: false` cùng `kenh: 'quay'`. Đơn đọc `kenh` (đơn App luôn bị chặn — `kiemDonCt` CT_CHI_TAI_QUAN). Bỏ / gộp
+  cột cũ đổi dữ liệu App KH đang đọc → không tự làm; đề xuất việc sau: `chi_tai_quan` suy ra từ `kenh` (một nguồn), giữ trường cũ một đợt (LUAT §2).
+- (Soát vòng 1, nghi ngờ — ngoài việc) I20 không trừ `giam_dot` cho đơn THƯỜNG có đợt giảm giá + voucher ví (cột `discount` gồm `giamDot`) → có thể báo lệch oan.
+  Không thuộc CT-1b, chưa dựng ca. Vòng sửa 1 chỉ trừ `giam_ct`.
+- (Soát vòng 1, nghi ngờ — có từ trước) `tienDaTra.js` nhánh "mã theo món" đọc `discount_scope` của mã LÚC HOÀN — chủ quán đổi phạm vi mã sau khi bán thì cách
+  chia đổi theo. Có từ trước CT-1b, không sửa.
 
 ## Soát độc lập — vòng 1 (`/ra-soat`, agent độc lập, HEAD 0394af87) — chép nguyên văn
 
