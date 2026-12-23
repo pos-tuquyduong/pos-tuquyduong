@@ -50,8 +50,8 @@ export default function DanhGiaGoogle() {
     try {
       await api.put('/settings', { settings: {
         danh_gia_bat: bat ? '1' : '0', danh_gia_link: link.trim(), danh_gia_cau_moi: cauMoi.trim(),
-        // chưa đọc được số đang dùng (quản lý: không có nhật ký → kho chưa có dòng) thì KHÔNG gửi — giữ mặc định của máy chủ
-        ...(String(sauGio).trim() ? { danh_gia_sau_gio: String(sauGio).trim() } : {}), ...(String(cachNgay).trim() ? { danh_gia_cach_ngay: String(cachNgay).trim() } : {}),
+        // chủ quán gửi đủ như cũ (K5 — ô trống máy chủ xử lý như trước); quản lý: chưa đọc được số đang dùng (không có nhật ký, kho chưa có dòng) thì KHÔNG gửi
+        ...(chu || String(sauGio).trim() ? { danh_gia_sau_gio: String(sauGio).trim() } : {}), ...(chu || String(cachNgay).trim() ? { danh_gia_cach_ngay: String(cachNgay).trim() } : {}),
       } });
       baoXong(bat ? 'Đã lưu — đã BẬT mời đánh giá Google' : 'Đã lưu — mời đánh giá Google đang TẮT');
       await tai();

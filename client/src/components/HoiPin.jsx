@@ -4,6 +4,7 @@
  * QUYEN-THEM-1 (thay CAN-DUYET-2): `matKhau` = quản lý TỰ xác nhận → hỏi PIN DUYỆT 6 số của chính người đó (tên prop giữ như nhãn cách làm 'mat_khau'
  * của máy chủ). Máy chủ trả CAN_DAT_PIN_DUYET (chưa đặt) → ô chuyển sang "đặt PIN duyệt lần đầu" (mật khẩu đăng nhập + PIN + gõ lại), đặt xong
  * tự làm tiếp việc đang dở bằng PIN vừa đặt. Sai / gõ quá nhiều lần / PIN không khớp → báo dưới ô.
+ * `datNgay` (vòng sửa 1): mở thẳng bước đặt PIN — cho ô PIN nằm trên màn (Hoàn tiền, Cài trạm in) đã nhận CAN_DAT_PIN_DUYET; `chay(pin)` nhận PIN vừa đặt.
  */
 import { useState, useEffect } from 'react';
 import { baoLoi, lyDoLoi } from './thongBaoKho.js';
@@ -13,12 +14,17 @@ import LoiO from './LoiO';
 
 const chiSo = (v) => v.replace(/\D/g, '');
 
-export default function HoiPin({ mo, tieuDe, ten, chay, loiKhac, dong, matKhau = false }) {
+export default function HoiPin({ mo, tieuDe, ten, chay, loiKhac, dong, matKhau = false, datNgay = false }) {
   const [pin, setPin] = useState('');
   const [dat, setDat] = useState(null);   // null = hỏi PIN · { mat_khau, pin_lai } = đặt PIN duyệt lần đầu (máy chủ trả CAN_DAT_PIN_DUYET)
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
-  useEffect(() => { if (mo) { setPin(''); setLoi(''); setDat(null); } }, [mo]);
+  useEffect(() => {
+    if (!mo) return;
+    setPin('');
+    setDat(datNgay ? { mat_khau: '', pin_lai: '' } : null);
+    setLoi(datNgay ? 'Bạn chưa có PIN duyệt — đặt PIN 6 số rồi làm tiếp' : '');
+  }, [mo, datNgay]);
   if (!mo) return null;
   const baoDuoiO = (e) => { setLoi(lyDoLoi(e)); baoLoi(`Chưa ${ten || 'lưu'} được`, lyDoLoi(e)); };
   const lam = async () => {

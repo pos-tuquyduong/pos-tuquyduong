@@ -22,6 +22,7 @@ CV, TB, HN = 'server/routes/customers-v2.js', 'server/thong_bao/duong.js', 'serv
 LL, BK, NC, DS = 'server/kho/lamLai.js', 'server/routes/backup.js', 'server/nang_cap/103_quyen_them.js', 'server/utils/danhSachQuyen.js'
 SJ, QL, MN = 'client/src/pages/Settings.jsx', 'client/src/pages/QuanLy/QuanLy.jsx', 'client/src/pages/QuanLy/menu.js'
 LP, XN, XI, AP = 'client/src/components/loiPin.js', 'client/src/components/xinDuyet.js', 'client/src/components/HopXinIn.jsx', 'client/src/utils/api.js'
+HH, TI, HP = 'client/src/pages/Orders/HopHoan.jsx', 'client/src/pages/TramIn/index.jsx', 'client/src/components/HoiPin.jsx'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -139,6 +140,11 @@ DOT_BIEN = [
   ('BV-BK-KHONG-KP', [(BK, "  'pos_quyen_them_nk',   // QUYEN-THEM-1: nhật ký trao quyền chỉ-thêm", "  // QUYEN-THEM-1: nhật ký trao quyền chỉ-thêm", 1)], r'✗ H5 '),
   ('BV-BK-INFO-AN', [(BK, "      if (BANG_CHI_CHU_XEM.includes(t.name) && req.user.role !== 'owner') continue;", "", 1)], r'✗ H6 '),
   ('VS-BK-INFO-AN-CA-CHU', [(BK, "      if (BANG_CHI_CHU_XEM.includes(t.name) && req.user.role !== 'owner') continue;", "      if (BANG_CHI_CHU_XEM.includes(t.name)) continue;", 1)], r'✗ H6 '),
+  # vòng sửa 1 (soát lỗi 5): ô PIN nằm trên màn — đường đặt PIN lần đầu
+  ('BV-HOAN-DAT-PIN', [(HH, "  const lyDo = (e) => { if (e?.code === 'CAN_DAT_PIN_DUYET') setCanDat(true); return lyDoLoi(e); };", "  const lyDo = lyDoLoi;", 1)], r'✗ I11 '),
+  ('VS-HOAN-HOIPIN-TRONG-NEN', [(HH, "      </NenHoan>\n      {/* ngoài NenHoan", "      {/* ngoài NenHoan", 1), (HH, "loiKhac={(e) => baoLoi('Chưa đặt được PIN duyệt', lyDoLoi(e))} />\n    </>", "loiKhac={(e) => baoLoi('Chưa đặt được PIN duyệt', lyDoLoi(e))} />\n      </NenHoan>\n    </>", 1)], r'✗ I11 '),
+  ('BV-TRAM-DAT-PIN', [(TI, "if (e?.code === 'CAN_DAT_PIN_DUYET') setCanDat(true); else baoLoi", "baoLoi", 1)], r'✗ I1[23] '),
+  ('BV-HOIPIN-DAT-NGAY', [(HP, "    setDat(datNgay ? { mat_khau: '', pin_lai: '' } : null);", "    setDat(null);", 1)], r'✗ I10 '),
 ]
 BAI = 'thu_QUYENTHEM1.js'
 CHEP_TEP = ['cong_cu/' + BAI, 'kiem_tra_truoc_khi_giao.js', 'package.json']

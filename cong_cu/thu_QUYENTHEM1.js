@@ -635,6 +635,19 @@ async function main() {
     ca('I9 lời 409 TU_LAM_DUOC cho quản lý nói gõ PIN duyệt, không còn "gõ mật khẩu đăng nhập"',
       /'Bạn làm thẳng được — gõ PIN duyệt của bạn, không cần xin'/.test(dl) && !/gõ mật khẩu đăng nhập/.test(dl));
     ca('I8 khoá chống trùng (vanTay, lưu sessionStorage) bỏ pin_duyet cùng pin / mat_khau', /k === 'pin_duyet'/.test(vanTay) && /k === 'pin'/.test(vanTay) && /k === 'mat_khau'/.test(vanTay), vanTay.slice(0, 160));
+    // vòng sửa 1 (soát lỗi 5): ô PIN nằm trên màn (không qua HoiPin) cũng có đường "chưa có PIN duyệt → đặt ngay" (luật 8)
+    const hh = doc('client/src/pages/Orders/HopHoan.jsx'), tr = doc('client/src/pages/TramIn/index.jsx');
+    const moDat = (src) => /<HoiPin mo=\{canDat\} matKhau datNgay /.test(src);
+    ca('I10 HoiPin `datNgay`: mở là ở bước đặt PIN (dat có mat_khau + pin_lai), không thì hỏi PIN như cũ',
+      /datNgay = false/.test(hp) && /setDat\(datNgay \? \{ mat_khau: '', pin_lai: '' \} : null\)/.test(hp));
+    ca('I11 hộp Hoàn tiền: lỗi CAN_DAT_PIN_DUYET (qua lyDoLoi của bamGui) mở HoiPin đặt PIN; HoiPin nằm NGOÀI nền hộp (bấm không đóng hộp hoàn)',
+      /if \(e\?\.code === 'CAN_DAT_PIN_DUYET'\) setCanDat\(true\)/.test(hh) && /lyDoLoi: lyDo,/.test(hh) && moDat(hh) && /<\/NenHoan>\s*\{\/\*[^*]*\*\/\}\s*<HoiPin/.test(hh));
+    ca('I12 Cài trạm in: lỗi CAN_DAT_PIN_DUYET mở HoiPin đặt PIN (không báo lỗi chung)', /if \(e\?\.code === 'CAN_DAT_PIN_DUYET'\) setCanDat\(true\); else baoLoi/.test(tr) && moDat(tr));
+    // K4: MỌI ô type="password" ở màn có PIN duyệt là HoiPin, hoặc file có đường CAN_DAT_PIN_DUYET
+    const coO = ['client/src/pages/Orders/HopHoan.jsx', 'client/src/pages/TramIn/index.jsx'].filter((f) => /PIN duyệt/.test(doc(f)) && /type="password"/.test(doc(f)));
+    ca('I14 K5 Đánh giá Google: chủ quán vẫn gửi ô "sau giờ" / "cách ngày" kể cả khi trống (như gốc); chỉ quản lý bỏ ô trống',
+      /\.\.\.\(chu \|\| String\(sauGio\)\.trim\(\) \?/.test(doc('client/src/pages/CaiDat/DanhGiaGoogle.jsx')) && /\.\.\.\(chu \|\| String\(cachNgay\)\.trim\(\) \?/.test(doc('client/src/pages/CaiDat/DanhGiaGoogle.jsx')));
+    ca('I13 ô PIN duyệt nằm trên màn: cả 2 file có đường CAN_DAT_PIN_DUYET', coO.length === 2 && coO.every((f) => /CAN_DAT_PIN_DUYET/.test(doc(f))), coO);
   }
 
   muc('J — nối vào bộ kiểm');

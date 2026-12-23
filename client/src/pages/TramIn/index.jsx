@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { api, ordersApi, inTramApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import NutLui from '../../components/NutLui';   // DT-LUI-1
+import HoiPin from '../../components/HoiPin';   // QUYEN-THEM-1 luật 8: quản lý chưa có PIN duyệt → đặt ngay
 import { getLogo } from '../../utils/logoCache';
 import InvoicePrint from '../../components/InvoicePrint';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
@@ -198,6 +199,7 @@ function CaiTram({ tai, tenPin = 'PIN chủ quán' }) {   // tenPin: quản lý 
   const [goc, setGoc] = useState({});   // IP lúc tải — ô nào chủ quán không sửa thì khi Lưu lấy IP mới nhất (trạm có thể vừa tự đổi, TRAM-MAC-1)
   const [khoTem, setKhoTem] = useState(null);   // chỉ xem: khổ tem sửa ở Cài đặt hoá đơn (một dữ liệu một chỗ sửa)
   const [ban, setBan] = useState(false);
+  const [canDat, setCanDat] = useState(false);   // máy chủ trả CAN_DAT_PIN_DUYET → mở hộp đặt PIN duyệt lần đầu
 
   const doc = useCallback(async () => {
     try {
@@ -214,7 +216,7 @@ function CaiTram({ tai, tenPin = 'PIN chủ quán' }) {   // tenPin: quản lý 
   const lam = async (viec, xong) => {
     if (ban) return;
     setBan(true);
-    try { await viec(); if (xong) baoXong(xong); } catch (e) { baoLoi('Chưa làm được', lyDoLoi(e)); }
+    try { await viec(); if (xong) baoXong(xong); } catch (e) { if (e?.code === 'CAN_DAT_PIN_DUYET') setCanDat(true); else baoLoi('Chưa làm được', lyDoLoi(e)); }
     setBan(false);
     doc();
     tai();
@@ -259,6 +261,9 @@ function CaiTram({ tai, tenPin = 'PIN chủ quán' }) {   // tenPin: quản lý 
           setPin('');
           setKhoaMoi('');
         }, 'Đã thu hồi khoá — trạm ngừng in, quầy in qua trình duyệt')}>Thu hồi khoá</button>}
+        <HoiPin mo={canDat} matKhau datNgay tieuDe="Đặt PIN duyệt" ten="đặt PIN duyệt" dong={() => setCanDat(false)}
+          chay={async (p) => { setPin(p); baoXong('Đã đặt PIN duyệt — bấm lại nút vừa bấm'); }}
+          loiKhac={(e) => baoLoi('Chưa đặt được PIN duyệt', lyDoLoi(e))} />
         {khoaMoi && (
           <div style={{ marginTop: 8, padding: 8, background: '#fef9c3', borderRadius: 8 }}>
             Khoá trạm (chỉ hiện MỘT lần — dán vào máy tính trạm khi bộ cài hỏi):
