@@ -378,6 +378,7 @@ async function main() {
     const e6 = await p6;
     k('E6 (NT3) đơn đã qua kiểm trước, đứng chờ khoá ghi; lượt cuối bị dùng ngay trước khi ghi → 400 CT_HET_LUOT, sổ s3 chỉ 1 dòng (cài tay)', choKhoa
       && e6.status === 400 && e6.code === 'CT_HET_LUOT' && await so('SELECT COUNT(*) FROM pos_don_ct WHERE sdt = ?', [s3]) === 1, `chờ khoá ${choKhoa} · ${moTa(e6)}`);
+    await db.run("DELETE FROM pos_don_ct WHERE sdt = ? AND ten_ct = 'cài tay'", [s3]);   // dòng cài tay nằm trên đơn thường — dọn để I23 (H2) sạch
   });
 
   // ═════════════════════════════════════════════════════════════════════════
