@@ -18,3 +18,37 @@
   .kho-in-a5 { font-size: 13px; }
   .kho-in-a4 { font-size: 15px; }
 }
+/* KHO-IN-2 — tờ in mới (XemPhieu ToInPhieu, vẽ qua portal vào body CHỈ lúc in): đầu phiếu, bảng cột, ô ký có tên. A5: mỗi liên một tờ.
+   A4 1 liên: giãn cả tờ. A4 từ 2 liên (.doi): mỗi liên nửa tờ, liên chẵn có đường cắt rồi sang tờ; liên dài tự sang tờ mới. Luật .kho-in / .kho-ban ở trên
+   giữ cho bảng chốt KiemKe. Chiều cao tối thiểu thấp hơn vùng in của @page (A5 lề 8 mm: 194 mm · A4 lề 12 mm: 273 mm) để không đẩy ra tờ trắng. */
+.kho-to-in { display: none; }
+@media print {
+  .kho-to-in, .kho-to-in * { visibility: visible; }
+  .kho-to-in { display: block; color: #000; font: 10.5pt/1.35 Arial, Helvetica, sans-serif; overflow-wrap: anywhere; }
+  .kho-to-in.a4:not(.doi) { font-size: 12.5pt; }
+  .kho-lien { display: flex; flex-direction: column; min-height: 186mm; break-after: page; page-break-after: always; }
+  .kho-lien:last-child { break-after: auto; page-break-after: auto; }
+  .kho-to-in.a4 .kho-lien { min-height: 262mm; }
+  .kho-to-in.doi .kho-lien { min-height: 130mm; break-after: auto; page-break-after: auto; break-inside: avoid; }
+  .kho-to-in.doi .kho-lien:nth-child(even) { border-top: 1px dashed #000; padding-top: 4mm; break-after: page; page-break-after: always; }
+  .kho-to-in.doi .kho-lien:last-child { break-after: auto; page-break-after: auto; }
+  .kho-to-dau { display: flex; justify-content: space-between; gap: 3mm; border-bottom: 1.5pt solid #000; padding-bottom: 1.5mm; margin-bottom: 2mm; }
+  .kho-to-dau b, .kho-to-dau small { display: block; }
+  .kho-to-ten { text-align: right; }
+  .kho-to-ten b { font-size: 1.45em; letter-spacing: 0.04em; }
+  .kho-to-nhan { display: inline-block; border: 1pt solid #000; padding: 0 1.5mm; font-weight: 700; font-size: 0.85em; margin-top: 1mm; }
+  .kho-to-ttin { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5mm 4mm; margin-bottom: 2mm; }
+  .kho-to-muc { margin: 2mm 0 1mm; font-size: 1em; }
+  .kho-to-in table { width: 100%; border-collapse: collapse; margin-bottom: 1.5mm; }
+  .kho-to-in th, .kho-to-in td { border: 0.6pt solid #000; padding: 0.8mm 1.5mm; text-align: left; vertical-align: top; }
+  .kho-to-in th { background: #eee; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .kho-to-in thead { display: table-header-group; }
+  .kho-to-in tr { break-inside: avoid; page-break-inside: avoid; }
+  .kho-to-in .s { text-align: right; white-space: nowrap; }
+  .kho-to-in .c { text-align: center; width: 6mm; }
+  .kho-to-mon { margin-top: 1.5mm; }
+  .kho-to-ky { margin-top: auto; padding-top: 4mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; text-align: center; break-inside: avoid; }
+  .kho-to-ky i { display: block; font-style: normal; font-size: 0.8em; }
+  .kho-to-cho { height: 16mm; }
+  .kho-to-ky b { display: block; border-top: 0.6pt solid #000; padding-top: 1mm; }
+}
