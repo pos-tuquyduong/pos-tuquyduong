@@ -51,12 +51,14 @@ async function dungGiaoDien() {
   Object.assign(R, { jsxs: R.jsx,
     useEffect(fn, deps) { const s = slot(() => ({})); if (!('deps' in s) || deps === undefined || deps.some((x, i) => !Object.is(x, s.deps[i]))) { s.deps = deps; H.fx.push(fn); } },
     useState(d) { const s = slot(() => ({ v: typeof d === 'function' ? d() : d })); s.set = s.set || ((x) => { s.v = typeof x === 'function' ? x(s.v) : x; }); return [s.v, s.set]; } });
-  const T = globalThis.__BT = { R, goi: [], caiDat: {}, bao: [], hoi: [], dongY: true, loiGet: false, loiPut: false };
+  const T = globalThis.__BT = { R, goi: [], caiDat: {}, bao: [], hoi: [], dongY: true, loiGet: false, loiPut: false, coQuyen: true };
   const vo = { react: 'module.exports = globalThis.__BT.R;', 'react/jsx-runtime': 'module.exports = globalThis.__BT.R;',
     'utils/api': `export const api = { get: async (u) => { globalThis.__BT.goi.push(['GET', u]); if (globalThis.__BT.loiGet) throw new Error('mạng hỏng (thử)');
       return { success: true, data: globalThis.__BT.caiDat }; }, put: async (u, b) => { globalThis.__BT.goi.push(['PUT', u, b]); if (globalThis.__BT.loiPut) throw new Error('máy chủ từ chối (thử)');
       return { success: true }; } };`,
-    'thongBaoKho.js': 'export const baoXong = (m) => globalThis.__BT.bao.push(["xong", m]); export const baoLoiTu = (m) => globalThis.__BT.bao.push(["loi", m]); export const baoLoi = baoLoiTu;' };
+    'thongBaoKho.js': 'export const baoXong = (m) => globalThis.__BT.bao.push(["xong", m]); export const baoLoiTu = (m) => globalThis.__BT.bao.push(["loi", m]); export const baoLoi = baoLoiTu;',
+    // QUYEN-THEM-1: thẻ tự đọc quyền qt_ban_khong_kiem qua useAuth (chủ quán luôn có) — T.coQuyen = người xem có quyền đó
+    'contexts/AuthContext': 'export const useAuth = () => ({ user: { role: "manager" }, hasPermission: (m) => m === "qt_ban_khong_kiem" && !!globalThis.__BT.coQuyen });' };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
   const kq = await esbuild.build({ entryPoints: [tep], bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
     plugins: [{ name: 'vo', setup(b) {
@@ -343,7 +345,7 @@ async function main() {
     k('T21 đọc cài đặt lỗi → không vẽ dải, không sập', dLoi === null);
     // T27 (soát vòng 2): chưa đọc được → thẻ nói "chưa biết", KHÔNG khẳng định đang tắt, không có nút
     imLang();
-    const cb = (await lam(M.default, { chuQuan: true })).xem();
+    const cb = (await (globalThis.__BT.coQuyen = true, lam(M.default, { chuQuan: true }))).xem();
     noiLai();
     k('T27 đọc công tắc lỗi → thẻ "Chưa đọc được", không nút, không nói "Đang tắt"', cb.nut.length === 0 && /Chưa đọc được trạng thái công tắc/.test(cb.chu) && !/Đang tắt/.test(cb.chu), cb.chu);
     T.loiGet = false;
@@ -362,7 +364,7 @@ async function main() {
     // T29 (soát vòng 3): đã đọc được '1', lượt đọc SAU lỗi mạng → dải + thẻ giữ "đang bật" (không chỉ lỗi ở lượt đầu như T21 / T27)
     T.caiDat = { [KHOA_CT]: '1' };
     const d29 = await lam(M.DaiBanKhongKiem);
-    const t29 = await lam(M.default, { chuQuan: true });
+    const t29 = await (globalThis.__BT.coQuyen = true, lam(M.default, { chuQuan: true }));
     const getTruoc = T.goi.filter((g) => g[0] === 'GET').length;
     T.loiGet = true; imLang();
     await d29.toi(); await t29.toi();
@@ -371,7 +373,7 @@ async function main() {
     k('T29 đang bật, lượt đọc sau bị lỗi mạng → dải vẫn hiện, thẻ vẫn "Đang BẬT" + nút Tắt', getLoi === 2 && d29.xem().cay?.props?.className === 'dai-ban-khong-kiem'
       && /Đang BẬT/.test(t29.xem().chu) && t29.xem().nut.some((n) => /^Tắt/.test(n.props.children)), `GET lỗi ${getLoi} · ${t29.xem().chu}`);
     T.caiDat = {}; T.goi = []; T.hoi = []; T.dongY = false;
-    const the = await lam(M.default, { chuQuan: true });
+    const the = await (globalThis.__BT.coQuyen = true, lam(M.default, { chuQuan: true }));
     k('T22b thẻ có câu dặn của chủ quán (06.12, cách 1)', duyet1(the.xem().cay, 'the-ban-khong-kiem-dan') === 'Chỉ bật khi quán không bán thật. Tắt khi không có khách đang chờ quét QR.', the.xem().chu);
     k('T22 thẻ (chủ quán, đang tắt) có nút Bật', the.xem().nut.some((n) => /^Bật/.test(n.props.children)), the.xem().chu);
     await the.bam(/^Bật/);
@@ -389,7 +391,7 @@ async function main() {
     // T25 (soát vòng 1): dải và thẻ CÙNG màn Kho dùng chung một trạng thái — bấm ở thẻ thì dải đổi NGAY, không chờ lượt đọc lại (GET giả vẫn trả 'tắt')
     T.caiDat = {}; T.dongY = true;
     const dai = await lam(M.DaiBanKhongKiem);
-    const the2 = await lam(M.default, { chuQuan: true });
+    const the2 = await (globalThis.__BT.coQuyen = true, lam(M.default, { chuQuan: true }));
     const truocBat = dai.xem().cay;
     await the2.bam(/^Bật/);
     const sauBat = dai.xem().cay;
@@ -399,14 +401,17 @@ async function main() {
     // T26 (soát vòng 2): PUT bị từ chối → thẻ + dải giữ nguyên, không báo xong, có báo lỗi
     T.caiDat = {}; T.dongY = true; T.loiPut = true; T.bao = [];
     const dai3 = await lam(M.DaiBanKhongKiem);
-    const the3 = await lam(M.default, { chuQuan: true });
+    const the3 = await (globalThis.__BT.coQuyen = true, lam(M.default, { chuQuan: true }));
     await the3.bam(/^Bật/);
     T.loiPut = false;
     k('T26 PUT lỗi → thẻ vẫn nút Bật, dải không hiện, không baoXong, có baoLoiTu', the3.xem().nut.some((n) => /^Bật/.test(n.props.children)) && dai3.xem().cay === null
       && !T.bao.some((b) => b[0] === 'xong') && T.bao.some((b) => b[0] === 'loi'), JSON.stringify(T.bao));
-    const ql = (await lam(M.default, { chuQuan: false })).xem();
+    const ql = (await (globalThis.__BT.coQuyen = false, lam(M.default, { chuQuan: false }))).xem();
     k('T22b thẻ của quản lý cũng có câu dặn', duyet1(ql.cay, 'the-ban-khong-kiem-dan') === 'Chỉ bật khi quán không bán thật. Tắt khi không có khách đang chờ quét QR.', ql.chu);
-    k('T24 quản lý: không có nút bật / tắt, có chữ "Chỉ chủ quán"', ql.nut.length === 0 && /Chỉ chủ quán/.test(ql.chu), ql.chu);
+    // QUYEN-THEM-1 luật 5 (chủ quán duyệt 23.12): không có quyền thì ẩn hẳn — không nút, không dòng "Chỉ chủ quán bật / tắt"
+    k('T24 quản lý KHÔNG được trao qt_ban_khong_kiem: không có nút bật / tắt, không dòng "Chỉ chủ quán"', ql.nut.length === 0 && !/Chỉ chủ quán/.test(ql.chu), ql.chu);
+    const qlTrao = (await (globalThis.__BT.coQuyen = true, lam(M.default, { chuQuan: false }))).xem();
+    k('T24c quản lý ĐƯỢC trao qt_ban_khong_kiem (vai không phải chủ quán): có nút Bật / Tắt', qlTrao.nut.some((n) => /^(Bật|Tắt)$/.test(n.props.children)), qlTrao.chu);
     const bh = fs.readFileSync(path.join(CLIENT, 'pages', 'BanHang', 'BanHangMoi.jsx'), 'utf8');
     const kho = fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'index.jsx'), 'utf8');
     const nhap = /import BanKhongKiemKho, \{ DaiBanKhongKiem \} from '\.\.\/CaiDat\/BanKhongKiemKho';|import \{ DaiBanKhongKiem \} from '\.\.\/CaiDat\/BanKhongKiemKho';/;

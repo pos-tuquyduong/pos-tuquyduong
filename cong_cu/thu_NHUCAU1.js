@@ -77,7 +77,9 @@ async function chayMan(tep, tenXuat = 'default') {
     'lucide-react': 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });',
     'react-dom': 'export const createPortal = (x) => x;',
     '/components/ThongTinMon': 'export const quenNhuCau = () => { globalThis.__NC.goi.push(["quenNhuCau"]); };',
-    react: 'module.exports = globalThis.__NC.R;', 'react/jsx-runtime': 'module.exports = globalThis.__NC.R;' };
+    react: 'module.exports = globalThis.__NC.R;', 'react/jsx-runtime': 'module.exports = globalThis.__NC.R;',
+    // QUYEN-THEM-1: thẻ App khách hàng đọc quyền qua useAuth — __NC.quyen = null: chủ quán (mọi mã); mảng = quản lý được trao đúng các mã đó
+    'contexts/AuthContext': 'export const useAuth = () => { const q = globalThis.__NC.quyen; return { user: { role: q ? "manager" : "owner" }, hasPermission: (m) => !q || q.includes(m) }; };' };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
   const kq = await esbuild.build({
     stdin: { contents: `${tenXuat === 'default' ? `export { default } from ${js(tep)};` : `export { ${tenXuat} as default } from ${js(tep)};`} export * from ${js(tep)};`, resolveDir: GOC, loader: 'js' },
@@ -631,6 +633,18 @@ async function main() {
     const theVi = M.tim((e) => e.type === 'b' && /Thẻ Ví Apple: chưa cài/.test(M.chu(e)));
     k('A5g thẻ App khách hàng có mục "Thẻ Ví Apple: chưa cài" (đọc qua theViApi.trangThai) + nút Bật', theVi.length === 1
       && M.tim((e) => e.type === 'button' && M.chu(e) === 'Bật').length === 1, js(M.tim((e) => e.type === 'b').map((e) => M.chu(e))));
+  });
+
+  // QUYEN-THEM-1 luật 5 (chủ quán duyệt 23.12): quản lý chỉ được trao qt_ban_khong_kiem → thấy khối của quyền đó (Thẻ Ví Apple), phần chỉ chủ quán (ô bắt buộc đồng ý) ẩn hẳn
+  await chay('Màn App khách hàng — quản lý được trao một quyền', async () => {
+    const tep = path.join(CLIENT, 'pages', 'CaiDat', 'AppKhachHang.jsx');
+    globalThis.__NC.quyen = ['qt_ban_khong_kiem'];
+    try {
+      const M = await (await chayMan(tep))({}, traMan(false));
+      await cho();
+      k('U5 quản lý chỉ có qt_ban_khong_kiem: có mục "Thẻ Ví Apple", KHÔNG ô dong-y-bat-buoc (chỉ chủ quán)', M.viec('dong-y-bat-buoc').length === 0
+        && M.tim((e) => e.type === 'b' && /Thẻ Ví Apple/.test(M.chu(e))).length === 1, `${M.viec('dong-y-bat-buoc').length}`);
+    } finally { globalThis.__NC.quyen = null; }
   });
 
   // DONG-Y-2: ô bắt buộc đồng ý — nay nhãn "Số phiên bản App bắt buộc …" (KH-CO-2) (khoá dong_y_bat_buoc, 0 = tắt, chỉ chủ quán — máy chủ thử ở thu_DONGY2.js). ĐỎ trên gốc bd037d1 (chưa có ô).
