@@ -181,20 +181,20 @@ async function main() {
   const COT = ['#', 'Nguyên liệu', 'Lô', 'Hạn dùng', 'Số lượng'];
   k('V2 PN / PS / KK: bảng có cột # · Nguyên liệu · Lô · Hạn dùng · Số lượng, đầu bảng ở <thead> (lặp khi sang trang)', js(bPn.th) === js(COT) && js(bPs.th) === js(COT) && js(bKk.th) === js(COT)
     && bPn.coThead && bPs.coThead, `${js(bPn.th)} ${js(bPs.th)} ${js(bKk.th)}`);
-  const yDi = bPn.dong.find((d) => d[2] === 'Ý dĩ') || [];
+  const yDi = bPn.dong.find((d) => d[1] === 'Ý dĩ') || [];
   const soLo = dongChu.find((d) => d.ten === 'Ý dĩ')?.so_lo;
-  k('V2b dòng PN: số thứ tự · tên · "Lô <số lô máy chủ>" · hạn 22/06/2027 · 500 g', bPn.dong.length === 3 && yDi[1] === '1' && yDi[3] === `Lô ${soLo}` && yDi[4] === '22/06/2027' && yDi[5] === '500 g', js(bPn.dong));
+  k('V2b dòng PN: số thứ tự · tên · "Lô <số lô máy chủ>" · hạn 22/06/2027 · 500 g', bPn.dong.length === 3 && yDi[0] === '1' && yDi[2] === `Lô ${soLo}` && yDi[3] === '22/06/2027' && yDi[4] === '500 g', js(bPn.dong));
   k('V2c DH: ô ☐ đầu mỗi dòng, KHÔNG in cột Lô / Hạn dùng rỗng (đơn đặt chưa có lô)', js(bDh.th) === js(['', '#', 'Nguyên liệu', 'Số lượng']) && bDh.dong.length === 2 && bDh.dong.every((d) => d[0] === '☐'), js(bDh));
-  k('V2d KK: lượng có dấu (− 200 g)', bKk.dong[0]?.[5] === '−200 g', js(bKk.dong));
+  k('V2d KK: lượng có dấu (− 200 g)', bKk.dong[0]?.[4] === '−200 g', js(bKk.dong));
   const hPx = ve(PX), tPx = chu(hPx), aPx = bang(hPx, 0), bPx = bang(hPx, 1), cPx = bang(hPx, 2);
   k('V2e PX: A bảng ☐ · # · Nguyên liệu · Cần lấy; B "2 nồi · 40 phần" + "1 nồi = …" + bảng con Nguyên liệu · 1 phần · Cả mẻ; C bảng Món · Chuẩn · Thực ra "________"',
     tPx.includes('A · Tổng cần lấy') && js(aPx.th) === js(['', '#', 'Nguyên liệu', 'Cần lấy']) && aPx.dong.length === 2 && aPx.dong.every((d) => d[0] === '☐')
     && tPx.includes('Trà Phổ Nhĩ — 2 nồi · 40 phần') && tPx.includes('1 nồi = 120 g Phổ nhĩ + 80 g Táo đỏ → ra 20 phần') && js(bPx.th) === js(['Nguyên liệu', '1 phần', 'Cả mẻ'])
     && js(bPx.dong[0]) === js(['Phổ nhĩ', '6 g', '240 g']) && js(cPx.th) === js(['Món', 'Chuẩn', 'Thực ra']) && cPx.dong[0]?.[2] === '________', `${js(aPx)} ${js(bPx)} ${js(cPx)}`);
   const bPnChu = bang(ve(S.pnChu));
-  const o = (ten) => bPnChu.dong.find((d) => d[2] === ten) || [];
+  const o = (ten) => bPnChu.dong.find((d) => d[1] === ten) || [];
   k('V3 PN (chủ / quản lý): thêm cột Đơn giá · Thành tiền; Ý dĩ 370.000đ/kg · 185.000đ; Nghệ 500đ; dòng Tổng 425.500đ (số máy chủ = số tính tay)',
-    js(bPnChu.th) === js([...COT, 'Đơn giá', 'Thành tiền']) && o('Ý dĩ')[6] === '370.000đ/kg' && o('Ý dĩ')[7] === '185.000đ' && o('Táo đỏ')[7] === '240.000đ' && o('Nghệ')[7] === '500đ'
+    js(bPnChu.th) === js([...COT, 'Đơn giá', 'Thành tiền']) && o('Ý dĩ')[5] === '370.000đ/kg' && o('Ý dĩ')[6] === '185.000đ' && o('Táo đỏ')[6] === '240.000đ' && o('Nghệ')[6] === '500đ'
     && js(bPnChu.dong[3]) === js(['Tổng', '425.500đ']), js(bPnChu));
   const bPn2 = bang(ve(S.pn2Ql));
   k('V3b PN của quản lý có dòng thiếu giá: vẫn cột giá, dòng đó "—", Tổng "—" (không bịa tổng)', bPn2.th.includes('Thành tiền') && bPn2.dong[1]?.[bPn2.th.length - 1] === '—'
