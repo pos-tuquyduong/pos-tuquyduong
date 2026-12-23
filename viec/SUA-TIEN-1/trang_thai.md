@@ -147,3 +147,48 @@ c1a8949b PHIEU: SUA-TIEN-1 — Phạm vi mỗi đường dẫn một dòng + tr�
 ```
 - Q6, Q7 đã trả lời trong phiếu (mục "Chat sửa phiếu 23.12") → làm tiếp: dời bài thử, C1 quầy, P2, P10 + C5 trong orders.js, hợp đồng P3, bài cũ.
 - Lệnh bị chặn lượt này: `git mv` → [GIT-LENH] (lệnh git con không trong danh sách) — chép file rồi `git rm` bản nháp thay vì mv.
+- Lệnh bị chặn tiếp: `git -C` → [GIT-TUYCHON]; `cd` không đứng đầu → [B-CD-VITRI]; lệnh chạy script ghép lệnh khác / `$'…'` → [B-PHANTICH];
+  `awk` → [AWK-GHI]; vòng `for` trong shell → [B-CHUONGTRINH]; `mcp__memory__memory_list` / `WrapUp` → [CC-LA]. Không lách — tách lệnh / dùng Python.
+
+### Tiến độ lần 3
+- Đã vá + commit (ngoài `server/utils/**`): `d49e800f` C1 quầy (`BanHang/tinh.js` giaHang / giaLuatB, `utils/gioVang.js` giaGioVangQuay qua `giamPhanTram`)
+  · `7f2a79bf` P2 (`reports.js` một bảng `COT_CACH_TRA` cho /daily + /sales + tổng; `Reports.jsx` thẻ `TheCachTra`) · `67c348f0` P10 + C5 (`orders.js`)
+  · `3dcfc527` dựng lại `client/dist` · `923a5966` hợp đồng v67 · `1af9e0ed` bài cũ PHIEN_BAN 67 + KHCO2 `don_gia` giá gốc · `8cbda05f` đăng ký bài mới vào bộ kiểm.
+- Bài thử `cong_cu/thu_SUATIEN1.js`: gốc b8127678 **12 đạt · 32 hỏng** → đã vá **44 đạt · 0 hỏng** (44 ca; thêm A10 C1 quầy, B3b gọi thẳng `tienDong`, G5 App báo giá = quầy).
+  6 bài cũ đổi theo hành vi duyệt đổi (LUAT §6.8) đều ĐỎ trên gốc ở đúng ca đổi, XANH trên code mới — `bang_chung_do.txt` (đủ dòng `SỐ CA`).
+- `npm test -- --day-du` (cây đã vá, trước khi thêm A10 / B3b): **PASS 253 · FAIL 0 · CẢNH BÁO 2** — hai cảnh báo có từ trước, ở file không đụng
+  (`packages.js:201` GET có lệnh ghi; chú thích số dòng cứng ở `kho/tinh.js`, `thu_P20.js`, `thu_P26c.js`, `thu_THONGBAOKM2.js`).
+- Thư báo App KH: `viec/SUA-TIEN-1/TRA_LOI_POS_SUATIEN1.md` (chủ quán chuyển cho chat App KH).
+
+### Đột biến — `python3 viec/SUA-TIEN-1/dot_bien.py` → TỔNG 21 · BẮT 21 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng SUATIEN1 44/0, BH3 38/0 xanh)
+| Chỗ vá | Đột biến | Ca bắt |
+|---|---|---|
+| uuDai giảm hạng theo LY (`giamHang += giamLy(nen) * q`) | BV-P4-HANG-DONG · VS-P4-GIA-LY-TRON | B1 · A1 |
+| uuDai đợt % làm tròn số giảm (C1) | BV-C1-DOT | A5 |
+| giaHang Giờ vàng % (C1) | BV-C1-GV | A7 |
+| giaHang `tienDong` (một hàm tiền dòng: Giờ vàng → hạng → gốc) | VS-P4-TIENDONG | B3b |
+| tinh.js giaLuatB hạng (C1 quầy) | BV-C1-QUAY · VS-C1-QUAY-LECH (bài BH3) | A10 · BH3 B1 |
+| gioVang.js giaGioVangQuay (C1 quầy) | BV-C1-QUAY-GV | A10 |
+| doiSoat `cauDongTienSo` nạp ví không gắn đơn | BV-P1-TOPUP · VS-P1-NAP-NGUOC | E1 · E1 |
+| doiSoat `cauDongTienSo` bỏ đơn thử | BV-P1-THU | E4 |
+| reports `COT_CACH_TRA` tiền mặt + làm tròn | BV-P2-LAMTRON | C1 |
+| reports `COT_CACH_TRA` ví khách + ví mẹ | BV-P2-VIME | C2 |
+| Reports.jsx ô Còn nợ chỉ khi > 0 | VS-P2-NO-LUON-HIEN | D3 |
+| Reports.jsx dòng "gồm làm tròn" | BV-P2-MAN-LAMTRON | D2 |
+| donApp `don_gia` giá gốc (món) | BV-P3-DONGIA | B4 |
+| donApp `don_gia` giá gốc (topping) | VS-P3-TOPPING | B5 |
+| orders P10 mã theo ngày tạo phiên | BV-P10-MA | F2 |
+| orders P10 hạng theo giờ tạo phiên | BV-P10-HANG | F1 |
+| orders C5 điểm dự kiến trừ quà | BV-C5-QUA | G1 |
+| quaChaoMung `quaSeTru` giới hạn khả dụng ví | VS-C5-BO-KHA-DUNG | G2 |
+
+Tên đột biến (đủ 21): BV-P4-HANG-DONG, VS-P4-GIA-LY-TRON, BV-C1-DOT, BV-C1-GV, VS-P4-TIENDONG, BV-C1-QUAY, BV-C1-QUAY-GV, VS-C1-QUAY-LECH, BV-P1-TOPUP,
+BV-P1-THU, VS-P1-NAP-NGUOC, BV-P2-LAMTRON, BV-P2-VIME, VS-P2-NO-LUON-HIEN, BV-P2-MAN-LAMTRON, BV-P3-DONGIA, VS-P3-TOPPING, BV-P10-MA, BV-P10-HANG, BV-C5-QUA,
+VS-C5-BO-KHA-DUNG.
+- Hai đột biến của kế hoạch đổi sau khi chạy (K3 — SỐNG thì truy nguyên): `VS-P4-TIENDONG` sống vì đơn B một dòng không lộ thứ tự giá → thêm ca B3b gọi thẳng
+  `tienDong`; `VS-C5-QUA-HET-HAN` là đột biến TƯƠNG ĐƯƠNG (`khaDungVi` đã bớt quà hết hạn → `min(khả dụng, tổng)` = 0) → thay bằng `VS-C5-BO-KHA-DUNG`.
+
+### Rà K4 thêm lần 3
+- `orders.js` mua thẻ "đã có hạng cao hơn" (`getMembershipStatus` lúc chốt) giữ giờ chốt — không đụng giá đơn, chỉ chặn mua trùng.
+- `doiSoat.js` câu đếm sổ nạp riêng (dưới `tienTheoSo`) đã đúng `order_id IS NULL` — không đổi.
+- C5: `quaSeTru` giả định khách trả bằng tài khoản (quà chỉ trừ khi trả bằng ví). Khách trả tiền mặt thì điểm dự kiến THẤP hơn điểm thật — không bao giờ hứa dư.
