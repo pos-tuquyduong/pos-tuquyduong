@@ -148,7 +148,7 @@ async function huy(H) {
   const d = doi(truoc, await doc.chup(kh));
   const noi = tronNoi({ 'báo cáo ngày': { bc_tong: d.bc_tong }, ...(kh ? { 'sổ ví': { tien_ve_vi: d.vi_doi }, 'sổ điểm': { diem_doi: d.diem_doi } } : {}) },
     docNoi('trả lời huỷ', r, H.ngu));
-  // hoan_ck 0: các đơn huỷ cố định trả tiền mặt (D32, D33)
+  // hoan_ck 0: trọng tài tienHuy (trong_tai.js) không có nhánh hoàn chuyển khoản — vãng lai hoàn tiền mặt, có TK hoàn vào TK; huỷ đơn trả CK cần nhánh trọng tài riêng (2c)
   return { ...S.soMong(`${nhan} huỷ`, noi, { bc_tong: -tt.tong, tien_ve_vi: h.vaoTk, diem_doi: -tt.diem, hoan_tm: h.tienMat, hoan_ck: 0 }), huy: true };
 }
 
@@ -205,7 +205,7 @@ async function nhapMaBill(H) {
   const tienThua = tt.tien_le === 'cho' ? tt.lam_tron : 0;
   const diemMa = diemMaBill(tt.diem, HE_SO_MA_BILL);
   return S.soMong(`${nhan} mã bill`, tronNoi({ 'sổ ví': { tien_ve_vi: d.vi_doi }, 'sổ điểm': { diem_doi: d.diem_doi } }, docNoi('trả lời nhập mã bill', r, {})),
-    { tien_ve_vi: tienThua, diem_doi: diemMa, vi_sau_le: truoc.vi + tienThua, diem_co: truoc.diem + diemMa });   // khách mới: số dư / tổng điểm sau = trước + phần nhận
+    { tien_ve_vi: tienThua, diem_doi: diemMa, vi_sau_le: truoc.vi + tienThua, diem_co: truoc.diem + diemMa, he_so_ma: HE_SO_MA_BILL });   // khách mới: số dư / tổng điểm sau = trước + phần nhận
 }
 
 /** D36: Giờ vàng hết sau khi tạo phiên — dời tao_luc phiên về 00:01 hôm nay, khung Giờ vàng 00:00–00:05 (bây giờ đã ngoài khung). */
@@ -233,12 +233,15 @@ async function hai_nguoi_chot(K, doc, nhan) {
   const d = doi(truoc, await doc.chup(kh));
   const soDon = Number((await K.db.queryOne("SELECT COUNT(*) AS n FROM pos_orders WHERE customer_phone = ? AND status <> 'cancelled'", [kh.sdt])).n);
   if (r1 == null) return { phep: 1, hong: [`✗ ${nhan} · lệnh chốt thứ hai không chạy chồng được (máy chủ không mở giao dịch)`] };   // người thứ hai: trả lại đơn đã ghi hoặc bị chặn — miễn MỘT đơn
-  // lần chốt ghi được đơn quét bằng bảng chốt; lần kia bị chặn → bảng "bị từ chối" (trả lại đúng đơn đã ghi → cùng câu, không quét hai lần)
-  const [duoc, kia] = r0.status === 200 ? [r0, r1] : [r1, r0];
+  // lần chốt ghi được đơn quét bằng bảng chốt; lần kia: bị chặn → bảng "bị từ chối", hoặc gửi lại sau khi lần kia đã ghi → câu chốt lặp NGẮN
+  // { success, order: { id, code }, lap_lai } (giuCho.js chotPhien) → bảng riêng + phải trỏ ĐÚNG đơn vừa ghi
+  const [duoc, kia] = r0.status === 200 && !r0.lap_lai ? [r0, r1] : [r1, r0];
   const ngu = { co_kh: true, vi: truoc.vi, diem: truoc.diem, id: duoc.order?.id };
   const noi = tronNoi({ 'sổ đơn': { so_don: soDon }, 'sổ ví': { vi_doi: d.vi_doi }, 'báo cáo ngày': { bc_tong: d.bc_tong } },
-    [...docNoi('trả lời chốt', duoc, ngu), ...(kia.status === 200 ? [] : docNoi('trả lời bị từ chối', kia, ngu))]);
-  return { ...S.soMong(nhan, noi, { ...S.mong(tt, null, ngu), so_don: 1, bc_tong: tt.tong }), tong_giu: tt.tong, so_giu: 1 };
+    [...docNoi('trả lời chốt', duoc, ngu), ...docNoi(kia.status === 200 ? 'trả lời chốt lặp lại' : 'trả lời bị từ chối', kia, ngu)]);
+  const r = S.soMong(nhan, noi, { ...S.mong(tt, null, ngu), so_don: 1, bc_tong: tt.tong });
+  const lech = kia.status === 200 && kia.order?.id !== duoc.order?.id ? [`✗ ${nhan} · chốt lặp lại trả đơn ${kia.order?.id} ≠ đơn vừa ghi ${duoc.order?.id}`] : [];
+  return { phep: r.phep + 1, hong: [...lech, ...r.hong], tong_giu: tt.tong, so_giu: 1 };
 }
 
 async function hai_lan_gui_app(K, doc, nhan) {
@@ -281,11 +284,14 @@ async function donNoCu(K, doc, nhan) {
   if (thu.status !== 200) return { phep: 1, hong: [`✗ ${nhan} · thu nợ bị từ chối: HTTP ${thu.status} ${thu.code || ''} ${thu.error || ''}`] };
   K.ctx.soQuay.thu.set(id, [...(K.ctx.soQuay.thu.get(id) || []), thu.data.paid_amount]);   // bộ đếm của giả lập (I9)
   const sau = await doc.chup(kh);
-  const o = await K.ctx.goi('chu', 'GET', `/orders/${id}`);
-  const hd = (await K.ctx.goi('chu', 'GET', `/hoa-don/${id}`)).hoa_don || {};
-  const noi = tronNoi({ 'đơn đã ghi': { tong: o.total, tien_mat_thu: Number(o.cash_amount) + Number(o.lam_tron || 0) }, 'hoá đơn máy chủ': { tong: hd.tien?.tong },
-    'sổ điểm (lúc ghi nợ)': { diem: giua.diem - truoc.diem }, 'sổ điểm (sau thu)': { diem_doi: sau.diem - truoc.diem } }, docNoi('trả lời thu nợ', thu, { id }));
-  return { ...S.soMong(nhan, noi, { tong: tt.tong, tien_mat_thu: tt.tong, diem: 0, diem_doi: tt.diem, no: 0 }), tong_giu: tt.tong, so_giu: 1 };
+  // đơn và hoá đơn đọc lại bằng CÙNG bảng của đơn thường (danh sách trắng) — trọng tài của D43: thu đủ bằng tiền mặt sau khi ghi nợ
+  const ngu = { co_kh: true, vi: truoc.vi, diem: truoc.diem, qua: truoc.qua, kha_dung: truoc.kha_dung, id };
+  const noi = tronNoi({ 'sổ điểm (lúc ghi nợ)': { diem_ghi_no: giua.diem - truoc.diem }, 'sổ điểm (sau thu)': { diem_doi: sau.diem - truoc.diem } },
+    [...docNoi('trả lời thu nợ', thu, ngu), ...docNoi('đơn đã ghi', await K.ctx.goi('chu', 'GET', `/orders/${id}`), ngu),
+      ...docNoi('hoá đơn máy chủ', await K.ctx.goi('chu', 'GET', `/hoa-don/${id}`), ngu)]);
+  // trọng tài tính với cách 'ck' chỉ để có tổng KHÔNG làm tròn (pay-debt thu đúng số nợ, không tròn) — tiền thật vào bằng tiền mặt
+  const mong = { ...S.mong(tt, null, ngu), tien_mat_thu: tt.tong, chuyen_khoan: 0, diem_ghi_no: 0, diem_doi: tt.diem, no: 0 };
+  return { ...S.soMong(nhan, noi, mong), tong_giu: tt.tong, so_giu: 1 };
 }
 
 
