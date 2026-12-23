@@ -41,6 +41,7 @@ const giftCard = require('./giftCard');   // QUA-TANG-1: dòng gift của App �
 const { khaDungVi } = require('../routes/wallets');
 const { quaCuaKhach } = require('./quaChaoMung');
 const { gomTopping } = require('./topping');   // TOPPING-1
+const { giaDongDaTra } = require('./tienDaTra');   // CT-1b: đơn giá dòng = giá khách trả (một biểu thức)
 const { VOUCHER_TOI_DA } = require('./voucherCode');   // VOUCHER-3 (1): trần số voucher một nguồn
 const giaoHang = require('./giaoHang');   // KH-MUA-2: "Nhận đơn" của thẻ giao = "Đang làm" của đơn App (một hàm nhanDon)
 const maDong = (d) => (d.sx_product_type != null ? `${d.sx_product_type}_${d.sx_product_id}` : null);
@@ -565,13 +566,13 @@ async function chiTietDon(phone, ma) {
   const r = await queryOne(`${CAU_DON} WHERE ma_app = ? OR ma_bill = ? LIMIT 1`, [phone, phone, ma, ma]);
   if (!r) return null;
   const mon = r.loai
-    ? gomTopping(await query(`SELECT oi.id, oi.dong_cha_id, oi.product_id, oi.product_name, oi.quantity, oi.unit_price, oi.flash_unit_price, oi.tier_unit_price, oi.total_price, oi.notes, oi.co_ma,
+    ? gomTopping(await query(`SELECT oi.id, oi.dong_cha_id, oi.product_id, oi.product_name, oi.quantity, oi.unit_price, oi.flash_unit_price, oi.tier_unit_price, oi.gia_ct, oi.total_price, oi.notes, oi.co_ma,
         pp.sx_product_type, pp.sx_product_id FROM pos_order_items oi LEFT JOIN pos_products pp ON pp.id = oi.product_id
         WHERE oi.order_id = ? ORDER BY oi.id`, [r.oid])).map((d) => ({
       ma: maDong(d), ten: d.product_name, co: d.co_ma ?? null, so_luong: d.quantity,   // KH-CO-2: cỡ của dòng (một cỡ / đơn cũ → null); topping con không có
-      don_gia: d.flash_unit_price || d.tier_unit_price || d.unit_price, thanh_tien: d.total_price, ghi_chu: d.notes, ...(laDongThe(d.product_id) ? { loai: 'the' } : laDongGift(d.product_id) ? { loai: 'gift' } : laDongNap(d.product_id) ? { loai: 'nap' } : {}),
+      don_gia: giaDongDaTra(d), thanh_tien: d.total_price, ghi_chu: d.notes, ...(laDongThe(d.product_id) ? { loai: 'the' } : laDongGift(d.product_id) ? { loai: 'gift' } : laDongNap(d.product_id) ? { loai: 'nap' } : {}),
       ...(d.topping.length ? { topping: d.topping.map(({ dong: t, so_phan }) => ({ ma: maDong(t), ten: t.product_name, so_phan,   // TOPPING-1: dòng con gom vào ly
-        don_gia: t.flash_unit_price || t.tier_unit_price || t.unit_price, thanh_tien: t.total_price })) } : {}) }))
+        don_gia: giaDongDaTra(t), thanh_tien: t.total_price })) } : {}) }))
     : JSON.parse(r.than).dong.map((d) => ({ ma: d.ma, ten: d.ten, co: d.co ?? null, so_luong: d.so_luong, don_gia: d.don_gia, thanh_tien: d.thanh_tien, ghi_chu: d.ghi_chu,
       ...(d.loai ? { loai: d.loai } : {}), ...(d.topping ? { topping: d.topping } : {}) }));
   const ext = (await tomTatDonThat([r])).get(r.oid);
