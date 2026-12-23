@@ -361,3 +361,13 @@ SỐ CA cong_cu/thu_TRAMGON1.js: 43
   ✗ Q1 TramIn: chuQuan = hasPermission('qt_may_in'); ô PIN của CaiTram đổi tên theo vai (PIN chủ quán / PIN duyệt của bạn)
    trên code ĐÃ VÁ → XANH: 30 đạt · 0 hỏng
 SỐ CA cong_cu/thu_TRAMHOC2.js: 30
+
+════════ BÀI CỦA VIỆC KHÁC vào nhánh qua GOP-MAIN c07cd1a0 (chat ghép main bc43ad4f — KHOP-TIEN-1 đã gộp, PR #259): QUYEN-THEM-1 KHÔNG sửa bài này;
+cổng thấy nó vì mốc 3685edc^ có trước lần ghép. Bằng chứng chạy lại trong lượt này ════════
+── cong_cu/thu_KHOPTIEN1.js trên GỐC 11ec74a → ĐỎ: KHOP-TIEN-1: 102 đạt · 4 hỏng  (gốc thiếu code KHOP-TIEN-1 + cây nháp không đọc được ten_mien_production)
+  ✗ K3 sập (bộ chọn hỏng) → thoát 2, in "Khớp tiền: SẬP" — thoát 3: Giả lập: TỪ CHỐI chạy — không đọc được ten_mien_production trong /tmp/claude-0/s/814755620973/scratchpad/goc/tu_chay/cau_hinh.json
+  ✗ K5 đơn quầy vãng lai 29.500 chuyển khoản → 0 chỗ hỏng, thoát 0 — thoát 3: Giả lập: TỪ CHỐI chạy — không đọc được ten_mien_production trong /tmp/claude-0/s/814755620973/scratchpad/goc/tu_chay/cau_hinh.json
+  ✗ K5 đơn đó thật sự được so (≥ 40 phép: mọi nơi + 21 bất biến) — không có dòng tổng
+  ✗ K11 có lệch → dòng "✗ … · Tổng phải trả · … trọng tài 29.501đ" và thoát 1 — thoát 3: Giả lập: TỪ CHỐI chạy — không đọc được ten_mien_production trong /tmp/claude-0/s/814755620973/scratchpad/goc/tu_chay/cau_hinh.json
+   trên code HEAD → XANH: 106 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHOPTIEN1.js: 106
