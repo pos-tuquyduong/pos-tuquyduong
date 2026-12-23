@@ -843,4 +843,12 @@ CHƯA KIỂM:   sao lưu → khôi phục chạy thật (L1/L6 chỉ dò chữ; 
              gửi lại cùng mã ĐỒNG THỜI · form client K8 / K7b chỉ đọc tĩnh · 4 vế câu đếm lượt + đua đường phiên + hai loại topping (soát vòng 4) ·
              topping tự bật công tắc (chờ Q1) · nhánh chưa lên GitHub (người gác chặn chép commit — Q4).
 GIT:         xem `git log --oneline -2` ở câu trả lời cuối phiên; nhánh máy CHƯA push (Q4).
-BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 9 · BỎ 5 — chi tiết ở ## Bài học.
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 8 · BỎ 5 — chi tiết ở ## Bài học.
+
+## Cổng chạy (LUAT §6.3, HEAD f00e07f2, cây sạch)
+- `node tu_chay/cong.js chay . bc43ad4f HEAD viec/CT-1b` (mốc = main sau lần ghép ce7bfdc6): **✓ CỔNG CHẠY ĐẠT** · CẢNH BÁO A16: thu_CT1b gốc 109 ca ≠ head 119 (khối F
+  dừng sớm trên gốc — bằng chứng đỏ F7–F9 là đột biến, xem bang_chung_do.txt).
+- `node tu_chay/cong.js chay . 9a7ff3a2^ HEAD viec/CT-1b` (mốc phiếu): ✗ CỔNG ĐỎ — 10 dòng `✗ [A16] … thiếu dòng "SỐ CA cong_cu/thu_<X>.js"` cho thu_ANHMON1,
+  thu_CHONGTRUNG1, thu_HD1, thu_KENH1b, thu_KH1, thu_KHAPI2, thu_KHOPTIEN1, thu_KHSP1, thu_THONGTINMON1, thu_VOUCHER2 — cả 10 KHÔNG nằm trong `git diff --name-only
+  bc43ad4f HEAD` (đến từ lần ghép main ce7bfdc6, bài của việc khác). Cổng PR so với main nên chỉ thấy phần riêng của việc.
+HEAD ĐÃ KIỂM: f00e07f2
