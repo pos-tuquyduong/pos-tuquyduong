@@ -27,6 +27,20 @@ Vòng sửa 1 (soát lần 1): W14 chạy trên HEAD trước vòng sửa (4b303
 Bản cuối (thêm W15 + nơi thứ 28) trên 4b3037f → W8 đỏ (27 ≠ 28 tên) rồi bài sập ở nơi lạ "trả lời chốt lặp lại": 27 đạt · 2 hỏng. W15 đỏ riêng: đột biến
 VS-DOC-THANH-BO (dot_bien.py) → "✗ W15 … trả lời chốt: 21 ≠ 22".
 
-SỐ CA cong_cu/thu_KHOPTIEN2.js: 101
+Vòng sửa 2 (soát lần 2): bài thử bản cuối chạy lại
+  - trên GỐC b7e5a4f (chép bài vào bản `git archive` gốc ở nháp):
+      ✗ chưa có cong_cu/khop/danh_sach_trang.js (danh sách trắng)
+      KHOP-TIEN-2: 0 đạt · 1 hỏng
+  - trên HEAD trước vòng sửa 2 (36fa434, `git archive` ra nháp) → W8 đỏ (28 ≠ 29 tên) rồi bài sập ở nơi lạ "đặt đơn App (gửi lại)":
+      ✗ W8 tập tên nơi của danh sách trắng = 29 tên viết tay — ra [… 28 tên …]
+      ✗ bài thử sập: Error: nơi lạ "đặt đơn App (gửi lại)"
+      KHOP-TIEN-2: 28 đạt · 2 hỏng
+  - ca mới không đổi hành vi (khoá chống lùi) đỏ TẤT ĐỊNH bằng đột biến (dot_bien.py, bản sao tạm):
+      VS-TRA-CK-LUON-0   → ✗ W9 cách trả ck_tay → chuyển khoản [0, 1] — ra [0,0], mong [0,1]
+      VS-TRA-TM-LUON-0   → ✗ W9 cách trả tien_mat → tiền mặt [1, 0] — ra [0,1], mong [1,0]
+      VS-BAT-BUOC-THANH-HOI → ✗ W15 … — ra ["trả lời chốt: [22,15,1] ≠ [22,16,1]", …]   (M7 của người soát lần 2: W15 cũ SỐNG)
+  - trên code mới: KHOP-TIEN-2: 108 đạt · 0 hỏng (thoát 0)
+
+SỐ CA cong_cu/thu_KHOPTIEN2.js: 108
 
 Bài cũ cong_cu/thu_KHOPTIEN1.js KHÔNG đổi một dòng — trên code mới vẫn: KHOP-TIEN-1: 106 đạt · 0 hỏng.
