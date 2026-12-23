@@ -27,6 +27,7 @@ async function banDon(t, don, kh, tuy = {}) {
   const man = {};
   let truoc;
   let neo;
+  t.don = null;   // đơn của lượt TRƯỚC không được so lại khi bước thu tiền lượt này hỏng
   await t.buoc(`${don.ma}: ${don.ten} — ${kh ? 'chọn khách, ' : ''}chọn món trên màn`, async () => {
     truoc = await t.doc.chup(kh);
     neo = await t.idCuoi();
@@ -92,7 +93,7 @@ async function banDon(t, don, kh, tuy = {}) {
     if (q.cach === 'tien_mat' && q.khach_dua) man['màn kết thúc'] = { tra_lai: await docSo(t, trang.locator('.bh-tra-lai b'), 3000) };
     if (tuy.sauThu) await tuy.sauThu(tt, man, d);
   });
-  await t.soDonMan(`${don.ma} quầy`, Number(t.don.id), tt, truoc, kh, man);   // SAU bước: dòng lệch gắn vào bước "thu tiền" vừa xong
+  await t.soDonMan(`${don.ma} quầy`, t.don ? Number(t.don.id) : 0, tt, truoc, kh, man);   // SAU bước: dòng lệch gắn vào bước "thu tiền" vừa xong
   return { tt, man, don: t.don };
 }
 

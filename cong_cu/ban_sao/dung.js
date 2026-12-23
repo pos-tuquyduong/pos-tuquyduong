@@ -43,10 +43,10 @@ function moBo({ ban, trang, kq, ra, loiTrang }) {
       b.so = (b.so || 0) + r.phep;
       b.lech = [...(b.lech || []), ...r.hong];
     },
-    /** So đơn vừa ghi: 19 nơi phía máy chủ (doc_noi) + các nơi TRÊN MÀN (man = { 'màn Bán hàng': { tong, … } }) với trọng tài. */
+    /** So đơn vừa ghi: 19 nơi phía máy chủ (doc_noi) + các nơi TRÊN MÀN (man = { 'màn Bán hàng': { tong, … } }) với trọng tài.
+     *  id = 0: bước thu tiền hỏng, không có đơn — VẪN so các số đã đọc trên màn (số sai trên màn thu thường là lý do bước hỏng). */
     async soDonMan(nhan, id, tt, truoc, kh, man = {}) {
-      const sau = await doc.chup(kh);
-      const may = soDon(nhan, await doc.docDon({ id }, truoc, sau, kh), tt, null);
+      const may = id ? soDon(nhan, await doc.docDon({ id }, truoc, await doc.chup(kh), kh), tt, null) : { phep: 0, hong: [] };
       const tren = Object.keys(man).length ? soMong(nhan, man, mong(tt, null)) : { phep: 0, hong: [] };
       t.ghiSo({ phep: may.phep + tren.phep, hong: [...tren.hong, ...may.hong] });
     },

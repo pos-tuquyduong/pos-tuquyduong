@@ -36,6 +36,7 @@ module.exports = {
       const kh = await t.K.khach(don.khach);
       const ttMo = t.tt({ ...don, gv: don.luc_mo }, kh);
       const tt = t.tt(don, kh);
+      t.don = null;   // không so lại đơn lượt trước khi bước thu hỏng
       let truoc;
       let neo;
       let gioMo;
@@ -66,7 +67,7 @@ module.exports = {
         await t.thay(/Đã thanh toán · đơn #/);
         t.don = await t.donSau(neo);
       });
-      await t.soDonMan(`${don.ma} quầy`, Number(t.don.id), tt, truoc, kh, { 'màn Bán hàng (sau khi tính lại)': gioSau });
+      await t.soDonMan(`${don.ma} quầy`, t.don ? Number(t.don.id) : 0, tt, truoc, kh, { 'màn Bán hàng (sau khi tính lại)': gioSau });
       await t.buoc(`${don.ma}: Đơn mới`, async () => {
         await trang.getByRole('button', { name: 'Đơn mới' }).click();
         await trang.getByPlaceholder('Tìm khách: SĐT hoặc tên').waitFor();
