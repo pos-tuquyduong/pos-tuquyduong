@@ -103,7 +103,8 @@ Chi tiết + đề xuất ở `ke_hoach.md` mục "Câu hỏi cho chủ quán" (
 - K5 — bộ cũ không đổi: khop trong bản sao `43 đơn · 8765 phép · 80 chỗ hỏng` = số nền trước việc (ke_hoach); một ngày 300 đơn hạt 7 `54204 phép · 352 chỗ hỏng` = số nền.
   Tự thử: trực tiếp `ĐẠT 50 / 57 bước`, trên cây gốc `3e08f8d` cũng `50 / 57` (cùng 7 bước đỏ: 03, 04×2, 05×2, 06, 07 — Phát hiện ô chữ cũ), trong bản sao cùng 7 bước đó.
 - Lỗi khung tìm ra khi chạy trọn (đã sửa, có đột biến khoá): (1) tiến trình con thừa hưởng biến khoá GIẢ của máy chủ tạm → tự thử từ chối (`c9db40cc`,
-  `BV-CON-MOI-TRUONG-GOC`); (2) bước thu tiền hỏng thì số trên màn bị bỏ, và `t.don` của lượt trước có thể bị so nhầm (`7328bd7d`, khoá bằng `DB-LAM-TRON`).
+  `BV-CON-MOI-TRUONG-GOC`); (2) ~~bước thu tiền hỏng thì số trên màn bị bỏ … (`7328bd7d`, khoá bằng `DB-LAM-TRON`)~~ — **SAI, soát vòng 1 bắt (lỗi 3)**: `7328bd7d` là
+  mã chết (t.buoc ném lại nên mã sau bước không chạy), DB-LAM-TRON không khoá nó. Sửa thật ở vòng sửa 1 (`buocSo`), khoá bằng `DB-LAM-TRON-CHI-QUAY` — xem dưới.
 
 ## Đột biến (`python3 viec/BAN-SAO-1/dot_bien.py` trên HEAD `c9db40cc` → `Đột biến BAN-SAO-1: 11/11 BẮT`)
 Không đổi `server/` / `client/src/` (A18 không áp). Đột biến KB sửa code tiền THẬT trong bản chép để chứng minh bản sao ĐỎ đúng chỗ (Nghiệm thu N4);
@@ -190,3 +191,30 @@ BÀI HỌC:
 
 Ghi chú: không dùng thông tin nào từ bộ nhớ (memory trống). Không sửa tệp nào trong kho, không commit.
 ```
+
+## Vòng sửa 1 (sau soát vòng 1) — commit c888c84a … ab8e129f
+| Lỗi soát | Sửa (file) | Ca thử | Đột biến |
+|---|---|---|---|
+| 1 `--so-voi` đọc sau khi dọn `--ra` | `chay.js`: đọc + kiểm mốc NGAY sau đọc đối số, trước khi dọn; mốc trong `--ra` → TỪ CHỐI thoát 3 | A6 (mốc trong `--ra`), A7 (mốc hỏng), A8 K5 (mốc hợp lệ vẫn qua) | `VS-SO-VOI-TRONG-RA-CHO-QUA` → ✗ A6 · `BV-SO-VOI-KHONG-DOC-SOM` → ✗ A7 |
+| 2 khoá trong lệnh thật không ai canh | (code đúng) thêm nhóm ca `[K6]`: chạy `chay.js --chi khop` thật với tệp dò nạp sẵn, mỗi tiến trình ghi "có khoá chưa" | K6a (thân chay.js), K6b (con khớp tiền) | `BV-BO-TU-GOI-LAI-KHOA` → ✗ K6a · `BV-CON-BO-REQUIRE-KHOA` → ✗ K6b |
+| 3 `7328bd7d` mã chết | `dung.js` thêm `buocSo(ten, viec, phanSo)`: so CẢ khi bước hỏng rồi ném lỗi tiếp; dùng ở `quay.js` (bước thu), 14 (thu lại), 18 (đặt App → xét "đã trả mà không có đơn") | — (đường kịch bản) | `DB-LAM-TRON-CHI-QUAY`: chỉ bản dựng quầy sai → máy chủ từ chối, bước hỏng → phải có dòng số ✗ Q1 (bản trước chỉ có "bước hỏng") |
+| 4 W2 không so cả khối | `thu_BANSAO1.js` W2 so BẰNG khối permissions; W2b tự thử phép W2 | W2, W2b | `VS-NUT-THEM-QUYEN-GHI` (thêm `actions: write` vào mẫu) → ✗ W2 |
+| 5 bằng chứng đỏ chỉ một dòng | bài thử chạy từng nhóm riêng (nhóm sập = một dòng ✗); dựng GỐC TỐI THIỂU → 27 ca đỏ, mọi nhóm (`bang_chung_do.txt`) | — | — |
+| 6 `soGio` chết | xoá (`dung.js`) | — | — |
+| 7 chú thích `quay.js` sai | sửa: số trên màn qua soMong của bản sao, số máy chủ qua soDon của khop | — | — |
+| 8 `chuMk` không khớp → 0 | `11_man_khach.js`: không khớp → undefined | — | — |
+| 9 O3 khoá `so_in: 0` lúc mất mạng | `16_mat_mang.js`: so PHẦN TĂNG sau 5 giây có mạng = 0 (đúng tên ca); số lúc mất mạng chỉ quan sát, không khoá (chờ chủ quán) | — | — |
+| 10 `mong(ttMo, kh)` | `14`: `mong(ttMo, null)` (đối số 2 là phí giao) | — | — |
+| 11 chép công thức `tienTinhDiem` | Phát hiện bên dưới (khop là vùng Cấm) | — | — |
+| 12 HUONG_DAN | số đo thật; mốc `--so-voi` ngoài `--ra`; nhánh phải có tệp nút; "thiếu bằng chứng" theo kịch bản | — | — |
+| 13 `con()` không hạn, mồ côi khi SẬP | `chay.js`: hạn 30 phút mỗi con (`HAN_CON_PHUT`), SẬP thì dừng mọi con còn sống | — | — |
+
+Nghi ngờ của soát (không sửa, ghi lại): đầu ra con gộp stdout + stderr — chưa gặp dòng bị cắt; upload-artifact chạy node20 (CHƯA KIỂM, HUONG_DAN mục 6
+đã nói); thời gian máy GitHub chưa đo; `docKhop` không so số dòng ✗ với dòng tổng (đã có: dòng tổng ghi 0 mà có ✗ → vẫn đỏ, ca T9d).
+
+### Phát hiện (vòng sửa 1)
+- `cong_cu/ban_sao/kich_ban/12_hoan_huy.js` chép công thức `tienTinhDiem` của `cong_cu/khop/don_co_dinh.js` (khop là vùng Cấm của phiếu, chỉ
+  require được). Việc sau: đưa thành hàm xuất của trọng tài rồi gọi, bỏ bản chép.
+- Bước Q5 (QR, ngân hàng giả báo tiền về) hỏng MỘT lần ở đối chứng đột biến (chờ "Đã thanh toán" quá 10 giây); chạy riêng `--chi 10_` ba lần
+  liền đều sạch (27 s, 0 bước hỏng). Chưa rõ nguyên nhân (màn QR hỏi lại mỗi 3 giây). `dot_bien.py` đối chứng nay chạy lần 3 khi hai lần đầu lệch.
+- Người gác chặn bộ nhớ (memory) của phiên — không đọc được ghi nhớ nào.
