@@ -17,6 +17,7 @@ import glob, json, os, re, shutil, subprocess, sys, tempfile
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 KH, QY, DG = 'cong_cu/ban_sao/khoa.js', 'cong_cu/ban_sao/quay.js', 'cong_cu/ban_sao/dung.js'
+CJ = 'cong_cu/ban_sao/chay.js'
 MK, DH, LT = 'server/utils/manKhach.js', 'server/utils/dongHoaDon.js', 'server/utils/lamTron.js'
 DA, RP = 'server/utils/donApp.js', 'server/routes/reports.js'
 BD = 'client/dist/assets/index-*.js'   # bản dựng quầy: tên có mã băm → tìm đúng MỘT tệp lúc chạy (tep())
@@ -24,7 +25,7 @@ BAI, KB = 'BAI', 'KB'
 CHOT_VI = ("      const c = await chotPhien(await docPhien(phienId), 'tai_khoan', { nguoi: NGUOI });\n"
            "      if ((await docPhien(phienId)).trang_thai !== 'da_thu') return chuanLoi(c.status === 200 ? { status: 500, body: {} } : c);\n")
 
-# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], nhóm, đích (--chi / tình huống), mẫu dòng ✗)
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], nhóm, đích (--chi; mặc định cũng là tình huống phải đỏ), mẫu dòng ✗[, mẫu id tình huống])
 DOT_BIEN = [
   # ── BAI: khoá mạng + khung ──
   ('BV-KHOA-BO-BOC-LISTEN', [(KH, '  net.Server.prototype.listen = function listenKhoa(...a) {', '  const boListen = function listenKhoa(...a) {', 1)], BAI, None, r'✗ K1 '),
@@ -45,6 +46,10 @@ DOT_BIEN = [
   ('DB-APP-KHONG-RA-DON', [(DA, CHOT_VI, '', 1)], KB, '18_app_qua_cua_kh', r'✗ A2 App · đã trả mà không có đơn'),
   ('DB-BAO-CAO-NGAY', [(RP, "as cancelled_orders,\n        SUM(CASE WHEN ${DT} THEN total ELSE 0 END)", "as cancelled_orders,\n        SUM(CASE WHEN ${DT} THEN total + 1 ELSE 0 END)", 1)],
    KB, 'mot_ngay', r'(D45 cả ngày|báo cáo ngày)'),
+  # khung: tiến trình con thừa hưởng biến khoá GIẢ mà dungMay gán trong tiến trình chính → giả lập của tự thử từ chối (lỗi lần chạy trọn đầu, 23.12).
+  # Cần một kịch bản trình duyệt chạy TRƯỚC tự thử (17_, ngắn nhất) — chỉ --chi tu_thu thì không có dungMay, đột biến sống oan.
+  ('BV-CON-MOI-TRUONG-GOC', [(CJ, '{ cwd: GOC, env: MOI_TRUONG_GOC });', '{ cwd: GOC, env: process.env });', 1)], KB, '17_,tu_thu',
+   r'không đọc được báo cáo tự thử', r'^tu_thu'),
 ]
 HAN = {BAI: 300, KB: 900}
 
@@ -134,7 +139,7 @@ def doi_chung(dich):
   return tap[0], None
 
 
-def chay_mot(ten, thay, nhom, dich, mau, nen):
+def chay_mot(ten, thay, nhom, dich, mau, nen, id_mau=None):
   tmp, loi = ban_chep(thay)
   try:
     if loi: return ten, 'HỎNG', loi
@@ -150,7 +155,8 @@ def chay_mot(ten, thay, nhom, dich, mau, nen):
     if d is None: return ten, 'LẠC', 'bản sao sập: ' + loi[0][:160]
     moi = sorted(set(d) - nen)
     if not moi: return ten, 'SỐNG', 'không có dòng đỏ mới'
-    khop = [k for k in moi if k[0] in (dich, f'kb:{dich}[may_tinh]') and re.search(mau, d[k])]   # id tình huống: kb:<kịch bản>[khung] (chay.js)
+    la_dich = (lambda i: re.search(id_mau, i)) if id_mau else (lambda i: i in (dich, f'kb:{dich}[may_tinh]'))   # id tình huống: kb:<kịch bản>[khung] (chay.js)
+    khop = [k for k in moi if la_dich(k[0]) and re.search(mau, d[k])]
     return (ten, 'BẮT', f'{dich} · ' + d[khop[0]][:200]) if khop else (ten, 'LẠC', 'dòng mới không khớp: ' + ' | '.join(f'{k[0]} {d[k][:80]}' for k in moi[:3]))
   except subprocess.TimeoutExpired:
     return ten, 'LẠC', f'quá hạn {HAN[nhom]} s'
@@ -161,7 +167,7 @@ def chay_mot(ten, thay, nhom, dich, mau, nen):
 def main(argv):
   if '--help' in argv: print(__doc__); return 0
   if '--liet-ke' in argv:
-    for t, _th, nhom, dich, mau in DOT_BIEN: print(f'{t:26} {nhom:3} {dich or "thu_BANSAO1"} · {mau}')
+    for t, _th, nhom, dich, mau, *_ in DOT_BIEN: print(f'{t:26} {nhom:3} {dich or "thu_BANSAO1"} · {mau}')
     return 0
   chon = [d for d in DOT_BIEN if not argv or d[0] in argv]
   la = [a for a in argv if a not in {d[0] for d in DOT_BIEN}]
@@ -178,7 +184,7 @@ def main(argv):
     r = subprocess.run(['node', os.path.join(GOC, 'cong_cu', 'thu_BANSAO1.js')], cwd=GOC, capture_output=True, text=True, timeout=HAN[BAI])
     if r.returncode != 0: print('DỪNG — đối chứng thu_BANSAO1 không xanh: ' + (r.stdout or '').strip().splitlines()[-1:][0]); return 2
     print('ĐỐI CHỨNG thu_BANSAO1: xanh')
-  kq = [chay_mot(t, th, nhom, dich, mau, nen.get(dich, set())) for t, th, nhom, dich, mau in chon]
+  kq = [chay_mot(t, th, nhom, dich, mau, nen.get(dich, set()), *rest) for t, th, nhom, dich, mau, *rest in chon]
   for t, ket, ly in kq: print(f'{ket:5} {t} — {ly}')
   bat = sum(1 for _t, k, _l in kq if k == 'BẮT')
   print(f'Đột biến BAN-SAO-1: {bat}/{len(kq)} BẮT')

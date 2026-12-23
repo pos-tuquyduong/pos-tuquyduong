@@ -41,6 +41,9 @@ if (!global[Symbol.for('ban_sao.khoa')]) {
   const r = spawnSync(process.execPath, ['--require', KHOA, __filename, ...process.argv.slice(2)], { stdio: 'inherit', cwd: GOC });
   process.exit(r.status ?? 2);
 }
+// Môi trường lúc khởi động, TRƯỚC khi dựng máy chủ trong tiến trình này (dungMay gán biến khoá GIẢ cho máy chủ tạm): tiến trình con dùng bản chụp này —
+// thừa hưởng biến giả thì giả lập của tự thử tưởng là máy thật và TỪ CHỐI chạy (lần chạy trọn đầu: tu_thu "không đọc được báo cáo").
+const MOI_TRUONG_GOC = { ...process.env };
 
 const tuThu = require('../tu_thu/chay.js');   // A1 + A2 của gia_lap chạy NGAY ở dòng này (TỪ CHỐI → thoát 3); khoá fetch / dns
 const T = require('./tong_duyet.js');
@@ -55,7 +58,7 @@ const MAY_CHU = TS['--may-chu'] ? ['--may-chu', TS['--may-chu']] : [];
 /** Tiến trình con qua khoá; đầu ra ghi vào nhat_ky/<ten>.txt trong thư mục Tổng duyệt. */
 function con(ten, tep, args) {
   return new Promise((xong) => {
-    const p = spawn(process.execPath, ['--require', KHOA, path.join(GOC, tep), ...args, ...MAY_CHU], { cwd: GOC, env: process.env });
+    const p = spawn(process.execPath, ['--require', KHOA, path.join(GOC, tep), ...args, ...MAY_CHU], { cwd: GOC, env: MOI_TRUONG_GOC });
     let ra = '';
     p.stdout.on('data', (d) => { ra += d; });
     p.stderr.on('data', (d) => { ra += d; });
