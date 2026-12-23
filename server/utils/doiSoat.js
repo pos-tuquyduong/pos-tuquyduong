@@ -140,30 +140,44 @@ function tinhKy(kieu, ngay) {
 // bán + nạp ví + thu nợ theo NGÀY THU − trả ra. Thu nợ cộng thẳng vào cột tiền của đơn GỐC (orders.js pay-debt) nên bán phải trừ phần thu.
 // NAP-1: tiền gói nạp bán ở quầy nằm ở CỘT TIỀN của đơn nạp (vào `ban`, đổi cách trả theo đơn) — nạp ví chỉ đếm dòng topup KHÔNG gắn đơn (nạp tay).
 // DON-THU-2 (chủ quán Câu 1, 10.12): đơn thử coi như CHƯA TỪNG BÁN — `ban` và `thu_no` bỏ đơn thử (đánh dấu đơn của ngày cũ thì két ngày đó tính lại).
-// LAM-TRON-1: tiền mặt THẬT của đơn = cash_amount + lam_tron (cột cash_amount giữ số chưa tròn; đơn cũ NULL = 0) — cùng biểu thức ở donThu.js.
-async function tienTheoSo(tu, den, cach) {
-  const cot = cach === 'cash' ? 'cash_amount + COALESCE(o.lam_tron, 0)' : 'transfer_amount';
-  const jTien = `CASE WHEN json_valid(chi_tiet) THEN (CASE WHEN json_extract(chi_tiet, '$.cach') = ? THEN json_extract(chi_tiet, '$.so_tien') END) END`;
-  const [ban, thuNo, napVi, traRa] = await Promise.all([
-    chiDoc(`SELECT COALESCE(SUM(o.${cot} - (SELECT COALESCE(SUM(${jTien}), 0) FROM pos_order_log WHERE order_id = o.id AND loai = 'thu')), 0) AS n
-      FROM pos_orders o WHERE DATE(o.created_at) BETWEEN ? AND ? AND ${sqlKhongThu('o')}`, [cach, tu, den]),
-    chiDoc(`SELECT COALESCE(SUM(${jTien}), 0) AS n FROM pos_order_log l WHERE loai = 'thu' AND DATE(luc) BETWEEN ? AND ?
-      AND NOT EXISTS (SELECT 1 FROM pos_orders o WHERE o.id = l.order_id AND NOT (${sqlKhongThu('o')}))`, [cach, tu, den]),   // DON-THU-2: thu nợ của đơn thử
-    chiDoc(`SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions
-      WHERE type = 'topup' AND order_id IS NULL AND COALESCE(payment_method, 'cash') = ? AND DATE(created_at) BETWEEN ? AND ?`, [cach, tu, den]),
+// LAM-TRON-1: tiền mặt THẬT của đơn = cash_amount + lam_tron (cột cash_amount giữ số chưa tròn; đơn cũ NULL = 0).
+// SUA-TIEN-1 P1: MỘT công thức dòng tiền cho két / sổ CK (tienTheoSo) và két "sẽ lệch" khi dọn dữ liệu thử (donThu.js) — trước đây donThu chép riêng
+// nên đếm hai lần dòng nạp của gói nạp và vẫn tính đơn thử. Mỗi dòng: loai (ban / thu_no / nap_vi / tra_ra — tra_ra số dương), khoa ('d<id đơn>' hoặc
+// 's<sđt>' cho nạp tay), ngay (ngày của dòng tiền), n. loc(cotNgay, cotDon, cotSdt) → { sql, args }: điều kiện chèn vào TỪNG câu con (Đối soát lọc
+// theo ngày; dọn thử lọc theo đơn, riêng nạp tay theo SĐT) — không bọc bảng tạm nên Đối soát vẫn dùng chỉ mục ngày như cũ.
+function cauDongTienSo(cach, loc) {
+  const cot = cach === 'cash' ? 'o.cash_amount + COALESCE(o.lam_tron, 0)' : 'o.transfer_amount';
+  const cachHoan = cach === 'cash' ? 'tien_mat' : 'chuyen_khoan';
+  const jTien = `CASE WHEN json_valid(l.chi_tiet) THEN (CASE WHEN json_extract(l.chi_tiet, '$.cach') = ? THEN json_extract(l.chi_tiet, '$.so_tien') END) END`;
+  const cau = (loai, khoa, ngay, n, tu, dk, cotDon, cotSdt, argsN = []) => {
+    const l = loc(ngay, cotDon, cotSdt);
+    return { sql: `SELECT '${loai}' AS loai, ${khoa} AS khoa, ${ngay} AS ngay, ${n} AS n FROM ${tu} WHERE ${dk} AND ${l.sql}`, args: [...argsN, ...l.args] };
+  };
+  const phan = [
+    cau('ban', `'d' || o.id`, 'DATE(o.created_at)', `${cot} - (SELECT COALESCE(SUM(${jTien}), 0) FROM pos_order_log l WHERE l.order_id = o.id AND l.loai = 'thu')`,
+      'pos_orders o', sqlKhongThu('o'), 'o.id', null, [cach]),
+    cau('thu_no', `'d' || l.order_id`, 'DATE(l.luc)', jTien, 'pos_order_log l',   // DON-THU-2: thu nợ của đơn thử không tính
+      `l.loai = 'thu' AND NOT EXISTS (SELECT 1 FROM pos_orders o WHERE o.id = l.order_id AND NOT (${sqlKhongThu('o')}))`, 'l.order_id', null, [cach]),
+    cau('nap_vi', `'s' || customer_phone`, 'DATE(created_at)', 'amount', 'pos_balance_transactions',
+      `type = 'topup' AND order_id IS NULL AND COALESCE(payment_method, 'cash') = '${cach}'`, null, 'customer_phone'),
     // Đơn huỷ TRƯỚC HUY-1 (huy_ly_do_ma NULL): huỷ chỉ hoàn VÍ phần khách trả bằng ví; tiền mặt / CK của đơn thường không vào đâu → trả tận
     // tay. Đơn MUA GÓI hoàn phần tiền mặt / CK vào ví khách (dòng 'hoan_goi') nên két không ra. "Đơn mua gói" nhận theo DÒNG HÀNG gói
     // (product_id = −pkg.id), KHÔNG theo gói khách: huỷ đơn mua gói xoá luôn gói khách chưa giao lượt nào (orders.js, route huỷ).
     // HUY-1: đơn huỷ có mã lý do hoàn toàn bộ vào ví khách → két không ra; khách lẻ → khoản pos_hoan_tien_mat theo ngày ghi — HUY-LIEN-2: cột cach
     // ('tien_mat' ra két / 'chuyen_khoan' ra tài khoản quán — chủ quán "đã hoàn tiền ngoài máy") trừ đúng sổ của nó.
     // HOAN-TIEN-2: khoản hoàn có duyệt tiền mặt (ra két lúc DUYỆT — chủ quán Q7) / chuyển khoản (ra tài khoản quán) theo ngày duyệt; 'vao_vi' không ra đâu
-    chiDoc(`SELECT COALESCE(SUM(o.${cot}), 0) + (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien_mat WHERE cach = ? AND DATE(luc) BETWEEN ? AND ?)
-        + (SELECT COALESCE(SUM(so_tien), 0) FROM pos_hoan_tien WHERE cach = ? AND DATE(luc) BETWEEN ? AND ?) AS n
-      FROM pos_orders o WHERE o.status = 'cancelled' AND o.huy_ly_do_ma IS NULL AND DATE(o.cancelled_at) BETWEEN ? AND ?
-      AND NOT EXISTS (SELECT 1 FROM pos_order_items oi WHERE oi.order_id = o.id AND oi.product_id < 0 AND oi.product_id > -1000000)`,
-    [cach === 'cash' ? 'tien_mat' : 'chuyen_khoan', tu, den, cach === 'cash' ? 'tien_mat' : 'chuyen_khoan', tu, den, tu, den]),
-  ]);
-  const t = { ban: so(ban[0].n), thu_no: so(thuNo[0].n), nap_vi: so(napVi[0].n), tra_ra: so(traRa[0].n) };
+    cau('tra_ra', `'d' || o.id`, 'DATE(o.cancelled_at)', cot, 'pos_orders o', `o.status = 'cancelled' AND o.huy_ly_do_ma IS NULL
+      AND NOT EXISTS (SELECT 1 FROM pos_order_items oi WHERE oi.order_id = o.id AND oi.product_id < 0 AND oi.product_id > -1000000)`, 'o.id', null),
+    cau('tra_ra', `'d' || order_id`, 'DATE(luc)', 'so_tien', 'pos_hoan_tien_mat', `cach = '${cachHoan}'`, 'order_id', null),
+    cau('tra_ra', `'d' || order_id`, 'DATE(luc)', 'so_tien', 'pos_hoan_tien', `cach = '${cachHoan}'`, 'order_id', null),
+  ];
+  return { sql: phan.map((p) => p.sql).join('\n    UNION ALL '), args: phan.flatMap((p) => p.args) };
+}
+
+async function tienTheoSo(tu, den, cach) {
+  const { sql, args } = cauDongTienSo(cach, (cotNgay) => ({ sql: `${cotNgay} BETWEEN ? AND ?`, args: [tu, den] }));
+  const theoLoai = Object.fromEntries((await chiDoc(`SELECT loai, COALESCE(SUM(n), 0) AS n FROM (${sql}) GROUP BY loai`, args)).map((r) => [r.loai, so(r.n)]));
+  const t = { ban: so(theoLoai.ban), thu_no: so(theoLoai.thu_no), nap_vi: so(theoLoai.nap_vi), tra_ra: so(theoLoai.tra_ra) };
   return { ...t, rong: t.ban + t.thu_no + t.nap_vi - t.tra_ra };
 }
 
@@ -666,4 +680,4 @@ async function ghiMoi(b, nguoi) {
 }
 // </ghi-moi>
 
-module.exports = { chayDoiSoat, ghiMoi, HAN, kiemTraGhi, tinhKy, tienTheoSo, tongHop, soSach, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };
+module.exports = { chayDoiSoat, ghiMoi, HAN, kiemTraGhi, tinhKy, tienTheoSo, cauDongTienSo, tongHop, soSach, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };
