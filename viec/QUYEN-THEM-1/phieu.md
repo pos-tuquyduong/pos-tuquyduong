@@ -23,7 +23,7 @@
    | Cài đặt máy in, trạm in | |
    | Cài đặt giao việc (Việc) | |
    | Khôi phục giá trị cài đặt cũ (nhật ký cài đặt) | |
-   | Tạo / khoá tài khoản nhân viên (KHÔNG tạo / sửa chủ quán, KHÔNG đổi vai lên chủ quán, KHÔNG trao quyền) | |
+   | Tạo / khoá tài khoản nhân viên (chỉ CẤP DƯỚI — xem luật 9; KHÔNG tạo / sửa chủ quán hay quản lý khác, KHÔNG nâng vai, KHÔNG trao quyền) | |
    | Hoá đơn, đánh giá Google, nhãn "Mới" trên App | |
    | Cài đặt kho, thẻ nguyên liệu, hao hụt | |
    | Làm lại ly vượt hạn mức không cần duyệt | |
@@ -39,6 +39,15 @@
 8. **PIN duyệt cho MỌI quản lý** (QLCC2 2A): mỗi `manager` có PIN 6 số riêng, tự đặt ở lần đầu bấm Duyệt (hộp Cần duyệt, Hoàn tiền, "Huỷ — đã hoàn tiền ngoài máy" — mọi chỗ
    đang gọi `server/utils/xacNhanDuyet.js` `xacNhanNguoiDuyet`), thay cho gõ lại mật khẩu đăng nhập. Lưu dạng băm như PIN chủ quán; gõ sai nhiều lần khoá tạm bằng bộ đếm
    có sẵn; quên → chủ quán "Đặt lại PIN duyệt" trong hồ sơ người đó (xoá PIN, lần Duyệt tới đặt lại). Chủ quán vẫn duyệt bằng PIN chủ quán. Nhật ký ghi ai duyệt.
+
+9. **Quản lý được trao "Tạo / khoá tài khoản nhân viên" chỉ thấy MÌNH và CẤP DƯỚI** (chủ quán 23.12, MT 1A): màn Tài khoản nhân viên của người đó liệt kê đúng
+   tài khoản của chính mình + mọi tài khoản vai thấp hơn `manager`; KHÔNG thấy quản lý đồng cấp, KHÔNG thấy chủ quán (ẩn hẳn — luật 5). Thêm được nhân viên mới
+   (vai chọn được chỉ gồm vai dưới `manager`), sửa / khoá / mở khoá / đặt lại mật khẩu chỉ cấp dưới. Máy chủ lọc danh sách và chặn ghi theo cùng một vị từ
+   "cấp dưới" (gọi thẳng `GET /users`, `PUT /users/:id` cho đồng cấp / chủ quán → 403 hoặc không có trong danh sách; K4: mọi cửa `/users*`).
+   Tài khoản của chính mình: chỉ đổi mật khẩu của mình như hôm nay, không tự đổi vai.
+10. **Chữ dòng nhỏ của người được trao** (chủ quán 23.12): **"★ Bạn được trao thêm quyền: …"** (thay "Chủ quán giao thêm" ở bản demo).
+11. **Bản demo chính xác chủ quán đã duyệt 23.12 (MT 1A):** https://claude.ai/artifact/9hH3Vjh1i5jmKaftoYrrZq — ảnh 1–5 (danh sách ★ +N quyền, hộp Sửa nhân viên có
+   ★ Quyền thêm + PIN duyệt ngay dưới ô Vai trò, dòng nhỏ trong menu, ô Cài đặt tự hiện, màn Tài khoản nhân viên của quản lý). Áp luật 9–10 lên ảnh 3 và 5.
 
 ## Nghiệm thu
 - Máy chủ: `checkPermission` / mọi chỗ "chỉ chủ quán" (mục 6) cho qua khi `owner` HOẶC người dùng có quyền thêm tương ứng; chỗ ở mục 7 chỉ `owner`. Một hàm chung
@@ -89,3 +98,8 @@ có — bắt buộc `/soat-bao-mat` trước khi báo xong. Không lộ băm PI
 - KHÔNG sửa `tu_chay/`, `.claude/`, `.github/`, `LUAT_XAY_APP.md`, `CLAUDE.md`, `QUYET_DINH_CHU_QUAN.md`, `HOP_DONG_API_KH.md`, `server/routes/kh/**`.
 - KHÔNG nới phép kiểm có sẵn (K8). KHÔNG đổi hành vi của owner / quản lý không được trao / nhân viên ngoài mục 4–5.
 - Chỉ push `git push -u origin viec/QUYEN-THEM-1`. Không đụng `main`, không merge, không tạo PR.
+
+## Chủ quán bổ sung 23.12 (MT 1A) — máy cập nhật kế hoạch
+Luật 9 (quản lý chỉ thấy mình + cấp dưới, thêm được nhân viên) và 10 (chữ "Bạn được trao thêm quyền") là phần MỚI so với kế hoạch 7c009508: máy bổ sung kế hoạch
+(cửa `/users*` bị lọc, ca thử đồng cấp / chủ quán → không thấy / 403, đột biến bỏ lọc) cùng lượt trả lời Q1–Q9, bảng tình huống lỗi thêm dòng
+"quản lý được trao sửa / khoá quản lý khác hoặc chủ quán".
