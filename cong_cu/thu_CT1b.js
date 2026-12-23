@@ -519,6 +519,28 @@ async function main() {
     k('F4b chốt muộn khi CÒN lượt → đơn ghi 12.500, KHÔNG nhật ký "ct_vuot_luot"; đơn chốt thường F3 cũng KHÔNG',
       f4b?.status === 200 && await so('SELECT total FROM pos_orders WHERE id = ?', [o4b?.id ?? -1]) === 12500 && await vuot(o4b?.id) === 0
       && !!o?.id && await vuot(o.id) === 0, J(f4b).slice(0, 240));
+    // Soát vòng 2 (nghi ngờ "vượt lượt quyết từ số đếm đọc TRƯỚC giao dịch") — đua TẤT ĐỊNH theo khuôn E6: chốt muộn qua bước kiểm (0 lượt) rồi chờ khoá
+    // ghi; bài commit một lượt của CÙNG SĐT ngay trước → đơn vẫn ghi (Q14) và PHẢI có nhật ký "ct_vuot_luot" (lượt thật đã hết lúc ghi).
+    const s4c = sdtMoi();
+    const p4c = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { customer_name: 'Chốt muộn đua', items: [mon(A), mon(B)], ...theoCt(hsg.id), customer_phone: s4c } },
+      chu.username));
+    await db.run("UPDATE pos_phien_thanh_toan SET het_han = '2000-01-01T00:00:00' WHERE id = ?", [p4c?.body?.phien?.id ?? -1]);
+    const don4c = await ban([mon(A)], {});
+    const ky4c = (await mot('SELECT ky FROM pos_don_ct WHERE chuong_trinh_id = ? LIMIT 1', [hsg.id]))?.ky;
+    const phien4c = await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p4c?.body?.phien?.id ?? -1]);
+    const T4c = await db.beginTransaction();
+    await T4c.run("INSERT INTO pos_don_ct (order_id, chuong_trinh_id, ten_ct, sdt, ky, luc) VALUES (?, ?, 'cài tay', ?, ?, '2026-01-01T00:00:00')", [don4c.order?.id ?? -1, hsg.id, s4c, ky4c]);
+    let ve4c = false;
+    const ch4c = thu(() => giuCho.chotPhien(phien4c, 'tay', { muon: true, nguoi: chu.username, lyDo: 'tiền về muộn' }));
+    ch4c.then(() => { ve4c = true; }, () => { ve4c = true; });
+    await new Promise((r) => setTimeout(r, 300));
+    const cho4c = !ve4c;
+    await T4c.commit();
+    const f4c = await ch4c;
+    const o4c = f4c?.body?.order;
+    k('F4c chốt muộn đã qua kiểm (còn lượt), lượt cuối bị dùng ngay trước khi ghi → đơn VẪN ghi 12.500 + nhật ký "ct_vuot_luot"', cho4c && f4c?.status === 200
+      && await so('SELECT total FROM pos_orders WHERE id = ?', [o4c?.id ?? -1]) === 12500 && await vuot(o4c?.id) === 1, `chờ khoá ${cho4c} · ${J(f4c).slice(0, 200)}`);
+    await db.run("DELETE FROM pos_don_ct WHERE sdt = ? AND ten_ct = 'cài tay'", [s4c]);   // dòng cài tay nằm trên đơn thường — dọn để I23 (H2) sạch
     // Kế hoạch K4 / NT1 (soát vòng 2): màn khách dựng giỏ của phiên theo CÙNG bản chụp — chủ quán đổi % lúc khách đang chờ QR, màn khách vẫn hiện
     // đủ món + tổng 12.500 + dòng chương trình (không bản chụp thì tổng lệch phiên → mất danh sách món)
     const manKhach = require(path.join(MAY_CHU, 'utils', 'manKhach.js'));
