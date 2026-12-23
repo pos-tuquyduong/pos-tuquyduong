@@ -369,9 +369,10 @@ async function main() {
     const sK = sdtMoi(), maK = await phat(sK, 20000), ma0 = await phat(sK, 20000);
     const c13 = await ban([mon(A), mon(B)], theoCt(mo.id, { customer_phone: sK, vouchers: [maK] }));
     const c13b = await ban([mon(A)], theoCt(mo.id, { customer_phone: sK, vouchers: [ma0] }));
-    k('C13 (P13) voucher 20.000 trên phần còn 12.500 → tổng 0, voucher ghi giảm 12.500 (kẹp); đơn 0đ chỉ món miễn + voucher → voucher KHÔNG tiêu',
+    // đơn 0đ + voucher: đường voucher dùng chung (orders.js tienMonThuong theo gia_ct = 0) từ chối 400 MA_KHONG_AP_MON_THUONG — voucher KHÔNG tiêu (Phát hiện: chữ lỗi)
+    k('C13 (P13) voucher 20.000 trên phần còn 12.500 → tổng 0, voucher ghi giảm 12.500 (kẹp); đơn 0đ chỉ món miễn + voucher → 400, voucher KHÔNG tiêu',
       c13.status === 200 && c13.order?.total === 0 && await so('SELECT so_tien_giam FROM pos_voucher_grants WHERE code = ? AND used_order_id = ?', [maK, c13.order?.id ?? -1]) === 12500
-      && c13b.status === 200 && c13b.order?.total === 0 && await so('SELECT COUNT(*) FROM pos_voucher_grants WHERE code = ? AND used_order_id IS NOT NULL', [ma0]) === 0,
+      && c13b.status === 400 && c13b.code === 'MA_KHONG_AP_MON_THUONG' && await so('SELECT COUNT(*) FROM pos_voucher_grants WHERE code = ? AND used_order_id IS NOT NULL', [ma0]) === 0,
       `${moTa(c13)} · ${c13.order?.total} · ${moTa(c13b)} · ${c13b.order?.total}`);
     // Kế hoạch P3: hạng Vàng HẾT HẠN → % hạng của chương trình là 0 (12.500, không 11.875)
     const sH = sdtMoi();
