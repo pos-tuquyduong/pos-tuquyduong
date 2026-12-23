@@ -226,11 +226,11 @@ router.get('/', ...quyen, bao(async (req, res) => {
   res.json({ success: true, data: await anhThe.kemAnh({ query }, 'ct', ds.map(dangApi)), khoang_tuoi: await docKhoangTuoi() });
 }));
 
-// CT-1b: chương trình bán được ở quầy hôm nay (kiểu người, đang chạy) + món bật "không vào chương trình" — MỌI nhân viên đăng nhập đọc được (màn Bán
+// CT-1b: chương trình bán được ở quầy hôm nay (kiểu người — luôn kênh quầy, đang chạy; CÙNG vị từ với đường đơn chuongTrinh.docChuongTrinhChay) + món bật "không vào chương trình" — MỌI nhân viên đăng nhập đọc được (màn Bán
 // hàng). Chỉ để hiển thị: tiền luôn do máy chủ tính lại ở đơn (orders.js).
 router.get('/dang-chay', authenticate, bao(async (req, res) => {
   const nay = homNay();
-  const ds = await query(`SELECT * FROM pos_chuong_trinh WHERE kieu = 'nguoi' AND kenh IN ('quay', 'ca_hai') AND ${ctLuat.SQL_DANG_CHAY} ORDER BY id`, [nay, nay]);
+  const ds = await query(`SELECT * FROM pos_chuong_trinh WHERE kieu = 'nguoi' AND ${ctLuat.SQL_DANG_CHAY} ORDER BY id`, [nay, nay]);
   const mon = await query('SELECT id FROM pos_products WHERE khong_vao_ct = 1 ORDER BY id');
   res.json({ success: true, data: await anhThe.kemAnh({ query }, 'ct', ds.map((r) => ctLuat.chupCt(r, nay))), mon_khong_vao_ct: mon.map((m) => Number(m.id)) });
 }));

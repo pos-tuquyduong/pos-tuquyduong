@@ -1346,7 +1346,7 @@ async function taoDonGoc(req, res, phien = null) {
       }
 
       // CT-1b (NT3): sổ lượt — ghi CÓ ĐIỀU KIỆN trong giao dịch ghi đơn (đơn chưa huỷ + phiên chờ khác < giới hạn); hai quầy cùng bấm lượt cuối → một đơn.
-      // Không SĐT → không đếm. Chốt muộn (Q14 — phiên đã hết hạn / huỷ, khách đã chuyển tiền): kiemDonCt bỏ đếm, câu ghi bỏ điều kiện (`? = 1`),
+      // Không SĐT → không đếm. Chốt muộn (Q14 — phiên đã hết hạn / huỷ, khách đã chuyển tiền): kiemDonCt vẫn đếm (để biết vượt lượt) nhưng không chặn, câu ghi bỏ điều kiện (`? = 1`),
       // lượt đã hết thì ghi nhật ký đơn "ct_vuot_luot" — tiền đã nhận, không bỏ đơn.
       if (ct) {
         const sdtCt = phone || null;
