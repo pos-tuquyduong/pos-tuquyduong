@@ -25,6 +25,7 @@ LENH = {BAI1: ['cong_cu/thu_KHOPTIEN1.js'], BAI2: ['cong_cu/thu_KHOPTIEN2.js'], 
 HAN = {BAI1: 300, BAI2: 300, NHANH: 600, DAY: 3000}
 DS, SO, DN = 'cong_cu/khop/danh_sach_trang.js', 'cong_cu/khop/so.js', 'cong_cu/khop/doc_noi.js'
 O, HD, DA, DH, QH, IX = 'server/routes/orders.js', 'server/routes/hoaDon.js', 'server/utils/donApp.js', 'server/utils/dongHoaDon.js', 'client/src/utils/hoaDon.js', 'server/index.js'
+TT, MK, NM = 'server/routes/thanh-toan.js', 'server/utils/manKhach.js', 'server/routes/kh/nhapMaBill.js'
 
 # mọi nơi đọc câu trả lời JSON của máy chủ (tầng nhanh chạm đủ) — thêm x_moi ở gốc câu trả lời thì nơi nào cũng phải báo "chưa xếp"
 NOI_JSON = ['giỏ quầy', 'phiên thu', 'trả lời chốt', 'trả lời tạo đơn thẳng', 'màn khách đang thu', 'màn khách cảm ơn', 'đơn đã ghi', 'hoá đơn máy chủ',
@@ -87,6 +88,25 @@ DOT_BIEN = [
   ('VS-TRANG-BO-LY-DO-LA', [(DS, '  if (!LY_DO.includes(ly)) throw', '  if (false) throw', 1)], r'✗ W11 bo\("tiện thì bỏ"\)', BAI2),
   ('VS-KHAI-BAO-TEN-LA', [(SO, '  if (!TEN[k] || (dk && !TEN[dk] && !DK.includes(dk))) throw', '  if (false) throw', 1)], r'✗ W3 canCo', BAI2),
   ('BV-SO-MONG-BO-HONG', [(SO, "  hong.unshift(...(noi._hong || []).map((h) => `✗ ${nhan} · ${h}`));", '', 1)], r'✗ W12 ', BAI2),
+  # ── vòng sửa 1 (soát lần 1) ──
+  # E1 của người soát: /chot trả { success } không còn order → bộ kiểm cũ IM (bắt buộc xét theo .order). Giờ bắt buộc theo cách trả bộ kiểm tự chọn.
+  ('VS-CHOT-BO-ORDER', [(TT, "tra(res, await chotPhien(p, p.cach, { khachDua, nguoi: req.user.username, lapLai: true }));",
+   "{ const k = await chotPhien(p, p.cach, { khachDua, nguoi: req.user.username, lapLai: true }); tra(res, { ...k, body: { success: true } }); }", 1)],
+   r'✗ D03 quầy · Thiếu số · trả lời chốt: ', NHANH),
+  # đưa đúng lỗi cũ trở lại ở bộ kiểm: nơi chốt bắt buộc khi có .order → W14 đỏ
+  ('BV-BAT-BUOC-THEO-ORDER', [(DN, "const coChot = (kq) => !!kq.thang || CACH_CO_CHOT.includes(kq.man?.cach);", "const coChot = (kq) => !!kq.chot?.order;", 1)], r'✗ W14 ', BAI2),
+  # D43 (đơn nợ cũ): đơn + hoá đơn đọc bằng bảng — thu nợ để lại nợ giả 1.000đ trên đơn → "Còn nợ · đơn đã ghi" (bản nhặt tay cũ không đọc debt_amount)
+  ('VS-D43-NO-CON-LAI', [(O, '[paidAmount, remainingDebt, newPaymentStatus, id, order.debt_amount],', '[paidAmount, remainingDebt + 1000, newPaymentStatus, id, order.debt_amount],', 1)],
+   r'✗ D43 quầy · Còn nợ · .*đơn đã ghi 1\.000đ', NHANH),
+  # màn cảm ơn: số tiền bắt buộc theo cách trả bộ kiểm tự chọn, kể cả khi 0 (trả đủ tài khoản) — máy chủ bỏ so_tien khi 0 → "Thiếu số"
+  ('VS-CAM-ON-BO-SO-TIEN-0', [(MK, '  const c = { so_tien: tienMatThu(p), tru_tai_khoan: p.giu_vi + p.giu_vi_me };',
+   '  const c = { ...(tienMatThu(p) ? { so_tien: tienMatThu(p) } : {}), tru_tai_khoan: p.giu_vi + p.giu_vi_me };', 1)],
+   r'· Thiếu số · màn khách cảm ơn: Tiền mặt thu', NHANH),
+  # hệ số mã bill so với số bộ kiểm tự cài (soát lần 1: xếp nhầm "đầu vào bộ kiểm")
+  ('VS-MA-BILL-HE-SO', [(NM, 'he_so: Number(kq.he_so) || 1,', 'he_so: (Number(kq.he_so) || 1) + 1,', 1)], r'· Hệ số nhân điểm mã bill \(lần đầu\) · trả lời nhập mã bill', NHANH),
+  # đổi một trường ĐANG SO sang bo(...) — ví dụ của người soát lần 1 (trước W15: bài xanh)
+  ('VS-DOC-THANH-BO', [(DS, "['debt_amount', 'no'], ['lam_tron', 'lam_tron?'], ['balance_after', 'vi_sau_tk'],", "['debt_amount', 'no'], ['lam_tron', 'lam_tron?'], ['balance_after', MA],", 1)],
+   r'✗ W15 ', BAI2),
   ('VS-DOC-KHONG-QUET-THO', [(DN, "    doc('đơn đã ghi', await goi('chu', 'GET', `/orders/${kq.id}`));", "    doc('đơn đã ghi', { total: (await goi('chu', 'GET', `/orders/${kq.id}`)).total });", 1)],
    r'· Thiếu số · đơn đã ghi', NHANH),
   # ── K5: luồng hợp lệ có thật đi qua — gỡ vế "?" / null = 0 thì phải ĐỎ ──
