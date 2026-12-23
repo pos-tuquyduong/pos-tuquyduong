@@ -49,6 +49,14 @@ function moBo({ ban, trang, kq, ra, loiTrang }) {
       const tren = Object.keys(man).length ? soMong(nhan, man, mong(tt, null)) : { phep: 0, hong: [] };
       t.ghiSo({ phep: may.phep + tren.phep, hong: [...tren.hong, ...may.hong] });
     },
+    /** Chọn khách theo SĐT. Thay chonKhach của tự thử: lớp `.bh-dai-khach` nó chờ không còn từ SO-DIA-CHI-1 (thẻ khách gọn TheKhach) — Phát hiện. */
+    async chonKhach(sdt) {
+      const o = trang.getByPlaceholder('Tìm khách: SĐT hoặc tên');
+      if (!(await o.count())) await trang.locator('.bh-khach').getByRole('button', { name: 'Đổi' }).click();
+      await o.fill(sdt);
+      await trang.locator('.bh-goi-y button', { hasText: sdt }).first().click();
+      await o.waitFor({ state: 'detached' });
+    },
     /** id đơn lớn nhất hiện có — neo để lấy đơn VỪA tạo. */
     idCuoi: () => t.so('SELECT COALESCE(MAX(id), 0) FROM pos_orders'),
     async donSau(neo) {

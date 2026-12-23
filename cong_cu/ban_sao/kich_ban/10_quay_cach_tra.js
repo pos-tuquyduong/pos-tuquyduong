@@ -23,8 +23,8 @@ module.exports = {
   DON,
   async chay(t) {
     const { trang } = t;
-    await t.buoc('nhân viên đăng nhập → màn Bán hàng', async () => {
-      await t.dangNhap('staff');
+    await t.buoc('chủ quán đăng nhập → màn Bán hàng (nút "Xác nhận tay…" chỉ hiện cho quyền xac_nhan_ck_tay)', async () => {
+      await t.dangNhap('owner');
       await trang.getByPlaceholder('Tìm khách: SĐT hoặc tên').waitFor();
     });
     for (const don of DON) {

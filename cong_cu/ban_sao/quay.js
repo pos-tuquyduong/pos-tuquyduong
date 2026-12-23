@@ -57,8 +57,12 @@ async function banDon(t, don, kh, tuy = {}) {
       const to = q.khach_dua ? trang.locator('.bh-to button', { hasText: vnd(q.khach_dua) }).first() : trang.locator('.bh-to button', { hasText: 'Đúng tiền' });
       await to.click();
       if (q.khach_dua) thu.tra_lai = await docSo(t, trang.locator('.bh-bao', { hasText: 'Trả lại' }));
+    } else if (q.cach !== 'tai_khoan') {
+      await trang.getByRole('button', { name: q.tru_vi ? 'Còn lại: Chuyển khoản' : 'Chuyển khoản', exact: true }).click();
+      thu.chuyen_khoan = t.soTien((await trang.getByRole('button', { name: /^Hiện mã QR · / }).innerText()).split('·')[1]);
     }
     man['màn thu tiền'] = thu;
+    if (tuy.sauCach) await tuy.sauCach(tt, man);
   });
   await t.buoc(`${don.ma}: thu tiền → màn Đã thanh toán, máy chủ ghi đơn`, async () => {
     if (q.cach === 'tien_mat') await trang.getByRole('button', { name: 'Đã nhận tiền' }).click();
@@ -70,16 +74,23 @@ async function banDon(t, don, kh, tuy = {}) {
         await trang.getByRole('button', { name: /Xác nhận tay/ }).click();
         await trang.getByPlaceholder('Lý do xác nhận tay (bắt buộc)').fill('Bản sao: khách chuyển khoản, đã xem app ngân hàng');
         await trang.getByRole('button', { name: 'Xác nhận đã nhận tiền (ghi nhật ký)' }).click();
-      } else await t.tienVe();
+      } else {   // ngân hàng giả báo tiền về cho ĐÚNG phiên vừa mở (đường webhook SePay thật của máy chủ)
+        const ph = await t.m.db.queryOne('SELECT * FROM pos_phien_thanh_toan WHERE id > ? ORDER BY id DESC LIMIT 1', [tuy.neoPhien ?? 0]);
+        t.dung(ph, 'máy chủ chưa có phiên QR');
+        const st = await t.m.nganHang.tienVe(t.m.gocGoc, ph);
+        let sau = ph;
+        for (let i = 0; i < 25 && !sau.order_id; i++) { await trang.waitForTimeout(200); sau = await t.m.db.queryOne('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [ph.id]); }
+        t.dung(sau.order_id, `tiền về (webhook HTTP ${st}) mà phiên #${ph.id} chưa ra đơn: trạng thái ${sau.trang_thai}`);
+      }
     }
-    if (q.tru_vi) await t.bamPin(t.PIN, 'Xác nhận');
+    if (q.tru_vi) await (tuy.nhapPin ? tuy.nhapPin() : t.bamPin(t.PIN, 'Xác nhận'));   // màn khách đã ghép: khách gõ PIN trên màn khách
     await t.thay(/Đã thanh toán · đơn #/);
     const d = await t.donSau(neo);
     t.don = d;
     if (q.cach === 'tien_mat' && q.khach_dua) man['màn kết thúc'] = { tra_lai: await docSo(t, trang.locator('.bh-tra-lai b'), 3000) };
     if (tuy.sauThu) await tuy.sauThu(tt, man, d);
-    await t.soDonMan(`${don.ma} quầy`, Number(d.id), tt, truoc, kh, man);
   });
+  await t.soDonMan(`${don.ma} quầy`, Number(t.don.id), tt, truoc, kh, man);   // SAU bước: dòng lệch gắn vào bước "thu tiền" vừa xong
   return { tt, man, don: t.don };
 }
 
