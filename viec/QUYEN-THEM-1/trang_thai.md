@@ -538,4 +538,61 @@ có tiền bị khoá + chữ "việc có tiền — chỉ chủ quán sửa" (l
 
 - Bài thử `thu_QUYENTHEM1.js` 147 ca: trên bản chưa vá vòng 5 **143 đạt · 4 hỏng** (S1, S2, S3, S6); trên gốc 11ec74a **22 đạt · 125 hỏng**; trên HEAD **147 đạt · 0 hỏng**.
 - 8 đột biến mới: **8/8 BẮT** (đối chứng xanh 147/0).
+- Cả bộ 133 đột biến (đối chứng 147/0): lần chạy đầu 132/133 — `BV-DA-XOA` HỎNG "khớp 0 lần" vì tên biến `CV` mình thêm cho CaiDatViec.jsx đè tên `CV` có sẵn (customers-v2.js); đổi tên thành `CDV`, chạy lại 3 đột biến dính tên đó → 3/3 BẮT ⇒ **133/133 BẮT**.
 - K4: đường ghi `pos_viec_cai_dat` — grep `pos_viec_cai_dat\|luuCaiDat(` trong `server/`: duy nhất `server/viec/duong.js` PUT /cai-dat (`server/kho/viec.js` là cài đặt khác của kho; sao lưu / khôi phục chỉ chủ quán). Khôi phục từ Nhật ký Cài đặt không có cửa `viec` (`CONG_CUA` không có khoá viec).
+
+## Soát bảo mật — lần 2 (`/soat-bao-mat`, subagent độc lập, sau vòng sửa 5, 23.12.2026)
+Mốc `3685edc1^..d9762a08`. Diff đưa bằng danh sách file + lệnh `git diff 3685edc1^ HEAD -- <file>` (quá lớn để dán). Bước 2 tìm được **0** lỗ → không cần
+bước 3 lọc · sau lọc **0**. Báo cáo, chép nguyên văn:
+
+Mình soát lại cả nhánh `viec/QUYEN-THEM-1` (`3685edc1^..d9762a08`) lần thứ 2 và **không tìm thấy lỗ hổng bảo mật nào** đạt ngưỡng báo (≥ 0,8 tin cậy, mức Cao hoặc Trung bình). Bản vá cho lỗ của lần 1 đủ, mình không tìm được đường nào khác để lách nó. Mình chỉ đọc code, không sửa file và không chạy lệnh ghi. Lệnh duy nhất đã chạy là `git log` / `git diff` / `grep` / `sed`.
+
+### 1. Bản vá lỗ lần 1 (commit 1982499d) — đủ
+
+- **Cờ `tien`:** `server/viec/tinh.js` gắn `tien: true` cho đủ 7 loại việc có tiền: `in_gift`, `chinh_vi`, `kim_cuong`, `huy_gift`, `huy_hoan_ngoai_may`, `hoan_tien`, `tang_tay`.
+- **Chặn ở cửa sửa:** `server/viec/duong.js` PUT `/cai-dat` lọc trên `k.thay`, tức là đúng những ô sẽ được ghi. Lý do: `kiemCaiDat` trả lỗi nếu gặp loại lạ, và `luuCaiDat` chỉ ghi các ô trong `thay`. Bất kỳ ô nào của loại có tiền (kể cả `de_biet` hay `het_han_phut`) gửi bởi người không phải chủ quán đều bị 403 `CHI_CHU_QUAN`, và chặn **trước** khi hỏi PIN.
+- **Không còn đường ghi song song vào `pos_viec_cai_dat`:** `grep` cả `server/` chỉ thấy MỘT chỗ ghi (`server/viec/duLieu.js` `luuCaiDat`).
+  - Khôi phục từ Nhật ký Cài đặt: cửa `cai_dat_viec_duyet` không có trong `KHOI_PHUC_DUOC` (`server/utils/nhatKyCaiDat.js`) và cũng không có trong `CONG_CUA`.
+  - Khôi phục từ sao lưu: `pos_viec_cai_dat` nằm trong danh sách không khôi phục (`server/routes/backup.js`), và việc khôi phục chỉ chủ quán làm được.
+- **Không lách qua người duyệt hay cách làm:** `kiemDuyet`, `cachLamLoai`, `nguoiDuyetChon` đều đọc Cài đặt việc theo vai, không theo quyền thêm. Kim Cương và tặng tay vẫn bị khoá cứng `khoaAiDuyet: 'chu'` trong `gopCaiDat`.
+
+### 2. Soát lại toàn bộ thay đổi phía máy chủ — không có lỗ
+
+- **Vị từ chung:** `server/utils/quyenThem.js` `duocLam` chỉ cho qua chủ quán, hoặc quản lý có mã nằm trong danh sách trao được. Mã `chi_chu_quan` và mọi việc mục 7 không có trong danh sách, nên chỉ chủ quán qua.
+- **Đọc quyền mỗi lần gọi:** `middleware/auth.js` đọc lại dòng người dùng ở mỗi yêu cầu, nên thu quyền có hiệu lực ngay lần gọi sau. `req.user` không mang băm PIN.
+- **Cửa chỉ chủ quán ở `server/routes/users.js`:** trao/thu quyền (`PUT /:id/quyen-them`), đặt lại PIN (`DELETE /:id/pin-duyet`), xem danh sách quyền (`GET /quyen-them`) và "Ai được làm gì" (`/permissions*`) đều dùng `chiChu` (chỉ chủ quán).
+  - Trao chỉ cho tài khoản `manager` đang bật, và câu ghi có điều kiện `role = 'manager'`.
+  - Cửa phụ `/api/pos/permissions` (gắn cùng router) cũng đi qua đúng các cổng này.
+- **Luật 9:** `GET /users` của người không phải chủ quán bị lọc theo `vaiTroQuanTri`, là cùng vị từ với `chanQuanTri` của 4 cửa ghi (POST, PUT, đặt lại mật khẩu, xoá). Quản lý không tạo được quản lý, không nâng vai ai lên `manager`/`owner`, không sửa quản lý khác hay chủ quán. Hai trường `quyen_them` và `co_pin_duyet` chỉ trả cho chủ quán.
+- **PIN duyệt:**
+  - Lưu băm bcrypt và không xuất ra sao lưu (`boCot`).
+  - Gõ sai bị giới hạn: 5 lần / 15 phút theo từng người, trần chung 20 lần, khoá `nv#<id>`, riêng với bộ đếm PIN chủ quán.
+  - Mỗi người chỉ thử được PIN của chính tài khoản đang đăng nhập.
+  - Đặt lần đầu phải gõ lại mật khẩu đăng nhập (cũng có giới hạn số lần), nên người cầm máy đang mở phiên mà không biết mật khẩu thì không đặt được.
+  - `theoLam` bỏ `pin_duyet` khỏi thân được lưu để chống gửi trùng.
+- **Lộ dữ liệu:** `/auth/me` và đăng nhập chỉ trả quyền thêm của chính người đó. Nhật ký trao quyền nằm ở bảng riêng, không khôi phục bằng tệp được, và `/backup/info` ẩn bảng này với người không phải chủ quán.
+- **Các cửa đổi sang `chiChuHoac(...)` + `xacNhanPin`:** hộ kinh doanh, kênh bán, trạm in, gói nạp, gift card, đợt giảm giá, cài đặt (settings), hoàn tiền làm thẳng, làm lại ly, thông báo, danh sách khách đã xoá. Mỗi cửa gắn đúng một mã của bảng luật 6.
+  - Các việc mục 7 vẫn chỉ chủ quán: huỷ thẳng gift card, nạp / chỉnh ví tay, Kim Cương, PIN chủ quán, sao lưu, Đơn thử.
+  - Khoá `kho_*` vẫn chỉ chủ quán (đúng Q6).
+- **Khôi phục từ Nhật ký Cài đặt:** cần `qt_khoi_phuc` **và** qua cổng của chính cửa đích (`nguoiKhoiPhucDong`). Cửa `tiers` và `quyen` loại trừ người không phải chủ quán. Riêng `doi_qua_bat` còn cần thêm `qt_ban_khong_kiem`.
+- **Phía quầy (`client/src`):** không có `dangerouslySetInnerHTML`, `innerHTML` hay `eval` mới. Phân quyền ở quầy không phải ranh giới tin cậy (tiền lệ 8 của lời nhắc soát).
+
+### 3. Ghi chú nhỏ — không phải lỗ, không cần sửa trong phiếu này
+
+- **Phiếu kho và làm lại ly:** `phieu_kho` và `lam_lai` không gắn cờ `tien`. Quản lý được trao "Cài đặt giao việc" đặt được hai loại này về "Quản lý hoặc chủ quán", nhưng đó chính là mặc định sẵn có. Chỉ khác khi chủ quán từng siết về "Chỉ chủ quán" thì quản lý mở lại được. Mức ảnh hưởng thấp (kho, không phải tiền theo bảng của phiếu). Nếu bạn muốn khoá luôn thì cần chủ quán quyết.
+- **Dòng rác trong Cài đặt việc:** `kiemCaiDat` nhận các khoá có sẵn trên mọi object JavaScript như `constructor` hay `toString` (vì `LOAI[ma]` trả về giá trị có thật), và sẽ ghi một dòng rác vào `pos_viec_cai_dat`. `gopCaiDat` bỏ qua các dòng này nên vô hại. Lỗi có từ trước, chỉ là nay quản lý được trao `qt_giao_viec` cũng gọi tới được.
+
+**Kết luận: không tìm thấy lỗ hổng.** Vùng đã soát gồm 28 file server trong danh sách (cùng các file `nang_cap`, `utils` và route liên quan) và lướt phần client mới để tìm các chỗ chèn HTML/JS nguy hiểm.
+
+Về bộ nhớ (memory): mình không dùng ghi chú nào, và cũng không có gì mới cần lưu.
+
+(Tiêu đề `##` của báo cáo hạ xuống `###` để không lẫn với mục của trang_thai; chữ giữ nguyên.)
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Phát hiện (soát bảo mật lần 2 — không sửa trong phiếu)
+- Phiếu kho / Làm lại ly không phải loại tiền theo bảng phiếu: quản lý được trao "Cài đặt giao việc" đặt lại được "Quản lý hoặc chủ quán" (mặc định sẵn có) kể cả khi chủ quán
+  từng siết "Chỉ chủ quán". Đúng phiếu (quyền này là "Cài đặt giao việc"); bạn muốn khoá luôn hai loại này thì nói "khoá phiếu kho, làm lại ly" — một dòng `tien: true` mỗi loại.
+- `tinh.kiemCaiDat` nhận khoá kiểu `constructor` / `toString` (LOAI là object thường) → ghi dòng rác vô hại (gopCaiDat bỏ qua). Có từ trước (VIEC-DUYET-1), dọn khi chạm tới
+  (`Object.hasOwn(LOAI, ma)`).
+- `QT_KHOA` (`server/utils/nhatKyCaiDat.js`) chỉ có `doi_qua_bat`: thêm khoá Cài đặt có quyền thêm riêng vào `KHOI_PHUC_DUOC.cai_dat` thì phải thêm vào `QT_KHOA` cùng lúc.
