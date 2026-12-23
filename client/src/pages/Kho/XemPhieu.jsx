@@ -37,7 +37,8 @@ const AN_KHAC = '@media print { body > :not(.kho-to-in) { display: none !importa
 const TEN_PX = 'Phiếu xuất pha chế';
 const NHAN_LIEN = ['LIÊN 1 · GIAO', 'LIÊN 2 · LƯU'];
 // Ô ký: [vai, trường tên in sẵn của phiếu] — trường rỗng = người chưa biết, để trống cho ký tay.
-// Phiếu tự duyệt (phiếu nhận, kiểm kê, người có quyền xuất không duyệt): nguoi_duyet = người lập, không phải quản lý đã ký → ô Quản lý trống (tenKy)
+// Phiếu tự duyệt: nguoi_duyet = người lập. Chủ / quản lý tự duyệt (máy chủ báo duyet_quan_ly) → in tên như mẫu; NHÂN VIÊN tự duyệt (phiếu nhận, kiểm kê,
+// phát sinh lúc bán, quyền xuất không duyệt) → ô Quản lý trống ký tay, không in tên nhân viên như thể quản lý đã ký (tenKy)
 const KY = {
   PN: [['Người giao'], ['Người nhận', 'nguoi_tao'], ['Quản lý / chủ quán', 'nguoi_duyet']],
   PX: [['Người lấy hàng'], ['Người pha'], ['Quản lý', 'nguoi_duyet']],
@@ -100,7 +101,7 @@ function PhanPX({ dl }) {
 export function ToInPhieu({ dl, caiDat, kho, ban }) {
   const p = dl.phieu;
   const ten = (p.loai === 'PX' ? TEN_PX : TEN_LOAI[p.loai] || '').toLocaleUpperCase('vi');
-  const tenKy = (truong) => (truong === 'nguoi_duyet' && p.nguoi_duyet === p.nguoi_tao ? '' : (truong && p[truong]) || '');
+  const tenKy = (truong) => (truong === 'nguoi_duyet' && p.nguoi_duyet === p.nguoi_tao && !p.duyet_quan_ly ? '' : (truong && p[truong]) || '');
   const ttin = [['Người lập', `${p.nguoi_tao} · ${gio(p.tao_luc)}`], p.nguoi_duyet && ['Duyệt', `${p.nguoi_duyet} · ${gio(p.duyet_luc)}`],
     p.su_co && ['Loại', TEN_SU_CO[p.su_co]], p.ly_do && ['Lý do', p.ly_do], p.ghi_chu && ['Ghi chú', p.ghi_chu]].filter(Boolean);
   return (

@@ -225,6 +225,9 @@ async function traPhieu(req, res, id, them = {}) {
   const p = await duLieu.docPhieu(csdl, id, getNow().slice(0, 10));
   if (!p) return res.status(404).json({ error: 'Không thấy phiếu', code: 'KHONG_THAY' });
   await loNguyenLieu.ganSoLo(csdl, [...(p.dong || []), ...(p.tong || []).flatMap((t) => t.lo || [])]);   // KHO-THE-1 A5: "Lô số" trên phiếu xem / in · KHO-IN-2: lô đã trừ của phiếu xuất
+  // KHO-IN-2: người duyệt là chủ / quản lý? — tờ in chỉ in tên vào ô Quản lý khi đúng vậy (nhân viên tự duyệt phiếu nhận → ô trống ký tay)
+  const vaiDuyet = p.phieu.nguoi_duyet && (await csdl.queryOne('SELECT role FROM pos_users WHERE username = ?', [p.phieu.nguoi_duyet]))?.role;
+  p.phieu.duyet_quan_ly = VAI_QUAN_LY.includes(vaiDuyet);
   traVe(req, res, { ...p, anh: await anhPhieu.dsAnh(csdl, id), phan_da_dung: await loDaDung.tomTat(csdl, id), ...them });   // KHO-GON-2 B4: ảnh (không byte) · KHO-2c: phần lô đã dùng (rỗng = lô chưa ai dùng)
 }
 
