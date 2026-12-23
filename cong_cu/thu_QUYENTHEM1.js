@@ -1,0 +1,532 @@
+#!/usr/bin/env node
+/**
+ * THỬ QUYEN-THEM-1 — chủ quán trao "quyền thêm" đích danh cho từng quản lý (chỉ chủ quán thấy) + PIN duyệt 6 số riêng của mọi quản lý.
+ *
+ *  Chạy ở GỐC kho POS:   node cong_cu/thu_QUYENTHEM1.js
+ *  Khuôn thu_BAOMATPOS3.js: router THẬT + middleware thật, kho thử TẠM (mọi bước nâng cấp), gọi qua HTTP thật.
+ *  Mỗi cửa "chỉ chủ quán" của bảng 2.1 (ke_hoach.md) thử 4 vai: chủ quán (qua) · quản lý CÓ đúng mã (qua) · quản lý có MỌI mã TRỪ mã này (403 — "đúng một
+ *  phép") · nhân viên có đủ mã ghi tay trong cột (403). Mục 7: quản lý có đủ 14 mã → 403. Màn: đọc tĩnh JSX / menu (thao tác tay ghi ở trang_thai.md).
+ *  Bản đột biến: viec/QUYEN-THEM-1/dot_bien.py chép server/ + client/src/ + cong_cu/ ra thư mục tạm rồi chạy bài trong đó.
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const http = require('http');
+
+const GOC = path.join(__dirname, '..');
+const MAY_CHU = path.join(GOC, 'server');
+const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_quyenthem1_'));
+const FILE_KHO = path.join(THU_MUC, 'kho.db');
+
+const duongKN = require.resolve(path.join(MAY_CHU, 'ketNoiKho.js'));
+require.cache[duongKN] = {
+  id: duongKN, filename: duongKN, loaded: true,
+  exports: {
+    laMayThu: () => true,
+    cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }),
+    diaChiSX: () => '',
+    FILE_THU: FILE_KHO,
+  },
+};
+process.env.JWT_SECRET = 'thu_quyenthem1_' + Date.now();
+delete process.env.JWT_EXPIRES_IN;
+
+let dat = 0, hong = 0;
+const ca = (ten, dung, them) => {
+  if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them === undefined ? '' : '  — ' + JSON.stringify(them).slice(0, 300)}`); }
+};
+const muc = (t) => console.log('\n' + t);
+const doc = (f) => { try { return fs.readFileSync(path.join(GOC, f), 'utf8'); } catch { return ''; } };
+const thu = async (f) => { try { return await f(); } catch (e) { return { loi: String(e && e.message || e).slice(0, 160) }; } };
+
+const MA = ['qt_thong_bao', 'qt_may_in', 'qt_giao_viec', 'qt_khoi_phuc', 'qt_tai_khoan', 'qt_hoa_don', 'qt_lam_lai', 'qt_hoan_tien', 'qt_giam_gia',
+  'qt_qua', 'qt_goi_nap', 'qt_ban_khong_kiem', 'qt_ho_kenh', 'qt_xoa_tk_khach'];
+const CONG = ['CHI_CHU_QUAN', 'KHONG_CO_QUYEN', 'PERMISSION_DENIED', 'ROLE_NOT_ALLOWED'];   // 403 của cổng vai / quyền
+const LOI_PIN = ['PIN_CHU_QUAN_SAI', 'CHUA_CO_PIN_CHU_QUAN', 'PIN_DUYET_SAI', 'CAN_DAT_PIN_DUYET', 'CAN_PIN_CHU_QUAN', 'PIN_CHU_QUAN_KHOA', 'QUA_NHIEU_LAN', 'MAT_KHAU_SAI'];
+const biCong = (r) => r.status === 403 && CONG.includes(r.j.code);
+const qua = (r) => r.status !== 401 && r.status !== 403 && r.status !== 404 && !LOI_PIN.includes(r.j.code) && !(r.status >= 500);
+const PIN_CHU = '2468';
+
+async function main() {
+  const express = require(path.join(GOC, 'node_modules', 'express'));
+  const bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
+  const db = require(path.join(MAY_CHU, 'database.js'));
+  const logGoc = console.log, errGoc = console.error, warnGoc = console.warn;
+  console.log = () => {}; console.warn = () => {};
+  await db.initDatabase();
+  console.log = logGoc; console.warn = warnGoc;
+  console.error = () => {};   // route ghi log lỗi mong đợi (bảng thiếu ở bản gốc…) — ca tự báo
+
+  const mot = (sql, p = []) => db.queryOne(sql, p);
+  const tao = async (ten, vaiTro) => Number((await db.run(
+    'INSERT INTO pos_users (username, password, display_name, role, is_active, created_at) VALUES (?, ?, ?, ?, 1, ?)',
+    [ten, bcrypt.hashSync(ten + '_mk', 4), 'Thử ' + ten, vaiTro, '2026-01-01T00:00:00'])).lastInsertRowid);
+  const id = {};
+  for (const t of ['chu']) id[t] = await tao(t, 'owner');
+  for (const t of ['qa', 'qb', 'qc', 'qpin', 'qmoi', 'qthu', 'qtk', 'qban']) id[t] = await tao(t, 'manager');
+  for (const t of ['nv', 'nv2', 'nvxin']) id[t] = await tao(t, 'staff');
+  const quyen = (vai, q, bat) => db.run(`INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES (?, ?, ?, '2026-01-01T00:00:00')
+    ON CONFLICT DO NOTHING`, [vai, q, bat ? 1 : 0]).then(() => db.run('UPDATE pos_permissions SET allowed = ? WHERE role = ? AND permission = ?', [bat ? 1 : 0, vai, q]));
+  await quyen('manager', 'manage_settings', 1);
+  for (const q of ['manage_users', 'gui_thong_bao_khach', 'xem_nhat_ky_cai_dat']) await quyen('manager', q, 0);
+  const datQ = async (uid, ds) => thu(() => db.run('UPDATE pos_users SET quyen_them = ? WHERE id = ?', [ds.join(','), uid]));
+
+  const app = express();
+  app.use(express.json());
+  const R = (f) => require(path.join(MAY_CHU, f));
+  const gan = (duong, f) => { try { app.use(duong, R(f)); } catch (e) { errGoc('không nạp được ' + f + ': ' + e.message); } };
+  gan('/api/pos/auth', 'routes/auth.js');
+  gan('/api/pos/users', 'routes/users.js');
+  gan('/api/pos/settings', 'routes/settings.js');
+  gan('/api/pos/membership', 'routes/membership.js');
+  gan('/api/pos/in', 'routes/in.js');
+  gan('/api/pos/goi-nap', 'routes/goi-nap.js');
+  gan('/api/pos/gift-card', 'routes/gift-card.js');
+  gan('/api/pos/viec', 'viec/duong.js');
+  gan('/api/pos/hoan', 'hoan/duong.js');
+  gan('/api/pos/ho', 'ho/duong.js');
+  gan('/api/pos/kenh', 'kenh/duong.js');
+  gan('/api/pos/thong-bao', 'thong_bao/duong.js');
+  gan('/api/pos/nhat-ky-cai-dat', 'routes/nhat-ky-cai-dat.js');
+  gan('/api/pos/v2/customers', 'routes/customers-v2.js');
+  gan('/api/pos/flash', 'routes/flash.js');
+  gan('/api/pos/tiers', 'routes/tiers.js');
+  gan('/api/pos/don-thu', 'routes/don-thu.js');
+  gan('/api/pos/backup', 'routes/backup.js');
+  const sv = await new Promise((ok) => { const s = app.listen(0, '127.0.0.1', () => ok(s)); });
+  const cong = sv.address().port;
+
+  const goi = (method, duong, ve, than) => new Promise((ok, loi) => {
+    const body = than === undefined ? Buffer.alloc(0) : Buffer.from(JSON.stringify(than));
+    const headers = { 'Content-Type': 'application/json', 'Content-Length': body.length };
+    if (ve) headers.Authorization = 'Bearer ' + ve;
+    const yc = http.request({ host: '127.0.0.1', port: cong, path: duong, method, headers }, (res) => {
+      const phan = [];
+      res.on('data', (d) => phan.push(d));
+      res.on('end', () => {
+        const t = Buffer.concat(phan).toString('utf8');
+        let j = {}; try { j = JSON.parse(t); } catch { /* không phải JSON */ }
+        ok({ status: res.statusCode, j, t });
+      });
+    });
+    yc.on('error', loi);
+    yc.end(body);
+  });
+  const ve = async (uid) => jwt.sign({ userId: uid, pv: Number((await mot('SELECT phien_so FROM pos_users WHERE id = ?', [uid])).phien_so) || 0 },
+    process.env.JWT_SECRET, { expiresIn: '1h' });
+  const tt = (r) => `${r.status} ${r.j.code || ''}`;
+  const nd = async (uid) => (await mot('SELECT * FROM pos_users WHERE id = ?', [uid])) || {};
+
+  // PIN chủ quán của "chu" (đường thật) — ca owner gửi PIN này
+  await goi('POST', '/api/pos/membership/pin-chu-quan', await ve(id.chu), { mat_khau: 'chu_mk', pin: PIN_CHU, pin_lai: PIN_CHU });
+
+  // ═══ A — cửa trao quyền: chỉ chủ quán ═══
+  muc('A — cửa trao quyền thêm chỉ chủ quán; chỉ trao cho quản lý; nhật ký');
+  const trao = async (ai, uid, ma, bat) => goi('PUT', `/api/pos/users/${uid}/quyen-them`, await ve(ai), { ma, bat });
+  {
+    const r = await trao(id.chu, id.qa, 'qt_hoan_tien', true);
+    const u = await nd(id.qa);
+    const nk = await thu(() => db.query('SELECT user_id, username, quyen, bat, ai, luc FROM pos_quyen_them_nk WHERE user_id = ?', [id.qa]));
+    ca('A1 chủ quán bật qt_hoan_tien cho quản lý qa → 200, cột quyen_them = "qt_hoan_tien"', r.status === 200 && u.quyen_them === 'qt_hoan_tien', [tt(r), u.quyen_them]);
+    const d = Array.isArray(nk) && nk[0];
+    ca('A2 nhật ký trao: đúng một dòng, user_id / username / quyen / bat = 1 / ai = chu / luc dạng giờ VN',
+      Array.isArray(nk) && nk.length === 1 && Number(d.user_id) === id.qa && d.username === 'qa' && d.quyen === 'qt_hoan_tien' && Number(d.bat) === 1
+        && d.ai === 'chu' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(d.luc), nk);
+  }
+  {
+    await datQ(id.qb, MA);   // quản lý có MỌI quyền thêm (kể cả qt_tai_khoan) + ô manage_users
+    await quyen('manager', 'manage_users', 1);
+    const r1 = await trao(id.qb, id.qb, 'qt_qua', true);
+    const r2 = await trao(id.qb, id.qc, 'qt_qua', true);
+    const r3 = await goi('GET', '/api/pos/users/quyen-them', await ve(id.qb));
+    await quyen('manager', 'manage_users', 0);
+    ca('A3 quản lý có đủ quyền thêm + ô manage_users: trao cho mình / người khác / đọc danh sách trao được → 403 CHI_CHU_QUAN cả ba',
+      [r1, r2, r3].every((r) => r.status === 403 && r.j.code === 'CHI_CHU_QUAN') && !(await nd(id.qc)).quyen_them, [tt(r1), tt(r2), tt(r3)]);
+  }
+  {
+    const r = await trao(id.chu, id.nv, 'qt_qua', true);
+    const r2 = await trao(id.chu, id.chu, 'qt_qua', true);
+    ca('A4 trao cho nhân viên / chủ quán → 400 CHI_TRAO_QUAN_LY, cột không đổi', r.status === 400 && r.j.code === 'CHI_TRAO_QUAN_LY' && r2.j.code === 'CHI_TRAO_QUAN_LY'
+      && !(await nd(id.nv)).quyen_them, [tt(r), tt(r2)]);
+    const r3 = await trao(id.chu, id.qc, 'qt_kho', true);
+    const r4 = await trao(id.chu, id.qc, 'manage_permissions', true);
+    ca('A5 mã không có trong danh sách (qt_kho — Q6 đã bỏ; manage_permissions) → 400 QUYEN_THEM_SAI', [r3, r4].every((r) => r.status === 400 && r.j.code === 'QUYEN_THEM_SAI'),
+      [tt(r3), tt(r4)]);
+    const r5 = await goi('GET', '/api/pos/users/quyen-them', await ve(id.chu));
+    ca('A6 chủ quán đọc danh sách trao được → đúng 14 mã theo thứ tự bảng, mỗi mã có tên', r5.status === 200 && Array.isArray(r5.j.data)
+      && JSON.stringify(r5.j.data.map((x) => x.ma)) === JSON.stringify(MA) && r5.j.data.every((x) => typeof x.ten === 'string' && x.ten), tt(r5));
+  }
+  {
+    const [x, y] = await Promise.all([trao(id.chu, id.qthu, 'qt_qua', true), trao(id.chu, id.qthu, 'qt_hoa_don', true)]);
+    const u = await nd(id.qthu);
+    const nk = await thu(() => db.query('SELECT quyen FROM pos_quyen_them_nk WHERE user_id = ?', [id.qthu]));
+    ca('A7 hai lần bật cùng lúc (hai mã) → cả hai 200, cột có ĐỦ hai mã, nhật ký 2 dòng', x.status === 200 && y.status === 200
+      && String(u.quyen_them).split(',').sort().join() === 'qt_hoa_don,qt_qua' && Array.isArray(nk) && nk.length === 2, [tt(x), tt(y), u.quyen_them]);
+    const z = await trao(id.chu, id.qthu, 'qt_qua', false);
+    ca('A8 tắt một mã → cột còn đúng mã kia', z.status === 200 && (await nd(id.qthu)).quyen_them === 'qt_hoa_don', [tt(z), (await nd(id.qthu)).quyen_them]);
+  }
+
+  // ═══ B — chủ quán thấy, người khác không; /auth/me chỉ của chính mình ═══
+  muc('B — chỉ chủ quán thấy quyền thêm của người khác; người được trao thấy của chính mình');
+  {
+    await datQ(id.qa, ['qt_hoan_tien', 'qt_qua']);
+    const r = await goi('GET', '/api/pos/users', await ve(id.chu));
+    const a = Array.isArray(r.j) && r.j.find((u) => u.username === 'qa');
+    ca('B1 chủ quán GET /users: dòng qa có quyen_them = [qt_hoan_tien, qt_qua] (nhãn ★ +2)', r.status === 200 && a && JSON.stringify(a.quyen_them) === '["qt_hoan_tien","qt_qua"]', a);
+    const nv = Array.isArray(r.j) && r.j.find((u) => u.username === 'nv');
+    ca('B2 dòng nhân viên không mang quyen_them; không dòng nào có pin_duyet_bam / password', nv && nv.quyen_them === undefined
+      && !/pin_duyet_bam|"password"/.test(r.t), nv);
+    await datQ(id.qtk, ['qt_tai_khoan']);
+    const r2 = await goi('GET', '/api/pos/users', await ve(id.qtk));
+    ca('B3 quản lý có qt_tai_khoan GET /users: không trường quyen_them / co_pin_duyet nào (kể cả của chính mình)', r2.status === 200 && !/quyen_them|co_pin_duyet|pin_duyet/.test(r2.t), tt(r2));
+    const me = await goi('GET', '/api/pos/auth/me', await ve(id.qa));
+    ca('B4 /auth/me của qa: user.quyen_them = đúng 2 mã của mình kèm tên; permissions có qt_hoan_tien / qt_qua = true, không có mã khác',
+      me.status === 200 && JSON.stringify((me.j.user?.quyen_them || []).map((x) => x.ma)) === '["qt_hoan_tien","qt_qua"]'
+        && me.j.user.quyen_them.every((x) => x.ten) && me.j.permissions?.qt_hoan_tien === true && me.j.permissions?.qt_qua === true
+        && Object.keys(me.j.permissions || {}).filter((k) => k.startsWith('qt_')).length === 2, me.j.user);
+    const me2 = await goi('GET', '/api/pos/auth/me', await ve(id.qc));
+    ca('B5 /auth/me của quản lý không được trao: quyen_them rỗng, không mã qt_*, không chữ "pin_duyet_bam"', me2.status === 200
+      && (me2.j.user?.quyen_them || []).length === 0 && !Object.keys(me2.j.permissions || {}).some((k) => k.startsWith('qt_')) && !/pin_duyet_bam/.test(me2.t), me2.j.user);
+    await datQ(id.nv2, MA);
+    const me3 = await goi('GET', '/api/pos/auth/me', await ve(id.nv2));
+    ca('B6 nhân viên có mã ghi tay trong cột: /auth/me không có quyền thêm nào', me3.status === 200 && (me3.j.user?.quyen_them || []).length === 0
+      && !Object.keys(me3.j.permissions || {}).some((k) => k.startsWith('qt_')), me3.j.user);
+    const dn = await goi('POST', '/api/pos/auth/login', null, { username: 'qa', password: 'qa_mk' });
+    ca('B7 đăng nhập qa: permissions có qt_hoan_tien = true, user.quyen_them có 2 mã', dn.status === 200 && dn.j.permissions?.qt_hoan_tien === true
+      && (dn.j.user?.quyen_them || []).length === 2, tt(dn));
+  }
+
+  // ═══ C — PIN duyệt ═══
+  muc('C — PIN duyệt 6 số của quản lý (đặt lần đầu, duyệt, khoá tạm, chủ quán đặt lại)');
+  const { xacNhanNguoiDuyet } = R('utils/xacNhanDuyet.js');
+  const xn = async (uid, body) => thu(async () => xacNhanNguoiDuyet({ id: uid, role: (await nd(uid)).role, username: (await nd(uid)).username }, body));
+  const datPin = async (uid, than) => goi('POST', '/api/pos/users/toi/pin-duyet', await ve(uid), than);
+  {
+    const a = await xn(id.qpin, { pin_duyet: '135790' });
+    const b = await xn(id.qpin, { mat_khau: 'qpin_mk' });
+    ca('C1 chưa đặt PIN: duyệt bằng PIN → 403 CAN_DAT_PIN_DUYET; gửi mật khẩu đăng nhập ĐÚNG cũng 403 CAN_DAT_PIN_DUYET',
+      Array.isArray(a) && a[0] === 403 && a[1] === 'CAN_DAT_PIN_DUYET' && Array.isArray(b) && b[1] === 'CAN_DAT_PIN_DUYET', [a, b]);
+    const s1 = await datPin(id.qpin, { mat_khau: 'sai', pin: '135790', pin_lai: '135790' });
+    const s2 = await datPin(id.qpin, { mat_khau: 'qpin_mk', pin: '13579', pin_lai: '13579' });
+    const s3 = await datPin(id.qpin, { mat_khau: 'qpin_mk', pin: '1357900', pin_lai: '1357900' });
+    const s4 = await datPin(id.qpin, { mat_khau: 'qpin_mk', pin: '13579a', pin_lai: '13579a' });
+    const s5 = await datPin(id.qpin, { mat_khau: 'qpin_mk', pin: '135790', pin_lai: '135791' });
+    ca('C2 đặt PIN: sai mật khẩu 400 MAT_KHAU_SAI · 5 số / 7 số / có chữ 400 PIN_DUYET_KHONG_HOP_LE · hai lần khác nhau 400 PIN_KHONG_KHOP; chưa ghi gì',
+      s1.j.code === 'MAT_KHAU_SAI' && [s2, s3, s4].every((r) => r.status === 400 && r.j.code === 'PIN_DUYET_KHONG_HOP_LE') && s5.j.code === 'PIN_KHONG_KHOP'
+        && !(await nd(id.qpin)).pin_duyet_bam, [tt(s1), tt(s2), tt(s3), tt(s4), tt(s5)]);
+    const [d1, d2] = await Promise.all([datPin(id.qpin, { mat_khau: 'qpin_mk', pin: '135790', pin_lai: '135790' }),
+      datPin(id.qpin, { mat_khau: 'qpin_mk', pin: '246801', pin_lai: '246801' })]);
+    ca('C3 hai lần đặt PIN cùng lúc → đúng một 200, một 409 PIN_DUYET_DA_CO; băm bcrypt, không lưu PIN thô',
+      [d1, d2].filter((r) => r.status === 200).length === 1 && [d1, d2].filter((r) => r.j.code === 'PIN_DUYET_DA_CO').length === 1
+        && String((await nd(id.qpin)).pin_duyet_bam).startsWith('$2'), [tt(d1), tt(d2)]);
+    const pinDung = d1.status === 200 ? '135790' : '246801';
+    const ok = await xn(id.qpin, { pin_duyet: pinDung });
+    const mk = await xn(id.qpin, { mat_khau: 'qpin_mk' });
+    ca('C4 duyệt bằng PIN duyệt đúng → null (qua); mật khẩu đăng nhập không còn nhận → 400 PIN_DUYET_SAI', ok === null && Array.isArray(mk) && mk[1] === 'PIN_DUYET_SAI', [ok, mk]);
+    const sai = [];
+    for (let i = 0; i < 5; i++) sai.push(await xn(id.qpin, { pin_duyet: '000000' }));
+    const lan6 = await xn(id.qpin, { pin_duyet: pinDung });
+    ca('C5 sai 5 lần liền: cả 5 → 400 PIN_DUYET_SAI; lần 6 (PIN ĐÚNG) → 429 QUA_NHIEU_LAN', sai.every((x) => Array.isArray(x) && x[1] === 'PIN_DUYET_SAI')
+      && Array.isArray(lan6) && lan6[0] === 429 && lan6[1] === 'QUA_NHIEU_LAN', [sai.map((x) => x && x[1]), lan6]);
+    const chu = await xn(id.chu, { pin: PIN_CHU });
+    ca('C6 PIN chủ quán không bị ảnh hưởng: chủ quán duyệt bằng PIN chủ quán → qua', chu === null, chu);
+    const dl = await goi('DELETE', `/api/pos/users/${id.qpin}/pin-duyet`, await ve(id.qb));
+    ca('C7 quản lý (có đủ quyền thêm) gọi "Đặt lại PIN duyệt" → 403 CHI_CHU_QUAN, PIN còn', dl.status === 403 && dl.j.code === 'CHI_CHU_QUAN'
+      && !!(await nd(id.qpin)).pin_duyet_bam, tt(dl));
+    const dl2 = await goi('DELETE', `/api/pos/users/${id.qpin}/pin-duyet`, await ve(id.chu));
+    const sau = await xn(id.qpin, { pin_duyet: pinDung });
+    ca('C8 chủ quán "Đặt lại PIN duyệt" → 200, cột rỗng, lần duyệt sau → 403 CAN_DAT_PIN_DUYET', dl2.status === 200 && !(await nd(id.qpin)).pin_duyet_bam
+      && Array.isArray(sau) && sau[1] === 'CAN_DAT_PIN_DUYET', [tt(dl2), sau]);
+    const o1 = await datPin(id.chu, { mat_khau: 'chu_mk', pin: '135790', pin_lai: '135790' });
+    const o2 = await datPin(id.nv, { mat_khau: 'nv_mk', pin: '135790', pin_lai: '135790' });
+    ca('C9 chủ quán / nhân viên gọi đặt PIN duyệt → 403 CHI_QUAN_LY', [o1, o2].every((r) => r.status === 403 && r.j.code === 'CHI_QUAN_LY'), [tt(o1), tt(o2)]);
+  }
+  const PIN_QA = '102938';
+  await datPin(id.qa, { mat_khau: 'qa_mk', pin: PIN_QA, pin_lai: PIN_QA });
+  const PIN_QB = '564738';
+  await datPin(id.qb, { mat_khau: 'qb_mk', pin: PIN_QB, pin_lai: PIN_QB });
+
+  // ═══ D — từng cửa "chỉ chủ quán" của bảng 2.1 ═══
+  muc('D — mỗi cửa: chủ quán qua · quản lý CÓ mã qua (PIN duyệt của mình) · quản lý có mọi mã TRỪ mã này 403 · nhân viên có đủ mã 403');
+  const K = {
+    hoaDon: R('utils/hoSoKhach.js').KHOA_HOA_DON_HIEN, soNgay: R('utils/nhuCau.js').KHOA_SO_NGAY, doiQua: R('utils/doiQua.js').KHOA_DOI_QUA,
+    theVi: R('utils/theVi.js').KHOA_BAT, xoaTk: R('utils/xoaTaiKhoan.js').KHOA_CONG_TAC, tran: R('viec/tinh.js').KHOA_TRAN_TANG,
+  };
+  const S = (o) => ({ settings: o });
+  let soTen = 0;
+  const CUA = [
+    ['qt_thong_bao', 'gửi thử thông báo', 'POST', '/api/pos/thong-bao/gui-thu', () => ({})],
+    ['qt_thong_bao', 'Cài đặt tbkm_*', 'PUT', '/api/pos/settings', () => S({ tbkm_toi_da_ngay: '3' })],
+    ['qt_may_in', 'xem trạm in', 'GET', '/api/pos/in/tram'],
+    ['qt_may_in', 'bộ cài trạm in', 'GET', '/api/pos/in/bo-cai'],
+    ['qt_may_in', 'tạo khoá trạm (PIN)', 'POST', '/api/pos/in/tram/khoa', (p) => ({ pin: p })],
+    ['qt_giao_viec', 'lưu Cài đặt việc (PIN)', 'PUT', '/api/pos/viec/cai-dat', (p) => ({ cai_dat: { in_gift: { het_han_phut: 30 } }, pin: p })],
+    ['qt_khoi_phuc', 'dựng yêu cầu khôi phục', 'GET', '/api/pos/nhat-ky-cai-dat/999999/khoi-phuc'],
+    ['qt_khoi_phuc', 'khôi phục ở cửa Cài đặt (PIN)', 'PUT', '/api/pos/settings', (p) => ({ settings: {}, khoi_phuc_tu: 999999, pin: p })],
+    ['qt_tai_khoan', 'tạo tài khoản nhân viên', 'POST', '/api/pos/users', () => ({ username: 'tk' + (++soTen), password: 'abcdef', role: 'staff' })],
+    ['qt_hoa_don', 'công tắc thông tin xuất hoá đơn', 'PUT', '/api/pos/settings', () => S({ [K.hoaDon]: '0' })],
+    ['qt_hoa_don', 'Cài đặt đánh giá Google', 'PUT', '/api/pos/settings', () => S({ danh_gia_bat: '0' })],
+    ['qt_hoa_don', 'số ngày nhãn "Mới"', 'PUT', '/api/pos/settings', () => S({ [K.soNgay]: '7' })],
+    ['qt_giam_gia', 'đợt nhân điểm', 'POST', '/api/pos/flash/dot', () => ({ he_so_diem: 2 })],
+    ['qt_qua', 'trần tặng điểm tay', 'PUT', '/api/pos/settings', () => S({ [K.tran]: '50' })],
+    ['qt_qua', 'quà chào mừng', 'PUT', '/api/pos/settings', () => S({ qua_chao_mung_bat: '0' })],
+    ['qt_qua', 'giới thiệu bạn bè', 'PUT', '/api/pos/settings', () => S({ gioi_thieu_bat: '0' })],
+    ['qt_goi_nap', 'thêm gói nạp (PIN)', 'POST', '/api/pos/goi-nap', (p) => ({ ten: 'Gói ' + (++soTen), khach_tra: 100000, vao_tk: 110000, thu_tu: soTen, pin: p })],
+    ['qt_goi_nap', 'Cài đặt gift card (PIN)', 'PUT', '/api/pos/gift-card/cai-dat', (p) => ({ pin: p })],
+    ['qt_goi_nap', 'thêm mệnh giá gift card (PIN)', 'POST', '/api/pos/gift-card/menh-gia', (p) => ({ pin: p })],
+    ['qt_goi_nap', 'huỷ gift card (PIN)', 'POST', '/api/pos/gift-card/999999/huy', (p) => ({ ly_do: 'thử', pin: p })],
+    ['qt_goi_nap', 'in lại phiếu gift card (PIN)', 'POST', '/api/pos/gift-card/in', (p) => ({ ids: [999999], order_id: 999999, pin: p })],
+    ['qt_ban_khong_kiem', 'bán không kiểm kho', 'PUT', '/api/pos/settings', () => S({ ban_khong_kiem_kho: '0' })],
+    ['qt_ban_khong_kiem', 'đổi điểm lấy quà', 'PUT', '/api/pos/settings', () => S({ [K.doiQua]: '1' })],
+    ['qt_ban_khong_kiem', 'thẻ Ví Apple', 'PUT', '/api/pos/settings', () => S({ [K.theVi]: '0' })],
+    ['qt_ho_kenh', 'thêm hộ kinh doanh (PIN)', 'POST', '/api/pos/ho', (p) => ({ pin: p })],
+    ['qt_ho_kenh', 'lịch tự đổi hộ (PIN)', 'PUT', '/api/pos/ho/lich', (p) => ({ pin: p })],
+    ['qt_ho_kenh', 'thêm kênh bán (PIN)', 'POST', '/api/pos/kenh', (p) => ({ pin: p })],
+    ['qt_ho_kenh', 'giá riêng kênh (PIN)', 'PUT', '/api/pos/kenh/999999/gia-rieng', (p) => ({ pin: p })],
+    ['qt_xoa_tk_khach', 'công tắc khách tự xoá tài khoản', 'PUT', '/api/pos/settings', () => S({ [K.xoaTk]: '0' })],
+    ['qt_xoa_tk_khach', 'danh sách khách đã xoá', 'GET', '/api/pos/v2/customers/da-xoa'],
+  ];
+  for (const [ma, ten, method, duong, than] of CUA) {
+    const g = async (uid, pin) => goi(method, duong, await ve(uid), than ? than(pin) : undefined);
+    await datQ(id.qa, [ma]);
+    await datQ(id.qb, MA.filter((m) => m !== ma));
+    await datQ(id.nv2, MA);
+    const rChu = await g(id.chu, PIN_CHU);
+    const rA = await g(id.qa, PIN_QA);
+    const rB = await g(id.qb, PIN_QB);
+    const rNv = await g(id.nv2, '000000');
+    ca(`D ${ma} · ${ten}: chủ quán qua · quản lý có mã qua · quản lý mọi mã trừ mã này 403 · nhân viên 403`,
+      qua(rChu) && qua(rA) && biCong(rB) && rNv.status === 403, [tt(rChu), tt(rA), tt(rB), tt(rNv)]);
+  }
+  {
+    // PIN của việc được trao (Q3): quản lý gửi PIN CHỦ QUÁN thay vì PIN duyệt của mình → không qua; không gửi → không qua
+    await datQ(id.qa, ['qt_goi_nap']);
+    const r1 = await goi('POST', '/api/pos/goi-nap', await ve(id.qa), { ten: 'Gói Q3a', khach_tra: 100000, vao_tk: 110000, thu_tu: 90, pin: PIN_CHU });
+    const r2 = await goi('POST', '/api/pos/goi-nap', await ve(id.qa), { ten: 'Gói Q3b', khach_tra: 100000, vao_tk: 110000, thu_tu: 91 });
+    const r3 = await goi('POST', '/api/pos/goi-nap', await ve(id.qa), { ten: 'Gói Q3c', khach_tra: 100000, vao_tk: 110000, thu_tu: 92, pin: PIN_QA });
+    const co = async (ten) => !!(await mot('SELECT id FROM pos_goi_nap WHERE ten = ?', [ten]));
+    ca('D-PIN quản lý được trao gói nạp: PIN chủ quán → 400 PIN_DUYET_SAI · thiếu PIN → 400 PIN_DUYET_SAI · PIN duyệt của mình → 200 và gói có thật',
+      r1.j.code === 'PIN_DUYET_SAI' && r2.j.code === 'PIN_DUYET_SAI' && r3.status === 200 && !(await co('Gói Q3a')) && !(await co('Gói Q3b')) && (await co('Gói Q3c')),
+      [tt(r1), tt(r2), tt(r3)]);
+  }
+  {
+    // qt_hoan_tien — đường tiền: có mã → làm thẳng (PIN duyệt); thu lại giữa ca → cùng vé, lần sau là yêu cầu chờ duyệt (không hỏi PIN)
+    const than = (pin) => ({ ma_gui: 'thuhoan' + Math.random().toString(36).slice(2, 10), order_id: 999999, so_tien: 1000, cach: 'tien_mat', ly_do: 'thử', pin_duyet: pin });
+    await datQ(id.qa, []);
+    await trao(id.chu, id.qa, 'qt_hoan_tien', true);
+    const v = await ve(id.qa);
+    const r1 = await goi('POST', '/api/pos/hoan', v, than('000000'));
+    const r2 = await goi('POST', '/api/pos/hoan', v, than(PIN_QA));
+    await trao(id.chu, id.qa, 'qt_hoan_tien', false);
+    const r3 = await goi('POST', '/api/pos/hoan', v, than('000000'));
+    const rB = await goi('POST', '/api/pos/hoan', await ve(id.qc), than('000000'));
+    ca('D qt_hoan_tien: có mã → làm thẳng hỏi PIN duyệt (sai 400 PIN_DUYET_SAI, đúng qua tới đơn 404) · thu lại → CÙNG vé không còn làm thẳng (không hỏi PIN) · quản lý không mã không làm thẳng',
+      r1.j.code === 'PIN_DUYET_SAI' && !LOI_PIN.includes(r2.j.code) && r2.status !== 403 && !LOI_PIN.includes(r3.j.code) && r3.status !== 200 && !LOI_PIN.includes(rB.j.code),
+      [tt(r1), tt(r2), tt(r3), tt(rB)]);
+    const r4 = await goi('POST', '/api/pos/hoan', await ve(id.chu), { ...than(PIN_CHU), pin: PIN_CHU });
+    ca('D qt_hoan_tien K5: chủ quán làm thẳng bằng PIN chủ quán như cũ (qua PIN, tới đơn 404)', !LOI_PIN.includes(r4.j.code) && r4.status !== 403, tt(r4));
+  }
+  {
+    // qt_lam_lai — cổng nằm trong thân hàm (kho/lamLai.js); dò ĐÚNG biểu thức vượt hạn mức
+    const s = doc('server/kho/lamLai.js');
+    ca('D qt_lam_lai: vượt hạn mức tính bằng !duocLam(user, \'qt_lam_lai\'), không còn so vai owner', /const vuot = !duocLam\(user, 'qt_lam_lai'\) && !tinh\.trongHanMuc\(/.test(s)
+      && !/const vuot = user\.role !== 'owner'/.test(s));
+  }
+  {
+    // Q4: ba quyền mở ô theo vai tương ứng — quản lý có mã nhưng KHÔNG có ô vẫn vào được; K5: quản lý có ô, không mã như cũ
+    await datQ(id.qa, ['qt_thong_bao', 'qt_khoi_phuc', 'qt_tai_khoan']);
+    const v = await ve(id.qa);
+    const a1 = await goi('GET', '/api/pos/thong-bao/khoi-tao', v);
+    const a2 = await goi('GET', '/api/pos/nhat-ky-cai-dat', v);
+    const a3 = await goi('GET', '/api/pos/users', v);
+    ca('D-Q4 quản lý có qt_thong_bao / qt_khoi_phuc / qt_tai_khoan, không ô theo vai: khoi-tao 200 (la_chu_quan true) · nhật ký Cài đặt 200 · GET /users 200',
+      a1.status === 200 && a1.j.la_chu_quan === true && a2.status === 200 && a3.status === 200, [tt(a1), tt(a2), tt(a3)]);
+    await quyen('manager', 'gui_thong_bao_khach', 1);
+    const c1 = await goi('GET', '/api/pos/thong-bao/khoi-tao', await ve(id.qc));
+    const c2 = await goi('POST', '/api/pos/thong-bao/gui-thu', await ve(id.qc), {});
+    await quyen('manager', 'gui_thong_bao_khach', 0);
+    const c3 = await goi('GET', '/api/pos/thong-bao/khoi-tao', await ve(id.qc));
+    ca('D-Q4 K5 quản lý KHÔNG mã: có ô → khoi-tao 200, la_chu_quan false, gửi thử 403 CHI_CHU_QUAN · không ô → 403 PERMISSION_DENIED',
+      c1.status === 200 && c1.j.la_chu_quan === false && c2.j.code === 'CHI_CHU_QUAN' && c3.j.code === 'PERMISSION_DENIED', [tt(c1), tt(c2), tt(c3)]);
+    const n = await goi('GET', '/api/pos/nhat-ky-cai-dat', v);
+    ca('D-Q4 nhật ký Cài đặt: cờ khoi_phuc_duoc tính bằng CÙNG duocLam (quản lý có qt_khoi_phuc — trường có, kiểu boolean)', n.status === 200
+      && Array.isArray(n.j.data) && n.j.data.every((d) => typeof d.khoi_phuc_duoc === 'boolean') && /khoi_phuc_duoc: duoc && nk\.khoiPhucDuoc\(d\)/.test(doc('server/routes/nhat-ky-cai-dat.js')), tt(n));
+  }
+  {
+    // N2: trao có hiệu lực ngay, cùng vé
+    await datQ(id.qa, []);
+    const v = await ve(id.qa);
+    const r1 = await goi('GET', '/api/pos/in/bo-cai', v);
+    await trao(id.chu, id.qa, 'qt_may_in', true);
+    const r2 = await goi('GET', '/api/pos/in/bo-cai', v);
+    ca('D-N2 trao giữa phiên: cùng vé, trước 403 → sau khi trao 200 (không đăng nhập lại)', biCong(r1) && r2.status === 200, [tt(r1), tt(r2)]);
+  }
+
+  // ═══ E — mục 7 luôn chỉ chủ quán ═══
+  muc('E — mục 7: quản lý có ĐỦ 14 quyền thêm (+ mọi ô) vẫn 403');
+  {
+    await datQ(id.qa, MA);
+    for (const q of ['manage_users', 'manage_permissions', 'export_data', 'cap_hang', 'topup_balance', 'adjust_balance']) await quyen('manager', q, 1);
+    const v = await ve(id.qa);
+    const E = [
+      ['lưu "Ai được làm gì"', 'PUT', '/api/pos/users/permissions/staff', { permissions: { view_reports: true } }],
+      ['xem "Ai được làm gì"', 'GET', '/api/pos/users/permissions'],
+      ['đặt PIN chủ quán', 'POST', '/api/pos/membership/pin-chu-quan', { mat_khau: 'qa_mk', pin: '1111', pin_lai: '1111' }],
+      ['trao quyền thêm', 'PUT', `/api/pos/users/${id.qc}/quyen-them`, { ma: 'qt_qua', bat: true }],
+      ['đặt lại PIN duyệt người khác', 'DELETE', `/api/pos/users/${id.qb}/pin-duyet`],
+      ['Cài đặt kho (Q6 — không trao được)', 'PUT', '/api/pos/settings', S({ kho_xuat_can_duyet: '1' })],
+      ['bắt buộc đồng ý chính sách', 'PUT', '/api/pos/settings', S({ [R('utils/dongY.js').KHOA_BAT_BUOC]: '1' })],
+      ['tải sao lưu', 'GET', '/api/pos/backup/export'],
+    ];
+    for (const [ten, method, duong, than] of E) {
+      const r = await goi(method, duong, v, than);
+      ca(`E ${ten} → 403`, r.status === 403, tt(r));
+    }
+    for (const q of ['manage_permissions', 'export_data', 'cap_hang', 'topup_balance', 'adjust_balance']) await quyen('manager', q, 0);
+    const p = await mot("SELECT allowed FROM pos_permissions WHERE role = 'manager' AND permission = 'manage_permissions'");
+    ca('E chủ quán vẫn mở "Ai được làm gì" (GET 200)', (await goi('GET', '/api/pos/users/permissions', await ve(id.chu))).status === 200, p);
+    const ds = (await goi('GET', '/api/pos/users/permissions', await ve(id.chu))).j.all_permissions || [];
+    ca('E ô manage_permissions không còn là ô tick trên màn (chỉ còn dòng chữ chỉ chủ quán)', !ds.some((x) => x.key === 'manage_permissions' && !x.chi_chu), ds.length);
+  }
+
+  // ═══ F — luật 9: quản lý chỉ thấy mình + cấp dưới ═══
+  muc('F — luật 9: quản lý được trao qt_tai_khoan chỉ thấy MÌNH + cấp dưới; ghi chỉ cấp dưới');
+  {
+    await datQ(id.qa, ['qt_tai_khoan']);
+    await quyen('manager', 'manage_users', 0);
+    const v = await ve(id.qa);
+    const r = await goi('GET', '/api/pos/users', v);
+    const ten = Array.isArray(r.j) ? r.j.map((u) => u.username).sort() : [];
+    const nvDs = (await db.query("SELECT username FROM pos_users WHERE role = 'staff'")).map((u) => u.username);
+    ca('F1 GET /users của qa = ĐÚNG qa + mọi nhân viên (không quản lý khác, không chủ quán)', r.status === 200
+      && JSON.stringify(ten) === JSON.stringify(['qa', ...nvDs].sort()), ten);
+    const p1 = await goi('PUT', `/api/pos/users/${id.qb}`, v, { display_name: 'đổi' });
+    const p2 = await goi('PUT', `/api/pos/users/${id.chu}`, v, { display_name: 'đổi' });
+    const p3 = await goi('PUT', `/api/pos/users/${id.qb}/password`, v, { new_password: 'abcdef' });
+    const p4 = await goi('DELETE', `/api/pos/users/${id.qb}`, v);
+    const p5 = await goi('POST', '/api/pos/users', v, { username: 'f5', password: 'abcdef', role: 'manager' });
+    const p6 = await goi('POST', '/api/pos/users', v, { username: 'f6', password: 'abcdef', role: 'owner' });
+    ca('F2 sửa / đặt lại mật khẩu / xoá quản lý khác hoặc chủ quán, tạo manager / owner → 403', [p1, p2, p3, p4, p5, p6].every((x) => x.status === 403),
+      [p1, p2, p3, p4, p5, p6].map(tt));
+    const k1 = await goi('POST', '/api/pos/users', v, { username: 'f7', password: 'abcdef', role: 'staff' });
+    const fid = k1.j.user?.id;
+    const k2 = fid ? await goi('PUT', `/api/pos/users/${fid}`, v, { is_active: 0 }) : { status: 0, j: {} };
+    const k3 = fid ? await goi('PUT', `/api/pos/users/${fid}`, v, { is_active: 1 }) : { status: 0, j: {} };
+    const k4 = fid ? await goi('PUT', `/api/pos/users/${fid}/password`, v, { new_password: 'ghijkl' }) : { status: 0, j: {} };
+    const k5 = await goi('PUT', `/api/pos/users/${id.qa}`, v, { display_name: 'Tên mới qa' });
+    ca('F3 K5 tạo nhân viên 201 · khoá / mở khoá 200 · đặt lại mật khẩu nhân viên 200 · sửa tên mình 200', k1.status === 201 && k2.status === 200 && k3.status === 200
+      && k4.status === 200 && k5.status === 200, [tt(k1), tt(k2), tt(k3), tt(k4), tt(k5)]);
+    const k6 = await goi('PUT', `/api/pos/users/${id.qa}`, v, { role: 'staff' });
+    ca('F4 không tự đổi vai của mình → 403', k6.status === 403, tt(k6));
+    const o = await goi('GET', '/api/pos/users', await ve(id.chu));
+    ca('F5 K5 chủ quán GET /users thấy TẤT CẢ tài khoản (gồm qb, chu)', Array.isArray(o.j) && o.j.length === Number((await mot('SELECT COUNT(*) AS n FROM pos_users')).n), tt(o));
+    await quyen('manager', 'manage_users', 1);
+    const m = await goi('GET', '/api/pos/users', await ve(id.qc));
+    await quyen('manager', 'manage_users', 0);
+    ca('F6 quản lý có ô manage_users (không mã) cũng theo cùng vị từ: không thấy qb / chủ quán', Array.isArray(m.j) && !m.j.some((u) => ['qb', 'chu', 'admin'].includes(u.username))
+      && m.j.some((u) => u.username === 'qc'), tt(m));
+  }
+  {
+    // đổi vai manager → staff: quyền thêm bị xoá; khoá tài khoản: phien_so tăng như cũ
+    await datQ(id.qmoi, ['qt_qua']);
+    const pv = Number((await nd(id.qmoi)).phien_so);
+    const r = await goi('PUT', `/api/pos/users/${id.qmoi}`, await ve(id.chu), { role: 'staff' });
+    const u = await nd(id.qmoi);
+    ca('F7 đổi vai quản lý → nhân viên: phien_so tăng, quyen_them rỗng (lên lại quản lý không tự sống lại)', r.status === 200 && Number(u.phien_so) === pv + 1
+      && !u.quyen_them, [tt(r), u.quyen_them]);
+  }
+
+  // ═══ G — luật 12: In lại gift card xin ĐÍCH DANH ═══
+  muc('G — luật 12: xin "In lại gift card" chọn đúng một người duyệt (mặc định chủ quán)');
+  {
+    const V = R('viec/duLieu.js');
+    const luc = R('utils/helpers.js').getNow();
+    await quyen('manager', 'manage_users', 0);
+    const taoThe = async (ma) => Number((await db.run(`INSERT INTO pos_gift_card (ma, menh_gia_id, ten, khach_tra, vao_tk, order_id, mua_luc, het_han_nhap, lan_in, in_boi, in_luc)
+      VALUES (?, 1, 'Thẻ', 100000, 100000, 1, ?, '2099-01-01T00:00:00', 1, 'nvxin', ?)`, [ma, luc, luc])).lastInsertRowid);
+    const t1 = await taoThe('THU1234567890');
+    const ds = await goi('GET', '/api/pos/viec/nguoi-duyet?loai=in_gift', await ve(id.nvxin));
+    ca('G1 GET /viec/nguoi-duyet?loai=in_gift: chủ quán đứng đầu, có quản lý duyệt được; không có người xin; không lộ trường khác (username, ten, role)',
+      ds.status === 200 && Array.isArray(ds.j.data) && ds.j.data[0]?.role === 'owner' && ds.j.data.some((n) => n.username === 'qa')
+        && !ds.j.data.some((n) => n.username === 'nvxin') && ds.j.data.every((n) => JSON.stringify(Object.keys(n).sort()) === '["role","ten","username"]'), tt(ds));
+    const x = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin), { gift_id: t1, ly_do_ma: 'khach_mat', nguoi_duyet: 'qa' });
+    const yid = x.j.yeu_cau?.id;
+    const y = yid ? await mot('SELECT nguoi_duyet_chon FROM pos_yeu_cau WHERE id = ?', [yid]) : null;
+    ca('G2 nhân viên xin in chọn qa → 200, yêu cầu ghi nguoi_duyet_chon = qa', x.status === 200 && y?.nguoi_duyet_chon === 'qa', [tt(x), y]);
+    const hb = await goi('GET', '/api/pos/viec/hop', await ve(id.qb));
+    const ha = await goi('GET', '/api/pos/viec/hop', await ve(id.qa));
+    const hc = await goi('GET', '/api/pos/viec/hop', await ve(id.chu));
+    const co = (h) => JSON.stringify(h.j.cho || []).includes(`"id":${yid}`);
+    ca('G3 hộp Cần duyệt: qb KHÔNG thấy thẻ · qa thấy · chủ quán thấy', !co(hb) && co(ha) && co(hc), [tt(hb), co(hb), co(ha), co(hc)]);
+    const db1 = await goi('POST', `/api/pos/viec/yeu-cau/${yid}/duyet`, await ve(id.qb), { pin_duyet: PIN_QB });
+    ca('G4 qb gọi thẳng duyệt thẻ gửi qa → 403 NGUOI_DUYET_KHAC', db1.status === 403 && db1.j.code === 'NGUOI_DUYET_KHAC', tt(db1));
+    const t2 = await taoThe('THU2234567890');
+    const sai = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin), { gift_id: t2, ly_do_ma: 'khach_mat', nguoi_duyet: 'nv' });
+    ca('G5 chọn người không duyệt được (nhân viên) → 400 NGUOI_DUYET_SAI, không ghi', sai.status === 400 && sai.j.code === 'NGUOI_DUYET_SAI'
+      && !(await mot("SELECT id FROM pos_yeu_cau WHERE loai = 'in_gift' AND doi_tuong_id = ?", [t2])), tt(sai));
+    const md = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin), { gift_id: t2, ly_do_ma: 'khach_mat' });
+    const y2 = md.j.yeu_cau?.id ? await mot('SELECT nguoi_duyet_chon FROM pos_yeu_cau WHERE id = ?', [md.j.yeu_cau.id]) : null;
+    const chuDau = (await V.nguoiDuyetChon(db, 'in_gift', 'nvxin'))[0]?.username;
+    ca('G6 không chọn (tab quầy cũ) → mặc định chủ quán đứng đầu danh sách (không gửi tất cả)', md.status === 200 && y2?.nguoi_duyet_chon && y2.nguoi_duyet_chon === chuDau,
+      [tt(md), y2, chuDau]);
+    const da = await goi('POST', `/api/pos/viec/yeu-cau/${yid}/duyet`, await ve(id.qa), { pin_duyet: PIN_QA });
+    const xl = await mot('SELECT trang_thai, nguoi_xu_ly FROM pos_yeu_cau WHERE id = ?', [yid]);
+    ca('G7 qa duyệt bằng PIN duyệt của mình → 200, nhật ký ghi nguoi_xu_ly = qa', da.status === 200 && xl?.trang_thai === 'duyet' && xl.nguoi_xu_ly === 'qa', [tt(da), xl]);
+    void luc;
+  }
+
+  // ═══ H — bước nâng cấp, sao lưu ═══
+  muc('H — bước nâng cấp 103 · sao lưu không xuất băm PIN duyệt');
+  {
+    const tep = path.join(MAY_CHU, 'nang_cap', '103_quyen_them.js');
+    const cot = (await db.query('PRAGMA table_info(pos_users)')).map((c) => c.name);
+    ca('H1 kho mới: pos_users có cột quyen_them, pin_duyet_bam; có bảng pos_quyen_them_nk', cot.includes('quyen_them') && cot.includes('pin_duyet_bam')
+      && !!(await mot("SELECT 1 AS c FROM sqlite_master WHERE type = 'table' AND name = 'pos_quyen_them_nk'")), cot.slice(-4));
+    await db.run("UPDATE pos_permissions SET allowed = 1 WHERE permission = 'manage_permissions' AND role IN ('manager', 'staff')");
+    let loi = null;
+    try { await require(tep).chay(db, { themCot: async () => {} }); await require(tep).chay(db, { themCot: async () => {} }); } catch (e) { loi = e.message; }
+    const p = await db.query("SELECT role, allowed FROM pos_permissions WHERE permission = 'manage_permissions' ORDER BY role");
+    ca('H2 bước 103 chạy trên kho đã bật tay manage_permissions cho manager / staff → cả hai 0, owner giữ nguyên; chạy lần hai không lỗi',
+      loi === null && p.filter((x) => x.role !== 'owner').every((x) => Number(x.allowed) === 0) && p.filter((x) => x.role !== 'owner').length >= 2, [loi, p]);
+    const bk = doc('server/routes/backup.js');
+    ca('H3 sao lưu: pos_users boCot có password + pin_duyet_bam; pos_quyen_them_nk có trong BACKUP_TABLES',
+      /name: 'pos_users'[^\n]*boCot: \['password', 'pin_duyet_bam'\]/.test(bk) && /name: 'pos_quyen_them_nk'/.test(bk));
+  }
+
+  // ═══ I — màn hình (đọc tĩnh) ═══
+  muc('I — màn hình: khối ★ chỉ chủ quán, dòng nhỏ của chính mình, menu, hộp PIN duyệt, xin đích danh');
+  {
+    const st = doc('client/src/pages/Settings.jsx');
+    const ql = doc('client/src/pages/QuanLy/QuanLy.jsx');
+    const menu = doc('client/src/pages/QuanLy/menu.js');
+    const hp = doc('client/src/components/HoiPin.jsx') + doc('client/src/components/loiPin.js');
+    const xd = doc('client/src/components/xinDuyet.js');
+    const xin = doc('client/src/components/HopXinIn.jsx');
+    const api = doc('client/src/utils/api.js');
+    ca('I1 Settings.jsx: khối "★ Quyền thêm" chỉ vẽ khi chủ quán sửa một quản lý; nhãn "★ +N quyền" chỉ từ trường quyen_them máy chủ trả cho chủ quán',
+      /laChuQuan && sua\?\.role === 'manager' && \(/.test(st) && /★ Quyền thêm/.test(st) && /★ \+\{u\.quyen_them\.length\} quyền/.test(st)
+        && /Array\.isArray\(u\.quyen_them\) && u\.quyen_them\.length > 0/.test(st));
+    ca('I2 Settings.jsx: nút "Đặt lại PIN duyệt" trong khối chủ quán; gọi usersApi.datLaiPinDuyet', /Đặt lại PIN duyệt/.test(st) && /usersApi\.datLaiPinDuyet\(/.test(st)
+      && /datLaiPinDuyet: \(id\) => api\.delete\(`\/users\/\$\{id\}\/pin-duyet`\)/.test(api));
+    ca('I3 dòng nhỏ đúng chữ luật 10 "★ Bạn được trao thêm quyền: " đọc user.quyen_them của chính mình (QuanLy.jsx)',
+      /★ Bạn được trao thêm quyền: \{user\.quyen_them\.map\(\(q\) => q\.ten\)\.join\(', '\)\}/.test(ql) && /user\?\.quyen_them\?\.length > 0 &&/.test(ql));
+    ca('I4 menu.js: "Ai được làm gì" chỉ chủ quán; "Đánh giá Google" mở bằng qt_hoa_don', /'Ai được làm gì'[^\n]*quyen: 'chi_chu_quan'/.test(menu)
+      && /'Đánh giá Google'[^\n]*quyen: 'qt_hoa_don'/.test(menu));
+    ca('I5 hộp PIN: CAN_DAT_PIN_DUYET mở chế độ đặt PIN duyệt; PIN_DUYET_SAI hiện dưới ô', /CAN_DAT_PIN_DUYET/.test(hp) && /PIN_DUYET_SAI/.test(hp)
+      && /datPinDuyet: \(than\) => api\.post\('\/users\/toi\/pin-duyet', than\)/.test(api));
+    ca('I6 xin duyệt / làm thẳng của quản lý gửi pin_duyet, không còn gửi mat_khau', /pin_duyet/.test(xd) && !/mat_khau/.test(xd));
+    ca('I7 hộp xin in gift card: chọn người duyệt (viecApi.nguoiDuyet), gửi nguoi_duyet', /viecApi\.nguoiDuyet\('in_gift'\)/.test(xin) && /nguoi_duyet/.test(api)
+      && /xinIn: \(giftId, lyDoMa, lyDo, nguoiDuyet\) =>/.test(api));
+  }
+
+  muc('J — nối vào bộ kiểm');
+  ca('J1 bộ kiểm chạy bài này', /chayBaiThat\('cong_cu\/thu_QUYENTHEM1\.js'\)/.test(doc('kiem_tra_truoc_khi_giao.js')));
+
+  sv.close();
+  console.error = errGoc;
+  console.log(`\n${dat} đạt · ${hong} hỏng`);
+  try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
+  process.exit(hong ? 1 : 0);
+}
+main().catch((e) => { console.log('✗ sập: ' + (e && e.stack || e)); process.exit(2); });
