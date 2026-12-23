@@ -51,11 +51,11 @@ b7e5a4f PHIEU: KHOP-TIEN-2 — chủ quán duyệt kế hoạch: 3 đợt (phi�
 - Người gác chặn công cụ trí nhớ (`memory_list`, CC-LA) — làm tiếp không cần.
 
 ### Đã làm (2a)
-- `cong_cu/khop/danh_sach_trang.js` (MỚI) + `cong_cu/khop/bang_noi.js` (MỚI, tách ở vòng sửa 2 — bảng riêng, bộ máy riêng): 29 nơi / 28 bảng (mỗi bảng xếp MỌI lá: đại lượng / `ham` / `bo(lý do có tên)` / `cho('2b'|'2c')` / `sang(nơi)`),
+- `cong_cu/khop/danh_sach_trang.js` (MỚI) + `cong_cu/khop/bang_noi.js` (MỚI, tách ở vòng sửa 2 — bảng riêng, bộ máy riêng): 29 nơi / 26 bảng — ba bảng dùng hai tên (mỗi bảng xếp MỌI lá: đại lượng / `ham` / `bo(lý do có tên)` / `cho('2b'|'2c')` / `sang(nơi)`),
   bộ máy quét (`quet`, đường `a.b` · `a[]` · `a[loai=x]` · `a[don]`), `kiemBang` lúc nạp (đại lượng / điều kiện lạ, hai đường một đại lượng → NÉM),
   `khai` (sinh khai báo bắt buộc từ bảng), `goDuong`, `laDoc`, `hieu` (null = 0, mảng theo khoá), `phanTu` (ghép cột theo PHẦN TỬ). `soTien` / `tuTo` /
   `diemTo` dời từ `doc_noi.js` sang (doc_noi xuất lại — bài KHOP-TIEN-1 không đổi).
-- `so.js`: 40 đại lượng mới (hai trường cùng nghĩa = hai tên), `DK = ['co_kh', 'tra_tm', 'tra_ck']`, vị từ chung `laTraTm`, `canCo` NÉM khi tên / điều kiện lạ (**L4**), `mong(tt, giao, ngu)` — `ngu` =
+- `so.js`: 39 đại lượng mới (đếm: TEN 74 / gốc 35; hai trường cùng nghĩa = hai tên), `DK = ['co_kh', 'tra_tm', 'tra_ck']`, vị từ chung `laTraTm`, `canCo` NÉM khi tên / điều kiện lạ (**L4**), `mong(tt, giao, ngu)` — `ngu` =
   đầu vào bộ kiểm có TRƯỚC đơn (ảnh chụp trước, mã tự cài), vắng thì như cũ; `soMong` in thêm `_hong` của danh sách trắng.
 - `doc_noi.js`: `docDon` quét CÂU TRẢ LỜI THÔ của mọi nơi (không còn nhặt tay từng số), `batBuoc` sinh từ bảng; `docNoi` / `tronNoi` cho thao tác sau bán.
 - `dat.js`: giữ nguyên câu trả lời (không ghi `khach_dua` vào câu chốt), trả thêm `thang`, `tra_loi.phien`, màn khách nguyên vẹn.
@@ -63,8 +63,8 @@ b7e5a4f PHIEU: KHOP-TIEN-2 — chủ quán duyệt kế hoạch: 3 đợt (phi�
 - `don_co_dinh.js`: thao tác sau bán / đơn tự chạy quét câu trả lời của chính thao tác bằng bảng (huỷ, hoàn, đổi cách trả + đơn sau đổi, nhập mã bill,
   thu nợ, hai người chốt → "trả lời chốt" + "bị từ chối", hai lần gửi App → "đặt đơn App" + "bị từ chối"); thêm **D25b** (App trả đủ bằng ví có quà) và
   **D10b** (vãng lai + đợt — giá đợt không bị giá hạng che).
-- `cong_cu/thu_KHOPTIEN2.js` (MỚI, 108 ca), `kiem_tra_truoc_khi_giao.js` (+1 dòng đăng ký, MT_SACH), `viec/KHOP-TIEN-2/dot_bien.py` (MỚI, 43 + hồi quy 103).
-  (Số ở mục này là bản cuối — sau vòng sửa 2; số từng vòng ở bảng vòng sửa.)
+- `cong_cu/thu_KHOPTIEN2.js` (MỚI, 109 ca), `kiem_tra_truoc_khi_giao.js` (+1 dòng đăng ký, MT_SACH), `viec/KHOP-TIEN-2/dot_bien.py` (MỚI, 46 + hồi quy 103).
+  (Số ở mục này là bản cuối — sau vòng sửa 4, đếm bằng lệnh; số từng vòng ở bảng vòng sửa.)
 
 ### Lệch so với kế hoạch (đều trong Phạm vi, ghi để chat soát đối chiếu)
 - **27 nơi, không 25 (bản cuối 29: + "trả lời chốt lặp lại" vòng sửa 1, + "đặt đơn App (gửi lại)" vòng sửa 2):** giữ "món trong App" (bài KHOP-TIEN-1 K9 đòi tên này), tách "dòng đơn báo cáo" khỏi "báo cáo ngày" (cùng tên cột `total` với nghĩa
@@ -150,8 +150,8 @@ Việc này KHÔNG sửa `server/` / `client/src/`; "chỗ vá" = phép mới c�
 | đọc từ câu trả lời THÔ | VS-DOC-KHONG-QUET-THO | tầng nhanh |
 | K5: trường `?` không bắt buộc khi vắng; null = 0 ở hiệu | VS-K5-HOI-THANH-BAT-BUOC, VS-K5-NULL-KHONG-LA-0 | tầng nhanh · K5 |
 
-Kết quả 2a lượt đầu: 32 đột biến · BẮT 32 (đối chứng BAI2 92/0). **Bản cuối (thêm 6 đột biến vòng sửa 1 + 5 vòng sửa 2 — tên ở hai bảng vòng sửa): 43 đột biến ·
-BẮT 43 · SỐNG 0 · HỎNG 0 · LẠC 0**; đối chứng BAI2 108/0, NHANH 170 dòng (bản chưa đột biến xanh trên nền).
+Kết quả 2a lượt đầu: 32 đột biến · BẮT 32 (đối chứng BAI2 92/0). **Bản cuối (thêm 6 đột biến vòng sửa 1 + 5 vòng sửa 2 + 3 vòng sửa 4 — tên ở hai bảng vòng sửa): 43 đột biến ·
+BẮT 43 · SỐNG 0 · HỎNG 0 · LẠC 0** sau vòng sửa 2; **sau vòng sửa 4: 46 · BẮT 46 · SỐNG 0 · HỎNG 0 · LẠC 0**, đối chứng BAI2 109/0, NHANH 170 dòng.
 
 Hồi quy 103 đột biến của KHOP-TIEN-1 (`--hoi-quy`, cùng tên, cùng chỗ cài máy chủ): lần 1 = BẮT 98 · LẠC 4 · chiều ngược ĐÚNG 1. Bốn LẠC không phải SỐNG —
 đột biến VẪN bị bắt ở đúng nơi + đại lượng, chỉ câu in đổi vì 2a đọc lại cùng số (mẫu mới vẫn neo nơi + đại lượng, ghi trong `dot_bien.py` `doi_mau`):
@@ -172,7 +172,7 @@ Tên mẫu đổi thêm (từ lượt trước): BV-NHAP-MA-BO-TIEN-THUA (nơi "
 - Bản cuối (vòng sửa 2): `npm test -- --day-du` chạy lại — kết quả ở mục Vòng sửa 2.
 
 ## Nghiệm thu — đếm từng mục
-(Số bản cuối, sau vòng sửa 2.)
+(Số bản cuối, sau vòng sửa 4.)
 1. **Trường số giả ở từng nơi → HỎNG đúng câu:** W1 × 29 (mỗi nơi một ca, so ĐÚNG câu "Trường chưa xếp · <nơi>: x_moi (danh_sach_trang.js)") + W1b × 4
    (trong mảng) + W12 (đi trọn tới dòng ✗ in ra) + máy chủ thật `VS-THEM-TRUONG-MOI-JSON` (22 nơi JSON, 22 mẫu) / `VS-THEM-KHOA-TO-IN` /
    `VS-THEM-COT-CAY-TO-IN` / `VS-THEM-LOAI-THANH-TOAN` — BẮT.
@@ -180,7 +180,7 @@ Tên mẫu đổi thêm (từ lượt trước): BV-NHAP-MA-BO-TIEN-THUA (nơi "
    W15 (số phép so / bắt buộc / có điều kiện từng nơi viết tay) + `VS-DOC-THANH-BO`, `VS-BAT-BUOC-THANH-HOI` — BẮT.
 2. **Mỗi dòng C2 của 2a có đơn + nơi đọc + đột biến BẮT, có đối chứng:** bảng "Chỗ vá → đột biến" trên — 20 đột biến máy chủ
    = 16 đột biến đổi SỐ (7 người soát dựng và các trường C6 — hai tập có trùng; mỗi trường trong 11 trường C6 có ít nhất một đột biến ở bảng trên)
-   + 4 đột biến THÊM trường, BẮT 20 (câu "11 + 7 = 20" cũ sai số học — sửa theo soát lần 1); cả bộ 2a **43 · BẮT 43**; đối chứng BAI2 108/0, NHANH 170 dòng nền. L4: W3 + `VS-KHAI-BAO-TEN-LA`. **Tầng nhanh chỉ đỏ ở lệch thật đã xếp:** 170 dòng, đủ 90 dòng mới xếp
+   + 4 đột biến THÊM trường, BẮT 20 (câu "11 + 7 = 20" cũ sai số học — sửa theo soát lần 1); cả bộ 2a **46 · BẮT 46**; đối chứng BAI2 108/0, NHANH 170 dòng nền. L4: W3 + `VS-KHAI-BAO-TEN-LA`. **Tầng nhanh chỉ đỏ ở lệch thật đã xếp:** 170 dòng, đủ 90 dòng mới xếp
    (mục "Tầng nhanh / đầy đủ"); W7 → 0 dòng "Trường chưa xếp / Chưa khai báo / Thiếu số / Thiếu nơi" trên 9 đơn. **K5 không báo oan:** W7 + `VS-K5-…` ×2 +
    tầng nhanh có D01 / D03 / D12–D16 / D20 / D30 / D31 / D34 / D40 / D42 / D43 không dòng "chưa xếp / thiếu".
 3. **`git diff … -- server/ client/src/` rỗng:** `git diff HEAD -- server/ client/src/ tu_chay/` rỗng; HEAD gốc b7e5a4f (người gác không cho `git fetch
@@ -188,41 +188,49 @@ Tên mẫu đổi thêm (từ lượt trước): BV-NHAP-MA-BO-TIEN-THUA (nơi "
 - Hồi quy: `thu_KHOPTIEN1.js` 106 / 0 không đổi dòng nào; 103 đột biến KHOP-TIEN-1: BẮT 102 + chiều ngược ĐÚNG 1.
 
 ## Báo cáo 7 mục
-(Bản cuối — sau vòng sửa 2. Bản vòng 0 đã thay; lịch sử ở các mục soát / vòng sửa bên dưới.)
+(Bản cuối — sau vòng sửa 4, chat soát thay. Số đếm bằng lệnh trong lượt này.)
 ```
 VIỆC:        KHOP-TIEN-2 (đợt 2a) — danh sách trắng cho mọi nơi đọc tiền + 11 trường C6 + 7 đột biến người soát + L4
-ĐÃ SỬA:      cong_cu/khop/bang_noi.js (MỚI) — 28 bảng cho 29 nơi (mỗi lá: so trọng tài / ham / bo(lý do có tên) / cho(đợt) / sang)
-             cong_cu/khop/danh_sach_trang.js (MỚI) — bộ máy quét: quet, kiemBang, khai, goDuong, laDoc, hieu
-             cong_cu/khop/so.js — 40 đại lượng mới, DK co_kh / tra_tm / tra_ck, laTraTm (một vị từ), canCo NÉM tên lạ (L4), mong(tt, giao, ngu), soMong in _hong
+ĐÃ SỬA:      cong_cu/khop/bang_noi.js (MỚI) — 26 bảng cho 29 nơi (mỗi lá: so trọng tài / ham / bo(lý do có tên) / cho(đợt) / sang)
+             cong_cu/khop/danh_sach_trang.js (MỚI) — bộ máy quét: quet, kiemBang, khai, goDuong, laDoc, hieu; câu HỎNG trỏ bang_noi.js
+             cong_cu/khop/so.js — 39 đại lượng mới, DK co_kh / tra_tm / tra_ck, laTraTm (một vị từ), canCo NÉM tên lạ (L4), mong(tt, giao, ngu), soMong in _hong
              cong_cu/khop/doc_noi.js — docDon quét câu trả lời THÔ; batBuoc theo đầu vào bộ kiểm (coChot), không theo câu trả lời đang canh
              cong_cu/khop/dat.js, chay.js — giữ câu trả lời nguyên vẹn, ngu (có cach_man), --tho
-             cong_cu/khop/don_co_dinh.js — thao tác sau bán quét bằng bảng; D43 qua bảng; D30 chốt lặp; D31 gửi lại qua bảng; thêm D10b, D25b
-             cong_cu/thu_KHOPTIEN2.js (MỚI, 108 ca) · kiem_tra_truoc_khi_giao.js (+1 dòng đăng ký) · viec/KHOP-TIEN-2/dot_bien.py (MỚI, 43 + hồi quy 103)
+             cong_cu/khop/don_co_dinh.js — thao tác sau bán quét bằng bảng; D43 qua bảng; D30 chốt lặp; D31 gửi lại qua bảng + cùng mã đơn (vắng = hỏng); D10b, D25b
+             cong_cu/thu_KHOPTIEN2.js (MỚI, 109 ca) · kiem_tra_truoc_khi_giao.js (+1 dòng đăng ký) · viec/KHOP-TIEN-2/dot_bien.py (MỚI, 46 + hồi quy 103)
 BÀI THỬ:     thu_KHOPTIEN2.js trên gốc b7e5a4f → ĐỎ "chưa có cong_cu/khop/danh_sach_trang.js" (0 đạt · 1 hỏng); trên 4b3037f → W14 đỏ 5 ca; trên 36fa434 →
-             W8 đỏ + sập nơi lạ "đặt đơn App (gửi lại)"; W13 / W15 / W9 mới đỏ tất định bằng đột biến; bản cuối → 108 đạt · 0 hỏng.
-             Đột biến 2a 43 · BẮT 43 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng BAI2 108/0, NHANH 170). Hồi quy: 103 đột biến KHOP-TIEN-1 BẮT 102 · SỐNG 0 · HỎNG 0 · LẠC 0 · chiều ngược ĐÚNG 1 (đối chứng BAI1 106/0, NHANH 170, DAY 1074).
-             Tầng nhanh 45 đơn · 15754 phép · 170 dòng (đều đã xếp); tầng đầy đủ 500 đơn · 152344 phép · 1074 dòng (đối chứng DAY, nhóm như gốc + nhóm mới đã xếp).
+             W8 đỏ + sập nơi lạ; phần chỉ tầng nhanh khoá (D31): đột biến SỐNG trên 36fa434 / e229abf → BẮT trên HEAD (bang_chung_do.txt); W9 / W13 / W15 / W15b
+             đỏ tất định bằng đột biến; bản cuối → 109 đạt · 0 hỏng. Đột biến 2a 46 · BẮT 46 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng BAI2 109/0, NHANH 170).
+             Hồi quy: 103 đột biến KHOP-TIEN-1 BẮT 102 · SỐNG 0 · HỎNG 0 · LẠC 0 · chiều ngược ĐÚNG 1 (đối chứng BAI1 106/0, NHANH 170, DAY 500 đơn · 152344 phép · 1074 dòng). Tầng nhanh 45 đơn · 15754 phép · 170 dòng (đều đã xếp); tầng đầy đủ 500 đơn · 152344 phép · 1074 dòng.
 ĐÃ RÀ K4:    ba nơi điểm trước / hiện có (hoá đơn JSON, tờ in, bill App) — ba bảng, ba cặp đột biến; dot[] ở 3 cửa; danh sách / chi tiết App hai bảng;
              cùng tên khác nghĩa (discount_amount chốt ≠ đơn ghi; total đơn ≠ total báo cáo) — bảng riêng; ghép cột theo thứ tự ×10 → phanTu hết;
-             điều kiện "nơi phải có" ×4 (giỏ, phiên, chốt / thẳng, màn đang thu) theo đầu vào bộ kiểm (soát lần 1); vế tiền mặt VÀ vế CK của màn cảm ơn
-             (soát lần 2); lần thứ hai của D30 và D31 đều qua bảng; vị từ "cách trả tiền mặt" 3 chỗ → một (laTraTm / CACH_TM).
-             Vùng ảnh hưởng: chỉ cong_cu/khop/** + bài mới + 1 dòng đăng ký; KHÔNG đổi server/, client/, tu_chay/, gia_lap (git diff 6a2063d^ HEAD rỗng);
-             xuất khẩu doc_noi / danh_sach_trang giữ tên; thu_KHOPTIEN1.js không đổi một dòng (106 / 0).
+             điều kiện "nơi phải có" ×4 theo đầu vào bộ kiểm; vế tiền mặt VÀ vế CK của màn cảm ơn; lần thứ hai của D30 và D31 qua bảng, D31 cùng mã đơn;
+             vị từ "cách trả tiền mặt" 3 chỗ → một (laTraTm / CACH_TM); dời file → grep "danh_sach_trang.js" mọi câu HỎNG + chú thích (2 câu, 4 chú thích sửa;
+             còn lại trỏ đúng bộ máy). Vùng ảnh hưởng: chỉ cong_cu/khop/** + bài mới + 1 dòng đăng ký; KHÔNG đổi server/, client/, tu_chay/, gia_lap
+             (git diff 6a2063d^ HEAD rỗng); xuất khẩu doc_noi / danh_sach_trang giữ tên; thu_KHOPTIEN1.js không đổi một dòng (106 / 0).
 CHƯA KIỂM:   (1) số tiền trong chuỗi QR (bo 'mã / khoá') và số "còn X" ở màn xong (client soDuSauDon) — 2b;
              (2) 20 trường cho('2b'|'2c'): in lại, đơn sàn, giảm quán kênh sàn, hoàn tiền, gói, nạp ví, nạp trong đơn, giá kênh — chỉ canh "phải 0", chưa so;
              (3) Q3: tien_hang_diem, signup_unit_price, dot_unit_price — không có số mong độc lập;
              (4) ba trường máy chủ SUY khách thấy: phan_tram (% hạng hoá đơn), items[].tich_diem, hoa_don.mon[].he_so_diem — bo SUY, chưa so;
-             (5) nhánh chốt lặp lap_lai của D30 không bao giờ chạy thật trong giả lập (luôn 409 PHIEN_DA_CHOT, F7) — chỉ ca bảng W1 / W2;
-             (6) huỷ đơn trả CK: hoan_ck = 0 vì trọng tài tienHuy không có nhánh CK — chưa có đơn / trọng tài (2c);
-             (7) VS-K5-NULL-KHONG-LA-0 chỉ thử bằng ca tay hieu(null, …) ở BAI2 — chưa có đơn "đầu ngày" tất định ở tầng nhanh;
+             (5) nhánh chốt lặp lap_lai của D30 không bao giờ chạy thật (luôn 409, F7); nhánh 503 DANG_XU_LY của D31 chưa chạy thật — chỉ ca bảng;
+             (6) huỷ đơn trả CK: hoan_ck = 0 vì trọng tài tienHuy không có nhánh CK (2c);
+             (7) VS-K5-NULL-KHONG-LA-0 chỉ thử bằng ca tay hieu(null, …) ở BAI2;
              (8) top_products LIMIT 10 không tiêu chí phụ (F6) — đúng khi ≤ 10 nhóm món (giả lập 6);
-             (9) tronNoi: nơi dựng bằng bảng chỉ bắt buộc khi có câu trả lời — hôm nay ctx.goi luôn trả object có status (soát lần 2 NGHI NGỜ), đổi hàm gọi phải rà lại;
-             (10) số cộng dồn sau bán (huỷ / hoàn / đổi cách) vẫn chọn tay — 2c; (11) trọng tài C1 / C5 / giảm hạng từng ly GIỮ như cũ → dòng P15 / P17 vẫn đỏ;
-             (12) tầng đầy đủ chỉ một hạt (7, 500 đơn); (13) nhánh song song §9.3 không đọc được (người gác chặn ls-remote / gh);
-             (14) 3 bài npm test cần git đủ lịch sử — đỏ ở kho nông; (15) so với origin/main không chạy được (người gác chặn fetch main) — so với 6a2063d^.
-             (16) cổng `cong.js chay`: lượt `npm test` trong cổng ra FAIL 4 (chạy riêng và lượt --day-du ra 3) — bài thứ tư không lặp lại, chưa biết bài nào.
-GIT:         (điền ở dưới sau commit cuối — xem dòng GIT cuối mục Vòng sửa 2)
-BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
+             (9) tronNoi: nơi dựng bằng bảng chỉ bắt buộc khi có câu trả lời — hôm nay ctx.goi luôn trả object có status;
+             (10) W10 khoá theo (bảng, đường), không theo từng ham — đường hai ham cùng đọc (cam_on.so_tien, mon[].tien, hoa_don.mon[].gia_goc,
+                  don.hoa_don[loai=mon].phai, tong của luatTien): ham chết kiểu đó BAI2 không bắt, chỉ tầng nhanh (soát lần 3 R3);
+             (11) BAI2 không khoá phần ĐẤU NỐI thao tác sau bán ở don_co_dinh.js (D30 / D31 / D43): chỉ đột biến tay (VS-APP-GUI-LAI-*, VS-D43-NO-CON-LAI,
+                  VS-CHOT-BO-ORDER) — không nằm trong npm test;
+             (12) W15 / W15b khoá số phép so / bắt buộc / có điều kiện và từng điều kiện "?x"; đổi TÊN đại lượng của một đường bắt buộc (cùng số đếm) không bị
+                  W15 bắt — chỉ tầng nhanh (số mong khác);
+             (13) số cộng dồn sau bán (huỷ / hoàn / đổi cách) vẫn chọn tay — 2c; (14) trọng tài C1 / C5 / giảm hạng từng ly GIỮ như cũ → dòng P15 / P17 vẫn đỏ;
+             (15) tầng đầy đủ chỉ một hạt (7, 500 đơn); (16) nhánh song song §9.3 không đọc được (người gác chặn ls-remote / gh);
+             (17) 3 bài npm test cần git đủ lịch sử — đỏ ở kho nông; (18) so với origin/main không chạy được (người gác chặn fetch main) — so với 6a2063d^;
+             (19) cổng `cong.js chay` lần trước: lượt `npm test` trong cổng ra FAIL 4 (chạy riêng và lượt --day-du ra 3) — bài thứ tư không lặp lại, chưa biết bài nào.
+GIT:         eeb022e KHOP-TIEN-2: bằng chứng đỏ vòng sửa 4 (đột biến SỐNG trên 36fa434 / e229abf, BẮT trên HEAD); SỐ CA 109
+             5a5406f KHOP-TIEN-2: dot_bien.py — 3 đột biến vòng sửa 4 (gửi lại bỏ mã đơn, đổi điều kiện ?x, câu hỏng sai file) — 46
+             (hai commit cuối trước commit ghi hồ sơ này — mã cuối cùng ở dòng HEAD ĐÃ KIỂM)
+BÀI HỌC:     KHOÁ 7 · NGUYÊN TẮC 5 · BỎ 3 — chi tiết ở ## Bài học
 ```
 
 ## Bài học
@@ -245,6 +253,14 @@ BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài 
   nói)" trong khi soát nêu một lỗ (lần gửi hai không so số). Đề xuất vào `KHUON_LOI.md` K1 (ngoài Phạm vi).
 - Đề xuất quy trình (soát lần 1, ngoài Phạm vi): phiếu sau nào đổi câu trả lời orders / hoá đơn / App phải có `cong_cu/khop/bang_noi.js` trong Phạm vi —
   npm test sẽ đỏ với mọi trường mới ở 9 đơn W7.
+- **KHOÁ 6 — điều kiện "?x" viết tay từng lá (W15b + `VS-DOI-DIEU-KIEN`)** (soát lần 3 R7: đếm không thấy "?co_kh" → "?tra_tm") — đã làm.
+- **KHOÁ 7 — câu kết luận không tha trường hợp VẮNG** (soát lần 3 R4: `a.ma_don && b.ma_don && …` tha câu gửi lại thiếu mã) — D31 bắt buộc cùng mã đơn,
+  `VS-APP-GUI-LAI-BO-MA-DON` — đã làm.
+- **NGUYÊN TẮC 4 (K4 TU-CHAY-5, lặp):** tách / dời file → grep tên file cũ trong mọi câu HỎNG và chú thích; khoá bằng ca so ĐÚNG câu (W1 so cả
+  "(bang_noi.js)", `VS-CAU-HONG-SAI-FILE`). Ví dụ thật: vòng sửa 2 tách bảng mà câu HỎNG vẫn chỉ "(danh_sach_trang.js)".
+- **NGUYÊN TẮC 5 (K1, lần thứ ba trong một việc):** số trong báo cáo lấy bằng lệnh đếm (`dem_ten.js`: TEN 74 / gốc 35 → 39; NOI 29 nơi / 26 bảng),
+  không chép từ lời người soát ("28 bảng" vòng sửa 2 chép từ câu soát lần 2). Bài khoá "khai là đọc" theo đường không thấy ham chết (R3) → ghi
+  CHƯA KIỂM (10); đề xuất 2b: W10 theo từng ham (gỡ một ham → số đổi).
 - **BỎ 1** — 4 đột biến hồi quy LẠC vì câu in đổi: đã có ở K4 (TU-CHAY-5 "đổi tên phép → mẫu đột biến LẠC").
 - **BỎ 2** — người gác chặn `memory_list` (CC-LA), `git worktree`, `git fetch origin main`, heredoc + node (B-PHANTICH), `git -C`: luật đúng, làm cách khác.
 - **BỎ 3** — `ke_hoach` đếm 25 nơi, thực tế 27: một lần, đã ghi ở "Lệch so với kế hoạch".
@@ -472,3 +488,143 @@ Kết quả: **CỔNG ĐỎ** — nguyên các dòng ✗ / cảnh báo:
   `npm test` riêng ngay sau trên cùng HEAD, cây sạch → **PASS 244 · FAIL 3**, đúng ba bài nông như trên. Lượt `--day-du` của chính cổng, chạy sau (gồm mọi
   bài của `npm test`), cũng chỉ FAIL 3. → bài thứ tư không lặp lại được; **CHƯA KIỂM** bài nào (nghi một bài nhạy thời gian chạy ngay sau `npm ci`) — K3:
   không đếm là sạch, ghi để chat soát xem ở cổng PR.
+
+## Soát độc lập — lần 3 (HEAD e229abf, nguyên văn)
+```
+KHÔNG ĐẠT — chỉ còn lỗi NHẸ. Không lỗi nào đụng tiền / điểm / ví của máy chủ, không lộ thông tin, không ra ngoài Phạm vi, không chạm file Cấm. Theo LUAT §6.5 thì đủ điều kiện làm vòng sửa 4 ngay trong phiếu, không phải hỏi chủ quán.
+
+Đã kiểm lại trên HEAD e229abf (cây sạch), tự chạy, không lấy mẫu:
+- thu_KHOPTIEN2: 108 đạt · 0 hỏng.
+- thu_KHOPTIEN1: 106 đạt · 0 hỏng.
+- Tầng nhanh: 45 đơn · 15754 phép · 170 dòng. Không có dòng nào loại chưa xếp / chưa khai báo / thiếu số / thiếu nơi / chờ có số / nhiều lá.
+- Tầng đầy đủ `--so 500 --hat 7`: 500 đơn · 152344 phép · 1074 dòng.
+- `--chi D31`: 43 phép · 0 hỏng.
+- Đột biến 2a, chạy đủ 43: BẮT 43 · SỐNG 0 · LẠC 0. Đối chứng BAI2 108/0, NHANH 170.
+- Hồi quy, chạy đủ 103: BẮT 102 · chiều ngược ĐÚNG 1 · SỐNG 0.
+- `--liet-ke`: neo hỏng 0 ở cả hai bộ.
+- `git diff 6a2063d^ HEAD -- server/ client/ tu_chay/ cong_cu/gia_lap/ cong_cu/thu_KHOPTIEN1.js` rỗng.
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_KHOPTIEN2.js:187-195 (W15) — NHẸ · K3. Là khoá của bộ kiểm, không phải đường tiền của máy chủ.
+   - W15 chỉ đếm ba con số mỗi nơi, nên đổi điều kiện "?x" sang "?y" khác thì số đếm không đổi và W15 vẫn xanh.
+   - Đo trên bản sao tạm, đột biến R7 `bang_noi.js:133` `diem_du_kien: 'diem?co_kh'` → `'diem?tra_tm'` → BAI2 SỐNG.
+   - Có 14 lá "?x" như vậy: giỏ 1, chốt 1, cảm ơn 2, hoá đơn 5, tờ in 4, bill App 1.
+   - Riêng màn cảm ơn thì kín: R1 (`tien_mat_thu?tra_tm` → `?co_kh`) bị W7 bắt ở D05.
+   - Cùng khuôn với lỗi 3 lần 2 (M7): bỏ bắt buộc cho một nhóm đơn cũng là gỡ khỏi phần so.
+   - Sửa: W15 so BẰNG cả danh sách `khai(t)` viết tay, không chỉ đếm; thêm đột biến R7.
+2. cong_cu/khop/don_co_dinh.js:262 + :264 (D31) — NHẸ · K3 / K1. Không đụng tiền: tổng / còn lại vẫn được so.
+   - Chú thích ở :264 hứa lần gửi hai "phải cùng mã đơn".
+   - Phép ở :262 lại là `a.ma_don && b.ma_don && …`, nên câu thứ hai thiếu `ma_don` thì lọt.
+   - `ma_don` trong DAT_APP là `MA` (bỏ có chủ ý, `bang_noi.js:283`), nên vắng cũng im.
+   - Đo: R4 (traDon bỏ `ma_don` khi `trung`) → NHANH SỐNG. R5 (mã khác) → BẮT.
+   - Sửa: khi `kia.status === 200` thì bắt buộc `kia.ma_don === duoc.ma_don`.
+3. cong_cu/khop/danh_sach_trang.js:96, :100 — NHẸ · K4 (TU-CHAY-5: dời code → grep cả thông báo lỗi) / K1 (TU-CHAY-6: chú thích là khẳng định).
+   - Hai câu HỎNG "Trường chưa xếp …" và "Một đường nhiều lá …" vẫn ghi "(danh_sach_trang.js)". Sau khi tách, chỗ phải sửa là `bang_noi.js`, nên người đọc dòng ✗ bị dẫn sai file.
+   - Các chú thích cũ cùng khuôn:
+     - `so.js:34` ghi "danh_sach_trang.js và doc_noi.js gọi lại" laTraTm. Sai: chỗ gọi thật là `bang_noi.js:5`, `:247`.
+     - `so.js:19`, `doc_noi.js:3`, `don_co_dinh.js:10` vẫn nói bảng nằm ở `danh_sach_trang.js`.
+   - Đổi câu thông báo thì phải sửa luôn các ca W1 / W1b / W2 / W4 / W12 và mẫu đột biến đang dò chữ "(danh_sach_trang.js)".
+4. viec/KHOP-TIEN-2/trang_thai.md:54, :194 và :58, :196 — NHẸ · K1 (bổ sung 11.11: sau vòng sửa phải cập nhật lại MỌI số).
+   - Ghi "28 bảng" — thật là 26. Đo bằng `node -e`: 29 nơi, 26 bảng khác nhau (ba cặp dùng chung: CHOT, DON_GHI, DAT_APP).
+   - Ghi "40 đại lượng mới" — thật là 39 (so TEN với gốc b7e5a4f).
+5. viec/KHOP-TIEN-2/trang_thai.md:224 — NHẸ · K1 / CLAUDE.md §7.
+   - Mục GIT của báo cáo 7 mục ghi "xem dòng GIT cuối mục Vòng sửa 2", nhưng dòng đó không có (grep "GIT" chỉ ra :25, :224, :335).
+   - Vậy báo cáo thiếu nội dung `git log --oneline -2`.
+6. cong_cu/thu_KHOPTIEN2.js:248-270 (W10) — NHẸ · K3. Chú thích hứa quá điều làm được.
+   - W10 khoá theo (bảng, đường), không theo từng `ham`. Một `ham` thôi đọc một đường mà `ham` khác cũng đọc thì W10 không thấy.
+   - Đo: R3 (`bang_noi.js:251` vế CK trả hằng 0) → BAI2 SỐNG. Tầng nhanh có bắt: "D05 quầy · Chuyển khoản · màn khách cảm ơn 0đ".
+   - Các đường dùng chung: `cam_on.so_tien`, `mon[].tien`, `hoa_don.mon[].gia_goc`, `don.hoa_don[loai=mon].phai`, dòng `tong` của luatTien.
+   - Câu "ham khai trường mà không dùng = hỏng" ở :249 không đúng với các đường này. Ít nhất phải ghi CHƯA KIỂM.
+7. Báo cáo, mục CHƯA KIỂM (:211-223) — NHẸ.
+   - Thiếu ba lỗ còn lại ở trên (R7, R4, R3).
+   - Thêm một chỗ: bài thử BAI2 KHÔNG khoá phần đấu nối D31 (`don_co_dinh.js:266-268`). Chỉ thêm tên nơi vào NOI mà không đấu thì BAI2 vẫn xanh đủ (W8 / W1 / W2 / W15 chỉ đọc bảng).
+   - Khoá thật là `VS-APP-GUI-LAI-LECH`, chạy tay ngoài npm test. Mình đã đo: SỐNG trên h2 (36fa434), BẮT trên HEAD.
+   - Việc này chưa ghi ở `bang_chung_do.txt`.
+
+LỖI LẦN 2 — kiểm từng cái:
+- Lỗi 1 (số cũ + CHƯA KIỂM thiếu 4 điều): sửa được phần lớn.
+  - Đã có trong CHƯA KIỂM: (4) SUY, (5) lap_lai, (6) hoan_ck, (7) K5-NULL.
+  - Chú thích đăng ký `kiem_tra_truoc_khi_giao.js:1147` đã bỏ số đếm.
+  - Còn sót số sai: "28 bảng", "40 đại lượng", mục GIT (lỗi 4, 5 ở trên).
+- Lỗi 2 (vế CK màn cảm ơn): sửa đúng.
+  - `bang_noi.js:250-251` + `so.js:56-57`; W9 năm ca tính tay ở `thu_KHOPTIEN2.js:205-210`.
+  - Tự chạy: VS-CAM-ON-BO-SO-TIEN-CK BẮT (D05, ck_tay); VS-TRA-CK-LUON-0 và VS-TRA-TM-LUON-0 BẮT (W9).
+  - Mình thêm R8 (chỉ payos bỏ so_tien) → BẮT "D06 quầy · Thiếu số · màn khách cảm ơn: Chuyển khoản". Vế QR cũng kín.
+  - R6 (thêm payos vào CACH_TM) → W14 bắt.
+- Lỗi 3 (W15 bắt buộc → "?"): sửa đúng phần đã nêu. VS-BAT-BUOC-THANH-HOI BẮT. Còn lỗ đổi "?x" → "?y" (lỗi 1 ở trên).
+- Lỗi 4 (D31 lần gửi hai): sửa đúng.
+  - `don_co_dinh.js:263-268` quét lần gửi hai bằng DAT_APP dưới tên nơi "đặt đơn App (gửi lại)" (`bang_noi.js:337`).
+  - VS-APP-GUI-LAI-LECH BẮT ("đặt đơn App (gửi lại) 98.250đ · trọng tài 97.250đ"); trên h2 SỐNG.
+  - Còn lỗ `ma_don` vắng (lỗi 2 ở trên).
+- Lỗi 5 (vị từ hai chỗ, `cach_man` gán hai lần, `he_so_ma` chết, chú thích): sửa đúng.
+  - `so.js:35-36` CACH_TM / laTraTm; `doc_noi.js:12` dùng lại; `doc_noi.js:70` chỉ còn gán ở `chay.js:100`; `m.he_so_ma` đã bỏ.
+  - Chú thích mới ở `so.js:34` lại ghi sai file (lỗi 3 ở trên).
+- Lỗi 6 (tách file): làm đúng.
+  - `bang_noi.js` 340 dòng là bảng; `danh_sach_trang.js` 161 dòng là bộ máy.
+  - Neo đột biến dời sang BN cho 6 đột biến (`dot_bien.py:83-89, :119, :122, :126`). Bốn neo còn ở DS (`:80-82, :128`) đúng vì code vẫn ở đó. Hồi quy `VS-DIEM-TO-BO-MUC` đổi DN→BN (`dot_bien.py:135`).
+  - `--liet-ke` neo hỏng 0; chạy lại đủ 43 + 103 xác nhận.
+  - Thông báo lỗi chưa dời theo (lỗi 3 ở trên).
+- Lỗi 7 (`phan_tram: SUY` lệch kế hoạch chưa ghi): đã ghi ở mục Lệch (`trang_thai.md:82-85`) và CHƯA KIỂM (4).
+
+NGHI NGỜ:
+- `tronNoi` (`doc_noi.js:44-46`): câu trả lời null thì nơi đó im. Đã ghi CHƯA KIỂM (9); vô hại chừng nào `ctx.goi` còn luôn trả object.
+- D31 gán nhãn theo vị trí: `[duoc, kia] = a.ma_don ? [a, b] : [b, a]` (`don_co_dinh.js:265`), không theo cờ `trung`. Hai câu cùng bảng, cùng số mong nên không ảnh hưởng phép so, nhưng dòng ✗ có thể gắn tên "gửi lại" cho câu tạo đơn. Đối chứng hai lần ra bằng nhau, nên hôm nay vẫn tất định.
+- Nhánh 503 DANG_XU_LY của D31 chưa từng chạy thật (đi qua bảng "bị từ chối"); mình chỉ đọc code ở `donApp.js:362`.
+- Cổng FAIL 4 không lặp lại (CHƯA KIỂM 16): mình không chạy `npm test` trọn bộ.
+
+NGHIỆM THU: 6/6 mục có bằng chứng · mục thiếu: không. A2 còn lỗ nhỏ (R7).
+- A1 — thêm trường giả ở từng nơi → HỎNG đúng câu:
+  - W1 × 29 (`thu_KHOPTIEN2.js:101-106`), W1b × 4 (`:108-115`), W12 (`:168-171`).
+  - VS-THEM-TRUONG-MOI-JSON đủ 22 mẫu, VS-THEM-KHOA-TO-IN, VS-THEM-COT-CAY-TO-IN, VS-THEM-LOAI-THANH-TOAN: tự chạy, BẮT.
+- A2 — gỡ trường đang đọc → HỎNG:
+  - W2 × 29 (`:118-126`), W15 (`:187-195`), BV-TRANG-TAT, VS-DOC-THANH-BO, VS-BAT-BUOC-THANH-HOI, VS-TRANG-HAM-BO-TRUONG: BẮT.
+  - Lỗ: đổi "?x" → "?y" (R7 SỐNG).
+- B1 — 7 đột biến người soát + 11 trường C6 + L4, có đột biến BẮT và đối chứng:
+  - `dot_bien.py:41-69`, 20 đột biến máy chủ BẮT 20. L4: W3 (`:129-136`) + VS-KHAI-BAO-TEN-LA BẮT.
+  - Đối chứng BAI2 108/0, NHANH 170.
+- B2 — tầng nhanh chỉ đỏ ở lệch thật đã xếp:
+  - 170 dòng, 0 dòng loại cấu trúc; W7 (`:238-243`) xanh.
+  - Tầng đầy đủ 1074 khớp số đã ghi. Việc xếp từng dòng vào P-số thì mình tin theo bảng của máy, không tự xếp lại 170 dòng.
+- B3 — K5 không báo oan:
+  - W7, các ca K5 (`:223-228`), VS-K5-HOI-THANH-BAT-BUOC và VS-K5-NULL-KHONG-LA-0 BẮT.
+  - Luồng hợp lệ đi qua điều kiện mới, đều 0 dòng thiếu: CK tay (D05), QR (D06, D11, D25), trả đủ tài khoản (D07), tiền mặt vãng lai / có khách (D01, D02, D03), POST thẳng; D31 gửi lại 200 → 0 hỏng.
+- C — không đổi server/ client/: rỗng so với 6a2063d^. So với origin/main thì không có ref cục bộ (đã ghi CHƯA KIỂM 15).
+
+Các câu soát còn lại:
+- Câu 1 (K3): bài chạy trên gốc b7e5a4f thì đỏ ("chưa có danh_sach_trang.js"); trên h2 thì W8 đỏ rồi sập. W8 là phép kiểm sự có mặt — chỉ thêm tên (marker) là BAI2 xanh. Hành vi D31 chỉ được chứng minh bằng đột biến (SỐNG trên h2 → BẮT trên HEAD, mình đã đo).
+- Câu 5 (đường tiền) và câu 6 (P1): không sửa server/ hay client/src/, nên không có trường tiền nào tin client và không cần build lại `dist`.
+- Câu 8 (đơn giản):
+  - Thông báo lỗi và chú thích chỉ sai file (lỗi 3).
+  - `CACH_CO_CHOT = [...CACH_TM, 'ck_tay']` (`doc_noi.js:12`) gộp hai nghĩa khác nhau ("tiền mặt ở màn cảm ơn" và "có câu chốt"); W14 có khoá (R6 bị bắt) nên chấp nhận được.
+  - Đây là bộ kiểm, không có tính năng tiền mới, nên không cần quy tắc đối soát.
+
+CHƯA SOÁT ĐƯỢC:
+- So với origin/main và các nhánh viec/* song song (§9.3): không có ref cục bộ, người gác chặn fetch.
+- Không chạy `npm test` trọn bộ (3 bài cần lịch sử git đầy đủ + bài thứ tư của cổng không lặp lại).
+- Không xếp lại từng dòng trong 170 / 1074 dòng lệch vào P-số; chỉ so được tổng số và loại dòng.
+- Nhánh lap_lai của D30 và nhánh 503 của D31 chạy thật.
+- Tầng đầy đủ chỉ một hạt (7).
+
+BÀI HỌC:
+- KHOÁ: W15 so BẰNG cả danh sách khai viết tay (tên + điều kiện), không đếm. Đếm thì bỏ sót đổi "?x" → "?y" (R7).
+- KHOÁ: D31 khi gửi lại trả 200 thì bắt buộc cùng `ma_don`, vắng = hỏng. Câu kết luận của phép không được tha trường hợp vắng (K3 "khoá vắng").
+- KHOÁ / NGUYÊN TẮC: bài khoá kiểu "khai là đọc" phải theo từng `ham`, không theo đường. Đường dùng chung che mất `ham` chết (R3); không làm được thì ghi CHƯA KIỂM.
+- NGUYÊN TẮC (K4 TU-CHAY-5, lặp lại): tách hay dời file thì grep tên file cũ trong mọi câu thông báo HỎNG lẫn chú thích. Lần này `danh_sach_trang.js:96/:100` và `so.js:34` còn trỏ file cũ.
+- NGUYÊN TẮC (K1, lần thứ ba trong một việc): số trong báo cáo nên lấy bằng lệnh đếm (`node -e` đếm NOI / TEN) chứ không chép từ lời người soát. "28 bảng" là chép từ câu của người soát lần 2.
+- Quy trình: sửa nhánh song song chỉ có ở tầng nhanh (D30 / D31 / D43) thì ghi vào `bang_chung_do.txt` cả kết quả đột biến SỐNG trên HEAD trước vòng sửa. BAI2 không khoá phần đấu nối, nên đó là bằng chứng đỏ duy nhất.
+```
+
+## Vòng sửa 4 (theo soát lần 3 — chỉ lỗi NHẸ, LUAT §6.5: chat soát thay, không gọi soát nữa)
+| Lỗi soát nêu | Sửa | Khoá |
+|---|---|---|
+| 1 W15 chỉ đếm — "?x" → "?y" lọt (R7) | W15b: danh sách điều kiện "?x" của từng nơi viết tay (14 lá ở 7 nơi), so BẰNG | `VS-DOI-DIEU-KIEN` (= R7): SỐNG trên e229abf → BẮT "✗ W15b …" |
+| 2 D31 phép mã đơn tha câu vắng (R4) | lần gửi lại trả 200 → bắt buộc `kia.ma_don === duoc.ma_don`; vắng → "✗ D31 · lần gửi lại trả 200 mà mã đơn (vắng) ≠ …" | `VS-APP-GUI-LAI-BO-MA-DON` (= R4): SỐNG trên e229abf → BẮT |
+| 3 câu HỎNG + 4 chú thích còn trỏ `danh_sach_trang.js` | hai câu HỎNG → "(bang_noi.js)"; chú thích so.js ×2, doc_noi.js, don_co_dinh.js, đầu bài thử; W1 / W1b / W2 / W4 / W12 so câu mới | `VS-CAU-HONG-SAI-FILE` (đưa lại câu cũ → W1 đỏ đúng câu) |
+| 4 "28 bảng", "40 đại lượng" | đếm bằng lệnh (`dem_ten.js` nháp): 29 nơi / 26 bảng; TEN 74 − gốc 35 = 39 — sửa ở Đã làm và báo cáo | — |
+| 5 mục GIT trống | ghi `git log --oneline -2` thật | — |
+| 6 W10 chú thích hứa quá (R3) | chú thích W10 ghi rõ giới hạn (theo đường, không theo ham) + liệt kê đường dùng chung | CHƯA KIỂM (10) |
+| 7 CHƯA KIỂM thiếu R7 / R4 / R3 + BAI2 không khoá đấu nối D31 | thêm (10) R3, (11) đấu nối D30 / D31 / D43 chỉ khoá bằng đột biến tay, (12) đổi tên đại lượng bắt buộc; R7 / R4 đã khoá; ghi bằng chứng đột biến SỐNG trên 36fa434 / e229abf vào `bang_chung_do.txt` | — |
+
+Kết quả sau vòng sửa 4: `thu_KHOPTIEN2.js` **109 đạt · 0 hỏng** (SỐ CA 109; trên gốc b7e5a4f 0 / 1); `thu_KHOPTIEN1.js` 106 / 0; đột biến 2a **46 · BẮT 46 ·
+SỐNG 0 · HỎNG 0 · LẠC 0** (đối chứng BAI2 109/0, NHANH 45 đơn · 15754 phép · 170 dòng); hồi quy **103 đột biến KHOP-TIEN-1 BẮT 102 · SỐNG 0 · HỎNG 0 · LẠC 0 · chiều ngược ĐÚNG 1 (đối chứng BAI1 106/0, NHANH 170, DAY 500 đơn · 152344 phép · 1074 dòng)**.
+SOÁT LẦN CUỐI: chat soát thay
