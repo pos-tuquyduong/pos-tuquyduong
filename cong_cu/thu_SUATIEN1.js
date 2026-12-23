@@ -438,8 +438,9 @@ async function main() {
       Number(h4.bg.body?.tong) === 37200 && Number(h4.o?.total) === 37200 && Number(h4.o?.tier_discount) === 2800,
       `${J(h4.bg.body?.tong)} ${J(h4.o?.total ?? h4.c?.body ?? h4.dv?.body ?? h4.dv)}`);
     // LUAT §9.4 — phiên QR tạo TRƯỚC khi triển khai (tổng tính theo công thức cũ), chốt SAU. Dựng bằng cách ghi lại tổng cũ vào dòng phiên.
-    // F7 (K5): lệch ≤ 1đ → cổng orders.js chấp nhận → đơn ghi số MỚI. F6: lệch 2đ → bị từ chối, phiên 'loi', KHÔNG đơn (tiền về sau đó: thanh-toan.js
-    // xuLyTienVe đưa vào ví khách / "chưa khớp" — đường có sẵn); ghi lại hành vi thật, cách xử lý chờ chủ quán (trang_thai ## Câu hỏi).
+    // F7 (K5): lệch ≤ 1đ → cổng orders.js chấp nhận → đơn tổng MỚI (cột tiền mặt giữ số phiên cũ, lệch 1đ). F6: lệch 2đ → bị từ chối, phiên 'loi',
+    // KHÔNG đơn. Tiền QR về sau đó (thanh-toan.js xuLyTienVe, không ca chạy ở đây): phiên QUẦY → "chưa khớp" ở Đối soát (KHÔNG vào ví, dù có SĐT);
+    // phiên App có SĐT → vào ví. Ghi lại hành vi thật, cách xử lý chờ chủ quán (trang_thai ## Câu hỏi Q8).
     const phienCu = async (don, tongCu) => {
       luc('10:00');
       const p = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don }, 'thu_st'));
