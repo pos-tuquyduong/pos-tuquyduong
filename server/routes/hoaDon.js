@@ -132,7 +132,9 @@ async function dungHoaDon(o) {
   const nenHang = (m) => so(m.gia_ct ?? m.dot_unit_price ?? m.unit_price);   // CT-1b: đơn chương trình — % hạng tính trên giá chương trình
   const phanTramDong = items.filter((m) => m.dong_cha_id == null && m.tier_unit_price != null && so(m.tier_unit_price) < nenHang(m)).map((m) => Math.round((nenHang(m) - so(m.tier_unit_price)) * 100 / nenHang(m)));
   const phanTramHang = phanTramDong.length && phanTramDong.every((p) => p === phanTramDong[0]) ? phanTramDong[0] : null;
-  const { giamHang, giamFlash, giamMa } = tinhGiam(o);
+  const { giamHang, giamFlash, giamMa, giamCt } = tinhGiam(o);
+  // CT-1b: đơn chương trình — chữ LÚC BÁN đọc từ sổ pos_don_ct (đổi tên / xoá chương trình sau không đổi bill in lại). Đơn thường: không có khối này.
+  const dct = await queryOne('SELECT ten_ct, ten_nguoi, giay_to, mien_so_mon, giam_pt, nv, tien_mien, tien_giam, tich_diem FROM pos_don_ct WHERE order_id = ?', [o.id]);
   // VOUCHER-2: từng voucher món của đơn (grant đã tiêu) + giảm phí giao (giam_ship; cột shipping_fee là phần khách trả) — CHỈ THÊM để xem.
   // giam_ma / phi_giao GIỮ nghĩa cũ (giam_ma gồm voucher, phi_giao = phần khách trả); tờ (client/src/utils/hoaDon.js) tách dòng voucher + phí giao gốc (Q14).
   // Voucher ở ô mã (discount_code — đơn kiểu cũ) giữ nguyên trong giảm mã như trước, không tách dòng.
@@ -150,7 +152,7 @@ async function dungHoaDon(o) {
   // loaiDonTichDiem (không Giờ vàng / Flash). Đơn không SĐT vẫn in (điểm nhận qua mã bill). Đơn nạp / gift / sàn: dòng không mang hệ số > 1
   // (tich_diem NULL / 0) nên không cần cờ riêng.
   // Giới hạn: công tắc đọc LÚC IN — chủ quán tắt tích điểm thì tờ in lại của đơn cũ không còn nhãn (chữ in, không đổi điểm đã cộng).
-  const inHeSo = tienMoiDiem(st) != null && loaiDonTichDiem({ flash: so(o.flash_discount) });
+  const inHeSo = tienMoiDiem(st) != null && loaiDonTichDiem({ flash: so(o.flash_discount) }) && !(dct && !so(dct.tich_diem));   // CT-1b: chương trình tắt điểm → không nhãn ×k
 
   return {
     quan: { ten: st.store_name || '', dia_chi: st.store_address || '', sdt: st.store_phone || '' },
@@ -172,11 +174,12 @@ async function dungHoaDon(o) {
         ...(cha >= 0 ? { topping_cua: cha, so_phan: Math.round(sl / Math.max(1, so(items[cha].quantity))) } : {}),
         // DIEM-HESO-3: hệ số áp dụng (đã gồm đợt) — đúng số ghi ở tich_diem; dòng 0đ (lấy từ gói — cột from_package không lưu) không sinh điểm → không nhãn
         ...(inHeSo && goc > 0 && heSoDong(m) > 1 ? { he_so_diem: heSoDong(m) } : {}),
+        ...(m.gia_ct != null ? { gia_ct: so(m.gia_ct), ct_phan: m.ct_phan } : {}),   // CT-1b: giá + phần chương trình của dòng (vẽ ở CT-1b2)
       };
     }),
     tien: { gia_goc: gocTong, ...(dot.length ? { dot } : {}), giam_hang: giamHang, giam_flash: giamFlash, giam_ma: giamMa, ma_giam: o.discount_code || null,   // GIAM-DOT-1: dot[] chỉ khi có
       // VOUCHER-2: hai trường mới CHỈ có khi đơn dùng voucher / voucher ship — đơn không voucher giữ y bố cục cũ (K5).
-      ...(vouchers.length ? { vouchers } : {}), phi_giao: phiGiao, ...(giamShip ? { giam_ship: giamShip } : {}), tong: tongDon },
+      ...(vouchers.length ? { vouchers } : {}), phi_giao: phiGiao, ...(giamShip ? { giam_ship: giamShip } : {}), ...(dct ? { giam_ct: giamCt } : {}), tong: tongDon },
     thanh_toan: dungThanhToan(o, dk),
     khach_dua: o.payment_method === 'cash' ? so(o.cash_received) : 0,
     tra_lai: o.payment_method === 'cash' ? so(o.change_amount) : 0,
@@ -186,6 +189,8 @@ async function dungHoaDon(o) {
     giao: await giaoTrenHoaDon(o.id),   // GIAO-1: đơn giao → dòng "GIAO HÀNG: <địa chỉ>"; không giao → null
     ...(dk ? { kenh: khoiKenh(dk, items) } : {}),
     ...(lamTron ? { lam_tron: lamTron } : {}),
+    ...(dct ? { chuong_trinh: { ten: dct.ten_ct, ten_nguoi: dct.ten_nguoi, giay_to: dct.giay_to, nv: dct.nv, so_mien: so(dct.mien_so_mon), pt: so(dct.giam_pt),
+      tien_mien: so(dct.tien_mien), tien_giam: so(dct.tien_giam), giam: giamCt } } : {}),
   };
 }
 
