@@ -44,7 +44,8 @@ const MA = ['qt_thong_bao', 'qt_may_in', 'qt_giao_viec', 'qt_khoi_phuc', 'qt_tai
 const CONG = ['CHI_CHU_QUAN', 'KHONG_CO_QUYEN', 'PERMISSION_DENIED', 'ROLE_NOT_ALLOWED'];   // 403 của cổng vai / quyền
 const LOI_PIN = ['PIN_CHU_QUAN_SAI', 'CHUA_CO_PIN_CHU_QUAN', 'PIN_DUYET_SAI', 'CAN_DAT_PIN_DUYET', 'CAN_PIN_CHU_QUAN', 'PIN_CHU_QUAN_KHOA', 'QUA_NHIEU_LAN', 'MAT_KHAU_SAI'];
 const biCong = (r) => r.status === 403 && CONG.includes(r.j.code);
-const qua = (r) => r.status !== 401 && r.status !== 403 && r.status !== 404 && !LOI_PIN.includes(r.j.code) && !(r.status >= 500);
+// qua cổng: không 401 / 403, không 404 TRẦN (cửa không có — 404 có mã là lỗi dữ liệu sau cổng), không lỗi PIN, không 5xx
+const qua = (r) => r.status !== 401 && r.status !== 403 && !(r.status === 404 && !r.j.code) && !LOI_PIN.includes(r.j.code) && !(r.status >= 500);
 const PIN_CHU = '2468';
 
 async function main() {
@@ -259,8 +260,8 @@ async function main() {
     ['qt_thong_bao', 'gửi thử thông báo', 'POST', '/api/pos/thong-bao/gui-thu', () => ({})],
     ['qt_thong_bao', 'Cài đặt tbkm_*', 'PUT', '/api/pos/settings', () => S({ tbkm_toi_da_ngay: '3' })],
     ['qt_may_in', 'xem trạm in', 'GET', '/api/pos/in/tram'],
-    ['qt_may_in', 'bộ cài trạm in', 'GET', '/api/pos/in/bo-cai'],
     ['qt_may_in', 'tạo khoá trạm (PIN)', 'POST', '/api/pos/in/tram/khoa', (p) => ({ pin: p })],
+    ['qt_may_in', 'thu hồi khoá trạm (PIN)', 'POST', '/api/pos/in/tram/khoa/thu-hoi', (p) => ({ pin: p })],
     ['qt_giao_viec', 'lưu Cài đặt việc (PIN)', 'PUT', '/api/pos/viec/cai-dat', (p) => ({ cai_dat: { in_gift: { het_han_phut: 30 } }, pin: p })],
     ['qt_khoi_phuc', 'dựng yêu cầu khôi phục', 'GET', '/api/pos/nhat-ky-cai-dat/999999/khoi-phuc'],
     ['qt_khoi_phuc', 'khôi phục ở cửa Cài đặt (PIN)', 'PUT', '/api/pos/settings', (p) => ({ settings: {}, khoi_phuc_tu: 999999, pin: p })],
@@ -357,9 +358,9 @@ async function main() {
     // N2: trao có hiệu lực ngay, cùng vé
     await datQ(id.qa, []);
     const v = await ve(id.qa);
-    const r1 = await goi('GET', '/api/pos/in/bo-cai', v);
+    const r1 = await goi('GET', '/api/pos/in/tram', v);
     await trao(id.chu, id.qa, 'qt_may_in', true);
-    const r2 = await goi('GET', '/api/pos/in/bo-cai', v);
+    const r2 = await goi('GET', '/api/pos/in/tram', v);
     ca('D-N2 trao giữa phiên: cùng vé, trước 403 → sau khi trao 200 (không đăng nhập lại)', biCong(r1) && r2.status === 200, [tt(r1), tt(r2)]);
   }
 
@@ -377,7 +378,8 @@ async function main() {
       ['đặt lại PIN duyệt người khác', 'DELETE', `/api/pos/users/${id.qb}/pin-duyet`],
       ['Cài đặt kho (Q6 — không trao được)', 'PUT', '/api/pos/settings', S({ kho_xuat_can_duyet: '1' })],
       ['bắt buộc đồng ý chính sách', 'PUT', '/api/pos/settings', S({ [R('utils/dongY.js').KHOA_BAT_BUOC]: '1' })],
-      ['tải sao lưu', 'GET', '/api/pos/backup/export'],
+      ['tải sao lưu', 'GET', '/api/pos/backup/export-all'],
+      ['tải một bảng sao lưu', 'GET', '/api/pos/backup/export/pos_users'],
     ];
     for (const [ten, method, duong, than] of E) {
       const r = await goi(method, duong, v, than);
@@ -450,7 +452,7 @@ async function main() {
     ca('G1 GET /viec/nguoi-duyet?loai=in_gift: chủ quán đứng đầu, có quản lý duyệt được; không có người xin; không lộ trường khác (username, ten, role)',
       ds.status === 200 && Array.isArray(ds.j.data) && ds.j.data[0]?.role === 'owner' && ds.j.data.some((n) => n.username === 'qa')
         && !ds.j.data.some((n) => n.username === 'nvxin') && ds.j.data.every((n) => JSON.stringify(Object.keys(n).sort()) === '["role","ten","username"]'), tt(ds));
-    const x = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin), { gift_id: t1, ly_do_ma: 'khach_mat', nguoi_duyet: 'qa' });
+    const x = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin), { gift_id: t1, ly_do_ma: 'mat_phieu', nguoi_duyet: 'qa' });
     const yid = x.j.yeu_cau?.id;
     const y = yid ? await mot('SELECT nguoi_duyet_chon FROM pos_yeu_cau WHERE id = ?', [yid]) : null;
     ca('G2 nhân viên xin in chọn qa → 200, yêu cầu ghi nguoi_duyet_chon = qa', x.status === 200 && y?.nguoi_duyet_chon === 'qa', [tt(x), y]);
@@ -462,10 +464,10 @@ async function main() {
     const db1 = await goi('POST', `/api/pos/viec/yeu-cau/${yid}/duyet`, await ve(id.qb), { pin_duyet: PIN_QB });
     ca('G4 qb gọi thẳng duyệt thẻ gửi qa → 403 NGUOI_DUYET_KHAC', db1.status === 403 && db1.j.code === 'NGUOI_DUYET_KHAC', tt(db1));
     const t2 = await taoThe('THU2234567890');
-    const sai = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin), { gift_id: t2, ly_do_ma: 'khach_mat', nguoi_duyet: 'nv' });
+    const sai = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin), { gift_id: t2, ly_do_ma: 'mat_phieu', nguoi_duyet: 'nv' });
     ca('G5 chọn người không duyệt được (nhân viên) → 400 NGUOI_DUYET_SAI, không ghi', sai.status === 400 && sai.j.code === 'NGUOI_DUYET_SAI'
       && !(await mot("SELECT id FROM pos_yeu_cau WHERE loai = 'in_gift' AND doi_tuong_id = ?", [t2])), tt(sai));
-    const md = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin), { gift_id: t2, ly_do_ma: 'khach_mat' });
+    const md = await goi('POST', '/api/pos/viec/yeu-cau', await ve(id.nvxin), { gift_id: t2, ly_do_ma: 'mat_phieu' });
     const y2 = md.j.yeu_cau?.id ? await mot('SELECT nguoi_duyet_chon FROM pos_yeu_cau WHERE id = ?', [md.j.yeu_cau.id]) : null;
     const chuDau = (await V.nguoiDuyetChon(db, 'in_gift', 'nvxin'))[0]?.username;
     ca('G6 không chọn (tab quầy cũ) → mặc định chủ quán đứng đầu danh sách (không gửi tất cả)', md.status === 200 && y2?.nguoi_duyet_chon && y2.nguoi_duyet_chon === chuDau,
