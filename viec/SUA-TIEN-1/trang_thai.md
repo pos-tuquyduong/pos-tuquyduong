@@ -340,3 +340,10 @@ Truy nguyên trước (K2) rồi mới sửa — đọc lại code từng chỗ:
 | orders P10 hạn mã | VS-P10-LUON-TAOLUC | F3b |
 | orders P10 hạng | VS-P10-HANG-KHONG-DU-PHONG | B1 |
 | orders C5 | VS-C5-BO-KHONGQUA | G6 |
+
+### Kiểm sau vòng sửa 1
+- `python3 viec/SUA-TIEN-1/dot_bien.py` → **TỔNG 28 đột biến · BẮT 28 · SỐNG 0 · HỎNG 0 · LẠC 0** (đối chứng SUATIEN1 52/0, BH3 38/0).
+- Bài mới: gốc b8127678 17 đạt · 35 hỏng → đã vá **52 đạt · 0 hỏng** (`bang_chung_do.txt`, `SỐ CA thu_SUATIEN1.js: 52`).
+- `npm test -- --day-du`: **PASS 253 · FAIL 0 · CẢNH BÁO 2** (hai cảnh báo có từ trước, file không đụng). `thu_HOPDONG_KH.js` 225/0.
+- KHOP tầng nhanh `node cong_cu/khop/chay.js` (đo lại máy, HEAD 903349e9): **132 chỗ hỏng** (gốc 80). Chỗ lệch mới đều nhóm giảm hạng theo LY / mã trên dòng hạng
+  (trọng tài `cong_cu/khop/trong_tai.js` còn theo DÒNG — Cấm sửa, Phát hiện cho KHOP-TIEN-2); hết lệch: Tiền mặt thu (P2), Ưu đãi đợt D10 / D22 (C1), Điểm cộng D25 (C5).
