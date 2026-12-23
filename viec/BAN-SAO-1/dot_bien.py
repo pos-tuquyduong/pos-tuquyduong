@@ -12,13 +12,14 @@ Hai nhóm:
 Bản chép: server/ + cong_cu/ + client/dist chép THẬT (chỉ node_modules nối symlink), mỗi chuỗi thay khớp ĐÚNG số lần ghi sẵn (K3), đích ghi nằm trong
 thư mục tạm (K5). Không đụng server/ thật, data/, Turso.
 """
-import json, os, re, shutil, subprocess, sys, tempfile
+import glob, json, os, re, shutil, subprocess, sys, tempfile
 
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 KH, QY, DG = 'cong_cu/ban_sao/khoa.js', 'cong_cu/ban_sao/quay.js', 'cong_cu/ban_sao/dung.js'
 MK, DH, LT = 'server/utils/manKhach.js', 'server/utils/dongHoaDon.js', 'server/utils/lamTron.js'
 DA, RP = 'server/utils/donApp.js', 'server/routes/reports.js'
+BD = 'client/dist/assets/index-*.js'   # bản dựng quầy: tên có mã băm → tìm đúng MỘT tệp lúc chạy (tep())
 BAI, KB = 'BAI', 'KB'
 CHOT_VI = ("      const c = await chotPhien(await docPhien(phienId), 'tai_khoan', { nguoi: NGUOI });\n"
            "      if ((await docPhien(phienId)).trang_thai !== 'da_thu') return chuanLoi(c.status === 200 ? { status: 500, body: {} } : c);\n")
@@ -36,7 +37,11 @@ DOT_BIEN = [
   ('DB-BILL-APP-DONG', [(DH, 'for (const d of to.tien) ds.push(dong(d.khoa, d.ten, d.tien, { dam: d.dam }));',
                          'for (const [i, d] of to.tien.entries()) ds.push(dong(d.khoa, d.ten, (to.tien[i + 1] || d).tien, { dam: d.dam }));', 1)],
    KB, '18_app_qua_cua_kh', r'bill trong App'),
-  ('DB-LAM-TRON', [(LT, 'if (le <= NGUONG_TRON_XUONG)', 'if (le < NGUONG_TRON_XUONG)', 1)], KB, '10_quay_cach_tra', r'✗ Q1 .*· (Làm tròn|Tiền mặt thu|Thanh toán \(sau làm tròn\)) · '),
+  # làm tròn: quầy có bản RIÊNG của luật (client/src/pages/BanHang/tinh.js) — sai một bên thì máy chủ tự từ chối ("Giá hoặc số dư vừa thay đổi"), trọng tài
+  # không được thử. Đột biến sai ĐỒNG BỘ hai bên (vãng lai luôn tròn LÊN): Q1 lẻ đúng 500đ phải tròn xuống → số lệch trọng tài.
+  ('DB-LAM-TRON', [(LT, 'if (le <= NGUONG_TRON_XUONG) return { lam_tron: -le, trang_thai: null };',
+                    'if (le <= NGUONG_TRON_XUONG) return { lam_tron: DON_VI_LAM_TRON - le, trang_thai: null };', 1),
+                   (BD, '{lam_tron:-', '{lam_tron:1e3-', 1)], KB, '10_quay_cach_tra', r'✗ Q1 .*· (Làm tròn|Tiền mặt thu|Thanh toán \(sau làm tròn\)) · '),
   ('DB-APP-KHONG-RA-DON', [(DA, CHOT_VI, '', 1)], KB, '18_app_qua_cua_kh', r'✗ A2 App · đã trả mà không có đơn'),
   ('DB-BAO-CAO-NGAY', [(RP, "as cancelled_orders,\n        SUM(CASE WHEN ${DT} THEN total ELSE 0 END)", "as cancelled_orders,\n        SUM(CASE WHEN ${DT} THEN total + 1 ELSE 0 END)", 1)],
    KB, 'mot_ngay', r'(D45 cả ngày|báo cáo ngày)'),
@@ -44,11 +49,19 @@ DOT_BIEN = [
 HAN = {BAI: 300, KB: 900}
 
 
+def tep(goc, f):
+  """Đường dẫn có '*' (bản dựng có mã băm) → đúng MỘT tệp, không thì ném (neo hỏng phải lộ, không lặng lẽ bỏ qua)."""
+  if '*' not in f: return f
+  ds = glob.glob(os.path.join(goc, f))
+  if len(ds) != 1: raise FileNotFoundError(f'{f}: khớp {len(ds)} tệp, cần 1')
+  return os.path.relpath(ds[0], goc)
+
+
 def kiem_neo():
   loi = []
   for t, thay, *_ in DOT_BIEN:
     for f, goc, _moi, n in thay:
-      c = open(os.path.join(GOC, f), encoding='utf-8').read().count(goc)
+      c = open(os.path.join(GOC, tep(GOC, f)), encoding='utf-8').read().count(goc)
       if c != n: loi.append(f'{t}: {f} khớp {c} lần, cần {n}')
   return loi
 
@@ -66,7 +79,7 @@ def ban_chep(thay):
   os.makedirs(os.path.join(tmp, 'tu_chay'))
   shutil.copy(os.path.join(GOC, 'tu_chay', 'cau_hinh.json'), os.path.join(tmp, 'tu_chay', 'cau_hinh.json'))   # A1 của giả lập đọc tên miền thật
   for f, goc, moi, n in thay:
-    p = os.path.join(tmp, f)
+    p = os.path.join(tmp, tep(tmp, f))
     if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
       return tmp, f'{f}: đích ghi nằm NGOÀI thư mục tạm'   # K5
     s = open(p, encoding='utf-8').read()
