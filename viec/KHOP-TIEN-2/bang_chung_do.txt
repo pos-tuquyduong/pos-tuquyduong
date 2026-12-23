@@ -41,6 +41,17 @@ Vòng sửa 2 (soát lần 2): bài thử bản cuối chạy lại
       VS-BAT-BUOC-THANH-HOI → ✗ W15 … — ra ["trả lời chốt: [22,15,1] ≠ [22,16,1]", …]   (M7 của người soát lần 2: W15 cũ SỐNG)
   - trên code mới: KHOP-TIEN-2: 108 đạt · 0 hỏng (thoát 0)
 
-SỐ CA cong_cu/thu_KHOPTIEN2.js: 108
+Vòng sửa 4 (soát lần 3, chat soát thay — LUAT §6.5): phần đấu nối ở tầng nhanh (D31) BAI2 không khoá → bằng chứng đỏ là đột biến SỐNG trên HEAD trước vòng sửa:
+  - trên 36fa434 (bản nháp h2, cài tay vào server/utils/donApp.js traDon `tong: trung ? p.tong + 1000 : p.tong` rồi gỡ):
+      node cong_cu/khop/chay.js --chi D31  →  Khớp tiền: 1 đơn · 37 phép · 0 chỗ hỏng   (lần gửi hai chưa được so — SỐNG)
+    trên HEAD mới cùng đột biến (VS-APP-GUI-LAI-LECH) → BẮT "✗ D31 App · Tổng phải trả · … đặt đơn App (gửi lại) 98.250đ · trọng tài 97.250đ"
+  - trên e229abf (bản nháp h3 = HEAD trước vòng sửa 4, dot_bien.py mới bỏ một neo chưa có):
+      SỐNG  VS-APP-GUI-LAI-BO-MA-DON — không có dòng lệch mới     (phép cũ `a.ma_don && b.ma_don` tha câu vắng mã)
+      SỐNG  VS-DOI-DIEU-KIEN — không có dòng lệch mới             (W15 chỉ đếm, "?co_kh" → "?tra_tm" lọt)
+    trên HEAD mới: BẮT "✗ D31 App · lần gửi lại trả 200 mà mã đơn (vắng) ≠ …" · BẮT "✗ W15b điều kiện "?x" …"
+  - câu HỎNG trỏ file: VS-CAU-HONG-SAI-FILE (đưa lại "(danh_sach_trang.js)") → BẮT "✗ W1 giỏ quầy: … mong [… (bang_noi.js)]"
+  - bài thử bản cuối trên GỐC b7e5a4f: vẫn "✗ chưa có cong_cu/khop/danh_sach_trang.js" (bài dừng sớm); trên code mới: KHOP-TIEN-2: 109 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
 
 Bài cũ cong_cu/thu_KHOPTIEN1.js KHÔNG đổi một dòng — trên code mới vẫn: KHOP-TIEN-1: 106 đạt · 0 hỏng.
