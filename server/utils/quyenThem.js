@@ -7,7 +7,8 @@
  * PIN duyệt 6 số của quản lý (pos_users.pin_duyet_bam, bcrypt): thay mật khẩu đăng nhập khi duyệt, và thay PIN chủ quán ở việc được trao (Q3).
  */
 const bcrypt = require('bcryptjs');
-const { queryOne, run } = require('../database');
+const { queryOne, beginTransaction } = require('../database');
+const { getNow } = require('./helpers');
 const { kiemPinChuQuan } = require('./pinChuQuan');
 const { soMatKhauNhanVien } = require('./gioiHanMatKhau');
 const { giuLuot, dangNhapDung } = require('./gioiHanDangNhap');
@@ -63,6 +64,12 @@ async function xacNhanPin(user, pin) {
   return kiemPinDuyet(user?.id, pin);
 }
 
+/** Nhật ký RIÊNG pos_quyen_them_nk (chỉ chủ quán đọc — KHÔNG qua Nhật ký Cài đặt, quản lý có ô xem_nhat_ky_cai_dat đọc được nhật ký đó; phiếu luật 2).
+ *  quyen = mã quyền thêm (bat 1 trao / 0 thu — kể cả thu ngầm khi đổi vai, xoá tài khoản), hoặc 'pin_duyet' (bat 1 = tự đặt, 0 = chủ quán đặt lại).
+ *  Gọi TRONG giao dịch của câu đổi dữ liệu (tx). */
+const ghiNkQuyenThem = (tx, u, quyen, bat, ai) => tx.run('INSERT INTO pos_quyen_them_nk (user_id, username, quyen, bat, ai, luc) VALUES (?, ?, ?, ?, ?, ?)',
+  [u.id, u.username, quyen, bat ? 1 : 0, ai, getNow()]);
+
 /** Quản lý tự đặt PIN duyệt lần đầu — gõ lại mật khẩu đăng nhập (chung bộ đếm). Đã có → 409 (quên thì nhờ chủ quán đặt lại). → loi | null. */
 async function datPinDuyet(user, { mat_khau: matKhau, pin, pin_lai: pinLai } = {}) {
   if (user?.role !== 'manager') return [403, 'CHI_QUAN_LY', 'Chỉ tài khoản quản lý đặt PIN duyệt'];
@@ -70,8 +77,15 @@ async function datPinDuyet(user, { mat_khau: matKhau, pin, pin_lai: pinLai } = {
   if (so.loi) return so.loi;
   if (!MAU_PIN_DUYET.test(String(pin ?? ''))) return [400, 'PIN_DUYET_KHONG_HOP_LE', 'PIN duyệt phải đúng 6 chữ số'];
   if (String(pin) !== String(pinLai ?? '')) return [400, 'PIN_KHONG_KHOP', 'Hai lần nhập PIN không giống nhau'];
-  const r = await run("UPDATE pos_users SET pin_duyet_bam = ? WHERE id = ? AND role = 'manager' AND pin_duyet_bam IS NULL", [await bcrypt.hash(String(pin), 10), user.id]);
-  return r.changes === 1 ? null : [409, 'PIN_DUYET_DA_CO', 'Bạn đã có PIN duyệt — quên thì nhờ chủ quán đặt lại'];
+  const bam = await bcrypt.hash(String(pin), 10);   // băm TRƯỚC giao dịch — không giữ khoá trong lúc băm
+  const tx = await beginTransaction();
+  try {
+    const r = await tx.run("UPDATE pos_users SET pin_duyet_bam = ? WHERE id = ? AND role = 'manager' AND pin_duyet_bam IS NULL", [bam, user.id]);
+    if (r.changes !== 1) { await tx.rollback(); return [409, 'PIN_DUYET_DA_CO', 'Bạn đã có PIN duyệt — quên thì nhờ chủ quán đặt lại']; }
+    await ghiNkQuyenThem(tx, user, 'pin_duyet', true, user.username);
+    await tx.commit();
+  } catch (e) { await tx.rollback(); throw e; }
+  return null;
 }
 
-module.exports = { QUYEN_THEM, MO_O, docQuyenThem, tenQuyenThem, duocLam, chiChuHoac, kiemPinDuyet, xacNhanPin, datPinDuyet };
+module.exports = { QUYEN_THEM, MO_O, docQuyenThem, tenQuyenThem, duocLam, chiChuHoac, kiemPinDuyet, xacNhanPin, datPinDuyet, ghiNkQuyenThem };

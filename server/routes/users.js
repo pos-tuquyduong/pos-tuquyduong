@@ -5,14 +5,15 @@
 
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { query, queryOne, run, beginTransaction } = require('../database');
+const { query, queryOne, beginTransaction } = require('../database');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const quyenKho = require('../kho/quyenKho');   // KHO-SUA-LOAT-1: luật vai trò của quyền kho — MỘT chỗ
 const { NHOM, QUYEN, CHI_CHU_QUAN } = require('../utils/danhSachQuyen');   // QUYEN-RA-1: danh sách quyền — MỘT nguồn
 const { getNow } = require('../utils/helpers');
 const { kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
+const { dangNhapDung } = require('../utils/gioiHanDangNhap');
 const nk = require('../utils/nhatKyCaiDat');
-const { QUYEN_THEM, docQuyenThem, datPinDuyet } = require('../utils/quyenThem');   // QUYEN-THEM-1
+const { QUYEN_THEM, docQuyenThem, datPinDuyet, ghiNkQuyenThem } = require('../utils/quyenThem');   // QUYEN-THEM-1
 
 const router = express.Router();
 
@@ -167,14 +168,19 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
       }
     }
 
-    await nk.ghi(req, nkNv(user.id), (tx) => tx.run(`
+    await nk.ghi(req, nkNv(user.id), async (tx) => {
+      const kq = await tx.run(`
       UPDATE pos_users SET
         display_name = COALESCE(?, display_name),
         role = COALESCE(?, role),
         is_active = COALESCE(?, is_active),
         phien_so = phien_so + ?${doiVaiTro && vaiTroMoi !== 'manager' && cot.has('quyen_them') ? ", quyen_them = ''" : ''}
       WHERE id = ?
-    `, [display_name ?? null, vaiTroMoi, batMoi, doiVaiTro || doiBat ? 1 : 0, req.params.id]));
+    `, [display_name ?? null, vaiTroMoi, batMoi, doiVaiTro || doiBat ? 1 : 0, req.params.id]);
+      // QUYEN-THEM-1 (luật 1): rời vai quản lý = thu ngầm mọi quyền thêm → mỗi mã một dòng "tắt" trong nhật ký riêng
+      if (doiVaiTro && vaiTroMoi !== 'manager') for (const ma of docQuyenThem(user)) await ghiNkQuyenThem(tx, user, ma, false, req.user.username);
+      return kq;
+    });
 
     const updated = await queryOne('SELECT id, username, display_name, role, is_active FROM pos_users WHERE id = ?', [req.params.id]);
 
@@ -326,7 +332,10 @@ router.delete('/:id', authenticate, checkPermission('manage_users'), async (req,
       }
     }
 
-    await nk.ghi(req, nkNv(id), (tx) => tx.run('DELETE FROM pos_users WHERE id = ?', [id]));
+    await nk.ghi(req, nkNv(id), async (tx) => {
+      for (const ma of docQuyenThem(user)) await ghiNkQuyenThem(tx, user, ma, false, req.user.username);   // QUYEN-THEM-1: xoá = thu ngầm, ghi nhật ký riêng
+      return tx.run('DELETE FROM pos_users WHERE id = ?', [id]);
+    });
 
     res.json({ success: true, message: 'Đã xóa nhân viên' });
   } catch (err) {
@@ -340,19 +349,15 @@ router.delete('/:id', authenticate, checkPermission('manage_users'), async (req,
  */
 router.get('/quyen-them', authenticate, chiChu, (req, res) => res.json({ success: true, data: QUYEN_THEM.map(({ ma, ten, tien }) => ({ ma, ten, tien: !!tien })) }));
 
-// Nhật ký RIÊNG pos_quyen_them_nk (chỉ chủ quán): KHÔNG qua Nhật ký Cài đặt — quản lý có ô xem_nhat_ky_cai_dat đọc được nhật ký đó, mà phần trao quyền
-// chỉ chủ quán thấy (phiếu luật 2). quyen = mã quyền thêm, hoặc 'pin_duyet' (bat 1 = tự đặt, 0 = chủ quán đặt lại).
-const ghiNkQuyenThem = (tx, u, quyen, bat, ai) => tx.run('INSERT INTO pos_quyen_them_nk (user_id, username, quyen, bat, ai, luc) VALUES (?, ?, ?, ?, ?, ?)',
-  [u.id, u.username, quyen, bat ? 1 : 0, ai, getNow()]);
-
 router.put('/:id/quyen-them', authenticate, chiChu, async (req, res) => {
   try {
     const { ma, bat } = req.body || {};
     if (!QUYEN_THEM.some((q) => q.ma === ma) || typeof bat !== 'boolean') return bao(res, [400, 'QUYEN_THEM_SAI', 'Quyền thêm không có trong danh sách']);
     for (let lan = 0; lan < 5; lan++) {
-      const u = await queryOne('SELECT id, username, role, quyen_them FROM pos_users WHERE id = ?', [req.params.id]);
+      const u = await queryOne('SELECT id, username, role, quyen_them, is_active FROM pos_users WHERE id = ?', [req.params.id]);
       if (!u) return bao(res, KHONG_TIM_THAY);
       if (u.role !== 'manager') return bao(res, [400, 'CHI_TRAO_QUAN_LY', 'Chỉ trao quyền thêm cho tài khoản quản lý']);
+      if (bat && !Number(u.is_active)) return bao(res, [400, 'CHI_TRAO_QUAN_LY', 'Tài khoản quản lý này đang tắt — bật lại rồi mới trao quyền thêm']);   // ke_hoach 1.3
       const cu = String(u.quyen_them ?? '');
       const ds = new Set(docQuyenThem(u));
       if (bat) ds.add(ma); else ds.delete(ma);
@@ -383,6 +388,7 @@ router.delete('/:id/pin-duyet', authenticate, chiChu, async (req, res) => {
       await ghiNkQuyenThem(tx, u, 'pin_duyet', false, req.user.username);
       await tx.commit();
     } catch (e) { await tx.rollback(); throw e; }
+    dangNhapDung(`nv#${u.id}`, 'pin_duyet');   // xoá đếm sai cũ — người vừa bị khoá đặt PIN mới là duyệt được ngay (CÙNG khoá với kiemPinDuyet)
     res.json({ success: true });
   } catch (err) {
     loiMayChu(res, err, 'đặt lại PIN duyệt');
@@ -393,9 +399,7 @@ router.delete('/:id/pin-duyet', authenticate, chiChu, async (req, res) => {
 router.post('/toi/pin-duyet', authenticate, async (req, res) => {
   try {
     const sai = await datPinDuyet(req.user, req.body);
-    if (sai) return bao(res, sai);
-    await run('INSERT INTO pos_quyen_them_nk (user_id, username, quyen, bat, ai, luc) VALUES (?, ?, ?, 1, ?, ?)',
-      [req.user.id, req.user.username, 'pin_duyet', req.user.username, getNow()]);
+    if (sai) return bao(res, sai);   // nhật ký riêng ghi TRONG giao dịch của datPinDuyet
     res.json({ success: true });
   } catch (err) {
     loiMayChu(res, err, 'đặt PIN duyệt');

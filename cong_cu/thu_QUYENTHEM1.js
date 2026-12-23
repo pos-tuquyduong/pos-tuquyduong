@@ -79,7 +79,7 @@ async function main() {
   const queryOneGoc = db.queryOne;
   db.queryOne = async (sql, p) => {
     const r = await queryOneGoc(sql, p);
-    if (rao.can > 0 && /^SELECT id, username, role, quyen_them FROM pos_users WHERE id = \?/.test(sql)) {
+    if (rao.can > 0 && /^SELECT id, username, role, quyen_them(, is_active)? FROM pos_users WHERE id = \?/.test(sql)) {
       rao.toi += 1;
       if (rao.toi >= rao.can) { rao.can = 0; if (rao.mo) rao.mo(); } else await new Promise((ok) => { rao.mo = ok; setTimeout(ok, 3000); });   // trần 3 s: lượt kia không tới thì không treo bài (daChen = false → ca đỏ)
     }
@@ -167,6 +167,13 @@ async function main() {
     const r4 = await trao(id.chu, id.qc, 'manage_permissions', true);
     ca('A5 mã không có trong danh sách (qt_kho — Q6 đã bỏ; manage_permissions) → 400 QUYEN_THEM_SAI', [r3, r4].every((r) => r.status === 400 && r.j.code === 'QUYEN_THEM_SAI'),
       [tt(r3), tt(r4)]);
+    // vòng sửa 1 (soát lỗi 9): đích phải ĐANG BẬT khi trao (ke_hoach 1.3); THU quyền của tài khoản đang tắt vẫn được (K5)
+    const qtat = await tao('qtat', 'manager');
+    await db.run("UPDATE pos_users SET is_active = 0, quyen_them = 'qt_qua' WHERE id = ?", [qtat]);
+    const t1 = await trao(id.chu, qtat, 'qt_hoan_tien', true);
+    const t2 = await trao(id.chu, qtat, 'qt_qua', false);
+    ca('A4b trao cho quản lý đang TẮT → 400 CHI_TRAO_QUAN_LY, cột không đổi · THU quyền của người đó → 200, cột rỗng',
+      t1.status === 400 && t1.j.code === 'CHI_TRAO_QUAN_LY' && t2.status === 200 && (await nd(qtat)).quyen_them === '', [tt(t1), tt(t2), (await nd(qtat)).quyen_them]);
     const r5 = await goi('GET', '/api/pos/users/quyen-them', await ve(id.chu));
     ca('A6 chủ quán đọc danh sách trao được → đúng 14 mã theo thứ tự bảng, mỗi mã có tên', r5.status === 200 && Array.isArray(r5.j.data)
       && JSON.stringify(r5.j.data.map((x) => x.ma)) === JSON.stringify(MA) && r5.j.data.every((x) => typeof x.ten === 'string' && x.ten), tt(r5));
@@ -273,6 +280,10 @@ async function main() {
     const nkPin = await thu(() => db.query("SELECT bat, ai FROM pos_quyen_them_nk WHERE user_id = ? AND quyen = 'pin_duyet' ORDER BY id", [id.qpin]));
     ca('C10 nhật ký riêng: đúng 2 dòng pin_duyet của qpin — tự đặt (bat 1, ai qpin) rồi chủ quán đặt lại (bat 0, ai chu)',
       Array.isArray(nkPin) && JSON.stringify(nkPin.map((x) => [Number(x.bat), x.ai])) === '[[1,"qpin"],[0,"chu"]]', nkPin);
+    // vòng sửa 1 (soát — nghi ngờ): qpin vừa bị khoá 15 phút (C5) rồi chủ quán đặt lại PIN → đặt PIN mới và duyệt NGAY được (đặt lại xoá bộ đếm sai)
+    const dm = await datPin(id.qpin, { mat_khau: 'qpin_mk', pin: '864200', pin_lai: '864200' });
+    const sauDatLai = await xn(id.qpin, { pin_duyet: '864200' });
+    ca('C8b sau khi bị khoá, chủ quán đặt lại → quản lý đặt PIN mới → duyệt bằng PIN mới qua ngay (không 429)', dm.status === 200 && sauDatLai === null, [tt(dm), sauDatLai]);
   }
   const PIN_QA = '102938';
   await datPin(id.qa, { mat_khau: 'qa_mk', pin: PIN_QA, pin_lai: PIN_QA });
@@ -501,6 +512,18 @@ async function main() {
     const u = await nd(id.qmoi);
     ca('F7 đổi vai quản lý → nhân viên: phien_so tăng, quyen_them rỗng (lên lại quản lý không tự sống lại)', r.status === 200 && Number(u.phien_so) === pv + 1
       && !u.quyen_them, [tt(r), u.quyen_them]);
+    // vòng sửa 1 (soát lỗi 6): thu NGẦM (đổi vai, xoá tài khoản) cũng là "tắt" — nhật ký riêng mỗi mã một dòng bat 0, ai = người làm
+    const nkQ = async (uid) => (await thu(() => db.query('SELECT quyen, bat, ai FROM pos_quyen_them_nk WHERE user_id = ? ORDER BY id', [uid]))) || [];
+    const nkMoi = await nkQ(id.qmoi);
+    ca('F7b đổi vai làm mất quyền thêm → nhật ký riêng có dòng qt_qua · bat 0 · ai chu', JSON.stringify(nkMoi.map((x) => [x.quyen, Number(x.bat), x.ai])) === '[["qt_qua",0,"chu"]]', nkMoi);
+    const qxoa = await tao('qxoa', 'manager');
+    await datQ(qxoa, ['qt_hoan_tien', 'qt_qua']);
+    const rx = await goi('DELETE', `/api/pos/users/${qxoa}`, await ve(id.chu));
+    const nkXoa = await nkQ(qxoa);
+    ca('F7c xoá tài khoản quản lý có 2 quyền thêm → 200, nhật ký riêng 2 dòng bat 0 (qt_hoan_tien, qt_qua) · ai chu', rx.status === 200
+      && JSON.stringify(nkXoa.map((x) => [x.quyen, Number(x.bat), x.ai])) === '[["qt_hoan_tien",0,"chu"],["qt_qua",0,"chu"]]', [tt(rx), nkXoa]);
+    const r2 = await goi('PUT', `/api/pos/users/${id.qmoi}`, await ve(id.chu), { display_name: 'Đổi tên thôi' });
+    ca('F7d K5 sửa tên (không đổi vai) → 200, không thêm dòng nhật ký riêng', r2.status === 200 && (await nkQ(id.qmoi)).length === 1, tt(r2));
   }
 
   // ═══ G — luật 12: In lại gift card xin ĐÍCH DANH ═══
