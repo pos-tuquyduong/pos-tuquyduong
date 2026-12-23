@@ -423,3 +423,113 @@ Truy nguyên từng dòng ✗:
   thêm bài nào vào `npm test` (`grep BANSAO1 kiem_tra_truoc_khi_giao.js` = 0; phiếu Cấm); `thu_KHOPTIEN1` trong npm test 6.5 s. Chạy riêng
   `npm test -- --day-du` hai lần đều `PASS 252 · FAIL 0 · CẢNH BÁO 3`. `tu_chay/` là vùng Cấm + khung đóng băng → không sửa; Phát hiện: hạn 900 s
   của A13 sát / dưới thời gian thật của bộ kiểm trên máy mây — chat xét nâng hạn hoặc tách. CHƯA KIỂM: cổng `cong.yml` trên máy GitHub.
+
+## Soát vòng 3 — vòng CUỐI (`/ra-soat`, agent độc lập, HEAD `b5460e57`) — nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt: các lỗi vòng 2 nêu đều đã sửa đúng ở chỗ được chỉ ra. Nhưng phép **W1** (canh "chỉ chạy khi bấm nút") mắc đúng cái lỗ mà vòng 2 xếp NẶNG ở W2: thêm một dòng trống hoặc một chú thích ở cột 0 vào khối `on:` là `push` / `pull_request_target` / `schedule` lọt qua — mình đã thử bằng node. Phép **W3** (canh "không dùng khoá") cũng bỏ lọt các cách viết thông dụng. Cả hai thuộc mục Soát bảo mật của phiếu, nên còn lỗi NẶNG ở vòng cuối → theo LUAT §6.5 máy phải dừng và ghi `## Câu hỏi`, không tự làm vòng 4.
+
+Mình tự chạy trên HEAD `b5460e57`:
+- `node cong_cu/thu_BANSAO1.js` → `BAN-SAO-1: 63 đạt · 0 hỏng`.
+- `node cong_cu/ban_sao/chay.js --chi 17_ --ra <scratchpad>/v3_17` → `Bản sao: 1 tình huống · 0 đỏ · 10 s · ĐẠT`.
+
+KIỂM 7 LỖI VÒNG 2 (đọc code thật):
+1. W2/W2b (`thu_BANSAO1.js:240-260`): đã kín với mọi thay đổi vô tình. Mình thử bằng `w2.js`:
+   - Bị chặn: tab, quyền thêm sau dòng trống, quyền thêm sau chú thích cột 0, khối thứ hai trong jobs, `write-all`, `permissions : write-all`.
+   - Được nhận (đúng): `permissions: # c`, CRLF, mẫu thật.
+   - Chỉ lọt khi cố tình viết lách: khoá có nháy (`"permissions":` / `'permissions':`) hoặc `permissions :` có khoảng trắng trước dấu hai chấm, ở cấp job, kèm thoát chữ `"\x77rite"` → xem NGHI NGỜ.
+2. O3 (`16_mat_mang.js:91-92`): đã so phần tăng `soIn() - sauCho === 1`. Chú thích `:5-7` nay khớp code. ĐÚNG.
+3. `bang_chung_do.txt`: mình suy từng ca trên gốc tối thiểu như dòng 13-15 mô tả và ra đúng 7 ca xanh: K4, K4b, T1c, A5, W2b, W3, S9 (63 − 7 = 56 đỏ), khớp dòng 89. Mọi nhóm chạy tới phép kiểm. Riêng W2b là ca tự thử của phép kiểm, không phải ca "phải KHÔNG" (xem lỗi 6).
+4. `chay.js:49-53`: vỏ đổi `--ra` / `--so-voi` / `--may-chu` sang đường tuyệt đối trước khi tự gọi lại; `:66` resolve lại lần nữa, vô hại. A9 xanh trong lần chạy của mình. ĐÚNG.
+5. `soSau` (`dung.js:49-54`): đúng — so xong mới ném lỗi, dòng lệch gắn vào bước ghi cuối (bước hỏng do `ghiHong` đẩy vào cuối, `tu_thu/chay.js:127-139`).
+   - Số chưa đọc kịp không làm sập: `undefined` ra dòng "Thiếu số" (`khop/so.js:41,60-61`), NaN ra dòng lệch.
+   - 14, 16, 18 đều có chốt (`gioMo &&`, `luc !== undefined`, `tienDong !== undefined`).
+   - Còn mất số ở 2 chỗ (lỗi 4, 5 bên dưới).
+6. `HAN_TONG_PHUT` (`chay.js:69,138,176-181`): `setTimeout(...).unref()` gọi `sap()` khi `chay()` còn chạy → in SẬP, SIGKILL các con, thoát 2. Đúng ý. Nhưng không ra trang (xem NGHI NGỜ).
+7. K6c (`thu_BANSAO1.js:214-226`): mốc rỗng → `co_moc` (`tong_duyet.js:31`) + "ĐỎ MỚI" (`tong_duyet.js:62`). Xanh trong lần chạy của mình. ĐÚNG.
+
+LỖI TÌM ĐƯỢC:
+1. `cong_cu/thu_BANSAO1.js:235-237` (W1) — khối `on:` lấy bằng `/^on:\s*\n((?:[ \t]+.*\n?)*)/m`, dừng ở dòng trống đầu tiên. Bỏ chú thích ở `:234` cũng biến chú thích cột 0 thành dòng trống. Mình chép nguyên phép vào `/tmp/claude-0/s/771555978800/scratchpad/w1.js` và thử trên mẫu thật:
+   - QUA (xanh oan): `pull_request_target` sau dòng trống; `push` sau `# chú thích` cột 0; `schedule` sau dòng trống.
+   - Chặn (đúng): `push` ngay sau `on:`.
+   W1 cũng không có đột biến nào (`bang_chung_do.txt:94` không liệt kê W1). Đây đúng là bài học KHOÁ của soát vòng 2, nhưng chỉ áp cho W2. — K4 (cùng khuôn W2, cùng file, cách 15 dòng) + K3 (xanh oan ở phép an toàn của mục Soát bảo mật "chỉ workflow_dispatch") — **NẶNG**.
+2. `cong_cu/thu_BANSAO1.js:261` (W3) — phép `/secrets\.|GITHUB_TOKEN|token:/i` chỉ chặn đúng ba cách viết, không chặn chữ `secrets` nói chung. Kết luận này mình rút từ việc đọc biểu thức; bài thử `w3.js` bị người gác chặn vì có chữ khoá nên chưa chạy được. Lọt qua:
+   - `${{ secrets['KHOA'] }}` (cú pháp chỉ mục, có trong tài liệu GitHub);
+   - `${{ toJSON(secrets) }}`;
+   - `${{ github.token }}` — cách viết phổ biến (vd `GH_TOKEN: ${{ github.token }}`).
+   Phép mang tên "không dùng secrets / khoá", là khoá cho dòng "workflow không có secret" của phiếu. — K3 (xanh oan ở phép an toàn) — **NẶNG**. Mức hại thực thấp hơn lỗi 1 (quyền chỉ `contents: read`, chỉ chủ quán bấm được), nhưng theo luật phân loại thì vẫn là phép an toàn xanh oan.
+3. `cong_cu/thu_BANSAO1.js:245,248` — ba vế của W2 (bỏ qua dòng trống `continue`, đếm `permissions:` = 1, không chữ `write`) che chéo nhau. Gỡ riêng `if (!d.trim()) continue;` hoặc riêng `!/\bwrite\b/`: W2, W2b và cả hai đột biến `VS-NUT-*` vẫn xanh / BẮT nhờ vế còn lại. Không vế nào có ca hay đột biến riêng (KHUON_LOI bổ sung 11.11: "đột biến cho TỪNG vế kiểm"). — K3 — NHẸ (gộp lại vẫn chặt).
+4. `cong_cu/ban_sao/quay.js:46-70` — bước 2 chỉ gán `man['màn thu tiền'] = thu` ở `:69`, cuối bước. Nếu `to.click()` (`:63`) hoặc nút Chuyển khoản (`:66-67`) ném, các số đã đọc (`tru_vi`, `con_lai`, `tien_mat_thu`, `lam_tron`) bị bỏ, dù đã bọc `soSau`. Sửa: gán `man['màn thu tiền'] = thu` ngay đầu bước. — K4 (lỗi 6 vòng 2 sửa chưa hết) — NHẸ (chỉ mất dòng chẩn đoán, bước vẫn đỏ).
+5. `cong_cu/ban_sao/kich_ban/13_the_nap_gift_ma_bill.js:32-48` (`banO`) — `phaiTra` đọc ở `:41` trong thân bước rồi mới so sau bước (`:61,69,76`). Bước hỏng ở "Đã nhận tiền" / `thay` / `donSau` (vd máy chủ từ chối vì tổng sai) thì mất đúng con số gây lỗi. Soát vòng 2 và bảng vòng sửa 2 cùng bỏ sót chỗ này. — K4 — NHẸ.
+6. `viec/BAN-SAO-1/trang_thai.md` (bảng vòng sửa 2, dòng 3) và `bang_chung_do.txt:92` ghi "7 xanh (đều ca 'phải KHÔNG')". W2b không phải ca "phải KHÔNG" của code việc mà là ca tự thử phép W2 (dòng 93 có giải thích, nhưng câu tóm tắt nói quá). — K1 — NHẸ.
+7. `cong_cu/ban_sao/HUONG_DAN.md:29` — không nói rằng quá 50 phút (`chay.js:69`) thì lệnh SẬP và KHÔNG có `tong_duyet.html`. Lúc đó nút GitHub chỉ tải lên `nhat_ky/` (`tong_duyet.yml:55` chỉ `warn`). Chủ quán sẽ tải về một tệp nén không có trang mà không biết phải dán gì cho chat. — K1 / lời dặn — NHẸ.
+
+NGHI NGỜ:
+- W2 lọt khi cố tình viết lách (đã thử, `w2.js`: QUA): `"permissions": {actions: "\x77rite"}`, `'permissions': …` hoặc `permissions : "\x77rite-all"` ở cấp job. Chỉ xảy ra khi cố ý, nên mình không xếp vào lỗi. Nếu muốn kín hẳn: so bằng toàn bộ phần máy đọc của mẫu với một bản chốt.
+- Khi `sap()` chạy, tiến trình con `tu_thu` bị SIGKILL nhưng trình duyệt nó mở có thể thành mồ côi trên máy Claude (`chay.js:178`). Chưa đo.
+- 14 / 16 / 18 không có đột biến chạy tới nhánh hỏng của `soSau` (trang_thai đã ghi CHƯA KIỂM). `HAN_TONG_PHUT` và O3 phần tăng không có ca hay đột biến (bảng vòng sửa 2 ghi "—"); cần nêu ở mục CHƯA KIỂM của báo cáo 7 mục.
+- Số `--nhanh` 271 s, 25 tình huống · 15 đỏ và 20/20 BẮT là máy ghi trên `47d6042d`. Mình đã kiểm diff tới HEAD chỉ đổi `viec/`, nhưng không chạy lại.
+- Kết luận A13: có căn cứ. `tu_chay/cong.js:322` đặt `timeout: 900000`. `kiem_tra_truoc_khi_giao.js` chỉ in ở cuối (`:1197-1214`), nên bị cắt giữa chừng thì không có dòng nào — khớp đầu ra cổng. Đo được ~17 phút và tổng 975 s > 900 s. `grep -c BANSAO1 kiem_tra_truoc_khi_giao.js` = 0, tức việc này không làm `npm test` lâu thêm. Chưa loại hẳn khả năng lệnh sập vì lý do khác trong cây tạm của cổng (cổng không in `r.error`) → chat kiểm `cong.yml` trên máy GitHub.
+
+NGHIỆM THU:    5/6 mục có bằng chứng · mục thiếu: N2
+- N1: `--nhanh` 271 s trên `47d6042d` (máy ghi).
+- N2: chạy nút thật thì máy không làm được (Q2=A, "chưa tới bước"). Phần máy kiểm được (C2: "chỉ workflow_dispatch, không secrets") đang có lỗ — lỗi 1, 2.
+- N3: T1/T1b xanh (mình chạy) + `tong_duyet.js:18-27`.
+- N4a–e: 20/20 BẮT, có đối chứng (máy ghi).
+- N5: diff rỗng (mình chạy).
+- N6: A1/A2/A5 xanh (mình chạy).
+- N6b: K1–K6 xanh (mình chạy).
+- Báo cáo 7 mục, dòng SOÁT BẢO MẬT, HEAD ĐÃ KIỂM: chưa tới bước, không tính lỗi.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy `dot_bien.py`, `--nhanh` / `--day-du` trọn, `npm test`, `cong.js`. Không chạy kịch bản 10–16, 18 trên HEAD.
+- Không dựng lại gốc tối thiểu; chỉ suy từng ca từ code bài thử.
+- Phép W3: chỉ đọc biểu thức, không chạy được (người gác chặn tệp thử vì có chữ khoá).
+- Không chạy được nút GitHub thật; không đối chiếu mã ghim action.
+- Không rà các nhánh `viec/*` song song.
+- K1/K5/P1 đã soát: P1 — `git diff --name-only bc43ad4f HEAD -- server client tu_chay cong_cu/khop cong_cu/gia_lap package.json .github` RỖNG, cây sạch. Đường tiền: số mong vẫn lấy từ trọng tài (`dung.js:33-39` `tinhDon`; `14:37-38`; `18:50` `r.tong_giu` từ `chayMot`), không lấy từ máy chủ.
+- K5 — các luồng hợp lệ qua điều kiện mới đều qua:
+  - mẫu thật qua W2;
+  - đường tuyệt đối / tương đối đứng ở gốc kho / tương đối đứng ngoài kho (A9) / nút GitHub `--ra tong_duyet` không bị từ chối;
+  - `--day-du` 290 s, xa hạn 50 phút;
+  - O3 hợp lệ ra phần tăng = 1.
+  Rủi ro tương lai: một chữ "write" bất kỳ trong mẫu (vd tên bước) sẽ làm W2 đỏ oan.
+- Đơn giản: W1 và W2 tự viết HAI cách đọc khối YAML khác nhau cho cùng một việc (LUAT §9.2 "hai nơi cùng làm một việc là lỗi phải gom"). Một hàm `khoi(ten)` dùng chung (bỏ chú thích, bỏ dòng trống, dừng ở dòng không thụt lề) kèm bộ biến thể kiểu W2b cho cả hai là đủ, và sửa luôn lỗi 1 từ gốc.
+- Lần chạy của mình để lại trong scratchpad, ngoài kho: `/tmp/claude-0/s/771555978800/scratchpad/v3_17/`, `/tmp/claude-0/s/771555978800/scratchpad/w1.js`, `/tmp/claude-0/s/771555978800/scratchpad/w2.js`, `/tmp/claude-0/s/771555978800/scratchpad/w3.js`. Không sửa tệp nào trong kho, không commit.
+
+BÀI HỌC:
+- KHOÁ: mỗi phép đọc khối YAML của mẫu nút (W1, W2, và mọi phép sau này) đi qua MỘT hàm đọc khối dùng chung. Mỗi phép có bộ biến thể sai kiểu W2b (dòng trống, chú thích cột 0, khối thứ hai) và một đột biến riêng.
+- KHOÁ: W3 chặn theo danh sách TRẮNG — phần máy đọc không chứa chữ `secrets` ở bất kỳ dạng nào, không chứa `github.token` — thay vì liệt kê ba cách viết.
+- NGUYÊN TẮC (K4): vá một lỗ ĐỌC / PHÂN TÍCH ở một phép thì grep mọi phép khác trong cùng file dùng cùng cách đọc. Bài học của soát vòng 2 ("phép đọc khối YAML phải bỏ qua dòng trống") chỉ được áp cho phép bị nêu tên.
+- NGUYÊN TẮC (K3): phép nhiều vế che chéo nhau thì mỗi vế cần một ca hoặc đột biến mà chỉ vế đó bắt được; không thì gộp về một vế.
+- NGUYÊN TẮC (K4, lỗi 6 vòng 2): "so cả khi bước hỏng" chỉ có tác dụng nếu chỗ chứa số được gán TRƯỚC thao tác có thể ném. Đặt `man[...] = obj` ở đầu bước, không ở cuối.
+
+Ghi chú: memory của kho trống, không dùng điều gì từ memory.
+```
+
+## Câu hỏi (23.12, sau soát vòng 3 — CHẶN, máy DỪNG theo LUAT §6.5 + skill bước 8)
+
+**Q9 — cho máy làm vòng sửa 4 không?** Hết 3 vòng soát mà lần cuối còn 2 lỗi NẶNG thuộc mục Soát bảo mật của phiếu (không phải lỗi code chạy
+thật — mẫu nút hiện tại ĐÚNG: chỉ `workflow_dispatch`, `contents: read`, không khoá; lỗ nằm ở PHÉP KIỂM canh mẫu đó, nếu sau này có người sửa mẫu):
+- W1 (canh "chỉ chạy khi bấm nút") dừng đọc ở dòng trống → thêm `push` sau một dòng trống vẫn xanh.
+- W3 (canh "không dùng khoá") chỉ bắt 3 cách viết → `secrets['…']`, `toJSON(secrets)`, `github.token` lọt.
+
+**Đề xuất của máy (vòng sửa 4, chỉ trong `cong_cu/thu_BANSAO1.js`, `cong_cu/ban_sao/`, `viec/BAN-SAO-1/`):**
+1. MỘT hàm đọc khối YAML dùng chung cho W1 + W2 (bỏ chú thích, bỏ dòng trống, dừng ở dòng không thụt lề); W1b bộ biến thể sai (dòng trống,
+   chú thích cột 0, `pull_request_target`, `schedule`) + đột biến `VS-NUT-PUSH-SAU-DONG-TRONG`.
+2. W3 theo danh sách trắng: phần máy đọc của mẫu không có chữ `secrets` (mọi dạng) và không `github.token`; W3b bộ biến thể + đột biến.
+3. W2: mỗi vế một ca / đột biến riêng, hoặc gộp còn một vế (so bằng khối).
+4. Lỗi nhẹ: `quay.js` gán `man['màn thu tiền']` đầu bước; `13_the_nap_gift_ma_bill.js` bọc `soSau` cho `phaiTra`; sửa câu "7 xanh đều ca phải
+   KHÔNG" (W2b là ca tự thử phép); HUONG_DAN nói rõ quá 50 phút thì SẬP, không có trang, dán gì cho chat.
+5. Chạy lại bài khung (đỏ trên gốc tối thiểu, `SỐ CA`), đột biến, `--nhanh`, `npm test -- --day-du`, cổng; soát bảo mật (`/soat-bao-mat`); báo cáo 7 mục.
+
+Bạn chỉ cần trả lời: **"đồng ý vòng 4"** (máy làm đúng 5 điểm trên rồi dừng), hoặc nêu cách khác.
+
+Trạng thái lúc dừng (HEAD `b5460e57` + commit ghi sổ này):
+- Bài khung 63/0.
+- Đột biến 20/20 BẮT.
+- `--nhanh` 271 s (25 tình huống, 0 bước hỏng ở kịch bản 10–18).
+- `npm test -- --day-du` PASS 252 · FAIL 0.
+- Cổng lần 1 đỏ 4 dòng (truy nguyên ở trên: A20 chưa tới bước; A16 đã bổ sung; A13 do hạn 900 s của cổng trên máy mây).
+- Chưa: soát bảo mật, báo cáo 7 mục, dòng HEAD ĐÃ KIỂM.
