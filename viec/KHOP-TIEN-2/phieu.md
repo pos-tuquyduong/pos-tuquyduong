@@ -51,3 +51,11 @@ không — không mở route mới; bài chỉ chạy trên kho tạm, không n�
 ## Cấm
 - KHÔNG sửa `server/`, `client/src/`, `tu_chay/`. KHÔNG nới phép nào để hết đỏ (K8) — lệch thật thì ghi Phát hiện cho SUA-TIEN-1 / việc sau.
 - Chỉ push `git push -u origin viec/KHOP-TIEN-2`. Không đụng `main`, không merge, không tạo PR.
+
+## Chủ quán duyệt kế hoạch — 23.12.2026
+Nguyên văn 13:07 (khối "K2: Q1 3 đợt, Q2 Q3 đồng ý"): "Còn lại đồng ý hết".
+- **Q1:** chia **3 đợt**. Phiếu này = **KHOP-TIEN-2a** (danh sách trắng + 7 đột biến người soát + 10 trường C6 + L4). 2b, 2c chat soạn phiếu riêng sau khi 2a gộp.
+- **Q2, Q3:** đồng ý như đề xuất mục 11.
+- **C1, C5 đã chốt** (chủ quán 23.12, ghi ở SUA-TIEN-1): C1 = làm tròn **số tiền giảm** nửa lên tới 1đ; C5 = điểm dự kiến trừ sẵn quà chào mừng; thêm: giảm hạng **theo
+  từng ly** (SUA-TIEN-1 Q4). Trọng tài đổi theo các luật này khi SUA-TIEN-1 gộp (phiếu sau); trong 2a giữ trọng tài như hiện tại, chỉ ghi chú.
+- Máy làm tiếp ngay.
