@@ -84,7 +84,7 @@ router.post('/yeu-cau', (req, res, next) => {
   });
 });
 
-/** Khoá chống trùng của một lượt làm thẳng: thân băm KHÔNG có mật khẩu / PIN / mã — MỘT chỗ dựng cho cổng quyền tặng và route. */
+/** Khoá chống trùng của một lượt làm thẳng: thân băm KHÔNG có PIN / mã — MỘT chỗ dựng cho cổng quyền tặng và route. */
 const theoLam = (req) => {
   const { pin_duyet: _pd, pin: _pin, ma_gui: ma, ...than } = req.body;
   return { ma, duong: 'viec/yeu-cau', nguoi: req.user.username, than };
@@ -107,17 +107,17 @@ router.post('/yeu-cau', async (req, res) => {
     if (!tinh.LOAI_LAM.includes(loai)) return traLoi(res, [400, 'YEU_CAU_KHONG_HOP_LE', 'Loại yêu cầu không có']);
     // TANG-TAY-1: loại có ô quyền (tang_tay) — chủ quán làm thẳng ở CÙNG cửa bằng `pin`; loại cũ không nhận pin ở đây (nút cũ như trước)
     const tuLam = req.body?.pin_duyet !== undefined ? 'mat_khau' : tinh.LOAI[loai].quyen && req.body?.pin !== undefined ? 'pin' : null;   // nhãn 'mat_khau' = quản lý tự xác nhận (nay bằng PIN duyệt)
-    if (tuLam) {   // làm thẳng — ghi tiền / thẻ / điểm NGAY nên BẮT BUỘC mã lượt bấm (quầy gửi qua api.ghiTien); thân băm không mật khẩu / PIN
+    if (tuLam) {   // làm thẳng — ghi tiền / thẻ / điểm NGAY nên BẮT BUỘC mã lượt bấm (quầy gửi qua api.ghiTien); thân băm không PIN
       const theo = theoLam(req);
       if (!(typeof theo.ma === 'string' && MAU_MA_GUI.test(theo.ma))) return traLoi(res, [400, 'KHOA_GUI_SAI', 'Thiếu mã lượt bấm — tải lại trang rồi bấm lại']);
       try {
         // gửi lại sau khi đã ghi (mất mạng): trả kết quả lần đầu TRƯỚC mọi phép kiểm theo trạng thái — số dư / thẻ / cài đặt có thể đã đổi vì chính lần đầu
         const daLam = await daGhi(csdl, theo);
         if (daLam) return res.status(daLam.status).json(daLam.body);
-        if (await duLieu.cachLamLoai(csdl, req.user.role, (await duLieu.docCaiDat(csdl))[loai], loai) !== tuLam) {   // quyền trước mật khẩu / PIN: không tốn lượt gõ
+        if (await duLieu.cachLamLoai(csdl, req.user.role, (await duLieu.docCaiDat(csdl))[loai], loai) !== tuLam) {   // quyền trước PIN: không tốn lượt gõ
           return traLoi(res, [403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — bấm "Gửi chủ quán duyệt"']);
         }
-        const saiThan = duLieu.kiemThan(loai, req.body);   // thân sai (không đọc CSDL) báo trước mật khẩu — không tốn lượt gõ
+        const saiThan = duLieu.kiemThan(loai, req.body);   // thân sai (không đọc CSDL) báo trước PIN — không tốn lượt gõ
         if (saiThan) return traLoi(res, saiThan);
         const saiMk = await xacNhan(req);
         if (saiMk) return traLoi(res, saiMk);
@@ -138,10 +138,9 @@ router.post('/yeu-cau', async (req, res) => {
     nguoiDuyet: req.body?.nguoi_duyet }));
 });
 
-// QUYEN-THEM-1 luật 12: người gửi chọn MỘT người duyệt (chủ quán đứng đầu) — chỉ tên + vai, CÙNG hàm với cổng xin (nguoiDuyetChon)
-const LOAI_CHON = ['in_gift'];
+// QUYEN-THEM-1 luật 12: người gửi chọn MỘT người duyệt (chủ quán đứng đầu) — chỉ tên + vai, CÙNG hàm với cổng xin (nguoiDuyetChon), CÙNG danh sách loại
 router.get('/nguoi-duyet', doc(async (req) => {
-  if (!LOAI_CHON.includes(req.query?.loai)) return { data: [] };
+  if (!tinh.LOAI_CHON.includes(req.query?.loai)) return { data: [] };
   return { data: (await duLieu.nguoiDuyetChon(csdl, req.query.loai, req.user.username)).map(({ username, ten, role }) => ({ username, ten, role })) };
 }));
 
