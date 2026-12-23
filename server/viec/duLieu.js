@@ -219,7 +219,7 @@ async function lamViec(tx, y, nguoi, luc) {
 async function xinViec(tx, { loai, b, nguoi, vaiTro, luc, tuLam }) {
   const cd = (await docCaiDat(tx))[loai];
   const cach = await cachLamLoai(tx, vaiTro, cd, loai);
-  if (tuLam && cach !== tuLam) return loi(403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — bấm "Gửi chủ quán duyệt"');
+  if (tuLam && cach !== tuLam) return loi(403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — gửi yêu cầu duyệt');
   if (!tuLam && cach !== 'xin') {
     return loi(409, 'TU_LAM_DUOC', cach === 'pin' ? 'Chủ quán làm thẳng bằng PIN — không cần xin' : 'Bạn làm thẳng được — gõ PIN duyệt của bạn, không cần xin');
   }

@@ -115,7 +115,7 @@ router.post('/yeu-cau', async (req, res) => {
         const daLam = await daGhi(csdl, theo);
         if (daLam) return res.status(daLam.status).json(daLam.body);
         if (await duLieu.cachLamLoai(csdl, req.user.role, (await duLieu.docCaiDat(csdl))[loai], loai) !== tuLam) {   // quyền trước PIN: không tốn lượt gõ
-          return traLoi(res, [403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — bấm "Gửi chủ quán duyệt"']);
+          return traLoi(res, [403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — gửi yêu cầu duyệt']);
         }
         const saiThan = duLieu.kiemThan(loai, req.body);   // thân sai (không đọc CSDL) báo trước PIN — không tốn lượt gõ
         if (saiThan) return traLoi(res, saiThan);

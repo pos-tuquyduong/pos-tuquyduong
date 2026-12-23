@@ -492,7 +492,7 @@ async function phepXacNhanTay(q) {
 }
 
 // ─── DC (TIEN-KHOA-2): tiền sửa TAY — điều chỉnh ví (sổ ví 'adjust': PIN chủ quán ở /adjust, hoặc CAN-DUYET-2 duyệt yêu cầu / quản lý gõ
-// mật khẩu — ghi chú sổ có "xin: <tên>, yêu cầu #n") và đổi cách trả của bill (nhật ký 'doi') — luôn CẦN XEM.
+// PIN duyệt — ghi chú sổ có "xin: <tên>, yêu cầu #n") và đổi cách trả của bill (nhật ký 'doi') — luôn CẦN XEM.
 async function phepSuaTay(q) {
   // tuần tự: lechToanSo đọc bằng tx.query của giao dịch khôi phục (không song song trong giao dịch)
   const vi = await q("SELECT id, customer_phone, amount, notes, created_by, created_at FROM pos_balance_transactions WHERE type = 'adjust'");

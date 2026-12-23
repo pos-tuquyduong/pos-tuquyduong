@@ -41,7 +41,7 @@ export default function TangKhach({ khach, onDoi }) {
   const vuotTran = nhap.kieu === 'diem' && tran != null && Number(nhap.so_diem) > tran;   // MỘT vị từ cho chữ đỏ, nút và gửi
   const moTaQua = () => (nhap.kieu === 'diem' ? `${dinhDangSo(nhap.so_diem)} điểm` : `voucher ${mau.find((m) => String(m.id) === nhap.mau_id)?.ten || ''}`);
 
-  const lam = async (xacNhan) => {   // HoiPin: PIN / mật khẩu sai báo dưới ô; lỗi khác → loiKhac
+  const lam = async (xacNhan) => {   // HoiPin: PIN chủ quán / PIN duyệt sai báo dưới ô; lỗi khác → loiKhac
     const r = await viecApi.lamThang('tang_tay', { ...du(), ...(cach === 'pin' ? { pin: xacNhan } : { pin_duyet: xacNhan }) });
     if (r.trung) { setDaGhi(await cauDaGhi(null, 'Nếu cần tặng THÊM, bấm Tặng lần nữa.')); onDoi?.(); return; }
     baoXong(`Đã tặng ${moTaQua()} cho ${ten}.`);

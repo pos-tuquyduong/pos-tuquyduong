@@ -2,7 +2,7 @@
  * ViKhach — khu "Ví" trong ô chi tiết một khách (GIAO-DIEN-1 C), thay màn Số dư cũ: số dư · Lịch sử ví · Điều chỉnh · Nạp tay (thử).
  * Quyền như cũ: xem số dư = view_customer_balance, Điều chỉnh = adjust_balance + PIN chủ quán (TIEN-KHOA-2, ô HoiPin); "Nạp tay (thử)" CHỈ chủ quán.
  * Máy chủ vẫn là bên kiểm quyền thật (POST /wallets/topup + /adjust). `onDoi` = tải lại danh sách khách sau khi ví đổi.
- * CAN-DUYET-2: người không có quyền / không có PIN → "Gửi chủ quán duyệt" (Việc › Cần duyệt); quản lý khi "Chỉnh ví" cài "Quản lý hoặc chủ quán" → mật khẩu.
+ * CAN-DUYET-2: người không có quyền / không có PIN → "Gửi duyệt" (Việc › Cần duyệt; chọn người duyệt — QUYEN-THEM-1 luật 12); quản lý khi "Chỉnh ví" cài "Quản lý hoặc chủ quán" → PIN duyệt.
  */
 import { useState } from 'react';
 import { walletsApi, cauDaGhi } from '../utils/api';
@@ -104,10 +104,10 @@ export default function ViKhach({ khach, onDoi }) {
       <div className="modal-footer">
         <button type="button" className="btn btn-outline" onClick={() => setCua(null)}>Hủy</button>
         {!nap && tuLam && cach === 'xin' && (
-          <button type="button" className="btn btn-outline" disabled={dang} onClick={(e) => e.currentTarget.form.reportValidity() && xinVi()}>Gửi chủ quán duyệt</button>
+          <button type="button" className="btn btn-outline" disabled={dang} onClick={(e) => e.currentTarget.form.reportValidity() && xinVi()}>Gửi duyệt</button>
         )}
         <button type="submit" className={`btn ${nap ? 'btn-success' : 'btn-warning'}`} disabled={dang}>
-          {dang ? 'Đang xử lý...' : nap ? 'Xác nhận nạp tiền' : tuLam ? 'Xác nhận điều chỉnh' : 'Gửi chủ quán duyệt'}
+          {dang ? 'Đang xử lý...' : nap ? 'Xác nhận nạp tiền' : tuLam ? 'Xác nhận điều chỉnh' : 'Gửi duyệt'}
         </button>
       </div>
     </form>
