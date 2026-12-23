@@ -11,7 +11,7 @@ const quyenKho = require('../kho/quyenKho');   // KHO-SUA-LOAT-1: luật vai tr�
 const { NHOM, QUYEN, CHI_CHU_QUAN } = require('../utils/danhSachQuyen');   // QUYEN-RA-1: danh sách quyền — MỘT nguồn
 const { getNow } = require('../utils/helpers');
 const { kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
-const { dangNhapDung } = require('../utils/gioiHanDangNhap');
+const { xoaDemCap } = require('../utils/gioiHanDangNhap');
 const nk = require('../utils/nhatKyCaiDat');
 const { QUYEN_THEM, docQuyenThem, datPinDuyet, ghiNkQuyenThem } = require('../utils/quyenThem');   // QUYEN-THEM-1
 
@@ -357,7 +357,7 @@ router.put('/:id/quyen-them', authenticate, chiChu, async (req, res) => {
       const u = await queryOne('SELECT id, username, role, quyen_them, is_active FROM pos_users WHERE id = ?', [req.params.id]);
       if (!u) return bao(res, KHONG_TIM_THAY);
       if (u.role !== 'manager') return bao(res, [400, 'CHI_TRAO_QUAN_LY', 'Chỉ trao quyền thêm cho tài khoản quản lý']);
-      if (bat && !Number(u.is_active)) return bao(res, [400, 'CHI_TRAO_QUAN_LY', 'Tài khoản quản lý này đang tắt — bật lại rồi mới trao quyền thêm']);   // ke_hoach 1.3
+      if (bat && !Number(u.is_active)) return bao(res, [400, 'TK_DANG_TAT', 'Tài khoản quản lý này đang tắt — bật lại rồi mới trao quyền thêm']);   // ke_hoach 1.3
       const cu = String(u.quyen_them ?? '');
       const ds = new Set(docQuyenThem(u));
       if (bat) ds.add(ma); else ds.delete(ma);
@@ -388,7 +388,7 @@ router.delete('/:id/pin-duyet', authenticate, chiChu, async (req, res) => {
       await ghiNkQuyenThem(tx, u, 'pin_duyet', false, req.user.username);
       await tx.commit();
     } catch (e) { await tx.rollback(); throw e; }
-    dangNhapDung(`nv#${u.id}`, 'pin_duyet');   // xoá đếm sai cũ — người vừa bị khoá đặt PIN mới là duyệt được ngay (CÙNG khoá với kiemPinDuyet)
+    xoaDemCap(`nv#${u.id}`, 'pin_duyet');   // xoá đếm sai cũ — người vừa bị khoá đặt PIN mới là duyệt được ngay (CÙNG khoá với kiemPinDuyet)
     res.json({ success: true });
   } catch (err) {
     loiMayChu(res, err, 'đặt lại PIN duyệt');
