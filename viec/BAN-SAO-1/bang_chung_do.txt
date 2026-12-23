@@ -7,11 +7,13 @@ Bài thử: cong_cu/thu_BANSAO1.js (bản ở HEAD của nhánh), chạy trên c
 
   BAN-SAO-1: 0 đạt · 1 hỏng            (thoát 1 — ĐỎ)
 
-(chạy lại 23.12 với bài thử sau vòng sửa 1 — vẫn đúng một dòng chặn, 0 đạt · 1 hỏng)
+(chạy lại 23.12 với bài thử sau vòng sửa 1 và sau vòng sửa 2 (782e05d4) — vẫn đúng một dòng chặn, 0 đạt · 1 hỏng)
 
-Bằng chứng TỪNG NHÓM ca (soát vòng 1, lỗi 5 — dòng chặn trên che mọi ca). Cây GỐC TỐI THIỂU = gốc 3e08f8d + cong_cu/ban_sao/ có đủ tệp
-nhưng TRỐNG (khoa.js chỉ chú thích; tong_duyet.js, quay.js, dung.js `module.exports = {}`; chay.js `process.exit(0)`; tong_duyet.yml chỉ
-`name:`) + bài thử của HEAD (từ e53305de mỗi nhóm chạy riêng: nhóm sập = một dòng ✗, không che nhóm sau):
+Bằng chứng TỪNG CA (soát vòng 1 lỗi 5, soát vòng 2 lỗi 3 — dòng chặn trên che mọi ca; bản gốc tối thiểu đầu tiên `module.exports = {}` làm nhóm
+[T]/[S] sập ở hàm đầu). Cây GỐC TỐI THIỂU = gốc 3e08f8d + cong_cu/ban_sao/ đủ tệp, hàm GIẢ trả rỗng / trung tính: khoa.js chỉ chú thích;
+tong_duyet.js đủ 9 tên hàm (kiemBangChung, soVoi trả kq nguyên; demDo {}; tomTat ''; vietTrang không làm gì; docTuThu []; docKhop {buoc:[]};
+laDo false; thoat trả nguyên); quay.js soKhac / soMong trả {phep:0,hong:[]}; dung.js `{}`; chay.js `process.exit(0)`; tong_duyet.yml chỉ `name:`.
+Bài thử của HEAD (782e05d4: mỗi nhóm chạy riêng; K5, T3d đọc an toàn). Đầu ra NGUYÊN VĂN (chỉ giữ dòng nhóm / ca / tổng):
 
   $ node <cây gốc tối thiểu>/cong_cu/thu_BANSAO1.js
     [K] khoá chung cong_cu/ban_sao/khoa.js
@@ -25,25 +27,48 @@ nhưng TRỐNG (khoa.js chỉ chú thích; tong_duyet.js, quay.js, dung.js `modu
       ✗ K3c net.connect tới TÊN máy ngoài → lỗi BAN_SAO_CHAN_MANG
       ✓ K4 (K5) kết nối 127.0.0.1 vẫn qua
       ✓ K4b (K5) kết nối "localhost" vẫn qua
-      ✗ nhóm khoa sập
+      ✗ K5 laNoiBo: 127.0.0.1 / localhost / ::1 qua; 10.0.0.1, 127.0.0.2, "" không
     [K6] khoá trong lệnh chạy thật (cong_cu/ban_sao/chay.js --chi khop)
       ✗ K6a tiến trình chạy thân chay.js (dựng máy chủ, trình duyệt) có khoá — chay.js tự gọi lại qua --require khoa.js
       ✗ K6b tiến trình con (khớp tiền) có khoá — con() chạy qua --require khoa.js
+      ✗ K6c --so-voi hợp lệ đi tới trang: ket_qua.json có co_moc, câu đầu trang nói "ĐỎ MỚI"
     [T] trang Tổng duyệt cong_cu/ban_sao/tong_duyet.js
-      ✗ nhóm trang sập
+      ✗ T1 kịch bản không ảnh → thêm bước ĐỎ "thiếu bằng chứng: không có ảnh"
+      ✗ T1b kịch bản không phép so số → thêm bước ĐỎ "thiếu bằng chứng: không có số"
+      ✓ T1c kịch bản đủ ảnh + số → không thêm bước; tự thử (không đếm số) → không thêm
+      ✗ T2 bước "đạt" nhưng có dòng lệch trọng tài → ĐỎ
+      ✗ T3 --so-voi: dòng lệch có ở lần trước → "như lần trước"
+      ✗ T3b --so-voi: lỗi bước không có ở lần trước → MỚI
+      ✗ T3c --so-voi: cùng lỗi, chỉ khác số đơn #… → "như lần trước"
+      ✗ T3d --so-voi: cùng chỗ nhưng SỐ lệch khác → MỚI (số tiền không bị chuẩn hoá)
+      ✗ T4 đếm: số tình huống đỏ + dòng MỚI / như lần trước
+      ✗ T5 câu đầu trang: bao nhiêu tình huống, mấy đỏ, MỚI / như lần trước
+      ✗ T5b không --so-voi → câu đầu ghi "chưa có mốc"
+      ✗ T5c tất cả xanh → câu đầu "không tình huống nào đỏ"
+      ✗ T6 tong_duyet.html tự chứa: ảnh nhúng data:, không nạp tệp ngoài
+      ✗ T6b trang có câu đầu, tên tình huống, dòng lệch, chữ MỚI
+      ✗ T6c chữ trong trang được thoát (không chèn HTML từ lý do lỗi)
+      ✗ T7 ket_qua.json đọc lại được: cùng số tình huống, cùng dòng lệch
+      ✗ T8 đọc tự thử: 2 kịch bản, bước + ảnh + lý do + tên đã bỏ thoát
+      ✗ T8b index.html rỗng / hỏng → một tình huống ĐỎ "không đọc được báo cáo tự thử"
+      ✗ T9 đọc khớp tiền: dòng tổng + gom dòng ✗ theo đơn (D07 quầy 2 dòng, D22 App 1 dòng)
+      ✗ T9b khớp tiền không in dòng tổng (sập) → ĐỎ có lý do, không coi là xanh
+      ✗ T9c khớp tiền 0 chỗ hỏng → xanh (một bước đạt mang dòng tổng)
+      ✗ T9d dòng tổng ghi 0 chỗ hỏng mà có dòng ✗ → vẫn ĐỎ (tin dòng ✗)
     [A] an toàn cong_cu/ban_sao/chay.js
       ✗ A1 biến máy thật → thoát 3 + "TỪ CHỐI", không dựng gì (không có dòng "Tổng duyệt:")
       ✗ A2 thư mục tạm nằm trong data/ của kho → thoát 3 + "TỪ CHỐI"
       ✗ A3 --ra thư mục có tệp lạ → thoát 3 + "TỪ CHỐI", tệp còn nguyên
       ✗ A4 đối số lạ → thoát 3, in cách chạy
-      ✓ A5 cong_cu/ban_sao/ không nhắc tệp bí mật / dotenv / địa chỉ Turso
+      ✓ A5 cong_cu/ban_sao/ không nhắc .env / dotenv / địa chỉ Turso
       ✗ A6 --so-voi nằm trong --ra → thoát 3 "TỪ CHỐI … nằm trong --ra", mốc còn nguyên
       ✗ A7 --so-voi không đọc được → thoát 3 "TỪ CHỐI" ngay, không dựng gì
       ✗ A8 (K5) --so-voi hợp lệ, ngoài --ra → qua kiểm đầu (dừng ở "không có tình huống nào khớp", không TỪ CHỐI)
+      ✗ A9 (K5) đứng ngoài gốc kho, --so-voi / --ra tương đối → theo chỗ đứng: không TỪ CHỐI, thư mục kết quả ở chỗ đứng, không tạo trong kho
     [W] mẫu nút GitHub cong_cu/ban_sao/tong_duyet.yml
       ✗ W1 chỉ chạy khi bấm: on: có workflow_dispatch, không push / pull_request / schedule / workflow_run
-      ✗ W2 khối permissions BẰNG đúng một dòng contents: read (không thêm quyền nào), chỉ một khối
-      ✓ W2b phép W2 bắt khối có thêm quyền ghi / khối thứ hai, nhận khối đúng
+      ✗ W2 khối permissions BẰNG đúng một dòng contents: read (không thêm quyền nào), chỉ một khối, không chữ write
+      ✓ W2b phép W2 bắt mọi biến thể thêm quyền (dòng trống, chú thích cột 0, khối thứ hai, write-all) và nhận khối đúng có dòng trống / chú thích (K5)
       ✓ W3 không dùng secrets / khoá
       ✗ W4 chạy đúng lệnh bản sao và tải thư mục trang lên Artifacts
       ✗ W5 mọi action ghim theo mã commit 40 ký tự
@@ -52,20 +77,29 @@ nhưng TRỐNG (khoa.js chỉ chú thích; tong_duyet.js, quay.js, dung.js `modu
       ✗ D1 tu_thu/chay.js export taoBo (+ datThuMucBaoCao, laNoiBo như cũ, MAT_KHAU, PIN_CHU, KHUNG)
       ✗ D2 dung.js dùng taoBo của tự thử, cong_cu/ban_sao/ không chép bộ công cụ (không có hàm taoBo riêng)
     [S] so số ngoài bảng của khop (soKhac)
-      ✗ nhóm soNgoaiBang sập
-    BAN-SAO-1: 5 đạt · 27 hỏng           (thoát 1 — ĐỎ)
+      ✗ S1 khớp đủ → 2 phép, 0 dòng ✗
+      ✗ S2 lệch một đồng → đúng 1 dòng ✗ nêu nhãn, số thấy và số mong
+      ✗ S3 số không có giá trị mong → dòng ✗ (không bỏ qua im lặng như soMong của khop)
+      ✗ S4 so tuyệt đối: chuỗi "409" ≠ số 409
+      ✗ S5 không có số nào để so → dòng ✗
+      ✗ S6 mã lỗi khác chữ → dòng ✗
+      ✗ S7 soMong của bản sao: khoá ngoài bảng khop → dòng ✗ (khop bỏ qua im lặng)
+      ✗ S8 soMong của bản sao: khoá trong bảng, khớp → không dòng ✗
+      ✓ S9 trong cong_cu/ban_sao/ chỉ quay.js lấy soMong thẳng từ khop
+    BAN-SAO-1: 7 đạt · 56 hỏng
+  (thoát 1 — ĐỎ; mọi ca chạy tới phép kiểm của nó, không nhóm nào sập)
 
-  Xanh trên gốc tối thiểu là ĐÚNG — đều là ca "phải KHÔNG": K4/K4b (kết nối nội bộ vẫn qua — K5), A5 (không nhắc tệp bí mật / Turso),
-  W2b (phép W2 tự thử chính nó), W3 (không có secrets). Nhóm [T] và [S] đỏ cả nhóm (sập ở hàm đầu vì chưa có hàm). Ca lẻ có đột biến BAI
-  trong dot_bien.py: K1, K2, K3, K6a, K6b, A6, A7, W2, S7, S9.
+  7 ca xanh trên gốc tối thiểu đều là ca "phải KHÔNG" — ĐÚNG khi xanh: K4/K4b (kết nối nội bộ vẫn qua — K5), T1c (đủ bằng chứng thì KHÔNG thêm
+  bước đỏ), A5 (không nhắc tệp bí mật / Turso), W2b (phép W2 tự thử chính nó), W3 (không có secrets), S9 (không tệp nào khác lấy soMong thẳng từ
+  khop). Ca lẻ có thêm đột biến BAI trong dot_bien.py: K1, K2, K3, K6a, K6b, K6c, A6, A7, A9, W2 (×2), S7, S9.
 
 Cùng bài thử trên code đã làm (HEAD nhánh viec/BAN-SAO-1):
 
   $ node cong_cu/thu_BANSAO1.js
-  BAN-SAO-1: 61 đạt · 0 hỏng           (thoát 0 — XANH)
+  BAN-SAO-1: 63 đạt · 0 hỏng           (thoát 0 — XANH)
 
-Nhóm ca: [K] khoá mạng K1–K5 · [K6] khoá trong lệnh chạy thật K6a–K6b · [T] trang Tổng duyệt T1–T9d · [A] an toàn lệnh chạy A1–A8 ·
+Nhóm ca: [K] khoá mạng K1–K5 · [K6] khoá trong lệnh chạy thật K6a–K6c · [T] trang Tổng duyệt T1–T9d · [A] an toàn lệnh chạy A1–A9 ·
 [W] mẫu nút GitHub W1–W6 + W2b · [D] export taoBo D1–D2 · [S] soKhac / soMong S1–S9.
 Ca đỏ từng phần (mỗi vế khoá / khung) chứng bằng đột biến BAI trong viec/BAN-SAO-1/dot_bien.py (bảng ở trang_thai.md).
 
-SỐ CA cong_cu/thu_BANSAO1.js: 61
+SỐ CA cong_cu/thu_BANSAO1.js: 63
