@@ -24,6 +24,7 @@ const SU_CO = 'lam_lai';
 const LOAI_VIEC = 'lam_lai';
 const DON_HONG = ['cancelled', 'refunded'];
 const huy = (status, code, error) => ({ huy: true, status, body: { error, code } });
+const { duocLam } = require('../utils/quyenThem');   // QUYEN-THEM-1: "Làm lại ly vượt hạn mức không cần duyệt"
 const V = () => require('../viec/duLieu');   // nạp muộn: viec/duLieu nạp file này
 
 /** Thân POST → { dong: [{ dong_id, so_ly, ly_do, ghi_chu }] } | { loi: [status, code, error] }. Không đọc CSDL. */
@@ -110,7 +111,7 @@ async function tao(tx, { orderId, dong, nguoiDuyet, user, luc }) {
   const giaDong = [];
   for (const d of dong) giaDong.push(await banHang.giaVonCua(tx, itemsCua([d], items), ctx, luc));
   const tong = giaDong.some((g) => g == null) ? null : giaDong.reduce((t, g) => t + g, 0);   // lượt = Σ dòng: Đối soát theo lý do / người cộng đúng tổng
-  const vuot = user.role !== 'owner' && !tinh.trongHanMuc(tong == null ? null : tong + await phatSinh.daDungHanMuc(tx, user.username, luc.slice(0, 10), luc),
+  const vuot = !duocLam(user, 'qt_lam_lai') && !tinh.trongHanMuc(tong == null ? null : tong + await phatSinh.daDungHanMuc(tx, user.username, luc.slice(0, 10), luc),
     await duLieu.docHanMuc(tx, duLieu.KHOA_HAN_MUC_NOI_BO));
   if (vuot && !nguoiDuyet) return huy(409, 'VUOT_HAN_MUC', 'Vượt hạn mức dùng nội bộ hôm nay — gửi quản lý duyệt');
   const duyet = vuot ? await V().timNguoiDuyetChon(tx, LOAI_VIEC, user.username, nguoiDuyet) : null;

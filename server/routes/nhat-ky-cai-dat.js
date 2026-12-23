@@ -1,12 +1,14 @@
 /**
  * NHATKY-CAIDAT-1 (N2) — GET /api/pos/nhat-ky-cai-dat: xem sổ thay đổi Cài đặt, lọc theo màn / người / ngày, 100 dòng một trang (mới trước).
  * Chủ quán luôn xem; quản lý khi có quyền `xem_nhat_ky_cai_dat` (mặc định tắt); nhân viên KHÔNG BAO GIỜ (kho/quyenKho.js KHONG_BAO_GIO — màn quyền hiện "—").
- * Cờ `khoi_phuc_duoc` chỉ tính cho chủ quán (nút Khôi phục — utils/nhatKyCaiDat.js choKhoiPhuc là khoá thật).
+ * Cờ `khoi_phuc_duoc` chỉ tính cho chủ quán / quản lý được trao qt_khoi_phuc (CÙNG duocLam với choKhoiPhuc — khoá thật). Quản lý được trao qt_khoi_phuc
+ * vào được màn dù không có ô (QUYEN-THEM-1 Q4 — middleware/auth.js MO_O).
  */
 const express = require('express');
 const { query, queryOne } = require('../database');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const nk = require('../utils/nhatKyCaiDat');
+const { duocLam } = require('../utils/quyenThem');
 
 const router = express.Router();
 const TRANG = 100;
@@ -28,10 +30,10 @@ router.get('/', authenticate, checkPermission('xem_nhat_ky_cai_dat'), async (req
     if (NGAY.test(String(q.den || ''))) { dk.push('luc <= ?'); ts.push(`${q.den}T23:59:59`); }
     if (/^\d+$/.test(String(q.truoc_id || ''))) { dk.push('id < ?'); ts.push(Number(q.truoc_id)); }
     const dong = await query(`SELECT * FROM ${nk.BANG} ${dk.length ? 'WHERE ' + dk.join(' AND ') : ''} ORDER BY id DESC LIMIT ${TRANG}`, ts);
-    const chu = vai === 'owner';
+    const duoc = duocLam(req.user, 'qt_khoi_phuc');
     res.json({
       success: true,
-      data: dong.map((d) => ({ ...d, khoi_phuc_duoc: chu && nk.khoiPhucDuoc(d) })),
+      data: dong.map((d) => ({ ...d, khoi_phuc_duoc: duoc && nk.khoiPhucDuoc(d) })),
       man: (await query(`SELECT DISTINCT man FROM ${nk.BANG} ORDER BY man`)).map((r) => r.man),
       ai: (await query(`SELECT DISTINCT ai FROM ${nk.BANG} WHERE ai IS NOT NULL ORDER BY ai`)).map((r) => r.ai),
       con_nua: dong.length === TRANG,
@@ -41,10 +43,10 @@ router.get('/', authenticate, checkPermission('xem_nhat_ky_cai_dat'), async (req
   }
 });
 
-/** GET /:id/khoi-phuc — chủ quán: yêu cầu đưa dòng này về giá trị cũ qua CHÍNH cửa cũ (quầy gửi lại kèm PIN; cửa đó kiểm PIN + dòng + giá trị). */
+/** GET /:id/khoi-phuc — chủ quán / quản lý được trao qt_khoi_phuc: yêu cầu đưa dòng này về giá trị cũ qua CHÍNH cửa cũ (quầy gửi lại kèm PIN; cửa đó kiểm PIN + dòng + giá trị). */
 router.get('/:id/khoi-phuc', authenticate, async (req, res) => {
   try {
-    if (req.user.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán khôi phục giá trị cũ', code: 'CHI_CHU_QUAN' });
+    if (!duocLam(req.user, 'qt_khoi_phuc')) return res.status(403).json({ error: 'Chỉ chủ quán khôi phục giá trị cũ', code: 'CHI_CHU_QUAN' });
     const d = /^\d+$/.test(req.params.id) ? await queryOne(`SELECT * FROM ${nk.BANG} WHERE id = ?`, [Number(req.params.id)]) : null;
     if (!nk.khoiPhucDuoc(d)) return res.status(400).json({ error: 'Dòng nhật ký này không khôi phục được', code: 'KHONG_KHOI_PHUC_DUOC' });
     const yc = await nk.yeuCauKhoiPhuc(d, { query, queryOne });

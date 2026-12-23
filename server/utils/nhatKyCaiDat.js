@@ -12,7 +12,7 @@
  */
 const { queryOne } = require('../database');
 const { getNow } = require('./helpers');
-const { kiemPinChuQuan } = require('./pinChuQuan');
+const { duocLam, xacNhanPin } = require('./quyenThem');   // QUYEN-THEM-1
 
 const BANG = 'pos_nhat_ky_cai_dat';
 const GIU_THANG = 12;
@@ -154,9 +154,10 @@ const choKhoiPhuc = (cua) => async (req, res, next) => {
   const id = req.body?.khoi_phuc_tu;
   if (id === undefined || id === null) return next();
   try {
-    if (req.user?.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán khôi phục giá trị cũ', code: 'CHI_CHU_QUAN' });
-    const pin = await kiemPinChuQuan(req.body?.pin);
-    if (pin.loi) return res.status(pin.loi[0]).json({ error: pin.loi[2], code: pin.loi[1] });
+    // QUYEN-THEM-1: chủ quán (PIN chủ quán) hoặc quản lý được trao qt_khoi_phuc (PIN duyệt); cửa đích vẫn tự kiểm quyền của nó (đứng trước middleware này)
+    if (!duocLam(req.user, 'qt_khoi_phuc')) return res.status(403).json({ error: 'Chỉ chủ quán khôi phục giá trị cũ', code: 'CHI_CHU_QUAN' });
+    const sai = await xacNhanPin(req.user, req.body?.pin);
+    if (sai) return res.status(sai[0]).json({ error: sai[2], code: sai[1] });
     const d = Number.isSafeInteger(Number(id)) ? await queryOne(`SELECT * FROM ${BANG} WHERE id = ?`, [Number(id)]) : null;
     if (!d || d.cua !== cua || !khoiPhucDuoc(d)) return res.status(400).json({ error: 'Dòng nhật ký này không khôi phục được ở đây', code: 'KHONG_KHOI_PHUC_DUOC' });
     req.khoiPhuc = d;

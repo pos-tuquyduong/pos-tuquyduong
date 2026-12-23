@@ -104,8 +104,10 @@ const choMan = (y, luc) => {
 /**
  * Xin in / in lại phiếu gift card. Thẻ phải chưa nhập · chưa huỷ · còn hạn (cùng luật ghiLanIn); thẻ mà người xin đang được TỰ in lần đầu → 409 TU_IN_DUOC.
  * Một thẻ một yêu cầu chờ: INSERT … ON CONFLICT DO NOTHING trên khoá ux_yeu_cau_cho, rồi đọc lại yêu cầu đang chờ (bấm lần hai / hai người cùng xin).
+ * QUYEN-THEM-1 luật 12: xin ĐÍCH DANH — `nguoiDuyet` phải nằm trong nguoiDuyetChon (sai → 400 NGUOI_DUYET_SAI); không gửi (tab quầy cũ) → người đầu danh sách
+ * (chủ quán). Thẻ chỉ người được chọn + chủ quán thấy / duyệt (CHON).
  */
-async function xinIn(tx, { theId, lyDoMa, lyDo, nguoi, luc }) {
+async function xinIn(tx, { theId, lyDoMa, lyDo, nguoi, luc, nguoiDuyet }) {
   const ld = tinh.kiemLyDo(lyDoMa, lyDo);
   if (ld.loi) return loi(400, 'YEU_CAU_KHONG_HOP_LE', ld.loi);
   const t = await G.docTheXin(tx, theId, nguoi, luc);
@@ -113,11 +115,14 @@ async function xinIn(tx, { theId, lyDoMa, lyDo, nguoi, luc }) {
   if (t.trang_thai !== 'chua_nhap') return loi(409, 'GIFT_KHONG_IN_DUOC', 'Chỉ in mã chưa nhập, chưa huỷ, còn hạn');
   if (Number(t.in_lan_dau) === 1) return loi(409, 'TU_IN_DUOC', 'Thẻ do bạn bán, chưa in lần nào — bấm "In phiếu" như cũ, không cần xin');
   if (await conLenhCho(tx, theId)) return loi(409, 'DANG_CHO_IN', 'Phiếu của thẻ này đã được duyệt và đang chờ máy in ở quầy — bật trạm in, không cần xin lại');
+  const ds = await nguoiDuyetChon(tx, 'in_gift', nguoi);
+  const chon = nguoiDuyet === undefined || nguoiDuyet === null ? ds[0] : ds.find((n) => n.username === nguoiDuyet);
+  if (!chon) return loi(400, 'NGUOI_DUYET_SAI', 'Chọn người duyệt trong danh sách (không chọn chính mình)');
   await ghiHetHan(tx, luc);
   const phut = (await docCaiDat(tx)).in_gift.het_han_phut;
-  const r = await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, khach_sdt, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han)
-    VALUES ('in_gift', ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-  [theId, t.mua_sdt || null, t.ma.slice(-4), ld.ly_do_ma, ld.ly_do, nguoi, luc, tinh.congPhut(luc, phut)]);
+  const r = await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, khach_sdt, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han, nguoi_duyet_chon)
+    VALUES ('in_gift', ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+  [theId, t.mua_sdt || null, t.ma.slice(-4), ld.ly_do_ma, ld.ly_do, nguoi, luc, tinh.congPhut(luc, phut), chon.username]);
   const y = await tx.queryOne(`SELECT ${COT} FROM pos_yeu_cau WHERE loai = 'in_gift' AND doi_tuong_id = ? AND trang_thai = 'cho'`, [luc, theId]);
   return { yeu_cau: choMan(y, luc), moi: r.changes === 1 };
 }

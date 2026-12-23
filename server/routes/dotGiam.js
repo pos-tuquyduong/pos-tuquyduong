@@ -7,13 +7,14 @@ const express = require('express');
 const { query, queryOne } = require('../database');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const dotGiam = require('../utils/dotGiam');
+const { duocLam } = require('../utils/quyenThem');
 
 const router = express.Router();
 const chiQuanLy = (req, res, next) => (['owner', 'manager'].includes(req.user.role) ? next()
   : res.status(403).json({ error: 'Chỉ chủ quán / quản lý sửa đợt giảm giá', code: 'KHONG_CO_QUYEN' }));
 const cong = [authenticate, checkPermission('manage_settings'), chiQuanLy];
 const CAM_DIEM = { error: 'Chỉ chủ quán tạo / sửa / tắt đợt nhân điểm', code: 'KHONG_CO_QUYEN' };
-const chuQuan = (req) => req.user.role === 'owner';
+const chuQuan = (req) => duocLam(req.user, 'qt_giam_gia');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao "Đợt giảm giá, Giờ vàng" (đợt nhân điểm)
 
 // Danh sách đợt (mới trước) + món đang bán để chọn.
 router.get('/', ...cong, async (req, res) => {
