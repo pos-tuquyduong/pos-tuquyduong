@@ -19,11 +19,11 @@ module.exports = {
       await trang.goto(t.goc + '/settings?the=gioHoatDong');
       await trang.getByText('Đang bán:').waitFor();
     };
-    const doiHo = async (ten) => {
-      await trang.getByLabel('Đổi sang hộ').selectOption({ label: ten });
+    const doiHo = async (id) => {   // nhãn lựa chọn: "Hộ <id> · <tên>" (HoKinhDoanh.jsx tenHo)
+      await trang.getByLabel('Đổi sang hộ').selectOption(String(id));
       await trang.getByRole('button', { name: 'Đổi hộ ngay' }).click();
       await goPin();
-      await t.thay(`Đang bán bằng ${ten}`);
+      await t.thay(`Đang bán bằng Hộ ${id} · `);
     };
     const banMot = async (ma) => {
       const kh = await t.K.khach({});
@@ -60,15 +60,14 @@ module.exports = {
       t.dung(ho2 > 1, 'máy chủ chưa ghi hộ 2');
     });
     await t.buoc(`Đổi sang hộ ngay → chọn "${HO2.ten_ho_kd}" → PIN → "Đang bán" hiện hộ 2`, async () => {
-      await doiHo(HO2.ten_ho_kd);
-      await trang.locator('b', { hasText: HO2.ten_ho_kd }).first().waitFor();
+      await doiHo(ho2);
+      await trang.locator('b', { hasText: `Hộ ${ho2} · ${HO2.ten_ho_kd}` }).first().waitFor();
     });
     const hoDon1 = await banMot('K1');
     t.ghiSo(soKhac('K1 đơn bán lúc đang hộ 2', { 'đơn đã ghi (máy chủ)': { ho: hoDon1 } }, { ho: ho2 }, { ho: 'Hộ của đơn' }));
     await t.buoc('chủ quán đổi về hộ 1 (Đổi hộ ngay + PIN)', async () => {
       await moCaiDat();
-      const ten1 = (await trang.getByLabel('Đổi sang hộ').locator('option').nth(1).innerText()).trim();
-      await doiHo(ten1);
+      await doiHo(1);
     });
     const hoDon2 = await banMot('K2');
     t.ghiSo(soKhac('K2 đơn bán sau khi về hộ 1', { 'đơn đã ghi (máy chủ)': { ho: hoDon2 } }, { ho: 1 }, { ho: 'Hộ của đơn' }));
