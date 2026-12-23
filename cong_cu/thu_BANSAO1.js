@@ -27,8 +27,8 @@ const k = (ten, ok, chiTiet = '') => {
 const muc = (t) => console.log(`\n${t}`);
 const nap = (ten) => require(path.join(BS, ten));
 const docTep = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; } };
-// tiến trình con: môi trường sạch biến máy thật (A1 của gia_lap đọc biến môi trường) — chỉ giữ những gì node cần
-const MT = Object.fromEntries(Object.entries(process.env).filter(([t]) => /^(PATH|HOME|LANG|TMPDIR|SystemRoot|NODE_PATH)$/.test(t)));
+// tiến trình con: môi trường sạch biến máy thật (A1 của gia_lap đọc biến môi trường) — chỉ giữ những gì node + trình duyệt (K6, A8) cần
+const MT = Object.fromEntries(Object.entries(process.env).filter(([t]) => /^(PATH|HOME|LANG|TMPDIR|SystemRoot|NODE_PATH|PLAYWRIGHT_BROWSERS_PATH)$/.test(t)));
 const nut = (args, tuy = {}) => spawnSync(process.execPath, args, { cwd: GOC, encoding: 'utf8', timeout: tuy.han || 60000, env: { ...MT, ...(tuy.env || {}) } });
 
 // ── [K] khoá chung ─────────────────────────────────────────────────────────
