@@ -637,7 +637,7 @@ BÀI THỬ:     cong_cu/thu_QUYENTHEM1.js 147 ca — gốc 11ec74a ĐỎ 22 đ�
              đường ghi pos_viec_cai_dat — duy nhất viec/duong.js PUT /cai-dat; chữ cũ "Gửi chủ quán duyệt" / "mật khẩu" — grep server/ + client/src.
              KHÔNG đổi: owner, quản lý không được trao, nhân viên (ca K5 từng luồng — nhóm D / E / F3 / F5 / G14 / S4 / S5 / I14); PIN chủ quán; hợp đồng /api/kh; App KH
 CHƯA KIỂM:   xem mục "## CHƯA KIỂM" ngay dưới
-GIT:         xem mục "## GIT" cuối file (sau lần push cuối)
+GIT:         02eb97cb QUYEN-THEM-1: bằng chứng — thêm SỐ CA thu_KHOPTIEN1.js · beedbf11 QUYEN-THEM-1: trang_thai — báo cáo (sau đó chỉ một commit ghi trang_thai)
 BÀI HỌC:     KHOÁ 7 · NGUYÊN TẮC 7 · BỎ 2 — chi tiết ở ## Bài học
 ```
 
@@ -686,3 +686,24 @@ BÀI HỌC:     KHOÁ 7 · NGUYÊN TẮC 7 · BỎ 2 — chi tiết ở ## Bài 
 - BỎ — đo giờ giả lập khi chạy song song đột biến: một lần, đã tách chạy riêng.
 - Người gác chặn lượt này (làm theo hướng dẫn, không lách): B-CD-VITRI (`cd` giữa lệnh → tách lệnh), B-PHANTICH (nối hai `python3` → tách), GIT-TUYCHON (`git -C`),
   B-CHUONGTRINH (`time`), CC-LA (memory).
+
+## Cổng chạy (`node tu_chay/cong.js chay . 3685edc^ HEAD viec/QUYEN-THEM-1`, cây sạch)
+Lần 1 (HEAD beedbf11) — 3 lý do: `✗ [A13] npm test đỏ` · `✗ [A13] node kiem_tra_truoc_khi_giao.js --day-du đỏ` · `✗ [A16] viec/QUYEN-THEM-1/bang_chung_do.txt thiếu dòng
+"SỐ CA cong_cu/thu_KHOPTIEN1.js: <N>"`. A16: bài của KHOP-TIEN-1 vào nhánh qua GOP-MAIN c07cd1a0 (chat ghép main), mốc 3685edc^ có trước lần ghép → thêm bằng
+chứng chạy lại (gốc 102 đạt · 4 hỏng, HEAD 106/0) ở 02eb97cb.
+Lần 2 (HEAD 02eb97cb), nguyên văn các dòng ✗:
+```
+✗ [A13] `npm test` đỏ:
+> pos-system-turso@2.3.0 test
+> node kiem_tra_truoc_khi_giao.js
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+
+✗ CỔNG ĐỎ (CHẠY) — 2 lý do
+```
+- Truy nguyên A13 (K2/K8 — không sửa, không nới): cổng chạy mỗi lệnh với hạn 900 s (`tu_chay/cong.js` khối A13, `timeout: 900000`); bộ kiểm chỉ in khi chạy xong nên bị cắt
+  thì chỉ còn dòng tiêu đề npm (đúng như trên). Trên máy mây này `npm test -- --day-du` chạy riêng mất ~21,5 phút (npm_v6: 13:03 → 13:24 UTC) và XANH **PASS 253 · FAIL 0**;
+  cả cổng mất 36 phút ≈ hai lần cắt 15 phút. Kết luận: A13 đỏ vì QUÁ GIỜ trên máy này, không phải phép nào hỏng. Bài của phiếu chỉ thêm ~8 s (`thu_QUYENTHEM1.js` 8.3 s).
+  Cổng `cong-chay` của GitHub chạy trên máy khác — chat xem kết quả ở PR. Đề xuất (ngoài Phạm vi, máy không làm): cổng báo riêng "quá giờ" thay vì "đỏ".
+- Các phép khác của cổng (A11, A12, A16, A17, A18, A19, A20, Phạm vi): không dòng ✗.
+
+HEAD ĐÃ KIỂM: 02eb97cb
