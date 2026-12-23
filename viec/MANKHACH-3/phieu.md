@@ -37,14 +37,17 @@ thấy điểm dự kiến và vài món ăn kèm gợi ý; trả xong (khách l
 - viec/MANKHACH-3/**
 - ban_mau_pos/**
 - server/utils/manKhach.js
-- server/routes/** (chỉ đường màn khách / cài đặt màn khách)
+- server/routes/**  (chỉ đường màn khách / cài đặt màn khách)
 - client/src/pages/ManKhach/**
 - client/src/pages/CaiDat/ManKhach.jsx
 - client/src/pages/CaiDat/manKhachDanhSach.js
+- client/src/pages/BanHang/tinh.js  (C1 — chỉ hàm thanBaoGio)
+- client/src/pages/BanHang/BanHangMoi.jsx  (C1 — chỉ điều kiện canHoiVc / giữ sống giỏ)
 - client/dist/**
 - cong_cu/thu_MANKHACH*.js
+- cong_cu/thu_QUET2b.js  (C1 — chỉ T13a, T13b theo LUAT §6.8)
 - cong_cu/tu_thu/kich_ban/09_man_khach.js
-- kiem_tra_truoc_khi_giao.js (CHỈ THÊM đăng ký bài mới)
+- kiem_tra_truoc_khi_giao.js  (CHỈ THÊM đăng ký bài mới)
 
 ## Ngân sách
 ~900 dòng (ước); vượt ~1.200 thì đề xuất tách (vd 3a màn khách, 3b cài đặt).
@@ -61,3 +64,8 @@ có — màn khách là thiết bị khách nhìn: soát không lộ SĐT, số 
 ## Cấm
 - KHÔNG đổi cách tính tiền / điểm (chỉ hiện số máy chủ trả). KHÔNG thêm nút mua / thu tiền ở màn khách (luật 3 bản mẫu: mỗi việc một chỗ).
 - Chỉ push `git push -u origin viec/MANKHACH-3`. Không đụng `main`, không merge, không tạo PR.
+
+## Chat trả lời C1 (23.12)
+- **C1: đồng ý** — thêm đúng 3 file vào Phạm vi như đề xuất (giỏ khách lẻ / khách không voucher phải lên màn khách mới làm được mục 1 chủ quán đã chốt).
+  Không chọn cách "máy chủ giữ giỏ lâu hơn".
+- **C2, C3:** chờ chủ quán (chat đã chuyển câu hỏi). Trong lúc chờ: làm mục 1–4, 6–8; mục 5 (QR cảm ơn) và phần "hiện điểm dự kiến" để sau câu trả lời.
