@@ -44,8 +44,11 @@
   số dòng cứng 6 — cả hai có từ trước, không trong diff) · "dist đã commit KHỚP với src hiện tại".
 - Vòng sửa 2 (soát độc lập lần 2 KHÔNG ĐẠT, chỉ lỗi nhẹ — báo cáo nguyên văn ở `## Soát độc lập — lần 2`): hạn in giờ theo dữ liệu (cả nguyên liệu), phiếu tự duyệt →
   ô Quản lý trống, đổi tên ca D4. Bài trước: đỏ trên code trước vòng sửa 42 · 2 → xanh 44/44; gốc 8 · 36. Đột biến 39/39 BẮT.
+- Vòng sửa 4 (soát lần 3 chỉ lỗi nhẹ, LUAT §6.5): máy chủ trả `duyet_quan_ly`; ô Quản lý chỉ trống khi NHÂN VIÊN tự duyệt. Đỏ 43 · 1 → xanh 44/44; gốc 8 · 36;
+  đột biến 42/42 BẮT; KHOIN1 69/69; GIAODIEN4b 61/61. `--day-du` trên code 26e0ef4a (code cuối): PASS 255 · FAIL 0 · CẢNH BÁO 3 (packages.js:201; số dòng cứng 6 —
+  có từ trước; `thu_gia_lap` 97,6 s > 80 % hạn 120 s, máy chạy soát bảo mật song song) · "dist đã commit KHỚP với src hiện tại".
 
-## Chỗ vá → đột biến (`viec/KHO-IN-2/dot_bien.py`, 39 đột biến · BẮT 39 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng 44 đạt · 0 hỏng)
+## Chỗ vá → đột biến (`viec/KHO-IN-2/dot_bien.py`, 42 đột biến · BẮT 42 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng 44 đạt · 0 hỏng)
 | Chỗ vá | Đột biến |
 |---|---|
 | Bảng cột Lô / Hạn dùng (chỉ khi có dữ liệu) | BV-1-bo-cot-han-dung · BV-2-bo-cot-lo · VS-3-in-cot-lo-han-rong-o-DH |
@@ -64,7 +67,7 @@
 | Tờ gọn (không bóp cột, lô / hạn một dòng, cột tên nhận chỗ thừa) | VS-26-goc-tro-lai-anywhere · BV-27-bo-mot-dong-o-lo-han · BV-28-cot-ten-mon-px-khong-nhan-cho-thua |
 | Chữ in đen mọi thẻ (vòng sửa 1) | BV-29-bo-mau-den-to-in |
 | Hạn có giờ in cả giờ (mọi dòng, phần B), hạn gõ theo ngày chỉ ngày (vòng sửa 1, 2) | BV-30-han-bang-dong-mat-gio · VS-31-han-px-phan-B-mat-gio · VS-32-gio-ca-cho-han-go-theo-ngay · VS-37-gio-chi-cho-thanh-pham-tro-lai |
-| Phiếu tự duyệt → ô Quản lý trống (vòng sửa 2) | BV-38-o-quan-ly-in-ten-nguoi-tu-duyet · VS-39-tu-duyet-xoa-ca-ten-nguoi-nhan |
+| Ô Quản lý: trống khi NHÂN VIÊN tự duyệt, có tên khi chủ / quản lý tự duyệt (vòng sửa 2, 4) | BV-38-o-quan-ly-in-ten-nguoi-tu-duyet · VS-39-tu-duyet-xoa-ca-ten-nguoi-nhan · VS-40-chu-quan-ly-tu-duyet-cung-trong · BV-41-may-chu-khong-bao-vai-duyet · VS-42-moi-nguoi-duyet-deu-la-quan-ly |
 | Lô phiếu xuất: máy chủ trả + gắn số lô + cột Lô (vòng sửa 1) | BV-33-may-chu-khong-tra-lo-px · VS-34-khong-gan-so-lo-cho-px · BV-35-px-khong-cot-lo |
 | Nhân viên không nhận đơn vị giá (vòng sửa 1) | BV-36-nhan-vien-thay-don-vi-gia |
 
@@ -83,9 +86,10 @@
 - Kho mây mở nông (shallow): `thu_BH2`, `thu_SAOLUUDEM1`, `thu_NDAPI1` đỏ vì thiếu commit `cbbb809` trong lịch sử; `git fetch -q --unshallow origin viec/KHO-IN-2`
   xong thì cả ba xanh khi chạy riêng (100 / 40 / 90 đạt). Không phải lỗi mã.
 
-- (vòng sửa 2) Ô Quản lý của phiếu TỰ DUYỆT nay để trống ký tay — cả khi người tự duyệt là chủ quán. Mẫu `demo_mau.html` (dòng dữ liệu phiếu nhận) in tên chủ quán ở
-  cả "Người nhận" lẫn "Quản lý / chủ quán" vì chủ quán tự nhận. Tờ in không biết vai của người duyệt (phiếu chỉ có tên đăng nhập) nên máy chọn cách an toàn: không in
-  tên như thể quản lý đã ký. Muốn in tên khi người tự duyệt là chủ / quản lý → việc nhỏ sau: máy chủ trả thêm vai người duyệt.
+- (đính chính ở vòng sửa 4) Mục Phát hiện vòng 2 về "ô Quản lý trống cả khi chủ tự duyệt" ĐÃ BỎ: máy chủ trả `duyet_quan_ly`, chủ / quản lý tự duyệt in tên như mẫu;
+  chỉ NHÂN VIÊN tự duyệt mới để trống (V6e).
+- (vòng sửa 4) Phiếu nhận chủ quán SỬA lại (`duong.js` sửa phiếu dùng `nguoiCua(req)`): phiếu mới có người lập = chủ, nên ô "Người nhận" in tên chủ dù người nhận
+  thật có thể là nhân viên (tờ cũ không in tên ô này). Hiếm; chủ quán xem có cần in tên người lập phiếu gốc không.
 - (vòng sửa 2) Phiếu dài sang tờ 2: đầu bảng lặp nhưng tờ 2 không có số phiếu / nhãn liên (phiếu việc không đòi). Chủ quán xem khi thử tay.
 - (vòng sửa 2) A5: khung mỗi liên cao tối thiểu 186 mm trong vùng in 194 mm (lề 8 mm) để ô ký nằm đáy tờ như mẫu. Trình duyệt / máy in ép lề lớn hơn ~12 mm thì một liên
   có thể tràn sang tờ thứ hai — chỉ thấy khi thử tay trên máy in quầy (mục Thử tay). Có tràn thì hạ con số này.
@@ -99,7 +103,7 @@
 
 ## Thử tay cho chủ quán (LUAT §6.4 — máy in quầy, khay A5)
 1. Kho › mở một **phiếu nhận** đã duyệt › bấm **In** (khổ A5): ra đúng số tờ = số liên trong Cài đặt; mỗi tờ có "LIÊN 1 · GIAO" / "LIÊN 2 · LƯU", bảng có Đơn giá ·
-   Thành tiền · Tổng, chữ ĐEN rõ (không xám, không đỏ), ô ký dưới đáy tờ: Người nhận có tên, ô Quản lý / chủ quán TRỐNG để ký tay (phiếu nhận tự duyệt).
+   Thành tiền · Tổng, chữ ĐEN rõ (không xám, không đỏ), ô ký dưới đáy tờ: Người nhận có tên; ô Quản lý / chủ quán: phiếu NHÂN VIÊN nhận → trống để ký tay, phiếu bạn tự nhận → in tên bạn.
 2. Mở một **phiếu phát sinh** › bấm **In**: KHÔNG có giá; hạn có cả giờ (vd "07:30 24/12/2026"), trừ hạn gõ theo ngày chỉ in ngày.
 3. Mở một **phiếu xuất pha chế** đã duyệt › bấm **In**: bảng A có cột Lô (vd "Lô 1, 2"), có ô ☐, phần B hạn có giờ, phần C "Thực ra ____", ô ký Người lấy hàng ·
    Người pha · Quản lý.
@@ -308,6 +312,264 @@ Không dùng gì từ bộ nhớ (memory) của người dùng; không có gì m
 Xử lý (vòng sửa 2, commit 98028bea bài trước → 38ccfd66 code): LỖI 1 → `hanIn(luc)` một vị từ theo dữ liệu (giờ ≠ 23:59:59 thì in giờ), bỏ tham số `coGio` và nhánh
 `san_pham_id`; V2f đổi (Cam 15:20 → "15:20 30/12/2026", thêm dòng 23:59:59 → chỉ ngày); chú thích XemPhieu + ke_hoach đính chính; đột biến BV-30 (đổi neo), VS-32 (đổi
 thành "in giờ cả hạn gõ theo ngày"), VS-37 (cách cũ "giờ chỉ cho thành phẩm" trở lại). LỖI 2 → `tenKy`: ô `nguoi_duyet` trống khi bằng `nguoi_tao`; V6e dữ liệu máy chủ
-thật (phiếu nhận của chủ, của nhân viên, phiếu xuất của chủ — đều tự duyệt); BV-38, VS-39. LỖI 3 → đổi tên ca D4 (điều kiện giữ nguyên). LỖI 4 → `--day-du` chạy lại
+thật (phiếu nhận và phiếu xuất do CHỦ tạo, đọc bằng chủ / nhân viên — đính chính vòng 4: không có phiếu nào do nhân viên tạo); BV-38, VS-39. LỖI 3 → đổi tên ca D4 (điều kiện giữ nguyên). LỖI 4 → `--day-du` chạy lại
 trên HEAD (ghi ở mục Bước 3–6). Đỏ trên code trước vòng sửa 2 (ae8e72d5): 42 · 2 (V2f, V6e). NGHI NGỜ min-height 186 mm → giữ (mẫu chủ quán duyệt đặt ô ký dưới đáy: `demo_mau.html`
 `.ky{margin-top:auto}`; Chromium 1 tờ / liên) và ghi CHƯA KIỂM + thử tay; NGHI NGỜ trang 2 không số phiếu → Phát hiện; C8 dò nguồn → đã đo bằng Chromium 2 lần (vòng 1 và người soát lần 2), ghi CHƯA KIỂM.
+
+## Soát độc lập — lần 3 (agent độc lập, `/ra-soat`; báo cáo nguyên văn)
+```
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ: không lỗi nào đụng tiền, điểm, ví, lộ thông tin, ngoài Phạm vi hay file Cấm. Theo LUAT §6.5, máy tự làm vòng sửa 4.)
+
+Tóm tắt: vòng sửa 2 đã sửa đúng lỗi "hạn mất giờ", lỗi tên ca D4 và đã chạy lại `--day-du`. Đường giá vẫn đúng, dist đã dựng lại. Bài thử đạt 44/44; trên bản gốc 8 đạt · 36 hỏng; trên code trước vòng sửa 2 (ae8e72d5) 42 đạt · 2 hỏng (V2f, V6e) — mình đã chạy lại cả ba. Chỗ còn vướng là quyết định "phiếu tự duyệt → ô Quản lý trống". Nó an toàn về thông tin nhưng phủ quá rộng: lệch với cả 3/3 dữ liệu mẫu chủ quán đã duyệt và với câu trong phiếu. Bài V6e lại khoá đúng chỗ lệch đó, trong khi cách sửa đúng đã nằm sẵn trong Phạm vi.
+
+LỖI TÌM ĐƯỢC:
+1. [NHẸ] client/src/pages/Kho/XemPhieu.jsx:103 (`tenKy`), cong_cu/thu_KHOIN2.js:236-239 (V6e) — Ô Quản lý để trống cho MỌI phiếu tự duyệt, kể cả khi người tự duyệt là chủ hay quản lý. Khuôn K5 (quá tay: chặn luôn luồng hợp lệ) cộng K3 (bài khoá hành vi lệch mẫu).
+   - Căn cứ:
+     - Mẫu viec/KHO-IN-2/demo_mau.html:66, :68, :71: cả PN (chủ tự nhận), PS (chủ tự duyệt) lẫn PX ("Quản lý A" tự duyệt) đều in tên người tự duyệt vào ô Quản lý.
+     - Phiếu "Đã chốt" 2 ghi: "TÊN người lập / duyệt in sẵn khi đã biết".
+     - Chủ / quản lý tự duyệt là luồng hợp lệ và hay gặp: DH của chủ hoặc của quản lý trong hạn mức (server/kho/nhapHang.js:35); PS của quản lý (server/kho/phatSinh.js:120); PX của quản lý (server/kho/duong.js:287); mọi phiếu sửa của chủ (duong.js:395 `ep: true`, duLieu.js:326).
+     - Nhân viên tự duyệt chỉ ở: PN (nhapHang.js:73), KK (route NHAN_VIEN duong.js:511 → kiemKe.js:103/112), PS bán hàng (banHang.js:123), PS / PX khi có quyền XUAT_KHONG_DUYET (quyenKho.js:13).
+     - Mình chạy bài HEAD trên ae8e72d5: V6e "hỏng" ra đúng hành vi của mẫu: `["admin","admin",[…,["Quản lý / chủ quán","admin"]]]`. Cả 3 dữ liệu của V6e đều do CHỦ tạo (S.pnChu, S.pnNv, S.pxChu — thu_KHOIN2.js:96-99, :237). Tức là V6e khoá đúng trường hợp lệch mẫu, và không có ca nào dựng trường hợp thật cần chặn (nhân viên tạo PN).
+   - Đánh giá câu hỏi của phiên chính: cách này AN TOÀN (không in sai rằng quản lý đã ký; dòng "Duyệt: … · giờ" vẫn còn ở khối thông tin). Nhưng nó chưa phải cách hợp lý để chốt:
+     - (a) nó đổi bố cục chủ quán đã duyệt ở chính 3 ví dụ của mẫu mà không hỏi;
+     - (b) Phạm vi phiếu cho phép rõ `server/kho/**` "trả thêm trường để in — vd tên người duyệt", nên cách đúng làm được ngay, không phải "việc nhỏ sau" như Phát hiện trang_thai.md:86-88 viết;
+     - (c) "Phát hiện" là chỗ để ghi việc ngoài Phạm vi, không phải chỗ ghi việc lệch mục nghiệm thu.
+   - Sửa gọn:
+     - docPhieu / traPhieu trả thêm vai của người duyệt (lấy từ `pos_users.role`; đã có mẫu câu này ở server/viec/duLieu.js:43), hoặc một cờ kiểu `duyet_quan_ly`;
+     - `tenKy`: chỉ để trống khi tự duyệt VÀ người duyệt không phải owner/manager;
+     - ca dữ liệu máy chủ thật: PN do token `nv` tạo → trống; PN của chủ → có tên (khớp mẫu); PX của quản lý → có tên; kèm đột biến cho từng vế.
+   - Nếu máy không muốn đổi máy chủ thì phải ghi thành `## Câu hỏi` cho chủ quán (lệch mẫu đã duyệt), không để ở Phát hiện.
+2. [NHẸ] viec/KHO-IN-2/trang_thai.md:310-311 — câu "V6e dữ liệu máy chủ thật (phiếu nhận của chủ, của nhân viên, phiếu xuất của chủ …)" sai. `S.pnNv` là phiếu nhận của CHỦ mà nhân viên ĐỌC (thu_KHOIN2.js:98 `goi('nv', 'GET', /phieu/${pn.phieu?.id})`), không phải phiếu nhân viên tạo. Bài không có PN nào do nhân viên tạo. Khuôn K1 (tên ca nói một đằng, máy kiểm một nẻo — gần K3).
+3. [NHẸ] client/src/pages/Kho/XemPhieu.jsx:40 và viec/KHO-IN-2/ke_hoach.md:87 — chú thích liệt kê phiếu tự duyệt là "(phiếu nhận, kiểm kê, người có quyền xuất không duyệt)". Danh sách thiếu: DH của chủ / quản lý, PS và PX của quản lý, PS bán hàng, phiếu sửa của chủ (các file:dòng ở lỗi 1). Đọc chú thích sẽ tưởng chỉ người không phải quản lý mới tự duyệt, che mất việc ô Quản lý của chủ cũng bị để trống. Khuôn K1 (chú thích cũng là khẳng định).
+
+Đã sửa đúng (lỗi của lần soát 2):
+- LỖI 1 (hạn): XemPhieu.jsx:48 `hanIn` dùng MỘT vị từ theo dữ liệu (`/T(?!23:59:59)\d\d:\d\d/`), gọi ở cả 2 chỗ in hạn: :63 bảng dòng và :86 phần B. Grep `hanIn(|ngay(` trong tờ in: hết chỗ còn cắt giờ. Khớp tinh.js:238 (hạn gõ theo ngày → T23:59:59) và duLieu.js:120 (hanLo giữ giờ). Phần ngày giờ ở đầu phiếu (:112) không đổi.
+- V2f đỏ trên ae8e72d5 (Cam "30/12/2026"), xanh trên HEAD. Đột biến mình tự chạy lại, đều BẮT với đối chứng 44·0: BV-30, VS-32, VS-37, BV-17, VS-19, BV-38, VS-39.
+- LỖI 3: thu_KHOIN1.js:232 đổi tên ca D4, điều kiện giữ nguyên.
+- LỖI 4: trang_thai.md:43-44 ghi `--day-du` trên 38ccfd66. Từ 38ccfd66 tới HEAD chỉ đổi 3 file tài liệu (`git diff 38ccfd66 HEAD --stat`).
+- Không thấy lỗi mới nào ở phần hạn.
+
+NGHI NGỜ:
+- Phiếu nhận chủ quán sửa lại (duong.js:394-395 `nguoiCua(req)`): phiếu mới có nguoi_tao = chủ, nên ô "Người nhận" in tên chủ dù người nhận thật là nhân viên. Tờ cũ không in tên (gốc XemPhieu.jsx:226 "Người lập: ________"), nên đây là thông tin MỚI có thể sai. Hiếm gặp; nên ghi một dòng Phát hiện.
+- V6 (thu_KHOIN2.js:229) vẫn dùng PN `nv_nhan` / `ql_ok`. Chỉ có ở dữ liệu cũ, trước KHO-GON-2, khi PN còn phải chờ duyệt — chấp nhận được, nhưng tên ca nên ghi là dữ liệu cũ.
+- Bề rộng: hạn có giờ làm cột Hạn dùng trên A5 rộng 108 px (chỉ ngày là 73 px), cột tên hẹp lại (88 so với 123 px). Mình đo bằng Chromium chế độ in với CSS dist (/tmp/claude-0/s/377159692388/scratchpad/soat3/do_rong3.js): phiếu nhận 11 dòng, có giờ hay chỉ ngày đều ra 2 tờ, dòng cao như nhau → không thấy tốn thêm giấy. Dữ liệu cực đoan (giá 125 triệu/kg, tên dài, 5 dòng) làm khối ô ký sang tờ 2 (cao 195 mm > 194 mm; do_rong2.js). Không phải lỗi; ghi để chủ quán biết khi thử tay.
+- Các ca [C] (C1–C8) vẫn là dò nguồn (kiểm sự CÓ MẶT). Hai lần soát trước đã đo Chromium bù cho phần này.
+
+Trả lời 8 mục:
+1. K3: bài có giá trị. HEAD 44/44; gốc 36 ✗ (mình chạy); ae8e72d5 42·2. Các ca [S] chạy route thật, [V] vẽ React thật — không phải marker suông. Lỗ: V6e chỉ dựng phiếu của chủ, nên khoá hành vi lệch mẫu và không phủ ca nhân viên (lỗi 1, 2).
+2. K4:
+   - Chỗ in hạn trên tờ: 2/2 dùng `hanIn` (XemPhieu.jsx:63, :86).
+   - Chỗ in tên ô ký: 1 (:120 qua `tenKy`). Dòng "Duyệt" (:104) vẫn in người tự duyệt, đúng dữ liệu.
+   - Khoá giá: KHOA_GIA (tinh.js:73) áp qua `boGia` ở mọi đường trả (duong.js:210, 252, 254, 311, 313, 315, 441, 456). `don_vi_gia` / `thanh_tien` không có ở đầu ra nào khác cho nhân viên (grep server/kho + client/src/pages/Kho), nên không gỡ nhầm gì.
+   - Các luồng tự duyệt: 7 chỗ (lỗi 1); chỉ những luồng của nhân viên cần để trống.
+3. K5:
+   - `hanIn`: hạn có giờ, hạn gõ theo ngày, hạn không giờ (chỉ 'YYYY-MM-DD') — đều đúng.
+   - `coGia` / `AN_KHAC` / In thử: như các lần trước, không luồng nào bị chặn oan.
+   - `tenKy`: chặn oan luồng chủ / quản lý tự duyệt (lỗi 1).
+4. K1: lỗi 2, lỗi 3; trang_thai.md:86-88 gọi việc trong Phạm vi là "việc nhỏ sau". Các số 44 · 8·36 · 42·2 · 69 · 61 khớp lần chạy của mình.
+5. Đường tiền:
+   - Vòng 2 không đổi máy chủ (`git diff ae8e72d5 HEAD -- server` rỗng).
+   - Thành tiền / tổng tính ở máy chủ (duLieu.js:458, :461); không trường tiền nào lấy từ màn gửi lên.
+   - Nhân viên bị gỡ cả 3 khoá mới (tinh.js:73; S4).
+   - PS / DH / KK / PX không giá (V4).
+   - Không mở thêm quyền.
+6. P1: dist/assets/index-Bew8RS_A.js có đúng mã vòng 2 (grep thấy `T(?!23:59:59)` và `nguoi_duyet"&&c.nguoi_duyet===c.nguoi_tao`); index.html trỏ đúng tệp này. Không tự build so băm được (`npx` bị người gác chặn); dựa vào `--day-du` của máy trên 38ccfd66 ("dist KHỚP").
+7. Nghiệm thu: dòng dưới.
+8. Đơn giản:
+   - `tenKy` và `hanIn` đã gọn.
+   - Cách gọn mà đúng cho ô Quản lý là một cờ máy chủ (lỗi 1), không thêm nhánh theo loại phiếu.
+   - `min-height: 186mm` (inPhieuKho.css:26): máy giữ có lý do (mẫu `.ky{margin-top:auto}`), đã ghi CHƯA KIỂM + thử tay; chấp nhận.
+
+NGHIỆM THU: 22/23 mục có bằng chứng · mục thiếu: "tên người lập / duyệt in sẵn dưới ô ký khi đã biết" — phiếu tự duyệt của chủ / quản lý không in tên người duyệt, lệch câu phiếu và mẫu 3/3 (lỗi 1).
+Có bằng chứng:
+- đầu phiếu + tên đúng loại: V1
+- tên quán từ Cài đặt: V1b
+- PX "PHIẾU XUẤT PHA CHẾ": V1
+- 2 liên → 2 nhãn: V7b; 1 liên không nhãn: V7
+- IN LẠI · LẦN n: V8
+- khối thông tin: V10
+- bảng đủ cột: V2, V2b
+- ô ☐ DH / PX: V2c, V2e
+- PX A / B / C: V2e; cột Lô PX: V2g
+- hạn đủ thông tin: V2f
+- PN đơn giá / thành tiền / tổng đúng số máy chủ: S1–S3, V3, V3b
+- phiếu khác không giá: V4
+- giá chỉ cho người xem được giá: S4, S4b, V5
+- ô ký đúng bộ vai, có chữ "(ký, ghi rõ họ tên)": V6, V6b, V6c, V6d
+- mỗi liên một tờ A5 (chủ quán chốt thêm): V9, C4, PDF của các lần soát trước
+- A4 chọn được, giãn theo khổ, không ghép: V9, C4
+- số liên theo Cài đặt: C1
+- sang trang, đầu bảng lặp, không cắt dòng: C3 + PDF
+- In thử cùng mẫu: V11
+- màn xem phiếu không đổi: diff chỉ gỡ nhánh `kho &&` / dời khối in; KHOIN1 69/69, GIAODIEN4b 61/61 (mình chạy)
+- chữ in đen: C8 + Chromium lần 2
+- đột biến bỏ cột / in giá PS / mất tên ô ký BẮT: BV-1/2, VS-4, BV-17 trong dot_bien.py (mình chạy lại BV-17)
+- bài cũ đổi theo §6.8: KHOIN1, GIAODIEN4b
+- build dist: grep mã vòng 2 trong dist
+
+Ghi nhận, không tính thiếu: thử tay máy in quầy (trang_thai.md:100-105, ghi CHƯA KIỂM) và `node tu_chay/cong.js chay` (việc của máy sau soát).
+
+CHƯA SOÁT ĐƯỢC:
+- In thật trên máy in và trình duyệt của quầy (lề thật, số tờ).
+- `--day-du` trên HEAD: không chạy (theo hướng dẫn); dựa vào kết quả của máy trên 38ccfd66.
+- So băm dist bằng một bản build riêng: `npx vite build` bị người gác chặn [B-CHUONGTRINH].
+- Cả bộ 39 đột biến: chỉ chạy 7 cái của vòng 2 (đều BẮT).
+- `node tu_chay/cong.js chay`.
+- Nhánh `viec/*` song song: `git ls-remote` / `gh` bị chặn.
+- Commit cea56a90 chưa gộp; push vẫn đang mở trong `## Câu hỏi` (trang_thai.md:93-98).
+
+BÀI HỌC:
+- KHOÁ: ca ô ký phải dựng bằng route thật cho TỪNG người tạo — token nhân viên tạo PN, chủ tạo PN, quản lý tạo PX. Tên ca ghi rõ ai TẠO, ai ĐỌC. Dữ liệu của mẫu chủ quán đã duyệt (demo_mau.html:66-71) là ca "phải KHÔNG đổi" (K5).
+- NGUYÊN TẮC (K5): làm theo đề xuất của người soát mà đề xuất đó làm lệch mẫu chủ quán đã duyệt → tìm vị từ hẹp hơn trong Phạm vi trước (ở đây: vai người duyệt). Không có thì ghi `## Câu hỏi`, không ghi Phát hiện. "An toàn" mà phủ cả luồng hợp lệ vẫn là chặn nhầm.
+- NGUYÊN TẮC (K1): biến bài thử đặt theo người ĐỌC (pnNv) không được mô tả thành "phiếu của nhân viên". Viết hồ sơ ca từ chính dòng tạo dữ liệu.
+
+Script mình tạo (chỉ trong thư mục nháp, không sửa file nào trong kho):
+- /tmp/claude-0/s/377159692388/scratchpad/soat3/do_rong.js, do_rong2.js, do_rong3.js — đo bề rộng / chiều cao bảng A5 bằng Chromium, PDF ở /tmp/claude-0/s/377159692388/scratchpad/soat3/ra/
+- /tmp/claude-0/s/377159692388/scratchpad/soat3/ae8/ — bản code ae8e72d5 (git archive) để chạy bài HEAD trên code trước vòng 2
+Không dùng gì từ bộ nhớ (memory) của người dùng; không có gì mới cần lưu.
+```
+Xử lý — vòng sửa 4 (LUAT §6.5: lần soát cuối chỉ lỗi NHẸ → máy làm luôn, chỉ đúng các lỗi lần soát nêu + ca thử + đột biến; không gọi agent soát nữa):
+- LỖI 1 → `server/kho/duong.js` traPhieu trả `phieu.duyet_quan_ly` (vai người duyệt trong `pos_users` ∈ VAI_QUAN_LY — hằng có sẵn, không viết cứng); `tenKy` chỉ để trống khi tự
+  duyệt VÀ không phải chủ / quản lý. V6e viết lại bằng máy chủ thật theo NGƯỜI TẠO: token `nv` TẠO phiếu nhận → trống, Người nhận = nv; chủ TẠO phiếu nhận → tên chủ (khớp
+  mẫu); token `ql` TẠO phiếu xuất (tự duyệt) → tên quản lý. Đỏ trên code trước vòng sửa (960b087b) 43 · 1; xanh 44/44; gốc 8 · 36. Đột biến BV-38, VS-39 (neo mới),
+  VS-40 (bỏ vế vai → chủ / quản lý cũng trống), BV-41 (máy chủ không trả cờ), VS-42 (coi mọi người duyệt là quản lý) — đủ 42/42 BẮT. Phát hiện vòng 2 về ô Quản lý BỎ.
+- LỖI 2 → câu mô tả V6e vòng 2 đính chính (không phiếu nào do nhân viên tạo). LỖI 3 → chú thích XemPhieu + ke_hoach liệt kê đủ luồng tự duyệt.
+- NGHI NGỜ 1 (phiếu nhận chủ sửa lại in tên chủ ở Người nhận) → Phát hiện (đã kiểm `duong.js` sửa phiếu dùng `nguoiCua(req)`). NGHI NGỜ 2 (V6 dữ liệu cũ) → giữ,
+  ca chỉ khoá cách vẽ theo trường. NGHI NGỜ 3 (dữ liệu cực đoan đẩy ô ký sang tờ 2) → đã có trong Phát hiện lề A5 + Thử tay.
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+Theo `/soat-bao-mat`: subagent độc lập tìm lỗ hổng (bước 2) → mỗi lỗ hổng một subagent lọc báo nhầm (bước 3). Cả hai lần bước 2 không tìm thấy lỗ hổng nào
+→ không cần bước 3. Lần 1 trên 960b087b; lần 2 trên 26e0ef4a (soát lại vì vòng sửa 4 đổi `server/kho/duong.js`).
+
+### Lần 1 — số lỗi trước lọc: 0 · sau lọc: 0 (báo cáo nguyên văn)
+```
+# Soát bảo mật KHO-IN-2 (6f0f522^..960b087b): không tìm thấy lỗ hổng
+
+Mình chỉ đọc code, không chạy bài thử, không sửa file nào. Không tìm thấy lỗ hổng nào đạt mức tin cậy ≥ 7/10. Không có mục High hay Medium.
+
+## Đã soát những gì
+
+**1. Lộ giá cho nhân viên (rủi ro chính của việc này): đã kín.**
+- `server/kho/duLieu.js:457-461` thêm ba trường mới cho phiếu nhận (PN): `don_vi_gia`, `thanh_tien` trên từng dòng, và `tong_thanh_tien` cho cả phiếu.
+- `server/kho/tinh.js:73`: `KHOA_GIA` đã có đủ cả ba khoá này.
+- `tinh.boGia` (`tinh.js:197-199`) gỡ khoá theo kiểu đệ quy, qua cả mảng lẫn object, nên các trường nằm trong `dong[]` cũng bị gỡ.
+- Có đúng một đường trả `docPhieu` / `docPhieuNhap` ra ngoài. `grep` chỉ thấy một chỗ gọi: `duong.js:225`, trong `traPhieu`. `traPhieu` trả qua `traVe` (`duong.js:210`), mà `traVe` gọi `boGia` khi `anGia(req)`, tức khi vai trò không nằm trong `VAI_QUAN_LY` (`duong.js:209`). Không có đường nào khác trả ra dữ liệu chưa gỡ.
+- Phía màn hình (`XemPhieu.jsx`, `BangIn`): cột giá chỉ hiện khi `p.tong_thanh_tien !== undefined`. Với nhân viên, máy chủ đã gỡ trường này nên cột giá không hiện. Dù vậy, chỗ khoá thật vẫn là máy chủ.
+
+**2. Trường `lo` mới của phiếu xuất (PX): không lộ thêm gì.**
+- `duLieu.js:413-417`: `lo` chỉ gồm `{ nguyen_lieu_id, lo_id }`, cộng thêm `so_lo` do `ganSoLo` gắn vào. Không có giá.
+- Mã lô vốn đã có trong `dong[]` từ trước khi sửa.
+
+**3. `ganSoLo` (`loNguyenLieu.js:114-119`) và `soLo`: không có chỗ chèn câu lệnh SQL.**
+- Danh sách id được lấy từ dữ liệu CSDL và ép kiểu bằng `Number()`.
+- Hàm chỉ sửa trực tiếp các object vừa đọc lên, không nhận gì từ đầu vào của người dùng.
+
+**4. Màn hình (`XemPhieu.jsx`, `inPhieuKho.css`): không có XSS.**
+- `createPortal` chỉ vẽ JSX của React. Không dùng `dangerouslySetInnerHTML` hay `innerHTML`, không có `eval`, `href`/`window.open` mới, hay `fetch` trần.
+- Chuỗi `AN_KHAC` gắn vào thẻ `<style>` là hằng số cứng. Biến `kho` lấy từ state, chỉ là `'a5'` hoặc `'a4'`.
+- Các trường như `store_name`, `ly_do`, `ghi_chu`, `nguoi_tao` đều được React tự thoát ký tự (escape) khi hiển thị.
+
+**5. Bài thử và bộ kiểm.**
+- `cong_cu/thu_KHOIN2.js`, `thu_KHOIN1.js`, `thu_GIAODIEN4b.js` là file chỉ dùng để thử, thuộc diện loại trừ.
+- `kiem_tra_truoc_khi_giao.js` chỉ thêm một dòng đăng ký bài thử mới. Không có phép kiểm nào bị nới.
+
+## Chưa kiểm
+- Mình không chạy được phép thử nào để xác nhận, vì lời dặn soát yêu cầu không dùng bash để tái hiện lỗi. Riêng việc nhân viên không nhận được `thanh_tien` / `tong_thanh_tien` / `don_vi_gia` thì mình kết luận từ việc đọc code (mục 1 ở trên), chưa chạy thử.
+- Mình không mở bản build `client/dist/` và hồ sơ `viec/KHO-IN-2/` vì không cần cho việc soát bảo mật.
+
+## Ghi nhớ
+Không có gì mới đáng lưu vào bộ nhớ. Mình cũng không dùng thông tin nào từ bộ nhớ, vì thư mục ghi chú trống.
+```
+
+### Lần 2 — số lỗi trước lọc: 0 · sau lọc: 0 (báo cáo nguyên văn)
+```
+# Soát bảo mật lần 2 — nhánh viec/KHO-IN-2 (6f0f522^..26e0ef4a)
+
+**Kết quả: mình không tìm thấy lỗ hổng nào.** Không có lỗi mức HIGH hay MEDIUM có điểm tin cậy ≥ 7.
+
+## Những gì đã soát (file:dòng đọc trong lượt này)
+
+**1. Phần mới sau lần soát 1 — `server/kho/duong.js:227-230` (traPhieu)**
+- Câu hỏi vai trò `SELECT role FROM pos_users WHERE username = ?` có tham số hoá. `nguoi_duyet` lấy từ CSDL, không lấy từ yêu cầu, nên không có SQL injection.
+- Ra ngoài chỉ thêm một cờ đúng/sai `duyet_quan_ly`. Cột `role` thô không được trả về, không lộ mật khẩu hay PIN, cũng không có dữ liệu người dùng nào khác. Nhân viên vốn đã thấy tên `nguoi_duyet`, nên biết thêm "người duyệt có phải chủ/quản lý" thì gần như không có tác động.
+- Cờ này chỉ quyết định ô ký trên tờ in. Không có quyết định phân quyền hay tiền nào ở máy chủ dựa vào nó.
+- `ganSoLo` giờ nhận thêm `tong[].lo`. Mảng này do `duLieu.js` dựng, chỉ gồm `{nguyen_lieu_id, lo_id}` lấy từ dòng phiếu trong CSDL. `ganSoLo` (`server/kho/loNguyenLieu.js:114-119`) chỉ gắn thêm `so_lo`, không có trường giá.
+
+**2. Giấu giá nhập / giá vốn với nhân viên (mối đe doạ chính)**
+- Trường mới `thanh_tien`, `tong_thanh_tien`, `don_vi_gia` (`server/kho/duLieu.js:457-461`) đều đã được thêm vào `KHOA_GIA` (`server/kho/tinh.js:73`).
+- `boGia` (`tinh.js:196-200`) gỡ đệ quy ở mọi tầng, cả mảng lẫn đối tượng.
+- Đường đọc `traPhieu` → `traVe` (`duong.js:209-210`) gỡ giá với mọi vai trò ngoài owner/manager. Cả 3 chỗ gọi `traPhieu` đều đi qua đó: `duong.js:244`, `:247` (ghiPhieu) và `:321` (GET /phieu/:id, có `NHAN_VIEN` + `authenticate` ở `:52`).
+- Danh sách `lo` mới trong `tong` không mang giá.
+
+**3. Phân quyền route:** không thêm hay bỏ route nào. Cổng `NHAN_VIEN` và `authenticate` vẫn như cũ. Route lạ rơi vào 403 ở `duong.js:533`.
+
+**4. Màn quầy `client/src/pages/Kho/XemPhieu.jsx`:** tờ in vẽ bằng React qua `createPortal` vào `document.body`. Không có `dangerouslySetInnerHTML`, `innerHTML`, `document.write`, `eval`, `window.open`, và không thêm lệnh `fetch` hay gọi API nào. Cột giá chỉ hiện khi máy chủ có trả `tong_thanh_tien`, mà nhân viên đã bị máy chủ gỡ trường này. `inPhieuKho.css` chỉ là giao diện.
+
+**5. `kiem_tra_truoc_khi_giao.js`:** chỉ THÊM một dòng `chayBaiThat('cong_cu/thu_KHOIN2.js')`. Không nới hay tắt phép kiểm nào.
+
+**6. Không nằm trong phạm vi soát:** `cong_cu/thu_*.js` là bài thử (loại trừ). `viec/KHO-IN-2/*` là tài liệu, bằng chứng và đột biến. `client/dist/*` là bản dựng từ `src` đã soát.
+
+## Chưa kiểm
+- Mình chỉ đọc code, không chạy thử. Không đọc từng dòng `client/dist` (bản dựng đã nén), chỉ soát `src`.
+- Chưa đọc toàn bộ thân `duLieu.docPhieu` ngoài đoạn diff. Kết luận "mọi trường giá đều có trong `KHOA_GIA`" chỉ áp cho các trường mới mà nhánh này thêm.
+
+## Ghi nhớ
+Không có thông tin mới nào đáng ghi nhớ. Không có thông tin nào trong báo cáo lấy từ memory (thư mục memory trống).
+```
+Ghi chú máy: việc "nhân viên không nhận thanh_tien / tong_thanh_tien / don_vi_gia" người soát kết luận từ đọc code — đã có phép chạy thật: ca S4 (máy chủ thật, token nhân viên)
++ đột biến BV-9, BV-36 BẮT.
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Báo cáo 7 mục
+```
+VIỆC:        KHO-IN-2 — dựng lại mẫu in phiếu kho (DH · PN · PS · PX · KK): mỗi liên một tờ A5, đầu phiếu, bảng cột, ô ký có tên, giá CHỈ phiếu nhận
+ĐÃ SỬA:      client/src/pages/Kho/XemPhieu.jsx — tờ in mới ToInPhieu (BangIn · PhanPX · KY · hanIn · tenKy), vẽ qua portal vào body CHỈ lúc in, ẩn phần khác;
+             màn xem phiếu giữ nguyên.
+             client/src/pages/Kho/inPhieuKho.css — kiểu .kho-to-in: @page A5 (A4 giãn cả tờ), mỗi liên một tờ, đầu bảng lặp, dòng không cắt, chữ đen mọi thẻ;
+             bỏ luật chết .kho-in-a5/a4 (luật .kho-in cũ giữ cho bảng chốt kiểm kê).
+             server/kho/duLieu.js docPhieuNhap — thanh_tien từng dòng, tong_thanh_tien (null khi thiếu giá), don_vi_gia; docPhieu PX — dòng Tổng thêm lo (lô đã trừ).
+             server/kho/tinh.js KHOA_GIA — thêm thanh_tien, tong_thanh_tien, don_vi_gia (nhân viên bị boGia gỡ).
+             server/kho/duong.js traPhieu — ganSoLo gắn số lô cả cho tong[].lo; trả duyet_quan_ly (người duyệt là chủ / quản lý).
+             client/dist — dựng lại. cong_cu/thu_KHOIN2.js (bài mới 44 ca) · thu_KHOIN1.js, thu_GIAODIEN4b.js (sửa theo LUAT §6.8) · kiem_tra_truoc_khi_giao.js (đăng ký bài).
+             Ngân sách ~500 dòng: code + bài thử 470 thêm / 30 bớt (bài thử 304).
+BÀI THỬ:     cong_cu/thu_KHOIN2.js chạy trên bản chưa vá (6f0f522) → ĐỎ 8 đạt · 36 hỏng (S1–S3, S6, V0–V11, C1–C4, C7, C8 …); sau khi vá → XANH 44/44.
+             Mỗi vòng sửa: bài trước, đỏ trên code trước vòng (38 · 5 → 42 · 2 → 43 · 1), rồi xanh. Bài cũ: KHOIN1 gốc 66 · 3 → 69/69; GIAODIEN4b gốc 60 · 1 → 61/61.
+             Đột biến viec/KHO-IN-2/dot_bien.py: 42 · BẮT 42 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 44 · 0). npm test -- --day-du: PASS 255 · FAIL 0 · 3 cảnh báo có từ trước.
+ĐÃ RÀ K4:    grep "boGia\|traVe\|traPhieu" server/kho/duong.js → mọi đường đọc phiếu qua traPhieu → traVe → boGia; "docPhieu(" → 1 chỗ gọi (traPhieu).
+             grep "thanh_tien|tong_thanh_tien|don_vi_gia" server/ → khoá mới chỉ sinh ở duLieu.js, các tên trùng ở hoaDon/donApp/hangDoiIn/manKhach không qua boGia, không đổi.
+             grep "hanIn(|ngay(" XemPhieu.jsx → 2/2 chỗ in hạn dùng hanIn. grep "tuDuyet" server/kho → 7 luồng tự duyệt, V6e phủ nhân viên / chủ / quản lý.
+             grep "\.tong" client/src → chỉ XemPhieu đọc dl.tong. grep "\.kho-in" → KiemKe.jsx còn dùng, luật cũ giữ nguyên (C5).
+             KHÔNG ĐỔI: màn xem phiếu, nút In / In thử, POST /kho/phieu/:id/in (đếm lần in), số bản / khổ trong Cài đặt, bảng chốt kiểm kê, sổ kho, cách duyệt,
+             giá vốn không ra phiếu xuất / phát sinh, InPhieu.jsx (Cấm) không đụng.
+CHƯA KIỂM:   - In THẬT trên máy in quầy (khay A5, trình duyệt của quầy): số tờ, lề thật, ô ký nằm đáy tờ, phiếu dài sang trang — máy chỉ dựng PDF bằng Chromium
+               (1 tờ / liên; 40 dòng → 3 tờ, đầu bảng lặp). Trình duyệt ép lề > ~12 mm có thể đẩy một liên sang tờ 2 (Phát hiện) → mục "Thử tay cho chủ quán".
+             - Ca C1–C8 là dò nguồn CSS / JSX; màu chữ đen đo bằng Chromium với CSS dist (người soát lần 2, máy vòng 1) chứ không có phép chạy tự động đo màu.
+             - Các nhánh viec/* song song: git ls-remote / gh bị người gác chặn — không biết có việc khác cùng sửa XemPhieu.jsx / server/kho không.
+             - Commit cea56a90 (chủ quán chốt thêm vào phiếu) chưa gộp vào nhánh máy; push bị từ chối (## Câu hỏi). Nội dung chốt thêm ĐÃ làm theo.
+             - Hiển thị trên Safari / máy in khác Chromium; dữ liệu thật trên Turso (bài dùng kho tạm).
+GIT:         (xem lệnh git log --oneline -2 ở cuối mục Bài học)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## Bài học
+Sự cố của việc này: soát độc lập 3 lần KHÔNG ĐẠT (lần 1: chữ in xám / đỏ, hạn mất giờ, ca cũ khoá luật chết, chú thích cũ; lần 2: hạn nguyên liệu vẫn mất giờ, ô Quản
+lý in tên nhân viên; lần 3: ô Quản lý trống quá rộng, lệch mẫu) · người gác chặn 41 lần (B-CD-VITRI 7, B-PHANTICH 6, B-BIMAT-CHU 6, B-CHUONGTRINH 4, GIT-LENH 2, SED-I,
+GIT-TUYCHON, CC-LA, B-MANOI mỗi mã 1 — đều do lệnh ghép / chạy bài chưa commit / sed -i; đã đổi cách, không lách) · push bị từ chối (commit chủ quán trên nhánh mây,
+gộp bị cấm → ## Câu hỏi) · lần đầu `--day-du` chạy nền quá hạn 600 s.
+- KHOÁ 1 — chữ tờ in đen ở mọi thẻ: luật `.kho-to-in, .kho-to-in *` + ca C8 + đột biến BV-29 (đã làm, trong Phạm vi). Lý do: luật in chung index.css gắn thẳng thẻ.
+- KHOÁ 2 — hạn trên giấy giữ giờ theo DỮ LIỆU (V2f + BV-30, VS-31, VS-32, VS-37) (đã làm). Lý do: sửa nửa vời hai lần (theo loại dòng thay vì theo dữ liệu).
+- KHOÁ 3 — ô ký dựng bằng máy chủ thật theo TỪNG người tạo (V6e + BV-38…VS-42) (đã làm). Lý do: dữ liệu giả của bài thử (nv_nhan / ql_ok) không có thật.
+- NGUYÊN TẮC 1 (K4, đề xuất `KHUON_LOI.md` — ngoài Phạm vi): "Dựng khối in mới trên chính trang → grep `@media print` TOÀN app; luật in chung gắn thẳng thẻ
+  đè màu đặt ở khung ngoài." Đã gây: KHO-IN-2 bảng in xám, chữ đậm đỏ. Chặn: `.khung, .khung *` hoặc đo màu Chromium với đủ CSS app.
+- NGUYÊN TẮC 2 (K4): "Sửa lỗi 'trường X mất thông tin' → liệt kê MỌI nguồn sinh X (vd hanLo dùng cho cả thành phẩm lẫn nguyên liệu), vị từ theo dữ liệu, không theo
+  loại dòng." Đã gây: KHO-IN-2 vòng 1 → 2.
+- NGUYÊN TẮC 3 (K5/K1): "In tên vào một VAI (Quản lý) → kiểm người đó có giữ vai ấy; phiếu tự duyệt có nguoi_duyet = người lập. Cách 'an toàn' mà phủ cả luồng hợp lệ
+  (chủ / quản lý tự duyệt) vẫn là chặn nhầm — tìm vị từ hẹp trong Phạm vi trước, không ghi Phát hiện cho việc lệch nghiệm thu." Đã gây: KHO-IN-2 vòng 2 → 4.
+- NGUYÊN TẮC 4 (K1): "Biến bài thử đặt theo người ĐỌC (pnNv) không được mô tả là 'phiếu của nhân viên'; viết hồ sơ ca từ dòng TẠO dữ liệu." Đã gây: KHO-IN-2 vòng 2.
+  (Bốn nguyên tắc trên: máy KHÔNG tự sửa KHUON_LOI.md — chat soát duyệt, gom vào phiếu HOC-<n>; có thể gộp NT2 vào K4, NT3 + NT4 vào K5 / K1 để không vượt giới hạn.)
+- BỎ 1 — kịch bản dựng PDF nháp in sau khi trả media về `screen` (lỗi kịch bản nháp, một lần, đã sửa).
+- BỎ 2 — `--day-du` chạy nền bị giết ở 600 s (đặt hạn sai một lần; chạy lại hạn 3600 s).
+- Dọn (11.3): không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md mà việc này đã có phép kiểm làm thay.

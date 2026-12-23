@@ -85,4 +85,6 @@ bảng chốt KiemKe giữ luật CSS cũ (C3), DH `tong_uoc_tinh` giữ nguyên
 ## Vòng sửa 2 (sau soát độc lập lần 2 — KHÔNG ĐẠT, chỉ lỗi nhẹ)
 - Hạn in giờ THEO DỮ LIỆU, không theo loại dòng: có giờ thì in "HH:MM dd/mm/yyyy", trừ hạn gõ theo ngày (lưu 23:59:59 — tinh.js chuẩn hoá) chỉ in ngày (V2f).
 - Phiếu tự duyệt (phiếu nhận luôn tự duyệt — nhapHang tuDuyet; kiểm kê; người có quyền xuất không duyệt): nguoi_duyet = người lập → ô Quản lý trống để ký tay (V6e, dữ liệu máy chủ thật).
+  — QUÁ RỘNG, sửa ở vòng sửa 4 (soát lần 3): chủ / quản lý cũng tự duyệt (DH trong hạn mức, PS / PX của quản lý, phiếu sửa của chủ, PS lúc bán của nhân viên…)
+  và mẫu in tên họ. Máy chủ trả `duyet_quan_ly` (vai người duyệt ∈ owner / manager); ô Quản lý chỉ trống khi NHÂN VIÊN tự duyệt.
 - Đổi tên ca D4 của thu_KHOIN1.js theo điều đang kiểm (bộ ô ký KY).

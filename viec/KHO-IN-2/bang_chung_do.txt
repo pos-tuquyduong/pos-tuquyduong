@@ -37,6 +37,9 @@ Lịch sử bài:
 - Vòng sửa 2 (sau soát độc lập lần 2) ở 98028bea: V2f đổi (hạn nguyên liệu có giờ → "15:20 30/12/2026"; thêm dòng hạn gõ theo ngày 23:59:59 → "31/12/2026"),
   thêm V6e. Trên code trước vòng sửa (ae8e72d5) → 42 đạt · 2 hỏng (✗ V2f Cam "30/12/2026" · ✗ V6e ô Quản lý "admin" = người lập).
   Trên code vá (38ccfd66) → 44 đạt · 0 hỏng; trên gốc → 8 đạt · 36 hỏng (kết quả trên). Ca D4 của thu_KHOIN1.js chỉ đổi TÊN (điều kiện giữ nguyên).
+- Vòng sửa 4 (sau soát độc lập lần 3, LUAT §6.5) ở fb82c16b: V6e dựng theo NGƯỜI TẠO bằng máy chủ thật (nhân viên tạo phiếu nhận → ô Quản lý trống; chủ tạo phiếu nhận
+  → tên chủ; quản lý tạo phiếu xuất → tên quản lý). Trên code trước vòng sửa (960b087b) → 43 đạt · 1 hỏng (✗ V6e: ô Quản lý của chủ / quản lý trống).
+  Trên code vá (26e0ef4a) → 44 đạt · 0 hỏng; trên gốc → 8 đạt · 36 hỏng (V6e đỏ). SỐ CA giữ 44.
 
 ═══ Bài cũ SỬA theo LUAT §6.8 (hành vi chủ quán duyệt đổi) — bản mới đỏ trên gốc ═══
 node cong_cu/thu_KHOIN1.js --goc <bản gốc>
