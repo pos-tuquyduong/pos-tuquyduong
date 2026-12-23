@@ -106,14 +106,19 @@ async function coQuyen(csdl, role, permission) {
   return !!perm?.allowed;
 }
 
+/** Người dùng qua ô `permission`: quyền thêm mở ô (MO_O — QUYEN-THEM-1 Q4, chủ quán duyệt, chỉ 3 ô) hoặc vai trò có ô (coQuyen).
+ *  MỘT vị từ cho checkPermission dưới và cờ khôi phục của Nhật ký Cài đặt (nhatKyCaiDat.nguoiKhoiPhucDong). */
+async function quaO(csdl, user, permission) {
+  return !!(MO_O[permission] && duocLam(user, MO_O[permission])) || coQuyen(csdl, user?.role, permission);
+}
+
 /**
  * Middleware kiểm tra quyền (ASYNC cho Turso)
  */
 function checkPermission(permission) {
   return async (req, res, next) => {
     try {
-      // QUYEN-THEM-1 (Q4): quyền thêm mở ô cửa vào màn của nó (MO_O) — chủ quán duyệt, chỉ 3 ô
-      if (!(MO_O[permission] && duocLam(req.user, MO_O[permission])) && !(await coQuyen({ query }, req.user.role, permission))) {
+      if (!(await quaO({ query }, req.user, permission))) {
         return res.status(403).json({ 
           error: 'Bạn không có quyền thực hiện thao tác này',
           code: 'PERMISSION_DENIED',
@@ -185,5 +190,6 @@ module.exports = {
   authenticateServiceOrUser,
   checkPermission,
   checkRole,
-  coQuyen
+  coQuyen,
+  quaO
 };

@@ -44,6 +44,8 @@ const tenQuyenThem = (ds) => QUYEN_THEM.filter((q) => ds.includes(q.ma)).map(({ 
 const duocLam = (user, ma) => user?.role === 'owner' || (user?.role === 'manager' && MA_HOP_LE.has(ma) && (user.quyen_them || []).includes(ma));
 
 /** Middleware thay `chiChuQuan` của từng file: giữ nguyên mã CHI_CHU_QUAN và lời cũ. */
+/** Mã "chỉ chủ quán" (không nằm trong QUYEN_THEM → duocLam chỉ cho owner) — MỘT tên cho cổng, cờ và màn (theCaiDat.js dùng cùng chuỗi). */
+const CHI_CHU = 'chi_chu_quan';
 const chiChuHoac = (ma, loi) => (req, res, next) => (duocLam(req.user, ma) ? next() : res.status(403).json({ error: loi, code: 'CHI_CHU_QUAN' }));
 
 /** PIN duyệt của quản lý `id`: chưa đặt → 403 CAN_DAT_PIN_DUYET; sai → 400 PIN_DUYET_SAI; đếm sai bằng bộ đếm có sẵn (khoá nv#<id>, cặp riêng 'pin_duyet':
@@ -88,4 +90,4 @@ async function datPinDuyet(user, { mat_khau: matKhau, pin, pin_lai: pinLai } = {
   return null;
 }
 
-module.exports = { QUYEN_THEM, MO_O, docQuyenThem, tenQuyenThem, duocLam, chiChuHoac, kiemPinDuyet, xacNhanPin, datPinDuyet, ghiNkQuyenThem };
+module.exports = { QUYEN_THEM, MO_O, CHI_CHU, docQuyenThem, tenQuyenThem, duocLam, chiChuHoac, kiemPinDuyet, xacNhanPin, datPinDuyet, ghiNkQuyenThem };

@@ -12,7 +12,7 @@
  */
 const { queryOne } = require('../database');
 const { getNow } = require('./helpers');
-const { duocLam, xacNhanPin } = require('./quyenThem');   // QUYEN-THEM-1
+const { duocLam, xacNhanPin, CHI_CHU } = require('./quyenThem');   // QUYEN-THEM-1
 
 const BANG = 'pos_nhat_ky_cai_dat';
 const GIU_THANG = 12;
@@ -152,7 +152,19 @@ const khoiPhucDuoc = (d) => !!(d && KHOI_PHUC_DUOC[d.cua] && KHOI_PHUC_DUOC[d.cu
 /** QUYEN-THEM-1 (soát vòng 1): cửa mà thân tự đòi PIN CHỦ QUÁN / chỉ chủ quán (tiers: kiemPinChuQuan; quyen: "Ai được làm gì") — quản lý được trao
  *  qt_khoi_phuc KHÔNG khôi phục ở đây (gõ PIN duyệt vào PIN chủ quán sẽ tốn lượt của PIN chủ quán cả quán). MỘT vị từ cho cờ khoi_phuc_duoc lẫn cổng. */
 const CUA_CHI_CHU_KHOI_PHUC = new Set(['tiers', 'quyen']);
-const nguoiKhoiPhucDuoc = (user, cua) => duocLam(user, 'qt_khoi_phuc') && (user?.role === 'owner' || !CUA_CHI_CHU_KHOI_PHUC.has(cua));
+const nguoiKhoiPhucDuoc = (user, cua) => duocLam(user, 'qt_khoi_phuc') && (duocLam(user, CHI_CHU) || !CUA_CHI_CHU_KHOI_PHUC.has(cua));
+/** QUYEN-THEM-1 (soát vòng 2, luật 5 "không có quyền thì không hiện"): cổng của từng cửa đích — CÙNG middleware đứng trước nk.choKhoiPhuc(cửa) ở route
+ *  (bài thử D-KP4 so bằng). Mã qt_* / CHI_CHU = quyền thêm (duocLam); còn lại = ô "Ai được làm gì" (quaO). QT_KHOA: khoá khôi phục được mà thân cửa
+ *  đòi quyền thêm riêng (settings.js: doi_qua_bat → qt_ban_khong_kiem). */
+const CONG_CUA = { cai_dat: 'manage_settings', mon: 'sua_mon_gia', gia_loat: 'sua_mon_gia', mau_voucher: 'manage_promotions', tiers: 'manage_promotions',
+  goi_nap: 'qt_goi_nap', menh_gia: 'qt_goi_nap', quyen: CHI_CHU };
+const QT_KHOA = { cai_dat: { doi_qua_bat: 'qt_ban_khong_kiem' } };
+/** Người này khôi phục được dòng `d` qua đúng cửa cũ (chưa xét dòng — khoiPhucDuoc): qt_khoi_phuc + cửa không chỉ chủ quán + qua cổng cửa đích. → boolean */
+async function nguoiKhoiPhucDong(csdl, user, d) {
+  const ma = CONG_CUA[d?.cua], rieng = QT_KHOA[d?.cua]?.[d?.khoa];
+  if (!ma || !nguoiKhoiPhucDuoc(user, d.cua) || (rieng && !duocLam(user, rieng))) return false;
+  return ma === CHI_CHU || ma.startsWith('qt_') ? duocLam(user, ma) : require('../middleware/auth').quaO(csdl, user, ma);   // nạp lười: tránh vòng nạp
+}
 
 /** Chặn trước cửa K: thân có `khoi_phuc_tu` → chủ quán + PIN + dòng của ĐÚNG cửa này, khôi phục được → req.khoiPhuc. Không có → đi tiếp như thường. */
 const choKhoiPhuc = (cua) => async (req, res, next) => {
@@ -212,4 +224,4 @@ async function yeuCauKhoiPhuc(d, csdl) {
   }
 }
 
-module.exports = { yeuCauKhoiPhuc, BANG, GIU_THANG, BI_MAT, TEN_COT, KHOI_PHUC_DUOC, MAN_THEO_KHOA, manCuaKhoa, gon, chupKhoa, chupDong, khac, boc, ghi, traLoi, khoiPhucDuoc, nguoiKhoiPhucDuoc, choKhoiPhuc };
+module.exports = { yeuCauKhoiPhuc, BANG, GIU_THANG, BI_MAT, TEN_COT, KHOI_PHUC_DUOC, MAN_THEO_KHOA, manCuaKhoa, gon, chupKhoa, chupDong, khac, boc, ghi, traLoi, khoiPhucDuoc, nguoiKhoiPhucDuoc, nguoiKhoiPhucDong, CONG_CUA, QT_KHOA, CUA_CHI_CHU_KHOI_PHUC, choKhoiPhuc };

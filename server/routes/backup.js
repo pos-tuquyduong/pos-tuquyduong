@@ -16,6 +16,7 @@ const { thieuTrangKhach, chayLaiAnDanh, TIEN_TO: TIEN_TO_XOA } = require('../uti
 const { loiGhi } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi khác → 500 không lộ câu nội bộ
 const { chiaPhan } = require('../utils/donThu');
 const nk = require('../utils/nhatKyCaiDat');
+const { duocLam, CHI_CHU } = require('../utils/quyenThem');   // QUYEN-THEM-1
 const khoaTuDong = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: khoá sao lưu tự động (một dòng pos_settings)
 const { KHOA_HO } = require('../ho/duLieu');   // DONVI-1a: lịch / hộ mặc định / đổi tay — khôi phục giữ giá trị đang dùng
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
@@ -233,8 +234,8 @@ const TRANG_ND = 'Nội dung App (JSON)';
 // THONG-BAO-KM-1 (chủ quán 10.12 câu 10): tệp cũ làm sống lại tin hẹn (gửi lại cho khách) + lệch khoá chống gửi đôi; sổ đồng ý chỉ-thêm.
 // Bỏ qua TRANG (không chặn cả tệp như danh sách trang tiền ngay dưới): tb_km_loai luôn có dòng mẫu → chặn thì mọi tệp toàn bộ không khôi phục được.
 const BANG_TIN_KM = ['tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y', 'tb_km_luat'];
-const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);
-const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk'];   // /backup/info: chỉ owner thấy tên + số dòng (người có export_data khác không)   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
+const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
+const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk'];   // QUYEN-THEM-1: /backup/info chỉ chủ quán thấy tên + số dòng (người có export_data khác không)
 
 // P26d (Q3, chủ quán mở rộng 18.10 + Q7a 19.10): bảng dính tiền — xuất / sao lưu được, KHÔNG khôi phục bằng file vào máy ĐANG BÁN
 // (chặn 400; KHOIPHUC-1: máy TRỐNG + tệp toàn bộ + PIN chủ quán → chế độ sổ tiền chép cả danh sách, trừ LUON_BO_SO_TIEN):
@@ -375,7 +376,7 @@ router.get('/info', authenticate, checkPermission('export_data'), async (req, re
   try {
     const tables = [];
     for (const t of await bangDangCo()) {
-      if (BANG_CHI_CHU_XEM.includes(t.name) && req.user.role !== 'owner') continue;   // QUYEN-THEM-1 luật 2: chỉ chủ quán biết có việc trao quyền
+      if (BANG_CHI_CHU_XEM.includes(t.name) && !duocLam(req.user, CHI_CHU)) continue;   // QUYEN-THEM-1 luật 2: chỉ chủ quán biết có việc trao quyền
       const result = await demDong(t.name);
       tables.push({
         name: t.name,

@@ -11,7 +11,7 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { query, queryOne, run } = require('../database');
 const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh mệnh giá — luật MỘT chỗ
 const { normalizePhone } = require('../utils/helpers');
-const { chiChuHoac, xacNhanPin, duocLam } = require('../utils/quyenThem');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_goi_nap (PIN duyệt của mình)
+const { chiChuHoac, xacNhanPin, duocLam, CHI_CHU } = require('../utils/quyenThem');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_goi_nap (PIN duyệt của mình)
 const { loiGhi } = require('./wallets');
 const G = require('../utils/giftCard');
 const csdl = require('../database');
@@ -145,8 +145,8 @@ router.post('/in', authenticate, async (req, res) => {
 });
 
 // QUYEN-THEM-1 (soát vòng 1): huỷ thẳng thẻ khách đã trả tiền KHÔNG nằm trong quyền thêm "Gói nạp tiền, gift card (cài + in lại phiếu)" — chỉ chủ quán
-// như cũ (người khác xin qua việc huy_gift, theo Cài đặt việc). Duocam với mã không phải qt_* = chỉ owner.
-router.post('/:id/huy', authenticate, chiChuHoac('chi_chu_quan', 'Chỉ chủ quán sửa gift card'), async (req, res) => {
+// như cũ (người khác xin qua việc huy_gift, theo Cài đặt việc).
+router.post('/:id/huy', authenticate, chiChuHoac(CHI_CHU, 'Chỉ chủ quán sửa gift card'), async (req, res) => {
   try {
     const ld = G.kiemLyDoHuy(req.body);
     if (ld.loi) return traLoi(res, ld.loi);
