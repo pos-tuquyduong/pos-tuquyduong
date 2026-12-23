@@ -171,6 +171,9 @@ Sau đó thêm F4c (đua tất định: chốt muộn, lượt cuối bị dùng
   GỐC (goc2, bài HEAD 6a7e0a16 chép vào): ✗ C10 (P14) POST /orders tự khai công tắc … — HTTP 400 · Số tiền thanh toán (12.500đ) không khớp tổng đơn hàng thật (49.500đ)
     TỔNG: 5 đạt · 100 hỏng · 105 ca (gốc chưa có chương trình nên nhiều khối ca không in — F4c không in ở gốc; bằng chứng đỏ của F4c là dòng HEAD 6a7e0a16 ở trên)
   ĐÃ VÁ (HEAD 9ace7ce7): TỔNG: 111 đạt · 0 hỏng · 111 ca
+Sau đó thêm K7b (MT2 — chủ quán duyệt 23.12, phiếu d6f90f42: dòng chữ nhỏ dưới công tắc món):
+  HEAD ded42500 (bài mới, form CHƯA sửa): ✗ K7b (MT2) dưới công tắc có dòng nhỏ đúng nguyên văn "Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường" … · TỔNG: 111 đạt · 1 hỏng · 112 ca
+  ĐÃ VÁ (HEAD 960ae954): TỔNG: 112 đạt · 0 hỏng · 112 ca
 
 thu_gia_lap.js đổi (SO_KB 34 → 35, LUAT §6.7 — danh sách KB khoá bằng, thêm KB35 đơn chương trình):
 GỐC (goc2, bài HEAD chép vào): `node cong_cu/thu_gia_lap.js`
@@ -184,7 +187,7 @@ Giả lập có đột biến VS-CT-LUOT-DEM-HUY (đơn huỷ vẫn giữ lượ
 
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
 (23.12, sau commit code: chạy lại từng bài trên code đã vá — mọi số dưới đây đo thật, không ước)
-SỐ CA cong_cu/thu_CT1b.js: 111
+SỐ CA cong_cu/thu_CT1b.js: 112
 SỐ CA cong_cu/thu_LOINHO1.js: 46
 SỐ CA cong_cu/thu_TANGTAY1.js: 57
 SỐ CA cong_cu/thu_GIOVANG1.js: 67

@@ -52,10 +52,12 @@ Mở phiên lần 5 (23.12.2026, `tiep`, phiên tiếp sau tóm tắt + máy kh�
 11. Lỗ bài thử tự tìm thêm (K3): C10 đi `/tinh-thu` — cửa này lọc thân theo danh sách trắng (`orders.js` TRUONG_TINH_THU) nên công tắc tự khai không bao giờ tới cửa
     chương trình → xanh oan (đột biến BV-CT-DOC-CONG-TAC-MAN-HINH SỐNG). C10 chuyển sang POST /orders. VS-CT-KH-LO-UU-DAI SỐNG vì là đột biến TƯƠNG ĐƯƠNG (câu chọn cột
     không lấy `giam_pt`) → đột biến đọc cả hàng rồi mới lộ.
+12. Phiếu mới của chat (d6f90f42, MT2 — chủ quán duyệt 23.12): dòng chữ nhỏ "Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường" ngay dưới công tắc món
+    (`Kho/SanPham.jsx`, thêm dưới dòng nhỏ cũ — CSS `.kho-cong-tac small` là khối nên hai dòng xếp chồng), dựng lại `client/dist`; ca K7b + BV-CT-BO-CHU-PHU-MT2.
 Không làm (góp ý "đơn giản"): I20 dò cột qua `cauTruc` (thêm 1 câu SQL ở Đối soát toàn sổ — khoá H2, xem Phát hiện); gom "chốt muộn" về một chỗ — sau vá 9 phần chốt
 muộn của `kiemDonCt` chỉ còn một vế `!phien?.muon`, phần còn lại ở câu ghi.
 Nghi ngờ còn lại → Phát hiện: công tắc món đọc lúc chốt; hai phiên chờ cùng SĐT; thứ tự gộp CT-1b1 / CT-1b2; vượt lượt chưa hiện ở Đối soát; voucher trên đơn 0đ.
-Kiểm (vòng 2): thu_CT1b **111 đạt · 0 hỏng** (gốc: 5 đạt · 100 hỏng · 105 ca); đột biến **87 · BẮT 87 · SỐNG 0 · HỎNG 0 · LẠC 0** (HEAD 35e15046, đối chứng 111 xanh; ca đua E6 / F4c: hai đột biến đua chạy riêng 3 lần → BẮT 3/3, đối chứng XANH 3/3); thu_gia_lap **210 · 0** (gốc 206 · 4); giả lập 35 kịch bản · 22 bất
+Kiểm (vòng 2): thu_CT1b **112 đạt · 0 hỏng** (gốc: 5 đạt · 100 hỏng · 105 ca; F4c đỏ ở HEAD 6a7e0a16, K7b đỏ ở HEAD ded42500 — xem bang_chung_do.txt); đột biến **87 · BẮT 87 · SỐNG 0 · HỎNG 0 · LẠC 0** (HEAD 35e15046, đối chứng 111 xanh) + BV-CT-BO-CHU-PHU-MT2 chạy riêng → BẮT (đối chứng 112 xanh) = **88 · BẮT 88** ( ca đua E6 / F4c: hai đột biến đua chạy riêng 3 lần → BẮT 3/3, đối chứng XANH 3/3); thu_gia_lap **210 · 0** (gốc 206 · 4); giả lập 35 kịch bản · 22 bất
 biến · ĐẠT; `npm test -- --day-du` **PASS 252 · FAIL 0 · CẢNH BÁO 2** (HEAD 35e15046; hai cảnh báo cũ); neo đột biến việc khác (`kiem_neo.py`) HỎNG giống hệt gốc (49 dòng).
 
 **Vòng sửa 1 xong (sau soát vòng 1 KHÔNG ĐẠT).** Đã sửa đủ 9 lỗi soát nêu + nghi ngờ trong phạm vi:
@@ -193,7 +195,8 @@ Kịch bản giả lập `cong_cu/gia_lap/kich_ban.js` (kế hoạch §4): xem "
 ## Thử tay trên điện thoại (nghiệm thu 10 — CT-1b1 chỉ có phần Cài đặt; nút ở màn Bán hàng là CT-1b2)
 1. Cài đặt › Chương trình › Sửa "Học sinh giỏi": thấy ô "Giảm % các món còn lại" (một ô), "Gọi là", "Giấy tờ phải xem", "Không thời hạn", ba công tắc
    (cộng hạng / tích điểm / voucher). Bấm Bật khi chưa có ảnh → báo "Chương trình đang bật phải có ảnh"; bấm ô ảnh bên trái, chọn ảnh, rồi Bật → được.
-2. Kho › Món › mở một món: ngay dưới "Đang bán" có công tắc "Không cho vào các chương trình khuyến mãi khác" — bật, Lưu, mở lại vẫn bật.
+2. Kho › Món › mở một món: ngay dưới "Đang bán" có công tắc "Không cho vào các chương trình khuyến mãi khác", bên dưới có dòng nhỏ "Giờ vàng, đợt giảm giá và
+   giá hạng vẫn áp bình thường" — bật, Lưu, mở lại vẫn bật.
 3. Cài đặt › Nhật ký Cài đặt: lần sửa chương trình ở bước 1 hiện tên cột tiếng Việt ("% giảm các món còn lại", "người được miễn"…).
 
 ## Ảnh hưởng (LUAT §9.1 — grep tên thật lượt này)
