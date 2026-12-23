@@ -35,7 +35,30 @@ Mở phiên lần 5 (23.12.2026, `tiep`, phiên tiếp sau tóm tắt + máy kh�
 (cây sửa dở của bước 5) — không kéo: cây sửa dở; HEAD lúc đó `da9fd08`.
 
 ## Đang ở bước
-**Vòng sửa 1 xong (sau soát vòng 1 KHÔNG ĐẠT) — chờ soát vòng 2.** Đã sửa đủ 9 lỗi soát nêu + nghi ngờ trong phạm vi:
+**Vòng sửa 2 xong (sau soát vòng 2 KHÔNG ĐẠT) — chờ soát vòng 3 (vòng cuối).** Từng lỗi soát vòng 2 nêu:
+1. NẶNG — miễn 2 món chưa thử món thứ hai: B11 ([A, C] chặn · [A, X, B] · món tắt ở vị trí 2 chặn · [A, B, C] · [A]) + đột biến VS-CT-CHI-KIEM-MON-DAU-TIEN.
+2. NẶNG — giá tối đa trống: B12 (miễn 2, món kèm 2 topping, giá trống → miễn hết) + VS-CT-TOI-DA-TRONG-KHONG-MIEN.
+3. NHẸ — thiếu ca "phải KHÔNG nhật ký vượt lượt": F4b (chốt muộn còn lượt; đơn chốt thường F3) + VS-CT-NHAT-KY-MOI-LAN-CHOT-MUON.
+4. NHẸ — màn khách chưa thử bản chụp: F5 (`manKhach.moQuay` + `baoPhien` sau khi đổi 50 % → 10 %) + BV-CT-MAN-KHACH-BO-CHUP; F6 công tắc tích điểm cũng theo bản chụp.
+5. NHẸ — vá vòng 1 chưa có VS: VS-CT-P4-CHI-MA-PT (C11), VS-CT-VUOT-LUOT-DEM-TRUOC (F4c) …; bảng tên kế hoạch ↔ dot_bien.py ở mục "Chỗ vá → đột biến".
+6. NHẸ — L7 / K8 chỉ dò chữ (E12): L7 thay bằng D7 chạy thật (cỡ Lớn + topping + đợt nhân điểm ×2 + đền 8.000 → I8 không lệch); K8 (form client) vẫn tĩnh → CHƯA KIỂM.
+7. NHẸ — ~20 tên đột biến kế hoạch thiếu + kịch bản giả lập: thêm 13 tên (bảng đối chiếu đủ), 4 tên không cài kèm lý do; giả lập thêm KB35 (miễn + 50 %, hết lượt
+   theo SĐT, huỷ trả lượt — lượt 2), `thu_gia_lap.js` SO_KB 34 → 35 (LUAT §6.7); đột biến tay "đơn huỷ vẫn giữ lượt" làm giả lập ĐỎ ở KB35.
+8. NHẸ — chú thích sai "kiemDonCt bỏ đếm": sửa ở orders.js, giuCho.js; dòng Phát hiện bat_bien.js:191 sửa (đã vá ở vòng 1 qua D7).
+9. Nghi ngờ "vượt lượt quyết từ số đếm đọc TRƯỚC giao dịch" — XÁC NHẬN bằng F4c (đua tất định theo khuôn E6: đơn ghi nhưng THIẾU nhật ký) → vá: câu ghi sổ lượt
+   CÓ điều kiện chạy trước trong giao dịch; không ghi được + chốt muộn → ghi lại bỏ điều kiện + nhật ký (`orders.js`); `kiemDonCt` thôi trả `vuotLuot` (gọn hơn: bỏ biến
+   chuyển qua hai file). Đơn thường / chốt thường đi đúng đường cũ (lần ghi đầu y câu cũ với `? = 1` = 0).
+10. Góp ý gọn `/dang-chay` (vế `kenh` thừa) — bỏ: kiểu `nguoi` buộc kenh 'quay' (chuong-trinh.js), cùng vị từ với `docChuongTrinhChay`.
+11. Lỗ bài thử tự tìm thêm (K3): C10 đi `/tinh-thu` — cửa này lọc thân theo danh sách trắng (`orders.js` TRUONG_TINH_THU) nên công tắc tự khai không bao giờ tới cửa
+    chương trình → xanh oan (đột biến BV-CT-DOC-CONG-TAC-MAN-HINH SỐNG). C10 chuyển sang POST /orders. VS-CT-KH-LO-UU-DAI SỐNG vì là đột biến TƯƠNG ĐƯƠNG (câu chọn cột
+    không lấy `giam_pt`) → đột biến đọc cả hàng rồi mới lộ.
+Không làm (góp ý "đơn giản"): I20 dò cột qua `cauTruc` (thêm 1 câu SQL ở Đối soát toàn sổ — khoá H2, xem Phát hiện); gom "chốt muộn" về một chỗ — sau vá 9 phần chốt
+muộn của `kiemDonCt` chỉ còn một vế `!phien?.muon`, phần còn lại ở câu ghi.
+Nghi ngờ còn lại → Phát hiện: công tắc món đọc lúc chốt; hai phiên chờ cùng SĐT; thứ tự gộp CT-1b1 / CT-1b2; vượt lượt chưa hiện ở Đối soát; voucher trên đơn 0đ.
+Kiểm (vòng 2): thu_CT1b **111 đạt · 0 hỏng** (gốc: 5 đạt · 100 hỏng · 105 ca); đột biến **87 · BẮT 87 · SỐNG 0 · HỎNG 0 · LẠC 0** (HEAD 35e15046, đối chứng 111 xanh; ca đua E6 / F4c: hai đột biến đua chạy riêng 3 lần → BẮT 3/3, đối chứng XANH 3/3); thu_gia_lap **210 · 0** (gốc 206 · 4); giả lập 35 kịch bản · 22 bất
+biến · ĐẠT; `npm test -- --day-du` **PASS 252 · FAIL 0 · CẢNH BÁO 2** (HEAD 35e15046; hai cảnh báo cũ); neo đột biến việc khác (`kiem_neo.py`) HỎNG giống hệt gốc (49 dòng).
+
+**Vòng sửa 1 xong (sau soát vòng 1 KHÔNG ĐẠT).** Đã sửa đủ 9 lỗi soát nêu + nghi ngờ trong phạm vi:
 1. Q14 chốt muộn: `kiemDonCt` không chặn lượt khi `phien.muon`, trả `vuotLuot`; `orders.js` ghi nhật ký đơn `ct_vuot_luot` trong giao dịch (F4).
 2. I20 trừ `giam_ct` (C12); cùng khuôn `tienDaTra.js` nhánh mã theo món trừ `giam_ct` (G2). I20 đọc `o.*` để kho dữ liệu tay chưa có cột vẫn chạy (thu_gia_lap).
 3. P4: đơn chương trình luôn cộng dồn hạng + mã, không đọc `uudai_chung_hang_fixed` (C11).
@@ -98,6 +121,7 @@ Bước 7 xong (commit từng file). Tiếp: bước 8 soát.
 | sao lưu / ẩn danh / nhãn / hợp đồng | BV-CT-BACKUP-KHOI-PHUC · BV-CT-AN-DANH · BV-CT-NHAN-COT · BV-CT-HOP-DONG | L1 · L2 · L3 · J2 |
 | `donThu.js` dọn đơn thử: sổ lượt đi theo đơn (bộ kiểm D14 của thu_KHSDT1 bắt — đường song song sót ở bước 5) | BV-CT-DON-THU | L5 |
 | **Vòng sửa 1** — `chuongTrinh.js kiemDonCt` + `orders.js`: chốt muộn không chặn lượt, ghi nhật ký `ct_vuot_luot` (Q14) | VS-CT-CHOT-MUON-VAN-CHAN · BV-CT-CHOT-MUON-KHONG-NHAT-KY | F4 |
+| **Vòng sửa 2** — `orders.js`: vượt lượt quyết bằng câu ghi sổ trong giao dịch (không theo số đếm trước) | VS-CT-VUOT-LUOT-DEM-TRUOC · VS-CT-NHAT-KY-MOI-LAN-CHOT-MUON | F4c · F4b |
 | `orders.js` đơn chương trình luôn cộng dồn hạng + mã (P4) | BV-CT-P4-DUNG-CHUNG | C11 |
 | `orders.js` đợt NHÂN ĐIỂM áp cho đơn chương trình bật điểm (9.2) | BV-CT-BO-DOT-NHAN-DIEM | D6 |
 | `bat_bien.js` I20 trừ `giam_ct` · `tienDaTra.js` nhánh mã theo món trừ `giam_ct` (K4) | BV-CT-I20-BO-GIAM-CT · BV-CT-DA-TRA-MA-MON-BO-GIAM-CT | C12 · G2 |
@@ -121,6 +145,50 @@ HỎNG 0 · LẠC 0**. Sau khi thêm L5 + BV-CT-DON-THU (HEAD 10029cf2): ĐỐI 
 vượt tối đa), C2b (công tắc hạng tắt mà còn lưu %), E6 (đua lượt cuối TẤT ĐỊNH: bài giữ khoá ghi — E4 không ép được vì kho thử chạy tuần tự), L1 bỏ chú thích;
 gỡ vế thừa `ct && !(uuDai.giam_ma > 0)` ở orders.js (luật có sẵn "tiền món thường = 0 thì mã không áp" đã chặn, vì tiền món thường tính theo giá chương trình) —
 đột biến C9 chuyển sang đúng chỗ đó. E6 là ca thời gian (giữ khoá 300 ms): chạy riêng BV-CT-LUOT-KHONG-DIEU-KIEN 3 lần → BẮT 3/3, đối chứng XANH 3/3 (K3).
+
+**Vòng sửa 2** (`python3 viec/CT-1b/dot_bien.py`, xem kết quả ở "Đang ở bước"): thêm 18 đột biến — 4 đột biến người soát cài thấy SỐNG
+(B11 `VS-CT-CHI-KIEM-MON-DAU-TIEN`, B12 `VS-CT-TOI-DA-TRONG-KHONG-MIEN`, F4b `VS-CT-NHAT-KY-MOI-LAN-CHOT-MUON`, F5 `BV-CT-MAN-KHACH-BO-CHUP`), VS cho P4
+(`VS-CT-P4-CHI-MA-PT` → C11) và 13 tên kế hoạch còn thiếu: `BV-CT-BO-KIEM-DANG-BAT` (A4), `VS-CT-KET-THUC-LECH-NGAY` + `VS-CT-BAT-DAU-BO-KIEM` (A4b),
+`VS-CT-KHONG-HAN-VAN-HET` (A1|A2), `VS-CT-GIA-TOI-DA-SIET` (B7), `VS-CT-GHI-GIA-0-THANH-NULL` (A1|B5), `BV-CT-GIAM-LAN-VAO-MA` (M3), `VS-CT-CHUP-TU-THAN` (A10),
+`BV-CT-DOC-CONG-TAC-MAN-HINH` (C10), `BV-CT-ANH-QUYEN` (I4), `VS-CT-KH-LO-UU-DAI` (J1), `VS-CT-KHONG-VAO-CT-DOC-THAN` (K4). `BV-CT-TRONG-TAI-GIA-GOC` đổi
+mẫu L7 → D7 (ca chạy thật; ca dò chữ L7 đã bỏ). `BV-CT-PHIEN-BO-CHUP` mẫu thêm F6. Sau vá 9: thêm `VS-CT-VUOT-LUOT-DEM-TRUOC` (F4c — đưa lại đúng lỗi cũ: chốt muộn luôn ghi bỏ
+điều kiện); neo BV-CT-BO-LUOT-TRUOC, VS-CT-CHOT-MUON-VAN-CHAN, BV-CT-CHOT-MUON-KHONG-NHAT-KY, VS-CT-NHAT-KY-MOI-LAN-CHOT-MUON đổi theo dòng mới; bỏ bản trùng
+`BV-CT-THIEU-NGAY-KET-THUC` (cùng phép thay VS-CT-KHONG-HAN-BO-KIEM).
+
+### Tên đột biến kế hoạch ↔ `dot_bien.py` (soát vòng 2 lỗi 7 — đối chiếu ĐỦ bằng lệnh, không lấy mẫu)
+Lệnh: tên `VS-|BV-` trong `ke_hoach.md` trừ tên có trong `dot_bien.py` → 31 tên (+ `BV-CT-THIEU-NGAY-KET-THUC` vừa thêm rồi bỏ vì trùng). Mỗi tên một dòng:
+| Tên kế hoạch | Ở `dot_bien.py` là | Ca |
+|---|---|---|
+| BV-CT-DOC-PT-MAN-HINH | VS-CT-DOC-GIA-MAN (đọc giá / % / số món màn hình) | A2, A2b |
+| BV-CT-CHOT-DOC-CAI-DAT-MOI (K1, K3) | BV-CT-PHIEN-BO-CHUP (chốt đọc chương trình hiện tại thay bản chụp) | F3, F6 — xoá hẳn chương trình lúc phiên chờ: cùng cơ chế, chưa có ca riêng (CHƯA KIỂM) |
+| BV-CT-BO-KIEM-MON-DAU | VS-CT-DUNG-DAU-SAI | B1, B8, K2, K6 |
+| VS-CT-CHAN-TONG-0 | không cài: là luồng hợp lệ (tổng 0đ ghi được) — không có phép chặn tổng 0 trong code để đột biến gỡ; B6 khoá | B6 |
+| VS-CT-DEM-DONG-KHONG-DEM-DON-VI | BV-CT-TACH-DONG | B5 |
+| VS-CT-CO-LON-MIEN-HET | VS-CT-MIEN-BO-TOI-DA | B10 |
+| BV-CT-BO-CHAN-MA | BV-CT-BO-MOT-UU-DAI (P10 đã duyệt: mã / voucher theo công tắc `cho_voucher`) | C1 |
+| BV-CT-BO-TAT-HANG, BV-CT-HANG-BO-CONG-TAC | BV-CT-HANG-KHONG-CONG-TAC | C2, C2b |
+| BV-CT-BO-TAT-GIO-VANG | BV-CT-GIO-VANG | C3 |
+| BV-CT-BO-CHAN-GOP | BV-CT-BO-KHONG-GOP | C4 |
+| BV-CT-BO-CHAN-APP | BV-CT-NGUOI-CHO-APP | C5 |
+| VS-CT-PT-LAM-TRON-XUONG | VS-CT-LAM-TRON-XUONG | A6 |
+| BV-CT-BO-DEM-LUOT | BV-CT-BO-LUOT-TRUOC | E1, E3, F2 |
+| VS-CT-LUOT-KIEM-NGOAI-GIAO-DICH | BV-CT-LUOT-KHONG-DIEU-KIEN (bỏ điều kiện trong câu ghi = chỉ còn phép đếm ngoài giao dịch) | E6 |
+| VS-CT-LUOT-SAU-COMMIT | không cài riêng: dời câu ghi ra sau commit không là phép thay chuỗi một chỗ; hậu quả (hai quầy cùng qua lượt cuối) đã do BV-CT-LUOT-KHONG-DIEU-KIEN bắt | E6 |
+| VS-CT-DEM-CA-DON-HUY | VS-CT-LUOT-DEM-HUY | E3 |
+| BV-CT-DIEM-VAN-TINH, BV-CT-DIEM-BO-CONG-TAC | BV-CT-DIEM-KHONG-TAT | D1, D2 |
+| BV-CT-I8-BO-LUAT | VS-CT-I23-BO-DIEM (bước 5: luật "đơn chương trình tắt điểm" đặt ở bất biến mới I23, không ở I8) | D5 |
+| BV-CT-XOA-TK-SOT-SDT | BV-CT-AN-DANH | L2 |
+| BV-CT-SAO-LUU-KHOI-PHUC-DUOC | BV-CT-BACKUP-KHOI-PHUC + BV-CT-SO-TIEN-BO-DON-CT | L1, L6 |
+| VS-CT-HANG-LAY-PT-THE | VS-CT-HANG-PT-THUONG | C2 |
+| VS-CT-HANG-HET-HAN-VAN-GIAM | không cài: hạng của đơn chương trình tra bằng ĐÚNG hàm tra hạng của đơn thường (không viết riêng) — đột biến hàm chung là việc của bài hạng cũ; ca mới khoá luồng | C14 |
+| VS-CT-DIEM-TREN-GIA-GOC | BV-CT-DA-TRA-GIA-GOC / BV-CT-GIA-DONG-BO-GIA-CT (`giaDongDaTra` MỘT hàm cho cả điểm lẫn đền) | P10, E1 |
+| BV-CT-VOUCHER-PT-LOT | BV-CT-BO-CHAN-PT | C8 |
+| BV-CT-VOUCHER-BO-CONG-TAC | BV-CT-BO-MOT-UU-DAI | C1 |
+| VS-CT-VOUCHER-KHONG-KEP | không cài: kẹp voucher nằm ở `tinhUuDai` dùng chung (VOUCHER-2), không đổi ở CT-1b; ca mới khoá luồng; mã 0đ không tiêu = VS-CT-MA-0D-VAN-TIEU (C9) | C13, C9 |
+| BV-CT-CHUP-THIEU-CONG-TAC | BV-CT-PHIEN-BO-CHUP (công tắc nằm trong cùng bản chụp) | F6 |
+| VS-CT-KHONG-VAO-CT-CHI-CHAN-MIEN | VS-CT-KHONG-VAO-CT-GIAM | K3, K4 |
+| BV-CT-THIEU-NGAY-KET-THUC | VS-CT-KHONG-HAN-BO-KIEM (cùng phép thay — bản thêm ở vòng 2 đã bỏ vì trùng) | I6 |
+Kịch bản giả lập `cong_cu/gia_lap/kich_ban.js` (kế hoạch §4): xem "Đang ở bước".
 
 ## Thử tay trên điện thoại (nghiệm thu 10 — CT-1b1 chỉ có phần Cài đặt; nút ở màn Bán hàng là CT-1b2)
 1. Cài đặt › Chương trình › Sửa "Học sinh giỏi": thấy ô "Giảm % các món còn lại" (một ô), "Gọi là", "Giấy tờ phải xem", "Không thời hạn", ba công tắc
@@ -155,7 +223,7 @@ Sổ việc: `python3 dong_tien_do.py` — CT-1b còn mở `[ ]`. Agent phụ ch
 - Tiêu đề thẻ Cài đặt › Chương trình vẫn là "Chương trình đặc biệt — hiển thị trên App" (chữ khoá bởi thu_NHANRO1 N6), trong khi từ CT-1b chương trình có kênh quầy / app / cả hai. Đổi chữ cần chủ quán chốt + sửa N6 — để CT-1b2 hoặc việc sau.
 - `CLAUDE.md` §3 và §9 ghi bản mẫu "186 phép"; thực tế `bash ban_mau_pos/chay_thu.sh` hôm nay ra **432 đạt · 0 hỏng** (khớp `ban_mau_pos/DAC_TA.md` §7).
   CLAUDE.md máy không sửa — chat cập nhật ở lần ghi sổ.
-- `server/utils/tienDaTra.js:19`, `server/utils/diemThat.js:63,129` (số dòng trên gốc; sau vá :65, :131), `server/utils/donApp.js:572,574`, `cong_cu/gia_lap/bat_bien.js:191` đều đọc giá dòng
+- `server/utils/tienDaTra.js:19`, `server/utils/diemThat.js:63,129` (số dòng trên gốc; sau vá :65, :131), `server/utils/donApp.js:572,574` đều đọc giá dòng (trọng tài `cong_cu/gia_lap/bat_bien.js` cùng khuôn — đã sửa ở vòng sửa 1, ca D7)
   bằng `flash || tier || unit` (`||`, `NULLIF(…, 0)`): giá dòng **0đ** (món miễn) sẽ rơi về giá gốc. Kế hoạch thêm cột riêng `gia_ct` và MỘT hàm đọc giá
   dòng (mục 3.4) — không ghi 0 vào `tier_unit_price`.
 - `server/utils/uuDai.js` `banGia` tính giá theo % bằng số thực `Math.round(g * (1 - pt / 100))`; chương trình dùng phép số nguyên
@@ -176,6 +244,21 @@ Sổ việc: `python3 dong_tien_do.py` — CT-1b còn mở `[ ]`. Agent phụ ch
   Không thuộc CT-1b, chưa dựng ca. Vòng sửa 1 chỉ trừ `giam_ct`.
 - (Soát vòng 1, nghi ngờ — có từ trước) `tienDaTra.js` nhánh "mã theo món" đọc `discount_scope` của mã LÚC HOÀN — chủ quán đổi phạm vi mã sau khi bán thì cách
   chia đổi theo. Có từ trước CT-1b, không sửa.
+- (Soát vòng 2) Đơn chương trình 0đ (chỉ món miễn) kèm voucher ví → `400 MA_KHONG_AP_MON_THUONG` "chỉ áp cho món thường — không áp lên thẻ hạng, gói…"
+  (đường voucher dùng chung, `orders.js` tiền món thường theo `gia_ct` = 0). Voucher KHÔNG tiêu, không mất tiền (ca C13 khoá); chữ lỗi dễ hiểu nhầm ở quầy →
+  CT-1b2 (màn Bán hàng) nên không cho chọn voucher khi tổng chương trình 0đ, hoặc chủ quán quyết chữ riêng. Không tự đổi.
+- (Soát vòng 2, nghi ngờ) Chốt phiên đọc công tắc "không vào chương trình" của MÓN lúc CHỐT (`orders.js` đọc `pos_products.khong_vao_ct`), không theo bản chụp —
+  chủ quán bật công tắc cho một món trong lúc QR chờ → chốt ra `CT_MON_DAU_KHONG_HOP_LE` / lệch tổng → phiên 'loi' dù khách đã trả. Cùng loại rủi ro có sẵn
+  "giá món đổi giữa phiên" (giá món cũng đọc lúc chốt); kế hoạch Q8 chỉ chụp chương trình. Đề xuất việc sau (chủ quán quyết có chụp công tắc món không).
+- (Soát vòng 2, nghi ngờ) Hai phiên 'cho' cùng SĐT, giới hạn 1 lượt (tạo phiên đua nhau): lúc tạo phiên đã đếm trong giao dịch (`giuCho.js` tạo phiên) nên
+  hiếm; chưa có ca. Ghi để việc sau xét.
+- (Soát vòng 2) Thứ tự gộp: CT-1b1 (nhánh này) đổi `hoaDon.js tinhGiam` tách `giam_ct` khỏi "giảm mã" — phần VẼ dòng chương trình trên tờ in / bill App là
+  CT-1b2. Hôm nay quầy chưa gửi `chuong_trinh_id` (`client/src` không có — grep rỗng) nên không đơn thật nào có `giam_ct`; nhưng CT-1b2 phải gộp SAU hoặc
+  CÙNG CT-1b1, không trước.
+- (Soát vòng 2) Đơn ghi "vượt lượt" (nhật ký đơn `ct_vuot_luot`) chưa hiện ở màn Đối soát — chủ quán chỉ thấy trong nhật ký đơn. Là chữ, không là tiền
+  (tiền chương trình đã có dòng riêng `doiSoat.js` + bất biến I23). Đề xuất việc sau.
+- (Soát vòng 2, góp ý "đơn giản" không làm) I20 đọc `o.*` thay vì dò cột `giam_ct` qua `cauTruc`: ở Đối soát toàn sổ (`server/utils/doiSoat.js` `lechToanSo`)
+  mỗi bất biến chạy với ctx RIÊNG (`{ thuc: true }`) nên `cauTruc` của I20 sẽ thêm MỘT câu SQL — khoá H2 của DOISOAT-1 đếm số câu. Giữ `o.*`.
 
 ## Soát độc lập — vòng 1 (`/ra-soat`, agent độc lập, HEAD 0394af87) — chép nguyên văn
 

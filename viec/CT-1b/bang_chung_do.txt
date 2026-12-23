@@ -147,9 +147,44 @@ lệnh: node <nháp>/goc2/cong_cu/thu_CT1b.js   → thoát 1
    thu_gia_lap.js lần đầu sau vá I20 ĐỎ (✗ I20 … SẬP: no such column: o.giam_ct — kho dữ liệu tay chưa có cột): sửa I20 đọc o.* + giaDong dò cột trong câu
    dò sẵn (không thêm câu SQL) → 210 đạt · 0 hỏng.
 
+== Vòng sửa 2 (soát độc lập vòng 2 KHÔNG ĐẠT) — thu_CT1b.js đổi → chạy lại trên GỐC và trên code ĐÃ VÁ (cổng A16) ==
+Ca mới: B11 (miễn 2 — món thứ hai sai), B12 (giá tối đa trống = miễn hết), F4b (chốt muộn còn lượt / chốt thường → không nhật ký vượt lượt),
+F5 (màn khách theo bản chụp), D7 (I8 chạy thật: đơn chương trình bật điểm + nhân điểm ×2 + topping + đền — thay ca dò chữ L7, đã bỏ),
+A4b (ngày bắt đầu / kết thúc hôm nay chạy, ngày mai chưa), A10 (thân đơn tự khai ct_chup bỏ qua), C13 (voucher kẹp; đơn 0đ + voucher → 400, voucher không tiêu),
+C14 (hạng hết hạn → 0 %), F6 (tắt tích điểm lúc phiên chờ → theo bản chụp).
+
+GỐC (cây chưa vá goc2 = 9a7ff3a^, bài thử HEAD chép vào goc2/cong_cu): `node cong_cu/thu_CT1b.js`
+  ✗ A4b bắt đầu + kết thúc HÔM NAY → chạy (0đ); bắt đầu NGÀY MAI → 400 CT_KHONG_HOP_LE  — 11/12 · HTTP 200·30000 | HTTP 200·30000
+  ✗ A10 thân đơn tự khai ct_chup → bỏ qua, vẫn 12.500  — HTTP 200 · 55000
+  ✗ B: bài chạy hết mục  — LibsqlError: SQLITE_ERROR: no such column: khong_vao_ct   (B11, B12 trong mục B)
+  ✗ C13 (P13) voucher 20.000 trên phần còn 12.500 → tổng 0 … — HTTP 200 · 35000
+  ✗ C14 (P3) khách Vàng đã hết hạn + chương trình cộng hạng 5 % → 0 %: 12.500  — HTTP 200 · 55000
+  ✗ D7 (I8 chạy thật) đơn bật điểm, ly A cỡ Lớn miễn tới 35.000 …
+  ✗ F4b chốt muộn khi CÒN lượt → đơn ghi 12.500, KHÔNG nhật ký "ct_vuot_luot" …
+  ✗ F5 màn khách lúc chủ quán đổi 50 % → 10 % …
+  ✗ F6 (P15) tắt tích điểm lúc phiên chờ → chốt theo bản chụp: 12.500, 1 điểm …
+  TỔNG: 5 đạt · 101 hỏng · 106 ca
+ĐÃ VÁ (HEAD 4bfcbae3): TỔNG: 110 đạt · 0 hỏng · 110 ca
+Sau đó C10 chuyển sang POST /orders (tinh-thu lọc thân → xanh oan, K3): số ca không đổi; ĐỐI CHỨNG dot_bien HEAD 3b50480b: XANH · 110 đạt · 0 hỏng.
+Sau đó thêm F4c (đua tất định: chốt muộn, lượt cuối bị dùng ngay trước khi ghi → phải có nhật ký ct_vuot_luot):
+  HEAD 6a7e0a16 (bài mới, server CHƯA vá vòng 2b): ✗ F4c … — chờ khoá true · {"status":200,… (đơn ghi, THIẾU nhật ký) · TỔNG: 110 đạt · 1 hỏng · 111 ca
+  GỐC (goc2, bài HEAD 6a7e0a16 chép vào): ✗ C10 (P14) POST /orders tự khai công tắc … — HTTP 400 · Số tiền thanh toán (12.500đ) không khớp tổng đơn hàng thật (49.500đ)
+    TỔNG: 5 đạt · 100 hỏng · 105 ca (gốc chưa có chương trình nên nhiều khối ca không in — F4c không in ở gốc; bằng chứng đỏ của F4c là dòng HEAD 6a7e0a16 ở trên)
+  ĐÃ VÁ (HEAD 9ace7ce7): TỔNG: 111 đạt · 0 hỏng · 111 ca
+
+thu_gia_lap.js đổi (SO_KB 34 → 35, LUAT §6.7 — danh sách KB khoá bằng, thêm KB35 đơn chương trình):
+GỐC (goc2, bài HEAD chép vào): `node cong_cu/thu_gia_lap.js`
+  ✗ thoát 0, dòng tổng đúng "Giả lập: 35 kịch bản · 22 bất biến · ĐẠT"  — thoát 0 · Giả lập: 34 kịch bản · 21 bất biến · ĐẠT
+  ✗ T2 mỗi KB 1…35 chạy đúng một lần (gộp dòng "Lượt k: KB …")  — 1,…,34
+  ✗ T0 --den-kb 0 … "Giả lập: 0 kịch bản · 22 bất biến · ĐẠT"  — … 21 bất biến
+  ✗ T9c --luot 4 --den-kb 0 (biên) … 22 bất biến  — … 21 bất biến
+  206 đạt · 4 hỏng
+ĐÃ VÁ (HEAD 74c85de1): 210 đạt · 0 hỏng
+Giả lập có đột biến VS-CT-LUOT-DEM-HUY (đơn huỷ vẫn giữ lượt, bản sao tay): ✗ KB35 … → "Giả lập: 35 kịch bản · 22 bất biến · KHÔNG ĐẠT (1 lệch)"; bản sạch: ĐẠT.
+
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
 (23.12, sau commit code: chạy lại từng bài trên code đã vá — mọi số dưới đây đo thật, không ước)
-SỐ CA cong_cu/thu_CT1b.js: 101
+SỐ CA cong_cu/thu_CT1b.js: 111
 SỐ CA cong_cu/thu_LOINHO1.js: 46
 SỐ CA cong_cu/thu_TANGTAY1.js: 57
 SỐ CA cong_cu/thu_GIOVANG1.js: 67
