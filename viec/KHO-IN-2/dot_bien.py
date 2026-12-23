@@ -39,9 +39,9 @@ DOT_BIEN = [
   ('VS-15-nhan-lien-ca-khi-1-lien', [(XEM, "{ban > 1 && <span className=\"kho-to-nhan\">", "{ban > 0 && <span className=\"kho-to-nhan\">", 1)], r'✗ V7 '),
   ('VS-16-in-lai-tu-lan-1', [(XEM, "{p.so_lan_in >= 2 && <div className=\"kho-in-lai\">", "{p.so_lan_in >= 1 && <div className=\"kho-in-lai\">", 1)], r'✗ V8 '),
   # ── ô ký ──
-  ('BV-17-mat-ten-o-ky', [(XEM, "<span>{(truong && p[truong]) || ''}</span>", "<span></span>", 1)], r'✗ V6 '),
+  ('BV-17-mat-ten-o-ky', [(XEM, "<span>{tenKy(truong)}</span>", "<span></span>", 1)], r'✗ V6 '),
   ('VS-18-o-ky-PN-dung-bo-chung', [(XEM, "  PN: [['Người giao'], ['Người nhận', 'nguoi_tao'], ['Quản lý / chủ quán', 'nguoi_duyet']],\n", "", 1)], r'✗ V6 '),
-  ('VS-19-ten-chu-null', [(XEM, "<span>{(truong && p[truong]) || ''}</span>", "<span>{truong ? String(p[truong]) : ''}</span>", 1)], r'✗ V6d '),
+  ('VS-19-ten-chu-null', [(XEM, ": (truong && p[truong]) || '');", ": truong ? String(p[truong]) : '');", 1)], r'✗ V6d '),
   # ── khổ / in ──
   ('VS-20-ghep-hai-lien-A4-tro-lai', [(XEM, "<div className={`kho-to-in ${kho}`}>", "<div className={`kho-to-in ${kho}${kho === 'a4' && ban > 1 ? ' doi' : ''}`}>", 1)], r'✗ V9 '),
   ('BV-21-bo-an-phan-khac-khi-in', [(XEM, "kieu.textContent = KHO_IN[kho] + AN_KHAC;", "kieu.textContent = KHO_IN[kho];", 1)], r'✗ C2 '),
@@ -55,9 +55,12 @@ DOT_BIEN = [
   ('BV-28-cot-ten-mon-px-khong-nhan-cho-thua', [(XEM, "<thead><tr><th className=\"t\">Món</th>", "<thead><tr><th>Món</th>", 1)], r'✗ C7 '),
   # ── vòng sửa 1 (soát độc lập): chữ in đen · hạn thành phẩm có giờ · lô phiếu xuất · đơn vị giá ──
   ('BV-29-bo-mau-den-to-in', [(CSS, "  .kho-to-in, .kho-to-in * { visibility: visible; color: #000; }", "  .kho-to-in, .kho-to-in * { visibility: visible; }", 1)], r'✗ C8 '),
-  ('BV-30-han-thanh-pham-mat-gio', [(XEM, "hanIn(d.han_dung, d.san_pham_id != null)", "hanIn(d.han_dung, false)", 1)], r'✗ V2f '),
-  ('VS-31-han-px-phan-B-mat-gio', [(XEM, "hạn ${hanIn(m.han_dung, true)}", "hạn ${ngay(m.han_dung)}", 1)], r'✗ V2f '),
-  ('VS-32-gio-ca-cho-nguyen-lieu', [(XEM, "hanIn(d.han_dung, d.san_pham_id != null)", "hanIn(d.han_dung, true)", 1)], r'✗ V2f '),
+  ('BV-30-han-bang-dong-mat-gio', [(XEM, "{hanIn(d.han_dung)}</td>", "{ngay(d.han_dung)}</td>", 1)], r'✗ V2f '),
+  ('VS-31-han-px-phan-B-mat-gio', [(XEM, "hạn ${hanIn(m.han_dung)}", "hạn ${ngay(m.han_dung)}", 1)], r'✗ V2f '),
+  ('VS-32-gio-ca-cho-han-go-theo-ngay', [(XEM, "/T(?!23:59:59)\\d\\d:\\d\\d/", "/T\\d\\d:\\d\\d/", 1)], r'✗ V2f '),
+  ('VS-37-gio-chi-cho-thanh-pham-tro-lai', [(XEM, "{hanIn(d.han_dung)}</td>", "{d.san_pham_id != null ? hanIn(d.han_dung) : ngay(d.han_dung)}</td>", 1)], r'✗ V2f '),
+  ('BV-38-o-quan-ly-in-ten-nguoi-tu-duyet', [(XEM, "truong === 'nguoi_duyet' && p.nguoi_duyet === p.nguoi_tao ? '' : ", "", 1)], r'✗ V6e '),
+  ('VS-39-tu-duyet-xoa-ca-ten-nguoi-nhan', [(XEM, "truong === 'nguoi_duyet' && p.nguoi_duyet === p.nguoi_tao ? ''", "p.nguoi_duyet === p.nguoi_tao ? ''", 1)], r'✗ V6e '),
   ('BV-33-may-chu-khong-tra-lo-px', [(D, ", lo: loDaTru(Number(t.nguyen_lieu_id))", "", 1)], r'✗ S6 '),
   ('VS-34-khong-gan-so-lo-cho-px', [('server/kho/duong.js', "[...(p.dong || []), ...(p.tong || []).flatMap((t) => t.lo || [])]", "p.dong || []", 1)], r'✗ S6 '),
   ('BV-35-px-khong-cot-lo', [(XEM, "{coLo && <th>Lô</th>}<th className=\"s\">Cần lấy</th>", "<th className=\"s\">Cần lấy</th>", 1),

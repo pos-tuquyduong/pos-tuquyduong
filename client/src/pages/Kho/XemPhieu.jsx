@@ -36,15 +36,16 @@ const motNoi = (m) => `1 nồi = ${m.nguyen_lieu.map((n) => `${so(n.mot_phan_hie
 const AN_KHAC = '@media print { body > :not(.kho-to-in) { display: none !important; } }';
 const TEN_PX = 'Phiếu xuất pha chế';
 const NHAN_LIEN = ['LIÊN 1 · GIAO', 'LIÊN 2 · LƯU'];
-// Ô ký: [vai, trường tên in sẵn của phiếu] — trường rỗng = người chưa biết, để trống cho ký tay
+// Ô ký: [vai, trường tên in sẵn của phiếu] — trường rỗng = người chưa biết, để trống cho ký tay.
+// Phiếu tự duyệt (phiếu nhận, kiểm kê, người có quyền xuất không duyệt): nguoi_duyet = người lập, không phải quản lý đã ký → ô Quản lý trống (tenKy)
 const KY = {
   PN: [['Người giao'], ['Người nhận', 'nguoi_tao'], ['Quản lý / chủ quán', 'nguoi_duyet']],
   PX: [['Người lấy hàng'], ['Người pha'], ['Quản lý', 'nguoi_duyet']],
   chung: [['Người lập', 'nguoi_tao'], ['Người nhận / dùng'], ['Quản lý / chủ quán', 'nguoi_duyet']],
 };
 const ngay = (luc) => (luc ? `${luc.slice(8, 10)}/${luc.slice(5, 7)}/${luc.slice(0, 4)}` : '');
-/** Hạn in giấy: thành phẩm (hạn = giờ làm + N ngày, máy so tới giây) in cả GIỜ; nguyên liệu (hạn dài) in ngày như mẫu chủ quán duyệt. */
-const hanIn = (luc, coGio) => (luc ? `${coGio ? luc.slice(11, 16) + ' ' : ''}${ngay(luc)}` : '');
+/** Hạn in giấy: hạn lô = giờ nhận / làm + N ngày, giữ giờ, máy so tới giây → in cả GIỜ; hạn gõ theo ngày (lưu 23:59:59) chỉ in ngày. */
+const hanIn = (luc) => (luc ? `${/T(?!23:59:59)\d\d:\d\d/.test(luc) ? luc.slice(11, 16) + ' ' : ''}${ngay(luc)}` : '');
 const O_TICK = <td className="c"><span className="kho-o">☐</span></td>;
 
 /** Bảng dòng DH / PN / PS / KK. Cột Lô / Hạn chỉ khi có dữ liệu. Giá: CHỈ PN và chỉ khi máy chủ gửi tổng (người xem được giá — nhân viên bị gỡ). */
@@ -59,7 +60,7 @@ function BangIn({ dl }) {
       <tbody>
         {dl.dong.map((d, i) => (
           <tr key={d.id}>{p.loai === 'DH' && O_TICK}<td className="c">{i + 1}</td><td>{d.ten}{d.ngoai_don && ' · ngoài đơn'}</td>
-            {coLo && <td className="n">{d.so_lo != null && `Lô ${d.so_lo}`}</td>}{coHan && <td className="n">{hanIn(d.han_dung, d.san_pham_id != null)}</td>}
+            {coLo && <td className="n">{d.so_lo != null && `Lô ${d.so_lo}`}</td>}{coHan && <td className="n">{hanIn(d.han_dung)}</td>}
             <td className="s">{d.loai === 'kiem_ke' && (d.tang ? '+' : '−')}{luong(d)}</td>
             {coGia && <><td className="s">{d.don_gia == null ? '—' : `${tien(d.don_gia)}/${d.don_vi_gia}`}</td><td className="s">{tien(d.thanh_tien)}</td></>}</tr>
         ))}
@@ -82,7 +83,7 @@ function PhanPX({ dl }) {
       <h4 className="kho-to-muc">B · Định lượng từng công thức</h4>
       {dl.theo_mon.map((m) => (
         <div key={m.san_pham_id} className="kho-to-mon">
-          <b>{m.ten} — {m.so_noi ? `${m.so_noi} nồi · ` : ''}{so(m.so_phan)} phần</b>{m.han_dung && ` · hạn ${hanIn(m.han_dung, true)}`}
+          <b>{m.ten} — {m.so_noi ? `${m.so_noi} nồi · ` : ''}{so(m.so_phan)} phần</b>{m.han_dung && ` · hạn ${hanIn(m.han_dung)}`}
           {m.me_ra && <div>{motNoi(m)}</div>}
           <table><thead><tr><th className="t">Nguyên liệu</th><th className="s">1 phần</th><th className="s">Cả mẻ</th></tr></thead>
             <tbody>{m.nguyen_lieu.map((n) => <tr key={khoaDong(n)}><td>{n.ten}</td><td className="s">{so(n.mot_phan_hien)} {n.don_vi}</td><td className="s">{luong(n)}</td></tr>)}</tbody></table>
@@ -99,6 +100,7 @@ function PhanPX({ dl }) {
 export function ToInPhieu({ dl, caiDat, kho, ban }) {
   const p = dl.phieu;
   const ten = (p.loai === 'PX' ? TEN_PX : TEN_LOAI[p.loai] || '').toLocaleUpperCase('vi');
+  const tenKy = (truong) => (truong === 'nguoi_duyet' && p.nguoi_duyet === p.nguoi_tao ? '' : (truong && p[truong]) || '');
   const ttin = [['Người lập', `${p.nguoi_tao} · ${gio(p.tao_luc)}`], p.nguoi_duyet && ['Duyệt', `${p.nguoi_duyet} · ${gio(p.duyet_luc)}`],
     p.su_co && ['Loại', TEN_SU_CO[p.su_co]], p.ly_do && ['Lý do', p.ly_do], p.ghi_chu && ['Ghi chú', p.ghi_chu]].filter(Boolean);
   return (
@@ -115,7 +117,7 @@ export function ToInPhieu({ dl, caiDat, kho, ban }) {
           {p.loai === 'PX' ? <PhanPX dl={dl} /> : <BangIn dl={dl} />}
           <div className="kho-to-ky">
             {(KY[p.loai] || KY.chung).map(([vai, truong]) => (
-              <div key={vai}><i>(ký, ghi rõ họ tên)</i><div className="kho-to-cho" /><b>{vai}</b><span>{(truong && p[truong]) || ''}</span></div>
+              <div key={vai}><i>(ký, ghi rõ họ tên)</i><div className="kho-to-cho" /><b>{vai}</b><span>{tenKy(truong)}</span></div>
             ))}
           </div>
         </div>
