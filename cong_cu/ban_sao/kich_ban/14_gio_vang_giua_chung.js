@@ -49,14 +49,14 @@ module.exports = {
         await t.moGio();
         gioMo = await docGio(ttMo);
       });
-      t.ghiSo(soMong(`${don.ma} giỏ lúc mở`, { 'màn Bán hàng': gioMo }, mong(ttMo, kh)));
+      t.ghiSo(soMong(`${don.ma} giỏ lúc mở`, { 'màn Bán hàng': gioMo }, mong(ttMo, null)));   // đối số 2 của mong là phí giao (khop/so.js) — đơn quầy không giao
       await t.buoc(`${don.ma}: chủ quán ${don.gv ? 'BẬT' : 'TẮT'} Giờ vàng → quầy bấm thu theo số cũ → máy chủ từ chối, màn báo "Giá … vừa thay đổi", chưa có đơn`, async () => {
         await t.K.gioVang(don.gv);
         await thuDungTien();
         await t.thay('Giá hoặc số dư vừa thay đổi');
         t.bang(0, await t.so('SELECT COUNT(*) FROM pos_orders WHERE id > ?', [neo]), 'số đơn máy chủ ghi');
       }, { choDo: true });   // dải đỏ là CHỦ Ý ở bước này
-      await t.buoc(`${don.ma}: giỏ tự tính lại theo giá mới → thu lại → Đã thanh toán`, async () => {
+      await t.buocSo(`${don.ma}: giỏ tự tính lại theo giá mới → thu lại → Đã thanh toán`, async () => {
         await trang.getByRole('button', { name: 'Đóng' }).first().click();
         for (let i = 0; i < 25; i++) {   // giỏ hỏi lại máy chủ sau lần từ chối — chờ số "Phải trả" đổi sang giá mới
           gioSau = await docGio(tt);
@@ -66,8 +66,7 @@ module.exports = {
         await thuDungTien();
         await t.thay(/Đã thanh toán · đơn #/);
         t.don = await t.donSau(neo);
-      });
-      await t.soDonMan(`${don.ma} quầy`, t.don ? Number(t.don.id) : 0, tt, truoc, kh, { 'màn Bán hàng (sau khi tính lại)': gioSau });
+      }, () => t.soDonMan(`${don.ma} quầy`, t.don ? Number(t.don.id) : 0, tt, truoc, kh, gioSau ? { 'màn Bán hàng (sau khi tính lại)': gioSau } : {}));
       await t.buoc(`${don.ma}: Đơn mới`, async () => {
         await trang.getByRole('button', { name: 'Đơn mới' }).click();
         await trang.getByPlaceholder('Tìm khách: SĐT hoặc tên').waitFor();

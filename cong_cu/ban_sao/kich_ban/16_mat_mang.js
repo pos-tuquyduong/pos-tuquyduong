@@ -3,7 +3,8 @@
  *  O2 bấm "Đã nhận tiền" rồi mất mạng NGAY (lệnh có thể đã tới máy chủ hoặc chưa) → có mạng lại, nhân viên làm tiếp (bấm lại nếu màn chưa xong)
  *     → đúng một đơn, tiền tính một lần (KET-NOI-1: đường ghi tiền không tự gửi lại khi không có mã chống trùng).
  *  O3 bấm "In hoá đơn" lúc mất mạng → giấy vẫn in (InvoicePrint.jsx: lỗi ghi nhật ký không chặn in — luật 5 lệnh in không mất); có mạng lại máy
- *     KHÔNG tự in lại; in lại tay → tờ "IN LẠI · LẦN 2", máy chủ ghi một lần. Lần in lúc mất mạng KHÔNG vào nhật ký máy chủ — ghi Phát hiện, không phán ở đây. */
+ *     KHÔNG tự in lại / tự gửi lại (so PHẦN TĂNG của nhật ký in sau 5 giây có mạng = 0); in lại tay → tờ "IN LẠI · LẦN 2", máy chủ ghi thêm một lần.
+ *     Số lần máy chủ ghi LÚC mất mạng chỉ là quan sát (hôm nay 0 — Phát hiện chờ chủ quán), KHÔNG khoá ở đây. */
 const { soMong, soKhac } = require('../quay.js');
 
 module.exports = {
@@ -79,13 +80,13 @@ module.exports = {
       await trang.waitForTimeout(5000);
       sauCho = await soIn();
     });
-    t.ghiSo(soKhac('O3 sau khi có mạng (không tự in lại)', { 'nhật ký in (máy chủ) lúc mất mạng': { so_in: lucMat }, 'nhật ký in (máy chủ) sau 5 giây có mạng': { so_in: sauCho } },
-      { so_in: 0 }, { so_in: 'Số lần in máy chủ ghi' }));
+    t.ghiSo(soKhac('O3 có mạng lại 5 giây (không tự gửi lại lệnh in)', { 'nhật ký in (máy chủ)': { so_in_them: sauCho - lucMat } },
+      { so_in_them: 0 }, { so_in_them: 'Số lần in máy chủ ghi THÊM sau khi có mạng' }));
     await t.buoc('O3: nhân viên bấm "Xem / In lại hoá đơn" → tờ ghi "IN LẠI · LẦN 2" → In lại → máy chủ ghi một lần in', async () => {
       await trang.getByRole('button', { name: /^Xem \/ In lại hoá đơn/ }).click();
       await t.thay('IN LẠI · LẦN 2');
       await trang.getByRole('button', { name: /In lại$/ }).last().click();
-      await t.choIn(id, 1);
+      await t.choIn(id, sauCho + 1);
       await trang.waitForTimeout(1000);
     });
     t.ghiSo(soKhac('O3 in lại khi có mạng', { 'nhật ký in (máy chủ)': { so_in: await soIn() } }, { so_in: 1 }, { so_in: 'Số lần in máy chủ ghi' }));

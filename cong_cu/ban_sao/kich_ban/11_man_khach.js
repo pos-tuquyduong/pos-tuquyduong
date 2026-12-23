@@ -20,7 +20,8 @@ const am = (n) => (n === undefined ? undefined : -n);
 async function chuMk(man, re) {
   const o = man.locator('.mk-vua', { hasText: re });
   if (!(await o.count())) return undefined;
-  return Number(String(re.exec(await o.first().innerText())?.[1] || '').replace(/\D/g, ''));
+  const m = re.exec(await o.first().innerText());
+  return m ? Number(m[1].replace(/\D/g, '')) : undefined;   // không khớp → undefined (bộ so báo thiếu số), KHÔNG thành 0
 }
 
 module.exports = {

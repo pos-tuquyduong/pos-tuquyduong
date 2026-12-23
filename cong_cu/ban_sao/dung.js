@@ -43,6 +43,14 @@ function moBo({ ban, trang, kq, ra, loiTrang }) {
       b.so = (b.so || 0) + r.phep;
       b.lech = [...(b.lech || []), ...r.hong];
     },
+    /** Một bước rồi phần so số của nó — so CẢ khi bước hỏng: t.buoc ghi bước hỏng rồi NÉM lại (tu_thu/chay.js buoc), mã đặt sau bước sẽ không chạy
+     *  (soát vòng 1: bản trước gọi soDonMan sau bước → mã chết khi bước hỏng). Lỗi của bước được ném tiếp SAU khi so. */
+    async buocSo(ten, viec, phanSo, tuy) {
+      let loi = null;
+      try { await t.buoc(ten, viec, tuy); } catch (e) { loi = e; }
+      await phanSo();
+      if (loi) throw loi;
+    },
     /** So đơn vừa ghi: 19 nơi phía máy chủ (doc_noi) + các nơi TRÊN MÀN (man = { 'màn Bán hàng': { tong, … } }) với trọng tài.
      *  id = 0: bước thu tiền hỏng, không có đơn — VẪN so các số đã đọc trên màn (số sai trên màn thu thường là lý do bước hỏng). */
     async soDonMan(nhan, id, tt, truoc, kh, man = {}) {
@@ -81,19 +89,6 @@ function moBo({ ban, trang, kq, ra, loiTrang }) {
       for (let i = 1; i < g.sl; i++) await khung.getByRole('button', { name: 'Thêm một ly' }).click();
       await khung.getByRole('button', { name: /^Thêm vào giỏ/ }).click();
       await khung.waitFor({ state: 'detached' });
-    },
-    /** Số trên màn Bán hàng (giỏ): tạm tính, phải trả, giảm hạng / giờ vàng khi có. */
-    async soGio() {
-      const doc1 = async (nhanDong) => {
-        const o = trang.locator('.bh-tien-dong', { hasText: nhanDong }).locator('span').last();
-        return (await o.count()) ? t.soTien(await o.first().innerText()) : undefined;
-      };
-      const r = { tam_tinh: await doc1('Tạm tính'), tong: await doc1(/^Phải trả/) };
-      const gh = await doc1('Giảm hạng');
-      if (gh !== undefined) r.giam_hang = -gh;
-      const gv = await doc1('Giảm Giờ vàng');
-      if (gv !== undefined) r.giam_gv = -gv;
-      return r;
     },
   });
   return t;

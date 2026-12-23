@@ -35,6 +35,14 @@ function docThamSo(argv) {
 }
 const TS = docThamSo(process.argv.slice(2));
 if (!TS) { viet(`Bản sao: TỪ CHỐI — đối số không hợp lệ: ${process.argv.slice(2).join(' ')}\n${CACH}`); process.exit(3); }
+const RA = path.resolve(TS['--ra'] ?? path.join(os.tmpdir(), 'tong_duyet'));
+// Mốc --so-voi đọc NGAY, trước mọi việc dọn --ra (soát vòng 1: mốc nằm trong --ra bị xoá rồi mới đọc → SẬP sau ~5 phút chạy)
+const docMoc = (p) => {
+  if (p === RA || p.startsWith(RA + path.sep)) throw new Error(`--so-voi ${p} nằm trong --ra ${RA} (sẽ bị dọn) — chép tệp ra chỗ khác hoặc chọn --ra khác`);
+  try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { throw new Error(`--so-voi ${p}: không đọc được (${e.code || e.message})`); }
+};
+let MOC = null;
+try { MOC = TS['--so-voi'] ? docMoc(path.resolve(TS['--so-voi'])) : null; } catch (e) { viet(`Bản sao: TỪ CHỐI — ${e.message}`); process.exit(3); }
 
 // Chưa nạp khoá → tự gọi lại chính mình qua --require khoa.js (không tiến trình nào của bản sao chạy ngoài khoá)
 if (!global[Symbol.for('ban_sao.khoa')]) {
@@ -50,19 +58,22 @@ const T = require('./tong_duyet.js');
 
 const DAY_DU = !!TS['--day-du'];
 const HAT = Number(TS['--hat'] ?? 7);
-const RA = path.resolve(TS['--ra'] ?? path.join(os.tmpdir(), 'tong_duyet'));
 const CHI = TS['--chi'] ? TS['--chi'].split(',').filter(Boolean) : null;
 const coChi = (ten) => !CHI || CHI.some((c) => ten.includes(c));
 const MAY_CHU = TS['--may-chu'] ? ['--may-chu', TS['--may-chu']] : [];
 
+const HAN_CON_PHUT = 30;   // một tiến trình con quá hạn → dừng nó, mục đó đỏ "không có dòng tổng" (không treo cả lệnh tới hạn 60 phút của nút GitHub)
+const CON_SONG = new Set();
 /** Tiến trình con qua khoá; đầu ra ghi vào nhat_ky/<ten>.txt trong thư mục Tổng duyệt. */
 function con(ten, tep, args) {
   return new Promise((xong) => {
     const p = spawn(process.execPath, ['--require', KHOA, path.join(GOC, tep), ...args, ...MAY_CHU], { cwd: GOC, env: MOI_TRUONG_GOC });
+    CON_SONG.add(p);
     let ra = '';
+    const han = setTimeout(() => { ra += `\nBản sao: tiến trình con ${ten} quá ${HAN_CON_PHUT} phút — đã dừng\n`; p.kill('SIGKILL'); }, HAN_CON_PHUT * 60e3);
     p.stdout.on('data', (d) => { ra += d; });
     p.stderr.on('data', (d) => { ra += d; });
-    p.on('close', (ma) => { fs.writeFileSync(path.join(RA, 'nhat_ky', `${ten}.txt`), ra); xong({ ma, ra }); });
+    p.on('close', (ma) => { clearTimeout(han); CON_SONG.delete(p); fs.writeFileSync(path.join(RA, 'nhat_ky', `${ten}.txt`), ra); xong({ ma, ra }); });
   });
 }
 
@@ -145,7 +156,7 @@ async function chay() {
     if (!muc.length) throw new Error(`không có tình huống nào khớp --chi ${TS['--chi']}`);
     const kq = { luc: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19), giay: Math.round((Date.now() - t0) / 1000), che_do: DAY_DU ? 'day_du' : 'nhanh', hat: HAT, muc };
     T.kiemBangChung(kq);
-    if (TS['--so-voi']) T.soVoi(kq, JSON.parse(fs.readFileSync(path.resolve(TS['--so-voi']), 'utf8')));
+    if (MOC) T.soVoi(kq, MOC);
     await T.vietTrang(RA, kq, boNen(trinh));
     const d = T.demDo(kq);
     viet(T.tomTat(kq));
@@ -157,4 +168,8 @@ async function chay() {
   }
 }
 
-chay().then((ma) => process.exit(ma), (e) => { viet(`Bản sao: SẬP — ${e && e.stack ? e.stack.split('\n').slice(0, 4).join(' · ') : e}`); process.exit(2); });
+chay().then((ma) => process.exit(ma), (e) => {
+  viet(`Bản sao: SẬP — ${e && e.stack ? e.stack.split('\n').slice(0, 4).join(' · ') : e}`);
+  for (const p of CON_SONG) p.kill('SIGKILL');   // không để tiến trình con chạy mồ côi
+  process.exit(2);
+});

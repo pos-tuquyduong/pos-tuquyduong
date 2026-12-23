@@ -67,7 +67,7 @@ async function banDon(t, don, kh, tuy = {}) {
     man['màn thu tiền'] = thu;
     if (tuy.sauCach) await tuy.sauCach(tt, man);
   });
-  await t.buoc(`${don.ma}: thu tiền → màn Đã thanh toán, máy chủ ghi đơn`, async () => {
+  await t.buocSo(`${don.ma}: thu tiền → màn Đã thanh toán, máy chủ ghi đơn`, async () => {
     if (q.cach === 'tien_mat') await trang.getByRole('button', { name: 'Đã nhận tiền' }).click();
     else if (q.cach === 'tai_khoan') await trang.getByRole('button', { name: 'Trả đủ bằng tài khoản' }).click();
     else {
@@ -92,8 +92,7 @@ async function banDon(t, don, kh, tuy = {}) {
     t.don = d;
     if (q.cach === 'tien_mat' && q.khach_dua) man['màn kết thúc'] = { tra_lai: await docSo(t, trang.locator('.bh-tra-lai b'), 3000) };
     if (tuy.sauThu) await tuy.sauThu(tt, man, d);
-  });
-  await t.soDonMan(`${don.ma} quầy`, t.don ? Number(t.don.id) : 0, tt, truoc, kh, man);   // SAU bước: dòng lệch gắn vào bước "thu tiền" vừa xong
+  }, () => t.soDonMan(`${don.ma} quầy`, t.don ? Number(t.don.id) : 0, tt, truoc, kh, man));   // so CẢ khi bước hỏng; dòng lệch gắn vào bước "thu tiền"
   return { tt, man, don: t.don };
 }
 
@@ -113,7 +112,8 @@ function soKhac(ten, noi, m, nhan = {}) {
   return { phep, hong };
 }
 
-/** soMong của khop, nhưng khoá KHÔNG có trong bảng TEN → dòng ✗ (soMong gốc bỏ qua im lặng — K3). Bản sao chỉ gọi hàm này, không gọi thẳng khop. */
+/** soMong của khop, nhưng khoá KHÔNG có trong bảng TEN → dòng ✗ (soMong gốc bỏ qua im lặng — K3). Số TRÊN MÀN của kịch bản
+ *  đi qua hàm này; số phía MÁY CHỦ đi qua soDon của khop (dung.js soDonMan — nơi đọc do doc_noi khai báo, khoá cố định trong bảng TEN). */
 function soMong(nhan, noi, m) {
   const la = Object.entries(noi).flatMap(([n, v]) => Object.keys(v || {}).filter((k) => !so.TEN[k]).map((k) => `✗ ${nhan} · ${n}: số "${k}" ngoài bảng của trọng tài — dùng soKhac`));
   const r = so.soMong(nhan, noi, m);
