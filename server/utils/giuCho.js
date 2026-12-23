@@ -32,8 +32,8 @@ const HAN_PHUT = 10;
 const NOI_DUNG_TOI_DA = 9;   // cổng payOS (nội dung TQD<mã phiên>; SePay, Tingee dùng nội dung số hoá đơn, ≤ 16 ký tự) — payOS: nội dung CK ≤ 9 ký tự với tài khoản ngân hàng không liên kết (chủ quán chốt Q5) — dài hơn thì báo, không cắt
 const CACH = ['payos', 'ck_tay', 'tien_mat', 'tai_khoan'];
 const TRUONG_DON = ['customer_phone', 'customer_name', 'items', 'gift_card', 'discount_code', 'vouchers', 'discount_reason', 'notes', 'is_new_customer',   // VOUCHER-2: vouchers
-  'shipping_fee', 'customer_package_id', 'package_buy', 'membership_buy', 'giao', 'goi_nap_id',
-  'chuong_trinh_id', 'da_xem_giay_to'];   // CT-1b: đơn chương trình qua phiên (mức / % do máy chủ chụp vào ct_chup, không nằm trong thân)   // GIAO-1: đơn giao trả QR / tài khoản / tiền mặt qua phiên
+  'shipping_fee', 'customer_package_id', 'package_buy', 'membership_buy', 'giao', 'goi_nap_id',   // GIAO-1: đơn giao trả QR / tài khoản / tiền mặt qua phiên
+  'chuong_trinh_id', 'da_xem_giay_to'];   // CT-1b: đơn chương trình qua phiên (mức / % do máy chủ chụp vào ct_chup, không nằm trong thân)
 const GIO = "strftime('%Y-%m-%dT%H:%M:%S', ?, ?)";
 const loi = (status, code, error) => ({ status, body: { error, code } });
 // res giả gom status + thân — gọi taoDon ngoài một yêu cầu HTTP của chính nó (webhook, tạo phiên).
@@ -213,7 +213,7 @@ async function chotPhien(phien, nguon, them = {}) {
     taoLuc: phien.tao_luc,   // Q16: hạn voucher xét theo ngày tạo phiên (giá phiên đã tính có voucher)
     hoId: hoCuaPhien(phien),   // DONVI-1a: hộ của phiên (lúc tạo), không tính lại theo giờ chốt
     ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null,   // CT-1b (Q8): chương trình theo bản chụp lúc tạo phiên
-    muon,   // CT-1b: chốt muộn ghi sổ lượt không điều kiện (khách đã trả tiền)
+    muon,   // CT-1b (Q14): chốt muộn không chặn lượt (khách đã trả tiền) — kiemDonCt bỏ đếm, câu ghi sổ bỏ điều kiện, đơn ghi nhật ký vượt lượt
     vaoGiaoDich: async (tx, now) => {
       const cong = await tx.run(`UPDATE pos_phien_thanh_toan SET trang_thai = 'da_thu', nguon = ?, ly_do = ?, nguoi_xac_nhan = ?, luc_chot = ?
         WHERE id = ? AND (trang_thai = 'cho' AND het_han > ? OR ? = 1 AND trang_thai IN ('cho', 'huy'))`,
