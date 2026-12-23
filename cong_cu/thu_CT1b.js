@@ -226,6 +226,17 @@ async function main() {
     const het = await taoCt({ ...HSG, ten: 'Hết hạn thử', khong_thoi_han: false, bat_dau: HOM_QUA, ket_thuc: HOM_QUA });
     const a4 = [await tinh({ items: [mon(A)], ...theoCt(tat.id) }), await tinh({ items: [mon(A)], ...theoCt(het.id) }), await tinh({ items: [mon(A)], ...theoCt(987654) })];
     k('A4 chương trình đang tắt / hết hạn hôm qua / không có → 400 CT_KHONG_HOP_LE', a4.every((r) => r.status === 400 && r.code === 'CT_KHONG_HOP_LE'), a4.map(moTa).join(' | '));
+    // Kế hoạch §5 / P21–P23 (soát vòng 2): ngày bắt đầu / kết thúc tính CẢ ngày đó — bắt đầu và kết thúc HÔM NAY → chạy; bắt đầu NGÀY MAI → chưa chạy
+    const MAI = addDaysToDateString(HOM_NAY, 1);
+    const nayCt = await taoCt({ ...HSG, ten: 'Chỉ hôm nay', khong_thoi_han: false, bat_dau: HOM_NAY, ket_thuc: HOM_NAY });
+    const maiCt = await taoCt({ ...HSG, ten: 'Từ ngày mai', khong_thoi_han: false, bat_dau: MAI, ket_thuc: MAI });
+    const a4b = [await tinh({ items: [mon(A)], ...theoCt(nayCt.id) }), await tinh({ items: [mon(A)], ...theoCt(maiCt.id) })];
+    k('A4b bắt đầu + kết thúc HÔM NAY → chạy (0đ); bắt đầu NGÀY MAI → 400 CT_KHONG_HOP_LE', !!nayCt.id && !!maiCt.id && a4b[0].status === 200 && a4b[0].total === 0
+      && a4b[1].code === 'CT_KHONG_HOP_LE', `${nayCt.id}/${maiCt.id} · ` + a4b.map((r) => `${moTa(r)}·${r.total}`).join(' | '));
+    // Kế hoạch K2: POST /orders tự khai bản chụp `ct_chup` (giam_pt 100, miễn 5) → bỏ qua — bản chụp chỉ đi qua tham số phiên
+    const a10 = await ban([mon(A), mon(B)], theoCt(hsg.id, { ct_chup: { id: hsg.id, giam_pt: 100, mien_so_mon: 5, mien_gia_toi_da: null, mien_nhom: [], mien_mon: [],
+      gioi_han_so: 99, ky: 'x' } }));
+    k('A10 thân đơn tự khai ct_chup → bỏ qua, vẫn 12.500', a10.status === 200 && a10.order?.total === 12500, `${moTa(a10)} · ${a10.order?.total}`);
     const a5 = await ban([mon(A), mon(B)], theoCt(sn.id));
     k('A5 Sinh nhật (miễn 0, giảm 50 %): 15.000 + 12.500 = 27.500', a5.status === 200 && a5.order?.total === 27500 && J(await giaCt(a5)) === '[15000,12500]',
       `${moTa(a5)} · ${a5.order?.total}`);
@@ -349,6 +360,26 @@ async function main() {
     k('C12 (K4) đơn chương trình + voucher ví 5.000: 12.500 − 5.000 = 7.500, voucher tiêu; I20 KHÔNG báo đơn này', c12.status === 200 && c12.order?.total === 7500
       && await so('SELECT COUNT(*) FROM pos_voucher_grants WHERE code = ? AND used_order_id = ?', [maV, c12.order?.id ?? -1]) === 1
       && Array.isArray(lechV) && !lechV.some((x) => x.includes(c12.order?.code)), `${moTa(c12)} · ${c12.order?.total} · ${J(lechV).slice(0, 200)}`);
+    // Kế hoạch P13 (soát vòng 2): voucher ví LỚN hơn phần còn lại → kẹp (12.500, không âm); đơn 0đ (chỉ món miễn) → voucher KHÔNG tiêu
+    const phat = async (s, giaTri) => {
+      const t = await db.beginTransaction();
+      try { const m = (await vc.phatVoucher(t, { ten: 'CT ví ' + giaTri, kieu: 'tien', gia_tri: giaTri, tran: 0, don_toi_thieu: 0, ap_dung: 'tat_ca', ap_dung_ids: null,
+        han_ngay: 30, chinh_chu: 0, id: null }, s, 'tay', {})).code; await t.commit(); return m; } catch (e) { await t.rollback(); return 'lỗi ' + e.message; }
+    };
+    const sK = sdtMoi(), maK = await phat(sK, 20000), ma0 = await phat(sK, 20000);
+    const c13 = await ban([mon(A), mon(B)], theoCt(mo.id, { customer_phone: sK, vouchers: [maK] }));
+    const c13b = await ban([mon(A)], theoCt(mo.id, { customer_phone: sK, vouchers: [ma0] }));
+    k('C13 (P13) voucher 20.000 trên phần còn 12.500 → tổng 0, voucher ghi giảm 12.500 (kẹp); đơn 0đ chỉ món miễn + voucher → voucher KHÔNG tiêu',
+      c13.status === 200 && c13.order?.total === 0 && await so('SELECT so_tien_giam FROM pos_voucher_grants WHERE code = ? AND used_order_id = ?', [maK, c13.order?.id ?? -1]) === 12500
+      && c13b.status === 200 && c13b.order?.total === 0 && await so('SELECT COUNT(*) FROM pos_voucher_grants WHERE code = ? AND used_order_id IS NOT NULL', [ma0]) === 0,
+      `${moTa(c13)} · ${c13.order?.total} · ${moTa(c13b)} · ${c13b.order?.total}`);
+    // Kế hoạch P3: hạng Vàng HẾT HẠN → % hạng của chương trình là 0 (12.500, không 11.875)
+    const sH = sdtMoi();
+    await db.run('INSERT INTO pos_customers (phone, name) VALUES (?, ?)', [sH, 'Khách hết hạng ' + sH]);
+    await db.run(`INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, price_paid, order_id, purchased_at, expires_at)
+      VALUES (?, ?, 'Vàng thử CT', 100000, NULL, '2025-01-01T00:00:00', '2025-04-01T00:00:00')`, [sH, VANG]);
+    const c14 = await tinh({ items: [mon(A), mon(B)], ...theoCt(mo.id), customer_phone: sH });
+    k('C14 (P3) khách Vàng đã hết hạn + chương trình cộng hạng 5 % → 0 %: 12.500', c14.status === 200 && c14.total === 12500, `${moTa(c14)} · ${c14.total}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -495,6 +526,15 @@ async function main() {
     k('F5 màn khách lúc chủ quán đổi 50 % → 10 %: đủ 2 món, tổng 12.500, dòng giảm "Học sinh giỏi thử" 42.500 (theo bản chụp)',
       b5k?.ok === true && hien?.mon?.length === 2 && hien?.tong === 12500 && hien?.giam?.some?.((g) => g.ten === HSG.ten && g.tien === 42500),
       `${J(b5k)} · ${J(hien).slice(0, 240)}`);
+    // Kế hoạch P15: chủ quán TẮT công tắc tích điểm lúc phiên chờ → chốt theo bản chụp (bật) → đơn 12.500 vẫn 1 điểm
+    const ctDiem = await taoCt({ ...HSG, ten: 'Công tắc phiên', gioi_han_so: 9, tich_diem: true });
+    const p6 = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { customer_name: 'Công tắc', items: [mon(A), mon(B)], ...theoCt(ctDiem.id),
+      customer_phone: sdtMoi() } }, chu.username));
+    await goi('PUT', `/pos/chuong-trinh/${ctDiem.id}`, { tich_diem: false });
+    const f6 = p6?.body?.phien ? await thu(async () => giuCho.chotPhien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p6.body.phien.id]), 'tien_mat',
+      { khachDua: 20000, nguoi: chu.username })) : { loi: 'không phiên' };
+    k('F6 (P15) tắt tích điểm lúc phiên chờ → chốt theo bản chụp: 12.500, 1 điểm', f6?.body?.order?.total === 12500 && await diemDon(f6.body.order) === 1,
+      `${J(f6).slice(0, 200)} · điểm ${await diemDon(f6?.body?.order)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
