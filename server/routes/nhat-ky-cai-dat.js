@@ -30,10 +30,9 @@ router.get('/', authenticate, checkPermission('xem_nhat_ky_cai_dat'), async (req
     if (NGAY.test(String(q.den || ''))) { dk.push('luc <= ?'); ts.push(`${q.den}T23:59:59`); }
     if (/^\d+$/.test(String(q.truoc_id || ''))) { dk.push('id < ?'); ts.push(Number(q.truoc_id)); }
     const dong = await query(`SELECT * FROM ${nk.BANG} ${dk.length ? 'WHERE ' + dk.join(' AND ') : ''} ORDER BY id DESC LIMIT ${TRANG}`, ts);
-    const duoc = duocLam(req.user, 'qt_khoi_phuc');
     res.json({
       success: true,
-      data: dong.map((d) => ({ ...d, khoi_phuc_duoc: duoc && nk.khoiPhucDuoc(d) })),
+      data: dong.map((d) => ({ ...d, khoi_phuc_duoc: nk.nguoiKhoiPhucDuoc(req.user, d.cua) && nk.khoiPhucDuoc(d) })),   // CÙNG vị từ với choKhoiPhuc
       man: (await query(`SELECT DISTINCT man FROM ${nk.BANG} ORDER BY man`)).map((r) => r.man),
       ai: (await query(`SELECT DISTINCT ai FROM ${nk.BANG} WHERE ai IS NOT NULL ORDER BY ai`)).map((r) => r.ai),
       con_nua: dong.length === TRANG,
@@ -49,6 +48,7 @@ router.get('/:id/khoi-phuc', authenticate, async (req, res) => {
     if (!duocLam(req.user, 'qt_khoi_phuc')) return res.status(403).json({ error: 'Chỉ chủ quán khôi phục giá trị cũ', code: 'CHI_CHU_QUAN' });
     const d = /^\d+$/.test(req.params.id) ? await queryOne(`SELECT * FROM ${nk.BANG} WHERE id = ?`, [Number(req.params.id)]) : null;
     if (!nk.khoiPhucDuoc(d)) return res.status(400).json({ error: 'Dòng nhật ký này không khôi phục được', code: 'KHONG_KHOI_PHUC_DUOC' });
+    if (!nk.nguoiKhoiPhucDuoc(req.user, d.cua)) return res.status(403).json({ error: 'Chỉ chủ quán khôi phục giá trị cũ', code: 'CHI_CHU_QUAN' });   // CÙNG vị từ với choKhoiPhuc
     const yc = await nk.yeuCauKhoiPhuc(d, { query, queryOne });
     if (!yc) return res.status(409).json({ error: 'Mục này không còn (đã xoá) — không khôi phục được', code: 'KHONG_CON' });
     res.json({ success: true, ...yc });

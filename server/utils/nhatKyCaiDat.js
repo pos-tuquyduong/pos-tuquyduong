@@ -149,13 +149,19 @@ const ghi = (req, opts, lam) => require('../routes/wallets').trongGiaoDich((tx) 
 const khoiPhucDuoc = (d) => !!(d && KHOI_PHUC_DUOC[d.cua] && KHOI_PHUC_DUOC[d.cua](d.khoa) && d.cu !== null && !d.kieu?.match(/^(bi_mat|anh)$/)
   && !String(d.khoa).startsWith('_'));
 
+/** QUYEN-THEM-1 (soát vòng 1): cửa mà thân tự đòi PIN CHỦ QUÁN / chỉ chủ quán (tiers: kiemPinChuQuan; quyen: "Ai được làm gì") — quản lý được trao
+ *  qt_khoi_phuc KHÔNG khôi phục ở đây (gõ PIN duyệt vào PIN chủ quán sẽ tốn lượt của PIN chủ quán cả quán). MỘT vị từ cho cờ khoi_phuc_duoc lẫn cổng. */
+const CUA_CHI_CHU_KHOI_PHUC = new Set(['tiers', 'quyen']);
+const nguoiKhoiPhucDuoc = (user, cua) => duocLam(user, 'qt_khoi_phuc') && (user?.role === 'owner' || !CUA_CHI_CHU_KHOI_PHUC.has(cua));
+
 /** Chặn trước cửa K: thân có `khoi_phuc_tu` → chủ quán + PIN + dòng của ĐÚNG cửa này, khôi phục được → req.khoiPhuc. Không có → đi tiếp như thường. */
 const choKhoiPhuc = (cua) => async (req, res, next) => {
   const id = req.body?.khoi_phuc_tu;
   if (id === undefined || id === null) return next();
   try {
-    // QUYEN-THEM-1: chủ quán (PIN chủ quán) hoặc quản lý được trao qt_khoi_phuc (PIN duyệt); cửa đích vẫn tự kiểm quyền của nó (đứng trước middleware này)
-    if (!duocLam(req.user, 'qt_khoi_phuc')) return res.status(403).json({ error: 'Chỉ chủ quán khôi phục giá trị cũ', code: 'CHI_CHU_QUAN' });
+    // QUYEN-THEM-1: chủ quán (PIN chủ quán) hoặc quản lý được trao qt_khoi_phuc (PIN duyệt); cửa đích vẫn tự kiểm quyền của nó (đứng trước middleware này).
+    // Chặn TRƯỚC khi đọc PIN — người không khôi phục được không tốn lượt gõ của ai.
+    if (!nguoiKhoiPhucDuoc(req.user, cua)) return res.status(403).json({ error: 'Chỉ chủ quán khôi phục giá trị cũ', code: 'CHI_CHU_QUAN' });
     const sai = await xacNhanPin(req.user, req.body?.pin);
     if (sai) return res.status(sai[0]).json({ error: sai[2], code: sai[1] });
     const d = Number.isSafeInteger(Number(id)) ? await queryOne(`SELECT * FROM ${BANG} WHERE id = ?`, [Number(id)]) : null;
@@ -206,4 +212,4 @@ async function yeuCauKhoiPhuc(d, csdl) {
   }
 }
 
-module.exports = { yeuCauKhoiPhuc, BANG, GIU_THANG, BI_MAT, TEN_COT, KHOI_PHUC_DUOC, MAN_THEO_KHOA, manCuaKhoa, gon, chupKhoa, chupDong, khac, boc, ghi, traLoi, khoiPhucDuoc, choKhoiPhuc };
+module.exports = { yeuCauKhoiPhuc, BANG, GIU_THANG, BI_MAT, TEN_COT, KHOI_PHUC_DUOC, MAN_THEO_KHOA, manCuaKhoa, gon, chupKhoa, chupDong, khac, boc, ghi, traLoi, khoiPhucDuoc, nguoiKhoiPhucDuoc, choKhoiPhuc };

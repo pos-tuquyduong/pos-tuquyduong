@@ -11,12 +11,14 @@ const { getNow } = require('../utils/helpers');
 const { giuLuot, dangNhapDung } = require('../utils/gioiHanDangNhap');
 const { soMatKhauNhanVien, kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
 const nk = require('../utils/nhatKyCaiDat');
-const { docQuyenThem, tenQuyenThem } = require('../utils/quyenThem');
+const { docQuyenThem, tenQuyenThem, MO_O } = require('../utils/quyenThem');
 
-/** Ô theo vai + quyền thêm của CHÍNH người này (QUYEN-THEM-1) → { quyền: bool } — quầy dùng hasPermission('<mã>') như mọi ô. */
+/** Ô theo vai + quyền thêm của CHÍNH người này (QUYEN-THEM-1) → { quyền: bool } — quầy dùng hasPermission('<mã>') như mọi ô.
+ *  Mã mở ô (MO_O, Q4) bật luôn ô đó — CÙNG bảng với cổng middleware/auth.js, để menu / route quầy hiện đúng màn máy chủ đã cho. */
 const quyenCua = async (role, ma) => ({
   ...(await query('SELECT permission, allowed FROM pos_permissions WHERE role = ?', [role])).reduce((acc, p) => { acc[p.permission] = !!p.allowed; return acc; }, {}),
   ...Object.fromEntries(ma.map((m) => [m, true])),
+  ...Object.fromEntries(Object.entries(MO_O).filter(([, m]) => ma.includes(m)).map(([o]) => [o, true])),
 });
 
 const router = express.Router();

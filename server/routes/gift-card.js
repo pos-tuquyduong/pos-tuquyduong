@@ -144,7 +144,9 @@ router.post('/in', authenticate, async (req, res) => {
   }
 });
 
-router.post('/:id/huy', authenticate, chiChuQuan, async (req, res) => {
+// QUYEN-THEM-1 (soát vòng 1): huỷ thẳng thẻ khách đã trả tiền KHÔNG nằm trong quyền thêm "Gói nạp tiền, gift card (cài + in lại phiếu)" — chỉ chủ quán
+// như cũ (người khác xin qua việc huy_gift, theo Cài đặt việc). Duocam với mã không phải qt_* = chỉ owner.
+router.post('/:id/huy', authenticate, chiChuHoac('chi_chu_quan', 'Chỉ chủ quán sửa gift card'), async (req, res) => {
   try {
     const ld = G.kiemLyDoHuy(req.body);
     if (ld.loi) return traLoi(res, ld.loi);

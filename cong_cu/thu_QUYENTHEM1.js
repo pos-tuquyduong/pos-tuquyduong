@@ -202,6 +202,17 @@ async function main() {
       me.status === 200 && JSON.stringify((me.j.user?.quyen_them || []).map((x) => x.ma)) === '["qt_hoan_tien","qt_qua"]'
         && me.j.user.quyen_them.every((x) => x.ten) && me.j.permissions?.qt_hoan_tien === true && me.j.permissions?.qt_qua === true
         && Object.keys(me.j.permissions || {}).filter((k) => k.startsWith('qt_')).length === 2, me.j.user);
+    // vòng sửa 1 (soát lỗi 1): quyền thêm mở ô (MO_O, Q4) phải tới QUẦY — permissions có ô đó, menu dựng từ đúng permissions máy chủ trả hiện nút
+    const meTk = await goi('GET', '/api/pos/auth/me', await ve(id.qtk));
+    const MENU = await import(require('url').pathToFileURL(path.join(GOC, 'client', 'src', 'pages', 'QuanLy', 'menu.js')).href);
+    const tenTk = MENU.luoiQuanLy((m) => meTk.j.permissions?.[m] === true).flatMap((g) => g.nut.map((n) => n.ten));
+    ca('B4b quản lý có qt_tai_khoan: permissions.manage_users = true (ô MO_O theo mã), KHÔNG mở gui_thong_bao_khach / xem_nhat_ky_cai_dat; menu từ permissions có "Tài khoản nhân viên"',
+      meTk.status === 200 && meTk.j.permissions?.manage_users === true && meTk.j.permissions?.gui_thong_bao_khach !== true && meTk.j.permissions?.xem_nhat_ky_cai_dat !== true
+        && tenTk.includes('Tài khoản nhân viên') && !tenTk.includes('Nhật ký Cài đặt'), [meTk.j.permissions?.manage_users, tenTk.length]);
+    await datQ(id.qtk, ['qt_tai_khoan', 'qt_thong_bao', 'qt_khoi_phuc']);
+    const lg = await goi('GET', '/api/pos/auth/me', await ve(id.qtk));
+    ca('B4c trao đủ 3 quyền mở ô → permissions có đủ manage_users · gui_thong_bao_khach · xem_nhat_ky_cai_dat', ['manage_users', 'gui_thong_bao_khach', 'xem_nhat_ky_cai_dat'].every((o) => lg.j.permissions?.[o] === true), lg.j.permissions);
+    await datQ(id.qtk, ['qt_tai_khoan']);
     const me2 = await goi('GET', '/api/pos/auth/me', await ve(id.qc));
     ca('B5 /auth/me của quản lý không được trao: quyen_them rỗng, không mã qt_*, không chữ "pin_duyet_bam"', me2.status === 200
       && (me2.j.user?.quyen_them || []).length === 0 && !Object.keys(me2.j.permissions || {}).some((k) => k.startsWith('qt_')) && !/pin_duyet_bam/.test(me2.t), me2.j.user);
@@ -296,7 +307,6 @@ async function main() {
     ['qt_goi_nap', 'thêm gói nạp (PIN)', 'POST', '/api/pos/goi-nap', (p) => ({ ten: 'Gói ' + (++soTen), khach_tra: 100000, vao_tk: 110000, thu_tu: soTen, pin: p })],
     ['qt_goi_nap', 'Cài đặt gift card (PIN)', 'PUT', '/api/pos/gift-card/cai-dat', (p) => ({ pin: p })],
     ['qt_goi_nap', 'thêm mệnh giá gift card (PIN)', 'POST', '/api/pos/gift-card/menh-gia', (p) => ({ pin: p })],
-    ['qt_goi_nap', 'huỷ gift card (PIN)', 'POST', '/api/pos/gift-card/999999/huy', (p) => ({ ly_do: 'thử', pin: p })],
     ['qt_goi_nap', 'in lại phiếu gift card (PIN)', 'POST', '/api/pos/gift-card/in', (p) => ({ ids: [999999], order_id: 999999, pin: p })],
     ['qt_ban_khong_kiem', 'bán không kiểm kho', 'PUT', '/api/pos/settings', () => S({ ban_khong_kiem_kho: '0' })],
     ['qt_ban_khong_kiem', 'đổi điểm lấy quà', 'PUT', '/api/pos/settings', () => S({ [K.doiQua]: '1' })],
@@ -391,7 +401,20 @@ async function main() {
       [Object.keys(c4.j || {}).join(','), Object.keys(a1.j || {}).join(',')]);
     const n = await goi('GET', '/api/pos/nhat-ky-cai-dat', v);
     ca('D-Q4 nhật ký Cài đặt: cờ khoi_phuc_duoc tính bằng CÙNG duocLam (quản lý có qt_khoi_phuc — trường có, kiểu boolean)', n.status === 200
-      && Array.isArray(n.j.data) && n.j.data.every((d) => typeof d.khoi_phuc_duoc === 'boolean') && /khoi_phuc_duoc: duoc && nk\.khoiPhucDuoc\(d\)/.test(doc('server/routes/nhat-ky-cai-dat.js')), tt(n));
+      && Array.isArray(n.j.data) && n.j.data.every((d) => typeof d.khoi_phuc_duoc === 'boolean')
+      && /khoi_phuc_duoc: nk\.nguoiKhoiPhucDuoc\(req\.user, d\.cua\) && nk\.khoiPhucDuoc\(d\)/.test(doc('server/routes/nhat-ky-cai-dat.js')), tt(n));
+    // vòng sửa 1 (soát lỗi 2): cửa Hạng thành viên tự đòi PIN CHỦ QUÁN — quản lý có qt_khoi_phuc bị chặn TRƯỚC PIN (không tốn lượt PIN chủ quán cả quán), nút ẩn
+    const nkId = Number((await db.run(`INSERT INTO pos_nhat_ky_cai_dat (luc, ai, vai_tro, man, cua, doi_tuong, khoa, ten_muc, cu, moi, kieu)
+      VALUES ('2026-12-23T10:00:00', 'chu', 'owner', 'Hạng thành viên', 'tiers', '1', 'name', 'Tên hạng', 'Vàng', 'Vàng 2', NULL)`)).lastInsertRowid);
+    const saiTruoc = Number((await db.queryOne('SELECT sai FROM pos_pin_chu_quan WHERE id = 1'))?.sai ?? 0);
+    const kp = await goi('PUT', '/api/pos/tiers', v, { tiers: [], khoi_phuc_tu: nkId, pin: PIN_QA });
+    const kp2 = await goi('GET', `/api/pos/nhat-ky-cai-dat/${nkId}/khoi-phuc`, v);
+    const saiSau = Number((await db.queryOne('SELECT sai FROM pos_pin_chu_quan WHERE id = 1'))?.sai ?? 0);
+    const coDong = async (uid) => ((await goi('GET', '/api/pos/nhat-ky-cai-dat', await ve(uid))).j.data || []).find((d) => Number(d.id) === nkId);
+    const dQa = await coDong(id.qa), dChu = await coDong(id.chu);
+    ca('D-KP quản lý có qt_khoi_phuc khôi phục dòng Hạng thành viên → 403 CHI_CHU_QUAN (cả dựng yêu cầu), bộ đếm sai PIN chủ quán KHÔNG tăng; cờ khoi_phuc_duoc: quản lý false · chủ quán true',
+      kp.j.code === 'CHI_CHU_QUAN' && kp2.j.code === 'CHI_CHU_QUAN' && saiSau === saiTruoc && dQa?.khoi_phuc_duoc === false && dChu?.khoi_phuc_duoc === true,
+      [tt(kp), tt(kp2), saiTruoc, saiSau, dQa?.khoi_phuc_duoc, dChu?.khoi_phuc_duoc]);
   }
   {
     // N2: trao có hiệu lực ngay, cùng vé
@@ -419,6 +442,8 @@ async function main() {
       ['bắt buộc đồng ý chính sách', 'PUT', '/api/pos/settings', S({ [R('utils/dongY.js').KHOA_BAT_BUOC]: '1' })],
       ['tải sao lưu', 'GET', '/api/pos/backup/export-all'],
       ['tải một bảng sao lưu', 'GET', '/api/pos/backup/export/pos_users'],
+      // vòng sửa 1 (soát lỗi 3): huỷ thẳng gift card khách đã trả tiền KHÔNG thuộc qt_goi_nap ("cài + in lại phiếu") — chỉ chủ quán như gốc
+      ['huỷ thẳng gift card (PIN duyệt)', 'POST', '/api/pos/gift-card/999999/huy', { ly_do: 'thử huỷ', pin: PIN_QA }],
     ];
     for (const [ten, method, duong, than] of E) {
       const r = await goi(method, duong, v, than);
