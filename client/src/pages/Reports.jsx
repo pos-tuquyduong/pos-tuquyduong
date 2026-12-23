@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo, Fragment } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { api, reportsApi } from '../utils/api';
+import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ" (không theo ngôn ngữ máy)
 import DoiSoat from '../components/DoiSoat';
 import SoSach from '../components/SoSach';   // NAP-1: sổ sách tiền nạp
 import { TheHoanTra } from '../components/BaoCaoHoan';   // HOAN-TIEN-2b
@@ -128,7 +129,7 @@ export default function Reports() {
   }, [pkgData, pkgSearch]);
   const TRANG_THAI = { active: <><RefreshCw className="ic" size="1em" /> Đang dùng</>, completed: <><Check className="ic" size="1em" /> Đã xong</>, cancelled: <><Ban className="ic" size="1em" /> Đã kết thúc</> };
 
-  const formatPrice = (p) => (p || 0).toLocaleString() + 'đ';
+  const formatPrice = dinhDangTien;
   const fmtDate = (d) => hienNgay(d, { day: '2-digit', month: '2-digit', year: 'numeric' });
 
   return (
@@ -266,7 +267,7 @@ export default function Reports() {
                     {report?.top_products?.slice(0, 5).map(p => (
                       <div key={`${p.product_code}|${p.co_ma || ''}`} className="flex flex-between" style={{ padding: '0.25rem 0' }}>
                         <span>{p.product_name}</span>
-                        <span className="font-bold">{p.total_quantity} túi</span>
+                        <span className="font-bold">{p.total_quantity} {p.unit || 'phần'}</span>
                       </div>
                     ))}
                   </div>
@@ -411,7 +412,7 @@ export default function Reports() {
               <div className="grid grid-4 mb-2">
                 <div className="stat-card"><div className="stat-label"><Users className="ic" size="1em" /> Khách</div><div className="stat-value" style={{ color: 'var(--lam)' }}>{pkgStats.kh}</div></div>
                 <div className="stat-card"><div className="stat-label"><Package className="ic" size="1em" /> Gói</div><div className="stat-value" style={{ color: 'var(--lam)' }}>{pkgStats.goi}</div></div>
-                <div className="stat-card"><div className="stat-label"><ShoppingBag className="ic" size="1em" /> Còn lại</div><div className="stat-value text-success">{pkgStats.con} túi</div></div>
+                <div className="stat-card"><div className="stat-label"><ShoppingBag className="ic" size="1em" /> Còn lại</div><div className="stat-value text-success">{pkgStats.con} phần</div></div>
                 <div className="stat-card"><div className="stat-label"><Clock className="ic" size="1em" /> Lâu chưa lấy</div><div className="stat-value" style={{ color: pkgStats.lau ? 'var(--vang-dam)' : 'var(--phu)' }}>{pkgStats.lau}</div></div>
               </div>
 
@@ -442,7 +443,7 @@ export default function Reports() {
                                 <div style={{ fontSize: '0.75rem', color: 'var(--phu)' }}>{kh.customer_phone}</div>
                               </td>
                               <td style={{ whiteSpace: 'nowrap' }}>{kh.so_goi} gói{kh.so_dang_dung !== kh.so_goi && <span style={{ fontSize: '0.75rem', color: 'var(--phu)' }}> · {kh.so_dang_dung} đang dùng</span>}</td>
-                              <td style={{ color: 'var(--lam)', fontWeight: 700, whiteSpace: 'nowrap' }}>{kh.con_lai} túi</td>
+                              <td style={{ color: 'var(--lam)', fontWeight: 700, whiteSpace: 'nowrap' }}>{kh.con_lai} phần</td>
                               <td>{kh.moc_lay ? fmtDate(kh.moc_lay) : '—'}
                                 {kh.lau && <span style={{ color: 'var(--vang-dam)', fontWeight: 600, marginLeft: 6 }}><Clock className="ic" size="1em" /> {Math.floor(kh.ngay_chua_lay / 30)} tháng chưa lấy</span>}</td>
                             </tr>

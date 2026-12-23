@@ -266,7 +266,7 @@ function kiemChinhVi(b) {
 async function chinhVi(tx, { phone, ten, soTien, lyDo, nguoi }) {
   const r = await ghiVi(tx, { phone, ten, soTien, ghiChu: lyDo, loai: 'adjust', nguoi, cot: soTien > 0 ? 'total_topup' : 'total_spent',
     soCot: Math.abs(soTien), khongAm: soTien < 0 });   // P3: điều chỉnh CỘNG không bị phần đang giữ chặn
-  return r.thieu ? { loi: [400, 'SO_DU_KHONG_DU', `Không thể giảm. Số dư khả dụng: ${r.khaDung.toLocaleString()}đ`] } : { sau: r.sau };
+  return r.thieu ? { loi: [400, 'SO_DU_KHONG_DU', `Không thể giảm. Số dư khả dụng: ${r.khaDung.toLocaleString('vi-VN')}đ`] } : { sau: r.sau };
 }
 
 /**

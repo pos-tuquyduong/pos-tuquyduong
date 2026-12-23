@@ -580,7 +580,7 @@ async function main() {
     const d8 = await goi('GET', '/reports/daily?date=2026-12-08', null, tk.owner);
     const d1 = await goi('GET', '/reports/daily?date=2026-12-01', null, tk.owner);
     const h8 = RP.ve({}, { kq: d8, tat: true }), h1 = RP.ve({}, { kq: d1, tat: true });
-    const tien92 = (92000).toLocaleString() + 'đ';
+    const tien92 = '92.000đ'; // LOI-NHO-1 C: tiền luôn dạng vi-VN (dinhDangTien), không theo locale máy
     k(`U2 báo cáo ngày 08.12 có thẻ "Sàn (trả sau)" = san_revenue ${tien92}`, Number(d8.order_stats?.san_revenue) === 92000
       && new RegExp(`Sàn \\(trả sau\\)</div><div[^>]*>${tien92.replace(/[.,]/g, '\\$&')}<`).test(h8), `${d8.order_stats?.san_revenue} ${(h8.match(/Sàn \(trả sau\)[^]{0,120}/) || [''])[0]}`);
     k('U3 ngày không đơn sàn (01.12) → không thẻ "Sàn (trả sau)" (thẻ ngày khác vẫn vẽ)', d1.status === 200 && !h1.includes('Sàn (trả sau)') && h1.includes('Tiền mặt'), h1.slice(0, 200));

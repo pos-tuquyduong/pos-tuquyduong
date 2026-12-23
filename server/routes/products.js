@@ -19,7 +19,7 @@ const nhanMon = require('../utils/nhanMon');   // NHAN-MON-1: nhãn món — dan
 const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh nhóm món
 const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH, MA_NHOM_GOC } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
 const mon = require('../kho/mon');   // KHO-MON-1: luật ghi món MỘT chỗ (route này và đường gộp /kho/mon gọi cùng hàm)
-const { docDotChay } = require('../utils/dotGiam');   // GIAM-DOT-1: đợt đang chạy theo kênh
+const { docDotNgay } = require('../utils/dotGiam');   // GIAM-DOT-1: đợt đang chạy theo kênh (DIEM-HESO-3: + đợt nhân điểm, cùng câu)
 const { giaHangMon, giaCacHang } = require('../utils/giaHang');   // GIAM-DOT-1: giá đợt — cùng hàm với đơn
 const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1
 // Nhật ký Cài đặt của cửa món / nhóm: ảnh chụp chung (kho/mon.js nkMon); nhóm món cả bảng, mọi cột (`*`: cột thêm ở bước sau — vd % lệch — tự có mặt);
@@ -69,7 +69,8 @@ async function layMenuQuay(category, cho) {
   // TOPPING-1: topping của món = id trong topping_cho_mon CÒN là topping đang bán (bỏ cờ / ngừng bán → tự rơi khỏi danh sách).
   const dsTopping = new Set((await query('SELECT id FROM pos_products WHERE is_active = 1 AND la_topping = 1')).map((r) => Number(r.id)));
   const toiDaPhan = await docToiDaPhan(queryOne);   // TOPPING-2: theo Cài đặt (đọc MỘT lần cho cả menu)
-  const dotMon = await docDotChay({ query }, getNow().slice(0, 10), cho === 'app' ? 'app' : 'quay');   // GIAM-DOT-1: kênh App chỉ khi cho = 'app'
+  const dotNgay = await docDotNgay({ query }, getNow().slice(0, 10), cho === 'app' ? 'app' : 'quay');   // GIAM-DOT-1: kênh App chỉ khi cho = 'app'
+  const dotMon = dotNgay.gia;
   const nhanCua = await nhanMon.choMenu({ query, queryOne });   // NHAN-MON-1: đọc danh sách nhãn MỘT lần cho cả menu
   const coMon = await docCoMon({ query, queryOne }, ds);   // CO-LY-1: món nhiều cỡ → co[] (gốc đầu); món một cỡ → null. Hệ số không ra menu
   return ds.filter((p) => !cho || Number(cho === 'app' ? p.nhom_hien_app : p.nhom_hien_quay) === 1).map((p) => {
@@ -100,6 +101,8 @@ async function layMenuQuay(category, cho) {
       topping: laTopping(p) ? [] : docDs(p.topping_cho_mon).map(Number).filter((id) => dsTopping.has(id)), topping_cho_mon: undefined,
       topping_toi_da_phan: toiDaPhan,
       dot, gia_dot: dot && p.price > 0 ? giaHangMon(p.price, 0, dot) : null,   // GIAM-DOT-1: { id, ten, pt, cong_hang, den } của đợt đang chạy + giá sau đợt (trước hạng)
+      // DIEM-HESO-3: đợt nhân điểm kênh App { id, ten, he_so, den } | null — CHỈ menu App (kh/index.js nhan_diem_dot); menu quầy không thêm khoá (màn Bán hàng không nhãn)
+      ...(cho === 'app' ? { dot_diem: dotNgay.diem.get(Number(p.id)) || null } : {}),
       co: coMon.has(p.id) ? coMon.get(p.id).map(({ ma, ten, ten_ngan, gia }) => ({ ma, ten, ten_ngan, gia })) : null,
     };
   });

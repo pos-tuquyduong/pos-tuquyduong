@@ -81,8 +81,8 @@ function kiemMon(b) {
     }
     doi.gia_ban_rieng = b.gia_ban_rieng === '' ? null : b.gia_ban_rieng;
   }
-  if ('he_so_diem' in b) {   // DIEM-HESO-2: cùng vị từ với lúc tính điểm (diemThat.heSoDiemHopLe) — số nguyên 1 … 5, không ép chuỗi
-    if (!heSoDiemHopLe(b.he_so_diem)) return loi(400, 'HE_SO_DIEM_SAI', `Hệ số điểm là số nguyên từ 1 tới ${HE_SO_DIEM_TOI_DA}`);
+  if ('he_so_diem' in b) {   // DIEM-HESO-2: cùng vị từ với lúc tính điểm (diemThat.heSoDiemHopLe) — DIEM-HESO-3: 1 … 10 bậc 0,5, không ép chuỗi
+    if (!heSoDiemHopLe(b.he_so_diem)) return loi(400, 'HE_SO_DIEM_SAI', `Hệ số điểm từ 1 tới ${HE_SO_DIEM_TOI_DA}, bước 0,5`);
     doi.he_so_diem = b.he_so_diem;
   }
   if ('ghi_chu_nhanh' in b) {

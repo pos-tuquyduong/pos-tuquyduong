@@ -182,6 +182,7 @@ async function phanG() {
     if (to.ma_diem) hien.add(to.ma_diem.chu.startsWith('MÃ NHẬN ĐIỂM') ? 'ma_diem' : 'ma_uu_dai');
     if (to.dau.ten_quan) hien.add('ten_quan'); if (to.dau.chu_so_bill) hien.add('so_bill'); if (to.dau.chu_qr) hien.add('chu_qr');
     if (to.dau.nhan_khach) hien.add('nhan_khach'); if (to.dau.nhan_nv) hien.add('nhan_nv');
+    for (const m of to.mon) if (m.nhan_he_so) hien.add('nhan_he_so');   // DIEM-HESO-3: nhãn ×1,5 cạnh tên món
   }
   const KHONG_CAN = ['dia_chi', 'ghi_chu', 'tem_dau', 'tem_chan', 'tem_in_lai',   // mặc định rỗng (gõ chữ vào là hiện) / có ô xem trước tem riêng (F9)
     'ma_uu_dai'];   // LAM-TRON-1b (X4 chủ quán duyệt): ưu đãi khách mới qua mã bill đã tắt, không chỗ bật lại — bill thật không còn ô này
@@ -207,6 +208,12 @@ async function phanG() {
   const gh = (pt) => dong(dungHoaDon({ ...HD_QUEN, khach: { ...HD_QUEN.khach, phan_tram: pt } }, {}).tien, 'giam_hang').ten;
   k('G85 nhãn "Giảm hạng": có % → "Giảm hạng Vàng 10%"; không suy ra % (null / rỗng) → "Giảm hạng Vàng" KHÔNG kèm "%" hay khoảng trắng thừa; % = 0 vẫn là số',
     gh(10) === 'Giảm hạng Vàng 10%' && gh(null) === 'Giảm hạng Vàng' && gh('') === 'Giảm hạng Vàng' && gh(0) === 'Giảm hạng Vàng 0%', JSON.stringify([gh(10), gh(null), gh(0)]));
+  // DIEM-HESO-3 (5B): dòng he_so_diem > 1 → "<tên> ×1,5" (dấu phẩy), nhan_he_so mang nhãn; dòng không hệ số / = 1 giữ tên; topping cũng gắn nhãn sau "+ tên".
+  const hs = (m, cd = {}) => dungHoaDon({ ...HD_QUEN, mon: m }, cd).mon.map((x) => [x.ten, x.nhan_he_so ?? null]);
+  const m86 = [{ ...HD_QUEN.mon[0], he_so_diem: 1.5 }, { ...HD_QUEN.mon[1], he_so_diem: 1 }, { ...HD_QUEN.mon[1], ten: 'Trân châu', topping_cua: 0, so_phan: 1, he_so_diem: 10 }];
+  k('G86 nhãn hệ số điểm: ×1,5 → "Trà dưỡng nhan ×1,5" · ×1 → giữ tên · topping ×10 → "+ Trân châu ×10" · ẩn → giữ tên',
+    JSON.stringify(hs(m86)) === JSON.stringify([['Trà dưỡng nhan ×1,5', '×1,5'], ['Nước ép cam', ''], ['+ Trân châu ×10', '×10']])
+    && JSON.stringify(hs(m86, { invoice_an_nhan_he_so: 'true' }).map((x) => x[0])) === JSON.stringify(['Trà dưỡng nhan', 'Nước ép cam', '+ Trân châu']), JSON.stringify(hs(m86)));
   const kr = P.khoaChuGhiKhiReset || (() => null);
   k('G78 Reset rồi Lưu: ghi mọi khoá chữ, TRỪ tên quán + địa chỉ khi chưa từng bị ghi đè (không ghim bản sao tĩnh làm đổi store_* mất tác dụng); đã ghi đè từ trước → ghi lại',
     kr({})?.length === Object.keys(CHU_MAC_DINH).length - 2 && !kr({}).includes('ten_quan') && !kr({}).includes('dia_chi') && kr({}).includes('in_lai')
@@ -669,8 +676,13 @@ async function phanA(P) {
   if (P) {
     const nguon = fs.readFileSync(path.join(MAY_CHU, 'database.js'), 'utf8');
     const seed = Object.fromEntries([...nguon.matchAll(/\['invoice_chu_(\w+)', '((?:[^'\\]|\\.)*)'\]/g)].map((x) => [x[1], x[2]]));
-    const lech = Object.keys(P.CHU_MAC_DINH).filter((kh) => !['ten_quan', 'dia_chi'].includes(kh) && seed[kh] !== P.CHU_MAC_DINH[kh]);
-    k('E6 khoá seed invoice_chu_* ở database.js khớp CHU_MAC_DINH của client (trừ ten_quan, dia_chi theo store_*)', lech.length === 0 && !('ten_quan' in seed) && /\['invoice_so_to', '2'\]/.test(nguon) && /\['invoice_kh_url', ''\]/.test(nguon), 'lệch: ' + lech.join());
+    // LOI-NHO-1 B: seed so THÔ với CHU_MAC_DINH; ngoại lệ DUY NHẤT là cặp chữ mặc định cũ client tự đọc thành chữ mới (CHU_MAC_DINH_CU — seed
+    // giam_flash 'Giảm Flash sale' ở database.js ngoài Phạm vi). Không so qua docChu: docChu tự lấp chữ rỗng của mục bắt buộc → che seed ''.
+    const cu = P.CHU_MAC_DINH_CU || {};
+    const lech = Object.keys(P.CHU_MAC_DINH).filter((kh) => !['ten_quan', 'dia_chi'].includes(kh) && seed[kh] !== P.CHU_MAC_DINH[kh] && !(kh in cu && seed[kh] === cu[kh]));
+    const hien = (kh) => P.docChu({ [`invoice_chu_${kh}`]: seed[kh] }).chu[kh];
+    k('E6 khoá seed invoice_chu_* ở database.js khớp CHU_MAC_DINH của client (trừ ten_quan, dia_chi theo store_*; chữ cũ CHU_MAC_DINH_CU)', lech.length === 0 && !('ten_quan' in seed) && /\['invoice_so_to', '2'\]/.test(nguon) && /\['invoice_kh_url', ''\]/.test(nguon), 'lệch: ' + lech.join());
+    k('E6b (LOI-NHO-1 B) seed dòng giảm giờ vàng hiện "Giảm Giờ vàng" trên bill, không còn chữ Flash', hien('giam_flash') === 'Giảm Giờ vàng', `seed ${seed.giam_flash} → ${hien('giam_flash')}`);
   }
 
   const src = (f) => fs.readFileSync(path.join(GOC, f), 'utf8');

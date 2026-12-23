@@ -46,11 +46,12 @@ const hanMa = (m) => (gioHetHan(m?.het_han_luc) ? `trước ${gioHetHan(m.het_ha
 export const CHU_MAC_DINH = {
   ten_quan: 'TỨ QUÝ ĐƯỜNG', dia_chi: '', so_bill: 'SỐ BILL', lien_khach: 'GIAO KHÁCH', lien_luu: 'LƯU QUẦY',
   chu_qr: 'Quét để tải App Tứ Quý Đường',
-  gia_goc: 'Giá gốc', giam_hang: 'Giảm hạng {hang} {phan_tram}%', giam_flash: 'Giảm Flash sale', giam_ma: 'Giảm mã / quà',
+  gia_goc: 'Giá gốc', giam_hang: 'Giảm hạng {hang} {phan_tram}%', giam_flash: 'Giảm Giờ vàng', giam_ma: 'Giảm mã / quà',
   phi_giao: 'Phí giao Ahamove', tong: 'TỔNG HÓA ĐƠN',
   tieu_de_tt: 'THANH TOÁN', tu_tk: 'Từ tài khoản', tu_tk_me: 'Từ tài khoản mẹ', ck: 'Chuyển khoản (payOS)', tm: 'Tiền mặt',
   ghi_no: 'Ghi nợ', dua_tra: 'Khách đưa / Trả lại',
   tieu_de_diem: 'ĐIỂM THƯỞNG', diem_truoc: 'Điểm trước đơn', diem_doi: 'Đổi quà', diem_cong: 'Cộng đơn này', diem_co: 'Điểm hiện có',
+  nhan_he_so: '×{he_so}',   // DIEM-HESO-3 (5B): nhãn cạnh tên món có hệ số > 1 (máy chủ chỉ gửi he_so_diem khi đơn có tích điểm)
   ma_diem: 'MÃ NHẬN ĐIỂM +{diem} điểm', ma_uu_dai: 'MÃ ƯU ĐÃI KHÁCH MỚI (nhập trong {gio} giờ)',
   cam_on: 'Cảm ơn {ten_khach}!', chinh_sach: 'Ly có vấn đề? Báo quầy trong ngày để đổi.', ghi_chu: '',
   da_huy: 'ĐƠN ĐÃ HUỶ', da_hoan: 'ĐƠN ĐÃ HOÀN TIỀN', in_lai: 'IN LẠI · LẦN {lan}', nhan_khach: 'Khách', nhan_nv: 'NV',
@@ -60,12 +61,15 @@ export const CHU_MAC_DINH = {
 // Nhóm hiển thị ở màn Cài đặt: [tên nhóm, [[khoá, nhãn]…]]
 export const NHOM_CHU = [
   ['Đầu hoá đơn', [['ten_quan', 'Tên quán'], ['dia_chi', 'Địa chỉ · SĐT'], ['so_bill', 'Chữ trên số bill'], ['lien_khach', 'Nhãn tờ khách'], ['lien_luu', 'Nhãn tờ lưu'], ['chu_qr', 'Chữ cạnh QR'], ['da_huy', 'Chữ khi đơn huỷ'], ['da_hoan', 'Chữ khi đơn hoàn tiền'], ['in_lai', 'Dòng IN LẠI'], ['nhan_khach', 'Nhãn dòng khách'], ['nhan_nv', 'Nhãn nhân viên']]],
-  ['Tiền hàng', [['gia_goc', 'Dòng giá gốc'], ['giam_hang', 'Dòng giảm hạng'], ['giam_flash', 'Dòng giảm Flash'], ['giam_ma', 'Dòng giảm mã / quà'], ['phi_giao', 'Dòng phí giao'], ['tong', 'Dòng tổng']]],
+  ['Tiền hàng', [['gia_goc', 'Dòng giá gốc'], ['giam_hang', 'Dòng giảm hạng'], ['giam_flash', 'Dòng giảm Giờ vàng'], ['giam_ma', 'Dòng giảm mã / quà'], ['phi_giao', 'Dòng phí giao'], ['tong', 'Dòng tổng']]],
   ['Thanh toán', [['tieu_de_tt', 'Tiêu đề mục'], ['tu_tk', 'Trả từ tài khoản'], ['tu_tk_me', 'Trả từ tài khoản mẹ'], ['ck', 'Chuyển khoản'], ['tm', 'Tiền mặt'], ['ghi_no', 'Ghi nợ'], ['dua_tra', 'Khách đưa / trả lại']]],
-  ['Điểm thưởng', [['tieu_de_diem', 'Tiêu đề mục'], ['diem_truoc', 'Điểm trước đơn'], ['diem_doi', 'Đổi quà'], ['diem_cong', 'Điểm cộng'], ['diem_co', 'Điểm hiện có'], ['ma_diem', 'Ô mã nhận điểm (khách lẻ)'], ['ma_uu_dai', 'Ô mã ưu đãi (khi không có điểm)']]],
+  ['Điểm thưởng', [['tieu_de_diem', 'Tiêu đề mục'], ['diem_truoc', 'Điểm trước đơn'], ['diem_doi', 'Đổi quà'], ['diem_cong', 'Điểm cộng'], ['diem_co', 'Điểm hiện có'], ['ma_diem', 'Ô mã nhận điểm (khách lẻ)'], ['ma_uu_dai', 'Ô mã ưu đãi (khi không có điểm)'], ['nhan_he_so', 'Nhãn nhân điểm cạnh tên món']]],
   ['Chân hoá đơn', [['cam_on', 'Lời cảm ơn'], ['chinh_sach', 'Chính sách'], ['ghi_chu', 'Ghi chú thêm']]],
   ['Tem ly', [['tem_dau', 'Dòng đầu tem'], ['tem_chan', 'Dòng cuối tem'], ['tem_in_lai', 'Nhãn IN LẠI trên tem']]],
 ];
+
+// LOI-NHO-1 B: chữ MẶC ĐỊNH cũ đã đổi — quầy còn lưu đúng chữ cũ (máy chủ gieo sẵn: database.js) thì đọc thành chữ mới; chủ quán tự gõ khác thì giữ.
+export const CHU_MAC_DINH_CU = { giam_flash: 'Giảm Flash sale' };   // xuất cho bài thử seed ↔ client (cong_cu/thu_HD1.js E6)
 
 // Khoá cũ của cài đặt hoá đơn (trước HD-1) — chữ chủ quán đã sửa không được mất khi chưa có khoá mới
 const KHOA_CU = { ten_quan: 'store_name', cam_on: 'invoice_thank_you', chinh_sach: 'invoice_policy', ghi_chu: 'invoice_note' };
@@ -83,6 +87,7 @@ export function docChu(settings) {
     if (co(s, `invoice_chu_${k}`)) v = String(s[`invoice_chu_${k}`] ?? '');
     else if (k === 'dia_chi') v = [s.store_address, s.store_phone].map((x) => String(x || '').trim()).filter(Boolean).join(' · ');
     else if (KHOA_CU[k] && co(s, KHOA_CU[k]) && (k !== 'ten_quan' || String(s[KHOA_CU[k]]).trim())) v = String(s[KHOA_CU[k]] ?? '');
+    if (v === CHU_MAC_DINH_CU[k]) v = CHU_MAC_DINH[k];
     if (KHONG_AN.includes(k) && !String(v).trim()) v = CHU_MAC_DINH[k];   // xoá trắng chữ của mục bắt buộc = không ẩn được, dùng chữ mặc định
     chu[k] = v;
     an[k] = !KHONG_AN.includes(k) && laBat(s[`invoice_an_${k}`]);
@@ -129,16 +134,16 @@ export function soToTuCaiDat(settings) {
   return n === 1 ? 1 : n === 2 ? 2 : SO_TO_MAC_DINH;
 }
 
-/** Điền {ten_khach} {hang} {phan_tram} {diem} {gio} {het_han} {ma} {lan}; trường thiếu → rỗng. */
+/** Điền {ten_khach} {hang} {phan_tram} {diem} {gio} {het_han} {ma} {lan} {he_so}; trường thiếu → rỗng. */
 export function dienChu(text, mau = {}) {
   const khongCoPhanTram = mau.phan_tram === undefined || mau.phan_tram === null || mau.phan_tram === '';   // nhãn "Giảm hạng Vàng 10%" → "Giảm hạng Vàng"
-  return String(khongCoPhanTram ? String(text ?? '').replace(/ *\{phan_tram\} *%?/g, ' ') : text ?? '').replace(/\{(ten_khach|hang|phan_tram|diem|gio|het_han|ma|lan)\}/g, (_, k) => (mau[k] === undefined || mau[k] === null ? '' : String(mau[k])))
+  return String(khongCoPhanTram ? String(text ?? '').replace(/ *\{phan_tram\} *%?/g, ' ') : text ?? '').replace(/\{(ten_khach|hang|phan_tram|diem|gio|het_han|ma|lan|he_so)\}/g, (_, k) => (mau[k] === undefined || mau[k] === null ? '' : String(mau[k])))
     .replace(/[ \t]{2,}/g, ' ').replace(/ +([%,.!])/g, '$1').trim();
 }
 
 // Chữ cạnh QR nằm trong cột hẹp dưới QR và tự xuống dòng → không có giới hạn một dòng.
 export const gioiHanChu = (khoa) => (khoa === 'chu_qr' ? Infinity : String(khoa).startsWith('tem_') ? GIOI_HAN_TEM : GIOI_HAN_CHU);
-const MAU_DEM = { ten_khach: 'Chị Hoa', hang: 'Vàng', phan_tram: 10, diem: 7, gio: 24, het_han: 'trước 10:05 18/12', lan: 2 };
+const MAU_DEM = { ten_khach: 'Chị Hoa', hang: 'Vàng', phan_tram: 10, diem: 7, gio: 24, het_han: 'trước 10:05 18/12', lan: 2, he_so: '1,5' };
 
 /** Đếm ký tự của dòng sau khi điền chữ tự điền mẫu: quá giới hạn → báo đỏ (giấy 58 mm = 42). */
 export function demChu(text, gioiHan = GIOI_HAN_CHU) {
@@ -148,11 +153,15 @@ export function demChu(text, gioiHan = GIOI_HAN_CHU) {
 
 export const cat = (s, n = GIOI_HAN_TEM) => (String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s));
 
-export function dinhDangTien(n) {
+/** LOI-NHO-1 C: MỘT hàm số kiểu Việt "107.750" (dấu chấm hàng nghìn, không theo ngôn ngữ máy) — số điểm dùng thẳng, số tiền thêm "đ". */
+export function dinhDangSo(n) {
   const x = Math.round(Number(n) || 0);
-  return (x < 0 ? '−' : '') + String(Math.abs(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
+  return (x < 0 ? '−' : '') + String(Math.abs(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
-const soDiem = (n) => String(Math.round(Number(n) || 0));
+export function dinhDangTien(n) {
+  return dinhDangSo(n) + 'đ';
+}
+const soDiem = (n) => dinhDangSo(n).replace('−', '-');   // bill giữ dấu trừ "-" như cũ
 const co_dau = (n) => (n > 0 ? '+' : '') + soDiem(n);
 
 /** Dạng chữ cho máy in lệnh thô không có gạch ngang: "Giá gốc 96.000 → 86.400". */
@@ -219,7 +228,7 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   const lan = soLanInLai(hd);
   const mau = {
     ten_khach: khach.la_khach_le === false && khach.ten ? khach.ten : chuKhach(settings, 'quy_khach'),
-    hang: khach.hang || '', phan_tram: khach.phan_tram ?? '', diem: hd?.ma_nhan_diem?.diem ?? '', gio: hd?.ma_nhan_diem?.han_gio ?? 24,
+    hang: khach.hang || '', phan_tram: khach.phan_tram ?? '', diem: hd?.ma_nhan_diem?.diem == null ? '' : soDiem(hd.ma_nhan_diem.diem), gio: hd?.ma_nhan_diem?.han_gio ?? 24,
     het_han: hanMa(hd?.ma_nhan_diem), lan,   // LAM-TRON-1b: "trước 10:05 18/12" (thiếu giờ → "trong 24 giờ")
   };
   const hien = (k) => !an[k] && String(chu[k] ?? '').trim().length > 0;
@@ -318,9 +327,10 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
       giao_gc: hd?.giao?.ghi_chu ? `Ghi chú cho shipper: ${hd.giao.ghi_chu}` : '',
     },
     // TOPPING-1: dòng topping (topping_cua) in "+ <tên> x<phần>" ngay dưới ly, không "sl x" — giá theo cùng cách giá hạng của món.
-    mon: (hd?.mon || []).map((x) => ({
+    // DIEM-HESO-3 (5B): dòng có he_so_diem > 1 → tên + nhãn "×1,5" (cả hai liên; ẩn / sửa ở nhóm Điểm thưởng). nhan_he_so: nhãn đã điền ('' = không).
+    mon: (hd?.mon || []).map((x) => ({ x, nhs: Number(x.he_so_diem) > 1 && hien('nhan_he_so') ? dienChu(chu.nhan_he_so, { he_so: String(x.he_so_diem).replace('.', ',') }) : '' })).map(({ x, nhs }) => ({
       ...(x.topping_cua != null ? { topping: true } : {}),
-      sl: x.so_luong, ten: x.topping_cua != null ? `+ ${x.ten}${x.so_phan > 1 ? ` x${x.so_phan}` : ''}` : x.ten, ghi_chu: x.ghi_chu || '', gia_goc: x.gia_goc, gia_hang: x.gia_hang ?? null,
+      sl: x.so_luong, ten: (x.topping_cua != null ? `+ ${x.ten}${x.so_phan > 1 ? ` x${x.so_phan}` : ''}` : x.ten) + (nhs ? ` ${nhs}` : ''), nhan_he_so: nhs, ghi_chu: x.ghi_chu || '', gia_goc: x.gia_goc, gia_hang: x.gia_hang ?? null,
       tien: dinhDangTien(x.thanh_tien), tien_goc: x.gia_hang != null ? dinhDangTien(x.thanh_tien_goc) : '',
       chu_giam: x.gia_hang != null ? chuGiaGoc(x.thanh_tien_goc, x.thanh_tien) : '',
     })),
@@ -370,7 +380,7 @@ export const HOA_DON_MAU_QUEN = {
   khach: { ten: 'Chị Hoa', sdt_che: '0912 ••• 123', la_khach_le: false, hang: 'Vàng', phan_tram: 10 },
   mon: [
     { so_luong: 1, ten: 'Trà dưỡng nhan', ghi_chu: 'Ít đường', gia_goc: 48000, gia_hang: 43200, thanh_tien_goc: 48000, thanh_tien: 43200 },
-    { so_luong: 1, ten: 'Nước ép cam', ghi_chu: '', gia_goc: 24000, gia_hang: 21600, thanh_tien_goc: 24000, thanh_tien: 21600 },
+    { so_luong: 1, ten: 'Nước ép cam', ghi_chu: '', gia_goc: 24000, gia_hang: 21600, thanh_tien_goc: 24000, thanh_tien: 21600, he_so_diem: 1.5 },   // DIEM-HESO-3: dòng ×1,5
   ],
   tien: { gia_goc: 72000, giam_hang: 7200, giam_flash: 0, giam_ma: 0, ma_giam: null, phi_giao: 23000, tong: 87800 },
   thanh_toan: [{ loai: 'tai_khoan', so_tien: 50000 }, { loai: 'tien_mat', so_tien: 37800 }],
@@ -409,7 +419,7 @@ const donTrangThai = (trang_thai) => ({
 export const MAU_XEM_TRUOC = [
   { khoa: 'quen', nhan: 'Khách quen có hạng', hd: HOA_DON_MAU_QUEN, inLai: false },
   { khoa: 'le', nhan: 'Khách lẻ có mã', hd: HOA_DON_MAU_LE, inLai: false },
-  { khoa: 'flash', nhan: 'Đơn Flash', hd: HOA_DON_MAU_FLASH, inLai: false },
+  { khoa: 'flash', nhan: 'Đơn Giờ vàng', hd: HOA_DON_MAU_FLASH, inLai: false },
   { khoa: 'me', nhan: 'Trả bằng tài khoản mẹ', hd: HOA_DON_MAU_ME, inLai: false },
   { khoa: 'huy', nhan: 'Đơn huỷ', hd: donTrangThai('cancelled'), inLai: false },
   { khoa: 'hoan', nhan: 'Đơn hoàn tiền', hd: donTrangThai('refunded'), inLai: false },

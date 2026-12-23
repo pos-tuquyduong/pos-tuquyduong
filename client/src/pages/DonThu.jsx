@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import NutLui from '../components/NutLui';   // GIAO-DIEN-5
 import TieuDeMan from '../components/TieuDeMan';
+import { dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số điểm "1.250"
 import { Eraser, Check } from 'lucide-react';
 import { CHU_XAC_NHAN, docDanhSachSdt, dungCsv, moNutDon } from './QuanLy/donThu';
 
@@ -75,7 +76,7 @@ export default function DonThu() {
           {xong.da_don > 0 ? `Đã dọn ${xong.da_don} dòng. Bản chụp các dòng đã xoá đã tải về và lưu trong nhật ký #${xong.nhat_ky_id}.` : 'Không còn gì để dọn.'}
         </div>}
         {ketQua && <div className="card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <b>2. Xem danh sách — {ketQua.tong_dong} dòng, {ketQua.don.length} đơn ({tien(ketQua.tong_tien)}) · {ketQua.tong_diem_con_han} điểm còn hạn sẽ mất</b>
+          <b>2. Xem danh sách — {ketQua.tong_dong} dòng, {ketQua.don.length} đơn ({tien(ketQua.tong_tien)}) · {dinhDangSo(ketQua.tong_diem_con_han)} điểm còn hạn sẽ mất</b>
           <div style={{ fontSize: '0.85rem' }}>{Object.entries(ketQua.so_dong).map(([b, n]) => `${b}: ${n}`).join(' · ') || 'Không có gì để dọn'}</div>
           {ketQua.sdt.length > 0 && <div>SĐT xoá sạch: {ketQua.sdt.join(', ')}</div>}
           {gl.vi.length > 0 && <div style={{ color: 'var(--vang-dam)' }}>Giữ lại — ví còn tiền (xử lý tay): {gl.vi.map((v) => `${v.phone} ${tien(v.balance)}`).join(', ')}</div>}

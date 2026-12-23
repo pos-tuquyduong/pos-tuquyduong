@@ -1,6 +1,7 @@
 // Refunds.jsx
 import { useState, useEffect } from 'react';
 import { refundsApi } from '../utils/api';
+import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ" (không theo ngôn ngữ máy)
 import { Check, X, Undo2 } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import NutLui from '../components/NutLui';   // GIAO-DIEN-5
@@ -37,7 +38,7 @@ export default function Refunds() {
     finally { setProcessing(null); }
   };
 
-  const formatPrice = (p) => (p || 0).toLocaleString() + 'đ';
+  const formatPrice = dinhDangTien;
 
   return (
     <>

@@ -741,6 +741,12 @@ async function main() {
     const lau = await baoGiaApp(B0, gioApp([[0, 1]], { ma_giam: v4 }));
     k('H3b ô mã cũ KHÔNG lách luật mới: voucher chính chủ của A gõ ở ma_giam của B → không áp, ma_giam_loi VOUCHER_CHINH_CHU', lau.status === 200 && lau.tong === 50000
       && lau.ma_giam_loi?.code === 'VOUCHER_CHINH_CHU', JSON.stringify(lau).slice(0, 200));
+    // LOI-NHO-1 (soát vòng 2): mã chung % lúc Giờ vàng → App nhận NGUYÊN câu của orders.js ở ma_giam_loi.error (MA_KHONG_AP_DUNG), báo giá tính không mã
+    const mPt = await maChung('percent', 10);
+    const gv = await gioFlash(() => baoGiaApp(a, gioApp([[0, 1]], { ma_giam: mPt })));
+    k('H3-GV mã chung % lúc Giờ vàng → ma_giam_loi { MA_KHONG_AP_DUNG, "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %." }',
+      gv.status === 200 && gv.ma_giam_loi?.code === 'MA_KHONG_AP_DUNG'
+      && gv.ma_giam_loi?.error === 'Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %.', JSON.stringify(gv.ma_giam_loi || gv).slice(0, 200));
     const B = await khach();
     const vb = await phat(B.sdt, 'tien', 5000, { chinh_chu: true });
     const h4 = await baoGiaApp(a, gioApp([[0, 1]], { vouchers: [vb] }));
@@ -1607,8 +1613,8 @@ async function main() {
       const f = await khach();
       const vt = await phat(f.sdt, 'tien', 10000), vp = await phat(f.sdt, 'phan_tram', 10);
       const z = await tinhThu({ customer_phone: f.sdt, items: [mon(0)], vouchers: [vt] });
-      k('V3-7e giờ flash: voucher % chưa chọn → mờ "Đang flash sale — chỉ dùng được voucher giảm tiền, không dùng voucher %"; voucher tiền đã chọn dùng được',
-        xetCua(z, vp)?.dung_duoc === false && xetCua(z, vp)?.ly_do === 'Đang flash sale — chỉ dùng được voucher giảm tiền, không dùng voucher %'
+      k('V3-7e giờ flash: voucher % chưa chọn → mờ "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %"; voucher tiền đã chọn dùng được',
+        xetCua(z, vp)?.dung_duoc === false && xetCua(z, vp)?.ly_do === 'Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %'
         && xetCua(z, vt)?.dung_duoc === true, JSON.stringify(z.vouchers_xet));
     });
   });

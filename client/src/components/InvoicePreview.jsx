@@ -372,7 +372,7 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
                     }}>{item.note}</div>
                   )}
                   {hasFlash && (
-                    <div style={{ fontSize: '0.75em', color: '#a32d2d', fontWeight: 'bold', marginTop: '0.5mm' }}>⚡ Flash</div>
+                    <div style={{ fontSize: '0.75em', color: '#a32d2d', fontWeight: 'bold', marginTop: '0.5mm' }}>⚡ Giờ vàng</div>
                   )}
                   {hasTier && (
                     <div style={{ fontSize: '0.75em', color: '#5b3ea3', fontWeight: 'bold', marginTop: '0.5mm' }}>

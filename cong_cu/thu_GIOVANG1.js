@@ -68,12 +68,12 @@ async function main() {
   const kiemPinGoc = pinKhach.kiemPin;
   let sauPin = null;
   pinKhach.kiemPin = async (...a) => { const kq = await kiemPinGoc(...a); if (sauPin) { luc(sauPin); sauPin = null; } return kq; };
-  // Soát v2 lỗi 4: móc docDotChay (orders.js lấy lúc nạp — đặt TRƯỚC) — nó chạy TRONG taoDon, giữa lúc taoPhien đọc `now` và lúc readFlashState đọc
+  // Soát v2 lỗi 4: móc docDotNgay (DIEM-HESO-3: tên mới của câu đọc đợt — orders.js lấy lúc nạp — đặt TRƯỚC) — nó chạy TRONG taoDon, giữa lúc taoPhien đọc `now` và lúc readFlashState đọc
   // giờ → đổi đồng hồ ở đây thì chỉ `taoLuc: now` giữ được giá theo mốc phiên (C30f), tất định.
   const dotGiam = require(path.join(MAY_CHU, 'utils', 'dotGiam.js'));
-  const docDotGoc = dotGiam.docDotChay;
-  let trongDot = null;
-  dotGiam.docDotChay = async (...a) => { if (trongDot) { luc(trongDot); trongDot = null; } return docDotGoc(...a); };
+  const docDotGoc = dotGiam.docDotNgay;
+  let trongDot = null, mocDaChay = 0;   // DIEM-HESO-3: đếm lần móc đổi giờ — C30f đòi > 0 (đổi tên hàm đọc đợt mà quên móc → đỏ, không xanh suông)
+  dotGiam.docDotNgay = async (...a) => { if (trongDot) { luc(trongDot); trongDot = null; mocDaChay += 1; } return docDotGoc(...a); };
   // Soát v2 lỗi 1: cổng QR giả (payOS là cổng mặc định — congQr đọc CONG.payos lúc gọi): ghi lại hetGiay gửi cổng, không gọi mạng (C30g).
   const payos = require(path.join(MAY_CHU, 'utils', 'payos.js'));
   const qrGui = [];
@@ -450,7 +450,7 @@ async function main() {
         `${m23?.con_hang} ${J(m23?.uu_dai)} · ${s23?.con_hang} ${J(s23?.uu_dai_gv_sap)}`);
       for (const l of loA) await db.run('UPDATE kho_lo SET han_dung = ? WHERE id = ?', [l.han_dung, l.id]);
       const hd = (() => { try { return fs.readFileSync(path.join(KHO_GOC, 'HOP_DONG_API_KH.md'), 'utf8'); } catch { return ''; } })();
-      k('C24 HOP_DONG_API_KH.md: PHIEN_BAN 64 (v62 của GIOVANG-1 + v63 TANG-TAY-1 + v64 DIEM-HESO-2 ghép sau); khối JSON có data[].uu_dai_gv_sap và gia_mon', /^PHIEN_BAN: 64$/m.test(hd)
+      k('C24 HOP_DONG_API_KH.md: PHIEN_BAN 66 (v62 của GIOVANG-1 + v63 TANG-TAY-1 + v64 DIEM-HESO-2 + v65 DIEM-HESO-3 + v66 LOI-NHO-1 ghép sau); khối JSON có data[].uu_dai_gv_sap và gia_mon', /^PHIEN_BAN: 66$/m.test(hd)
         && hd.includes('"data[].uu_dai_gv_sap"') && hd.includes('"gia_mon"'), (hd.match(/^PHIEN_BAN: \d+$/m) || [''])[0]);
     }
 
@@ -551,8 +551,8 @@ async function main() {
       const p8 = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { items: [dong(A)] } }, 'thu_gv'));
       trongDot = null; luc('21:02');
       const q8 = await chot(p8, 'tien_mat', { khachDua: p8.body?.phien?.tong, nguoi: 'thu_gv' });
-      k('C30f phiên tạo 20:59:59, đồng hồ qua 21:00 giữa lúc tính giá (trong taoDon) → phiên 24.000, chốt ra ĐÚNG đơn 24.000',
-        p8.body?.phien?.tong === 24000 && q8.o?.total === 24000, `${p8.body?.phien?.tong} ${J(q8.o ?? q8.c.body ?? q8.c ?? p8)}`.slice(0, 300));
+      k('C30f phiên tạo 20:59:59, đồng hồ qua 21:00 giữa lúc tính giá (trong taoDon — móc đã chạy) → phiên 24.000, chốt ra ĐÚNG đơn 24.000',
+        mocDaChay === 1 && p8.body?.phien?.tong === 24000 && q8.o?.total === 24000, `móc ${mocDaChay} · ${p8.body?.phien?.tong} ${J(q8.o ?? q8.c.body ?? q8.c ?? p8)}`.slice(0, 300));
       // Soát v2 lỗi 1: hạn QR gửi cổng (giây Unix) = het_han của phiên ĐÚNG BẰNG (không ±), kể cả khi đồng hồ chạy giữa lúc tính giá.
       luc('20:59:59'); trongDot = '21:00:01'; qrGui.length = 0;
       const p9 = await thu(() => giuCho.taoPhien({ cach: 'payos', don: { items: [dong(A)] } }, 'thu_gv'));

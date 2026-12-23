@@ -1,0 +1,174 @@
+DIEM-HESO-3 — bằng chứng bài thử ĐỎ trên code gốc (K3)
+
+== cong_cu/thu_DIEMHESO3.js (bài mới) trên code gốc: server/ + client/src/ ở bb7ab86 (HEAD 9634a08, chưa vá) ==
+lệnh: node cong_cu/thu_DIEMHESO3.js   → thoát 1
+  ✗ O1 bước server/nang_cap/101_he_so_le.js thêm cột pos_dot_giam.he_so_diem (REAL, cho NULL = đợt giảm giá)
+  ✗ L5 ... ×1,5 → 45.000 + 25.000 = 70.000 · lạ 2,3 / 11 → ×1 = 55.000 · tắt + ×2,5 → 62.500  — [55000,105000,55000,55000,25000]
+  ✗ L7 đơn lớn ×9,5 ... = 855.033.193 đúng từng đồng  — 90003494
+  ✗ L7b trần máy chủ HE_SO_DIEM_TOI_DA = 10 ...  — 5
+  ✗ L1 PUT /kho/mon/:id 1,5 ...  — HTTP 400 · HE_SO_DIEM_SAI · Hệ số điểm là số nguyên từ 1 tới 5
+  ✗ L2 · L8 ... → 400 HE_SO_DIEM_SAI ở CẢ BA cửa; B vẫn 1.5, không thêm món
+  ✗ L8b ngay trần: 10 → 200 ...  — HTTP 400 · HE_SO_DIEM_SAI
+  ✗ L9 nhân viên không quyền sửa món → 403, B vẫn 1.5  (B chưa lưu được 1.5)
+  ✗ K0 GET /kho/san-pham: ... tien_moi_diem 10.000  — ["HTTP 200",null]
+  ✗ D1 quản lý / nhân viên tạo đợt nhân điểm → 403, không ghi  — HTTP 400 · DOT_PT_SAI
+  ✗ D1b quản lý tạo đợt GIẢM giá → 200 như cũ (K5), he_so_diem null  — HTTP 200 (không có khoá he_so_diem)
+  ✗ D1d chủ quán tạo đợt nhân điểm ×3 ...  — HTTP 400 · DOT_PT_SAI
+  ✗ D1c quản lý PUT vào id đợt nhân điểm ...
+  ✗ D10 k = 1 / 0,5 / 2,3 / 11 / 10,5 / 0 / −2 / "3" / true → 400 DOT_HE_SO_SAI  — DOT_PT_SAI
+  ✗ D10b ngay biên k 1,5 và 10 → 200  — HTTP 400 · DOT_PT_SAI
+  ✗ D-kiem: bài chạy hết mục  — SQLITE_ERROR: no such column: he_so_diem
+  ✗ S0 tạo đợt S ×3 trên A ...  — HTTP 400 · DOT_PT_SAI
+  ✗ S0b Đối soát trước khi bán: diem_he_so ...  — không có diem_he_so
+  ✗ S1a đơn A (đợt ×3) + B ×1,5 → 127.500 → 12 điểm ...  — 5 · [1,1]
+  ✗ S1 Đối soát ... 72.500, ~7 điểm
+  ✗ S3 dòng màn Đối soát ...  — thiếu
+  ✗ S3b màn DoiSoat.jsx vẽ dòng đó từ t.diem_he_so
+  ✗ D2 đợt nhân điểm KHÔNG đổi giá ... → 9 điểm, dòng ×3  — tich_diem 1, 3 điểm
+  ✓ D2b menu quầy + /kh/menu: A không có đợt giá
+  ✗ S: bài chạy hết mục  — TypeError (đợt S không tạo được)
+  ✗ D7 B ×1,5: ... 5 · 5 · 7  — [2,2,"HTTP 200",2]
+  ✗ A1 /kh/menu he_so_diem: B 1.5 · A 1 · E 4 · C 1 · F 1.5  — [1,1,4,1,1]
+  ✗ A1b nhan_diem_dot ...  — [null,null,null,null,null]
+  ✗ A1c mọi món của /kh/menu đều có khoá nhan_diem_dot
+  ✗ A2 HOP_DONG_API_KH.md: PHIEN_BAN 65 ...  — PHIEN_BAN: 64
+  ✗ P8 thân đơn / báo giá gửi he_so_diem ... → 8 · 9  — ["HTTP 200",8,"HTTP 200",3]
+  ✗ D8: bài chạy hết mục  — TypeError (đợt S không có)
+  ✗ P2 · D13 mã bill ×2 ... → 24  — 10
+  ✗ P2b cửa cũ /nhan-diem ... → 18  — 6
+  ✓ P3 A + B ×1,5 ... còn 2
+  ✗ P4 hoàn có duyệt 27.500 ... còn 3  — 5
+  ✗ P5 đơn nợ A + B ×1,5 ... thu đủ → 6 điểm  — 10
+  ✓ P9 huỷ đơn A + B ×1,5 (6 điểm) → 0
+  ✗ T13 hai người cùng nhập MỘT mã bill ... được 12  — [[200,null,20],[409,"MA_DA_DUNG",null]]
+  ✗ L3 F 12.345 ×1,5 + G 7.777 ×2,5 + A 30.000 = 67.960 → 6 điểm ...  — 50122 · 5 · [1,1,1]
+  ✗ L4 cùng giỏ + mã giảm 5.000 ... = 61.180 → 6 điểm  — 45122 · 4
+  ✗ L6 topping T ×2,5 ... → 4 điểm  — 3 · [1,1]
+  ✓ P7 I8 trên toàn kho sau mọi ca: 0 lệch
+  ✗ P7b ghi tay dòng F thành 2,3 / 0,5 / 10,5 / 11 → I8 báo ...; 10 / 1,5 → không báo  — "ngoài 0 … 5"
+  ✗ P7c trần hệ số của trọng tài I8 = trần máy chủ = 10  — [5,5]
+  ✗ P7d giả lập có kịch bản DIEM-HESO-3
+  ✗ B1 hoá đơn: ... B ×1,5 → he_so_diem 1.5 ... đơn A trong đợt ×3 → 3  — [["-","-","-"],null]
+  ✓ B1b đơn Giờ vàng → không khoá · tích điểm đang tắt → không khoá
+  ✗ B2 tờ in: dòng B "<tên> ×1,5" ở CẢ hai liên
+  ✗ B2b ẩn dòng "Nhãn nhân điểm" → không nhãn · sửa chữ ...
+  ✗ B3 nhóm "Điểm thưởng" có dòng sửa được nhan_he_so ...
+  ✗ B3b mẫu xem trước "Khách quen" có một dòng ×1,5 ...
+  ✗ K1 dòng tính sẵn ...  — thiếu
+  ✗ K1b ngay dưới / ngay trên ...  — thiếu
+  ✗ K2 ô chọn Kho: ×1, ×1,5 … ×10 ...  — [1,2,3,4,5]
+  ✗ D14 "+ Tất cả món" ...  — null
+  ✗ D14b thân gửi ...
+  ✗ D15 màn Đợt: hai nút ...
+  ✗ C1 Cài đặt › Điểm & quà không còn dòng mờ "Món trị liệu nhân đôi" ...
+  ✗ O3 "Sao lưu toàn bộ" ... dòng F hệ số 1.5 · đợt S he_so_diem 3
+  5 đạt · 55 hỏng
+
+== Bài cũ phải đổi vì hành vi ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi (LUAT 6.8 — bài sửa thường, KHÔNG thuộc "Bài thử cũ sửa") ==
+Chạy bản bài MỚI (HEAD) trên cây GỐC fbcec6e (server/ + client/src/ + HOP_DONG chưa vá; xuất bằng git archive ra nháp, node_modules nối symlink):
+lệnh: node <nháp>/goc/cong_cu/<bài>   → mọi bài thoát 1
+
+thu_DIEMHESO2.js (trần 10 bước 0,5 · I8 trần 10 · PHIEN_BAN 65) — 37 đạt · 6 hỏng
+  ✗ H3b ngay biên (DIEM-HESO-3): 10 → 200 (đọc 10) · 1,5 → 200 (đọc 1,5) · 1 → 200  — HTTP 400 · HE_SO_DIEM_SAI · Hệ số điểm là số nguyên từ 1 tới 5
+  ✗ H8 ô Kho: ... ô chọn đúng ×1 … ×10 bước 0,5 = trần máy chủ (DIEM-HESO-3)
+  ✗ M11c dòng B ghi hệ số 10,5 (ngoài 0 / 1 … 10 bước 0,5) → I8 báo đúng đơn đó  — "1 dòng có hệ số điểm ngoài 0 … 5"
+  ✗ M11d tiền tính điểm 550.001 > ×10 tiền hàng 55.000 → I8 báo vượt; 550.000 (ngay biên) → không báo vượt
+  ✗ M11e trần hệ số của trọng tài I8 (chép riêng) = trần máy chủ  — [5,5]
+  ✗ A4 HOP_DONG_API_KH.md: PHIEN_BAN 65  — PHIEN_BAN: 64
+thu_KH1.js (danh sách trắng /menu + nhan_diem_dot — LUAT 6.7) — 157 đạt · 1 hỏng
+  ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng  — (không có nhan_diem_dot)
+thu_KHAPI2.js (danh sách trắng — LUAT 6.7) — 100 đạt · 1 hỏng
+  ✗ E3 trường cũ y nguyên (bộ khoá bằng)  — (không có nhan_diem_dot)
+thu_THONGTINMON1.js (danh sách trắng — LUAT 6.7) — 88 đạt · 1 hỏng
+  ✗ C3 mỗi món ĐÚNG bộ khoá ... + nhan_diem_dot (DIEM-HESO-3)
+thu_KHSP1.js (danh sách trắng — LUAT 6.7) — 43 đạt · 1 hỏng
+  ✗ C3 mỗi món ĐÚNG bộ khoá
+thu_ANHMON1.js (danh sách trắng — LUAT 6.7) — 80 đạt · 1 hỏng
+  ✗ F2 bộ khoá món trong /api/kh/menu
+thu_HD1.js (G80 phủ khoá nhan_he_so · G86 mới) — 159 đạt · 1 hỏng
+  ✗ G86 nhãn hệ số điểm: ×1,5 → "Trà dưỡng nhan ×1,5" · ×1 → giữ tên · topping ×10 → "+ Trân châu ×10" · ẩn → giữ tên  — [["Trà dưỡng nhan",null],...]
+thu_GIOVANG1.js (móc docDotNgay — tên mới của câu đọc đợt · C30f đòi móc đã chạy · PHIEN_BAN 65) — 65 đạt · 2 hỏng
+  ✗ C24 HOP_DONG_API_KH.md: PHIEN_BAN 65 (...)  — PHIEN_BAN: 64
+  ✗ C30f phiên tạo 20:59:59, đồng hồ qua 21:00 giữa lúc tính giá (trong taoDon — móc đã chạy)  — móc 0 · 24000
+thu_TANGTAY1.js (PHIEN_BAN 65) — 56 đạt · 1 hỏng
+  ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 65 (v63 của TANG-TAY-1 + v64 DIEM-HESO-2 + v65 DIEM-HESO-3 ghép sau)
+thu_gia_lap.js (SO_KB 34 — KB34 mới trong cong_cu/gia_lap/kich_ban.js, chạy trên gia_lap GỐC) — 208 đạt · 2 hỏng
+  ✗ thoát 0, dòng tổng đúng "Giả lập: 34 kịch bản · 21 bất biến · ĐẠT"  — thoát 0 · Giả lập: 33 kịch bản · 21 bất biến · ĐẠT
+  ✗ T2 mỗi KB 1…34 chạy đúng một lần (gộp dòng "Lượt k: KB …")  — 1,…,33
+
+== Vòng sửa 1 (soát lần 1, 20.12) — bài mới đổi (thêm 18 ca) → chạy lại trên GỐC và trên code TRƯỚC vòng sửa (cổng A16) ==
+(a) Bản bài HEAD eee38211 trên cây GỐC fbcec6e (<nháp>/goc, server/ + client/src/ + HOP_DONG chưa vá): lệnh node <nháp>/goc/cong_cu/thu_DIEMHESO3.js → thoát 1
+    (vài mục sập giữa chừng vì gốc chưa có cột he_so_diem — mục sập in ✗ "<mục>: bài chạy hết mục", nên dòng tổng đếm ít hơn 89; dòng cắt 160 ký tự)
+  ✗ O1 bước server/nang_cap/101_he_so_le.js thêm cột pos_dot_giam.he_so_diem (REAL, cho NULL = đợt giảm giá)
+  ✗ L5 · ✗ L7 · ✗ L7b · ✗ L1 · ✗ L2 · L8 · ✗ L8b · ✗ L9 · ✗ K0 · ✗ D1 · ✗ D1b · ✗ D1d · ✗ D1c · ✗ D10 · ✗ D10b · ✗ D-kiem: bài chạy hết mục (no such column: he_so_diem)
+  ✗ S0 · ✗ S0b · ✗ S1a · ✗ S1 · ✗ S3 · ✗ S3b · ✗ D2 · ✗ S: bài chạy hết mục
+  ✗ D7 · ✗ P1 · D7b đơn App THẬT (trả bằng tài khoản) B ×1,5 trong đợt App ×3 → dòng ×3, 75.000 → 7 điểm = diem_du_kien của báo giá
+  ✗ A1 · ✗ A1b · ✗ A1c · ✗ A2 (PHIEN_BAN: 64) · ✗ P8 · ✗ D8: bài chạy hết mục
+  ✗ P2 · D13 · ✗ P2b · ✗ P4 · ✗ P5 · ✗ T13
+  ✗ L3 · ✗ L4 · ✗ L6
+  ✗ L4b cùng giỏ + voucher tiền 5.000 + làm tròn tiền mặt (phiên quầy, khách có SĐT) → 45.122, có làm tròn, tiền hàng tính điểm 61.180 → 6 điểm
+  ✗ L6g nhánh gói: gói 100.000 (đủ giá, ×1) + B ×1,5 25.000 giảm món 5.000 → 100.000 + 20.000 × 1,5 = 130.000 → 13 điểm  — HTTP 200 · 1…
+  ✗ L6g2 gói + F ×1,5 12.345 → 100.000 + 18.517,5 = 118.517 (làm tròn xuống MỘT lần) → 11 điểm  — HTTP 200 · 112345 · 112345 · 11
+  ✗ L6b món A trong đợt ×3 lấy NGAY từ gói vừa mua (dòng 0đ, vẫn ghi ×3) → đơn 100.000 hợp lệ, không thêm điểm: tiền hàng 100.000 → 10 điểm
+  ✗ P7b · ✗ P7c ([5,5]) · ✗ P7d
+  ✗ B1 · ✗ B4 đơn KHÔNG SĐT (điểm nhận sau qua mã bill) vẫn in he_so_diem 1.5 cho B · ✗ B2 · ✗ B2b · ✗ B3
+  ✗ P6 in lại (đã in 1 lần): tờ có "IN LẠI · LẦN 2" và dòng B vẫn "<tên> ×1,5" (máy chủ trả lại he_so_diem từ dòng đơn)
+  ✗ B3b · ✗ K1 · ✗ K1b · ✗ K2
+  ✗ K0b quán TẮT tích điểm → tien_moi_diem null (màn không hiện dòng tính sẵn); bật → 10.000  — [null,"HTTP 200",null]
+  ✗ K0c /kho/san-pham mang tich_diem của món: C (tắt điểm) 0 · B có khoá, khác 0  — [null,null]
+  ✗ K2b màn SanPham.jsx chỉ vẽ dòng tính sẵn khi món bật điểm (sp.tich_diem NULL hoặc khác 0 — như batDiem)
+  ✗ D14 · ✗ D14b · ✗ D15
+  ✗ D15b tiêu đề cảnh báo trùng: trùng đợt nhân điểm → "hệ số ×k lớn hơn", trùng đợt giảm → "% cao hơn"
+  ✗ C1 · ✗ O3 · ✗ O3: bài chạy hết mục (no such column: he_so_diem — O3b chưa chạy tới)
+  ✗ T21b lỗi giả khi ghi điểm (trigger chặn pos_point_transactions) → đơn B ×1,5 vẫn hoàn tất, dòng [1.5], 0 điểm — lỗi điểm không kéo đơn (luật cũ)
+  10 đạt · 68 hỏng
+    Ca XANH trên gốc trong số ca thêm: D1e (quản lý sửa / tắt đợt giảm — luồng hợp lệ K5, đúng phải xanh), P4b · P4c (khoá luật cũ "về 0 không âm" /
+    "được âm" — trên gốc B không đặt được ×1,5 nên B ×1, số khác nhưng kết quả trùng; phần ×1,5 của phép trừ đã có P3 đỏ trên gốc).
+    ĐÍNH CHÍNH (soát lần 2, lỗi 4 — đếm lại từ danh sách ✓ thật của lần chạy): còn B1c · B5 cũng xanh trên gốc (hai ca kiểm VẮNG khoá he_so_diem, gốc
+    chưa trả khoá đó). Gốc 10 đạt = 5 ca cũ (D2b P3 P9 P7 B1b) + 5 ca thêm (D1e P4b P4c B1c B5). B1c · B5 đỏ trên code TRƯỚC vòng sửa (mục b).
+
+(b) Cùng bản bài trên code TRƯỚC vòng sửa (HEAD eee38211 — server/ + client/src/ đã commit, chưa có sửa của vòng 1; git archive ra <nháp>/v0):
+    lệnh node <nháp>/v0/cong_cu/thu_DIEMHESO3.js → thoát 1 — đúng 6 ca của 6 chỗ sửa:
+  ✗ B1c công tắc lưu "1" (lúc bán docCauHinhDiem KHÔNG cộng điểm) → bill cũng không khoá — cùng luật đọc với lúc bán
+  ✗ B5 dòng A lấy từ gói (0đ, ghi ×3 vì đợt) → không khoá he_so_diem (dòng không sinh điểm)
+  ✗ K0b quán TẮT tích điểm → tien_moi_diem null (màn không hiện dòng tính sẵn); bật → 10.000  — [10000,"HTTP 200",10000]
+  ✗ K0c /kho/san-pham mang tich_diem của món: C (tắt điểm) 0 · B có khoá, khác 0  — [null,null]
+  ✗ K2b màn SanPham.jsx chỉ vẽ dòng tính sẵn khi món bật điểm (sp.tich_diem NULL hoặc khác 0 — như batDiem)
+  ✗ D15b tiêu đề cảnh báo trùng: trùng đợt nhân điểm → "hệ số ×k lớn hơn", trùng đợt giảm → "% cao hơn"
+  83 đạt · 6 hỏng
+
+(c) Trên code ĐÃ VÁ (cây làm việc sau vòng sửa 1): 89 đạt · 0 hỏng
+
+== Vòng sửa 2 (soát lần 2, 20.12) — bài mới thêm 3 ca (A3 · B1d · P4d) → chạy lại trên GỐC, trên code TRƯỚC vòng sửa 2 và sau vá (cổng A16) ==
+(a) GỐC (cây <nháp>/goc = fbcec6e, chép bài mới vào): node <nháp>/goc/cong_cu/thu_DIEMHESO3.js → thoát 1 — 11 đạt · 70 hỏng
+    Ca ✓ trên gốc (chép từ lần chạy): D1e · D2b · P3 · P9 · P7 · B1b · B1c · B1d · B5 · P4b · P4c (5 ca cũ + 6 ca thêm qua hai vòng; B1d mới: kiểm vắng khoá)
+    Ca thêm vòng 2 đỏ trên gốc:
+  ✗ A3 App GET /kh/don/:ma → hoa_don[]: đúng một dòng món, kết thúc " ×3" (B trong đợt App ×3)  — ["HTTP 200",["1 x Lục Tân Khí"]]
+  ✗ P4d · T10 B trong đợt ×4 (25.000 → 10 điểm, dòng [4]); TẮT đợt rồi hoàn có duyệt 10.000 → trừ ceil(10 × 10.000 / 25.000) = 4 → còn 6; đơn thứ hai huỷ → 0
+(b) Code TRƯỚC vòng sửa 2 (HEAD 41df0b11 — bài mới đã commit, server/ chưa sửa vòng 2; git archive ra <nháp>/v1):
+    node <nháp>/v1/cong_cu/thu_DIEMHESO3.js → thoát 1 — 91 đạt · 1 hỏng, đúng ca của chỗ sửa (bill chép luật công tắc riêng, bỏ vế "tiền mỗi điểm"):
+  ✗ B1d "bao nhiêu tiền = 1 điểm" cài 0 (lúc bán docCauHinhDiem KHÔNG cộng điểm) → bill không khoá — cùng hàm tienMoiDiem  — {"so_luong":1,"ten":"Lục Tân Khí","ghi_chu":"","gia_goc":25000,"gia_hang":null,"thanh_tien_goc":25000,"thanh_tien":25000,"he_so_diem":1.5}
+    A3 · P4d xanh trên code trước vòng 2: khoá hành vi ĐÃ đúng (hợp đồng v65; hoàn / huỷ đọc số lưu lúc bán) — đỏ trên gốc ở (a).
+(c) Code ĐÃ VÁ (HEAD b912b6cd): node cong_cu/thu_DIEMHESO3.js → 92 đạt · 0 hỏng
+
+== Vòng sửa 4 (soát lần 3, 20.12 — LUAT §6.5, chat soát thay) — bài mới thêm B1e, sửa chữ ca P4d → chạy lại trên GỐC và sau vá (cổng A16) ==
+(a) GỐC (<nháp>/goc = fbcec6e, chép bài mới vào): node <nháp>/goc/cong_cu/thu_DIEMHESO3.js → thoát 1 — 12 đạt · 70 hỏng
+    Ca ✓ trên gốc (chép từ lần chạy): D1e · D2b · P3 · P9 · P7 · B1b · B1c · B1d · B1e · B5 · P4b · P4c
+    B1e xanh trên gốc: khoá hành vi CŨ đúng (lúc bán cài 0 → 0 điểm) ở chỗ gọi mới tienMoiDiem — phần đỏ là đột biến VS-BAN-CONG-TAC (đỏ B1e),
+    VS-TIEN-MOI-DIEM-0 (đỏ B1d B1e). Không đổi code chạy ở vòng này ngoài chú thích + tên biến (kho/duong.js per → caiDat).
+    P4d (chữ mới) vẫn đỏ trên gốc (dòng cắt ở 200 ký tự khi chép):
+  ✗ P4d · T10 B trong đợt ×4 (25.000 → 10 điểm, dòng [4]); TẮT đợt rồi hoàn có duyệt 10.000 → trừ theo điểm đã cộng ceil(10 × 10.000 / 25.000) = 4 → còn 6; đơn
+(b) Code ĐÃ VÁ (HEAD d2a37fe6): đối chứng của dot_bien.py → thu_DIEMHESO3.js 93 đạt · 0 hỏng
+
+== SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+SỐ CA cong_cu/thu_KH1.js: 158
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89
+SỐ CA cong_cu/thu_KHSP1.js: 44
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_HD1.js: 160
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
+SỐ CA cong_cu/thu_gia_lap.js: 210

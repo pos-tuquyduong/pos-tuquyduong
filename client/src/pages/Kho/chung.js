@@ -1,4 +1,5 @@
 /** KHO-2a — hàm hiển thị dùng chung của màn Kho (không có quy tắc nghiệp vụ: máy chủ tính hết). */
+import { dinhDangSo } from '../../utils/hoaDon.js';   // LOI-NHO-1 C: số điểm "1.250"
 import { docSoLuong, soViet, oHien } from '../../utils/soLuong.js';   // KHO-DON-VI-2: một chỗ đọc chữ gõ ở ô lượng
 /** Ô lượng của một dòng → { so_luu | loi } (nguyên liệu theo đơn vị của nó; món làm sẵn không đơn vị, he 1). */
 export const docDong = (d, nlTheo) => docSoLuong(d.so, d.loai === 'nl' ? nlTheo.get(Number(d.id)) || {} : {});
@@ -40,8 +41,19 @@ export const SU_CO_KHONG_SUA = ['ban_hang', 'lam_lai'];
 export const DON_VI_MON_MOI = 'ly';
 /** Nhóm Topping = nhóm cố định — máy chủ đánh dấu co_dinh trong nhom_mon (utils/topping.js MA_NHOM_CO_DINH), màn không chép mã nhóm. */
 export const laNhomTopping = (dl, ma) => !!dl.nhom_mon.find((n) => n.ma === ma)?.co_dinh;
-/** DIEM-HESO-2: các mức hệ số điểm của ô chọn — cùng trần HE_SO_DIEM_TOI_DA ở máy chủ (utils/diemThat.js; máy chủ kiểm, ô chỉ để chọn). */
-export const HE_SO_DIEM = [1, 2, 3, 4, 5];
+/** DIEM-HESO-2/3: các mức hệ số điểm của ô chọn — ×1 … ×10 bước 0,5, cùng trần HE_SO_DIEM_TOI_DA ở máy chủ (utils/diemThat.js; máy chủ kiểm, ô chỉ để chọn). */
+const HE_SO_DIEM_TOI_DA = 10;
+export const HE_SO_DIEM = Array.from({ length: (HE_SO_DIEM_TOI_DA - 1) * 2 + 1 }, (_, i) => 1 + i / 2);
+/** DIEM-HESO-3: hệ số viết kiểu Việt (1,5). */
+export const chuHeSo = (n) => String(n).replace('.', ',');
+/** DIEM-HESO-3: dòng tính sẵn dưới ô hệ số — "1 ly 45.000đ × 2 ÷ 10.000đ = 9 điểm" (làm tròn xuống, tính bằng số nguyên: hệ số bậc 0,5 → nhân 2).
+ *  per = tiền mỗi điểm (Cài đặt › Điểm); thiếu giá / thiếu cài đặt → '' (không vẽ). Số ước cho một món — đơn thật còn trừ giảm giá / gói. */
+export const dongTinhDiem = (gia, heSo, per, donVi) => {
+  const g = Number(gia), k = Number(heSo), p = Number(per);
+  if (!(g > 0) || !(k > 0) || !(p > 0)) return '';
+  const tien = (n) => n.toLocaleString('vi-VN') + 'đ';
+  return `1 ${donVi || 'phần'} ${tien(g)} × ${chuHeSo(k)} ÷ ${tien(p)} = ${dinhDangSo(Math.floor((g * Math.round(k * 2)) / (p * 2)))} điểm`;
+};
 
 /** KHO-MON-1 — dữ liệu món → giá trị các ô của màn sửa (cũng là ảnh chụp để so "có thay đổi"). */
 export function oCua(sp, dl) {
@@ -61,7 +73,7 @@ export function oCua(sp, dl) {
     co_tp: tpHopLe.length > 0, topping: tpHopLe,
     co_nhieu: (sp?.co || []).length > 0, co: (sp?.co || []).map((c) => ({ ma: c.ma, gia: String(c.gia), he_so: String(c.he_so) })),   // CO-LY-1: cỡ khác cỡ gốc
     ghi_chu_nhanh: sp?.ghi_chu_nhanh || [],
-    he_so_diem: Number(sp?.he_so_diem) || 1,   // DIEM-HESO-2: ×1 … ×5 (máy chủ kiểm); món cũ / món mới = 1
+    he_so_diem: Number(sp?.he_so_diem) || 1,   // DIEM-HESO-2/3: ×1 … ×10 bước 0,5 (máy chủ kiểm); món cũ / món mới = 1
     cach_pha: (sp?.cach_pha || []).join('\n'),   // HUONG-DAN-PHA-1: ô nhiều dòng, mỗi dòng một bước
     ban_rieng: sp?.gia_ban_rieng != null, gia_ban_rieng: sp?.gia_ban_rieng == null ? '' : String(sp.gia_ban_rieng),
     mon_duoc_them: sp ? dl.san_pham.filter((p) => !p.la_topping && (p.topping_cho_mon || []).includes(sp.id)).map((p) => p.id) : [],
