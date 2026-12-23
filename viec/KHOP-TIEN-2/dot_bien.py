@@ -113,6 +113,9 @@ DOT_BIEN = [
   # D31 lần gửi thứ hai (200, trung) quét bằng bảng đặt đơn (soát lần 2): số trả lại lệch ở riêng câu "trung" → bắt ở nơi gửi lại
   ('VS-APP-GUI-LAI-LECH', [(DA, 'tong: p.tong, giu_vi: p.giu_vi, con_lai: p.con_lai,', 'tong: trung ? p.tong + 1000 : p.tong, giu_vi: p.giu_vi, con_lai: p.con_lai,', 1)],
    r'✗ D31 .*· đặt đơn App \(gửi lại\) ', NHANH),
+  # D31 lần gửi lại trả 200 mà bỏ ma_don (R4 của người soát lần 3) → phải cùng mã, vắng = HỎNG
+  ('VS-APP-GUI-LAI-BO-MA-DON', [(DA, "return { status: 200, body: { success: true, ma_don: a.ma, so_hd:",
+   "return { status: 200, body: { success: true, ...(trung ? {} : { ma_don: a.ma }), so_hd:", 1)], r'✗ D31 .*· lần gửi lại trả 200 mà mã đơn \(vắng\)', NHANH),
   # hệ số mã bill so với số bộ kiểm tự cài (soát lần 1: xếp nhầm "đầu vào bộ kiểm")
   ('VS-MA-BILL-HE-SO', [(NM, 'he_so: Number(kq.he_so) || 1,', 'he_so: (Number(kq.he_so) || 1) + 1,', 1)], r'· Hệ số nhân điểm mã bill \(lần đầu\) · trả lời nhập mã bill', NHANH),
   # đổi một trường ĐANG SO sang bo(...) — ví dụ của người soát lần 1 (trước W15: bài xanh)
@@ -120,6 +123,10 @@ DOT_BIEN = [
    r'✗ W15 ', BAI2),
   # đổi một trường bắt buộc sang "?" (M7 của người soát lần 2 — W15 cũ chỉ đếm phép so → SỐNG)
   ('VS-BAT-BUOC-THANH-HOI', [(BN, "['balance_after', 'vi_sau_tk'],", "['balance_after', 'vi_sau_tk?'],", 1)], r'✗ W15 ', BAI2),
+  # đổi điều kiện "?x" → "?y" giữ nguyên ba số đếm (R7 của người soát lần 3 — W15 đếm SỐNG) → W15b
+  ('VS-DOI-DIEU-KIEN', [(BN, "diem_du_kien: 'diem?co_kh',", "diem_du_kien: 'diem?tra_tm',", 1)], r'✗ W15b ', BAI2),
+  # câu HỎNG trỏ lại file cũ sau khi tách bảng (lỗi 3 soát lần 3) → W1 đỏ đúng câu
+  ('VS-CAU-HONG-SAI-FILE', [(DS, "${duong} (bang_noi.js)`);   // chỗ phải sửa = bảng", "${duong} (danh_sach_trang.js)`);", 1)], r'✗ W1 ', BAI2),
   ('VS-DOC-KHONG-QUET-THO', [(DN, "    doc('đơn đã ghi', await goi('chu', 'GET', `/orders/${kq.id}`));", "    doc('đơn đã ghi', { total: (await goi('chu', 'GET', `/orders/${kq.id}`)).total });", 1)],
    r'· Thiếu số · đơn đã ghi', NHANH),
   # ── K5: luồng hợp lệ có thật đi qua — gỡ vế "?" / null = 0 thì phải ĐỎ ──
