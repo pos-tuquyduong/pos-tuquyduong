@@ -164,8 +164,8 @@ const BAT_BIEN = {
     // DIEM-MON-1: kho đã chạy bước 024 (pos_orders có tien_hang_diem — cùng bước thêm pos_order_items.tich_diem) → đọc phần tiền tích điểm đã
     // lưu, cờ dòng gói và tiền đền của món tắt. Kho dữ liệu tay (không cột) → như trước.
     // LAM-TRON-1b: CÙNG câu dò bước 095 (pos_signup_codes.nhap_kq) — không thêm câu SQL (DOI-SOAT-1 H2 canh số câu).
-    const ctMon = (await q(`SELECT SUM(name = 'pos_orders' AND sql LIKE '%tien_hang_diem%') AS md, SUM(name = 'pos_signup_codes' AND sql LIKE '%nhap_kq%') AS nk
-      FROM sqlite_master WHERE type = 'table'`))[0] || {};
+    const ctMon = (await q(`SELECT SUM(name = 'pos_orders' AND sql LIKE '%tien_hang_diem%') AS md, SUM(name = 'pos_signup_codes' AND sql LIKE '%nhap_kq%') AS nk,
+        SUM(name = 'pos_order_items' AND sql LIKE '%gia_ct%') AS gc FROM sqlite_master WHERE type = 'table'`))[0] || {};   // CT-1b: + bước 102 (gia_ct), cùng câu
     const coMonDiem = so(ctMon.md);
     // VI-QUA-1 (B5): kho đã chạy bước 061 (pos_orders.qua_amount + sổ ví cột qua) → phần trả bằng quà không có điểm, phần quà trả lại không trừ điểm.
     // HOAN-TIEN-2: kho đã chạy bước 093 (sổ pos_hoan_tien) → khoản hoàn tiền mặt / CK có duyệt là tiền trả lại không gắn dòng (như duyệt hoàn cũ); 'vao_vi' đã ở sổ ví.
@@ -187,8 +187,9 @@ const BAT_BIEN = {
     // lưu không vượt HE_SO_DIEM_TRAN × tiền hàng — sai thì báo lệch ngay cả khi bảng điểm khớp tien_hang_diem (I8 dưới tin số đã lưu). Trần chép riêng (trọng tài).
     const HE_SO_DIEM_TRAN = 10;
     // DIEM-HESO-2/3: dòng đơn bật mang hệ số lúc bán trong tich_diem (1,5 … 10). Đền gắn mã món → phần nhân thêm = round(đền của mã × Σ giá × (hệ số − 1) / Σ giá)
-    // trên dòng ly mang mã đó + topping của ly (giá = flash || hạng || giá). Chép riêng (trọng tài), không gọi diemThat.js. Đơn cũ (cờ ≤ 1) → 0.
-    const giaDong = 'COALESCE(NULLIF(i.flash_unit_price, 0), NULLIF(i.tier_unit_price, 0), i.unit_price, 0) * i.quantity';
+    // trên dòng ly mang mã đó + topping của ly (giá = flash || hạng || giá chương trình || giá). Chép riêng (trọng tài), không gọi diemThat.js. Đơn cũ (cờ ≤ 1) → 0.
+    // CT-1b: + giá chương trình (gia_ct — 0 của món miễn giữ nguyên, không NULLIF), cùng thứ tự với tienDaTra.giaDongDaTra.
+    const giaDong = `COALESCE(NULLIF(i.flash_unit_price, 0), NULLIF(i.tier_unit_price, 0), ${so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price, 0) * i.quantity`;
     const noiMonDiem = coMonDiem ? `LEFT JOIN (SELECT order_id, MIN(COALESCE(tich_diem, 1)) AS goi_bat FROM pos_order_items
         WHERE product_id < 0 AND product_id > ${THE_TU} GROUP BY order_id) gi ON gi.order_id = o.id
       LEFT JOIN (SELECT l.order_id, SUM(l.refund_amount) AS den_tat FROM pos_damage_logs l WHERE l.action = 'refund' AND EXISTS (SELECT 1
@@ -502,7 +503,8 @@ const BAT_BIEN = {
   // cũ): discount − flash − hạng = Σ voucher món (BẰNG); có mã chung: phần còn lại ≥ Σ voucher món. Số ghi âm / lẻ là lệch. Đơn có voucher ghi NULL
   // (trước VOUCHER-2) không xét. Đơn không voucher mà có giam_ship → lệch.
   async I20(q) {
-    const ds = await q(`SELECT o.id, o.code, o.discount_code, o.discount, o.flash_discount, o.tier_discount, o.giam_ship,
+    // CT-1b: o.* — đọc giam_ct khi có cột (kho dữ liệu tay chưa chạy bước 102 → undefined = 0), không thêm câu dò cột (DOISOAT-1 H2 đếm số câu).
+    const ds = await q(`SELECT o.*,
         COUNT(g.id) AS n, SUM(CASE WHEN g.id IS NOT NULL AND g.so_tien_giam IS NULL THEN 1 ELSE 0 END) AS n_null,
         COALESCE(SUM(CASE WHEN COALESCE(d.giam_ship, 0) <> 0 THEN g.so_tien_giam ELSE 0 END), 0) AS ship,
         COALESCE(SUM(CASE WHEN COALESCE(d.giam_ship, 0) = 0 THEN g.so_tien_giam ELSE 0 END), 0) AS mon,
@@ -517,8 +519,8 @@ const BAT_BIEN = {
       const lech = [];
       if (so(r.n_sai)) lech.push(`đơn ${r.code}: ${so(r.n_sai)} voucher ghi số giảm âm / lẻ`);
       if (Math.abs(so(r.ship) - so(r.giam_ship)) > 0.5) lech.push(`đơn ${r.code}: voucher ship ${tien(r.ship)} ≠ giảm phí giao ${tien(r.giam_ship)}`);
-      const con = so(r.discount) - so(r.flash_discount) - so(r.tier_discount);
-      const cau = `giảm ${tien(r.discount)} − flash ${tien(r.flash_discount)} − hạng ${tien(r.tier_discount)}`;
+      const con = so(r.discount) - so(r.flash_discount) - so(r.tier_discount) - so(r.giam_ct);   // CT-1b: tiền chương trình nằm trong cột discount
+      const cau = `giảm ${tien(r.discount)} − flash ${tien(r.flash_discount)} − hạng ${tien(r.tier_discount)}${so(r.giam_ct) ? ` − chương trình ${tien(r.giam_ct)}` : ''}`;
       if (!r.discount_code || so(r.o_ma)) {
         if (Math.abs(con - so(r.mon)) > 0.5) lech.push(`đơn ${r.code}: ${cau} ≠ voucher món ${tien(r.mon)} (không mã chung)`);
       } else if (so(r.mon) > con + 0.5) lech.push(`đơn ${r.code}: voucher món ${tien(r.mon)} > ${cau} (có mã chung ${r.discount_code})`);
