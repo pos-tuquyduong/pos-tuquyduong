@@ -7,6 +7,8 @@
  * MỘT hàm cho mọi chỗ cộng điểm: POST /orders, pay-debt (orders.js) và /nhan-diem (signup-codes.js).
  * `dong` là một dòng pos_orders (hoặc cùng các trường dưới); số nguyên đồng, không âm.
  */
+const { giaDongDaTra } = require('./tienDaTra');   // CT-1b: giá dòng khách trả — một biểu thức
+
 const tienTraDon = (dong) => {
   // VI-QUA-1 (B5): phần trả bằng QUÀ CHÀO MỪNG (qua_amount — ví khách + ví mẹ) không phải tiền khách trả → không tính điểm. Đơn cũ: 0.
   const tra = (Number(dong.cash_amount) || 0) + (Number(dong.transfer_amount) || 0)
@@ -60,7 +62,7 @@ const tienMoiDiem = (cd) => {
  * (tienHoanTinhDiem) và làm tròn LÊN (diemTruKhiHoan) nên hoàn hết vẫn trừ đủ.
  */
 const tienHangDiem = (dongDon, tienHang, giamMonThuong = false) => {
-  const gia = dongDon.map((d) => Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity));
+  const gia = dongDon.map((d) => giaDongDaTra(d) * Number(d.quantity));   // CT-1b: một biểu thức giá dòng (tienDaTra.giaDongDaTra)
   const du = dongDon.map((d) => giamMonThuong && Number(d.product_id) < 0);   // dòng không nhận giảm → đủ giá
   const cong = (trongSo) => gia.reduce((t, g, i) => t + g * Number(trongSo(i)), 0);   // trongSo(i): 0 / 1 hoặc hệ số dòng
   // DIEM-HESO-3: trọng số ×2 (hệ số bậc nửa → số nguyên) — bat2 / batDu2 là số nguyên đồng; phép nhân–chia cuối qua nhanChia (số nguyên lớn), làm tròn xuống MỘT lần
@@ -122,11 +124,11 @@ async function tienHoanTinhDiem(tx, d, tienDiem) {
   // HOAN-TIEN-2: khoản hoàn tiền mặt / CK có duyệt (sổ pos_hoan_tien — 'vao_vi' đã nằm ở sổ ví) cộng vào phần hoàn không gắn dòng
   const ngoai = Number((await tx.queryOne("SELECT COALESCE(SUM(so_tien), 0) AS n FROM pos_hoan_tien WHERE order_id = ? AND cach <> 'vao_vi'", [d.id]))?.n || 0);
   const hoan = Number(so?.hoan || 0) + ngoai, den = Number(so?.n || 0) - Number(so?.hoan || 0);
-  const dong = await tx.query(`SELECT id, product_id, product_code, tich_diem, dong_cha_id, quantity, unit_price, flash_unit_price, tier_unit_price
+  const dong = await tx.query(`SELECT id, product_id, product_code, tich_diem, dong_cha_id, quantity, unit_price, flash_unit_price, tier_unit_price, gia_ct
     FROM pos_order_items WHERE order_id = ?`, [d.id]);
   // TOPPING-1 (chat Q7): lần đền gắn theo mã của dòng LY; ly có topping → tiền đền chia theo giá dòng ly / topping, mỗi phần theo cờ điểm của chính
   // dòng đó. Mã không topping (mọi đơn cũ): mọi dòng cùng mã một cờ → phần tắt = cả hoặc không, y như trước.
-  const gia = (x) => Number(x.flash_unit_price || x.tier_unit_price || x.unit_price || 0) * Number(x.quantity);
+  const gia = (x) => giaDongDaTra(x) * Number(x.quantity);
   const theoMa = new Map();   // mã → { tat, tong, coTat, them } — them: phần nhân thêm của dòng bật (giá × (hệ số − 1), DIEM-HESO-2)
   for (const ly of dong.filter((x) => x.dong_cha_id == null)) {
     const m = theoMa.get(ly.product_code) || { tat: 0, tong: 0, coTat: false, them: 0 };
