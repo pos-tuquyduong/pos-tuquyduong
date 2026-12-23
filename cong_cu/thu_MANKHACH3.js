@@ -108,10 +108,13 @@ async function main() {
     && J(g('doiChoGoiY')(['a', 'b', 'c'], 1, 1)) === J(['a', 'c', 'b']) && J(g('doiChoGoiY')(['a', 'b'], 0, -1)) === J(['a', 'b']) && J(g('doiChoGoiY')(['a', 'b'], 1, 1)) === J(['a', 'b'])
     && J(g('boGoiY')(['a', 'b', 'c'], 'b')) === J(['a', 'c']), J([g('doiChoGoiY')(['a', 'b', 'c'], 1, -1), g('boGoiY')(['a', 'b', 'c'], 'b')]));
   const MON_BAN = [{ unique_id: 'tra_1', name: 'Trà Dưỡng Nhan', price: 45000, sellable: true }, { unique_id: 'tra_2', name: 'Cà Phê Đen', price: 19000, sellable: true },
-    { unique_id: 'tra_3', name: 'Trà Dưỡng Tắt', price: 30000, sellable: false },   // khớp ô tìm "dưỡng" — chỉ vì tắt bán mà bị bỏ { unique_id: 'top_1', name: 'Trân châu', price: 5000, sellable: true, la_topping: true, gia_ban_rieng: 0 },
-    { unique_id: 'top_2', name: 'Thạch dưỡng nhan', price: 6000, sellable: true, la_topping: true, gia_ban_rieng: 8000 }];
+    // mỗi món dưới khớp ô tìm "dưỡng" — chỉ bị bỏ vì đúng MỘT lý do: tắt bán · topping không bán riêng · nhóm ẩn ở quầy (máy chủ menuQuay không đưa ra màn khách)
+    { unique_id: 'tra_3', name: 'Trà Dưỡng Tắt', price: 30000, sellable: false },
+    { unique_id: 'top_1', name: 'Hạt dưỡng thêm', price: 5000, sellable: true, la_topping: true, gia_ban_rieng: 0 },
+    { unique_id: 'tra_4', name: 'Trà Dưỡng Ẩn', price: 30000, sellable: true, nhom_hien_quay: 0 },
+    { unique_id: 'top_2', name: 'Thạch dưỡng nhan', price: 6000, sellable: true, la_topping: true, gia_ban_rieng: 8000, nhom_hien_quay: 1 }];
   const b6 = g('locMonChon')(MON_BAN, 'dưỡng', ['tra_2']);
-  k('B6 locMonChon: chỉ món ĐANG BÁN (bỏ món tắt, topping không bán riêng), tìm không dấu-hoa thường "dưỡng" → Trà Dưỡng Nhan + Thạch dưỡng nhan (giá bán riêng 8.000); món đã chọn bỏ ra',
+  k('B6 locMonChon: chỉ món ĐANG BÁN ở QUẦY (bỏ món tắt, topping không bán riêng, nhóm ẩn ở quầy), tìm không dấu-hoa thường "dưỡng" → Trà Dưỡng Nhan + Thạch dưỡng nhan (giá bán riêng 8.000); món đã chọn bỏ ra',
     J(b6) === J([{ key: 'tra_1', ten: 'Trà Dưỡng Nhan', gia: 45000 }, { key: 'top_2', ten: 'Thạch dưỡng nhan', gia: 8000 }]), J(b6));
   const b7 = g('locMonChon')(MON_BAN, 'DUONG', []);
   k('B7 locMonChon: gõ KHÔNG dấu "DUONG" vẫn ra 2 món', Array.isArray(b7) && b7.length === 2, J(b7));
@@ -191,7 +194,7 @@ async function main() {
     const p = (await goi('POST', '/thanh-toan/phien', { ...them, don }, tkNv)).j.phien;
     await baoPhien(q, p?.id);
     const c = await goi('POST', `/thanh-toan/phien/${p?.id}/chot`, chot, tkNv);
-    return { p, c, s: await tt(q) };
+    return { p, c, q, s: await tt(q) };
   };
 
   muc('[C1] Giỏ từ món đầu — khách lẻ và khách không voucher (trước: màn rảnh)');
@@ -224,6 +227,13 @@ async function main() {
   const s3c = await tt(q1);
   k('C3b khách KHÔNG hạng → hang_khach null (tên vẫn có) · khách lẻ (customer_name "Khách lẻ") → KHÔNG chào dù đang bật', s3b.chon_voucher?.ten_khach === 'Tên Bí Mật'
     && s3b.chon_voucher?.hang_khach == null && s3c.chon_voucher?.ten_khach == null, J([s3b.chon_voucher?.ten_khach, s3b.chon_voucher?.hang_khach, s3c.chon_voucher?.ten_khach]));
+  const sdtHet = await khach();   // hạng ĐÃ HẾT HẠN — tinhHang vẫn trả tier_name, chỉ isTierUsable chặn (người soát vòng 1)
+  if (hang) await db.run(`INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, price_paid, order_id, purchased_at, expires_at)
+    VALUES (?, ?, ?, 0, NULL, '2020-01-01T00:00:00', '2020-02-01T00:00:00')`, [sdtHet, hang.id, hang.name]);
+  await baoGio(q1, coTK(sdtHet));
+  const s3d = await tt(q1);
+  k('C3c khách có hạng ĐÃ HẾT HẠN → hang_khach null (không chào "hạng Vàng" cho thẻ hết hạn); tên vẫn có', !!hang && s3d.chon_voucher?.ten_khach === 'Tên Bí Mật'
+    && s3d.chon_voucher?.hang_khach == null, J([s3d.chon_voucher?.ten_khach, s3d.chon_voucher?.hang_khach]));
   await datCaiDat('man_khach_hien_ten', '0');
   await baoGio(q1, { ...vangLai(), items: [] });
   const s4 = await tt(q1);
@@ -315,6 +325,15 @@ async function main() {
   k('C16 khách lẻ 42.250 (tròn XUỐNG 42.000, không tiền thừa) → nhan_diem { ma = mã bill, url "https://app.thu.vn/?ma=<mã>", giờ hết hạn = giờ bill }',
     w1.s.che_do === 'cam_on' && !!ma1.code && n1.ma === ma1.code && n1.url === `https://app.thu.vn/?ma=${ma1.code}` && n1.het_han_chu === gioHetChu(hetHanMa(ma1.issued_at, 24))
     && !w1.s.cam_on?.tien_thua, `${mt(w1.c)} ${J(w1.s.cam_on)} ${J(ma1)}`);
+  await db.run("UPDATE pos_signup_codes SET issued_at = '2020-01-01T00:00:00' WHERE code = ?", [ma1.code ?? '']);   // mã của đơn C16 hết hạn, vẫn trong lúc cảm ơn
+  const w1b = await tt(w1.q);
+  k('C16b mã bill HẾT HẠN (không cộng điểm / ưu đãi được nữa) → KHÔNG nhan_diem, không url (QR chỉ khi mã còn hạn)', !!ma1.code && w1b.che_do === 'cam_on'
+    && !w1b.cam_on?.nhan_diem, J(w1b.cam_on));
+  await datCaiDat('man_khach_dia_chi_app', 'https://app.thu.vn/nhan?ref=quay');
+  const w1c = await camOn(vangLai(), { cash_received: 50000 }, { cach: 'tien_mat' });
+  await datCaiDat('man_khach_dia_chi_app', 'https://app.thu.vn');
+  const n1c = w1c.s.cam_on?.nhan_diem || {};
+  k('C16c "Địa chỉ App" đã có ?… → url nối &ma=<mã> (không "…?ref=quay/?ma=" hỏng)', !!n1c.ma && n1c.url === `https://app.thu.vn/nhan?ref=quay&ma=${n1c.ma}`, J(n1c));
   await datCaiDat('man_khach_qr_cam_on', '0');
   const w2 = await camOn(vangLai(), { cash_received: 50000 }, { cach: 'tien_mat' });
   await datCaiDat('man_khach_qr_cam_on', '1');
@@ -383,6 +402,9 @@ async function main() {
   const h1 = tryVe(veCv, { cv: { ...CV, ten_khach: 'Chị Lan', hang_khach: 'Vàng', diem: 4 }, nd: ND, onCham: () => {} });
   k('D1 giỏ không voucher: "Chào Chị Lan" + "hạng Vàng" + "Đơn này bạn được 4 điểm" (không "khoảng") + dòng món + tổng 42.750đ', /Chào Chị Lan/.test(h1) && /Vàng/.test(h1)
     && /Đơn này bạn được 4 điểm/.test(h1) && !/khoảng/i.test(h1) && h1.includes('Trà thử') && h1.includes('42.750đ'), h1.slice(0, 500));
+  const h1g = tryVe(veCv, { cv: { ...CV, giam: [{ ten: 'Giảm hạng', tien: 4275 }], tong: 38475 }, nd: null, onCham: () => {} });
+  k('D1b có giảm (tạm tính 42.750 ≠ tổng 38.475): dòng tổng ghi "Tổng cộng 38.475đ"; chỉ MỘT dòng "Tạm tính" (42.750đ) — không hai "Tạm tính" khác số',
+    /Tổng cộng<\/span><span class="mk-tien">38\.475đ/.test(h1g) && (h1g.match(/Tạm tính/g) || []).length === 1 && /Tạm tính<\/span><span>42\.750đ/.test(h1g), h1g.slice(0, 500));
   const kem = (h1.match(/class="mk-kem"[^]*?<\/section>/) || [''])[0];
   k('D2 khối gợi ý: tiêu đề + 2 món (ảnh có → <img>, không ảnh → chữ cái đầu) + giá; KHÔNG nút', /Ăn kèm cho ngon\?/.test(kem) && /Bánh hạt sen/.test(kem) && kem.includes('25.000đ')
     && /<img[^>]*src="\/anh\/sen\.jpg"/.test(kem) && /Chè dưỡng nhan/.test(kem) && !/<button/.test(kem), kem.slice(0, 400) || h1.slice(0, 300));
@@ -394,6 +416,9 @@ async function main() {
   k('D4b nội dung chưa tải (nd null) → vẫn vẽ giỏ, không sập', h2b.includes('42.750đ') && !/SẬP/.test(h2b), h2b.slice(0, 200));
   const h3 = tryVe(veCv, { cv: { ...CV, the: [{ id: 1, mo_ta: 'Giảm 10.000đ', chon: false }], diem: 4 }, nd: ND, onCham: () => {} });
   k('D5 K5 có thẻ voucher → vẫn "Voucher của bạn" + nút thẻ (QUET-2) + dòng điểm', /Voucher của bạn/.test(h3) && /<button[^>]*class="mk-vc-the/.test(h3) && /được 4 điểm/.test(h3), h3.slice(0, 400));
+  const h3b = tryVe(veCv, { cv: { ...CV, the: [{ id: 1, mo_ta: 'Giảm 10.000đ', chon: false }], ten_khach: 'Chị Lan', hang_khach: 'Vàng' }, nd: ND, onCham: () => {} });
+  k('D5b có thẻ voucher: vẫn chào hạng ("hạng Vàng"), khối gợi ý (không nút) + thông điệp như bố cục không thẻ', /hạng Vàng/.test(h3b) && /Bánh hạt sen/.test(h3b)
+    && /Chúc bạn an lành/.test(h3b) && !/<button[^>]*>[^<]*Bánh/.test(h3b), h3b.slice(0, 400));
   const c1v = tryVe(veCo, { c: { so_tien: 42000, tru_tai_khoan: 0, khach_dua: 50000, tra_lai: 8000, nhan_diem: { ma: '48217730', het_han_chu: '10:05 18/12', url: 'https://app.thu.vn/?ma=48217730' } } });
   k('D6 Cảm ơn khách lẻ: QR vẽ (svg) + "48217730" + "trước 10:05 18/12"; không chữ "thanh toán"', /<svg/.test(c1v) && c1v.includes('48217730') && /10:05 18\/12/.test(c1v)
     && !/thanh toán/i.test(c1v), c1v.slice(0, 300));
