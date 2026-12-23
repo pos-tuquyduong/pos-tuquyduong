@@ -222,9 +222,9 @@ async function main() {
       [d1, d2].filter((r) => r.status === 200).length === 1 && [d1, d2].filter((r) => r.j.code === 'PIN_DUYET_DA_CO').length === 1
         && String((await nd(id.qpin)).pin_duyet_bam).startsWith('$2'), [tt(d1), tt(d2)]);
     const pinDung = d1.status === 200 ? '135790' : '246801';
-    const ok = await xn(id.qpin, { pin_duyet: pinDung });
     const mk = await xn(id.qpin, { mat_khau: 'qpin_mk' });
-    ca('C4 duyệt bằng PIN duyệt đúng → null (qua); mật khẩu đăng nhập không còn nhận → 400 PIN_DUYET_SAI', ok === null && Array.isArray(mk) && mk[1] === 'PIN_DUYET_SAI', [ok, mk]);
+    const ok = await xn(id.qpin, { pin_duyet: pinDung });   // đúng → xoá đếm sai của cặp (lần gửi mật khẩu ở trên là một lần sai)
+    ca('C4 mật khẩu đăng nhập không còn nhận → 400 PIN_DUYET_SAI; duyệt bằng PIN duyệt đúng → null (qua)', ok === null && Array.isArray(mk) && mk[1] === 'PIN_DUYET_SAI', [ok, mk]);
     const sai = [];
     for (let i = 0; i < 5; i++) sai.push(await xn(id.qpin, { pin_duyet: '000000' }));
     const lan6 = await xn(id.qpin, { pin_duyet: pinDung });
