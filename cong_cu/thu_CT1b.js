@@ -449,6 +449,11 @@ async function main() {
     const t1 = o1 ? (await tienDaTra.tienDaTraTheoDong(db, o1)).map((d) => d.da_tra) : [];
     const t2 = o2 ? (await tienDaTra.tienDaTraTheoDong(db, o2)).map((d) => d.da_tra) : [];
     k('G1 tiền đã trả từng dòng: Sinh nhật [15.000, 12.500]; HSG [0, 12.500] (món miễn hoàn 0đ)', J(t1) === '[15000,12500]' && J(t2) === '[0,12500]', `${J(t1)} · ${J(t2)}`);
+    // K4 (soát vòng 1): nhánh "mã theo món" phân rã cột discount (discount − flash − hạng − đợt) — đơn chương trình phải trừ cả giam_ct (giá dòng đã là gia_ct)
+    await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, discount_scope, usage_limit, used_count, is_active) VALUES ('CTMONX', 'fixed', 3000, 'item', 0, 0, 1)");
+    const o2m = o2 ? { ...o2, discount_code: 'CTMONX', discount: Number(o2.discount) + 3000, total: Number(o2.total) - 3000 } : null;
+    const t2m = o2m ? (await tienDaTra.tienDaTraTheoDong(db, o2m, true)).map((d) => d.da_tra) : [];
+    k('G2 (K4) đơn HSG giả có mã 3.000 theo món: tiền đã trả [0, 9.500] (giam_ct không bị trừ lần hai)', J(t2m) === '[0,9500]', J(t2m));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
