@@ -440,21 +440,22 @@ async function main() {
     k('D7 (I8 chạy thật) đơn bật điểm, ly A cỡ Lớn miễn tới 35.000 (gia_ct 5.000) + topping 5.000, B 12.500, A nhân điểm ×2, đền A 8.000 → I8 KHÔNG lệch ở đơn này',
       d7.status === 200 && d7.order?.total === 22500 && den7.status === 200 && J(dong7.map?.((d) => d.gia_ct)) === '[5000,5000,12500]'
       && Array.isArray(lechDon7) && lechDon7.length === 0, `${moTa(d7)} · ${d7.order?.total} · ${moTa(den7)} · ${J(dong7)} · ${J(lechDon7).slice(0, 240)}`);
-    // Soát vòng 3 (vế thứ hai của ca dò chữ L7 cũ — K3): trọng tài GIỮ 0đ của ly miễn (không NULLIF về giá gốc). Ly A 30.000 miễn hẳn (gia_ct 0) + topping 5.000 × 2
-    // (vượt 5.000 → 2.500 / phần), A nhân điểm ×2, đền A 4.900: phần nhân thêm theo giá đã trả = 0 → còn 17.500 − 4.900 = 12.600 (1 điểm); NULLIF thì
-    // + round(4.900 × 30.000 / 35.000) = 4.200 → 8.400 (0 điểm) → lệch. (Đền 4.000 không đủ: 10.071 vẫn 1 điểm — số chọn để bậc điểm không che lỗi, K3.)
+    // Soát vòng 3 (vế thứ hai của ca dò chữ L7 cũ — K3): trọng tài GIỮ 0đ của ly miễn (không NULLIF về giá gốc). Ly A 30.000 miễn hẳn (gia_ct 0) + topping 5.000 × 4
+    // (vượt 15.000 → 3.750 / phần) + B 12.500 = 27.500 → 2 điểm; A nhân điểm ×2; đền A 9.000. Trừ điểm = trần(2 × đền quy đổi / 27.500): giữ 0đ → phần nhân thêm
+    // 0 → trần(2 × 9.000 / 27.500 = 0,65) = 1; NULLIF → + round(9.000 × 30.000 / 45.000) = 6.000 → trần(2 × 15.000 / 27.500 = 1,09) = 2 → lệch. (Bản 2 topping
+    // 1 điểm: trần luôn ra 1 — bậc điểm che lỗi, đột biến SỐNG; số chọn để hai cách rơi hai bậc, K3.)
     const dot7b = Number((await db.run("INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, he_so_diem, tao_luc) VALUES ('Nhân điểm A 2', ?, ?, 'ca_hai', 1, 2, ?)",
       [HOM_NAY, HOM_NAY, getNow()])).lastInsertRowid);
     await db.run('INSERT INTO pos_dot_giam_mon (dot_id, product_id, pt, cong_hang) VALUES (?, ?, 0, 1)', [dot7b, A.id]);
-    const d7b = await ban([mon(A, 1, [[T, 2]]), mon(B)], theoCt(bat7.id, { customer_phone: sdtMoi() }));
+    const d7b = await ban([mon(A, 1, [[T, 4]]), mon(B)], theoCt(bat7.id, { customer_phone: sdtMoi() }));
     await db.run('DELETE FROM pos_dot_giam_mon WHERE dot_id = ?', [dot7b]);
     await db.run('DELETE FROM pos_dot_giam WHERE id = ?', [dot7b]);
-    const den7b = await goi('POST', '/pos/damages', { order_id: d7b.order?.id ?? -1, product_code: A.code, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 4900 });
+    const den7b = await goi('POST', '/pos/damages', { order_id: d7b.order?.id ?? -1, product_code: A.code, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 9000 });
     const dong7b = await thu(() => dongDon(d7b.order));
     const lech7b = await thu(() => BAT_BIEN.I8(q, {}));
     const lechDon7b = Array.isArray(lech7b) ? lech7b.filter((x) => String(x).includes(d7b.order?.code)) : lech7b;
-    k('D7b (I8 giữ 0đ ly miễn) ly A miễn hẳn (gia_ct 0) + 2 topping 2.500, A nhân điểm ×2, đền A 4.900 → I8 KHÔNG lệch ở đơn này',
-      d7b.status === 200 && d7b.order?.total === 17500 && den7b.status === 200 && J(dong7b.map?.((d) => d.gia_ct)) === '[0,2500,12500]'
+    k('D7b (I8 giữ 0đ ly miễn) ly A miễn hẳn (gia_ct 0) + 4 topping 3.750, A nhân điểm ×2, đền A 9.000 → I8 KHÔNG lệch ở đơn này',
+      d7b.status === 200 && d7b.order?.total === 27500 && den7b.status === 200 && J(dong7b.map?.((d) => d.gia_ct)) === '[0,3750,12500]'
       && Array.isArray(lechDon7b) && lechDon7b.length === 0, `${moTa(d7b)} · ${d7b.order?.total} · ${moTa(den7b)} · ${J(dong7b)} · ${J(lechDon7b).slice(0, 240)}`);
   });
 
