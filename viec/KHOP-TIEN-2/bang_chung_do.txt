@@ -1,0 +1,22 @@
+KHOP-TIEN-2a — bằng chứng bài thử đỏ trên code gốc, xanh trên code mới
+
+Gốc = b7e5a4f (cây trước khi sửa code của phiếu — `git archive HEAD` lúc HEAD = b7e5a4f, chép ra thư mục nháp, node_modules nối tới kho), chép bài thử của
+bản mới vào đó rồi chạy (chạy lại sau MỖI lần đổi bài — lần cuối sau khi thêm W12 và W13, 23.12):
+
+$ node cong_cu/thu_KHOPTIEN2.js        (trên gốc)
+  ✗ chưa có cong_cu/khop/danh_sach_trang.js (danh sách trắng)
+
+KHOP-TIEN-2: 0 đạt · 1 hỏng
+(thoát 1)
+
+$ node cong_cu/thu_KHOPTIEN2.js        (trên code mới)
+KHOP-TIEN-2: 92 đạt · 0 hỏng
+(thoát 0)
+
+W13 thêm sau khi tầng đầy đủ lộ lỗi ghép cột theo thứ tự (S042): chạy trên bản CHƯA sửa phép ghép → ĐỎ đúng ca:
+  ✗ W13 dòng 1 không có giá hạng, dòng 2 hạng 20.650 × 2 → tiền món 45.000 + 41.300 = 86.300; … — ra [79650,104000], mong [86300,104000]
+  KHOP-TIEN-2: 91 đạt · 1 hỏng
+
+SỐ CA cong_cu/thu_KHOPTIEN2.js: 92
+
+Bài cũ cong_cu/thu_KHOPTIEN1.js KHÔNG đổi một dòng — trên code mới vẫn: KHOP-TIEN-1: 106 đạt · 0 hỏng.
