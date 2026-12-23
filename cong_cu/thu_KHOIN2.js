@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- *  THỬ KHO-IN-2 — tờ in phiếu kho mới: đầu phiếu, bảng cột, ô ký có tên in sẵn, mỗi liên một tờ A5 (A4 ≥ 2 liên: hai liên một tờ có đường cắt);
+ *  THỬ KHO-IN-2 — tờ in phiếu kho mới: đầu phiếu, bảng cột, ô ký có tên in sẵn, mỗi liên một tờ A5 (A4 vẫn chọn được: mỗi liên một tờ, giãn theo khổ);
  *                 CHỈ phiếu nhận (PN) in Đơn giá + Thành tiền + Tổng — số của MÁY CHỦ, nhân viên không nhận số giá.
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có ToInPhieu, máy chủ chưa trả thanh_tien / tong_thanh_tien).
@@ -87,7 +87,14 @@ async function mayChu() {
     { nguyen_lieu_id: B, luong: 1.2, don_gia: 200000 }, { nguyen_lieu_id: C, luong: 0.0015, don_gia: 333333 }] });
   const pn2 = await goi('chu', 'POST', '/phieu-nhan', { ma_gui: 'pn2', dong: [{ nguyen_lieu_id: A, luong: 0.1, don_gia: 370000 }, { nguyen_lieu_id: B, luong: 1, don_gia: null }] });
   const ps = await goi('chu', 'POST', '/phieu-phat-sinh', { ma_gui: 'ps1', su_co: 'hong', ghi_chu: 'Rơi vỡ', muc: [{ nguyen_lieu_id: A, luong: 0.1 }] });
+  // PX hai lô: Kỷ tử nhận 2 lần × 0,2 kg; xuất 3 phần × 0,1 kg = 0,3 kg → BẮT BUỘC lấy cả hai lô (không phụ thuộc lô nào lấy trước). Chủ tạo → tự duyệt, lô đã trừ.
+  const D = await themNL('Kỷ tử', 'g', 0.001, 90000);
+  for (const maGui of ['pnD1', 'pnD2']) await goi('chu', 'POST', '/phieu-nhan', { ma_gui: maGui, dong: [{ nguyen_lieu_id: D, luong: 0.2, don_gia: 90000 }] });
+  const spKt = Number((await db.run("INSERT INTO pos_products (code, name, category, price, is_active) VALUES ('KTU1', 'Trà kỷ tử', 'juice', 30000, 1)")).lastInsertRowid);
+  const ct = await goi('chu', 'PUT', `/san-pham/${spKt}`, { kieu: 'lam_san', cong_thuc: [{ nguyen_lieu_id: D, luong: 0.1 }] });
+  const px = await goi('chu', 'POST', '/phieu-xuat', { ma_gui: 'px1', mon: [{ san_pham_id: spKt, so_phan: 3 }] });
   const r = {
+    ct, px, pxChu: await goi('chu', 'GET', `/phieu/${px.phieu?.id}`), pxNv: await goi('nv', 'GET', `/phieu/${px.phieu?.id}`),
     pn, pnChu: await goi('chu', 'GET', `/phieu/${pn.phieu?.id}`), pnQl: await goi('ql', 'GET', `/phieu/${pn.phieu?.id}`), pnNv: await goi('nv', 'GET', `/phieu/${pn.phieu?.id}`),
     pn2Ql: await goi('ql', 'GET', `/phieu/${pn2.phieu?.id}`), psQl: await goi('ql', 'GET', `/phieu/${ps.phieu?.id}`), psNv: await goi('nv', 'GET', `/phieu/${ps.phieu?.id}`),
     tenChu: chu.username,
@@ -146,12 +153,17 @@ async function main() {
   k('S3 dòng chưa có giá → thành tiền null; tổng null (không bịa tổng thiếu); dòng có giá vẫn 37.000; quản lý vẫn nhận khoá tổng',
     d2.length === 2 && d2[0].thanh_tien === 37000 && d2[1].thanh_tien === null && 'tong_thanh_tien' in (S.pn2Ql.phieu || {}) && S.pn2Ql.phieu.tong_thanh_tien === null, js([d2.map((d) => d.thanh_tien), S.pn2Ql.phieu?.tong_thanh_tien]));
   const kNv = khoa(S.pnNv);
-  k('S4 nhân viên đọc phiếu nhận: KHÔNG có thanh_tien / tong_thanh_tien / don_gia (boGia gỡ khoá mới)', S.pnNv.status === 200 && !['thanh_tien', 'tong_thanh_tien', 'don_gia'].some((x) => kNv.has(x)),
+  k('S4 nhân viên đọc phiếu nhận: KHÔNG có thanh_tien / tong_thanh_tien / don_gia / don_vi_gia (boGia gỡ khoá mới)', S.pnNv.status === 200 && !['thanh_tien', 'tong_thanh_tien', 'don_gia', 'don_vi_gia'].some((x) => kNv.has(x)),
     [...kNv].filter((x) => /gia|tien/.test(x)).join(','));
   k('S4b nhân viên đọc phiếu phát sinh: không khoá giá nào', S.psNv.status === 200 && !['thanh_tien', 'tong_thanh_tien', 'don_gia', 'gia_von'].some((x) => khoa(S.psNv).has(x)));
   k('S5 (K5) quản lý vẫn thấy don_gia như cũ; phiếu PHÁT SINH không có thanh_tien / tong_thanh_tien (chỉ phiếu nhận)', khoa(S.pnQl).has('don_gia')
     && khoa(S.psQl).has('don_gia') && !khoa(S.psQl).has('thanh_tien') && !khoa(S.psQl).has('tong_thanh_tien'), [...khoa(S.psQl)].filter((x) => /gia|tien/.test(x)).join(','));
   k('S5b (K5) Lô số vẫn gắn ở phiếu nhận (traPhieu)', dongChu.some((d) => d.so_lo != null), js(dongChu.map((d) => d.so_lo)));
+  const ktTong = (dl) => (dl.tong || []).find((t) => t.ten === 'Kỷ tử');
+  const loKt = (dl) => js((ktTong(dl)?.lo || []).map((l) => l.so_lo));
+  k('S6 phiếu xuất pha chế đã duyệt: dòng Tổng cần lấy mang số lô máy chủ ĐÃ trừ (Kỷ tử 0,3 kg từ hai lô 0,2 kg → lô 1, 2) — cho chủ lẫn nhân viên (lô không phải giá)',
+    S.ct.status === 200 && S.px.status === 200 && S.pxChu.phieu?.trang_thai === 'da_duyet' && loKt(S.pxChu) === js([1, 2]) && loKt(S.pxNv) === js([1, 2]),
+    `${S.ct.status}/${S.px.status} ${S.px.error || ''} ${S.pxChu.phieu?.trang_thai} ${js(ktTong(S.pxChu))}`);
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[V] Vẽ thật ToInPhieu (React + react-dom/server)');
@@ -191,6 +203,16 @@ async function main() {
     tPx.includes('A · Tổng cần lấy') && js(aPx.th) === js(['', '#', 'Nguyên liệu', 'Cần lấy']) && aPx.dong.length === 2 && aPx.dong.every((d) => d[0] === '☐')
     && tPx.includes('Trà Phổ Nhĩ — 2 nồi · 40 phần') && tPx.includes('1 nồi = 120 g Phổ nhĩ + 80 g Táo đỏ → ra 20 phần') && js(bPx.th) === js(['Nguyên liệu', '1 phần', 'Cả mẻ'])
     && js(bPx.dong[0]) === js(['Phổ nhĩ', '6 g', '240 g']) && js(cPx.th) === js(['Món', 'Chuẩn', 'Thực ra']) && cPx.dong[0]?.[2] === '________', `${js(aPx)} ${js(bPx)} ${js(cPx)}`);
+  // Hạn thành phẩm = giờ làm + N ngày, máy so tới giây (server/kho/duLieu.js hanLo · tinh.trangThaiHan) → giấy phải có GIỜ; nguyên liệu (hạn dài) in ngày như mẫu chủ quán duyệt
+  const PSF = { phieu: P({ loai: 'PS', so_phieu: 'PS-261223-002', su_co: 'hong' }), tong: [], theo_mon: [],
+    dong: [{ id: 1, ten: 'Trà Phổ Nhĩ', san_pham_id: 5, nguyen_lieu_id: null, loai: 'xuat', luong_hien: 2, don_vi: 'phần', so_lo: 3, han_dung: '2026-12-24T07:30:00' },
+      { id: 2, ten: 'Cam', nguyen_lieu_id: 7, loai: 'xuat', luong_hien: 200, don_vi: 'g', so_lo: 1, han_dung: '2026-12-30T15:20:00' }] };
+  const bPsf = bang(ve(PSF));
+  k('V2f hạn THÀNH PHẨM in cả giờ (07:30 24/12/2026 — ở bảng dòng lẫn phần B của phiếu xuất); hạn NGUYÊN LIỆU chỉ ngày (30/12/2026)',
+    bPsf.dong[0]?.[3] === '07:30 24/12/2026' && bPsf.dong[1]?.[3] === '30/12/2026' && tPx.includes('hạn 07:30 24/12/2026'), `${js(bPsf.dong)} ‖ ${tPx.match(/hạn [^·]{0,20}/)?.[0]}`);
+  const aPxThat = bang(ve(S.pxChu), 0);
+  k('V2g phiếu xuất pha chế đã duyệt (máy chủ thật): bảng A thêm cột Lô — "Lô 1, 2" (hai lô đã trừ); phiếu chưa có lô thì không cột Lô (V2e)',
+    js(aPxThat.th) === js(['', '#', 'Nguyên liệu', 'Lô', 'Cần lấy']) && js(aPxThat.dong.find((d) => d[2] === 'Kỷ tử')) === js(['☐', '1', 'Kỷ tử', 'Lô 1, 2', '300 g']), js(aPxThat));
   const bPnChu = bang(ve(S.pnChu));
   const o = (ten) => bPnChu.dong.find((d) => d[1] === ten) || [];
   k('V3 PN (chủ / quản lý): thêm cột Đơn giá · Thành tiền; Ý dĩ 370.000đ/kg · 185.000đ; Nghệ 500đ; dòng Tổng 425.500đ (số máy chủ = số tính tay)',
@@ -251,6 +273,12 @@ async function main() {
     /\.kho-to-in \{ display: block;[^}]*overflow-wrap: break-word; \}/.test(inCss) && /\.kho-to-in \.n \{ white-space: nowrap; \}/.test(inCss) && /\.kho-to-in th\.t \{ width: 100%; \}/.test(inCss)
     && /<td class="n">Lô /.test(hPnQl) && /<td class="n">\d\d\/\d\d\/\d{4}<\/td>/.test(hPnQl) && dem(hPnQl, '<th class="t">Nguyên liệu</th>') === 1
     && dem(hPx, '<th class="t">') === 2 + PX.theo_mon.length, `${dem(hPx, '<th class="t">')} th.t ở PX (A + mỗi món B + C)`);
+  // C8 — soát độc lập đo bằng Chromium (chế độ in, đủ CSS app): luật in chung của index.css gắn THẲNG vào thẻ (td, th xám #78716C · b đỏ #991B1B · h4 đỏ)
+  // đè màu đen đặt ở khung .kho-to-in → bảng in xám, chữ đậm in đỏ. Chặn: lớp + mọi thẻ con (độ ưu tiên lớp thắng thẻ) và luật in chung không dùng !important cho màu.
+  const index = doc('client/src/index.css');
+  const khoiIn = [...index.matchAll(/@media print\s*\{/g)].map((m) => { let sau = 0, i = m.index + m[0].length; for (let mo = 1; mo && i < index.length; i++) mo += index[i] === '{' ? 1 : index[i] === '}' ? -1 : 0; sau = i; return index.slice(m.index, sau); }).join('\n');
+  k('C8 chữ tờ in ĐEN ở mọi thẻ: ".kho-to-in, .kho-to-in * { … color: #000 }" (thắng td / th / b / h4 của luật in chung index.css); luật in chung không đặt màu !important',
+    /\.kho-to-in, \.kho-to-in \* \{ visibility: visible; color: #000; \}/.test(inCss) && khoiIn.length > 0 && !/color:[^;}]*!important/.test(khoiIn), `${khoiIn.length} ký tự luật in chung`);
 
   console.log(`\nSỐ CA: ${dat + hong}`);
   console.log(`${dat} đạt · ${hong} hỏng`);

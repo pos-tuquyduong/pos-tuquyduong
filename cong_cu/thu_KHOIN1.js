@@ -181,7 +181,7 @@ async function main() {
   k('B tờ in thêm vẫn mang chữ "IN LẠI · LẦN n" (luật 4) ở MỌI bản', /IN LẠI · LẦN \{p\.so_lan_in\}/.test(xem));
   k('B lệnh in vẫn: ghi đếm lần in (POST /in) TRƯỚC khi mở hộp in; máy in lỗi không đụng sổ (luật 2, 5)', /if \(await ghi\(\(\) => api\.post\(`\/kho\/phieu\/\$\{id\}\/in`\)\)\) setKho\(/.test(xem));
   const css = doc('client/src/pages/Kho/inPhieuKho.css');
-  k('B CSS in: có kiểu cho khổ a5 và a4 (cỡ chữ)', /\.kho-in-a5\s*\{[^}]*font-size/.test(css) && /\.kho-in-a4\s*\{[^}]*font-size/.test(css));
+  k('B CSS in: có kiểu cho khổ a5 và a4 (cỡ chữ) — tờ in .kho-to-in (KHO-IN-2): A5 10,5pt, A4 12,5pt', /\.kho-to-in \{ display: block;[^}]*font: 10\.5pt/.test(css) && /\.kho-to-in\.a4 \{ font-size: 12\.5pt; \}/.test(css));
   k('B CSS in: ngắt trang giữa các bản (.kho-ban { break-after: page })', /\.kho-ban\s*\{[^}]*break-after:\s*page/.test(css));
   k('B CSS in: các bản sau bản đầu HIỆN khi in (display: block trong @media print)', /@media print\s*\{[\s\S]*\.kho-ban:not\(:first-child\)\s*\{\s*display:\s*block/.test(css));
   k('B CSS màn hình: chỉ bản đầu hiện (các bản sau display: none ngoài @media print)', /^\.kho-ban:not\(:first-child\)\s*\{\s*display:\s*none/m.test(css));
