@@ -10,7 +10,7 @@ import { ClipboardList, Gift } from 'lucide-react';
 import { api, thanhToanApi, viecApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
-import { dongDot, dongDiemHeSo } from './doiSoatDot.js';   // GIAM-DOT-1 · DIEM-HESO-3
+import { dongDot, dongDiemHeSo, dongCt } from './doiSoatDot.js';   // GIAM-DOT-1 · DIEM-HESO-3 · CT-1b
 import { dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số điểm "1.250"
 import { dongDonSan, dongSanTuan } from './doiSoatSan.js';   // KENH-1a: dòng "Đơn sàn" (sàn trả sau, không vào két)
 import KhoiHaoHut from './KhoiHaoHut.jsx';   // LAM-LAI-1: khối Hao hụt (làm lại ly · phát sinh · kiểm kê)
@@ -330,6 +330,13 @@ export default function DoiSoat() {
             <div className="card mb-1">   {/* GIAM-DOT-1: tiền giảm theo từng đợt — đơn còn hoàn tất của kỳ, tên đợt lúc bán */}
               <b>Giảm theo đợt</b>
               {dongDot(t.dot).map((s) => <div key={s}>{s}</div>)}
+            </div>
+          )}
+
+          {dongCt(t?.ct).length > 0 && (
+            <div className="card mb-1">   {/* CT-1b: mỗi chương trình đặc biệt một dòng — đơn còn hoàn tất của kỳ, tên lúc bán */}
+              <b>Chương trình đặc biệt</b>
+              {dongCt(t.ct).map((s) => <div key={s}>{s}</div>)}
             </div>
           )}
 
