@@ -47,11 +47,13 @@ const vn = (n) => n.toLocaleString('vi-VN');
 const khongSo = (tho, ...ds) => ds.every((n) => !tho.includes(String(n)) && !tho.includes(vn(n)));
 
 /** Dựng một thành phần .jsx THẬT bằng esbuild + react-dom/server (khuôn thu_MANKHACH2b.js). ten = tên export. */
-function dung(tep, ten = 'default') {
+function dung(tep, ten = 'default', bocAuth = false) {   // bocAuth: màn dùng useAuth → bọc AuthProvider thật (vẽ tĩnh: hiệu ứng không chạy, không gọi mạng)
   const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const auth = JSON.stringify(path.join(SRC, 'contexts', 'AuthContext.jsx'));
   const kq = esbuild.buildSync({
     stdin: { contents: `import * as M from ${JSON.stringify(tep)}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react';
-      export const ve = (p) => renderToStaticMarkup(createElement(M[${JSON.stringify(ten)}], p));`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
+      ${bocAuth ? `import { AuthProvider } from ${auth};` : ''}
+      export const ve = (p) => renderToStaticMarkup(${bocAuth ? 'createElement(AuthProvider, null, ' : ''}createElement(M[${JSON.stringify(ten)}], p)${bocAuth ? ')' : ''});`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
     bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
     define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent', loader: { '.css': 'empty', '.png': 'dataurl' },
   });
@@ -373,7 +375,7 @@ async function main() {
   try { veCv = dung(path.join(SRC, 'pages', 'ManKhach', 'ManChonVoucher.jsx')); } catch (e) { k('D0 dựng ManChonVoucher', false, e.message.slice(0, 160)); }
   try { veCo = dung(path.join(SRC, 'pages', 'ManKhach', 'ManThu.jsx'), 'ManCamOn'); } catch (e) { k('D0b dựng ManCamOn', false, e.message.slice(0, 160)); }
   globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem: () => {}, removeItem: () => {} };   // api.js đọc lúc nạp (không gọi mạng khi vẽ tĩnh)
-  try { veCd = dung(path.join(SRC, 'pages', 'CaiDat', 'ManKhach.jsx')); } catch (e) { k('D0c dựng Cài đặt ManKhach', false, e.message.slice(0, 160)); }
+  try { veCd = dung(path.join(SRC, 'pages', 'CaiDat', 'ManKhach.jsx'), 'default', true); } catch (e) { k('D0c dựng Cài đặt ManKhach', false, e.message.slice(0, 160)); }
   const MON = [{ ten: 'Trà thử', so_luong: 1, thanh_tien: 42750 }];
   const CV = { mon: MON, tam_tinh: 42750, tong: 42750, giam: [], phi_giao: 0, the: [], so_chon: 0, toi_da: 2, cho_cham: true };
   const ND = { goi_y: [{ ten: 'Bánh hạt sen', gia: 25000, anh: '/anh/sen.jpg' }, { ten: 'Chè dưỡng nhan', gia: 30000, anh: null }], tieu_de_goi_y: 'Ăn kèm cho ngon?', thong_diep: 'Chúc bạn an lành' };
