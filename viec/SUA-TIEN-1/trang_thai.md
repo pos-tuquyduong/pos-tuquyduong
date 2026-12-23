@@ -77,3 +77,32 @@ a509444 GOP-MAIN: SUA-TIEN-1 ghép main bc43ad4f (KHOP-TIEN-1 đã gộp)
 bc43ad4 Merge pull request #259 from pos-tuquyduong/viec/KHOP-TIEN-1
 ```
 - KHOP-TIEN-1 đã gộp → đọc được `viec/KHOP-TIEN-1/ban_do_so_tien.md` và `cong_cu/khop/`.
+- Bổ sung kế hoạch Q4 (theo ly) + C1 + C5: `ke_hoach.md` mục "BỔ SUNG 23.12" (commit e949e6d) — chủ quán đã duyệt hành vi, làm tiếp không dừng.
+- Lệnh bị người gác chặn lượt này:
+  - `mcp__memory__memory_list` → [CC-LA] công cụ không trong danh sách cho phép (bỏ qua, không cần cho việc).
+  - Ghi `cong_cu/thu_SUATIEN1.js` (Write) → **[G5-NGOAIPV] ngoài phạm vi phiếu** — xem câu Q6 dưới.
+  - Chạy bản nháp bài thử ở thư mục nháp → [B-BIMAT-CHU] file chưa commit có cụm bí mật (biến JWT của bài thử) → luật skill: commit trước rồi chạy.
+    Bản nháp để tạm ở `viec/SUA-TIEN-1/thu_SUATIEN1_nhap.js` (thư mục việc, trong Phạm vi) cho tới khi Phạm vi sửa xong thì chuyển nguyên về `cong_cu/thu_SUATIEN1.js`.
+  - Một lệnh `cat >> trang_thai.md` có chữ tên biến bí mật trong lời ghi → [B-BIMAT-CHU]; viết lại không nhắc tên biến.
+
+## Câu hỏi (lượt làm tiếp 23.12)
+- **Q6 — Phạm vi phiếu bị người gác đọc sai, chặn phần lớn việc.** Người gác và cổng PR đọc mục `## Phạm vi` bằng `tu_chay/nguoi_gac.js:982-992`
+  (`phamViTuChu`): mỗi dòng gạch đầu chỉ lấy **chữ đầu tiên** (tới khoảng trắng). Phiếu ghi nhiều file trên một dòng, cách nhau dấu phẩy, nên chỉ nhận:
+  `viec/SUA-TIEN-1/**`, `server/utils/**`, `client/src/pages/Reports.jsx`. Bị chặn (dù phiếu có ghi): `server/routes/orders.js`, `server/routes/reports.js`,
+  `client/dist`, `HOP_DONG_API_KH.md`, `cong_cu/thu_SUATIEN1.js`, `cong_cu/thu_HOPDONG_KH.js`, `cong_cu/thu_GIOVANG1.js`, `cong_cu/thu_TANGTAY1.js`,
+  `cong_cu/thu_DIEMHESO2.js`, `cong_cu/thu_*.js` (dòng 2 còn lấy nhầm `server/utils/donThu.js,` có dấu phẩy — vô tác dụng, may là dòng 3 phủ).
+  Cổng PR (`tu_chay/cong.js:118` gọi cùng hàm) cũng sẽ báo ngoài phạm vi cho các file này.
+  **Đề xuất (chat sửa phiếu):** mỗi đường dẫn MỘT dòng gạch đầu, chú thích để sau khoảng trắng, ví dụ:
+  ```
+  - viec/SUA-TIEN-1/**
+  - server/utils/**  (chỉ khi gom về hàm chung — ghi rõ trong kế hoạch; donThu.js, doiSoat.js, donApp.js, uuDai.js nằm ở đây)
+  - server/routes/orders.js
+  - server/routes/reports.js
+  - client/src/pages/Reports.jsx  (cột báo cáo)
+  - client/dist/**  (build)
+  - HOP_DONG_API_KH.md
+  - cong_cu/thu_*.js  (bài mới thu_SUATIEN1.js + bài cũ phải đổi vì hành vi được duyệt đổi — LUAT §6.8: thu_HOPDONG_KH, thu_GIOVANG1, thu_TANGTAY1, thu_DIEMHESO2, thu_DIEMHESO3, thu_LOINHO1, thu_GIAO3, thu_NAP1, thu_KENH1a…)
+  ```
+  Trong lúc chờ, máy làm tiếp phần nằm trong Phạm vi người gác nhận (`server/utils/**`): Q4 + C1 (`uuDai.js`, `giaHang.js`), gom `tienDong`
+  (`diemThat.js`, `tienDaTra.js`), P1 (`donThu.js`, `doiSoat.js`), P3 (`donApp.js`), hàm chung quà cho C5 (`quaChaoMung.js`). Phần còn lại
+  (P2 `reports.js` + màn, P10 + C5 trong `orders.js`, hợp đồng App + `PHIEN_BAN`, bài thử chính thức + bài cũ, `client/dist`) chờ phiếu sửa.
