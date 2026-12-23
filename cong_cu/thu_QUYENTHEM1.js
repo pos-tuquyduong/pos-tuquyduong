@@ -678,6 +678,14 @@ async function main() {
     const nlt = lt.j.yeu_cau?.id ? await mot('SELECT trang_thai, nguoi_duyet_chon FROM pos_yeu_cau WHERE id = ?', [lt.j.yeu_cau.id]) : null;
     ca('G14 K5 quản lý làm thẳng Chỉnh ví bằng PIN duyệt (kèm nguoi_duyet lạ) → 200, đã duyệt ngay, nguoi_duyet_chon NULL',
       lt.status === 200 && nlt?.trang_thai === 'duyet' && nlt.nguoi_duyet_chon == null, [tt(lt), nlt]);
+    // vòng sửa 4 (soát vòng 3 nghi ngờ, phiếu luật 12 "người được chọn bị gỡ quyền trong lúc chờ → thẻ về chủ quán"): qa được chọn, chủ quán đổi Cài đặt về "Chỉ chủ quán"
+    const g15 = await vi('0912000105', { nguoi_duyet: 'qa' });
+    await db.run("UPDATE pos_viec_cai_dat SET ai_duyet = 'chu' WHERE loai = 'chinh_vi'");
+    const g15a = g15.j.yeu_cau?.id ? await goi('POST', `/api/pos/viec/yeu-cau/${g15.j.yeu_cau.id}/duyet`, await ve(id.qa), { pin_duyet: PIN_QA }) : { status: 0, j: {} };
+    const g15b = g15.j.yeu_cau?.id ? await goi('POST', `/api/pos/viec/yeu-cau/${g15.j.yeu_cau.id}/duyet`, await ve(id.chu), { pin: PIN_CHU }) : { status: 0, j: {} };
+    await db.run("UPDATE pos_viec_cai_dat SET ai_duyet = 'ql' WHERE loai = 'chinh_vi'");
+    ca('G15 người được chọn (qa) mất quyền duyệt khi đang chờ (Cài đặt về "Chỉ chủ quán") → qa 403 CAN_CHU_QUAN, chủ quán duyệt được 200',
+      g15.status === 200 && g15a.status === 403 && g15a.j.code === 'CAN_CHU_QUAN' && g15b.status === 200, [tt(g15), tt(g15a), tt(g15b)]);
     void luc;
   }
 
@@ -743,7 +751,7 @@ async function main() {
     const guiDuyet = ['client/src/components/xinDuyet.js', 'client/src/components/TangKhach.jsx', 'client/src/components/HopHuyDon.jsx', 'client/src/pages/Viec/HopDuyet.jsx'].map(doc);
     ca('I6 xin duyệt / làm thẳng của quản lý gửi pin_duyet, không còn gửi mat_khau (xinDuyet, Tặng, Huỷ đơn, hộp Cần duyệt)',
       /pin_duyet: pinDuyet/.test(xd) && guiDuyet.every((t) => /pin_duyet/.test(t) && !/mat_khau:/.test(t)), guiDuyet.map((t) => /mat_khau:/.test(t)));
-    ca('I7 hộp xin in gift card: chọn người duyệt (viecApi.nguoiDuyet), gửi nguoi_duyet', /viecApi\.nguoiDuyet\('in_gift'\)/.test(xin) && /nguoi_duyet/.test(api)
+    ca('I7 hộp xin in gift card: chọn người duyệt (phần chung useNguoiDuyet — vòng sửa 4), gửi nguoi_duyet', /useNguoiDuyet\('in_gift'\)/.test(xin) && /nguoi_duyet/.test(api)
       && /xinIn: \(giftId, lyDoMa, lyDo, nguoiDuyet\) =>/.test(api));
     // làm thẳng đi qua ghiTien → thân gửi lưu sessionStorage làm khoá chống trùng (vanTay): PIN duyệt KHÔNG được nằm trong đó (như pin / mat_khau)
     const vanTay = (api.match(/^const vanTay = [^\n]*/m) || [''])[0];
@@ -825,11 +833,79 @@ async function main() {
     ca('I15 HopGuiDuyet THẬT: hỏi danh sách đúng loại, mặc định người đầu (chủ quán), đổi sang qa → gửi "qa" rồi đóng', gd1?.hoi?.[0] === 'chinh_vi' && gd1.mac === 'chu'
       && gd1.so === 2 && JSON.stringify(gd1.gui) === '["qa"]' && gd1.dong === 1, [typeof HopGui === 'function' ? '' : HopGui, gd1]);
     ca('I15b HopGuiDuyet THẬT: chưa có ai duyệt được → không gửi, báo dưới ô, hộp vẫn mở', gd2?.gui === 0 && gd2.dong === 0 && !!gd2.loi, gd2);
-    const vk = doc('client/src/components/ViKhach.jsx'), gk = doc('client/src/components/GiftCardKhach.jsx');
-    ca('I16 nối (tĩnh): Chỉnh ví + Huỷ gift card của người phải xin mở HopGuiDuyet đúng loại, người chọn đi vào thân xin (nguoi_duyet)',
-      /<HopGuiDuyet loai="chinh_vi"/.test(vk) && /guiXin\('chinh_vi', \{ \.\.\.duVi\(\), nguoi_duyet: n \}/.test(vk)
-        && /<HopGuiDuyet loai="huy_gift"/.test(gk) && /guiXin\('huy_gift', \{ \.\.\.guiDuyet\.du, nguoi_duyet: n \}/.test(gk)
-        && !/guiXin\('huy_gift', du\)/.test(gk) && !/guiXin\('chinh_vi', duVi\(\)\)/.test(vk));
+    // vòng sửa 4 (soát vòng 3 lỗi 1, phiếu luật 12 "Chỉ một người còn quyền thì chọn sẵn, không hỏi"): một người → gửi thẳng, không vẽ ô chọn
+    let gd3 = null;
+    if (typeof HopGui === 'function') {
+      const m3 = await moGd([{ username: 'chu', ten: 'Chủ', role: 'owner' }]);
+      m3.cay(); await doiNhip();
+      gd3 = { gui: T.gui.slice(), dong: T.dong, chon: !!m3.theoNhan('Người duyệt') };
+    }
+    ca('I15c HopGuiDuyet THẬT: chỉ MỘT người duyệt được → gửi thẳng người đó, đóng hộp, không hỏi (không ô chọn)', JSON.stringify(gd3?.gui) === '["chu"]' && gd3.dong === 1
+      && !gd3.chon, gd3);
+    // vòng sửa 4 (soát vòng 3 lỗi 2): NỐI dựng THẬT — nhân viên (cách 'xin') bấm Điều chỉnh / Huỷ mã → hộp chọn người hiện → người chọn đi vào thân xin
+    const voXin = { './xinDuyet':'export const useCachLam = () => "xin"; export const lamBangMatKhau = async () => ({}); export const guiXin = async (l, du) => { globalThis.__QT.T.xin.push([l, du]); return {}; };',
+      'contexts/AuthContext': 'export const useAuth = () => ({ user: { role: "staff", username: "nvxin" }, hasPermission: (m) => m === "view_customer_balance" });',
+      'lucide-react': 'const k = () => null; export const X = k, Wallet = k, Scale = k, ScrollText = k, Gift = k, Printer = k, Ban = k;',
+      './HoiPin': 'export default function HoiPin() { return null; }', './HopXinIn': 'export default function HopXinIn() { return null; }',
+      './HopGuiDuyet': 'export default function HopGuiDuyet() { return null; }', './LoiO': 'export default function LoiO() { return null; }' };
+    const hopGui = (cay) => tim(cay, (e) => typeof e.type === 'function' && typeof e.props.gui === 'function' && 'loai' in e.props)[0];
+    const ViK = await thu(() => dungMan('client/src/components/ViKhach.jsx', { ...voChung, ...voXin,
+      'utils/api': 'export const walletsApi = {}; export const cauDaGhi = async () => "";', 'utils/ngayVN': 'export const hienNgayGio = () => "";',
+      'utils/hoaDon': 'export const dinhDangTien = (n) => String(n);' }));
+    let vx = null;
+    if (typeof ViK === 'function') {
+      Object.assign(T, { xin: [], bao: [] });
+      const m = await chayMan(ViK, { khach: { phone: '0912000101', name: 'Khách thử', balance: 0 } });
+      const moOk = await m.bam(/^Điều chỉnh$/);
+      const o = (ph) => tim(m.cay(), (e) => e.type === 'input' && e.props.placeholder === ph)[0];
+      o('VD: 50000 hoặc -30000')?.props.onChange({ target: { value: '50000' } });
+      o('VD: Sửa lỗi nhập sai, bù trừ...')?.props.onChange({ target: { value: 'thử chọn người' } });
+      await m.gui();
+      const h = hopGui(m.cay());
+      if (h) { await h.props.gui('qa'); await doiNhip(); }
+      vx = { moOk, hop: h ? h.props.loai : null, xin: T.xin.slice() };
+    }
+    const dv = vx?.xin?.[0];
+    ca('I16a ViKhach THẬT: nhân viên phải xin bấm Điều chỉnh → gửi → hộp chọn người duyệt (loai chinh_vi) → chọn qa → guiXin("chinh_vi", { …ví, nguoi_duyet: "qa" })',
+      vx?.moOk === true && vx.hop === 'chinh_vi' && vx.xin.length === 1 && dv[0] === 'chinh_vi' && dv[1].nguoi_duyet === 'qa' && dv[1].amount === 50000
+        && dv[1].phone === '0912000101', [typeof ViK === 'function' ? '' : ViK, vx]);
+    const GiftK = await thu(() => dungMan('client/src/components/GiftCardKhach.jsx', { ...voChung, ...voXin,
+      'utils/api': 'export const giftCardApi = { cuaKhach: async () => ({ data: [{ id: 7, ma_the: "THU1234567890", trang_thai: "chua_nhap", in_lan_dau: 0, lan_in: 1, menh_gia: 100000 }] }) };',
+      './inGiftCard': 'export const inGiftCard = async () => 0; export const ngayVn = () => "";' }));
+    let gx = null;
+    if (typeof GiftK === 'function') {
+      Object.assign(T, { xin: [], bao: [] });
+      const cuWin = globalThis.window;
+      globalThis.window = { prompt: () => 'khách đổi ý' };
+      try {
+        const m = await chayMan(GiftK, { phone: '0912000101' });
+        m.cay(); await doiNhip();
+        const bamOk = await m.bam(/Huỷ mã/);
+        const h = hopGui(m.cay());
+        if (h) { await h.props.gui('qa'); await doiNhip(); }
+        gx = { bamOk, hop: h ? h.props.loai : null, xin: T.xin.slice() };
+      } finally { globalThis.window = cuWin; }
+    }
+    const dg = gx?.xin?.[0];
+    ca('I16b GiftCardKhach THẬT: nhân viên phải xin bấm Huỷ mã (lý do) → hộp chọn người duyệt (loai huy_gift) → chọn qa → guiXin("huy_gift", { gift_id, ly_do, nguoi_duyet: "qa" })',
+      gx?.bamOk === true && gx.hop === 'huy_gift' && gx.xin.length === 1 && dg[0] === 'huy_gift' && dg[1].gift_id === 7 && dg[1].ly_do === 'khách đổi ý'
+        && dg[1].nguoi_duyet === 'qa', [typeof GiftK === 'function' ? '' : GiftK, gx]);
+    // vòng sửa 4 (soát vòng 3 lỗi 4): hộp xin in dùng CHUNG phần chọn người — một người thì không hỏi (chữ "Gửi … duyệt"), hai người thì có ô chọn
+    const XinIn = await thu(() => dungMan('client/src/components/HopXinIn.jsx', { ...voChung,
+      'utils/api': 'export const viecApi = { nguoiDuyet: async () => ({ data: globalThis.__QT.T.ds }), xinIn: async (...a) => { globalThis.__QT.T.xinIn.push(a); return {}; } };' }));
+    let xi = null;
+    if (typeof XinIn === 'function') {
+      const moXi = async (ds) => { Object.assign(T, { ds, xinIn: [], bao: [], dong: 0 });
+        const m = await chayMan(XinIn, { the: { id: 9, ma_the: 'THU9999999999', lan_in: 1 }, xong: () => {}, dong: () => { T.dong++; } }); m.cay(); await doiNhip(); return m; };
+      const m1 = await moXi([{ username: 'chu', ten: 'Chủ', role: 'owner' }]);
+      const mot = { chon: !!m1.theoNhan('Người duyệt'), chu: /Gửi Chủ \(chủ quán\) duyệt/.test(chuCua(m1.cay())) };
+      await m1.gui();
+      mot.gui = T.xinIn.slice();
+      const m2 = await moXi([{ username: 'chu', ten: 'Chủ', role: 'owner' }, { username: 'qa', ten: 'Quản lý A', role: 'manager' }]);
+      xi = { mot, hai: !!m2.theoNhan('Người duyệt') };
+    }
+    ca('I18 HopXinIn THẬT (phần chọn người chung): một người → không ô chọn, ghi "Gửi Chủ (chủ quán) duyệt", gửi đúng người đó · hai người → có ô chọn',
+      xi?.mot?.chon === false && xi.mot.chu && JSON.stringify(xi.mot.gui?.[0]?.slice(-1)) === '["chu"]' && xi.hai === true, [typeof XinIn === 'function' ? '' : XinIn, xi]);
     ca('I17 màn ★ (tĩnh): tài khoản quản lý đang TẮT — công tắc chưa bật bị khoá (máy chủ trả TK_DANG_TAT), công tắc đang bật vẫn THU được',
       /disabled=\{dang \|\| \(!Number\(sua\.is_active\) && !co\.includes\(q\.ma\)\)\}/.test(st));
   }
