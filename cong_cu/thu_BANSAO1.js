@@ -165,7 +165,7 @@ function anToan() {
   const r4 = nut([CH, '--khong-co-co-nay']);
   k('A4 đối số lạ → thoát 3, in cách chạy', r4.status === 3 && /Cách chạy/.test(r4.stdout), `thoát ${r4.status} · ${r4.stdout}`.slice(0, 300));
   const tep = fs.existsSync(BS) ? fs.readdirSync(BS, { recursive: true }).filter((f) => /\.(js|yml|md)$/.test(f)) : [];
-  const xau = tep.filter((f) => /\.env\b|dotenv|libsql:\/\/|turso\.io/.test(docTep(path.join(BS, f))));
+  const xau = tep.filter((f) => /(^|[^\w.])\.env\b|dotenv|libsql:\/\/|turso\.io/.test(docTep(path.join(BS, f))));   // tệp `.env` — không tính `process.env`
   k('A5 cong_cu/ban_sao/ không nhắc .env / dotenv / địa chỉ Turso', tep.length > 0 && !xau.length, xau.join(', ') || '(chưa có tệp)');
 }
 
@@ -190,8 +190,9 @@ function dungChung() {
   muc('[D] dùng chung bộ công cụ tự thử (Q4)');
   const r = nut(['-e', "const m=require('./cong_cu/tu_thu/chay.js');console.log(typeof m.taoBo, typeof m.datThuMucBaoCao, typeof m.laNoiBo, m.MAT_KHAU ? 'MK' : '-', m.PIN_CHU ? 'PIN' : '-', m.KHUNG && m.KHUNG.may_tinh ? 'KHUNG' : '-')"]);
   k('D1 tu_thu/chay.js export taoBo (+ datThuMucBaoCao, laNoiBo như cũ, MAT_KHAU, PIN_CHU, KHUNG)', /^function function function MK PIN KHUNG/.test(r.stdout.trim()), r.stdout + r.stderr);
-  const s = docTep(path.join(BS, 'chay.js'));
-  k('D2 chay.js dùng taoBo của tự thử, không chép bộ công cụ (không có hàm taoBo riêng)', /taoBo/.test(s) && !/function taoBo/.test(s));
+  const s = docTep(path.join(BS, 'dung.js'));
+  const moi = fs.existsSync(BS) ? fs.readdirSync(BS, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => docTep(path.join(BS, f))).join('\n') : '';
+  k('D2 dung.js dùng taoBo của tự thử, cong_cu/ban_sao/ không chép bộ công cụ (không có hàm taoBo riêng)', /require\('\.\.\/tu_thu\/chay\.js'\)/.test(s) && /taoBo\(/.test(s) && !/function taoBo/.test(moi));
 }
 
 (async () => {
