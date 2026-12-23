@@ -14,19 +14,31 @@ Mở phiên lần 2 (22.12.2026, `tiep`): nhánh `viec/CT-1b`, HEAD = FETCH_HEAD
 03820f6 CT-1b: ke hoach (cho duyet) — chia CT-1b1 / CT-1b2, 15 cho chua chot co de xuat, bang tinh huong loi
 ```
 
+Mở phiên lần 3 (23.12.2026, `tiep`): nhánh `viec/CT-1b`, HEAD = FETCH_HEAD = `9b2351a` (bằng nhau — hook mở phiên đã kéo 40d1a9e → 9b2351a).
+```
+9b2351a PHIEU: CT-1b — chủ quán duyệt phần thêm (CT9: P1–P5 đồng ý, P6 A — công tắc món làm trong CT-1b1); PHIEN_BAN theo main (66 → kế tiếp)
+eadad85 PHIEU: CT-1b — chủ quán chốt món 'Không cho vào các chương trình khuyến mãi khác' (NCT A, MT 2A); làm ở đâu chờ CT9 P6
+40d1a9e CT-1b: ke hoach bo sung muc 9 — khuon chung (kieu, anh, khong thoi han, kenh, 3 cong tac) cho duyet; Q1 doi theo ban duyet
+```
+
 ## Đang ở bước
-Bước 3 (lần 2) — phiếu 651bfaf dặn máy BỔ SUNG kế hoạch mục "Khuôn chung — phần thêm", **CHỈ phần thêm chờ duyệt**. Đã viết `ke_hoach.md` mục 9,
-đổi Q1 theo bản duyệt (mục 3.2 + dòng bảng lỗi). Commit, push, DỪNG. Chưa viết bài thử, chưa sửa code.
-Người gác chặn công cụ bộ nhớ (`mcp__memory__memory_list`, `[CC-LA]`) — không dùng, làm tiếp không cần.
+Bước 3 xong (kế hoạch mục 1–10 đã duyệt; mục 10 = công tắc món P6 A, phiếu cho làm luôn). **Dừng TRƯỚC bước 4** vì việc phiếu dặn "trước khi làm"
+không làm được (câu hỏi dưới). Chưa viết bài thử, chưa sửa code.
 
 ## Câu hỏi
-Chờ chủ quán duyệt PHẦN THÊM (`ke_hoach.md` mục 9; mục 1–8 đã duyệt, không hỏi lại). Năm đề xuất ở mục 9.6:
-- P1 chương trình cũ đang bật chưa có ảnh → chạy tiếp tới lần sửa kế tiếp (lần lưu đó phải có ảnh);
-- P2 "không thời hạn" = để trống ngày kết thúc (không thêm cột);
-- P3 "cho voucher tiền" chỉ gồm mã / voucher tiền giảm CẢ ĐƠN (không theo món);
-- P4 đơn chương trình bật cả hạng lẫn voucher thì luôn cộng dồn;
-- P5 % hạng của chương trình: mỗi hạng một ô 0–90 %, hạng chưa điền = 0 %.
-Ngân sách: CT-1b1 ≈ 1.200 dòng — chạm trần phiếu (mục 9.9).
+**Phiếu 9b2351a dặn: "Trước khi làm: ghép `origin/main` mới nhất, dùng số PHIEN_BAN kế tiếp của main".** Máy KHÔNG làm được việc này trong luật:
+- `git fetch origin main` → người gác chặn: `[GIT-KEO] kéo nhánh chỉ đúng hai dạng: git fetch [-q] origin viec/<MÃ> và git pull --no-rebase --ff-only [-q] origin viec/<MÃ> … (merge, rebase vẫn cấm)`.
+- Đọc main qua `gh api` → người gác chặn: `[B-CHUONGTRINH] chương trình không có trong danh sách cho phép … gh`.
+- `git merge` bị cấm ở `CLAUDE.md` §6 và luật tự động. Máy không lách.
+
+Vì sao không làm tiếp trên nền cũ (`9a7ff3a`): việc có bước nâng cấp **102** và đổi `HOP_DONG_API_KH.md`, `orders.js`, `uuDai.js`, `diemThat.js`… — main đã đi thêm
+(LOI-NHO-1, có thể SUA-TIEN-1); nếu main đã có bước 102 hoặc sửa cùng vùng, ~1.300 dòng làm trên nền cũ sẽ đụng nhau lúc gộp, mà máy không gộp được.
+**Đề xuất (bạn chỉ cần xác nhận một cách):** chat (hoặc bạn trên GitHub) ghép `main` vào nhánh `viec/CT-1b` — một commit gộp trên nhánh này — rồi gõ lại
+`/lam-viec CT-1b tiep`. Máy sẽ tự kéo bản đó (đúng dạng `git pull --ff-only` được phép), đọc số bước nâng cấp và `PHIEN_BAN` thật của main, và làm tiếp từ bước 4
+không hỏi gì thêm.
+
+## Câu hỏi lần 2 (đã trả lời 23.12 — 9b2351a)
+Chủ quán: "CT9: P1–P5 đồng ý, P6 A" — kế hoạch mục 9 duyệt; công tắc món làm trong CT-1b1 (kế hoạch mục 10).
 
 ## Câu hỏi lần 1 (đã trả lời 22.12 — 5b210f6)
 Chủ quán duyệt kế hoạch 03820f6: chia CT-1b1 / CT-1b2, Q1 đổi (topping miễn trong giá tối đa), Q2–Q15 đồng ý.

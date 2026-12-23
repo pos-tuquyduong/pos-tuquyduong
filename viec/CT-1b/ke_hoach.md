@@ -339,3 +339,31 @@ CT-1b1 ≈ **1.200 dòng** (code ~520 · bài thử ~620 · hợp đồng ~40 ·
 dời phần ảnh của form (nút tải ảnh) sang CT-1b2 — KHÔNG chọn, vì "bắt buộc có ảnh mới bật" thì form phải tải được ảnh, không thì chủ quán không bật được chương trình nào.
 Phạm vi file thêm (đều trong Phạm vi phiếu): `server/utils/anhThe.js`, `server/routes/kh/index.js`, `HOP_DONG_API_KH.md`, `cong_cu/thu_HOPDONG_KH.js`,
 `cong_cu/thu_GIOVANG1.js`, `cong_cu/thu_TANGTAY1.js`, `cong_cu/thu_DIEMHESO2.js`.
+
+---
+
+## 10. Công tắc món "Không cho vào các chương trình khuyến mãi khác" (P6 A — chủ quán duyệt 23.12, làm luôn trong CT-1b1, không chờ duyệt lại)
+
+Đã đọc trong lượt này (K1): `client/src/pages/Kho/SanPham.jsx:296–300` (công tắc "Đang bán" `kho-cong-tac`, `doi({ is_active })`), `server/kho/mon.js:71`
+(đọc `is_active` từ thân — `[0,1].includes(Number(..))`), `:116–120` (`ghiMon` — chỗ duy nhất ghi món đã có), `:163–165` (INSERT món mới), `:249` (danh sách
+trường của sửa loạt — KHÔNG thêm: công tắc chỉ ở form món, đúng Phạm vi "chỉ đúng chỗ công tắc").
+
+- **Cột:** `pos_products.khong_vao_ct INTEGER NOT NULL DEFAULT 0` — cùng bước 102 (một bước cho cả việc, chỉ THÊM). Mặc định 0 = mọi món như hôm nay.
+- **Máy chủ ghi:** `server/kho/mon.js` `kiemMon` — cạnh dòng 71: `if ('khong_vao_ct' in b) doi.khong_vao_ct = [0,1].includes(Number(b.khong_vao_ct)) ? Number(..) : null`
+  (null → `LOI_YEU_CAU` 400 qua dòng 72, như `is_active`); INSERT món mới (`:163`) nhận cột (thiếu = 0). Nhật ký sửa món: CHƯA ĐỌC cách `ghiMon` ghi nhật ký từng cột
+  (`:15` nạp `nhatKyCaiDat`, `:371` ghi nhật ký xoá) — đọc khi làm, cột mới đi cùng đường ghi nhật ký của `is_active`. Quyền: đúng quyền sửa món hiện có.
+- **Form:** `SanPham.jsx` — công tắc ngay DƯỚI "Đang bán", chữ đúng nguyên văn chủ quán: **"Không cho vào các chương trình khuyến mãi khác"** (dòng nhỏ: "Bật = món luôn
+  tính giá thường trong mọi chương trình"). ~6 dòng.
+- **Chương trình:** `tinhChuongTrinh` đọc `khong_vao_ct` từ món MÁY CHỦ tra (không từ thân đơn): món bật → giá dòng = giá thường (không miễn, không giảm X%; `gia_ct = unit`,
+  `ct_phan = 'thuong'`), không được làm "món đầu hợp lệ" (chọn món đó làm phần miễn → 400 `CT_MON_DAU_KHONG_HOP_LE` "Món này không áp dụng chương trình"). Topping
+  của món bật: theo món cha (giá thường). Giảm hạng nếu chương trình bật "Cộng giảm hạng" vẫn áp (phiếu: "giảm theo hạng vẫn áp như cũ"); Giờ vàng / đợt không đổi
+  (đơn chương trình vốn không áp — mục 3).
+- **Danh sách món được miễn** (form Cài đặt › Chương trình, chọn nhóm / món) và nút chọn món miễn ở quầy (CT-1b2): bỏ món bật. `/chuong-trinh/dang-chay` trả danh sách
+  mã món bị loại để màn quầy làm mờ (máy chủ vẫn chặn — màn hình chỉ hiển thị).
+- **Ca thử thêm** (`thu_CT1b.js`): Q1 món bật trong giỏ chương trình → giá thường, phần còn lại vẫn giảm X%; Q2 chọn món bật làm món miễn → `CT_MON_DAU_KHONG_HOP_LE`;
+  Q3 thân đơn tự khai `khong_vao_ct: 0` cho món bật → vẫn giá thường; Q4 bước 102 → mọi món cũ 0; Q5 lưu món: bật / tắt qua `/kho/mon` ghi đúng, giá trị lạ → 400;
+  Q6 đơn THƯỜNG có món bật: giá hạng / Giờ vàng / đợt không đổi (đối chứng — K5); Q7 món bật được nhóm được miễn liệt kê → vẫn không miễn.
+- **Đột biến:** `BV-CT-BO-KIEM-KHONG-VAO-CT` (tinhChuongTrinh bỏ kiểm cột) · `VS-CT-KHONG-VAO-CT-CHI-CHAN-MIEN` (chỉ chặn làm món miễn, vẫn giảm X%) ·
+  `VS-CT-KHONG-VAO-CT-DOC-THAN` (đọc cột từ thân đơn) · `BV-KHO-BO-GHI-KHONG-VAO-CT` (mon.js không ghi cột).
+- **Đơn thường không đổi:** cột chỉ đọc trong `tinhChuongTrinh`; không đụng `banGia`, Giờ vàng, đợt, hạng (Q6 khoá).
+- **Ngân sách:** +~110 dòng (code ~30 · ca thử ~80) → CT-1b1 ≈ 1.310 dòng, trong trần chủ quán cho phép ~1.350.
