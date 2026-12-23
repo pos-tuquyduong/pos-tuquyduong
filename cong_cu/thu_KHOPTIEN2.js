@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ═════════════════════════════════════════════════════════════════
- *  THỬ KHOP-TIEN-2a — DANH SÁCH TRẮNG của bộ kiểm khớp tiền (cong_cu/khop/danh_sach_trang.js): MỌI lá của câu trả lời ở MỌI nơi đọc phải được xếp —
+ *  THỬ KHOP-TIEN-2a — DANH SÁCH TRẮNG của bộ kiểm khớp tiền (bộ máy cong_cu/khop/danh_sach_trang.js + bảng bang_noi.js): MỌI lá của câu trả lời ở MỌI nơi đọc phải được xếp —
  *  so với trọng tài, hoặc "bỏ có chủ ý" với lý do có tên, hoặc "chờ đợt sau" (có số là hỏng). Trường chưa xếp → HỎNG, không còn xanh oan.
  * ═════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (gốc chưa có danh_sach_trang.js). Chạy ở GỐC kho POS:   node cong_cu/thu_KHOPTIEN2.js
@@ -12,7 +12,8 @@
  *  W6  hai trường cùng nghĩa so RIÊNG · W8 tập tên nơi = BẰNG danh sách viết tay · W9 số mong mới tính tay · W11 lý do bỏ lạ → NÉM
  *  W12 dòng "chưa xếp" đi trọn docNoi → tronNoi → soMong (in ✗ có nhãn lần đặt)
  *  W13 khoá vắng ở một phần tử mảng → phép tính ghép theo phần tử, không lệch dòng
- *  W15 số phép so / bắt buộc / có điều kiện của từng nơi viết tay — đổi một trường đang so sang bỏ / chờ, hay bắt buộc sang "?", thì đỏ
+ *  W15 số phép so / bắt buộc / có điều kiện của từng nơi viết tay — đổi một trường đang so sang bỏ / chờ, hay bắt buộc sang "?", thì đỏ;
+ *  W15b danh sách điều kiện "?x" viết tay — đổi "?x" sang "?y" thì đỏ
  *  W14 nơi phải có (trả lời chốt / tạo đơn thẳng / màn khách đang thu) xét theo cách trả bộ kiểm tự chọn, không theo câu trả lời đang canh
  *  W7  chạy thật 9 đơn (D10b vãng lai đợt, D02 vãng lai tiền thừa chờ mã bill, D03 lẻ vào ví + trả lại, D05, D09 Giờ vàng, D10 đợt, D25, D25b, D34) → 0 dòng chưa xếp / chưa khai báo / thiếu số / thiếu nơi / chờ có số / nhiều lá
  *  W10 cộng 1 vào TỪNG lá đang đọc của câu trả lời thô ghi lại ở W7 → số đọc ra phải đổi (lỗ "khai là đọc mà không so")
@@ -97,22 +98,22 @@ function tinh() {
   // W8 — tập tên nơi BẰNG danh sách viết tay (thiếu hay thừa một nơi đều hỏng)
   bang('W8 tập tên nơi của danh sách trắng = 29 tên viết tay', Object.keys(D.NOI).sort(), [...TEN_NOI].sort());
 
-  // W1 × 29 — trường giả ở mỗi nơi → đúng một dòng "Trường chưa xếp · <nơi>: <đường> (danh_sach_trang.js)"
+  // W1 × 29 — trường giả ở mỗi nơi → đúng một dòng "Trường chưa xếp · <nơi>: <đường> (bang_noi.js)"
   for (const ten of TEN_NOI) {
     const duong = DUONG_W1[ten] || 'x_moi';
     const r = D.quet(ten, JSON.parse(JSON.stringify(GIA_W1[ten])), NGU);
     bang(`W1 ${ten}: trường giả ${duong} → "Trường chưa xếp"`, r.hong.filter((h) => h.startsWith('Trường chưa xếp')),
-      [`Trường chưa xếp · ${ten}: ${duong} (danh_sach_trang.js)`]);
+      [`Trường chưa xếp · ${ten}: ${duong} (bang_noi.js)`]);
   }
   // W1b — trường giả trong phần tử mảng (mảng có trường phân biệt và không)
-  bang('W1b đơn đã ghi: items[].x_moi → chưa xếp', D.quet('đơn đã ghi', { items: [{ x_moi: 1 }] }, NGU).hong, ['Trường chưa xếp · đơn đã ghi: items[].x_moi (danh_sach_trang.js)']);
+  bang('W1b đơn đã ghi: items[].x_moi → chưa xếp', D.quet('đơn đã ghi', { items: [{ x_moi: 1 }] }, NGU).hong, ['Trường chưa xếp · đơn đã ghi: items[].x_moi (bang_noi.js)']);
   bang('W1b hoá đơn máy chủ: thanh_toan[loai=tien_mat].x_moi → chưa xếp',
     D.quet('hoá đơn máy chủ', { hoa_don: { thanh_toan: [{ loai: 'tien_mat', so_tien: 0, x_moi: 1 }] } }, NGU).hong,
-    ['Trường chưa xếp · hoá đơn máy chủ: hoa_don.thanh_toan[loai=tien_mat].x_moi (danh_sach_trang.js)']);
+    ['Trường chưa xếp · hoá đơn máy chủ: hoa_don.thanh_toan[loai=tien_mat].x_moi (bang_noi.js)']);
   bang('W1b tờ in quầy: tien[khoa=tong].x_moi → chưa xếp', D.quet('tờ in quầy', { tien: [{ khoa: 'tong', ten: 'TỔNG', tien: '1đ', dam: true, x_moi: 1 }] }, NGU).hong,
-    ['Trường chưa xếp · tờ in quầy: tien[khoa=tong].x_moi (danh_sach_trang.js)']);
+    ['Trường chưa xếp · tờ in quầy: tien[khoa=tong].x_moi (bang_noi.js)']);
   bang('W1b sổ điểm: history[don].x_moi (dòng của đơn đang xét) → chưa xếp', D.quet('sổ điểm', { history: [{ order_id: 7, points: 0, x_moi: 1 }] }, NGU).hong,
-    ['Trường chưa xếp · sổ điểm: history[don].x_moi (danh_sach_trang.js)']);
+    ['Trường chưa xếp · sổ điểm: history[don].x_moi (bang_noi.js)']);
 
   // W2 × 29 — gỡ một trường đang đọc khỏi bản sao bảng → trường đó thành "chưa xếp"
   for (const ten of TEN_NOI) {
@@ -121,7 +122,7 @@ function tinh() {
     const truoc = D.quet(ten, JSON.parse(JSON.stringify(tho)), NGU).hong.filter((h) => h.includes(duong));
     const go = D.goDuong(ten, duong);
     const sau = D.quet(ten, JSON.parse(JSON.stringify(tho)), NGU, go).hong;
-    ca(`W2 ${ten}: gỡ ${duong} khỏi bảng → "Trường chưa xếp"`, truoc.length === 0 && sau.includes(`Trường chưa xếp · ${ten}: ${duong} (danh_sach_trang.js)`),
+    ca(`W2 ${ten}: gỡ ${duong} khỏi bảng → "Trường chưa xếp"`, truoc.length === 0 && sau.includes(`Trường chưa xếp · ${ten}: ${duong} (bang_noi.js)`),
       `trước ${JSON.stringify(truoc)} · sau ${JSON.stringify(sau)}`);
   }
 
@@ -138,7 +139,7 @@ function tinh() {
   // W4 — loại thanh toán MỚI (không đổi tên loại cũ) → chưa xếp; loại đã có → không
   bang('W4 hoá đơn máy chủ: thanh_toan[loai=vi_moi] → "Trường chưa xếp"',
     D.quet('hoá đơn máy chủ', { hoa_don: { thanh_toan: [{ loai: 'tien_mat', so_tien: 10 }, { loai: 'vi_moi', so_tien: 0 }] } }, NGU).hong,
-    ['Trường chưa xếp · hoá đơn máy chủ: hoa_don.thanh_toan[loai=vi_moi].so_tien (danh_sach_trang.js)']);
+    ['Trường chưa xếp · hoá đơn máy chủ: hoa_don.thanh_toan[loai=vi_moi].so_tien (bang_noi.js)']);
 
   // W5 — chờ đợt sau: có số → hỏng; 0 / null → qua
   const w5 = (v) => D.quet('hoá đơn máy chủ', { hoa_don: { so_lan_in: v } }, NGU).hong;
@@ -168,7 +169,7 @@ function tinh() {
   const n12 = DN.tronNoi({ 'sổ ví': { tien_ve_vi: 0 } }, DN.docNoi('trả lời huỷ', { status: 200, success: true, message: 'x', hoan: { tai_khoan: 0, tien_mat: 0 }, x_moi: 1 }, {}));
   const h12 = S.soMong('W12 huỷ', n12, { tien_ve_vi: 0, hoan_tm: 0, hoan_ck: 0 }).hong;
   bang('W12 trường giả ở câu trả lời huỷ → soMong in ĐÚNG một dòng ✗ "Trường chưa xếp" có nhãn lần đặt', h12,
-    ['✗ W12 huỷ · Trường chưa xếp · trả lời huỷ: x_moi (danh_sach_trang.js)']);
+    ['✗ W12 huỷ · Trường chưa xếp · trả lời huỷ: x_moi (bang_noi.js)']);
 
   // W14 — nơi phải có xét theo ĐẦU VÀO bộ kiểm (cách trả tự chọn), không theo câu trả lời đang canh (soát lần 1: /chot bỏ `order` → bộ kiểm im)
   const noi14 = (kq) => Object.keys(DN.batBuoc({ tinh: {}, ...kq }, null)).filter((t) => /chốt|tạo đơn thẳng|màn khách đang thu/.test(t));
@@ -193,6 +194,14 @@ function tinh() {
   const dem15 = (t) => { const k = D.khai(t); return [k.length, k.filter((x) => !x.includes('?')).length, k.filter((x) => /\?./.test(x)).length]; };
   const lech15 = TEN_NOI.filter((t) => JSON.stringify(dem15(t)) !== JSON.stringify(SO_PHEP[t])).map((t) => `${t}: ${JSON.stringify(dem15(t))} ≠ ${JSON.stringify(SO_PHEP[t])}`);
   bang('W15 số phép so / bắt buộc / có điều kiện của từng nơi = số viết tay (đổi "đọc → bỏ" hay "bắt buộc → ?" phải có chủ ý)', lech15, []);
+  // W15b — điều kiện "?x" viết tay TỪNG lá (soát lần 3: đổi "diem?co_kh" → "diem?tra_tm" giữ nguyên ba số đếm — bỏ bắt buộc cho một nhóm đơn cũng là gỡ)
+  const DK15 = { 'giỏ quầy': ['diem?co_kh'], 'trả lời chốt': ['vi_sau_le?tien_le_vi'], 'trả lời tạo đơn thẳng': ['vi_sau_le?tien_le_vi'],
+    'màn khách cảm ơn': ['tien_mat_thu?tra_tm', 'chuyen_khoan?tra_ck'],
+    'hoá đơn máy chủ': ['thanh_toan?lam_tron', 'vi_sau_le?tien_le_vi', 'diem?co_kh', 'diem_truoc?co_kh', 'diem_co?co_kh'],
+    'tờ in quầy': ['vi_sau_le?tien_le_vi', 'diem?co_kh', 'diem_truoc?co_kh', 'diem_co?co_kh'], 'bill trong App': ['vi_sau_le?tien_le_vi'] };
+  const lech15b = TEN_NOI.filter((t) => JSON.stringify(D.khai(t).filter((x) => /\?./.test(x))) !== JSON.stringify(DK15[t] || []))
+    .map((t) => `${t}: ${JSON.stringify(D.khai(t).filter((x) => /\?./.test(x)))}`);
+  bang('W15b điều kiện "?x" của từng lá = danh sách viết tay (đổi điều kiện phải có chủ ý)', lech15b, []);
 
   // W9 — số mong mới, số tính TAY (không chép công thức)
   const tt = { tong: 45000, tam_tinh: 50000, giam_gv: 0, giam_dot: 0, giam_hang: 5000, giam_ma: 0, giam_voucher: 0, giam_ship: 0, giam_aha: 0, phi_khach: 0,
@@ -246,7 +255,9 @@ function chayThat() {
 }
 
 /** W10 — mỗi lá đang ĐỌC (đường xếp vào đại lượng, kể cả qua ham): cộng 1 (số), nhích mọi chữ số (chữ), null → 1 ⇒ số đọc ra ở nơi đó phải đổi.
- *  Một đường đạt khi ÍT NHẤT một lá của nó (trong 13 lần đặt) làm số đổi; đường đọc mà không lá nào làm đổi = hỏng (ham khai trường mà không dùng). */
+ *  Một đường đạt khi ÍT NHẤT một lá của nó (trong 13 lần đặt) làm số đổi; đường đọc mà không lá nào làm đổi = hỏng (ham khai trường mà không dùng).
+ *  GIỚI HẠN (soát lần 3): khoá theo (bảng, đường), KHÔNG theo từng ham — đường hai ham cùng đọc (cam_on.so_tien, mon[].tien, hoa_don.mon[].gia_goc,
+ *  don.hoa_don[loai=mon].phai, dòng tong của luatTien) thì một ham thôi đọc vẫn đạt nhờ ham kia; ham chết kiểu đó chỉ tầng nhanh bắt (CHƯA KIỂM ở BAI2). */
 function w10(thuMuc, tep) {
   const D = require(path.join(KHOP, 'danh_sach_trang.js'));
   const dung = new Map();   // "<bảng> <đường>" → đã thấy đổi chưa — bảng theo ĐỐI TƯỢNG (hai tên một bảng: luật là của bảng, đổi ở tên nào cũng là đổi)
