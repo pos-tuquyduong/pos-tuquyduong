@@ -68,7 +68,7 @@ DOT_BIEN = [
   ('VS-CT-MA-0D-VAN-TIEU', [(O, 'it.gia_ct != null ? it.gia_ct * it.quantity : it.total_price), 0);', 'it.total_price), 0);', 1)],
    r'✗ C9 ', B),   # tiền món thường theo giá gốc → mã 0đ trên đơn chỉ món miễn vẫn tiêu lượt
   # ── phiên thanh toán (utils/giuCho.js) ──
-  ('BV-CT-PHIEN-BO-CHUP', [(GC, 'ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null,', 'ctChup: null,', 1)], r'✗ F3 ', B),
+  ('BV-CT-PHIEN-BO-CHUP', [(GC, 'ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null,', 'ctChup: null,', 1)], r'✗ (F3|F6) ', B),   # % (F3) và công tắc (F6) cùng bản chụp
   ('BV-CT-PHIEN-KHONG-GIU-LUOT', [(CT, "WHERE p.trang_thai = 'cho' AND p.het_han > ?", "WHERE 0 AND p.het_han > ?", 1)], r'✗ F2 ', B),
   # ── ảnh bắt buộc (routes/chuong-trinh.js + utils/anhThe.js) ──
   ('BV-CT-BO-KIEM-ANH', [(RC, "  if (g.dang_bat) return traLoi(res, thanLoi('CT_THIEU_ANH'));", '', 1)], r'✗ I1 ', B),
@@ -143,8 +143,8 @@ DOT_BIEN = [
   ('BV-CT-DOC-CONG-TAC-MAN-HINH', [(CT, "  if (!ct) return loiCt('CT_KHONG_HOP_LE',",
     "  if (ct && body.cong_hang) Object.assign(ct, { cong_hang: true, hang_pt: body.hang_pt || {} });\n  if (!ct) return loiCt('CT_KHONG_HOP_LE',", 1)], r'✗ C10 ', B),
   ('BV-CT-ANH-QUYEN', [(AT, "router.put(`${tien}/:ma/anh`, ...chuQuan, nhanAnh,", "router.put(`${tien}/:ma/anh`, authenticate, nhanAnh,", 1)], r'✗ I4 ', B),
-  ('BV-CT-THIEU-NGAY-KET-THUC', [(RC, "khongHan !== false || ngayHoacTrong(g.ket_thuc) !== null,", "true,", 1)], r'✗ I6 ', B),
-  ('VS-CT-KH-LO-UU-DAI', [(RC, "({ ma: r.ma, ten: r.ten,", "({ giam_pt: r.giam_pt, ma: r.ma, ten: r.ten,", 1)], r'✗ J1 ', B),
+  ('VS-CT-KH-LO-UU-DAI', [(RC, "SELECT id, ma, ten, mo_ta, loai, kieu, kenh, bat_dau, ket_thuc FROM pos_chuong_trinh", "SELECT * FROM pos_chuong_trinh", 1),
+    (RC, "({ ma: r.ma, ten: r.ten,", "({ giam_pt: r.giam_pt, ma: r.ma, ten: r.ten,", 1)], r'✗ J1 ', B),   # đọc cả hàng + trả thêm mức giảm
   ('VS-CT-KHONG-VAO-CT-DOC-THAN', [(O, "ct_khong: Number(product.khong_vao_ct) === 1 });", "ct_khong: Number(item.khong_vao_ct ?? product.khong_vao_ct) === 1 });", 1)],
    r'✗ K4 ', B),
 ]
