@@ -7,7 +7,7 @@
  *   gv / dot: mức Giờ vàng / đợt cho TRỌNG TÀI (dựng thật trong truoc) · truoc(K, kh) → { ma, vouchers, tt: { ma, vouchers } } · sau(K) tắt lại
  *   hau(H) — thao tác SAU bán (huỷ, hoàn, đổi cách trả, nhận mã bill): H = { K, doc, kq, kh, tt, nhan, ngu } → { phep, hong }
  *   dac(K, doc, nhan) — đơn tự chạy trọn (hai người cùng bấm) → { phep, hong }
- *   Câu trả lời của thao tác quét bằng bảng của nó (danh_sach_trang.js — mọi lá phải xếp); số cộng dồn (báo cáo, ví, điểm) sau thao tác còn nhặt tay (2c).
+ *   Câu trả lời của thao tác quét bằng bảng của nó (bang_noi.js — mọi lá phải xếp); số cộng dồn (báo cáo, ví, điểm) sau thao tác còn nhặt tay (2c).
  */
 const { GIA, HANG, DAC_BIET, PER, PIN_CHU, HE_SO_MA_BILL } = require('./dung.js');
 const { tienHuy, diemThuKhiHoan, diemMaBill, tinhDon, tinhDonMem } = require('./trong_tai.js');
@@ -259,10 +259,11 @@ async function hai_lan_gui_app(K, doc, nhan) {
   const d = doi(truoc, await doc.chup(kh));
   const soDonApp = Number((await K.db.queryOne('SELECT COUNT(*) AS n FROM pos_don_app WHERE phone = ?', [kh.sdt])).n);
   const soDon = Number((await K.db.queryOne("SELECT COUNT(*) AS n FROM pos_orders WHERE customer_phone = ? AND status <> 'cancelled'", [kh.sdt])).n);
-  const hong = a.ma_don && b.ma_don && a.ma_don !== b.ma_don ? [`✗ ${nhan} · hai lần gửi ra HAI mã đơn ${a.ma_don} / ${b.ma_don}`] : [];
   // lần gửi thành đơn quét bằng bảng đặt đơn App; lần kia: bị chặn → bảng "bị từ chối", trả lại đúng đơn (200, cùng traDon — donApp.js) → nơi
-  // "đặt đơn App (gửi lại)": cùng bảng, cùng số mong, phải cùng mã đơn (soát lần 2)
+  // "đặt đơn App (gửi lại)": cùng bảng, cùng số mong, và PHẢI cùng mã đơn — vắng mã cũng HỎNG (soát lần 3: phép cũ `a.ma_don && b.ma_don` tha câu vắng)
   const [duoc, kia] = a.ma_don ? [a, b] : [b, a];
+  const hong = a.ma_don && b.ma_don && a.ma_don !== b.ma_don ? [`✗ ${nhan} · hai lần gửi ra HAI mã đơn ${a.ma_don} / ${b.ma_don}`]
+    : kia.status === 200 && kia.ma_don !== duoc.ma_don ? [`✗ ${nhan} · lần gửi lại trả 200 mà mã đơn ${kia.ma_don ?? '(vắng)'} ≠ ${duoc.ma_don}`] : [];
   const ngu = { co_kh: true, vi: truoc.vi, diem: truoc.diem, qua: truoc.qua, kha_dung: truoc.kha_dung, ma };
   const noi = tronNoi({ 'đơn App': { so_don: soDonApp }, 'sổ đơn': { so_don: soDon }, 'báo cáo ngày': { bc_tong: d.bc_tong } },
     [...docNoi('đặt đơn App', duoc, ngu), ...docNoi(kia.status === 200 ? 'đặt đơn App (gửi lại)' : 'trả lời bị từ chối', kia, ngu)]);
