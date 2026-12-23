@@ -27,6 +27,7 @@ LP, XN, XI, AP = 'client/src/components/loiPin.js', 'client/src/components/xinDu
 DOT_BIEN = [
   # ── vị từ chung (utils/quyenThem.js) ──
   ('VS-DUOC-LAM-MOI-MA', [(QT, "MA_HOP_LE.has(ma) && (user.quyen_them || []).includes(ma));", "MA_HOP_LE.has(ma) && (user.quyen_them || []).length > 0);", 1)], r'✗ D '),
+  ('BV-DUOC-LAM-CHU', [(QT, "const duocLam = (user, ma) => user?.role === 'owner' || (", "const duocLam = (user, ma) => (", 1)], r'✗ D qt_'),   # vế owner (soát vòng 1)
   ('BV-DUOC-LAM', [(QT, "(user?.role === 'manager' && MA_HOP_LE.has(ma)", "(false && MA_HOP_LE.has(ma)", 1)], r'✗ D '),
   ('VS-PIN-CHU-CHO-QUAN-LY', [(QT, "  if (user?.role === 'owner') return (await kiemPinChuQuan(pin)).loi || null;", "  if (true) return (await kiemPinChuQuan(pin)).loi || null;", 1)], r'✗ D-PIN '),
   ('BV-PIN-DUYET-DEM', [(QT, "if (luot.chan) return [429,", "if (false) return [429,", 1)], r'✗ C5 '),
@@ -53,6 +54,9 @@ DOT_BIEN = [
   ('BV-ROI-VAI-XOA-QT', [(US, "${doiVaiTro && vaiTroMoi !== 'manager' && cot.has('quyen_them') ? \", quyen_them = ''\" : ''}", "", 1)], r'✗ F'),
   # ── routes/auth.js · xacNhanDuyet ──
   ('BV-ME-QT', [(RA, "quyen_them: tenQuyenThem(req.user.quyen_them) },", "quyen_them: [] },", 1)], r'✗ B4 '),
+  # vòng sửa 1 (soát lỗi 1): ô MO_O tới quầy
+  ('BV-ME-MO-O', [(RA, "  ...Object.fromEntries(Object.entries(MO_O).filter(([, m]) => ma.includes(m)).map(([o]) => [o, true])),\n", "", 1)], r'✗ B4[bc] '),
+  ('VS-ME-MO-O-MOI-O', [(RA, "Object.entries(MO_O).filter(([, m]) => ma.includes(m))", "Object.entries(MO_O).filter(() => ma.length > 0)", 1)], r'✗ B4b '),
   ('BV-ME-QUYEN-MA', [(RA, "  ...Object.fromEntries(ma.map((m) => [m, true])),\n", "", 1)], r'✗ B[47] '),
   ('BV-XN-PIN-DUYET', [(XD, "return kiemPinDuyet(user?.id, body?.pin_duyet);",
                         "return (await require('./gioiHanMatKhau').soMatKhauNhanVien(user?.id, String(body?.mat_khau ?? ''))).loi || null;", 1)], r'✗ C[14] |✗ G7 '),
@@ -106,7 +110,7 @@ DOT_BIEN = [
   # ── sao lưu · bước 103 · danh sách ô ──
   ('BV-BACKUP-PIN', [(BK, "boCot: ['password', 'pin_duyet_bam'] }", "boCot: ['password'] }", 1)], r'✗ H3 '),
   ('BV-BACKUP-NHAT-KY', [(BK, "  { name: 'pos_quyen_them_nk', label: 'Nhật ký trao quyền thêm', key: 'id' },", "", 1)], r'✗ H3 '),
-  ('BV-BUOC-103-TAT', [(NC, "await tx.run(\"UPDATE pos_permissions SET allowed = 0 WHERE permission = 'manage_permissions' AND role <> 'owner'\");", "", 1)], r'✗ H2 '),
+  ('BV-BUOC-103-TAT', [(NC, "  if (await coBang('pos_permissions')) await tx.run(\"UPDATE pos_permissions SET allowed = 0 WHERE permission = 'manage_permissions' AND role <> 'owner'\");\n", "", 1)], r'✗ H2 '),
   ('BV-DS-QUYEN', [(DS, "  q('manage_users', 'Nhân viên & cài đặt',",
                     "  q('manage_permissions', 'Nhân viên & cài đặt', 'Xem \"Ai được làm gì\"', 'Quản lý › Ai được làm gì (lưu: chỉ chủ quán)', 0, 0),\n  q('manage_users', 'Nhân viên & cài đặt',", 1)], r'✗ E ô '),
   # ── màn hình ──
@@ -118,6 +122,12 @@ DOT_BIEN = [
   ('BV-XIN-GUI-PIN', [(XN, "pin_duyet: pinDuyet", "mat_khau: pinDuyet", 1)], r'✗ I6 '),
   ('BV-XIN-IN-CHON', [(XI, "viecApi.nguoiDuyet('in_gift')", "Promise.resolve({ data: [] })", 1)], r'✗ I7 '),
   ('BV-VAN-TAY-PIN', [(AP, " || k === 'pin_duyet' ? undefined : v));", " ? undefined : v));", 1)], r'✗ I8 '),
+  # vòng sửa 1 (soát lỗi 2): khôi phục ở cửa tự đòi PIN chủ quán — chỉ chủ quán, cờ + cổng + dựng yêu cầu CÙNG vị từ
+  ('BV-KP-CHI-CHU', [(NK, "(user?.role === 'owner' || !CUA_CHI_CHU_KHOI_PHUC.has(cua))", "true", 1)], r'✗ D-KP '),
+  ('VS-KP-CO-BO-CUA', [(NR, "nk.nguoiKhoiPhucDuoc(req.user, d.cua) && nk.khoiPhucDuoc(d)", "nk.nguoiKhoiPhucDuoc(req.user, 'x') && nk.khoiPhucDuoc(d)", 1)], r'✗ D-KP '),
+  ('BV-KP-DUNG-YC', [(NR, "    if (!nk.nguoiKhoiPhucDuoc(req.user, d.cua)) return", "    if (false) return", 1)], r'✗ D-KP '),
+  # vòng sửa 1 (soát lỗi 3): huỷ thẳng gift card chỉ chủ quán
+  ('BV-HUY-GIFT-CHI-CHU', [(GC, "router.post('/:id/huy', authenticate, chiChuHoac('chi_chu_quan', 'Chỉ chủ quán sửa gift card'),", "router.post('/:id/huy', authenticate, chiChuQuan,", 1)], r'✗ E huỷ thẳng'),
 ]
 BAI = 'thu_QUYENTHEM1.js'
 CHEP_TEP = ['cong_cu/' + BAI, 'kiem_tra_truoc_khi_giao.js', 'package.json']
