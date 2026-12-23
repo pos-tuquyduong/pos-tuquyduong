@@ -1,5 +1,7 @@
 // MANKHACH-2a — hàm thuần của thẻ Cài đặt › Màn khách (danh sách trang có ảnh / video). Máy chủ vẫn kiểm lại hết (utils/danhSachPhat.js);
 // đây chỉ để báo đỏ ngay dưới ô trước khi Lưu, và để Lưu KHÔNG làm rơi trường của ảnh / video (lamSach chép đủ trường theo từng loại).
+import { boDau } from '../QuanLy/menu.js';   // MANKHACH-3: tìm món không dấu — dùng lại hàm có sẵn
+
 const MA_VIDEO = /^(?!videoseries$)[A-Za-z0-9_-]{11}$/;   // 'videoseries' = chỗ giữ của danh sách phát YouTube, không phải mã một video
 const TEN_MIEN_YOUTUBE = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'];   // khớp thongTinMon.js (máy chủ)
 
@@ -43,3 +45,22 @@ const maAnh = (ds) => new Set(ds.filter((t) => t.loai === 'anh' && Number(t.ma) 
 
 /** Ảnh có trong danh sách ĐÃ LƯU (`truoc`) mà danh sách vừa lưu (`sau`) không còn → xoá khỏi kho cho đỡ rác. */
 export const maAnhBiXoa = (truoc, sau) => { const con = maAnh(sau); return [...maAnh(truoc)].filter((m) => !con.has(m)); };
+
+// MANKHACH-3 — gợi ý ăn kèm (lưu MÃ món unique_id; máy chủ kiểm lại ≤ GOI_Y_TOI_DA, không trùng — manKhach.kiemCaiDat). Phép thuần cho bảng chọn.
+export const GOI_Y_TOI_DA = 3;
+/** Thêm mã vào cuối; trùng / đã đủ → giữ nguyên. */
+export const themGoiY = (ds, ma) => (ds.includes(ma) || ds.length >= GOI_Y_TOI_DA ? ds : [...ds, ma]);
+export const boGoiY = (ds, ma) => ds.filter((x) => x !== ma);
+/** Đổi chỗ phần tử i với i + huong (−1 lên, 1 xuống); ra ngoài mép → giữ nguyên. */
+export function doiChoGoiY(ds, i, huong) {
+  const j = i + huong;
+  if (i < 0 || i >= ds.length || j < 0 || j >= ds.length) return ds;
+  const m = [...ds]; [m[i], m[j]] = [m[j], m[i]];
+  return m;
+}
+/** Món ĐANG BÁN (menu quầy GET /products — cùng luật máy chủ layMenu: sellable, topping chỉ khi có giá bán riêng) chưa chọn, khớp ô tìm (không dấu). */
+export function locMonChon(dsMon, tim, daChon) {
+  const q = boDau(tim);
+  return (dsMon || []).filter((p) => p.sellable && (!p.la_topping || p.gia_ban_rieng > 0) && !daChon.includes(p.unique_id) && boDau(p.name).includes(q))
+    .map((p) => ({ key: p.unique_id, ten: p.name, gia: p.la_topping ? p.gia_ban_rieng : p.price }));
+}
