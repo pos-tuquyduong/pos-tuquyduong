@@ -26,8 +26,9 @@ module.exports = {
         await t.moGio();
         await trang.getByRole('button', { name: 'Chuyển khoản' }).click();
         await trang.getByRole('button', { name: 'Hiện mã QR · 20.000đ' }).click();
+        await man.locator('.mk-qr-khung').waitFor();   // MANKHACH-3: giỏ đã hiện từ món đầu → chờ ĐÚNG màn QR rồi mới đọc số
         await man.locator('.mk-dong', { hasText: '1 × Lục Tân Khí' }).waitFor();
-        await t.choSo(man.locator('.mk-dong-tong .mk-tien'), 20000, 'Cần thanh toán trên màn khách');   // cả số, không chuỗi con
+        await t.choSo(man.locator('.mk-dong-tong', { hasText: 'Cần thanh toán' }).locator('.mk-tien'), 20000, 'Cần thanh toán trên màn khách');   // cả số, không chuỗi con
         t.bang(20000, await t.so('SELECT con_lai FROM pos_phien_thanh_toan WHERE noi_dung IS NOT NULL ORDER BY id DESC LIMIT 1'), 'còn lại của phiên QR máy chủ');
         t.chup = man;   // ảnh các bước này: màn khách
       });
