@@ -18,7 +18,7 @@ const aha = require('./ahamove');
 const { maViTriLenDau } = require('./maViTri');
 const soDiaChi = require('./soDiaChi');   // SO-DIA-CHI-1: báo phí từ một địa chỉ của sổ
 const { ghiHangHong } = require('../routes/damages');
-const { xacNhanNguoiDuyet } = require('./xacNhanDuyet');   // HUY-LIEN-2: "Huỷ — đã hoàn tiền ngoài máy" — chủ quán PIN, quản lý mật khẩu (hàm chung Cần duyệt)
+const { xacNhanNguoiDuyet } = require('./xacNhanDuyet');   // HUY-LIEN-2: "Huỷ — đã hoàn tiền ngoài máy" — chủ quán PIN, quản lý PIN duyệt (QUYEN-THEM-1; hàm chung Cần duyệt)
 const viecTinh = require('../viec/tinh');   // HUY-LIEN-2 B6: ai tự huỷ đơn giao khách chưa tài khoản = ai duyệt loại huy_hoan_ngoai_may (Cài đặt việc)
 const { laDonThu } = require('./danhDauThu');   // DON-THU-2: Đối soát giao — dòng riêng "Phí giao đơn thử"
 
@@ -439,7 +439,7 @@ async function ghiChuyenDon(tx, { orderId, giao, bp, now, ma = null, phienId = n
  *  → { cach: huy | chon_do_da_pha | huy_chuyen_truoc | xu_ly_su_co | hoan_ngoai_may, duoc (vai trò này làm được), chon_do (phải chọn đồ đã pha) }.
  *  hoan_ngoai_may — HUY-1 (Q8, 11.11): đơn giao KHÔNG có tài khoản khách đã trả tiền mặt / CK không hoàn vào ví được, két chỉ trả khách ĐẾN QUẦY;
  *  chủ quán 08.12: chỉ CHỦ QUÁN huỷ, ghi "đã hoàn tiền ngoài máy" (sổ pos_hoan_tien_mat, cột cach). B6 (10.12): `cd` = Cài đặt việc của loại
- *  huy_hoan_ngoai_may — "Quản lý hoặc chủ quán" thì quản lý cũng tự huỷ (xac_nhan mat_khau); người không tự huỷ được thì "Gửi chủ quán duyệt". */
+ *  huy_hoan_ngoai_may — "Quản lý hoặc chủ quán" thì quản lý cũng tự huỷ (xac_nhan pin_duyet — QUYEN-THEM-1); người không tự huỷ được thì "Gửi chủ quán duyệt". */
 const CD_HUY_MAC_DINH = viecTinh.LOAI.huy_hoan_ngoai_may.macDinh;
 const docCaiDatHuy = async (csdl) => (await require('../viec/duLieu').docCaiDat(csdl)).huy_hoan_ngoai_may;   // lười: viec/duLieu gọi lại route huỷ
 function cachHuyDon(order, c, user, cd = CD_HUY_MAC_DINH) {
@@ -475,7 +475,7 @@ async function kiemHuyDonGiao(tx, order, user, body) {
 }
 /** HUY-LIEN-2 (B2): route huỷ, TRƯỚC giao dịch (xác nhận ghi bộ đếm ngoài giao dịch), khi thân có hoan_ngoai_may: đọc đơn + cachHuyDon trước (lỗi kèm
  *  cach_huy để hộp tự sang nhánh) → vai trò tự huỷ được (B6: theo Cài đặt việc, mặc định chỉ chủ quán) → cách hợp lệ → đơn đúng nhánh (ngoài giao dịch —
- *  đơn không thuộc nhánh không tốn lượt) → chủ quán PIN / quản lý mật khẩu (xacNhanNguoiDuyet). null = qua (giao dịch kiểm lại bằng kiemHuyDonGiao). */
+ *  đơn không thuộc nhánh không tốn lượt) → chủ quán PIN / quản lý PIN duyệt (xacNhanNguoiDuyet). null = qua (giao dịch kiểm lại bằng kiemHuyDonGiao). */
 async function kiemHoanNgoaiMay(orderId, user, body) {
   const cd = await docCaiDatHuy({ query });
   const order = await queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);

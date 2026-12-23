@@ -590,6 +590,16 @@ async function main() {
     const bk = doc('server/routes/backup.js');
     ca('H3 sao lưu: pos_users boCot có password + pin_duyet_bam; pos_quyen_them_nk có trong BACKUP_TABLES',
       /name: 'pos_users'[^\n]*boCot: \['password', 'pin_duyet_bam'\]/.test(bk) && /name: 'pos_quyen_them_nk'/.test(bk));
+    // vòng sửa 1 (soát lỗi 7): sổ chỉ-thêm không bị khôi phục bằng tệp (DELETE rồi chép lại) · /backup/info không lộ cho người khác owner
+    const iK = bk.indexOf('const BANG_KHONG_KHOI_PHUC'), dsK = iK < 0 ? '' : bk.slice(iK, bk.indexOf('];', iK));
+    ca('H5 pos_quyen_them_nk nằm trong BANG_KHONG_KHOI_PHUC (tệp cũ không xoá / giả được nhật ký trao quyền)', /'pos_quyen_them_nk'/.test(dsK), iK);
+    await quyen('manager', 'export_data', 1);
+    const iQ = await goi('GET', '/api/pos/backup/info', await ve(id.qc));
+    const iC = await goi('GET', '/api/pos/backup/info', await ve(id.chu));
+    await quyen('manager', 'export_data', 0);
+    const coNk = (r) => JSON.stringify(r.j).includes('pos_quyen_them_nk');
+    ca('H6 /backup/info: quản lý có export_data → 200, KHÔNG có pos_quyen_them_nk · chủ quán → có', iQ.status === 200 && !coNk(iQ) && iC.status === 200 && coNk(iC),
+      [tt(iQ), coNk(iQ), tt(iC), coNk(iC)]);
   }
 
   // ═══ I — màn hình (đọc tĩnh) ═══

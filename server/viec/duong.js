@@ -89,7 +89,7 @@ const theoLam = (req) => {
   const { pin_duyet: _pd, pin: _pin, ma_gui: ma, ...than } = req.body;
   return { ma, duong: 'viec/yeu-cau', nguoi: req.user.username, than };
 };
-// TANG-TAY-1: quản lý làm thẳng (mật khẩu) cần ô "Tặng điểm / voucher tay" — kiểm TRƯỚC mật khẩu (không tốn lượt gõ); xinViec kiểm lại cùng vị từ.
+// TANG-TAY-1: quản lý làm thẳng (PIN duyệt — QUYEN-THEM-1) cần ô "Tặng điểm / voucher tay" — kiểm TRƯỚC PIN duyệt (không tốn lượt gõ); xinViec kiểm lại cùng vị từ.
 // Lệnh đã ghi (gửi lại cùng mã sau mất mạng) đi thẳng vào route để trả kết quả lần đầu — CHONG-TRUNG-1: tra mã TRƯỚC mọi phép kiểm, kể cả quyền.
 const QUYEN_TANG = checkPermission('tang_tay');
 router.post('/yeu-cau', async (req, res, next) => {
