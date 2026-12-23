@@ -80,3 +80,35 @@ và 5 chỗ chưa phân loại. Mình đã đọc lại từng chỗ, nhận h�
   `server/routes/kh/**` trong diff) · Hộ kinh doanh "đổi tay" vẫn PIN chủ quán · khoá sao lưu, đồng ý App, cài đặt kho vẫn chỉ chủ quán (mục 7 / Q6).
 - Luật 12 "người được chọn bị gỡ quyền → thẻ về chủ quán": `CHON` (server/viec/duLieu.js:27) có vế `? = 'owner'` → chủ quán luôn thấy mọi thẻ (giữ như hoàn tiền).
 - Nhánh song song (§9.3): người gác chặn `git ls-remote` / `gh` → CHƯA rà. Bước 103 (102 để dành CT-1b theo kế hoạch) có thể trùng việc khác → chat xếp số khi gộp.
+### Bước 5–6 — sửa code + kiểm
+- Code: 8daca52 (lõi máy chủ) · cb6f3a7 (15 cổng) · 8a9815e (34 file màn hình) · 0418ea6 (dist) · fbd94f6 (sửa sau bộ kiểm: chú thích nuốt
+  `duoc_sua`/`sdt_quan` ở thong_bao/duong.js — lỗi THẬT do mình gây, bộ kiểm bắt; bước 103 chịu kho chưa có bảng; ★ → icon Star; lời TU_LAM_DUOC) ·
+  980425a (nhật ký riêng ghi cả đặt / đặt lại PIN duyệt — `ghiNkQuyenThem`, KHÔNG ghi Nhật ký Cài đặt vì quản lý có `xem_nhat_ky_cai_dat` đọc được sổ đó).
+- Bài cũ đổi theo hành vi chủ quán ĐÃ DUYỆT (LUAT §6.7–6.9 — bản gốc mỗi bài chạy trên code mới ĐỎ → bài sửa thường, có dòng `SỐ CA` trong `bang_chung_do.txt`):
+  NHATKYCAIDAT1, GIAODIEN2, GONMENU2, DANHGIA1, ANHO2, NDAPI1, QUYENRA1, KHOSUALOAT1, BAOMATPOS1 (A4.7 danh sách trắng + `quyen_them`), BAOMATPOS3
+  (M1 đọc bằng chủ quán + M1b luật 9), DANGNHAP2 (H1 danh sách trắng), HOANTIEN2, LAMLAI1, HUYLIEN2 (+E9g2), CANDUYET2, TANGTAY1, BAO1b (PIN duyệt thay mật
+  khẩu — luật 8), BANTHU1 (T24 ẩn hẳn + T24c), LAMMOI1 (B0b), NHUCAU1 (U5), TRAMGON1 / TRAMHOC2 (Q1) — năm bài sau sập vì bản giả `useAuth` / `utils/api`
+  thiếu hàm mới, thêm một ca đỏ trên gốc mỗi bài.
+- Kho nông (BH2, SAOLUUDEM1, NDAPI1 A2 đỏ vì thiếu lịch sử) → `git fetch -q --unshallow origin viec/QUYEN-THEM-1` (bước 1.3 cho phép), hết đỏ — không phải lỗi mã.
+
+### Chỗ vá → đột biến (`viec/QUYEN-THEM-1/dot_bien.py`, 75 đột biến, mỗi cái một dòng tên)
+| Chỗ vá | Đột biến |
+|---|---|
+| `server/utils/quyenThem.js` duocLam / xacNhanPin / PIN duyệt | VS-DUOC-LAM-MOI-MA · BV-DUOC-LAM · VS-PIN-CHU-CHO-QUAN-LY · BV-PIN-DUYET-DEM · BV-PIN-DUYET-CHUA-DAT · VS-DAT-PIN-GHI-DE · BV-MAU-PIN · VS-DAT-PIN-BO-MAT-KHAU |
+| `server/middleware/auth.js` + `server/routes/auth.js` | BV-MO-O · VS-MO-O-MOI-QUYEN · BV-REQ-USER-QT · BV-ME-QT · BV-ME-QUYEN-MA |
+| `server/routes/users.js` (luật 9, trao, PIN, permissions, nhật ký) | BV-LOC-USERS · VS-LOC-BO-MINH · BV-QT-CHI-CHU · BV-TRAO-CHI-CHU · VS-TRAO-CHO-NHAN-VIEN · VS-TRAO-GHI-DE · BV-NHAT-KY-TRAO · BV-NK-DAT-LAI-PIN · BV-NK-TU-DAT-PIN · BV-PERM-CHI-CHU · BV-DAT-LAI-CHI-CHU · BV-ROI-VAI-XOA-QT |
+| `server/utils/xacNhanDuyet.js` | BV-XN-PIN-DUYET |
+| cổng settings (14 khoá) | BV-ST-TBKM · BV-ST-TANG · VS-ST-XOA-TK-NHAM · BV-ST-BKK · VS-ST-HOA-DON-NHAM · BV-ST-DOI-QUA · BV-ST-THE-VI · BV-ST-SO-NGAY · BV-ST-DANH-GIA · BV-ST-QUA-CHAO · BV-ST-GIOI-THIEU |
+| in / gói nạp / gift / hộ / kênh / việc | BV-IN · VS-IN-NHAM-MA · VS-IN-PIN-CHU · BV-GOI-NAP · BV-GIFT · BV-GIFT-IN · BV-HO · VS-HO-PIN-CHU · BV-KENH · VS-KENH-PIN-CHU · BV-CAI-DAT-VIEC · VS-CAI-DAT-VIEC-PIN-CHU |
+| nhật ký / đợt giảm / xoá TK / thông báo / hoàn / làm lại | BV-NK-KHOI-PHUC · BV-NK-DUNG · BV-DOT-GIAM · BV-DA-XOA · BV-TB-GUI-THU · VS-TB-CO-VAI · BV-KHOI-TAO-TRUONG · BV-HOAN · BV-LOI-TU-LAM · BV-LAM-LAI |
+| luật 12 xin duyệt đích danh | BV-CHON-NGUOI-DUYET · VS-CHON-SAI-KHONG-CHAN · BV-NGUOI-DUYET-CUA · BV-XIN-IN-CHON |
+| sao lưu + bước 103 + danh sách quyền | BV-BACKUP-PIN · BV-BACKUP-NHAT-KY · BV-BUOC-103-TAT · BV-BUOC-103-THIEU-BANG · BV-DS-QUYEN |
+| màn hình (Settings / QuanLy / menu / HoiPin / xinDuyet / api) | BV-KHOI-CHU · BV-NHAN-SO-QUYEN · BV-DONG-NHO · BV-MENU-PERM · BV-LOI-PIN-DUYET · BV-XIN-GUI-PIN · BV-VAN-TAY-PIN |
+
+### Người gác chặn (đọc `.tu_chay_nhat_ky.jsonl` — làm theo hướng dẫn, không lách)
+- CC-LA: công cụ trí nhớ (memory_list) — bỏ qua, làm tiếp không cần trí nhớ.
+- B-BIMAT-CHU: chạy bài thử có cụm SECRET khi chưa commit → commit trước rồi chạy (đúng luật skill).
+- B-PHANTICH: lệnh ghép (`for`, `{…}`, `$()`, `$(( ))`, script + `&&` sau) → tách lệnh; script đứng một mình.
+- SED-I: `sed -i` → sửa bằng Edit / script Python trong nháp.
+- B-DICHCHU, B-CHUONGTRINH, B-CD-VITRI, B-TENCHU: lệnh sai dạng lúc đầu lượt → viết lại đúng dạng.
+- `git ls-remote` / `gh` bị chặn → mục §9.3 (nhánh song song) CHƯA rà.

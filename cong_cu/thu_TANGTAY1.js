@@ -48,9 +48,10 @@ async function main() {
   const cu = docSrc('pages', 'Customers.jsx'), tk = docSrc('components', 'TangKhach.jsx'), ds = docSrc('components', 'DoiSoat.jsx'), st = docSrc('pages', 'Settings.jsx');
   k('T1 (N1a) Customers.jsx: nút "Tặng" chỉ khi khách có hồ sơ + SĐT, mở <TangKhach', /\{kh\.id && kh\.phone && nutPanel\('tang', 'Tặng'\)\}/.test(cu)
     && /panel === 'tang' && kh\.id && kh\.phone && <TangKhach /.test(cu));
+  // QUYEN-THEM-1: làm thẳng của quản lý gửi PIN duyệt (pin_duyet), không còn mat_khau
   k('T2 (N1a) TangKhach.jsx: useCachLam(\'tang_tay\'); pin → PIN chủ quán, mat_khau → HoiPin matKhau, xin → guiXin; làm thẳng qua viecApi.lamThang; mẫu lọc bat; không fetch trần',
     /useCachLam\('tang_tay'\)/.test(tk) && /guiXin\('tang_tay'/.test(tk) && /viecApi\.lamThang\('tang_tay'/.test(tk) && /matKhau=\{cach === 'mat_khau'\}/.test(tk)
-    && /cach === 'pin' \? \{ pin: xacNhan \} : \{ pin_duyet: xacNhan \}/.test(tk)   // QUYEN-THEM-1: quản lý gửi PIN duyệt && /Number\(m\.bat\) === 1/.test(tk) && !/\bfetch\(/.test(tk)
+    && /cach === 'pin' \? \{ pin: xacNhan \} : \{ pin_duyet: xacNhan \}/.test(tk) && /Number\(m\.bat\) === 1/.test(tk) && !/\bfetch\(/.test(tk)
     && /Khách thấy: Quán tặng/.test(tk));
   k('T3 (N4d) DoiSoat.jsx: khối "Quán tặng" vẽ số lần · điểm · voucher + danh sách người làm / người duyệt / lý do', /t\?\.quan_tang\?\.so_lan > 0 && \(/.test(ds)
     && /Quán tặng/.test(ds) && /t\.quan_tang\.ds\.map\(/.test(ds) && /nguoi_duyet/.test(ds) && /ly_do/.test(ds));
