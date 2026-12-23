@@ -220,6 +220,7 @@ CHƯA KIỂM:   (1) số tiền trong chuỗi QR (bo 'mã / khoá') và số "c�
              (10) số cộng dồn sau bán (huỷ / hoàn / đổi cách) vẫn chọn tay — 2c; (11) trọng tài C1 / C5 / giảm hạng từng ly GIỮ như cũ → dòng P15 / P17 vẫn đỏ;
              (12) tầng đầy đủ chỉ một hạt (7, 500 đơn); (13) nhánh song song §9.3 không đọc được (người gác chặn ls-remote / gh);
              (14) 3 bài npm test cần git đủ lịch sử — đỏ ở kho nông; (15) so với origin/main không chạy được (người gác chặn fetch main) — so với 6a2063d^.
+             (16) cổng `cong.js chay`: lượt `npm test` trong cổng ra FAIL 4 (chạy riêng và lượt --day-du ra 3) — bài thứ tư không lặp lại, chưa biết bài nào.
 GIT:         (điền ở dưới sau commit cuối — xem dòng GIT cuối mục Vòng sửa 2)
 BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
 ```
@@ -451,3 +452,23 @@ Kết quả sau vòng sửa 2: `thu_KHOPTIEN2.js` **108 đạt · 0 hỏng** (S�
 BẮT 43 · SỐNG 0 · HỎNG 0 · LẠC 0** (đối chứng BAI2 108/0, NHANH 170); hồi quy **103 đột biến KHOP-TIEN-1 BẮT 102 · SỐNG 0 · HỎNG 0 · LẠC 0 · chiều ngược ĐÚNG 1 (đối chứng BAI1 106/0, NHANH 170, DAY 1074)**.
 `npm test -- --day-du` (bản cuối): **PASS 250 · FAIL 3 · CẢNH BÁO 2** — đúng ba bài cần lịch sử git đầy đủ như vòng 0 (`thu_BH2.js`, `thu_SAOLUUDEM1.js`,
 `thu_NDAPI1.js` — kho mây nông); `thu_KHOPTIEN1.js` ✓, `thu_KHOPTIEN2.js` ✓. `git diff 6a2063d^ HEAD -- server/ client/ tu_chay/ cong_cu/gia_lap/` rỗng.
+
+## Cổng (bước 11.4) — `node tu_chay/cong.js chay . 6a2063d^ HEAD viec/KHOP-TIEN-2` trên HEAD faa2fd2, cây sạch
+Kết quả: **CỔNG ĐỎ** — nguyên các dòng ✗ / cảnh báo:
+```
+· CẢNH BÁO A16: `cong_cu/thu_KHOPTIEN2.js` chạy trên gốc in 1 ca ≠ 108 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên
+✗ [A13] `npm test` đỏ:
+  ĐẾM (không đoán):  PASS 243  ·  FAIL 4  ·  CẢNH BÁO 2
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+  ✓ bài chạy thật cong_cu/thu_KHOPTIEN1.js xanh (3.9 s)
+  ✓ bài chạy thật cong_cu/thu_KHOPTIEN2.js xanh (3.0 s)
+  ĐẾM (không đoán):  PASS 250  ·  FAIL 3  ·  CẢNH BÁO 2
+✗ CỔNG ĐỎ (CHẠY) — 2 lý do
+```
+- A11 / A12 / A16 / A17 / A18 / A19 / A20 / Phạm vi: không dòng ✗ nào. A16 chỉ cảnh báo: bài dừng sớm trên gốc ("chưa có danh_sach_trang.js") — đúng loại "bỏ qua".
+- A13 `--day-du`: FAIL 3 = đúng ba bài cần lịch sử git đầy đủ (`thu_BH2.js`, `thu_SAOLUUDEM1.js`, `thu_NDAPI1.js`). Kho mây nông nên ba bài này đỏ ở mọi nhánh
+  chạy ở đây; cổng PR chạy trên kho đủ lịch sử.
+- A13 `npm test` trong cổng ra FAIL **4**: cổng chỉ in đuôi kết quả nên không thấy bài thứ tư. Cổng chạy `npm ci` ngay trước lượt này. Mình chạy lại
+  `npm test` riêng ngay sau trên cùng HEAD, cây sạch → **PASS 244 · FAIL 3**, đúng ba bài nông như trên. Lượt `--day-du` của chính cổng, chạy sau (gồm mọi
+  bài của `npm test`), cũng chỉ FAIL 3. → bài thứ tư không lặp lại được; **CHƯA KIỂM** bài nào (nghi một bài nhạy thời gian chạy ngay sau `npm ci`) — K3:
+  không đếm là sạch, ghi để chat soát xem ở cổng PR.
