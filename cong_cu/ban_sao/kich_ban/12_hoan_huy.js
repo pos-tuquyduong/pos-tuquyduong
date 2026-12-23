@@ -3,9 +3,8 @@
  *  diemThuKhiHoan) — ví, điểm, báo cáo ngày, hoàn trả. Làm lại ly: tiền / điểm / báo cáo KHÔNG đổi, máy chủ ghi một lượt làm lại.
  *  BỎ QUA có lý do: đổi cách trả sau bán và hoàn tác 5 giây — màn quầy chưa có nút (`grep "doi-cach-tra\|Hoàn tác" client/src` 23.12 chỉ ra
  *  Settings / css); cửa API đổi cách trả đã được khop D35 thử. */
-const { banDon } = require('../quay.js');
+const { banDon, soMong } = require('../quay.js');
 const { tienHuy, diemThuKhiHoan } = require('../../khop/trong_tai.js');
-const { soMong } = require('../../khop/so.js');
 
 const HUY = [
   { ma: 'H1', ten: 'khách có tài khoản, trừ tài khoản + tiền mặt lẻ vào ví → huỷ: mọi tiền đã trả vào tài khoản, thu điểm', khach: { vi: 30000 },

@@ -1,8 +1,8 @@
 /** Giờ vàng đổi khi giỏ đang mở: V1 giỏ mở lúc chưa có Giờ vàng → chủ quán bật → thu; V2 giỏ mở lúc đang Giờ vàng → chủ quán tắt → thu.
  *  Luật: quầy bấm thu theo số cũ → máy chủ từ chối, chưa ghi đơn, màn báo "Giá … vừa thay đổi"; giỏ tính lại → thu lại → màn và đơn máy chủ
  *  cùng số của giá mới. Số giỏ lúc mở so trọng tài của giá lúc mở. App: báo giá → Giờ vàng đổi → đặt với tổng cũ → máy chủ từ chối 409 GIA_DA_DOI, báo giá lại rồi đặt được. */
-const { soKhac, docSo } = require('../quay.js');
-const { soMong, mong } = require('../../khop/so.js');
+const { soKhac, docSo, soMong } = require('../quay.js');
+const { mong } = require('../../khop/so.js');
 const { datApp } = require('../../khop/dat.js');
 
 const GV = { A: { pt: 20 } };

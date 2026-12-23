@@ -9,7 +9,8 @@ const { dung, PER, PIN } = require('../khop/dung.js');
 const { taoDoc } = require('../khop/doc_noi.js');
 const { tinhDon } = require('../khop/trong_tai.js');
 const { dongTrongTai, traTrongTai } = require('../khop/don_co_dinh.js');
-const { soDon, soMong, mong } = require('../khop/so.js');
+const { soDon, mong } = require('../khop/so.js');
+const { soMong } = require('./quay.js');   // soMong có kiểm khoá lạ (khop bỏ qua im lặng)
 const { MAT_KHAU, taoBo } = require('../tu_thu/chay.js');
 
 async function dungBanSao() {

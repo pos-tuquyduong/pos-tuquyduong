@@ -4,6 +4,8 @@
  * Số trên màn đọc thành các "nơi": 'màn Bán hàng' (giỏ), 'màn thu tiền' (dòng Tiền mặt / làm tròn / trả lại / sẽ trừ tài khoản), 'màn kết thúc'.
  * Màn vẽ số lệch → dòng ✗ (bước vẫn đi tiếp, Tổng duyệt tô đỏ); thao tác hỏng (không thấy nút, máy chủ không ghi đơn) → bước hỏng, dừng kịch bản.
  */
+const so = require('../khop/so.js');
+
 const vnd = (n) => Number(n).toLocaleString('vi-VN') + 'đ';
 
 /** Chờ ô có SỐ (hết "Đang tính…") rồi đọc. Không có ô → undefined (bộ so báo "Thiếu số"). */
@@ -110,4 +112,11 @@ function soKhac(ten, noi, m, nhan = {}) {
   return { phep, hong };
 }
 
-module.exports = { banDon, docSo, vnd, soKhac };
+/** soMong của khop, nhưng khoá KHÔNG có trong bảng TEN → dòng ✗ (soMong gốc bỏ qua im lặng — K3). Bản sao chỉ gọi hàm này, không gọi thẳng khop. */
+function soMong(nhan, noi, m) {
+  const la = Object.entries(noi).flatMap(([n, v]) => Object.keys(v || {}).filter((k) => !so.TEN[k]).map((k) => `✗ ${nhan} · ${n}: số "${k}" ngoài bảng của trọng tài — dùng soKhac`));
+  const r = so.soMong(nhan, noi, m);
+  return { phep: r.phep, hong: [...la, ...r.hong] };
+}
+
+module.exports = { banDon, docSo, vnd, soKhac, soMong };

@@ -1,9 +1,8 @@
 /** Bán thứ KHÔNG phải ly trên màn Bán hàng: gói Nạp tiền (tài khoản nhận vao_tk), thẻ hạng Vàng (khách lên hạng), Gift card (máy chủ phát một mã
  *  đúng mệnh giá); rồi một bill vãng lai tròn lên → khách mới nhập mã bill qua cửa App `/api/kh/nhap-ma-bill` (điểm × hệ số + tiền thừa vào tài khoản).
  *  Gói / mệnh giá / giá thẻ: bản sao TỰ cài qua đúng cửa chủ quán dùng (+ PIN). Số mong: số tự cài và trọng tài (`diemMaBill`) — không lấy số máy chủ trả. */
-const { banDon, docSo, soKhac } = require('../quay.js');
+const { banDon, docSo, soKhac, soMong } = require('../quay.js');
 const { diemMaBill } = require('../../khop/trong_tai.js');
-const { soMong } = require('../../khop/so.js');
 const { HE_SO_MA_BILL } = require('../../khop/dung.js');
 
 const NAP = { ten: 'Nạp bản sao 200k', khach_tra: 200000, vao_tk: 220000 };

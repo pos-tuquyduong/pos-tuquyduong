@@ -212,6 +212,14 @@ function soNgoaiBang() {
   k('S5 không có số nào để so → dòng ✗', r5.phep === 0 && r5.hong.length === 1 && /không có số nào để so/.test(r5.hong[0]), JSON.stringify(r5));
   const r6 = soKhac('X', { 'trả lời': { code: 'GIA_DOI' } }, { code: 'GIA_DA_DOI' });
   k('S6 mã lỗi khác chữ → dòng ✗', r6.hong.length === 1, JSON.stringify(r6));
+  const { soMong } = require(path.join(BS, 'quay.js'));
+  const r7 = soMong('X', { 'sổ': { tong: 1000, so_the: 1 } }, { tong: 1000, so_the: 2 });
+  k('S7 soMong của bản sao: khoá ngoài bảng khop → dòng ✗ (khop bỏ qua im lặng)', r7.hong.length === 1 && /số "so_the" ngoài bảng/.test(r7.hong[0]), JSON.stringify(r7));
+  const r8 = soMong('X', { 'sổ': { tong: 1000 } }, { tong: 1000 });
+  k('S8 soMong của bản sao: khoá trong bảng, khớp → không dòng ✗', r8.phep === 1 && r8.hong.length === 0, JSON.stringify(r8));
+  const goc = fs.readdirSync(BS, { recursive: true }).filter((f) => f.endsWith('.js') && f !== 'quay.js')
+    .filter((f) => /\{[^}]*\bsoMong\b[^}]*\}\s*=\s*require\([^)]*khop\/so\.js/.test(docTep(path.join(BS, f))));
+  k('S9 trong cong_cu/ban_sao/ chỉ quay.js lấy soMong thẳng từ khop', goc.length === 0, goc.join(', '));
 }
 
 (async () => {
