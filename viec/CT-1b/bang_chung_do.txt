@@ -175,6 +175,20 @@ Sau đó thêm K7b (MT2 — chủ quán duyệt 23.12, phiếu d6f90f42: dòng c
   HEAD ded42500 (bài mới, form CHƯA sửa): ✗ K7b (MT2) dưới công tắc có dòng nhỏ đúng nguyên văn "Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường" … · TỔNG: 111 đạt · 1 hỏng · 112 ca
   ĐÃ VÁ (HEAD 960ae954): TỔNG: 112 đạt · 0 hỏng · 112 ca
 
+== Vòng sửa 3 (soát độc lập vòng 3 KHÔNG ĐẠT — thiếu khoá bài thử, code đúng) — thu_CT1b.js đổi → chạy lại GỐC + ĐÃ VÁ (cổng A16) ==
+Ca mới: B4b (topping chia lẻ 3 phần, số tay 22.499), E1b (SĐT viết lạ ở đơn GHI trước), D7b (I8 giữ 0đ ly miễn — 4 topping, đền 9.000), F7 / F7b (tắt / xoá
+chương trình lúc phiên chờ), F8 (phiên Sinh nhật qua nửa đêm), F9 (bấm In hai lần — cùng mã lượt bấm).
+GỐC (goc2, bài HEAD 4cb623d2 chép vào): `node cong_cu/thu_CT1b.js`
+  ✗ B4b topping chia lẻ: A + 3 phần topping → phần vượt 10.000 / 3 = 3.333 mỗi phần (xuống), tổng 9.999 + 12.500 = 22.499  — HTTP 200 · 70000 · "lỗi đọc"
+  ✗ D7b (I8 giữ 0đ ly miễn) … → I8 KHÔNG lệch ở đơn này  — HTTP 200 · 75000 · …
+  ✗ E1b đơn 1 viết " 0936 7xxxxx " qua, sổ lượt lưu SĐT chuẩn; đơn 2 viết liền → 400 CT_HET_LUOT  — HTTP 200 | HTTP 400 · Số tiền thanh toán (12.500đ) không khớp …
+  TỔNG: 5 đạt · 104 hỏng · 109 ca (F7, F7b, F8, F9 không in ở gốc — khối F dừng sớm; bằng chứng đỏ của bốn ca này là đột biến dưới)
+ĐÃ VÁ (HEAD 4cb623d2): TỔNG: 119 đạt · 0 hỏng · 119 ca
+Đột biến (đưa đúng lỗi người soát cài trở lại — mỗi cái đỏ đúng ca mới): VS-CT-TOPPING-LAM-TRON-LEN → B4b · VS-CT-NGAY-PHIEN-THEO-GIO-CHOT → F8 ·
+VS-CT-SO-LUOT-SDT-THO → E1b · VS-CT-TRONG-TAI-NULLIF-GIA-CT → D7b · VS-CT-CHOT-DOI-CT-CON-CHAY → F7 F7b · BV-CT-IN-HAI-LAN-BO-DUONG-NHANH → F9.
+D7b bản đầu (2 topping, đền 4.000 rồi 4.900) để VS-CT-TRONG-TAI-NULLIF-GIA-CT SỐNG: đơn 1 điểm → trần trừ điểm luôn 1 (bậc điểm che lỗi) → đổi số.
+Toàn bộ: `python3 viec/CT-1b/dot_bien.py` (HEAD 4cb623d2 + 474a4469): ĐỐI CHỨNG XANH · 119 đạt → TỔNG 94 đột biến · BẮT 94 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
 thu_gia_lap.js đổi (SO_KB 34 → 35, LUAT §6.7 — danh sách KB khoá bằng, thêm KB35 đơn chương trình):
 GỐC (goc2, bài HEAD chép vào): `node cong_cu/thu_gia_lap.js`
   ✗ thoát 0, dòng tổng đúng "Giả lập: 35 kịch bản · 22 bất biến · ĐẠT"  — thoát 0 · Giả lập: 34 kịch bản · 21 bất biến · ĐẠT
@@ -187,7 +201,7 @@ Giả lập có đột biến VS-CT-LUOT-DEM-HUY (đơn huỷ vẫn giữ lượ
 
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
 (23.12, sau commit code: chạy lại từng bài trên code đã vá — mọi số dưới đây đo thật, không ước)
-SỐ CA cong_cu/thu_CT1b.js: 112
+SỐ CA cong_cu/thu_CT1b.js: 119
 SỐ CA cong_cu/thu_LOINHO1.js: 46
 SỐ CA cong_cu/thu_TANGTAY1.js: 57
 SỐ CA cong_cu/thu_GIOVANG1.js: 67
