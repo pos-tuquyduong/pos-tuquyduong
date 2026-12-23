@@ -3,7 +3,7 @@
 <!-- Chat POS bàn 52 soạn 22.12.2026. Chủ quán (22.12 19:21): "khi thử hay tạo bản sao của cả 2 pos và kh để đưa ra tất cả các tình huống giả lập rồi chạy để đảm bảo hệ
      thống hoàn hảo khi chính thức ra mắt vì tôi sẽ không thể tự soát được tất cả các tình huống". 19:49: "BS: 1A 2A 3 đồng ý = hay làm thật cẩn thận và về sau nếu tôi muốn
      chạy lại thì làm thế nào?" → 1A chạy trên máy mây khi cần (không thêm Render) · 2A dữ liệu giả + dạng đơn cũ · 3 làm NGAY SAU KHOP-TIEN-1 (dùng lại trọng tài).
-     **CHƯA CHẠY** — chờ KHOP-TIEN-1 gộp (chat mở máy khi đó). Đụng tiền (đọc / kiểm tiền) → **CHỜ DUYỆT KẾ HOẠCH**. Model: **Opus**. -->
+     KHOP-TIEN-1 đã gộp 23.12 (PR #259) — chat mở máy. Đụng tiền (đọc / kiểm tiền) → **CHỜ DUYỆT KẾ HOẠCH**. Model: **Opus**. -->
 
 ## Mục tiêu (lời thường)
 Một lệnh (và một NÚT trên GitHub) dựng bản sao cả hệ thống trên máy tạm: POS thật + App KH bản thật (build từ kho `tuquyduong/APP-KH`) + ngân hàng giả + Ahamove giả +
@@ -43,8 +43,17 @@ so mọi con số với trọng tài của KHOP-TIEN-1, cuối cùng ra MỘT tr
 - .github/workflows/tong_duyet.yml (FILE MỚI, chỉ workflow_dispatch — chủ quán đồng ý "BS 1A"; không sửa `cong.yml`, không sửa `tu_chay/`)
 - package.json (CHỈ thêm devDependency Playwright nếu kho chưa có — ghi lý do; không thư viện khác)
 
+## Ngân sách
+Kế hoạch tự ước lượng; đề xuất chia đợt nếu > ~2.000 dòng (vd BAN-SAO-1a dựng + kịch bản quầy, 1b App + một ngày bán + nút GitHub).
+
 ## Đổi cấu trúc DB
 không
+
+## Thư viện mới
+Playwright (devDependency) CHỈ nếu kho chưa có — kế hoạch ghi lý do và cách cài trên máy GitHub.
+
+## Soát bảo mật
+có — workflow mới không có secret, chỉ `workflow_dispatch`, quyền `contents: read`; bản sao chỉ nghe `127.0.0.1`, không nối Turso / production, không đọc `.env`.
 
 ## Cấm
 - KHÔNG sửa `server/`, `client/src/`, `tu_chay/`, `cong.yml`, `cong_cu/gia_lap/` phần an toàn, `cong_cu/khop/` (chỉ require). KHÔNG đưa bản sao vào `npm test`.
