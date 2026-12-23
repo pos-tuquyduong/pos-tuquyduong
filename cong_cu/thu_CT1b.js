@@ -123,7 +123,7 @@ async function main() {
     const s = sdtMoi();
     await db.run('INSERT INTO pos_customers (phone, name) VALUES (?, ?)', [s, 'Khách CT ' + s]);
     await db.run(`INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, price_paid, order_id, purchased_at, expires_at)
-      VALUES (?, ?, 'Vàng thử CT', 100000, NULL, '2027-01-01T00:00:00', '2099-12-31T23:59:59')`, [s, VANG]);
+      VALUES (?, ?, 'Vàng thử CT', 100000, NULL, '2026-01-01T00:00:00', '2099-12-31T23:59:59')`, [s, VANG]);
     return s;
   };
   const tinh = (body) => goi('POST', '/pos/orders/tinh-thu', body);
@@ -297,7 +297,7 @@ async function main() {
     const c9 = await ban([mon(A)], theoCt(mo.id, { discount_code: 'CTTIEN5' }));
     k('C9 (P13) mã tiền trên đơn 0đ (chỉ món miễn) → mã không tiêu, đơn 0đ', c9.status === 200 && c9.order?.total === 0
       && await so("SELECT used_count FROM pos_discount_codes WHERE code = 'CTTIEN5'") === 1, `${moTa(c9)} · ${c9.order?.total}`);
-    const c10 = await tinh({ items: [mon(A), mon(B)], ...theoCt(hsg.id), customer_phone: vang, cong_hang: true, hang_pt: { [VANG]: 50 }, tich_diem: true, cho_voucher: true });
+    const c10 = await tinh({ items: [mon(A), mon(B)], ...theoCt(hsg.id), customer_phone: await khachVang(), cong_hang: true, hang_pt: { [VANG]: 50 }, tich_diem: true, cho_voucher: true });
     k('C10 (P14) màn hình tự khai công tắc / % hạng → bỏ qua, 12.500', c10.total === 12500, `${moTa(c10)} · ${c10.total}`);
   });
 
@@ -354,7 +354,7 @@ async function main() {
     k('F2 phiên đang chờ giữ lượt: đơn khác cùng SĐT → CT_HET_LUOT', chen.code === 'CT_HET_LUOT', moTa(chen));
     await goi('PUT', `/pos/chuong-trinh/${hsg.id}`, { giam_pt: 10 });
     const ch = p?.body?.phien ? await thu(async () => giuCho.chotPhien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p.body.phien.id]), 'tien_mat',
-      { khachDua: 12500, nguoi: chu.username })) : { loi: 'không phiên' };
+      { khachDua: 20000, nguoi: chu.username })) : { loi: 'không phiên' };
     await goi('PUT', `/pos/chuong-trinh/${hsg.id}`, { giam_pt: 50 });
     const o = ch?.body?.order;
     k('F3 chủ quán đổi 50 % → 10 % lúc phiên chờ → chốt vẫn 12.500 theo bản chụp (không 22.500)', o?.total === 12500, J(ch).slice(0, 240));
@@ -363,8 +363,9 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[G · NT5] Hoàn / đền theo số ĐÃ TRẢ từng dòng — món miễn 0đ');
   await chay('G', async () => {
-    const g1 = await ban([mon(A), mon(B)], theoCt(sn.id));
-    const g2 = await ban([mon(A), mon(B)], theoCt(hsg.id));
+    // có SĐT: phần lẻ tiền mặt tròn LÊN vào ví (không bớt tiền hàng) — số đã trả từng dòng không bị phần làm tròn che
+    const g1 = await ban([mon(A), mon(B)], theoCt(sn.id, { customer_phone: sdtMoi() }));
+    const g2 = await ban([mon(A), mon(B)], theoCt(hsg.id, { customer_phone: sdtMoi() }));
     const o1 = await mot('SELECT * FROM pos_orders WHERE id = ?', [g1.order?.id ?? -1]);
     const o2 = await mot('SELECT * FROM pos_orders WHERE id = ?', [g2.order?.id ?? -1]);
     const t1 = o1 ? (await tienDaTra.tienDaTraTheoDong(db, o1)).map((d) => d.da_tra) : [];
@@ -400,7 +401,7 @@ async function main() {
     const r = await goi('GET', '/kh/chuong-trinh', null, null);
     const x = (r.data || []).find((c) => c.ten === 'Học sinh giỏi thử');
     k('J1 đủ ĐÚNG 10 trường: ma, ten, mo_ta, loai, dang_bat, kieu, kenh, anh, bat_dau, ket_thuc; không lộ mức / công tắc; ket_thuc null = không thời hạn',
-      r.status === 200 && x && J(Object.keys(x).sort()) === J(['anh', 'bat_dau', 'dang_bat', 'ket_thuc', 'kenh', 'kieu', 'loai', 'ma', 'mo_ta', 'ten'])
+      r.status === 200 && x && J(Object.keys(x).sort()) === J(['anh', 'bat_dau', 'dang_bat', 'kenh', 'ket_thuc', 'kieu', 'loai', 'ma', 'mo_ta', 'ten'])
       && x.ket_thuc === null && x.kenh === 'quay' && /\/anh\//.test(x.anh || ''), J(x));
     const hd = doc('HOP_DONG_API_KH.md');
     k('J2 HOP_DONG_API_KH.md: PHIEN_BAN 67, khối JSON có data[].kieu, data[].kenh, data[].anh, data[].ket_thuc', /^PHIEN_BAN: 67$/m.test(hd)
@@ -441,7 +442,8 @@ async function main() {
     const nk = require(path.join(MAY_CHU, 'utils', 'nhatKyCaiDat.js'));
     k('L3 nhatKyCaiDat TEN_COT có nhãn cho cột mới (giam_pt, ten_nguoi, giay_to, kenh, cong_hang, tich_diem, cho_voucher)',
       ['giam_pt', 'ten_nguoi', 'giay_to', 'kenh', 'cong_hang', 'tich_diem', 'cho_voucher'].every((c) => typeof nk.TEN_COT?.[c] === 'string'), J(Object.keys(nk.TEN_COT || {}).length));
-    const tho = ['utils/tienDaTra.js', 'utils/diemThat.js', 'utils/donApp.js'].map((f) => [f, (doc('server', ...f.split('/')).match(/flash_unit_price \|\| [a-z.]*tier_unit_price/g) || []).length]);
+    const tho = ['utils/tienDaTra.js', 'utils/diemThat.js', 'utils/donApp.js'].map((f) => [f, doc('server', ...f.split('/')).split('\n')
+      .filter((d) => !d.includes('const giaDongDaTra =') && /flash_unit_price \|\| [a-z.]*tier_unit_price/.test(d)).length]);   // trừ chính dòng định nghĩa hàm chung
     k('L4 (K4) không còn chỗ đọc giá dòng kiểu `flash || tier || unit` ở tienDaTra / diemThat / donApp (dùng giaDongDaTra)', tho.every(([, n]) => n === 0), J(tho));
   });
 
