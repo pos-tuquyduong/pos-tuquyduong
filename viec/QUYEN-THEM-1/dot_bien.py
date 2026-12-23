@@ -98,7 +98,7 @@ DOT_BIEN = [
   ('VS-CAI-DAT-VIEC-PIN-CHU', [(VD, "    const pin = await xacNhanPin(req.user, req.body?.pin);\n    if (pin) return traLoi(res, pin);",
                                 "    const pin = (await require('../utils/pinChuQuan').kiemPinChuQuan(req.body?.pin)).loi;\n    if (pin) return traLoi(res, pin);", 1)], r'✗ D qt_giao_viec '),
   # ── cửa một dòng ──
-  ('BV-NK-KHOI-PHUC', [(NK, "if (!duocLam(req.user, 'qt_khoi_phuc')) return", "if (req.user?.role !== 'owner') return", 1)], r'✗ D qt_khoi_phuc · khôi phục'),
+  ('BV-NK-KHOI-PHUC', [(NK, "if (!nguoiKhoiPhucDuoc(req.user, cua)) return", "if (req.user?.role !== 'owner') return", 1)], r'✗ D qt_khoi_phuc · khôi phục'),   # vòng sửa 1: cổng dùng vị từ chung
   ('BV-NK-DUNG', [(NR, "    if (!duocLam(req.user, 'qt_khoi_phuc')) return res.status(403)", "    if (req.user.role !== 'owner') return res.status(403)", 1)], r'✗ D qt_khoi_phuc · dựng'),
   ('BV-DOT-GIAM', [(DG, "const chuQuan = (req) => duocLam(req.user, 'qt_giam_gia');", "const chuQuan = (req) => req.user.role === 'owner';", 1)], r'✗ D qt_giam_gia '),
   ('BV-DA-XOA', [(CV, '!duocLam(req.user, "qt_xoa_tk_khach")', 'req.user.role !== "owner"', 1)], r'✗ D qt_xoa_tk_khach · danh sách'),
