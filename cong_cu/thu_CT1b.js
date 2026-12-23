@@ -197,10 +197,10 @@ async function main() {
     const k2 = await goi('POST', '/pos/chuong-trinh', { ...HSG, kenh: 'app' });
     const k3 = await goi('POST', '/pos/chuong-trinh', { ...HSG, kieu: 'combo' });
     const k4 = await goi('POST', '/pos/chuong-trinh', { ...HSG, giam_pt: 0, mien_so_mon: 0 });
-    k('I6 (P22) tắt "không thời hạn" mà thiếu ngày kết thúc → CT_SAI · (P24) kiểu người bán App → CT_SAI · (P25) combo → CT_KIEU_CHUA_LAM · không ưu đãi nào → CT_SAI',
-      k1.code === 'CT_SAI' && k2.code === 'CT_SAI' && k3.code === 'CT_KIEU_CHUA_LAM' && k4.code === 'CT_SAI', [k1, k2, k3, k4].map(moTa).join(' | '));
+    k('I6 (P22) tắt "không thời hạn" mà thiếu ngày kết thúc → CHUONG_TRINH_SAI · (P24) kiểu người bán App → CHUONG_TRINH_SAI · (P25) combo → CT_KIEU_CHUA_LAM · không ưu đãi nào → CHUONG_TRINH_SAI',
+      k1.code === 'CHUONG_TRINH_SAI' && k2.code === 'CHUONG_TRINH_SAI' && k3.code === 'CT_KIEU_CHUA_LAM' && k4.code === 'CHUONG_TRINH_SAI', [k1, k2, k3, k4].map(moTa).join(' | '));
     const k5 = await goi('POST', '/pos/chuong-trinh', { ...HSG, cong_hang: true, hang_pt: { [VANG]: 91 } });
-    k('I7 (P5) % hạng của chương trình > 90 → CT_SAI', k5.code === 'CT_SAI', moTa(k5));
+    k('I7 (P5) % hạng của chương trình > 90 → CHUONG_TRINH_SAI', k5.code === 'CHUONG_TRINH_SAI', moTa(k5));
     sn = await taoCt({ ten: 'Sinh nhật thử', loai: 'sinh_nhat', mien_so_mon: 0, giam_pt: 50, ten_nguoi: 'Người sinh nhật', giay_to: 'căn cước',
       can_xem_giay_to: true, gioi_han_ky: 'nam', gioi_han_so: 5, khong_thoi_han: true });
     k('I8 tạo chương trình Sinh nhật (miễn 0, giảm 50 %) — 200', sn.b?.status === 200, moTa(sn.b));
@@ -279,9 +279,9 @@ async function main() {
     const c3n = await tinh({ items: [mon(A), mon(B)] });
     await datCaiDat('flash_enabled', 'false');
     k('C3 Giờ vàng 20 % đang chạy: đơn chương trình vẫn 12.500; đối chứng đơn thường 44.000', c3.total === 12500 && c3n.total === 44000, `${c3.total} · ${c3n.total}`);
-    const c4 = [await tinh({ items: [mon(A)], ...theoCt(hsg.id), package_buy: { package_id: 1 }, customer_phone: vang }),
+    const c4 = [await tinh({ items: [mon(A)], ...theoCt(hsg.id), gift_card: { menh_gia_id: 1, so_luong: 1 }, customer_phone: vang }),
       await tinh({ items: [mon(A)], ...theoCt(hsg.id), membership_buy: { tier_id: VANG, so_thang: 3 }, customer_phone: vang })];
-    k('C4 đơn chương trình gộp mua gói / mua thẻ → 400 CT_KHONG_GOP', c4.every((r) => r.status === 400 && r.code === 'CT_KHONG_GOP'), c4.map(moTa).join(' | '));
+    k('C4 đơn chương trình gộp gift card / mua thẻ → 400 CT_KHONG_GOP (mua gói đã chặn sẵn GOI_TAM_DUNG ở cửa taoDon)', c4.every((r) => r.status === 400 && r.code === 'CT_KHONG_GOP'), c4.map(moTa).join(' | '));
     const c5 = await thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { items: [mon(A)], ...theoCt(hsg.id) } }, chu.username, { kenh: 'APP' }));
     k('C5 (luật d) phiên kênh App mang chương trình → 400 CT_CHI_TAI_QUAN', c5?.status === 400 && c5?.body?.code === 'CT_CHI_TAI_QUAN', J(c5).slice(0, 200));
     const mo = await taoCt({ ...HSG, ten: 'Cộng hạng + voucher', gioi_han_so: 9, cong_hang: true, hang_pt: { [VANG]: 5 }, cho_voucher: true, tich_diem: true });
