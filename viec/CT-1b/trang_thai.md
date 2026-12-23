@@ -35,6 +35,15 @@ Mở phiên lần 5 (23.12.2026, `tiep`, phiên tiếp sau tóm tắt + máy kh�
 (cây sửa dở của bước 5) — không kéo: cây sửa dở; HEAD lúc đó `da9fd08`.
 
 ## Đang ở bước
+**Phiên `/lam-viec CT-1b tiep` (23.12, lần 6) — DỪNG ở bước 1.3: nhánh lệch HAI phía.** HEAD e236b058 · FETCH_HEAD d6f90f42 (kho không nông).
+Máy có 23 commit chưa push (vòng sửa 2 + MT2); GitHub có 1 commit phiếu d6f90f42 (MT2) máy chưa có. Máy không được `git merge` → chờ chủ quán chọn cách gộp.
+```
+e236b058 CT-1b: trang_thai — npm sau MT2, ghi push bi tu choi (commit phieu d6f90f42)
+7e68ac10 CT-1b: trang_thai + bang_chung_do — MT2 (112 ca, 88 dot bien), npm 252/0
+ffb16fa9 CT-1b: dot_bien — BV-CT-BO-CHU-PHU-MT2 (K7b)
+```
+Soát độc lập vòng 3 đã khởi chạy ở phiên trước (HEAD e236b058) — báo cáo chưa về phiên này.
+
 **Vòng sửa 2 xong (sau soát vòng 2 KHÔNG ĐẠT) — chờ soát vòng 3 (vòng cuối).** Push bị từ chối: nhánh trên GitHub có commit phiếu d6f90f42 (MT2)
 mà máy chưa có; máy không được `git merge` → làm MT2 theo nội dung commit đó (đọc bằng `git show d6f90f42`), chưa đưa commit vào nhánh — hỏi chủ quán cuối phiên. Từng lỗi soát vòng 2 nêu:
 1. NẶNG — miễn 2 món chưa thử món thứ hai: B11 ([A, C] chặn · [A, X, B] · món tắt ở vị trí 2 chặn · [A, B, C] · [A]) + đột biến VS-CT-CHI-KIEM-MON-DAU-TIEN.
