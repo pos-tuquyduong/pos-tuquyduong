@@ -23,6 +23,8 @@ LL, BK, NC, DS = 'server/kho/lamLai.js', 'server/routes/backup.js', 'server/nang
 SJ, QL, MN = 'client/src/pages/Settings.jsx', 'client/src/pages/QuanLy/QuanLy.jsx', 'client/src/pages/QuanLy/menu.js'
 LP, XN, XI, AP = 'client/src/components/loiPin.js', 'client/src/components/xinDuyet.js', 'client/src/components/HopXinIn.jsx', 'client/src/utils/api.js'
 HH, TI, HP = 'client/src/pages/Orders/HopHoan.jsx', 'client/src/pages/TramIn/index.jsx', 'client/src/components/HoiPin.jsx'
+GD, VK, GK = 'client/src/components/HopGuiDuyet.jsx', 'client/src/components/ViKhach.jsx', 'client/src/components/GiftCardKhach.jsx'
+DGG, VT, GH = 'client/src/pages/CaiDat/DanhGiaGoogle.jsx', 'server/viec/tinh.js', 'server/utils/gioiHanDangNhap.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -37,8 +39,9 @@ DOT_BIEN = [
   ('BV-MAU-PIN', [(QT, "if (!MAU_PIN_DUYET.test(", "if (false && !MAU_PIN_DUYET.test(", 1)], r'✗ C2 '),
   ('VS-DAT-PIN-BO-MAT-KHAU', [(QT, "  if (so.loi) return so.loi;\n", "", 1)], r'✗ C2 '),
   # ── middleware/auth.js ──
-  ('BV-MO-O', [(AU, "!(MO_O[permission] && duocLam(req.user, MO_O[permission])) && ", "", 1)], r'✗ D'),
-  ('VS-MO-O-MOI-QUYEN', [(AU, "MO_O[permission] && duocLam(req.user, MO_O[permission])", "MO_O[permission] && (req.user.quyen_them || []).length > 0", 1)], r'✗ D'),
+  ('BV-MO-O', [(AU, "!!(MO_O[permission] && duocLam(user, MO_O[permission])) || ", "", 1)], r'✗ D'),   # vòng sửa 2: vị từ quaO
+  ('VS-MO-O-MOI-QUYEN', [(AU, "MO_O[permission] && duocLam(user, MO_O[permission])", "MO_O[permission] && (user?.quyen_them || []).length > 0", 1)], r'✗ D'),
+  ('BV-QUA-O-VAI', [(AU, "|| coQuyen(csdl, user?.role, permission);", "|| false;", 1)], r'✗ D'),   # vòng sửa 2: vế ô theo vai của quaO
   ('BV-REQ-USER-QT', [(AU, "quyen_them: docQuyenThem(dong) };", "quyen_them: [] };", 1)], r'✗ D'),
   # ── routes/users.js ──
   ('BV-LOC-USERS', [(US, "const thay = chu ? users : users.filter((u) => Number(u.id) === Number(req.user.id) || !qt.has(u.role));", "const thay = users;", 1)], r'✗ F1 '),
@@ -56,7 +59,10 @@ DOT_BIEN = [
   ('BV-NK-XOA-TK', [(US, "      for (const ma of docQuyenThem(user)) await ghiNkQuyenThem(tx, user, ma, false, req.user.username);   // QUYEN-THEM-1: xoá", "      // xoá", 1)], r'✗ F7c '),
   ('BV-TRAO-TAT', [(US, "      if (bat && !Number(u.is_active)) return", "      if (false) return", 1)], r'✗ A4b '),
   ('VS-TRAO-TAT-CHAN-THU', [(US, "      if (bat && !Number(u.is_active)) return", "      if (!Number(u.is_active)) return", 1)], r'✗ A4b '),
-  ('BV-DAT-LAI-XOA-DEM', [(US, "    dangNhapDung(`nv#${u.id}`, 'pin_duyet');", "    // bỏ", 1)], r'✗ C8b '),
+  ('BV-DAT-LAI-XOA-DEM', [(US, "    xoaDemCap(`nv#${u.id}`, 'pin_duyet');", "    // bỏ", 1)], r'✗ C8b '),
+  ('VS-DAT-LAI-TRA-IP', [(US, "const { xoaDemCap } = require('../utils/gioiHanDangNhap');", "const { dangNhapDung: xoaDemCap } = require('../utils/gioiHanDangNhap');", 1)], r'✗ C8c '),   # lỗi cũ vòng 2
+  ('BV-XOA-DEM-CAP', [(GH, "function xoaDemCap(ip, tenDangNhap) {\n  cap.delete(khoaCap(ip, chuanTen(tenDangNhap)));\n}", "function xoaDemCap() {}", 1)], r'✗ C8b '),
+  ('VS-TRAO-TAT-MA-CU', [(US, "[400, 'TK_DANG_TAT',", "[400, 'CHI_TRAO_QUAN_LY',", 1)], r'✗ A4b '),
   ('BV-PERM-CHI-CHU', [(US, "router.get('/permissions', authenticate, chiChu,", "router.get('/permissions', authenticate,", 1)], r'✗ E xem '),
   ('BV-DAT-LAI-CHI-CHU', [(US, "router.delete('/:id/pin-duyet', authenticate, chiChu,", "router.delete('/:id/pin-duyet', authenticate,", 1)], r'✗ C7 |✗ E đặt lại'),
   ('BV-ROI-VAI-XOA-QT', [(US, "${doiVaiTro && vaiTroMoi !== 'manager' && cot.has('quyen_them') ? \", quyen_them = ''\" : ''}", "", 1)], r'✗ F'),
@@ -111,7 +117,11 @@ DOT_BIEN = [
   ('BV-BUOC-103-THIEU-BANG', [(NC, "  if (await coBang('pos_users')) {", "  if (true) {", 1)], r'✗ H4 '),
   ('BV-LAM-LAI', [(LL, "const vuot = !duocLam(user, 'qt_lam_lai') && ", "const vuot = user.role !== 'owner' && ", 1)], r'✗ D qt_lam_lai'),
   # ── luật 12: xin in gift đích danh ──
-  ('BV-CHON-NGUOI-DUYET', [(VL, "tinh.congPhut(luc, phut), chon.username]);", "tinh.congPhut(luc, phut), null]);", 1)], r'✗ G[236] '),
+  ('BV-CHON-NGUOI-DUYET', [(VL, "tinh.congPhut(luc, phut), nd.chon.username]);", "tinh.congPhut(luc, phut), null]);", 1)], r'✗ G[236] '),
+  ('BV-CHON-XIN-VIEC', [(VL, "tuLam ? luc : null, nd ? nd.chon.username : null]);", "tuLam ? luc : null, null]);", 1)], r'✗ G1[013] '),   # vòng sửa 2: luật 12 Chỉnh ví / Huỷ gift
+  ('VS-LOAI-CHON-THIEU', [(VT, "const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift'];", "const LOAI_CHON = ['in_gift', 'chinh_vi'];", 1)], r'✗ G(8|13) '),
+  ('BV-LOAI-CHON-ROUTE', [(VD, "if (!tinh.LOAI_CHON.includes(req.query?.loai)) return { data: [] };", "if (req.query?.loai !== 'in_gift') return { data: [] };", 1)], r'✗ G9 '),
+  ('VS-CHON-XIN-LAM-THANG', [(VL, "const nd = !tuLam && tinh.LOAI_CHON.includes(loai)", "const nd = tinh.LOAI_CHON.includes(loai)", 1)], r'✗ (D|G)'),
   ('VS-CHON-SAI-KHONG-CHAN', [(VL, "const chon = nguoiDuyet === undefined || nguoiDuyet === null ? ds[0] : ds.find((n) => n.username === nguoiDuyet);",
                                "const chon = ds.find((n) => n.username === nguoiDuyet) || ds[0];", 1)], r'✗ G5 '),
   ('BV-NGUOI-DUYET-CUA', [(VD, "router.get('/nguoi-duyet', doc(", "router.get('/nguoi-duyet-cu', doc(", 1)], r'✗ G1 '),
@@ -131,20 +141,38 @@ DOT_BIEN = [
   ('BV-XIN-IN-CHON', [(XI, "viecApi.nguoiDuyet('in_gift')", "Promise.resolve({ data: [] })", 1)], r'✗ I7 '),
   ('BV-VAN-TAY-PIN', [(AP, " || k === 'pin_duyet' ? undefined : v));", " ? undefined : v));", 1)], r'✗ I8 '),
   # vòng sửa 1 (soát lỗi 2): khôi phục ở cửa tự đòi PIN chủ quán — chỉ chủ quán, cờ + cổng + dựng yêu cầu CÙNG vị từ
-  ('BV-KP-CHI-CHU', [(NK, "(user?.role === 'owner' || !CUA_CHI_CHU_KHOI_PHUC.has(cua))", "true", 1)], r'✗ D-KP '),
-  ('VS-KP-CO-BO-CUA', [(NR, "nk.nguoiKhoiPhucDuoc(req.user, d.cua) && nk.khoiPhucDuoc(d)", "nk.nguoiKhoiPhucDuoc(req.user, 'x') && nk.khoiPhucDuoc(d)", 1)], r'✗ D-KP '),
+  ('BV-KP-CHI-CHU', [(NK, "(duocLam(user, CHI_CHU) || !CUA_CHI_CHU_KHOI_PHUC.has(cua))", "true", 1)], r'✗ D-KP '),
+  ('VS-KP-CO-BO-CUA', [(NR, "    if (!nk.nguoiKhoiPhucDuoc(req.user, d.cua)) return res.status(403)", "    if (!nk.nguoiKhoiPhucDuoc(req.user, 'x')) return res.status(403)", 1)], r'✗ D-KP '),
+  ('BV-KP-CONG-CUA', [(NK, "  if (!ma || !nguoiKhoiPhucDuoc(user, d.cua) || (rieng && !duocLam(user, rieng))) return false;\n  return ma === CHI_CHU || ma.startsWith('qt_') ? duocLam(user, ma) : require('../middleware/auth').quaO(csdl, user, ma);",
+    "  if (!ma || !nguoiKhoiPhucDuoc(user, d.cua)) return false;\n  return true;", 1)], r'✗ D-KP2 '),   # vòng sửa 2: luật 5
+  ('VS-KP-QT-KHOA', [(NK, "const QT_KHOA = { cai_dat: { doi_qua_bat: 'qt_ban_khong_kiem' } };", "const QT_KHOA = { cai_dat: {} };", 1)], r'✗ D-KP[24] '),
+  ('VS-KP-CONG-LECH', [(NK, "mon: 'sua_mon_gia', gia_loat", "mon: 'manage_settings', gia_loat", 1)], r'✗ D-KP4 '),
+  ('VS-KP-CO-BO-CONG', [(NR, "khoi_phuc_duoc: nk.khoiPhucDuoc(d) && await duoc(d)", "khoi_phuc_duoc: nk.khoiPhucDuoc(d) && nk.nguoiKhoiPhucDuoc(req.user, d.cua)", 1)], r'✗ D-(KP2|Q4) '),   # lỗi cũ vòng 2
+  ('BV-KP-DUNG-CONG', [(NR, "    if (!(await nk.nguoiKhoiPhucDong({ query }, req.user, d))) return res.status(403)", "    if (false) return res.status(403)", 1)], r'✗ D-KP2 '),
   ('BV-KP-DUNG-YC', [(NR, "    if (!nk.nguoiKhoiPhucDuoc(req.user, d.cua)) return", "    if (false) return", 1)], r'✗ D-KP '),
   # vòng sửa 1 (soát lỗi 3): huỷ thẳng gift card chỉ chủ quán
-  ('BV-HUY-GIFT-CHI-CHU', [(GC, "router.post('/:id/huy', authenticate, chiChuHoac('chi_chu_quan', 'Chỉ chủ quán sửa gift card'),", "router.post('/:id/huy', authenticate, chiChuQuan,", 1)], r'✗ E huỷ thẳng'),
+  ('BV-HUY-GIFT-CHI-CHU', [(GC, "router.post('/:id/huy', authenticate, chiChuHoac(CHI_CHU, 'Chỉ chủ quán sửa gift card'),", "router.post('/:id/huy', authenticate, chiChuQuan,", 1)], r'✗ E huỷ thẳng'),
   # vòng sửa 1 (soát lỗi 7): sổ chỉ-thêm không khôi phục bằng tệp · /backup/info chỉ owner thấy
   ('BV-BK-KHONG-KP', [(BK, "  'pos_quyen_them_nk',   // QUYEN-THEM-1: nhật ký trao quyền chỉ-thêm", "  // QUYEN-THEM-1: nhật ký trao quyền chỉ-thêm", 1)], r'✗ H5 '),
-  ('BV-BK-INFO-AN', [(BK, "      if (BANG_CHI_CHU_XEM.includes(t.name) && req.user.role !== 'owner') continue;", "", 1)], r'✗ H6 '),
-  ('VS-BK-INFO-AN-CA-CHU', [(BK, "      if (BANG_CHI_CHU_XEM.includes(t.name) && req.user.role !== 'owner') continue;", "      if (BANG_CHI_CHU_XEM.includes(t.name)) continue;", 1)], r'✗ H6 '),
+  ('BV-BK-INFO-AN', [(BK, "      if (BANG_CHI_CHU_XEM.includes(t.name) && !duocLam(req.user, CHI_CHU)) continue;", "", 1)], r'✗ H6 '),
+  ('VS-BK-INFO-AN-CA-CHU', [(BK, "      if (BANG_CHI_CHU_XEM.includes(t.name) && !duocLam(req.user, CHI_CHU)) continue;", "      if (BANG_CHI_CHU_XEM.includes(t.name)) continue;", 1)], r'✗ H6 '),
   # vòng sửa 1 (soát lỗi 5): ô PIN nằm trên màn — đường đặt PIN lần đầu
   ('BV-HOAN-DAT-PIN', [(HH, "  const lyDo = (e) => { if (e?.code === 'CAN_DAT_PIN_DUYET') setCanDat(true); return lyDoLoi(e); };", "  const lyDo = lyDoLoi;", 1)], r'✗ I11 '),
   ('VS-HOAN-HOIPIN-TRONG-NEN', [(HH, "      </NenHoan>\n      {/* ngoài NenHoan", "      {/* ngoài NenHoan", 1), (HH, "loiKhac={(e) => baoLoi('Chưa đặt được PIN duyệt', lyDoLoi(e))} />\n    </>", "loiKhac={(e) => baoLoi('Chưa đặt được PIN duyệt', lyDoLoi(e))} />\n      </NenHoan>\n    </>", 1)], r'✗ I11 '),
   ('BV-TRAM-DAT-PIN', [(TI, "if (e?.code === 'CAN_DAT_PIN_DUYET') setCanDat(true); else baoLoi", "baoLoi", 1)], r'✗ I1[23] '),
   ('BV-HOIPIN-DAT-NGAY', [(HP, "setDat(datNgay ? { mat_khau: '', pin_lai: '' } : null);", "setDat(null);", 1)], r'✗ I10 '),
+  # ── vòng sửa 2: màn dựng THẬT (HoiPin 409, hộp chọn người, Đánh giá Google) + nối tĩnh ──
+  ('BV-HOIPIN-409', [(HP, "          if (e?.code === 'PIN_DUYET_DA_CO') { setDat(null);", "          if (false) { setDat(null);", 1)], r'✗ I10c '),
+  ('BV-GD-MAC-DINH', [(GD, "setNguoi(r.data?.[0]?.username || '');", "setNguoi('');", 1)], r'✗ I15 '),
+  ('VS-GD-RONG-VAN-GUI', [(GD, "    if (!nguoi) { setLoi('Chưa có người duyệt được — báo chủ quán'); return; }\n", "", 1)], r'✗ I15b '),
+  ('VS-GD-GUI-SAI-NGUOI', [(GD, "try { await gui(nguoi); dong(); }", "try { await gui(ds?.[0]?.username); dong(); }", 1)], r'✗ I15 '),
+  ('BV-VI-GUI-NGUOI', [(VK, "guiXin('chinh_vi', { ...duVi(), nguoi_duyet: n })", "guiXin('chinh_vi', duVi())", 1)], r'✗ I16 '),
+  ('BV-GIFT-GUI-NGUOI', [(GK, "guiXin('huy_gift', { ...guiDuyet.du, nguoi_duyet: n })", "guiXin('huy_gift', guiDuyet.du)", 1)], r'✗ I16 '),
+  ('BV-SAO-TAT-KHOA', [(SJ, "disabled={dang || (!Number(sua.is_active) && !co.includes(q.ma))}", "disabled={dang}", 1)], r'✗ I17 '),
+  ('VS-HOAN-PIN-RONG', [(HH, "chay={async (p) => { doi('pin', p);", "chay={async (p) => { doi('pin', '');", 1)], r'✗ I11 '),
+  ('BV-DG-QL-GUI-TRONG', [(DGG, "...(chu || String(sauGio).trim() ?", "...(true ?", 1), (DGG, "...(chu || String(cachNgay).trim() ?", "...(true ?", 1)], r'✗ I14b '),
+  ('VS-DG-CHU-BO-TRONG', [(DGG, "...(chu || String(sauGio).trim() ?", "...(String(sauGio).trim() ?", 1)], r'✗ I14a '),
+  ('BV-DG-QL-DOC-NHAT-KY', [(DGG, "chu ? api.get('/kh/danh-gia/nhat-ky') : {}", "api.get('/kh/danh-gia/nhat-ky')", 1)], r'✗ I14b '),
 ]
 BAI = 'thu_QUYENTHEM1.js'
 CHEP_TEP = ['cong_cu/' + BAI, 'kiem_tra_truoc_khi_giao.js', 'package.json']
@@ -159,6 +187,7 @@ def ban_sao(thay):
   for f in CHEP_TEP:
     shutil.copy2(os.path.join(GOC, f), os.path.join(tmp, f))
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+  os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))   # vòng sửa 2: esbuild dựng màn THẬT
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
     if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
