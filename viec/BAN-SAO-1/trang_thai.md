@@ -87,3 +87,42 @@ Chi tiết + đề xuất ở `ke_hoach.md` mục "Câu hỏi cho chủ quán" (
   máy chủ (`pos_orders.ho_id`) thay vì "tên / MST trên tờ in" của kế hoạch.
 - Lệch khop đã biết hiện lại trong bản sao: P2 (báo cáo ngày tiền mặt bỏ làm tròn), P4 (tiền món lệch 1đ do làm tròn từng dòng), P16 (dòng Giờ vàng trên bill in giá gốc —
   chờ C4 của chủ quán). Có `--so-voi` thì trang Tổng duyệt hiện chúng là đỏ "như lần trước".
+- Kho phiên mở dạng NÔNG (thiếu lịch sử): `npm test` đỏ 3 bài đọc `git log` commit cũ (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) — không do việc này;
+  `git fetch --unshallow origin viec/BAN-SAO-1` (chỉ tải lịch sử) rồi xanh. `thu_VOUCHER2` A4 đỏ THẤT THƯỜNG 1 lần trong `npm test` (gõ "4", lưu 3); chạy riêng 196/196,
+  `npm test` lần sau xanh — đề xuất soi bài đó (gõ ô số khi máy bận).
+- Còn sót thư mục tạm `/tmp/dotbien_bansao1_uhsnrh_g` (bản chép đột biến mình dựng tay để soi): chế độ tự động không cho xoá — vô hại, máy mây dọn khi hết phiên.
+
+## Kiểm (23.12, lần 2)
+- `node cong_cu/thu_BANSAO1.js` → `BAN-SAO-1: 55 đạt · 0 hỏng`; trên cây gốc `3e08f8d` → `0 đạt · 1 hỏng` (bang_chung_do.txt).
+- `npm test` → `ĐẾM (không đoán): PASS 246 · FAIL 0 · CẢNH BÁO 2` (2 cảnh báo cũ: GET ghi ở packages.js, chú thích số dòng ở file khác — không file nào của việc này).
+- Không đụng `client/src/` → không phải build; `--day-du` chạy ở bước cổng.
+- **Bản sao `--nhanh` (trọn):** `Bản sao: 25 tình huống · 15 đỏ · 269 s` — **4,5 phút, dưới ngưỡng 15 phút**. Kịch bản 10–18: 0 bước hỏng; dòng lệch chỉ là lệch khop đã biết
+  (10: 5 · 11: 2 · 12: 2 · 13: 1 · 14: 3 · 18: 1 — P2 / P4 / P16); mọi kịch bản có ảnh ở MỌI bước và có số được so (10: 683 phép · 11: 305 · 12: 598 · 13: 112 · 14: 209 ·
+  15: 8 · 16: 8 · 17: 2 · 18: 504).
+- **Bản sao `--day-du` (trọn):** `27 tình huống · 17 đỏ · 290 s` (khung điện thoại cho kịch bản 10, một ngày 300 đơn, khop 500 đơn chạy song song).
+- K5 — bộ cũ không đổi: khop trong bản sao `43 đơn · 8765 phép · 80 chỗ hỏng` = số nền trước việc (ke_hoach); một ngày 300 đơn hạt 7 `54204 phép · 352 chỗ hỏng` = số nền.
+  Tự thử: trực tiếp `ĐẠT 50 / 57 bước`, trên cây gốc `3e08f8d` cũng `50 / 57` (cùng 7 bước đỏ: 03, 04×2, 05×2, 06, 07 — Phát hiện ô chữ cũ), trong bản sao cùng 7 bước đó.
+- Lỗi khung tìm ra khi chạy trọn (đã sửa, có đột biến khoá): (1) tiến trình con thừa hưởng biến khoá GIẢ của máy chủ tạm → tự thử từ chối (`c9db40cc`,
+  `BV-CON-MOI-TRUONG-GOC`); (2) bước thu tiền hỏng thì số trên màn bị bỏ, và `t.don` của lượt trước có thể bị so nhầm (`7328bd7d`, khoá bằng `DB-LAM-TRON`).
+
+## Đột biến (`python3 viec/BAN-SAO-1/dot_bien.py` trên HEAD `c9db40cc` → `Đột biến BAN-SAO-1: 11/11 BẮT`)
+Không đổi `server/` / `client/src/` (A18 không áp). Đột biến KB sửa code tiền THẬT trong bản chép để chứng minh bản sao ĐỎ đúng chỗ (Nghiệm thu N4);
+đột biến BAI sửa khoá / khung bản sao, bài `thu_BANSAO1` phải đỏ đúng ca. Đối chứng: mỗi đích chạy HAI lần, cùng tập đỏ nền (10: 24 cặp · 11: 9 · 17+tự thử: 7 ·
+18: 6 · một ngày: 552); `thu_BANSAO1` xanh.
+
+| Chỗ canh | Đột biến | Kết quả |
+|---|---|---|
+| khoá: listen không host → 127.0.0.1 (`khoa.js`) | `BV-KHOA-BO-BOC-LISTEN` | BẮT — ✗ K1 |
+| khoá: host lạ → ném | `VS-KHOA-NGHE-MOI-HOST` | BẮT — ✗ K2 listen(0, "0.0.0.0") |
+| khoá: chặn kết nối ra ngoài | `BV-KHOA-BO-CHAN-CONNECT` | BẮT — ✗ K3 |
+| `soMong` bản sao: khoá ngoài bảng trọng tài → ✗ (`quay.js`) | `VS-SO-MONG-BO-KHOA-LA` | BẮT — ✗ S7 |
+| chỉ `quay.js` lấy `soMong` của khop (`dung.js`) | `BV-SO-MONG-THANG-KHOP` | BẮT — ✗ S9 |
+| N4a màn khách sai tổng (`server/utils/manKhach.js`) | `DB-MANKHACH-TONG` | BẮT — 11 · ✗ M1 · Còn phải trả · màn khách đang thu 99.580đ · trọng tài 98.580đ |
+| N4b bill App sai dòng (`server/utils/dongHoaDon.js`) | `DB-BILL-APP-DONG` | BẮT — 18 · ✗ A1 App · Giảm hạng · … · bill trong App 98.580đ · trọng tài 7.420đ |
+| N4c làm tròn sai, đồng bộ máy chủ + bản dựng quầy (`lamTron.js` + `client/dist`) | `DB-LAM-TRON` | BẮT — 10 · ✗ Q1 quầy · Làm tròn · màn thu tiền 500đ · trọng tài −500đ |
+| N4d App đã trả mà không ra đơn (`server/utils/donApp.js`) | `DB-APP-KHONG-RA-DON` | BẮT — 18 · ✗ A2 App · đã trả mà không có đơn |
+| một ngày: báo cáo ngày ≠ Σ đơn (`server/routes/reports.js`) | `DB-BAO-CAO-NGAY` | BẮT — một ngày · ✗ D45 cả ngày · Báo cáo: tổng bán |
+| tiến trình con dùng môi trường lúc khởi động (`chay.js`) | `BV-CON-MOI-TRUONG-GOC` | BẮT — tự thử · BƯỚC HỎNG đọc báo cáo |
+
+Ghi chú `DB-LAM-TRON`: bản đầu chỉ sửa máy chủ → LẠC (máy chủ tự từ chối "Giá hoặc số dư vừa thay đổi" vì quầy có bản RIÊNG của luật làm tròn,
+`client/src/pages/BanHang/tinh.js:31`) — đổi thành sai đồng bộ hai bên, đúng kiểu lỗi chỉ trọng tài bắt được.
