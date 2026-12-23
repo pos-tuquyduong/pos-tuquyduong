@@ -339,8 +339,12 @@ async function main() {
     const c9 = await ban([mon(A)], theoCt(mo.id, { discount_code: 'CTTIEN5' }));
     k('C9 (P13) mã tiền trên đơn 0đ (chỉ món miễn) → mã không tiêu, đơn 0đ', c9.status === 200 && c9.order?.total === 0
       && await so("SELECT used_count FROM pos_discount_codes WHERE code = 'CTTIEN5'") === 1, `${moTa(c9)} · ${c9.order?.total}`);
-    const c10 = await tinh({ items: [mon(A), mon(B)], ...theoCt(hsg.id), customer_phone: await khachVang(), cong_hang: true, hang_pt: { [VANG]: 50 }, tich_diem: true, cho_voucher: true });
-    k('C10 (P14) màn hình tự khai công tắc / % hạng → bỏ qua, 12.500', c10.total === 12500, `${moTa(c10)} · ${c10.total}`);
+    // Soát vòng 2 (K3): /tinh-thu lọc thân theo danh sách trắng (orders.js TRUONG_TINH_THU) nên công tắc tự khai không bao giờ tới cửa chương trình —
+    // thử ở đường ghi đơn thật POST /orders (nhận nguyên thân); số tiền mặt = 12.500 nên máy chủ tính khác là lộ ở tổng đơn.
+    const c10 = await goi('POST', '/pos/orders', { customer_name: 'Tự khai công tắc', items: [mon(A), mon(B)], payment_method: 'cash', cash_amount: 12500,
+      ...theoCt(hsg.id), customer_phone: await khachVang(), cong_hang: true, hang_pt: { [VANG]: 50 }, tich_diem: true, cho_voucher: true });
+    k('C10 (P14) POST /orders tự khai công tắc / % hạng → bỏ qua, đơn 12.500, 0 điểm', c10.status === 200 && c10.order?.total === 12500
+      && await diemDon(c10.order) === 0, `${moTa(c10)} · ${c10.order?.total} · điểm ${await diemDon(c10.order)}`);
     // P4 (đã duyệt): đơn chương trình LUÔN cộng dồn hạng + mã — cài đặt "mã tiền không dùng chung với giá hạng" (uudai_chung_hang_fixed = 0) không đổi gì
     await datCaiDat('uudai_chung_hang_fixed', '0');
     const c11 = await ban([mon(A), mon(B)], theoCt(mo.id, { customer_phone: vang, discount_code: 'CTTIEN5' }));
