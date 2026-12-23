@@ -1,7 +1,7 @@
 KHOP-TIEN-2a — bằng chứng bài thử đỏ trên code gốc, xanh trên code mới
 
 Gốc = b7e5a4f (cây trước khi sửa code của phiếu — `git archive HEAD` lúc HEAD = b7e5a4f, chép ra thư mục nháp, node_modules nối tới kho), chép bài thử của
-bản mới vào đó rồi chạy (chạy lại sau MỖI lần đổi bài — lần cuối sau khi thêm W12 và W13, 23.12):
+bản mới vào đó rồi chạy (chạy lại sau MỖI lần đổi bài — lần cuối sau vòng sửa 1 — thêm W14, W15, nơi "trả lời chốt lặp lại", 23.12):
 
 $ node cong_cu/thu_KHOPTIEN2.js        (trên gốc)
   ✗ chưa có cong_cu/khop/danh_sach_trang.js (danh sách trắng)
@@ -10,13 +10,23 @@ KHOP-TIEN-2: 0 đạt · 1 hỏng
 (thoát 1)
 
 $ node cong_cu/thu_KHOPTIEN2.js        (trên code mới)
-KHOP-TIEN-2: 92 đạt · 0 hỏng
+KHOP-TIEN-2: 101 đạt · 0 hỏng
 (thoát 0)
 
 W13 thêm sau khi tầng đầy đủ lộ lỗi ghép cột theo thứ tự (S042): chạy trên bản CHƯA sửa phép ghép → ĐỎ đúng ca:
   ✗ W13 dòng 1 không có giá hạng, dòng 2 hạng 20.650 × 2 → tiền món 45.000 + 41.300 = 86.300; … — ra [79650,104000], mong [86300,104000]
   KHOP-TIEN-2: 91 đạt · 1 hỏng
 
-SỐ CA cong_cu/thu_KHOPTIEN2.js: 92
+Vòng sửa 1 (soát lần 1): W14 chạy trên HEAD trước vòng sửa (4b3037f, `git archive` ra nháp) → ĐỎ đúng 5 ca:
+  ✗ W14 tiền mặt qua phiên, câu chốt mất order → vẫn bắt buộc "trả lời chốt" — ra [], mong ["trả lời chốt"]
+  ✗ W14 trả đủ bằng tài khoản → bắt buộc "trả lời chốt" — ra [], mong ["trả lời chốt"]
+  ✗ W14 CK tay → bắt buộc "trả lời chốt" — ra [], mong ["trả lời chốt"]
+  ✗ W14 QR (tiền về, quầy không có câu chốt) → chỉ "màn khách đang thu" — ra [], mong ["màn khách đang thu"]
+  ✗ W14 POST /orders thẳng, câu trả lời mất order → bắt buộc "trả lời tạo đơn thẳng" — ra [], mong ["trả lời tạo đơn thẳng"]
+  KHOP-TIEN-2: 93 đạt · 5 hỏng
+Bản cuối (thêm W15 + nơi thứ 28) trên 4b3037f → W8 đỏ (27 ≠ 28 tên) rồi bài sập ở nơi lạ "trả lời chốt lặp lại": 27 đạt · 2 hỏng. W15 đỏ riêng: đột biến
+VS-DOC-THANH-BO (dot_bien.py) → "✗ W15 … trả lời chốt: 21 ≠ 22".
+
+SỐ CA cong_cu/thu_KHOPTIEN2.js: 101
 
 Bài cũ cong_cu/thu_KHOPTIEN1.js KHÔNG đổi một dòng — trên code mới vẫn: KHOP-TIEN-1: 106 đạt · 0 hỏng.
