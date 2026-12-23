@@ -87,3 +87,14 @@ Lời thường: một bài thử cũ đang khoá đúng hành vi bạn vừa du
 
 **Đề xuất:** thêm vào Phạm vi đúng một dòng `cong_cu/thu_QUET2.js  (C4 — chỉ T1b theo LUAT §6.8)`. Không có file nào khác ngoài Phạm vi
 cần cho mục 1–4, 6–8 (đã rà theo kế hoạch: API màn khách / cài đặt / món dùng cửa sẵn có, không đụng `utils/api.js`, `Settings.jsx`, `components/`).
+
+---
+
+## Phiên 3 — làm tiếp (23.12.2026)
+- Bước 1: nhánh `viec/MANKHACH-3`, cây sạch. HEAD `b14ae3b` · FETCH_HEAD `b14ae3b` → bằng nhau, không kéo (hook mở phiên đã kéo `94ad362 → b14ae3b`).
+  ```
+  b14ae3b PHIEU: MANKHACH-3 — thêm thu_QUET2.js (C4) vào Phạm vi
+  f9a6f02 PHIEU: MANKHACH-3 — chủ quán chốt C3: số điểm chính xác, không 'khoảng' (23.12)
+  5f698d4 PHIEU: MANKHACH-3 — chủ quán chọn C2 a (23.12); C3 chờ (muốn số điểm chính xác)
+  ```
+- Phiếu đã trả lời đủ: C2 = a · C3 = số điểm chính xác + công tắc · C4 đồng ý. Làm hết, kể cả mục 5 và phần hiện điểm.
