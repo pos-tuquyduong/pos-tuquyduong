@@ -50,7 +50,7 @@ async function main() {
     && /panel === 'tang' && kh\.id && kh\.phone && <TangKhach /.test(cu));
   k('T2 (N1a) TangKhach.jsx: useCachLam(\'tang_tay\'); pin → PIN chủ quán, mat_khau → HoiPin matKhau, xin → guiXin; làm thẳng qua viecApi.lamThang; mẫu lọc bat; không fetch trần',
     /useCachLam\('tang_tay'\)/.test(tk) && /guiXin\('tang_tay'/.test(tk) && /viecApi\.lamThang\('tang_tay'/.test(tk) && /matKhau=\{cach === 'mat_khau'\}/.test(tk)
-    && /cach === 'pin' \? \{ pin: xacNhan \} : \{ mat_khau: xacNhan \}/.test(tk) && /Number\(m\.bat\) === 1/.test(tk) && !/\bfetch\(/.test(tk)
+    && /cach === 'pin' \? \{ pin: xacNhan \} : \{ pin_duyet: xacNhan \}/.test(tk)   // QUYEN-THEM-1: quản lý gửi PIN duyệt && /Number\(m\.bat\) === 1/.test(tk) && !/\bfetch\(/.test(tk)
     && /Khách thấy: Quán tặng/.test(tk));
   k('T3 (N4d) DoiSoat.jsx: khối "Quán tặng" vẽ số lần · điểm · voucher + danh sách người làm / người duyệt / lý do', /t\?\.quan_tang\?\.so_lan > 0 && \(/.test(ds)
     && /Quán tặng/.test(ds) && /t\.quan_tang\.ds\.map\(/.test(ds) && /nguoi_duyet/.test(ds) && /ly_do/.test(ds));
@@ -89,12 +89,15 @@ async function main() {
 
   const chu = await db.queryOne("SELECT id, username FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1");
   const MK = { ql1: 'mk-ql1-' + ngauNhien().slice(0, 6), ql2: 'mk-ql2-' + ngauNhien().slice(0, 6), nv: 'mk-nv-' + ngauNhien().slice(0, 6) };
+  const PD = { ql1: '135791', ql2: '246802', nv: '112233' };
   const ten = { chu: chu.username }, the = { chu: jwt.sign({ userId: chu.id }, KHOA_NV, { expiresIn: '1h' }) };
   for (const [ai, vai] of [['ql1', 'manager'], ['ql2', 'manager'], ['nv', 'staff']]) {
     ten[ai] = `${ai}_tt1`;
     const id = Number((await db.run('INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, ?, ?, ?, 1)',
       [ten[ai], bcrypt.hashSync(MK[ai], 4), `Tên ${ai}`, vai])).lastInsertRowid);
     the[ai] = jwt.sign({ userId: id }, KHOA_NV, { expiresIn: '1h' });
+    // QUYEN-THEM-1 luật 8 (chủ quán duyệt 23.12): quản lý tự làm / duyệt bằng PIN DUYỆT 6 số (trường pin_duyet) — mật khẩu đăng nhập không còn nhận
+    try { await db.run('UPDATE pos_users SET pin_duyet_bam = ? WHERE id = ?', [bcrypt.hashSync(PD[ai], 4), id]); } catch { /* kho chưa có cột (bản trước QUYEN-THEM-1) */ }
   }
   const goi = async (method, url, body, tkn) => {
     const headers = body !== undefined ? { 'Content-Type': 'application/json' } : {};
@@ -114,8 +117,8 @@ async function main() {
   const LY_DO = 'Khách quen, bù ly pha lỗi';
   /** Tặng: ai = người bấm; xac = 'pin' | 'mat_khau' | null (gửi duyệt). du = { phone, kieu, so_diem | mau_id, ly_do }. */
   const tang = (ai, du, xac) => goi('POST', '/pos/viec/yeu-cau', { loai: 'tang_tay', ly_do: LY_DO, ...du,
-    ...(xac === 'pin' ? { pin: PIN, ma_gui: maGui() } : xac === 'mat_khau' ? { mat_khau: MK[ai], ma_gui: maGui() } : {}) }, the[ai]);
-  const duyet = (id, ai = 'chu', x = ai === 'chu' ? { pin: PIN } : { mat_khau: MK[ai] }) => goi('POST', `/pos/viec/yeu-cau/${id}/duyet`, x, the[ai]);
+    ...(xac === 'pin' ? { pin: PIN, ma_gui: maGui() } : xac === 'mat_khau' ? { pin_duyet: PD[ai], ma_gui: maGui() } : {}) }, the[ai]);
+  const duyet = (id, ai = 'chu', x = ai === 'chu' ? { pin: PIN } : { pin_duyet: PD[ai] }) => goi('POST', `/pos/viec/yeu-cau/${id}/duyet`, x, the[ai]);
   const tuChoi = (id) => goi('POST', `/pos/viec/yeu-cau/${id}/tu-choi`, { ly_do: 'không cần' }, the.chu);
   const quyen = (vai, ma, bat) => db.run(`INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES (?, ?, ?, ?)
     ON CONFLICT(role, permission) DO UPDATE SET allowed = excluded.allowed`, [vai, ma, bat ? 1 : 0, getNow()]);
@@ -206,7 +209,7 @@ async function main() {
     await quyen('manager', 'tang_tay', 0);
     const truoc = await soTang();
     const r1 = await tang('ql1', { phone: B.sdt, kieu: 'diem', so_diem: 5 }, 'mat_khau');
-    const r2 = await goi('POST', '/pos/viec/yeu-cau', { loai: 'tang_tay', phone: B.sdt, kieu: 'diem', so_diem: 5, ly_do: LY_DO, mat_khau: 'sai-' + ngauNhien(), ma_gui: maGui() }, the.ql1);
+    const r2 = await goi('POST', '/pos/viec/yeu-cau', { loai: 'tang_tay', phone: B.sdt, kieu: 'diem', so_diem: 5, ly_do: LY_DO, pin_duyet: '000000', ma_gui: maGui() }, the.ql1);
     const r3 = await goi('POST', '/pos/viec/yeu-cau', { loai: 'tang_tay', phone: B.sdt, kieu: 'diem', so_diem: 5, ly_do: LY_DO, pin: PIN, ma_gui: maGui() }, the.ql2);
     k('N2e quản lý KHÔNG quyền gọi thẳng (mật khẩu đúng / sai) → 403 PERMISSION_DENIED TRƯỚC mật khẩu · gửi PIN chủ quán → 403 KHONG_CO_QUYEN · không ghi',
       la(r1, 403, 'PERMISSION_DENIED') && la(r2, 403, 'PERMISSION_DENIED') && la(r3, 403, 'KHONG_CO_QUYEN') && await soTang() === truoc && await diem(B.sdt) === 30,
@@ -255,7 +258,7 @@ async function main() {
     const r1 = await goi('POST', '/pos/viec/yeu-cau', { loai: 'tang_tay', phone: A.sdt, kieu: 'diem', so_diem: 5, ly_do: LY_DO, pin: '0000', ma_gui: maGui() }, the.chu);
     const r2 = await tang('chu', { phone: A.sdt, kieu: 'diem', so_diem: 5 });
     await quyen('manager', 'tang_tay', 1);
-    const r3 = await goi('POST', '/pos/viec/yeu-cau', { loai: 'tang_tay', phone: A.sdt, kieu: 'diem', so_diem: 5, ly_do: LY_DO, mat_khau: 'sai-' + ngauNhien(), ma_gui: maGui() }, the.ql1);
+    const r3 = await goi('POST', '/pos/viec/yeu-cau', { loai: 'tang_tay', phone: A.sdt, kieu: 'diem', so_diem: 5, ly_do: LY_DO, pin_duyet: '000000', ma_gui: maGui() }, the.ql1);
     await quyen('manager', 'tang_tay', 0);
     k('N2c chủ quán PIN sai → 4xx · chủ quán gửi duyệt (không PIN) → 409 TU_LAM_DUOC · quản lý có quyền mật khẩu sai → 4xx · KHÔNG ghi gì',
       r1.status >= 400 && r1.status < 500 && la(r2, 409, 'TU_LAM_DUOC') && r3.status >= 400 && r3.status < 500 && r3.j.code !== 'PERMISSION_DENIED'
@@ -309,7 +312,7 @@ async function main() {
     const quyenCu = await so("SELECT allowed AS n FROM pos_permissions WHERE role = 'manager' AND permission = 'tang_tay'");
     await quyen('manager', 'tang_tay', 1);
     const truocSai = [await tang('chu', { phone: E.sdt, kieu: 'diem', so_diem: 1, ly_do: 'ab', pin: '0000', ma_gui: maGui() }, null),
-      await tang('ql1', { phone: E.sdt, kieu: 'diem', so_diem: 1, ly_do: 'ab', mat_khau: 'sai-mat-khau', ma_gui: maGui() }, null)];
+      await tang('ql1', { phone: E.sdt, kieu: 'diem', so_diem: 1, ly_do: 'ab', pin_duyet: '000000', ma_gui: maGui() }, null)];
     await quyen('manager', 'tang_tay', quyenCu === 1);
     k('N3a2 lý do sai + PIN sai (chủ quán) / mật khẩu sai (quản lý có quyền) → 400 CAN_LY_DO (thân báo trước PIN / mật khẩu), không ghi',
       truocSai.every((r) => la(r, 400, 'CAN_LY_DO')) && await diem(E.sdt) === 2, truocSai.map(moTa).join(' | '));
@@ -366,7 +369,7 @@ async function main() {
     // CHONG-TRUNG-1: quản lý tặng xong, mất mạng; chủ quán tắt ô quyền; máy gửi lại CÙNG mã → kết quả lần đầu (trung), KHÔNG 403 — tra mã trước cổng quyền
     const quyenCu = await so("SELECT allowed AS n FROM pos_permissions WHERE role = 'manager' AND permission = 'tang_tay'");
     await quyen('manager', 'tang_tay', 1);
-    const than = { loai: 'tang_tay', phone: E.sdt, kieu: 'diem', so_diem: 2, ly_do: LY_DO, mat_khau: MK.ql1, ma_gui: maGui() };
+    const than = { loai: 'tang_tay', phone: E.sdt, kieu: 'diem', so_diem: 2, ly_do: LY_DO, pin_duyet: PD.ql1, ma_gui: maGui() };
     const truoc = await soDong(E.sdt);
     const r1 = await goi('POST', '/pos/viec/yeu-cau', than, the.ql1);
     await quyen('manager', 'tang_tay', 0);
@@ -491,7 +494,7 @@ async function main() {
     const L = await khach();
     await goi('POST', '/pos/wallets/topup', { phone: L.sdt, amount: 20000, payment_method: 'cash' }, the.chu);
     await goi('PUT', '/pos/viec/cai-dat', { pin: PIN, cai_dat: { chinh_vi: { ai_duyet: 'ql' } } }, the.chu);
-    const v = await goi('POST', '/pos/viec/yeu-cau', { loai: 'chinh_vi', phone: L.sdt, amount: 1000, reason: 'bù tiền thừa', customer_name: 'K', mat_khau: MK.ql1, ma_gui: maGui() }, the.ql1);
+    const v = await goi('POST', '/pos/viec/yeu-cau', { loai: 'chinh_vi', phone: L.sdt, amount: 1000, reason: 'bù tiền thừa', customer_name: 'K', pin_duyet: PD.ql1, ma_gui: maGui() }, the.ql1);
     const p = await goi('POST', '/pos/viec/yeu-cau', { loai: 'chinh_vi', phone: L.sdt, amount: 1000, reason: 'bù tiền thừa', customer_name: 'K', pin: PIN, ma_gui: maGui() }, the.chu);
     k('K5a chinh_vi cài "ql": quản lý làm thẳng bằng mật khẩu vẫn 200 · chủ quán gửi pin cho chinh_vi ở cửa xin → 409 TU_LAM_DUOC như cũ (không mở đường song song)',
       la(v, 200) && la(p, 409, 'TU_LAM_DUOC'), `${moTa(v)} | ${moTa(p)}`);
