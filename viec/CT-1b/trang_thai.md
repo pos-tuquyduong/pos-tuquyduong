@@ -35,6 +35,10 @@ Mở phiên lần 5 (23.12.2026, `tiep`, phiên tiếp sau tóm tắt + máy kh�
 (cây sửa dở của bước 5) — không kéo: cây sửa dở; HEAD lúc đó `da9fd08`.
 
 ## Đang ở bước
+**DỪNG — chờ chủ quán trả lời `## Câu hỏi lần 3`.** Soát vòng 4 (HEAD b1a6208c) KHÔNG ĐẠT: 7 lỗi vòng 3 đã sửa thật, code tiền đọc thấy đúng, nhưng bài thử còn
+thiếu khoá ở 3 chỗ đụng tiền (câu đếm lượt, đua trên đường phiên, ly miễn hai loại topping) + một chỗ chủ quán chưa chốt (topping tự bật công tắc). Hết 3 vòng
+sửa, còn lỗi tiền → LUAT §6.5: không tự làm vòng 4. Soát bảo mật: ĐẠT. Cổng `cong.js chay`: xem dòng cuối file.
+
 **Vòng sửa 3 xong (sau soát vòng 3 KHÔNG ĐẠT) — 3/3 vòng sửa đã dùng.** Chat POS bàn 52 (thay chủ quán, 23.12) đồng ý chép 25 commit chưa đẩy nối sau
 d6f90f42 rồi push. **Người gác chặn cả ba cách chép:** `git checkout --detach d6f90f42` và `git checkout -b viec/CT-1b-ghep d6f90f42` ([GIT-CHECKOUT]: chỉ cho
 `-b viec/<tên>` không điểm gốc), `git rebase d6f90f42` ([GIT-LENH]: "gộp là việc của chủ quán") → không thử cách khác; nhánh máy CHƯA lên GitHub — chat gộp.
@@ -245,6 +249,27 @@ Kịch bản giả lập `cong_cu/gia_lap/kich_ban.js` (kế hoạch §4): xem "
   đơn không `chuong_trinh_id` không chạm nhánh mới (A7, K5, C3 đối chứng); `pos_mon_co` / giá cỡ không đổi (B10 thêm rồi xoá dòng cỡ trong kho thử).
 - PHẢI GIỮ NGUYÊN: tiền / điểm / giá hạng / Giờ vàng / đợt / làm tròn của đơn KHÔNG có `chuong_trinh_id` (ca đối chứng); `/api/kh` 5 trường cũ giữ tên + nghĩa;
   `thong_bao/mo.js:23` đọc `ma` của `dsCongKhai` (không đổi); phiên thanh toán đang chờ lúc nâng cấp (không `ct_chup` = đơn thường); sao lưu cũ không có `pos_don_ct`.
+
+## Câu hỏi lần 3 (23.12, sau soát vòng 4 KHÔNG ĐẠT — đã hết 3 vòng sửa, còn lỗi đụng tiền → LUAT §6.5: dừng, hỏi)
+**Q1 — Topping tự bật công tắc "Không cho vào chương trình" (cần chủ quán quyết, đụng tiền).** Hiện tại (`server/utils/uuDai.js:160-167`) topping luôn đi theo
+ly của nó: ly được miễn thì topping được trừ vào phần giá tối đa, ly người đi cùng giảm % thì topping cũng giảm — kể cả khi chính topping bật công tắc. Form Kho
+(`client/src/pages/Kho/SanPham.jsx`) đang hiện công tắc cho mọi món, cả topping. Kế hoạch chỉ chốt "topping theo món cha", chưa nói trường hợp topping tự bật.
+- (a) **Đề xuất của máy:** tôn trọng công tắc của topping — topping bật thì luôn tính giá thường, kể cả trên ly được miễn / giảm (đúng câu chữ "món luôn tính giá
+  thường trong mọi chương trình"). Thêm một điều kiện ở nhánh topping + ca thử + đột biến; không đổi gì khác.
+- (b) Giữ như hiện tại (topping theo ly) và ẩn công tắc ở món topping trên form Kho cho khỏi hiểu nhầm.
+
+**Q2 — Cho phép một vòng sửa thứ 4 chỉ để thêm khoá bài thử (code tiền hiện đúng, không đổi code chạy thật trừ Q1).** Người soát tự cài đột biến và thấy bài
+thử còn thiếu ca ở ba chỗ đụng tiền: (1) câu đếm lượt — 4 vế chưa có ca chạy qua (kỳ trước cùng SĐT, chương trình khác cùng SĐT, phiên đã huỷ / lỗi trong 10
+phút, bản chụp của phiên); (2) hai quầy cùng bấm lượt cuối trên ĐƯỜNG PHIÊN (đường quầy thật dùng — hiện chỉ khoá đường POST /orders); (3) ly miễn có HAI loại
+topping (phần giá tối đa trừ dần qua từng loại). Kèm ba lỗi nhẹ (chú thích F9, lý do CHƯA KIỂM của dòng sao lưu → khôi phục — có sẵn khung `thu_KHOIPHUC1.js`
+để chạy thật, ghi kết quả cổng). Đề xuất: đồng ý — máy thêm ca + 7 đột biến người soát nêu, chạy lại toàn bộ, rồi soát lần cuối.
+
+**Q3 — Làm tròn topping chia lẻ (lệch 1đ).** A + 3 phần topping vượt 10.000: code thu 3.333 × 3 = 9.999 (làm tròn xuống từng phần, khách lợi 1đ); luật "khách trả
+phần vượt" đúng chữ là 10.000. Đề xuất: giữ làm tròn xuống (không bao giờ thu quá phần vượt; giá từng dòng phải là số nguyên đồng) — chỉ cần chủ quán xác nhận.
+
+**Q4 — Gộp nhánh (việc của chat).** Người gác chặn mọi cách máy chép commit nối sau commit phiếu d6f90f42 (`checkout --detach`, `checkout -b … <điểm gốc>`,
+`rebase`) → 30+ commit của máy chưa lên GitHub. Đề xuất: chat đưa `viec/CT-1b` trên GitHub lùi về f47ae3a7 (commit d6f90f42 chỉ thêm 4 dòng MT2 vào phiếu — máy
+đã làm theo ở 960ae954), báo máy chạy `git push -u origin viec/CT-1b`, rồi chat thêm lại 4 dòng phiếu trên đỉnh mới.
 
 ## Câu hỏi lần 2 (đã trả lời 23.12 — 9b2351a)
 Chủ quán: "CT9: P1–P5 đồng ý, P6 A" — kế hoạch mục 9 duyệt; công tắc món làm trong CT-1b1 (kế hoạch mục 10).
@@ -663,3 +688,159 @@ Chưa có lỗ nào đạt mức tin ≥ 8/10, và cũng không còn lỗ nào �
 Không dùng tới bộ nhớ (memory trống).
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Soát độc lập — vòng 4 (`/ra-soat`, agent độc lập, HEAD b1a6208c) — chép nguyên văn
+KHÔNG ĐẠT
+
+**Tóm tắt.** Cả 7 lỗi vòng 3 đã được sửa thật: 6 đột biến mới đều BẮT, và khoá đi đúng nhánh. Code tiền mình đọc thấy đúng, chưa thấy dòng tính sai nào. Nhưng mình tự cài 9 đột biến trong bản sao tạm, và **7 cái SỐNG** (bài vẫn xanh trọn). Các chỗ sống nằm ở câu đếm lượt, ở chỗ chặn đua của phiên thanh toán (đường quầy thật sự dùng) và ở topping. Thêm một chỗ chưa có quyết định của chủ quán: topping bật công tắc "Không cho vào chương trình" vẫn được giảm hoặc miễn. Vì còn lỗi NẶNG, theo LUAT §6.5 chat không tự làm vòng sửa 4 được: phải dừng, ghi `## Câu hỏi`.
+
+**KIỂM LẠI LỖI VÒNG 3**
+- Chạy 6 đột biến mới: TỔNG 6 · BẮT 6, đối chứng 119 xanh.
+  - `VS-CT-TOPPING-LAM-TRON-LEN` → B4b
+  - `VS-CT-NGAY-PHIEN-THEO-GIO-CHOT` → F8
+  - `VS-CT-SO-LUOT-SDT-THO` → E1b
+  - `VS-CT-TRONG-TAI-NULLIF-GIA-CT` → D7b
+  - `VS-CT-CHOT-DOI-CT-CON-CHAY` → đỏ cả F7 lẫn F7b. F7 không xanh oan: PUT `{dang_bat:false}` đúng là tắt chương trình (`chuong-trinh.js:261-271`).
+  - `BV-CT-IN-HAI-LAN-BO-DUONG-NHANH` → F9
+- F8 đi đúng nhánh "không muộn": ca chỉ đổi `tao_luc`, còn `het_han` giữ nguyên (`giuCho.js:200`).
+- `chuongTrinh.js:103` đã bỏ `sdt`; không còn chỗ nào đọc nó (grep `kiemDonCt` chỉ ra `orders.js:295`). Sổ lượt ghi `phone` (`orders.js:787` và `:1349`).
+- Các số tự chạy lại:
+  - `thu_CT1b` ở HEAD: **119 · 0**. Trên goc2: **5 · 104 · 109 ca**, khớp `bang_chung_do.txt`.
+  - `--day-du`: **PASS 252 · FAIL 0 · CẢNH BÁO 2**, có dòng "dist đã commit KHỚP với src".
+  - `node tu_chay/cong.js chay … bc43ad4f b1a6208c viec/CT-1b`: **✓ CỔNG CHẠY ĐẠT**, kèm cảnh báo A16 (gốc 109 ca ≠ head 119 ca).
+
+LỖI TÌM ĐƯỢC:
+1. `server/utils/chuongTrinh.js:52-55` (SQL_LUOT) — **4 trong 9 vế của câu đếm lượt không có ca nào khoá**. Đột biến tự cài (thêm `OR 1` vào vế) → SỐNG:
+   - X20: bỏ vế `d.ky = ?` (kỳ)
+   - X21: bỏ vế `d.chuong_trinh_id = ?`
+   - X5: bỏ vế `p.trang_thai = 'cho'`
+   - X23 / X24: bỏ vế `json_extract(ct_chup,'$.id')` / `'$.ky'`
+   - Đã có khoá: vế đơn huỷ (`VS-CT-LUOT-DEM-HUY`), `het_han` (X22 → F4), `p.id <> ?` (S3), `p.phone` (X25 → F9 G1 G2).
+   - Hậu quả nếu hỏng, đều là chặn oan luồng hợp lệ:
+     - khách đã dùng lượt năm học trước bị chặn luôn; chương trình đếm "mỗi ngày" thì từ ngày thứ hai bị chặn mãi;
+     - khách đã dùng Học sinh giỏi bị chặn Sinh nhật;
+     - quầy huỷ QR rồi tạo lại / chuyển sang tiền mặt trong 10 phút → `CT_HET_LUOT`.
+   - Nghiệm thu 3 ghi "theo SĐT + kỳ": vế kỳ chỉ có P7, mà P7 chỉ thử hàm `kyCua`, không có ca nào chạy qua câu đếm.
+   - Vi phạm KHUON_LOI bổ sung 11.11 ("chặn ở máy chủ phải có đột biến cho TỪNG vế"). — K3 + K5 — **NẶNG** (lượt = ưu đãi tiền). THIẾU KHOÁ, code hiện đúng.
+2. `server/utils/giuCho.js:139-142` — câu đếm lại lượt TRONG giao dịch lúc tạo phiên không có ca nào khoá. Đột biến X2 (`if (false)`) → SỐNG.
+   - Quầy chỉ tạo đơn qua phiên: `client/src/utils/api.js:595-597`; `ordersApi` (`:578-589`) không có lệnh POST tạo đơn.
+   - Nhưng E4/E6 (`thu_CT1b.js:484, :499`) chỉ khoá POST /orders. Vậy dòng "hai quầy cùng dùng lượt cuối" của Bảng tình huống chưa phủ đường quầy thật.
+   - Hậu quả nếu hỏng: hai QR cùng lượt cuối, cả hai khách chuyển tiền; phiên chốt sau (không muộn) gặp `CT_HET_LUOT` → phiên thành 'loi' dù tiền đã vào.
+   - Dựng ca tất định được theo đúng khuôn E6 (giữ khoá ghi, cài một lượt, rồi commit).
+   - — K4 (đường song song) + K3 — **NẶNG**. THIẾU KHOÁ.
+3. `server/utils/uuDai.js:164-166` — phần giá tối đa còn lại phải trừ dần qua NHIỀU loại topping. Đột biến X1 (`phu.set(d.cha, con)`: mỗi dòng topping lại thấy đủ phần tối đa) → SỐNG.
+   - Mọi ca trong bài chỉ dùng một topping T (`thu_CT1b.js:258-450`). Trong khi một ly được gắn nhiều loại topping (`topping.js:58-72`).
+   - Mình tính tay (gọi hàm thật, không sửa kho): A 30.000 + T1 5.000 + T2 6.000, tối đa 35.000 → code ra `[0,0,6000]`, đúng. Bản đột biến cho T2 0đ → thu thiếu 6.000.
+   - — K3 — **NẶNG** (tiền). THIẾU KHOÁ.
+4. `server/utils/uuDai.js:161-168` + `client/src/pages/Kho/SanPham.jsx:305-309` — nhánh topping (`cha != null`) không đọc `khong_vao_ct` của chính topping.
+   - Form Kho hiện công tắc cho MỌI món, kể cả topping.
+   - Tính tay: topping bật công tắc, gắn trên ly người đi cùng → 3.000 (giảm 50 %) thay vì 6.000; gắn trên ly được miễn → miễn luôn.
+   - Luật chủ quán: "Bật: món luôn tính giá thường trong mọi chương trình". Kế hoạch mục 10 chỉ nói "topping của MÓN bật theo món cha", không nói trường hợp topping tự bật.
+   - Máy đã tự chọn một cách: không hỏi chủ quán, không ghi Phát hiện.
+   - Đề xuất cho chủ quán chọn: (a) tôn trọng công tắc của topping, hoặc (b) ẩn công tắc ở món topping.
+   - — K1/K5, chỗ chưa chốt — **NẶNG** (tiền, cần chủ quán quyết). CODE.
+5. `cong_cu/thu_CT1b.js:621` — chú thích F9 ghi "không CT_HET_LUOT vì đếm chính phiên mình". Sai nguyên nhân: lần gửi thứ 2 trả về ở đường nhanh `giuCho.js:93`, trước khi đếm gì cả. Gỡ đường nhanh thì câu đếm CÓ tính phiên lần 1 → `CT_HET_LUOT`. — K1 — NHẸ.
+6. Bảng tình huống dòng 11 "sao lưu → khôi phục" — dòng CHƯA KIỂM đưa lý do "cần dựng máy trống + nạp file thật". Lý do này không đúng:
+   - `cong_cu/thu_KHOIPHUC1.js:4-10` đã dựng máy trống và dùng `/export-all` thật ngay trong bài;
+   - `server/utils/khoiPhuc.js:57-58` (`kiemSo` → `lechToanSo`) tự chạy bất biến sau khi khôi phục, có cả I23;
+   - L1/L6 (`thu_CT1b.js:894-896`) vẫn chỉ dò chữ.
+   - — K1/K3 — NHẸ.
+7. LUAT §6.3 — `trang_thai.md:54` vẫn chỉ hẹn ghi kết quả `cong.js chay` "ở bước 11.4", đến nay chưa ghi (lần thứ 3 bị nêu). Kết quả mình chạy ở HEAD b1a6208c: ĐẠT + cảnh báo A16. — NHẸ (quy trình).
+
+NGHI NGỜ:
+- B4b gọi 22.499 là "số tay", nhưng luật chủ quán "vượt → khách trả phần vượt" cho ra 10.000 phần vượt (tổng 22.500). Code thu 9.999 vì làm tròn xuống từng phần. Hướng làm tròn này chỉ nằm ở Phát hiện (`trang_thai.md:267`), chủ quán chưa duyệt. Lệch 1đ, nhưng ca đang khoá số của code chứ không phải số theo luật.
+- Gửi lại cùng mã lượt bấm ĐỒNG THỜI; chốt phiên đọc công tắc món lúc chốt — vẫn treo ở Phát hiện, chưa có ca.
+- Mình chạy đột biến song song với `--day-du`: ca thời gian E6/F4c có thể lệch, nhưng cả 7 cái SỐNG đều "xanh trọn", không phải đỏ thất thường.
+
+NGHIỆM THU:
+- Phạm vi CT-1b1 (chia CT-1b1/CT-1b2 đã duyệt): **8/9** mục có bằng chứng.
+  - NT1: A1–A2b, A10, C10, F1, F5, P1–P2
+  - NT2: B1, B5, B8, B11
+  - NT4: D1–D7b, P13
+  - NT5: G1, G2, P10
+  - NT6: H1–H4
+  - NT8 phần chương trình: I2, I6, L3
+  - NT9: J1, J2
+  - NT10: trang_thai mục "Thử tay"
+  - **Thiếu: NT3** — vế "theo kỳ" (và theo chương trình) chưa có ca chạy (lỗi 1).
+  - NT7 và NT8 phần hoá đơn thuộc CT-1b2.
+- Bảng tình huống lỗi phải giả lập: **8/11** dòng đủ. Thiếu hoặc chưa đủ:
+  - dòng 3: topping trên món miễn chỉ thử một loại topping (lỗi 3);
+  - dòng 6: hai quầy cùng lượt cuối chỉ khoá POST /orders, không khoá đường phiên của quầy (lỗi 2);
+  - dòng 11: CHƯA KIỂM với lý do sai (lỗi 6).
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy cả bộ 94 đột biến của máy (chỉ chạy 6 tên mới + 9 đột biến tự viết; script ở `/tmp/claude-0/s/665581225883/scratchpad/v4/soat4.py`).
+- Chưa chạy `thu_gia_lap.js` / KB35; chưa thử trên Turso thật.
+- Chưa build lại client (chỉ dựa vào so băm của `--day-du`); chưa đọc các nhánh `viec/*` khác; chưa thử giao diện trên điện thoại.
+- Luồng hoàn / huỷ qua route yêu cầu hoàn: chỉ đọc hàm chung (G1/G2, P10), chưa chạy route.
+
+BÀI HỌC:
+- KHOÁ (bài thử), mỗi ca kèm một đột biến:
+  - ca đơn kỳ trước cùng SĐT → qua;
+  - ca cùng SĐT dùng chương trình khác → qua;
+  - ca phiên 'huy' / 'loi' trong 10 phút không giữ lượt;
+  - ca đua tạo phiên theo khuôn E6 cho `giuCho.js`;
+  - ca hai loại topping trên ly miễn, so với số tính tay;
+  - đưa X1, X2, X5, X20, X21, X23, X24 vào `dot_bien.py`.
+- NGUYÊN TẮC (K4): ca đua / chặn phải chạy trên ĐƯỜNG QUẦY THẬT DÙNG. Tra `client/src/utils/api.js` xem màn hình gọi cửa nào trước khi chọn cửa thử. E4/E6 khoá POST /orders, mà quầy chỉ đi qua phiên.
+- NGUYÊN TẮC (K3): câu SQL đếm nhiều vế → liệt kê từng vế, mỗi vế một đột biến `OR 1`; vế nào SỐNG là thiếu ca.
+- NGUYÊN TẮC (K1): lý do ghi CHƯA KIỂM phải kiểm lại bằng grep xem đã có khung bài thử làm được chưa (ở đây: `thu_KHOIPHUC1.js`).
+- Bộ nhớ trống; không dùng mục nào từ bộ nhớ; không có gì mới cần lưu.
+
+## Bài học (bước 11 — gom sự cố cả việc CT-1b1, ba vòng sửa)
+Nguồn: dòng `BÀI HỌC:` của ba lần soát độc lập + lệnh người gác chặn + bài thử đỏ bất ngờ trong phiên. Mỗi bài một ngăn.
+
+**KHOÁ** (thành bài thử / phép kiểm / luật người gác — ngoài Phạm vi thì đề xuất cụ thể)
+1. Ca dò chữ / tính thử thay đường thật báo xanh oan — C10 đi qua `/tinh-thu` mà cửa này lọc thân bằng danh sách trắng `TRUONG_TINH_THU`, nên trường tự khai không
+   bao giờ tới `kiemDonCt`; P13 xanh khi công tắc tính năng đang TẮT. Đã khoá trong Phạm vi: C10 chuyển sang `POST /orders` (4ac00b6a), P13 bật công tắc trước khi đo.
+   Đề xuất ngoài Phạm vi (`kiem_tra_truoc_khi_giao.js`, cổng): phép "ca chặn trường tự khai phải gọi cửa GHI" — chưa viết, chat xét.
+2. Bảng tình huống lỗi của phiếu không có ánh xạ tới tên ca → soát vòng 3 mới thấy "bấm In hai lần" không có ca. Đề xuất ngoài Phạm vi (`tu_chay/cong.js`): phép mới đọc
+   bảng tình huống của phiếu và đòi mỗi dòng có tên ca hoặc dòng CHƯA KIỂM trong `trang_thai.md`; ca đỏ = phiếu có dòng tình huống mà trang_thai không nhắc.
+3. Mã ca kế hoạch dùng lại cho nội dung khác (B9 trong kế hoạch ≠ B9 trong bài thử; L2 trùng tên hai ca) → người soát đối chiếu nhầm. Đề xuất ngoài Phạm vi: bài thử
+   tự kiểm tên ca không trùng (một dòng `new Set` ở cuối hàm `k`) — với `thu_CT1b.js` đã tự kiểm tay, chưa thành phép chung.
+
+**NGUYÊN TẮC** (mục `KHUON_LOI.md` — file ngoài Phạm vi, 119/120 dòng → đề xuất gộp, không nới)
+4. K3 · Bậc làm tròn / trần điểm che đột biến trọng tài (D7b: đơn 1 điểm → trần trừ điểm luôn 1, VS-CT-TRONG-TAI-NULLIF-GIA-CT SỐNG hai lần với đền 4.000 và 4.900;
+   đổi sang 2 điểm, đền 9.000 thì đúng 1 · sai 2). Đã có câu "Ca PHÉP TÍNH chọn số để trần / làm tròn không che lỗi" (GOI-2) — chỉ thêm ví dụ D7b vào dòng đó,
+   không thêm dòng mới. Tính tay HAI phía (đúng / sai) trước khi chọn số; tính theo công thức THẬT của trọng tài (đọc `bat_bien.js`), không theo công thức nhớ.
+5. K3 · Đổi ca chạy thật thay ca dò chữ thì giữ ĐỦ các vế ca cũ (L7 → D7 làm rơi vế "giữ 0đ, không NULLIF"; soát vòng 3 bắt) — thêm vào câu "đột biến đưa ĐÚNG lỗi
+   cũ trở lại" (TACH-GL) của K3.
+6. K4 · Định dạng đầu vào thử MỘT chiều (SĐT viết lạ chỉ ở đơn đọc sau, không ở đơn GHI trước — E1b) — gộp vào câu "Cùng khuôn phải giống ở mọi loại đầu vào" của K4.
+7. K1 · Hai nhánh lệch (máy có commit chưa push, GitHub có commit phiếu) → máy không gộp được (người gác chặn `rebase`, `checkout --detach`, `checkout -b … <gốc>`),
+   phải dừng chờ chat. Nguyên tắc cho chat: sửa phiếu khi máy đang chạy thì báo máy kéo về TRƯỚC khi máy commit tiếp, hoặc ghi vào `## Trả lời` để máy đọc bằng `git show`.
+   (Ngoài Phạm vi — đề xuất cho `QUYET_DINH_CHU_QUAN.md` / luồng chat, máy không sửa.)
+
+**BỎ** (một lần, đã sửa tại chỗ)
+8. Neo đột biến lạc sau khi đổi code (BV-… anchor chuỗi cũ) — `dot_bien.py` đã báo LẠC đúng cách, sửa neo; khung chạy đúng.
+9. Kho dựng tay thiếu cột mới làm I20 sập — chỉ ở bản sao gỡ lỗi của phiên.
+10. P10 sai số do làm tròn tiền mặt (tính tay quên bậc 500đ) — sửa số, một lần.
+11. Đột biến tương đương (đổi danh sách cột SELECT không đổi hành vi) và một đột biến trùng tên — `dot_bien.py` không nhận tên trùng; đã xoá / đổi.
+12. Sửa file có cụm bí mật bài thử bằng heredoc python → người gác chặn [B-BIMAT-CHU]; dùng Edit đúng luật skill. Luật đã có, máy làm sai một lần.
+
+Dọn (11.3): không có lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mà việc này làm cho thừa. `KHUON_LOI.md` 119 / 120 dòng — bài 4–6 chỉ thêm ví dụ vào câu sẵn có.
+
+Bài học thêm từ soát vòng 4:
+13. KHOÁ (chờ Q2) — ca: kỳ trước cùng SĐT → qua; chương trình khác cùng SĐT → qua; phiên huỷ / lỗi trong 10 phút không giữ lượt; đua tạo phiên khuôn E6 cho
+    `giuCho.js`; ly miễn hai loại topping; đột biến X1, X2, X5, X20, X21, X23, X24 vào `dot_bien.py`.
+14. NGUYÊN TẮC K4 — ca đua / chặn phải chạy trên ĐƯỜNG QUẦY THẬT DÙNG: tra `client/src/utils/api.js` xem màn gọi cửa nào trước khi chọn cửa thử (E4/E6 khoá POST
+    /orders, quầy đi qua phiên). Gộp vào câu K4 sẵn có, không thêm dòng.
+15. NGUYÊN TẮC K3 — câu SQL đếm nhiều vế: liệt kê từng vế, mỗi vế một đột biến `OR 1`; vế nào SỐNG là thiếu ca. Đã có câu "đột biến cho TỪNG vế kiểm" (VI-ME-1)
+    — thêm "kể cả từng vế WHERE của câu đếm".
+16. NGUYÊN TẮC K1 — lý do CHƯA KIỂM phải grep xem đã có khung bài thử làm được chưa (`thu_KHOIPHUC1.js` đã dựng máy trống + `/export-all` thật).
+17. K1 — chỗ phiếu / kế hoạch chưa chốt (topping tự bật công tắc) mà code buộc phải chọn một cách → ghi Phát hiện / Câu hỏi ngay lúc viết, không để người soát tìm.
+
+## Báo cáo 7 mục (tạm — việc CHƯA xong, dừng chờ Câu hỏi lần 3)
+VIỆC:        CT-1b (phần CT-1b1: máy chủ + Cài đặt › Chương trình) — Đơn chương trình đặc biệt ở quầy
+ĐÃ SỬA:      server/utils/chuongTrinh.js (kiemDonCt, SQL_LUOT, sổ lượt) · server/utils/uuDai.js:151 tinhChuongTrinh · server/routes/orders.js (taoDonGoc gọi
+             kiemDonCt ~:295, ghiSo sổ lượt có điều kiện + ct_vuot_luot) · server/utils/giuCho.js (bản chụp ct_chup, đếm lại trong giao dịch) ·
+             server/routes/chuong-trinh.js · server/nang_cap/102_chuong_trinh_don.js · client/src/pages/CaiDat/ChuongTrinh.jsx, Kho/SanPham.jsx (MT2) + dist ·
+             cong_cu/gia_lap (I8 đọc gia_ct, KB35) — chi tiết bảng "Chỗ vá → đột biến".
+BÀI THỬ:     cong_cu/thu_CT1b.js — gốc 5 đạt · 104 hỏng · 109 ca (ĐỎ); HEAD 119 đạt · 0 hỏng. thu_gia_lap 210 · 0 (35 kịch bản · 22 bất biến). Đột biến 94 · BẮT 94.
+             npm test -- --day-du PASS 252 · FAIL 0 · CẢNH BÁO 2.
+ĐÃ RÀ K4:    mục "Ảnh hưởng" + bảng chỗ vá; soát vòng 4 còn chỉ ra 3 chỗ thiếu khoá (câu đếm lượt 4 vế, đua đường phiên, hai loại topping) — CHƯA xử lý, chờ Q2.
+CHƯA KIỂM:   sao lưu → khôi phục chạy thật (L1/L6 chỉ dò chữ; khung thu_KHOIPHUC1.js có sẵn — chờ Q2) · máy thật / Turso (chỉ node:sqlite) · điện thoại thật ·
+             gửi lại cùng mã ĐỒNG THỜI · form client K8 / K7b chỉ đọc tĩnh · 4 vế câu đếm lượt + đua đường phiên + hai loại topping (soát vòng 4) ·
+             topping tự bật công tắc (chờ Q1) · nhánh chưa lên GitHub (người gác chặn chép commit — Q4).
+GIT:         xem `git log --oneline -2` ở câu trả lời cuối phiên; nhánh máy CHƯA push (Q4).
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 9 · BỎ 5 — chi tiết ở ## Bài học.
