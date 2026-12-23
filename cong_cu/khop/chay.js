@@ -97,7 +97,7 @@ async function chayMot(K, doc, don, kenh) {
     if (tra.cach === 'tien_mat' && tra.khach_dua == null) tt.tra_lai = (kq.khach_dua ?? tt.tien_mat_thu) - tt.tien_mat_thu;   // tờ tiền thu ngân đưa (dat.js)
     const sau = await doc.chup(kh);
     // đầu vào bộ kiểm TỰ có trước đơn (ảnh chụp trước + mã tự cài) — số mong mới của danh sách trắng (so.js mong)
-    const ngu = { co_kh: !!kh, vi: truoc.vi, diem: truoc.diem, qua: truoc.qua, kha_dung: truoc.kha_dung, ma_giam: u.tt?.ma || null };
+    const ngu = { co_kh: !!kh, vi: truoc.vi, diem: truoc.diem, qua: truoc.qua, kha_dung: truoc.kha_dung, ma_giam: u.tt?.ma || null, cach_man: kq.man?.cach };
     const noi = await doc.docDon(kq, truoc, sau, kh, ngu);
     const r = soDon(nhan, noi, tt, u.giao || null, ngu);
     if (THO) fs.writeFileSync(path.join(THO, `${nhan.replace(/\W+/g, '_')}.json`), JSON.stringify({ nhan, noi: noi._tho }));   // --tho: câu trả lời thô (W10)
