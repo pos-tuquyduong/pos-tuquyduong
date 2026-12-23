@@ -16,7 +16,7 @@ const TEN = {
   tien_mon: 'Tiền món (sau giảm từng dòng)', diem_doi: 'Điểm đổi', bc_tong: 'Báo cáo: tổng bán', bc_tien_mat: 'Báo cáo: tiền mặt', bc_ck: 'Báo cáo: chuyển khoản',
   thuc_thu: 'Thực thu (Đối soát)', diem_ma: 'Điểm hứa ở ô mã bill (× hệ số đơn đầu)', so_don: 'Số đơn ghi', tien_ve_vi: 'Tiền vào ví', hoan_tra: 'Báo cáo: hoàn trả',
   giam_tong: 'Tổng giảm (Giờ vàng + đợt + hạng + mã + voucher món)', tien_le_vi: 'Tiền lẻ cộng vào ví', tien_thua: 'Tiền thừa chờ nhận bằng mã bill',
-  // KHOP-TIEN-2a — đại lượng của danh sách trắng (danh_sach_trang.js): hai trường cùng nghĩa = hai tên, cùng số mong
+  // KHOP-TIEN-2a — đại lượng của danh sách trắng (bảng ở bang_noi.js): hai trường cùng nghĩa = hai tên, cùng số mong
   giam_tong_cu: 'Tổng giảm (cột discount)', giam_voucher_dong: 'Voucher món (Σ từng voucher)', giam_dot_dong: 'Ưu đãi đợt (Σ từng đợt)',
   giam_ship_dong: 'Giảm phí giao (Σ voucher phí giao)', giam_ma_voucher: 'Giảm mã + voucher món (một dòng)', giam_man: 'Màn khách: Σ dòng giảm',
   tam_tinh_dong: 'Tạm tính (Σ thành tiền gốc từng dòng)', tam_tinh_ly: 'Tạm tính (Σ giá × số lượng)', tam_tinh_bc: 'Báo cáo: Σ tiền theo món',
@@ -31,7 +31,7 @@ const TEN = {
 /** Điều kiện "k?x" ngoài tên đại lượng (mong 1 / 0): co_kh = đơn có tài khoản khách · tra_tm / tra_ck = cách trả bộ kiểm tự chọn ở quầy là tiền mặt / trả
  *  tài khoản, hay chuyển khoản (tay / QR) — vắng (đơn App, thao tác sau bán) thì cả hai 0. */
 const DK = ['co_kh', 'tra_tm', 'tra_ck'];
-/** MỘT chỗ cho "cách trả nào là tiền mặt" (màn cảm ơn ghi số tiền là tiền mặt thu) — danh_sach_trang.js và doc_noi.js gọi lại, không viết lại. */
+/** MỘT chỗ cho "cách trả nào là tiền mặt" (màn cảm ơn ghi số tiền là tiền mặt thu) — bang_noi.js (màn cảm ơn) và doc_noi.js (CACH_CO_CHOT) gọi lại, không viết lại. */
 const CACH_TM = ['tien_mat', 'tai_khoan'];
 const laTraTm = (cach) => CACH_TM.includes(cach);
 const dd = (n) => (Number.isFinite(n) ? (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ' : String(n));
