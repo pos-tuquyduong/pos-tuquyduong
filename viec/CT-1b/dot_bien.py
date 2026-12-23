@@ -121,6 +121,15 @@ DOT_BIEN = [
   ('BV-CT-SO-TIEN-BO-DON-CT', [(BK, "const LUON_BO_SO_TIEN = ['pos_pin_chu_quan',", "const LUON_BO_SO_TIEN = ['pos_don_ct', 'pos_pin_chu_quan',", 1)], r'✗ L6 ', B),
   ('BV-CT-FORM-MIEN-CO-MON-TAT', [('client/src/pages/CaiDat/ChuongTrinh.jsx', ".filter((p) => !p.la_topping && !Number(p.khong_vao_ct))", ".filter((p) => !p.la_topping)", 1)], r'✗ K8 ', B),
   ('BV-CT-BO-CHU-PHU-MT2', [('client/src/pages/Kho/SanPham.jsx', "<small>Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường</small>", "", 1)], r'✗ K7b ', B),   # MT2 23.12
+  # Soát vòng 3 — 5 đột biến người soát cài thấy SỐNG + đường nhanh "bấm In hai lần" (mỗi cái một ca mới bắt)
+  ('VS-CT-TOPPING-LAM-TRON-LEN', [(UD, 'gia[i] = Math.floor((tong - tru) / d.quantity);', 'gia[i] = Math.ceil((tong - tru) / d.quantity);', 1)], r'✗ B4b ', B),
+  ('VS-CT-NGAY-PHIEN-THEO-GIO-CHOT', [(CT, 'const ngay = String(phien?.taoLuc || getNow()).slice(0, 10);', 'const ngay = String(getNow()).slice(0, 10);', 1)], r'✗ F8 ', B),
+  ('VS-CT-SO-LUOT-SDT-THO', [(O, 'const sdtCt = phone || null;', 'const sdtCt = req.body.customer_phone || null;', 1)], r'✗ E1b ', B),
+  ('VS-CT-TRONG-TAI-NULLIF-GIA-CT', [(BB, "so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price", "so(ctMon.gc) ? 'NULLIF(i.gia_ct, 0), ' : ''}i.unit_price", 1)], r'✗ D7b ', B),
+  ('VS-CT-CHOT-DOI-CT-CON-CHAY', [(CT, '(Number(phien.ctChup.id) === Number(body.chuong_trinh_id) ? phien.ctChup : null)',
+    '(Number(phien.ctChup.id) === Number(body.chuong_trinh_id) && (phien.muon || await docChuongTrinhChay(q, body.chuong_trinh_id, ngay)) ? phien.ctChup : null)', 1)],
+    r'✗ F7b? ', B),
+  ('BV-CT-IN-HAI-LAN-BO-DUONG-NHANH', [(GC, '  if (daCo) return daCo;', '  if (false) return daCo;', 1)], r'✗ F9 ', B),
   ('BV-CT-TRONG-TAI-GIA-GOC', [(BB, "${so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price, 0)", "i.unit_price, 0)", 1)], r'✗ D7 ', B),   # vòng 2: ca chạy thật
   ('BV-CT-BILL-HE-SO-KHI-TAT-DIEM', [('server/routes/hoaDon.js', " && !(dct && !so(dct.tich_diem));", ";", 1)], r'✗ M3d ', B),
   ('BV-CT-DON-THU', [('server/utils/donThu.js', "  'pos_don_ct',   // CT-1b:", "  // 'pos_don_ct',   // CT-1b:", 1)], r'✗ L5 ', B),
