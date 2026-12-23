@@ -130,6 +130,23 @@ DOT_BIEN = [
   ('VS-CT-NHAT-KY-MOI-LAN-CHOT-MUON', [(O, "        if (ctVuotLuot) {", "        if (phien?.muon) {", 1)], r'✗ F4b ', B),
   ('BV-CT-MAN-KHACH-BO-CHUP', [('server/utils/manKhach.js', "ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null })", "ctChup: null })", 1)], r'✗ F5 ', B),
   ('VS-CT-P4-CHI-MA-PT', [(O, "    if (discountCodeId && !ct) {", '    if (discountCodeId && (!ct || finalDiscountType !== "percent")) {', 1)], r'✗ C11 ', B),
+  # — soát vòng 2 lỗi 7: tên kế hoạch §5 / §9.8 / §10 còn thiếu (ánh xạ đủ ở trang_thai.md "Tên đột biến kế hoạch") —
+  ('BV-CT-BO-KIEM-DANG-BAT', [(CT, "const SQL_DANG_CHAY = 'dang_bat = 1 AND", "const SQL_DANG_CHAY = '1 = 1 AND", 1)], r'✗ A4 ', B),
+  ('VS-CT-KET-THUC-LECH-NGAY', [(CT, "ket_thuc IS NULL OR ket_thuc >= ?)", "ket_thuc IS NULL OR ket_thuc > ?)", 1)], r'✗ A4b ', B),
+  ('VS-CT-BAT-DAU-BO-KIEM', [(CT, "(bat_dau IS NULL OR bat_dau <= ?)", "(bat_dau IS NULL OR bat_dau <= ? OR 1 = 1)", 1)], r'✗ A4b ', B),
+  ('VS-CT-KHONG-HAN-VAN-HET', [(CT, "(ket_thuc IS NULL OR ket_thuc >= ?)", "(ket_thuc >= ?)", 1)], r'✗ (A1|A2) ', B),
+  ('VS-CT-GIA-TOI-DA-SIET', [(UD, "&& d.gia_goc <= toiDa", "&& d.gia_goc < toiDa", 1)], r'✗ B7 ', B),
+  ('VS-CT-GHI-GIA-0-THANH-NULL', [(O, "item.gia_ct ?? null, item.ct_phan ?? null],", "item.gia_ct || null, item.ct_phan ?? null],", 1)], r'✗ (A1|B5) ', B),
+  ('BV-CT-GIAM-LAN-VAO-MA', [('server/routes/hoaDon.js', "const giamCt = so(o.giam_ct);", "const giamCt = 0;", 1)], r'✗ M3 ', B),
+  ('VS-CT-CHUP-TU-THAN', [(CT, "const ct = phien?.ctChup ? (Number(phien.ctChup.id) === Number(body.chuong_trinh_id) ? phien.ctChup : null)",
+    "const ct = (phien?.ctChup || body.ct_chup) ? (body.ct_chup || phien.ctChup)", 1)], r'✗ A10 ', B),
+  ('BV-CT-DOC-CONG-TAC-MAN-HINH', [(CT, "  if (!ct) return loiCt('CT_KHONG_HOP_LE',",
+    "  if (ct && body.cong_hang) Object.assign(ct, { cong_hang: true, hang_pt: body.hang_pt || {} });\n  if (!ct) return loiCt('CT_KHONG_HOP_LE',", 1)], r'✗ C10 ', B),
+  ('BV-CT-ANH-QUYEN', [(AT, "router.put(`${tien}/:ma/anh`, ...chuQuan, nhanAnh,", "router.put(`${tien}/:ma/anh`, authenticate, nhanAnh,", 1)], r'✗ I4 ', B),
+  ('BV-CT-THIEU-NGAY-KET-THUC', [(RC, "khongHan !== false || ngayHoacTrong(g.ket_thuc) !== null,", "true,", 1)], r'✗ I6 ', B),
+  ('VS-CT-KH-LO-UU-DAI', [(RC, "({ ma: r.ma, ten: r.ten,", "({ giam_pt: r.giam_pt, ma: r.ma, ten: r.ten,", 1)], r'✗ J1 ', B),
+  ('VS-CT-KHONG-VAO-CT-DOC-THAN', [(O, "ct_khong: Number(product.khong_vao_ct) === 1 });", "ct_khong: Number(item.khong_vao_ct ?? product.khong_vao_ct) === 1 });", 1)],
+   r'✗ K4 ', B),
 ]
 
 
