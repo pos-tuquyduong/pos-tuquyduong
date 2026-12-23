@@ -59,7 +59,8 @@ async function docSanPham(csdl) {
     FROM kho_cong_thuc c LEFT JOIN kho_nguyen_lieu l ON l.id = c.nguyen_lieu_id LEFT JOIN pos_products p ON p.id = c.thanh_phan_id ORDER BY c.id`);
   const sp = await csdl.query(`SELECT p.id, p.code, p.name, p.category, p.price, p.is_active, COALESCE(s.kieu, 'chua_dinh_luong') AS kieu, s.han_ngay,
     COALESCE(s.cho_ban_thieu, 0) AS cho_ban_thieu, s.me_ra, s.me_ghi, s.cach_pha, p.unit, p.sort_order, p.sx_product_type, p.sx_product_id,
-    COALESCE(p.la_topping, 0) AS la_topping, p.gia_ban_rieng, p.topping_cho_mon, p.ghi_chu_nhanh, p.he_so_diem, p.tich_diem
+    COALESCE(p.la_topping, 0) AS la_topping, p.gia_ban_rieng, p.topping_cho_mon, p.ghi_chu_nhanh, p.he_so_diem, p.tich_diem,
+    COALESCE(p.khong_vao_ct, 0) AS khong_vao_ct   -- CT-1b: công tắc "không vào chương trình" cho màn sửa món
     FROM pos_products p LEFT JOIN kho_san_pham s ON s.pos_product_id = p.id WHERE COALESCE(p.da_xoa, 0) = 0 ORDER BY p.sort_order, p.name`);
   // CO-LY-1: cỡ của từng món (kể cả cỡ đang ẩn — màn sửa món nạp đủ bảng) + danh sách cỡ của quán
   const coMon = await csdl.query('SELECT mc.san_pham_id, mc.co_ma AS ma, mc.gia, mc.he_so FROM pos_mon_co mc JOIN pos_co_ly c ON c.ma = mc.co_ma ORDER BY c.thu_tu, c.ma');
