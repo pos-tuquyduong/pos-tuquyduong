@@ -169,7 +169,7 @@ async function main() {
       [tt(r3), tt(r4)]);
     // vòng sửa 1 (soát lỗi 9): đích phải ĐANG BẬT khi trao (ke_hoach 1.3); THU quyền của tài khoản đang tắt vẫn được (K5)
     const qtat = await tao('qtat', 'manager');
-    await db.run("UPDATE pos_users SET is_active = 0, quyen_them = 'qt_qua' WHERE id = ?", [qtat]);
+    await thu(() => db.run("UPDATE pos_users SET is_active = 0, quyen_them = 'qt_qua' WHERE id = ?", [qtat]));   // thu: bản gốc chưa có cột — ca đỏ, bài không sập
     const t1 = await trao(id.chu, qtat, 'qt_hoan_tien', true);
     const t2 = await trao(id.chu, qtat, 'qt_qua', false);
     ca('A4b trao cho quản lý đang TẮT → 400 CHI_TRAO_QUAN_LY, cột không đổi · THU quyền của người đó → 200, cột rỗng',
