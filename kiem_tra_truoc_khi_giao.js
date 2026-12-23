@@ -1144,6 +1144,7 @@ chayBaiThat('cong_cu/thu_DONVI1a.js', MT_SACH);   // DONVI-1a: nhiều hộ kinh
 chayBaiThat('cong_cu/thu_NHATKYCAIDAT1.js', MT_SACH);   // NHATKY-CAIDAT-1 (đưa vào bộ kiểm ở DONVI-1a): mọi cửa ghi Cài đặt có nhật ký đúng số lần, file cửa tự ghi pos_settings phải có trong bảng cửa, cột bộ chụp có tên — trước đây đỏ (T1j, rồi T1o) mà --day-du vẫn xanh
 chayBaiThat('cong_cu/thu_TANGTAY1.js', MT_SACH);   // TANG-TAY-1: tặng điểm / voucher tay — chủ quán PIN · quản lý có quyền mật khẩu · người khác xin chủ quán duyệt; lý do, trần Cài đặt, chống bấm hai lần, một giao dịch, Đối soát Quán tặng, khách thấy Quán tặng, I8
 chayBaiThat('cong_cu/thu_KHOPTIEN1.js', MT_SACH);   // KHOP-TIEN-1: trọng tài tiền tính tay (mỗi luật một ca, có phân số lẻ) + khung so / in / thoát / an toàn / bộ sinh theo hạt / rút gọn; tầng nhanh 43 đơn và tầng đầy đủ là lệnh riêng (node cong_cu/khop/chay.js) — chưa vào bộ kiểm (Q1 = B)
+chayBaiThat('cong_cu/thu_SUATIEN1.js', MT_SACH);   // SUA-TIEN-1: hạng theo từng ly + làm tròn số giảm (C1), báo cáo ngày Σ cột = doanh thu, két dọn thử = két Đối soát, App don_gia gốc, phiên QR theo giờ tạo, điểm dự kiến trừ quà
 chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
 // Trên MỖI DÒNG có chữ chayBaiThat — gọi thẳng, mảng của vòng for cùng dòng, … — bài nằm dưới cong_cu/ · tu_chay/ · viec/ (nháy đơn, kép
