@@ -209,3 +209,56 @@ Agent soát đọc bản trước khi sửa con trỏ "Câu hỏi" (nay trỏ `t
 | P3 đầu ra `/api/kh` có dòng món | `grep -n "don_gia\|thanh_tien" server/utils/donApp.js server/routes/kh/*.js` | `donApp.js:572,574` (SỬA); báo giá / POST /don `:303-308` (gốc — khớp); `traDon` `:347`, `tomTat` `:481-495` không có dòng món; `hoa_don[]` `:579` → `hoaDon.js:165-170` (đổi theo P4) |
 | P4 nơi đọc giá hạng | `grep -rn "tier_unit_price" server client/src cong_cu/gia_lap` | server: `diemThat.js:63,125-129`, `tienDaTra.js:17-19`, `hoaDon.js:132,165`, `donApp.js:568-574`, `orders.js:954,976,1108,1289-1294`, `giaHang.js:16`; quầy: `BanHangMoi.jsx:583`, `Orders.jsx:237` (đã round), `InvoicePrint.jsx:293`; giả lập: `bat_bien.js:191`; trong `uuDai.js`: `B.gia` ở `:37,69,93` |
 | P10 | bảng ở mục P10 | — |
+
+---
+
+## BỔ SUNG 23.12 — theo chủ quán trả lời (Q1–Q3 đồng ý; Q4 đổi THEO TỪNG LY; C1; C5) — không dừng chờ duyệt lại
+
+Thay mục P4 cũ (phương án A/B/C theo dòng — BỎ). Phần P1, P2 (gộp ví mẹ vào `balance_revenue`), P3, P10 giữ như trên.
+
+### P4' — giảm hạng THEO TỪNG LY + C1 (làm tròn SỐ GIẢM)
+Một hàm thuần mới `giamPhanTram(gia, pt) = Math.round(gia × pt / 100)` (số tiền giảm của MỘT đơn vị, làm tròn nửa lên tới 1đ — giá dương nên `Math.round` = nửa lên)
+đặt ở `server/utils/uuDai.js` (file trong Phạm vi; xuất ra cho nơi khác dùng). `banGia` (`uuDai.js:80-96`):
+- đợt: `gd = g − giamPhanTram(g, dot_pt)` (thay `round(g × (1 − pt))` — C1);
+- hạng: `giamLy(nen) = giamPhanTram(nen, h)`; `giamHang += giamLy(nen) × SL`; `gia[i] = nen − giamLy(nen)` (thay `hangTren` theo dòng + `round(nen×(1−h))` theo ly);
+- so đợt / hạng khi không tích "+ Hạng": `g − giamLy(g) < gd` (theo ly — cùng số với so theo dòng vì cả hai vế × SL).
+Hệ quả: `tier_unit_price × SL` = phần hạng của `total` ĐÚNG từng đồng → điểm (`diemThat.js`), hoàn / đền (`tienDaTra.js`), bill (`hoaDon.js:165-170`), App tự khớp mà
+không đổi các file đó. Mã một món (`uuDai.js:37`) và voucher theo món (`:69`) lấy `B.gia` số nguyên mới → hết lệch P19 (KHOP-TIEN-1). Giá menu App / `giaHangMon`
+(`giaHang.js:18-21`) gọi `tinhUuDai` → tự ra cùng số. Mã % (`uuDai.js:40`), voucher % (`:116, :133`), mã 1 món % (`itemScopeDiscount.js:46`) ĐÃ làm tròn số giảm — giữ.
+"Mọi nơi đọc giá hạng dùng CÙNG một hàm": gom công thức "tiền dòng" `(flash‖tier‖unit) × SL` chép 3 nơi máy chủ (`diemThat.js:63, :129`, `tienDaTra.js:19` — P13 của
+KHOP) về MỘT hàm `tienDong(d)` trong `server/utils/giaHang.js` (điều khoản "server/utils/** khi gom về hàm chung"). Kết quả số không đổi (gom thuần).
+
+Ca tính tay (bài `thu_SUATIEN1.js`, phần P4):
+| Ca | Tính tay | Gốc ra |
+|---|---|---|
+| P4a 3 ly 38.250đ hạng 7 % (chủ quán đã xem) | giảm/ly = round(2.677,5) = 2.678 → 35.572/ly → dòng 106.716; `tier_discount` 8.034; `tier_unit_price` 35.572 | 8.033 / 35.573 |
+| P4b 1 ly 38.250đ hạng 7 % | 35.572 (đúng số khách trả; menu App cùng số) | 35.573 (menu) |
+| P4c 3 ly 40.000đ hạng 10 % (chia hết — K5) | 36.000/ly, giảm 12.000 | như mới |
+| P4d giá ly hạng 7 % 38.240đ (2.676,8 → 2.677, dưới .5) và 38.260đ (2.678,2 → 2.678) | 35.563 / 35.582 | như mới (ngưỡng K3) |
+| C1a đợt 15 % trên 38.250đ | giảm round(5.737,5) = 5.738 → 32.512 | 32.513 |
+| C1b đợt 15 % + "+ Hạng" 7 % trên 38.250đ | đợt 32.512; hạng round(2.275,84) = 2.276 → 30.236 | 32.513 → 30.237 |
+| P19 ly 38.250đ Kim Cương 15 %, mã 20 % một món | hạng 5.738 → 32.512; mã round(6.502,4) = 6.502 | 32.513 → 6.503 |
+| P4e hoàn một phần (đền / huỷ một dòng) đơn P4a | `tienDaTraTheoDong` dòng = 106.716 (đơn không mã); điểm trừ cùng số | 106.719 |
+| P4f bill (`dungHoaDon`) + `hoa_don[]` App đơn P4a | dòng `thanh_tien` 106.716 = Σ phần hạng của tổng | 106.719 |
+
+Không làm (ghi Phát hiện): Giờ vàng % (`giaHang.js:36` `round(gia × (1 − pt))`, + bản quầy `client/src/utils/gioVang.js:7`) — C1 nói mọi phép %, nhưng phiếu chỉ cho
+sửa đường hạng / mã / đợt; bản sao quầy `client/src/pages/BanHang/tinh.js:83-101` (`giaHang`, `giaLuatB` — xem trước, máy chủ quyết; quầy so phiên với số máy chủ trước
+khi thu) và mã Ahamove % (`giaoHang.js:205` làm tròn XUỐNG) — ngoài Phạm vi.
+
+Đột biến P4': `BV-P4-HANG-DONG` (giảm hạng lại theo dòng), `VS-P4-GIA-LY-TRON` (giá ly làm tròn giá sau giảm), `BV-C1-DOT` (đợt làm tròn giá), `VS-P4-TIENDONG`
+(một nơi đọc bỏ `tienDong` dùng giá gốc).
+
+### C5 — điểm dự kiến trừ sẵn phần quà chào mừng
+Chỗ: `orders.js:1092-1095` (`diemDuKien` của tinh-thu / báo giá App / màn khách) đang gọi `tienTinhDiem({ cash_amount: total, … })` — coi như không trả bằng quà. Sửa: thêm
+`qua_amount: <phần quà sẽ trừ>` — CÙNG cách tính với `qua_chao_mung_dung_duoc` của App (`donApp.js:267-271` `quaDungDuoc`): đơn không dùng được quà → 0, không thì
+`quaKhiTru(quà còn hạn, min(khả dụng ví, total))`. Gom thân `quaDungDuoc` về MỘT hàm `quaSeTru(phone, khongQua, tong, luc)` trong `server/utils/quaChaoMung.js`
+(gom về hàm chung), `donApp.quaDungDuoc` và `orders.js` cùng gọi. Chỉ ví KHÁCH (ví mẹ chưa biết lúc báo giá — giữ như `qua_chao_mung_dung_duoc` hiện nay).
+Ca: C5a khách có quà 20.000 còn hạn, ví 20.000, giỏ 50.000, 1.000đ/điểm: `diem_du_kien` = 30 (gốc 50); C5b quà hết hạn → 50; C5c đơn nạp / gói → 0 điểm như cũ;
+C5d không quà → như gốc (K5); C5e App báo giá cùng số `diem_du_kien` = 30 và `qua_chao_mung_dung_duoc` = 20.000. Đột biến `BV-C5-QUA` (bỏ `qua_amount`),
+`VS-C5-QUA-HET-HAN` (không xét hạn quà).
+
+### P3 — chốt theo Q3
+`don_gia` = giá GỐC mọi trạng thái; KHÔNG thêm trường. `PHIEN_BAN`: số kế tiếp của main (67) — chủ quán: ai gộp sau ghép main rồi lấy số kế tiếp.
+
+### Ngân sách mới
+P1 ~35 · P2 ~30 · P3 ~4 + hợp đồng · P10 ~4 · P4'+C1 ~15 · gom `tienDong` ~10 · C5 ~12 → ~110 dòng code.
