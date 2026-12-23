@@ -140,4 +140,17 @@ Phạm vi thêm: `HOP_DONG_API_KH.md`, `server/routes/kh/**`, `cong_cu/thu_HOPDO
 - Công tắc CHỈ loại món khỏi chương trình. Giờ vàng và đợt giảm giá vẫn theo danh sách món riêng của chúng; giảm theo hạng vẫn áp như cũ.
 - Ví dụ chủ quán nêu: set canh cao cấp.
 - Demo chính xác chủ quán đã duyệt: https://claude.ai/artifact/9hH3Vjh1i5jmKaftoYrrZq (ảnh 6).
-- **Làm ở phiếu nào:** chờ chủ quán trả lời CT9 P6 (chat đề xuất làm luôn trong CT-1b1). Máy CHƯA làm phần này tới khi có dòng PHIEU ghi câu trả lời.
+- **Làm ở phiếu nào:** CT-1b1 (chủ quán 23.12 "CT9 … P6 A") — xem mục dưới.
+
+## Chủ quán duyệt phần thêm (kế hoạch mục 9, commit 40d1a9e3) — 23.12.2026, nguyên văn: "CT9: P1–P5 đồng ý, P6 A"
+- P1–P5 như đề xuất mục 9.6 (P1 chương trình cũ đang bật chưa ảnh chạy tiếp tới lần sửa kế tiếp · P2 không thời hạn = `ket_thuc` trống · P3 chỉ mã / voucher TIỀN cả đơn ·
+  P4 hạng + voucher luôn cộng dồn · P5 mỗi hạng một ô 0–90 %, chưa điền = 0 %).
+- **P6 A:** công tắc món "Không cho vào các chương trình khuyến mãi khác" (mục trên) làm LUÔN trong CT-1b1: một cột món (bước nâng cấp chỉ THÊM, mặc định 0), công tắc
+  ở form món Kho (dưới "Đang bán"), `tinhChuongTrinh` coi món bật là giá thường (không miễn, không giảm X%, không làm món đầu hợp lệ), màn chọn món miễn / danh sách
+  món được miễn bỏ món đó. Kế hoạch bổ sung ngắn (cột, file, ca thử, đột biến "bỏ kiểm cột") ghi vào `ke_hoach.md` mục 10 rồi LÀM TIẾP, không dừng chờ duyệt lại
+  (chủ quán đã duyệt hành vi; phần này không đổi tiền ngoài "món đó trả giá thường"). Phạm vi thêm: file form món Kho (`client/src/pages/Kho/**` phần form món) +
+  route lưu món của Kho (`server/kho/**` phần món) — chỉ đúng chỗ công tắc.
+- Ngân sách: chủ quán biết sẽ vượt trần ~1.200 dòng (chat báo 22.12) — cho phép tới ~1.350 dòng.
+- **Chat sửa (số liệu, không phải quyết định):** `PHIEN_BAN` trên main hiện là **66** (LOI-NHO-1 gộp 22.12), không phải 64. Trước khi làm: ghép `origin/main` mới nhất,
+  dùng số kế tiếp của main lúc đó (67, hoặc 68 nếu SUA-TIEN-1 gộp trước), sửa MỌI bài đang khoá số cũ (`grep -rn "PHIEN_BAN: 66" cong_cu/` — hiện 5 bài:
+  thu_GIOVANG1, thu_TANGTAY1, thu_DIEMHESO2, thu_DIEMHESO3, thu_LOINHO1).
