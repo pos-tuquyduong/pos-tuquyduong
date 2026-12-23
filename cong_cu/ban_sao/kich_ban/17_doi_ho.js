@@ -15,7 +15,6 @@ module.exports = {
       await trang.getByPlaceholder('PIN chủ quán').fill(t.PIN_CHU);
       await trang.getByRole('button', { name: 'Xác nhận', exact: true }).click();
     };
-    const khung = () => trang.locator('.card').filter({ has: trang.locator('.card-title', { hasText: /^\s*Hộ kinh doanh\s*$/ }) });   // hộp Thông tin quán phía trên có ô cùng tên
     const moCaiDat = async () => {
       await trang.goto(t.goc + '/settings?the=gioHoatDong');
       await trang.getByText('Đang bán:').waitFor();
@@ -49,11 +48,12 @@ module.exports = {
     await t.buoc('chủ quán → Cài đặt › Thông tin quán → Thêm hộ kinh doanh (tên, địa chỉ, MST) → Lưu + PIN → máy chủ có hộ 2', async () => {
       await t.dangNhap('owner');
       await moCaiDat();
-      await khung().getByRole('button', { name: 'Thêm hộ kinh doanh' }).click();
-      await khung().getByLabel('Tên hộ kinh doanh').fill(HO2.ten_ho_kd);
-      await khung().getByLabel('Địa chỉ', { exact: true }).fill(HO2.dia_chi);
-      await khung().getByLabel('Mã số thuế').fill(HO2.ma_so_thue);
-      await khung().getByRole('button', { name: 'Lưu', exact: true }).click();
+      await trang.getByRole('button', { name: 'Thêm hộ kinh doanh' }).click();
+      // hộp Thông tin quán (hộ 1) phía trên có ô cùng tên — ô của hộ mới là ô CUỐI trang
+      await trang.getByLabel('Tên hộ kinh doanh').last().fill(HO2.ten_ho_kd);
+      await trang.getByLabel('Địa chỉ', { exact: true }).last().fill(HO2.dia_chi);
+      await trang.getByLabel('Mã số thuế').last().fill(HO2.ma_so_thue);
+      await trang.getByRole('button', { name: 'Lưu', exact: true }).last().click();
       await goPin();
       await trang.getByText(`MST ${HO2.ma_so_thue}`).waitFor();
       ho2 = await t.so('SELECT id FROM pos_ho_kd WHERE ten_ho_kd = ?', [HO2.ten_ho_kd]);
