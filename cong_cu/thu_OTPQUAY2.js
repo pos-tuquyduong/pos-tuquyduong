@@ -494,7 +494,7 @@ async function main() {
     await db.run("INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung) VALUES (?, 'apns', ?, 1, ?, ?)", [kh.id, 'tokf7' + s, now, now]);
     const m = await cap('chu', s, { pin: PIN_CHU });
     const xoa = await goi('POST', '/kh/toi/xoa-tai-khoan', { xac_nhan: 'XOA', ma: String(m.j.ma) }, dk.j.token);
-    const d = await db.queryOne("SELECT * FROM pos_kh_ma_dang_nhap WHERE sdt = ? AND nguon = 'quay' AND dung_luc IS NOT NULL ORDER BY id DESC LIMIT 1", [s]);
+    // (xoá tài khoản dọn luôn dòng mã của SĐT đó → không đọc được bao_khach sau xoá; đo bằng tin đẩy — thứ khách thật nhận)
     // dò tất định: một tin dò cho khách khác, chờ nó tới — tin xếp trước (nếu có) đã tới
     const s2 = sdtMoi(), dk2 = await dangKyMoi(s2);
     const kh2 = await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [s2]);
@@ -502,9 +502,9 @@ async function main() {
     const m2 = await cap('chu', s2, { pin: PIN_CHU });
     await xacMinh({ sdt: s2, ma: String(m2.j.ma) });
     const toiDo = await cho(() => apnsNhan.some((a) => a.token === 'tokf7do' + s2));
-    k('F7 (K4) xoá tài khoản xác nhận bằng mã quầy → 200 đã xoá, mã đã dùng nhưng bao_khach KHÔNG đặt, KHÔNG tin đẩy "vừa đăng nhập"',
-      la(dk, 200) && la(xoa, 200) && xoa.j.da_xoa === true && !!d && d.bao_khach == null && toiDo && !apnsNhan.some((a) => a.token === 'tokf7' + s),
-      `${tt(xoa)} · bao_khach ${d?.bao_khach} · tin tới máy khách xoá ${apnsNhan.filter((a) => a.token === 'tokf7' + s).length} · dò ${toiDo}`);
+    k('F7 (K4) xoá tài khoản xác nhận bằng mã quầy → 200 đã xoá, KHÔNG tin đẩy "vừa đăng nhập" tới máy của khách vừa xoá',
+      la(dk, 200) && la(xoa, 200) && xoa.j.da_xoa === true && toiDo && !apnsNhan.some((a) => a.token === 'tokf7' + s),
+      `${tt(xoa)} · tin tới máy khách xoá ${apnsNhan.filter((a) => a.token === 'tokf7' + s).length} · dò ${toiDo}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
