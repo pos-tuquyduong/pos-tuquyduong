@@ -467,7 +467,78 @@ Chủ quán chốt: (a) chữ hai dòng "Tiền trả lại …" ở ảnh 1 và
 ## Bài thử cũ sửa
 - (không) — `thu_TANGTAY1.js` N5d là bài sửa thường (luật 6.8: đỏ trên gốc PHIEN_BAN 66, xanh trên v67), ghi ở `bang_chung_do.txt`.
 
-## Kết quả chạy (LUAT §6.3)
+## Kết quả chạy (LUAT §6.3) — vòng sau ghép main MANKHACH-3
+- `node cong_cu/thu_TIENTHUA2.js`: **68 đạt · 0 hỏng**. Trên main e054d938 (chưa có việc này): 11 đạt · 57 hỏng (SỐ CA 68).
+- `python3 viec/TIEN-THUA-2/dot_bien.py`: đối chứng 68 xanh · **54 đột biến · BẮT 54 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+- `node kiem_tra_truoc_khi_giao.js --day-du` (HEAD 87ad7722, code như HEAD cuối): **PASS 258 · FAIL 0 · CẢNH BÁO 3** — dist khớp src; thu_KHOPTIEN1 / 2,
+  thu_MANKHACH3, thu_TIENTHUA2 xanh. CẢNH BÁO: ba dòng `!` — `packages.js:201` route GET có lệnh ghi; chú thích trỏ số dòng cứng 6 > 5 (server/kho/tinh.js, thu_P20, thu_P26c ×3, thu_THONGBAOKM2 —
+  không file nào của việc này); `thu_gia_lap.js` gần hạn 109–111 s > 80 % của 120 s (BÁO CHỦ QUÁN — máy không nới hạn; việc này không đổi giả lập).
+  Chạy 4 lần trên cùng code: 3 lần FAIL 0 (gồm lần trong cổng), 1 lần PASS 257 · FAIL 1 — lần đó chỉ lọc dòng `!` nên KHÔNG biết phép nào đỏ
+  (nghi bài chạy thật quá hạn khi máy bận — CHƯA KIỂM, ghi ở báo cáo).
+- `bash ban_mau_pos/chay_thu.sh`: **444 đạt · 0 hỏng**.
+- `node tu_chay/cong.js chay . e054d938 HEAD viec/TIEN-THUA-2` (HEAD 4f632b8d): **✓ CỔNG CHẠY ĐẠT**.
+- (Vòng trước: cổng đỏ 1 lý do A13 vì C1 — nay hết, chat đã xếp trường vào bang_noi.js.)
+
+## Báo cáo
+```
+VIỆC:        TIEN-THUA-2 — quầy không đủ tiền trả lại: khách để lại vào ví (có tài khoản) / nhận qua mã bill 7 ngày (khách lẻ), trần 50.000đ
+ĐÃ SỬA:      server/nang_cap/104_tien_thoi.js (mới) — 3 cột pos_orders + seed 2 khoá Cài đặt
+             server/utils/tienThoi.js (mới) — tên khoá, khoảng, xetTienThoi (máy chủ tự tính X, trần, KHONG_AP / KHONG_CO / VUOT_TRAN), hạn
+             server/routes/orders.js — cờ giu_tien_thoi: không làm tròn, X vào ví / mã bill trong cùng giao dịch, mã null → rollback; huyPhanTien
+             server/utils/giuCho.js, routes/thanh-toan.js — cờ chỉ từ lệnh chốt (ghi đè cờ lén trong thân phiên)
+             server/routes/kh/nhapMaBill.js — cổng 'cho'→'da_nhan' + changes === 1 → ghiVi; hạn theo đơn (maBill.js hetHanMaDon / conHanMaDon)
+             server/routes/signup-codes.js, routes/hoaDon.js, utils/lichSuVi.js — hạn / bill / chữ ví App
+             server/utils/manKhach.js dungCamOn — so_tien chính xác, tien_thoi_vao_tk, cờ tien_thua_tra_lai (chỗ ghép MK3 giữ như chat gộp)
+             server/utils/doiSoat.js, donThu.js, tienDaTra.js, hoan/duLieu.js — két + Đối soát khép kín (vào ví · chờ · đã nhận · hết hạn · đã đóng)
+             server/routes/settings.js — tien_thoi_* chỉ chủ quán (duocLam CHI_CHU), ngoài khoảng 400
+             client/src/pages/BanHang/{ThuTien,BanHangMoi,ManKetThuc,tinh}, utils/hoaDon.js, components/DoiSoat.jsx, pages/CaiDat/TienThoi.jsx,
+             pages/Settings.jsx, pages/ManKhach/ManThu.jsx (ManCamOn "Tiền trả lại …") — client/dist dựng lại (index-DTpKPqRd.js)
+             cong_cu/khop/bang_noi.js (+ tien_thua_tra_lai CO); HOP_DONG_API_KH.md v67; kiem_tra_truoc_khi_giao.js THÊM 1 phép; thu_TANGTAY1.js N5d 66 → 67
+BÀI THỬ:     cong_cu/thu_TIENTHUA2.js 68 ca — trên main e054d938 (chưa vá) → ĐỎ 57 ca; 11 ca xanh = 10 ca K5 cũ + U3 (K5) — bang_chung_do.txt;
+             sau vá → XANH 68/68. Ca mới vòng này: G2 / U1 / U2 đỏ trên bản ghép 6cdf6de1; A10b / G1 / G3 / U3 là ca khoá → 15 đột biến BẮT. Tổng 54/54.
+ĐÃ RÀ K4:    grep "tien_le_trang_thai" server/ → mọi chỗ tiền lẻ làm tròn có nhánh tien_thoi song song; grep "hoiPinMoi(\|chayPhien(" BanHangMoi → 5 + 2
+             lời gọi, đều mang cờ (A10b khoá cả chỗ đọc sau PIN, thu không PIN, lệnh chốt, nút ThuTien); grep "dungCamOn" → 1 định nghĩa, 1 chỗ gọi
+             (trangThai) + bài thử; grep "tien_thoi_vao_tk\|tien_thua_tra_lai" → manKhach.js, ManThu.jsx, bang_noi.js, bài thử. GIỮ NGUYÊN (có ca): đơn
+             không bấm nút (K5a/K5a2/K5b/K5c), cờ lén (T9), khách lẻ đơn thường ở màn Cảm ơn (G3, U3, ảnh 3), App KH — chỉ /api/kh đã khai ở v67.
+CHƯA KIỂM:   (1) chưa bấm thật trên điện thoại: 2 chạm, PIN sai → nhập lại, in bill (A10b chỉ soi chữ JSX); màn khách CHỈ chụp trong trình duyệt máy mây;
+             (2) donThu.js tienMatTheoNgay (chặn xoá đơn thử khi két đổi) không có ca; (3) giả lập quầy không gửi cờ; (4) Turso / production;
+             (5) bản nguyên văn soát vòng 1 mất khi rút gọn ngữ cảnh (chỉ có tóm tắt); (6) phần vòng này (ManThu + ca khoá) không qua agent soát độc lập —
+             ba vòng đã dùng hết, chat soát thay; (7) một lần --day-du ra FAIL 1 không rõ phép (3 lần khác FAIL 0) — thất thường, chưa truy được;
+             (8) không làm phần tuỳ chọn C3 "cờ mất thành lỗi hiện ra" (đổi hành vi — chưa ai duyệt).
+GIT:         4f632b8d TIEN-THUA-2: hồ sơ vòng sau ghép main — tên đột biến (A17), ảnh để chủ quán chốt, bằng chứng đỏ 68 ca / 54 đột biến
+             87ad7722 TIEN-THUA-2: 3 ảnh màn khách Cảm ơn thật để chủ quán chốt
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 3 · BỎ 0 — chi tiết ở ## Bài học
+```
+
+Thao tác chủ quán thử tay trên điện thoại / máy tính bảng (LUAT §6.4), sau khi gộp:
+1. Bán 1 ly cho khách lẻ, Tiền mặt, tổng 60.000 khách đưa 100.000 → bấm "Không đủ tiền trả lại · khách để lại 40.000đ" → chạm lần nữa "Khách đồng ý?" →
+   bill in ô mã + dòng "Tiền trả lại +40.000đ — nhập mã bill trong App trước …"; màn khách hiện "Tiền trả lại 40.000đ — nhập mã trên bill…".
+2. Khách có tài khoản: làm như trên → bill ghi "Tiền trả lại vào ví +40.000đ" + số dư ví; màn khách hiện "Tiền trả lại 40.000đ đã vào tài khoản".
+3. Cài đặt (đăng nhập chủ quán) → Điểm & quà → thẻ "Quà khách mới" → khung "Không đủ tiền trả lại" ở đầu: đổi trần / số ngày → bán đơn mới thấy số mới.
+
+## Bài học
+Nguồn: lỗi agent soát bắt (3 vòng + soát bảo mật), bài đỏ bất ngờ, lệnh người gác chặn (B-BIMAT-CHU: bài thử / script có chữ SECRET → commit trước khi
+chạy; B-PHANTICH / B-TENCHU khi nối lệnh; B-DICHCHU đích ghi qua biến; B-MANOI chặn đọc nhật ký phiên; G0-NGOAI ghi nhầm ngoài nháp; CC-LA chặn memory và
+WrapUp; SED-I; GIT-KEO pull thiếu --no-rebase).
+
+KHOÁ (đã làm trong Phạm vi):
+1. Ma trận huỷ / hoàn / đơn thử × trạng thái tiền (cho · vao_vi · da_nhan) — mỗi ô "để nguyên" cũng một ca + đột biến (T13g + VS-HUY-DA-NHAN).
+2. Cờ ý định giao diện khoá TRỌN chuỗi nút → thu → (PIN) → chayPhien → lệnh chốt, mỗi mắt xích một đột biến (A10b + 5 đột biến — 4 cái người soát v3
+   dựng SỐNG với A10 cũ nay BẮT).
+3. Phép bộ kiểm thường trực cho cổng nhận tiền trả lại ('cho' + changes === 1 → ghiVi), cùng khuôn tiền thừa làm tròn.
+4. Chỗ ghép hai việc (dungCamOn MK3 × TT2): mỗi nhánh của hàm ghép một ca + đột biến đưa lại ĐÚNG kiểu ghép sai có thể xảy ra (thứ tự nhánh, return sớm,
+   rơi xuống mã) — G1–G3 + 5 đột biến; màn khách vẽ THẬT từ đúng dữ liệu máy chủ (U1–U3), không từ dữ liệu tự bịa.
+
+NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, chat duyệt):
+1. K4 — thêm trường "ý định" đổi nghĩa tiền vào trạng thái giao diện → grep MỌI chỗ sinh / dựng lại / đọc / gửi; hàm dựng kiểu `({ ...moi })` làm rơi trường
+   im lặng. Cờ mất nên thành LỖI hiện ra, không lặng lẽ thành luồng thường (soát v2 lỗi 1, v3 lỗi 1).
+2. K3 — ca soi chữ "có tên biến X" không phải ca "giữ X": loại literal false, phủ cả chỗ ĐỌC, mỗi mắt xích một đột biến (A10: 4/5 đột biến sống).
+3. K1 — chữ người thấy do hàm dựng lại theo loại (`lichSuVi.phanLoai`, `hoaDon.js` dòng in) → hồ sơ / Phát hiện về chữ in / hiển thị phải trích file:dòng
+   hàm dựng, không chép câu ghi lúc ghi (soát v1 lỗi 2, v3 lỗi 2).
+
+BỎ: 0.
+
+### (hồ sơ vòng trước) Kết quả chạy
 - `node cong_cu/thu_TIENTHUA2.js`: **61 đạt · 0 hỏng** (HEAD 1321d536 trở đi — code không đổi sau đó). Trên gốc: 10 đạt · 51 hỏng (SỐ CA 61).
 - `python3 viec/TIEN-THUA-2/dot_bien.py`: đối chứng 61 xanh · **39 đột biến · BẮT 39 · SỐNG 0**.
 - `node kiem_tra_truoc_khi_giao.js --day-du` (HEAD 49a831a8, code như HEAD cuối): **PASS 255 · FAIL 2 · CẢNH BÁO 2** — dist khớp src; hai FAIL là
@@ -475,13 +546,13 @@ Chủ quán chốt: (a) chữ hai dòng "Tiền trả lại …" ở ảnh 1 và
 - `bash ban_mau_pos/chay_thu.sh`: 432 đạt · 0 hỏng (lượt trước; người soát vòng 2 chạy lại cùng số).
 - `node tu_chay/cong.js chay`: xem mục "Cổng" dưới.
 
-## Cổng (`node tu_chay/cong.js chay`, 24.12.2026, HEAD 3a05203a)
+### (hồ sơ vòng trước) Cổng, HEAD 3a05203a
 - Lần 1 mốc `87769d32^` (gồm cả commit gộp main của chat `aea885de6`): ĐỎ 29 lý do — A20 dòng "SOÁT BẢO MẬT" sai dạng (đã sửa), A16 26 dòng `SỐ CA`
   (2 của việc này sai dạng — đã sửa; 24 là bài thử phần main gộp vào, không thuộc việc này), A13, A11 thu_KHOPTIEN2 (C1).
 - Lần 2 mốc `aea885de6` (chỉ phần của việc này): **CỔNG ĐỎ — 1 lý do: A13** `--day-du` đỏ vì đúng 2 bài thu_KHOPTIEN1/2 "Trường chưa xếp tien_thoi*"
   (`cong_cu/khop/bang_noi.js` ngoài Phạm vi — Câu hỏi C1). Mọi phép khác của cổng xanh. Chat chạy lại cổng với mốc mình chọn khi gộp.
 
-## Báo cáo
+### (hồ sơ vòng trước) Báo cáo
 ```
 VIỆC:        TIEN-THUA-2 — quầy không đủ tiền trả lại: khách để lại vào ví (có tài khoản) / nhận qua mã bill 7 ngày (khách lẻ), trần 50.000đ
 ĐÃ SỬA:      server/nang_cap/104_tien_thoi.js (mới) — 3 cột pos_orders + seed 2 khoá Cài đặt
@@ -508,7 +579,7 @@ CHƯA KIỂM:   (1) thu_KHOPTIEN1/2 đỏ — cong_cu/khop/bang_noi.js ngoài Ph
              (8) bản nguyên văn soát vòng 1 mất khi rút gọn ngữ cảnh (chỉ có tóm tắt).
 GIT:         8641c30f TIEN-THUA-2: kết quả chạy, cổng, báo cáo 7 mục, bài học
              3a05203a TIEN-THUA-2: dòng SOÁT BẢO MẬT đúng dạng, SỐ CA kèm đường dẫn (cổng A20 / A16)
-BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 0 — chi tiết ở ## Bài học
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 0 — chi tiết ở ### (hồ sơ vòng trước) Bài học
 ```
 
 Thao tác chủ quán thử tay trên điện thoại (LUAT §6.4), sau khi gộp:
@@ -517,7 +588,7 @@ Thao tác chủ quán thử tay trên điện thoại (LUAT §6.4), sau khi gộ
 2. Khách có tài khoản: làm như trên → màn kết thúc / bill ghi "Tiền trả lại vào ví +40.000đ" + số dư ví.
 3. Cài đặt (đăng nhập chủ quán) → Điểm & quà → thẻ "Quà khách mới" → khung "Không đủ tiền trả lại" ở đầu: đổi trần / số ngày → bán đơn mới thấy theo số mới.
 
-## Bài học
+### (hồ sơ vòng trước) Bài học
 Nguồn: lỗi agent soát bắt (3 vòng + soát bảo mật), bài đỏ bất ngờ, lệnh người gác chặn (B-BIMAT-CHU vì bài thử có chữ SECRET → phải commit trước khi
 chạy; B-PHANTICH / B-TENCHU khi nối lệnh; B-MANOI chặn đọc nhật ký phiên; G5-NGOAIPV chặn bang_noi.js; CC-LA chặn memory; SED-I; GIT-LENH ls-remote).
 
@@ -535,4 +606,4 @@ NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, chat duyệt)
 
 BỎ: 0.
 
-HEAD ĐÃ KIỂM: 3a05203a
+HEAD ĐÃ KIỂM: 4f632b8d
