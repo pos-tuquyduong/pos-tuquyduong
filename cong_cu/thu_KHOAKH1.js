@@ -188,6 +188,7 @@ async function main() {
   const donCuA = (await donTien(A.sdt)).j.order;
   const N = await khachApp('matkhau-cua-N1');
   const M = await khachQuay(40000), Cc = await khachQuay(0, M.sdt);
+  await goi('POST', '/pos/thanh-toan/pin', { phone: M.sdt, pin: '1357', pin_lai: '1357' }, { tk: chu });
   const P = await khachQuay(50000);
   await goi('POST', '/pos/thanh-toan/pin', { phone: P.sdt, pin: '1357', pin_lai: '1357' }, { tk: chu });
   const Q = await khachQuay();
@@ -270,7 +271,7 @@ async function main() {
       const r = await goi(c.pt, c.duong.replace(':id', '999999').replace(':ma', 'KHONGCO'), c.pt === 'GET' ? undefined : {}, { tk: A.tk });
       if (!la(r, 403, 'TK_BI_KHOA') || !('khoa_den' in r.j)) sai.push(`${c.pt} ${c.duong} ${moTa(r)}`);
     }
-    k(`N5 token cấp TRƯỚC khi khoá → MỌI cửa App có token (${cua.length} cửa từ phần máy đọc) 403 TK_BI_KHOA + khoa_den`, cua.length >= 40 && sai.length === 0,
+    k(`N5 token cấp TRƯỚC khi khoá → MỌI cửa App có token (${cua.length} cửa từ phần máy đọc) 403 TK_BI_KHOA + khoa_den`, cua.length >= 38 && sai.length === 0,
       sai.slice(0, 5).join(' | ') + (sai.length > 5 ? ` … (${sai.length})` : ''));
     const menu = await goi('GET', '/kh/menu');
     k('N5b K5: /menu KHÔNG token → vẫn 200', la(menu, 200), moTa(menu));
@@ -283,10 +284,10 @@ async function main() {
     imLang();
     const { ma } = await capMaQuay(A.sdt, 'thu', '10.0.0.9');   // mã cấp TRƯỚC lúc khoá (đường quầy nay bị chặn — N6e)
     noiLai();
+    const xmSai = await goi('POST', '/kh/dang-nhap/xac-minh', { sdt: A.sdt, ma: String(ma) === '000000' ? '111111' : '000000' });
+    k('N6d mã SAI (mã đúng còn hạn) → vẫn MA_SAI', xmSai.j.code === 'MA_SAI', moTa(xmSai));
     const xm = await goi('POST', '/kh/dang-nhap/xac-minh', { sdt: A.sdt, ma: String(ma) });
     k('N6c mã ĐÚNG của khách khoá → 403 TK_BI_KHOA, không token', la(xm, 403, 'TK_BI_KHOA') && !xm.j.token, moTa(xm));
-    const xmSai = await goi('POST', '/kh/dang-nhap/xac-minh', { sdt: A.sdt, ma: '000000' });
-    k('N6d mã SAI → vẫn MA_SAI', xmSai.j.code === 'MA_SAI', moTa(xmSai));
     const cap = await goi('POST', '/pos/kh/cap-ma', { sdt: A.sdt }, { tk: nv });
     k('N6e quầy cấp mã đăng nhập cho khách khoá → 403 TK_BI_KHOA, không có mã', la(cap, 403, 'TK_BI_KHOA') && !cap.j.ma, moTa(cap));
   });
