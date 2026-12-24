@@ -784,3 +784,17 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài 
    theo dòng chú thích ra đúng Doanh thu.
 2. App KH: mở một đơn đã trả có giá hạng (hoặc Giờ vàng) — mỗi dòng đơn giá × số lượng = thành tiền (đơn giá là giá gốc; phần giảm nằm ở dòng giảm của bill).
 3. Quầy: khách hạng 7 %, bán 3 ly món giá 38.250đ — dòng giỏ, bill in và tổng đều 106.716đ.
+
+## Cổng `tu_chay/cong.js chay` (lần chạy 4)
+- Lần 1 — `node tu_chay/cong.js chay . ecfcf98d^ HEAD viec/SUA-TIEN-1` ở 489ebcae: ✗ CỔNG ĐỎ (CHẠY) — 10 lý do:
+  - ✗ [A16] × 9: dòng `SỐ CA` ghi `thu_X.js` thay vì đủ đường dẫn `cong_cu/thu_X.js` → đã sửa (2c11f9e4). Hai trong 9 (`cong_cu/thu_KHOPTIEN1.js`,
+    `tu_chay/thu_cong.js`) là bài của main được ghép vào — chỉ hiện vì base `ecfcf98d^` có trước hai lần ghép main.
+  - ✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ: PASS 254 · FAIL 1 · CẢNH BÁO 2. Cổng chỉ in 20 dòng cuối nên không thấy tên phép hỏng.
+    Truy nguyên: cùng HEAD chạy riêng `--day-du` → PASS 255 · FAIL 0 · CẢNH BÁO 3; `tu_chay/thu_cong.js` chạy riêng 33,2 s, thoát 0. **Chưa xác định được phép
+    nào hỏng ở lần 1** (nghi phép phụ thuộc môi trường lúc cổng vừa `npm ci` / chạy bài trên gốc) → ghi CHƯA KIỂM; lần 2 xanh.
+- Lần 2 — `node tu_chay/cong.js chay . 5193260a HEAD viec/SUA-TIEN-1` ở 2c11f9e4 (base = main hiện tại, đúng như cổng PR trên GitHub so với main):
+  A13 bỏ chạy trùng `npm test`; `node kiem_tra_truoc_khi_giao.js --day-du`: 1316 s / trần 1800 s.
+
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 2c11f9e4
