@@ -118,7 +118,7 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
     setDangGui(true); setLoi('');
     try {
       const ai = nd.ds.find((n) => n.username === nd.nguoi);
-      const r = await viecApi.xinHuy({ order_id: don.id, ...thanHoan({ nguoi_duyet: nd.nguoi || undefined }) });   // không ai trong danh sách → máy chủ chọn chủ quán
+      const r = await viecApi.xinHuy({ order_id: don.id, ...thanHoan({ nguoi_duyet: nd.nguoi || undefined }) });   // chưa chọn → không gửi, máy chủ chọn người đầu danh sách (chủ quán); danh sách rỗng → 400
       setYeuCau(r.yeu_cau || null);
       baoXong(`Đã gửi ${ai ? tenNguoi(ai) : 'người duyệt'} duyệt huỷ đơn ${don.code}`);
     } catch (e) { nhanLoi(e); } finally { setDangGui(false); }

@@ -256,10 +256,11 @@ async function ghiKho(tx, phieuId, lucLam, luc) {
 
 // QUYEN-THEM-2: CÙNG câu SQL vị từ "người xem được thấy / duyệt" với yêu cầu xin (viec/tinh.js CHON — thuần, không vòng nạp). Hai dấu ? = người, vai trò.
 const { CHON } = require('../viec/tinh');
-/** QUYEN-THEM-2: phiếu CHỜ DUYỆT mà vị từ CHON sai với người bấm → 403 NGUOI_DUYET_KHAC (cùng mã yêu cầu xin, khuôn viec/duLieu.js kiemDuyet). */
+/** QUYEN-THEM-2: phiếu CHỜ DUYỆT mà vị từ CHON không đúng với người bấm → 403 NGUOI_DUYET_KHAC (cùng mã yêu cầu xin). Dạng KHẲNG ĐỊNH như
+ *  viec/duLieu.js kiemDuyet: CHON ra NULL (thiếu người / vai trò) → `duoc` không phải 1 → CHẶN (soát vòng 2: `NOT ${CHON}` gặp NULL lại mở). */
 async function guiNguoiKhac(tx, id, nguoi, vaiTro) {
-  const p = await tx.queryOne(`SELECT nguoi_duyet_chon FROM kho_phieu WHERE id = ? AND trang_thai = 'cho_duyet' AND NOT ${CHON}`, [id, nguoi, vaiTro]);
-  return p ? { loi: [403, { error: `Phiếu này gửi ${p.nguoi_duyet_chon} duyệt`, code: 'NGUOI_DUYET_KHAC' }] } : null;
+  const p = await tx.queryOne(`SELECT nguoi_duyet_chon, ${CHON} AS duoc FROM kho_phieu WHERE id = ? AND trang_thai = 'cho_duyet'`, [nguoi, vaiTro, id]);
+  return p && Number(p.duoc) !== 1 ? { loi: [403, { error: `Phiếu này gửi ${p.nguoi_duyet_chon} duyệt`, code: 'NGUOI_DUYET_KHAC' }] } : null;
 }
 
 /** Câu khoá không đổi được dòng → vì sao: không có (404) · chính người tạo (403 TU_DUYET) · gửi người khác (403 NGUOI_DUYET_KHAC) · đã xử lý (409). */

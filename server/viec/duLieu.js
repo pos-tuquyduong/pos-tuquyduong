@@ -48,11 +48,12 @@ async function nguoiDuyetChon(csdl, loai, nguoi) {
 /** Người gửi chọn `chon` → đúng người trong nguoiDuyetChon | null (chọn sai / không được duyệt loại này). */
 const timNguoiDuyetChon = async (csdl, loai, nguoi, chon) => (await nguoiDuyetChon(csdl, loai, nguoi)).find((n) => n.username === chon) || null;
 /** QUYEN-THEM-1 luật 12 — người duyệt của một yêu cầu XIN (loại trong tinh.LOAI_CHON): `nguoiDuyet` phải nằm trong nguoiDuyetChon; không gửi (tab quầy cũ)
- *  → người đầu danh sách (chủ quán). MỘT chỗ cho xinIn và xinViec. → { chon } | loi 400 NGUOI_DUYET_SAI. */
+ *  → người đầu danh sách (chủ quán). MỘT chỗ cho xinIn, xinViec, xinHuy và phiếu kho (kho/duong.js ganNguoiDuyet).
+ *  → { chon, ds (cả danh sách — phiếu kho xét có cần hỏi không) } | loi 400 NGUOI_DUYET_SAI (cả khi danh sách rỗng). */
 async function chonNguoiDuyet(tx, loai, nguoi, nguoiDuyet) {
   const ds = await nguoiDuyetChon(tx, loai, nguoi);
   const chon = nguoiDuyet === undefined || nguoiDuyet === null ? ds[0] : ds.find((n) => n.username === nguoiDuyet);
-  return chon ? { chon } : loi(400, 'NGUOI_DUYET_SAI', 'Chọn người duyệt trong danh sách (không chọn chính mình)');
+  return chon ? { chon, ds } : loi(400, 'NGUOI_DUYET_SAI', 'Chọn người duyệt trong danh sách (không chọn chính mình)');
 }
 
 async function docCaiDat(csdl) {

@@ -292,11 +292,11 @@ async function ganNguoiDuyet(req, tx, id) {
   if (p?.trang_thai !== 'cho_duyet') return null;
   const chiChu = p.loai === 'DH' && await duLieu.dhCanChuQuan(tx, id);
   const muon = req.body?.nguoi_duyet;
-  if (muon == null && req.body?.hoi_nguoi_duyet && !chiChu && (await viecDuLieu.nguoiDuyetChon(tx, 'phieu_kho', req.user.username)).length > 1) {
-    return { loi: [409, { error: 'Chọn người duyệt phiếu này', code: 'CAN_CHON_NGUOI_DUYET' }] };
-  }
   const nd = await viecDuLieu.chonNguoiDuyet(tx, 'phieu_kho', req.user.username, muon);
   if (nd.loi) return { loi: [nd.loi[0], { error: nd.loi[2], code: nd.loi[1] }] };   // khuôn lỗi viec → khuôn lỗi kho
+  if (muon == null && req.body?.hoi_nguoi_duyet && !chiChu && nd.ds.length > 1) {
+    return { loi: [409, { error: 'Chọn người duyệt phiếu này', code: 'CAN_CHON_NGUOI_DUYET' }] };
+  }
   if (chiChu && nd.chon.role !== 'owner') return { loi: [400, { error: 'Đơn vượt hạn mức đặt hàng — chỉ chủ quán duyệt', code: 'NGUOI_DUYET_SAI' }] };
   await tx.run('UPDATE kho_phieu SET nguoi_duyet_chon = ? WHERE id = ?', [nd.chon.username, id]);
   return null;
