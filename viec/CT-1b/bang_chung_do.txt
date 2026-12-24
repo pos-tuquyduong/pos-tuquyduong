@@ -223,9 +223,31 @@ GỐC (goc2, bài HEAD 97b441cd chép vào bằng cp riêng): `node cong_cu/thu_
 ĐÃ VÁ (HEAD 97b441cd): TỔNG: 8 đạt · 0 hỏng · 8 ca
 Đột biến: `python3 viec/CT-1b/dot_bien.py BV-CT-SAOLUU-BO-SO-LUOT` (backup.js bỏ trang 'Sổ đơn chương trình' khỏi BACKUP_TABLES) → ĐỐI CHỨNG XANH 8 · 0 · BẮT (đỏ K1 K2 K3 K4).
 
+== Sau chat ghép main 196cf8a2f (25.12) — thu_CT1b.js đổi (A6 P2 P3 P4 theo C1 — LUAT §6.8; G9, M4 khoá chỗ ghép — LUAT §9.6) ==
+GỐC = code CT-1b TRƯỚC ghép (020a2bb7, git archive + node_modules chép thật; bài HEAD chép vào bằng cp riêng): `node cong_cu/thu_CT1b.js`
+  ✗ A6 F 12.345 miễn + F 12.345 −50 %: số giảm 6.172,5 → 6.173 (C1 …) → giá 6.172 · tổng 6.172  — HTTP 200 · 6173
+  ✗ P2 (J1) vãng lai tiền mặt 6.172 → lẻ 172 ≤ 500 tròn XUỐNG: lam_tron −172, total 6.172  — … "total":6173, … "lam_tron":-173
+  ✗ P3 (J2) khách có tài khoản: tròn LÊN 7.000, phần lẻ 828 vào ví (tien_le), điểm 0  — … "total":6173, … "lam_tron":827
+  ✗ P4 (J3) ví 2.000 + tiền mặt: giữ ví 2.000, còn 4.172 → tròn 5.000 (lẻ 828 vào ví) …  — … "tong":6173, … "con_lai":4173, "lam_tron":827
+  ✗ M4 App xem đơn chương trình đã trả: don_gia GỐC [[30.000, 1, 30.000], [25.000, 1, 25.000]], giam 42.500 …  — [[0,1,30000],[12500,1,25000]] · giam 42500 · tong 12500
+  ✗ G: bài chạy hết mục  — TypeError: undefined is not a function (G9: giaHang chưa có tienDong)
+  ✗ J2 HOP_DONG_API_KH.md: PHIEN_BAN 68 (CT-1b v68 ghép sau SUA-TIEN-1 v67) …  — PHIEN_BAN: 67   (chat sửa J2 ở commit ghép)
+  TỔNG: 121 đạt · 7 hỏng · 128 ca
+Bản chat ghép (881285b7) + bài HEAD: 128 · 0 · 128 (code ghép đã đúng C1 — bằng chứng đỏ của ca khoá G9, M4 là đột biến). Bài CŨ trên bản ghép: 122 đạt · 4 hỏng (A6 P2 P3 P4 — chat đo).
+Đột biến chỗ ghép: VS-CT-LAM-TRON-XUONG, VS-CT-GHEP-LAM-TRON-GIA-SAU-GIAM → A6 · BV-CT-DA-TRA-GIA-GOC → G1 · BV-CT-GHEP-DIEM-BO-GIA-CT, BV-CT-GIA-DONG-BO-GIA-CT → G9 ·
+VS-CT-GHEP-APP-DON-GIA-SAU-GIAM, VS-CT-GHEP-APP-GIAM-BO-CT → M4 — BẮT 7/7, đối chứng 128 XANH.
+ĐÃ VÁ (HEAD d2dad952): TỔNG: 128 đạt · 0 hỏng · 128 ca. Toàn bộ `python3 viec/CT-1b/dot_bien.py`: ĐỐI CHỨNG XANH → TỔNG 111 đột biến · BẮT 111 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+cong_cu/khop/bang_noi.js (danh sách trắng KHOP-TIEN-2 — dữ liệu, không phải bài thử; thu_KHOPTIEN1/2.js KHÔNG đổi): trên bản chat ghép 881285b7:
+  thu_KHOPTIEN1: ✗ K5 đơn quầy vãng lai 29.500 chuyển khoản → 0 chỗ hỏng, thoát 0 — thoát 1: … Trường chưa xếp · đơn đã ghi: giam_ct · items[].gia_ct · items[].ct_phan ·
+    dòng đơn báo cáo: giam_ct  ·  ✗ K5 đơn đó thật sự được so … — không có dòng tổng  →  KHOP-TIEN-1: 104 đạt · 2 hỏng
+  thu_KHOPTIEN2: ✗ W7 0 dòng "Trường chưa xếp / …" — ✗ D02 quầy · Trường chưa xếp · giỏ quầy: chuong_trinh … items[].gia_ct · items[].ct_phan · trả lời chốt:
+    order.items[].ct_khong · đơn đã ghi: giam_ct …  →  KHOP-TIEN-2: 108 đạt · 1 hỏng
+HEAD: KHOP-TIEN-1: 106 đạt · 0 hỏng · KHOP-TIEN-2: 109 đạt · 0 hỏng. Đột biến BV-CT-GHEP-BANG-NOI-BO-GIAM-CT, BV-CT-GHEP-BANG-NOI-BO-GIA-CT → K5 BẮT 2/2 (đối chứng 106 XANH).
+
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
 (23.12, sau commit code: chạy lại từng bài trên code đã vá — mọi số dưới đây đo thật, không ước)
-SỐ CA cong_cu/thu_CT1b.js: 126
+SỐ CA cong_cu/thu_CT1b.js: 128
 SỐ CA cong_cu/thu_CT1b_khoiphuc.js: 8
 SỐ CA cong_cu/thu_LOINHO1.js: 46
 SỐ CA cong_cu/thu_TANGTAY1.js: 57

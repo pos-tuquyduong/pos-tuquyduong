@@ -35,6 +35,35 @@ Mở phiên lần 5 (23.12.2026, `tiep`, phiên tiếp sau tóm tắt + máy kh�
 (cây sửa dở của bước 5) — không kéo: cây sửa dở; HEAD lúc đó `da9fd08`.
 
 ## Đang ở bước
+**Sau chat ghép main 196cf8a2f (25.12 — phiếu, mục "Chat ghép main 196cf8a2f") — xong, DỪNG (không merge, không PR).** Đồng bộ đầu phiên: HEAD = FETCH_HEAD = d5f9ea31
+(hook mở phiên đã kéo 020a2bb7 → d5f9ea31). Ba dòng log đầu phiên:
+```
+d5f9ea31 PHIEU: CT-1b — chat ghép main (SUA-TIEN-1…), giao máy: luật % C1, don_gia gốc, v68, xếp trường KHOP-TIEN-2, ca khoá chỗ ghép
+881285b7 Ghép main 196cf8a2f (SUA-TIEN-1, KHO-IN-2, MANKHACH-3, KHOP-TIEN-2) vào viec/CT-1b — một hàm giá dòng (giaHang.giaDong/tienDong có gia_ct), …
+196cf8a2 Merge pull request #266 from pos-tuquyduong/viec/SUA-TIEN-1
+```
+Rà chỗ chat gộp (đọc `git diff 020a2bb7 881285b7` các file tiền) — KHÔNG thấy chỗ sai, không đổi luật tiền:
+- `giaHang.giaDong` = flash → hạng → `gia_ct ?? unit_price` (đúng biểu thức `giaDongDaTra` cũ của CT-1b); `tienDaTra.js` + `diemThat.js` (2 chỗ) gọi `tienDong`;
+  `giaDongDaTra` giữ tên = cùng hàm. `donApp.js` thôi dùng giá dòng (đơn giá GỐC theo SUA-TIEN-1 P3); `giam` = `hoaDon.tinhGiam(o).tong` đã gồm `giamCt`.
+- `uuDai.tinhChuongTrinh`: giảm = g − `giamPhanTram(g, pt)` (C1 — phiếu SUA-TIEN-1 dòng 75, chủ quán duyệt 23.12: "mọi phép giảm % … làm tròn SỐ TIỀN GIẢM nửa lên"); nhánh topping
+  (chia phần tối đa, làm tròn xuống có lợi khách — câu 3) không đổi.
+- `orders.js`, `doiSoat.js`, `backup.js`, `donThu.js`: phần ghép là của SUA-TIEN-1 / QUYEN-THEM-1, không chạm nhánh chương trình (pos_don_ct vẫn trong BACKUP_TABLES +
+  BANG_KHONG_KHOI_PHUC + THU_TU_XOA).
+Việc đã làm:
+1. 4 ca thu_CT1b theo C1 (LUAT §6.8 — hành vi chủ quán đã duyệt): A6 12.345 −50 % → giá 6.172 (số giảm 6.173); P2 lam_tron −172; P3 / P4 lẻ 828 vào ví, con_lai 4.172.
+2. Ca khoá chỗ ghép (LUAT §9.6): (a) G9 — dòng chương trình qua `giaHang.tienDong` [0, 12.500]; tiền tính điểm chỉ B bật 12.500, chỉ A (miễn) bật 0 + G1 tiền đã trả;
+   (b) A6 nửa đồng (12.345 × 50 % = 6.172,5); (c) M4 — App xem đơn chương trình đã trả: don_gia GỐC, giam 42.500 (gồm chương trình), tong 12.500 = Σ − giam.
+3. `cong_cu/khop/bang_noi.js` (KHOP-TIEN-2, LUAT §6.7): xếp `items[].gia_ct` + `giam_ct` + `chuong_trinh.giam_ct / tien_mien / tien_giam` = `cho('2c', 'chương trình đặc
+   biệt (CT-1b)')` (hằng CT_TIEN — trọng tài chưa tính đơn chương trình; bộ đơn KHOP-TIEN không có đơn chương trình nên lá luôn null; có số → HỎNG, khuôn `gia_kenh`);
+   `items[].ct_phan` = chữ, `items[].ct_khong` = cờ, `chuong_trinh.id` = mã, `ten / ten_nguoi / giay_to` = chữ. KHOPTIEN1 104/2 → 106/0 · KHOPTIEN2 108/1 → 109/0; W15 không đổi
+   (không trường nào đang so bị đổi) — `thu_KHOPTIEN2.js` KHÔNG sửa.
+4. `dot_bien.py`: 3 neo LẠC sau ghép trỏ lại (VS-CT-LAM-TRON-XUONG nay "số giảm làm tròn xuống"; BV-CT-DA-TRA-GIA-GOC ở `tienDaTra` không qua hàm chung;
+   BV-CT-GIA-DONG-BO-GIA-CT ở `giaHang.giaDong` — đột biến (a) chat dặn) + 6 mới (VS-CT-GHEP-LAM-TRON-GIA-SAU-GIAM, BV-CT-GHEP-DIEM-BO-GIA-CT,
+   VS-CT-GHEP-APP-DON-GIA-SAU-GIAM, VS-CT-GHEP-APP-GIAM-BO-CT, BV-CT-GHEP-BANG-NOI-BO-GIAM-CT, BV-CT-GHEP-BANG-NOI-BO-GIA-CT); bản sao đột biến chép thêm
+   `tu_chay/cau_hinh.json` (KHOPTIEN chạy giả lập, thiếu thì giả lập TỪ CHỐI → đối chứng đỏ).
+5. Kiểm (HEAD d2dad952): thu_CT1b 128 · 0 · 128 · thu_CT1b_khoiphuc 8 · 0 · 8 · KHOPTIEN1 106 · 0 · KHOPTIEN2 109 · 0 · thu_gia_lap 210 · 0 · toàn bộ `python3 viec/CT-1b/dot_bien.py`: ĐỐI CHỨNG XANH (128 / 8 / 106) → TỔNG 111 đột biến · BẮT 111 · SỐNG 0 · HỎNG 0 · LẠC 0. npm test -- --day-du + cổng: ghi ở "Cổng chạy (sau chat ghép)" cuối file.
+6. Người gác chặn lệnh chạy script kèm `| sort` / `2>&1 | grep … | tr` (B-PHANTICH) — tách lệnh; `mcp__memory__memory_list` bị chặn (CC-LA) — làm không bộ nhớ.
+
 **Chat soát thay (LUAT §6.5) — xong, DỪNG (không merge, không PR).** Soát lần cuối sau vòng 4 (HEAD 23aa79d8): KHÔNG ĐẠT chỉ lỗi NHẸ (hồ sơ + thiếu khoá khôi phục), không lỗi tiền / điểm / ví /
 bảo mật → làm luôn, không gọi agent soát nữa. Soát bảo mật lần 2: ĐẠT, 0 lỗ hổng. Từng lỗi:
 1. Lỗi 1 (dòng "đã ghi ở mục Cổng chạy" sai): gạch dòng 7 bên dưới; cổng cho HEAD mới ghi ở "Cổng chạy (chat soát thay)" cuối file.
@@ -206,6 +235,10 @@ Bước 7 xong (commit từng file). Tiếp: bước 8 soát.
 | **Vòng sửa 4** — `uuDai.js` topping tự bật công tắc → giá thường (chủ quán 24.12); `topping.js` dòng topping mang `ct_khong` | BV-CT-TOPPING-BO-CONG-TAC · BV-CT-TOPPING-KHONG-MANG-CONG-TAC · VS-CT-TOPPING-CONG-TAC-CHI-LY-GIAM | B15 |
 | **Vòng sửa 4** (khoá, code đúng): phần tối đa trừ dần qua từng loại topping; từng vế câu đếm lượt; đếm lại trong giao dịch tạo phiên | VS-CT-TOPPING-MOI-LOAI-DU-TOI-DA · VS-CT-LUOT-BO-KY · VS-CT-LUOT-BO-CHUONG-TRINH · VS-CT-LUOT-DEM-PHIEN-HUY · VS-CT-LUOT-PHIEN-BO-ID · VS-CT-LUOT-PHIEN-BO-KY · BV-CT-PHIEN-BO-DEM-LAI | B14 · E7 · E8 · E9 · E10 · E10 · F10 |
 | **Chat soát thay** (khoá, code đúng — soát lần cuối lỗi 4): sổ lượt `pos_don_ct` + `gia_ct` / `ct_phan` / `giam_ct` qua sao lưu → khôi phục máy trống (`backup.js` BACKUP_TABLES) | BV-CT-SAOLUU-BO-SO-LUOT | K2 (`thu_CT1b_khoiphuc.js`) |
+| **Chỗ ghép main 25.12** (chat ghép, máy khoá — LUAT §9.6): % chương trình qua `giamPhanTram` (C1) | VS-CT-LAM-TRON-XUONG · VS-CT-GHEP-LAM-TRON-GIA-SAU-GIAM | A6 · A6 |
+| **Chỗ ghép main 25.12**: MỘT hàm giá dòng `giaHang.giaDong / tienDong` có `gia_ct` (tiền đã trả, điểm, đền) | BV-CT-GIA-DONG-BO-GIA-CT · BV-CT-DA-TRA-GIA-GOC · BV-CT-GHEP-DIEM-BO-GIA-CT | G9 · G1 · G9 |
+| **Chỗ ghép main 25.12**: App xem đơn chương trình — don_gia gốc (SUA-TIEN-1 P3), giảm chương trình trong `giam` | VS-CT-GHEP-APP-DON-GIA-SAU-GIAM · VS-CT-GHEP-APP-GIAM-BO-CT | M4 · M4 |
+| **Chỗ ghép main 25.12**: `cong_cu/khop/bang_noi.js` xếp trường chương trình (KHOP-TIEN-2) | BV-CT-GHEP-BANG-NOI-BO-GIAM-CT · BV-CT-GHEP-BANG-NOI-BO-GIA-CT | K5 (`thu_KHOPTIEN1.js`) · K5 |
 | `orders.js` đơn chương trình luôn cộng dồn hạng + mã (P4) | BV-CT-P4-DUNG-CHUNG | C11 |
 | `orders.js` đợt NHÂN ĐIỂM áp cho đơn chương trình bật điểm (9.2) | BV-CT-BO-DOT-NHAN-DIEM | D6 |
 | `bat_bien.js` I20 trừ `giam_ct` · `tienDaTra.js` nhánh mã theo món trừ `giam_ct` (K4) | BV-CT-I20-BO-GIAM-CT · BV-CT-DA-TRA-MA-MON-BO-GIAM-CT | C12 · G2 |
@@ -294,6 +327,9 @@ Kịch bản giả lập `cong_cu/gia_lap/kich_ban.js` (kế hoạch §4): xem "
 - ĐỔI thêm (vòng sửa 4, soát lần cuối lỗi 3a): `topping.js dongTopping` gắn `ct_khong` cho MỌI dòng topping (kể cả đơn không chương trình) → trường thừa có
   trong `order.items` của phản hồi POST /orders (`orders.js` trả `items: orderItems`) và trên dòng đơn sàn (`kenh/duLieu.js` chép `...d`; INSERT liệt kê cột nên
   KHÔNG ghi vào CSDL). Không màn nào đọc trường này (grep `ct_khong` trong `client/src` rỗng); `uuDai.tinhChuongTrinh` chỉ gọi ở nhánh chương trình.
+- ĐỔI do chat ghép main 25.12 (máy rà, không sửa): giá dòng một hàm `giaHang.giaDong / tienDong` (SUA-TIEN-1 + CT-1b); % chương trình làm tròn SỐ GIẢM (C1 —
+  đơn chương trình có giá lẻ nửa đồng rẻ hơn 1đ so với bản trước ghép); App `don_gia` = giá gốc (SUA-TIEN-1 P3, hợp đồng v67) + chương trình v68; máy thêm
+  `cong_cu/khop/bang_noi.js` (trường chương trình). KHÔNG đổi: đơn thường (gia_ct NULL → giaDong y như cũ), nhánh topping, sổ lượt, sao lưu.
 - Đã khẳng định KHÔNG đổi: `kiemChuongTrinh` vẫn trả `CHUONG_TRINH_SAI` cho mọi giá trị sai (thu_CT1a); `/api/kh/chuong-trinh` giữ 5 trường cũ cùng tên;
   đơn không `chuong_trinh_id` không chạm nhánh mới (A7, K5, C3 đối chứng); `pos_mon_co` / giá cỡ không đổi (B10 thêm rồi xoá dòng cỡ trong kho thử).
 - PHẢI GIỮ NGUYÊN: tiền / điểm / giá hạng / Giờ vàng / đợt / làm tròn của đơn KHÔNG có `chuong_trinh_id` (ca đối chứng); `/api/kh` 5 trường cũ giữ tên + nghĩa;
