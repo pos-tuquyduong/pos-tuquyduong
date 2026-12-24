@@ -556,3 +556,12 @@ Nghiệm thu (đếm từng mục — phiếu `## Nghiệm thu`, bảng tình hu
   N12-*, N12-VOUCHER (+K5), N12-QUA (+K5), N18a–c, L6, L7 · chốt 4 (xoá): N13a–g, N14 · chốt 5 (nhật ký, sao lưu): N15d, N13d, S1–S3 · chốt 6 (nhân viên):
   N16, N16b
 - phần duyệt — ảnh 390 + 1024 + mục ảnh: 10 ảnh `anh/`, mục `## Ảnh để chủ quán chốt`
+
+## Cổng
+`node tu_chay/cong.js chay . 79b5f23^ HEAD viec/KHOA-KH-1` trên HEAD 5276f02c, cây sạch:
+- A13 `--day-du`: 1057 s / trần 1800 s
+- CẢNH BÁO A16: `thu_KHOAKH1.js` trên gốc in 90 ca ≠ 99 ở head — bài DỪNG SỚM trên gốc (vài khối `chay(...)` sập vì cửa / bảng chưa có, mỗi khối sập tính
+  một ca ✗ thay cho các ca bên trong) → theo lời cổng thì bỏ qua; SỐ CA ghi 99 = số ca trên code đã vá (A16).
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 5276f02c
