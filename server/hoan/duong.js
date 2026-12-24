@@ -13,6 +13,7 @@ const { authenticate, checkRole } = require('../middleware/auth');
 const { loiGhi, trongGiaoDich } = require('../routes/wallets');
 const { getNow } = require('../utils/helpers');
 const { xacNhanNguoiDuyet } = require('../utils/xacNhanDuyet');
+const { duocLam } = require('../utils/quyenThem');   // QUYEN-THEM-1: quản lý được trao "Hoàn tiền làm thẳng"
 const { motLan, daGhi, MAU_MA_GUI } = require('../utils/chongTrung');
 const { GIOI_HAN_ANH, loaiAnh } = require('../utils/anhMon');
 const tinh = require('./tinh');
@@ -49,13 +50,13 @@ router.post('/', async (req, res) => {
   if (!orderId) return traLoi(res, [400, 'DON_KHONG_HOP_LE', 'Chọn đơn để hoàn']);
   const k = tinh.kiemThan(b);
   if (k.loi) return traLoi(res, k.loi);
-  const lamThang = req.user.role === 'owner';
+  const lamThang = duocLam(req.user, 'qt_hoan_tien');   // chủ quán (PIN chủ quán) hoặc quản lý được trao (PIN duyệt) — thu lại thì lần gọi sau thành yêu cầu chờ duyệt
   const nguoiDuyet = typeof b.nguoi_duyet === 'string' && b.nguoi_duyet ? b.nguoi_duyet : null;
   // thân băm (không PIN): gửi lại cùng mã + cùng thân → kết quả lần đầu; khác thân → 409 KHOA_GUI_DA_DUNG
   const theo = { ma: b.ma_gui, duong: 'hoan', nguoi: req.user.username,
     than: { order_id: orderId, so_tien: k.soTien, cach: k.cach, tai_khoan: k.taiKhoan, ly_do: k.lyDo, nguoi_duyet: lamThang ? null : nguoiDuyet } };
   try {
-    if (lamThang) {   // chủ quán làm thẳng: tra mã TRƯỚC PIN (lần đầu đã ghi thì không tốn lượt gõ), rồi PIN (đếm sai ngoài giao dịch)
+    if (lamThang) {   // làm thẳng: tra mã TRƯỚC PIN (lần đầu đã ghi thì không tốn lượt gõ), rồi PIN (đếm sai ngoài giao dịch)
       const daLam = await daGhi(csdl, theo);
       if (daLam) return res.status(daLam.status).json(daLam.body);
       const sai = await xacNhanNguoiDuyet(req.user, b);

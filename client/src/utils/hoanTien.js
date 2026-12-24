@@ -28,15 +28,16 @@ export function thieuGi(f, du, laChu) {
   if (!f.ly_do.trim()) return 'Ghi lý do hoàn';
   if (f.cach === 'chuyen_khoan' && !f.so_tk.trim()) return 'Gõ số tài khoản của khách';
   if (f.cach === 'chuyen_khoan' && !f.ngan_hang.trim()) return 'Gõ tên ngân hàng của khách';
-  if (laChu && !f.pin) return 'Gõ PIN chủ quán';
+  if (laChu && !f.pin) return laChu === 'pin_duyet' ? 'Gõ PIN duyệt của bạn' : 'Gõ PIN chủ quán';
   if (!laChu && !f.nguoi_duyet) return 'Chọn người duyệt';
   return null;
 }
 
+/** laChu: false = gửi duyệt · true / 'pin' = chủ quán làm thẳng (PIN chủ quán) · 'pin_duyet' = quản lý được trao "Hoàn tiền làm thẳng" (PIN duyệt — QUYEN-THEM-1). */
 export function thanXin(f, orderId, laChu) {
   return { order_id: orderId, so_tien: docSoTien(f.so), cach: f.cach, ly_do: f.ly_do, ma_gui: f.ma_gui,
     ...(f.cach === 'chuyen_khoan' ? { tai_khoan: { so_tk: f.so_tk, ngan_hang: f.ngan_hang, ten: f.ten_tk } } : {}),
-    ...(laChu ? { pin: f.pin } : { nguoi_duyet: f.nguoi_duyet }) };
+    ...(laChu === 'pin_duyet' ? { pin_duyet: f.pin } : laChu ? { pin: f.pin } : { nguoi_duyet: f.nguoi_duyet }) };
 }
 
 /** Khoá THUẦN (không đợi React vẽ lại) cho mọi nút ghi máy chủ: gọi lần 2 khi lần 1 chưa xong → bỏ qua. → { kq } | { loi } | { boQua }. */

@@ -149,7 +149,7 @@ function buildApiError(response, data) {
 // từ đó lỗi 4xx của lần bấm LẠI (PIN sai, KHO_BAN, hết phiên) chỉ nói về lần này, không nói gì về lần trước → vẫn GIỮ (soát lần 1, khuôn donApp.js khoa_gui);
 // chỉ bỏ khi thành công hoặc 409 KHOA_GUI_DA_DUNG. KHÔNG tự gửi lại (Cấm K7) — nhân viên bấm lại.
 const KHOA_MA_GHI = 'pos_ma_ghi_tien';
-const vanTay = (duong, than) => duong + ' ' + JSON.stringify(than, (k, v) => (k === 'pin' || k === 'mat_khau' ? undefined : v));   // khoá lưu sessionStorage: KHÔNG PIN / mật khẩu
+const vanTay = (duong, than) => duong + ' ' + JSON.stringify(than, (k, v) => (k === 'pin' || k === 'mat_khau' || k === 'pin_duyet' ? undefined : v));   // khoá lưu sessionStorage: KHÔNG PIN / mật khẩu / PIN duyệt
 const docMaGhi = () => { try { return JSON.parse(sessionStorage.getItem(KHOA_MA_GHI)) || {}; } catch { return {}; } };
 const luuMaGhi = (ds) => { try { sessionStorage.setItem(KHOA_MA_GHI, JSON.stringify(ds)); } catch { /* không lưu được: mã chỉ sống trong lần bấm này */ } };
 const maGhiMoi = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);   // như pages/Kho/chung.js maGuiMoi
@@ -663,13 +663,15 @@ export const inTramApi = {
 
 // VIEC-DUYET-1 · mục Việc: hộp Cần duyệt, xin in gift card, Cài đặt việc, sổ in (máy chủ kiểm quyền theo loại MỖI lần)
 export const viecApi = {
-  xinIn: (giftId, lyDoMa, lyDo) => api.post('/viec/yeu-cau', { gift_id: giftId, ly_do_ma: lyDoMa, ly_do: lyDo }),
+  // QUYEN-THEM-1 luật 12: nguoiDuyet = username người được chọn (danh sách từ nguoiDuyet('in_gift')); không gửi → máy chủ chọn chủ quán
+  xinIn: (giftId, lyDoMa, lyDo, nguoiDuyet) => api.post('/viec/yeu-cau', { gift_id: giftId, ly_do_ma: lyDoMa, ly_do: lyDo, nguoi_duyet: nguoiDuyet }),
+  nguoiDuyet: (loai) => api.get(`/viec/nguoi-duyet?loai=${encodeURIComponent(loai)}`),
   // HUY-LIEN-2 B6: than = { order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha? } → { yeu_cau (con_phut), moi }
   xinHuy: (than) => api.post('/viec/yeu-cau', { loai: 'huy_hoan_ngoai_may', ...than }),
   xin: (loai, du) => api.post('/viec/yeu-cau', { loai, ...du }),   // CAN-DUYET-2: chinh_vi | kim_cuong | huy_gift | tang_tay — gửi chủ quán duyệt
-  lamThang: (loai, du) => api.ghiTien('/viec/yeu-cau', { loai, ...du }),   // mat_khau (quản lý) | pin (chủ quán, tang_tay): ghi ngay → mã lượt bấm (CHONG-TRUNG-1), bấm lại không ghi hai lần
+  lamThang: (loai, du) => api.ghiTien('/viec/yeu-cau', { loai, ...du }),   // pin_duyet (quản lý — QUYEN-THEM-1) | pin (chủ quán, tang_tay): ghi ngay → mã lượt bấm (CHONG-TRUNG-1), bấm lại không ghi hai lần
   hop: () => api.get('/viec/hop'),
-  duyet: (id, xacNhan) => api.post(`/viec/yeu-cau/${id}/duyet`, xacNhan),   // { pin } (chủ quán) | { mat_khau } (quản lý)
+  duyet: (id, xacNhan) => api.post(`/viec/yeu-cau/${id}/duyet`, xacNhan),   // { pin } (chủ quán) | { pin_duyet } (quản lý — QUYEN-THEM-1)
   tuChoi: (id, lyDo) => api.post(`/viec/yeu-cau/${id}/tu-choi`, { ly_do: lyDo }),
   tomTat: (ca = '') => api.get(`/viec/tom-tat${ca}`),   // GIAO-VIEC-1: ca = thamCa() (nhắc việc ca)
   caiDat: () => api.get('/viec/cai-dat'),
@@ -786,7 +788,12 @@ export const usersApi = {
   resetPassword: (id, new_password) => api.put(`/users/${id}/password`, { new_password }),
   permissions: () => api.get('/users/permissions'),
   // ND-API-1: route ở users.js là PUT /permissions/:role DƯỚI /users — đường cũ `/permissions/${role}` rơi vào PUT /users/:id → 404, nút Lưu không lưu được
-  updatePermissions: (role, permissions) => api.put(`/users/permissions/${role}`, { permissions })
+  updatePermissions: (role, permissions) => api.put(`/users/permissions/${role}`, { permissions }),
+  // QUYEN-THEM-1 — trao quyền thêm + PIN duyệt (máy chủ: cửa trao / đặt lại chỉ chủ quán; đặt PIN: chính quản lý)
+  dsQuyenThem: () => api.get('/users/quyen-them'),
+  traoQuyen: (id, ma, bat) => api.put(`/users/${id}/quyen-them`, { ma, bat }),
+  datLaiPinDuyet: (id) => api.delete(`/users/${id}/pin-duyet`),
+  datPinDuyet: (than) => api.post('/users/toi/pin-duyet', than),
 };
 
 // ND-API-1: khoá sao lưu CHỈ ĐỌC nội dung App (thẻ Cài đặt "📱 App khách hàng", chỉ chủ quán + PIN chủ quán). Khoá chỉ hiện một lần lúc tạo.

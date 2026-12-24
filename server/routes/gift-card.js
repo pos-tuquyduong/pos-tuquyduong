@@ -11,7 +11,7 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { query, queryOne, run } = require('../database');
 const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh mệnh giá — luật MỘT chỗ
 const { normalizePhone } = require('../utils/helpers');
-const { kiemPinChuQuan } = require('../utils/pinChuQuan');
+const { chiChuHoac, xacNhanPin, duocLam, CHI_CHU } = require('../utils/quyenThem');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_goi_nap (PIN duyệt của mình)
 const { loiGhi } = require('./wallets');
 const G = require('../utils/giftCard');
 const csdl = require('../database');
@@ -19,14 +19,13 @@ const { getNow } = require('../utils/helpers');
 const V = require('../viec/duLieu');   // VIEC-DUYET-1: sổ in + yêu cầu xin in của từng thẻ
 
 const router = express.Router();
-const chiChuQuan = (req, res, next) => (req.user.role === 'owner' ? next()
-  : res.status(403).json({ error: 'Chỉ chủ quán sửa gift card', code: 'CHI_CHU_QUAN' }));
+const chiChuQuan = chiChuHoac('qt_goi_nap', 'Chỉ chủ quán sửa gift card');
 const traLoi = (res, l) => res.status(l[0]).json({ error: l[2], code: l[1] });
-/** PIN chủ quán — gọi SAU khi kiểm dữ liệu (gõ sai số không tốn lượt PIN). Sai → gửi lỗi, trả false. */
+/** PIN chủ quán (quản lý được trao: PIN duyệt) — gọi SAU khi kiểm dữ liệu (gõ sai số không tốn lượt PIN). Sai → gửi lỗi, trả false. */
 async function quaPin(req, res) {
-  const pin = await kiemPinChuQuan(req.body?.pin);
-  if (!pin.loi) return true;
-  traLoi(res, pin.loi);
+  const sai = await xacNhanPin(req.user, req.body?.pin);
+  if (!sai) return true;
+  traLoi(res, sai);
   return false;
 }
 /** Thẻ cho màn quầy: mã CHE giữa (mã đầy đủ chỉ ra ở phiếu in — POST /in; kết quả bán / chốt phiên / xác nhận tay chỉ báo số thẻ); `in_lan_dau` theo người xem. */
@@ -130,7 +129,7 @@ router.post('/in', authenticate, async (req, res) => {
       return res.status(400).json({ error: `Chọn 1–${G.SO_THE_TOI_DA} thẻ của một đơn hoặc một khách để in`, code: 'GIFT_CARD_KHONG_HOP_LE' });
     }
     const coPin = req.body.pin !== undefined;
-    if (coPin && req.user.role !== 'owner') return res.status(403).json({ error: 'In lại phiếu gift card chỉ chủ quán', code: 'CHI_CHU_QUAN' });
+    if (coPin && !duocLam(req.user, 'qt_goi_nap')) return res.status(403).json({ error: 'In lại phiếu gift card chỉ chủ quán', code: 'CHI_CHU_QUAN' });
     if (coPin && !(await quaPin(req, res))) return undefined;
     const kq = await G.giaoDich(async (tx) => {
       const luc = getNow();
@@ -145,7 +144,9 @@ router.post('/in', authenticate, async (req, res) => {
   }
 });
 
-router.post('/:id/huy', authenticate, chiChuQuan, async (req, res) => {
+// QUYEN-THEM-1 (soát vòng 1): huỷ thẳng thẻ khách đã trả tiền KHÔNG nằm trong quyền thêm "Gói nạp tiền, gift card (cài + in lại phiếu)" — chỉ chủ quán
+// như cũ (người khác xin qua việc huy_gift, theo Cài đặt việc).
+router.post('/:id/huy', authenticate, chiChuHoac(CHI_CHU, 'Chỉ chủ quán sửa gift card'), async (req, res) => {
   try {
     const ld = G.kiemLyDoHuy(req.body);
     if (ld.loi) return traLoi(res, ld.loi);

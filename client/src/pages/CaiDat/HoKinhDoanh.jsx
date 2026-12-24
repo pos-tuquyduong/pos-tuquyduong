@@ -19,8 +19,10 @@ const gioPhut = (luc) => String(luc || '').slice(11, 16);
 const THEO = { lich: 'theo khung giờ', doi_tay: 'đổi tay', mac_dinh: 'ngoài khung giờ — hộ mặc định' };
 
 export default function HoKinhDoanh() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const laChu = user?.role === 'owner';
+  const duocSua = hasPermission('qt_ho_kenh');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_ho_kenh (máy chủ cùng mã)
+  const tenPin = laChu ? 'PIN chủ quán' : 'PIN duyệt của bạn';   // quản lý được trao gõ PIN duyệt của mình (Q3)
   const [d, setD] = useState(null);   // { ho, lich, mac_dinh, doi_tay, dang_ban }
   const [loi, setLoi] = useState('');
   const [form, setForm] = useState(null);   // null = đóng; { id?, ...ô }
@@ -40,7 +42,7 @@ export default function HoKinhDoanh() {
 
   const dangDung = d.ho.filter((h) => h.dang_dung);
   const tenHo = (id) => { const h = d.ho.find((x) => x.id === Number(id)); return h ? `Hộ ${h.id} · ${h.ten_ho_kd || '(chưa đặt tên)'}` : `Hộ ${id}`; };
-  const pin = (tieuDe, ten, viec) => setHoiPin({ tieuDe: `${tieuDe} — gõ PIN chủ quán`, ten, viec });
+  const pin = (tieuDe, ten, viec, chiPinChu = false) => setHoiPin({ tieuDe: `${tieuDe} — gõ ${chiPinChu ? 'PIN chủ quán' : tenPin}`, ten, viec, duyet: !laChu && !chiPinChu });
 
   const luuHo = () => pin('Lưu hộ kinh doanh', 'lưu hộ kinh doanh', async (p) => {
     const than = { ...Object.fromEntries(O_HO.map((o) => [o.truong, form[o.truong] ?? ''])), pin: p };
@@ -59,7 +61,7 @@ export default function HoKinhDoanh() {
   const doiNgay = () => pin(`Đổi sang ${tenHo(hoDoi)} ngay`, 'đổi hộ', async (p) => {
     const r = await hoApi.doiTay({ ho: Number(hoDoi), pin: p });
     baoXong(`Đang bán bằng ${tenHo(hoDoi)} tới ${gioPhut(r.doi_tay?.het_luc)} — sau đó tự về khung giờ`); setHoDoi(''); await tai();
-  });
+  }, true);   // "Đổi hộ ngay" (ô manage_settings) vẫn PIN chủ quán — không phải chỗ quyền thêm
 
   return (
     <div className="card" style={{ marginTop: '1rem' }}>
@@ -83,11 +85,11 @@ export default function HoKinhDoanh() {
             <b>{tenHo(h.id)}</b>{!h.dang_dung && ' · đang tắt'}
             <div style={{ fontSize: 13, color: 'var(--phu)' }}>{h.id === 1 ? 'Sửa ở hộp Thông tin quán phía trên' : [h.ma_so_thue && `MST ${h.ma_so_thue}`, h.dia_chi].filter(Boolean).join(' · ')}</div>
           </div>
-          {laChu && h.id !== 1 && <button className="btn btn-outline" onClick={() => setForm({ ...TRONG, ...h })}><Pencil size={14} /> Sửa</button>}
-          {laChu && h.id !== 1 && <button className="btn btn-outline" onClick={() => batTat(h)}><Power size={14} /> {h.dang_dung ? 'Tắt' : 'Bật'}</button>}
+          {duocSua && h.id !== 1 && <button className="btn btn-outline" onClick={() => setForm({ ...TRONG, ...h })}><Pencil size={14} /> Sửa</button>}
+          {duocSua && h.id !== 1 && <button className="btn btn-outline" onClick={() => batTat(h)}><Power size={14} /> {h.dang_dung ? 'Tắt' : 'Bật'}</button>}
         </div>
       ))}
-      {laChu && !form && <button className="btn btn-outline" style={{ marginTop: '0.5rem' }} onClick={() => setForm({ ...TRONG })}><Plus size={16} /> Thêm hộ kinh doanh</button>}
+      {duocSua && !form && <button className="btn btn-outline" style={{ marginTop: '0.5rem' }} onClick={() => setForm({ ...TRONG })}><Plus size={16} /> Thêm hộ kinh doanh</button>}
       {form && (
         <div style={{ marginTop: '0.75rem', padding: '0.75rem', border: '1px solid var(--vien)', borderRadius: 8, display: 'grid', gap: 8, maxWidth: 480 }}>
           {O_HO.map((o) => (
@@ -107,22 +109,22 @@ export default function HoKinhDoanh() {
           </p>
           {lich.map((k, i) => (
             <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' }}>
-              <input className="form-input" type="time" style={{ width: 120 }} value={k.tu} disabled={!laChu || i > 0} onChange={(e) => suaKhung(i, 'tu', e.target.value)} aria-label={`Từ (khung ${i + 1})`} />
+              <input className="form-input" type="time" style={{ width: 120 }} value={k.tu} disabled={!duocSua || i > 0} onChange={(e) => suaKhung(i, 'tu', e.target.value)} aria-label={`Từ (khung ${i + 1})`} />
               –
-              <input className="form-input" type="time" style={{ width: 120 }} value={k.den} disabled={!laChu} onChange={(e) => suaKhung(i, 'den', e.target.value)} aria-label={`Đến (khung ${i + 1})`} />
+              <input className="form-input" type="time" style={{ width: 120 }} value={k.den} disabled={!duocSua} onChange={(e) => suaKhung(i, 'den', e.target.value)} aria-label={`Đến (khung ${i + 1})`} />
               →
-              <select className="form-input" style={{ maxWidth: 240 }} value={k.ho} disabled={!laChu} onChange={(e) => suaKhung(i, 'ho', e.target.value)} aria-label={`Hộ (khung ${i + 1})`}>
+              <select className="form-input" style={{ maxWidth: 240 }} value={k.ho} disabled={!duocSua} onChange={(e) => suaKhung(i, 'ho', e.target.value)} aria-label={`Hộ (khung ${i + 1})`}>
                 {dangDung.map((h) => <option key={h.id} value={h.id}>{tenHo(h.id)}</option>)}
               </select>
-              {laChu && <button className="btn btn-outline" aria-label={`Bỏ khung ${i + 1}`} onClick={() => setLich((ds) => ds.filter((_, j) => j !== i))}><Trash2 size={14} /></button>}
+              {duocSua && <button className="btn btn-outline" aria-label={`Bỏ khung ${i + 1}`} onClick={() => setLich((ds) => ds.filter((_, j) => j !== i))}><Trash2 size={14} /></button>}
             </div>
           ))}
           <label style={{ display: 'block', margin: '0.5rem 0' }}>Hộ mặc định (ngoài khung giờ){' '}
-            <select className="form-input" style={{ maxWidth: 240 }} value={macDinh} disabled={!laChu} onChange={(e) => setMacDinh(e.target.value)}>
+            <select className="form-input" style={{ maxWidth: 240 }} value={macDinh} disabled={!duocSua} onChange={(e) => setMacDinh(e.target.value)}>
               {dangDung.map((h) => <option key={h.id} value={h.id}>{tenHo(h.id)}</option>)}
             </select>
           </label>
-          {laChu && (
+          {duocSua && (
             <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn btn-outline" onClick={themKhung}><Plus size={14} /> Thêm khung</button>
               <button className="btn btn-primary" onClick={luuLich}><Save size={16} /> Lưu khung giờ</button>
@@ -130,7 +132,7 @@ export default function HoKinhDoanh() {
           )}
         </div>
       )}
-      <HoiPin mo={!!hoiPin} tieuDe={hoiPin?.tieuDe} ten={hoiPin?.ten} chay={(p) => hoiPin.viec(p)}
+      <HoiPin mo={!!hoiPin} matKhau={!!hoiPin?.duyet} tieuDe={hoiPin?.tieuDe} ten={hoiPin?.ten} chay={(p) => hoiPin.viec(p)}
         loiKhac={(e) => { setLoi(lyDoLoi(e)); baoLoiTu(hoiPin.ten, e); }} dong={() => setHoiPin(null)} />
     </div>
   );

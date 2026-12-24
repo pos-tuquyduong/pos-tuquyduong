@@ -16,7 +16,7 @@ const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth
 const { loiGhi } = require('../routes/wallets');
 const { getNow, getToday, addDaysToDateString } = require('../utils/helpers');
 const { tinhKy, TRAN_KET } = require('../utils/doiSoat');   // KENH-1b: kỳ tuần thứ Hai–CN + trần số tiền nhập tay (một chỗ)
-const { kiemPinChuQuan } = require('../utils/pinChuQuan');
+const { chiChuHoac, xacNhanPin } = require('../utils/quyenThem');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_ho_kenh (PIN duyệt của mình)
 const { motLan } = require('../utils/chongTrung');
 const { laTrungKhoa } = require('../kho/tinh');
 const nk = require('../utils/nhatKyCaiDat');
@@ -34,13 +34,12 @@ const TEN_KHACH_TOI_DA = 60;
 const loi = (res, status, code, error) => res.status(status).json({ error, code });
 const laDoiTuong = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const khoaLa = (o, ds) => Object.keys(o).filter((k) => !ds.includes(k));
-const chiChuQuan = (req, res, next) => (req.user.role === 'owner' ? next()
-  : loi(res, 403, 'CHI_CHU_QUAN', 'Chỉ chủ quán thêm / sửa kênh bán và giá kênh'));
-/** PIN chủ quán — gọi SAU khi kiểm dữ liệu (gõ sai không tốn lượt PIN). Sai → gửi lỗi, trả false. */
+const chiChuQuan = chiChuHoac('qt_ho_kenh', 'Chỉ chủ quán thêm / sửa kênh bán và giá kênh');
+/** PIN chủ quán (quản lý được trao: PIN duyệt) — gọi SAU khi kiểm dữ liệu (gõ sai không tốn lượt PIN). Sai → gửi lỗi, trả false. */
 async function quaPin(req, res) {
-  const pin = await kiemPinChuQuan(req.body?.pin);
-  if (!pin.loi) return true;
-  res.status(pin.loi[0]).json({ error: pin.loi[2], code: pin.loi[1] });
+  const sai = await xacNhanPin(req.user, req.body?.pin);
+  if (!sai) return true;
+  res.status(sai[0]).json({ error: sai[2], code: sai[1] });
   return false;
 }
 const nkKenh = (id) => ({ cua: 'kenh', man: 'Kênh bán', chup: (tx, kq) => ((id ?? kq?.lastInsertRowid) == null ? {}

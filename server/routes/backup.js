@@ -16,6 +16,7 @@ const { thieuTrangKhach, chayLaiAnDanh, TIEN_TO: TIEN_TO_XOA } = require('../uti
 const { loiGhi } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi khác → 500 không lộ câu nội bộ
 const { chiaPhan } = require('../utils/donThu');
 const nk = require('../utils/nhatKyCaiDat');
+const { duocLam, CHI_CHU } = require('../utils/quyenThem');   // QUYEN-THEM-1
 const khoaTuDong = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: khoá sao lưu tự động (một dòng pos_settings)
 const { KHOA_HO } = require('../ho/duLieu');   // DONVI-1a: lịch / hộ mặc định / đổi tay — khôi phục giữ giá trị đang dùng
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
@@ -107,7 +108,8 @@ const BACKUP_TABLES = [
   // Thứ tự dưới đây là CHA TRƯỚC CON SAU — restore chèn theo đúng thứ tự này.
 
   // Tài khoản và quyền (phải có trước, mọi thứ khác tham chiếu created_by)
-  { name: 'pos_users', label: 'Tài khoản nhân viên', key: 'id', boCot: ['password'] },   // BAO-MAT-POS-1 (Q7): KHÔNG xuất băm mật khẩu nhân viên — khôi phục BỎ QUA trang này (lapKeHoachBoKhoa)
+  { name: 'pos_users', label: 'Tài khoản nhân viên', key: 'id', boCot: ['password', 'pin_duyet_bam'] },   // BAO-MAT-POS-1 (Q7): KHÔNG xuất băm mật khẩu / PIN duyệt (QUYEN-THEM-1 — 6 số dò được ngoại tuyến) — khôi phục BỎ QUA trang này (lapKeHoachBoKhoa): quyền thêm + PIN duyệt không khôi phục (tiền lệ HANG-1)
+  { name: 'pos_quyen_them_nk', label: 'Nhật ký trao quyền thêm', key: 'id' },   // QUYEN-THEM-1: chỉ thêm dòng
   { name: 'pos_permissions', label: 'Phân quyền', key: 'id' },
 
   // Điểm thưởng — MẤT LÀ MẤT HẾT, không dựng lại được từ đơn hàng vì
@@ -233,6 +235,7 @@ const TRANG_ND = 'Nội dung App (JSON)';
 // Bỏ qua TRANG (không chặn cả tệp như danh sách trang tiền ngay dưới): tb_km_loai luôn có dòng mẫu → chặn thì mọi tệp toàn bộ không khôi phục được.
 const BANG_TIN_KM = ['tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y', 'tb_km_luat'];
 const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
+const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk'];   // QUYEN-THEM-1: /backup/info chỉ chủ quán thấy tên + số dòng (người có export_data khác không)
 
 // P26d (Q3, chủ quán mở rộng 18.10 + Q7a 19.10): bảng dính tiền — xuất / sao lưu được, KHÔNG khôi phục bằng file vào máy ĐANG BÁN
 // (chặn 400; KHOIPHUC-1: máy TRỐNG + tệp toàn bộ + PIN chủ quán → chế độ sổ tiền chép cả danh sách, trừ LUON_BO_SO_TIEN):
@@ -258,6 +261,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_membership_tiers',   // HANG-1 câu 4a (chủ quán 05.11): % giảm, gói, cách có hạng chỉ sửa ở Cài đặt có PIN chủ quán — file không vượt PIN
   'pos_hoan_tien_mat',   // HUY-1: tiền mặt ra két — sổ tiền, file cũ không ghi đè
   'pos_hoan_tien',   // HOAN-TIEN-2: sổ tiền trả ra khi hoàn — file cũ xoá dòng thì trần hoàn mở lại (hoàn lần hai)
+  'pos_quyen_them_nk',   // QUYEN-THEM-1: nhật ký trao quyền chỉ-thêm — file cũ / sửa tay không được xoá hay giả dòng trao / thu
   'pos_xoa_tai_khoan',   // XOA-TK-1: file cũ ghi đè nhật ký xoá = SĐT khách đã xoá không bao giờ được ẩn danh lại
   'tb_thiet_bi', 'tb_da_gui',   // THONG-BAO-1: tệp không mang token máy (khôi phục = máy vô dụng); khôi phục tin đã gửi làm lệch khoá chống trùng
   'nv_tb_may', 'nv_tb_da_gui',   // THONG-BAO-POS-1: cùng lý do — máy nhân viên (tệp không mang khoá máy), tin đã báo (khoá chống trùng)
@@ -372,6 +376,7 @@ router.get('/info', authenticate, checkPermission('export_data'), async (req, re
   try {
     const tables = [];
     for (const t of await bangDangCo()) {
+      if (BANG_CHI_CHU_XEM.includes(t.name) && !duocLam(req.user, CHI_CHU)) continue;   // QUYEN-THEM-1 luật 2: chỉ chủ quán biết có việc trao quyền
       const result = await demDong(t.name);
       tables.push({
         name: t.name,

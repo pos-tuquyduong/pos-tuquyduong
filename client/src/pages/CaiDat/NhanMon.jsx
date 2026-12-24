@@ -32,10 +32,11 @@ export default function NhanMon() {
   const [loiTai, setLoiTai] = useState('');
   const dem = useRef(0);
 
+  const chu = user?.role === 'owner';   // QUYEN-THEM-1: quản lý được trao qt_hoa_don chỉ thấy ô số ngày nhãn "Mới"; danh sách nhãn + ảnh nhóm vẫn chỉ chủ quán
   useEffect(() => {
-    nhuCauApi.nhan().then((r) => { const d = khoa(r.nhan || []); setDs(d); setGoc(d); setMau(r.mau || []); setToiDa(r.toi_da); })
+    if (!chu) { setDs([]); setGoc([]); } else nhuCauApi.nhan().then((r) => { const d = khoa(r.nhan || []); setDs(d); setGoc(d); setMau(r.mau || []); setToiDa(r.toi_da); })
       .catch((e) => { setLoiTai(lyDoLoi(e)); baoLoiTu('tải danh sách nhãn món', e); });
-    anhTheApi.oCoDinh().then(setAnhO, (e) => baoLoiTu('tải ảnh nhóm', e));   // lỗi → không vẽ ô ảnh (danh sách nhãn vẫn dùng được)
+    if (chu) anhTheApi.oCoDinh().then(setAnhO, (e) => baoLoiTu('tải ảnh nhóm', e));   // lỗi → không vẽ ô ảnh (danh sách nhãn vẫn dùng được)
     api.get('/settings/so_ngay_mon_moi').then((r) => setSoNgay(String(r.data?.value ?? SO_NGAY_MAC_DINH)))
       .catch((e) => (e.status === 404 ? setSoNgay(SO_NGAY_MAC_DINH) : baoLoiTu('tải số ngày nhãn "Mới"', e)));
   }, []);
@@ -90,6 +91,7 @@ export default function NhanMon() {
           <button type="button" className="btn btn-primary" data-viec="luu-so-ngay" disabled={!/^\d+$/.test(soNgay.trim())} onClick={luuSoNgay}>Lưu</button>
         </div>
       )}
+      {chu && <>
       {ds.map((r, i) => {
         const m = veMau(r.mau);
         return (
@@ -136,6 +138,7 @@ export default function NhanMon() {
         <button type="button" className="btn btn-primary" data-viec="luu-ds" disabled={dang || !dsDoi || tenSai} onClick={luuDs}>Lưu danh sách</button>
         {dsDoi && <span className="nc-phu">{tenSai ? 'Còn dòng chưa có tên' : 'Có thay đổi chưa lưu'}</span>}
       </div>
+      </>}
     </div>
   );
 }
