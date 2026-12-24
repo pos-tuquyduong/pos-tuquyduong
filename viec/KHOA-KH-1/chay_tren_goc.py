@@ -10,7 +10,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 MOC = '1b681e8'
 # bài mới + 5 bài cũ khoá đúng PHIEN_BAN 66 (hợp đồng lên v67 — LUAT §6.8: bài sửa thường, phải đỏ trên gốc)
 BAI = ['cong_cu/thu_KHOAKH1.js', 'cong_cu/thu_TANGTAY1.js', 'cong_cu/thu_LOINHO1.js', 'cong_cu/thu_GIOVANG1.js', 'cong_cu/thu_DIEMHESO2.js', 'cong_cu/thu_DIEMHESO3.js',
-       'cong_cu/thu_QUYENRA1.js']   # QUYENRA1: khoá đúng số dòng "chỉ chủ quán" — việc thêm chi_chu_khoa_khach (LUAT §6.7)
+       'cong_cu/thu_QUYENRA1.js', 'cong_cu/thu_NDAPI1.js']   # NDAPI1: khoá đúng số dòng index.js thêm — việc gắn /api/pos/khoa-khach   # QUYENRA1: khoá đúng số dòng "chỉ chủ quán" — việc thêm chi_chu_khoa_khach (LUAT §6.7)
 RA = os.path.join(os.path.dirname(__file__), 'bang_chung_do.txt')
 TONG = r'(\d+) đạt · (\d+) hỏng'
 sach = lambda s: re.sub(r'\x1b\[\d+m', '', s or '')
