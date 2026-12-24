@@ -63,6 +63,8 @@ export function doiChoGoiY(ds, i, huong) {
 export const monHienDuoc = (p) => Number(p.nhom_hien_quay ?? 1) === 1 && !!p.sellable && (!p.la_topping || p.gia_ban_rieng > 0);
 /** Dòng gợi ý đã lưu mà màn khách sẽ KHÔNG hiện (món mất khỏi thực đơn / không hiện được) — chỉ báo khi menu đã tải (`daTai`), tránh báo oan lúc đang tải. */
 export const goiYKhongHien = (p, daTai) => !!daTai && !(p && monHienDuoc(p));
+/** Tên dòng gợi ý đã lưu — CÙNG điều kiện "menu đã tải" với goiYKhongHien: chưa tải / tải lỗi → hiện mã món, KHÔNG báo "không còn" oan. */
+export const tenGoiY = (p, ma, daTai) => (p ? p.name : daTai ? 'Món không còn trong thực đơn' : ma);
 /** Món hiện được, chưa chọn, khớp ô tìm (không dấu) — danh sách của bảng chọn. */
 export function locMonChon(dsMon, tim, daChon) {
   const q = boDau(tim);

@@ -14,7 +14,7 @@ import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
 import { kiemGiay } from '../../components/kiemCaiDat.js';
 import { useAuth } from '../../contexts/AuthContext';
-import { kiemMuc, lamSach, maAnhBiXoa, GOI_Y_TOI_DA, themGoiY, boGoiY, doiChoGoiY, locMonChon, goiYKhongHien } from './manKhachDanhSach';
+import { kiemMuc, lamSach, maAnhBiXoa, GOI_Y_TOI_DA, themGoiY, boGoiY, doiChoGoiY, locMonChon, goiYKhongHien, tenGoiY } from './manKhachDanhSach';
 
 const LOAI = { menu: 'Thực đơn (giá, hết hàng tự cập nhật)', flash: 'Giờ vàng (chỉ hiện khi đang chạy)', qr_app: 'QR tải App / tích điểm', chu: 'Chữ giới thiệu', anh: 'Ảnh (hiện trọn ảnh)', video: 'Video YouTube (luôn tắt tiếng)' };
 const MAC_DINH = [{ loai: 'menu', bat: true, giay: 15 }, { loai: 'flash', bat: true, giay: 10 }, { loai: 'qr_app', bat: true, giay: 10 }];
@@ -144,7 +144,7 @@ export default function CaiDatManKhach() {
           <input className="input" maxLength={TIEU_DE_TOI_DA} placeholder={TIEU_DE_GOI_Y_MAC_DINH} value={tieuDe} onChange={(e) => setTieuDe(e.target.value)} aria-label="Tiêu đề gợi ý" style={nut} />
           {goiY.map((ma, i) => (
             <div key={ma} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <div style={{ flex: 1 }}>{theoMa.get(ma)?.name || 'Món không còn trong thực đơn'} {theoMa.get(ma) && <span style={{ color: 'var(--phu)' }}>· {vnd(theoMa.get(ma).la_topping ? theoMa.get(ma).gia_ban_rieng : theoMa.get(ma).price)}</span>}
+              <div style={{ flex: 1 }}>{tenGoiY(theoMa.get(ma), ma, mon.length > 0)} {theoMa.get(ma) && <span style={{ color: 'var(--phu)' }}>· {vnd(theoMa.get(ma).la_topping ? theoMa.get(ma).gia_ban_rieng : theoMa.get(ma).price)}</span>}
                 {goiYKhongHien(theoMa.get(ma), mon.length > 0) && <span style={{ color: 'var(--phu)' }}> — đang không hiện trên màn khách (tắt bán / nhóm ẩn ở quầy)</span>}</div>
               <button className="btn btn-outline" style={nut} onClick={() => setGoiY((cu) => doiChoGoiY(cu, i, -1))} aria-label="Lên"><ArrowUp size={16} /></button>
               <button className="btn btn-outline" style={nut} onClick={() => setGoiY((cu) => doiChoGoiY(cu, i, 1))} aria-label="Xuống"><ArrowDown size={16} /></button>

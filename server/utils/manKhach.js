@@ -531,7 +531,7 @@ async function noiDung() {
   // MANKHACH-3: gợi ý ăn kèm — mã món → menu lúc vẽ; món tắt bán (không còn trong menu) / hết hàng tự ẩn; mã lạ bỏ qua
   const goiY = chonGoiY(docJson(cai.man_khach_goi_y), menu);
   return { success: true, trang, menu: thucDon, dia_chi_app: (cai.man_khach_dia_chi_app || '').trim(),
-    ten_quan: (cai.store_name || '').trim(),   // MANKHACH-3: đầu màn giỏ — CÙNG khoá tên quán của tờ bill (dongHoaDon.js docCaiDat), không viết cứng
+    ten_quan: (cai.store_name || '').trim(),   // MANKHACH-3: đầu màn giỏ — "Tên quán" ở Thông tin quán (thongTinQuan.js KHOA_QUAN.ten); tờ bill ưu tiên chữ riêng invoice_chu_ten_quan nếu có
     goi_y: goiY, tieu_de_goi_y: (cai.man_khach_goi_y_tieu_de || '').trim() || TIEU_DE_GOI_Y_MAC_DINH, thong_diep: (cai.man_khach_thong_diep || '').trim(),
     // GIOVANG-1 Q1: phan_tram = % cao nhất, cung_muc = mọi món cùng một % (TrangRanh.jsx: khác → "giảm đến X%"); chỉ món giảm được
     flash: dangChay ? { dang_chay: true, phan_tram: tt.cao_nhat, cung_muc: tt.cung, den: f.end,

@@ -7,7 +7,7 @@
  * Có thẻ voucher: giữ bố cục QUET-2, thêm hạng cạnh tên + cùng khối gợi ý / thông điệp (KhoiKem — một chỗ vẽ cho hai bố cục).
  */
 import { useState } from 'react';
-import { chuCaiDau } from './TrangRanh';   // CÙNG chữ cái đầu của ô Thực đơn lúc rảnh (ô OMon của TrangRanh bị thu_MANKHACHMENU1 S2 khoá trên mã nguồn — chỉ dùng chung hàm chữ)
+import { chuCaiDau } from './chiaTrang';   // CÙNG chữ cái đầu của ô Thực đơn lúc rảnh (ô OMon của TrangRanh bị thu_MANKHACHMENU1 S2 khoá trên mã nguồn — chỉ dùng chung hàm chữ)
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 
