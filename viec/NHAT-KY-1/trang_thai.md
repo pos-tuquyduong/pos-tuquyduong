@@ -32,6 +32,7 @@ Xem `ke_hoach.md` mục 8 — 6 câu, mỗi câu có đề xuất; chủ quán c
   kế đó. Đề xuất: để nguyên (màn = việc ở quầy); muốn ghi thì mở việc riêng cho nd.
 - (soát vòng 1, nghi ngờ) Lọc nạp ví tay bỏ người tạo trùng tên cổng tiền về (`payos` / `sepay` / `tingee` — `TEN_CONG`, cùng khuôn `lichSuVi.js:14`): tạo tài
   khoản nhân viên tên đúng chữ cổng thì lần nạp tay của người đó không hiện. Tên tài khoản chưa giữ chỗ các chữ này. Đề xuất việc nhỏ sau: chặn tạo tài khoản trùng tên cổng.
+- (soát bảo mật) `PUT /customers/:id` và `PUT /registrations/:id` chỉ cần đăng nhập, không kiểm quyền riêng — có từ trước việc này, ngoài Phạm vi; đề xuất việc nhỏ gắn `sua_khach`.
 - (soát vòng 2) Dòng sổ cũ ghi giờ dạng có dấu cách (trước luật getNow) so chuỗi với `YYYY-MM-DDT…` sẽ lệch ngày đầu khoảng; mọi chỗ ghi hiện tại dùng getNow.
   Không sửa dữ liệu cũ (Cấm); chỉ ảnh hưởng dòng rất cũ.
 - (soát vòng 2 / ảnh 390 px) Dòng phụ tiêu đề màn bị nút chuông che một phần ở 390 px — thành phần dùng chung `TieuDeMan`, có thể gặp ở màn khác; việc giao diện riêng.
@@ -257,6 +258,26 @@ BÀI HỌC:
 | Màn / menu / đường | BV-MENU-CHI-CHU → M1 · BV-DUONG-CAN-QUYEN → M2 · VS-MAN-FETCH → M3 · VS-MAN-GUI-NGAY, VS-DUONG-DON-BO-NGAY → M4 · BV-XEM-THEM-HET-TRANG → M5 · VS-MAN-LOI-GIU-CU → M6 · VS-MAN-LUOT-CU-DE → M7 |
 Lượt đầu sau soát vòng 1: 56/60 — 4 SỐNG (VS-TIM-KHONG-THOAT, BV-NGUON-S3-QUAY, VS-MA-APP, VS-SAU-KHI-KHI-GIU) = lỗ của bài (K3) → siết S3 (thêm mã App tự gửi,
 soi giá trị băm), thêm D4c, T11b → 60/60. Không có trong bộ, có lý do: BV-NGUON-S8 (tương đương), VS-GHI-TRUOC-KIEM (= VS-GHI-DANG-NHAP-SAI), BV-NGUON-S9 (= VS-S9-CONG-TIEN-VE).
+
+## Soát bảo mật (/soat-bao-mat — agent độc lập, HEAD 56c1c61b, 30 commit)
+Số lỗ hổng: trước lọc 0 · sau lọc 0 (bước 2 không tìm thấy → không cần bước 3 lọc báo nhầm). Báo cáo chép nguyên:
+
+Không tìm thấy lỗ hổng nào đạt ngưỡng.
+
+Phạm vi đã rà: nhánh `viec/NHAT-KY-1`, 335b6f5^ → HEAD 56c1c61b (30 commit). Đọc hết diff `server/`, `client/src/`, `kiem_tra_truoc_khi_giao.js`; bỏ qua `client/dist`, bài thử `cong_cu/thu_*.js` và công cụ chụp ảnh / đột biến trong `viec/NHAT-KY-1/` (file thử, không chạy ở quầy).
+
+- **Phân quyền cửa GET /api/pos/nhat-ky-hoat-dong** (`server/nhat_ky/duong.js:18`): `authenticate` → `chiChuHoac(CHI_CHU)`. `duocLam` (`server/utils/quyenThem.js:45`) chỉ cho quản lý qua khi mã nằm trong `MA_HOP_LE`; `chi_chu_quan` không nằm trong đó (`quyenThem.js:48` chú thích) → chỉ chủ quán, kể cả quản lý được trao quyền thêm cũng không. Chỉ GET, không có đường ghi / sửa / xoá.
+- **Chèn SQL** (`server/nhat_ky/duLieu.js`): tên cột / bảng / điều kiện `dk` / `nhom` đều là hằng trong file; `ds()` chỉ nhận hằng (`CUA_TAI_KHOAN`, khoá `TEN_CONG`, khoá `LOAI`). Mọi giá trị người dùng (`tu`, `den`, `ai`, `tim`, con trỏ `sau`, danh sách SĐT / tài khoản tìm theo tên) đi qua tham số `?`; LIKE có thoát + `ESCAPE`. `nhom` kiểm theo danh sách `NHOM_MA` trước khi dùng `in` (không lọt tên thuộc tính lạ của object). Con trỏ `sau` qua regex chặt, `hang` chỉ so số.
+- **Lộ dữ liệu**: các câu đọc không chọn cột bí mật (`ma_bam`, `tai_khoan`, `anh`, `details` JSON nguyên, ngày sinh cũ / mới đều không có). Dòng nhật ký Cài đặt thêm lớp che bí mật thứ hai (`laBiMat`, `boPhanBiMat`) — lớp một vẫn ở lúc ghi, và màn Nhật ký Cài đặt sẵn có đã cho quản lý xem dữ liệu này nên không phát sinh lộ mới. Đăng nhập: hàm ghi chỉ lấy `username` / `role`, không ghi băm mật khẩu.
+- **Sao lưu** (`server/routes/backup.js`): bảng mới nằm trong `BANG_KHONG_KHOI_PHUC` (tệp sao lưu không ghi đè / giả dòng được) và `BANG_CHI_CHU_XEM` (`/backup/info` ẩn bảng với người không phải chủ quán). `/export-all` và `/export/:table` vẫn chỉ owner (`backup.js:453`, `:523`).
+- **Ẩn danh khi khách xoá tài khoản**: `xoaTaiKhoan.js` đã thêm `khach_sdt` của bảng mới vào danh sách ẩn danh.
+- **Đường App KH (/api/kh)**: không đổi hành vi — tham số `sauKhi` trong `soDiaChi` và `csdl` trong `hoSoKhach.ghiHoaDon` đều có mặc định; App không truyền thì chạy như cũ.
+- **Các cửa sửa khách** (`customers.js`, `customers-v2.js`, `registrations.js`): cổng phân quyền giữ nguyên; thay đổi chỉ là gói phần ghi vào cùng giao dịch với dòng nhật ký. (Ghi chú: `PUT /customers/:id` và `PUT /registrations/:id` chỉ cần đăng nhập, không kiểm quyền riêng — có từ trước, không do nhánh này.)
+- **Giao diện** (`NhatKyHoatDong.jsx`): React, không dùng `dangerouslySetInnerHTML`; đường dẫn trong `Link` có `encodeURIComponent`, ngày đã kiểm định dạng ở máy chủ.
+
+Ghi chú phiên chính: báo cáo soát ở HEAD 56c1c61b — sau đó chỉ commit 0426a5cf (trang_thai.md, không đổi code).
+
+SOÁT BẢO MẬT: ĐẠT
 
 ## CHƯA KIỂM
 - Nguồn S4 S6 S7 S7b S8 S10 S11 và vài dòng S9 dựng bằng câu chèn đúng dạng câu ghi của sổ đó (không đi hết đường thật của từng việc — đường huỷ / hoàn có duyệt
