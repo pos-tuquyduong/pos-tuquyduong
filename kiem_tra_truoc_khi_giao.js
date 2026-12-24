@@ -806,7 +806,7 @@ function lyDoChayThuCong() {
 // TU-CHAY-8 A1 (Q3): thu_cong.js gọi không đối số = điều phối n phần `--phan i/n` chạy CÙNG LÚC. Bộ kiểm không tin dòng tổng của điều
 // phối — tự đếm dòng "thu_cong phần i/n: a/T đơn vị" của từng phần: đủ phần 1..n, cùng n, cùng T, Σa = T (mỗi đơn vị chạy đúng một lần).
 // Q6 bánh cóc: T (tổng đơn vị = lời gọi ca() + khối riêng + bài nhỏ) chỉ được HẠ khi chủ quán duyệt; thêm ca thì NÂNG ngưỡng.
-const NGUONG_THU_CONG_DON_VI = 142;   // TU-CHAY-8: 126 đơn vị (17.10) · TU-CHAY-10: 142 đơn vị = 391 phép (3 phần, chat đếm 02.11, sổ v53)
+const NGUONG_THU_CONG_DON_VI = 148;   // TU-CHAY-8: 126 đơn vị (17.10) · TU-CHAY-10: 142 đơn vị = 391 phép (3 phần, chat đếm 02.11, sổ v53) · KHUNG-GIO-2: 148 (+5 ca, +1 khối quá trần)
 function kiemPhanThuCong(ra) { // → null | lý do thiếu phép
   const ph = [...String(ra || '').replace(/\x1b\[[0-9;]*m/g, '').matchAll(/^thu_cong phần (\d+)\/(\d+): (\d+)\/(\d+) đơn vị · \d+ phép/gm)]
     .map((m) => m.slice(1, 5).map(Number));
@@ -827,6 +827,26 @@ if (lyDoThuCong) {
   const thieu = kiemPhanThuCong(chayBaiThat('tu_chay/thu_cong.js', undefined, 120000, true));
   chac('thu_cong.js đủ phép: đủ mọi phần, Σ đơn vị = T ≥ NGUONG_THU_CONG_DON_VI', !thieu, 'thu_cong.js thiếu phép: ' + thieu);
 } else dong.push('  – bỏ qua thu_cong.js — không đổi tu_chay/.claude/.github');
+// KHUNG-GIO-2: cổng A13 (tu_chay/cong.js) chỉ chạy `node kiem_tra_truoc_khi_giao.js --day-du`, bỏ chạy trùng `npm test` — đúng khi --day-du
+// chỉ THÊM phép. Các dòng code nhắc tên cờ, chuỗi cờ hay argv phải ĐÚNG danh sách trắng, cả số lần; thêm dòng (vd `if (!cờ)` gọi thêm
+// một bài, đọc thẳng argv, thêm một khối `if (cờ) {`) → ĐỎ, xét lại cổng. Soi TỪNG DÒNG thô, không qua boGhiChu (soát vòng 2: chuỗi
+// `server/*.js` làm boGhiChu nuốt cả vùng chú thích giả ~550 dòng). Giới hạn: dòng bắt đầu bằng `//`, `/*`, `*` coi là chú thích; `else`
+// đứng riêng dòng sau `if (cờ) {` và lách cố ý (ghép chữ, `const { argv } = process`) không thấy.
+{
+  const co = 'DAY' + '_DU', cd = '--day' + '-du', ar = 'process' + '.argv';   // tách chữ: chính khối này không tự khớp
+  const DUOC = [`const ${co} = ${ar}.includes('${cd}');`, `if (${co}) {`, `if (${co}) {`, `if (${co}) return '${cd}';`,
+    `(${co} ? '  [đầy đủ]' : '  [nhanh]'));`, `if (!${co}) console.log('  (chạy ${cd} để kiểm thêm: dist có khớp src không, giả lập quầy)');`].sort();
+  const dongCo = (src) => src.split('\n').map((d) => d.trim()).filter((d) => !/^(\/\/|\/\*|\*)/.test(d))
+    .map((d) => d.replace(/\s+\/\/\s.*$/, '')).filter((d) => [co, cd, ar].some((x) => d.includes(x))).sort();
+  const lech = (src) => JSON.stringify(dongCo(src)) !== JSON.stringify(DUOC);
+  const src = fs.readFileSync(__filename, 'utf8');
+  chac('bản đầy đủ chỉ THÊM phép (cổng A13 bỏ chạy trùng npm test): dòng nhắc cờ / argv ĐÚNG danh sách trắng, cả số lần', !lech(src),
+    'thấy: ' + dongCo(src).join(' | '));
+  // tự đột biến theo VẾ (soát vòng 3): mỗi dòng chèn chỉ chứa ĐÚNG một vế (tên cờ / chuỗi cờ / argv), thêm một ca đếm số lần → đều phải lệch
+  const lot = [`if (!${co}) ${'chay' + 'BaiThat'}('x');`, `const x = '${cd}';`, `if (${ar}.length > 2) return;`, `if (${co}) {`]
+    .filter((d) => !lech(src + '\n' + d + '\n'));
+  chac('khoá bản đầy đủ: mỗi vế (tên cờ, chuỗi cờ, argv) và số lần đều bắt được dòng chèn (tự đột biến)', !lot.length, 'lọt: ' + lot.join(' | '));
+}
 
 // T2 — bản đã cài .claude/tu_chay/ phải khớp TỪNG BYTE với nguồn tu_chay/
 // (trừ cai_dat.*, trình cài không chép sang). Lệch = hook đang chạy mã khác
