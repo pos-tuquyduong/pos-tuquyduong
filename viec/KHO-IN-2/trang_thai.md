@@ -585,3 +585,9 @@ fffff234 KHO-IN-2 vòng sửa 4: báo cáo soát lần 3 nguyên văn + SOÁT L�
 26e0ef4a KHO-IN-2 vòng sửa 4: máy chủ báo người duyệt là chủ / quản lý (duyet_quan_ly) — ô Quản lý chỉ trống khi NHÂN VIÊN tự duyệt; …
 
 HEAD ĐÃ KIỂM: fffff234
+
+
+## Chat ghép main + HEAD ĐÃ KIỂM: a491cde66 (24.12.2026)
+Ghép main 28c4dbfb2 rồi e054d9380 (MANKHACH-3 vừa gộp). Xung đột chữ chỉ ở `client/dist` → dựng lại; không xung đột code.
+`npm test` trên a491cde66: PASS 249 · FAIL 1 (thu_NDAPI1 — môi trường máy chat, đỏ ở mọi nhánh) · CẢNH BÁO 2.
+HEAD ĐÃ KIỂM: a491cde66
