@@ -1,0 +1,40 @@
+KHUNG-GIO-2 — bằng chứng bài thử ĐỎ trên code GỐC (22.12.2026, chạy lại sau vòng sửa 4 — cổng A16)
+Gốc = git archive 18e9118e (cong.js / cong_github.yml / bộ kiểm CHƯA vá) + tu_chay/thu_cong.js của head d09cbb70, trong thư mục nháp:
+  node tu_chay/thu_cong.js
+thu_cong phần 1/3: 50/148 đơn vị · 161 phép · 8 chỗ hỏng
+  ✗ B1–B4, Q3: kiemYml trên file thật không có lỗi — Q3 cong-chay: timeout-minutes 45
+  ✗ B6 đột biến timeout-minutes: 45 → timeout-minutes: 60 bị bắt (Q3) — đột biến không đổi gì
+  ✗ B6 đột biến timeout-minutes: 45 → timeout-minutes: 20 bị bắt (Q3) — đột biến không đổi gì
+  ✗ B6 đột biến timeout-minutes: 45 → timeout-minutes: 30 bị bắt (Q3) — đột biến không đổi gì
+  ✗ KHUNG-GIO-2 trần A13: cong.js TRAN_LENH_A13_GIAY = 1800, là mặc định của tranA13, lệnh A13 chạy với nó — hằng số TRAN_LENH_A13_GIAY | tham số tranA13 mặc định = hằng số | lệnh A13 chạy với trần tranA13
+  ✗ KHUNG-GIO-2 trần A13: đột biến TRAN_LENH_A13_GIAY = 1800; → TRAN_LENH_A13_GIAY = 900; bị bắt — đột biến không đổi gì
+  ✗ KHUNG-GIO-2 trần A13: đột biến timeout: tranA13 * 1000 } → timeout: 900000 } bị bắt — đột biến không đổi gì
+  ✗ KHUNG-GIO-2 trần A13: đột biến tranA13 = TRAN_LENH_A13_GIAY → tranA13 = 900 bị bắt — đột biến không đổi gì
+thu_cong phần 2/3: 49/148 đơn vị · 134 phép · 2 chỗ hỏng
+  ✗ KHUNG-GIO-2 A13 bỏ chạy trùng: bản nhanh đỏ → --day-du đỏ, MỘT lý do: KHÔNG có "`npm test` đỏ" — ✗ [A13] `npm test` đỏ:
+  ✗ KHUNG-GIO-2 A13 bỏ chạy trùng: bản nhanh đỏ → --day-du đỏ, MỘT lý do: đúng 1 dòng "✗ [" (một lý do rõ, không sập nhiều tầng) — ✗ [A13] `npm test` đỏ:
+thu_cong phần 3/3: 49/148 đơn vị · 126 phép · 5 chỗ hỏng
+  ✗ KHUNG-GIO-2 A13 ĐẠT: in thời gian từng lệnh + trần + dòng bỏ trùng, không chạy npm test riêng: lý do có "· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: " — ✓ CỔNG CHẠY ĐẠT
+  ✗ KHUNG-GIO-2 A13 ĐẠT: in thời gian từng lệnh + trần + dòng bỏ trùng, không chạy npm test riêng: lý do có " s / trần 1800 s" — ✓ CỔNG CHẠY ĐẠT
+  ✗ KHUNG-GIO-2 A13 ĐẠT: in thời gian từng lệnh + trần + dòng bỏ trùng, không chạy npm test riêng: lý do có "· A13 bỏ chạy trùng `npm test` — " — ✓ CỔNG CHẠY ĐẠT
+  ✗ KHUNG-GIO-2 A13 quá trần: ĐỎ, đúng MỘT lý do "`node kiem_tra_truoc_khi_giao.js --day-du` quá trần 2 s"
+  ✗ KHUNG-GIO-2 A13 quá trần: dòng thời gian "A13 … : M s / trần 2 s"
+thu_cong: 421 phép · 15 chỗ hỏng
+Không ca cũ nào đỏ: 15 chỗ hỏng đều là ca KHUNG-GIO-2 / Q3 mới. Ca "phải KHÔNG bỏ trùng" (pretest, posttest, package.json đọc lỗi) và phép PATH
+của congMod xanh trên gốc theo đúng thiết kế (gốc không bỏ trùng) — giá trị của chúng chứng minh bằng đột biến VS-BO-TRUNG-bo-pretest,
+VS-BO-TRUNG-bo-posttest, VS-BO-TRUNG-json-hong, VS-ENV-sau-xoa (13/13 BẮT trên d09cbb70):
+  ĐỐI CHỨNG: thoát 0 → XANH · BV-TRAN-cu, VS-TRAN-so-cung, BV-QUA-TRAN, VS-QUA-TRAN-khong-so, BV-GHI-GIO, BV-BO-TRUNG, VS-BO-TRUNG-luon,
+  VS-BO-TRUNG-bo-pretest, VS-BO-TRUNG-bo-posttest, VS-BO-TRUNG-json-hong, BV-GHI-BO-TRUNG, VS-ENV-sau-xoa, BV-JOB-30: BẮT (thoát 1).
+(Các lần trước: dd4d07b1 412 phép · 14 hỏng; sau soát vòng 1, 418 phép · 15 hỏng — cùng nhóm ca.)
+
+Head d09cbb70 (đã vá): node tu_chay/thu_cong.js → thu_cong: 421 phép · 0 chỗ hỏng (148 đơn vị, 3 phần).
+SỐ CA tu_chay/thu_cong.js: 421
+
+Khoá bộ kiểm "bản đầy đủ chỉ THÊM phép" (kiem_tra_truoc_khi_giao.js, không phải bài thu_*.js — bằng chứng bằng đột biến):
+  1) 31dc264d + dòng tạm `if (!DAY_DU) dong.push('  – DOT BIEN KHOA');`, `npm test` → ✗ khoá, "dòng ngoài danh sách trắng: if (!DAY_DU) dong.push(…)".
+  2) Soát vòng 2: khoá đó (qua boGhiChu) mù dòng 110–664. Khoá CŨ trên cùng chỗ chèn (script nháp chỉ đọc): dòng 120 / 553
+     `if (!DAY_DU) chayBaiThat('x');` LỌT · dòng 618 `if (!DAY_DU) dong.push('x');` LỌT · dòng 618 `if (DAY_DU) {` LỌT.
+  3) Khoá viết lại (53a11830, vòng sửa 4 b4563c4d): soi từng dòng thô, so đúng danh sách cả số lần, phép TỰ ĐỘT BIẾN theo vế chạy mỗi lần npm test.
+     Đột biến gỡ từng vế (script nháp khoa_ve.js, chép đúng biểu thức): gỡ tên cờ → phép chính ĐỎ · gỡ chuỗi cờ / argv / đếm số lần → phép
+     tự đột biến ĐỎ (lọt đúng dòng của vế đó).
+  npm test trên 2ed413df (khoá viết lại, trước vòng sửa 4): PASS 245 · FAIL 0.
