@@ -52,6 +52,7 @@ thấy điểm dự kiến và vài món ăn kèm gợi ý; trả xong (khách l
 - cong_cu/thu_QUET2.js  (C4 — T1b; C7 — T5, T6, T6a theo LUAT §6.8)
 - cong_cu/tu_thu/kich_ban/09_man_khach.js
 - kiem_tra_truoc_khi_giao.js  (CHỈ THÊM đăng ký bài mới)
+- cong_cu/khop/bang_noi.js  (chat ghép main 24.12 — CHỈ xếp trường mới của màn cảm ơn, LUAT §6.7)
 
 ## Ngân sách
 ~900 dòng (ước); vượt ~1.200 thì đề xuất tách (vd 3a màn khách, 3b cài đặt).
