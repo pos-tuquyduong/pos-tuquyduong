@@ -646,3 +646,9 @@ SOÁT LẦN CUỐI: chat soát thay
   nhánh chạy ở đây). Không bài nào của việc này đỏ. A11 / A12 / A16 (chỉ cảnh báo: bài dừng sớm trên gốc) / A17 / A18 / A19 / A20 / Phạm vi: không dòng ✗.
   Lượt `npm test` lần này FAIL 3 (lần trước 4) — bài thứ tư không lặp lại (CHƯA KIỂM 19).
 HEAD ĐÃ KIỂM: 9b78e40
+
+
+## Chat gộp main + HEAD ĐÃ KIỂM: 3dd029333 (24.12.2026)
+Chat POS bàn 52 ghép main 5193260a8 (KHUNG-GIO-2: chỉ đổi `tu_chay/` + `kiem_tra_truoc_khi_giao.js`) vào nhánh, không xung đột.
+`npm test` trên 3dd029333: PASS 246 · FAIL 1 · CẢNH BÁO 2. FAIL duy nhất `cong_cu/thu_NDAPI1.js` — môi trường máy chat (đã biết, xanh ở cổng GitHub), không do việc này.
+HEAD ĐÃ KIỂM: 3dd029333
