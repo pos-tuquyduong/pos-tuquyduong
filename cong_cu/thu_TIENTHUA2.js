@@ -349,8 +349,10 @@ async function main() {
   const g4 = await ban(60000, { dua: 100000, giu: true });
   const n6 = await khach();
   if (g4.ma) await nhap(n6, g4.ma);
+  const daNhan4 = await soDu(n6.sdt);
   const h4 = g4.id ? await goi('PUT', `/pos/orders/${g4.id}/don-thu`, { pin: PIN }, tk.owner) : { status: 0 };
-  k('T13e đơn thử khách lẻ đã nhận qua mã → thu hồi ở ví người nhận (40.000 → 0)', h4.status === 200 && (await soDu(n6.sdt)) === 0, moTa(h4) + ' ' + J(await soDu(n6.sdt)));
+  k('T13e đơn thử khách lẻ đã nhận qua mã → thu hồi ở ví người nhận (40.000 → 0)', h4.status === 200 && daNhan4 === 40000 && (await soDu(n6.sdt)) === 0,
+    moTa(h4) + ' ' + J([daNhan4, await soDu(n6.sdt)]));
   const g5 = await ban(60000, { dua: 100000, giu: true });
   const h5 = g5.id ? await goi('POST', '/pos/hoan', { order_id: g5.id, so_tien: 100000, cach: 'tien_mat', ly_do: 'Khách trả lại', ma_gui: 'tt2-' + ngauNhien(), pin: PIN }, tk.owner)
     : { status: 0 };
