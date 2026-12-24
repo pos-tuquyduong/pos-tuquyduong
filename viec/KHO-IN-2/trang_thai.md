@@ -95,7 +95,9 @@
   có thể tràn sang tờ thứ hai — chỉ thấy khi thử tay trên máy in quầy (mục Thử tay). Có tràn thì hạ con số này.
 
 ## Câu hỏi
-- **Chưa push được — cần chủ quán (hoặc chat soát) gộp.** Nhánh mây `origin/viec/KHO-IN-2` có commit `cea56a90` (chủ quán chốt thêm vào phiếu việc, 23.12 21:10)
+- **ĐÃ XONG 24.12 (chat POS bàn 52, chủ quán cho phép):** chat đưa nhánh mây về 6f0f522e (bỏ commit ghi chú A5 cea56a90 — máy đã làm theo A5); máy push thường
+  `6f0f522e..40c97920` (không --force, không merge), `git log origin/viec/KHO-IN-2..HEAD` rỗng. Câu hỏi cũ giữ dưới để đối chiếu.
+- (cũ) **Chưa push được — cần chủ quán (hoặc chat soát) gộp.** Nhánh mây `origin/viec/KHO-IN-2` có commit `cea56a90` (chủ quán chốt thêm vào phiếu việc, 23.12 21:10)
   mà máy chưa có; máy có các commit việc chưa push. `git push -u origin viec/KHO-IN-2` bị GitHub từ chối (không tiến thẳng được); `git rebase` bị người gác chặn
   ([GIT-LENH] "gộp là việc của chủ quán"), `git merge` cấm. Máy KHÔNG lách (không cherry-pick, không đẩy nhánh khác). Nội dung chốt thêm ĐÃ làm theo (mục Bước 3–6).
   Đề xuất: chủ quán cho phép một lần `git pull --no-rebase origin viec/KHO-IN-2` (commit kia chỉ thêm 4 dòng cuối phiếu việc, máy không sửa file đó — không xung đột),
