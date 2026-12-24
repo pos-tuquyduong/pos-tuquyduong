@@ -131,6 +131,9 @@ async function main() {
   const tk = {};
   const kyNv = (id) => jwt.sign({ userId: id }, KHOA_NV, { expiresIn: '60d' });
   tk.owner = kyNv((await mot("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1")).id);
+  // quản lý CÓ quyền sửa cài đặt — để ca T16 chạm đúng cổng "chỉ chủ quán" của khoá tien_thoi_*, không bị chặn sớm ở checkPermission
+  await db.run("DELETE FROM pos_permissions WHERE role = 'manager' AND permission = 'manage_settings'");
+  await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
   for (const v of ['manager', 'staff']) {
     tk[v] = kyNv(Number((await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", ['tt2_' + v, 'tt2_' + v, v])).lastInsertRowid));
   }
@@ -167,10 +170,10 @@ async function main() {
   /** Bán một ly giá g qua phiên quầy tiền mặt. o: { sdt, dua (undefined = không gửi), giu (cờ giu_tien_thoi lúc chốt), thanGiu (cờ lén trong thân phiên) }. */
   const taoPhien = async (g, o = {}) => {
     await gia(g);
-    return goi('POST', '/thanh-toan/phien', { cach: 'tien_mat', don: { customer_name: 'Khách TT2', ...(o.sdt ? { customer_phone: o.sdt } : {}), items: mon(),
+    return goi('POST', '/pos/thanh-toan/phien', { cach: 'tien_mat', don: { customer_name: 'Khách TT2', ...(o.sdt ? { customer_phone: o.sdt } : {}), items: mon(),
       ...(o.thanGiu ? { giu_tien_thoi: true } : {}) } });
   };
-  const chot = (phienId, o = {}) => goi('POST', `/thanh-toan/phien/${phienId}/chot`, { ...(o.dua === undefined ? {} : { cash_received: o.dua }),
+  const chot = (phienId, o = {}) => goi('POST', `/pos/thanh-toan/phien/${phienId}/chot`, { ...(o.dua === undefined ? {} : { cash_received: o.dua }),
     ...(o.giu ? { giu_tien_thoi: true } : {}) });
   const ban = async (g, o = {}) => {
     const p = await taoPhien(g, o);
@@ -239,11 +242,9 @@ async function main() {
   const r10a = p10a.phien ? await chot(p10a.phien.id, { dua: 60000, giu: true }) : { status: 0 };
   const p10b = await taoPhien(60000);
   const r10b = p10b.phien ? await chot(p10b.phien.id, { giu: true }) : { status: 0 };
-  await gia(60000);
-  const r10c = await goi('POST', '/pos/orders', { customer_name: 'Khách TT2', items: mon(), payment_method: 'transfer', transfer_amount: 60000, cash_received: 100000, giu_tien_thoi: true });
-  k('T10 cờ + khách đưa đúng tiền → TIEN_THOI_KHONG_CO; cờ không gửi tiền khách đưa → TIEN_THOI_KHONG_CO; cờ với chuyển khoản → TIEN_THOI_KHONG_AP',
-    r10a.status === 400 && r10a.code === 'TIEN_THOI_KHONG_CO' && r10b.status === 400 && r10b.code === 'TIEN_THOI_KHONG_CO' && r10c.status === 400 && r10c.code === 'TIEN_THOI_KHONG_AP',
-    J([moTa(r10a), moTa(r10b), moTa(r10c)]));
+  // cờ với đơn không tiền mặt: POST /orders chuyển khoản bị CK_PHAI_QUA_QR chặn trước (không tới cổng) → vế KHONG_AP khoá ở A4 + đột biến BV-KHONG-AP
+  k('T10 cờ + khách đưa đúng tiền → TIEN_THOI_KHONG_CO; cờ mà không gửi tiền khách đưa → TIEN_THOI_KHONG_CO (không lấy số mặc định)',
+    r10a.status === 400 && r10a.code === 'TIEN_THOI_KHONG_CO' && r10b.status === 400 && r10b.code === 'TIEN_THOI_KHONG_CO', J([moTa(r10a), moTa(r10b)]));
 
   // K5a: luồng thường không cờ
   const k5a = await ban(60000, { dua: 100000 });
