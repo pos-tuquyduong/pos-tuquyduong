@@ -1,10 +1,10 @@
-# MANKHACH-3 — bằng chứng ĐỎ trên code gốc (chạy lại sau vòng soát 2)
+# MANKHACH-3 — bằng chứng ĐỎ trên code gốc (chạy lại sau vòng sửa 4)
 # Code gốc = commit b14ae3b7 (PHIEU cuối, trước mọi sửa code của việc này). Bài thử = BẢN MỚI (cây làm việc), dựng bằng:
 #   python3 viec/MANKHACH-3/dot_bien.py --goc b14ae3b7 <tệp ra> cong_cu/thu_MANKHACH3.js cong_cu/thu_QUET2.js cong_cu/thu_QUET2b.js ban_mau_pos/thu/thu_mankhach.js
-# Kết quả gốc: thu_MANKHACH3 14 đạt · 57 hỏng · thu_QUET2 39 đạt · 4 hỏng (T1b mới + T5/T6/T6a ĐỎ SẴN trên gốc — mã VUOT_SO_VOUCHER, không do việc này, xem Phát hiện)
+# Kết quả gốc: thu_MANKHACH3 14 đạt · 58 hỏng · thu_QUET2 39 đạt · 4 hỏng (T1b mới + T5/T6/T6a ĐỎ SẴN trên gốc — mã VUOT_SO_VOUCHER, không do việc này, xem Phát hiện)
 #   · thu_QUET2b 40 đạt · 1 hỏng (T13b) · thu_mankhach 26 đạt · 10 hỏng — cả bốn thoát mã 1.
 # Số ca trên code ĐÃ VÁ (dòng tổng khi chạy ở HEAD):
-SỐ CA cong_cu/thu_MANKHACH3.js: 71
+SỐ CA cong_cu/thu_MANKHACH3.js: 72
 SỐ CA cong_cu/thu_QUET2.js: 43
 SỐ CA cong_cu/thu_QUET2b.js: 41
 SỐ CA ban_mau_pos/thu/thu_mankhach.js: 36
@@ -28,6 +28,7 @@ SỐ CA ban_mau_pos/thu/thu_mankhach.js: 36
   ✗ B6 locMonChon: chỉ món ĐANG BÁN ở QUẦY (bỏ món tắt, topping không bán riêng, nhóm ẩn ở quầy), tìm không dấu-hoa thường "dưỡng" → Trà Dưỡng Nhan + Thạch dưỡng nhan (giá bán riêng 8.000); món đã chọn bỏ ra  — "thiếu hàm locMonChon"
   ✗ B7 locMonChon: gõ KHÔNG dấu "DUONG" vẫn ra 2 món  — "thiếu hàm locMonChon"
   ✗ B8 goiYKhongHien (dòng cảnh báo ở Cài đặt): menu chưa tải → không báo; món hiện được → không; tắt bán · nhóm ẩn · topping không bán riêng · mất khỏi thực đơn → báo  — ["thiếu hàm goiYKhongHien","thiếu hàm goiYKhongHien","thiếu hàm goiYKhongHien","thiếu hàm goiYKhongHien","thiếu hàm goiYKhongHien","thiếu hàm goiYKhongHien","thiếu hàm goiYKhongHien","thiếu hàm goiYKhongHien"]
+  ✗ B9 tenGoiY (tên dòng gợi ý đã lưu) — CÙNG điều kiện "menu đã tải" với B8: có món → tên; chưa tải / tải lỗi → mã món (KHÔNG "không còn" oan); đã tải mà mất → "Món không còn trong thực đơn"  — ["thiếu hàm tenGoiY","thiếu hàm tenGoiY","thiếu hàm tenGoiY","thiếu hàm tenGoiY"]
 
 [C1] Giỏ từ món đầu — khách lẻ và khách không voucher (trước: màn rảnh)
   ✗ C1 khách lẻ báo giỏ 1 món 42.750 → màn "chon_voucher" KHÔNG thẻ voucher: 1 dòng món · tổng 42.750 · không điểm · không tên / hạng  — HTTP 200 ranh {}
@@ -57,7 +58,7 @@ SỐ CA ban_mau_pos/thu/thu_mankhach.js: 36
   ✓ C15 "Hiện điểm" TẮT → Cảm ơn không dòng điểm (đơn vẫn được cộng thật 4)
 
 [C4] Cảm ơn khách lẻ (C2 a): không tiền thừa → QR <địa chỉ App>/?ma=<mã>; còn tiền thừa → KHÔNG mã
-  ✗ C16 khách lẻ 42.250 (tròn XUỐNG 42.000, không tiền thừa) → nhan_diem { ma = mã bill, url "https://app.thu.vn/?ma=<mã>", giờ hết hạn = giờ bill }  — HTTP 200 {"so_tien":42000,"tru_tai_khoan":0,"khach_dua":50000,"tra_lai":8000} {"code":"85495937","issued_at":"2026-12-24T08:28:28"}
+  ✗ C16 khách lẻ 42.250 (tròn XUỐNG 42.000, không tiền thừa) → nhan_diem { ma = mã bill, url "https://app.thu.vn/?ma=<mã>", giờ hết hạn = giờ bill }  — HTTP 200 {"so_tien":42000,"tru_tai_khoan":0,"khach_dua":50000,"tra_lai":8000} {"code":"97131478","issued_at":"2026-12-24T09:11:53"}
   ✓ C16b mã bill HẾT HẠN (không cộng điểm / ưu đãi được nữa) → KHÔNG nhan_diem, không url (QR chỉ khi mã còn hạn)
   ✗ C16c "Địa chỉ App" đã có ?… → url nối &ma=<mã> (không "…?ref=quay/?ma=" hỏng)  — {}
   ✗ C17 tắt "QR cảm ơn" → còn mã số + giờ hết hạn, KHÔNG url  — {"so_tien":42000,"tru_tai_khoan":0,"khach_dua":50000,"tra_lai":8000}
@@ -69,7 +70,7 @@ SỐ CA ban_mau_pos/thu/thu_mankhach.js: 36
   ✗ C21 gợi ý 4 món → 400; thông điệp gửi cùng KHÔNG được ghi  — HTTP 200 Lẽ ra không ghi
   ✗ C22 từ chối: trùng · không phải danh sách · mã rỗng · mã số · hiện điểm 2 · QR "có" · thông điệp 201 · tiêu đề 81 → 400  — trùng: HTTP 200 | không phải danh sách: HTTP 200 | mã rỗng: HTTP 200 | mã số: HTTP 200 | hiện điểm = 2: HTTP 200 | QR = có: HTTP 200 | thông điệp 201 ký tự: HTTP 200 | tiêu đề 81 ký tự: HTTP 200
   ✓ C23 K5 ngay ngưỡng: 2 mã · tiêu đề 80 · thông điệp 200 · công tắc 1 / 0 → 200 và ghi đủ
-  ✗ C24b /noi-dung: ten_quan = tên quán ở Cài đặt (store_name — cùng khoá tờ bill), không viết cứng  — undefined
+  ✗ C24b /noi-dung: ten_quan = "Tên quán" ở Cài đặt (store_name), không viết cứng; tên quán trống → ten_quan rỗng (không chữ dự phòng)  — [null,null]
   ✗ C24 /noi-dung: goi_y = món thật (tên · giá 42.750 · anh), mã lạ bỏ; tiêu đề · thông điệp như Cài đặt  — [null,null,null]
   ✗ C25 món TẮT bán (giá 0 → không bán được) → tự ẩn khỏi gợi ý  — undefined
   ✗ C26 dữ liệu cũ chưa có khoá mới → goi_y [] · tiêu đề mặc định "Ăn kèm cho ngon?" · thông điệp ""  — [null,null,null]
@@ -93,14 +94,14 @@ SỐ CA ban_mau_pos/thu/thu_mankhach.js: 36
   ✗ D12 nhãn "Chào tên + hạng"; có công tắc "Hiện điểm", "QR nhận điểm"; ô "Địa chỉ App" nằm trong mục ② (sau ② trước ③)  — <div class="card-title" style="margin:0 0 0.5rem"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap
   ✗ D13 MỌI nút / nút nhảy ≥ 44px (min-height:44px) · nút Lưu dính dưới (position:sticky; bottom)  — 15 nút · thiếu: <button class="btn btn-outline" aria-label="Lên"> <button class="btn btn-outline" aria-label="Xuống">
   ✗ D13b một nút Lưu ở đáy: khối Lưu dính CHỈ vẽ khi KHÔNG có thay đổi (điều kiện đúng "!coDoi"); có thay đổi → ThanhLuu (dính đáy) thay chỗ  — không thấy khối Lưu dính có điều kiện
-  ✗ D13c dòng gợi ý đã lưu: cảnh báo "đang không hiện trên màn khách" vẽ theo ĐÚNG vị từ goiYKhongHien (B8) với menu đã tải (phép tĩnh — vẽ tĩnh không tải menu)  — không thấy dòng cảnh báo
+  ✗ D13c dòng gợi ý đã lưu: cảnh báo "đang không hiện trên màn khách" (B8) và TÊN dòng (tenGoiY — B9) theo CÙNG điều kiện menu đã tải (phép tĩnh — vẽ tĩnh không tải menu)  — không thấy dòng cảnh báo
   ✗ D14 nền kiểu App KH (mận / hồng / kem, Georgia, vân giấy + mây vàng) và tôn trọng prefers-reduced-motion (tắt animation)
 
 [E] Chỗ nối quầy (dò chuỗi — giới hạn: không chạy màn Bán hàng thật)
   ✗ E1 canHoiVc dùng CÙNG vị từ thanBaoGio (không riêng "có khách + có voucher") và bỏ đơn sàn (!kenhId) — không báo lại vô tận  — const canHoiVc = coManKhach && !!khach && viVoucher.length > 0 && gio.length > 0 && !qr && !layDonRieng(gio);   // gift / nạp: đơn riêng, không voucher (chat bàn 46 ghép QUA-TANG-1)
   ✗ E2 ManChay truyền nội dung (nd) cho ManChonVoucher (gợi ý / thông điệp)
 
-14 đạt · 57 hỏng
+14 đạt · 58 hỏng
 
 ===== cong_cu/thu_QUET2.js trên code GỐC b14ae3b7 (bài bản mới) — mã thoát 1 =====
 
@@ -120,7 +121,7 @@ A3. Tối đa N · voucher hỏng · giá máy chủ
   ✗ T6 đủ N=2 rồi khách chạm thêm V3 → 409 QUA_SO_VOUCHER, chon giữ nguyên  — HTTP 409 · VUOT_SO_VOUCHER
   ✗ T6a nhân viên chạm thêm V3 khi đủ N → 409 QUA_SO_VOUCHER  — HTTP 409 · VUOT_SO_VOUCHER
   ✓ T6b ca ngay dưới: bỏ V2 (1/2) → chạm V3 được
-  ✗ T5 voucher % thứ hai → máy chủ BỎ chọn ở nguồn chung + lý do (quầy và màn khách cùng thấy)  — {"success":true,"chon":["S9G2QP","4CDGU3"],"ly_do":{"CT4G5J":"Mỗi đơn dùng tối đa 2 voucher"},"lan":1798075709463} {"id":2,"mo_ta":"Giảm 10% · HSD 23/01/2027","chon":false,"loi":"Mỗi đơn dùng tối đa 2 voucher"}
+  ✗ T5 voucher % thứ hai → máy chủ BỎ chọn ở nguồn chung + lý do (quầy và màn khách cùng thấy)  — {"success":true,"chon":["3KE892","GUJNBV"],"ly_do":{"47MJ7Q":"Mỗi đơn dùng tối đa 2 voucher"},"lan":1798078314678} {"id":2,"mo_ta":"Giảm 10% · HSD 23/01/2027","chon":false,"loi":"Mỗi đơn dùng tối đa 2 voucher"}
   ✓ T5a số giảm + "tạm tính sau giảm" trên màn khách = số POST /orders/tinh-thu với đúng voucher đang chọn (máy chủ tính)
 
 A2+. Hai người cùng bấm
@@ -261,7 +262,7 @@ A2/A4. Chỗ nối quầy · màn khách · Cài đặt (dò chuỗi)
   [HỎNG] M6 tắt "Hiện điểm" → không dòng điểm (chào vẫn còn) — <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-dong "><span>1 × Dưỡng Nhan Lộ</span><span>42.750đ</span></div><div class="mk-dong mk-to"><span>Tổng</span><span>42.750đ</span></div><div class="mk-mo"><button onclick="hoiPinMk('khach')">▶ Quầy hỏi PIN khách (giả lập trừ tài khoản)</butto
   [HỎNG] M7 gợi ý tối đa 3 — món thứ 4 (Ngọc Thanh Lộ) không hiện — 
   [ĐẠT] M7b danh sách gợi ý trống → không khối gợi ý
-  [HỎNG] M8 khách lẻ 42.250 (tròn xuống, KHÔNG tiền thừa) → QR "<địa chỉ App>/?ma=<mã>" + "Hoặc nhập mã <mã> trong App · hạn 24 giờ" — Q5L2-UN8K | <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-to" data-mk="cam_on">Cảm ơn quý khách</div><div>Đã nhận 42.000đ</div><div>Khách đưa 50.000đ</div><div>Trả lại 8.000đ</div>
+  [HỎNG] M8 khách lẻ 42.250 (tròn xuống, KHÔNG tiền thừa) → QR "<địa chỉ App>/?ma=<mã>" + "Hoặc nhập mã <mã> trong App · hạn 24 giờ" — FF3T-UPR7 | <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-to" data-mk="cam_on">Cảm ơn quý khách</div><div>Đã nhận 42.000đ</div><div>Khách đưa 50.000đ</div><div>Trả lại 8.000đ</div>
   [HỎNG] M9 tắt QR cảm ơn → còn mã số, không QR — <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-to" data-mk="cam_on">Cảm ơn quý khách</div><div>Đã nhận 42.000đ</div><div>Khách đưa 50.000đ</div><div>Trả lại 8.000đ</div>
   [ĐẠT] M10 khách lẻ CÒN tiền thừa 250đ → KHÔNG mã, không QR, chỉ câu tiền thừa (C2 a)
   [HỎNG] M11 khách thành viên → "Đã cộng 4 điểm vào tài khoản"; không mã / QR; không SĐT / số dư — <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-to" data-mk="cam_on">Cảm ơn quý khách</div><div>Đã nhận 43.000đ</div><div>Khách đưa 50.000đ</div><div>Trả lại 7.000đ</div>

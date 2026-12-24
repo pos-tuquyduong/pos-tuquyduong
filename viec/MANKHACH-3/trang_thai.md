@@ -395,7 +395,7 @@ BÀI HỌC:
 - Nghi ngờ `setLoiO(l)` xoá lỗi `mon` lúc Lưu: lỗi tải menu được báo lại ở lần mở trang; khuôn có từ trước (`may`) — để nguyên, ghi Phát hiện.
 
 ## Thử tay trên máy tính bảng (3 thao tác cho chủ quán — LUAT §6.4)
-1. **Giỏ khách lẻ:** ở quầy bấm 1 món (không chọn khách) → màn khách hiện NGAY giỏ: tên quán ở đầu, món bên trái, "Tổng cộng" bên phải, dưới là
+1. **Giỏ khách lẻ:** ở quầy bấm 1 món (không chọn khách) → màn khách hiện NGAY giỏ: tên quán ở đầu (đúng chữ ở Cài đặt › Thông tin quán › Tên quán — dữ liệu gieo sẵn là "TÚ QUÝ ĐƯỜNG", sửa ở đó nếu sai), món bên trái, "Tổng cộng" bên phải, dưới là
    gợi ý ăn kèm (nếu đã cài) + lời nhắn. Không có số điện thoại, không số dư. Thêm món giảm giá → bên trái có "Tạm tính", dòng giảm, bên phải "Tổng cộng" đúng số.
 2. **Khách thành viên:** Cài đặt › Màn khách › ① bật "Chào tên + hạng" + "Hiện điểm", Lưu (nút Lưu luôn ở đáy, một nút). Ở quầy chọn một khách có hạng →
    màn khách "Chào <tên> · hạng <hạng>" và "★ Đơn này bạn được N điểm"; thu xong → màn cảm ơn "Đã cộng N điểm" (cùng số). Khách còn quà chào mừng thì
@@ -443,3 +443,117 @@ Mình đã soát diff của việc MANKHACH-3, từ `bede01d5^` tới HEAD. Comm
 - Không rà các phần ngoài phạm vi việc: bài thử `cong_cu/`, bản mẫu `ban_mau_pos/`, bản dựng `client/dist`.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Soát độc lập — vòng 3 (/ra-soat, agent general-purpose, HEAD d5e0d1f4) — báo cáo chép nguyên văn
+
+Kết luận: KHÔNG ĐẠT, nhưng tất cả lỗi đều NHẸ. Không lỗi nào đụng tiền / điểm ghi / ví, lộ thông tin, nằm ngoài Phạm vi hay chạm file Cấm. Theo LUAT §6.5, phiên chính làm vòng sửa 4 ngay trong phiếu, không cần hỏi chủ quán.
+
+Cả 4 lỗi vòng 2 đã xử lý đúng: mỗi đột biến mới đưa đúng lỗi cũ trở lại và ca tương ứng bắt được (8/8). Còn lại bốn chỗ:
+- Một lỗi K6 mới do vòng sửa 2 gây ra (TrangRanh.jsx:12).
+- Một khuôn K4 ở dòng gợi ý trong Cài đặt.
+- Hai lỗ K3 ở bài thử: đột biến tự viết R1, R2, R4 SỐNG.
+
+```
+KHÔNG ĐẠT  (chỉ còn lỗi NHẸ)
+
+LỖI TÌM ĐƯỢC:
+ 1. client/src/pages/CaiDat/ManKhach.jsx:145 (theoMa dựng ở :119 từ `mon`; :59 tải món SAU cài đặt) — NHẸ — K4.
+    - Vị từ mới goiYKhongHien chỉ cho dòng cảnh báo hiện khi menu đã tải (`mon.length > 0`), để "tránh báo oan lúc đang tải" (chú thích ở manKhachDanhSach.js:64).
+    - Nhưng tên dòng ngay cạnh, trong cùng một dòng gợi ý, vẫn là `theoMa.get(ma)?.name || 'Món không còn trong thực đơn'`, không theo vị từ đó.
+    - Hậu quả: trong lúc đang tải menu, hoặc khi GET /products lỗi, MỌI món gợi ý đã lưu hiện chữ "Món không còn trong thực đơn".
+    - Lúc menu lỗi còn tệ hơn: bấm Lưu thì `setLoiO(l)` ở :91 xoá luôn dòng lỗi `loiO.mon` (:172). Chủ quán dễ tưởng món đã mất rồi bấm Bỏ.
+    - Đây đúng khuôn "MỘT vị từ cho cả 'có gì để làm' và 'làm'" (BAN-HANG-1).
+    - Cách sửa: dùng chung điều kiện "menu đã tải". Chưa tải thì hiện "đang tải…" hoặc mã món, đừng hiện "không còn".
+
+ 2. client/src/pages/ManKhach/TrangRanh.jsx:12 — NHẸ — K6 (vi phạm luật có sẵn của kho). Lỗi MỚI do baddb254 gây ra.
+    - `export const chuCaiDau` trong một file thành phần React làm eslint của kho (client/eslint.config.js, react-refresh) báo LỖI:
+      "TrangRanh.jsx 12:14 error Fast refresh only works when a file only exports components… react-refresh/only-export-components".
+      Mình chạy `node node_modules/eslint/bin/eslint.js` trên 4 file. Trên bede01d5^ dòng 12 không export nên không có lỗi này. Lỗi ở dòng 40 có từ trước.
+    - Cách gọn: đặt chuCaiDau vào chiaTrang.js (file không phải thành phần, TrangRanh đã import sẵn) rồi import ở cả hai màn.
+      thu_MANKHACHMENU1 S2 (dòng 218) chỉ khoá onError / `m.anh && !hong` / lazy, không khoá chỗ đặt chuCaiDau.
+
+ 3. Bài thử chưa khoá đủ lỗi "tên quán viết cứng" (lỗi #7 vòng 1 / #2b vòng 2) — NHẸ — K3 (TACH-GL, vế song song của cùng lỗi). Mã hiện tại đúng.
+    a) R2 SỐNG: ManChonVoucher.jsx:66 đổi thành `<span className="mk-dau-ten">{nd?.ten_quan || 'Tứ Quý Đường'}</span>` → thu_MANKHACH3 xanh trọn.
+       - Lý do: D1c (cong_cu/thu_MANKHACH3.js:433) chỉ dò chữ viết cứng ở h1q (có ten_quan) và h1k (không đầu màn).
+       - Lần vẽ có chào khách mà thiếu tên quán (h1, dòng 425) không ai dò chữ viết cứng.
+    b) R1 SỐNG: server/utils/manKhach.js:534 đổi thành `(cai.store_name || 'Tứ Quý Đường').trim()` → xanh trọn.
+       - Lý do: C24b (dòng 402) chỉ thử khi store_name ĐÃ có giá trị. Không ca nào thử "store_name trống → ten_quan rỗng".
+    - Cách sửa: thêm vào D1c một lần vẽ `{cv: {...CV, ten_khach}, nd: ND}` → không "Tứ Quý Đường"; thêm vào C24b một ca store_name '' → ten_quan ''.
+
+ 4. cong_cu/thu_MANKHACH3.js:436-437 (D2) — NHẸ — K3 (tên ca nói một đằng, máy kiểm một nẻo).
+    - Tên ca hứa "không ảnh → chữ cái đầu", nhưng chỉ dò `/Chè dưỡng nhan/`. Tên món đã có sẵn trong mk-kem-ten nên phép dò này luôn đúng.
+    - R4 (chuCaiDau → `() => ''`) SỐNG với thu_MANKHACH3. Chỉ thu_MANKHACHMENU1 V4 bắt, tức chỉ phía TrangRanh.
+    - Chỗ vòng 2 vừa dời (chuCaiDau dùng chung) không có ca nào ở phía ManChonVoucher.
+    - Cách sửa: dò `class="mk-kem-anh">C<` trong khối kem.
+
+NGHI NGỜ:
+ - server/utils/manKhach.js:534, chú thích "CÙNG khoá tên quán của tờ bill (dongHoaDon.js docCaiDat)" chưa chính xác (K1 nhẹ).
+   Tờ bill ưu tiên `invoice_chu_ten_quan` nếu chủ quán đã gõ chữ riêng (client/src/utils/hoaDon.js:85-87), chỉ dùng store_name khi không có.
+   Tức màn khách và bill có thể hiện hai tên khác nhau. store_name đúng là "Tên quán" ở Thông tin quán (thongTinQuan.js:10 KHOA_QUAN.ten), nên dùng nó vẫn hợp lý.
+   Nên viết lại chú thích, và cân nhắc dùng KHOA_QUAN.ten thay chuỗi 'store_name' (LUAT §9.2).
+ - Tên quán gieo sẵn là 'TÚ QUÝ ĐƯỜNG' (server/database.js:1173, chữ Ú, viết hoa). Nếu quầy thật chưa từng sửa Tên quán, đầu màn khách sẽ hiện chữ này to bằng Georgia.
+   Mình không xem được dữ liệu thật. Nên thêm vào thao tác thử tay số 1: "nhìn tên quán ở đầu màn".
+ - R7 SỐNG: diemHien chỉ còn `!than.membership_buy` thay cho donKhongDungQua.
+   C10b chỉ thử vế thẻ hạng; các vế gói / gift card không có ca ở màn khách. Đây là hàm dùng chung của viKhach.js:63, nên mình không tính là lỗi.
+ - Đầu màn có tên quán chỉ ở giỏ ngang. Bố cục có thẻ voucher (ManChonVoucher.jsx:107) và màn Cảm ơn thì không, còn demo bản 4 (demo_ban4.html:236, :272) có đầu màn + logo ở cả màn Cảm ơn. Lệch thiết kế nhẹ, để chủ quán xem lúc thử tay.
+
+Trả lời từng mục soát (rút gọn đúng ý người soát): 1 K3 — 71/0 trên HEAD; gốc 14/57; 14 ca xanh trên gốc đều "phải KHÔNG đổi"; 8 đột biến vòng 2
+BẮT 8/8, mỗi cái đưa đúng mã cũ; D13b / D13c so ĐÚNG biểu thức (R8, R9 bị bắt); lỗ còn lại: lỗi 3, 4. 2 K4 — lỗi 1; grep "Tứ Quý" 0 chỗ viết cứng.
+3 K5 — không luồng hợp lệ nào bị chặn. 4 K1 — chú thích manKhach.js:534. 5 Đường tiền — vòng 2 không thêm trường tiền nào. 6 P1 — build nháp diff -rq
+client/dist khớp. 8 Đơn giản — (a) chuCaiDau về chiaTrang.js; (b) BanHangMoi.jsx:209 vế `&& !qr` thừa; (c) manKhach.js:278-280 tính mỗi nhịp hỏi —
+chưa đo, chỉ ghi lại.
+
+NGHIỆM THU: 18/19 mục có bằng chứng · mục thiếu: 19 (cổng `node tu_chay/cong.js chay` — chờ bước sau)
+
+CHƯA SOÁT ĐƯỢC: giao diện thật trên máy tính bảng; `--day-du` + giả lập quầy (chỉ chạy npm test thường: PASS 249 · FAIL 0 · CẢNH BÁO 2); bộ 50
+đột biến cũ (chỉ chạy lại 8 đột biến vòng 2 + 10 tự viết); tải thật nhịp hỏi 1,5 s lên Turso; dữ liệu thật store_name / invoice_chu_ten_quan; các nhánh
+viec/* đang mở.
+
+BÀI HỌC:
+ - KHOÁ: ca "không viết cứng chữ X" phải dò ở MỌI nhánh vẽ có thể dùng chữ dự phòng (có / không tên quán × có / không chào), và ở máy chủ một ca "khoá trống → rỗng". Đột biến kiểu `|| 'Hằng số'` là dạng tái phát hay gặp nhất.
+ - NGUYÊN TẮC (K4): thêm vị từ "đã tải xong" cho một chữ báo → mọi chữ cùng dòng nói về cùng đối tượng ("Món không còn…") phải đi qua cùng vị từ đó.
+ - NGUYÊN TẮC (K6): dời hàm cho dùng chung → chạy eslint của client trên file đổi. export hàm khỏi file thành phần là lỗi react-refresh; đặt ở module không phải thành phần.
+ - NGUYÊN TẮC (K3): tên ca hứa N điều thì máy kiểm đủ N điều (D2 "chữ cái đầu").
+```
+
+### Vòng sửa 4 (LUAT §6.5 — lần soát cuối chỉ còn lỗi NHẸ; bài thử acb44469 · mã d49b44a5 · dist 045ee1b9 · đột biến 099fc9dc)
+| Lỗi vòng 3 | Sửa | Ca | Đột biến (đưa đúng lỗi cũ trở lại) |
+|---|---|---|---|
+| 1 — tên dòng gợi ý báo "không còn" oan khi menu chưa tải / lỗi | `tenGoiY(p, ma, daTai)` (manKhachDanhSach.js) — CÙNG điều kiện "menu đã tải" với `goiYKhongHien`; chưa tải → hiện mã món | B9 (4 đầu vào), D13c (chỗ gọi, phép tĩnh; không còn chữ "Món không còn…" trong ManKhach.jsx) | VS-TEN-GOI-Y-BAO-OAN, BV-TEN-GOI-Y-KHONG-GOI |
+| 2 — `export` hàm từ TrangRanh.jsx (react-refresh) | `chuCaiDau` dời về `chiaTrang.js` (module thuần, TrangRanh đã import); hai màn import từ đó. eslint 5 file đổi: hết lỗi react-refresh; còn TrangRanh.jsx:39 (ref lúc vẽ) + ManKhach.jsx:70 (cảnh báo deps useEffect) — CÓ SẴN trên bede01d5^ (dòng 40 / 53), không do việc này | hồi quy: thu_MANKHACHMENU1 43/0, thu_MANKHACH2a 67/0 | (BV-CHU-CAI-DAU-GOI-Y dưới) |
+| 3a — tên quán dự phòng ở màn | (mã đúng) | D1c thêm nhánh vẽ thứ ba: CÓ chào, KHÔNG ten_quan → không tên quán dự phòng | VS-TEN-QUAN-DU-PHONG-MAN (= R2) |
+| 3b — tên quán dự phòng ở máy chủ | (mã đúng) | C24b thêm: store_name '' → ten_quan '' | VS-TEN-QUAN-DU-PHONG-MAY-CHU (= R1) |
+| 4 — D2 hứa "chữ cái đầu" mà không kiểm | (mã đúng) | D2 dò `class="mk-kem-anh">C<` | BV-CHU-CAI-DAU-GOI-Y (= R4) |
+- Nghi ngờ "chú thích tên quán": sửa — ghi đúng "Tên quán" ở Thông tin quán (KHOA_QUAN.ten); tờ bill ưu tiên chữ riêng invoice_chu_ten_quan nếu có.
+  Không đổi sang import KHOA_QUAN (thêm phụ thuộc chỉ để thay một chuỗi khoá đang dùng nguyên dạng ở dongHoaDon.js).
+- Nghi ngờ "tên quán gieo sẵn TÚ QUÝ ĐƯỜNG": thêm vào thao tác thử tay số 1.
+- Nghi ngờ R7 (các vế gói / gift của donKhongDungQua), đầu màn ở bố cục voucher / cảm ơn, `&& !qr` thừa (giữ có chủ ý cho thu_QUET2b N5a — ke_hoach),
+  tính mỗi nhịp hỏi: KHÔNG sửa (vòng sửa 4 chỉ đúng các lỗi lần soát nêu) — ghi ở Phát hiện cuối.
+SOÁT LẦN CUỐI: chat soát thay
+
+### Kiểm sau vòng sửa 4 (HEAD 099fc9dc + hồ sơ)
+- `node cong_cu/thu_MANKHACH3.js` → 72 đạt · 0 hỏng · gốc b14ae3b7: 14 đạt · 58 hỏng (bang_chung_do.txt, SỐ CA 72). thu_MANKHACHMENU1 43/0, thu_MANKHACH2a 67/0.
+- `python3 viec/MANKHACH-3/dot_bien.py` → TỔNG 63 · BẮT 63 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 72/72, 36/36).
+- Lần `npm test -- --day-du` trước vòng 4 (157e53c9): PASS 255 · FAIL 0 · CẢNH BÁO 2. Lần trên HEAD cuối: xem dòng cổng dưới.
+
+### Phát hiện (phiên 4 — không sửa, để chat xét)
+- Khách CÓ voucher mà máy chủ không tính được giỏ (tong null) → màn rảnh, không hiện thẻ voucher (có chủ ý: cùng chốt laySongThu; chưa có ca khoá chiều nào).
+- `setLoiO(l)` lúc Lưu (Cài đặt › Màn khách) xoá luôn lỗi `mon` / `may` đang hiện — khuôn có từ trước (`may`).
+- Đầu màn tên quán chỉ ở giỏ ngang; bố cục có thẻ voucher và màn Cảm ơn chưa có (demo bản 4 có cả ở Cảm ơn) — chủ quán xem lúc thử tay.
+- Màn khách lấy `store_name`; tờ bill ưu tiên `invoice_chu_ten_quan` nếu có → hai tên có thể khác nhau.
+- `trangThai` tính chào / hạng / điểm ở MỖI nhịp hỏi 1,5 giây (vài câu đọc nhẹ) — chưa đo tải Turso; tối ưu khi có số đo.
+- `donKhongDungQua` có vế gói / gift card chưa có ca ở màn khách (hàm dùng chung viKhach.js — có bài riêng).
+- eslint client: TrangRanh.jsx:39 (gán ref lúc vẽ) và CaiDat/ManKhach.jsx:70 (deps useEffect) có sẵn trước việc này.
+- thu_QUET2 T5/T6/T6a đỏ sẵn trên gốc (VUOT_SO_VOUCHER vs QUA_SO_VOUCHER) — ghi từ phiên 3.
+
+## Câu hỏi (phiên 4) — cho chat, KHÔNG phải chủ quán
+**C6 — Phạm vi cần ghi đúng tên 3 file bản mẫu (cổng A6).** `node tu_chay/cong.js tinh . 5193260a HEAD viec/MANKHACH-3` (mốc = đỉnh main đã ghép ở 3e3111ce,
+để không lẫn file KHUNG-GIO-2) báo:
+```
+✗ [A6] file luật `ban_mau_pos/DAC_TA.md` phải ghi ĐÚNG TÊN trong Phạm vi (glob chung không mở được file luật)
+✗ [A6] file luật `ban_mau_pos/ban_mau_pos.html` phải ghi ĐÚNG TÊN trong Phạm vi (glob chung không mở được file luật)
+✗ [A6] file luật `ban_mau_pos/thu/thu_mankhach.js` phải ghi ĐÚNG TÊN trong Phạm vi (glob chung không mở được file luật)
+```
+`tu_chay/cau_hinh.json` coi `ban_mau_pos/**` là file luật; phiếu ghi `ban_mau_pos/**` (glob chung). Chủ quán đã cho sửa bản mẫu (phiếu "Phải làm": sửa bản mẫu
+trước, chay_thu không giảm số phép). Đề xuất: chat thêm 3 dòng ĐÚNG TÊN trên vào `## Phạm vi` của phiếu — máy không tự sửa phiếu. Không đổi mã.
+(Với mốc `bede01d5^` cổng còn báo thêm file tu_chay/ và viec/KHUNG-GIO-2/ — là của main đã ghép, không phải việc này.)
