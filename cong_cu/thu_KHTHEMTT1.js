@@ -159,8 +159,8 @@ async function main() {
   const chiTiet = async (kh, ma) => (await goi('GET', `/kh/don/${ma}`, undefined, kh.tk));
   const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.stack || e.message); } };
   let soYc = 9000;
-  const hoanNgoai = (oid, soTien) => db.run(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, so_tien, cach, nguoi, luc) VALUES (?, ?, ?, 'tien_mat', 'thu', ?)`,
-    [oid, ++soYc, soTien, getNow()]);
+  const hoanNgoai = (oid, soTien, cach = 'tien_mat') => db.run(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, so_tien, cach, nguoi, luc) VALUES (?, ?, ?, ?, 'thu', ?)`,
+    [oid, ++soYc, soTien, cach, getNow()]);
   const P = await import(pathToFileURL(path.join(GOC, 'client', 'src', 'utils', 'hoaDon.js')).href);
   const caiDatTo = async () => {
     const c = {};
@@ -259,6 +259,14 @@ async function main() {
     await hoanNgoai(o2.id, 50000);
     const c4 = await chiTiet(kh, o2.code);
     k('4d hoàn vượt số đã trả (dữ liệu lệch): 0, không âm', c4.j.don?.da_tra_sau_hoan === 0, J(c4.j.don?.da_tra_sau_hoan));
+    // soát vòng 1: da_tra_sau_hoan trừ MỌI cách hoàn có duyệt (hoanNgoaiDaGhi không lọc cach), còn hoan_ngoai[] bỏ 'vao_vi' — hai tập KHÁC nhau
+    const o3 = await quay(kh, [monQuay(2, 3)]);
+    await hoanNgoai(o3.id, 5000, 'vao_vi');
+    await hoanNgoai(o3.id, 4000, 'chuyen_khoan');
+    const c6 = await chiTiet(kh, o3.code);
+    k('4f hoàn vào tài khoản 5.000 + chuyển khoản 4.000: 60.000 − 9.000 = 51.000 (tính tay); hoan_ngoai[] chỉ có dòng chuyển khoản 4.000 (không vao_vi)',
+      c6.j.don?.da_tra === 60000 && c6.j.don?.da_tra_sau_hoan === 51000 && bang((c6.j.don?.hoan_ngoai || []).map((h) => [h.cach, h.so_tien]), [['chuyen_khoan', 4000]]),
+      J(c6.j.don && [c6.j.don.da_tra, c6.j.don.da_tra_sau_hoan, c6.j.don.hoan_ngoai]));
     const ma = 'APPTHU' + ngauNhien().slice(0, 6).toUpperCase();
     // Đơn App giao, khách chưa quét QR (chưa có đơn thật): dựng thẳng hai dòng như POST /kh/don ghi (thân có khối giao — dữ liệu khách tự nhập)
     const phien = Number((await db.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, giu_vi, con_lai, cach, trang_thai, het_han, nguoi_tao, tao_luc)
@@ -393,6 +401,13 @@ async function main() {
     const dsB = await goi('GET', '/kh/don', undefined, khac.tk);
     k('S2 danh sách đơn của B không có đơn / người nhận của A; /don/:ma của A không có giá vốn', dsB.status === 200 && !dsB.tho.includes(g.oG.code) && !dsB.tho.includes('Chị Lan')
       && ok.j.don?.giao?.sdt_nhan_che === '096****555' && !/"(cost|gia_von|cost_price)"/.test(ok.tho), dsB.tho.slice(0, 120));
+    // soát vòng 1 (LUAT §3): hàm che SĐT dùng ở 2 chỗ → MỘT bản trong utils/helpers.js; utils/donApp.js không nạp module route (vòng require dễ vỡ)
+    const H = require(path.join(GOC, 'server', 'utils', 'helpers.js'));
+    const nguon = (f) => fs.readFileSync(path.join(GOC, 'server', ...f.split('/')), 'utf8');
+    k('S3 cheSdt ở utils/helpers.js ("0961234555" → "096****555", "12345" → "****345"); donApp.js không require ../routes/; thanh-toan.js không tự định nghĩa cheSdt',
+      typeof H.cheSdt === 'function' && H.cheSdt('0961234555') === '096****555' && H.cheSdt('12345') === '****345'
+      && !/require\(['"]\.\.\/routes\//.test(nguon('utils/donApp.js')) && !/const cheSdt\s*=/.test(nguon('routes/thanh-toan.js')),
+      `helpers.cheSdt ${typeof H.cheSdt}`);
   });
 
   logGoc(`\nSỐ CA: ${soCa}`);
