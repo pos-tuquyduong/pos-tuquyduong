@@ -2,7 +2,7 @@
  * Bước 104 (OTP-QUAY-2): siết cấp mã đăng nhập App ở quầy. Chỉ THÊM; chạy lại không đổi gì. (Số tạm — chat đánh lại khi gộp nếu trùng.)
  * - pos_kh_ma_dang_nhap.so_cu      1 = lúc cấp, số đã có tài khoản (vị từ utils/capMaQuay.js daCoTaiKhoan); 0 = số mới; NULL = dòng cũ trước bước này
  * - pos_kh_ma_dang_nhap.vuot_yc_id id yêu cầu `vuot_cap_ma` đã duyệt mà mã này dùng (cấp quá trần ngày) — NULL = trong trần
- * - pos_kh_ma_dang_nhap.bao_khach  1 = mã quầy đăng nhập vào tài khoản đã có → hộp tin App "Đăng nhập bằng mã tại quầy" (thong_bao/duLieu.js hopKhach)
+ * - pos_kh_ma_dang_nhap.bao_khach  1 = lúc DÙNG, mã quầy vào số đã có tài khoản (maKhach.js xacMinhMa) → hộp tin App "Đăng nhập bằng mã tại quầy" (thong_bao/duLieu.js hopKhach)
  * - idx_kh_ma_cap_boi              đếm trần người cấp / ngày
  * - ux_kh_ma_vuot                  một lượt vượt = MỘT mã (khoá ở CSDL, ngoài điều kiện trong câu chèn)
  * - ux_yeu_cau_cho_vuot            MỘT yêu cầu `vuot_cap_ma` đang chờ mỗi (SĐT, người xin) — khuôn ux_yeu_cau_cho_tang (bước 098)
