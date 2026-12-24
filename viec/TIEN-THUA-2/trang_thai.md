@@ -75,6 +75,124 @@ NGHI NGỜ: hoàn một phần đóng 'cho' tới 200k; dung sai ±1đ orders.js
 - Thêm (NGHI NGỜ cuối): `ThuTien.jsx` đặt lại `xacNhanDua` mỗi lần gửi → máy chủ từ chối thì lần chạm sau phải hỏi khách lại.
 - Kết quả: `thu_TIENTHUA2` **57 đạt · 0 hỏng**; trên gốc **10 đạt · 47 hỏng** (SỐ CA 57 cả hai); đột biến **35/35 BẮT** (đối chứng 57 xanh).
 
+## Soát độc lập — vòng 2 (`/ra-soat`, agent độc lập, chép nguyên văn)
+**Kết luận: KHÔNG ĐẠT.** Còn 2 lỗi NẶNG, cả hai đụng tiền vào ví khách. (1) Ở quầy, nếu khách gõ sai PIN thì nút "khách để lại tiền trả lại" bị mất im lặng, đơn ghi thành thu tiền mặt thường. (2) Huỷ đơn khách lẻ đã nhận tiền qua mã: code hiện đúng nhưng không có bài thử nào khoá, sửa nhầm thì khách được trả hai lần mà không ai biết. 7 lỗi vòng 1 trong phạm vi đã sửa đúng (mình chạy lại thấy đúng), lỗi còn lại (`bang_noi.js`) đang chờ chủ quán (C1).
+
+Mình chạy lại các lệnh, không tin số máy ghi:
+- `node cong_cu/thu_TIENTHUA2.js`: HEAD 57 đạt · 0 hỏng; cây gốc 10 đạt · 47 hỏng (SỐ CA 57 cả hai).
+- `python3 viec/TIEN-THUA-2/dot_bien.py`: đối chứng xanh, 35/35 BẮT.
+- Mình tự cài thêm 9 đột biến trong bản sao tạm (`/tmp/claude-0/s/263882703689/scratchpad/dot_soat.py`): **8 SỐNG**, 1 BẮT.
+- `npm test`: PASS 248 · FAIL 2 (thu_KHOPTIEN1/2 "Trường chưa xếp tien_thoi*" — đúng C1) · CẢNH BÁO 2 (có từ trước).
+- Build client ra thư mục tạm: ra đúng `index-DYip4laK.js` như `client/dist` → dist khớp src.
+- `bash ban_mau_pos/chay_thu.sh`: 432 đạt · 0 hỏng.
+
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+ 1. client/src/pages/BanHang/BanHangMoi.jsx:430-431 — Nhánh PIN sai (PIN_SAI → 'nhap_lai') và chưa có PIN (CHUA_CO_PIN → 'dat_pin')
+    dựng lại hoiPin bằng hoiPinMoi(h, { cach, khachDua, i, da, kieu… }) KHÔNG có giuTienThoi. hoiPinMoi (tinh.js:466) chỉ giữ trường của
+    `moi` + tay/lan. nhapPin (BanHangMoi.jsx:448) đọc hoiPin.giuTienThoi → false.
+    Hậu quả: khách có TK trả một phần bằng ví + phần còn lại tiền mặt, bấm "Không đủ tiền trả lại" 2 chạm, gõ sai PIN, gõ lại đúng → chốt KHÔNG cờ.
+    Máy chủ ghi đơn thường: change_amount = khách đưa − số ĐÃ TRÒN, có làm tròn, X không vào ví. Nhân viên đã hứa "vào tài khoản", quầy
+    không có tiền lẻ → két thừa X, khách mất X.
+    Dòng 441 có truyền giuTienThoi, 430/431 thì không. Không ca nào phủ trạng thái hoiPin.
+    — K4 (đường song song khi dựng lại trạng thái) — NẶNG (ví khách)
+ 2. server/utils/tienDaTra.js:47 — Vế 'da_nhan' trong ttVaoVi không có ca. Đột biến ['vao_vi','da_nhan'] → ['vao_vi'] SỐNG (57/57 xanh).
+    Bỏ vế này thì huỷ đơn khách lẻ ĐÃ nhận X qua mã sẽ hoàn X bằng tiền mặt lần nữa: tiền ra hai lần.
+    Kế hoạch P8 hứa "Huỷ | 'da_nhan' | để nguyên", nhưng T13/T13b/T13c chỉ phủ 'cho' và 'vao_vi'. Code hôm nay ĐÚNG, thiếu khoá.
+    — K3/K4 — NẶNG (đường hoàn tiền mặt không có phép chặn)
+ 3. server/routes/orders.js:1141 — Vế "không áp đơn nạp / gift card" (khongAp: donKhongLamTron(...)) không có ca sống.
+    Đột biến khongAp: false SỐNG. A4 chỉ thử hàm thuần xetTienThoi, không thử chỗ nối.
+    Kế hoạch (bảng ca T10) hứa "cờ với … đơn nạp → 400"; T10 thật chỉ có khách đưa đúng tiền / không gửi khách đưa.
+    Mục nghiệm thu "đột biến cho từng vế chặn" chưa đủ.
+    — K3 — NHẸ (code đúng; quầy ẩn nút với nạp/gift ở ThuTien.jsx:43)
+ 4. kiem_tra_truoc_khi_giao.js — Kế hoạch (ke_hoach.md mục Ca thử, câu "Bộ kiểm: THÊM một phép canh khuôn cổng `tien_thoi_trang_thai = 'cho'`
+    + `changes` … như phép dòng 522") hứa thêm phép canh cổng này. CHƯA làm: grep "tien_thoi" trong file = 0 dòng; phép cũ chỉ ở dòng 522-523
+    cho tien_le. Hết việc thì dot_bien.py không còn chạy, nên cổng tiền này mất khoá thường trực ("bịt bằng KHOÁ").
+    — K6 / việc kế hoạch hứa mà chưa làm — NHẸ
+ 5. server/utils/donThu.js tienMatTheoNgay (dòng ~90-94) — Đột biến bỏ + COALESCE(o.tien_thoi,0) SỐNG. Máy đã tự ghi CHƯA KIỂM — đúng sự thật,
+    nhưng phép chặn xoá đơn thử khi két đổi vẫn không có khoá.
+    — K3 — NHẸ
+ 6. server/utils/doiSoat.js:260 — Chú thích ghi "đã đóng … tiền đã trả lại khách / thu hồi" là sai với hoàn một phần: hoan/duLieu.js:113 đóng
+    'cho'→'huy', số hoàn do nhân viên chọn (≤ trần), phần X thường Ở LẠI KÉT.
+    Dòng "Đã đóng do huỷ / hoàn / đơn thử" (DoiSoat.jsx) gộp "đã trả khách" với "quán giữ", nên chủ quán không thấy quán đang giữ bao nhiêu
+    X sau hoàn một phần.
+    — K1 — NHẸ
+ 7. server/utils/manKhach.js:261 (c.so_tien = cash_amount) và server/routes/hoaDon.js:99 (điều kiện 'cho' + completed của ma_nhan_diem.tien_thoi):
+    đột biến gỡ từng chỗ đều SỐNG. Chỉ là chữ hiển thị (số tiền màn Cảm ơn; ô mã in lại sau khi đã nhận) — cổng nhận tiền vẫn chặn đúng.
+    — K3 — NHẸ
+NGHI NGỜ:
+ - orders.js:1124 dung sai |paymentSum − total| ≤ 1: gọi thẳng POST /orders có cờ, quầy gửi cash_amount = tổng − 1 → X dư 1đ
+   (đường phiên dùng phien.con_lai do máy chủ tính — không bị).
+ - CLAUDE.md §9: nút mới trên màn Bán hàng chưa có trong bản mẫu đã chốt (ban_mau_pos/DAC_TA.md:61 "Thu tiền mặt = 2 chạm").
+   ban_mau_pos/ ngoài Phạm vi; trang_thai không ghi Phát hiện / Câu hỏi về việc này. Chủ quán đã duyệt nút (Q7) nhưng bản vẽ lệch code thật.
+ - BanHangMoi.jsx:355-357 dòng dự phòng (đọc lại đơn hỏng) không có tien_thoi → màn kết thúc không hiện dòng "khách để lại".
+   Vòng 1 đã nêu; vòng sửa không xử lý, cũng không ghi Phát hiện.
+ - BanHangMoi.jsx:658 đọc giá trị thô Number(tien_thoi_tran)||0, máy chủ dùng chuanTran + mặc định (tienThoi.js:31-34); TienThoi.jsx:22 lại
+   rơi về MAC_DINH. Ba chỗ, ba vị từ: dòng Cài đặt thiếu / hỏng thì nút mờ "chưa tải được cài đặt" trong khi máy chủ vẫn nhận 50.000.
+ - doiSoat.js:262 vế OR ('cho' AND status<>'completed') và status='completed' của tt_cho/tt_het: hôm nay không đường nào tới (mọi đường
+   huỷ/hoàn gọi huyTienLe trước — orders.js:2047, hoan/duLieu.js:113; refunds.js:124 chỉ đơn trả bằng số dư). Đột biến gỡ: SỐNG. Phòng thủ, không có ca.
+ - T6c tên "(hoàn một phần)" nhưng mô phỏng bằng UPDATE thẳng sang 'huy' — đo đúng cổng, tên hơi rộng hơn việc thật.
+ - Mục "Soát độc lập — vòng 1" trong trang_thai là tóm tắt, không phải nguyên văn (máy tự nhận) — mình không đối chiếu được bản gốc.
+NGHIỆM THU:    15/20 mục có bằng chứng · 1 chờ · mục thiếu: (9) đột biến từng vế chặn — một phần, (17) soát bảo mật, (18) kết quả LUAT §6.3, (20) phép bộ kiểm
+CHƯA SOÁT ĐƯỢC: node tu_chay/cong.js chay; `--day-du` đầy đủ (chỉ tự build so băm dist + npm test nhanh); giả lập quầy; thao tác thật trên điện thoại
+  (2 chạm, PIN, in bill); Turso / production; ManThu.jsx (chờ MANKHACH-3); bang_noi.js (chờ C1).
+BÀI HỌC:
+ - KHOÁ: ca cho mọi chỗ dựng lại hoiPin (430, 431, 447, 457) giữ giuTienThoi — tốt nhất đưa "ý định thu" vào một hàm thuần trong tinh.js để
+   thử được; đột biến xoá trường ở 430.
+ - KHOÁ: ca T13g huỷ đơn khách lẻ 'da_nhan' → tiền mặt hoàn = 60.000 (không gồm X), ví người nhận giữ 40.000; đột biến bỏ 'da_nhan' ở tienDaTra.js:47.
+ - KHOÁ: ca sống đơn nạp / gift có cờ → 400 TIEN_THOI_KHONG_AP; đột biến khongAp:false ở orders.js:1141.
+ - KHOÁ: phép bộ kiểm canh khuôn `tien_thoi_trang_thai = 'cho'` + `changes === 1` → ghiVi trong nhapMaBill (đã hứa trong kế hoạch).
+ - NGUYÊN TẮC (K4, đề xuất thêm KHUON_LOI.md): thêm trường "ý định" vào trạng thái giao diện thì grep MỌI chỗ dựng lại trạng thái đó.
+   Hàm dựng kiểu `({...moi})` là chỗ trường rơi mất im lặng. Cờ đổi nghĩa tiền mà bị mất phải thành LỖI, không được lặng lẽ thành "luồng thường".
+ - NGUYÊN TẮC (K3): ma trận huỷ/hoàn trong kế hoạch (trạng thái × đường) — mỗi ô một ca, kể cả ô "để nguyên".
+```
+
+**Nghiệm thu, từng mục:**
+
+| # | Mục | Bằng chứng |
+|---|---|---|
+| 1 | Đỏ trên gốc | có — chạy lại 10 đạt · 47 hỏng |
+| 2 | Vượt trần → từ chối (nút + máy chủ) | có — A4, A6, T3 + BV-TRAN, VS-TRAN-BANG, VS-NUT-TRAN |
+| 3 | Mã 7 ngày nhận đúng số | có — T4, T5 |
+| 4 | Ngày 8 hết hạn, thành của quán | có — T5b, T5c, T5d |
+| 5 | Nhập mã 2 lần / đua, chặn trong câu ghi + changes | có — T6, T6b, T6c + BV-CONG-NHAP, VS-CHANGES |
+| 6 | Ví +X đúng một lần | có — T1b, T2 |
+| 7 | Két = tiền khách đưa | có — T7, BV-KET; donThu.js chưa khoá (lỗi 5) |
+| 8 | Đối soát 0 lệch | có — T7b, T7c |
+| 9 | Đột biến cho từng vế chặn | THIẾU một phần — lỗi 2, 3 |
+| 10 | Ca K5 luồng thường | có — K5a, K5a2 |
+| 11 | Máy chủ tự tính X | có — T8, BV-TU-TINH |
+| 12 | Q2 đơn bấm nút không làm tròn | có — T12, T12b, K5d |
+| 13 | Q5 ô Cài đặt chỉ chủ quán, ngoài khoảng 400, chỉ áp đơn mới | có — T16, T16b, T16c |
+| 14 | Q6 màn khách có TK | máy chủ có (T17); `ManThu.jsx` CHỜ MANKHACH-3 (C2) — không phải máy bỏ sót |
+| 15 | Điểm cũng 7 ngày (12:55) | có — T12c, T12d, T12e, K5c |
+| 16 | Chữ "tiền trả lại" | có — A4b, A9, T11c, T18 |
+| 17 | Soát bảo mật (phiếu ghi "có") | THIẾU — `trang_thai.md` không ghi đã chạy |
+| 18 | LUAT §6.3: npm test / `--day-du` / `cong.js` ghi vào `trang_thai.md` | THIẾU ghi — npm test đỏ chỉ vì C1 (chờ chủ quán); dist khớp (mình tự build) |
+| 19 | Hợp đồng v67 + thư App KH | có — `HOP_DONG_API_KH.md`, `viec/TIEN-THUA-2/THU_APPKH.md` |
+| 20 | Phép bộ kiểm kế hoạch hứa | THIẾU — lỗi 4 |
+
+**Kiểm từng lỗi vòng 1:**
+1. `bang_noi.js` ngoài Phạm vi, người gác chặn. C1 là đúng cách xử lý (không vòng qua). npm test xác nhận hai bài KHOPTIEN đỏ vì đúng 3 cột mới.
+2. `lichSuVi.js` sửa đúng; T18 + BV-VI-CHU BẮT.
+3. Thêm `tt_dong`; T7c khép kín + VS-DS-DONG BẮT. Còn chú thích sai (lỗi 6).
+4. (a) T15 · (d) T12e · (e) T4b · (f) T13f đều có ca và đột biến BẮT. (b) và (c) đúng với code:
+   - `refunds.js:124` chỉ nhận đơn trả bằng số dư;
+   - `don-mo-rong.js:119-121` chặn đổi sang chuyển khoản (409).
+5. A8 + A9 có, VS-THE-KHOANG và VS-CHU-THOI BẮT.
+6. `settings.js` dùng `duocLam(req.user, CHI_CHU)`: `quyenThem.js:44,48` — CHI_CHU không nằm trong danh sách trao được nên chỉ chủ quán qua.
+7. T6c kiểm đúng mã `400 TICH_DIEM_DANG_TAT`.
+
+**Đơn giản / đối soát:**
+- Khối Đối soát đã khép kín về số (`doiSoat.js:265-289`). Thiếu một điều: tách được phần X quán giữ sau hoàn một phần (lỗi 6).
+- Cách gọn hơn mà vẫn đúng: GET /settings (`settings.js:116-118`) trả sẵn `tien_thoi_tran`, `tien_thoi_han_ngay` đã chuẩn hoá và khoảng hợp lệ, như đang làm với `voucher_toi_da` / `voucher_toi_da_tran`. Khi đó bỏ được hằng số chép ở `TienThoi.jsx:9-11` (và ca A8), và quầy với máy chủ chung một vị từ.
+- Phần còn lại đặt đúng chỗ, không lan ngoài phiếu: `PHAN_TIEN_DON` gom huỷ tiền lẻ / tiền trả lại về một hàm; hạn mã một hàm `hetHanMaDon`; tên khoá và vị từ một chỗ ở `utils/tienThoi.js`.
+
+**Ghi chú khác:**
+- Lần chạy đột biến của mình để lại `viec/TIEN-THUA-2/__pycache__/dot_bien.cpython-313.pyc` (07:13 UTC). File này nằm trong `.gitignore`, `git status` sạch; người gác chặn mình xoá — phiên chính xoá giúp nếu muốn.
+- Không dùng bộ nhớ (memory) — không có ghi chú nào liên quan.
+
 ## Câu hỏi
 - **C1 — `cong_cu/khop/bang_noi.js` (ngoài Phạm vi, người gác chặn sửa):** `thu_KHOPTIEN1.js` / `thu_KHOPTIEN2.js` đỏ "Trường chưa xếp" cho 3 cột mới. Luật
   6.7 cho thêm đúng dòng danh sách, nhưng người gác chặn file ngoài Phạm vi → cần chủ quán / chat thêm file vào Phạm vi (hoặc chat tự thêm khi gộp).
