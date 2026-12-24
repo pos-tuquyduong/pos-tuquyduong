@@ -15,6 +15,7 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 IX, DA, DH = 'server/routes/kh/index.js', 'server/utils/donApp.js', 'server/utils/dongHoaDon.js'
 TT, RH, HK = 'server/routes/thanh-toan.js', 'server/routes/hoaDon.js', 'HOP_DONG_API_KH.md'
+HP = 'server/utils/helpers.js'   # soát vòng 1: cheSdt dời về đây
 B, BH = 'thu_KHTHEMTT1.js', 'thu_HOPDONG_KH.js'
 
 MON = 'uu_dai_dot: uuDaiKhach(p, dsHang),'
@@ -38,7 +39,7 @@ DOT_BIEN = [
   ('VS-UUDAIDOT-KHONGHANG', [(IX, MON, 'uu_dai_dot: uuDaiKhach(p, []),', 1)], r'✗ (1a2|1a3) ', B),         # quên giá hạng của đợt
   # ── 3 · giao.nguoi_nhan / sdt_nhan_che ──
   ('VS-SDT-THO', [(DA, CHE, 'sdt_nhan_che: c.sdt_nhan || null,', 1)], r'✗ (3a|3a2) ', B),                  # trả SĐT không che
-  ('VS-SDT-NGAN', [(TT, NGAN, 'return m ? `${m[1]}****${m[2]}` : s; };', 1)], r'✗ 3c ', B),               # sai dạng → lộ chuỗi gốc
+  ('VS-SDT-NGAN', [(HP, NGAN, 'return m ? `${m[1]}****${m[2]}` : s; };', 1)], r'✗ 3c ', B),               # sai dạng → lộ chuỗi gốc
   ('BV-NGUOINHAN', [(DA, 'nguoi_nhan: c.ten_nhan || null, ', '', 1)], r'✗ 3a ', B),
   ('VS-NGUOINHAN-RONG', [(DA, 'nguoi_nhan: c.ten_nhan || null', 'nguoi_nhan: c.ten_nhan', 1)], r'✗ 3b ', B),   # tên rỗng ra "" thay null
   ('BV-GIAO-CHUACO', [(DA, CHUA, ' } : null;', 1)], r'✗ 3d ', B),                                         # đơn App chưa trả thiếu khoá
@@ -66,6 +67,11 @@ DOT_BIEN = [
   ('VS-K5-TOIN', [(RH, 'thanh_tien_goc: goc * sl, thanh_tien: (hang ?? goc) * sl,', "thanh_tien_goc: goc * sl, thanh_tien: (hang ?? goc) * sl, nhan_uu_dai: 'x',", 1)], r'✗ K5b ', B),
   # ── 7 · hợp đồng v67 ──
   ('BV-HD-V67', [(HK, '"don.tra_qua_chao_mung", "don.da_tra_sau_hoan", ', '"don.tra_qua_chao_mung", ', 1)], r'✗ v67', BH),
+  # ── 8 · soát vòng 1 ──
+  ('VS-HD-HOANNGOAI', [(HK, 'MỌI khoản hoàn có duyệt', 'các khoản hoàn có duyệt', 1)], r'✗ v67', BH),       # đưa lại câu cũ (= hoan_ngoai[])
+  ('BV-CHE-HELPERS', [(HP, '  coTaiKhoan,\n  cheSdt\n};', '  coTaiKhoan\n};', 1)], r'✗ (S3|3a) ', B),           # helpers không xuất cheSdt
+  ('VS-CHE-ROUTE', [(DA, "chuoiSoHd, cheSdt } = require('./helpers');", "chuoiSoHd } = require('./helpers');\nconst { cheSdt } = require('../routes/thanh-toan');", 1),
+                    (TT, "module.exports = router;", "module.exports = router;\nmodule.exports.cheSdt = cheSdt;", 1)], r'✗ S3 ', B),   # lại nạp route để lấy cheSdt
 ]
 
 
