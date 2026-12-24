@@ -1,7 +1,7 @@
 QUYEN-THEM-2 — bằng chứng đỏ (24.12.2026)
 Cách chạy: mỗi bài thử bản HEAD chép vào cây gốc `git archive 2a58ef9^` (mốc cổng = cha của commit PHIEU 2a58ef9; 2a58ef9 chỉ thêm phiếu),
 node_modules gốc + client nối vào (như cổng A11), chạy `node cong_cu/<bài>` trong cây đó; rồi chạy cùng bài trên cây đã vá → SỐ CA.
-thu_QUYENTHEM2 chạy lại sau vòng sửa 2 (vòng 1 thêm N3g, K5-7b, K5-9; vòng 2 thêm N4i). Dòng "GỐC" in ✗ đầu tiên (tối đa 12 dòng mỗi bài). Không bài nào sập; mọi bài in dòng tổng trên cả hai cây.
+thu_QUYENTHEM2 chạy lại sau vòng sửa 4 (vòng 1 thêm N3g, K5-7b, K5-9; vòng 2 thêm N4i; vòng 4 gắn nhãn [K5] cho N4i). Dòng "GỐC" in ✗ đầu tiên (tối đa 12 dòng mỗi bài). Không bài nào sập; mọi bài in dòng tổng trên cả hai cây.
 
 === thu_QUYENTHEM2.js
 GỐC 2a58ef9^: thoát 1 · 13 đạt · 52 hỏng

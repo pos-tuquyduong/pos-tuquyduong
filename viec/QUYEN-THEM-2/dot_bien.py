@@ -48,7 +48,7 @@ DOT_BIEN = [
   ('VS-PK-CHU-BI-CHAN', [(KL, "AND trang_thai = 'cho_duyet'`, [nguoi, vaiTro, id]);", "AND trang_thai = 'cho_duyet'`, [nguoi, 'manager', id]);", 1)], r'✗ \[K5\] N4g ', B2),
   ('VS-PK-VAI-NULL', [(KL, "AND trang_thai = 'cho_duyet'`, [nguoi, vaiTro, id]);", "AND trang_thai = 'cho_duyet'`, [nguoi, null, id]);", 1)], r'✗ \[K5\] N4g ', B2),   # soát vòng 2: thiếu vai → cổng phải CHẶN (không mở), chủ quán cũng bị chặn
   ('VS-PK-NULL-MO', [(KL, "AND trang_thai = 'cho_duyet'`, [nguoi, vaiTro, id]);\n  return p && Number(p.duoc) !== 1 ?", "AND trang_thai = 'cho_duyet'`, [nguoi, null, id]);\n  return p && p.duoc == 0 ?", 1)], r'✗ N2-PSb |✗ N4b ', B2),   # dạng mở khi NULL (như NOT CHON) phải bị bắt
-  ('VS-PK-DA-XONG', [(KL, "FROM kho_phieu WHERE id = ? AND trang_thai = 'cho_duyet'`, [nguoi, vaiTro, id]);", "FROM kho_phieu WHERE id = ?`, [nguoi, vaiTro, id]);", 1)], r'✗ N4i ', B2),
+  ('VS-PK-DA-XONG', [(KL, "FROM kho_phieu WHERE id = ? AND trang_thai = 'cho_duyet'`, [nguoi, vaiTro, id]);", "FROM kho_phieu WHERE id = ?`, [nguoi, vaiTro, id]);", 1)], r'✗ \[K5\] N4i ', B2),
   ('VS-PK-TU-DUYET', [(KL, "  if (p && p.nguoi_tao !== nguoi) { const l = await guiNguoiKhac(", "  if (p) { const l = await guiNguoiKhac(", 1)], r'✗ K5-7b ', B2),   # soát vòng 1
   ('BV-PK-TUCHOI-CHON', [(KL, "AND trang_thai = 'cho_duyet' AND nguoi_tao <> ? AND ${CHON}`, [lyDo, nguoi, luc, id, nguoi, nguoi, vaiTro]);",
     "AND trang_thai = 'cho_duyet' AND nguoi_tao <> ?`, [lyDo, nguoi, luc, id, nguoi]);", 1)], r'✗ N4b ', B2),

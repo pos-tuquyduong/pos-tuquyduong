@@ -240,11 +240,11 @@ async function main() {
     const [a, b] = await Promise.all([duyetP(t4.p?.id, 'minh'), duyetP(t4.p?.id, 'ha')]);
     k('N4h minh + ha cùng bấm Duyệt: minh bị từ chối (403 NGUOI_DUYET_KHAC hoặc 409 PHIEU_DA_XU_LY), ha 200, tồn trừ ĐÚNG MỘT lần',
       (la(a, 403, 'NGUOI_DUYET_KHAC') || la(a, 409, 'PHIEU_DA_XU_LY')) && la(b, 200) && (await tonNL()) === ton4 - 1, `${moTa(a)} / ${moTa(b)} · ${ton4} → ${await tonNL()}`);
-    // N4i phiếu gửi ha ĐÃ duyệt xong → minh bấm duyệt / từ chối: 409 PHIEU_DA_XU_LY (phiếu xong rồi — không báo "gửi ha"), như người được chọn bấm muộn
+    // [K5] N4i (xanh trên gốc — khoá hành vi cũ) phiếu gửi ha ĐÃ duyệt xong → minh bấm duyệt / từ chối: 409 PHIEU_DA_XU_LY (phiếu xong rồi — không báo "gửi ha"), như người được chọn bấm muộn
     const t5 = await tao('PS', 'lan', { nguoi_duyet: 'ha' });
     const h5 = await duyetP(t5.p?.id, 'ha');
     const m5 = await duyetP(t5.p?.id, 'minh'), m5t = await tuChoiP(t5.p?.id, 'minh');
-    k('N4i phiếu gửi ha đã duyệt → minh duyệt / từ chối → 409 PHIEU_DA_XU_LY cả hai (không 403)', la(h5, 200) && la(m5, 409, 'PHIEU_DA_XU_LY') && la(m5t, 409, 'PHIEU_DA_XU_LY'),
+    k('[K5] N4i phiếu gửi ha đã duyệt → minh duyệt / từ chối → 409 PHIEU_DA_XU_LY cả hai (không 403)', la(h5, 200) && la(m5, 409, 'PHIEU_DA_XU_LY') && la(m5t, 409, 'PHIEU_DA_XU_LY'),
       `${moTa(h5)} / ${moTa(m5)} / ${moTa(m5t)}`);
   });
 
