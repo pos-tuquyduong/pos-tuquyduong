@@ -81,11 +81,12 @@ const datCache = (p, exports) => { require.cache[p] = { id: p, filename: p, load
     const chup = async (ten) => { const f = path.join(ANH, `${ten}_${rong}.png`); await trang.screenshot({ path: f, fullPage: true }); ds.push(path.relative(GOC, f)); };
     // Màn form: chụp ĐÚNG khối "Tài khoản (chỉ chủ quán)" (không đổi cỡ khung → không vẽ lại), ẩn thanh dưới cố định để không che ô; chụp xong kiểm
     // ô cần thấy VẪN hiện (soát vòng 3: ảnh 1024 màn xoá từng thiếu form mà bước chờ vẫn qua).
-    const khoi = () => trang.locator('div', { has: trang.getByText('Tài khoản (chỉ chủ quán)', { exact: true }) }).last();
+    const khoi = () => trang.getByText('Tài khoản (chỉ chủ quán)', { exact: true }).locator('xpath=..');   // khung cha của dòng tiêu đề (KhoaKhach.jsx)
     const chupKhoi = async (ten, phaiThay) => {
       await trang.addStyleTag({ content: '.bottom-nav { display: none !important; }' });
       const f = path.join(ANH, `${ten}_${rong}.png`);
       await khoi().screenshot({ path: f });
+      if ((await khoi().boundingBox()).height < 150) throw new Error(`${ten}_${rong}: khối chụp quá thấp — chụp nhầm phần tử`);
       for (const nhan of phaiThay) if (!(await trang.getByLabel(nhan).isVisible())) throw new Error(`${ten}_${rong}: chụp xong không còn thấy ô "${nhan}"`);
       ds.push(path.relative(GOC, f));
     };
