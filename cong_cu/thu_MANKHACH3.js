@@ -473,6 +473,8 @@ async function main() {
   const khoiDinh = cdSrc.match(/\{([^{}]*)&& \(\s*(?:\/\*[^]*?\*\/\s*)?<div style=\{\{ position: 'sticky'/);
   k('D13b một nút Lưu ở đáy: khối Lưu dính CHỈ vẽ khi KHÔNG có thay đổi (điều kiện đúng "!coDoi"); có thay đổi → ThanhLuu (dính đáy) thay chỗ',
     !!khoiDinh && khoiDinh[1].trim() === '!coDoi' && /<ThanhLuu id="man-khach" coDoi=\{coDoi\}/.test(cdSrc), khoiDinh ? khoiDinh[0].slice(0, 120) : 'không thấy khối Lưu dính có điều kiện');
+  k('D13c dòng gợi ý đã lưu: cảnh báo "đang không hiện trên màn khách" vẽ theo ĐÚNG vị từ goiYKhongHien (B8) với menu đã tải (phép tĩnh — vẽ tĩnh không tải menu)',
+    /\{goiYKhongHien\(theoMa\.get\(ma\), mon\.length > 0\) && <span[^>]*> — đang không hiện trên màn khách/.test(cdSrc), (cdSrc.match(/\{[^{}]*&& <span[^>]*> — đang không hiện[^<]*/) || ['không thấy dòng cảnh báo'])[0].slice(0, 160));
   const css = (() => { try { return fs.readFileSync(path.join(SRC, 'pages', 'ManKhach', 'manKhach.css'), 'utf8'); } catch { return ''; } })();
   k('D14 nền kiểu App KH (mận / hồng / kem, Georgia, vân giấy + mây vàng) và tôn trọng prefers-reduced-motion (tắt animation)', /#7A2647/i.test(css) && /#FFF6F3/i.test(css)
     && /Georgia/.test(css) && /prefers-reduced-motion:\s*reduce[^}]*\{[^}]*animation:\s*none/.test(css), '');
