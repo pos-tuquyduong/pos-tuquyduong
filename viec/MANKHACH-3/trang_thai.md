@@ -639,3 +639,23 @@ GIT (git log --oneline -2 lúc kiểm cổng; commit hồ sơ này nằm sau):
 099fc9dc MANKHACH-3: đột biến vòng sửa 4 (63)
 ```
 HEAD ĐÃ KIỂM: 8018ac28
+
+## Phiên 5 — sau C6 / C7 (24.12.2026)
+- Bước 1: nhánh `viec/MANKHACH-3`, cây sạch; hook mở phiên đã kéo 25ec4362 → 18b577ae; fetch: HEAD 18b577ae = FETCH_HEAD 18b577ae.
+  ```
+  18b577ae PHIEU: MANKHACH-3 — chat trả lời C6 (Phạm vi 3 file bản mẫu), C7 A
+  25ec4362 MANKHACH-3: cổng chạy (A11 thu_QUET2 lỗi thời), câu hỏi C7, bài học, báo cáo 7 mục, HEAD ĐÃ KIỂM
+  8018ac28 MANKHACH-3: soát vòng 3 + vòng sửa 4 (chat soát thay), bằng chứng đỏ (72 ca), Phát hiện, câu hỏi C6 Phạm vi
+  ```
+- C6: phiếu đã ghi đúng tên 3 file bản mẫu → cổng A6 (kiểm ở cổng dưới).
+- C7 = A — `cong_cu/thu_QUET2.js` T5 / T6 / T6a sửa theo hành vi hiện tại (commit 9e3340db), KHÔNG đổi máy chủ. Truy nguyên (đọc lượt này):
+  - `server/utils/manKhach.js` hàm `lat`: voucher đã "mờ" (`S.mo`, VOUCHER-3 — tính lúc dựng giỏ `dungLai`) → `loi(409, mo.code, mo.ly_do)` TRƯỚC nhánh
+    `QUA_SO_VOUCHER`. Đủ N → mã mờ là `VUOT_SO_VOUCHER` (orders.js `xetMotVoucher`, mã chung của hợp đồng /api/kh) → T6 / T6a chờ `VUOT_SO_VOUCHER`.
+  - T5: đổi `voucher_toi_da` 2 → 3 giữa chừng thì lý do mờ cũ ("tối đa 2") còn tới lần dựng giỏ sau → bài cho quầy báo lại giỏ (giữ chon) rồi mới chạm V2.
+    V2 (% thứ hai) mờ sẵn → `409 VOUCHER_PHAN_TRAM_HAI`, chon giữ [V1, V3], lý do "Mỗi đơn chỉ dùng một voucher giảm %" ở `ly_do` và trên thẻ màn khách.
+  - LUAT §6.9: bản GỐC bài chạy trên mã mới ĐỎ (40 · 3 — T5 / T6 / T6a, phiên 4) → bài sửa thường (§6.8), không ghi `## Bài thử cũ sửa`.
+  - `node cong_cu/thu_QUET2.js` trên HEAD: 43 đạt · 0 hỏng (SỐ CA 43). Trên gốc b14ae3b7: 42 · 1 (T1b) — T5 / T6 / T6a xanh trên gốc vì luật voucher không do
+    việc này đổi; bài vẫn đỏ trên gốc nhờ T1b (bang_chung_do.txt chạy lại).
+  - Câu "thu_QUET2 T5/T6/T6a đỏ sẵn" ở các mục Phát hiện phiên 3 / 4 và CHƯA KIỂM của báo cáo trước nay ĐÃ CŨ — sửa ở C7.
+- Phát hiện (chat ghi trong phiếu): `thu_QUET2.js` chưa đăng ký trong `npm test` — đề xuất đăng ký ở việc sau. Thêm: `QUA_SO_VOUCHER` ở manKhach.js `lat`
+  gần như không còn chạy tới (đủ N thì voucher đã mờ) — hai mã cho cùng tình huống (LUAT §2); gom ở phiếu riêng.

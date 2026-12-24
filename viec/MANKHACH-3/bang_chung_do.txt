@@ -1,7 +1,7 @@
-# MANKHACH-3 — bằng chứng ĐỎ trên code gốc (chạy lại sau vòng sửa 4)
+# MANKHACH-3 — bằng chứng ĐỎ trên code gốc (chạy lại sau C7 — thu_QUET2 T5/T6/T6a)
 # Code gốc = commit b14ae3b7 (PHIEU cuối, trước mọi sửa code của việc này). Bài thử = BẢN MỚI (cây làm việc), dựng bằng:
 #   python3 viec/MANKHACH-3/dot_bien.py --goc b14ae3b7 <tệp ra> cong_cu/thu_MANKHACH3.js cong_cu/thu_QUET2.js cong_cu/thu_QUET2b.js ban_mau_pos/thu/thu_mankhach.js
-# Kết quả gốc: thu_MANKHACH3 14 đạt · 58 hỏng · thu_QUET2 39 đạt · 4 hỏng (T1b mới + T5/T6/T6a ĐỎ SẴN trên gốc — mã VUOT_SO_VOUCHER, không do việc này, xem Phát hiện)
+# Kết quả gốc: thu_MANKHACH3 14 đạt · 58 hỏng · thu_QUET2 42 đạt · 1 hỏng (T1b — giỏ từ món đầu; T5/T6/T6a sửa theo hành vi VOUCHER-3 hiện tại (C7 = A) nên xanh cả trên gốc — máy chủ voucher không đổi)
 #   · thu_QUET2b 40 đạt · 1 hỏng (T13b) · thu_mankhach 26 đạt · 10 hỏng — cả bốn thoát mã 1.
 # Số ca trên code ĐÃ VÁ (dòng tổng khi chạy ở HEAD):
 SỐ CA cong_cu/thu_MANKHACH3.js: 72
@@ -58,7 +58,7 @@ SỐ CA ban_mau_pos/thu/thu_mankhach.js: 36
   ✓ C15 "Hiện điểm" TẮT → Cảm ơn không dòng điểm (đơn vẫn được cộng thật 4)
 
 [C4] Cảm ơn khách lẻ (C2 a): không tiền thừa → QR <địa chỉ App>/?ma=<mã>; còn tiền thừa → KHÔNG mã
-  ✗ C16 khách lẻ 42.250 (tròn XUỐNG 42.000, không tiền thừa) → nhan_diem { ma = mã bill, url "https://app.thu.vn/?ma=<mã>", giờ hết hạn = giờ bill }  — HTTP 200 {"so_tien":42000,"tru_tai_khoan":0,"khach_dua":50000,"tra_lai":8000} {"code":"97131478","issued_at":"2026-12-24T09:11:53"}
+  ✗ C16 khách lẻ 42.250 (tròn XUỐNG 42.000, không tiền thừa) → nhan_diem { ma = mã bill, url "https://app.thu.vn/?ma=<mã>", giờ hết hạn = giờ bill }  — HTTP 200 {"so_tien":42000,"tru_tai_khoan":0,"khach_dua":50000,"tra_lai":8000} {"code":"18302807","issued_at":"2026-12-24T13:01:25"}
   ✓ C16b mã bill HẾT HẠN (không cộng điểm / ưu đãi được nữa) → KHÔNG nhan_diem, không url (QR chỉ khi mã còn hạn)
   ✗ C16c "Địa chỉ App" đã có ?… → url nối &ma=<mã> (không "…?ref=quay/?ma=" hỏng)  — {}
   ✗ C17 tắt "QR cảm ơn" → còn mã số + giờ hết hạn, KHÔNG url  — {"so_tien":42000,"tru_tai_khoan":0,"khach_dua":50000,"tra_lai":8000}
@@ -118,10 +118,10 @@ A2. Khách chạm / nhân viên chạm — một nguồn sự thật
   ✓ T3a dòng giảm trên màn khách có 2 voucher, KHÔNG hiện mã
 
 A3. Tối đa N · voucher hỏng · giá máy chủ
-  ✗ T6 đủ N=2 rồi khách chạm thêm V3 → 409 QUA_SO_VOUCHER, chon giữ nguyên  — HTTP 409 · VUOT_SO_VOUCHER
-  ✗ T6a nhân viên chạm thêm V3 khi đủ N → 409 QUA_SO_VOUCHER  — HTTP 409 · VUOT_SO_VOUCHER
+  ✓ T6 đủ N=2 rồi khách chạm thêm V3 → 409 VUOT_SO_VOUCHER, chon giữ nguyên
+  ✓ T6a nhân viên chạm thêm V3 khi đủ N → 409 VUOT_SO_VOUCHER
   ✓ T6b ca ngay dưới: bỏ V2 (1/2) → chạm V3 được
-  ✗ T5 voucher % thứ hai → máy chủ BỎ chọn ở nguồn chung + lý do (quầy và màn khách cùng thấy)  — {"success":true,"chon":["3KE892","GUJNBV"],"ly_do":{"47MJ7Q":"Mỗi đơn dùng tối đa 2 voucher"},"lan":1798078314678} {"id":2,"mo_ta":"Giảm 10% · HSD 23/01/2027","chon":false,"loi":"Mỗi đơn dùng tối đa 2 voucher"}
+  ✓ T5 voucher % thứ hai (VOUCHER-3: mờ sẵn) → 409 VOUCHER_PHAN_TRAM_HAI, chon giữ [V1, V3] + lý do ở nguồn chung (quầy và màn khách cùng thấy)
   ✓ T5a số giảm + "tạm tính sau giảm" trên màn khách = số POST /orders/tinh-thu với đúng voucher đang chọn (máy chủ tính)
 
 A2+. Hai người cùng bấm
@@ -164,7 +164,7 @@ Sống · nhịp chạm · cổng
   ✓ T11 không khoá / khoá lạ → 401 (màn); không JWT → 401 cho /quay/gio · /quay/voucher · /quay/voucher-lat · /quay/chot-voucher
   ✓ T11a màn đã bị thu hồi → 401 KHOA_THU_HOI
 
-  39 đạt · 4 hỏng
+  42 đạt · 1 hỏng
 
 
 ===== cong_cu/thu_QUET2b.js trên code GỐC b14ae3b7 (bài bản mới) — mã thoát 1 =====
@@ -262,7 +262,7 @@ A2/A4. Chỗ nối quầy · màn khách · Cài đặt (dò chuỗi)
   [HỎNG] M6 tắt "Hiện điểm" → không dòng điểm (chào vẫn còn) — <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-dong "><span>1 × Dưỡng Nhan Lộ</span><span>42.750đ</span></div><div class="mk-dong mk-to"><span>Tổng</span><span>42.750đ</span></div><div class="mk-mo"><button onclick="hoiPinMk('khach')">▶ Quầy hỏi PIN khách (giả lập trừ tài khoản)</butto
   [HỎNG] M7 gợi ý tối đa 3 — món thứ 4 (Ngọc Thanh Lộ) không hiện — 
   [ĐẠT] M7b danh sách gợi ý trống → không khối gợi ý
-  [HỎNG] M8 khách lẻ 42.250 (tròn xuống, KHÔNG tiền thừa) → QR "<địa chỉ App>/?ma=<mã>" + "Hoặc nhập mã <mã> trong App · hạn 24 giờ" — FF3T-UPR7 | <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-to" data-mk="cam_on">Cảm ơn quý khách</div><div>Đã nhận 42.000đ</div><div>Khách đưa 50.000đ</div><div>Trả lại 8.000đ</div>
+  [HỎNG] M8 khách lẻ 42.250 (tròn xuống, KHÔNG tiền thừa) → QR "<địa chỉ App>/?ma=<mã>" + "Hoặc nhập mã <mã> trong App · hạn 24 giờ" — 4XA8-K6ES | <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-to" data-mk="cam_on">Cảm ơn quý khách</div><div>Đã nhận 42.000đ</div><div>Khách đưa 50.000đ</div><div>Trả lại 8.000đ</div>
   [HỎNG] M9 tắt QR cảm ơn → còn mã số, không QR — <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-to" data-mk="cam_on">Cảm ơn quý khách</div><div>Đã nhận 42.000đ</div><div>Khách đưa 50.000đ</div><div>Trả lại 8.000đ</div>
   [ĐẠT] M10 khách lẻ CÒN tiền thừa 250đ → KHÔNG mã, không QR, chỉ câu tiền thừa (C2 a)
   [HỎNG] M11 khách thành viên → "Đã cộng 4 điểm vào tài khoản"; không mã / QR; không SĐT / số dư — <h4>📺 Màn khách (máy quay về phía khách)</h4><div class="mk-to" data-mk="cam_on">Cảm ơn quý khách</div><div>Đã nhận 43.000đ</div><div>Khách đưa 50.000đ</div><div>Trả lại 7.000đ</div>
