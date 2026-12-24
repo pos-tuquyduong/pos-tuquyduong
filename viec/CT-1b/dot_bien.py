@@ -142,6 +142,8 @@ DOT_BIEN = [
   ('VS-CT-LUOT-BO-CHUONG-TRINH', [(CT, 'WHERE d.chuong_trinh_id = ? AND', 'WHERE (d.chuong_trinh_id = ? OR 1) AND', 1)], r'✗ E8 ', B),   # X21
   ('VS-CT-LUOT-PHIEN-BO-ID', [(CT, "AND json_extract(p.ct_chup, '$.id') = ?", "AND (json_extract(p.ct_chup, '$.id') = ? OR 1)", 1)], r'✗ E10 ', B),   # X23
   ('VS-CT-LUOT-PHIEN-BO-KY', [(CT, "AND json_extract(p.ct_chup, '$.ky') = ?", "AND (json_extract(p.ct_chup, '$.ky') = ? OR 1)", 1)], r'✗ E10 ', B),   # X24
+  # — chat soát thay (soát lần cuối lỗi 4): sổ lượt qua sao lưu → khôi phục máy trống (thu_CT1b_khoiphuc.js)
+  ('BV-CT-SAOLUU-BO-SO-LUOT', [('server/routes/backup.js', "  { name: 'pos_don_ct', label:", "  // { name: 'pos_don_ct', label:", 1)], r'✗ K2 ', 'thu_CT1b_khoiphuc.js'),
   ('BV-CT-TRONG-TAI-GIA-GOC', [(BB, "${so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price, 0)", "i.unit_price, 0)", 1)], r'✗ D7 ', B),   # vòng 2: ca chạy thật
   ('BV-CT-BILL-HE-SO-KHI-TAT-DIEM', [('server/routes/hoaDon.js', " && !(dct && !so(dct.tich_diem));", ";", 1)], r'✗ M3d ', B),
   ('BV-CT-DON-THU', [('server/utils/donThu.js', "  'pos_don_ct',   // CT-1b:", "  // 'pos_don_ct',   // CT-1b:", 1)], r'✗ L5 ', B),
