@@ -668,7 +668,8 @@ async function main() {
     k('F8 phiên Sinh nhật tạo 23:58 hôm qua (đúng sinh nhật), chốt hôm nay → vẫn ghi 27.500 (xét ngày tạo phiên, không CT_KHONG_DUNG_NGAY_SINH)',
       f8?.status === 200 && f8?.body?.order?.total === 27500, J(f8).slice(0, 220));
     // Soát vòng 3 (phiếu bảng tình huống dòng 9 "bấm In hai lần / mất mạng"): quầy gửi lại CÙNG mã lượt bấm (KET-NOI-1) cho đơn chương trình có SĐT, lượt 1 →
-    // lần 2 trả đúng phiên cũ (không CT_HET_LUOT vì đếm chính phiên mình), chốt → MỘT đơn, MỘT dòng sổ lượt.
+    // lần 2 trả đúng phiên cũ ở ĐƯỜNG NHANH giuCho.taoPhien (`if (daCo) return daCo;` — trả về TRƯỚC khi tính / đếm lượt; gỡ đường nhanh thì câu đếm tính
+    // phiên lần 1 đang chờ → CT_HET_LUOT, đột biến BV-CT-IN-HAI-LAN-BO-DUONG-NHANH), chốt → MỘT đơn, MỘT dòng sổ lượt.
     const s9 = sdtMoi(), ma9 = 'ctin2lan' + ngauNhien();
     const tao9 = () => thu(() => giuCho.taoPhien({ cach: 'tien_mat', ma_gui: ma9, don: { customer_name: 'In hai lần', items: [mon(A), mon(B)], ...theoCt(hsg.id),
       customer_phone: s9 } }, chu.username));
