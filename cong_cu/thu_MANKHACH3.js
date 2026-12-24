@@ -242,8 +242,8 @@ async function main() {
   await baoGio(q1, coTK(sdtH));
   const s3e = await tt(q1);
   k(`C2c "Chào tên + hạng" TẮT với khách CÓ hạng còn hạn ("${hang?.name}") → máy chủ KHÔNG gửi tên lẫn hạng (công tắc chặn cả hai)`, !!hang
-    && s3e.che_do === 'chon_voucher' && s3e.chon_voucher?.ten_khach == null && s3e.chon_voucher?.hang_khach == null && !s3e.tho.includes(String(hang?.name)),
-    J([s3e.che_do, s3e.chon_voucher?.ten_khach, s3e.chon_voucher?.hang_khach]));
+    && s3e.che_do === 'chon_voucher' && s3e.chon_voucher?.ten_khach == null && s3e.chon_voucher?.hang_khach == null && !/"(hang|ten)_khach"\s*:\s*"/.test(s3e.tho),
+    J([s3e.che_do, s3e.chon_voucher?.ten_khach, s3e.chon_voucher?.hang_khach, s3e.chon_voucher?.giam]));   // tên hạng vẫn có trong dòng GIẢM theo hạng (như trước việc này) — chỉ dò trường chào
   await baoGio(q1, { ...vangLai(), items: [] });
   const s4 = await tt(q1);
   await baoGio(q1, { ...vangLai(), items: [], goi_nap_id: 1 });
