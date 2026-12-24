@@ -1061,6 +1061,16 @@ Bài học thêm từ soát lần cuối + chat soát thay (24.12):
     sập là LẠC. Đã đúng ở bài; khuôn chung đã có ("bài sập ≠ BẮT", K3).
 Dọn (11.3): KHUON_LOI.md vẫn 119 / 120 dòng — bài 19–21 chỉ gộp vào câu sẵn có (đề xuất cho chat, file ngoài Phạm vi).
 
+Bài học thêm sau chat ghép main 196cf8a2f (25.12):
+25. KHOÁ — đã làm trong Phạm vi: ca khoá chỗ ghép G9 (một hàm giá dòng có gia_ct cho tiền đã trả + điểm), M4 (App don_gia gốc + giam có chương trình), A6 nửa đồng theo C1,
+    + 7 đột biến chỗ ghép + 2 đột biến bang_noi (K5) — BẮT 9/9.
+26. NGUYÊN TẮC K4 — sau mỗi lần ghép main: chạy kiểm NEO đột biến của chính việc (3 neo LẠC: code chat dời sang giaHang.js). `kiem_neo.py` của HOC-2b không quét
+    `viec/CT-1b/` → đề xuất ngoài Phạm vi (`viec/HOC-2b/kiem_neo.py`): quét mọi `viec/*/dot_bien.py` có DOT_BIEN, ca đỏ = neo khớp 0 lần.
+27. BỎ — bản sao đột biến thiếu `tu_chay/cau_hinh.json` → đối chứng KHOPTIEN đỏ; `dot_bien.py` dừng đúng (K3: đối chứng đỏ không chạy đột biến), sửa một lần.
+28. BỎ — chú thích `// …` thêm cuối một dòng nhiều trường đã nuốt phần còn lại của dòng (`refund_amount`, `ho_id` thành chưa xếp) — bài bắt ngay; một lần.
+29. NGUYÊN TẮC K8 — cổng A13 `--day-du` đo 1349 s / trần 1800 s (lần trước 970 s; máy chạy RIÊNG, không việc nặng song song lúc đo) — sát ngưỡng thì báo, không nới:
+    ghi để chat theo dõi (bộ kiểm lớn dần sau mỗi lần ghép main).
+
 ## Báo cáo 7 mục (tạm — CŨ, số trước vòng 4; bản đúng: "Báo cáo 7 mục (cuối)" ở cuối file — soát lần cuối lỗi 2)
 VIỆC:        CT-1b (phần CT-1b1: máy chủ + Cài đặt › Chương trình) — Đơn chương trình đặc biệt ở quầy
 ĐÃ SỬA:      server/utils/chuongTrinh.js (kiemDonCt, SQL_LUOT, sổ lượt) · server/utils/uuDai.js:151 tinhChuongTrinh · server/routes/orders.js (taoDonGoc gọi
@@ -1112,3 +1122,25 @@ SOÁT LẦN CUỐI: chat soát thay
 - `node tu_chay/cong.js chay . 5193260a HEAD viec/CT-1b` (mốc = main sau lần ghép 6e0f7866): **✓ CỔNG CHẠY ĐẠT** · A13 `--day-du` 970 s / trần 1800 s ·
   CẢNH BÁO A16: thu_CT1b gốc 104 ca ≠ head 126 (khối E / F dừng sớm trên gốc — bằng chứng đỏ E7–E10, F10 là đột biến, xem bang_chung_do.txt).
 HEAD ĐÃ KIỂM: 0897ed20
+
+## Báo cáo 7 mục (sau chat ghép main 196cf8a2f — 25.12)
+VIỆC:        CT-1b (phần CT-1b1) — Đơn chương trình đặc biệt ở quầy · làm tiếp sau khi chat ghép main (SUA-TIEN-1, KHOP-TIEN-2, MANKHACH-3, KHO-IN-2)
+ĐÃ SỬA:      Không sửa code chạy thật (chỗ ghép do chat; máy rà, không thấy sai). cong_cu/thu_CT1b.js: A6 P2 P3 P4 theo C1 + G9 + M4 (+ chữ L4) ·
+             cong_cu/khop/bang_noi.js: hằng CT_TIEN = cho('2c', …), xếp gia_ct / giam_ct / chuong_trinh.* (tiền), ct_phan (chữ), ct_khong (cờ) ·
+             viec/CT-1b/dot_bien.py: 3 neo sửa + 6 đột biến mới + bản sao chép tu_chay/cau_hinh.json.
+BÀI THỬ:     thu_CT1b — code trước ghép (020a2bb7) 121 · 7 · 128 (ĐỎ A6 P2 P3 P4 M4 G J2); HEAD 128 · 0. KHOPTIEN1 bản ghép 104 · 2 → 106 · 0; KHOPTIEN2 108 · 1 → 109 · 0.
+             thu_CT1b_khoiphuc 8 · 0 · thu_gia_lap 210 · 0 · đột biến toàn bộ 111 · BẮT 111. Cổng (mốc 196cf8a2, --day-du 1349 s): ✓ CỔNG CHẠY ĐẠT.
+ĐÃ RÀ K4:    giá dòng: grep giaDongDaTra / tienDong / giaDong → giaHang.js định nghĩa, tienDaTra.js (1), diemThat.js (2), không còn bản chép (L4); % chương trình: một chỗ
+             uuDai.tinhChuongTrinh gọi giamPhanTram; App: donApp chiTietDon don_gia = unit_price, giam = hoaDon.tinhGiam (có giamCt); bang_noi: luatMon dùng chung cho
+             giỏ quầy / trả lời chốt / đơn đã ghi, COT_DON chung đơn đã ghi + dòng đơn báo cáo. KHÔNG đổi: đơn thường (gia_ct NULL), topping, sổ lượt, sao lưu.
+CHƯA KIỂM:   cho('2c') của trường tiền chương trình chỉ khoá ở dạng "có trường trong bảng" — chưa có đơn chương trình nào chạy qua bộ so KHOP-TIEN (trọng tài chưa tính
+             chương trình; đột biến đổi cho → bo sẽ SỐNG) · soát bảo mật không chạy lại sau ghép (đã dùng 2/2 lần; máy không đổi code chạy thật, phần ghép của chat
+             chưa ai soát bảo mật trong nhánh này) · Turso / máy thật · điện thoại · gửi lại đồng thời / hai phiên đua · form K8/K7b đọc tĩnh · đổi công tắc lúc QR chờ.
+GIT:         34243701 CT-1b: trang_thai + bang_chung_do — sau chat ghep main 196cf8a2f (C1, G9, M4, bang_noi, 111 dot bien BAT)
+             d2dad952 CT-1b: dot_bien — ban sao chep tu_chay/cau_hinh.json (KHOPTIEN chay gia lap)   (+ commit ghi báo cáo này; push viec/CT-1b)
+BÀI HỌC:     KHOÁ 6 · NGUYÊN TẮC 13 · BỎ 10 — chi tiết ở ## Bài học (bài 1–29).
+
+## Cổng chạy (sau chat ghép — LUAT §6.3, HEAD 34243701, cây sạch)
+- `node tu_chay/cong.js chay . 196cf8a2 HEAD viec/CT-1b` (mốc = main chat vừa ghép): **✓ CỔNG CHẠY ĐẠT** · A13 `--day-du` 1349 s / trần 1800 s · CẢNH BÁO A16:
+  thu_CT1b gốc 106 ca ≠ head 128 (bài dừng sớm trên gốc main — bằng chứng đỏ ở bang_chung_do.txt).
+HEAD ĐÃ KIỂM: 34243701
