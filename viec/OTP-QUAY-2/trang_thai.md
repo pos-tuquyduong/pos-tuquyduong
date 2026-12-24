@@ -58,7 +58,36 @@
 - Agent rà bài thử cũ: 13 bài gọi `cap-ma`; 6 bài phải sửa (bảng mục 11 kế hoạch).
 
 ## Đột biến (`viec/OTP-QUAY-2/dot_bien.py`) — chỗ vá → đột biến
-(chờ lần chạy cuối — ghi dưới)
+Mỗi đột biến chạy riêng trên bản sao kho, có ĐỐI CHỨNG (bản chưa đột biến xanh), BẮT = `thu_OTPQUAY2.js` đỏ ĐÚNG ca nêu (khớp câu ca, không chỉ mã thoát).
+
+| Chỗ vá | Đột biến (VS- = vá sai · BV- = bỏ vá) |
+|---|---|
+| Nhân viên + số đã có tài khoản → 403 + dòng chặn (`utils/capMaQuay.js`) | BV-QUYEN · VS-QUYEN-VAI · VS-VUOT-MO-QUYEN · BV-CHAN-GHI · VS-CHAN-SONG |
+| Quản lý / chủ quán + số cũ → PIN (`xacNhanNguoiDuyet`) | BV-PIN · BV-CAN-PIN · VS-PIN-TRUOC · VS-CHU-KHONG-PIN · VS-SO-CU-QL · VS-SO-CU-CHU |
+| Trần ngày người cấp / SĐT, chủ quán không trần | BV-TRAN-NGUOI · BV-TRAN-SDT · VS-TRAN-LE · VS-TRAN-NGAY · VS-TRAN-DEM-CHAN · VS-TRAN-DOC-RIENG · BV-CHU-KHONG-TRAN · BV-GIOI-HAN-DOC · VS-MAC-DINH-NGUOI · VS-MAC-DINH-SDT · VS-SDT-THO |
+| Xin chủ quán vượt trần — một duyệt = một mã | BV-VUOT-1-LAN · VS-VUOT-NGUOI · VS-VUOT-SDT · VS-VUOT-NGAY · BV-VUOT-ID · VS-VUOT-GOP · BV-VUOT-KHOA-CHU · BV-VUOT-CHI-MUC · VS-VUOT-THEO-SDT · BV-VUOT-THEO-NGUOI |
+| Vị từ "số đã có tài khoản" — từng vế + vế loại trừ | BV-VT-MA-DUNG · VS-VT-MA-GUI · VS-VT-MA-CHUA-DUNG · BV-VT-APP · BV-VT-MAT-KHAU · BV-VT-THIET-BI · BV-VT-VI · BV-VT-DAU-VET · VS-VT-PIN-CODE · VS-VT-VI-KHONG · VS-VT-DAU-VET-MA |
+| Báo khách (hộp tin + tin đẩy), xét lúc dùng mã | BV-BAO-HOP · BV-BAO-DAY · VS-BAO-THEO-HO-SO · VS-BAO-MOI-QUAY · VS-BAO-GUI · VS-BAO-LUC-CAP · BV-BAO-XOA-TK · VS-BAO-MAC-DINH · BV-BAO-TB-BAT · VS-BAO-MAY-TAT · VS-BAO-CAU |
+| Dùng một mã → mã khác của SĐT hết hạn (`maKhach.js xacMinhMa`) | BV-MA-KHAC-HET-HAN · VS-MA-KHAC-CHI-GUI |
+| Cài đặt `ma_quay_*` chỉ chủ quán, 1–999 | BV-CAI-DAT-CHU · VS-CAI-DAT-DUOI · VS-CAI-DAT-TREN · VS-CAI-DAT-KHOA-LA |
+
+Lần chạy cuối (`python3 viec/OTP-QUAY-2/dot_bien.py`, trên `673fa4c`):
+```
+ĐỐI CHỨNG thu_OTPQUAY2.js (bản chưa đột biến): XANH · 72 đạt · 0 hỏng
+TỔNG 60 đột biến · BẮT 60 · SỐNG 0 · HỎNG 0 · LẠC 0
+```
+BV-BAO-XOA-TK (nghi ngờ F7 của soát vòng 2) chạy riêng thêm 3 lần: BẮT 3/3.
+
+## Kết quả chạy
+- `node cong_cu/thu_OTPQUAY2.js`: `72 đạt · 0 hỏng` (và đối chứng của mỗi lần chạy đột biến: 72/72, 5 lần). Bản 69 ca (trước vòng sửa 3) chạy lặp 3 lần liền lúc máy chạy đột biến song song: 69/69 cả 3.
+- Trên bản gốc `c63ab5a` (bản chụp `git archive`): `15 đạt · 57 hỏng` — `bang_chung_do.txt`.
+- `node kiem_tra_truoc_khi_giao.js --day-du`: `PASS 254 · FAIL 3 · CẢNH BÁO 3`; `dist đã commit KHỚP với src hiện tại`; `thu_OTPQUAY2.js xanh`. Ba FAIL là ba bài cần lịch sử git
+  đủ (kho nông — Phát hiện): `thu_BH2` G1, `thu_SAOLUUDEM1` B3, `thu_NDAPI1` A2.
+- `bash ban_mau_pos/chay_thu.sh`: `432 đạt · 0 hỏng` (chạy trước vòng sửa 2; việc này không đụng màn bản mẫu).
+- Bài cũ sửa (bản mới trên code mới): CANDUYET2 90 · TANGTAY1 57 · KH1 158 · KHAPI3 68 · SODIACHI1 123 · MATKHAU1 96 · DONGY1 41 — số đếm lúc ghi bằng chứng; lần `--day-du` cuối: cả 7 bài "xanh".
+
+## Bài thử cũ sửa
+(không có — mọi bài cũ đổi đều ĐỎ khi chạy bản gốc trên code mới → bài sửa thường, LUAT §6.8–6.9; bằng chứng đỏ + `SỐ CA` ở `bang_chung_do.txt`)
 
 ## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose; báo cáo chép nguyên văn)
 ```
