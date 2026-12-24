@@ -329,3 +329,45 @@ BÀI HỌC:     KHOÁ 3 (1 đã làm, 2 đề xuất) · NGUYÊN TẮC 4 (đề 
 ```
 
 HEAD ĐÃ KIỂM: 79f9361
+
+## Cổng lượt 3 — `node tu_chay/cong.js chay . 82434ae^ HEAD viec/KH-THEM-TT-1` trên HEAD `5d9c5b7`, cây sạch
+```
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+  ĐẾM (không đoán):  PASS 253  ·  FAIL 3  ·  CẢNH BÁO 2
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+- 3 FAIL chạy riêng xác nhận: thu_BH2 G1 ("git lỗi … cbbb809..HEAD"), thu_SAOLUUDEM1 B3 ("không đo được"), thu_NDAPI1 A2 ("cũ 0 khớp 0") — cần lịch sử git
+  mà bản sao NÔNG của máy mây không có; không do việc này. Cổng trên GitHub (đủ lịch sử) cần xác nhận. Không phép nào khác của cổng báo lỗi.
+
+## Bài học — bổ sung lượt 3
+- KHOÁ "phép tĩnh bảng xếp lá" đề xuất ở lượt 2 nay ĐÃ LÀM trong Phạm vi: thu_KHTHEMTT1 [B] (B1 tĩnh + B2 đưa câu trả lời thật qua `quet()`), 6 đột biến BẮT.
+  Còn đề xuất ngoài Phạm vi: luật người gác soát file mà script ghi vào (xem `## Bài học`).
+
+## Báo cáo 7 mục — lượt 3 (thay bản "CHƯA XONG" ở trên)
+```
+VIỆC:        KH-THEM-TT-1 — thêm thông tin cho App KH (uu_dai_dot, chi tiết đơn) — hợp đồng /api/kh v67 (số tạm)
+ĐÃ SỬA:      server/routes/kh/index.js:95, :104 — /menu món + co[] thêm uu_dai_dot (cùng uuDaiKhach, không Giờ vàng)
+             server/utils/donApp.js:530, :535 — giao.nguoi_nhan, giao.sdt_nhan_che (cheSdt); :583, :585 — da_tra_sau_hoan (daTraSauHoan, ≥ 0)
+             server/utils/dongHoaDon.js — nhanUuDai (nhãn từ giá lưu trong đơn) + diemThuHoiCua (dòng diem_thu_hoi trước diem_co)
+             server/utils/helpers.js — cheSdt dời về (thân y nguyên); server/routes/thanh-toan.js — dùng bản helpers
+             HOP_DONG_API_KH.md — v67: bảng, khối máy đọc, Ghi chú v67, nhật ký
+             cong_cu/khop/bang_noi.js — xếp 5 lá mới; dòng 291 chú thích ra cuối dòng (trả lại hoan_ngoai[].cach / .luc) — Q6
+BÀI THỬ:     cong_cu/thu_KHTHEMTT1.js (mới) gốc 19 đạt · 32 hỏng → vá 51/0 (mục [B] còn đỏ 49/2 trên HEAD trước khi sửa dòng 291);
+             thu_HOPDONG_KH gốc 225/1 → 226/0; 12 bài cũ đổi theo LUAT §6.7/§6.8 — mỗi bài ĐỎ trên gốc ở đúng ca đổi, XANH trên vá;
+             thu_KHOPTIEN2 109/0; bang_chung_do.txt 14 dòng SỐ CA; đột biến 37 tên · BẮT 37 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng XANH
+ĐÃ RÀ K4:    grep uu_dai server/ → món + co[] 2/2; grep giaoChoApp → 2 nhánh khối giao đều vá; grep cheSdt → 2 nơi dùng, 1 định nghĩa (helpers);
+             grep INSERT pos_point_transactions adjust âm → 2 nơi ghi (truDiemDon, truDiemHoan), cả hai có ca (5b, 5c);
+             bang_noi.js: git diff với gốc chỉ còn dòng THÊM; lá mới xếp ở cả CT + DS (luatDonApp dùng chung) + bill;
+             vùng ảnh hưởng: tờ in quầy + in lại, hoa_don[] cũ, uu_dai / da_tra / hoan_ngoai[] KHÔNG đổi (K5a, K5b, 1a, 4b);
+             không bảng / cột / bước nâng cấp / khoá Cài đặt / mã lỗi mới; không đụng client/ (dist khớp src)
+CHƯA KIỂM:   - ảnh App KH 390 / 1024 px (dòng "Điểm quán thu lại" hiện trên App đang chạy) — chat nhờ App KH chụp (Q7), chủ quán xem trước khi gộp
+             - soát độc lập vòng 2 chưa chạy (lượt 3 làm đúng lời chat: sửa + đột biến + bài thử + cổng rồi dừng)
+             - App KH bản thật với khoá / dòng lạ; dữ liệu ten_nhan / sdt_nhan thật trên Turso
+             - đụng file / PHIEN_BAN với TIEN-THUA-2, CT-1b (người gác chặn ls-remote / gh)
+             - 3 bài cần lịch sử git (BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2) — kho nông, chưa chạy được trên bản đủ lịch sử
+GIT:         5d9c5b7 KH-THEM-TT-1: trang_thai — lượt 3: Q6 xong (dòng 291 + mục [B] + 6 đột biến, 37/37 BẮT)
+             2d… (xem git log) · 76646aa bang_noi.js — dời chú thích ra cuối dòng
+BÀI HỌC:     KHOÁ 3 (2 đã làm, 1 đề xuất) · NGUYÊN TẮC 4 (đề xuất) · BỎ 2 — chi tiết ở ## Bài học + bổ sung lượt 3
+```
+
+HEAD ĐÃ KIỂM: 5d9c5b7
