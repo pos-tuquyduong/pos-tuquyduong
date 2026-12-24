@@ -213,9 +213,20 @@ GỐC (goc2, bài HEAD chép vào): `node cong_cu/thu_gia_lap.js`
 ĐÃ VÁ (HEAD 74c85de1): 210 đạt · 0 hỏng
 Giả lập có đột biến VS-CT-LUOT-DEM-HUY (đơn huỷ vẫn giữ lượt, bản sao tay): ✗ KB35 … → "Giả lập: 35 kịch bản · 22 bất biến · KHÔNG ĐẠT (1 lệch)"; bản sạch: ĐẠT.
 
+== Chat soát thay (soát lần cuối sau vòng 4, lỗi 4 — LUAT §6.5) — bài MỚI cong_cu/thu_CT1b_khoiphuc.js (sao lưu → khôi phục máy trống, chế độ sổ tiền) ==
+GỐC (goc2, bài HEAD 97b441cd chép vào bằng cp riêng): `node cong_cu/thu_CT1b_khoiphuc.js`
+  ✗ A0 máy A (một đơn chương trình đúng sổ): dựng được + 0 lệch bất biến …  — lỗi: SQLITE_ERROR: table pos_orders has no column named giam_ct
+  ✗ K2 sổ lượt pos_don_ct sang B đủ MỌI cột … = A  — A "lỗi: SQLITE_ERROR: no such table: pos_don_ct" · B "lỗi: … no such table: pos_don_ct"
+  ✗ K3 dòng đơn giữ gia_ct + ct_phan … = A  — A "lỗi: SQLITE_ERROR: no such column: gia_ct" · B "…"
+  ✗ K4 đơn giữ số tiền … (giam_ct 42.500) …  — A "lỗi: SQLITE_ERROR: no such column: giam_ct" · B "…"
+  TỔNG: 4 đạt · 4 hỏng · 8 ca
+ĐÃ VÁ (HEAD 97b441cd): TỔNG: 8 đạt · 0 hỏng · 8 ca
+Đột biến: `python3 viec/CT-1b/dot_bien.py BV-CT-SAOLUU-BO-SO-LUOT` (backup.js bỏ trang 'Sổ đơn chương trình' khỏi BACKUP_TABLES) → ĐỐI CHỨNG XANH 8 · 0 · BẮT (đỏ K1 K2 K3 K4).
+
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
 (23.12, sau commit code: chạy lại từng bài trên code đã vá — mọi số dưới đây đo thật, không ước)
 SỐ CA cong_cu/thu_CT1b.js: 126
+SỐ CA cong_cu/thu_CT1b_khoiphuc.js: 8
 SỐ CA cong_cu/thu_LOINHO1.js: 46
 SỐ CA cong_cu/thu_TANGTAY1.js: 57
 SỐ CA cong_cu/thu_GIOVANG1.js: 67
