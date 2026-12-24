@@ -11,7 +11,7 @@ chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi phải khớp Đ�
 BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG.
 Không đụng server/ thật, data/, Turso.
 """
-import io, os, re, shutil, subprocess, sys, tarfile, tempfile
+import io, os, re, shutil, subprocess, sys, tarfile, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 sys.dont_write_bytecode = True
@@ -146,10 +146,12 @@ def chay_goc(sha, bai):
     tarfile.open(fileobj=io.BytesIO(tar)).extractall(tmp, filter='data')
     shutil.copytree(os.path.join(GOC, 'cong_cu'), os.path.join(tmp, 'cong_cu'), dirs_exist_ok=True)
     noi(tmp)
+    t0 = time.time()
     r = subprocess.run(lenh(tmp, bai), cwd=tmp, capture_output=True, text=True, timeout=600)
+    giay = time.time() - t0
     ra = re.sub(r'\x1b\[\d+m', '', ((r.stdout or '') + (r.stderr or '')).strip())
     print('\n'.join(l for l in ra.splitlines() if '✗' in l or 'đạt ·' in l or 'Tổng' in l or 'sập' in l.lower()))
-    print(f'GỐC {sha} · thu_{bai}.js: thoát {r.returncode}')
+    print(f'GỐC {sha} · thu_{bai}.js: thoát {r.returncode} · {giay:.1f} s')
   finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
