@@ -3,7 +3,8 @@
  * đang khoá = dòng MỚI NHẤT của khách là 'khoa' VÀ (den IS NULL OR den > bây giờ) — MỘT vị từ (DK_DANG_KHOA) cho mọi câu đọc lẫn câu ghi Mở.
  * Hết hạn đình chỉ → vị từ tự sai → tự mở, không hẹn giờ (Render ngủ). Giờ VN qua getNow.
  * Dùng ở: middleware/khachAuth.js (App), routes/kh/index.js + matKhau.js (đăng nhập), routes/orders.js taoDon (mọi lối tạo đơn) và các đường quầy
- * khách đứng ở quầy (chanKhoa), utils/docKhach.js (nhãn quầy), khoa_khach/duong.js (cửa chủ quán).
+ * khách đứng ở quầy (chanKhoa — kể cả giao quà hiện vật theo chủ phiếu, loyalty.js), orders.js xetMotVoucher (voucher chia sẻ theo CHỦ voucher),
+ * utils/docKhach.js (nhãn quầy), khoa_khach/duong.js (cửa chủ quán).
  */
 const db = require('../database');
 const { getNow, normalizePhone, coTaiKhoan } = require('../utils/helpers');
@@ -19,21 +20,21 @@ const DK_DANG_KHOA = (cot) => `kk.id = (SELECT MAX(id) FROM pos_khoa_khach WHERE
 /** Bảng chưa có (chuỗi bước nâng cấp dừng trước 104 — nang_cap/chay.js: quầy vẫn mở) = chưa ai bị khoá: câu ĐỌC trả rỗng thay vì 500 mọi cửa App /
  *  danh sách khách / đơn (cùng luật KH-API-3 ở middleware/khachAuth.js). Câu GHI vẫn ném (cửa chủ quán báo lỗi thật). */
 const thieuBang = (e) => /no such table:?\s*pos_khoa_khach/i.test(String(e?.message || ''));
-async function docMot(q, sql, args) {
-  try { return await q.queryOne(sql, args); } catch (e) { if (thieuBang(e)) return null; throw e; }
+async function docMot(sql, args) {
+  try { return await db.queryOne(sql, args); } catch (e) { if (thieuBang(e)) return null; throw e; }
 }
 
-/** Khách id đang khoá → { den } | null. `q` = kết nối thường hoặc giao dịch. */
-async function dangKhoa(id, q = db) {
-  const r = await docMot(q, `SELECT kk.den FROM pos_khoa_khach kk WHERE kk.khach_id = ? AND ${DK_DANG_KHOA('kk.khach_id')}`, [id, getNow()]);
+/** Khách id đang khoá → { den } | null. */
+async function dangKhoa(id) {
+  const r = await docMot(`SELECT kk.den FROM pos_khoa_khach kk WHERE kk.khach_id = ? AND ${DK_DANG_KHOA('kk.khach_id')}`, [id, getNow()]);
   return r ? { den: r.den ?? null } : null;
 }
 
 /** SĐT (chuẩn hoá như taoDonGoc — normalizePhone) của khách đang khoá → { den } | null. SĐT rỗng / không phải khách → null. */
-async function dangKhoaSdt(phone, q = db) {
+async function dangKhoaSdt(phone) {
   const p = phone === undefined || phone === null || phone === '' ? null : normalizePhone(String(phone));
   if (!p) return null;
-  const r = await docMot(q, `SELECT kk.den FROM pos_customers c JOIN pos_khoa_khach kk ON kk.khach_id = c.id
+  const r = await docMot(`SELECT kk.den FROM pos_customers c JOIN pos_khoa_khach kk ON kk.khach_id = c.id
     WHERE c.phone = ? AND ${DK_DANG_KHOA('c.id')}`, [p, getNow()]);
   return r ? { den: r.den ?? null } : null;
 }
@@ -88,4 +89,4 @@ const ghiXoa = ({ id, lyDo, nguoi }) => db.run("INSERT INTO pos_khoa_khach (khac
 /** Lịch sử khoá của khách, mới nhất trước (chỉ cửa chủ quán). */
 const lichSu = (id) => db.query('SELECT id, viec, den, ly_do, nguoi, luc FROM pos_khoa_khach WHERE khach_id = ? ORDER BY id DESC LIMIT 50', [id]);
 
-module.exports = { MA, CAU_APP, CAU_QUAY, CAU_ME, dangKhoa, dangKhoaSdt, dsDangKhoa, traKhoaApp, chanKhoa, ghiKhoa, ghiMo, ghiXoa, lichSu };
+module.exports = { CAU_APP, CAU_ME, dangKhoa, dangKhoaSdt, dsDangKhoa, traKhoaApp, chanKhoa, ghiKhoa, ghiMo, ghiXoa, lichSu };

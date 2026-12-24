@@ -12,8 +12,12 @@
 2. `POST /dang-nhap/mat-khau` khi mật khẩu ĐÚNG, `POST /dang-nhap/xac-minh` khi mã ĐÚNG — không có `token`. Mật khẩu / mã sai vẫn trả lỗi cũ.
 3. `POST /dang-nhap/xin-ma` với SĐT đang khoá: trả y như thường nhưng không gửi mã (khách sẽ không nhận được mã).
 
-**App cần làm:** gặp `TK_BI_KHOA` ở bất kỳ cửa nào → xoá token trên máy, về màn đăng nhập, hiện `error`; nếu `khoa_den` khác `null` thì thêm
+**App cần làm:** gặp HTTP 403 với `code: "TK_BI_KHOA"` ở cấp ngoài cùng của thân trả lời, ở bất kỳ cửa nào → xoá token trên máy, về màn đăng nhập, hiện `error`; nếu `khoa_den` khác `null` thì thêm
 "tới <ngày giờ>" (đọc như giờ `Asia/Ho_Chi_Minh`, xem mục Giờ của hợp đồng).
+
+**Voucher của người đang bị khoá:** voucher chia sẻ được của một tài khoản đang khoá thì không ai dùng được. Báo giá (HTTP 200) ghi nó trong
+`voucher_loi[]` / `vouchers_xet[]` với mã voucher MỚI `VOUCHER_TK_KHOA` (khác `TK_BI_KHOA`) — App vẽ mờ + lý do như mọi voucher không dùng được,
+KHÔNG đăng xuất người đang dùng.
 
 **Sau khi quán mở khoá:** token cũ → 401 `KH_TOKEN_SAI` (lúc khoá mọi phiên cũ đã hết) — khách đăng nhập lại như thường. Tiền / điểm / gói / voucher giữ nguyên.
 

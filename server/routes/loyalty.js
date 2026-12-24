@@ -112,6 +112,9 @@ router.post('/doi-qua', authenticate, async (req, res) => {
 // POST /api/pos/loyalty/qua-da-doi/:id/giao — quầy bấm "Đã giao quà" (quà hiện vật).
 router.post('/qua-da-doi/:id/giao', authenticate, async (req, res) => {
   try {
+    // KHOA-KH-1 (chốt 3, soát vòng 2): phiếu quà hiện vật là giá trị của tài khoản (xoá thì huỷ như voucher) — chủ phiếu đang khoá thì quầy không giao
+    const phieu = await query('SELECT customer_phone FROM pos_doi_qua WHERE id = ?', [Number(req.params.id) || 0]);
+    if (phieu[0] && (await chanKhoa(res, phieu[0].customer_phone))) return;
     tra(res, await giaoQua(req.params.id, req.user.username));
   } catch (err) {
     loiMay(res, err, 'POST /loyalty/qua-da-doi/giao');

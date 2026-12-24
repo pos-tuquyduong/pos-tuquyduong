@@ -87,8 +87,9 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   - **`POST /dang-nhap/mat-khau`** mật khẩu đúng, **`POST /dang-nhap/xac-minh`** mã đúng → 403 `TK_BI_KHOA` (cùng thân), KHÔNG có `token`. Mật khẩu / mã SAI
     vẫn trả lỗi cũ (`MAT_KHAU_SAI`, `MA_SAI`…) — người không biết mật khẩu / mã không biết SĐT bị khoá.
   - **`POST /dang-nhap/xin-ma`** trả câu y như thường (`lay_ma_tai_quay`, cùng trần 429) nhưng KHÔNG gửi mã; quầy không cấp mã cho khách đang khoá.
-  - Voucher CHIA SẺ ĐƯỢC của tài khoản đang khoá: người khác dùng → báo giá trả trong `voucher_loi[]` / `vouchers_xet[]` với `code: "TK_BI_KHOA"`; `POST /don` từ chối
-    như mọi voucher không dùng được.
+  - Voucher CHIA SẺ ĐƯỢC của tài khoản đang khoá: người khác dùng → báo giá trả trong `voucher_loi[]` / `vouchers_xet[]` với `code: "VOUCHER_TK_KHOA"`; `POST /don`
+    từ chối như mọi voucher không dùng được. Mã riêng để App KHÔNG đăng xuất người đang dùng — chỉ `TK_BI_KHOA` (HTTP 403, `code` ở cấp ngoài) mới là
+    "tài khoản của bạn bị khoá".
 - Lúc khoá, mọi token cũ của khách hết hiệu lực: mở khoá rồi, token cũ → 401 `KH_TOKEN_SAI` — khách đăng nhập lại. Tiền / điểm / gói / voucher giữ nguyên.
 - **App cần làm:** gặp 403 `TK_BI_KHOA` ở bất kỳ cửa nào → xoá token trên máy, về màn đăng nhập, hiện nguyên `error` (+ "tới <ngày giờ>" khi `khoa_den` khác
   `null`). App cũ chưa xử lý vẫn bị chặn đúng ở mọi thao tác (chỉ chưa tự đăng xuất).
@@ -1002,7 +1003,7 @@ Bắt buộc đồng ý Chính sách (v50): `CHUA_DONG_Y` 403 — `POST /dang-nh
 Trong `ma_giam_loi.code` của báo giá: `MA_KHONG_TON_TAI` · `MA_KHONG_AP_DUNG` · `MA_KHONG_CO_MON` · `MA_KHONG_LOI_HON` · `MA_KHONG_AP_MON_THUONG` (v15).
 Trong `voucher_loi[].code` của báo giá (v15): `VOUCHER_KHONG_TON_TAI` · `VOUCHER_CHINH_CHU` · `VOUCHER_DA_DUNG` · `VOUCHER_HET_HAN` · `VUOT_SO_VOUCHER` ·
 `VOUCHER_SHIP_CAN_GIAO` · `MA_KHONG_AP_MON_THUONG` · `VOUCHER_CHUA_DU_DON` · `VOUCHER_PHAN_TRAM_FLASH` · `VOUCHER_PHAN_TRAM_HAI` · `VOUCHER_KHONG_CO_MON` ·
-`VOUCHER_HET_MON` · `VOUCHER_DANG_GIU` · `MA_DON_GOC_KHONG_HOP_LE` · `VOUCHER_KHONG_GIAM` (v51) · `TK_BI_KHOA` (v67 — voucher của tài khoản đang bị quán khoá).
+`VOUCHER_HET_MON` · `VOUCHER_DANG_GIU` · `MA_DON_GOC_KHONG_HOP_LE` · `VOUCHER_KHONG_GIAM` (v51) · `VOUCHER_TK_KHOA` (v67 — voucher của tài khoản đang bị quán khoá; KHÔNG phải tài khoản của bạn bị khoá).
 `nhan-ma-bill` / `nhan-diem` dùng hàm quầy, thêm các mã: `THIEU_MA` 400 · `MA_KHONG_TON_TAI` 404 · `MA_DA_DUNG` 409 · `UU_DAI_DANG_TAT` 400 ·
 `SDT_DA_NHAN` 400 · `DON_FLASH_KHONG_DIEM` 400 · `CAU_HINH_DIEM_SAI` 400 · `CHUA_CAU_HINH_NHOM` 500 · `MA_KHONG_GAN_DON` 400 · `KHONG_THAY_DON` 404 ·
 `DON_DA_HUY` 400 · `DON_DA_HOAN` 400 · `DON_KHONG_HOP_LE` 400 · `BILL_CHUA_THANH_TOAN` 400 · `BILL_SDT_KHAC` 400 · `NHANDIEM_DANG_TAT` 400 ·
@@ -1100,7 +1101,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     "MA_KHONG_AP_DUNG", "MA_KHONG_CO_MON", "MA_KHONG_LOI_HON", "NGAY_SINH_SAI", "NGAY_SINH_DA_CO",
     "NHIEU_THE", "HANG_CHI_CAP", "GOI_HANG_KHONG_BAN", "DA_CO_HANG_CAO_HON",
     "VOUCHER_KHONG_TON_TAI", "VOUCHER_CHINH_CHU", "VOUCHER_DA_DUNG", "VOUCHER_HET_HAN", "VUOT_SO_VOUCHER", "VOUCHER_SHIP_CAN_GIAO", "MA_KHONG_AP_MON_THUONG",
-    "VOUCHER_CHUA_DU_DON", "VOUCHER_PHAN_TRAM_FLASH", "VOUCHER_PHAN_TRAM_HAI", "VOUCHER_KHONG_CO_MON", "VOUCHER_HET_MON", "VOUCHER_DANG_GIU", "MA_DON_GOC_KHONG_HOP_LE", "VOUCHER_KHONG_GIAM",
+    "VOUCHER_CHUA_DU_DON", "VOUCHER_PHAN_TRAM_FLASH", "VOUCHER_PHAN_TRAM_HAI", "VOUCHER_KHONG_CO_MON", "VOUCHER_HET_MON", "VOUCHER_DANG_GIU", "MA_DON_GOC_KHONG_HOP_LE", "VOUCHER_KHONG_GIAM", "VOUCHER_TK_KHOA",
     "CAN_TAO_TAI_KHOAN", "KHACH_DA_CO_TAI_KHOAN", "UU_DAI_CHUA_CO_MAU",
     "THE_KHONG_TRA_VI", "NAP_KHONG_GOP", "NAP_CHI_TIEN_MAT_QR", "GOI_NAP_KHONG_CO",
     "TOPPING_KHONG_CHO_MON", "TOPPING_SO_PHAN", "TOPPING_KHONG_BAN_RIENG", "CO_KHONG_BAN",
@@ -1298,4 +1299,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v64 · 18.12.2026 · DIEM-HESO-2 (số ghép lúc gộp — GIOVANG-1 v62, TANG-TAY-1 v63) (chủ quán quyết 13.12, chốt tên trường 16.12; kế hoạch duyệt 18.12): `GET /menu` thêm `data[].he_so_diem` (1 – 5; món tắt điểm → 1); `POST /gio/bao-gia` thêm `diem_du_kien` (điểm dự kiến — chưa gồm mã bill, không trừ quà chào mừng; Flash / nạp / gift / quán tắt điểm → 0). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v62". (Số v62 là số tạm — chat đánh lại lúc gộp.)
 - v65 · 20.12.2026 · DIEM-HESO-3 (chủ quán duyệt kế hoạch 20.12): `GET /menu` → `data[].he_so_diem` nay 1 – 10 bước 0,5 (có thể lẻ, vd 1.5); thêm `data[].nhan_diem_dot { he_so, den } | null` (đợt nhân điểm đang chạy ở kênh App, chỉ khi lớn hơn hệ số món). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v65".
 - v66 · 22.12.2026 · LOI-NHO-1 (chủ quán duyệt Câu hỏi 1, 22.12): đổi CHỮ người thấy "flash sale" → "Giờ vàng" ở ba câu lỗi — `DON_FLASH_KHONG_DIEM` (`/nhan-diem`, `/nhap-ma-bill`, `ly_do_diem`) nay "Đơn có giảm Giờ vàng không được cộng điểm."; `VOUCHER_PHAN_TRAM_FLASH` nay "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %" (`vouchers_xet[].ly_do` = câu này; `voucher_loi[].error` = "Voucher <mã>: " + câu này); mã chung % (`ma_giam`) lúc Giờ vàng: `ma_giam_loi` `{ code: "MA_KHONG_AP_DUNG", error }` (báo giá, `POST /don`) nay `error` = "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %." (App hiện nguyên `error`); phiên hỏng vì câu này vẫn ra lời ngắn "vì mã giảm giá không còn dùng được". Bill `GET /don/:ma` → `hoa_don[]`: số điểm ở `phai` (dòng điểm, `diem_co`) nay có dấu chấm hàng nghìn từ 1.000 (vd "1.250", trước "1250"). GIỮ NGUYÊN mọi mã lỗi — App so `code` chạy nguyên; App hiện câu máy chủ trả thì tự thấy chữ mới. Không cửa mới, không mã lỗi mới, không thêm / xoá / đổi tên trường.
-- v67 · 24.12.2026 · KHOA-KH-1 (chủ quán duyệt kế hoạch 24.12): chủ quán khoá / đình chỉ tài khoản khách — mã lỗi MỚI `TK_BI_KHOA` 403 (kèm `khoa_den`) ở mọi cửa có token và ở hai cửa đăng nhập khi mã / mật khẩu đúng; `xin-ma` của SĐT đang khoá trả như thường nhưng không gửi mã; khoá làm token cũ hết hiệu lực. Không cửa mới, không xoá / đổi tên trường — App cũ chạy nguyên; App cần xử lý `TK_BI_KHOA` ("Ghi chú v67"). Thư `viec/KHOA-KH-1/thu_app_kh.md`.
+- v67 · 24.12.2026 · KHOA-KH-1 (chủ quán duyệt kế hoạch 24.12): chủ quán khoá / đình chỉ tài khoản khách — mã lỗi MỚI `TK_BI_KHOA` 403 (kèm `khoa_den`) ở mọi cửa có token và ở hai cửa đăng nhập khi mã / mật khẩu đúng; `xin-ma` của SĐT đang khoá trả như thường nhưng không gửi mã; khoá làm token cũ hết hiệu lực; voucher chia sẻ của tài khoản đang khoá không ai dùng được (mã voucher MỚI `VOUCHER_TK_KHOA` trong `voucher_loi[]` / `vouchers_xet[]` — khác `TK_BI_KHOA`, App không đăng xuất). Không cửa mới, không xoá / đổi tên trường — App cũ chạy nguyên; App cần xử lý `TK_BI_KHOA` ("Ghi chú v67"). Thư `viec/KHOA-KH-1/thu_app_kh.md`.

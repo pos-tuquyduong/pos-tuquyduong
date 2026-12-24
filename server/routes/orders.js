@@ -1641,7 +1641,8 @@ async function xetMotVoucher(ma, { orderItems, khongGiam, tienMonThuong, phone, 
   }
   // KHOA-KH-1 (chốt 3): voucher chia sẻ được của tài khoản đang khoá không ai tiêu được (khách lẻ, khách khác, App) — chặn theo CHỦ voucher, ở đây (đường
   // bán) chứ không ở xetVoucherConDung (ví / xem trước xoá vẫn đếm voucher của khách như cũ).
-  const khoaChu = !conDung && v?.chu && (await dangKhoaSdt(v.chu)) ? ["TK_BI_KHOA", "Voucher của tài khoản đang khoá — không dùng được"] : null;
+  // Mã RIÊNG (không dùng TK_BI_KHOA): người dùng voucher có thể là khách KHÔNG bị khoá — App gặp TK_BI_KHOA thì đăng xuất (hợp đồng v67).
+  const khoaChu = !conDung && v?.chu && (await dangKhoaSdt(v.chu)) ? ["VOUCHER_TK_KHOA", "Voucher của tài khoản đang khoá — không dùng được"] : null;
   const sai = conDung || khoaChu
     || (dem.so >= dem.toiDa ? ["VUOT_SO_VOUCHER", `Mỗi đơn dùng tối đa ${dem.toiDa} voucher`]
       : ship && !coGiao ? ["VOUCHER_SHIP_CAN_GIAO", "Voucher giao hàng chỉ dùng cho đơn giao"]
