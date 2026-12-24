@@ -20,22 +20,9 @@ const router = express.Router();
 // các bảng dưới (chủ quán: đơn, điểm, gói, giao dịch ví; thêm cho chắc: thẻ hạng, voucher, hoàn tiền, phiên thanh toán, đơn App, mã đăng
 // nhập App, người nhận gắn SĐT). Điều kiện nằm TRONG câu xoá (không kiểm-rồi-xoá).
 const VAI_XOA_KHACH = ['owner', 'manager'];
-const DAU_VET_KHACH = [
-  ['pos_orders', 'customer_phone'],
-  ['pos_balance_transactions', 'customer_phone'],
-  ['pos_point_transactions', 'customer_phone'],
-  ['pos_customer_packages', 'customer_phone'],
-  ['pos_membership_purchases', 'customer_phone'],
-  ['pos_voucher_grants', 'customer_phone'],
-  ['pos_doi_qua', 'customer_phone'],   // DOI-DIEM-1: khách đã đổi quà
-  ['pos_refund_requests', 'customer_phone'],
-  ['pos_phien_thanh_toan', 'phone'],
-  ['pos_don_app', 'phone'],
-  ['pos_kh_ma_dang_nhap', 'sdt'],
-  ['pos_customers', 'parent_phone'],
-];
+const { DAU_VET_KHACH, VI_CO_GIA_TRI } = require('../utils/dauVetKhach');   // OTP-QUAY-2: danh sách chung
 const CAU_XOA_KHACH_TRANG = `DELETE FROM pos_customers WHERE phone = ? AND created_by = ? AND created_at >= ?
-  AND NOT EXISTS (SELECT 1 FROM pos_wallets WHERE phone = ? AND (COALESCE(balance, 0) <> 0 OR COALESCE(total_topup, 0) <> 0 OR COALESCE(total_spent, 0) <> 0))
+  AND NOT ${VI_CO_GIA_TRI}
   ${DAU_VET_KHACH.map(([bang, cot]) => `AND NOT EXISTS (SELECT 1 FROM ${bang} WHERE ${cot} = ?)`).join('\n  ')}`;
 const LY_DO_XOA_MAC_DINH = 'Xoá đăng ký chờ nhập nhầm — khách chưa có giao dịch nào';
 // Nhật ký xoá khách (pos_sync_logs — mọi nhân viên đọc qua GET /sync/logs): chỉ chép cột ở danh sách trắng này, KHÔNG băm PIN / mật khẩu
