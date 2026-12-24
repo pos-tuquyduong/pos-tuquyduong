@@ -357,6 +357,11 @@ async function main() {
       && la(c, 429, 'QUA_GIOI_HAN_CAP_MA') && la(d, 429, 'QUA_GIOI_HAN_CAP_MA'), [v.d, b, c, v2.d, d].map(tt).join(' / '));
     const e = await cap('nvH', X);
     k('C3b đúng người + đúng số + duyệt hôm nay → 200', la(e, 200), tt(e));
+    const W = sdtMoi();
+    const xH = await xin('nvH', W), xI = await xin('nvI', W), xH2 = await xin('nvH', W);
+    k('C3c hai người xin cho CÙNG số → mỗi người một yêu cầu riêng (moi true ×2, id khác); người đầu xin lại → yêu cầu của chính mình',
+      la(xH, 200) && la(xI, 200) && xH.j.moi === true && xI.j.moi === true && xH.j.yeu_cau?.id !== xI.j.yeu_cau?.id && xH2.j.moi === false
+      && xH2.j.yeu_cau?.id === xH.j.yeu_cau?.id, [xH, xI, xH2].map((r) => `${tt(r)} #${r.j.yeu_cau?.id} ${r.j.moi}`).join(' / '));
   });
   await chay('C4', async () => {
     const s = sdtMoi();
@@ -405,6 +410,9 @@ async function main() {
     k('E1 (N7) quản lý ghi ma_quay_* → 403 CHI_CHU_QUAN', la(q, 403, 'CHI_CHU_QUAN'), tt(q));
     k('E2 chủ quán ghi 0 / 1000 / "abc" / khoá ma_quay_ lạ → 400 CAI_DAT_KHONG_HOP_LE', sai.every((r) => la(r, 400, 'CAI_DAT_KHONG_HOP_LE')), sai.map(tt).join(' / '));
     k('E3 chủ quán ghi 3 / 4 → 200, giới hạn đọc lại 3 / 4', la(dung, 200) && g.j.nguoi_ngay === 3 && g.j.sdt_ngay === 4, `${tt(dung)} ${JSON.stringify(g.j)}`);
+    const bien = await put('chu', { ma_quay_nguoi_ngay: '1', ma_quay_sdt_ngay: '999' });
+    const g2 = await goi('GET', '/pos/kh/gioi-han-ma', undefined, tk.chu);
+    k('E3b biên hợp lệ 1 / 999 → 200, đọc lại 1 / 999', la(bien, 200) && g2.j.nguoi_ngay === 1 && g2.j.sdt_ngay === 999, `${tt(bien)} ${JSON.stringify(g2.j)}`);
     await datCaiDat('ma_quay_nguoi_ngay', '999');
     await datCaiDat('ma_quay_sdt_ngay', '999');
   });
