@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """KHOA-KH-1 — bằng chứng ĐỎ: chạy bản HEAD của MỌI bài thử việc này đổi trên code GỐC (mốc 1b681e8 — phiếu duyệt, trước mọi chỗ vá code).
 Chạy ở GỐC kho:  python3 viec/KHOA-KH-1/chay_tren_goc.py      → ghi viec/KHOA-KH-1/bang_chung_do.txt
-Bản gốc lấy bằng `git archive <mốc>` ra thư mục tạm (server/, client/src/, cong_cu/gia_lap/, package.json, HOP_DONG_API_KH.md); bài thử chép từ cây hiện tại
+Bản gốc lấy bằng `git archive <mốc>` ra thư mục tạm (server/, client/src/, cong_cu/gia_lap/, package.json, HOP_DONG_API_KH.md, viec/ — thư App các việc cũ); bài thử chép từ cây hiện tại
 (đã commit); node_modules nối symlink. Không đụng server/ thật. N của dòng SỐ CA = số ca ở dòng tổng khi chạy trên code ĐÃ VÁ (cây hiện tại — luật A16).
 """
 import io, os, re, shutil, subprocess, sys, tarfile, tempfile
@@ -22,13 +22,14 @@ def tong_cuoi(ra):
 
 tmp = tempfile.mkdtemp(prefix='goc_khoakh1_')
 try:
-  tar = subprocess.run(['git', 'archive', MOC, 'server', 'client/src', 'cong_cu/gia_lap', 'package.json', 'HOP_DONG_API_KH.md'], cwd=GOC, capture_output=True, check=True).stdout
+  tar = subprocess.run(['git', 'archive', MOC, 'server', 'client/src', 'cong_cu/gia_lap', 'package.json', 'HOP_DONG_API_KH.md', 'viec'], cwd=GOC, capture_output=True, check=True).stdout
   with tarfile.open(fileobj=io.BytesIO(tar)) as t:
     for m in t.getmembers():
       if not os.path.realpath(os.path.join(tmp, m.name)).startswith(os.path.realpath(tmp) + os.sep):
         sys.exit(f'✗ {m.name}: nằm ngoài thư mục tạm')
     t.extractall(tmp)
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+  os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))   # bài dựng màn thật bằng esbuild
   head = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=GOC, capture_output=True, text=True).stdout.strip()
   dong = [f'KHOA-KH-1 — bản HEAD {head} của từng bài thử chạy trên code GỐC {MOC} (chưa vá), rồi trên code đã vá (HEAD {head})', '']
   so_ca = []
