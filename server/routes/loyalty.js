@@ -20,6 +20,7 @@ const express = require('express');
 const { query } = require('../database');
 const { authenticate, authenticateServiceOrUser, checkPermission } = require('../middleware/auth');
 const { normalizePhone } = require('../utils/helpers');
+const { chanKhoa } = require('../khoa_khach/duLieu');   // KHOA-KH-1: khách đang khoá — chặn việc khách đứng ở quầy
 const { doiQua, dsQua, dsQuaDaDoi, giaoQua } = require('../utils/doiQua');   // DOI-DIEM-1: MỘT hàm đổi quà (phát voucher qua phatVoucher)
 // KH-API-1: số dư / lịch sử điểm + ví voucher dùng chung với /api/kh (cùng câu, cùng cách suy trạng thái).
 const { layDiemKhach, layVoucherKhach } = require('../utils/diemKhach');
@@ -75,6 +76,7 @@ router.post('/redeem', authenticateServiceOrUser, async (req, res) => {
     const rewardId = parseInt(req.body.reward_id, 10);
     if (!phone) return res.status(400).json({ error: 'Thiếu số điện thoại khách', code: 'SDT_KHONG_HOP_LE' });
     if (!Number.isFinite(rewardId)) return res.status(400).json({ error: 'Thiếu quà cần đổi', code: 'QUA_KHONG_CO' });
+    if (await chanKhoa(res, phone)) return;
     tra(res, await doiQua({ phone, rewardId, pin: req.body.pin, canPin: req.user.role !== 'service', maBam: req.body.ma_bam, chiVoucher: true,
       nguoi: req.user.username }));
   } catch (err) {
@@ -100,6 +102,7 @@ router.post('/doi-qua', authenticate, async (req, res) => {
     const b = req.body || {};
     const phone = normalizePhone(b.phone);
     if (!phone) return res.status(400).json({ error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });
+    if (await chanKhoa(res, phone)) return;
     tra(res, await doiQua({ phone, rewardId: parseInt(b.reward_id, 10) || 0, pin: b.pin, canPin: true, maBam: b.ma_bam, nguoi: req.user.username }));
   } catch (err) {
     loiMay(res, err, 'POST /loyalty/doi-qua');
