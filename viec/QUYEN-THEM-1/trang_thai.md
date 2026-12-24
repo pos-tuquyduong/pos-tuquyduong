@@ -714,3 +714,9 @@ Chat POS bàn 52 ghép main 5193260a8 (KHUNG-GIO-2: chỉ đổi `tu_chay/` + `k
 `npm test` trên fce8eb3a8: PASS 246 · FAIL 1 · CẢNH BÁO 2. FAIL duy nhất `cong_cu/thu_NDAPI1.js` — môi trường máy chat (đã biết, xanh ở cổng GitHub), không do việc này.
 Q12 (Phiếu kho + Huỷ đơn giao khách chưa tài khoản): chủ quán chưa trả lời — đề xuất phiếu riêng sau khai trương, không chặn gộp.
 HEAD ĐÃ KIỂM: fce8eb3a8
+
+
+## Chat ghép main lần 2 + HEAD ĐÃ KIỂM: 9e50a7f23 (24.12.2026)
+Main 7b90b33d6 (KHOP-TIEN-2 vừa gộp) — xung đột 1 chỗ ở `kiem_tra_truoc_khi_giao.js`: giữ CẢ hai dòng bài thử (thu_QUYENTHEM1 + thu_KHOPTIEN2).
+`npm test` trên 9e50a7f23: PASS 247 · FAIL 1 (thu_NDAPI1 — môi trường máy chat) · CẢNH BÁO 2.
+HEAD ĐÃ KIỂM: 9e50a7f23
