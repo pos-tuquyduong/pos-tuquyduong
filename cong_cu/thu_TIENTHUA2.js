@@ -327,7 +327,7 @@ async function main() {
       && !J(c4).includes(t4.ma) && c1?.tien_thoi_vao_tk === 40000 && !c1?.tien_thua, J([c4, c1]));
     // T17b: phiên THẬT của đơn 42.501 (phiên tính số tròn 43.000) — màn Cảm ơn ghi "đã nhận" = 42.501 (đơn bấm nút không làm tròn), không 43.000
     const p12 = t12a.id ? await mot('SELECT * FROM pos_phien_thanh_toan WHERE order_id = ?', [t12a.id]) : null;
-    const c12 = p12 ? await manKhach.dungCamOn({ ...p12, order_id: t12a.id }).catch((e) => ({ loi: e.message })) : null;
+    const c12 = p12 && manKhach.dungCamOn ? await manKhach.dungCamOn({ ...p12, order_id: t12a.id }).catch((e) => ({ loi: e.message })) : null;
     k('T17b màn Cảm ơn đơn bấm nút 42.501 (phiên tròn 43.000): số đã nhận 42.501, tiền thừa chờ 37.499', c12?.so_tien === 42501 && c12?.tien_thua === 37499, J(c12));
   } else khong('T11', 'T11c', 'T11d', 'T17', 'T17b');
 
