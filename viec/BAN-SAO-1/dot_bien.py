@@ -53,6 +53,8 @@ DOT_BIEN = [
   ('BV-W1-BO-DEM-KHOA-ON', [('cong_cu/thu_BANSAO1.js', 'return o.so === 1 &&', 'return true &&', 1)], BAI, None, r'✗ W1b '),
   ('BV-W2-BO-DEM-PERMISSIONS', [('cong_cu/thu_BANSAO1.js', '.length === 1;', '.length >= 1;', 1)], BAI, None, r'✗ W2b '),
   ('VS-W3-BIEU-THUC-CU', [('cong_cu/thu_BANSAO1.js', "!/secret|token/i.test(String(y))", "!/secrets\\.|GITHUB_TOKEN|token:/i.test(String(y))", 1)], BAI, None, r'✗ W3b '),
+  # PR #265 (25.12): máy cổng GitHub không có trình duyệt — đưa LỖI CŨ trở lại (mở trình duyệt ngay đầu chay(), kể cả --chi khop / không khớp)
+  ('BV-MO-TRINH-DUYET-NGAY', [(CJ, "  let trinh = null;\n", "  let trinh = await chromium.launch({ proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1,localhost' } });\n", 1)], BAI, None, r'✗ K6d '),
   ('BV-SO-VOI-KHONG-VAO-TRANG', [(CJ, 'if (MOC) T.soVoi(kq, MOC);', 'if (false) T.soVoi(kq, MOC);', 1)], BAI, None, r'✗ K6c '),
   ('BV-DUONG-TUONG-DOI', [(CJ, "(CO_DUONG.has(ds[i - 1]) ? path.resolve(a) : a)", 'a', 1)], BAI, None, r'✗ A9 '),
   # ── KB: code tiền thật — mỗi mục nghiệm thu N4 một đột biến, đỏ ĐÚNG tình huống ──

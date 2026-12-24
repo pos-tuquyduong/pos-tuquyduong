@@ -82,13 +82,13 @@ function con(ten, tep, args) {
 }
 
 /** PNG chụp từng bước → JPEG nhỏ (chất lượng 55, rộng ≤ 640) nhúng vào trang — nén bằng chính trình duyệt, không thư viện mới. */
-function boNen(trinh) {
+function boNen(moTrinh) {
   let p = null;
   return async (tep) => {
     const b = fs.readFileSync(tep);
     const rong = Math.min(b.readUInt32BE(16), 640);
     const cao = Math.max(1, Math.round((b.readUInt32BE(20) * rong) / b.readUInt32BE(16)));
-    p = p || (await trinh.newPage());
+    p = p || (await (await moTrinh()).newPage());
     await p.setViewportSize({ width: rong, height: cao });
     await p.setContent(`<body style="margin:0"><img style="display:block;width:${rong}px;height:${cao}px" src="data:image/png;base64,${b.toString('base64')}">`);
     await p.locator('img').evaluate((i) => i.decode());
@@ -97,9 +97,10 @@ function boNen(trinh) {
 }
 
 /** Kịch bản trình duyệt kich_ban/NN_*.js trên bản sao dựng trong tiến trình này. */
-async function chayKichBan(trinh) {
+async function chayKichBan(moTrinh) {
   const tep = fs.readdirSync(path.join(__dirname, 'kich_ban')).filter((f) => /^\d+_.+\.js$/.test(f) && coChi(f)).sort();
   if (!tep.length) return [];
+  const trinh = await moTrinh();
   const { dungBanSao, moBo } = require('./dung.js');
   const ban = await dungBanSao();
   const muc = [];
@@ -147,10 +148,13 @@ async function chay() {
       .then((r) => T.docKhop(r.ra, { id: 'khop:500', nhom: 'khop', ten: `Khớp tiền — 500 đơn ngẫu nhiên, hạt ${HAT + 1}` })),
   ].filter(Boolean);
   const { chromium } = require('playwright');
-  const trinh = await chromium.launch({ proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1,localhost' } });
+  // Mở trình duyệt khi CẦN (kịch bản trình duyệt, nén ảnh vào trang): --chi khop / mot_ngay và lượt không tình huống nào khớp chạy được ở máy
+  // không có trình duyệt Playwright (máy chạy cổng của GitHub — PR #265, 25.12). Nạp playwright vẫn ở đây: không cần trình duyệt.
+  let trinh = null;
+  const moTrinh = async () => trinh || (trinh = await chromium.launch({ proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1,localhost' } }));
   const muc = [];
   try {
-    muc.push(...(await chayKichBan(trinh)));
+    muc.push(...(await chayKichBan(moTrinh)));
     for (const m of await Promise.all(khop)) { viet(`  ${T.laDo(m) ? '✗' : '✓'} ${m.id} · ${m.tong || 'không có dòng tổng'}`); muc.push(m); }
     if (coChi('tu_thu')) {   // sau cùng: tự thử mở trình duyệt riêng — không tranh máy với kịch bản bên trên
       await con('tu_thu', 'cong_cu/tu_thu/chay.js', ['--ra', path.join(RA, 'tu_thu')]);
@@ -162,14 +166,14 @@ async function chay() {
     const kq = { luc: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19), giay: Math.round((Date.now() - t0) / 1000), che_do: DAY_DU ? 'day_du' : 'nhanh', hat: HAT, muc };
     T.kiemBangChung(kq);
     if (MOC) T.soVoi(kq, MOC);
-    await T.vietTrang(RA, kq, boNen(trinh));
+    await T.vietTrang(RA, kq, boNen(moTrinh));
     const d = T.demDo(kq);
     viet(T.tomTat(kq));
     viet(`Tổng duyệt: ${path.join(RA, 'tong_duyet.html')}`);
     viet(`Bản sao: ${d.tinhHuong} tình huống · ${d.mucDo} đỏ · ${kq.giay} s · ${d.mucDo ? 'KHÔNG ĐẠT' : 'ĐẠT'}`);
     return d.mucDo ? 1 : 0;
   } finally {
-    await trinh.close();
+    if (trinh) await trinh.close();
   }
 }
 

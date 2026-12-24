@@ -184,12 +184,14 @@ function anToan() {
     k('A7 --so-voi không đọc được → thoát 3 "TỪ CHỐI" ngay, không dựng gì', r7.status === 3 && /TỪ CHỐI.*--so-voi/.test(r7.stdout) && !fs.existsSync(path.join(tam, 'ra7')),
       `thoát ${r7.status} · ${r7.stdout}${r7.stderr}`.slice(0, 300));
     fs.writeFileSync(path.join(tam, 'moc.json'), '{"muc":[]}');
-    const r8 = nut([CH, '--chi', 'khong_co', '--ra', path.join(tam, 'ra8'), '--so-voi', path.join(tam, 'moc.json')], { han: 120000 });
+    // A8 / A9: lượt không tình huống nào khớp không cần trình duyệt — chạy với thư mục trình duyệt RỖNG (máy cổng GitHub không có trình duyệt)
+    const r8 = nut([CH, '--chi', 'khong_co', '--ra', path.join(tam, 'ra8'), '--so-voi', path.join(tam, 'moc.json')],
+      { han: 120000, env: { PLAYWRIGHT_BROWSERS_PATH: khongTrinhDuyet(tam) } });
     k('A8 (K5) --so-voi hợp lệ, ngoài --ra → qua kiểm đầu (dừng ở "không có tình huống nào khớp", không TỪ CHỐI)', r8.status === 2
       && /không có tình huống nào khớp/.test(r8.stdout) && !/TỪ CHỐI/.test(r8.stdout), `thoát ${r8.status} · ${r8.stdout}${r8.stderr}`.slice(0, 300));
     // soát vòng 2: đứng NGOÀI gốc kho, đường dẫn tương đối — tiến trình trong (cwd gốc kho) phải nhận đường đã đổi tuyệt đối
     fs.writeFileSync(path.join(tam, 'moc9.json'), '{"muc":[]}');
-    const r9 = nut([CH, '--chi', 'khong_co', '--ra', 'ra9_bansao', '--so-voi', 'moc9.json'], { han: 120000, cwd: tam });
+    const r9 = nut([CH, '--chi', 'khong_co', '--ra', 'ra9_bansao', '--so-voi', 'moc9.json'], { han: 120000, cwd: tam, env: { PLAYWRIGHT_BROWSERS_PATH: khongTrinhDuyet(tam) } });
     const lacKho = fs.existsSync(path.join(GOC, 'ra9_bansao'));
     if (lacKho && fs.existsSync(path.join(GOC, 'ra9_bansao', '.tu_thu_bao_cao'))) fs.rmSync(path.join(GOC, 'ra9_bansao'), { recursive: true, force: true });   // dọn nếu bản lỗi tạo trong kho
     k('A9 (K5) đứng ngoài gốc kho, --so-voi / --ra tương đối → theo chỗ đứng: không TỪ CHỐI, thư mục kết quả ở chỗ đứng, không tạo trong kho',
@@ -201,6 +203,9 @@ function anToan() {
 // ── [K6] khoá trong lệnh chạy thật: tiến trình chính VÀ tiến trình con của chay.js chạy dưới khoa.js ─────────────────────
 // Soát vòng 1: các ca [K] chỉ thử tiến trình bài này tự mở bằng --require; gỡ đoạn chay.js tự gọi lại qua khoá, hay gỡ --require trong con(),
 // thì không ca nào đỏ. Dò bằng tệp nạp sẵn (NODE_OPTIONS — tiến trình con thừa hưởng): mỗi tiến trình ghi lúc thoát "đã có khoá chưa, chạy tệp nào".
+/** Thư mục trình duyệt Playwright RỖNG trong thư mục tạm của ca — tiến trình nào mở trình duyệt thì ném "Executable doesn't exist". */
+const khongTrinhDuyet = (tam) => { const d = path.join(tam, 'khong_trinh_duyet'); fs.mkdirSync(d, { recursive: true }); return d; };
+
 function khoaLenhThat() {
   muc('[K6] khoá trong lệnh chạy thật (cong_cu/ban_sao/chay.js --chi khop)');
   const tam = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_bansao_khoa_'));
@@ -212,8 +217,9 @@ process.on('exit', () => { try { fs.appendFileSync(${JSON.stringify(ghi)}, JSON.
   than: Object.keys(require.cache).some((f) => f.endsWith(${JSON.stringify(path.join('playwright', 'index.js'))})) }) + '\\n'); } catch {} });\n`);
     // "thân" = tiến trình đã nạp playwright (chỉ thân chay() mở trình duyệt; vỏ ngoài tự gọi lại thì thoát trước khi tới đó)
     fs.writeFileSync(path.join(tam, 'moc.json'), '{"muc":[]}');   // cùng lượt chạy: --so-voi hợp lệ phải đi tới trang (K6c — soát vòng 2)
+    // Không có trình duyệt Playwright (thư mục trình duyệt RỖNG — như máy chạy cổng GitHub, PR #265): --chi khop vẫn phải chạy tới trang (K6d)
     const r = nut([path.join(BS, 'chay.js'), '--chi', 'khop', '--ra', path.join(tam, 'ra'), '--so-voi', path.join(tam, 'moc.json')],
-      { han: 300000, env: { NODE_OPTIONS: `--require ${doTham}` } });
+      { han: 300000, env: { NODE_OPTIONS: `--require ${doTham}`, PLAYWRIGHT_BROWSERS_PATH: khongTrinhDuyet(tam) } });
     const ds = docTep(ghi).split('\n').filter(Boolean).map((d) => JSON.parse(d));
     const chinh = ds.filter((d) => d.than);
     const con = ds.filter((d) => d.tep.endsWith(path.join('khop', 'chay.js')));
@@ -224,6 +230,8 @@ process.on('exit', () => { try { fs.appendFileSync(${JSON.stringify(ghi)}, JSON.
     try { kqJson = JSON.parse(docTep(path.join(tam, 'ra', 'ket_qua.json'))); } catch { /* không có trang → ca đỏ */ }
     k('K6c --so-voi hợp lệ đi tới trang: ket_qua.json có co_moc, câu đầu trang nói "ĐỎ MỚI"', kqJson.co_moc === true && /ĐỎ MỚI/.test(docTep(path.join(tam, 'ra', 'tong_duyet.html'))),
       `co_moc ${kqJson.co_moc} · ${ct}`.slice(0, 300));
+    k('K6d (K5) không có trình duyệt Playwright: --chi khop không mở trình duyệt, chạy tới trang (thoát 0/1, không SẬP)',
+      (r.status === 0 || r.status === 1) && !/browserType\.launch|SẬP/.test(r.stdout || '') && fs.existsSync(path.join(tam, 'ra', 'tong_duyet.html')), ct.slice(0, 300));
   } finally { fs.rmSync(tam, { recursive: true, force: true }); }
 }
 
