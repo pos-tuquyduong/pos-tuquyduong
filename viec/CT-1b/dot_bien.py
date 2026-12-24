@@ -20,14 +20,16 @@ KM, BK, XT, NK = 'server/kho/mon.js', 'server/routes/backup.js', 'server/utils/x
 HD = 'HOP_DONG_API_KH.md'
 B = 'thu_CT1b.js'
 
-GIAM = 'const giam = (g) => Math.round((g * (100 - ct.giam_pt)) / 100);'
+GIAM = 'const giam = (g) => g - giamPhanTram(g, ct.giam_pt);'   # chat ghép 25.12: C1 làm tròn SỐ GIẢM (SUA-TIEN-1)
+GH, DTH = 'server/utils/giaHang.js', 'server/utils/diemThat.js'
 HOP_LE = 'const hopLe = (d) => !d.khong_vao_ct && d.unit_price > 0 && d.gia_goc <= toiDa'
 DIEU_KIEN_LUOT = 'WHERE ? IS NULL OR ? = 1 OR ${chuongTrinh.SQL_LUOT} < ?`'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
   # ── phép tính giá chương trình (utils/uuDai.js tinhChuongTrinh) ──
-  ('VS-CT-LAM-TRON-XUONG', [(UD, GIAM, 'const giam = (g) => Math.floor((g * (100 - ct.giam_pt)) / 100);', 1)], r'✗ A6 ', B),   # 6.172,5 → 6.172
+  ('VS-CT-LAM-TRON-XUONG', [(UD, GIAM, 'const giam = (g) => g - Math.floor((g * ct.giam_pt) / 100);', 1)], r'✗ A6 ', B),   # số giảm 6.172,5 → 6.172 (C1: 6.173)
+  ('VS-CT-GHEP-LAM-TRON-GIA-SAU-GIAM', [(UD, GIAM, 'const giam = (g) => Math.round((g * (100 - ct.giam_pt)) / 100);', 1)], r'✗ A6 ', B),   # công thức CŨ của CT-1b (làm tròn giá) → 6.173
   ('VS-CT-MIEN-BO-TOI-DA', [(UD, 'gia[i] = Math.max(0, d.unit_price - toiDa);', 'gia[i] = 0;', 1)], r'✗ B10 ', B),   # cỡ lớn vượt tối đa: phần vượt không thu
   ('VS-CT-TOPPING-NGOAI-TOI-DA', [(UD, 'const tong = d.unit_price * d.quantity, con = phu.get(d.cha), tru = Math.min(con, tong);',
     'const tong = d.unit_price * d.quantity, con = Infinity, tru = tong;', 1)], r'✗ B4 ', B),   # topping miễn trọn, vượt tối đa
@@ -82,8 +84,10 @@ DOT_BIEN = [
   ('VS-CT-DOI-SOAT-TINH-DON-HUY', [(DS, "JOIN pos_orders o ON o.id = d.order_id WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?",
     "JOIN pos_orders o ON o.id = d.order_id WHERE DATE(o.created_at) BETWEEN ? AND ?", 1)], r'✗ H1 ', B),
   # ── tiền đã trả từng dòng (hoàn / đền / điểm thật) ──
-  ('BV-CT-DA-TRA-GIA-GOC', [(TD, 'const giaDongDaTra = (d) => Number(d.flash_unit_price || d.tier_unit_price || (d.gia_ct ?? d.unit_price) || 0);',
-    'const giaDongDaTra = (d) => Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0);', 1)], r'✗ G1 ', B),
+  ('BV-CT-DA-TRA-GIA-GOC', [(TD, '  const gia = dong.map(tienDong);',
+    '  const gia = dong.map((d) => Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity));', 1)], r'✗ G1 ', B),
+  ('BV-CT-GHEP-DIEM-BO-GIA-CT', [(DTH, '  const gia = dongDon.map(tienDong);',
+    '  const gia = dongDon.map((d) => Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity));', 1)], r'✗ G9 ', B),
   # ── công tắc món ở Kho ──
   ('BV-KHO-BO-GHI-KHONG-VAO-CT', [(KM, "  if ('khong_vao_ct' in b) doi.khong_vao_ct =", "  if (false) doi.khong_vao_ct =", 1)], r'✗ K1 ', B),
   ('VS-KHO-KHONG-VAO-CT-NHAN-LA', [(KM, '[0, 1, true, false].includes(b.khong_vao_ct) ? Number(b.khong_vao_ct) : null;', 'Number(b.khong_vao_ct) ? 1 : 0;', 1)], r'✗ K1 ', B),
@@ -110,7 +114,7 @@ DOT_BIEN = [
   ('VS-CT-NAM-HOC-LECH-THANG', [(CT, "`nh${thang >= 9 ? nam : nam - 1}`", "`nh${thang >= 8 ? nam : nam - 1}`", 1)], r'✗ P7 ', B),
   ('BV-CT-BO-TAT-DOT', [(O, "(ct ? null : dotMon.get(Number(it.product_id)) || null)", "(dotMon.get(Number(it.product_id)) || null)", 1)], r'✗ P8 ', B),
   ('VS-CT-HOAN-TRA-LUOT', [(CT, "AND o.status <> 'cancelled')", "AND o.status NOT IN ('cancelled', 'refunded'))", 1)], r'✗ P9 ', B),
-  ('BV-CT-GIA-DONG-BO-GIA-CT', [(TD, '(d.gia_ct ?? d.unit_price) || 0);', 'd.unit_price || 0);', 1)], r'✗ P10 ', B),
+  ('BV-CT-GIA-DONG-BO-GIA-CT', [(GH, '(d.gia_ct ?? d.unit_price) || 0);', 'd.unit_price || 0);', 1)], r'✗ G9 ', B),
   ('VS-CT-SDT-THO', [(CT, "  const sdt = normalizePhone(body.customer_phone) || null;", "  const sdt = String(body.customer_phone || '').trim() || null;", 1)], r'✗ P12 ', B),
   ('BV-CT-MA-BILL-CO-DIEM', [(O, 'const ctKhongDiem = !!ct && !ct.tich_diem;', 'const ctKhongDiem = false;', 1)], r'✗ P13 ', B),
   ('BV-102-BO-GOP-PT', [('server/nang_cap/102_chuong_trinh_don.js', "SET giam_pt = CASE WHEN giam_con_lai_pt > 0 THEN giam_con_lai_pt ELSE giam_ca_don_pt END,", "SET giam_pt = giam_ca_don_pt,", 1)], r'✗ P14 ', B),
@@ -142,6 +146,10 @@ DOT_BIEN = [
   ('VS-CT-LUOT-BO-CHUONG-TRINH', [(CT, 'WHERE d.chuong_trinh_id = ? AND', 'WHERE (d.chuong_trinh_id = ? OR 1) AND', 1)], r'✗ E8 ', B),   # X21
   ('VS-CT-LUOT-PHIEN-BO-ID', [(CT, "AND json_extract(p.ct_chup, '$.id') = ?", "AND (json_extract(p.ct_chup, '$.id') = ? OR 1)", 1)], r'✗ E10 ', B),   # X23
   ('VS-CT-LUOT-PHIEN-BO-KY', [(CT, "AND json_extract(p.ct_chup, '$.ky') = ?", "AND (json_extract(p.ct_chup, '$.ky') = ? OR 1)", 1)], r'✗ E10 ', B),   # X24
+  # — chỗ ghép main 196cf8a2f (chat 25.12, LUAT §9.6): (c) App xem đơn chương trình — don_gia GỐC, giảm chương trình nằm trong `giam`
+  ('VS-CT-GHEP-APP-DON-GIA-SAU-GIAM', [('server/utils/donApp.js', 'oi.quantity, oi.unit_price, oi.total_price, oi.notes,', 'oi.quantity, oi.unit_price, oi.gia_ct, oi.total_price, oi.notes,', 1),
+    ('server/utils/donApp.js', '      don_gia: d.unit_price, thanh_tien: d.total_price, ghi_chu: d.notes,', '      don_gia: d.gia_ct ?? d.unit_price, thanh_tien: (d.gia_ct ?? d.unit_price) * d.quantity, ghi_chu: d.notes,', 1)], r'✗ M4 ', B),
+  ('VS-CT-GHEP-APP-GIAM-BO-CT', [('server/utils/donApp.js', '    giam: coTien ? tinhGiam(o).tong : null,', '    giam: coTien ? tinhGiam(o).tong - tinhGiam(o).giamCt : null,', 1)], r'✗ M4 ', B),
   # — chat soát thay (soát lần cuối lỗi 4): sổ lượt qua sao lưu → khôi phục máy trống (thu_CT1b_khoiphuc.js)
   ('BV-CT-SAOLUU-BO-SO-LUOT', [('server/routes/backup.js', "  { name: 'pos_don_ct', label:", "  // { name: 'pos_don_ct', label:", 1)], r'✗ K2 ', 'thu_CT1b_khoiphuc.js'),
   ('BV-CT-TRONG-TAI-GIA-GOC', [(BB, "${so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price, 0)", "i.unit_price, 0)", 1)], r'✗ D7 ', B),   # vòng 2: ca chạy thật

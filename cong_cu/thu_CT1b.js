@@ -900,6 +900,16 @@ async function main() {
     const o2m = o2 ? { ...o2, discount_code: 'CTMONX', discount: Number(o2.discount) + 3000, total: Number(o2.total) - 3000 } : null;
     const t2m = o2m ? (await tienDaTra.tienDaTraTheoDong(db, o2m, true)).map((d) => d.da_tra) : [];
     k('G2 (K4) đơn HSG giả có mã 3.000 theo món: tiền đã trả [0, 9.500] (giam_ct không bị trừ lần hai)', J(t2m) === '[0,9500]', J(t2m));
+    // G9 (chỗ ghép main 25.12 — LUAT §9.6 (a)): MỘT hàm giá dòng giaHang.tienDong có gia_ct cho CẢ tiền đã trả (hoàn / đền) lẫn tiền tính điểm. Đơn HSG A miễn
+    // (gia_ct 0) + B 12.500, tiền hàng 12.500. Số tay: tienDong [0, 12.500]; điểm khi chỉ B bật = 12.500 (cả phần B), chỉ A bật = 0 (món miễn không điểm).
+    // Hàm chung quên gia_ct (giá gốc 30.000 / 25.000) → chỉ B bật = 12.500 × 25.000 / 55.000 = 5.681.
+    const { tienDong } = require(path.join(MAY_CHU, 'utils', 'giaHang.js'));
+    const { tienHangDiem } = require(path.join(MAY_CHU, 'utils', 'diemThat.js'));
+    const d2 = o2 ? await db.query('SELECT * FROM pos_order_items WHERE order_id = ? ORDER BY id', [o2.id]) : [];
+    const bat = (heSo) => d2.map((d, i) => ({ ...d, tich_diem: heSo[i] }));
+    const g9 = [J(d2.map(tienDong)), o2 ? tienHangDiem(bat([0, 1]), Number(o2.total)) : null, o2 ? tienHangDiem(bat([1, 0]), Number(o2.total)) : null];
+    k('G9 (chỗ ghép) dòng chương trình qua giaHang.tienDong: [0, 12.500]; tiền tính điểm chỉ B bật 12.500, chỉ A (miễn) bật 0; tiền đã trả [0, 12.500] (G1)',
+      g9[0] === '[0,12500]' && g9[1] === 12500 && g9[2] === 0 && J(t2) === '[0,12500]', J(g9));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
