@@ -315,8 +315,8 @@ async function main() {
   const d1 = await ky();
   const ket = await so(`SELECT COALESCE(SUM(cash_received - change_amount), 0) AS n FROM pos_orders WHERE payment_method = 'cash' AND DATE(created_at) = ?`, [NGAY]);
   k('T7 két hôm nay (Đối soát tien_mat.ban) = Σ(khách đưa − trả lại) của mọi đơn tiền mặt', !d1.loi && d1.tien_mat?.ban === ket, J([d1.loi, d1.tien_mat?.ban, ket]));
-  k('T7b khối tien_thoi: vào ví 40.000 + 50.000 + 47.499 = 137.499; chờ 40.000 + 37.499 + 40.000 = 117.499; đã nhận 0; hết hạn 0',
-    J(d1.tien_thoi) === J({ vao_vi: 137499, cho: 117499, da_nhan: 0, het_han: 0 }), J(d1.tien_thoi));
+  k('T7b khối tien_thoi: vào ví 40.000 + 50.000 + 47.499 = 137.499; chờ 40.000 + 37.499 + 40.000 = 117.499; đã nhận 0; hết hạn 0; đã đóng 0',
+    J(d1.tien_thoi) === J({ vao_vi: 137499, cho: 117499, da_nhan: 0, het_han: 0, da_dong: 0 }), J(d1.tien_thoi));
 
   // ── [E] Nhập mã trong App — 7 ngày, một lần, đua ──
   muc('[E] Nhập mã: hạn 7 ngày đúng giây, một lần, chặn đua trong câu ghi');
@@ -424,7 +424,7 @@ async function main() {
   // T18: lịch sử ví App (GET /api/kh/vi) nói "tiền trả lại" cho dòng của đơn bấm nút — người có TK (a7) lẫn người nhập mã (n6); có dòng thu hồi đơn thử
   const vi = async (kh) => ((await goi('GET', '/kh/vi', undefined, kh.tk)).data || []).map((d) => [d.so_tien, d.ghi_chu]);
   const vi7 = await vi(a7), vi6 = await vi(n6);
-  const dungChu = (ds) => ds.length === 2 && ds.some(([s, c]) => s === 40000 && /^Tiền trả lại đơn #\d+$/.test(c)) && ds.some(([s, c]) => s === -40000 && c === 'Thu hồi tiền trả lại đơn thử');
+  const dungChu = (ds) => ds.length === 2 && ds.some(([s, c]) => s === 40000 && /^Tiền trả lại đơn #HD\d+$/.test(c)) && ds.some(([s, c]) => s === -40000 && c === 'Thu hồi tiền trả lại đơn thử');
   k('T18 GET /kh/vi: "Tiền trả lại đơn #<số bill>" +40.000 và "Thu hồi tiền trả lại đơn thử" −40.000 (khách TK và người nhập mã)', dungChu(vi7) && dungChu(vi6), J([vi7, vi6]));
   const g5 = await ban(60000, { dua: 100000, giu: true });
   const h5 = g5.id ? await goi('POST', '/pos/hoan', { order_id: g5.id, so_tien: 100000, cach: 'tien_mat', ly_do: 'Khách trả lại', ma_gui: 'tt2-' + ngauNhien(), pin: PIN }, tk.owner)
