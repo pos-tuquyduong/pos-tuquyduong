@@ -36,6 +36,9 @@ thấy điểm dự kiến và vài món ăn kèm gợi ý; trả xong (khách l
 ## Phạm vi
 - viec/MANKHACH-3/**
 - ban_mau_pos/**
+- ban_mau_pos/DAC_TA.md
+- ban_mau_pos/ban_mau_pos.html
+- ban_mau_pos/thu/thu_mankhach.js
 - server/utils/manKhach.js
 - server/routes/**  (chỉ đường màn khách / cài đặt màn khách)
 - client/src/pages/ManKhach/**
@@ -46,7 +49,7 @@ thấy điểm dự kiến và vài món ăn kèm gợi ý; trả xong (khách l
 - client/dist/**
 - cong_cu/thu_MANKHACH*.js
 - cong_cu/thu_QUET2b.js  (C1 — chỉ T13a, T13b theo LUAT §6.8)
-- cong_cu/thu_QUET2.js  (C4 — chỉ T1b theo LUAT §6.8)
+- cong_cu/thu_QUET2.js  (C4 — T1b; C7 — T5, T6, T6a theo LUAT §6.8)
 - cong_cu/tu_thu/kich_ban/09_man_khach.js
 - kiem_tra_truoc_khi_giao.js  (CHỈ THÊM đăng ký bài mới)
 
@@ -96,3 +99,10 @@ Nguyên văn 20:48: "MK3: C2 a (Tôi thấy mã QR lúc cuối là quét để n
 Nguyên văn chủ quán 24.12 08:11 (trả lời khối chat gửi 07:58): "1. Không có qr nào chờ … 7. Đồng ý cho lùi nhánh … Các ý còn lại đồng ý hết". (khối: "MK3: C5 B")
 - **C5 = B:** giữ bản hiện tại — số điểm hiện CHÍNH XÁC khi máy chắc; khách / ví mẹ còn quà chào mừng → không hiện số ở bước chọn món; màn cảm ơn hiện số đã cộng thật.
   Không đụng `orders.js`. Phần "điểm theo cách trả" để phiếu riêng sau Tết. Máy làm tiếp: soát vòng 2, soát bảo mật, cổng, báo cáo.
+
+## Chat trả lời C6, C7 — 24.12.2026
+- **C6:** đã thêm đúng 3 tên file bản mẫu vào Phạm vi (`ban_mau_pos/DAC_TA.md`, `ban_mau_pos/ban_mau_pos.html`, `ban_mau_pos/thu/thu_mankhach.js`).
+  Bản mẫu màn khách là bản chủ quán đã duyệt qua demo bản 5 (23.12) — sửa đúng phần đó.
+- **C7 = A:** sửa 3 ca T5 / T6 / T6a của `cong_cu/thu_QUET2.js` theo hành vi HIỆN TẠI (luật voucher đã đổi ở VOUCHER-3, chủ quán duyệt), KHÔNG đổi mã máy chủ.
+  Theo LUAT §6.9: chạy bản GỐC bài trên code mới — đỏ → đây là bài sửa thường (§6.8), ghi `SỐ CA`, không ghi vào `## Bài thử cũ sửa`. Ghi Phát hiện:
+  `thu_QUET2.js` chưa được đăng ký trong `npm test` (vì vậy 3 ca lỗi thời không ai thấy) — đề xuất đăng ký ở việc sau, không làm trong phiếu này.
