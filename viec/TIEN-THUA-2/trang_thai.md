@@ -212,6 +212,104 @@ BÀI HỌC:
   Phát hiện; tờ dự phòng BanHangMoi thiếu dòng khách để lại → Phát hiện (máy không tự tính tiền ở quầy); ba vị từ đọc trần → Phát hiện (đề xuất
   GET /settings trả số đã chuẩn hoá); vế OR phòng thủ ở `tt_dong` / `status='completed'` → giữ (phòng thủ, không đường nào tới hôm nay).
 
+## Soát độc lập — vòng 3, vòng cuối (`/ra-soat`, agent độc lập, chép nguyên văn)
+**Tóm tắt:** Bản soát vòng 3 KHÔNG ĐẠT. Phần code tiền chạy đúng: mình đọc lại thì cả 7 lỗi vòng 2 trong phạm vi đã sửa đúng, chạy lại bài thử được 61 đạt trên HEAD, 10 đạt · 51 hỏng trên gốc, 4 đột biến mới đều BẮT, và `client/dist` khớp src. Còn **1 lỗi xếp NẶNG**: khoá mới A10 (vá lỗi NẶNG vòng 2, PIN sai làm mất cờ) **vẫn xanh khi gỡ cờ ở 4 chỗ khác của cùng đường tiền**, trong đó có đúng chỗ đọc cờ sau khi nhập lại PIN. Code hôm nay vẫn đúng; muốn sửa thì chỉ cần thêm khoá (ca thử + đột biến), không đổi hành vi tiền. Theo tiền lệ vòng 2 (lỗi 2 cũng là "code đúng, thiếu khoá" trên đường tiền và được xếp NẶNG), LUAT §6.5 bảo dừng hỏi chủ quán. Phiên chính / chủ quán quyết. Ngoài ra có 5 lỗi NHẸ.
+
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+ 1. cong_cu/thu_TIENTHUA2.js:100-104 (A10), đo trên client/src/pages/BanHang/BanHangMoi.jsx — K3 (xanh oan) — NẶNG (đường tiền vào ví khách; tiền lệ vòng 2)
+    - A10 chỉ lọc dòng có chữ `hoiPinMoi(` rồi hỏi dòng đó có chữ "giuTienThoi" không. Nó không phủ:
+      · chỗ ĐỌC cờ khi nhập PIN xong: dòng 449, `chayPhien({ …, giuTienThoi: hoiPin.giuTienThoi === true, … })`
+      · đường thu không cần PIN: dòng 443, `chayPhien({ cach, khachDua, giuTienThoi })`
+      · thân lệnh chốt gửi máy chủ: dòng 416, `...(giuTienThoi ? { giu_tien_thoi: true } : {})`
+      · cũng không bắt `giuTienThoi: false` (vì có chữ là qua).
+    - Mình chạy thử phép A10 trên 5 bản đột biến (/tmp/claude-0/s/263882703689/scratchpad/soat3/a10.js; đối chứng XANH):
+      · bỏ cờ ở 449 → XANH
+      · bỏ cờ ở 443 → XANH
+      · bỏ giu_tien_thoi ở 416 → XANH
+      · đổi 431 thành `giuTienThoi: false` → XANH
+      · chỉ khi bỏ hẳn cờ ở 431 (đột biến VS-PIN-CO) → ĐỎ.
+    - Không ca nào khác đọc BanHangMoi / ThuTien. Đột biến ở 449 đưa ĐÚNG lỗi NẶNG vòng 2 trở lại: khách gõ sai PIN rồi gõ lại đúng → đơn chốt thành thu thường → khách mất X. Tên ca nói "chỗ nào cũng giữ cờ" nhưng máy chỉ kiểm "có chữ".
+    - Cách gọn để sửa:
+      · Đưa lệnh chốt + phần giữ cờ vào một hàm thuần trong tinh.js (vd hoiPinMoi tự mang giuTienThoi từ `truoc` như đang làm với `tay`; một hàm dựng thân chốt) rồi thử bằng node. Hoặc siết A10: mọi lời gọi `chayPhien(` phải truyền cờ không phải literal false, thân chốt phải có giu_tien_thoi.
+      · Thêm đột biến cho 449, 443, 416.
+      · Nguyên tắc vòng 2 gợi ý (chưa làm): trong hoanTat, nếu `anh.giuTienThoi && !(dong.tien_thoi > 0)` thì báo nhân viên — cờ mất phải thành LỖI, không lặng lẽ thành luồng thường.
+ 2. viec/TIEN-THUA-2/trang_thai.md:292 và :307 (Phát hiện) — K1 — NHẸ
+    - Máy viết "in lại bill sau khi đã nhận / hết hạn / đã đóng: dòng tiền trả lại vẫn in như lần đầu". Sai so với code:
+      · client/src/utils/hoaDon.js:293 chỉ in dòng `tien_thoi` khi trang_thai 'cho' VÀ `ma_nhan_diem.tien_thoi > 0`.
+      · máy chủ server/routes/hoaDon.js:99 chỉ trả số đó khi 'cho' + completed + còn hạn.
+    - Thực tế tờ in lại sau khi đã nhận / hết hạn / huỷ KHÔNG có dòng nào về X, chỉ còn "Khách đưa 100.000 · Trả lại 0đ" mà không giải thích. Sửa câu Phát hiện cho đúng; chủ quán muốn có dòng trạng thái thì mở việc sau.
+ 3. client/src/pages/ManKhach/ManThu.jsx:95 + server/utils/manKhach.js (dungCamOn gộp tiền trả lại vào `tien_thua`) — K4 (chữ người thấy) — NHẸ
+    - Màn khách của khách lẻ sẽ hiện "Tiền thừa 40.000đ — nhập mã…". Bổ sung 12:55 bắt MỌI chữ ở màn khách dùng "tiền trả lại".
+    - Câu hỏi C2 chỉ nhắc phần "đã vào tài khoản" (khách có TK), không nhắc chữ cho khách lẻ → ghi thêm vào C2 để làm cùng lúc sửa ManThu.
+ 4. viec/TIEN-THUA-2/trang_thai.md — LUAT §6.3 — NHẸ
+    - Chưa ghi kết quả `npm test`, `--day-du`, `node tu_chay/cong.js chay` (grep "cong.js" / "day-du" chỉ thấy câu của người soát).
+    - Có thể đang chạy song song; phải ghi trước khi báo xong.
+ 5. kiem_tra_truoc_khi_giao.js:525-528 (phép mới) — K3 nhẹ / E11 — NHẸ
+    - Phép chỉ kiểm mẫu ĐÚNG có mặt, không kiểm mẫu nguy hiểm biến mất (cùng kiểu phép tiền thừa ngay trên).
+    - Mình cài thêm một `ghiVi` tiền trả lại thứ hai ngoài cổng → phép vẫn xanh (/tmp/claude-0/s/263882703689/scratchpad/soat3/phep.js). Bài thử T6c thì bắt được đường này.
+    - Được phép THÊM phép (K8); ghi giới hạn này trong chú thích là đủ.
+NGHI NGỜ:
+ - server/utils/giuCho.js:230 (danh sách MA_KHONG_KHOA) + ca T3c: giữ phiên "chốt lại được" sau khi máy chủ từ chối giữ tiền trả lại.
+   · Nhưng quầy luôn huỷ phiên khi chốt hỏng (tinh.js:573, xuLyThuHong → huy), nên không luồng thật nào dùng tới.
+   · Thừa độ phức tạp (5 mã + 1 ca), không sai tiền. Mục "đơn giản" — có thể bỏ ở việc sau.
+ - client/src/pages/Orders.jsx:664 (Lịch sử đơn, ngoài Phạm vi): "Tiền mặt" = cash_amount + lam_tron.
+   · Đơn bấm nút hiện 60.000 trong khi két nhận 100.000, không chỗ nào ghi 40.000 khách để lại.
+   · Chưa có trong Phát hiện — nên thêm.
+ - Bill khách lẻ có chữ lẫn: dòng "Tiền trả lại +40.000 …" và ô "MÃ NHẬN TIỀN THỪA +40.000đ" (T11c khoá chữ ô này) — cùng một khoản tiền, hai tên.
+   · Lời chủ quán 12:55 chỉ thay chữ "thối", nên mình không xếp là lỗi; nêu để chat hỏi nếu muốn đồng nhất.
+ - CLAUDE.md §9: nút mới trên màn Bán hàng chưa có trong ban_mau_pos/ (bản vẽ đã chốt, ngoài Phạm vi). Chủ quán đã duyệt nút (Q7), Phát hiện đã ghi — chat cập nhật bản mẫu khi gộp.
+ - Xoá đơn khách TK ('vao_vi') hoặc đơn khách lẻ đã nhận: X ở lại ví trong khi đơn và khoản két biến mất. Đúng kế hoạch đã duyệt ("để nguyên như tiền lẻ"), không có ca. Mức tiền tới 200.000đ lớn hơn tiền lẻ làm tròn nhiều — chat có thể hỏi lại.
+NGHIỆM THU:    18/20 mục có bằng chứng · 1 chờ: (14) Q6 màn khách ManThu (C2, chờ MANKHACH-3) · mục thiếu: (18) kết quả LUAT §6.3 ghi vào trang_thai
+   (1) đỏ trên gốc — có, mình chạy lại 10 đạt · 51 hỏng, SỐ CA 61 · (2) vượt trần nút + máy chủ — A4, A6, T3 · (3) mã 7 ngày đúng số — T5
+   (4) ngày 8 hết hạn, của quán — T5b, T5c · (5) nhập 2 lần / đua + changes — T6, T6b, T6c + phép bộ kiểm mới · (6) ví +X một lần — T1b, T2
+   (7) két = khách đưa — T7, T13f · (8) Đối soát khép kín — T7b, T7c · (9) đột biến từng vế chặn máy chủ — có, 39/39; mình chạy lại 4 cái mới: 4 BẮT
+   (10) K5 luồng thường — K5a, K5a2 · (11) máy chủ tự tính — T8 · (12) Q2 không làm tròn — T12, T12b, K5d · (13) Q5 Cài đặt — T16, T16b, T16c
+   (15) điểm 7 ngày — T12c, T12d, T12e, K5c · (16) chữ "tiền trả lại" — A4b, A9, T18 (trừ ManThu, lỗi 3) · (17) soát bảo mật — có, commit 9aee1eff
+   (19) hợp đồng v67 + thư App — có · (20) phép bộ kiểm — có (giới hạn ở lỗi 5)
+CHƯA SOÁT ĐƯỢC:
+ - Chưa chạy: node tu_chay/cong.js chay, `--day-du` đầy đủ, npm test (dặn không chạy chồng), giả lập quầy.
+ - Thao tác thật trên điện thoại: 2 chạm xác nhận, PIN sai → nhập lại → chốt có cờ, in bill. JSX không chạy được trong node; chỉ dist được so bằng cách tự build.
+ - Turso / production; ManThu.jsx (chờ MANKHACH-3); cong_cu/khop/bang_noi.js (C1, ngoài Phạm vi).
+ - Đã kiểm được: build client ra thư mục tạm → index-CEdKutL6.js và index.html giống từng byte với client/dist (cmp không khác).
+BÀI HỌC:
+ - KHOÁ: cờ ý định đổi nghĩa tiền ở giao diện phải được thử trên CẢ chuỗi sinh → giữ → đọc → gửi. Mỗi mắt xích một đột biến. Khoá chỉ soi chỗ sinh mà bỏ chỗ đọc là xanh oan (A10: 4/5 đột biến sống).
+ - NGUYÊN TẮC (K3): ca soi chữ "có tên biến X" không được coi là ca "giữ X". Phải loại literal false và đếm cả chỗ dùng, không chỉ chỗ dựng.
+ - NGUYÊN TẮC (K1): Phát hiện về hành vi in / hiển thị cũng là khẳng định — kèm file:dòng vừa đọc (lỗi 2: câu "vẫn in như lần đầu" ngược với hoaDon.js:293).
+```
+
+**Các mục soát theo thứ tự:**
+
+1. **K3 — bài thử có giá trị không:**
+   - T10d, T13g, T17b, A10 đều đỏ trên gốc.
+   - T10d, T13g: tên khớp phép kiểm; T13g trên gốc đỏ vì nhập mã thất bại, nhưng đột biến VS-HUY-DA-NHAN khoá đúng tính chất.
+   - T17b trên gốc đỏ vì `dungCamOn` chưa xuất (null) — đỏ vì lý do khác, nhưng VS-CAM-ON-SO khoá đúng.
+   - A10 xanh oan — lỗi 1.
+2. **K4 — đường song song:**
+   - grep `hoiPinMoi(` ở BanHangMoi: 5 chỗ (431, 432, 442, 448, 458) đều giữ cờ; dòng 703 chép `{...h}`. Còn 3 chỗ chuyển cờ không có khoá: 416, 443, 449.
+   - Ma trận huỷ/hoàn × trạng thái:
+     · có ca: huỷ (cho / vao_vi / da_nhan), đơn thử (vao_vi / da_nhan), hoàn có duyệt (cho), xoá (cho)
+     · không có ca: huỷ khi 'cho' đã hết hạn, đơn thử khi 'cho', hoàn có duyệt khi vao_vi. Code đọc thấy đúng theo tienDaTra.js:41-48 và orders.js huyPhanTien.
+   - Các chỗ tính hạn mã: tìm thấy conHanMa / hetHanMa ở hoaDon.js, signup-codes.js, nhapMaBill.js — đã đổi đủ sang *MaDon. Còn signup-codes.js:375 /claim cố ý giữ luật cũ.
+3. **K5:**
+   - Cổng PUT `tien_thoi_*`: mình grep mọi lệnh `api.put('/settings')` ở client, không lệnh nào gửi kèm khoá tien_thoi_* trừ thẻ TienThoi → quản lý không bị chặn oan.
+   - Cổng giữ tiền trả lại ở máy chủ chỉ chạy khi có cờ. Các luồng có cờ vẫn qua: ví + tiền mặt, mua gói / thẻ, đơn giao.
+   - Đơn không cờ giữ y cũ (K5a/b/c/d xanh). Không thấy chặn oan.
+4. **K1:** lỗi 2. Chú thích code mới (tienThoi.js, maBill.js, giuCho.js, doiSoat.js:260-262) đã đối chiếu, khớp.
+5. **Đường tiền:**
+   - Máy chủ tự tính X = cash_received − cash_amount; cash_amount đã đối chiếu với tổng (±1đ, chỉ đường POST /orders thẳng).
+   - Ghi đơn + ví + mã trong một giao dịch, mã null thì rollback (T4b).
+   - Nhập mã: cổng `nhap_luc IS NULL` + `'cho' AND status='completed'` + `changes === 1` (nhapMaBill.js:65-83).
+   - Cờ lén trong thân phiên bị ghi đè (giuCho.js:197-201, T9).
+6. **P1:** dist khớp src.
+7. **Nghiệm thu:** 18/20 có bằng chứng, chi tiết ở khối trên.
+8. **Đơn giản:** MA_KHONG_KHOA thừa (mục NGHI NGỜ). TienThoi.jsx chép hằng số + ca A8, cùng chuyện quầy đọc trần ba kiểu, đã có trong Phát hiện; cách gọn là GET /settings trả sẵn số đã chuẩn hoá.
+
+Không sửa file nào trong kho, không commit. File nháp của mình chỉ ở /tmp/claude-0/s/263882703689/scratchpad/soat3/. Không dùng memory (không có ghi chú liên quan).
+
+**Phiên chính sau vòng 3:** còn lỗi 1 xếp NẶNG (thiếu khoá trên đường tiền vào ví — code đúng) → theo LUAT §6.5 KHÔNG làm vòng sửa 4, dừng hỏi chủ quán (Câu hỏi C3). Chỉ sửa câu chữ của chính file này cho đúng (lỗi 2, 3, 4 — không đụng code / bài thử).
+
 ## Soát bảo mật (`/soat-bao-mat`, bước 8b — agent độc lập chỉ đọc, chép nguyên văn)
 Số lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm).
 
@@ -276,7 +374,9 @@ SOÁT BẢO MẬT: ĐẠT — 0 lỗ hổng trước lọc, 0 sau lọc (24.12.2
   Đề xuất (ý nghĩa: tiền trả lại là một phần két, '#tm' = cash_amount + lam_tron + tien_thoi): trong `COT_DON` thêm `tien_thoi: SUY,
   tien_thoi_trang_thai: CHU, tien_thoi_het_han: GIO`; trong `CHOT` thêm `['tien_thoi', SUY], ['tien_thoi_trang_thai', CHU]`. Chỉ cần "đồng ý" + thêm
   `cong_cu/khop/bang_noi.js` vào Phạm vi rồi `/lam-viec TIEN-THUA-2 tiep`.
-- **C2 — ManThu.jsx (Q6):** chờ chat báo MANKHACH-3 đã gộp — máy chủ đã sẵn, quầy khách chưa hiện chữ "đã vào tài khoản".
+- **C2 — ManThu.jsx (Q6):** chờ chat báo MANKHACH-3 đã gộp — máy chủ đã sẵn, quầy khách chưa hiện chữ "đã vào tài khoản". Làm cùng lúc (soát v3
+  lỗi 3): màn khách lẻ hiện tiền trả lại gộp trong `tien_thua` (`manKhach.js dungCamOn`) với chữ "Tiền thừa …" của `ManThu.jsx` — đổi chữ cho đơn bấm
+  nút thành "tiền trả lại" (bổ sung 12:55), vd máy chủ trả thêm cờ / số `tien_thoi_cho` để ManThu chọn chữ.
 
 ## Phát hiện
 - Giả lập quầy (`cong_cu/gia_lap/`, ngoài Phạm vi) không gửi cờ tiền trả lại → không phủ tính năng mới; đề xuất thêm kịch bản ở việc sau.
@@ -289,7 +389,6 @@ SOÁT BẢO MẬT: ĐẠT — 0 lỗ hổng trước lọc, 0 sau lọc (24.12.2
   `xetTienThoi` vẫn trả KHONG_AP ở đường POST /orders (ca A4).
 - `hetHanMaDon`: đơn bấm nút dùng hạn của đơn cho cả điểm (chủ quán 12:55). Nếu chủ quán đặt hạn ngày (1 ngày) NGẮN hơn hạn giờ điểm (vd 48 giờ) thì điểm
   của đơn bấm nút hết sớm hơn đơn thường. Mặc định 7 ngày ≫ 24 giờ nên hôm nay không xảy ra.
-- In lại bill sau khi đã nhận / hết hạn / đã đóng: dòng tiền trả lại vẫn in như lần đầu (không ghi trạng thái mới) — không sai tiền (nhập mã bị chặn đúng).
 - `duyệt hoàn cũ` (`refunds.js`) và `đổi cách trả` (`don-mo-rong.js`) không đi qua đơn bấm nút (đọc code: chỉ đơn số dư / chỉ CK → TM) — không thêm ca.
 - Commit `95c6c213` ghi "29 đột biến" — thật ra 28 lúc đó (nay 35). Không sửa lịch sử.
 - Người gác chặn mọi công cụ memory (CC-LA) — phiên không đọc / ghi được bộ nhớ.
@@ -304,8 +403,10 @@ SOÁT BẢO MẬT: ĐẠT — 0 lỗ hổng trước lọc, 0 sau lọc (24.12.2
   `con_lai`) nên không gặp.
 - (soát bảo mật) Nhân viên đăng nhập bất kỳ có thể nhập "khách đưa" khống để cộng tới trần (50.000đ) vào ví một SĐT — két hụt đúng X và lần ra theo
   người tạo đơn (Đối soát), như rút tiền mặt; chủ quán muốn siết (vd quản lý xác nhận khi X lớn) thì mở việc.
-- (soát v2) In lại bill sau khi đã nhận / hết hạn: `hoaDon.js` ô mã chỉ in khi còn 'cho' + còn hạn — đúng; dòng `tien_thoi` trên tờ in lại vẫn ghi như
-  lần đầu (chỉ chữ, cổng nhận tiền chặn đúng).
+- (sửa theo soát v3 lỗi 2) In lại bill khách lẻ sau khi đã nhận / hết hạn / đã đóng: tờ KHÔNG còn dòng nào về X (`client/src/utils/hoaDon.js:293`
+  chỉ in dòng `tien_thoi` khi trạng thái 'cho' VÀ `ma_nhan_diem.tien_thoi > 0`; máy chủ `server/routes/hoaDon.js:99` chỉ trả số đó khi 'cho' + completed
+  + còn hạn) — chỉ còn "Khách đưa 100.000đ / Trả lại 0đ" không giải thích. Không sai tiền. Chủ quán muốn có dòng trạng thái thì mở việc sau.
+  (Khách có tài khoản: dòng "Tiền trả lại vào ví" vẫn in khi in lại — `hoaDon.js:289`.)
 
 ## Bài thử cũ sửa
 - (không) — `thu_TANGTAY1.js` N5d là bài sửa thường (luật 6.8: đỏ trên gốc PHIEN_BAN 66, xanh trên v67), ghi ở `bang_chung_do.txt`.
