@@ -19,6 +19,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 UD, GH, DS = 'server/utils/uuDai.js', 'server/utils/giaHang.js', 'server/utils/doiSoat.js'
 DA, QC, OR = 'server/utils/donApp.js', 'server/utils/quaChaoMung.js', 'server/routes/orders.js'
 DT, TD = 'server/utils/donThu.js', 'server/utils/tienDaTra.js'
+DTH = 'server/utils/diemThat.js'
 RP, RJ = 'server/routes/reports.js', 'client/src/pages/Reports.jsx'
 TINH, GVQ = 'client/src/pages/BanHang/tinh.js', 'client/src/utils/gioVang.js'
 
@@ -35,6 +36,8 @@ DOT_BIEN = [
   ('VS-P4-TIENDONG', [(GH, 'Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity)',
                        'Number(d.unit_price || 0) * Number(d.quantity)', 1)], r'✗ B3b '),
   ('VS-P4-TIENDONG-GOI-TIENDATRA', [(TD, '  const gia = dong.map(tienDong);', '  const gia = dong.map((d) => Number(d.unit_price) * Number(d.quantity));', 1)], r'✗ B3c '),
+  ('VS-P4-TIENDONG-GOI-DIEM', [(DTH, '  const gia = dongDon.map(tienDong);', '  const gia = dongDon.map((d) => Number(d.unit_price) * Number(d.quantity));', 1)], r'✗ B3d '),
+  ('VS-P4-TIENDONG-GOI-DEN', [(DTH, '  const gia = tienDong;', '  const gia = (d) => Number(d.unit_price) * Number(d.quantity);', 1)], r'✗ B3e '),
   # ── C1 bản xem trước quầy ──
   ('BV-C1-QUAY', [(TINH, 'const gh = h ? g - giamPhanTram(g, h) : g;', 'const gh = h ? Math.round(g * (1 - h / 100)) : g;', 1)], r'✗ A10 '),
   ('BV-C1-QUAY-GV', [(GVQ, 'muc.pt > 0 ? gia - giamPhanTram(gia, muc.pt) :', 'muc.pt > 0 ? Math.round(gia * (1 - muc.pt / 100)) :', 1)], r'✗ A10 '),
