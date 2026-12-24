@@ -499,3 +499,107 @@ BÀI HỌC:
 | nghi ngờ chưa có mục soát bảo mật | làm ở bước kế (`/soat-bao-mat`) | — |
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật (`/soat-bao-mat`, agent độc lập chỉ đọc, 24.12.2026, trên HEAD ca7a8de) — chép nguyên văn
+Lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được lỗ hổng nào → không cần bước 3 lọc báo nhầm).
+```
+Không tìm thấy lỗ hổng nào đạt ngưỡng (≥ 0.8) trong thay đổi của nhánh `viec/QUYEN-THEM-2` (2a58ef9^..ca7a8de).
+
+## Những gì đã rà (đọc code trong lượt này)
+
+**Cổng duyệt / từ chối phiếu kho**
+- `server/kho/duLieu.js:261-264` `guiNguoiKhac`: thứ tự tham số `[nguoi, vaiTro, id]` khớp `${CHON} … WHERE id = ?`. Viết theo dạng khẳng định: `Number(p.duoc) !== 1` → chặn, nên khi CHON ra NULL thì vẫn chặn.
+- `duyetPhieu` (`duLieu.js:286-305`): cổng đứng trước câu ghi và nằm cùng giao dịch. Ba nhánh bỏ qua cổng (người tạo tự bấm, phiếu không tồn tại, phiếu không còn `cho_duyet`) đều bị câu UPDATE chặn (`nguoi_tao <> ?`, `trang_thai = 'cho_duyet'`). Không có điều kiện đua có thể khai thác, vì cột `nguoi_duyet_chon` chỉ được ghi ở một chỗ (`kho/duong.js:301` `ganNguoiDuyet`, ngay lúc tạo phiếu, cùng giao dịch). Đã grep: không có chỗ UPDATE nào khác.
+- `tuChoiPhieu` (`duLieu.js:307-311`): CHON nằm ngay trong câu ghi; thứ tự tham số `[lyDo, nguoi, luc, id, nguoi, nguoi, vaiTro]` đúng.
+- Route `/phieu/:id/duyet` và `/tu-choi` (`kho/duong.js:364-373`) giữ nguyên `QUAN_LY` + `theoCaiDatViec`, và truyền `req.user.role` (lấy từ JWT, không lấy từ thân yêu cầu). Đã grep: đây là đường duy nhất gọi `duyetPhieu` / `tuChoiPhieu`. Hộp Việc chỉ liệt kê phiếu, không có đường duyệt phiếu kho thứ hai.
+
+**Gắn người duyệt lúc tạo phiếu**
+- `ganNguoiDuyet` (`kho/duong.js:291-303`): `nguoi_duyet` của máy khách bị đối chiếu với `nguoiDuyetChon` (`viec/duLieu.js:39-47`). Danh sách này chỉ gồm owner/manager đang làm, đúng quyền duyệt theo Cài đặt việc, và loại trừ chính người tạo, nên không tự chọn mình được. Giá trị không phải chuỗi thì `find` trả null → 400.
+- Đơn đặt hàng vượt hạn mức buộc chọn chủ quán. Lúc duyệt vẫn còn cổng `CAN_CHU_QUAN` riêng.
+- Các đường tạo phiếu `cho_duyet` khác đã kiểm, không đi vòng qua được:
+  - Sửa phiếu: chỉ `CHU_QUAN`, `ep`/`tuDuyet` → tự duyệt.
+  - Kiểm kê và phiếu bán hàng: `tuDuyet: true`.
+  - Phiếu nhận: luôn tự duyệt.
+
+**Danh sách chờ duyệt**
+- `dsChoDuyet` (`kho/duLieu.js:509-514`): tham số `[nguoi, vaiTro]` đúng. Hàm này chỉ có một chỗ gọi (`viec/duLieu.js:416` `phieuKhoCho`), và chỗ đó dùng cho cả hộp Việc lẫn tóm tắt / chuông.
+
+**Xin huỷ đơn giao khách chưa có tài khoản**
+- `xinHuy` (`viec/duLieu.js:343-351`): `chonNguoiDuyet` kiểm người được chọn rồi ghi `nguoi_duyet_chon`.
+- Lúc duyệt / từ chối vẫn qua `kiemDuyet` (CHON, dòng 264) và câu ghi có `AND ${CHON}` (dòng 296), là code có từ trước và không đổi.
+
+**GET /viec/nguoi-duyet**
+- `viec/duong.js:146`: chỉ trả tên + vai trò của owner/manager. Loại `huy_hoan_ngoai_may` còn đòi thêm quyền `cancel_order`. Không lộ gì nhạy cảm.
+
+**Bước nâng cấp `104_chon_duyet_phieu.js`**
+- Chỉ thêm cột. Tên bảng và tên cột là hằng số, không có đầu vào người dùng nên không có SQL injection.
+
+**Mã máy khách**
+- `guiPhieu.jsx`, `HopHuyDon.jsx`, `XemPhieu.jsx`, `index.jsx`, `chonNguoiDuyet.jsx`: không dùng `dangerouslySetInnerHTML`. Phép `duyetDuocPhieu` chỉ để giấu nút; máy chủ tự kiểm lại.
+- Mọi câu SQL mới đều dùng tham số `?`. CHON là hằng chuỗi.
+
+## Điểm phụ, dưới ngưỡng (không xếp là lỗ hổng)
+- `GET /kho/phieu` và `/kho/phieu/:id` vẫn cho mọi nhân viên thấy mọi phiếu, nay có thêm trường `nguoi_duyet_chon` (là username). Mức thấy phiếu này có từ trước; phần mới chỉ lộ thêm tên đăng nhập của người được chọn duyệt, cũng là thông tin mà thông báo lỗi 403 `NGUOI_DUYET_KHAC` vẫn nói ra. Không phải dữ liệu bí mật.
+- Phiếu cũ có `nguoi_duyet_chon` NULL thì ai có quyền duyệt cũng duyệt được, như trước. Đây là chủ ý, đã ghi ở bước 104.
+
+## CHƯA KIỂM
+- Không chạy bài thử hay đột biến nào. Lần soát này chỉ đọc code (git diff, grep, sed).
+- Không rà bundle `client/dist/assets/*.js`, cũng không rà `cong_cu/thu_*.js` và `viec/**` (bài thử / tài liệu).
+```
+SOÁT BẢO MẬT: ĐẠT
+
+## Kiểm cuối (trên HEAD ca7a8de — commit cuối đổi file ngoài `viec/QUYEN-THEM-2/`)
+- `npm test -- --day-du`: **PASS 254 · FAIL 3 · CẢNH BÁO 2** — FAIL = đúng ba bài cần lịch sử git (BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2; bản sao nông — Phát hiện);
+  CẢNH BÁO có từ trước (packages.js GET có lệnh ghi; chú thích số dòng cứng ở kho/tinh.js, thu_P20, thu_P26c). `dist đã commit KHỚP với src hiện tại` ✓; giả lập quầy xanh.
+- Đột biến: 40/40 BẮT (chạy đủ trên ebdcd97; vòng sửa 4 chỉ đổi tên ca N4i → chạy lại VS-PK-DA-XONG: BẮT, đối chứng 72 · 0).
+- Bằng chứng đỏ: QUYENTHEM2 gốc 13 đạt · 52 hỏng → HEAD 72 · 0, SỐ CA 72 (9 bài cũ không đổi từ lần ghi trước).
+- Bản mẫu: 448 đạt · 0 hỏng (không đổi từ 7f03b83).
+
+## Bài học
+1. **K3/K4 · cổng SQL `NOT ${CHON}` mở khi gặp NULL** (soát vòng 2 lỗi 3; dấu hiệu sớm: đột biến VS-PK-CHU-BI-CHAN neo `null` bị LẠC ở vòng sửa 1 — đã đổi neo thay vì
+   hỏi vì sao lạc). KHOÁ (đã làm, trong Phạm vi): `guiNguoiKhac` dạng khẳng định + đột biến VS-PK-VAI-NULL, VS-PK-NULL-MO. NGUYÊN TẮC đề xuất (KHUON_LOI K3, ngoài Phạm
+   vi): "mỗi cổng phân quyền bằng vị từ SQL có đột biến vai / người = NULL; đột biến LẠC là tín hiệu lỗ trong CODE, truy nguyên trước khi đổi neo". KHOÁ đề xuất (bộ
+   kiểm, chưa làm): cấm `NOT ${CHON}` trong `server/`.
+2. **K3 · ca đua so BẰNG kết quả do thứ tự quyết định** (N4h, soát vòng 2). KHOÁ (đã làm): N4h nhận đủ kết quả hợp lệ + khoá bất biến "ghi đúng một lần"; mã của
+   phiếu đã xong khoá tất định ở [K5] N4i + VS-PK-DA-XONG.
+3. **K1 · chú thích mô tả chỗ đặt cổng cũ** (104:5, chú thích N4h, HopHuyDon:121 — soát vòng 2). NGUYÊN TẮC đề xuất (KHUON_LOI K1, bổ sung TU-CHAY-6): "dời cổng →
+   grep CẢ KHO cụm mô tả chỗ cũ, kể cả bước nâng cấp và chú thích bài thử".
+4. **K4/K5 · thay bản chép bằng hàm chung mà không so hành vi mọi đầu vào biên** (danh sách rỗng → 400 không ghi; soát vòng 2 lỗi 4 + vòng 1 "Lệch kế hoạch").
+   NGUYÊN TẮC đề xuất (KHUON_LOI K5): "gom về hàm chung → lập bảng cũ / mới cho: không gửi, '', sai kiểu, danh sách rỗng, nhánh đặc biệt; dòng nào đổi ghi Lệch kế
+   hoạch".
+5. **K4 · neo đột biến của việc khác bị làm chết — ghi 3/8** (soát vòng 3 lỗi 1). KHOÁ đề xuất (ngoài Phạm vi, khung đóng băng): phép so neo MỌI
+   `viec/*/dot_bien.py` giữa gốc và HEAD (mở rộng `viec/HOC-2b/kiem_neo.py`), neo chết phải có tên trong Phát hiện.
+6. **K3 · ca thêm ở vòng sửa xanh trên gốc mà thiếu nhãn [K5]** (N4i, soát vòng 3 lỗi 2). NGUYÊN TẮC đề xuất (KHUON_LOI K3): "dòng tổng bằng chứng: gốc tăng 'đạt'
+   mà không tăng 'hỏng' → ca mới khoá hành vi cũ → nhãn [K5]".
+7. **Bảng vòng sửa ghi neo theo trí nhớ** ("vai → null" ≠ `'manager'`). BỎ — đã thuộc K1 "khẳng định kèm file:dòng vừa đọc"; máy làm theo.
+8. **Chạy `npm test` nền rồi sửa tệp giữa chừng** (lần 4 phải dừng, chạy lại). BỎ — đã có K3 "không chạy chung đợt nặng"; máy dừng đúng chương trình của mình và
+   chạy lại trên HEAD đã commit.
+
+## Báo cáo 7 mục
+```
+VIỆC:        QUYEN-THEM-2 — Chọn ĐÚNG MỘT người duyệt cho phiếu kho chờ duyệt + huỷ đơn giao khách chưa có tài khoản (mặc định chủ quán; người khác 403)
+ĐÃ SỬA:      server/nang_cap/104_chon_duyet_phieu.js (mới, số tạm) — cột kho_phieu.nguoi_duyet_chon
+             server/viec/tinh.js — LOAI_CHON + phieu_kho, huy_hoan_ngoai_may; vị từ CHON dùng chung
+             server/viec/duLieu.js — chonNguoiDuyet trả { chon, ds }; xinHuy ghi người được chọn; phieuKhoCho lọc theo người
+             server/viec/duong.js — GET /nguoi-duyet loại huỷ cần quyền cancel_order
+             server/kho/duong.js — ganNguoiDuyet (mặc định chủ quán, sai → 400, 409 CAN_CHON_NGUOI_DUYET khi có cờ hỏi, ĐH vượt hạn mức chỉ chủ quán)
+             server/kho/duLieu.js — guiNguoiKhac (cổng đọc trước duyệt, khẳng định), CHON trong câu ghi tuChoiPhieu, dsChoDuyet lọc theo người
+             server/utils/giaoHang.js — lời 403 "bấm "Gửi duyệt"" (đề xuất 2)
+             client: pages/Kho/guiPhieu.jsx (mới) + PhaChe, DatHang, PhatSinh, TheNguyenLieu, XemPhieu, index; components/HopHuyDon.jsx, chonNguoiDuyet.jsx; dist build lại
+             ban_mau_pos: nhánh B6 chọn người (đề xuất 1) — 448 đạt · 0 hỏng
+BÀI THỬ:     cong_cu/thu_QUYENTHEM2.js (mới) chạy trên bản chưa vá (2a58ef9^) → ĐỎ 13 đạt · 52 hỏng (LOAI_CHON thiếu 2 loại, không cột, người khác duyệt được…);
+             sau vá → XANH 72/72. 9 bài cũ sửa (đều đỏ trên gốc, đủ SỐ CA trong bang_chung_do.txt). Đột biến 40/40 BẮT có đối chứng.
+             npm test --day-du PASS 254 · FAIL 3 (môi trường) · CẢNH BÁO 2 (có từ trước). Soát 3 vòng + vòng sửa 4. Soát bảo mật: 0 lỗ hổng.
+ĐÃ RÀ K4:    grep 'CHON}' server → mọi chỗ dạng khẳng định / trong câu ghi (không còn NOT); grep "UPDATE kho_phieu SET" → chỉ ganNguoiDuyet ghi nguoi_duyet_chon;
+             grep chonNguoiDuyet( → 4 chỗ gọi cùng một hàm, không chỗ nào trả nd ra ngoài; mọi đường tạo phiếu cho_duyet đi qua kemDienBien → ganNguoiDuyet.
+             KHÔNG đổi: in phiếu kho, luật / chữ hộp Huỷ đơn ngoài phần chọn người, /api/kh, phiếu cũ (cột NULL — ai duyệt được đều duyệt như trước), yêu cầu xin
+             huỷ cũ, QUYEN-THEM-1 (147 ca xanh). Neo đột biến việc khác chết: 8 neo / 4 bộ — Phát hiện.
+CHƯA KIỂM:   - Ba bài cần lịch sử git (BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2) đỏ do bản sao nông — cổng PR / máy đủ lịch sử chạy đúng.
+             - Danh sách người duyệt rỗng → 400 (không có ca: cần khoá chủ quán duy nhất); lời lỗi chưa nói rõ lý do — Phát hiện.
+             - Số bước 104 có thể trùng nhánh song song (git ls-remote bị chặn) — chat đổi khi gộp.
+             - Turso thật (chỉ libsql file); màn bản cũ chưa tải lại gửi phiếu về chủ quán (đúng mặc định).
+             - Ảnh 6 tấm và 3 thao tác thử tay: chủ quán chưa chốt / chưa thử.
+GIT:         ca7a8de QUYEN-THEM-2: vòng sửa 4 — nhãn [K5] cho N4i, Phát hiện đủ 8 neo đột biến việc khác, chép soát vòng 3
+             ebdcd97 QUYEN-THEM-2: vòng sửa 2 — cổng duyệt phiếu chặn khi NULL, chonNguoiDuyet trả kèm danh sách, N4h, N4i, 40 đột biến
+BÀI HỌC:     KHOÁ 4 (2 đã làm · 2 đề xuất) · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học
+```
