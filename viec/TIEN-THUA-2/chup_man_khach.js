@@ -52,7 +52,7 @@ const choMayChu = async () => {
     return { status: r.status, ...(await r.json().catch(() => ({}))) };
   };
   for (const [key, v] of Object.entries({ loyalty_enabled: 'true', loyalty_earn_per_amount: '1000', nhandiem_enabled: '1', nhandiem_han_gio: '24', flash_enabled: 'false',
-    thanh_toan_payos_bat_buoc: '0', signup_enabled: '0', dong_y_bat_buoc: '0' })) await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [key, v]);
+    thanh_toan_payos_bat_buoc: '0', signup_enabled: '0', dong_y_bat_buoc: '0', ban_khong_kiem_kho: '1' }))   // kho tạm chưa có công thức món await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [key, v]);
   const sp = await db.queryOne('SELECT * FROM pos_products WHERE is_active = 1 ORDER BY id LIMIT 1');
   await db.run('UPDATE pos_products SET price = 60000 WHERE id = ?', [sp.id]);
   const sdt = '0936999001';
