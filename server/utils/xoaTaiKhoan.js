@@ -58,6 +58,7 @@ const BANG_AN_DANH = [
   { bang: 'pos_don_app', sdt: ['phone'], json: ['than', [['$.giao.dia_chi', '']]] },
   { bang: 'pos_ngay_sinh_sua', sdt: ['phone'], xoa: ['cu', 'ly_do'], rong: ['moi'] },
   { bang: 'pos_nhat_ky_pin', sdt: ['phone'] },
+  { bang: 'pos_nhat_ky_hoat_dong', sdt: ['khach_sdt'] },   // NHAT-KY-1: dòng sửa thông tin khách (chỉ tên ô, không giá trị — Q2)
   { bang: 'pos_hoan_tien', sdt: ['khach_sdt'], xoa: ['tai_khoan'] },   // HOAN-TIEN-2: SĐT + số tài khoản ngân hàng khách nhận hoàn CK
   // HOAN-TIEN-2 (soát vòng 1): yêu cầu (mọi loại) mang SĐT khách; yêu cầu hoàn CK chép số tài khoản vào du_lieu.tai_khoan → null
   { bang: 'pos_yeu_cau', sdt: ['khach_sdt'], json: ['du_lieu', [['$.tai_khoan', null]]] },
