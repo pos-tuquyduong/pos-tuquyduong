@@ -426,8 +426,9 @@ async function main() {
     const hop0 = await goi('GET', '/kh/thong-bao', undefined, dk.j.token);
     k('F1b (N8b) lần đăng ký đầu KHÔNG có tin "đăng nhập bằng mã tại quầy"', la(hop0, 200) && !(hop0.j.data || []).some((t) => t.nhom === 'tai_khoan'), tt(hop0));
     const kh = await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [s]);
-    await db.run("INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung) VALUES (?, 'apns', ?, 1, ?, ?)", [kh.id, 'tokf1' + s, now, now]);
+    // máy TẮT chèn TRƯỚC (id nhỏ hơn → gửi trước, tuần tự trong một việc hàng đợi): khi máy bật đã nhận thì tin cho máy tắt — nếu có — đã tới (F2d tất định)
     await db.run("INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung) VALUES (?, 'apns', ?, 0, ?, ?)", [kh.id, 'tokf1tat' + s, now, now]);
+    await db.run("INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung) VALUES (?, 'apns', ?, 1, ?, ?)", [kh.id, 'tokf1' + s, now, now]);
     const m = await cap('chu', s, { pin: PIN_CHU });
     const lai = await xacMinh({ sdt: s, ma: String(m.j.ma) });
     const dong = await db.queryOne("SELECT * FROM pos_kh_ma_dang_nhap WHERE sdt = ? AND nguon = 'quay' AND dung_luc IS NOT NULL ORDER BY id DESC LIMIT 1", [s]);
