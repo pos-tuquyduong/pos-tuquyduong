@@ -11,6 +11,7 @@
  *    node cong_cu/khop/chay.js --chon '<bộ chọn>'   chạy lại MỘT đơn rút gọn (dòng "↳ rút gọn" in bộ chọn)
  *    thêm --xuat <thư mục mới>                     ghi mỗi đơn App một file mẫu cho chat App KH (xuat_mau_app.js, thu_app_kh.md)
  *    thêm --soi                                    in mọi số đọc được + số trọng tài của từng lần đặt (tra một dòng lệch)
+ *    thêm --tho <thư mục mới>                      ghi câu trả lời thô từng lần đặt (bài thử thu_KHOPTIEN2.js W10)
  *
  *  AN TOÀN: nạp cong_cu/tu_thu/chay.js — khoá mạng (chỉ 127.0.0.1) + phép A1 của giả lập (thấy biến môi trường máy thật → từ chối, thoát 3);
  *  Ahamove / ngân hàng là máy GIẢ cục bộ; kho là file tạm, xoá khi xong. Không đọc tệp bí mật, không nối Turso.
@@ -39,6 +40,8 @@ const xuatMau = require('./xuat_mau_app.js');
 const { BAT_BIEN } = require('../gia_lap/bat_bien.js');
 
 const THU_LECH = Number(thamSo('--thu-lech', '0')) || 0;
+const THO = thamSo('--tho', null);   // thư mục MỚI: ghi câu trả lời thô từng lần đặt (bài thử KHOP-TIEN-2 W10)
+if (THO) fs.mkdirSync(THO, { recursive: true });
 
 async function dungMay() {
   const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'khop_tien_'));
@@ -93,20 +96,23 @@ async function chayMot(K, doc, don, kenh) {
     if (THU_LECH) tt.tong += THU_LECH;   // --thu-lech n: tự thử mã thoát (thu_KHOPTIEN1 K11) — trọng tài lệch n đồng phải ra dòng ✗ + thoát 1
     if (tra.cach === 'tien_mat' && tra.khach_dua == null) tt.tra_lai = (kq.khach_dua ?? tt.tien_mat_thu) - tt.tien_mat_thu;   // tờ tiền thu ngân đưa (dat.js)
     const sau = await doc.chup(kh);
-    const noi = await doc.docDon(kq, truoc, sau, kh);
-    const r = soDon(nhan, noi, tt, u.giao || null);
+    // đầu vào bộ kiểm TỰ có trước đơn (ảnh chụp trước + mã tự cài) — số mong mới của danh sách trắng (so.js mong)
+    const ngu = { co_kh: !!kh, vi: truoc.vi, diem: truoc.diem, qua: truoc.qua, kha_dung: truoc.kha_dung, ma_giam: u.tt?.ma || null, cach_man: kq.man?.cach };
+    const noi = await doc.docDon(kq, truoc, sau, kh, ngu);
+    const r = soDon(nhan, noi, tt, u.giao || null, ngu);
+    if (THO) fs.writeFileSync(path.join(THO, `${nhan.replace(/\W+/g, '_')}.json`), JSON.stringify({ nhan, noi: noi._tho }));   // --tho: câu trả lời thô (W10)
     r.hong.unshift(...hongDau);
     if (don.app?.truocDat && kenh === 'app') r.phep += 1;
     Object.assign(r, { tong_giu: tt.tong, so_giu: 1 });   // cho phép so tổng ngày (cuối lượt chạy)
     if (don.hau) {
-      const h = await don.hau({ K, doc, kq, kh, tt, nhan });
+      const h = await don.hau({ K, doc, kq, kh, tt, nhan, ngu });
       r.phep += h.phep;
       r.hong.push(...h.hong);
       if (h.huy) Object.assign(r, { tong_giu: 0, so_giu: 0 });
       r.hoan = h.hoan || 0;
     }
     if (process.argv.includes('--soi')) viet(`SOI ${nhan} ${JSON.stringify({ trong_tai: tt, noi, to: noi._to })}`);   // người tra lệch đọc
-    if (K.xuat && kenh === 'app') xuatMau.ghi(K.xuat, { nhan, don, kq, kh: noi._kh, m: mong(tt, u.giao || null), hong: r.hong });
+    if (K.xuat && kenh === 'app') xuatMau.ghi(K.xuat, { nhan, don, kq, kh: noi._kh, m: mong(tt, u.giao || null, ngu), hong: r.hong });
     return r;
   } finally {
     if (don.sau) await don.sau(K);

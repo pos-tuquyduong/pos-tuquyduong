@@ -5,14 +5,16 @@
  *   quay: { cach: 'tien_mat' | 'thang' | 'ck_tay' | 'payos' | 'tai_khoan', tru_vi, khach_dua, truocChot(K, phien) }
  *   app: { cach_tra: 'qr' | 'vi' | 'vi_qr', truocDat(K) — chạy giữa báo giá và đặt (máy chủ phải trả 409 GIA_DA_DOI) } · giao: true = App giao hàng
  *   gv / dot: mức Giờ vàng / đợt cho TRỌNG TÀI (dựng thật trong truoc) · truoc(K, kh) → { ma, vouchers, tt: { ma, vouchers } } · sau(K) tắt lại
- *   hau(H) — thao tác SAU bán (huỷ, hoàn, đổi cách trả, nhận mã bill): H = { K, doc, kq, kh, tt, nhan } → { phep, hong }
+ *   hau(H) — thao tác SAU bán (huỷ, hoàn, đổi cách trả, nhận mã bill): H = { K, doc, kq, kh, tt, nhan, ngu } → { phep, hong }
  *   dac(K, doc, nhan) — đơn tự chạy trọn (hai người cùng bấm) → { phep, hong }
+ *   Câu trả lời của thao tác quét bằng bảng của nó (bang_noi.js — mọi lá phải xếp); số cộng dồn (báo cáo, ví, điểm) sau thao tác còn nhặt tay (2c).
  */
 const { GIA, HANG, DAC_BIET, PER, PIN_CHU, HE_SO_MA_BILL } = require('./dung.js');
 const { tienHuy, diemThuKhiHoan, diemMaBill, tinhDon, tinhDonMem } = require('./trong_tai.js');
 const { dongQuay, dongApp } = require('./dat.js');
 const { donCu } = require('../gia_lap/donCu.js');
 const S = require('./so.js');
+const { docNoi, tronNoi } = require('./doc_noi.js');
 
 const tatHet = async (K) => { await K.gioVang(null); await K.dot(null); };
 const gv = (muc) => ({ gv: muc, truoc: async (K) => { await K.gioVang(muc); return {}; }, sau: tatHet });
@@ -57,6 +59,8 @@ const DON = [
     quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' }, ...gv({ A: { pt: 20 } }) },
   { ma: 'D10', ten: 'đợt 15 % món A không "+ Hạng" — so lợi hơn với hạng', kenh: 'ca_hai', khach: { hang: 'vang' }, gio: [{ mon: 'A', sl: 2 }, { mon: 'C', sl: 1 }],
     quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' }, ...dot({ A: { pt: 15, cong_hang: false } }) },
+  { ma: 'D10b', ten: 'vãng lai + đợt 15 % món A, tiền mặt — không hạng che: giá đợt (dot_unit_price) là giá dùng', kenh: 'quay', khach: null,
+    gio: [{ mon: 'A', sl: 2 }, { mon: 'C', sl: 1 }], quay: { cach: 'tien_mat' }, ...dot({ A: { pt: 15, cong_hang: false } }) },
   { ma: 'D11', ten: 'đợt 15 % "+ Hạng" — hạng tính tiếp trên giá đợt, lẻ nửa đồng (P4)', kenh: 'ca_hai', khach: { hang: 'vang' }, gio: [{ mon: 'B', sl: 1 }, { mon: 'C', sl: 3 }],
     quay: { cach: 'payos' }, app: { cach_tra: 'qr' }, ...dot({ C: { pt: 15, cong_hang: true } }) },
   { ma: 'D12', ten: 'mã 10 % cả đơn, trần 8.000đ', kenh: 'ca_hai', khach: {}, gio: [{ mon: 'A', sl: 3 }, { mon: 'C', sl: 1 }],
@@ -91,6 +95,8 @@ const DON = [
     quay: { cach: 'payos' }, app: { cach_tra: 'qr' }, truoc: async (K) => { await K.heSo('A', 1.5); return {}; }, sau: async (K) => { await K.heSo('A', 1); } },
   { ma: 'D25', ten: 'quà chào mừng 20.000đ + ví 30.000đ: quà trừ trước, không tính điểm', kenh: 'ca_hai', khach: { vi: 30000, qua: 20000 },
     gio: [{ mon: 'A', sl: 2 }, { mon: 'C', sl: 1 }], quay: { cach: 'payos', tru_vi: true }, app: { cach_tra: 'vi_qr' } },
+  { ma: 'D25b', ten: 'App trả đủ bằng ví có quà chào mừng 20.000đ → đặt đơn trả quà ngay (tra_qua_chao_mung), báo giá quà dùng được', kenh: 'app',
+    khach: { vi: 200000, qua: 20000 }, gio: [{ mon: 'A', sl: 2 }, { mon: 'C', sl: 1 }], app: { cach_tra: 'vi' } },
   { ma: 'D26', ten: 'tiền mặt + trừ TK một phần → làm tròn chỉ phần tiền mặt', kenh: 'quay', khach: { vi: 20250 }, gio: [{ mon: 'A', sl: 2 }],
     quay: { cach: 'tien_mat', tru_vi: true, khach_dua: 100000 } },
   { ma: 'D27', ten: 'vãng lai đưa 200.000đ → trả lại đúng', kenh: 'quay', khach: null, gio: [{ mon: 'B', sl: 1 }, { mon: 'A', sl: 1 }],
@@ -140,8 +146,10 @@ async function huy(H) {
   if (r.status !== 200) return { phep: 1, hong: [`✗ ${nhan} huỷ · máy chủ từ chối: HTTP ${r.status} ${r.code || ''} ${r.error || ''}`] };
   const h = tienHuy({ truVi: tt.tru_vi, truViMe: tt.tru_vi_me, tienMatThu: tt.tien_mat_thu, lamTron: tt.lam_tron, tienLe: tt.tien_le, chuyenKhoan: tt.chuyen_khoan, coTk: !!kh });
   const d = doi(truoc, await doc.chup(kh));
-  const noi = { 'báo cáo ngày': { bc_tong: d.bc_tong }, ...(kh ? { 'sổ ví': { tien_ve_vi: d.vi_doi }, 'sổ điểm': { diem_doi: d.diem_doi } } : {}) };
-  return { ...S.soMong(`${nhan} huỷ`, noi, { bc_tong: -tt.tong, tien_ve_vi: h.vaoTk, diem_doi: -tt.diem }), huy: true };
+  const noi = tronNoi({ 'báo cáo ngày': { bc_tong: d.bc_tong }, ...(kh ? { 'sổ ví': { tien_ve_vi: d.vi_doi }, 'sổ điểm': { diem_doi: d.diem_doi } } : {}) },
+    docNoi('trả lời huỷ', r, H.ngu));
+  // hoan_ck 0: trọng tài tienHuy (trong_tai.js) không có nhánh hoàn chuyển khoản — vãng lai hoàn tiền mặt, có TK hoàn vào TK; huỷ đơn trả CK cần nhánh trọng tài riêng (2c)
+  return { ...S.soMong(`${nhan} huỷ`, noi, { bc_tong: -tt.tong, tien_ve_vi: h.vaoTk, diem_doi: -tt.diem, hoan_tm: h.tienMat, hoan_ck: 0 }), huy: true };
 }
 
 /** D35 — đổi cách trả CK → tiền mặt: số mong CHÉP HÀNH VI MÁY CHỦ (tổng giữ nguyên, tiền mặt = tổng, KHÔNG làm tròn) — sổ QĐ chưa có câu nào; hỏi C3. */
@@ -153,9 +161,11 @@ async function doiCach(H) {
   K.ctx.soQuay.doi.set(kq.id, (K.ctx.soQuay.doi.get(kq.id) || 0) + 1);   // bộ đếm của giả lập — bất biến I9 so nhật ký với số lần quầy làm
   const d = doi(truoc, await doc.chup(kh));
   const o = await K.ctx.goi('chu', 'GET', `/orders/${kq.id}`);
-  const noi = { 'báo cáo ngày': { bc_tong: d.bc_tong, bc_tien_mat: d.bc_tien_mat, bc_ck: d.bc_ck }, 'đơn đã ghi': { tong: o.total, tien_mat_thu: Number(o.cash_amount) + Number(o.lam_tron), chuyen_khoan: o.transfer_amount },
-    'sổ ví': { vi_doi: d.vi_doi }, 'sổ điểm': { diem_doi: d.diem_doi } };
-  return S.soMong(`${nhan} đổi cách trả`, noi, { bc_tong: 0, bc_tien_mat: tt.tong, bc_ck: -tt.tong, tong: tt.tong, tien_mat_thu: tt.tong, chuyen_khoan: 0, vi_doi: 0, diem_doi: 0 });
+  const ngu = { ...H.ngu, id: kq.id };
+  const noi = tronNoi({ 'báo cáo ngày': { bc_tong: d.bc_tong, bc_tien_mat: d.bc_tien_mat, bc_ck: d.bc_ck }, 'sổ ví': { vi_doi: d.vi_doi }, 'sổ điểm': { diem_doi: d.diem_doi } },
+    [...docNoi('trả lời đổi cách trả', r, ngu), ...docNoi('đơn sau đổi cách trả', o, ngu)]);
+  return S.soMong(`${nhan} đổi cách trả`, noi, { ...S.mong(tt, null, ngu), bc_tong: 0, bc_tien_mat: tt.tong, bc_ck: -tt.tong, tien_mat_thu: tt.tong, chuyen_khoan: 0,
+    vi_doi: 0, diem_doi: 0 });
 }
 
 const TIEN_HOAN = 60000;
@@ -170,8 +180,8 @@ async function hoan(H) {
   const d = doi(truoc, await doc.chup(kh));
   const bc1 = await K.ctx.goi('chu', 'GET', '/reports/daily');
   const tienTinhDiem = tt.tong - tt.qua_dung - tt.phi_khach;
-  const noi = { 'sổ ví': { tien_ve_vi: d.vi_doi }, 'sổ điểm': { diem_doi: d.diem_doi },
-    'báo cáo ngày': { bc_tong: d.bc_tong, hoan_tra: Number(bc1.hoan_tra?.tong) - Number(bc0.hoan_tra?.tong) } };
+  const noi = tronNoi({ 'sổ ví': { tien_ve_vi: d.vi_doi }, 'sổ điểm': { diem_doi: d.diem_doi },
+    'báo cáo ngày': { bc_tong: d.bc_tong, hoan_tra: Number(bc1.hoan_tra?.tong) - Number(bc0.hoan_tra?.tong) } }, docNoi('trả lời hoàn', r, H.ngu));
   return { ...S.soMong(`${nhan} hoàn`, noi, { tien_ve_vi: TIEN_HOAN, diem_doi: -diemThuKhiHoan(tt.diem, TIEN_HOAN, tienTinhDiem, truoc.diem), bc_tong: 0, hoan_tra: TIEN_HOAN }),
     hoan: TIEN_HOAN };
 }
@@ -193,8 +203,9 @@ async function nhapMaBill(H) {
   if (r.status !== 200) return { phep: 1, hong: [`✗ ${nhan} mã bill ${ma} · máy chủ từ chối: HTTP ${r.status} ${r.code || ''} ${r.error || ''}`] };
   const d = doi(truoc, await doc.chup(kh2));
   const tienThua = tt.tien_le === 'cho' ? tt.lam_tron : 0;
-  return S.soMong(`${nhan} mã bill`, { 'sổ ví': { tien_ve_vi: d.vi_doi }, 'sổ điểm': { diem_doi: d.diem_doi }, 'trả lời nhập mã': { tien_ve_vi: r.tien_thua, diem_doi: r.diem } },
-    { tien_ve_vi: tienThua, diem_doi: diemMaBill(tt.diem, HE_SO_MA_BILL) });
+  const diemMa = diemMaBill(tt.diem, HE_SO_MA_BILL);
+  return S.soMong(`${nhan} mã bill`, tronNoi({ 'sổ ví': { tien_ve_vi: d.vi_doi }, 'sổ điểm': { diem_doi: d.diem_doi } }, docNoi('trả lời nhập mã bill', r, {})),
+    { tien_ve_vi: tienThua, diem_doi: diemMa, vi_sau_le: truoc.vi + tienThua, diem_co: truoc.diem + diemMa, he_so_ma: HE_SO_MA_BILL });   // khách mới: số dư / tổng điểm sau = trước + phần nhận
 }
 
 /** D36: Giờ vàng hết sau khi tạo phiên — dời tao_luc phiên về 00:01 hôm nay, khung Giờ vàng 00:00–00:05 (bây giờ đã ngoài khung). */
@@ -216,14 +227,21 @@ async function hai_nguoi_chot(K, doc, nhan) {
   if (p.status !== 200) return { phep: 1, hong: [`✗ ${nhan} · không tạo được phiên: HTTP ${p.status} ${p.error || ''}`] };
   const dua = p.phien.con_lai + p.phien.lam_tron;
   const chot = (ai) => K.ctx.goi(ai, 'POST', `/thanh-toan/phien/${p.phien.id}/chot`, { cash_received: dua });
-  let r1 = null;
+  let r1 = null, r0;
   K.ctx.moc.truocTx = async () => { r1 = await chot('nv'); };   // người thứ hai bấm đúng lúc người thứ nhất mở giao dịch (tất định, như giả lập KB11)
-  try { await chot('chu'); } finally { K.ctx.moc.truocTx = null; }
+  try { r0 = await chot('chu'); } finally { K.ctx.moc.truocTx = null; }
   const d = doi(truoc, await doc.chup(kh));
   const soDon = Number((await K.db.queryOne("SELECT COUNT(*) AS n FROM pos_orders WHERE customer_phone = ? AND status <> 'cancelled'", [kh.sdt])).n);
   if (r1 == null) return { phep: 1, hong: [`✗ ${nhan} · lệnh chốt thứ hai không chạy chồng được (máy chủ không mở giao dịch)`] };   // người thứ hai: trả lại đơn đã ghi hoặc bị chặn — miễn MỘT đơn
-  return { ...S.soMong(nhan, { 'sổ đơn': { so_don: soDon }, 'sổ ví': { vi_doi: d.vi_doi }, 'báo cáo ngày': { bc_tong: d.bc_tong } },
-    { so_don: 1, vi_doi: S.mong(tt, null).vi_doi, bc_tong: tt.tong }), tong_giu: tt.tong, so_giu: 1 };
+  // lần chốt ghi được đơn quét bằng bảng chốt; lần kia: bị chặn → bảng "bị từ chối", hoặc gửi lại sau khi lần kia đã ghi → câu chốt lặp NGẮN
+  // { success, order: { id, code }, lap_lai } (giuCho.js chotPhien) → bảng riêng + phải trỏ ĐÚNG đơn vừa ghi
+  const [duoc, kia] = r0.status === 200 && !r0.lap_lai ? [r0, r1] : [r1, r0];
+  const ngu = { co_kh: true, vi: truoc.vi, diem: truoc.diem, id: duoc.order?.id };
+  const noi = tronNoi({ 'sổ đơn': { so_don: soDon }, 'sổ ví': { vi_doi: d.vi_doi }, 'báo cáo ngày': { bc_tong: d.bc_tong } },
+    [...docNoi('trả lời chốt', duoc, ngu), ...docNoi(kia.status === 200 ? 'trả lời chốt lặp lại' : 'trả lời bị từ chối', kia, ngu)]);
+  const r = S.soMong(nhan, noi, { ...S.mong(tt, null, ngu), so_don: 1, bc_tong: tt.tong });
+  const lech = kia.status === 200 && kia.order?.id !== duoc.order?.id ? [`✗ ${nhan} · chốt lặp lại trả đơn ${kia.order?.id} ≠ đơn vừa ghi ${duoc.order?.id}`] : [];
+  return { phep: r.phep + 1, hong: [...lech, ...r.hong], tong_giu: tt.tong, so_giu: 1 };
 }
 
 async function hai_lan_gui_app(K, doc, nhan) {
@@ -241,8 +259,15 @@ async function hai_lan_gui_app(K, doc, nhan) {
   const d = doi(truoc, await doc.chup(kh));
   const soDonApp = Number((await K.db.queryOne('SELECT COUNT(*) AS n FROM pos_don_app WHERE phone = ?', [kh.sdt])).n);
   const soDon = Number((await K.db.queryOne("SELECT COUNT(*) AS n FROM pos_orders WHERE customer_phone = ? AND status <> 'cancelled'", [kh.sdt])).n);
-  const hong = a.ma_don && b.ma_don && a.ma_don !== b.ma_don ? [`✗ ${nhan} · hai lần gửi ra HAI mã đơn ${a.ma_don} / ${b.ma_don}`] : [];
-  const r = S.soMong(nhan, { 'đơn App': { so_don: soDonApp }, 'sổ đơn': { so_don: soDon }, 'báo cáo ngày': { bc_tong: d.bc_tong } }, { so_don: 1, bc_tong: tt.tong });
+  // lần gửi thành đơn quét bằng bảng đặt đơn App; lần kia: bị chặn → bảng "bị từ chối", trả lại đúng đơn (200, cùng traDon — donApp.js) → nơi
+  // "đặt đơn App (gửi lại)": cùng bảng, cùng số mong, và PHẢI cùng mã đơn — vắng mã cũng HỎNG (soát lần 3: phép cũ `a.ma_don && b.ma_don` tha câu vắng)
+  const [duoc, kia] = a.ma_don ? [a, b] : [b, a];
+  const hong = a.ma_don && b.ma_don && a.ma_don !== b.ma_don ? [`✗ ${nhan} · hai lần gửi ra HAI mã đơn ${a.ma_don} / ${b.ma_don}`]
+    : kia.status === 200 && kia.ma_don !== duoc.ma_don ? [`✗ ${nhan} · lần gửi lại trả 200 mà mã đơn ${kia.ma_don ?? '(vắng)'} ≠ ${duoc.ma_don}`] : [];
+  const ngu = { co_kh: true, vi: truoc.vi, diem: truoc.diem, qua: truoc.qua, kha_dung: truoc.kha_dung, ma };
+  const noi = tronNoi({ 'đơn App': { so_don: soDonApp }, 'sổ đơn': { so_don: soDon }, 'báo cáo ngày': { bc_tong: d.bc_tong } },
+    [...docNoi('đặt đơn App', duoc, ngu), ...docNoi(kia.status === 200 ? 'đặt đơn App (gửi lại)' : 'trả lời bị từ chối', kia, ngu)]);
+  const r = S.soMong(nhan, noi, { ...S.mong(tt, null, ngu), so_don: 1, bc_tong: tt.tong });
   return { phep: r.phep + 1, hong: [...hong, ...r.hong], tong_giu: tt.tong, so_giu: 1 };
 }
 
@@ -261,11 +286,14 @@ async function donNoCu(K, doc, nhan) {
   if (thu.status !== 200) return { phep: 1, hong: [`✗ ${nhan} · thu nợ bị từ chối: HTTP ${thu.status} ${thu.code || ''} ${thu.error || ''}`] };
   K.ctx.soQuay.thu.set(id, [...(K.ctx.soQuay.thu.get(id) || []), thu.data.paid_amount]);   // bộ đếm của giả lập (I9)
   const sau = await doc.chup(kh);
-  const o = await K.ctx.goi('chu', 'GET', `/orders/${id}`);
-  const hd = (await K.ctx.goi('chu', 'GET', `/hoa-don/${id}`)).hoa_don || {};
-  const noi = { 'đơn đã ghi': { tong: o.total, tien_mat_thu: Number(o.cash_amount) + Number(o.lam_tron || 0) }, 'hoá đơn máy chủ': { tong: hd.tien?.tong },
-    'trả lời thu nợ': { tien_mat_thu: thu.data?.paid_amount }, 'sổ điểm (lúc ghi nợ)': { diem: giua.diem - truoc.diem }, 'sổ điểm (sau thu)': { diem_doi: sau.diem - truoc.diem } };
-  return { ...S.soMong(nhan, noi, { tong: tt.tong, tien_mat_thu: tt.tong, diem: 0, diem_doi: tt.diem }), tong_giu: tt.tong, so_giu: 1 };
+  // đơn và hoá đơn đọc lại bằng CÙNG bảng của đơn thường (danh sách trắng) — trọng tài của D43: thu đủ bằng tiền mặt sau khi ghi nợ
+  const ngu = { co_kh: true, vi: truoc.vi, diem: truoc.diem, qua: truoc.qua, kha_dung: truoc.kha_dung, id };
+  const noi = tronNoi({ 'sổ điểm (lúc ghi nợ)': { diem_ghi_no: giua.diem - truoc.diem }, 'sổ điểm (sau thu)': { diem_doi: sau.diem - truoc.diem } },
+    [...docNoi('trả lời thu nợ', thu, ngu), ...docNoi('đơn đã ghi', await K.ctx.goi('chu', 'GET', `/orders/${id}`), ngu),
+      ...docNoi('hoá đơn máy chủ', await K.ctx.goi('chu', 'GET', `/hoa-don/${id}`), ngu)]);
+  // trọng tài tính với cách 'ck' chỉ để có tổng KHÔNG làm tròn (pay-debt thu đúng số nợ, không tròn) — tiền thật vào bằng tiền mặt
+  const mong = { ...S.mong(tt, null, ngu), tien_mat_thu: tt.tong, chuyen_khoan: 0, diem_ghi_no: 0, diem_doi: tt.diem, no: 0 };
+  return { ...S.soMong(nhan, noi, mong), tong_giu: tt.tong, so_giu: 1 };
 }
 
 
