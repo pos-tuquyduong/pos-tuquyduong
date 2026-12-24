@@ -138,6 +138,8 @@ async function main() {
   const tt = (r) => `${r.status} ${r.j.code || ''}`;
   const qs = (q) => { const s = new URLSearchParams(Object.entries(q).filter(([, v]) => v != null && v !== '')).toString(); return s ? `?${s}` : ''; };
   const xem = async (q = {}, ai = id.chu) => goi('GET', CUA + qs(q), await ve(ai));
+  let tinh = {};
+  try { tinh = R('nhat_ky/tinh.js'); } catch { /* gốc chưa có mục nhat_ky → ca dùng tinh đỏ, bài không sập */ }
   /** Mọi dòng của các trang (theo con trỏ) — tối đa 10 trang. */
   const tatCa = async (q = {}) => { const ra = []; let sau = null; for (let i = 0; i < 10; i++) { const r = await xem({ ...q, sau }); if (r.status !== 200) return { loi: tt(r), ra }; ra.push(...(r.j.data || [])); if (!r.j.con_nua) break; sau = r.j.sau; } return { ra }; };
   const dongNk = async () => Number((await thu(() => mot('SELECT COUNT(*) AS n FROM pos_nhat_ky_hoat_dong')))?.n ?? -1);
@@ -231,6 +233,21 @@ async function main() {
   await yc7b('HD-S7T', 'ql', '12:00:00', 'Đơn đã hoàn tiền có duyệt — trả phần còn lại bằng Huỷ đơn');   // máy (cùng giao dịch hoàn tiền) — ẩn
   await yc7b('HD-S7', 'chu', '13:00:00', 'Đơn đã huỷ');   // NGƯỜI gõ tay đúng chữ máy, đơn không huỷ — hiện
   await yc7b('HD-S7T', 'chu', '13:05:00', 'Đơn đã hoàn tiền có duyệt — tôi gõ');   // NGƯỜI gõ, khác người / giờ lần hoàn — hiện
+  // S7c (soát vòng 2): mỗi dòng người gõ khác dòng máy ở ĐÚNG MỘT vế cấu trúc — khoá từng vế (cùng người khác giờ · cùng giờ khác người). Ngày riêng N8.
+  const N8 = '2026-03-07';
+  const donN8 = async (ma, ai, lucHuy) => db.run(`INSERT INTO pos_orders (code, customer_phone, total, payment_method, status, created_by, created_at, cancelled_by, cancelled_at)
+    VALUES (?, ?, 40000, 'balance', ?, 'nv', ?, ?, ?)`, [ma, SDT_A, lucHuy ? 'cancelled' : 'completed', `${N8}T08:00:00`, ai, lucHuy ? `${N8}T${lucHuy}` : null]);
+  const ycN8 = async (ma, ai, luc, lyDo) => db.run(`INSERT INTO pos_refund_requests (order_id, customer_phone, refund_amount, status, requested_by, requested_at, processed_by, processed_at, rejection_reason)
+    VALUES (?, ?, 40000, 'rejected', 'nv', ?, ?, ?, ?)`, [await idDon(ma), SDT_A, `${N8}T08:30:00`, ai, `${N8}T${luc}`, lyDo]);
+  await donN8('HD-S7G', 'ql', '10:30:00'); await ycN8('HD-S7G', 'ql', '10:00:00', 'Đơn đã huỷ');   // ql tự gõ lúc 10:00, rồi chính ql huỷ đơn lúc 10:30 — hiện
+  await donN8('HD-S7P', 'ql', '11:00:00'); await ycN8('HD-S7P', 'chu', '11:00:00', 'Đơn đã huỷ');   // ql huỷ 11:00, chu gõ đúng 11:00 — hiện
+  await donN8('HD-S7Q', null, null);
+  const hoanN8 = async (yc, luc) => db.run(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, ngay_ban, nguoi_ban, khach_sdt, so_tien, cach, nguoi, luc)
+    VALUES (?, ?, 'HD-S7Q', ?, 'nv', ?, 10000, 'tien_mat', 'ql', ?)`, [await idDon('HD-S7Q'), yc, N8, SDT_A, `${N8}T${luc}`]);
+  await hoanN8(9008, '12:00:00'); await ycN8('HD-S7Q', 'ql', '13:00:00', 'Đơn đã hoàn tiền có duyệt — ql gõ');   // cùng người, khác giờ — hiện
+  await hoanN8(9009, '14:00:00'); await ycN8('HD-S7Q', 'chu', '14:00:00', 'Đơn đã hoàn tiền có duyệt — chu gõ');   // cùng giờ, khác người — hiện
+  // S15 (soát vòng 2): sổ CÓ cột người mà dòng cũ để trống → "không rõ", KHÔNG gán cho khách App (LUAT 6.6 — hiện đúng như dữ liệu)
+  await db.run("INSERT INTO pos_nhat_ky_pin (phone, viec, nguoi, luc) VALUES (?, 'dat_quay', NULL, ?)", [SDT_A, `${N8}T15:00:00`]);
   await yc7('pending', null, null);
   // S8 — huỷ đơn + đánh dấu đơn thử (dạng câu ghi orders.js / danhDauThu.js)
   await db.run(`INSERT INTO pos_orders (code, customer_phone, total, payment_method, status, created_by, created_at, cancelled_by, cancelled_at, cancelled_reason)
@@ -316,6 +333,16 @@ async function main() {
     const hv = (r7.j.data || []).filter((d) => d.nguon === 'hoan_vi');
     ca('S7b máy tự từ chối (cùng người + cùng giờ với huỷ đơn / hoàn tiền có duyệt) KHÔNG hiện; người gõ tay đúng chữ máy VẪN hiện — đúng 2 dòng của chu',
       r7.status === 200 && hv.length === 2 && hv.every((d) => d.ai === 'chu' && d.viec === 'Từ chối hoàn tiền vào ví'), [tt(r7), hv.map((d) => [d.ai, d.luc, d.chi_tiet])]);
+  }
+  {
+    const r8 = await xem({ tu: N8, den: N8 });
+    const hv = (r8.j.data || []).filter((d) => d.nguon === 'hoan_vi');
+    const ds = hv.map((d) => `${d.ai}@${d.luc.slice(11)}`).sort().join(',');
+    ca('S7c dòng người gõ chữ máy khác dòng máy ở ĐÚNG MỘT vế (cùng người khác giờ / cùng giờ khác người, cả huỷ đơn lẫn hoàn có duyệt) VẪN hiện — đủ 4 dòng',
+      r8.status === 200 && ds === 'chu@11:00:00,chu@14:00:00,ql@10:00:00,ql@13:00:00', [tt(r8), ds]);
+    const pn = (r8.j.data || []).filter((d) => d.nguon === 'pin');
+    ca('S15 dòng sổ có cột người nhưng để trống → người "(không rõ)", KHÔNG phải "Khách (App)"', pn.length === 1 && pn[0].ai === null && pn[0].ai_ten === tinh.KHONG_RO
+      && tinh.KHONG_RO !== 'Khách (App)' && /không rõ/.test(String(tinh.KHONG_RO)), [pn, tinh.KHONG_RO]);
   }
   mot1('S8 huỷ đơn: người ql · đơn HD-S8 (ngày tạo) · lý do', (d) => d.viec === 'Huỷ đơn',
     (d) => d.ai === 'ql' && d.doi?.ma === 'HD-S8' && d.doi.ngay === '2026-02-05' && /Khách đổi món/.test(d.chi_tiet) && d.nhom === 'huy_don');
@@ -557,6 +584,10 @@ async function main() {
     const r15 = await xem({ den: NGAY_T });
     ca('T15 chỉ chọn ngày "đến" → "từ" = cùng ngày đó (không lấy hôm nay): ngay.tu = ngay.den = ngày chọn, trang đủ 50 + con_nua', r15.status === 200
       && r15.j.ngay?.tu === NGAY_T && r15.j.ngay?.den === NGAY_T && r15.j.data?.length === 50 && r15.j.con_nua === true, [tt(r15), r15.j.ngay, r15.j.data?.length]);
+    const r17 = await xem({ tim: 'Thử ql' }), r17b = await xem({ tim: 'ql' });
+    ca('T17 ô tìm theo TÊN HIỂN THỊ nhân viên ("Thử ql") → ra dòng của tài khoản ql (như tìm "ql"), không dòng người khác',
+      r17.status === 200 && (r17.j.data || []).length > 0 && r17.j.data.every((d) => d.ai === 'ql') && r17.j.data.length === (r17b.j.data || []).filter((d) => d.ai === 'ql').length,
+      [tt(r17), (r17.j.data || []).map((d) => d.ai), (r17b.j.data || []).length]);
     const r16 = await xem({ tu: '2026-03-05', den: NGAY_T }), r16b = await xem({ tu: NGAY_T, den: NGAY_T });
     ca('T16 "từ" sau "đến" → 400 NGAY_SAI (không trả rỗng im lặng); từ = đến → 200', r16.status === 400 && r16.j.code === 'NGAY_SAI' && r16b.status === 200, [tt(r16), tt(r16b)]);
   }
@@ -630,9 +661,35 @@ async function main() {
           && /Quản Lý \(ql\)/.test(chuCua(c1)) && /Hôm nay/.test(chuCua(c1)), [goiApi, lk, xemThem.length]);
       const c2 = await ve1(false);
       ca('M5 hết trang (con_nua false) → KHÔNG có nút "Xem thêm"', tim(c2, (e) => e.type === 'button' && /Xem thêm/.test(chuCua(e.props.children))).length === 0 && /Huỷ đơn/.test(chuCua(c2)));
+      // M6 / M7 (soát vòng 2): đổi lọc → máy chủ báo lỗi (vd NGAY_SAI) thì KHÔNG để dữ liệu lọc cũ; lần gọi cũ về sau không đè lần gọi mới
+      const cay2 = () => { MAN.i = 0; MAN.fx = []; const c = Man(); for (const fn of MAN.fx.splice(0)) fn(); return c; };
+      const oNgay = (c) => tim(c, (e) => e.type === 'input' && e.props['aria-label'] === 'Từ ngày')[0];
+      MAN.api = async () => mau(false); MAN.s = []; MAN.i = 0; MAN.fx = [];
+      cay2(); await doiNhip();
+      const c6a = bung(cay2());
+      MAN.api = async () => { throw Object.assign(new Error('Ngày "từ" phải trước'), { code: 'NGAY_SAI' }); };
+      oNgay(c6a).props.onChange({ target: { value: '2026-03-05' } });
+      cay2(); await doiNhip();
+      const c6 = bung(cay2());
+      ca('M6 đổi lọc → máy chủ lỗi: danh sách cũ KHÔNG còn hiện dưới bộ lọc mới (hiện "Không có hoạt động nào")', /Huỷ đơn/.test(chuCua(c6a)) && !/Đơn HD 9/.test(chuCua(c6))
+        && /Không có hoạt động nào/.test(chuCua(c6)) && /Mọi người/.test(chuCua(c6)), chuCua(c6).slice(0, 300));
+      const cho = []; MAN.api = (u) => new Promise((r) => cho.push({ u, r }));
+      MAN.s = []; MAN.i = 0; MAN.fx = [];
+      cay2(); await doiNhip();
+      const c7a = bung(cay2());
+      oNgay(c7a).props.onChange({ target: { value: '2026-03-04' } });
+      cay2(); await doiNhip();
+      const dong = (chu) => ({ ...mau(false), data: [{ ...mau(false).data[1], ma: `hoat_dong:${chu}`, chi_tiet: chu }] });
+      if (cho[1]) cho[1].r(dong('LỌC MỚI')); await doiNhip();
+      if (cho[0]) cho[0].r(dong('LỌC CŨ')); await doiNhip();
+      const c7 = bung(cay2());
+      ca('M7 hai lần gọi chồng nhau: lần cũ về SAU không đè lần mới — màn hiện kết quả lọc mới', cho.length === 2 && /2026-03-04/.test(cho[1].u)
+        && /LỌC MỚI/.test(chuCua(c7)) && !/LỌC CŨ/.test(chuCua(c7)), [cho.map((x) => x.u), chuCua(c7).slice(0, 300)]);
     } else {
       ca('M4 dựng màn thật', false, M && M.loi);
       ca('M5 hết trang → không "Xem thêm"', false);
+      ca('M6 lỗi → không để dữ liệu cũ', false);
+      ca('M7 lần cũ không đè lần mới', false);
     }
   }
 
