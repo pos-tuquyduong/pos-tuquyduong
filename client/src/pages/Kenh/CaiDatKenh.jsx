@@ -19,8 +19,10 @@ const veChu = (pn) => String(Number(pn) / 10).replace('.', ',');                
 const raPn = (v) => { const s = String(v ?? '').trim().replace(',', '.'); if (s === '') return null; const x = Number(s) * 10; return Number.isFinite(x) && Math.abs(x - Math.round(x)) < 1e-9 ? Math.round(x) : null; };
 
 export default function CaiDatKenh() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const laChu = user?.role === 'owner';
+  const duocSua = hasPermission('qt_ho_kenh');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_ho_kenh (máy chủ cùng mã)
+  const tenPin = laChu ? 'PIN chủ quán' : 'PIN duyệt của bạn';   // quản lý được trao gõ PIN duyệt của mình (Q3)
   const [ds, setDs] = useState([]);
   const [mon, setMon] = useState([]);
   const [taiLoi, setTaiLoi] = useState('');
@@ -52,15 +54,15 @@ export default function CaiDatKenh() {
     setLoiForm('');
     if (!String(form.ten).trim()) { setLoiForm('Nhập tên kênh'); return; }
     if ([form.cong, form.phi, form.thue].some((v) => raPn(v) === null)) { setLoiForm('Gõ đủ + giá %, phí sàn %, thuế % (vd 25 hoặc 4,5 — tối đa một chữ số sau dấu phẩy)'); return; }
-    setHoiPin({ tieuDe: 'Lưu kênh bán — gõ PIN chủ quán', ten: 'lưu kênh bán', viec: luuThat });
+    setHoiPin({ tieuDe: `Lưu kênh bán — gõ ${tenPin}`, ten: 'lưu kênh bán', viec: luuThat });
   };
-  const batTat = (k) => setHoiPin({ tieuDe: `${k.bat ? 'Tắt' : 'Bật'} kênh ${k.ten} — gõ PIN chủ quán`, ten: `${k.bat ? 'tắt' : 'bật'} kênh`,
+  const batTat = (k) => setHoiPin({ tieuDe: `${k.bat ? 'Tắt' : 'Bật'} kênh ${k.ten} — gõ ${tenPin}`, ten: `${k.bat ? 'tắt' : 'bật'} kênh`,
     viec: async (pin) => { await kenhApi.sua(k.id, { bat: k.bat ? 0 : 1, pin }); baoXong(`Đã ${k.bat ? 'tắt' : 'bật'} kênh ${k.ten}`); await tai(); } });
   const luuRieng = (p) => {
     const { gia, loi } = docGiaRieng(rieng[p.id]);   // KENH-1b: "28.000" → 28000 (trước: Number → 28đ)
     if (loi) { setLoiLuu(loi); return; }
     setLoiLuu('');
-    setHoiPin({ tieuDe: `Giá riêng ${p.name} ở ${kenh.ten} — gõ PIN chủ quán`, ten: 'lưu giá riêng',
+    setHoiPin({ tieuDe: `Giá riêng ${p.name} ở ${kenh.ten} — gõ ${tenPin}`, ten: 'lưu giá riêng',
       viec: async (pin) => {
         await kenhApi.giaRieng(kenh.id, { product_id: p.id, gia, pin });
         baoXong(gia === null ? `${p.name}: bỏ giá riêng, về giá theo %` : `${p.name}: giá ${kenh.ten} ${vnd(gia)}`);
@@ -73,7 +75,7 @@ export default function CaiDatKenh() {
       <div className="card-title" style={{ marginBottom: '0.5rem' }}><Store className="ic" size="1em" /> Kênh bán</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Kênh BẬT hiện thành chip trên ô "Tìm khách" ở màn Bán hàng. Giá kênh = giá quầy + % (làm tròn nghìn) hoặc Giá riêng; phí / thuế sàn tính trên tổng giá kênh.
-        {laChu ? ' Bấm Lưu / Bật / Tắt / Lưu giá thì máy hỏi PIN chủ quán.' : ' Chỉ chủ quán thêm / sửa kênh và giá kênh.'}
+        {duocSua ? ` Bấm Lưu / Bật / Tắt / Lưu giá thì máy hỏi ${tenPin}.` : ''}
       </p>
       <LoiO loi={taiLoi && `Chưa tải được danh sách kênh: ${taiLoi}`} />
       {ds.map((k) => (
@@ -83,11 +85,11 @@ export default function CaiDatKenh() {
             <b>{k.ten}</b> · {k.tien_to}{!k.bat && ' · đang tắt'}
             <div style={{ fontSize: 13, color: 'var(--phu)' }}>+ giá {phanTram(k.cong_pn)} · phí sàn {phanTram(k.phi_pn)} · thuế {phanTram(k.thue_pn)}</div>
           </div>
-          {laChu && <button className="btn btn-outline" onClick={() => setForm({ ...TRONG, ...k, cong: veChu(k.cong_pn), phi: veChu(k.phi_pn), thue: veChu(k.thue_pn) })}><Pencil size={14} /> Sửa</button>}
-          {laChu && <button className="btn btn-outline" onClick={() => batTat(k)}><Power size={14} /> {k.bat ? 'Tắt' : 'Bật'}</button>}
+          {duocSua && <button className="btn btn-outline" onClick={() => setForm({ ...TRONG, ...k, cong: veChu(k.cong_pn), phi: veChu(k.phi_pn), thue: veChu(k.thue_pn) })}><Pencil size={14} /> Sửa</button>}
+          {duocSua && <button className="btn btn-outline" onClick={() => batTat(k)}><Power size={14} /> {k.bat ? 'Tắt' : 'Bật'}</button>}
         </div>
       ))}
-      {laChu && !form && <button className="btn btn-primary" style={{ marginTop: '0.75rem' }} onClick={() => setForm({ ...TRONG })}><Plus size={16} /> Thêm kênh</button>}
+      {duocSua && !form && <button className="btn btn-primary" style={{ marginTop: '0.75rem' }} onClick={() => setForm({ ...TRONG })}><Plus size={16} /> Thêm kênh</button>}
       {form && (
         <div style={{ marginTop: '0.75rem', padding: '0.75rem', border: '1px solid var(--vien)', borderRadius: 8, display: 'grid', gap: 8, maxWidth: 420 }}>
           <label>Tên kênh<input className="form-input" value={form.ten} maxLength={40} onChange={(e) => setForm({ ...form, ten: e.target.value })} /></label>
@@ -112,7 +114,7 @@ export default function CaiDatKenh() {
           </div>
           <LoiO loi={loiLuu} />
           <table style={{ width: '100%', marginTop: 8, borderCollapse: 'collapse', fontSize: 14 }}>
-            <thead><tr><th style={{ textAlign: 'left' }}>Món</th><th>Quầy</th><th>{kenh.ten}</th>{laChu && <th>Giá riêng</th>}</tr></thead>
+            <thead><tr><th style={{ textAlign: 'left' }}>Món</th><th>Quầy</th><th>{kenh.ten}</th>{duocSua && <th>Giá riêng</th>}</tr></thead>
             <tbody>
               {mon.map((p) => {
                 const gk = kenh.bang_gia?.mon?.[p.id];
@@ -122,7 +124,7 @@ export default function CaiDatKenh() {
                     <td>{p.name}</td>
                     <td style={{ textAlign: 'right' }}>{vnd(p.la_topping ? p.gia_ban_rieng : p.price)}</td>
                     <td style={{ textAlign: 'right', fontWeight: 700 }}>{gk == null ? '—' : vnd(gk)}{coRieng && <small> (riêng)</small>}</td>
-                    {laChu && (
+                    {duocSua && (
                       <td style={{ textAlign: 'right' }}>
                         <input inputMode="numeric" style={{ width: 90 }} placeholder="theo %" value={rieng[p.id] ?? (coRieng ? String(kenh.bang_gia.rieng[p.id]) : '')}
                           onChange={(e) => setRieng((r) => ({ ...r, [p.id]: e.target.value }))} />
@@ -136,7 +138,7 @@ export default function CaiDatKenh() {
           </table>
         </div>
       )}
-      <HoiPin mo={!!hoiPin} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => { setLoiLuu(lyDoLoi(e)); baoLoiTu(hoiPin.ten, e); }} dong={() => setHoiPin(null)} />
+      <HoiPin mo={!!hoiPin} matKhau={!laChu} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => { setLoiLuu(lyDoLoi(e)); baoLoiTu(hoiPin.ten, e); }} dong={() => setHoiPin(null)} />
     </div>
   );
 }

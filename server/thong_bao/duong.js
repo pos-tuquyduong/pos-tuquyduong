@@ -18,6 +18,7 @@
 const express = require('express');
 const csdl = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
+const { duocLam } = require('../utils/quyenThem');
 const { getNow, normalizePhone } = require('../utils/helpers');
 const H = require('./hangSo');
 const tinh = require('./tinh');
@@ -45,7 +46,8 @@ router.get('/khoi-tao', boc('khoi-tao', async (req, res) => {
   res.json({ success: true, gioi_han: H.GIOI_HAN,
     cai_dat: { bat: cd.bat, toi_da_ngay: cd.toi_da_ngay, gio_yen_tu: cd.gio_yen_tu, gio_yen_den: cd.gio_yen_den, bo_gio_yen: cd.bo_gio_yen },
     tran_ngay: H.TOI_DA_NGAY, loai: await duLieu.dsLoai(csdl), nhom_khach: await nhom.dsNhom(csdl),
-    la_chu_quan: req.user.role === 'owner', duoc_sua: H.VAI_SUA_TIN.includes(req.user.role), sdt_quan: await sdtQuan(),
+    // QUYEN-THEM-1: la_chu_quan dùng CÙNG vị từ với cổng gửi thử
+    la_chu_quan: duocLam(req.user, 'qt_thong_bao'), duoc_sua: H.VAI_SUA_TIN.includes(req.user.role), sdt_quan: await sdtQuan(),
     tu_dong: await luat.dsTuDong(csdl), ma_san_sale: await dsMa(csdl) });
 }));
 
@@ -96,7 +98,7 @@ router.post('/tin/:id/huy', boc('huy', async (req, res) => {
 }));
 
 router.post('/gui-thu', boc('gui-thu', async (req, res) => {
-  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán gửi thử được', code: 'CHI_CHU_QUAN' });
+  if (!duocLam(req.user, 'qt_thong_bao')) return res.status(403).json({ error: 'Chỉ chủ quán gửi thử được', code: 'CHI_CHU_QUAN' });
   const luc = getNow();
   const b = req.body || {};
   const nd = await duLieu.kiemNoiDung(csdl, b, luc);

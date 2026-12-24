@@ -1,7 +1,7 @@
 /**
  * TANG-TAY-1 — "Tặng" ở hồ sơ khách: tặng điểm hoặc MỘT voucher (từ mẫu đang bật), kèm lý do nội bộ (khách chỉ thấy "Quán tặng").
  * Cách làm do máy chủ trả (useCachLam — CÙNG vị từ với cổng): 'pin' chủ quán làm thẳng bằng PIN · 'mat_khau' quản lý có ô "Tặng điểm / voucher tay"
- * làm thẳng bằng mật khẩu đăng nhập · 'xin' gửi chủ quán duyệt. Trần điểm, khách có tài khoản, mẫu còn bật: máy chủ kiểm — màn chỉ hiển thị lỗi.
+ * làm thẳng bằng PIN duyệt của mình (QUYEN-THEM-1) · 'xin' gửi chủ quán duyệt. Trần điểm, khách có tài khoản, mẫu còn bật: máy chủ kiểm — màn chỉ hiển thị lỗi.
  * LOI-NHO-1 E: màn lấy trần ĐANG DÙNG từ máy chủ (`tran_diem` của GET /rewards/mau — cùng hàm tranTang của viec/tangTay.js, gồm cả trần mặc định)
  * để báo vượt trần NGAY dưới ô + khoá nút, trước PIN / gửi duyệt. Đọc hỏng → màn không khoá; máy chủ VẪN chặn VUOT_TRAN.
  */
@@ -41,8 +41,8 @@ export default function TangKhach({ khach, onDoi }) {
   const vuotTran = nhap.kieu === 'diem' && tran != null && Number(nhap.so_diem) > tran;   // MỘT vị từ cho chữ đỏ, nút và gửi
   const moTaQua = () => (nhap.kieu === 'diem' ? `${dinhDangSo(nhap.so_diem)} điểm` : `voucher ${mau.find((m) => String(m.id) === nhap.mau_id)?.ten || ''}`);
 
-  const lam = async (xacNhan) => {   // HoiPin: PIN / mật khẩu sai báo dưới ô; lỗi khác → loiKhac
-    const r = await viecApi.lamThang('tang_tay', { ...du(), ...(cach === 'pin' ? { pin: xacNhan } : { mat_khau: xacNhan }) });
+  const lam = async (xacNhan) => {   // HoiPin: PIN chủ quán / PIN duyệt sai báo dưới ô; lỗi khác → loiKhac
+    const r = await viecApi.lamThang('tang_tay', { ...du(), ...(cach === 'pin' ? { pin: xacNhan } : { pin_duyet: xacNhan }) });
     if (r.trung) { setDaGhi(await cauDaGhi(null, 'Nếu cần tặng THÊM, bấm Tặng lần nữa.')); onDoi?.(); return; }
     baoXong(`Đã tặng ${moTaQua()} cho ${ten}.`);
     setNhap(NHAP_TRONG);
@@ -95,7 +95,7 @@ export default function TangKhach({ khach, onDoi }) {
       </div>
     </form>
     <HoiPin mo={hoiPin} matKhau={cach === 'mat_khau'} ten="tặng"
-        tieuDe={cach === 'mat_khau' ? `Tặng ${moTaQua()} — gõ mật khẩu đăng nhập của bạn` : `Tặng ${moTaQua()} — gõ PIN chủ quán`}
+        tieuDe={cach === 'mat_khau' ? `Tặng ${moTaQua()} — gõ PIN duyệt của bạn` : `Tặng ${moTaQua()} — gõ PIN chủ quán`}
         chay={lam} loiKhac={(e) => baoLoiTu('tặng', e)} dong={() => setHoiPin(false)} />
   </>);
 }

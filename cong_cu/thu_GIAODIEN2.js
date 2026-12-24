@@ -42,7 +42,7 @@ const BANG = [
   ['Khuyến mãi', 'Quảng cáo trên App', '/settings?the=quangCao', 'manage_settings'],
   ['Khuyến mãi', 'Thông báo cho khách', '/thong-bao', 'gui_thong_bao_khach'],   // THONG-BAO-KM-1 bước 2: màn riêng, quyền gửi thông báo
   ['Nhân viên', 'Tài khoản nhân viên', '/settings?the=users', 'manage_users'],
-  ['Nhân viên', 'Ai được làm gì', '/settings?the=permissions', 'manage_permissions'],
+  ['Nhân viên', 'Ai được làm gì', '/settings?the=permissions', 'chi_chu_quan'],   // QUYEN-THEM-1 luật 4: chỉ chủ quán
   ['Nhân viên', 'Nhật ký Cài đặt', '/nhat-ky-cai-dat', 'xem_nhat_ky_cai_dat'],   // NHATKY-CAIDAT-1: cùng cổng máy chủ GET /nhat-ky-cai-dat
   ['Cài đặt quán', 'Thông tin quán & giờ mở cửa', '/settings?the=gioHoatDong', 'manage_settings'],
   ['Cài đặt quán', 'Âm thanh', '/settings?the=amThanh', 'manage_settings'],   // AM-THANH-1
@@ -53,10 +53,10 @@ const BANG = [
   ['Cài đặt quán', 'Cỡ ly', '/settings?the=coLy', 'chi_chu_quan'],   // CO-LY-1
   ['Cài đặt quán', 'PIN chủ quán', '/settings?the=pin', 'chi_chu_quan'],
   ['Cài đặt quán', 'Sao lưu', '/settings?the=backup', 'export_data'],
-  ['Cài đặt quán', 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', '/settings?the=nhanMon', 'chi_chu_quan'],   // ANH-O-2 (A1 thư App KH 13.12)
+  ['Cài đặt quán', 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', '/settings?the=nhanMon', ['chi_chu_quan', 'qt_hoa_don']],   // QUYEN-THEM-1: + quyền thêm số ngày "Mới"   // ANH-O-2 (A1 thư App KH 13.12)
   ['Cài đặt quán', 'Nhu cầu món', '/settings?the=nhuCau', 'chi_chu_quan'],   // ANH-O-2
-  ['Cài đặt quán', 'App khách hàng', '/settings?the=appKh', 'chi_chu_quan'],
-  ['Cài đặt quán', 'Đánh giá Google', '/settings?the=danhGia', 'chi_chu_quan'],   // DANH-GIA-1
+  ['Cài đặt quán', 'App khách hàng', '/settings?the=appKh', ['chi_chu_quan', 'qt_hoa_don', 'qt_ban_khong_kiem', 'qt_thong_bao', 'qt_xoa_tk_khach']],   // QUYEN-THEM-1: một trong các quyền thêm của thẻ
+  ['Cài đặt quán', 'Đánh giá Google', '/settings?the=danhGia', 'qt_hoa_don'],   // QUYEN-THEM-1: quyền thêm Hoá đơn, đánh giá Google   // DANH-GIA-1
 ];
 const NHOM_TEN = ['Khách & thẻ', 'Khuyến mãi', 'Nhân viên', 'Cài đặt quán'];   // GON-MENU-2 (chủ quán 01.12): bỏ khối "Tiền & báo cáo" — Báo cáo / Đối soát từ "Hôm nay", Hoàn tiền từ màn Đơn hàng
 const tatCa = () => true;                                     // chủ quán: mọi quyền
@@ -98,7 +98,7 @@ async function main() {
   const nutPhang = day.flatMap((g) => g.nut || []);
   for (const [, ten, to, quyen] of BANG) {
     const n = nutPhang.find((x) => x.ten === ten);
-    k(`B1 nút "${ten}" → ${to} · quyền ${quyen || '(không)'}`, !!n && n.to === to && n.quyen === quyen && Array.isArray(n.tuKhoa) && n.tuKhoa.length > 0, JSON.stringify(n));
+    k(`B1 nút "${ten}" → ${to} · quyền ${[].concat(quyen || '(không)').join(' | ')}`, !!n && n.to === to && JSON.stringify(n.quyen) === JSON.stringify(quyen) && Array.isArray(n.tuKhoa) && n.tuKhoa.length > 0, JSON.stringify(n));
   }
   k('A1d nhân viên thường: GON-MENU-1 — không còn nút nào không đòi quyền (Món / Khách hàng đã ở menu chính), mọi nhóm hết nút bị ẩn',
     bang(tenNut(luoi(khongQuyen)), []) && bang(luoi(khongQuyen).map((g) => g.ten), []));
@@ -143,12 +143,14 @@ async function main() {
   const st = SX('pages', 'Settings.jsx');
   const rep = SX('pages', 'Reports.jsx');
   const quyenThe = {};
-  for (const m of SX('pages', 'CaiDat', 'theCaiDat.js').matchAll(/(\w+): '([a-z_]+)'/g)) quyenThe[m[1]] = m[2];   // GON-MENU-2: bảng thẻ + quyền ở CaiDat/theCaiDat.js (Settings.jsx không còn hàng nhóm)
+  for (const m of SX('pages', 'CaiDat', 'theCaiDat.js').matchAll(/(\w+): '([a-z_]+)'/g)) quyenThe[m[1]] = m[2];
+  // QUYEN-THEM-1: thẻ mở bằng MỘT trong nhiều quyền → giá trị là mảng mã ['a', 'b']
+  for (const m of SX('pages', 'CaiDat', 'theCaiDat.js').matchAll(/(\w+): \[((?:'[a-z_]+',? ?)+)\]/g)) quyenThe[m[1]] = [...m[2].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]);   // GON-MENU-2: bảng thẻ + quyền ở CaiDat/theCaiDat.js (Settings.jsx không còn hàng nhóm)
   const duongApp = new Set([...app.matchAll(/<Route\s+(?:index|path="([^"]*)")/g)].map((m) => '/' + (m[1] || '')));
   for (const [, ten, to, quyen] of BANG) {
     const [duong, truyVan] = to.split('?');
     const theM = /the=(\w+)/.exec(truyVan || '');
-    const ok = duongApp.has(duong) && (!theM || (quyenThe[theM[1]] === quyen && new RegExp(`tab === '${theM[1]}'`).test(st)));
+    const ok = duongApp.has(duong) && (!theM || (JSON.stringify(quyenThe[theM[1]]) === JSON.stringify(quyen) && new RegExp(`tab === '${theM[1]}'`).test(st)));
     k(`B1 "${ten}": route ${duong} có trong App.jsx${theM ? ` · thẻ ${theM[1]} có trong Settings, quyền thẻ = ${quyen}` : ''}`, ok, theM ? `quyền thẻ=${quyenThe[theM[1]]}` : '');
   }
   k('B1a Settings.jsx đọc ?the= (useSearchParams + get(\'the\')) và có chế độ thẻ riêng "← Cài đặt"', /useSearchParams/.test(st) && /\.get\('the'\)/.test(st) && /<NutLui\b[^>]*den="\/quan-ly"[^>]*ten="Cài đặt"/.test(st));   // GIAO-DIEN-5 A2: nút ← chung thay Link chữ nhỏ
