@@ -50,6 +50,7 @@ DOT_BIEN = [
                          (QT, "  [u.id, u.username, quyen, bat ? 1 : 0, ai, getNow()]);", "  [u.id, u.username, quyen, bat ? 1 : 0, ai, getNow()]));", 1)], r'✗ S13 '),
   # ── che bí mật ──
   ('BV-CHE-KHOA', [(TI, "  else if (biMat) chiTiet = DA_DOI;", "  else if (false) chiTiet = DA_DOI;", 1)], r'✗ S1b |✗ S14 '),
+  ('VS-KHOA-TK-CHU-THO', [(TI, "    doi = doiChu(String(r.ten_muc || '').replace(DUOI_DANG_BAT, ''));\n    chiTiet = null;\n", "", 1)], r'✗ S1b dòng khoá'),
   ('BV-CHE-PHAN', [(TI, "return i < 0 || !laBiMat(p.slice(0, i), null, p.slice(i + 2));", "return true;", 1)], r'✗ S1b |✗ S14 '),
   # ── ghi: 9 cửa sửa khách + đăng nhập ──
   ('BV-GHI-PUT-KHACH', [(CU, "    // NHAT-KY-1: cùng giao dịch với dòng \"Sửa thông tin khách · <tên ô đổi>\" (không đổi gì → không ghi)\n    await nhatKy.suaKhach(req, { id: req.params.id }, (tx) => tx.run(`",

@@ -40,6 +40,7 @@ const doiDon = (ma, ngay) => (ma ? { kieu: 'don', ma: String(ma), ngay: ngayCua(
 const doiChu = (chu) => (chu ? { kieu: 'chu', chu: String(chu) } : null);
 
 // ─── Chữ một dòng theo từng sổ nguồn (r = dòng câu đọc của nguồn đó) → { nhom, viec, doi, chi_tiet } ───
+const DUOI_DANG_BAT = / · đang bật$/;   // nhatKyCaiDat.tenMuc: "<tài khoản> · <nhãn cột is_active>"
 function raCaiDat(r) {
   const nhom = CUA_TAI_KHOAN.includes(r.cua) ? 'tai_khoan_nv' : r.cua === 'quyen' ? 'quyen' : 'cai_dat';
   const biMat = laBiMat(r.khoa, r.kieu, r.cu, r.moi);
@@ -48,10 +49,14 @@ function raCaiDat(r) {
   else if (r.khoa === '_xoa') chiTiet = r.cu ? `xoá: ${boPhanBiMat(r.cu)}` : 'xoá';
   else if (biMat) chiTiet = DA_DOI;
   else chiTiet = `${r.cu ?? '(trống)'} → ${r.moi ?? '(trống)'}`;
-  if (r.cua === 'nhan_vien' && r.khoa === 'is_active') viec = String(r.moi) === '0' ? 'Khoá tài khoản nhân viên' : 'Mở khoá tài khoản nhân viên';
-  else if (r.cua === 'nhan_vien' && r.khoa === '_tao') viec = 'Tạo tài khoản nhân viên';
+  let doi = doiChu(r.ten_muc);
+  if (r.cua === 'nhan_vien' && r.khoa === 'is_active') {   // tên việc đã nói khoá / mở → bỏ "· đang bật" (nhãn cột) và "1 → 0" thô
+    viec = String(r.moi) === '0' ? 'Khoá tài khoản nhân viên' : 'Mở khoá tài khoản nhân viên';
+    doi = doiChu(String(r.ten_muc || '').replace(DUOI_DANG_BAT, ''));
+    chiTiet = null;
+  } else if (r.cua === 'nhan_vien' && r.khoa === '_tao') viec = 'Tạo tài khoản nhân viên';
   else if (r.cua === 'nhan_vien' && r.khoa === '_xoa') viec = 'Xoá tài khoản nhân viên';
-  return { nhom, viec, doi: doiChu(r.ten_muc), chi_tiet: rut(chiTiet) };
+  return { nhom, viec, doi, chi_tiet: chiTiet == null ? null : rut(chiTiet) };
 }
 const TEN_QUYEN = Object.fromEntries(QUYEN_THEM.map((q) => [q.ma, q.ten]));
 function raQuyenThem(r) {
