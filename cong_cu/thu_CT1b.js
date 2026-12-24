@@ -244,7 +244,7 @@ async function main() {
     k('A5 Sinh nhật (miễn 0, giảm 50 %): 15.000 + 12.500 = 27.500', a5.status === 200 && a5.order?.total === 27500 && J(await giaCt(a5)) === '[15000,12500]',
       `${moTa(a5)} · ${a5.order?.total}`);
     const a6 = await ban([mon(F), mon(F)], theoCt(hsg.id));
-    k('A6 F 12.345 miễn + F 12.345 −50 % = 6.172,5 → 6.173 (làm tròn số nguyên) · tổng 6.173', a6.status === 200 && a6.order?.total === 6173, `${moTa(a6)} · ${a6.order?.total}`);
+    k('A6 F 12.345 miễn + F 12.345 −50 %: số giảm 6.172,5 → 6.173 (C1 — làm tròn SỐ GIẢM nửa lên, SUA-TIEN-1) → giá 6.172 · tổng 6.172', a6.status === 200 && a6.order?.total === 6172,`${moTa(a6)} · ${a6.order?.total}`);
     const n1 = await ban([mon(A), mon(B)]);
     k('A7 (K5 đối chứng) đơn THƯỜNG cùng giỏ: 55.000, không pos_don_ct, gia_ct NULL, giam_ct NULL',
       n1.status === 200 && n1.order?.total === 55000 && !(await donCt(n1.order)) && J(await giaCt(n1)) === '[null,null]'
@@ -731,23 +731,23 @@ async function main() {
       && pq.phien?.tong === 12500 && (await donCua(cq))?.total === 12500 && pt.phien?.tong === 12500 && (await donCua(ctk))?.total === 12500 && await soDu(s1) === 37500,
       `${t1.total} · ${pq.phien?.tong} ${moTa(cq)} · ${pt.phien?.tong} ${moTa(ctk)} · ví ${await soDu(s1)}`);
 
-    // J1–J3: F 12.345 miễn + F −50 % = 6.173 (số tay); làm tròn PHẦN tiền mặt như đơn thường
+    // J1–J3: F 12.345 miễn + F −50 % = 12.345 − 6.173 = 6.172 (số tay, C1); làm tròn PHẦN tiền mặt như đơn thường
     const gioF = (s) => ({ items: [mon(F), mon(F)], ...theoCt(pc.id), ...(s ? { customer_phone: s } : {}) });
     const j1 = await chot(await phien('tien_mat', gioF()));
     const o1 = await donCua(j1);
-    k('P2 (J1) vãng lai tiền mặt 6.173 → lẻ 173 ≤ 500 tròn XUỐNG: lam_tron −173, total 6.173', o1?.total === 6173 && o1?.lam_tron === -173, `${moTa(j1)} ${J(o1)}`);
+    k('P2 (J1) vãng lai tiền mặt 6.172 → lẻ 172 ≤ 500 tròn XUỐNG: lam_tron −172, total 6.172', o1?.total === 6172 && o1?.lam_tron === -172,`${moTa(j1)} ${J(o1)}`);
     const s2 = await khachVi();
     const j2 = await chot(await phien('tien_mat', gioF(s2)));
     const o2 = await donCua(j2);
-    k('P3 (J2) khách có tài khoản: tròn LÊN 7.000, phần lẻ 827 vào ví (tien_le), điểm 0', o2?.total === 6173 && o2?.lam_tron === 827 && o2?.tien_le_trang_thai === 'vao_vi'
-      && await so("SELECT COALESCE(SUM(amount), 0) FROM pos_balance_transactions WHERE order_id = ? AND type = 'tien_le'", [o2?.id ?? -1]) === 827
+    k('P3 (J2) khách có tài khoản: tròn LÊN 7.000, phần lẻ 828 vào ví (tien_le), điểm 0', o2?.total === 6172 && o2?.lam_tron === 828 && o2?.tien_le_trang_thai === 'vao_vi'
+      && await so("SELECT COALESCE(SUM(amount), 0) FROM pos_balance_transactions WHERE order_id = ? AND type = 'tien_le'", [o2?.id ?? -1]) === 828
       && await diemDon(o2) === 0, `${moTa(j2)} ${J(o2)}`);
     const s3 = await khachVi(2000);
     const p3 = await phien('tien_mat', gioF(s3), { tru_tai_khoan: true, pin: '1357' });
     const j3 = p3.phien ? await chot(p3) : p3;
     const o3 = await donCua(j3);
-    k('P4 (J3) ví 2.000 + tiền mặt: giữ ví 2.000, còn 4.173 → tròn 5.000 (lẻ 827 vào ví); total 6.173, balance_amount 2.000', p3.phien?.giu_vi === 2000
-      && p3.phien?.con_lai === 4173 && o3?.total === 6173 && o3?.balance_amount === 2000 && o3?.lam_tron === 827 && await soDu(s3) === 827, `${J(p3.phien)} · ${J(o3)}`);
+    k('P4 (J3) ví 2.000 + tiền mặt: giữ ví 2.000, còn 4.172 → tròn 5.000 (lẻ 828 vào ví); total 6.172, balance_amount 2.000', p3.phien?.giu_vi === 2000
+      && p3.phien?.con_lai === 4172 && o3?.total === 6172 && o3?.balance_amount === 2000 && o3?.lam_tron === 828 && await soDu(s3) === 828,`${J(p3.phien)} · ${J(o3)}`);
 
     // L1–L3 (Q6) sinh nhật
     const khachSinh = async (ngaySinh) => {
@@ -858,6 +858,16 @@ async function main() {
     const hdT = oT ? await thu(() => dungHoaDon(oT)) : null;
     k('M3c (K5) đơn thường: bill KHÔNG có khối chuong_trinh, dòng không có gia_ct / ct_phan (bố cục cũ y nguyên)', !!hdT && !('chuong_trinh' in hdT)
       && !('giam_ct' in (hdT.tien || {})) && hdT.mon.every((m) => !('gia_ct' in m) && !('ct_phan' in m)), J(hdT?.mon));
+    // M4 (chỗ ghép main 25.12 — SUA-TIEN-1 P3 v67 + CT-1b): App xem đơn chương trình đã trả (GET /api/kh/don/:ma = donApp.chiTietDon) → don_gia GỐC từng dòng,
+    // phần miễn / giảm chương trình nằm trong `giam`; số tay: Σ thanh_tien 30.000 + 25.000 = 55.000 − giam 42.500 = tong 12.500
+    const sApp = sdtMoi();
+    await db.run('INSERT INTO pos_customers (phone, name) VALUES (?, ?)', [sApp, 'Khách xem App ' + sApp]);
+    const mApp = await ban([mon(A), mon(B)], theoCt(mb.id, { customer_phone: sApp }));
+    const { chiTietDon } = require(path.join(MAY_CHU, 'utils', 'donApp.js'));
+    const xem = mApp.order?.code ? await thu(() => chiTietDon(sApp, mApp.order.code)) : null;
+    const tienMon = xem?.mon?.map?.((m) => [m.don_gia, m.so_luong, m.thanh_tien]);
+    k('M4 App xem đơn chương trình đã trả: don_gia GỐC [[30.000, 1, 30.000], [25.000, 1, 25.000]], giam 42.500 (gồm chương trình), tong 12.500 = Σ − giam',
+      J(tienMon) === '[[30000,1,30000],[25000,1,25000]]' && xem?.giam === 42500 && xem?.tong === 12500, `${J(tienMon)} · giam ${xem?.giam} · tong ${xem?.tong} · ${moTa(mApp)}`);
     // Nhãn ×k (đợt nhân điểm) trên bill: chương trình TẮT điểm → không nhãn (đơn không có điểm); BẬT điểm → có như đơn thường
     const mDiem = await taoCt({ ...HSG, ten: 'Bill có điểm', gioi_han_so: 9, tich_diem: true });
     const dotM = Number((await db.run("INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, he_so_diem, tao_luc) VALUES ('Nhân điểm bill', ?, ?, 'ca_hai', 1, 2, ?)",
@@ -977,7 +987,7 @@ async function main() {
       ['giam_pt', 'ten_nguoi', 'giay_to', 'kenh', 'cong_hang', 'tich_diem', 'cho_voucher'].every((c) => typeof nk.TEN_COT?.[c] === 'string'), J(Object.keys(nk.TEN_COT || {}).length));
     const tho = ['utils/tienDaTra.js', 'utils/diemThat.js', 'utils/donApp.js'].map((f) => [f, doc('server', ...f.split('/')).split('\n')
       .filter((d) => !d.includes('const giaDongDaTra =') && /flash_unit_price \|\| [a-z.]*tier_unit_price/.test(d)).length]);   // trừ chính dòng định nghĩa hàm chung
-    k('L4 (K4) không còn chỗ đọc giá dòng kiểu `flash || tier || unit` ở tienDaTra / diemThat / donApp (dùng giaDongDaTra)', tho.every(([, n]) => n === 0), J(tho));
+    k('L4 (K4) không còn chỗ đọc giá dòng kiểu `flash || tier || unit` ở tienDaTra / diemThat / donApp (dùng giaHang.giaDong / tienDong — chat ghép 25.12)', tho.every(([, n]) => n === 0), J(tho));
     // L7 (trọng tài đọc giá chương trình) — soát vòng 2: thay ca dò chữ bằng ca chạy thật D7 (I8 trên đơn đền)
   });
 
