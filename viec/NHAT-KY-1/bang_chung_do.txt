@@ -1,12 +1,17 @@
 NHAT-KY-1 — bằng chứng ĐỎ trên code gốc (nhánh viec/NHAT-KY-1 648c1e76, trước mọi dòng vá) · 24.12.2026
 
-Cách chạy bản gốc: git archive 648c1e76 ra thư mục nháp (+ node_modules, client/node_modules nối symlink), chép đè cong_cu/thu_NHATKY1.js bản HEAD, rồi
-  cd <nháp> && node cong_cu/thu_NHATKY1.js
-Bản đã vá (HEAD): 86 đạt · 0 hỏng. (Ca thứ 86 "S1b dòng khoá / mở khoá đọc được" thêm sau khi xem ảnh màn — đỏ trên HEAD trước sửa raCaiDat: [["moi1 · đang bật","0 → 1"],…].)
+Cách chạy bản gốc: git archive 648c1e76 ra thư mục nháp (+ node_modules, client/node_modules nối symlink), chép đè cong_cu/thu_*.js bản HEAD, rồi
+  cd <nháp> && node cong_cu/<bài>.js
 
-════════ cong_cu/thu_NHATKY1.js (bản HEAD) trên GỐC 648c1e76 → ĐỎ: 7 đạt · 79 hỏng · tổng 86 ca ════════
-7 ca xanh trên gốc đều là ca K5 "phải KHÔNG đổi": S0 (thao tác thật của các sổ nguồn chạy được), D1b / D3b / D6b (thân trả lời + dữ liệu của cửa sửa khách như cũ),
-D10 (đường App gọi hàm dùng chung kiểu cũ), K2 / K3 (màn Nhật ký Cài đặt cũ + khôi phục). Chỉ in dòng ✗:
+════════ cong_cu/thu_NHATKY1.js (bản HEAD, sau soát vòng 1) trên GỐC 648c1e76 → ĐỎ: 8 đạt · 86 hỏng · tổng 94 ca ════════
+Bản đã vá (HEAD): 94 đạt · 0 hỏng.
+8 ca xanh trên gốc đều là ca K5 "phải KHÔNG đổi": S0 (thao tác thật của các sổ nguồn chạy được), D1b / D3b / D6b (thân trả lời + dữ liệu của cửa sửa khách như cũ),
+D4c (datTuChuoiCu nhận lại địa chỉ đang có không gọi sauKhi — gốc không có móc nên không gọi; đột biến VS-SAU-KHI-KHI-GIU bắt), D10 (đường App gọi hàm dùng
+chung kiểu cũ), K2 / K3 (màn Nhật ký Cài đặt cũ + khôi phục).
+Ca thêm sau lần ghi đầu, mỗi ca đã ĐỎ trên HEAD trước khi sửa code: S1b "dòng khoá / mở khoá đọc được" ([["moi1 · đang bật","0 → 1"],…]);
+S7b, T15, T16, N2 (soát vòng 1 — trước sửa: S7b ["200 ",[]], T15 tu = hôm nay, T16 200 thay 400, N2 500 cả ba). Ca khoá thêm (xanh trên HEAD trước sửa,
+bắt bằng đột biến): N1 (VS-GHI-NUOT-LOI), N3 (VS-NANG-CAP-HONG-BO-HET), S3 siết (BV-NGUON-S3-QUAY, VS-MA-APP), D4c (VS-SAU-KHI-KHI-GIU), T11b (VS-TIM-KHONG-THOAT).
+Chỉ in dòng ✗:
   ✗ Q1 chủ quán → 200, có data (mảng), con_nua (bool), danh sách nhóm + người  — "404 "
   ✗ Q2 quản lý (có ô xem_nhat_ky_cai_dat, manage_users, ô giả chi_chu_quan) → 403 CHI_CHU_QUAN  — "404 "
   ✗ Q3 quản lý được trao ĐỦ 14 quyền thêm + ô xem nhật ký → 403 CHI_CHU_QUAN (mục 7: không trao được)  — "404 "
@@ -25,11 +30,12 @@ D10 (đường App gọi hàm dùng chung kiểu cũ), K2 / K3 (màn Nhật ký 
   ✗ S1c "Ai được làm gì": nhóm quyen · "0 → 1"  — "404 "
   ✗ S2 trao + thu ★ quyền thêm: hai dòng, chi tiết tên quyền, đối tượng ql  — []
   ✗ S2 tự đặt PIN duyệt (người ql) + chủ quán đặt lại (người chu)  — []
-  ✗ S3 cấp mã App ở quầy: nhóm ma_app · khách bấm mở · KHÔNG có mã vừa cấp, không ma_bam trong cả trang  — "404 "
+  ✗ S3 cấp mã App ở quầy: đúng MỘT dòng (mã App tự gửi KHÔNG hiện) · nhóm ma_app · khách bấm mở · KHÔNG có mã vừa cấp, không chữ ma_bam, không giá trị băm nào trong cả trang  — [[],2]
   ✗ S4 khách tự xoá tài khoản: người "Khách (App)"  — "404 "
   ✗ S5 xoá khách nhập nhầm: người chu · SĐT + tên · lý do — trang KHÔNG chứa qr_code / details  — "404 "
   ✗ S6 hoàn tiền: đơn HD-S6 bấm mở (ngày bán) · 25.000đ · chuyển khoản — KHÔNG số tài khoản, không ảnh  — "404 "
-  ✗ S7 hoàn ví cũ: đúng 2 dòng (duyệt ql + từ chối tay chu) — hai lần máy tự từ chối + yêu cầu chờ KHÔNG hiện  — []
+  ✗ S7 hoàn ví cũ: đúng 2 dòng (duyệt ql + từ chối tay chu) — yêu cầu chờ KHÔNG hiện  — []
+  ✗ S7b máy tự từ chối (cùng người + cùng giờ với huỷ đơn / hoàn tiền có duyệt) KHÔNG hiện; người gõ tay đúng chữ máy VẪN hiện — đúng 2 dòng của chu  — ["404 ",[]]
   ✗ S8 huỷ đơn: người ql · đơn HD-S8 (ngày tạo) · lý do  — "404 "
   ✗ S8 đánh dấu đơn thử: việc "Đánh dấu đơn thử"  — "404 "
   ✗ S9 ví: nạp tay (chu, +50.000đ) + chỉnh ví (chu, +7.000đ) + đền (ql) + nạp tay của nhân viên đã xoá — đúng 4 dòng; cổng tiền về / nạp gắn đơn KHÔNG hiện  — []
@@ -78,13 +84,36 @@ D10 (đường App gọi hàm dùng chung kiểu cũ), K2 / K3 (màn Nhật ký 
   ✗ T9 ô tìm TÊN khách "Khách An" → có dòng của SĐT khách đó dù sổ chỉ ghi SĐT (cấp mã, PIN)  — []
   ✗ T10 ô tìm tên người làm "nvdaxoa" → dòng nạp tay của người đó  — []
   ✗ T11 ô tìm không khớp (có ký tự đại diện % _) → rỗng, không lỗi  — ["404 ",null]
+  ✗ T11b ô tìm toàn "_" (ký tự đại diện của LIKE) → rỗng: chữ gõ được thoát, không thành "khớp mọi dòng" (đối chứng: không tìm → có dòng)  — ["404 ",null,null]
   ✗ T12 lọc người chu + nhóm quyen → chỉ dòng chu (trao / thu / đặt lại PIN duyệt / Ai được làm gì)  — []
   ✗ T13 nhóm lạ → 400 NHOM_SAI; con trỏ lạ → 400 CON_TRO_SAI  — ["404 ","404 "]
   ✗ T14 trang sau KHÔNG kèm lại danh sách người / nhóm (chỉ trang đầu)  — []
+  ✗ T15 chỉ chọn ngày "đến" → "từ" = cùng ngày đó (không lấy hôm nay): ngay.tu = ngay.den = ngày chọn, trang đủ 50 + con_nua  — ["404 ",null,null]
+  ✗ T16 "từ" sau "đến" → 400 NGAY_SAI (không trả rỗng im lặng); từ = đến → 200  — ["404 ","404 "]
+  ✗ N1 ghi nhật ký lỗi (bảng mất, KHÔNG có bước hỏng) → sửa khách 500, tên KHÔNG đổi — dòng ghi cùng giao dịch, lỗi là rollback cả lần sửa  — ["200 ","Khách Sửa Mới","Tên Không Được Lưu"]
+  ✗ N2 bước nâng cấp hỏng + bảng chưa có: đăng nhập 200, sửa khách 200 (tên đã đổi), màn 200 vẫn hiện các sổ khác — quầy vẫn mở (database.js)  — ["200 ","200 ","404 ","Tên Khi Nâng Cấp Hỏng"]
+  ✗ N3 bước nâng cấp hỏng nhưng bảng ĐÃ có (hỏng ở bước sau) → đăng nhập vẫn ghi đúng một dòng  — ["200 ",-1,-1]
   ✗ M1 menu.js: nút "Nhật ký hoạt động" → /nhat-ky-hoat-dong, quyen: 'chi_chu_quan'
   ✗ M2 App.jsx: đường nhat-ky-hoat-dong bọc <CanQuyen quyen="chi_chu_quan">
   ✗ M3 màn không có fetch trần, gọi qua api.get của utils/api.js, không có nút sửa / xoá (chỉ đọc)
   ✗ M4 dựng màn thật  — "Build failed with 1 error:\nerror: Could not resolve \"/tmp/claude-0/s/049144312908/scratchpad/goc/client/src/pages/QuanLy/NhatKyHoatDong.jsx\""
   ✗ M5 hết trang → không "Xem thêm"
 
-SỐ CA thu_NHATKY1.js: 86
+SỐ CA thu_NHATKY1.js: 94
+
+════════ 6 bài cũ khoá danh sách nút / đường / số dòng (LUAT 6.7 / 6.8 — phiếu thêm nút + đường + một dòng gắn cửa) ════════
+Bản HEAD trên GỐC 648c1e76 (cây nháp):
+  cong_cu/thu_GIAODIEN2.js  → ĐỎ 124 đạt · 3 hỏng: A1c (bảng nút), B1 nút "Nhật ký hoạt động" → /nhat-ky-hoat-dong · quyền chi_chu_quan, B1 route có trong App.jsx
+  cong_cu/thu_GONMENU1.js   → ĐỎ 78 đạt · 1 hỏng: A3d "Nhân viên" 4 nút
+  cong_cu/thu_GONMENU2.js   → ĐỎ 62 đạt · 1 hỏng: B2c Nhân viên 4
+  cong_cu/thu_DTLUI1.js     → ĐỎ 49 đạt · 1 hỏng: A1d 9 màn đích cố định có NutLui
+  cong_cu/thu_GIAODIEN6.js  → ĐỎ 44 đạt · 1 hỏng: B4n lưới có nút "Nhật ký hoạt động"
+  cong_cu/thu_NDAPI1.js     → ĐỎ 89 đạt · 1 hỏng: A2 — trên cây nháp đỏ vì không có .git ("cũ 0"); đo thẳng ở kho: server/index.js gốc 260 dòng, HEAD 261
+                              (đúng một dòng gắn /api/pos/nhat-ky-hoat-dong), bản 37 đã xanh trên gốc (4bc524b) → bản 38 đỏ trên gốc.
+Bản HEAD trên HEAD: GIAODIEN2 127 · 0 · GONMENU1 79 · 0 · GONMENU2 63 · 0 · DTLUI1 50 · 0 · GIAODIEN6 46 · 0 · NDAPI1 90 · 0.
+SỐ CA thu_GIAODIEN2.js: 127
+SỐ CA thu_GONMENU1.js: 79
+SỐ CA thu_GONMENU2.js: 63
+SỐ CA thu_DTLUI1.js: 50
+SỐ CA thu_GIAODIEN6.js: 46
+SỐ CA thu_NDAPI1.js: 90
