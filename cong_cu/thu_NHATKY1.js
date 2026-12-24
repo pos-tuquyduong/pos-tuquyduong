@@ -481,8 +481,9 @@ async function main() {
     ca('T1 130 dòng (125 cùng MỘT giây ở 3 nguồn): trang 1 = 50 + con_nua, trang 2 = 50 + con_nua, trang 3 = 30 hết; 130 mã khác nhau (không trùng / sót)',
       p1.j.data?.length === 50 && p1.j.con_nua === true && p2.j.data?.length === 50 && p2.j.con_nua === true && p3.j.data?.length === 30 && p3.j.con_nua === false
         && p3.j.sau === null && new Set(ma).size === 130, [p1.j.data?.length, p2.j.data?.length, p3.j.data?.length, new Set(ma).size]);
-    const giam = [...(p1.j.data || []), ...(p2.j.data || []), ...(p3.j.data || [])].every((d, i, a) => i === 0 || a[i - 1].luc >= d.luc);
-    ca('T2 thứ tự mới trước xuyên trang (giờ không tăng)', giam);
+    const ba = [...(p1.j.data || []), ...(p2.j.data || []), ...(p3.j.data || [])];
+    ca('T2 thứ tự mới trước xuyên trang (giờ không tăng) trên đủ 130 dòng — 5 dòng xoá PIN 09:59:5x nằm cuối', ba.length === 130 && ba.every((d, i, a) => i === 0 || a[i - 1].luc >= d.luc)
+      && ba.slice(-5).every((d) => d.viec === 'Xoá PIN khách'), ba.length);
     const cauMan = dem.cau.filter((c) => !/^SELECT \* FROM pos_users WHERE id = \?$/.test(c.sql.trim()));   // bỏ câu của middleware xác thực (không thuộc màn)
     const nguonDoc = cauMan.filter((c) => /AS _luc, /.test(c.sql));
     ca('T3 mỗi lần mở trang: MỌI câu đọc của màn có LIMIT, câu đọc sổ nguồn ≤ 51 dòng, đủ 13 sổ (13 câu)', cauMan.length > 13 && cauMan.every((c) => /\bLIMIT \d+\b/.test(c.sql))
