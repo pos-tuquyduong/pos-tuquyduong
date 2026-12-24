@@ -5,7 +5,7 @@ Lệnh: node cong_cu/thu_TIENTHUA2.js --may-chu <cây gốc>/server   (client/sr
 Ngày chạy: 24.12.2026 (đồng hồ giả trong bài: 2026-12-24T10:00:00 → 2027-01-02 giờ VN)
 
 Kết quả trên GỐC (bài ở HEAD 1321d536, sau soát vòng 2): 10 đạt · 51 hỏng — thoát 1
-SỐ CA thu_TIENTHUA2: 61
+SỐ CA cong_cu/thu_TIENTHUA2.js: 61
 Kết quả trên code VÁ: 61 đạt · 0 hỏng — thoát 0
 Mười ca xanh trên gốc đều là ca "phải KHÔNG đổi" (K5): T3c, T9, K5a, K5a2, T5b, K5b, K5c, T12d, T13b, T16b.
 (Vòng trước: soát vòng 1 → 57 ca, gốc 10 đạt · 47 hỏng; lượt đầu → 49 ca, gốc 10 đạt · 39 hỏng.)
@@ -67,7 +67,7 @@ thu_TANGTAY1.js (bài sửa thường, luật 6.8 — hành vi duyệt đổi: h
   Gốc (hợp đồng PHIEN_BAN 66) + bài mới: ✗ N5d — đối chiếu (không chạy lại cả bài trên cây gốc): khoá /^PHIEN_BAN: 67$/m
   (thu_TANGTAY1.js N5d) với `git show 300a04ae:HOP_DONG_API_KH.md` dòng 3 "PHIEN_BAN: 66" → không khớp → ĐỎ
   Code vá: 57 đạt · 0 hỏng
-SỐ CA thu_TANGTAY1: 57
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
 
 kiem_tra_truoc_khi_giao.js — THÊM một phép (soát vòng 2, kế hoạch hứa): "kh/nhap-ma-bill: tiền trả lại chỉ cộng khi UPDATE ...
   tien_thoi_trang_thai = 'cho' (đơn completed) đổi đúng 1 dòng". Gốc: nhapMaBill.js không có câu đó → phép ĐỎ; vá → xanh.

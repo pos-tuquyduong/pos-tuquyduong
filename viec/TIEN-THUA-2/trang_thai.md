@@ -366,7 +366,9 @@ Không có thông tin mới nào cần lưu vào memory.
 
 (Ghi chú phiên chính: vài số dòng trong báo cáo — vd `tienThoi.js:681-688`, `:666` — không khớp độ dài file `server/utils/tienThoi.js`; chép nguyên văn, không sửa.)
 
-SOÁT BẢO MẬT: ĐẠT — 0 lỗ hổng trước lọc, 0 sau lọc (24.12.2026, HEAD 0245d469).
+(0 lỗ hổng trước lọc, 0 sau lọc — 24.12.2026, soát trên HEAD 0245d469)
+
+SOÁT BẢO MẬT: ĐẠT
 
 ## Câu hỏi
 - **C1 — `cong_cu/khop/bang_noi.js` (ngoài Phạm vi, người gác chặn sửa):** `thu_KHOPTIEN1.js` / `thu_KHOPTIEN2.js` đỏ "Trường chưa xếp" cho 3 cột mới. Luật
