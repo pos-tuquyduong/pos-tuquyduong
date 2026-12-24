@@ -47,6 +47,8 @@
 
 - cong_cu/khop/bang_noi.js  (chat ghép main 24.12 — CHỈ xếp 2 ô mới của báo cáo ngày, LUAT §6.7)
 - cong_cu/thu_KHOPTIEN2.js  (chat ghép main 24.12 — CHỈ số đếm W15 của "báo cáo ngày", LUAT §6.7)
+- client/src/pages/ManKhach/ManThu.jsx  (chat ghép main 25.12 — CHỈ số điểm qua dinhDangSo, LOI-NHO-1 C5 bắt sau khi MANKHACH-3 gộp)
+- client/src/pages/ManKhach/ManChonVoucher.jsx  (chat ghép main 25.12 — CHỈ số điểm qua dinhDangSo, LOI-NHO-1 C5 bắt sau khi MANKHACH-3 gộp)
 ## Ngân sách
 ~150–300 dòng code + bài thử. Phương án đơn giản nhất: gom về hàm chung có sẵn, không viết công thức mới.
 
