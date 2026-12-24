@@ -197,6 +197,8 @@ def ban_sao(thay):
   shutil.copy(os.path.join(GOC, 'client', 'package.json'), os.path.join(tmp, 'client', 'package.json'))
   os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
   shutil.copy(os.path.join(GOC, HD), os.path.join(tmp, HD))   # ca J2 đọc hợp đồng cạnh cong_cu/
+  os.makedirs(os.path.join(tmp, 'tu_chay'), exist_ok=True)   # thu_KHOPTIEN1/2 chạy giả lập: giả lập đọc ten_mien_production (từ chối nếu thiếu)
+  shutil.copy(os.path.join(GOC, 'tu_chay', 'cau_hinh.json'), os.path.join(tmp, 'tu_chay', 'cau_hinh.json'))
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
     if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
