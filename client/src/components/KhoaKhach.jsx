@@ -4,15 +4,16 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
-import { ngayVN, hienNgayGio, docGioVN } from '../utils/ngayVN';
+import { ngayVN, hienNgayGio, congNgay } from '../utils/ngayVN';
 import { dinhDangTien, dinhDangSo } from '../utils/hoaDon';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';
 
 const VIEC = { khoa: '🔒 Khoá', mo: '🔓 Mở', xoa: '🗑 Xoá' };
 const CHAN = { TK_GIA_DINH: 'Khách đang trong nhóm gia đình — gỡ người thân ra trước.', CON_DON_DANG_LAM: 'Khách còn đơn đang làm — xong đơn rồi mới xoá.' };
 const TRONG = { lyDo: '', den: '', pin: '', xacNhan: '' };
-// máy chủ lưu `den` = 00:00 ngày SAU ngày cuối bị khoá → hiện ngày cuối (lùi 1 ms)
-const ngayHet = (den) => ngayVN(new Date(docGioVN(den).getTime() - 1)).split('-').reverse().join('/');
+// máy chủ lưu `den` = 'YYYY-MM-DDT00:00:00' của ngày SAU ngày cuối bị khoá (khoa_khach/tinh.js chuanHan) → hiện ngày cuối = lùi 1 ngày lịch (chỉ
+// utils/ngayVN.js đụng Date — luật GIO-VN-1)
+const ngayHet = (den) => congNgay(String(den).slice(0, 10), -1).split('-').reverse().join('/');
 
 export default function KhoaKhach({ id, onDoi }) {
   let laChu = false;
