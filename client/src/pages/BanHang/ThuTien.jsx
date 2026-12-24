@@ -44,6 +44,7 @@ export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDu
   const chamThoi = () => {
     if (!sangThoi) return;
     if (!choXacNhan) { setXacNhanDua(dua); return; }
+    setXacNhanDua(0);   // lần gửi này bị máy chủ từ chối (vd trần vừa đổi) thì lần chạm sau phải hỏi lại khách
     onThu({ cach: 'tien_mat', khachDua: dua, giuTienThoi: true });
   };
 

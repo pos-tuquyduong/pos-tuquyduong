@@ -32,12 +32,16 @@ function phanLoai(t) {
   // LAM-TRON-1 / 1b (X8): "Đơn #<số bill in to>" — số đơn đọc từ đơn của dòng ví (đơn đã xoá → câu không số); âm = đơn thử thu hồi
   const soDon = t.code ? ` #${soHdCuaMa(t.code)}` : '';
   if (t.type === 'tien_le') return { loai: 'tien_le', ghi_chu: Number(t.amount) < 0 ? 'Thu hồi tiền lẻ đơn thử' : `Tiền lẻ đơn${soDon}` };
+  // TIEN-THUA-2: dòng tien_thua của đơn bấm "không đủ tiền trả lại" (đơn đó không làm tròn → mọi dòng tien_thua của nó là tiền trả lại) — chữ "tiền trả lại"
+  if (t.type === 'tien_thua' && Number(t.tien_thoi) > 0) {
+    return { loai: 'tien_thua', ghi_chu: Number(t.amount) < 0 ? 'Thu hồi tiền trả lại đơn thử' : `Tiền trả lại đơn${soDon}` };
+  }
   if (t.type === 'tien_thua') return { loai: 'tien_thua', ghi_chu: Number(t.amount) < 0 ? 'Thu hồi tiền thừa đơn thử' : `Tiền thừa đơn${soDon}` };
   return { loai: 'dieu_chinh', ghi_chu: 'Quán điều chỉnh số dư' };   // adjust (±)
 }
 
 async function lichSuVi(phone, trang) {
-  const ds = await query(`SELECT t.type, t.amount, t.thuong, t.created_at, t.order_id, t.created_by, t.customer_phone, o.customer_phone AS don_phone, o.code,
+  const ds = await query(`SELECT t.type, t.amount, t.thuong, t.created_at, t.order_id, t.created_by, t.customer_phone, o.customer_phone AS don_phone, o.code, o.tien_thoi,
       (SELECT a.ma FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id WHERE p.order_id = o.id ORDER BY a.id LIMIT 1) AS ma_app
     FROM pos_balance_transactions t LEFT JOIN pos_orders o ON o.id = t.order_id
     WHERE t.customer_phone = ? AND t.type IN (${LOAI_TINH_VAO_VI.map(() => '?').join(', ')})

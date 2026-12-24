@@ -87,6 +87,18 @@ async function main() {
     const so = T.soDuSauDon ? T.soDuSauDon({ kh: { balance: 5000 }, soDuDung: 0, soDuMeDung: 0, dong: { tien_thoi_trang_thai: 'vao_vi', tien_thoi: 40000 } }) : null;
     k('A7 (K4) soDuSauDon cộng tiền thối đã vào ví: 5.000 + 40.000 = 45.000', so === 45000, J(so));
   } else khong('A6', 'A7');
+  // A8: thẻ Cài đặt quầy (CaiDat/TienThoi.jsx — JSX, không nạp được trong node) CHÉP tên khoá / khoảng / mặc định của máy chủ → so chữ hai bên
+  const docQ = (f) => { try { return fs.readFileSync(path.join(CLIENT, f), 'utf8'); } catch { return ''; } };
+  const the = docQ('pages/CaiDat/TienThoi.jsx');
+  if (the && TT.KHOANG && TT.MAC_DINH) {
+    const can = [`tran: '${TT.KHOA_TRAN}'`, `hanNgay: '${TT.KHOA_HAN}'`, `tran: [${TT.KHOANG.tran.join(', ')}]`, `hanNgay: [${TT.KHOANG.hanNgay.join(', ')}]`,
+      `tran: '${TT.MAC_DINH.tran}'`, `hanNgay: '${TT.MAC_DINH.hanNgay}'`];
+    k('A8 thẻ Cài đặt quầy khớp máy chủ: tên khoá, khoảng 1.000–200.000 / 1–30, mặc định 50.000 / 7', can.every((c) => the.includes(c)), J(can.filter((c) => !the.includes(c))));
+  } else khong('A8');
+  // A9 (chủ quán 24.12 12:55): chữ người thấy ở quầy là "tiền trả lại" — nút, màn kết thúc, Đối soát, thẻ Cài đặt, bill không còn chữ "thối" (kể cả chú thích)
+  const chuQ = ['pages/BanHang/ThuTien.jsx', 'pages/BanHang/ManKetThuc.jsx', 'components/DoiSoat.jsx', 'pages/CaiDat/TienThoi.jsx', 'utils/hoaDon.js'].map((f) => [f, docQ(f)]);
+  k('A9 chữ "Không đủ tiền trả lại" có ở nút / Đối soát / thẻ Cài đặt; 5 file quầy không chữ "thối"', ['pages/BanHang/ThuTien.jsx', 'components/DoiSoat.jsx', 'pages/CaiDat/TienThoi.jsx']
+    .every((f) => docQ(f).includes('Không đủ tiền trả lại')) && chuQ.every(([, s]) => s && !/thối/i.test(s)), J(chuQ.filter(([, s]) => !s || /thối/i.test(s)).map(([f]) => f)));
 
   // ── Dựng máy chủ thật trên kho tạm ──
   imLang();
@@ -115,6 +127,11 @@ async function main() {
     try { return [await chinh(), rChen]; } finally { mocTruocTx = null; }
   };
   const R = (f) => path.join(MAY_CHU, f);
+  // T4b: cắm hỏng sinh mã bill TRƯỚC khi nạp route (orders.js lấy ghiMaBill lúc require) — bật maBillHong thì ghiMaBill trả null như khi 5 lần trùng mã
+  const maBillMod = require(R('utils/maBill.js'));
+  const ghiMaBillGoc = maBillMod.ghiMaBill;
+  let maBillHong = false;
+  maBillMod.ghiMaBill = async (...thamSo) => (maBillHong ? null : ghiMaBillGoc(...thamSo));
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json());
@@ -324,7 +341,8 @@ async function main() {
     : [{ status: 0 }];
   k('T6c tiền trả lại bị đóng (hoàn một phần) chen giữa đọc và ghi → nhập mã KHÔNG nhận 30.000: ví không đổi, không dòng ví, trạng thái vẫn huy',
     t6c.order?.tien_thoi === 30000 && d6c.status !== 200 && (await soDu(n2.sdt)) === viT6c && (t6c.id ? (await dongVi(t6c.id)).length : -1) === 0
-    && (t6c.id ? (await don(t6c.id)).tien_thoi_trang_thai : null) === 'huy', J([moTa(d6c), t6c.order?.tien_thoi, viT6c, await soDu(n2.sdt)]));
+    && (t6c.id ? (await don(t6c.id)).tien_thoi_trang_thai : null) === 'huy' && d6c.status === 400 && d6c.code === 'TICH_DIEM_DANG_TAT',
+    J([moTa(d6c), t6c.order?.tien_thoi, viT6c, await soDu(n2.sdt)]));
   // T5d ranh giới Đối soát: ĐÚNG giây hết hạn (10:00:00) đơn T8 vẫn "chờ", chưa "hết hạn" (cùng luật ≤ của nhập mã); 1 giây sau → T5c
   const d5d = await ky();
   k('T5d Đối soát đúng giây hết hạn: chờ 40.000 (đơn T8 còn nhận được), hết hạn 0', d5d.tien_thoi?.cho === 40000 && d5d.tien_thoi?.het_han === 0, J(d5d.tien_thoi || d5d.loi));
@@ -348,6 +366,7 @@ async function main() {
   const f1 = await ban(60000, { dua: 100000, giu: true });
   const f2 = await ban(60000, { dua: 100000, giu: true });
   const f3 = await ban(60000, { dua: 60000 });   // đơn thường, đưa đúng tiền — mã chỉ để nhận điểm
+  const f4 = await ban(60000, { dua: 100000, giu: true }), f5 = await ban(60000, { dua: 100000, giu: true });   // T12e: cửa cũ /nhan-diem (sắp bỏ)
   const n4 = await khach(), n8 = await khach(), n9 = await khach();
   datGio('2026-12-27T10:00:01');   // 24 giờ + 1 giây
   const ef3 = f3.ma ? await nhap(n9, f3.ma) : { status: 0 };
@@ -356,7 +375,14 @@ async function main() {
   const ef = f1.ma ? await nhap(n4, f1.ma) : { status: 0 };
   k('T12c đơn bấm nút, đúng giây ngày 7: nhận CẢ điểm 60 (60.000 ÷ 1.000 × 1) và tiền 40.000; hạn trả về 02/01', ef.status === 200 && ef.tien_thua === 40000 && ef.diem === 60
     && ef.het_han_luc === '2027-01-02T10:00:00' && (await soDu(n4.sdt)) === 40000, moTa(ef) + ' ' + J([ef.tien_thua, ef.diem, ef.het_han_luc, ef.ly_do_diem]));
+  const n10 = await khach(), n11 = await khach();
+  const diemCua = (sdt) => so('SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE customer_phone = ?', [sdt]);
+  const nd4 = f4.ma ? await goi('POST', '/kh/nhan-diem', { ma: f4.ma }, n10.tk) : { status: 0 };
   datGio('2027-01-02T10:00:01');   // ngày 7 + 1 giây
+  const nd5 = f5.ma ? await goi('POST', '/kh/nhan-diem', { ma: f5.ma }, n11.tk) : { status: 0 };
+  k('T12e cửa cũ POST /nhan-diem cùng hạn theo đơn: đúng giây ngày 7 → 200, điểm 60; ngày 7 + 1 giây → 400 MA_HET_HAN "…lúc 10:00 02/01.", điểm 0',
+    nd4.status === 200 && (await diemCua(n10.sdt)) === 60 && nd5.status === 400 && nd5.code === 'MA_HET_HAN' && /10:00 02\/01/.test(nd5.error || '')
+    && (await diemCua(n11.sdt)) === 0, J([moTa(nd4), await diemCua(n10.sdt), moTa(nd5), await diemCua(n11.sdt)]));
   const ef2 = f2.ma ? await nhap(n8, f2.ma) : { status: 0 };
   const diem8 = await so('SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE customer_phone = ?', [n8.sdt]);
   k('T12d đơn bấm nút, ngày 7 + 1 giây → 400 MA_HET_HAN, ví 0, điểm 0', ef2.status === 400 && ef2.code === 'MA_HET_HAN' && (await soDu(n8.sdt)) === 0 && diem8 === 0,
@@ -391,6 +417,15 @@ async function main() {
   const h4 = g4.id ? await goi('PUT', `/pos/orders/${g4.id}/don-thu`, { pin: PIN }, tk.owner) : { status: 0 };
   k('T13e đơn thử khách lẻ đã nhận qua mã → thu hồi ở ví người nhận (40.000 → 0)', h4.status === 200 && daNhan4 === 40000 && (await soDu(n6.sdt)) === 0,
     moTa(h4) + ' ' + J([daNhan4, await soDu(n6.sdt)]));
+  // T13f: dòng "Đơn thử" của Đối soát = tiền mặt THẬT ở két của đơn thử (60.000 + 40.000 khách để lại) × 2 đơn (g3, g4 — bán 28/12)
+  const ds28 = await doiSoat.tongHop('2026-12-28', '2026-12-28').catch((e) => ({ loi: e.message }));
+  k('T13f Đối soát dòng đơn thử 28/12: 2 đơn, tiền mặt 200.000 (gồm 2 × 40.000 tiền trả lại khách để lại)', ds28.huy_don?.don_thu?.so_don === 2
+    && ds28.huy_don?.don_thu?.tien_mat === 200000, J(ds28.huy_don?.don_thu || ds28.loi));
+  // T18: lịch sử ví App (GET /api/kh/vi) nói "tiền trả lại" cho dòng của đơn bấm nút — người có TK (a7) lẫn người nhập mã (n6); có dòng thu hồi đơn thử
+  const vi = async (kh) => ((await goi('GET', '/kh/vi', undefined, kh.tk)).data || []).map((d) => [d.so_tien, d.ghi_chu]);
+  const vi7 = await vi(a7), vi6 = await vi(n6);
+  const dungChu = (ds) => ds.length === 2 && ds.some(([s, c]) => s === 40000 && /^Tiền trả lại đơn #\d+$/.test(c)) && ds.some(([s, c]) => s === -40000 && c === 'Thu hồi tiền trả lại đơn thử');
+  k('T18 GET /kh/vi: "Tiền trả lại đơn #<số bill>" +40.000 và "Thu hồi tiền trả lại đơn thử" −40.000 (khách TK và người nhập mã)', dungChu(vi7) && dungChu(vi6), J([vi7, vi6]));
   const g5 = await ban(60000, { dua: 100000, giu: true });
   const h5 = g5.id ? await goi('POST', '/pos/hoan', { order_id: g5.id, so_tien: 100000, cach: 'tien_mat', ly_do: 'Khách trả lại', ma_gui: 'tt2-' + ngauNhien(), pin: PIN }, tk.owner)
     : { status: 0 };
@@ -399,6 +434,14 @@ async function main() {
   k('T14 hoàn có duyệt cả 100.000 (trần gồm tiền thối còn chờ) → 200, tiền thối đóng huy, nhập mã sau đó không nhận', h5.status === 200
     && (await don(g5.id))?.tien_thoi_trang_thai === 'huy' && eh5.status !== 200 && (await soDu(n7.sdt)) === 0,
     moTa(h5) + ' ' + J([g5.id && (await don(g5.id))?.tien_thoi_trang_thai, moTa(eh5)]));
+  // T15 xoá đơn khách lẻ còn chờ (chủ quán): đơn + mã bill cùng mất (như tiền lẻ — LAM-TRON-1b xoá mã chưa nhập) → nhập mã sau đó không nhận, không ví nào tăng
+  const g15 = await ban(60000, { dua: 100000, giu: true });
+  const h15 = g15.id ? await goi('DELETE', `/pos/orders/${g15.id}`, undefined, tk.owner) : { status: 0 };
+  const n15 = await khach();
+  const e15 = g15.ma ? await nhap(n15, g15.ma) : { status: 0 };
+  k('T15 xoá đơn khách lẻ còn chờ 40.000 → 200; đơn + mã bill không còn; nhập mã sau đó không nhận, ví 0', g15.order?.tien_thoi === 40000 && h15.status === 200
+    && !(await don(g15.id)) && (await so('SELECT COUNT(*) AS n FROM pos_signup_codes WHERE order_id = ?', [g15.id])) === 0 && e15.status !== 200
+    && (await soDu(n15.sdt)) === 0, J([moTa(h15), moTa(e15), await soDu(n15.sdt)]));
 
   // ── [H] Cài đặt — chỉ chủ quán, đúng khoảng; đổi số chỉ áp đơn mới ──
   muc('[H] PUT /settings tien_thoi_* — chỉ chủ quán, 1.000–200.000đ, 1–30 ngày');
@@ -425,6 +468,21 @@ async function main() {
   const k5d = await ban(42501, { dua: 42800, giu: true });
   k('K5d bấm nút, vãng lai 42.501 đưa 42.800 (dưới số tròn 43.000) → 200, tien_thoi 299 chờ, không làm tròn', k5d.chot.status === 200 && k5d.order?.tien_thoi === 299
     && k5d.order?.tien_thoi_trang_thai === 'cho' && k5d.order?.lam_tron == null, moTa(k5d.chot) + ' ' + J(k5d.order && [k5d.order.tien_thoi, k5d.order.lam_tron]));
+
+  // T4b: không sinh được mã bill cho tiền trả lại chờ nhận → KHÔNG ghi đơn (rollback cả đơn: tiền khách không bao giờ thiếu chìa khoá)
+  const soDon = () => so('SELECT COUNT(*) AS n FROM pos_orders');
+  const truoc4b = await soDon();
+  maBillHong = true;
+  const t4b = await ban(60000, { dua: 100000, giu: true }).finally(() => { maBillHong = false; });
+  k('T4b ghiMaBill hỏng (null) với đơn khách lẻ bấm nút → chốt không thành 200, số đơn không đổi (rollback)', t4b.chot.status !== 200 && (await soDon()) === truoc4b,
+    J([moTa(t4b.chot), truoc4b, await soDon()]));
+
+  // T7c Đối soát KHÉP KÍN trên cả đợt thử (24/12 → 31/01): vào ví + đã nhận + chờ + hết hạn + đã đóng = Σ tien_thoi đơn tạo trong kỳ; đã đóng > 0 (T6c, T13, T13d…)
+  const dsAll = await doiSoat.tongHop('2026-12-24', '2027-01-31').catch((e) => ({ loi: e.message }));
+  const tongCot = await so("SELECT COALESCE(SUM(tien_thoi), 0) AS n FROM pos_orders WHERE DATE(created_at) BETWEEN '2026-12-24' AND '2027-01-31'");
+  const tt = dsAll.tien_thoi || {};
+  k('T7c khối "Không đủ tiền trả lại" khép kín: Σ năm dòng = Σ tien_thoi của kỳ, dòng đã đóng > 0', tongCot > 0 && tt.da_dong > 0
+    && tt.vao_vi + tt.da_nhan + tt.cho + tt.het_han + tt.da_dong === tongCot, J([tt, tongCot]));
 
   sv.close();
   console.log(`\nSỐ CA thu_TIENTHUA2: ${dat + hong}`);

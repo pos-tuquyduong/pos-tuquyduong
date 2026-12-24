@@ -43,7 +43,7 @@ const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1/2: các ô
 const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: nhật ký Cài đặt — cùng giao dịch với lệnh ghi
 const { docMonGia } = require('../utils/flashState');   // GIOVANG-1: mức Giờ vàng từng món — cùng hàm với đường đọc (chat = true)
 const { KHOA_BAT_LAI: KHOA_TB_BAT_LAI } = require('../thong_bao/hangSo');   // THONG-BAO-KM-1: mốc bật lại công tắc thông báo — máy chủ ghi
-const { duocLam } = require('../utils/quyenThem');   // QUYEN-THEM-1: khoá "chỉ chủ quán" mở cho quản lý được trao đúng mã (kho_*, đồng ý chính sách: vẫn chỉ chủ quán)
+const { duocLam, CHI_CHU } = require('../utils/quyenThem');   // QUYEN-THEM-1: khoá "chỉ chủ quán" mở cho quản lý được trao đúng mã (kho_*, đồng ý chính sách: vẫn chỉ chủ quán)
 const { kiemCaiDatKm } = require('../thong_bao/tinh');   // THONG-BAO-KM-1: trần tin / giờ yên lặng — MỘT vị từ cho lúc lưu và lúc đọc
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
@@ -206,7 +206,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     // TIEN-THUA-2 (chủ quán Q5 24.12): trần + số ngày hạn "không đủ tiền trả lại" — CHỈ chủ quán; chỉ hai khoá đó, đúng khoảng (CÙNG vị từ với chỗ đọc).
     // Đổi số chỉ áp đơn MỚI: hạn ghi theo đơn lúc bán (pos_orders.tien_thoi_het_han).
     const khoaTienThoi = Object.keys(settings).filter((key) => key.startsWith('tien_thoi_'));
-    if (khoaTienThoi.length && req.user.role !== 'owner') {
+    if (khoaTienThoi.length && !duocLam(req.user, CHI_CHU)) {   // QUYEN-THEM-1: MỘT vị từ "chỉ chủ quán" (CHI_CHU không trao được → chỉ owner)
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt tiền trả lại', code: 'CHI_CHU_QUAN' });
     }
     if (khoaTienThoi.some((key) => !hopLeTienThoi(key, settings[key]))) {

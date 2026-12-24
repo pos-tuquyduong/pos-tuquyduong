@@ -257,6 +257,10 @@ async function tongHop(tu, den) {
         AND tien_thoi_het_han >= ?) AS tt_cho,
       (SELECT COALESCE(SUM(tien_thoi), 0) FROM pos_orders WHERE tien_thoi_trang_thai = 'cho' AND status = 'completed' AND DATE(created_at) BETWEEN ? AND ?
         AND tien_thoi_het_han < ?) AS tt_het,
+      -- đã đóng (huỷ / hoàn / đơn thử: 'huy', hoặc còn 'cho' mà đơn không còn completed) — tiền đã trả lại khách / thu hồi theo đường huỷ-hoàn. Năm dòng KHÉP KÍN:
+      -- vào ví + đã nhận + chờ + hết hạn + đã đóng = Σ tien_thoi của đơn tạo trong kỳ (bài thử T7c).
+      (SELECT COALESCE(SUM(tien_thoi), 0) FROM pos_orders WHERE (tien_thoi_trang_thai = 'huy' OR (tien_thoi_trang_thai = 'cho' AND status <> 'completed'))
+        AND DATE(created_at) BETWEEN ? AND ?) AS tt_dong,
       -- TANG-TAY-1 (chủ quán Q7): "Quán tặng" — nhật ký tặng tay (pos_yeu_cau loại tang_tay đã duyệt, theo NGÀY DUYỆT) là MỘT nguồn cho số lần, điểm, voucher
       -- và danh sách (dọn đơn thử xoá sổ điểm / voucher theo SĐT nhưng giữ nhật ký — đếm từ ba nguồn sẽ tự lệch). Cùng câu (H2 khoá số câu).
       (SELECT json_object('so_lan', COUNT(*), 'diem', COALESCE(SUM(CASE WHEN json_extract(du_lieu, '$.kieu') = 'diem' THEN json_extract(du_lieu, '$.so_diem') END), 0),
@@ -266,7 +270,7 @@ async function tongHop(tu, den) {
         'ten_mau', json_extract(du_lieu, '$.ten_mau'), 'nguoi_lam', nguoi_xin, 'nguoi_duyet', nguoi_xu_ly, 'ly_do', ly_do)) FROM (SELECT * FROM pos_yeu_cau
         WHERE loai = 'tang_tay' AND trang_thai = 'duyet' AND DATE(xu_ly_luc) BETWEEN ? AND ? ORDER BY xu_ly_luc, id LIMIT ${TRAN_DONG})) AS qt_ds`,
     [...Array.from({ length: 17 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio,
-      tu, den, tu, den, tu, den, bayGio, tu, den, bayGio,   // TIEN-THUA-2: tt_vi · tt_nhan · tt_cho · tt_het
+      tu, den, tu, den, tu, den, bayGio, tu, den, bayGio, tu, den,   // TIEN-THUA-2: tt_vi · tt_nhan · tt_cho · tt_het · tt_dong
       tu, den, tu, den]),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru),
@@ -281,7 +285,8 @@ async function tongHop(tu, den) {
     diem_he_so: (({ so_don: a, tien_them: b, moi_diem: c }) => ({ so_don: so(a), tien_them: Math.round(so(b)),   // DIEM-HESO-3
       diem_uoc: so(c) > 0 ? Math.floor(Math.round(so(b)) / so(c)) : 0 }))(JSON.parse(vc[0].diem_he_so)),
     lam_tron: { tong: so(vc[0].lt_tong), quan_bot: so(vc[0].lt_bot), vao_vi: so(vc[0].lt_vi), cho: so(vc[0].lt_cho), het_han: so(vc[0].lt_het), da_nhan: so(vc[0].lt_nhan) },   // LAM-TRON-1
-    tien_thoi: { vao_vi: so(vc[0].tt_vi), cho: so(vc[0].tt_cho), da_nhan: so(vc[0].tt_nhan), het_han: so(vc[0].tt_het) },   // TIEN-THUA-2
+    tien_thoi: { vao_vi: so(vc[0].tt_vi), cho: so(vc[0].tt_cho), da_nhan: so(vc[0].tt_nhan), het_han: so(vc[0].tt_het),
+      da_dong: so(vc[0].tt_dong) },   // TIEN-THUA-2
     quan_tang: (({ so_lan: a, diem: b, so_voucher: c }) => ({ so_lan: so(a), diem: so(b), so_voucher: so(c),   // TANG-TAY-1
       ds: JSON.parse(vc[0].qt_ds || '[]').map((d) => ({ ...d, so_diem: d.so_diem == null ? null : so(d.so_diem) })) }))(JSON.parse(vc[0].qt)) };
 }

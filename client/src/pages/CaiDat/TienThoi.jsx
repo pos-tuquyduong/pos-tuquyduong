@@ -6,13 +6,12 @@ import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 
-// khớp server/utils/tienThoi.js (KHOA_TRAN, KHOA_HAN, MAC_DINH, KHOANG) — máy chủ là nơi kiểm thật
-export const KHOA_TIEN_THOI = { tran: 'tien_thoi_tran', hanNgay: 'tien_thoi_han_ngay' };
-export const KHOANG_TIEN_THOI = { tran: [1000, 200000], hanNgay: [1, 30] };
+// Chép từ server/utils/tienThoi.js (KHOA_TRAN, KHOA_HAN, MAC_DINH, KHOANG) — bài thử thu_TIENTHUA2 A8 so chữ hai bên; máy chủ là nơi kiểm thật
+const KHOA_TIEN_THOI = { tran: 'tien_thoi_tran', hanNgay: 'tien_thoi_han_ngay' };
+const KHOANG_TIEN_THOI = { tran: [1000, 200000], hanNgay: [1, 30] };
 const MAC_DINH = { tran: '50000', hanNgay: '7' };
 const trong = (v, [a, b]) => /^\d+$/.test(String(v ?? '').trim()) && Number(v) >= a && Number(v) <= b;
-/** Thân gửi máy chủ — hàm thuần để bài thử so TÊN KHOÁ với máy chủ. */
-export const thanLuu = (f) => ({ settings: { [KHOA_TIEN_THOI.tran]: String(f.tran).trim(), [KHOA_TIEN_THOI.hanNgay]: String(f.hanNgay).trim() } });
+const thanLuu = (f) => ({ settings: { [KHOA_TIEN_THOI.tran]: String(f.tran).trim(), [KHOA_TIEN_THOI.hanNgay]: String(f.hanNgay).trim() } });
 
 export default function TienThoi() {
   const { user } = useAuth();
