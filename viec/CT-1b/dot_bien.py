@@ -130,6 +130,18 @@ DOT_BIEN = [
     '(Number(phien.ctChup.id) === Number(body.chuong_trinh_id) && (phien.muon || await docChuongTrinhChay(q, body.chuong_trinh_id, ngay)) ? phien.ctChup : null)', 1)],
     r'✗ F7b? ', B),
   ('BV-CT-IN-HAI-LAN-BO-DUONG-NHANH', [(GC, '  if (daCo) return daCo;', '  if (false) return daCo;', 1)], r'✗ F9 ', B),
+  # ── vòng sửa 4 (soát vòng 4 + chủ quán 24.12 câu 1 = a) ──
+  ('VS-CT-TOPPING-MOI-LOAI-DU-TOI-DA', [(UD, 'phu.set(d.cha, con - tru);', 'phu.set(d.cha, con);', 1)], r'✗ B14 ', B),   # X1: mỗi loại topping lại thấy đủ phần tối đa
+  ('BV-CT-TOPPING-BO-CONG-TAC', [(UD, "phan[i] = d.khong_vao_ct ? 'thuong' : phan[d.cha];", 'phan[i] = phan[d.cha];', 1)], r'✗ B15 ', B),
+  ('BV-CT-TOPPING-KHONG-MANG-CONG-TAC', [('server/utils/topping.js', 'ct_khong: Number(p.khong_vao_ct) === 1,', '', 1)], r'✗ B15 ', B),
+  ('VS-CT-TOPPING-CONG-TAC-CHI-LY-GIAM', [(UD, "phan[i] = d.khong_vao_ct ? 'thuong' : phan[d.cha];",
+    "phan[i] = d.khong_vao_ct && phan[d.cha] !== 'mien' ? 'thuong' : phan[d.cha];", 1)], r'✗ B15 ', B),   # công tắc chỉ áp trên ly giảm, ly miễn vẫn trừ tối đa
+  ('BV-CT-PHIEN-BO-DEM-LAI', [(GC, 'if (ct && phone && await demLuot(tx, ct, phone, now, 0) >= ct.gioi_han_so) {', 'if (false) {', 1)], r'✗ F10 ', B),   # X2
+  ('VS-CT-LUOT-DEM-PHIEN-HUY', [(CT, "p.trang_thai = 'cho'", "(p.trang_thai = 'cho' OR 1)", 1)], r'✗ E9 ', B),   # X5
+  ('VS-CT-LUOT-BO-KY', [(CT, 'AND d.ky = ? AND', 'AND (d.ky = ? OR 1) AND', 1)], r'✗ E7 ', B),   # X20
+  ('VS-CT-LUOT-BO-CHUONG-TRINH', [(CT, 'WHERE d.chuong_trinh_id = ? AND', 'WHERE (d.chuong_trinh_id = ? OR 1) AND', 1)], r'✗ E8 ', B),   # X21
+  ('VS-CT-LUOT-PHIEN-BO-ID', [(CT, "AND json_extract(p.ct_chup, '$.id') = ?", "AND (json_extract(p.ct_chup, '$.id') = ? OR 1)", 1)], r'✗ E10 ', B),   # X23
+  ('VS-CT-LUOT-PHIEN-BO-KY', [(CT, "AND json_extract(p.ct_chup, '$.ky') = ?", "AND (json_extract(p.ct_chup, '$.ky') = ? OR 1)", 1)], r'✗ E10 ', B),   # X24
   ('BV-CT-TRONG-TAI-GIA-GOC', [(BB, "${so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price, 0)", "i.unit_price, 0)", 1)], r'✗ D7 ', B),   # vòng 2: ca chạy thật
   ('BV-CT-BILL-HE-SO-KHI-TAT-DIEM', [('server/routes/hoaDon.js', " && !(dct && !so(dct.tich_diem));", ";", 1)], r'✗ M3d ', B),
   ('BV-CT-DON-THU', [('server/utils/donThu.js', "  'pos_don_ct',   // CT-1b:", "  // 'pos_don_ct',   // CT-1b:", 1)], r'✗ L5 ', B),
