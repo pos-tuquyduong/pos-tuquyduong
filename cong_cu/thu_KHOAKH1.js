@@ -211,7 +211,7 @@ async function main() {
   muc('[K5-6] dữ liệu cũ: chưa có dòng khoá nào → mọi khách không khoá');
   await chay('K5-6', async () => {
     k('K5-6a có bảng pos_khoa_khach (bước nâng cấp) và đang rỗng', (await so('SELECT COUNT(*) AS n FROM pos_khoa_khach').catch(() => -1)) === 0);
-    const ds = (await goi('GET', '/pos/v2/customers', undefined, { tk: nv })).j.data || [];
+    const ds = (await goi('GET', '/pos/v2/customers', undefined, { tk: nv })).j.customers || [];
     k('K5-6b GET /v2/customers: mọi dòng có khoa === false', ds.length > 5 && ds.every((c) => c.khoa === false), `${ds.length} dòng · ${ds.filter((c) => c.khoa !== false).length} sai`);
     const r = await donTien(N.sdt);
     k('K5-6c đơn quầy khách thường → 200', la(r, 200), moTa(r));
@@ -268,7 +268,7 @@ async function main() {
     const cua = (HD?.cua || []).filter((c) => c.token === true || c.token === 'tuy_chon');
     const sai = [];
     for (const c of cua) {
-      const r = await goi(c.pt, c.duong.replace(':id', '999999').replace(':ma', 'KHONGCO'), c.pt === 'GET' ? undefined : {}, { tk: A.tk });
+      const r = await goi(c.pt, '/kh' + c.duong.replace(':id', '999999').replace(':ma', 'KHONGCO'), c.pt === 'GET' ? undefined : {}, { tk: A.tk });
       if (!la(r, 403, 'TK_BI_KHOA') || !('khoa_den' in r.j)) sai.push(`${c.pt} ${c.duong} ${moTa(r)}`);
     }
     k(`N5 token cấp TRƯỚC khi khoá → MỌI cửa App có token (${cua.length} cửa từ phần máy đọc) 403 TK_BI_KHOA + khoa_den`, cua.length >= 38 && sai.length === 0,
@@ -381,7 +381,7 @@ async function main() {
     k('N8a con dùng ví mẹ đang khoá → 403 TK_BI_KHOA, ví mẹ không đổi', la(r, 403, 'TK_BI_KHOA') && (await vet(M.sdt)) === tMe, moTa(r));
     const le = await donTien(Cc.sdt);
     k('N8b K5: mẹ khoá — con mua bằng tài khoản con (không ví mẹ) → 200', la(le, 200), moTa(le));
-    const dong = (await goi('GET', `/pos/v2/customers/search/${Cc.sdt}`, undefined, { tk: nv })).j.data?.find((c) => c.phone === Cc.sdt);
+    const dong = (await goi('GET', `/pos/v2/customers/search/${Cc.sdt}`, undefined, { tk: nv })).j.results?.find((c) => c.phone === Cc.sdt);
     k('N8c quầy đọc dòng con: parent_balance 0 (ví mẹ 40.000 không mời trừ), parent_khoa true, khoa false', dong?.parent_balance === 0 && dong?.parent_khoa === true
       && dong?.khoa === false, JSON.stringify(dong && { parent_balance: dong.parent_balance, parent_khoa: dong.parent_khoa, khoa: dong.khoa }));
     await khoa(Cc.id);
@@ -392,7 +392,7 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[N18] nhân viên thấy nhãn khoá, KHÔNG thấy lý do / hạn / người khoá');
   await chay('N18', async () => {
-    const tim = async (sdt) => (await goi('GET', `/pos/v2/customers/search/${sdt}`, undefined, { tk: nv })).j.data?.find((c) => c.phone === sdt);
+    const tim = async (sdt) => (await goi('GET', `/pos/v2/customers/search/${sdt}`, undefined, { tk: nv })).j.results?.find((c) => c.phone === sdt);
     const a = await tim(A.sdt), n = await tim(N.sdt);
     const hoSo = (await goi('GET', `/pos/v2/customers/${A.sdt}`, undefined, { tk: nv })).j;
     const caiA = Object.keys(a || {}).sort().join(','), caiN = Object.keys(n || {}).sort().join(',');
