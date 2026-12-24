@@ -1,29 +1,35 @@
-/* Màn khách (MANKHACH-1). Mọi lớp bắt đầu bằng mk- ; nền tối, chữ to, đọc được từ xa; ngang và dọc đều dùng được. */
-.mk { position: fixed; inset: 0; background: #0f172a; color: #f8fafc; font-family: inherit; display: flex; flex-direction: column; overflow: hidden; user-select: none; }
+/* Màn khách (MANKHACH-1). Mọi lớp bắt đầu bằng mk- ; chữ to, đọc được từ xa; ngang và dọc đều dùng được.
+   MANKHACH-3 (demo bản 4): nền kiểu App KH — mận / hồng / kem, tiêu đề Georgia, giấy dó + mây vàng rất mờ (ảnh SVG nhúng, không tải thêm). */
+.mk { --mk-man: #7A2647; --mk-hong: #B23D6B; --mk-hong-nhat: #FDE4EC; --mk-kem: #FFF6F3; --mk-vien: #F6DDE5; --mk-muc: #4A2E3A; --mk-xam: #A98A96;
+  --mk-vang-kim: #C9A24A; --mk-vang-nhat: #F7E7B8; --mk-xanh: #217A5C; --mk-do-loi: #B91C1C; --mk-toi: #0f172a;
+  position: fixed; inset: 0; color: var(--mk-muc); font-family: inherit; display: flex; flex-direction: column; overflow: hidden; user-select: none;
+  background-color: var(--mk-kem);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160'%3E%3Cg fill='none' stroke='%23C9A24A' stroke-opacity='0.12' stroke-width='2'%3E%3Cpath d='M20 60c10-18 34-18 40 0 8-14 30-12 32 4 14-4 22 12 10 20H24c-12-2-14-18-4-24z'/%3E%3Cpath d='M140 130c8-14 26-14 31 0 6-11 23-9 25 3 11-3 17 9 8 15h-58c-9-1-11-13-6-18z'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.48 0 0 0 0 0.15 0 0 0 0 0.28 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .mk * { box-sizing: border-box; }
 .mk b { color: inherit; }
 .mk-giua { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; padding: 2rem; text-align: center; }
-.mk-to { font-size: clamp(1.6rem, 5vmin, 3.2rem); font-weight: 800; }
+.mk-to { font-size: clamp(1.6rem, 5vmin, 3.2rem); font-weight: 800; font-family: Georgia, 'Times New Roman', serif; color: var(--mk-man); }
 .mk-vua { font-size: clamp(1.1rem, 3vmin, 1.8rem); }
-.mk-mo { color: #94a3b8; }
+.mk-mo { color: var(--mk-xam); }
 .mk-vang { position: absolute; top: 0.6rem; right: 0.8rem; background: #f59e0b; color: #1c1917; border-radius: 999px; padding: 0.2rem 0.8rem; font-size: 0.85rem; font-weight: 700; }
 
 /* ghép */
-.mk-o-ma { font-size: clamp(2rem, 8vmin, 4rem); letter-spacing: 0.4em; text-align: center; width: 100%; max-width: 20rem; padding: 0.6rem; border-radius: 12px; border: 2px solid #475569; background: #1e293b; color: #fff; }
-.mk-nut { background: #dc2626; color: #fff; border: 0; border-radius: 12px; padding: 0.9rem 2.2rem; font-size: 1.3rem; font-weight: 700; min-height: 56px; cursor: pointer; }
+.mk-o-ma { font-size: clamp(2rem, 8vmin, 4rem); letter-spacing: 0.4em; text-align: center; width: 100%; max-width: 20rem; padding: 0.6rem; border-radius: 12px; border: 2px solid var(--mk-vien); background: #fff; color: var(--mk-muc); }
+.mk-nut { background: var(--mk-man); color: #fff; border: 0; border-radius: 12px; padding: 0.9rem 2.2rem; font-size: 1.3rem; font-weight: 700; min-height: 56px; cursor: pointer; }
 .mk-nut:disabled { opacity: 0.5; }
-.mk-loi { color: #fca5a5; min-height: 1.5em; }
+.mk-loi { color: var(--mk-do-loi); min-height: 1.5em; }
 
 /* lúc thu */
 .mk-thu { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; padding: 2rem; align-items: center; min-height: 0; }
 .mk-qr-khung { display: flex; flex-direction: column; align-items: center; gap: 0.8rem; }
 .mk-the { width: min(40vw, 58vh); }   /* thẻ QR thương hiệu: cao ≈ 1,3 × rộng */
-.mk-tien { font-size: clamp(2rem, 7vmin, 4.5rem); font-weight: 800; color: #fde68a; }
+.mk-tien { font-size: clamp(2rem, 7vmin, 4.5rem); font-weight: 800; color: var(--mk-man); }
 .mk-ds { display: flex; flex-direction: column; gap: 0.6rem; min-height: 0; max-height: 100%; overflow-y: auto; }   /* dòng "Cần thanh toán" không bao giờ bị cắt: danh sách dài thì cuộn */
-.mk-ds .mk-dong-tong { position: sticky; bottom: 0; background: #0f172a; padding-top: 0.4rem; }
-.mk-dong { display: flex; justify-content: space-between; gap: 1rem; font-size: clamp(1.1rem, 3vmin, 1.9rem); border-bottom: 1px solid #334155; padding-bottom: 0.4rem; }
-.mk-dong-giam { color: #86efac; }
-.mk-dong-tong { font-weight: 800; border-bottom: 0; color: #fde68a; }
+.mk-ds .mk-dong-tong { position: sticky; bottom: 0; background: var(--mk-kem); padding-top: 0.4rem; }
+.mk-dong { display: flex; justify-content: space-between; gap: 1rem; font-size: clamp(1.1rem, 3vmin, 1.9rem); border-bottom: 1px solid var(--mk-vien); padding-bottom: 0.4rem; }
+.mk-dong-giam { color: var(--mk-xanh); }
+.mk-dong-tong { font-weight: 800; border-bottom: 0; color: var(--mk-man); }
 @media (orientation: portrait) {
   .mk-thu { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 1.2rem; padding: 1.2rem; align-items: start; }
   .mk-the { width: min(78vw, 40vh); }
@@ -31,27 +37,27 @@
 
 /* MANKHACH-2c: bàn phím PIN khách — phím to (≥ 64px), chấm thay chữ số */
 .mk-pin { gap: 0.8rem; }
-.mk-pin-loi { color: #fca5a5; }
+.mk-pin-loi { color: var(--mk-do-loi); }
 .mk-pin-cham { font-size: clamp(2rem, 7vmin, 3.4rem); letter-spacing: 0.6em; min-height: 1.3em; }
 .mk-pin-phim { display: grid; grid-template-columns: repeat(3, minmax(4.5rem, 6.5rem)); gap: 0.6rem; }
-.mk-pin-phim button, .mk-pin-nut button { min-height: 64px; border-radius: 14px; border: 2px solid #475569; background: #1e293b; color: #f8fafc;
+.mk-pin-phim button, .mk-pin-nut button { min-height: 64px; border-radius: 14px; border: 2px solid var(--mk-vien); background: #fff; color: var(--mk-muc);
   font-size: clamp(1.4rem, 4vmin, 2.2rem); font-weight: 700; font-family: inherit; cursor: pointer; }
 .mk-pin-phim button:nth-child(10) { grid-column: 2; }
 .mk-pin-nut { display: flex; gap: 0.8rem; }
 .mk-pin-nut button { padding: 0 1.6rem; }
-.mk-pin-nut .mk-pin-xanh { background: #16a34a; border-color: #16a34a; }
+.mk-pin-nut .mk-pin-xanh { background: var(--mk-xanh); border-color: var(--mk-xanh); color: #fff; }
 .mk-pin button:disabled { opacity: 0.4; }
 
 /* QUET-2: chọn voucher (trước lúc thu) — trái thẻ voucher, phải món + tạm tính (dùng lại .mk-thu / .mk-ds) */
 .mk-vc { display: flex; flex-direction: column; gap: 0.8rem; min-height: 0; max-height: 100%; }
 .mk-vc-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.8rem; overflow-y: auto; min-height: 0; }
 .mk-vc-the { min-height: 64px; display: flex; flex-direction: column; justify-content: center; gap: 0.3rem; text-align: left; padding: 0.8rem 1rem; border-radius: 14px;
-  border: 2px solid #475569; background: #1e293b; color: #f8fafc; font-size: clamp(1rem, 2.6vmin, 1.5rem); font-family: inherit; }
+  border: 2px solid var(--mk-vien); background: #fff; color: var(--mk-muc); font-size: clamp(1rem, 2.6vmin, 1.5rem); font-family: inherit; }
 button.mk-vc-the { cursor: pointer; }
 .mk-vc-the:disabled { opacity: 0.4; }
-.mk-vc-chon { border-width: 4px; border-color: var(--vang); background: var(--do); font-weight: 700; }
-.mk-vc-co-loi { border-color: #f87171; }
-.mk-vc-loi { color: #fca5a5; font-size: 0.8em; }
+.mk-vc-chon { border-width: 4px; border-color: var(--vang); background: var(--do); color: #fff; font-weight: 700; }
+.mk-vc-co-loi { border-color: var(--mk-do-loi); }
+.mk-vc-loi { color: var(--mk-do-loi); font-size: 0.8em; }
 .mk-vc-dang { animation: mk-nhay 0.8s ease-in-out infinite alternate; }
 @keyframes mk-nhay { from { opacity: 1; } to { opacity: 0.55; } }
 .mk-vang-bao { position: absolute; top: 0.6rem; left: 50%; transform: translateX(-50%); background: #f59e0b; color: #1c1917; border-radius: 12px; padding: 0.5rem 1.2rem; font-weight: 700; z-index: 2; }
@@ -70,7 +76,34 @@ button.mk-vc-the { cursor: pointer; }
 .mk-mon-gia { padding: 0.2rem 0.8rem 0.7rem; color: var(--do); font-size: clamp(1.3rem, 4vmin, 2.4rem); font-weight: 800; }
 @media (orientation: portrait) { .mk-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); } }
 /* MANKHACH-2a: trang ảnh / video sát mép màn, nền tối của .mk; ảnh hiện TRỌN (không cắt chữ trên ảnh); khung video 16:9 */
-.mk-trang-phu { padding: 0; gap: 0; align-items: center; justify-content: center; }
+.mk-trang-phu { padding: 0; gap: 0; align-items: center; justify-content: center; background: var(--mk-toi); }   /* ảnh / video: giữ nền tối */
 .mk-phu-anh { flex: 1; min-height: 0; width: 100%; object-fit: contain; display: block; }
 .mk-phu-video { width: 100%; max-height: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }
 .mk-qr-app { width: min(55vw, 55vh); height: min(55vw, 55vh); background: #fff; border-radius: 16px; padding: 0.8rem; }
+
+/* MANKHACH-3: giỏ NGANG (không thẻ voucher) — trái món, phải tổng · điểm · gợi ý (chỉ xem) · thông điệp; đầu màn chào tên + hạng */
+.mk-don-khung { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 1.4rem 2rem; gap: 1rem; }
+.mk-dau { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 2px solid var(--mk-vien); padding-bottom: 0.6rem; }
+.mk-dau-ten { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.3rem, 4vmin, 2.2rem); font-weight: 700; color: var(--mk-man); }
+.mk-chao { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.2rem, 3.6vmin, 2rem); color: var(--mk-man); display: flex; align-items: center; gap: 0.6rem; }
+.mk-hang { background: linear-gradient(135deg, var(--mk-vang-nhat), var(--mk-vang-kim)); color: var(--mk-muc); border-radius: 999px; padding: 0.2rem 0.9rem;
+  font-family: inherit; font-size: 0.75em; font-weight: 700; }
+.mk-don { flex: 1; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 2rem; min-height: 0; }
+.mk-ben { display: flex; flex-direction: column; gap: 1rem; min-height: 0; overflow-y: auto; }
+.mk-ben .mk-dong-tong { background: linear-gradient(135deg, var(--mk-man), var(--mk-hong)); color: #fff; border-radius: 16px; padding: 0.8rem 1.2rem; align-items: center; }
+.mk-ben .mk-dong-tong .mk-tien { color: #fff; }
+.mk-diem { background: var(--mk-vang-nhat); color: var(--mk-muc); border-radius: 14px; padding: 0.6rem 1rem; font-size: clamp(1.1rem, 3vmin, 1.7rem); font-weight: 700; }
+.mk-kem { background: #fff; border: 1px solid var(--mk-vien); border-radius: 16px; padding: 0.8rem 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.mk-kem-tieu-de { font-family: Georgia, 'Times New Roman', serif; color: var(--mk-man); font-size: clamp(1.1rem, 3vmin, 1.6rem); font-weight: 700; }
+.mk-kem-mon { display: flex; align-items: center; gap: 0.8rem; font-size: clamp(1rem, 2.6vmin, 1.4rem); }
+.mk-kem-anh { width: 3.2rem; height: 3.2rem; border-radius: 50%; overflow: hidden; flex: none; display: flex; align-items: center; justify-content: center;
+  background: var(--mk-hong-nhat); color: var(--mk-man); font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 1.4rem; }
+.mk-kem-anh img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-kem-ten { flex: 1; min-width: 0; }
+.mk-kem-gia { color: var(--mk-hong); font-weight: 700; }
+.mk-thong-diep { font-family: Georgia, 'Times New Roman', serif; font-style: italic; color: var(--mk-hong); font-size: clamp(1rem, 2.8vmin, 1.5rem); text-align: center; }
+.mk-nhan-diem { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.mk-qr-nhan { width: min(42vw, 42vh); aspect-ratio: 1; background: #fff; border-radius: 16px; padding: 0.6rem; border: 3px solid var(--mk-vang-kim); }
+@media (orientation: portrait) { .mk-don { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 1rem; } .mk-don-khung { padding: 1rem; } }
+/* "giảm chuyển động" của máy: tắt mọi hiệu ứng của màn khách */
+@media (prefers-reduced-motion: reduce) { .mk, .mk * { animation: none !important; transition: none !important; } }

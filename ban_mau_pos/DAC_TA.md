@@ -27,6 +27,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 | Hàng chip **kênh bán** trên ô khách + khung đơn sàn + bill gắn túi / bill nội bộ + lọc 🛍 Sàn + mục **🛍 Kênh bán** | **KENH-1** | GrabFood · ShopeeFood · beFood · Xanh SM Ngon; chủ quán 01–02.11 + 13.12 |
 | Khung **📺 Màn khách** dưới khay máy in (giỏ → tiền mặt / QR → Cảm ơn) | **MANKHACH-2b** | Chỉ hiển thị; giỏ chưa hứa làm tròn, tiền mặt theo số đã tròn + khách đưa / trả lại, tiền thừa không mã (chat duyệt 18.12 Q4) |
 | Nút giả lập **▶ Quầy hỏi PIN khách** trong khung 📺 Màn khách + bàn phím PIN trên màn khách | **MANKHACH-2c** | Trừ tài khoản: khách gõ PIN trên màn khách, phím cố định 1–9, 0, chấm thay số, "Xác nhận" khi đủ 4 số; bước mẹ "Mời nhập PIN tài khoản mẹ" không tên; Huỷ / "Nhập trên máy này" → hết bàn phím (chat duyệt 19.12 Q1–Q4) |
+| Khung 📺 Màn khách: **chào tên + hạng** (khi bật), **"Đơn này bạn được N điểm"**, **gợi ý ăn kèm** (≤ 3, món hết ẩn, chỉ xem) + **thông điệp**; Cảm ơn: khách thành viên điểm đã cộng, khách lẻ KHÔNG tiền thừa → **QR `<địa chỉ App>/?ma=<mã>`** + mã số | **MANKHACH-3** | Chủ quán chốt demo bản 4 (MK 1B 2A 3A 4B · MK2 1A 2B · MK4 1A 2A 3A) + C2 a (còn tiền thừa → không mã) + C3 (số điểm chính xác, có công tắc) — 23.12 |
 | Nút **↻ Làm lại** ở đầu ngăn đơn + hộp làm lại + phiếu pha chế / tem "LÀM LẠI" | **LAM-LAI-1** | Làm lại ly hỏng, không thu tiền, trừ kho như bán; chat duyệt kế hoạch 12.2026 |
 | Nút **↩ Hoàn tiền** ở chân ngăn đơn + hộp hoàn + khoản đã hoàn + phiếu chi | **HOAN-TIEN-2b** | Hoàn tiền có duyệt (máy chủ HOAN-TIEN-2); chat duyệt kế hoạch 18.12 |
 
@@ -213,7 +214,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 7 · KIỂM BẢN MẪU CÒN NGUYÊN
 
 ```bash
-bash chay_thu.sh          # phải: TỔNG: 432 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326; LAM-LAI-1: +25 → 351; LAM-TRON-1: +19 → 370; KENH-1b: +11 → 381 — chat đo lúc ghép 17.12; LAM-TRON-1b: +1 → 382 — chat đo lúc ghép 18.12; HOAN-TIEN-2b: +26 → 408; MANKHACH-2b: +13 → 421 — chat đo lúc ghép 18.12; MANKHACH-2c: +11 → 432)
+bash chay_thu.sh          # phải: TỔNG: 444 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326; LAM-LAI-1: +25 → 351; LAM-TRON-1: +19 → 370; KENH-1b: +11 → 381 — chat đo lúc ghép 17.12; LAM-TRON-1b: +1 → 382 — chat đo lúc ghép 18.12; HOAN-TIEN-2b: +26 → 408; MANKHACH-2b: +13 → 421 — chat đo lúc ghép 18.12; MANKHACH-2c: +11 → 432; MANKHACH-3: +12 → 444)
 ```
 - `[CHẮC]` Bài nào **không in ra được kết quả** bị tính là **SẬP = hỏng** — bộ chạy không bao giờ im lặng bỏ qua.
 - `[CHẮC]` Sửa bản mẫu xong mà số phép thử **giảm**, hoặc có bài sập, là đã làm hỏng một hành vi đã chốt.
