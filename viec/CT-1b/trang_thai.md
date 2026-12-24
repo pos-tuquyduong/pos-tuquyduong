@@ -35,7 +35,7 @@ Mở phiên lần 5 (23.12.2026, `tiep`, phiên tiếp sau tóm tắt + máy kh�
 (cây sửa dở của bước 5) — không kéo: cây sửa dở; HEAD lúc đó `da9fd08`.
 
 ## Đang ở bước
-**Chat soát thay (LUAT §6.5) — xong.** Soát lần cuối sau vòng 4 (HEAD 23aa79d8): KHÔNG ĐẠT chỉ lỗi NHẸ (hồ sơ + thiếu khoá khôi phục), không lỗi tiền / điểm / ví /
+**Chat soát thay (LUAT §6.5) — xong, DỪNG (không merge, không PR).** Soát lần cuối sau vòng 4 (HEAD 23aa79d8): KHÔNG ĐẠT chỉ lỗi NHẸ (hồ sơ + thiếu khoá khôi phục), không lỗi tiền / điểm / ví /
 bảo mật → làm luôn, không gọi agent soát nữa. Soát bảo mật lần 2: ĐẠT, 0 lỗ hổng. Từng lỗi:
 1. Lỗi 1 (dòng "đã ghi ở mục Cổng chạy" sai): gạch dòng 7 bên dưới; cổng cho HEAD mới ghi ở "Cổng chạy (chat soát thay)" cuối file.
 2. Lỗi 2 (báo cáo tạm số cũ): đánh dấu CŨ; "Báo cáo 7 mục (cuối)" ở cuối file, mọi số đo lại.
@@ -48,7 +48,7 @@ bảo mật → làm luôn, không gọi agent soát nữa. Soát bảo mật l�
 6. Góp ý đơn giản (`ct_khong` gắn mọi dòng topping): giữ — gắn có điều kiện phải đưa `ct` vào `dongTopping` (thêm tham số cho hàm dùng chung hai đường); ghi Ảnh hưởng.
 7. Người gác chặn `mcp__memory__memory_list` (CC-LA, ngoài danh sách cho phép) khi hook đầu phiên đòi đọc bộ nhớ — không lách, làm tiếp không bộ nhớ.
 
-**Vòng sửa 4 xong (chủ quán 24.12 cho phép — `phieu.md` "Chủ quán trả lời câu hỏi lần 3") — chờ soát lần cuối.** Đồng bộ đầu phiên: HEAD = FETCH_HEAD = 6e0f7866
+**Vòng sửa 4 xong (chủ quán 24.12 cho phép — `phieu.md` "Chủ quán trả lời câu hỏi lần 3") — (cũ) đã soát lần cuối: chat soát thay, xem khối trên.** Đồng bộ đầu phiên: HEAD = FETCH_HEAD = 6e0f7866
 (chat ghép main 5193260a8; commit phiếu 5bcfb7c1). Ba dòng log đầu phiên:
 ```
 6e0f7866 Ghép main 5193260a8 vào viec/CT-1b (chat POS bàn 52)
@@ -1010,6 +1010,21 @@ Bài học thêm từ soát vòng 4:
 16. NGUYÊN TẮC K1 — lý do CHƯA KIỂM phải grep xem đã có khung bài thử làm được chưa (`thu_KHOIPHUC1.js` đã dựng máy trống + `/export-all` thật).
 17. K1 — chỗ phiếu / kế hoạch chưa chốt (topping tự bật công tắc) mà code buộc phải chọn một cách → ghi Phát hiện / Câu hỏi ngay lúc viết, không để người soát tìm.
 
+Bài học thêm từ soát lần cuối + chat soát thay (24.12):
+18. KHOÁ — đã làm trong Phạm vi: `cong_cu/thu_CT1b_khoiphuc.js` (đơn chương trình qua sao lưu → khôi phục máy trống, chạy thật; gốc 4 · 4 · 8 ĐỎ, HEAD 8 · 0;
+    BV-CT-SAOLUU-BO-SO-LUOT BẮT). Bài 13 (chờ Q2) cũng đã làm ở vòng 4 (E7–E10, F10, B14 + 7 đột biến).
+19. NGUYÊN TẮC K1 — dòng "đã ghi ở mục X" trong hồ sơ: kiểm bằng `git diff` của CHÍNH vòng đó xem mục X có đổi thật (lỗi 1 — lần thứ 4 thiếu kết quả cổng cho HEAD mới).
+    Gộp vào câu "Sau mỗi vòng sửa cập nhật lại MỌI số trong báo cáo" (KHUON_LOI bổ sung 11.11), không thêm dòng.
+20. NGUYÊN TẮC K1 — lý do CHƯA KIỂM "ngoài phạm vi vòng sửa" không được trái với đề xuất của chính máy mà chủ quán đã duyệt (Q2 → "đồng ý hết"). Gộp với bài 16.
+21. NGUYÊN TẮC §9.1 — thêm trường vào hàm dựng dòng DÙNG CHUNG (`dongTopping`): ghi "Ảnh hưởng" mọi đầu ra mang trường đó (phản hồi POST /orders, đơn sàn), và mở rộng
+    dòng Phát hiện cùng khuôn ("đọc công tắc lúc chốt") sang đối tượng mới. Gộp vào câu K4 "gom về hàm chung → mỗi CHỖ GỌI là chỗ vá riêng".
+22. BỎ — tên ca trùng lần 2 (B12 / B13 mới đè B12 cũ → SyntaxError): bài sập ngay, không lọt; đã có đề xuất KHOÁ 3 (bài tự kiểm tên ca không trùng).
+23. BỎ — lần 2 đổi tên ca bằng heredoc python trên file có cụm bí mật (sai luật skill, người gác không chặn vì lệnh không nhắc cụm) — luật đã có (bài 12); lần sau
+    đổi tên bằng Edit. Ghi để chat thấy luật lặp lại hai lần: nếu lần ba thì đề xuất khoá ở người gác (chặn python ghi vào `cong_cu/thu_*.js`).
+24. BỎ — bài mới sập trên GỐC vì cột / bảng chưa có (2 lần sửa: bọc `thu()` cho đọc + dựng dữ liệu, `?.map`): ca đỏ phải in `✗`, không sập — `dot_bien.py` cũng coi
+    sập là LẠC. Đã đúng ở bài; khuôn chung đã có ("bài sập ≠ BẮT", K3).
+Dọn (11.3): KHUON_LOI.md vẫn 119 / 120 dòng — bài 19–21 chỉ gộp vào câu sẵn có (đề xuất cho chat, file ngoài Phạm vi).
+
 ## Báo cáo 7 mục (tạm — CŨ, số trước vòng 4; bản đúng: "Báo cáo 7 mục (cuối)" ở cuối file — soát lần cuối lỗi 2)
 VIỆC:        CT-1b (phần CT-1b1: máy chủ + Cài đặt › Chương trình) — Đơn chương trình đặc biệt ở quầy
 ĐÃ SỬA:      server/utils/chuongTrinh.js (kiemDonCt, SQL_LUOT, sổ lượt) · server/utils/uuDai.js:151 tinhChuongTrinh · server/routes/orders.js (taoDonGoc gọi
@@ -1032,3 +1047,32 @@ BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 8 · BỎ 5 — chi tiết ở ## Bài 
   thu_CHONGTRUNG1, thu_HD1, thu_KENH1b, thu_KH1, thu_KHAPI2, thu_KHOPTIEN1, thu_KHSP1, thu_THONGTINMON1, thu_VOUCHER2 — cả 10 KHÔNG nằm trong `git diff --name-only
   bc43ad4f HEAD` (đến từ lần ghép main ce7bfdc6, bài của việc khác). Cổng PR so với main nên chỉ thấy phần riêng của việc.
 HEAD ĐÃ KIỂM: f00e07f2
+
+## Báo cáo 7 mục (cuối — sau chat soát thay)
+VIỆC:        CT-1b (phần CT-1b1: máy chủ + Cài đặt › Chương trình) — Đơn chương trình đặc biệt ở quầy
+ĐÃ SỬA:      server/utils/chuongTrinh.js (kiemDonCt, SQL_LUOT 4 vế, sổ lượt) · server/utils/uuDai.js tinhChuongTrinh (miễn / giảm, topping theo ly — TRỪ topping tự bật
+             công tắc → giá thường, chủ quán 24.12 câu 1 = a; làm tròn xuống có lợi khách, câu 3) · server/utils/topping.js dongTopping (dòng topping mang `ct_khong`) ·
+             server/routes/orders.js (taoDonGoc gọi kiemDonCt, ghi sổ lượt có điều kiện) · server/utils/giuCho.js (bản chụp ct_chup, đếm lại trong giao dịch) ·
+             server/routes/chuong-trinh.js · server/nang_cap/102_chuong_trinh_don.js · backup / xoá TK / nhật ký (danh sách bảng) · hoaDon.js, manKhach.js, doiSoat.js,
+             bat_bien.js I23 · client/src CaiDat/ChuongTrinh.jsx, Kho/SanPham.jsx (MT2), DoiSoat + dist — chi tiết bảng "Chỗ vá → đột biến".
+BÀI THỬ:     cong_cu/thu_CT1b.js — gốc 5 · 99 · 104 ca (ĐỎ, B14 …); trước vá vòng 4 B15 ĐỎ (120 · 1 · 121); HEAD 126 đạt · 0 hỏng.
+             cong_cu/thu_CT1b_khoiphuc.js (MỚI) — gốc 4 · 4 · 8 (ĐỎ A0 K2 K3 K4); HEAD 8 · 0. thu_gia_lap 210 · 0 (35 kịch bản · 22 bất biến).
+             Đột biến: toàn bộ 104 · BẮT 104 (HEAD a4b7e648) + BV-CT-SAOLUU-BO-SO-LUOT BẮT = 105. npm test -- --day-du: ĐẠT trong cổng (`--day-du` 970 s / trần 1800 s, HEAD 0897ed20 — cổng không in số phép; lần đo riêng cuối PASS 254 · FAIL 0 ·
+             CẢNH BÁO 2 ở 23aa79d8; chat soát thay không đổi server/, client/, kiem_tra_truoc_khi_giao.js).
+             Soát độc lập lần cuối: KHÔNG ĐẠT chỉ lỗi nhẹ → SOÁT LẦN CUỐI: chat soát thay (LUAT §6.5). Soát bảo mật lần 2: ĐẠT, 0 lỗ hổng.
+ĐÃ RÀ K4:    tinhChuongTrinh — 1 chỗ gọi (orders.js, dùng chung POST /orders, tính thử, tạo / chốt phiên); dongTopping — 2 chỗ dựng dòng (orders.js; kenh/duLieu.js đơn sàn:
+             không tính chương trình, INSERT liệt kê cột → `ct_khong` không ghi CSDL); INSERT pos_order_items liệt kê cột (gia_ct, ct_phan); App KH chặn hai lớp
+             (thanDon danh sách trường + kenh 'app' → CT_CHI_TAI_QUAN); câu đếm lượt 4 vế mỗi vế một đột biến; sao lưu: BACKUP_TABLES + BANG_KHONG_KHOI_PHUC có pos_don_ct.
+             KHÔNG đổi: đơn không chuong_trinh_id (A7, K5, C3), topping không bật công tắc (B3, B4, B4b, B9, B14), `/api/kh` 5 trường cũ, giá cỡ.
+CHƯA KIỂM:   Turso / máy thật (bài chạy kho file libsql) · điện thoại thật (3 thao tác ở mục "Thử tay") · gửi lại cùng mã lượt bấm ĐỒNG THỜI và hai phiên 'cho' cùng SĐT
+             tạo đua nhau (chỉ khoá tuần tự F9, F10) · form client K8 / K7b chỉ đọc tĩnh · công tắc món / topping đổi giữa lúc QR chờ (đọc lúc chốt — Phát hiện, chủ quán
+             quyết) · route yêu cầu hoàn `server/hoan/` chỉ đọc hàm chung · các nhánh viec/* khác (người gác chặn ls-remote) · phần CT-1b2 (màn Bán hàng, bill) chưa làm.
+GIT:         0897ed20 CT-1b: chat soat thay — soat bao mat 2 DAT + soat lan cuoi (nguyen van), sua 3 cho ho so, bang chung thu_CT1b_khoiphuc
+             71ad6e64 CT-1b: dot_bien — BV-CT-SAOLUU-BO-SO-LUOT (thu_CT1b_khoiphuc K2)   (+ commit ghi báo cáo này; push viec/CT-1b)
+BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 11 · BỎ 8 — chi tiết ở ## Bài học (bài 1–24).
+SOÁT LẦN CUỐI: chat soát thay
+
+## Cổng chạy (chat soát thay — LUAT §6.3, HEAD 0897ed20, cây sạch)
+- `node tu_chay/cong.js chay . 5193260a HEAD viec/CT-1b` (mốc = main sau lần ghép 6e0f7866): **✓ CỔNG CHẠY ĐẠT** · A13 `--day-du` 970 s / trần 1800 s ·
+  CẢNH BÁO A16: thu_CT1b gốc 104 ca ≠ head 126 (khối E / F dừng sớm trên gốc — bằng chứng đỏ E7–E10, F10 là đột biến, xem bang_chung_do.txt).
+HEAD ĐÃ KIỂM: 0897ed20
