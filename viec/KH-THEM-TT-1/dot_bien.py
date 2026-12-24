@@ -18,7 +18,7 @@ TT, RH, HK = 'server/routes/thanh-toan.js', 'server/routes/hoaDon.js', 'HOP_DONG
 B, BH = 'thu_KHTHEMTT1.js', 'thu_HOPDONG_KH.js'
 
 MON = 'uu_dai_dot: uuDaiKhach(p, dsHang),'
-CO = ',\n    uu_dai_dot: uuDaiKhach({ ...p, price: c.gia }, dsHang) })) : null,'
+CO = '\n    uu_dai_dot: uuDaiKhach({ ...p, price: c.gia }, dsHang) })) : null,'
 CHE = 'sdt_nhan_che: c.sdt_nhan ? cheSdt(c.sdt_nhan) : null,'
 NGAN = 'return m ? `${m[1]}****${m[2]}` : `****${s.slice(-3)}`; };'
 CHUA = ',\n      nguoi_nhan: null, sdt_nhan_che: null } : null;'
@@ -33,7 +33,7 @@ GAN = '...(the[i] == null && nhan[i] ? { nhan_uu_dai: nhan[i] } : {})'
 DOT_BIEN = [
   # ── 1 · /menu uu_dai_dot ──
   ('BV-UUDAIDOT', [(IX, '  ' + MON, '  ', 1)], r'✗ (1a|1b|1c) ', B),                                    # bỏ khoá ở món
-  ('BV-UUDAIDOT-CO', [(IX, CO, ' })) : null,', 1)], r'✗ 1d ', B),                                        # bỏ khoá ở cỡ
+  ('BV-UUDAIDOT-CO', [(IX, CO, '\n    })) : null,', 1)], r'✗ 1d ', B),                                        # bỏ khoá ở cỡ
   ('VS-UUDAIDOT-GV', [(IX, MON, 'uu_dai_dot: uuDaiKhach(p, dsHang, gv),', 1)], r'✗ (1a|1b) ', B),          # truyền Giờ vàng → lẫn giá Giờ vàng
   ('VS-UUDAIDOT-KHONGHANG', [(IX, MON, 'uu_dai_dot: uuDaiKhach(p, []),', 1)], r'✗ (1a2|1a3) ', B),         # quên giá hạng của đợt
   # ── 3 · giao.nguoi_nhan / sdt_nhan_che ──
