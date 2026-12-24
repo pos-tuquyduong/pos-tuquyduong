@@ -189,6 +189,20 @@ VS-CT-SO-LUOT-SDT-THO → E1b · VS-CT-TRONG-TAI-NULLIF-GIA-CT → D7b · VS-CT-
 D7b bản đầu (2 topping, đền 4.000 rồi 4.900) để VS-CT-TRONG-TAI-NULLIF-GIA-CT SỐNG: đơn 1 điểm → trần trừ điểm luôn 1 (bậc điểm che lỗi) → đổi số.
 Toàn bộ: `python3 viec/CT-1b/dot_bien.py` (HEAD 4cb623d2 + 474a4469): ĐỐI CHỨNG XANH · 119 đạt → TỔNG 94 đột biến · BẮT 94 · SỐNG 0 · HỎNG 0 · LẠC 0.
 
+== Vòng sửa 4 (soát vòng 4 KHÔNG ĐẠT + chủ quán 24.12: câu 1 = a, cho vòng 4, giữ 9.999đ) — thu_CT1b.js đổi → chạy lại GỐC + ĐÃ VÁ (cổng A16) ==
+Ca SỬA hành vi (chủ quán duyệt đổi — LUAT §6.8): B15 topping tự bật công tắc → giá thường. ĐỎ trên code TRƯỚC vá (HEAD ddeeba11 + 8ddfb766, bài đã commit):
+  ✗ B15 (chủ quán 24.12 câu 1 = a) topping T2 bật công tắc: … → 18.500; trên ly giảm → 6.000 (không −50 %) → 21.000  — HTTP 200·18500 | HTTP 200·18000 · [[{… "gia_ct":0,"ct_phan":"mi…
+  TỔNG: 120 đạt · 1 hỏng · 121 ca
+Ca KHOÁ (code đúng sẵn — bằng chứng đỏ là đột biến đưa đúng lỗi người soát cài trở lại): B14 (hai loại topping) ← VS-CT-TOPPING-MOI-LOAI-DU-TOI-DA (X1);
+E7 ← VS-CT-LUOT-BO-KY (X20); E8 ← VS-CT-LUOT-BO-CHUONG-TRINH (X21); E9 ← VS-CT-LUOT-DEM-PHIEN-HUY (X5); E10 ← VS-CT-LUOT-PHIEN-BO-ID (X23) và
+VS-CT-LUOT-PHIEN-BO-KY (X24); F10 (đua trên đường phiên, khuôn E6) ← BV-CT-PHIEN-BO-DEM-LAI (X2) — chạy 3 lần (toàn bộ + 2 lần riêng): BẮT 3/3, đối chứng XANH 3/3.
+B15 thêm: BV-CT-TOPPING-BO-CONG-TAC, BV-CT-TOPPING-KHONG-MANG-CONG-TAC (topping.js không mang công tắc), VS-CT-TOPPING-CONG-TAC-CHI-LY-GIAM.
+GỐC (goc2, bài HEAD a4b7e648 chép vào): `node cong_cu/thu_CT1b.js`
+  ✗ B14 ly miễn HAI loại topping: A + T 5.000 + T2 6.000, tối đa 35.000 → [0, 0, 6.000, 12.500], tổng 18.500  — HTTP 200 · 66000 · "lỗi đọc"
+  TỔNG: 5 đạt · 99 hỏng · 104 ca (khối E / F dừng sớm ở gốc — E7–E10, F10 không in; bằng chứng đỏ là đột biến trên)
+ĐÃ VÁ (HEAD a4b7e648): TỔNG: 126 đạt · 0 hỏng · 126 ca
+Toàn bộ: `python3 viec/CT-1b/dot_bien.py` (HEAD a4b7e648): ĐỐI CHỨNG XANH · 126 đạt → TỔNG 104 đột biến · BẮT 104 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
 thu_gia_lap.js đổi (SO_KB 34 → 35, LUAT §6.7 — danh sách KB khoá bằng, thêm KB35 đơn chương trình):
 GỐC (goc2, bài HEAD chép vào): `node cong_cu/thu_gia_lap.js`
   ✗ thoát 0, dòng tổng đúng "Giả lập: 35 kịch bản · 22 bất biến · ĐẠT"  — thoát 0 · Giả lập: 34 kịch bản · 21 bất biến · ĐẠT
@@ -201,7 +215,7 @@ Giả lập có đột biến VS-CT-LUOT-DEM-HUY (đơn huỷ vẫn giữ lượ
 
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
 (23.12, sau commit code: chạy lại từng bài trên code đã vá — mọi số dưới đây đo thật, không ước)
-SỐ CA cong_cu/thu_CT1b.js: 119
+SỐ CA cong_cu/thu_CT1b.js: 126
 SỐ CA cong_cu/thu_LOINHO1.js: 46
 SỐ CA cong_cu/thu_TANGTAY1.js: 57
 SỐ CA cong_cu/thu_GIOVANG1.js: 67
