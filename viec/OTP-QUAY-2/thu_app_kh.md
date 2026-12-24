@@ -2,7 +2,7 @@
 
 Chủ quán chuyển giúp sang chat App KH sau khi việc này được gộp.
 
-**Việc gì:** từ nay, khi một tài khoản ĐÃ CÓ đăng nhập bằng mã nhân viên cấp tại quầy, POS báo cho chủ tài khoản biết — để nếu không phải chính họ thì họ đổi
+**Việc gì:** từ nay, khi mã nhân viên cấp tại quầy được dùng để vào một tài khoản ĐÃ CÓ (đã dùng App, có số dư, điểm, đơn…), POS báo cho chủ tài khoản biết — để nếu không phải chính họ thì họ đổi
 mật khẩu / PIN ngay.
 
 **App nhận được gì (không cửa mới, không trường mới, App cũ chạy nguyên):**
