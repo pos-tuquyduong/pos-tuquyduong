@@ -97,6 +97,7 @@ const BANG_ROUTE = {
   '': 'thanh-duoi', customers: 'thanh-duoi', orders: 'thanh-duoi', 'hom-nay': 'thanh-duoi',
   balance: 'chuyen', registrations: 'chuyen', sync: 'chuyen',
   settings: 'lui', 'discount-codes': 'lui', refunds: 'lui', 'invoice-settings': 'lui', 'don-thu': 'lui', 'giao-hang': 'lui',   // 6 màn GIAO-DIEN-5
+  'nhat-ky-hoat-dong': 'lui',                                                                                                // NHAT-KY-1: màn con của Quản lý, ← về /quan-ly cố định (khuôn Nhật ký Cài đặt)
   'nhat-ky-cai-dat': 'lui',                                                                                                  // NHATKY-CAIDAT-1: màn con của Quản lý, ← về /quan-ly cố định (khuôn Đơn thu)
   viec: 'lui',                                                                                                               // VIEC-DUYET-1: mục "Việc & duyệt" ở ngăn "Thêm" → màn con có ←
   kho: 'lui', 'quan-ly': 'lui', 'tram-in': 'lui', reports: 'lui',                                                         // DT-LUI-1
