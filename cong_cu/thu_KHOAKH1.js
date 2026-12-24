@@ -464,6 +464,8 @@ async function main() {
   await chay('N13', async () => {
     const thieu = await xoa(D.id, { xac_nhan: 'xoa' });
     k('N13a thiếu xác nhận XOA → 400 XAC_NHAN_SAI, không xoá', la(thieu, 400, 'XAC_NHAN_SAI') && (await so('SELECT COUNT(*) AS n FROM pos_xoa_tai_khoan WHERE khach_id = ?', [D.id])) === 0, moTa(thieu));
+    const saiPin = await xoa(D.id, { pin: '0000' });
+    k('N13a2 xoá sai PIN chủ quán → 400 PIN_CHU_QUAN_SAI, không xoá', la(saiPin, 400, 'PIN_CHU_QUAN_SAI') && (await so('SELECT COUNT(*) AS n FROM pos_xoa_tai_khoan WHERE khach_id = ?', [D.id])) === 0, moTa(saiPin));
     const r = await xoa(D.id, { ly_do: 'khách nhờ quán xoá' });
     const kh = await db.queryOne('SELECT phone FROM pos_customers WHERE id = ?', [D.id]);
     const nk = await db.queryOne('SELECT * FROM pos_xoa_tai_khoan WHERE khach_id = ?', [D.id]);
@@ -484,6 +486,15 @@ async function main() {
     const r = await xoa(M2.id);
     k('N8b xoá mẹ đang có con → 409 TK_GIA_DINH, không ghi gì', la(r, 409, 'TK_GIA_DINH') && (await vet(M2.sdt)) === t
       && !String((await db.queryOne('SELECT phone FROM pos_customers WHERE id = ?', [M2.id]))?.phone).startsWith('XOA-'), moTa(r));
+  });
+  await chay('N13g', async () => {
+    // lý do khoá / xoá chủ quán gõ có SĐT khách → xoá xong, nhật ký khoá KHÔNG còn SĐT (dòng cũ: ẩn danh CHU_TU_DO; dòng xoa ghi sau: thay ***)
+    await khoa(U.id, { ly_do: `khách ${U.sdt} gian lận` });
+    await mo(U.id, { ly_do: `mở cho ${U.sdt}` });
+    const r = await xoa(U.id, { ly_do: `khách ${U.sdt} nhờ xoá` });
+    const ds = await db.query('SELECT viec, ly_do FROM pos_khoa_khach WHERE khach_id = ? ORDER BY id', [U.id]);
+    k('N13g lý do có SĐT khách → sau khi xoá, MỌI dòng nhật ký khoá của khách không còn SĐT', la(r, 200) && ds.length >= 3 && ds.at(-1).viec === 'xoa'
+      && ds.every((d) => !String(d.ly_do).includes(U.sdt)), `${moTa(r)} · ${JSON.stringify(ds.slice(-3))}`);
   });
   await chay('K5-3', async () => {
     const r = await goi('POST', '/kh/toi/xoa-tai-khoan', { xac_nhan: 'XOA', mat_khau: S.mk }, { tk: S.tk });
@@ -535,8 +546,10 @@ async function main() {
     const theKhach = doc('client/src/components/TheKhach.jsx'), thanh = doc('client/src/pages/BanHang/ThanhKhach.jsx');
     const kk = doc('client/src/components/KhoaKhach.jsx'), kh = doc('client/src/pages/Customers.jsx');
     k('L6 thẻ khách quầy hiện nhãn "Tài khoản đang khoá" khi khach.khoa', /khach\??\.khoa\b/.test(theKhach) && theKhach.includes('Tài khoản đang khoá'));
-    k('L7 ô tìm khách Bán hàng: khách khoá không gắn được + dòng "bán như khách lẻ"', /\.khoa\b/.test(thanh) && thanh.includes('bán như khách lẻ'));
-    k('L8 thẻ KhoaKhach.jsx: chỉ chủ quán, gọi /khoa-khach qua api (không fetch trần), Customers.jsx gắn vào', kk.includes("role === 'owner'") && kk.includes('/khoa-khach/')
+    k('L7 ô tìm khách Bán hàng: khách khoá không gắn được (nhánh chọn dừng TRƯỚC onChon) + dòng "bán như khách lẻ"',
+      /if \(c\.khoa\) \{[^}]*return; \}\s*setKhoa\(''\); onChon\(c\);/.test(thanh) && thanh.includes('bán như khách lẻ'));
+    k('L8 thẻ KhoaKhach.jsx: chỉ chủ quán, gọi /khoa-khach qua api (không fetch trần), gửi hạn ĐÚNG tên den_ngay, Customers.jsx gắn vào', kk.includes("role === 'owner'") && kk.includes('/khoa-khach/')
+      && /\bden_ngay:/.test(kk)
       && !/\bfetch\(/.test(kk) && /import KhoaKhach from/.test(kh) && kh.includes('<KhoaKhach'));
   });
 
