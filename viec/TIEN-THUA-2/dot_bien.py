@@ -57,7 +57,7 @@ DOT_BIEN = [
   ('BV-KET', [(DS, "cash_amount + COALESCE(o.lam_tron, 0) + COALESCE(o.tien_thoi, 0)' : 'transfer_amount'", "cash_amount + COALESCE(o.lam_tron, 0)' : 'transfer_amount'", 1)],
    r'✗ T7 ', B),
   ('VS-DS-CHO-HET', [(DS, 'AND tien_thoi_het_han >= ?) AS tt_cho', 'AND tien_thoi_het_han > ?) AS tt_cho', 1),
-                     (DS, 'AND tien_thoi_het_han < ?) AS tt_het', 'AND tien_thoi_het_han <= ?) AS tt_het', 1)], r'✗ (T7b|T5c) ', B),
+                     (DS, 'AND tien_thoi_het_han < ?) AS tt_het', 'AND tien_thoi_het_han <= ?) AS tt_het', 1)], r'✗ T5d ', B),
   # ── huỷ / đơn thử / hoàn (orders.js huyTienLe, utils/tienDaTra.js, hoan/duLieu.js) ──
   ('BV-HUY-THOI', [(O, "  { cot: 'tien_thoi', tt: 'tien_thoi_trang_thai', loaiVi: 'tien_thua', chu: 'tiền trả lại' },\n", '', 1)], r'✗ T13', B),
   ('BV-HOAN-THOI', [(TD, ' + (tt > 0 && !ttVaoVi ? tt : 0);', ';', 1)], r'✗ (T13|T14) ', B),
