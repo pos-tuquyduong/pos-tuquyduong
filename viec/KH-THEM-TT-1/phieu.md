@@ -68,3 +68,12 @@ có — khách chỉ thấy đơn của mình; SĐT người nhận luôn che; k
 ## Cấm
 - KHÔNG đổi tờ in, màn quầy, Đối soát. KHÔNG xoá / đổi tên trường `/api/kh`.
 - Chỉ push `git push -u origin viec/KH-THEM-TT-1`. Không đụng `main`, không merge, không tạo PR.
+
+## Chủ quán duyệt kế hoạch (24.12.2026 21:09, qua chat POS bàn 52)
+Lời chủ quán: "Phần tôi đã chốt thì triển khai · Các phần mới cần demo hình ảnh thực tế để chốt".
+1. **Kế hoạch `viec/KH-THEM-TT-1/ke_hoach.md` ĐƯỢC DUYỆT, mọi câu hỏi theo ĐÚNG đề xuất của máy.** Làm tiếp tới hết phiếu.
+2. **Màn mới / chỗ nhìn thấy được thay đổi:** dựng màn thật (bản dựng thử, dữ liệu giả) và chụp ảnh khung điện thoại 390 px + máy tính bảng 1024 px,
+   lưu `viec/KH-THEM-TT-1/anh/`, liệt kê trong `trang_thai.md` mục `## Ảnh để chủ quán chốt` (mỗi ảnh một dòng: màn nào, bấm từ đâu, thay đổi gì).
+   Chat gom ảnh thành trang demo cho chủ quán; **chưa chốt ảnh thì chat không gộp**.
+3. Số bước nâng cấp CSDL: các nhánh QUYEN-THEM-2 · KH-THEM-TT-1 · OTP-QUAY-2 · KHOA-KH-1 · NHAT-KY-1 chạy song song — giữ số tạm như kế hoạch,
+   chat đổi số khi gộp nếu trùng (LUAT §9.3). Không chờ hỏi.
