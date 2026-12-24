@@ -2,7 +2,7 @@
 // cong.js — CỔNG PR vào main (TU-CHAY-3, THIET_KE B15). Chỉ node + git, không thư viện ngoài.
 //
 //   node tu_chay/cong.js tinh <thư mục kho PR> <base SHA> <head SHA> <nhánh>   # KHÔNG chạy code PR
-//   node tu_chay/cong.js chay <thư mục kho PR> <base SHA> <head SHA> <nhánh>   # npm ci, bài thử trên gốc, npm test
+//   node tu_chay/cong.js chay <thư mục kho PR> <base SHA> <head SHA> <nhánh>   # npm ci, bài thử trên gốc, lệnh kiểm (A13)
 // Thoát 0 = ĐẠT; 1 = ĐỎ kèm lý do. Trên GitHub cổng chạy từ checkout của main (thư mục `goc`), nên
 // cau_hinh.json và nguoi_gac.js đọc ở __dirname là bản BASE — PR không nới được luật cho chính nó.
 // tinh: đọc mọi thứ của PR bằng git (cat-file / diff / log), không đọc file trên đĩa của PR.
@@ -16,6 +16,9 @@ const { spawnSync } = require('child_process');
 const gac = require(path.join(__dirname, 'nguoi_gac.js'));
 const CH = JSON.parse(fs.readFileSync(path.join(__dirname, 'cau_hinh.json'), 'utf8'));
 const CAI_LAI = 'chủ quán chạy bash tu_chay/cai_dat.sh trên nhánh việc';
+// KHUNG-GIO-2 — trần MỘT lệnh A13 (giây). Đo chạy riêng máy mây 22.12: `--day-du` 1064 s, `npm test` 898 s → dư 69 %. Job cong-chay
+// (cong_github.yml) = trần + 15 phút; thu_cong.js Q3 khoá cả hai. Quá trần thì lý do nói rõ (bộ kiểm chỉ in lúc xong → bị giết là rỗng).
+const TRAN_LENH_A13_GIAY = 1800;
 if (!Array.isArray(CH.ban_cai) || !CH.muc_gac || !Array.isArray(CH.thu_muc_bai_thu)) {
   throw new Error('tu_chay/cau_hinh.json (bản main) thiếu ban_cai / muc_gac / thu_muc_bai_thu');
 }
@@ -101,7 +104,7 @@ function soCa(ra, chiCa = false) { // HOC-2 A16: số ca ở dòng tổng CUỐI
   return n;
 }
 
-function cong({ cheDo, thuMuc, base, head, nhanh, tat = new Set() }) {
+function cong({ cheDo, thuMuc, base, head, nhanh, tat = new Set(), tranA13 = TRAN_LENH_A13_GIAY }) {
   const lyDo = [], ghi = [];
   const bat = (ma) => !tat.has(ma);
   const doLy = (ma, s) => { if (bat(ma)) lyDo.push(`[${ma}] ${s}`); };
@@ -251,6 +254,10 @@ function cong({ cheDo, thuMuc, base, head, nhanh, tat = new Set() }) {
   if (dung !== head) { doLy('A14', `thư mục PR đang đứng ở ${dung.slice(0, 7)}, không phải head ${head.slice(0, 7)}`); if (bat('A14')) return kq(); }
   const P_BC = `viec/${ma}/bang_chung_do.txt`;
   const bangChung = blob(thuMuc, head, P_BC); // A16: đọc ở head TRƯỚC khi chạy code PR
+  // KHUNG-GIO-2 — `npm test` chạy gì (scripts ở head, đọc TRƯỚC khi chạy code PR); có pretest / posttest hay đọc hỏng → null (không bỏ trùng)
+  const goiTest = (() => {
+    try { const x = JSON.parse(blob(thuMuc, head, 'package.json')).scripts; return x.pretest || x.posttest ? null : x.test; } catch { return null; }
+  })();
   const tam = fs.mkdtempSync(path.join(os.tmpdir(), 'cong_'));
   try {
     // A3/A8 — .claude/** và cong.yml phải đúng kết quả cai_dat.js (.claude/ của gốc + tu_chay/ của PR); PR xoá trình cài → ĐỎ
@@ -317,13 +324,19 @@ function cong({ cheDo, thuMuc, base, head, nhanh, tat = new Set() }) {
       else { doHopLe++; doGoc.push(p); }
     });
     if (coCode && !mien && !doHopLe) doLy('A12', 'đổi code mà không có bài thử nào ĐỎ hợp lệ trên code gốc');
-    // A13 — lệnh kiểm của cấu hình bản main, chạy trên code PR
-    for (const l of [...CH.lenh_bai_thu, ...CH.lenh_kiem_day_du]) {
-      const r = chayLenh('bash', ['-c', l], { cwd: thuMuc, timeout: 900000 });
-      if (r.status !== 0) doLy('A13', `\`${l}\` đỏ:\n${duoi(r.stdout + r.stderr)}`);
+    // A13 — lệnh kiểm của cấu hình bản main, chạy trên code PR. KHUNG-GIO-2: `X --day-du` chạy lại TOÀN BỘ `X` rồi thêm phần chậm
+    // (kiem_tra_truoc_khi_giao.js khoá: --day-du chỉ THÊM phép) → lệnh bài thử mà cấu hình có bản `--day-du` của nó thì không chạy trùng.
+    const trung = (x) => CH.lenh_kiem_day_du.includes(`${x === 'npm test' ? goiTest : x} --day-du`);
+    for (const x of CH.lenh_bai_thu.filter(trung)) ghi.push(`A13 bỏ chạy trùng \`${x}\` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ`);
+    for (const l of [...CH.lenh_bai_thu.filter((x) => !trung(x)), ...CH.lenh_kiem_day_du]) {
+      const t0 = Date.now();
+      const r = chayLenh('bash', ['-c', l], { cwd: thuMuc, timeout: tranA13 * 1000 });
+      ghi.push(`A13 \`${l}\`: ${Math.round((Date.now() - t0) / 1000)} s / trần ${tranA13} s`);
+      if (r.error && r.error.code === 'ETIMEDOUT') doLy('A13', `\`${l}\` quá trần ${tranA13} s — bị dừng giữa chừng, bộ kiểm chưa kịp in kết quả`);
+      else if (r.status !== 0) doLy('A13', `\`${l}\` đỏ:\n${duoi(r.stdout + r.stderr)}`);
     }
     // A11 — bài thử mới / sửa phải XANH trên code PR (vòng soát 1: file thu_*.js luôn đỏ không được làm cổng xanh).
-    // Chạy SAU A13: bài thử ghi ra cây làm việc không làm đổi kết quả npm test.
+    // Chạy SAU A13: bài thử ghi ra cây làm việc không làm đổi kết quả lệnh kiểm A13.
     for (const p of baiThu) {
       const h = chayLenh(process.execPath, [p], { cwd: thuMuc, timeout: 300000 });
       daRa.set(p, String(h.stdout) + String(h.stderr));

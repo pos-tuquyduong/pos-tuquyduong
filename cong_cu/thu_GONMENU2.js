@@ -138,8 +138,11 @@ async function chay() {
     k('B3a MỌI nút của Quản lý trỏ /settings?the=<mã> đều là thẻ hợp lệ (K5 — không nút nào bị đẩy về /quan-ly; 21 nút sau ghép GIAM-DOT-1 + CO-LY-1 + ANH-O-2 thêm Nhãn món, Nhu cầu món + KENH-1a Kênh bán)', tuMenu.length === 21 && tuMenu.every((t) => hop(t)), js(tuMenu.filter((t) => !hop(t))) + ' · ' + tuMenu.length);
     k('B3b rỗng / thiếu / lạ → KHÔNG hợp lệ (chuyển về /quan-ly): "" · null · undefined · "lạ" · "constructor" · "__proto__" · "toString"', ['', null, undefined, 'lạ', 'constructor', '__proto__', 'toString', 'hasOwnProperty'].every((t) => hop(t) === false), js(['', null, 'constructor'].map(hop)));
     k('B3c thẻ packages (tạm ngưng, không có nút) và thẻ rewards / signup (mở từ màn Điểm & quà) vẫn hợp lệ — K5', hop('packages') && hop('rewards') && hop('signup') && hop('loyalty'));
-    k('B3d quyền từng thẻ do Settings.jsx đọc cùng bảng với App.jsx (QUYEN_THE) — một nguồn; quyền giữ như cũ (pin / appKh = chi_chu_quan, users = manage_users)',
-      the.QUYEN_THE?.pin === 'chi_chu_quan' && the.QUYEN_THE?.appKh === 'chi_chu_quan' && the.QUYEN_THE?.users === 'manage_users' && the.QUYEN_THE?.goiNap === 'manage_products');
+    // QUYEN-THEM-1: appKh mở bằng MỘT trong các quyền thêm của thẻ (chủ quán luôn có) — mảng mã; thẻ "Ai được làm gì" chỉ chủ quán (luật 4)
+    k('B3d quyền từng thẻ do Settings.jsx đọc cùng bảng với App.jsx (QUYEN_THE) — một nguồn; pin = chi_chu_quan, appKh = chủ quán hoặc quyền thêm của thẻ, permissions = chi_chu_quan, users = manage_users',
+      the.QUYEN_THE?.pin === 'chi_chu_quan' && JSON.stringify(the.QUYEN_THE?.appKh) === JSON.stringify(['chi_chu_quan', 'qt_hoa_don', 'qt_ban_khong_kiem', 'qt_thong_bao', 'qt_xoa_tk_khach'])
+      && the.QUYEN_THE?.permissions === 'chi_chu_quan' && the.QUYEN_THE?.users === 'manage_users' && the.QUYEN_THE?.goiNap === 'manage_products',
+      js({ appKh: the.QUYEN_THE?.appKh, permissions: the.QUYEN_THE?.permissions }));
   });
   k('B3e App.jsx: route settings — thẻ đã dời → Kho, thẻ hợp lệ → <Settings />, còn lại → <Navigate to="/quan-ly" replace />',
     /if \(moi\) return <Navigate to=\{moi\} replace \/>;\s*return laTheCaiDat\(the\) \? <Settings \/> : <Navigate to="\/quan-ly" replace \/>;/.test(app) && /const moi = duongMoiCuaThe\(the\)/.test(app) && /path="settings" element=\{<CaiDat\b/.test(app));

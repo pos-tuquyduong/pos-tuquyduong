@@ -6,7 +6,7 @@
 // HUY-LIEN-2 (chủ quán duyệt 08.12, demo tab A/B): đơn giao — hộp mở ĐÚNG nhánh theo don.giao.cach_huy (máy chủ tính bằng giaoHang.cachHuyDon),
 // lý do gõ MỘT lần dùng cho cả chuỗi. Máy chủ chặn kèm cach_huy mới (đơn vừa đổi bước) → hộp chuyển nhánh, GIỮ chữ đã gõ. Không tự gửi lại lệnh ghi (K7).
 // B6 (chủ quán duyệt 10.12, demo tab C/D): nhánh hoan_ngoai_may mà người xem KHÔNG tự huỷ được → "Gửi chủ quán duyệt" (mục Việc); đã có yêu cầu chờ →
-// "Đã gửi, chờ duyệt (còn n phút)". Người tự huỷ được xác nhận theo máy chủ: chủ quán PIN, quản lý (Cài đặt việc cho phép) mật khẩu đăng nhập.
+// "Đã gửi, chờ duyệt (còn n phút)". Người tự huỷ được xác nhận theo máy chủ: chủ quán PIN, quản lý (Cài đặt việc cho phép) PIN duyệt của mình (QUYEN-THEM-1).
 import { useState, useEffect } from 'react';
 import { ordersApi, giaoHangApi, viecApi } from '../utils/api';
 import { baoXong, lyDoLoi } from './thongBaoKho.js';
@@ -43,34 +43,6 @@ export async function huyTheoChuoi({ daHuyChuyen, huyChuyen, huyDon }) {
   }
 }
 
-/** B6: quản lý (Cài đặt việc "Quản lý hoặc chủ quán") xác nhận bằng mật khẩu đăng nhập — cùng cách nút Duyệt của hộp Cần duyệt. Sai mật khẩu báo dưới ô. */
-function HoiMatKhau({ tieuDe, chay, dong, loiKhac }) {
-  const [mk, setMk] = useState('');
-  const [loi, setLoi] = useState('');
-  const [dang, setDang] = useState(false);
-  const gui = async (ev) => {
-    ev.preventDefault();
-    if (!mk) { setLoi('Gõ mật khẩu đăng nhập của bạn'); return; }
-    setDang(true); setLoi('');
-    try { await chay(mk); dong(); } catch (e) {
-      if (/^(MAT_KHAU_SAI|QUA_NHIEU_LAN)$/.test(e?.code || '')) setLoi(lyDoLoi(e)); else { dong(); loiKhac(e); }
-    } finally { setDang(false); }
-  };
-  return (
-    <div className="hoi-pin-nen" role="dialog" aria-modal="true" aria-label="Xác nhận mật khẩu">
-      <form className="hoi-pin" onSubmit={gui}>
-        <div style={{ fontWeight: 700, marginBottom: 8 }}>{tieuDe}</div>
-        <input className="input" type="password" autoFocus style={{ width: '100%' }} autoComplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu"
-          value={mk} onChange={(e) => setMk(e.target.value)} />
-        {loi && <div style={{ fontSize: 13, color: '#b91c1c', marginTop: 6 }}>{loi}</div>}
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
-          <button type="button" className="btn btn-outline" disabled={dang} onClick={dong}>Huỷ</button>
-          <button type="submit" className="btn btn-primary" disabled={dang}>{dang ? 'Đang huỷ…' : 'Xác nhận'}</button>
-        </div>
-      </form>
-    </div>
-  );
-}
 
 /** don = { id (pos_orders.id), code, ten_khach, co_tai_khoan, giao (khối giao của danh sách / chi tiết — có cach_huy), kenh (đơn sàn) }; dong() đóng hộp;
  *  xong() chạy sau khi huỷ được (tải lại danh sách); moSuCo(ghiChu) mở hộp Xử lý sự cố của đơn (null = người xem không có quyền). */
@@ -222,9 +194,10 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
         <HoiPin mo={hoiPin} tieuDe={`Huỷ đơn ${don.code} — đã hoàn tiền ngoài máy: nhập PIN chủ quán`} ten="huỷ đơn"
           chay={async (pin) => baoDaHuy(await ordersApi.cancel(don.id, thanHoan({ pin })))}
           loiKhac={(e) => nhanLoi(e)} dong={() => setHoiPin(false)} />
-        {hoiMatKhau && <HoiMatKhau tieuDe={`Huỷ đơn ${don.code} — đã hoàn tiền ngoài máy: gõ lại mật khẩu đăng nhập`}
-          chay={async (matKhau) => baoDaHuy(await ordersApi.cancel(don.id, thanHoan({ mat_khau: matKhau })))}
-          loiKhac={(e) => nhanLoi(e)} dong={() => setHoiMatKhau(false)} />}
+        {/* B6 + QUYEN-THEM-1: quản lý (Cài đặt việc "Quản lý hoặc chủ quán") xác nhận bằng PIN duyệt của mình — cùng hộp PIN với nút Duyệt của hộp Cần duyệt */}
+        <HoiPin mo={hoiMatKhau} matKhau tieuDe={`Huỷ đơn ${don.code} — đã hoàn tiền ngoài máy: gõ PIN duyệt của bạn`} ten="huỷ đơn"
+          chay={async (pinDuyet) => baoDaHuy(await ordersApi.cancel(don.id, thanHoan({ pin_duyet: pinDuyet })))}
+          loiKhac={(e) => nhanLoi(e)} dong={() => setHoiMatKhau(false)} />
       </div>
     </div>
   );

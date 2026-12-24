@@ -70,7 +70,10 @@ const CUA = {
     L: ['POST /quay/mo', 'POST /quay/doi-ma', 'POST /quay/phien', 'POST /quay/gio', 'POST /quay/voucher-lat', 'POST /quay/chot-voucher', 'POST /ghep', 'POST /voucher', 'POST /quay/thu', 'POST /quay/pin-mo', 'POST /quay/pin-lay', 'POST /quay/pin-dong', 'POST /pin'] },   // + MANKHACH-2c (ghép main 19.12): lượt PIN màn khách trong bộ nhớ — không ghi Cài đặt   // MANKHACH-2b (ghép main 18.12): quầy báo bước thu cho màn khách — không ghi Cài đặt
   'routes/backup.js': { ghi: ['POST /khoa-tu-dong', 'POST /khoa-tu-dong/thu-hoi', 'POST /restore'], L: ['POST /preview-restore'] },
   'routes/membership.js': { ghi: ['POST /pin-chu-quan'], L: ['POST /cap', 'POST /thu-hoi'] },
-  'routes/users.js': { ghi: ['POST /', 'PUT /:id', 'PUT /:id/password', 'PUT /permissions/:role', 'DELETE /:id'] },
+  // QUYEN-THEM-1: trao quyền thêm + đặt / đặt lại PIN duyệt ghi nhật ký RIÊNG pos_quyen_them_nk (chỉ chủ quán) — KHÔNG qua Nhật ký Cài đặt vì quản lý có
+  // ô xem_nhat_ky_cai_dat đọc được nhật ký đó, mà phần trao quyền chỉ chủ quán thấy (phiếu luật 2); thu_QUYENTHEM1 A2 + C10 canh nhật ký riêng
+  'routes/users.js': { ghi: ['POST /', 'PUT /:id', 'PUT /:id/password', 'PUT /permissions/:role', 'DELETE /:id'],
+    L: ['PUT /:id/quyen-them', 'DELETE /:id/pin-duyet', 'POST /toi/pin-duyet'] },
   'routes/auth.js': { ghi: ['PUT /password'], L: ['POST /login', 'POST /logout'] },
   'routes/packages.js': { ghi: ['POST /', 'PUT /:id', 'DELETE /:id'], L: ['PUT /customer-packages/:id/cancel'] },
   'ho/duong.js': { ghi: ['POST /', 'PUT /lich', 'PUT /:id', 'POST /doi-tay'] },   // DONVI-1a: hộ kinh doanh · lịch · đổi tay (cửa ho_kd)
