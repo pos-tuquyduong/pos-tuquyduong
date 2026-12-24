@@ -302,7 +302,8 @@ async function dungCamOn(p) {
   }
   const m = await require('../routes/hoaDon').dungMaNhanDiem(o);   // tự xét trạng thái 'cho' + hạn của tiền thừa / tiền trả lại
   const thua = (m?.tien_thua || 0) + (m?.tien_thoi || 0);
-  if (thua) return Object.assign(c, { tien_thua: thua, het_han_chu: gioHetChu(m.het_han_luc) });   // MANKHACH-3 C2 a: còn tiền chờ nhận → KHÔNG mã
+  // MANKHACH-3 C2 a: còn tiền chờ nhận → KHÔNG mã. TIEN-THUA-2: đơn bấm nút → cờ tien_thua_tra_lai để màn khách ghi "Tiền trả lại" (chủ quán 12:55)
+  if (thua) return Object.assign(c, { tien_thua: thua, het_han_chu: gioHetChu(m.het_han_luc), ...(m?.tien_thoi > 0 ? { tien_thua_tra_lai: true } : {}) });
   if (m?.ma && (m.diem > 0 || m.uu_dai)) {   // CÙNG điều kiện ô mã trên bill (client/src/utils/hoaDon.js) khi không có tiền thừa
     const diaChi = (await caiDat('man_khach_dia_chi_app') || '').trim().replace(/\/+$/, '');
     c.nhan_diem = { ma: m.ma, het_han_chu: gioHetChu(m.het_han_luc),

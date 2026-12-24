@@ -21,6 +21,7 @@ TTOAN = 'server/routes/thanh-toan.js'
 QT, QH = 'client/src/pages/BanHang/tinh.js', 'client/src/utils/hoaDon.js'
 QTT, QCD, LV = 'client/src/pages/BanHang/ThuTien.jsx', 'client/src/pages/CaiDat/TienThoi.jsx', 'server/utils/lichSuVi.js'
 QBH = 'client/src/pages/BanHang/BanHangMoi.jsx'
+QMT = 'client/src/pages/ManKhach/ManThu.jsx'
 B = 'thu_TIENTHUA2.js'
 
 CONG_THOI = "UPDATE pos_orders SET tien_thoi_trang_thai = 'da_nhan' WHERE id = ? AND tien_thoi_trang_thai = 'cho' AND status = 'completed'"
@@ -100,6 +101,24 @@ DOT_BIEN = [
                         'khongAp: Number(transfer_amount) > 0 });', 1)], r'✗ T10d ', B),
   # màn Cảm ơn: số đã nhận = tiền mặt chính xác của đơn bấm nút (không số tròn của phiên)
   ('VS-CAM-ON-SO', [(MK, 'if (o.tien_thoi_trang_thai) c.so_tien = Number(o.cash_amount || 0);\n', '', 1)], r'✗ T17b ', B),
+  # ── vòng tiếp sau ghép main MANKHACH-3 (24.12 tối): chỗ ghép dungCamOn (G1–G3), màn Cảm ơn thật (U1–U3), cờ đi trọn chuỗi (A10b — soát v3 lỗi 1) ──
+  ('VS-GHEP-TV-TRUOC', [(MK, '  if (o.tien_thoi_trang_thai) c.so_tien = Number(o.cash_amount || 0);\n',
+                         '  if (o.customer_phone) return c;\n  if (o.tien_thoi_trang_thai) c.so_tien = Number(o.cash_amount || 0);\n', 1)], r'✗ G1 ', B),
+  ('VS-GHEP-MAT-DIEM', [(MK, "c.tien_thoi_vao_tk = Number(o.tien_thoi || 0);", "{ c.tien_thoi_vao_tk = Number(o.tien_thoi || 0); return c; }", 1)], r'✗ G1 ', B),
+  ('VS-GHEP-LO-MA', [(MK, '  if (thua) return Object.assign(c, {', '  if (thua) Object.assign(c, {', 1)], r'✗ G2 ', B),
+  ('BV-GHEP-CO', [(MK, ', ...(m?.tien_thoi > 0 ? { tien_thua_tra_lai: true } : {})', '', 1)], r'✗ G2 ', B),
+  ('VS-GHEP-KHONG-MA', [(MK, '  if (thua) return Object.assign(c, {', '  if (thua || true) return Object.assign(c, {', 1)], r'✗ G3 ', B),
+  ('BV-MK-VAO-TK', [(QMT, "      {c.tien_thoi_vao_tk > 0 && <div className=\"mk-vua\">{`Tiền trả lại ${vnd(c.tien_thoi_vao_tk)} đã vào tài khoản`}</div>}\n", '', 1)], r'✗ U1 ', B),
+  ('VS-MK-CHU-THUA', [(QMT, "c.tien_thua_tra_lai ? 'Tiền trả lại' : 'Tiền thừa'", "'Tiền thừa'", 1)], r'✗ U2 ', B),
+  ('VS-MK-CHU-LUON', [(QMT, "c.tien_thua_tra_lai ? 'Tiền trả lại' : 'Tiền thừa'", "'Tiền trả lại'", 1)], r'✗ U3 ', B),
+  ('VS-MK-TRA-LAI-0', [(QMT, 'const traLaiDeLai = c.tien_thoi_vao_tk > 0 || c.tien_thua_tra_lai === true;', 'const traLaiDeLai = false;', 1)], r'✗ U[12] ', B),
+  ('VS-MK-AN-TRA-LAI', [(QMT, 'const traLaiDeLai = c.tien_thoi_vao_tk > 0 || c.tien_thua_tra_lai === true;', 'const traLaiDeLai = true;', 1)], r'✗ U3 ', B),
+  ('VS-CO-SAU-PIN', [(QBH, 'giuTienThoi: hoiPin.giuTienThoi === true, pin: da.khach', 'pin: da.khach', 1)], r'✗ A10b ', B),
+  ('VS-CO-KHONG-PIN', [(QBH, '    chayPhien({ cach, khachDua, giuTienThoi });', '    chayPhien({ cach, khachDua });', 1)], r'✗ A10b ', B),
+  ('BV-CO-CHOT', [(QBH, ', ...(giuTienThoi ? { giu_tien_thoi: true } : {}) }', ' }', 1)], r'✗ A10b ', B),
+  ('VS-PIN-FALSE', [(QBH, "hoiPinMoi(h, { cach, khachDua, giuTienThoi, i: 0, da: {}, kieu: 'nhap', loi: 'PIN không đúng",
+                     "hoiPinMoi(h, { cach, khachDua, giuTienThoi: false, i: 0, da: {}, kieu: 'nhap', loi: 'PIN không đúng", 1)], r'✗ A10b ', B),
+  ('BV-CO-NUT', [(QTT, "onThu({ cach: 'tien_mat', khachDua: dua, giuTienThoi: true });", "onThu({ cach: 'tien_mat', khachDua: dua });", 1)], r'✗ A10b ', B),
 ]
 
 
