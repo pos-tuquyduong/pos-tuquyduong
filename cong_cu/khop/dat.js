@@ -31,7 +31,7 @@ async function ghepMan(K) {
 const xemMan = async (K) => (await fetch(K.m.goc + '/man-khach/trang-thai', { headers: { 'X-Man-Khach-Khoa': K.man.khoa } })).json();
 
 /** Đơn quầy. kh = khách (hoặc null = vãng lai), ma / vouchers = mã đã dựng, tra = { cach: 'tien_mat' | 'ck_tay' | 'payos' | 'tai_khoan' | 'thang',
- *  tru_vi, khach_dua (null = vừa đủ) }. Trả { ok, id, tinh, phien, chot, loi } — loi = câu trả lời bị từ chối (status + code). */
+ *  tru_vi, khach_dua (null = vừa đủ) }. Trả { ok, id, tinh, phien, chot, thang, khach_dua, man, tra_loi, loi } — loi = câu trả lời bị từ chối (status + code). */
 async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
   const goi = K.ctx.goiThang;
   const don = { items: gio.map((g) => dongQuay(K, g)), ...(kh ? { customer_phone: kh.sdt } : {}), ...(ma ? { discount_code: ma } : {}),
@@ -41,7 +41,7 @@ async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
   if (tra.cach === 'thang') {   // POST /orders thẳng — chỉ tiền mặt (cổng taoDon chặn ví / CK)
     const khachDua = tra.khach_dua ?? Math.ceil(tinh.total / 1000) * 1000;   // thu ngân đưa tờ chẵn — đủ cả khi làm tròn lên
     const r = await goi('chu', 'POST', '/orders', { ...don, payment_method: 'cash', cash_amount: tinh.total, cash_received: khachDua });
-    return r.status === 200 ? { ok: true, id: r.order.id, tinh, chot: r, khach_dua: khachDua } : { ok: false, loi: r, tinh };
+    return r.status === 200 ? { ok: true, id: r.order.id, tinh, chot: r, thang: true, khach_dua: khachDua } : { ok: false, loi: r, tinh };
   }
   let p = await goi('chu', 'POST', '/thanh-toan/phien', { cach: tra.cach, don, ...(tra.tru_vi ? { tru_tai_khoan: true, pin: PIN } : {}) });
   if (p.code === 'CACH_KHONG_KHOP' && tra.tru_vi) {   // tài khoản đủ trả cả đơn → màn chuyển sang "trả đủ bằng tài khoản" (máy chủ đòi đúng vậy)
@@ -54,11 +54,10 @@ async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
   await goi('chu', 'POST', '/man-khach/quay/phien', { quay_id: man.quay_id, phien_id: ph.id });
   const manThu = await xemMan(K);
   if (tra.truocChot && !(await tra.truocChot(K, ph))) return { ok: false, boQua: true, tinh };   // ca không dựng được lúc này (vd vừa qua nửa đêm)
-  let chot;
+  let chot, khachDua;   // câu trả lời giữ NGUYÊN (danh sách trắng quét mọi lá) — tờ tiền thu ngân đưa để riêng
   if (tra.cach === 'tien_mat' || tra.cach === 'tai_khoan') {
-    const khachDua = tra.cach === 'tien_mat' ? (tra.khach_dua ?? ph.con_lai + ph.lam_tron) : undefined;
+    khachDua = tra.cach === 'tien_mat' ? (tra.khach_dua ?? ph.con_lai + ph.lam_tron) : undefined;
     chot = await goi('chu', 'POST', `/thanh-toan/phien/${ph.id}/chot`, khachDua != null ? { cash_received: khachDua } : {});
-    if (khachDua != null) chot.khach_dua = khachDua;
   } else if (tra.cach === 'ck_tay') {
     chot = await goi('chu', 'POST', `/thanh-toan/phien/${ph.id}/xac-nhan-tay`, { ly_do: 'Khớp tiền: khách chuyển khoản' });
   } else {
@@ -68,8 +67,9 @@ async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
   }
   const xong = await K.db.queryOne('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [ph.id]);
   const manXong = await xemMan(K);
-  const kqMan = { cach: tra.cach, thu: manThu.che_do === 'thu' ? manThu.thu : null, cam_on: manXong.che_do === 'cam_on' ? manXong.cam_on : null, qr: !!ph.qr };
-  return xong?.order_id ? { ok: true, id: Number(xong.order_id), tinh, phien: ph, chot, khach_dua: chot.khach_dua, man: kqMan } : { ok: false, loi: chot, tinh, phien: ph };
+  const kqMan = { cach: tra.cach, thu: manThu.che_do === 'thu' ? manThu : null, cam_on: manXong.che_do === 'cam_on' ? manXong : null };   // trả lời màn khách nguyên vẹn
+  return xong?.order_id ? { ok: true, id: Number(xong.order_id), tinh, phien: ph, chot, khach_dua: khachDua, man: kqMan, tra_loi: { phien: p } }
+    : { ok: false, loi: chot, tinh, phien: ph };
 }
 
 /** Đơn App. kh bắt buộc (App luôn có tài khoản). tra = { cach_tra: 'qr' | 'vi' | 'vi_qr' }. Trả { ok, id, ma, bao, dat, loi }. */
