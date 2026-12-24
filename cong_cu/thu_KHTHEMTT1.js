@@ -260,17 +260,16 @@ async function main() {
     const c4 = await chiTiet(kh, o2.code);
     k('4d hoàn vượt số đã trả (dữ liệu lệch): 0, không âm', c4.j.don?.da_tra_sau_hoan === 0, J(c4.j.don?.da_tra_sau_hoan));
     const ma = 'APPTHU' + ngauNhien().slice(0, 6).toUpperCase();
-    const phien = Number((await db.run(`INSERT INTO pos_phien_thanh_toan (ma_phien, cach, trang_thai, tong, giu_vi, con_lai, phone, than, het_han, tao_luc)
-      VALUES (?, 'qr', 'cho', 30000, 0, 30000, ?, '{}', ?, ?)`, ['PT' + ngauNhien().slice(0, 8), kh.sdt, '2099-01-01T00:00:00', getNow()]).catch(() => ({ lastInsertRowid: 0 }))).lastInsertRowid);
-    if (phien) {
-      await db.run("INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, tao_luc, tien_trinh_quay, phien_id) VALUES (?, ?, ?, 'x', ?, ?, '', ?)",
-        [ma, kh.sdt, 'k-' + ngauNhien(), JSON.stringify({ dong: [{ ma: uid(2), ten: 'Món', so_luong: 1, don_gia: 30000, thanh_tien: 30000 }], tong: 30000,
-          giao: { dia_chi: 'Số 3', phi: 0 } }), getNow(), phien]);
-    }
+    // Đơn App giao, khách chưa quét QR (chưa có đơn thật): dựng thẳng hai dòng như POST /kh/don ghi (thân có khối giao — dữ liệu khách tự nhập)
+    const phien = Number((await db.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, giu_vi, con_lai, cach, trang_thai, het_han, nguoi_tao, tao_luc)
+      VALUES ('{}', 30000, ?, 0, 30000, 'qr', 'cho', '2099-01-01T00:00:00', 'app', ?)`, [kh.sdt, getNow()])).lastInsertRowid);
+    await db.run("INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, tao_luc, tien_trinh_quay, phien_id) VALUES (?, ?, ?, 'x', ?, ?, '', ?)",
+      [ma, kh.sdt, 'k-' + ngauNhien(), JSON.stringify({ dong: [{ ma: uid(2), ten: 'Món', so_luong: 1, don_gia: 30000, thanh_tien: 30000 }], tong: 30000,
+        giao: { dia_chi: 'Số 3', phi: 0, ten_nhan: 'Chị Mai', sdt_nhan: '0987654321' } }), getNow(), phien]);
     const c5 = await chiTiet(kh, ma);
     k('4e đơn App chưa có đơn thật: da_tra_sau_hoan = 0 (có khoá)', c5.status === 200 && c5.j.don?.da_tra_sau_hoan === 0, `HTTP ${c5.status} ${c5.tho.slice(0, 200)}`);
     k('3d đơn App chưa có đơn thật, giao từ thân lưu: nguoi_nhan null, sdt_nhan_che null', c5.status === 200 && !!c5.j.don?.giao && 'sdt_nhan_che' in c5.j.don.giao
-      && c5.j.don.giao.nguoi_nhan === null && c5.j.don.giao.sdt_nhan_che === null, J(c5.j.don?.giao));
+      && c5.j.don.giao.nguoi_nhan === null && c5.j.don.giao.sdt_nhan_che === null && !c5.tho.includes('0987654321'), J(c5.j.don?.giao));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
