@@ -1,10 +1,10 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 66
-NGAY: 2026-12-22
+PHIEN_BAN: 67
+NGAY: 2026-12-24
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
-  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) + WALLET-1 (utils/theVi.js; WALLET-2: theViDungDuoc → /toi.the_vi) + THONG-TIN-MON-1 (nang_cap/073_gioi_thieu_youtube.js) + ANH-APP-1 (utils/anhThe.js, nang_cap/074_anh_the_them.js, routes/rewards.js) + QUAN-TT-1 + QUAN-TT-2 (utils/thongTinQuan.js — GET /quan) + XOA-TB-1 (utils/xoaTaiKhoan.js — máy nhận thông báo, qua_hien_vat_cho_nhan) + SO-DIA-CHI-1 (utils/soDiaChi.js, routes/kh/diaChi.js, nang_cap/079_so_dia_chi.js) + NHAN-MON-1 (utils/nhanMon.js, nang_cap/*_nhan_mon.js — `nhan` của /menu) + CO-LY-1 (utils/coLy.js, nang_cap/088_co_ly.js) + LAM-TRON-1a (utils/lamTron.js, nang_cap/090_lam_tron.js, routes/hoaDon.js dungLamTron) + LAM-TRON-1b (routes/kh/nhapMaBill.js, utils/maBill.js, utils/maKhach.js giayChoNhanMa, nang_cap/095_nhap_ma_bill.js) + GIOVANG-1 (utils/flashState.js, utils/giaHang.js giaGioVang / chonGioVang — `gia_mon`, `uu_dai_gv_sap`) + TANG-TAY-1 (viec/tangTay.js — dòng điểm / nguồn voucher `quan_tang`) + DIEM-HESO-3 (utils/dotGiam.js docDotNgay, routes/products.js layMenuQuay — `nhan_diem_dot`; utils/diemThat.js heSoBan; routes/hoaDon.js + utils/dongHoaDon.js — nhãn ×k trong `hoa_don[]`) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
+  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) + WALLET-1 (utils/theVi.js; WALLET-2: theViDungDuoc → /toi.the_vi) + THONG-TIN-MON-1 (nang_cap/073_gioi_thieu_youtube.js) + ANH-APP-1 (utils/anhThe.js, nang_cap/074_anh_the_them.js, routes/rewards.js) + QUAN-TT-1 + QUAN-TT-2 (utils/thongTinQuan.js — GET /quan) + XOA-TB-1 (utils/xoaTaiKhoan.js — máy nhận thông báo, qua_hien_vat_cho_nhan) + SO-DIA-CHI-1 (utils/soDiaChi.js, routes/kh/diaChi.js, nang_cap/079_so_dia_chi.js) + NHAN-MON-1 (utils/nhanMon.js, nang_cap/*_nhan_mon.js — `nhan` của /menu) + CO-LY-1 (utils/coLy.js, nang_cap/088_co_ly.js) + LAM-TRON-1a (utils/lamTron.js, nang_cap/090_lam_tron.js, routes/hoaDon.js dungLamTron) + LAM-TRON-1b (routes/kh/nhapMaBill.js, utils/maBill.js, utils/maKhach.js giayChoNhanMa, nang_cap/095_nhap_ma_bill.js) + GIOVANG-1 (utils/flashState.js, utils/giaHang.js giaGioVang / chonGioVang — `gia_mon`, `uu_dai_gv_sap`) + TANG-TAY-1 (viec/tangTay.js — dòng điểm / nguồn voucher `quan_tang`) + DIEM-HESO-3 (utils/dotGiam.js docDotNgay, routes/products.js layMenuQuay — `nhan_diem_dot`; utils/diemThat.js heSoBan; routes/hoaDon.js + utils/dongHoaDon.js — nhãn ×k trong `hoa_don[]`) + KHOA-KH-1 (khoa_khach/duLieu.js, nang_cap/104_khoa_khach.js — `TK_BI_KHOA`) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
 
 <!-- Nguồn DUY NHẤT về cổng /api/kh. Chủ: POS. Đổi cổng → đổi file này cùng PR, tăng PHIEN_BAN, ghi nhật ký (luật L2).
      Khối HOP_DONG_MAY_DOC là phần máy đọc: bài thử hợp đồng của POS và bộ kiểm của App KH cùng dựa vào nó. -->
@@ -79,6 +79,18 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /ma-san-sale` | không | — | `data[] { ma, mo_ta, het_han, con_luot }` — mã giảm giá CHUNG quán bật "Hiện trên App", đang dùng được (v50 — xem "Ghi chú v53") |
 | `POST /thong-bao/:id/cham` | không | `{ nen_tang: "ios" \| "android" \| "web", tu?: "day" \| "hop" }` — đếm một lượt mở, KHÔNG danh tính (v49) | — |
 
+
+### Ghi chú v67 — chủ quán khoá / đình chỉ tài khoản khách (KHOA-KH-1; chủ quán duyệt kế hoạch 24.12)
+- Chủ quán khoá được một tài khoản (tới khi mở, hoặc tới hết một ngày chọn — đình chỉ, hết hạn tự mở). Đang khoá thì:
+  - **mọi cửa "token: có"** (và `GET /menu` khi CÓ gửi token) → **403 `TK_BI_KHOA`** `{ error, code: "TK_BI_KHOA", khoa_den }` — `khoa_den` = giờ Việt Nam tự mở
+    (`YYYY-MM-DDTHH:mm:ss`; đình chỉ tới hết ngày D thì `khoa_den` = 00:00 ngày D+1) hoặc `null` (khoá tới khi quán mở). KHÔNG có lý do khoá.
+  - **`POST /dang-nhap/mat-khau`** mật khẩu đúng, **`POST /dang-nhap/xac-minh`** mã đúng → 403 `TK_BI_KHOA` (cùng thân), KHÔNG có `token`. Mật khẩu / mã SAI
+    vẫn trả lỗi cũ (`MAT_KHAU_SAI`, `MA_SAI`…) — người không biết mật khẩu / mã không biết SĐT bị khoá.
+  - **`POST /dang-nhap/xin-ma`** trả câu y như thường (`lay_ma_tai_quay`, cùng trần 429) nhưng KHÔNG gửi mã; quầy không cấp mã cho khách đang khoá.
+- Lúc khoá, mọi token cũ của khách hết hiệu lực: mở khoá rồi, token cũ → 401 `KH_TOKEN_SAI` — khách đăng nhập lại. Tiền / điểm / gói / voucher giữ nguyên.
+- **App cần làm:** gặp 403 `TK_BI_KHOA` ở bất kỳ cửa nào → xoá token trên máy, về màn đăng nhập, hiện nguyên `error` (+ "tới <ngày giờ>" khi `khoa_den` khác
+  `null`). App cũ chưa xử lý vẫn bị chặn đúng ở mọi thao tác (chỉ chưa tự đăng xuất).
+- Không cửa mới, không xoá / đổi tên trường — App cũ chạy nguyên với khách không bị khoá.
 
 ### Ghi chú v65 — hệ số điểm lẻ ×1 – ×10 + đợt nhân điểm (DIEM-HESO-3; chủ quán duyệt kế hoạch 20.12)
 - **`GET /menu` → `data[].he_so_diem`:** nay từ `1` tới `10`, bước `0.5` — CÓ THỂ LẺ (vd `1.5`). App hiện kiểu Việt ("×1,5 điểm"); trường cũ, không đổi tên.
@@ -967,6 +979,7 @@ Hồ sơ (v30): `EMAIL_SAI` 400 · `GIOI_TINH_SAI` 400 · `HOA_DON_SAI` 400 · `
 Chưa có PIN mà gửi kèm `pin_cu` → `pin_cu` bị bỏ qua, đặt lần đầu như thường. `PIN_DA_CO` 409 không còn trả từ v22 (giữ trong `ma_loi` cho App cũ).
 Mật khẩu (v22): `MAT_KHAU_SAI` 400 · `MAT_KHAU_YEU` 400 · `MAT_KHAU_TRUNG_SDT` 400 · `CAN_MAT_KHAU_CU` 400 · `QUA_NHIEU_LAN` 429.
 Xoá tài khoản (v40): `XAC_NHAN_SAI` 400 · `CON_DON_DANG_LAM` 409 · `TK_GIA_DINH` 409 (cùng `MAT_KHAU_SAI`, `MA_SAI`, `MA_HET_HAN`, `QUA_NHIEU_LAN`, `KHONG_TIM_THAY`).
+Tài khoản bị quán khoá (v67): `TK_BI_KHOA` 403 kèm `khoa_den` — mọi cửa có token, hai cửa đăng nhập khi đúng ("Ghi chú v67").
 Nhập mã bill (v61): `MA_SAI_DANG` 400 · `DON_DA_TICH_DIEM` 409 (cùng mã của `/nhan-diem`: `MA_KHONG_TON_TAI`, `MA_DA_DUNG`, `MA_HET_HAN`, `MA_DA_NHAN_DIEM`, `QUA_NHIEU_LAN` kèm `thu_lai_sau_giay`).
 Đặt đơn (v5): `NGOAI_GIO` 400 · `QUA_GIO_NHAN_DON` 400 · `HET_HANG` 400 · `MON_KHONG_BAN` 400 · `KHOA_GUI_SAI` 400 ·
 `KHOA_GUI_DA_DUNG` 409 · `DANG_XU_LY` 503 · `GIA_DA_DOI` 409 · `VI_KHONG_DU` 400 · `CACH_KHONG_KHOP` 400 · `CHUA_CO_PIN` 400 · `PIN_SAI` 400 ·
@@ -1017,7 +1030,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 66,
+  "phien_ban": 67,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -1096,7 +1109,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     "GIFT_KHONG_GOP", "GIFT_KHONG_BAN", "GIFT_TRA_TIEN_THAT", "GIFT_KM_HET_LUOT", "GIFT_KHONG_CO", "GIFT_DA_NHAP", "GIFT_DA_HUY", "GIFT_HET_HAN",
     "XAC_NHAN_SAI", "CON_DON_DANG_LAM", "TK_GIA_DINH", "THE_VI_CHUA_CAI",
     "QUA_SO_DIA_CHI", "DIA_CHI_KHONG_CO", "DIA_CHI_CAN_CHU", "TEN_DIA_CHI_SAI", "MA_VI_TRI_SAI", "GHI_CHU_QUA_DAI", "CHUA_DONG_Y",
-    "MA_SAI_DANG", "DON_DA_TICH_DIEM"]
+    "MA_SAI_DANG", "DON_DA_TICH_DIEM", "TK_BI_KHOA"]
 }
 ```
 <!-- HET HOP_DONG_MAY_DOC -->
@@ -1283,3 +1296,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v64 · 18.12.2026 · DIEM-HESO-2 (số ghép lúc gộp — GIOVANG-1 v62, TANG-TAY-1 v63) (chủ quán quyết 13.12, chốt tên trường 16.12; kế hoạch duyệt 18.12): `GET /menu` thêm `data[].he_so_diem` (1 – 5; món tắt điểm → 1); `POST /gio/bao-gia` thêm `diem_du_kien` (điểm dự kiến — chưa gồm mã bill, không trừ quà chào mừng; Flash / nạp / gift / quán tắt điểm → 0). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v62". (Số v62 là số tạm — chat đánh lại lúc gộp.)
 - v65 · 20.12.2026 · DIEM-HESO-3 (chủ quán duyệt kế hoạch 20.12): `GET /menu` → `data[].he_so_diem` nay 1 – 10 bước 0,5 (có thể lẻ, vd 1.5); thêm `data[].nhan_diem_dot { he_so, den } | null` (đợt nhân điểm đang chạy ở kênh App, chỉ khi lớn hơn hệ số món). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v65".
 - v66 · 22.12.2026 · LOI-NHO-1 (chủ quán duyệt Câu hỏi 1, 22.12): đổi CHỮ người thấy "flash sale" → "Giờ vàng" ở ba câu lỗi — `DON_FLASH_KHONG_DIEM` (`/nhan-diem`, `/nhap-ma-bill`, `ly_do_diem`) nay "Đơn có giảm Giờ vàng không được cộng điểm."; `VOUCHER_PHAN_TRAM_FLASH` nay "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %" (`vouchers_xet[].ly_do` = câu này; `voucher_loi[].error` = "Voucher <mã>: " + câu này); mã chung % (`ma_giam`) lúc Giờ vàng: `ma_giam_loi` `{ code: "MA_KHONG_AP_DUNG", error }` (báo giá, `POST /don`) nay `error` = "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %." (App hiện nguyên `error`); phiên hỏng vì câu này vẫn ra lời ngắn "vì mã giảm giá không còn dùng được". Bill `GET /don/:ma` → `hoa_don[]`: số điểm ở `phai` (dòng điểm, `diem_co`) nay có dấu chấm hàng nghìn từ 1.000 (vd "1.250", trước "1250"). GIỮ NGUYÊN mọi mã lỗi — App so `code` chạy nguyên; App hiện câu máy chủ trả thì tự thấy chữ mới. Không cửa mới, không mã lỗi mới, không thêm / xoá / đổi tên trường.
+- v67 · 24.12.2026 · KHOA-KH-1 (chủ quán duyệt kế hoạch 24.12): chủ quán khoá / đình chỉ tài khoản khách — mã lỗi MỚI `TK_BI_KHOA` 403 (kèm `khoa_den`) ở mọi cửa có token và ở hai cửa đăng nhập khi mã / mật khẩu đúng; `xin-ma` của SĐT đang khoá trả như thường nhưng không gửi mã; khoá làm token cũ hết hiệu lực. Không cửa mới, không xoá / đổi tên trường — App cũ chạy nguyên; App cần xử lý `TK_BI_KHOA` ("Ghi chú v67"). Thư `viec/KHOA-KH-1/thu_app_kh.md`.

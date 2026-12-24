@@ -7,6 +7,7 @@
  */
 const jwt = require('jsonwebtoken');
 const { queryOne } = require('../database');
+const { dangKhoa, traKhoaApp } = require('../khoa_khach/duLieu');   // KHOA-KH-1
 
 const HAN_TOKEN = '90d';   // MATKHAU-1 (chủ quán 11.11): giữ đăng nhập 90 ngày. Token 30 ngày cấp trước vẫn chạy tới hạn của nó.
 
@@ -40,6 +41,9 @@ async function xacThucKhach(req, res, next) {
     // Ra ngoài chỉ qua danh sách trắng hoSo (routes/kh/index.js).
     const khach = await queryOne('SELECT * FROM pos_customers WHERE id = ?', [tt.id]);
     if (!khach) return tuChoi();
+    // KHOA-KH-1: khách đang bị chủ quán khoá → 403 TK_BI_KHOA ở MỌI cửa có token (TRƯỚC so pv — lúc khoá phien_so đã tăng, so pv trước thì App chỉ thấy 401).
+    const khoa = await dangKhoa(khach.id);
+    if (khoa) return traKhoaApp(res, khoa);
     if ((Number(tt.pv) || 0) !== phienSo(khach)) return tuChoi();   // MATKHAU-1: phiên cũ (trước khi đổi / xoá mật khẩu). Token cũ không pv = 0.
     req.khach = khach;
     req.tokenKhach = tt;
