@@ -89,8 +89,9 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - **`GET /don`, `GET /don/:ma` → `giao.nguoi_nhan`, `giao.sdt_nhan_che`:** tên người nhận + SĐT người nhận đã che SẴN ở máy chủ, dạng `096****555` (3 số đầu +
   3 số cuối; dữ liệu cũ sai dạng → `****` + 3 số cuối). Máy chủ KHÔNG BAO GIỜ trả SĐT người nhận đầy đủ — App hiện nguyên, không tự che. Chưa có chuyến giao
   (đơn App đang chờ trả / huỷ trước khi trả) hoặc tên / SĐT rỗng → `null`. Đơn không giao → `giao` vẫn `null` như cũ.
-- **`GET /don/:ma` → `da_tra_sau_hoan`:** số khách đã trả còn lại sau các khoản hoàn tiền có duyệt của đơn (tiền mặt / chuyển khoản — `hoan_ngoai[]`), tính
-  bằng CÙNG hàm trần hoàn của quầy; không âm. Đơn chưa có khoản hoàn nào → bằng `da_tra`. Đơn App chưa có đơn thật → `0`. Đơn ĐÃ HUỶ: số này không trừ tiền
+- **`GET /don/:ma` → `da_tra_sau_hoan`:** số khách đã trả còn lại sau MỌI khoản hoàn có duyệt của đơn — tiền mặt, chuyển khoản VÀ vào tài khoản
+  (khác `hoan_ngoai[]`: danh sách đó chỉ có tiền mặt / chuyển khoản; phần hoàn vào tài khoản nằm trong `hoan_vao_tai_khoan`), tính bằng CÙNG hàm trần hoàn
+  của quầy; không âm. Đơn chưa có khoản hoàn nào → bằng `da_tra`. Đơn App chưa có đơn thật → `0`. Đơn ĐÃ HUỶ: số này không trừ tiền
   hoàn lúc huỷ — App đọc `hoan_vao_tai_khoan` + `hoan_ngoai[]` như cũ. Chỉ để hiển thị.
 - **`hoa_don[]` dòng `diem_thu_hoi`:** `{ loai: "diem_thu_hoi", trai: "Điểm quán thu lại", phai: "-N", dam: false, gach: "", ghi_chu: "Đã trừ trong điểm của
   đơn này" }` — N = điểm quán đã thu lại của ĐÚNG đơn này (huỷ, hoàn có duyệt, đền bù, kết thúc gói…), đọc từ sổ điểm, viết như số điểm của bill (dấu chấm
