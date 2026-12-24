@@ -48,7 +48,7 @@ DOT_BIEN = [
   ('VS-NUT-PUSH-SAU-DONG-TRONG', [('cong_cu/ban_sao/tong_duyet.yml', "        default: '7'\n", "        default: '7'\n\n  push:\n", 1)], BAI, None, r'✗ W1 '),
   ('VS-NUT-PRT-SAU-CHU-THICH', [('cong_cu/ban_sao/tong_duyet.yml', "        default: '7'\n", "        default: '7'\n# ghi chú\n  pull_request_target:\n", 1)], BAI, None, r'✗ W1 '),
   ('VS-NUT-KHOA-CHI-MUC', [('cong_cu/ban_sao/tong_duyet.yml', '          HAT: ${{ inputs.hat }}\n', "          HAT: ${{ inputs.hat }}\n          K: ${{ secrets['K'] }}\n", 1)], BAI, None, r'✗ W3 '),
-  ('VS-NUT-GITHUB-TOKEN', [('cong_cu/ban_sao/tong_duyet.yml', '          HAT: ${{ inputs.hat }}\n', '          HAT: ${{ inputs.hat }}\n          GH: ${{ github.token }}\n', 1)], BAI, None, r'✗ W3 '),
+  ('VS-NUT-GITHUB-CHAM-TK', [('cong_cu/ban_sao/tong_duyet.yml', '          HAT: ${{ inputs.hat }}\n', '          HAT: ${{ inputs.hat }}\n          GH: ${{ github.token }}\n', 1)], BAI, None, r'✗ W3 '),
   ('BV-DOC-KHOI-DUNG-O-DONG-TRONG', [('cong_cu/thu_BANSAO1.js', 'if (!d.trim()) continue; if (!/^\\s/.test(d)) break;', 'if (!d.trim()) break; if (!/^\\s/.test(d)) break;', 1)], BAI, None, r'✗ W1b '),
   ('BV-W1-BO-DEM-KHOA-ON', [('cong_cu/thu_BANSAO1.js', 'return o.so === 1 &&', 'return true &&', 1)], BAI, None, r'✗ W1b '),
   ('BV-W2-BO-DEM-PERMISSIONS', [('cong_cu/thu_BANSAO1.js', '.length === 1;', '.length >= 1;', 1)], BAI, None, r'✗ W2b '),
