@@ -237,17 +237,29 @@ async function main() {
     && r8.order?.signup_loi === 'Nhập mã trong App trước 10:00 31/12 · Tiền trả lại +40000đ' && r8.order?.ma_bill_het_han === '2026-12-31T10:00:00',
     J([r8.order?.signup_nhan, r8.order?.signup_loi, r8.order?.ma_bill_het_han]));
   // T9: cờ lén trong thân phiên — chốt không cờ thì KHÔNG giữ tiền thối
-  const t9 = await ban(60000, { dua: 100000, thanGiu: true });
-  k('T9 cờ giu_tien_thoi nằm trong thân phiên (lúc tạo) mà chốt không cờ → trả lại 40.000 bằng tiền, tien_thoi NULL', t9.chot.status === 200 && t9.order?.change_amount === 40000
+  // Cửa tạo phiên lọc thân đơn (không lưu trường lạ) → cờ phải được CẮM THẲNG vào cột than đã lưu thì mới đo được lớp ghi đè ở chotPhien (đột biến
+  // BV-GHI-DE-CO sống với bản chỉ gửi cờ lúc tạo — đo 24.12).
+  const p9 = await taoPhien(60000, { thanGiu: true });
+  if (p9.phien) {
+    const than9 = JSON.parse((await mot('SELECT than FROM pos_phien_thanh_toan WHERE id = ?', [p9.phien.id])).than);
+    await db.run('UPDATE pos_phien_thanh_toan SET than = ? WHERE id = ?', [JSON.stringify({ ...than9, giu_tien_thoi: true }), p9.phien.id]);
+  }
+  const c9 = p9.phien ? await chot(p9.phien.id, { dua: 100000 }) : { status: 0 };
+  const t9 = { chot: c9, order: c9.order?.id ? await don(c9.order.id) : null };
+  k('T9 cờ giu_tien_thoi nằm trong thân phiên ĐÃ LƯU mà chốt không cờ → trả lại 40.000 bằng tiền, tien_thoi NULL', t9.chot.status === 200 && t9.order?.change_amount === 40000
     && t9.order?.tien_thoi == null, moTa(t9.chot) + ' ' + J(t9.order && [t9.order.change_amount, t9.order.tien_thoi]));
   // T10: các vế chặn
   const p10a = await taoPhien(60000);
   const r10a = p10a.phien ? await chot(p10a.phien.id, { dua: 60000, giu: true }) : { status: 0 };
   const p10b = await taoPhien(60000);
   const r10b = p10b.phien ? await chot(p10b.phien.id, { giu: true }) : { status: 0 };
+  // vãng lai 42.501 làm tròn lên 43.000: cờ mà không gửi tiền khách đưa → KHÔNG lấy số đã tròn làm "khách đưa" (sẽ thành 499 tiền trả lại khống)
+  const p10c = await taoPhien(42501);
+  const r10c = p10c.phien ? await chot(p10c.phien.id, { giu: true }) : { status: 0 };
   // cờ với đơn không tiền mặt: POST /orders chuyển khoản bị CK_PHAI_QUA_QR chặn trước (không tới cổng) → vế KHONG_AP khoá ở A4 + đột biến BV-KHONG-AP
-  k('T10 cờ + khách đưa đúng tiền → TIEN_THOI_KHONG_CO; cờ mà không gửi tiền khách đưa → TIEN_THOI_KHONG_CO (không lấy số mặc định)',
-    r10a.status === 400 && r10a.code === 'TIEN_THOI_KHONG_CO' && r10b.status === 400 && r10b.code === 'TIEN_THOI_KHONG_CO', J([moTa(r10a), moTa(r10b)]));
+  k('T10 cờ + khách đưa đúng tiền → TIEN_THOI_KHONG_CO; cờ mà không gửi tiền khách đưa → TIEN_THOI_KHONG_CO (không lấy số mặc định, kể cả số đã tròn 43.000)',
+    r10a.status === 400 && r10a.code === 'TIEN_THOI_KHONG_CO' && r10b.status === 400 && r10b.code === 'TIEN_THOI_KHONG_CO'
+    && r10c.status === 400 && r10c.code === 'TIEN_THOI_KHONG_CO', J([moTa(r10a), moTa(r10b), moTa(r10c)]));
 
   // K5a: luồng thường không cờ
   const k5a = await ban(60000, { dua: 100000 });
@@ -313,6 +325,9 @@ async function main() {
   k('T6c tiền trả lại bị đóng (hoàn một phần) chen giữa đọc và ghi → nhập mã KHÔNG nhận 30.000: ví không đổi, không dòng ví, trạng thái vẫn huy',
     t6c.order?.tien_thoi === 30000 && d6c.status !== 200 && (await soDu(n2.sdt)) === viT6c && (t6c.id ? (await dongVi(t6c.id)).length : -1) === 0
     && (t6c.id ? (await don(t6c.id)).tien_thoi_trang_thai : null) === 'huy', J([moTa(d6c), t6c.order?.tien_thoi, viT6c, await soDu(n2.sdt)]));
+  // T5d ranh giới Đối soát: ĐÚNG giây hết hạn (10:00:00) đơn T8 vẫn "chờ", chưa "hết hạn" (cùng luật ≤ của nhập mã); 1 giây sau → T5c
+  const d5d = await ky();
+  k('T5d Đối soát đúng giây hết hạn: chờ 40.000 (đơn T8 còn nhận được), hết hạn 0', d5d.tien_thoi?.cho === 40000 && d5d.tien_thoi?.het_han === 0, J(d5d.tien_thoi || d5d.loi));
   datGio('2026-12-31T10:00:01');
   const e5 = r8.order?.signup_code ? await nhap(n3, r8.order.signup_code) : { status: 0 };
   k('T5b ngày 7 + 1 giây (đơn T8 bán 10:00:00) → 400 MA_HET_HAN, ví không đổi', e5.status === 400 && e5.code === 'MA_HET_HAN', moTa(e5));
