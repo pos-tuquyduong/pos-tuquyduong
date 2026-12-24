@@ -319,3 +319,127 @@ dừng chờ duyệt).
   ```
 - C5 = B (phiếu 725b9981): giữ cách hiện điểm hiện tại, không đụng orders.js → nghiệm thu 15 có câu trả lời của chủ quán. Ghép main (KHUNG-GIO-2: cong.js,
   kiem_tra_truoc_khi_giao.js, tu_chay/) không đụng file của việc này; dòng đăng ký `thu_MANKHACH3.js` trong kiem_tra_truoc_khi_giao.js còn nguyên.
+
+## Soát độc lập — vòng 2 (/ra-soat, agent general-purpose, HEAD 3e3111ce) — báo cáo chép nguyên văn
+
+Tóm tắt: soát vòng 2 MANKHACH-3 trên HEAD 3e3111ce. Mình chạy lại thu_MANKHACH3 được 64 đạt · 0 hỏng, bản mẫu 444 · 0, QUET2b 41 · 0. QUET2 ra 40 · 3; ba ca hỏng T5/T6/T6a là lỗi có sẵn từ trước, đã ghi ở Phát hiện. 50 đột biến của việc: BẮT 50/50. Build client ra thư mục nháp rồi so với client/dist: khớp hoàn toàn. Đường tiền đúng, không lộ SĐT / số dư, 8 lỗi vòng 1 đã được sửa trong mã. Nhưng mình tự viết thêm 9 đột biến thì 5 cái lọt qua bài thử (S14 thứ sáu sống là đột biến tương đương, không tính lỗi). Hai lỗi vòng 1 (#5, #7) được sửa mà không có ca nào đưa đúng lỗi cũ trở lại, trái luật K3 TACH-GL. Vì vậy chưa đạt. Tất cả đều là lỗi NHẸ, nằm ở bài thử hoặc ở độ gọn của mã; mã chạy thật hiện không sai.
+
+```
+KHÔNG ĐẠT  (chỉ còn lỗi NHẸ — không đụng tiền / điểm ghi / ví, không lộ thông tin ở mã hiện tại, không ngoài Phạm vi, không file Cấm)
+
+LỖI TÌM ĐƯỢC:
+ 1. cong_cu/thu_MANKHACH3.js:208-209 (C2b) — NHẸ — K3 (ca "phải KHÔNG X" thiếu điều kiện kích hoạt X).
+    - C2b hứa "Chào tên + hạng TẮT → không tên / hạng", nhưng khách sdtA (dòng 205) không có hạng nào, nên vế hang_khach == null đúng sẵn.
+    - Đột biến tự viết S9 ở server/utils/manKhach.js:280: `hang_khach: chao ? …` → `hang_khach: S.phone ? await hangKhach(S.phone) : null` → SỐNG.
+      Tức là máy chủ gửi hạng ra màn khách dù chủ quán đã tắt công tắc, bài vẫn xanh.
+    - Mã hiện tại đúng: dòng 278 có `chao = S.phone && await hienTenKhach()`.
+    - Thêm nữa, màn khách chỉ vẽ hạng khi có ten_khach: ManChonVoucher.jsx:68-71 (GioNgang) và :106 (bố cục có thẻ voucher).
+    - Cách sửa: thêm ca công tắc TẮT với khách CÓ hạng còn hạn (sdtH) → hang_khach null, kèm đột biến S9.
+    - Đây là phần soát bảo mật của phiếu.
+ 2. Lỗi vòng 1 sửa mà không có ca / đột biến đưa ĐÚNG lỗi cũ trở lại — NHẸ — K3 TACH-GL (KHUON_LOI).
+    a) Lỗi #5 (hai nút Lưu chồng nhau) — client/src/pages/CaiDat/ManKhach.jsx:258.
+       Đột biến S1 `{!coDoi && (` → `{true && (` → SỐNG.
+       D13 chỉ vẽ trạng thái coDoi=false, nên không thấy được trạng thái có thay đổi.
+    b) Lỗi #7 (tên quán viết cứng) — đưa lại `<span className="mk-dau-ten">Tứ Quý Đường</span>` vào GioNgang (ManChonVoucher.jsx:66) → S2 SỐNG.
+    c) Phần Cài đặt của lỗi #4 — dòng "đang không hiện trên màn khách", ManKhach.jsx:141.
+       Đột biến S3 thay điều kiện bằng `false` → SỐNG.
+       (Phần locMonChon của #4 thì đã có VS-LOC-NHOM-AN-QUAY bắt.)
+    - Bảng "Chỗ vá → đột biến" trong trang_thai.md không ghi đột biến nào cho #5, #7 và dòng cảnh báo này.
+ 3. server/utils/manKhach.js:241 (`!donKhongDungQua(than) &&` trong diemHien) — NHẸ — K3/K5 (luồng hợp lệ không có ca "phải KHÔNG bị chặn").
+    - Đột biến S6 bỏ vế này → SỐNG.
+    - Không ca nào thử luồng "đơn mua gói / thẻ hạng / gift của khách còn quà → vẫn hiện điểm".
+    - Hỏng theo hướng an toàn (chỉ ẩn bớt điểm), nhưng vế này là quy tắc C3 mà không được khoá.
+ 4. client/src/pages/ManKhach/ManChonVoucher.jsx:12 + 47-56 (chuCaiDau, MonKem) — NHẸ — đơn giản / LUAT §9.2 (không chồng chéo).
+    - Chép gần nguyên TrangRanh.jsx:12 (chuCaiDau) và :15-26 (OMon: ảnh lỗi → chữ cái đầu).
+    - Cả hai file đều nằm trong Phạm vi (client/src/pages/ManKhach/**). Lý do phiên chính đưa ra là "ngoài mục tiêu" (trang_thai, mục "KHÔNG làm") — mình thấy không đúng.
+    - Cách gọn: tách một thành phần ảnh-hoặc-chữ-cái dùng chung cho hai màn.
+
+NGHI NGỜ:
+ - Bỏ hẳn đầu màn (logo + "Tứ Quý Đường") ở giỏ, thay vì đọc tên quán từ Cài đặt.
+   - Demo bản 4 có đầu màn logo + tên quán ở mọi màn (viec/MANKHACH-3/demo_ban4.html:236). Phiếu ghi "làm đúng như demo bản 4".
+   - Khoá `store_name` đã có (server/utils/dongHoaDon.js:22).
+   - Nay giỏ khách lẻ không có đầu màn nào (ManChonVoucher.jsx:66-71 chỉ vẽ header khi có ten_khach).
+   - Lệch thiết kế, nên để chủ quán xem lúc thử tay.
+ - K5 — đổi điều kiện ở manKhach.js:276 từ `!S.ds.length` sang `S.hien.tong == null`.
+   - Khách CÓ voucher mà máy chủ không tính được giỏ (taoDon trả lỗi → tong null, manKhach.js:185) nay ra màn RẢNH.
+   - Trước đây (QUET-2) vẫn hiện thẻ voucher, và UI có nhánh `cv.tong != null` cho đúng trường hợp này.
+   - ke_hoach.md chọn có chủ ý ("cùng chốt laySongThu"), nhưng không có ca nào khoá chiều nào cho khách CÓ voucher; C5 chỉ thử khách lẻ.
+ - E1 (thu_MANKHACH3.js) dò chuỗi y nguyên dòng canHoiVc — kiểu kiểm marker. Giới hạn đã ghi ở đầu bài; đột biến BV-CANHOIVC-CAN-VOUCHER bắt được.
+ - ManKhach.jsx:96 `setLoiO(l)` lúc Lưu xoá luôn lỗi `mon` / `may` đang hiện. Khuôn này có từ trước với `may`; `mon` là mới. Rất nhẹ.
+ - Toàn bộ màn khách đổi từ nền tối sang nền sáng (manKhach.css: .mk, .mk-pin-*, .mk-vc-*), gồm cả màn ghép / thu / PIN.
+   - Đúng mục 6 của phiếu, nhưng độ đọc rõ trên máy tính bảng thật chỉ thử tay mới biết.
+
+NGHIỆM THU: 15/18 mục có bằng chứng · mục thiếu: 16 (ba thao tác thử tay), 17 (soát bảo mật), 18 (npm test --day-du + cong.js trên HEAD sau ghép main)
+ — cả ba là bước sau soát này, không phải lỗi mã. (Bảng 18 dòng đầy đủ của người soát: mục 1–15 ✓ với ca dẫn chứng A1–E1, B1–B7, C1–C26, D1–D14,
+ bản mẫu 444 ≥ 432, QUET2 T1b / QUET2b T13a-b, dist khớp.)
+
+CHƯA SOÁT ĐƯỢC: giao diện thật trên máy tính bảng (nền sáng, QR đủ to để quét, thanh Lưu); npm test --day-du trọn và cong.js (bước sau của phiên chính); giả lập quầy; tải thật của nhịp hỏi 1,5 giây (thêm hangKhach / diemHien / coQuaConHan mỗi nhịp) lên Turso; các nhánh viec/* đang mở; chưa tự chạy lại để xác nhận T5/T6/T6a của QUET2 đỏ sẵn trên gốc (chỉ đọc bang_chung_do.txt:4).
+
+BÀI HỌC:
+ - KHOÁ: mọi ca "công tắc TẮT → không lộ trường X" phải dùng dữ liệu có SẴN X (khách có hạng còn hạn), kèm đột biến chỉ gỡ đúng trường đó (S9).
+ - NGUYÊN TẮC (K3 TACH-GL, nhắc lại): mỗi lỗi người soát báo — kể cả lỗi giao diện như nút chồng, chữ viết cứng — cần một đột biến đưa lại ĐÚNG mã cũ và có ca bắt. Bảng "Chỗ vá → đột biến" phải có đủ một dòng cho MỖI lỗi soát.
+ - NGUYÊN TẮC (K5): mỗi vế "ngoại lệ" trong một điều kiện ẩn / hiện (như donKhongDungQua) cần một ca "phải vẫn hiện".
+```
+
+### Phiên chính xử lý vòng 2 (bài thử d2ecd795 · c0cbdadc · 3d5774ca — mã baddb254 — dist 1e71bf61 — đột biến 157e53c9)
+| Lỗi vòng 2 | Sửa | Ca | Đột biến (đưa đúng lỗi cũ trở lại) |
+|---|---|---|---|
+| 1 — công tắc tắt, khách CÓ hạng | (mã đã đúng) | C2c: sdtH hạng còn hạn, tắt → không ten_khach / hang_khach (dò TRƯỜNG chào; tên hạng còn trong dòng GIẢM theo hạng có từ trước — lần đầu dò chuỗi "Vàng" đỏ oan, K2, đã truy nguyên) | VS-HANG-KHI-TAT (= S9) |
+| 2a — hai nút Lưu | (mã đã đúng) | D13b — phép tĩnh (vẽ tĩnh luôn coDoi = false): khối Lưu dính nằm trong đúng điều kiện `!coDoi` + ThanhLuu có | VS-LUU-HAI-LOP (= S1) |
+| 2b — tên quán viết cứng + nghi ngờ "bỏ hẳn đầu màn" | đầu màn giỏ hiện tên quán từ Cài đặt (`store_name` — cùng khoá tờ bill) qua `/noi-dung` `ten_quan`; chưa cài tên + chưa chào → không đầu màn rỗng | D1c (vẽ), C24b (máy chủ) | VS-TEN-QUAN-VIET-CUNG (= S2), BV-TEN-QUAN-MAY-CHU |
+| 2c — dòng cảnh báo gợi ý ở Cài đặt | vị từ `goiYKhongHien(p, daTai)` (manKhachDanhSach.js) | B8 (8 đầu vào), D13c (chỗ gọi — phép tĩnh, vẽ tĩnh không tải menu) | VS-CANH-BAO-GOI-Y-TAT (= S3), VS-CANH-BAO-GOI-Y-LUC-TAI, BV-CANH-BAO-GOI-Y-KHONG-GOI |
+| 3 — vế ngoại lệ `donKhongDungQua` | (mã đã đúng) | C10b: khách còn quà + đơn mua thẻ hạng → VẪN hiện điểm, = số của khách không quà cùng giỏ | BV-NGOAI-LE-KHONG-DUNG-QUA (= S6) |
+| 4 — chép chuCaiDau / MonKem | `chuCaiDau` xuất từ TrangRanh, ManChonVoucher dùng chung. KHÔNG gộp ô ảnh: OMon của TrangRanh bị `thu_MANKHACHMENU1` S2 khoá TRÊN MÃ NGUỒN (`onError … set…(true)` + `m.anh &&` trong TrangRanh.jsx) — gộp vào thành phần chung làm bài cũ đó đỏ trong khi hành vi không đổi, tức phải xin `## Bài thử cũ sửa` (LUAT §6.9) chỉ để đổi chỗ 4 dòng — không đáng | (hồi quy: thu_MANKHACHMENU1 chạy trong npm test) | — |
+- Nghi ngờ "khách có voucher + giỏ tính hỏng → màn rảnh": giữ có chủ ý (ke_hoach: cùng chốt laySongThu — màn khách không hiện giỏ mà máy chủ không tính được số;
+  thẻ voucher mà không tổng thì khách chọn mà không thấy số). Ghi Phát hiện để chat xét, không đổi.
+- Nghi ngờ `setLoiO(l)` xoá lỗi `mon` lúc Lưu: lỗi tải menu được báo lại ở lần mở trang; khuôn có từ trước (`may`) — để nguyên, ghi Phát hiện.
+
+## Thử tay trên máy tính bảng (3 thao tác cho chủ quán — LUAT §6.4)
+1. **Giỏ khách lẻ:** ở quầy bấm 1 món (không chọn khách) → màn khách hiện NGAY giỏ: tên quán ở đầu, món bên trái, "Tổng cộng" bên phải, dưới là
+   gợi ý ăn kèm (nếu đã cài) + lời nhắn. Không có số điện thoại, không số dư. Thêm món giảm giá → bên trái có "Tạm tính", dòng giảm, bên phải "Tổng cộng" đúng số.
+2. **Khách thành viên:** Cài đặt › Màn khách › ① bật "Chào tên + hạng" + "Hiện điểm", Lưu (nút Lưu luôn ở đáy, một nút). Ở quầy chọn một khách có hạng →
+   màn khách "Chào <tên> · hạng <hạng>" và "★ Đơn này bạn được N điểm"; thu xong → màn cảm ơn "Đã cộng N điểm" (cùng số). Khách còn quà chào mừng thì
+   lúc chọn món không có dòng điểm (C5 = B).
+3. **Cảm ơn khách lẻ:** Cài đặt › ② điền "Địa chỉ App" (vd `https://app.tuquyduong.vn`), bật "QR nhận điểm", Lưu. Bán khách lẻ trả tiền mặt đúng số
+   (không tiền thừa) → màn cảm ơn có QR to + mã + giờ hết hạn; lấy điện thoại quét QR → mở App đúng mã. Bán khách lẻ có tiền thừa → chỉ câu tiền thừa, không QR.
+   Nhìn thêm: nền sáng (mận / kem) có đọc rõ ở chỗ quầy không.
+
+## Soát bảo mật
+(/soat-bao-mat — subagent general-purpose độc lập, chỉ đọc, HEAD 157e53c9; trước lọc: 0 lỗ hổng · sau lọc: 0 — bước 2 không tìm được gì nên không chạy bước lọc 3.) Báo cáo nguyên văn:
+
+# Không tìm thấy lỗ hổng
+
+Mình đã soát diff của việc MANKHACH-3, từ `bede01d5^` tới HEAD. Commit ghép main 3e3111ce (việc KHUNG-GIO-2) mình bỏ qua đúng như dặn. Không có lỗ hổng nào đạt ngưỡng tin cậy ≥ 7/10 để báo. Mình chỉ đọc: chạy `git diff` / `git log` và `grep`, không ghi file nào.
+
+## Những gì đã rà, kèm lý do kết luận an toàn
+
+1. **Hai cửa màn khách đọc dữ liệu mới** (`server/routes/man-khach.js:68-69`, `/trang-thai` và `/noi-dung`)
+   - Cả hai vẫn đi qua `canKhoaMan`, tức phải có khoá ghép của máy tính bảng. Dòng 33 gọi `xacThucKhoa(X-Man-Khach-Khoa)`. Việc này không mở cửa mới.
+   - `trangThai(quayId)` vẫn lấy dữ liệu theo đúng quầy của khoá (`req.manKhach.quay_id`).
+
+2. **Lộ thông tin khách** (`server/utils/manKhach.js`, hàm `trangThai` / `hangKhach` / `diemHien`)
+   - Tên và hạng chỉ hiện khi `S.phone && hienTenKhach()`, nên chặt hơn bản cũ (bản cũ chỉ cần `hienTenKhach`).
+   - Không trả SĐT, số dư ví hay số dư điểm. `diem` chỉ là điểm của đơn đang bán (`ct.diem_du_kien`). `diem_da_cong` là tổng các dòng `earn` của chính đơn đó.
+
+3. **Mã nhận điểm trên màn Cảm ơn** (hàm `dungCamOn`, gọi `hoaDon.js:72` `dungMaNhanDiem`)
+   - Chỉ có ở đơn không SĐT, và chỉ trong cửa sổ `CAM_ON_GIAY = 8` giây (dòng 35 / 273). Đó là mã của chính đơn vừa chốt ở quầy đó, cũng là mã đã in trên bill.
+   - Còn tiền thừa (`m.tien_thua`) thì hàm trả về sớm, không gửi mã. Như vậy vẫn giữ luật "không bao giờ lộ mã kèm tiền".
+   - Chủ quán đã chốt hiện mã ở màn này (C2 a), nên đây là thiết kế, không phải lỗi.
+
+4. **SQL**: câu mới `coQuaConHan`, câu `SUM(points)` và câu `IN (...)` thêm `store_name` đều dùng tham số `?` hoặc hằng số. Không có chỗ nào ghép chuỗi người dùng nhập vào câu SQL.
+
+5. **XSS**
+   - `ManThu.jsx:92` có dùng `dangerouslySetInnerHTML`. Chuỗi SVG đó do `qrThuongHieuSvg` sinh ra (`client/src/utils/veQrThuongHieu.js`): url chỉ được mã hoá thành các chấm QR, không chèn chữ vào SVG.
+   - Địa chỉ App chỉ nhận `http(s)` (`laDiaChiWeb`). Mã được bọc `encodeURIComponent`.
+   - `ten_quan`, gợi ý ăn kèm và thông điệp được vẽ qua React như chữ thường.
+
+6. **Quầy báo giỏ cho khách lẻ** (`baoGio`): vẫn đi qua cửa nhân viên như cũ. Khách lẻ thì `ds = []`, không tra voucher. Không đụng giá: giá vẫn do `taoDon` của máy chủ tính, đúng ràng buộc "máy chủ tự tra giá".
+
+7. **Cài đặt mới** (`kiemCaiDat`: `man_khach_hien_diem`, `man_khach_qr_cam_on`, `man_khach_goi_y*`, `man_khach_thong_diep`): đi qua đúng cửa `PUT /settings` như các khoá `man_khach_*` cũ. Việc này không đổi phân quyền. Mỗi khoá đều có kiểm giá trị và độ dài.
+
+## CHƯA KIỂM
+- Mình không chạy thử máy chủ, chỉ đọc mã.
+- Không rà lại `routes/settings.js` (ai được ghi khoá `man_khach_*`), vì việc này không sửa file đó.
+- Không rà các phần ngoài phạm vi việc: bài thử `cong_cu/`, bản mẫu `ban_mau_pos/`, bản dựng `client/dist`.
+
+SOÁT BẢO MẬT: ĐẠT
