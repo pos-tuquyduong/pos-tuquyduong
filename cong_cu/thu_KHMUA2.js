@@ -476,9 +476,9 @@ async function main() {
     const kh = khVi, khB = await khach();
     const r = await goi('GET', '/kh/don/' + donVi.ma, undefined, kh.tk, kh.ip);
     const g = r.j.don?.giao;
-    k('A5a /don/:ma: cach_nhan giao; giao { trang_thai cho_quan_nhan, dia_chi, phi 25.000, tai_xe null, cap_nhat_luc } — đúng 5 trường',
+    k('A5a /don/:ma: cach_nhan giao; giao { trang_thai cho_quan_nhan, dia_chi, phi 25.000, tai_xe null, cap_nhat_luc, nguoi_nhan, sdt_nhan_che (KH-THEM-TT-1 v67, LUAT §6.7) } — đúng 7 trường',
       la(r, 200) && r.j.don.cach_nhan === 'giao' && g?.trang_thai === 'cho_quan_nhan' && g.dia_chi === 'Số 1 Ngõ Gần, Hà Nội' && g.phi === PHI && g.tai_xe === null
-      && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(g.cap_nhat_luc || '') && J(Object.keys(g).sort()) === J(['cap_nhat_luc', 'dia_chi', 'phi', 'tai_xe', 'trang_thai']), moTa(r) + ' ' + J(g));
+      && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(g.cap_nhat_luc || '') && J(Object.keys(g).sort()) === J(['cap_nhat_luc', 'dia_chi', 'nguoi_nhan', 'phi', 'sdt_nhan_che', 'tai_xe', 'trang_thai']), moTa(r) + ' ' + J(g));
     k('A5b câu trả không lộ lat / lng / phi_that / chenh / phi_huy / ma_ahamove', la(r, 200) && !/"(lat|lng|phi_that|chenh|phi_huy|ma_ahamove)"/.test(r.tho), r.tho.slice(0, 80));
     const bang = [['moi', 'cho_quan_nhan', false], ['dang_pha', 'dang_pha', false], ['dang_goi', 'dang_pha', false], ['chuyen_huy', 'dang_pha', false],
       ['tim_xe', 'tim_tai_xe', false], ['doi_tai_xe', 'co_tai_xe', true], ['dang_giao', 'dang_giao', true], ['xong', 'da_giao', true],
