@@ -125,3 +125,17 @@ là bài "đổi" của nhánh (A16). Chép lại bằng chứng để cổng đ
   KHOP-TIEN-1: 106 đạt · 0 hỏng        (thoát 0 — XANH)
 
 SỐ CA cong_cu/thu_KHOPTIEN1.js: 106
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+tu_chay/thu_cong.js — KHÔNG phải bài của việc này: vào nhánh qua lần chat ghép main 30620c7f (ghép 5193260a, việc KHUNG-GIO-2 đã gộp main,
+bằng chứng riêng ở viec/KHUNG-GIO-2/bang_chung_do.txt — "SỐ CA tu_chay/thu_cong.js: 421"). Cổng mốc 3a60084c^ có trước KHUNG-GIO-2 nên coi
+là bài "đổi" của nhánh (A16, cổng 24.12). Chép lại để cổng đối chiếu, máy KHÔNG sửa bài này (tu_chay/ là vùng Cấm):
+
+  $ node <cây mốc d290823e = 3a60084c^ (git archive) + tu_chay/thu_cong.js của HEAD>/tu_chay/thu_cong.js
+    ✗ KHUNG-GIO-2 A13 quá trần: dòng thời gian "A13 … : M s / trần 2 s"
+  thu_cong: 421 phép · 15 chỗ hỏng       (ĐỎ — 15 chỗ hỏng)
+
+  $ node tu_chay/thu_cong.js            (HEAD nhánh viec/BAN-SAO-1, 812aa38f)
+  thu_cong: 421 phép · 0 chỗ hỏng        (✓ XANH — 3 phần: cổng (A), file workflow (B) đều đạt)
+
+SỐ CA tu_chay/thu_cong.js: 421
