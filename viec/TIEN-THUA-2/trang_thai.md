@@ -371,6 +371,11 @@ Không có thông tin mới nào cần lưu vào memory.
 SOÁT BẢO MẬT: ĐẠT
 
 ## Câu hỏi
+**Cập nhật 24.12 tối — không còn câu hỏi mở.** C1: chat đã xếp trường vào `bang_noi.js` trong commit ghép d0053d82 (Phạm vi thêm file này) — máy chỉ thêm
+`tien_thua_tra_lai: CO`. C2: chat báo MANKHACH-3 đã gộp → máy làm ManThu. C3: chat không trả lời riêng; lời dặn "làm tới hết" → máy làm phần CHỈ THÊM
+KHOÁ (a không cần — siết A10b + 5 đột biến; c ghi giới hạn ở Phát hiện, không sửa bộ kiểm), KHÔNG làm phần tuỳ chọn đổi hành vi màn hình. Ba câu dưới giữ
+nguyên làm hồ sơ.
+
 - **C1 — `cong_cu/khop/bang_noi.js` (ngoài Phạm vi, người gác chặn sửa):** `thu_KHOPTIEN1.js` / `thu_KHOPTIEN2.js` đỏ "Trường chưa xếp" cho 3 cột mới. Luật
   6.7 cho thêm đúng dòng danh sách, nhưng người gác chặn file ngoài Phạm vi → cần chủ quán / chat thêm file vào Phạm vi (hoặc chat tự thêm khi gộp).
   Đề xuất (ý nghĩa: tiền trả lại là một phần két, '#tm' = cash_amount + lam_tron + tien_thoi): trong `COT_DON` thêm `tien_thoi: SUY,
@@ -389,7 +394,39 @@ SOÁT BẢO MẬT: ĐẠT
   (c) chú thích phép bộ kiểm mới ghi rõ giới hạn "chỉ kiểm mẫu đúng có mặt" (soát v3 lỗi 5).
   Tuỳ chọn (cần bạn quyết vì đổi hành vi màn hình): màn kết thúc báo nhân viên nếu đã bấm nút mà đơn về không có tiền trả lại (cờ mất → thành LỖI hiện ra).
 
+## Vòng sau ghép main MANKHACH-3 (24.12.2026 tối — `/lam-viec TIEN-THUA-2 tiep`)
+Chat ghép main e054d9380 (MANKHACH-3) vào nhánh (d0053d82), trả lời C1 / C2, dặn 3 ca khoá chỗ ghép `dungCamOn` + đột biến (phiếu mục cuối). Máy kéo
+`git pull --no-rebase --ff-only origin viec/TIEN-THUA-2` (7b8eef2f → 6cdf6de1).
+- **Đọc chỗ ghép** `server/utils/manKhach.js` dungCamOn: dòng TIEN-THUA-2 (so_tien = cash_amount, tien_thoi_vao_tk) chạy TRƯỚC nhánh thành viên của MK3
+  (diem_da_cong, return); khách lẻ còn tiền chờ (`dungMaNhanDiem` tien_thua + tien_thoi) → return không mã; không tiền chờ → nhan_diem như MK3. Đúng như
+  phiếu tả. Máy thêm DUY NHẤT cờ `tien_thua_tra_lai: true` khi phần chờ là tiền trả lại (đơn bấm nút không làm tròn nên phần chờ chỉ có X).
+- **ManThu.jsx › ManCamOn** (Q6 + chủ quán 12:55): thành viên → dòng "Tiền trả lại 40.000đ đã vào tài khoản"; khách lẻ đơn bấm nút → "Tiền trả lại 40.000đ —
+  nhập mã trên bill trong App trước …" (không còn chữ "Tiền thừa"); hai trường hợp này BỎ dòng "Trả lại 0đ" (két không trả ra đồng nào — dòng tiền trả lại
+  thay chỗ). Đơn thường giữ y cũ (U3). `client/dist` dựng lại (index-DTpKPqRd.js). `bang_noi.js`: `cam_on.tien_thua_tra_lai` → CO (cờ đúng / sai).
+- **Ca mới (68 ca):** G1 thành viên bấm nút có CẢ tiền trả lại lẫn điểm · G2 khách lẻ bấm nút còn tiền chờ: tien_thua + cờ, KHÔNG nhan_diem · G3 K5 khách lẻ
+  không tiền chờ: nhan_diem như MK3 · U1–U3 ManCamOn THẬT vẽ từ đúng dữ liệu G1 / G2 · A10b cờ đi trọn chuỗi nút → thu → (PIN) → chayPhien → lệnh chốt.
+- **Đỏ trước vá:** main e054d938 → 11 đạt · 57 hỏng; bản ghép 6cdf6de1 → 65 · 3 (G2, U1, U2). A10b / G1 / G3 / U3 xanh trên 6cdf6de1 là ca KHOÁ code
+  đang đúng → đo bằng đột biến (bang_chung_do.txt).
+- **Tên đột biến mới (A17):** VS-GHEP-TV-TRUOC, VS-GHEP-MAT-DIEM, VS-GHEP-LO-MA, BV-GHEP-CO, VS-GHEP-KHONG-MA, BV-MK-VAO-TK, VS-MK-CHU-THUA, VS-MK-CHU-LUON,
+  VS-MK-TRA-LAI-0, VS-MK-AN-TRA-LAI, VS-CO-SAU-PIN, VS-CO-KHONG-PIN, BV-CO-CHOT, VS-PIN-FALSE, BV-CO-NUT. Toàn bộ: **54 đột biến · BẮT 54** (đối chứng 68 xanh).
+- **Soát:** ba vòng `/ra-soat` đã dùng hết (LUAT §6.5) — phần vòng này (chữ màn khách + ca khoá, không đổi đường tiền) không gọi agent soát nữa;
+  SOÁT LẦN CUỐI: chat soát thay.
+
+## Ảnh để chủ quán chốt
+Chụp bằng `node viec/TIEN-THUA-2/chup_man_khach.js` — máy chủ THẬT + `client/dist` vừa dựng, kho tạm; trình duyệt thật mở `/man-khach`, gõ mã ghép, quầy thu
+một ly 60.000đ khách đưa 100.000đ rồi chụp trong 8 giây "Cảm ơn" (máy tính bảng ngang 1280 × 800). Không giả mạng.
+1. `viec/TIEN-THUA-2/anh/cam_on_thanh_vien_bam_nut.png` — khách có tài khoản, bấm "không đủ tiền trả lại": "Đã nhận 60.000đ · Khách đưa 100.000đ ·
+   Tiền trả lại 40.000đ đã vào tài khoản · ★ Đã cộng 60 điểm vào tài khoản".
+2. `viec/TIEN-THUA-2/anh/cam_on_khach_le_bam_nut.png` — khách lẻ, bấm nút: "Đã nhận 60.000đ · Khách đưa 100.000đ · Tiền trả lại 40.000đ — nhập mã trên
+   bill trong App trước 21:51 31/12" (không mã trên màn — mã chỉ trên bill, như MANKHACH-3).
+3. `viec/TIEN-THUA-2/anh/cam_on_khach_le_thuong_doi_chung.png` — đối chứng, khách lẻ KHÔNG bấm nút: "Trả lại 40.000đ" + mã nhận điểm (y như MANKHACH-3).
+Chủ quán chốt: (a) chữ hai dòng "Tiền trả lại …" ở ảnh 1 và 2; (b) bỏ dòng "Trả lại 0đ" khi khách để lại tiền (máy đề xuất bỏ — đã làm vậy).
+
 ## Phát hiện
+- (vòng sau ghép, soát v3 lỗi 5) Phép bộ kiểm mới "kh/nhap-ma-bill: tiền trả lại chỉ cộng khi UPDATE … đổi đúng 1 dòng" chỉ kiểm mẫu ĐÚNG có mặt, không bắt
+  một `ghiVi` tiền trả lại thứ hai ngoài cổng — ca T6c của bài thử bắt đường đó. Máy KHÔNG sửa chú thích bộ kiểm (CLAUDE.md §6: chỉ được THÊM phép).
+- (vòng sau ghép) Màn khách lúc ĐANG thu (trước khi nhân viên bấm nút) vẫn hiện "Trả lại 40.000đ" như mọi đơn — nút bấm sau đó, máy chủ mới biết; màn
+  "Cảm ơn" mới đổi chữ. Không sai tiền.
 - Giả lập quầy (`cong_cu/gia_lap/`, ngoài Phạm vi) không gửi cờ tiền trả lại → không phủ tính năng mới; đề xuất thêm kịch bản ở việc sau.
 - Bước nâng cấp số `104` (100–103 đã có trên main lúc làm) — chat kiểm không trùng nhánh song song khi gộp (người gác chặn `git ls-remote`).
 - Cửa cũ `/signup-codes/claim` không đổi (không nhận tiền trả lại — chỉ cửa `/api/kh/nhap-ma-bill` nhận); App bản cũ dùng cửa đó thì khách không nhận

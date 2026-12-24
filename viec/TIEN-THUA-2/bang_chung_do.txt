@@ -5,8 +5,8 @@ Lệnh: node cong_cu/thu_TIENTHUA2.js --may-chu <cây gốc>/server   (client/sr
 Ngày chạy: 24.12.2026 (đồng hồ giả trong bài: 2026-12-24T10:00:00 → 2027-01-02 giờ VN)
 
 Kết quả trên GỐC (bài ở HEAD 1321d536, sau soát vòng 2): 10 đạt · 51 hỏng — thoát 1
-SỐ CA cong_cu/thu_TIENTHUA2.js: 61
-Kết quả trên code VÁ: 61 đạt · 0 hỏng — thoát 0
+Kết quả trên code VÁ (vòng trước): 61 đạt · 0 hỏng — thoát 0
+(Số mới nhất ở mục "VÒNG SAU GHÉP MAIN MANKHACH-3" cuối file — 68 ca.)
 Mười ca xanh trên gốc đều là ca "phải KHÔNG đổi" (K5): T3c, T9, K5a, K5a2, T5b, K5b, K5c, T12d, T13b, T16b.
 (Vòng trước: soát vòng 1 → 57 ca, gốc 10 đạt · 47 hỏng; lượt đầu → 49 ca, gốc 10 đạt · 39 hỏng.)
 
@@ -73,8 +73,35 @@ kiem_tra_truoc_khi_giao.js — THÊM một phép (soát vòng 2, kế hoạch h�
   tien_thoi_trang_thai = 'cho' (đơn completed) đổi đúng 1 dòng". Gốc: nhapMaBill.js không có câu đó → phép ĐỎ; vá → xanh.
 
 ĐỘT BIẾN — python3 viec/TIEN-THUA-2/dot_bien.py (chép cây sang thư mục tạm, chạy riêng từng tên, đối chứng trước)
-  ĐỐI CHỨNG (bản chưa đột biến): XANH · 61 đạt · 0 hỏng
-  TỔNG 39 đột biến · BẮT 39 · SỐNG 0 · HỎNG 0 · LẠC 0
+  (vòng trước) ĐỐI CHỨNG: XANH · 61 đạt · 0 hỏng · TỔNG 39 đột biến · BẮT 39 — số mới nhất ở cuối file
   (lần 1, 28 đột biến: SỐNG 3 — BV-GHI-DE-CO, VS-DUA-MAC-DINH, VS-DS-CHO-HET → siết T9, T10, thêm T5d → BẮT;
    soát vòng 1 thêm 7: BV-ROLLBACK-MA, VS-HAN-NHAN-DIEM, BV-VI-CHU, VS-DS-DONG, BV-DON-THU-TM, VS-CHU-THOI, VS-THE-KHOANG → BẮT;
    soát vòng 2 thêm 4: VS-PIN-CO, VS-HUY-DA-NHAN, BV-KHONG-AP-NOI, VS-CAM-ON-SO → BẮT)
+
+══════════ VÒNG SAU GHÉP MAIN MANKHACH-3 (24.12.2026 tối — chat ghép e054d9380, trả lời C1 / C2; C3 làm phần chỉ thêm khoá) ══════════
+Bài: cong_cu/thu_TIENTHUA2.js thêm 7 ca: A10b (cờ đi trọn chuỗi — soát v3 lỗi 1), G1–G3 (chỗ ghép dungCamOn — phiếu dặn), U1–U3 (ManCamOn vẽ thật bằng esbuild +
+react-dom/server, từ ĐÚNG dữ liệu máy chủ G1 / G2 trả).
+SỐ CA cong_cu/thu_TIENTHUA2.js: 68
+Kết quả trên code VÁ (HEAD sau commit dcb0067e): 68 đạt · 0 hỏng — thoát 0
+Cây GỐC mới = main e054d938 (git archive server + client/src — main đã gồm MANKHACH-3, chưa có việc này):
+  Kết quả: 11 đạt · 57 hỏng — thoát 1. Mười một ca xanh = mười ca K5 cũ + U3 (K5: tiền thừa làm tròn giữ chữ "Tiền thừa", dòng "Trả lại").
+  Dòng đỏ của 6 ca mới trên gốc:
+  ✗ A10b cờ đi trọn chuỗi … (gốc chưa có nút / cờ)
+  ✗ G1 thành viên bấm nút (điểm bật): CẢ tien_thoi_vao_tk 40.000 LẪN diem_da_cong 60 … — null (dungCamOn chưa xuất ở gốc)
+  ✗ G2 khách lẻ bấm nút còn tiền chờ … — null
+  ✗ G3 K5 khách lẻ đơn thường không tiền chờ: nhan_diem … như MANKHACH-3 — null (đỏ vì chưa xuất hàm — tính chất khoá bằng đột biến VS-GHEP-KHONG-MA)
+  ✗ U1 (Q6) màn khách thành viên: "Tiền trả lại 40.000đ đã vào tài khoản" …
+  ✗ U2 (12:55) màn khách lẻ bấm nút: "Tiền trả lại 40.000đ — nhập mã …" …
+Cây TRƯỚC VÒNG NÀY = 6cdf6de1 (bản ghép của chat, chưa sửa ManThu):
+  Kết quả: 65 đạt · 3 hỏng — đỏ đúng G2 (thiếu cờ tien_thua_tra_lai), U1 (không dòng "đã vào tài khoản"), U2 (chữ "Tiền thừa").
+  A10b, G1, G3, U3 xanh trên bản này = ca KHOÁ cho code đang đúng (chỗ ghép chat gộp đúng; chuỗi cờ đúng từ vòng 2) — giá trị đo bằng đột biến dưới.
+
+ĐỘT BIẾN — python3 viec/TIEN-THUA-2/dot_bien.py (toàn bộ, chạy lại sau commit dcb0067e)
+  ĐỐI CHỨNG thu_TIENTHUA2.js (bản chưa đột biến): XANH · 68 đạt · 0 hỏng
+  TỔNG 54 đột biến · BẮT 54 · SỐNG 0 · HỎNG 0 · LẠC 0
+  15 đột biến mới (mỗi cái BẮT đúng ca ghi):
+    chỗ ghép: VS-GHEP-TV-TRUOC (nhánh thành viên chạy trước dòng tiền trả lại) → G1 · VS-GHEP-MAT-DIEM (dòng tiền trả lại return sớm, mất điểm) → G1 ·
+              VS-GHEP-LO-MA (khách lẻ còn tiền chờ vẫn rơi xuống mã) → G2 · BV-GHEP-CO → G2 · VS-GHEP-KHONG-MA (luôn trả nhánh tiền chờ) → G3
+    màn khách: BV-MK-VAO-TK → U1 · VS-MK-CHU-THUA → U2 · VS-MK-CHU-LUON → U3 · VS-MK-TRA-LAI-0 → U1 · VS-MK-AN-TRA-LAI → U3
+    chuỗi cờ (soát v3 lỗi 1 — 4 đột biến người soát dựng SỐNG với A10 cũ, nay BẮT): VS-CO-SAU-PIN · VS-CO-KHONG-PIN · BV-CO-CHOT · VS-PIN-FALSE · BV-CO-NUT → A10b
+
