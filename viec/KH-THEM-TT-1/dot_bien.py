@@ -16,6 +16,8 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 IX, DA, DH = 'server/routes/kh/index.js', 'server/utils/donApp.js', 'server/utils/dongHoaDon.js'
 TT, RH, HK = 'server/routes/thanh-toan.js', 'server/routes/hoaDon.js', 'HOP_DONG_API_KH.md'
 HP = 'server/utils/helpers.js'   # soát vòng 1: cheSdt dời về đây
+BN = 'cong_cu/khop/bang_noi.js'   # Q6: bảng xếp lá của thu_KHOPTIEN2
+HN = "['hoan_ngoai[].cach', CHU], ['hoan_ngoai[].luc', GIO],   // KH-THEM-TT-1 (v67): người nhận (SĐT che)"
 B, BH = 'thu_KHTHEMTT1.js', 'thu_HOPDONG_KH.js'
 
 MON = 'uu_dai_dot: uuDaiKhach(p, dsHang),'
@@ -72,6 +74,14 @@ DOT_BIEN = [
   ('BV-CHE-HELPERS', [(HP, '  coTaiKhoan,\n  cheSdt\n};', '  coTaiKhoan\n};', 1)], r'✗ (S3|3a) ', B),           # helpers không xuất cheSdt
   ('VS-CHE-ROUTE', [(DA, "chuoiSoHd, cheSdt } = require('./helpers');", "chuoiSoHd } = require('./helpers');\nconst { cheSdt } = require('../routes/thanh-toan');", 1),
                     (TT, "module.exports = router;", "module.exports = router;\nmodule.exports.cheSdt = cheSdt;", 1)], r'✗ S3 ', B),   # lại nạp route để lấy cheSdt
+  # ── 9 · Q6: bảng xếp lá bang_noi.js ──
+  ('BV-BANG-NGUOINHAN', [(BN, "['giao.nguoi_nhan', CHU], ", '', 1)], r'✗ B[12] ', B),                       # bỏ lá giao.nguoi_nhan
+  ('BV-BANG-SDTCHE', [(BN, "['giao.sdt_nhan_che', CHU], ", '', 1)], r'✗ B[12] ', B),                        # bỏ lá giao.sdt_nhan_che
+  ('BV-BANG-DATRA', [(BN, "  'don.da_tra_sau_hoan': SUY,", '  ', 1)], r'✗ B[12] ', B),                       # bỏ lá da_tra_sau_hoan
+  ('BV-BANG-THUHOI', [(BN, "[B('diem_thu_hoi')]: SUY, ", '', 1)], r'✗ B[12] ', B),                          # bỏ lá dòng diem_thu_hoi
+  ('BV-BANG-NHAN', [(BN, "[B('mon', 'nhan_uu_dai')]: CHU,", '', 1)], r'✗ B[12] ', B),                       # bỏ lá nhan_uu_dai
+  ('VS-BANG-CHUTHICH', [(BN, HN, "  // KH-THEM-TT-1 (v67): người nhận (SĐT che) ['hoan_ngoai[].cach', CHU], ['hoan_ngoai[].luc', GIO],", 1)],
+   r'✗ B[12] ', B),                                                                                        # đưa lại lỗi cũ: chú thích nuốt 2 lá
 ]
 
 
