@@ -91,3 +91,8 @@ Nguyên văn 20:48: "MK3: C2 a (Tôi thấy mã QR lúc cuối là quét để n
 
 ## Chat trả lời C4 (23.12)
 - **C4: đồng ý** — thêm `cong_cu/thu_QUET2.js` (chỉ T1b, hành vi đã được chủ quán duyệt đổi — LUAT §6.8) vào Phạm vi. C2 = a, C3 = số chính xác: xem hai mục trên. Làm tiếp hết, kể cả mục 5 + phần hiện điểm.
+
+## Chủ quán trả lời C5 — 24.12.2026
+Nguyên văn chủ quán 24.12 08:11 (trả lời khối chat gửi 07:58): "1. Không có qr nào chờ … 7. Đồng ý cho lùi nhánh … Các ý còn lại đồng ý hết". (khối: "MK3: C5 B")
+- **C5 = B:** giữ bản hiện tại — số điểm hiện CHÍNH XÁC khi máy chắc; khách / ví mẹ còn quà chào mừng → không hiện số ở bước chọn món; màn cảm ơn hiện số đã cộng thật.
+  Không đụng `orders.js`. Phần "điểm theo cách trả" để phiếu riêng sau Tết. Máy làm tiếp: soát vòng 2, soát bảo mật, cổng, báo cáo.
