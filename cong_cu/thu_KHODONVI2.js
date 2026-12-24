@@ -58,6 +58,7 @@ const VO = {
     get: async (u) => globalThis.__DV2.get(u), request: async () => ({}) };`,
   'thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = () => {};', 'thayDoiKho.js': 'export const datChuaLuu = () => {};',
   'lucide-react': 'export const X = () => null;',
+  '/guiPhieu': 'import { api } from "utils/api"; export const useGuiPhieu = () => ({ guiPhieu: (d, t) => api.post(d, t), hopChon: null }); export const duyetDuocPhieu = () => true;',   // QUYEN-THEM-2: màn gửi phiếu qua useGuiPhieu — vỏ gửi thẳng api.post như cũ (móc thật: thu_QUYENTHEM2 UI1–UI7)
   react: 'module.exports = globalThis.__DV2.R;', 'react/jsx-runtime': 'module.exports = globalThis.__DV2.R;',
 };
 /** Dựng file (đường so với client/src) thành module; vo = thay thêm file con bằng vỏ (chỉ đọc props). */
@@ -326,6 +327,8 @@ async function phanMan() {
     k('P1 gõ "1.500" (chip g) → xem phiếu hiện "1.500 g" (= số gửi 1.500 g) — KHÔNG "1,5 g" (soát vòng 1–2)', /Đường phèn1\.500 g/.test(c) && !/1,5 g/.test(c), c.slice(0, 160));
   } catch (e) { sap('P PhatSinh', e); }
   const ps = fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'PhatSinh.jsx'), 'utf8'), nh = fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'NhanHang.jsx'), 'utf8');
+  k('P0 (QUYEN-THEM-2) Phát sinh gửi phiếu qua useGuiPhieu (./guiPhieu — hỏi người duyệt khi phiếu chờ duyệt), vẽ {hopChon}',
+    /import \{ useGuiPhieu \} from '\.\/guiPhieu'/.test(ps) && /\{hopChon\}/.test(ps));
   k('N3 Phát sinh / Nhận hàng: ô lượng KHÔNG còn type="number" (ô số trình duyệt giữ "1.500" = 1,5 trong khi dongSo đọc 1.500) · không còn Number(chon[k]) / Number(d.nhan)',
     !/type="number"[^>]*value=\{(chon\[k\]|d\.nhan)\}/.test(ps + nh) && !/Number\((chon\[k\]|d\.nhan)\)/.test(ps + nh));
 
