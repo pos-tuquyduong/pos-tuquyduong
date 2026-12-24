@@ -533,3 +533,101 @@ Trạng thái lúc dừng (HEAD `b5460e57` + commit ghi sổ này):
 - `npm test -- --day-du` PASS 252 · FAIL 0.
 - Cổng lần 1 đỏ 4 dòng (truy nguyên ở trên: A20 chưa tới bước; A16 đã bổ sung; A13 do hạn 900 s của cổng trên máy mây).
 - Chưa: soát bảo mật, báo cáo 7 mục, dòng HEAD ĐÃ KIỂM.
+
+## Vòng sửa 4 (chủ quán đồng ý 24.12, phieu.md commit c7d9d975) — làm đúng các điểm Q9, chỉ trong Phạm vi Q9
+Đồng bộ đầu lượt (bước 1): HEAD `30620c7f` = FETCH_HEAD `30620c7f` (chat đã ghép main 5193260a — KHUNG-GIO-2, đổi `tu_chay/cong.js` A13: trần
+1800 s, báo rõ khi quá giờ). `git log --oneline -3`:
+```
+30620c7f Ghép main 5193260a8 vào viec/BAN-SAO-1 (chat POS bàn 52)
+c7d9d975 PHIEU: BAN-SAO-1 — chủ quán trả lời câu hỏi (24.12)
+5193260a Merge pull request #260 from pos-tuquyduong/viec/KHUNG-GIO-2
+```
+
+| Lỗi soát vòng 3 | Sửa (commit `d68c1209`, đổi tên đột biến `8db0ebae`) | Ca / đột biến |
+|---|---|---|
+| 1 NẶNG — W1 dừng ở dòng trống | `thu_BANSAO1.js`: MỘT hàm `khoiYaml` (bỏ chú thích, khoá cấp đầu có / không nháy, BỎ QUA dòng trống, dừng ở dòng không thụt lề) dùng cho W1 + W2; `chiBam`: đúng một khoá `on`, khoá con cấp đầu BẰNG `[workflow_dispatch]` | W1b (7 biến thể sai: push ngay sau / sau dòng trống / sau chú thích cột 0, pull_request_target, schedule, on một dòng, khoá `"on"` thứ hai; 1 biến thể đúng có dòng trống + chú thích) · VS-NUT-PUSH-SAU-DONG-TRONG, VS-NUT-PRT-SAU-CHU-THICH (✗ W1) · BV-DOC-KHOI-DUNG-O-DONG-TRONG, BV-W1-BO-DEM-KHOA-ON (✗ W1b) |
+| 2 NẶNG — W3 chỉ 3 cách viết | `khongKhoa`: danh sách trắng trên NGUYÊN tệp — không chữ secret / token mọi dạng (mẫu hiện có 0 chữ đó) | W3b (6 biến thể: chấm, chỉ mục, toJSON, github.token, env GITHUB_*, sau dấu # trong chuỗi; 1 đúng) · VS-NUT-KHOA-CHI-MUC, VS-NUT-GITHUB-CHAM-TK (✗ W3) · VS-W3-BIEU-THUC-CU (đưa biểu thức cũ trở lại → ✗ W3b) |
+| 3 nhẹ — vế W2 che chéo | W2 còn hai vế: khối BẰNG (qua `khoiYaml`) + đếm khoá `permissions` mọi mức = 1; BỎ vế "không chữ write" (đỏ oan khi tên bước có "write" — soát vòng 3 K5) | W2b mỗi vế ≥ 1 biến thể chỉ vế đó bắt (thêm quyền / sau dòng trống / khối thứ hai) + biến thể đúng "write log" · BV-W2-BO-DEM-PERMISSIONS (✗ W2b) · VS-NUT-THEM-QUYEN-GHI, VS-NUT-QUYEN-SAU-DONG-TRONG (✗ W2) |
+| 4 nhẹ — `quay.js` gán `man[...]` cuối bước | gán `man['màn Bán hàng'] = g` và `man['màn thu tiền'] = thu` NGAY ĐẦU bước (K4: cả bước 1 cùng khuôn); đối tượng rỗng không sinh dòng (`khop/so.js:57-63, 84-86`) | — (CHƯA KIỂM: không đột biến làm bước hỏng giữa chừng) |
+| 5 nhẹ — 13 `banO` mất `phaiTra` | `banO(…, tongMong)` bọc `t.soSau`: bước hỏng mà đã đọc "Phải trả" → so với tongMong trước khi lỗi ném tiếp; ba chỗ gọi G1/G2/G3 truyền NAP.khach_tra / THE.gia / GIFT.khach_tra. Rà K4 mọi `let` trong kich_ban: 11 (mã ghép), 13 G4 (noi chỉ gán sau khi máy chủ trả 200), 17 (id) — không mất số tiền | — (CHƯA KIỂM như trên) |
+| 6 nhẹ — câu "7 xanh đều phải KHÔNG" | `bang_chung_do.txt` viết lại: 6 ca phải KHÔNG + 3 ca TỰ THỬ PHÉP (W1b, W2b, W3b) và đột biến chứng đỏ của chúng | — |
+| 7 nhẹ — HUONG_DAN thiếu chuyện SẬP | đoạn "Khi bản sao SẬP": hạn 30 phút mỗi phần / 50 phút cả lệnh (`chay.js:68-80`), không có trang, chép ~20 dòng cuối bước "Chạy bản sao" dán cho chat | — |
+
+Kiểm sau vòng sửa 4:
+- `node cong_cu/thu_BANSAO1.js` trên HEAD: `BAN-SAO-1: 65 đạt · 0 hỏng`. Trên gốc tối thiểu: `9 đạt · 56 hỏng` (nguyên văn trong `bang_chung_do.txt`).
+  Trên mốc cổng d290823e: `0 đạt · 1 hỏng`. `SỐ CA cong_cu/thu_BANSAO1.js: 65`.
+- Đột biến (`python3 viec/BAN-SAO-1/dot_bien.py`, chạy trên `8db0ebae`) — nguyên văn:
+```
+ĐỐI CHỨNG 10_quay_cach_tra: hai lần đầu lệch — chạy lần 3: kb:10_quay_cach_tra[may_tinh] BƯỚC HỎNG Q5: thu tiền → màn Đã thanh toán, máy chủ ghi đơn · locator.waitFor: T | kb:10_quay_cach_tra[m…
+ĐỐI CHỨNG 10_quay_cach_tra: hai lần cùng 16 cặp đỏ nền
+ĐỐI CHỨNG 11_man_khach: hai lần cùng 9 cặp đỏ nền
+ĐỐI CHỨNG 17_,tu_thu: hai lần cùng 7 cặp đỏ nền
+ĐỐI CHỨNG 18_app_qua_cua_kh: hai lần cùng 6 cặp đỏ nền
+ĐỐI CHỨNG mot_ngay: hai lần cùng 552 cặp đỏ nền
+ĐỐI CHỨNG thu_BANSAO1: xanh
+BẮT   BV-KHOA-BO-BOC-LISTEN — ✗ K1 · BẮT VS-KHOA-NGHE-MOI-HOST — ✗ K2 · BẮT BV-KHOA-BO-CHAN-CONNECT — ✗ K3
+BẮT   VS-SO-MONG-BO-KHOA-LA — ✗ S7 · BẮT BV-SO-MONG-THANG-KHOP — ✗ S9
+BẮT   BV-BO-TU-GOI-LAI-KHOA — ✗ K6a · BẮT BV-CON-BO-REQUIRE-KHOA — ✗ K6b
+BẮT   VS-SO-VOI-TRONG-RA-CHO-QUA — ✗ A6 · BẮT BV-SO-VOI-KHONG-DOC-SOM — ✗ A7
+BẮT   VS-NUT-THEM-QUYEN-GHI — ✗ W2 · BẮT VS-NUT-QUYEN-SAU-DONG-TRONG — ✗ W2
+BẮT   VS-NUT-PUSH-SAU-DONG-TRONG — ✗ W1 · BẮT VS-NUT-PRT-SAU-CHU-THICH — ✗ W1
+BẮT   VS-NUT-KHOA-CHI-MUC — ✗ W3 · BẮT VS-NUT-GITHUB-CHAM-TK — ✗ W3
+BẮT   BV-DOC-KHOI-DUNG-O-DONG-TRONG — ✗ W1b · BẮT BV-W1-BO-DEM-KHOA-ON — ✗ W1b
+BẮT   BV-W2-BO-DEM-PERMISSIONS — ✗ W2b · BẮT VS-W3-BIEU-THUC-CU — ✗ W3b
+BẮT   BV-SO-VOI-KHONG-VAO-TRANG — ✗ K6c · BẮT BV-DUONG-TUONG-DOI — ✗ A9
+BẮT   DB-MANKHACH-TONG — 11_man_khach · ✗ M1 quầy · Còn phải trả · màn khách đang thu 99.580đ · trọng tài 98.580đ
+BẮT   DB-BILL-APP-DONG — 18_app_qua_cua_kh · ✗ A1 App · Giảm hạng · … · bill trong App 98.580đ · trọng tài …
+BẮT   DB-LAM-TRON — 10_quay_cach_tra · ✗ Q1 quầy · Làm tròn · màn thu tiền 500đ · trọng tài −500đ
+BẮT   DB-LAM-TRON-CHI-QUAY — 10_quay_cach_tra · ✗ Q1 quầy · Làm tròn · màn thu tiền 500đ · trọng tài −500đ
+BẮT   DB-APP-KHONG-RA-DON — 18_app_qua_cua_kh · ✗ A2 App · đã trả mà không có đơn (phiên #2, mã AZ6Y7TF8Q)
+BẮT   DB-BAO-CAO-NGAY — mot_ngay · ✗ D45 cả ngày · Báo cáo: tổng bán · báo cáo ngày 21.098.452đ · trọng tài 21.098.324đ
+BẮT   BV-CON-MOI-TRUONG-GOC — 17_,tu_thu · BƯỚC HỎNG đọc báo cáo · không đọc được báo cáo tự thử (index.html rỗng / hỏng — bộ tự thử sập?)
+Đột biến BAN-SAO-1: 28/28 BẮT
+```
+  (các dòng BAI gộp hai đột biến một dòng cho gọn; tên + phép bắt giữ nguyên văn. Q5 chập chờn lần thứ 4 — chỉ ở đối chứng trong bản chép, Phát hiện cũ.)
+
+## Soát bảo mật
+Bước 8b, `/soat-bao-mat` — subagent độc lập soát `git diff 5193260a HEAD` (phần riêng của việc; file từ main ghép vào không thuộc PR).
+Số lỗ hổng trước lọc: 0 · sau lọc: 0 (không có gì để giao bước lọc). Báo cáo NGUYÊN VĂN:
+
+# Soát bảo mật BAN-SAO-1: không tìm thấy lỗ hổng
+
+Mình đã đọc toàn bộ thay đổi của việc này (`git diff 5193260a HEAD`), chỉ dùng git, đọc file và grep. Không chạy chương trình nào, không sửa file, không đọc `.env`.
+
+## Phạm vi đã soát
+- `cong_cu/ban_sao/chay.js`, `khoa.js`, `dung.js`, `quay.js`, `tong_duyet.js`, `tong_duyet.yml`
+- `cong_cu/ban_sao/kich_ban/10–18`: grep tìm `env`, `exec`, `spawn`, `eval`, `innerHTML`, `fetch`, `readFile`, `writeFile`; đọc phần đầu của `16_mat_mang.js`
+- `cong_cu/tu_thu/chay.js`: chỉ thêm `taoBo, KHUNG, MAT_KHAU, PIN_CHU` vào `module.exports` ở dòng cuối. Chỉ tiến trình nào `require` file này mới thấy được, không lộ ra mạng.
+- `cong_cu/thu_BANSAO1.js` và `viec/BAN-SAO-1/dot_bien.py` là bài thử nên không tính (loại trừ 11). Grep thấy chúng chỉ chạy tiến trình con với môi trường đã lọc theo danh sách trắng (`thu_BANSAO1.js:31`), và tên biến Turso chỉ dùng với giá trị giả để thử cổng A1.
+- `HUONG_DAN.md` và các file `.md` khác là tài liệu nên không tính (loại trừ 16).
+
+## Từng điểm trong mục Soát bảo mật của phiếu
+1. **Workflow mẫu `cong_cu/ban_sao/tong_duyet.yml`:** đúng như phiếu nói.
+   - Chỉ chạy bằng `workflow_dispatch`, tức người có quyền ghi bấm tay.
+   - `permissions: contents: read`, không dùng `secrets.*`, checkout đặt `persist-credentials: false`, các action đều ghim theo SHA.
+   - Hai ô nhập `che_do` và `hat` được chuyển qua `env`, không chèn thẳng `${{ }}` vào `run:`. Chúng được kiểm trước khi dùng: `case` danh sách trắng `nhanh|day_du`, và `hat` chỉ nhận chữ số (`*[!0-9]*` → thoát 3). Khi gọi lệnh, biến được bọc trong dấu nháy. Vì vậy không có đường chèn lệnh.
+   - Artifact tải lên chỉ chứa ảnh, HTML và nhật ký của kho tạm với dữ liệu giả.
+2. **Chỉ nghe `127.0.0.1` (`khoa.js`):**
+   - `net.Server.prototype.listen`: không ghi host thì ép về `127.0.0.1`; host lạ như `0.0.0.0` hay `::` thì ném lỗi `BAN_SAO_CHAN_MANG`. Nghe xong còn tự kiểm `address()`, sai thì thoát 3.
+   - `net.Socket.prototype.connect`: nối tới đích nào ngoài `127.0.0.1`, `::1`, `localhost` thì bị huỷ.
+   - `chay.js` tự gọi lại chính nó qua `--require khoa.js`, và mọi tiến trình con trong `con()` cũng chạy qua `--require KHOA`.
+   - Trình duyệt Playwright đặt proxy chết `127.0.0.1:9` và chặn mọi yêu cầu không phải nội bộ (`nc.route(... laNoiBo ...)`).
+3. **Không nối Turso / production:**
+   - Kho dựng bằng `dungMay()` của `khop`, là kho tạm. Phần này đến từ main, không thuộc PR này.
+   - `dung.js` có `UPDATE pos_users SET password = ?`, nhưng chỉ chạy trên `m.db` của kho tạm đó.
+   - `MOI_TRUONG_GOC` là bản chụp `process.env` truyền cho tiến trình con. Nếu máy có biến máy thật thì cổng A1 của gia_lap (có sẵn) sẽ từ chối chạy. Biến môi trường và cờ dòng lệnh như `--may-chu` hay `--ra` thuộc loại tin cậy (tiền lệ 3).
+4. **Không đọc `.env`:** grep thư mục `cong_cu/ban_sao/` không thấy `.env`, `dotenv`, `TURSO` hay `libsql`.
+5. **Trang `tong_duyet.html`:**
+   - Mọi chuỗi chữ (tên bước, lý do, dòng lệch, dòng tổng, tiêu đề, giờ chạy) đều qua hàm `thoat()`, hàm này thoát các ký tự `& < > "`.
+   - `src` của ảnh là data URI JPEG do chính trình duyệt chụp, không có đầu vào từ ngoài.
+   - Nguồn dữ liệu đều là đầu ra cục bộ của chính bộ công cụ, không có nguồn nào kẻ tấn công điều khiển được, nên không có XSS hay path traversal có thể khai thác.
+6. **Đối chiếu tiền lệ của kho:** việc này không thêm webhook hay cửa nhận gọi mới. Webhook SePay chỉ được gọi bởi ngân hàng giả trên kho tạm, theo đường có sẵn của máy chủ. Việc này cũng không thêm đường tính tiền hay phân quyền nào, không thêm cách xác thực bằng mã ngắn, và không ghi khoá, PIN hay token thật vào nhật ký (`MAT_KHAU` và `PIN` là giá trị giả của bộ thử).
+
+## Ghi chú, không tính là lỗ hổng
+- `khoa.js` không chặn `dgram` (UDP) và không chặn tra DNS. Đây chỉ là lớp gia cố thêm cho công cụ chạy trên máy tạm, không có đầu vào từ ngoài nào kích hoạt được nên không có đường khai thác cụ thể (thuộc loại trừ 7). Độ tin cậy nếu coi là lỗ hổng: 2/10, không báo.
+
+**Kết luận: Không tìm thấy lỗ hổng.**
+
+Ghi nhớ: không có gì mới cần lưu. Bộ nhớ của kho trống, không thông tin nào trong báo cáo này lấy từ bộ nhớ.
+
+SOÁT BẢO MẬT: ĐẠT
