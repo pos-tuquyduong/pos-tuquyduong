@@ -547,7 +547,7 @@ async function main() {
     const kk = doc('client/src/components/KhoaKhach.jsx'), kh = doc('client/src/pages/Customers.jsx');
     k('L6 thẻ khách quầy hiện nhãn "Tài khoản đang khoá" khi khach.khoa', /khach\??\.khoa\b/.test(theKhach) && theKhach.includes('Tài khoản đang khoá'));
     k('L7 ô tìm khách Bán hàng: khách khoá không gắn được (nhánh chọn dừng TRƯỚC onChon) + dòng "bán như khách lẻ"',
-      /if \(c\.khoa\) \{[^}]*return; \}\s*setKhoa\(''\); onChon\(c\);/.test(thanh) && thanh.includes('bán như khách lẻ'));
+      /if \(c\.khoa\) \{.*return; \}\s*setKhoa\(''\); onChon\(c\);/.test(thanh) && thanh.includes('bán như khách lẻ'));
     k('L8 thẻ KhoaKhach.jsx: chỉ chủ quán, gọi /khoa-khach qua api (không fetch trần), gửi hạn ĐÚNG tên den_ngay, Customers.jsx gắn vào', kk.includes("role === 'owner'") && kk.includes('/khoa-khach/')
       && /\bden_ngay:/.test(kk)
       && !/\bfetch\(/.test(kk) && /import KhoaKhach from/.test(kh) && kh.includes('<KhoaKhach'));
