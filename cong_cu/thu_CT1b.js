@@ -526,6 +526,36 @@ async function main() {
     k('E6 (NT3) đơn đã qua kiểm trước, đứng chờ khoá ghi; lượt cuối bị dùng ngay trước khi ghi → 400 CT_HET_LUOT, sổ s3 chỉ 1 dòng (cài tay)', choKhoa
       && e6.status === 400 && e6.code === 'CT_HET_LUOT' && await so('SELECT COUNT(*) FROM pos_don_ct WHERE sdt = ?', [s3]) === 1, `chờ khoá ${choKhoa} · ${moTa(e6)}`);
     await db.run("DELETE FROM pos_don_ct WHERE sdt = ? AND ten_ct = 'cài tay'", [s3]);   // dòng cài tay nằm trên đơn thường — dọn để I23 (H2) sạch
+    // Soát vòng 4 (K3 — mỗi vế của câu đếm lượt chuongTrinh.SQL_LUOT một ca; K5 — đều là luồng hợp lệ "phải KHÔNG bị chặn"): vế nào bị nới thành luôn đúng
+    // thì khách hợp lệ bị CT_HET_LUOT oan. Phiên tạo bằng giuCho.taoPhien (đường quầy thật — client/src/utils/api.js tạo đơn qua phiên).
+    const phienCt = (ct, sdt) => thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { customer_name: 'Giữ lượt', items: [mon(A), mon(B)], ...theoCt(ct.id),
+      customer_phone: sdt } }, chu.username));
+    const banLai = (ct, sdt) => ban([mon(A), mon(B)], theoCt(ct.id, { customer_phone: sdt }));
+    const s7 = sdtMoi();
+    const e7a = await banLai(hsg, s7);
+    await db.run("UPDATE pos_don_ct SET ky = '2000' WHERE order_id = ?", [e7a.order?.id ?? -1]);
+    const e7 = await banLai(hsg, s7);
+    k('E7 (vế kỳ) lượt đã dùng ở KỲ trước (sổ ghi kỳ 2000) → đơn kỳ này cùng SĐT qua, 12.500', e7a.status === 200 && e7.status === 200 && e7.order?.total === 12500,
+      `${moTa(e7a)} · ${moTa(e7)}`);
+    const khac = await taoCt({ ...HSG, ten: 'Chương trình khác' });
+    const s8 = sdtMoi();
+    const e8 = [await banLai(hsg, s8), await banLai(khac, s8)];
+    k('E8 (vế chương trình) SĐT đã dùng hết lượt Học sinh giỏi → chương trình khác (giới hạn 1) cùng SĐT vẫn qua', !!khac.id && e8.every((r) => r.status === 200),
+      e8.map(moTa).join(' | '));
+    const s9 = [sdtMoi(), sdtMoi()];
+    const p9 = [await phienCt(hsg, s9[0]), await phienCt(hsg, s9[1])];
+    await db.run("UPDATE pos_phien_thanh_toan SET trang_thai = 'huy' WHERE id = ?", [p9[0]?.body?.phien?.id ?? -1]);
+    await db.run("UPDATE pos_phien_thanh_toan SET trang_thai = 'loi' WHERE id = ?", [p9[1]?.body?.phien?.id ?? -1]);
+    const e9 = [await banLai(hsg, s9[0]), await banLai(hsg, s9[1])];
+    k('E9 (vế trạng thái phiên) phiên QR đã HUỶ / LỖI (còn trong 10 phút) không giữ lượt → bán lại cùng SĐT qua', p9.every((p) => !!p?.body?.phien)
+      && e9.every((r) => r.status === 200), `${p9.map((p) => J(p).slice(0, 80)).join(' | ')} · ${e9.map(moTa).join(' | ')}`);
+    const s10 = [sdtMoi(), sdtMoi()];
+    const p10 = [await phienCt(khac, s10[0]), await phienCt(hsg, s10[1])];
+    await db.run("UPDATE pos_phien_thanh_toan SET ct_chup = json_set(ct_chup, '$.ky', '2000') WHERE id = ?", [p10[1]?.body?.phien?.id ?? -1]);
+    const e10 = [await banLai(hsg, s10[0]), await banLai(hsg, s10[1])];
+    for (const p of p10) await db.run("UPDATE pos_phien_thanh_toan SET trang_thai = 'huy' WHERE id = ?", [p?.body?.phien?.id ?? -1]);   // dọn phiên chờ
+    k('E10 (vế bản chụp phiên) phiên đang chờ của chương trình KHÁC / của KỲ khác không giữ lượt Học sinh giỏi → cùng SĐT qua', p10.every((p) => !!p?.body?.phien)
+      && e10.every((r) => r.status === 200), `${p10.map((p) => J(p).slice(0, 80)).join(' | ')} · ${e10.map(moTa).join(' | ')}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -649,6 +679,26 @@ async function main() {
       !!p9a?.body?.phien?.id && p9b?.body?.phien?.id === p9a.body.phien.id && f9?.body?.order?.total === 12500
       && await so('SELECT COUNT(*) FROM pos_don_ct WHERE sdt = ?', [s9]) === 1 && await so('SELECT COUNT(*) FROM pos_phien_thanh_toan WHERE ma_gui = ?', [ma9]) === 1,
       `${J(p9a).slice(0, 120)} · ${J(p9b).slice(0, 160)} · ${J(f9).slice(0, 120)}`);
+    // Soát vòng 4 (K4 — bảng tình huống dòng 6 trên ĐƯỜNG QUẦY THẬT: quầy tạo đơn qua phiên, client/src/utils/api.js): đua TẤT ĐỊNH theo khuôn E6 cho
+    // giuCho.taoPhien — phiên qua bước tính thử (0 lượt đã commit) rồi chờ khoá ghi; bài commit một lượt của CÙNG SĐT → câu đếm lại TRONG giao dịch phải
+    // thấy và không tạo phiên (không thì hai QR cùng lượt cuối, khách thứ hai trả tiền rồi chốt gặp CT_HET_LUOT).
+    const s10 = sdtMoi();
+    const don10 = await ban([mon(A)], {});
+    const ky10 = (await mot('SELECT ky FROM pos_don_ct WHERE chuong_trinh_id = ? LIMIT 1', [hsg.id]))?.ky;
+    const T10 = await db.beginTransaction();
+    await T10.run("INSERT INTO pos_don_ct (order_id, chuong_trinh_id, ten_ct, sdt, ky, luc) VALUES (?, ?, 'cài tay', ?, ?, '2026-01-01T00:00:00')", [don10.order?.id ?? -1, hsg.id, s10, ky10]);
+    let ve10 = false;
+    const tao10 = thu(() => giuCho.taoPhien({ cach: 'tien_mat', don: { customer_name: 'Đua phiên', items: [mon(A), mon(B)], ...theoCt(hsg.id), customer_phone: s10 } },
+      chu.username));
+    tao10.then(() => { ve10 = true; }, () => { ve10 = true; });
+    await new Promise((r) => setTimeout(r, 300));
+    const cho10 = !ve10;
+    await T10.commit();
+    const f10 = await tao10;
+    k('F10 hai quầy cùng lượt cuối trên đường PHIÊN: phiên đã qua tính thử, chờ khoá ghi; lượt bị dùng ngay trước → 400 CT_HET_LUOT, không tạo phiên', cho10
+      && f10?.status === 400 && f10?.body?.code === 'CT_HET_LUOT' && await so('SELECT COUNT(*) FROM pos_phien_thanh_toan WHERE phone = ?', [s10]) === 0,
+      `chờ khoá ${cho10} · ${J(f10).slice(0, 200)}`);
+    await db.run("DELETE FROM pos_don_ct WHERE sdt = ? AND ten_ct = 'cài tay'", [s10]);   // dọn như E6 — I23 (H2) sạch
   });
 
   // ═════════════════════════════════════════════════════════════════════════
