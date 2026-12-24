@@ -631,3 +631,135 @@ Mình đã đọc toàn bộ thay đổi của việc này (`git diff 5193260a H
 Ghi nhớ: không có gì mới cần lưu. Bộ nhớ của kho trống, không thông tin nào trong báo cáo này lấy từ bộ nhớ.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Cổng (24.12)
+Lần 2 — `node tu_chay/cong.js chay . 3a60084c^ HEAD viec/BAN-SAO-1` trên `812aa38f` (6 dòng cuối, nguyên văn):
+```
+· A13 bỏ chạy trùng `npm test` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ
+· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 928 s / trần 1800 s
+· CẢNH BÁO A16: `cong_cu/thu_BANSAO1.js` chạy trên gốc in 1 ca ≠ 65 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+· CẢNH BÁO A16: `cong_cu/thu_KHOPTIEN1.js` chạy trên gốc in 1 ca ≠ 106 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✗ [A16] viec/BAN-SAO-1/bang_chung_do.txt thiếu dòng "SỐ CA tu_chay/thu_cong.js: <N>"
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+Truy nguyên: `tu_chay/thu_cong.js` vào nhánh qua ghép main 5193260a (KHUNG-GIO-2) — chép bằng chứng (mốc ĐỎ 15 chỗ hỏng, HEAD 421 phép · 0) vào
+`bang_chung_do.txt` (`f9a185f6`), không sửa bài. A13 nay có trần 1800 s (KHUNG-GIO-2): `--day-du` 928 s.
+
+Lần 3 — cùng lệnh trên `f9a185f6`, đứng ở HEAD, cây sạch (nguyên văn):
+```
+· A13 bỏ chạy trùng `npm test` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ
+· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 868 s / trần 1800 s
+· CẢNH BÁO A16: `cong_cu/thu_BANSAO1.js` chạy trên gốc in 1 ca ≠ 65 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+· CẢNH BÁO A16: `cong_cu/thu_KHOPTIEN1.js` chạy trên gốc in 1 ca ≠ 106 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+
+## Kiểm cuối (24.12, HEAD `812aa38f`, sau vòng sửa 4)
+- `npm test -- --day-du`: `ĐẾM (không đoán):  PASS 254  ·  FAIL 0  ·  CẢNH BÁO 2` — hai cảnh báo ở file ngoài việc (packages.js:201 GET ghi; 6 chú thích số dòng ở
+  server/kho/tinh.js, thu_P20, thu_P26c…), có từ trước.
+- `node cong_cu/ban_sao/chay.js --nhanh`: `Bản sao: 25 tình huống · 16 đỏ · 265 s · KHÔNG ĐẠT`. So từng mục với lần `--nhanh` trước (nhanh3, `47d6042d`):
+  khác DUY NHẤT `tu_thu:09_man_khach` (một bước). Kịch bản 10–18: 0 bước bấm hỏng, mọi bước có ảnh (30/14/30/11/10/7/9/5/7), "thiếu bằng chứng" 0;
+  chỗ đỏ là dòng lệch số đã biết của khop (43 đơn · 8765 phép · 80; một ngày 100 đơn · 18478 phép · 104) — y như trước.
+- Truy nguyên `tu_thu:09` (bộ tự thử CŨ, ngoài Phạm vi — việc chỉ thêm một dòng export): bước "chủ quán → Cài đặt Màn khách → Thu hồi" quá giờ ở
+  `locator.fill`; ảnh chụp: nhân viên VẪN đăng nhập — bấm Đăng xuất chưa chuyển về trang đăng nhập (`AuthContext.jsx` logout chờ máy chủ trả lời
+  rồi mới `navigate('/login')`). Đo: trong bản sao 2/4 lần đỏ (`--nhanh`, `--chi tu_thu` lần 1 đỏ; lần 2, 3 xanh — 7 đỏ cũ); chạy thẳng
+  `node cong_cu/tu_thu/chay.js` trên HEAD: 09 xanh (50/57); trên cây mốc d290823e: 09 xanh (50/57). → chập chờn của bộ tự thử cũ khi máy bận, không do
+  việc này (không file nào việc đổi nằm trên đường chạy của nó) — Phát hiện.
+
+## Phát hiện (thêm 24.12)
+- `cong_cu/tu_thu/kich_ban/09_man_khach.js` bước Thu hồi chập chờn trong bản sao (2/4): `dangXuat` (`cong_cu/tu_thu/chay.js:153-157`) bấm nút rồi đi
+  tiếp, không chờ trang đăng nhập; logout của quầy chờ máy chủ. Đề xuất (việc sau): `dangXuat` chờ ô đăng nhập hiện. Ngoài Phạm vi — không sửa.
+- Q5 (khách trả QR, kịch bản 10) chập chờn lần thứ 4, chỉ ở đối chứng trong bản chép của dot_bien (luật đối chứng lần 3 đã đỡ).
+- Hạn A13 của cổng: đã được KHUNG-GIO-2 (ghép main 5193260a) nâng lên 1800 s và báo rõ khi quá giờ — Phát hiện 23.12 về hạn 900 s đã xong ở main.
+- `thu_gia_lap.js` 106.8 s sát 80 % hạn 120 s (bộ kiểm cảnh báo 23.12, lần này không cảnh báo) — báo chủ quán, KHÔNG nới.
+
+## Nghiệm thu — đếm từng mục (24.12, HEAD sau vòng sửa 4)
+- N1 một lệnh dựng + chạy + ra Tổng duyệt: `node cong_cu/ban_sao/chay.js --nhanh` → `Bản sao: 25 tình huống · 16 đỏ · 265 s` + `tong_duyet.html` (770 kB, tự chứa ảnh);
+  ca T1/T1b của thu_BANSAO1 (65/0). ✓
+- N2 nút GitHub chạy + tải được trang: mẫu `cong_cu/ban_sao/tong_duyet.yml` (Q2 = A: chủ quán dán), canh bởi W1–W6 + W1b/W2b/W3b (xanh, 8 đột biến
+  W bị bắt); cách bấm / tải ở HUONG_DAN mục 2–3. Chạy nút THẬT: CHƯA KIỂM (máy không đặt được tệp vào `.github/`). ◐ phần máy làm được: ✓
+- N3 mỗi tình huống có ảnh + số: `--nhanh` kịch bản 10–18 mọi bước có ảnh (30/14/30/11/10/7/9/5/7), "thiếu bằng chứng" 0; khung bắt thiếu bằng chứng
+  từng tình huống: ca T1/T1b/T1c. ✓
+- N4 đột biến ĐỎ đúng chỗ: DB-MANKHACH-TONG (màn khách sai tổng → 11 · M1), DB-BILL-APP-DONG (bill App sai dòng → 18 · A1), DB-LAM-TRON +
+  DB-LAM-TRON-CHI-QUAY (làm tròn sai → 10 · Q1), DB-APP-KHONG-RA-DON (App đã trả không ra đơn → 18 · A2), thêm DB-BAO-CAO-NGAY (một ngày · D45) —
+  28/28 BẮT, có đối chứng. ✓
+- N5 không đổi `server/` / `client/src/`; A1/A2 giữ; không `.env`; không Turso: `git diff --name-only bc43ad4f HEAD -- server client package.json
+  cong_cu/khop cong_cu/gia_lap` rỗng (và so 5193260a: rỗng cả `tu_chay .github`); ca A1, A2, A5; soát bảo mật ĐẠT. ✓
+- N6 `--nhanh` ≤ 15 phút: 265 s (4 phút 25 giây). `--day-du`: 290 s đo 23.12 (`daydu1`, trước vòng sửa 2; vòng 3–4 không đổi phần chạy song song —
+  CHƯA đo lại sau vòng 4). ✓
+
+## Báo cáo 7 mục
+
+VIỆC:        BAN-SAO-1 — Bản sao Tổng duyệt (phần 1a): một lệnh + mẫu nút GitHub dựng bản sao đầy đủ trên máy tạm (POS thật trên kho tạm, ngân hàng /
+             Ahamove / máy in giả), Playwright đóng nhân viên + màn khách, so mọi số với trọng tài KHOP-TIEN-1, một ngày bán giả, ra `tong_duyet.html`.
+ĐÃ SỬA:      (chỉ file Phạm vi; 1.772 dòng mã trong cong_cu/ban_sao/ + thu_BANSAO1.js)
+             - `cong_cu/ban_sao/khoa.js:21,41` — khoá mạng: listen ép 127.0.0.1, connect chỉ nội bộ; chay.js tự gọi lại qua `--require` khoá, mọi con cũng vậy.
+             - `cong_cu/ban_sao/chay.js:40-53,68-80` — lệnh chạy: đọc / kiểm mốc `--so-voi` TRƯỚC khi dọn `--ra`, đường dẫn tuyệt đối khi tự gọi lại, hạn
+               30 phút mỗi con / 50 phút cả lệnh (SẬP thoát 2), thoát 0/1/2/3.
+             - `cong_cu/ban_sao/dung.js:49` `soSau` — so số đã đọc cả khi bước hỏng; `quay.js` `banDon` (vòng 4: gán `man[...]` ĐẦU bước), `soMong`/`soKhac`.
+             - `cong_cu/ban_sao/tong_duyet.js` — trang tự chứa (ảnh JPEG nhúng, `thoat()` mọi chữ), so mốc, thiếu bằng chứng từng tình huống.
+             - `cong_cu/ban_sao/kich_ban/10–18` — 9 kịch bản (cách trả, màn khách, hoàn huỷ, thẻ / nạp / gift / mã bill (vòng 4: `banO` bọc soSau), giờ
+               vàng, hai người cùng bấm, mất mạng, đổi hộ, App qua cửa /api/kh).
+             - `cong_cu/ban_sao/tong_duyet.yml` — mẫu nút: chỉ workflow_dispatch, `contents: read`, không khoá, action ghim SHA, đầu vào qua env + case.
+             - `cong_cu/ban_sao/HUONG_DAN.md` — lời thường: chạy lệnh, bấm nút, dán mẫu trên điện thoại, khi SẬP (vòng 4).
+             - `cong_cu/thu_BANSAO1.js` — bài khung 65 ca; vòng 4: `khoiYaml:235` một cách đọc khối YAML cho W1/W2, `chiBam:245`, `quyenDung:247`,
+               `khongKhoa:250` (danh sách trắng), W1b/W3b.
+             - `cong_cu/tu_thu/chay.js:257` — đúng một dòng export `taoBo` (Q4).
+             - `viec/BAN-SAO-1/dot_bien.py` — 28 đột biến (BAI + KB), đối chứng hai lần (lần 3 khi lệch).
+BÀI THỬ:     `cong_cu/thu_BANSAO1.js`: trên mốc d290823e → ĐỎ ở dòng chặn "chưa có cong_cu/ban_sao/" (0/1); trên gốc tối thiểu (hàm giả) → 9 đạt · 56 hỏng,
+             9 xanh = 6 ca "phải KHÔNG" + 3 ca tự thử phép (đỏ bằng đột biến đưa phép cũ trở lại); sau khi làm → XANH 65 đạt · 0 hỏng. SỐ CA 65.
+             Đột biến 28/28 BẮT (nguyên văn ở "Vòng sửa 4"). `npm test -- --day-du` PASS 254 · FAIL 0.
+ĐÃ RÀ K4:    - grep cách đọc khối YAML trong thu_BANSAO1.js → 2 phép (W1, W2) → gom về MỘT `khoiYaml`; W3 so cả tệp.
+             - grep `man\[` trong quay.js + kich_ban → 3 chỗ: 2 gán cuối bước → dời đầu bước; chỗ 3 (`màn kết thúc`) gán một lệnh, không mất số.
+             - grep `^\s*let ` trong kich_ban → 19 chỗ; chỗ đọc số tiền trong bước rồi so sau bước: 13 `banO` (đã bọc), 14/16/18 (đã bọc vòng 2); 11, 13 G4,
+               17 không mất số tiền.
+             - Vùng ảnh hưởng (LUAT §9.1): việc KHÔNG đổi `server/`, `client/`, `tu_chay/`, `cong_cu/khop/`, `cong_cu/gia_lap/`, `package.json`, `.github/`
+               (diff rỗng); không thêm bài vào `npm test` (`grep -c BANSAO1 kiem_tra_truoc_khi_giao.js` = 0); export thêm ở tu_thu/chay.js không đổi
+               hành vi khi chạy thẳng (tự thử 50/57 như mốc).
+CHƯA KIỂM:   - Nút GitHub THẬT (N2): chưa dán mẫu vào `.github/workflows/`; thời gian trên máy GitHub chưa đo; SHA của action chưa đối chiếu nguồn;
+               upload-artifact v4.6.2 còn chạy node20.
+             - Trạm in ESC/POS và App KH (phần 1b) — ngoài phiếu này (Q5).
+             - Nhánh `viec/*` song song: `git ls-remote` bị người gác chặn — không rà được xung đột (đã ghép main tới 5193260a).
+             - Nhánh hỏng của `soSau` ở quay / 13 / 14 / 16 / 18 và hạn `HAN_TONG_PHUT`: không có đột biến làm bước hỏng giữa chừng / quá hạn.
+             - Q5 (kịch bản 10) và tu_thu 09 chập chờn trong bản sao — không dựng được đột biến tất định; ghi Phát hiện.
+             - `--day-du` chưa đo lại sau vòng sửa 4.
+GIT:         git log --oneline -2 (lúc kiểm cuối, trước commit ghi báo cáo này):
+             f9a185f6 BAN-SAO-1: bằng chứng A16 cho tu_chay/thu_cong.js (vào nhánh qua ghép main 5193260a)
+             812aa38f BAN-SAO-1: trang_thai — vòng sửa 4 (bảng sửa, đột biến 28/28) + soát bảo mật nguyên văn: ĐẠT
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+
+SOÁT LẦN CUỐI: chat soát thay (LUAT §6.5 — sau vòng sửa 4 không gọi agent soát nữa; soát bảo mật ĐẠT)
+
+## Bài học
+Sự cố của việc (gom từ 3 vòng soát, người gác, lần làm lại):
+- Soát vòng 1–3 bắt: khoá mạng chưa phủ lệnh chạy thật (K6); mốc `--so-voi` bị dọn trước khi đọc; mã sau bước có thể ném là mã chết; bằng chứng đỏ
+  trên gốc rỗng làm nhóm sập ở hàm đầu; W2 rồi W1 cùng lỗ dòng trống (vá lỗ đọc ở một phép, quên phép kia); W3 liệt kê cách viết; số trên màn gán
+  cuối bước.
+- Người gác chặn 50 lần (nhật ký `.tu_chay_nhat_ky.jsonl`): B-PHANTICH 13, B-BIMAT-CHU 12 (cả TÊN đột biến có chữ khoá), B-CD-VITRI 7, CC-LA 6,
+  B-MANOI 4, B-CHUONGTRINH 3, B-CD 2, SED-I 1, GIT-TUYCHON 1, GIT-LENH 1.
+- Cổng đỏ A16 hai lần vì bài thử vào nhánh qua lần chat ghép main (thu_KHOPTIEN1, tu_chay/thu_cong) — mốc cổng có trước các việc đó.
+- Phải dừng hỏi một lần (Q9) vì lỗi NẶNG ở vòng soát cuối.
+
+KHOÁ:
+1. (đã làm, trong Phạm vi) Mọi phép canh mẫu nút đọc khối YAML qua MỘT hàm `khoiYaml` (`cong_cu/thu_BANSAO1.js:235`) + bộ biến thể sai / đúng chạy
+   qua chính phép (W1b, W2b, W3b) + đột biến đưa PHÉP CŨ trở lại (BV-DOC-KHOI-DUNG-O-DONG-TRONG, VS-W3-BIEU-THUC-CU). Lý do: lỗ dòng trống lặp hai
+   vòng soát ở hai phép.
+2. (đã làm, trong Phạm vi) W3 danh sách trắng trên nguyên tệp (`khongKhoa:250`) thay vì liệt kê cách viết. Lý do: liệt kê luôn sót (cú pháp chỉ mục,
+   `github.<khoá>`).
+3. (đề xuất NGOÀI Phạm vi, máy không làm) `tu_chay/cong.js` A16: bài thử đổi giữa mốc và head mà blob ở head BẰNG blob ở cha thứ hai của một commit
+   ghép main trong nhánh → không đòi `SỐ CA` trong bằng chứng của việc; ca đỏ: nhánh ghép main có bài mới của việc khác → hiện cổng đỏ A16.
+   Lý do: hai lần cổng đỏ (KHOP-TIEN-1, KHUNG-GIO-2) không do việc này.
+
+NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, chat soát duyệt):
+1. K4 — Đã gây: BAN-SAO-1 soát vòng 2 vá W2 (đọc khối dừng ở dòng trống), vòng 3 lộ W1 cùng lỗ cách 15 dòng. Dấu hiệu: vá một lỗ ĐỌC / PHÂN TÍCH
+   (regex khối, tách dòng) ở một phép. Chặn: grep mọi phép trong file dùng cùng cách đọc, gom về một hàm trước khi vá.
+2. K3 — Đã gây: W2 ba vế che chéo, gỡ một vế vẫn xanh. Dấu hiệu: phép có ≥ 2 vế nối `&&`. Chặn: mỗi vế một biến thể mà CHỈ vế đó bắt; không có thì
+   gộp vế.
+3. K4 — Đã gây: soSau bọc bước nhưng `man[...] = obj` gán cuối bước, số đọc được vẫn mất khi bước ném. Dấu hiệu: "so cả khi hỏng". Chặn: chỗ chứa số
+   gán TRƯỚC thao tác đầu tiên có thể ném.
+
+BỎ:
+1. Q5 / tu_thu 09 chập chờn trong bản sao — chỉ khi máy bận, chưa dựng được đột biến tất định; ghi Phát hiện, theo dõi.
+2. Đổi tên đột biến vì người gác chặn chữ khoá trong tên — một lần; đặt tên không dùng chữ khoá.
+
+HEAD ĐÃ KIỂM: f9a185f6
