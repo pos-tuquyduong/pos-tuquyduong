@@ -46,6 +46,8 @@ khách nhập mã trong App (trong 7 ngày) để nhận tiền vào ví. Két g
 - HOP_DONG_API_KH.md
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
+- client/src/pages/Settings.jsx
+- client/src/pages/ManKhach/ManThu.jsx
 
 ## Ngân sách
 Kế hoạch tự ước lượng; > ~1.000 dòng thì đề xuất tách.
@@ -62,3 +64,19 @@ có — mã nhận tiền là chìa khoá tiền: không đoán được, không
 ## Cấm
 - KHÔNG đổi luật làm tròn tiền mặt hiện có ngoài đúng chỗ cần dùng chung. KHÔNG tự đổi trần / hạn (đã chốt).
 - Chỉ push `git push -u origin viec/TIEN-THUA-2`. Không đụng `main`, không merge, không tạo PR.
+
+## Chủ quán duyệt kế hoạch — 24.12.2026 (THẮNG các mục trên khi lệch)
+Nguyên văn 08:11: "Các ý còn lại đồng ý hết"; 09:15: "5. Đây là đoạn nào tại sao lại cố định 2 số này? 6. Làm luôn";
+09:19: "Câu 2. Theo tôi đây là cùng 1 số chứ nhỉ sao phải tính làm 2? Đã không đủ tiền trả lại thì bao gồm cả tiền lẻ chứ? Câu 5. Làm ô để tự sửa được luôn".
+- **Q1, Q3, Q4, Q7, Q8:** đồng ý đúng đề xuất.
+- **Q2 — MỘT số, không tách:** đơn mà nhân viên bấm nút "không đủ tiền thối" thì **KHÔNG làm tròn** — tiền thừa X = khách đưa − tổng đơn CHÍNH XÁC
+  (vd đơn 42.501đ, khách đưa 80.000đ → X = 37.499đ, một dòng trên bill, một dòng Đối soát). Trần 50.000đ so với X này. Đơn KHÔNG bấm nút: luật làm tròn
+  y như hôm nay. Khách lẻ: một mã; tiền X nhận trong 7 ngày; điểm của đơn giữ hạn 24 giờ như luật điểm hiện có (chat chọn — không đổi luật điểm).
+  Mục Cấm "không đổi luật làm tròn" vẫn đúng cho mọi đơn không bấm nút; đơn bấm nút bỏ làm tròn là quyết định chủ quán (không phải máy tự đổi).
+- **Q5 — làm ô sửa trên Cài đặt:** thẻ "Tiền thối không đủ" (trần, số ngày hạn) CHỈ chủ quán sửa; đổi số chỉ áp đơn mới (hạn ghi theo từng đơn — bill đã in giữ hạn).
+  Thêm `client/src/pages/Settings.jsx` vào Phạm vi. Giá trị hợp lệ do máy đề xuất trong kế hoạch bổ sung (vd trần 1.000–200.000đ, hạn 1–30 ngày).
+- **Q6 — làm luôn:** vẽ câu "Tiền thừa …đ đã vào tài khoản" (khách có tài khoản) trên màn khách. Thêm `client/src/pages/ManKhach/ManThu.jsx` vào Phạm vi.
+  MANKHACH-3 đang sửa file này → chat gộp MANKHACH-3 TRƯỚC, ghép main vào nhánh này rồi máy mới sửa ManThu.jsx.
+- Kho nông (Phát hiện lượt 1): máy được tải đủ lịch sử (`git fetch --unshallow origin`) để bộ kiểm đo được — không đổi code, không merge.
+- Máy: cập nhật kế hoạch theo Q2 / Q5 / Q6 (phần đổi, ước lượng dòng, ca thử thêm: đơn bấm nút không làm tròn; ô Cài đặt chỉ chủ quán, ngoài khoảng → 400;
+  màn khách có TK), ghi vào `ke_hoach.md` mục "Bổ sung sau duyệt 24.12" rồi LÀM TIẾP (không dừng chờ duyệt lại, trừ khi gặp điều luật chưa có câu trả lời).
