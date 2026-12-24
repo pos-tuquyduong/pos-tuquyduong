@@ -527,6 +527,16 @@ async function main() {
     const l3 = await xacMinh({ sdt: s, ma: String(m3.j.ma) });
     k('Z1b (K5) sau đó mã mới cấp đúng luật (chủ quán + PIN) vẫn đăng nhập được', la(m3, 200) && la(l3, 200) && !!l3.j.token, `${tt(m3)} · ${tt(l3)}`);
   });
+  await chay('Z3', async () => {
+    // K5 (soát vòng 3): "mã khác hết hạn" chỉ trong CÙNG SĐT — quầy đông, hai khách cùng cầm mã: một người vào App không làm chết mã của người kia
+    const s1 = sdtMoi(), s2 = sdtMoi();
+    const m1 = await cap('nv', s1);
+    const m2 = await cap('nv', s2);
+    const l1 = await xacMinh({ sdt: s1, ma: String(m1.j.ma), ten: 'Khách Một', xung_ho: 'anh' });
+    const l2 = await xacMinh({ sdt: s2, ma: String(m2.j.ma), ten: 'Khách Hai', xung_ho: 'chi' });
+    k('Z3 (K5) mã của SĐT KHÁC không bị đụng: s1 đăng nhập xong, s2 dùng mã của mình → 200', la(m1, 200) && la(m2, 200) && la(l1, 200) && la(l2, 200) && !!l2.j.token,
+      `${tt(l1)} · ${tt(l2)}`);
+  });
   await chay('Z2', async () => {
     // báo khách theo tình trạng LÚC DÙNG mã: cấp khi số còn mới (so_cu 0), trong lúc mã còn sống số có giá trị (ví) → dùng mã = vào tài khoản có giá trị → báo
     const s = sdtMoi();
