@@ -348,6 +348,24 @@ async function main() {
     }
     const huy = await goi('PUT', `/pos/orders/${donCuA?.id}/cancel`, { ly_do_ma: 'khach_doi_y' }, { tk: chu });
     k('N12-K5 huỷ đơn CŨ của khách khoá (trả lại cho khách) → 200, KHÔNG bị chặn', la(huy, 200), moTa(huy));
+    // chốt 3: voucher CHIA SẺ ĐƯỢC (chinh_chu 0) của tài khoản khoá — khách lẻ / khách khác không tiêu được; voucher của khách thường vẫn dùng (K5)
+    const voucher = async (ma, chu) => {
+      await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, usage_limit, used_count, is_active) VALUES (?, 'fixed', 5000, 1, 0, 1)", [ma]);
+      await db.run("INSERT INTO pos_voucher_grants (code, customer_phone, status, granted_at, expires_at) VALUES (?, ?, 'available', ?, '2099-12-31')", [ma, chu, getNow()]);
+    };
+    await voucher('KKHVC1', A.sdt);
+    const tvA = await vet(A.sdt);
+    const vl = await goi('POST', '/pos/orders/tinh-thu', { items: [mon()], vouchers: ['KKHVC1'] }, { tk: chu });
+    const vb = await donTien(null, { vouchers: ['KKHVC1'], cash_amount: 20000, cash_received: 20000 });
+    const gA = await db.queryOne("SELECT status FROM pos_voucher_grants WHERE code = 'KKHVC1'");
+    k('N12-VOUCHER voucher chia sẻ của tài khoản khoá: khách lẻ tính thử / bán → không nhận (TK_BI_KHOA), voucher còn nguyên, tài khoản không đổi',
+      JSON.stringify(vl.j).includes('TK_BI_KHOA') && vb.status >= 400 && JSON.stringify(vb.j).includes('TK_BI_KHOA') && gA?.status === 'available' && (await vet(A.sdt)) === tvA,
+      `${moTa(vl)} ${JSON.stringify(vl.j).slice(0, 120)} | ${moTa(vb)} · ${gA?.status}`);
+    const kT = await khachQuay();
+    await voucher('KKHVC2', kT.sdt);
+    const vt = await goi('POST', '/pos/orders/tinh-thu', { items: [mon()], vouchers: ['KKHVC2'] }, { tk: chu });
+    k('N12-VOUCHER-K5 voucher chia sẻ của khách KHÔNG khoá: khách lẻ tính thử → nhận, giảm 5.000 (tổng 20.000)', la(vt, 200) && Number(vt.j.total) === 20000,
+      `${moTa(vt)} · ${vt.j.total} · ${JSON.stringify(vt.j).slice(0, 160)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -515,6 +533,32 @@ async function main() {
     const r = await goi('DELETE', `/pos/users/${idQl2}`, undefined, { tk: chu });
     const minh = await goi('DELETE', `/pos/users/${idChu}`, undefined, { tk: chu });
     k('N16 chủ quán xoá quản lý → 200; xoá chính mình → 400 KHONG_XOA_CHINH_MINH', la(r, 200) && la(minh, 400, 'KHONG_XOA_CHINH_MINH'), `${moTa(r)} | ${moTa(minh)}`);
+  });
+  await chay('N16b', async () => {
+    // chốt 6: chủ quán KHOÁ được mọi tài khoản nhân viên kể cả quản lý (đường cũ PUT /users/:id is_active — không đổi code) → vé quản lý hết dùng
+    const r = await goi('PUT', `/pos/users/${idQl}`, { is_active: false }, { tk: chu });
+    const sau = await goi('GET', `/pos/khoa-khach/${A.id}`, undefined, { tk: ql });
+    k('N16b chủ quán khoá quản lý → 200; vé của quản lý đó bị từ chối (401)', la(r, 200) && sau.status === 401, `${moTa(r)} | ${moTa(sau)}`);
+  });
+  await chay('N19', async () => {
+    // Nghiệm thu "Đối soát không lệch": chủ quán xoá ghi CÙNG sổ với khách tự xoá → Đối soát (doiSoat.tongHop) cộng cả hai. Số tính tay: D 30.000 (N13) +
+    // S 20.000 (K5-3) + U 0 (N13g) = 50.000 · 3 khách.
+    const th = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).tongHop(getToday(), getToday());
+    k('N19 Đối soát hôm nay: số dư bỏ khi xoá = 50.000 (chủ quán xoá + khách tự xoá), 3 khách', th?.xoa_tk?.so_du_bo === 50000 && th.xoa_tk.so_khach === 3,
+      JSON.stringify(th?.xoa_tk));
+  });
+  await chay('N20', async () => {
+    // K5 / §5.3: bảng pos_khoa_khach chưa có (chuỗi nâng cấp dừng trước bước này — nang_cap/chay.js để quầy vẫn mở) → App, danh sách khách, bán vẫn chạy
+    await db.run('ALTER TABLE pos_khoa_khach RENAME TO pos_khoa_khach_tam_thu');
+    try {
+      const app = await goi('GET', '/kh/toi', undefined, { tk: N.tk });
+      const ds = await goi('GET', '/pos/v2/customers', undefined, { tk: nv });
+      const ban = await donTien(N.sdt);
+      k('N20 bảng nhật ký khoá chưa có → App /toi 200, danh sách khách 200, bán cho khách 200 (không 500)', la(app, 200) && la(ds, 200) && la(ban, 200),
+        `${moTa(app)} | ${moTa(ds)} | ${moTa(ban)}`);
+    } finally {
+      await db.run('ALTER TABLE pos_khoa_khach_tam_thu RENAME TO pos_khoa_khach');
+    }
   });
 
   // ═════════════════════════════════════════════════════════════════════════

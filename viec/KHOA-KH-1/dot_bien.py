@@ -40,6 +40,8 @@ DOT_BIEN = [
   ('BV-PV', [(DL, "    await tx.run('UPDATE pos_customers SET phien_so = COALESCE(phien_so, 0) + 1, updated_at = ? WHERE id = ?', [now, id]);\n", "", 1)], r'✗ N4 '),
   ('VS-MO-DUA', [(DL, "    SELECT kk.khach_id, 'mo', NULL, ?, ?, ? FROM pos_khoa_khach kk WHERE kk.khach_id = ? AND ${DK_DANG_KHOA('kk.khach_id')}`, [lyDo, nguoi, now, id, now]);",
                   "    VALUES (?, 'mo', NULL, ?, ?, ?)`, [id, lyDo, nguoi, now]);", 1)], r'✗ N15[fg] '),
+  ('BV-THIEU-BANG', [(DL, "if (thieuBang(e)) return null; throw e;", "throw e;", 1)], r'✗ N20 '),   # vòng sửa 1: bảng chưa có = chưa ai khoá
+  ('BV-THIEU-BANG-DS', [(DL, "if (thieuBang(e)) return new Set(); throw e;", "throw e;", 1)], r'✗ N20 '),
   # ── phép tính (khoa_khach/tinh.js) ──
   ('VS-HAN-NGAY', [(TI, "  d.setUTCDate(d.getUTCDate() + 1);\n", "", 1)], r'✗ (T2|T3|N17c) '),
   ('VS-HAN-QUA', [(TI, " || s < homNay)", ")", 1)], r'✗ (T4|N17b) '),
@@ -56,6 +58,8 @@ DOT_BIEN = [
   # ── quầy: taoDon (mọi lối tạo đơn, cả chốt phiên) + 8 đường khách đứng ở quầy ──
   ('BV-TAODON', [(OR, "    if (await chanKhoa(res, b.customer_phone)) return undefined;\n", "", 1)], r'✗ (N7a|N10 ) '),
   ('BV-ME', [(OR, "    if (await chanKhoa(res, b.parent_phone, CAU_KHOA_ME)) return undefined;\n", "", 1)], r'✗ N8a '),
+  ('BV-VOUCHER-CHU', [(OR, "const sai = conDung || khoaChu", "const sai = conDung", 1)], r'✗ N12-VOUCHER '),   # vòng sửa 1: chặn theo CHỦ voucher
+  ('VS-VOUCHER-CHAN-HET', [(OR, "const khoaChu = !conDung && v?.chu && (await dangKhoaSdt(v.chu))", "const khoaChu = !conDung && v?.chu", 1)], r'✗ N12-VOUCHER-K5 '),
   ('BV-PAYDEBT', [(OR, "    if (await chanKhoa(res, order.customer_phone)) return;", "", 1)], r'✗ N12-PAYDEBT '),
   ('BV-TOPUP', [(WA, "    if (await chanKhoa(res, normalizedPhone)) return;\n", "", 1)], r'✗ N12-TOPUP '),
   ('BV-GIFT', [(GC, "    if (await chanKhoa(res, sdt)) return undefined;\n", "", 1)], r'✗ N12-GIFT '),
