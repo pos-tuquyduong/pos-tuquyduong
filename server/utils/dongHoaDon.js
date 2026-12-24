@@ -25,10 +25,12 @@ async function docCaiDat() {
 
 const dong = (loai, trai = '', phai = '', them = {}) => ({ loai, trai, phai, dam: false, gach: '', ghi_chu: '', ...them });
 
-/** KH-THE-1 (G): dòng thẻ hạng của đơn theo VỊ TRÍ dòng hàng (cùng ORDER BY id với routes/hoaDon.js, tờ giữ thứ tự) → ghi chú "Hạn mới: dd/mm/yyyy"
- *  lấy từ sổ thẻ của đơn (đơn đã huỷ không còn dòng sổ → ghi chú rỗng); dòng không phải thẻ → null. */
-async function dongTheCua(oid) {
-  const ds = await query('SELECT product_id FROM pos_order_items WHERE order_id = ? ORDER BY id', [oid]);
+/** Dòng hàng của đơn theo VỊ TRÍ (cùng ORDER BY id với routes/hoaDon.js — tờ quầy giữ thứ tự, mon[i] ↔ dòng i): MỘT câu cho dòng thẻ và nhãn ưu đãi. */
+const dongHangCua = (oid) => query(`SELECT product_id, unit_price, flash_unit_price, dot_unit_price, ten_dot, tier_unit_price
+  FROM pos_order_items WHERE order_id = ? ORDER BY id`, [oid]);
+
+/** KH-THE-1 (G): dòng thẻ hạng → ghi chú "Hạn mới: dd/mm/yyyy" lấy từ sổ thẻ của đơn (đơn đã huỷ không còn dòng sổ → ghi chú rỗng); dòng không phải thẻ → null. */
+async function dongTheCua(oid, ds) {
   if (!ds.some((d) => laDongThe(d.product_id))) return [];
   const han = (await queryOne('SELECT expires_at FROM pos_membership_purchases WHERE order_id = ? ORDER BY id DESC LIMIT 1', [oid]))?.expires_at;
   // Không thời hạn (HAN_VO_HAN — hanCacHang giữ nguyên hằng này khi cộng nối) → chữ, không in ngày (membershipStatus: "mọi chỗ trả ra đổi thành null").
@@ -37,8 +39,31 @@ async function dongTheCua(oid) {
   return ds.map((d) => (laDongThe(d.product_id) ? ghiChu : null));
 }
 
-/** Dẹt một tờ (kết quả dungHoaDon của quầy) thành danh sách dòng, đúng thứ tự vẽ của HoaDonTo. the[i] ≠ null → dòng hàng i là thẻ hạng. */
-function detTo(to, the = []) {
+/**
+ * KH-THEM-TT-1 (v67) — nhãn ưu đãi của MỘT dòng hàng, CHỈ từ giá LƯU trong đơn lúc bán (không đọc giá / đợt / hạng hôm nay). % = (gốc − giá cuối) ÷ gốc,
+ * làm tròn như `pt` của /menu. Giờ vàng (dòng Giờ vàng không bao giờ có giá hạng — orders.js) → đợt (+ hạng: % là tổng) → chỉ hạng. Không giảm → null.
+ */
+function nhanUuDai(d, hang) {
+  const goc = Number(d.unit_price), gia = (x) => (x == null ? null : Number(x));
+  if (!(goc > 0)) return null;
+  const pt = (g) => `−${Math.round((goc - g) * 100 / goc)}%`;
+  const gv = gia(d.flash_unit_price), dot = gia(d.dot_unit_price), cuoi = gia(d.tier_unit_price);
+  if (gv != null && gv < goc) return `Giờ vàng ${pt(gv)}`;
+  if (dot != null && dot < goc && d.ten_dot) return cuoi != null && cuoi < dot && hang ? `Ưu đãi ${d.ten_dot} + hạng ${hang} ${pt(cuoi)}` : `Ưu đãi ${d.ten_dot} ${pt(dot)}`;
+  return cuoi != null && cuoi < goc && hang ? `Giá hạng ${hang} ${pt(cuoi)}` : null;
+}
+
+/** KH-THEM-TT-1 (v67) — điểm quán đã thu lại của ĐƠN NÀY (sổ điểm: dòng 'adjust' âm gắn đơn — chỉ truDiemDon / truDiemHoan ghi), của chính SĐT đơn. */
+async function diemThuHoiCua(o) {
+  if (!o.customer_phone) return 0;
+  const r = await queryOne(`SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions
+    WHERE order_id = ? AND customer_phone = ? AND type = 'adjust' AND points < 0`, [o.id, o.customer_phone]);
+  return -Number(r?.n || 0);
+}
+
+/** Dẹt một tờ (kết quả dungHoaDon của quầy) thành danh sách dòng, đúng thứ tự vẽ của HoaDonTo. the[i] ≠ null → dòng hàng i là thẻ hạng;
+ *  nhan[i] → khoá `nhan_uu_dai` của dòng món i (KH-THEM-TT-1 — chỉ khi có). */
+function detTo(to, the = [], nhan = []) {
   const { dau } = to;
   const ds = [];
   if (to.canh_bao) ds.push(dong('canh_bao', to.canh_bao, '', { dam: true }));
@@ -48,7 +73,8 @@ function detTo(to, the = []) {
   if (to.nhan) ds.push(dong('nhan', to.nhan, '', { dam: true }));
   ds.push(dong('gio', dau.gio, dau.nhan_vien ? `${dau.nhan_nv ? dau.nhan_nv + ': ' : ''}${dau.nhan_vien}` : ''));
   ds.push(dong('khach', dau.nhan_khach, dau.khach, { dam: true }));
-  to.mon.forEach((m, i) => ds.push(dong(the[i] != null ? 'the' : 'mon', m.topping ? m.ten : `${m.sl} x ${m.ten}`, m.tien, { gach: m.tien_goc, ghi_chu: the[i] || m.ghi_chu })));   // TOPPING-1: dòng "+ topping x<phần>" như tờ quầy
+  to.mon.forEach((m, i) => ds.push(dong(the[i] != null ? 'the' : 'mon', m.topping ? m.ten : `${m.sl} x ${m.ten}`, m.tien, { gach: m.tien_goc, ghi_chu: the[i] || m.ghi_chu,
+    ...(the[i] == null && nhan[i] ? { nhan_uu_dai: nhan[i] } : {}) })));   // TOPPING-1: dòng "+ topping x<phần>" như tờ quầy
   for (const d of to.tien) ds.push(dong(d.khoa, d.ten, d.tien, { dam: d.dam }));
   for (const d of [...to.thanh_toan, ...to.diem]) ds.push(d.khoa.startsWith('tieu_de') ? dong('tieu_de', d.ten) : dong(d.khoa, d.ten, d.tien, { dam: d.dam }));
   for (const c of to.chan) ds.push(dong('chan', c.chu));
@@ -58,9 +84,18 @@ function detTo(to, the = []) {
 /** Dòng hoá đơn tờ giao khách của MỘT đơn thật (dòng pos_orders của chính khách đang xem).
  *  anNhanVien (đơn App, chủ quán chốt 03.11): bỏ tên người tạo đơn khỏi dòng giờ — người tạo đơn App là "app_kh" hoặc nhân viên xác nhận tay. */
 async function dongHoaDonKhach(o, { anNhanVien = false } = {}) {
-  const [{ dungHoaDon: dungTo }, hd, caiDat, the] = await Promise.all([hamQuay(), hoaDonQuay.dungHoaDon(o), docCaiDat(), dongTheCua(o.id)]);
+  const dongHang = await dongHangCua(o.id);
+  const [{ dungHoaDon: dungTo, dinhDangSo }, hd, caiDat, the, thuHoi] = await Promise.all([hamQuay(), hoaDonQuay.dungHoaDon(o), docCaiDat(), dongTheCua(o.id, dongHang),
+    diemThuHoiCua(o)]);
   if (anNhanVien) hd.don.nhan_vien = '';
-  return detTo(dungTo(hd, caiDat, { lien: 'khach', inLai: false }), the);
+  const ds = detTo(dungTo(hd, caiDat, { lien: 'khach', inLai: false }), the, dongHang.map((d) => nhanUuDai(d, o.customer_tier)));
+  // KH-THEM-TT-1 (v67): dòng giải thích điểm thu lại — ngay trước "Điểm hiện có" (không có thì sau dòng điểm cuối); quán ẩn mục điểm (không dòng diem_*) → không thêm
+  const viTri = ds.findIndex((d) => d.loai === 'diem_co');
+  const cuoi = ds.map((d) => d.loai.startsWith('diem_')).lastIndexOf(true);
+  if (thuHoi > 0 && cuoi >= 0) {
+    ds.splice(viTri >= 0 ? viTri : cuoi + 1, 0, dong('diem_thu_hoi', 'Điểm quán thu lại', dinhDangSo(-thuHoi).replace('−', '-'), { ghi_chu: 'Đã trừ trong điểm của đơn này' }));
+  }
+  return ds;
 }
 
 module.exports = { dongHoaDonKhach };
