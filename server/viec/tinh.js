@@ -25,9 +25,12 @@ const LOAI = {
   // TANG-TAY-1 (chủ quán 13.12): tặng điểm / voucher tay — chỉ chủ quán DUYỆT (khoá). `quyen` = ô "Ai được làm gì": quản lý có ô làm thẳng bằng PIN duyệt
   tang_tay: { ten: 'Tặng điểm / voucher tay', am: 'duyet_tien', tien: true, quyen: 'tang_tay', khoaAiDuyet: 'chu',
     macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
+  // OTP-QUAY-2 (chủ quán duyệt 24.12): cấp thêm mã đăng nhập App khi người cấp / SĐT đã đủ trần ngày — chỉ chủ quán duyệt (khoá); duyệt = MỘT mã (utils/capMaQuay.js)
+  vuot_cap_ma: { ten: 'Cấp thêm mã đăng nhập App (quá giới hạn ngày)', am: 'duyet_tien', khoaAiDuyet: 'chu',
+    macDinh: { ai_duyet: 'chu', de_biet: 0, het_han_phut: 30, im_ngoai_gio: 0 } },
   giao_viec: { ten: 'Việc được giao', am: 'viec_moi', khongDuyet: true, macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 15, im_ngoai_gio: 1 } },
 };
-const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift', 'tang_tay'];   // loại có nút làm thẳng / xin qua POST /viec/yeu-cau { loai } (tang_tay: chỉ cửa này)
+const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift', 'tang_tay', 'vuot_cap_ma'];   // loại có nút làm thẳng / xin qua POST /viec/yeu-cau { loai } (tang_tay, vuot_cap_ma: chỉ cửa này)
 // QUYEN-THEM-1 luật 12 (Q11): loại mà người XIN chọn MỘT người duyệt (mặc định chủ quán) — GET /viec/nguoi-duyet, xinIn, xinViec đọc CÙNG danh sách
 const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift'];
 const AI_DUYET = ['ql', 'chu'];             // ql = Quản lý hoặc chủ quán · chu = Chỉ chủ quán
@@ -96,6 +99,7 @@ function moTa(y) {
   if (y.loai === 'lam_lai') return `Làm lại ${d.so_ly || ''} ly · đơn ${d.ma_don || y.ma_cuoi}`;
   if (y.loai === 'hoan_tien') return `Hoàn ${tien(d.so_tien)} ${TEN_CACH[d.cach] || ''} · đơn ${d.ma_don || y.ma_cuoi}`;
   if (y.loai === 'tang_tay') return `Tặng ${d.kieu === 'voucher' ? `voucher ${d.ten_mau || ''}` : `${d.so_diem} điểm`} cho ${y.khach_sdt}`;
+  if (y.loai === 'vuot_cap_ma') return `Cấp thêm 1 mã đăng nhập App cho ${y.khach_sdt} (người xin: ${y.nguoi_xin})`;
   return `${LOAI[y.loai]?.ten || y.loai} ••••${y.ma_cuoi}`;
 }
 
