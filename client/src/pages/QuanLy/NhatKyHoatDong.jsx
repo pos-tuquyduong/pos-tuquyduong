@@ -1,6 +1,6 @@
 // NHAT-KY-1 — Cài đặt › Nhân viên › Nhật ký hoạt động: ai làm gì, lúc nào (máy chủ gom các sổ đã có + sổ sửa khách / đăng nhập).
 // CHỈ chủ quán (máy chủ cùng chặn — không trao được). Chỉ XEM: không nút sửa / xoá. Mặc định "Hôm nay" (máy chủ quyết khi không gửi ngày).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { History, Search } from 'lucide-react';
 import { api } from '../../utils/api';
@@ -41,14 +41,21 @@ export default function NhatKyHoatDong() {
   const [go, setGo] = useState('');   // chữ đang gõ trong ô tìm — gửi khi bấm Tìm / Enter
   const [kq, setKq] = useState({ data: [], nguoi: [], nhom: [], con_nua: false, sau: null, ngay: null });
   const [dang, setDang] = useState(false);
+  const luot = useRef(0);   // số lượt gọi — trả lời của lượt cũ (đổi lọc nhanh) về sau thì bỏ, không đè lượt mới
 
   const tai = async (them = false) => {
+    const so = ++luot.current;
     setDang(true);
     try {
       const q = new URLSearchParams(Object.entries({ ...loc, sau: them ? kq.sau : '' }).filter(([, v]) => v)).toString();
       const moi = await api.get(`/nhat-ky-hoat-dong${q ? `?${q}` : ''}`);
+      if (so !== luot.current) return;
       setKq(them ? { ...moi, nguoi: kq.nguoi, nhom: kq.nhom, data: [...kq.data, ...moi.data] } : moi);
-    } catch (e) { baoLoiTu('tải nhật ký hoạt động', e); } finally { setDang(false); }
+    } catch (e) {
+      if (so !== luot.current) return;
+      baoLoiTu('tải nhật ký hoạt động', e);
+      if (!them) setKq({ ...kq, data: [], con_nua: false, sau: null, ngay: null });   // lọc mới lỗi (vd NGAY_SAI) → không để danh sách của lọc cũ
+    } finally { if (so === luot.current) setDang(false); }
   };
   useEffect(() => { tai(); }, [loc]);   // eslint-disable-line react-hooks/exhaustive-deps
 

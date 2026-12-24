@@ -18,6 +18,7 @@ const LOAI = {
   dang_nhap: { nhom: 'dang_nhap', ten: 'Đăng nhập' },
 };
 const KHACH_APP = 'Khách (App)';
+const KHONG_RO = '(không rõ người làm)';
 const DA_DOI = 'đã đổi';
 const CUA_TAI_KHOAN = ['nhan_vien', 'pin_chu_quan', 'mat_khau_cua_minh'];   // cửa nhật ký Cài đặt thuộc nhóm "Tài khoản nhân viên"
 const TOI_DA_CHU = 160;
@@ -25,8 +26,9 @@ const TOI_DA_CHU = 160;
 const rut = (s) => { const t = String(s); return t.length > TOI_DA_CHU ? t.slice(0, TOI_DA_CHU - 1) + '…' : t; };
 const tien = (n) => `${Math.round(Number(n) || 0).toLocaleString('vi-VN')}đ`;
 const ngayCua = (luc) => (typeof luc === 'string' && /^\d{4}-\d{2}-\d{2}/.test(luc) ? luc.slice(0, 10) : null);
-/** Người làm: tài khoản nhân viên, hoặc "Khách (App)" khi do khách tự làm trên App (app_kh, app_kh:<id>) / sổ không ghi người. */
-const tenNguoi = (ai) => (!ai || /^app_kh/.test(String(ai)) ? KHACH_APP : String(ai));
+/** Người làm: tài khoản nhân viên; "Khách (App)" khi khách tự làm trên App (app_kh, app_kh:<id>) hoặc sổ KHÔNG có cột người (chỉ khách tự làm);
+ *  sổ CÓ cột người mà dòng để trống (dữ liệu cũ) → "không rõ" — hiện đúng như dữ liệu, không gán cho ai (LUAT 6.6). */
+const tenNguoi = (ai, coCotNguoi = false) => (/^app_kh/.test(String(ai ?? '')) ? KHACH_APP : ai ? String(ai) : coCotNguoi ? KHONG_RO : KHACH_APP);
 
 // Lớp hai (lớp một ở nhatKyCaiDat.js BI_MAT lúc ghi): dòng cũ / dòng ghi tay có khoá bí mật hay giá trị giống băm → không bao giờ hiện giá trị.
 const KHOA_BI_MAT = /(^|_)(password|pass|pin|pin_bam|ma_bam|bam|khoa|khoa_bam|token|secret|mat_khau)(_|$)/i;
@@ -120,7 +122,7 @@ function tenODoi(truoc, sau) {
 }
 
 module.exports = {
-  NHOM, LOAI, KHACH_APP, DA_DOI, CUA_TAI_KHOAN, tenNguoi, laBiMat,
+  NHOM, LOAI, KHACH_APP, KHONG_RO, DA_DOI, CUA_TAI_KHOAN, tenNguoi, laBiMat,
   raCaiDat, raQuyenThem, raCapMa, raXoaTk, raXoaKhach, raHoanTien, raHoanVi, raHuyDon, raVi, raYeuCau, raPin, raNgaySinh, raHoatDong,
   docConTro, ghiConTro, dkConTro, sapXep, tenODoi,
 };

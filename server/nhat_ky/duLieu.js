@@ -82,6 +82,7 @@ function cauDoc(n, h, loc) {
     const hoac = cotTim(n).map((c) => `${c} LIKE ? ESCAPE '\\'`);
     ts.push(...cotTim(n).map(() => thoatLike(loc.tim)));
     if (n.sdt && loc.sdtTheoTen.length) { hoac.push(`${n.sdt} IN (${loc.sdtTheoTen.map(() => '?').join(', ')})`); ts.push(...loc.sdtTheoTen); }
+    if (n.ai && loc.tkTheoTen.length) { hoac.push(`${n.ai} IN (${loc.tkTheoTen.map(() => '?').join(', ')})`); ts.push(...loc.tkTheoTen); }
     dk.push(`(${hoac.join(' OR ')})`);
   }
   if (loc.sau) { const c = tinh.dkConTro(loc.sau, h, luc, id); dk.push(c.sql); ts.push(...c.ts); }
@@ -98,7 +99,7 @@ function docBoLoc(q = {}) {
   if (q.nhom && !NHOM_MA.has(q.nhom)) return { loi: 'NHOM_SAI' };
   const sau = q.sau ? tinh.docConTro(q.sau) : null;
   if (q.sau && !sau) return { loi: 'CON_TRO_SAI' };
-  return { loc: { tu, den, nhom: q.nhom || null, ai: chu(q.ai), tim: chu(q.tim), sau, sdtTheoTen: [] } };
+  return { loc: { tu, den, nhom: q.nhom || null, ai: chu(q.ai), tim: chu(q.tim), sau, sdtTheoTen: [], tkTheoTen: [] } };
 }
 
 /** Một trang (50 dòng, mới trước) + con trỏ trang sau; trang đầu kèm danh sách người để lọc. */
@@ -107,19 +108,23 @@ async function docTrang(loc) {
     loc.sdtTheoTen = (await db.query(`SELECT phone FROM pos_customers WHERE name LIKE ? ESCAPE '\\' LIMIT ${TOI_DA_KHACH_THEO_TEN}`, [thoatLike(loc.tim)]))
       .map((r) => r.phone);
   }
+  if (loc.tim) {   // ô tìm → thêm tài khoản nhân viên trùng TÊN HIỂN THỊ (một câu, có trần — danh sách người cũng chỉ TOI_DA_NGUOI)
+    loc.tkTheoTen = (await db.query(`SELECT username FROM pos_users WHERE display_name LIKE ? ESCAPE '\\' LIMIT ${TOI_DA_NGUOI}`, [thoatLike(loc.tim)]))
+      .map((r) => r.username);
+  }
   const coNk = await coBang();
   const phan = await Promise.all(NGUON.map(async (n, h) => {
     const c = n.bang === BANG && !coNk ? null : cauDoc(n, h, loc);
     if (!c) return [];
     return (await db.query(c.sql, c.ts)).map((r) => ({ luc: String(r._luc), hang: h, id: Number(r._id), ai: n.ai ? r[n.ai.replace(/^\w+\./, '')] ?? null : null,
-      nguon: n.ma, ...n.ra(r) }));
+      coCot: !!n.ai, nguon: n.ma, ...n.ra(r) }));
   }));
   const tron = phan.flat().sort(tinh.sapXep);
   const trang = tron.slice(0, TRANG);
   const conNua = tron.length > TRANG;
   await ganTen(trang);
   return {
-    data: trang.map(({ hang, id, ...d }) => ({ ma: `${d.nguon}:${id}`, ...d })),
+    data: trang.map(({ hang, id, coCot, ...d }) => ({ ma: `${d.nguon}:${id}`, ...d })),
     con_nua: conNua, sau: conNua ? tinh.ghiConTro(trang[trang.length - 1]) : null,
     ngay: { tu: loc.tu, den: loc.den },
     ...(loc.sau ? {} : { nguoi: await db.query(`SELECT username, display_name FROM pos_users ORDER BY display_name, username LIMIT ${TOI_DA_NGUOI}`), nhom: tinh.NHOM }),
@@ -135,7 +140,7 @@ async function ganTen(trang) {
   const kh = sdt.length ? new Map((await db.query(`SELECT phone, name FROM pos_customers WHERE phone IN (${sdt.map(() => '?').join(', ')}) LIMIT ${TRANG}`, sdt))
     .map((r) => [r.phone, r.name])) : new Map();
   for (const d of trang) {
-    const t = tinh.tenNguoi(d.ai);
+    const t = tinh.tenNguoi(d.ai, d.coCot);
     d.ai_ten = nv.get(d.ai) ? `${nv.get(d.ai)} (${d.ai})` : t;
     if (d.doi?.kieu === 'khach' && kh.get(d.doi.sdt) && d.doi.chu === d.doi.sdt) d.doi.chu = `${kh.get(d.doi.sdt)} · ${d.doi.sdt}`;
   }
