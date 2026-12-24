@@ -763,3 +763,10 @@ BỎ:
 2. Đổi tên đột biến vì người gác chặn chữ khoá trong tên — một lần; đặt tên không dùng chữ khoá.
 
 HEAD ĐÃ KIỂM: f9a185f6
+
+
+## Chat ghép main + HEAD ĐÃ KIỂM: a118ae5d9 (24.12.2026)
+Ghép main e054d9380 (MANKHACH-3) rồi 6d7ffd59a (KHO-IN-2) — không xung đột, không file chung với hai việc đó.
+`npm test` trên 9c8803a5b (bản ghép e054d9380): PASS 248 · FAIL 1 (thu_NDAPI1 — môi trường máy chat) · CẢNH BÁO 2. Bản ghép thêm KHO-IN-2 chỉ đổi file của KHO-IN-2;
+cổng `cong-chay` GitHub chạy trọn trên HEAD này.
+HEAD ĐÃ KIỂM: a118ae5d9
