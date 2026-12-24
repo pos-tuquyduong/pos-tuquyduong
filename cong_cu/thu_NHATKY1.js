@@ -453,10 +453,11 @@ async function main() {
     const idX = await khach(SDT_X, 'Khách Xoá');
     await goi('PUT', `/api/pos/customers/${idX}/discount`, vChu, { discount_note: 'sẽ xoá' });
     const tong = await dongNk();
-    const nho = (await mot('SELECT COUNT(*) AS n FROM pos_nhat_ky_hoat_dong WHERE khach_sdt = ?', [SDT_X])).n;
+    const dem1 = async (sdt) => (await thu(() => mot('SELECT COUNT(*) AS n FROM pos_nhat_ky_hoat_dong WHERE khach_sdt = ?', [sdt])))?.n ?? -1;   // bản gốc chưa có bảng → -1 (ca đỏ, bài không sập)
+    const nho = await dem1(SDT_X);
     const kq = await thu(() => xtk.xoaTaiKhoan({ id: idX, phone: SDT_X }));
-    const con = (await mot('SELECT COUNT(*) AS n FROM pos_nhat_ky_hoat_dong WHERE khach_sdt = ?', [SDT_X])).n;
-    const anDanh = (await mot('SELECT COUNT(*) AS n FROM pos_nhat_ky_hoat_dong WHERE khach_sdt = ?', [`${xtk.TIEN_TO}${idX}`])).n;
+    const con = await dem1(SDT_X);
+    const anDanh = await dem1(`${xtk.TIEN_TO}${idX}`);
     ca('K7 khách tự xoá tài khoản → dòng nhật ký hoạt động của SĐT đó ẩn danh (tiền tố xoá + id), không xoá dòng', Number(nho) === 1 && Number(con) === 0
       && Number(anDanh) === 1 && (await dongNk()) === tong, [nho, con, anDanh, xtk.TIEN_TO, kq]);
   }
@@ -465,7 +466,7 @@ async function main() {
   muc('T — mọi câu đọc có LIMIT; 130 dòng / 3 trang không trùng không sót (dòng cùng giây ở nhiều nguồn); mặc định hôm nay; lọc');
   {
     const NGAY_T = '2026-03-03', LUC_T = `${NGAY_T}T10:00:00`;
-    for (let i = 0; i < 60; i++) await db.run("INSERT INTO pos_nhat_ky_hoat_dong (luc, ai, vai_tro, loai, khach_sdt, chi_tiet) VALUES (?, 'ql', 'manager', 'sua_khach', '0903333001', 'tên')", [LUC_T]);
+    for (let i = 0; i < 60; i++) await thu(() => db.run("INSERT INTO pos_nhat_ky_hoat_dong (luc, ai, vai_tro, loai, khach_sdt, chi_tiet) VALUES (?, 'ql', 'manager', 'sua_khach', '0903333001', 'tên')", [LUC_T]));
     for (let i = 0; i < 40; i++) await db.run("INSERT INTO pos_nhat_ky_pin (phone, viec, nguoi, luc) VALUES ('0903333002', 'dat_quay', 'nv', ?)", [LUC_T]);
     for (let i = 0; i < 25; i++) await db.run("INSERT INTO pos_ngay_sinh_sua (phone, cu, moi, boi, luc) VALUES ('0903333003', NULL, '2000-01-01', 'nv', ?)", [LUC_T]);
     for (let i = 0; i < 5; i++) await db.run("INSERT INTO pos_nhat_ky_pin (phone, viec, nguoi, luc) VALUES ('0903333002', 'xoa', 'nv', ?)", [`${NGAY_T}T09:59:5${i}`]);
@@ -569,4 +570,5 @@ async function main() {
   process.exit(hong ? 1 : 0);
 }
 
-main().catch((e) => { console.error('BÀI SẬP:', e && e.stack || e); process.exit(2); });
+const errDau = console.error;   // main() tắt console.error cho log mong đợi của route — lời báo sập phải in được
+main().catch((e) => { errDau('BÀI SẬP:', e && e.stack || e); process.exit(2); });
