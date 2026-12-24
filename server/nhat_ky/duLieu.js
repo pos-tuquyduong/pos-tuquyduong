@@ -38,8 +38,12 @@ const NGUON = [
   { ma: 'hoan_vi', bang: 'pos_refund_requests r LEFT JOIN pos_orders o ON o.id = r.order_id',
     cot: 'r.id, r.customer_phone, r.refund_amount, r.status, r.processed_by, r.processed_at, r.rejection_reason, o.code, o.created_at AS ngay_don',
     luc: 'r.processed_at', id: 'r.id', ai: 'r.processed_by', sdt: 'r.customer_phone', maDon: 'o.code',
-    // hai lần MÁY tự từ chối (huỷ đơn — orders.js; hoàn có duyệt — hoan/duLieu.js): việc thật đã hiện ở dòng huỷ đơn / hoàn tiền
-    dk: "r.status = 'approved' OR (r.status = 'rejected' AND r.rejection_reason IS NOT 'Đơn đã huỷ' AND COALESCE(r.rejection_reason, '') NOT LIKE 'Đơn đã hoàn tiền có duyệt%')",
+    // hai lần MÁY tự từ chối (huỷ đơn — orders.js; hoàn có duyệt — hoan/duLieu.js) chạy CÙNG giao dịch việc thật (đã hiện ở dòng huỷ đơn / hoàn tiền):
+    // nhận theo chữ máy VÀ dấu cấu trúc (cùng người + cùng giờ) — người gõ tay đúng chữ máy vẫn hiện (lý do từ chối tay là chữ tự do, refunds.js)
+    dk: "r.status = 'approved' OR (r.status = 'rejected' AND NOT ("
+      + "(r.rejection_reason IS 'Đơn đã huỷ' AND o.status IS 'cancelled' AND o.cancelled_at IS r.processed_at AND o.cancelled_by IS r.processed_by)"
+      + " OR (COALESCE(r.rejection_reason, '') LIKE 'Đơn đã hoàn tiền có duyệt%'"
+      + " AND EXISTS (SELECT 1 FROM pos_hoan_tien h WHERE h.order_id = r.order_id AND h.luc = r.processed_at AND h.nguoi = r.processed_by))))",
     nhom: { hoan_tien: null }, ra: tinh.raHoanVi },
   { ma: 'huy_don', bang: 'pos_orders', cot: 'id, code, total, cancelled_by, cancelled_at, cancelled_reason, huy_ly_do_ma, created_at', luc: 'cancelled_at',
     ai: 'cancelled_by', sdt: 'customer_phone', maDon: 'code', timThem: ['customer_name'], dk: "status = 'cancelled'", nhom: { huy_don: null }, ra: tinh.raHuyDon },
@@ -87,8 +91,10 @@ function cauDoc(n, h, loc) {
 /** Bộ lọc từ query string → { loc } | { loi }. Không gửi ngày = HÔM NAY theo giờ máy chủ (getNow). */
 function docBoLoc(q = {}) {
   const chu = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, TOI_DA_TIM) : null);
-  const tu = NGAY.test(String(q.tu || '')) ? q.tu : getNow().slice(0, 10);
-  const den = NGAY.test(String(q.den || '')) ? q.den : tu;
+  const coTu = NGAY.test(String(q.tu || '')), coDen = NGAY.test(String(q.den || ''));
+  const tu = coTu ? q.tu : coDen ? q.den : getNow().slice(0, 10);   // chỉ chọn "đến" → một ngày đó
+  const den = coDen ? q.den : tu;
+  if (tu > den) return { loi: 'NGAY_SAI' };
   if (q.nhom && !NHOM_MA.has(q.nhom)) return { loi: 'NHOM_SAI' };
   const sau = q.sau ? tinh.docConTro(q.sau) : null;
   if (q.sau && !sau) return { loi: 'CON_TRO_SAI' };
@@ -101,8 +107,9 @@ async function docTrang(loc) {
     loc.sdtTheoTen = (await db.query(`SELECT phone FROM pos_customers WHERE name LIKE ? ESCAPE '\\' LIMIT ${TOI_DA_KHACH_THEO_TEN}`, [thoatLike(loc.tim)]))
       .map((r) => r.phone);
   }
+  const coNk = await coBang();
   const phan = await Promise.all(NGUON.map(async (n, h) => {
-    const c = cauDoc(n, h, loc);
+    const c = n.bang === BANG && !coNk ? null : cauDoc(n, h, loc);
     if (!c) return [];
     return (await db.query(c.sql, c.ts)).map((r) => ({ luc: String(r._luc), hang: h, id: Number(r._id), ai: n.ai ? r[n.ai.replace(/^\w+\./, '')] ?? null : null,
       nguon: n.ma, ...n.ra(r) }));
@@ -135,9 +142,17 @@ async function ganTen(trang) {
 }
 
 // ─── GHI ───
+/** Bảng nhật ký có chưa? Không bước nâng cấp nào hỏng → mọi bước đã chạy → có (không tốn câu đọc). Có bước hỏng (bộ chạy DỪNG ở bước đó —
+ *  nang_cap/chay.js, có thể trước bước tạo bảng) → hỏi sqlite_master; chưa có thì GHI bỏ qua, ĐỌC bỏ nguồn này: đăng nhập / sửa khách / màn
+ *  vẫn chạy (luật "quầy vẫn mở", database.js — khuôn gift-card.js). Gọi qua db.layNangCapHong() (không chép hàm ra) để luôn đọc trạng thái hiện tại. */
+async function coBang(csdl = db) {
+  if (!db.layNangCapHong()) return true;
+  return !!(await csdl.queryOne("SELECT 1 AS c FROM sqlite_master WHERE type = 'table' AND name = ?", [BANG]));
+}
 /** MỘT hàm ghi: gọi TRONG giao dịch của thao tác. `nguoi` = req.user (hoặc { username, role } lúc đăng nhập). */
 async function ghi(tx, nguoi, { loai, khach_sdt = null, chi_tiet = null }) {
   if (!tinh.LOAI[loai]) throw new Error(`Nhật ký hoạt động: loại lạ ${loai}`);
+  if (!(await coBang(tx))) return;
   await tx.run(`INSERT INTO ${BANG} (luc, ai, vai_tro, loai, khach_sdt, chi_tiet) VALUES (?, ?, ?, ?, ?, ?)`,
     [getNow(), nguoi?.username ?? null, nguoi?.role ?? null, loai, khach_sdt, chi_tiet]);
 }
