@@ -126,7 +126,7 @@ async function main() {
   const soB = await docSo(B);
   k('K2 sổ lượt pos_don_ct sang B đủ MỌI cột (chương trình, SĐT, kỳ, tiền miễn / giảm, tích điểm…) = A', soB.length === 1 && J(soB) === J(soA), `A ${J(soA)} · B ${J(soB)}`);
   const dongB = await docDong(B);
-  k('K3 dòng đơn giữ gia_ct + ct_phan: [Trà A 0 mien, Trà B 12.500 giam] = A', J(dongB) === J(dongA) && J(dongB.map((d) => [d.gia_ct, d.ct_phan])) === '[[0,"mien"],[12500,"giam"]]',
+  k('K3 dòng đơn giữ gia_ct + ct_phan: [Trà A 0 mien, Trà B 12.500 giam] = A', J(dongB) === J(dongA) && J(dongB.map?.((d) => [d.gia_ct, d.ct_phan])) === '[[0,"mien"],[12500,"giam"]]',
     `A ${J(dongA)} · B ${J(dongB)}`);
   const donB = await docDon(B);
   k('K4 đơn giữ số tiền: tạm tính 55.000, giảm 42.500 (giam_ct 42.500), khách trả 12.500, tiền hàng tính điểm 0', J(donB) === J(donA)
