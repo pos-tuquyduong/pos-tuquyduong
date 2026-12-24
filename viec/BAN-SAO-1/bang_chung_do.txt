@@ -7,13 +7,13 @@ Bài thử: cong_cu/thu_BANSAO1.js (bản ở HEAD của nhánh), chạy trên c
 
   BAN-SAO-1: 0 đạt · 1 hỏng            (thoát 1 — ĐỎ)
 
-(chạy lại 23.12 với bài thử sau vòng sửa 1 và sau vòng sửa 2 (782e05d4), và 24.12 bài sau vòng sửa 4 (d68c1209) trên cây mốc cổng d290823e = 3a60084c^ — vẫn đúng một dòng chặn, 0 đạt · 1 hỏng)
+(chạy lại 23.12 với bài thử sau vòng sửa 1 và sau vòng sửa 2 (782e05d4), và 24.12 bài sau vòng sửa 4 (d68c1209), và 25.12 bài sau sửa "không có trình duyệt" (53915e8d), trên cây mốc cổng d290823e = 3a60084c^ — vẫn đúng một dòng chặn, 0 đạt · 1 hỏng)
 
 Bằng chứng TỪNG CA (soát vòng 1 lỗi 5, soát vòng 2 lỗi 3 — dòng chặn trên che mọi ca; bản gốc tối thiểu đầu tiên `module.exports = {}` làm nhóm
 [T]/[S] sập ở hàm đầu). Cây GỐC TỐI THIỂU = gốc 3e08f8d + cong_cu/ban_sao/ đủ tệp, hàm GIẢ trả rỗng / trung tính: khoa.js chỉ chú thích;
 tong_duyet.js đủ 9 tên hàm (kiemBangChung, soVoi trả kq nguyên; demDo {}; tomTat ''; vietTrang không làm gì; docTuThu []; docKhop {buoc:[]};
 laDo false; thoat trả nguyên); quay.js soKhac / soMong trả {phep:0,hong:[]}; dung.js `{}`; chay.js `process.exit(0)`; tong_duyet.yml chỉ `name:`.
-Bài thử của HEAD (d68c1209, vòng sửa 4: một cách đọc khối YAML cho W1/W2, W3 danh sách trắng, thêm W1b, W3b). Đầu ra NGUYÊN VĂN (chỉ giữ dòng nhóm / ca / tổng):
+Bài thử của HEAD (53915e8d, 25.12: thêm K6d; lượt K6, A8, A9 chạy với thư mục trình duyệt Playwright RỖNG — máy cổng GitHub PR #265). Đầu ra NGUYÊN VĂN (chỉ giữ dòng nhóm / ca / tổng):
 
   $ node <cây gốc tối thiểu>/cong_cu/thu_BANSAO1.js
   [K] khoá chung cong_cu/ban_sao/khoa.js
@@ -32,6 +32,7 @@ Bài thử của HEAD (d68c1209, vòng sửa 4: một cách đọc khối YAML c
     ✗ K6a tiến trình chạy thân chay.js (dựng máy chủ, trình duyệt) có khoá — chay.js tự gọi lại qua --require khoa.js
     ✗ K6b tiến trình con (khớp tiền) có khoá — con() chạy qua --require khoa.js
     ✗ K6c --so-voi hợp lệ đi tới trang: ket_qua.json có co_moc, câu đầu trang nói "ĐỎ MỚI"
+    ✗ K6d (K5) không có trình duyệt Playwright: --chi khop không mở trình duyệt, chạy tới trang (thoát 0/1, không SẬP)
   [T] trang Tổng duyệt cong_cu/ban_sao/tong_duyet.js
     ✗ T1 kịch bản không ảnh → thêm bước ĐỎ "thiếu bằng chứng: không có ảnh"
     ✗ T1b kịch bản không phép so số → thêm bước ĐỎ "thiếu bằng chứng: không có số"
@@ -90,10 +91,10 @@ Bài thử của HEAD (d68c1209, vòng sửa 4: một cách đọc khối YAML c
     ✗ S7 soMong của bản sao: khoá ngoài bảng khop → dòng ✗ (khop bỏ qua im lặng)
     ✗ S8 soMong của bản sao: khoá trong bảng, khớp → không dòng ✗
     ✓ S9 trong cong_cu/ban_sao/ chỉ quay.js lấy soMong thẳng từ khop
-  BAN-SAO-1: 9 đạt · 56 hỏng
+  BAN-SAO-1: 9 đạt · 57 hỏng
   (thoát 1 — ĐỎ; mọi ca chạy tới phép kiểm của nó, không nhóm nào sập)
 
-  9 ca xanh trên gốc tối thiểu, hai loại (soát vòng 3 lỗi 6: câu cũ gọi cả W2b là ca "phải KHÔNG" — nói quá):
+  9 ca xanh trên gốc tối thiểu (K6d mới: ĐỎ — chay.js giả không ra trang), hai loại (soát vòng 3 lỗi 6: câu cũ gọi cả W2b là ca "phải KHÔNG" — nói quá):
   - 6 ca "phải KHÔNG" của code việc — ĐÚNG khi xanh: K4/K4b (kết nối nội bộ vẫn qua — K5), T1c (đủ bằng chứng thì KHÔNG thêm bước đỏ), A5 (không
     nhắc tệp bí mật / Turso), W3 (mẫu gốc chỉ `name:`, không có khoá), S9 (không tệp nào khác lấy soMong thẳng từ khop).
   - 3 ca TỰ THỬ PHÉP (W1b, W2b, W3b): chạy bộ biến thể sai / đúng qua chính phép W1 / W2 / W3 trong bài thử, không đọc code việc nên xanh ở
@@ -104,13 +105,16 @@ Bài thử của HEAD (d68c1209, vòng sửa 4: một cách đọc khối YAML c
 Cùng bài thử trên code đã làm (HEAD nhánh viec/BAN-SAO-1):
 
   $ node cong_cu/thu_BANSAO1.js
-  BAN-SAO-1: 65 đạt · 0 hỏng           (thoát 0 — XANH)
+  BAN-SAO-1: 66 đạt · 0 hỏng           (thoát 0 — XANH)
+  $ PLAYWRIGHT_BROWSERS_PATH=<thư mục rỗng> node cong_cu/thu_BANSAO1.js     (như máy cổng GitHub — không có trình duyệt)
+  BAN-SAO-1: 66 đạt · 0 hỏng           (thoát 0 — XANH; trước khi sửa: 61 đạt · 4 hỏng ở K6b, K6c, A8, A9 — chat tái hiện 25.12)
+  Ca K6d đỏ trên lỗi cũ: đột biến BV-MO-TRINH-DUYET-NGAY (mở trình duyệt ngay đầu chay(), như trước 53915e8d) → ✗ K6d — 7/7 đột biến chay.js BẮT.
 
-Nhóm ca: [K] khoá mạng K1–K5 · [K6] khoá trong lệnh chạy thật K6a–K6c · [T] trang Tổng duyệt T1–T9d · [A] an toàn lệnh chạy A1–A9 ·
+Nhóm ca: [K] khoá mạng K1–K5 · [K6] khoá trong lệnh chạy thật K6a–K6d · [T] trang Tổng duyệt T1–T9d · [A] an toàn lệnh chạy A1–A9 ·
 [W] mẫu nút GitHub W1–W6 + W1b, W2b, W3b · [D] export taoBo D1–D2 · [S] soKhac / soMong S1–S9.
 Ca đỏ từng phần (mỗi vế khoá / khung) chứng bằng đột biến BAI trong viec/BAN-SAO-1/dot_bien.py (bảng ở trang_thai.md).
 
-SỐ CA cong_cu/thu_BANSAO1.js: 65
+SỐ CA cong_cu/thu_BANSAO1.js: 66
 
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 cong_cu/thu_KHOPTIEN1.js — KHÔNG phải bài của việc này: vào nhánh qua lần chat ghép main (3a345d46 ghép bc43ad4f, việc KHOP-TIEN-1 đã gộp
