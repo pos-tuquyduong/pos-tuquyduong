@@ -240,20 +240,21 @@ BÀI HỌC:
 - Nghi ngờ "dòng phụ bị chuông che ở 390 px": TieuDeMan dùng chung (ngoài việc này) — Phát hiện.
 - Nghi ngờ "nạp lười routes/wallets": giữ (khuôn nhatKyCaiDat đã có; `trongGiaoDich` chỉ có ở đó — LUAT §2 một quy tắc một hàm).
 
-## Đột biến — chỗ vá → đột biến → ca bắt (python3 viec/NHAT-KY-1/dot_bien.py · 60/60 BẮT · ĐỐI CHỨNG 94 · 0, HEAD e051dbea)
+## Đột biến — chỗ vá → đột biến → ca bắt (python3 viec/NHAT-KY-1/dot_bien.py · 68/68 BẮT · ĐỐI CHỨNG 99 · 0, HEAD 4c8954bb — chạy cả bộ sau vòng sửa 3)
 | Chỗ vá | Đột biến → ca bắt |
 |---|---|
 | Cổng chỉ chủ quán, chỉ GET (duong.js) | BV-CONG → Q2 · VS-CONG-QUYEN-THEM → Q3 · VS-CONG-O-QUYEN → Q2 · VS-CUA-XOA → Q6 |
 | Trang + con trỏ + sắp xếp (duLieu/tinh) | BV-LIMIT → T3 · VS-CON-TRO-CUNG-ID / VS-CON-TRO-HANG / VS-SAP-XEP-HANG → T1 · BV-TRANG-DAU-NGUOI → T14 |
 | Ngày (docBoLoc) | BV-NGAY-MAC-DINH → T4 · VS-NGAY-CHI-DEN → T15 · BV-NGAY-SAI → T16 |
-| Lọc nhóm / ô tìm | BV-NHOM-SAI → T13 · VS-TIM-KHONG-THOAT → T11b · BV-TIM-TEN-KHACH → T9 · BV-TIM-MA-DON → T7 |
-| Nguồn sổ (13 câu) | BV-NGUON-S3-QUAY, VS-MA-APP → S3 · VS-S7-MAY-TU-CHOI, VS-S7-HUY-CHI-THEO-CHU, VS-S7-HOAN-CHI-THEO-CHU → S7b · VS-S9-CONG-TIEN-VE → S9 · VS-S10-HET-HIEU-LUC, VS-S10-HAI-DONG → S10 · BV-GOM-KHONG-CHEP → S13 |
+| Lọc nhóm / ô tìm | BV-NHOM-SAI → T13 · BV-TIM-TEN-NHAN-VIEN → T17 · VS-TIM-KHONG-THOAT → T11b · BV-TIM-TEN-KHACH → T9 · BV-TIM-MA-DON → T7 |
+| Nguồn sổ (13 câu) | BV-NGUON-S3-QUAY, VS-MA-APP → S3 · VS-S7-MAY-TU-CHOI, VS-S7-HUY-CHI-THEO-CHU, VS-S7-HOAN-CHI-THEO-CHU → S7b · VS-S7-HUY-BO-GIO, VS-S7-HUY-BO-NGUOI, VS-S7-HOAN-BO-GIO, VS-S7-HOAN-BO-NGUOI → S7c · VS-S9-CONG-TIEN-VE → S9 · VS-S10-HET-HIEU-LUC, VS-S10-HAI-DONG → S10 · BV-GOM-KHONG-CHEP → S13 |
+| Người làm để trống | VS-NGUOI-TRONG-LA-KHACH → S15 |
 | Che chi tiết | BV-CHE-KHOA, VS-KHOA-TK-CHU-THO → S1b · BV-CHE-PHAN → S14 · VS-TEN-O-GIA-TRI → D1 |
 | Ghi ở 9 cửa sửa khách | BV-GHI-PUT-KHACH → D1 · BV-GHI-CK-KHACH → D2 · BV-GHI-NGUOI-NHAN → D3 · VS-GHI-NGUOI-NHAN-TRUNG → D3c · BV-GHI-DIA-CHI-CU, BV-SAU-KHI-SO-DIA-CHI → D4 · VS-SAU-KHI-KHI-GIU → D4c · BV-GHI-CK-V2 → D5 · BV-GHI-HO-SO, BV-GHI-HO-SO-HOA-DON, BV-CSDL-HOA-DON → D6 · BV-GHI-THEM-DIA-CHI → D7 · BV-GHI-SUA-DIA-CHI → D8 · BV-GHI-DANG-KY → D9 · VS-GHI-KHONG-DOI → D2b |
 | Ghi đăng nhập | BV-GHI-DANG-NHAP → D11 · VS-GHI-DANG-NHAP-SAI → D12 |
 | Nâng cấp hỏng / cùng giao dịch | BV-NANG-CAP-HONG-GHI, BV-NANG-CAP-HONG-DOC → N2 · VS-NANG-CAP-HONG-BO-HET → N3 · VS-GHI-NUOT-LOI → N1 |
 | Sao lưu / ẩn danh / dọn thử | BV-CHI-CHU-XEM → K4 · BV-KHONG-KHOI-PHUC → K5 · BV-AN-DANH → K7 · BV-DON-THU → K6 |
-| Màn / menu / đường | BV-MENU-CHI-CHU → M1 · BV-DUONG-CAN-QUYEN → M2 · VS-MAN-FETCH → M3 · VS-MAN-GUI-NGAY, VS-DUONG-DON-BO-NGAY → M4 · BV-XEM-THEM-HET-TRANG → M5 |
+| Màn / menu / đường | BV-MENU-CHI-CHU → M1 · BV-DUONG-CAN-QUYEN → M2 · VS-MAN-FETCH → M3 · VS-MAN-GUI-NGAY, VS-DUONG-DON-BO-NGAY → M4 · BV-XEM-THEM-HET-TRANG → M5 · VS-MAN-LOI-GIU-CU → M6 · VS-MAN-LUOT-CU-DE → M7 |
 Lượt đầu sau soát vòng 1: 56/60 — 4 SỐNG (VS-TIM-KHONG-THOAT, BV-NGUON-S3-QUAY, VS-MA-APP, VS-SAU-KHI-KHI-GIU) = lỗ của bài (K3) → siết S3 (thêm mã App tự gửi,
 soi giá trị băm), thêm D4c, T11b → 60/60. Không có trong bộ, có lý do: BV-NGUON-S8 (tương đương), VS-GHI-TRUOC-KIEM (= VS-GHI-DANG-NHAP-SAI), BV-NGUON-S9 (= VS-S9-CONG-TIEN-VE).
 
