@@ -193,6 +193,25 @@ BÀI HỌC:
 - Lần chạy đột biến của mình để lại `viec/TIEN-THUA-2/__pycache__/dot_bien.cpython-313.pyc` (07:13 UTC). File này nằm trong `.gitignore`, `git status` sạch; người gác chặn mình xoá — phiên chính xoá giúp nếu muốn.
 - Không dùng bộ nhớ (memory) — không có ghi chú nào liên quan.
 
+## Vòng sửa 2 — từng lỗi người soát vòng 2 nêu
+1. (NẶNG) `BanHangMoi.jsx` nhánh PIN sai / chưa có PIN: `hoiPinMoi(h, { cach, khachDua, giuTienThoi, … })` — giữ cờ. Ca **A10** (soi mọi lời gọi
+   `hoiPinMoi` ở BanHangMoi: ≥ 5 chỗ, chỗ nào cũng truyền `giuTienThoi` hoặc chép nguyên trạng thái `{ ...h, … }` / `{ ...hoiPin, … }`) · đột biến
+   **VS-PIN-CO** (đưa đúng lỗi cũ trở lại ở nhánh PIN sai) BẮT. Giới hạn: JSX không nạp được trong node → soi chữ, không chạy được luồng bấm thật (CHƯA KIỂM).
+2. (NẶNG) Ca **T13g** huỷ đơn khách lẻ đã nhận qua mã → tiền mặt trả 60.000 (không gồm X), ví người nhận giữ 40.000, trạng thái da_nhan · đột biến
+   **VS-HUY-DA-NHAN** (bỏ 'da_nhan' ở `tienDaTra.js` ttVaoVi) BẮT. Code không đổi.
+3. Ca **T10d** gift card có cờ qua phiên quầy → 400 TIEN_THOI_KHONG_AP, không đơn mới · đột biến **BV-KHONG-AP-NOI** (chỗ nối orders.js) BẮT.
+4. `kiem_tra_truoc_khi_giao.js`: THÊM phép "kh/nhap-ma-bill: tiền trả lại chỉ cộng khi UPDATE … tien_thoi_trang_thai = 'cho' (đơn completed) đổi đúng
+   1 dòng" (cùng khuôn phép tiền thừa làm tròn ngay trên). Không sửa / nới phép nào khác.
+5. `donThu.js` tienMatTheoNgay: vẫn CHƯA KIỂM (chặn xoá đơn thử khi két đổi — đường xoá dữ liệu thử, không có ca dựng sẵn); ghi ở CHƯA KIỂM.
+6. `doiSoat.js` chú thích dòng "đã đóng" sửa đúng: mã thôi nhận; huỷ trả khách cả X, đơn thử thu hồi, hoàn có duyệt chỉ hoàn số nhân viên chọn — phần X
+   không hoàn Ở LẠI KÉT. Đối soát quầy ghi "(mã thôi nhận — tiền đi theo dòng huỷ / hoàn tiền)". Tách riêng "quán giữ sau hoàn" → Phát hiện.
+7. Ca **T17b** màn Cảm ơn đơn bấm nút 42.501 (phiên tròn 43.000): số đã nhận 42.501 · đột biến **VS-CAM-ON-SO** BẮT. `hoaDon.js:99` ô mã in lại sau khi
+   đã nhận: chỉ hiển thị, cổng nhận tiền chặn đúng (T6, T13b) → không thêm ca, ghi Phát hiện.
+- Kết quả: `thu_TIENTHUA2` **61 đạt · 0 hỏng**; trên gốc **10 đạt · 51 hỏng** (SỐ CA 61 cả hai); đột biến **39/39 BẮT** (đối chứng 61 xanh).
+- NGHI NGỜ vòng 2 — xử lý: dung sai ±1đ (POST /orders thẳng, đường phiên không bị) → Phát hiện; bản mẫu `ban_mau_pos/` chưa có nút (ngoài Phạm vi) →
+  Phát hiện; tờ dự phòng BanHangMoi thiếu dòng khách để lại → Phát hiện (máy không tự tính tiền ở quầy); ba vị từ đọc trần → Phát hiện (đề xuất
+  GET /settings trả số đã chuẩn hoá); vế OR phòng thủ ở `tt_dong` / `status='completed'` → giữ (phòng thủ, không đường nào tới hôm nay).
+
 ## Câu hỏi
 - **C1 — `cong_cu/khop/bang_noi.js` (ngoài Phạm vi, người gác chặn sửa):** `thu_KHOPTIEN1.js` / `thu_KHOPTIEN2.js` đỏ "Trường chưa xếp" cho 3 cột mới. Luật
   6.7 cho thêm đúng dòng danh sách, nhưng người gác chặn file ngoài Phạm vi → cần chủ quán / chat thêm file vào Phạm vi (hoặc chat tự thêm khi gộp).
@@ -216,6 +235,17 @@ BÀI HỌC:
 - `duyệt hoàn cũ` (`refunds.js`) và `đổi cách trả` (`don-mo-rong.js`) không đi qua đơn bấm nút (đọc code: chỉ đơn số dư / chỉ CK → TM) — không thêm ca.
 - Commit `95c6c213` ghi "29 đột biến" — thật ra 28 lúc đó (nay 35). Không sửa lịch sử.
 - Người gác chặn mọi công cụ memory (CC-LA) — phiên không đọc / ghi được bộ nhớ.
+- (soát v2) Bản mẫu `ban_mau_pos/` (ngoài Phạm vi, bản vẽ đã chốt) chưa có nút "Không đủ tiền trả lại" — chủ quán đã duyệt nút (Q7); chat cập nhật bản
+  mẫu `DAC_TA.md` ("Thu tiền mặt = 2 chạm" + nút phụ 2 chạm) ở việc sau.
+- (soát v2) `BanHangMoi.jsx` tờ dự phòng (khi đọc lại đơn hỏng) không có dòng "khách để lại" — màn kết thúc thiếu dòng đó trong lúc mạng hỏng; quầy
+  không tự tính tiền nên không thêm; hoá đơn tải lại bằng id vẫn đúng.
+- (soát v2) Trần ở quầy đọc `Number(caiDatHoaDon.tien_thoi_tran) || 0`, máy chủ dùng `chuanTran` + mặc định: dòng Cài đặt mất / hỏng thì nút mờ trong
+  khi máy chủ vẫn nhận 50.000 (bước `104` seed nên hôm nay không xảy ra). Gọn hơn: GET /settings trả sẵn số đã chuẩn hoá — việc sau.
+- (soát v2) Sau hoàn có duyệt một phần, phần X không hoàn ở lại két nhưng Đối soát gộp vào dòng "đã đóng" — chủ quán muốn thấy riêng "quán giữ" thì mở việc.
+- (soát v2) POST /orders thẳng (không qua phiên) có dung sai |tổng tiền − tổng đơn| ≤ 1đ có sẵn → X có thể dư 1đ; quầy luôn đi phiên (máy chủ tính
+  `con_lai`) nên không gặp.
+- (soát v2) In lại bill sau khi đã nhận / hết hạn: `hoaDon.js` ô mã chỉ in khi còn 'cho' + còn hạn — đúng; dòng `tien_thoi` trên tờ in lại vẫn ghi như
+  lần đầu (chỉ chữ, cổng nhận tiền chặn đúng).
 
 ## Bài thử cũ sửa
 - (không) — `thu_TANGTAY1.js` N5d là bài sửa thường (luật 6.8: đỏ trên gốc PHIEN_BAN 66, xanh trên v67), ghi ở `bang_chung_do.txt`.
