@@ -567,7 +567,7 @@ async function main() {
     const hongGoc = db.layNangCapHong;
     const tenK = async () => (await mot('SELECT name FROM pos_customers WHERE id = ?', [idK])).name;
     const than = (ten) => ({ name: ten, notes: '', parent_phone: null, relationship: null, requested_product: null, requested_cycles: null });
-    await db.run('ALTER TABLE pos_nhat_ky_hoat_dong RENAME TO _nk_tam_n');
+    const daDoiTen = !(await thu(() => db.run('ALTER TABLE pos_nhat_ky_hoat_dong RENAME TO _nk_tam_n')))?.loi;   // gốc chưa có bảng → các ca N đỏ, bài không sập
     try {
       const t0 = await tenK();
       const rA = await goi('PUT', `/api/pos/customers/${idK}`, await ve(id.chu), than('Tên Không Được Lưu'));
@@ -581,7 +581,7 @@ async function main() {
         rL.status === 200 && rS.status === 200 && (await tenK()) === 'Tên Khi Nâng Cấp Hỏng' && rM.status === 200 && (rM.j.data || []).length > 0,
         [tt(rL), tt(rS), tt(rM), await tenK()]);
     } finally {
-      await db.run('ALTER TABLE _nk_tam_n RENAME TO pos_nhat_ky_hoat_dong');
+      if (daDoiTen) await db.run('ALTER TABLE _nk_tam_n RENAME TO pos_nhat_ky_hoat_dong');
     }
     const n0 = await dongNk();
     const rL2 = await goi('POST', '/api/pos/auth/login', null, { username: 'nv', password: 'nv_mk' });
