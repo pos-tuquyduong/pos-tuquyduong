@@ -483,7 +483,7 @@ async function main() {
     const giam = [...(p1.j.data || []), ...(p2.j.data || []), ...(p3.j.data || [])].every((d, i, a) => i === 0 || a[i - 1].luc >= d.luc);
     ca('T2 thứ tự mới trước xuyên trang (giờ không tăng)', giam);
     const cauMan = dem.cau.filter((c) => !/^SELECT \* FROM pos_users WHERE id = \?$/.test(c.sql.trim()));   // bỏ câu của middleware xác thực (không thuộc màn)
-    const nguonDoc = cauMan.filter((c) => /pos_nhat_ky|pos_kh_ma|pos_xoa_tai|pos_sync_logs|pos_hoan_tien|pos_refund|pos_orders|pos_balance|pos_yeu_cau|pos_ngay_sinh/.test(c.sql));
+    const nguonDoc = cauMan.filter((c) => /AS _luc, /.test(c.sql));
     ca('T3 mỗi lần mở trang: MỌI câu đọc của màn có LIMIT, câu đọc sổ nguồn ≤ 51 dòng, đủ 13 sổ (13 câu)', cauMan.length > 13 && cauMan.every((c) => /\bLIMIT \d+\b/.test(c.sql))
       && nguonDoc.length === 13 && nguonDoc.every((c) => c.n <= 51 && /LIMIT 51\b/.test(c.sql)), dem.cau.map((c) => `${c.n}:${c.sql.slice(0, 50)}`));
     console.log(`    (đo: một trang 13 sổ = ${ms} ms trên kho tạm)`);
