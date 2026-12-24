@@ -28,6 +28,7 @@ import KhoaSaoLuuPos from './CaiDat/KhoaSaoLuuPos';   // SAOLUU-DEM-1: khoá sao
 import MauVoucher from './CaiDat/MauVoucher';   // VOUCHER-2: mẫu voucher + số voucher tối đa mỗi đơn
 import GioiThieu from './CaiDat/GioiThieu';   // GIOI-THIEU-1: giới thiệu bạn bè qua App (chỉ chủ quán sửa)
 import QuaChaoMung from './CaiDat/QuaChaoMung';   // VI-QUA-1: quà chào mừng trong ví (chỉ chủ quán sửa)
+import GioiHanMaQuay from '../components/GioiHanMaQuay';   // OTP-QUAY-2: giới hạn cấp mã đăng nhập App ở quầy (chỉ chủ quán)
 import CoLy from './CaiDat/CoLy';   // CO-LY-1
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
 import HoiPin from '../components/HoiPin';   // KHOIPHUC-1: hỏi PIN chủ quán lúc khôi phục sổ tiền
@@ -860,6 +861,7 @@ export default function Settings() {
 
         <div className="card">
           {!loading && tab === 'appKh' && hasPermission('qt_xoa_tk_khach') && <CongTacXoaTK />}   {/* XOA-TK-1: công tắc xoá tài khoản — đứng trên thẻ App khách hàng */}
+          {!loading && tab === 'appKh' && toi?.role === 'owner' && <GioiHanMaQuay />}   {/* OTP-QUAY-2: chỉ chủ quán (máy chủ cũng khoá) */}
           {loading ? <div className="loading">Đang tải...</div> : !tab ? <div style={{ color: 'var(--phu)' }}>Bạn chưa được giao việc nào ở đây.</div> : tab === 'packages' ? (
             /* TAB GÓI SẢN PHẨM */
             <>
