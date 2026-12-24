@@ -156,7 +156,12 @@ async function main() {
     if (!r.j.order) throw new Error(`đơn quầy không tạo được: HTTP ${r.status} ${r.tho.slice(0, 200)}`);
     return r.j.order;
   };
-  const chiTiet = async (kh, ma) => (await goi('GET', `/kh/don/${ma}`, undefined, kh.tk));
+  const mauCT = [];   // mọi câu trả lời /don/:ma 200 của bài — mục [B] đưa qua bảng xếp lá (bang_noi.js)
+  const chiTiet = async (kh, ma) => {
+    const r = await goi('GET', `/kh/don/${ma}`, undefined, kh.tk);
+    if (r.status === 200 && r.j?.don) mauCT.push(r.j);
+    return r;
+  };
   const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.stack || e.message); } };
   let soYc = 9000;
   const hoanNgoai = (oid, soTien, cach = 'tien_mat') => db.run(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, so_tien, cach, nguoi, luc) VALUES (?, ?, ?, ?, 'thu', ?)`,
@@ -409,6 +414,32 @@ async function main() {
       typeof H.cheSdt === 'function' && H.cheSdt('0961234555') === '096****555' && H.cheSdt('12345') === '****345'
       && !/require\(['"]\.\.\/routes\/thanh-toan/.test(nguon('utils/donApp.js')) && !/const cheSdt\s*=/.test(nguon('routes/thanh-toan.js')),
       `helpers.cheSdt ${typeof H.cheSdt}`);
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[B] bảng xếp lá của thu_KHOPTIEN2 (cong_cu/khop/bang_noi.js) — trường mới đã xếp, trường cũ không rơi mất (Q6)');
+  await chay('B', async () => {
+    const DST = require(path.join(GOC, 'cong_cu', 'khop', 'danh_sach_trang.js'));
+    const T = (noi) => DST.NOI[noi].truong;
+    const ct = T('chi tiết đơn App'), ds = T('danh sách đơn App'), bill = T('bill trong App');
+    const canCT = ['don.giao.nguoi_nhan', 'don.giao.sdt_nhan_che', 'don.da_tra_sau_hoan', 'don.hoan_ngoai[].so_tien', 'don.hoan_ngoai[].cach', 'don.hoan_ngoai[].luc'];
+    const canDS = ['data[don].giao.nguoi_nhan', 'data[don].giao.sdt_nhan_che', 'data[don].hoan_ngoai[].so_tien', 'data[don].hoan_ngoai[].cach', 'data[don].hoan_ngoai[].luc'];
+    const canBill = ['don.hoa_don[loai=diem_thu_hoi].phai', 'don.hoa_don[loai=mon].nhan_uu_dai'];
+    const thieu = [...canCT.filter((d) => !(d in ct)), ...canDS.filter((d) => !(d in ds)), ...canBill.filter((d) => !(d in bill))];
+    k('B1 bảng có luật cho 5 lá mới (giao.nguoi_nhan, giao.sdt_nhan_che, da_tra_sau_hoan, diem_thu_hoi, nhan_uu_dai) VÀ còn đủ 3 lá cũ hoan_ngoai[].so_tien/.cach/.luc',
+      thieu.length === 0, `thiếu: ${thieu.join(', ')}`);
+    // câu trả lời THẬT của bài đi qua bộ quét: không lá nào "Trường chưa xếp" (lỗi chờ đợt 2c của hoan_ngoai[].so_tien là của bộ khung, không xét ở đây)
+    const chuaXep = (noi, tho, ngu) => DST.quet(noi, tho, ngu).hong.filter((h) => h.startsWith('Trường chưa xếp'));
+    const coLa = (f) => mauCT.some(f);
+    const phu = { hoan_ngoai_cach: coLa((j) => (j.don.hoan_ngoai || []).some((h) => h.cach)), nguoi_nhan: coLa((j) => j.don.giao?.nguoi_nhan),
+      diem_thu_hoi: coLa((j) => (j.don.hoa_don || []).some((d) => d.loai === 'diem_thu_hoi')), nhan: coLa((j) => (j.don.hoa_don || []).some((d) => d.nhan_uu_dai)) };
+    const loiCT = mauCT.flatMap((j) => [...chuaXep('chi tiết đơn App', j), ...chuaXep('bill trong App', j)]);
+    const g = coPhieu.o.giao;
+    const dsA = await goi('GET', '/kh/don', undefined, g.kh.tk);
+    const loiDS = (dsA.j?.data || []).flatMap((d) => chuaXep('danh sách đơn App', dsA.j, { ma: d.ma, id: d.ma }));
+    k(`B2 ${mauCT.length} câu trả lời /don/:ma thật (có hoan_ngoai[].cach, giao.nguoi_nhan, dòng diem_thu_hoi, nhan_uu_dai) + /don của khách A qua bộ quét: 0 "Trường chưa xếp"`,
+      mauCT.length >= 5 && Object.values(phu).every(Boolean) && dsA.status === 200 && loiCT.length === 0 && loiDS.length === 0,
+      `phủ ${J(phu)} · ${[...new Set([...loiCT, ...loiDS])].slice(0, 4).join(' | ')}`);
   });
 
   logGoc(`\nSỐ CA: ${soCa}`);
