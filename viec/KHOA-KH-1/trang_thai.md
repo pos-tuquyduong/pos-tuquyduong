@@ -463,3 +463,96 @@ BÀI HỌC:
 Không dùng gì từ bộ nhớ (bộ nhớ trống). Không sửa file nào trong kho.
 
 Xử lý: chỉ còn lỗi NHẸ → vòng sửa 4 trong phiếu (LUAT §6.5), đúng 4 lỗi: (1) chup.js chụp riêng khối Tài khoản cho form khoá / xoá (không đổi cỡ khung, ẩn thanh dưới, kiểm ô XOA / PIN còn hiện + chiều cao khối) — ảnh 2_ và 3_ chụp lại, đã xem đủ số sẽ mất / lý do / gõ XOA / PIN ở cả 390 và 1024 (commit 4eaeceb, 551d22a + ảnh). (2) thêm mục ## Kết quả (bài thử, bằng chứng đỏ, đột biến, --day-du, cổng). (3) orders.js:35 chú thích thêm xetMotVoucher. (4) đổi tên trùng: khoa_khach/duLieu dangKhoa / dangKhoaSdt → khoaTaiKhoan / khoaTaiKhoanSdt (nd/duLieu.js đã có dangKhoa khác nghĩa), duong.js docKhach cục bộ → layKhachTheoMa (utils/docKhach.js) — grep tên mới = 0 trước khi đổi; bài thử + neo đột biến đổi theo (commit e522120). NGHI NGỜ của vòng 3 (khe đua, thời gian xin-ma, truocKhiXoa nằm trong route, ca khách khác / App dùng voucher, hợp đồng POST /don 400) không thuộc 4 lỗi → giữ CHƯA KIỂM / Phát hiện, không sửa thêm.
+
+SOÁT BẢO MẬT: ĐẠT
+(Soát bảo mật chạy trên HEAD afeea49-trước; sau đó code chỉ đổi: tên hàm `dangKhoa` → `khoaTaiKhoan` / `docKhach` cục bộ → `layKhachTheoMa`, chú thích
+orders.js, ngày hiển thị `ngayHet` bằng `congNgay` — không đổi phân quyền, PIN, dữ liệu trả ra, câu SQL.)
+
+SOÁT LẦN CUỐI: chat soát thay (vòng 3 chỉ còn lỗi NHẸ → vòng sửa 4 trong phiếu, LUAT §6.5 — không gọi agent soát nữa)
+
+## Kết quả
+- Bài thử `node cong_cu/thu_KHOAKH1.js`: **99 đạt · 0 hỏng** (chạy lại trên HEAD 8416dcb — lần chạy cuối của chay_tren_goc.py, phần "Đã vá").
+- Bằng chứng đỏ (`bang_chung_do.txt`, bài HEAD chạy trên gốc 1b681e8): KHOAKH1 gốc 21 đạt · 69 hỏng → vá 99/99; năm bài cũ khoá PHIEN_BAN (TANGTAY1 57,
+  LOINHO1 46, GIOVANG1 67, DIEMHESO2 43, DIEMHESO3 93) — mỗi bài đỏ đúng MỘT dòng `PHIEN_BAN 67` trên gốc, xanh trên HEAD. Đủ 6 dòng `SỐ CA`.
+  (Vòng 4 chỉ đổi tên hàm + chú thích, bài thử chỉ đổi một chú thích — số ca không đổi.)
+- Sau vòng 4, bộ kiểm chung lộ 5 bài cũ đỏ (mục Sự cố): GIOVN1 → sửa màn (`congNgay`); QUYENRA1 (6 → 7 dòng chỉ-chủ-quán) và NDAPI1 (37 → 38 dòng index.js
+  thêm) → sửa đúng dòng đếm (LUAT §6.7), đều có trong `bang_chung_do.txt` (8 bài, đủ 8 dòng `SỐ CA`): QUYENRA1 gốc đỏ đúng T1g + V1d (thiếu dòng khoá khách).
+  NDAPI1 trên bản gốc tạm đỏ 6 dòng nhưng NHIỄU (thư mục tạm không phải kho git → `cũ 0`; thiếu tài liệu nd / bộ kiểm) — dòng A2 đỏ không vì số 38; bằng chứng
+  thay thế: bài gốc khoá `=== 37` và xanh trên 1b681e8 (bộ kiểm chung của main), việc chỉ thêm đúng 1 dòng (`git diff 1b681e8 HEAD -- server/index.js` = 1
+  dòng `+`) → bài mới `=== 38` đỏ trên gốc. BH2 + SAOLUUDEM1 đỏ vì kho nông → unshallow → xanh, không sửa.
+- Đột biến `python3 viec/KHOA-KH-1/dot_bien.py` (chạy lại trên HEAD 7e5d8115 — code cuối): ĐỐI CHỨNG xanh 99/99 · **49/49 bị BẮT** · 0 SỐNG · 0 LẠC.
+- Hợp đồng `node cong_cu/thu_HOPDONG_KH.js`: 225 đạt · 0 hỏng. Bài cũ chạy riêng: XOATK1 111/111, TANGTAY1 57/57, LOINHO1 46/46, GIOVANG1 67/67,
+  DIEMHESO2 43/43, DIEMHESO3 93/93.
+- Bộ kiểm chung `node kiem_tra_truoc_khi_giao.js --day-du` (HEAD 8416dcbc, code cuối): **PASS 256 · FAIL 0 · CẢNH BÁO 3** — 3 cảnh báo có từ trước, không thuộc file việc này (packages.js:201 GET ghi; 6 chú thích số dòng cứng ở kho/tinh.js, thu_P20, thu_P26c, thu_THONGBAOKM2; thu_gia_lap.js 96 s / hạn 120 s — báo chủ quán, KHÔNG nới). `dist` khớp `src`.
+- Ảnh: 10 ảnh `viec/KHOA-KH-1/anh/` (đã xem từng ảnh — mục `## Ảnh để chủ quán chốt`).
+
+## Bài học
+Sự cố gom từ việc này: soát vòng 1 (màn gửi sai tên trường còn chưa commit; voucher chia sẻ; thiếu ca Đối soát / khoá quản lý; bảng chưa có), vòng 2 (phiếu quà
+hiện vật; một mã lỗi cho hai nghĩa; hồ sơ ghi "xem Kết quả" khi chưa có), vòng 3 (ảnh form xoá 1024 không có form; tên trùng; chú thích thiếu), bộ kiểm chung
+đỏ 5 bài cũ khoá đúng PHIEN_BAN; người gác chặn: B-BIMAT-CHU (chạy bài chưa commit có chữ bí mật — phải commit trước), B-PHANTICH (lệnh gộp nhiều bước / `$'…'`),
+B-CD-VITRI, B-MANOI (heredoc nhắc file được bảo vệ), CC-LA (công cụ nhớ).
+
+- **KHOÁ 1 (đã làm, trong Phạm vi):** `chup.js` tự kiểm nội dung ảnh — chụp đúng khối, chụp xong kiểm ô XOA / PIN còn hiện và khối đủ cao; ảnh sai thì sập, không
+  lọt vào hồ sơ (vòng 3: `waitFor` qua mà ảnh 1024 không có form).
+- **KHOÁ 2 (đề xuất, ngoài Phạm vi — `tu_chay/` / `kiem_tra_truoc_khi_giao.js` nhóm hồ sơ):** cổng A11/A16 chạy bài của việc trên ĐÚNG cây sẽ commit
+  (stash phần chưa commit) — "92 xanh" từng đo trên cây bẩn, HEAD thì đỏ L8. Ca đỏ: commit màn gửi `den`, sửa `den_ngay` để ngoài commit → cổng phải ĐỎ.
+- **KHOÁ 3 (đề xuất, ngoài Phạm vi):** phép kiểm `trang_thai.md`: mọi "xem `## X`" phải có `^## X` trong file (vòng 2 bắt "xem Kết quả" khi chưa có mục).
+- **NGUYÊN TẮC 1 (đề xuất cho `KHUON_LOI.md` K4):** chốt "giữ nguyên / không trừ giá trị của tài khoản A" → liệt kê theo BẢNG giá trị mà
+  `xoaTaiKhoan.boGiaTri` bỏ (ví, điểm, voucher, phiếu quà hiện vật, gói, hạng) và rà mọi đường tiêu từng bảng theo CHỦ của giá trị, không chỉ theo khách
+  của đơn. Đã gây: voucher chia sẻ (vòng 1) rồi phiếu quà (vòng 2) — mỗi vòng bắt một bảng vì rà theo route.
+- **NGUYÊN TẮC 2 (đề xuất cho `KHUON_LOI.md` K6 / CLAUDE.md §5.3):** bảng của bước nâng cấp mới mà đọc trên đường nóng (middleware App, danh sách khách, cửa
+  tạo đơn) phải chịu được bảng chưa có — chuỗi nâng cấp dừng giữa chừng là trạng thái hợp lệ (`nang_cap/chay.js`). Đã gây: vòng 1 NGHI NGỜ, khoá bằng N20.
+- **NGUYÊN TẮC 3 (đề xuất cho `KHUON_LOI.md` K4 / LUAT §2):** một mã lỗi đã mang nghĩa "tài khoản CỦA BẠN bị khoá" (App đăng xuất) không dùng lại cho
+  tình huống khác nghĩa; sửa hợp đồng thì grep cả thư gửi App tìm câu cùng nghĩa. Đã gây: `TK_BI_KHOA` trong `voucher_loi[]` (vòng 2) → `VOUCHER_TK_KHOA`.
+- **NGUYÊN TẮC 4 (đã có — CHECKLIST mục G "tên mới grep = 0"):** không thêm luật; ghi ví dụ thật: `dangKhoa` trùng `nd/duLieu.js` (vòng 3).
+- **BỎ 1:** đổi PHIEN_BAN làm 5 bài cũ khoá đúng số đỏ — đúng luật §6.8 (sửa đúng dòng, đỏ trên gốc); chỉ là việc phải nhớ khi tăng hợp đồng, bộ kiểm
+  chung đã bắt.
+- **BỎ 2:** bộ kiểm chung chạy ~30 phút; hai lần phải dừng vì code đổi giữa chừng — chạy bộ chung SAU khi hết vòng sửa (một lần).
+
+## Báo cáo 7 mục
+```
+VIỆC:        KHOA-KH-1 — chủ quán khoá / đình chỉ / mở / xoá tài khoản khách
+ĐÃ SỬA:      server/nang_cap/104_khoa_khach.js (MỚI, số tạm) — bảng chỉ-thêm pos_khoa_khach (nhật ký khoá / mở / xoá)
+             server/khoa_khach/{tinh,duLieu,duong}.js (MỚI) — phép tính hạn / lý do; vị từ "đang khoá" một chỗ (DK_DANG_KHOA), đọc chịu bảng chưa có;
+               cửa /api/pos/khoa-khach (chỉ chủ quán + PIN): xem, khoá / đình chỉ, mở, xoá (gọi xoaTaiKhoan dùng chung)
+             server/middleware/khachAuth.js, routes/kh/{index,matKhau,quay,loi}.js, utils/maKhach.js — App: 403 TK_BI_KHOA mọi cửa có token + đăng nhập
+               (mã / mật khẩu đúng mới báo); xin-ma của SĐT khoá trả như thường, không gửi mã; quầy không cấp mã
+             server/routes/orders.js — taoDon (khách + ví mẹ), pay-debt; xetMotVoucher chặn voucher chia sẻ theo CHỦ đang khoá (VOUCHER_TK_KHOA)
+             server/routes/{wallets,gift-card,signup-codes,loyalty,thanh-toan}.js — chanKhoa ở 9 đường quầy, gồm giao quà hiện vật theo CHỦ phiếu
+             server/utils/{docKhach,xoaTaiKhoan,quyenThem,danhSachQuyen}.js, routes/backup.js, index.js — nhãn khoa / parent_khoa; xoá nhận người + lý do;
+               sao lưu được, không khôi phục; một dòng gắn cửa
+             client/src/components/{KhoaKhach,TheKhach}.jsx, pages/{Customers,BanHang/ThanhKhach}.jsx + client/dist — khối "Tài khoản (chỉ chủ quán)",
+               nhãn 🔒, bấm chọn khách khoá ở Bán hàng → bán như khách lẻ
+             HOP_DONG_API_KH.md v67 (TK_BI_KHOA, VOUCHER_TK_KHOA) + thư viec/KHOA-KH-1/thu_app_kh.md
+BÀI THỬ:     cong_cu/thu_KHOAKH1.js — gốc 1b681e8: 21 đạt · 69 hỏng (ĐỎ ở N1…N20, L, S); HEAD: 99/99 XANH. Bài cũ sửa đúng dòng khoá số (LUAT §6.7–6.8):
+             TANGTAY1 · LOINHO1 · GIOVANG1 · DIEMHESO2 · DIEMHESO3 (PHIEN_BAN 67), QUYENRA1 (7 dòng chỉ-chủ-quán), NDAPI1 (38 dòng index.js) — đỏ trên gốc,
+             xanh trên HEAD (bang_chung_do.txt, 8 dòng SỐ CA). Đột biến 49/49 BẮT (đối chứng xanh). --day-du 256/256. Cổng: xem dòng CỔNG cuối file.
+ĐÃ RÀ K4:    theo BẢNG giá trị xoaTaiKhoan bỏ: ví / điểm (taoDon + 9 đường quầy), voucher (xetMotVoucher theo chủ), phiếu quà (giao theo chủ phiếu), gói
+             (orders.js GOI_KHONG_DUNG_CHU — chủ gói = khách đơn), hạng (không tiêu được). Token khách: 5 nơi ký (matKhau ×3, kh/index ×2) — 2 cửa đăng nhập chặn,
+             3 nơi sau middleware. Lối tạo đơn: POST /orders, tinh-thu, giuCho (tạo + chốt phiên), manKhach, donApp — đều qua taoDon. Chỗ đọc pos_khoa_khach:
+             chỉ khoa_khach/duLieu.js. GIỮ NGUYÊN (có ca K5): khách thường App / quầy, khách tự xoá (sổ app_kh), huỷ đơn cũ, voucher / quà của khách thường,
+             bảng chưa có (N20), Đối soát (N19 — cùng loại dòng sổ), nhân viên (N16 / N16b).
+CHƯA KIỂM:   khe đua mili giây (kiểm khoá ngoài giao dịch taoDonGoc / câu tiêu voucher / giao quà); thời gian trả lời xin-ma với kênh gửi thật; ca N9
+             riêng (đặt đơn App đúng lúc khoá); khôi phục sao lưu chạy thật (S1/S2 tĩnh); N11 / N12-GIFT… vế "không ghi" yếu; VS-HAN-GE (bằng giây);
+             Turso thật; App KH chưa xử lý TK_BI_KHOA (thư nháp); nhánh / PR song song (người gác chặn) — số bước 104, PHIEN_BAN 67 có thể trùng;
+             giao diện chỉ có phép tĩnh + ảnh màn thật, chưa có bài bấm tự động; thu_gia_lap.js 96 s / hạn 120 s (gần hạn — báo chủ quán, không nới).
+GIT:         (xem git log --oneline -2 ở cuối phiên)
+BÀI HỌC:     KHOÁ 3 (1 đã làm) · NGUYÊN TẮC 4 (đề xuất) · BỎ 2 — chi tiết ở ## Bài học
+```
+
+Nghiệm thu (đếm từng mục — phiếu `## Nghiệm thu`, bảng tình huống, chốt 1–6, phần duyệt):
+- đỏ trên gốc → xanh: `bang_chung_do.txt` (8 bài)
+- không phải owner → 403 (cả quản lý ★): N1, N1c + BV-OWNER / VS-DUOCLAM
+- hết hạn đình chỉ tự mở: N3a–c + VS-HAN-DEN
+- token cũ hết hiệu lực sau khoá: N4, N5 + BV-AUTH / BV-PV
+- quầy không cộng điểm / không trừ ví khách khoá: N7a–d, N8a–d + BV-TAODON / BV-ME
+- App như cũ cho khách thường: K5-1 · quầy như cũ: K5-2 · khách tự xoá như cũ: K5-3
+- xoá của chủ quán dùng chung hàm XOA-TK-1: N13a–g + VS-XOA-RIENG / BV-XOA-THAM-SO
+- Đối soát không lệch: N19 (doiSoat.tongHop, 50.000 · 3 khách tính tay)
+- 1–3 thao tác thử tay: `## Ảnh để chủ quán chốt`
+- bảng tình huống: quản lý ★ (N1c) · App giữa chừng (N5 + N10b; N9 riêng CHƯA KIỂM) · đình chỉ tới hôm qua (N3a) · ví mẹ / con (N8) · nạp / thẻ / gói ở quầy
+  (N11, N12-TOPUP, GOI_TAM_DUNG)
+- chốt 1 (chỉ chủ quán + PIN): N1, N2, N13a2, N15c · chốt 2 (App chặn, không lộ): N4–N6x3, N17 · chốt 3 (giữ giá trị, nhãn quầy, lý do ẩn): N7, N8, N11,
+  N12-*, N12-VOUCHER (+K5), N12-QUA (+K5), N18a–c, L6, L7 · chốt 4 (xoá): N13a–g, N14 · chốt 5 (nhật ký, sao lưu): N15d, N13d, S1–S3 · chốt 6 (nhân viên):
+  N16, N16b
+- phần duyệt — ảnh 390 + 1024 + mục ảnh: 10 ảnh `anh/`, mục `## Ảnh để chủ quán chốt`
