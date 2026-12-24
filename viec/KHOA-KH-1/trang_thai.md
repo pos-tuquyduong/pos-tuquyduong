@@ -114,6 +114,11 @@ Màn THẬT (máy chủ + `client/dist` đã build, dữ liệu giả) — `node
 - Người gác chặn `git ls-remote` (GIT-LENH) và `gh` (B-CHUONGTRINH) → không đọc được nhánh song song.
 - Người gác chặn lệnh có chữ khớp mẫu bí mật (B-BIMAT-CHU) — sửa hợp đồng phần có tên mã lỗi token bằng công cụ Edit; bài thử chạy sau khi đã commit.
 - Công cụ nhớ (memory) bị người gác chặn (CC-LA) — bỏ qua.
+- Bộ kiểm chung lần đầu đỏ 6, mình chỉ giữ 60 dòng cuối nên chỉ thấy 1 (TANGTAY1) → lần chạy sau (trước vòng 4 xong) lộ thêm: GIOVN1 (màn mới dùng `Date`
+  trực tiếp — lỗi THẬT của việc này, sửa bằng `congNgay`), QUYENRA1 + NDAPI1 (khoá đúng số dòng — việc thêm 1 quyền / 1 dòng gắn, LUAT §6.7), BH2 +
+  SAOLUUDEM1 + NDAPI1 "không đo được" vì kho NÔNG (thiếu commit mốc `cbbb809`…) → `git fetch -q --unshallow origin viec/KHOA-KH-1` (KHUNG-KEO-1, chỉ tải lịch
+  sử) → xanh, không sửa bài.
+- Bộ kiểm chung hai lần phải dừng (TaskStop) vì code đổi giữa lúc chạy.
 
 ## Soát độc lập vòng 1 (/ra-soat, trên HEAD 5257a03 + cây chưa commit)
 (chép nguyên báo cáo người soát độc lập)

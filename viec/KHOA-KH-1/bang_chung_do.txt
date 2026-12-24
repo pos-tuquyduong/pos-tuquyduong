@@ -1,4 +1,4 @@
-KHOA-KH-1 — bản HEAD 6e09bf9 của từng bài thử chạy trên code GỐC 1b681e8 (chưa vá), rồi trên code đã vá (HEAD 6e09bf9)
+KHOA-KH-1 — bản HEAD 8416dcbc của từng bài thử chạy trên code GỐC 1b681e8 (chưa vá), rồi trên code đã vá (HEAD 8416dcbc)
 
 ## cong_cu/thu_KHOAKH1.js
 Gốc: thoát 1 · 21 đạt · 69 hỏng
@@ -17,7 +17,7 @@ Gốc: thoát 1 · 21 đạt · 69 hỏng
   ✗ N6a mật khẩu ĐÚNG của khách khoá → 403 TK_BI_KHOA, không token  — HTTP 200
   ✗ N6c mã ĐÚNG của khách khoá → 403 TK_BI_KHOA, không token  — HTTP 200
   ✗ N6e quầy cấp mã đăng nhập cho khách khoá → 403 TK_BI_KHOA, không có mã  — HTTP 200
-  ✗ N6x2 xin mã SĐT khoá → KHÔNG gửi mã  — {"sdt":"0963000001","ma":"022725"}
+  ✗ N6x2 xin mã SĐT khoá → KHÔNG gửi mã  — {"sdt":"0963000001","ma":"328003"}
   ✗ N7a đơn quầy gắn khách khoá → 403 TK_BI_KHOA, không đơn / điểm / ví  — HTTP 200
   ✗ N7b SĐT viết +84… / có dấu cách → vẫn 403 (so SĐT ĐÃ chuẩn hoá)  — HTTP 200 | HTTP 200
   ✗ N7c tính thử (tinh-thu) gắn khách khoá → 403  — HTTP 200
@@ -46,7 +46,7 @@ Gốc: thoát 1 · 21 đạt · 69 hỏng
   ✗ N4 sau mở khoá, token cấp TRƯỚC khi khoá → 401 KH_TOKEN_SAI (khoá đã giết mọi phiên cũ)  — HTTP 200
   ✗ N15: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_khoa_khach
   ✗ N15f hai lần bấm Mở cùng lúc → đúng MỘT 200 + một 409, đúng một dòng mo  — HTTP 404 | HTTP 404 · dòng mo -1
-  ✗ N15f: bài chạy hết mục  — Cannot find module '/tmp/goc_khoakh1_zznhevi4/server/khoa_khach/duLieu.js'
+  ✗ N15f: bài chạy hết mục  — Cannot find module '/tmp/goc_khoakh1_zyu2jedj/server/khoa_khach/duLieu.js'
   ✗ N14 số xem trước của chủ quán = số /toi/truoc-khi-xoa của App cùng khách  — undefined vs {"so_du_vi":30000,"qua_chao_mung":null,"diem":0,"voucher_chua_dung":0,"the":null,"goi_tra_truoc_con":[],"don_dang_lam":0,"chan":null,"qua_hien_vat_cho_nhan":0}
   ✗ N13a thiếu xác nhận XOA → 400 XAC_NHAN_SAI, không xoá  — HTTP 404
   ✗ N13a2 xoá sai PIN chủ quán → 400 PIN_CHU_QUAN_SAI, không xoá  — HTTP 404
@@ -98,9 +98,27 @@ Gốc: thoát 1 · 92 đạt · 1 hỏng
   ✗ A2 HOP_DONG_API_KH.md: PHIEN_BAN 67 (KHOA-KH-1 v67 tăng sau · LOI-NHO-1 tăng sau v65), có nhan_diem_dot, nhật ký ghi DIEM-HESO-3  — PHIEN_BAN: 66
 Đã vá: thoát 0 · 93 đạt · 0 hỏng
 
+## cong_cu/thu_QUYENRA1.js
+Gốc: thoát 1 · 75 đạt · 2 hỏng
+  ✗ T1g dòng chỉ-chủ-quán: có key, nhóm ∈ 9 nhóm, chữ có "chỉ chủ quán"; dòng Kho giữ NGUYÊN chữ (bài S21c)  — ["chi_chu_don","chi_chu_tien","kho_chi_chu_quan","chi_chu_app","chi_chu_sao_luu","chi_chu_cai_dat"]
+  ✗ V1d dòng chỉ-chủ-quán vẽ thành chữ (không ô)
+Đã vá: thoát 0 · 77 đạt · 0 hỏng
+
+## cong_cu/thu_NDAPI1.js
+Gốc: thoát 1 · 84 đạt · 6 hỏng
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 0 khớp 0 · nd 66 · cors 72 · thêm 261
+  ✗ L1 PHIEN_BAN: 1; khối máy đọc liệt kê ĐÚNG tập cửa của router nd (so bằng, hai chiều; 13 cửa)  — code DELETE /nhap/:khoa nd_sua,GET /anh/:ma -,GET /ban-dang-chay -,GET /nhap nd_xem,GET /phien-ban nd_xem,GET /phien-ban/:so nd_xem,GET /xuat nd_xuat_nhap +khoa,POST /anh nd_sua,POST /cap-nhat nd_cap_nhat,POST /dang-nhap -,POST /nhap-toan-bo nd_xuat_nhap,POST /quay-lai nd_cap_nhat,PUT /nhap nd_sua ·
+  ✗ L2 giới hạn trong hợp đồng = hằng của server/nd/tinh.js = số viết tay  — undefined / {"khoa_toi_da":80,"ban_toi_da_byte":1048576,"anh_toi_da_byte":512000,"nhap_toan_bo_toi_da_byte":52428800,"sai_toi_da":5,"khoa_phut":15,"ve_gio":12,"ghi_chu_toi_da":500}
+  ✗ L3 mã lỗi: đủ 8 mã tối thiểu đúng status; mọi mã trong server/nd/ có trong hợp đồng  — thiếu: CO_BAN_MOI_HON, QUA_LON, KHONG_TIM_THAY, KHONG_CO_NHAP, KHO_DA_CO_DU_LIEU, DU_LIEU_KHONG_HOP_LE, KHOA_KHONG_HOP_LE, GIA_TRI_KHONG_HOP_LE, ANH_KHONG_HOP_LE, KHO_BAN, LOI_MAY_CHU, CHUA_DANG_NHAP, SAI_DANG_NHAP, KHONG_DU_QUYEN, QUA_NHIEU_LAN
+  ✗ L4 quyền trong hợp đồng = 4 quyền nd; hợp đồng riêng, không dùng số phiên bản /api/kh
+  ✗ M1 kiem_tra_truoc_khi_giao.js chạy bài này (chayBaiThat('cong_cu/thu_NDAPI1.js'))
+Đã vá: thoát 0 · 90 đạt · 0 hỏng
+
 SỐ CA cong_cu/thu_KHOAKH1.js: 99
 SỐ CA cong_cu/thu_TANGTAY1.js: 57
 SỐ CA cong_cu/thu_LOINHO1.js: 46
 SỐ CA cong_cu/thu_GIOVANG1.js: 67
 SỐ CA cong_cu/thu_DIEMHESO2.js: 43
 SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
+SỐ CA cong_cu/thu_NDAPI1.js: 90
