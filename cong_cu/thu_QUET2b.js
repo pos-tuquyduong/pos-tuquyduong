@@ -49,11 +49,15 @@ async function main() {
   const khach = { phone: '0912000111', name: 'Khách A' };
   thu('T13 thanBaoGio: có khách + món → đúng thân tinh-thu (cùng thanTinhThu, kèm voucher)', () =>
     bang(f('thanBaoGio')({ gio, khach, ma: '', vouchers: ['AB'] }), f('thanTinhThu')(gio, khach, '', null, ['AB'])) || JSON.stringify(f('thanBaoGio')({ gio, khach, ma: '', vouchers: ['AB'] })));
-  thu('T13a thanBaoGio → null: không khách / giỏ rỗng / giỏ nạp / đang mở QR (đơn mới, thu xong → máy chủ xoá chọn)', () => [
-    f('thanBaoGio')({ gio, khach: null, ma: '' }), f('thanBaoGio')({ gio: [], khach, ma: '' }),
+  // MANKHACH-3 (chủ quán duyệt C1 — LUAT §6.8): giỏ hiện từ món đầu cho MỌI khách → "không khách" / "khách không SĐT" KHÔNG còn null
+  thu('T13a thanBaoGio → null: giỏ rỗng / giỏ nạp / đang mở QR (đơn mới, thu xong → máy chủ xoá chọn) — có khách lẫn không khách', () => [
+    f('thanBaoGio')({ gio: [], khach, ma: '' }), f('thanBaoGio')({ gio: [], khach: null, ma: '' }),
     f('thanBaoGio')({ gio: [{ product_id: -2000001, quantity: 1, goi_nap_id: 1 }], khach, ma: '' }), f('thanBaoGio')({ gio, khach, ma: '', qr: { id: 1 } }),
+    f('thanBaoGio')({ gio, khach: null, ma: '', qr: { id: 1 } }),
   ].every((x) => x === null) || 'có ca không null');
-  thu('T13b thanBaoGio: khách không SĐT → null', () => f('thanBaoGio')({ gio, khach: { name: 'Lẻ' }, ma: '' }) === null);
+  thu('T13b thanBaoGio: không khách / khách không SĐT + món → thân tinh-thu khách lẻ (customer_phone null)', () =>
+    (bang(f('thanBaoGio')({ gio, khach: null, ma: '' }), f('thanTinhThu')(gio, null, '', null, []))
+      && f('thanBaoGio')({ gio, khach: { name: 'Lẻ' }, ma: '' })?.customer_phone === null) || JSON.stringify(f('thanBaoGio')({ gio, khach: null, ma: '' })));
   thu('T12 nhanChonMayChu: lan MỚI hơn → nhận chon + lý do + lan', () => bang(f('nhanChonMayChu')(5, { chon: ['X'], ly_do: { Y: 'hỏng' }, lan: 6 }), { chon: ['X'], loi: { Y: 'hỏng' }, lan: 6 }));
   thu('T12a nhanChonMayChu: lan BẰNG / CŨ hơn → null (bản về muộn không ghi đè)', () => f('nhanChonMayChu')(6, { chon: ['X'], lan: 6 }) === null && f('nhanChonMayChu')(7, { chon: [], lan: 6 }) === null);
   thu('T12b nhanChonMayChu: kết quả rỗng / không có chon → null', () => f('nhanChonMayChu')(0, null) === null && f('nhanChonMayChu')(0, { lan: 9 }) === null);

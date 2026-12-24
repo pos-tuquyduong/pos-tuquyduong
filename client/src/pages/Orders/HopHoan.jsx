@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { hoanApi, khoMaGhi, cauDaGhi } from '../../utils/api';
 import { TEN_CACH, tien, formMoi, thieuGi, taoGui, soMaTreo, bamGui } from '../../utils/hoanTien.js';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
+import HoiPin from '../../components/HoiPin';   // QUYEN-THEM-1 luật 8: chưa có PIN duyệt → đặt ngay trong hộp chung
 
 const o = { width: '100%', boxSizing: 'border-box', marginTop: 6 };
 const maTreo = soMaTreo(khoMaGhi);
@@ -45,8 +46,8 @@ export function KhungHoan({ du, laChu, f, dang, loi, vang, doi, gui, dong }) {
         </>
       )}
       {laChu ? (
-        <input className="input" style={o} type="password" inputMode="numeric" autoComplete="off" aria-label="PIN chủ quán" placeholder="PIN chủ quán"
-          value={f.pin} onChange={(e) => doi('pin', e.target.value)} />
+        <input className="input" style={o} type="password" inputMode="numeric" autoComplete="off" aria-label={laChu === 'pin_duyet' ? 'PIN duyệt' : 'PIN chủ quán'}
+          placeholder={laChu === 'pin_duyet' ? 'PIN duyệt của bạn (6 số)' : 'PIN chủ quán'} value={f.pin} onChange={(e) => doi('pin', e.target.value)} />
       ) : khongAi ? (
         <div style={{ fontSize: 13, color: '#b91c1c', marginTop: 8 }}>Không có ai duyệt được — báo chủ quán cài người duyệt (Cài đặt › Việc).</div>
       ) : (
@@ -85,12 +86,20 @@ export default function HopHoan({ order, du, laChu, dong, xong, taiLai }) {
   const [loi, setLoi] = useState('');
   const [vang, setVang] = useState('');
   const [gui] = useState(() => taoGui(hoanApi.xin));
+  const [canDat, setCanDat] = useState(false);   // máy chủ trả CAN_DAT_PIN_DUYET → mở hộp đặt PIN duyệt lần đầu
+  const lyDo = (e) => { if (e?.code === 'CAN_DAT_PIN_DUYET') setCanDat(true); return lyDoLoi(e); };
   const doi = (k, v) => { setF((x) => ({ ...x, [k]: v })); setLoi(''); };
-  const bam = () => bamGui({ gui, maTreo, maMoi: hoanApi.maMoi, cauDaGhi, baoXong, baoLoi, lyDoLoi, dong, xong, taiLai, dang: setDang, loi: setLoi, vang: setVang,
+  const bam = () => bamGui({ gui, maTreo, maMoi: hoanApi.maMoi, cauDaGhi, baoXong, baoLoi, lyDoLoi: lyDo, dong, xong, taiLai, dang: setDang, loi: setLoi, vang: setVang,
     maGui: (ma) => setF((x) => ({ ...x, ma_gui: ma })) }, f, du, order, laChu);
   return (
-    <NenHoan dang={dang} dong={dong}>
-      <KhungHoan du={du} laChu={laChu} f={f} dang={dang} loi={loi} vang={vang} doi={doi} gui={bam} dong={dong} />
-    </NenHoan>
+    <>
+      <NenHoan dang={dang} dong={dong}>
+        <KhungHoan du={du} laChu={laChu} f={f} dang={dang} loi={loi} vang={vang} doi={doi} gui={bam} dong={dong} />
+      </NenHoan>
+      {/* ngoài NenHoan: bấm trong hộp đặt PIN không lan ra nền (nền bấm = đóng hộp hoàn) */}
+      <HoiPin mo={canDat} matKhau datNgay tieuDe="Đặt PIN duyệt" ten="đặt PIN duyệt" dong={() => setCanDat(false)}
+        chay={async (p) => { doi('pin', p); baoXong('Đã đặt PIN duyệt — bấm "Hoàn ngay" để hoàn'); }}
+        loiKhac={(e) => baoLoi('Chưa đặt được PIN duyệt', lyDoLoi(e))} />
+    </>
   );
 }

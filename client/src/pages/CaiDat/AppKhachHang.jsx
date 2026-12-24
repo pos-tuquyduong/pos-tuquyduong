@@ -11,9 +11,13 @@ import { hienNgayGio } from '../../utils/ngayVN';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import HoiPin from '../../components/HoiPin';
-import ThongBaoKhach from './ThongBaoKhach';   // THONG-BAO-1: công tắc + câu tin "Đơn đã sẵn sàng"
+import ThongBaoKhach from './ThongBaoKhach';
+import { useAuth } from '../../contexts/AuthContext';   // THONG-BAO-1: công tắc + câu tin "Đơn đã sẵn sàng"
 
 export default function AppKhachHang() {
+  // QUYEN-THEM-1: thẻ mở cho quản lý được trao qt_hoa_don / qt_ban_khong_kiem — mỗi khối hiện theo ĐÚNG quyền của nó (máy chủ cùng mã), phần chỉ chủ quán ẩn hẳn
+  const { hasPermission } = useAuth();
+  const chu = hasPermission('chi_chu_quan'), coHoaDon = hasPermission('qt_hoa_don'), coBkk = hasPermission('qt_ban_khong_kiem'), coTb = hasPermission('qt_thong_bao');
   const [ds, setDs] = useState([]);
   const [ten, setTen] = useState('Sao lưu đêm GitHub');
   const [khoaMoi, setKhoaMoi] = useState('');   // khoá vừa tạo — chỉ giữ trong màn này, rời thẻ là mất
@@ -27,7 +31,7 @@ export default function AppKhachHang() {
     try { setDs((await ndKhoaApi.ds()).data || []); setTaiLoi(''); } catch (e) { setTaiLoi(lyDoLoi(e)); baoLoiTu('tải danh sách khoá sao lưu', e); }
   };
   useEffect(() => {
-    tai();
+    if (chu) tai();
     api.get('/settings/hoa_don_hien').then((r) => setHoaDon(r.data?.value === '1')).catch((e) => (e.status === 404 ? setHoaDon(false)   // chưa có dòng cài đặt = tắt (như hoaDonBat máy chủ)
       : baoLoiTu('tải công tắc xuất hoá đơn', e)));   // lỗi mạng / máy → ẩn công tắc, không vẽ "tắt" sai
     api.get('/settings/doi_qua_bat').then((r) => setDoiQua(r.data?.value !== '0')).catch((e) => (e.status === 404 ? setDoiQua(true)   // chưa có dòng = BẬT (như doiQuaBat máy chủ)
@@ -55,7 +59,7 @@ export default function AppKhachHang() {
   const taiTheVi = async () => {
     try { const r = await theViApi.trangThai(); setTheVi({ da_cai: !!r.da_cai, bat: !!r.bat }); setTheViLoi(''); } catch (e) { setTheViLoi(lyDoLoi(e)); baoLoiTu('tải trạng thái thẻ Ví Apple', e); }
   };
-  useEffect(() => { taiTheVi(); }, []);
+  useEffect(() => { if (coBkk) taiTheVi(); }, [coBkk]);
   const doiTheVi = async () => {
     try { await theViApi.bat(!theVi.bat); baoXong(theVi.bat ? 'Đã tắt thẻ Ví Apple' : 'Đã bật thẻ Ví Apple'); await taiTheVi(); } catch (e) { baoLoiTu('đổi công tắc thẻ Ví Apple', e); }
   };
@@ -70,18 +74,19 @@ export default function AppKhachHang() {
 
   return (
     <div>
-      {doiQua !== null && (
+      {coBkk && doiQua !== null && (
         <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: '1rem' }}>
           <input type="checkbox" checked={doiQua} onChange={(e) => doiDoiQua(e.target.checked)} />
           <span><b>Cho khách đổi điểm lấy quà (quầy và App)</b>. Tắt: App không còn quà để đổi, quầy cũng không đổi được; quà khách đã đổi trước đó vẫn dùng như cũ. Điểm của khách không đổi.</span>
         </label>
       )}
-      {hoaDon !== null && (
+      {coHoaDon && hoaDon !== null && (
         <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: '1rem' }}>
           <input type="checkbox" checked={hoaDon} onChange={(e) => doiHoaDon(e.target.checked)} />
           <span><b>Hiện thông tin xuất hoá đơn</b> (tên đơn vị, mã số thuế, địa chỉ, email nhận) ở hồ sơ khách — quầy và App. Tắt: không ai thấy, App không gửi được.</span>
         </label>
       )}
+      {coBkk && <>
       <div className="card-title" style={{ marginBottom: '0.5rem' }}><Smartphone className="ic" size="1em" /> App khách hàng — thẻ hội viên trong Ví Apple</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.5rem' }}>
         Khách iPhone bấm "Thêm vào Ví Apple" trong App → thẻ chỉ có tên + mã QR thành viên (không điểm, không số dư, không SĐT). Cần chủ quán cài chứng chỉ Apple ở Render trước.
@@ -96,6 +101,8 @@ export default function AppKhachHang() {
           <button className="btn btn-outline" onClick={doiTheVi}>{theVi.bat ? 'Tắt' : 'Bật'}</button>
         </div>
       )}
+      </>}
+      {chu && <>
       <div className="card-title" style={{ margin: '1rem 0 0.5rem', borderTop: '1px solid var(--vien)', paddingTop: '1rem' }}><Smartphone className="ic" size="1em" /> App khách hàng — khoá sao lưu nội dung</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Khoá này cho tác vụ tự động của App mỗi đêm tải một bản sao nội dung App (chữ, ảnh, phiên bản) cất sang chỗ thứ hai. Khoá CHỈ tải được bản sao —
@@ -139,7 +146,8 @@ export default function AppKhachHang() {
         </div>
       )}
       <HoiPin mo={!!hoiPin} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => baoLoiTu(hoiPin.ten, e)} dong={() => setHoiPin(null)} />
-      <ThongBaoKhach />
+      </>}
+      {coTb && <ThongBaoKhach />}
     </div>
   );
 }

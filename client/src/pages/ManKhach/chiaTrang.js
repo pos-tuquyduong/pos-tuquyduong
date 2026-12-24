@@ -8,6 +8,8 @@
  */
 const DUONG_ANH = /^\/api\/pos\/man-khach\/muc\/anh\/\d+\/[0-9a-f]+$/;
 const MA_VIDEO = /^(?!videoseries$)[A-Za-z0-9_-]{11}$/;   // 'videoseries' = chỗ giữ của danh sách phát YouTube, không phải mã một video
+/** Chữ cái đầu của tên món (ô món chưa có ảnh / ảnh lỗi) — MỘT hàm cho ô Thực đơn lúc rảnh (TrangRanh) và món gợi ý ăn kèm (ManChonVoucher). */
+export const chuCaiDau = (ten) => Array.from(String(ten).trim())[0]?.toLocaleUpperCase('vi') || '';
 export const MON_MOI_TRANG = 8;   // khớp lưới 4 × 2 (ngang) / 2 × 4 (dọc) trong manKhach.css
 
 export function dungDanhSach(nd) {
