@@ -85,3 +85,14 @@ Nguyên văn 13:07: "Bạn tư vấn xem kho BS nên để thế nào? Và tự 
 ## Chủ quán trả lời Q9 — 24.12.2026
 Nguyên văn chủ quán 24.12 08:11 (trả lời khối chat gửi 07:58): "1. Không có qr nào chờ … 7. Đồng ý cho lùi nhánh … Các ý còn lại đồng ý hết". (khối: "BS: đồng ý vòng 4")
 - **Q9:** đồng ý vòng sửa 4 — đúng 5 điểm máy đề xuất (chỉ trong `cong_cu/thu_BANSAO1.js`, `cong_cu/ban_sao/`, `viec/BAN-SAO-1/`), rồi soát bảo mật, báo cáo 7 mục, cổng.
+
+## Chat 25.12.2026 — cổng GitHub `cong-chay` ĐỎ (PR #265), cần máy sửa
+- Chat đã ghép main 6d7ffd59a vào nhánh (MANKHACH-3 + KHO-IN-2). Trên máy chat `thu_BANSAO1.js` 65/0.
+- Trên GitHub: `[A11] cong_cu/thu_BANSAO1.js ĐỎ trên code PR — 61 đạt · 4 hỏng` (chạy lại lần 2 vẫn vậy).
+- **Nguyên nhân (đã tái hiện):** máy chạy cổng của GitHub KHÔNG có trình duyệt Playwright. Tái hiện:
+  `PLAYWRIGHT_BROWSERS_PATH=/tmp/rong node cong_cu/thu_BANSAO1.js` → đỏ đúng 4 ca **K6b, K6c, A8, A9** (61 · 4).
+- **Việc của máy:** bài thử của phiếu phải xanh ở nơi không có trình duyệt (như TU-THU-1: bài trong `npm test` KHÔNG mở trình duyệt; bộ trình duyệt
+  chạy tay / nút GitHub). Giữ nguyên ý nghĩa 4 ca (khoá tiến trình con, --so-voi tới trang, A8/A9 không TỪ CHỐI oan) — KHÔNG đổi thành "bỏ qua cho xanh" (K8).
+  Ví dụ hướng: đường `--chi khop` không cần mở trình duyệt; hoặc ca dùng trình duyệt giả có kiểm. Máy chọn, ghi lý do.
+  Ca khoá: chạy bài với `PLAYWRIGHT_BROWSERS_PATH=<thư mục rỗng>` phải 65/0 (hoặc đủ số ca mới), ghi `SỐ CA` + bằng chứng như luật.
+- Xong: `npm test`, `cong.js chay`, ghi HEAD ĐÃ KIỂM, push. Chat chạy lại cổng GitHub rồi gộp (chủ quán đã cho phép 24.12 21:09).
