@@ -429,3 +429,70 @@ SOÁT BẢO MẬT: ĐẠT
 
 ## Bài thử cũ sửa
 - (không) — `thu_TANGTAY1.js` N5d là bài sửa thường (luật 6.8: đỏ trên gốc PHIEN_BAN 66, xanh trên v67), ghi ở `bang_chung_do.txt`.
+
+## Kết quả chạy (LUAT §6.3)
+- `node cong_cu/thu_TIENTHUA2.js`: **61 đạt · 0 hỏng** (HEAD 1321d536 trở đi — code không đổi sau đó). Trên gốc: 10 đạt · 51 hỏng (SỐ CA 61).
+- `python3 viec/TIEN-THUA-2/dot_bien.py`: đối chứng 61 xanh · **39 đột biến · BẮT 39 · SỐNG 0**.
+- `node kiem_tra_truoc_khi_giao.js --day-du` (HEAD 49a831a8, code như HEAD cuối): **PASS 255 · FAIL 2 · CẢNH BÁO 2** — dist khớp src; hai FAIL là
+  `thu_KHOPTIEN1.js` / `thu_KHOPTIEN2.js` "Trường chưa xếp tien_thoi*" (`cong_cu/khop/bang_noi.js` ngoài Phạm vi — Câu hỏi C1).
+- `bash ban_mau_pos/chay_thu.sh`: 432 đạt · 0 hỏng (lượt trước; người soát vòng 2 chạy lại cùng số).
+- `node tu_chay/cong.js chay`: xem mục "Cổng" dưới.
+
+## Cổng (`node tu_chay/cong.js chay`, 24.12.2026, HEAD 3a05203a)
+- Lần 1 mốc `87769d32^` (gồm cả commit gộp main của chat `aea885de6`): ĐỎ 29 lý do — A20 dòng "SOÁT BẢO MẬT" sai dạng (đã sửa), A16 26 dòng `SỐ CA`
+  (2 của việc này sai dạng — đã sửa; 24 là bài thử phần main gộp vào, không thuộc việc này), A13, A11 thu_KHOPTIEN2 (C1).
+- Lần 2 mốc `aea885de6` (chỉ phần của việc này): **CỔNG ĐỎ — 1 lý do: A13** `--day-du` đỏ vì đúng 2 bài thu_KHOPTIEN1/2 "Trường chưa xếp tien_thoi*"
+  (`cong_cu/khop/bang_noi.js` ngoài Phạm vi — Câu hỏi C1). Mọi phép khác của cổng xanh. Chat chạy lại cổng với mốc mình chọn khi gộp.
+
+## Báo cáo
+```
+VIỆC:        TIEN-THUA-2 — quầy không đủ tiền trả lại: khách để lại vào ví (có tài khoản) / nhận qua mã bill 7 ngày (khách lẻ), trần 50.000đ
+ĐÃ SỬA:      server/nang_cap/104_tien_thoi.js (mới) — 3 cột pos_orders + seed 2 khoá Cài đặt
+             server/utils/tienThoi.js (mới) — tên khoá, khoảng, xetTienThoi (máy chủ tự tính X, trần, KHONG_AP / KHONG_CO / VUOT_TRAN), hạn
+             server/routes/orders.js — cờ giu_tien_thoi: không làm tròn, X vào ví / mã bill trong cùng giao dịch, mã null → rollback; huyPhanTien
+             server/utils/giuCho.js, routes/thanh-toan.js — cờ chỉ từ lệnh chốt (ghi đè cờ lén trong thân phiên)
+             server/routes/kh/nhapMaBill.js — cổng 'cho'→'da_nhan' + changes === 1 → ghiVi; hạn theo đơn (maBill.js hetHanMaDon / conHanMaDon)
+             server/routes/signup-codes.js, routes/hoaDon.js, utils/manKhach.js, utils/lichSuVi.js — hạn / bill / màn Cảm ơn / chữ ví App
+             server/utils/doiSoat.js, donThu.js, tienDaTra.js, hoan/duLieu.js — két + Đối soát khép kín (vào ví · chờ · đã nhận · hết hạn · đã đóng), huỷ / hoàn / đơn thử
+             server/routes/settings.js — tien_thoi_* chỉ chủ quán (duocLam CHI_CHU), ngoài khoảng 400
+             client/src/pages/BanHang/{ThuTien,BanHangMoi,ManKetThuc,tinh}.jsx|js, utils/hoaDon.js, components/DoiSoat.jsx, pages/CaiDat/TienThoi.jsx,
+             pages/Settings.jsx — nút 2 chạm, giữ cờ qua PIN, bill, Đối soát, thẻ Cài đặt; client/dist dựng lại (index-CEdKutL6.js)
+             HOP_DONG_API_KH.md v67; kiem_tra_truoc_khi_giao.js THÊM 1 phép; cong_cu/thu_TANGTAY1.js N5d 66 → 67
+BÀI THỬ:     cong_cu/thu_TIENTHUA2.js 61 ca — chạy trên bản chưa vá (git archive 300a04ae) → ĐỎ 51 ca (A1–A10, T1–T18, T4b, T7c… — bang_chung_do.txt);
+             10 ca xanh trên gốc đều là ca "phải KHÔNG đổi" (K5); sau khi vá → XANH 61/61. Đột biến 39/39 BẮT (đối chứng xanh).
+ĐÃ RÀ K4:    grep "tien_le_trang_thai" server/ → mọi chỗ đọc / ghi tiền lẻ làm tròn đã có nhánh tien_thoi song song (orders huỷ/xoá, hoan/duLieu,
+             tienDaTra, doiSoat két + đơn thử, donThu, nhapMaBill, hoaDon, manKhach); grep "hoiPinMoi(" BanHangMoi → 5 chỗ, đều giữ cờ;
+             grep "conHanMa\|hetHanMa" → đổi đủ sang *MaDon (trừ /signup-codes/claim cố ý giữ luật cũ). Vùng ảnh hưởng + phần PHẢI GIỮ NGUYÊN: mục
+             "Ảnh hưởng" trên; đơn không bấm nút y cũ (K5a/K5a2/K5b/K5c), cờ lén không tác dụng (T9).
+CHƯA KIỂM:   (1) thu_KHOPTIEN1/2 đỏ — cong_cu/khop/bang_noi.js ngoài Phạm vi (C1) → npm test / --day-du / cổng CHƯA xanh;
+             (2) khoá giao diện chỉ soi chữ JSX: chuỗi cờ đọc sau PIN / thu không PIN / thân lệnh chốt chưa có khoá (C3, soát v3 lỗi 1 NẶNG — code đúng);
+             (3) chưa bấm thật trên điện thoại: 2 chạm, PIN sai → nhập lại, in bill; (4) ManThu.jsx chờ MANKHACH-3 (C2);
+             (5) donThu.js tienMatTheoNgay (chặn xoá đơn thử khi két đổi) không có ca; (6) giả lập quầy không gửi cờ; (7) Turso / production;
+             (8) bản nguyên văn soát vòng 1 mất khi rút gọn ngữ cảnh (chỉ có tóm tắt).
+GIT:         (xem dòng git log cuối file)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 0 — chi tiết ở ## Bài học
+```
+
+Thao tác chủ quán thử tay trên điện thoại (LUAT §6.4), sau khi gộp:
+1. Bán 1 ly cho khách lẻ, chọn Tiền mặt, gõ khách đưa lớn hơn tổng (vd tổng 60.000, đưa 100.000) → bấm "Không đủ tiền trả lại · khách để lại 40.000đ"
+   → chạm lần nữa "Khách đồng ý?" → bill in ô mã + dòng "Tiền trả lại +40.000đ — nhập mã bill trong App trước …".
+2. Khách có tài khoản: làm như trên → màn kết thúc / bill ghi "Tiền trả lại vào ví +40.000đ" + số dư ví.
+3. Cài đặt (đăng nhập chủ quán) → Điểm & quà → thẻ "Quà khách mới" → khung "Không đủ tiền trả lại" ở đầu: đổi trần / số ngày → bán đơn mới thấy theo số mới.
+
+## Bài học
+Nguồn: lỗi agent soát bắt (3 vòng + soát bảo mật), bài đỏ bất ngờ, lệnh người gác chặn (B-BIMAT-CHU vì bài thử có chữ SECRET → phải commit trước khi
+chạy; B-PHANTICH / B-TENCHU khi nối lệnh; B-MANOI chặn đọc nhật ký phiên; G5-NGOAIPV chặn bang_noi.js; CC-LA chặn memory; SED-I; GIT-LENH ls-remote).
+
+KHOÁ (đã làm trong Phạm vi):
+1. Ma trận huỷ / hoàn / đơn thử × trạng thái tiền (cho · vao_vi · da_nhan) — mỗi ô "để nguyên" cũng một ca + đột biến (T13g + VS-HUY-DA-NHAN).
+2. Mọi chỗ dựng lại trạng thái hỏi PIN giữ cờ (A10 + VS-PIN-CO) — CHƯA đủ chuỗi (C3).
+3. Phép bộ kiểm thường trực cho cổng nhận tiền trả lại ('cho' + changes === 1 → ghiVi), cùng khuôn tiền thừa làm tròn.
+
+NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, chat duyệt):
+1. K4 — thêm trường "ý định" đổi nghĩa tiền vào trạng thái giao diện → grep MỌI chỗ sinh / dựng lại / đọc / gửi; hàm dựng kiểu `({ ...moi })` làm rơi trường
+   im lặng. Cờ mất phải thành LỖI hiện ra, không lặng lẽ thành luồng thường (soát v2 lỗi 1, v3 lỗi 1).
+2. K3 — ca soi chữ "có tên biến X" không phải ca "giữ X": loại literal false, phủ cả chỗ ĐỌC, mỗi mắt xích một đột biến (A10: 4/5 đột biến sống).
+3. K1 — chữ người thấy do hàm dựng lại theo loại (`lichSuVi.phanLoai`) → hợp đồng / Phát hiện về chữ in / hiển thị phải trích file:dòng hàm dựng, không
+   chép câu ghi_chu lúc ghi (soát v1 lỗi 2, v3 lỗi 2).
+
+BỎ: 0.
