@@ -212,6 +212,64 @@ BÀI HỌC:
   Phát hiện; tờ dự phòng BanHangMoi thiếu dòng khách để lại → Phát hiện (máy không tự tính tiền ở quầy); ba vị từ đọc trần → Phát hiện (đề xuất
   GET /settings trả số đã chuẩn hoá); vế OR phòng thủ ở `tt_dong` / `status='completed'` → giữ (phòng thủ, không đường nào tới hôm nay).
 
+## Soát bảo mật (`/soat-bao-mat`, bước 8b — agent độc lập chỉ đọc, chép nguyên văn)
+Số lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm).
+
+# Soát bảo mật TIEN-THUA-2 (`git diff aea885de6 HEAD`): không tìm thấy lỗ hổng nào đủ tin cậy (≥ 0.8)
+
+Mình chỉ đọc code: không sửa file, không commit. Phạm vi là phần code của việc này: server/, client/src/ và bộ kiểm. Phần main gộp vào nhánh mình không soát. Bài thử, đột biến và file .md trong viec/ thuộc diện loại trừ.
+
+## Đã soát và thấy chặn đúng
+
+1. **Khách hoặc App KH không tự bật được cờ giữ tiền trả lại.**
+   - `server/utils/giuCho.js:197-201`: cờ chỉ lấy từ `them.giuTienThoi === true`. Thân phiên được spread trước, rồi `giu_tien_thoi` bị ghi đè. Cờ lén gài vào `phien.than` (đơn App) vì vậy bị xoá.
+   - Các chỗ khác gọi `chotPhien` không truyền cờ, nên cờ luôn là false: `donApp.js:423`, `thanh-toan.js:148` (chốt tay), `thanh-toan.js:259` (tiền về).
+   - Các đường chỉ tính tiền (`donApp.js:260`, `manKhach.js:176`, `orders.js:1713`) trả về ở `orders.js:1086`, trước khi tới khối tiền trả lại.
+2. **Máy chủ tự tính số tiền.**
+   - `orders.js:1136-1145`: X = `cash_received − cash_amount`, chặn ở trần đọc từ Cài đặt (`tienThoi.js:681-688`). Không dùng `change_amount` quầy gửi.
+   - `cash_amount` đã được đối chiếu với tổng máy chủ tính, lệch tối đa ±1 (`orders.js:1117-1130`).
+   - Đơn có chuyển khoản, đơn nạp, gift card không được áp.
+3. **Nhập mã bill nhận tiền (`server/routes/kh/nhapMaBill.js`).**
+   - SĐT lấy từ token: `req.khach.phone` ở `nhapMaBill` (khoảng dòng 112).
+   - Mã 8 số không đoán được; cửa này đi qua `nhanQuaToken`, dùng chung trần lượt theo SĐT + IP với `/nhan-diem` và `/nhan-ma-bill` (`kh/index.js:578-591`, `maKhach.js:136-146`).
+   - Chống nhận hai lần ở ngay câu ghi: `nhap_luc IS NULL` + `tien_thoi_trang_thai = 'cho' AND status = 'completed'` + kiểm `changes === 1` (dòng 73-84).
+   - Tiền chỉ vào ví của người nhập.
+4. **Mã không lộ ra ngoài.**
+   - Màn khách: `dungCamOn` (`manKhach.js:256-267`) chỉ gửi số tiền và giờ hết hạn, không có `m.ma`.
+   - Hoá đơn App KH (`dongHoaDon.js`): bỏ ô mã như trước. Dòng `tien_thoi` mới chỉ có số tiền và hạn. Đơn chờ nhận là đơn không SĐT nên không hiện trong App của ai.
+   - Lỗi ném ra khi không sinh được mã (`orders.js:1293`) không chứa mã.
+   - `GET /hoa-don/:id` vẫn cần JWT nhân viên như cũ.
+5. **Huỷ / hoàn / đơn thử không trả tiền hai lần.**
+   - `huyTienLe` → `huyPhanTien` chuyển 'cho' → 'huy' kèm kiểm `changes`.
+   - `tienMatHoan` (`tienDaTra.js:41-48`) chỉ trả X bằng tiền mặt khi X chưa vào ví hoặc chưa được nhận qua mã.
+   - Hoàn có duyệt đóng 'cho' trước khi tính trần (`hoan/duLieu.js:112`). Đơn thử thu hồi khỏi ví.
+   - Tên cột trong SQL nội suy lấy từ danh sách hằng `PHAN_TIEN_DON`, không phải từ đầu vào, nên không có SQL injection.
+6. **Cài đặt chỉ chủ quán sửa được.**
+   - `PUT /settings`: mọi khoá `tien_thoi_*` đi qua `duocLam(req.user, CHI_CHU)`, nếu không thì 403; giá trị được kiểm khoảng (`settings.js:206-216`).
+   - Chỗ đọc cũng ép vào khoảng `[1000, 200000]` (`tienThoi.js:666, 672-676`). Cho dù có đường ghi khác, như khôi phục nhật ký Cài đặt, trần cũng không vượt 200.000đ.
+
+## Đã xem xét nhưng không đưa vào danh sách lỗ hổng
+
+**Nhân viên nhập khống "tiền khách đưa" để cộng tới trần vào ví một SĐT bất kỳ.**
+- Đường đi: `POST /orders` hoặc `POST /phien/:id/chot`; cả hai chỉ cần đăng nhập (`authenticate`), không có `checkPermission` (`orders.js:1614`, `thanh-toan.js:108`).
+- So sánh: nạp tay (`topup_balance`) chỉ chủ quán có.
+- Lý do không báo:
+  - Chủ quán đã duyệt đúng thiết kế này: quầy gửi cờ kèm `cash_received` (`ke_hoach.md:55`).
+  - "Tiền khách đưa" là số đếm bằng tay, máy chủ không thể tự tra lại.
+  - Đối soát két đã cộng X vào tiền mặt phải có (`doiSoat.js:146, 197`; `donThu.js:90, 93`), nên mỗi lần nhập khống làm két hụt đúng X và lần ra được theo `created_by`. Điều này tương đương nhân viên rút tiền mặt khỏi két, không tạo thêm khả năng mới.
+
+Nếu chủ quán muốn siết thêm thì có thể yêu cầu quản lý xác nhận khi X lớn, nhưng đó là quyết định nghiệp vụ, không phải lỗ hổng.
+
+## Chưa kiểm
+- Mình không chạy bài thử nào và không tái hiện trên máy chủ thật; mọi kết luận trên là từ đọc code.
+- Chưa đọc lại `nk.choKhoiPhuc('cai_dat')` (khôi phục Cài đặt từ nhật ký). Như mục 6 đã nói, kể cả nếu đường này ghi được `tien_thoi_*` thì giá trị vẫn bị chặn ở 200.000đ.
+
+Không có thông tin mới nào cần lưu vào memory.
+
+(Ghi chú phiên chính: vài số dòng trong báo cáo — vd `tienThoi.js:681-688`, `:666` — không khớp độ dài file `server/utils/tienThoi.js`; chép nguyên văn, không sửa.)
+
+SOÁT BẢO MẬT: ĐẠT — 0 lỗ hổng trước lọc, 0 sau lọc (24.12.2026, HEAD 0245d469).
+
 ## Câu hỏi
 - **C1 — `cong_cu/khop/bang_noi.js` (ngoài Phạm vi, người gác chặn sửa):** `thu_KHOPTIEN1.js` / `thu_KHOPTIEN2.js` đỏ "Trường chưa xếp" cho 3 cột mới. Luật
   6.7 cho thêm đúng dòng danh sách, nhưng người gác chặn file ngoài Phạm vi → cần chủ quán / chat thêm file vào Phạm vi (hoặc chat tự thêm khi gộp).
@@ -244,6 +302,8 @@ BÀI HỌC:
 - (soát v2) Sau hoàn có duyệt một phần, phần X không hoàn ở lại két nhưng Đối soát gộp vào dòng "đã đóng" — chủ quán muốn thấy riêng "quán giữ" thì mở việc.
 - (soát v2) POST /orders thẳng (không qua phiên) có dung sai |tổng tiền − tổng đơn| ≤ 1đ có sẵn → X có thể dư 1đ; quầy luôn đi phiên (máy chủ tính
   `con_lai`) nên không gặp.
+- (soát bảo mật) Nhân viên đăng nhập bất kỳ có thể nhập "khách đưa" khống để cộng tới trần (50.000đ) vào ví một SĐT — két hụt đúng X và lần ra theo
+  người tạo đơn (Đối soát), như rút tiền mặt; chủ quán muốn siết (vd quản lý xác nhận khi X lớn) thì mở việc.
 - (soát v2) In lại bill sau khi đã nhận / hết hạn: `hoaDon.js` ô mã chỉ in khi còn 'cho' + còn hạn — đúng; dòng `tien_thoi` trên tờ in lại vẫn ghi như
   lần đầu (chỉ chữ, cổng nhận tiền chặn đúng).
 
