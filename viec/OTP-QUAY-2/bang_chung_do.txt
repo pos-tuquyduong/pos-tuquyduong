@@ -1,0 +1,101 @@
+OTP-QUAY-2 — bằng chứng ĐỎ trên code GỐC (chưa vá)
+Gốc = commit c63ab5a (phiếu đã duyệt, CHƯA có code OTP-QUAY-2) — cây chép ra nháp bằng git archive (server, client/src, cong_cu,
+HOP_DONG_API_KH.md); bài thử chép bản HEAD đè lên cong_cu/ của cây gốc; node_modules nối symlink.
+Chạy: cd <nháp>/goc && node cong_cu/<bài>
+
+== cong_cu/thu_OTPQUAY2.js (bài MỚI)
+  ✗ B0a GET /pos/kh/gioi-han-ma (chủ quán) khi chưa đặt → mặc định 30 / 5  — HTTP 404 {}
+  ✗ B0b nhân viên đọc giới hạn → 403  — HTTP 404
+  ✗ B0c trần SĐT mặc định 5: lần 1–5 200, lần 6 429 QUA_GIOI_HAN_CAP_MA gioi_han sdt  — HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200
+  ✗ A1b (N10) dòng ghi: nguon quay · cap_boi nv · ip · so_cu 0 · vuot_yc_id NULL  — {"id":7,"sdt":"0941000002","ma_bam":"867117f006ec1393069c0dae66b5f4e22657030f0fddaa3453225d4d7bb9b90b","nguon":"quay
+  ✗ A3 (N1) nhân viên + số có ví 50.000đ (kể cả gửi kèm PIN) → 403 SO_DA_CO_TAI_KHOAN, không mã  — HTTP 200
+  ✗ A3b không có dòng mã quầy nào của số đó
+  ✗ A3c đúng 1 dòng "bị chặn": dung_luc = het_han = tao_luc · ma_bam "chan" · so_cu 1 · cap_boi nv · có ip  — []
+  ✗ A4 (N1) vế "điểm" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ A4 (N1) vế "đơn" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ A4 (N1) vế "gói" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ A4 (N1) vế "thẻ hạng" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ A4 (N1) vế "voucher" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ A4 (N1) vế "ví chỉ có tổng nạp" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ A4 (N1) vế "mã quầy ĐÃ dùng" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ A4 (N1) vế "mã App ĐÃ dùng" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ A4 (N1) vế "hồ sơ tạo từ App" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ A4 (N1) vế "mật khẩu App" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ A4 (N1) vế "máy nhận thông báo" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ A4 (N1) vế "chủ ví gia đình" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ A5: bài chạy hết mục  — SQLITE_ERROR: table pos_kh_ma_dang_nhap has no column named so_cu
+  ✗ A7 (K5-4) quản lý + PIN duyệt đúng cấp số cũ → 200, so_cu 1, cap_boi ql  — HTTP 200
+  ✗ A7b (K5-4) chủ quán + PIN chủ quán cấp số cũ → 200, so_cu 1  — HTTP 200
+  ✗ A8 (N2) quản lý + số cũ không PIN ×6 → 400 CAN_PIN (pin: duyet), không mã  — HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200
+  ✗ A8c chủ quán + số cũ không PIN → 400 CAN_PIN (pin: chu_quan), bộ đếm PIN chủ quán không tăng  — HTTP 200 sai 0→0
+  ✗ A9 (N2b) quản lý sai PIN 5 lần → 400 PIN_DUYET_SAI ×5; lần 6 (PIN đúng) → 429 QUA_NHIEU_LAN, không mã  — HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200
+  ✗ A10 (N2c) chủ quán sai PIN 5 lần → lần 6 423 PIN_CHU_QUAN_KHOA, không mã  — HTTP 200
+  ✗ B1 (N3) trần người cấp 2: 200, 200 (ngay dưới), 429 gioi_han nguoi_cap (ngay trên)  — HTTP 200 / HTTP 200 / HTTP 200
+  ✗ B2 (N3b) trần SĐT 2 (hai người cấp cùng số): 200, 200, 429 gioi_han sdt  — HTTP 200 / HTTP 200 / HTTP 200
+  ✗ B3: bài chạy hết mục  — SQLITE_ERROR: table pos_kh_ma_dang_nhap has no column named so_cu
+  ✗ B5 (N2d) quản lý + số cũ + đã đủ trần + PIN SAI → 429 QUA_GIOI_HAN_CAP_MA (trần kiểm trước PIN)  — HTTP 200 / HTTP 200
+  ✗ B6 (N6) 0912345678 / +84912345678 / "0912 345 678" là MỘT số: 200, 200, 429 sdt  — HTTP 200 / HTTP 200 / HTTP 200
+  ✗ B6b ví ở 0987654321, nhân viên gửi "+84 987 654 321" → 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
+  ✗ C1 (N4e) đủ trần → 429; nhân viên xin vuot_cap_ma → 200 moi; xin lại → cùng yêu cầu, moi false  — HTTP 200 / HTTP 200 / HTTP 400 · YEU_CAU_KHONG_HOP_LE / HTTP 400 · YEU_CAU_KHONG_HOP_LE
+  ✗ C1b chủ quán xin → 409 TU_LAM_DUOC; quản lý duyệt → 403 CAN_CHU_QUAN  — HTTP 400 · YEU_CAU_KHONG_HOP_LE / HTTP 0
+  ✗ C1c người xin tự duyệt → 403 TU_DUYET  — HTTP 400 · YEU_CAU_KHONG_HOP_LE / HTTP 0
+  ✗ C2 (N4b) chủ quán duyệt (PIN) → nhân viên cấp được 1 mã, vuot_yc_id = id yêu cầu  — HTTP 404 · KHONG_THAY / HTTP 200 / {"id":71,"sdt":"0941000039","ma_bam":"fefd9040b23624a35e6364d6eae2e700792d3f1
+  ✗ C2b dùng lại lượt vượt lần 2 → 429 (một duyệt = một mã)  — HTTP 200
+  ✗ C3 (N4c) lượt vượt của A: B dùng → 429 · A dùng cho số khác → 429 · duyệt hôm qua → 429  — HTTP 0 / HTTP 200 / HTTP 200 / HTTP 0 / HTTP 200
+  ✗ C3c hai người xin cho CÙNG số → mỗi người một yêu cầu riêng (moi true ×2, id khác); người đầu xin lại → yêu cầu của chính mình  — HTTP 400 · YEU_CAU_KHONG_HOP_LE #undefined undefined / HTTP 400 · 
+  ✗ C4 (N4d) hai lần duyệt cho cùng người + số → đúng hai mã, lần ba 429  — HTTP 0 / HTTP 0 / HTTP 200 / HTTP 200 / HTTP 200
+  ✗ C5 (N1l) lượt vượt đã duyệt KHÔNG mở chặn vai: nhân viên + số có ví → 403 SO_DA_CO_TAI_KHOAN  — HTTP 0 / HTTP 200
+  ✗ D1 (N5) 20 yêu cầu cùng lúc khi còn 1 lượt → đúng 1 × 200, 19 × 429, đúng 1 dòng mã  — 20 × 200 · 20 dòng
+  ✗ D2 (N5b) 20 yêu cầu cùng lúc dùng 1 lượt vượt → đúng 1 mã  — 20 × 200
+  ✗ E1 (N7) quản lý ghi ma_quay_* → 403 CHI_CHU_QUAN  — HTTP 200
+  ✗ E2 chủ quán ghi 0 / 1000 / "abc" / khoá ma_quay_ lạ → 400 CAI_DAT_KHONG_HOP_LE  — HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200
+  ✗ E3 chủ quán ghi 3 / 4 → 200, giới hạn đọc lại 3 / 4  — HTTP 200 {}
+  ✗ E3b biên hợp lệ 1 / 999 → 200, đọc lại 1 / 999  — HTTP 200 {}
+  ✗ F2b (N8) hộp tin có tin nhom tai_khoan: id q<id>, câu ĐÚNG lời chủ quán với giờ dung_luc, mo trang_chu, het_han null
+  ✗ F2c (N8) tin đẩy tới máy cho phép: loai dang_nhap_quay, body = đúng câu báo  — không có tin
+  ✗ F3 (N8b) đăng nhập bằng mã App (gui) → không thêm tin tai_khoan  — HTTP 200
+  ✗ F5 (N9) nhân viên bị chặn SAU một mã thật còn hạn → 403; mã rỗng → MA_SAI; khách vẫn đăng nhập bằng mã thật  — HTTP 200 / HTTP 400 · MA_SAI / HTTP 400 · MA_SAI
+  ✗ G2b dòng mã kiểu cũ hôm nay vẫn đếm vào trần người cấp (trần 1 → 429)  — HTTP 200
+  15 đạt · 52 hỏng
+
+== cong_cu/thu_CANDUYET2.js (danh sách trắng thêm vuot_cap_ma — LUAT §6.7)
+  ✗ C1a LOAI đúng 11 loại theo thứ tự (danh sách trắng; huy_hoan_ngoai_may từ HUY-LIEN-2, giao_viec từ GIAO-VIEC-1 — ghép 11.12, lam_lai từ LAM-LAI-1, hoan_tien từ HOAN-TIEN-2, tang_tay từ TANG-TAY-1,
+  ✗ C4 nhân viên đọc tom-tat → 200, cach_lam có đủ năm loại (tang_tay từ TANG-TAY-1, vuot_cap_ma từ OTP-QUAY-2), không id nào để duyệt  — HTTP 200
+CAN-DUYET-2: 88 đạt · 2 hỏng · tổng 90 ca
+
+== cong_cu/thu_TANGTAY1.js (N5d PHIEN_BAN 67 — LUAT §6.7)
+  ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 67 (v63 của TANG-TAY-1 + v64 DIEM-HESO-2 + v65 DIEM-HESO-3 + v66 LOI-NHO-1 + v67 OTP-QUAY-2 ghép sau), có giá trị mới quan_tang (lịch sử điểm + nguồn voucher)
+56 đạt · 1 hỏng
+
+== cong_cu/thu_KH1.js (B1 trần 5 / SĐT — LUAT §6.8)
+  ✗ B1 cap-ma quầy cùng SĐT: lần 1–5 → 200, lần 6 → 429 QUA_GIOI_HAN_CAP_MA (trần SĐT mặc định 5 — OTP-QUAY-2)  — HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200
+  157 đạt · 1 hỏng
+
+== cong_cu/thu_KHAPI3.js (B8 + ca mới B8b — LUAT §6.8–6.9)
+  ✗ B8b nhân viên cấp mã cho khách CŨ (đã đăng nhập bằng mã quầy) → 403 SO_DA_CO_TAI_KHOAN, không mã nào được cấp thêm (OTP-QUAY-2)  — HTTP 200 · mã quầy 2
+  67 đạt · 1 hỏng
+
+== cong_cu/thu_SODIACHI1.js (mã qua bước ghi chủ quán + ca mới S23 — LUAT §6.9)
+  ✗ S23 nhân viên: mã thứ 1–30 trong ngày → 200, mã thứ 31 → 429 QUA_GIOI_HAN_CAP_MA  — 31×200 · lần 31 HTTP 200
+SO-DIA-CHI-1 (máy chủ): 122 đạt · 1 hỏng
+
+== cong_cu/thu_MATKHAU1.js (mã qua bước ghi chủ quán + ca mới M0 — LUAT §6.9)
+  ✗ M0 nhân viên cấp mã cho khách đã có mật khẩu App → 403 SO_DA_CO_TAI_KHOAN, không có mã, không thêm mã quầy dùng được  — HTTP 200 · HTTP 200 · mã quầy 1→2
+  95 đạt · 1 hỏng
+
+== cong_cu/thu_DONGY1.js (mã qua bước ghi chủ quán + ca mới T0 — LUAT §6.9)
+  ✗ T0 OTP-QUAY-2: chủ quán cấp mã cho khách CŨ không kèm PIN → 400 CAN_PIN (pin: chu_quan), không có mã  — HTTP 200 · HTTP 200 · undefined
+  40 đạt · 1 hỏng
+
+Sau vá (HEAD nhánh viec/OTP-QUAY-2): mọi bài trên 0 hỏng — tổng ca = dòng SỐ CA dưới.
+Bài cũ sửa vì luật mới (LUAT §6.9): bản GỐC của KH1 / KHAPI3 / SODIACHI1 / MATKHAU1 / DONGY1 / CANDUYET2 / TANGTAY1 chạy trên code mới đều ĐỎ
+(npm test 24.12: KH1 B1, KHAPI3 B8, SODIACHI1 M9, MATKHAU1 M3e, DONGY1 T3a, CANDUYET2 C4, TANGTAY1 N5d) → bài sửa thường, mỗi bài có ca ĐỎ trên gốc ở trên.
+
+SỐ CA cong_cu/thu_OTPQUAY2.js: 67
+SỐ CA cong_cu/thu_CANDUYET2.js: 90
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
+SỐ CA cong_cu/thu_KH1.js: 158
+SỐ CA cong_cu/thu_KHAPI3.js: 68
+SỐ CA cong_cu/thu_SODIACHI1.js: 123
+SỐ CA cong_cu/thu_MATKHAU1.js: 96
+SỐ CA cong_cu/thu_DONGY1.js: 41
