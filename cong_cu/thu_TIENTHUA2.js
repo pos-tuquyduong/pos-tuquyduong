@@ -479,7 +479,8 @@ async function main() {
 
   // T7c Đối soát KHÉP KÍN trên cả đợt thử (24/12 → 31/01): vào ví + đã nhận + chờ + hết hạn + đã đóng = Σ tien_thoi đơn tạo trong kỳ; đã đóng > 0 (T6c, T13, T13d…)
   const dsAll = await doiSoat.tongHop('2026-12-24', '2027-01-31').catch((e) => ({ loi: e.message }));
-  const tongCot = await so("SELECT COALESCE(SUM(tien_thoi), 0) AS n FROM pos_orders WHERE DATE(created_at) BETWEEN '2026-12-24' AND '2027-01-31'");
+  const tongCot = await so("SELECT COALESCE(SUM(tien_thoi), 0) AS n FROM pos_orders WHERE DATE(created_at) BETWEEN '2026-12-24' AND '2027-01-31'")
+    .catch(() => -1);   // bản gốc chưa có cột → ca ĐỎ, không sập (SỐ CA in đủ)
   const tt = dsAll.tien_thoi || {};
   k('T7c khối "Không đủ tiền trả lại" khép kín: Σ năm dòng = Σ tien_thoi của kỳ, dòng đã đóng > 0', tongCot > 0 && tt.da_dong > 0
     && tt.vao_vi + tt.da_nhan + tt.cho + tt.het_han + tt.da_dong === tongCot, J([tt, tongCot]));
