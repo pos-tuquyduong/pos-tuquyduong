@@ -16,6 +16,7 @@ const { ghiNhatKy } = require('../utils/nhatKyDon');
 const { coQuyen } = require('../middleware/auth');   // HOAN-TIEN-2 C2: MỘT vị từ quyền với checkPermission
 const { tien: tienHoan, TEN_CACH } = require('../hoan/tinh');   // HOAN-TIEN-2: lời nhật ký đơn của yêu cầu hoàn
 const tangTay = require('./tangTay');   // TANG-TAY-1: kiểm + MỘT hàm ghi của việc tặng điểm / voucher tay
+const vuotCapMa = require('./vuotCapMa');   // OTP-QUAY-2: xin cấp thêm mã đăng nhập App quá trần ngày
 
 const loi = (http, code, error) => ({ loi: [http, code, error] });
 const gioPhut = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}` : '');
@@ -148,6 +149,7 @@ function kiemThan(loai, b) {
 
 async function kiemViec(q, loai, b, luc) {
   if (loai === 'tang_tay') return tangTay.kiem(q, b);   // TANG-TAY-1
+  if (loai === 'vuot_cap_ma') return vuotCapMa.kiem(q, b);   // OTP-QUAY-2
   if (loai === 'chinh_vi') {
     const k = V.kiemChinhVi(b);
     if (k.loi) return k;
@@ -195,6 +197,7 @@ async function lamViec(tx, y, nguoi, luc) {
   }
   if (y.loai === 'huy_gift') return G.huyThe(tx, { id: Number(y.doi_tuong_id), lyDo: y.ly_do + kem, nguoi, luc });
   if (y.loai === 'tang_tay') return tangTay.lam(tx, y, d, nguoi, luc);   // TANG-TAY-1: làm thẳng và duyệt — CÙNG hàm ghi
+  if (y.loai === 'vuot_cap_ma') return vuotCapMa.lam();   // OTP-QUAY-2: duyệt = lượt vượt (capMaQuay dùng)
   if (y.loai === 'lam_lai') {   // LAM-LAI-1: trừ kho + lệnh in của lượt, cùng giao dịch câu chốt. Đơn đã huỷ / xoá, món nay không bán → hết hiệu lực (khuôn duyetHuy)
     const r = await require('../kho/lamLai').thucHien(tx, Number(y.doi_tuong_id), { nguoi, luc });
     if (['DON_DA_HUY', 'MON_KHONG_CON_BAN'].includes(r.loi?.[1])) return { ...loi(409, 'HET_HIEU_LUC', r.loi[2]), het_hieu_luc: r.loi[2] };
@@ -213,7 +216,7 @@ async function lamViec(tx, y, nguoi, luc) {
  * việc trong CÙNG giao dịch — khuôn ghiInThang). Người làm thẳng được thì 409 TU_LAM_DUOC (tinh.cachLam — MỘT vị từ với nút cũ và nhịp hỏi).
  * TANG-TAY-1: `tuLam` = cách đã xác nhận ở route ('mat_khau' | 'pin' — PIN chỉ loại có ô quyền) và phải BẰNG cachLamLoai.
  * Một đối tượng một yêu cầu chờ: INSERT … ON CONFLICT DO NOTHING trên ux_yeu_cau_cho (thẻ) / ux_yeu_cau_cho_sdt (khách) /
- * ux_yeu_cau_cho_tang (tặng tay — nang_cap 098), rồi đọc lại yêu cầu đang chờ.
+ * ux_yeu_cau_cho_tang (tặng tay — nang_cap 098) / ux_yeu_cau_cho_vuot (OTP-QUAY-2 — theo SĐT + người xin, k.theoNguoi), rồi đọc lại yêu cầu đang chờ.
  * QUYEN-THEM-1 luật 12: XIN loại trong tinh.LOAI_CHON ghi ĐÚNG một người duyệt (`b.nguoi_duyet`, mặc định chủ quán — chonNguoiDuyet); loại khác như cũ (NULL).
  */
 async function xinViec(tx, { loai, b, nguoi, vaiTro, luc, tuLam }) {
@@ -242,7 +245,8 @@ async function xinViec(tx, { loai, b, nguoi, vaiTro, luc, tuLam }) {
     const l = await lamViec(tx, await docYeuCau(tx, id, luc), nguoi, luc);
     return l.loi ? l : { yeu_cau: choMan(await docYeuCau(tx, id, luc), luc), moi: true };
   }
-  const y = await tx.queryOne(`SELECT ${COT} FROM pos_yeu_cau WHERE loai = ? AND ${dk} = ? AND trang_thai = 'cho'`, [luc, loai, dt]);
+  const y = await tx.queryOne(`SELECT ${COT} FROM pos_yeu_cau WHERE loai = ? AND ${dk} = ? AND trang_thai = 'cho'${k.theoNguoi ? ' AND nguoi_xin = ?' : ''}`,
+    [luc, loai, dt, ...(k.theoNguoi ? [nguoi] : [])]);
   return { yeu_cau: choMan(y, luc), moi: r.changes === 1 };
 }
 
