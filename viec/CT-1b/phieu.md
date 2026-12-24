@@ -70,6 +70,14 @@ thế nào · ca thử nào khoá · đột biến nào bắt. Kế hoạch đ�
 - cong_cu/thu_gia_lap.js
 - kiem_tra_truoc_khi_giao.js
 
+- cong_cu/khop/bang_noi.js  (chat ghép main 25.12 — xếp trường chương trình mới cho KHOP-TIEN-2, LUAT §6.7)
+- cong_cu/thu_KHOPTIEN2.js  (chat ghép main 25.12 — CHỈ số đếm W15 nếu đổi, LUAT §6.7)
+- server/utils/giaHang.js  (chat ghép main 25.12 — chat ghép: giaDong/tienDong có gia_ct)
+- cong_cu/thu_DIEMHESO2.js  (chat ghép main 25.12 — PHIEN_BAN 68)
+- cong_cu/thu_DIEMHESO3.js  (chat ghép main 25.12 — PHIEN_BAN 68)
+- cong_cu/thu_GIOVANG1.js  (chat ghép main 25.12 — PHIEN_BAN 68)
+- cong_cu/thu_LOINHO1.js  (chat ghép main 25.12 — PHIEN_BAN 68)
+- cong_cu/thu_TANGTAY1.js  (chat ghép main 25.12 — PHIEN_BAN 68)
 ## Ngân sách
 Lớn (~1.000–1.200 dòng gồm bài thử). Kế hoạch được đề xuất chia **CT-1b1** (máy chủ: tính tiền, lượt, điểm 0, hoàn, Đối soát, cài đặt 3 ô + gộp %) /
 **CT-1b2** (màn Bán hàng + bản mẫu + bill + Cài đặt hoá đơn) nếu vượt.
@@ -165,3 +173,20 @@ Nguyên văn chủ quán 24.12 08:11 (trả lời khối chat gửi 07:58): "1. 
 ## Chủ quán duyệt dòng chữ phụ dưới công tắc món (MT2) — 23.12.2026 (ghi lại)
 Nguyên văn 13:07 (khối "MT2: thêm dòng nhỏ"): "Còn lại đồng ý hết". Ngay dưới công tắc "Không cho vào các chương trình khuyến mãi khác", dòng chữ nhỏ:
 **"Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường"**. Chỉ là chữ — không đổi hành vi.
+
+
+## Chat ghép main 196cf8a2f (25.12.2026) — máy làm tiếp cho xanh rồi chat gộp (chủ quán đã cho phép gộp 24.12 21:09)
+Main nay có SUA-TIEN-1 (cùng đụng tính tiền), KHOP-TIEN-2 (danh sách trắng bang_noi.js), MANKHACH-3, KHO-IN-2. Commit ghép 881285b77, chat gỡ xung đột thế này:
+1. **Một hàm giá dòng:** SUA-TIEN-1 làm `giaHang.tienDong`, CT-1b làm `tienDaTra.giaDongDaTra` — cùng việc. Gộp: `giaHang.giaDong(d)` = Giờ vàng → hạng → `gia_ct ?? unit_price`,
+   `tienDong = giaDong × quantity`; `tienDaTra.giaDongDaTra = giaDong` (tên cũ, cùng hàm). `diemThat.js`, `tienDaTra.js` gọi `tienDong`.
+2. **% chương trình qua `giamPhanTram`** (luật C1 của chủ quán ở SUA-TIEN-1: "MỘT hàm cho mọi phép %", làm tròn SỐ GIẢM nửa lên): `tinhChuongTrinh` giảm = g − giamPhanTram(g, pt).
+   Ca nửa đồng đổi 1đ: 12.345 −50% → 6.172 (trước 6.173). → **4 ca thu_CT1b đỏ: A6, P2, P3, P4** — sửa số mong theo luật C1 (LUAT §6.8: hành vi chủ quán đã duyệt).
+3. **`GET /don/:ma` `don_gia` = giá GỐC** (SUA-TIEN-1 P3, chủ quán duyệt) — lấy bản của main; phần giảm chương trình phải nằm trong `giam` / dòng giảm của bill App.
+   **Máy kiểm + thêm ca:** đơn chương trình đã trả → `don_gia` gốc, `giam` gồm tiền miễn / giảm chương trình, Σ khớp `tong`.
+4. **Hợp đồng `/api/kh`:** SUA-TIEN-1 đã lấy v67 → CT-1b đánh lại **v68** (PHIEN_BAN 68, khối máy đọc, nhật ký, dòng `v68 (CT-1b)`); 6 bài cũ khoá số 67 → 68.
+5. **KHOP-TIEN-2 (bang_noi.js) bắt trường chương trình chưa xếp:** `chuong_trinh`, `items[].gia_ct`, `items[].ct_phan`, `order.items[].ct_khong`, `giam_ct`… (thu_KHOPTIEN1 K5,
+   thu_KHOPTIEN2 W7 đỏ). Máy xếp từng trường (so với trọng tài khi có số mong; không thì lý do có tên), chỉnh W15 nếu số đếm đổi, ghi SỐ CA.
+**Ca khoá chỗ ghép (LUAT §9.6):** (a) điểm + tiền đã trả + đền của dòng chương trình đi qua `tienDong` có `gia_ct` (đột biến bỏ `gia_ct` khỏi giaDong phải BẮT);
+(b) ca nửa đồng % chương trình; (c) ca `don_gia` gốc + `giam` có chương trình. Rồi `npm test --day-du`, đột biến, cổng, HEAD ĐÃ KIỂM, push, dừng.
+Sau khi ghép: SUATIEN1 58/0 · LOINHO1 46/0 · DIEMHESO2 43/0 · DIEMHESO3 93/0 · GIOVANG1 67/0 · TANGTAY1 57/0 · HOPDONG_KH 225/0 · KHCO2 28/0;
+ĐỎ: CT1b 122/4 (mục 2) · KHOPTIEN1 104/2 · KHOPTIEN2 108/1 (mục 5).
