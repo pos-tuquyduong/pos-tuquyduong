@@ -60,6 +60,8 @@ DOT_BIEN = [
   ('BV-ME', [(OR, "    if (await chanKhoa(res, b.parent_phone, CAU_KHOA_ME)) return undefined;\n", "", 1)], r'✗ N8a '),
   ('BV-VOUCHER-CHU', [(OR, "const sai = conDung || khoaChu", "const sai = conDung", 1)], r'✗ N12-VOUCHER '),   # vòng sửa 1: chặn theo CHỦ voucher
   ('VS-VOUCHER-CHAN-HET', [(OR, "const khoaChu = !conDung && v?.chu && (await dangKhoaSdt(v.chu))", "const khoaChu = !conDung && v?.chu", 1)], r'✗ N12-VOUCHER-K5 '),
+  ('BV-GIAO-QUA', [('server/routes/loyalty.js', "if (phieu[0] && (await chanKhoa(res, phieu[0].customer_phone))) return;", "", 1)], r'✗ N12-QUA '),   # vòng sửa 2
+  ('VS-VOUCHER-MA', [(OR, '["VOUCHER_TK_KHOA", "Voucher của tài khoản đang khoá', '["TK_BI_KHOA", "Voucher của tài khoản đang khoá', 1)], r'✗ N12-VOUCHER '),
   ('BV-PAYDEBT', [(OR, "    if (await chanKhoa(res, order.customer_phone)) return;", "", 1)], r'✗ N12-PAYDEBT '),
   ('BV-TOPUP', [(WA, "    if (await chanKhoa(res, normalizedPhone)) return;\n", "", 1)], r'✗ N12-TOPUP '),
   ('BV-GIFT', [(GC, "    if (await chanKhoa(res, sdt)) return undefined;\n", "", 1)], r'✗ N12-GIFT '),

@@ -358,14 +358,24 @@ async function main() {
     const vl = await goi('POST', '/pos/orders/tinh-thu', { items: [mon()], vouchers: ['KKHVC1'] }, { tk: chu });
     const vb = await donTien(null, { vouchers: ['KKHVC1'], cash_amount: 20000, cash_received: 20000 });
     const gA = await db.queryOne("SELECT status FROM pos_voucher_grants WHERE code = 'KKHVC1'");
-    k('N12-VOUCHER voucher chia sẻ của tài khoản khoá: khách lẻ tính thử / bán → không nhận (TK_BI_KHOA), voucher còn nguyên, tài khoản không đổi',
-      JSON.stringify(vl.j).includes('TK_BI_KHOA') && vb.status >= 400 && JSON.stringify(vb.j).includes('TK_BI_KHOA') && gA?.status === 'available' && (await vet(A.sdt)) === tvA,
+    k('N12-VOUCHER voucher chia sẻ của tài khoản khoá: khách lẻ tính thử / bán → không nhận (mã riêng VOUCHER_TK_KHOA, không TK_BI_KHOA), voucher còn nguyên, tài khoản không đổi',
+      JSON.stringify(vl.j).includes('VOUCHER_TK_KHOA') && !JSON.stringify(vl.j).includes('TK_BI_KHOA"') && vb.status >= 400 && JSON.stringify(vb.j).includes('VOUCHER_TK_KHOA') && gA?.status === 'available' && (await vet(A.sdt)) === tvA,
       `${moTa(vl)} ${JSON.stringify(vl.j).slice(0, 120)} | ${moTa(vb)} · ${gA?.status}`);
     const kT = await khachQuay();
     await voucher('KKHVC2', kT.sdt);
     const vt = await goi('POST', '/pos/orders/tinh-thu', { items: [mon()], vouchers: ['KKHVC2'] }, { tk: chu });
     k('N12-VOUCHER-K5 voucher chia sẻ của khách KHÔNG khoá: khách lẻ tính thử → nhận, giảm 5.000 (tổng 20.000)', la(vt, 200) && Number(vt.j.total) === 20000,
       `${moTa(vt)} · ${vt.j.total} · ${JSON.stringify(vt.j).slice(0, 160)}`);
+    // chốt 3 (soát vòng 2): phiếu quà HIỆN VẬT đã đổi bằng điểm là giá trị của tài khoản — chủ phiếu đang khoá thì quầy không giao; khách thường vẫn giao (K5)
+    const phieuQua = async (chu, ma) => Number((await db.run(`INSERT INTO pos_doi_qua (customer_phone, reward_id, ten_qua, loai, diem, point_tx_id, ma, trang_thai, het_han, tao_luc)
+      VALUES (?, 1, 'Ly sứ', 'hien_vat', 50, 0, ?, 'chua_nhan', '2099-12-31', ?)`, [chu, ma, getNow()])).lastInsertRowid);
+    const qA = await phieuQua(A.sdt, 'KKHQA1'), qT = await phieuQua(kT.sdt, 'KKHQT1');
+    const gqA = await goi('POST', `/pos/loyalty/qua-da-doi/${qA}/giao`, {}, { tk: chu });
+    const ttA = (await db.queryOne('SELECT trang_thai FROM pos_doi_qua WHERE id = ?', [qA]))?.trang_thai;
+    k('N12-QUA giao quà hiện vật của tài khoản khoá → 403 TK_BI_KHOA, phiếu vẫn chua_nhan', la(gqA, 403, 'TK_BI_KHOA') && ttA === 'chua_nhan', `${moTa(gqA)} · ${ttA}`);
+    const gqT = await goi('POST', `/pos/loyalty/qua-da-doi/${qT}/giao`, {}, { tk: chu });
+    const ttT = (await db.queryOne('SELECT trang_thai FROM pos_doi_qua WHERE id = ?', [qT]))?.trang_thai;
+    k('N12-QUA-K5 giao quà hiện vật của khách KHÔNG khoá → 200, phiếu da_nhan', la(gqT, 200) && ttT === 'da_nhan', `${moTa(gqT)} · ${ttT}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
