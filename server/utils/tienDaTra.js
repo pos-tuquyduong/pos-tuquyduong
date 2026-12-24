@@ -2,6 +2,7 @@
  * P26c — tiền khách ĐÃ TRẢ (chủ quán chốt Q2, Q4, H2 = 1B, H4 = 3A — 12.10.2026).
  * MỘT nơi tính cho đền bù (damages.js), huỷ / xoá đơn (orders.js), duyệt hoàn (refunds.js). Mọi hàm đọc qua `tx` của nơi gọi.
  */
+const { tienDong, giaDong } = require('./giaHang');
 
 /**
  * Mỗi dòng của đơn kèm `da_tra`: giá sau flash / hạng × số lượng, chia theo tỉ lệ tiền hàng khách trả (total − phí ship) —
@@ -13,14 +14,12 @@
  * VOUCHER-2 (Q7, chủ quán 12.11): đơn có cờ `giam_mon_thuong` = 1 (từ VOUCHER-2) — mã / voucher chỉ giảm món thường → dòng gói / thẻ / nạp
  * (product_id < 0) đã trả ĐỦ giá; phần còn lại của số khách trả chia theo tỉ lệ trên món thường. Đơn cũ (cờ 0) giữ y cách chia cũ.
  */
-/** Giá MỘT đơn vị khách trả của một dòng đơn (dòng đã ghi hoặc dòng đang dựng): Giờ vàng → hạng (gồm đợt) → chương trình (CT-1b gia_ct, 0 = món
- *  miễn) → giá gốc. MỘT biểu thức cho tiền đã trả, tiền hàng tính điểm, đền, đơn App — dòng thường (gia_ct NULL) y như trước. */
-const giaDongDaTra = (d) => Number(d.flash_unit_price || d.tier_unit_price || (d.gia_ct ?? d.unit_price) || 0);
+const giaDongDaTra = giaDong;   // CT-1b: tên cũ — CÙNG hàm giaHang.giaDong (một quy tắc một hàm, chat ghép 25.12)
 
 async function tienDaTraTheoDong(tx, order, chanTren = false) {
   const dong = await tx.query(`SELECT id, product_id, product_code, co_ma, quantity, unit_price, flash_unit_price, tier_unit_price, gia_ct, dong_cha_id
     FROM pos_order_items WHERE order_id = ? ORDER BY id`, [order.id]);   // TOPPING-1: id + dong_cha_id gom topping vào ly · CO-LY-1: co_ma để damages.js đền theo (mã, cỡ)
-  const gia = dong.map((d) => giaDongDaTra(d) * Number(d.quantity));
+  const gia = dong.map(tienDong);   // SUA-TIEN-1: MỘT hàm tiền dòng (giaHang.js) — cùng số với điểm (diemThat.js)
   const du = dong.map((d) => Number(order.giam_mon_thuong) === 1 && Number(d.product_id) < 0);   // dòng không nhận giảm → đã trả đủ giá
   const tong = gia.reduce((a, b) => a + b, 0);
   const tongDu = gia.reduce((a, b, i) => a + (du[i] ? b : 0), 0);

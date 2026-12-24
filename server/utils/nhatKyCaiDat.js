@@ -12,7 +12,7 @@
  */
 const { queryOne } = require('../database');
 const { getNow } = require('./helpers');
-const { kiemPinChuQuan } = require('./pinChuQuan');
+const { duocLam, xacNhanPin, CHI_CHU } = require('./quyenThem');   // QUYEN-THEM-1
 
 const BANG = 'pos_nhat_ky_cai_dat';
 const GIU_THANG = 12;
@@ -152,14 +152,33 @@ const ghi = (req, opts, lam) => require('../routes/wallets').trongGiaoDich((tx) 
 const khoiPhucDuoc = (d) => !!(d && KHOI_PHUC_DUOC[d.cua] && KHOI_PHUC_DUOC[d.cua](d.khoa) && d.cu !== null && !d.kieu?.match(/^(bi_mat|anh)$/)
   && !String(d.khoa).startsWith('_'));
 
+/** QUYEN-THEM-1 (soát vòng 1): cửa mà thân tự đòi PIN CHỦ QUÁN / chỉ chủ quán (tiers: kiemPinChuQuan; quyen: "Ai được làm gì") — quản lý được trao
+ *  qt_khoi_phuc KHÔNG khôi phục ở đây (gõ PIN duyệt vào PIN chủ quán sẽ tốn lượt của PIN chủ quán cả quán). MỘT vị từ cho cờ khoi_phuc_duoc lẫn cổng. */
+const CUA_CHI_CHU_KHOI_PHUC = new Set(['tiers', 'quyen']);
+const nguoiKhoiPhucDuoc = (user, cua) => duocLam(user, 'qt_khoi_phuc') && (duocLam(user, CHI_CHU) || !CUA_CHI_CHU_KHOI_PHUC.has(cua));
+/** QUYEN-THEM-1 (soát vòng 2, luật 5 "không có quyền thì không hiện"): cổng của từng cửa đích — CÙNG middleware đứng trước nk.choKhoiPhuc(cửa) ở route
+ *  (bài thử D-KP4 so bằng). Mã qt_* / CHI_CHU = quyền thêm (duocLam); còn lại = ô "Ai được làm gì" (quaO). QT_KHOA: khoá khôi phục được mà thân cửa
+ *  đòi quyền thêm riêng (settings.js: doi_qua_bat → qt_ban_khong_kiem). */
+const CONG_CUA = { cai_dat: 'manage_settings', mon: 'sua_mon_gia', gia_loat: 'sua_mon_gia', mau_voucher: 'manage_promotions', tiers: 'manage_promotions',
+  goi_nap: 'qt_goi_nap', menh_gia: 'qt_goi_nap', quyen: CHI_CHU };
+const QT_KHOA = { cai_dat: { doi_qua_bat: 'qt_ban_khong_kiem' } };
+/** Người này khôi phục được dòng `d` qua đúng cửa cũ (chưa xét dòng — khoiPhucDuoc): qt_khoi_phuc + cửa không chỉ chủ quán + qua cổng cửa đích. → boolean */
+async function nguoiKhoiPhucDong(csdl, user, d) {
+  const ma = CONG_CUA[d?.cua], rieng = QT_KHOA[d?.cua]?.[d?.khoa];
+  if (!ma || !nguoiKhoiPhucDuoc(user, d.cua) || (rieng && !duocLam(user, rieng))) return false;
+  return ma === CHI_CHU || ma.startsWith('qt_') ? duocLam(user, ma) : require('../middleware/auth').quaO(csdl, user, ma);   // nạp lười: tránh vòng nạp
+}
+
 /** Chặn trước cửa K: thân có `khoi_phuc_tu` → chủ quán + PIN + dòng của ĐÚNG cửa này, khôi phục được → req.khoiPhuc. Không có → đi tiếp như thường. */
 const choKhoiPhuc = (cua) => async (req, res, next) => {
   const id = req.body?.khoi_phuc_tu;
   if (id === undefined || id === null) return next();
   try {
-    if (req.user?.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán khôi phục giá trị cũ', code: 'CHI_CHU_QUAN' });
-    const pin = await kiemPinChuQuan(req.body?.pin);
-    if (pin.loi) return res.status(pin.loi[0]).json({ error: pin.loi[2], code: pin.loi[1] });
+    // QUYEN-THEM-1: chủ quán (PIN chủ quán) hoặc quản lý được trao qt_khoi_phuc (PIN duyệt); cửa đích vẫn tự kiểm quyền của nó (đứng trước middleware này).
+    // Chặn TRƯỚC khi đọc PIN — người không khôi phục được không tốn lượt gõ của ai.
+    if (!nguoiKhoiPhucDuoc(req.user, cua)) return res.status(403).json({ error: 'Chỉ chủ quán khôi phục giá trị cũ', code: 'CHI_CHU_QUAN' });
+    const sai = await xacNhanPin(req.user, req.body?.pin);
+    if (sai) return res.status(sai[0]).json({ error: sai[2], code: sai[1] });
     const d = Number.isSafeInteger(Number(id)) ? await queryOne(`SELECT * FROM ${BANG} WHERE id = ?`, [Number(id)]) : null;
     if (!d || d.cua !== cua || !khoiPhucDuoc(d)) return res.status(400).json({ error: 'Dòng nhật ký này không khôi phục được ở đây', code: 'KHONG_KHOI_PHUC_DUOC' });
     req.khoiPhuc = d;
@@ -208,4 +227,4 @@ async function yeuCauKhoiPhuc(d, csdl) {
   }
 }
 
-module.exports = { yeuCauKhoiPhuc, BANG, GIU_THANG, BI_MAT, TEN_COT, KHOI_PHUC_DUOC, MAN_THEO_KHOA, manCuaKhoa, gon, chupKhoa, chupDong, khac, boc, ghi, traLoi, khoiPhucDuoc, choKhoiPhuc };
+module.exports = { yeuCauKhoiPhuc, BANG, GIU_THANG, BI_MAT, TEN_COT, KHOI_PHUC_DUOC, MAN_THEO_KHOA, manCuaKhoa, gon, chupKhoa, chupDong, khac, boc, ghi, traLoi, khoiPhucDuoc, nguoiKhoiPhucDuoc, nguoiKhoiPhucDong, CONG_CUA, QT_KHOA, CUA_CHI_CHU_KHOI_PHUC, choKhoiPhuc };

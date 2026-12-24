@@ -4,7 +4,7 @@
  * `coQuyen(tên)` = hasPermission của AuthContext. Icon do Layout.jsx gắn theo đường dẫn.
  */
 
-const hien = (coQuyen, quyen) => !quyen || coQuyen(quyen);
+const hien = (coQuyen, quyen) => !quyen || [].concat(quyen).some((q) => coQuyen(q));   // QUYEN-THEM-1: danh sách = có MỘT quyền là hiện
 
 const MAY_TINH = [
   { to: '/', ten: 'Bán hàng' },
@@ -69,7 +69,7 @@ const NHOM_QUAN_LY = [
   ] },
   { ten: 'Nhân viên', icon: 'UserCog', mau: 'lam', nut: [
     { ten: 'Tài khoản nhân viên', to: '/settings?the=users', quyen: 'manage_users', tuKhoa: ['nguoi dung', 'mat khau', 'tai khoan'] },
-    { ten: 'Ai được làm gì', to: '/settings?the=permissions', quyen: 'manage_permissions', tuKhoa: ['phan quyen', 'quyen han'] },
+    { ten: 'Ai được làm gì', to: '/settings?the=permissions', quyen: 'chi_chu_quan', tuKhoa: ['phan quyen', 'quyen han'] },
     { ten: 'Nhật ký Cài đặt', to: '/nhat-ky-cai-dat', quyen: 'xem_nhat_ky_cai_dat', tuKhoa: ['nhat ky', 'lich su cai dat', 'khoi phuc', 'ai doi'] },   // NHATKY-CAIDAT-1
   ] },
   { ten: 'Cài đặt quán', icon: 'Store', mau: 'vang', nut: [
@@ -82,10 +82,10 @@ const NHOM_QUAN_LY = [
     { ten: 'Cỡ ly', to: '/settings?the=coLy', quyen: 'chi_chu_quan', tuKhoa: ['co ly', 'size', 'ly lon', 'he so'] },   // CO-LY-1
     { ten: 'PIN chủ quán', to: '/settings?the=pin', quyen: 'chi_chu_quan', tuKhoa: ['ma pin', 'doi pin', 'mat khau'] },   // chỉ chủ quán: không vai trò nào có quyền này
     { ten: 'Sao lưu', to: '/settings?the=backup', quyen: 'export_data', tuKhoa: ['backup', 'khoi phuc', 'google drive'] },
-    { ten: 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', to: '/settings?the=nhanMon', quyen: 'chi_chu_quan', tuKhoa: ['nhan mon', 'moi', 'hot', 'ban chay', 'dac biet', 'anh nhom', 'nhieu uu dai', 'so ngay moi'] },   // ANH-O-2: chữ nút = TEN_THE.nhanMon
+    { ten: 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', to: '/settings?the=nhanMon', quyen: ['chi_chu_quan', 'qt_hoa_don'], tuKhoa: ['nhan mon', 'moi', 'hot', 'ban chay', 'dac biet', 'anh nhom', 'nhieu uu dai', 'so ngay moi'] },   // ANH-O-2: chữ nút = TEN_THE.nhanMon
     { ten: 'Nhu cầu món', to: '/settings?the=nhuCau', quyen: 'chi_chu_quan', tuKhoa: ['nhu cau', 'gan nhu cau', 'bang tick'] },   // ANH-O-2
-    { ten: 'App khách hàng', to: '/settings?the=appKh', quyen: 'chi_chu_quan', tuKhoa: ['app', 'noi dung app'] },
-    { ten: 'Đánh giá Google', to: '/settings?the=danhGia', quyen: 'chi_chu_quan', tuKhoa: ['google maps', 'moi danh gia', 'review', 'link google'] },   // DANH-GIA-1
+    { ten: 'App khách hàng', to: '/settings?the=appKh', quyen: ['chi_chu_quan', 'qt_hoa_don', 'qt_ban_khong_kiem', 'qt_thong_bao', 'qt_xoa_tk_khach'], tuKhoa: ['app', 'noi dung app'] },
+    { ten: 'Đánh giá Google', to: '/settings?the=danhGia', quyen: 'qt_hoa_don', tuKhoa: ['google maps', 'moi danh gia', 'review', 'link google'] },   // DANH-GIA-1
   ] },
 ];
 

@@ -888,7 +888,7 @@ export default function Orders() {
 
       {lamLai && <HopLamLai order={lamLai} dong={() => setLamLai(null)} />}
       {moHoan && selectedOrder && duHoan?.id === selectedOrder.id && (   // hộp giữ khi trần về 0 (đọc lại sau `trung`) — nút mở hộp vẫn theo coNutHoan
-        <HopHoan order={selectedOrder} du={duHoan} laChu={user?.role === 'owner'} dong={dongHoan} taiLai={() => taiHoan(selectedOrder.id)}
+        <HopHoan order={selectedOrder} du={duHoan} laChu={user?.role === 'owner' ? 'pin' : hasPermission('qt_hoan_tien') ? 'pin_duyet' : false} dong={dongHoan} taiLai={() => taiHoan(selectedOrder.id)}
           xong={() => { dongHoan(); loadOrders(); }} />
       )}
 

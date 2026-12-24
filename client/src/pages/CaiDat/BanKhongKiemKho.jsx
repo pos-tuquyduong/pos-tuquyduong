@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { useLamMoiKhiQuayLai } from '../../utils/lamMoiKhiQuayLai';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
+import { useAuth } from '../../contexts/AuthContext';
 
 const KHOA = 'ban_khong_kiem_kho';
 const NOI_TAT = 'Kho › Thiết lập › Cài đặt kho';
@@ -34,7 +35,9 @@ export function DaiBanKhongKiem() {
   return bat ? <div className="dai-ban-khong-kiem" role="status">Đang bán không kiểm kho — tắt ở {NOI_TAT}</div> : null;
 }
 
-export default function BanKhongKiemKho({ chuQuan }) {
+// QUYEN-THEM-1: nút Bật / Tắt theo quyền thêm qt_ban_khong_kiem (chủ quán luôn có) — thẻ tự đọc, không nhận vai từ Kho/index.jsx nữa (prop cũ bỏ qua)
+export default function BanKhongKiemKho() {
+  const chuQuan = useAuth().hasPermission('qt_ban_khong_kiem');
   const [bat, setBat] = useCongTac();
   const doi = async () => {
     if (!bat && !window.confirm(CAU_HOI_BAT)) return;
@@ -53,7 +56,7 @@ export default function BanKhongKiemKho({ chuQuan }) {
       </p>
       <p className="the-ban-khong-kiem-dan" style={{ fontSize: 13, fontWeight: 600, margin: '0 0 0.5rem' }}>{CAU_DAN}</p>
       {bat === null ? null : chuQuan ? <button className={bat ? 'btn btn-primary' : 'btn btn-outline'} onClick={doi}>{bat ? 'Tắt' : 'Bật'}</button>
-        : <p style={{ fontSize: 13, margin: 0 }}>Chỉ chủ quán bật / tắt.</p>}
+        : null}
     </div>
   );
 }

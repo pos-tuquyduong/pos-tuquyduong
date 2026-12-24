@@ -10,7 +10,7 @@ const KHOA = { bat: 'qua_chao_mung_bat', soTien: 'qua_chao_mung_so_tien', soNgay
 const soDuong = (v) => /^\d{1,9}$/.test(String(v ?? '').trim()) && Number(v) >= 1;   // cùng luật máy chủ (soDuong)
 
 export default function QuaChaoMung() {
-  const { isAdmin } = useAuth();
+  const isAdmin = useAuth().hasPermission('qt_qua');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao "Quà chào mừng…" (máy chủ cùng mã)
   const [f, setF] = useState({ bat: false, soTien: '', soNgay: '' });
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export default function QuaChaoMung() {
         {isAdmin && <button className="btn btn-outline" onClick={luu}>Lưu</button>}
       </div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0.5rem 0 0' }}>
-        {!duSo ? 'Nhập đủ số tiền và số ngày thì mới bật được. ' : ''}{isAdmin ? '' : 'Chỉ chủ quán sửa được — bạn chỉ xem.'}
+        {!duSo ? 'Nhập đủ số tiền và số ngày thì mới bật được. ' : ''}{''}
       </p>
     </div>
   );

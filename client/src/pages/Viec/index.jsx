@@ -28,7 +28,7 @@ const HOI_SO_MOI_MS = 30000;   // huy hiệu diễn biến kho chưa xem — cù
 export const tabDau = (muc, quanLy) => (!quanLy ? 'hom-nay' : TAB.some((t) => t.ma === muc) ? muc : 'can-duyet');
 
 export default function Viec() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const vaiTro = user?.role;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
   const [timKiem] = useSearchParams();
@@ -64,7 +64,7 @@ export default function Viec() {
         {tab === 'can-duyet' && quanLy && <HopDuyet vaiTro={vaiTro} />}
         {!quanLy && <GiaoViec vaiTro={vaiTro} nguoi={user?.username} />}   {/* GIAO-VIEC-1 G3: Việc của tôi = việc được giao + việc Kho hôm nay bên dưới */}
         {tab === 'hom-nay' && <ViecHomNay vaiTro={vaiTro} moTab={moTab} doiSoMoi={setSoMoi} moThe={moThe} />}
-        {tab === 'cai-dat' && quanLy && <CaiDatViec laChu={vaiTro === 'owner'} />}
+        {tab === 'cai-dat' && quanLy && <CaiDatViec laChu={hasPermission('qt_giao_viec')} pinDuyet={vaiTro !== 'owner'} />}   {/* QUYEN-THEM-1: quản lý được trao sửa + PIN duyệt */}
       </div>
     </div>
   );

@@ -29,6 +29,7 @@ const nhatKyDon = require("../utils/nhatKyDon"); // POS-NEN-v1 (P19)
 const { ghiVi, loiGhi, ghiHoan, khaDungVi, trongGiaoDich } = require("./wallets"); // P26b: chỗ duy nhất ghi ví — GOI-2: khoản hoàn qua ghiHoan (chung với kết thúc gói)
 const { soTienHoan, traLuotMa, tienMatHoan } = require("../utils/tienDaTra"); // P26c · HOAN-TIEN-2: tienMatHoan (LAM-TRON-1) dời về đây
 const { ID_NAP_TU, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN, loiTienThat, tenDongNap, donKhongDungQua } = require("../utils/viKhach"); // NAP-1: đơn nạp — một vị từ
+const { quaSeTru } = require("../utils/quaChaoMung"); // SUA-TIEN-1 C5: phần quà sẽ trừ — MỘT hàm với báo giá App (donApp.quaDungDuoc)
 const giftCard = require("../utils/giftCard"); // QUA-TANG-1: gift card — mọi quy tắc ở utils/giftCard.js
 const { tinhUuDai, tinhChuongTrinh } = require("../utils/uuDai"); // UUDAI-1: giảm hạng + giảm mã — một hàm cho tạo đơn, tinh-thu, phiên payOS
 const { kiemTraMe } = require("../utils/viMe"); // VI-ME-1: đối chiếu mẹ–con trước mọi lối tiền mẹ
@@ -747,7 +748,8 @@ async function taoDonGoc(req, res, phien = null) {
         // BUG-FIX (09.08.2026): trước đây dùng new Date().toISOString() = giờ UTC, lệch 7 tiếng
         // so với giờ Việt Nam — sửa bằng cách dùng đúng hàm dùng chung getToday() (đã có sẵn
         // trong helpers.js, đang được reports.js dùng đúng) thay vì tự viết lại logic tính ngày.
-        const today = getToday();
+        // SUA-TIEN-1 P10 (chủ quán duyệt 23.12): phiên QR xét hạn mã theo NGÀY TẠO phiên (như đợt, Giờ vàng, voucher bên dưới) — QR đã báo giá có mã thì chốt đúng giá QR.
+        const today = phien?.taoLuc ? String(phien.taoLuc).slice(0, 10) : getToday();
         let codeValid = true;
 
         if (codeRecord.valid_from && today < codeRecord.valid_from)
@@ -816,7 +818,7 @@ async function taoDonGoc(req, res, phien = null) {
     let tier = null, tenHangKhach = null, idHangKhach = null;
     if (phone) {
       try {
-        const membership = await getMembershipStatus(query, queryOne, getNow, phone);
+        const membership = await getMembershipStatus(query, queryOne, () => String(phien?.taoLuc || getNow()), phone);   // SUA-TIEN-1 P10: hạng theo giờ TẠO phiên
         if (isTierUsable(membership.status)) {
           tier = await queryOne(
             "SELECT discount_percent, special_discount_percent FROM pos_membership_tiers WHERE id = ?",
@@ -1128,14 +1130,15 @@ async function taoDonGoc(req, res, phien = null) {
       // VOUCHER-3 (chủ quán 10.12): tinh-thu / báo giá App / màn khách — mọi voucher đang có của khách { ma, dung_duoc, ly_do, code } theo giỏ này.
       const vouchersXet = phien.tinhThu && phone ? await xetVoucherVi(phone, ctxVoucher, kv, dsVoucher,
         (v) => uuDaiVoiPhi(finalShippingFee - giamAha, [...dsVoucher, v])) : undefined;
-      // DIEM-HESO-2 (chủ quán duyệt Q6 18.12): điểm cộng ngay khi đơn này thu đủ — CÙNG tienHangDiem / tienTinhDiem / diemTheoCauHinh với lúc bán, coi như
-      // không trả bằng quà chào mừng, chưa gồm nhân mã bill; Flash / nạp / gift / không SĐT / tích điểm tắt → 0. Chỉ báo giá (tinhThu) — tạo phiên không đọc thêm.
+      // DIEM-HESO-2 (chủ quán duyệt Q6 18.12): điểm cộng ngay khi đơn này thu đủ — CÙNG tienHangDiem / tienTinhDiem / diemTheoCauHinh với lúc bán, chưa gồm nhân
+      // mã bill; Flash / nạp / gift / không SĐT / tích điểm tắt → 0. Chỉ báo giá (tinhThu) — tạo phiên không đọc thêm. SUA-TIEN-1 C5 (chủ quán 23.12): trừ sẵn phần
+      // QUÀ CHÀO MỪNG sẽ trả (quaSeTru — cùng số qua_chao_mung_dung_duoc của App) để điểm hứa = điểm cộng thật.
       // Soát 2 (K4 — song song LOY-1): lỗi đọc cài đặt điểm KHÔNG làm hỏng báo giá — ghi log, báo 0.
       let diemDuKien;
       if (phien.tinhThu) {
         try {
           diemDuKien = (donCoDiem && diemTheoCauHinh(tienTinhDiem({ cash_amount: total, total, shipping_fee: phiKhachTra,
-            tien_hang_diem: tienHangDiemDon }), await docCauHinhDiem(), getNow())?.diem) || 0;
+            tien_hang_diem: tienHangDiemDon, qua_amount: await quaSeTru(phone, total, { khongQua: khongQuaDon }) }), await docCauHinhDiem(), getNow())?.diem) || 0;
         } catch (loiDuKien) {
           console.error('⚠️ DIEM-HESO-2: lỗi tính điểm dự kiến (báo 0, không ảnh hưởng báo giá):', loiDuKien.message);
           diemDuKien = 0;

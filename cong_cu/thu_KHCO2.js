@@ -211,14 +211,15 @@ async function main() {
       const dt = await datApp(await khach(false), monL);
       const giaThuong = c.thuong ? l?.uu_dai?.gia : l?.gia;
       const tayThuong = c.thuong ? c.thuong[0] : c.tran[0];
-      k(`D${n}a khách thường đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (${c.thuong ? 'co[L].uu_dai.gia' : 'co[L].gia'}) = ${tayThuong}`,
-        dt.dv.status === 200 && dt.don?.mon?.[0]?.don_gia === giaThuong && giaThuong === tayThuong && dt.bg.j.tong === tayThuong && dt.don?.tong === tayThuong,
+      // SUA-TIEN-1 P3 (v67, chủ quán duyệt 23.12): mon[].don_gia của đơn = giá GỐC cỡ L (45.000) mọi trạng thái; số khách trả = giá App hiện nằm ở tong
+      k(`D${n}a khách thường đặt App 1 ly L → tong báo giá = tong đơn = giá App hiện (${c.thuong ? 'co[L].uu_dai.gia' : 'co[L].gia'}) = ${tayThuong}; mon[0].don_gia = giá gốc L 45.000`,
+        dt.dv.status === 200 && dt.don?.mon?.[0]?.don_gia === 45000 && giaThuong === tayThuong && dt.bg.j.tong === tayThuong && dt.don?.tong === tayThuong,
         `${moTa(dt.dv)} · đơn ${dt.don?.mon?.[0]?.don_gia} · App ${giaThuong} · báo giá tong ${dt.bg.j.tong} · đơn tong ${dt.don?.tong}`);
       const dk = await datApp(await khach(true), monL);
       const giaKC = c.kc ? gKC(l?.uu_dai?.hang)?.gia : gKC(l?.gia_hang)?.gia;
       const tayKC = c.kc ? c.kc[0] : c.tran[1];
-      k(`D${n}b khách Kim Cương đặt App 1 ly L → đơn giá dòng máy chủ ghi = giá App hiện (${c.kc ? 'co[L].uu_dai.hang[KC].gia' : 'co[L].gia_hang[KC].gia'}) = ${tayKC}`,
-        dk.dv.status === 200 && dk.don?.mon?.[0]?.don_gia === giaKC && giaKC === tayKC && dk.bg.j.tong === tayKC && dk.don?.tong === tayKC,
+      k(`D${n}b khách Kim Cương đặt App 1 ly L → tong báo giá = tong đơn = giá App hiện (${c.kc ? 'co[L].uu_dai.hang[KC].gia' : 'co[L].gia_hang[KC].gia'}) = ${tayKC}; mon[0].don_gia = giá gốc L 45.000`,
+        dk.dv.status === 200 && dk.don?.mon?.[0]?.don_gia === 45000 && giaKC === tayKC && dk.bg.j.tong === tayKC && dk.don?.tong === tayKC,
         `${moTa(dk.dv)} · đơn ${dk.don?.mon?.[0]?.don_gia} · App ${giaKC} · báo giá tong ${dk.bg.j.tong} · đơn tong ${dk.don?.tong}`);
     });
   }

@@ -450,7 +450,7 @@ async function main() {
         `${m23?.con_hang} ${J(m23?.uu_dai)} · ${s23?.con_hang} ${J(s23?.uu_dai_gv_sap)}`);
       for (const l of loA) await db.run('UPDATE kho_lo SET han_dung = ? WHERE id = ?', [l.han_dung, l.id]);
       const hd = (() => { try { return fs.readFileSync(path.join(KHO_GOC, 'HOP_DONG_API_KH.md'), 'utf8'); } catch { return ''; } })();
-      k('C24 HOP_DONG_API_KH.md: PHIEN_BAN 67 (v62 của GIOVANG-1 + v63 TANG-TAY-1 + v64 DIEM-HESO-2 + v65 DIEM-HESO-3 + v66 LOI-NHO-1 + v67 CT-1b ghép sau); khối JSON có data[].uu_dai_gv_sap và gia_mon', /^PHIEN_BAN: 67$/m.test(hd)
+      k('C24 HOP_DONG_API_KH.md: PHIEN_BAN 68 (v62 của GIOVANG-1 + v63 TANG-TAY-1 + v64 DIEM-HESO-2 + v65 DIEM-HESO-3 + v66 LOI-NHO-1 + v67 SUA-TIEN-1 + v68 CT-1b ghép sau); khối JSON có data[].uu_dai_gv_sap và gia_mon', /^PHIEN_BAN: 68$/m.test(hd)
         && hd.includes('"data[].uu_dai_gv_sap"') && hd.includes('"gia_mon"'), (hd.match(/^PHIEN_BAN: \d+$/m) || [''])[0]);
     }
 

@@ -10,7 +10,7 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 const KHOA = { bat: 'gioi_thieu_bat', mauMoi: 'gioi_thieu_mau_moi', mauThuong: 'gioi_thieu_mau_thuong', tran: 'gioi_thieu_tran_thang' };   // khớp server/utils/gioiThieu.js KHOA_GIOI_THIEU
 
 export default function GioiThieu() {
-  const { isAdmin } = useAuth();
+  const isAdmin = useAuth().hasPermission('qt_qua');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao "Quà chào mừng, giới thiệu bạn…"
   const [ds, setDs] = useState([]);
   const [f, setF] = useState({ bat: false, mauMoi: '', mauThuong: '', tran: '' });
 
@@ -68,7 +68,7 @@ export default function GioiThieu() {
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <p style={{ color: 'var(--phu)', fontSize: 13, margin: 0, flex: 1 }}>
-          Mức giảm, hạn dùng do mẫu quyết (sửa ở "Mẫu voucher" phía trên).{isAdmin ? '' : ' Chỉ chủ quán đổi — bạn chỉ xem.'}
+          Mức giảm, hạn dùng do mẫu quyết (sửa ở "Mẫu voucher" phía trên).{''}
         </p>
         {isAdmin && <button className="btn btn-outline" onClick={luu}>Lưu</button>}
       </div>

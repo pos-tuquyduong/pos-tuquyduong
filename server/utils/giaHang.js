@@ -2,7 +2,7 @@
  * KH-API-2 (A) — MỘT hàm % hạng từng món + giá hạng một món. orders.js (tạo đơn, tinh-thu, phiên payOS) và /api/kh/menu cùng gọi.
  * Phép làm tròn giá hạng nằm ở tinhUuDai (uuDai.js) — ở đây GỌI hàm đó, không chép công thức.
  */
-const { tinhUuDai } = require('./uuDai');
+const { tinhUuDai, giamPhanTram } = require('./uuDai');
 
 const HANG_TOI_DA = 90;
 
@@ -27,15 +27,22 @@ function giaCacHang(gia, laNhomDacBiet, dsHang, dot = null) {
 }
 
 /**
- * GIOVANG-1 — giá Giờ vàng MỘT đơn vị của dòng giá `gia` theo mức món `muc` (flashState mon_gia): { pt } → giá × (1 − pt %) làm tròn (công thức cũ);
+ * GIOVANG-1 — giá Giờ vàng MỘT đơn vị của dòng giá `gia` theo mức món `muc` (flashState mon_gia): { pt } → giá − tiền giảm pt % (SUA-TIEN-1 C1: làm tròn SỐ GIẢM — giamPhanTram, uuDai.js);
  * { tru } (giá còn lại) → gia − tru — cỡ Thường = giá còn lại, cỡ khác giữ chênh lệch (CO-LY-1, chủ quán 11.12). Không giảm thật (mức thiếu / tru null,
  * kết quả ≤ 0 đ hoặc không thấp hơn giá dòng) → null: dòng KHÔNG lấy Giờ vàng, đơn không dính Flash oan (chủ quán duyệt 18.12).
  */
 function giaGioVang(gia, muc) {
   if (!muc || !(gia > 0)) return null;
-  const g = muc.pt > 0 ? Math.round(gia * (1 - muc.pt / 100)) : muc.tru > 0 ? gia - muc.tru : null;
+  const g = muc.pt > 0 ? gia - giamPhanTram(gia, muc.pt) : muc.tru > 0 ? gia - muc.tru : null;
   return g != null && g > 0 && g < gia ? g : null;
 }
+
+/** SUA-TIEN-1 (gom 3 bản chép — KHOP-TIEN-1 P13): tiền MỘT dòng đơn đã lưu = giá một đơn vị sau Giờ vàng / hạng (không có → giá gốc) × số lượng.
+ *  Giá một đơn vị là số nguyên (Q4 giảm hạng theo từng ly) nên tiền dòng = phần dòng đó trong tổng đơn. diemThat.js (điểm), tienDaTra.js (hoàn / đền) gọi. */
+/** Giá MỘT đơn vị khách trả của một dòng đơn: Giờ vàng → hạng (gồm đợt) → chương trình (CT-1b gia_ct, 0 = món miễn) → giá gốc.
+ *  MỘT biểu thức cho tiền đã trả, tiền hàng tính điểm, đền, hoàn (chat ghép SUA-TIEN-1 tienDong + CT-1b giaDongDaTra, 25.12). Dòng thường (gia_ct NULL) y như trước. */
+const giaDong = (d) => Number(d.flash_unit_price || d.tier_unit_price || (d.gia_ct ?? d.unit_price) || 0);
+const tienDong = (d) => giaDong(d) * Number(d.quantity);
 
 /**
  * GIAM-DOT-1 (chủ quán Q1) — dòng nào lấy Giờ vàng. dong[i] = { gia, tiLe (% hạng của khách, 0 = không hạng), dot ({ pt, cong_hang } | null),
@@ -51,4 +58,4 @@ function chonGioVang(dong) {
   return luot1.some((g) => g != null) ? xet(false) : luot1;
 }
 
-module.exports = { tiLeHangMon, giaHangMon, giaCacHang, giaGioVang, chonGioVang };
+module.exports = { giaDong, tienDong, tiLeHangMon, giaHangMon, giaCacHang, giaGioVang, chonGioVang };

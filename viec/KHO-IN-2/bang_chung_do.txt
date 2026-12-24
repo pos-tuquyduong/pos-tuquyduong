@@ -1,0 +1,63 @@
+KHO-IN-2 — bằng chứng ĐỎ trên code gốc (6f0f522), XANH trên code đã vá.
+Bản gốc dựng ở thư mục nháp: chép server/ + client/src/ + cong_cu/ + client/index.html (lúc đó server/kho/duong.js còn nguyên bản gốc), rồi `git show 6f0f522:<file>`
+đè 4 file đã vá (server/kho/tinh.js, server/kho/duLieu.js, client/src/pages/Kho/XemPhieu.jsx, client/src/pages/Kho/inPhieuKho.css) và kiem_tra_truoc_khi_giao.js;
+node_modules nối symlink.
+
+═══ node cong_cu/thu_KHOIN2.js --goc <bản gốc>  (bài MỚI) ═══
+  ✗ S1 thành tiền từng dòng = lượng lưu × đơn giá, làm tròn đồng (185.000 · 240.000 · 0,0015 × 333.333 = 499,9995 → 500)  — [["Ý dĩ",null],[
+  ✗ S2 tổng = 425.500 = cộng đúng các dòng in trên giấy
+  ✗ S2b đơn vị của đơn giá = đơn vị lưu (đ / kg)  — [null,null,null]
+  ✗ S3 dòng chưa có giá → thành tiền null; tổng null (không bịa tổng thiếu); dòng có giá vẫn 37.000; quản lý vẫn nhận khoá tổng
+  ✗ S6 phiếu xuất pha chế đã duyệt: dòng Tổng cần lấy mang số lô máy chủ ĐÃ trừ (Kỷ tử 0,3 kg từ hai lô 0,2 kg → lô 1, 2) …
+  ✗ V0 XemPhieu.jsx xuất ToInPhieu (tờ in)  — PHIEU_MAU
+  ✗ V1 đầu phiếu mọi loại (PN · PS · DH · KK · PX) …
+  ✗ V1b Cài đặt chưa có tên quán → không in chữ quán viết cứng
+  ✗ V2 PN / PS / KK: bảng có cột # · Nguyên liệu · Lô · Hạn dùng · Số lượng, đầu bảng ở <thead> (lặp khi sang trang)  — [] [] []
+  ✗ V2b dòng PN … · ✗ V2c DH … · ✗ V2d KK … · ✗ V2e PX … · ✗ V2f hạn thành phẩm có giờ … · ✗ V2g cột Lô phiếu xuất …
+  ✗ V3 PN (chủ / quản lý): thêm cột Đơn giá · Thành tiền … · ✗ V3b PN của quản lý có dòng thiếu giá …
+  ✗ V5 PN của NHÂN VIÊN (máy chủ gỡ giá): không cột giá, không số tiền — vẫn in bảng lượng
+  ✗ V6 · V6b · V6c · V6d ô ký (tên in sẵn)
+  ✗ V7 · V7b · V7c nhãn liên · ✗ V8 IN LẠI · LẦN n · ✗ V9 khổ (mỗi liên một tờ ở mọi khổ) · ✗ V10 khối thông tin · ✗ V11 In thử
+  ✗ C1 portal lúc in · ✗ C2 ẩn phần khác khi in · ✗ C3 CSS thead lặp / dòng không cắt · ✗ C4 CSS mỗi liên một tờ, A4 giãn cả tờ, không ghép
+  ✗ C7 tờ gọn: gốc không overflow-wrap anywhere; ô lô / hạn một dòng (.n nowrap); cột tên nhận chỗ thừa (th.t width 100%) ở mọi bảng  — 0 th.t ở PX
+  ✗ C8 chữ tờ in ĐEN ở mọi thẻ: ".kho-to-in, .kho-to-in * { … color: #000 }" …
+  ✗ V6e phiếu TỰ DUYỆT (phiếu nhận, phiếu xuất của chủ — dữ liệu máy chủ thật): ô Quản lý để trống ký tay …
+SỐ CA: 44
+8 đạt · 36 hỏng
+(8 ca đạt trên gốc là ca K5 "phải KHÔNG đổi": S0, S4, S4b, S5, S5b, V4, C5, C6 — S4 / V4 có đột biến BV-9, BV-36, VS-4 chứng minh tác dụng.)
+
+Lịch sử bài:
+- Lần chạy đầu (3465662) bài đánh số cột phiếu nhận / kiểm kê lệch một ô (V2b, V2d, V3 đỏ cả trên code vá) — sửa bài ở 89e20f5, chạy lại trên gốc.
+- Thêm C7 (41cd5c48, soi đúng luật .kho-to-in ở 59868510) sau khi dựng tờ in bằng Chromium: gốc 8 · 31, code vá 39 · 0.
+- Đổi V9, C4 theo chủ quán chốt 23.12 21:10 (phiếu việc, commit cea56a90 trên nhánh mây: thiết kế cho A5, bỏ ghép hai liên một tờ A4) ở d5dc0bfb:
+  trên code trước khi đổi (346e814c) → 37 đạt · 2 hỏng (✗ V9 "kho-to-in a4 doi" · ✗ C4); trên code mới (5b21207f) → 39 đạt · 0 hỏng.
+- Vòng sửa 1 (sau soát độc lập lần 1) ở 98064bdd: thêm S6, V2f, V2g, C8, S4 thêm don_vi_gia. Trên code trước vòng sửa (1698162c):
+  38 đạt · 5 hỏng (✗ S4 don_vi_gia · ✗ S6 · ✗ V2f "24/12/2026" thiếu giờ · ✗ V2g không cột Lô · ✗ C8). C3 nới regex (ade40dc6) vì luật nay thêm màu.
+  Trên code vá (d2455028) → 43 đạt · 0 hỏng; trên gốc → 8 đạt · 35 hỏng.
+- Vòng sửa 2 (sau soát độc lập lần 2) ở 98028bea: V2f đổi (hạn nguyên liệu có giờ → "15:20 30/12/2026"; thêm dòng hạn gõ theo ngày 23:59:59 → "31/12/2026"),
+  thêm V6e. Trên code trước vòng sửa (ae8e72d5) → 42 đạt · 2 hỏng (✗ V2f Cam "30/12/2026" · ✗ V6e ô Quản lý "admin" = người lập).
+  Trên code vá (38ccfd66) → 44 đạt · 0 hỏng; trên gốc → 8 đạt · 36 hỏng (kết quả trên). Ca D4 của thu_KHOIN1.js chỉ đổi TÊN (điều kiện giữ nguyên).
+- Vòng sửa 4 (sau soát độc lập lần 3, LUAT §6.5) ở fb82c16b: V6e dựng theo NGƯỜI TẠO bằng máy chủ thật (nhân viên tạo phiếu nhận → ô Quản lý trống; chủ tạo phiếu nhận
+  → tên chủ; quản lý tạo phiếu xuất → tên quản lý). Trên code trước vòng sửa (960b087b) → 43 đạt · 1 hỏng (✗ V6e: ô Quản lý của chủ / quản lý trống).
+  Trên code vá (26e0ef4a) → 44 đạt · 0 hỏng; trên gốc → 8 đạt · 36 hỏng (V6e đỏ). SỐ CA giữ 44.
+
+═══ Bài cũ SỬA theo LUAT §6.8 (hành vi chủ quán duyệt đổi) — bản mới đỏ trên gốc ═══
+node cong_cu/thu_KHOIN1.js --goc <bản gốc>
+  ✗ B số bản: khối in được dựng đúng `ban` lần khi in (không in 1 tờ rồi nhắc người dùng bấm lại)
+  ✗ B CSS in: có kiểu cho khổ a5 và a4 (cỡ chữ) — tờ in .kho-to-in (KHO-IN-2): A5 10,5pt, A4 12,5pt   (vòng sửa 1: luật cũ .kho-in-a5/a4 là code chết)
+  ✗ D4 nội dung phiếu kho: vẫn các khối A · Tổng cần lấy, B · Định lượng, C · Kết quả; bộ ô ký KY (PX: Người lấy hàng · Người pha · Quản lý; chung: Người lập …)
+SỐ CA: 69
+66 đạt · 3 hỏng
+
+node cong_cu/thu_GIAODIEN4b.js --goc <bản gốc>
+  ✗ A4b ô ☐ của phiếu kho (XemPhieu.jsx) đúng 3 chỗ: 2 ở màn xem, 1 ở bảng in  — 2 ô
+SỐ CA: 61
+60 đạt · 1 hỏng
+
+═══ Trên code ĐÃ VÁ ═══
+thu_KHOIN2.js 44 đạt · 0 hỏng · thu_KHOIN1.js 69 đạt · 0 hỏng · thu_GIAODIEN4b.js 61 đạt · 0 hỏng
+
+═══ Dòng SỐ CA cho cổng A16 (số = dòng tổng trên code ĐÃ VÁ) ═══
+SỐ CA cong_cu/thu_KHOIN2.js: 44
+SỐ CA cong_cu/thu_KHOIN1.js: 69
+SỐ CA cong_cu/thu_GIAODIEN4b.js: 61

@@ -8,6 +8,10 @@ const { computeItemDiscountAmount } = require('./itemScopeDiscount');
 
 const inTien = (n) => `${Math.round(n).toLocaleString('vi-VN')}đ`;
 
+/** SUA-TIEN-1 C1 (chủ quán 23.12) — tiền giảm `pt` % của MỘT đơn vị giá `gia`: làm tròn SỐ GIẢM nửa lên tới 1đ (giá dương → Math.round), rồi người gọi
+ *  lấy giá trừ đi — KHÔNG làm tròn giá sau giảm. MỘT hàm cho mọi phép %: hạng (theo từng ly), đợt, Giờ vàng (giaHang.js giaGioVang), mã %, voucher %. */
+const giamPhanTram = (gia, pt) => Math.round(gia * pt / 100);
+
 /**
  * @param {object} p
  * @param {Array<{unit_price:number, quantity:number, ti_le_hang:number}>} p.dong  ti_le_hang đã kẹp 0–90; 0 = món không giảm hạng
@@ -37,7 +41,7 @@ function tinhUuDai({ dong, ma, dungChung, truTruoc = 0, tenHang = '', tenMa = ''
       const gia = B.gia[ma.mot_mon] ?? dong[ma.mot_mon].unit_price;
       g = computeItemDiscountAmount(ma.loai, ma.gia_tri, gia);
     } else if (ma.loai === 'percent') {
-      g = Math.round(conLai * ma.gia_tri / 100);
+      g = giamPhanTram(conLai, ma.gia_tri);
       if (ma.tran > 0) g = Math.min(g, ma.tran);
     } else {
       g = Math.max(0, Number(ma.gia_tri) || 0);
@@ -82,15 +86,17 @@ function banGia(dong, coHang) {
   let giamDot = 0, giamHang = 0;
   dong.forEach((d, i) => {
     const g = d.unit_price, q = d.quantity, h = coHang ? d.ti_le_hang : 0;
-    const gd = d.dot_pt > 0 && !d.khong_giam && g > 0 ? Math.round(g * (1 - d.dot_pt / 100)) : null;
-    const hangTren = (goc) => Math.round(goc * q * h / 100);
+    const gd = d.dot_pt > 0 && !d.khong_giam && g > 0 ? g - giamPhanTram(g, d.dot_pt) : null;   // C1: làm tròn số giảm
+    // SUA-TIEN-1 Q4 (chủ quán 23.12): giảm hạng THEO TỪNG LY — giá ly = nền − giảm một ly (số nguyên), tiền dòng = giá ly × SL, nên
+    // tier_unit_price × SL = phần hạng của tổng đơn đúng từng đồng (bill, điểm, hoàn, App đọc cùng số).
+    const giamLy = (nen) => giamPhanTram(nen, h);
     let dungDot = gd != null, nen = g;
-    if (dungDot && h > 0 && !d.cong_hang) dungDot = !(g * q - hangTren(g) < gd * q);   // không tích: hạng thắng khi THẤP hơn hẳn
+    if (dungDot && h > 0 && !d.cong_hang) dungDot = !(g - giamLy(g) < gd);   // không tích: hạng thắng khi THẤP hơn hẳn
     if (dungDot) { nen = gd; giamDot += (g - gd) * q; }
     const coH = h > 0 && (!dungDot || d.cong_hang);
-    if (coH) giamHang += hangTren(nen);
+    if (coH) giamHang += giamLy(nen) * q;
     dot[i] = dungDot ? gd : null;
-    gia[i] = coH ? Math.round(nen * (1 - h / 100)) : dot[i];
+    gia[i] = coH ? nen - giamLy(nen) : dot[i];
   });
   return { gia, dot, giamDot, giamHang };
 }
@@ -113,7 +119,7 @@ function tinhVoucher(dong, vouchers, con, phiGiao, giaDong) {
     const v = vouchers[i];
     co_so[i] = v.dong ? v.dong.reduce((s, d) => s + conDong[d], 0) : con;
     const tren = Math.min(con, co_so[i]);
-    let g = v.loai === 'fixed' ? Math.max(0, Number(v.gia_tri) || 0) : Math.round(tren * v.gia_tri / 100);
+    let g = v.loai === 'fixed' ? Math.max(0, Number(v.gia_tri) || 0) : giamPhanTram(tren, v.gia_tri);
     if (v.loai === 'percent' && v.tran > 0) g = Math.min(g, v.tran);
     g = Math.min(g, tren);
     giam_voucher[i] = g;
@@ -130,7 +136,7 @@ function tinhVoucher(dong, vouchers, con, phiGiao, giaDong) {
   let phi = Math.max(0, Number(phiGiao) || 0);
   vouchers.forEach((v, i) => {
     if (!v.ship) return;
-    let g = v.loai === 'fixed' ? Math.max(0, Number(v.gia_tri) || 0) : Math.round(phiGiao * v.gia_tri / 100);
+    let g = v.loai === 'fixed' ? Math.max(0, Number(v.gia_tri) || 0) : giamPhanTram(phiGiao, v.gia_tri);
     if (v.loai === 'percent' && v.tran > 0) g = Math.min(g, v.tran);
     g = Math.min(g, phi);
     giam_voucher[i] = g;
@@ -145,14 +151,14 @@ function tinhVoucher(dong, vouchers, con, phiGiao, giaDong) {
  * - N dòng ly đầu = phần MIỄN: phải hợp lệ (không tắt chương trình, có giá, cỡ Thường ≤ giá tối đa, thuộc nhóm / món được miễn — cả hai rỗng = mọi món không
  *   phải topping), không thì { loi } CT_MON_DAU_KHONG_HOP_LE. Q1 (chủ quán 22.12): ly + topping của ly tính CHUNG trong giá tối đa — ly trả max(0, giá − tối đa),
  *   phần tối đa còn lại phủ tiếp các dòng topping theo thứ tự; dòng topping nhiều phần chia đều, phần lẻ đồng làm tròn XUỐNG (không thu quá). Tối đa trống = miễn hết.
- * - Dòng ly sau phần miễn (+ topping của nó): giảm pt % bằng số nguyên round(g × (100 − pt) / 100); món bật "không vào chương trình" giữ giá thường.
+ * - Dòng ly sau phần miễn (+ topping của nó): giảm pt % — giá = g − giamPhanTram(g, pt) (làm tròn số giảm, SUA-TIEN-1 C1); món bật "không vào chương trình" giữ giá thường.
  *   Topping theo ly của nó, TRỪ topping tự bật công tắc → luôn giá thường, kể cả trên ly miễn / giảm (chủ quán 24.12, câu hỏi lần 3 câu 1 = a).
  * → { gia[], phan[] ('mien' | 'giam' | 'thuong'), tien_mien, tien_giam } | { loi: { error, code } }
  */
 function tinhChuongTrinh(dong, ct) {
   const gia = [], phan = [], phu = new Map();
   const toiDa = ct.mien_gia_toi_da == null ? Infinity : ct.mien_gia_toi_da;
-  const giam = (g) => Math.round((g * (100 - ct.giam_pt)) / 100);
+  const giam = (g) => g - giamPhanTram(g, ct.giam_pt);   // SUA-TIEN-1 C1 (chủ quán 23.12): MỘT hàm % — làm tròn SỐ GIẢM nửa lên (chat ghép CT-1b, 25.12)
   const coDs = ct.mien_nhom.length > 0 || ct.mien_mon.length > 0;
   const hopLe = (d) => !d.khong_vao_ct && d.unit_price > 0 && d.gia_goc <= toiDa
     && (coDs ? ct.mien_nhom.includes(d.nhom) || ct.mien_mon.includes(Number(d.mon_id)) : !d.la_topping);
@@ -189,4 +195,4 @@ function tinhChuongTrinh(dong, ct) {
   return { gia, phan, tien_mien: tong('mien'), tien_giam: tong('giam') };
 }
 
-module.exports = { tinhUuDai, tinhChuongTrinh };
+module.exports = { tinhUuDai, giamPhanTram, tinhChuongTrinh };
