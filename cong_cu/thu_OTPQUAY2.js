@@ -1,0 +1,501 @@
+#!/usr/bin/env node
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  THỬ OTP-QUAY-2 — siết cấp mã đăng nhập App ở quầy (POST /api/pos/kh/cap-ma)
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (mọi nhân viên cấp mọi số, không trần, không báo khách). Xanh ngay từ đầu = vô giá trị (K3).
+ *
+ *  Chạy ở GỐC kho POS:   node cong_cu/thu_OTPQUAY2.js
+ *
+ *  Khuôn thu_KHAPI3.js: database.js thật + libsql thật trên kho TẠM; chỉ thay ketNoiKho (P8). Mount thật: routes/kh/quay.js, /api/kh, server/viec,
+ *  routes/settings.js. APNs giả (h2c, khuôn thu_THONGBAO1.js) nhận tin đẩy. "Hôm qua" = lùi cột giờ một ngày (strftime trên chính cột).
+ *  So HTTP status + `code`; RIÊNG câu báo khách so ĐÚNG chữ (câu chủ quán chốt là yêu cầu). Giờ tính tay từ cột dung_luc.
+ *  Luật của bài: ke_hoach.md mục 1–6 (vị từ số đã có tài khoản, thứ tự kiểm, trần ngày, duyệt vượt, ghi chép, báo khách).
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+process.env.TZ = 'UTC';
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const http2 = require('http2');
+const crypto = require('crypto');
+
+const GOC = path.join(__dirname, '..');
+const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_otpquay2_'));
+const FILE_KHO = path.join(THU_MUC, 'kho.db');
+const duongKN = require.resolve(path.join(GOC, 'server', 'ketNoiKho.js'));
+require.cache[duongKN] = {
+  id: duongKN, filename: duongKN, loaded: true,
+  exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO },
+};
+const KHOA_NV = 'thu_otpquay2_nv_' + Date.now();
+const KHOA_KH = 'thu_otpquay2_kh_' + Date.now();
+process.env.JWT_SECRET = KHOA_NV;
+process.env.KH_JWT_SECRET = KHOA_KH;
+process.env.POS_SERVICE_API_KEY = 'khoa_dich_vu_thu_otpquay2';
+process.env.GUI_MA_KHACH = 'gia';
+// Khoá APNs thử sinh lúc chạy — không phải khoá thật nào.
+const P8 = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+Object.assign(process.env, { APNS_KHOA_P8: P8.privateKey.export({ type: 'pkcs8', format: 'pem' }), APNS_KEY_ID: 'KEYTHU1234', APNS_TEAM_ID: 'TEAMTHU123',
+  APNS_BUNDLE_ID: 'vn.tqd.thu', APNS_MOI_TRUONG: 'sandbox' });
+
+const C = { do: '\x1b[31m', xanh: '\x1b[32m', dam: '\x1b[1m', het: '\x1b[0m' };
+const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
+let dat = 0, hong = 0;
+const k = (ten, dung, them = '') => {
+  if (dung) { dat++; logGoc(`  ${C.xanh}✓${C.het} ${ten}`); } else { hong++; logGoc(`  ${C.do}✗ ${ten}${them ? '  — ' + them : ''}${C.het}`); }
+};
+const muc = (t) => logGoc(`\n${C.dam}${t}${C.het}`);
+const imLang = () => { console.log = () => {}; console.error = () => {}; console.warn = () => {}; };
+const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
+const ngu = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const cho = async (dk, ms = 6000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await dk()) return true; await ngu(20); } return !!(await dk()); };
+
+// ── APNs giả (h2c) ─────────────────────────────────────────────────────────
+const apnsNhan = [];   // { token, than }
+const apns = http2.createServer();
+apns.on('stream', (st, h) => {
+  let than = '';
+  st.setEncoding('utf8');
+  st.on('data', (d) => { than += d; });
+  st.on('end', () => { apnsNhan.push({ token: String(h[':path'] || '').split('/').pop(), than }); st.respond({ ':status': 200, 'apns-id': 'x' }); st.end(); });
+  st.on('error', () => {});
+});
+apns.on('sessionError', () => {});
+
+const PIN_CHU = '1357';
+const PIN_QL = '246810';
+const CAU_BAO = (luc) => `Tài khoản của bạn vừa đăng nhập bằng mã cấp tại quầy lúc ${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}.`;
+
+async function main() {
+  const cong = await new Promise((ok) => apns.listen(0, '127.0.0.1', () => ok(apns.address().port)));
+  process.env.APNS_MAY_CHU = `http://127.0.0.1:${cong}`;
+  imLang();
+  const express = require(path.join(GOC, 'node_modules', 'express'));
+  const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
+  const bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  const db = require(path.join(GOC, 'server', 'database.js'));
+  const { getNow } = require(path.join(GOC, 'server', 'utils', 'helpers.js'));
+  await db.initDatabase();
+  const R = (f) => path.join(GOC, 'server', f);
+  const app = express();
+  app.set('trust proxy', 1);
+  app.use(express.json());
+  app.use('/api/pos/kh', require(R('routes/kh/quay.js')));
+  app.use('/api/pos/viec', require(R('viec/duong.js')));
+  app.use('/api/pos/settings', require(R('routes/settings.js')));
+  app.use('/api/kh', require(R('routes/kh')));
+  app.use('/api/kh', require(R('routes/kh/loi.js')).loiTangKh);
+  const guiMa = require(R('utils/guiMaKhach.js'));
+  const sv = await new Promise((ok) => { const s = app.listen(0, '127.0.0.1', () => ok(s)); });
+  const goc = `http://127.0.0.1:${sv.address().port}/api`;
+  noiLai();
+
+  const now = getNow();
+  const tao = async (ten, vai, pinDuyet) => Number((await db.run(
+    'INSERT INTO pos_users (username, password, display_name, role, is_active, pin_duyet_bam) VALUES (?, ?, ?, ?, 1, ?)',
+    [ten, bcrypt.hashSync(ten + '_mk', 4), 'Thử ' + ten, vai, pinDuyet ? bcrypt.hashSync(pinDuyet, 4) : null])).lastInsertRowid);
+  const tk = {};
+  const nguoi = async (ten, vai, pin) => { tk[ten] = jwt.sign({ userId: await tao(ten, vai, pin) }, KHOA_NV, { expiresIn: '1h' }); return tk[ten]; };
+  await nguoi('chu', 'owner');
+  for (const t of ['ql', 'ql2', 'ql3', 'ql4']) await nguoi(t, 'manager', PIN_QL);
+  for (const t of ['nv', 'nvB', 'nvC', 'nvD', 'nvE', 'nvF', 'nvG', 'nvH', 'nvI', 'nvJ', 'nvK', 'nvL', 'nvM', 'nvN', 'nvP']) await nguoi(t, 'staff');
+  await db.run('INSERT INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, ?, ?)', [bcrypt.hashSync(PIN_CHU, 4), 'chu', now]);
+  await db.run(`INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES ('manager', 'manage_settings', 1, ?) ON CONFLICT DO NOTHING`, [now]);
+  await db.run("UPDATE pos_permissions SET allowed = 1 WHERE role = 'manager' AND permission = 'manage_settings'");
+  const datCaiDat = (key, value) => db.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, value, now]);
+  await datCaiDat('tb_bat', '1');
+
+  let soSdt = 0;
+  const sdtMoi = () => '09' + String(41000000 + (++soSdt)).padStart(8, '0');
+  const goi = async (method, url, body, token) => {
+    const headers = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (token) headers.Authorization = 'Bearer ' + token;
+    imLang();
+    try {
+      const r = await fetch(goc + url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+      const tho = await r.text();
+      let j = {}; try { j = JSON.parse(tho); } catch { /* không phải JSON */ }
+      return { status: r.status, j };
+    } finally { noiLai(); }
+  };
+  const tt = (r) => `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`;
+  const la = (r, status, code) => r.status === status && (code === undefined || r.j.code === code);
+  const cap = (ai, sdt, them = {}) => goi('POST', '/pos/kh/cap-ma', { sdt, ...them }, tk[ai]);
+  const xacMinh = (than) => goi('POST', '/kh/dang-nhap/xac-minh', than);
+  const maSong = async (sdt) => Number((await db.queryOne("SELECT COUNT(*) AS n FROM pos_kh_ma_dang_nhap WHERE sdt = ? AND nguon = 'quay'", [sdt])).n);
+  const dongCuoi = (sdt) => db.queryOne('SELECT * FROM pos_kh_ma_dang_nhap WHERE sdt = ? ORDER BY id DESC LIMIT 1', [sdt]);
+  const homQua = (bang, cot, id) => db.run(`UPDATE ${bang} SET ${cot} = strftime('%Y-%m-%dT%H:%M:%S', ${cot}, '-1 day') WHERE id = ?`, [id]);
+  const khachTrang = (sdt, them = {}) => db.run(`INSERT INTO pos_customers (phone, name, created_at, created_by, mat_khau_bam, pin_code, parent_phone)
+    VALUES (?, 'Khách thử', ?, ?, ?, ?, ?)`, [sdt, now, them.created_by || 'thu', them.mat_khau_bam || null, them.pin_code || null, them.parent_phone || null]);
+  const coVi = (sdt, so = 50000, nap = 0) => db.run('INSERT INTO pos_wallets (phone, balance, total_topup, total_spent) VALUES (?, ?, ?, 0)', [sdt, so, nap]);
+  const dangKyMoi = async (sdt) => {   // khách mới đăng ký bằng mã quầy của chủ quán (số mới — không PIN) → token
+    const m = await cap('chu', sdt);
+    return xacMinh({ sdt, ma: String(m.j.ma), ten: 'Khách Thử', xung_ho: 'chi' });
+  };
+  const xin = (ai, sdt) => goi('POST', '/pos/viec/yeu-cau', { loai: 'vuot_cap_ma', sdt }, tk[ai]);
+  const duyet = (id) => goi('POST', `/pos/viec/yeu-cau/${id}/duyet`, { pin: PIN_CHU }, tk.chu);
+  const choVuot = async (ai, sdt) => { const x = await xin(ai, sdt); const id = x.j.yeu_cau?.id; const d = id ? await duyet(id) : { status: 0, j: {} }; return { x, d, id }; };
+  const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.message); } };
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[B0] Giới hạn mặc định (chưa đặt Cài đặt)');
+  await chay('B0', async () => {
+    const g = await goi('GET', '/pos/kh/gioi-han-ma', undefined, tk.chu);
+    k('B0a GET /pos/kh/gioi-han-ma (chủ quán) khi chưa đặt → mặc định 30 / 5', la(g, 200) && g.j.nguoi_ngay === 30 && g.j.sdt_ngay === 5, `${tt(g)} ${JSON.stringify(g.j)}`);
+    const gNv = await goi('GET', '/pos/kh/gioi-han-ma', undefined, tk.nv);
+    k('B0b nhân viên đọc giới hạn → 403', gNv.status === 403, tt(gNv));
+    const s = sdtMoi();
+    const kq = [];
+    for (let i = 0; i < 6; i++) kq.push(await cap('nvB', s));
+    k('B0c trần SĐT mặc định 5: lần 1–5 200, lần 6 429 QUA_GIOI_HAN_CAP_MA gioi_han sdt', kq.slice(0, 5).every((r) => la(r, 200)) && la(kq[5], 429, 'QUA_GIOI_HAN_CAP_MA')
+      && kq[5].j.gioi_han === 'sdt', kq.map(tt).join(' / '));
+  });
+  await datCaiDat('ma_quay_nguoi_ngay', '999');
+  await datCaiDat('ma_quay_sdt_ngay', '999');
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[A] Số mới / số đã có tài khoản · vai · PIN');
+  await chay('A1', async () => {
+    const s = sdtMoi();
+    const r = await cap('nv', s);
+    const d = await dongCuoi(s);
+    k('A1 (K5-1) nhân viên cấp số MỚI → 200, mã 6 số, không hỏi PIN', la(r, 200) && /^\d{6}$/.test(String(r.j.ma)), tt(r));
+    k('A1b (N10) dòng ghi: nguon quay · cap_boi nv · ip · so_cu 0 · vuot_yc_id NULL', d && d.nguon === 'quay' && d.cap_boi === 'nv' && !!d.ip && Number(d.so_cu) === 0
+      && d.vuot_yc_id === null, JSON.stringify(d));
+    const r2 = await cap('nv', s);
+    k('A1c (N1k) số chỉ có mã quầy CHƯA dùng → vẫn là số mới (200)', la(r2, 200), tt(r2));
+  });
+  await chay('A2', async () => {
+    const s = sdtMoi();
+    await khachTrang(s);
+    const r = await cap('nv', s);
+    k('A2 (K5-2) hồ sơ vừa "Thêm khách", chưa giao dịch → nhân viên cấp 200', la(r, 200), tt(r));
+  });
+  await chay('A3', async () => {
+    const s = sdtMoi();
+    await khachTrang(s); await coVi(s);
+    const r = await cap('nv', s, { pin: PIN_CHU, pin_duyet: PIN_QL });
+    const chan = await db.query("SELECT * FROM pos_kh_ma_dang_nhap WHERE sdt = ? AND nguon = 'quay_chan'", [s]);
+    const c = chan[0] || {};
+    k('A3 (N1) nhân viên + số có ví 50.000đ (kể cả gửi kèm PIN) → 403 SO_DA_CO_TAI_KHOAN, không mã', la(r, 403, 'SO_DA_CO_TAI_KHOAN') && !r.j.ma, tt(r));
+    k('A3b không có dòng mã quầy nào của số đó', (await maSong(s)) === 0);
+    k('A3c đúng 1 dòng "bị chặn": dung_luc = het_han = tao_luc · ma_bam "chan" · so_cu 1 · cap_boi nv · có ip', chan.length === 1 && c.dung_luc && c.dung_luc === c.tao_luc
+      && c.het_han === c.tao_luc && c.ma_bam === 'chan' && Number(c.so_cu) === 1 && c.cap_boi === 'nv' && !!c.ip, JSON.stringify(chan));
+  });
+  // N1b..: mỗi vế của vị từ RIÊNG — số chỉ có đúng dấu đó
+  const VE = [
+    ['điểm', (s) => db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, created_at) VALUES (?, 'earn', 10, ?)", [s, now])],
+    ['đơn', (s) => db.run('INSERT INTO pos_orders (code, payment_method, customer_phone, created_at) VALUES (?, ?, ?, ?)', ['T' + s, 'cash', s, now])],
+    ['gói', (s) => db.run('INSERT INTO pos_customer_packages (customer_phone, package_id, total_qty) VALUES (?, 1, 5)', [s])],
+    ['thẻ hạng', (s) => db.run("INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, purchased_at, expires_at) VALUES (?, 1, 'Vàng', ?, ?)", [s, now, now])],
+    ['voucher', (s) => db.run('INSERT INTO pos_voucher_grants (code, customer_phone) VALUES (?, ?)', ['V' + s, s])],
+    ['ví chỉ có tổng nạp', (s) => coVi(s, 0, 100000)],
+    ['mã quầy ĐÃ dùng', (s) => db.run("INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, tao_luc, het_han, dung_luc) VALUES (?, 'x', 'quay', ?, ?, ?)", [s, now, now, now])],
+    ['mã App ĐÃ dùng', (s) => db.run("INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, tao_luc, het_han, dung_luc) VALUES (?, 'x', 'gui', ?, ?, ?)", [s, now, now, now])],
+    ['hồ sơ tạo từ App', (s) => khachTrang(s, { created_by: 'app_kh' })],
+    ['mật khẩu App', (s) => khachTrang(s, { mat_khau_bam: '$2a$04$abcdefghijklmnopqrstuv' })],
+    ['máy nhận thông báo', async (s) => { await khachTrang(s); const kh = await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [s]);
+      await db.run("INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung) VALUES (?, 'apns', ?, 1, ?, ?)", [kh.id, 'tok' + s, now, now]); }],
+    ['chủ ví gia đình', (s) => khachTrang('08' + s.slice(2), { parent_phone: s })],
+  ];
+  for (const [ten, gieo] of VE) {
+    await chay('A4 ' + ten, async () => {
+      const s = sdtMoi();
+      await gieo(s);
+      const r = await cap('nv', s);
+      k(`A4 (N1) vế "${ten}" một mình → nhân viên 403 SO_DA_CO_TAI_KHOAN`, la(r, 403, 'SO_DA_CO_TAI_KHOAN'), tt(r));
+    });
+  }
+  await chay('A5', async () => {
+    const s1 = sdtMoi(); await khachTrang(s1, { pin_code: '1234' });
+    const s2 = sdtMoi(); await khachTrang(s2); await coVi(s2, 0, 0);
+    const s3 = sdtMoi();
+    await db.run("INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, tao_luc, het_han, dung_luc, so_cu) VALUES (?, 'chan', 'quay_chan', 'nv', ?, ?, ?, 1)", [s3, now, now, now]);
+    const r = [await cap('nv', s1), await cap('nv', s2), await cap('nv', s3)];
+    k('A5 (N1k) vế loại trừ: chỉ PIN thanh toán · ví toàn 0 · chỉ có dòng "bị chặn" → số mới (200 ×3)', r.every((x) => la(x, 200)), r.map(tt).join(' / '));
+  });
+  await chay('A6', async () => {
+    const r = await cap('ql', sdtMoi());
+    k('A6 (K5-3) quản lý cấp số MỚI không PIN → 200', la(r, 200), tt(r));
+  });
+  await chay('A7', async () => {
+    const s = sdtMoi(); await khachTrang(s); await coVi(s);
+    const a = await cap('ql', s, { pin_duyet: PIN_QL });
+    const da = await dongCuoi(s);
+    const b = await cap('chu', s, { pin: PIN_CHU });
+    const db2 = await dongCuoi(s);
+    k('A7 (K5-4) quản lý + PIN duyệt đúng cấp số cũ → 200, so_cu 1, cap_boi ql', la(a, 200) && Number(da.so_cu) === 1 && da.cap_boi === 'ql', tt(a));
+    k('A7b (K5-4) chủ quán + PIN chủ quán cấp số cũ → 200, so_cu 1', la(b, 200) && Number(db2.so_cu) === 1 && db2.cap_boi === 'chu', tt(b));
+  });
+  await chay('A8', async () => {
+    const s = sdtMoi(); await coVi(s);
+    const kq = [];
+    for (let i = 0; i < 6; i++) kq.push(await cap('ql2', s));
+    const dung = await cap('ql2', s, { pin_duyet: PIN_QL });
+    k('A8 (N2) quản lý + số cũ không PIN ×6 → 400 CAN_PIN (pin: duyet), không mã', kq.every((r) => la(r, 400, 'CAN_PIN') && r.j.pin === 'duyet' && !r.j.ma), kq.map(tt).join(' / '));
+    k('A8b ngay sau đó PIN đúng → 200 (lần thiếu PIN không tốn lượt)', la(dung, 200), tt(dung));
+    const saiTruoc = Number((await db.queryOne('SELECT sai FROM pos_pin_chu_quan WHERE id = 1')).sai);
+    const c = await cap('chu', s);
+    const saiSau = Number((await db.queryOne('SELECT sai FROM pos_pin_chu_quan WHERE id = 1')).sai);
+    k('A8c chủ quán + số cũ không PIN → 400 CAN_PIN (pin: chu_quan), bộ đếm PIN chủ quán không tăng', la(c, 400, 'CAN_PIN') && c.j.pin === 'chu_quan' && saiSau === saiTruoc,
+      `${tt(c)} sai ${saiTruoc}→${saiSau}`);
+  });
+  await chay('A9', async () => {
+    const s = sdtMoi(); await coVi(s);
+    const kq = [];
+    for (let i = 0; i < 5; i++) kq.push(await cap('ql3', s, { pin_duyet: '000000' }));
+    const sau = await cap('ql3', s, { pin_duyet: PIN_QL });
+    k('A9 (N2b) quản lý sai PIN 5 lần → 400 PIN_DUYET_SAI ×5; lần 6 (PIN đúng) → 429 QUA_NHIEU_LAN, không mã',
+      kq.every((r) => la(r, 400, 'PIN_DUYET_SAI')) && la(sau, 429, 'QUA_NHIEU_LAN') && (await maSong(s)) === 0, [...kq, sau].map(tt).join(' / '));
+  });
+  await chay('A10', async () => {
+    const s = sdtMoi(); await coVi(s);
+    for (let i = 0; i < 5; i++) await cap('chu', s, { pin: '9999' });
+    const r = await cap('chu', s, { pin: PIN_CHU });
+    k('A10 (N2c) chủ quán sai PIN 5 lần → lần 6 423 PIN_CHU_QUAN_KHOA, không mã', la(r, 423, 'PIN_CHU_QUAN_KHOA') && (await maSong(s)) === 0, tt(r));
+    await db.run('UPDATE pos_pin_chu_quan SET sai = 0, khoa_den = NULL WHERE id = 1');
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[B] Trần ngày');
+  await chay('B1', async () => {
+    await datCaiDat('ma_quay_nguoi_ngay', '2');
+    const r = [await cap('nvC', sdtMoi()), await cap('nvC', sdtMoi()), await cap('nvC', sdtMoi())];
+    k('B1 (N3) trần người cấp 2: 200, 200 (ngay dưới), 429 gioi_han nguoi_cap (ngay trên)', la(r[0], 200) && la(r[1], 200) && la(r[2], 429, 'QUA_GIOI_HAN_CAP_MA')
+      && r[2].j.gioi_han === 'nguoi_cap', r.map(tt).join(' / '));
+    await datCaiDat('ma_quay_nguoi_ngay', '999');
+  });
+  await chay('B2', async () => {
+    await datCaiDat('ma_quay_sdt_ngay', '2');
+    const s = sdtMoi();
+    const r = [await cap('nvD', s), await cap('nvE', s), await cap('nvD', s)];
+    k('B2 (N3b) trần SĐT 2 (hai người cấp cùng số): 200, 200, 429 gioi_han sdt', la(r[0], 200) && la(r[1], 200) && la(r[2], 429, 'QUA_GIOI_HAN_CAP_MA') && r[2].j.gioi_han === 'sdt',
+      r.map(tt).join(' / '));
+    await datCaiDat('ma_quay_sdt_ngay', '999');
+  });
+  await chay('B3', async () => {
+    await datCaiDat('ma_quay_nguoi_ngay', '2');
+    const s = sdtMoi();
+    const ids = [];
+    for (let i = 0; i < 3; i++) {
+      ids.push(Number((await db.run("INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, tao_luc, het_han) VALUES (?, 'x', 'quay', 'nvF', ?, ?)", [sdtMoi(), now, now])).lastInsertRowid));
+    }
+    for (const id of ids) await homQua('pos_kh_ma_dang_nhap', 'tao_luc', id);
+    await db.run("INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, tao_luc, het_han, dung_luc, so_cu) VALUES (?, 'chan', 'quay_chan', 'nvF', ?, ?, ?, 1)", [s, now, now, now]);
+    await db.run("INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, ip, tao_luc, het_han) VALUES (?, 'x', 'gui', '1.1.1.1', ?, ?)", [s, now, now]);
+    const r = [await cap('nvF', sdtMoi()), await cap('nvF', sdtMoi()), await cap('nvF', sdtMoi())];
+    k('B3 (N3c) mã quầy hôm qua ×3, dòng "bị chặn", mã App hôm nay không tính: 200, 200, 429', la(r[0], 200) && la(r[1], 200) && la(r[2], 429, 'QUA_GIOI_HAN_CAP_MA'),
+      r.map(tt).join(' / '));
+    await datCaiDat('ma_quay_nguoi_ngay', '999');
+  });
+  await chay('B4', async () => {
+    await datCaiDat('ma_quay_nguoi_ngay', '1');
+    await datCaiDat('ma_quay_sdt_ngay', '1');
+    const s = sdtMoi(); await coVi(s);
+    const r = [await cap('chu', sdtMoi()), await cap('chu', sdtMoi()), await cap('chu', sdtMoi()), await cap('chu', s, { pin: PIN_CHU }), await cap('chu', s, { pin: PIN_CHU })];
+    k('B4 (N4) chủ quán cấp vượt mọi trần (3 số mới không PIN, 2 lần số cũ có PIN) → 200 ×5', r.every((x) => la(x, 200)), r.map(tt).join(' / '));
+    await datCaiDat('ma_quay_sdt_ngay', '999');
+  });
+  await chay('B5', async () => {
+    // trần người cấp đang 1
+    const s = sdtMoi(); await coVi(s);
+    const dau = await cap('ql4', sdtMoi());
+    const sai = await cap('ql4', s, { pin_duyet: '000000' });
+    await datCaiDat('ma_quay_nguoi_ngay', '999');
+    const dung = await cap('ql4', s, { pin_duyet: PIN_QL });
+    k('B5 (N2d) quản lý + số cũ + đã đủ trần + PIN SAI → 429 QUA_GIOI_HAN_CAP_MA (trần kiểm trước PIN)', la(dau, 200) && la(sai, 429, 'QUA_GIOI_HAN_CAP_MA'), `${tt(dau)} / ${tt(sai)}`);
+    k('B5b nới trần rồi PIN đúng → 200', la(dung, 200), tt(dung));
+  });
+  await chay('B6', async () => {
+    await datCaiDat('ma_quay_sdt_ngay', '2');
+    const r = [await cap('nvP', '0912345678'), await cap('nvP', '+84912345678'), await cap('nvP', '0912 345 678')];
+    k('B6 (N6) 0912345678 / +84912345678 / "0912 345 678" là MỘT số: 200, 200, 429 sdt', la(r[0], 200) && la(r[1], 200) && la(r[2], 429, 'QUA_GIOI_HAN_CAP_MA')
+      && r[2].j.gioi_han === 'sdt', r.map(tt).join(' / '));
+    await datCaiDat('ma_quay_sdt_ngay', '999');
+    await coVi('0987654321');
+    const c = await cap('nvP', '+84 987 654 321');
+    k('B6b ví ở 0987654321, nhân viên gửi "+84 987 654 321" → 403 SO_DA_CO_TAI_KHOAN', la(c, 403, 'SO_DA_CO_TAI_KHOAN'), tt(c));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[C] Xin chủ quán duyệt vượt');
+  await datCaiDat('ma_quay_nguoi_ngay', '1');
+  await chay('C1', async () => {
+    const s = sdtMoi();
+    const dau = await cap('nvG', sdtMoi());
+    const chan = await cap('nvG', s);
+    const x1 = await xin('nvG', s), x2 = await xin('nvG', s);
+    const xc = await xin('chu', s);
+    const dQl = x1.j.yeu_cau?.id ? await goi('POST', `/pos/viec/yeu-cau/${x1.j.yeu_cau.id}/duyet`, { pin_duyet: PIN_QL }, tk.ql) : { status: 0, j: {} };
+    k('C1 (N4e) đủ trần → 429; nhân viên xin vuot_cap_ma → 200 moi; xin lại → cùng yêu cầu, moi false', la(dau, 200) && la(chan, 429, 'QUA_GIOI_HAN_CAP_MA') && la(x1, 200)
+      && x1.j.moi === true && la(x2, 200) && x2.j.moi === false && x2.j.yeu_cau?.id === x1.j.yeu_cau?.id, [dau, chan, x1, x2].map(tt).join(' / '));
+    k('C1b chủ quán xin → 409 TU_LAM_DUOC; quản lý duyệt → 403 CAN_CHU_QUAN', la(xc, 409, 'TU_LAM_DUOC') && la(dQl, 403, 'CAN_CHU_QUAN'), `${tt(xc)} / ${tt(dQl)}`);
+    const xq = await xin('ql', sdtMoi());
+    const tu = xq.j.yeu_cau?.id ? await goi('POST', `/pos/viec/yeu-cau/${xq.j.yeu_cau.id}/duyet`, { pin_duyet: PIN_QL }, tk.ql) : { status: 0, j: {} };
+    k('C1c người xin tự duyệt → 403 TU_DUYET', la(tu, 403, 'TU_DUYET'), `${tt(xq)} / ${tt(tu)}`);
+    const d = await duyet(x1.j.yeu_cau?.id);
+    const a = await cap('nvG', s);
+    const dong = await dongCuoi(s);
+    const b = await cap('nvG', s);
+    k('C2 (N4b) chủ quán duyệt (PIN) → nhân viên cấp được 1 mã, vuot_yc_id = id yêu cầu', la(d, 200) && la(a, 200) && Number(dong?.vuot_yc_id) === Number(x1.j.yeu_cau?.id),
+      `${tt(d)} / ${tt(a)} / ${JSON.stringify(dong)}`);
+    k('C2b dùng lại lượt vượt lần 2 → 429 (một duyệt = một mã)', la(b, 429, 'QUA_GIOI_HAN_CAP_MA'), tt(b));
+  });
+  await chay('C3', async () => {
+    const X = sdtMoi(), Y = sdtMoi(), Z = sdtMoi();
+    await cap('nvH', sdtMoi()); await cap('nvI', sdtMoi());
+    const v = await choVuot('nvH', X);
+    const b = await cap('nvI', X);
+    const c = await cap('nvH', Y);
+    const v2 = await choVuot('nvH', Z);
+    await homQua('pos_yeu_cau', 'xu_ly_luc', v2.id);
+    const d = await cap('nvH', Z);
+    k('C3 (N4c) lượt vượt của A: B dùng → 429 · A dùng cho số khác → 429 · duyệt hôm qua → 429', la(v.d, 200) && la(v2.d, 200) && la(b, 429, 'QUA_GIOI_HAN_CAP_MA')
+      && la(c, 429, 'QUA_GIOI_HAN_CAP_MA') && la(d, 429, 'QUA_GIOI_HAN_CAP_MA'), [v.d, b, c, v2.d, d].map(tt).join(' / '));
+    const e = await cap('nvH', X);
+    k('C3b đúng người + đúng số + duyệt hôm nay → 200', la(e, 200), tt(e));
+  });
+  await chay('C4', async () => {
+    const s = sdtMoi();
+    await cap('nvJ', sdtMoi());
+    const v1 = await choVuot('nvJ', s), v2 = await choVuot('nvJ', s);
+    const r = [await cap('nvJ', s), await cap('nvJ', s), await cap('nvJ', s)];
+    k('C4 (N4d) hai lần duyệt cho cùng người + số → đúng hai mã, lần ba 429', la(v1.d, 200) && la(v2.d, 200) && v1.id !== v2.id && la(r[0], 200) && la(r[1], 200)
+      && la(r[2], 429, 'QUA_GIOI_HAN_CAP_MA'), [v1.d, v2.d, ...r].map(tt).join(' / '));
+  });
+  await chay('C5', async () => {
+    const s = sdtMoi(); await coVi(s);
+    await cap('nvK', sdtMoi());
+    const v = await choVuot('nvK', s);
+    const r = await cap('nvK', s);
+    k('C5 (N1l) lượt vượt đã duyệt KHÔNG mở chặn vai: nhân viên + số có ví → 403 SO_DA_CO_TAI_KHOAN', la(v.d, 200) && la(r, 403, 'SO_DA_CO_TAI_KHOAN'), `${tt(v.d)} / ${tt(r)}`);
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[D] Gửi dồn cùng lúc');
+  await chay('D1', async () => {
+    const ds = Array.from({ length: 20 }, () => sdtMoi());
+    const kq = await Promise.all(ds.map((s) => cap('nvL', s)));
+    const n = Number((await db.queryOne("SELECT COUNT(*) AS n FROM pos_kh_ma_dang_nhap WHERE cap_boi = 'nvL' AND nguon = 'quay'")).n);
+    k('D1 (N5) 20 yêu cầu cùng lúc khi còn 1 lượt → đúng 1 × 200, 19 × 429, đúng 1 dòng mã', kq.filter((r) => la(r, 200)).length === 1
+      && kq.filter((r) => la(r, 429, 'QUA_GIOI_HAN_CAP_MA')).length === 19 && n === 1, `${kq.filter((r) => r.status === 200).length} × 200 · ${n} dòng`);
+  });
+  await chay('D2', async () => {
+    const s = sdtMoi();
+    await cap('nvM', sdtMoi());
+    const v = await choVuot('nvM', s);
+    const kq = await Promise.all(Array.from({ length: 20 }, () => cap('nvM', s)));
+    k('D2 (N5b) 20 yêu cầu cùng lúc dùng 1 lượt vượt → đúng 1 mã', la(v.d, 200) && kq.filter((r) => la(r, 200)).length === 1 && (await maSong(s)) === 1,
+      `${kq.filter((r) => r.status === 200).length} × 200`);
+  });
+  await datCaiDat('ma_quay_nguoi_ngay', '999');
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[E] Cài đặt giới hạn — chỉ chủ quán');
+  await chay('E', async () => {
+    const put = (ai, settings) => goi('PUT', '/pos/settings', { settings }, tk[ai]);
+    const q = await put('ql', { ma_quay_nguoi_ngay: '3' });
+    const sai = [await put('chu', { ma_quay_nguoi_ngay: '0' }), await put('chu', { ma_quay_sdt_ngay: '1000' }), await put('chu', { ma_quay_nguoi_ngay: 'abc' }),
+      await put('chu', { ma_quay_khac: '3' })];
+    const dung = await put('chu', { ma_quay_nguoi_ngay: '3', ma_quay_sdt_ngay: '4' });
+    const g = await goi('GET', '/pos/kh/gioi-han-ma', undefined, tk.chu);
+    k('E1 (N7) quản lý ghi ma_quay_* → 403 CHI_CHU_QUAN', la(q, 403, 'CHI_CHU_QUAN'), tt(q));
+    k('E2 chủ quán ghi 0 / 1000 / "abc" / khoá ma_quay_ lạ → 400 CAI_DAT_KHONG_HOP_LE', sai.every((r) => la(r, 400, 'CAI_DAT_KHONG_HOP_LE')), sai.map(tt).join(' / '));
+    k('E3 chủ quán ghi 3 / 4 → 200, giới hạn đọc lại 3 / 4', la(dung, 200) && g.j.nguoi_ngay === 3 && g.j.sdt_ngay === 4, `${tt(dung)} ${JSON.stringify(g.j)}`);
+    await datCaiDat('ma_quay_nguoi_ngay', '999');
+    await datCaiDat('ma_quay_sdt_ngay', '999');
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[F] Báo khách trên App · đăng nhập như cũ');
+  await chay('F1', async () => {
+    const s = sdtMoi();
+    const dk = await dangKyMoi(s);
+    k('F1 (K5-5) khách MỚI đăng ký bằng mã quầy như cũ → token', la(dk, 200) && !!dk.j.token, tt(dk));
+    const hop0 = await goi('GET', '/kh/thong-bao', undefined, dk.j.token);
+    k('F1b (N8b) lần đăng ký đầu KHÔNG có tin "đăng nhập bằng mã tại quầy"', la(hop0, 200) && !(hop0.j.data || []).some((t) => t.nhom === 'tai_khoan'), tt(hop0));
+    const kh = await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [s]);
+    await db.run("INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung) VALUES (?, 'apns', ?, 1, ?, ?)", [kh.id, 'tokf1' + s, now, now]);
+    await db.run("INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung) VALUES (?, 'apns', ?, 0, ?, ?)", [kh.id, 'tokf1tat' + s, now, now]);
+    const m = await cap('chu', s, { pin: PIN_CHU });
+    const lai = await xacMinh({ sdt: s, ma: String(m.j.ma) });
+    const dong = await db.queryOne("SELECT * FROM pos_kh_ma_dang_nhap WHERE sdt = ? AND nguon = 'quay' AND dung_luc IS NOT NULL ORDER BY id DESC LIMIT 1", [s]);
+    k('F2 (K5-5) khách CŨ đăng nhập lại bằng mã quầy → token', la(lai, 200) && !!lai.j.token, tt(lai));
+    const hop = await goi('GET', '/kh/thong-bao', undefined, lai.j.token);
+    const tin = (hop.j.data || []).find((t) => t.nhom === 'tai_khoan');
+    k('F2b (N8) hộp tin có tin nhom tai_khoan: id q<id>, câu ĐÚNG lời chủ quán với giờ dung_luc, mo trang_chu, het_han null',
+      !!tin && !!dong && tin.id === 'q' + dong.id && tin.noi_dung === CAU_BAO(dong.dung_luc) && tin.luc === dong.dung_luc && tin.mo === 'trang_chu' && tin.het_han === null,
+      JSON.stringify(tin));
+    const toi = await cho(() => apnsNhan.some((a) => a.token === 'tokf1' + s));
+    const a = apnsNhan.find((x) => x.token === 'tokf1' + s);
+    let than = {}; try { than = JSON.parse(a?.than || '{}'); } catch { /* sai dạng */ }
+    k('F2c (N8) tin đẩy tới máy cho phép: loai dang_nhap_quay, body = đúng câu báo', toi && than.loai === 'dang_nhap_quay' && than.aps?.alert?.body === CAU_BAO(dong.dung_luc),
+      a?.than || 'không có tin');
+    k('F2d máy tắt cho phép không nhận tin', !apnsNhan.some((x) => x.token === 'tokf1tat' + s));
+    // mã App (gui) đăng nhập khách cũ → không thêm tin
+    await goi('POST', '/kh/dang-nhap/xin-ma', { sdt: s });
+    const maApp = guiMa.layMaGiaCuoi()?.ma;
+    const quaApp = await xacMinh({ sdt: s, ma: String(maApp) });
+    const hop2 = await goi('GET', '/kh/thong-bao', undefined, quaApp.j.token);
+    k('F3 (N8b) đăng nhập bằng mã App (gui) → không thêm tin tai_khoan', la(quaApp, 200) && (hop2.j.data || []).filter((t) => t.nhom === 'tai_khoan').length === 1, tt(quaApp));
+    // công tắc tắt → không đẩy
+    await datCaiDat('tb_bat', '0');
+    const truoc = apnsNhan.length;
+    const m3 = await cap('chu', s, { pin: PIN_CHU });
+    const l3 = await xacMinh({ sdt: s, ma: String(m3.j.ma) });
+    await ngu(600);
+    k('F4 (N8c) công tắc thông báo quán tắt → đăng nhập vẫn được, KHÔNG có tin đẩy', la(l3, 200) && apnsNhan.length === truoc, `${tt(l3)} · ${apnsNhan.length - truoc} tin`);
+    await datCaiDat('tb_bat', '1');
+  });
+  await chay('F5', async () => {
+    const s = sdtMoi();
+    await dangKyMoi(s);
+    const m = await cap('chu', s, { pin: PIN_CHU });
+    const chan = await cap('nv', s);
+    const sai = await xacMinh({ sdt: s, ma: '' });
+    const dung = await xacMinh({ sdt: s, ma: String(m.j.ma) });
+    k('F5 (N9) nhân viên bị chặn SAU một mã thật còn hạn → 403; mã rỗng → MA_SAI; khách vẫn đăng nhập bằng mã thật', la(chan, 403, 'SO_DA_CO_TAI_KHOAN') && la(sai, 400, 'MA_SAI')
+      && la(dung, 200), [chan, sai, dung].map(tt).join(' / '));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[G] Giữ nguyên: mã App tự xin · dòng mã cũ');
+  await chay('G1', async () => {
+    const s = sdtMoi();
+    const a = await goi('POST', '/kh/dang-nhap/xin-ma', { sdt: s });
+    const b = await goi('POST', '/kh/dang-nhap/xin-ma', { sdt: s });
+    k('G1 (K5-6) App tự xin mã: lần 1 200, xin lại ngay → 429 QUA_NHIEU_LAN (trần 60 giây như cũ)', la(a, 200) && la(b, 429, 'QUA_NHIEU_LAN'), `${tt(a)} / ${tt(b)}`);
+  });
+  await chay('G2', async () => {
+    const s = sdtMoi();
+    const ma = '123456';
+    const bam = crypto.createHmac('sha256', KHOA_KH).update(`${s}:${ma}`).digest('hex');
+    await db.run(`INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, ip, tao_luc, het_han) VALUES (?, ?, 'quay', 'nvN', '', ?, strftime('%Y-%m-%dT%H:%M:%S', ?, '+5 minutes'))`,
+      [s, bam, now, now]);
+    const r = await xacMinh({ sdt: s, ma, ten: 'Khách Cũ', xung_ho: 'anh' });
+    k('G2 (K5-8) dòng mã kiểu cũ (so_cu NULL) vẫn đăng nhập được', la(r, 200) && !!r.j.token, tt(r));
+    await datCaiDat('ma_quay_nguoi_ngay', '1');
+    const c = await cap('nvN', sdtMoi());
+    k('G2b dòng mã kiểu cũ hôm nay vẫn đếm vào trần người cấp (trần 1 → 429)', la(c, 429, 'QUA_GIOI_HAN_CAP_MA'), tt(c));
+    await datCaiDat('ma_quay_nguoi_ngay', '999');
+  });
+
+  sv.close();
+  apns.close();
+  ket();
+}
+
+function ket() {
+  console.log(`\n  ${C.dam}${dat} đạt · ${hong} hỏng${C.het}\n`);
+  try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
+  process.exit(hong ? 1 : 0);
+}
+
+main().catch((e) => {
+  noiLai();
+  console.error(`\n${C.do}✖ Bài thử sập: ${e.message}${C.het}\n`);
+  try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
+  process.exit(2);
+});
