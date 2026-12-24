@@ -102,15 +102,15 @@ const cho = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const trang = await ngu.newPage();
     await trang.addInitScript((t) => window.localStorage.setItem('pos_token', t), token);
     await trang.goto(goc + '/nhat-ky-hoat-dong');
-    await trang.waitForSelector('text=Sửa thông tin khách', { timeout: 20000 });
+    await trang.waitForSelector('b:has-text("Chủ quán")', { timeout: 20000 });   // dòng đầu đã vẽ (thẻ <option> cùng chữ bị ẩn — không chờ theo chữ việc)
     await trang.waitForTimeout(600);
     const f = path.join(ANH, `nhat_ky_hoat_dong_${ten}.png`);
     await trang.screenshot({ path: f, fullPage: true });
     ra.push(f);
     if (ten === '390') {   // nơi mở: Cài đặt › Nhân viên
       await trang.goto(goc + '/quan-ly');
-      await trang.waitForSelector('text=Nhật ký hoạt động', { timeout: 20000 });
-      await trang.locator('text=Nhật ký hoạt động').first().scrollIntoViewIfNeeded();
+      await trang.waitForSelector('a:has-text("Nhật ký hoạt động"), button:has-text("Nhật ký hoạt động")', { timeout: 20000 });
+      await trang.locator('a:has-text("Nhật ký hoạt động"), button:has-text("Nhật ký hoạt động")').first().scrollIntoViewIfNeeded();
       await trang.waitForTimeout(400);
       const f2 = path.join(ANH, 'cai_dat_nut_nhat_ky_390.png');
       await trang.screenshot({ path: f2 });
