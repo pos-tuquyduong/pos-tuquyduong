@@ -81,3 +81,7 @@ Nguyên văn 13:07: "Bạn tư vấn xem kho BS nên để thế nào? Và tự 
 ## Chat sửa phiếu 23.12 (trả lời Q8)
 - Phạm vi viết lại mỗi đường dẫn một dòng (lỗi soạn phiếu của chat). Bỏ dòng `.github/workflows/tong_duyet.yml` vì Q2 = A: máy chỉ viết mẫu
   `cong_cu/ban_sao/tong_duyet.yml`, chủ quán tự đặt lên GitHub sau khi gộp.
+
+## Chủ quán trả lời Q9 — 24.12.2026
+Nguyên văn chủ quán 24.12 08:11 (trả lời khối chat gửi 07:58): "1. Không có qr nào chờ … 7. Đồng ý cho lùi nhánh … Các ý còn lại đồng ý hết". (khối: "BS: đồng ý vòng 4")
+- **Q9:** đồng ý vòng sửa 4 — đúng 5 điểm máy đề xuất (chỉ trong `cong_cu/thu_BANSAO1.js`, `cong_cu/ban_sao/`, `viec/BAN-SAO-1/`), rồi soát bảo mật, báo cáo 7 mục, cổng.
