@@ -14,6 +14,7 @@ const { ghiKhiDangKy } = require('./gioiThieu');   // GIOI-THIEU-1
 const { chuanPhienBan, ghiDongY, canDongY, NGUON } = require('./dongY');   // DONG-Y-1 · DONG-Y-2 canDongY
 const { guiMaKhach, coKenhGui } = require('./guiMaKhach');
 const { khoaKhach } = require('../middleware/khachAuth');
+const { baoDangNhapQuay } = require('./thongBao');   // OTP-QUAY-2: báo khách khi mã quầy mở tài khoản đã có
 
 const GIOI_HAN = {
   HAN_MA_PHUT: 5,     // mã sống 5 phút
@@ -103,11 +104,12 @@ function bamMa(sdt, ma) {
 const sinhMa = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
 const hanMa = () => `+${GIOI_HAN.HAN_MA_PHUT} minutes`;
 
-/** D — nhân viên cấp mã tại quầy: không giới hạn lượt xin. */
-async function capMaQuay(sdt, nguoiCap, ip) {
+/** D — chèn THẲNG một mã quầy, KHÔNG kiểm gì. Cửa POST /api/pos/kh/cap-ma đi qua utils/capMaQuay.js (OTP-QUAY-2: chặn số đã có tài khoản, PIN,
+ *  trần ngày) — hàm này chỉ là bước chèn của nhánh chủ quán ở đó (soCu: 1 | 0; NULL = dòng kiểu cũ). */
+async function capMaQuay(sdt, nguoiCap, ip, soCu = null) {
   const ma = sinhMa(), now = bayGio();
-  await run(`INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, ip, tao_luc, het_han)
-    VALUES (?, ?, 'quay', ?, ?, ?, ${GIO})`, [sdt, bamMa(sdt, ma), nguoiCap, ip, now, now, hanMa()]);
+  await run(`INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, ip, tao_luc, het_han, so_cu)
+    VALUES (?, ?, 'quay', ?, ?, ?, ${GIO}, ?)`, [sdt, bamMa(sdt, ma), nguoiCap, ip, now, now, hanMa(), soCu]);
   return { ma, het_han_giay: GIOI_HAN.HAN_MA_PHUT * 60 };
 }
 
@@ -240,7 +242,11 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY } = 
     const kh = await tx.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [sdt]);
     if (!kh) throw new Error('không tạo được khách');
     if (typeof dy === 'number') await ghiDongY(tx, kh.id, dy, laMoi ? NGUON.DANG_KY : NGUON.DANG_NHAP);
+    // OTP-QUAY-2: mã QUẦY mở tài khoản đã có (không phải đăng ký mới) → đánh dấu để hộp tin App hiện "Đăng nhập bằng mã tại quầy" + tin đẩy sau commit
+    const baoKhach = dong.nguon === 'quay' && !laMoi;
+    if (baoKhach) await tx.run('UPDATE pos_kh_ma_dang_nhap SET bao_khach = 1 WHERE id = ?', [dong.id]);
     await tx.commit();
+    if (baoKhach) baoDangNhapQuay(kh.id, now);   // không chờ, không ném (utils/thongBao.js)
     return { khachId: kh.id };
   } catch (err) {
     try { await tx.rollback(); } catch { /* đã đóng */ }
@@ -248,5 +254,5 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY } = 
   }
 }
 
-module.exports = { GIOI_HAN, chuanSdt, chuanTen, chuanXungHo, chuanDiaChi, giuLuotBoNho, giuLuotMenu, giuLuotGiaHan, capMaQuay, xinMaGui, giuLuotNhanMa, giayChoNhanMa,
+module.exports = { GIOI_HAN, bamMa, sinhMa, chuanSdt, chuanTen, chuanXungHo, chuanDiaChi, giuLuotBoNho, giuLuotMenu, giuLuotGiaHan, capMaQuay, xinMaGui, giuLuotNhanMa, giayChoNhanMa,
   giuLuotMatKhau, xoaDemMatKhau, xacMinhMa };
