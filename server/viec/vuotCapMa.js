@@ -1,7 +1,7 @@
 /**
  * OTP-QUAY-2 — loại Cần duyệt `vuot_cap_ma`: nhân viên / quản lý đã đủ trần ngày cấp mã đăng nhập App ở quầy xin chủ quán cho cấp thêm.
  * Duyệt KHÔNG cấp mã: chỉ chốt dòng yêu cầu 'duyet'. Lượt vượt được DÙNG ở utils/capMaQuay.js (đúng người xin · đúng SĐT · duyệt hôm nay · một lần —
- * đánh dấu du_lieu.da_dung trong cùng giao dịch chèn mã). Lượt vượt không mở chặn "số đã có tài khoản" (chặn vai — capMaQuay kiểm trước).
+ * "đã dùng" = có dòng mã mang vuot_yc_id = id yêu cầu, chèn bằng MỘT câu INSERT … SELECT … NOT EXISTS + chỉ mục duy nhất ux_kh_ma_vuot). Lượt vượt không mở chặn "số đã có tài khoản" (chặn vai — capMaQuay kiểm trước).
  */
 const { chuanSdt } = require('../utils/maKhach');
 const tinh = require('./tinh');
