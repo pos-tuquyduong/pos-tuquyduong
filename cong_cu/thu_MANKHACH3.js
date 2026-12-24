@@ -118,6 +118,10 @@ async function main() {
     J(b6) === J([{ key: 'tra_1', ten: 'Trà Dưỡng Nhan', gia: 45000 }, { key: 'top_2', ten: 'Thạch dưỡng nhan', gia: 8000 }]), J(b6));
   const b7 = g('locMonChon')(MON_BAN, 'DUONG', []);
   k('B7 locMonChon: gõ KHÔNG dấu "DUONG" vẫn ra 2 món', Array.isArray(b7) && b7.length === 2, J(b7));
+  const kh = g('goiYKhongHien');
+  const b8 = [kh(MON_BAN[0], false), kh(undefined, false), kh(MON_BAN[0], true), kh(MON_BAN[5], true), kh(MON_BAN[2], true), kh(MON_BAN[4], true), kh(MON_BAN[3], true), kh(undefined, true)];
+  k('B8 goiYKhongHien (dòng cảnh báo ở Cài đặt): menu chưa tải → không báo; món hiện được → không; tắt bán · nhóm ẩn · topping không bán riêng · mất khỏi thực đơn → báo',
+    J(b8) === J([false, false, false, false, true, true, true, true]), J(b8));
 
   // ═════════════ [C] Máy chủ thật ═════════════
   imLang();
@@ -235,6 +239,11 @@ async function main() {
   k('C3c khách có hạng ĐÃ HẾT HẠN → hang_khach null (không chào "hạng Vàng" cho thẻ hết hạn); tên vẫn có', !!hang && s3d.chon_voucher?.ten_khach === 'Tên Bí Mật'
     && s3d.chon_voucher?.hang_khach == null, J([s3d.chon_voucher?.ten_khach, s3d.chon_voucher?.hang_khach]));
   await datCaiDat('man_khach_hien_ten', '0');
+  await baoGio(q1, coTK(sdtH));
+  const s3e = await tt(q1);
+  k(`C2c "Chào tên + hạng" TẮT với khách CÓ hạng còn hạn ("${hang?.name}") → máy chủ KHÔNG gửi tên lẫn hạng (công tắc chặn cả hai)`, !!hang
+    && s3e.che_do === 'chon_voucher' && s3e.chon_voucher?.ten_khach == null && s3e.chon_voucher?.hang_khach == null && !s3e.tho.includes(String(hang?.name)),
+    J([s3e.che_do, s3e.chon_voucher?.ten_khach, s3e.chon_voucher?.hang_khach]));
   await baoGio(q1, { ...vangLai(), items: [] });
   const s4 = await tt(q1);
   await baoGio(q1, { ...vangLai(), items: [], goi_nap_id: 1 });
@@ -286,6 +295,18 @@ async function main() {
   const s10 = await tt(q3);
   k('C10 khách còn quà 20.000 (trong số dư 50.000), lúc giỏ chưa biết cách trả → KHÔNG hiện điểm (4 có thể sai)', s10.che_do === 'chon_voucher' && s10.chon_voucher?.diem == null,
     `${s10.che_do} ${J(s10.chon_voucher?.diem)}`);
+  // Vế ngoại lệ của diemHien: đơn KHÔNG được trả bằng quà (donKhongDungQua — ở đây có mua thẻ hạng) → số đã chắc → VẪN hiện, dù khách còn quà
+  if (hang) await db.run('UPDATE pos_membership_tiers SET goi = ? WHERE id = ?', [J([{ so_thang: 1, gia: 100000, bat: true }]), hang.id]);
+  const muaThe = (sdt) => ({ ...coTK(sdt), membership_buy: { tier_id: hang?.id, so_thang: 1 } });
+  const sdtKhongQua = await khach(50000);
+  await baoGio(q3, muaThe(sdtKhongQua));
+  const s10m0 = await tt(q3);
+  await baoGio(q3, muaThe(sdtQ));
+  const s10m = await tt(q3);
+  k('C10b K5: khách còn quà mà đơn CÓ mua thẻ hạng (cả đơn không trả được bằng quà) → VẪN hiện điểm, = đúng số của khách không quà cùng giỏ', !!hang
+    && s10m.che_do === 'chon_voucher' && s10m0.chon_voucher?.diem > 0 && s10m.chon_voucher?.diem === s10m0.chon_voucher?.diem,
+    `${s10m.che_do} ${J([s10m0.chon_voucher?.diem, s10m.chon_voucher?.diem])}`);
+  await baoGio(q3, coTK(sdtQ));
   await baoThu(q3, coTK(sdtQ), { cach: 'tien_mat', khach_dua: 0 });
   const s11 = await tt(q3);
   await baoThu(q3, coTK(sdtQ), { cach: 'tai_khoan' });
@@ -376,7 +397,9 @@ async function main() {
     man_khach_hien_diem: '1', man_khach_qr_cam_on: '0' });
   k('C23 K5 ngay ngưỡng: 2 mã · tiêu đề 80 · thông điệp 200 · công tắc 1 / 0 → 200 và ghi đủ', p2.status === 200 && (await docCD('man_khach_thong_diep')) === 'y'.repeat(200)
     && (await docCD('man_khach_qr_cam_on')) === '0', mt(p2));
+  await datCaiDat('store_name', 'Quán Thử Màn Khách');
   const n6 = await nd(q1);
+  k('C24b /noi-dung: ten_quan = tên quán ở Cài đặt (store_name — cùng khoá tờ bill), không viết cứng', n6.ten_quan === 'Quán Thử Màn Khách', J(n6.ten_quan));
   k('C24 /noi-dung: goi_y = món thật (tên · giá 42.750 · anh), mã lạ bỏ; tiêu đề · thông điệp như Cài đặt', J((n6.goi_y || []).map((x) => [x.gia, 'anh' in x])) === J([[42750, true]])
     && n6.tieu_de_goi_y === 'x'.repeat(80) && n6.thong_diep === 'y'.repeat(200), J([n6.goi_y, n6.tieu_de_goi_y?.length, n6.thong_diep?.length]));
   await db.run('UPDATE pos_products SET price = 0 WHERE id = ?', [sp.id]);
@@ -405,6 +428,10 @@ async function main() {
   const h1g = tryVe(veCv, { cv: { ...CV, giam: [{ ten: 'Giảm hạng', tien: 4275 }], tong: 38475 }, nd: null, onCham: () => {} });
   k('D1b có giảm (tạm tính 42.750 ≠ tổng 38.475): dòng tổng ghi "Tổng cộng 38.475đ"; chỉ MỘT dòng "Tạm tính" (42.750đ) — không hai "Tạm tính" khác số',
     /Tổng cộng<\/span><span class="mk-tien">38\.475đ/.test(h1g) && (h1g.match(/Tạm tính/g) || []).length === 1 && /Tạm tính<\/span><span>42\.750đ/.test(h1g), h1g.slice(0, 500));
+  const h1q = tryVe(veCv, { cv: CV, nd: { ...ND, ten_quan: 'Quán Thử Màn Khách' }, onCham: () => {} });
+  const h1k = tryVe(veCv, { cv: CV, nd: { goi_y: [] }, onCham: () => {} });
+  k('D1c đầu màn giỏ: tên quán lấy từ nội dung máy chủ (nd.ten_quan) — KHÔNG chữ "Tứ Quý Đường" viết cứng; chưa cài tên + chưa chào → không đầu màn rỗng',
+    /class="mk-dau-ten">Quán Thử Màn Khách</.test(h1q) && !/Tứ Quý Đường/.test(h1q) && !/Tứ Quý Đường/.test(h1k) && !/mk-dau/.test(h1k), h1q.slice(0, 300));
   const kem = (h1.match(/class="mk-kem"[^]*?<\/section>/) || [''])[0];
   k('D2 khối gợi ý: tiêu đề + 2 món (ảnh có → <img>, không ảnh → chữ cái đầu) + giá; KHÔNG nút', /Ăn kèm cho ngon\?/.test(kem) && /Bánh hạt sen/.test(kem) && kem.includes('25.000đ')
     && /<img[^>]*src="\/anh\/sen\.jpg"/.test(kem) && /Chè dưỡng nhan/.test(kem) && !/<button/.test(kem), kem.slice(0, 400) || h1.slice(0, 300));
@@ -441,6 +468,11 @@ async function main() {
   const nutNho = nutCd.filter((x) => !/min-height:\s*44px/.test(x));
   k('D13 MỌI nút / nút nhảy ≥ 44px (min-height:44px) · nút Lưu dính dưới (position:sticky; bottom)', nutCd.length >= 10 && !nutNho.length && /position:\s*sticky/.test(cd)
     && /bottom:\s*0/.test(cd), `${nutCd.length} nút · thiếu: ${nutNho.slice(0, 2).join(' ')}`);
+  // Vẽ tĩnh không chạy hiệu ứng → luôn coDoi = false; trạng thái "có thay đổi" chỉ kiểm được trên MÃ NGUỒN (giới hạn: phép tĩnh, đột biến VS-LUU-HAI-LOP bắt)
+  const cdSrc = (() => { try { return fs.readFileSync(path.join(SRC, 'pages', 'CaiDat', 'ManKhach.jsx'), 'utf8'); } catch { return ''; } })();
+  const khoiDinh = cdSrc.match(/\{([^{}]*)&& \(\s*(?:\/\*[^]*?\*\/\s*)?<div style=\{\{ position: 'sticky'/);
+  k('D13b một nút Lưu ở đáy: khối Lưu dính CHỈ vẽ khi KHÔNG có thay đổi (điều kiện đúng "!coDoi"); có thay đổi → ThanhLuu (dính đáy) thay chỗ',
+    !!khoiDinh && khoiDinh[1].trim() === '!coDoi' && /<ThanhLuu id="man-khach" coDoi=\{coDoi\}/.test(cdSrc), khoiDinh ? khoiDinh[0].slice(0, 120) : 'không thấy khối Lưu dính có điều kiện');
   const css = (() => { try { return fs.readFileSync(path.join(SRC, 'pages', 'ManKhach', 'manKhach.css'), 'utf8'); } catch { return ''; } })();
   k('D14 nền kiểu App KH (mận / hồng / kem, Georgia, vân giấy + mây vàng) và tôn trọng prefers-reduced-motion (tắt animation)', /#7A2647/i.test(css) && /#FFF6F3/i.test(css)
     && /Georgia/.test(css) && /prefers-reduced-motion:\s*reduce[^}]*\{[^}]*animation:\s*none/.test(css), '');
