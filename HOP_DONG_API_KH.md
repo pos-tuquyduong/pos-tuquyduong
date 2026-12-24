@@ -1,6 +1,6 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 66
+PHIEN_BAN: 67
 NGAY: 2026-12-22
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
@@ -79,6 +79,16 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /ma-san-sale` | không | — | `data[] { ma, mo_ta, het_han, con_luot }` — mã giảm giá CHUNG quán bật "Hiện trên App", đang dùng được (v50 — xem "Ghi chú v53") |
 | `POST /thong-bao/:id/cham` | không | `{ nen_tang: "ios" \| "android" \| "web", tu?: "day" \| "hop" }` — đếm một lượt mở, KHÔNG danh tính (v49) | — |
 
+
+### Ghi chú v67 — tin "Đăng nhập bằng mã tại quầy" (OTP-QUAY-2; chủ quán duyệt kế hoạch 24.12)
+- **`GET /thong-bao` → `data[]`** thêm MỘT loại phần tử (cùng dạng, không trường mới): khi tài khoản ĐÃ CÓ vừa đăng nhập bằng mã nhân viên cấp tại quầy —
+  `id` = `"q<số>"`, `nhom: "tai_khoan"` (giá trị `nhom` MỚI), `tieu_de: "Đăng nhập bằng mã tại quầy"`,
+  `noi_dung: "Tài khoản của bạn vừa đăng nhập bằng mã cấp tại quầy lúc HH:mm dd/mm."` (giờ VN lúc dùng mã), `luc` = giờ VN lúc dùng mã, `het_han: null`,
+  `mo: "trang_chu"`. Lần ĐĂNG KÝ mới bằng mã quầy và đăng nhập bằng mã App tự xin KHÔNG có tin này. 30 ngày, ≤ 50, mới trước như mọi tin của hộp.
+- **Tin đẩy** (theo công tắc thông báo của quán, tới máy `cho_phep` tin đơn): APNs `{ aps: { alert: { title, body }, sound: "default" }, loai: "dang_nhap_quay" }`,
+  Web Push `{ tieu_de, noi_dung, loai: "dang_nhap_quay" }` — chữ như phần tử hộp tin. Không `id` (tin này không gọi `/cham`).
+- App gặp `nhom` lạ hiện như tin thường; App cũ chạy nguyên. Gợi ý App: chạm tin → nếu không phải chính khách đăng nhập, nhắc đổi mật khẩu / PIN.
+- Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường. (Cửa quầy `POST /api/pos/kh/cap-ma` đổi luật cấp mã — KHÔNG thuộc hợp đồng này.)
 
 ### Ghi chú v65 — hệ số điểm lẻ ×1 – ×10 + đợt nhân điểm (DIEM-HESO-3; chủ quán duyệt kế hoạch 20.12)
 - **`GET /menu` → `data[].he_so_diem`:** nay từ `1` tới `10`, bước `0.5` — CÓ THỂ LẺ (vd `1.5`). App hiện kiểu Việt ("×1,5 điểm"); trường cũ, không đổi tên.
@@ -293,7 +303,8 @@ Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường 
   thường có `_`, vd `tea_12`) · `ct:<mã chương trình>` (mã = `ma` của `/chuong-trinh`, chữ thường có `_`) · `don:<ma_don>` (chỉ tin đơn trong hộp tin).
   **App gặp `mo` lạ → mở Trang chủ** (thêm chỗ mở mới không làm hỏng App cũ). App luôn hỏi lại POS khi mở (món / chương trình có thể đã hết).
 - **`GET /thong-bao`** (token): tin ưu đãi / tin quán gửi tới nhóm có khách (kể cả khi máy tắt "Ưu đãi" hoặc vượt trần — tin VẪN vào hộp) + tin đơn của chính khách
-  (`id` = `"d<số>"`, `nhom: "don_hang"`, `mo: "don:<ma_don>"`, chữ = câu tin đơn đang cài). 30 ngày, tối đa 50, mới trước. `luc` = giờ VN bắt đầu gửi;
+  (`id` = `"d<số>"`, `nhom: "don_hang"`, `mo: "don:<ma_don>"`, chữ = câu tin đơn đang cài) + tin đăng nhập bằng mã tại quầy (`id` = `"q<số>"`, `nhom: "tai_khoan"` —
+  v67, xem "Ghi chú v67"). 30 ngày, tối đa 50, mới trước. `luc` = giờ VN bắt đầu gửi;
   `het_han` = giờ VN hoặc `null` (hết hạn → App làm mờ). "Đã đọc" App lưu trên máy.
 - **`GET /thong-bao/chung`** (KHÔNG token, chung trần lượt / IP với `/menu` → 429 `QUA_NHIEU_LAN`): cho khách chưa đăng nhập — CHỈ tin gửi "Tất cả khách", đã bắt
   đầu gửi, chưa hết hạn; cùng dạng phần tử với `GET /thong-bao`. Không tin nhắm nhóm (hạng, lâu chưa ghé…), không tin đơn, không dữ liệu khách.
@@ -1017,7 +1028,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 66,
+  "phien_ban": 67,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -1283,3 +1294,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v64 · 18.12.2026 · DIEM-HESO-2 (số ghép lúc gộp — GIOVANG-1 v62, TANG-TAY-1 v63) (chủ quán quyết 13.12, chốt tên trường 16.12; kế hoạch duyệt 18.12): `GET /menu` thêm `data[].he_so_diem` (1 – 5; món tắt điểm → 1); `POST /gio/bao-gia` thêm `diem_du_kien` (điểm dự kiến — chưa gồm mã bill, không trừ quà chào mừng; Flash / nạp / gift / quán tắt điểm → 0). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v62". (Số v62 là số tạm — chat đánh lại lúc gộp.)
 - v65 · 20.12.2026 · DIEM-HESO-3 (chủ quán duyệt kế hoạch 20.12): `GET /menu` → `data[].he_so_diem` nay 1 – 10 bước 0,5 (có thể lẻ, vd 1.5); thêm `data[].nhan_diem_dot { he_so, den } | null` (đợt nhân điểm đang chạy ở kênh App, chỉ khi lớn hơn hệ số món). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v65".
 - v66 · 22.12.2026 · LOI-NHO-1 (chủ quán duyệt Câu hỏi 1, 22.12): đổi CHỮ người thấy "flash sale" → "Giờ vàng" ở ba câu lỗi — `DON_FLASH_KHONG_DIEM` (`/nhan-diem`, `/nhap-ma-bill`, `ly_do_diem`) nay "Đơn có giảm Giờ vàng không được cộng điểm."; `VOUCHER_PHAN_TRAM_FLASH` nay "Đang Giờ vàng — chỉ dùng được voucher giảm tiền, không dùng voucher %" (`vouchers_xet[].ly_do` = câu này; `voucher_loi[].error` = "Voucher <mã>: " + câu này); mã chung % (`ma_giam`) lúc Giờ vàng: `ma_giam_loi` `{ code: "MA_KHONG_AP_DUNG", error }` (báo giá, `POST /don`) nay `error` = "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %." (App hiện nguyên `error`); phiên hỏng vì câu này vẫn ra lời ngắn "vì mã giảm giá không còn dùng được". Bill `GET /don/:ma` → `hoa_don[]`: số điểm ở `phai` (dòng điểm, `diem_co`) nay có dấu chấm hàng nghìn từ 1.000 (vd "1.250", trước "1250"). GIỮ NGUYÊN mọi mã lỗi — App so `code` chạy nguyên; App hiện câu máy chủ trả thì tự thấy chữ mới. Không cửa mới, không mã lỗi mới, không thêm / xoá / đổi tên trường.
+- v67 · 24.12.2026 · OTP-QUAY-2 (chủ quán duyệt kế hoạch 24.12): `GET /thong-bao` thêm tin `nhom: "tai_khoan"` (`id` "q<số>", `mo: "trang_chu"`) khi tài khoản đã có đăng nhập bằng mã cấp tại quầy + tin đẩy `loai: "dang_nhap_quay"`. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v67". (Số v67 là số tạm — chat đánh lại lúc gộp.)
