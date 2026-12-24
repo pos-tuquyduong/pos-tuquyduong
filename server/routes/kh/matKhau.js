@@ -9,7 +9,7 @@ const { luatMatKhau, coMatKhau, soMatKhau, dangNhapMatKhau, vuaXacMinh, datMatKh
 const { datPin, kiemDangPin, kiemPin, laBam } = require('../../utils/pinKhach');
 const { getNow } = require('../../utils/helpers');
 const { bao, loiMayChu } = require('./loi');
-const { dangKhoa, traKhoaApp } = require('../../khoa_khach/duLieu');   // KHOA-KH-1
+const { khoaTaiKhoan, traKhoaApp } = require('../../khoa_khach/duLieu');   // KHOA-KH-1
 
 const coGui = (v) => v !== undefined && v !== null && v !== '';
 const traPin = (res, kq) => res.status(kq.loi[0]).json({ error: kq.loi[2], code: kq.loi[1] });
@@ -25,7 +25,7 @@ const dangNhap = (hoSo) => async (req, res) => {
     if (!sdt) return bao(res, 'SDT_KHONG_HOP_LE');
     const kq = await dangNhapMatKhau(sdt, b.mat_khau, req.ip || '');
     if (kq.loi) return bao(res, kq.loi);
-    const khoa = await dangKhoa(kq.kh.id);   // KHOA-KH-1: mật khẩu đúng rồi mới báo khoá
+    const khoa = await khoaTaiKhoan(kq.kh.id);   // KHOA-KH-1: mật khẩu đúng rồi mới báo khoá
     if (khoa) return traKhoaApp(res, khoa);
     res.json({ success: true, token: kyTokenKhach(kq.kh.id, { pv: phienSo(kq.kh) }), khach: hoSo(kq.kh) });
   } catch (err) {

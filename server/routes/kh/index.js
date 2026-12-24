@@ -20,7 +20,7 @@ const { nhapMaBill } = require('./nhapMaBill');   // LAM-TRON-1b: cửa nhập m
 const { MA_BILL } = require('../../utils/maBill');
 const { menuApp } = require('../products');
 const { bao, loiMayChu } = require('./loi');
-const { dangKhoa, dangKhoaSdt, traKhoaApp } = require('../../khoa_khach/duLieu');   // KHOA-KH-1
+const { khoaTaiKhoan, khoaTaiKhoanSdt, traKhoaApp } = require('../../khoa_khach/duLieu');   // KHOA-KH-1
 const matKhau = require('./matKhau');   // MATKHAU-1: đăng nhập mật khẩu, đổi mật khẩu, đổi PIN
 const { coMatKhau, soMatKhau } = require('../../utils/matKhauKhach');
 const { laBam } = require('../../utils/pinKhach');   // ANH-MON-2 E1: `co_pin` của /toi — cùng vị từ với hồ sơ quầy (boMat)
@@ -149,7 +149,7 @@ router.post('/dang-nhap/xin-ma', async (req, res) => {
     const sdt = chuanSdt((req.body || {}).sdt);
     if (!sdt) return bao(res, 'SDT_KHONG_HOP_LE');
     // KHOA-KH-1: SĐT của khách đang khoá → vẫn đi ĐÚNG đường xin mã (cùng trần, cùng câu trả lời — A5 không lộ) nhưng KHÔNG gửi mã.
-    const kq = await xinMaGui(sdt, req.ip || '', { khongGui: !!(await dangKhoaSdt(sdt)) });
+    const kq = await xinMaGui(sdt, req.ip || '', { khongGui: !!(await khoaTaiKhoanSdt(sdt)) });
     if (kq.loi) return bao(res, kq.loi);
     res.json({ success: true, lay_ma_tai_quay: kq.layMaTaiQuay });
   } catch (err) {
@@ -166,7 +166,7 @@ router.post('/dang-nhap/xac-minh', async (req, res) => {
       dongY: b.dong_y_chinh_sach });   // DONG-Y-1
     if (kq.loi) return bao(res, kq.loi);
     const kh = await queryOne('SELECT * FROM pos_customers WHERE id = ?', [kq.khachId]);
-    const khoa = await dangKhoa(kh.id);   // KHOA-KH-1: mã đúng rồi mới báo khoá (người không có mã không biết SĐT bị khoá)
+    const khoa = await khoaTaiKhoan(kh.id);   // KHOA-KH-1: mã đúng rồi mới báo khoá (người không có mã không biết SĐT bị khoá)
     if (khoa) return traKhoaApp(res, khoa);
     res.json({ success: true, token: matKhau.tokenXacMinh(kh), khach: hoSo(kh) });
   } catch (err) {

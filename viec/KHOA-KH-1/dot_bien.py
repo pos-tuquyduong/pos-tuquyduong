@@ -50,16 +50,16 @@ DOT_BIEN = [
   ('BV-AUTH', [(KA, "    if (khoa) return traKhoaApp(res, khoa);\n", "", 1)], r'✗ N5 '),
   ('BV-LOGIN-MK', [(MK, "    if (khoa) return traKhoaApp(res, khoa);\n", "", 1)], r'✗ N6a '),
   ('BV-LOGIN-MA', [(KI, "    if (khoa) return traKhoaApp(res, khoa);\n", "", 1)], r'✗ N6c '),
-  ('BV-XINMA', [(KI, "{ khongGui: !!(await dangKhoaSdt(sdt)) }", "{ khongGui: false }", 1)], r'✗ N6x2 '),
+  ('BV-XINMA', [(KI, "{ khongGui: !!(await khoaTaiKhoanSdt(sdt)) }", "{ khongGui: false }", 1)], r'✗ N6x2 '),
   ('BV-XINMA-GUI', [(MA, "  if (!khongGui) await guiMaKhach(sdt, ma);", "  await guiMaKhach(sdt, ma);", 1)], r'✗ N6x2 '),
-  ('VS-XINMA-LO', [(KI, "const kq = await xinMaGui(sdt, req.ip || '', { khongGui: !!(await dangKhoaSdt(sdt)) });",
-                    "const kq = (await dangKhoaSdt(sdt)) ? { layMaTaiQuay: false } : await xinMaGui(sdt, req.ip || '');", 1)], r'✗ N6x[13] '),
+  ('VS-XINMA-LO', [(KI, "const kq = await xinMaGui(sdt, req.ip || '', { khongGui: !!(await khoaTaiKhoanSdt(sdt)) });",
+                    "const kq = (await khoaTaiKhoanSdt(sdt)) ? { layMaTaiQuay: false } : await xinMaGui(sdt, req.ip || '');", 1)], r'✗ N6x[13] '),
   ('BV-CAPMA', [(QY, "    if (await chanKhoa(res, sdt)) return;", "", 1)], r'✗ N6e '),
   # ── quầy: taoDon (mọi lối tạo đơn, cả chốt phiên) + 8 đường khách đứng ở quầy ──
   ('BV-TAODON', [(OR, "    if (await chanKhoa(res, b.customer_phone)) return undefined;\n", "", 1)], r'✗ (N7a|N10 ) '),
   ('BV-ME', [(OR, "    if (await chanKhoa(res, b.parent_phone, CAU_KHOA_ME)) return undefined;\n", "", 1)], r'✗ N8a '),
   ('BV-VOUCHER-CHU', [(OR, "const sai = conDung || khoaChu", "const sai = conDung", 1)], r'✗ N12-VOUCHER '),   # vòng sửa 1: chặn theo CHỦ voucher
-  ('VS-VOUCHER-CHAN-HET', [(OR, "const khoaChu = !conDung && v?.chu && (await dangKhoaSdt(v.chu))", "const khoaChu = !conDung && v?.chu", 1)], r'✗ N12-VOUCHER-K5 '),
+  ('VS-VOUCHER-CHAN-HET', [(OR, "const khoaChu = !conDung && v?.chu && (await khoaTaiKhoanSdt(v.chu))", "const khoaChu = !conDung && v?.chu", 1)], r'✗ N12-VOUCHER-K5 '),
   ('BV-GIAO-QUA', [('server/routes/loyalty.js', "if (phieu[0] && (await chanKhoa(res, phieu[0].customer_phone))) return;", "", 1)], r'✗ N12-QUA '),   # vòng sửa 2
   ('VS-VOUCHER-MA', [(OR, '["VOUCHER_TK_KHOA", "Voucher của tài khoản đang khoá', '["TK_BI_KHOA", "Voucher của tài khoản đang khoá', 1)], r'✗ N12-VOUCHER '),
   ('BV-PAYDEBT', [(OR, "    if (await chanKhoa(res, order.customer_phone)) return;", "", 1)], r'✗ N12-PAYDEBT '),

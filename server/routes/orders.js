@@ -32,7 +32,7 @@ const { ID_NAP_TU, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN, loiTienThat, tenDong
 const giftCard = require("../utils/giftCard"); // QUA-TANG-1: gift card — mọi quy tắc ở utils/giftCard.js
 const { tinhUuDai } = require("../utils/uuDai"); // UUDAI-1: giảm hạng + giảm mã — một hàm cho tạo đơn, tinh-thu, phiên payOS
 const { kiemTraMe } = require("../utils/viMe"); // VI-ME-1: đối chiếu mẹ–con trước mọi lối tiền mẹ
-const { chanKhoa, dangKhoaSdt, CAU_ME: CAU_KHOA_ME } = require("../khoa_khach/duLieu"); // KHOA-KH-1: khách / mẹ đang khoá — chặn ở taoDon + thu nợ
+const { chanKhoa, khoaTaiKhoanSdt, CAU_ME: CAU_KHOA_ME } = require("../khoa_khach/duLieu"); // KHOA-KH-1: khách / mẹ đang khoá — chặn ở taoDon + thu nợ; voucher chia sẻ của tài khoản đang khoá — chặn ở xetMotVoucher (theo CHỦ voucher)
 const { tiLeHangMon, chonGioVang } = require("../utils/giaHang"); // KH-API-2: % hạng từng món — một hàm cho quầy và /api/kh/menu; GIAM-DOT-1: dòng nào lấy Giờ vàng
 const { docDotNgay, tongTheoDot } = require("../utils/dotGiam"); // GIAM-DOT-1: đợt giảm giá đang chạy theo món; DIEM-HESO-3: + đợt nhân điểm (cùng câu)
 const { daLayTheoLoai, vuotTheoLoai, goiDaKetThuc, LOI_GOI_DA_KET_THUC } = require("../utils/goiKhach"); // GOI-1
@@ -236,7 +236,7 @@ async function taoDon(req, res, phien = null) {
     }
   }
   // KHOA-KH-1: khách / mẹ đang bị chủ quán khoá → 403 ở MỌI lối tạo đơn, cả lúc chốt phiên tạo trước khi khoá (phiên → 'loi'; tiền App về sau
-  // vào ví khách — thanh-toan.js vaoVi). Quầy bỏ khách khỏi đơn = bán như khách lẻ. SĐT chuẩn hoá như taoDonGoc (normalizePhone, trong dangKhoaSdt).
+  // vào ví khách — thanh-toan.js vaoVi). Quầy bỏ khách khỏi đơn = bán như khách lẻ. SĐT chuẩn hoá như taoDonGoc (normalizePhone, trong khoaTaiKhoanSdt).
   try {
     if (await chanKhoa(res, b.customer_phone)) return undefined;
     if (await chanKhoa(res, b.parent_phone, CAU_KHOA_ME)) return undefined;
@@ -1642,7 +1642,7 @@ async function xetMotVoucher(ma, { orderItems, khongGiam, tienMonThuong, phone, 
   // KHOA-KH-1 (chốt 3): voucher chia sẻ được của tài khoản đang khoá không ai tiêu được (khách lẻ, khách khác, App) — chặn theo CHỦ voucher, ở đây (đường
   // bán) chứ không ở xetVoucherConDung (ví / xem trước xoá vẫn đếm voucher của khách như cũ).
   // Mã RIÊNG (không dùng TK_BI_KHOA): người dùng voucher có thể là khách KHÔNG bị khoá — App gặp TK_BI_KHOA thì đăng xuất (hợp đồng v67).
-  const khoaChu = !conDung && v?.chu && (await dangKhoaSdt(v.chu)) ? ["VOUCHER_TK_KHOA", "Voucher của tài khoản đang khoá — không dùng được"] : null;
+  const khoaChu = !conDung && v?.chu && (await khoaTaiKhoanSdt(v.chu)) ? ["VOUCHER_TK_KHOA", "Voucher của tài khoản đang khoá — không dùng được"] : null;
   const sai = conDung || khoaChu
     || (dem.so >= dem.toiDa ? ["VUOT_SO_VOUCHER", `Mỗi đơn dùng tối đa ${dem.toiDa} voucher`]
       : ship && !coGiao ? ["VOUCHER_SHIP_CAN_GIAO", "Voucher giao hàng chỉ dùng cho đơn giao"]

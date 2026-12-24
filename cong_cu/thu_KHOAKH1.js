@@ -479,7 +479,7 @@ async function main() {
     k('N15f hai lần bấm Mở cùng lúc → đúng MỘT 200 + một 409, đúng một dòng mo', [r1.status, r2.status].sort().join(',') === '200,409' && (await soDong(U.id, 'mo')) === 1,
       `${moTa(r1)} | ${moTa(r2)} · dòng mo ${await soDong(U.id, 'mo')}`);
     // Hai lần bấm trong một tiến trình hiếm khi chen nhau thật (N15f có thể xanh dù câu ghi mất điều kiện) → ca TẤT ĐỊNH: lần bấm thứ hai đã qua
-    // kiểm sớm (dangKhoa) rồi mới tới câu ghi — gọi thẳng câu ghi khi đã mở: phải không ghi.
+    // kiểm sớm (khoaTaiKhoan) rồi mới tới câu ghi — gọi thẳng câu ghi khi đã mở: phải không ghi.
     const truocMo = await soDong(U.id, 'mo');
     const ghiLai = await require(path.join(MAY_CHU, 'khoa_khach', 'duLieu.js')).ghiMo({ id: U.id, lyDo: 'bấm lần hai', nguoi: 'chu' }).catch((e) => e.message);
     k('N15g câu ghi Mở tự giữ điều kiện "đang khoá": gọi khi đã mở → false, không thêm dòng mo', ghiLai === false && (await soDong(U.id, 'mo')) === truocMo,

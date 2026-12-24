@@ -37,7 +37,7 @@ const LY_DO_MO = 'chủ quán mở khoá';
 router.use(authenticate, chiChuHoac(CHI_CHU, 'Chỉ chủ quán khoá / mở / xoá tài khoản khách'));
 
 /** Khách theo :id còn tài khoản → hàng pos_customers; không có → 404, đã xoá → 409 (đã trả lời, trả null). */
-async function docKhach(req, res) {
+async function layKhachTheoMa(req, res) {
   const id = Number(req.params.id);
   const kh = Number.isInteger(id) && id > 0 ? await queryOne('SELECT * FROM pos_customers WHERE id = ?', [id]) : null;
   if (!kh) { bao(res, 'KHONG_TIM_THAY_KHACH'); return null; }
@@ -56,9 +56,9 @@ async function pinDung(res, pin) {
 
 router.get('/:id', async (req, res) => {
   try {
-    const kh = await docKhach(req, res);
+    const kh = await layKhachTheoMa(req, res);
     if (!kh) return;
-    const [khoa, lichSu] = await Promise.all([D.dangKhoa(kh.id), D.lichSu(kh.id)]);
+    const [khoa, lichSu] = await Promise.all([D.khoaTaiKhoan(kh.id), D.lichSu(kh.id)]);
     res.json({ success: true, khach: { id: kh.id, name: kh.name, phone: kh.phone }, khoa: !!khoa, den: khoa?.den ?? null,
       ly_do: khoa ? lichSu[0]?.ly_do ?? null : null, lich_su: lichSu, truoc_khi_xoa: await truocKhiXoa(kh) });
   } catch (err) {
@@ -68,7 +68,7 @@ router.get('/:id', async (req, res) => {
 
 router.post('/:id/khoa', async (req, res) => {
   try {
-    const kh = await docKhach(req, res);
+    const kh = await layKhachTheoMa(req, res);
     if (!kh) return;
     const b = req.body || {};
     const ly = chuanLyDo(b.ly_do);
@@ -86,13 +86,13 @@ router.post('/:id/khoa', async (req, res) => {
 
 router.post('/:id/mo', async (req, res) => {
   try {
-    const kh = await docKhach(req, res);
+    const kh = await layKhachTheoMa(req, res);
     if (!kh) return;
     const b = req.body || {};
     const coLyDo = b.ly_do !== undefined && b.ly_do !== null && b.ly_do !== '';
     const ly = coLyDo ? chuanLyDo(b.ly_do) : { lyDo: LY_DO_MO };
     if (ly.loi) return bao(res, ly.loi);
-    if (!(await D.dangKhoa(kh.id))) return bao(res, 'KHONG_DANG_KHOA');   // báo sớm, không tốn lượt PIN — cổng thật là câu ghi của ghiMo
+    if (!(await D.khoaTaiKhoan(kh.id))) return bao(res, 'KHONG_DANG_KHOA');   // báo sớm, không tốn lượt PIN — cổng thật là câu ghi của ghiMo
     if (!(await pinDung(res, b.pin))) return;
     if (!(await D.ghiMo({ id: kh.id, lyDo: ly.lyDo, nguoi: req.user.username }))) return bao(res, 'KHONG_DANG_KHOA');
     res.json({ success: true, khoa: false });
@@ -103,7 +103,7 @@ router.post('/:id/mo', async (req, res) => {
 
 router.post('/:id/xoa', async (req, res) => {
   try {
-    const kh = await docKhach(req, res);
+    const kh = await layKhachTheoMa(req, res);
     if (!kh) return;
     const b = req.body || {};
     if (b.xac_nhan !== 'XOA') return bao(res, 'XAC_NHAN_SAI');

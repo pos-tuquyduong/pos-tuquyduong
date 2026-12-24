@@ -25,13 +25,13 @@ async function docMot(sql, args) {
 }
 
 /** Khách id đang khoá → { den } | null. */
-async function dangKhoa(id) {
+async function khoaTaiKhoan(id) {
   const r = await docMot(`SELECT kk.den FROM pos_khoa_khach kk WHERE kk.khach_id = ? AND ${DK_DANG_KHOA('kk.khach_id')}`, [id, getNow()]);
   return r ? { den: r.den ?? null } : null;
 }
 
 /** SĐT (chuẩn hoá như taoDonGoc — normalizePhone) của khách đang khoá → { den } | null. SĐT rỗng / không phải khách → null. */
-async function dangKhoaSdt(phone) {
+async function khoaTaiKhoanSdt(phone) {
   const p = phone === undefined || phone === null || phone === '' ? null : normalizePhone(String(phone));
   if (!p) return null;
   const r = await docMot(`SELECT kk.den FROM pos_customers c JOIN pos_khoa_khach kk ON kk.khach_id = c.id
@@ -51,7 +51,7 @@ const traKhoaApp = (res, khoa) => res.status(403).json({ error: CAU_APP, code: M
 
 /** Đường quầy khách đứng ở quầy: SĐT đang khoá → trả 403 TK_BI_KHOA, trả true (route dừng). Kiểm TRƯỚC mọi câu ghi. */
 async function chanKhoa(res, phone, cau = CAU_QUAY) {
-  if (!(await dangKhoaSdt(phone))) return false;
+  if (!(await khoaTaiKhoanSdt(phone))) return false;
   res.status(403).json({ error: cau, code: MA });
   return true;
 }
@@ -89,4 +89,4 @@ const ghiXoa = ({ id, lyDo, nguoi }) => db.run("INSERT INTO pos_khoa_khach (khac
 /** Lịch sử khoá của khách, mới nhất trước (chỉ cửa chủ quán). */
 const lichSu = (id) => db.query('SELECT id, viec, den, ly_do, nguoi, luc FROM pos_khoa_khach WHERE khach_id = ? ORDER BY id DESC LIMIT 50', [id]);
 
-module.exports = { CAU_APP, CAU_ME, dangKhoa, dangKhoaSdt, dsDangKhoa, traKhoaApp, chanKhoa, ghiKhoa, ghiMo, ghiXoa, lichSu };
+module.exports = { CAU_APP, CAU_ME, khoaTaiKhoan, khoaTaiKhoanSdt, dsDangKhoa, traKhoaApp, chanKhoa, ghiKhoa, ghiMo, ghiXoa, lichSu };
