@@ -153,11 +153,10 @@ async function ghiSuaKhach(tx, nguoi, truoc, sau) {
   const doi = tinh.tenODoi(truoc, sau);
   if (doi.length) await ghi(tx, nguoi, { loai: 'sua_khach', khach_sdt: sau?.kh?.phone ?? truoc?.kh?.phone ?? null, chi_tiet: doi.join(' · ') });
 }
-/** Cửa sửa khách bằng câu trần → MỘT giao dịch: chụp trước · lam(tx) · chụp sau · ghi. lam trả { huy } → rollback, không ghi. */
+/** Cửa sửa khách bằng câu trần → MỘT giao dịch: chụp trước · lam(tx) · chụp sau · ghi (lam ném / trả { huy } → trongGiaoDich rollback cả dòng ghi). */
 const suaKhach = (req, khoa, lam, { hoaDon = false } = {}) => require('../routes/wallets').trongGiaoDich(async (tx) => {   // nạp lười như nhatKyCaiDat.ghi
   const truoc = await chupKhach(tx, khoa, hoaDon);
   const kq = await lam(tx);
-  if (kq && (kq.huy || kq.loi)) return kq;
   await ghiSuaKhach(tx, req.user, truoc, await chupKhach(tx, khoa, hoaDon));
   return kq;
 });
