@@ -707,3 +707,10 @@ Lần 2 (HEAD 02eb97cb), nguyên văn các dòng ✗:
 - Các phép khác của cổng (A11, A12, A16, A17, A18, A19, A20, Phạm vi): không dòng ✗.
 
 HEAD ĐÃ KIỂM: 02eb97cb
+
+
+## Chat gộp main + HEAD ĐÃ KIỂM: fce8eb3a8 (24.12.2026)
+Chat POS bàn 52 ghép main 5193260a8 (KHUNG-GIO-2: chỉ đổi `tu_chay/` + `kiem_tra_truoc_khi_giao.js`) vào nhánh, không xung đột.
+`npm test` trên fce8eb3a8: PASS 246 · FAIL 1 · CẢNH BÁO 2. FAIL duy nhất `cong_cu/thu_NDAPI1.js` — môi trường máy chat (đã biết, xanh ở cổng GitHub), không do việc này.
+Q12 (Phiếu kho + Huỷ đơn giao khách chưa tài khoản): chủ quán chưa trả lời — đề xuất phiếu riêng sau khai trương, không chặn gộp.
+HEAD ĐÃ KIỂM: fce8eb3a8
