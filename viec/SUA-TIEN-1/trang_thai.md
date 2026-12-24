@@ -808,3 +808,10 @@ KHOP-TIEN-2 chưa xếp — `thu_KHOPTIEN1` K5 và `thu_KHOPTIEN2` W7 ĐỎ trê
 Sau xếp: KHOPTIEN1 106/0 · KHOPTIEN2 109/0 · SUATIEN1 58/0 · MANKHACH3 72/0.
 `npm test` trên 5e97c991d: PASS 250 · FAIL 1 (thu_NDAPI1 — môi trường máy chat) · CẢNH BÁO 2.
 HEAD ĐÃ KIỂM: 5e97c991d
+
+### Sau cổng GitHub lần 1 ĐỎ (25.12) — HEAD ĐÃ KIỂM: af846bd56
+Cổng GitHub PR #266 đỏ 2 lý do: (1) A16 thiếu dòng `SỐ CA cong_cu/thu_KHOPTIEN2.js` → đã thêm vào `bang_chung_do.txt` (109); (2) A11 `thu_LOINHO1` C5 đỏ:
+MANKHACH-3 (đã ở main) in số điểm không qua `dinhDangSo` ở `ManThu.jsx`, `ManChonVoucher.jsx` — bài LOINHO1 chỉ chạy khi PR sửa nó nên lọt qua PR #263. Sửa: hai chỗ
+dùng `dinhDangSo` (Phạm vi thêm hai file). Sau sửa: LOINHO1 46/0 · MANKHACH3 72/0 · 2c 90/0 · 2b 82/0; mọi bài thử PR đổi xanh (DIEMHESO2 43, DIEMHESO3 93, GIOVANG1 67,
+KHCO2 28, KHOPTIEN2 109, LOINHO1 46, SUATIEN1 58, TANGTAY1 57). `npm test` trên af846bd56: PASS 250 · FAIL 1 (thu_NDAPI1 — môi trường) · CẢNH BÁO 2.
+HEAD ĐÃ KIỂM: af846bd56
