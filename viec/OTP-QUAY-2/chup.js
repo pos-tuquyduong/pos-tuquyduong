@@ -3,8 +3,8 @@
  * OTP-QUAY-2 — chụp màn thật bằng Chromium (Playwright có sẵn ở máy): máy chủ THẬT (server/index.js) trên kho TẠM (khuôn viec/KHO-SUA-LOAT-2/chup.js —
  * ketNoiKho trỏ file tạm, khoá ký phiên giả), dữ liệu dựng qua API thật (+ một dòng ví 50.000đ ghi thẳng vào kho tạm cho "số đã có tài khoản").
  * Ở 390 và 1.024 px chụp: (1) nhân viên lấy mã cho số đã có tài khoản → dòng báo cam · (2) nhân viên đủ trần ngày → dòng báo + nút "Xin chủ quán cho
- * cấp thêm", bấm → "Đã gửi chủ quán" · (3) quản lý lấy mã cho số đã có tài khoản → ô PIN duyệt · (4) chủ quán Cài đặt › App khách hàng → ô "Giới hạn mã
- * đăng nhập App cấp tại quầy" · (5) chủ quán Việc › Cần duyệt → thẻ yêu cầu "Cấp thêm mã đăng nhập App". Đo tràn ngang. Sai một kiểm → thoát 1.
+ * cấp thêm", bấm → "Đã gửi chủ quán" · (3) quản lý lấy mã cho số đã có tài khoản → ô PIN duyệt · (4) chủ quán Cài đặt › App khách hàng → ô "Giới hạn cấp
+ * mã đăng nhập App ở quầy" · (5) chủ quán Việc › Cần duyệt → thẻ yêu cầu "Cấp thêm mã đăng nhập App". Đo tràn ngang. Sai một kiểm → thoát 1.
  * Không đụng data/, Turso. Chạy ở GỐC kho:   node viec/OTP-QUAY-2/chup.js <thư mục ra ảnh>
  */
 const fs = require('fs');
@@ -22,6 +22,7 @@ const duongKN = require.resolve(path.join(GOC, 'server', 'ketNoiKho.js'));
 require.cache[duongKN] = { id: duongKN, filename: duongKN, loaded: true,
   exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO } };
 process.env.JWT_SECRET = 'chup_otpquay2_' + Date.now();
+process.env.KH_JWT_SECRET = 'chup_otpquay2_kh_' + Date.now();   // fake customer-app key, this process only
 process.env.PORT = String(CONG);
 process.env.NODE_ENV = 'production';
 
@@ -119,7 +120,7 @@ async function main() {
     // (4) chủ quán Cài đặt › App khách hàng
     pg = await mo('chu');
     await pg.goto(`${MC}/settings?the=appKh`);
-    const the = pg.getByText('Giới hạn mã đăng nhập App cấp tại quầy').first();
+    const the = pg.getByText('Giới hạn cấp mã đăng nhập App ở quầy (mỗi ngày)').first();
     await the.waitFor({ timeout: 8000 }).catch(() => {});
     hv.push([`${rong}: Cài đặt › App khách hàng có ô giới hạn mã quầy`, (await the.count()) === 1]);
     if (await the.count()) await the.scrollIntoViewIfNeeded();
