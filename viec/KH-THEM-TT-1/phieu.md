@@ -50,6 +50,7 @@
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
 
+- cong_cu/khop/bang_noi.js  (Q6 — CHỈ xếp 5 trường mới + dời chú thích dòng 291 ra cuối dòng, LUAT §6.7)
 ## Việc song song
 - TIEN-THUA-2 sửa `nhapMaBill.js`, `hoaDon.js` (khoá `hoa_don[]` mới) và tăng `PHIEN_BAN`; CT-1b tăng `PHIEN_BAN`. Lấy số tạm, chat chốt số khi gộp.
 
@@ -77,3 +78,9 @@ Lời chủ quán: "Phần tôi đã chốt thì triển khai · Các phần m�
    Chat gom ảnh thành trang demo cho chủ quán; **chưa chốt ảnh thì chat không gộp**.
 3. Số bước nâng cấp CSDL: các nhánh QUYEN-THEM-2 · KH-THEM-TT-1 · OTP-QUAY-2 · KHOA-KH-1 · NHAT-KY-1 chạy song song — giữ số tạm như kế hoạch,
    chat đổi số khi gộp nếu trùng (LUAT §9.3). Không chờ hỏi.
+
+
+## Chat trả lời Q6, Q7 (25.12.2026, theo lời chủ quán 24.12 21:09 "Phần tôi đã chốt thì triển khai")
+- **Q6: ĐỒNG Ý** — đã thêm `cong_cu/khop/bang_noi.js` vào Phạm vi. Máy dời chú thích ra cuối dòng (trả lại hai lá `hoan_ngoai[].cach`, `hoan_ngoai[].luc`),
+  thêm đột biến cho 5 lá mới + phép tĩnh nếu làm được trong Phạm vi, chạy lại bài thử / cổng, ghi HEAD ĐÃ KIỂM.
+- **Q7:** chat gửi thư cho App KH nhờ chụp bill 390 px có dòng "Điểm quán thu lại"; chủ quán xem ảnh trước khi gộp. Máy không cần chờ — làm Q6 xong là dừng.
