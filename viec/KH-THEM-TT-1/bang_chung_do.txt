@@ -2,7 +2,10 @@ KH-THEM-TT-1 — bằng chứng ĐỎ trên code gốc (82434ae: server/ + HOP_D
 Cách chạy gốc: bản sao nháp của cây làm việc, 5 file vá trả về `git show 82434ae:<file>`, chép bài thử bản cuối vào rồi chạy.
 (Bản sao nháp không có client/node_modules → vài ca dựng .jsx bằng esbuild báo "Cannot find module esbuild": do bản sao, KHÔNG phải bằng chứng; bỏ qua.)
 
-== cong_cu/thu_KHTHEMTT1.js (bài MỚI) — gốc: 19 đạt · 30 hỏng (mọi ca hỏng là ca trường mới / ca soát vòng 1); vá: 49 đạt · 0 hỏng
+== cong_cu/thu_KHTHEMTT1.js (bài MỚI) — gốc: 19 đạt · 32 hỏng (mọi ca hỏng là ca trường mới / ca soát vòng 1 / ca Q6); vá: 51 đạt · 0 hỏng
+  (Q6 thêm mục [B] — ĐỎ trên gốc, và ĐỎ trên HEAD ab3819b trước khi sửa dòng 291 (49/2: thiếu hoan_ngoai[].cach / .luc ở CT + DS):)
+  ✗ B1 bảng có luật cho 5 lá mới (giao.nguoi_nhan, giao.sdt_nhan_che, da_tra_sau_hoan, diem_thu_hoi, nhan_uu_dai) VÀ còn đủ 3 lá cũ hoan_ngoai[].so_tien/.cach/.luc
+  ✗ B2 32 câu trả lời /don/:ma thật (có hoan_ngoai[].cach, giao.nguoi_nhan, dòng diem_thu_hoi, nhan_uu_dai) + /don của khách A qua bộ quét: 0 "Trường chưa xếp"
   (soát vòng 1 thêm 4f + S3 — cả hai ĐỎ trên gốc:)
   ✗ 4f hoàn vào tài khoản 5.000 + chuyển khoản 4.000: 60.000 − 9.000 = 51.000 (tính tay); hoan_ngoai[] chỉ có dòng chuyển khoản 4.000 (không vao_vi)  — [60000,null,…]
   ✗ S3 cheSdt ở utils/helpers.js ("0961234555" → "096****555", "12345" → "****345"); donApp.js không require routes/thanh-toan; thanh-toan.js không tự định nghĩa cheSdt
@@ -14,8 +17,8 @@ Cách chạy gốc: bản sao nháp của cây làm việc, 5 file vá trả v�
   ✗ 5a hoàn có duyệt 50.000 / 100.000 → sổ trừ 5 điểm; đúng MỘT dòng diem_thu_hoi "-5", đứng NGAY trước diem_co   · ✗ 5a2 · 5b · 5c
   ✗ 6a dòng Giờ vàng (30.000 → 15.000) → "Giờ vàng −50%"   · ✗ 6b · 6c · 6d · 6b2 · 6f
   ✗ S1b chính khách A đọc được (không chặn oan) · ✗ S2 (đơn / người nhận của A không lộ sang B)
-  ✗ 19 đạt · 30 hỏng
-SỐ CA cong_cu/thu_KHTHEMTT1.js: 49
+  ✗ 19 đạt · 32 hỏng
+SỐ CA cong_cu/thu_KHTHEMTT1.js: 51
 
 == cong_cu/thu_HOPDONG_KH.js — gốc: 225 đạt · 1 hỏng; vá: 226 đạt · 0 hỏng
   ✗ v67: khối máy đọc /menu uu_dai_dot, /voucher nguon, /don/:ma da_tra_sau_hoan; dòng bảng /menu + /don/:ma có trường mới; "Ghi chú v67" đủ ý; nhật ký v67 KH-THEM-TT-1
@@ -57,3 +60,5 @@ SỐ CA cong_cu/thu_KHMUA2.js: 73
 
 == cong_cu/khop/bang_noi.js (bảng xếp lá của thu_KHOPTIEN2.js — không phải file thu_*): code vá mà bảng CŨ → KHOPTIEN2 ĐỎ ("Trường chưa xếp"
    don.da_tra_sau_hoan, don.hoa_don[loai=mon].nhan_uu_dai ở D05 / D09 / D10) — đúng như phép canh; xếp 5 lá → 109 đạt · 0 hỏng. Trên gốc bảng mới vẫn xanh (lá chưa có).
+   Q6 (Phạm vi thêm file này): dời chú thích dòng 291 ra cuối dòng — trả lại hai lá cũ hoan_ngoai[].cach / .luc; diff với gốc giờ chỉ còn dòng THÊM. Khoá bằng
+   thu_KHTHEMTT1 [B] (trên) + 6 đột biến BV-BANG-* / VS-BANG-CHUTHICH. thu_KHOPTIEN2 sau sửa: 109 đạt · 0 hỏng.
