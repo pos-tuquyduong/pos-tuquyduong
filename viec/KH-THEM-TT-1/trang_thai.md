@@ -15,6 +15,9 @@
 - `git pull --ff-only` → HEAD = FETCH_HEAD = `4d163c5` (PHIEU duyệt Q1–Q5); cây sạch. Làm tiếp từ bước 4.
 - Máy mây không có hook pre-commit (thư mục hook chỉ có mẫu) → tự chạy `npm test` trước khi commit (K6). Kho là bản NÔNG (shallow, 1081 commit).
 
+## Đối chiếu bản chụp — lượt 3 (chat trả lời Q6, Q7 — 25.12)
+- Hook đầu phiên kéo nhánh `ce44842 → dcddcc1` (PHIEU: chat trả lời Q6 + Q7); cây sạch. Phạm vi thêm `cong_cu/khop/bang_noi.js`. Làm Q6 rồi dừng.
+
 ## Kế hoạch
 - Lần chạy đầu (phiếu: CHỜ DUYỆT KẾ HOẠCH): đọc code + viết `ke_hoach.md`, commit, push, DỪNG. Chưa sửa code, chưa viết bài thử.
 
@@ -41,7 +44,7 @@
     `cheSdt` từ `utils/helpers.js` (ca S3).
 - Mã lỗi: không thêm mã mới.
 
-## Chỗ vá → đột biến (`viec/KH-THEM-TT-1/dot_bien.py`, 31 tên, chạy từng tên, có đối chứng XANH)
+## Chỗ vá → đột biến (`viec/KH-THEM-TT-1/dot_bien.py`, 37 tên, chạy từng tên, có đối chứng XANH)
 | Chỗ vá | Đột biến |
 |---|---|
 | `/menu` món `uu_dai_dot` (`kh/index.js:95`) | BV-UUDAIDOT · VS-UUDAIDOT-GV · VS-UUDAIDOT-KHONGHANG |
@@ -51,6 +54,8 @@
 | `da_tra_sau_hoan` (`donApp.js:583`, `:585`) | BV-DATRA · VS-DATRA-TONG · VS-DATRA-AM · VS-DATRA-APP |
 | soát vòng 1: `cheSdt` về `helpers.js`, donApp không nạp route thanh-toan | BV-CHE-HELPERS · VS-CHE-ROUTE |
 | soát vòng 1: hợp đồng `da_tra_sau_hoan` = MỌI khoản hoàn có duyệt | VS-HD-HOANNGOAI |
+| Q6: bảng xếp lá `cong_cu/khop/bang_noi.js` — 5 lá mới | BV-BANG-NGUOINHAN · BV-BANG-SDTCHE · BV-BANG-DATRA · BV-BANG-THUHOI · BV-BANG-NHAN |
+| Q6: chú thích dòng 291 dời ra cuối dòng (trả lại `hoan_ngoai[].cach` / `.luc`) | VS-BANG-CHUTHICH |
 | dòng `diem_thu_hoi` (`dongHoaDon.js` `diemThuHoiCua` + chèn) | BV-THUHOI · VS-THUHOI-DONKHAC · VS-THUHOI-0 · VS-THUHOI-AN · VS-THUHOI-VITRI · VS-THUHOI-SO |
 | `nhan_uu_dai` (`dongHoaDon.js` `nhanUuDai` + `detTo`) | BV-NHAN · VS-NHAN-GIAHOMNAY · VS-NHAN-TENMOI · VS-NHAN-KHONGGIAM · VS-NHAN-DOTHANG · VS-NHAN-TOPPING |
 | K5 tờ in / hoa_don cũ không đổi | VS-K5-DOIDONG · VS-K5-TOIN |
@@ -178,7 +183,16 @@ Ghi chú: không dùng gì từ memory (memory trống). Mình không sửa file
   tiếp: ghi Phát hiện, không làm thêm (gom công thức % ba chỗ là việc riêng; tối ưu truy vấn chưa đo — LUAT §1.3). Ca 6g: giữ (đơn sàn không có giá đợt / hạng
   lưu trong dòng — dò nguồn là đủ cho câu "không nhãn"), ghi là bằng chứng tĩnh.
 - Đột biến sau vòng 1: 31 tên · BẮT 31 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng XANH: HOPDONG 226/0, KHTHEMTT1 49/0).
-- Soát độc lập vòng 2 CHƯA chạy — chờ Q6 (sau khi sửa `bang_noi.js` thì soát một lần cho cả hai).
+- Soát độc lập vòng 2 CHƯA chạy — lượt 3 làm đúng lời chat (dcddcc1 + lời nhắn 25.12): "dời chú thích dòng 291, thêm đột biến cho 5 lá, chạy lại bài thử + cổng,
+  ghi HEAD ĐÃ KIỂM rồi dừng" — không gọi agent soát. Lỗi 1 của vòng 1 (dòng 291) đã sửa ở lượt 3 (xem `## Lượt 3 — Q6`).
+
+### Lượt 3 — Q6 (bang_noi.js vào Phạm vi)
+- Bài thử TRƯỚC: thu_KHTHEMTT1 mục [B] — B1 (phép tĩnh: bảng CT / DS / bill có luật cho 5 lá mới VÀ còn đủ `hoan_ngoai[].so_tien/.cach/.luc`), B2 (32 câu trả lời
+  `/don/:ma` thật của bài + `/don` khách A qua `quet()` của bộ quét: 0 "Trường chưa xếp"; kèm điều kiện phủ — mẫu phải có `hoan_ngoai[].cach`, `giao.nguoi_nhan`,
+  dòng `diem_thu_hoi`, `nhan_uu_dai`, để ca không xanh suông). Commit ab3819b → chạy trên HEAD chưa sửa: 49/2, B1 thiếu đúng `don.hoan_ngoai[].cach`, `.luc`,
+  `data[don].hoan_ngoai[].cach`, `.luc`; trên gốc 19/32.
+- Sửa: `cong_cu/khop/bang_noi.js:291` dời chú thích ra cuối dòng (Edit — file đã vào Phạm vi). `git diff 82434ae -- cong_cu/khop/bang_noi.js` giờ chỉ còn dòng THÊM.
+- Sau sửa: thu_KHTHEMTT1 51/0 · thu_KHOPTIEN2 109/0. 6 đột biến mới BẮT cả bằng B1 lẫn B2 (B2 độc lập với phép tĩnh).
 
 ## Soát bảo mật
 - `/soat-bao-mat` lần 1 (trên HEAD `01bfc7b`, sau vòng sửa 1). Lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc).
@@ -244,6 +258,8 @@ SOÁT BẢO MẬT: ĐẠT
 
 ## Câu hỏi
 - Lượt 1: Q1–Q5 trong `ke_hoach.md` — chủ quán ĐÃ DUYỆT theo đề xuất (24.12 21:09).
+- **Q6, Q7 — ĐÃ TRẢ LỜI** (chat, dcddcc1, 25.12): Q6 đồng ý, Phạm vi thêm `cong_cu/khop/bang_noi.js` → đã làm ở lượt 3. Q7 chat gửi thư App KH chụp ảnh,
+  máy không chờ. Giữ nguyên câu hỏi gốc dưới đây để đối chiếu.
 - **Q6 (lượt 2 — chờ chat / chủ quán): thêm `cong_cu/khop/bang_noi.js` vào Phạm vi phiếu?**
   - Việc là gì: `bang_noi.js` là "danh sách trắng" của bài cũ thu_KHOPTIEN2 — mỗi trường tiền máy chủ trả ra phải được xếp ở đây, trường mới chưa xếp thì bài
     đỏ. Việc này thêm 5 trường nên phải xếp thêm 5 dòng. File KHÔNG nằm trong Phạm vi (Phạm vi chỉ có `cong_cu/thu_*.js`).
