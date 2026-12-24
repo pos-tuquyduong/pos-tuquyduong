@@ -7,9 +7,10 @@
 ## Tiến độ
 - Bước 2–3: kế hoạch `ke_hoach.md` — chủ quán DUYỆT 24.12 21:09, mọi câu theo đề xuất (phương án A một bảng nhật ký). Số bước nâng cấp giữ 104 (số tạm).
 - Bước 4: bài thử `cong_cu/thu_KHOAKH1.js` viết TRƯỚC (0cf851d), chạy trên code chưa vá → ĐỎ (`bang_chung_do.txt`).
-- Bước 5: code máy chủ + hợp đồng v67 + màn quầy + build `client/dist`. Bài thử XANH (xem Kết quả).
-- Đột biến `viec/KHOA-KH-1/dot_bien.py` (VS- / BV- cho mỗi chỗ vá, có đối chứng).
-- Ảnh màn thật: `viec/KHOA-KH-1/chup.js` → `viec/KHOA-KH-1/anh/`.
+- Bước 5: code máy chủ + hợp đồng v67 + màn quầy + build `client/dist`. Bài thử XANH (xem `## Kết quả`).
+- Đột biến `viec/KHOA-KH-1/dot_bien.py` (VS- / BV- cho mỗi chỗ vá, có đối chứng) — kết quả ở `## Kết quả`.
+- Ảnh màn thật: `viec/KHOA-KH-1/chup.js` → `viec/KHOA-KH-1/anh/` (10 ảnh, mục `## Ảnh để chủ quán chốt`).
+- Soát độc lập: vòng 1 KHÔNG ĐẠT → vòng sửa 1; vòng 2 KHÔNG ĐẠT → vòng sửa 2 (báo cáo chép nguyên ở cuối file).
 
 ## Ảnh hưởng (LUAT §9.1) — ĐỔI / GIỮ (rà bằng grep tên thật, bảng đầy đủ ở `ke_hoach.md` mục 1)
 - ĐỔI: `middleware/khachAuth.js` (khoá → 403 TRƯỚC so pv) · `routes/kh/index.js` (xin-ma không gửi mã cho SĐT khoá; xác minh: mã đúng mới báo khoá;
@@ -49,12 +50,49 @@
 | docKhach | BV-ME-HIEN · BV-KHOA-HIEN | N8c · N18a |
 | sao lưu | BV-SAOLUU · BV-KHONG-KHOI-PHUC | S1 · S2 |
 | màn (phép tĩnh) | BV-NHAN-THE · BV-CHON-KHOA · VS-HAN-TEN | L6 · L7 · L8 |
+| vòng sửa 1: voucher chia sẻ — chặn theo CHỦ voucher đang khoá / không chặn voucher của khách thường | BV-VOUCHER-CHU · VS-VOUCHER-CHAN-HET | N12-VOUCHER · N12-VOUCHER-K5 |
+| vòng sửa 1: bảng `pos_khoa_khach` chưa có = chưa ai khoá (câu đọc) | BV-THIEU-BANG · BV-THIEU-BANG-DS | N20 |
+| vòng sửa 2: giao quà hiện vật theo CHỦ phiếu · mã voucher riêng | BV-GIAO-QUA · VS-VOUCHER-MA | N12-QUA (K5: N12-QUA-K5) · N12-VOUCHER |
+
+## Ảnh để chủ quán chốt
+Màn THẬT (máy chủ + `client/dist` đã build, dữ liệu giả) — `node viec/KHOA-KH-1/chup.js`, mỗi màn hai cỡ: `_390.png` (điện thoại) và `_1024.png` (máy tính bảng / máy tính).
+- `anh/1_khach_dang_khoa_*.png` — Khách hàng › bấm khách đang khoá (Lan) › **Thêm…**: nhãn "🔒 đang khoá" ở danh sách + thẻ khách; khối MỚI "Tài khoản (chỉ chủ quán)":
+  "Đang khoá tới hết ngày …", lý do, nút Mở khoá / Xoá tài khoản, "Nhật ký khoá" mở ra (khoá → mở → đình chỉ).
+- `anh/2_form_khoa_*.png` — Khách hàng › khách thường (Minh) › Thêm… › **🔒 Khoá / đình chỉ**: câu giải thích, ô "Tự mở sau ngày" (để trống = khoá tới khi mở),
+  lý do, PIN chủ quán; nút sáng khi đủ lý do + PIN.
+- `anh/3_form_xoa_*.png` — Khách hàng › khách thường › Thêm… › **🗑 Xoá tài khoản**: "Xoá là KHÔNG lấy lại được. Khách sẽ mất: tiền 150.000đ, điểm 340", lý do,
+  gõ XOA, PIN.
+- `anh/4_ban_hang_goi_y_*.png` — Bán hàng › gõ "Lan" ở ô tìm khách: gợi ý ghi "· 🔒 đang khoá".
+- `anh/5_ban_hang_bam_chon_*.png` — Bán hàng › bấm chọn khách đang khoá: KHÔNG gắn khách vào đơn, báo "🔒 Nguyễn Thị Lan: Tài khoản đang khoá — bán như khách lẻ".
+- Ghi chú ảnh: ảnh chụp cả trang nên thanh dưới / cột trái (cố định) đè lên giữa ảnh — trên máy thật chúng đứng yên khi cuộn. Ô ngày hiện "mm/dd/yyyy" vì
+  trình duyệt chụp để tiếng Anh; điện thoại tiếng Việt hiện "dd/mm/yyyy".
+
+**Chủ quán thử tay (điện thoại, tài khoản chủ quán):**
+1. Khách hàng › chọn một khách thử › Thêm… › 🔒 Khoá / đình chỉ › chọn ngày mai, gõ lý do, PIN › bấm **Đình chỉ** → thẻ khách hiện "🔒 đang khoá"; App của khách đó bị đăng xuất / báo khoá.
+2. Bán hàng › gõ SĐT khách đó › bấm chọn → không gắn vào đơn, báo "bán như khách lẻ".
+3. Quay lại Khách hàng › khách đó › Thêm… › 🔓 Mở khoá (PIN) → nhãn mất; khách đăng nhập App lại được.
 
 ## Phát hiện (ngoài việc — ghi, không sửa)
 - Q4 (chủ quán duyệt): `ban_mau_pos/` chưa có nhãn "🔒 đang khoá" ở ô tìm khách / thẻ khách — bản vẽ đã chốt, máy không sửa; chat cập nhật bản mẫu nếu cần.
 - Lúc đọc code: `POST /orders/:id/pay-debt`, `signup-codes /nhan-diem` + `/claim`, `loyalty /doi-qua`, `thanh-toan /pin`, `PUT /customers/:id` chỉ có `authenticate`
   (không `checkPermission`) — việc này chỉ thêm chặn khoá, không đổi phân quyền.
-- Bài thử lúc đầu dùng `den` ở màn trong khi máy chủ đọc `den_ngay` → đình chỉ có hạn sẽ thành khoá vô hạn; đã sửa màn + thêm vế L8 khoá tên trường (đột biến VS-HAN-TEN).
+- Màn lúc đầu gửi `den` trong khi máy chủ đọc `den_ngay` → đình chỉ có hạn thành khoá vô hạn. Sửa màn + vế L8 khoá tên trường (đột biến VS-HAN-TEN) — bản sửa
+  mới VÀO commit ở vòng sửa 1 (4351432, kèm `client/dist` build lại); trước đó câu này ghi "đã sửa" khi bản sửa còn chưa commit (soát vòng 1 bắt).
+- Vòng sửa 1 — voucher chia sẻ (chinh_chu 0) của tài khoản đang khoá: chốt 3 ("không trừ … voucher của tài khoản đó") đã có quyết định của chủ quán, nên
+  máy làm đúng chốt đó (không tự chọn luật mới): chặn ở ĐƯỜNG BÁN (`orders.js` `xetMotVoucher` → mã `TK_BI_KHOA`), KHÔNG ở `xetVoucherConDung` (ví khách / xem
+  trước xoá vẫn đếm voucher như cũ). Khách lẻ / khách khác / App người khác đều không tiêu được; mở khoá là dùng lại. Chat xác nhận lại với chủ quán nếu
+  muốn khác (vd cho người khác dùng voucher đã được tặng lại).
+- Vòng sửa 2 — phiếu quà HIỆN VẬT đã đổi bằng điểm của tài khoản đang khoá: cùng chốt 3 như voucher (xoá tài khoản thì phiếu bị huỷ như voucher) →
+  quầy không giao (`loyalty.js` `/qua-da-doi/:id/giao`, theo CHỦ phiếu, 403 `TK_BI_KHOA`); mở khoá là giao được. Chat xác nhận lại nếu muốn khác.
+- Khách đang khoá vẫn nhận thông báo đẩy ưu đãi (thiết bị đăng ký không bị gỡ lúc khoá) — phiếu không nêu; chat xét có cần tắt không.
+- Màn Khách hàng: khoá / mở xong danh sách đổi ngay, nhưng nhãn "🔒" trên THẺ chi tiết đang mở chỉ đổi khi chọn lại khách (khối "Tài khoản" thì đổi ngay).
+- Lý do xoá: SĐT khách được thay bằng `***` chỉ khi gõ đúng dạng đã chuẩn hoá (vd "0901…"); gõ "+84 …" thì còn nguyên — cùng giới hạn với ẩn danh có sẵn của XOA-TK-1.
+- Thu nợ đơn cũ (`pay-debt`) của khách đang khoá bị chặn (Q2(a) đã duyệt) → quán không ghi được khoản thu tiền mặt khách đang nợ khi chưa mở khoá. Tương tự
+  xác nhận TAY phiên chuyển khoản QR ở quầy của khách vừa bị khoá → 403 (tiền đã về ngân hàng, không có đơn, không vào ví vì `thanh-toan.js` chỉ vào ví
+  cho phiên App / lỗi kho) → hoàn tay. Đề xuất chat hỏi: cho thu nợ nhưng không cộng điểm; phiên QR quầy dở thì mở khoá rồi xác nhận.
+- App giữ thứ tự "khoá TRƯỚC so pv" ở `khachAuth.js` là CHỦ Ý: khoá tăng `phien_so` → mọi token cũ sai pv; nếu so pv trước thì App chỉ nhận 401 và không
+  biết để báo "tài khoản bị khoá". Đổi lại: token cũ đã vô hiệu (trước khi đổi mật khẩu) của khách đang khoá nhận 403 + `khoa_den` thay vì 401 — không lộ
+  gì ngoài việc chính khách đó đang bị khoá.
 
 ## CHƯA KIỂM
 - VS-HAN-GE (`den > ?` → `den >= ?`): chỉ khác đúng giây bằng — không dựng được ca tất định; thay bằng ca ±giây N3c (−1 s mở, +5 s khoá).
@@ -63,8 +101,202 @@
   được; số bước 104 và `PHIEN_BAN` 67 có thể trùng — chat đổi khi gộp.
 - App KH chưa xử lý `TK_BI_KHOA` (nháp thư `thu_app_kh.md`) — App cũ bị chặn đúng nhưng chưa tự đăng xuất.
 - Turso thật (Render): chỉ chạy trên kho libsql file tạm.
+- Khe đua mili giây: kiểm khoá ở cuối `taoDon` nằm NGOÀI giao dịch ghi của `taoDonGoc` — chủ quán bấm Khoá đúng khe giữa lúc kiểm và lúc ghi thì đơn đó vẫn
+  cộng điểm / trừ ví (không mất tiền quán; đơn tiếp theo bị chặn). Không dựng được ca tất định.
+- Thời gian trả lời `xin-ma`: SĐT đang khoá bỏ bước gửi mã → với kênh gửi thật trả lời NHANH hơn; nội dung câu trả lời và trần 429 giống hệt (N6x1–N6x3),
+  thời gian thì chưa đo (bài chạy `GUI_MA_KHACH='gia'`).
+- Ca N9 (đặt đơn App đúng lúc bị khoá) không có ca riêng: phủ gián tiếp bằng N5 (token bị từ chối ngay) + N10b (tiền chuyển khoản về sau khi khoá → ví).
+- Khôi phục sao lưu: S1/S2 chỉ là phép tĩnh trên `backup.js` (bảng sao lưu được, không khôi phục vào máy đang bán) — chưa có ca khôi phục chạy thật.
+- N11 / N12-GIFT/NHANDIEM/CLAIM/REDEEM: gửi dữ liệu không đủ để việc ghi thật xảy ra (thẻ / tính năng tắt) — ca khoá đúng mã `TK_BI_KHOA` (đột biến bắt) nhưng
+  vế "không ghi" không mạnh.
 
 ## Sự cố
 - Người gác chặn `git ls-remote` (GIT-LENH) và `gh` (B-CHUONGTRINH) → không đọc được nhánh song song.
 - Người gác chặn lệnh có chữ khớp mẫu bí mật (B-BIMAT-CHU) — sửa hợp đồng phần có tên mã lỗi token bằng công cụ Edit; bài thử chạy sau khi đã commit.
 - Công cụ nhớ (memory) bị người gác chặn (CC-LA) — bỏ qua.
+
+## Soát độc lập vòng 1 (/ra-soat, trên HEAD 5257a03 + cây chưa commit)
+(chép nguyên báo cáo người soát độc lập)
+
+KHÔNG ĐẠT
+
+Nói ngắn: phần máy chủ chặn khách bị khoá làm chắc và có bài thử tốt (92/92 xanh trên cây làm việc, mình đã chạy lại `node cong_cu/thu_KHOAKH1.js`). Nhưng còn 4 việc chặn gộp: (1) bản đã commit và `client/dist` vẫn gửi sai tên trường hạn, nên đình chỉ có hạn thành khoá vô hạn; (2) voucher dùng chung được của tài khoản bị khoá vẫn bị người khác tiêu mất; (3) còn thiếu bằng chứng cho vài mục Nghiệm thu; (4) chưa có ảnh để chủ quán chốt.
+
+LỖI TÌM ĐƯỢC:
+- client/src/components/KhoaKhach.jsx:38 (bản HEAD 5257a03) + client/dist/assets/index-yPrXNCNT.js — màn gửi `{ den: … }`, còn máy chủ đọc `b.den_ngay` (server/khoa_khach/duong.js:73 `chuanHan(b.den_ngay, …)`). Vậy chọn ngày đình chỉ thì máy chủ khoá VÔ HẠN, không báo lỗi gì. Bản sửa `den_ngay` mới nằm ở cây làm việc (`git diff`), CHƯA commit. `git show HEAD:client/src/components/KhoaKhach.jsx | grep -c den_ngay` → 0. Trong dist vẫn là `{ly_do:d.lyDo,den:d.den||null,pin:d.pin}`. Hệ quả: ca L8 ĐỎ trên commit HEAD; câu "92 ca xanh trên HEAD" chỉ đúng với cây chưa commit. trang_thai.md:57 (đã commit) ghi "đã sửa màn" là sai so với HEAD. Đột biến VS-HAN-TEN (dot_bien.py:78) neo vào chuỗi chưa có trong HEAD. — P1 · K7 (commit chưa thành mà hồ sơ đã ghi xong) · K1.
+- server/routes/orders.js:1622-1627 → server/utils/voucherCode.js:126 — voucher chỉ bị chặn khi `chinh_chu = 1`. Mặc định `chinh_chu = 0`, tức chia sẻ được (server/nang_cap/026_voucher.js:3,27). Không chỗ nào hỏi "chủ voucher (`g.customer_phone`) có đang bị khoá không". Hệ quả: voucher dùng chung của tài khoản đang khoá vẫn bị tiêu qua đơn khách lẻ ở quầy, đơn của khách khác, hoặc đơn App của người khác. Trái chốt 3 ("không trừ … voucher của tài khoản đó") và trái mục 3.4 kế hoạch ("voucher … đều đi qua taoDon → MỘT chỗ chặn"): `taoDon` chỉ chặn theo `customer_phone`/`parent_phone` (orders.js:241-242), không theo chủ voucher. Không có ca thử, không có trong danh sách 4B "không chặn" đã duyệt. Đụng voucher nên phải dừng hỏi chủ quán: chặn trong `xetMotVoucher`/`xetVoucherConDung` khi `v.chu` đang khoá, hay chấp nhận. — K4 (chặn theo đối tượng "tài khoản", mới gắn theo một nhánh "khách của đơn").
+- Còn thiếu bằng chứng ở Nghiệm thu (chi tiết ở dòng NGHIỆM THU):
+  - (a) "Đối soát không lệch": cong_cu/thu_KHOAKH1.js không gọi `utils/doiSoat.js` lần nào (grep `doiSoat|xoa_so_du` → 0). N13b chỉ kiểm dòng sổ ví và `pos_xoa_tai_khoan`; kế hoạch N13 hứa so `xoa_so_du` giữa chủ quán xoá và khách tự xoá. N10b cũng không kiểm Đối soát.
+  - (b) Chốt 6 "chủ quán KHOÁ / xoá mọi tài khoản nhân viên kể cả quản lý": N16 (thu_KHOAKH1.js:513-517) chỉ thử XOÁ. Ca "chủ quán khoá quản lý → 200 + vé quản lý 401" mà ke_hoach.md mục 6 hứa thì không có.
+  - (c) Ca N9 (đặt đơn App giữa chừng, khoá cùng lúc) mà kế hoạch mục 7 nêu là "ca hai người cùng bấm" thì không có. Chỉ có gián tiếp qua N5 (POST /don thân rỗng) và N10b.
+  - — K3/K6.
+- viec/KHOA-KH-1/ — chưa có thư mục `anh/`, trang_thai.md chưa có mục `## Ảnh để chủ quán chốt`. Đây là điều kiện bắt buộc ở mục 2 phần duyệt của phiếu: chưa chốt ảnh thì chat không gộp. — K6.
+- viec/KHOA-KH-1/bang_chung_do.txt (chưa commit) — chạy trên bài bản 94fc1f5, chỉ 83 ca ("SỐ CA … 83"). Bài hiện có 92 ca: ca mới (N15g …) chưa có bằng chứng đỏ trên gốc. Phiên chính đã nói sẽ chạy lại. — K3 (A11/A16).
+
+NGHI NGỜ:
+- Lỗi lan sang chỗ khác (CLAUDE.md §5.3, K6). Chỗ đọc khoá nằm ngay trên đường nóng: mọi cửa App (middleware/khachAuth.js:45), danh sách / tìm khách quầy (utils/docKhach.js:28 `dsDangKhoa()`, không try), mọi đơn có SĐT (orders.js:240-245 → 500). Nếu bảng `pos_khoa_khach` chưa có, ba chỗ này đều 500. Bảng sẽ thiếu khi bất kỳ bước nâng cấp nào ≤ 104 hỏng: nang_cap/chay.js:8 "DỪNG (không chạy bước sau)… quầy vẫn mở". Số 104 lại là số tạm, sẽ đổi khi gộp. Ngay trong khachAuth.js:40-41 đã có luật KH-API-3 "bước chưa chạy thì chỉ thiếu trường, không 500 mọi cửa"; code mới đi ngược luật đó. Chưa đo được các tính năng khác trên đường nóng có cùng phụ thuộc không, nên để NGHI NGỜ. Cách gọn: bảng không có = không ai bị khoá (đúng sự thật), trả null thay vì ném lỗi.
+- Đua trong lúc tạo đơn (LUAT §5 "điều kiện chặn đua viết ngay trong câu ghi"): kiểm khoá ở orders.js:240-242 nằm NGOÀI giao dịch của `taoDonGoc`. Khoá rơi đúng khe giữa lúc kiểm và lúc ghi thì đơn vẫn cộng điểm / trừ ví. Khe tính bằng mili giây, không mất tiền, nhưng chưa có ca và chưa ghi CHƯA KIỂM.
+- Lộ "SĐT bị khoá" qua thời gian trả lời xin-ma: utils/maKhach.js:133 bỏ `await guiMaKhach` khi `khongGui`. Với kênh gửi thật, SĐT bị khoá trả lời nhanh hơn rõ. N6x1/N6x3 chạy với `GUI_MA_KHACH='gia'` nên không đo được. Lời "không lộ" ở hợp đồng v67 và trang_thai.md đúng về nội dung câu trả lời và trần 429, chưa đúng về thời gian.
+- Lộ khoá qua thứ tự kiểm (nhẹ): khachAuth.js:45-47 kiểm khoá TRƯỚC `pv`. Người cầm token cũ đã vô hiệu (vd trước khi đổi mật khẩu) vẫn nhận 403 + `khoa_den` thay vì 401.
+- Có thể chặn oan (K5): thu nợ đơn cũ (orders.js:1727) của khách đang khoá bị chặn hẳn, quán không ghi được khoản thu tiền mặt khách đang nợ nếu chưa mở khoá. Đã nằm trong Q2(a) chủ quán duyệt nên không tính lỗi; đề xuất chat hỏi lại: cho thu nợ nhưng không cộng điểm. Tương tự: xác nhận tay phiên QR quầy của khách vừa bị khoá → 403, tiền đã về ngân hàng mà không có đơn, cũng không vào ví (thanh-toan.js:269-294 chỉ vào ví cho phiên App hoặc lỗi kho) → phải hoàn tay. Kế hoạch có ghi cho webhook (N10b), chưa ghi cho xác nhận tay.
+- N11 và N12-GIFT/NHANDIEM/CLAIM/REDEEM gửi dữ liệu không hợp lệ hoặc tính năng đang tắt (bằng chứng đỏ: GIFT_KHONG_CO, NHANDIEM_DANG_TAT, UU_DAI_DANG_TAT, QUA_KHONG_CO, THE_MUA_THIEU_THONG_TIN). Ca vẫn khoá đúng mã `TK_BI_KHOA` nên đột biến bị bắt. Nhưng vế "không ghi" là hiển nhiên: không ca nào có đủ điều kiện để việc ghi thật xảy ra (KHUON_LOI K3 "ca phải KHÔNG X phải đủ mọi điều kiện kích hoạt X").
+- Khôi phục: ca S1/S2 chỉ dò chuỗi trong backup.js. Hành vi "khôi phục file cũ → khách vẫn khoá" (kế hoạch ca S) không có ca chạy thật.
+- Customers.jsx:465: xoá xong `onDoi={loadCustomers}` tải lại danh sách, nhưng khung chi tiết vẫn giữ `selectedCustomer` cũ (tên / SĐT trước khi ẩn danh). Lỗi giao diện nhẹ.
+
+NGHIỆM THU: 18/23 mục có bằng chứng · mục thiếu: (1) Đối soát không lệch — không ca nào gọi doiSoat; (2) chốt 3 — voucher dùng chung của tài khoản khoá vẫn bị tiêu; (3) chốt 6 — chủ quán KHOÁ quản lý không có ca; (4) mục 2 phần duyệt — ảnh 390/1024 px + mục `## Ảnh để chủ quán chốt` chưa có; (5) "đỏ trên gốc → xanh" — bằng chứng cũ (83/92 ca), chưa commit.
+Mục có bằng chứng:
+- Nghiệm thu:
+  - đột biến "không phải owner": N1 + BV-OWNER/VS-DUOCLAM
+  - "hết hạn tự mở": N3a/b/c + VS-HAN-DEN; VS-HAN-GE ghi CHƯA KIỂM
+  - "token cũ sau khoá": N4/N5 + BV-AUTH/BV-PV
+  - "quầy không cộng điểm / không trừ ví": N7a–d, N8a + BV-TAODON/BV-ME
+  - App như cũ: K5-1; quầy khách thường như cũ: K5-2; tự xoá như cũ: K5-3
+  - xoá dùng chung hàm: N13b/c + VS-XOA-RIENG/BV-XOA-THAM-SO
+  - 1–3 thao tác thử tay: ke_hoach.md §7b
+- Bảng tình huống:
+  - quản lý ★ → 403: N1, N1c
+  - App giữa chừng: N5 + N10b (không có N9 riêng)
+  - đình chỉ tới hôm qua: N3a
+  - ví mẹ / con: N8a–d, Q8 đã duyệt
+  - nạp / thẻ / gói nạp ở quầy: N11, N12-TOPUP; gói đang tạm ngưng: orders.js:222
+- Chốt:
+  - chốt 1: N1, L2
+  - chốt 2: N4–N6x3, N17, L4, L5, thư thu_app_kh.md
+  - chốt 3 phần nhãn / lý do ẩn: N18a–c, L6, L7
+  - chốt 4: N13a–g, N14
+  - chốt 5: N15d, N13d, S1–S3
+
+ĐÃ RÀ K4:
+- Nơi ký token khách: `grep kyTokenKhach( / tokenXacMinh(` → 5 chỗ: matKhau.js:18,30,50; kh/index.js:171,468. Hai cửa đăng nhập đã chặn; ba chỗ còn lại đứng sau middleware.
+- Cửa trước `router.use(xacThucKhach)` (kh/index.js:328): xin-ma, xac-minh, mat-khau, /menu đã xử lý; còn lại là cửa đọc chung, không có token.
+- Lối tạo đơn: `grep taoDon` → POST /orders, tinh-thu, giuCho.js:98 (tạo phiên), giuCho.js:202 (chốt), App — đều qua cửa ở orders.js:241.
+- File ghi ví / điểm / voucher / gói / thẻ: 38 file. Đường quầy theo Q2(a): đủ 10 chỗ (11 route), khớp ke_hoach.md §4A.
+- Chỗ chưa xử lý ngoài danh sách 4B: tiêu voucher theo CHỦ voucher (LỖI ở trên).
+- PIN trên màn khách (pinManKhach.js) chỉ chuyển PIN, không ghi → không cần chặn.
+- Cửa chủ quán: `chiChuHoac(CHI_CHU)` → `duocLam` chỉ cho owner (quyenThem.js:44,49).
+- Sao lưu: `/export-all` và `/export/:table` chỉ owner (backup.js:454,523) → nhân viên không đọc được lý do qua sao lưu.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy `npm test`, `--day-du`, `node tu_chay/cong.js chay`, `dot_bien.py` (phiên chính đang chạy bộ chung).
+- Chưa đọc chi tiết CHECKLIST_CODE.md mục G.
+- Không đọc được nhánh / PR song song (người gác chặn ls-remote / gh) → chưa biết số bước 104 và PHIEN_BAN 67 có trùng không.
+- Chưa đo thời gian trả lời xin-ma với kênh gửi thật.
+- Chưa chạy thử trên Turso thật.
+- Giao diện chưa bấm thử: KhoaKhach.jsx chỉ có phép dò chuỗi L8, chưa có ảnh.
+
+BÀI HỌC:
+- KHOÁ: thêm ca chạy THẬT cho màn — dựng KhoaKhach gọi tới máy chủ thử, hoặc so tên trường màn gửi với trường máy chủ đọc bằng một nguồn tên chung. Lần này dò chuỗi L8 chỉ được thêm SAU khi bug đã được commit.
+- KHOÁ: cổng trước commit phải chạy bài của việc trên ĐÚNG cây sẽ commit (stash phần chưa commit) — "92 xanh" đo trên cây bẩn.
+- NGUYÊN TẮC (bổ sung K4): chốt "không trừ X của tài khoản A" phải rà mọi đường tiêu X theo CHỦ của X (voucher chia sẻ được, mã quà), không chỉ theo khách của đơn.
+- NGUYÊN TẮC (bổ sung K6/§5.3): bảng của bước nâng cấp mới mà đọc trên đường nóng (middleware, danh sách khách, cửa tạo đơn) thì phải chịu được bảng chưa có. Chuỗi nâng cấp dừng giữa chừng là trạng thái hợp lệ theo nang_cap/chay.js:8.
+- NGUYÊN TẮC (K3): "không lộ" phải tính cả kênh thời gian khi một nhánh bỏ bớt lời gọi mạng.
+
+Gợi ý đơn giản hoá (không chặn gộp):
+- `truocKhiXoa` là quy tắc dùng ở 2 chỗ mà đặt trong file route (routes/kh/index.js:605, bị khoa_khach/duong.js:17 require) → chuyển sang utils/xoaTaiKhoan.js theo LUAT §3.
+- khachAuth.js:42-46 chạy 2 câu mỗi lượt gọi App → gộp vị từ khoá vào câu `SELECT` khách sẵn có.
+- duong.js:111 thay SĐT bằng `'***'`, trong khi ẩn danh của XOA-TK-1 thay bằng khoá `XOA-<id>` (xoaTaiKhoan.js:153) → dùng cùng khoá cho đồng bộ.
+
+Ghi nhớ: không có gì từ bộ nhớ dùng trong bản soát này (bộ nhớ trống).
+
+Xử lý: vòng sửa 1 = commit 9abbbc1 (bài thử) + 4351432 (code). (1) màn gửi den_ngay + dist build lại. (2) voucher chia sẻ của tài khoản khoá: chặn ở xetMotVoucher theo chốt 3 (ca N12-VOUCHER + K5, đột biến BV-VOUCHER-CHU / VS-VOUCHER-CHAN-HET) — ghi Phát hiện để chat xác nhận. (3a) Đối soát: ca N19 gọi utils/doiSoat.js tongHop (50.000 · 3 khách, số tính tay). (3b) chốt 6: ca N16b chủ quán khoá quản lý → vé 401. (3c) N9: ghi CHƯA KIỂM. (4) ảnh + mục Ảnh: xem dưới. (5) bang_chung_do chạy lại trên bài cuối. NGHI NGỜ: bảng chưa có → câu đọc trả rỗng (ca N20, BV-THIEU-BANG*); khe đua, thời gian xin-ma, N11/N12 ca yếu, S1/S2 tĩnh → CHƯA KIỂM; thứ tự khoá trước pv → giữ, lý do ở Phát hiện; thu nợ / QR tay → Phát hiện; Customers.jsx xoá xong đóng khung chi tiết. 5 bài cũ khoá PHIEN_BAN 66 (TANGTAY1, LOINHO1, GIOVANG1, DIEMHESO2, DIEMHESO3) đỏ ở bộ kiểm chung → sửa đúng dòng đó thành 67 (LUAT §6.8, đỏ trên gốc — bang_chung_do). Gợi ý gọn (truocKhiXoa sang utils, gộp câu khachAuth, khoá XOA-id) chưa làm — không chặn gộp, giữ nhỏ diff.
+
+## Soát độc lập vòng 2 (/ra-soat, trên HEAD 4351432)
+(chép nguyên báo cáo người soát độc lập)
+
+KHÔNG ĐẠT
+
+Nói ngắn: phần máy chủ chặn khách bị khoá đã chắc. Mình chạy lại `node cong_cu/thu_KHOAKH1.js`: **97 đạt · 0 hỏng**. Vòng 1 đã sửa đúng các lỗi vòng 1 nêu: màn gửi `den_ngay`, `client/dist` build lại, voucher chia sẻ bị chặn, đọc khoá chịu được bảng chưa có. Còn **1 lỗi NẶNG**: quầy vẫn giao quà hiện vật (đổi bằng điểm) cho tài khoản đang khoá. Đường này không nằm trong danh sách "chặn", cũng không nằm trong danh sách "không chặn" mà chủ quán đã duyệt. Thêm vài lỗi NHẸ ở tài liệu gửi App KH. Ảnh để chủ quán chốt và bằng chứng đỏ mới thì chưa có (phiên chính sẽ làm).
+
+LỖI TÌM ĐƯỢC:
+- **server/routes/loyalty.js:113-118** `POST /qua-da-doi/:id/giao` → **server/utils/doiQua.js:182-187** `giaoQua`: chỉ chuyển phiếu quà sang `da_nhan` theo `id`, không kiểm khoá chủ phiếu (`pos_doi_qua.customer_phone`). Màn `client/src/components/DoiQua.jsx:77` gọi cửa này từ trang Khách hàng. Phiếu quà hiện vật là giá trị trong tài khoản: `xoaTaiKhoan.js` huỷ nó "MẤT như voucher", và `truocKhiXoa` đếm nó là `qua_hien_vat_cho_nhan`. Nghĩa là quầy vẫn tiêu được giá trị của tài khoản đang khoá. Trái chốt 3 ("không trừ … voucher của tài khoản đó", "điểm / gói GIỮ NGUYÊN trong lúc khoá"), và trái cách vòng 1 đã áp chốt 3 cho voucher chia sẻ. ke_hoach.md mục 4A không có đường này, mục 4B cũng không. Không có ca thử. Đụng điểm/quà và chưa có quyết định của chủ quán, nên theo LUAT §6.5 phải dừng hỏi: chặn (`chanKhoa` theo `customer_phone` của phiếu, trước câu UPDATE), hay ghi vào 4B "không chặn". — K4 (chặn theo đối tượng "giá trị của tài khoản", mới gắn ví / voucher / điểm, sót phiếu quà) — **NẶNG**
+- **viec/KHOA-KH-1/thu_app_kh.md** (mục "App cần làm"): "gặp `TK_BI_KHOA` ở bất kỳ cửa nào → xoá token, về màn đăng nhập". Từ vòng 1, cùng mã `TK_BI_KHOA` còn nằm trong `voucher_loi[]` / `vouchers_xet[]` (HTTP 200) của báo giá, khi một khách KHÔNG bị khoá nhập voucher chia sẻ của người đang khoá (orders.js:1644; hợp đồng mục "Ghi chú v67" + dòng `voucher_loi`). App làm đúng thư thì sẽ đăng xuất oan khách đó. Vòng 1 sửa HOP_DONG_API_KH.md mà không sửa thư (git show 4351432 không đụng thu_app_kh.md). Nhật ký v67 cuối hợp đồng cũng không nhắc ca voucher. Cách gọn: đặt mã riêng cho voucher (vd `VOUCHER_TK_KHOA`), hoặc ghi rõ trong thư + hợp đồng "chỉ khi HTTP 403 với `code` ở cấp ngoài cùng". Dùng một mã cho hai tình huống khác nghĩa là trái LUAT §2 "cùng tình huống → cùng code". — K4/K1 (sửa tài liệu không grep câu cùng nghĩa) — NHẸ (hợp đồng App KH, không mất tiền)
+- **viec/KHOA-KH-1/trang_thai.md** dòng "Bước 5: … Bài thử XANH (xem Kết quả)": file không có mục `## Kết quả`. Cũng không ghi kết quả chạy `dot_bien.py` (số BẮT/SỐNG/LẠC, đối chứng) và kết quả `node tu_chay/cong.js chay` (LUAT §6.3). Dòng "Ảnh màn thật: chup.js → anh/" viết như đã có, trong khi `viec/KHOA-KH-1/anh/` chưa tồn tại. — K1 — NHẸ
+- **server/khoa_khach/duLieu.js:27,33**: tham số `q = db` của `dangKhoa` / `dangKhoaSdt` không chỗ nào truyền (grep: mọi lời gọi chỉ một đối số). Kế hoạch định dùng trong `lamViec`, nhưng phương án (a) đã bỏ chỗ đó → code chết (LUAT §3). Xuất `MA`, `CAU_QUAY` cũng không file nào nạp. Chú thích đầu file (dòng 5-6) và orders.js:35 kể nơi dùng nhưng thiếu `xetMotVoucher`. — K1/đơn giản — NHẸ
+
+NGHI NGỜ:
+- **Lộ "SĐT bị khoá" qua thời gian trả lời** (utils/maKhach.js:133 `if (!khongGui) await guiMaKhach`): với kênh gửi thật, SĐT khoá trả lời nhanh hơn rõ. Đã ghi ở CHƯA KIỂM. Cách gọn: với mọi SĐT, không `await` bước gửi (gửi nền), thì hai nhánh cùng thời gian.
+- **Khe đua**: kiểm khoá ở orders.js:241-242 (và voucher :1644) nằm ngoài giao dịch của `taoDonGoc`, trong khi LUAT §5 yêu cầu "điều kiện chặn đua viết ngay trong câu ghi". Đã ghi CHƯA KIỂM. Không mất tiền quán.
+- **Xác nhận tay phiên QR ở quầy** của khách vừa bị khoá → 403. Tiền đã về ngân hàng, không có đơn, không vào ví. Đã ghi ở Phát hiện, chủ quán chưa quyết.
+- **Ẩn SĐT trong lý do xoá** (khoa_khach/duong.js:230): `split(kh.phone).join('***')` chỉ khớp đúng dạng đã chuẩn hoá. Chủ quán gõ "+84…" hay có dấu cách thì SĐT còn lại trong sổ ví / dòng `xoa`. Chỗ khác của XOA-TK-1 thay bằng khoá `XOA-<id>` chứ không phải `***` (không đồng bộ). Cùng giới hạn với CHU_TU_DO sẵn có.
+- **Customers.jsx:465**: khoá / mở xong chỉ `loadCustomers()`. Thẻ chi tiết đang mở giữ `selectedCustomer` cũ, nên nhãn "đang khoá" ở thẻ chi tiết chỉ đổi khi chọn lại (danh sách thì đổi ngay).
+- **Thông báo đẩy**: khách đang khoá vẫn nhận tin đẩy ưu đãi (`tb_thiet_bi` không bị xoá lúc khoá). Phiếu không nêu; ghi Phát hiện cho chat xét.
+
+NGHIỆM THU: 20/23 mục có bằng chứng · mục thiếu: (1) "đỏ trên gốc → xanh": `bang_chung_do.txt` hiện là bản cũ (HEAD 94fc1f5, 83 ca; bài nay 97 ca), phiên chính sẽ chạy lại; (2) chốt 3: giao quà hiện vật của tài khoản khoá chưa chặn hay duyệt (lỗi NẶNG ở trên); (3) phần duyệt: ảnh 390 px + 1024 px trong `viec/KHOA-KH-1/anh/` và mục `## Ảnh để chủ quán chốt` — **chưa có**.
+Mục có bằng chứng (đã đọc ca trong cong_cu/thu_KHOAKH1.js và mục trong dot_bien.py):
+- **Nghiệm thu:**
+  - đột biến không phải owner: N1 (:212-218) + BV-OWNER / VS-DUOCLAM
+  - hết hạn tự mở: N3a/b/c (:411-427) + VS-HAN-DEN; VS-HAN-GE ghi CHƯA KIỂM
+  - token cũ: N4 (:440) / N5 (:270-284) + BV-AUTH / BV-PV
+  - quầy không cộng điểm / không trừ ví: N7a–d (:310-322) + BV-TAODON / BV-ME
+  - K5 App như cũ: K5-1 (:547-550)
+  - K5 quầy như cũ: K5-2 (:551-555)
+  - K5 tự xoá như cũ: K5-3 (:490-494)
+  - Đối soát không lệch: N19 (:516-522, gọi `doiSoat.tongHop`, 50.000 · 3 khách tính tay)
+  - thao tác thử tay: ke_hoach §7b
+  - Lưu ý: kết quả chạy đột biến chưa được ghi ở đâu (xem lỗi NHẸ 3).
+- **Bảng tình huống:**
+  - quản lý ★ → 403: N1, N1c
+  - App đặt đơn giữa chừng bị khoá: N5 (POST /don thân rỗng bị chặn ngay ở middleware, trước khi đụng tiền) + N10b. Ca N9 riêng ghi CHƯA KIỂM
+  - đình chỉ tới hôm qua: N3a
+  - ví mẹ / con: N8a–d, Q8 đã duyệt; không có "thẻ gia đình" trong code (grep `parent` trong membershipStatus / uuDai / giaHang → 0)
+  - nạp / gói ở quầy: N11, N12-TOPUP (nạp thật, có ghi trên gốc); gói chặn bằng GOI_TAM_DUNG (orders.js:222-224)
+- **Chốt:**
+  - chốt 1: N1, N2, L2
+  - chốt 2: N4–N6x3, N17, L4, L5
+  - chốt 3: N7, N8, N11, N12-*, N12-VOUCHER (+K5), N18a–c, L6, L7 — trừ đường giao quà
+  - chốt 4: N13a–g, N14, N8b
+  - chốt 5: N15d, N13d, S1–S3 (S1/S2 chỉ là phép tĩnh)
+  - chốt 6: N16, N16b
+
+Theo thứ tự soát:
+1. **K3:**
+   - Ca chặn so cả HTTP status + `code` và vết DB (`vet()` đếm đơn / sổ ví / điểm / voucher / thẻ / phiên).
+   - N5 lấy danh sách cửa từ phần máy đọc của hợp đồng (≥ 38 cửa).
+   - N15g là ca tất định cho điều kiện nằm trong câu ghi Mở.
+   - N20 đổi tên bảng thật để thử trường hợp bảng chưa có.
+   - N12-VOUCHER có ca đối chứng K5 (voucher của khách thường vẫn dùng được).
+   - Vế "không ghi" của N11 / N12-GIFT / NHANDIEM / CLAIM / REDEEM yếu (dữ liệu không đủ để việc ghi thật xảy ra) — đã ghi CHƯA KIỂM. Bù lại, đột biến xoá dòng chặn ở các route đó vẫn làm ca đỏ.
+2. **K4:**
+   - nơi ký token khách: 5 chỗ (khachAuth.js:27; matKhau.js:18, 30, 50; kh/index.js:468), đã xử lý đủ;
+   - cửa dùng middleware khách: chỉ kh/index.js:231 và :328;
+   - chỗ chèn đơn: `INSERT INTO pos_orders` chỉ ở orders.js và kenh/duLieu.js (cột customer_phone NULL); mọi lối tạo đơn qua taoDon (giuCho.js:98, :202; manKhach.js:176; donApp.js chiTinh / taoPhien; /tinh-thu);
+   - chỗ tiêu voucher: orders.js:1391 / :1407, đều qua xetMotVoucher;
+   - chỗ đọc `pos_khoa_khach`: 7 file, đều qua duLieu.js;
+   - đường quầy theo Q2(a): đủ 10 chỗ;
+   - chỗ còn sót: giao quà hiện vật (NẶNG ở trên).
+3. **K5:**
+   - luồng hợp lệ vẫn chạy: khách thường App / quầy, khách lẻ, mẹ khoá thì con vẫn mua bằng tài khoản con, huỷ đơn cũ (N12-K5), voucher của khách thường, đăng nhập lại sau mở khoá (K5-5), dữ liệu cũ (K5-6), bảng chưa có (N20) — đều có ca;
+   - chặn mà có thể oan, đã nằm trong Q2(a) chủ quán duyệt: thu nợ cũ, phiên QR quầy xác nhận tay.
+4. **K1:** xem lỗi NHẸ 2–4.
+5. **Đường tiền:**
+   - Không trường tiền mới nào lấy từ client.
+   - Xoá đi đúng `xoaTaiKhoan` (tham số mặc định, lời gọi của App không đổi — xoaTaiKhoan.js:246); sổ chỉ thêm.
+   - `pos_khoa_khach` chỉ INSERT.
+   - Đối soát dùng cùng loại dòng `xoa_tai_khoan`, có N19.
+6. **P1:**
+   - Commit sửa `client/src` cuối cùng = commit build `client/dist` cuối cùng = 4351432.
+   - `client/dist/assets/index-9HRwYKZW.js` có `ly_do:d.lyDo,den_ngay:d.den||null`, và `client/dist/index.html` trỏ đúng tệp này.
+   - Chưa chạy `--day-du` để so băm.
+8. **Đơn giản:**
+   - `truocKhiXoa` là quy tắc dùng ở 2 chỗ nhưng nằm trong file route `routes/kh/index.js:605`, lại bị `khoa_khach/duong.js:18` nạp → nên chuyển sang `utils/xoaTaiKhoan.js` (LUAT §3).
+   - `khachAuth.js:42-46` chạy 2 câu SQL mỗi lượt gọi App → có thể gộp vị từ khoá vào câu SELECT khách sẵn có.
+   - Bỏ tham số `q` thừa (lỗi NHẸ 4).
+- **Bảo mật:**
+  - cửa chủ quán: `chiChuHoac(CHI_CHU)` → `duocLam` chỉ cho owner (quyenThem.js:44, :49), chặn TRƯỚC khi đọc thân / PIN;
+  - nhân viên không thấy lý do: N18b so danh sách trường BẰNG nhau; không màn nào khác đọc `ly_do`;
+  - App 403 không kèm lý do;
+  - xin-ma: nội dung câu trả lời + trần 429 giống hệt SĐT thường; riêng thời gian trả lời thì xem NGHI NGỜ.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy `npm test`, `--day-du`, `node tu_chay/cong.js chay`, `dot_bien.py`, `chay_tren_goc.py` (theo giới hạn được giao) → không xác nhận được bài cũ (vd bài khoá danh sách trường của /v2/customers khi có thêm `khoa` / `parent_khoa`) và `thu_HOPDONG_KH.js` còn xanh.
+- Không đọc được nhánh / PR song song (người gác chặn) → chưa biết số bước 104 và PHIEN_BAN 67 có trùng không.
+- Chưa đọc mục G của CHECKLIST_CODE.md.
+- Chưa có ảnh màn thật.
+- Chưa thử trên Turso thật; chưa đo thời gian trả lời xin-ma.
+
+BÀI HỌC:
+- NGUYÊN TẮC (bổ sung K4): chốt "giữ nguyên giá trị của tài khoản" → liệt kê theo BẢNG giá trị mà `xoaTaiKhoan.boGiaTri` bỏ (ví, điểm, voucher, phiếu quà hiện vật, gói, thẻ). Mỗi bảng phải có đường tiêu được xếp vào 4A hoặc 4B. Lần này rà theo route nên sót phiếu quà.
+- NGUYÊN TẮC (K4 tài liệu): một mã lỗi đã gán nghĩa "tài khoản CỦA BẠN bị khoá" thì không dùng lại cho tình huống khác nghĩa. Sửa hợp đồng thì grep cả thư gửi App (`thu_app_kh.md`) tìm câu cùng nghĩa.
+- Không có gì từ bộ nhớ dùng trong bản soát này (bộ nhớ trống).
+
+Xử lý: vòng sửa 2 = 81b1b90 (bài thử) + ff595da (code). NẶNG — giao quà hiện vật: cùng chốt 3 như voucher (giá trị của tài khoản: xoaTaiKhoan huỷ phiếu quà như voucher) → chặn ở cửa loyalty /qua-da-doi/:id/giao theo CHỦ phiếu (chanKhoa), ca N12-QUA + N12-QUA-K5, đột biến BV-GIAO-QUA; ghi Phát hiện để chat xác nhận. Rà K4 theo BẢNG giá trị xoaTaiKhoan.boGiaTri bỏ: ví / điểm (taoDon theo khách của đơn + các đường quầy), voucher (xetMotVoucher theo chủ), phiếu quà (giao theo chủ phiếu), gói (orders.js buộc chủ gói = khách của đơn, GOI_KHONG_DUNG_CHU, orders.js:402-407), hạng (không tiêu được). NHẸ — mã voucher: đổi sang mã riêng VOUCHER_TK_KHOA (hợp đồng + khối máy đọc + nhật ký v67 + thư App: chỉ HTTP 403 code ngoài cùng TK_BI_KHOA mới đăng xuất), đột biến VS-VOUCHER-MA. NHẸ — trang_thai: thêm Kết quả / đột biến / cổng / Ảnh. NHẸ — bỏ tham số q thừa và xuất MA / CAU_QUAY, chú thích đầu duLieu.js thêm xetMotVoucher + giao quà. NGHI NGỜ: thời gian xin-ma, khe đua, QR tay → giữ CHƯA KIỂM / Phát hiện; '***' vs XOA-id và Customers.jsx giữ thẻ cũ sau khoá / mở → nhẹ, ghi Phát hiện; thông báo đẩy cho khách khoá → Phát hiện.
