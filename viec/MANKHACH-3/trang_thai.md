@@ -557,3 +557,85 @@ SOÁT LẦN CUỐI: chat soát thay
 `tu_chay/cau_hinh.json` coi `ban_mau_pos/**` là file luật; phiếu ghi `ban_mau_pos/**` (glob chung). Chủ quán đã cho sửa bản mẫu (phiếu "Phải làm": sửa bản mẫu
 trước, chay_thu không giảm số phép). Đề xuất: chat thêm 3 dòng ĐÚNG TÊN trên vào `## Phạm vi` của phiếu — máy không tự sửa phiếu. Không đổi mã.
 (Với mốc `bede01d5^` cổng còn báo thêm file tu_chay/ và viec/KHUNG-GIO-2/ — là của main đã ghép, không phải việc này.)
+
+### Cổng chạy (bước 11.4) — `node tu_chay/cong.js chay . 5193260a HEAD viec/MANKHACH-3` trên HEAD 8018ac28, cây sạch
+(mốc 5193260a = đỉnh main đã ghép ở 3e3111ce; mốc `bede01d5^` kéo theo file của KHUNG-GIO-2 vào diff)
+```
+· A13 bỏ chạy trùng `npm test` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ
+· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 914 s / trần 1800 s
+✗ [A11] bài thử `cong_cu/thu_QUET2.js` ĐỎ trên code PR (thoát 1) — bài thử phải xanh sau khi vá:
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+- A13 (`--day-du` trọn, có giả lập quầy) chạy qua trong cổng. Riêng `node cong_cu/thu_QUET2.js` trên HEAD: 40 đạt · 3 hỏng —
+  `✗ T6 … — HTTP 409 · VUOT_SO_VOUCHER`, `✗ T6a … — HTTP 409 · VUOT_SO_VOUCHER`,
+  `✗ T5 … — {"success":true,"chon":["7JDY9T","JJ322C"],"ly_do":{"YXY8WW":"Mỗi đơn dùng tối đa 2 voucher"},…}`. Cùng ba ca đỏ trên gốc b14ae3b7 (bang_chung_do.txt).
+- Cổng tĩnh (`tinh`) còn ✗ [A6] ×3 (câu hỏi C6) và ✗ [A19] (dòng HEAD ĐÃ KIỂM — ghi ở cuối file này).
+
+## Câu hỏi (phiên 4, tiếp) — cho chat
+**C7 — `thu_QUET2.js` T5 / T6 / T6a lỗi thời → cổng A11 đỏ.** Việc này sửa ca T1b của `thu_QUET2.js` (C4, LUAT §6.8 — giỏ từ món đầu), nên cổng chạy cả bài
+và đòi bài xanh. Ba ca khác trong bài ĐÃ ĐỎ trên gốc, không do việc này. Bài không có trong `kiem_tra_truoc_khi_giao.js`, nên `npm test` không thấy.
+Nguyên nhân (đọc lượt này):
+- T6 / T6a chờ `409 QUA_SO_VOUCHER` (mã riêng của màn khách, `server/utils/manKhach.js:428`). Nhưng giờ bước tính đơn
+  `server/routes/orders.js:1634` chặn trước bằng `VUOT_SO_VOUCHER`. Đây là mã chung có trong hợp đồng `HOP_DONG_API_KH.md:754` và `thu_VOUCHER2` C2.
+  Như vậy dòng 428 gần như không còn chạy tới, và cùng một tình huống đang có hai mã lỗi (LUAT §2 "mã lỗi dùng chung").
+- T5 đặt `voucher_toi_da = 3` rồi chờ lý do "voucher % thứ hai". Máy chủ vẫn giới hạn 2 ("Mỗi đơn dùng tối đa 2 voucher"), theo trần một nguồn của VOUCHER-3.
+Hai cách:
+- **A (đề xuất):** chat thêm `cong_cu/thu_QUET2.js (chỉ T5, T6, T6a — theo hành vi hiện tại)` vào Phạm vi. Máy sẽ:
+  - sửa T6 / T6a chờ `VUOT_SO_VOUCHER`;
+  - dựng lại dữ liệu T5 trong trần của VOUCHER-3 để vẫn thử "voucher % thứ hai bị bỏ + lý do";
+  - ghi vào `## Bài thử cũ sửa`. Theo LUAT §6.9, bản gốc của các ca này đã đỏ trên mã mới, nên đây là bài sửa thường; chat xét mục nào cho đúng.
+  Không đổi mã máy chủ. Việc gom `QUA_SO_VOUCHER` về một mã để một phiếu riêng.
+- **B:** trả ca T1b về bản cũ và chuyển ca đó sang `thu_MANKHACH3.js`, để `thu_QUET2.js` không đổi và cổng không chạy nó. Cách này để lại một bài lỗi thời,
+  cả T1b lẫn ba ca kia đều trái với hành vi đã duyệt, nên mình không đề xuất.
+
+## Bài học (bước 11)
+| Sự cố | Ngăn | Lý do / đề xuất |
+|---|---|---|
+| Ca "công tắc TẮT → không lộ hạng" chạy trên khách KHÔNG hạng nên xanh sẵn (soát vòng 2) | KHOÁ — đã làm | C2c (khách có hạng còn hạn) + đột biến VS-HANG-KHI-TAT |
+| Chữ dự phòng `|| 'Tứ Quý Đường'` lọt ở hai nhánh (soát vòng 3) | KHOÁ — đã làm | D1c đủ 3 nhánh vẽ + C24b khoá trống; VS-TEN-QUAN-DU-PHONG-* |
+| Sửa lỗi soát mà không có đột biến đưa đúng lỗi cũ trở lại (vòng 1 → 2: lỗi #5, #7) | NGUYÊN TẮC | Đã có ở K3 (TACH-GL). Đề xuất thêm một câu: bảng "chỗ vá → đột biến" phải có MỘT dòng cho MỖI lỗi người soát nêu, kể cả lỗi giao diện. Ví dụ: MANKHACH-3 vòng 2 |
+| Vị từ "menu đã tải" chỉ áp cho dòng cảnh báo, tên cùng dòng vẫn báo "không còn" (vòng 3) | NGUYÊN TẮC | K4 BAN-HANG-1 đã có ("MỘT vị từ cho 'có gì để làm' và 'làm'"). Đề xuất thêm ví dụ: MANKHACH-3 tenGoiY |
+| `export` hàm từ file thành phần → lỗi eslint react-refresh (vòng 3) | KHOÁ — đề xuất ngoài Phạm vi | `kiem_tra_truoc_khi_giao.js`: thêm phép chạy eslint `react-refresh/only-export-components` trên `client/src/**/*.jsx`. Ca đỏ: đưa lại `export const chuCaiDau` vào TrangRanh.jsx |
+| C2c lần đầu dò chuỗi "Vàng" trong JSON thô → đỏ oan (tên hạng có trong dòng GIẢM theo hạng) | NGUYÊN TẮC | K2: ca "không lộ X" dò theo TRƯỜNG (`"hang_khach":"`), không dò giá trị chữ có thể nằm ở trường hợp lệ khác |
+| Bài thử cũ không nằm trong bộ kiểm (`thu_QUET2.js`) đỏ sẵn 3 ca, chỉ lộ khi cổng A11 chạy | KHOÁ — đề xuất ngoài Phạm vi | Sau C7: đăng ký `thu_QUET2.js` vào `kiem_tra_truoc_khi_giao.js` để bài không mục lại im lặng |
+| Mốc cổng sau khi ghép main: `bede01d5^` kéo file KHUNG-GIO-2 vào diff | NGUYÊN TẮC — đề xuất skill | `/lam-viec` bước 11.4 + `/ra-soat` bước 1: nhánh đã ghép main thì mốc = đỉnh main đã ghép (`<commit ghép>^2`) |
+| Người gác chặn `cd` ở giữa / cuối lệnh (×4), hai script một lệnh (×2), `git -C` (×1); công cụ memory / WrapUp không được phép | BỎ | Luật người gác đã rõ; lỗi thao tác của máy, không cần khoá mới |
+| Trùng tên biến `sdtHet` trong bài thử mới (bộ kiểm báo FAIL 1 một lần) | BỎ | Một lần; bộ kiểm đã bắt |
+| Ngân sách: mã + bản mẫu +508 / −144 dòng, bài thử +519 (so với main 5193260a) ≈ 1.030 dòng thêm | — | Vượt ~900 nhưng dưới ngưỡng tách 1.200 |
+
+## Báo cáo 7 mục
+```
+VIỆC:        MANKHACH-3 — Màn khách theo demo bản 4 (giỏ từ món đầu, chào tên + hạng, điểm chính xác, gợi ý ăn kèm, cảm ơn QR khách lẻ, Cài đặt 5 mục)
+ĐÃ SỬA:      server/utils/manKhach.js — trangThai (giỏ mọi khách; ten_khach / hang_khach chỉ khi bật + có khách; diem qua diemHien: số máy chủ, ẩn khi còn quà
+               mà đơn dùng được quà — C5 = B), dungCamOn (điểm đã cộng; khách lẻ: mã + url QR khi mã còn hạn, tiền thừa → không mã — C2 a),
+               kiemCaiDat (5 khoá mới), noiDung (goi_y / tieu_de_goi_y / thong_diep / ten_quan), chonGoiY
+             client/src/pages/BanHang/tinh.js thanBaoGio · BanHangMoi.jsx canHoiVc — báo giỏ cho mọi khách (C1)
+             client/src/pages/ManKhach/ManChonVoucher.jsx (GioNgang, KhoiKem, đầu màn tên quán) · ManThu.jsx (NhanDiem QR, điểm đã cộng) · ManChay.jsx ·
+               manKhach.css (nền App KH, giảm chuyển động) · chiaTrang.js (chuCaiDau dùng chung) · TrangRanh.jsx (import)
+             client/src/pages/CaiDat/ManKhach.jsx (5 mục, thanh nhảy, 720px, nút ≥ 44px, một nút Lưu) · manKhachDanhSach.js (gợi ý: thêm / bỏ / đổi chỗ,
+               locMonChon, monHienDuoc, goiYKhongHien, tenGoiY) · client/dist dựng lại
+             ban_mau_pos/* (bản mẫu sửa trước: 444 đạt · 0 hỏng) · cong_cu/thu_MANKHACH3.js (mới, 72 ca) · thu_QUET2 T1b · thu_QUET2b T13a/b ·
+               tu_thu/kich_ban/09_man_khach.js · kiem_tra_truoc_khi_giao.js (đăng ký bài mới)
+BÀI THỬ:     thu_MANKHACH3 trên gốc b14ae3b7 → ĐỎ 14 đạt · 58 hỏng (14 ca xanh trên gốc đều là ca "phải KHÔNG đổi"); trên HEAD → XANH 72 · 0.
+             thu_mankhach (bản mẫu) gốc 26/10 → 36/0 · QUET2b gốc 40/1 → 41/0 · QUET2 T1b đỏ gốc → xanh (T5/T6/T6a đỏ sẵn — C7).
+             Đột biến: 63 · BẮT 63 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng xanh). Bộ kiểm `--day-du` (giả lập quầy): PASS 255 · FAIL 0 (157e53c9); A13 trong cổng chạy qua (8018ac28).
+             Tự thử trình duyệt 09_man_khach: ĐẠT 5/5. Soát độc lập 3 vòng + vòng sửa 4 (chat soát thay). SOÁT BẢO MẬT: ĐẠT.
+ĐÃ RÀ K4:    grep hienTenKhach (3 chỗ) · thanBaoGio (báo giỏ + hỏi nhịp — một vị từ) · dungMaNhanDiem (cùng hàm tờ bill) · store_name (manKhach.js 2 chỗ) ·
+             "Tứ Quý" viết cứng (0 chỗ) · mọi `put('/settings'` · TrangRanh OMon (thu_MANKHACHMENU1 S2) — xử lý hết.
+             Ảnh hưởng (LUAT §9): KHÔNG đổi orders.js / cách tính tiền / điểm ghi / tờ bill / hợp đồng /api/kh / bảng / bước nâng cấp. Mã lỗi giữ nguyên.
+             Khoá Cài đặt mới chỉ thêm, dữ liệu cũ thiếu khoá → mặc định cũ (C26).
+CHƯA KIỂM:   - Giao diện thật trên máy tính bảng: nền sáng, QR đủ to để quét, tên quán thật — 3 thao tác thử tay ở trên.
+             - Tải thật của nhịp hỏi 1,5 giây lên Turso: mỗi nhịp thêm chào / hạng / điểm.
+             - Dữ liệu thật store_name / invoice_chu_ten_quan trên quầy.
+             - Cổng còn đỏ: A11 (thu_QUET2 T5/T6/T6a lỗi thời — C7), A6 (Phạm vi chưa ghi đúng tên 3 file bản mẫu — C6).
+             - Các nhánh viec/* khác đang mở: không rà xung đột ngoài bản main đã ghép.
+GIT:         (dòng log ngay dưới, sau commit cuối)
+BÀI HỌC:     KHOÁ 4 (2 đã làm trong Phạm vi · 2 đề xuất ngoài Phạm vi) · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+GIT (git log --oneline -2 lúc kiểm cổng; commit hồ sơ này nằm sau):
+```
+8018ac28 MANKHACH-3: soát vòng 3 + vòng sửa 4 (chat soát thay), bằng chứng đỏ (72 ca), Phát hiện, câu hỏi C6 Phạm vi
+099fc9dc MANKHACH-3: đột biến vòng sửa 4 (63)
+```
+HEAD ĐÃ KIỂM: 8018ac28
