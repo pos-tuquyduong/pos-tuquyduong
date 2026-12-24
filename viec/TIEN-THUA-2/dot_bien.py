@@ -19,6 +19,7 @@ HD, DS, TD = 'server/routes/hoaDon.js', 'server/utils/doiSoat.js', 'server/utils
 HN, ST, MK = 'server/hoan/duLieu.js', 'server/routes/settings.js', 'server/utils/manKhach.js'
 TTOAN = 'server/routes/thanh-toan.js'
 QT, QH = 'client/src/pages/BanHang/tinh.js', 'client/src/utils/hoaDon.js'
+QTT, QCD, LV = 'client/src/pages/BanHang/ThuTien.jsx', 'client/src/pages/CaiDat/TienThoi.jsx', 'server/utils/lichSuVi.js'
 B = 'thu_TIENTHUA2.js'
 
 CONG_THOI = "UPDATE pos_orders SET tien_thoi_trang_thai = 'da_nhan' WHERE id = ? AND tien_thoi_trang_thai = 'cho' AND status = 'completed'"
@@ -63,13 +64,29 @@ DOT_BIEN = [
   ('BV-HOAN-THOI', [(TD, ' + (tt > 0 && !ttVaoVi ? tt : 0);', ';', 1)], r'✗ (T13|T14) ', B),
   ('BV-HOAN-DUYET', [(HN, "if (o.tien_le_trang_thai === 'cho' || o.tien_thoi_trang_thai === 'cho') await", "if (o.tien_le_trang_thai === 'cho') await", 1)], r'✗ T14 ', B),
   # ── Cài đặt: chỉ chủ quán (routes/settings.js) ──
-  ('BV-CHI-CHU', [(ST, "if (khoaTienThoi.length && req.user.role !== 'owner') {", 'if (false) {', 1)], r'✗ T16 ', B),
+  ('BV-CHI-CHU', [(ST, 'if (khoaTienThoi.length && !duocLam(req.user, CHI_CHU)) {', 'if (false) {', 1)], r'✗ T16 ', B),
   ('BV-CAI-DAT-KHOANG', [(ST, 'if (khoaTienThoi.some((key) => !hopLeTienThoi(key, settings[key]))) {', 'if (false) {', 1)], r'✗ T16 ', B),
   # ── màn khách "Cảm ơn" (utils/manKhach.js) ──
   ('BV-CAM-ON', [(MK, "if (o.tien_thoi_trang_thai === 'vao_vi') c.tien_thoi_vao_tk = Number(o.tien_thoi || 0);", '', 1)], r'✗ T17 ', B),
   # ── quầy (client/src) ──
   ('VS-NUT-TRAN', [(QT, 'x <= so(tran)', 'x < so(tran)', 1)], r'✗ A6 ', B),
   ('BV-SO-DU-THOI', [(QT, "const traLaiVaoVi = dong.tien_thoi_trang_thai === 'vao_vi' ? Number(dong.tien_thoi || 0) : 0;", 'const traLaiVaoVi = 0;', 1)], r'✗ A7 ', B),
+  # ── soát vòng 1 ──
+  # không sinh được mã → rollback cả đơn (tiền khách không thiếu chìa khoá)
+  ('BV-ROLLBACK-MA', [(O, "        if (!signupCode) throw new Error('TIEN-THUA-2: không sinh được mã bill cho tiền trả lại chờ nhận');\n", '', 1)], r'✗ T4b ', B),
+  # cửa cũ /nhan-diem theo hạn của đơn
+  ('VS-HAN-NHAN-DIEM', [(SC, 'if (!conHanMaDon(donHan, dong.issued_at, ch.hanGio, getNow())) {', 'if (!conHanMaDon(null, dong.issued_at, ch.hanGio, getNow())) {', 1)],
+   r'✗ T12e ', B),
+  # chữ ví App (utils/lichSuVi.js)
+  ('BV-VI-CHU', [(LV, "if (t.type === 'tien_thua' && Number(t.tien_thoi) > 0) {", 'if (false) {', 1)], r'✗ T18 ', B),
+  # Đối soát khép kín: dòng đã đóng bỏ trạng thái 'huy'
+  ('VS-DS-DONG', [(DS, "WHERE (tien_thoi_trang_thai = 'huy' OR", "WHERE (tien_thoi_trang_thai = 'x' OR", 1)], r'✗ T7c ', B),
+  # dòng đơn thử của Đối soát (doiSoat.js — tiền mặt ghi trên đơn thử)
+  ('BV-DON-THU-TM', [(DS, 'SUM(cash_amount + COALESCE(lam_tron, 0) + COALESCE(tien_thoi, 0)), 0) AS tien_mat', 'SUM(cash_amount + COALESCE(lam_tron, 0)), 0) AS tien_mat', 1)],
+   r'✗ T13f ', B),
+  # quầy: chữ "tiền trả lại" + thẻ Cài đặt chép đúng khoảng máy chủ
+  ('VS-CHU-THOI', [(QTT, '`Không đủ tiền trả lại · khách để lại', '`Không đủ tiền thối · khách để lại', 1)], r'✗ A9 ', B),
+  ('VS-THE-KHOANG', [(QCD, 'const KHOANG_TIEN_THOI = { tran: [1000, 200000]', 'const KHOANG_TIEN_THOI = { tran: [1000, 100000]', 1)], r'✗ A8 ', B),
 ]
 
 
