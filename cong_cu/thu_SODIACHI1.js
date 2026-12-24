@@ -129,7 +129,8 @@ async function main() {
   const moTa = (r) => `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`;
   const la = (r, status, code) => r.status === status && (code === undefined || r.j.code === code);
   const bang = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const capMa = async (sdt) => String((await goi('POST', '/pos/kh/cap-ma', { sdt }, tkNv)).j.ma);
+  // OTP-QUAY-2: nhân viên có trần 30 mã / ngày (bài đăng ký > 30 khách) → mã thử lấy qua bước ghi của chủ quán (không trần); trần được khoá ở ca S23
+  const capMa = async (sdt) => String((await require(path.join(GOC, 'server', 'utils', 'maKhach.js')).capMaQuay(sdt, 'chu_thu', '127.0.0.1')).ma);
   let soIp = 0;
   /** Khách App mới (IP riêng). dia_chi: gửi kèm lúc đăng ký. */
   const dangKy = async (dia_chi) => {
@@ -729,6 +730,14 @@ async function main() {
     k('M8b K5 App gửi chữ có mã mà KHÔNG ma_vi_tri → như cũ (bỏ mã khỏi chữ, không vị trí) — App không đổi', la(r, 200) && d?.ma_vi_tri === null && d.chu === 'Số 4 ngõ 5 Láng Hạ', `${moTa(r)} ${J(d)}`);
     const r8c = await them(kh, { ten: 'Khác', chu: 'Số 6 ngõ 5 Láng Hạ, PG7XRXQ+' });
     k('M8c K5 App gửi chữ có mảnh mã cụt (không ma_vi_tri) → 200 như cũ — phép mã nửa vời CHỈ ở quầy', la(r8c, 200), moTa(r8c));
+  });
+
+  muc('[S23] OTP-QUAY-2: nhân viên cấp mã cho số MỚI — trần 30 mã / người / ngày (vì vậy bài lấy mã qua bước ghi của chủ quán)');
+  await chay('S23', async () => {
+    const lan = [];
+    for (let i = 0; i < 31; i++) lan.push(await goi('POST', '/pos/kh/cap-ma', { sdt: sdtMoi() }, tkNv));
+    k('S23 nhân viên: mã thứ 1–30 trong ngày → 200, mã thứ 31 → 429 QUA_GIOI_HAN_CAP_MA', lan.slice(0, 30).every((r) => la(r, 200)) && la(lan[30], 429, 'QUA_GIOI_HAN_CAP_MA'),
+      `${lan.filter((r) => la(r, 200)).length}×200 · lần 31 ${moTa(lan[30])}`);
   });
 
   muc('[S22] Không gọi dịch vụ bản đồ / mạng ngoài');
