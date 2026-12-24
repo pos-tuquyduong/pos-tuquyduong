@@ -79,6 +79,16 @@ const datCache = (p, exports) => { require.cache[p] = { id: p, filename: p, load
     await ngu.addInitScript((t) => window.localStorage.setItem('pos_token', t), tk);
     const trang = await ngu.newPage();
     const chup = async (ten) => { const f = path.join(ANH, `${ten}_${rong}.png`); await trang.screenshot({ path: f, fullPage: true }); ds.push(path.relative(GOC, f)); };
+    // Màn form: chụp ĐÚNG khối "Tài khoản (chỉ chủ quán)" (không đổi cỡ khung → không vẽ lại), ẩn thanh dưới cố định để không che ô; chụp xong kiểm
+    // ô cần thấy VẪN hiện (soát vòng 3: ảnh 1024 màn xoá từng thiếu form mà bước chờ vẫn qua).
+    const khoi = () => trang.locator('div', { has: trang.getByText('Tài khoản (chỉ chủ quán)', { exact: true }) }).last();
+    const chupKhoi = async (ten, phaiThay) => {
+      await trang.addStyleTag({ content: '.bottom-nav { display: none !important; }' });
+      const f = path.join(ANH, `${ten}_${rong}.png`);
+      await khoi().screenshot({ path: f });
+      for (const nhan of phaiThay) if (!(await trang.getByLabel(nhan).isVisible())) throw new Error(`${ten}_${rong}: chụp xong không còn thấy ô "${nhan}"`);
+      ds.push(path.relative(GOC, f));
+    };
     const moThem = async (sdt) => {
       await trang.goto(`${goc}/customers?khach=${sdt}`);
       await trang.getByRole('button', { name: 'Thêm…' }).click();
@@ -91,10 +101,13 @@ const datCache = (p, exports) => { require.cache[p] = { id: p, filename: p, load
     await moThem('0903333444');
     await trang.getByRole('button', { name: '🔒 Khoá / đình chỉ' }).click();
     await trang.getByPlaceholder('Lý do khoá').fill('Gian lận điểm');
-    await chup('2_form_khoa');
+    await chupKhoi('2_form_khoa', ['PIN chủ quán']);
+    await moThem('0903333444');   // mở lại từ đầu: form xoá không chồng lên form khoá
     await trang.getByRole('button', { name: '🗑 Xoá tài khoản' }).click();
     await trang.getByText('Xoá là KHÔNG lấy lại được').waitFor();
-    await chup('3_form_xoa');
+    await trang.getByPlaceholder('Lý do xoá (vd khách nhờ quán xoá)').fill('Khách nhờ quán xoá');
+    await trang.getByLabel('Gõ XOA').fill('XOA');
+    await chupKhoi('3_form_xoa', ['Gõ XOA', 'PIN chủ quán']);
     await trang.goto(`${goc}/`);
     const o = trang.getByPlaceholder('Tìm khách: SĐT hoặc tên');
     await o.waitFor({ timeout: 15000 });
