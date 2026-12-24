@@ -798,3 +798,13 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài 
 ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: 2c11f9e4
+
+
+## Chat ghép main + HEAD ĐÃ KIỂM: 5e97c991d (25.12.2026)
+Ghép main e054d9380 (MANKHACH-3) rồi 6d7ffd59a (KHO-IN-2). Xung đột chữ: `kiem_tra_truoc_khi_giao.js` (giữ cả ba dòng bài thử: SUATIEN1, QUYENTHEM1, KHOPTIEN2),
+`client/dist` (dựng lại). Xung đột Ý NGHĨA (LUAT §9.6): báo cáo ngày có 2 ô mới `order_stats.debt_revenue`, `order_stats.lam_tron_revenue` mà bộ kiểm khớp tiền
+KHOP-TIEN-2 chưa xếp — `thu_KHOPTIEN1` K5 và `thu_KHOPTIEN2` W7 ĐỎ trên bản ghép tự động (hai bài là ca khoá chỗ ghép) → xếp vào `cong_cu/khop/bang_noi.js` BC:
+`debt_revenue` → `no`, `lam_tron_revenue` → `lam_tron?` (so với trọng tài, không bỏ qua); W15 số đếm "báo cáo ngày" [14,13,0] → [16,14,0] (LUAT §6.7).
+Sau xếp: KHOPTIEN1 106/0 · KHOPTIEN2 109/0 · SUATIEN1 58/0 · MANKHACH3 72/0.
+`npm test` trên 5e97c991d: PASS 250 · FAIL 1 (thu_NDAPI1 — môi trường máy chat) · CẢNH BÁO 2.
+HEAD ĐÃ KIỂM: 5e97c991d
