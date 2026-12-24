@@ -92,8 +92,11 @@ DOT_BIEN = [
   # ── báo khách: hộp tin · tin đẩy · chỉ khách cũ · chỉ mã quầy · công tắc · máy cho phép · đúng câu ──
   ('BV-BAO-HOP', [(HD, 'return [...km.map(raHop), ...don, ...quay]', 'return [...km.map(raHop), ...don]', 1)], r'✗ F2b ', B),
   ('BV-BAO-DAY', [(MK, '    if (baoKhach) baoDangNhapQuay(kh.id, now);', '', 1)], r'✗ F2c ', B),
-  ('VS-BAO-MOI', [(MK, "const baoKhach = dong.nguon === 'quay' && !laMoi;", "const baoKhach = dong.nguon === 'quay';", 1)], r'✗ F1b ', B),
-  ('VS-BAO-GUI', [(MK, "const baoKhach = dong.nguon === 'quay' && !laMoi;", 'const baoKhach = !laMoi;', 1)], r'✗ F3 ', B),
+  ('VS-BAO-THEO-HO-SO', [(MK, 'const baoKhach = baoQuay && Number(dong.so_cu) === 1;', "const baoKhach = baoQuay && dong.nguon === 'quay' && !laMoi;", 1)], r'✗ F6 ', B),
+  ('VS-BAO-MOI-QUAY', [(MK, 'const baoKhach = baoQuay && Number(dong.so_cu) === 1;', "const baoKhach = baoQuay && dong.nguon === 'quay';", 1)], r'✗ F1b ', B),
+  ('VS-BAO-GUI', [(MK, 'const baoKhach = baoQuay && Number(dong.so_cu) === 1;', 'const baoKhach = baoQuay && !laMoi;', 1)], r'✗ F3 ', B),
+  ('BV-BAO-XOA-TK', [('server/routes/kh/index.js', ", { baoQuay: false });", ');', 1)], r'✗ F7 ', B),
+  ('VS-BAO-MAC-DINH', [(MK, 'dongY, baoQuay = true } = {})', 'dongY, baoQuay = false } = {})', 1)], r'✗ F2b ', B),
   ('BV-BAO-TB-BAT', [(TB, '    if (!(await docCaiDat()).bat) return;\n    const tin = { title: TIN_DANG_NHAP_QUAY', '    const tin = { title: TIN_DANG_NHAP_QUAY', 1)], r'✗ F4 ', B),
   ('VS-BAO-MAY-TAT', [(TB, 'WHERE khach_id = ? AND cho_phep = 1 ORDER BY id\', ' + MAY, "WHERE khach_id = ? ORDER BY id', " + MAY, 1)], r'✗ F2d ', B),
   ('VS-BAO-CAU', [(TB, "lúc ${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}.`", "lúc ${luc.slice(11, 16)}.`", 1)], r'✗ F2b ', B),
