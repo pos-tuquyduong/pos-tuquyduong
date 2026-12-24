@@ -263,7 +263,7 @@ async function main() {
     // Đơn App giao, khách chưa quét QR (chưa có đơn thật): dựng thẳng hai dòng như POST /kh/don ghi (thân có khối giao — dữ liệu khách tự nhập)
     const phien = Number((await db.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, giu_vi, con_lai, cach, trang_thai, het_han, nguoi_tao, tao_luc)
       VALUES ('{}', 30000, ?, 0, 30000, 'qr', 'cho', '2099-01-01T00:00:00', 'app', ?)`, [kh.sdt, getNow()])).lastInsertRowid);
-    await db.run("INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, tao_luc, tien_trinh_quay, phien_id) VALUES (?, ?, ?, 'x', ?, ?, '', ?)",
+    await db.run("INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, tao_luc, tien_trinh_quay, phien_id, xong) VALUES (?, ?, ?, 'x', ?, ?, '', ?, 1)",
       [ma, kh.sdt, 'k-' + ngauNhien(), JSON.stringify({ dong: [{ ma: uid(2), ten: 'Món', so_luong: 1, don_gia: 30000, thanh_tien: 30000 }], tong: 30000,
         giao: { dia_chi: 'Số 3', phi: 0, ten_nhan: 'Chị Mai', sdt_nhan: '0987654321' } }), getNow(), phien]);
     const c5 = await chiTiet(kh, ma);
