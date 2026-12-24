@@ -126,7 +126,8 @@ async function main() {
   };
   const moTa = (r) => `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`;
   const la = (r, status, code) => r.status === status && (code === undefined || r.j.code === code);
-  const capMa = async (sdt) => String((await goi('POST', '/pos/kh/cap-ma', { sdt }, { tk: tkChu })).j.ma);
+  // OTP-QUAY-2: chủ quán cấp mã cho số đã có tài khoản phải nhập PIN chủ quán → mã thử lấy qua bước ghi của chủ quán (không kiểm); luật mới khoá ở ca T0
+  const capMa = async (sdt) => String((await require(path.join(GOC, 'server', 'utils', 'maKhach.js')).capMaQuay(sdt, 'chu_thu', '127.0.0.1')).ma);
   const xacMinh = (than) => goi('POST', '/kh/dang-nhap/xac-minh', than);
   const khach = (sdt) => db.queryOne('SELECT * FROM pos_customers WHERE phone = ?', [sdt]);
   const maCuoi = (sdt) => db.queryOne('SELECT so_lan_thu, dung_luc FROM pos_kh_ma_dang_nhap WHERE sdt = ? ORDER BY id DESC LIMIT 1', [sdt]);
@@ -250,6 +251,12 @@ async function main() {
   });
 
   muc('[T3] khách CŨ đăng nhập bằng mã (B1)');
+  await thu('T0', async () => {
+    const B = await dangKy();
+    const r = await goi('POST', '/pos/kh/cap-ma', { sdt: B.sdt }, { tk: tkChu });
+    k('T0 OTP-QUAY-2: chủ quán cấp mã cho khách CŨ không kèm PIN → 400 CAN_PIN (pin: chu_quan), không có mã',
+      la(B.r, 200) && la(r, 400, 'CAN_PIN') && r.j.pin === 'chu_quan' && r.j.ma === undefined, `${moTa(B.r)} · ${moTa(r)} · ${r.j.pin}`);
+  });
   await thu('T3a', async () => {
     const B = await dangKy();
     const r1 = await dangNhap(B.sdt, { dong_y_chinh_sach: 5 });
