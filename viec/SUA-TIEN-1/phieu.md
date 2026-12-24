@@ -82,3 +82,8 @@ Nguyên văn 07:55: "SUA: Q1–Q3 đồng ý Q4 giải thích thêm"; 13:07 (sau
   "client = máy chủ" xanh lại; không đụng phần khác của hai file.
 - **Q4 đã đổi sang THEO TỪNG LY** (mục "Chủ quán trả lời — 23.12" ở trên) → 5 file của phương án A KHÔNG cần.
 - Trọng tài `cong_cu/khop/trong_tai.js` còn tính hạng theo dòng: đúng — ghi Phát hiện; KHOP-TIEN-2 đổi trọng tài theo luật mới (chat đã ghi ở phiếu KHOP-TIEN-2).
+
+## Chủ quán trả lời câu hỏi vòng 3 — 24.12.2026
+Nguyên văn chủ quán 24.12 08:11 (trả lời khối chat gửi 07:58): "1. Không có qr nào chờ … 7. Đồng ý cho lùi nhánh … Các ý còn lại đồng ý hết". (khối: "SUA: đồng ý Q8, Q9")
+- **Q8:** đồng ý đề xuất — không giữ công thức cũ; chủ quán xác nhận "Không có qr nào chờ". Chat gộp + triển khai lúc quán vắng, chủ quán xem Đối soát mục CẦN XEM sau triển khai.
+- **Q9:** cho làm vòng sửa 4 (ca thử + đột biến chỗ gọi `tienDong` ở `diemThat.js`), rồi soát bảo mật → bài học → báo cáo 7 mục → cổng.
