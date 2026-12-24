@@ -401,12 +401,13 @@ async function main() {
     const dsB = await goi('GET', '/kh/don', undefined, khac.tk);
     k('S2 danh sách đơn của B không có đơn / người nhận của A; /don/:ma của A không có giá vốn', dsB.status === 200 && !dsB.tho.includes(g.oG.code) && !dsB.tho.includes('Chị Lan')
       && ok.j.don?.giao?.sdt_nhan_che === '096****555' && !/"(cost|gia_von|cost_price)"/.test(ok.tho), dsB.tho.slice(0, 120));
-    // soát vòng 1 (LUAT §3): hàm che SĐT dùng ở 2 chỗ → MỘT bản trong utils/helpers.js; utils/donApp.js không nạp module route (vòng require dễ vỡ)
+    // soát vòng 1 (LUAT §3): hàm che SĐT dùng ở 2 chỗ → MỘT bản trong utils/helpers.js; donApp.js không nạp routes/thanh-toan chỉ để lấy cheSdt
+    // (vòng require dễ vỡ — donApp còn nạp routes khác có sẵn từ trước, ngoài việc này)
     const H = require(path.join(GOC, 'server', 'utils', 'helpers.js'));
     const nguon = (f) => fs.readFileSync(path.join(GOC, 'server', ...f.split('/')), 'utf8');
-    k('S3 cheSdt ở utils/helpers.js ("0961234555" → "096****555", "12345" → "****345"); donApp.js không require ../routes/; thanh-toan.js không tự định nghĩa cheSdt',
+    k('S3 cheSdt ở utils/helpers.js ("0961234555" → "096****555", "12345" → "****345"); donApp.js không require routes/thanh-toan; thanh-toan.js không tự định nghĩa cheSdt',
       typeof H.cheSdt === 'function' && H.cheSdt('0961234555') === '096****555' && H.cheSdt('12345') === '****345'
-      && !/require\(['"]\.\.\/routes\//.test(nguon('utils/donApp.js')) && !/const cheSdt\s*=/.test(nguon('routes/thanh-toan.js')),
+      && !/require\(['"]\.\.\/routes\/thanh-toan/.test(nguon('utils/donApp.js')) && !/const cheSdt\s*=/.test(nguon('routes/thanh-toan.js')),
       `helpers.cheSdt ${typeof H.cheSdt}`);
   });
 
