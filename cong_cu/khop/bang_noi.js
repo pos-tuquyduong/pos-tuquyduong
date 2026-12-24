@@ -288,7 +288,7 @@ function luatDonApp(p) {
   const T = (c) => `${p}.tra[cach=${c}].so_tien`;
   return { ...theo(`${p}.`, [['tong', 'tong'], ['con_lai', 'con_lai'], ['giu_vi', 'tru_vi?'], ['da_tra', 'da_tra'], ['giam', 'giam_tong'], ['giao.phi', 'phi_khach?'],
     ['tien_ve_da_cong_vi', 'tien_ve_vi_app'], ['cach_nhan', CHU], ['cach_tra', CHU], ['giao.cap_nhat_luc', GIO], ['giao.dia_chi', CHU], ['giao.tai_xe', CHU],
-    ['giao.trang_thai', CHU], ['hoan_ngoai[].so_tien', cho('2c', 'hoàn tiền')], ['hoan_ngoai[].cach', CHU], ['hoan_ngoai[].luc', GIO],
+    ['giao.trang_thai', CHU], ['giao.nguoi_nhan', CHU], ['giao.sdt_nhan_che', CHU], ['hoan_ngoai[].so_tien', cho('2c', 'hoàn tiền')],   // KH-THEM-TT-1 (v67): người nhận (SĐT che) ['hoan_ngoai[].cach', CHU], ['hoan_ngoai[].luc', GIO],
     ['hoan_vao_tai_khoan', cho('2c', 'hoàn tiền')], ['kenh', CHU], ['ly_do_huy', CHU], ['mon_dau', CHU], ['ngay', GIO], ['qr.chuoi', MA], ['qr.het_han', GIO],
     ['so_hd', MA], ['so_mon', DEM], ['thanh_toan', CHU], ['thong_bao_tien_ve', CHU], ['tien_trinh', CHU], ['tien_ve_cho_doi_soat', CO], ['trang_thai', CHU]]),
   [`#${p} ck`]: tong('chuyen_khoan?', T('chuyen_khoan')), [`#${p} tk`]: tong('tru_vi_tra?', T('tai_khoan')),
@@ -296,6 +296,7 @@ function luatDonApp(p) {
 }
 const DS_APP = { phan_biet: { data: 'don:ma', 'data[don].tra': 'cach' }, truong: { ...TRA_LOI, con_nua: CO, trang: DEM, ...luatDonApp('data[don]') } };
 const CT_APP = { phan_biet: { 'don.tra': 'cach' }, truong: { ...TRA_LOI, ...luatDonApp('don'), 'don.ma': MA, 'don.tra_qua_chao_mung': 'qua_dung',
+  'don.da_tra_sau_hoan': SUY,   // KH-THEM-TT-1 (v67): da_tra − khoản hoàn có duyệt (daTraSauHoan) — giá trị khoá ở thu_KHTHEMTT1.js mục [4]
   'don.mon': sang('món trong App'), 'don.hoa_don': sang('bill trong App') } };
 const MON_APP = { goc: 'don.mon', truong: luatMonApp('don.mon', 'tien_mon', 'tien_mon_ly') };
 
@@ -309,6 +310,7 @@ const BILL_APP = {
     // mục điểm (đường dẹt bỏ tiêu đề): có dòng điểm trước / hiện có / cộng → điểm cộng (vắng dòng cộng = 0)
     '#diem': ham('diem', [B('diem_cong')], (g) => (g.co('don.hoa_don[loai=diem_') ? soTien(mot(g(B('diem_cong'))) ?? '0') : undefined), true),
     [B('diem_truoc')]: 'diem_truoc', [B('diem_co')]: 'diem_co', [B('diem_doi')]: 'diem_doi_qua?',
+    [B('diem_thu_hoi')]: SUY, [B('mon', 'nhan_uu_dai')]: CHU,   // KH-THEM-TT-1 (v67): điểm thu lại (sổ điểm) + nhãn ưu đãi — giá trị khoá ở thu_KHTHEMTT1.js [5] [6]
     ...Object.fromEntries(['ten_quan', 'dia_chi', 'so_bill', 'nhan', 'gio', 'khach', 'chan', 'canh_bao', 'tieu_de'].map((k) => [B(k), CHU])),
     'don.hoa_don[*].trai': CHU, 'don.hoa_don[*].gach': CHU, 'don.hoa_don[*].dam': CO, 'don.hoa_don[*].ghi_chu': CHU },
 };
