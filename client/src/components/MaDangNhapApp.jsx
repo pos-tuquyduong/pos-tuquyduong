@@ -52,7 +52,7 @@ export default function MaDangNhapApp({ sdt, tuLay = false }) {   // tuLay: vào
     if (err?.code === 'CAN_PIN') { setHoiPin(true); return; }
     if (err?.code === 'SO_DA_CO_TAI_KHOAN') setBao({ kieu: 'chan', loi: loiMaApp(err) });
     else if (err?.code === 'QUA_GIOI_HAN_CAP_MA') setBao({ kieu: 'tran', loi: loiMaApp(err) });
-    baoLoi('Chưa lấy được mã đăng nhập App', loiMaApp(err));
+    else baoLoi('Chưa lấy được mã đăng nhập App', loiMaApp(err));   // chặn / đủ trần đã có dòng báo cam — không hiện thêm thông báo nổi trùng câu
   };
 
   const layMa = async () => {
