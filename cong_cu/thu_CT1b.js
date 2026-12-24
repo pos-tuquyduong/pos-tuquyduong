@@ -68,7 +68,10 @@ async function main() {
     await db.run("UPDATE pos_products SET price = ?, is_special_group = 0, category = 'tra', la_topping = 0 WHERE id = ?", [g, p.id]);
   }
   await db.run("UPDATE pos_products SET category = 'topping', la_topping = 1 WHERE id = ?", [T.id]);
-  await db.run('UPDATE pos_products SET topping_cho_mon = ? WHERE id = ?', [J([T.id]), A.id]);
+  // Soát vòng 4: topping thứ hai T2 6.000 cho A — ly miễn có HAI loại topping; topping tự bật công tắc (chủ quán 24.12 câu 1 = a)
+  const idT2 = Number((await db.run("INSERT INTO pos_products (code, name, category, price, is_active, la_topping, created_at) VALUES ('ct1b_t2', 'Topping hai CT', 'topping', 6000, 1, 1, '2026-01-01T00:00:00')")).lastInsertRowid);
+  const T2 = await db.queryOne('SELECT * FROM pos_products WHERE id = ?', [idT2]);
+  await db.run('UPDATE pos_products SET topping_cho_mon = ? WHERE id = ?', [J([T.id, T2.id]), A.id]);
   await require('./gia_lap/monThu').dungMonThu(db);
 
   const app = express();
@@ -266,6 +269,23 @@ async function main() {
     const b4b = await ban([mon(A, 1, [[T, 3]]), mon(B)], theoCt(hsg.id));
     k('B4b topping chia lẻ: A + 3 phần topping → phần vượt 10.000 / 3 = 3.333 mỗi phần (xuống), tổng 9.999 + 12.500 = 22.499',
       b4b.status === 200 && b4b.order?.total === 22499 && J(await giaCt(b4b)) === '[0,3333,12500]', `${moTa(b4b)} · ${b4b.order?.total} · ${J(await giaCt(b4b))}`);
+    // Soát vòng 4 (K3): phần tối đa còn lại trừ DẦN qua từng loại topping — A 30.000 + T 5.000 + T2 6.000, tối đa 35.000 → A 0, T 0 (hết 5.000), T2 trả đủ 6.000;
+    // + B 12.500 = 18.500 (mỗi topping lại thấy đủ 5.000 còn lại thì T2 chỉ 1.000 → 13.500)
+    const b12 = await ban([mon(A, 1, [[T, 1], [T2, 1]]), mon(B)], theoCt(hsg.id));
+    k('B12 ly miễn HAI loại topping: A + T 5.000 + T2 6.000, tối đa 35.000 → [0, 0, 6.000, 12.500], tổng 18.500',
+      b12.status === 200 && b12.order?.total === 18500 && J(await giaCt(b12)) === '[0,0,6000,12500]', `${moTa(b12)} · ${b12.order?.total} · ${J(await giaCt(b12))}`);
+    // Chủ quán 24.12 câu 1 = a: topping đã bật "Không cho vào các chương trình" → LUÔN giá thường, kể cả trên ly miễn / giảm; không ăn vào phần tối đa của ly.
+    // T2 bật, đặt TRƯỚC T: T2 6.000 thường, T vẫn được 5.000 còn lại → 0 → 6.000 + 12.500 = 18.500. Theo ly (code cũ) TỔNG cũng 18.500 nhưng từng dòng sai
+    // (T2 1.000, T 5.000) → so cả [gia_ct, ct_phan] từng dòng; T2 giá thường mà vẫn ăn phần tối đa → T 5.000 → 23.500. Ly người đi cùng: B miễn + A 15.000
+    // + T2 6.000 (không −50 %) = 21.000 (theo ly thì 3.000 → 18.000).
+    await db.run('UPDATE pos_products SET khong_vao_ct = 1 WHERE id = ?', [T2.id]);
+    const b13 = [await ban([mon(A, 1, [[T2, 1], [T, 1]]), mon(B)], theoCt(hsg.id)), await ban([mon(B), mon(A, 1, [[T2, 1]])], theoCt(hsg.id))];
+    const d13 = [await thu(() => dongDon(b13[0].order)), await thu(() => dongDon(b13[1].order))];
+    await db.run('UPDATE pos_products SET khong_vao_ct = 0 WHERE id = ?', [T2.id]);
+    k('B13 (chủ quán 24.12 câu 1 = a) topping T2 bật công tắc: trên ly miễn → 6.000 thường, không ăn phần tối đa (T vẫn 0) → 18.500; trên ly giảm → 6.000 (không −50 %) → 21.000',
+      b13[0].status === 200 && b13[0].order?.total === 18500 && J(d13[0].map?.((d) => [d.gia_ct, d.ct_phan])) === '[[0,"mien"],[6000,"thuong"],[0,"mien"],[12500,"giam"]]'
+      && b13[1].status === 200 && b13[1].order?.total === 21000 && J(d13[1].map?.((d) => [d.gia_ct, d.ct_phan])) === '[[0,"mien"],[15000,"giam"],[6000,"thuong"]]',
+      `${b13.map((r) => `${moTa(r)}·${r.order?.total}`).join(' | ')} · ${J(d13)}`);
     const b5 = await ban([mon(A, 2)], theoCt(hsg.id));
     const d5 = await thu(() => dongDon(b5.order));
     k('B5 một dòng A × 2, miễn 1 → máy chủ tách 2 dòng: [0, 15.000], tổng 15.000', b5.status === 200 && b5.order?.total === 15000
