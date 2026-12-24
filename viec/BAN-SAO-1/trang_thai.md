@@ -770,3 +770,69 @@ Ghép main e054d9380 (MANKHACH-3) rồi 6d7ffd59a (KHO-IN-2) — không xung đ�
 `npm test` trên 9c8803a5b (bản ghép e054d9380): PASS 248 · FAIL 1 (thu_NDAPI1 — môi trường máy chat) · CẢNH BÁO 2. Bản ghép thêm KHO-IN-2 chỉ đổi file của KHO-IN-2;
 cổng `cong-chay` GitHub chạy trọn trên HEAD này.
 HEAD ĐÃ KIỂM: a118ae5d9
+
+## Sửa "không có trình duyệt" (25.12 — phieu.md mục chat 25.12, commit 52fa14cf; PR #265 cổng GitHub đỏ 4 ca)
+Đồng bộ đầu lượt: HEAD `52fa14cf` = FETCH_HEAD `52fa14cf`. `git log --oneline -3`:
+```
+52fa14cf PHIEU: BAN-SAO-1 — cổng GitHub đỏ 4 ca vì không có trình duyệt (tái hiện), giao máy sửa
+3437dace BAN-SAO-1: trang_thai — chat ghép main 6d7ffd59a, HEAD ĐÃ KIỂM a118ae5d9
+a118ae5d Ghép main 6d7ffd59a (KHO-IN-2) vào viec/BAN-SAO-1 (chat POS bàn 52)
+```
+Tái hiện trên máy: `PLAYWRIGHT_BROWSERS_PATH=<thư mục rỗng> node cong_cu/thu_BANSAO1.js` → `61 đạt · 4 hỏng` (K6b, K6c, A8, A9; A8/A9: "Bản sao: SẬP —
+browserType.launch: Executable doesn't exist …"; K6b/K6c: lượt `--chi khop` sập trước khi con khớp tiền kịp ghi).
+
+Nguyên nhân (`cong_cu/ban_sao/chay.js`, bản trước 53915e8d): `chay()` gọi `chromium.launch` NGAY ĐẦU, trước khi biết có kịch bản trình duyệt nào —
+`--chi khop` / `mot_ngay` / lượt không khớp tình huống nào cũng đòi trình duyệt. Máy chạy cổng GitHub không cài trình duyệt (chỉ nút Tổng duyệt cài).
+
+Chọn hướng (phiếu cho máy chọn): **mở trình duyệt khi CẦN** — `moTrinh()` mở lần đầu ở `chayKichBan` (có kịch bản) hoặc `boNen` (có ảnh nén vào
+trang); `finally` chỉ đóng khi đã mở. Lý do: sửa đúng chỗ thừa, không đổi ý nghĩa ca nào, không thêm trình duyệt giả. `require('playwright')` giữ ở đầu
+(nạp thư viện không cần trình duyệt — K6a vẫn nhận ra "thân" chay.js qua playwright đã nạp). K4: grep `chromium|launch(|require('playwright')` trong
+`cong_cu/ban_sao/` + bài → MỘT chỗ mở (chay.js), đã xử lý; mẫu nút `tong_duyet.yml` vẫn cài trình duyệt (kịch bản cần).
+
+Khoá (bài `cong_cu/thu_BANSAO1.js`, 66 ca): lượt K6 (`--chi khop`) và A8, A9 chạy với `PLAYWRIGHT_BROWSERS_PATH` = thư mục RỖNG trong thư mục tạm của
+ca (`khongTrinhDuyet`) — máy nào cũng tái hiện máy cổng GitHub; ca mới **K6d** "không có trình duyệt: --chi khop không mở trình duyệt, chạy tới trang
+(thoát 0/1, không SẬP)". K5: đường có kịch bản vẫn mở trình duyệt (chỉ dời thời điểm mở vào `chayKichBan`).
+
+Kết quả:
+- HEAD, môi trường thường: `BAN-SAO-1: 66 đạt · 0 hỏng`; HEAD, thư mục trình duyệt rỗng: `BAN-SAO-1: 66 đạt · 0 hỏng`.
+- Mốc d290823e: `0 đạt · 1 hỏng`; gốc tối thiểu: `9 đạt · 57 hỏng` (K6d đỏ). `SỐ CA cong_cu/thu_BANSAO1.js: 66` (`bang_chung_do.txt`).
+- Đột biến `chay.js` (gồm BV-MO-TRINH-DUYET-NGAY = đưa lỗi cũ trở lại) — nguyên văn:
+```
+ĐỐI CHỨNG thu_BANSAO1: xanh
+BẮT   BV-BO-TU-GOI-LAI-KHOA — ✗ K6a tiến trình chạy thân chay.js (dựng máy chủ, trình duyệt) có khoá — chay.js tự gọi lại qua --require khoa.js
+BẮT   BV-CON-BO-REQUIRE-KHOA — ✗ K6b tiến trình con (khớp tiền) có khoá — con() chạy qua --require khoa.js
+BẮT   VS-SO-VOI-TRONG-RA-CHO-QUA — ✗ A6 --so-voi nằm trong --ra → thoát 3 "TỪ CHỐI … nằm trong --ra", mốc còn nguyên
+BẮT   BV-SO-VOI-KHONG-DOC-SOM — ✗ A7 --so-voi không đọc được → thoát 3 "TỪ CHỐI" ngay, không dựng gì
+BẮT   BV-MO-TRINH-DUYET-NGAY — ✗ K6d (K5) không có trình duyệt Playwright: --chi khop không mở trình duyệt, chạy tới trang (thoát 0/1, không SẬP)
+BẮT   BV-SO-VOI-KHONG-VAO-TRANG — ✗ K6c --so-voi hợp lệ đi tới trang: ket_qua.json có co_moc, câu đầu trang nói "ĐỎ MỚI"
+BẮT   BV-DUONG-TUONG-DOI — ✗ A9 (K5) đứng ngoài gốc kho, --so-voi / --ra tương đối → theo chỗ đứng: không TỪ CHỐI, thư mục kết quả ở chỗ đứng, không tạo trong kho
+Đột biến BAN-SAO-1: 7/7 BẮT
+```
+
+Cổng lần 4 — `node tu_chay/cong.js chay . 3a60084c^ HEAD viec/BAN-SAO-1` trên `1530f2a1` (rút gọn): A13 `--day-du` 1097 s / trần 1800 s (xanh), rồi
+```
+✗ [A16] viec/BAN-SAO-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_ANHO2.js: <N>"
+✗ [A16] viec/BAN-SAO-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_BANTHU1.js: <N>"
+… (cùng dạng cho 28 bài nữa: thu_BAO1b, BAOMATPOS1, BAOMATPOS3, CANDUYET2, DANGNHAP2, DANHGIA1, GIAODIEN2, GIAODIEN4b, GONMENU2, HOANTIEN2,
+   HUYLIEN2, KHOIN1, KHOIN2, KHOPTIEN2, KHOSUALOAT1, LAMLAI1, LAMMOI1, MANKHACH3, NDAPI1, NHATKYCAIDAT1, NHUCAU1, QUET2, QUET2b, QUYENRA1,
+   QUYENTHEM1, TANGTAY1, TRAMGON1, TRAMHOC2)
+✗ CỔNG ĐỎ (CHẠY) — 30 lý do
+```
+Truy nguyên: 30 bài là của MANKHACH-3 / KHO-IN-2 / các việc main khác, vào nhánh qua ghép main `6d7ffd59a`; mốc `3a60084c^` có trước chúng nên cổng coi
+là bài "đổi" của việc này. KHÔNG chép 30 dòng SỐ CA của việc khác vào bằng chứng việc này (không phải bằng chứng của việc). Cổng GitHub `cong-chay` so
+với main và chỉ đỏ `thu_BANSAO1`. Chạy lại với mốc = main đã ghép `6d7ffd59a`: `git merge-base --is-ancestor 6d7ffd59a HEAD` đúng; `git diff --name-only
+6d7ffd59a HEAD` = `viec/BAN-SAO-1/**`, `cong_cu/ban_sao/**`, `cong_cu/thu_BANSAO1.js`, `cong_cu/tu_thu/chay.js` — đúng Phạm vi. Đề xuất cho chat (cùng
+Bài học KHOÁ 3 ngày 24.12): cổng `chay` của máy lấy mốc = main ghép gần nhất khi nhánh đã ghép main.
+
+Cổng lần 5 — `node tu_chay/cong.js chay . 6d7ffd59a HEAD viec/BAN-SAO-1` trên `1530f2a1`, đứng ở HEAD, cây sạch (nguyên văn):
+```
+· A13 bỏ chạy trùng `npm test` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ
+· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 1067 s / trần 1800 s
+· CẢNH BÁO A16: `cong_cu/thu_BANSAO1.js` chạy trên gốc in 1 ca ≠ 66 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+`npm test`: chạy trong A13 của cổng (bản `--day-du` của bộ kiểm, 1067 s, xanh — cổng bỏ chạy trùng `npm test`).
+CHƯA KIỂM: cổng GitHub `cong-chay` trên PR #265 sau sửa (chat chạy lại); `--nhanh` trọn sau sửa (lượt có kịch bản mở trình duyệt ở `chayKichBan` — chưa
+chạy lại trọn).
+
+HEAD ĐÃ KIỂM: 1530f2a1
