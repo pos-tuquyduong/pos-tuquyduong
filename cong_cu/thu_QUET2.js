@@ -186,20 +186,23 @@ async function main() {
   // ═════════════ A3/B1. Tối đa N, giá do máy chủ tính, voucher hỏng ═════════════
   muc('A3. Tối đa N · voucher hỏng · giá máy chủ');
   const l3 = await latMan(ID.V3);
-  k('T6 đủ N=2 rồi khách chạm thêm V3 → 409 QUA_SO_VOUCHER, chon giữ nguyên', la(l3, 409, 'QUA_SO_VOUCHER') && tapBang((await hoiChon()).j.chon, [V1, V2]), mt(l3));
+  // MANKHACH-3 C7 (§6.8 — luật VOUCHER-3 chủ quán duyệt): đủ N thì voucher còn lại đã "mờ" (S.mo, tính lúc dựng giỏ) → máy chủ trả ĐÚNG mã mờ
+  // VUOT_SO_VOUCHER (mã chung với orders.js / hợp đồng /api/kh), không còn QUA_SO_VOUCHER riêng của màn khách
+  k('T6 đủ N=2 rồi khách chạm thêm V3 → 409 VUOT_SO_VOUCHER, chon giữ nguyên', la(l3, 409, 'VUOT_SO_VOUCHER') && tapBang((await hoiChon()).j.chon, [V1, V2]), mt(l3));
   const l3q = await latQuay(V3);
-  k('T6a nhân viên chạm thêm V3 khi đủ N → 409 QUA_SO_VOUCHER', la(l3q, 409, 'QUA_SO_VOUCHER'), mt(l3q));
+  k('T6a nhân viên chạm thêm V3 khi đủ N → 409 VUOT_SO_VOUCHER', la(l3q, 409, 'VUOT_SO_VOUCHER'), mt(l3q));
   await latMan(ID.V2);
   const l4 = await latMan(ID.V3);
   k('T6b ca ngay dưới: bỏ V2 (1/2) → chạm V3 được', la(l4, 200) && tapBang((await hoiChon()).j.chon, [V1, V3]), mt(l4));
   await datCaiDat('voucher_toi_da', '3');
-  const l5 = await latMan(ID.V2);   // V3 (%) đang chọn → V2 (% thứ hai) máy chủ báo không dùng được
+  await baoGio(than(SDT_A));   // MANKHACH-3 C7: lý do "mờ" tính lúc dựng giỏ → quầy báo lại giỏ (giữ chon) để máy chủ xét lại với N = 3
+  const l5 = await latMan(ID.V2);   // V3 (%) đang chọn → V2 (% thứ hai) đã mờ: máy chủ KHÔNG cho chọn, trả lý do
   const h5 = await hoiChon(), t5 = await tt();
   const theV2 = (cv(t5).the || []).find((t) => t.id === ID.V2) || {};
-  k('T5 voucher % thứ hai → máy chủ BỎ chọn ở nguồn chung + lý do (quầy và màn khách cùng thấy)',
-    la(l5, 200) && tapBang(h5.j.chon, [V1, V3]) && typeof (h5.j.ly_do || {})[V2] === 'string' && theV2.chon === false && typeof theV2.loi === 'string' && theV2.loi.length > 0
-      && !coMa(t5.tho),
-    `${JSON.stringify(h5.j)} ${JSON.stringify(theV2)}`);
+  k('T5 voucher % thứ hai (VOUCHER-3: mờ sẵn) → 409 VOUCHER_PHAN_TRAM_HAI, chon giữ [V1, V3] + lý do ở nguồn chung (quầy và màn khách cùng thấy)',
+    la(l5, 409, 'VOUCHER_PHAN_TRAM_HAI') && tapBang(h5.j.chon, [V1, V3]) && /một voucher giảm %/.test((h5.j.ly_do || {})[V2] || '') && theV2.chon === false
+      && /một voucher giảm %/.test(theV2.loi || '') && !coMa(t5.tho),
+    `${mt(l5)} ${JSON.stringify(h5.j)} ${JSON.stringify(theV2)}`);
   const tinh = await goi('POST', '/orders/tinh-thu', than(SDT_A, [V1, V3]), tkNv);
   const soVc = ((tinh.j.chiTiet || tinh.j).vouchers || tinh.j.vouchers || []).map((v) => v.so_tien).filter((x) => x > 0).sort();
   const soMan = (cv(t5).giam || []).filter((g) => /voucher/i.test(g.ten)).map((g) => g.tien).sort();
