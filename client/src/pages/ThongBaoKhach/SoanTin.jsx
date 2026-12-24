@@ -165,9 +165,10 @@ export default function SoanTin({ kt, ban, suaId, dong, xong }) {
         <input className="form-input" type="datetime-local" value={f.het_han} onChange={(e) => doi('het_han', e.target.value)} />
       </label>
       <div style={{ borderTop: '1px solid var(--vien)', paddingTop: 10, marginTop: 6, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <input className="form-input" style={{ width: 150 }} value={sdtThu} onChange={(e) => setSdtThu(e.target.value)} disabled={!kt.la_chu_quan} aria-label="Gửi thử tới SĐT" />
-        <button type="button" className="btn btn-outline" data-viec="gui-thu" disabled={!kt.la_chu_quan || dang || !chuDu} onClick={guiThu}>Gửi thử</button>
-        {!kt.la_chu_quan && <span style={PHU}>Chỉ chủ quán gửi thử được</span>}
+        {kt.la_chu_quan && <>   {/* QUYEN-THEM-1: cờ máy chủ = duocLam(qt_thong_bao) — không có quyền thì ẩn hẳn (luật 5) */}
+        <input className="form-input" style={{ width: 150 }} value={sdtThu} onChange={(e) => setSdtThu(e.target.value)} aria-label="Gửi thử tới SĐT" />
+        <button type="button" className="btn btn-outline" data-viec="gui-thu" disabled={dang || !chuDu} onClick={guiThu}>Gửi thử</button>
+        </>}
       </div>
       <LoiO loi={loi} />
       <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>

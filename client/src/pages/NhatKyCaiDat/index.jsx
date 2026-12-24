@@ -8,9 +8,11 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import NutLui from '../../components/NutLui';
 import TieuDeMan from '../../components/TieuDeMan';
 import HoiPin from '../../components/HoiPin';
+import { useAuth } from '../../contexts/AuthContext';
 import { chuDong } from './dong.js';
 
 export default function NhatKyCaiDat() {
+  const { user } = useAuth();   // QUYEN-THEM-1: quản lý được trao qt_khoi_phuc gõ PIN duyệt của mình (nút theo cờ khoi_phuc_duoc máy chủ)
   const [loc, setLoc] = useState({ man: '', ai: '', tu: '', den: '' });
   const [kq, setKq] = useState({ data: [], man: [], ai: [], con_nua: false });
   const [dang, setDang] = useState(false);
@@ -52,7 +54,7 @@ export default function NhatKyCaiDat() {
           {kq.con_nua && <button className="btn btn-outline" disabled={dang} onClick={() => tai(true)} style={{ marginTop: '0.5rem' }}>Xem thêm</button>}
         </div>
       </div>
-      <HoiPin mo={!!hoi} ten="khôi phục" tieuDe={hoi ? `Khôi phục "${hoi.ten_muc}" về giá trị cũ?` : ''}
+      <HoiPin mo={!!hoi} matKhau={user?.role !== 'owner'} ten="khôi phục" tieuDe={hoi ? `Khôi phục "${hoi.ten_muc}" về giá trị cũ?` : ''}
         chay={async (pin) => { await nhatKyCaiDatApi.khoiPhuc(hoi.id, pin); baoXong('Đã khôi phục giá trị cũ'); tai(); }}
         loiKhac={(e) => baoLoiTu('khôi phục', e)} dong={() => setHoi(null)} />
     </div>

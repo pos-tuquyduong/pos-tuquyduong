@@ -1,0 +1,57 @@
+KHOP-TIEN-2a — bằng chứng bài thử đỏ trên code gốc, xanh trên code mới
+
+Gốc = b7e5a4f (cây trước khi sửa code của phiếu — `git archive HEAD` lúc HEAD = b7e5a4f, chép ra thư mục nháp, node_modules nối tới kho), chép bài thử của
+bản mới vào đó rồi chạy (chạy lại sau MỖI lần đổi bài — lần cuối sau vòng sửa 1 — thêm W14, W15, nơi "trả lời chốt lặp lại", 23.12):
+
+$ node cong_cu/thu_KHOPTIEN2.js        (trên gốc)
+  ✗ chưa có cong_cu/khop/danh_sach_trang.js (danh sách trắng)
+
+KHOP-TIEN-2: 0 đạt · 1 hỏng
+(thoát 1)
+
+$ node cong_cu/thu_KHOPTIEN2.js        (trên code mới)
+KHOP-TIEN-2: 101 đạt · 0 hỏng
+(thoát 0)
+
+W13 thêm sau khi tầng đầy đủ lộ lỗi ghép cột theo thứ tự (S042): chạy trên bản CHƯA sửa phép ghép → ĐỎ đúng ca:
+  ✗ W13 dòng 1 không có giá hạng, dòng 2 hạng 20.650 × 2 → tiền món 45.000 + 41.300 = 86.300; … — ra [79650,104000], mong [86300,104000]
+  KHOP-TIEN-2: 91 đạt · 1 hỏng
+
+Vòng sửa 1 (soát lần 1): W14 chạy trên HEAD trước vòng sửa (4b3037f, `git archive` ra nháp) → ĐỎ đúng 5 ca:
+  ✗ W14 tiền mặt qua phiên, câu chốt mất order → vẫn bắt buộc "trả lời chốt" — ra [], mong ["trả lời chốt"]
+  ✗ W14 trả đủ bằng tài khoản → bắt buộc "trả lời chốt" — ra [], mong ["trả lời chốt"]
+  ✗ W14 CK tay → bắt buộc "trả lời chốt" — ra [], mong ["trả lời chốt"]
+  ✗ W14 QR (tiền về, quầy không có câu chốt) → chỉ "màn khách đang thu" — ra [], mong ["màn khách đang thu"]
+  ✗ W14 POST /orders thẳng, câu trả lời mất order → bắt buộc "trả lời tạo đơn thẳng" — ra [], mong ["trả lời tạo đơn thẳng"]
+  KHOP-TIEN-2: 93 đạt · 5 hỏng
+Bản cuối (thêm W15 + nơi thứ 28) trên 4b3037f → W8 đỏ (27 ≠ 28 tên) rồi bài sập ở nơi lạ "trả lời chốt lặp lại": 27 đạt · 2 hỏng. W15 đỏ riêng: đột biến
+VS-DOC-THANH-BO (dot_bien.py) → "✗ W15 … trả lời chốt: 21 ≠ 22".
+
+Vòng sửa 2 (soát lần 2): bài thử bản cuối chạy lại
+  - trên GỐC b7e5a4f (chép bài vào bản `git archive` gốc ở nháp):
+      ✗ chưa có cong_cu/khop/danh_sach_trang.js (danh sách trắng)
+      KHOP-TIEN-2: 0 đạt · 1 hỏng
+  - trên HEAD trước vòng sửa 2 (36fa434, `git archive` ra nháp) → W8 đỏ (28 ≠ 29 tên) rồi bài sập ở nơi lạ "đặt đơn App (gửi lại)":
+      ✗ W8 tập tên nơi của danh sách trắng = 29 tên viết tay — ra [… 28 tên …]
+      ✗ bài thử sập: Error: nơi lạ "đặt đơn App (gửi lại)"
+      KHOP-TIEN-2: 28 đạt · 2 hỏng
+  - ca mới không đổi hành vi (khoá chống lùi) đỏ TẤT ĐỊNH bằng đột biến (dot_bien.py, bản sao tạm):
+      VS-TRA-CK-LUON-0   → ✗ W9 cách trả ck_tay → chuyển khoản [0, 1] — ra [0,0], mong [0,1]
+      VS-TRA-TM-LUON-0   → ✗ W9 cách trả tien_mat → tiền mặt [1, 0] — ra [0,1], mong [1,0]
+      VS-BAT-BUOC-THANH-HOI → ✗ W15 … — ra ["trả lời chốt: [22,15,1] ≠ [22,16,1]", …]   (M7 của người soát lần 2: W15 cũ SỐNG)
+  - trên code mới: KHOP-TIEN-2: 108 đạt · 0 hỏng (thoát 0)
+
+Vòng sửa 4 (soát lần 3, chat soát thay — LUAT §6.5): phần đấu nối ở tầng nhanh (D31) BAI2 không khoá → bằng chứng đỏ là đột biến SỐNG trên HEAD trước vòng sửa:
+  - trên 36fa434 (bản nháp h2, cài tay vào server/utils/donApp.js traDon `tong: trung ? p.tong + 1000 : p.tong` rồi gỡ):
+      node cong_cu/khop/chay.js --chi D31  →  Khớp tiền: 1 đơn · 37 phép · 0 chỗ hỏng   (lần gửi hai chưa được so — SỐNG)
+    trên HEAD mới cùng đột biến (VS-APP-GUI-LAI-LECH) → BẮT "✗ D31 App · Tổng phải trả · … đặt đơn App (gửi lại) 98.250đ · trọng tài 97.250đ"
+  - trên e229abf (bản nháp h3 = HEAD trước vòng sửa 4, dot_bien.py mới bỏ một neo chưa có):
+      SỐNG  VS-APP-GUI-LAI-BO-MA-DON — không có dòng lệch mới     (phép cũ `a.ma_don && b.ma_don` tha câu vắng mã)
+      SỐNG  VS-DOI-DIEU-KIEN — không có dòng lệch mới             (W15 chỉ đếm, "?co_kh" → "?tra_tm" lọt)
+    trên HEAD mới: BẮT "✗ D31 App · lần gửi lại trả 200 mà mã đơn (vắng) ≠ …" · BẮT "✗ W15b điều kiện "?x" …"
+  - câu HỎNG trỏ file: VS-CAU-HONG-SAI-FILE (đưa lại "(danh_sach_trang.js)") → BẮT "✗ W1 giỏ quầy: … mong [… (bang_noi.js)]"
+  - bài thử bản cuối trên GỐC b7e5a4f: vẫn "✗ chưa có cong_cu/khop/danh_sach_trang.js" (bài dừng sớm); trên code mới: KHOP-TIEN-2: 109 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
+
+Bài cũ cong_cu/thu_KHOPTIEN1.js KHÔNG đổi một dòng — trên code mới vẫn: KHOP-TIEN-1: 106 đạt · 0 hỏng.

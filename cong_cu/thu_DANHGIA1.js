@@ -394,8 +394,10 @@ async function main() {
   const theo = await dungModul(path.join(CLIENT, 'pages', 'CaiDat', 'theCaiDat.js'));
   const nut = (coQuyen) => (menu.luoiQuanLy ? menu.luoiQuanLy(coQuyen) : []).flatMap((gr) => gr.nut).find((z) => z.ten === 'Đánh giá Google');
   k('G1 menu: chủ quán thấy nút "Đánh giá Google" → /settings?the=danhGia', nut(() => true)?.to === '/settings?the=danhGia');
-  k('G2 menu: người không có quyền chi_chu_quan KHÔNG thấy nút', !nut((qn) => qn !== 'chi_chu_quan') && !!nut(() => true));
-  k('G3 theCaiDat: danhGia = chi_chu_quan, và là thẻ hợp lệ', theo.QUYEN_THE?.danhGia === 'chi_chu_quan' && theo.laTheCaiDat?.('danhGia') === true);
+  // QUYEN-THEM-1: nút + thẻ mở bằng quyền thêm qt_hoa_don (chủ quán luôn có — hasPermission của chủ quán trả true cho mọi mã)
+  k('G2 menu: người không phải chủ quán và KHÔNG được trao qt_hoa_don KHÔNG thấy nút', !nut((qn) => qn !== 'chi_chu_quan' && qn !== 'qt_hoa_don') && !!nut(() => true));
+  k('G2b menu: quản lý được trao qt_hoa_don (không phải chủ quán) THẤY nút', !!nut((qn) => qn === 'qt_hoa_don'));
+  k('G3 theCaiDat: danhGia = qt_hoa_don, và là thẻ hợp lệ', theo.QUYEN_THE?.danhGia === 'qt_hoa_don' && theo.laTheCaiDat?.('danhGia') === true);
   const st = fs.readFileSync(path.join(CLIENT, 'pages', 'Settings.jsx'), 'utf8');
   k('G4 Settings.jsx (QUÉT CẤU TRÚC): tên thẻ danhGia + nhánh tab === \'danhGia\' dựng <DanhGiaGoogle />', /danhGia:\s*'Đánh giá Google'/.test(st) && /tab === 'danhGia'\s*\?\s*\(\s*<DanhGiaGoogle\s*\/>/.test(st));
   const tepTrang = path.join(CLIENT, 'pages', 'CaiDat', 'DanhGiaGoogle.jsx'), tepHam = path.join(CLIENT, 'pages', 'CaiDat', 'danhGia.js');

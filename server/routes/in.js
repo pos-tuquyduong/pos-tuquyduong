@@ -12,7 +12,7 @@ const net = require('net');
 const path = require('path');
 const { authenticate } = require('../middleware/auth');
 const { laLoiBan } = require('../database');
-const { kiemPinChuQuan } = require('../utils/pinChuQuan');
+const { chiChuHoac, xacNhanPin } = require('../utils/quyenThem');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_may_in (PIN duyệt của mình)
 const { ipKhach } = require('../utils/ipKhach');
 const H = require('../utils/hangDoiIn');
 const K = require('../utils/khoaTramIn');
@@ -36,12 +36,11 @@ const soId = (v) => (/^[1-9]\d{0,14}$/.test(String(v)) && Number.isSafeInteger(N
 // Nhật ký Cài đặt: chế độ + địa chỉ máy; băm khoá trạm là bí mật (chỉ "đã đổi" / "đã xoá"). MAC máy trạm tự học — không theo dõi.
 const NK_TRAM = { cua: 'tram_in', man: 'In bill & tem › Trạm in',
   chup: (tx) => nk.chupDong(tx, "SELECT 'tram' AS _id, 'Trạm in' AS _ten, t.che_do, t.ip, t.ma_bam FROM (SELECT 1) LEFT JOIN pos_tram_in t ON t.id = 1") };   // LEFT JOIN: tạo khoá lần đầu (chưa có dòng) vẫn ra mục ma_bam "đã đổi", không thành "thêm mới" mất mục bí mật
-const chiChuQuan = (req, res, next) => (req.user.role === 'owner' ? next()
-  : res.status(403).json({ error: 'Chỉ chủ quán cài đặt trạm in', code: 'CHI_CHU_QUAN' }));
+const chiChuQuan = chiChuHoac('qt_may_in', 'Chỉ chủ quán cài đặt trạm in');
 async function quaPin(req, res) {
-  const p = await kiemPinChuQuan(req.body?.pin);
-  if (!p.loi) return true;
-  res.status(p.loi[0]).json({ error: p.loi[2], code: p.loi[1] });
+  const sai = await xacNhanPin(req.user, req.body?.pin);
+  if (!sai) return true;
+  res.status(sai[0]).json({ error: sai[2], code: sai[1] });
   return false;
 }
 

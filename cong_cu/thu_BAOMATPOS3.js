@@ -286,12 +286,17 @@ async function main() {
     // owner KHÔNG mang dòng manage_users / manage_permissions trong bảng (kho thật thiếu dòng gieo) vẫn là vai trò quản trị
     await quyen('owner', 'manage_users', 0);
     await quyen('owner', 'manage_permissions', 0);
-    const g = await goi('GET', '/api/pos/users', await ve(id.ql));
+    // QUYEN-THEM-1 luật 9 (chủ quán 23.12): quản lý chỉ thấy MÌNH + cấp dưới — đọc cả bảng bằng chủ quán; quản lý đọc thì không có dòng quản lý khác / chủ quán
+    const g = await goi('GET', '/api/pos/users', await ve(id.admin));
+    const gQl = await goi('GET', '/api/pos/users', await ve(id.ql));
     await quyen('owner', 'manage_users', 1);
     await quyen('owner', 'manage_permissions', 1);
     const dong = (uid) => (g.j.length ? g.j : []).find((u) => Number(u.id) === Number(uid)) || {};
     ca('M1 GET /users trả quan_tri (máy chủ tính — một vị từ): manager / owner true (owner kể cả khi bảng quyền không có dòng của owner), staff false',
       g.status === 200 && dong(id.ql2).quan_tri === true && dong(id.admin).quan_tri === true && dong(id.nv3).quan_tri === false, [tt(g), dong(id.ql2), dong(id.nv3)]);
+    const dongQl = (uid) => (gQl.j.length ? gQl.j : []).find((u) => Number(u.id) === Number(uid));
+    ca('M1b quản lý GET /users (luật 9): dòng của mình quan_tri true, nhân viên quan_tri false; KHÔNG có quản lý khác / chủ quán',
+      gQl.status === 200 && dongQl(id.ql)?.quan_tri === true && dongQl(id.nv3)?.quan_tri === false && !dongQl(id.ql2) && !dongQl(id.admin), [tt(gQl), (gQl.j.length ? gQl.j : []).map((u) => u.username)]);
     const m = await dungManCaiDat();
     const an = m.anNutTaiKhoan;
     const toi = { id: 7 };

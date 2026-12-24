@@ -50,6 +50,11 @@ function dangNhapDung(ip, tenDangNhap) {
   if (i && --i.dem <= 0) theoIp.delete(ip);
 }
 
+/** Xoá đếm của MỘT cặp (không trả lượt IP — lần gọi này không giữ lượt nào): chủ quán đặt lại PIN duyệt (QUYEN-THEM-1). */
+function xoaDemCap(ip, tenDangNhap) {
+  cap.delete(khoaCap(ip, chuanTen(tenDangNhap)));
+}
+
 const soMuc = () => cap.size + theoIp.size;
 
-module.exports = { giuLuot, dangNhapDung, soMuc, SAI_TOI_DA_CAP, SAI_TOI_DA_IP, KHOA_PHUT, TRAN_MUC };
+module.exports = { giuLuot, dangNhapDung, xoaDemCap, soMuc, SAI_TOI_DA_CAP, SAI_TOI_DA_IP, KHOA_PHUT, TRAN_MUC };

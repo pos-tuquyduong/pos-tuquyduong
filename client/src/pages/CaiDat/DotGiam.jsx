@@ -15,8 +15,8 @@ import { chuHeSo } from '../Kho/chung.js';
 const tien = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 
 export default function DotGiam() {
-  const { user } = useAuth();
-  const laChu = user?.role === 'owner';
+  const { hasPermission } = useAuth();
+  const laChu = hasPermission('qt_giam_gia');   // QUYEN-THEM-1: đợt nhân điểm — chủ quán hoặc quản lý được trao (máy chủ routes/dotGiam.js cùng mã)
   const [ds, setDs] = useState(null);
   const [monBan, setMonBan] = useState([]);
   const [sua, setSua] = useState(null);         // đợt đang sửa (bản sao) hoặc null

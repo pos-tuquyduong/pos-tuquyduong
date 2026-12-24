@@ -5,27 +5,31 @@
 const { TEN_CACH } = require('../hoan/tinh');   // HOAN-TIEN-2: tên cách hoàn — một nguồn
 
 // Loại xin quyết. `am` = mã việc kêu ở utils/amThanh.js VIEC (tiếng theo loại — một nguồn với màn Âm thanh). Thêm loại = thêm một dòng.
+// `tien` (QUYEN-THEM-1, soát bảo mật): duyệt / làm thẳng loại này là việc tiền (phiếu mục 6 quyền tiền, mục 7 chỉ chủ quán) — CHỈ chủ quán sửa cài đặt của
+// loại (PUT /viec/cai-dat), quản lý được trao "Cài đặt giao việc" không tự mở được (vd đặt chinh_vi "Quản lý hoặc chủ quán" rồi tự chỉnh ví).
 const LOAI = {
-  in_gift: { ten: 'In lại gift card', am: 'duyet_gift', macDinh: { ai_duyet: 'ql', de_biet: 1, het_han_phut: 30, im_ngoai_gio: 0 } },
+  in_gift: { ten: 'In lại gift card', am: 'duyet_gift', tien: true, macDinh: { ai_duyet: 'ql', de_biet: 1, het_han_phut: 30, im_ngoai_gio: 0 } },
   phieu_kho: { ten: 'Phiếu kho chờ duyệt', am: 'duyet_kho', macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: null, im_ngoai_gio: 0 } },
   // CAN-DUYET-2: ba việc trước chỉ chủ quán + PIN ở quầy. Duyệt chạy ĐÚNG hàm của route cũ (duLieu.lamViec). khoaAiDuyet: máy chủ không cho đổi (CLAUDE.md §5.6).
-  chinh_vi: { ten: 'Chỉnh số dư ví bằng tay', am: 'duyet_tien', macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
-  kim_cuong: { ten: 'Cấp / thu hồi hạng chỉ cấp (Kim Cương)', am: 'duyet_tien', khoaAiDuyet: 'chu',
+  chinh_vi: { ten: 'Chỉnh số dư ví bằng tay', am: 'duyet_tien', tien: true, macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
+  kim_cuong: { ten: 'Cấp / thu hồi hạng chỉ cấp (Kim Cương)', am: 'duyet_tien', tien: true, khoaAiDuyet: 'chu',
     macDinh: { ai_duyet: 'chu', de_biet: 0, het_han_phut: 240, im_ngoai_gio: 0 } },
-  huy_gift: { ten: 'Huỷ gift card', am: 'duyet_tien', macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
+  huy_gift: { ten: 'Huỷ gift card', am: 'duyet_tien', tien: true, macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
   // HUY-LIEN-2 B6 (chủ quán 08.12): ai tự huỷ đơn giao khách chưa tài khoản "đã hoàn tiền ngoài máy" = ai duyệt loại này (utils/giaoHang.js cachHuyDon)
-  huy_hoan_ngoai_may: { ten: 'Huỷ đơn giao khách chưa tài khoản', am: 'duyet_huy', macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 30, im_ngoai_gio: 0 } },
+  huy_hoan_ngoai_may: { ten: 'Huỷ đơn giao khách chưa tài khoản', am: 'duyet_huy', tien: true, macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 30, im_ngoai_gio: 0 } },
   // GIAO-VIEC-1: việc được giao — không ai duyệt loại này; het_han_phut = số phút NHẮC trước hạn (chủ quán chốt 15), im_ngoai_gio = im ngoài giờ mở cửa
   // LAM-LAI-1: làm lại ly vượt hạn mức dùng nội bộ — người gửi CHỌN người duyệt (pos_yeu_cau.nguoi_duyet_chon); duyệt = kho/lamLai.thucHien
   lam_lai: { ten: 'Làm lại ly (vượt hạn mức nội bộ)', am: 'duyet_kho', macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 30, im_ngoai_gio: 0 } },
   // HOAN-TIEN-2 (chủ quán duyệt Q2 17.12): hoàn tiền mặt / CK / vào tài khoản — người gửi CHỌN người duyệt; duyệt = hoan/duLieu.thucHien
-  hoan_tien: { ten: 'Hoàn tiền', am: 'duyet_tien', macDinh: { ai_duyet: 'ql', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
-  // TANG-TAY-1 (chủ quán 13.12): tặng điểm / voucher tay — chỉ chủ quán DUYỆT (khoá). `quyen` = ô "Ai được làm gì": quản lý có ô làm thẳng bằng mật khẩu
-  tang_tay: { ten: 'Tặng điểm / voucher tay', am: 'duyet_tien', quyen: 'tang_tay', khoaAiDuyet: 'chu',
+  hoan_tien: { ten: 'Hoàn tiền', am: 'duyet_tien', tien: true, macDinh: { ai_duyet: 'ql', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
+  // TANG-TAY-1 (chủ quán 13.12): tặng điểm / voucher tay — chỉ chủ quán DUYỆT (khoá). `quyen` = ô "Ai được làm gì": quản lý có ô làm thẳng bằng PIN duyệt
+  tang_tay: { ten: 'Tặng điểm / voucher tay', am: 'duyet_tien', tien: true, quyen: 'tang_tay', khoaAiDuyet: 'chu',
     macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
   giao_viec: { ten: 'Việc được giao', am: 'viec_moi', khongDuyet: true, macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 15, im_ngoai_gio: 1 } },
 };
 const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift', 'tang_tay'];   // loại có nút làm thẳng / xin qua POST /viec/yeu-cau { loai } (tang_tay: chỉ cửa này)
+// QUYEN-THEM-1 luật 12 (Q11): loại mà người XIN chọn MỘT người duyệt (mặc định chủ quán) — GET /viec/nguoi-duyet, xinIn, xinViec đọc CÙNG danh sách
+const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift'];
 const AI_DUYET = ['ql', 'chu'];             // ql = Quản lý hoặc chủ quán · chu = Chỉ chủ quán
 const HET_HAN_PHUT = { min: 5, max: 240 };
 const LY_DO = { mat_phieu: 'Khách yêu cầu in lại (mất phiếu)', may_in_loi: 'Máy in lỗi, phiếu không ra', khac: 'Khác', chu_in_thang: 'Chủ quán in thẳng ở quầy' };
@@ -75,7 +79,7 @@ function kiemCaiDat(than) {
 const duocDuyet = (vaiTro, cd) => vaiTro === 'owner' || (vaiTro === 'manager' && cd?.ai_duyet === 'ql');
 
 /** CAN-DUYET-2 — MỘT vị từ cho nút cũ, cổng xin và nhịp hỏi: 'pin' (chủ quán làm thẳng bằng PIN) · 'mat_khau' (quản lý khi loại cài "Quản lý hoặc
- *  chủ quán": làm ngay bằng mật khẩu đăng nhập — xin + duyệt một giao dịch) · 'xin' (gửi vào Cần duyệt).
+ *  chủ quán": làm ngay bằng PIN duyệt của mình (QUYEN-THEM-1; nhãn 'mat_khau' giữ tên cũ) — xin + duyệt một giao dịch) · 'xin' (gửi vào Cần duyệt).
  *  TANG-TAY-1: `coQuyenLam` (loại có `quyen` — duLieu.cachLamLoai đọc ô "Ai được làm gì") thay vế "Quản lý hoặc chủ quán"; nhân viên luôn xin (Q2). */
 const cachLam = (vaiTro, cd, coQuyenLam) => (vaiTro === 'owner' ? 'pin'
   : vaiTro === 'manager' && (coQuyenLam ?? cd?.ai_duyet === 'ql') ? 'mat_khau' : 'xin');
@@ -202,5 +206,5 @@ function kiemGiao(b, luc, dong) {
     can_anh: b.can_anh ? 1 : 0, can_kiem: b.can_kiem ? 1 : 0, ...han, lap: lap !== 'khong', thu_lap: thuLap };
 }
 
-module.exports = { LOAI, LOAI_LAM, cachLam, tien, moTa, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, conPhut, imLang,
+module.exports = { LOAI, LOAI_LAM, LOAI_CHON, cachLam, tien, moTa, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, conPhut, imLang,
   AI_XEM, GIAO_NHOM, GIU_ANH_NGAY, GIU_DONG_THANG, laNguoiLam, xemDuoc, quaHan, trangThaiNhac, mocDon, tinhHan, kiemGiao, TANG_TAY, KHOA_TRAN_TANG, tranHopLe, kiemTang };

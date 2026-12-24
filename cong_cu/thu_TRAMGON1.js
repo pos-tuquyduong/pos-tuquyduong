@@ -482,6 +482,12 @@ async function phanManHinh() {
   try { pw = nm('playwright'); } catch { /* không có */ }
   const exe = fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined;
   let br = null;
+  // QUYEN-THEM-1 (chủ quán duyệt 23.12): khối cài trạm in mở theo quyền thêm qt_may_in (cùng mã cổng máy chủ in.js), quản lý được trao gõ PIN duyệt của mình
+  {
+    const tram = fs.readFileSync(path.join(CS, 'pages', 'TramIn', 'index.jsx'), 'utf8');
+    k('Q1 TramIn: chuQuan = hasPermission(\'qt_may_in\'); ô PIN của CaiTram đổi tên theo vai (PIN chủ quán / PIN duyệt của bạn)',
+      /const chuQuan = hasPermission\('qt_may_in'\);/.test(tram) && /tenPin=\{user\?\.role === 'owner' \? 'PIN chủ quán' : 'PIN duyệt của bạn'\}/.test(tram));
+  }
   try { br = pw ? await pw.chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--no-sandbox'] }) : null; } catch { /* không mở được */ }
   if (!br) { chuaKiem++; console.log('  ⚠ CHƯA KIỂM [D]: không có Chromium — chủ quán thử tay C2'); return; }
   try {
@@ -493,7 +499,8 @@ createRoot(d).render(h(MemoryRouter, { initialEntries: ['/tram-in'] }, h(TramIn)
       'utils/api': `export * from ${apiThat};
 export const inTramApi = { ds: async () => window.__ds, inLai: async (id) => { window.__goi.push(['inLai', id]); return {}; }, thu: async (l) => { window.__goi.push(['thu', l]); return {}; },
   tamDungApp: async () => ({}), tram: async () => ({ data: { che_do: 2, ip: {}, mac: {} } }), inTay: async () => ({ so_lenh: 0 }) };`,
-      'contexts/AuthContext': 'export const useAuth = () => ({ user: { role: "staff" } });',
+      // QUYEN-THEM-1: màn Trạm in hỏi quyền qt_may_in qua hasPermission (chủ quán hoặc quản lý được trao) — nhân viên: không có
+      'contexts/AuthContext': 'export const useAuth = () => ({ user: { role: "staff" }, hasPermission: () => false });',
     });
     soId = 7000;
     const lenh = [];

@@ -392,10 +392,13 @@ async function main() {
   // ════════ B3 / B4 — "Ai được làm gì" ════════
   muc('B3 / B4 · Ai được làm gì');
   await quyen('manager', 'manage_permissions', 1);
-  const gq = await goi('ql', 'GET', '/users/permissions');
+  // QUYEN-THEM-1 luật 4 (chủ quán duyệt 23.12): "Ai được làm gì" chỉ chủ quán — quản lý kể cả có ô manage_permissions bật tay → 403; đọc bảng bằng chủ quán
+  const gqQl = await goi('ql', 'GET', '/users/permissions');
+  const gq = await goi('chu', 'GET', '/users/permissions');
   const ap = gq.all_permissions || [];
   const tim = (key) => ap.find((p) => p.key === key) || {};
-  k('S21a GET quyền (quản lý có manage_permissions → 200, K5): 3 quyền nhóm "Kho" đúng nhãn', gq.status === 200
+  k('S21a GET quyền: quản lý (kể cả ô manage_permissions bật tay) → 403 CHI_CHU_QUAN; chủ quán → 200, 3 quyền nhóm "Kho" đúng nhãn',
+    gqQl.status === 403 && gqQl.code === 'CHI_CHU_QUAN' && gq.status === 200
     && tim('kho_sua_nguyen_lieu').label === 'Sửa thông tin nguyên liệu & nhà cung cấp' && tim('kho_chinh_tay').label === 'Chỉnh tồn tay'
     && tim('kho_xuat_khong_duyet').label === 'Xuất kho không cần duyệt' && BA.every((x) => tim(x).nhom === 'Kho'), js(ap.filter((p) => p.nhom === 'Kho')));
   // V1d (vòng soát 2: khoá HÀNH VI, không dò chuỗi): với mỗi vai × quyền kho, "—" (khong_cho) ⇔ có dòng allowed = 1 mà máy chủ vẫn chặn; "luôn" (luon) ⇔

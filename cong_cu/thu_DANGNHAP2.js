@@ -288,8 +288,9 @@ async function main() {
   {
     const r = await dung('10.8.0.1', 'admin', 'admin123');
     const g = jwt.verify(r.j.token || '', process.env.JWT_SECRET);
-    ca('H1 trả { success, token, user{id,username,display_name,role}, permissions }',
-      r.status === 200 && r.j.success === true && Object.keys(r.j.user || {}).sort().join() === 'display_name,id,role,username' && typeof r.j.permissions === 'object', r.j);
+    // QUYEN-THEM-1 (LUAT §6.7): user thêm quyen_them — quyền thêm của chính người đăng nhập (dòng nhỏ "Bạn được trao thêm quyền")
+    ca('H1 trả { success, token, user{id,username,display_name,role,quyen_them}, permissions }',
+      r.status === 200 && r.j.success === true && Object.keys(r.j.user || {}).sort().join() === 'display_name,id,quyen_them,role,username' && typeof r.j.permissions === 'object', r.j);
     ca('H2 vé hạn 30 ngày (khi không đặt JWT_EXPIRES_IN), mang userId + role', g.exp - g.iat === 30 * 86400 && g.role === 'owner' && g.userId === r.j.user.id, g);
     const u = await db.queryOne("SELECT last_login FROM pos_users WHERE username = 'admin'");
     ca('H3 last_login được ghi', !!u.last_login, u);

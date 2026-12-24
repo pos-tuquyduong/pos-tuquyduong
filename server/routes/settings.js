@@ -42,6 +42,7 @@ const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1/2: các ô
 const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: nhật ký Cài đặt — cùng giao dịch với lệnh ghi
 const { docMonGia } = require('../utils/flashState');   // GIOVANG-1: mức Giờ vàng từng món — cùng hàm với đường đọc (chat = true)
 const { KHOA_BAT_LAI: KHOA_TB_BAT_LAI } = require('../thong_bao/hangSo');   // THONG-BAO-KM-1: mốc bật lại công tắc thông báo — máy chủ ghi
+const { duocLam } = require('../utils/quyenThem');   // QUYEN-THEM-1: khoá "chỉ chủ quán" mở cho quản lý được trao đúng mã (kho_*, đồng ý chính sách: vẫn chỉ chủ quán)
 const { kiemCaiDatKm } = require('../thong_bao/tinh');   // THONG-BAO-KM-1: trần tin / giờ yên lặng — MỘT vị từ cho lúc lưu và lúc đọc
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
@@ -187,7 +188,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
       return res.status(403).json({ success: false, error: 'Hộ kinh doanh và khung giờ sửa ở Cài đặt › Thông tin quán (cần PIN chủ quán)', code: 'KHOA_RIENG' });
     }
     const khoaTbkm = Object.keys(settings).filter((key) => key.startsWith('tbkm_'));
-    if (khoaTbkm.length && req.user.role !== 'owner') {
+    if (khoaTbkm.length && !duocLam(req.user, 'qt_thong_bao')) {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt thông báo ưu đãi', code: 'CHI_CHU_QUAN' });
     }
     if (khoaTbkm.some((key) => !kiemCaiDatKm(key, settings[key]))) {
@@ -195,7 +196,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     }
     // TANG-TAY-1 (chủ quán Q1 18.12): trần điểm mỗi lần tặng tay — CHỈ chủ quán, số nguyên 1…TANG_TAY.TRAN (CÙNG vị từ với chỗ đọc trần)
     const khoaTang = Object.keys(settings).filter((key) => key.startsWith('tang_tay_'));
-    if (khoaTang.length && req.user.role !== 'owner') {
+    if (khoaTang.length && !duocLam(req.user, 'qt_qua')) {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi trần tặng điểm', code: 'CHI_CHU_QUAN' });
     }
     if (khoaTang.some((key) => key !== KHOA_TRAN_TANG || !tranHopLe(settings[key]))) {
@@ -218,30 +219,30 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt kho', code: 'CHI_CHU_QUAN' });
     }
     // XOA-TK-1 (chủ quán Q4 01.12): công tắc "Cho khách tự xoá tài khoản trên App" chỉ chủ quán đổi.
-    if (KHOA_XOA_TK in settings && req.user.role !== 'owner') {
+    if (KHOA_XOA_TK in settings && !duocLam(req.user, 'qt_xoa_tk_khach')) {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi công tắc xoá tài khoản', code: 'CHI_CHU_QUAN' });
     }
 
     // BAN-THU-1: công tắc "Bán không kiểm kho" chỉ chủ quán đổi (khoá không mở đầu kho_ nên cần cổng riêng).
-    if (KHOA_BAN_KHONG_KIEM in settings && req.user.role !== 'owner') {
+    if (KHOA_BAN_KHONG_KIEM in settings && !duocLam(req.user, 'qt_ban_khong_kiem')) {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt bán không kiểm kho', code: 'CHI_CHU_QUAN' });
     }
     // HO-SO-2: công tắc "Hiện thông tin xuất hoá đơn" chỉ chủ quán đổi (chủ quán 03.12).
-    if (KHOA_HOA_DON_HIEN in settings && req.user.role !== 'owner') {
+    if (KHOA_HOA_DON_HIEN in settings && !duocLam(req.user, 'qt_hoa_don')) {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thông tin xuất hoá đơn', code: 'CHI_CHU_QUAN' });
     }
     // DOI-QUA-TAT-1: công tắc "Cho khách đổi điểm lấy quà (quầy và App)" chỉ chủ quán đổi (chủ quán 12.12).
-    if (KHOA_DOI_QUA in settings && req.user.role !== 'owner') {
+    if (KHOA_DOI_QUA in settings && !duocLam(req.user, 'qt_ban_khong_kiem')) {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt đổi điểm lấy quà', code: 'CHI_CHU_QUAN' });
     }
     // WALLET-1: công tắc "Thẻ hội viên trong Ví Apple" chỉ chủ quán đổi (chủ quán đồng ý 06.12, chat bàn 47).
-    if (KHOA_THE_VI in settings && req.user.role !== 'owner') {
+    if (KHOA_THE_VI in settings && !duocLam(req.user, 'qt_ban_khong_kiem')) {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thẻ Ví Apple', code: 'CHI_CHU_QUAN' });
     }
 
     // NHU-CAU-1 (A5): số ngày nhãn "Mới" trên App — ô nằm ở khối Nhãn món (Cài đặt quán), CHỈ chủ quán; số nguyên 0–365 (0 = tắt). Từ chối TRƯỚC khi ghi gì.
     if (KHOA_SO_NGAY in settings) {
-      if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi nhãn "Mới" của App', code: 'CHI_CHU_QUAN' });
+      if (!duocLam(req.user, 'qt_hoa_don')) return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi nhãn "Mới" của App', code: 'CHI_CHU_QUAN' });
       if (chuanSoNgay(settings[KHOA_SO_NGAY]) === null) {
         return res.status(400).json({ success: false, error: 'Số ngày nhãn "Mới" là số nguyên từ 0 đến 365 (0 = tắt)', code: 'CAI_DAT_KHONG_HOP_LE' });
       }
@@ -255,14 +256,14 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     }
 
     // DANH-GIA-1: khoá danh_gia_* (link Google, công tắc mời) chỉ chủ quán đổi.
-    if (Object.keys(settings).some((key) => key.startsWith('danh_gia_')) && req.user.role !== 'owner') {
+    if (Object.keys(settings).some((key) => key.startsWith('danh_gia_')) && !duocLam(req.user, 'qt_hoa_don')) {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt đánh giá Google', code: 'CHI_CHU_QUAN' });
     }
 
     // VI-QUA-1 (A1): quà chào mừng — CHỈ chủ quán đổi; số tiền / số ngày là số nguyên ≥ 1 hoặc rỗng; trạng thái SAU khi lưu (gửi kèm hoặc đã lưu)
     // mà đang bật thì phải đủ hai số (mặc định trống + tắt, chủ quán 03.12 4c). Từ chối TRƯỚC khi ghi gì.
     if (Object.keys(settings).some((key) => key.startsWith('qua_chao_mung_'))) {
-      if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi quà chào mừng', code: 'CHI_CHU_QUAN' });
+      if (!duocLam(req.user, 'qt_qua')) return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi quà chào mừng', code: 'CHI_CHU_QUAN' });
       const sau = async (k) => (k in settings ? settings[k] : (await queryOne('SELECT value FROM pos_settings WHERE key = ?', [k]))?.value);
       const sai = [KHOA_QUA.soTien, KHOA_QUA.soNgay].some((k) => k in settings && String(settings[k] ?? '').trim() !== '' && soDuong(settings[k]) === null)
         || (KHOA_QUA.bat in settings && !['0', '1'].includes(String(settings[KHOA_QUA.bat])))
@@ -274,7 +275,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
 
     // GIOI-THIEU-1 (A1): giới thiệu bạn bè — CHỈ chủ quán đổi (chat bàn 46 Q3); bật cần hai mẫu đang bật, trần 1–999. Từ chối TRƯỚC khi ghi gì.
     if (Object.keys(settings).some((key) => key.startsWith('gioi_thieu_'))) {
-      if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt giới thiệu bạn bè', code: 'CHI_CHU_QUAN' });
+      if (!duocLam(req.user, 'qt_qua')) return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt giới thiệu bạn bè', code: 'CHI_CHU_QUAN' });
       const loiGT = await gioiThieu.kiemCaiDat(settings);
       if (loiGT) return res.status(400).json({ success: false, error: loiGT, code: 'CAI_DAT_KHONG_HOP_LE' });
     }

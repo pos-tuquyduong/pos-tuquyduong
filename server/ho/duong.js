@@ -14,6 +14,7 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { loiGhi } = require('../routes/wallets');
 const { getNow } = require('../utils/helpers');
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
+const { chiChuHoac, xacNhanPin } = require('../utils/quyenThem');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_ho_kenh (PIN duyệt của mình)
 const { KHOA_QUAN, kiemCaiDat } = require('../utils/thongTinQuan');
 const nk = require('../utils/nhatKyCaiDat');
 const { kiemLich, hoTheoGio, hanDoiTay, doiTayConHan } = require('./tinh');
@@ -22,8 +23,7 @@ const duLieu = require('./duLieu');
 const router = express.Router();
 const MAN = 'Thông tin quán › Hộ kinh doanh';
 const loi = (res, status, code, error) => res.status(status).json({ error, code });
-const chiChuQuan = (req, res, next) => (req.user.role === 'owner' ? next()
-  : res.status(403).json({ error: 'Chỉ chủ quán thêm / sửa hộ kinh doanh và khung giờ', code: 'CHI_CHU_QUAN' }));
+const chiChuQuan = chiChuHoac('qt_ho_kenh', 'Chỉ chủ quán thêm / sửa hộ kinh doanh và khung giờ');
 const nkHo = (id) => ({ cua: 'ho_kd', man: MAN, chup: (tx, kq) => ((id ?? kq?.id) == null ? {}
   : nk.chupDong(tx, `SELECT 'ho:' || id AS _id, ten_ho_kd AS _ten, ${duLieu.TRUONG_HO.join(', ')}, dang_dung FROM pos_ho_kd WHERE id = ?`,
     [Number(id ?? kq.id)])) });
@@ -31,16 +31,17 @@ const nkKhoa = (khoa) => ({ cua: 'ho_kd', man: MAN, chup: (tx) => nk.chupKhoa(tx
 const ghiKhoa = (tx, key, value) => tx.run(`INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)
   ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, [key, value, getNow()]);
 
-/** PIN chủ quán — gọi SAU phần kiểm dữ liệu. Thiếu PIN → 403 CAN_PIN_CHU_QUAN (không gọi kiemPinChuQuan: PIN rỗng ở đó ăn một lượt thử). */
-async function quaPin(req, res) {
+/** PIN chủ quán — gọi SAU phần kiểm dữ liệu. Thiếu PIN → 403 CAN_PIN_CHU_QUAN (không gọi kiemPinChuQuan: PIN rỗng ở đó ăn một lượt thử).
+ *  `duocTrao` = cửa sau chiChuQuan: quản lý được trao gõ PIN DUYỆT của mình (Q3). "Đổi hộ ngay" (manage_settings) vẫn PIN chủ quán. */
+async function quaPin(req, res, duocTrao = false) {
   const pin = req.body?.pin;
   if (pin === undefined || pin === null || String(pin).trim() === '') {
     loi(res, 403, 'CAN_PIN_CHU_QUAN', 'Cần PIN chủ quán');
     return false;
   }
-  const kq = await kiemPinChuQuan(pin);
-  if (!kq.loi) return true;
-  loi(res, kq.loi[0], kq.loi[1], kq.loi[2]);
+  const sai = duocTrao ? await xacNhanPin(req.user, pin) : (await kiemPinChuQuan(pin)).loi;
+  if (!sai) return true;
+  loi(res, sai[0], sai[1], sai[2]);
   return false;
 }
 
@@ -89,7 +90,7 @@ router.post('/', authenticate, chiChuQuan, async (req, res) => {
   try {
     const k = kiemO(req.body || {}, true);
     if (k.loi) return loi(res, 400, k.loi.code, k.loi.error);
-    if (!(await quaPin(req, res))) return undefined;
+    if (!(await quaPin(req, res, true))) return undefined;
     const o = { ...Object.fromEntries(duLieu.TRUONG_HO.map((t) => [t, ''])), ...k.sach };
     const kq = await nk.ghi(req, nkHo(), async (tx) => {
       const id = Number((await tx.queryOne('SELECT COALESCE(MAX(id), 1) + 1 AS id FROM pos_ho_kd')).id);
@@ -109,7 +110,7 @@ router.put('/lich', authenticate, chiChuQuan, async (req, res) => {
     const b = req.body || {};
     const k = await kiemLuuLich(csdl, b);
     if (k.loi) return loi(res, 400, k.loi.code, k.loi.error);
-    if (!(await quaPin(req, res))) return undefined;
+    if (!(await quaPin(req, res, true))) return undefined;
     const kq = await nk.ghi(req, nkKhoa([duLieu.KHOA_LICH, duLieu.KHOA_MAC_DINH]), async (tx) => {
       const lai = await kiemLuuLich(tx, b);   // hộ vừa bị tắt giữa lúc kiểm và lúc ghi
       if (lai.loi) return lai;
@@ -137,7 +138,7 @@ router.put('/:id', authenticate, chiChuQuan, async (req, res) => {
     const bat = b.dang_dung === true || b.dang_dung === 1;
     const dangDung = tat && await hoDangDuocDung(csdl, id);
     if (dangDung) return loi(res, 400, 'HO_DANG_DUNG', dangDung);
-    if (!(await quaPin(req, res))) return undefined;
+    if (!(await quaPin(req, res, true))) return undefined;
     const kq = await nk.ghi(req, nkHo(id), async (tx) => {
       const lai = tat && await hoDangDuocDung(tx, id);
       if (lai) return { loi: { code: 'HO_DANG_DUNG', error: lai } };
