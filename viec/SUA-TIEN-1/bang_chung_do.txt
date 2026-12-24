@@ -91,10 +91,10 @@ GỐC b8127678 · thu_LOINHO1.js: thoát 1
 TỔNG: 19 đạt · 9 hỏng · 28 ca
 GỐC b8127678 · thu_KHCO2.js: thoát 1
 
-SỐ CA thu_SUATIEN1.js: 58
-SỐ CA thu_GIOVANG1.js: 67
-SỐ CA thu_TANGTAY1.js: 57
-SỐ CA thu_DIEMHESO2.js: 43
-SỐ CA thu_DIEMHESO3.js: 93
-SỐ CA thu_LOINHO1.js: 46
-SỐ CA thu_KHCO2.js: 28
+SỐ CA cong_cu/thu_SUATIEN1.js: 58
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+SỐ CA cong_cu/thu_LOINHO1.js: 46
+SỐ CA cong_cu/thu_KHCO2.js: 28
