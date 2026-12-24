@@ -234,6 +234,7 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY, bao
     if (!chiem || chiem.changes !== 1) { await tx.rollback(); return { loi: 'MA_HET_HAN' }; }
     // OTP-QUAY-2: một mã đã dùng → mọi mã khác còn sống của SĐT này hết hạn ngay. Không ai mất gì (chỉ mã MỚI NHẤT dùng được), nhưng mã cũ hơn không
     // còn "sống lại" thành cửa sau vào tài khoản vừa có (mã cấp lúc số còn mới, không PIN — soát vòng 2).
+    // Cố ý `id <> ?` (không `id < ?`): mã MỚI HƠN chèn chen giữa cũng chết — `id < ?` mở lại đúng cửa sau đó (soát vòng 3).
     await tx.run('UPDATE pos_kh_ma_dang_nhap SET het_han = ? WHERE sdt = ? AND id <> ? AND dung_luc IS NULL AND het_han > ?', [now, sdt, dong.id, now]);
     let laMoi = false;   // khách cũ / trùng (quầy vừa tạo cùng SĐT) → dang_nhap
     if (!khach) {   // KHACH-APP-1 (C): cùng hàm tạo với quầy; trùng (quầy vừa tạo cùng SĐT) → đăng nhập vào khách đó
