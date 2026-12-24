@@ -122,6 +122,10 @@ async function main() {
   const b8 = [kh(MON_BAN[0], false), kh(undefined, false), kh(MON_BAN[0], true), kh(MON_BAN[5], true), kh(MON_BAN[2], true), kh(MON_BAN[4], true), kh(MON_BAN[3], true), kh(undefined, true)];
   k('B8 goiYKhongHien (dòng cảnh báo ở Cài đặt): menu chưa tải → không báo; món hiện được → không; tắt bán · nhóm ẩn · topping không bán riêng · mất khỏi thực đơn → báo',
     J(b8) === J([false, false, false, false, true, true, true, true]), J(b8));
+  const tg = g('tenGoiY');
+  const b9 = [tg(MON_BAN[0], 'tra_1', false), tg(MON_BAN[0], 'tra_1', true), tg(undefined, 'tra_9', false), tg(undefined, 'tra_9', true)];
+  k('B9 tenGoiY (tên dòng gợi ý đã lưu) — CÙNG điều kiện "menu đã tải" với B8: có món → tên; chưa tải / tải lỗi → mã món (KHÔNG "không còn" oan); đã tải mà mất → "Món không còn trong thực đơn"',
+    J(b9) === J(['Trà Dưỡng Nhan', 'Trà Dưỡng Nhan', 'tra_9', 'Món không còn trong thực đơn']), J(b9));
 
   // ═════════════ [C] Máy chủ thật ═════════════
   imLang();
@@ -399,7 +403,11 @@ async function main() {
     && (await docCD('man_khach_qr_cam_on')) === '0', mt(p2));
   await datCaiDat('store_name', 'Quán Thử Màn Khách');
   const n6 = await nd(q1);
-  k('C24b /noi-dung: ten_quan = tên quán ở Cài đặt (store_name — cùng khoá tờ bill), không viết cứng', n6.ten_quan === 'Quán Thử Màn Khách', J(n6.ten_quan));
+  await datCaiDat('store_name', '');
+  const n6t = await nd(q1);
+  await datCaiDat('store_name', 'Quán Thử Màn Khách');
+  k('C24b /noi-dung: ten_quan = "Tên quán" ở Cài đặt (store_name), không viết cứng; tên quán trống → ten_quan rỗng (không chữ dự phòng)', n6.ten_quan === 'Quán Thử Màn Khách'
+    && n6t.ten_quan === '', J([n6.ten_quan, n6t.ten_quan]));
   k('C24 /noi-dung: goi_y = món thật (tên · giá 42.750 · anh), mã lạ bỏ; tiêu đề · thông điệp như Cài đặt', J((n6.goi_y || []).map((x) => [x.gia, 'anh' in x])) === J([[42750, true]])
     && n6.tieu_de_goi_y === 'x'.repeat(80) && n6.thong_diep === 'y'.repeat(200), J([n6.goi_y, n6.tieu_de_goi_y?.length, n6.thong_diep?.length]));
   await db.run('UPDATE pos_products SET price = 0 WHERE id = ?', [sp.id]);
@@ -431,10 +439,11 @@ async function main() {
   const h1q = tryVe(veCv, { cv: CV, nd: { ...ND, ten_quan: 'Quán Thử Màn Khách' }, onCham: () => {} });
   const h1k = tryVe(veCv, { cv: CV, nd: { goi_y: [] }, onCham: () => {} });
   k('D1c đầu màn giỏ: tên quán lấy từ nội dung máy chủ (nd.ten_quan) — KHÔNG chữ "Tứ Quý Đường" viết cứng; chưa cài tên + chưa chào → không đầu màn rỗng',
-    /class="mk-dau-ten">Quán Thử Màn Khách</.test(h1q) && !/Tứ Quý Đường/.test(h1q) && !/Tứ Quý Đường/.test(h1k) && !/mk-dau/.test(h1k), h1q.slice(0, 300));
+    /class="mk-dau-ten">Quán Thử Màn Khách</.test(h1q) && !/Tứ Quý Đường/.test(h1q) && !/Tứ Quý Đường/.test(h1k) && !/mk-dau/.test(h1k)
+    && !/Tứ Quý Đường|mk-dau-ten/.test(h1), h1q.slice(0, 300));   // h1: CÓ chào khách, KHÔNG ten_quan → không tên quán dự phòng (nhánh vẽ thứ ba)
   const kem = (h1.match(/class="mk-kem"[^]*?<\/section>/) || [''])[0];
   k('D2 khối gợi ý: tiêu đề + 2 món (ảnh có → <img>, không ảnh → chữ cái đầu) + giá; KHÔNG nút', /Ăn kèm cho ngon\?/.test(kem) && /Bánh hạt sen/.test(kem) && kem.includes('25.000đ')
-    && /<img[^>]*src="\/anh\/sen\.jpg"/.test(kem) && /Chè dưỡng nhan/.test(kem) && !/<button/.test(kem), kem.slice(0, 400) || h1.slice(0, 300));
+    && /<img[^>]*src="\/anh\/sen\.jpg"/.test(kem) && /class="mk-kem-anh">C</.test(kem) && /Chè dưỡng nhan/.test(kem) && !/<button/.test(kem), kem.slice(0, 400) || h1.slice(0, 300));
   k('D3 thông điệp hiện; KHÔNG "Voucher của bạn" khi không có thẻ voucher', /Chúc bạn an lành/.test(h1) && !/Voucher của bạn/.test(h1), h1.slice(0, 300));
   const h2 = tryVe(veCv, { cv: CV, nd: { goi_y: [], tieu_de_goi_y: 'Ăn kèm cho ngon?', thong_diep: '' }, onCham: () => {} });
   k('D4 khách lẻ: không chào, không điểm; gợi ý rỗng → không khối gợi ý; thông điệp rỗng → không dòng thông điệp', !/Chào/.test(h2) && !/điểm/.test(h2) && !/mk-kem|mk-thong-diep/.test(h2)
@@ -473,8 +482,9 @@ async function main() {
   const khoiDinh = cdSrc.match(/\{([^{}]*)&& \(\s*(?:\/\*[^]*?\*\/\s*)?<div style=\{\{ position: 'sticky'/);
   k('D13b một nút Lưu ở đáy: khối Lưu dính CHỈ vẽ khi KHÔNG có thay đổi (điều kiện đúng "!coDoi"); có thay đổi → ThanhLuu (dính đáy) thay chỗ',
     !!khoiDinh && khoiDinh[1].trim() === '!coDoi' && /<ThanhLuu id="man-khach" coDoi=\{coDoi\}/.test(cdSrc), khoiDinh ? khoiDinh[0].slice(0, 120) : 'không thấy khối Lưu dính có điều kiện');
-  k('D13c dòng gợi ý đã lưu: cảnh báo "đang không hiện trên màn khách" vẽ theo ĐÚNG vị từ goiYKhongHien (B8) với menu đã tải (phép tĩnh — vẽ tĩnh không tải menu)',
-    /\{goiYKhongHien\(theoMa\.get\(ma\), mon\.length > 0\) && <span[^>]*> — đang không hiện trên màn khách/.test(cdSrc), (cdSrc.match(/\{[^{}]*&& <span[^>]*> — đang không hiện[^<]*/) || ['không thấy dòng cảnh báo'])[0].slice(0, 160));
+  k('D13c dòng gợi ý đã lưu: cảnh báo "đang không hiện trên màn khách" (B8) và TÊN dòng (tenGoiY — B9) theo CÙNG điều kiện menu đã tải (phép tĩnh — vẽ tĩnh không tải menu)',
+    /\{goiYKhongHien\(theoMa\.get\(ma\), mon\.length > 0\) && <span[^>]*> — đang không hiện trên màn khách/.test(cdSrc)
+    && /\{tenGoiY\(theoMa\.get\(ma\), ma, mon\.length > 0\)\}/.test(cdSrc) && !/Món không còn trong thực đơn/.test(cdSrc),(cdSrc.match(/\{[^{}]*&& <span[^>]*> — đang không hiện[^<]*/) || ['không thấy dòng cảnh báo'])[0].slice(0, 160));
   const css = (() => { try { return fs.readFileSync(path.join(SRC, 'pages', 'ManKhach', 'manKhach.css'), 'utf8'); } catch { return ''; } })();
   k('D14 nền kiểu App KH (mận / hồng / kem, Georgia, vân giấy + mây vàng) và tôn trọng prefers-reduced-motion (tắt animation)', /#7A2647/i.test(css) && /#FFF6F3/i.test(css)
     && /Georgia/.test(css) && /prefers-reduced-motion:\s*reduce[^}]*\{[^}]*animation:\s*none/.test(css), '');
