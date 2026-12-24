@@ -113,7 +113,8 @@ async function main() {
   };
   const moTa = (r) => `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`;
   const la = (r, status, code) => r.status === status && (code === undefined || r.j.code === code);
-  const capMa = async (sdt) => String((await goi('POST', '/pos/kh/cap-ma', { sdt }, { tk: nv.tk })).j.ma);
+  // OTP-QUAY-2: nhân viên không cấp mã cho số đã có tài khoản (+ trần 30 / ngày) → mã thử lấy qua bước ghi của chủ quán (không kiểm); luật mới khoá ở ca M0
+  const capMa = async (sdt) => String((await require(path.join(GOC, 'server', 'utils', 'maKhach.js')).capMaQuay(sdt, 'chu_thu', '127.0.0.1')).ma);
   const xacMinh = (than) => goi('POST', '/kh/dang-nhap/xac-minh', than);
   const khach = (sdt) => db.queryOne('SELECT * FROM pos_customers WHERE phone = ?', [sdt]);
   const luc = async (giay) => (await db.queryOne("SELECT strftime('%Y-%m-%dT%H:%M:%S', ?, ?) AS t", [getNow(), `${giay} seconds`])).t;
@@ -552,6 +553,18 @@ async function main() {
     const dong = kj.split('\n').filter((l) => l.includes('<XoaMatKhauApp'));
     k("G5 Customers.jsx vẽ nút đúng MỘT chỗ, chỉ khi hasPermission('xoa_pin_khach')", dong.length === 1 && dong[0].includes("hasPermission('xoa_pin_khach') &&"), dong.join(' | ') || 'không thấy');
     delete globalThis.window;
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[M0] OTP-QUAY-2: khách đã đặt mật khẩu App → nhân viên KHÔNG cấp mã đăng nhập lại (mã quầy mở được đổi mật khẩu không cần mật khẩu cũ)');
+  await chay('M0', async () => {
+    const z = await dangKy();
+    const dat = await datMK(z.tk, 'MatKhau#2468');
+    const truoc = Number((await db.queryOne("SELECT COUNT(*) AS n FROM pos_kh_ma_dang_nhap WHERE sdt = ? AND nguon = 'quay'", [z.sdt])).n);
+    const r = await goi('POST', '/pos/kh/cap-ma', { sdt: z.sdt }, { tk: nv.tk });
+    const sau = Number((await db.queryOne("SELECT COUNT(*) AS n FROM pos_kh_ma_dang_nhap WHERE sdt = ? AND nguon = 'quay'", [z.sdt])).n);
+    k('M0 nhân viên cấp mã cho khách đã có mật khẩu App → 403 SO_DA_CO_TAI_KHOAN, không có mã, không thêm mã quầy dùng được',
+      la(dat, 200) && la(r, 403, 'SO_DA_CO_TAI_KHOAN') && r.j.ma === undefined && sau === truoc, `${moTa(dat)} · ${moTa(r)} · mã quầy ${truoc}→${sau}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
