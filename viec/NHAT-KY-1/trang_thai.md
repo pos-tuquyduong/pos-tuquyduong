@@ -287,3 +287,55 @@ SOÁT BẢO MẬT: ĐẠT
 - Tốc độ trên Turso thật (13 câu song song / lần mở trang; `pos_kh_ma_dang_nhap`, `pos_yeu_cau` không có chỉ mục theo cột giờ) — chỉ đo trên kho tạm (5–8 ms).
 - Không đọc được nhánh song song (`git ls-remote` / `gh` bị chặn) → chưa đối chiếu số bước `108` với OTP-QUAY-2 / KHOA-KH-1 / QUYEN-THEM-2; chủ quán dặn chat đổi khi gộp.
 - Màn trên điện thoại thật: chỉ chụp Chromium 390 / 1024 px.
+
+## Kiểm cuối (LUAT §6.3)
+- `npm test -- --day-du` (HEAD 0426a5cf — sau đó chỉ đổi trang_thai / bằng chứng): **PASS 257 · FAIL 0 · CẢNH BÁO 3**; "dist đã commit KHỚP với src hiện tại" ✓.
+  Ba cảnh báo đều ở file việc này không đụng (`git diff 648c1e76 HEAD` rỗng cho các file đó): `packages.js:201` GET có lệnh ghi; 6 chú thích trỏ số dòng cứng
+  (server/kho/tinh.js, thu_P20, thu_P26c ×3, thu_THONGBAOKM2); `thu_gia_lap.js` chạy 100.5 s > 80 % hạn 120 s — **báo chủ quán, không nới hạn** (đăng nhập giờ là
+  một giao dịch BEGIN/UPDATE/INSERT/COMMIT — có thể góp vài phần trăm; chưa đo riêng trên gốc).
+  Dòng gợi ý "HẠ NGUONG_ROUTE_GHI_KHONG_LOIGHI xuống 39" (đếm 39 < 47) — không hạ trong việc này (bánh cóc của việc khác; chat hạ khi gộp nếu muốn).
+- `node tu_chay/cong.js chay . 335b6f5^ HEAD viec/NHAT-KY-1` (HEAD e48001fb): **✓ CỔNG CHẠY ĐẠT** (A13 --day-du 1118 s / trần 1800 s). Lần đầu đỏ 7 lý do A16:
+  dòng `SỐ CA` thiếu tiền tố `cong_cu/` → sửa bằng chứng, chạy lại đạt. Cảnh báo A16: `thu_GIAODIEN6.js` trên gốc in 45 ca ≠ 46 ở head — đúng: bài sinh một ca
+  cho mỗi màn trong FILE_MAN, màn mới thêm một ca; trên gốc 44 đạt · 1 hỏng (B4n) = 45 (bang_chung_do.txt).
+- `bash ban_mau_pos/chay_thu.sh`: không chạy — việc không đụng màn Bán hàng / Lịch sử đơn / In / bản mẫu (LUAT §9.5 chỉ đòi khi đụng).
+
+## Bài học
+1. **K5 · dữ liệu PHỤ thành điều kiện chặn đường chính** (soát vòng 1 lỗi 1: bảng nhật ký từ bước nâng cấp; bộ chạy dừng ở bước hỏng → mọi đăng nhập 500).
+   KHOÁ (trong Phạm vi, đã làm): ca N1–N3 + 4 đột biến. NGUYÊN TẮC đề xuất (KHUON_LOI K5, ngoài Phạm vi): "lệnh ghi phụ (nhật ký, thống kê) trên đường sống còn
+   mà bảng đến từ bước nâng cấp → ca 'bước hỏng + chưa có bảng → thao tác chính vẫn chạy' (luật quầy vẫn mở, database.js)".
+2. **K4 / K3 · lọc 'việc máy tự làm' bằng chữ tự do người cũng gõ được; rồi khoá cả cụm không khoá từng vế** (vòng 1 lỗi 2 → vòng 2 lỗi 1). KHOÁ (đã làm): S7b,
+   S7c + đột biến bỏ từng vế. NGUYÊN TẮC đề xuất (K3, cùng khuôn VI-ME-1): "bộ lọc nhiều vế → mỗi vế một ca mà dòng hợp lệ khác dòng bị lọc ở ĐÚNG MỘT vế".
+3. **K1 · ghi người trống = 'Khách (App)'** (vòng 2 nghi ngờ). BỎ — LUAT 6.6 đã nói "hiện đúng như dữ liệu"; đã sửa + ca S15.
+4. **K3 · 4 đột biến SỐNG là lỗ bài thử** (S3, D4c, T11b). BỎ — luật "đột biến có đối chứng" bắt đúng việc.
+5. **K7 · dòng SỐ CA thiếu tiền tố `cong_cu/`** (cổng A16 bắt). BỎ — cổng đã khoá.
+6. **Giao diện · màn lọc có cửa trả 400 để dữ liệu lọc cũ dưới tiêu đề mới; lượt gọi cũ đè lượt mới** (vòng 2 lỗi 4). NGUYÊN TẮC đề xuất (ngoài Phạm vi): đưa vào
+   mục giao diện CHECKLIST: "màn lọc: lỗi → xoá danh sách; giữ số lượt gọi, bỏ trả lời cũ".
+KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 (mục 1, 2 vừa KHOÁ vừa đề xuất NGUYÊN TẮC).
+Ghi chú: hook dừng phiên có lúc đòi push — đã push; không có đòi git config / amend / rebase trong phiên này.
+
+## Báo cáo 7 mục
+```
+VIỆC:        NHAT-KY-1 — Nhật ký hoạt động: ai làm gì, chỉ chủ quán xem, không trao được, chỉ đọc
+ĐÃ SỬA:      server/nhat_ky/{duong,duLieu,tinh}.js (mới) — GET /api/pos/nhat-ky-hoat-dong (authenticate + chiChuHoac): gom 13 sổ đã có + sổ mới, trang 50 dòng
+               con trỏ, lọc người / việc / ngày / ô tìm (SĐT, số đơn, tên khách, tên nhân viên), che bí mật; ghi dòng CÙNG giao dịch; nâng cấp hỏng → bỏ qua (coBang)
+             server/nang_cap/108_nhat_ky_hoat_dong.js (mới, số tạm) — bảng pos_nhat_ky_hoat_dong + chỉ mục
+             server/routes/auth.js — đăng nhập đúng ghi một dòng (Q1) · customers.js, customers-v2.js, registrations.js — 9 cửa sửa khách ghi tên ô (Q2)
+             server/utils/soDiaChi.js (tuỳ chọn sauKhi) · hoSoKhach.js (tham số csdl) — mặc định như cũ, App không đổi (Q5)
+             server/routes/backup.js — sao lưu có bảng, không khôi phục, tên chỉ chủ quán thấy (Q6) · xoaTaiKhoan.js (ẩn danh) · donThu.js · server/index.js (gắn cửa)
+             client/src/pages/QuanLy/NhatKyHoatDong.jsx (mới), menu.js, App.jsx (CanQuyen chi_chu_quan); client/dist dựng lại (index-BS2KHa7X.js)
+             cong_cu/thu_NHATKY1.js (mới, 99 ca) + kiem_tra_truoc_khi_giao.js (thêm một dòng chạy bài); 6 bài cũ thêm nút / đường / số dòng (LUAT 6.7)
+BÀI THỬ:     thu_NHATKY1.js trên gốc 648c1e76 → ĐỎ 8 đạt · 91 hỏng (8 ca xanh đều là ca "phải KHÔNG đổi"); HEAD → XANH 99/99. Ca thêm sau soát đều đỏ trên HEAD
+             trước sửa (S1b, S7b, T15, T16, N2, S15, T17, M6, M7). 6 bài cũ: bản mới đỏ trên gốc, xanh trên HEAD. Đột biến 68/68 BẮT (đối chứng 99 · 0).
+             npm test --day-du PASS 257 · FAIL 0 · CẢNH BÁO 3 (không thuộc việc này). Cổng `cong.js chay` ĐẠT. Soát 2 vòng + vòng sửa 3; soát bảo mật ĐẠT (0 lỗ hổng).
+ĐÃ RÀ K4:    grep "UPDATE pos_customers" → 19 chỗ; 9 cửa quầy móc hết, chỗ còn lại là App (Q5) / sổ riêng / tự động. soDiaChi: 3 chỗ quầy móc, 4 chỗ App không.
+             Chỗ ghi bảng mới: 8 chỗ gọi đều qua `ghi` (có coBang); chỗ đọc: docTrang, backup, xoaTaiKhoan, donThu. Đăng nhập: auth.js móc; /api/nd không (Phát hiện).
+             Vùng ảnh hưởng (LUAT §9): 13 sổ nguồn băm trước = sau (K1); màn Nhật ký Cài đặt + Khôi phục như cũ (K2, K3); thân trả lời / mã lỗi các cửa sửa khách như
+             cũ; lỗi 4xx không ghi; /api/kh không đổi cửa nào → không tăng PHIEN_BAN; tiền / điểm / ví / Đối soát không chạm (chỉ SELECT).
+CHƯA KIỂM:   nguồn S4 S6 S7 S7b S7c S8 S10 S11 + vài dòng S9 dựng bằng câu chèn đúng dạng câu ghi, không đi hết đường thật; hai người sửa cùng lúc chưa chạy song song;
+             khôi phục sao lưu thật bỏ qua bảng chỉ khoá bằng tên trong danh sách; tốc độ trên Turso thật (13 câu / lần mở màn; đăng nhập thêm một giao dịch) và
+             thu_gia_lap gần hạn 100.5 s; số bước 108 chưa đối chiếu nhánh song song (git ls-remote bị chặn); màn chỉ chụp Chromium 390 / 1024, chưa điện thoại thật.
+GIT:         (dòng dưới — git log --oneline -2 sau commit cuối)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+HEAD ĐÃ KIỂM: e48001fb
