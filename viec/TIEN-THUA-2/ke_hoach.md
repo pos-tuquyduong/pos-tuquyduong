@@ -223,3 +223,17 @@ sau khi bán → đơn cũ vẫn hạn 7. Đột biến `BV-CHI-CHU` (bỏ cổn
 vẽ "Tiền thừa X đã vào tài khoản" — **CHỈ sửa sau khi chat báo MANKHACH-3 đã gộp** (máy làm phần máy chủ + mọi phần khác trước; tới lúc đó ghi `## Câu hỏi`
 "chờ MANKHACH-3" và dừng phần ManThu). Ca **T17:** `dungCamOn` của đơn TK có `tien_thoi_vao_tk`, không bao giờ có mã.
 **Ước lượng sau duyệt:** +50 (thẻ Cài đặt) +15 (cổng PUT) +8 (ManThu) −15 (bỏ phần tròn + thối cùng đơn) → **~965 dòng**, dưới ngưỡng.
+
+### Bổ sung 24.12 12:55 — điểm cũng 7 ngày, chữ "tiền trả lại" (THẮNG mục Q2 của phieu.md và mọi mục trên khi lệch)
+Chủ quán (nguyên văn, chat POS bàn 52 chuyển): **"Q2: điểm cũng 7 ngày (thay “tiền thối” bằng “tiền trả lại”)"**. Hai ý:
+1. Đơn khách lẻ mà nhân viên bấm nút "không đủ tiền trả lại" → mã bill nhận CẢ điểm và tiền trong **N ngày** (Cài đặt, mặc định 7) — chỉ đơn bấm nút;
+   đơn thường điểm vẫn 24 giờ như cũ.
+2. Mọi chữ người dùng thấy (nút, bill, màn kết thúc, màn khách, Đối soát, thẻ Cài đặt, câu lỗi) dùng **"tiền trả lại"** thay "tiền thối". Tên cột / biến /
+   mã lỗi trong code giữ nguyên (`tien_thoi*`, `TIEN_THOI_*`).
+
+**Cách làm (đơn giản hơn bản trước — một mã một hạn):** hạn mã của đơn có `tien_thoi_het_han` = chính cột đó (cho cả điểm lẫn tiền); đơn khác = giờ in +
+`nhandiem_han_gio` như cũ. Một hàm `hetHanMaDon(don, issuedAt, hanGio)` / `conHanMaDon(...)` trong `utils/maBill.js`; cửa nhập mã, bill (ô mã + tờ dự phòng),
+màn khách cùng gọi. Bỏ thiết kế "hai phần hai hạn" trong nhapMaBill (mục Q2 cũ, "điểm 24 giờ — ly_do_diem MA_HET_HAN"): `MA_HET_HAN` khi quá hạn của mã.
+**Ca thử thay T12c:** đơn bấm nút khách lẻ có điểm — nhập mã đúng giây ngày 7 → nhận cả điểm (số tính tay) và tiền; đơn bấm nút khác nhập ở ngày 7 + 1 giây →
+`MA_HET_HAN`, ví 0. Ca **K5c:** đơn thường (không bấm nút) có điểm — 24 giờ + 1 giây → `MA_HET_HAN` (luật cũ không đổi). Đột biến `VS-DIEM-7` (hạn mã của đơn bấm
+nút quay về 24 giờ) thay `VS-DIEM-25H`. Bài thử khoá chữ "tiền trả lại" ở câu lỗi máy chủ + dòng bill + thẻ Cài đặt; không chữ "tiền thối" nào ra màn hình.

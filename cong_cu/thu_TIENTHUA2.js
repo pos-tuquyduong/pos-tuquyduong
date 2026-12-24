@@ -71,6 +71,9 @@ async function main() {
       x({ cashAmount: 0, cashReceived: 10000 }), x({ cashAmount: 60000, cashReceived: 100000, khongAp: true })];
     k('A4 xetTienThoi: 40.000 · 50.000 (đúng trần) · 50.001 VƯỢT · 37.499 (không tròn) · đưa đúng tiền / thiếu → KHONG_CO · không tiền mặt / nạp-gift → KHONG_AP',
       J(ca) === J([40000, 50000, 'TIEN_THOI_VUOT_TRAN', 37499, 'TIEN_THOI_KHONG_CO', 'TIEN_THOI_KHONG_CO', 'TIEN_THOI_KHONG_AP', 'TIEN_THOI_KHONG_AP']), J(ca));
+    const chuLoi = ['TIEN_THOI_KHONG_AP', 'TIEN_THOI_KHONG_CO', 'TIEN_THOI_VUOT_TRAN'].map((c) => TT.xetTienThoi({ cashAmount: c === 'TIEN_THOI_KHONG_AP' ? 0 : 60000,
+      cashReceived: c === 'TIEN_THOI_VUOT_TRAN' ? 200000 : 60000, tran: 50000 }).loi?.error || '');
+    k('A4b (chủ quán 24.12) câu lỗi nói "tiền trả lại", không chữ "tiền thối"', chuLoi.every((e) => /tiền trả lại/i.test(e) && !/thối/i.test(e)), J(chuLoi));
     k('A5 hopLeCaiDat: chỉ hai khoá tien_thoi_*, đúng khoảng', TT.hopLeCaiDat('tien_thoi_tran', '1000') && !TT.hopLeCaiDat('tien_thoi_tran', '999')
       && TT.hopLeCaiDat('tien_thoi_han_ngay', '30') && !TT.hopLeCaiDat('tien_thoi_han_ngay', '31') && !TT.hopLeCaiDat('tien_thoi_la', '7'));
   } else khong('A1', 'A2', 'A3', 'A4', 'A5');
@@ -230,8 +233,8 @@ async function main() {
   const o8 = r8.order?.id ? await don(r8.order.id) : null;
   k('T8 POST /orders đơn KHÔNG làm tròn, quầy gửi change_amount 99.999 giả → máy chủ tự tính: tien_thoi 40.000, trả lại 0', r8.status === 200 && o8?.tien_thoi === 40000
     && o8?.change_amount === 0, moTa(r8) + ' ' + J(o8 && [o8.tien_thoi, o8.change_amount]));
-  k('T11b tờ dự phòng (POST /orders): ô "MÃ NHẬN TIỀN THỪA", câu "Nhập mã trong App trước 10:00 31/12 · Tiền thừa +40000đ"', r8.order?.signup_nhan === 'MÃ NHẬN TIỀN THỪA'
-    && r8.order?.signup_loi === 'Nhập mã trong App trước 10:00 31/12 · Tiền thừa +40000đ' && r8.order?.ma_bill_het_han === '2026-12-31T10:00:00',
+  k('T11b tờ dự phòng (POST /orders): ô "MÃ NHẬN TIỀN THỪA", câu "Nhập mã trong App trước 10:00 31/12 · Tiền trả lại +40000đ"', r8.order?.signup_nhan === 'MÃ NHẬN TIỀN THỪA'
+    && r8.order?.signup_loi === 'Nhập mã trong App trước 10:00 31/12 · Tiền trả lại +40000đ' && r8.order?.ma_bill_het_han === '2026-12-31T10:00:00',
     J([r8.order?.signup_nhan, r8.order?.signup_loi, r8.order?.ma_bill_het_han]));
   // T9: cờ lén trong thân phiên — chốt không cờ thì KHÔNG giữ tiền thối
   const t9 = await ban(60000, { dua: 100000, thanGiu: true });
@@ -265,11 +268,12 @@ async function main() {
     k('T11 máy chủ: khối tien_thoi { 40.000, cho, het_han 31/12 } + ma_nhan_diem.tien_thoi 40.000; khách TK: { vao_vi, so_du_vi_sau 40.000 }',
       h4.tien_thoi?.so_tien === 40000 && h4.tien_thoi?.trang_thai === 'cho' && h4.tien_thoi?.het_han === '2026-12-31T10:00:00' && h4.ma_nhan_diem?.tien_thoi === 40000
       && h1.tien_thoi?.trang_thai === 'vao_vi' && h1.tien_thoi?.so_du_vi_sau === 40000, J([h4.tien_thoi, h4.ma_nhan_diem, h1.tien_thoi]));
-    k('T11c tờ khách lẻ: dòng tien_thoi "… +40.000đ — nhập mã bill trong App trước 10:00 31/12"; ô "MÃ NHẬN TIỀN THỪA +40.000đ" + hạn 31/12; khách đưa / trả lại 100.000đ / 0đ',
-      /\+40\.000đ/.test(dongTT(b4, 'tien_thoi')?.ten || '') && /trước 10:00 31\/12/.test(dongTT(b4, 'tien_thoi')?.ten || '')
+    k('T11c tờ khách lẻ: dòng tien_thoi "Tiền trả lại +40.000đ — nhập mã bill trong App trước 10:00 31/12"; ô "MÃ NHẬN TIỀN THỪA +40.000đ" + hạn 31/12; khách đưa / trả lại 100.000đ / 0đ',
+      dongTT(b4, 'tien_thoi')?.ten === 'Tiền trả lại +40.000đ — nhập mã bill trong App trước 10:00 31/12'
       && b4?.ma_diem?.chu === 'MÃ NHẬN TIỀN THỪA +40.000đ' && b4?.ma_diem?.han === 'Nhập mã trong App trước 10:00 31/12' && dongTT(b4, 'dua_tra')?.tien === '100.000đ / 0đ',
       J([dongTT(b4, 'tien_thoi'), b4?.ma_diem, dongTT(b4, 'dua_tra')]));
-    k('T11d tờ khách TK: dòng tien_thoi_vi "+40.000đ" + số dư ví sau đơn 40.000đ; không ô mã', dongTT(b1, 'tien_thoi_vi')?.tien === '+40.000đ'
+    k('T11d tờ khách TK: dòng "Tiền trả lại vào ví" +40.000đ + số dư ví sau đơn 40.000đ; không ô mã', dongTT(b1, 'tien_thoi_vi')?.tien === '+40.000đ'
+      && dongTT(b1, 'tien_thoi_vi')?.ten === 'Tiền trả lại vào ví'
       && dongTT(b1, 'so_du_vi')?.tien === '40.000đ' && !b1?.ma_diem, J([dongTT(b1, 'tien_thoi_vi'), dongTT(b1, 'so_du_vi'), b1?.ma_diem]));
     const c4 = await manKhach.dungCamOn?.({ cach: 'tien_mat', order_id: t4.id, con_lai: 60000, giu_vi: 0, giu_vi_me: 0, than: '{}' }).catch((e) => ({ loi: e.message }));
     const c1 = await manKhach.dungCamOn?.({ cach: 'tien_mat', order_id: t1.id, con_lai: 60000, giu_vi: 0, giu_vi_me: 0, than: '{}', phone: a1.sdt }).catch((e) => ({ loi: e.message }));
@@ -313,16 +317,26 @@ async function main() {
     && J(Object.keys(k5m).filter((x) => x !== 'status').sort()) === J(['da_nhan_truoc', 'diem', 'he_so', 'het_han_luc', 'ly_do_diem', 'ma_don', 'so_du_vi', 'success', 'tien_thua', 'tong_diem']),
     moTa(k5m) + ' ' + J(Object.keys(k5m)));
 
-  // ── [F] Điểm giữ hạn 24 giờ, tiền thối 7 ngày (Q2) ──
-  muc('[F] Mã khách lẻ: điểm 24 giờ, tiền thối 7 ngày');
+  // ── [F] Chủ quán 24.12 12:55: đơn bấm nút → mã nhận CẢ điểm và tiền trong 7 ngày; đơn thường điểm vẫn 24 giờ ──
+  muc('[F] Mã khách lẻ đơn bấm nút: điểm + tiền 7 ngày; đơn thường: 24 giờ');
   datGio('2026-12-26T10:00:00');
-  await datCai({ loyalty_enabled: 'true', loyalty_earn_per_amount: '1000', nhandiem_enabled: '1', nhandiem_he_so: '1' });
+  await datCai({ loyalty_enabled: 'true', loyalty_earn_per_amount: '1000', nhandiem_enabled: '1', nhandiem_he_so: '1', nhandiem_chi_lan_dau: '0' });
   const f1 = await ban(60000, { dua: 100000, giu: true });
+  const f2 = await ban(60000, { dua: 100000, giu: true });
+  const f3 = await ban(60000, { dua: 60000 });   // đơn thường, đưa đúng tiền — mã chỉ để nhận điểm
+  const n4 = await khach(), n8 = await khach(), n9 = await khach();
   datGio('2026-12-27T10:00:01');   // 24 giờ + 1 giây
-  const n4 = await khach();
+  const ef3 = f3.ma ? await nhap(n9, f3.ma) : { status: 0 };
+  k('K5c đơn thường (không bấm nút) có điểm: 24 giờ + 1 giây → 400 MA_HET_HAN (luật 24 giờ không đổi)', ef3.status === 400 && ef3.code === 'MA_HET_HAN', moTa(ef3));
+  datGio('2027-01-02T10:00:00');   // đúng giây ngày 7
   const ef = f1.ma ? await nhap(n4, f1.ma) : { status: 0 };
-  k('T12c giờ 25: mã vẫn nhận tiền thối 40.000, điểm 0 với lý do MA_HET_HAN (điểm giữ hạn 24 giờ)', ef.status === 200 && ef.tien_thua === 40000 && ef.diem === 0
-    && ef.ly_do_diem?.code === 'MA_HET_HAN', moTa(ef) + ' ' + J([ef.tien_thua, ef.diem, ef.ly_do_diem]));
+  k('T12c đơn bấm nút, đúng giây ngày 7: nhận CẢ điểm 60 (60.000 ÷ 1.000 × 1) và tiền 40.000; hạn trả về 02/01', ef.status === 200 && ef.tien_thua === 40000 && ef.diem === 60
+    && ef.het_han_luc === '2027-01-02T10:00:00' && (await soDu(n4.sdt)) === 40000, moTa(ef) + ' ' + J([ef.tien_thua, ef.diem, ef.het_han_luc, ef.ly_do_diem]));
+  datGio('2027-01-02T10:00:01');   // ngày 7 + 1 giây
+  const ef2 = f2.ma ? await nhap(n8, f2.ma) : { status: 0 };
+  const diem8 = await so('SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE customer_phone = ?', [n8.sdt]);
+  k('T12d đơn bấm nút, ngày 7 + 1 giây → 400 MA_HET_HAN, ví 0, điểm 0', ef2.status === 400 && ef2.code === 'MA_HET_HAN' && (await soDu(n8.sdt)) === 0 && diem8 === 0,
+    moTa(ef2) + ' ' + J([await soDu(n8.sdt), diem8]));
   await datCai({ loyalty_enabled: 'false', nhandiem_enabled: '0' });
 
   // ── [G] Huỷ · đơn thử · hoàn có duyệt · xoá đơn ──
