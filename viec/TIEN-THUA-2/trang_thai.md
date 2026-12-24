@@ -469,7 +469,8 @@ CHƯA KIỂM:   (1) thu_KHOPTIEN1/2 đỏ — cong_cu/khop/bang_noi.js ngoài Ph
              (3) chưa bấm thật trên điện thoại: 2 chạm, PIN sai → nhập lại, in bill; (4) ManThu.jsx chờ MANKHACH-3 (C2);
              (5) donThu.js tienMatTheoNgay (chặn xoá đơn thử khi két đổi) không có ca; (6) giả lập quầy không gửi cờ; (7) Turso / production;
              (8) bản nguyên văn soát vòng 1 mất khi rút gọn ngữ cảnh (chỉ có tóm tắt).
-GIT:         (xem dòng git log cuối file)
+GIT:         8641c30f TIEN-THUA-2: kết quả chạy, cổng, báo cáo 7 mục, bài học
+             3a05203a TIEN-THUA-2: dòng SOÁT BẢO MẬT đúng dạng, SỐ CA kèm đường dẫn (cổng A20 / A16)
 BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 0 — chi tiết ở ## Bài học
 ```
 
@@ -496,3 +497,5 @@ NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, chat duyệt)
    chép câu ghi_chu lúc ghi (soát v1 lỗi 2, v3 lỗi 2).
 
 BỎ: 0.
+
+HEAD ĐÃ KIỂM: 3a05203a
