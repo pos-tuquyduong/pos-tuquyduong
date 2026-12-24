@@ -2,7 +2,11 @@ KH-THEM-TT-1 — bằng chứng ĐỎ trên code gốc (82434ae: server/ + HOP_D
 Cách chạy gốc: bản sao nháp của cây làm việc, 5 file vá trả về `git show 82434ae:<file>`, chép bài thử bản cuối vào rồi chạy.
 (Bản sao nháp không có client/node_modules → vài ca dựng .jsx bằng esbuild báo "Cannot find module esbuild": do bản sao, KHÔNG phải bằng chứng; bỏ qua.)
 
-== cong_cu/thu_KHTHEMTT1.js (bài MỚI) — gốc: 19 đạt · 28 hỏng (mọi ca hỏng là ca trường mới); vá: 47 đạt · 0 hỏng
+== cong_cu/thu_KHTHEMTT1.js (bài MỚI) — gốc: 19 đạt · 30 hỏng (mọi ca hỏng là ca trường mới / ca soát vòng 1); vá: 49 đạt · 0 hỏng
+  (soát vòng 1 thêm 4f + S3 — cả hai ĐỎ trên gốc:)
+  ✗ 4f hoàn vào tài khoản 5.000 + chuyển khoản 4.000: 60.000 − 9.000 = 51.000 (tính tay); hoan_ngoai[] chỉ có dòng chuyển khoản 4.000 (không vao_vi)  — [60000,null,…]
+  ✗ S3 cheSdt ở utils/helpers.js ("0961234555" → "096****555", "12345" → "****345"); donApp.js không require routes/thanh-toan; thanh-toan.js không tự định nghĩa cheSdt
+  (S3 bản đầu cấm MỌI require ../routes/ → đỏ oan trên chính code vá vì donApp vốn nạp routes/orders, products… từ trước — K2; thu hẹp ở c8f2155)
   ✗ 1a món có đợt 20 % + Giờ vàng 50 % đang chạy: uu_dai = Giờ vàng 12.500; uu_dai_dot = { gia 20.000 = gia_dot, pt 20 }
   ✗ 1a2 · 1a3 · 1b · 1c · 1d (uu_dai_dot món + co[])
   ✗ 3a đơn giao có chuyến: nguoi_nhan "Chị Lan", sdt_nhan_che "096****555"   · ✗ 3e · 3b · 3c · 3d
@@ -10,11 +14,12 @@ Cách chạy gốc: bản sao nháp của cây làm việc, 5 file vá trả v�
   ✗ 5a hoàn có duyệt 50.000 / 100.000 → sổ trừ 5 điểm; đúng MỘT dòng diem_thu_hoi "-5", đứng NGAY trước diem_co   · ✗ 5a2 · 5b · 5c
   ✗ 6a dòng Giờ vàng (30.000 → 15.000) → "Giờ vàng −50%"   · ✗ 6b · 6c · 6d · 6b2 · 6f
   ✗ S1b chính khách A đọc được (không chặn oan) · ✗ S2 (đơn / người nhận của A không lộ sang B)
-  ✗ 19 đạt · 28 hỏng
-SỐ CA cong_cu/thu_KHTHEMTT1.js: 47
+  ✗ 19 đạt · 30 hỏng
+SỐ CA cong_cu/thu_KHTHEMTT1.js: 49
 
 == cong_cu/thu_HOPDONG_KH.js — gốc: 225 đạt · 1 hỏng; vá: 226 đạt · 0 hỏng
   ✗ v67: khối máy đọc /menu uu_dai_dot, /voucher nguon, /don/:ma da_tra_sau_hoan; dòng bảng /menu + /don/:ma có trường mới; "Ghi chú v67" đủ ý; nhật ký v67 KH-THEM-TT-1
+  (soát vòng 1 thêm chữ "MỌI khoản hoàn có duyệt" / "vào tài khoản" vào phép v67 — ĐỎ trên hợp đồng HEAD trước vá: 225 đạt · 1 hỏng; số ca không đổi)
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 226
 
 == cong_cu/thu_HDKH1.js (LUAT §6.8 + §6.9: bản GỐC bài này trên code mới ĐỎ 33/2 ở A2, A5 → bài sửa thường; thêm A2c, A5c đỏ trên gốc) — gốc: 35 đạt · 2 hỏng; vá: 37 đạt · 0 hỏng
