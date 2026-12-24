@@ -92,6 +92,7 @@ const monKhach = (p, dsHang, nc, gv = null, sap = null) => ({
   ton_cu: !!p.ton_cu, ton_luc: p.ton_luc || null,
   gia_hang: giaCacHang(p.price, p.is_special_group, dsHang, p.dot),
   ...dotKhach(p), uu_dai: uuDaiKhach(p, dsHang, gv), uu_dai_gv_sap: uuDaiGvSap(p, sap),
+  uu_dai_dot: uuDaiKhach(p, dsHang),   // KH-THEM-TT-1 (v67): giá đợt (+ hạng) — CÙNG hàm, không truyền gv → không bao giờ là Giờ vàng; không đợt → null
   he_so_diem: batDiem(p) ? heSoMon(p) : 1,   // DIEM-HESO-2 (v64, chủ quán duyệt Q3): món tắt tích điểm → 1 (không hứa điểm); số thật ở diem_du_kien của báo giá
   // DIEM-HESO-3 (v65): he_so_diem có thể lẻ (bậc 0,5, tới 10); nhan_diem_dot = { he_so, den } khi món đang trong đợt nhân điểm kênh App hôm nay và
   // k LỚN hơn he_so_diem (lúc bán lấy số lớn hơn — không cộng hai số); món tắt điểm / không đợt / k ≤ hệ số món → null.
@@ -99,7 +100,8 @@ const monKhach = (p, dsHang, nc, gv = null, sap = null) => ({
   // CO-LY-1: món nhiều cỡ → co[] (gốc đầu; gia / gia_hang theo cỡ — gia_hang tính cả đợt GIAM-DOT-1 như món, ghép 11.12); món một cỡ → null. Hệ số nguyên liệu KHÔNG ra App (menu quầy đã bỏ).
   // KH-CO-2 (v56): uu_dai của cỡ = CÙNG hàm uuDaiKhach với giá cỡ (đơn tính cỡ trên unit_price = giá cỡ) — gồm Giờ vàng đang chạy, gia_hang thì không.
   co: p.co ? p.co.map((c) => ({ ma: c.ma, ten: c.ten, ten_ngan: c.ten_ngan, gia: c.gia, gia_hang: giaCacHang(c.gia, p.is_special_group, dsHang, p.dot),
-    uu_dai: uuDaiKhach({ ...p, price: c.gia }, dsHang, gv), uu_dai_gv_sap: uuDaiGvSap({ ...p, price: c.gia }, sap) })) : null,   // GIOVANG-1 Q3: cỡ có cả "sắp"
+    uu_dai: uuDaiKhach({ ...p, price: c.gia }, dsHang, gv), uu_dai_gv_sap: uuDaiGvSap({ ...p, price: c.gia }, sap),   // GIOVANG-1 Q3: cỡ có cả "sắp"
+    uu_dai_dot: uuDaiKhach({ ...p, price: c.gia }, dsHang) })) : null,   // KH-THEM-TT-1 (v67): giá đợt của cỡ, không Giờ vàng
   // KH-SP-1 · THONG-TIN-MON-1: thông tin món cho khách nhập ở Kho › Thiết lập › Món & công thức; chưa nhập → [] / null. ANH-MON-1: `anh` = đường dẫn ảnh món (do layMenuQuay) hoặc null.
   nhu_cau: nc.loc(p.nhu_cau), the_chat: p.the_chat, mo_ta: p.mo_ta, cong_dung: p.cong_dung, thanh_phan: p.thanh_phan, anh: p.anh ?? null,
   gioi_thieu: p.gioi_thieu, youtube: p.youtube,   // THONG-TIN-MON-1 (v42): giới thiệu dài + link YouTube — docThongTin đã trả null khi chưa nhập
