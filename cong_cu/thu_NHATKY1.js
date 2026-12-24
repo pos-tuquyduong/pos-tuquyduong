@@ -5,7 +5,7 @@
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_NHATKY1.js
  *  Khuôn thu_QUYENTHEM1.js: router THẬT + middleware thật, kho thử TẠM (mọi bước nâng cấp), gọi qua HTTP thật. Ca ánh xạ `## Nghiệm thu` của phiếu
  *  (ke_hoach.md mục 6): Q = NT2 (403), S = NT3 (mỗi nguồn một ca), D = 9 cửa sửa khách + đăng nhập, K = NT4 (K5), T = NT5 (trang / LIMIT / lọc), M = màn.
- *  Nguồn đi đường THẬT khi dựng được; S4 S6 S7 S8 S10 S11 + vài dòng S9 chèn đúng dạng câu ghi của sổ đó (trang_thai.md CHƯA KIỂM).
+ *  Nguồn đi đường THẬT khi dựng được; S4 S6 S7 S7b S8 S10 S11 + vài dòng S9 chèn đúng dạng câu ghi của sổ đó (trang_thai.md mục CHƯA KIỂM).
  *  Bản đột biến: viec/NHAT-KY-1/dot_bien.py chép server/ + client/src/ + cong_cu/ ra thư mục tạm rồi chạy bài trong đó.
  */
 const fs = require('fs');
@@ -214,8 +214,22 @@ async function main() {
     VALUES (?, ?, 40000, ?, 'nv', ?, ?, ?, ?)`, [donS7, SDT_A, st, NOW, ai, NOW, lyDo]);
   await yc7('approved', 'ql', null);
   await yc7('rejected', 'chu', 'Khách đổi ý');
-  await yc7('rejected', 'ql', 'Đơn đã huỷ');
-  await yc7('rejected', 'ql', 'Đơn đã hoàn tiền có duyệt — trả phần còn lại bằng Huỷ đơn');
+  // S7b (soát vòng 1): máy tự từ chối nhận theo DẤU CẤU TRÚC (cùng người + cùng giờ với huỷ đơn — orders.js; với hoàn tiền có duyệt — hoan/duLieu.js),
+  // KHÔNG theo chữ: người gõ tay đúng chữ máy vẫn phải hiện. Ngày riêng N7 để không đổi số dòng của các ca hôm nay.
+  const N7 = '2026-03-04';
+  await db.run(`INSERT INTO pos_orders (code, customer_phone, total, payment_method, status, created_by, created_at, cancelled_by, cancelled_at, cancelled_reason)
+    VALUES ('HD-S7H', ?, 40000, 'balance', 'cancelled', 'nv', ?, 'ql', ?, 'khách đổi ý')`, [SDT_A, `${N7}T09:00:00`, `${N7}T11:00:00`]);
+  await db.run(`INSERT INTO pos_orders (code, customer_phone, total, payment_method, status, created_by, created_at) VALUES ('HD-S7T', ?, 40000, 'balance', 'completed', 'nv', ?)`,
+    [SDT_A, `${N7}T09:30:00`]);
+  const idDon = async (ma) => Number((await mot('SELECT id FROM pos_orders WHERE code = ?', [ma])).id);
+  await db.run(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, ngay_ban, nguoi_ban, khach_sdt, so_tien, cach, nguoi, luc)
+    VALUES (?, 9007, 'HD-S7T', ?, 'nv', ?, 10000, 'tien_mat', 'ql', ?)`, [await idDon('HD-S7T'), N7, SDT_A, `${N7}T12:00:00`]);
+  const yc7b = async (ma, ai, luc, lyDo) => db.run(`INSERT INTO pos_refund_requests (order_id, customer_phone, refund_amount, status, requested_by, requested_at, processed_by, processed_at, rejection_reason)
+    VALUES (?, ?, 40000, 'rejected', 'nv', ?, ?, ?, ?)`, [await idDon(ma), SDT_A, `${N7}T08:00:00`, ai, `${N7}T${luc}`, lyDo]);
+  await yc7b('HD-S7H', 'ql', '11:00:00', 'Đơn đã huỷ');   // máy (cùng giao dịch huỷ đơn) — ẩn
+  await yc7b('HD-S7T', 'ql', '12:00:00', 'Đơn đã hoàn tiền có duyệt — trả phần còn lại bằng Huỷ đơn');   // máy (cùng giao dịch hoàn tiền) — ẩn
+  await yc7b('HD-S7', 'chu', '13:00:00', 'Đơn đã huỷ');   // NGƯỜI gõ tay đúng chữ máy, đơn không huỷ — hiện
+  await yc7b('HD-S7T', 'chu', '13:05:00', 'Đơn đã hoàn tiền có duyệt — tôi gõ');   // NGƯỜI gõ, khác người / giờ lần hoàn — hiện
   await yc7('pending', null, null);
   // S8 — huỷ đơn + đánh dấu đơn thử (dạng câu ghi orders.js / danhDauThu.js)
   await db.run(`INSERT INTO pos_orders (code, customer_phone, total, payment_method, status, created_by, created_at, cancelled_by, cancelled_at, cancelled_reason)
@@ -288,9 +302,15 @@ async function main() {
   mot1('S6 hoàn tiền: đơn HD-S6 bấm mở (ngày bán) · 25.000đ · chuyển khoản — KHÔNG số tài khoản, không ảnh', (d) => d.nguon === 'hoan_tien',
     (d) => d.ai === 'ql' && d.doi?.ma === 'HD-S6' && d.doi.ngay === '2026-02-03' && /25\.000đ/.test(d.chi_tiet) && /chuyển khoản/.test(d.chi_tiet)
       && !J.includes('0071000123456') && !/"anh"|"tai_khoan"/.test(J));
-  ca('S7 hoàn ví cũ: đúng 2 dòng (duyệt ql + từ chối tay chu) — hai lần máy tự từ chối + yêu cầu chờ KHÔNG hiện', co((d) => d.nguon === 'hoan_vi').length === 2
+  ca('S7 hoàn ví cũ: đúng 2 dòng (duyệt ql + từ chối tay chu) — yêu cầu chờ KHÔNG hiện', co((d) => d.nguon === 'hoan_vi').length === 2
     && co((d) => d.viec === 'Duyệt hoàn tiền vào ví' && d.ai === 'ql' && d.doi?.ma === 'HD-S7').length === 1
     && co((d) => d.viec === 'Từ chối hoàn tiền vào ví' && d.ai === 'chu' && /Khách đổi ý/.test(d.chi_tiet)).length === 1, co((d) => d.nguon === 'hoan_vi'));
+  {
+    const r7 = await xem({ tu: N7, den: N7, nhom: 'hoan_tien' });
+    const hv = (r7.j.data || []).filter((d) => d.nguon === 'hoan_vi');
+    ca('S7b máy tự từ chối (cùng người + cùng giờ với huỷ đơn / hoàn tiền có duyệt) KHÔNG hiện; người gõ tay đúng chữ máy VẪN hiện — đúng 2 dòng của chu',
+      r7.status === 200 && hv.length === 2 && hv.every((d) => d.ai === 'chu' && d.viec === 'Từ chối hoàn tiền vào ví'), [tt(r7), hv.map((d) => [d.ai, d.luc, d.chi_tiet])]);
+  }
   mot1('S8 huỷ đơn: người ql · đơn HD-S8 (ngày tạo) · lý do', (d) => d.viec === 'Huỷ đơn',
     (d) => d.ai === 'ql' && d.doi?.ma === 'HD-S8' && d.doi.ngay === '2026-02-05' && /Khách đổi món/.test(d.chi_tiet) && d.nhom === 'huy_don');
   mot1('S8 đánh dấu đơn thử: việc "Đánh dấu đơn thử"', (d) => d.viec === 'Đánh dấu đơn thử', (d) => d.doi?.ma === 'HD-THU' && d.nhom === 'huy_don');
@@ -519,6 +539,39 @@ async function main() {
     ca('T13 nhóm lạ → 400 NHOM_SAI; con trỏ lạ → 400 CON_TRO_SAI', sai1.status === 400 && sai1.j.code === 'NHOM_SAI' && sai2.status === 400 && sai2.j.code === 'CON_TRO_SAI', [tt(sai1), tt(sai2)]);
     const p2b = await xem({ tu: NGAY_T, sau: p1.j.sau, nhom: '' });
     ca('T14 trang sau KHÔNG kèm lại danh sách người / nhóm (chỉ trang đầu)', p2b.status === 200 && !('nguoi' in p2b.j) && 'nguoi' in p1.j, Object.keys(p2b.j));
+    const r15 = await xem({ den: NGAY_T });
+    ca('T15 chỉ chọn ngày "đến" → "từ" = cùng ngày đó (không lấy hôm nay): ngay.tu = ngay.den = ngày chọn, trang đủ 50 + con_nua', r15.status === 200
+      && r15.j.ngay?.tu === NGAY_T && r15.j.ngay?.den === NGAY_T && r15.j.data?.length === 50 && r15.j.con_nua === true, [tt(r15), r15.j.ngay, r15.j.data?.length]);
+    const r16 = await xem({ tu: '2026-03-05', den: NGAY_T }), r16b = await xem({ tu: NGAY_T, den: NGAY_T });
+    ca('T16 "từ" sau "đến" → 400 NGAY_SAI (không trả rỗng im lặng); từ = đến → 200', r16.status === 400 && r16.j.code === 'NGAY_SAI' && r16b.status === 200, [tt(r16), tt(r16b)]);
+  }
+
+  // ═══ N — nâng cấp hỏng / cùng giao dịch (soát vòng 1) ═══
+  muc('N — bước nâng cấp hỏng (bảng chưa có) → quầy vẫn mở; bảng mất mà KHÔNG có bước hỏng → ghi lỗi → lần sửa rollback (cùng giao dịch)');
+  {
+    const hongGoc = db.layNangCapHong;
+    const tenK = async () => (await mot('SELECT name FROM pos_customers WHERE id = ?', [idK])).name;
+    const than = (ten) => ({ name: ten, notes: '', parent_phone: null, relationship: null, requested_product: null, requested_cycles: null });
+    await db.run('ALTER TABLE pos_nhat_ky_hoat_dong RENAME TO _nk_tam_n');
+    try {
+      const t0 = await tenK();
+      const rA = await goi('PUT', `/api/pos/customers/${idK}`, await ve(id.chu), than('Tên Không Được Lưu'));
+      ca('N1 ghi nhật ký lỗi (bảng mất, KHÔNG có bước hỏng) → sửa khách 500, tên KHÔNG đổi — dòng ghi cùng giao dịch, lỗi là rollback cả lần sửa',
+        rA.status === 500 && (await tenK()) === t0, [tt(rA), t0, await tenK()]);
+      db.layNangCapHong = () => '107_thu: hỏng giả';
+      const rL = await goi('POST', '/api/pos/auth/login', null, { username: 'nv', password: 'nv_mk' });
+      const rS = await goi('PUT', `/api/pos/customers/${idK}`, await ve(id.chu), than('Tên Khi Nâng Cấp Hỏng'));
+      const rM = await xem({});
+      ca('N2 bước nâng cấp hỏng + bảng chưa có: đăng nhập 200, sửa khách 200 (tên đã đổi), màn 200 vẫn hiện các sổ khác — quầy vẫn mở (database.js)',
+        rL.status === 200 && rS.status === 200 && (await tenK()) === 'Tên Khi Nâng Cấp Hỏng' && rM.status === 200 && (rM.j.data || []).length > 0,
+        [tt(rL), tt(rS), tt(rM), await tenK()]);
+    } finally {
+      await db.run('ALTER TABLE _nk_tam_n RENAME TO pos_nhat_ky_hoat_dong');
+    }
+    const n0 = await dongNk();
+    const rL2 = await goi('POST', '/api/pos/auth/login', null, { username: 'nv', password: 'nv_mk' });
+    ca('N3 bước nâng cấp hỏng nhưng bảng ĐÃ có (hỏng ở bước sau) → đăng nhập vẫn ghi đúng một dòng', rL2.status === 200 && (await dongNk()) === n0 + 1, [tt(rL2), n0, await dongNk()]);
+    db.layNangCapHong = hongGoc;
   }
 
   // ═══ M — màn, menu, đường (tĩnh + dựng thật) ═══
