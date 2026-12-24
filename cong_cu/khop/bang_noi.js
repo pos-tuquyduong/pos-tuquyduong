@@ -151,7 +151,7 @@ const CHOT = {
     ['giam_ship', 'giam_ship'], ['shipping_fee', 'phi_khach'], ['debt_amount', 'no'], ['lam_tron', 'lam_tron?'], ['balance_after', 'vi_sau_tk'],
     ['so_du_vi_sau', 'vi_sau_le?tien_le_vi'], ['dot[].ten', CHU], ['vouchers[*].ma', MA], ['code', MA], ['id', MA], ['created_at', GIO], ['created_by', CHU],
     ['customer_tier', CHU], ['discount_code', MA], ['discount_type', MA], ['payment_status', CHU], ['tien_le_trang_thai', CHU], ['signup_code', MA],
-    ['signup_nhan', CHU], ['ma_bill_het_han', GIO], ['nap', cho('2c', 'nạp tiền trong đơn')], ['so_gift_card', DEM]]),
+    ['signup_nhan', CHU], ['ma_bill_het_han', GIO], ['tien_thoi', SUY], ['tien_thoi_trang_thai', CHU], ['nap', cho('2c', 'nạp tiền trong đơn')], ['so_gift_card', DEM]]),
     '#dot': tong('giam_dot_dong?', 'order.dot[].so_tien'),
     '#vc': tong('giam_voucher_dong?', 'order.vouchers[ship=false].so_tien'), '#vc ship': tong('giam_ship_dong?', 'order.vouchers[ship=true].so_tien'),
     // "Nhập mã trong App trước … · Tiền thừa +250đ": tiền thừa chờ mã bill nằm trong câu (orders.js khối mã nhận điểm)
@@ -169,6 +169,7 @@ const COT_DON = {
   tien_hang_diem: Q3, giam_mon_thuong: CO, san_tra: cho('2c', 'đơn sàn'), refund_amount: cho('2c', 'hoàn tiền'), ho_id: MA,
   id: MA, code: MA, app_id: MA, ma_app: MA, ma_gd: MA, discount_code: MA, discount_code_id: MA, discount_type: MA, promotion_id: MA, invoice_number: MA,
   customer_package_id: MA, customer_phone: MA, parent_phone: MA, huy_ly_do_ma: MA, customer_name: CHU, customer_tier: CHU, payment_method: CHU, payment_status: CHU,
+  tien_thoi: SUY, tien_thoi_trang_thai: CHU, tien_thoi_het_han: GIO,   // TIEN-THUA-2 C1 (chat ghép): tiền trả lại khách để lại — máy chủ suy, CHƯA KIỂM
   tien_le_trang_thai: CHU, discount_reason: CHU, notes: CHU, nguon: CHU, tien_trinh_quay: CHU, created_by: CHU, cancelled_by: CHU, cancelled_reason: CHU, nguoi_lam: CHU,
   nguoi_xong: CHU, refund_approved_by: CHU, refund_rejected_by: CHU, refund_rejected_reason: CHU, refund_requested_by: CHU,
   created_at: GIO, due_date: GIO, cancelled_at: GIO, luc_lam: GIO, luc_xong: GIO, refund_approved_at: GIO, refund_rejected_at: GIO, refund_requested_at: GIO,
@@ -246,6 +247,8 @@ const MAN_THU = { truong: { ...MAN, ...theo('thu.', [['tong', 'tong'], ['con_lai
   '#giam': tong('giam_man?', 'thu.giam[].tien'), '#mon': tong('tam_tinh_dong', 'thu.mon[].thanh_tien') } };
 const C = (k) => `cam_on.${k}`, laTm = (n) => laTraTm(n.cach_man);
 const MAN_CAM_ON = { truong: { ...MAN, [C('tru_tai_khoan')]: 'tru_vi', [C('tien_thua')]: 'tien_thua?', [C('het_han_chu')]: GIO,
+  // MANKHACH-3 (ghép main 24.12): mã nhận điểm khách lẻ + điểm ĐÃ cộng của khách thành viên — điểm do máy chủ suy, chưa so (CHƯA KIỂM)
+  [C('tien_thoi_vao_tk')]: SUY, [C('nhan_diem.ma')]: MA, [C('nhan_diem.het_han_chu')]: GIO, [C('nhan_diem.url')]: MA, [C('diem_da_cong')]: SUY,
   // số tiền màn cảm ơn BẮT BUỘC theo cách trả bộ kiểm tự chọn (như KHOP-TIEN-1 cachCamOn) — kể cả khi bằng 0 (trả đủ bằng tài khoản)
   '#tm': ham('tien_mat_thu?tra_tm', [C('so_tien')], (g, n) => (laTm(n) ? mot(g(C('so_tien'))) : undefined)),
   '#ck': ham('chuyen_khoan?tra_ck', [C('so_tien')], (g, n) => (laTm(n) ? undefined : mot(g(C('so_tien'))))),
