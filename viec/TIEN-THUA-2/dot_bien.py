@@ -20,6 +20,7 @@ HN, ST, MK = 'server/hoan/duLieu.js', 'server/routes/settings.js', 'server/utils
 TTOAN = 'server/routes/thanh-toan.js'
 QT, QH = 'client/src/pages/BanHang/tinh.js', 'client/src/utils/hoaDon.js'
 QTT, QCD, LV = 'client/src/pages/BanHang/ThuTien.jsx', 'client/src/pages/CaiDat/TienThoi.jsx', 'server/utils/lichSuVi.js'
+QBH = 'client/src/pages/BanHang/BanHangMoi.jsx'
 B = 'thu_TIENTHUA2.js'
 
 CONG_THOI = "UPDATE pos_orders SET tien_thoi_trang_thai = 'da_nhan' WHERE id = ? AND tien_thoi_trang_thai = 'cho' AND status = 'completed'"
@@ -87,6 +88,18 @@ DOT_BIEN = [
   # quầy: chữ "tiền trả lại" + thẻ Cài đặt chép đúng khoảng máy chủ
   ('VS-CHU-THOI', [(QTT, '`Không đủ tiền trả lại · khách để lại', '`Không đủ tiền thối · khách để lại', 1)], r'✗ A9 ', B),
   ('VS-THE-KHOANG', [(QCD, 'const KHOANG_TIEN_THOI = { tran: [1000, 200000]', 'const KHOANG_TIEN_THOI = { tran: [1000, 100000]', 1)], r'✗ A8 ', B),
+  # ── soát vòng 2 ──
+  # quầy: nhánh PIN sai dựng lại hỏi PIN mất cờ (lỗi cũ đưa trở lại)
+  ('VS-PIN-CO', [(QBH, "hoiPinMoi(h, { cach, khachDua, giuTienThoi, i: 0, da: {}, kieu: 'nhap', loi: 'PIN không đúng",
+                  "hoiPinMoi(h, { cach, khachDua, i: 0, da: {}, kieu: 'nhap', loi: 'PIN không đúng", 1)], r'✗ A10 ', B),
+  # huỷ đơn khách lẻ đã nhận qua mã: X không được trả tiền mặt lần nữa
+  ('VS-HUY-DA-NHAN', [(TD, "const ttVaoVi = ['vao_vi', 'da_nhan'].includes(order.tien_thoi_trang_thai);",
+                       "const ttVaoVi = ['vao_vi'].includes(order.tien_thoi_trang_thai);", 1)], r'✗ T13g ', B),
+  # chỗ nối orders.js: đơn gift / nạp không áp tiền trả lại
+  ('BV-KHONG-AP-NOI', [(O, 'khongAp: donKhongLamTron({ goi_nap_id, gift_card }) || Number(transfer_amount) > 0 });',
+                        'khongAp: Number(transfer_amount) > 0 });', 1)], r'✗ T10d ', B),
+  # màn Cảm ơn: số đã nhận = tiền mặt chính xác của đơn bấm nút (không số tròn của phiên)
+  ('VS-CAM-ON-SO', [(MK, 'if (o.tien_thoi_trang_thai) c.so_tien = Number(o.cash_amount || 0);\n', '', 1)], r'✗ T17b ', B),
 ]
 
 
