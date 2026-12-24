@@ -513,6 +513,33 @@ async function main() {
       `${tt(xoa)} · tin tới máy khách xoá ${apnsNhan.filter((a) => a.token === 'tokf7' + s).length} · dò ${toiDo}`);
   });
 
+  await chay('Z1', async () => {
+    // soát vòng 2: mã quầy cấp lúc số còn MỚI (không PIN) không được thành cửa sau vào tài khoản đã có — khách đăng ký bằng mã mới hơn thì mã cũ hơn chết
+    const s = sdtMoi();
+    const a = await cap('nv', s);
+    const dk = await dangKyMoi(s);
+    const dungA = await xacMinh({ sdt: s, ma: String(a.j.ma) });
+    const dA = await db.queryOne('SELECT dung_luc, het_han FROM pos_kh_ma_dang_nhap WHERE sdt = ? AND cap_boi = ? ORDER BY id LIMIT 1', [s, 'nv']);
+    k('Z1 (K4) mã quầy A (số mới, nhân viên) còn hạn; khách đăng ký bằng mã B → dùng A sau đó: 400 MA_HET_HAN, không token, A chưa dùng',
+      la(a, 200) && la(dk, 200) && la(dungA, 400, 'MA_HET_HAN') && !dungA.j.token && dA?.dung_luc == null,
+      `${tt(a)} · ${tt(dk)} · ${tt(dungA)} · A dung_luc ${dA?.dung_luc}`);
+    const m3 = await cap('chu', s, { pin: PIN_CHU });
+    const l3 = await xacMinh({ sdt: s, ma: String(m3.j.ma) });
+    k('Z1b (K5) sau đó mã mới cấp đúng luật (chủ quán + PIN) vẫn đăng nhập được', la(m3, 200) && la(l3, 200) && !!l3.j.token, `${tt(m3)} · ${tt(l3)}`);
+  });
+  await chay('Z2', async () => {
+    // báo khách theo tình trạng LÚC DÙNG mã: cấp khi số còn mới (so_cu 0), trong lúc mã còn sống số có giá trị (ví) → dùng mã = vào tài khoản có giá trị → báo
+    const s = sdtMoi();
+    const m = await cap('nv', s);
+    await coVi(s);
+    const l = await xacMinh({ sdt: s, ma: String(m.j.ma), ten: 'Khách Ví', xung_ho: 'anh' });
+    const hop = await goi('GET', '/kh/thong-bao', undefined, l.j.token);
+    const d = await dongCuoi(s);
+    k('Z2 (N8) mã cấp lúc số mới (so_cu 0), số có ví trước khi dùng → đăng nhập 200, có tin tai_khoan, bao_khach 1',
+      la(m, 200) && Number(d?.so_cu) === 0 && la(l, 200) && la(hop, 200) && (hop.j.data || []).some((t) => t.nhom === 'tai_khoan') && Number(d?.bao_khach) === 1,
+      `${tt(m)} ${tt(l)} · so_cu ${d?.so_cu} · bao_khach ${d?.bao_khach} · ${JSON.stringify((hop.j.data || []).map((t) => t.nhom))}`);
+  });
+
   // ═════════════════════════════════════════════════════════════════════════
   muc('[G] Giữ nguyên: mã App tự xin · dòng mã cũ');
   await chay('G1', async () => {
