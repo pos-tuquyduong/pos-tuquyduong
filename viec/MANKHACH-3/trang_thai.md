@@ -659,3 +659,47 @@ HEAD ĐÃ KIỂM: 8018ac28
   - Câu "thu_QUET2 T5/T6/T6a đỏ sẵn" ở các mục Phát hiện phiên 3 / 4 và CHƯA KIỂM của báo cáo trước nay ĐÃ CŨ — sửa ở C7.
 - Phát hiện (chat ghi trong phiếu): `thu_QUET2.js` chưa đăng ký trong `npm test` — đề xuất đăng ký ở việc sau. Thêm: `QUA_SO_VOUCHER` ở manKhach.js `lat`
   gần như không còn chạy tới (đủ N thì voucher đã mờ) — hai mã cho cùng tình huống (LUAT §2); gom ở phiếu riêng.
+
+### Cổng (phiên 5) — trên HEAD 60afa6c0, cây sạch, mốc 5193260a (đỉnh main đã ghép)
+- `node tu_chay/cong.js tinh . 5193260a HEAD viec/MANKHACH-3` → chỉ còn `✗ [A19] "HEAD ĐÃ KIỂM: 8018ac28" cũ hơn commit 9e3340d đổi code` (ghi lại dòng
+  này ở cuối file). A6 hết đỏ sau C6.
+- `node tu_chay/cong.js chay . 5193260a HEAD viec/MANKHACH-3`:
+```
+· A13 bỏ chạy trùng `npm test` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ
+· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 994 s / trần 1800 s
+✓ CỔNG CHẠY ĐẠT
+```
+
+## Báo cáo 7 mục (cập nhật phiên 5 — thay bản phiên 4)
+```
+VIỆC:        MANKHACH-3 — Màn khách theo demo bản 4 (giỏ từ món đầu, chào tên + hạng, điểm chính xác, gợi ý ăn kèm, cảm ơn QR khách lẻ, Cài đặt 5 mục)
+ĐÃ SỬA:      server/utils/manKhach.js
+               - trangThai: giỏ mọi khách; ten_khach / hang_khach chỉ khi bật + có khách; diem qua diemHien (C5 = B)
+               - dungCamOn: điểm đã cộng; khách lẻ: mã + url QR khi mã còn hạn; tiền thừa → không mã (C2 a)
+               - kiemCaiDat (5 khoá mới), noiDung (+ goi_y / tieu_de_goi_y / thong_diep / ten_quan), chonGoiY
+             client/src/pages/BanHang/tinh.js thanBaoGio · BanHangMoi.jsx canHoiVc (C1)
+             client/src/pages/ManKhach/: ManChonVoucher, ManThu, ManChay, manKhach.css, chiaTrang.js (chuCaiDau), TrangRanh.jsx (import)
+             client/src/pages/CaiDat/: ManKhach.jsx (5 mục, thanh nhảy, 720px, nút ≥ 44px, một nút Lưu) · manKhachDanhSach.js · client/dist dựng lại
+             ban_mau_pos/DAC_TA.md, ban_mau_pos.html, thu/thu_mankhach.js (bản mẫu sửa trước: 444 · 0)
+             cong_cu/thu_MANKHACH3.js (mới, 72 ca) · thu_QUET2 T1b + T5/T6/T6a (C7) · thu_QUET2b T13a/b · tu_thu/kich_ban/09 ·
+               kiem_tra_truoc_khi_giao.js (đăng ký bài mới)
+BÀI THỬ:     thu_MANKHACH3: gốc b14ae3b7 ĐỎ 14/58 (14 ca xanh = ca "phải KHÔNG đổi") → HEAD XANH 72/0
+             thu_mankhach 26/10 → 36/0 · QUET2b 40/1 → 41/0 · QUET2 42/1 (T1b) → 43/0 (bản gốc bài trên mã mới đỏ T5/T6/T6a → sửa thường §6.8)
+             Đột biến: 63 · BẮT 63 · SỐNG 0 · HỎNG 0 · LẠC 0 · tự thử trình duyệt 09: 5/5
+             ✓ CỔNG CHẠY ĐẠT (A13 --day-du 994 s) · Soát độc lập 3 vòng + vòng sửa 4 (chat soát thay) · SOÁT BẢO MẬT: ĐẠT
+ĐÃ RÀ K4:    grep: hienTenKhach (3) · thanBaoGio (báo giỏ + hỏi nhịp — một vị từ) · dungMaNhanDiem (cùng hàm tờ bill) · store_name (2) ·
+             "Tứ Quý" viết cứng (0) · mọi put('/settings' · OMon (MENU1 S2) · lat/S.mo (QUA_SO_VOUCHER vs VUOT_SO_VOUCHER)
+             KHÔNG đổi: orders.js, cách tính tiền / điểm ghi, tờ bill, hợp đồng /api/kh, bảng, bước nâng cấp, mã lỗi máy chủ
+             Khoá Cài đặt mới chỉ thêm; dữ liệu cũ thiếu khoá → mặc định cũ (C26)
+CHƯA KIỂM:   - Giao diện thật trên máy tính bảng (nền sáng, QR đủ to để quét, tên quán thật) — 3 thao tác thử tay
+             - Tải thật của nhịp hỏi 1,5 giây lên Turso (thêm chào / hạng / điểm mỗi nhịp)
+             - Dữ liệu thật store_name / invoice_chu_ten_quan trên quầy
+             - Các nhánh viec/* khác đang mở: không rà xung đột ngoài bản main đã ghép (5193260a)
+             - thu_QUET2.js vẫn chưa nằm trong npm test (Phát hiện — việc sau)
+GIT:         60afa6c0 MANKHACH-3: phiên 5 — C7 truy nguyên + bằng chứng đỏ chạy lại (QUET2 43 ca)
+             9e3340db MANKHACH-3: thu_QUET2 T5/T6/T6a theo hành vi VOUCHER-3 (C7 = A, LUAT §6.8) — mã mờ VUOT_SO_VOUCHER, % thứ hai VOUCHER_PHAN_TRAM_HAI
+BÀI HỌC:     KHOÁ 4 (2 đã làm · 2 đề xuất ngoài Phạm vi) · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học (phiên 4).
+             Thêm phiên 5: NGUYÊN TẮC (K2) — bài cũ đỏ vì mã lỗi khác: đọc ĐƯỜNG trả lỗi thật (S.mo chặn trước) rồi mới chọn mã chờ
+HEAD ĐÃ KIỂM: 60afa6c0
+```
+HEAD ĐÃ KIỂM: 60afa6c0
