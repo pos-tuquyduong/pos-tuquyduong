@@ -2,9 +2,9 @@ NHAT-KY-1 — bằng chứng ĐỎ trên code gốc (nhánh viec/NHAT-KY-1 648c1
 
 Cách chạy bản gốc: git archive 648c1e76 ra thư mục nháp (+ node_modules, client/node_modules nối symlink), chép đè cong_cu/thu_NHATKY1.js bản HEAD, rồi
   cd <nháp> && node cong_cu/thu_NHATKY1.js
-Bản đã vá (HEAD): 85 đạt · 0 hỏng.
+Bản đã vá (HEAD): 86 đạt · 0 hỏng. (Ca thứ 86 "S1b dòng khoá / mở khoá đọc được" thêm sau khi xem ảnh màn — đỏ trên HEAD trước sửa raCaiDat: [["moi1 · đang bật","0 → 1"],…].)
 
-════════ cong_cu/thu_NHATKY1.js (bản HEAD) trên GỐC 648c1e76 → ĐỎ: 7 đạt · 78 hỏng · tổng 85 ca ════════
+════════ cong_cu/thu_NHATKY1.js (bản HEAD) trên GỐC 648c1e76 → ĐỎ: 7 đạt · 79 hỏng · tổng 86 ca ════════
 7 ca xanh trên gốc đều là ca K5 "phải KHÔNG đổi": S0 (thao tác thật của các sổ nguồn chạy được), D1b / D3b / D6b (thân trả lời + dữ liệu của cửa sửa khách như cũ),
 D10 (đường App gọi hàm dùng chung kiểu cũ), K2 / K3 (màn Nhật ký Cài đặt cũ + khôi phục). Chỉ in dòng ✗:
   ✗ Q1 chủ quán → 200, có data (mảng), con_nua (bool), danh sách nhóm + người  — "404 "
@@ -16,6 +16,7 @@ D10 (đường App gọi hàm dùng chung kiểu cũ), K2 / K3 (màn Nhật ký 
   ✗ S1a đổi Giờ vàng: nhóm cai_dat · người chu · việc "Giờ vàng" · chi tiết "… → 17"  — "404 "
   ✗ S1b tạo tài khoản: nhóm tai_khoan_nv · "Tạo tài khoản nhân viên" · chi tiết có tên, KHÔNG băm mật khẩu  — "404 "
   ✗ S1b khoá + mở khoá tài khoản: đúng hai dòng "Khoá …" / "Mở khoá tài khoản nhân viên"  — []
+  ✗ S1b dòng khoá / mở khoá đọc được: đối tượng = tên tài khoản "moi1" (không " · đang bật"), không chi tiết thô "1 → 0" / "0 → 1"  — []
   ✗ S1b đặt lại mật khẩu nhân viên: chi tiết "đã đổi" (không giá trị)  — "404 "
   ✗ S1b đổi vai: "staff → manager"  — "404 "
   ✗ S1b xoá tài khoản: "Xoá tài khoản nhân viên"  — "404 "
@@ -86,4 +87,4 @@ D10 (đường App gọi hàm dùng chung kiểu cũ), K2 / K3 (màn Nhật ký 
   ✗ M4 dựng màn thật  — "Build failed with 1 error:\nerror: Could not resolve \"/tmp/claude-0/s/049144312908/scratchpad/goc/client/src/pages/QuanLy/NhatKyHoatDong.jsx\""
   ✗ M5 hết trang → không "Xem thêm"
 
-SỐ CA thu_NHATKY1.js: 85
+SỐ CA thu_NHATKY1.js: 86
