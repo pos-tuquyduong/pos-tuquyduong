@@ -101,6 +101,12 @@ DOT_BIEN = [
   ('VS-CANH-BAO-GOI-Y-TAT', [(DS, "export const goiYKhongHien = (p, daTai) => !!daTai && !(p && monHienDuoc(p));", "export const goiYKhongHien = () => false;", 1)], r'✗ B8 ', B),
   ('VS-CANH-BAO-GOI-Y-LUC-TAI', [(DS, "=> !!daTai && !(p && monHienDuoc(p));", "=> !(p && monHienDuoc(p));", 1)], r'✗ B8 ', B),
   ('BV-CANH-BAO-GOI-Y-KHONG-GOI', [(CD, "{goiYKhongHien(theoMa.get(ma), mon.length > 0) && <span", "{false && <span", 1)], r'✗ D13c ', B),
+  # ── vòng sửa 4 (lỗi soát vòng 3 — chat soát thay) ──
+  ('VS-TEN-QUAN-DU-PHONG-MAY-CHU', [(MK, "ten_quan: (cai.store_name || '').trim(),", "ten_quan: (cai.store_name || 'Tứ Quý Đường').trim(),", 1)], r'✗ C24b ', B),
+  ('VS-TEN-QUAN-DU-PHONG-MAN', [(CV, "{nd?.ten_quan && <span className=\"mk-dau-ten\">{nd.ten_quan}</span>}", "<span className=\"mk-dau-ten\">{nd?.ten_quan || 'Tứ Quý Đường'}</span>", 1)], r'✗ D1c ', B),
+  ('BV-CHU-CAI-DAU-GOI-Y', [('client/src/pages/ManKhach/chiaTrang.js', "export const chuCaiDau = (ten) => Array.from(String(ten).trim())[0]?.toLocaleUpperCase('vi') || '';", "export const chuCaiDau = () => '';", 1)], r'✗ D2 ', B),
+  ('VS-TEN-GOI-Y-BAO-OAN', [(DS, "(p ? p.name : daTai ? 'Món không còn trong thực đơn' : ma)", "(p ? p.name : 'Món không còn trong thực đơn')", 1)], r'✗ B9 ', B),
+  ('BV-TEN-GOI-Y-KHONG-GOI', [(CD, "{tenGoiY(theoMa.get(ma), ma, mon.length > 0)}", "{theoMa.get(ma)?.name || 'Món không còn trong thực đơn'}", 1)], r'✗ D13c ', B),
   # ── bản mẫu ──
   ('VS-BM-GOI-Y-HET', [(BM, ".filter(s=>s&&s.ton!==0)", ".filter(s=>s)", 1)], r'\[HỎNG\] M1 ', BB),
   ('VS-BM-GOI-Y-4', [(BM, "MK.goiY.slice(0,MK_GOI_Y_TOI_DA)", "MK.goiY", 1)], r'\[HỎNG\] M7 ', BB),
