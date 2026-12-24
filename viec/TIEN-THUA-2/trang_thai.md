@@ -378,6 +378,15 @@ SOÁT BẢO MẬT: ĐẠT — 0 lỗ hổng trước lọc, 0 sau lọc (24.12.2
   lỗi 3): màn khách lẻ hiện tiền trả lại gộp trong `tien_thua` (`manKhach.js dungCamOn`) với chữ "Tiền thừa …" của `ManThu.jsx` — đổi chữ cho đơn bấm
   nút thành "tiền trả lại" (bổ sung 12:55), vd máy chủ trả thêm cờ / số `tien_thoi_cho` để ManThu chọn chữ.
 
+- **C3 — soát vòng 3 (vòng cuối) còn 1 lỗi xếp NẶNG → LUAT §6.5 dừng hỏi.** Lời thường: tiền chạy đúng (61 ca, 39 đột biến, soát bảo mật 0 lỗ),
+  nhưng "khoá" canh nút "không đủ tiền trả lại" ở màn Bán hàng mới canh 1 trong 4 chỗ cờ đi qua (chỗ dựng lại màn PIN); 3 chỗ còn lại (chỗ đọc cờ sau
+  khi nhập PIN, đường thu không cần PIN, thân lệnh chốt gửi máy chủ) chưa có khoá — sau này ai sửa nhầm thì bài thử không báo. Code HÔM NAY đúng.
+  Đề xuất (bạn chỉ cần "đồng ý" rồi `/lam-viec TIEN-THUA-2 tiep`): vòng sửa 4 chỉ THÊM khoá, không đổi hành vi tiền —
+  (a) đưa "giữ cờ" vào hàm thuần ở `tinh.js` (`hoiPinMoi` tự mang `giuTienThoi` từ trạng thái trước; một hàm dựng thân lệnh chốt) và thử bằng node;
+  (b) siết A10: mọi `chayPhien(` truyền cờ (không literal `false`), thân chốt có `giu_tien_thoi`; đột biến cho 3 chỗ (đọc sau PIN, thu không PIN, thân chốt);
+  (c) chú thích phép bộ kiểm mới ghi rõ giới hạn "chỉ kiểm mẫu đúng có mặt" (soát v3 lỗi 5).
+  Tuỳ chọn (cần bạn quyết vì đổi hành vi màn hình): màn kết thúc báo nhân viên nếu đã bấm nút mà đơn về không có tiền trả lại (cờ mất → thành LỖI hiện ra).
+
 ## Phát hiện
 - Giả lập quầy (`cong_cu/gia_lap/`, ngoài Phạm vi) không gửi cờ tiền trả lại → không phủ tính năng mới; đề xuất thêm kịch bản ở việc sau.
 - Bước nâng cấp số `104` (100–103 đã có trên main lúc làm) — chat kiểm không trùng nhánh song song khi gộp (người gác chặn `git ls-remote`).
@@ -401,6 +410,14 @@ SOÁT BẢO MẬT: ĐẠT — 0 lỗ hổng trước lọc, 0 sau lọc (24.12.2
 - (soát v2) Sau hoàn có duyệt một phần, phần X không hoàn ở lại két nhưng Đối soát gộp vào dòng "đã đóng" — chủ quán muốn thấy riêng "quán giữ" thì mở việc.
 - (soát v2) POST /orders thẳng (không qua phiên) có dung sai |tổng tiền − tổng đơn| ≤ 1đ có sẵn → X có thể dư 1đ; quầy luôn đi phiên (máy chủ tính
   `con_lai`) nên không gặp.
+- (soát v3) Lịch sử đơn `client/src/pages/Orders.jsx` (ngoài Phạm vi): cột "Tiền mặt" = cash_amount + lam_tron → đơn bấm nút hiện 60.000 trong khi két
+  nhận 100.000; không chỗ nào ghi 40.000 khách để lại. Việc sau (thêm dòng "khách để lại").
+- (soát v3) Bill khách lẻ: dòng "Tiền trả lại +40.000đ …" và ô "MÃ NHẬN TIỀN THỪA +40.000đ" — cùng khoản tiền, hai tên (chủ quán 12:55 chỉ thay chữ
+  "thối"). Chat hỏi nếu muốn đồng nhất.
+- (soát v3) Xoá đơn khách TK ('vao_vi') / khách lẻ đã nhận: X ở lại ví trong khi đơn và khoản két mất (đúng kế hoạch "để nguyên như tiền lẻ"); X tới
+  200.000đ lớn hơn tiền lẻ nhiều — chat có thể hỏi lại.
+- (soát v3) `giuCho.js` MA_KHONG_KHOA cho 3 mã TIEN_THOI + ca T3c: quầy luôn huỷ phiên khi chốt hỏng (`tinh.js` xuLyThuHong) nên hôm nay không luồng thật
+  nào dùng; giữ (không sai tiền), có thể gọn ở việc sau.
 - (soát bảo mật) Nhân viên đăng nhập bất kỳ có thể nhập "khách đưa" khống để cộng tới trần (50.000đ) vào ví một SĐT — két hụt đúng X và lần ra theo
   người tạo đơn (Đối soát), như rút tiền mặt; chủ quán muốn siết (vd quản lý xác nhận khi X lớn) thì mở việc.
 - (sửa theo soát v3 lỗi 2) In lại bill khách lẻ sau khi đã nhận / hết hạn / đã đóng: tờ KHÔNG còn dòng nào về X (`client/src/utils/hoaDon.js:293`
