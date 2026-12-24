@@ -5,13 +5,15 @@
 // Không hoàn tác 5 giây (tiền đã vào tài khoản khách / đã ra khỏi két).
 // HUY-LIEN-2 (chủ quán duyệt 08.12, demo tab A/B): đơn giao — hộp mở ĐÚNG nhánh theo don.giao.cach_huy (máy chủ tính bằng giaoHang.cachHuyDon),
 // lý do gõ MỘT lần dùng cho cả chuỗi. Máy chủ chặn kèm cach_huy mới (đơn vừa đổi bước) → hộp chuyển nhánh, GIỮ chữ đã gõ. Không tự gửi lại lệnh ghi (K7).
-// B6 (chủ quán duyệt 10.12, demo tab C/D): nhánh hoan_ngoai_may mà người xem KHÔNG tự huỷ được → "Gửi chủ quán duyệt" (mục Việc); đã có yêu cầu chờ →
+// B6 (chủ quán duyệt 10.12, demo tab C/D): nhánh hoan_ngoai_may mà người xem KHÔNG tự huỷ được → "Gửi duyệt" (mục Việc; QUYEN-THEM-2, chủ quán duyệt 24.12:
+// chọn ĐÚNG MỘT người duyệt — ô "Gửi ai duyệt" dùng chung chonNguoiDuyet.jsx, mặc định chủ quán; bản mẫu khoiHoanNgoaiMay); đã có yêu cầu chờ →
 // "Đã gửi, chờ duyệt (còn n phút)". Người tự huỷ được xác nhận theo máy chủ: chủ quán PIN, quản lý (Cài đặt việc cho phép) PIN duyệt của mình (QUYEN-THEM-1).
 import { useState, useEffect } from 'react';
 import { ordersApi, giaoHangApi, viecApi } from '../utils/api';
 import { baoXong, lyDoLoi } from './thongBaoKho.js';
 import { ngayVN } from '../utils/ngayVN';
 import HoiPin from './HoiPin';
+import { useNguoiDuyet, oChonNguoiDuyet, tenNguoi } from './chonNguoiDuyet';
 
 const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
 const DO_DA_PHA = [['dung_lai', 'Dùng đồ đã pha cho đơn khác'], ['bo_di', 'Bỏ đi']];
@@ -57,7 +59,7 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
   const [daHuyChuyen, setDaHuyChuyen] = useState(false);
   const [hoiPin, setHoiPin] = useState(false);
   const [hoiMatKhau, setHoiMatKhau] = useState(false);
-  const [yeuCau, setYeuCau] = useState(don.giao?.cach_huy?.yeu_cau || null);   // B6: yêu cầu "Gửi chủ quán duyệt" đang chờ của đơn
+  const [yeuCau, setYeuCau] = useState(don.giao?.cach_huy?.yeu_cau || null);   // B6: yêu cầu "Gửi duyệt" đang chờ của đơn
   const [loi, setLoi] = useState('');
 
   useEffect(() => {
@@ -107,16 +109,18 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
     <button key={chu} type="button" className="btn btn-outline" onClick={bam} disabled={tat || dangGui} style={coChon ? chon : undefined}>{chu}</button>);
   const nutDo = { flex: 1.4, background: '#dc2626', color: 'white' };
   const khongDuoc = cach && !cach.duoc && !['xu_ly_su_co', 'hoan_ngoai_may'].includes(nhanh);
-  const xinDuyet = nhanh === 'hoan_ngoai_may' && !cach?.duoc;   // B6: không tự huỷ được → gửi chủ quán duyệt
+  const xinDuyet = nhanh === 'hoan_ngoai_may' && !cach?.duoc;   // B6: không tự huỷ được → gửi duyệt
+  const nd = useNguoiDuyet(xinDuyet && !yeuCau ? 'huy_hoan_ngoai_may' : null);   // QUYEN-THEM-2: chỉ tải khi tới nhánh gửi
   const duHoan = du && !!cachHoan && !(cach?.chon_do && !doDaPha);
   const thanHoan = (them) => thanHuy({ hoan_ngoai_may: cachHoan, ...(cach?.chon_do ? { do_da_pha: doDaPha } : {}), ...them });
   const guiDuyet = async () => {
-    if (!duHoan || dangGui) return;
+    if (!duHoan || !nd.ds || dangGui) return;
     setDangGui(true); setLoi('');
     try {
-      const r = await viecApi.xinHuy({ order_id: don.id, ...thanHoan({}) });
+      const ai = nd.ds.find((n) => n.username === nd.nguoi);
+      const r = await viecApi.xinHuy({ order_id: don.id, ...thanHoan({ nguoi_duyet: nd.nguoi || undefined }) });   // không ai trong danh sách → máy chủ chọn chủ quán
       setYeuCau(r.yeu_cau || null);
-      baoXong(`Đã gửi chủ quán duyệt huỷ đơn ${don.code}`);
+      baoXong(`Đã gửi ${ai ? tenNguoi(ai) : 'người duyệt'} duyệt huỷ đơn ${don.code}`);
     } catch (e) { nhanLoi(e); } finally { setDangGui(false); }
   };
   const chonDo = cach?.chon_do && ['huy_chuyen_truoc', 'hoan_ngoai_may'].includes(nhanh) && (
@@ -156,12 +160,14 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
             <div style={{ fontSize: 13, color: '#7f1d1d', margin: '8px 0' }}>
               {laSan ? `Đơn ${don.kenh.ten}: sàn giữ tiền — quán không hoàn tiền, không trừ két. Đơn rời Đối soát / báo cáo. Không hoàn tác được.`
                 : nhanh === 'xu_ly_su_co' ? <>Tài xế đã lấy hàng — đơn không huỷ được. Món có vấn đề → <b>Xử lý sự cố</b>.</>
-                : xinDuyet ? 'Đơn giao khách chưa có tài khoản — chủ quán duyệt huỷ. Chọn cách đã hoàn cho khách rồi bấm "Gửi chủ quán duyệt"; lúc duyệt máy tự tính số hoàn = toàn bộ khách đã trả.'
+                : xinDuyet ? 'Đơn giao khách chưa có tài khoản — cần người duyệt huỷ. Chọn cách đã hoàn cho khách, chọn người duyệt rồi bấm "Gửi duyệt"; lúc duyệt máy tự tính số hoàn = toàn bộ khách đã trả.'
                 : nhanh === 'hoan_ngoai_may' ? 'Đơn giao khách chưa có tài khoản: máy tự tính số hoàn = toàn bộ khách đã trả, ghi vào sổ hoàn (Đối soát trừ đúng két / tài khoản quán); trả hàng về kho. Không hoàn tác được.'
                   : <>{nhanh === 'huy_chuyen_truoc' && 'Huỷ chuyến Ahamove (phí huỷ chuyến nếu có quán chịu) rồi huỷ đơn. '}
                     Huỷ cả đơn: {don.co_tai_khoan ? `hoàn toàn bộ số khách đã trả vào tài khoản ${tenKhach}` : 'trả khách số đã trả bằng tiền mặt từ két'};
                     trả hàng về kho. Không hoàn tác được.</>}
             </div>
+            {xinDuyet && !yeuCau && <div style={{ marginBottom: 8 }}>{oChonNguoiDuyet(nd)}</div>}
+            {xinDuyet && !yeuCau && nd.loiTai && <div style={{ fontSize: 13, color: '#b91c1c', marginTop: 4 }}>{nd.loiTai}</div>}
           </>
         )}
         {loi && <div style={{ fontSize: 13, color: '#b91c1c', margin: '0 0 8px' }}>{loi}</div>}
@@ -188,7 +194,7 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
           )}
           {xinDuyet && (yeuCau
             ? <div style={{ flex: 1.4, fontSize: 14, fontWeight: 600, color: '#92400e', alignSelf: 'center' }}>Đã gửi, chờ duyệt (còn {yeuCau.con_phut ?? '?'} phút)</div>
-            : <button type="button" className="btn" style={nutDo} disabled={!duHoan || dangGui} onClick={guiDuyet}>{dangGui ? 'Đang gửi…' : 'Gửi chủ quán duyệt'}</button>)}
+            : <button type="button" className="btn" style={nutDo} disabled={!duHoan || !nd.ds || dangGui} onClick={guiDuyet}>{dangGui ? 'Đang gửi…' : 'Gửi duyệt'}</button>)}
         </div>
         {/* trong khung (stopPropagation) — bấm ô PIN không lan ra lớp nền đóng hộp */}
         <HoiPin mo={hoiPin} tieuDe={`Huỷ đơn ${don.code} — đã hoàn tiền ngoài máy: nhập PIN chủ quán`} ten="huỷ đơn"

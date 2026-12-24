@@ -7,6 +7,7 @@ import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ChonNguyenLieu from './ChonNguyenLieu';
 import { so, maGuiMoi, veLuu, raHien } from './chung';
+import { useGuiPhieu } from './guiPhieu';   // QUYEN-THEM-2: phiếu chờ duyệt → hỏi gửi ai duyệt
 
 export default function DatHang({ moPhieu }) {
   const [gy, setGy] = useState(null);
@@ -18,6 +19,7 @@ export default function DatHang({ moPhieu }) {
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
   const [maGui] = useState(maGuiMoi);
+  const { guiPhieu, hopChon } = useGuiPhieu();
 
   useEffect(() => { api.get('/kho/goi-y-nhap').then(setGy).catch((e) => setLoi(e.message)); }, []);
   if (!gy) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
@@ -38,7 +40,9 @@ export default function DatHang({ moPhieu }) {
   const gui = async () => {
     setDangGui(true);
     try {
-      const r = await api.post('/kho/phieu-dat', { mon: monGui, nguyen_lieu: leGui, nha_cung_cap_id: ncc || null, ghi_chu: ghiChu, ma_gui: maGui });
+      const r = await guiPhieu('/kho/phieu-dat', { mon: monGui, nguyen_lieu: leGui, nha_cung_cap_id: ncc || null, ghi_chu: ghiChu, ma_gui: maGui },
+        'Đơn đặt hàng cần duyệt — gửi ai duyệt?');
+      if (!r) { setDangGui(false); return; }   // bấm Huỷ ở hộp chọn — chưa ghi gì
       baoXong('Đã gửi phiếu đặt hàng');
       moPhieu(r.phieu.id);
     } catch (e) { baoLoiTu('gửi phiếu đặt hàng', e); setDangGui(false); }
@@ -46,6 +50,7 @@ export default function DatHang({ moPhieu }) {
 
   return (
     <div>
+      {hopChon}
       <h4 className="kho-muc">Theo công thức</h4>
       <div className="kho-hang">
         <select className="input" value={chonMon} onChange={(e) => setChonMon(e.target.value)}>

@@ -15,6 +15,7 @@ import { themBanDau, chuDaDung, thanSua } from './suaPhieu';   // KHO-2c: hàm t
 import { thuNhoAnh, guiAnhPhieu, ANH_HOA_DON, SO_ANH_HOA_DON, kb } from './anh';
 import { docInPhieuKho, thuTuNutIn } from '../../utils/inPhieu';
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
+import { duyetDuocPhieu } from './guiPhieu';   // QUYEN-THEM-2: phiếu gửi đích danh một người duyệt
 import ThuLai from '../../components/ThuLai';   // HAN-CHO-1
 import { BamXemAnh, NutTaiAnh } from '../../components/XemAnh';   // ANH-XEM-1: xem to + tải về theo khuôn chung (bỏ lớp xem to riêng của Kho)
 import './inPhieuKho.css';   // IN-THU-1: Cài đặt cũng vẽ phiếu này (In thử) — khuôn in nằm ở đây, không chỉ khi mở Kho
@@ -157,6 +158,7 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
   const p = dl.phieu;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
   const chuQuan = vaiTro === 'owner';
+  const nguoiXem = { username: tenDangNhap, role: vaiTro };
   const daDuyet = p.trang_thai === 'da_duyet';
   const laPX = p.loai === 'PX';
 
@@ -262,9 +264,11 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
         </div>
       )}
       <div className="kho-hang kho-khong-in" style={{ marginTop: '1rem' }}>
-        {p.trang_thai === 'cho_duyet' && !quanLy && <span className="kho-thieu">Chờ quản lý duyệt — màn tự làm mới</span>}
+        {p.trang_thai === 'cho_duyet' && !quanLy && <span className="kho-thieu">Chờ {p.nguoi_duyet_chon || 'quản lý'} duyệt — màn tự làm mới</span>}
         {p.trang_thai === 'cho_duyet' && quanLy && !duyetDuoc && <span className="kho-thieu">Chờ chủ quán duyệt — màn tự làm mới</span>}   {/* VIEC-DUYET-1 A-CQ: Cài đặt việc "Chỉ chủ quán" */}
-        {p.trang_thai === 'cho_duyet' && quanLy && duyetDuoc && p.nguoi_tao !== tenDangNhap && (!p.can_chu_quan || chuQuan) && (
+        {p.trang_thai === 'cho_duyet' && quanLy && duyetDuoc && !duyetDuocPhieu(p, nguoiXem) && (   // QUYEN-THEM-2: gửi người khác → không nút, máy chủ cũng chặn 403
+          <span className="kho-thieu">Chờ {p.nguoi_duyet_chon} duyệt — màn tự làm mới</span>)}
+        {p.trang_thai === 'cho_duyet' && quanLy && duyetDuoc && duyetDuocPhieu(p, nguoiXem) && p.nguoi_tao !== tenDangNhap && (!p.can_chu_quan || chuQuan) && (
           <>
             <button className="btn btn-primary" disabled={dangGhi} onClick={() => ghi(() => api.post(`/kho/phieu/${id}/duyet`), 'duyệt phiếu', 'Đã duyệt phiếu')}>Duyệt</button>
             <button className="btn btn-outline" disabled={dangGhi} onClick={tuChoi}>Từ chối</button>
