@@ -58,13 +58,13 @@
 Màn THẬT (máy chủ + `client/dist` đã build, dữ liệu giả) — `node viec/KHOA-KH-1/chup.js`, mỗi màn hai cỡ: `_390.png` (điện thoại) và `_1024.png` (máy tính bảng / máy tính).
 - `anh/1_khach_dang_khoa_*.png` — Khách hàng › bấm khách đang khoá (Lan) › **Thêm…**: nhãn "🔒 đang khoá" ở danh sách + thẻ khách; khối MỚI "Tài khoản (chỉ chủ quán)":
   "Đang khoá tới hết ngày …", lý do, nút Mở khoá / Xoá tài khoản, "Nhật ký khoá" mở ra (khoá → mở → đình chỉ).
-- `anh/2_form_khoa_*.png` — Khách hàng › khách thường (Minh) › Thêm… › **🔒 Khoá / đình chỉ**: câu giải thích, ô "Tự mở sau ngày" (để trống = khoá tới khi mở),
-  lý do, PIN chủ quán; nút sáng khi đủ lý do + PIN.
-- `anh/3_form_xoa_*.png` — Khách hàng › khách thường › Thêm… › **🗑 Xoá tài khoản**: "Xoá là KHÔNG lấy lại được. Khách sẽ mất: tiền 150.000đ, điểm 340", lý do,
-  gõ XOA, PIN.
+- `anh/2_form_khoa_*.png` — (ảnh riêng khối "Tài khoản") Khách hàng › khách thường (Minh) › Thêm… › **🔒 Khoá / đình chỉ**: câu giải thích, ô "Tự mở sau ngày"
+  (để trống = khoá tới khi mở), lý do, PIN chủ quán; nút ghi "Cần PIN chủ quán" tới khi đủ lý do + PIN.
+- `anh/3_form_xoa_*.png` — (ảnh riêng khối "Tài khoản") Khách hàng › khách thường › Thêm… › **🗑 Xoá tài khoản**: "Xoá là KHÔNG lấy lại được. Khách sẽ mất:
+  Tiền trong tài khoản 150.000đ, Điểm 340", "Số đơn và sổ tiền cũ giữ nguyên cho Đối soát", lý do, ô gõ XOA, PIN.
 - `anh/4_ban_hang_goi_y_*.png` — Bán hàng › gõ "Lan" ở ô tìm khách: gợi ý ghi "· 🔒 đang khoá".
 - `anh/5_ban_hang_bam_chon_*.png` — Bán hàng › bấm chọn khách đang khoá: KHÔNG gắn khách vào đơn, báo "🔒 Nguyễn Thị Lan: Tài khoản đang khoá — bán như khách lẻ".
-- Ghi chú ảnh: ảnh chụp cả trang nên thanh dưới / cột trái (cố định) đè lên giữa ảnh — trên máy thật chúng đứng yên khi cuộn. Ô ngày hiện "mm/dd/yyyy" vì
+- Ghi chú ảnh: ảnh 1, 4, 5 chụp cả trang nên thanh dưới / cột trái (cố định) đè lên giữa ảnh — trên máy thật chúng đứng yên khi cuộn. Ô ngày hiện "mm/dd/yyyy" vì
   trình duyệt chụp để tiếng Anh; điện thoại tiếng Việt hiện "dd/mm/yyyy".
 
 **Chủ quán thử tay (điện thoại, tài khoản chủ quán):**
@@ -365,3 +365,96 @@ Mình không tìm thấy lỗ hổng nào đạt mức tin cậy ≥ 7/10. Phạ
 Không có gì cần ghi vào memory.
 
 Xử lý: số lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm). Kênh thời gian xin-ma người soát loại theo loại trừ 8 — vẫn giữ ở CHƯA KIỂM.
+
+## Soát độc lập vòng 3 (/ra-soat, trên HEAD d18373c — lần soát cuối)
+(chép nguyên báo cáo người soát độc lập)
+
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ, không có lỗi NẶNG. Theo LUAT §6.5, phiên chính làm luôn vòng sửa 4, không cần hỏi chủ quán.)
+
+Nói ngắn: phần máy chủ chặn đúng ở mọi chỗ mình rà lại. Hai sửa đổi của vòng 2 (giao quà theo chủ phiếu, mã voucher riêng VOUCHER_TK_KHOA) đúng và không sinh lỗi mới. Mình chạy lại `node cong_cu/thu_KHOAKH1.js`: **99 đạt · 0 hỏng**. `bang_chung_do.txt` đã có bản mới: bài chạy trên gốc 1b681e8 cho 21 đạt · 69 hỏng; trên HEAD d18373c cho 99 đạt; có đủ 6 dòng SỐ CA. Còn 4 lỗi nhẹ. Lỗi đáng sửa nhất: ảnh `3_form_xoa_1024.png` không hiện màn xoá, trong khi chủ quán cần ảnh này để chốt trước khi gộp.
+
+LỖI TÌM ĐƯỢC:
+1. `viec/KHOA-KH-1/anh/3_form_xoa_1024.png` — Ảnh chụp khách Minh với khối "Tài khoản (chỉ chủ quán) ✓ Đang hoạt động", KHÔNG có bảng "Xoá là KHÔNG lấy lại được…", không có ô lý do / gõ XOA / PIN. Mình đã mở ảnh bằng Read.
+   - `trang_thai.md:63-64` lại ghi ảnh này hiện đủ "tiền 150.000đ, điểm 340, lý do, gõ XOA, PIN".
+   - Bản 390 (`3_form_xoa_390.png`) có bảng số sẽ mất, nhưng ô gõ XOA, ô PIN và nút bị thanh điều hướng dưới che. Chỉ còn thấy mờ chữ "Cần lý do".
+   - Hệ quả: chủ quán không có ảnh màn xoá ở cỡ 1024, và không thấy bước XOA/PIN ở cỡ nào. Trái mục 2 phần duyệt của phiếu ("chưa chốt ảnh thì chat không gộp").
+   - Nguyên nhân chưa rõ: `chup.js:95-97` có bấm nút xoá và chờ chữ "Xoá là KHÔNG lấy lại được", nhưng ảnh 1024 vẫn không có form. Cần chụp lại, và cuộn hoặc ẩn thanh dưới để thấy ô XOA/PIN.
+   - Khuôn K1/K6 — NHẸ.
+2. `viec/KHOA-KH-1/trang_thai.md:10-11` ghi "xem `## Kết quả`", nhưng file không có mục đó (mình grep `^## ` ra 10 mục, không có "Kết quả").
+   - Cũng chưa ghi số BẮT/SỐNG/LẠC + đối chứng của `dot_bien.py`, chưa ghi kết quả `node tu_chay/cong.js chay` (LUAT §6.3).
+   - Dòng "Xử lý" của vòng 2 (`trang_thai.md:302`) lại ghi "trang_thai: thêm Kết quả / đột biến / cổng / Ảnh" — mới thêm phần Ảnh.
+   - Có thể phiên chính đang chờ bộ chạy nền. Nếu vậy chỉ cần ghi vào trước khi báo xong.
+   - Khuôn K1 — NHẸ.
+3. `server/routes/orders.js:35` — chú thích "chặn ở taoDon + thu nợ" thiếu `xetMotVoucher` (`dangKhoaSdt` được dùng ở dòng 1645). Vòng 2 đã nêu đúng chỗ này; vòng sửa 2 chỉ sửa đầu file `duLieu.js`, quên `orders.js`.
+   - Khuôn K4 (sửa tài liệu không grep câu cùng nghĩa) / K1 — NHẸ.
+4. Tên mới trùng tên cũ khác nghĩa (LUAT §9.2; CHECKLIST mục G "Tên hàm/route mới có trùng gì có sẵn không? grep phải = 0"):
+   - `server/khoa_khach/duLieu.js:46` `dangKhoa(id)` = tài khoản khách đang khoá. Trong khi `server/nd/duLieu.js:169` đã có `dangKhoa(cacKhoa)` = khoá lượt đăng nhập sai (được gọi ở `server/nd/xacThuc.js:22`).
+   - `server/khoa_khach/duong.js:156` hàm cục bộ `docKhach(req,res)` trùng tên với `utils/docKhach.js` `docKhach()` (đọc cả danh sách khách).
+   - Khuôn K6 — NHẸ.
+
+NGHI NGỜ:
+- Khe đua (chưa có ca tất định, đã ghi CHƯA KIỂM):
+  - `orders.js:241-242`: kiểm khoá nằm ngoài giao dịch của `taoDonGoc`.
+  - `orders.js:1645` `khoaChu`: chỉ đọc lúc xét, không kiểm lại trong câu tiêu voucher (`orders.js:1405-1407`).
+  - `loyalty.js:116-120`: đọc chủ phiếu rồi mới gọi `giaoQua` (UPDATE riêng, không điều kiện khoá).
+  - LUAT §5 đòi "điều kiện chặn đua viết ngay trong câu ghi". Khe cỡ mili giây, quán không mất tiền.
+- Lộ "SĐT bị khoá" qua thời gian trả lời `xin-ma`: `utils/maKhach.js` bỏ `await guiMaKhach` khi `khongGui` → SĐT khoá trả lời nhanh hơn. Đã ghi CHƯA KIỂM.
+- `khoa_khach/duong.js:134` nạp cả router `routes/kh` (index.js) để lấy `truocKhiXoa`: một quy tắc dùng ở 2 chỗ mà nằm trong file route (LUAT §3). Người soát gợi ý chuyển sang `utils/xoaTaiKhoan.js` từ vòng 1, vẫn chưa làm.
+- E12: ca L6/L7 dò chữ "Tài khoản đang khoá" / "bán như khách lẻ" mà chính việc này viết trong JSX. Người soát trước đã chấp nhận; có đột biến BV-NHAN-THE / BV-CHON-KHOA che.
+- N12-VOUCHER chỉ thử khách lẻ. "Khách khác" và "App người khác" dùng voucher của người đang khoá đi cùng hàm `xetMotVoucher`, nhưng không có ca riêng.
+- Hợp đồng ghi "`POST /don` từ chối như mọi voucher không dùng được". Theo `orders.js:900`, thật ra là HTTP 400 với `code: VOUCHER_TK_KHOA` ở cấp ngoài. Thư App không nói rõ trường hợp 400 này. Không gây đăng xuất oan, chỉ là tài liệu chưa đủ.
+
+NGHIỆM THU: 22/23 mục có bằng chứng · mục thiếu: ảnh 390/1024 của màn xoá (`3_form_xoa_1024` không có form; bản 390 bị che ô XOA/PIN).
+Mục có bằng chứng (đã đọc ca hoặc file):
+- Nghiệm thu:
+  - đỏ trên gốc → xanh: `bang_chung_do.txt`, 99 ca
+  - không phải owner: N1, BV-OWNER, VS-DUOCLAM
+  - hết hạn tự mở: N3, VS-HAN-DEN
+  - token cũ: N4/N5, BV-AUTH/BV-PV
+  - quầy không cộng điểm / không trừ ví: N7/N8, BV-TAODON/BV-ME
+  - K5 App như cũ: K5-1; K5 quầy như cũ: K5-2; K5 tự xoá như cũ: K5-3
+  - Đối soát không lệch: N19
+  - xoá dùng chung hàm: N13b/c
+  - 1–3 thao tác thử tay: `trang_thai.md:75-78`
+- Bảng tình huống: cả 5 dòng. Riêng N9 (đặt đơn App giữa chừng bị khoá) chỉ phủ gián tiếp qua N5 + N10b, đã ghi CHƯA KIỂM.
+- Chốt 1–6 đều có ca. Chốt 3 gồm cả N12-VOUCHER (+K5) và N12-QUA (+K5); trên gốc hai ca này đỏ ("HTTP 200 · used", "HTTP 200 · da_nhan").
+- Mục `## Ảnh để chủ quán chốt`: có. 9/10 ảnh đúng mô tả (mình đã xem 1_390, 1_1024, 2_1024, 3_390, 5_390, 5_1024).
+
+Theo thứ tự soát:
+1. K3:
+   - N12-QUA và N12-VOUCHER đỏ trên gốc, xanh trên HEAD.
+   - N12-VOUCHER kiểm cả "có `VOUCHER_TK_KHOA`" lẫn "không có `TK_BI_KHOA"`", nên đột biến VS-VOUCHER-MA (`dot_bien.py:64`) bị bắt.
+   - BV-GIAO-QUA neo đúng một chuỗi ở `loyalty.js:120`.
+   - Ca K5 đối chứng đủ điều kiện để việc ghi thật xảy ra: phiếu `hien_vat`, `chua_nhan`, hạn 2099.
+2. K4:
+   - Mọi chỗ ghi voucher (`pos_voucher_grants SET`, `used_count`) — `orders.js:1384/1391/1405-1407` — đều đi sau `kiemVoucherDon` → `xetMotVoucher`. Voucher gửi ở ô mã cũ cũng được đưa vào danh sách voucher (`orders.js:706-710`).
+   - `discount-codes.js:396` là mã chung, không phải voucher của khách.
+   - `giaoQua` chỉ được gọi từ `loyalty.js:113`.
+   - Lối tạo đơn: `taoDon` được gọi ở giuCho.js:98/202, manKhach.js:176, donApp.js; `INSERT pos_orders` chỉ có ở orders.js và kenh/duLieu.js.
+   - Nơi ký token khách: 5 chỗ (matKhau.js:18,30,50; kh/index.js:171,468), đều đã xử lý. Mọi cửa có token đứng sau `kh/index.js:328`.
+   - Chỗ đọc `pos_khoa_khach`: chỉ ở `duLieu.js`; các file khác nạp qua nó.
+   - Ví mẹ: client chỉ gửi `parent_phone` khi dùng ví mẹ (`client/src/pages/BanHang/tinh.js:423`, `giuCho.js:84-87`) → mẹ bị khoá thì con không bị chặn oan.
+   - `doi-cach-tra`, `doiTienTrinh` không đụng giá trị tài khoản.
+3. K5: không thấy chặn oan mới. Thu nợ và xác nhận tay phiên QR ở quầy đã nằm trong Q2(a) chủ quán duyệt, có ghi Phát hiện.
+4. K1: lỗi 2 và 3 ở trên.
+5. Đường tiền: không trường tiền nào lấy từ client; `pos_khoa_khach` chỉ INSERT; xoá đi đúng `xoaTaiKhoan` (tham số mặc định, App gọi như cũ).
+6. P1: commit cuối đụng `client/src` = commit cuối đụng `client/dist` = 4351432; `client/dist/index.html` trỏ tới `index-9HRwYKZW.js`, trong đó có `den_ngay:d.den||null`. Các commit vòng 2 không đụng client.
+7. Nghiệm thu: xem trên.
+8. Đơn giản:
+   - `khachAuth.js:45` chạy thêm một câu SQL mỗi lần App gọi.
+   - `truocKhiXoa` nằm trong file route (xem NGHI NGỜ).
+
+CHƯA SOÁT ĐƯỢC:
+- Theo giới hạn được giao, không chạy `npm test`, `--day-du`, `tu_chay/cong.js chay`, `dot_bien.py`, `chay_tren_goc.py`. Vì vậy chưa xác nhận `thu_HOPDONG_KH.js` chấp nhận `VOUCHER_TK_KHOA` trong `ma_loi` (mã này không nằm trong `kh/loi.js`), cũng chưa biết bài cũ khoá danh sách trường `/v2/customers` / `BACKUP_TABLES` có xanh không.
+- Không đọc được nhánh / PR song song (người gác chặn) → số bước 104 và PHIEN_BAN 67 có thể trùng.
+- Chưa chạy trên Turso thật; chưa đo thời gian trả lời `xin-ma` với kênh gửi thật.
+- Chưa tìm ra vì sao `chup.js` chụp 1024 thiếu form xoá.
+
+BÀI HỌC:
+- KHOÁ: kịch bản chụp ảnh tự kiểm nội dung TRONG ảnh (vd đếm phần tử form hiện trong khung chụp, hoặc chụp đúng phần tử form thay vì cả trang), để ảnh sai không lọt vào hồ sơ. Lần này `waitFor` qua nhưng ảnh không có form.
+- NGUYÊN TẮC (K4 tài liệu): người soát nêu một chú thích sai ở N chỗ thì vòng sửa grep cả câu đó khắp nơi; dòng "Xử lý" chỉ ghi "đã thêm" khi `grep '^## <mục>'` ra kết quả.
+- NGUYÊN TẮC (CHECKLIST G): đặt tên hàm mới thì grep tên đó trong cả `server/` (kể cả hàm cục bộ) trước khi dùng.
+
+Không dùng gì từ bộ nhớ (bộ nhớ trống). Không sửa file nào trong kho.
+
+Xử lý: chỉ còn lỗi NHẸ → vòng sửa 4 trong phiếu (LUAT §6.5), đúng 4 lỗi: (1) chup.js chụp riêng khối Tài khoản cho form khoá / xoá (không đổi cỡ khung, ẩn thanh dưới, kiểm ô XOA / PIN còn hiện + chiều cao khối) — ảnh 2_ và 3_ chụp lại, đã xem đủ số sẽ mất / lý do / gõ XOA / PIN ở cả 390 và 1024 (commit 4eaeceb, 551d22a + ảnh). (2) thêm mục ## Kết quả (bài thử, bằng chứng đỏ, đột biến, --day-du, cổng). (3) orders.js:35 chú thích thêm xetMotVoucher. (4) đổi tên trùng: khoa_khach/duLieu dangKhoa / dangKhoaSdt → khoaTaiKhoan / khoaTaiKhoanSdt (nd/duLieu.js đã có dangKhoa khác nghĩa), duong.js docKhach cục bộ → layKhachTheoMa (utils/docKhach.js) — grep tên mới = 0 trước khi đổi; bài thử + neo đột biến đổi theo (commit e522120). NGHI NGỜ của vòng 3 (khe đua, thời gian xin-ma, truocKhiXoa nằm trong route, ca khách khác / App dùng voucher, hợp đồng POST /don 400) không thuộc 4 lỗi → giữ CHƯA KIỂM / Phát hiện, không sửa thêm.
