@@ -179,6 +179,68 @@ Ghi chú: không dùng gì từ memory (memory trống). Mình không sửa file
 - Đột biến sau vòng 1: 31 tên · BẮT 31 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng XANH: HOPDONG 226/0, KHTHEMTT1 49/0).
 - Soát độc lập vòng 2 CHƯA chạy — chờ Q6 (sau khi sửa `bang_noi.js` thì soát một lần cho cả hai).
 
+## Soát bảo mật
+- `/soat-bao-mat` lần 1 (trên HEAD `01bfc7b`, sau vòng sửa 1). Lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc).
+- Báo cáo nguyên văn của subagent:
+```
+# Soát bảo mật nhánh `viec/KH-THEM-TT-1` (82434ae^..HEAD)
+
+**Không tìm thấy lỗ hổng.** Không có phát hiện nào đạt độ tin cậy ≥ 7/10. Mình chỉ đọc, không sửa file nào, không commit.
+
+## Những gì đã soát
+
+**1. `server/utils/donApp.js` — `chiTietDon` (khoảng dòng 567–587) và `giaoChoApp` (dòng 526–538)**
+- **Phạm vi theo người đăng nhập:** route `GET /api/kh/don/:ma` (`server/routes/kh/index.js:541–549`) gọi `chiTietDon(req.khach.phone, …)`. SĐT lấy từ token, không lấy từ tham số. `CAU_DON` (`donApp.js:446–455`) lọc `o.customer_phone = ?` và `a.phone = ?`. Đơn của người khác không trả gì, route báo 404 `KHONG_THAY_DON`.
+  - `GET /don` (`kh/index.js:531–538`, `dsDon`) cũng lọc theo SĐT token.
+- **`da_tra_sau_hoan`:** dùng `daTraSauHoan({queryOne}, ext.o)` (`server/utils/tienDaTra.js:60–64`).
+  - `ext.o` chỉ đọc theo `oid` của dòng đã lọc theo SĐT.
+  - `hoanNgoaiDaGhi` lọc theo `order.id`, chỉ trả về một con số.
+  - Không lộ người duyệt hay số tài khoản.
+- **`giao.nguoi_nhan` / `giao.sdt_nhan_che`:**
+  - Chuyến giao `c` lấy bằng `pos_giao_chuyen WHERE order_id IN (ids của đơn đã lọc)` (`donApp.js:515–516`).
+  - SĐT người nhận luôn đi qua `cheSdt`.
+  - Đơn App chưa có đơn thật thì cả hai trường là `null`.
+  - Tên người nhận ra dạng chữ thường, đúng phiếu: phiếu chỉ yêu cầu che SĐT. Người xem chỉ là chủ đơn.
+
+**2. `server/utils/helpers.js:245–247` — `cheSdt` dời từ `thanh-toan.js`, thân giữ nguyên**
+- Dạng `^(\d{3})\d+(\d{3})$` chỉ hiện 3 số đầu, 4 dấu sao và 3 số cuối.
+- Số không đúng dạng thì chỉ hiện `****` và 3 số cuối. Không có nhánh nào trả SĐT đủ.
+- Số Việt Nam 10 chữ số thì 4 số giữa bị che. Chuỗi 7 chữ số sẽ lộ 6/7 số, nhưng không phải số thật, nên không tính.
+- `thanh-toan.js` chỉ đổi chỗ nạp hàm; hành vi màn QR của quầy không đổi.
+
+**3. `server/utils/dongHoaDon.js` — `dongHangCua`, `nhanUuDai`, `diemThuHoiCua`, `dongHoaDonKhach`**
+- Câu SQL nào cũng dùng tham số `?`, không ghép chuỗi người dùng nhập.
+- `diemThuHoiCua` lọc `order_id = o.id AND customer_phone = o.customer_phone`. `o` là đơn của chính khách, lấy qua `hoaDonCua(r.oid)`, nên không đọc điểm của người khác.
+- Nhãn ưu đãi chỉ dựng từ giá đã lưu trong đơn (`unit_price`, `flash_unit_price`, `dot_unit_price`, `tier_unit_price`), tên đợt và hạng của chính đơn.
+  - Không đọc giá vốn, không lộ cột nội bộ.
+  - Đầu ra là JSON, không có chỗ chèn mã HTML.
+
+**4. `server/routes/kh/index.js:95, 103–104` — trường `uu_dai_dot` trong `/menu`**
+- Gọi cùng hàm `uuDaiKhach(p, dsHang)` (dòng 74–81) nhưng không truyền giờ vàng.
+- Chỉ trả `gia`, `pt` và `hang[]{hang_id, gia, pt}`. Không có giá vốn hay dữ liệu khách.
+- Đây chỉ là dữ liệu để hiển thị; số tiền vẫn do máy chủ tự tính lúc tạo đơn. Phần đó PR không đổi.
+
+**5. Các file còn lại** (`cong_cu/thu_*.js`, `cong_cu/khop/bang_noi.js`, `viec/KH-THEM-TT-1/*`, `HOP_DONG_API_KH.md`)
+- Là bài thử, bảng của bộ kiểm và tài liệu, thuộc diện loại trừ.
+- Mình chỉ xem lướt qua danh sách file, không soi kỹ.
+
+## Đã đối chiếu các tiền lệ của kho
+- **Webhook:** PR không thêm cửa nhận gọi từ bên ngoài.
+- **Tin số tiền từ máy khách:** không có; các trường mới chỉ để đọc.
+- **Xem dữ liệu người khác:** mọi đường mới đều lọc theo SĐT trong token.
+- **Mã ngắn đoán được:** PR không thêm mã nào.
+- **Lộ khoá / PIN / token:** không có trường nào như vậy trong câu trả lời hay nhật ký.
+
+## Chưa kiểm
+- Mình không chạy bài thử nào; theo lời dặn, chỉ đọc code.
+- Không soát hành vi của các hàm có sẵn mà PR chỉ gọi lại (`dungHoaDon`, `hoanNgoaiDaGhi`, `tienMatHoan`), ngoài việc xác nhận chúng lọc theo `order.id`.
+
+## Ghi nhớ
+Không có gì mới cần lưu vào bộ nhớ.
+```
+- Việc còn chờ Q6 chỉ đụng `cong_cu/khop/bang_noi.js` (bảng của bộ kiểm, không phải code chạy thật) — nếu bước sau đổi file khác ngoài `viec/` thì soát bảo mật lại.
+SOÁT BẢO MẬT: ĐẠT
+
 ## Câu hỏi
 - Lượt 1: Q1–Q5 trong `ke_hoach.md` — chủ quán ĐÃ DUYỆT theo đề xuất (24.12 21:09).
 - **Q6 (lượt 2 — chờ chat / chủ quán): thêm `cong_cu/khop/bang_noi.js` vào Phạm vi phiếu?**
