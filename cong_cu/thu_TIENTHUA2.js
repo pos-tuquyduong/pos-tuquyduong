@@ -409,11 +409,11 @@ async function main() {
 
   // ── [F2] Chỗ ghép dungCamOn (MANKHACH-3 × TIEN-THUA-2, chat gộp 24.12 — LUAT §9.6) + màn "Cảm ơn" THẬT vẽ từ đúng dữ liệu máy chủ ──
   muc('[F2] Chỗ ghép màn Cảm ơn: thành viên (tiền trả lại + điểm) · khách lẻ còn tiền chờ (không mã) · khách lẻ không tiền chờ (mã như MK3)');
-  const gk = await khach();
-  const g1 = await ban(60000, { sdt: gk.sdt, dua: 100000, giu: true });
+  const ghK = await khach();
+  const gh1 = await ban(60000, { sdt: ghK.sdt, dua: 100000, giu: true });
   const camOn = (id, them = {}) => (manKhach.dungCamOn && id ? manKhach.dungCamOn({ cach: 'tien_mat', order_id: id, con_lai: 60000, giu_vi: 0, giu_vi_me: 0, than: '{}', ...them })
     .catch((e) => ({ loi: e.message })) : Promise.resolve(null));
-  const cg1 = await camOn(g1.id, { phone: gk.sdt }), cf2 = await camOn(f2.id), cf3 = await camOn(f3.id);
+  const cg1 = await camOn(gh1.id, { phone: ghK.sdt }), cf2 = await camOn(f2.id), cf3 = await camOn(f3.id);
   k('G1 thành viên bấm nút (điểm bật): CẢ tien_thoi_vao_tk 40.000 LẪN diem_da_cong 60 (60.000 ÷ 1.000); đã nhận 60.000; không tien_thua / nhan_diem',
     cg1?.tien_thoi_vao_tk === 40000 && cg1?.diem_da_cong === 60 && cg1?.so_tien === 60000 && !cg1?.tien_thua && !cg1?.nhan_diem, J(cg1));
   k('G2 khách lẻ bấm nút còn tiền chờ (điểm bật, mã có điểm): tien_thua 40.000 + cờ tien_thua_tra_lai + hạn 02/01; KHÔNG nhan_diem, không lộ mã',
