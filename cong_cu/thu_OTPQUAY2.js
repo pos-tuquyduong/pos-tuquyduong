@@ -188,7 +188,8 @@ async function main() {
   const VE = [
     ['điểm', (s) => db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, created_at) VALUES (?, 'earn', 10, ?)", [s, now])],
     ['đơn', (s) => db.run('INSERT INTO pos_orders (code, payment_method, customer_phone, created_at) VALUES (?, ?, ?, ?)', ['T' + s, 'cash', s, now])],
-    ['gói', (s) => db.run('INSERT INTO pos_customer_packages (customer_phone, package_id, total_qty) VALUES (?, 1, 5)', [s])],
+    ['gói', async (s) => { const g = Number((await db.run("INSERT INTO pos_packages (code, name) VALUES (?, 'Gói thử')", ['G' + s])).lastInsertRowid);
+      await db.run('INSERT INTO pos_customer_packages (customer_phone, package_id, total_qty) VALUES (?, ?, 5)', [s, g]); }],
     ['thẻ hạng', (s) => db.run("INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, purchased_at, expires_at) VALUES (?, 1, 'Vàng', ?, ?)", [s, now, now])],
     ['voucher', (s) => db.run('INSERT INTO pos_voucher_grants (code, customer_phone) VALUES (?, ?)', ['V' + s, s])],
     ['ví chỉ có tổng nạp', (s) => coVi(s, 0, 100000)],
