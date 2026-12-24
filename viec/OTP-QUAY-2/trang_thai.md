@@ -11,32 +11,264 @@
   ```
 - Có commit `PHIEU: OTP-QUAY-2` (mốc `d5f407f`).
 
-## Bước 2–3 — đọc + kế hoạch
-- Phiếu: việc BẢO MẬT → **chờ duyệt kế hoạch**. Lần chạy này: đọc code + `ke_hoach.md` rồi DỪNG (chưa viết bài thử, chưa sửa code).
-- Kế hoạch: `viec/OTP-QUAY-2/ke_hoach.md`.
+## Bước 1 — lượt `tiep` (24.12.2026, sau khi chủ quán duyệt kế hoạch 21:09)
+- `git pull --ff-only` → HEAD `c63ab5a` (chat ghi mục duyệt vào `phieu.md`); cây sạch. Chủ quán duyệt (a)–(d) đúng đề xuất: trần 30 mã / người cấp / ngày,
+  5 mã / SĐT / ngày, sửa được ở Cài đặt; Câu hỏi 3 → theo công tắc thông báo quán (`tb_bat`) như tin đơn.
+
+## Bước đang làm
+- Xong: bài thử đỏ → vá → xanh; bài cũ sửa; hợp đồng v67 + thư App KH; client build; ảnh 12 tấm; đột biến; soát vòng 1 + vòng sửa 2.
+- Còn: soát vòng 2 · soát bảo mật · push · cổng · báo cáo.
 
 ## Phát hiện
 - Người gác chặn `git ls-remote` và `gh` → máy không tự liệt kê được nhánh `viec/*` đang mở (LUAT §9.3). Dựa vào mục "Việc song song" của phiếu; số bước nâng cấp
   (104) và `PHIEN_BAN` (67) chat kiểm trùng lúc gộp.
-- Ghi chú cũ "mã quầy không bị giới hạn lượt xin (Q7)" (`server/routes/kh/quay.js:3`, `server/utils/maKhach.js:6,106`) sẽ đổi theo quyết định chủ quán 24.12 — chat ghi vào
+- Ghi chú cũ "mã quầy không bị giới hạn lượt xin (Q7)" đã đổi theo quyết định chủ quán 24.12 (`server/routes/kh/quay.js`, `server/utils/maKhach.js`) — chat ghi vào
   `QUYET_DINH_CHU_QUAN.md` (máy không sửa sổ đó).
-- Mã quầy đúng hôm nay cấp token có `xm` → đặt lại mật khẩu / PIN App không cần cái cũ (`routes/kh/index.js:166`, `routes/kh/loi.js` CAN_MAT_KHAU_CU): đúng là lỗ chiếm
-  trọn tài khoản chủ quán nêu; việc này bịt ở cửa cấp mã, không đổi luật `xm`.
+- Mã quầy đúng hôm nay cấp token có `xm` → đặt lại mật khẩu / PIN App không cần cái cũ (`routes/kh/index.js:166`): việc này bịt ở cửa cấp mã, không đổi luật `xm`.
+- **Câu hỏi 2 cũ (`## Bài thử cũ sửa`) không cần nữa:** theo LUAT §6.9 đã chạy bản GỐC của từng bài cũ trên code mới — đều ĐỎ (npm test 24.12: KH1 B1, KHAPI3 B8,
+  SODIACHI1 M9, MATKHAU1 M3e, DONGY1 T3a, CANDUYET2 C4, TANGTAY1 N5d) → bài sửa thường, mỗi bài thêm một ca luật mới đỏ trên gốc (B1, B8b, S23, M0, T0; CANDUYET2 /
+  TANGTAY1 là danh sách trắng §6.7). `thu_KHQUAY2.js` không phải sửa (vẫn xanh).
+- **Lệch kế hoạch (chọn cách đơn giản hơn, cùng nghĩa):** (1) tiêu lượt vượt không dùng `json_set da_dung` mà bằng MỘT câu `INSERT … SELECT … NOT EXISTS (mã có
+  vuot_yc_id = id)` + chỉ mục duy nhất `ux_kh_ma_vuot` (không cần giao dịch hai câu); (2) yêu cầu vượt đang chờ là duy nhất theo (SĐT, NGƯỜI XIN) — hai nhân viên
+  xin cùng số là hai yêu cầu (ca C3c), vì lượt vượt gắn người xin; (3) âm báo Cần duyệt dùng lại `duyet_tien` (không thêm âm mới — `amThanh.js` + bài AMTHANH1 giữ
+  nguyên); (4) báo khách theo cột `so_cu` của dòng mã (vòng sửa 2 — một vị từ với cửa cấp mã), không theo "hồ sơ mới / cũ".
+- Người gác chặn chạy file có chữ khoá (SECRET / TOKEN) chưa commit → bài thử phải commit trước mỗi lần chạy; `sed -i`, heredoc có `$` bị chặn → sửa bằng script Python
+  ở nháp. `memory_list` bị chặn (không đọc được ghi nhớ).
+- Dòng "bị chặn" (`nguon 'quay_chan'`) không có trần: một nhân viên bấm liên tục cho số cũ đẻ nhiều dòng (không đụng tiền; mỗi lần bấm một dòng — đúng luật ghi chép
+  chủ quán duyệt (c)). Để sau nếu cần.
+- Dữ liệu cũ: dòng mã cấp TRƯỚC khi nâng cấp có `so_cu` NULL → dùng sau nâng cấp không báo khách (mã sống 10 phút — chỉ vài mã lúc chuyển giao); vẫn đếm vào trần
+  ngày (ca G2b).
+- Xoá tài khoản ở quầy cho khách không mật khẩu (chế độ mã quầy): nay mã phải do quản lý (PIN duyệt) / chủ quán (PIN) cấp vì số đó đã có tài khoản — đúng luật chủ
+  quán, ghi để chủ quán biết.
+- Ba bài cũ đỏ trong `--day-du` vì kho clone nông (thiếu lịch sử git — tự bài ghi "kho nông"): `thu_BH2` G1 (`bad revision cbbb809`), `thu_SAOLUUDEM1` B3,
+  `thu_NDAPI1` A2 — không thuộc việc này; cổng PR chạy trên kho đủ lịch sử.
+
+## Ảnh hưởng (LUAT §9.1 — grep tên thật)
+- ĐỔI: `POST /api/pos/kh/cap-ma` (chặn số đã có tài khoản / PIN / trần / lượt vượt — `server/utils/capMaQuay.js`); `xacMinhMa` (ghi `bao_khach`, báo khách khi
+  `so_cu = 1`; tham số `baoQuay` mặc định true — lời gọi cũ không đổi dạng); `GET /api/kh/thong-bao` thêm tin `nhom: "tai_khoan"`; tin đẩy `loai: "dang_nhap_quay"`;
+  `PUT /settings` thêm khoá `ma_quay_nguoi_ngay` / `ma_quay_sdt_ngay` (chỉ chủ quán, 1–999); hộp Cần duyệt thêm loại `vuot_cap_ma` (chỉ chủ quán duyệt);
+  bảng `pos_kh_ma_dang_nhap` thêm 3 cột (`so_cu`, `vuot_yc_id`, `bao_khach`) + 2 chỉ mục, `pos_yeu_cau` thêm chỉ mục chờ duy nhất (bước 104, chỉ THÊM, tự sao lưu);
+  danh sách dấu vết khách dời sang `server/utils/dauVetKhach.js` (dùng chung với xoá khách trắng ở `registrations.js` — cùng nghĩa, cùng số tham số).
+- GIỮ NGUYÊN: luồng App tự xin mã `xinMaGui` (trần 60 s / ngày / IP — ca G1, KH1 B1), luật token `xm`, mã lỗi cũ, khôi phục sao lưu (lấy giao cột — sao lưu cũ thiếu
+  3 cột mới vẫn khôi phục: `utils/khoiPhuc.js`), xoá khách trắng (`registrations.js` — cùng câu), âm thanh, màn Bán hàng / bản mẫu (432 đạt · 0 hỏng), App KH bản
+  đang chạy (không cửa mới, không trường mới — `nhom` lạ hiện như tin thường).
 
 ## Soát kế hoạch (bước 3)
-- Agent soát độc lập (chỉ đọc, 4 câu): không ra ngoài Phạm vi; bắt 10+ điểm — đã sửa vào `ke_hoach.md` (đánh dấu ⟵soát): tiêu lượt vượt gộp nhiều lần duyệt
-  (thiếu `id = (… LIMIT 1)`), lượt vượt không được mở chặn vai, dòng "bị chặn" ba khoá không đột biến tách được, tin đẩy và hộp tin lệch luật công tắc `tb_bat`,
-  báo thừa lần đăng ký đầu, vị từ thiếu dấu sống sót khi dọn mã (mật khẩu App, máy thông báo), `maApp.js` ngoài Phạm vi, tên hàm gửi xin (`guiXin`), các ca thiếu
-  (N1l, N2 đo qua hành vi, N2d, N4d, K5-3, N10, N8 so đúng câu, N9 có ý nghĩa).
+- Agent soát độc lập (chỉ đọc, 4 câu): không ra ngoài Phạm vi; bắt 10+ điểm — đã sửa vào `ke_hoach.md` (đánh dấu ⟵soát).
 - Agent rà bài thử cũ: 13 bài gọi `cap-ma`; 6 bài phải sửa (bảng mục 11 kế hoạch).
 
-## Câu hỏi
-Việc bảo mật → phiếu dặn **chờ duyệt kế hoạch**. Máy dừng ở đây, chưa viết bài thử / sửa code.
-1. **Duyệt kế hoạch** `viec/OTP-QUAY-2/ke_hoach.md` — đặc biệt: (a) định nghĩa "số đã có tài khoản" (mục 1: đã từng đăng nhập App HOẶC có ví / điểm / đơn / gói / thẻ / voucher…;
-   hồ sơ vừa "Thêm khách" mà chưa có gì vẫn là số mới); (b) số giới hạn đề xuất **30 mã / người cấp / ngày** và **5 mã / SĐT / ngày** (mục 3); (c) chỉ ghi dòng "bị chặn" khi
-   nhân viên cố cấp số đã có tài khoản, không ghi lần chặn vì quá trần (mục 4); (d) báo khách lúc mã được DÙNG, không báo lần đăng ký đầu (mục 6).
-2. **Thêm mục `## Bài thử cũ sửa` vào phiếu** cho 5 bài (đổi chỗ lấy mã sang hàm nội bộ / nới một mẫu dò chữ, vẫn xanh trên code gốc — cổng A11):
-   `cong_cu/thu_DONGY1.js`, `cong_cu/thu_KHAPI3.js`, `cong_cu/thu_MATKHAU1.js`, `cong_cu/thu_SODIACHI1.js`, `cong_cu/thu_KHQUAY2.js`.
-   (`cong_cu/thu_KH1.js` B1 đổi kỳ vọng 6 → 5 lần là bài sửa thường, đỏ trên gốc — không cần mục này.)
-3. **Tin đẩy "vừa đăng nhập bằng mã quầy" khi công tắc thông báo quán (`tb_bat`) đang TẮT**: đề xuất của máy = theo công tắc như tin đơn (tắt thì không đẩy; hộp tin cũng
-   đang tắt theo công tắc). Phương án khác: tin bảo mật luôn đẩy dù công tắc tắt (chỉ cần quán đã cài khoá APNs / Web Push).
+## Đột biến (`viec/OTP-QUAY-2/dot_bien.py`) — chỗ vá → đột biến
+(chờ lần chạy cuối — ghi dưới)
+
+## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose; báo cáo chép nguyên văn)
+```
+KHÔNG ĐẠT
+
+Tóm tắt: phần máy chủ của bản vá đúng và chắc. Bài thử đỏ trên gốc (52 hỏng), xanh trên HEAD (67 đạt · 0 hỏng, mình chạy lại). Mình chạy `python3 viec/OTP-QUAY-2/dot_bien.py`: đối chứng xanh, 54 đột biến · BẮT 54 · SỐNG 0 · LẠC 0. `client/dist` khớp `src` (`--day-du`: "dist đã commit KHỚP với src hiện tại"). KHÔNG ĐẠT vì ba lẽ: hồ sơ `trang_thai.md` chưa cập nhật (thiếu mục nghiệm thu chủ quán đòi); bài thử mới chưa được gắn vào `npm test`; và một vị từ báo khách lệch với vị từ "số đã có tài khoản".
+
+LỖI TÌM ĐƯỢC:
+1. viec/OTP-QUAY-2/trang_thai.md (cả file, 42 dòng) — hồ sơ dừng ở bước 3: dòng "Máy dừng ở đây, chưa viết bài thử / sửa code" nay đã sai so với code. Thiếu cả bốn thứ:
+   - mục `## Ảnh để chủ quán chốt` (phiếu, phần "Chủ quán duyệt" mục 2). 12 ảnh đã có trong `anh/` nhưng chưa được liệt kê.
+   - kết quả cổng `node tu_chay/cong.js chay` (LUAT §6.3).
+   - kết quả đột biến.
+   - mục "Ảnh hưởng" + Phát hiện ghi các chỗ lệch kế hoạch: tiêu lượt vượt bằng `NOT EXISTS` + `ux_kh_ma_vuot` thay `json_set da_dung`; yêu cầu chờ theo từng người xin, không theo SĐT; `am: 'duyet_tien'` thay `duyet_ma`; không sửa `thu_KHQUAY2`; bỏ Câu hỏi 2.
+   Khuôn: K1 (hồ sơ sai so với code) + thiếu nghiệm thu.
+2. kiem_tra_truoc_khi_giao.js — chưa có dòng `chayBaiThat('cong_cu/thu_OTPQUAY2.js', …)`. Trong output `--day-du` không có OTPQUAY2, trong khi TANG-TAY-1 (:1165) và QUYEN-THEM-1 (:1167) đều đã gắn. Sau khi gộp, `npm test` và pre-commit sẽ không canh: dòng chặn, lượt vượt, gửi dồn, báo khách, Cài đặt chỉ chủ quán, PIN quản lý. Bài cũ chỉ canh lẻ tẻ (KHAPI3 B8b, MATKHAU1 M0, SODIACHI1 S23, KH1 B1, DONGY1 T0). Phạm vi cho sửa file này, và CLAUDE.md §6 cho THÊM phép kiểm. Khuôn: K6 / "bịt bằng KHOÁ".
+3. server/utils/maKhach.js:246 `const baoKhach = dong.nguon === 'quay' && !laMoi` — vị từ "báo khách" khác vị từ "số đã có tài khoản" (`daCoTaiKhoan` / cột `so_cu`). Khuôn: K4 (MỘT vị từ; hàm chung thì mỗi chỗ gọi là một chỗ vá) + K5. Bài thử không có ca nào phủ (a) và (b):
+   (a) Hồ sơ "Thêm khách" chưa giao dịch (số mới, `so_cu = 0`), lần đầu vào App bằng mã quầy vẫn có `laMoi = false`. Khách bị báo "vừa đăng nhập bằng mã cấp tại quầy" — đúng kiểu báo thừa mà ke_hoach §6 định tránh. F1b chỉ thử khách chưa có hồ sơ.
+   (b) `xacMinhMa` còn được gọi ở `POST /toi/xoa-tai-khoan` (server/routes/kh/index.js:625), để khách không có mật khẩu xác nhận xoá. Mã quầy ở đó vẫn đánh `bao_khach = 1` và xếp tin đẩy "vừa đăng nhập". Tin này đua với lệnh xoá `tb_thiet_bi` (xoaTaiKhoan.js:14,263), nên khách đang xoá tài khoản có thể nhận một tin sai nội dung.
+   Gợi ý: báo theo `so_cu = 1` của dòng mã, và chỉ ở đường `/dang-nhap/xac-minh`.
+4. server/viec/vuotCapMa.js:3-4 — chú thích ghi "đánh dấu du_lieu.da_dung trong cùng giao dịch chèn mã". Code thật tiêu lượt bằng `NOT EXISTS … m.vuot_yc_id = y.id` (capMaQuay.js:55-57) + chỉ mục `ux_kh_ma_vuot` (104_otp_quay.js:19); không có `da_dung` nào. Khuôn: K1.
+5. HOP_DONG_API_KH.md:4 — `NGAY: 2026-12-22` chưa đổi dù `PHIEN_BAN` lên 67 (nhật ký dòng 1297 ghi 24.12). LOI-NHO-1 từng bị soát bắt đúng lỗi này (commit dd276c0). Khuôn: K4.
+6. client/src/components/GioiHanMaQuay.jsx:2-3 — ghi "máy chủ cũng chỉ cho chủ quán đọc / ghi khoá ma_quay_*". Sai: `GET /api/pos/settings` (settings.js:106-109) trả mọi khoá cho bất kỳ ai đã đăng nhập; chỉ đường ghi và `/gioi-han-ma` là chỉ chủ quán. Khuôn: K1 (nhẹ, giá trị không nhạy cảm).
+7. server/utils/capMaQuay.js:39 ghi "(ke_hoach mục 2)" cho định nghĩa vị từ — đúng ra là mục 1. capMaQuay.js:74 ghi "Thứ tự (ke_hoach mục 3)" — đúng ra là mục 2. Khuôn: K1 (nhẹ).
+
+NGHI NGỜ:
+- K5, cần chủ quán biết: khách không đặt mật khẩu muốn xoá tài khoản ở quầy (chế độ `quay`, mã chỉ lấy ở quầy) nay cần quản lý + PIN, vì nhân viên bị 403. Hợp luật chủ quán, nhưng kế hoạch §10 không liệt kê luồng này là luồng đổi.
+- Luật 4 phụ thuộc công tắc `tb_bat` (chủ quán chọn theo Câu hỏi 3). Nếu production đang tắt thông báo thì không có tin đẩy, hộp tin cũng 404 → khách không được báo gì. Mình không kiểm được giá trị trên máy thật.
+- Dòng `quay_chan` không có trần: một nhân viên bấm liên tục cho số cũ sẽ đẻ ra vô số dòng. Không đụng tiền.
+- Đột biến BV-VUOT-1-LAN bị bắt bằng HTTP 500 (`ux_kh_ma_vuot`), không phải 429. Tức là chỉ mục mới là thứ thật sự chặn khi bỏ `NOT EXISTS`. Ngược lại, không có đột biến nào bỏ riêng chỉ mục khi `NOT EXISTS` còn → tác dụng riêng của chỉ mục chưa được chứng minh (có thể là chặn thừa).
+- F4 (thu_OTPQUAY2.js, ca "công tắc tắt → không tin đẩy") kiểm "phải KHÔNG" bằng `ngu(600)`: máy chậm thì có thể xanh oan. Đột biến BV-BAO-TB-BAT vẫn bị bắt khi mình chạy 4 luồng song song.
+- K5-9 (sao lưu cũ thiếu 3 cột mới) có trong bảng ca của kế hoạch §9 nhưng bài thử không có ca. Đọc code thì an toàn: khôi phục lấy giao của cột trong file với cột của bảng (utils/khoiPhuc.js:4,94,121).
+
+NGHIỆM THU: 10/12 mục có bằng chứng · mục thiếu: (10) liệt kê ảnh trong `trang_thai.md` `## Ảnh để chủ quán chốt`; (12) kết quả `cong.js chay` ghi vào `trang_thai.md`.
+1. Đỏ trên gốc → xanh: bang_chung_do.txt (52 hỏng trên c63ab5a) + mình chạy lại `node cong_cu/thu_OTPQUAY2.js` = 67 đạt · 0 hỏng. ✔
+2. Đột biến từng vế — nhân viên + số cũ (BV-QUYEN, VS-QUYEN-VAI) · quản lý không PIN (BV-CAN-PIN, BV-PIN) · quá trần (BV-TRAN-NGUOI/SDT, VS-TRAN-LE) · chủ quán vượt trần (BV-CHU-KHONG-TRAN) · số mới (VS-VT-MA-CHUA-DUNG, VS-VT-PIN-CODE, VS-VT-VI-KHONG): mình chạy, BẮT 54/54. ✔ Nhưng kết quả chưa ghi vào hồ sơ.
+3. K5: nhân viên cấp số mới (A1/A2) · quản lý + PIN cấp số cũ (A7/A7b) · đăng nhập như cũ (F1/F2/G2) · `xinMaGui` không đổi (G1 + diff maKhach.js không chạm `xinMaGui`; thu_KH1 B1 phủ trần 20 IP). ✔
+4. 1–3 thao tác thử tay: ke_hoach.md §13 (chưa chép sang trang_thai). ✔
+5. Nhân viên + số có ví → 403, không mã, có dòng chặn: A3/A3b/A3c. ✔
+6. Sai PIN nhiều lần → khoá: A9 (quản lý 429), A10 (chủ quán 423). ✔
+7. Dồn 20 yêu cầu còn 1 lượt: D1 + đột biến VS-TRAN-DOC-RIENG (trễ 30 ms, tất định). ✔
+8. Một lần duyệt = một mã: C2b, C4, D2. ✔
+9. SĐT khác dạng: B6/B6b. ✔
+10. Ảnh 390 + 1024 px: 12 file có trong viec/OTP-QUAY-2/anh/, nhưng trang_thai không liệt kê. ✗
+11. Hợp đồng + PHIEN_BAN + thư App KH: HOP_DONG v67 + thu_app_kh.md. ✔ (NGAY cũ — lỗi 5)
+12. `node tu_chay/cong.js chay` ghi vào trang_thai (LUAT §6.3). ✗
+
+Các điểm khác đã soát (file:dòng):
+- K3 (bài thử có giá trị): bài kiểm hành vi qua HTTP + giá trị cột, không dựa marker; marker suông không làm xanh được. Mỗi vế vị từ một ca riêng (A4 ×12, loại trừ A5); thời gian tất định (lùi cột bằng strftime).
+- K4 (đường song song):
+  - Đường cấp mã: 3 (cap-ma quầy → `capMaCoKiem`; `maKhach.capMaQuay` chỉ là nhánh chủ quán + bài thử gọi thẳng; App `xinMaGui` không đổi). Đường ra token `xm`: 1 (kh/index.js:167).
+  - Chỗ ghi `pos_kh_ma_dang_nhap`: capMaQuay.js 85/105/108, maKhach.js 111/123/214/221/228/247, backup (owner), donThu, xoaTaiKhoan.
+  - Đường duyệt `vuot_cap_ma`: `xinViec` / `duyet` chung (viec/duLieu.js); quản lý → CAN_CHU_QUAN (C1b).
+  - Ghi Cài đặt `ma_quay_*`: chỉ `PUT /settings` (settings.js:206-213); khôi phục nhật ký chỉ `flash_`/`doi_qua_bat`; khôi phục sao lưu chỉ chủ quán (backup.js:592); đọc trần sai thì về mặc định (`gioiHanHopLe`).
+  - Mọi màn khác gọi `PUT /settings` chỉ gửi khoá của riêng màn đó → quản lý không bị chặn oan.
+- Bảo mật: vai trò đọc từ CSDL (auth.js:55), SĐT qua `chuanSdt`, trần và lượt vượt nằm trong một câu INSERT…SELECT, dòng chặn không chứa mã, log không in mã.
+- P1: commit src cuối 6c6cc76, dist cuối 89d5d9a; `--day-du` xác nhận dist khớp.
+
+Đơn giản (gọn hơn mà vẫn đúng):
+- server/routes/kh/quay.js:27 kiểm `chuanSdt` lần hai, trùng capMaQuay.js:77-78, mỗi chỗ một câu lỗi riêng → bỏ một chỗ.
+- capMaQuay.js:29 (`GIO`), :80 (tự kiểm dạng `getNow`), :104 (`+${HAN_MA_PHUT} minutes`) chép lại `GIO`/`bayGio`/`hanMa` của maKhach.js:45-51,105 → export rồi dùng lại (LUAT §2 "một quy tắc — một hàm").
+- `GET /gioi-han-ma` chỉ để màn Cài đặt đọc trần đang áp. Chấp nhận được, nhưng chú thích phải sửa (lỗi 6).
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy `node tu_chay/cong.js chay`: kho là bản clone nông (`git rev-parse --is-shallow-repository` = true).
+- `--day-du` ra PASS 253 · FAIL 3 · CẢNH BÁO 3. Ba FAIL do thiếu lịch sử git ("bad revision cbbb809", "không đo được"): thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2 — không thuộc việc này nhưng chưa loại trừ được trên bản đầy đủ. Cảnh báo `thu_gia_lap` 96,8 s > 80 % hạn là chuyện cũ.
+- Chưa chạy `bash ban_mau_pos/chay_thu.sh` (việc này không đụng màn bản mẫu).
+- Chưa xem tận mắt 12 ảnh, chưa thử tay trên điện thoại.
+- Chưa kiểm dữ liệu production: `tb_bat` đang bật hay tắt, và SĐT dạng chưa chuẩn trong `pos_orders`/`pos_wallets` cũ có làm vị từ hụt không.
+- Chưa đọc các nhánh `viec/*` song song (số bước 104 và v67 có thể trùng).
+
+BÀI HỌC:
+- KHOÁ: bộ kiểm (hoặc cổng) nên đỏ khi phiếu thêm `cong_cu/thu_<VIỆC>.js` mà không có dòng `chayBaiThat` tương ứng trong kiem_tra_truoc_khi_giao.js — đúng lỗ ở lỗi 2.
+- KHOÁ: cổng nên kiểm `trang_thai.md` có `## Ảnh để chủ quán chốt` khi phiếu đòi ảnh, và đầu hợp đồng có `NGAY` đổi cùng `PHIEN_BAN` (lỗi 5 đã lặp lần 2).
+- NGUYÊN TẮC (KHUON_LOI K4): thêm tác dụng phụ vào một hàm dùng chung (`xacMinhMa` → báo khách) thì liệt kê MỌI chỗ gọi (đăng nhập, xoá tài khoản…). Vị từ "khi nào làm X" phải dùng lại vị từ nghiệp vụ đã có (`so_cu`), không đặt vị từ thứ hai (`!laMoi`).
+
+Không có điều gì từ memory được dùng trong bản soát này; không có điều mới cần lưu.
+```
+
+### Vòng sửa 2 (sau soát vòng 1)
+- Lỗi 3: báo khách theo `so_cu = 1` của dòng mã (`server/utils/maKhach.js` — một vị từ với cửa cấp mã); tham số `baoQuay` (mặc định true); xoá tài khoản gọi
+  `xacMinhMa(..., { baoQuay: false })` (`server/routes/kh/index.js`). Ca mới F6, F7 — ĐỎ trước khi sửa (67 đạt · 2 hỏng), XANH sau (69 · 0). Đột biến mới:
+  VS-BAO-THEO-HO-SO, VS-BAO-MOI-QUAY, VS-BAO-GUI, BV-BAO-XOA-TK, VS-BAO-MAC-DINH.
+- Lỗi 2: `kiem_tra_truoc_khi_giao.js` thêm `chayBaiThat('cong_cu/thu_OTPQUAY2.js', MT_SACH)` (THÊM phép kiểm — CLAUDE.md §6).
+- Lỗi 4, 6, 7: sửa chú thích. Lỗi 5: `NGAY: 2026-12-24`. Lỗi 1: hồ sơ này.
+- Nghi ngờ F4: dò tất định (bật lại công tắc, một tin dò; hàng đợi FIFO) thay `ngu(600)`.
+- Gợi ý đơn giản chưa làm: `chuanSdt` ở `quay.js` giữ để câu lỗi `SDT_KHONG_HOP_LE` của cửa cũ không đổi (bài KHQUAY2 / KH1 canh); `GIO` / kiểm dạng `getNow` /
+  hạn mã trong `capMaQuay.js` — xem vòng 2.
+
+## Soát độc lập — vòng 2 (/ra-soat, agent general-purpose; báo cáo chép nguyên văn)
+```
+**Kết luận: KHÔNG ĐẠT.** Còn một lỗi NẶNG (bảo mật) do chính vòng sửa 1 gây ra. Báo khách giờ dựa vào `so_cu`, tức tình trạng của số lúc **cấp mã**, chứ không phải lúc **dùng mã**. Nhân viên lợi dụng được chỗ này để vào tài khoản khách mà khách không nhận được tin báo nào.
+
+Lưu ý: trong lúc mình soát, phiên chính đã commit thêm `10c089d` (sửa F4). Mình soát trên `0380d3b`, riêng F4 thì kiểm thêm trên `10c089d`.
+
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+ 1. server/utils/maKhach.js:249 `const baoKhach = baoQuay && Number(dong.so_cu) === 1;`
+    — vị từ báo khách tính theo lúc CẤP mã, không theo lúc DÙNG mã — K4 (đường song song theo thời gian) + K5 —
+    NẶNG (bảo mật, đụng luật 4 chủ quán đã chốt: báo "mỗi lần mã quầy được dùng để đăng nhập").
+    Kịch bản (đọc code, chưa chạy được — xem CHƯA SOÁT):
+      a) Nhân viên cấp mã A cho số mới, mã A có so_cu 0. Mã A chưa dùng nên không tính là "số cũ" (capMaQuay.js:44, :104-106).
+      b) Nhân viên cấp tiếp mã B, vẫn so_cu 0. Đưa B cho khách, khách đăng ký bằng B: xacMinhMa lấy mã MỚI NHẤT còn sống
+         (maKhach.js:197-199), tức B.
+      c) Mã A vẫn sống tới 5 phút: chỉ B bị chiếm (maKhach.js:229-230), không câu nào làm chết mã khác của cùng SĐT
+         (đã grep mọi câu ghi pos_kh_ma_dang_nhap). Nhân viên nhập A, vào tài khoản ĐÃ CÓ.
+      d) Nhân viên nhận token `xm` (kh/index.js:167). Token này cho đặt mật khẩu App không cần mật khẩu cũ (kh/matKhau.js:40,
+         matKhauKhach.js:58-61) và tăng phien_so, tức đá khách ra.
+      e) so_cu(A) = 0 nên KHÔNG báo gì.
+    Vị từ cũ ở vòng 1 (`nguon==='quay' && !laMoi`) vẫn báo trong kịch bản này. Vòng sửa đã bỏ mất lớp phát hiện duy nhất.
+    Lỗ ở cổng cấp mã (vào tài khoản đã có mà không cần PIN, nhờ mã cấp sẵn) có từ vòng 1, vòng 1 không bắt.
+    Đề xuất đơn giản, bịt được cả hai lỗ: trong giao dịch chiếm mã của xacMinhMa, thêm MỘT câu
+    `UPDATE pos_kh_ma_dang_nhap SET het_han = ? WHERE sdt = ? AND dung_luc IS NULL AND id <> ?` (cho mã khác của SĐT hết hạn).
+      • Không chặn oan ai: xacMinhMa vốn chỉ nhận mã mới nhất, nên mã cũ hơn đằng nào cũng không dùng được.
+      • Sau đó so_cu lúc cấp ≈ tình trạng lúc dùng.
+      • Thêm ca thử Z1 (đỏ trên HEAD) + đột biến gỡ câu đó.
+    Là việc bảo mật → theo LUAT §6.5 phải dừng hỏi chủ quán / chat, máy không tự quyết.
+ 2. HOP_DONG_API_KH.md:84 + :87 (Ghi chú v67), :1297; viec/OTP-QUAY-2/thu_app_kh.md dòng "Việc gì"; nang_cap/104_otp_quay.js:5;
+    ke_hoach.md:88 — văn bản lệch code — K1 — NHẸ. Hai chiều:
+      a) Hợp đồng ghi "khi tài khoản ĐÃ CÓ vừa đăng nhập…": kịch bản lỗi 1 là tài khoản đã có mà KHÔNG có tin.
+      b) Hợp đồng ghi "Lần ĐĂNG KÝ mới bằng mã quầy… KHÔNG có tin": số có ví / điểm / đơn nhưng CHƯA có hồ sơ được cấp với
+         so_cu 1 (VI_CO_GIA_TRI / DAU_VET, capMaQuay.js:47-48). Khách đăng ký lần đầu bằng mã đó thì laMoi = true mà vẫn có
+         tin (maKhach.js:249 không xét laMoi).
+    ke_hoach §6 (:88) vẫn ghi "không báo lần đăng ký đầu (laMoi)". Báo theo so_cu có thể chấp nhận được, nhưng phải sửa văn
+    bản cho khớp và ghi vào trang_thai là đã đổi khỏi kế hoạch đã duyệt.
+ 3. cong_cu/thu_OTPQUAY2.js F4 ở 0380d3b — XANH OAN — K3 — NHẸ, ĐÃ SỬA ở 10c089d.
+    Mình chạy dot_bien.py: BV-BAO-TB-BAT ra **SỐNG** ("bài xanh trọn").
+    Lý do: hàng đợi tin giãn 50 ms (thongBao.js:23, :43-47), còn `cho` dò mỗi 20 ms. Tin "lúc tắt" tới trước nên đếm ra
+    truoc+1 trước khi tin dò kịp tới.
+    Ở 10c089d (tin dò gửi tới máy của khách KHÁC, đếm riêng máy của khách s), mình chạy lại đột biến một mình: **BẮT**.
+    Bằng chứng đỏ (bang_chung_do.txt:52) còn câu F4 cũ. SỐ CA vẫn 69 nên A16 không vướng; nên chạy lại cho câu khớp.
+NGHI NGỜ:
+ - F7 (thu_OTPQUAY2.js, ca F7): đỏ dưới đột biến dựa vào thứ tự đọc / ghi trong cùng tiến trình. Hai việc chạy chen nhau:
+   một bên là việc đọc danh sách máy, chạy trong hàng đợi (thongBao.js gui → query tb_thiet_bi), bên kia là câu xoá máy
+   của xoaTaiKhoan, chạy ngay sau trong cùng yêu cầu. Lần chạy của mình: BV-BAO-XOA-TK BẮT. Không chứng minh được là tất
+   định (K3 "thất thường"); nên chạy lặp ≥ 3 lần.
+ - Hệ quả của luật 2, không phải lỗi vòng này: khách KHÔNG mật khẩu muốn xoá tài khoản giờ cần quản lý / chủ quán + PIN cấp mã.
+   Lý do: chế độ `quay` → layMaTaiQuay, mà số đã có TK thì nhân viên bị chặn (kh/index.js:625 + capMaQuay.js:83). Kế hoạch
+   §10 GIỮ NGUYÊN không nhắc luồng này; nên ghi Phát hiện.
+ - Dòng 'quay_chan' (capMaQuay.js:85) không có trần: nhân viên bấm liên tục là đẻ dòng. Kế hoạch đã chọn vậy, nhẹ.
+NGHIỆM THU:    15/17 · mục thiếu: (a) 1–3 thao tác chủ quán thử tay — ke_hoach §13 có, chờ trang_thai;
+               (b) ảnh 390/1024 cho chủ quán chốt — chờ trang_thai.
+   Đã đếm:
+   - Đỏ gốc → xanh: bang_chung_do.txt gốc 14 đạt · 55 hỏng; HEAD 69 đạt · 0 hỏng (mình chạy, và đối chứng của dot_bien).
+   - 5 vế đột biến có tên trong dot_bien.py:
+     • nhân viên + số cũ: BV-QUYEN / VS-QUYEN-VAI
+     • quản lý không PIN: BV-CAN-PIN / BV-PIN
+     • quá giới hạn: BV-TRAN-NGUOI / BV-TRAN-SDT
+     • chủ quán không bị trần: BV-CHU-KHONG-TRAN
+     • số mới: VS-VT-MA-CHUA-DUNG / VS-VT-PIN-CODE / VS-VT-VI-KHONG / VS-VT-DAU-VET-MA
+     Mình chỉ CHẠY 5 đột biến báo khách (VS-BAO-THEO-HO-SO, BV-BAO-XOA-TK, VS-BAO-MAC-DINH: BẮT; BV-BAO-TB-BAT: SỐNG ở bản
+     cũ, BẮT ở 10c089d). Cả bộ: chờ trang_thai.
+   - 4 luồng K5: nhân viên cấp số mới · quản lý / chủ quán + PIN cấp số cũ · khách đăng nhập như cũ (F1/F2/G2) ·
+     xinMaGui không đổi (G1; maKhach.js:120-135 không có trong diff).
+   - 5 dòng bảng tình huống: A3c / N2b-c / D1 / C2b / B6.
+   Riêng luật 4 (không thuộc danh sách Nghiệm thu, là luật chủ quán đã chốt) đang có lỗ: lỗi 1.
+CHƯA SOÁT ĐƯỢC:
+ - Kịch bản lỗi 1 và 2b chỉ suy từ đọc code. Mình đã dựng một ca thử phụ trong scratchpad
+   (/tmp/claude-0/s/407594089454/scratchpad/thu_z.js) nhưng người gác chặn chạy vì file có chữ SECRET (dòng đặt khoá thử
+   của harness). Mình không lách. Phiên chính chạy được ca này trong cong_cu/.
+ - Chưa chạy cả bộ dot_bien.py, `npm test`, `--day-du` toàn phần, `node tu_chay/cong.js chay`.
+ - P1: đã build client ra thư mục tạm (/tmp/claude-0/s/407594089454/scratchpad/dist_thu). Tên bundle index-CNgvbNse.js và
+   index-BG51JpTU.css TRÙNG client/dist → dist khớp src. Cây kho không đổi; chỉ còn trang_thai.md do phiên chính đang sửa.
+BÀI HỌC:
+ - K4 / K5: vị từ ghi lúc cấp (so_cu) dùng ở bước sau (lúc dùng mã) là hai thời điểm. Trạng thái có thể đổi trong lúc mã còn
+   sống, cụ thể là mã cũ hơn vẫn sống sau khi mã mới được dùng. "Một vị từ" phải là một vị từ ở cùng thời điểm hành động.
+ - K3: dò tất định bằng "chờ có thêm một tin" chỉ đúng khi tin dò phân biệt được với tin đang thử (máy / khách khác). Đếm
+   tổng sẽ xanh oan khi hàng đợi có giãn cách lớn hơn bước dò.
+ - Đơn giản (NHẸ, không chặn việc): chuanSdt bị kiểm hai lần (quay.js:27 và capMaQuay.js:77-78). Nên giữ một chỗ: route kiểm
+   để giữ câu lỗi chung `bao(...)`, capMaCoKiem chỉ chuẩn hoá. capMaQuay.js:26 (GIO), :80 (kiểm dạng getNow), :104
+   (`+N minutes`) chép lại GIO / bayGio / hanMa của maKhach.js:45-51, :105. Nên export ba thứ đó từ maKhach.js rồi dùng lại
+   (luật "một quy tắc — một hàm"). Không gấp: số nguồn GIOI_HAN.HAN_MA_PHUT vẫn chung.
+
+Vòng 2 không có chỗ nào tin số client gửi hay làm lộ mã. Cổng trần và lượt vượt vẫn ghi bằng một câu INSERT … SELECT, không đua lọt; D1/D2 xanh khi mình chạy.
+```
+
+### Vòng sửa 3 (sau soát vòng 2)
+- **Vì sao máy sửa mà không dừng hỏi:** LUAT §6.5 chỉ buộc dừng khi HẾT 3 vòng mà còn lỗi tiền / bảo mật; đây là vòng 2. Cách sửa không đổi luật chủ quán đã duyệt,
+  chỉ làm luật đó kín (nhân viên không vào được tài khoản đã có; mỗi lần mã quầy vào tài khoản đã có thì báo khách), và không chặn oan luồng nào (xem K5 dưới).
+- Lỗi 1 — `server/utils/maKhach.js` `xacMinhMa`, hai câu trong cùng giao dịch chiếm mã:
+  (a) dùng một mã → **mọi mã khác còn sống của SĐT đó hết hạn ngay** (đúng đề xuất người soát). K5: không ai mất gì — `xacMinhMa` chỉ nhận mã MỚI NHẤT còn sống,
+  mã cũ hơn vốn không dùng được khi mã mới còn; chỉ sau khi mã mới đã dùng thì mã cũ mới "sống lại" — đúng chỗ bịt.
+  (b) **báo khách xét LÚC DÙNG mã** bằng đúng vị từ của cửa cấp mã (`daCoTaiKhoan`, `utils/capMaQuay.js`), đọc TRƯỚC câu chiếm (sau câu chiếm chính mã này đã
+  là "mã đã dùng"). Bỏ dùng `so_cu` để báo (`so_cu` vẫn ghi để chép lại lúc cấp). Còn bịt luôn trường hợp số có giá trị (ví / điểm / đơn) TRONG lúc mã còn sống.
+  Ca mới: Z1 (mã A cấp lúc số mới; khách đăng ký bằng mã B → A: 400 MA_HET_HAN), Z1b (K5: mã đúng luật cấp sau đó vẫn vào được), Z2 (mã cấp lúc số mới, có ví
+  trước khi dùng → có tin). ĐỎ trước khi vá (`70 đạt · 2 hỏng`: Z1 HTTP 200 — nhân viên vào được tài khoản; Z2 không tin), XANH sau (`72 đạt · 0 hỏng`).
+  Đột biến mới: BV-MA-KHAC-HET-HAN, VS-MA-KHAC-CHI-GUI (Z1), VS-BAO-LUC-CAP (đưa đúng lỗi cũ — báo theo `so_cu` — trở lại; Z2); VS-BAO-THEO-HO-SO / VS-BAO-MOI-QUAY
+  / VS-BAO-GUI neo lại theo dòng mới.
+- Lỗi 2 — hợp đồng Ghi chú v67 + nhật ký v67, thư App KH, chú thích bước 104: "khi mã quầy được dùng vào số đã có tài khoản / giá trị (xét lúc dùng)"; số mới (kể cả
+  hồ sơ "Thêm khách" chưa giao dịch), mã App, mã xác nhận xoá TK không có tin. **Lệch kế hoạch §6** ("không báo lần đăng ký đầu (laMoi)"): số CHƯA có hồ sơ nhưng
+  đã có ví / điểm / đơn mà đăng ký lần đầu bằng mã quầy → CÓ tin (người dùng mã đã vào số có giá trị — đúng mục đích luật 4). `ke_hoach.md` là bản đã duyệt nên
+  máy không sửa — ghi ở đây.
+- Lỗi 3 — F4 đã sửa ở `10c089d`; bằng chứng đỏ chạy lại (câu F4 mới, 72 ca).
+- Nghi ngờ F7: chạy lặp 3 lần — xem "Kết quả chạy".
+
+## Ảnh để chủ quán chốt
+Chụp màn THẬT (máy chủ thật trên kho tạm, dữ liệu giả qua API thật) bằng `node viec/OTP-QUAY-2/chup.js viec/OTP-QUAY-2/anh` — 13 phép hành vi ✓, tràn ngang 0 px.
+Mỗi màn hai cỡ: `_390.png` (điện thoại) và `_1024.png` (máy tính bảng / máy tính).
+
+| Ảnh | Màn | Vào bằng | Mới / đổi gì |
+|---|---|---|---|
+| `anh/1_nhan_vien_so_cu_*.png` | Khách hàng › ô "Mã đăng nhập App cho số mới" (nhân viên) | Nhân viên gõ SĐT khách đã có ví / đã dùng App → Cấp mã | Không ra mã; dòng cam "Số này đã có tài khoản App — nhờ quản lý hoặc chủ quán cấp mã (cần PIN)" |
+| `anh/2a_du_tran_*.png` | Như trên, nhân viên đã cấp đủ trần ngày | Nhân viên cấp mã lần quá trần (ảnh chụp với trần tạm 1) | Dòng cam "Bạn đã cấp đủ N mã đăng nhập App hôm nay…" + nút **Xin chủ quán cho cấp thêm** |
+| `anh/2b_da_xin_*.png` | Như trên, sau khi bấm xin | Bấm "Xin chủ quán cho cấp thêm" | "Đã gửi chủ quán. Khi chủ quán duyệt, bấm lấy mã lại." |
+| `anh/3_quan_ly_hoi_pin_*.png` | Khách hàng (quản lý) | Quản lý gõ SĐT đã có tài khoản → Cấp mã | Ô hỏi **PIN duyệt 6 số** (chủ quán: ô PIN chủ quán) — có PIN đúng mới ra mã |
+| `anh/4_cai_dat_gioi_han_*.png` | Cài đặt › App khách hàng (chỉ chủ quán) | Cài đặt → App khách hàng | Ô mới "Giới hạn cấp mã đăng nhập App ở quầy (mỗi ngày)": mã / một người cấp (mặc định 30) · mã / một SĐT (mặc định 5) · Lưu giới hạn |
+| `anh/5_can_duyet_*.png` | Việc › Cần duyệt (chủ quán) | Việc → Cần duyệt | Thẻ "Cấp thêm 1 mã đăng nhập App cho <SĐT> (người xin: …)" — Duyệt (PIN) / Từ chối; một lần duyệt = một mã |
+
+## Chủ quán thử tay trên điện thoại (LUAT §6.4)
+1. Đăng nhập tài khoản **nhân viên** → Khách hàng → ô "Mã đăng nhập App cho số mới" gõ SĐT một khách đang có số dư → Cấp mã: phải KHÔNG ra mã, hiện dòng cam
+   "Số này đã có tài khoản App…".
+2. Đăng nhập **chủ quán**, làm lại bước 1 với cùng SĐT: hiện ô PIN chủ quán → gõ PIN → ra mã 6 số. Khách dùng mã vào App → trong App (Thông báo) có tin
+   "Đăng nhập bằng mã tại quầy".
+3. Chủ quán → Cài đặt → App khách hàng: thấy ô "Giới hạn cấp mã…" (30 / 5); đổi số → Lưu giới hạn → mở lại thấy số mới.
