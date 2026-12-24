@@ -23,3 +23,12 @@ Xem `ke_hoach.md` mục 8 — 6 câu, mỗi câu có đề xuất; chủ quán c
   Số bước nâng cấp chọn `108` (bỏ trống 104–107) để tránh trùng; chat xếp thứ tự gộp kiểm lại số bước của ba việc kia.
 - `POST /membership/cap` · `/thu-hoi` (cấp / thu hồi Kim Cương làm thẳng ở quầy, `server/routes/membership.js` dòng 140–142) ghi sổ thẻ
   `pos_membership_purchases` nhưng không thuộc danh sách bắt buộc của phiếu — kế hoạch KHÔNG đọc nguồn này (câu Q4).
+- `npm test` ở 4bc524b (chỉ đổi tài liệu trong `viec/NHAT-KY-1/`): PASS 247 · FAIL 3 · CẢNH BÁO 2. Ba bài đỏ (`thu_BH2` G1, `thu_SAOLUUDEM1` B3,
+  `thu_NDAPI1` A2) đều do kho NÔNG — thiếu commit cũ (`fatal: bad revision 'cbbb809..HEAD'`). Đã `git fetch -q --unshallow origin viec/NHAT-KY-1`
+  (chỉ tải thêm lịch sử, không đổi file) → chạy lại riêng: BH-2 100 đạt · 0 hỏng; SAOLUU-DEM-1 40 · 0; ND-API-1 90 · 0. Không phải lỗi của việc này.
+
+## Soát kế hoạch
+Agent phụ chỉ đọc soát theo 4 câu (24.12): 3 lỗi nặng (bốn cửa qua `soDiaChi` / `hoSoKhach` không gom được một giao dịch nếu không thêm móc; S7 ra
+hai dòng khi máy tự từ chối hoàn ví; S10 nhận cả `het_han` / `het_hieu_luc`) — máy tự kiểm lại trong code, đều đúng, đã sửa vào `ke_hoach.md` (mục 9).
+
+**DỪNG — chờ chủ quán duyệt kế hoạch.**
