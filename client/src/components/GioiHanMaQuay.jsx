@@ -1,6 +1,6 @@
 /**
- * OTP-QUAY-2 (chủ quán duyệt 24.12) — thẻ Cài đặt › App khách hàng: giới hạn cấp mã đăng nhập App ở quầy mỗi ngày (chỉ chủ quán; máy chủ cũng chỉ cho
- * chủ quán đọc / ghi khoá ma_quay_*). Số đang áp đọc từ máy chủ (mặc định 30 / 5 nằm ở server/utils/capMaQuay.js — màn không viết cứng).
+ * OTP-QUAY-2 (chủ quán duyệt 24.12) — thẻ Cài đặt › App khách hàng: giới hạn cấp mã đăng nhập App ở quầy mỗi ngày (chỉ chủ quán; máy chủ chỉ cho
+ * chủ quán GHI khoá ma_quay_* và đọc GET /kh/gioi-han-ma — giá trị không nhạy cảm, GET /settings chung vẫn trả như mọi khoá). Số đang áp đọc từ máy chủ (mặc định 30 / 5 nằm ở server/utils/capMaQuay.js — màn không viết cứng).
  */
 import { useEffect, useState } from 'react';
 import { api } from '../utils/api';
