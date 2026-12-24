@@ -202,3 +202,24 @@ Máy đã đọc lại từng điểm agent nêu (file:dòng dưới đây đọ
      (49.999 / 50.000 sáng, 50.001 mờ) + đột biến `VS-NUT-TRAN`.
    - Thêm đột biến `BV-KHONG-CO` (bỏ chặn X ≤ 0) và `BV-KHONG-AP` (bỏ chặn chuyển khoản / nạp / gift) — mỗi vế chặn một đột biến (T10 bắt).
 6. Ước lượng sau bổ sung: bỏ thẻ Cài đặt (−45), thêm tờ dự phòng / dự phòng quầy / hàm nút (+20) → **tổng ~905 dòng**.
+
+## Bổ sung sau duyệt 24.12 (chủ quán duyệt — phieu.md mục "Chủ quán duyệt kế hoạch — 24.12.2026"; THẮNG mọi mục trên khi lệch)
+**Q2 — MỘT số.** Đơn có cờ `giu_tien_thoi` KHÔNG làm tròn: `lam_tron` = NULL, `tien_le_trang_thai` = NULL, X = `cash_received − cash_amount` (tổng chính
+xác; vd 42.501 đưa 80.000 → X = 37.499). Trần so với X. Đơn không cờ: làm tròn y hôm nay. Hệ quả (gọn hơn kế hoạch cũ):
+- `taoDonGoc`: `tron = coTienThoi ? null : lamTronTienMat(...)` — cổng `TIEN_KHACH_DUA_THIEU` / `tienTraLai` cũ không chạy cho đơn cờ (tron null).
+- `/phien/:id/chot` (thanh-toan.js): đơn cờ kiểm "khách đưa > còn lại" theo số CHÍNH XÁC thay cho số đã tròn (máy chủ taoDonGoc kiểm lại).
+- Bỏ ca T12 cũ (tròn + thối cùng đơn) → **T12 mới:** vãng lai 42.501 đưa 80.000 có cờ → `lam_tron` NULL, X 37.499, két 80.000; TK 42.501 đưa 90.000 → X 47.499
+  vào ví, KHÔNG dòng `tien_le`. Đột biến `BV-KHONG-TRON` (đơn cờ vẫn làm tròn).
+- Nhập mã: hai phần như cũ (điểm 24 giờ · tiền thối 7 ngày) — phần tiền lẻ không bao giờ đi cùng tiền thối. Từ giờ 25 tới ngày 7: chỉ tiền thối.
+- Quầy (`tinh.js` `tienThoiQuay`): X = khách đưa − phải trả CHÍNH XÁC; nút hiện khi X > 0 (kể cả khi khách đưa < số đã tròn mà > số chính xác — vd vãng lai
+  tròn xuống), mờ khi X > trần.
+**Q5 — ô Cài đặt (chỉ chủ quán).** Khoá `tien_thoi_tran` (mặc định 50000, hợp lệ số nguyên 1.000–200.000), `tien_thoi_han_ngay` (mặc định 7, 1–30). Một chỗ:
+`server/utils/tienThoi.js` (`KHOA_TRAN`, `KHOA_HAN`, `chuanTran`, `chuanHan`, `docCauHinhTienThoi`). `PUT /settings`: khoá `tien_thoi_*` → không phải
+`owner` 403 `CHI_CHU_QUAN`; khoá lạ / ngoài khoảng → 400 `CAI_DAT_KHONG_HOP_LE`, không ghi gì (khuôn TANG-TAY-1 ngay trên). Đọc sai / trống → mặc định.
+Thẻ `client/src/pages/CaiDat/TienThoi.jsx` (~50 dòng) gắn vào `Settings.jsx` cạnh thẻ tích điểm, chỉ chủ quán thấy ô sửa. Đổi số chỉ áp đơn mới (hạn ghi theo đơn).
+Ca **T16:** quản lý PUT → 403; chủ quán 999 / 200.001 / 0 ngày / 31 ngày → 400; 1.000 / 200.000 / 1 / 30 → 200 (ngay trên + ngay dưới); đổi hạn 7 → 3
+sau khi bán → đơn cũ vẫn hạn 7. Đột biến `BV-CHI-CHU` (bỏ cổng owner), `VS-KHOANG` (nới 200.000 → 2.000.000).
+**Q6 — màn khách có TK.** `dungCamOn` gửi `tien_thoi_vao_tk: X` (khách có TK) / gộp vào `tien_thua` + `het_han_chu` (khách lẻ — ManThu đã vẽ). `ManThu.jsx`
+vẽ "Tiền thừa X đã vào tài khoản" — **CHỈ sửa sau khi chat báo MANKHACH-3 đã gộp** (máy làm phần máy chủ + mọi phần khác trước; tới lúc đó ghi `## Câu hỏi`
+"chờ MANKHACH-3" và dừng phần ManThu). Ca **T17:** `dungCamOn` của đơn TK có `tien_thoi_vao_tk`, không bao giờ có mã.
+**Ước lượng sau duyệt:** +50 (thẻ Cài đặt) +15 (cổng PUT) +8 (ManThu) −15 (bỏ phần tròn + thối cùng đơn) → **~965 dòng**, dưới ngưỡng.
