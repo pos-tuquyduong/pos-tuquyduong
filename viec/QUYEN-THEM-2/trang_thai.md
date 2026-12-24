@@ -603,3 +603,12 @@ GIT:         ca7a8de QUYEN-THEM-2: vòng sửa 4 — nhãn [K5] cho N4i, Phát h
              ebdcd97 QUYEN-THEM-2: vòng sửa 2 — cổng duyệt phiếu chặn khi NULL, chonNguoiDuyet trả kèm danh sách, N4h, N4i, 40 đột biến
 BÀI HỌC:     KHOÁ 4 (2 đã làm · 2 đề xuất) · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học
 ```
+
+## Cổng (`node tu_chay/cong.js chay . 2a58ef9^ HEAD viec/QUYEN-THEM-2`, trên HEAD c1d8a66)
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ: PASS 254 · FAIL 3 · CẢNH BÁO 2 — FAIL = đúng ba bài cần lịch sử git (thu_BH2.js G1, thu_SAOLUUDEM1.js B3,
+  thu_NDAPI1.js A2) đỏ do bản sao NÔNG của máy mây (`git fetch --deepen` bị người gác chặn). Không do việc này; trên cổng PR / máy đủ lịch sử chạy đúng — CHƯA KIỂM ở đây.
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do (A13 như trên). Mọi phép khác của cổng qua.
+· CẢNH BÁO A16: `thu_QUYENTHEM2.js` trên gốc in 65 ca ≠ 72 ở head — bài DỪNG SỚM trên gốc: chưa có `guiPhieu.jsx` → UI1 đỏ rồi `return` (thu_QUYENTHEM2.js:437),
+  bỏ 7 ca giao diện sau nó. Đúng loại lời cảnh báo cho bỏ qua; bằng chứng đỏ không sai.
+
+HEAD ĐÃ KIỂM: c1d8a66
