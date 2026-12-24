@@ -45,6 +45,8 @@
 - cong_cu/thu_*.js  (bài mới thu_SUATIEN1.js + bài cũ phải đổi vì hành vi được duyệt đổi — LUAT §6.8)
 - kiem_tra_truoc_khi_giao.js  (CHỈ THÊM đăng ký bài mới)
 
+- cong_cu/khop/bang_noi.js  (chat ghép main 24.12 — CHỈ xếp 2 ô mới của báo cáo ngày, LUAT §6.7)
+- cong_cu/thu_KHOPTIEN2.js  (chat ghép main 24.12 — CHỈ số đếm W15 của "báo cáo ngày", LUAT §6.7)
 ## Ngân sách
 ~150–300 dòng code + bài thử. Phương án đơn giản nhất: gom về hàm chung có sẵn, không viết công thức mới.
 
