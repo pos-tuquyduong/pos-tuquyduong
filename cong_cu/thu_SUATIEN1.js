@@ -103,6 +103,7 @@ async function main() {
   const { tinhUuDai } = require(path.join(MAY_CHU, 'utils', 'uuDai.js'));
   const { giaHangMon, giaGioVang, tienDong } = require(path.join(MAY_CHU, 'utils', 'giaHang.js'));
   const { tienDaTraTheoDong } = require(path.join(MAY_CHU, 'utils', 'tienDaTra.js'));
+  const { tienHangDiem, truDiemHoan } = require(path.join(MAY_CHU, 'utils', 'diemThat.js'));
   const { dungHoaDon } = require(path.join(MAY_CHU, 'routes', 'hoaDon.js'));
   noiLai();
 
@@ -258,6 +259,30 @@ async function main() {
     // (ca của nhóm [B] — đặt sau [C] vì dùng donTay)
     k('B3c tiền đã trả theo dòng, đơn HAI dòng (A Giờ vàng 32.512 + B 40.000 = 72.512): A 32.512 · B 40.000 (chia theo giá dòng tienDong, không theo giá gốc)',
       J(Array.isArray(trHai) ? trHai.map((x) => x.da_tra) : trHai) === J([32512, 40000]), J(trHai));
+
+    // B3d / B3e (vòng sửa 4, chủ quán Q9): khoá hai chỗ GỌI tienDong trong diemThat.js — dòng hạng (bật điểm) + dòng 40.000 TẮT điểm; trọng số
+    // phải là giá dòng (hạng 35.572), không phải giá gốc 38.250.
+    const dongDiem = [{ product_id: A.id, unit_price: 38250, tier_unit_price: 35572, quantity: 1, tich_diem: 1 },
+      { product_id: B.id, unit_price: 40000, quantity: 1, tich_diem: 0 }];
+    const thd = await thu(async () => tienHangDiem(dongDiem, 75572));
+    // tay: phần bật = 75.572 × 35.572 / (35.572 + 40.000) = 35.572 (giá gốc thì 75.572 × 38.250 / 78.250 = 36.940,6 → 36.940)
+    k('B3d tiền tính điểm (tienHangDiem) đơn 75.572 = ly hạng 35.572 bật điểm + 40.000 tắt điểm → 35.572', thd === 35572, J(thd));
+    const sDen = await khachMoi(null);
+    const oDen = Number((await donTay({ created_at: '2027-03-06T09:00:00', total: 75572, cash_amount: 75572, customer_phone: sDen })).lastInsertRowid);
+    await db.run('UPDATE pos_orders SET tien_hang_diem = 35572 WHERE id = ?', [oDen]);
+    const lyDen = Number((await them('pos_order_items', { order_id: oDen, product_id: A.id, product_code: 'ST_DEN_A', product_name: 'A', quantity: 1, unit_price: 38250,
+      tier_unit_price: 35572, total_price: 38250, tich_diem: 1 })).lastInsertRowid);
+    await them('pos_order_items', { order_id: oDen, product_id: B.id, product_code: 'ST_DEN_B', product_name: 'B', quantity: 1, unit_price: 40000, total_price: 40000,
+      tich_diem: 0, dong_cha_id: lyDen });
+    const mocNap = (await mot("SELECT luc FROM pos_nang_cap WHERE ten = '014_nap'"))?.luc;
+    await them('pos_point_transactions', { customer_phone: sDen, type: 'earn', points: 35, order_id: oDen, reason: 'ST đơn đền', created_by: 'thu_st', created_at: mocNap });
+    await them('pos_balance_transactions', { customer_phone: sDen, type: 'compensation', amount: 37786, order_id: oDen, created_at: '2027-03-06T10:00:00' });
+    await them('pos_damage_logs', { order_id: oDen, product_code: 'ST_DEN_A', quantity: 1, reason: 'ST', action: 'refund', refund_amount: 37786, created_at: '2027-03-06T10:00:00' });
+    const truDen = await thu(async () => truDiemHoan(db, await mot('SELECT * FROM pos_orders WHERE id = ?', [oDen]), 'thu_st', '2027-03-06T10:00:00', 'ST đền'));
+    // tay: theo mã ly = 35.572 + topping 40.000 = 75.572, phần tắt 40.000 → đền tắt = 37.786 × 40.000 / 75.572 = 20.000; đền bật 17.786;
+    // trừ = ⌈35 × 17.786 / 35.572⌉ = ⌈17,5⌉ = 18 (giá gốc: tắt 19.315, bật 18.471 → ⌈18,17⌉ = 19)
+    k('B3e đền 37.786đ cho ly hạng 35.572 + topping 40.000 tắt điểm (35 điểm) → trừ 18 điểm (phần đền chia theo giá dòng tienDong)', truDen === 18,
+      `${mocNap} ${J(truDen)}`);
 
     // ═════════ [D] P2 màn Báo cáo (Reports.jsx TheCachTra) ═════════
     muc('[D] P2 màn Báo cáo — ô Trừ tài khoản, dòng làm tròn, ô Còn nợ, dòng chú thích');
