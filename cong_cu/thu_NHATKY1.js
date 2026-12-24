@@ -262,6 +262,10 @@ async function main() {
     (d) => d.nhom === 'tai_khoan_nv' && /Nhân Viên Mới/.test(d.chi_tiet) && !/\$2[aby]?\$/.test(d.chi_tiet) && !/mật khẩu/.test(d.chi_tiet));
   ca('S1b khoá + mở khoá tài khoản: đúng hai dòng "Khoá …" / "Mở khoá tài khoản nhân viên"', co((d) => d.viec === 'Khoá tài khoản nhân viên').length === 1
     && co((d) => d.viec === 'Mở khoá tài khoản nhân viên').length === 1, co((d) => /khoá tài khoản/i.test(d.viec || '')));
+  ca('S1b dòng khoá / mở khoá đọc được: đối tượng = tên tài khoản "moi1" (không " · đang bật"), không chi tiết thô "1 → 0" / "0 → 1"',
+    co((d) => /khoá tài khoản nhân viên/i.test(d.viec || '')).length === 2
+    && co((d) => /khoá tài khoản nhân viên/i.test(d.viec || '')).every((d) => d.doi?.chu === 'moi1' && d.chi_tiet == null),
+    co((d) => /khoá tài khoản/i.test(d.viec || '')).map((d) => [d.doi?.chu, d.chi_tiet]));
   mot1('S1b đặt lại mật khẩu nhân viên: chi tiết "đã đổi" (không giá trị)', (d) => d.nguon === 'cai_dat' && /mật khẩu/.test(d.doi?.chu || '') && d.ai === 'chu',
     (d) => d.chi_tiet === 'đã đổi' && d.nhom === 'tai_khoan_nv');
   mot1('S1b đổi vai: "staff → manager"', (d) => d.nguon === 'cai_dat' && /vai trò/.test(d.doi?.chu || ''), (d) => d.chi_tiet === 'staff → manager');
