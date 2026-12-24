@@ -102,6 +102,23 @@ async function main() {
   const mat = goiPin.filter((l) => !/giuTienThoi/.test(l) && !/hoiPinMoi\((h|hoiPin), \{ \.\.\.(h|hoiPin),/.test(l));
   k('A10 BanHangMoi: ≥ 5 chỗ dựng lại hỏi PIN, chỗ nào cũng giữ cờ giuTienThoi (thu · PIN sai · chưa có PIN · bước mẹ · đặt PIN xong)',
     goiPin.length >= 5 && mat.length === 0, J([goiPin.length, mat.map((l) => l.trim().slice(0, 90))]));
+  // A10b (soát vòng 3 lỗi 1 — K3: A10 chỉ soi chỗ DỰNG hỏi PIN): cờ phải đi trọn chuỗi nút → thu → (PIN) → chayPhien → lệnh chốt. Mỗi mắt xích một phép
+  // + một đột biến; cấm literal `giuTienThoi: false` (có chữ mà mất cờ). JSX không nạp được → soi chữ (giới hạn: không chạy thật — CHƯA KIỂM bấm tay).
+  const thuTien = docQ('pages/BanHang/ThuTien.jsx');
+  const goiChay = bhm.split('\n').filter((l) => /chayPhien\(\{/.test(l) && !/const chayPhien/.test(l) && !/^\s*\/\//.test(l));
+  const xich = {
+    nut: /onThu\(\{ cach: 'tien_mat', khachDua: dua, giuTienThoi: true \}\)/.test(thuTien),
+    nhanThu: /const thu = \(\{ cach, khachDua = 0, giuTienThoi = false \}\)/.test(bhm),
+    nhanChay: /const chayPhien = async \(\{[^}]*giuTienThoi = false[^}]*\}\)/.test(bhm),
+    goiChay: goiChay.length >= 2 && goiChay.every((l) => /giuTienThoi(\s*[,}]|: hoiPin\.giuTienThoi === true)/.test(l)),
+    sauPin: goiChay.some((l) => /cach: hoiPin\.cach, [^)]*giuTienThoi: hoiPin\.giuTienThoi === true/.test(l)),
+    khongPin: goiChay.some((l) => /^\s*chayPhien\(\{ cach, khachDua, giuTienThoi \}\);/.test(l)),
+    chot: /chotPhien\(phien\.id, cach === 'tien_mat' \? \{ cash_received: khachDua, \.\.\.\(giuTienThoi \? \{ giu_tien_thoi: true \} : \{\}\) \}/.test(bhm),
+    khongFalse: !/giuTienThoi:\s*false/.test(bhm + thuTien),
+  };
+  k('A10b cờ đi trọn chuỗi: nút gửi giuTienThoi: true · thu / chayPhien nhận cờ · mọi lời gọi chayPhien truyền cờ (sau PIN đọc hoiPin.giuTienThoi, thu không PIN '
+    + 'chuyển thẳng) · lệnh chốt gửi giu_tien_thoi · không literal "giuTienThoi: false"', Object.values(xich).every(Boolean),
+    J([Object.entries(xich).filter(([, v]) => !v).map(([t]) => t), goiChay.map((l) => l.trim().slice(0, 100))]));
   // A9 (chủ quán 24.12 12:55): chữ người thấy ở quầy là "tiền trả lại" — nút, màn kết thúc, Đối soát, thẻ Cài đặt, bill không còn chữ "thối" (kể cả chú thích)
   const chuQ = ['pages/BanHang/ThuTien.jsx', 'pages/BanHang/ManKetThuc.jsx', 'components/DoiSoat.jsx', 'pages/CaiDat/TienThoi.jsx', 'utils/hoaDon.js'].map((f) => [f, docQ(f)]);
   k('A9 chữ "Không đủ tiền trả lại" có ở nút / Đối soát / thẻ Cài đặt; 5 file quầy không chữ "thối"', ['pages/BanHang/ThuTien.jsx', 'components/DoiSoat.jsx', 'pages/CaiDat/TienThoi.jsx']
@@ -389,6 +406,43 @@ async function main() {
   const f3 = await ban(60000, { dua: 60000 });   // đơn thường, đưa đúng tiền — mã chỉ để nhận điểm
   const f4 = await ban(60000, { dua: 100000, giu: true }), f5 = await ban(60000, { dua: 100000, giu: true });   // T12e: cửa cũ /nhan-diem (sắp bỏ)
   const n4 = await khach(), n8 = await khach(), n9 = await khach();
+
+  // ── [F2] Chỗ ghép dungCamOn (MANKHACH-3 × TIEN-THUA-2, chat gộp 24.12 — LUAT §9.6) + màn "Cảm ơn" THẬT vẽ từ đúng dữ liệu máy chủ ──
+  muc('[F2] Chỗ ghép màn Cảm ơn: thành viên (tiền trả lại + điểm) · khách lẻ còn tiền chờ (không mã) · khách lẻ không tiền chờ (mã như MK3)');
+  const gk = await khach();
+  const g1 = await ban(60000, { sdt: gk.sdt, dua: 100000, giu: true });
+  const camOn = (id, them = {}) => (manKhach.dungCamOn && id ? manKhach.dungCamOn({ cach: 'tien_mat', order_id: id, con_lai: 60000, giu_vi: 0, giu_vi_me: 0, than: '{}', ...them })
+    .catch((e) => ({ loi: e.message })) : Promise.resolve(null));
+  const cg1 = await camOn(g1.id, { phone: gk.sdt }), cf2 = await camOn(f2.id), cf3 = await camOn(f3.id);
+  k('G1 thành viên bấm nút (điểm bật): CẢ tien_thoi_vao_tk 40.000 LẪN diem_da_cong 60 (60.000 ÷ 1.000); đã nhận 60.000; không tien_thua / nhan_diem',
+    cg1?.tien_thoi_vao_tk === 40000 && cg1?.diem_da_cong === 60 && cg1?.so_tien === 60000 && !cg1?.tien_thua && !cg1?.nhan_diem, J(cg1));
+  k('G2 khách lẻ bấm nút còn tiền chờ (điểm bật, mã có điểm): tien_thua 40.000 + cờ tien_thua_tra_lai + hạn 02/01; KHÔNG nhan_diem, không lộ mã',
+    cf2?.tien_thua === 40000 && cf2?.tien_thua_tra_lai === true && cf2?.het_han_chu === '10:00 02/01' && !cf2?.nhan_diem && !!f2.ma && !J(cf2).includes(f2.ma), J(cf2));
+  k('G3 K5 khách lẻ đơn thường không tiền chờ: nhan_diem { mã của đơn, hạn 24 giờ 10:00 27/12 } như MANKHACH-3; không tien_thua / cờ',
+    cf3?.nhan_diem?.ma === f3.ma && !!f3.ma && cf3?.nhan_diem?.het_han_chu === '10:00 27/12' && !cf3?.tien_thua && !cf3?.tien_thua_tra_lai, J(cf3));
+  // Màn khách THẬT (ManThu.jsx › ManCamOn) — esbuild + react-dom/server (khuôn thu_MANKHACH3.js); vẽ ĐÚNG dữ liệu máy chủ vừa trả
+  let veCo = null;
+  try {
+    const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+    const kq = esbuild.buildSync({ stdin: { contents: `import * as M from ${JSON.stringify(path.join(CLIENT, 'pages', 'ManKhach', 'ManThu.jsx'))};
+        import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react';
+        export const ve = (p) => renderToStaticMarkup(createElement(M.ManCamOn, p));`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
+    bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
+    define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent', loader: { '.css': 'empty', '.png': 'dataurl' } });
+    const mo = { exports: {} };
+    new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+    veCo = mo.exports.ve;
+  } catch (e) { k('U0 dựng ManCamOn (ManThu.jsx)', false, e.message.slice(0, 160)); }
+  const ve = (c) => { try { return veCo && c ? veCo({ c }).replace(/<!-- -->/g, '') : ''; } catch (e) { return 'SẬP ' + e.message; } };
+  const u1 = ve(cg1), u2 = ve(cf2), u3 = ve({ so_tien: 43000, tru_tai_khoan: 0, khach_dua: 50000, tra_lai: 7000, tien_thua: 499, het_han_chu: '10:00 27/12' });
+  k('U1 (Q6) màn khách thành viên: "Tiền trả lại 40.000đ đã vào tài khoản" + "Đã cộng 60 điểm"; KHÔNG dòng "Trả lại 0đ", không chữ "thừa"',
+    u1.includes('Tiền trả lại 40.000đ đã vào tài khoản') && /Đã cộng 60 điểm/.test(u1) && !/Trả lại 0đ/.test(u1) && !/thừa/i.test(u1), u1.slice(0, 400));
+  k('U2 (12:55) màn khách lẻ bấm nút: "Tiền trả lại 40.000đ — nhập mã trên bill trong App trước 10:00 02/01"; KHÔNG "Tiền thừa", không "Trả lại 0đ", không mã / QR',
+    u2.includes('Tiền trả lại 40.000đ — nhập mã trên bill trong App trước 10:00 02/01') && !/Tiền thừa/.test(u2) && !/Trả lại 0đ/.test(u2) && !/<svg/.test(u2)
+    && !u2.includes(f2.ma || 'x'), u2.slice(0, 400));
+  k('U3 K5 tiền thừa làm tròn (không cờ): vẫn "Tiền thừa 499đ — nhập mã…" + dòng "Trả lại 7.000đ" như cũ', /Tiền thừa 499đ — nhập mã trên bill/.test(u3)
+    && /Trả lại 7\.000đ/.test(u3) && !/Tiền trả lại/.test(u3), u3.slice(0, 400));
+
   datGio('2026-12-27T10:00:01');   // 24 giờ + 1 giây
   const ef3 = f3.ma ? await nhap(n9, f3.ma) : { status: 0 };
   k('K5c đơn thường (không bấm nút) có điểm: 24 giờ + 1 giây → 400 MA_HET_HAN (luật 24 giờ không đổi)', ef3.status === 400 && ef3.code === 'MA_HET_HAN', moTa(ef3));
