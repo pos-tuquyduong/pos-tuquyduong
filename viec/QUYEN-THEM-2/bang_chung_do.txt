@@ -1,10 +1,10 @@
 QUYEN-THEM-2 — bằng chứng đỏ (24.12.2026)
 Cách chạy: mỗi bài thử bản HEAD chép vào cây gốc `git archive 2a58ef9^` (mốc cổng = cha của commit PHIEU 2a58ef9; 2a58ef9 chỉ thêm phiếu),
 node_modules gốc + client nối vào (như cổng A11), chạy `node cong_cu/<bài>` trong cây đó; rồi chạy cùng bài trên cây đã vá → SỐ CA.
-Dòng "GỐC" in ✗ đầu tiên (tối đa 12 dòng mỗi bài). Không bài nào sập; mọi bài in dòng tổng trên cả hai cây.
+thu_QUYENTHEM2 chạy lại sau vòng sửa 1 (thêm N3g, K5-7b, K5-9). Dòng "GỐC" in ✗ đầu tiên (tối đa 12 dòng mỗi bài). Không bài nào sập; mọi bài in dòng tổng trên cả hai cây.
 
 === thu_QUYENTHEM2.js
-GỐC 2a58ef9^: thoát 1 · 12 đạt · 49 hỏng
+GỐC 2a58ef9^: thoát 1 · 12 đạt · 52 hỏng
     ✗ N1a LOAI_CHON đúng 5 loại (so BẰNG): in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may  — ["in_gift","chinh_vi","huy_gift"]
     ✗ N1b GET /viec/nguoi-duyet?loai=phieu_kho (nhân viên lan): chủ quán ĐẦU, rồi các quản lý đang làm; không nhân viên, không chính mình  — []
     ✗ N1b2 quản lý ha xem danh sách phiếu kho: không có chính ha  — []
@@ -17,9 +17,9 @@ GỐC 2a58ef9^: thoát 1 · 12 đạt · 49 hỏng
     ✗ N2-PX nhân viên tạo phiếu PX không gửi nguoi_duyet → 200, chờ duyệt, nguoi_duyet_chon = chủ quán  — HTTP 200 · cho_duyet · undefined
     ✗ N2-PXb quản lý ha duyệt phiếu gửi chủ quán → 403 NGUOI_DUYET_KHAC, phiếu vẫn chờ duyệt  — HTTP 200 · da_duyet
     ✗ N2-PXc chủ quán duyệt → 200, da_duyet, người duyệt = chủ quán  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
-    … còn 37 dòng ✗
-HEAD: thoát 0 · 68 đạt · 0 hỏng
-SỐ CA cong_cu/thu_QUYENTHEM2.js: 68
+    … còn 40 dòng ✗
+HEAD: thoát 0 · 71 đạt · 0 hỏng
+SỐ CA cong_cu/thu_QUYENTHEM2.js: 71
 === thu_QUYENTHEM1.js
 GỐC 2a58ef9^: thoát 1 · 146 đạt · 1 hỏng
     ✗ G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may (K5: kim_cuong / tang_tay không đổi)  — ["in_gift","chinh_vi","huy_gift"]

@@ -281,27 +281,24 @@ router.put('/dinh-muc', QUAN_LY, async (req, res) => {
 const maGuiCua = (req) => (req.body?.ma_gui ? String(req.body.ma_gui).slice(0, 80) : null);
 const timMaGui = async (req) => (maGuiCua(req) ? Number((await csdl.queryOne('SELECT id FROM kho_phieu WHERE ma_gui = ?', [maGuiCua(req)]))?.id) || null : null);
 /**
- * QUYEN-THEM-2 (chủ quán duyệt 24.12) — phiếu vừa tạo mà CHỜ DUYỆT → gắn ĐÚNG MỘT người duyệt (kho_phieu.nguoi_duyet_chon), cùng giao dịch tạo. Danh sách =
- * viecDuLieu.nguoiDuyetChon(phieu_kho) (CÙNG hàm GET /viec/nguoi-duyet: chủ quán đầu, trừ người tạo, theo Cài đặt việc). `nguoi_duyet` không gửi → chủ quán.
- * Đơn đặt hàng vượt hạn mức → chỉ chủ quán (chọn quản lý = 400). Màn mới gửi `hoi_nguoi_duyet: 1`: phiếu chờ duyệt, chưa chọn, có hơn một người duyệt được
- * → 409 CAN_CHON_NGUOI_DUYET (giao dịch rollback, chưa ghi gì) để màn hỏi rồi gửi lại cùng ma_gui. Phiếu tự duyệt / sửa phiếu không qua đây.
+ * QUYEN-THEM-2 (chủ quán duyệt 24.12) — phiếu vừa tạo mà CHỜ DUYỆT → gắn ĐÚNG MỘT người duyệt (kho_phieu.nguoi_duyet_chon), cùng giao dịch tạo, bằng
+ * viecDuLieu.chonNguoiDuyet(phieu_kho) — CÙNG hàm của xin in / xin việc / xin huỷ (danh sách chủ quán đầu, trừ người tạo, theo Cài đặt việc; không gửi →
+ * chủ quán; chọn sai → 400 NGUOI_DUYET_SAI). Thêm riêng của phiếu kho: đơn đặt hàng vượt hạn mức → chỉ chủ quán (chọn quản lý = 400); màn mới gửi
+ * `hoi_nguoi_duyet: 1`: chưa chọn mà có hơn một người duyệt được → 409 CAN_CHON_NGUOI_DUYET (giao dịch rollback, chưa ghi gì) để màn hỏi rồi gửi lại cùng
+ * ma_gui. Phiếu tự duyệt / sửa phiếu không qua đây.
  */
 async function ganNguoiDuyet(req, tx, id) {
   const p = await tx.queryOne('SELECT loai, trang_thai FROM kho_phieu WHERE id = ?', [id]);
   if (p?.trang_thai !== 'cho_duyet') return null;
   const chiChu = p.loai === 'DH' && await duLieu.dhCanChuQuan(tx, id);
-  const tatCa = await viecDuLieu.nguoiDuyetChon(tx, 'phieu_kho', req.user.username);
-  const ds = chiChu ? tatCa.filter((n) => n.role === 'owner') : tatCa;
-  const muon = req.body?.nguoi_duyet == null || req.body.nguoi_duyet === '' ? null : String(req.body.nguoi_duyet);
-  if (!muon && req.body?.hoi_nguoi_duyet && ds.length > 1) {
+  const muon = req.body?.nguoi_duyet;
+  if (muon == null && req.body?.hoi_nguoi_duyet && !chiChu && (await viecDuLieu.nguoiDuyetChon(tx, 'phieu_kho', req.user.username)).length > 1) {
     return { loi: [409, { error: 'Chọn người duyệt phiếu này', code: 'CAN_CHON_NGUOI_DUYET' }] };
   }
-  const chon = muon ? ds.find((n) => n.username === muon) : ds[0];
-  if (!chon && muon) {
-    return { loi: [400, chiChu && tatCa.some((n) => n.username === muon) ? { error: 'Đơn vượt hạn mức đặt hàng — chỉ chủ quán duyệt', code: 'NGUOI_DUYET_SAI' }
-      : { error: 'Chọn người duyệt trong danh sách (không chọn chính mình)', code: 'NGUOI_DUYET_SAI' }] };
-  }
-  if (chon) await tx.run('UPDATE kho_phieu SET nguoi_duyet_chon = ? WHERE id = ?', [chon.username, id]);   // không ai duyệt được (kho lạ) → để trống như cũ
+  const nd = await viecDuLieu.chonNguoiDuyet(tx, 'phieu_kho', req.user.username, muon);
+  if (nd.loi) return { loi: [nd.loi[0], { error: nd.loi[2], code: nd.loi[1] }] };   // khuôn lỗi viec → khuôn lỗi kho
+  if (chiChu && nd.chon.role !== 'owner') return { loi: [400, { error: 'Đơn vượt hạn mức đặt hàng — chỉ chủ quán duyệt', code: 'NGUOI_DUYET_SAI' }] };
+  await tx.run('UPDATE kho_phieu SET nguoi_duyet_chon = ? WHERE id = ?', [nd.chon.username, id]);
   return null;
 }
 /** KHO-GON-1: tạo phiếu xong (không lỗi) → diễn biến + tự xong việc, cùng giao dịch (bấm hai lần: lần sau rollback, không ghi đôi). QUYEN-THEM-2: + người duyệt. */

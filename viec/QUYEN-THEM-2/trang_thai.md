@@ -36,7 +36,7 @@
 - Người gác chặn trong lượt 2 (làm theo, không lách): chạy thẳng bài thử có chữ bí mật của JWT (B-BIMAT-CHU → chạy qua `npm test` / `dot_bien.py`) ·
   lệnh python nhiều phần (B-PHANTICH → tách script ra tệp nháp) · `git fetch --deepen` (GIT-KEO) · công cụ đọc bộ nhớ (CC-LA).
 
-### Ảnh hưởng (LUAT §9.1) — khớp `ke_hoach.md` §2
+### Ảnh hưởng (LUAT §9.1) — theo `ke_hoach.md` §2, trừ các chỗ ở "Lệch kế hoạch" (mục Vòng sửa 1)
 **ĐỔI:**
 - Bảng `kho_phieu` + cột `nguoi_duyet_chon TEXT` (bước `server/nang_cap/104_chon_duyet_phieu.js`, chỉ THÊM, `themCot`; NULL = như hôm nay). Số 104 là SỐ TẠM (phiếu mục 3).
 - `server/viec/tinh.js`: `LOAI_CHON` + `phieu_kho`, `huy_hoan_ngoai_may`; vị từ `CHON` dời từ `viec/duLieu.js` về đây (thuần) để `kho/duLieu.js` dùng CÙNG câu.
@@ -63,7 +63,7 @@
 ### Bài thử — bằng chứng đỏ (`bang_chung_do.txt`, cây `git archive 2a58ef9^` + bài bản HEAD, như cổng A11)
 | Bài | Gốc | HEAD | SỐ CA |
 |---|---|---|---|
-| `cong_cu/thu_QUYENTHEM2.js` (MỚI) | 12 đạt · 49 hỏng | 68 · 0 | 68 |
+| `cong_cu/thu_QUYENTHEM2.js` (MỚI) | 12 đạt · 52 hỏng | 71 · 0 | 71 |
 | `thu_QUYENTHEM1.js` (G8 — LUAT §6.7) | 146 · 1 | 147 · 0 | 147 |
 | `thu_HUYLIEN2.js` (B6, E10*, E5a0 — §6.8) | 148 · 8 | 156 · 0 | 156 |
 | `thu_KHO2a.js` (D5b) | 86 · 1 | 87 · 0 | 87 |
@@ -76,13 +76,13 @@
 
 Không mục `## Bài thử cũ sửa`: cả 9 bài cũ đều có ca ĐỎ trên gốc (LUAT §6.8–6.9).
 
-### Đột biến (`python3 viec/QUYEN-THEM-2/dot_bien.py`) — 33/33 BẮT, đối chứng hai bài xanh (QUYENTHEM2 68 · 0, HUYLIEN2 156 · 0)
+### Đột biến (`python3 viec/QUYEN-THEM-2/dot_bien.py`) — 37/37 BẮT (sau vòng sửa 1), đối chứng hai bài xanh (QUYENTHEM2 71 · 0, HUYLIEN2 156 · 0)
 | Chỗ vá | Đột biến |
 |---|---|
-| `viec/tinh.js` LOAI_CHON + CHON | BV-LOAI-CHON · VS-CHON-CHU · VS-CHON-NULL |
+| `viec/tinh.js` LOAI_CHON + CHON | BV-LOAI-CHON · VS-CHON-CHU · VS-CHON-NGUOI · VS-CHON-NULL |
 | bước nâng cấp 104 | BV-NANG-CAP |
-| `kho/duong.js` ganNguoiDuyet + từ chối truyền vai | BV-PK-GAN · BV-PK-MACDINH · BV-PK-KIEM · BV-PK-TRANG-THAI · BV-PK-HOI · VS-PK-HOI-LUON · VS-PK-DH-CHU · BV-PK-TUCHOI-VAI |
-| `kho/duLieu.js` duyệt / từ chối / hộp | BV-PK-DUYET-CHON · VS-PK-DUYET-SAU-KHO · VS-PK-CHU-BI-CHAN · BV-PK-TUCHOI-CHON · VS-PK-VISAO-409 · BV-PK-HOP |
+| `kho/duong.js` ganNguoiDuyet + từ chối truyền vai | BV-PK-GAN · BV-PK-MACDINH · BV-PK-KIEM · VS-PK-RONG · BV-PK-TRANG-THAI · BV-PK-HOI · VS-PK-HOI-LUON · VS-PK-DH-HOI · VS-PK-DH-CHU · BV-PK-TUCHOI-VAI |
+| `kho/duLieu.js` duyệt / từ chối / hộp | BV-PK-DUYET-CHON · VS-PK-DUYET-SAU-KHO · VS-PK-CHU-BI-CHAN · VS-PK-TU-DUYET · BV-PK-TUCHOI-CHON · VS-PK-VISAO-409 · BV-PK-HOP |
 | `viec/duLieu.js` xinHuy | BV-HUY-CHON · BV-HUY-KIEM · VS-HUY-BO-NGUOI |
 | `viec/duong.js` GET /nguoi-duyet | BV-NGUOIDUYET-QUYEN |
 | `pages/Kho/guiPhieu.jsx` | BV-UI-HOI · VS-UI-GUI-LAI-HOI · BV-UI-HUY-NULL · BV-UI-HOP · BV-UI-DUYET-DUOC |
@@ -134,3 +134,108 @@ Màn THẬT (bản dựng `client/dist` của nhánh này) chạy với dữ li�
 2. Đăng nhập nhân viên có quyền Huỷ đơn → mở một đơn giao khách chưa có tài khoản → Huỷ đơn → chọn lý do + cách hoàn → thấy ô "Gửi ai duyệt" → chọn quản lý →
    "Gửi duyệt". Chỉ quản lý đó (và chủ quán) thấy yêu cầu trong Việc → Cần duyệt.
 3. Đăng nhập chủ quán → Việc → Cần duyệt: vẫn thấy và duyệt được MỌI phiếu / yêu cầu, kể cả cái gửi quản lý.
+
+## Soát độc lập — vòng 1 (`/ra-soat`, agent độc lập, 24.12.2026, trên HEAD e961e50) — chép nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt: mình không thấy lỗi nào về tiền hay bảo mật. Phần máy chủ chặn đúng ở mọi đường tạo, duyệt và từ chối phiếu kho, cũng như cửa xin huỷ đơn. KHÔNG ĐẠT vì thiếu bằng chứng cho một mục nghiệm thu (đột biến vế "người được chọn"), làm lệch kế hoạch đã duyệt mà không ghi lại, và còn hai chỗ chép lại hàm có sẵn. Mọi lỗi đều NHẸ, xếp vào "vòng sửa 4" được (LUAT §6.5).
+
+Những gì mình tự chạy trong lượt này:
+- `bash ban_mau_pos/chay_thu.sh` → TỔNG 448 đạt · 0 hỏng.
+- `node kiem_tra_truoc_khi_giao.js --day-du` → PASS 254 · FAIL 3 · CẢNH BÁO 2.
+  - Mục "dist đã commit KHỚP với src hiện tại" ✓. Cả 10 bài của việc đều xanh (QUYENTHEM1/2, HUYLIEN2, KHO2a/2b, KHOGON1/2, PHACHEGON1, HUONGDANPHA1, KHODONVI2).
+  - Ba bài hỏng (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) đều cần lịch sử git. Kho đang là bản sao nông (`git rev-parse --is-shallow-repository` = true; `git cat-file -t cbbb809` → không có), nên nhiều khả năng do môi trường, không phải do việc này.
+- `python3 viec/QUYEN-THEM-2/dot_bien.py BV-PK-DUYET-CHON VS-PK-CHU-BI-CHAN BV-PK-TUCHOI-CHON` → đối chứng xanh 68·0, 3/3 BẮT.
+
+LỖI TÌM ĐƯỢC:
+1. viec/QUYEN-THEM-2/dot_bien.py:22-58 — thiếu đột biến cho vế "NGƯỜI ĐƯỢC CHỌN" — K3.
+   - Vế này ở hai chỗ: trong câu SQL `CHON` (server/viec/tinh.js:36, phần `nguoi_duyet_chon = ?`) và trong hàm JS guiNguoiKhac (server/kho/duLieu.js:260, phần `p.nguoi_duyet_chon !== nguoi`).
+   - Phiếu ghi nghiệm thu "đột biến TỪNG vế (người được chọn / chủ quán / người khác / không chọn)". Kế hoạch §7 có VS-CHON-NGUOI, nhưng dot_bien.py đã bỏ nó mà không ghi lý do. Ba vế còn lại có đột biến (VS-CHON-CHU / VS-PK-CHU-BI-CHAN, BV-PK-DUYET-CHON / BV-PK-TUCHOI-CHON, BV-PK-MACDINH).
+2. server/kho/duLieu.js:297-298 (câu khoá `duyetPhieu`) — lệch kế hoạch đã duyệt mà không ghi Phát hiện — K1.
+   - ke_hoach §5 mục 6, §6 ("minh và ha cùng bấm → vị từ trong CÂU KHOÁ, không chỉ ở bước đọc trước") và §7 BV-PK-CHON-DUYET đều hứa đưa CHON vào câu UPDATE duyệt.
+   - Code thật chỉ có cổng đọc trước ở :290; câu UPDATE không có CHON.
+   - Về hành vi thì an toàn: cột `nguoi_duyet_chon` chỉ được ghi ở server/kho/duong.js:304, trong cùng giao dịch tạo phiếu. Mình grep `UPDATE kho_phieu SET` thì không có chỗ nào khác ghi cột này.
+   - Nhưng trang_thai.md lại ghi "Ảnh hưởng … khớp ke_hoach §2", trong khi §2 viết "Câu khoá duyệt / từ chối phiếu thêm vị từ CHON". Phải ghi lệch này thành Phát hiện, hoặc làm đúng kế hoạch.
+3. server/kho/duLieu.js:257-261 — guiNguoiKhac viết lại CHON bằng JS, mà chú thích :257 lại nói "CÙNG vị từ … viec/tinh.js CHON" — K4/K1.
+   - Hệ quả là hai bản vị từ trong máy chủ: SQL cho từ chối và hộp (:305, :506), JS cho duyệt (:290, :268). Đột biến CHON (VS-CHON-CHU) không chạm tới cổng duyệt.
+   - Cách gọn hơn: đọc trước bằng `SELECT 1 FROM kho_phieu WHERE id = ? AND ${CHON}`, đúng khuôn kiemDuyet ở server/viec/duLieu.js:263.
+4. server/kho/duong.js:289-306 (ganNguoiDuyet) chép lại logic của chonNguoiDuyet (server/viec/duLieu.js:52-56) thay vì gọi nó — K4.
+   - Phiếu đã chốt: mục 2 "Dùng lại, không làm bản thứ hai: chonNguoiDuyet"; ke_hoach §4b cũng ghi "(qua chonNguoiDuyet có sẵn)".
+   - Hai bản đã lệch nhau:
+     - `nguoi_duyet: ''`: phiếu kho coi như không chọn (gửi chủ quán, :295); xin huỷ coi '' là một cái tên → 400.
+     - Danh sách rỗng mà không gửi người: phiếu kho để NULL (:304, ai duyệt được đều duyệt); xin huỷ → 400.
+   - Cách gọn hơn: nếu có cờ hỏi, chưa chọn và ds > 1 thì trả 409; còn lại gọi `chonNguoiDuyet`; chiChu mà người được chọn không phải owner thì trả 400.
+5. server/kho/duLieu.js:290 — vế `p.nguoi_tao !== nguoi` không có ca hay đột biến nào bắt được — K3.
+   - Tình huống: quản lý A tạo phiếu gửi B, rồi A tự bấm duyệt. Phải ra TU_DUYET, không phải NGUOI_DUYET_KHAC.
+   - Nếu đổi thành `if (p)` thì không ca nào đỏ. Lý do: KHO2a D3 (cong_cu/thu_KHO2a.js:297-301) dựng phiếu có người được chọn = người tạo = ql_a. Còn ca K5-7 mới (thu_QUYENTHEM2.js:324-325) lại thử PHIEU_DA_XU_LY, khác với K5-7 trong kế hoạch ("TU_DUYET kể cả khi người tạo là quản lý được chọn của phiếu khác").
+6. Kế hoạch §6 có K5-9 (chủ quán sửa phiếu PX đang chờ gửi ha → phiếu mới tự duyệt) và ca nhỏ K5-5 (xin Chỉnh ví gửi ha, minh 403). Cả hai không có trong thu_QUYENTHEM2.js và không được ghi CHƯA KIỂM — K3 nhẹ. Theo code thì đường sửa vẫn đúng: route /sua là CHU_QUAN và không gọi kemDienBien (server/kho/duong.js:406-431).
+7. LUAT §6.3 — trang_thai.md chưa ghi kết quả `node tu_chay/cong.js chay`, cũng chưa ghi `--day-du`. Mình đã chạy `--day-du` (kết quả ở trên), còn `cong.js` thì chưa — K6.
+
+NGHI NGỜ:
+- cong_cu/thu_QUYENTHEM2.js:449-454: hai ca UI7/UI8 chỉ dò chuỗi có mặt (regex trên mã nguồn). Một dòng chú thích chứa đúng chuỗi cũng làm chúng xanh. Có đột biến BV-UI-XEM-NUT / BV-UI-SO-TAB / BV-UI-PHA-CHE đỡ lại, nhưng các ca này vẫn kiểu "kiểm dấu hiệu có mặt".
+- client/src/pages/Kho/XemPhieu.jsx:267 và :270 hiện tên đăng nhập ("Chờ ha duyệt"), không phải tên hiển thị như kế hoạch §4c hứa "Chờ <tên>". Đã ghi ở Phát hiện; cần chủ quán chốt qua ảnh.
+- Màn bản cũ (máy chưa tải lại) gửi phiếu không có người → phiếu chỉ còn chủ quán thấy, quản lý không còn thấy như trước. Đây là luật phiếu đã chốt ("không chọn → chủ quán"), nhưng sau khi triển khai sẽ đổi hành vi của máy chưa tải lại trang.
+- `GET /viec/nguoi-duyet?loai=phieu_kho` không chặn theo vai trò. Hiện chỉ có 3 vai (server/routes/users.js:21) và cả ba đều tạo phiếu được (server/kho/duong.js:50), nên không lộ gì thêm.
+
+ĐÃ SOÁT, KHÔNG THẤY LỖI:
+- K4 đường tạo phiếu chờ duyệt: `grep themPhieu(|taoPhieuXuat(` cho 9 chỗ gọi.
+  - Chỉ PX (duong.js:316), DH và PS (duong.js:336-337) ra được `cho_duyet`, và cả ba đều đi qua kemDienBien.
+  - PN (nhapHang.js:73), ghiNguyenLieu, KK (kiemKe.js:103,112), banHang.js:123 và suaPhieu (duLieu.js:335) luôn tự duyệt.
+  - Phía màn: grep client/src cho đúng 4 màn, cả 4 đều gọi qua guiPhieu.
+- Đường duyệt / từ chối: chỉ có duong.js:368 và :373 (grep duyetPhieu|tuChoiPhieu). Hộp Việc (HopDuyet.jsx:93) gọi lại đúng route Kho.
+- Huỷ phiếu và sửa phiếu đều CHU_QUAN, chủ quán luôn qua.
+- Chuông, tóm tắt và tin đẩy đều đi theo tomTat → phieuKhoCho → dsChoDuyet đã lọc CHON (viec/duLieu.js:415, 472; thong_bao_nv/duong.js:88; thong_bao_nv/tinh.js:32).
+- Xin huỷ: xinHuy (viec/duLieu.js:342-349) và kiemDuyet/chot (CHON, :263, :295) khớp nhau; GET /nguoi-duyet chỉ trả danh sách cho người có quyền cancel_order (viec/duong.js:146), cùng quyền với cửa xin (:77-84).
+- K5: phiếu tự duyệt (K5-2a..d), phiếu cũ có cột NULL (K5-3), người được chọn bị khoá (K5-4 / K5-4-H), DH vượt hạn mức chỉ chủ quán (N3b-d), người tự huỷ được (K5-8 TU_HUY_DUOC): không thấy luồng hợp lệ nào bị chặn oan.
+- Tiền (P3/P4): không thêm trường tiền nào. Số hoàn khi duyệt huỷ vẫn do máy chủ tính (donHuy / huyDonTrongGiaoDich, không đổi).
+- P1: client/dist/index.html trỏ index-WScAGtyt.js; bundle có `hoi_nguoi_duyet` và `CAN_CHON_NGUOI_DUYET`; bộ kiểm báo dist khớp src.
+
+NGHIỆM THU:    9/10 mục có bằng chứng · mục thiếu: đột biến vế "người được chọn" (lỗi 1). Ngoài phiếu, LUAT §6.3 còn thiếu kết quả `cong.js chay` (lỗi 7).
+  1. 2 loại vào LOAI_CHON — N1a (thu_QUYENTHEM2.js:161), QUYENTHEM1 G8 ✓
+  2. Không chọn → chủ quán — N2-PS/PX/DH (:189-200), N2e (:353) ✓
+  3. Chọn người không đủ quyền → 400 — N3 (:269-287), N3-H (:377-385) ✓
+  4. Quản lý không được chọn duyệt → 403 — N4b (:212), N2-*b, N4-H3 (:372), KHO2a D5b, KHO2b A6c, KHOGON1 C0, KHOGON2 A3d0 ✓
+  5. Hộp chọn người ở 4 màn phiếu kho + hộp Huỷ đơn — UI1-UI8 (:402-454), HUYLIEN2 B6 / E10 / E10g / E10h ✓
+  6. Đỏ trên gốc → xanh — bang_chung_do.txt (10 bài); mình chạy HEAD thì cả 10 xanh ✓
+  7. Đột biến từng vế — có chủ quán, người khác, không chọn; THIẾU người được chọn ✗
+  8. K5 (chủ quán duyệt như cũ / quản lý tự làm như cũ / QUYEN-THEM-1 không đổi / yêu cầu cũ duyệt được) — N4f2, N4g, N2e3, K5-2a, QUYENTHEM1 xanh, K5-3, HUYLIEN2 E5a ✓
+  9. Bản mẫu đạt, số phép không giảm — 448 đạt (432 → 448) ✓
+  10. 1–3 thao tác thử tay — trang_thai.md "## Thử tay trên điện thoại" có 3 thao tác ✓
+  Bảng tình huống 5/5 dòng có ca: N4b · N3 · K5-4 / K5-4-H · K5-3 · HUYLIEN2.
+
+CHƯA SOÁT ĐƯỢC:
+- `node tu_chay/cong.js chay` (mình không chạy).
+- 30/33 đột biến còn lại (chỉ chạy kiểm 3).
+- Không dựng lại bằng chứng đỏ trên cây git archive 2a58ef9^.
+- Khôi phục tệp sao lưu cũ (K5-4c — chính máy cũng đã ghi "CHƯA có ca").
+- Ba bài cần lịch sử git trên bản sao đủ lịch sử.
+- Chưa xem ảnh anh/*.png.
+- Chưa rà các nhánh viec/* song song (số bước nâng cấp 104, chỗ ghép XemPhieu với KHO-IN-2) vì người gác chặn git ls-remote.
+
+BÀI HỌC:
+- KHOÁ: cổng dot_bien cho việc phân quyền nên so danh sách đột biến trong ke_hoach §7 với danh sách trong dot_bien.py. Đột biến nào bị bỏ mà không có dòng lý do thì HỎNG (tránh lặp lại vụ VS-CHON-NGUOI).
+- KHOÁ: thêm ca "người tạo là quản lý, phiếu gửi quản lý khác, người tạo bấm duyệt → TU_DUYET" kèm đột biến gỡ vế `nguoi_tao !== nguoi`.
+- NGUYÊN TẮC (KHUON_LOI K1): làm khác kế hoạch đã duyệt (chỗ đặt cổng, cách gọi hàm chung) thì phải ghi một dòng "Lệch kế hoạch: … vì …" trong trang_thai. Câu "khớp ke_hoach" chỉ được viết sau khi đã so từng mục.
+- NGUYÊN TẮC (K4): vị từ đã có dạng SQL (CHON) thì cổng đọc trước cũng dùng chính câu SQL đó; không viết lại bằng JS. Hai bản cùng một luật thì đột biến một bản không chạm được bản kia.
+- NGUYÊN TẮC (K4): phiếu ghi "dùng lại hàm X" mà code cần thêm điều kiện riêng thì bọc quanh X, không chép thân X (ganNguoiDuyet đã lệch chonNguoiDuyet ở trường hợp '' và danh sách rỗng).
+```
+
+## Vòng sửa 1 (sau soát độc lập vòng 1, 24.12.2026)
+| Lỗi | Sửa | Ca / đột biến |
+|---|---|---|
+| 1 thiếu đột biến vế "người được chọn" | thêm `VS-CHON-NGUOI` (CHON: `nguoi_duyet_chon = ?` → luôn sai) — nay chạm CẢ cổng duyệt (lỗi 3) | VS-CHON-NGUOI |
+| 2 CHON không ở câu UPDATE duyệt mà không ghi | giữ một cổng đọc trước (cùng giao dịch; cột chỉ ghi lúc tạo — `grep "UPDATE kho_phieu SET"` không chỗ nào khác ghi `nguoi_duyet_chon`), ghi "Lệch kế hoạch" dưới + chú thích `duyetPhieu` | (cổng thứ hai trong câu ghi không đột biến nào bắt được — K3) |
+| 3 guiNguoiKhac viết lại CHON bằng JS | `guiNguoiKhac(tx, id, nguoi, vaiTro)` đọc bằng `… AND NOT ${CHON}` — MỘT câu SQL cho duyệt, từ chối, hộp | VS-PK-CHU-BI-CHAN (đổi neo: vai → null), VS-PK-VISAO-409, BV-PK-DUYET-CHON, VS-PK-DUYET-SAU-KHO (đổi neo) |
+| 4 ganNguoiDuyet chép chonNguoiDuyet | gọi `viecDuLieu.chonNguoiDuyet` (mặc định chủ quán, chọn sai 400) + hai thêm riêng: 409 hỏi, ĐH vượt hạn mức chỉ chủ quán. `""` nay 400 như xin huỷ | N3g + VS-PK-RONG · BV-PK-MACDINH, BV-PK-KIEM, BV-PK-HOI, VS-PK-HOI-LUON, VS-PK-DH-CHU (đổi neo) · VS-PK-DH-HOI MỚI (N3c) |
+| 5 vế `nguoi_tao !== nguoi` không ca | ca K5-7b (quản lý tạo phiếu chờ lúc Cài đặt "Chỉ chủ quán", Cài đặt đổi, tự bấm duyệt / từ chối → 403 TU_DUYET) | VS-PK-TU-DUYET |
+| 6 thiếu K5-9, K5-5 | ca [K5] K5-9 (chủ quán sửa PX chờ gửi ha → phiếu mới da_duyet, không người). K5-5 đã có ở `thu_QUYENTHEM1.js` G10 (xin Chỉnh ví gửi qa, qb duyệt → 403) — không lặp | K5-9 |
+| 7 chưa ghi `--day-du` / cổng | `--day-du` đã ghi ở "Kiểm"; `cong.js chay` chạy ở bước 11.4 (cuối) | — |
+
+**Lệch kế hoạch (ghi theo soát vòng 1):**
+- `ke_hoach.md` §2 / §5 mục 6 / §6 / §7 hứa CHON trong CÂU KHOÁ duyệt + đột biến `BV-PK-CHON-DUYET`. Làm: một cổng đọc trước `guiNguoiKhac` trong cùng giao dịch, trước phép thiếu
+  kho. Vì: cột chỉ ghi lúc tạo phiếu nên không đổi giữa bước đọc và câu ghi; hai cổng giống nhau thì gỡ một cái không ca nào đỏ (dòng chết với đột biến). Từ chối không
+  có bước đọc trước → CHON vẫn nằm trong câu ghi `tuChoiPhieu` (BV-PK-TUCHOI-CHON).
+- §6 K5-7 (TU_DUYET khi người tạo là quản lý được chọn của phiếu khác) → ca K5-7 thử 409 PHIEU_DA_XU_LY; ý của K5-7 nay ở ca K5-7b.
+- §4c "Chờ <tên>" → màn hiện tên đăng nhập (đã ở Phát hiện).
+- §7 đột biến `VS-CHON-NGUOI` từng bị bỏ khỏi `dot_bien.py` không ghi lý do → đã thêm lại.

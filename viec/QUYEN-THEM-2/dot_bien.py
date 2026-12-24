@@ -25,27 +25,31 @@ DOT_BIEN = [
   # ── vị từ chung + danh sách loại (viec/tinh.js) ──
   ('BV-LOAI-CHON', [(VT, "'huy_gift', 'phieu_kho', 'huy_hoan_ngoai_may'];", "'huy_gift'];", 1)], r'✗ N1a ', B2),
   ('VS-CHON-CHU', [(VT, "OR nguoi_duyet_chon = ? OR ? = 'owner')\";", "OR nguoi_duyet_chon = ? OR ? = 'khong_ai')\";", 1)], r'✗ N4c |✗ \[K5\] K5-4-H ', B2),
+  ('VS-CHON-NGUOI', [(VT, "OR nguoi_duyet_chon = ? OR ? = 'owner')\";", "OR (nguoi_duyet_chon = ? AND 0) OR ? = 'owner')\";", 1)], r'✗ N4d |✗ N4e |✗ N4-H4 ', B2),   # vế NGƯỜI ĐƯỢC CHỌN (soát vòng 1)
   ('VS-CHON-NULL', [(VT, "\"(nguoi_duyet_chon IS NULL OR nguoi_duyet_chon = ?", "\"(nguoi_duyet_chon = ?", 1)], r'✗ K5-3 ', B2),
   # ── nâng cấp dữ liệu ──
   ('BV-NANG-CAP', [(NC, "await themCot('kho_phieu', 'nguoi_duyet_chon TEXT');", "null;", 1)], r'✗ N2-PS ', B2),
   # ── phiếu kho: gắn người lúc tạo (kho/duong.js ganNguoiDuyet + kemDienBien) ──
   ('BV-PK-GAN', [(KD, "  const l = await ganNguoiDuyet(req, tx, r.id);\n  if (l) return l;\n", "", 1)], r'✗ N2-PS ', B2),
-  ('BV-PK-MACDINH', [(KD, "const chon = muon ? ds.find((n) => n.username === muon) : ds[0];", "const chon = muon ? ds.find((n) => n.username === muon) : null;", 1)], r'✗ N2-PS ', B2),
-  ('BV-PK-KIEM', [(KD, "const chon = muon ? ds.find((n) => n.username === muon) : ds[0];", "const chon = muon ? { username: muon } : ds[0];", 1)], r'✗ N3 ', B2),
+  ('BV-PK-MACDINH', [(KD, "viecDuLieu.chonNguoiDuyet(tx, 'phieu_kho', req.user.username, muon);", "viecDuLieu.chonNguoiDuyet(tx, 'phieu_kho', req.user.username, muon ?? '');", 1)], r'✗ N2-PS ', B2),
+  ('BV-PK-KIEM', [(KD, "  if (nd.loi) return { loi: [nd.loi[0], { error: nd.loi[2], code: nd.loi[1] }] };", "  if (nd.loi) nd.chon = { username: muon, role: 'manager' };", 1)], r'✗ N3 ', B2),
+  ('VS-PK-RONG', [(KD, "viecDuLieu.chonNguoiDuyet(tx, 'phieu_kho', req.user.username, muon);", "viecDuLieu.chonNguoiDuyet(tx, 'phieu_kho', req.user.username, muon === '' ? undefined : muon);", 1)], r'✗ N3g ', B2),
   ('BV-PK-TRANG-THAI', [(KD, "  if (p?.trang_thai !== 'cho_duyet') return null;\n  const chiChu", "  const chiChu", 1)], r'✗ K5-2a ', B2),
-  ('BV-PK-HOI', [(KD, "if (!muon && req.body?.hoi_nguoi_duyet && ds.length > 1) {", "if (false) {", 1)], r'✗ N2f1 ', B2),
-  ('VS-PK-HOI-LUON', [(KD, "req.body?.hoi_nguoi_duyet && ds.length > 1) {", "req.body?.hoi_nguoi_duyet && ds.length > 0) {", 1)], r'✗ \[K5\] N2f4 |✗ N3c ', B2),
-  ('VS-PK-DH-CHU', [(KD, "const ds = chiChu ? tatCa.filter((n) => n.role === 'owner') : tatCa;", "const ds = tatCa;", 1)], r'✗ N3b ', B2),
+  ('BV-PK-HOI', [(KD, "if (muon == null && req.body?.hoi_nguoi_duyet && !chiChu &&", "if (false &&", 1)], r'✗ N2f1 ', B2),
+  ('VS-PK-HOI-LUON', [(KD, "req.user.username)).length > 1) {", "req.user.username)).length > 0) {", 1)], r'✗ \[K5\] N2f4 ', B2),
+  ('VS-PK-DH-HOI', [(KD, "req.body?.hoi_nguoi_duyet && !chiChu &&", "req.body?.hoi_nguoi_duyet &&", 1)], r'✗ N3c ', B2),
+  ('VS-PK-DH-CHU', [(KD, "  if (chiChu && nd.chon.role !== 'owner') return", "  if (false) return", 1)], r'✗ N3b ', B2),
   # ── phiếu kho: duyệt / từ chối / hộp (kho/duLieu.js) ──
-  ('BV-PK-DUYET-CHON', [(KL, "  if (p && p.nguoi_tao !== nguoi) { const l = guiNguoiKhac(p, nguoi, vaiTro); if (l) return l; }\n", "", 1)], r'✗ N2-PSb ', B2),
-  ('VS-PK-DUYET-SAU-KHO', [(KL, "  if (p && p.nguoi_tao !== nguoi) { const l = guiNguoiKhac(p, nguoi, vaiTro); if (l) return l; }\n", "", 1),
+  ('BV-PK-DUYET-CHON', [(KL, "  if (p && p.nguoi_tao !== nguoi) { const l = await guiNguoiKhac(tx, id, nguoi, vaiTro); if (l) return l; }\n", "", 1)], r'✗ N2-PSb ', B2),
+  ('VS-PK-DUYET-SAU-KHO', [(KL, "  if (p && p.nguoi_tao !== nguoi) { const l = await guiNguoiKhac(tx, id, nguoi, vaiTro); if (l) return l; }\n", "", 1),
     (KL, "  if (!kq.changes) return viSaoKhongDoi(tx, id, nguoi, vaiTro);\n  return (await ghiKhoTheoLoai",
-     "  if (!kq.changes) return viSaoKhongDoi(tx, id, nguoi, vaiTro);\n  { const l = guiNguoiKhac(p, nguoi, vaiTro); if (l) return l; }\n  return (await ghiKhoTheoLoai", 1)],
+     "  if (!kq.changes) return viSaoKhongDoi(tx, id, nguoi, vaiTro);\n  { const l = await guiNguoiKhac(tx, id, nguoi, vaiTro); if (l) return l; }\n  return (await ghiKhoTheoLoai", 1)],
    r'✗ K5-4b ', B2),   # kiểm SAU phép thiếu kho / sau câu ghi: minh thấy 409 thiếu kho
-  ('VS-PK-CHU-BI-CHAN', [(KL, "&& p.nguoi_duyet_chon !== nguoi && vaiTro !== 'owner'", "&& p.nguoi_duyet_chon !== nguoi", 1)], r'✗ \[K5\] N4g ', B2),
+  ('VS-PK-CHU-BI-CHAN', [(KL, "AND NOT ${CHON}`, [id, nguoi, vaiTro]);", "AND NOT ${CHON}`, [id, nguoi, 'manager']);", 1)], r'✗ \[K5\] N4g ', B2),
+  ('VS-PK-TU-DUYET', [(KL, "  if (p && p.nguoi_tao !== nguoi) { const l = await guiNguoiKhac(", "  if (p) { const l = await guiNguoiKhac(", 1)], r'✗ K5-7b ', B2),   # soát vòng 1
   ('BV-PK-TUCHOI-CHON', [(KL, "AND trang_thai = 'cho_duyet' AND nguoi_tao <> ? AND ${CHON}`, [lyDo, nguoi, luc, id, nguoi, nguoi, vaiTro]);",
     "AND trang_thai = 'cho_duyet' AND nguoi_tao <> ?`, [lyDo, nguoi, luc, id, nguoi]);", 1)], r'✗ N4b ', B2),
-  ('VS-PK-VISAO-409', [(KL, "  return guiNguoiKhac(p, nguoi, vaiTro) || { loi: [409,", "  return { loi: [409,", 1)], r'✗ N4b ', B2),
+  ('VS-PK-VISAO-409', [(KL, "  return (await guiNguoiKhac(tx, id, nguoi, vaiTro)) || { loi: [409,", "  return { loi: [409,", 1)], r'✗ N4b ', B2),
   ('BV-PK-HOP', [(KL, "WHERE trang_thai = 'cho_duyet' AND ${CHON}\n    ORDER BY id`, [nguoi, vaiTro]);", "WHERE trang_thai = 'cho_duyet'\n    ORDER BY id`);", 1)], r'✗ N4c ', B2),
   ('BV-PK-TUCHOI-VAI', [(KD, "lyDoCua(req), luc, req.user.role);", "lyDoCua(req), luc);", 1)], r'✗ \[K5\] N4f2 ', B2),
   # ── huỷ đơn giao khách chưa tài khoản (viec/duLieu.js xinHuy) ──

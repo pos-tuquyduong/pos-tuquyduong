@@ -275,6 +275,9 @@ async function main() {
     await caiDat('phieu_kho', 'chu');
     const t = await tao('PS', 'lan', { nguoi_duyet: 'ha' });
     k('N3e Cài đặt phiếu kho "Chỉ chủ quán" mà chọn quản lý ha → 400 NGUOI_DUYET_SAI, không phiếu', la(t.r, 400, 'NGUOI_DUYET_SAI') && !t.p, moTa(t.r));
+    const rong = await tao('PS', 'lan', { nguoi_duyet: '' });
+    k('N3g (soát vòng 1) nguoi_duyet rỗng "" → 400 NGUOI_DUYET_SAI như xin in / xin huỷ (CÙNG hàm chonNguoiDuyet), không phiếu', la(rong.r, 400, 'NGUOI_DUYET_SAI') && !rong.p,
+      moTa(rong.r));
     await caiDat('phieu_kho', 'ql');
     const dv1 = await tao('DH_VUOT', 'lan', { nguoi_duyet: 'ha' });
     k('N3b đơn đặt hàng VƯỢT hạn mức chọn quản lý ha → 400 NGUOI_DUYET_SAI "chỉ chủ quán duyệt", không phiếu', la(dv1.r, 400, 'NGUOI_DUYET_SAI') && /chỉ chủ quán/.test(dv1.r.error || '')
@@ -323,6 +326,21 @@ async function main() {
     await goi('POST', '/kho/phieu-nhan', { dong: [{ nguyen_lieu_id: nl, luong: 1000 }], ma_gui: 'qt2-nhap2' });
     const tu = await duyetP((await tao('PS', 'ha', { nguoi_duyet: CHU })).p?.id, 'ha');
     k('K5-7 (phiếu tự duyệt khi quản lý tạo) duyệt lại phiếu đã duyệt → 409 PHIEU_DA_XU_LY như cũ', la(tu, 409, 'PHIEU_DA_XU_LY'), moTa(tu));
+    // K5-7b (soát vòng 1) người TẠO bấm duyệt / từ chối phiếu chờ gửi người khác → TU_DUYET như cũ (không NGUOI_DUYET_KHAC): quản lý ha tạo PS lúc Cài đặt
+    // "Chỉ chủ quán" (phiếu chờ, gửi chủ quán), rồi Cài đặt đổi "Quản lý hoặc chủ quán" → ha qua được cổng Cài đặt, tới hàm duyệt
+    await caiDat('phieu_kho', 'chu');
+    const tq = await tao('PS', 'ha');
+    await caiDat('phieu_kho', 'ql');
+    const tqD = await duyetP(tq.p?.id, 'ha'), tqT = await tuChoiP(tq.p?.id, 'ha');
+    k('K5-7b quản lý tạo phiếu chờ (gửi chủ quán) rồi tự bấm duyệt / từ chối → 403 TU_DUYET cả hai (như cũ), phiếu vẫn chờ', tq.p?.trang_thai === 'cho_duyet'
+      && tq.p?.nguoi_duyet_chon === CHU && la(tqD, 403, 'TU_DUYET') && la(tqT, 403, 'TU_DUYET') && (await phieu(tq.p?.id))?.trang_thai === 'cho_duyet',
+    `${tq.p?.trang_thai} · ${tq.p?.nguoi_duyet_chon} · ${moTa(tqD)} · ${moTa(tqT)}`);
+    // K5-9 (soát vòng 1) chủ quán SỬA phiếu xuất đang chờ gửi ha → phiếu mới tự duyệt, không gắn người (đường sửa không qua ganNguoiDuyet)
+    const pxS = await tao('PX', 'lan', { nguoi_duyet: 'ha' });
+    const sS = await goi('POST', `/kho/phieu/${pxS.p?.id}/sua`, { mon: [{ san_pham_id: sp, so_phan: 2 }], ly_do: 'ghi nhầm số' }, 'chu');
+    const moiS = await mot('SELECT * FROM kho_phieu WHERE thay_cho_id = ?', [pxS.p?.id]);
+    k('[K5] K5-9 chủ quán sửa phiếu xuất chờ gửi ha → 200, phiếu mới da_duyet, không người được chọn', pxS.p?.nguoi_duyet_chon === 'ha' && la(sS, 200)
+      && moiS?.trang_thai === 'da_duyet' && moiS?.nguoi_duyet_chon == null, `${moTa(sS)} · ${moiS?.trang_thai} · ${moiS?.nguoi_duyet_chon}`);
   });
 
   // ═══════════════════════════════════════════════════════════════════
