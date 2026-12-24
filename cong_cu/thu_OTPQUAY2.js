@@ -455,9 +455,13 @@ async function main() {
     const truoc = apnsNhan.length;
     const m3 = await cap('chu', s, { pin: PIN_CHU });
     const l3 = await xacMinh({ sdt: s, ma: String(m3.j.ma) });
-    await ngu(600);
-    k('F4 (N8c) công tắc thông báo quán tắt → đăng nhập vẫn được, KHÔNG có tin đẩy', la(l3, 200) && apnsNhan.length === truoc, `${tt(l3)} · ${apnsNhan.length - truoc} tin`);
+    // dò tất định (không ngủ đoán giờ): bật lại công tắc, đăng nhập lần nữa → đúng MỘT tin tới (tin dò); hàng đợi gửi FIFO nên tin lúc tắt — nếu có — đã tới trước
     await datCaiDat('tb_bat', '1');
+    const m4 = await cap('chu', s, { pin: PIN_CHU });
+    await xacMinh({ sdt: s, ma: String(m4.j.ma) });
+    const toiDo = await cho(() => apnsNhan.length > truoc);
+    k('F4 (N8c) công tắc thông báo quán tắt → đăng nhập vẫn được, KHÔNG có tin đẩy (chỉ tin dò lúc bật lại tới)', la(l3, 200) && toiDo && apnsNhan.length === truoc + 1,
+      `${tt(l3)} · ${apnsNhan.length - truoc} tin (đúng 1: tin dò)`);
   });
   await chay('F5', async () => {
     const s = sdtMoi();
@@ -468,6 +472,39 @@ async function main() {
     const dung = await xacMinh({ sdt: s, ma: String(m.j.ma) });
     k('F5 (N9) nhân viên bị chặn SAU một mã thật còn hạn → 403; mã rỗng → MA_SAI; khách vẫn đăng nhập bằng mã thật', la(chan, 403, 'SO_DA_CO_TAI_KHOAN') && la(sai, 400, 'MA_SAI')
       && la(dung, 200), [chan, sai, dung].map(tt).join(' / '));
+  });
+
+  await chay('F6', async () => {
+    // hồ sơ "Thêm khách" ở quầy, chưa giao dịch = số MỚI (so_cu 0) → lần đầu vào App bằng mã quầy KHÔNG phải "tài khoản của bạn vừa đăng nhập"
+    const s = sdtMoi();
+    await db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES (?, 'Khách Quầy Thêm', ?)", [s, now]);
+    const m = await cap('nv', s);
+    const l = await xacMinh({ sdt: s, ma: String(m.j.ma) });
+    const hop = await goi('GET', '/kh/thong-bao', undefined, l.j.token);
+    const d = await dongCuoi(s);
+    k('F6 (K5) hồ sơ "Thêm khách" chưa giao dịch: nhân viên cấp được (so_cu 0), khách vào App → KHÔNG có tin tai_khoan, bao_khach không đặt',
+      la(m, 200) && la(l, 200) && la(hop, 200) && !(hop.j.data || []).some((t) => t.nhom === 'tai_khoan') && Number(d?.so_cu) === 0 && d?.bao_khach == null,
+      `${tt(m)} ${tt(l)} · so_cu ${d?.so_cu} · bao_khach ${d?.bao_khach} · ${JSON.stringify((hop.j.data || []).map((t) => t.nhom))}`);
+  });
+  await chay('F7', async () => {
+    // xác nhận XOÁ tài khoản bằng mã quầy (khách không mật khẩu) → không báo "vừa đăng nhập" (không đặt bao_khach, không tin đẩy)
+    const s = sdtMoi();
+    const dk = await dangKyMoi(s);
+    const kh = await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [s]);
+    await db.run("INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung) VALUES (?, 'apns', ?, 1, ?, ?)", [kh.id, 'tokf7' + s, now, now]);
+    const m = await cap('chu', s, { pin: PIN_CHU });
+    const xoa = await goi('POST', '/kh/toi/xoa-tai-khoan', { xac_nhan: 'XOA', ma: String(m.j.ma) }, dk.j.token);
+    const d = await db.queryOne("SELECT * FROM pos_kh_ma_dang_nhap WHERE sdt = ? AND nguon = 'quay' AND dung_luc IS NOT NULL ORDER BY id DESC LIMIT 1", [s]);
+    // dò tất định: một tin dò cho khách khác, chờ nó tới — tin xếp trước (nếu có) đã tới
+    const s2 = sdtMoi(), dk2 = await dangKyMoi(s2);
+    const kh2 = await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [s2]);
+    await db.run("INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung) VALUES (?, 'apns', ?, 1, ?, ?)", [kh2.id, 'tokf7do' + s2, now, now]);
+    const m2 = await cap('chu', s2, { pin: PIN_CHU });
+    await xacMinh({ sdt: s2, ma: String(m2.j.ma) });
+    const toiDo = await cho(() => apnsNhan.some((a) => a.token === 'tokf7do' + s2));
+    k('F7 (K4) xoá tài khoản xác nhận bằng mã quầy → 200 đã xoá, mã đã dùng nhưng bao_khach KHÔNG đặt, KHÔNG tin đẩy "vừa đăng nhập"',
+      la(dk, 200) && la(xoa, 200) && xoa.j.da_xoa === true && !!d && d.bao_khach == null && toiDo && !apnsNhan.some((a) => a.token === 'tokf7' + s),
+      `${tt(xoa)} · bao_khach ${d?.bao_khach} · tin tới máy khách xoá ${apnsNhan.filter((a) => a.token === 'tokf7' + s).length} · dò ${toiDo}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
