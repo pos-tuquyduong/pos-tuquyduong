@@ -17,7 +17,7 @@
 
 ## Bước đang làm
 - Xong: bài thử đỏ → vá → xanh; bài cũ sửa; hợp đồng v67 + thư App KH; client build; ảnh 12 tấm; đột biến; soát vòng 1–3 + vòng sửa 2–4.
-- Còn: soát bảo mật · cổng · báo cáo (cuối file).
+- Còn: cổng · báo cáo (cuối file).
 
 ## Phát hiện
 - Người gác chặn `git ls-remote` và `gh` → máy không tự liệt kê được nhánh `viec/*` đang mở (LUAT §9.3). Dựa vào mục "Việc song song" của phiếu; số bước nâng cấp
@@ -85,16 +85,16 @@ Mỗi đột biến chạy riêng trên bản sao kho, có ĐỐI CHỨNG (bản
 | Dùng một mã → mã khác của SĐT hết hạn (`maKhach.js xacMinhMa`) — chỉ CÙNG SĐT | BV-MA-KHAC-HET-HAN · VS-MA-KHAC-CHI-GUI · VS-MA-KHAC-MOI-SDT |
 | Cài đặt `ma_quay_*` chỉ chủ quán, 1–999 | BV-CAI-DAT-CHU · VS-CAI-DAT-DUOI · VS-CAI-DAT-TREN · VS-CAI-DAT-KHOA-LA |
 
-Lần chạy cuối (`python3 viec/OTP-QUAY-2/dot_bien.py`, trên `673fa4c`):
+Lần chạy cuối (`python3 viec/OTP-QUAY-2/dot_bien.py`, sau vòng sửa 4 — code như HEAD `b41df61`):
 ```
-ĐỐI CHỨNG thu_OTPQUAY2.js (bản chưa đột biến): XANH · 72 đạt · 0 hỏng
-TỔNG 60 đột biến · BẮT 60 · SỐNG 0 · HỎNG 0 · LẠC 0
+ĐỐI CHỨNG thu_OTPQUAY2.js (bản chưa đột biến): XANH · 73 đạt · 0 hỏng
+TỔNG 61 đột biến · BẮT 61 · SỐNG 0 · HỎNG 0 · LẠC 0
 ```
 BV-BAO-XOA-TK (nghi ngờ F7 của soát vòng 2) chạy riêng thêm 3 lần: BẮT 3/3.
 
 ## Kết quả chạy
-- `node cong_cu/thu_OTPQUAY2.js`: `72 đạt · 0 hỏng` (và đối chứng của mỗi lần chạy đột biến: 72/72, 5 lần). Bản 69 ca (trước vòng sửa 3) chạy lặp 3 lần liền lúc máy chạy đột biến song song: 69/69 cả 3.
-- Trên bản gốc `c63ab5a` (bản chụp `git archive`): `15 đạt · 57 hỏng` — `bang_chung_do.txt`.
+- `node cong_cu/thu_OTPQUAY2.js`: `73 đạt · 0 hỏng` sau vòng sửa 4 (trước đó 72/72 ở vòng sửa 3, đối chứng của 5 lần chạy đột biến). Bản 69 ca (trước vòng sửa 3) chạy lặp 3 lần liền lúc máy chạy đột biến song song: 69/69 cả 3.
+- Trên bản gốc `c63ab5a` (bản chụp `git archive`): `16 đạt · 57 hỏng` (73 ca) — `bang_chung_do.txt`.
 - `node kiem_tra_truoc_khi_giao.js --day-du`: `PASS 254 · FAIL 3 · CẢNH BÁO 3`; `dist đã commit KHỚP với src hiện tại`; `thu_OTPQUAY2.js xanh`. Ba FAIL là ba bài cần lịch sử git
   đủ (kho nông — Phát hiện): `thu_BH2` G1, `thu_SAOLUUDEM1` B3, `thu_NDAPI1` A2.
 - `bash ban_mau_pos/chay_thu.sh`: `432 đạt · 0 hỏng` (chạy trước vòng sửa 2; việc này không đụng màn bản mẫu).
@@ -406,3 +406,37 @@ Mỗi màn hai cỡ: `_390.png` (điện thoại) và `_1024.png` (máy tính b�
 2. Đăng nhập **chủ quán**, làm lại bước 1 với cùng SĐT: hiện ô PIN chủ quán → gõ PIN → ra mã 6 số. Khách dùng mã vào App → trong App (Thông báo) có tin
    "Đăng nhập bằng mã tại quầy".
 3. Chủ quán → Cài đặt → App khách hàng: thấy ô "Giới hạn cấp mã…" (30 / 5); đổi số → Lưu giới hạn → mở lại thấy số mới.
+
+## Soát bảo mật (/soat-bao-mat — subagent general-purpose, chỉ đọc; báo cáo chép nguyên văn)
+Số lỗ hổng: trước lọc 0 · sau lọc 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm). Soát trên HEAD `b41df61` (code giống HEAD cuối — sau đó chỉ đổi `trang_thai.md`).
+
+```
+# Kết quả soát bảo mật — nhánh `viec/OTP-QUAY-2` (HEAD b41df61, mốc d5f407f^)
+
+**Không tìm thấy lỗ hổng** nào đủ ngưỡng tin cậy (≥ 0.8) do nhánh này đưa vào.
+
+Mình chỉ đọc, không sửa file nào. Đã đọc diff đầy đủ của `server/`, `kiem_tra_truoc_khi_giao.js` và soi `client/src` tìm các mẫu nguy hiểm. Mình cũng mở code xung quanh mà diff gọi tới để lần theo đường dữ liệu.
+
+## Những đường đã lần theo và kết luận (có file:dòng)
+
+1. **Nhân viên vượt chặn "số đã có tài khoản"** (`server/utils/capMaQuay.js:83-89`): xét theo `req.user.role` lấy từ JWT, không lấy từ thân yêu cầu. Vai trò nào không phải `owner`/`manager` đều bị chặn (chặn kín). Lượt vượt (`LUOT_VUOT`) chỉ được xét SAU bước chặn vai, nên không mở được chặn này. Câu chèn của nhánh vượt (dòng 108-111) cũng chỉ tới được khi đã qua bước kiểm `soCu`/PIN.
+2. **PIN quản lý / chủ quán** (`capMaQuay.js:98-101` → `server/utils/xacNhanDuyet.js:10-13` → `server/utils/quyenThem.js:53-61`): có sẵn bộ đếm sai `giuLuot` (`QUA_NHIEU_LAN`), so bằng bcrypt. Thiếu PIN thì trả 400 `CAN_PIN` mà không ghi gì. Không thấy chỗ nào lộ PIN trong câu trả lời hay nhật ký.
+3. **Tự duyệt lượt vượt** (`server/viec/tinh.js:29,33,86-88`; `server/viec/duLieu.js:222-228`): `vuot_cap_ma` có `khoaAiDuyet: 'chu'` mà không có `quyen`. Vì vậy `cachLam` cho quản lý và nhân viên luôn ra `'xin'`. Gửi `tuLam` thì bị 403 `KHONG_CO_QUYEN`. `gopCaiDat` ép `ai_duyet='chu'` ngay cả khi dòng CSDL bị sửa tay (`tinh.js:49`).
+4. **Dòng "bị chặn" `quay_chan`** (`capMaQuay.js:85`): `ma_bam='chan'`, `dung_luc=het_han=now`. Dòng này không bao giờ khớp câu chọn mã của `xacMinhMa` (`maKhach.js:197-199`, vì `dung_luc IS NULL AND het_han > now`). Nó không làm méo bộ đếm sai theo SĐT (`maKhach.js:202-203` chỉ đếm `nguon='gui'`). Nó cũng không tính là "đã đăng nhập" trong `CAU_SO_CU` (`nguon IN ('quay','gui')`).
+5. **Hộp tin `tai_khoan`** (`server/thong_bao/duLieu.js:179-183`): lọc theo `khach.phone` lấy từ token, không thấy đường IDOR. Id `'q…'` bị `ghiCham` loại bằng regex `^\d{1,12}$` (`duLieu.js:195`), nên không ghi chéo được sang bảng khác.
+6. **Khoá Cài đặt `ma_quay_*`** (`server/routes/settings.js:206-213`): chỉ `role === 'owner'`, có kiểm giá trị 1–999. Ngoài `PUT /settings` mình không thấy route nào khác ghi các khoá này.
+7. **SQL ghép chuỗi** (`capMaQuay.js:43-50`, `server/utils/dauVetKhach.js`, `registrations.js:128-131`): tên bảng / cột chỉ ghép từ hằng số `DAU_VET_KHACH`, còn mọi giá trị đều đi qua tham số `?`. Không có đường tiêm SQL.
+8. **Client** (`GioiHanMaQuay.jsx`, `MaDangNhapApp.jsx`, `Settings.jsx`): không có `dangerouslySetInnerHTML`, không lưu PIN vào localStorage hay sessionStorage, không có `fetch` trần. PIN chỉ được gửi qua `api.post('/kh/cap-ma')`.
+9. **`GET /api/pos/kh/gioi-han-ma`**: chỉ trả 2 con số trần, có `checkPermission('chi_chu_quan')`. Không lộ dữ liệu nhạy cảm.
+
+## Ghi chú, không phải lỗ hổng (độ tin dưới ngưỡng, để phiên chính tham khảo)
+- `daCoTaiKhoan` (`capMaQuay.js:43-52`) không tính tài khoản App chỉ có hồ sơ do quầy tạo, đã đăng nhập App, nhưng các dòng mã đã bị xoá và không có đơn / ví / điểm / máy nhận tin / mật khẩu. Tài khoản như vậy gần như không có giá trị (không tiền, không điểm), nên không xếp là lỗ.
+- Phản hồi 403 `SO_DA_CO_TAI_KHOAN` cho nhân viên biết một số đã có tài khoản hay chưa. Nhân viên vốn đã xem được danh sách khách nên đây không phải lộ thông tin mới.
+
+## Chưa kiểm
+- Mình không chạy bài thử, không dựng máy chủ, không thử khai thác thật. Mọi kết luận ở trên là từ đọc code.
+- Mình không đối chiếu `chuanSdt` với mọi chỗ ghi `pos_customers.phone`. Mình giả định cùng một kiểu chuẩn hoá số; nếu có chỗ ghi số dạng khác (ví dụ +84) thì `daCoTaiKhoan` có thể lọt.
+- Mình chưa đọc `HOP_DONG_API_KH.md` kỹ (tài liệu, ngoài phạm vi báo lỗ).
+```
+
+SOÁT BẢO MẬT: ĐẠT
