@@ -440,3 +440,60 @@ Mình chỉ đọc, không sửa file nào. Đã đọc diff đầy đủ của 
 ```
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Cổng (`node tu_chay/cong.js chay . d5f407f^ HEAD viec/OTP-QUAY-2`, trên HEAD `527d9c2`)
+```
+· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 1113 s / trần 1800 s
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:   (ĐẾM: PASS 254 · FAIL 3 · CẢNH BÁO 3)
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+- Lý do duy nhất A13: ba FAIL của `--day-du` là ba bài cần lịch sử git (kho clone nông, `git rev-parse --is-shallow-repository` = true) — lần `--day-du` riêng
+  cùng HEAD in rõ tên: `thu_BH2` G1 (`git log cbbb809..HEAD` lỗi), `thu_SAOLUUDEM1` B3 ("không đo được"), `thu_NDAPI1` A2 ("cũ 0 khớp 0") — không thuộc việc này.
+  Mọi phép khác của cổng (A11 bài sửa đỏ trên gốc, A16 SỐ CA, A17/A18 đột biến, A19, A20) không báo lý do. Cổng PR (kho đủ lịch sử) cần chạy lại để xác nhận.
+
+## Báo cáo 7 mục
+```
+VIỆC:        OTP-QUAY-2 — siết cấp mã đăng nhập App ở quầy (nhân viên không mở được tài khoản đã có chỉ bằng SĐT)
+ĐÃ SỬA:      server/utils/capMaQuay.js (MỚI) — vị từ daCoTaiKhoan; capMaCoKiem: nhân viên + số cũ → 403 SO_DA_CO_TAI_KHOAN + dòng "bị chặn";
+             quản lý / chủ quán + số cũ → PIN (CAN_PIN / PIN_DUYET_SAI / PIN_CHU_QUAN_KHOA); trần 30 / người cấp · 5 / SĐT mỗi ngày (chủ quán không trần);
+             lượt vượt chủ quán duyệt — một câu INSERT…SELECT…NOT EXISTS + ux_kh_ma_vuot
+             server/utils/maKhach.js xacMinhMa — dùng một mã → mã khác của SĐT hết hạn; báo khách (bao_khach + tin đẩy) xét lúc dùng mã, tham số baoQuay
+             server/routes/kh/quay.js — POST /cap-ma gọi capMaCoKiem; GET /gioi-han-ma (chỉ chủ quán)
+             server/routes/kh/index.js — xoá tài khoản bằng mã: baoQuay false
+             server/nang_cap/104_otp_quay.js (MỚI) — 3 cột + 3 chỉ mục, chỉ THÊM, có coBang
+             server/viec/vuotCapMa.js (MỚI), viec/tinh.js, viec/duLieu.js — loại Cần duyệt vuot_cap_ma (chỉ chủ quán)
+             server/routes/settings.js, utils/nhatKyCaiDat.js — khoá ma_quay_* chỉ chủ quán, 1–999
+             server/utils/thongBao.js, thong_bao/duLieu.js — tin "Đăng nhập bằng mã tại quầy" (hộp tin nhom tai_khoan + tin đẩy dang_nhap_quay)
+             server/utils/dauVetKhach.js (MỚI), routes/registrations.js — danh sách dấu vết khách dùng chung
+             client/src/components/MaDangNhapApp.jsx, GioiHanMaQuay.jsx (MỚI), pages/Settings.jsx + client/dist — ô PIN, dòng chặn / đủ trần, nút xin chủ quán, ô Cài đặt
+             HOP_DONG_API_KH.md v67 (NGAY 2026-12-24) + viec/OTP-QUAY-2/thu_app_kh.md; kiem_tra_truoc_khi_giao.js THÊM chayBaiThat thu_OTPQUAY2
+BÀI THỬ:     cong_cu/thu_OTPQUAY2.js (73 ca): bản gốc c63ab5a → ĐỎ 16 đạt · 57 hỏng (A3 nhân viên + số có ví ra mã, B1 không trần, C… không có lượt vượt,
+             F2b không tin…); sau vá → XANH 73 · 0. Vòng sửa 3: Z1/Z2 đỏ trên bản trước vá (70 · 2 — Z1: nhân viên vào được tài khoản bằng mã cũ hơn).
+             7 bài cũ sửa (CANDUYET2, TANGTAY1, KH1, KHAPI3, SODIACHI1, MATKHAU1, DONGY1) — mỗi bài đỏ trên gốc, xanh trên mới; SỐ CA ở bang_chung_do.txt.
+             Đột biến: 61 · BẮT 61 · SỐNG 0 · LẠC 0 (có đối chứng xanh; đủ VS- và BV- cho mỗi chỗ vá — bảng ở mục Đột biến).
+             --day-du: PASS 254 · FAIL 3 (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2 — cần lịch sử git, kho clone nông) · dist KHỚP src.
+             ban_mau_pos/chay_thu.sh 432 · 0. Soát độc lập 3 vòng + vòng sửa 4 (SOÁT LẦN CUỐI: chat soát thay). Soát bảo mật: 0 lỗ hổng.
+ĐÃ RÀ K4:    grep "SET dung_luc" trong server → 1 chỗ (maKhach.js xacMinhMa) — đã vá; grep "xacMinhMa(" → 2 chỗ gọi (đăng nhập, xoá TK) — cả hai xử lý;
+             mọi chỗ ghi pos_kh_ma_dang_nhap + mọi chỗ đọc het_han (maKhach.js chọn mã / CAN_TEN / câu mới) — xinMaGui, trần SAI_SDT_GIO, trần ngày theo tao_luc
+             không đổi; 13 bài gọi cap-ma rà hết (6 phải sửa). Vùng ảnh hưởng (mục Ảnh hưởng): KHÔNG đổi luồng App tự xin mã, luật token xm, mã lỗi cũ, khôi phục
+             sao lưu, xoá khách trắng, âm thanh, màn bản mẫu, App KH bản đang chạy (không cửa / trường mới).
+CHƯA KIỂM:   cong.js chay trên kho đủ lịch sử (ở đây clone nông — chỉ đỏ A13 vì ba bài cần lịch sử git, mục Cổng); ba bài cần lịch sử git; dữ liệu production (tb_bat đang bật/tắt, SĐT dạng
+             chưa chuẩn trong bảng cũ có làm vị từ hụt); thử tay trên điện thoại; các nhánh viec/* song song (người gác chặn ls-remote — số bước 104 / v67 chat
+             kiểm lúc gộp); đua kiểm–chèn ở cửa cấp mã (chưa có ca tất định); lỗ còn lại "báo, không chặn" và lỗ đăng nhập mật khẩu (Phát hiện) — chưa bịt.
+GIT:         527d9c2 OTP-QUAY-2: trang_thai — soát bảo mật ĐẠT, đột biến 61/61
+             1ffd904 OTP-QUAY-2: trang_thai — soát vòng 3 nguyên văn, vòng sửa 4, Phát hiện
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 0 — chi tiết ở ## Bài học
+```
+
+## Bài học
+- **KHOÁ** (đề xuất cho chủ quán / chat — máy không tự sửa bộ khung đang đóng băng):
+  1. Bộ kiểm đỏ khi phiếu thêm `cong_cu/thu_<VIỆC>.js` mà `kiem_tra_truoc_khi_giao.js` không có `chayBaiThat` tương ứng (vòng 1 lỗi 2).
+  2. Đột biến bắt buộc cho câu UPDATE hàng loạt có điều kiện phạm vi (`WHERE sdt = ?`): bỏ điều kiện phạm vi + ca "đối tượng KHÁC không đổi" (vòng 3 lỗi 1).
+- **NGUYÊN TẮC** (KHUON_LOI):
+  1. K4 — vị từ "khi nào làm X" phải xét ĐÚNG THỜI ĐIỂM hành động: cột ghi lúc cấp (`so_cu`) dùng ở bước sau là hai thời điểm; trong lúc mã còn sống trạng thái đổi
+     (mã cũ hơn "sống lại" sau khi mã mới được dùng). Thêm tác dụng phụ vào hàm dùng chung → liệt kê MỌI chỗ gọi (vòng 1 lỗi 3, vòng 2 lỗi 1).
+  2. K1 — sau mỗi vòng sửa đổi vị từ, grep tên vị từ cũ và mọi câu suy ra từ nó trong CẢ trang_thai / hợp đồng / thư (vòng 3 lỗi 2).
+  3. K3 — dò tất định "chờ thêm một tin" chỉ đúng khi tin dò phân biệt được với tin đang thử (máy / khách khác); viết cho chủ quán phân biệt "bịt" với "báo".
+- **BỎ:** không.
+
+HEAD ĐÃ KIỂM: 527d9c2
