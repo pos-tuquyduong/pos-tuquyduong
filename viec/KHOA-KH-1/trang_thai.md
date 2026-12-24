@@ -300,3 +300,68 @@ BÀI HỌC:
 - Không có gì từ bộ nhớ dùng trong bản soát này (bộ nhớ trống).
 
 Xử lý: vòng sửa 2 = 81b1b90 (bài thử) + ff595da (code). NẶNG — giao quà hiện vật: cùng chốt 3 như voucher (giá trị của tài khoản: xoaTaiKhoan huỷ phiếu quà như voucher) → chặn ở cửa loyalty /qua-da-doi/:id/giao theo CHỦ phiếu (chanKhoa), ca N12-QUA + N12-QUA-K5, đột biến BV-GIAO-QUA; ghi Phát hiện để chat xác nhận. Rà K4 theo BẢNG giá trị xoaTaiKhoan.boGiaTri bỏ: ví / điểm (taoDon theo khách của đơn + các đường quầy), voucher (xetMotVoucher theo chủ), phiếu quà (giao theo chủ phiếu), gói (orders.js buộc chủ gói = khách của đơn, GOI_KHONG_DUNG_CHU, orders.js:402-407), hạng (không tiêu được). NHẸ — mã voucher: đổi sang mã riêng VOUCHER_TK_KHOA (hợp đồng + khối máy đọc + nhật ký v67 + thư App: chỉ HTTP 403 code ngoài cùng TK_BI_KHOA mới đăng xuất), đột biến VS-VOUCHER-MA. NHẸ — trang_thai: thêm Kết quả / đột biến / cổng / Ảnh. NHẸ — bỏ tham số q thừa và xuất MA / CAU_QUAY, chú thích đầu duLieu.js thêm xetMotVoucher + giao quà. NGHI NGỜ: thời gian xin-ma, khe đua, QR tay → giữ CHƯA KIỂM / Phát hiện; '***' vs XOA-id và Customers.jsx giữ thẻ cũ sau khoá / mở → nhẹ, ghi Phát hiện; thông báo đẩy cho khách khoá → Phát hiện.
+
+## Soát bảo mật
+(chép nguyên báo cáo người soát độc lập)
+
+# Soát bảo mật KHOA-KH-1 (bước 2: tìm lỗ hổng): không có lỗ hổng
+
+Mình không tìm thấy lỗ hổng nào đạt mức tin cậy ≥ 7/10. Phạm vi soát là `git diff 79b5f23^ HEAD -- server client/src HOP_DONG_API_KH.md`, gồm 19 commit và 27 file; mình bỏ qua `client/dist`, `cong_cu/` và `viec/`. Mình chỉ đọc mã, không chạy bộ kiểm.
+
+## Những gì đã rà (file:dòng đã đọc trong lượt này)
+
+**1. Cửa chủ quán chỉ cho owner.** Đúng.
+- `server/khoa_khach/duong.js` dòng 153 (theo diff) gắn `router.use(authenticate, chiChuHoac(CHI_CHU, …))` cho cả router, nên mọi cửa đều bị chặn trước khi đọc `:id`, thân yêu cầu hay PIN.
+- Trong `server/utils/quyenThem.js`, `CHI_CHU = 'chi_chu_quan'` không nằm trong `QUYEN_THEM` / `MA_HOP_LE`. Vì vậy `duocLam` chỉ trả true cho `role === 'owner'`: quản lý có ★ quyền thêm cũng bị 403.
+- Cửa này mount ở `server/index.js:142`.
+- Đổi chữ `qt_xoa_tk_khach` chỉ đổi nhãn. Đường xoá mới không nhận quyền đó.
+
+**2. PIN chủ quán.** Không có lỗ đoán PIN.
+- Cả ba cửa ghi (`/khoa`, `/mo`, `/xoa`) đều đi qua `kiemPinChuQuan` (`server/utils/pinChuQuan.js`).
+- Lượt thử được giữ chỗ trong một câu `UPDATE` trước bcrypt. Sai 5 lần thì khoá 15 phút (423), gửi song song cũng không vượt trần.
+- Hai chỗ kiểm sớm trước PIN chỉ chạy sau cổng owner nên không lộ gì ra ngoài: `KHONG_DANG_KHOA` ở `/mo`, `tinhTrang` ở `/xoa`.
+
+**3. Khách chỉ thấy dữ liệu của mình; khách bị khoá bị chặn ở App.** Đúng.
+- `server/middleware/khachAuth.js:44–46` kiểm khoá theo `khach.id` lấy từ token, nên mọi route sau `router.use(xacThucKhach)` (`routes/kh/index.js:328`) đều bị chặn.
+- `tuyChonKhach` (`/menu`) có token thì cũng đi qua `xacThucKhach`.
+- Đã rà mọi chỗ cấp token (grep `kyTokenKhach(` / `tokenXacMinh(`):
+  - `xac-minh` (index.js:169–171) kiểm khoá trước khi cấp token.
+  - Đăng nhập mật khẩu (matKhau.js:28–30) cũng kiểm khoá trước khi cấp.
+  - `gia-han` (index.js:465) và `PUT /mat-khau` (matKhau.js:50) nằm sau `xacThucKhach`.
+- Khoá làm tăng `phien_so` (`duLieu.js` ghiKhoa), nên token cũ chết cả sau khi mở khoá.
+- Không có cửa nào lấy khách từ tham số hay thân yêu cầu.
+
+**4. Lộ lý do khoá hoặc SĐT.**
+- App chỉ nhận `{error, code: 'TK_BI_KHOA', khoa_den}`, không kèm lý do (`traKhoaApp`).
+- Muốn biết SĐT đang bị khoá thì phải có mã đúng hoặc mật khẩu đúng.
+- `xin-ma` trả cùng một câu và dùng cùng trần cho SĐT bị khoá, chỉ không gửi mã (`maKhach.js` xinMaGui `khongGui`).
+  - Có một chênh lệch thời gian lý thuyết: không gửi mã thì trả lời nhanh hơn. Kênh này vẫn bị trần 429 theo SĐT/IP và chỉ lộ việc "đang bị khoá", nên mình không báo (thuộc loại trừ 8).
+- Màn quầy (`utils/docKhach.js`) chỉ nhận cờ `khoa` / `parent_khoa`, không lý do, không hạn.
+- Lịch sử khoá (`ly_do`, `nguoi`) chỉ trả ở `GET /api/pos/khoa-khach/:id`, mà cửa này chỉ owner vào được.
+- `loiGhi` (`routes/wallets.js:176–183`) trả lỗi chung `LOI_MAY_CHU`, không lộ lỗi nội bộ.
+- Khi xoá, SĐT trong lý do được thay bằng `***`. Ngoài ra `pos_khoa_khach.ly_do` đã có trong `CHU_TU_DO` của `xoaTaiKhoan.js:78`, nên lý do của các dòng khoá / mở cũ cũng được ẩn danh.
+
+**5. SQL ghép chuỗi.**
+- `DK_DANG_KHOA(cot)` (`duLieu.js:36`) chỉ nhận tên cột cố định trong mã: `'kk.khach_id'`, `'c.id'`.
+- Mọi giá trị từ người dùng đều đi qua tham số `?`.
+- `xoaTaiKhoan` chỉ thêm `{nguoi, lyDo}` làm tham số; tên bảng vẫn là hằng như cũ.
+
+**6. Khôi phục sao lưu.**
+- `pos_khoa_khach` được sao lưu nhưng nằm trong `BANG_KHONG_KHOI_PHUC` (`routes/backup.js`), nên nạp lại một file cũ không mở khoá ngầm khách đang bị khoá.
+- Trạng thái khoá chỉ nằm ở bảng nhật ký này, không có cột trên `pos_customers` có thể bị ghi đè khi khôi phục.
+
+**7. Tiền và các đường quầy.**
+- Chặn ở `taoDon` cho cả `customer_phone` lẫn `parent_phone` (`orders.js:243–244`), nên mọi lối tạo đơn đều bị chặn, kể cả phiên payOS chốt sau khi khoá.
+- Voucher chia sẻ bị chặn theo chủ voucher (`xetMotVoucher`).
+- Các đường sau đều có `chanKhoa` trước câu ghi: thu nợ, nạp ví, nhập gift card, đổi / giao quà, nhận điểm / mã bill, đặt PIN ở quầy, cấp mã App.
+- Bản vá không nhận thêm số tiền nào từ máy khách gửi lên.
+
+**8. Client** (`KhoaKhach.jsx`, `ThanhKhach.jsx`, `TheKhach.jsx`, `Customers.jsx`). Không có `dangerouslySetInnerHTML`; mọi lời gọi máy chủ đều qua `utils/api.js`.
+
+## Chưa kiểm
+- Mình không chạy bài thử hay bộ kiểm nào, theo đúng hạn chế môi trường.
+- Mình không rà hết mọi đường quầy khác có nhận SĐT khách (ví dụ mua gói hay mua thẻ ngoài `taoDon`) để xem đã chặn đủ chưa. Đó là chỗ đủ / thiếu của tính năng do nhân viên quầy thao tác, không phải cửa mà người ngoài khai thác được.
+
+Không có gì cần ghi vào memory.
+
+Xử lý: số lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm). Kênh thời gian xin-ma người soát loại theo loại trừ 8 — vẫn giữ ở CHƯA KIỂM.
