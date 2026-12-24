@@ -24,7 +24,7 @@
  */
 const crypto = require('crypto');
 const { query, queryOne, run } = require('../database');
-const { getNow, truGiay, soHdCuaMa, chuoiSoHd } = require('./helpers');
+const { getNow, truGiay, soHdCuaMa, chuoiSoHd, cheSdt } = require('./helpers');   // cheSdt — KH-THEM-TT-1 (v67): SĐT người nhận che giữa, không bao giờ ra số đủ
 const { taoDon, LY_DO_HUY } = require('../routes/orders');
 const { menuApp } = require('../routes/products');
 const { docCaiDat, dangMo } = require('./gioHoatDong');
@@ -43,7 +43,6 @@ const { quaCuaKhach } = require('./quaChaoMung');
 const { gomTopping } = require('./topping');   // TOPPING-1
 const { VOUCHER_TOI_DA } = require('./voucherCode');   // VOUCHER-3 (1): trần số voucher một nguồn
 const giaoHang = require('./giaoHang');   // KH-MUA-2: "Nhận đơn" của thẻ giao = "Đang làm" của đơn App (một hàm nhanDon)
-const { cheSdt } = require('../routes/thanh-toan');   // KH-THEM-TT-1 (v67): MỘT hàm che SĐT (3 số đầu + 3 số cuối; sai dạng → 3 số cuối) — không bao giờ ra số đủ
 const { daTraSauHoan } = require('./tienDaTra');   // KH-THEM-TT-1 (v67): CÙNG trần hoàn của huỷ / duyệt hoàn / đền bù
 const maDong = (d) => (d.sx_product_type != null ? `${d.sx_product_type}_${d.sx_product_id}` : null);
 const laDongNap = (productId) => Number(productId) <= ID_NAP_TU;   // KH-NAP-1: dải dòng nạp của taoDon (viKhach.js) — gồm dải gift
