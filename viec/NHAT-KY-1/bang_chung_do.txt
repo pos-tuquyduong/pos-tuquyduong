@@ -106,7 +106,7 @@ Chỉ in dòng ✗:
   ✗ M6 lỗi → không để dữ liệu cũ
   ✗ M7 lần cũ không đè lần mới
 
-SỐ CA thu_NHATKY1.js: 99
+SỐ CA cong_cu/thu_NHATKY1.js: 99
 
 ════════ 6 bài cũ khoá danh sách nút / đường / số dòng (LUAT 6.7 / 6.8 — phiếu thêm nút + đường + một dòng gắn cửa) ════════
 Bản HEAD trên GỐC 648c1e76 (cây nháp):
@@ -118,9 +118,9 @@ Bản HEAD trên GỐC 648c1e76 (cây nháp):
   cong_cu/thu_NDAPI1.js     → ĐỎ 89 đạt · 1 hỏng: A2 — trên cây nháp đỏ vì không có .git ("cũ 0"); đo thẳng ở kho: server/index.js gốc 260 dòng, HEAD 261
                               (đúng một dòng gắn /api/pos/nhat-ky-hoat-dong), bản 37 đã xanh trên gốc (4bc524b) → bản 38 đỏ trên gốc.
 Bản HEAD trên HEAD: GIAODIEN2 127 · 0 · GONMENU1 79 · 0 · GONMENU2 63 · 0 · DTLUI1 50 · 0 · GIAODIEN6 46 · 0 · NDAPI1 90 · 0.
-SỐ CA thu_GIAODIEN2.js: 127
-SỐ CA thu_GONMENU1.js: 79
-SỐ CA thu_GONMENU2.js: 63
-SỐ CA thu_DTLUI1.js: 50
-SỐ CA thu_GIAODIEN6.js: 46
-SỐ CA thu_NDAPI1.js: 90
+SỐ CA cong_cu/thu_GIAODIEN2.js: 127
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_DTLUI1.js: 50
+SỐ CA cong_cu/thu_GIAODIEN6.js: 46
+SỐ CA cong_cu/thu_NDAPI1.js: 90
