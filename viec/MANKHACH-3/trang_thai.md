@@ -703,3 +703,11 @@ BÀI HỌC:     KHOÁ 4 (2 đã làm · 2 đề xuất ngoài Phạm vi) · NGUY
 HEAD ĐÃ KIỂM: 60afa6c0
 ```
 HEAD ĐÃ KIỂM: 60afa6c0
+
+
+## Chat ghép main + HEAD ĐÃ KIỂM: 93ae25265 (24.12.2026)
+Main 28c4dbfb2 (KHOP-TIEN-2 + QUYEN-THEM-1). Xung đột chữ: chỉ `client/dist` → dựng lại. Xung đột Ý NGHĨA (LUAT §9.6): bộ kiểm khớp tiền KHOP-TIEN-2
+bắt 4 trường mới của màn cảm ơn chưa xếp (`thu_KHOPTIEN1` K5, `thu_KHOPTIEN2` W7 ĐỎ trên bản ghép tự động) → thêm vào `cong_cu/khop/bang_noi.js` MAN_CAM_ON:
+`nhan_diem.ma` MA · `nhan_diem.het_han_chu` GIO · `nhan_diem.url` MA · `diem_da_cong` SUY (điểm máy chủ suy — CHƯA KIỂM số mong độc lập). Hai bài đó là ca khoá chỗ ghép.
+`npm test` trên bản ghép tự động: PASS 246 · FAIL 3 (NDAPI1 — môi trường máy chat; KHOPTIEN1, KHOPTIEN2 — đúng lỗi trên). Sau xếp: KHOPTIEN1 106/0 · KHOPTIEN2 109/0.
+HEAD ĐÃ KIỂM: 93ae25265
