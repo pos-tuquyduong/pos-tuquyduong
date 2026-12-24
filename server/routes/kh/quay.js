@@ -1,6 +1,8 @@
 /**
  * KH-API-1 (D) — route NHÂN VIÊN (token quầy), gắn ở /api/pos/kh. Route xác thực bằng token KHÁCH chỉ nằm ở /api/kh (index.js cùng thư mục).
- * POST /cap-ma { sdt } — thu ngân cấp mã đăng nhập App cho khách đứng ở quầy; mã quầy không bị giới hạn lượt xin (Q7).
+ * POST /cap-ma { sdt, pin?, pin_duyet? } — cấp mã đăng nhập App cho khách đứng ở quầy. OTP-QUAY-2 (chủ quán duyệt 24.12, thay Q7 "không giới hạn"):
+ *   số đã có tài khoản → nhân viên bị chặn, quản lý / chủ quán phải gõ PIN; trần ngày theo người cấp và theo SĐT (chủ quán không trần) — utils/capMaQuay.js.
+ *   GET /gioi-han-ma (chỉ chủ quán) — trần đang áp, cho thẻ Cài đặt › App khách hàng.
  * KH-MUA-1: GET /don-app — đơn App đã trả (mọi nhân viên); POST /don-app/:id/dang-lam | /xong — đổi tiến trình, ghi người + giờ.
  *   Không gắn canCauHinhKhach: chưa cài khoá ký token khách thì quầy vẫn xem đơn App.
  * THONG-BAO-1: "Xong" đổi thật → SAU khi đã trả lời quầy mới xếp tin "Đơn đã sẵn sàng" (không chờ, không ném — utils/thongBao.js).
@@ -9,7 +11,8 @@
 const express = require('express');
 const { authenticate, checkPermission } = require('../../middleware/auth');
 const { canCauHinhKhach } = require('../../middleware/khachAuth');
-const { chuanSdt, capMaQuay } = require('../../utils/maKhach');
+const { chuanSdt } = require('../../utils/maKhach');
+const { capMaCoKiem, docGioiHan } = require('../../utils/capMaQuay');
 const { bao, loiMayChu } = require('./loi');
 const { dsQuay, doiTienTrinh } = require('../../utils/donApp');
 const theVi = require('../../utils/theVi');
@@ -21,11 +24,20 @@ const router = express.Router();
 
 router.post('/cap-ma', authenticate, canCauHinhKhach, async (req, res) => {
   try {
-    const sdt = chuanSdt((req.body || {}).sdt);
-    if (!sdt) return bao(res, 'SDT_KHONG_HOP_LE');
-    res.json({ success: true, ...(await capMaQuay(sdt, req.user.username, req.ip || '')) });
+    if (!chuanSdt((req.body || {}).sdt)) return bao(res, 'SDT_KHONG_HOP_LE');
+    const kq = await capMaCoKiem(req.user, req.body, req.ip || '');
+    if (kq.loi) return res.status(kq.loi.status).json(kq.loi.body);
+    res.json({ success: true, ...kq });
   } catch (err) {
     loiMayChu(res, err, 'cap-ma');
+  }
+});
+
+router.get('/gioi-han-ma', authenticate, checkPermission('chi_chu_quan'), async (req, res) => {
+  try {
+    res.json({ success: true, ...(await docGioiHan()) });
+  } catch (err) {
+    loiMayChu(res, err, 'gioi-han-ma');
   }
 });
 
