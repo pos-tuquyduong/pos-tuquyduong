@@ -36,7 +36,7 @@ async function docGioiHan(q = { queryOne }) {
   return { nguoi_ngay: await doc('ma_quay_nguoi_ngay'), sdt_ngay: await doc('ma_quay_sdt_ngay') };
 }
 
-// Số đã có tài khoản / giá trị (ke_hoach mục 2): đã đăng nhập App (mã quầy / App ĐÃ dùng, hồ sơ tạo từ App, mật khẩu App, máy nhận thông báo)
+// Số đã có tài khoản / giá trị (ke_hoach mục 1): đã đăng nhập App (mã quầy / App ĐÃ dùng, hồ sơ tạo từ App, mật khẩu App, máy nhận thông báo)
 // hoặc có giá trị / lịch sử (ví khác 0, bảng DAU_VET_KHACH — trừ bảng mã, vì mã CHƯA dùng không tính). KHÔNG tính: hồ sơ vừa "Thêm khách", PIN
 // thanh toán, ví toàn 0, mã chưa dùng, dòng "bị chặn".
 const DAU_VET_KHAC = DAU_VET_KHACH.filter(([bang]) => bang !== 'pos_kh_ma_dang_nhap');
@@ -71,7 +71,7 @@ const thieuPin = (v) => v === undefined || v === null || String(v).trim() === ''
 
 /**
  * POST /api/pos/kh/cap-ma — người cấp `user` (req.user), thân `body` ({ sdt, pin?, pin_duyet? }), `ip`. → { ma, het_han_giay } | { loi: { status, body } }.
- * Thứ tự (ke_hoach mục 3): SĐT → số cũ? → chặn vai → thiếu PIN → trần (trước PIN) → PIN → chèn có điều kiện.
+ * Thứ tự (ke_hoach mục 2): SĐT → số cũ? → chặn vai → thiếu PIN → trần (trước PIN) → PIN → chèn có điều kiện.
  */
 async function capMaCoKiem(user, body, ip) {
   const sdt = chuanSdt(body?.sdt);
