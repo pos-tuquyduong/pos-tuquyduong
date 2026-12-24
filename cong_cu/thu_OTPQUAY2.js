@@ -452,16 +452,22 @@ async function main() {
     k('F3 (N8b) đăng nhập bằng mã App (gui) → không thêm tin tai_khoan', la(quaApp, 200) && (hop2.j.data || []).filter((t) => t.nhom === 'tai_khoan').length === 1, tt(quaApp));
     // công tắc tắt → không đẩy
     await datCaiDat('tb_bat', '0');
-    const truoc = apnsNhan.length;
+    const toiS = () => apnsNhan.filter((a) => a.token === 'tokf1' + s).length;
+    const truoc = toiS();
     const m3 = await cap('chu', s, { pin: PIN_CHU });
     const l3 = await xacMinh({ sdt: s, ma: String(m3.j.ma) });
-    // dò tất định (không ngủ đoán giờ): bật lại công tắc, đăng nhập lần nữa → đúng MỘT tin tới (tin dò); hàng đợi gửi FIFO nên tin lúc tắt — nếu có — đã tới trước
+    // dò tất định (không ngủ đoán giờ): bật lại công tắc, một khách KHÁC đăng nhập bằng mã quầy → chờ tin dò tới máy KHÁC; hàng đợi gửi FIFO nên tin lúc tắt
+    // cho máy của s — nếu có — đã tới trước tin dò. Đếm riêng máy của s (tin dò không lẫn vào).
     await datCaiDat('tb_bat', '1');
-    const m4 = await cap('chu', s, { pin: PIN_CHU });
-    await xacMinh({ sdt: s, ma: String(m4.j.ma) });
-    const toiDo = await cho(() => apnsNhan.length > truoc);
-    k('F4 (N8c) công tắc thông báo quán tắt → đăng nhập vẫn được, KHÔNG có tin đẩy (chỉ tin dò lúc bật lại tới)', la(l3, 200) && toiDo && apnsNhan.length === truoc + 1,
-      `${tt(l3)} · ${apnsNhan.length - truoc} tin (đúng 1: tin dò)`);
+    const s4 = sdtMoi();
+    await dangKyMoi(s4);
+    const kh4 = await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [s4]);
+    await db.run("INSERT INTO tb_thiet_bi (khach_id, loai, dia_chi, cho_phep, luc_tao, luc_dung) VALUES (?, 'apns', ?, 1, ?, ?)", [kh4.id, 'tokf4do' + s4, now, now]);
+    const m4 = await cap('chu', s4, { pin: PIN_CHU });
+    await xacMinh({ sdt: s4, ma: String(m4.j.ma) });
+    const toiDo = await cho(() => apnsNhan.some((a) => a.token === 'tokf4do' + s4));
+    k('F4 (N8c) công tắc thông báo quán tắt → đăng nhập vẫn được, KHÔNG có tin đẩy tới máy khách (tin dò lúc bật lại tới máy khác)', la(l3, 200) && toiDo && toiS() === truoc,
+      `${tt(l3)} · ${toiS() - truoc} tin tới máy khách (đúng 0) · dò ${toiDo}`);
   });
   await chay('F5', async () => {
     const s = sdtMoi();
