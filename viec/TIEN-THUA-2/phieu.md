@@ -49,6 +49,7 @@ khách nhập mã trong App (trong 7 ngày) để nhận tiền vào ví. Két g
 - client/src/pages/Settings.jsx
 - client/src/pages/ManKhach/ManThu.jsx
 
+- cong_cu/khop/bang_noi.js  (chat ghép main 24.12 — CHỈ xếp trường tiền trả lại, LUAT §6.7)
 ## Ngân sách
 Kế hoạch tự ước lượng; > ~1.000 dòng thì đề xuất tách.
 
