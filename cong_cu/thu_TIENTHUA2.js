@@ -440,13 +440,13 @@ async function main() {
     moTa(h4) + ' ' + J([daNhan4, await soDu(n6.sdt)]));
   // T13g (ma trận huỷ: ô 'da_nhan' để nguyên): huỷ đơn khách lẻ ĐÃ có người nhận 40.000 qua mã → quán chỉ trả tiền mặt phần hàng 60.000 (KHÔNG trả X
   // lần nữa), ví người nhận giữ 40.000, trạng thái vẫn da_nhan
-  const g7 = await ban(60000, { dua: 100000, giu: true });
+  const g13g = await ban(60000, { dua: 100000, giu: true });
   const n13 = await khach();
-  const e7 = g7.ma ? await nhap(n13, g7.ma) : { status: 0 };
-  const h7 = g7.id ? await goi('PUT', `/pos/orders/${g7.id}/cancel`, { ly_do_ma: 'khach_doi_y' }, tk.manager) : { status: 0 };
-  k('T13g huỷ đơn khách lẻ đã nhận qua mã → 200; tiền mặt trả 60.000 (không gồm 40.000); ví người nhận vẫn 40.000; trạng thái da_nhan', e7.status === 200
-    && h7.status === 200 && (await hoanTM(g7.id)) === 60000 && (await soDu(n13.sdt)) === 40000 && (await don(g7.id))?.tien_thoi_trang_thai === 'da_nhan',
-    J([moTa(e7), moTa(h7), g7.id && await hoanTM(g7.id), await soDu(n13.sdt), g7.id && (await don(g7.id))?.tien_thoi_trang_thai]));
+  const e13g = g13g.ma ? await nhap(n13, g13g.ma) : { status: 0 };
+  const h13g = g13g.id ? await goi('PUT', `/pos/orders/${g13g.id}/cancel`, { ly_do_ma: 'khach_doi_y' }, tk.manager) : { status: 0 };
+  k('T13g huỷ đơn khách lẻ đã nhận qua mã → 200; tiền mặt trả 60.000 (không gồm 40.000); ví người nhận vẫn 40.000; trạng thái da_nhan', e13g.status === 200
+    && h13g.status === 200 && (await hoanTM(g13g.id)) === 60000 && (await soDu(n13.sdt)) === 40000 && (await don(g13g.id))?.tien_thoi_trang_thai === 'da_nhan',
+    J([moTa(e13g), moTa(h13g), g13g.id && await hoanTM(g13g.id), await soDu(n13.sdt), g13g.id && (await don(g13g.id))?.tien_thoi_trang_thai]));
   // T13f: dòng "Đơn thử" của Đối soát = tiền mặt THẬT ở két của đơn thử (60.000 + 40.000 khách để lại) × 2 đơn (g3, g4 — bán 28/12)
   const ds28 = await doiSoat.tongHop('2026-12-28', '2026-12-28').catch((e) => ({ loi: e.message }));
   k('T13f Đối soát dòng đơn thử 28/12: 2 đơn, tiền mặt 200.000 (gồm 2 × 40.000 tiền trả lại khách để lại)', ds28.huy_don?.don_thu?.so_don === 2
