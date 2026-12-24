@@ -76,7 +76,7 @@ async function main() {
     k('A4b (chủ quán 24.12) câu lỗi nói "tiền trả lại", không chữ "tiền thối"', chuLoi.every((e) => /tiền trả lại/i.test(e) && !/thối/i.test(e)), J(chuLoi));
     k('A5 hopLeCaiDat: chỉ hai khoá tien_thoi_*, đúng khoảng', TT.hopLeCaiDat('tien_thoi_tran', '1000') && !TT.hopLeCaiDat('tien_thoi_tran', '999')
       && TT.hopLeCaiDat('tien_thoi_han_ngay', '30') && !TT.hopLeCaiDat('tien_thoi_han_ngay', '31') && !TT.hopLeCaiDat('tien_thoi_la', '7'));
-  } else khong('A1', 'A2', 'A3', 'A4', 'A5');
+  } else khong('A1', 'A2', 'A3', 'A4', 'A4b', 'A5');
   const T = await nap(path.join(CLIENT, 'pages', 'BanHang', 'tinh.js'));
   if (typeof T.tienThoiQuay === 'function') {
     const q = [[100000, 50001], [100000, 50000], [100000, 49999], [60000, 60000], [42800, 42501], [100000, 60000, 0]].map(([dua, phaiTra, tran = 50000]) => {
@@ -395,6 +395,12 @@ async function main() {
     g6.order?.tien_thoi_het_han === '2027-01-04T10:00:00' && g7.chot?.code === 'TIEN_THOI_VUOT_TRAN' && g8.order?.tien_thoi_het_han === '2026-12-31T10:00:00'
     && (await don(g6.id))?.tien_thoi_het_han === '2027-01-04T10:00:00', J([g6.order?.tien_thoi_het_han, moTa(g7.chot), g8.order?.tien_thoi_het_han]));
   await put({ tien_thoi_tran: '50000', tien_thoi_han_ngay: '7' });
+
+  // K5 (cuối bài — không lệch số Đối soát các ca trên): khách đưa ĐỦ tổng chính xác nhưng THIẾU số đã tròn lên (42.800 < 43.000) → bấm nút vẫn được
+  // (cổng chốt thanh-toan.js không đo theo số đã tròn khi có cờ; taoDon xét theo tổng chính xác)
+  const k5d = await ban(42501, { dua: 42800, giu: true });
+  k('K5d bấm nút, vãng lai 42.501 đưa 42.800 (dưới số tròn 43.000) → 200, tien_thoi 299 chờ, không làm tròn', k5d.chot.status === 200 && k5d.order?.tien_thoi === 299
+    && k5d.order?.tien_thoi_trang_thai === 'cho' && k5d.order?.lam_tron == null, moTa(k5d.chot) + ' ' + J(k5d.order && [k5d.order.tien_thoi, k5d.order.lam_tron]));
 
   sv.close();
   console.log(`\nSỐ CA thu_TIENTHUA2: ${dat + hong}`);

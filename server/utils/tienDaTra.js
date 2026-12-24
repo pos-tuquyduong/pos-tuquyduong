@@ -41,7 +41,11 @@ async function tienDaTraTheoDong(tx, order, chanTren = false) {
 function tienMatHoan(order) {
   const lt = Number(order.lam_tron || 0);
   const daVaoVi = lt > 0 && ['vao_vi', 'da_nhan'].includes(order.tien_le_trang_thai);
-  return Number(order.cash_amount || 0) + lt - (daVaoVi ? lt : 0);
+  // TIEN-THUA-2: tiền trả lại khách để lại ở két — đã vào ví / đã nhận qua mã thì để nguyên trong ví (như phần lẻ, QĐ 16.12); còn chờ / đã đóng → trả lại
+  // bằng tiền mặt cùng tiền hàng. Đơn không bấm nút (NULL) = 0 — y cũ.
+  const tt = Number(order.tien_thoi || 0);
+  const ttVaoVi = ['vao_vi', 'da_nhan'].includes(order.tien_thoi_trang_thai);
+  return Number(order.cash_amount || 0) + lt - (daVaoVi ? lt : 0) + (tt > 0 && !ttVaoVi ? tt : 0);
 }
 
 /** P26b (Q8): đơn có gói / thẻ hội viên → không hoàn qua yêu cầu (dùng Huỷ đơn). HOAN-TIEN-2: MỘT vị từ cho duyệt hoàn cũ (refunds.js) và hoàn có duyệt

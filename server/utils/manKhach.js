@@ -256,8 +256,13 @@ async function dungCamOn(p) {
   const o = p.cach === 'tien_mat' && p.order_id ? await queryOne('SELECT * FROM pos_orders WHERE id = ?', [p.order_id]) : null;
   if (!o) return c;
   if (o.cash_received > 0) Object.assign(c, { khach_dua: o.cash_received, tra_lai: o.change_amount || 0 });
-  const m = o.tien_le_trang_thai === 'cho' ? await require('../routes/hoaDon').dungMaNhanDiem(o) : null;
-  if (m?.tien_thua) Object.assign(c, { tien_thua: m.tien_thua, het_han_chu: gioHetChu(m.het_han_luc) });
+  // TIEN-THUA-2: đơn bấm "không đủ tiền trả lại" không làm tròn → số đã nhận là tiền mặt CHÍNH XÁC của đơn; khách có TK → "đã vào tài khoản" (ManThu vẽ
+  // sau MANKHACH-3); khách lẻ → gộp vào tiền thừa chờ nhận (cùng mã, cùng hạn của mã — dungMaNhanDiem), KHÔNG bao giờ mã.
+  if (o.tien_thoi_trang_thai) c.so_tien = Number(o.cash_amount || 0);
+  if (o.tien_thoi_trang_thai === 'vao_vi') c.tien_thoi_vao_tk = Number(o.tien_thoi || 0);
+  const m = o.tien_le_trang_thai === 'cho' || o.tien_thoi_trang_thai === 'cho' ? await require('../routes/hoaDon').dungMaNhanDiem(o) : null;
+  const thua = (m?.tien_thua || 0) + (m?.tien_thoi || 0);
+  if (thua) Object.assign(c, { tien_thua: thua, het_han_chu: gioHetChu(m.het_han_luc) });
   return c;
 }
 
@@ -467,4 +472,5 @@ async function noiDung() {
 }
 
 module.exports = { moQuay, doiMa, ghep, xacThucKhoa, danhSachMay, thuHoiMay, baoPhien, trangThai, noiDung, kiemCaiDat,
-  baoGio, hoiChon, latTuQuay, latTuMan, chotVoucher, boNhoChonVc, baoThu, boNhoThu };
+  baoGio, hoiChon, latTuQuay, latTuMan, chotVoucher, boNhoChonVc, baoThu, boNhoThu,
+  dungCamOn };   // TIEN-THUA-2: bài thử soi thẳng phần "Cảm ơn" (chỉ đọc)

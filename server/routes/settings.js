@@ -28,6 +28,7 @@ const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_BAN_KHONG_KIEM } = require('../kho/banHang');   // BAN-THU-1: công tắc "Bán không kiểm kho" — tên khoá một chỗ
 const { TANG_TAY, KHOA_TRAN_TANG, tranHopLe } = require('../viec/tinh');   // TANG-TAY-1: trần tặng điểm — tên khoá + vị từ một chỗ
+const { hopLeCaiDat: hopLeTienThoi, KHOANG: KHOANG_TIEN_THOI } = require('../utils/tienThoi');   // TIEN-THUA-2: trần + hạn — vị từ một chỗ
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
 const { KHOA_HO } = require('../ho/duLieu');   // DONVI-1a: khoá hộ chỉ ghi qua /api/pos/ho
 const { KHOA_CONG_TAC: KHOA_XOA_TK } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: công tắc xoá tài khoản — chỉ chủ quán, '0' | '1'
@@ -201,6 +202,17 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     }
     if (khoaTang.some((key) => key !== KHOA_TRAN_TANG || !tranHopLe(settings[key]))) {
       return res.status(400).json({ success: false, error: `Trần tặng điểm mỗi lần là số nguyên 1–${TANG_TAY.TRAN}`, code: 'CAI_DAT_KHONG_HOP_LE' });
+    }
+    // TIEN-THUA-2 (chủ quán Q5 24.12): trần + số ngày hạn "không đủ tiền trả lại" — CHỈ chủ quán; chỉ hai khoá đó, đúng khoảng (CÙNG vị từ với chỗ đọc).
+    // Đổi số chỉ áp đơn MỚI: hạn ghi theo đơn lúc bán (pos_orders.tien_thoi_het_han).
+    const khoaTienThoi = Object.keys(settings).filter((key) => key.startsWith('tien_thoi_'));
+    if (khoaTienThoi.length && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt tiền trả lại', code: 'CHI_CHU_QUAN' });
+    }
+    if (khoaTienThoi.some((key) => !hopLeTienThoi(key, settings[key]))) {
+      const [a, b] = KHOANG_TIEN_THOI.tran, [c, d] = KHOANG_TIEN_THOI.hanNgay;
+      return res.status(400).json({ success: false, code: 'CAI_DAT_KHONG_HOP_LE',
+        error: `Tiền trả lại giữ tối đa là số nguyên ${a.toLocaleString('vi-VN')}–${b.toLocaleString('vi-VN')}đ; hạn nhận ${c}–${d} ngày` });
     }
     if ('tb_bat' in settings && String(settings.tb_bat) === '1' && (await queryOne("SELECT value FROM pos_settings WHERE key = 'tb_bat'"))?.value !== '1') {
       settings[KHOA_TB_BAT_LAI] = getNow();   // ghi cùng vòng lưu bên dưới — máy chỉ được đẩy tin ưu đãi khi App báo lại sau mốc này

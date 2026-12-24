@@ -350,9 +350,10 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const nhaPhien = (p) => thanhToanApi.huyPhien(p.id).catch(() => {});   // đã chốt / đã huỷ: không sao, phần giữ không còn
 
   /** Đơn đã ghi (id) → màn kết thúc. Lấy dòng đơn đã lưu; không lấy được thì vẫn sang màn kết thúc (hoá đơn tải lại bằng id). */
-  const hoanTat = async (id, anh, cach, khachDua) => {
+  const hoanTat = async (id, anh, cach, khachDua, giuTienThoi = false) => {
     if (!id) { setQr(null); setLoi('Tiền đã nhận nhưng chưa thấy mã đơn — mở mục Đơn hàng để kiểm tra, đừng thu lại'); return; }
-    let dong = { id, total: anh.tong, payment_method: CACH_DON[cach], cash_received: khachDua, change_amount: cach === 'tien_mat' ? Math.max(0, khachDua - anh.tm) : 0 };   // dự phòng cùng công thức máy chủ: trả lại = khách đưa − (còn lại + làm tròn)
+    // dự phòng cùng công thức máy chủ: trả lại = khách đưa − (còn lại + làm tròn); TIEN-THUA-2: bấm "không đủ tiền trả lại" → két không trả ra đồng nào
+    let dong = { id, total: anh.tong, payment_method: CACH_DON[cach], cash_received: khachDua, change_amount: cach === 'tien_mat' && !giuTienThoi ? Math.max(0, khachDua - anh.tm) : 0 };
     try { dong = await ordersApi.get(id); } catch { /* giữ số tính từ phiên: đơn đã ghi, màn kết thúc vẫn đúng tiền trả lại */ }
     const kh = anh.khach;
     const cachDon = dong.payment_method || CACH_DON[cach];
@@ -381,7 +382,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     } catch { /* không nạp được: lần thu sau báo lệch tiếp, không sai tiền */ }
   };
 
-  const chayPhien = async ({ cach, khachDua = 0, pin, pinMe }) => {
+  const chayPhien = async ({ cach, khachDua = 0, pin, pinMe, giuTienThoi = false }) => {
     if (dangGuiRef.current || !coSo) return;
     if (choPhiGiao) return;
     dangGuiRef.current = true; setDangGui(true); setLoi('');
@@ -411,16 +412,17 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       setHoiPin(null);
       if (cach === 'chuyen_khoan') { anhQr.current = anh; setQr(phien); phien = null; return; }
       if (coManKhach) baoManKhach(phien.id);   // MANKHACH-2b: phiên tiền mặt / tài khoản — màn khách hiện "Cảm ơn" (khách đưa, trả lại) ngay khi chốt; không chờ
-      const c = await thanhToanApi.chotPhien(phien.id, cach === 'tien_mat' ? { cash_received: khachDua } : {});
+      // TIEN-THUA-2: cờ "không đủ tiền trả lại" chỉ đi trong lệnh chốt (máy chủ bỏ cờ nằm trong thân phiên) — số tiền máy chủ tự tính
+      const c = await thanhToanApi.chotPhien(phien.id, cach === 'tien_mat' ? { cash_received: khachDua, ...(giuTienThoi ? { giu_tien_thoi: true } : {}) } : {});
       phien = null;
-      await hoanTat(c.order?.id, anh, cach, khachDua);
+      await hoanTat(c.order?.id, anh, cach, khachDua, giuTienThoi);
     } catch (e) {
       // KET-NOI-1: api.js đã gửi lại hết lượt. Phiên đã tạo mà chốt hỏng → hỏi máy chủ đã ghi chưa rồi mới nhả (huỷ bị từ chối → hỏi lại);
       // không biết → KHÔNG nhả, báo B5. Một hàm quyết định: xuLyThuHong (tinh.js).
       const p = phien; phien = null;
       const { viec, phien: daGhi } = await xuLyThuHong({ loi: e, phienId: p?.id, hoi: async (id) => (await thanhToanApi.hoiPhien(id)).phien,
         huy: (id) => thanhToanApi.huyPhien(id) });
-      if (viec === 'xong') await hoanTat(daGhi.order?.id, anh, cach, khachDua);
+      if (viec === 'xong') await hoanTat(daGhi.order?.id, anh, cach, khachDua, giuTienThoi);
       else if (viec === 'bao_chua_biet') { setHoiPin(null); setLoi(CAU_CHUA_BIET_DON); }
       else if (p) setLoi(e.message || 'Không thu được tiền');   // đã nhả phiên
       else {
@@ -434,16 +436,16 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     }
   };
 
-  const thu = ({ cach, khachDua = 0 }) => {
+  const thu = ({ cach, khachDua = 0, giuTienThoi = false }) => {
     if (dangGuiRef.current || !gio.length || !coSo || choPhiGiao) return;
-    if (soDuDung + soDuMeDung > 0) { setHoiPin((h) => hoiPinMoi(h, { cach, khachDua, i: 0, da: {}, kieu: 'nhap', loi: '' })); return; }   // trừ tài khoản → khách nhập PIN
-    chayPhien({ cach, khachDua });
+    if (soDuDung + soDuMeDung > 0) { setHoiPin((h) => hoiPinMoi(h, { cach, khachDua, giuTienThoi, i: 0, da: {}, kieu: 'nhap', loi: '' })); return; }   // trừ tài khoản → khách nhập PIN
+    chayPhien({ cach, khachDua, giuTienThoi });
   };
   const buocPin = [soDuDung > 0 && 'khach', soDuMeDung > 0 && 'me'].filter(Boolean);
   const nhapPin = (pin) => {
     const da = { ...hoiPin.da, [buocPin[hoiPin.i]]: pin };
     if (hoiPin.i + 1 < buocPin.length) { setHoiPin(hoiPinMoi(hoiPin, { ...hoiPin, i: hoiPin.i + 1, da, loi: '', sai: false })); return; }
-    chayPhien({ cach: hoiPin.cach, khachDua: hoiPin.khachDua, pin: da.khach, pinMe: da.me });
+    chayPhien({ cach: hoiPin.cach, khachDua: hoiPin.khachDua, giuTienThoi: hoiPin.giuTienThoi === true, pin: da.khach, pinMe: da.me });
   };
   const datPinQuay = async (pin, lai) => {
     setDangGui(true);
@@ -653,6 +655,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
           {!donRieng && <KhungGiao bat={cheDoGiao} onBat={setCheDoGiao} giao={giao} onGiao={setGiao} khach={khach} />}
           {!choPhiGiao && <ThuTien key={`${tong}-${soDuDung}-${soDuMeDung}-${khoa}`} coSo={coSo} tong={tong} phaiTra={phaiTra} khach={chiTienThat && khach ? { ...khach, balance: 0, parent_balance: 0 } : khach} soDuDung={soDuDung} soDuMeDung={soDuMeDung}
             cachTra={cachTra} onCachTra={doiCachTra} cachConLai={cachConLai} onCachConLai={setCachConLai} laNap={laNap} laThe={laThe} laGift={laGift} dungMe={dungMe} onDungMe={setDungMe} dangGui={dangGui} onThu={thu}
+            tranTienThoi={Number(caiDatHoaDon.tien_thoi_tran) || 0} hanTienThoi={Number(caiDatHoaDon.tien_thoi_han_ngay) || 0}
             onBuocThu={(b) => setBuocThu({ khoa: khoaThu, buoc: b })} />}
         </>
       )}

@@ -7,7 +7,7 @@
  */
 const { queryOne, beginTransaction } = require('../../database');
 const { getNow, soHdCuaMa } = require('../../utils/helpers');
-const { chuanMa, dangMa, hetHanMa, gioHetChu, conHanMa } = require('../../utils/maBill');
+const { chuanMa, dangMa, gioHetChu, hetHanMaDon, conHanMaDon } = require('../../utils/maBill');
 const { tienTinhDiem } = require('../../utils/diemThat');
 const { docDuLieuNhanDiem, tinhDiemNhanMa } = require('../../utils/nhanDiem');
 const { BALANCE_SQL } = require('../../utils/diemKhach');
@@ -22,14 +22,16 @@ async function motLuot(ma, phone) {
   const dong = await queryOne('SELECT * FROM pos_signup_codes WHERE UPPER(code) = ?', [ma]);
   if (!dong) return loi(404, 'MA_KHONG_TON_TAI', 'Mã không tồn tại');
   const ch = await docCauHinhNhanDiem();
-  const het = hetHanMa(dong.issued_at, ch.hanGio);
+  // TIEN-THUA-2: đơn bấm "không đủ tiền trả lại" → mã nhận cả điểm lẫn tiền tới hạn ghi theo đơn (N ngày); đơn khác giờ in + hanGio (MỘT hàm — maBill)
+  const donHan = dong.order_id ? await queryOne('SELECT tien_thoi_het_han FROM pos_orders WHERE id = ?', [dong.order_id]) : null;
+  const het = hetHanMaDon(donHan, dong.issued_at, ch.hanGio);
   if (dong.nhap_luc) {
     if (dong.nhap_phone !== phone) return loi(409, 'MA_DA_DUNG', 'Mã này đã được sử dụng');
     return { status: 200, body: await traLoi(JSON.parse(dong.nhap_kq || '{}'), phone, het, true, dong.order_id) };
   }
   // S4: người khác đã nhận điểm mã này qua cửa cũ → mã đã là của người đó (cả tiền thừa)
   if (dong.diem_nhan_luc && dong.diem_nhan_phone !== phone) return loi(409, 'MA_DA_DUNG', 'Mã này đã được sử dụng');
-  if (!conHanMa(dong.issued_at, ch.hanGio, getNow())) return loi(400, 'MA_HET_HAN', `Mã đã hết hạn lúc ${gioHetChu(het)}`);
+  if (!conHanMaDon(donHan, dong.issued_at, ch.hanGio, getNow())) return loi(400, 'MA_HET_HAN', `Mã đã hết hạn lúc ${gioHetChu(het)}`);
   const kqDon = await kiemDonCuaMa(dong);
   if (kqDon.loi) return loi(kqDon.loi.status, kqDon.loi.code, kqDon.loi.error);
   if (billSdtKhac(dong, phone)) return loi(400, 'BILL_SDT_KHAC', 'Mã này thuộc bill của số điện thoại khác.');
@@ -37,8 +39,10 @@ async function motLuot(ma, phone) {
   const don = kqDon.don;
 
   // Hai phần (chỉ đọc). Tiền thừa = lam_tron khi đơn còn chờ nhận.
-  const tron = await queryOne('SELECT lam_tron, tien_le_trang_thai FROM pos_orders WHERE id = ?', [don.id]);
+  // TIEN-THUA-2: + tiền trả lại khách để lại (đơn bấm nút, còn chờ) — phần riêng, cổng riêng; trả lời gộp vào tien_thua (hợp đồng không thêm trường).
+  const tron = await queryOne('SELECT lam_tron, tien_le_trang_thai, tien_thoi, tien_thoi_trang_thai FROM pos_orders WHERE id = ?', [don.id]);
   const tienThua = tron?.tien_le_trang_thai === 'cho' && Number(tron.lam_tron) > 0 ? Number(tron.lam_tron) : 0;
+  const tienThoi = tron?.tien_thoi_trang_thai === 'cho' && Number(tron.tien_thoi) > 0 ? Number(tron.tien_thoi) : 0;
   const { loy, daCong } = await docDuLieuNhanDiem(don.id);
   let diemCong = 0, heSo = 1, lyDo = null, sdtGhi = null, chanLanDau = false;
   if (dong.diem_nhan_luc) lyDo = { code: 'MA_DA_NHAN_DIEM', error: LY_DO_DIEM.MA_DA_NHAN_DIEM };
@@ -52,7 +56,7 @@ async function motLuot(ma, phone) {
       lyDo = hs.lyDo ? { code: hs.lyDo, error: LY_DO_DIEM[hs.lyDo] } : null;
     }
   }
-  if (!diemCong && !tienThua) return loi(400, lyDo.code, lyDo.error);   // không có gì để nhận — mã KHÔNG bị tiêu
+  if (!diemCong && !tienThua && !tienThoi) return loi(400, lyDo.code, lyDo.error);   // không có gì để nhận — mã KHÔNG bị tiêu
 
   const now = getNow();
   const kqLuu = { diem: 0, he_so: heSo, ly_do_diem: lyDo, tien_thua: 0 };
@@ -67,6 +71,14 @@ async function motLuot(ma, phone) {
         await ghiVi(tx, { phone, ten: null, loai: 'tien_thua', soTien: tienThua, orderId: don.id, cachTra: 'cash', ghiChu: `Tiền thừa đơn #${soHdCuaMa(don.code)}`,
           nguoi: 'app_kh', luc: now });
         kqLuu.tien_thua = tienThua;
+      }
+    }
+    if (tienThoi) {   // TIEN-THUA-2: chặn đua trong câu ghi (= 'cho' + changes) — hai người / huỷ đơn cùng lúc chỉ một bên thắng
+      const r = await tx.run("UPDATE pos_orders SET tien_thoi_trang_thai = 'da_nhan' WHERE id = ? AND tien_thoi_trang_thai = 'cho' AND status = 'completed'", [don.id]);
+      if (r.changes === 1) {
+        await ghiVi(tx, { phone, ten: null, loai: 'tien_thua', soTien: tienThoi, orderId: don.id, cachTra: 'cash', ghiChu: `Tiền trả lại đơn #${soHdCuaMa(don.code)}`,
+          nguoi: 'app_kh', luc: now });
+        kqLuu.tien_thua += tienThoi;
       }
     }
     if (diemCong > 0) {
