@@ -154,3 +154,14 @@ Phạm vi thêm: `HOP_DONG_API_KH.md`, `server/routes/kh/**`, `cong_cu/thu_HOPDO
 - **Chat sửa (số liệu, không phải quyết định):** `PHIEN_BAN` trên main hiện là **66** (LOI-NHO-1 gộp 22.12), không phải 64. Trước khi làm: ghép `origin/main` mới nhất,
   dùng số kế tiếp của main lúc đó (67, hoặc 68 nếu SUA-TIEN-1 gộp trước), sửa MỌI bài đang khoá số cũ (`grep -rn "PHIEN_BAN: 66" cong_cu/` — hiện 5 bài:
   thu_GIOVANG1, thu_TANGTAY1, thu_DIEMHESO2, thu_DIEMHESO3, thu_LOINHO1).
+
+## Chủ quán trả lời câu hỏi lần 3 — 24.12.2026
+Nguyên văn chủ quán 24.12 08:11 (trả lời khối chat gửi 07:58): "1. Không có qr nào chờ … 7. Đồng ý cho lùi nhánh … Các ý còn lại đồng ý hết". (khối: "CT: Q1 a, Q2 đồng ý, Q3 đồng ý")
+- **Câu 1 = a:** topping là món đã bật "Không cho vào các chương trình khuyến mãi khác" → LUÔN giá thường, kể cả khi nằm trên ly được miễn / giảm.
+- **Câu 2:** cho làm vòng sửa 4 (ca thử cho 3 chỗ + 7 lỗi người soát đã cài), rồi soát lần cuối.
+- **Câu 3:** giữ làm tròn có lợi cho khách 1đ (A + 3 phần topping vượt 10.000đ → thu 9.999đ).
+- **Câu 4:** chat đã đưa nhánh lùi về f47ae3a7, máy đã đẩy 34 commit. Chat thêm lại ghi chú MT2 bị bỏ (máy đã làm theo):
+
+## Chủ quán duyệt dòng chữ phụ dưới công tắc món (MT2) — 23.12.2026 (ghi lại)
+Nguyên văn 13:07 (khối "MT2: thêm dòng nhỏ"): "Còn lại đồng ý hết". Ngay dưới công tắc "Không cho vào các chương trình khuyến mãi khác", dòng chữ nhỏ:
+**"Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường"**. Chỉ là chữ — không đổi hành vi.
