@@ -74,6 +74,7 @@ const choMayChu = async () => {
   const chup = async (tep, { phone, dua, giu }) => {
     const p = await goi('POST', '/thanh-toan/phien', { cach: 'tien_mat', don: { customer_name: phone ? 'Chị Lan' : 'Khách lẻ', ...(phone ? { customer_phone: phone } : {}),
       items: [{ product_id: sp.id, sx_product_type: sp.sx_product_type, sx_product_id: sp.sx_product_id, quantity: 1 }] } });
+    if (!p.phien) k(`${tep}: tạo phiên`, false, JSON.stringify(p).slice(0, 300));
     await goi('POST', '/man-khach/quay/phien', { quay_id: quay.quay_id, phien_id: p.phien?.id });
     const c = await goi('POST', `/thanh-toan/phien/${p.phien?.id}/chot`, { cash_received: dua, ...(giu ? { giu_tien_thoi: true } : {}) });
     await trang.waitForSelector('text=Cảm ơn quý khách', { timeout: 6000 }).catch(() => null);
