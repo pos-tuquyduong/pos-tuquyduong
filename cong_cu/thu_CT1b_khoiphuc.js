@@ -28,6 +28,7 @@ const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
 const imLang = () => { console.log = () => {}; console.error = () => {}; console.warn = () => {}; };
 const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
 const J = JSON.stringify;
+const thu = async (f) => { try { return await f(); } catch (e) { return 'lỗi: ' + e.message; } };   // máy chưa có cột / bảng CT-1b → ca ĐỎ, không sập
 const NGAY = '2026-12-10', PIN_B = '2468';
 
 /** Một máy chủ trên kho tạm riêng (khuôn thu_KHOIPHUC1.dungMay, bỏ phần móc giao dịch không dùng). */
@@ -73,15 +74,17 @@ async function lechCua(M) {
   const q = (sql, a = []) => M.db.query(sql, a);
   const ra = [];
   imLang();
-  try { for (const ten of Object.keys(BB)) if (ten !== 'I7') for (const l of await BB[ten](q, { thuc: true })) ra.push(`${ten}: ${l}`); } finally { noiLai(); }
+  try {
+    for (const ten of Object.keys(BB)) if (ten !== 'I7') for (const l of await BB[ten](q, { thuc: true })) ra.push(`${ten}: ${l}`);
+  } catch (e) { ra.push('lỗi bất biến: ' + e.message); } finally { noiLai(); }
   return ra;
 }
 
 const SDT = '0901000001';
 const COT_SO = 'order_id, chuong_trinh_id, ten_ct, ten_nguoi, giay_to, mien_so_mon, giam_pt, sdt, ky, da_xem_giay_to, tich_diem, nv, tien_mien, tien_giam, luc';
-const docSo = (M) => M.db.query(`SELECT ${COT_SO} FROM pos_don_ct ORDER BY id`);
-const docDong = (M) => M.db.query("SELECT product_name, unit_price, quantity, gia_ct, ct_phan FROM pos_order_items WHERE order_id = (SELECT id FROM pos_orders WHERE code = 'CT-KP1') ORDER BY id");
-const docDon = (M) => M.db.queryOne("SELECT subtotal, discount, total, giam_ct, tien_hang_diem FROM pos_orders WHERE code = 'CT-KP1'");
+const docSo = (M) => thu(() => M.db.query(`SELECT ${COT_SO} FROM pos_don_ct ORDER BY id`));
+const docDong = (M) => thu(() => M.db.query("SELECT product_name, unit_price, quantity, gia_ct, ct_phan FROM pos_order_items WHERE order_id = (SELECT id FROM pos_orders WHERE code = 'CT-KP1') ORDER BY id"));
+const docDon = (M) => thu(() => M.db.queryOne("SELECT subtotal, discount, total, giam_ct, tien_hang_diem FROM pos_orders WHERE code = 'CT-KP1'"));
 const diem = async (M) => Number((await M.db.queryOne('SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE customer_phone = ?', [SDT])).n);
 
 async function main() {
@@ -92,6 +95,7 @@ async function main() {
   await r("UPDATE pos_settings SET value = 'true' WHERE key = 'loyalty_enabled'");
   await r("UPDATE pos_settings SET value = '10000' WHERE key = 'loyalty_earn_per_amount'");
   await r('INSERT INTO pos_customers (phone, name, created_at) VALUES (?, ?, ?)', [SDT, 'Khách CT', t('08:00:00')]);
+  const dung = await thu(async () => {
   // Đơn quầy Học sinh giỏi: ly A 30.000 MIỄN (gia_ct 0) + ly B 25.000 giảm 50 % (gia_ct 12.500) → giảm 42.500, khách trả 12.500; tắt tích điểm → 0 điểm
   const o = Number((await r(`INSERT INTO pos_orders (code, customer_phone, customer_name, subtotal, discount, total, payment_method, cash_amount, transfer_amount,
       balance_amount, status, payment_status, debt_amount, created_by, created_at, giam_ct, tien_hang_diem)
@@ -102,9 +106,12 @@ async function main() {
   }
   await r(`INSERT INTO pos_don_ct (${COT_SO}) VALUES (?, 7, 'Học sinh giỏi', 'Học sinh', 'giấy khen', 1, 50, ?, '2026', 1, 0, 'chu', 30000, 12500, ?)`,
     [o, SDT, t('10:00:00')]);
+  return true;
+  });
 
   const lechA = await lechCua(A);
-  k('A0 máy A (một đơn chương trình đúng sổ): 0 lệch bất biến — có I23 (giảm theo dòng = giam_ct = sổ miễn + giảm; tắt điểm → 0 điểm)', !lechA.length, lechA.join(' | '));
+  k('A0 máy A (một đơn chương trình đúng sổ): dựng được + 0 lệch bất biến — có I23 (giảm theo dòng = giam_ct = sổ miễn + giảm; tắt điểm → 0 điểm)',
+    dung === true && !lechA.length, `${dung} · ${lechA.join(' | ')}`);
   const xa = await A.goi('GET', '/export-all');
   k('A1 /export-all của A ra tệp', xa.status === 200 && Buffer.isBuffer(xa.tep) && xa.tep.length > 0, `HTTP ${xa.status}`);
   const [soA, dongA, donA] = [await docSo(A), await docDong(A), await docDon(A)];
