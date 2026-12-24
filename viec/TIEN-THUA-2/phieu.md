@@ -80,3 +80,14 @@ Nguyên văn 08:11: "Các ý còn lại đồng ý hết"; 09:15: "5. Đây là 
 - Kho nông (Phát hiện lượt 1): máy được tải đủ lịch sử (`git fetch --unshallow origin`) để bộ kiểm đo được — không đổi code, không merge.
 - Máy: cập nhật kế hoạch theo Q2 / Q5 / Q6 (phần đổi, ước lượng dòng, ca thử thêm: đơn bấm nút không làm tròn; ô Cài đặt chỉ chủ quán, ngoài khoảng → 400;
   màn khách có TK), ghi vào `ke_hoach.md` mục "Bổ sung sau duyệt 24.12" rồi LÀM TIẾP (không dừng chờ duyệt lại, trừ khi gặp điều luật chưa có câu trả lời).
+
+
+## Chat ghép main + trả lời C1, C2 (24.12.2026 22:00, chủ quán "Phần tôi đã chốt thì triển khai")
+- **Phạm vi thêm:** `cong_cu/khop/bang_noi.js` (CHỈ xếp trường tiền trả lại, LUAT §6.7).
+- **C1: ĐÃ LÀM** trong commit ghép d0053d826: `COT_DON` + `tien_thoi` SUY, `tien_thoi_trang_thai` CHU, `tien_thoi_het_han` GIO; `CHOT` + `tien_thoi` SUY,
+  `tien_thoi_trang_thai` CHU; `MAN_CAM_ON` + `cam_on.tien_thoi_vao_tk` SUY. KHOPTIEN1 106/0 · KHOPTIEN2 109/0.
+- **C2: MANKHACH-3 ĐÃ GỘP** (main e054d9380) → làm ManThu.jsx: khách có tài khoản thấy dòng "đã vào tài khoản"; đơn bấm nút hiện chữ "tiền trả lại" (không "tiền thừa").
+- **Chỗ ghép `dungCamOn` (server/utils/manKhach.js):** chat gộp hai bên — giữ dòng TIEN-THUA-2 (so_tien chính xác, tien_thoi_vao_tk) TRƯỚC nhánh khách thành viên
+  của MANKHACH-3 (diem_da_cong, return); khách lẻ: tiền thừa + tiền trả lại chờ nhận → KHÔNG mã (MK3 C2 a); không có tiền chờ → mã nhận điểm + url như MK3.
+  **Máy thêm ca khoá chỗ ghép** (LUAT §9.6): (1) khách thành viên bấm nút → có CẢ `tien_thoi_vao_tk` lẫn `diem_da_cong`; (2) khách lẻ bấm nút còn tiền chờ →
+  `tien_thua` = tiền thừa + tiền trả lại, KHÔNG `nhan_diem`; (3) khách lẻ không tiền chờ → `nhan_diem` như MK3. Mỗi ca một đột biến.
