@@ -280,8 +280,38 @@ router.put('/dinh-muc', QUAN_LY, async (req, res) => {
 // Nhân viên tạo → chờ duyệt (trừ khi có quyền kho_xuat_khong_duyet — "Ai được làm gì"); chủ quán → tự duyệt; quản lý → tự duyệt, riêng PS / ĐH theo Cài đặt việc (A-CQ, xem nguoiCua). Cùng ma_gui (bấm hai lần) → trả phiếu đã tạo.
 const maGuiCua = (req) => (req.body?.ma_gui ? String(req.body.ma_gui).slice(0, 80) : null);
 const timMaGui = async (req) => (maGuiCua(req) ? Number((await csdl.queryOne('SELECT id FROM kho_phieu WHERE ma_gui = ?', [maGuiCua(req)]))?.id) || null : null);
-/** KHO-GON-1: tạo phiếu xong (không lỗi) → diễn biến + tự xong việc, cùng giao dịch (bấm hai lần: lần sau rollback, không ghi đôi). */
-const kemDienBien = async (req, tx, luc, r) => { if (!r.loi) await viec.sauTaoPhieu(tx, r.id, req.user.username, luc); return r; };
+/**
+ * QUYEN-THEM-2 (chủ quán duyệt 24.12) — phiếu vừa tạo mà CHỜ DUYỆT → gắn ĐÚNG MỘT người duyệt (kho_phieu.nguoi_duyet_chon), cùng giao dịch tạo. Danh sách =
+ * viecDuLieu.nguoiDuyetChon(phieu_kho) (CÙNG hàm GET /viec/nguoi-duyet: chủ quán đầu, trừ người tạo, theo Cài đặt việc). `nguoi_duyet` không gửi → chủ quán.
+ * Đơn đặt hàng vượt hạn mức → chỉ chủ quán (chọn quản lý = 400). Màn mới gửi `hoi_nguoi_duyet: 1`: phiếu chờ duyệt, chưa chọn, có hơn một người duyệt được
+ * → 409 CAN_CHON_NGUOI_DUYET (giao dịch rollback, chưa ghi gì) để màn hỏi rồi gửi lại cùng ma_gui. Phiếu tự duyệt / sửa phiếu không qua đây.
+ */
+async function ganNguoiDuyet(req, tx, id) {
+  const p = await tx.queryOne('SELECT loai, trang_thai FROM kho_phieu WHERE id = ?', [id]);
+  if (p?.trang_thai !== 'cho_duyet') return null;
+  const chiChu = p.loai === 'DH' && await duLieu.dhCanChuQuan(tx, id);
+  const tatCa = await viecDuLieu.nguoiDuyetChon(tx, 'phieu_kho', req.user.username);
+  const ds = chiChu ? tatCa.filter((n) => n.role === 'owner') : tatCa;
+  const muon = req.body?.nguoi_duyet == null || req.body.nguoi_duyet === '' ? null : String(req.body.nguoi_duyet);
+  if (!muon && req.body?.hoi_nguoi_duyet && ds.length > 1) {
+    return { loi: [409, { error: 'Chọn người duyệt phiếu này', code: 'CAN_CHON_NGUOI_DUYET' }] };
+  }
+  const chon = muon ? ds.find((n) => n.username === muon) : ds[0];
+  if (!chon && muon) {
+    return { loi: [400, chiChu && tatCa.some((n) => n.username === muon) ? { error: 'Đơn vượt hạn mức đặt hàng — chỉ chủ quán duyệt', code: 'NGUOI_DUYET_SAI' }
+      : { error: 'Chọn người duyệt trong danh sách (không chọn chính mình)', code: 'NGUOI_DUYET_SAI' }] };
+  }
+  if (chon) await tx.run('UPDATE kho_phieu SET nguoi_duyet_chon = ? WHERE id = ?', [chon.username, id]);   // không ai duyệt được (kho lạ) → để trống như cũ
+  return null;
+}
+/** KHO-GON-1: tạo phiếu xong (không lỗi) → diễn biến + tự xong việc, cùng giao dịch (bấm hai lần: lần sau rollback, không ghi đôi). QUYEN-THEM-2: + người duyệt. */
+const kemDienBien = async (req, tx, luc, r) => {
+  if (r.loi) return r;
+  const l = await ganNguoiDuyet(req, tx, r.id);
+  if (l) return l;
+  await viec.sauTaoPhieu(tx, r.id, req.user.username, luc);
+  return r;
+};
 router.post('/phieu-xuat', NHAN_VIEN, (req, res, next) => (monHopLe(req.body?.mon) ? next() : soPhanSai(res)), ghiPhieu(async (req, tx, luc) => kemDienBien(req, tx, luc,
   await duLieu.taoPhieuXuat(tx, { mon: monHopLe(req.body.mon), nguoi: req.user.username, maGui: maGuiCua(req), luc, lucLam: luc,
     tuDuyet: VAI_QUAN_LY.includes(req.user.role) || await quyenKho.co(tx, req.user.role, quyenKho.XUAT_KHONG_DUYET), chanThieu: true })), timMaGui));   // KHO-GON-2 Q1 · KHO-SUA-LOAT-1 B2
@@ -340,7 +370,7 @@ router.post('/phieu/:id/duyet', QUAN_LY, theoCaiDatViec, ghiPhieu(async (req, tx
 }));
 
 router.post('/phieu/:id/tu-choi', QUAN_LY, theoCaiDatViec, (req, res, next) => (lyDoCua(req) ? next() : thieuLyDo(res)), ghiPhieu(async (req, tx, luc) => {
-  const r = await duLieu.tuChoiPhieu(tx, Number(req.params.id), req.user.username, lyDoCua(req), luc);
+  const r = await duLieu.tuChoiPhieu(tx, Number(req.params.id), req.user.username, lyDoCua(req), luc, req.user.role);
   if (!r.loi) await viec.canhBaoSauChot(tx, Number(req.params.id), req.user.username, luc);   // KHO-GON-1 Q4
   return r.loi ? r : { id: Number(req.params.id) };
 }));
