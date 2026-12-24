@@ -195,6 +195,7 @@ async function main() {
   const rPinDL = await goi('DELETE', `/api/pos/users/${id.ql}/pin-duyet`, vChu);
   // S3 — cấp mã App ở quầy
   const rMa = await goi('POST', '/api/pos/kh/cap-ma', vChu, { sdt: SDT_A });
+  await db.run("INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, tao_luc, het_han) VALUES (?, ?, 'app', ?, ?)", [SDT_A, bcrypt.hashSync('654321', 4), NOW, NOW]);   // mã App tự gửi — KHÔNG phải việc nhân viên
   // S4 — khách tự xoá tài khoản (dạng câu ghi xoaTaiKhoan.js)
   await db.run('INSERT INTO pos_xoa_tai_khoan (khach_id, luc) VALUES (?, ?)', [777, NOW]);
   // S5 — xoá đăng ký nhập nhầm (đường thật: khách do chính đăng ký tạo, chưa giao dịch)
@@ -293,8 +294,13 @@ async function main() {
     && co((d) => d.viec === 'Thu ★ quyền thêm' && d.doi?.chu === 'ql').length === 1, co((d) => d.nguon === 'quyen_them'));
   ca('S2 tự đặt PIN duyệt (người ql) + chủ quán đặt lại (người chu)', co((d) => d.viec === 'Tự đặt PIN duyệt' && d.ai === 'ql').length === 1
     && co((d) => d.viec === 'Đặt lại PIN duyệt' && d.ai === 'chu').length === 1, co((d) => /PIN duyệt/.test(d.viec)));
-  mot1('S3 cấp mã App ở quầy: nhóm ma_app · khách bấm mở · KHÔNG có mã vừa cấp, không ma_bam trong cả trang', (d) => d.nguon === 'cap_ma',
-    (d) => d.nhom === 'ma_app' && d.doi?.kieu === 'khach' && d.doi.sdt === SDT_A && /Khách An/.test(d.doi.chu) && !!rMa.j.ma && !J.includes(String(rMa.j.ma)) && !/ma_bam/.test(J));
+  {
+    const cm = co((d) => d.nguon === 'cap_ma');
+    const bam = (await db.query('SELECT ma_bam FROM pos_kh_ma_dang_nhap WHERE sdt = ?', [SDT_A])).map((r) => String(r.ma_bam));
+    ca('S3 cấp mã App ở quầy: đúng MỘT dòng (mã App tự gửi KHÔNG hiện) · nhóm ma_app · khách bấm mở · KHÔNG có mã vừa cấp, không chữ ma_bam, không giá trị băm nào trong cả trang',
+      !loiD && cm.length === 1 && cm[0].nhom === 'ma_app' && cm[0].doi?.kieu === 'khach' && cm[0].doi.sdt === SDT_A && /Khách An/.test(cm[0].doi.chu)
+        && !!rMa.j.ma && !J.includes(String(rMa.j.ma)) && !/ma_bam/.test(J) && bam.length === 2 && bam.every((b) => !J.includes(b)), [cm, bam.length]);
+  }
   mot1('S4 khách tự xoá tài khoản: người "Khách (App)"', (d) => d.nguon === 'xoa_tk', (d) => d.ai_ten === 'Khách (App)' && d.nhom === 'tai_khoan_kh' && /777/.test(d.doi.chu));
   const qrS5 = 'QR' + SDT_S5;
   mot1('S5 xoá khách nhập nhầm: người chu · SĐT + tên · lý do — trang KHÔNG chứa qr_code / details', (d) => d.nguon === 'xoa_khach',
@@ -380,6 +386,12 @@ async function main() {
   await cuaSua('D4 PUT /v2/customers/:phone/address (địa chỉ cũ một ô)', async () => goi('PUT', `/api/pos/v2/customers/${SDT_K}/address`, vChu,
     { address: '12 Lê Lợi, Phường Bến Nghé' }), 'địa chỉ');
   await khongGhi('D4b gửi lại nguyên địa chỉ đang có ({ giu })', async () => goi('PUT', `/api/pos/v2/customers/${SDT_K}/address`, vChu, { address: '12 Lê Lợi, Phường Bến Nghé' }), 200);
+  {   // cửa address tự trả sớm khi { giu } (customers-v2.js) → nhánh giu TRONG giao dịch chỉ gặp khi đua; gọi thẳng hàm để khoá nó
+    let soLan = 0;
+    const cuDc = (await mot('SELECT address FROM pos_customers WHERE id = ?', [idK])).address;
+    const kq4c = await thu(() => R('utils/soDiaChi.js').datTuChuoiCu(idK, cuDc, 'chu', { sauKhi: async () => { soLan++; } }));
+    ca('D4c datTuChuoiCu nhận lại đúng địa chỉ đang có (đua: đã qua bước kiểm giữ của cửa) → { address } như cũ, KHÔNG gọi sauKhi', !!cuDc && kq4c?.address === cuDc && soLan === 0, [kq4c, soLan]);
+  }
   await cuaSua('D5 PUT /v2/customers/:phone/discount (ghi chú khách)', async () => goi('PUT', `/api/pos/v2/customers/${SDT_K}/discount`, vChu, { discount_note: 'khách quen 2' }), 'ghi chú khách');
   await khongGhi('D5b mức chiết khấu > 0 (400)', async () => goi('PUT', `/api/pos/v2/customers/${SDT_K}/discount`, vChu, { discount_value: 3, discount_note: 'x' }), 400);
   await cuaSua('D6 PUT /v2/customers/:phone/ho-so (email + giới tính + hoá đơn)', async () => goi('PUT', `/api/pos/v2/customers/${SDT_K}/ho-so`, vChu,
@@ -533,6 +545,9 @@ async function main() {
     ca('T10 ô tìm tên người làm "nvdaxoa" → dòng nạp tay của người đó', tNguoi.ra.length === 1 && tNguoi.ra[0].ai === 'nvdaxoa', tNguoi.ra);
     const tKhong = await xem({ tim: 'khong_ai_co_chu_nay_%_' });
     ca('T11 ô tìm không khớp (có ký tự đại diện % _) → rỗng, không lỗi', tKhong.status === 200 && tKhong.j.data?.length === 0 && tKhong.j.con_nua === false, [tt(tKhong), tKhong.j.data?.length]);
+    const tGach = await xem({ tim: '_'.repeat(13) }), tGachD = await xem({ tim: '' });
+    ca('T11b ô tìm toàn "_" (ký tự đại diện của LIKE) → rỗng: chữ gõ được thoát, không thành "khớp mọi dòng" (đối chứng: không tìm → có dòng)',
+      tGach.status === 200 && tGach.j.data?.length === 0 && (tGachD.j.data || []).length > 0, [tt(tGach), tGach.j.data?.length, tGachD.j.data?.length]);
     const tAi = await tatCa({ ai: 'chu', nhom: 'quyen' });
     ca('T12 lọc người chu + nhóm quyen → chỉ dòng chu (trao / thu / đặt lại PIN duyệt / Ai được làm gì)', tAi.ra.length >= 4 && tAi.ra.every((d) => d.ai === 'chu' && d.nhom === 'quyen'), tAi.ra.map((d) => d.viec));
     const sai1 = await xem({ nhom: 'khong_co' }), sai2 = await xem({ sau: "x' OR 1=1 --" });
