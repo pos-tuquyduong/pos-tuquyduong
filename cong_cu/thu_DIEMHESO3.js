@@ -377,7 +377,7 @@ async function main() {
     const kc = new Set((ma.data || []).map((x) => Object.keys(x).join()));
     k('A1c mọi món của /kh/menu đều có khoá nhan_diem_dot (chỉ THÊM)', (ma.data || []).length > 0 && (ma.data || []).every((x) => 'nhan_diem_dot' in x), [...kc][0]);
     const hd = doc('HOP_DONG_API_KH.md');
-    k('A2 HOP_DONG_API_KH.md: PHIEN_BAN 66 (LOI-NHO-1 tăng sau v65), có nhan_diem_dot, nhật ký ghi DIEM-HESO-3', /^PHIEN_BAN: 66$/m.test(hd) && /nhan_diem_dot/.test(hd) && /DIEM-HESO-3/.test(hd),
+    k('A2 HOP_DONG_API_KH.md: PHIEN_BAN 67 (LOI-NHO-1 v66, SUA-TIEN-1 v67 tăng sau v65), có nhan_diem_dot, nhật ký ghi DIEM-HESO-3', /^PHIEN_BAN: 67$/m.test(hd) && /nhan_diem_dot/.test(hd) && /DIEM-HESO-3/.test(hd),
       (hd.match(/^PHIEN_BAN: \d+$/m) || [''])[0]);
     // P8: màn / App gửi hệ số, điểm tự tính → máy chủ bỏ qua
     const p8 = await goi('POST', '/pos/orders', { customer_name: 'P8', customer_phone: sdtMoi(), payment_method: 'cash', cash_amount: 20000,

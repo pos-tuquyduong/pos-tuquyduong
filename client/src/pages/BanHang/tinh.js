@@ -1,4 +1,4 @@
-import { giaGioVangQuay } from '../../utils/gioVang.js';   // GIOVANG-1: một công thức với màn Cài đặt Giờ vàng
+import { giaGioVangQuay, giamPhanTram } from '../../utils/gioVang.js';   // GIOVANG-1: một công thức với màn Cài đặt Giờ vàng · SUA-TIEN-1 C1: làm tròn SỐ GIẢM
 /**
  * BanHang/tinh.js — phép tính THUẦN của màn Bán hàng mới (không React, không gọi máy chủ).
  * Bài thử: cong_cu/thu_BH1.js, cong_cu/thu_BH2.js. Tiền luôn do máy chủ quyết; ở đây chỉ để hiển thị và dựng thân yêu cầu.
@@ -83,7 +83,7 @@ export function phanTramHang(hang, laNhomDacBiet) {
 export function giaHang(giaGoc, phanTram) {
   const goc = so(giaGoc);
   const pt = Math.min(HANG_TOI_DA, Math.max(0, so(phanTram)));
-  const hang = pt ? Math.round(goc * (1 - pt / 100)) : goc;
+  const hang = pt ? goc - giamPhanTram(goc, pt) : goc;
   return { goc, hang, coGiam: hang < goc };
 }
 
@@ -93,11 +93,11 @@ const khoaMon = (m) => `${m.sx_product_type}_${m.sx_product_id}`;
  *  Tích "+ Hạng thẻ" → hạng tính trên giá đợt; không tích → giá thấp hơn giữa đợt và hạng (bằng → đợt). */
 export function giaLuatB(gia, ptHang, dot) {
   const g = so(gia), h = Math.min(HANG_TOI_DA, Math.max(0, so(ptHang)));
-  const gd = dot && so(dot.pt) > 0 ? Math.round(g * (1 - so(dot.pt) / 100)) : null;
-  const gh = h ? Math.round(g * (1 - h / 100)) : g;
+  const gd = dot && so(dot.pt) > 0 ? g - giamPhanTram(g, so(dot.pt)) : null;
+  const gh = h ? g - giamPhanTram(g, h) : g;
   if (gd == null) return gh;
   if (!h) return gd;
-  return dot.cong_hang ? Math.round(gd * (1 - h / 100)) : gh < gd ? gh : gd;
+  return dot.cong_hang ? gd - giamPhanTram(gd, h) : gh < gd ? gh : gd;
 }
 
 /** GIAM-DOT-1 — dòng giỏ mới từ món vừa chọn: mang đợt của món (xem trước theo luật B; máy chủ tự tra lại đợt, không đọc trường này). */
