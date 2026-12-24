@@ -150,6 +150,9 @@ DOT_BIEN = [
   ('VS-CT-GHEP-APP-DON-GIA-SAU-GIAM', [('server/utils/donApp.js', 'oi.quantity, oi.unit_price, oi.total_price, oi.notes,', 'oi.quantity, oi.unit_price, oi.gia_ct, oi.total_price, oi.notes,', 1),
     ('server/utils/donApp.js', '      don_gia: d.unit_price, thanh_tien: d.total_price, ghi_chu: d.notes,', '      don_gia: d.gia_ct ?? d.unit_price, thanh_tien: (d.gia_ct ?? d.unit_price) * d.quantity, ghi_chu: d.notes,', 1)], r'✗ M4 ', B),
   ('VS-CT-GHEP-APP-GIAM-BO-CT', [('server/utils/donApp.js', '    giam: coTien ? tinhGiam(o).tong : null,', '    giam: coTien ? tinhGiam(o).tong - tinhGiam(o).giamCt : null,', 1)], r'✗ M4 ', B),
+  # (d) KHOP-TIEN-2 danh sách trắng (cong_cu/khop/bang_noi.js): trường chương trình gỡ khỏi bảng → 'Trường chưa xếp' → K5 (KHOPTIEN1) đỏ
+  ('BV-CT-GHEP-BANG-NOI-BO-GIAM-CT', [('cong_cu/khop/bang_noi.js', "san_tra: cho('2c', 'đơn sàn'), giam_ct: CT_TIEN,", "san_tra: cho('2c', 'đơn sàn'),", 1)], r'✗ K5 ', 'thu_KHOPTIEN1.js'),
+  ('BV-CT-GHEP-BANG-NOI-BO-GIA-CT', [('cong_cu/khop/bang_noi.js', "      ['gia_ct', CT_TIEN], ['ct_phan', CHU]", "      ['ct_phan', CHU]", 1)], r'✗ K5 ', 'thu_KHOPTIEN1.js'),
   # — chat soát thay (soát lần cuối lỗi 4): sổ lượt qua sao lưu → khôi phục máy trống (thu_CT1b_khoiphuc.js)
   ('BV-CT-SAOLUU-BO-SO-LUOT', [('server/routes/backup.js', "  { name: 'pos_don_ct', label:", "  // { name: 'pos_don_ct', label:", 1)], r'✗ K2 ', 'thu_CT1b_khoiphuc.js'),
   ('BV-CT-TRONG-TAI-GIA-GOC', [(BB, "${so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price, 0)", "i.unit_price, 0)", 1)], r'✗ D7 ', B),   # vòng 2: ca chạy thật
