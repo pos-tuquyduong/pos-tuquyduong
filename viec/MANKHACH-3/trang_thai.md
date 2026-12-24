@@ -309,3 +309,13 @@ thường chỉ là vài lần đầu. Nếu sau này muốn A, mở một phi�
 
 Bạn chỉ cần trả lời: **"C5: B"** (giữ như hiện tại — máy làm tiếp soát vòng 2, soát bảo mật, cổng, báo cáo) hoặc **"C5: A"** (máy viết kế hoạch phần điểm rồi
 dừng chờ duyệt).
+
+## Phiên 4 — làm tiếp sau C5 = B (24.12.2026)
+- Bước 1: nhánh `viec/MANKHACH-3`, cây sạch; hook mở phiên đã kéo caf41bd2 → 3e3111ce; `git fetch origin viec/MANKHACH-3` → HEAD 3e3111ce = FETCH_HEAD 3e3111ce.
+  ```
+  3e3111ce Ghép main 5193260a8 vào viec/MANKHACH-3 (chat POS bàn 52)
+  725b9981 PHIEU: MANKHACH-3 — chủ quán trả lời câu hỏi (24.12)
+  caf41bd2 MANKHACH-3: báo cáo soát vòng 1 + xử lý, bằng chứng đỏ chạy lại (64 ca), câu hỏi C5 (điểm theo cách trả)
+  ```
+- C5 = B (phiếu 725b9981): giữ cách hiện điểm hiện tại, không đụng orders.js → nghiệm thu 15 có câu trả lời của chủ quán. Ghép main (KHUNG-GIO-2: cong.js,
+  kiem_tra_truoc_khi_giao.js, tu_chay/) không đụng file của việc này; dòng đăng ký `thu_MANKHACH3.js` trong kiem_tra_truoc_khi_giao.js còn nguyên.

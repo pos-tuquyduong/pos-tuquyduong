@@ -92,6 +92,15 @@ DOT_BIEN = [
   ('BV-VOUCHER-KHONG-KEM', [(CV, "        <DongDiem diem={cv.diem} />\n        <KhoiKem nd={nd} />\n", "        <DongDiem diem={cv.diem} />\n", 1)], r'✗ D5b ', B),
   ('VS-LOC-TOPPING-KHONG-BAN-RIENG', [(DS, " && (!p.la_topping || p.gia_ban_rieng > 0);", ";", 1)], r'✗ B6 ', B),
   ('VS-LOC-NHOM-AN-QUAY', [(DS, "Number(p.nhom_hien_quay ?? 1) === 1 && ", "", 1)], r'✗ B6 ', B),
+  # ── vòng soát 2 (mỗi đột biến đưa ĐÚNG lỗi / mã cũ trở lại) ──
+  ('VS-HANG-KHI-TAT', [(MK, "hang_khach: chao ? await hangKhach(S.phone) : null", "hang_khach: S.phone ? await hangKhach(S.phone) : null", 1)], r'✗ C2c ', B),
+  ('BV-NGOAI-LE-KHONG-DUNG-QUA', [(MK, "  if (!donKhongDungQua(than) && await coQuaConHan(", "  if (await coQuaConHan(", 1)], r'✗ C10b ', B),
+  ('VS-LUU-HAI-LOP', [(CD, "{!coDoi && (   /*", "{true && (   /*", 1)], r'✗ D13b ', B),
+  ('VS-TEN-QUAN-VIET-CUNG', [(CV, "{nd?.ten_quan && <span className=\"mk-dau-ten\">{nd.ten_quan}</span>}", "<span className=\"mk-dau-ten\">Tứ Quý Đường</span>", 1)], r'✗ D1c ', B),
+  ('BV-TEN-QUAN-MAY-CHU', [(MK, "    ten_quan: (cai.store_name || '').trim(),", "", 1)], r'✗ C24b ', B),
+  ('VS-CANH-BAO-GOI-Y-TAT', [(DS, "export const goiYKhongHien = (p, daTai) => !!daTai && !(p && monHienDuoc(p));", "export const goiYKhongHien = () => false;", 1)], r'✗ B8 ', B),
+  ('VS-CANH-BAO-GOI-Y-LUC-TAI', [(DS, "=> !!daTai && !(p && monHienDuoc(p));", "=> !(p && monHienDuoc(p));", 1)], r'✗ B8 ', B),
+  ('BV-CANH-BAO-GOI-Y-KHONG-GOI', [(CD, "{goiYKhongHien(theoMa.get(ma), mon.length > 0) && <span", "{false && <span", 1)], r'✗ D13c ', B),
   # ── bản mẫu ──
   ('VS-BM-GOI-Y-HET', [(BM, ".filter(s=>s&&s.ton!==0)", ".filter(s=>s)", 1)], r'\[HỎNG\] M1 ', BB),
   ('VS-BM-GOI-Y-4', [(BM, "MK.goiY.slice(0,MK_GOI_Y_TOI_DA)", "MK.goiY", 1)], r'\[HỎNG\] M7 ', BB),
