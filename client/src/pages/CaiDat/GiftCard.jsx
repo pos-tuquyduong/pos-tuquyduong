@@ -16,8 +16,10 @@ const so = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
 const nho = { color: 'var(--phu)', fontSize: 13 };
 
 export default function GiftCard() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const laChu = user?.role === 'owner';
+  const duocSua = hasPermission('qt_goi_nap');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_goi_nap (máy chủ cùng mã)
+  const tenPin = laChu ? 'PIN chủ quán' : 'PIN duyệt của bạn';   // quản lý được trao gõ PIN duyệt của mình (Q3)
   const [ds, setDs] = useState([]);
   const [luat, setLuat] = useState(null);   // { km_toi_da_thang, han_thang } đang sửa
   const [form, setForm] = useState(null);   // null = đóng; { id?, ...trường } = đang thêm / sửa
@@ -34,7 +36,7 @@ export default function GiftCard() {
   useEffect(() => { tai(); }, []);
   const doiAnh = (id, anh) => setDs((d) => d.map((g) => (g.id === id ? { ...g, anh } : g)));   // ANH-THE-1
 
-  const hoi = (tieuDe, ten, viec) => { setLoiLuu(''); setHoiPin({ tieuDe: `${tieuDe} — gõ PIN chủ quán`, ten, viec }); };
+  const hoi = (tieuDe, ten, viec) => { setLoiLuu(''); setHoiPin({ tieuDe: `${tieuDe} — gõ ${tenPin}`, ten, viec }); };
   const luuLuat = () => {
     const d = { km_toi_da_thang: so(luat.km_toi_da_thang), han_thang: so(luat.han_thang) };
     if (!Number.isInteger(d.km_toi_da_thang) || d.km_toi_da_thang < 0 || !Number.isInteger(d.han_thang) || d.han_thang < 1) {
@@ -59,7 +61,7 @@ export default function GiftCard() {
       <div className="card-title" style={{ marginBottom: '0.5rem' }}><Gift className="ic" size="1em" /> Gift card</div>
       <p style={{ ...nho, margin: '0 0 0.75rem' }}>
         Khách trả "Khách trả" → người nhận được "Vào tài khoản". Vào tài khoản lớn hơn Khách trả là <b>thẻ khuyến mãi</b>. Bán ở màn Bán hàng → nhóm "Gift card".
-        {laChu ? ' Bấm Lưu / Bật / Tắt thì máy hỏi PIN chủ quán.' : ' Chỉ chủ quán sửa.'}
+        {duocSua ? ` Bấm Lưu / Bật / Tắt thì máy hỏi ${tenPin}.` : ''}
       </p>
       <LoiO loi={taiLoi && `Chưa tải được gift card: ${taiLoi}`} />
 
@@ -67,12 +69,12 @@ export default function GiftCard() {
         <div style={{ padding: '0.75rem', border: '1px solid var(--vien)', borderRadius: 8, marginBottom: '1rem', display: 'grid', gap: 8, maxWidth: 420 }}>
           <b>Luật chung</b>
           <label>Tối đa thẻ khuyến mãi / khách / tháng <span style={nho}>(0 = không bán thẻ khuyến mãi)</span>
-            <input className="form-input" type="number" inputMode="numeric" min={0} disabled={!laChu} value={luat.km_toi_da_thang ?? ''}
+            <input className="form-input" type="number" inputMode="numeric" min={0} disabled={!duocSua} value={luat.km_toi_da_thang ?? ''}
               onChange={(e) => setLuat((l) => ({ ...l, km_toi_da_thang: e.target.value }))} /></label>
           <label>Hạn nhận mã (tháng)
-            <input className="form-input" type="number" inputMode="numeric" min={1} disabled={!laChu} value={luat.han_thang ?? ''}
+            <input className="form-input" type="number" inputMode="numeric" min={1} disabled={!duocSua} value={luat.han_thang ?? ''}
               onChange={(e) => setLuat((l) => ({ ...l, han_thang: e.target.value }))} /></label>
-          {laChu && <div><button className="btn btn-primary" onClick={luuLuat}><Save size={16} /> Lưu</button></div>}
+          {duocSua && <div><button className="btn btn-primary" onClick={luuLuat}><Save size={16} /> Lưu</button></div>}
         </div>
       )}
 
@@ -85,11 +87,11 @@ export default function GiftCard() {
             <b>{g.ten}</b>{g.vao_tk > g.khach_tra && <span className="badge badge-warning" style={{ marginLeft: 6 }}>Khuyến mãi</span>}{!g.is_active && ' · đang tắt'}
             <div style={nho}>Khách trả {vnd(g.khach_tra)} → vào tài khoản {vnd(g.vao_tk)} · thứ tự {g.thu_tu}</div>
           </div>
-          {laChu && <button className="btn btn-outline" onClick={() => setForm({ ...TRONG, ...g })}><Pencil size={14} /> Sửa</button>}
-          {laChu && <button className="btn btn-outline" onClick={() => batTat(g)}><Power size={14} /> {g.is_active ? 'Tắt' : 'Bật'}</button>}
+          {duocSua && <button className="btn btn-outline" onClick={() => setForm({ ...TRONG, ...g })}><Pencil size={14} /> Sửa</button>}
+          {duocSua && <button className="btn btn-outline" onClick={() => batTat(g)}><Power size={14} /> {g.is_active ? 'Tắt' : 'Bật'}</button>}
         </div>
       ))}
-      {laChu && !form && <button className="btn btn-primary" style={{ marginTop: '0.75rem' }} onClick={() => setForm({ ...TRONG })}><Plus size={16} /> Thêm mệnh giá</button>}
+      {duocSua && !form && <button className="btn btn-primary" style={{ marginTop: '0.75rem' }} onClick={() => setForm({ ...TRONG })}><Plus size={16} /> Thêm mệnh giá</button>}
       {form && (
         <div style={{ marginTop: '0.75rem', padding: '0.75rem', border: '1px solid var(--vien)', borderRadius: 8, display: 'grid', gap: 8, maxWidth: 420 }}>
           <label>Tên<input className="form-input" value={form.ten} maxLength={60} onChange={(e) => setForm({ ...form, ten: e.target.value })} placeholder="Gift card 100k" /></label>
@@ -106,7 +108,7 @@ export default function GiftCard() {
         </div>
       )}
       <LoiO loi={loiLuu} />
-      <HoiPin mo={!!hoiPin} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => { setLoiLuu(lyDoLoi(e)); baoLoiTu(hoiPin.ten, e); }} dong={() => setHoiPin(null)} />
+      <HoiPin mo={!!hoiPin} matKhau={!laChu} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => { setLoiLuu(lyDoLoi(e)); baoLoiTu(hoiPin.ten, e); }} dong={() => setHoiPin(null)} />
     </div>
   );
 }

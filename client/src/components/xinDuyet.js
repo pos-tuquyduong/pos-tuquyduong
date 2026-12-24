@@ -1,6 +1,6 @@
 // CAN-DUYET-2 — nút của các việc cần PIN (Điều chỉnh ví · Cấp / thu hồi Kim Cương · Huỷ gift card · Tặng điểm / voucher — TANG-TAY-1) hỏi máy chủ
-// "người này làm bằng cách nào": 'pin' (chủ quán) · 'mat_khau' (quản lý khi loại cài "Quản lý hoặc chủ quán", tặng: khi có ô quyền — mật khẩu
-// đăng nhập) · 'xin' (gửi chủ quán duyệt).
+// "người này làm bằng cách nào": 'pin' (chủ quán) · 'mat_khau' (nhãn cũ = quản lý tự xác nhận khi loại cài "Quản lý hoặc chủ quán", tặng: khi có ô
+// quyền — nay bằng PIN duyệt, QUYEN-THEM-1) · 'xin' (gửi chủ quán duyệt).
 // Máy chủ tính bằng CÙNG hàm với chỗ nó kiểm (server/viec/tinh.js cachLam) — màn chỉ hiển thị, máy chủ vẫn chặn.
 import { useState, useEffect } from 'react';
 import { api, viecApi } from '../utils/api';
@@ -34,12 +34,13 @@ export function useCachLam(loai) {
 export async function guiXin(loai, du) {
   const r = await viecApi.xin(loai, du);
   const moTa = r.yeu_cau?.mo_ta || r.yeu_cau?.ten_loai || '';
-  baoXong(r.moi ? `Đã gửi chủ quán duyệt: ${moTa}` : `Đã có yêu cầu đang chờ duyệt: ${moTa} — không gửi thêm`);
+  // QUYEN-THEM-1 luật 12: đã chọn người duyệt (du.nguoi_duyet — HopGuiDuyet) thì không nói "chủ quán"
+  baoXong(r.moi ? `Đã gửi ${du?.nguoi_duyet ? 'yêu cầu' : 'chủ quán'} duyệt: ${moTa}` : `Đã có yêu cầu đang chờ duyệt: ${moTa} — không gửi thêm`);
   return r;
 }
 
-/** Quản lý làm thẳng bằng mật khẩu đăng nhập (loại cài "Quản lý hoặc chủ quán") — qua ghiTien: bấm lại sau mất mạng không ghi hai lần.
- *  Trả kết quả máy chủ (`trung` = lệnh đã làm từ lần bấm trước) — nơi gọi báo theo luật CHONG-TRUNG-1 Câu 4. Lỗi ném cho ô mật khẩu (HoiPin matKhau). */
-export function lamBangMatKhau(loai, du, matKhau) {
-  return viecApi.lamThang(loai, { ...du, mat_khau: matKhau });
+/** Quản lý làm thẳng bằng PIN duyệt (loại cài "Quản lý hoặc chủ quán") — qua ghiTien: bấm lại sau mất mạng không ghi hai lần.
+ *  Trả kết quả máy chủ (`trung` = lệnh đã làm từ lần bấm trước) — nơi gọi báo theo luật CHONG-TRUNG-1 Câu 4. Lỗi ném cho ô PIN duyệt (HoiPin matKhau). */
+export function lamBangMatKhau(loai, du, pinDuyet) {
+  return viecApi.lamThang(loai, { ...du, pin_duyet: pinDuyet });
 }

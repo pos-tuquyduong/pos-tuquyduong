@@ -89,6 +89,11 @@ async function main() {
     id[ai] = Number((await db.run('INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, ?, ?, ?, 1)',
       [ten[ai], bcrypt.hashSync(MK[ai] || 'x', 4), `Tên ${ai}`, vaiTro])).lastInsertRowid);
   }
+  // QUYEN-THEM-1 luật 8 (chủ quán duyệt 23.12): quản lý duyệt bằng PIN DUYỆT 6 số của mình (trường pin_duyet), mật khẩu đăng nhập không còn nhận
+  const PD = { ql1: '135791', ql2: '246802' };
+  for (const ai of Object.keys(PD)) {
+    try { await db.run('UPDATE pos_users SET pin_duyet_bam = ? WHERE id = ?', [bcrypt.hashSync(PD[ai], 4), id[ai]]); } catch { /* kho chưa có cột (bản trước QUYEN-THEM-1) */ }
+  }
   const the = Object.fromEntries(Object.entries(id).map(([a, i]) => [a, jwt.sign({ userId: i }, KHOA_NV, { expiresIn: '3650d' })]));
   const goi = async (ai, method, url, body, kieu) => {
     imLang();
@@ -122,7 +127,7 @@ async function main() {
   const maGui = () => 'ht2-' + ngauNhien().slice(0, 16);
   const xin = (ai, b) => goi(ai, 'POST', '/hoan', { ly_do: 'Khách trả lại', ma_gui: maGui(), ...b });
   const lamThang = (b, pin = PIN) => xin('chu', { ...b, pin });
-  const xac = (ai) => (ai === 'chu' ? { pin: PIN } : { mat_khau: MK[ai] });
+  const xac = (ai) => (ai === 'chu' ? { pin: PIN } : { pin_duyet: PD[ai] });
   const duyet = (yId, ai, x = xac(ai)) => goi(ai, 'POST', `/viec/yeu-cau/${yId}/duyet`, x);
   const xem = (orderId, ai = 'nv') => goi(ai, 'GET', `/hoan/don/${orderId}`);
   const soHoan = (orderId) => q('SELECT * FROM pos_hoan_tien WHERE order_id = ? ORDER BY id', [orderId]);
@@ -156,7 +161,7 @@ async function main() {
       && !(g0.j.nguoi_duyet || []).some((n) => n.username === ten.nv), moTa(g0) + ' ' + JSON.stringify(g0.j).slice(0, 200));
     const { x, d: dy } = await xinDuyet(d.id, { so_tien: 30000, cach: 'tien_mat' });
     k('H1c nhân viên xin 30.000 tiền mặt chọn ql1 → 200, yêu cầu chờ', la(x, 200) && x.j.yeu_cau?.trang_thai === 'cho', moTa(x));
-    k('H1d ql1 duyệt bằng mật khẩu → 200', la(dy, 200), moTa(dy));
+    k('H1d ql1 duyệt bằng PIN duyệt → 200', la(dy, 200), moTa(dy));
     const s1 = await soHoan(d.id);
     k('H1e sổ hoàn: MỘT dòng 30.000 tiền mặt, người duyệt ql1 · đơn vẫn completed', s1.length === 1 && Number(s1[0].so_tien) === 30000 && s1[0].cach === 'tien_mat'
       && s1[0].nguoi === ten.ql1 && (await don(d.id)).status === 'completed', JSON.stringify(s1));
@@ -179,8 +184,8 @@ async function main() {
       await xin('nv', { order_id: e.id, so_tien: 1500.5, cach: 'tien_mat', nguoi_duyet: ten.ql1 })];
     k('H3d số tiền 0 / lẻ → 400 SO_TIEN_SAI', sai.every((r) => la(r, 400, 'SO_TIEN_SAI')), sai.map(moTa).join(' | '));
 
-    // ═══ H4 · H5 — người được chọn · PIN / mật khẩu ═══
-    muc('[H4 · H5] Chỉ người được chọn + chủ quán thấy / duyệt · sai PIN / mật khẩu không ghi gì');
+    // ═══ H4 · H5 — người được chọn · PIN chủ quán / PIN duyệt ═══
+    muc('[H4 · H5] Chỉ người được chọn + chủ quán thấy / duyệt · sai PIN chủ quán / PIN duyệt không ghi gì');
     const y = yId(v2);
     const hop2 = await goi('ql2', 'GET', '/viec/hop');
     const tt2 = await goi('ql2', 'GET', '/viec/tom-tat');
@@ -192,9 +197,9 @@ async function main() {
       && (hopChu.j.cho || []).some((t) => t.id === y && t.loai === 'hoan_tien' && /100\.000/.test(t.mo_ta || '')), JSON.stringify((hopChu.j.cho || []).map((t) => [t.id, t.loai, t.mo_ta])));
     const q2 = await duyet(y, 'ql2');
     k('H4c ql2 duyệt → 403 NGUOI_DUYET_KHAC', la(q2, 403, 'NGUOI_DUYET_KHAC'), moTa(q2));
-    const sai1 = await duyet(y, 'ql1', { mat_khau: 'sai-' + ngauNhien() });
+    const sai1 = await duyet(y, 'ql1', { pin_duyet: '000000' });
     const sai2 = await duyet(y, 'chu', { pin: '0000' });
-    k('H5 ql1 sai mật khẩu / chủ quán sai PIN → không 200, sổ hoàn trống', !!y && sai1.status >= 400 && sai2.status >= 400 && !la(sai1, 404) && !la(sai2, 404) && (await so('SELECT COUNT(*) FROM pos_hoan_tien WHERE order_id = ?', [e.id])) === 0, `${moTa(sai1)} | ${moTa(sai2)}`);
+    k('H5 ql1 sai PIN duyệt / chủ quán sai PIN → không 200, sổ hoàn trống', !!y && sai1.status >= 400 && sai2.status >= 400 && !la(sai1, 404) && !la(sai2, 404) && (await so('SELECT COUNT(*) FROM pos_hoan_tien WHERE order_id = ?', [e.id])) === 0, `${moTa(sai1)} | ${moTa(sai2)}`);
     const dc = await duyet(y, 'chu');
     k('H4d chủ quán duyệt yêu cầu đã chọn ql1 bằng PIN → 200, đơn refunded', la(dc, 200) && (await don(e.id)).status === 'refunded' && await tongHoan(e.id) === 100000, moTa(dc));
   });

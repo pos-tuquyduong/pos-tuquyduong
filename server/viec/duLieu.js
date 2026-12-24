@@ -48,6 +48,13 @@ async function nguoiDuyetChon(csdl, loai, nguoi) {
 }
 /** Người gửi chọn `chon` → đúng người trong nguoiDuyetChon | null (chọn sai / không được duyệt loại này). */
 const timNguoiDuyetChon = async (csdl, loai, nguoi, chon) => (await nguoiDuyetChon(csdl, loai, nguoi)).find((n) => n.username === chon) || null;
+/** QUYEN-THEM-1 luật 12 — người duyệt của một yêu cầu XIN (loại trong tinh.LOAI_CHON): `nguoiDuyet` phải nằm trong nguoiDuyetChon; không gửi (tab quầy cũ)
+ *  → người đầu danh sách (chủ quán). MỘT chỗ cho xinIn và xinViec. → { chon } | loi 400 NGUOI_DUYET_SAI. */
+async function chonNguoiDuyet(tx, loai, nguoi, nguoiDuyet) {
+  const ds = await nguoiDuyetChon(tx, loai, nguoi);
+  const chon = nguoiDuyet === undefined || nguoiDuyet === null ? ds[0] : ds.find((n) => n.username === nguoiDuyet);
+  return chon ? { chon } : loi(400, 'NGUOI_DUYET_SAI', 'Chọn người duyệt trong danh sách (không chọn chính mình)');
+}
 
 async function docCaiDat(csdl) {
   return tinh.gopCaiDat(await csdl.query('SELECT * FROM pos_viec_cai_dat'));
@@ -104,8 +111,10 @@ const choMan = (y, luc) => {
 /**
  * Xin in / in lại phiếu gift card. Thẻ phải chưa nhập · chưa huỷ · còn hạn (cùng luật ghiLanIn); thẻ mà người xin đang được TỰ in lần đầu → 409 TU_IN_DUOC.
  * Một thẻ một yêu cầu chờ: INSERT … ON CONFLICT DO NOTHING trên khoá ux_yeu_cau_cho, rồi đọc lại yêu cầu đang chờ (bấm lần hai / hai người cùng xin).
+ * QUYEN-THEM-1 luật 12: xin ĐÍCH DANH — `nguoiDuyet` phải nằm trong nguoiDuyetChon (sai → 400 NGUOI_DUYET_SAI); không gửi (tab quầy cũ) → người đầu danh sách
+ * (chủ quán). Thẻ chỉ người được chọn + chủ quán thấy / duyệt (CHON).
  */
-async function xinIn(tx, { theId, lyDoMa, lyDo, nguoi, luc }) {
+async function xinIn(tx, { theId, lyDoMa, lyDo, nguoi, luc, nguoiDuyet }) {
   const ld = tinh.kiemLyDo(lyDoMa, lyDo);
   if (ld.loi) return loi(400, 'YEU_CAU_KHONG_HOP_LE', ld.loi);
   const t = await G.docTheXin(tx, theId, nguoi, luc);
@@ -113,11 +122,13 @@ async function xinIn(tx, { theId, lyDoMa, lyDo, nguoi, luc }) {
   if (t.trang_thai !== 'chua_nhap') return loi(409, 'GIFT_KHONG_IN_DUOC', 'Chỉ in mã chưa nhập, chưa huỷ, còn hạn');
   if (Number(t.in_lan_dau) === 1) return loi(409, 'TU_IN_DUOC', 'Thẻ do bạn bán, chưa in lần nào — bấm "In phiếu" như cũ, không cần xin');
   if (await conLenhCho(tx, theId)) return loi(409, 'DANG_CHO_IN', 'Phiếu của thẻ này đã được duyệt và đang chờ máy in ở quầy — bật trạm in, không cần xin lại');
+  const nd = await chonNguoiDuyet(tx, 'in_gift', nguoi, nguoiDuyet);
+  if (nd.loi) return nd;
   await ghiHetHan(tx, luc);
   const phut = (await docCaiDat(tx)).in_gift.het_han_phut;
-  const r = await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, khach_sdt, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han)
-    VALUES ('in_gift', ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-  [theId, t.mua_sdt || null, t.ma.slice(-4), ld.ly_do_ma, ld.ly_do, nguoi, luc, tinh.congPhut(luc, phut)]);
+  const r = await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, khach_sdt, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han, nguoi_duyet_chon)
+    VALUES ('in_gift', ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+  [theId, t.mua_sdt || null, t.ma.slice(-4), ld.ly_do_ma, ld.ly_do, nguoi, luc, tinh.congPhut(luc, phut), nd.chon.username]);
   const y = await tx.queryOne(`SELECT ${COT} FROM pos_yeu_cau WHERE loai = 'in_gift' AND doi_tuong_id = ? AND trang_thai = 'cho'`, [luc, theId]);
   return { yeu_cau: choMan(y, luc), moi: r.changes === 1 };
 }
@@ -126,12 +137,12 @@ async function xinIn(tx, { theId, lyDoMa, lyDo, nguoi, luc }) {
  * CAN-DUYET-2 — kiểm dữ liệu một yêu cầu loại mới bằng CHÍNH hàm kiểm của route cũ (wallets.kiemChinhVi · membership.kiemHang · giftCard.kiemLyDoHuy)
  * + trạng thái lúc này. `q` = database hoặc tx. → { doiTuong?, sdt, maCuoi?, lyDoMa, lyDo, duLieu } | { loi }.
  */
-/** Phần kiểm THÂN không đọc CSDL của đường làm thẳng — chạy TRƯỚC mật khẩu (khuôn /adjust: thân sai không tốn lượt gõ). → loi | null.
+/** Phần kiểm THÂN không đọc CSDL của đường làm thẳng — chạy TRƯỚC PIN (khuôn /adjust: thân sai không tốn lượt gõ). → loi | null.
  *  Phần theo trạng thái (số dư, thẻ, hạng) vẫn kiểm trong xinViec (sau lần tra mã lượt bấm). Kim Cương không làm thẳng được (khoá "chu"). */
 function kiemThan(loai, b) {
   if (loai === 'chinh_vi') return V.kiemChinhVi(b).loi || null;
   if (loai === 'huy_gift') return G.kiemLyDoHuy(b).loi || null;
-  if (loai === 'tang_tay') return tinh.kiemTang(b).loi || null;   // TANG-TAY-1: lý do / số điểm / DẠNG mã mẫu sai báo trước PIN / mật khẩu (mẫu tắt: kiemViec)
+  if (loai === 'tang_tay') return tinh.kiemTang(b).loi || null;   // TANG-TAY-1: lý do / số điểm / DẠNG mã mẫu sai báo trước PIN (mẫu tắt: kiemViec)
   return null;
 }
 
@@ -198,21 +209,24 @@ async function lamViec(tx, y, nguoi, luc) {
 }
 
 /**
- * CAN-DUYET-2 — xin một việc loại mới (`tuLam` = quản lý khi loại cài "Quản lý hoặc chủ quán", mật khẩu đã kiểm ở route: ghi dòng 'duyet' ngay + làm
+ * CAN-DUYET-2 — xin một việc loại mới (`tuLam` = quản lý khi loại cài "Quản lý hoặc chủ quán", PIN duyệt đã kiểm ở route: ghi dòng 'duyet' ngay + làm
  * việc trong CÙNG giao dịch — khuôn ghiInThang). Người làm thẳng được thì 409 TU_LAM_DUOC (tinh.cachLam — MỘT vị từ với nút cũ và nhịp hỏi).
  * TANG-TAY-1: `tuLam` = cách đã xác nhận ở route ('mat_khau' | 'pin' — PIN chỉ loại có ô quyền) và phải BẰNG cachLamLoai.
  * Một đối tượng một yêu cầu chờ: INSERT … ON CONFLICT DO NOTHING trên ux_yeu_cau_cho (thẻ) / ux_yeu_cau_cho_sdt (khách) /
  * ux_yeu_cau_cho_tang (tặng tay — nang_cap 098), rồi đọc lại yêu cầu đang chờ.
+ * QUYEN-THEM-1 luật 12: XIN loại trong tinh.LOAI_CHON ghi ĐÚNG một người duyệt (`b.nguoi_duyet`, mặc định chủ quán — chonNguoiDuyet); loại khác như cũ (NULL).
  */
 async function xinViec(tx, { loai, b, nguoi, vaiTro, luc, tuLam }) {
   const cd = (await docCaiDat(tx))[loai];
   const cach = await cachLamLoai(tx, vaiTro, cd, loai);
-  if (tuLam && cach !== tuLam) return loi(403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — bấm "Gửi chủ quán duyệt"');
+  if (tuLam && cach !== tuLam) return loi(403, 'KHONG_CO_QUYEN', 'Bạn không làm thẳng được việc này — gửi yêu cầu duyệt');
   if (!tuLam && cach !== 'xin') {
-    return loi(409, 'TU_LAM_DUOC', cach === 'pin' ? 'Chủ quán làm thẳng bằng PIN — không cần xin' : 'Bạn làm thẳng được — gõ mật khẩu đăng nhập, không cần xin');
+    return loi(409, 'TU_LAM_DUOC', cach === 'pin' ? 'Chủ quán làm thẳng bằng PIN — không cần xin' : 'Bạn làm thẳng được — gõ PIN duyệt của bạn, không cần xin');
   }
   const k = await kiemViec(tx, loai, b, luc);
   if (k.loi) return k;
+  const nd = !tuLam && tinh.LOAI_CHON.includes(loai) ? await chonNguoiDuyet(tx, loai, nguoi, b?.nguoi_duyet) : null;
+  if (nd?.loi) return nd;
   await ghiHetHan(tx, luc);
   const [dk, dt] = k.doiTuong == null ? ['khach_sdt', k.sdt] : ['doi_tuong_id', k.doiTuong];
   if (tuLam && await tx.queryOne(`SELECT 1 AS c FROM pos_yeu_cau WHERE loai = ? AND ${dk} = ? AND trang_thai = 'cho'`, [loai, dt])) {
@@ -220,9 +234,9 @@ async function xinViec(tx, { loai, b, nguoi, vaiTro, luc, tuLam }) {
   }
   const doiTuong = k.doiTuong ?? Number((await tx.queryOne('SELECT COALESCE(MAX(id), 0) + 1 AS n FROM pos_yeu_cau')).n);   // trong giao dịch ghi → duy nhất
   const r = await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, khach_sdt, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han, du_lieu, trang_thai,
-    nguoi_xu_ly, xu_ly_luc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+    nguoi_xu_ly, xu_ly_luc, nguoi_duyet_chon) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
   [loai, doiTuong, k.sdt, k.maCuoi || null, k.lyDoMa, k.lyDo, nguoi, luc, tinh.congPhut(luc, cd.het_han_phut), k.duLieu ? JSON.stringify(k.duLieu) : null,
-    tuLam ? 'duyet' : 'cho', tuLam ? nguoi : null, tuLam ? luc : null]);
+    tuLam ? 'duyet' : 'cho', tuLam ? nguoi : null, tuLam ? luc : null, nd ? nd.chon.username : null]);
   if (tuLam) {
     const id = Number(r.lastInsertRowid);
     const l = await lamViec(tx, await docYeuCau(tx, id, luc), nguoi, luc);
@@ -235,7 +249,7 @@ async function xinViec(tx, { loai, b, nguoi, vaiTro, luc, tuLam }) {
 /**
  * Kiểm một yêu cầu trước khi duyệt / từ chối (đọc NGOÀI giao dịch để khỏi tốn lượt PIN, và lại TRONG giao dịch): không có → 404; đã xử lý → 409 DA_XU_LY
  * (kèm ai, lúc nào); quá hạn → 409 YEU_CAU_HET_HAN; chính người xin → 403 TU_DUYET; vai trò không được duyệt loại này theo cài đặt → 403;
- * loại huỷ đơn mà người duyệt không có quyền "Huỷ đơn" → 403 PERMISSION_DENIED (coQuyenLoai — trước PIN / mật khẩu; chặn cả Từ chối, như nút ẩn).
+ * loại huỷ đơn mà người duyệt không có quyền "Huỷ đơn" → 403 PERMISSION_DENIED (coQuyenLoai — trước PIN; chặn cả Từ chối, như nút ẩn).
  */
 async function kiemDuyet(csdl, { id, nguoi, vaiTro, luc }) {
   const y = await docYeuCau(csdl, id, luc);
@@ -265,13 +279,13 @@ async function kiemDuyet(csdl, { id, nguoi, vaiTro, luc }) {
 const QUYEN_LOAI = { [HUY]: ['cancel_order', 'Huỷ đơn'], [HOAN]: ['approve_refund', 'Duyệt hoàn tiền'] };
 const coQuyenLoai = (csdl, vaiTro, loai) => (QUYEN_LOAI[loai] ? coQuyen(csdl, vaiTro, QUYEN_LOAI[loai][0]) : true);
 /** TANG-TAY-1 — cách làm của vai trò với loại (tinh.cachLam): loại có `quyen` (tang_tay) theo ô "Ai được làm gì" — CÙNG coQuyen của checkPermission;
- *  loại khác theo Cài đặt việc như cũ. MỘT vị từ cho cổng route (trước mật khẩu), xinViec (trong giao dịch) và nút ở màn (tomTat.cach_lam). `cd` = cài đặt của loại. */
+ *  loại khác theo Cài đặt việc như cũ. MỘT vị từ cho cổng route (trước PIN), xinViec (trong giao dịch) và nút ở màn (tomTat.cach_lam). `cd` = cài đặt của loại. */
 async function cachLamLoai(csdl, vaiTro, cd, loai) {
   const quyen = tinh.LOAI[loai]?.quyen;   // vai trò nào làm thẳng được (chủ quán 'pin', CHỈ quản lý 'mat_khau' — Q2) là luật của tinh.cachLam, không lặp ở đây
   return tinh.cachLam(vaiTro, cd, quyen ? await coQuyen(csdl, vaiTro, quyen) : undefined);
 }
 
-/** Người xem duyệt được loại: Cài đặt việc + quyền riêng — một vị từ cho thẻ (duoc_duyet), chuông (tóm tắt) và kiểm trước PIN / mật khẩu. */
+/** Người xem duyệt được loại: Cài đặt việc + quyền riêng — một vị từ cho thẻ (duoc_duyet), chuông (tóm tắt) và kiểm trước PIN. */
 async function duocDuyetLoai(csdl, vaiTro, cd, loai) {
   return tinh.duocDuyet(vaiTro, cd[loai]) && coQuyenLoai(csdl, vaiTro, loai);
 }

@@ -8,7 +8,7 @@ const express = require('express');
 const { query, queryOne, run } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
-const { kiemPinChuQuan } = require('../utils/pinChuQuan');
+const { chiChuHoac, xacNhanPin } = require('../utils/quyenThem');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_goi_nap (PIN duyệt của mình)
 const { loiGhi } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi khác → 500 không lộ lời máy
 const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh gói — luật MỘT chỗ
 
@@ -19,13 +19,12 @@ const nkGoi = (id) => ({ cua: 'goi_nap', man: 'Gói nạp tiền', chup: (tx, kq
   : nk.chupDong(tx, `SELECT id AS _id, ten AS _ten, ten, khach_tra, vao_tk, is_active, thu_tu FROM pos_goi_nap WHERE id = ?`, [Number(id ?? kq.lastInsertRowid)])) });
 const loi = (res, error) => res.status(400).json({ error, code: 'GOI_NAP_KHONG_HOP_LE' });
 const soNguyen = (x) => typeof x === 'number' && Number.isInteger(x);
-const chiChuQuan = (req, res, next) => (req.user.role === 'owner' ? next()
-  : res.status(403).json({ error: 'Chỉ chủ quán tạo / sửa / bật / tắt gói nạp', code: 'CHI_CHU_QUAN' }));
-/** PIN chủ quán — gọi SAU khi kiểm dữ liệu (gõ sai số tiền không tốn lượt PIN). Sai → gửi lỗi, trả false. */
+const chiChuQuan = chiChuHoac('qt_goi_nap', 'Chỉ chủ quán tạo / sửa / bật / tắt gói nạp');
+/** PIN chủ quán (quản lý được trao: PIN duyệt) — gọi SAU khi kiểm dữ liệu (gõ sai số tiền không tốn lượt PIN). Sai → gửi lỗi, trả false. */
 async function quaPin(req, res) {
-  const pin = await kiemPinChuQuan(req.body?.pin);
-  if (!pin.loi) return true;
-  res.status(pin.loi[0]).json({ error: pin.loi[2], code: pin.loi[1] });
+  const sai = await xacNhanPin(req.user, req.body?.pin);
+  if (!sai) return true;
+  res.status(sai[0]).json({ error: sai[2], code: sai[1] });
   return false;
 }
 

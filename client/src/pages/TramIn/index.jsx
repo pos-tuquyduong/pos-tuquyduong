@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { api, ordersApi, inTramApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import NutLui from '../../components/NutLui';   // DT-LUI-1
+import HoiPin from '../../components/HoiPin';   // QUYEN-THEM-1 luật 8: quản lý chưa có PIN duyệt → đặt ngay
 import { getLogo } from '../../utils/logoCache';
 import InvoicePrint from '../../components/InvoicePrint';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
@@ -30,8 +31,8 @@ const o = { border: '1px solid #e2e8f0', borderRadius: 10, padding: 12, marginBo
 const nut = (mau = '#3b82f6') => ({ border: 'none', borderRadius: 8, padding: '8px 14px', fontWeight: 700, cursor: 'pointer', background: mau, color: '#fff' });
 
 export default function TramIn() {
-  const { user } = useAuth();
-  const chuQuan = user?.role === 'owner';
+  const { user, hasPermission } = useAuth();
+  const chuQuan = hasPermission('qt_may_in');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao "Cài đặt máy in, trạm in" (máy chủ in.js cùng mã)
   const [ds, setDs] = useState([]);
   const [tt, setTt] = useState(null);
   const [ban, setBan] = useState(false);
@@ -165,7 +166,7 @@ export default function TramIn() {
       {xong.length > 0 && <div style={o}><b>Đã xong gần đây</b><DaXong xong={xong} dong={dong} /></div>}
       {tt?.bat && !ds.length && <div style={o}>Chưa có lệnh in nào.</div>}
 
-      {chuQuan && <CaiTram tai={tai} />}
+      {chuQuan && <CaiTram tai={tai} tenPin={user?.role === 'owner' ? 'PIN chủ quán' : 'PIN duyệt của bạn'} />}
 
       {inMay && !hoiXong && (
         <InvoicePrint order={inMay.order} settings={inMay.settings} epTrinhDuyet inLai={inMay.inLai} chiLoai={inMay.loai} chiLy={inMay.ly}
@@ -189,7 +190,7 @@ export default function TramIn() {
 }
 
 /** Phần của chủ quán: khoá trạm (hiện đúng một lần), chế độ máy, địa chỉ máy in, bộ cài. */
-function CaiTram({ tai }) {
+function CaiTram({ tai, tenPin = 'PIN chủ quán' }) {   // tenPin: quản lý được trao gõ PIN duyệt của mình (QUYEN-THEM-1 Q3)
   const [t, setT] = useState(null);
   const [pin, setPin] = useState('');
   const [khoaMoi, setKhoaMoi] = useState('');
@@ -198,6 +199,7 @@ function CaiTram({ tai }) {
   const [goc, setGoc] = useState({});   // IP lúc tải — ô nào chủ quán không sửa thì khi Lưu lấy IP mới nhất (trạm có thể vừa tự đổi, TRAM-MAC-1)
   const [khoTem, setKhoTem] = useState(null);   // chỉ xem: khổ tem sửa ở Cài đặt hoá đơn (một dữ liệu một chỗ sửa)
   const [ban, setBan] = useState(false);
+  const [canDat, setCanDat] = useState(false);   // máy chủ trả CAN_DAT_PIN_DUYET → mở hộp đặt PIN duyệt lần đầu
 
   const doc = useCallback(async () => {
     try {
@@ -214,7 +216,7 @@ function CaiTram({ tai }) {
   const lam = async (viec, xong) => {
     if (ban) return;
     setBan(true);
-    try { await viec(); if (xong) baoXong(xong); } catch (e) { baoLoi('Chưa làm được', lyDoLoi(e)); }
+    try { await viec(); if (xong) baoXong(xong); } catch (e) { if (e?.code === 'CAN_DAT_PIN_DUYET') setCanDat(true); else baoLoi('Chưa làm được', lyDoLoi(e)); }
     setBan(false);
     doc();
     tai();
@@ -247,7 +249,7 @@ function CaiTram({ tai }) {
 
       <div style={{ marginTop: 14, borderTop: '1px solid #e2e8f0', paddingTop: 10 }}>
         <div>{t.co_khoa ? `Trạm đã có khoá (tạo ${String(t.tao_luc || '').slice(0, 16).replace('T', ' ')} bởi ${t.tao_boi || '?'})` : 'Chưa có khoá trạm — trạm in chưa bật.'}</div>
-        <input type="password" inputMode="numeric" autoComplete="off" aria-label="PIN chủ quán" placeholder="PIN chủ quán" value={pin}
+        <input type="password" inputMode="numeric" autoComplete="off" aria-label={tenPin} placeholder={tenPin} value={pin}
           onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} style={{ padding: 6, width: 140, marginTop: 6 }} />{' '}
         <button style={nut('#15803d')} disabled={ban || !pin} onClick={() => lam(async () => {
           const r = await inTramApi.taoKhoa(pin);
@@ -259,6 +261,9 @@ function CaiTram({ tai }) {
           setPin('');
           setKhoaMoi('');
         }, 'Đã thu hồi khoá — trạm ngừng in, quầy in qua trình duyệt')}>Thu hồi khoá</button>}
+        <HoiPin mo={canDat} matKhau datNgay tieuDe="Đặt PIN duyệt" ten="đặt PIN duyệt" dong={() => setCanDat(false)}
+          chay={async (p) => { setPin(p); baoXong('Đã đặt PIN duyệt — bấm lại nút vừa bấm'); }}
+          loiKhac={(e) => baoLoi('Chưa đặt được PIN duyệt', lyDoLoi(e))} />
         {khoaMoi && (
           <div style={{ marginTop: 8, padding: 8, background: '#fef9c3', borderRadius: 8 }}>
             Khoá trạm (chỉ hiện MỘT lần — dán vào máy tính trạm khi bộ cài hỏi):

@@ -84,8 +84,9 @@ async function dungHop(tep = path.join(CLIENT, 'components', 'HopHuyDon.jsx'), t
     const ve = () => { H.s = khe; H.i = 0; H.fx = []; const c = (comp || mo.exports.default)(props); for (const fn of H.fx.splice(0)) fn(); return c; };
     ve(); await doi(); await doi();
     const xem = () => { const c = ve(); return { cay: c, chu: chu(c), nut: duyet(c, (e) => e.type === 'button'), o: duyet(c, (e) => e.type === 'input'),
-      pin: duyet(c, (e) => typeof e.type === 'function' && /^HoiPin/.test(e.type.name))[0] || null,
-      mk: duyet(c, (e) => typeof e.type === 'function' && /^HoiMatKhau/.test(e.type.name))[0] || null }; };
+      pin: duyet(c, (e) => typeof e.type === 'function' && /^HoiPin/.test(e.type.name) && !e.props.matKhau)[0] || null,
+      // QUYEN-THEM-1: ô PIN duyệt của quản lý = HoiPin chế độ matKhau ĐANG MỞ (bản trước: hộp HoiMatKhau riêng)
+      mk: duyet(c, (e) => typeof e.type === 'function' && (/^HoiMatKhau/.test(e.type.name) || (/^HoiPin/.test(e.type.name) && e.props.matKhau && e.props.mo)))[0] || null }; };
     const bam = async (re) => { const n = xem().nut.find((e) => re.test(chu(e.props.children))); if (!n || n.props.disabled) return false; await n.props.onClick(); await doi(); await doi(); return true; };
     const go = async (v) => { const o = xem().o[0]; if (!o) return false; o.props.onChange({ target: { value: v } }); await doi(); return true; };
     return { xem, bam, go };
@@ -527,7 +528,7 @@ async function main() {
       k('B10 báo xong đọc hoan.chuyen_khoan: "75.000" + "chuyển khoản"; xong() chạy', xong === 1 && T.bao.some(([l, m]) => l === 'xong' && /75\.000/.test(m) && /chuyển khoản/i.test(m)),
         J(T.bao));
     }
-    // ═══ E10 · B6 hộp Huỷ đơn: Gửi chủ quán duyệt · Đã gửi, chờ duyệt · quản lý xác nhận bằng mật khẩu ═══
+    // ═══ E10 · B6 hộp Huỷ đơn: Gửi chủ quán duyệt · Đã gửi, chờ duyệt · quản lý xác nhận bằng PIN duyệt (QUYEN-THEM-1 luật 8) ═══
     const xinGoi = () => T.goi.filter((g) => g[0] === 'xin');
     const nutGui = (x) => x.nut.find((n) => /^"?Gửi chủ quán duyệt"?$/.test(J(n.props.children)));
     moi(); T.loiXin = []; T.kqXin = { yeu_cau: { id: 41, con_phut: 29 }, moi: true };
@@ -588,10 +589,10 @@ async function main() {
       const x = h.xem();
       const hoiMk = x.mk;
       T.kqHuy = { success: true, hoan: { tai_khoan: 0, tien_mat: 75000 } };
-      if (hoiMk) { await hoiMk.props.chay('mk-quan-ly'); await new Promise((r) => setImmediate(r)); }
+      if (hoiMk) { await hoiMk.props.chay('135791'); await new Promise((r) => setImmediate(r)); }
       const than = huyGoi()[0]?.[2] || {};
-      k('E10e quản lý tự huỷ được (xac_nhan = mat_khau): bấm → ô MẬT KHẨU (không ô PIN) → gửi { hoan_ngoai_may, mat_khau } không pin; xong() chạy', !!hoiMk && !x.pin?.props?.mo
-        && than.mat_khau === 'mk-quan-ly' && !('pin' in than) && than.hoan_ngoai_may === 'tien_mat' && xong === 1 && xinGoi().length === 0, J({ than, mk: !!hoiMk }));
+      k('E10e quản lý tự huỷ được (xac_nhan = mat_khau): bấm → ô PIN DUYỆT của quản lý (không ô PIN chủ quán) → gửi { hoan_ngoai_may, pin_duyet } không pin, không mat_khau; xong() chạy', !!hoiMk && !x.pin?.props?.mo
+        && than.pin_duyet === '135791' && !('mat_khau' in than) && !('pin' in than) && than.hoan_ngoai_may === 'tien_mat' && xong === 1 && xinGoi().length === 0, J({ than, mk: !!hoiMk }));
     }
     moi();
     {
@@ -632,14 +633,28 @@ async function main() {
       if (hoi) {
         try {   // bản cũ ném ở đây (tiêu đề đọc ten_loai) — ghi thành ca đỏ, không để bài sập trước mục E máy chủ (K3)
           const o = await lam2(hoi.props, hoi.type);
-          await o.go('4826');
-          const form = tim(o.xem().cay, (e) => e.type === 'form')[0];
-          await form?.props.onSubmit({ preventDefault() {} });
+          // QUYEN-THEM-1: HoiXacNhan dùng CHUNG hộp HoiPin (chủ quán: matKhau = false → ô PIN chủ quán) — gõ = gọi chay của HoiPin
+          const hp = tim(o.xem().cay, (e) => typeof e.type === 'function' && /^HoiPin/.test(e.type.name))[0] || (/^HoiPin/.test(o.xem().cay?.type?.name || '') ? o.xem().cay : null);
+          if (hp && !hp.props.matKhau) await hp.props.chay('4826');
+          else if (!hp) {
+            await o.go('4826');
+            const form = tim(o.xem().cay, (e) => e.type === 'form')[0];
+            await form?.props.onSubmit({ preventDefault() {} });
+          }
           await new Promise((r) => setImmediate(r));
         } catch (e) { nem = e.message; }
       }
       k('E9g bấm Duyệt (chủ quán) → ô PIN → gửi duyet(5, { pin }) → báo "Đã huỷ đơn ORD-77 — ghi hoàn 75.000đ chuyển khoản"', !!hoi && J(T2.goi.find((g) => g[0] === 'duyet')) === '["duyet",5,{"pin":"4826"}]'
         && T2.bao.some(([l, m]) => l === 'xong' && /^Đã huỷ đơn ORD-77 — ghi hoàn 75\.000đ chuyển khoản/.test(m)), `${J(T2.goi)} ${J(T2.bao)} ${nem}`);
+      // E9g2 (QUYEN-THEM-1 luật 8): quản lý bấm Duyệt → CÙNG hộp HoiPin chế độ PIN duyệt → gửi duyet(5, { pin_duyet }) — không mat_khau, không pin
+      if (hoi) {
+        const truoc = T2.goi.length;
+        const oQl = await lam2({ ...hoi.props, laChu: false }, hoi.type);
+        const hpQl = tim(oQl.xem().cay, (e) => typeof e.type === 'function' && /^HoiPin/.test(e.type.name))[0] || null;
+        if (hpQl?.props.matKhau) { await hpQl.props.chay('135791'); await new Promise((r) => setImmediate(r)); }
+        k('E9g2 quản lý bấm Duyệt → hộp HoiPin chế độ PIN duyệt → gửi duyet(5, { pin_duyet })', !!hpQl?.props.matKhau && J(T2.goi.slice(truoc).find((g) => g[0] === 'duyet')) === '["duyet",5,{"pin_duyet":"135791"}]',
+          J(T2.goi.slice(truoc)));
+      } else k('E9g2 quản lý bấm Duyệt → hộp HoiPin chế độ PIN duyệt → gửi duyet(5, { pin_duyet })', false, 'không thấy HoiXacNhan');
       // E9f2 (HOAN-TIEN-2b, K4 cùng hộp): thẻ chờ loại hoan_tien — số TK khách máy chủ gửi hiện ở thẻ, lý do MỘT lần (thẻ huỷ ở trên không đổi — E9f)
       T2.hop = { cho: [{ id: 9, loai: 'hoan_tien', ma_cuoi: 'ORD-9', mo_ta: 'Hoàn 25.000đ chuyển khoản · đơn ORD-9', nguoi_xin: 'nv1', xin_luc: '2026-12-18T09:00:00',
         cho_phut: 2, ly_do: 'Khách trả ly', duoc_duyet: true, du_lieu: { so_tien: 25000, cach: 'chuyen_khoan', tai_khoan: '0123456789 · VCB', ma_don: 'ORD-9' } }],
@@ -774,6 +789,9 @@ async function main() {
     const quyenNV = (bat) => db.run("UPDATE pos_permissions SET allowed = ? WHERE role = 'staff' AND permission = 'cancel_order'", [bat ? 1 : 0]);
     const MK = 'mk-ql-dung-1';
     await db.run('UPDATE pos_users SET password = ? WHERE id = ?', [await bcrypt.hash(MK, 4), nguoi.manager.id]);
+    // QUYEN-THEM-1 luật 8 (chủ quán duyệt 23.12): quản lý xác nhận bằng PIN DUYỆT 6 số (trường pin_duyet) — mật khẩu đăng nhập không còn nhận
+    const PDQ = '135791';
+    try { await db.run('UPDATE pos_users SET pin_duyet_bam = ? WHERE id = ?', [await bcrypt.hash(PDQ, 4), nguoi.manager.id]); } catch { /* kho chưa có cột (bản trước QUYEN-THEM-1) */ }
 
     // E7a quyền: người có quyền Huỷ đơn mới gửi (chủ quán chốt câu 1); đường xin in gift card cũ KHÔNG bị cổng này chặn (K5)
     await quyenNV(false);
@@ -803,7 +821,7 @@ async function main() {
     const ttQ = await goi('GET', '/viec/tom-tat', null, tk.manager);
     k('E9b tóm tắt: chủ quán có id + cho_loai = huy_hoan_ngoai_may + tiếng duyet_huy; quản lý (Chỉ chủ quán) KHÔNG có id', (ttC.cho_ids || []).includes(Number(y1?.id))
       && ttC.cho_loai?.[y1?.id] === HUY && ttC.am?.[HUY] === 'duyet_huy' && !(ttQ.cho_ids || []).includes(Number(y1?.id)), J({ c: ttC.cho_loai, am: ttC.am?.[HUY], q: ttQ.cho_ids }));
-    const q5 = await duyetYC(y1?.id, { mat_khau: MK }, tk.manager);
+    const q5 = await duyetYC(y1?.id, { pin_duyet: PDQ }, tk.manager);
     k('E5a quản lý duyệt khi Cài đặt "Chỉ chủ quán" → 403 CAN_CHU_QUAN; đơn completed, yêu cầu còn chờ', q5.status === 403 && q5.code === 'CAN_CHU_QUAN'
       && (await don(o1.id)).status === 'completed' && (await yc(o1.id))[0]?.trang_thai === 'cho', moTa(q5));
     const pinSai = await duyetYC(y1?.id, { pin: '0000' });
@@ -927,7 +945,7 @@ async function main() {
       k('E7e xin lúc đơn đang pha mà chưa chọn đồ đã pha → 400 CHON_DO_DA_PHA KÈM cach_huy (hoan_ngoai_may, chọn đồ, không tự huỷ) — hộp hiện hai nút đồ đã pha',
         ca[8][1].cach_huy?.cach === 'hoan_ngoai_may' && ca[8][1].cach_huy?.chon_do === true && ca[8][1].cach_huy?.duoc === false, J(ca[8][1].cach_huy));
       const o6e = await donGiao('moi');
-      const r6e = await huy(o6e.id, { ...LY, hoan_ngoai_may: 'tien_mat', mat_khau: MK }, tk.manager);
+      const r6e = await huy(o6e.id, { ...LY, hoan_ngoai_may: 'tien_mat', pin_duyet: PDQ }, tk.manager);
       k('E6e quản lý bấm "Huỷ — đã hoàn ngoài máy" khi Cài đặt "Chỉ chủ quán" → 403 PERMISSION_DENIED KÈM cach_huy (duoc = false → hộp sang "Gửi chủ quán duyệt"); đơn completed',
         r6e.status === 403 && r6e.code === 'PERMISSION_DENIED' && r6e.cach_huy?.cach === 'hoan_ngoai_may' && r6e.cach_huy?.duoc === false
         && (await don(o6e.id)).status === 'completed', `${moTa(r6e)} ${J(r6e.cach_huy)}`);
@@ -969,22 +987,22 @@ async function main() {
     const ctQ = await goi('GET', `/orders/${o5.id}`, null, tk.manager);
     k('E6a chi tiết đơn (quản lý, Cài đặt ql): cach_huy duoc = true, xac_nhan = mat_khau', ctQ.giao?.cach_huy?.duoc === true && ctQ.giao.cach_huy.xac_nhan === 'mat_khau',
       J(ctQ.giao?.cach_huy));
-    const mkSai = await huy(o5.id, { ...LY, hoan_ngoai_may: 'tien_mat', mat_khau: 'sai-roi' }, tk.manager);
-    k('E6c quản lý (Cài đặt ql) + mật khẩu SAI → 400 MAT_KHAU_SAI; đơn completed, sổ 0', mkSai.status === 400 && mkSai.code === 'MAT_KHAU_SAI'
+    const mkSai = await huy(o5.id, { ...LY, hoan_ngoai_may: 'tien_mat', pin_duyet: '000000' }, tk.manager);
+    k('E6c quản lý (Cài đặt ql) + PIN duyệt SAI → 400 PIN_DUYET_SAI; đơn completed, sổ 0', mkSai.status === 400 && mkSai.code === 'PIN_DUYET_SAI'
       && (await don(o5.id)).status === 'completed' && (await so_(o5.id)).length === 0, moTa(mkSai));
-    const mkDung = await huy(o5.id, { ...LY, hoan_ngoai_may: 'chuyen_khoan', mat_khau: MK, pin: '0000' }, tk.manager);
+    const mkDung = await huy(o5.id, { ...LY, hoan_ngoai_may: 'chuyen_khoan', pin_duyet: PDQ, pin: '0000' }, tk.manager);
     const s5 = await so_(o5.id);
-    k('E6d quản lý (Cài đặt ql) + mật khẩu ĐÚNG → 200, sổ 1 dòng 75.000 chuyển khoản, người = quản lý', mkDung.status === 200 && s5.length === 1 && s5[0].cach === 'chuyen_khoan'
+    k('E6d quản lý (Cài đặt ql) + PIN duyệt ĐÚNG → 200, sổ 1 dòng 75.000 chuyển khoản, người = quản lý', mkDung.status === 200 && s5.length === 1 && s5[0].cach === 'chuyen_khoan'
       && Number(s5[0].so_tien) === 75000 && s5[0].nguoi === 'hl2_manager', `${moTa(mkDung)} ${J(s5)}`);
     const o5b = await donGiao('moi');
     await xin(o5b, { hoan_ngoai_may: 'chuyen_khoan' });
     const y5b = (await yc(o5b.id))[0];
     const ttQ2 = await goi('GET', '/viec/tom-tat', null, tk.manager);
-    const mk5 = await duyetYC(y5b?.id, { mat_khau: 'sai-roi' }, tk.manager);
+    const mk5 = await duyetYC(y5b?.id, { pin_duyet: '000000' }, tk.manager);
     const sauSai = (await don(o5b.id)).status;
-    const d5b = await duyetYC(y5b?.id, { mat_khau: MK }, tk.manager);
-    k('E5b Cài đặt ql: quản lý thấy id trong tóm tắt; mật khẩu sai → 400 MAT_KHAU_SAI (đơn giữ); đúng → 200, đơn cancelled bởi quản lý, sổ 1 dòng',
-      (ttQ2.cho_ids || []).includes(Number(y5b?.id)) && mk5.status === 400 && mk5.code === 'MAT_KHAU_SAI' && sauSai === 'completed' && d5b.status === 200
+    const d5b = await duyetYC(y5b?.id, { pin_duyet: PDQ }, tk.manager);
+    k('E5b Cài đặt ql: quản lý thấy id trong tóm tắt; PIN duyệt sai → 400 PIN_DUYET_SAI (đơn giữ); đúng → 200, đơn cancelled bởi quản lý, sổ 1 dòng',
+      (ttQ2.cho_ids || []).includes(Number(y5b?.id)) && mk5.status === 400 && mk5.code === 'PIN_DUYET_SAI' && sauSai === 'completed' && d5b.status === 200
       && (await don(o5b.id)).status === 'cancelled' && (await don(o5b.id)).cancelled_by === 'hl2_manager' && (await so_(o5b.id)).length === 1
       && (await so_(o5b.id))[0]?.cach === 'chuyen_khoan' && d5b.hoan?.chuyen_khoan === 75000, `${moTa(mk5)} ${moTa(d5b)} ${J(await so_(o5b.id))}`);
     const ttChu = await goi('GET', '/viec/tom-tat', null, tk.owner);
@@ -1002,8 +1020,8 @@ async function main() {
     await db.run("UPDATE pos_permissions SET allowed = 0 WHERE role = 'manager' AND permission = 'cancel_order'");
     const tt5e = await goi('GET', '/viec/tom-tat', null, tk.manager);
     const hop5e = ((await goi('GET', '/viec/hop', null, tk.manager)).cho || []).find((y) => y.id === Number(y5e?.id));
-    const q5e = await duyetYC(y5e?.id, { mat_khau: 'sai-roi' }, tk.manager);
-    const q5eDung = await duyetYC(y5e?.id, { mat_khau: MK }, tk.manager);
+    const q5e = await duyetYC(y5e?.id, { pin_duyet: '000000' }, tk.manager);
+    const q5eDung = await duyetYC(y5e?.id, { pin_duyet: PDQ }, tk.manager);
     // E5f cổng quyền đi THEO hàm huỷ chung (lớp đáy — nơi gọi mới không qua middleware / kiemDuyet vẫn bị chặn)
     const tx5f = await db.beginTransaction();
     const fHuy = require(path.join(MAY_CHU, 'routes', 'orders.js')).huyDonTrongGiaoDich || (async () => ({ nem: 'chưa có huyDonTrongGiaoDich' }));   // gốc: ca đỏ, bài chạy tiếp
@@ -1014,7 +1032,7 @@ async function main() {
       kq5f.loi?.status === 403 && kq5f.loi?.body?.code === 'PERMISSION_DENIED' && kq5f.loi?.body?.required_permission === 'cancel_order'
       && (await don(o5e.id)).status === 'completed', J(kq5f.loi || kq5f));
     await db.run("UPDATE pos_permissions SET allowed = 1 WHERE role = 'manager' AND permission = 'cancel_order'");
-    k('E5e quản lý (Cài đặt ql) KHÔNG có quyền Huỷ đơn: tóm tắt KHÔNG có id (không kêu), thẻ duoc_duyet = false; Duyệt (mật khẩu sai hay đúng) → 403 PERMISSION_DENIED TRƯỚC mật khẩu; đơn completed, sổ 0, yêu cầu còn chờ',
+    k('E5e quản lý (Cài đặt ql) KHÔNG có quyền Huỷ đơn: tóm tắt KHÔNG có id (không kêu), thẻ duoc_duyet = false; Duyệt (PIN duyệt sai hay đúng) → 403 PERMISSION_DENIED TRƯỚC PIN; đơn completed, sổ 0, yêu cầu còn chờ',
       !(tt5e.cho_ids || []).includes(Number(y5e?.id)) && hop5e?.duoc_duyet === false && q5e.status === 403 && q5e.code === 'PERMISSION_DENIED'
       && q5eDung.status === 403 && q5eDung.code === 'PERMISSION_DENIED'
       && (await don(o5e.id)).status === 'completed' && (await so_(o5e.id)).length === 0 && (await yc(o5e.id))[0]?.trang_thai === 'cho',
@@ -1024,7 +1042,7 @@ async function main() {
     await xin(o5d);
     await db.run('UPDATE pos_orders SET created_at = ? WHERE id = ?', [addDaysToDateString(homNay, -1) + 'T10:00:00', o5d.id]);
     const y5d = (await yc(o5d.id))[0];
-    const q5d = await duyetYC(y5d?.id, { mat_khau: MK }, tk.manager);
+    const q5d = await duyetYC(y5d?.id, { pin_duyet: PDQ }, tk.manager);
     const c5d = await duyetYC(y5d?.id, { pin: PIN });
     k('E5d quản lý duyệt đơn NGÀY TRƯỚC → 403 HUY_DON_NGAY_TRUOC, yêu cầu vẫn chờ (không "hết hiệu lực"); chủ quán duyệt sau → 200', q5d.status === 403 && q5d.code === 'HUY_DON_NGAY_TRUOC'
       && c5d.status === 200 && (await don(o5d.id)).status === 'cancelled', `${moTa(q5d)} ${moTa(c5d)}`);
@@ -1032,7 +1050,7 @@ async function main() {
     const o5c = await donGiao('moi');
     const x5c = await xin(o5c, {}, tk.manager);
     await datAi('ql');
-    const d5c = await duyetYC((await yc(o5c.id))[0]?.id, { mat_khau: MK }, tk.manager);
+    const d5c = await duyetYC((await yc(o5c.id))[0]?.id, { pin_duyet: PDQ }, tk.manager);
     k('E5c quản lý gửi (Chỉ chủ quán) rồi Cài đặt đổi ql: quản lý duyệt yêu cầu CỦA MÌNH → 403 TU_DUYET; đơn completed', x5c.status === 200 && d5c.status === 403
       && d5c.code === 'TU_DUYET' && (await don(o5c.id)).status === 'completed', `${moTa(x5c)} ${moTa(d5c)}`);
     await datAi('chu');

@@ -17,8 +17,10 @@ const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const TRONG = { ten: '', khach_tra: '', vao_tk: '', thu_tu: 0 };
 
 export default function GoiNap() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const laChu = user?.role === 'owner';
+  const duocSua = hasPermission('qt_goi_nap');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_goi_nap (máy chủ cùng mã)
+  const tenPin = laChu ? 'PIN chủ quán' : 'PIN duyệt của bạn';   // quản lý được trao gõ PIN duyệt của mình (Q3)
   const [ds, setDs] = useState([]);
   const [form, setForm] = useState(null);   // null = đóng; { id?, ...trường } = đang thêm / sửa
   const [dangLuu, setDangLuu] = useState(false);
@@ -53,9 +55,9 @@ export default function GoiNap() {
     if (!(Number.isInteger(so(form.vao_tk)) && so(form.vao_tk) >= so(form.khach_tra))) l.vao_tk = '"Vào tài khoản" phải là số đồng nguyên, không nhỏ hơn "Khách trả"';
     setLoiO(l); setLoiLuu('');
     if (Object.keys(l).length) { baoLoi('Chưa lưu gói nạp được', 'Sửa các ô báo đỏ rồi bấm Lưu lại.'); return; }
-    setHoiPin({ tieuDe: 'Lưu gói nạp — gõ PIN chủ quán', ten: 'lưu gói nạp', viec: luuThat });
+    setHoiPin({ tieuDe: `Lưu gói nạp — gõ ${tenPin}`, ten: 'lưu gói nạp', viec: luuThat });
   };
-  const batTat = (g) => setHoiPin({ tieuDe: `${g.is_active ? 'Tắt' : 'Bật'} gói ${g.ten} — gõ PIN chủ quán`, ten: `${g.is_active ? 'tắt' : 'bật'} gói nạp`,
+  const batTat = (g) => setHoiPin({ tieuDe: `${g.is_active ? 'Tắt' : 'Bật'} gói ${g.ten} — gõ ${tenPin}`, ten: `${g.is_active ? 'tắt' : 'bật'} gói nạp`,
     viec: async (pin) => { await goiNapApi.sua(g.id, { is_active: g.is_active ? 0 : 1, pin }); baoXong(`Đã ${g.is_active ? 'tắt' : 'bật'} gói nạp ${g.ten}`); await tai(); } });
   const thuong = form ? (so(form.vao_tk) || 0) - (so(form.khach_tra) || 0) : 0;
 
@@ -64,7 +66,7 @@ export default function GoiNap() {
       <div className="card-title" style={{ marginBottom: '0.5rem' }}><CreditCard className="ic" size="1em" /> Gói nạp tiền</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Khách trả "Khách trả", tài khoản cộng "Vào tài khoản". Phần chênh là thưởng nạp (không hạn). Tiền nạp không hoàn. Bán ở màn Bán hàng → nhóm "Nạp tiền".
-        {laChu ? ' Bấm Lưu / Bật / Tắt thì máy hỏi PIN chủ quán.' : ' Chỉ chủ quán thêm / sửa / bật / tắt gói.'}
+        {duocSua ? ` Bấm Lưu / Bật / Tắt thì máy hỏi ${tenPin}.` : ''}
       </p>
       <OAnhCoDinh api={anhTheApi} ma="nap" ten="Nạp tiền" laChu={laChu} layTep={api.taiTep} />
       <LoiO loi={taiLoi && `Chưa tải được danh sách gói nạp: ${taiLoi}`} />
@@ -76,11 +78,11 @@ export default function GoiNap() {
             <b>{g.ten}</b>{!g.is_active && ' · đang tắt'}
             <div style={{ fontSize: 13, color: 'var(--phu)' }}>Khách trả {vnd(g.khach_tra)} → vào tài khoản {vnd(g.vao_tk)} (thưởng {vnd(g.vao_tk - g.khach_tra)})</div>
           </div>
-          {laChu && <button className="btn btn-outline" onClick={() => moForm({ ...TRONG, ...g })}><Pencil size={14} /> Sửa</button>}
-          {laChu && <button className="btn btn-outline" onClick={() => batTat(g)}><Power size={14} /> {g.is_active ? 'Tắt' : 'Bật'}</button>}
+          {duocSua && <button className="btn btn-outline" onClick={() => moForm({ ...TRONG, ...g })}><Pencil size={14} /> Sửa</button>}
+          {duocSua && <button className="btn btn-outline" onClick={() => batTat(g)}><Power size={14} /> {g.is_active ? 'Tắt' : 'Bật'}</button>}
         </div>
       ))}
-      {laChu && !form && <button className="btn btn-primary" style={{ marginTop: '0.75rem' }} onClick={() => moForm({ ...TRONG })}><Plus size={16} /> Thêm gói</button>}
+      {duocSua && !form && <button className="btn btn-primary" style={{ marginTop: '0.75rem' }} onClick={() => moForm({ ...TRONG })}><Plus size={16} /> Thêm gói</button>}
       {form && (
         <div style={{ marginTop: '0.75rem', padding: '0.75rem', border: '1px solid var(--vien)', borderRadius: 8, display: 'grid', gap: 8, maxWidth: 420 }}>
           <label>Tên gói<input className="form-input" value={form.ten} maxLength={60} onChange={(e) => sua('ten', e.target.value)} placeholder="Nạp 100k" /><LoiO loi={loiO.ten} /></label>
@@ -95,7 +97,7 @@ export default function GoiNap() {
           <LoiO loi={loiLuu} />
         </div>
       )}
-      <HoiPin mo={!!hoiPin} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => { setLoiLuu(lyDoLoi(e)); baoLoiTu(hoiPin.ten, e); }} dong={() => setHoiPin(null)} />
+      <HoiPin mo={!!hoiPin} matKhau={!laChu} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => { setLoiLuu(lyDoLoi(e)); baoLoiTu(hoiPin.ten, e); }} dong={() => setHoiPin(null)} />
       <ThanhLuu id="goi-nap" coDoi={coDoi} dangLuu={dangLuu} onLuu={luu} onBo={() => moForm(null)} />
     </div>
   );

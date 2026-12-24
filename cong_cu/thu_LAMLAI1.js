@@ -86,6 +86,11 @@ async function main() {
     nguoi[ai] = Number((await ghiDb("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, ?, ?, ?, 1)",
       [ten[ai], bcrypt.hashSync(MK[ai] || 'x', 4), `Tên ${ai}`, vaiTro])).lastInsertRowid);
   }
+  // QUYEN-THEM-1 luật 8 (chủ quán duyệt 23.12): quản lý duyệt bằng PIN DUYỆT 6 số của mình (trường pin_duyet), mật khẩu đăng nhập không còn nhận
+  const PD = { ql: '135791', ql2: '246802' };
+  for (const ai of Object.keys(PD)) {
+    try { await ghiDb('UPDATE pos_users SET pin_duyet_bam = ? WHERE id = ?', [bcrypt.hashSync(PD[ai], 4), nguoi[ai]]); } catch { /* kho chưa có cột (bản trước QUYEN-THEM-1) */ }
+  }
   await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'view_reports', 0)");
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, KHOA_NV, { expiresIn: '3650d' })]));
   const goi = async (ai, method, url, body) => {
@@ -463,13 +468,13 @@ async function main() {
     const coId = (r) => (r.j.cho_ids || []).includes(Number(ycE2?.id));
     k('E9 quản lý KHÔNG được chọn: không thấy thẻ, chuông không đếm; người được chọn + chủ quán thấy', !thay(hopQl2) && !coId(ttQl2) && thay(hopQl) && coId(ttQl) && thay(hopChu),
       JSON.stringify([thay(hopQl2), coId(ttQl2), thay(hopQl), coId(ttQl), thay(hopChu)]));
-    const sai = await goi('ql2', 'POST', `/pos/viec/yeu-cau/${ycE2?.id}/duyet`, { mat_khau: MK.ql2 });
+    const sai = await goi('ql2', 'POST', `/pos/viec/yeu-cau/${ycE2?.id}/duyet`, { pin_duyet: PD.ql2 });
     const tuChoiSai = await goi('ql2', 'POST', `/pos/viec/yeu-cau/${ycE2?.id}/tu-choi`, { ly_do: 'không' });
     k('E6a quản lý không được chọn: duyệt / từ chối → 403 NGUOI_DUYET_KHAC, yêu cầu vẫn chờ', la(sai, 403, 'NGUOI_DUYET_KHAC') && la(tuChoiSai, 403, 'NGUOI_DUYET_KHAC')
       && (await mot('SELECT trang_thai FROM pos_yeu_cau WHERE id = ?', [ycE2?.id]))?.trang_thai === 'cho', `${moTa(sai)} · ${moTa(tuChoiSai)}`);
     const cam0 = await tonNL(NL.cam);
     datGio(`${HOM_NAY}T10:05:00`);
-    const ok = await goi('ql', 'POST', `/pos/viec/yeu-cau/${ycE2?.id}/duyet`, { mat_khau: MK.ql });
+    const ok = await goi('ql', 'POST', `/pos/viec/yeu-cau/${ycE2?.id}/duyet`, { pin_duyet: PD.ql });
     const l = await mot('SELECT * FROM kho_lam_lai WHERE id = ?', [luotE2]);
     const lenh = await lenhCua(OE.id);
     if (la(ok, 200) && l?.trang_thai === 'da_lam') SO_TAY.push({ nguoi: ten.nv2, ly_do: 'pha_nham', so_ly: 1, gia_von: GIA.cam });   // lượt E2b của nv2, được duyệt
@@ -516,7 +521,7 @@ async function main() {
     const yc = await mot("SELECT * FROM pos_yeu_cau WHERE loai = 'lam_lai' AND doi_tuong_id = ?", [g.j.lam_lai?.id]);
     const huyDon = await goi('chu', 'PUT', `/pos/orders/${OD.id}/cancel`, { reason: 'khách bỏ về (thử)' });
     const cam0 = await tonNL(NL.cam), soPhieu0 = (await phieuLL()).length;
-    const d = await goi('ql', 'POST', `/pos/viec/yeu-cau/${yc?.id}/duyet`, { mat_khau: MK.ql });
+    const d = await goi('ql', 'POST', `/pos/viec/yeu-cau/${yc?.id}/duyet`, { pin_duyet: PD.ql });
     const l = await mot('SELECT * FROM kho_lam_lai WHERE id = ?', [g.j.lam_lai?.id]);
     const y2 = await mot('SELECT trang_thai FROM pos_yeu_cau WHERE id = ?', [yc?.id]);
     const gD = await docDon('nv', OD.id);
@@ -541,7 +546,7 @@ async function main() {
     const yc = await mot("SELECT * FROM pos_yeu_cau WHERE loai = 'lam_lai' AND doi_tuong_id = ?", [g.j.lam_lai?.id]);
     await ghiDb('UPDATE pos_products SET is_active = 0 WHERE id = ?', [CAM.id]);   // món bị tắt TRONG LÚC chờ duyệt
     const cam0 = await tonNL(NL.cam), soPhieu0 = (await phieuLL()).length;
-    const d = await goi('ql', 'POST', `/pos/viec/yeu-cau/${yc?.id}/duyet`, { mat_khau: MK.ql });
+    const d = await goi('ql', 'POST', `/pos/viec/yeu-cau/${yc?.id}/duyet`, { pin_duyet: PD.ql });
     await ghiDb('UPDATE pos_products SET is_active = 1 WHERE id = ?', [CAM.id]);
     const l = await mot('SELECT * FROM kho_lam_lai WHERE id = ?', [g.j.lam_lai?.id]);
     const y2 = await mot('SELECT trang_thai FROM pos_yeu_cau WHERE id = ?', [yc?.id]);

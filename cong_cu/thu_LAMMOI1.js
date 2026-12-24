@@ -258,7 +258,13 @@ async function main() {
   const DB = D && await dung(path.join(CLIENT, 'pages', 'CaiDat', 'BanKhongKiemKho.jsx'), {
     'utils/api': 'export const api = { get: async (u) => { globalThis.__LM_T.goi.push(u); return { success: true, data: globalThis.__LM_T.caiDat }; }, put: async () => ({ success: true }) };',
     'thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = () => {}; export const baoLoi = () => {};',
+    // QUYEN-THEM-1: thẻ bật / tắt tự đọc quyền qua useAuth (module dùng chung với dải vàng) — bản giả để dựng được
+    'contexts/AuthContext': 'export const useAuth = () => ({ user: { role: "owner" }, hasPermission: () => true });',
   });
+  // QUYEN-THEM-1 (chủ quán duyệt 23.12): nút Bật / Tắt theo quyền thêm qt_ban_khong_kiem đọc qua useAuth — không nhận vai từ nơi gọi
+  k('B0b BanKhongKiemKho.jsx: nút Bật / Tắt theo useAuth().hasPermission(\'qt_ban_khong_kiem\'), không còn prop chuQuan',
+    /const chuQuan = useAuth\(\)\.hasPermission\('qt_ban_khong_kiem'\);/.test(fs.readFileSync(path.join(CLIENT, 'pages', 'CaiDat', 'BanKhongKiemKho.jsx'), 'utf8'))
+    && !/export default function BanKhongKiemKho\(\{ chuQuan \}\)/.test(fs.readFileSync(path.join(CLIENT, 'pages', 'CaiDat', 'BanKhongKiemKho.jsx'), 'utf8')));
   if (!DB) k('B0 dựng được BanKhongKiemKho.jsx với hook thật', false, D ? 'không dựng được' : 'chưa có file hook');
   else {
     const dai = await DB.gan(DB.M.DaiBanKhongKiem);
