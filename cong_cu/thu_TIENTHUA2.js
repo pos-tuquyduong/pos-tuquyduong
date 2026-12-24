@@ -304,6 +304,15 @@ async function main() {
   const ok2 = [d2a, d2b].filter((r) => r?.status === 200).length;
   k('T6b hai SĐT nhập cùng mã chen giữa đọc và ghi → đúng MỘT 200, người kia 409; tổng ví hai người = 37.499', ok2 === 1 && [d2a, d2b].some((r) => r?.status === 409)
     && (await soDu(n2.sdt)) + (await soDu(n3.sdt)) === 37499, J([moTa(d2a), moTa(d2b), await soDu(n2.sdt), await soDu(n3.sdt)]));
+  // T6c: duyệt hoàn MỘT PHẦN (hoan/duLieu → huyTienLe: 'cho' → 'huy', đơn vẫn completed) chen giữa đọc và ghi của lần nhập mã → khoá mã (nhap_luc) vẫn qua,
+  // CHỈ cổng `tien_thoi_trang_thai = 'cho'` + changes chặn được tiền ra ví (T6b không đo được cổng này — khoá mã đã chặn người thứ hai).
+  const t6c = await ban(60000, { dua: 90000, giu: true });
+  const viT6c = await soDu(n2.sdt);
+  const [d6c] = t6c.ma ? await chenGiua(() => nhap(n2, t6c.ma), () => db.run("UPDATE pos_orders SET tien_thoi_trang_thai = 'huy' WHERE id = ?", [t6c.id]))
+    : [{ status: 0 }];
+  k('T6c tiền trả lại bị đóng (hoàn một phần) chen giữa đọc và ghi → nhập mã KHÔNG nhận 30.000: ví không đổi, không dòng ví, trạng thái vẫn huy',
+    t6c.order?.tien_thoi === 30000 && d6c.status !== 200 && (await soDu(n2.sdt)) === viT6c && (t6c.id ? (await dongVi(t6c.id)).length : -1) === 0
+    && (t6c.id ? (await don(t6c.id)).tien_thoi_trang_thai : null) === 'huy', J([moTa(d6c), t6c.order?.tien_thoi, viT6c, await soDu(n2.sdt)]));
   datGio('2026-12-31T10:00:01');
   const e5 = r8.order?.signup_code ? await nhap(n3, r8.order.signup_code) : { status: 0 };
   k('T5b ngày 7 + 1 giây (đơn T8 bán 10:00:00) → 400 MA_HET_HAN, ví không đổi', e5.status === 400 && e5.code === 'MA_HET_HAN', moTa(e5));
