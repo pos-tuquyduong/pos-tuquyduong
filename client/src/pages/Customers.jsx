@@ -27,6 +27,7 @@ import { Plus, X, RefreshCw, Users } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import DoiQua from '../components/DoiQua';   // DOI-DIEM-1: đổi quà ở quầy (khách nhập PIN) + quà chờ nhận
 import TangKhach from '../components/TangKhach';   // TANG-TAY-1: tặng điểm / voucher tay (có lý do)
+import KhoaKhach from '../components/KhoaKhach';   // KHOA-KH-1: khoá / đình chỉ / mở / xoá tài khoản khách (chỉ chủ quán + PIN)
 
 // Màn rộng (≥ 1024px) vẽ hai cột; hẹp thì danh sách → chi tiết toàn màn.
 function useRong(truyVan) {
@@ -349,7 +350,7 @@ export default function Customers() {
               <div key={c.phone || idx} role="button" tabIndex={0} className="kh-dong" onClick={() => moKhach(c)} onKeyDown={(e) => { if (e.key === 'Enter') moKhach(c); }}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.6rem 0.5rem', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', minHeight: 52, background: chon ? '#ede9fe' : undefined }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 700 }}>{c.name || 'Chưa có tên'}</div>
+                  <div style={{ fontWeight: 700 }}>{c.name || 'Chưa có tên'}{c.khoa && <span style={{ marginLeft: 6, fontSize: '0.72rem', color: '#b91c1c' }}>🔒 đang khoá</span>}</div>
                   <div className="text-sm text-gray">{c.phone || '(trống)'}</div>
                   {c.discount_note && (
                     <div className="text-sm" style={{ color: '#dc2626' }}>💬 {c.discount_note}</div>
@@ -461,6 +462,7 @@ export default function Customers() {
           {kh.phone && <MaDangNhapApp key={selectedCustomer.phone} sdt={selectedCustomer.phone} />}
           {kh.phone && hasPermission('xoa_pin_khach') && <XoaMatKhauApp key={'mk-' + selectedCustomer.phone} sdt={selectedCustomer.phone} />}
           <CapHang sdt={kh.phone} coQuyen={hasPermission('cap_hang')} onDoi={() => loadMembershipStatus(kh.phone)} />
+          {kh.id && kh.phone && <KhoaKhach key={'khoa-' + kh.id} id={kh.id} onDoi={loadCustomers} />}
           {kh.relationship && kh.parent_name && (
             <div style={{ marginTop: '8px', padding: '8px', background: '#f3e8ff', borderRadius: '6px', fontSize: '0.85rem' }}>
               {kh.relationship} của <strong>{kh.parent_name}</strong>
