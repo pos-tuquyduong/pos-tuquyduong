@@ -246,6 +246,8 @@ const MAN_THU = { truong: { ...MAN, ...theo('thu.', [['tong', 'tong'], ['con_lai
   '#giam': tong('giam_man?', 'thu.giam[].tien'), '#mon': tong('tam_tinh_dong', 'thu.mon[].thanh_tien') } };
 const C = (k) => `cam_on.${k}`, laTm = (n) => laTraTm(n.cach_man);
 const MAN_CAM_ON = { truong: { ...MAN, [C('tru_tai_khoan')]: 'tru_vi', [C('tien_thua')]: 'tien_thua?', [C('het_han_chu')]: GIO,
+  // MANKHACH-3 (ghép main 24.12): mã nhận điểm khách lẻ + điểm ĐÃ cộng của khách thành viên — điểm do máy chủ suy, chưa so (CHƯA KIỂM)
+  [C('nhan_diem.ma')]: MA, [C('nhan_diem.het_han_chu')]: GIO, [C('nhan_diem.url')]: MA, [C('diem_da_cong')]: SUY,
   // số tiền màn cảm ơn BẮT BUỘC theo cách trả bộ kiểm tự chọn (như KHOP-TIEN-1 cachCamOn) — kể cả khi bằng 0 (trả đủ bằng tài khoản)
   '#tm': ham('tien_mat_thu?tra_tm', [C('so_tien')], (g, n) => (laTm(n) ? mot(g(C('so_tien'))) : undefined)),
   '#ck': ham('chuyen_khoan?tra_ck', [C('so_tien')], (g, n) => (laTm(n) ? undefined : mot(g(C('so_tien'))))),
