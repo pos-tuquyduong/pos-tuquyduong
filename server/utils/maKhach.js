@@ -194,7 +194,7 @@ const xoaDemMatKhau = (sdt) => run('DELETE FROM pos_kh_lan_thu WHERE loai = ? AN
 // baoQuay (OTP-QUAY-2): false = mã chỉ để XÁC NHẬN thao tác (xoá tài khoản — routes/kh/index.js), không phải "vừa đăng nhập" → không báo khách.
 async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY, baoQuay = true } = {}) {
   const now = bayGio();
-  const dong = await queryOne(`SELECT id, ma_bam, nguon, tao_luc, so_cu FROM pos_kh_ma_dang_nhap
+  const dong = await queryOne(`SELECT id, ma_bam, nguon, tao_luc FROM pos_kh_ma_dang_nhap
     WHERE sdt = ? AND dung_luc IS NULL AND het_han > ? AND so_lan_thu < ?
     ORDER BY id DESC LIMIT 1`, [sdt, now, GIOI_HAN.THU_MOI_MA]);
   if (!dong) return { loi: 'MA_HET_HAN' };
@@ -226,9 +226,15 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY, bao
 
   const tx = await beginTransaction();
   try {
+    // OTP-QUAY-2: báo khách theo tình trạng số LÚC DÙNG mã (đọc TRƯỚC khi chiếm — sau đó chính mã này đã tính là "mã đã dùng"); MỘT vị từ với cửa cấp mã
+    // (daCoTaiKhoan, utils/capMaQuay.js — gọi trễ vì capMaQuay nạp file này). Mã App tự xin ('gui') và xác nhận thao tác (baoQuay false) → không báo.
+    const baoKhach = baoQuay && dong.nguon === 'quay' && await require('./capMaQuay').daCoTaiKhoan(sdt, tx);
     const chiem = await tx.run(`UPDATE pos_kh_ma_dang_nhap SET dung_luc = ?
       WHERE id = ? AND dung_luc IS NULL`, [now, dong.id]);
     if (!chiem || chiem.changes !== 1) { await tx.rollback(); return { loi: 'MA_HET_HAN' }; }
+    // OTP-QUAY-2: một mã đã dùng → mọi mã khác còn sống của SĐT này hết hạn ngay. Không ai mất gì (chỉ mã MỚI NHẤT dùng được), nhưng mã cũ hơn không
+    // còn "sống lại" thành cửa sau vào tài khoản vừa có (mã cấp lúc số còn mới, không PIN — soát vòng 2).
+    await tx.run('UPDATE pos_kh_ma_dang_nhap SET het_han = ? WHERE sdt = ? AND id <> ? AND dung_luc IS NULL AND het_han > ?', [now, sdt, dong.id, now]);
     let laMoi = false;   // khách cũ / trùng (quầy vừa tạo cùng SĐT) → dang_nhap
     if (!khach) {   // KHACH-APP-1 (C): cùng hàm tạo với quầy; trùng (quầy vừa tạo cùng SĐT) → đăng nhập vào khách đó
       const t = await taoKhach({ phone: sdt, name: tenMoi, xung_ho: xhMoi, address: dcMoi, created_by: 'app_kh' }, tx);
@@ -243,10 +249,7 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY, bao
     const kh = await tx.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [sdt]);
     if (!kh) throw new Error('không tạo được khách');
     if (typeof dy === 'number') await ghiDongY(tx, kh.id, dy, laMoi ? NGUON.DANG_KY : NGUON.DANG_NHAP);
-    // OTP-QUAY-2: mã QUẦY mở tài khoản đã có (không phải đăng ký mới) → đánh dấu để hộp tin App hiện "Đăng nhập bằng mã tại quầy" + tin đẩy sau commit
-    // MỘT vị từ với cửa cấp mã: báo khi mã quầy cấp cho số ĐÃ CÓ tài khoản (so_cu = 1 — chỉ dòng mã quầy mới có, ghi lúc cấp ở utils/capMaQuay.js);
-    // số mới (0), mã App tự xin và dòng kiểu cũ (NULL) → không báo
-    const baoKhach = baoQuay && Number(dong.so_cu) === 1;
+    // OTP-QUAY-2: mã QUẦY mở số đã có tài khoản / giá trị → đánh dấu để hộp tin App hiện "Đăng nhập bằng mã tại quầy" + tin đẩy sau commit
     if (baoKhach) await tx.run('UPDATE pos_kh_ma_dang_nhap SET bao_khach = 1 WHERE id = ?', [dong.id]);
     await tx.commit();
     if (baoKhach) baoDangNhapQuay(kh.id, now);   // không chờ, không ném (utils/thongBao.js)
