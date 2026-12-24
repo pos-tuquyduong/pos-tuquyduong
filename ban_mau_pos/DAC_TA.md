@@ -69,6 +69,12 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
   chỉ là ghi thêm; xoá hết chữ vẫn giữ "Khác" (nút mờ lại). Gợi ý khi chưa chọn: "Ghi lý do (gõ vào đây hoặc chọn ô trên)". (`thu/thu_hd.js`)
 - `[CHẮC]` Hộp báo trước: khách có tài khoản "hoàn X vào tài khoản …"; khách lẻ "trả khách X tiền mặt từ két". Huỷ ngay, **không hoàn tác 5 giây**.
   (`thu/thu_hd.js`)
+- `[CHẮC]` (HUY-LIEN-2 B6 — mã thật từ 10.12, chép vào bản mẫu ở QUYEN-THEM-2) Đơn **giao khách CHƯA tài khoản** đã trả, tài xế chưa lấy: hỏi
+  "Đã hoàn cho khách bằng: Tiền mặt (từ két) · Chuyển khoản (từ tài khoản quán)". Người tự huỷ được (chủ quán PIN · quản lý khi Cài đặt việc cho) bấm
+  **"Huỷ — đã hoàn tiền ngoài máy"**; người khác **"Gửi duyệt"** → "Đã gửi, chờ duyệt (còn n phút)". Nút "🛵 Giả lập: đơn giao khách chưa tài khoản".
+- `[CHẮC]` (QUYEN-THEM-2, chủ quán duyệt 24.12) Gửi duyệt huỷ **đích danh**: ô **"Gửi ai duyệt"** (danh sách máy chủ trả, chủ quán đứng đầu = mặc định);
+  chỉ người được chọn + chủ quán thấy / duyệt. Chỉ một người duyệt được (Cài đặt việc "Chỉ chủ quán") → một dòng "Gửi … duyệt", không ô chọn.
+  Chữ "chủ quán duyệt" của nhánh này đổi thành "cần người duyệt huỷ" / nút "Gửi duyệt" / "Đã gửi <tên> duyệt huỷ đơn …". (`thu/thu_hd.js`)
 
 **Ghi chú từng ly (P14)**
 - `[CHẮC]` Hai phần **không đụng nhau**: bỏ nút mặc định không làm mất chữ đã gõ, và ngược lại.
