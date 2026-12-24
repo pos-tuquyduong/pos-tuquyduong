@@ -1,0 +1,54 @@
+KH-THEM-TT-1 — bằng chứng ĐỎ trên code gốc (82434ae: server/ + HOP_DONG_API_KH.md chưa vá), XANH trên code đã vá
+Cách chạy gốc: bản sao nháp của cây làm việc, 5 file vá trả về `git show 82434ae:<file>`, chép bài thử bản cuối vào rồi chạy.
+(Bản sao nháp không có client/node_modules → vài ca dựng .jsx bằng esbuild báo "Cannot find module esbuild": do bản sao, KHÔNG phải bằng chứng; bỏ qua.)
+
+== cong_cu/thu_KHTHEMTT1.js (bài MỚI) — gốc: 19 đạt · 28 hỏng (mọi ca hỏng là ca trường mới); vá: 47 đạt · 0 hỏng
+  ✗ 1a món có đợt 20 % + Giờ vàng 50 % đang chạy: uu_dai = Giờ vàng 12.500; uu_dai_dot = { gia 20.000 = gia_dot, pt 20 }
+  ✗ 1a2 · 1a3 · 1b · 1c · 1d (uu_dai_dot món + co[])
+  ✗ 3a đơn giao có chuyến: nguoi_nhan "Chị Lan", sdt_nhan_che "096****555"   · ✗ 3e · 3b · 3c · 3d
+  ✗ 4a đơn không hoàn: da_tra_sau_hoan = da_tra = 20.000  — [20000,null]   · ✗ 4b · 4c · 4d · 4e
+  ✗ 5a hoàn có duyệt 50.000 / 100.000 → sổ trừ 5 điểm; đúng MỘT dòng diem_thu_hoi "-5", đứng NGAY trước diem_co   · ✗ 5a2 · 5b · 5c
+  ✗ 6a dòng Giờ vàng (30.000 → 15.000) → "Giờ vàng −50%"   · ✗ 6b · 6c · 6d · 6b2 · 6f
+  ✗ S1b chính khách A đọc được (không chặn oan) · ✗ S2 (đơn / người nhận của A không lộ sang B)
+  ✗ 19 đạt · 28 hỏng
+SỐ CA cong_cu/thu_KHTHEMTT1.js: 47
+
+== cong_cu/thu_HOPDONG_KH.js — gốc: 225 đạt · 1 hỏng; vá: 226 đạt · 0 hỏng
+  ✗ v67: khối máy đọc /menu uu_dai_dot, /voucher nguon, /don/:ma da_tra_sau_hoan; dòng bảng /menu + /don/:ma có trường mới; "Ghi chú v67" đủ ý; nhật ký v67 KH-THEM-TT-1
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 226
+
+== cong_cu/thu_HDKH1.js (LUAT §6.8 + §6.9: bản GỐC bài này trên code mới ĐỎ 33/2 ở A2, A5 → bài sửa thường; thêm A2c, A5c đỏ trên gốc) — gốc: 35 đạt · 2 hỏng; vá: 37 đạt · 0 hỏng
+  ✗ A2c (KH-THEM-TT-1 v67) đơn hạng: mỗi dòng món có nhan_uu_dai "Giá hạng Vàng thử −10%" (25.000 → 22.500, 30.000 → 27.000)
+  ✗ A5c (KH-THEM-TT-1 v67) đơn huỷ 25.000 (2 điểm, huỷ thu lại): dòng diem_thu_hoi "-2" ngay trước diem_co
+SỐ CA cong_cu/thu_HDKH1.js: 37
+
+== Khoá PHIEN_BAN 66 → 67 (LUAT §6.8, tiền lệ LOI-NHO-1 1f8a14a) — mỗi bài chỉ hỏng đúng ca phiên bản trên gốc
+cong_cu/thu_GIOVANG1.js — gốc: ✗ C24 HOP_DONG_API_KH.md: PHIEN_BAN 67 (… + v67 KH-THEM-TT-1) (C5c, C27b: esbuild của bản sao) ; vá: 67 đạt · 0 hỏng
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+cong_cu/thu_TANGTAY1.js — gốc: ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 67 · 56 đạt · 1 hỏng ; vá: 57 đạt · 0 hỏng
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
+cong_cu/thu_DIEMHESO2.js — gốc: ✗ A4 HOP_DONG_API_KH.md: PHIEN_BAN 67 · 42 đạt · 1 hỏng ; vá: 43 đạt · 0 hỏng
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+cong_cu/thu_DIEMHESO3.js — gốc: ✗ A2 HOP_DONG_API_KH.md: PHIEN_BAN 67 · 92 đạt · 1 hỏng ; vá: 93 đạt · 0 hỏng
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+cong_cu/thu_LOINHO1.js — gốc: ✗ B11 hợp đồng /api/kh: PHIEN_BAN 67 (dòng đầu + khối máy đọc) (A, E: esbuild của bản sao) ; vá: 46 đạt · 0 hỏng
+SỐ CA cong_cu/thu_LOINHO1.js: 46
+
+== Danh sách khoá món /menu thêm uu_dai_dot (LUAT §6.7 — so BẰNG, không nới)
+cong_cu/thu_KH1.js — gốc: ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng · 157 đạt · 1 hỏng ; vá: 158 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KH1.js: 158
+cong_cu/thu_KHAPI2.js — gốc: ✗ E3 trường cũ y nguyên · 100 đạt · 1 hỏng ; vá: 101 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+cong_cu/thu_KHSP1.js — gốc: ✗ C3 mỗi món ĐÚNG bộ khoá · 43 đạt · 1 hỏng ; vá: 44 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHSP1.js: 44
+cong_cu/thu_ANHMON1.js — gốc: ✗ F2 bộ khoá món trong /api/kh/menu KHÔNG đổi (H7, H11: esbuild của bản sao) ; vá: 81 đạt · 0 hỏng
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+cong_cu/thu_THONGTINMON1.js — gốc: ✗ C3 mỗi món ĐÚNG bộ khoá (D-form, D-kho: esbuild của bản sao) ; vá: TỔNG 89 đạt · 0 hỏng
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89
+
+== Khối giao thêm nguoi_nhan, sdt_nhan_che (LUAT §6.7)
+cong_cu/thu_KHMUA2.js — gốc: ✗ A5a /don/:ma: … giao { …, nguoi_nhan, sdt_nhan_che } — đúng 7 trường · 72 đạt · 1 hỏng ; vá: 73 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHMUA2.js: 73
+
+== cong_cu/khop/bang_noi.js (bảng xếp lá của thu_KHOPTIEN2.js — không phải file thu_*): code vá mà bảng CŨ → KHOPTIEN2 ĐỎ ("Trường chưa xếp"
+   don.da_tra_sau_hoan, don.hoa_don[loai=mon].nhan_uu_dai ở D05 / D09 / D10) — đúng như phép canh; xếp 5 lá → 109 đạt · 0 hỏng. Trên gốc bảng mới vẫn xanh (lá chưa có).
