@@ -410,8 +410,11 @@ async function docPhieu(csdl, id, homNay) {
       ket_qua: tt && { trang_thai: tt, so_thuc: soThuc, ghi_chu: d?.ghi_chu ?? null, nguoi: d?.nguoi ?? null, luc: d?.luc ?? null,
         lech: d ? lechQuaNguong(m.so_phan, soThuc, await lechCuaMon(csdl, m.san_pham_id)) : false } });
   }
+  // KHO-IN-2: lô đã trừ của từng nguyên liệu (chỉ có sau duyệt) — tờ in cột Lô; số lô gắn ở duong.js traPhieu (loNguyenLieu.ganSoLo)
+  const loDaTru = (nlId) => [...new Set(dong.filter((d) => d.loai === 'xuat' && Number(d.nguyen_lieu_id) === nlId && d.lo_id != null).map((d) => Number(d.lo_id)))]
+    .map((loId) => ({ nguyen_lieu_id: nlId, lo_id: loId }));
   const tong = b.tong.map((t) => (t.nguyen_lieu_id == null ? { ...t, ton: null, am: false }
-    : { ...t, ton: Number(nl.get(t.nguyen_lieu_id)?.ton ?? 0), am: Number(nl.get(t.nguyen_lieu_id)?.ton ?? 0) < -1e-9 }));
+    : { ...t, ton: Number(nl.get(t.nguyen_lieu_id)?.ton ?? 0), am: Number(nl.get(t.nguyen_lieu_id)?.ton ?? 0) < -1e-9, lo: loDaTru(Number(t.nguyen_lieu_id)) }));
   const ketQua = theo_mon.every((m) => m.ket_qua?.trang_thai === 'da_dien') && theo_mon.length ? 'da_dien' : ketQuaPhieu(p, homNay, kqDong.length >= b.theo_mon.length);
   return { phieu: { ...p, ket_qua: ketQua }, tong, theo_mon };
 }
@@ -450,9 +453,12 @@ async function docPhieuNhap(csdl, p, dong) {
     return { id: Number(d.id), loai: d.loai, nguyen_lieu_id: n ? Number(d.nguyen_lieu_id) : null, san_pham_id: d.san_pham_id == null ? null : Number(d.san_pham_id),
       ten: n ? n.ten : ten.get(Number(d.san_pham_id)), don_vi: n ? n.don_vi_hien || n.don_vi_luu : 'phần', luong, luong_hien: n ? doiDonVi(luong, n.he_so_doi || 1) : luong,
       don_gia: d.don_gia, han_dung: d.han_dung ?? lo.get(Number(d.lo_id))?.han_dung ?? null, lo_id: d.lo_id == null ? null : Number(d.lo_id),
-      cho_mon_id: d.cho_mon_id == null ? null : Number(d.cho_mon_id), ...(d.loai === 'kiem_ke' && { tang: Number(d.so_luong) > 0 }), ...(datCua && { ngoai_don: dat === undefined, lech: dat !== undefined && Math.abs(dat - luong) > SAI_SO }) };
+      cho_mon_id: d.cho_mon_id == null ? null : Number(d.cho_mon_id), ...(d.loai === 'kiem_ke' && { tang: Number(d.so_luong) > 0 }), ...(datCua && { ngoai_don: dat === undefined, lech: dat !== undefined && Math.abs(dat - luong) > SAI_SO }),
+      // KHO-IN-2: phiếu nhận in Đơn giá (đ / đơn vị lưu) + Thành tiền làm tròn đồng — số của máy chủ; nhân viên bị gỡ (tinh.KHOA_GIA)
+      ...(p.loai === 'PN' && { don_vi_gia: n ? n.don_vi_luu : 'phần', thanh_tien: tongTien([{ so_luong: luong, don_gia: d.don_gia == null ? null : Number(d.don_gia) }]) }) };
   });
   const them = {};
+  if (p.loai === 'PN') them.tong_thanh_tien = tongTien(ds.map((d) => ({ so_luong: 1, don_gia: d.thanh_tien })));   // = cộng các dòng in trên giấy; thiếu giá một dòng → null
   if (p.loai === 'DH') {
     them.tong_uoc_tinh = tongTien(ds.map((d) => ({ so_luong: d.luong, don_gia: d.don_gia == null ? null : Number(d.don_gia) })));
     them.can_chu_quan = p.trang_thai === 'cho_duyet' && await dhCanChuQuan(csdl, p.id);
