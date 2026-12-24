@@ -354,3 +354,4 @@ module.exports = router;
 module.exports.webhook = webhook;
 module.exports.webhookSepay = webhookSepay;
 module.exports.webhookTingee = webhookTingee;
+module.exports.cheSdt = cheSdt;   // KH-THEM-TT-1: App KH che SĐT người nhận bằng CÙNG hàm (utils/donApp.js)
