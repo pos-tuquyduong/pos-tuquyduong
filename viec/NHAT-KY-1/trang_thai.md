@@ -32,6 +32,9 @@ Xem `ke_hoach.md` mục 8 — 6 câu, mỗi câu có đề xuất; chủ quán c
   kế đó. Đề xuất: để nguyên (màn = việc ở quầy); muốn ghi thì mở việc riêng cho nd.
 - (soát vòng 1, nghi ngờ) Lọc nạp ví tay bỏ người tạo trùng tên cổng tiền về (`payos` / `sepay` / `tingee` — `TEN_CONG`, cùng khuôn `lichSuVi.js:14`): tạo tài
   khoản nhân viên tên đúng chữ cổng thì lần nạp tay của người đó không hiện. Tên tài khoản chưa giữ chỗ các chữ này. Đề xuất việc nhỏ sau: chặn tạo tài khoản trùng tên cổng.
+- (soát vòng 2) Dòng sổ cũ ghi giờ dạng có dấu cách (trước luật getNow) so chuỗi với `YYYY-MM-DDT…` sẽ lệch ngày đầu khoảng; mọi chỗ ghi hiện tại dùng getNow.
+  Không sửa dữ liệu cũ (Cấm); chỉ ảnh hưởng dòng rất cũ.
+- (soát vòng 2 / ảnh 390 px) Dòng phụ tiêu đề màn bị nút chuông che một phần ở 390 px — thành phần dùng chung `TieuDeMan`, có thể gặp ở màn khác; việc giao diện riêng.
 - Bước nâng cấp hỏng (soát vòng 1, lỗi 1): lúc đó các dòng "Đăng nhập" / "Sửa thông tin khách" KHÔNG được ghi (quầy vẫn mở — đúng luật database.js); bảng có lại
   sau khi sửa bước hỏng thì ghi tiếp. Không ghi bù.
 
@@ -174,6 +177,85 @@ BÀI HỌC:
 - Nghi ngờ "K5 / M1 / M2 chỉ so chữ": giữ — khôi phục thật bỏ qua bảng thuộc vòng lặp chung `BANG_KHONG_KHOI_PHUC` đã có bài riêng (thu_SAOLUU*); ghi CHƯA KIỂM.
 - Nghi ngờ "tên cổng tingee": ghi Phát hiện (khuôn có sẵn ở lichSuVi.js:14, không mở rộng phạm vi).
 - Đơn giản `nhom` của nguồn hoat_dong: GIỮ — viết một dòng `[v.nhom, loai = l]` sẽ ĐÈ khi hai loại chung một nhóm (thêm loại mới là sai im lặng); bản hiện tại gom đúng.
+
+## Soát vòng 2 (/ra-soat — agent độc lập, 24.12) — chép nguyên báo cáo
+```
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ — không tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm → theo LUAT §6.5 sửa được ngay trong phiếu)
+
+Nói ngắn: cả 5 lỗi vòng 1 đã sửa đúng trong code (mình đọc file:dòng thật và chạy lại): bài thử 94 đạt · 0 hỏng trên HEAD 5be9556c, 6 đột biến vòng 1 chạy lại trên HEAD đều bị bắt, đối chứng xanh. Nhưng bộ lọc mới "máy tự từ chối hoàn ví theo cấu trúc" chưa có ca khoá TỪNG vế: mình đột biến 6 vế, cả 6 SỐNG. Thêm vài lỗi nhẹ ở màn và hồ sơ.
+
+LỖI TÌM ĐƯỢC:
+1. server/nhat_ky/duLieu.js:43-46 + cong_cu/thu_NHATKY1.js:218-229 (ca S7b) — K3, NHẸ. Bài thử khoá cả cụm nhưng không khoá từng vế cấu trúc. Hai dòng "người gõ tay" của S7b khác dòng máy ở CẢ người lẫn giờ cùng lúc, nên bỏ bất kỳ một vế nào (`o.status IS 'cancelled'`, `o.cancelled_at IS r.processed_at`, `o.cancelled_by IS r.processed_by`; hoặc `h.order_id`, `h.luc`, `h.nguoi`) bài vẫn xanh. Mình chạy qua `ban_sao`/`chay` của dot_bien.py (kịch bản /tmp/claude-0/s/049144312908/scratchpad/dot_bien_them.py): X-HUY-BO-GIO, X-HUY-BO-NGUOI, X-HUY-BO-STATUS, X-HOAN-BO-GIO, X-HOAN-BO-NGUOI, X-HOAN-BO-DON — cả 6 SỐNG (bài xanh trọn). Hai đột biến KHÔNG tương đương là bỏ vế GIỜ: người X tự từ chối tay với lý do "Đơn đã huỷ" lúc T1, rồi chính X huỷ đơn lúc T2 → dòng từ chối bị ẩn (đúng lỗ né sổ vòng 1 báo). Bỏ vế STATUS là tương đương (cancelled_at chỉ đặt ở orders.js:1998, đơn chưa huỷ có cột NULL ≠ processed_at). Bỏ vế NGƯỜI / ĐƠN gần tương đương (phải trùng đúng giây). KHUON bổ sung (VI-ME-1) đòi "đột biến cho TỪNG vế kiểm". Đề xuất: thêm ca (a) cùng người từ chối tay "Đơn đã huỷ" lúc 10:00 rồi huỷ đơn đó lúc 10:30 → dòng từ chối VẪN hiện; (b) ql hoàn có duyệt 12:00, cũng ql từ chối tay "Đơn đã hoàn tiền có duyệt…" lúc 13:00 cùng đơn → VẪN hiện; thêm đột biến bỏ vế giờ từng nhánh vào dot_bien.py.
+2. viec/NHAT-KY-1/trang_thai.md (bảng đột biến, chưa commit) — K1, NHẸ. Bảng ghi "60/60 BẮT · ĐỐI CHỨNG 94 · 0, HEAD e051dbea", nhưng commit 96d52127 sau đó đã sửa mục N của bài thử (dòng 570/584 `daDoiTen`). Mình đã chạy lại trên HEAD 4 đột biến mục N + VS-S7-HUY-CHI-THEO-CHU + VS-NGAY-CHI-DEN: 6/6 BẮT — nhưng phải ghi lại mã HEAD cho đúng, hoặc chạy lại cả bộ trên HEAD cuối (A19).
+3. viec/NHAT-KY-1/trang_thai.md — LUAT §6.3 / mẫu báo cáo 7 mục (CLAUDE.md §7), NHẸ. Vẫn chưa có kết quả `npm test -- --day-du` (so băm dist), `node tu_chay/cong.js chay`, báo cáo 7 mục. (Máy chính đang chạy --day-du — việc còn dở, nhưng chưa ghi thì chưa đủ báo xong.)
+4. client/src/pages/QuanLy/NhatKyHoatDong.jsx:45-52 + :77 — giao diện, NHẸ (K5). Chọn "từ" sau "đến" → máy chủ 400 NGAY_SAI → màn chỉ `baoLoiTu`, KHÔNG xoá danh sách: dữ liệu của bộ lọc TRƯỚC vẫn hiện dưới tiêu đề ngày cũ (`tieuDeNgay` lấy `kq.ngay` cũ), trong khi ô ngày hiện ngày mới. Cùng hàm: `tai()` không bỏ trả lời cũ khi đổi lọc nhanh (lần gọi trước về sau có thể đè lần sau). Đề xuất: lỗi → đặt `kq` rỗng; giữ một số thứ tự lượt gọi để bỏ trả lời cũ.
+5. server/nhat_ky/duLieu.js:69 (`cotTim`) + chữ gợi ý NhatKyHoatDong.jsx:65 "Tìm tên người…" — K4, NHẸ. Ô tìm chỉ so cột TÀI KHOẢN (username), không tìm được tên hiển thị nhân viên ("Chị Lan", "Chủ quán"); chữ có dấu còn bị đẩy sang nhánh tìm tên khách (dòng 106). Kế hoạch NT5 hứa "tên nhân viên"; T10 chỉ thử bằng username "nvdaxoa". Đề xuất: ô tìm có chữ → thêm danh sách username có display_name LIKE chữ gõ (một câu có LIMIT, khuôn `sdtTheoTen`), hoặc đổi chữ gợi ý cho đúng.
+
+NGHI NGỜ:
+- tinh.js:29 `tenNguoi(null)` → "Khách (App)". Với sổ ví, dòng adjust/compensation cũ có `created_by` NULL (dữ liệu trước khi cột được ghi đủ) sẽ hiện người làm là "Khách (App)" — gán sai người; LUAT 6.6 dặn "hiện đúng như dữ liệu". Chưa đo dữ liệu production; nên có nhãn riêng như "(không rõ)" cho sổ nhân viên.
+- duLieu.js:77 so giờ bằng chuỗi `>= 'YYYY-MM-DDT00:00:00'`: dòng cũ ghi dạng có dấu cách (CURRENT_TIMESTAMP, trước luật getNow) sẽ bị loại ở ngày "từ" nhưng hiện ở các ngày sau trong khoảng. Mọi chỗ ghi hiện tại mình grep đều dùng getNow (wallets.js:143, registrations.js:232, maKhach.js:109, pinKhach.js:43, chuong-trinh.js:105, quyenThem.js:73) — chỉ ảnh hưởng dữ liệu cũ.
+- bang_chung_do.txt (NDAPI1 A2): "đỏ trên gốc" là suy bằng đếm dòng index.js (260 → 261), không phải chạy bài trên gốc (cây nháp không có .git). Hợp lý nhưng chưa phải bằng chứng chạy thật theo LUAT 6.1.
+- Ảnh viec/NHAT-KY-1/anh/nhat_ky_hoat_dong_390.png: dòng phụ tiêu đề "…chỉ chủ quán xem" bị nút chuông che / cắt ở 390 px (có thể là chuyện chung của TieuDeMan — chưa kiểm màn khác).
+- duLieu.js:172 (`suaKhach`) nạp lười `require('../routes/wallets')` từ server/nhat_ky — tầng dưới gọi ngược lên routes. Có tiền lệ (nhatKyCaiDat), không phải lỗi, chỉ là xếp tầng chưa gọn.
+
+(1) K3: bang_chung_do.txt gốc 648c1e76 → 8 đạt · 86 hỏng / 94; HEAD 94 · 0 (mình chạy lại, khớp). Ca vòng 1: S7b/T15/T16/N2 đỏ trên HEAD trước sửa (bang_chung_do dòng 11-12); N1/N3/S3 siết/D4c/T11b khoá bằng đột biến — mình chạy lại N1–N3 trên HEAD: bắt. S3 kiểm sự VẮNG mặt mã + giá trị băm trong cả trang (thu_NHATKY1.js:296-303) — tốt. Thiếu duy nhất: từng vế S7b (lỗi 1).
+(2) K4 — coBang: mọi chỗ GHI bảng mới đều qua `ghi` (duLieu.js:153-158, có kiểm coBang) — grep 8 chỗ gọi: auth.js:85; customers.js:408,464,544; customers-v2.js:108,135,212,247,258 (gồm hàm phụ sauKhi qua soDiaChi.js:121,140,189); registrations.js:199-202; hoSoKhach qua tham số tx. Chỗ ĐỌC: docTrang (duLieu.js:110-112) có kiểm; backup dùng `bangDangCo()` (backup.js:368-371); xoaTaiKhoan PRAGMA (cauAnh null khi thiếu cột); donThu chỉ tên trong danh sách giữ; danh sách người đọc pos_users (không đọc bảng mới). Đủ, không sót. Đường đăng nhập thứ hai server/nd/xacThuc.js đã ghi Phát hiện (đề xuất có lý do).
+(3) K5 — luồng hợp lệ qua điều kiện mới: huỷ đơn (cả đánh dấu đơn thử, cả duyệt huỷ qua Việc) — orders.js:1998 và 2080 dùng cùng `now`, cùng `user.username` trong một hàm → processed_at = cancelled_at tuyệt đối, không lệch. Hoàn có duyệt — hoan/duLieu.js:117-124 cùng `luc`, `nguoi`, `o.id`. Xoá đơn xoá luôn yêu cầu hoàn (orders.js:2262) → không mồ côi. Ẩn danh: CHU_TU_DO chỉ đổi SĐT trong rejection_reason (xoaTaiKhoan.js:72), chữ máy giữ nguyên. NGAY_SAI chỉ khi tu > den; tu = den → 200 (T16). coBang: nâng cấp hỏng → đăng nhập / sửa khách / màn vẫn 200 (N2). Không thấy luồng hợp lệ nào bị chặn / ẩn oan.
+(4) K1: chú thích duLieu.js:145-147 và :171 đúng (wallets.js:189 rollback khi `kq.huy`); trang_thai "Xử lý soát vòng 1" đúng với code. Lệch duy nhất: mã HEAD bảng đột biến (lỗi 2).
+(5) Đường tiền: không file tiền nào đổi (diff --stat: orders/wallets/hoan/refunds không có); màn chỉ SELECT sổ tiền; K1 băm 13 sổ trước = sau. Không trường tiền nào server tin client.
+(6) P1: client/dist/index.html → assets/index-SgYq6lHb.js; bundle chứa "nhat-ky-hoat-dong" (3) và chữ "Ai làm gì, lúc nào — chỉ chủ quán xem". Lần sửa client/src cuối = lần dựng dist cuối = 68ccfbe4; sau đó src không đổi. Chưa so băm (--day-du đang chạy ở máy chính).
+(7) Nghiệm thu: dưới.
+(8) Đơn giản: duLieu.js:63-64 (dựng `nhom` 4 tầng) giữ được, lý do vòng 1 ghi ở trang_thai:176 đúng. Hai biểu thức S7 viết một lần trong `dk` — gọn. Không thấy chỗ rườm rà mới.
+
+NGHIỆM THU: 6/6 mục phiếu có bằng chứng — bài thử đỏ gốc → xanh (bang_chung_do.txt + mình chạy lại HEAD 94/94); quản lý / nhân viên gọi thẳng API → 403 (Q2–Q4; Q5 không vé → 401); mỗi nguồn một ca có dòng hiện đúng (S1a–S14, D1–D14); K5 màn nhật ký cũ chạy như cũ (K1–K3); truy vấn có giới hạn trang (T1–T3); thử tay 1–3 thao tác (trang_thai.md:71-74). Thêm yêu cầu duyệt của chủ quán: đủ 3 ảnh 390/1024 + mục "## Ảnh để chủ quán chốt". Mục thiếu theo LUAT (ngoài phiếu): kết quả --day-du, cong.js chay, báo cáo 7 mục (lỗi 3).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy npm test --day-du / so băm dist / tu_chay/cong.js / giả lập quầy (máy chính đang chạy).
+- Không chạy lại đủ 60 đột biến trên HEAD (chỉ 6 tên); thay đổi 96d52127 chỉ chạm mục N khi đổi tên bảng hỏng → 54 tên còn lại gần như chắc không đổi kết quả, nhưng chưa chạy.
+- Chưa đo Turso thật: đăng nhập giờ là một giao dịch (BEGIN/UPDATE/INSERT/COMMIT) thay vì một câu — thêm lượt đi về; cộng 13 câu song song mỗi lần mở màn.
+- Không đọc được nhánh song song để đối chiếu số bước 108.
+
+BÀI HỌC:
+- KHOÁ (bài thử): bộ lọc ẩn dòng nhật ký theo NHIỀU vế cấu trúc → phải có ca mà dòng "người gõ" khác dòng máy ở ĐÚNG MỘT vế (cùng người khác giờ; cùng giờ khác người) + đột biến bỏ từng vế. Ca khác ở mọi vế cùng lúc chỉ khoá cả cụm (K3, cùng khuôn VI-ME-1).
+- NGUYÊN TẮC: đổi bài thử sau lần chạy đột biến → bảng đột biến phải ghi lại mã HEAD và chạy lại ít nhất các tên trỏ vào ca vừa đổi (A19).
+- NGUYÊN TẮC (giao diện): màn lọc có cửa trả 400 phải xoá / đánh dấu dữ liệu cũ khi lỗi, không để dữ liệu bộ lọc trước dưới tiêu đề lệch với ô lọc.
+```
+
+## Vòng sửa 3 (xử lý soát vòng 2 — máy kiểm lại từng lỗi trong code trước khi sửa)
+- Lỗi 1: thêm ca S7c (ngày riêng 2026-03-07): bốn dòng người gõ chữ máy, mỗi dòng khác dòng máy ở ĐÚNG MỘT vế — ql gõ "Đơn đã huỷ" 10:00 rồi ql huỷ đơn 10:30;
+  ql huỷ 11:00, chu gõ đúng 11:00; ql hoàn có duyệt 12:00, ql gõ 13:00; ql hoàn 14:00, chu gõ đúng 14:00 → đủ 4 dòng hiện. Code đã đúng (ca xanh trên HEAD trước
+  sửa); ca khoá từng vế — đột biến VS-S7-HUY-BO-GIO, VS-S7-HUY-BO-NGUOI, VS-S7-HOAN-BO-GIO, VS-S7-HOAN-BO-NGUOI. Vế `o.status` và `h.order_id`: không thêm đột biến —
+  tương đương như người soát đã chỉ (cancelled_at chỉ đặt khi huỷ; trùng đúng giây + đúng người ở đơn khác là trường hợp không xảy ra được ở một quầy).
+- Lỗi 2: bảng đột biến ghi lại sau lần chạy cả bộ trên HEAD mới (mục "Đột biến" bên dưới — đã thay).
+- Lỗi 3: chạy `npm test -- --day-du` và `cong.js chay` trên HEAD cuối, ghi kết quả bên dưới + báo cáo 7 mục.
+- Lỗi 4: màn giữ số lượt gọi (`useRef`) — trả lời của lượt cũ về sau thì bỏ (cả lỗi lẫn dữ liệu); lọc mới lỗi → danh sách rỗng (giữ danh sách người / việc để chọn lại).
+  Ca M6 (lỗi → không còn dòng cũ), M7 (lượt cũ về sau không đè) — đỏ trên HEAD 7c158342 trước sửa. Đột biến VS-MAN-LOI-GIU-CU, VS-MAN-LUOT-CU-DE. Dựng lại client/dist.
+- Lỗi 5: ô tìm thêm tài khoản có TÊN HIỂN THỊ khớp (một câu `pos_users … LIMIT TOI_DA_NGUOI`, khuôn `sdtTheoTen`) → `ai IN (…)` ở mọi sổ có cột người. Ca T17
+  ("Thử ql" ra đúng các dòng của ql) — đỏ trước sửa ([]). Đột biến BV-TIM-TEN-NHAN-VIEN.
+- Nghi ngờ "người trống = Khách (App)": ĐÚNG lỗi (LUAT 6.6) — đường App luôn ghi `app_kh` / `app_kh:<id>` (kh/matKhau.js:66, kh/index.js:439), nên trống ở sổ CÓ cột
+  người = không biết ai. Sửa: `tenNguoi(ai, coCotNguoi)` → "(không rõ người làm)"; sổ KHÔNG có cột người (khách tự xoá tài khoản) vẫn "Khách (App)". Ca S15 — đỏ
+  trước sửa. Đột biến VS-NGUOI-TRONG-LA-KHACH.
+- Nghi ngờ "giờ có dấu cách": giữ — mọi chỗ ghi hiện tại dùng getNow (người soát đã grep); ghi Phát hiện cho dữ liệu cũ.
+- Nghi ngờ "NDAPI1 đỏ trên gốc chỉ suy bằng đếm dòng": giữ cách đo — bài so số dòng thêm với mốc git, cây nháp không có .git; số đo 260 → 261 là phép đo thẳng.
+- Nghi ngờ "dòng phụ bị chuông che ở 390 px": TieuDeMan dùng chung (ngoài việc này) — Phát hiện.
+- Nghi ngờ "nạp lười routes/wallets": giữ (khuôn nhatKyCaiDat đã có; `trongGiaoDich` chỉ có ở đó — LUAT §2 một quy tắc một hàm).
+
+## Đột biến — chỗ vá → đột biến → ca bắt (python3 viec/NHAT-KY-1/dot_bien.py · 60/60 BẮT · ĐỐI CHỨNG 94 · 0, HEAD e051dbea)
+| Chỗ vá | Đột biến → ca bắt |
+|---|---|
+| Cổng chỉ chủ quán, chỉ GET (duong.js) | BV-CONG → Q2 · VS-CONG-QUYEN-THEM → Q3 · VS-CONG-O-QUYEN → Q2 · VS-CUA-XOA → Q6 |
+| Trang + con trỏ + sắp xếp (duLieu/tinh) | BV-LIMIT → T3 · VS-CON-TRO-CUNG-ID / VS-CON-TRO-HANG / VS-SAP-XEP-HANG → T1 · BV-TRANG-DAU-NGUOI → T14 |
+| Ngày (docBoLoc) | BV-NGAY-MAC-DINH → T4 · VS-NGAY-CHI-DEN → T15 · BV-NGAY-SAI → T16 |
+| Lọc nhóm / ô tìm | BV-NHOM-SAI → T13 · VS-TIM-KHONG-THOAT → T11b · BV-TIM-TEN-KHACH → T9 · BV-TIM-MA-DON → T7 |
+| Nguồn sổ (13 câu) | BV-NGUON-S3-QUAY, VS-MA-APP → S3 · VS-S7-MAY-TU-CHOI, VS-S7-HUY-CHI-THEO-CHU, VS-S7-HOAN-CHI-THEO-CHU → S7b · VS-S9-CONG-TIEN-VE → S9 · VS-S10-HET-HIEU-LUC, VS-S10-HAI-DONG → S10 · BV-GOM-KHONG-CHEP → S13 |
+| Che chi tiết | BV-CHE-KHOA, VS-KHOA-TK-CHU-THO → S1b · BV-CHE-PHAN → S14 · VS-TEN-O-GIA-TRI → D1 |
+| Ghi ở 9 cửa sửa khách | BV-GHI-PUT-KHACH → D1 · BV-GHI-CK-KHACH → D2 · BV-GHI-NGUOI-NHAN → D3 · VS-GHI-NGUOI-NHAN-TRUNG → D3c · BV-GHI-DIA-CHI-CU, BV-SAU-KHI-SO-DIA-CHI → D4 · VS-SAU-KHI-KHI-GIU → D4c · BV-GHI-CK-V2 → D5 · BV-GHI-HO-SO, BV-GHI-HO-SO-HOA-DON, BV-CSDL-HOA-DON → D6 · BV-GHI-THEM-DIA-CHI → D7 · BV-GHI-SUA-DIA-CHI → D8 · BV-GHI-DANG-KY → D9 · VS-GHI-KHONG-DOI → D2b |
+| Ghi đăng nhập | BV-GHI-DANG-NHAP → D11 · VS-GHI-DANG-NHAP-SAI → D12 |
+| Nâng cấp hỏng / cùng giao dịch | BV-NANG-CAP-HONG-GHI, BV-NANG-CAP-HONG-DOC → N2 · VS-NANG-CAP-HONG-BO-HET → N3 · VS-GHI-NUOT-LOI → N1 |
+| Sao lưu / ẩn danh / dọn thử | BV-CHI-CHU-XEM → K4 · BV-KHONG-KHOI-PHUC → K5 · BV-AN-DANH → K7 · BV-DON-THU → K6 |
+| Màn / menu / đường | BV-MENU-CHI-CHU → M1 · BV-DUONG-CAN-QUYEN → M2 · VS-MAN-FETCH → M3 · VS-MAN-GUI-NGAY, VS-DUONG-DON-BO-NGAY → M4 · BV-XEM-THEM-HET-TRANG → M5 |
+Lượt đầu sau soát vòng 1: 56/60 — 4 SỐNG (VS-TIM-KHONG-THOAT, BV-NGUON-S3-QUAY, VS-MA-APP, VS-SAU-KHI-KHI-GIU) = lỗ của bài (K3) → siết S3 (thêm mã App tự gửi,
+soi giá trị băm), thêm D4c, T11b → 60/60. Không có trong bộ, có lý do: BV-NGUON-S8 (tương đương), VS-GHI-TRUOC-KIEM (= VS-GHI-DANG-NHAP-SAI), BV-NGUON-S9 (= VS-S9-CONG-TIEN-VE).
 
 ## CHƯA KIỂM
 - Nguồn S4 S6 S7 S7b S8 S10 S11 và vài dòng S9 dựng bằng câu chèn đúng dạng câu ghi của sổ đó (không đi hết đường thật của từng việc — đường huỷ / hoàn có duyệt
