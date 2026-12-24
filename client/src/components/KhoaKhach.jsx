@@ -35,7 +35,7 @@ export default function KhoaKhach({ id, onDoi }) {
     setDangGui(true);
     try {
       if (mo === 'khoa') {
-        const r = await api.post(`/khoa-khach/${id}/khoa`, { ly_do: o.lyDo, den: o.den || null, pin: o.pin });
+        const r = await api.post(`/khoa-khach/${id}/khoa`, { ly_do: o.lyDo, den_ngay: o.den || null, pin: o.pin });
         baoXong(r.den ? `Đã đình chỉ tài khoản tới hết ngày ${o.den.split('-').reverse().join('/')}` : 'Đã khoá tài khoản');
       } else if (mo === 'mo') {
         await api.post(`/khoa-khach/${id}/mo`, { ly_do: o.lyDo || undefined, pin: o.pin });
@@ -47,7 +47,7 @@ export default function KhoaKhach({ id, onDoi }) {
       const xoaXong = mo === 'xoa';
       setMo(null); setO(TRONG);
       if (!xoaXong) await tai();
-      onDoi?.();
+      onDoi?.(xoaXong);   // true = đã xoá: trang Khách hàng đóng khung chi tiết (tên / SĐT cũ đã ẩn danh)
     } catch (e) {
       baoLoiTu(mo === 'khoa' ? 'khoá tài khoản' : mo === 'mo' ? 'mở khoá' : 'xoá tài khoản', e);
     } finally { setDangGui(false); }

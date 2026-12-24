@@ -32,7 +32,7 @@ const { ID_NAP_TU, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN, loiTienThat, tenDong
 const giftCard = require("../utils/giftCard"); // QUA-TANG-1: gift card — mọi quy tắc ở utils/giftCard.js
 const { tinhUuDai } = require("../utils/uuDai"); // UUDAI-1: giảm hạng + giảm mã — một hàm cho tạo đơn, tinh-thu, phiên payOS
 const { kiemTraMe } = require("../utils/viMe"); // VI-ME-1: đối chiếu mẹ–con trước mọi lối tiền mẹ
-const { chanKhoa, CAU_ME: CAU_KHOA_ME } = require("../khoa_khach/duLieu"); // KHOA-KH-1: khách / mẹ đang khoá — chặn ở taoDon + thu nợ
+const { chanKhoa, dangKhoaSdt, CAU_ME: CAU_KHOA_ME } = require("../khoa_khach/duLieu"); // KHOA-KH-1: khách / mẹ đang khoá — chặn ở taoDon + thu nợ
 const { tiLeHangMon, chonGioVang } = require("../utils/giaHang"); // KH-API-2: % hạng từng món — một hàm cho quầy và /api/kh/menu; GIAM-DOT-1: dòng nào lấy Giờ vàng
 const { docDotNgay, tongTheoDot } = require("../utils/dotGiam"); // GIAM-DOT-1: đợt giảm giá đang chạy theo món; DIEM-HESO-3: + đợt nhân điểm (cùng câu)
 const { daLayTheoLoai, vuotTheoLoai, goiDaKetThuc, LOI_GOI_DA_KET_THUC } = require("../utils/goiKhach"); // GOI-1
@@ -1639,7 +1639,10 @@ async function xetMotVoucher(ma, { orderItems, khongGiam, tienMonThuong, phone, 
     // TOPPING-1 (chat Q3): dòng topping theo khớp của LY cha — voucher nhóm "trà" giảm cả topping của ly trà.
     dong = mon.filter((i) => (khop(orderItems[i]) || (orderItems[i].cha != null && khop(orderItems[orderItems[i].cha]))) && orderItems[i].total_price > 0);
   }
-  const sai = conDung
+  // KHOA-KH-1 (chốt 3): voucher chia sẻ được của tài khoản đang khoá không ai tiêu được (khách lẻ, khách khác, App) — chặn theo CHỦ voucher, ở đây (đường
+  // bán) chứ không ở xetVoucherConDung (ví / xem trước xoá vẫn đếm voucher của khách như cũ).
+  const khoaChu = !conDung && v?.chu && (await dangKhoaSdt(v.chu)) ? ["TK_BI_KHOA", "Voucher của tài khoản đang khoá — không dùng được"] : null;
+  const sai = conDung || khoaChu
     || (dem.so >= dem.toiDa ? ["VUOT_SO_VOUCHER", `Mỗi đơn dùng tối đa ${dem.toiDa} voucher`]
       : ship && !coGiao ? ["VOUCHER_SHIP_CAN_GIAO", "Voucher giao hàng chỉ dùng cho đơn giao"]
         : !ship && tienMonThuong <= 0 ? ["MA_KHONG_AP_MON_THUONG", LOI_KHONG_MON_THUONG]

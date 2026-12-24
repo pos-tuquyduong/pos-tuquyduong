@@ -462,7 +462,7 @@ export default function Customers() {
           {kh.phone && <MaDangNhapApp key={selectedCustomer.phone} sdt={selectedCustomer.phone} />}
           {kh.phone && hasPermission('xoa_pin_khach') && <XoaMatKhauApp key={'mk-' + selectedCustomer.phone} sdt={selectedCustomer.phone} />}
           <CapHang sdt={kh.phone} coQuyen={hasPermission('cap_hang')} onDoi={() => loadMembershipStatus(kh.phone)} />
-          {kh.id && kh.phone && <KhoaKhach key={'khoa-' + kh.id} id={kh.id} onDoi={loadCustomers} />}
+          {kh.id && kh.phone && <KhoaKhach key={'khoa-' + kh.id} id={kh.id} onDoi={(daXoa) => { loadCustomers(); if (daXoa) dongChiTiet(); }} />}
           {kh.relationship && kh.parent_name && (
             <div style={{ marginTop: '8px', padding: '8px', background: '#f3e8ff', borderRadius: '6px', fontSize: '0.85rem' }}>
               {kh.relationship} của <strong>{kh.parent_name}</strong>

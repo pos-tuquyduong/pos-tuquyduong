@@ -87,6 +87,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   - **`POST /dang-nhap/mat-khau`** mật khẩu đúng, **`POST /dang-nhap/xac-minh`** mã đúng → 403 `TK_BI_KHOA` (cùng thân), KHÔNG có `token`. Mật khẩu / mã SAI
     vẫn trả lỗi cũ (`MAT_KHAU_SAI`, `MA_SAI`…) — người không biết mật khẩu / mã không biết SĐT bị khoá.
   - **`POST /dang-nhap/xin-ma`** trả câu y như thường (`lay_ma_tai_quay`, cùng trần 429) nhưng KHÔNG gửi mã; quầy không cấp mã cho khách đang khoá.
+  - Voucher CHIA SẺ ĐƯỢC của tài khoản đang khoá: người khác dùng → báo giá trả trong `voucher_loi[]` / `vouchers_xet[]` với `code: "TK_BI_KHOA"`; `POST /don` từ chối
+    như mọi voucher không dùng được.
 - Lúc khoá, mọi token cũ của khách hết hiệu lực: mở khoá rồi, token cũ → 401 `KH_TOKEN_SAI` — khách đăng nhập lại. Tiền / điểm / gói / voucher giữ nguyên.
 - **App cần làm:** gặp 403 `TK_BI_KHOA` ở bất kỳ cửa nào → xoá token trên máy, về màn đăng nhập, hiện nguyên `error` (+ "tới <ngày giờ>" khi `khoa_den` khác
   `null`). App cũ chưa xử lý vẫn bị chặn đúng ở mọi thao tác (chỉ chưa tự đăng xuất).
@@ -1000,7 +1002,7 @@ Bắt buộc đồng ý Chính sách (v50): `CHUA_DONG_Y` 403 — `POST /dang-nh
 Trong `ma_giam_loi.code` của báo giá: `MA_KHONG_TON_TAI` · `MA_KHONG_AP_DUNG` · `MA_KHONG_CO_MON` · `MA_KHONG_LOI_HON` · `MA_KHONG_AP_MON_THUONG` (v15).
 Trong `voucher_loi[].code` của báo giá (v15): `VOUCHER_KHONG_TON_TAI` · `VOUCHER_CHINH_CHU` · `VOUCHER_DA_DUNG` · `VOUCHER_HET_HAN` · `VUOT_SO_VOUCHER` ·
 `VOUCHER_SHIP_CAN_GIAO` · `MA_KHONG_AP_MON_THUONG` · `VOUCHER_CHUA_DU_DON` · `VOUCHER_PHAN_TRAM_FLASH` · `VOUCHER_PHAN_TRAM_HAI` · `VOUCHER_KHONG_CO_MON` ·
-`VOUCHER_HET_MON` · `VOUCHER_DANG_GIU` · `MA_DON_GOC_KHONG_HOP_LE` · `VOUCHER_KHONG_GIAM` (v51).
+`VOUCHER_HET_MON` · `VOUCHER_DANG_GIU` · `MA_DON_GOC_KHONG_HOP_LE` · `VOUCHER_KHONG_GIAM` (v51) · `TK_BI_KHOA` (v67 — voucher của tài khoản đang bị quán khoá).
 `nhan-ma-bill` / `nhan-diem` dùng hàm quầy, thêm các mã: `THIEU_MA` 400 · `MA_KHONG_TON_TAI` 404 · `MA_DA_DUNG` 409 · `UU_DAI_DANG_TAT` 400 ·
 `SDT_DA_NHAN` 400 · `DON_FLASH_KHONG_DIEM` 400 · `CAU_HINH_DIEM_SAI` 400 · `CHUA_CAU_HINH_NHOM` 500 · `MA_KHONG_GAN_DON` 400 · `KHONG_THAY_DON` 404 ·
 `DON_DA_HUY` 400 · `DON_DA_HOAN` 400 · `DON_KHONG_HOP_LE` 400 · `BILL_CHUA_THANH_TOAN` 400 · `BILL_SDT_KHAC` 400 · `NHANDIEM_DANG_TAT` 400 ·
