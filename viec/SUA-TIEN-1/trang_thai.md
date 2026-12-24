@@ -612,3 +612,175 @@ thì tổng tính lại có thể khác tổng cũ:
 dòng hạng + dòng tắt điểm → 35.572 vs 36.940). Không đổi code chạy thật. **Đề xuất:** cho phép, máy làm rồi đi tiếp soát bảo mật → bài học → báo cáo 7 mục → cổng.
 
 Bạn chỉ cần trả lời: "đồng ý Q8, đồng ý Q9" (hoặc ghi cách khác), rồi chạy `/lam-viec SUA-TIEN-1 tiep`.
+
+## Lần chạy 4 — `/lam-viec SUA-TIEN-1 tiep` (24.12, sau khi chủ quán trả lời Q8 / Q9)
+- Bước 1: nhánh `viec/SUA-TIEN-1`; cây sạch; hook mở phiên đã kéo b1c18369 → 8f3ba8f5; `git fetch origin viec/SUA-TIEN-1` → HEAD = FETCH_HEAD = 8f3ba8f5 (bằng nhau).
+  `git log --oneline -3`:
+  - 8f3ba8f5 Ghép main 5193260a8 vào viec/SUA-TIEN-1 (chat POS bàn 52)
+  - 2f1b25b4 PHIEU: SUA-TIEN-1 — chủ quán trả lời câu hỏi (24.12)
+  - 5193260a Merge pull request #260 from pos-tuquyduong/viec/KHUNG-GIO-2
+- Chủ quán 24.12 (phieu.md "Chủ quán trả lời câu hỏi vòng 3"): **Q8 đồng ý** — không giữ công thức cũ, "Không có qr nào chờ", chat gộp + triển khai lúc quán vắng,
+  chủ quán xem Đối soát mục CẦN XEM sau triển khai. **Q9 đồng ý** — vòng sửa 4.
+- Ghép main 5193260a (KHUNG-GIO-2) chỉ đổi bộ khung (`tu_chay/**`, `.claude/tu_chay/**`, `.github/workflows/cong.yml`, `kiem_tra_truoc_khi_giao.js` — khoá `--day-du`
+  chỉ thêm phép, ngưỡng thu_cong 148) và `viec/KHUNG-GIO-2/**`: KHÔNG đụng file code / bài thử / hợp đồng của việc này; dòng đăng ký `thu_SUATIEN1` vẫn còn; PHIEN_BAN 67.
+- Người gác chặn lượt này: `mcp__memory__memory_list` [CC-LA] (công cụ nhớ — bỏ qua); đích ghi dùng biến `$D/…` [B-DICHCHU] → viết thẳng đường dẫn; `time` [B-CHUONGTRINH] →
+  đo bằng script nháp `node` + `dot_bien.py --goc` in số giây.
+
+## Vòng sửa 4 (chủ quán Q9 — chỉ lỗi NHẸ của soát vòng 3)
+- **Lỗi 2 (soát vòng 3):** thêm ca B3d (`tienHangDiem` thuần: ly hạng 35.572 bật điểm + 40.000 tắt điểm, tiền hàng 75.572 → 35.572; tay: 75.572 × 35.572 / 75.572;
+  giá gốc thì 75.572 × 38.250 / 78.250 = 36.940,6 → 36.940) và ca B3e (`truDiemHoan` qua CSDL: ly hạng 35.572 + topping 40.000 tắt điểm, 35 điểm, đền 37.786đ
+  theo mã ly → tắt 37.786 × 40.000 / 75.572 = 20.000, bật 17.786 → trừ ⌈35 × 17.786 / 35.572⌉ = ⌈17,5⌉ = 18; giá gốc: tắt 19.315, bật 18.471 → ⌈18,17⌉ = 19).
+  Đột biến tại hai chỗ gọi `diemThat.js`: VS-P4-TIENDONG-GOI-DIEM (`tienHangDiem` → BẮT B3d, ra 36940), VS-P4-TIENDONG-GOI-DEN (`tienHoanTinhDiem` → BẮT B3e).
+  Câu "CHƯA KIỂM — không dựng được bộ số đỏ tất định" (Vòng sửa 1 lỗi 4d, Vòng sửa 2 lỗi 5) đã gạch ở vòng 3 — nay có ca + đột biến.
+- **Lỗi 3, 4 (chữ hồ sơ):** đã sửa ở lần chạy 3 (c8354208 … 826ea513).
+- Nghi ngờ vòng 3 không phải lỗi (không sửa): H2 chỉ kiểm `don_gia × so_luong` của đơn chưa trả — `don_gia` = giá gốc khoá ở B4 / H3 (đơn đã trả) và code
+  `donApp.js` dòng chưa trả dùng `it.unit_price`; "dữ liệu cũ đọc như cũ" — `tienDong` cùng biểu thức với bản gốc (B3b / B3c / B3d / B3e xanh trên gốc chứng minh).
+- `dot_bien.py --goc` in thêm số giây (đo cảnh báo thời gian dưới).
+
+| Chỗ vá | Đột biến | Ca bắt |
+|---|---|---|
+| diemThat `tienHangDiem` chỗ gọi `tienDong` | VS-P4-TIENDONG-GOI-DIEM | B3d |
+| diemThat `tienHoanTinhDiem` chỗ gọi `tienDong` | VS-P4-TIENDONG-GOI-DEN | B3e |
+
+SOÁT LẦN CUỐI: chat soát thay
+
+### Kiểm sau vòng sửa 4
+- `node cong_cu/thu_SUATIEN1.js`: **58 đạt · 0 hỏng**; trên gốc b8127678: 21 đạt · 37 hỏng (bang_chung_do.txt, SỐ CA 58).
+- `python3 viec/SUA-TIEN-1/dot_bien.py` (trọn bộ): đối chứng thu_BH3 38/0, thu_SUATIEN1 58/0 · **TỔNG 33 đột biến · BẮT 33 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+- `npm test -- --day-du`: **PASS 255 · FAIL 0 · CẢNH BÁO 3** (PASS +2 = hai phép mới của KHUNG-GIO-2 từ main). Bản nhanh `node kiem_tra_truoc_khi_giao.js`: PASS 249 ·
+  FAIL 0 · CẢNH BÁO 2 (hai cảnh báo có từ trước: route GET có lệnh ghi `packages.js`, chú thích trỏ số dòng cứng).
+- Cảnh báo thứ 3 (chỉ ở `--day-du`) = `cong_cu/thu_gia_lap.js` gần hạn (> 80 % của 120 s). Đo CHẠY RIÊNG: HEAD 100,0 s và 99,0 s; **gốc main 5193260a 99,6 s**
+  (`dot_bien.py --goc 5193260a gia_lap`) → không do việc này (code máy chủ không đổi từ vòng 1; lần đo vòng 1–2 cảnh báo 2 là lúc máy nhẹ hơn). `cong_cu/gia_lap/chay.js`
+  HEAD 69,3 s. Theo K8: KHÔNG nới hạn — ghi Phát hiện để báo chủ quán.
+- Không đổi code chạy thật ở vòng 2–4 → `client/dist` không dựng lại (dựng ở 3dcfc527, `--day-du` so băm dist với src: khớp).
+
+### Phát hiện (lần chạy 4)
+- **`cong_cu/thu_gia_lap.js` chạy ~99–100 s / hạn 120 s ngay trên main 5193260a** (cảnh báo "gần hạn" của bộ kiểm `--day-du`) — sát ngưỡng; chủ quán / chat xét, máy
+  không nới hạn (K8).
+
+## Soát bảo mật
+Bước 1: `git diff 5193260a HEAD` (thay đổi của việc trên main hiện tại; hai lần ghép main không thuộc việc), danh sách file, danh sách commit từ mốc ecfcf98d^.
+Bước 2: một subagent độc lập, chỉ đọc. **Số lỗ hổng trước lọc: 0 · sau lọc: 0** (không có lỗ hổng nên không chạy bước 3 lọc báo nhầm).
+Báo cáo nguyên văn:
+
+```
+I found no vulnerabilities. Nothing reaches confidence ≥ 0.7.
+
+I read the task's own diff (`git diff 5193260a HEAD`) for `server/` and `client/src/`, and traced each security-relevant change back to the code that calls it at HEAD.
+
+**What I checked**
+
+1. **`/api/kh/don/:ma` returns only the customer's own order. This is the ticket's question, and the answer is yes.**
+   - `server/routes/kh/index.js:539-541` calls `donApp.chiTietDon(req.khach.phone, req.params.ma)`. The phone comes from the customer token, not from the request parameters or body.
+   - `server/utils/donApp.js:439-447`: both halves of the `UNION ALL` in `CAU_DON` filter by phone. The first uses `o.customer_phone = ?`, the second `a.phone = ?`.
+   - `donApp.js:559` adds `WHERE ma_app = ? OR ma_bill = ?` on the outer derived table, with arguments `[phone, phone, ma, ma]`. So a code that belongs to another customer finds no row and the route returns `KHONG_THAY_DON` (404).
+   - The order-lines query takes `r.oid` from that already-filtered row.
+   - The only change in this function is `don_gia`, which now returns `unit_price` (the list price). It used to return the flash/tier price. Neither is cost price or another customer's data.
+
+2. **`orders.js:728`, `:797`: discount-code validity and membership tier are now judged by `phien.taoLuc`, the time the payment session was created.**
+   - Every source of `taoLuc` is set by the server:
+     - `giuCho.js:98` passes `taoLuc: now`.
+     - `giuCho.js:205` passes `phien.tao_luc` from the database.
+     - `manKhach.js:154/176` passes `phien.tao_luc`.
+   - None of it comes from the request body, so a client cannot backdate it.
+   - Completing a session still requires `het_han > now` inside the transaction (`giuCho.js:191`, `:209`). The only exception is the late manual confirmation (`muon`), which requires staff.
+
+3. **SQL built by string interpolation: no injection.**
+   - `doiSoat.js` `cauDongTienSo` puts `cach` and `cachHoan` into the SQL text. Every caller passes the literal `'cash'` or `'transfer'` (`doiSoat.js:189`, `:304`, `:338`; `donThu.js:89`).
+   - `donThu.js` filters with `trong(idDon)`, which maps every id through `Number` (`donThu.js:71`), and with `dau(sdt)`, which emits `?` placeholders with bound arguments.
+   - The `COT_CACH_TRA` / `cotCachTra` lists in `reports.js` are constant strings. Both routes still sit behind `authenticate` + `checkPermission('view_reports')`.
+
+4. **`orders.js:158` (gift amount in the points estimate) and `quaChaoMung.js` `quaSeTru`.**
+   - These only read data, during a quote (`tinhThu`).
+   - On the App side the phone comes from the token (`donApp.quaDungDuoc` → `khach.phone`).
+   - At the counter they are behind the existing staff login.
+   - The response gains no new data about other customers.
+
+5. **Money calculations.**
+   - The changes are `giamPhanTram` (rounding the discount amount), `tienDong`, and the per-cup tier price in `uuDai.js banGia`.
+   - All of it is computed on the server. It does not start trusting any `unit_price` or amount sent by the client.
+   - `tienDaTra.js` and `diemThat.js` just call the shared `tienDong`, with the same expression as before.
+
+6. **Client.**
+   - The changes are `Reports.jsx` (`TheCachTra`), `BanHang/tinh.js` and `gioVang.js`.
+   - They are plain React rendering and preview arithmetic, with no `dangerouslySetInnerHTML`.
+
+7. **`kiem_tra_truoc_khi_giao.js`.** One line was added to register `cong_cu/thu_SUATIEN1.js`. No existing check was removed or loosened.
+
+**Not covered:** I did not run anything; this is a code reading only. I did not review the changes that came in from main (KHOP-TIEN-1, KHUNG-GIO-2), as instructed.
+
+**Memory:** none of this came from memory; the memory snapshot was empty. Nothing new seems worth saving.
+```
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Bài học
+Gom sự cố của việc (4 lần chạy): 3 vòng soát độc lập KHÔNG ĐẠT + vòng sửa 4; bài thử đỏ bất ngờ do lỗi của chính bài (B3 `J()` cắt 300 ký tự, B3c dùng `donTay` trước
+khai báo, H3 tưởng `giam` là mảng); người gác chặn (nhật ký `.tu_chay_nhat_ky.jsonl`): B-CD-VITRI 9, CC-LA 7, B-PHANTICH 6, B-CHUONGTRINH 3, AWK-GHI 3, GIT-TUYCHON 2,
+GIT-LENH 2, B-BIMAT-CHU 2, SED-I 1, GIT-KEO 1, B-DICHCHU 1 — mỗi lần đọc lý do làm theo, không lách; dừng hỏi 2 lần (Q6/Q7 Phạm vi; Q8/Q9 sau vòng 3).
+
+**KHOÁ** (đều ngoài Phạm vi — chỉ đề xuất, máy không làm):
+1. `tu_chay/cong.js` (phép mới cạnh A17): mỗi file code chạy thật trong `git diff` (`server/**`, `client/src/**`) phải có ≥ 1 dòng đột biến trong `dot_bien.py` chạm
+   đúng file đó (đếm theo đường dẫn trong bộ thay thế), thiếu → ĐỎ. Ca đỏ: nhánh SUA-TIEN-1 ở 024a7998 (donThu.js, diemThat.js, tienDaTra.js không có đột biến).
+   Lý do: hai vòng soát (2, 3) bắt cùng một lỗ "file chỉ đổi sang gọi hàm chung không có đột biến".
+2. `tu_chay/cong.js`: tên ca / đột biến kế hoạch hứa (`ke_hoach.md`, dạng `VS-…` / `BV-…` / mã ca) mà không có trong `dot_bien.py` hay bài thử → phải có dòng lý do
+   trong `trang_thai.md` có tên đó. Ca đỏ: ke_hoach VS-P1-CHEP / P1c ở 024a7998.
+
+**NGUYÊN TẮC** (đề xuất vào `KHUON_LOI.md` — ngoài Phạm vi, máy không sửa):
+3. K1 — "Câu tả hậu quả tiền gửi chủ quán": đã gây Q8 bản đầu nói "tiền vào tài khoản khách" trong khi phiên QR quầy ra "chưa khớp" (`thanh-toan.js` phân nhánh
+   App / quầy / lỗi kho). Dấu hiệu: câu "tiền đi đâu / khách bị gì" viết từ trí nhớ. Chặn: đọc nhánh sau thất bại, liệt kê TỪNG loại phiên, trỏ một ca hoặc file:dòng.
+4. K3 — "CHƯA KIỂM chỉ khi KHÔNG dựng được ca tất định": đã gây hai lần ghi CHƯA KIỂM sai (phiên đang dở lúc nâng cấp — dựng được bằng ghi tổng cũ vào dòng phiên;
+   chỗ gọi `tienDong` trong hàm thuần `tienHangDiem`). Chặn: trước khi ghi CHƯA KIỂM, thử dựng bằng dữ liệu chèn tay / gọi thẳng hàm export.
+5. K1 — "Đổi cách làm tròn theo dòng → theo đơn vị: tả phạm vi lệch bằng công thức, không bằng một ví dụ" (đã gây câu "lệch chỉ khi số lẻ ,5" sai với phần hạng).
+
+**BỎ:**
+6. Lỗi tự gõ trong bài thử (B3c dùng biến trước khai báo, quên `async`) — bắt ngay ở lần chạy đầu, không lên kho.
+7. Ghép main giữa việc làm mốc `cong.js tinh` báo A6 oan cho file của main — đã ghi cách dùng base sau ghép; một lần, khung xử lý ở việc riêng nếu lặp.
+
+Dọn (11.3): không thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` vừa có phép kiểm làm thay trong việc này — không đề xuất xoá.
+
+## Báo cáo 7 mục
+```
+VIỆC:        SUA-TIEN-1 — gom các đường tính tiền: két dọn thử = két Đối soát (P1), báo cáo ngày Σ cột = doanh thu (P2), App don_gia = giá gốc (P3),
+             ưu đãi theo giờ tạo phiên (P10), hạng theo từng ly (Q4/P4), làm tròn SỐ GIẢM (C1), điểm dự kiến trừ quà (C5)
+ĐÃ SỬA:      server/utils/uuDai.js — giamPhanTram (làm tròn số giảm) + hạng theo ly; giaHang.js — Giờ vàng qua giamPhanTram, tienDong (một hàm tiền dòng);
+             diemThat.js, tienDaTra.js — gọi tienDong; doiSoat.js — cauDongTienSo (công thức két dùng chung); donThu.js — két theo đơn/SĐT = Đối soát;
+             donApp.js — don_gia = unit_price (cả topping), quà qua quaSeTru; quaChaoMung.js — quaSeTru (quà thật sẽ trừ, theo ví khả dụng);
+             server/routes/orders.js — hạng / mã theo phien.taoLuc, điểm dự kiến trừ quà (C5); server/routes/reports.js — cột cash gồm làm tròn, balance gồm ví mẹ;
+             client/src/pages/Reports.jsx — TheCachTra (dòng "gồm làm tròn", "Còn nợ" khi > 0, dòng công thức); BanHang/tinh.js, utils/gioVang.js — C1 xem trước;
+             client/dist dựng lại; HOP_DONG_API_KH.md v67; kiem_tra_truoc_khi_giao.js — CHỈ thêm đăng ký thu_SUATIEN1. Code chạy thật +155 / −101 dòng (13 file).
+BÀI THỬ:     cong_cu/thu_SUATIEN1.js — gốc b8127678: 21 đạt · 37 hỏng (đỏ ở A1/A5/A7/A10 làm tròn, B1–B5 hạng theo ly + don_gia, C1–C7 báo cáo, D1–D4 màn,
+             E1/E4/E5 két, F1/F2/F5–F7/H4 giờ phiên, G1/G2/G5 điểm dự kiến, H3 App); sau vá 58 đạt · 0 hỏng. 6 bài cũ sửa theo LUAT §6.8 (GIOVANG1, TANGTAY1,
+             DIEMHESO2, DIEMHESO3, LOINHO1, KHCO2) đỏ gốc / xanh mới. Đột biến 33/33 BẮT, đối chứng xanh. npm test -- --day-du PASS 255 · FAIL 0 · CẢNH BÁO 3.
+ĐÃ RÀ K4:    làm tròn % (uuDai, giaHang, tinh.js, gioVang.js; còn itemScopeDiscount.js:46, giaoHang.js:205, DotGiam.jsx:86 → Phát hiện); tiền dòng flash‖tier‖unit
+             (giaHang.tienDong; quầy BanHangMoi.jsx / Orders.jsx / InvoicePrint.jsx / bat_bien.js → Phát hiện); cột cách trả (chỉ /daily + /sales); giờ trong đường
+             chốt (orders.js mã / hạng / Giờ vàng / đợt / voucher — một mốc taoLuc); don_gia /api/kh (chỉ donApp.js); điểm dự kiến (một nơi). Vùng ảnh hưởng KHÔNG
+             đổi: két / sổ CK Đối soát (ca đối chứng E*), mã lỗi, cửa quầy, sao lưu – khôi phục, đơn cũ đã lưu, /api/kh chỉ trả đơn của chính khách (soát bảo mật).
+CHƯA KIỂM:   - App KH thật hiển thị don_gia / hoa_don[] ra sao (thư TRA_LOI_POS_SUATIEN1.md chờ App trả lời; nếu App cần giá đã giảm theo dòng → thanh_tien_da_giam, Q3).
+             - Đường tiền QR về thật (webhook xuLyTienVe) cho phiên tạo trước nâng cấp: chỉ đọc code — chủ quán chốt Q8 (gộp lúc vắng, không QR chờ).
+             - Dữ liệu Turso thật (dòng cash/balance NULL — cột DEFAULT 0, chưa thấy INSERT NULL).
+             - KHOP-TIEN-1 tầng nhanh: 132 chỗ hỏng (gốc 80) — chỗ mới do trọng tài cong_cu/khop/trong_tai.js còn tính hạng theo DÒNG (file Cấm; KHOP-TIEN-2 đổi).
+             - Nhánh viec/* song song có thể trùng PHIEN_BAN 67 (chat xếp lúc gộp).
+             - Màn Báo cáo trên điện thoại thật; giả lập quầy chỉ qua --day-du.
+GIT:         (dòng git log --oneline -2 ở câu trả lời cuối)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+### Đếm nghiệm thu (mỗi mục một dòng)
+1. NT "đỏ gốc → xanh, đột biến BẮT, đối chứng": bang_chung_do.txt (21/37/58) + dot_bien.py 33/33 + đối chứng BH3 38/0, SUATIEN1 58/0 — CÓ.
+2. NT K4: bảng "ĐÃ RÀ K4" trên + Phát hiện các vòng — CÓ.
+3. NT K5: B7, C6, D3, A4, A8, E2/E3/E6/E7/E8, F3/F3b/F4/F7, G3/G4/G6, H1 (đơn không giảm, tiền mặt chẵn, không ví mẹ, phiên chốt ngay, dữ liệu cũ: B3b–B3e xanh trên gốc) — CÓ.
+4. NT KHOP-TIEN-1 tầng nhanh xanh: KHÔNG XANH — 132 chỗ hỏng, chỗ mới thuộc trọng tài theo dòng (chủ quán / chat đã ghi: KHOP-TIEN-2 đổi trọng tài) — ghi CHƯA KIỂM.
+5. NT `npm test`, `--day-du`, cổng; thao tác thử tay: PASS 255 · FAIL 0; cổng — dòng dưới; thao tác thử tay — ba dòng dưới — CÓ.
+6. Bảng "gói nạp tiền mặt rồi đơn thử": E1, E4 (+ E8 dấu trả ra) — CÓ.
+7. Bảng "tiền mặt lẻ + ví mẹ + đơn hoàn": C1–C5, C7 (Σ cột = doanh thu, khớp Đối soát) — CÓ.
+8. Bảng "App Giờ vàng + hạng + topping trước / sau trả": H2, H3, B4, B5 (Giờ vàng và hạng không cùng đơn — orders.js `if (!flashApplied && tier)`) — CÓ.
+9. Bảng "hạng / mã / Giờ vàng hết giữa tạo QR và tiền về": F1, F2, H1, H4 (+ F5 hai người cùng bấm) — CÓ.
+10. Bảng "3 ly 38.250đ hạng 7 %": A1, B1, B3b, A10 — số theo Q4 chủ quán 23.12 (theo LY): 8.034 / 106.716 (dòng bảng gốc 8.033 theo dòng đã được Q4 thay) — CÓ.
+11. Bảng "hoàn một phần đơn giá hạng lẻ — số hoàn / điểm thu lại cùng giá dòng": B3, B3c (số hoàn theo giá dòng), B3d, B3e (điểm theo giá dòng) — CÓ.
+
+### Chủ quán thử tay (sau khi gộp, trên điện thoại)
+1. Báo cáo → ngày có đơn tiền mặt lẻ (làm tròn) và đơn trừ ví mẹ: các ô Tiền mặt (có dòng "gồm làm tròn ±…") + Chuyển khoản + Trừ tài khoản + Sàn + Còn nợ cộng lại
+   theo dòng chú thích ra đúng Doanh thu.
+2. App KH: mở một đơn đã trả có giá hạng (hoặc Giờ vàng) — mỗi dòng đơn giá × số lượng = thành tiền (đơn giá là giá gốc; phần giảm nằm ở dòng giảm của bill).
+3. Quầy: khách hạng 7 %, bán 3 ly món giá 38.250đ — dòng giỏ, bill in và tổng đều 106.716đ.
