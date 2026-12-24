@@ -95,6 +95,13 @@ async function main() {
       `tran: '${TT.MAC_DINH.tran}'`, `hanNgay: '${TT.MAC_DINH.hanNgay}'`];
     k('A8 thẻ Cài đặt quầy khớp máy chủ: tên khoá, khoảng 1.000–200.000 / 1–30, mặc định 50.000 / 7', can.every((c) => the.includes(c)), J(can.filter((c) => !the.includes(c))));
   } else khong('A8');
+  // A10 (soát vòng 2 — K4): MỌI chỗ dựng lại hỏi PIN ở BanHangMoi giữ cờ "không đủ tiền trả lại" — truyền giuTienThoi hoặc chép nguyên trạng thái cũ
+  // ({ ...h, … } / { ...hoiPin, … }). Mất cờ ở nhánh PIN sai / đặt PIN thì lần nhập lại chốt thành thu thường (khách mất X). JSX không nạp được → soi chữ.
+  const bhm = docQ('pages/BanHang/BanHangMoi.jsx');
+  const goiPin = bhm.split('\n').filter((l) => /hoiPinMoi\(/.test(l) && !/^\s*(import|\/\/)/.test(l));
+  const mat = goiPin.filter((l) => !/giuTienThoi/.test(l) && !/hoiPinMoi\((h|hoiPin), \{ \.\.\.(h|hoiPin),/.test(l));
+  k('A10 BanHangMoi: ≥ 5 chỗ dựng lại hỏi PIN, chỗ nào cũng giữ cờ giuTienThoi (thu · PIN sai · chưa có PIN · bước mẹ · đặt PIN xong)',
+    goiPin.length >= 5 && mat.length === 0, J([goiPin.length, mat.map((l) => l.trim().slice(0, 90))]));
   // A9 (chủ quán 24.12 12:55): chữ người thấy ở quầy là "tiền trả lại" — nút, màn kết thúc, Đối soát, thẻ Cài đặt, bill không còn chữ "thối" (kể cả chú thích)
   const chuQ = ['pages/BanHang/ThuTien.jsx', 'pages/BanHang/ManKetThuc.jsx', 'components/DoiSoat.jsx', 'pages/CaiDat/TienThoi.jsx', 'utils/hoaDon.js'].map((f) => [f, docQ(f)]);
   k('A9 chữ "Không đủ tiền trả lại" có ở nút / Đối soát / thẻ Cài đặt; 5 file quầy không chữ "thối"', ['pages/BanHang/ThuTien.jsx', 'components/DoiSoat.jsx', 'pages/CaiDat/TienThoi.jsx']
@@ -273,6 +280,16 @@ async function main() {
   // vãng lai 42.501 làm tròn lên 43.000: cờ mà không gửi tiền khách đưa → KHÔNG lấy số đã tròn làm "khách đưa" (sẽ thành 499 tiền trả lại khống)
   const p10c = await taoPhien(42501);
   const r10c = p10c.phien ? await chot(p10c.phien.id, { giu: true }) : { status: 0 };
+  // T10d: cờ với đơn gift card (không làm tròn, không áp tiền trả lại) qua phiên quầy → 400 TIEN_THOI_KHONG_AP, không đơn mới (vế khongAp ở chỗ nối orders.js)
+  const mg10 = Number((await db.run("INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Gift TT2', 60000, 60000, 1, 0, ?, ?)",
+    [getNow(), getNow()])).lastInsertRowid);
+  const soDon10 = async () => so('SELECT COUNT(*) AS n FROM pos_orders');
+  const truoc10d = await soDon10();
+  const p10d = await goi('POST', '/pos/thanh-toan/phien', { cach: 'tien_mat', don: { customer_name: 'Khách TT2', gift_card: { menh_gia_id: mg10, so_luong: 1 }, items: [] } });
+  const r10d = p10d.phien ? await chot(p10d.phien.id, { dua: 100000, giu: true }) : { status: 0 };
+  k('T10d cờ với đơn gift card 60.000 đưa 100.000 → 400 TIEN_THOI_KHONG_AP, số đơn không đổi', r10d.status === 400 && r10d.code === 'TIEN_THOI_KHONG_AP'
+    && (await soDon10()) === truoc10d, J([moTa(p10d), moTa(r10d), truoc10d, await soDon10()]));
+  if (p10d.phien) await goi('POST', `/pos/thanh-toan/phien/${p10d.phien.id}/huy`, {});   // nhả phần giữ
   // cờ với đơn không tiền mặt: POST /orders chuyển khoản bị CK_PHAI_QUA_QR chặn trước (không tới cổng) → vế KHONG_AP khoá ở A4 + đột biến BV-KHONG-AP
   k('T10 cờ + khách đưa đúng tiền → TIEN_THOI_KHONG_CO; cờ mà không gửi tiền khách đưa → TIEN_THOI_KHONG_CO (không lấy số mặc định, kể cả số đã tròn 43.000)',
     r10a.status === 400 && r10a.code === 'TIEN_THOI_KHONG_CO' && r10b.status === 400 && r10b.code === 'TIEN_THOI_KHONG_CO'
@@ -308,7 +325,11 @@ async function main() {
     const c1 = await manKhach.dungCamOn?.({ cach: 'tien_mat', order_id: t1.id, con_lai: 60000, giu_vi: 0, giu_vi_me: 0, than: '{}', phone: a1.sdt }).catch((e) => ({ loi: e.message }));
     k('T17 màn khách: khách lẻ tien_thua 40.000 + hạn "10:00 31/12" (KHÔNG có mã); khách TK tien_thoi_vao_tk 40.000', c4?.tien_thua === 40000 && c4?.het_han_chu === '10:00 31/12'
       && !J(c4).includes(t4.ma) && c1?.tien_thoi_vao_tk === 40000 && !c1?.tien_thua, J([c4, c1]));
-  } else khong('T11', 'T11c', 'T11d', 'T17');
+    // T17b: phiên THẬT của đơn 42.501 (phiên tính số tròn 43.000) — màn Cảm ơn ghi "đã nhận" = 42.501 (đơn bấm nút không làm tròn), không 43.000
+    const p12 = t12a.id ? await mot('SELECT * FROM pos_phien_thanh_toan WHERE order_id = ?', [t12a.id]) : null;
+    const c12 = p12 ? await manKhach.dungCamOn({ ...p12, order_id: t12a.id }).catch((e) => ({ loi: e.message })) : null;
+    k('T17b màn Cảm ơn đơn bấm nút 42.501 (phiên tròn 43.000): số đã nhận 42.501, tiền thừa chờ 37.499', c12?.so_tien === 42501 && c12?.tien_thua === 37499, J(c12));
+  } else khong('T11', 'T11c', 'T11d', 'T17', 'T17b');
 
   // ── [D] Két · Đối soát trong ngày (trước khi nhận mã / huỷ) ──
   muc('[D] Két = tiền khách đưa − trả lại; Đối soát khối tiền thối');
@@ -417,6 +438,15 @@ async function main() {
   const h4 = g4.id ? await goi('PUT', `/pos/orders/${g4.id}/don-thu`, { pin: PIN }, tk.owner) : { status: 0 };
   k('T13e đơn thử khách lẻ đã nhận qua mã → thu hồi ở ví người nhận (40.000 → 0)', h4.status === 200 && daNhan4 === 40000 && (await soDu(n6.sdt)) === 0,
     moTa(h4) + ' ' + J([daNhan4, await soDu(n6.sdt)]));
+  // T13g (ma trận huỷ: ô 'da_nhan' để nguyên): huỷ đơn khách lẻ ĐÃ có người nhận 40.000 qua mã → quán chỉ trả tiền mặt phần hàng 60.000 (KHÔNG trả X
+  // lần nữa), ví người nhận giữ 40.000, trạng thái vẫn da_nhan
+  const g7 = await ban(60000, { dua: 100000, giu: true });
+  const n13 = await khach();
+  const e7 = g7.ma ? await nhap(n13, g7.ma) : { status: 0 };
+  const h7 = g7.id ? await goi('PUT', `/pos/orders/${g7.id}/cancel`, { ly_do_ma: 'khach_doi_y' }, tk.manager) : { status: 0 };
+  k('T13g huỷ đơn khách lẻ đã nhận qua mã → 200; tiền mặt trả 60.000 (không gồm 40.000); ví người nhận vẫn 40.000; trạng thái da_nhan', e7.status === 200
+    && h7.status === 200 && (await hoanTM(g7.id)) === 60000 && (await soDu(n13.sdt)) === 40000 && (await don(g7.id))?.tien_thoi_trang_thai === 'da_nhan',
+    J([moTa(e7), moTa(h7), g7.id && await hoanTM(g7.id), await soDu(n13.sdt), g7.id && (await don(g7.id))?.tien_thoi_trang_thai]));
   // T13f: dòng "Đơn thử" của Đối soát = tiền mặt THẬT ở két của đơn thử (60.000 + 40.000 khách để lại) × 2 đơn (g3, g4 — bán 28/12)
   const ds28 = await doiSoat.tongHop('2026-12-28', '2026-12-28').catch((e) => ({ loi: e.message }));
   k('T13f Đối soát dòng đơn thử 28/12: 2 đơn, tiền mặt 200.000 (gồm 2 × 40.000 tiền trả lại khách để lại)', ds28.huy_don?.don_thu?.so_don === 2

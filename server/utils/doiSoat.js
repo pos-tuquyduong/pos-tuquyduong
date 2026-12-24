@@ -257,7 +257,8 @@ async function tongHop(tu, den) {
         AND tien_thoi_het_han >= ?) AS tt_cho,
       (SELECT COALESCE(SUM(tien_thoi), 0) FROM pos_orders WHERE tien_thoi_trang_thai = 'cho' AND status = 'completed' AND DATE(created_at) BETWEEN ? AND ?
         AND tien_thoi_het_han < ?) AS tt_het,
-      -- đã đóng (huỷ / hoàn / đơn thử: 'huy', hoặc còn 'cho' mà đơn không còn completed) — tiền đã trả lại khách / thu hồi theo đường huỷ-hoàn. Năm dòng KHÉP KÍN:
+      -- đã đóng (huỷ / hoàn / đơn thử: 'huy', hoặc còn 'cho' mà đơn không còn completed) — MÃ THÔI NHẬN; tiền đi theo đường đóng: huỷ trả khách tiền mặt
+      -- cả X, đơn thử thu hồi khỏi ví, hoàn có duyệt hoàn số nhân viên chọn (≤ trần) — phần X không hoàn Ở LẠI KÉT (xem dòng hoàn tiền). Năm dòng KHÉP KÍN:
       -- vào ví + đã nhận + chờ + hết hạn + đã đóng = Σ tien_thoi của đơn tạo trong kỳ (bài thử T7c).
       (SELECT COALESCE(SUM(tien_thoi), 0) FROM pos_orders WHERE (tien_thoi_trang_thai = 'huy' OR (tien_thoi_trang_thai = 'cho' AND status <> 'completed'))
         AND DATE(created_at) BETWEEN ? AND ?) AS tt_dong,

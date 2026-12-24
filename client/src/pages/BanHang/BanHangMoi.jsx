@@ -427,8 +427,9 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       else if (p) setLoi(e.message || 'Không thu được tiền');   // đã nhả phiên
       else {
         const viecPin = xuLyLoiPin(e.code);
-        if (viecPin === 'nhap_lai') setHoiPin((h) => hoiPinMoi(h, { cach, khachDua, i: 0, da: {}, kieu: 'nhap', loi: 'PIN không đúng — nhập lại', sai: true }));
-        else if (viecPin === 'dat_pin') setHoiPin((h) => hoiPinMoi(h, { cach, khachDua, i: 0, da: {}, kieu: 'dat', loi: '' }));
+        // TIEN-THUA-2: dựng lại hỏi PIN phải giữ cờ "không đủ tiền trả lại" — mất cờ thì lần nhập lại chốt thành thu thường (khách mất X)
+        if (viecPin === 'nhap_lai') setHoiPin((h) => hoiPinMoi(h, { cach, khachDua, giuTienThoi, i: 0, da: {}, kieu: 'nhap', loi: 'PIN không đúng — nhập lại', sai: true }));
+        else if (viecPin === 'dat_pin') setHoiPin((h) => hoiPinMoi(h, { cach, khachDua, giuTienThoi, i: 0, da: {}, kieu: 'dat', loi: '' }));
         else { setHoiPin(null); setLoi(e.message || 'Không thu được tiền'); }   // gồm khoá 15 phút: quay về giỏ
       }
     } finally {

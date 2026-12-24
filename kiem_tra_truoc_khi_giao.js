@@ -522,6 +522,10 @@ chac('orders.js chặn sản phẩm chưa có giá',
   chac("kh/nhap-ma-bill: tiền thừa chỉ cộng khi UPDATE ... tien_le_trang_thai = 'cho' đổi đúng 1 dòng",
     /UPDATE pos_orders SET tien_le_trang_thai = 'da_nhan' WHERE id = \? AND tien_le_trang_thai = 'cho'[^"]*"[^)]*\);\s*if\s*\(\s*(\w+)\.changes\s*===\s*1\s*\)\s*\{\s*await\s+ghiVi\(/.test(k),
     'tiền thừa đã vào ví / đã huỷ vẫn cộng lần nữa');
+  // TIEN-THUA-2: cùng khuôn cho tiền trả lại khách để lại (quầy không đủ tiền trả lại) — cộng ví chỉ khi chuyển 'cho' → 'da_nhan' đổi đúng 1 dòng
+  chac("kh/nhap-ma-bill: tiền trả lại chỉ cộng khi UPDATE ... tien_thoi_trang_thai = 'cho' (đơn completed) đổi đúng 1 dòng",
+    /UPDATE pos_orders SET tien_thoi_trang_thai = 'da_nhan' WHERE id = \? AND tien_thoi_trang_thai = 'cho' AND status = 'completed'[^"]*"[^)]*\);\s*if\s*\(\s*(\w+)\.changes\s*===\s*1\s*\)\s*\{\s*await\s+ghiVi\(/.test(k),
+    'tiền trả lại đã vào ví / đã đóng (huỷ, hoàn) vẫn cộng lần nữa');
   const mb = boGhiChu(doc('server/utils/maBill.js'));
   chac('maBill.js: mã bill sinh bằng crypto.randomInt, không Math.random', /crypto\.randomInt\(/.test(mb) && !/Math\.random/.test(mb),
     'mã bill đoán được — người lạ dò mã nhận tiền thừa của khách');

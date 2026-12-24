@@ -317,7 +317,7 @@ export default function DoiSoat() {
               <b>Không đủ tiền trả lại</b>
               <div>Khách để lại, đã vào tài khoản khách: <b>{dong(t.tien_thoi.vao_vi)}</b> · khách lẻ đã nhận qua mã bill: {dong(t.tien_thoi.da_nhan)}</div>
               <div>Khách lẻ chờ nhận: <b>{dong(t.tien_thoi.cho)}</b> · hết hạn (thành của quán): {dong(t.tien_thoi.het_han)}</div>
-              <div>Đã đóng do huỷ / hoàn / đơn thử: {dong(t.tien_thoi.da_dong || 0)}</div>
+              <div>Đã đóng do huỷ / hoàn / đơn thử (mã thôi nhận — tiền đi theo dòng huỷ / hoàn tiền): {dong(t.tien_thoi.da_dong || 0)}</div>
             </div>
           ) : null}
 
