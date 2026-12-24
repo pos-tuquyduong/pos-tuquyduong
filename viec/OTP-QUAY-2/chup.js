@@ -99,9 +99,10 @@ async function main() {
     else await goi(tk.nv_mai, 'POST', '/kh/cap-ma', { sdt: `09120000${String(++soMoi).padStart(2, '0')}` });
     form = await xinMa(pg, `09130000${String(++soMoi).padStart(2, '0')}`);
     const nut = form.getByRole('button', { name: 'Xin chủ quán cho cấp thêm' });
-    hv.push([`${rong}: đủ trần → có nút "Xin chủ quán cho cấp thêm"`, (await nut.count()) === 1]);
+    const coNut = (await nut.count()) === 1;
+    hv.push([`${rong}: đủ trần → có nút "Xin chủ quán cho cấp thêm"${coNut ? '' : ' — khung: ' + (await form.innerText()).replace(/\s+/g, ' ')}`, coNut]);
     await chup(pg, '2a_du_tran');
-    await nut.click();
+    if (coNut) await nut.click();
     await pg.waitForTimeout(900);
     hv.push([`${rong}: bấm xin → "Đã gửi chủ quán"`, /Đã gửi chủ quán/.test(await form.innerText())]);
     await chup(pg, '2b_da_xin');
