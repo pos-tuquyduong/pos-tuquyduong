@@ -512,7 +512,7 @@ function chonGoiY(dsMa, menu) {
 
 async function noiDung() {
   const cai = Object.fromEntries((await query(`SELECT key, value FROM pos_settings WHERE key IN ('man_khach_trang', 'man_khach_dia_chi_app',
-    'man_khach_goi_y', 'man_khach_goi_y_tieu_de', 'man_khach_thong_diep')`)).map((r) => [r.key, r.value]));
+    'man_khach_goi_y', 'man_khach_goi_y_tieu_de', 'man_khach_thong_diep', 'store_name')`)).map((r) => [r.key, r.value]));
   const ds = Array.isArray(docJson(cai.man_khach_trang)) ? docJson(cai.man_khach_trang) : TRANG_MAC_DINH.map((t) => ({ ...t, bat: true }));
   // MANKHACH-2a: mục ảnh → đường dẫn HIỆN CÓ trong kho (một truy vấn cột nhỏ); mục video → mã YouTube; mục thiếu ảnh / mã hỏng thì BỎ QUA (như Giờ vàng chưa chạy)
   const anhCua = new Map((await kemAnh({ query }, 'mk', ds.filter((t) => t.bat && t.loai === 'anh').map((t) => ({ id: t.ma })))).map((x) => [x.id, x.anh]));
@@ -531,6 +531,7 @@ async function noiDung() {
   // MANKHACH-3: gợi ý ăn kèm — mã món → menu lúc vẽ; món tắt bán (không còn trong menu) / hết hàng tự ẩn; mã lạ bỏ qua
   const goiY = chonGoiY(docJson(cai.man_khach_goi_y), menu);
   return { success: true, trang, menu: thucDon, dia_chi_app: (cai.man_khach_dia_chi_app || '').trim(),
+    ten_quan: (cai.store_name || '').trim(),   // MANKHACH-3: đầu màn giỏ — CÙNG khoá tên quán của tờ bill (dongHoaDon.js docCaiDat), không viết cứng
     goi_y: goiY, tieu_de_goi_y: (cai.man_khach_goi_y_tieu_de || '').trim() || TIEU_DE_GOI_Y_MAC_DINH, thong_diep: (cai.man_khach_thong_diep || '').trim(),
     // GIOVANG-1 Q1: phan_tram = % cao nhất, cung_muc = mọi món cùng một % (TrangRanh.jsx: khác → "giảm đến X%"); chỉ món giảm được
     flash: dangChay ? { dang_chay: true, phan_tram: tt.cao_nhat, cung_muc: tt.cung, den: f.end,

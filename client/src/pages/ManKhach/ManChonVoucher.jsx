@@ -7,9 +7,9 @@
  * Có thẻ voucher: giữ bố cục QUET-2, thêm hạng cạnh tên + cùng khối gợi ý / thông điệp (KhoiKem — một chỗ vẽ cho hai bố cục).
  */
 import { useState } from 'react';
+import { chuCaiDau } from './TrangRanh';   // CÙNG chữ cái đầu của ô Thực đơn lúc rảnh (ô OMon của TrangRanh bị thu_MANKHACHMENU1 S2 khoá trên mã nguồn — chỉ dùng chung hàm chữ)
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
-const chuCaiDau = (ten) => Array.from(String(ten).trim())[0]?.toLocaleUpperCase('vi') || '';
 
 /** Dòng món + tạm tính + phí giao + giảm (dùng chung hai bố cục). */
 function DongMon({ cv }) {
@@ -61,9 +61,10 @@ function MonKem({ m }) {
 function GioNgang({ cv, nd }) {
   return (
     <div className="mk-don-khung">
-      {cv.ten_khach && (
+      {(nd?.ten_quan || cv.ten_khach) && (
         <header className="mk-dau">
-          <span className="mk-chao">{`Chào ${cv.ten_khach}`}{cv.hang_khach && <span className="mk-hang">{`hạng ${cv.hang_khach}`}</span>}</span>
+          {nd?.ten_quan && <span className="mk-dau-ten">{nd.ten_quan}</span>}
+          {cv.ten_khach && <span className="mk-chao">{`Chào ${cv.ten_khach}`}{cv.hang_khach && <span className="mk-hang">{`hạng ${cv.hang_khach}`}</span>}</span>}
         </header>
       )}
       <div className="mk-don">

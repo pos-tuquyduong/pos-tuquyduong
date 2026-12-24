@@ -61,6 +61,8 @@ export function doiChoGoiY(ds, i, huong) {
 /** Món màn khách hiện được — CÙNG luật máy chủ (manKhach.js layMenu trên products.js menuQuay): nhóm bật "hiện ở quầy" (layMenuQuay lọc
  * nhom_hien_quay === 1), đang bán, topping chỉ khi có giá bán riêng. GET /products (không lọc nhóm) mang sẵn nhom_hien_quay trên từng món. */
 export const monHienDuoc = (p) => Number(p.nhom_hien_quay ?? 1) === 1 && !!p.sellable && (!p.la_topping || p.gia_ban_rieng > 0);
+/** Dòng gợi ý đã lưu mà màn khách sẽ KHÔNG hiện (món mất khỏi thực đơn / không hiện được) — chỉ báo khi menu đã tải (`daTai`), tránh báo oan lúc đang tải. */
+export const goiYKhongHien = (p, daTai) => !!daTai && !(p && monHienDuoc(p));
 /** Món hiện được, chưa chọn, khớp ô tìm (không dấu) — danh sách của bảng chọn. */
 export function locMonChon(dsMon, tim, daChon) {
   const q = boDau(tim);
