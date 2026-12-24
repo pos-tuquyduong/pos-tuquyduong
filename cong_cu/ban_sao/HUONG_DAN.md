@@ -29,6 +29,12 @@ node cong_cu/ban_sao/chay.js --nhanh
 Dòng cuối: `Bản sao: N tình huống · X đỏ · S s · ĐẠT` (hoặc `KHÔNG ĐẠT`). Thoát 0 = xanh, 1 = có đỏ, 2 = bản sao sập, 3 = từ chối chạy
 (ví dụ máy đang có biến kết nối kho thật, hoặc thư mục `--ra` có sẵn file lạ — lệnh không bao giờ xoá thư mục lạ).
 
+**Khi bản sao SẬP (thoát 2) — KHÔNG có trang `tong_duyet.html`.** Có hai hạn giờ: mỗi phần chạy quá 30 phút thì bị dừng (phần đó ghi đỏ, các
+phần khác vẫn ra trang); cả lệnh quá 50 phút thì lệnh tự SẬP để kịp trước hạn 60 phút của nút GitHub. Lúc SẬP chỉ còn dòng
+`Bản sao: SẬP — …` ở cuối lệnh, và thư mục kết quả chỉ có `nhat_ky/` của những phần đã chạy xong (có thể rỗng). Trên GitHub, tệp nén
+**tong_duyet** khi đó không có trang (có khi không có tệp nén nào). Việc của bạn: mở lần chạy trên GitHub → bấm bước **Chạy bản sao** →
+chép khoảng 20 dòng cuối (có dòng `SẬP`) → dán cho chat, kèm tệp nén nếu có.
+
 ## 2. Bấm nút trên GitHub (3 bước — sau khi đã dán mẫu ở mục 3)
 
 1. Mở kho trên GitHub → thẻ **Actions** → bên trái (điện thoại: ô "All workflows") chọn **Tổng duyệt**.

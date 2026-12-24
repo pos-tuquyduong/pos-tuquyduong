@@ -228,37 +228,73 @@ process.on('exit', () => { try { fs.appendFileSync(${JSON.stringify(ghi)}, JSON.
 }
 
 // ── [W] mẫu nút GitHub ─────────────────────────────────────────────────────
+// MỘT cách đọc khối YAML cho mọi phép canh mẫu nút (soát vòng 3: W1 và W2 từng có hai cách đọc, W1 dừng ở dòng trống → push lọt).
+// Bỏ chú thích; khoá cấp đầu `ten:` (có / không nháy); khối = các dòng thụt lề sau nó, BỎ QUA dòng trống, dừng ở dòng không thụt lề đầu tiên.
+const boChuYaml = (y) => String(y).replace(/#.*$/gm, '');
+const khoaYaml = (ten) => new RegExp(`^["']?${ten}["']?\\s*:`);
+function khoiYaml(y, ten) {
+  const L = boChuYaml(y).split(/\r?\n/);
+  const viTri = L.map((d, i) => (khoaYaml(ten).test(d) ? i : -1)).filter((i) => i >= 0);
+  const con = [];
+  for (const d of viTri.length ? L.slice(viTri[0] + 1) : []) { if (!d.trim()) continue; if (!/^\s/.test(d)) break; con.push(d); }
+  const thut = Math.min(...con.map((d) => d.match(/^\s*/)[0].length));
+  const khoaCon = con.filter((d) => d.match(/^\s*/)[0].length === thut).map((d) => (/^\s*["']?([\w-]+)["']?\s*:/.exec(d) || [])[1] || d.trim());
+  return { so: viTri.length, con: con.map((d) => d.trim()), khoaCon };
+}
+// W1: đúng một khoá `on` cấp đầu, và khoá con cấp đầu của nó BẰNG đúng [workflow_dispatch]
+const chiBam = (y) => { const o = khoiYaml(y, 'on'); return o.so === 1 && JSON.stringify(o.khoaCon) === '["workflow_dispatch"]'; };
+// W2: khối permissions cấp đầu BẰNG ["contents: read"], và cả tệp chỉ một khoá permissions (mọi mức thụt lề, có / không nháy)
+const quyenDung = (y) => JSON.stringify(khoiYaml(y, 'permissions').con) === '["contents: read"]'
+  && (boChuYaml(y).match(/^\s*["']?permissions["']?\s*:/gm) || []).length === 1;
+// W3: danh sách trắng — NGUYÊN tệp (cả chú thích) không có chữ secret / token ở bất kỳ dạng nào
+const khongKhoa = (y) => String(y).length > 0 && !/secret|token/i.test(String(y));
+
 function mauNut() {
   muc('[W] mẫu nút GitHub cong_cu/ban_sao/tong_duyet.yml');
   const y = docTep(path.join(BS, 'tong_duyet.yml'));
-  const bo = y.replace(/#.*$/gm, '');   // bỏ chú thích — chỉ xét phần máy đọc
-  const khoiOn = (/^on:\s*\n((?:[ \t]+.*\n?)*)/m.exec(bo) || [])[1] || '';
-  k('W1 chỉ chạy khi bấm: on: có workflow_dispatch, không push / pull_request / schedule / workflow_run', /^\s+workflow_dispatch:/m.test(khoiOn)
-    && !/^\s+(push|pull_request|pull_request_target|schedule|workflow_run|issue_comment|release):/m.test(khoiOn), khoiOn.slice(0, 200));
-  // khối permissions so BẰNG (soát vòng 1: biểu thức cũ chỉ đọc dòng đầu, cho qua khối có thêm "actions: write")
-  // soát vòng 2: khối tới dòng KHÔNG thụt lề đầu tiên, BỎ QUA dòng trống (chú thích cột 0 sau khi bỏ cũng thành dòng trống); thêm: phần máy đọc không có chữ write
-  const boChu = (y2) => y2.replace(/#.*$/gm, '');
-  const khoiQuyen = (y2) => {
-    const L = boChu(y2).split('\n');
-    const dau = L.findIndex((d) => /^permissions:\s*$/.test(d));
-    const ra = [];
-    for (const d of dau < 0 ? [] : L.slice(dau + 1)) { if (!d.trim()) continue; if (!/^\s/.test(d)) break; ra.push(d.trim()); }
-    return ra;
+  const bo = boChuYaml(y);   // phần máy đọc (W4–W6)
+  // MỖI phép có bộ biến thể: mỗi VẾ của phép có ít nhất một biến thể mà CHỈ vế đó bắt (soát vòng 3: vế che chéo nhau không có ca riêng)
+  const thuBienThe = (phep, sai, dung) => {
+    const lot = Object.keys(sai).filter((t) => phep(sai[t]));
+    const tuChoiOan = Object.keys(dung).filter((t) => !phep(dung[t]));
+    return { ok: !lot.length && !tuChoiOan.length, chiTiet: `lọt: ${lot.join(', ') || '-'} · từ chối oan: ${tuChoiOan.join(', ') || '-'}` };
   };
-  const quyenDung = (y2) => JSON.stringify(khoiQuyen(y2)) === '["contents: read"]' && (boChu(y2).match(/permissions:/g) || []).length === 1 && !/\bwrite\b/.test(boChu(y2));
-  k('W2 khối permissions BẰNG đúng một dòng contents: read (không thêm quyền nào), chỉ một khối, không chữ write', quyenDung(y), JSON.stringify(khoiQuyen(y)));
-  const w2bSai = {
-    'thêm quyền': 'permissions:\n  contents: read\n  actions: write\njobs:\n',
-    'sau dòng trống': 'permissions:\n  contents: read\n\n  actions: write\njobs:\n',
+  const ON_DUNG = 'name: x\non:\n  workflow_dispatch:\n    inputs:\n      hat:\n        default: \'7\'\n';
+  k('W1 chỉ chạy khi bấm: khối on: cấp đầu đúng một khoá workflow_dispatch, chỉ một khoá on', chiBam(y), JSON.stringify(khoiYaml(y, 'on')));
+  const w1b = thuBienThe(chiBam, {
+    'push ngay sau': ON_DUNG + '  push:\npermissions:\n',                                 // vế: cấp đầu BẰNG
+    'push sau dòng trống': ON_DUNG + '\n  push:\npermissions:\n',                         // vế: bỏ qua dòng trống
+    'push sau chú thích cột 0': ON_DUNG + '# ghi chú\n  push:\npermissions:\n',
+    'pull_request_target sau dòng trống': ON_DUNG + '\n  pull_request_target:\npermissions:\n',
+    'schedule': ON_DUNG + '  schedule:\n    - cron: "0 1 * * *"\npermissions:\n',
+    'on: một dòng': 'name: x\non: [push, workflow_dispatch]\n',
+    'khoá on thứ hai có nháy': ON_DUNG + 'permissions:\n  contents: read\n"on":\n  push:\n',          // vế: chỉ một khoá on
+  }, { 'mẫu có dòng trống + chú thích trong khối': 'name: x\non:\n  # chỉ bấm tay\n\n  workflow_dispatch:\n    inputs: {}\npermissions:\n' });
+  k('W1b phép W1 bắt mọi biến thể tự chạy (dòng trống, chú thích cột 0, một dòng, khoá on thứ hai) và nhận khối đúng có dòng trống / chú thích (K5)', w1b.ok, w1b.chiTiet);
+  k('W2 khối permissions BẰNG đúng một dòng contents: read, chỉ một khoá permissions trong cả tệp', quyenDung(y), JSON.stringify(khoiYaml(y, 'permissions')));
+  const w2b = thuBienThe(quyenDung, {
+    'thêm quyền': 'permissions:\n  contents: read\n  actions: write\njobs:\n',                  // vế: khối BẰNG
+    'sau dòng trống': 'permissions:\n  contents: read\n\n  actions: write\njobs:\n',            // vế: bỏ qua dòng trống
     'sau chú thích cột 0': 'permissions:\n  contents: read\n# ghi chú\n  actions: write\njobs:\n',
-    'khối thứ hai trong jobs': 'permissions:\n  contents: read\njobs:\n  a:\n    permissions: write-all\n',
+    'khối thứ hai trong jobs': 'permissions:\n  contents: read\njobs:\n  a:\n    permissions: write-all\n',   // vế: chỉ một khoá permissions
     'write-all một dòng': 'permissions: write-all\njobs:\n',
-  };
-  const lotQua = Object.keys(w2bSai).filter((t) => quyenDung(w2bSai[t]));
-  const nhanDung = quyenDung('permissions:\n  contents: read\n\n# chú thích\njobs:\n') && quyenDung('permissions:\n  contents: read   # chỉ đọc\njobs:\n');
-  k('W2b phép W2 bắt mọi biến thể thêm quyền (dòng trống, chú thích cột 0, khối thứ hai, write-all) và nhận khối đúng có dòng trống / chú thích (K5)',
-    !lotQua.length && nhanDung, `lọt: ${lotQua.join(', ') || '-'} · nhận khối đúng: ${nhanDung}`);
-  k('W3 không dùng secrets / khoá', y.length > 0 && !/secrets\.|GITHUB_TOKEN|token:/i.test(bo));
+  }, {
+    'dòng trống + chú thích sau khối': 'permissions:\n  contents: read\n\n# chú thích\njobs:\n',
+    'chú thích cuối dòng': 'permissions:\n  contents: read   # chỉ đọc\njobs:\n',
+    'chữ write trong tên bước (không phải quyền)': 'permissions:\n  contents: read\njobs:\n  a:\n    steps:\n      - name: write log\n',
+  });
+  k('W2b phép W2 bắt mọi biến thể thêm quyền (dòng trống, chú thích cột 0, khối thứ hai, write-all) và nhận khối đúng (K5)', w2b.ok, w2b.chiTiet);
+  // W3 danh sách TRẮNG trên NGUYÊN tệp (cả chú thích — mẫu không cần chữ secret / token ở đâu cả): soát vòng 3 — bản cũ chỉ bắt 3 cách viết
+  k('W3 không dùng khoá: cả tệp không có chữ secret / token (mọi dạng, không phân biệt hoa thường)', khongKhoa(y), (y.match(/.*(secret|token).*/gi) || []).join(' | ').slice(0, 200));
+  const w3b = thuBienThe(khongKhoa, {
+    'secrets chấm': 'env:\n  K: ${{ secrets.KHOA }}\n',
+    'secrets chỉ mục': "env:\n  K: ${{ secrets['KHOA'] }}\n",
+    'toJSON(secrets)': 'env:\n  K: ${{ toJSON(secrets) }}\n',
+    'github.token': 'env:\n  GH: ${{ github.token }}\n',
+    'GITHUB_TOKEN': 'env:\n  GH: ${{ env.GITHUB_TOKEN }}\n',
+    'sau dấu # trong chuỗi': 'run: echo "#${{ secrets.KHOA }}"\n',
+  }, { 'mẫu bình thường': 'env:\n  CHE_DO: ${{ inputs.che_do }}\n' });
+  k('W3b phép W3 bắt mọi cách viết khoá (chấm, chỉ mục, toJSON, github.token, sau dấu #) và nhận mẫu bình thường (K5)', w3b.ok, w3b.chiTiet);
   k('W4 chạy đúng lệnh bản sao và tải thư mục trang lên Artifacts', /node cong_cu\/ban_sao\/chay\.js/.test(bo) && /actions\/upload-artifact@[0-9a-f]{40}/.test(bo) && /path:\s*tong_duyet/.test(bo));
   const dung = bo.match(/uses:\s*\S+/g) || [];
   k('W5 mọi action ghim theo mã commit 40 ký tự', dung.length >= 3 && dung.every((u) => /@[0-9a-f]{40}$/.test(u)), dung.join(' · '));

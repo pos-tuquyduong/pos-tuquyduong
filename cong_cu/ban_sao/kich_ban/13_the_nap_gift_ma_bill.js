@@ -29,11 +29,12 @@ module.exports = {
       await trang.getByPlaceholder('Tìm khách: SĐT hoặc tên').waitFor();
     });
 
-    /** Chạm một ô của tab đặc biệt → giỏ → Tiền mặt · Đúng tiền → Đã nhận tiền. Trả số "Phải trả" trên màn và đơn máy chủ. */
-    const banO = async (ma, kh, tab, tenO) => {
+    /** Chạm một ô của tab đặc biệt → giỏ → Tiền mặt · Đúng tiền → Đã nhận tiền. Trả số "Phải trả" trên màn và đơn máy chủ.
+     *  Bước hỏng (vd máy chủ từ chối) thì số "Phải trả" đã đọc VẪN được so với tongMong trước khi lỗi ném tiếp (soát vòng 3). */
+    const banO = async (ma, kh, tab, tenO, tongMong) => {
       let phaiTra;
       let d;
-      await t.buoc(`${ma}: ${kh ? 'chọn khách → ' : ''}tab ${tab} → "${tenO}" → Tiền mặt · Đúng tiền → Đã nhận tiền`, async () => {
+      await t.soSau(() => t.buoc(`${ma}: ${kh ? 'chọn khách → ' : ''}tab ${tab} → "${tenO}" → Tiền mặt · Đúng tiền → Đã nhận tiền`, async () => {
         const neo = await t.idCuoi();
         if (kh) await t.chonKhach(kh.sdt);
         await trang.getByRole('button', { name: tab }).click();
@@ -45,6 +46,8 @@ module.exports = {
         await trang.getByRole('button', { name: 'Đã nhận tiền' }).click();
         await t.thay(/Đã thanh toán · đơn #/);
         d = await t.donSau(neo);
+      }), async () => {
+        if (!d && phaiTra !== undefined) t.ghiSo(soMong(`${ma} (bước hỏng)`, { 'màn Bán hàng': { tong: phaiTra } }, { tong: tongMong }));
       });
       return { phaiTra, d };
     };
@@ -56,7 +59,7 @@ module.exports = {
     {   // G1 nạp
       const kh = await t.K.khach({});
       const truoc = await t.doc.chup(kh);
-      const { phaiTra, d } = await banO('G1', kh, 'Nạp tiền', NAP.ten);
+      const { phaiTra, d } = await banO('G1', kh, 'Nạp tiền', NAP.ten, NAP.khach_tra);
       const sau = await t.doc.chup(kh);
       t.ghiSo(soMong('G1 nạp', { 'màn Bán hàng': { tong: phaiTra }, 'đơn đã ghi': { tong: Number(d.total) }, 'sổ ví': { tien_ve_vi: sau.vi - truoc.vi } },
         { tong: NAP.khach_tra, tien_ve_vi: NAP.vao_tk }));
@@ -64,14 +67,14 @@ module.exports = {
     }
     {   // G2 thẻ Vàng
       const kh = await t.K.khach({});
-      const { phaiTra, d } = await banO('G2', kh, 'Thẻ thành viên', `Vàng · ${THE.so_thang} tháng`);
+      const { phaiTra, d } = await banO('G2', kh, 'Thẻ thành viên', `Vàng · ${THE.so_thang} tháng`, THE.gia);
       const mua = await t.so('SELECT COUNT(*) FROM pos_membership_purchases WHERE customer_phone = ? AND tier_id = ? AND order_id = ?', [kh.sdt, t.K.hang.vang, d.id]);
       t.ghiSo(soMong('G2 thẻ Vàng', { 'màn Bán hàng': { tong: phaiTra }, 'đơn đã ghi': { tong: Number(d.total) } }, { tong: THE.gia }));
       t.ghiSo(soKhac('G2 thẻ Vàng', { 'sổ thẻ máy chủ': { so_the: mua } }, { so_the: 1 }, { so_the: 'Số thẻ Vàng ghi cho khách' }));
       await donMoi('G2');
     }
     {   // G3 gift
-      const { phaiTra, d } = await banO('G3', null, 'Gift card', GIFT.ten);
+      const { phaiTra, d } = await banO('G3', null, 'Gift card', GIFT.ten, GIFT.khach_tra);
       const g = await t.m.db.queryOne('SELECT COUNT(*) AS n, COALESCE(SUM(vao_tk), 0) AS vao FROM pos_gift_card WHERE order_id = ?', [d.id]);
       t.ghiSo(soMong('G3 gift card', { 'màn Bán hàng': { tong: phaiTra }, 'đơn đã ghi': { tong: Number(d.total) } }, { tong: GIFT.khach_tra }));
       t.ghiSo(soKhac('G3 gift card', { 'sổ gift card máy chủ': { so_the: Number(g.n), vao_tk: Number(g.vao) } }, { so_the: 1, vao_tk: GIFT.vao_tk },

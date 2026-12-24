@@ -36,14 +36,17 @@ async function banDon(t, don, kh, tuy = {}) {
       if (kh) await t.chonKhach(kh.sdt);
       for (const g of don.gio) await t.themDong(g);
       await t.moGio();
-      const g = { tam_tinh: await docSo(t, t.dongTien('Tạm tính')), tong: await docSo(t, t.dongTien(/^Phải trả/)) };
+      const g = {};
+      man['màn Bán hàng'] = g;   // gán TRƯỚC thao tác có thể ném (soát vòng 3): số đọc được tới đâu so tới đó
+      g.tam_tinh = await docSo(t, t.dongTien('Tạm tính'));
+      g.tong = await docSo(t, t.dongTien(/^Phải trả/));
       if (tt.giam_hang) g.giam_hang = -(await docSo(t, t.dongTien('Giảm hạng'), 1000));
       if (tt.giam_gv) g.giam_gv = -(await docSo(t, t.dongTien('Giảm Giờ vàng'), 1000));
-      man['màn Bán hàng'] = g;
       if (tuy.sauGio) await tuy.sauGio(tt, man);
     });
     await t.buoc(`${don.ma}: chọn cách trả (${q.tru_vi ? 'trừ tài khoản + ' : ''}${q.cach}) — đọc số trên màn thu tiền`, async () => {
       const thu = {};
+      man['màn thu tiền'] = thu;   // gán TRƯỚC thao tác có thể ném (soát vòng 3)
       if (q.tru_vi) {
         await trang.getByRole('button', { name: 'Trừ tài khoản' }).click();
         thu.tru_vi = -(await docSo(t, t.dongTien('Sẽ trừ tài khoản')));
@@ -66,7 +69,6 @@ async function banDon(t, don, kh, tuy = {}) {
         await trang.getByRole('button', { name: q.tru_vi ? 'Còn lại: Chuyển khoản' : 'Chuyển khoản', exact: true }).click();
         thu.chuyen_khoan = t.soTien((await trang.getByRole('button', { name: /^Hiện mã QR · / }).innerText()).split('·')[1]);
       }
-      man['màn thu tiền'] = thu;
       if (tuy.sauCach) await tuy.sauCach(tt, man);
     });
     await t.buoc(`${don.ma}: thu tiền → màn Đã thanh toán, máy chủ ghi đơn`, async () => {

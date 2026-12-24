@@ -44,6 +44,15 @@ DOT_BIEN = [
   # soát vòng 2: quyền thêm SAU dòng trống (biểu thức cũ dừng ở dòng trống → xanh oan)
   ('VS-NUT-QUYEN-SAU-DONG-TRONG', [('cong_cu/ban_sao/tong_duyet.yml', 'permissions:\n  contents: read\n', 'permissions:\n  contents: read\n\n  actions: write\n', 1)], BAI, None, r'✗ W2 '),
   # soát vòng 2: --so-voi hợp lệ phải đi tới trang; đường tương đối đổi tuyệt đối trước khi tự gọi lại
+  # vòng sửa 4 (soát vòng 3 lỗi 1–3): MẪU sai thì phép phải đỏ; PHÉP bị gỡ / đưa lỗi cũ trở lại thì bộ biến thể phải đỏ
+  ('VS-NUT-PUSH-SAU-DONG-TRONG', [('cong_cu/ban_sao/tong_duyet.yml', "        default: '7'\n", "        default: '7'\n\n  push:\n", 1)], BAI, None, r'✗ W1 '),
+  ('VS-NUT-PRT-SAU-CHU-THICH', [('cong_cu/ban_sao/tong_duyet.yml', "        default: '7'\n", "        default: '7'\n# ghi chú\n  pull_request_target:\n", 1)], BAI, None, r'✗ W1 '),
+  ('VS-NUT-KHOA-CHI-MUC', [('cong_cu/ban_sao/tong_duyet.yml', '          HAT: ${{ inputs.hat }}\n', "          HAT: ${{ inputs.hat }}\n          K: ${{ secrets['K'] }}\n", 1)], BAI, None, r'✗ W3 '),
+  ('VS-NUT-GITHUB-TOKEN', [('cong_cu/ban_sao/tong_duyet.yml', '          HAT: ${{ inputs.hat }}\n', '          HAT: ${{ inputs.hat }}\n          GH: ${{ github.token }}\n', 1)], BAI, None, r'✗ W3 '),
+  ('BV-DOC-KHOI-DUNG-O-DONG-TRONG', [('cong_cu/thu_BANSAO1.js', 'if (!d.trim()) continue; if (!/^\\s/.test(d)) break;', 'if (!d.trim()) break; if (!/^\\s/.test(d)) break;', 1)], BAI, None, r'✗ W1b '),
+  ('BV-W1-BO-DEM-KHOA-ON', [('cong_cu/thu_BANSAO1.js', 'return o.so === 1 &&', 'return true &&', 1)], BAI, None, r'✗ W1b '),
+  ('BV-W2-BO-DEM-PERMISSIONS', [('cong_cu/thu_BANSAO1.js', '.length === 1;', '.length >= 1;', 1)], BAI, None, r'✗ W2b '),
+  ('VS-W3-BIEU-THUC-CU', [('cong_cu/thu_BANSAO1.js', "!/secret|token/i.test(String(y))", "!/secrets\\.|GITHUB_TOKEN|token:/i.test(String(y))", 1)], BAI, None, r'✗ W3b '),
   ('BV-SO-VOI-KHONG-VAO-TRANG', [(CJ, 'if (MOC) T.soVoi(kq, MOC);', 'if (false) T.soVoi(kq, MOC);', 1)], BAI, None, r'✗ K6c '),
   ('BV-DUONG-TUONG-DOI', [(CJ, "(CO_DUONG.has(ds[i - 1]) ? path.resolve(a) : a)", 'a', 1)], BAI, None, r'✗ A9 '),
   # ── KB: code tiền thật — mỗi mục nghiệm thu N4 một đột biến, đỏ ĐÚNG tình huống ──
