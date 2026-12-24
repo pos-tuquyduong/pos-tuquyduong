@@ -98,3 +98,6 @@ SỐ CA cong_cu/thu_DIEMHESO2.js: 43
 SỐ CA cong_cu/thu_DIEMHESO3.js: 93
 SỐ CA cong_cu/thu_LOINHO1.js: 46
 SỐ CA cong_cu/thu_KHCO2.js: 28
+
+# Chat ghép main 25.12 — thu_KHOPTIEN2.js đổi số đếm W15 "báo cáo ngày" (LUAT §6.7): trên code gốc (main 6d7ffd59a, chưa có 2 ô mới) W15 ĐỎ [14,13,0] ≠ [16,14,0]; trên HEAD 109 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
