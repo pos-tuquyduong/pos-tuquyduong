@@ -146,6 +146,7 @@ function tinhVoucher(dong, vouchers, con, phiGiao, giaDong) {
  *   phải topping), không thì { loi } CT_MON_DAU_KHONG_HOP_LE. Q1 (chủ quán 22.12): ly + topping của ly tính CHUNG trong giá tối đa — ly trả max(0, giá − tối đa),
  *   phần tối đa còn lại phủ tiếp các dòng topping theo thứ tự; dòng topping nhiều phần chia đều, phần lẻ đồng làm tròn XUỐNG (không thu quá). Tối đa trống = miễn hết.
  * - Dòng ly sau phần miễn (+ topping của nó): giảm pt % bằng số nguyên round(g × (100 − pt) / 100); món bật "không vào chương trình" giữ giá thường.
+ *   Topping theo ly của nó, TRỪ topping tự bật công tắc → luôn giá thường, kể cả trên ly miễn / giảm (chủ quán 24.12, câu hỏi lần 3 câu 1 = a).
  * → { gia[], phan[] ('mien' | 'giam' | 'thuong'), tien_mien, tien_giam } | { loi: { error, code } }
  */
 function tinhChuongTrinh(dong, ct) {
@@ -159,7 +160,7 @@ function tinhChuongTrinh(dong, ct) {
   for (let i = 0; i < dong.length; i++) {
     const d = dong[i];
     if (d.cha != null) {
-      phan[i] = phan[d.cha];
+      phan[i] = d.khong_vao_ct ? 'thuong' : phan[d.cha];   // chủ quán 24.12: topping tự bật công tắc → giá thường, không ăn phần tối đa của ly
       if (phan[i] === 'mien') {
         const tong = d.unit_price * d.quantity, con = phu.get(d.cha), tru = Math.min(con, tong);
         phu.set(d.cha, con - tru);
