@@ -48,6 +48,7 @@ khách nhập mã trong App (trong 7 ngày) để nhận tiền vào ví. Két g
 - kiem_tra_truoc_khi_giao.js
 - client/src/pages/Settings.jsx
 - client/src/pages/ManKhach/ManThu.jsx
+- client/src/pages/Reports.jsx
 
 - cong_cu/khop/bang_noi.js  (chat ghép main 24.12 — CHỈ xếp trường tiền trả lại, LUAT §6.7)
 ## Ngân sách
@@ -92,3 +93,26 @@ Nguyên văn 08:11: "Các ý còn lại đồng ý hết"; 09:15: "5. Đây là 
   của MANKHACH-3 (diem_da_cong, return); khách lẻ: tiền thừa + tiền trả lại chờ nhận → KHÔNG mã (MK3 C2 a); không có tiền chờ → mã nhận điểm + url như MK3.
   **Máy thêm ca khoá chỗ ghép** (LUAT §9.6): (1) khách thành viên bấm nút → có CẢ `tien_thoi_vao_tk` lẫn `diem_da_cong`; (2) khách lẻ bấm nút còn tiền chờ →
   `tien_thua` = tiền thừa + tiền trả lại, KHÔNG `nhan_diem`; (3) khách lẻ không tiền chờ → `nhan_diem` như MK3. Mỗi ca một đột biến.
+
+
+## Chủ quán duyệt ô "Tiền mặt" ở Báo cáo › Hàng ngày — 25.12.2026 20:54 ("BC: A+B") — THẮNG các mục trên khi lệch
+Nguồn lỗi: soát độc lập PR #269 — `reports.js` cột `cash` chưa cộng tiền khách để lại, trong khi két Đối soát (`doiSoat.js cauDongTienSo`) đã cộng.
+1. **Ô "Tiền mặt" = tiền THẬT trong két** = `cash_amount + lam_tron + tien_thoi` (cùng biểu thức `cauDongTienSo`). Sửa `COT_CACH_TRA` ở `server/routes/reports.js`
+   (dùng chung `/daily` và `/sales`): cột `cash` cộng `COALESCE(tien_thoi, 0)`; thêm MỘT cột `tien_thoi` để màn hình có số tách.
+2. **Màn Báo cáo › Hàng ngày** (`client/src/pages/Reports.jsx`): số lớn = tiền trong két; khi `tien_thoi > 0` thì ngay dưới có hai dòng nhỏ
+   "gồm 527.000đ bán hàng" và "+ 255.000đ khách để lại tiền thối" (số ví dụ của demo: tổng 782.000đ). KHÔNG làm ô riêng. Không có tiền để lại → màn y như cũ (K5).
+   Đơn có cả làm tròn: dòng "gồm làm tròn" giữ nguyên.
+3. **Câu công thức cuối khối** khi `tien_thoi > 0`: "(Tiền mặt − tiền thối khách để lại) + Chuyển khoản + Trừ tài khoản + Sàn + Còn nợ − Làm tròn = Doanh thu".
+   Bằng 0 → câu cũ. **Doanh thu KHÔNG đổi** (tiền để lại không phải doanh thu).
+4. Chú thích cũ ngay trên `cauDongTienSo` (`server/utils/doiSoat.js`) còn nói tiền mặt thật = cash_amount + lam_tron → sửa cho đúng; chữ `104_tien_thoi` trong
+   `trang_thai.md` → `105_tien_thoi`.
+5. Rà MỌI nơi dùng `cash_revenue` / `COT_CACH_TRA` (grep server + client + `cong_cu/khop`) — nơi nào hiện tổng theo cách trả phải cùng luật này (K4).
+6. **Chỉ ghi Phát hiện, không sửa:** `client/src/pages/Orders.jsx` dòng "Tiền mặt" ở chi tiết đơn cũng chưa kể tiền để lại — làm việc riêng sau.
+- **Phạm vi thêm** (đã ghi vào mục Phạm vi): `client/src/pages/Reports.jsx`.
+- **Ca thử:** ngày có đơn bấm nút → ô Tiền mặt = két Đối soát cùng ngày (so BẰNG); tổng theo công thức = doanh thu; ngày không có đơn bấm nút → số + chữ y cũ; đơn vừa làm tròn
+  (đơn khác) vừa để lại trong một ngày; đơn huỷ / đơn thử không vào. Đột biến: bỏ `tien_thoi` khỏi cột `cash`; cộng `tien_thoi` vào doanh thu; bỏ dòng tách.
+- **Chat đã ghép main 446a6a5c6** (KH-THEM-TT-1 lấy v70) → hợp đồng **v71**; 9 bài chạy lại xanh: HOPDONG_KH 226 · CT1b 132 · DIEMHESO2 43 · DIEMHESO3 93 · GIOVANG1 67 · LOINHO1 46 ·
+  TANGTAY1 57 · TIENTHUA2 68 · KHTHEMTT1 51. Máy: chạy lại bằng chứng ĐỎ trên gốc 446a6a5c6 cho 6 bài ghim v71 + ghi `bang_chung_do.txt`, sửa "v70" → "v71" ở hồ sơ của việc.
+- Cổng PR #269 đỏ A13 lần trước (một bài trong `--day-du`): chạy `--day-du`, ghi TÊN bài đỏ nếu còn; đỏ do môi trường phải chứng minh bằng bản gốc.
+- Neo đột biến `VS-CAM-ON-TIEN-THUA-VAN-MA` ở `viec/MANKHACH-3/dot_bien.py` đã cũ → ghi Phát hiện, không sửa (ngoài Phạm vi).
+- Model: **Opus**. Làm thẳng tới hết (kế hoạch đã duyệt), không dừng hỏi lại.
