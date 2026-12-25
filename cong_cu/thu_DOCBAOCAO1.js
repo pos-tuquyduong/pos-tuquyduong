@@ -271,6 +271,16 @@ async function main() {
     id.o6 = await don(`${N1}T15:00:00`, 1, 'refunded', [[id.PHA, 'thuong', 1, 30000]], { tm: 30000 });
     id.o7 = await don(`${N2}T09:00:00`, 2, 'completed', [[id.PHA, 'thuong', 3, 30000]], { ck: 90000 });
     id.o8 = await don(`${N2}T16:00:00`, 1, 'cancelled', [[id.PHA, 'thuong', 1, 30000]], { vi: 30000 });   // E6b: đơn huỷ trả bằng ví — không là "tiêu ví" (Đối soát)
+    // soát vòng 2 — mỗi vế công thức ví / kênh có dữ liệu khác 0 (ngày N2, hộ 2: không đụng số tay N1 và hộ 1 N2 của E9 / E10)
+    id.o9 = await don(`${N2}T11:00:00`, 2, 'completed', [[id.PHA, 'thuong', 1, 30000]], { vi: 10000 });
+    await q('UPDATE pos_orders SET parent_balance_amount = 20000 WHERE id = ?', [id.o9]);   // E6b / E6c: 10.000 ví + 20.000 ví người thân
+    id.o10 = await don(`${N2}T12:00:00`, 2, 'completed', [[-2000001, null, 1, 50000]], { tm: 50000 });   // đơn nạp của hộ 2
+    await q("INSERT INTO pos_balance_transactions (customer_phone, customer_name, type, amount, order_id, created_at) VALUES (?, ?, 'topup', 50000, ?, ?)", [SDT, TEN_KHACH, id.o10, `${N2}T12:00:00`]);
+    await q("INSERT INTO pos_balance_transactions (customer_phone, customer_name, type, amount, order_id, created_at) VALUES (?, ?, 'refund', 15000, ?, ?)", [SDT, TEN_KHACH, id.o9, `${N2}T13:00:00`]);   // hoàn ví ≠ nạp
+    id.o11 = await don(`${N2}T14:00:00`, 2, 'completed', [[id.PHA, 'thuong', 1, 30000]], { ck: 30000 });   // E1c: đơn App (phiên đã thu + đơn App)
+    const phienApp = await ghi(`INSERT INTO pos_phien_thanh_toan (than, tong, con_lai, cach, trang_thai, het_han, order_id, nguon, nguoi_tao, tao_luc)
+      VALUES ('{}', 30000, 0, 'chuyen_khoan', 'da_thu', ?, ?, 'app', 'app', ?)`, [`${N2}T14:15:00`, id.o11, `${N2}T14:00:00`]);
+    await q("INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, phien_id, xong, tao_luc) VALUES ('DBC-APP-1', ?, 'k_dbc', 'b_dbc', '{}', ?, 1, ?)", [SDT, phienApp, `${N2}T14:00:00`]);
     await q("INSERT INTO pos_balance_transactions (customer_phone, customer_name, type, amount, order_id, created_at) VALUES (?, ?, 'topup', 100000, ?, ?)", [SDT, TEN_KHACH, id.o4, `${N1}T13:00:00`]);
     await q(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, ngay_ban, khach_sdt, so_tien, cach, nguoi, luc) VALUES (?, 1, 'DBC-6', ?, ?, 30000, 'tien_mat', 'admin', ?)`,
       [id.o6, N1, SDT, `${N2}T10:00:00`]);
@@ -301,6 +311,8 @@ async function main() {
     await q("INSERT INTO kho_lam_lai (don_hang_id, ma_don, trang_thai, phieu_id, nguoi, luc, nguoi_duyet, duyet_luc) VALUES (?, 'DBC-7', 'da_lam', ?, 'nv_dbc', ?, 'admin', ?)",
       [id.o7, pLl, `${N1}T23:50:00`, `${N2}T00:10:00`]);
     // nhận hàng N1: lô Cam — quá hạn (hôm qua), hạn gần (+5), hạn xa (+30), không hạn; lô Trà / Đường không hạn
+    const pPnCu = await phieu('PN', 'huy', `${N1}T06:00:00`, `${N1}T06:00:00`);   // soát vòng 2: phiếu nhận đã SỬA — bản cũ huỷ, không vào nhận lẫn tồn (E11, E14)
+    await dong(pPnCu, 'nguyen_lieu_id', id.A, 77, 'nhap', null, 10);
     id.pPn = await phieu('PN', 'da_duyet', `${N1}T07:00:00`, `${N1}T07:00:00`);
     const lo = async (nl, so, han) => {
       const l = await ghi('INSERT INTO kho_lo (nguyen_lieu_id, so_luong, han_dung, gia_von, phieu_id, tao_luc) VALUES (?, ?, ?, 10, ?, ?)', [nl, so, han, id.pPn, `${N1}T07:00:00`]);
@@ -415,6 +427,10 @@ async function main() {
     k('E1b số tay N1: Trà pha cỡ thường hộ 1 quầy 3 ly 90.000 (đơn 1 + đơn hoàn tiền vẫn ở ngày bán) · cỡ lớn hộ 2 quầy 1 ly 40.000 · làm sẵn hộ 1 kênh sàn 1 ly 25.000',
       ban.length === 3 && gan(dong(id.PHA, 'thuong', 1, 'QUAY')?.so_ly, 3) && gan(dong(id.PHA, 'thuong', 1, 'QUAY')?.doanh_thu, 90000) && gan(dong(id.PHA, 'lon', 2, 'QUAY')?.so_ly, 1)
       && gan(dong(id.SAN, null, 1, id.tienTo)?.doanh_thu, 25000), JSON.stringify(ban));
+    const ban2 = (await keo(K, '/ban', `?tu=${N2}&den=${N2}`)).j.data || [];
+    const dong2 = (kenh) => ban2.find((d) => d.mon_id === id.PHA && d.co === 'thuong' && d.ho === 2 && d.kenh === kenh);
+    k("E1c kênh N2 hộ 2 Trà pha cỡ thường: đơn App (phiên đã thu + đơn App) → dòng kenh 'APP' 1 ly; đơn quầy → dòng 'QUAY' 4 ly (3 + 1, đơn nạp không vào)",
+      gan(dong2('APP')?.so_ly, 1) && gan(dong2('QUAY')?.so_ly, 4), JSON.stringify(ban2));
     k('E2 đơn huỷ (5 ly) và đơn nạp không vào /ban', !ban.some((d) => d.so_ly === 5 || d.mon_id < 0), JSON.stringify(ban));
     const dt = (await keo(K, '/doanh-thu', `?tu=${N1}&den=${N2}`)).j.data || [];
     const MAP = { so_don: (r) => r.order_stats.total_orders, don_huy: (r) => r.order_stats.cancelled_orders, doanh_thu: (r) => r.order_stats.total_revenue,
@@ -457,6 +473,9 @@ async function main() {
       if (!ds.tien?.vi || !gan(nap, ds.tien.vi.nap) || !gan(tieu, ds.tien.vi.chi)) lechVi.push(`${ngay}: cửa ${nap}/${tieu} ≠ đối soát ${JSON.stringify(ds.tien?.vi ?? ds.code)}`);
     }
     k('E6b /vi: từng ngày Σ nạp · Σ tiêu mọi hộ BẰNG Đối soát (tiền › ví: nạp · chi) cùng ngày', vi.length > 0 && !lechVi.length, lechVi.join(' | ') || JSON.stringify(vi));
+    const v2 = (ho) => vi.find((d) => d.ngay === N2 && d.ho === ho);
+    k('E6c số tay N2: hộ 2 nạp 50.000 (lần nạp gắn đơn nạp của hộ 2) · tiêu 30.000 (10.000 ví + 20.000 ví người thân); hoàn ví 15.000 không là nạp; hộ 1 không nạp (đơn huỷ trả ví không tính)',
+      gan(v2(2)?.nap, 50000) && gan(v2(2)?.tieu, 30000) && !v2(1)?.nap && !v2(1)?.tieu, JSON.stringify(vi));
     // E14: tồn kho POS (GET /kho/ton) = Σ nhận (/phieu-nhap) − Σ tiêu hao (/tieu-hao) — cùng tập phiếu đã duyệt; phiếu chờ duyệt / huỷ không ở bên nào
     const keoHet = async (cua) => {
       const ra = [];
@@ -622,6 +641,10 @@ async function main() {
     k('H2b khôi phục tệp có trang "Chi Mai - Khoá đọc" (khoá đang dùng giả) / trang "Chi Mai - Nhật ký đọc" → mỗi lần 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN; hai bảng không đổi',
       !!tKhoa && !!tNk && [kp1, kp2].every((r) => r.status === 400 && r.j.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN') && (await chup2()) === truocKp,
       `${tKhoa} ${moTa(kp1)} | ${tNk} ${moTa(kp2)}`);
+    const infoQl = await goi('GET', '/api/pos/backup/info', { ve: QL.ve }), infoChu = await goi('GET', '/api/pos/backup/info', { ve: vePos });
+    const soBangCm = (r) => (r.j?.tables || []).filter((b) => ['pos_chimai_khoa', 'pos_chimai_nhat_ky'].includes(b.name)).length;
+    k('H2c Quản lý › Sao lưu (quyền export_data): quản lý KHÔNG thấy tên / số dòng 2 bảng Chi Mai; chủ quán thấy cả 2', infoQl.status === 200 && soBangCm(infoQl) === 0
+      && infoChu.status === 200 && soBangCm(infoChu) === 2, `${moTa(infoQl)} ${soBangCm(infoQl)} | ${moTa(infoChu)} ${soBangCm(infoChu)}`);
     // ĐO (chủ quán Q5): cỡ một lần kéo 7 ngày (đủ 7 cửa, trang 1) và cỡ một dòng nhật ký — byte thật
     let co = 0;
     for (const cua of Object.keys(TRUONG)) co += (await keo(K, cua, CUA_NGAY.includes(cua) ? `?tu=${ngayCong(HOM, -6)}&den=${HOM}` : '')).b.length;
