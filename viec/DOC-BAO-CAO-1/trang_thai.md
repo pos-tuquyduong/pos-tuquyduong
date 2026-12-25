@@ -562,3 +562,23 @@ B-MANOI (script nhắc file cấm → dùng Write); đối chứng đột biến
 - **BỎ**: bản sao đột biến thiếu `cong_cu/gia_lap` (một lần, đã sửa `dot_bien.py`); ảnh bấm nhầm nút "Đóng" / thông báo nổi che nút (kịch bản chụp riêng của việc);
   kho nông "bad revision" (skill đã có bước `--unshallow`).
 - Dọn: không đề xuất xoá lời dặn nào (chưa có phép máy thay cho các nguyên tắc trên).
+
+## Kiểm cuối (bước 6 + 11.4)
+- `npm test -- --day-du` trên HEAD 3f701f72 (sau vòng sửa 4): PASS 259 · FAIL 1 · CẢNH BÁO 2. FAIL duy nhất: `cong_cu/thu_KHMUA1.js` B3 "ngay dưới mốc ngừng (ngừng trước
+  19 phút) → còn nhận" → 400 QUA_GIO_NHAN_DON. Truy nguyên (K2): chạy riêng 3 lần → 122 đạt · 0 hỏng cả 3; nhánh không đụng `server/routes/kh`, middleware, giữ chỗ
+  (`git diff --stat` rỗng); B3 dựng giờ bằng `hhmm` cắt tới PHÚT (`thu_KHMUA1.js` hàm hhmm) → khe thật 0–60 giây, trượt khi bộ kiểm chạy nặng qua ranh phút →
+  ca thời gian thất thường, ngoài Phạm vi (Phát hiện dưới). Bộ `--day-du` mà cổng tự chạy lại ngay sau đó: xanh. Hai lần chạy đủ trước vòng 4: PASS 260 · FAIL 0.
+- 2 CẢNH BÁO là cảnh báo có sẵn: GET có lệnh ghi `packages.js`; chú thích trỏ số dòng cứng 6 > 5 (`server/kho/tinh.js` dòng LY_DO_KIEM_KE là chú thích CŨ, chỉ dời
+  xuống 2 dòng vì việc này thêm 2 dòng phía trên — không do nhánh này viết).
+- Phát hiện: `thu_KHMUA1.js` B3 — khe 1 phút cắt theo phút, đỏ thất thường khi chạy chung đợt nặng; đề xuất dựng mốc có giây hoặc khe rộng hơn (việc sau, chat duyệt).
+- GIT (`git log --oneline -2` lúc ghi báo cáo):
+  ```
+  3f701f72 DOC-BAO-CAO-1: trang_thai — soát bảo mật (0 lỗi, ĐẠT), báo cáo 7 mục + đếm nghiệm thu, bài học
+  6f5678fc DOC-BAO-CAO-1: trang_thai — soát vòng 3 (nguyên văn) + vòng sửa 4 (chat soát thay), bảng đột biến 47
+  ```
+- Không có Stop hook nào đòi git config / đổi tác giả / amend / rebase trong phiên này.
+- `node tu_chay/cong.js chay . 194ef5d^ HEAD viec/DOC-BAO-CAO-1` (HEAD 3f701f72, cây sạch; A13 `--day-du` 1019 s / trần 1800 s):
+
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 3f701f72
