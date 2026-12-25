@@ -3,8 +3,8 @@ NHAT-KY-1 — bằng chứng ĐỎ trên code gốc (nhánh viec/NHAT-KY-1 648c1
 Cách chạy bản gốc: git archive 648c1e76 ra thư mục nháp (+ node_modules, client/node_modules nối symlink), chép đè cong_cu/thu_*.js bản HEAD, rồi
   cd <nháp> && node cong_cu/<bài>.js
 
-════════ cong_cu/thu_NHATKY1.js (bản HEAD, sau soát vòng 2) trên GỐC 648c1e76 → ĐỎ: 8 đạt · 91 hỏng · tổng 99 ca ════════
-Bản đã vá (HEAD): 99 đạt · 0 hỏng.
+════════ cong_cu/thu_NHATKY1.js (bản HEAD, sau nối nguồn KHOA-KH-1) trên GỐC 648c1e76 → ĐỎ: 8 đạt · 96 hỏng · tổng 104 ca ════════
+Bản đã vá (HEAD): 104 đạt · 0 hỏng.
 8 ca xanh trên gốc đều là ca K5 "phải KHÔNG đổi": S0 (thao tác thật của các sổ nguồn chạy được), D1b / D3b / D6b (thân trả lời + dữ liệu của cửa sửa khách như cũ),
 D4c (datTuChuoiCu nhận lại địa chỉ đang có không gọi sauKhi — gốc không có móc nên không gọi; đột biến VS-SAU-KHI-KHI-GIU bắt), D10 (đường App gọi hàm dùng
 chung kiểu cũ), K2 / K3 (màn Nhật ký Cài đặt cũ + khôi phục).
@@ -12,6 +12,10 @@ Ca thêm sau lần ghi đầu, mỗi ca đã ĐỎ trên HEAD trước khi sửa
 S7b, T15, T16, N2 (soát vòng 1 — trước sửa: S7b ["200 ",[]], T15 tu = hôm nay, T16 200 thay 400, N2 500 cả ba). Ca khoá thêm (xanh trên HEAD trước sửa,
 bắt bằng đột biến): N1 (VS-GHI-NUOT-LOI), N3 (VS-NANG-CAP-HONG-BO-HET), S3 siết (BV-NGUON-S3-QUAY, VS-MA-APP), D4c (VS-SAU-KHI-KHI-GIU), T11b (VS-TIM-KHONG-THOAT).
 Soát vòng 2 — ĐỎ trên HEAD 7c158342 trước vòng sửa 3: S15 (ai_ten "Khách (App)"), T17 ([] — không ra dòng ql), M6 (danh sách cũ còn hiện), M7 (lượt cũ đè: "LỌC CŨ").
+Nối nguồn KHOA-KH-1 (25.12, sau khi chat ghép main 032a62e17) — bài mới chạy trên HEAD 0bceac5d (code CHƯA nối nguồn) → ĐỎ 100 đạt · 4 hỏng:
+  S16a ([] — chưa có dòng khoa_kh), S16b ([["Khách #6","Khách (App)"],["Khách #5","Khách (App)"],…] — lần CHỦ QUÁN xoá khách #5 hiện thành "Khách tự xoá"
+  người "Khách (App)"), S16c ([[],1]), T3 (13 câu ≠ 14). S16 (cửa thật chạy được) và S16d (màn vẫn mở khi thiếu bảng) xanh trên bản đó — S16d bắt bằng đột biến
+  BV-NANG-CAP-HONG-DOC, BV-BANG-THIEU-CHI-BANG. Sau nối → 104 · 0.
 S7c xanh trên HEAD trước sửa (code đã đúng; ca khoá TỪNG vế) — bắt bằng VS-S7-HUY-BO-GIO / -NGUOI, VS-S7-HOAN-BO-GIO / -NGUOI.
 Chỉ in dòng ✗:
   ✗ Q1 chủ quán → 200, có data (mảng), con_nua (bool), danh sách nhóm + người  — "404 "
@@ -48,6 +52,11 @@ Chỉ in dòng ✗:
   ✗ S12 nhập ngày sinh: người nv · khách — trang KHÔNG chứa ngày sinh  — "404 "
   ✗ S13 gom (luật 2): làm đủ các việc S1–S12 → bảng mới pos_nhat_ky_hoat_dong KHÔNG thêm dòng nào  — [-1,-1]
   ✗ S14 che lớp hai: dòng cũ khoá password / pin_bam / token chưa che → "đã đổi"; dòng thêm có "mật khẩu: $2a…" → bỏ phần đó; trang không có giá trị bí mật  — []
+  ✗ S16 thao tác thật qua cửa KHOA-KH-1 chạy được (khoá, đình chỉ, mở, chủ quán xoá: 200; App tự xoá: không lỗi)  — [["404 ","404 ","404 ","404 "],{"daXoa":true}]
+  ✗ S16a đúng 4 dòng khoa_kh, người chu, nhóm tai_khoan_kh: Khoá (khách bấm mở · lý do) · Đình chỉ (tự mở 00:00 ngày sau hạn · lý do) · Mở khoá · Chủ quán xoá (Khách #id, không SĐT)  — []
+  ✗ S16b chủ quán xoá → KHÔNG thêm dòng "Khách tự xoá tài khoản App" cho khách đó; khách tự xoá trên App vẫn hiện như cũ (người "Khách (App)")  — []
+  ✗ S16c lọc theo SĐT khách (ô tìm) và theo người (chu) ra đúng 3 dòng khoá / đình chỉ / mở của khách đó  — [[],0]
+  ✗ S16d bước nâng cấp hỏng + bảng pos_khoa_khach chưa có → màn vẫn 200 (bỏ nguồn thiếu bảng, kể cả nguồn dùng bảng đó trong điều kiện), các sổ khác vẫn hiện  — [false,"404 ","404 "]
   ✗ D1 PUT /customers/:id (tên + ghi chú) → 200/201, đúng MỘT dòng "sua_khach" · người chu · SĐT 0902222001 · chi tiết "tên · ghi chú"  — ["200 ",-1,-1,{}]
   ✗ D2 PUT /customers/:id/discount (ghi chú khách) → 200/201, đúng MỘT dòng "sua_khach" · người chu · SĐT 0902222001 · chi tiết "ghi chú khách"  — ["200 ",-1,-1,{}]
   ✗ D2b gửi lại đúng ghi chú cũ (không đổi gì) → 200, KHÔNG dòng nào  — ["200 ",-1,-1]
@@ -72,14 +81,14 @@ Chỉ in dòng ✗:
   ✗ D12 đăng nhập sai mật khẩu / tên không có / tài khoản tắt (đúng mật khẩu) → 401, KHÔNG dòng nào  — ["401 ","401 ","401 ",-1,-1]
   ✗ D13 màn hiện dòng đăng nhập: nhóm dang_nhap · "Đăng nhập" · người nv (tên hiển thị)  — []
   ✗ D14 màn hiện dòng sửa khách: "Sửa thông tin khách" · khách (tên · SĐT) bấm mở · chi tiết tên ô  — []
-  ✗ K1 mở màn mới không đổi một dòng nào của 13 sổ nguồn + bảng mới (băm trước = sau)  — ["404 "]
+  ✗ K1 mở màn mới không đổi một dòng nào của 14 sổ nguồn + bảng mới (băm trước = sau)  — ["404 "]
   ✗ K4 sao lưu /backup/info: chủ quán thấy bảng "pos_nhat_ky_hoat_dong", quản lý có export_data KHÔNG thấy (Q6)  — [7958,"{\"type\":\"turso_cloud\",\"status\":\"connected\",\"tables\":[{\"name\":\"pos_customers\",\"label\":\"Khách hàng\",\
   ✗ K5 bảng mới nằm trong danh sách sao lưu + danh sách KHÔNG khôi phục từ file (Q6)
   ✗ K6 dọn dữ liệu thử KHÔNG xoá nhật ký hoạt động (BANG_KHONG_DON)
   ✗ K7 khách tự xoá tài khoản → dòng nhật ký hoạt động của SĐT đó ẩn danh (tiền tố xoá + id), không xoá dòng  — [-1,-1,-1,"XOA-",{"daXoa":true}]
   ✗ T1 130 dòng (125 cùng MỘT giây ở 3 nguồn): trang 1 = 50 + con_nua, trang 2 = 50 + con_nua, trang 3 = 30 hết; 130 mã khác nhau (không trùng / sót)  — [null,null,null,0]
   ✗ T2 thứ tự mới trước xuyên trang (giờ không tăng) trên đủ 130 dòng — 5 dòng xoá PIN 09:59:5x nằm cuối  — 0
-  ✗ T3 mỗi lần mở trang: MỌI câu đọc của màn có LIMIT, câu đọc sổ nguồn ≤ 51 dòng, đủ 13 sổ (13 câu)  — []
+  ✗ T3 mỗi lần mở trang: MỌI câu đọc của màn có LIMIT, câu đọc sổ nguồn ≤ 51 dòng, đủ 14 sổ (14 câu — thêm pos_khoa_khach của KHOA-KH-1)  — []
   ✗ T4 không gửi ngày = HÔM NAY giờ máy chủ: không dòng nào của ngày khác, ngay.tu = ngay.den = hôm nay  — [null,0]
   ✗ T5 lọc ngày + nhóm + người: đúng 70 dòng (40 PIN + 5 xoá PIN + 25 ngày sinh của nv), không dòng của ql  — 0
   ✗ T6 lọc nhóm huy_don hôm nay: đúng 2 dòng (huỷ + đơn thử)  — []
@@ -106,7 +115,7 @@ Chỉ in dòng ✗:
   ✗ M6 lỗi → không để dữ liệu cũ
   ✗ M7 lần cũ không đè lần mới
 
-SỐ CA cong_cu/thu_NHATKY1.js: 99
+SỐ CA cong_cu/thu_NHATKY1.js: 104
 
 ════════ 6 bài cũ khoá danh sách nút / đường / số dòng (LUAT 6.7 / 6.8 — phiếu thêm nút + đường + một dòng gắn cửa) ════════
 Bản HEAD trên GỐC 648c1e76 (cây nháp):

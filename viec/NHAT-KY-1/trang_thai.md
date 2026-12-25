@@ -288,6 +288,30 @@ SOÁT BẢO MẬT: ĐẠT
 - Không đọc được nhánh song song (`git ls-remote` / `gh` bị chặn) → chưa đối chiếu số bước `108` với OTP-QUAY-2 / KHOA-KH-1 / QUYEN-THEM-2; chủ quán dặn chat đổi khi gộp.
 - Màn trên điện thoại thật: chỉ chụp Chromium 390 / 1024 px.
 
+## Nối nguồn KHOA-KH-1 (25.12.2026 — sau khi chat ghép main 032a62e17, phiếu mục "Chat 25.12")
+- `git pull --no-rebase --ff-only origin viec/NHAT-KY-1` → HEAD c686221e (đã có KHOA-KH-1: bảng `pos_khoa_khach`, bước 104; cửa `server/khoa_khach/duong.js`).
+- Đọc code thật: `pos_khoa_khach` (id, khach_id, viec 'khoa' | 'mo' | 'xoa', den, ly_do, nguoi, luc) — sổ CHỈ-THÊM, ghi ở `khoa_khach/duLieu.js` ghiKhoa / ghiMo / ghiXoa.
+  Chủ quán xoá (`duong.js` POST /:id/xoa) gọi ĐÚNG hàm khách tự xoá `xoaTaiKhoan` (ghi một dòng `pos_xoa_tai_khoan`, không cột người) RỒI ghi dòng `xoa` ở
+  `pos_khoa_khach` (giao dịch riêng).
+- **Lỗi tìm ra khi nối (K4):** nguồn `xoa_tk` cũ hiện MỌI dòng `pos_xoa_tai_khoan` là "Khách tự xoá tài khoản App" người "Khách (App)" → lần CHỦ QUÁN xoá hiện thành khách
+  tự xoá (sai người) + một dòng nữa ở nguồn mới. Sửa: `xoa_tk` bỏ khách có dòng `xoa` ở `pos_khoa_khach` (một khách chỉ xoá được một lần — `xoaTaiKhoan` chặn DA_XOA).
+- Đã làm: nguồn `khoa_kh` (`pos_khoa_khach k LEFT JOIN pos_customers c`, đọc sổ có sẵn, KHÔNG ghi bản thứ hai; LIMIT 51 như mọi nguồn — T3 đủ 14 câu):
+  "Khoá tài khoản khách" (tới khi mở · lý do) · "Đình chỉ tài khoản khách" (tự mở 00:00 ngày dd/mm/yyyy · lý do) · "Mở khoá tài khoản khách" · "Chủ quán xoá tài khoản
+  khách" (Khách #id — khách đã ẩn danh, không SĐT); nhóm "Tài khoản khách"; lọc theo người / SĐT / tên khách / lý do.
+- Nâng cấp hỏng: thay phép riêng cho bảng nhật ký bằng phép chung `bangDangCo` + `bangCua` — mọi nguồn thiếu bảng (kể cả bảng chỉ dùng trong điều kiện, như
+  `pos_khoa_khach` trong điều kiện của `xoa_tk`) bị bỏ, màn vẫn mở. Không bước hỏng → không tốn câu đọc nào.
+- Bài thử: S16 (cửa thật), S16a (4 dòng đúng chữ), S16b (chủ quán xoá không hiện "Khách tự xoá"; App tự xoá vẫn như cũ), S16c (lọc SĐT / người), S16d (thiếu bảng → màn
+  vẫn mở); T3 / K1 13 → 14 sổ. Đỏ trên HEAD 0bceac5d (chưa nối): 100 · 4 (S16a, S16b, S16c, T3) — bang_chung_do.txt. Sau nối: 104 · 0.
+- Đột biến thêm: BV-NGUON-KHOA-KH, VS-XOA-TK-TRUNG, VS-DINH-CHI-NHU-KHOA, VS-XOA-KHACH-QUA-SDT, BV-KHOA-KH-KHONG-LOC-NGUOI, BV-BANG-THIEU-CHI-BANG; neo BV-NANG-CAP-HONG-DOC
+  đổi theo dòng mới (bắt N2 hoặc S16d).
+- Ảnh hưởng (LUAT §9): ĐỔI — màn thêm một nguồn; `xoa_tk` thêm điều kiện; phép thiếu bảng thành chung. GIỮ NGUYÊN — `server/khoa_khach/*`, `xoaTaiKhoan.js`, `backup.js`
+  không đổi một dòng (màn chỉ SELECT; K1 băm 14 sổ trước = sau); khách tự xoá trên App vẫn hiện như cũ (S16b, S4); /api/kh không đổi → không tăng PHIEN_BAN; giao diện
+  không đổi (nhóm "Tài khoản khách" đã có) → không dựng lại dist, không chụp lại ảnh.
+- OTP-QUAY-2 chưa gộp — chỗ nối để như kế hoạch (thêm một phần tử NGUON khi việc đó gộp).
+- Phát hiện: dòng `xoa` của `pos_khoa_khach` ghi ở giao dịch RIÊNG sau khi xoá (`khoa_khach/duong.js`, lỗi chỉ ghi log). Nếu lần ghi đó hỏng, lần chủ quán xoá sẽ hiện như
+  "Khách tự xoá tài khoản App" (thiếu người, không mất dữ liệu). Sửa tận gốc là đưa dòng `xoa` vào cùng giao dịch của `xoaTaiKhoan` — việc của KHOA-KH-1, ngoài Phạm vi.
+- CHƯA KIỂM: trường hợp dòng `xoa` ghi hỏng (Phát hiện trên) không có ca; tốc độ 14 câu / lần mở màn trên Turso thật.
+
 ## Kiểm cuối (LUAT §6.3)
 - `npm test -- --day-du` (HEAD 0426a5cf — sau đó chỉ đổi trang_thai / bằng chứng): **PASS 257 · FAIL 0 · CẢNH BÁO 3**; "dist đã commit KHỚP với src hiện tại" ✓.
   Ba cảnh báo đều ở file việc này không đụng (`git diff 648c1e76 HEAD` rỗng cho các file đó): `packages.js:201` GET có lệnh ghi; 6 chú thích trỏ số dòng cứng
