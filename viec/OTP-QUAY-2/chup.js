@@ -2,9 +2,11 @@
 /**
  * OTP-QUAY-2 — chụp màn thật bằng Chromium (Playwright có sẵn ở máy): máy chủ THẬT (server/index.js) trên kho TẠM (khuôn viec/KHO-SUA-LOAT-2/chup.js —
  * ketNoiKho trỏ file tạm, khoá ký phiên giả), dữ liệu dựng qua API thật (+ một dòng ví 50.000đ ghi thẳng vào kho tạm cho "số đã có tài khoản").
- * Ở 390 và 1.024 px chụp: (1) nhân viên lấy mã cho số đã có tài khoản → dòng báo cam · (2) nhân viên đủ trần ngày → dòng báo + nút "Xin chủ quán cho
- * cấp thêm", bấm → "Đã gửi chủ quán" · (3) quản lý lấy mã cho số đã có tài khoản → ô PIN duyệt · (4) chủ quán Cài đặt › App khách hàng → ô "Giới hạn cấp
- * mã đăng nhập App ở quầy" · (5) chủ quán Việc › Cần duyệt → thẻ yêu cầu "Cấp thêm mã đăng nhập App". Đo tràn ngang. Sai một kiểm → thoát 1.
+ * Chủ quán 25.12: quản lý Hùng được trao ★ "Cấp mã App" (PUT /users/:id/quyen-them — đường thật), quản lý Tuấn KHÔNG.
+ * Ở 390 và 1.024 px chụp: (1) nhân viên lấy mã cho số đã có tài khoản → dòng báo cam · (2) nhân viên đủ trần ngày → dòng báo + nút "Xin cấp thêm",
+ * bấm → hộp "Gửi ai duyệt" (chủ quán + Hùng, không Tuấn) → chọn Hùng → "Đã gửi yêu cầu" · (3) Hùng lấy mã cho số đã có tài khoản → ô PIN duyệt ·
+ * (4) chủ quán Cài đặt › App khách hàng → ô "Giới hạn cấp mã đăng nhập App ở quầy" · (5) Hùng Việc › Cần duyệt → thẻ "Cấp thêm mã" có nút Duyệt (Tuấn: không
+ * thấy) · (6) chủ quán Tài khoản nhân viên › Sửa Hùng → ★ Quyền thêm có dòng "Cấp mã App" đang bật. Đo tràn ngang. Sai một kiểm → thoát 1.
  * Không đụng data/, Turso. Chạy ở GỐC kho:   node viec/OTP-QUAY-2/chup.js <thư mục ra ảnh>
  */
 const fs = require('fs');
@@ -45,7 +47,7 @@ async function main() {
   const goi = async (tk, m, u, b) => { const r = await fetch(`${MC}/api/pos${u}`, { method: m, headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' },
     body: b ? JSON.stringify(b) : undefined }); return { ...(await r.json().catch(() => ({}))), status: r.status }; };
   const tkChu = dn.token;
-  for (const [username, role, display_name] of [['nv_lan', 'staff', 'Lan'], ['nv_mai', 'staff', 'Mai'], ['ql_hung', 'manager', 'Hùng']]) {
+  for (const [username, role, display_name] of [['nv_lan', 'staff', 'Lan'], ['nv_mai', 'staff', 'Mai'], ['ql_hung', 'manager', 'Hùng'], ['ql_tuan', 'manager', 'Tuấn']]) {
     const r = await goi(tkChu, 'POST', '/users', { username, password: MAT_KHAU, role, display_name });
     if (r.status !== 200 && r.status !== 201) throw new Error(`tạo ${username}: ${r.status} ${r.error || ''}`);
   }
@@ -53,15 +55,21 @@ async function main() {
   const { getNow } = require(path.join(GOC, 'server', 'utils', 'helpers.js'));
   await db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES (?, 'Chị Hoa', ?)", [SO_CU, getNow()]);
   await db.run('INSERT INTO pos_wallets (phone, balance, total_topup, total_spent) VALUES (?, 50000, 50000, 0)', [SO_CU]);
+  const idHung = Number((await db.queryOne("SELECT id FROM pos_users WHERE username = 'ql_hung'")).id);
+  const trao = await goi(tkChu, 'PUT', `/users/${idHung}/quyen-them`, { ma: 'qt_cap_ma_app', bat: true });
+  const bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  await db.run('UPDATE pos_users SET pin_duyet_bam = ? WHERE id = ?', [bcrypt.hashSync('135790', 4), idHung]);   // PIN duyệt (thường Hùng tự đặt ở lần Duyệt đầu)
   // trần thấp để chụp màn "đủ trần" — chủ quán đặt qua Cài đặt (đường thật)
   const dat = await goi(tkChu, 'PUT', '/settings', { settings: { ma_quay_nguoi_ngay: '1', ma_quay_sdt_ngay: '5' } });
-  const tk = { chu: tkChu, nv_lan: (await dangNhap('nv_lan', MAT_KHAU)).token, nv_mai: (await dangNhap('nv_mai', MAT_KHAU)).token, ql_hung: (await dangNhap('ql_hung', MAT_KHAU)).token };
+  const tk = { chu: tkChu, nv_lan: (await dangNhap('nv_lan', MAT_KHAU)).token, nv_mai: (await dangNhap('nv_mai', MAT_KHAU)).token, ql_hung: (await dangNhap('ql_hung', MAT_KHAU)).token,
+    ql_tuan: (await dangNhap('ql_tuan', MAT_KHAU)).token };
 
   const { chromium } = require('playwright');
   const tr = await chromium.launch();
   const kq = [];
   const hv = [];
   hv.push([`chủ quán đặt trần 1 / 5 qua PUT /settings → ${dat.status}`, dat.status === 200]);
+  hv.push([`chủ quán trao Hùng "Cấp mã App" qua PUT /users/:id/quyen-them → ${trao.status}`, trao.status === 200]);
   let soMoi = 0;
   for (const rong of [390, 1024]) {
     const mo = async (ai) => {
@@ -99,14 +107,23 @@ async function main() {
     if (rong === 390) await goi(tk.nv_lan, 'POST', '/kh/cap-ma', { sdt: `09120000${String(++soMoi).padStart(2, '0')}` });
     else await goi(tk.nv_mai, 'POST', '/kh/cap-ma', { sdt: `09120000${String(++soMoi).padStart(2, '0')}` });
     form = await xinMa(pg, `09130000${String(++soMoi).padStart(2, '0')}`);
-    const nut = form.getByRole('button', { name: 'Xin chủ quán cho cấp thêm' });
+    const nut = form.getByRole('button', { name: 'Xin cấp thêm' });
     const coNut = (await nut.count()) === 1;
-    hv.push([`${rong}: đủ trần → có nút "Xin chủ quán cho cấp thêm"${coNut ? '' : ' — khung: ' + (await form.innerText()).replace(/\s+/g, ' ')}`, coNut]);
+    hv.push([`${rong}: đủ trần → có nút "Xin cấp thêm"${coNut ? '' : ' — khung: ' + (await form.innerText()).replace(/\s+/g, ' ')}`, coNut]);
     await chup(pg, '2a_du_tran');
     if (coNut) await nut.click();
+    const hopChon = pg.getByRole('dialog', { name: 'Gửi ai duyệt' });
+    await hopChon.waitFor({ timeout: 8000 }).catch(() => {});
+    const chon = hopChon.getByLabel('Người duyệt');
+    const cacTen = (await chon.count()) ? await chon.locator('option').allInnerTexts() : [];
+    hv.push([`${rong}: hộp "Gửi ai duyệt": chủ quán đứng đầu + Hùng, không Tuấn — ${JSON.stringify(cacTen)}`,
+      cacTen.length === 2 && /chủ quán/.test(cacTen[0]) && /Hùng/.test(cacTen[1]) && !cacTen.some((t) => /Tuấn/.test(t))]);
+    await chup(pg, '2b_chon_nguoi');
+    if (await chon.count()) await chon.selectOption('ql_hung');
+    await hopChon.getByRole('button', { name: 'Gửi yêu cầu' }).click().catch(() => {});
     await pg.waitForTimeout(900);
-    hv.push([`${rong}: bấm xin → "Đã gửi chủ quán"`, /Đã gửi chủ quán/.test(await form.innerText())]);
-    await chup(pg, '2b_da_xin');
+    hv.push([`${rong}: gửi Hùng → "Đã gửi yêu cầu", hộp đóng`, /Đã gửi yêu cầu/.test(await form.innerText()) && (await hopChon.count()) === 0]);
+    await chup(pg, '2c_da_xin');
     await pg.close();
 
     // (3) quản lý + số đã có tài khoản → ô PIN duyệt
@@ -126,13 +143,33 @@ async function main() {
     if (await the.count()) await the.scrollIntoViewIfNeeded();
     await chup(pg, '4_cai_dat_gioi_han');
 
-    // (5) chủ quán Việc › Cần duyệt
+    // (6) chủ quán Tài khoản nhân viên › Sửa Hùng → ★ Quyền thêm
+    await pg.goto(`${MC}/settings?the=users`);
+    const dongHung = pg.locator('tr', { hasText: 'Hùng' }).first();
+    await dongHung.waitFor({ timeout: 8000 }).catch(() => {});
+    await dongHung.getByTitle('Sửa').click().catch(() => {});
+    const oQuyen = pg.getByRole('checkbox', { name: /Cấp mã App cho số đã có tài khoản/ });
+    await oQuyen.waitFor({ timeout: 8000 }).catch(() => {});
+    hv.push([`${rong}: Sửa Hùng → ★ Quyền thêm có "Cấp mã App…" đang bật`, (await oQuyen.count()) === 1 && await oQuyen.isChecked()]);
+    if (await oQuyen.count()) await oQuyen.scrollIntoViewIfNeeded();
+    await chup(pg, '6_quyen_them');
+    await pg.close();
+
+    // (5) Hùng (người được chọn) Việc › Cần duyệt; Tuấn (không quyền, không được chọn) không thấy
+    pg = await mo('ql_hung');
     await pg.goto(`${MC}/viec`);
     const yc = pg.getByText(/Cấp thêm 1 mã đăng nhập App/).first();
     await yc.waitFor({ timeout: 8000 }).catch(() => {});
-    hv.push([`${rong}: Cần duyệt có thẻ "Cấp thêm 1 mã đăng nhập App"`, (await yc.count()) >= 1]);
+    const theYc = pg.locator('.viec-the', { hasText: /Cấp thêm 1 mã đăng nhập App/ }).first();
+    hv.push([`${rong}: Hùng Cần duyệt có thẻ "Cấp thêm 1 mã đăng nhập App" + nút Duyệt`, (await yc.count()) >= 1
+      && (await theYc.getByRole('button', { name: /^Duyệt/ }).count()) >= 1]);
     if (await yc.count()) await yc.scrollIntoViewIfNeeded();
     await chup(pg, '5_can_duyet');
+    await pg.close();
+    pg = await mo('ql_tuan');
+    await pg.goto(`${MC}/viec`);
+    await pg.waitForTimeout(2500);
+    hv.push([`${rong}: Tuấn (chưa trao) Cần duyệt KHÔNG có thẻ cấp thêm mã`, (await pg.getByText(/Cấp thêm 1 mã đăng nhập App/).count()) === 0]);
     await pg.close();
   }
   await tr.close();
