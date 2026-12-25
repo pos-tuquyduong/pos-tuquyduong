@@ -98,8 +98,14 @@ async function main() {
   const tk = {};
   const nguoi = async (ten, vai, pin) => { tk[ten] = jwt.sign({ userId: await tao(ten, vai, pin) }, KHOA_NV, { expiresIn: '1h' }); return tk[ten]; };
   await nguoi('chu', 'owner');
-  for (const t of ['ql', 'ql2', 'ql3', 'ql4']) await nguoi(t, 'manager', PIN_QL);
-  for (const t of ['nv', 'nvB', 'nvC', 'nvD', 'nvE', 'nvF', 'nvG', 'nvH', 'nvI', 'nvJ', 'nvK', 'nvL', 'nvM', 'nvN', 'nvP']) await nguoi(t, 'staff');
+  for (const t of ['ql', 'ql2', 'ql3', 'ql4', 'qlA', 'qlB', 'qlK']) await nguoi(t, 'manager', PIN_QL);
+  for (const t of ['nv', 'nvB', 'nvC', 'nvD', 'nvE', 'nvF', 'nvG', 'nvH', 'nvI', 'nvJ', 'nvK', 'nvL', 'nvM', 'nvN', 'nvP', 'nvQ1', 'nvQ2', 'nvQ3', 'nvQ4', 'nvQ5']) {
+    await nguoi(t, 'staff');
+  }
+  // chủ quán 25.12: quyền đích danh "Cấp mã App" (★ Quyền thêm) — quản lý cấp số cũ / duyệt cấp thêm khi được trao; qlK là quản lý CHƯA được trao
+  const QT = 'qt_cap_ma_app';
+  const traoQ = (ten, co) => db.run('UPDATE pos_users SET quyen_them = ? WHERE username = ?', [co ? QT : '', ten]);
+  for (const t of ['ql', 'ql2', 'ql3', 'ql4', 'qlA', 'qlB']) await traoQ(t, true);
   await db.run('INSERT INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, ?, ?)', [bcrypt.hashSync(PIN_CHU, 4), 'chu', now]);
   await db.run(`INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES ('manager', 'manage_settings', 1, ?) ON CONFLICT DO NOTHING`, [now]);
   await db.run("UPDATE pos_permissions SET allowed = 1 WHERE role = 'manager' AND permission = 'manage_settings'");
@@ -332,7 +338,8 @@ async function main() {
     const dQl = x1.j.yeu_cau?.id ? await goi('POST', `/pos/viec/yeu-cau/${x1.j.yeu_cau.id}/duyet`, { pin_duyet: PIN_QL }, tk.ql) : { status: 0, j: {} };
     k('C1 (N4e) đủ trần → 429; nhân viên xin vuot_cap_ma → 200 moi; xin lại → cùng yêu cầu, moi false', la(dau, 200) && la(chan, 429, 'QUA_GIOI_HAN_CAP_MA') && la(x1, 200)
       && x1.j.moi === true && la(x2, 200) && x2.j.moi === false && x2.j.yeu_cau?.id === x1.j.yeu_cau?.id, [dau, chan, x1, x2].map(tt).join(' / '));
-    k('C1b chủ quán xin → 409 TU_LAM_DUOC; quản lý duyệt → 403 CAN_CHU_QUAN', la(xc, 409, 'TU_LAM_DUOC') && la(dQl, 403, 'CAN_CHU_QUAN'), `${tt(xc)} / ${tt(dQl)}`);
+    k('C1b chủ quán xin → 409 TU_LAM_DUOC; quản lý (có quyền) duyệt yêu cầu gửi chủ quán → 403 NGUOI_DUYET_KHAC', la(xc, 409, 'TU_LAM_DUOC')
+      && la(dQl, 403, 'NGUOI_DUYET_KHAC'), `${tt(xc)} / ${tt(dQl)}`);
     const xq = await xin('ql', sdtMoi());
     const tu = xq.j.yeu_cau?.id ? await goi('POST', `/pos/viec/yeu-cau/${xq.j.yeu_cau.id}/duyet`, { pin_duyet: PIN_QL }, tk.ql) : { status: 0, j: {} };
     k('C1c người xin tự duyệt → 403 TU_DUYET', la(tu, 403, 'TU_DUYET'), `${tt(xq)} / ${tt(tu)}`);
@@ -377,6 +384,96 @@ async function main() {
     const v = await choVuot('nvK', s);
     const r = await cap('nvK', s);
     k('C5 (N1l) lượt vượt đã duyệt KHÔNG mở chặn vai: nhân viên + số có ví → 403 SO_DA_CO_TAI_KHOAN', la(v.d, 200) && la(r, 403, 'SO_DA_CO_TAI_KHOAN'), `${tt(v.d)} / ${tt(r)}`);
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[Q] Quyền đích danh "Cấp mã App" (chủ quán 25.12 — ke_hoach mục 14)');
+  const xinChon = (ai, sdt, nguoiDuyet) => goi('POST', '/pos/viec/yeu-cau', { loai: 'vuot_cap_ma', sdt, ...(nguoiDuyet ? { nguoi_duyet: nguoiDuyet } : {}) }, tk[ai]);
+  const duyetBoi = (ai, id) => goi('POST', `/pos/viec/yeu-cau/${id}/duyet`, ai === 'chu' ? { pin: PIN_CHU } : { pin_duyet: PIN_QL }, tk[ai]);
+  const chonCua = async (id) => (id ? (await db.queryOne('SELECT nguoi_duyet_chon, trang_thai FROM pos_yeu_cau WHERE id = ?', [id])) : null);
+  const theHop = async (ai, id) => (((await goi('GET', '/pos/viec/hop', undefined, tk[ai])).j.cho || []).find((t) => Number(t.id) === Number(id)) || null);
+  const trongChuong = async (ai, id) => ((await goi('GET', '/pos/viec/tom-tat', undefined, tk[ai])).j.cho_ids || []).includes(Number(id));
+  await chay('Q0', async () => {
+    const { QUYEN_THEM } = require(R('utils/quyenThem.js'));
+    k('Q0 (Đ1) danh sách ★ Quyền thêm có qt_cap_ma_app (không phải quyền tiền)', QUYEN_THEM.some((q) => q.ma === QT && !q.tien), JSON.stringify(QUYEN_THEM.map((q) => q.ma)));
+  });
+  await chay('Q1', async () => {
+    const s = sdtMoi(); await coVi(s);
+    const r = await cap('qlK', s, { pin_duyet: PIN_QL });
+    const d = await dongCuoi(s);
+    k('Q1 (Đ2) quản lý CHƯA được trao + số có ví + PIN duyệt đúng → 403 SO_DA_CO_TAI_KHOAN, không mã, dòng chặn cap_boi qlK',
+      la(r, 403, 'SO_DA_CO_TAI_KHOAN') && !r.j.ma && d?.nguon === 'quay_chan' && d?.cap_boi === 'qlK', `${tt(r)} · ${d?.nguon} ${d?.cap_boi}`);
+  });
+  await chay('Q2', async () => {
+    const s = sdtMoi(); await coVi(s);
+    const a = await cap('qlA', s);
+    const b = await cap('qlA', s, { pin_duyet: PIN_QL });
+    k('Q2 (Đ2, K5) quản lý ĐƯỢC trao + số cũ: không PIN → 400 CAN_PIN (pin duyet); PIN duyệt đúng → 200 có mã',
+      la(a, 400, 'CAN_PIN') && a.j.pin === 'duyet' && la(b, 200) && /^\d{6}$/.test(String(b.j.ma)), `${tt(a)} / ${tt(b)}`);
+    await traoQ('qlA', false);
+    const c = await cap('qlA', s, { pin_duyet: PIN_QL });
+    await traoQ('qlA', true);
+    k('Q3 (Đ2) thu quyền → cùng người cấp lại số cũ → 403 SO_DA_CO_TAI_KHOAN (có hiệu lực ngay)', la(c, 403, 'SO_DA_CO_TAI_KHOAN'), tt(c));
+  });
+  await chay('Q4', async () => {
+    const r = await goi('GET', '/pos/viec/nguoi-duyet?loai=vuot_cap_ma', undefined, tk.nvQ1);
+    const ds = (r.j.data || []).map((n) => n.username);
+    k('Q4 (Đ3) người duyệt vuot_cap_ma: chủ quán đứng đầu + đúng 6 quản lý có quyền, không qlK',
+      la(r, 200) && ds[0] === 'chu' && ds.length === 7 && ['ql', 'ql2', 'ql3', 'ql4', 'qlA', 'qlB'].every((u) => ds.includes(u)) && !ds.includes('qlK'), JSON.stringify(ds));
+  });
+  await chay('Q5', async () => {
+    const s = sdtMoi();
+    const x = await xinChon('nvQ1', s, 'qlK');
+    const xb = await xinChon('qlB', s, 'qlB');
+    k('Q5 (Đ3) xin chọn quản lý CHƯA có quyền → 400 NGUOI_DUYET_SAI; quản lý được trao chọn chính mình → 400 NGUOI_DUYET_SAI',
+      la(x, 400, 'NGUOI_DUYET_SAI') && la(xb, 400, 'NGUOI_DUYET_SAI'), `${tt(x)} / ${tt(xb)}`);
+  });
+  await chay('Q6', async () => {
+    const s = sdtMoi();
+    await cap('nvQ2', sdtMoi());
+    const x = await xinChon('nvQ2', s, 'qlA');
+    const id = x.j.yeu_cau?.id;
+    const y = await chonCua(id);
+    const theA = await theHop('qlA', id), chuongA = await trongChuong('qlA', id);
+    k('Q10 (Đ4) hộp + chuông của người được chọn (qlA): có yêu cầu, duoc_duyet true', theA?.duoc_duyet === true && chuongA, `${JSON.stringify(theA && theA.duoc_duyet)} · chuông ${chuongA}`);
+    const dB = await duyetBoi('qlB', id);
+    const dA = await duyetBoi('qlA', id);
+    const m = await cap('nvQ2', s);
+    k('Q6 (Đ3, Đ4) nhân viên xin chọn qlA → nguoi_duyet_chon qlA; qlA duyệt bằng PIN duyệt → 200; nhân viên lấy được 1 mã',
+      la(x, 200) && y?.nguoi_duyet_chon === 'qlA' && la(dA, 200) && la(m, 200), `${tt(x)} · chọn ${y?.nguoi_duyet_chon} · ${tt(dA)} · ${tt(m)}`);
+    k('Q7 (Đ4) quản lý có quyền nhưng KHÔNG được chọn (qlB) duyệt → 403 NGUOI_DUYET_KHAC', la(dB, 403, 'NGUOI_DUYET_KHAC'), tt(dB));
+  });
+  await chay('Q7b', async () => {
+    const s = sdtMoi();
+    await cap('nvQ3', sdtMoi());
+    const x = await xinChon('nvQ3', s, 'qlB');
+    const d = await duyetBoi('chu', x.j.yeu_cau?.id);
+    k('Q7b (Đ4) chủ quán duyệt được yêu cầu gửi qlB → 200', la(x, 200) && la(d, 200), `${tt(x)} / ${tt(d)}`);
+  });
+  await chay('Q8', async () => {
+    const s = sdtMoi();
+    await cap('nvQ4', sdtMoi());
+    const x = await xinChon('nvQ4', s, 'qlB');
+    const id = x.j.yeu_cau?.id;
+    await traoQ('qlB', false);
+    const theB = await theHop('qlB', id), chuongB = await trongChuong('qlB', id);
+    const d = await duyetBoi('qlB', id);
+    const con = await chonCua(id);
+    await traoQ('qlB', true);
+    k('Q8 (Đ4) người được chọn bị thu quyền → duyệt 403 KHONG_CO_QUYEN, yêu cầu vẫn chờ; hộp duoc_duyet false, chuông không đếm',
+      la(x, 200) && la(d, 403, 'KHONG_CO_QUYEN') && con?.trang_thai === 'cho' && theB?.duoc_duyet === false && !chuongB,
+      `${tt(x)} · ${tt(d)} · ${con?.trang_thai} · thẻ ${JSON.stringify(theB && theB.duoc_duyet)} · chuông ${chuongB}`);
+  });
+  await chay('Q9', async () => {
+    const s = sdtMoi();
+    const x = await xinChon('nvQ5', s);
+    const y = await chonCua(x.j.yeu_cau?.id);
+    k('Q9 (K5) xin KHÔNG chọn người (màn / App cũ) → 200, người duyệt = chủ quán', la(x, 200) && y?.nguoi_duyet_chon === 'chu', `${tt(x)} · ${y?.nguoi_duyet_chon}`);
+  });
+  await chay('Q11', async () => {
+    const s = sdtMoi();
+    const x = await xinChon('qlA', s, 'chu');
+    k('Q11 (Đ5) quản lý được trao xin cấp thêm (chọn chủ quán) → 200 moi, không 409 TU_LAM_DUOC', la(x, 200) && x.j.moi === true, tt(x));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
