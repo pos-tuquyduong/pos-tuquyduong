@@ -45,3 +45,32 @@ Mở phiên: nhánh `viec/COMBO-1`, HEAD = FETCH_HEAD = `94f0c48` (bằng nhau, 
 4e26093 PHIEU: COMBO-1 — chương trình kiểu Combo ở quầy + App KH (bản chạy thử 3.1, dạng dữ liệu App đề nghị)
 ```
 Mục duyệt cuối `phieu.md` THẮNG `ke_hoach.md` khi lệch. Làm từ bước 4.
+
+## Nhật ký phiên
+- Người gác chặn `python3 - <<EOF` sửa `trang_thai.md` (`[B-MANOI]`) → sửa file này bằng công cụ Edit.
+- Người gác chặn công cụ bộ nhớ (`[CC-LA] mcp__memory__memory_list`) — không ảnh hưởng việc.
+- Người gác chặn chạy `thu_COMBO1a.js` khi chưa commit (`[B-BIMAT-CHU]` — bài có cụm SECRET của khung thử) → commit bài trước rồi chạy (đúng luật skill).
+- Người gác chặn biến / `{ }` / `git -C` / `cd` giữa lệnh (`[B-DICHCHU]`, `[B-TENCHU]`, `[GIT-TUYCHON]`, `[B-CD-VITRI]`) → viết lệnh đường dẫn thẳng, tách lệnh.
+- Bài thử đỏ bất ngờ trên code đã vá: C24 — bài dựng đợt với `he_so_diem = 1` (thành đợt NHÂN ĐIỂM, `dotGiam.js:44` chỉ đọc giá khi `he_so_diem` NULL).
+  Lỗi bài, không phải code (K2) → sửa bài, chạy lại gốc (A16).
+- `npm test` lần 1: 5 đỏ — 2 do bảng khớp tiền chưa xếp trường mới `items[].combo_so` (`cong_cu/khop/bang_noi.js`, đã xếp `MA`); 3 do kho NÔNG
+  (`thu_BH2` G1, `thu_SAOLUUDEM1` B3, `thu_NDAPI1` A2 — "bad revision", cần lịch sử git) → `git fetch -q --unshallow origin viec/COMBO-1`, chạy lại.
+
+## Ảnh hưởng (LUAT §9.1 — grep tên thật)
+ĐỔI:
+- Bảng: `pos_chuong_trinh` + `gia`, `o`, `mua_kem` · `pos_order_items` + `combo_so` · `pos_phien_thanh_toan` + `combo_chup` · bảng mới `pos_don_combo`
+  (bước `server/nang_cap/130_combo.js` — số tạm 130 theo duyệt; `themCot` tự sao lưu bảng cũ).
+- `POST /api/pos/orders` (+ tinh-thu, tạo / chốt phiên, màn khách — cùng `taoDonGoc`): nhận dòng `{ combo_id, quantity, note, chon }`; báo giá thêm
+  `chiTiet.combo[]` và `items[].combo_so`. Mã lỗi mới: `COMBO_KHONG_HOP_LE`, `COMBO_THIEU_O`, `COMBO_MON_KHONG_DOI`, `COMBO_MON_NGUNG`, `COMBO_KHONG_GOP`,
+  `COMBO_CHI_VOUCHER_TIEN`.
+- `/api/pos/chuong-trinh`: nhận `kieu: 'combo'` (trả thêm `gia`, `o`, `mua_kem`, `gia_le` cho combo); `/dang-chay` thêm khoá `combo` (khoá `data` y cũ).
+- Hoá đơn (`hoaDon.dungHoaDon`): thêm `combo[]` và `mon[].combo_so` CHỈ khi đơn có combo. Đối soát (`doiSoat.tongHop`): thêm `combo[]` (cùng câu — H2).
+- Giữ hàng (`banHang.canCuaItems`): mở dòng combo thô của phiên. Đơn sàn (`kenh/duLieu.dungDong`): combo → 400 `COMBO_KHONG_HOP_LE` (tới COMBO-1d).
+- Sao lưu: `pos_don_combo` vào `BACKUP_TABLES` + `BANG_KHONG_KHOI_PHUC`; dọn đơn thử `BANG_THEO_DON`; xoá đơn xoá sổ combo; nhật ký Cài đặt có nhãn 3 cột.
+PHẢI GIỮ NGUYÊN (mỗi thứ có ca hoặc bài cũ chạy lại):
+- `/api/kh/*` KHÔNG đổi (hợp đồng v69 giữ nguyên): `dsCongKhai` lọc `kieu <> 'combo'` (ca C29); App không gửi được combo — danh sách trắng `donApp.js:73`
+  (`TRUONG_TOPPING`… không có `combo_id` / `chon`). Không tăng `PHIEN_BAN`.
+- Đơn thường, đơn chương trình người, Giờ vàng, đợt, hạng, mã, voucher, điểm của đơn KHÔNG có combo: không đổi (K1, `thu_CT1b` 132/132, bài cũ trong `npm test`).
+- `uuDai.tinhUuDai`, `tinhChuongTrinh`, `topping.dongTopping`, `khongGiam`, `tienMonThuong`, `truKhoDon`, `tienDaTra`, `diemThat` — không sửa một dòng.
+- Mã `CT_KIEU_CHUA_LAM` giữ trong `LOI_QUAY` (đường lưu không còn trả).
+Song song (LUAT §9.3): người gác chặn `git ls-remote` (Phát hiện cũ) — không đọc được nhánh khác; số bước 130 theo duyệt chủ quán (không đụng 105–129).
