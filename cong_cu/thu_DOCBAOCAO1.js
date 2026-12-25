@@ -110,7 +110,7 @@ async function moMay() {
     body, headers: { ...headers, 'cf-connecting-ip': ip, ...(ve ? { Authorization: 'Bearer ' + ve } : {}) } });
   const ownerId = Number((await q("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1"))[0].id);
   const vePos = jwt.sign({ userId: ownerId }, process.env.JWT_SECRET, { expiresIn: '1h' });
-  return { q, ghi, goi, ipMoi, vePos, hom, log: () => log };
+  return { q, ghi, goi, ipMoi, vePos, hom, cong, log: () => log };
 }
 
 const ngayCong = (ngay, n) => { const d = new Date(`${ngay}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -217,6 +217,13 @@ async function main() {
     k('A6 thu hồi → 200; khoá vừa thu hồi = 401 ngay; thu hồi lần nữa → 404 KHONG_TIM_THAY; dòng cũ giữ lại (lịch sử), không dòng nào đang dùng', th.status === 200
       && a6.status === 401 && a6.j.code === 'CHUA_DANG_NHAP' && th2.status === 404 && th2.j.code === 'KHONG_TIM_THAY' && (await demKhoa()) === 2 && conDung === 0,
       `${moTa(th)} | ${moTa(a6)} | ${moTa(th2)} | đang dùng ${conDung}`);
+    // A6b: tạo k1, tạo k2, thu hồi → Nhật ký Cài đặt ĐÚNG 3 dòng của cửa khoa_chi_mai, kiểu bí mật, chỉ "đã đổi / đã xoá" (không băm, không khoá); thu hồi lần 2 (404) không ghi
+    const nkcd = await q("SELECT man, khoa, cu, moi, kieu, ai FROM pos_nhat_ky_cai_dat WHERE cua = 'khoa_chi_mai' ORDER BY id").catch(() => []);
+    const bamDa = (await q('SELECT ma_bam FROM pos_chimai_khoa').catch(() => [])).map((d) => d.ma_bam);
+    k('A6b Nhật ký Cài đặt: tạo · tạo · thu hồi khoá = ĐÚNG 3 dòng cửa khoa_chi_mai (màn Cài đặt riêng, kiểu bi_mat, cũ trống, mới "đã đổi" · "đã đổi" · "đã xoá"), không băm / khoá',
+      JSON.stringify(nkcd.map((d) => d.moi)) === JSON.stringify(['đã đổi', 'đã đổi', 'đã xoá']) && nkcd.every((d) => d.kieu === 'bi_mat' && d.cu === null && d.man === 'Cài đặt riêng'
+      && d.ai === 'admin') && bamDa.length === 2 && !bamDa.some((b) => JSON.stringify(nkcd).includes(b)) && ![k1, k2].some((x) => JSON.stringify(nkcd).includes(String(x).slice(4))),
+      JSON.stringify(nkcd).slice(0, 300));
     // H6: hai lần Tạo cùng lúc → đúng MỘT khoá đang dùng, và khoá còn dùng được là khoá của MỘT câu trả lời 200
     const [h6a, h6b] = await Promise.all([taoKhoa(), taoKhoa()]);
     let dangDung = [];
@@ -441,6 +448,35 @@ async function main() {
     k('E6 ví: N1 nạp 100.000 (đơn nạp không hộ → hộ 1) = Báo cáo › Hàng ngày tổng nạp; tiêu 40.000 ở hộ 2 (trừ tài khoản đơn hoàn thành); mã vi:<ngày>:<hộ>',
       gan(vi.filter((d) => d.ngay === N1).reduce((s, d) => s + d.nap, 0), Number(rpN1.balance_stats?.total_topup)) && gan(vi.find((d) => d.ngay === N1 && d.ho === 1)?.nap, 100000)
       && gan(vi.find((d) => d.ngay === N1 && d.ho === 2)?.tieu, 40000) && vi.some((d) => d.ma === `vi:${N1}:2`), JSON.stringify(vi));
+    // E6b: ví theo ngày = Đối soát (tongHop vi.nap / vi.chi) của CHÍNH ngày đó — cùng định nghĩa, ai đổi một bên thì đỏ
+    const lechVi = [];
+    for (const ngay of [N1, N2]) {
+      const ds = (await goi('GET', `/api/pos/reports/doi-soat?kieu=ngay&ngay=${ngay}`, { ve: vePos })).j;
+      const nap = vi.filter((d) => d.ngay === ngay).reduce((s, d) => s + d.nap, 0), tieu = vi.filter((d) => d.ngay === ngay).reduce((s, d) => s + d.tieu, 0);
+      if (!ds.tien?.vi || !gan(nap, ds.tien.vi.nap) || !gan(tieu, ds.tien.vi.chi)) lechVi.push(`${ngay}: cửa ${nap}/${tieu} ≠ đối soát ${JSON.stringify(ds.tien?.vi ?? ds.code)}`);
+    }
+    k('E6b /vi: từng ngày Σ nạp · Σ tiêu mọi hộ BẰNG Đối soát (tiền › ví: nạp · chi) cùng ngày', vi.length > 0 && !lechVi.length, lechVi.join(' | ') || JSON.stringify(vi));
+    // E14: tồn kho POS (GET /kho/ton) = Σ nhận (/phieu-nhap) − Σ tiêu hao (/tieu-hao) — cùng tập phiếu đã duyệt; phiếu chờ duyệt / huỷ không ở bên nào
+    const keoHet = async (cua) => {
+      const ra = [];
+      for (const [tu, den] of [[N1, N2], [HOM, HOM]]) {
+        for (let trang = 1; trang < 50; trang++) {
+          const r = (await keo(K, cua, `?tu=${tu}&den=${den}&trang=${trang}`)).j;
+          ra.push(...(r.data || []));
+          if (!r.con_nua) break;
+        }
+      }
+      return [...new Map(ra.map((d) => [d.ma, d])).values()];
+    };
+    const nhan = await keoHet('/phieu-nhap'), tieuHet = await keoHet('/tieu-hao');
+    const lechTon = [];
+    for (const nlId of [id.A, id.B, id.C]) {
+      const tinhRa = nhan.filter((d) => d.ma_nl === nlId).reduce((s, d) => s + d.so_luong, 0) - tieuHet.filter((d) => d.ma_nl === nlId).reduce((s, d) => s + d.luong, 0);
+      const tonPos = await ton(nlId);
+      if (!gan(tinhRa, tonPos)) lechTon.push(`nl ${nlId}: nhận − tiêu hao ${tinhRa} ≠ tồn ${tonPos}`);
+    }
+    k('E14 với Cam · Trà · Đường: Σ nhận − Σ tiêu hao (mọi loại, mọi hộ) BẰNG tồn kho POS (/kho/ton) — cửa đọc không sót / không thừa phiếu kho nào', nhan.length > 0
+      && tieuHet.length > 0 && !lechTon.length, lechTon.join(' | '));
     const pn = (await keo(K, '/phieu-nhap', `?tu=${N1}&den=${N1}`)).j.data || [];
     k('E11 /phieu-nhap: 6 dòng nhận N1 (4 lô Cam + Trà + Đường), giá POS 10 đ / g, đơn vị lưu g, mã pn:<id dòng>', pn.length === 6 && pn.every((d) => d.gia === 10 && d.don_vi === 'g'
       && /^pn:\d+$/.test(d.ma)) && gan(pn.filter((d) => d.ma_nl === id.A).reduce((s, d) => s + d.so_luong, 0), 950), JSON.stringify(pn).slice(0, 300));
@@ -564,6 +600,27 @@ async function main() {
     const bam = (await q('SELECT ma_bam FROM pos_chimai_khoa').catch(() => [])).map((d) => d.ma_bam);
     k('H2 tệp "Sao lưu toàn bộ" không mang băm / chuỗi khoá Chi Mai (cột ma_bam bỏ) nhưng vẫn có nhật ký đọc', ex.status === 200 && chu.length > 1000 && bam.length > 0
       && bam.every((b) => !chu.includes(b)) && !chu.includes(String(K).slice(4)) && !/"ma_bam"/.test(chu) && chu.includes(ipH4), `${moTa(ex)} ${chu.length}`);
+    // H2b: khôi phục tệp mang trang khoá / trang nhật ký Chi Mai vào máy đang bán → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, hai bảng không đổi (mỗi trang một lần gửi)
+    let trangEx = [];
+    try { trangEx = XLSX.read(ex.b, { type: 'buffer' }).SheetNames; } catch { /* không đọc được */ }
+    const khoiPhuc = async (trang, dong) => {
+      const tep = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(tep, XLSX.utils.json_to_sheet(dong), trang || 'thiếu trang');
+      const f = new FormData();
+      f.append('file', new Blob([XLSX.write(tep, { type: 'buffer', bookType: 'xlsx' })]), 'sl.xlsx');
+      const r = await fetch(`http://127.0.0.1:${M.cong}/api/pos/backup/restore`, { method: 'POST', body: f, headers: { Authorization: 'Bearer ' + vePos, 'cf-connecting-ip': M.ipMoi() } });
+      let j = {};
+      try { j = await r.json(); } catch { /* không phải JSON */ }
+      return { status: r.status, j };
+    };
+    const chup2 = async () => JSON.stringify([await q('SELECT * FROM pos_chimai_khoa ORDER BY id').catch(() => null), await q('SELECT * FROM pos_chimai_nhat_ky ORDER BY id').catch(() => null)]);
+    const truocKp = await chup2();
+    const tKhoa = trangEx.find((s) => /Chi Mai - Khoá/.test(s)), tNk = trangEx.find((s) => /Chi Mai - Nhật ký/.test(s));
+    const kp1 = await khoiPhuc(tKhoa, [{ id: 900, ma_bam: sha('cmk_gia'), tao_luc: '2026-12-01T08:00:00', tao_boi: 'gia', thu_hoi_luc: null, thu_hoi_boi: null }]);
+    const kp2 = await khoiPhuc(tNk, [{ id: 900, luc: '2026-12-01T08:00:00', khoa_id: 1, cua: '/ban', tu: N1, den: N1, trang: 1, so_dong: 0, ip: '1.2.3.4' }]);
+    k('H2b khôi phục tệp có trang "Chi Mai - Khoá đọc" (khoá đang dùng giả) / trang "Chi Mai - Nhật ký đọc" → mỗi lần 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN; hai bảng không đổi',
+      !!tKhoa && !!tNk && [kp1, kp2].every((r) => r.status === 400 && r.j.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN') && (await chup2()) === truocKp,
+      `${tKhoa} ${moTa(kp1)} | ${tNk} ${moTa(kp2)}`);
     // ĐO (chủ quán Q5): cỡ một lần kéo 7 ngày (đủ 7 cửa, trang 1) và cỡ một dòng nhật ký — byte thật
     let co = 0;
     for (const cua of Object.keys(TRUONG)) co += (await keo(K, cua, CUA_NGAY.includes(cua) ? `?tu=${ngayCong(HOM, -6)}&den=${HOM}` : '')).b.length;
