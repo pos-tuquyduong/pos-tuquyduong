@@ -176,3 +176,12 @@ GỐC 446a6a5: thoát 1 · 128 đạt · 1 hỏng
     ✗ P0 (QUYEN-THEM-2) Phát sinh gửi phiếu qua useGuiPhieu (./guiPhieu — hỏi người duyệt khi phiếu chờ duyệt), vẽ {hopChon}
 HEAD: thoát 0 · 129 đạt · 0 hỏng
 SỐ CA cong_cu/thu_KHODONVI2.js: 129
+
+######## LƯỢT 3 — vòng sửa 1 (26.12.2026) — bài pin thêm UI7b + UI8c; chạy lại trên cây `git archive <mốc>` + bài bản HEAD (như cổng A11)
+=== thu_QUYENTHEM2_pin.js
+GỐC 446a6a5: thoát 1 · 14 đạt · 31 hỏng   (29 ca đỏ cũ + UI7b, UI8c — gốc không có HoiPinDuyet)
+GỐC a40b32b (đầu lượt 3, có trên nhánh): thoát 1 · 17 đạt · 28 hỏng
+TRƯỚC VÁ UI8c (HEAD 2c9d3f2 — bài mới, mã cũ): thoát 1 · 44 đạt · 1 hỏng
+    ✗ UI8c ô PIN đang mở ở PS-0041 → màn đổi sang phiếu PS-0042 (chờ duyệt, gửi ha) → ô PIN ĐÓNG, nút Duyệt còn đó (chưa bấm thì không hỏi PIN)  — trước 1 · sau 1
+HEAD ba67940: thoát 0 · 45 đạt · 0 hỏng
+SỐ CA cong_cu/thu_QUYENTHEM2_pin.js: 45
