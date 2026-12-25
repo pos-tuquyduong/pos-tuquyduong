@@ -458,14 +458,19 @@ async function main() {
     const diemSau = await diem19();
     k('C20a làm lại 1 ly Trà trong combo: 200, kho trừ A × 1 (phiếu làm lại), tổng đơn vẫn 100.000, điểm đơn vẫn 10 (100.000 / 10.000)', ll.status === 200
       && lamLai === -1 && tongSau === 100000 && diemTruoc === 10 && diemSau === 10, `${moTa(ll)} · ${lamLai} · ${tongSau} · điểm ${diemTruoc} → ${diemSau}`);
+    // huỷ trả kho = phiếu BÁN của đơn chuyển trạng thái 'huy' (banHang.huyPhieuBan) — đếm dòng bán còn hiệu lực (trừ phiếu làm lại), trước / sau
+    const khoBan = () => thu(() => q(`SELECT d.san_pham_id, ROUND(SUM(d.so_luong), 3) AS sl FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id
+      WHERE p.don_hang_id = ? AND d.san_pham_id IS NOT NULL AND p.trang_thai = 'da_duyet' AND COALESCE(p.su_co, '') <> 'lam_lai' GROUP BY d.san_pham_id ORDER BY d.san_pham_id`,
+    [r19.order?.id ?? -1]));
+    const khoTruoc = await khoBan();
     const h = await goi('PUT', `/pos/orders/${r19.order?.id}/cancel`, { ly_do_ma: 'pha_nham' });
     const ds2 = await thu(() => doiSoat.tongHop(HOM_NAY, HOM_NAY));
-    const khoHuy = await thu(() => q(`SELECT d.san_pham_id, ROUND(SUM(d.so_luong), 3) AS sl FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id
-      WHERE p.don_hang_id = ? AND d.san_pham_id IS NOT NULL AND COALESCE(p.su_co, '') <> 'lam_lai' GROUP BY d.san_pham_id`, [r19.order?.id ?? -1]));
-    k('C20b huỷ cả đơn combo → 200, đơn cancelled, trả đủ: điểm đơn về 0, kho bán (A, B) trả lại về 0; Đối soát bớt lại 2 combo · 100.000', h.status === 200
+    const khoHuy = await khoBan();
+    k('C20b huỷ cả đơn combo → 200, đơn cancelled, trả đủ: điểm đơn 10 → 0, kho bán A −2 · B −2 → không còn dòng bán; Đối soát bớt lại 2 combo · 100.000', h.status === 200
       && await mot('SELECT status FROM pos_orders WHERE id = ?', [r19.order?.id ?? -1]).then((x) => x?.status) === 'cancelled' && await diem19() === 0
-      && Array.isArray(khoHuy) && khoHuy.length === 2 && khoHuy.every((x) => x.sl === 0)
-      && dongCb(ds2).so_combo === dongCb(ds0).so_combo && dongCb(ds2).tien === dongCb(ds0).tien, `${moTa(h)} · điểm ${await diem19()} · kho ${J(khoHuy)} · ${J(dongCb(ds2))}`);
+      && J(khoTruoc) === J([{ san_pham_id: A.id, sl: -2 }, { san_pham_id: B.id, sl: -2 }]) && J(khoHuy) === '[]'
+      && dongCb(ds2).so_combo === dongCb(ds0).so_combo && dongCb(ds2).tien === dongCb(ds0).tien,
+    `${moTa(h)} · điểm ${await diem19()} · kho ${J(khoTruoc)} → ${J(khoHuy)} · ${J(dongCb(ds2))}`);
     const rx = await ban([cb(CB1, MD())]);
     const truoc = await so('SELECT COUNT(*) FROM pos_don_combo WHERE order_id = ?', [rx.order?.id ?? -1]);
     const x = await goi('DELETE', `/pos/orders/${rx.order?.id}`);
