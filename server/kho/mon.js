@@ -69,6 +69,8 @@ function kiemMon(b) {
   if ('unit' in b) doi.unit = chuNgan(b.unit, null);
   if ('sort_order' in b) doi.sort_order = Number.isInteger(Number(b.sort_order)) ? Number(b.sort_order) : null;
   if ('is_active' in b) doi.is_active = [0, 1].includes(Number(b.is_active)) ? Number(b.is_active) : null;
+  // CT-1b (P6 A): "Không cho vào các chương trình khuyến mãi khác" — bật = món luôn tính giá thường trong đơn chương trình (uuDai.tinhChuongTrinh)
+  if ('khong_vao_ct' in b) doi.khong_vao_ct = [0, 1, true, false].includes(b.khong_vao_ct) ? Number(b.khong_vao_ct) : null;
   if (Object.values(doi).some((v) => v == null)) return LOI_YEU_CAU;
   let boTopping = false;
   if ('la_topping' in b) {
@@ -246,7 +248,8 @@ function kiemLuuMon(b, vaiTro, taoMoi) {
     if (!Number.isInteger(b.price) || b.price < 0) return LOI_GIA;
     p.gia = b.price;
   }
-  const than = Object.fromEntries(['name', 'category', 'is_active', 'gia_ban_rieng', 'ghi_chu_nhanh', 'topping_cho_mon', 'he_so_diem'].filter((c) => c in b).map((c) => [c, b[c]]));
+  const than = Object.fromEntries(['name', 'category', 'is_active', 'gia_ban_rieng', 'ghi_chu_nhanh', 'topping_cho_mon', 'he_so_diem', 'khong_vao_ct']   // CT-1b: khong_vao_ct
+    .filter((c) => c in b).map((c) => [c, b[c]]));
   if ('unit' in b) {
     p.donVi = donViBan(b.unit);
     if (!p.donVi) return loi(400, 'DON_VI_KHONG_HOP_LE', `Bán theo: 1 tới ${DON_VI_DAI_TOI_DA} ký tự`);
@@ -399,7 +402,7 @@ async function khoiPhucMon(tx, id, ai) {
  *  `loc` = { dk, ts }: chỉ các món cửa chạm (giá loạt, giá một món, thứ tự một nhóm) — giữ giao dịch ghi ngắn trên Turso. Không có `loc` = CẢ bảng:
  *  tạo / sửa / chép món còn sửa topping_cho_mon của món KHÁC (ghiMon, ghiLuuMon). */
 const chupMon = (tx, loc) => nk.chupDong(tx, `SELECT 'mon:' || id AS _id, name AS _ten, name, category, unit, sort_order,
-  is_active, price, gia_ban_rieng, is_special_group, ghi_chu_nhanh, topping_cho_mon, he_so_diem FROM pos_products${loc ? ` WHERE ${loc.dk}` : ''}`, loc ? loc.ts : []);
+  is_active, price, gia_ban_rieng, is_special_group, ghi_chu_nhanh, topping_cho_mon, he_so_diem, khong_vao_ct FROM pos_products${loc ? ` WHERE ${loc.dk}` : ''}`, loc ? loc.ts : []);
 /** (bí danh huong_dan_pha: utils/ không nhắc tên cột cách pha — HUONG-DAN-PHA-1 A3e.) Công thức kho của MỘT món: dòng kho_san_pham + các dòng công thức gộp thành một mảng [nguyên liệu, món con, lượng] (xếp cố định). */
 const chupCongThuc = (tx, spId) => (spId == null ? {} : nk.chupDong(tx, `SELECT 'cong_thuc:' || sp.pos_product_id AS _id,
   'Công thức ' || COALESCE(p.name, sp.pos_product_id) AS _ten, sp.kieu, sp.nhom_id, sp.han_ngay, sp.cho_ban_thieu, sp.me_ra, sp.me_ghi, sp.cach_pha AS huong_dan_pha,

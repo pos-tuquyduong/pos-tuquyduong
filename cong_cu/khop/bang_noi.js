@@ -74,6 +74,9 @@ const MA = bo('mã / khoá'), CHU = bo('chữ'), GIO = bo('giờ / hạn'), CO =
 /** % hạng, hệ số điểm từng món: máy chủ SUY ra (hoaDon.js phanTramHang làm tròn theo dòng; orders.js tich_diem nhân đợt) và in cho khách — chưa có số mong
  *  độc lập ở 2a → ghi CHƯA KIỂM (soát lần 1: xếp nhầm "đầu vào bộ kiểm"). */
 const SUY = bo('máy chủ suy, chưa so (CHƯA KIỂM)');
+/** CT-1b (chat ghép main 25.12, LUAT §6.7): tiền chương trình đặc biệt — trọng tài chưa tính đơn chương trình, bộ đơn KHOP-TIEN không có đơn chương trình nên lá luôn
+ *  null; có số = đơn chương trình lọt vào mà chưa có số mong → HỎNG (khuôn gia_kenh). Tiền đơn chương trình khoá ở thu_CT1b.js + bất biến I23. */
+const CT_TIEN = cho('2c', 'chương trình đặc biệt (CT-1b)');
 const tong = (dl, p) => ham(dl, [p], (g) => cong(g(p)));
 const theo = (p, ds) => Object.fromEntries(ds.map(([k, v]) => [`${p}${k}`, v]));
 
@@ -90,7 +93,8 @@ function luatMon(p, coDong = true) {
     ...theo(`${p}[].`, [['product_id', MA], ['sx_product_id', MA], ['sx_product_type', CHU], ['product_code', MA], ['product_name', CHU], ['unit', CHU], ['co_ma', MA],
       ['co_ten', CHU], ['co_ten_ngan', CHU], ['ten_dot', CHU], ['dot_id', MA], ['cha', MA], ['so_phan', DEM], ['tich_diem', SUY], ['is_special_group', CO],
       ['from_package', CO], ['note', CHU], ['notes', CHU], ['signup_unit_price', Q3], ['dot_unit_price', Q3], ['id', MA], ['order_id', MA], ['dong_cha_id', MA],
-      ['gia_kenh', cho('2c', 'giá kênh sàn')], ['sua_gia_boi', CHU], ['sx_finished_product_id', MA]]),
+      ['gia_kenh', cho('2c', 'giá kênh sàn')], ['sua_gia_boi', CHU], ['sx_finished_product_id', MA],
+      ['gia_ct', CT_TIEN], ['ct_phan', CHU], ['ct_khong', CO]]),   // CT-1b: giá chương trình / phần (nhãn) / công tắc của chính topping
   };
 }
 
@@ -134,6 +138,7 @@ const GIO_QUAY = {
     '#dot': tong('giam_dot_dong?', 'dot[].so_tien'), 'dot[].ten': CHU,
     '#vc': tong('giam_voucher_dong?', 'vouchers[ship=false].so_tien'), '#vc ship': tong('giam_ship_dong?', 'vouchers[ship=true].so_tien'), 'vouchers[*].ma': MA,
     ...luatMon('items', false),   // tính thử không có thành tiền dòng
+    ...theo('chuong_trinh.', [['id', MA], ['ten', CHU], ['ten_nguoi', CHU], ['giay_to', CHU], ['giam_ct', CT_TIEN], ['tien_mien', CT_TIEN], ['tien_giam', CT_TIEN]]),   // CT-1b
     cach: CHU, cau_ghi: CHU, che_do_aha: CHU, customer_tier: CHU, discount_code: MA, ma_aha_id: MA, ma_loi: CHU, ma_loi_code: MA,
     ...theo('voucher_loi[].', [['code', MA], ['error', CHU], ['ly_do', CHU], ['ma', MA]]),
     ...theo('vouchers_xet[].', [['code', MA], ['dung_duoc', CO], ['ly_do', CHU], ['ma', MA]]) },
@@ -166,7 +171,7 @@ const COT_DON = {
   transfer_amount: 'chuyen_khoan', debt_amount: 'no', discount_value: 'ma_gia_tri',
   '#tm': ham('tien_mat_thu', ['cash_amount', 'lam_tron'], (g) => Number(mot(g('cash_amount'))) + Number(mot(g('lam_tron')) || 0)),
   change_amount: 'tra_lai?', cash_received: VAO,   // khách đưa = tờ tiền bộ kiểm tự đưa (dat.js khach_dua)
-  tien_hang_diem: Q3, giam_mon_thuong: CO, san_tra: cho('2c', 'đơn sàn'), refund_amount: cho('2c', 'hoàn tiền'), ho_id: MA,
+  tien_hang_diem: Q3, giam_mon_thuong: CO, san_tra: cho('2c', 'đơn sàn'), giam_ct: CT_TIEN, refund_amount: cho('2c', 'hoàn tiền'), ho_id: MA,
   id: MA, code: MA, app_id: MA, ma_app: MA, ma_gd: MA, discount_code: MA, discount_code_id: MA, discount_type: MA, promotion_id: MA, invoice_number: MA,
   customer_package_id: MA, customer_phone: MA, parent_phone: MA, huy_ly_do_ma: MA, customer_name: CHU, customer_tier: CHU, payment_method: CHU, payment_status: CHU,
   tien_le_trang_thai: CHU, discount_reason: CHU, notes: CHU, nguon: CHU, tien_trinh_quay: CHU, created_by: CHU, cancelled_by: CHU, cancelled_reason: CHU, nguoi_lam: CHU,
@@ -246,6 +251,8 @@ const MAN_THU = { truong: { ...MAN, ...theo('thu.', [['tong', 'tong'], ['con_lai
   '#giam': tong('giam_man?', 'thu.giam[].tien'), '#mon': tong('tam_tinh_dong', 'thu.mon[].thanh_tien') } };
 const C = (k) => `cam_on.${k}`, laTm = (n) => laTraTm(n.cach_man);
 const MAN_CAM_ON = { truong: { ...MAN, [C('tru_tai_khoan')]: 'tru_vi', [C('tien_thua')]: 'tien_thua?', [C('het_han_chu')]: GIO,
+  // MANKHACH-3 (ghép main 24.12): mã nhận điểm khách lẻ + điểm ĐÃ cộng của khách thành viên — điểm do máy chủ suy, chưa so (CHƯA KIỂM)
+  [C('nhan_diem.ma')]: MA, [C('nhan_diem.het_han_chu')]: GIO, [C('nhan_diem.url')]: MA, [C('diem_da_cong')]: SUY,
   // số tiền màn cảm ơn BẮT BUỘC theo cách trả bộ kiểm tự chọn (như KHOP-TIEN-1 cachCamOn) — kể cả khi bằng 0 (trả đủ bằng tài khoản)
   '#tm': ham('tien_mat_thu?tra_tm', [C('so_tien')], (g, n) => (laTm(n) ? mot(g(C('so_tien'))) : undefined)),
   '#ck': ham('chuyen_khoan?tra_ck', [C('so_tien')], (g, n) => (laTm(n) ? undefined : mot(g(C('so_tien'))))),
@@ -255,7 +262,8 @@ const BC = {
   khoa_mang: { top_products: ['product_code', 'co_ma'] },
   truong: { ...TRA_LOI, ...theo('order_stats.', [['total_revenue', 'tong'], ['cash_revenue', 'tien_mat_thu'], ['transfer_revenue', 'chuyen_khoan'],
     ['balance_revenue', 'tru_vi'], ['total_discount', 'giam_tong'], ['total_shipping', 'phi_khach'], ['completed_orders', 'so_don_xong'], ['total_orders', 'so_don_tat'],
-    ['cancelled_orders', 'so_don_huy'], ['orders_with_discount_code', 'co_ma'], ['san_revenue', cho('2c', 'đơn sàn')]]),
+    ['cancelled_orders', 'so_don_huy'], ['orders_with_discount_code', 'co_ma'], ['san_revenue', cho('2c', 'đơn sàn')],
+    ['debt_revenue', 'no'], ['lam_tron_revenue', 'lam_tron?']]),   // SUA-TIEN-1 P2 (chat ghép main 24.12): ô Còn nợ + Làm tròn của báo cáo ngày
     thuc_thu: 'thuc_thu', doanh_thu_thuan: 'doanh_thu_thuan', 'hoan_tra.tong': 'hoan_tra',
     ...theo('hoan_tra.dong[].', [['so_tien', cho('2c', 'hoàn tiền')], ['cach', CHU], ['luc', GIO], ['ma_don', MA], ['ngay_ban', GIO], ['nguoi', CHU], ['nguoi_ban', CHU]]),
     '#sp': tong('tam_tinh_bc?', 'top_products[].total_revenue'),   // hiệu theo món: Σ thành tiền dòng (giá gốc) của đơn

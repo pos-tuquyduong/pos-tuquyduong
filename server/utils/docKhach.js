@@ -9,6 +9,7 @@ const { query } = require('../database');
 const { getNow } = require('./helpers');
 const { hangNhieuKhach } = require('./membershipStatus');
 const { sqlQuaHetHan } = require('./viKhach');
+const { dsDangKhoa } = require('../khoa_khach/duLieu');   // KHOA-KH-1
 
 const theoSdt = (ds, khoa = 'phone') => Object.fromEntries(ds.map((d) => [d[khoa], d]));
 
@@ -22,25 +23,30 @@ async function docKhach({ dangKy = 'cho' } = {}) {
     WHERE expires_at IS NULL OR expires_at > ? GROUP BY customer_phone`, [getNow()]), 'customer_phone');
   const hang = await hangNhieuKhach(query, getNow);
   const ten = { ...Object.fromEntries(dk.map((r) => [r.phone, r.name])), ...Object.fromEntries(khach.map((c) => [c.phone, c.name])) };
+  // KHOA-KH-1: nhãn khoá cho quầy (KHÔNG lý do / hạn / người khoá). Mẹ đang khoá → dòng con thấy ví mẹ 0 (màn Thu tiền tự không mời trừ ví mẹ —
+  // máy chủ vẫn chặn ở taoDon) + parent_khoa.
+  const khoa = await dsDangKhoa();
+  const khoaSdt = new Set(khach.filter((c) => khoa.has(Number(c.id))).map((c) => c.phone));
 
   const chung = (d) => {
     const me = d.parent_phone || null;
+    const meKhoa = !!me && khoaSdt.has(me);
     return {
       name: d.name, phone: d.phone, notes: d.notes ?? null, parent_phone: me, parent_name: me ? ten[me] || null : null,
       relationship: d.relationship ?? null, balance: vi[d.phone]?.balance || 0, total_topup: vi[d.phone]?.total_topup || 0,
-      total_spent: vi[d.phone]?.total_spent || 0, parent_balance: me ? vi[me]?.balance || 0 : 0, points: diem[d.phone]?.points || 0,
+      total_spent: vi[d.phone]?.total_spent || 0, parent_balance: me && !meKhoa ? vi[me]?.balance || 0 : 0, parent_khoa: meKhoa, points: diem[d.phone]?.points || 0,
       membership: hang[d.phone] || null,
     };
   };
   const ra = new Map();
   for (const c of khach) {
-    ra.set(c.phone, { id: c.id, ...chung(c), status: 'active', subscriptions: [], source: 'sx', is_synced: true, xung_ho: c.xung_ho ?? null,
+    ra.set(c.phone, { id: c.id, ...chung(c), khoa: khoaSdt.has(c.phone), status: 'active', subscriptions: [], source: 'sx', is_synced: true, xung_ho: c.xung_ho ?? null,
       discount_type: c.discount_type || null, discount_value: c.discount_value || 0, discount_note: c.discount_note || null,
       address: c.address || null, ngay_sinh: c.ngay_sinh || null, customer_type: c.customer_type || null });
   }
   for (const r of dk) {
     if (ra.has(r.phone)) continue;
-    ra.set(r.phone, { ...chung(r), source: 'pos', is_synced: false, is_pending: r.status === 'pending', registration_id: r.id,
+    ra.set(r.phone, { ...chung(r), khoa: false, source: 'pos', is_synced: false, is_pending: r.status === 'pending', registration_id: r.id,
       requested_product: r.requested_product, xung_ho: null, discount_type: null, discount_value: 0, discount_note: null,
       address: null, ngay_sinh: null, customer_type: null });
   }

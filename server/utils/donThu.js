@@ -26,6 +26,7 @@ const { getNow, getToday } = require('./helpers');
 const { traLuotMa } = require('./tienDaTra');
 const { ID_GIFT_TU } = require('./viKhach');   // QUA-TANG-1: dòng bán gift card
 const { BANG_THE: BANG_GIFT } = require('./giftCard');
+const { cauDongTienSo } = require('./doiSoat');   // SUA-TIEN-1 P1: MỘT công thức dòng tiền với két Đối soát
 
 const CHU_XAC_NHAN = 'DON DU LIEU THU';
 const VI_KHAC_0 = 'SELECT phone FROM pos_wallets WHERE balance <> 0';
@@ -39,6 +40,7 @@ const BANG_THEO_DON = ['pos_order_items', 'pos_refund_requests', 'pos_damage_log
   'pos_ma_ahamove_dung',   // GIAO-MA-1: lượt dùng mã đi theo đơn (xoá đơn thử → mã dùng lại được); kho mã pos_ma_ahamove không gắn đơn / SĐT nên không vào
   'pos_lenh_in',   // P17: lệnh in đi theo đơn
   'pos_don_kenh',   // KENH-1a: dòng đơn sàn đi theo đơn
+  'pos_don_ct',   // CT-1b: dòng sổ lượt chương trình đi theo đơn (SĐT trong sổ = SĐT chủ đơn) — dọn đơn thử trả lượt như xoá đơn
   'pos_hoan_tien_mat',   // HUY-1: khoản trả tiền mặt khách lẻ khi huỷ đơn — két của ngày đó đã đếm (tienMatTheoNgay) nên xoá đơn đã đếm két thì giữ đơn
   'pos_hoan_tien'];   // HOAN-TIEN-2: khoản hoàn đã duyệt — cùng khuôn: khoản TIỀN MẶT ra két nằm trong tienMatTheoNgay
 // Theo ngày X: [bảng, cột SĐT, cột giờ, có order_id] — dòng gắn đơn chỉ đi theo đơn.
@@ -82,20 +84,14 @@ function chiaPhan(chuoi) {
   return phan;
 }
 
-// Tiền mặt vào (+) / ra (−) két theo ngày của từng đơn ('d<id>') và nạp ví của từng SĐT ('s<sđt>') — CÙNG công thức doiSoat.js
-// tienTheoSo('cash'): bán = cash_amount − thu nợ, theo ngày tạo; thu nợ theo ngày thu; huỷ trước HUY-1 (trừ đơn mua gói) trả ra theo ngày huỷ;
-// huỷ từ HUY-1 (có mã lý do) chỉ trả ra khoản hoàn TIỀN MẶT khách lẻ (pos_hoan_tien_mat cach 'tien_mat' — HUY-LIEN-2: khoản CK không ra két) theo ngày ghi.
-const J_TIEN_MAT = `CASE WHEN json_valid(chi_tiet) THEN (CASE WHEN json_extract(chi_tiet, '$.cach') = 'cash' THEN json_extract(chi_tiet, '$.so_tien') END) END`;
-// LAM-TRON-1: tiền mặt THẬT của đơn = cash_amount + lam_tron (cùng biểu thức doiSoat.js tienTheoSo).
-const tienMatTheoNgay = (q, idDon, sdt) => q.query(`SELECT 'd' || o.id AS khoa, DATE(o.created_at) AS ngay, o.cash_amount + COALESCE(o.lam_tron, 0)
-    - (SELECT COALESCE(SUM(${J_TIEN_MAT}), 0) FROM pos_order_log WHERE order_id = o.id AND loai = 'thu') AS n FROM pos_orders o WHERE o.id IN ${trong(idDon)}
-  UNION ALL SELECT 'd' || order_id, DATE(luc), ${J_TIEN_MAT} FROM pos_order_log WHERE loai = 'thu' AND order_id IN ${trong(idDon)}
-  UNION ALL SELECT 'd' || o.id, DATE(o.cancelled_at), -(o.cash_amount + COALESCE(o.lam_tron, 0)) FROM pos_orders o WHERE o.status = 'cancelled' AND o.huy_ly_do_ma IS NULL
-    AND o.id IN ${trong(idDon)} AND NOT EXISTS (SELECT 1 FROM pos_order_items oi WHERE oi.order_id = o.id AND oi.product_id < 0 AND oi.product_id > -1000000)
-  UNION ALL SELECT 'd' || order_id, DATE(luc), -so_tien FROM pos_hoan_tien_mat WHERE cach = 'tien_mat' AND order_id IN ${trong(idDon)}
-  UNION ALL SELECT 'd' || order_id, DATE(luc), -so_tien FROM pos_hoan_tien WHERE cach = 'tien_mat' AND order_id IN ${trong(idDon)}
-  UNION ALL SELECT 's' || customer_phone, DATE(created_at), amount FROM pos_balance_transactions WHERE type = 'topup'
-    AND COALESCE(payment_method, 'cash') = 'cash' AND customer_phone IN (${dau(sdt)})`, sdt);
+// Tiền mặt vào (+) / ra (−) két theo ngày của từng đơn ('d<id>') và nạp tay của từng SĐT ('s<sđt>') — SUA-TIEN-1 P1: CHÍNH công thức két của
+// Đối soát (doiSoat.js cauDongTienSo, tienTheoSo('cash')), lọc theo đơn / SĐT thay vì theo ngày; trả ra (tra_ra) mang dấu âm.
+const tienMatTheoNgay = (q, idDon, sdt) => {
+  const { sql, args } = cauDongTienSo('cash', (cotNgay, cotDon, cotSdt) => (cotDon ? { sql: `${cotDon} IN ${trong(idDon)}`, args: [] }
+    : { sql: `${cotSdt} IN (${dau(sdt)})`, args: sdt }));
+  return q.query(`SELECT khoa, ngay, CASE WHEN loai = 'tra_ra' THEN -n ELSE n END AS n FROM (${sql})`, args);
+};
+
 /** Dòng tiền → các khoá (gom theo `khoa(dòng, két)`) có tổng khác 0 trong một két đã đếm. Tiền ngày e thuộc lần đếm ĐẦU TIÊN từ e,
  *  nếu trước e đã có lần đếm (két chưa có mốc thì không có số theo sổ để lệch). */
 function ketBiDoi(dong, ngayKet, khoa) {

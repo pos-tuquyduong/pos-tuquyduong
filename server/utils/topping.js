@@ -77,6 +77,7 @@ async function dongTopping(queryOne, { cha, ds, sl, viTri, batDiem }) {
       sx_product_type: p.sx_product_type, sx_product_id: p.sx_product_id, from_package: false,
       is_special_group: !!p.is_special_group, note: null, tich_diem: batDiem(p) ? heSoMon(p) : 0,   // DIEM-HESO-2: topping theo hệ số của chính nó (Q5)
       cha: viTri, so_phan: phan,
+      ct_khong: Number(p.khong_vao_ct) === 1,   // CT-1b (chủ quán 24.12): công tắc "không vào chương trình" của CHÍNH topping — uuDai.tinhChuongTrinh đọc
     });
   }
   return { dong };

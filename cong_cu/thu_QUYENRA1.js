@@ -48,7 +48,7 @@ const KHOA_CHOT = ['cancel_order', 'approve_refund', 'manage_orders', 'sua_khach
   // QUYEN-THEM-1 luật 4 (chủ quán duyệt 23.12): bỏ ô manage_permissions — "Ai được làm gì" chỉ chủ quán (dòng chữ CHI_CHU_QUAN nhóm Nhân viên & cài đặt)
   'xem_nhat_ky_cai_dat',   // NHATKY-CAIDAT-1 (chủ quán duyệt 10.12): xem nhật ký Cài đặt, mặc định tắt
   'manage_settings'];
-const CHI_CHU_SO = 6;   // dòng chữ "chỉ chủ quán": đơn · tiền · kho · app · sao lưu · cài đặt
+const CHI_CHU_SO = 7;   // dòng chữ "chỉ chủ quán": đơn · khoá tài khoản khách (KHOA-KH-1) · tiền · kho · app · sao lưu · cài đặt
 const NAM_MOI = ['refund_package', 'xac_nhan_ck_tay', 'xoa_pin_khach', 'cap_hang', 'sua_ngay_sinh'];   // A3
 const O_CHET = ['view_all_orders', 'import_data', 'view_customer_balance'];   // A4 (+ Q2 b)
 // màn ngoài Phạm vi còn đọc khoá đã bỏ ô (Q2 b) — Phát hiện trong trang_thai.md: dòng CSDL giữ nhưng giá trị trên kho chạy CHƯA kiểm (= 0 thì ẩn cả khung Ví)
