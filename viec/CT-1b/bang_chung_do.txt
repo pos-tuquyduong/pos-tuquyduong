@@ -245,9 +245,23 @@ cong_cu/khop/bang_noi.js (danh sách trắng KHOP-TIEN-2 — dữ liệu, không
     order.items[].ct_khong · đơn đã ghi: giam_ct …  →  KHOP-TIEN-2: 108 đạt · 1 hỏng
 HEAD: KHOP-TIEN-1: 106 đạt · 0 hỏng · KHOP-TIEN-2: 109 đạt · 0 hỏng. Đột biến BV-CT-GHEP-BANG-NOI-BO-GIAM-CT, BV-CT-GHEP-BANG-NOI-BO-GIA-CT → K5 BẮT 2/2 (đối chứng 106 XANH).
 
+== Vòng sửa sau soát phần chat ghép (25.12 — phiếu mục "Chat 25.12 — vòng sửa sau soát phần ghép") — thu_CT1b.js thêm M5 M6 M6b L4b ==
+GỐC = code nhánh CHƯA vá (HEAD 1775b566 = bài mới, code như 99fa8c33/f9f7b088): `node cong_cu/thu_CT1b.js`
+  ✗ M5 bill App đơn chương trình (M4): có dòng "Chương trình <tên>" −42.500; Σ dòng tiền từ Giá gốc tới trước TỔNG = 12.500 = TỔNG = tong
+      — [["gia_goc","Giá gốc","55.000đ"],["tong","TỔNG HÓA ĐƠN","12.500đ"]] · Σ 55000
+  ✗ M6 chương trình TẮT điểm: bill có dòng "ĐƠN CHƯƠNG TRÌNH — KHÔNG TÍCH ĐIỂM", KHÔNG khối ĐIỂM THƯỞNG (Điểm trước đơn / Điểm hiện có)
+      — [… "gia_goc","tong","lam_tron","phai_tra","tieu_de","tm","tien_le_vi","so_du_vi","tieu_de","diem_truoc","diem_co","chan","chan"]
+  ✗ M6b (K5) chương trình BẬT điểm + đơn thường cùng SĐT: vẫn khối ĐIỂM THƯỞNG, KHÔNG dòng "không tích điểm"; đơn thường không dòng ct_giam
+      — [… "gia_goc","tong", … "diem_truoc","diem_cong","diem_co", …]   (đơn bật điểm thiếu dòng ct_giam)
+  ✗ L4b (K4) client/src: không dòng nào đọc giá dòng `flash … tier …` mà thiếu gia_ct (Orders.jsx giá đã trả = cùng thứ tự giaHang.giaDong)  — ["pages/Orders.jsx:237"]
+  TỔNG: 128 đạt · 4 hỏng · 132 ca
+ĐÃ VÁ (3bc55361): TỔNG: 132 đạt · 0 hỏng · 132 ca. Đột biến BV-CT-BILL-BO-DONG-CT, VS-CT-BILL-DONG-CT-TIEN-GIAM → M5 · BV-CT-BILL-VAN-IN-DIEM → M6 ·
+VS-CT-BILL-KHONG-DIEM-MOI-CT, BV-CT-BILL-THIEU-CO-TICH-DIEM → M6b · BV-CT-ORDERS-GIA-DA-TRA-BO-GIA-CT → L4b — BẮT 6/6 (đối chứng 132 XANH).
+KHOPTIEN1 106 · 0 · KHOPTIEN2 109 · 0 · thu_HOPDONG_KH 225 · 0 · thu_gia_lap 210 · 0 (không đổi bài).
+
 == SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
 (23.12, sau commit code: chạy lại từng bài trên code đã vá — mọi số dưới đây đo thật, không ước)
-SỐ CA cong_cu/thu_CT1b.js: 128
+SỐ CA cong_cu/thu_CT1b.js: 132
 SỐ CA cong_cu/thu_CT1b_khoiphuc.js: 8
 SỐ CA cong_cu/thu_LOINHO1.js: 46
 SỐ CA cong_cu/thu_TANGTAY1.js: 57

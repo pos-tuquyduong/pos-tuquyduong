@@ -35,6 +35,28 @@ Mở phiên lần 5 (23.12.2026, `tiep`, phiên tiếp sau tóm tắt + máy kh�
 (cây sửa dở của bước 5) — không kéo: cây sửa dở; HEAD lúc đó `da9fd08`.
 
 ## Đang ở bước
+**Vòng sửa sau soát phần chat ghép (25.12 — phiếu mục "Chat 25.12 — vòng sửa sau soát phần ghép") — xong, DỪNG (không merge, không PR).**
+Đồng bộ đầu phiên: HEAD = FETCH_HEAD = f9f7b088 (hook mở phiên đã kéo 99fa8c33 → f9f7b088). Ba dòng log đầu phiên:
+```
+f9f7b088 PHIEU: CT-1b — chép báo cáo soát phần chat ghép (lỗi nhẹ), giao vòng sửa: dòng giảm chương trình trên bill App, Orders.jsx gia_ct, hợp đồng v68
+99fa8c33 CT-1b: trang_thai — cong DAT (34243701, moc main 196cf8a2), bai hoc 25-29, bao cao sau chat ghep
+34243701 CT-1b: trang_thai + bang_chung_do — sau chat ghep main 196cf8a2f (C1, G9, M4, bang_noi, 111 dot bien BAT)
+```
+Làm đúng các lỗi soát nêu (mục "Soát độc lập phần chat ghép" cuối file):
+1. Bill + `hoa_don[]` App (`client/src/utils/hoaDon.js` dungHoaDon — App dẹt cùng tờ qua `server/utils/dongHoaDon.js`): đơn chương trình in MỘT dòng
+   `ct_giam` "Chương trình <tên>" −giam_ct ngay sau Giá gốc (Giá gốc − các dòng giảm = TỔNG); chương trình TẮT điểm → không khối ĐIỂM THƯỞNG, một dòng
+   `ct_khong_diem` "ĐƠN CHƯƠNG TRÌNH — KHÔNG TÍCH ĐIỂM" (đậm). Máy chủ `server/routes/hoaDon.js` thêm `chuong_trinh.tich_diem` (đọc sổ pos_don_ct lúc bán).
+   Chữ TẠM là hằng `CHU_CT` (luôn in) — CT-1b2 đưa vào Cài đặt › Hoá đơn (ke_hoach Q12: tách `ct_dong_mien` / `ct_dong_giam`, `ct_khong_diem` ẩn được).
+   Ô mã nhận điểm của đơn vãng lai KHÔNG đổi (điểm hứa đã 0; ô "ưu đãi khách mới" — xem Phát hiện).
+2. `client/src/pages/Orders.jsx` giaDaTra = gia_ly ?? (flash || hạng || (gia_ct ?? giá gốc) || 0) — cùng thứ tự `giaHang.giaDong`.
+3. `HOP_DONG_API_KH.md:34` "(v68 thêm 5 trường)"; nhật ký v68 thêm câu về hai dòng mới của `hoa_don[]` (v68 chưa lên main — không tăng PHIEN_BAN).
+4. Rất nhẹ: bỏ `giaDongDaTra` (không ai dùng — grep server / client / cong_cu / dot_bien) khỏi `tienDaTra.js`; gộp hai jsdoc chồng ở `giaHang.js` (nay nói
+   gia_ct); chú thích `gia_lap/bat_bien.js` trỏ `giaHang.giaDong`; L4 bỏ bộ lọc dòng `giaDongDaTra`.
+Bài thử (thu_CT1b): M5 (Σ dòng hoa_don App = TỔNG = tong 12.500, có dòng −42.500), M6 (tắt điểm: có dòng không tích điểm, không khối điểm), M6b (K5: bật
+điểm + đơn thường cùng SĐT vẫn khối điểm; đơn thường không dòng ct_*), L4b (quét cả client/src: dòng đọc `flash … tier …` phải có gia_ct; ngoại lệ ghi rõ
+BanHangMoi.jsx — CT-1b2). Gốc 128 · 4 · 132 (ĐỎ M5 M6 M6b L4b) → 132 · 0. 6 đột biến BẮT 6/6. Dựng `client/dist` (index-CtgKWxuY.js).
+Người gác chặn `python3 … && git diff --stat` và `grep … ^B = \|…` (B-PHANTICH) — tách lệnh / dùng Grep. `mcp__memory__memory_list` bị chặn (CC-LA).
+
 **Sau chat ghép main 196cf8a2f (25.12 — phiếu, mục "Chat ghép main 196cf8a2f") — xong, DỪNG (không merge, không PR).** Đồng bộ đầu phiên: HEAD = FETCH_HEAD = d5f9ea31
 (hook mở phiên đã kéo 020a2bb7 → d5f9ea31). Ba dòng log đầu phiên:
 ```
@@ -239,6 +261,9 @@ Bước 7 xong (commit từng file). Tiếp: bước 8 soát.
 | **Chỗ ghép main 25.12**: MỘT hàm giá dòng `giaHang.giaDong / tienDong` có `gia_ct` (tiền đã trả, điểm, đền) | BV-CT-GIA-DONG-BO-GIA-CT · BV-CT-DA-TRA-GIA-GOC · BV-CT-GHEP-DIEM-BO-GIA-CT | G9 · G1 · G9 |
 | **Chỗ ghép main 25.12**: App xem đơn chương trình — don_gia gốc (SUA-TIEN-1 P3), giảm chương trình trong `giam` | VS-CT-GHEP-APP-DON-GIA-SAU-GIAM · VS-CT-GHEP-APP-GIAM-BO-CT | M4 · M4 |
 | **Chỗ ghép main 25.12**: `cong_cu/khop/bang_noi.js` xếp trường chương trình (KHOP-TIEN-2) | BV-CT-GHEP-BANG-NOI-BO-GIAM-CT · BV-CT-GHEP-BANG-NOI-BO-GIA-CT | K5 (`thu_KHOPTIEN1.js`) · K5 |
+| **Vòng sửa sau soát ghép 25.12**: bill / `hoa_don[]` App — dòng `ct_giam` "Chương trình <tên>" −giam_ct | BV-CT-BILL-BO-DONG-CT · VS-CT-BILL-DONG-CT-TIEN-GIAM | M5 · M5 |
+| **Vòng sửa sau soát ghép 25.12**: chương trình tắt điểm → "KHÔNG TÍCH ĐIỂM", không khối điểm (bật điểm giữ khối điểm) | BV-CT-BILL-VAN-IN-DIEM · VS-CT-BILL-KHONG-DIEM-MOI-CT · BV-CT-BILL-THIEU-CO-TICH-DIEM | M6 · M6b · M6b |
+| **Vòng sửa sau soát ghép 25.12**: `Orders.jsx` giá đã trả có `gia_ct` (cùng thứ tự giaHang.giaDong) | BV-CT-ORDERS-GIA-DA-TRA-BO-GIA-CT | L4b |
 | `orders.js` đơn chương trình luôn cộng dồn hạng + mã (P4) | BV-CT-P4-DUNG-CHUNG | C11 |
 | `orders.js` đợt NHÂN ĐIỂM áp cho đơn chương trình bật điểm (9.2) | BV-CT-BO-DOT-NHAN-DIEM | D6 |
 | `bat_bien.js` I20 trừ `giam_ct` · `tienDaTra.js` nhánh mã theo món trừ `giam_ct` (K4) | BV-CT-I20-BO-GIAM-CT · BV-CT-DA-TRA-MA-MON-BO-GIAM-CT | C12 · G2 |
@@ -365,6 +390,15 @@ Chủ quán duyệt kế hoạch 03820f6: chia CT-1b1 / CT-1b2, Q1 đổi (toppi
 Sổ việc: `python3 dong_tien_do.py` — CT-1b còn mở `[ ]`. Agent phụ chỉ đọc đã soát kế hoạch (4 câu) — kết quả gộp vào `ke_hoach.md` mục 8.
 
 ## Phát hiện (ngoài việc / không sửa)
+- (vòng sửa sau soát ghép 25.12 — để CT-1b2, phiếu dặn không làm) `server/routes/hoaDon.js` dòng món `thanh_tien: (hang ?? goc) * sl` (≈ dòng 173): tiền dòng
+  bill dùng giá hạng hoặc giá gốc, không gia_ct — món miễn in 30.000 thay vì 0 trên dòng món (phần tiền đã đúng nhờ dòng "Chương trình"). Vẽ dòng món
+  chương trình (giá gạch → 0đ / giá giảm) là việc bill CT-1b2.
+- (như trên) `server/utils/doiSoat.js` "Điểm nhờ hệ số / đợt (ước)" (≈ dòng 257) lấy `COALESCE(dot_unit_price, unit_price)` — không gia_ct. Đơn chương
+  tắt điểm không có dòng earn nên không vào; chương trình BẬT điểm + đợt nhân điểm → ước cao hơn thật (số ước, không phải tiền).
+- (như trên) `client/src/pages/BanHang/BanHangMoi.jsx` giaDong (≈ dòng 583) `flash ?? tier ?? unit` — giá hiện ở giỏ màn Bán hàng sau khi máy chủ trả
+  dòng, thiếu gia_ct; ca L4b ghi ngoại lệ đúng file này — CT-1b2 sửa thì bỏ ngoại lệ.
+- (như trên) Đơn chương trình vãng lai tắt điểm: ô mã "MÃ ƯU ĐÃI KHÁCH MỚI" (khi quán bật ưu đãi khách mới) vẫn in nếu máy chủ phát mã — phiếu mục 6 nói
+  "KHÔNG in … ô mã nhận điểm"; ô này là ưu đãi đăng ký chứ không phải điểm nên máy không tự bỏ — CT-1b2 / chủ quán chốt.
 - Tiêu đề thẻ Cài đặt › Chương trình vẫn là "Chương trình đặc biệt — hiển thị trên App" (chữ khoá bởi thu_NHANRO1 N6), trong khi từ CT-1b chương trình có kênh quầy / app / cả hai. Đổi chữ cần chủ quán chốt + sửa N6 — để CT-1b2 hoặc việc sau.
 - `CLAUDE.md` §3 và §9 ghi bản mẫu "186 phép"; thực tế `bash ban_mau_pos/chay_thu.sh` hôm nay ra **432 đạt · 0 hỏng** (khớp `ban_mau_pos/DAC_TA.md` §7).
   CLAUDE.md máy không sửa — chat cập nhật ở lần ghi sổ.
