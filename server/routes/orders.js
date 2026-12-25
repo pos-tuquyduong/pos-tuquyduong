@@ -301,7 +301,8 @@ async function taoDonGoc(req, res, phien = null) {
     }
     // CT-1b: đơn chương trình — cửa riêng TRƯỚC các phép kiểm khác (chương trình chạy, chỉ quầy, đã xem giấy tờ, không gộp, một ưu đãi, ngày sinh,
     // lượt); máy chủ tách N đơn vị đầu (món người được miễn) thành dòng số lượng 1. Chốt phiên dùng bản chụp lúc tạo phiên (phien.ctChup).
-    let items = itemsGui, ct = null, combos = [];
+    // COMBO-1a soát 1 (K4): combo_so / combo_gia / combo_ct là dấu NỘI BỘ của moCombo — xoá khỏi mọi dòng màn hình gửi TRƯỚC mọi chỗ đọc (kể cả kiemDonCt).
+    let items = Array.isArray(itemsGui) ? itemsGui.map(combo.boDauNoi) : itemsGui, ct = null, combos = [];
     // COMBO-1a: dòng combo → các món thật mang phần giá chia (combo.moCombo). Không gộp với chương trình người (Q9). Chốt phiên đọc bản chụp lúc tạo.
     if (Array.isArray(items) && items.some(combo.laDongCombo)) {
       if (chuong_trinh_id != null) return res.status(400).json({ error: "Đơn có combo không dùng chung chương trình khác", code: "COMBO_KHONG_GOP" });
@@ -313,7 +314,7 @@ async function taoDonGoc(req, res, phien = null) {
       ({ items, combos } = kq);
     }
     if (chuong_trinh_id != null) {
-      const kq = await chuongTrinh.kiemDonCt({ queryOne }, req.body, phien, { getNow, normalizePhone });
+      const kq = await chuongTrinh.kiemDonCt({ queryOne }, { ...req.body, items }, phien, { getNow, normalizePhone });   // items đã bỏ dấu nội bộ
       if (kq.loi) return res.status(400).json(kq.loi);
       ({ ct, items } = kq);
     }
@@ -566,7 +567,7 @@ async function taoDonGoc(req, res, phien = null) {
       if (layTuGoi && co.co_ma && co.co_ma !== coLy.CO_GOC) {
         return res.status(400).json({ error: `Gói chỉ lấy cỡ Thường — ${product.name} cỡ khác bán như hàng lẻ`, code: "GOI_CHI_CO_THUONG" });
       }
-      const unitPrice = item.combo_so ? item.combo_gia : layTuGoi ? 0 : rieng ? rieng.gia : co.gia;   // COMBO-1a: phần giá chia của món trong combo (combo.moCombo)
+      const unitPrice = item.combo_so ? item.combo_gia : layTuGoi ? 0 : rieng ? rieng.gia : co.gia;   // COMBO-1a: phần giá chia moCombo gắn (dấu màn hình gửi đã bỏ ở cửa)
       const itemTotal = unitPrice * sl;
       subtotal += itemTotal;
 
@@ -955,18 +956,14 @@ async function taoDonGoc(req, res, phien = null) {
     // COMBO-1a (Q6, chủ quán 26.12): đơn có combo chỉ nhận mã / voucher TIỀN cả đơn, và chỉ khi MỌI combo bật "dùng voucher". Báo giá MỀM: gỡ đúng mã / voucher
     // không nhận (ma_loi / voucher_loi kèm lý do), vẫn tính đúng tổng không có chúng, không tiêu; đơn thật / tạo phiên → 400.
     if (combos.length) {
-      const tat = combos.find((c) => !c.ct.cho_voucher);
-      const loiCb = (laTien) => (tat ? { error: `${tat.ct.ten} không dùng chung mã / voucher giảm giá. Muốn dùng mã thì làm combo một đơn, món khác một đơn`, code: "COMBO_CHI_VOUCHER_TIEN" }
-        : laTien ? null : { error: "Đơn có combo chỉ dùng được voucher giảm tiền cho cả đơn. Muốn dùng voucher % hoặc giảm theo món thì tách món ngoài combo sang đơn khác",
-          code: "COMBO_CHI_VOUCHER_TIEN" });
-      const lMa = discountCodeId ? loiCb(finalDiscountType !== "percent" && discountCodeScope !== "item") : null;
+      const lMa = discountCodeId ? loiVoucherCombo(combos, finalDiscountType !== "percent" && discountCodeScope !== "item") : null;
       if (lMa && !phien?.tinhThu) return res.status(400).json(lMa);
       if (lMa) {
         maLoi = lMa;
         discountCodeId = null; finalDiscountCode = null; finalDiscountType = null; finalDiscountValue = 0; discountCodeScope = "order"; maTran = 0;
       }
       for (let i = dsVoucher.length - 1; i >= 0; i--) {
-        const v = dsVoucher[i], l = loiCb(v.loai !== "percent" && !Array.isArray(v.dong));
+        const v = dsVoucher[i], l = loiVoucherCombo(combos, laVoucherTien(v));
         if (!l) continue;
         if (!phien?.tinhThu) return res.status(400).json({ ...l, ma: v.code });
         if (v.code.toUpperCase() === voucherOMa) { maLoi = l; voucherOMa = null; } else kv.loi.push({ ...l, ma: v.code, ly_do: l.error });
@@ -1171,7 +1168,7 @@ async function taoDonGoc(req, res, phien = null) {
     if (phien?.chiTinh) {
       // VOUCHER-3 (chủ quán 10.12): tinh-thu / báo giá App / màn khách — mọi voucher đang có của khách { ma, dung_duoc, ly_do, code } theo giỏ này.
       const vouchersXet = phien.tinhThu && phone ? await xetVoucherVi(phone, ctxVoucher, kv, dsVoucher,
-        (v) => uuDaiVoiPhi(finalShippingFee - giamAha, [...dsVoucher, v])) : undefined;
+        (v) => uuDaiVoiPhi(finalShippingFee - giamAha, [...dsVoucher, v]), combos) : undefined;
       // DIEM-HESO-2 (chủ quán duyệt Q6 18.12): điểm cộng ngay khi đơn này thu đủ — CÙNG tienHangDiem / tienTinhDiem / diemTheoCauHinh với lúc bán, chưa gồm nhân
       // mã bill; Flash / nạp / gift / không SĐT / tích điểm tắt → 0. Chỉ báo giá (tinhThu) — tạo phiên không đọc thêm. SUA-TIEN-1 C5 (chủ quán 23.12): trừ sẵn phần
       // QUÀ CHÀO MỪNG sẽ trả (quaSeTru — cùng số qua_chao_mung_dung_duoc của App) để điểm hứa = điểm cộng thật.
@@ -1777,11 +1774,25 @@ function loiVoucher0d(v, coSo) {
     ma: v.code, ly_do };
 }
 
+/** COMBO-1a (Q6): voucher / mã giảm TIỀN cho cả đơn (không %, không theo món) — loại đơn có combo nhận. */
+const laVoucherTien = (v) => v.loai !== "percent" && !Array.isArray(v.dong);
+/** COMBO-1a (Q6, chủ quán 26.12): MỘT luật mã / voucher cho đơn có combo — chỉ nhận loại TIỀN cả đơn, và chỉ khi MỌI combo bật "dùng voucher". → null | { error, code }.
+ *  Dùng ở khối voucher của taoDonGoc (mã + voucher đã chọn) và xetVoucherVi (voucher ví chưa chọn). */
+function loiVoucherCombo(combos, laTien) {
+  const tat = combos.find((c) => !c.ct.cho_voucher);
+  if (tat) return { error: `${tat.ct.ten} không dùng chung mã / voucher giảm giá. Muốn dùng mã thì làm combo một đơn, món khác một đơn`, code: "COMBO_CHI_VOUCHER_TIEN" };
+  if (combos.length && !laTien) {
+    return { error: "Đơn có combo chỉ dùng được voucher giảm tiền cho cả đơn. Muốn dùng voucher % hoặc giảm theo món thì tách món ngoài combo sang đơn khác",
+      code: "COMBO_CHI_VOUCHER_TIEN" };
+  }
+  return null;
+}
+
 /**
  * VOUCHER-3 (chủ quán 10.12): mọi voucher đang có ở ví khách → [{ ma, dung_duoc, ly_do, code }]. Đã chọn: theo kết quả xét của đơn. Chưa chọn: CÙNG
  * xetMotVoucher với các voucher đã nhận, rồi tính thử (thu(v) = tinhUuDai thêm v) — giảm 0đ cũng mờ. Voucher ví không còn dùng được → bỏ (ví ẩn).
  */
-async function xetVoucherVi(phone, ctx, kv, dsVoucher, thu) {
+async function xetVoucherVi(phone, ctx, kv, dsVoucher, thu, combos = []) {
   const ra = new Map();
   for (const v of dsVoucher) ra.set(v.code.toUpperCase(), { ma: v.code, dung_duoc: true, ly_do: null, code: null });
   for (const l of kv.loi) ra.set(String(l.ma).toUpperCase(), { ma: l.ma, dung_duoc: false, ly_do: l.ly_do, code: l.code });
@@ -1792,6 +1803,8 @@ async function xetVoucherVi(phone, ctx, kv, dsVoucher, thu) {
     const x = await xetMotVoucher(code, ctx, dem);
     if (x.ngoaiVi) continue;
     if (x.loi) { ra.set(code, { ma: code, dung_duoc: false, ly_do: x.loi.ly_do, code: x.loi.code }); continue; }
+    const lc = loiVoucherCombo(combos, laVoucherTien(x.v));   // COMBO-1a soát 1 (Q6 / 4c): CÙNG luật với voucher đã chọn — màn hình không chép luật
+    if (lc) { ra.set(code, { ma: code, dung_duoc: false, ly_do: lc.error, code: lc.code }); continue; }
     const u = thu(x.v), i = dsVoucher.length;
     const l = u.giam_voucher[i] > 0 ? null : loiVoucher0d(x.v, u.co_so[i]);
     ra.set(code, { ma: code, dung_duoc: !l, ly_do: l?.ly_do || null, code: l?.code || null });
@@ -2386,8 +2399,8 @@ router.delete("/:id", authenticate, async (req, res) => {
 
       // Xóa records liên quan (tất cả bảng có FK → pos_orders)
       await tx.run("DELETE FROM pos_order_items WHERE order_id = ?", [order.id]);
-      await tx.run("DELETE FROM pos_don_ct WHERE order_id = ?", [order.id]);
-      await tx.run("DELETE FROM pos_don_combo WHERE order_id = ?", [order.id]);   // COMBO-1a: sổ combo đi theo đơn bị xoá   // CT-1b: đơn bị xoá → lượt trả lại
+      await tx.run("DELETE FROM pos_don_ct WHERE order_id = ?", [order.id]);   // CT-1b: đơn bị xoá → lượt trả lại
+      await tx.run("DELETE FROM pos_don_combo WHERE order_id = ?", [order.id]);   // COMBO-1a: sổ combo đi theo đơn bị xoá
       await tx.run("DELETE FROM pos_refund_requests WHERE order_id = ?", [order.id]);
       await dongYeuCauHuy(tx, order.id, req.user.username, now, "Đơn đã bị xoá");   // HUY-LIEN-2: yêu cầu huỷ chờ → hết hiệu lực (không treo ở Cần duyệt)
       await tx.run("DELETE FROM pos_damage_logs WHERE order_id = ?", [order.id]);
