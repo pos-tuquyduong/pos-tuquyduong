@@ -105,3 +105,11 @@ Cây TRƯỚC VÒNG NÀY = 6cdf6de1 (bản ghép của chat, chưa sửa ManThu)
     màn khách: BV-MK-VAO-TK → U1 · VS-MK-CHU-THUA → U2 · VS-MK-CHU-LUON → U3 · VS-MK-TRA-LAI-0 → U1 · VS-MK-AN-TRA-LAI → U3
     chuỗi cờ (soát v3 lỗi 1 — 4 đột biến người soát dựng SỐNG với A10 cũ, nay BẮT): VS-CO-SAU-PIN · VS-CO-KHONG-PIN · BV-CO-CHOT · VS-PIN-FALSE · BV-CO-NUT → A10b
 
+# Chat ghép main 13891941b (25.12) — hợp đồng TIEN-THUA-2 đánh lại v70 (SUA-TIEN-1 v67, KHOA-KH-1 v68, CT-1b v69); 6 bài khoá số phiên bản 69 → 70 (LUAT §6.7).
+# Đã CHẠY bản mới trên code gốc main 13891941b (PHIEN_BAN 69): thu_TANGTAY1 56·1 (N5d) · thu_CT1b 131·1 (J2) · thu_DIEMHESO2 42·1 (A4) · thu_DIEMHESO3 92·1 (A2)
+# · thu_GIOVANG1 66·1 (C24) · thu_LOINHO1 45·1 (B11) — đỏ đúng ca số phiên bản; trên HEAD xanh.
+SỐ CA cong_cu/thu_CT1b.js: 132
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+SỐ CA cong_cu/thu_LOINHO1.js: 46
