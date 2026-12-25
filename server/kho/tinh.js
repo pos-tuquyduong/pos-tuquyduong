@@ -203,7 +203,9 @@ function boGia(x) {
 // ── KHO-2b: đặt hàng · nhận hàng · phát sinh ──
 const HAN_MUC_DAT_HANG_MAC_DINH = 500000;   // quản lý tự duyệt đơn đặt hàng tới mức này (chủ quán chốt 26.10)
 const HAN_MUC_NOI_BO_MAC_DINH = 50000;   // dùng nội bộ / người / ngày theo giá vốn (chủ quán chốt 31.10)
-const SU_CO = ['hong', 'do_vo', 'het_han', 'noi_bo', 'khac'];
+// DOC-BAO-CAO-1: 'chi_mai' = Xuất sang Chi Mai (kho riêng của Chi Mai) — chỉ nguyên liệu, lô như phiếu xuất, KHÔNG vào hao hụt / giá vốn quán.
+const SU_CO_CHI_MAI = 'chi_mai';
+const SU_CO = ['hong', 'do_vo', 'het_han', 'noi_bo', 'khac', SU_CO_CHI_MAI];
 const HAY_MUA_SO = 8;   // tab "Sắp hết & hay mua": số nguyên liệu nhận nhiều nhất …
 const HAY_MUA_NGAY = 30;   // … trong ngần này ngày
 
@@ -347,6 +349,6 @@ function donViChon(nl, quyCach = []) {
 
 module.exports = { soKhongAm, KIEU_SAN_PHAM, SAP_HET_HAN_NGAY, HAN_NGAY_TOI_DA, gonTen, chuanHoaTen, chuanTenHienThi, doiDonVi, trienKhai, laTrungKhoa, thuCuaNgay, chonDinhMuc,
   canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, chiaPhanDaDung, soPhieuKe, lechQuaNguong, trangThaiKetQua, trangThaiHan, bangPhieu, boGia,
-  HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SU_CO, HAY_MUA_SO, HAY_MUA_NGAY, SAI_SO, hanMuc, tongTien, trongHanMuc, gopLuong, conLaiDon, chuanHan,
+  HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SU_CO, SU_CO_CHI_MAI, HAY_MUA_SO, HAY_MUA_NGAY, SAI_SO, hanMuc, tongTien, trongHanMuc, gopLuong, conLaiDon, chuanHan,
   GIAO_VIEC, CA, LY_DO_KIEM_KE, chuanGio, quaGio, viecHienCho, khoaThu, toiDa, thieuKho,
   TEN_QUY_CACH, TEN_DON_VI_TOI_DA, tenQuyCachHopLe, tenQuyCachThemDuoc, chuanDonVi, LAM_TRON_GIA, giaVeLuu, donViTuChip, hienChuan, tenKhongDau, heSoVeLuu, doiVeLuu, doiRaDonVi, donViChon, HAO_HUT_MAC_DINH, haoHutQuaNguong };
