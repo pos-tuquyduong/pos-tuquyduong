@@ -26,8 +26,8 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
   nhất** (`tu` = hôm nay − 6, `den` = hôm nay) ở các cửa theo ngày, rồi **xoá mọi dòng cũ của khoảng đó và ghi lại theo `ma`** — không cộng dồn. `ma`
   ổn định: kéo lại cùng khoảng ra cùng mã; dòng của phiếu bị huỷ / sửa sau đó sẽ biến mất hoặc đổi số, nên phải THAY cả khoảng, không chỉ thêm.
 - Mỗi lần đọc thành công POS ghi một dòng nhật ký (lúc, cửa, khoảng ngày, trang, số dòng, IP) — chủ quán xem ở thẻ Kết nối Chi Mai. POS không lưu
-  bản sao dữ liệu đã trả. Đo 25.12 (bài thử, dữ liệu thử): một lần kéo 7 ngày đủ 7 cửa (trang 1, gồm 501 nguyên liệu) ≈ 46 KB JSON; một dòng nhật ký ≈ 60 byte.
-- Không có dữ liệu cá nhân: không SĐT, không tên khách, không từng đơn, không giá vốn.
+  bản sao dữ liệu đã trả. Đo 25.12 (bài thử, dữ liệu thử): một lần kéo 7 ngày đủ 7 cửa (trang 1, gồm 501 nguyên liệu) ≈ 46 KB JSON; một dòng nhật ký ≈ 58 byte.
+- Không có dữ liệu cá nhân: không SĐT, không tên khách, không từng đơn, không giá vốn bán. Ngoại lệ chủ quán chốt: `/phieu-nhap` trả giá nhập POS.
 - `ho` = hộ kinh doanh nhận tiền (1, 2…; đơn cũ trước khi có hộ = 1). `ho: null` = kho chung (dòng kho không gắn đơn: pha chế, kiểm kê, hao hụt
   phát sinh, xuất sang Chi Mai).
 
@@ -57,7 +57,9 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
   chiếu). `hoan` = tiền hoàn trả theo **ngày hoàn** (đơn hoàn tiền vẫn ở doanh thu ngày bán; ngày hoàn có thể chỉ có `hoan`, các số khác 0).
 - `/ban`: Σ theo món × cỡ BẰNG POS › Báo cáo › Sản phẩm cùng khoảng (không đơn huỷ, không gói nạp).
 - `/vi`: `nap` = tổng nạp ví (bằng Báo cáo › Hàng ngày "tổng nạp"); `tieu` = trừ tài khoản (ví + ví người thân) của đơn hoàn thành — cùng định nghĩa
-  Đối soát POS.
+  Đối soát POS (Σ mỗi ngày BẰNG Đối soát › tiền › ví: nạp · chi).
+- `/tieu-hao` + `/phieu-nhap`: với mỗi nguyên liệu, Σ `so_luong` nhận − Σ `luong` tiêu hao (mọi loại, mọi hộ, từ phiếu đầu tiên) BẰNG tồn POS (Kho › Tồn) —
+  cùng tập phiếu kho đã duyệt.
 
 ## Khối máy đọc
 <!-- HOP_DONG_MAY_DOC:BAT_DAU -->
