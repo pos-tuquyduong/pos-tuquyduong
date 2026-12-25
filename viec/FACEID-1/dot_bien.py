@@ -40,17 +40,20 @@ DOT_BIEN = [
   ('VS-KHOI-NULL', F, "  if (!ds.length) return null;\n", "  return null;\n", r'F5'),
   ('BV-NUT-QUYEN', F, "{hasPermission('xoa_pin_khach') && <button", "{<button", r'F6'),
   # soát vòng 1
-  ('BV-CAN-MK', K, "  if (coMatKhau(kh) && !vuaXacMinh(req.tokenKhach)) {", "  if (false) {", r'A18'),
-  ('VS-MK-BO-QUA-SAI', K, "    if (cu.loi) return bao(res, cu.loi === 'MAT_KHAU_SAI' ? 'PASSKEY_MAT_KHAU_SAI' : cu.loi);\n", "", r'A19'),
   ('BV-PHIEN', D, " AND COALESCE(phien_so, 0) = ?)`,", " AND ? >= 0)`,", r'A24'),
   ('BV-XOA-GIUA-CHUNG', D, " AND phone NOT LIKE ?", " AND ? <> ''", r'A24'),
+  ('BV-GO-HET-PIN', 'server/routes/customers.js', "      if (pin.loi) return res.status(pin.loi[0]).json({ error: pin.loi[2], code: pin.loi[1] });\n    }\n    const kq = await xoaMatKhau", "    }\n    const kq = await xoaMatKhau", r'E10'),
+  ('VS-LUON-GO', 'server/routes/customers.js', "const goMay = req.body?.go_may === true;", "const goMay = true;", r'E14'),
+  ('VS-GO-HET-KHACH', D, "FROM pos_kh_passkey WHERE khach_id = ? ORDER BY id', [khachId]);\n  for", "FROM pos_kh_passkey WHERE ? > 0 ORDER BY id', [khachId]);\n  for", r'E1[235]'),
+  ('BV-GO-HET-SO', D, "    await ghiSo(tx, khachId, 'passkey_go', m.ten_may, nguoi, getNow());\n", "", r'E12'),
+  ('BV-HOI-GO-MAY', 'client/src/components/XoaMatKhauApp.jsx', "if (ds.length) {", "if (false) {", r'H1'),
+  ('VS-DOC-LOI-CHAN', 'client/src/components/XoaMatKhauApp.jsx', "(e) => { console.error('đọc máy Face ID', e); return []; }", "(e) => { throw e; }", r'H7|sập'),
+  ('BV-TAI-LAI-KHOI', 'client/src/components/XoaMatKhauApp.jsx', "    if (khiGo) khiGo();\n", "", r'H3'),
   ('BV-VAO-TK-XOA', K, " || String(kh.phone).startsWith(TIEN_TO_XOA_TK)", "", r'A25'),
   ('BV-KHOI-PHUC', B, "          await boMayDoiChu(tx, chuKhoa);\n", "", r'T13f', 'cong_cu/thu_KHOIPHUC1.js'),
   ('BV-KHOI-PHUC-DM', B, "          await boMayDoiChu(tx, chuKhoa);\n", "          if (soTien) await boMayDoiChu(tx, chuKhoa);\n", r'F8'),
   ('VS-XOA-SACH', D, " AND NOT EXISTS (SELECT 1 FROM pos_customers WHERE id = ? AND phone = ?)', [k.id, k.khach_id, k.phone]", "', [k.id]", r'F8'),
   ('VS-THEO-ID', D, "WHERE id = ? AND phone = ?)', [k.id, k.khach_id, k.phone]", "WHERE id = ?)', [k.id, k.khach_id]", r'F8'),
-  ('BV-CHUA-MK', K, "coMatKhau(kh) && !vuaXacMinh(req.tokenKhach)", "!vuaXacMinh(req.tokenKhach)", r'A21b'),
-  ('BV-VUA-XM', K, "coMatKhau(kh) && !vuaXacMinh(req.tokenKhach)", "coMatKhau(kh)", r'A21c'),
 ]
 
 def chay(muc):

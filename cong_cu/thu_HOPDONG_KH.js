@@ -287,9 +287,9 @@ async function main() {
   // v71 (FACEID-1): 6 cửa Face ID / vân tay đúng token, 7 mã lỗi, "Ghi chú v71" nói dùng một lần + giữ khi đổi mật khẩu + TK_BI_KHOA; nhật ký. ĐỎ trên hợp đồng gốc.
   const cuaPk = { 'POST /dang-nhap/passkey/bat-dau': false, 'POST /dang-nhap/passkey/xong': false, 'POST /passkey/dang-ky/bat-dau': true, 'POST /passkey/dang-ky/xong': true, 'GET /passkey': true, 'DELETE /passkey/:id': true };
   const thieuPk = [...Object.entries(cuaPk).filter(([t, tk0]) => HD.cua.find((c) => ten(c) === t)?.token !== tk0).map(([t]) => t),
-    ...['PASSKEY_HET_HAN', 'PASSKEY_SAI', 'PASSKEY_KHONG_CON', 'PASSKEY_KHONG_CO', 'PASSKEY_QUA_SO', 'PASSKEY_CAN_MAT_KHAU', 'PASSKEY_MAT_KHAU_SAI'].filter((m) => !MA.has(m)),
+    ...['PASSKEY_HET_HAN', 'PASSKEY_SAI', 'PASSKEY_KHONG_CON', 'PASSKEY_KHONG_CO', 'PASSKEY_QUA_SO'].filter((m) => !MA.has(m)),
     ...['MỘT lần', 'GIỮ nguyên', '`TK_BI_KHOA`', 'https://tuquyduong.com'].filter((x) => !cat(md, '### Ghi chú v71', '\n### ').includes(x))];
-  k('v71: 6 cửa Face ID / vân tay đúng token, 7 mã PASSKEY_*, "Ghi chú v71" đủ ý, nhật ký FACEID-1', thieuPk.length === 0 && /· FACEID-1/.test(cat(md, '## Nhật ký')), thieuPk.join(', '));
+  k('v71: 6 cửa Face ID / vân tay đúng token, 5 mã PASSKEY_*, "Ghi chú v71" đủ ý, nhật ký FACEID-1', thieuPk.length === 0 && /· FACEID-1/.test(cat(md, '## Nhật ký')), thieuPk.join(', '));
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };

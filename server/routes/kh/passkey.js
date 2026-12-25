@@ -7,7 +7,6 @@
 const { kyTokenKhach, phienSo } = require('../../middleware/khachAuth');
 const { queryOne } = require('../../database');
 const { TIEN_TO_XOA_TK } = require('../../utils/helpers');
-const { coMatKhau, soMatKhau, vuaXacMinh } = require('../../utils/matKhauKhach');
 const { giuLuotMenu, giuLuotBoNho } = require('../../utils/maKhach');
 const { khoaTaiKhoan, traKhoaApp } = require('../../khoa_khach/duLieu');
 const { PASSKEY, LOAI, taoThach, docThach, maNguoi, tenMay } = require('../../passkey/tinh');
@@ -41,14 +40,7 @@ async function kiem(ham, traLoi, loai, khachId, them) {
 const batDauBat = cua('bat dau bat', async (req, res) => {
   const kh = req.khach;
   if (!giuLuotBoNho(`passkey_bat:${kh.id}`, PASSKEY.BAT_KHACH, PASSKEY.CUA_SO_MS)) return bao(res, 'QUA_NHIEU_LAN');
-  // Thêm một cách đăng nhập = việc nhạy cảm như đổi mật khẩu: có mật khẩu thì phải gõ đúng, HOẶC vừa xác minh mã (soát bảo mật vòng 1 — phiên bị lộ không tự gắn máy lạ được).
-  // Thử thách bật chỉ phát sau bước này và gắn với khách → `/xong` không cần hỏi lại.
-  if (coMatKhau(kh) && !vuaXacMinh(req.tokenKhach)) {
-    const mk = req.body?.mat_khau;
-    if (typeof mk !== 'string' || !mk) return bao(res, 'PASSKEY_CAN_MAT_KHAU');
-    const cu = await soMatKhau(kh.phone, kh.mat_khau_bam, mk, req.ip || '');
-    if (cu.loi) return bao(res, cu.loi === 'MAT_KHAU_SAI' ? 'PASSKEY_MAT_KHAU_SAI' : cu.loi);
-  }
+  // Bật không hỏi lại mật khẩu — chủ quán chốt 25.12 21:18 (đã biết: ai cầm phiên đang đăng nhập của khách thì bật được; quầy thấy và Gỡ được)
   const dangCo = await D.dsKhoa(kh.id);
   if (dangCo.length >= PASSKEY.MAY_TOI_DA) return bao(res, 'PASSKEY_QUA_SO');
   res.json({ success: true, tuy_chon: await thuVien().generateRegistrationOptions({

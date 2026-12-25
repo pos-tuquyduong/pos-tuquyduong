@@ -70,7 +70,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /danh-gia/da-danh-gia` | có | — | — (thẻ đánh giá biến mất, không mời lại) |
 | `GET /the-vi` | có | — (công tắc Cài đặt mặc định TẮT; ≤ 10 lần / khách / giờ → 429 `QUA_NHIEU_LAN`) | **tệp** `.pkpass` (KHÔNG phải JSON) — xem "Ghi chú v41" |
 | `PUT /mat-khau` | có | `{ mat_khau_moi, mat_khau_cu? }` — xem "Ghi chú v22" | `token` (token MỚI — App thay ngay; mọi token cũ của khách hết hạn) |
-| `POST /passkey/dang-ky/bat-dau` | có | `{ mat_khau? }` — bắt buộc khi khách đã có mật khẩu và chưa vừa xác minh mã | `tuy_chon` — xem "Ghi chú v71" |
+| `POST /passkey/dang-ky/bat-dau` | có | — | `tuy_chon` — xem "Ghi chú v71" |
 | `POST /passkey/dang-ky/xong` | có | `{ tra_loi }` | `passkey { id, ten_may, bat_luc, dung_luc }` |
 | `GET /passkey` | có | — | `data[] { id, ten_may, bat_luc, dung_luc }` — máy của chính khách đang bật Face ID / vân tay |
 | `DELETE /passkey/:id` | có | — (`id` = `data[].id`) | — |
@@ -87,11 +87,9 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 
 
 ### Ghi chú v71 — đăng nhập bằng Face ID / vân tay (passkey, chuẩn WebAuthn) (FACEID-1; chủ quán duyệt 25.12)
-- **Bật (khách đang đăng nhập):** `POST /passkey/dang-ky/bat-dau` `{ mat_khau }` → `tuy_chon` (dạng JSON của `PublicKeyCredentialCreationOptions`, trường nhị phân là base64url) → App đưa cho máy
+- **Bật (khách đang đăng nhập):** `POST /passkey/dang-ky/bat-dau` → `tuy_chon` (dạng JSON của `PublicKeyCredentialCreationOptions`, trường nhị phân là base64url) → App đưa cho máy
   → gửi nguyên câu trả lời của máy (dạng JSON `RegistrationResponseJSON`) ở `tra_loi` cho `/passkey/dang-ky/xong` → `passkey.id` (số — App nhớ trên máy để biết máy này đang bật).
-- **Cần mật khẩu khi bật** (như đổi mật khẩu): khách đã có mật khẩu mà thiếu `mat_khau` → `PASSKEY_CAN_MAT_KHAU`; sai → `PASSKEY_MAT_KHAU_SAI` (chung bộ đếm với đăng nhập, quá lượt →
-  `QUA_NHIEU_LAN`). Không cần khi token vừa xác minh mã (10 phút) hoặc khách chưa đặt mật khẩu. App: vừa đăng nhập bằng mật khẩu thì gửi kèm luôn, không hỏi lại.
-  Quên mật khẩu → đăng nhập lại bằng mã rồi bật trong 10 phút. Tài khoản đổi mật khẩu / bị xoá đúng lúc đang bật → `PASSKEY_HET_HAN`.
+- Bật KHÔNG hỏi lại mật khẩu (chủ quán chốt 25.12). Tài khoản đổi mật khẩu / bị xoá đúng lúc đang bật → `PASSKEY_HET_HAN`.
 - **Đăng nhập:** `POST /dang-nhap/passkey/bat-dau` → `tuy_chon` (không kê khoá nào: máy tự tìm, khách không gõ SĐT) → `tra_loi` (`AuthenticationResponseJSON`) →
   `/dang-nhap/passkey/xong` → token như đăng nhập mật khẩu. KHÔNG tính là "vừa xác minh mã": đổi mật khẩu / PIN vẫn cần cái cũ.
 - Thử thách sống 5 phút, dùng MỘT lần, không dùng lẫn giữa bật và đăng nhập, giữa hai khách → `PASSKEY_HET_HAN` (App xin lại `bat-dau`).
@@ -1046,7 +1044,7 @@ Mật khẩu (v22): `MAT_KHAU_SAI` 400 · `MAT_KHAU_YEU` 400 · `MAT_KHAU_TRUNG_
 Xoá tài khoản (v40): `XAC_NHAN_SAI` 400 · `CON_DON_DANG_LAM` 409 · `TK_GIA_DINH` 409 (cùng `MAT_KHAU_SAI`, `MA_SAI`, `MA_HET_HAN`, `QUA_NHIEU_LAN`, `KHONG_TIM_THAY`).
 Tài khoản bị quán khoá (v68): `TK_BI_KHOA` 403 kèm `khoa_den` — mọi cửa có token, hai cửa đăng nhập khi đúng ("Ghi chú v68").
 Nhập mã bill (v61): `MA_SAI_DANG` 400 · `DON_DA_TICH_DIEM` 409 (cùng mã của `/nhan-diem`: `MA_KHONG_TON_TAI`, `MA_DA_DUNG`, `MA_HET_HAN`, `MA_DA_NHAN_DIEM`, `QUA_NHIEU_LAN` kèm `thu_lai_sau_giay`).
-Face ID / vân tay (v71): `PASSKEY_HET_HAN` 400 · `PASSKEY_SAI` 400 · `PASSKEY_KHONG_CON` 400 · `PASSKEY_KHONG_CO` 404 (tắt máy không có) · `PASSKEY_QUA_SO` 409 · `PASSKEY_CAN_MAT_KHAU` 400 · `PASSKEY_MAT_KHAU_SAI` 400.
+Face ID / vân tay (v71): `PASSKEY_HET_HAN` 400 · `PASSKEY_SAI` 400 · `PASSKEY_KHONG_CON` 400 · `PASSKEY_KHONG_CO` 404 (tắt máy không có) · `PASSKEY_QUA_SO` 409.
 Đặt đơn (v5): `NGOAI_GIO` 400 · `QUA_GIO_NHAN_DON` 400 · `HET_HANG` 400 · `MON_KHONG_BAN` 400 · `KHOA_GUI_SAI` 400 ·
 `KHOA_GUI_DA_DUNG` 409 · `DANG_XU_LY` 503 · `GIA_DA_DOI` 409 · `VI_KHONG_DU` 400 · `CACH_KHONG_KHOP` 400 · `CHUA_CO_PIN` 400 · `PIN_SAI` 400 ·
 `PIN_DANG_KHOA` 423 · `DA_TRA_GOI_QUAN` 400 · `DON_KHONG_HOP_LE` 400 · `PAYOS_CHUA_CAU_HINH` 503 · `PAYOS_LOI` 502 · `QUA_NHIEU_LAN` 429 · `KHO_BAN` 409.
@@ -1182,7 +1180,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     "XAC_NHAN_SAI", "CON_DON_DANG_LAM", "TK_GIA_DINH", "THE_VI_CHUA_CAI",
     "QUA_SO_DIA_CHI", "DIA_CHI_KHONG_CO", "DIA_CHI_CAN_CHU", "TEN_DIA_CHI_SAI", "MA_VI_TRI_SAI", "GHI_CHU_QUA_DAI", "CHUA_DONG_Y",
     "MA_SAI_DANG", "DON_DA_TICH_DIEM", "TK_BI_KHOA",
-    "PASSKEY_HET_HAN", "PASSKEY_SAI", "PASSKEY_KHONG_CON", "PASSKEY_KHONG_CO", "PASSKEY_QUA_SO", "PASSKEY_CAN_MAT_KHAU", "PASSKEY_MAT_KHAU_SAI"]
+    "PASSKEY_HET_HAN", "PASSKEY_SAI", "PASSKEY_KHONG_CON", "PASSKEY_KHONG_CO", "PASSKEY_QUA_SO"]
 }
 ```
 <!-- HET HOP_DONG_MAY_DOC -->
@@ -1381,4 +1379,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   TRÌNH — KHÔNG TÍCH ĐIỂM", phai rỗng, `dam: true`). Đơn thường không có dòng nào mới.
 - v70 · 25.12.2026 · KH-THEM-TT-1 (số ghép lúc gộp — SUA-TIEN-1 v67, KHOA-KH-1 v68, CT-1b v69) (chủ quán duyệt kế hoạch 24.12): `GET /menu` thêm `data[].uu_dai_dot` + `co[].uu_dai_dot` (giá đợt + hạng, không bao giờ Giờ vàng); `GET /voucher` ghi `data[].nguon` vào khối máy đọc (trường có từ v15); `GET /don` + `GET /don/:ma` → `giao.nguoi_nhan`, `giao.sdt_nhan_che` (SĐT che sẵn ở máy chủ); `GET /don/:ma` thêm `da_tra_sau_hoan`; `hoa_don[]` thêm dòng `diem_thu_hoi` và khoá `nhan_uu_dai` ở dòng `mon` có giảm. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v67".
 - v71 · 25.12.2026 · FACEID-1 (chủ quán duyệt 25.12 17:20; số TẠM — chat đánh lại lúc gộp): đăng nhập bằng Face ID / vân tay — 6 cửa MỚI (`POST /dang-nhap/passkey/bat-dau`, `/xong`,
-  `POST /passkey/dang-ky/bat-dau`, `/xong`, `GET /passkey`, `DELETE /passkey/:id`), 7 mã lỗi MỚI `PASSKEY_*`. Không đổi cửa / trường / mã lỗi cũ — App cũ chạy nguyên. Xem "Ghi chú v71".
+  `POST /passkey/dang-ky/bat-dau`, `/xong`, `GET /passkey`, `DELETE /passkey/:id`), 5 mã lỗi MỚI `PASSKEY_*`. Không đổi cửa / trường / mã lỗi cũ — App cũ chạy nguyên. Xem "Ghi chú v71".

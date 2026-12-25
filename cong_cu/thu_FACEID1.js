@@ -72,15 +72,14 @@ async function main() {
 
   let soKh = 0;
   const MK = 'matkhau-thu-1';
-  const khach = async (kieu) => {
+  const khach = async () => {
     const sdt = '09' + String(71000000 + (++soKh));
     const ma = String((await goi('POST', '/pos/kh/cap-ma', { sdt }, { tk: nv })).j.ma);
     const t0 = (await goi('POST', '/kh/dang-nhap/xac-minh', { sdt, ma, ten: 'Khách ' + soKh, xung_ho: 'chi' })).j.token;
-    if (kieu === 'chua-mk') return { sdt, tk: t0, id: Number((await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [sdt])).id) };
     const tk = (await goi('PUT', '/kh/mat-khau', { mat_khau_moi: MK }, { tk: t0 })).j.token;
     return { sdt, tk, id: Number((await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [sdt])).id) };
   };
-  const xinBat = async (kh) => (await goi('POST', '/kh/passkey/dang-ky/bat-dau', { mat_khau: kh.mk || MK }, { tk: kh.tk })).j.tuy_chon || {};
+  const xinBat = async (kh) => (await goi('POST', '/kh/passkey/dang-ky/bat-dau', {}, { tk: kh.tk })).j.tuy_chon || {};
   const xongBat = (kh, traLoi, o = {}) => goi('POST', '/kh/passkey/dang-ky/xong', { tra_loi: traLoi }, { tk: kh.tk, ...o });
   const bat = async (kh, may = mayGia(), o) => { const r = await xongBat(kh, may.tao(await xinBat(kh)), o); return { r, may, id: r.j.passkey?.id }; };
   const xinVao = async () => (await goi('POST', '/kh/dang-nhap/passkey/bat-dau', {})).j.tuy_chon || {};
@@ -127,26 +126,13 @@ async function main() {
     const [r1, r2] = await Promise.all([xongBat(M, mayGia().tao(t1)), xongBat(M, mayGia().tao(t2))]);
     du = [r1, r2].map((r) => r.s).sort().join();
     k('A15 9 máy + hai lượt cùng lúc → đúng 10 máy, lượt thừa PASSKEY_QUA_SO', ok === 9 && du === '200,409' && await soDong(M) === 10, `${ok} · ${du}`);
-    k('A16 đủ 10 máy: xin bật → 409 PASSKEY_QUA_SO ngay', la(await goi('POST', '/kh/passkey/dang-ky/bat-dau', { mat_khau: MK }, { tk: M.tk }), 409, 'PASSKEY_QUA_SO'));
-    let cuoi = null; for (let i = 0; i < 9; i++) cuoi = await goi('POST', '/kh/passkey/dang-ky/bat-dau', { mat_khau: MK }, { tk: M.tk });
+    k('A16 đủ 10 máy: xin bật → 409 PASSKEY_QUA_SO ngay', la(await goi('POST', '/kh/passkey/dang-ky/bat-dau', {}, { tk: M.tk }), 409, 'PASSKEY_QUA_SO'));
+    let cuoi = null; for (let i = 0; i < 9; i++) cuoi = await goi('POST', '/kh/passkey/dang-ky/bat-dau', {}, { tk: M.tk });
     k('A17 xin bật quá 20 lần / 15 phút → 429; khách khác không bị vạ', la(cuoi, 429, 'QUA_NHIEU_LAN') && !!(await xinBat(A)).challenge, mt(cuoi));
   });
 
-  await chay('[A-mk] bật cần mật khẩu (soát bảo mật vòng 1)', async () => {
-    const M = await khach(), xin = (than, tk = M.tk) => goi('POST', '/kh/passkey/dang-ky/bat-dau', than, { tk });
-    k('A18 token thường, thiếu mật khẩu / mật khẩu không phải chữ → PASSKEY_CAN_MAT_KHAU, không phát thử thách', [await xin({}), await xin(undefined), await xin({ mat_khau: { a: 1 } })].every((r) => la(r, 400, 'PASSKEY_CAN_MAT_KHAU') && !r.j.tuy_chon));
-    k('A19 mật khẩu sai → PASSKEY_MAT_KHAU_SAI, không phát thử thách', la(await xin({ mat_khau: 'sai-be-bet' }), 400, 'PASSKEY_MAT_KHAU_SAI'));
-    const sai = []; for (let i = 0; i < 12; i++) sai.push((await xin({ mat_khau: 'sai-be-bet' })).code);
-    k('A20 sai nhiều lần → QUA_NHIEU_LAN (chung bộ đếm đăng nhập — không thành chỗ dò mật khẩu)', sai.includes('QUA_NHIEU_LAN') && la(await goi('POST', '/kh/dang-nhap/mat-khau', { sdt: M.sdt, mat_khau: MK }), 429, 'QUA_NHIEU_LAN'), sai.join());
-    const N = await khach('chua-mk'), bo = ({ iat, exp, xm, ...t }) => t, thuong = (kh) => jwt.sign(bo(jwt.decode(kh.tk)), process.env.KH_JWT_SECRET, { expiresIn: '1h' });
-    k('A21b khách CHƯA có mật khẩu, token thường (không vừa xác minh) → vẫn bật được', (await bat({ ...N, tk: thuong(N), mk: '' })).r.s === 200);
-    const V = await khach(), xmV = jwt.sign({ ...bo(jwt.decode(V.tk)), xm: getNow() }, process.env.KH_JWT_SECRET, { expiresIn: '1h' });
-    k('A21c khách CÓ mật khẩu nhưng vừa xác minh mã → không hỏi mật khẩu', !!(await xin({}, xmV)).j.tuy_chon);
-    k('A21 vừa xác minh mã → không cần mật khẩu', (await bat({ ...N, mk: '' })).r.s === 200);
-    const P = await khach(), gh = await goi('POST', '/kh/dang-nhap/mat-khau', { sdt: P.sdt, mat_khau: MK });
-    const giaHan = await goi('POST', '/kh/gia-han', {}, { tk: gh.j.token });
-    k('A22 token đăng nhập mật khẩu / gia hạn cũng không thay được mật khẩu', la(await xin({}, gh.j.token), 400, 'PASSKEY_CAN_MAT_KHAU') && la(await xin({}, giaHan.j.token || gh.j.token), 400, 'PASSKEY_CAN_MAT_KHAU'));
-    k('A23 đúng mật khẩu → bật được', (await bat(P)).r.s === 200);
+  await chay('[A-ghi] câu ghi tự giữ điều kiện', async () => {
+    k('A18 bật không hỏi lại mật khẩu, với token thường (chủ quán chốt 25.12)', (await bat(await khach())).r.s === 200);
     // xin bật xong thì tài khoản đổi phiên / bị xoá giữa lúc đang kiểm chữ ký: câu ghi tự từ chối
     const D = T && require(path.join(MC, 'passkey', 'duLieu.js'));
     const them = (id, pv) => D.themMay(id, { pv, maKhoa: 'k' + crypto.randomBytes(6).toString('hex'), khoaCongKhai: 'x', dem: 0, truyen: '[]', tenMay: 'iPhone' });
@@ -205,7 +191,7 @@ async function main() {
     const doi = await goi('PUT', '/kh/mat-khau', { mat_khau_moi: 'matkhau-doi-2', mat_khau_cu: MK }, { tk: X.tk });
     const sau = await vao(m.may);
     k('C1 đổi mật khẩu → token cũ chết, Face ID vẫn vào được', doi.s === 200 && la(await goi('GET', '/kh/toi', undefined, { tk: X.tk }), 401, 'KH_TOKEN_SAI') && sau.s === 200, mt(sau));
-    X.tk = sau.j.token; X.mk = 'matkhau-doi-2';
+    X.tk = sau.j.token;
     const xoaMk = await goi('POST', `/pos/customers/phone/${X.sdt}/xoa-mat-khau`, {}, { tk: chu });
     k('C2 quầy xoá mật khẩu App → Face ID giữ', xoaMk.j.da_xoa === true && (await vao(m.may)).s === 200);
     await goi('POST', `/pos/khoa-khach/${X.id}/khoa`, { pin: PIN, ly_do: 'thử' }, { tk: chu });
@@ -246,6 +232,38 @@ async function main() {
     k('E7 sổ ghi ai gỡ, máy nào, lúc nào', d?.nguoi === 'chu' && d?.ly_do === 'iPhone' && d?.phone === A.sdt && d?.luc?.length === 19, JSON.stringify(d));
     k('E8 gỡ lần hai → 404, không tốn lượt PIN', la(await go('9999'), 404, 'PASSKEY_KHONG_CO') && await so('SELECT sai AS n FROM pos_pin_chu_quan WHERE id = 1') === 0);
     k('E9 khách vẫn đăng nhập bằng mật khẩu và bật lại được (K5)', (await goi('POST', '/kh/dang-nhap/mat-khau', { sdt: A.sdt, mat_khau: MK })).s === 200 && (await bat(A)).r.s === 200);
+  });
+
+  await chay('[E2] quầy xoá mật khẩu + gỡ máy (chủ quán 25.12 21:20)', async () => {
+    const Y = await khach(), m1 = await bat(Y), m2 = await bat(Y, mayGia(), { ua: 'Mozilla/5.0 (Linux; Android 14; K)' });
+    const xoa = (than, tk = chu, kh = Y) => goi('POST', `/pos/customers/phone/${kh.sdt}/xoa-mat-khau`, than, { tk });
+    const coMk = async (kh) => !!(await db.queryOne('SELECT mat_khau_bam AS b FROM pos_customers WHERE id = ?', [kh.id])).b;
+    const sai = [await xoa({ go_may: true }), await xoa({ go_may: true, pin: '0000' })]; await pinSach();
+    k('E10 gỡ luôn máy mà thiếu / sai PIN → 400, CHƯA xoá gì (mật khẩu + 2 máy còn nguyên)', sai.every((r) => la(r, 400, 'PIN_CHU_QUAN_SAI')) && await coMk(Y) && await soDong(Y) === 2, sai.map(mt).join());
+    k('E11 nhân viên thường → 403 kể cả đúng PIN', (await xoa({ go_may: true, pin: PIN }, nv)).s === 403 && await coMk(Y) && await soDong(Y) === 2);
+    const truocA = await soDong(A), r = await xoa({ go_may: true, pin: PIN });
+    k('E12 đúng PIN → xoá mật khẩu + gỡ cả 2 máy, mỗi máy một dòng sổ, máy cũ hết vào được', r.s === 200 && r.j.da_xoa === true && r.j.so_may_go === 2 && !(await coMk(Y)) && await soDong(Y) === 0 && await soNk(Y, 'passkey_go') === 2
+      && la(await vao(m1.may), 400, 'PASSKEY_KHONG_CON') && la(await vao(m2.may), 400, 'PASSKEY_KHONG_CON'), mt(r));
+    k('E13 máy của khách khác không bị gỡ', await soDong(A) === truocA && truocA > 0);
+    const Z = await khach(); await bat(Z); const rz = await xoa({}, chu, Z);
+    k('E14 chỉ xoá mật khẩu (không go_may) → như cũ: không hỏi PIN, máy giữ, câu trả lời không thêm trường', rz.s === 200 && JSON.stringify(rz.j) === '{"success":true,"da_xoa":true}' && await soDong(Z) === 1);
+    const rz2 = await xoa({ go_may: true, pin: PIN }, chu, Z);
+    k('E15 khách không còn mật khẩu mà còn máy → vẫn gỡ được', rz2.j.da_xoa === false && rz2.j.so_may_go === 1 && await soDong(Z) === 0);
+  });
+
+  await chay('[H] nút "Xoá mật khẩu App" hỏi gỡ máy', async () => {
+    const { moi, S } = await dungNutXoa(), J = JSON.stringify;
+    const HAI = [{ id: 1, ten_may: 'iPhone' }, { id: 2, ten_may: 'Android' }];
+    let n = moi(HAI); await n.bam('Xoá mật khẩu App');
+    k('H1 khách còn 2 máy → hỏi, nêu tên máy + "vẫn vào được App", CHƯA gửi gì, không dùng ô xác nhận cũ', n.co('2 máy') && n.co('iPhone, Android') && n.co('vẫn vào được App') && !S.post.length && !S.hoi);
+    await n.bam('Xoá mật khẩu và gỡ 2 máy'); const pin = n.pin();
+    k('H2 chọn gỡ → mở ô PIN chủ quán, vẫn CHƯA gửi', pin.mo === true && !S.post.length);
+    await pin.chay('1234'); k('H3 gõ PIN → đúng MỘT POST { go_may, pin }, báo số máy, khối Face ID tải lại', J(S.post) === J([['/customers/phone/0912345678/xoa-mat-khau', { go_may: true, pin: '1234' }]]) && /gỡ 2 máy/.test(S.bao.join()) && S.go === 1);
+    n = moi(HAI); await n.bam('Xoá mật khẩu App'); await n.bam('Chỉ xoá mật khẩu');
+    k('H4 "Chỉ xoá mật khẩu" → một POST thân rỗng, đóng ô hỏi', J(S.post) === J([['/customers/phone/0912345678/xoa-mat-khau', {}]]) && !n.co('vẫn vào được App') && S.go === 0);
+    n = moi(HAI); await n.bam('Xoá mật khẩu App'); await n.bam('Huỷ'); k('H5 Huỷ → không gửi gì, đóng', !S.post.length && !n.co('vẫn vào được App'));
+    n = moi([]); await n.bam('Xoá mật khẩu App'); k('H6 không máy nào → hỏi xác nhận như cũ rồi POST thân rỗng', S.hoi === 1 && S.post.length === 1 && J(S.post[0][1]) === '{}');
+    n = moi(null); await n.bam('Xoá mật khẩu App'); k('H7 không đọc được danh sách máy → vẫn xoá được mật khẩu như cũ', S.hoi === 1 && S.post.length === 1);
   });
 
   await chay('[F] sao lưu, gắn dây, màn quầy', async () => {
@@ -294,6 +312,31 @@ async function dungKhoi() {
   const R = globalThis.__R = require(path.join(nm, 'react')), Khoi = require(ra).default, S = require(path.join(nm, 'react-dom/server'));
   const ve = (ds, quyen) => { globalThis.__ds = ds; globalThis.__quyen = quyen; return S.renderToStaticMarkup(R.createElement(Khoi, { id: 1 })); };
   return { bang: { rong: ve([], true), hai: ve(MAU, true), nv: ve(MAU, false) } };
+}
+
+/** Dựng XoaMatKhauApp.jsx THẬT với hook tối giản giữ trạng thái; bấm nút theo chữ. api / thông báo / HoiPin là vỏ ghi lại. */
+async function dungNutXoa() {
+  const CL = path.join(GOC, 'client'), ra = path.join(THU_MUC, 'nut_xoa.cjs'), S = globalThis.__S = {};
+  const VO = { react: 'const t = (type, props) => ({ type, props: props || {} }); module.exports = { jsx: t, jsxs: t, Fragment: "f", useState: (d) => globalThis.__S.st(d), useRef: (d) => globalThis.__S.st({ current: d })[0] };',
+    api: 'module.exports = { api: { get: async () => { if (!globalThis.__S.ds) throw new Error("mất mạng"); return { data: globalThis.__S.ds }; }, post: async (...a) => { globalThis.__S.post.push(a); return { da_xoa: true, so_may_go: (globalThis.__S.ds || []).length }; } } };',
+    bao: 'module.exports = { baoXong: (c) => globalThis.__S.bao.push(c), baoLoiTu: () => {} };', pin: 'const P = () => null; P.laPin = true; module.exports = P;' };
+  await require(path.join(CL, 'node_modules/esbuild')).build({ entryPoints: [path.join(CL, 'src/components/XoaMatKhauApp.jsx')], bundle: true, format: 'cjs', platform: 'node', outfile: ra, jsx: 'automatic', logLevel: 'silent',
+    plugins: [{ name: 'gia', setup(b) {
+      for (const [re, t] of [[/^react(\/jsx-runtime)?$/, 'react'], [/utils\/api$/, 'api'], [/thongBaoKho\.js$/, 'bao'], [/HoiPin$/, 'pin']]) b.onResolve({ filter: re }, () => ({ path: t, namespace: 'gia' }));
+      b.onLoad({ filter: /.*/, namespace: 'gia' }, (a) => ({ contents: VO[a.path], loader: 'js' }));
+    } }] });
+  const Nut = require(ra).default;
+  const moi = (ds) => {
+    const o = []; let i = 0;
+    Object.assign(S, { ds, post: [], bao: [], go: 0, hoi: 0, st: (d) => { const j = i++; if (!(j in o)) o[j] = d; return [o[j], (v) => { o[j] = v; }]; } });
+    globalThis.window = { confirm: () => { S.hoi += 1; return true; } };
+    const ve = () => { i = 0; return Nut({ sdt: '0912345678', id: 5, khiGo: () => { S.go += 1; } }); };
+    const di = (x, f) => { if (Array.isArray(x)) x.forEach((y) => di(y, f)); else if (x && typeof x === 'object') { f(x); di(x.props?.children, f); } else if (x || x === 0) f(x); };
+    const chu = (x) => { let c = ''; di(x, (y) => { if (typeof y !== 'object') c += y; }); return c; };
+    return { co: (c) => chu(ve()).includes(c), pin: () => { let p; di(ve(), (y) => { if (y.type?.laPin) p = y.props; }); return p; },
+      bam: async (c) => { let b; di(ve(), (y) => { if (y.type === 'button' && chu(y) === c) b = y; }); if (!b) throw new Error(`không có nút "${c}"`); Promise.resolve(b.props.onClick()).catch(() => {}); await new Promise((r) => setTimeout(r, 20)); } };
+  };
+  return { moi, S };
 }
 
 main().catch((e) => { console.error('✖ Bài thử sập:', e.stack || e.message); process.exit(2); });

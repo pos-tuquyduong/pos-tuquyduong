@@ -84,9 +84,6 @@ const cho = (ms) => new Promise((r) => setTimeout(r, ms));
   const NUT = '#login .fd-nut', GAT = '#matkhau .fd-dong', MOI = '.fd-moi';
   const dongQua = async (m) => { for (const x of [/^Để sau$/, /^Đóng$/]) await m.t.getByRole('button', { name: x }).first().click({ timeout: 700 }).catch(() => {}); };
 
-  // gạt BẬT: POS đòi mật khẩu (khách vào bằng mật khẩu, không phải bằng mã) → gõ vào ô hiện ra
-  const gatBat = async (m, mk = MK) => { await m.t.click(GAT); await m.t.waitForSelector('#fd-mk'); await m.t.fill('#fd-mk', mk); await m.t.click('.fd-mk button[type=submit]'); };
-
   console.log('[1] Công tắc TẮT (như lúc vừa gộp): khách không thấy gì');
   await congTac({});
   { const m = await may(); await m.mo('/dangnhap');
@@ -107,11 +104,9 @@ const cho = (ms) => new Promise((r) => setTimeout(r, ms));
   k('2c bấm "Để sau" → lần đăng nhập sau KHÔNG hỏi lại', !(await m1.t.locator(MOI).count()));
   await m1.mo('/taikhoan/matkhau'); await m1.t.waitForSelector(GAT); await m1.chup('1_tai_khoan_tat');
   k('2d công tắc đang tắt, đứng TRÊN nhóm Mật khẩu', (await m1.t.locator(GAT).getAttribute('aria-checked')) === 'false' && await m1.t.evaluate(() => document.querySelector('#matkhau .sec-head h2').textContent === 'Đăng nhập nhanh'));
-  await gatBat(m1, 'sai-be-bet'); await m1.t.locator('#matkhau [role=alert]').waitFor(); await m1.chup('2_hoi_mat_khau');
-  k('2e0 gạt bật → hỏi mật khẩu; gõ sai → câu lỗi, không bật', /không đúng/.test(await m1.t.locator('#matkhau [role=alert]').innerText()) && !(await m1.khoa()).length && !(await q('SELECT 1 FROM pos_kh_passkey')).length);
-  await m1.mo('/taikhoan/matkhau'); await m1.t.waitForSelector(GAT); await m1.xacNhan(false); await gatBat(m1); await m1.t.waitForTimeout(900);
+  await m1.mo('/taikhoan/matkhau'); await m1.t.waitForSelector(GAT); await m1.xacNhan(false); await m1.t.click(GAT); await m1.t.waitForTimeout(900);
   k('2e khách không xác nhận được / đóng hộp của máy → công tắc vẫn tắt, không khoá ở POS', (await m1.t.locator(GAT).getAttribute('aria-checked')) === 'false' && !(await q('SELECT 1 FROM pos_kh_passkey')).length);
-  await m1.xacNhan(true); await m1.t.click('.fd-mk button[type=submit]'); await m1.t.waitForSelector(GAT + '[aria-checked=true]'); await m1.chup('3_da_bat');
+  await m1.xacNhan(true); await m1.t.click(GAT); await m1.t.waitForSelector(GAT + '[aria-checked=true]'); await m1.chup('3_da_bat');
   const khoa1 = await m1.khoa(), hang1 = (await q('SELECT * FROM pos_kh_passkey'))[0];
   k('2f gạt bật → có khoá thật trong máy, POS giữ đúng mã khoá + tên máy iPhone; "✓ Đã bật"', khoa1.length === 1 && hang1?.ma_khoa === Buffer.from(khoa1[0].credentialId, 'base64').toString('base64url') && hang1.ten_may === 'iPhone' && await m1.t.getByText('✓ Đã bật').count() === 1);
   k('2g khoá gắn tên miền tuquyduong.com, mã người dùng không phải SĐT', khoa1[0].rpId === 'tuquyduong.com' && !Buffer.from(khoa1[0].userHandle, 'base64').toString().includes(A));
@@ -163,7 +158,7 @@ const cho = (ms) => new Promise((r) => setTimeout(r, ms));
 
   console.log('[4] Cài lại App, khách khác, tắt, khoá tài khoản, xoá tài khoản');
   await m1.t.evaluate(() => { localStorage.clear(); localStorage.setItem('kh_ngay_man_dau', new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })); localStorage.setItem('kh_passkey_moi', '1'); });
-  await m1.vaoMk(A); await dongQua(m1); await m1.mo('/taikhoan/matkhau'); await m1.t.waitForSelector(GAT + '[aria-checked=false]'); await gatBat(m1); await m1.t.waitForSelector(GAT + '[aria-checked=true]');
+  await m1.vaoMk(A); await dongQua(m1); await m1.mo('/taikhoan/matkhau'); await m1.t.waitForSelector(GAT + '[aria-checked=false]'); await m1.t.click(GAT); await m1.t.waitForSelector(GAT + '[aria-checked=true]');
   k('4a cài lại App (mất dấu, khoá còn trong máy) → gạt bật dùng lại khoá cũ, POS vẫn 1 máy', (await q('SELECT 1 FROM pos_kh_passkey')).length === 1 && (await m1.khoa()).length === 1 && !!(await m1.token()));
   await m1.thoat(); await m1.t.evaluate(() => localStorage.removeItem('kh_sdt_may')); await m1.vaoMk(B); await dongQua(m1); await m1.mo('/taikhoan/matkhau'); await m1.t.waitForSelector(GAT);
   k('4b khách B đăng nhập trên máy của A → công tắc của B tắt', (await m1.t.locator(GAT).getAttribute('aria-checked')) === 'false');
@@ -176,7 +171,7 @@ const cho = (ms) => new Promise((r) => setTimeout(r, ms));
   await m1.mo('/taikhoan/matkhau'); await m1.t.waitForSelector(GAT + '[aria-checked=true]'); await m1.t.click(GAT); await m1.t.waitForSelector(GAT + '[aria-checked=false]');
   k('4e gạt tắt → POS sạch, dấu máy xoá', !(await q('SELECT 1 FROM pos_kh_passkey')).length && !(await m1.nho('kh_passkey_may')));
   await m1.thoat(); await m1.mo('/dangnhap'); k('4f đã tắt → màn Đăng nhập không còn nút', !(await m1.t.locator(NUT).count()));
-  await m1.vaoMk(A); await m1.mo('/taikhoan/matkhau'); await m1.t.waitForSelector(GAT); await gatBat(m1); await m1.t.waitForSelector(GAT + '[aria-checked=true]');
+  await m1.vaoMk(A); await m1.mo('/taikhoan/matkhau'); await m1.t.waitForSelector(GAT); await m1.t.click(GAT); await m1.t.waitForSelector(GAT + '[aria-checked=true]');
   await goi('POST', `/api/pos/khoa-khach/${idA}/xoa`, { pin: PIN, ly_do: 'thử', xac_nhan: 'XOA' }, chu); await m1.t.evaluate(() => localStorage.removeItem('kh_token')); await m1.mo('/dangnhap'); await m1.t.click(NUT); await m1.t.locator('#login [role=alert]').waitFor();
   k('4g xoá tài khoản → khoá sạch ở POS, Face ID cũ không vào được, nút biến mất', !(await q('SELECT 1 FROM pos_kh_passkey')).length && !(await m1.token()) && !(await m1.t.locator(NUT).count()));
   k('4h không lỗi trang nào trong cả lượt', !m1.loi.length && !m2.loi.length, [...m1.loi, ...m2.loi].join(' | '));

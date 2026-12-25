@@ -55,6 +55,16 @@ const xoaMay = (khachId, id, { viec, nguoi }) => trongGd(async (tx) => {
   return { ma_khoa: m.ma_khoa };
 });
 
+/** Quầy "Xoá mật khẩu App" + gỡ luôn mọi máy đang bật, trong giao dịch `tx` của người gọi → số máy đã gỡ. Mỗi máy một dòng sổ passkey_go. */
+const goHetMay = async (tx, khachId, nguoi) => {
+  const ds = await tx.query('SELECT id, ten_may FROM pos_kh_passkey WHERE khach_id = ? ORDER BY id', [khachId]);
+  for (const m of ds) {
+    await tx.run('DELETE FROM pos_kh_passkey WHERE id = ? AND khach_id = ?', [m.id, khachId]);
+    await ghiSo(tx, khachId, 'passkey_go', m.ten_may, nguoi, getNow());
+  }
+  return ds.length;
+};
+
 // Khôi phục sao lưu thay cả danh sách khách (mọi chế độ): khoá trỏ theo khach_id nên chỉ giữ khi mã khách đó VẪN là đúng SĐT cũ — không thì mở nhầm tài khoản người khác.
 // Chụp TRƯỚC khi chép, đối chiếu SAU, cùng giao dịch. Bảng chưa có (bước 110 hỏng) → bỏ qua, không làm hỏng lần cứu dữ liệu.
 const chupChu = async (tx) => { try { return await tx.query('SELECT k.id, k.khach_id, c.phone FROM pos_kh_passkey k LEFT JOIN pos_customers c ON c.id = k.khach_id'); } catch (e) { if (/no such table/i.test(e.message)) return []; throw e; } };
@@ -62,4 +72,4 @@ const boMayDoiChu = async (tx, truoc) => {
   for (const k of truoc) await tx.run('DELETE FROM pos_kh_passkey WHERE id = ? AND NOT EXISTS (SELECT 1 FROM pos_customers WHERE id = ? AND phone = ?)', [k.id, k.khach_id, k.phone]);
 };
 
-module.exports = { dsMay, dsKhoa, theoMa, themMay, ghiDung, xoaMay, chupChu, boMayDoiChu };
+module.exports = { dsMay, dsKhoa, theoMa, themMay, ghiDung, xoaMay, goHetMay, chupChu, boMayDoiChu };
