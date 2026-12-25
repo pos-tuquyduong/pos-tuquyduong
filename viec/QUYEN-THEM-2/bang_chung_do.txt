@@ -185,3 +185,9 @@ TRƯỚC VÁ UI8c (HEAD 2c9d3f2 — bài mới, mã cũ): thoát 1 · 44 đạt 
     ✗ UI8c ô PIN đang mở ở PS-0041 → màn đổi sang phiếu PS-0042 (chờ duyệt, gửi ha) → ô PIN ĐÓNG, nút Duyệt còn đó (chưa bấm thì không hỏi PIN)  — trước 1 · sau 1
 HEAD ba67940: thoát 0 · 45 đạt · 0 hỏng
 SỐ CA cong_cu/thu_QUYENTHEM2_pin.js: 45
+
+######## LƯỢT 3 — vòng sửa 4 (LUAT §6.5, 26.12.2026) — bài pin thêm UI7c + UI8d; cây `git archive 446a6a5c6` + bài bản HEAD (như cổng A11)
+=== thu_QUYENTHEM2_pin.js
+GỐC 446a6a5: thoát 1 · 14 đạt · 33 hỏng   (31 ca đỏ trước + UI7c, UI8d — gốc không có HoiPinDuyet)
+HEAD: thoát 0 · 47 đạt · 0 hỏng   (mã đã đúng → hai ca xanh ngay; khoá bằng 4 đột biến VS-UI-HOP-XONG-RONG, VS-UI-HOP-DONG-RONG, VS-UI-XEM-XONG-RONG, VS-UI-XEM-DONG-RONG: 4/4 BẮT)
+SỐ CA cong_cu/thu_QUYENTHEM2_pin.js: 47
