@@ -4,6 +4,7 @@
  * điểm, huỷ / hoàn, Đối soát chạy qua đường sẵn có (khuôn TOPPING-1). Màn hình chỉ gửi "combo nào, ô nào chọn món gì, cỡ gì, topping gì":
  *   dòng items { combo_id, quantity, note, chon: [{ o, product_id | sx_product_type + sx_product_id, co, topping: [{ product_id, so_phan }] }] }.
  * Số tiền màn hình gửi (giá, chênh, unit_price) KHÔNG đọc. Giá combo là THAM SỐ (giaCua) — COMBO-1d gọi lại với giá sàn.
+ * Dấu nội bộ combo_so / combo_gia / combo_ct do moCombo gắn: cửa taoDonGoc xoá chúng khỏi MỌI dòng màn hình gửi (boDauNoi) trước khi đọc (soát 1).
  */
 const { SQL_DANG_CHAY, docJson } = require('./chuongTrinh');
 const { traCo, tenCo, CO_GOC } = require('./coLy');
@@ -78,17 +79,23 @@ async function docComboChay(q, id, ngay, kenh) {
   return r ? chupCombo(r) : null;
 }
 
-/** Combo + tên món từng lựa chọn + giá lẻ — /dang-chay cho quầy vẽ (chỉ hiển thị; tiền luôn tính lại ở đơn). */
+/** Combo + tên món từng lựa chọn + giá lẻ + het_hang — /dang-chay cho quầy vẽ (chỉ hiển thị; tiền luôn tính lại ở đơn). */
 async function kemTen(q, c) {
   const ten = async (d) => {
-    const p = await q.queryOne('SELECT name FROM pos_products WHERE id = ?', [d.mon]);
+    const p = await q.queryOne('SELECT name, is_active FROM pos_products WHERE id = ?', [d.mon]);
     const co = d.co ? await q.queryOne('SELECT ten_ngan FROM pos_co_ly WHERE ma = ?', [d.co]) : null;
-    return { ...d, ten: tenCo(p?.name || '', co?.ten_ngan) };
+    return { ...d, ten: tenCo(p?.name || '', co?.ten_ngan), ngung: Number(p?.is_active) !== 1 };
   };
   const o = [];
-  for (const x of c.o) o.push({ ...x, mac_dinh: await ten(x.mac_dinh), doi: await Promise.all(x.doi.map(ten)) });
-  return { ...c, o, gia_le: await giaLe(q, c.o) };
+  // Q13: ô đổi tự bỏ món ngừng bán; món MẶC ĐỊNH ngừng bán → het_hang (đơn gửi lên vẫn bị moCombo chặn COMBO_MON_NGUNG)
+  for (const x of c.o) o.push({ ...x, mac_dinh: await ten(x.mac_dinh), doi: (await Promise.all(x.doi.map(ten))).filter((d) => !d.ngung) });
+  return { ...c, o, gia_le: await giaLe(q, c.o), het_hang: o.some((x) => x.mac_dinh.ngung) };
 }
+
+/** Soát 1 (K4): dấu nội bộ của dòng combo — màn hình gửi thì bỏ (dòng thường mang combo_gia từng đặt được giá tuỳ ý). */
+const DAU_NOI = ['combo_so', 'combo_gia', 'combo_ct'];
+const boDauNoi = (it) => (it && typeof it === 'object' && !Array.isArray(it) && DAU_NOI.some((k) => k in it)
+  ? Object.fromEntries(Object.entries(it).filter(([k]) => !DAU_NOI.includes(k))) : it);
 
 const timMon = (q, x) => (x?.sx_product_type && x.sx_product_id !== undefined
   ? q.queryOne('SELECT * FROM pos_products WHERE sx_product_type = ? AND sx_product_id = ?', [x.sx_product_type, x.sx_product_id])
@@ -153,4 +160,5 @@ function tomTatCombo(combos, orderItems) {
   });
 }
 
-module.exports = { GIOI_HAN, tomTatCombo, chiaGiaCombo, laCombo, chuanO, kiemMon, giaLe, chupCombo, docComboChay, kemTen, moCombo, laDongCombo, chuanCo };
+module.exports = { GIOI_HAN, tomTatCombo, chiaGiaCombo, laCombo, chuanO, kiemMon, giaLe, chupCombo, docComboChay, kemTen, moCombo, laDongCombo, chuanCo,
+  boDauNoi };
