@@ -304,7 +304,7 @@ async function duyetPhieu(tx, id, nguoi, luc, vaiTro) {
   const l = await kiemTruocDuyet(tx, id, nguoi, vaiTro);
   if (l) return l;
   const p = await tx.queryOne('SELECT loai, trang_thai, nguoi_tao FROM kho_phieu WHERE id = ?', [id]);
-  if (p?.loai === 'PX' && p.trang_thai === 'cho_duyet' && p.nguoi_tao !== nguoi) {   // KHO-GON-2 Q1 (người tạo tự duyệt → 403 TU_DUYET như cũ, ở câu khoá): duyệt lúc kho đã không còn đủ → chặn (đọc TRƯỚC câu khoá: sau nó dòng phiếu đã vào tồn)
+  if (p?.loai === 'PX') {   // KHO-GON-2 Q1: duyệt lúc kho đã không còn đủ → chặn (đọc TRƯỚC câu khoá: sau nó dòng phiếu đã vào tồn). Người tạo / phiếu đã xử lý: kiemTruocDuyet đã chặn ở trên
     const can = (await tx.query("SELECT nguyen_lieu_id, san_pham_id, so_luong FROM kho_phieu_dong WHERE phieu_id = ? AND loai = 'xuat'", [id]))
       .map((d) => ({ nguyen_lieu_id: d.nguyen_lieu_id == null ? null : Number(d.nguyen_lieu_id), san_pham_id: Number(d.san_pham_id), luong: -Number(d.so_luong) }));
     const thieu = await require('./phaChe').kiemDuKho(tx, can, luc);

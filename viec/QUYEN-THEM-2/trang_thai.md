@@ -24,6 +24,9 @@
   Lời lỗi `utils/giaoHang.js:485` còn "Gửi chủ quán duyệt" → §5 mục 8. `ghiNguyenLieu.js:54` tạo phiếu nhận (luôn tự duyệt) → bổ sung bảng §1.
 
 ## Câu hỏi
+- **Lượt 3 — chờ chủ quán quyết, KHÔNG chặn việc này** (chi tiết: mục "### Phát hiện (vòng sửa 1)" cuối file): chủ quán SỬA phiếu xuất ĐANG CHỜ của người khác thì
+  phiếu đó được giải quyết mà không hỏi PIN (có từ trước, không mở thêm quyền). Đề xuất của mình: chặn sửa phiếu xuất đang chờ (duyệt / từ chối trước rồi mới sửa),
+  như phiếu nhập / phát sinh / đặt hàng. Bạn chỉ cần trả lời "đồng ý" hoặc "hỏi PIN khi sửa" — làm ở việc sau.
 (không còn — 4 câu ở `ke_hoach.md` §9 chủ quán đã trả lời 24.12 21:09 theo đúng đề xuất của máy, ghi ở `phieu.md` mục "Chủ quán duyệt kế hoạch")
 
 ## Lượt 2 (`tiep`, 24.12.2026)
@@ -684,7 +687,7 @@ Stop hook / đổi model giữa phiên: không gặp.
   `POST /kho/phieu/:id/duyet`. Hai nút Duyệt mở hộp này: thẻ Việc › Cần duyệt (`pages/Viec/HopDuyet.jsx`) và màn phiếu (`pages/Kho/XemPhieu.jsx`). Dòng phụ thẻ:
   `dongNho` → "**<Tên> nhờ bạn duyệt**" khi gửi người đang xem, "**<Tên> nhờ <Người được chọn> duyệt**" khi chủ quán xem yêu cầu gửi người khác (`pages/Viec/index.jsx`
   truyền `nguoi={user?.username}`). Không hỏi PIN khi tạo phiếu tự duyệt theo quyền, không hỏi khi Từ chối (cửa `tu-choi` không đổi).
-- `client/dist` dựng lại (`index-B4gDBBgT.js`).
+- `client/dist` dựng lại (`index-B4gDBBgT.js`; sau vòng sửa 1: `index-CQ9cQQv4.js`).
 
 ### Ảnh hưởng (LUAT §9.1 — grep tên thật)
 - ĐỔI: cửa `POST /kho/phieu/:id/duyet` (đòi `pin` / `pin_duyet`); `/viec/hop` thêm 2 trường (`ten_gui`, `ten_chon`) chỉ cho thẻ gửi đích danh; hai nút Duyệt phiếu kho.
@@ -722,7 +725,7 @@ Stop hook / đổi model giữa phiên: không gặp.
 - Bộ đếm sai PIN duyệt của quản lý giữ trong bộ nhớ máy chủ (`giuLuot`, 15 phút — có từ QUYEN-THEM-1); Render khởi động lại thì đếm lại từ 0. Dùng chung đúng như phiếu
   dặn ("cùng luật khoá thử đang có"), không đổi.
 
-### Đột biến (`python3 viec/QUYEN-THEM-2/dot_bien.py`) — 67 đột biến: 40 của lượt 1–2 + 27 của lượt 3
+### Đột biến (`python3 viec/QUYEN-THEM-2/dot_bien.py`) — 67 đột biến lúc đầu lượt 3 (40 của lượt 1–2 + 27 của lượt 3); sau vòng sửa 1: **68** (bảng dưới theo bộ 68)
 Lần chạy đủ (trên 2fd5e07): **59/64 BẮT**, đối chứng xanh (HUYLIEN2 156 · 0, QUYENTHEM2 72 · 0, QUYENTHEM2_pin 38 · 0). SỐNG 5 — đúng lỗ bài thử (K3), không phải lỗi mã:
 `BV-PK-DUYET-CHON`, `VS-PK-DUYET-SAU-KHO`, `VS-PK-TU-DUYET` (lớp kiểm trong `duyetPhieu` nay bị lớp kiểm-trước-PIN `kiemTruocDuyet` che khi đi qua cửa → bài của
 lượt 2 không còn thấy); `VS-TRUOC-DH`, `BV-DH-DUYET` (ĐH vượt hạn mức nay luôn gửi chủ quán → F9c đi nhánh NGUOI_DUYET_KHAC, chấp nhận cả hai mã → không phân biệt).
