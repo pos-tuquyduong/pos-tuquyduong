@@ -68,3 +68,27 @@ có
 
 ## Cấm
 - Không trả dữ liệu cá nhân. Không lưu khoá dạng chữ thường. Không cửa ghi. Chỉ push `git push -u origin viec/DOC-BAO-CAO-1`. Không đụng `main`, không merge, không tạo PR.
+
+
+## Chủ quán duyệt kế hoạch — 25.12.2026 20:54 (THẮNG các mục trên + ke_hoach.md khi lệch)
+Nguyên văn "DBC": "1 nguyên liệu luôn phải có xuất nhập qua phiếu / 2. Phiếu xuất sang chi mai cũng chỉ như 1 phiếu xuất bình thường, bao giờ xuất cũng fifo / 3. Chỉ đơn thuần là
+xuất đi, bên chi mai tự nhập và quản lý số liệu / 4. Mục này sẽ liên quan đến khâu nào? / 5. Giữ liệu có thể chỉ cần khi được bấm không cần lấy tự động hoặc 1 ngày vài lần thôi. Kiểm tra
+xem giữ liệu lưu trữ có mất nhiều không? / 6. Ok miễn là đảm bảo công việc / 7. Gửi chi tiết thông tin thì tốt. Cái này bạn tư vấn cho tôi. / 8. Ok".
+- **Q1:** một kho chung, `ho: null` cho dòng không gắn đơn. Mọi con số tiêu hao của cửa đọc lấy từ **phiếu kho đã duyệt** — không có đường nào đổi tồn mà không có phiếu; gặp đường
+  như vậy thì ghi Phát hiện.
+- **Q2:** "Xuất sang Chi Mai" **như một phiếu xuất bình thường**: chỉ nguyên liệu; chia lô ĐÚNG luật của phiếu xuất đang có (`server/kho/duLieu.js` nhánh nguyên liệu: lô còn hạn,
+  `han_dung IS NULL, han_dung, id` — hạn gần ra trước, cùng hạn / không hạn thì nhập trước ra trước). Dùng lại câu đó, không viết luật lô thứ hai, KHÔNG đổi luật lô của phiếu khác.
+- **Q3:** POS chỉ ghi "đã xuất đi". Chi Mai TỰ nhập kho và tự quản số — POS không tạo phiếu nhập bên kia, không chờ xác nhận, không theo dõi "đã nhận". Quyền / duyệt như phát sinh.
+- **Q4:** chủ quán hỏi lại là khâu nào → chat giải thích (làm lại ly, và ly đã pha rồi đơn bị huỷ); làm theo đề xuất: xếp loại `hao_hut`, giống khối Hao hụt ở Đối soát.
+- **Q5:** Chi Mai chỉ kéo **khi có người bấm**, hoặc vài lần / ngày. POS KHÔNG đẩy, không lịch, không chạy nền, KHÔNG lưu bản sao dữ liệu đã trả — chỉ thêm một dòng nhật ký mỗi lần gọi.
+  Giữ trần 60 / phút (một lần kéo có thể nhiều trang), ≤ 366 ngày, 500 dòng / trang. Hợp đồng ghi cách kéo khuyên dùng: mỗi lần bấm lấy lại 7 ngày gần nhất rồi THAY theo `ma`.
+  Đo trong bài thử hoặc `trang_thai.md`: cỡ một lần kéo 7 ngày và cỡ một dòng nhật ký (byte thật, không ước).
+- **Q6:** đồng ý, gọi từ máy chủ Chi Mai.
+- **Q7 — gửi CHI TIẾT:** giữ `/ban` như kế hoạch (doanh thu món = Báo cáo › Sản phẩm) và **thêm một cửa đọc `GET /api/chimai/doanh-thu?tu&den`**, mỗi ngày × hộ một dòng, để Chi Mai tính
+  được doanh thu THẬT sau giảm và sau hoàn: số đơn · doanh thu · tổng giảm · phí ship · hoàn tiền trong ngày · chia theo cách trả (tiền mặt, chuyển khoản, trừ tài khoản, sàn, còn nợ, làm tròn).
+  `ma` = `dt:<ngày>:<hộ>`. Số phải BẰNG Báo cáo › Hàng ngày cùng ngày (cộng mọi hộ): dùng chung biểu thức với `routes/reports.js` (`COT_CACH_TRA`, `sqlTinhDoanhThu`, `SQL_HOAN_TRA`…) — tách
+  ra hàm chung nếu cần, KHÔNG chép công thức. TIEN-THUA-2 đang sửa `COT_CACH_TRA` (thêm tiền khách để lại) → tách tối thiểu, ghi Phát hiện để chat ghép.
+  Không SĐT, không tên, không từng đơn.
+- **Q8:** một phiếu.
+- Thêm ca thử: `/doanh-thu` so BẰNG `/reports/daily` từng ngày; danh sách trắng trường; "không lộ"; đơn hoàn ở ngày khác ngày bán. Đột biến tương ứng.
+- **LÀM TIẾP** từ bước 4 tới hết, không dừng hỏi lại các câu trên. Model: **Opus**. Xong: ảnh vào `viec/DOC-BAO-CAO-1/anh/` + mục `## Ảnh để chủ quán chốt`.
