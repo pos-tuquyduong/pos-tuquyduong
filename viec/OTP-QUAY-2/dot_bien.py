@@ -18,7 +18,7 @@ HD, ST, DV = 'server/thong_bao/duLieu.js', 'server/routes/settings.js', 'server/
 VT, VD, VC, NC = 'server/viec/tinh.js', 'server/viec/duLieu.js', 'server/viec/vuotCapMa.js', 'server/nang_cap/104_otp_quay.js'
 B = 'thu_OTPQUAY2.js'
 
-CHAN = "if (soCu && !duocLam(user, QUYEN_CAP_MA)) {"   # chủ quán 25.12: cổng theo quyền đích danh "Cấp mã App"
+CHAN = "if (soCu && !duocLam(user, QT_CAP_MA_APP)) {"   # chủ quán 25.12: cổng theo quyền đích danh "Cấp mã App"
 KHOI_PIN = """  if (soCu) {
     const sai = await xacNhanNguoiDuyet(user, body);
     if (sai) return loi(sai[0], sai[1], sai[2]);
@@ -34,7 +34,7 @@ DOT_BIEN = [
   # ── chặn vai: nhân viên + số đã có tài khoản ──
   ('BV-QUYEN', [(CQ, CHAN, 'if (false) {', 1)], r'✗ A3 ', B),
   ('VS-QUYEN-VAI', [(CQ, CHAN, 'if (soCu && !chu) {', 1)], r'✗ A7 ', B),
-  ('VS-VUOT-MO-QUYEN', [(CQ, CHAN, "if (soCu && !duocLam(user, QUYEN_CAP_MA) && !(await coLuotVuot(user.username, sdt, now))) {", 1)], r'✗ C5 ', B),
+  ('VS-VUOT-MO-QUYEN', [(CQ, CHAN, "if (soCu && !duocLam(user, QT_CAP_MA_APP) && !(await coLuotVuot(user.username, sdt, now))) {", 1)], r'✗ C5 ', B),
   ('BV-CHAN-GHI', [(CQ, "    await run(`INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, ip, tao_luc, het_han, dung_luc, so_cu) VALUES (?, 'chan'",
                     "    if (0) await run(`INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, ip, tao_luc, het_han, dung_luc, so_cu) VALUES (?, 'chan'", 1)], r'✗ A3c ', B),
   ('VS-CHAN-SONG', [(CQ, '[sdt, user.username, ip, now, now, now]);', '[sdt, user.username, ip, now, now, null]);', 1)], r'✗ A3c ', B),
@@ -113,9 +113,11 @@ DOT_BIEN = [
   ('VS-CAI-DAT-KHOA-LA', [(ST, '!(key in GIOI_HAN_MA_QUAY) || ', '', 1)], r'✗ E2 ', B),
   # ── chủ quán 25.12: quyền đích danh "Cấp mã App" (ke_hoach mục 14.4) ──
   ('BV-QT-CAP', [(CQ, CHAN, "if (soCu && !chu && user.role !== 'manager') {", 1)], r'✗ Q1 ', B),
-  ('VS-QT-MA', [(CQ, "const QUYEN_CAP_MA = require('../viec/tinh').LOAI.vuot_cap_ma.quyenThem;", "const QUYEN_CAP_MA = 'qt_xoa_tk_khach';", 1)], r'✗ Q2 ', B),
+  ('VS-QT-MA', [(CQ, CHAN, "if (soCu && !duocLam(user, 'qt_xoa_tk_khach')) {", 1)], r'✗ Q2 ', B),
+  # soát 25.12 lỗi 8: hằng có tên một chỗ (utils/quyenThem.js) — mã của loại vuot_cap_ma (tinh.js, file thuần viết chuỗi) lệch hằng → Q0
+  ('VS-QT-LOAI-MA', [(VT, "quyenThem: 'qt_cap_ma_app',", "quyenThem: 'qt_cap_ma',", 1)], r'✗ Q0 ', B),
   ('BV-QT-DS', [(VD, "return ds.filter((n) => duoc[n.role] && coMaThem(n, loai))", "return ds.filter((n) => duoc[n.role])", 1)], r'✗ Q4 ', B),
-  ('BV-QT-DS-CHU', [(VD, "return !ma || dong?.role === 'owner' || docQuyenThem(dong).includes(ma);", "return !ma || docQuyenThem(dong).includes(ma);", 1)], r'✗ Q4 ', B),
+  ('BV-QT-DS-CHU', [(VD, "return !ma || duocLamDong(dong, ma);", "return !ma || (dong?.role !== 'owner' && duocLamDong(dong, ma));", 1)], r'✗ Q4 ', B),
   ('BV-QT-CHON', [(VT, "const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift', 'vuot_cap_ma'];", "const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift'];", 1)], r'✗ Q5 ', B),
   ('BV-QT-DUYET', [(VD, "  if (!(await nguoiCoMaThem(csdl, nguoi, y.loai))) return loi(403, 'KHONG_CO_QUYEN',",
                     "  if (false) return loi(403, 'KHONG_CO_QUYEN',", 1)], r'✗ Q8 ', B),
@@ -129,6 +131,12 @@ DOT_BIEN = [
                             '      {sdt && <MaDangNhapApp key={sdt} sdt={sdt} tuLay />}\n      </form>', 1)], r'✗ Q12 ', B),
   ('VS-QT-DOC-CU', [(VD, "  || coMaThem(await csdl.queryOne('SELECT role, quyen_them FROM pos_users WHERE username = ? AND is_active = 1', [nguoi]), loai);",
                      "  || coMaThem({ role: 'manager', quyen_them: 'qt_cap_ma_app' }, loai);", 1)], r'✗ Q8 ', B),
+  # soát 25.12 lỗi 7: màn bỏ người đã chọn → mọi yêu cầu lặng lẽ về chủ quán (Q9 vẫn xanh) — khoá bằng phép đọc nguồn Q13
+  ('BV-XIN-KHONG-CHON', [('client/src/components/MaDangNhapApp.jsx', "guiXin('vuot_cap_ma', { sdt, nguoi_duyet: nguoiDuyet })", "guiXin('vuot_cap_ma', { sdt })", 1)],
+   r'✗ Q13 ', B),
+  # soát 25.12 nghi ngờ 2: người được trao làm thẳng (PIN duyệt ở cửa xin) — gỡ RIÊNG cổng 403 của đường làm thẳng → Q11b
+  ('VS-QT-LAM-THANG', [('server/viec/duong.js', "if (await duLieu.cachLamLoai(csdl, req.user.role, (await duLieu.docCaiDat(csdl))[loai], loai) !== tuLam) {",
+                        "if (false) {", 1)], r'✗ Q11b ', B),
 ]
 
 

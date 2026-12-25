@@ -2,7 +2,7 @@
  * KH-QUAY-2 — ô "Mã đăng nhập App cho số mới" ở màn Khách hàng: SĐT chưa là khách vẫn lấy được mã để tự đăng ký trên App.
  * Chỉ kiểm SĐT rồi giao cho MaDangNhapApp (gọi POST /kh/cap-ma). Không tạo khách, không giữ mã ở đâu ngoài state thành phần đó.
  * OTP-QUAY-2: MaDangNhapApp nằm NGOÀI <form> của ô — nó mở hộp có <form> riêng (HoiPin, HopGuiDuyet); form lồng form thì bấm Xác nhận / Gửi làm trình duyệt
- * gửi form ngoài (tải lại /customers?) và yêu cầu không đi (chup.js bắt được 25.12).
+ * gửi form ngoài (trang tải lại) và yêu cầu không đi (chup.js bắt được 25.12).
  */
 import { useState } from 'react';
 import MaDangNhapApp from './MaDangNhapApp';

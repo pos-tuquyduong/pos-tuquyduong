@@ -28,6 +28,7 @@ const LOAI = {
   // OTP-QUAY-2 (chủ quán duyệt 24.12): cấp thêm mã đăng nhập App khi người cấp / SĐT đã đủ trần ngày; duyệt = MỘT mã (utils/capMaQuay.js).
   // Chủ quán 25.12: người duyệt = người được trao ĐÍCH DANH quyền thêm `quyenThem` ("Cấp mã App" — utils/quyenThem.js) + chủ quán; người xin chọn một người
   // (LOAI_CHON). khoaAiDuyet 'ql' = vai quản lý qua cổng vai (duocDuyet), rồi lọc đích danh (duLieu.coMaThem). Không ai làm thẳng (duLieu.cachLamLoai).
+  // `quyenThem` = QT_CAP_MA_APP của utils/quyenThem.js (file này thuần, không nạp CSDL → viết chuỗi; bài thử Q0 so bằng).
   vuot_cap_ma: { ten: 'Cấp thêm mã đăng nhập App (quá giới hạn ngày)', am: 'duyet_tien', khoaAiDuyet: 'ql', quyenThem: 'qt_cap_ma_app',
     macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 30, im_ngoai_gio: 0 } },
   giao_viec: { ten: 'Việc được giao', am: 'viec_moi', khongDuyet: true, macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 15, im_ngoai_gio: 1 } },

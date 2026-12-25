@@ -13,6 +13,10 @@ const { kiemPinChuQuan } = require('./pinChuQuan');
 const { soMatKhauNhanVien } = require('./gioiHanMatKhau');
 const { giuLuot, dangNhapDung } = require('./gioiHanDangNhap');
 
+/** OTP-QUAY-2 (chủ quán 25.12) — MỘT tên cho quyền "Cấp mã App": cổng cửa cấp mã (utils/capMaQuay.js) + người duyệt loại vuot_cap_ma (viec/tinh.js `quyenThem`,
+ *  bài thử Q0 so bằng). */
+const QT_CAP_MA_APP = 'qt_cap_ma_app';
+
 const QUYEN_THEM = [
   { ma: 'qt_thong_bao', ten: 'Gửi thông báo cho khách (và gửi thử)' },
   { ma: 'qt_may_in', ten: 'Cài đặt máy in, trạm in' },
@@ -28,8 +32,7 @@ const QUYEN_THEM = [
   { ma: 'qt_ban_khong_kiem', ten: 'Cài đặt "bán không kiểm kho", đổi quà, thẻ & ví', tien: true },
   { ma: 'qt_ho_kenh', ten: 'Hộ kinh doanh, kênh bán sàn', tien: true },
   { ma: 'qt_xoa_tk_khach', ten: 'Xoá tài khoản khách' },
-  // OTP-QUAY-2 (chủ quán 25.12): cửa POST /kh/cap-ma (utils/capMaQuay.js) + người duyệt loại vuot_cap_ma (viec/tinh.js quyenThem)
-  { ma: 'qt_cap_ma_app', ten: 'Cấp mã App cho số đã có tài khoản; duyệt cấp thêm mã khi nhân viên quá giới hạn ngày' },
+  { ma: QT_CAP_MA_APP, ten: 'Cấp mã App cho số đã có tài khoản; duyệt cấp thêm mã khi nhân viên quá giới hạn ngày' },
 ];
 const MA_HOP_LE = new Set(QUYEN_THEM.map((q) => q.ma));
 /** Q4: ba quyền thêm mở luôn ô theo vai cửa vào màn của chúng (checkPermission) — ô → mã. */
@@ -44,6 +47,8 @@ const tenQuyenThem = (ds) => QUYEN_THEM.filter((q) => ds.includes(q.ma)).map(({ 
 
 /** Người dùng (req.user) làm được việc mang mã `ma`: chủ quán luôn; quản lý khi được trao đúng mã. */
 const duocLam = (user, ma) => user?.role === 'owner' || (user?.role === 'manager' && MA_HOP_LE.has(ma) && (user.quyen_them || []).includes(ma));
+/** duocLam cho MỘT dòng pos_users (role, quyen_them thô) — cùng vị từ, đọc cột như auth đọc cho req.user (OTP-QUAY-2: người duyệt đích danh). */
+const duocLamDong = (dong, ma) => duocLam({ role: dong?.role, quyen_them: docQuyenThem(dong) }, ma);
 
 /** Middleware thay `chiChuQuan` của từng file: giữ nguyên mã CHI_CHU_QUAN và lời cũ. */
 /** Mã "chỉ chủ quán" (không nằm trong QUYEN_THEM → duocLam chỉ cho owner) — MỘT tên cho cổng, cờ và màn (theCaiDat.js dùng cùng chuỗi). */
@@ -92,4 +97,4 @@ async function datPinDuyet(user, { mat_khau: matKhau, pin, pin_lai: pinLai } = {
   return null;
 }
 
-module.exports = { QUYEN_THEM, MO_O, CHI_CHU, docQuyenThem, tenQuyenThem, duocLam, chiChuHoac, kiemPinDuyet, xacNhanPin, datPinDuyet, ghiNkQuyenThem };
+module.exports = { QUYEN_THEM, QT_CAP_MA_APP, MO_O, CHI_CHU, docQuyenThem, tenQuyenThem, duocLam, duocLamDong, chiChuHoac, kiemPinDuyet, xacNhanPin, datPinDuyet, ghiNkQuyenThem };

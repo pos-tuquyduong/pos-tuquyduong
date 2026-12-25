@@ -14,7 +14,7 @@ const V = require('../routes/wallets');      // CAN-DUYET-2: kiemChinhVi / chinh
 const M = require('../routes/membership');   // CAN-DUYET-2: kiemHang / ghiDongThe — luật hạng MỘT chỗ
 const { ghiNhatKy } = require('../utils/nhatKyDon');
 const { coQuyen } = require('../middleware/auth');   // HOAN-TIEN-2 C2: MỘT vị từ quyền với checkPermission
-const { docQuyenThem } = require('../utils/quyenThem');   // OTP-QUAY-2: quyền đích danh của loại có `quyenThem` — CÙNG hàm đọc với req.user
+const { duocLamDong } = require('../utils/quyenThem');   // OTP-QUAY-2: quyền đích danh của loại có `quyenThem` — CÙNG vị từ với cửa cấp mã (duocLam)
 const { tien: tienHoan, TEN_CACH } = require('../hoan/tinh');   // HOAN-TIEN-2: lời nhật ký đơn của yêu cầu hoàn
 const tangTay = require('./tangTay');   // TANG-TAY-1: kiểm + MỘT hàm ghi của việc tặng điểm / voucher tay
 const vuotCapMa = require('./vuotCapMa');   // OTP-QUAY-2: xin cấp thêm mã đăng nhập App quá trần ngày
@@ -49,8 +49,8 @@ async function nguoiDuyetChon(csdl, loai, nguoi) {
   return ds.filter((n) => duoc[n.role] && coMaThem(n, loai)).map(({ quyen_them: _q, ...n }) => n);   // OTP-QUAY-2: + quyền đích danh (cột không ra ngoài)
 }
 /** OTP-QUAY-2 (chủ quán 25.12) — loại có `quyenThem` (vuot_cap_ma: "Cấp mã App") chỉ người được trao ĐÍCH DANH duyệt: chủ quán luôn; quản lý khi được trao đúng
- *  mã (docQuyenThem — cùng hàm auth đọc cho req.user, cửa cấp mã dùng duocLam). Loại khác: true. `dong` = dòng pos_users (role, quyen_them). */
-const coMaThem = (dong, loai) => { const ma = tinh.LOAI[loai]?.quyenThem; return !ma || dong?.role === 'owner' || docQuyenThem(dong).includes(ma); };
+ *  mã (duocLamDong — MỘT vị từ với cửa cấp mã). Loại khác: true. `dong` = dòng pos_users (role, quyen_them). */
+const coMaThem = (dong, loai) => { const ma = tinh.LOAI[loai]?.quyenThem; return !ma || duocLamDong(dong, ma); };
 /** coMaThem của người `nguoi` (đọc dòng mới — trao / thu có hiệu lực ngay): cổng duyệt, hộp, chuông. */
 const nguoiCoMaThem = async (csdl, nguoi, loai) => !tinh.LOAI[loai]?.quyenThem
   || coMaThem(await csdl.queryOne('SELECT role, quyen_them FROM pos_users WHERE username = ? AND is_active = 1', [nguoi]), loai);

@@ -15,7 +15,7 @@ const { getNow } = require('./helpers');
 const { chuanSdt, bamMa, sinhMa, capMaQuay, GIOI_HAN } = require('./maKhach');
 const { DAU_VET_KHACH, VI_CO_GIA_TRI } = require('./dauVetKhach');
 const { xacNhanNguoiDuyet } = require('./xacNhanDuyet');
-const { duocLam } = require('./quyenThem');
+const { duocLam, QT_CAP_MA_APP } = require('./quyenThem');
 
 const GIOI_HAN_MA_QUAY = {   // khoá Cài đặt (pos_settings) → mặc định chủ quán chốt 24.12. CHỈ chủ quán ghi (routes/settings.js).
   ma_quay_nguoi_ngay: 30,    // mã một người cấp / ngày
@@ -75,8 +75,6 @@ const thieuPin = (v) => v === undefined || v === null || String(v).trim() === ''
  * POST /api/pos/kh/cap-ma — người cấp `user` (req.user), thân `body` ({ sdt, pin?, pin_duyet? }), `ip`. → { ma, het_han_giay } | { loi: { status, body } }.
  * Thứ tự (ke_hoach mục 2): SĐT → số cũ? → chặn vai → thiếu PIN → trần (trước PIN) → PIN → chèn có điều kiện.
  */
-const QUYEN_CAP_MA = require('../viec/tinh').LOAI.vuot_cap_ma.quyenThem;   // chủ quán 25.12: "Cấp mã App" — MỘT mã cho cửa này và người duyệt cấp thêm
-
 async function capMaCoKiem(user, body, ip) {
   const sdt = chuanSdt(body?.sdt);
   if (!sdt) return loi(400, 'SDT_KHONG_HOP_LE', 'Số điện thoại không hợp lệ');
@@ -84,7 +82,7 @@ async function capMaCoKiem(user, body, ip) {
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(now)) throw new Error('getNow sai dạng');   // đầu ngày sai → mọi phép trần thành MỞ (khuôn maKhach.bayGio)
   const chu = user.role === 'owner';
   const soCu = await daCoTaiKhoan(sdt);
-  if (soCu && !duocLam(user, QUYEN_CAP_MA)) {   // chủ quán luôn; quản lý được trao đích danh (★ Quyền thêm); còn lại bị chặn
+  if (soCu && !duocLam(user, QT_CAP_MA_APP)) {   // chủ quán luôn; quản lý được trao đích danh (★ Quyền thêm); còn lại bị chặn
     // dấu vết lần bị chặn: nhân viên nào, số nào, IP, lúc nào — dòng chết ngay (đã dùng = hết hạn = lúc tạo), không có mã
     await run(`INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, ip, tao_luc, het_han, dung_luc, so_cu) VALUES (?, 'chan', 'quay_chan', ?, ?, ?, ?, ?, 1)`,
       [sdt, user.username, ip, now, now, now]);
