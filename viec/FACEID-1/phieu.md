@@ -10,7 +10,9 @@ Khách đăng nhập App một chạm bằng Face ID / vân tay, không gõ mậ
 1. Chỉ THÊM cửa mới dưới `/api/kh`; không đổi luồng mật khẩu / mã Zalo. Đổi mật khẩu GIỮ Face ID (như app ngân hàng). Khoá tài khoản → từ chối. Xoá tài khoản → xoá hết.
 2. Quầy: đúng MỘT khối ở Khách hàng › mở khách, dưới đơn gần đây: "🔐 Đăng nhập bằng Face ID / vân tay · đang bật N máy", mỗi máy một dòng (loại máy, ngày bật, dùng gần nhất)
    + nút **Gỡ** (hỏi PIN chủ quán, ghi sổ ai gỡ, lúc nào) + câu "Khách mất máy hoặc nhờ quán tắt → bấm Gỡ…". Chưa máy nào → khối ẩn. Không cài đặt mới, không đổi màn Bán hàng.
-3. Thêm đúng 1 thư viện: `@simplewebauthn/server`.
+3. Gạt bật KHÔNG hỏi mật khẩu (25.12 21:18, nguyên văn: "Không cần nhập mật khẩu lúc gạt").
+4. Quầy bấm "Xoá mật khẩu App" khi khách còn máy đang bật → hỏi luôn có gỡ các máy đó không (25.12 21:20: "1 có 2 có , sửa luôn tất cả các chỗ"); chọn gỡ thì cần PIN chủ quán.
+5. Thêm đúng 1 thư viện: `@simplewebauthn/server`.
 
 ## Nghiệm thu
 - A. Bật: khách đang đăng nhập bật được bằng chữ ký thật; tối đa 10 máy; thử thách hết hạn / sửa / của khách khác / dùng lại → từ chối.
@@ -18,6 +20,7 @@ Khách đăng nhập App một chạm bằng Face ID / vân tay, không gõ mậ
 - C. Khoá tài khoản → 403 `TK_BI_KHOA`; mở khoá → dùng lại. Đổi mật khẩu → vẫn dùng được. Xoá tài khoản → sạch khoá.
 - D. Khách A không xem / tắt được máy của khách B.
 - E. Quầy: xem; Gỡ cần quyền + PIN chủ quán; ghi sổ; khối ẩn khi không có máy.
+- E2. Xoá mật khẩu App kèm gỡ hết máy: một giao dịch, sai PIN không xoá gì, mỗi máy một dòng sổ, không đụng khách khác; chỉ xoá mật khẩu → y như cũ. H. Ô hỏi ở quầy.
 - F. Sao lưu không xuất mã khoá / khoá công khai, không khôi phục bằng file. Hợp đồng `/api/kh` khớp code.
 - K5: đăng nhập mật khẩu, đổi mật khẩu, trang Khách hàng chạy như cũ.
 
@@ -32,7 +35,10 @@ Khách đăng nhập App một chạm bằng Face ID / vân tay, không gõ mậ
 - server/utils/xoaTaiKhoan.js
 - server/index.js
 - client/src/components/FaceIdKhach.jsx
+- client/src/components/XoaMatKhauApp.jsx
 - client/src/pages/Customers.jsx
+- server/routes/customers.js
+- server/utils/matKhauKhach.js
 - client/dist/**
 - HOP_DONG_API_KH.md
 - package.json
