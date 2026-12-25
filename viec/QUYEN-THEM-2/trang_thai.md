@@ -837,3 +837,121 @@ Lệch kế hoạch (soát vòng 1, nghi ngờ cuối): `ke_hoach.md` §11 liệ
   gia_lap/bat_bien.js, kiem_tra_truoc_khi_giao.js của bản cũ) — có từ trước.
 - `bash ban_mau_pos/chay_thu.sh`: **460 đạt · 0 hỏng** (không đụng màn bản mẫu).
 - `client/dist` dựng lại: `index-CQ9cQQv4.js`.
+
+## Lượt 3 — Soát độc lập vòng 2 (`/ra-soat`, agent độc lập, 26.12.2026, trên HEAD 9dd06a5) — chép nguyên văn
+KHÔNG ĐẠT. Vòng sửa không làm sai hành vi nào, chỉ còn 2 lỗi nhẹ: một chú thích mã thành sai sau khi gom vị từ, và hồ sơ còn vài số cũ. Không lỗi nào đụng tiền hay PIN.
+
+```
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. server/kho/duLieu.js:307 — Sau khi gom vị từ, `kiemTruocDuyet` (dòng 304) đã trả TU_DUYET cho người tạo và 409 cho phiếu không còn chờ, TRƯỚC dòng 307. Vì vậy:
+   (a) Chú thích cùng dòng "(người tạo tự duyệt → 403 TU_DUYET như cũ, ở câu khoá)" nay SAI. TU_DUYET không còn đến từ câu khoá (UPDATE dòng 313–315) mà đến từ viSaoKhongDoi gọi trong kiemTruocDuyet (dòng 295). Ở 88470a3 câu này còn đúng, vì người tạo được bỏ qua guiNguoiKhac và rơi xuống câu khoá.
+   (b) Hai vế `p.trang_thai === 'cho_duyet' && p.nguoi_tao !== nguoi` thành code chết: dòng 306 đọc lại cùng dòng trong cùng giao dịch ngay sau khi kiemTruocDuyet đã bảo đảm cả hai vế.
+   Mình dựng đột biến X-PX-DEAD trên bản sao trong thư mục nháp, đổi điều kiện thành `if (p?.loai === 'PX') {` → **SỐNG** (bài pin xanh trọn). Đây là đột biến tương đương, xác nhận code chết.
+   — K1 (TU-CHAY-6: chú thích là khẳng định, sai thì sửa cùng dòng vá) + K4 (gom vị từ mà không rà phép đứng sau nó) — NHẸ.
+   Sửa: bỏ hai vế thừa, viết lại chú thích ("người tạo / đã xử lý đã bị kiemTruocDuyet chặn ở trên").
+2. Hồ sơ còn số cũ sau vòng sửa (KHUON_LOI bổ sung 11.11: "sau mỗi vòng sửa cập nhật lại MỌI số") — K1 hồ sơ — NHẸ:
+   - viec/QUYEN-THEM-2/trang_thai.md:687 (mục "### Đã làm" lượt 3) vẫn ghi `client/dist` là `index-B4gDBBgT.js`; thật là `index-CQ9cQQv4.js` (client/dist/index.html).
+   - trang_thai.md:725 tiêu đề "### Đột biến … — 67 đột biến" trong khi bảng ngay dưới đã theo bộ 68 (bảng có VS-UI-HOP-CHU, BV-UI-XEM-DONG và không còn BV-DH-TRONG-GD).
+   Mục "Đã làm" khác (dòng 678–680, 700–702) đã cập nhật, nên mục này thành lẫn hai trạng thái.
+
+NGHI NGỜ:
+- viec/QUYEN-THEM-2/ke_hoach.md:244 vẫn ghi "cửa duyệt phiếu kho máy chủ DUY NHẤT"; dòng 253 vẫn tả `chanDhVuot` (nay đã bỏ). Soát vòng 1 đã nêu ke_hoach §11. Vòng sửa chỉ sửa chú thích mã + "Đã làm", không thêm dòng "Lệch kế hoạch" cho câu này. Mình không rõ luật có cho máy sửa kế hoạch đã duyệt không, nên ghi nghi ngờ; ít nhất nên có một dòng Lệch kế hoạch.
+- Lỗi 1 (Sửa phiếu xuất PX đang chờ) chỉ nằm ở "### Phát hiện (vòng sửa 1) — chờ chủ quán quyết". Mục "## Câu hỏi" (trang_thai.md:26–27) vẫn ghi "(không còn…)". Nếu chat chỉ đọc "## Câu hỏi" để gom lượt duyệt sáng / tối (LUAT §8.3) thì dễ sót.
+- Mục [T] gọi `duyetPhieu(db, …)` bằng csdl, không bằng giao dịch thật. Vì không có nhánh mã nào rẽ theo loại đối tượng nên mình coi là chấp nhận được, nhưng tên mục "trong giao dịch" nói nhiều hơn cái bài thật đo.
+- duyetPhieu nay đọc phiếu 2 lần trong giao dịch (dòng 291 trong kiemTruocDuyet, rồi dòng 306) và guiNguoiKhac đọc thêm một lần. So với 88470a3 là thêm một vòng hỏi Turso mỗi lần duyệt. Nhẹ, chưa đo.
+
+NGHIỆM THU:    21/22 mục có bằng chứng · mục thiếu: (22) "làm tới hết": soát bảo mật lượt 3 và `node tu_chay/cong.js chay . 446a6a5c6 HEAD …` chưa có kết quả trong trang_thai (đang ở bước soát). `--day-du` (so băm dist với src) chưa chạy lại sau ba67940, dù client/src đã đổi (CLAUDE.md §4.6). Mục "Kiểm (vòng sửa 1)" chỉ có bài riêng + ban_mau 460/0 + đột biến.
+  Có bằng chứng (mình chạy lại `thu_QUYENTHEM2_pin.js` 45 đạt · 0 hỏng):
+  (1) PIN chủ quán: F4/F5.
+  (2) PIN duyệt quản lý: F1–F3.
+  (3) nút thẻ Cần duyệt: UI7 + UI7b (mới), đột biến VS-UI-HOP-CHU BẮT ở UI7b.
+  (4) nút trong phiếu: UI8/UI8b/UI8c, đột biến BV-UI-XEM-DONG BẮT ở UI8c.
+  (5) mọi cửa máy chủ: `/phieu/:id/duyet` có pinDuyet (duong.js:383); đường Sửa ghi Phát hiện — xem dưới.
+  (6) cổng thật, phiếu và tồn không đổi: F1/F2/F4.
+  (7) dùng lại HoiPin: HoiPinDuyet.jsx, 19 dòng (wc).
+  (8) dùng lại hàm PIN: xacNhanNguoiDuyet (duong.js:376).
+  (9) khoá thử: F7.
+  (10) tạo phiếu tự duyệt không PIN: K1/K2 + VS-PIN-TAO.
+  (11) từ chối không PIN: K3 + VS-PIN-TU-CHOI.
+  (12) phiếu cũ có PIN: K4.
+  (13) chưa đặt PIN duyệt: F6.
+  (14) "nhờ bạn": UI4/UI5.
+  (15) phiếu kho + huỷ đơn: B1/B1b.
+  (16) chủ quán thấy "nhờ <Người>": B1c/UI6.
+  (17) tên hiển thị, không có thì tên đăng nhập: B2/B2b.
+  (18) ngoài hai điểm không đổi: diff a40b32b..HEAD chỉ 16 file đã kê.
+  (19) ảnh chụp: anh/duyet_kho_4_hoi_pin_the_*, duyet_kho_2b_hoi_pin_*, chu_quan_hoi_pin_kho_*.
+  (20) bước 106 giữ nguyên.
+  (21) ca + đột biến cho từng đường duyệt.
+  **Lỗi 1 ghi Phát hiện thay vì sửa: tính ĐẠT.** Lý do:
+  (a) Đường này có từ trước lượt 3 và đang bị ca `[K5] K5-9` khoá (thu_QUYENTHEM2.js:346–351). Hành vi là chủ ý: duong.js:424 ghi "KHO-GON-1 Q4: sửa phiếu xuất CHỜ duyệt".
+  (b) Nó không mở thêm quyền: chủ quán vốn huỷ được phiếu chờ không cần PIN (duong.js:409 `/phieu/:id/huy` CHU_QUAN, duLieu.js huyPhieu nhận 'cho_duyet') và tạo được phiếu xuất tự duyệt. Gắn PIN riêng cho Sửa cũng không bịt được gì.
+  (c) Có hai cách xử lý, cách nào cũng đổi hành vi đã khoá, mà phiếu ghi "ngoài hai điểm này không đổi gì khác". LUAT §8.1/§8.3 cho phép ghi lại kèm đề xuất (đề xuất (1): 409 như DH/PN/PS ở duong.js:431).
+  (d) Câu khẳng định sai "cửa DUY NHẤT" đã sửa ở duong.js:370–371 và trang_thai "Đã làm".
+
+Trả lời từng mục soát:
+1. K3:
+   - bang_chung_do.txt dòng 180–187: UI8c đỏ trên 2c9d3f2 (bài mới, mã cũ: 44 · 1, "trước 1 · sau 1"), xanh trên ba67940. UI7b xanh ngay vì mã đã đúng, được khoá bằng VS-UI-HOP-CHU. Số trên 446a6a5 (14 · 31) và a40b32b (17 · 28) khớp phép cộng 2 ca mới.
+   - Mục [T] sau gom vẫn đo đúng lớp trong: chỉ gỡ lời gọi ở duyetPhieu:304 (BV-PK-DUYET-CHON) → ✗ T1. Đột biến tự dựng X-VAI-OWNER (truyền 'owner' thay vaiTro ở dòng 304) → BẮT ở T1. T2 không đo lớp trong (người tạo vẫn ra TU_DUYET nhờ câu khoá khi gỡ lời gọi), chỉ đo thứ tự TU_DUYET ↔ NGUOI_DUYET_KHAC; hồ sơ không khẳng định ngược lại.
+   - Mình chạy lại 15 đột biến: 10 đổi trong vòng sửa (BV-PK-DUYET-CHON, VS-PK-DUYET-SAU-KHO, VS-PK-TU-DUYET, VS-TRUOC-GUI-KHAC, VS-TRUOC-DH, VS-TRUOC-TU-DUYET, BV-DH-DUYET, VS-UI-HOP-CHU, BV-UI-XEM-DONG, BV-PIN-TRUOC) và 5 ở guiNguoiKhac (VS-PK-CHU-BI-CHAN, VS-PK-VAI-NULL, VS-PK-NULL-MO, VS-PK-DA-XONG, VS-PK-VISAO-409). **15/15 BẮT**, đối chứng xanh (pin 45 · 0, QUYENTHEM2 72 · 0).
+   - Neo: script nháp kiểm cả 68 đột biến, mỗi chuỗi khớp đúng số lần ghi sẵn → 0 hỏng. Mẫu `✗ UI7 ` có dấu cách nên không khớp nhầm UI7b; `UI8 ` không khớp nhầm UI8b/UI8c.
+   - Đột biến SỐNG duy nhất mình dựng là X-PX-DEAD (lỗi 1 ở trên: code chết, không phải lỗ bài thử).
+2. K4: so duyetPhieu 88470a3 với HEAD từng nhánh:
+   - ĐH vượt + không phải chủ quán → CAN_CHU_QUAN đứng đầu ở cả hai bản.
+   - Người tạo: cũ → câu khoá → TU_DUYET; mới → viSaoKhongDoi → TU_DUYET.
+   - Không còn chờ: cũ → câu khoá → 409 / 404; mới → viSaoKhongDoi → 409 / 404.
+   - Gửi người khác → 403 đứng trước phép thiếu kho ở cả hai.
+   - Đua: câu khoá giữ nguyên (dòng 313–315).
+   Kết quả không đổi; chỉ thêm một lần đọc. grep `duyetPhieu|kiemTruocDuyet` toàn kho: chỉ server/kho/duong.js:374 (pinDuyet), :383 (route) và bài thử. Không chỗ nào trong giả lập, kiểm kê, Pha chế hay việc lặp gọi. Neo đột biến của việc khác vào đoạn đổi: chỉ KHO-2b BV-CAN-CHU-QUAN, vẫn khớp 1 lần (dòng 292).
+3. K5: không thấy luồng nào bị chặn oan.
+   - Chủ quán: CHON `? = 'owner'` (F5).
+   - Quản lý được chọn (F3).
+   - Phiếu cũ NULL: CHON `IS NULL` (K4).
+   - ĐH vượt hạn mức cũ và mới: chủ quán qua, quản lý 403 trước PIN (F9e).
+   - ĐH trong hạn mức: qua.
+   - PX đủ kho: qua phép kiemDuKho rồi câu khoá. PX hết kho với người được phép → 409 thiếu, như KHO-GON-2.
+   - Hai người cùng bấm: lớp trong của người thứ hai thấy da_duyet → 409; nếu đọc trước khi người đầu ghi thì câu khoá chặn (F10).
+   - Từ chối, tạo phiếu: không đi qua.
+4. K1: lỗi 1(a) và lỗi 2. Các số khác khớp:
+   - 45 ca (mình chạy).
+   - 68 đột biến (`--liet-ke` đếm 68; 67 − 1 + 2).
+   - Bảng chỗ vá khớp mẫu bắt mình thấy (VS-TRUOC-TU-DUYET → F3, VS-PK-TU-DUYET → F9b).
+   - Chú thích duong.js:368–371 và xacNhanDuyet.js:2–5 đúng với code.
+5. Bảo mật / tiền:
+   - PIN vẫn kiểm ở middleware pinDuyet, đứng TRƯỚC ghiPhieu (duong.js:383). Gom vị từ chỉ đổi phần trong giao dịch, nên PIN không bị kiểm sau khi ghi.
+   - Lời 403/409 giữ như cũ; không thêm trường mới, không lộ PIN. "Phiếu này gửi <tên đăng nhập> duyệt" đã có từ lượt 1–2.
+   - Đường tiền: không đụng.
+6. P1:
+   - client/dist/index.html trỏ `index-CQ9cQQv4.js` (file có trong git).
+   - Trong bundle, `[D,B]=u.useState(!1)` (hoiPin) và `u.useEffect(()=>{d(null),N(null),B(!1),b()},[e])`: B(!1) = setHoiPin(false) nằm trong effect đổi id.
+   - Chưa so băm dist với src (`--day-du`).
+7. Nghiệm thu: như trên.
+8. Đơn giản:
+   - Hai vế chết ở duLieu.js:307 (lỗi 1).
+   - Đọc phiếu hai lần, dòng 291 rồi 306: có thể để kiemTruocDuyet trả kèm loại phiếu. Không bắt buộc.
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy `npm test` / `--day-du` / `node tu_chay/cong.js chay` (theo dặn), nên chưa so băm dist với src.
+- Không chạy đủ 68 đột biến: chạy 15, cộng 2 đột biến tự dựng, và kiểm neo cả 68.
+- Không chạy lại KHO2a/KHO2b/KHO2c/KHOGON1/KHOGON2/QUYENTHEM2 sau gom, ngoài đối chứng QUYENTHEM2 72 · 0 trong lần chạy đột biến; các số khác dựa vào trang_thai.
+- Chưa thử tay trên trình duyệt.
+- Không kiểm được trên Turso thật xem giao dịch có tuần tự không (chỉ suy từ câu khoá).
+
+BÀI HỌC:
+- KHOÁ: gom hai lớp kiểm về một hàm thì phải rà mọi điều kiện và chú thích ĐỨNG SAU lời gọi mà thứ tự cũ làm cho có nghĩa. Dựng đột biến gỡ từng vế cũ: SỐNG (tương đương) nghĩa là vế đó đã chết, phải xoá và sửa chú thích cùng lượt (duLieu.js:307).
+- NGUYÊN TẮC (K1 hồ sơ): vòng sửa đổi tên bundle / số đột biến / số ca thì grep trang_thai tìm MỌI chỗ nêu số cũ (`grep -n "index-\|đột biến:" trang_thai.md`), không chỉ dòng mình đang viết.
+- NGUYÊN TẮC: điều chờ chủ quán quyết thì ghi kèm một dòng vào "## Câu hỏi" (hoặc trỏ từ đó sang), để chat không sót khi gom lượt duyệt.
+(Không có ghi nhớ nào trong memory liên quan; mọi khẳng định lấy từ file và dòng đọc, hoặc lệnh chạy trong lượt này. Hai đột biến tự dựng nằm ở /tmp/claude-0/s/324447820309/scratchpad/them_dot_bien.py, script kiểm neo ở /tmp/claude-0/s/324447820309/scratchpad/kiem_neo.py, ngoài kho.)
+```
+
+## Lượt 3 — Vòng sửa 2 (sau soát độc lập vòng 2, 26.12.2026)
+| Lỗi | Cách xử lý |
+|---|---|
+| 1 · vế chết + chú thích sai trước phép thiếu kho (`server/kho/duLieu.js`, `duyetPhieu`) | điều kiện còn `if (p?.loai === 'PX')`; chú thích ghi người tạo / phiếu đã xử lý đã bị `kiemTruocDuyet` chặn ở trên. Hành vi không đổi (người soát chứng minh bằng đột biến tương đương X-PX-DEAD SỐNG) → không có ca đỏ mới, khoá vẫn là T3 + `VS-PK-DUYET-SAU-KHO`. Chạy lại: pin 45 · 0 · QUYENTHEM2 72 · 0 · KHOGON1 146 · 0 · KHOGON2 97 · 0; đột biến quanh đoạn đổi `BV-PK-DUYET-CHON`, `VS-PK-DUYET-SAU-KHO`, `VS-PK-TU-DUYET`, `BV-DH-DUYET`: **4/4 BẮT**, đối chứng 45 · 0 |
+| 2 · số cũ trong hồ sơ | "Đã làm": thêm `index-CQ9cQQv4.js`; tiêu đề Đột biến: 67 lúc đầu → 68 sau vòng sửa 1 |
+| Nghi ngờ · Câu hỏi | thêm một dòng trỏ vào `## Câu hỏi` (đầu file) cho việc chờ chủ quán quyết (Sửa phiếu xuất đang chờ) |
+| Nghi ngờ · kế hoạch §11 lỗi thời | người gác coi kế hoạch là file được bảo vệ → không sửa; lệch ghi ở đây: (1) "cửa DUY NHẤT" chỉ đúng theo câu ghi, theo KẾT QUẢ còn đường Sửa phiếu xuất đang chờ (Phát hiện); (2) không còn `chanDhVuot` — gom vào `kiemTruocDuyet`; (3) đột biến `VS-PIN-SAU-GHI`, `VS-PIN-CHU-TRUONG` thay bằng `VS-PIN-CHU-MIEN`, `VS-PIN-QL-MIEN`, `BV-PIN-TRUOC` |
+| Nghi ngờ · [T] dùng csdl thay giao dịch | giữ: `duyetPhieu` không rẽ nhánh theo loại đối tượng; [T] đo LỚP kiểm trong thân hàm, không đo tính tuần tự (tính tuần tự do câu khoá — ca F10) |
+| Nghi ngờ · đọc phiếu hai lần | giữ — đơn giản hơn trả kèm dữ liệu từ hàm kiểm; chưa đo thấy chậm |
