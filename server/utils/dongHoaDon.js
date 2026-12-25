@@ -93,7 +93,7 @@ async function dongHoaDonKhach(o, { anNhanVien = false } = {}) {
   const viTri = ds.findIndex((d) => d.loai === 'diem_co');
   const cuoi = ds.map((d) => d.loai.startsWith('diem_')).lastIndexOf(true);
   if (thuHoi > 0 && cuoi >= 0) {
-    ds.splice(viTri >= 0 ? viTri : cuoi + 1, 0, dong('diem_thu_hoi', 'Điểm quán thu lại', dinhDangSo(-thuHoi).replace('−', '-'), { ghi_chu: 'Đã trừ trong điểm của đơn này' }));
+    ds.splice(viTri >= 0 ? viTri : cuoi + 1, 0, dong('diem_thu_hoi', 'Điểm quán thu lại', dinhDangSo(-thuHoi).replace('−', '-'), { ghi_chu: 'Đã trừ sẵn trong số Cộng đơn này' }));
   }
   return ds;
 }
