@@ -27,6 +27,7 @@ import { Plus, X, RefreshCw, Users } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import DoiQua from '../components/DoiQua';   // DOI-DIEM-1: đổi quà ở quầy (khách nhập PIN) + quà chờ nhận
 import TangKhach from '../components/TangKhach';   // TANG-TAY-1: tặng điểm / voucher tay (có lý do)
+import FaceIdKhach from '../components/FaceIdKhach';   // FACEID-1: máy khách đang bật Face ID / vân tay + Gỡ (PIN chủ quán)
 import KhoaKhach from '../components/KhoaKhach';   // KHOA-KH-1: khoá / đình chỉ / mở / xoá tài khoản khách (chỉ chủ quán + PIN)
 
 // Màn rộng (≥ 1024px) vẽ hai cột; hẹp thì danh sách → chi tiết toàn màn.
@@ -503,6 +504,7 @@ export default function Customers() {
             </div>
           ))
       )}
+      {kh.id && kh.phone && <FaceIdKhach key={'fd-' + kh.id} id={kh.id} />}
     </div>
   );
 

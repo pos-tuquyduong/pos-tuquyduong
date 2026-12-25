@@ -1,0 +1,56 @@
+/**
+ * FACEID-1 — đọc / ghi máy khách đã bật Face ID / vân tay (bảng pos_kh_passkey, bước 110). MỘT chỗ cho cửa App (routes/kh/passkey.js) và quầy (duong.js).
+ * - Bật / tắt / gỡ ghi MỘT dòng pos_nhat_ky_pin (sổ PIN + mật khẩu App sẵn có) trong CÙNG giao dịch: passkey_bat | passkey_tat (khách, nguoi 'app_kh') |
+ *   passkey_go (quán, nguoi = tên đăng nhập); ly_do = tên máy.
+ * - Dùng một lần: đăng nhập chỉ nhận thử thách phát SAU thử thách đã dùng gần nhất của khoá (thach_luc) — điều kiện nằm NGAY trong câu ghi, hai yêu cầu
+ *   cùng lúc thì một cái thua.
+ * - Đổi / xoá mật khẩu KHÔNG xoá khoá (như app ngân hàng — kế hoạch chủ quán duyệt 25.12); khoá tài khoản chặn ở cửa đăng nhập; xoá tài khoản xoá hẳn.
+ */
+const { query, queryOne, beginTransaction } = require('../database');
+const { getNow } = require('../utils/helpers');
+const { PASSKEY } = require('./tinh');
+
+async function trongGd(viec) {
+  const tx = await beginTransaction();
+  try {
+    const kq = await viec(tx);
+    if (kq) await tx.commit(); else await tx.rollback();
+    return kq;
+  } catch (err) {
+    try { await tx.rollback(); } catch { /* đã đóng */ }
+    throw err;
+  }
+}
+const ghiSo = (tx, khachId, viec, tenMay, nguoi, now) => tx.run(
+  'INSERT INTO pos_nhat_ky_pin (phone, viec, ly_do, nguoi, luc) SELECT phone, ?, ?, ?, ? FROM pos_customers WHERE id = ?', [viec, tenMay, nguoi, now, khachId]);
+
+/** Danh sách máy của khách (không mã khoá, không khoá công khai). */
+const dsMay = (khachId) => query('SELECT id, ten_may, bat_luc, dung_luc FROM pos_kh_passkey WHERE khach_id = ? ORDER BY id', [khachId]);
+const dsKhoa = (khachId) => query('SELECT ma_khoa, truyen FROM pos_kh_passkey WHERE khach_id = ? ORDER BY id', [khachId]);
+const theoMa = (maKhoa) => queryOne('SELECT * FROM pos_kh_passkey WHERE ma_khoa = ?', [maKhoa]);
+
+/** Thêm máy → { id, ten_may, bat_luc, dung_luc } | null (đủ MAY_TOI_DA máy hoặc mã khoá đã có — điều kiện trong câu ghi). */
+const themMay = (khachId, { maKhoa, khoaCongKhai, dem, truyen, tenMay }) => trongGd(async (tx) => {
+  const now = getNow();
+  const r = await tx.run(`INSERT INTO pos_kh_passkey (khach_id, ma_khoa, khoa_cong_khai, dem, truyen, ten_may, bat_luc)
+    SELECT ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM pos_kh_passkey WHERE khach_id = ?) < ?
+      AND NOT EXISTS (SELECT 1 FROM pos_kh_passkey WHERE ma_khoa = ?)`,
+  [khachId, maKhoa, khoaCongKhai, dem, truyen, tenMay, now, khachId, PASSKEY.MAY_TOI_DA, maKhoa]);
+  if (r.changes !== 1) return null;
+  await ghiSo(tx, khachId, 'passkey_bat', tenMay, 'app_kh', now);
+  return tx.queryOne('SELECT id, ten_may, bat_luc, dung_luc FROM pos_kh_passkey WHERE ma_khoa = ?', [maKhoa]);
+});
+
+/** Ghi lần đăng nhập đúng: thử thách phải mới hơn lần dùng trước → true | false (đã dùng). */
+const ghiDung = (id, { dem, thachLuc }) => trongGd(async (tx) => (await tx.run(
+  'UPDATE pos_kh_passkey SET dem = ?, thach_luc = ?, dung_luc = ? WHERE id = ? AND thach_luc < ?', [dem, thachLuc, getNow(), id, thachLuc])).changes === 1);
+
+/** Xoá một máy của ĐÚNG khách → { ma_khoa } | null (không có / của khách khác). viec: passkey_tat (khách) | passkey_go (quán). */
+const xoaMay = (khachId, id, { viec, nguoi }) => trongGd(async (tx) => {
+  const m = await tx.queryOne('SELECT ma_khoa, ten_may FROM pos_kh_passkey WHERE id = ? AND khach_id = ?', [id, khachId]);
+  if (!m || (await tx.run('DELETE FROM pos_kh_passkey WHERE id = ? AND khach_id = ?', [id, khachId])).changes !== 1) return null;
+  await ghiSo(tx, khachId, viec, m.ten_may, nguoi, getNow());
+  return { ma_khoa: m.ma_khoa };
+});
+
+module.exports = { dsMay, dsKhoa, theoMa, themMay, ghiDung, xoaMay };

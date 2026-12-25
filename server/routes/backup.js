@@ -209,6 +209,7 @@ const BACKUP_TABLES = [
   // THONG-BAO-1 (bước 047): máy nhận thông báo — KHÔNG xuất token / endpoint / khoá máy (App tự đăng ký lại); tin đã gửi = khoá chống trùng + nhật ký
   { name: 'tb_thiet_bi', label: 'App - Máy nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] },
   { name: 'tb_da_gui', label: 'App - Tin đã gửi', key: 'id' },
+  { name: 'pos_kh_passkey', label: 'App - Face ID, vân tay', key: 'id', boCot: ['ma_khoa', 'khoa_cong_khai'] },   // FACEID-1 (bước 110): không xuất khoá — khách tự bật lại
   // THONG-BAO-KM-1 (bước 083, chủ quán 10.12 câu 10): tin ưu đãi — xuất để xem; khôi phục BỎ QUA trang (BANG_TIN_KM, lapKeHoachBoKhoa) chứ không chặn cả tệp
   { name: 'tb_km_loai', label: 'App - Loại tin ưu đãi', key: 'ma' },
   { name: 'tb_km_tin', label: 'App - Tin ưu đãi', key: 'id' },
@@ -267,6 +268,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_xoa_tai_khoan',   // XOA-TK-1: file cũ ghi đè nhật ký xoá = SĐT khách đã xoá không bao giờ được ẩn danh lại
   'pos_khoa_khach',   // KHOA-KH-1: nhật ký khoá chỉ-thêm — file cũ không được mở khoá ngầm khách đang khoá ở máy đang bán
   'tb_thiet_bi', 'tb_da_gui',   // THONG-BAO-1: tệp không mang token máy (khôi phục = máy vô dụng); khôi phục tin đã gửi làm lệch khoá chống trùng
+  'pos_kh_passkey',   // FACEID-1: tệp không mang khoá; file cũ không được làm sống lại máy đã gỡ
   'nv_tb_may', 'nv_tb_da_gui',   // THONG-BAO-POS-1: cùng lý do — máy nhân viên (tệp không mang khoá máy), tin đã báo (khoá chống trùng)
   'pos_goi_nap',   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
   'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card',   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
@@ -283,7 +285,7 @@ function themTrangMeta(wb, bang) {
 
 // KHOIPHUC-1 (chủ quán Q3): chế độ sổ tiền chép MỌI trang tiền, TRỪ trang gắn với máy cũ — bỏ trang (không chặn cả tệp), máy mới giữ của mình:
 // PIN chủ quán (tệp không mang PIN mới), máy nhận thông báo khách / nhân viên (tệp không mang khoá máy), ghép màn khách, trạm in + lệnh in (luật 5).
-const LUON_BO_SO_TIEN = ['pos_pin_chu_quan', 'tb_thiet_bi', 'nv_tb_may', 'pos_man_khach_quay', 'pos_man_khach_may', 'pos_tram_in', 'pos_lenh_in'];
+const LUON_BO_SO_TIEN = ['pos_pin_chu_quan', 'pos_kh_passkey', 'tb_thiet_bi', 'nv_tb_may', 'pos_man_khach_quay', 'pos_man_khach_may', 'pos_tram_in', 'pos_lenh_in'];
 const BANG_TIEN_CHEP = BANG_KHONG_KHOI_PHUC.filter((b) => !LUON_BO_SO_TIEN.includes(b));
 // KHOIPHUC-1b (chủ quán Q3 a): sau khôi phục sổ tiền, mã khách mới bắt đầu cách mã lớn nhất của tệp chừng này — khách tạo trên máy cũ SAU giờ sao
 // lưu (không có trong tệp) mang mã nằm trong khoảng đó, token App còn trên điện thoại họ không trỏ sang một khách mới của máy này.

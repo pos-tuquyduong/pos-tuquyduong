@@ -1,6 +1,6 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 70
+PHIEN_BAN: 71
 NGAY: 2026-12-25
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
@@ -27,6 +27,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /dang-nhap/xin-ma` | không | `{ sdt }` | `lay_ma_tai_quay` (true = khách hỏi mã ở quầy) |
 | `POST /dang-nhap/xac-minh` | không | `{ sdt, ma, ten?, xung_ho?, dia_chi?, ma_gioi_thieu?, dong_y_chinh_sach? }` (mã 6 số; `ma_gioi_thieu` v36 — xem "Ghi chú v36"; `dong_y_chinh_sach` v39 — xem "Ghi chú v39"; khách MỚI thiếu `ten` hoặc `xung_ho` → `CAN_TEN`; khách MỚI chưa đồng ý đủ bản bắt buộc → 403 `CHUA_DONG_Y` — v50; khách cũ: `ten`, `xung_ho`, `dia_chi` bị bỏ qua) — xem "Đăng ký 3 bước" | `token`, `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh }` (`email`, `gioi_tinh` v30) |
 | `POST /dang-nhap/mat-khau` | không | `{ sdt, mat_khau }` — xem "Ghi chú v22" | `token`, `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh }` (như xác minh) |
+| `POST /dang-nhap/passkey/bat-dau` | không | — (dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`) | `tuy_chon` — xem "Ghi chú v71" |
+| `POST /dang-nhap/passkey/xong` | không | `{ tra_loi }` — xem "Ghi chú v71" | `token`, `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh }` (như mật khẩu), `passkey_id` |
 | `GET /hang` | không | — | `data[] { id, ten, phan_tram, phan_tram_nhom_dac_biet, chi_cap, goi[] { so_thang, gia }, thu_bac, gia_the, thu_tu, quyen_loi[], anh }` — hạng đang bật, xếp theo `thu_bac` (v10 — xem "Ghi chú v10"; `quyen_loi` v13; `anh` v43 — xem "Ghi chú v43") |
 | `GET /quan` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `ten, dia_chi, dien_thoai, zalo, email, ban_do, ten_ho_kd, so_dkhkd, ngay_cap_dkhkd, noi_cap_dkhkd, ma_so_thue, nguoi_dai_dien, ma_bill { do_dai, nhom[] }` — thông tin quán (chuỗi hoặc `null`); xem "Ghi chú v43"; `ban_do` + tích hiện web v45 — xem "Ghi chú v45"; 6 ô pháp lý v47 — xem "Ghi chú v47"; `ma_bill` v60 — xem "Ghi chú v61" |
 | `GET /gio-vang` | không | — | `dang_chay, bat_dau, ket_thuc, phan_tram, mon[], gia_mon[] { ma, pt, gia }` (mã món = `ma` của `/menu`) — xem "Giờ vàng"; `gia_mon` + `phan_tram` = % cao nhất (v62): xem "Ghi chú v62". **Không có suất** (POS không đếm suất) |
@@ -68,6 +70,10 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /danh-gia/da-danh-gia` | có | — | — (thẻ đánh giá biến mất, không mời lại) |
 | `GET /the-vi` | có | — (công tắc Cài đặt mặc định TẮT; ≤ 10 lần / khách / giờ → 429 `QUA_NHIEU_LAN`) | **tệp** `.pkpass` (KHÔNG phải JSON) — xem "Ghi chú v41" |
 | `PUT /mat-khau` | có | `{ mat_khau_moi, mat_khau_cu? }` — xem "Ghi chú v22" | `token` (token MỚI — App thay ngay; mọi token cũ của khách hết hạn) |
+| `POST /passkey/dang-ky/bat-dau` | có | — | `tuy_chon` — xem "Ghi chú v71" |
+| `POST /passkey/dang-ky/xong` | có | `{ tra_loi }` | `passkey { id, ten_may, bat_luc, dung_luc }` |
+| `GET /passkey` | có | — | `data[] { id, ten_may, bat_luc, dung_luc }` — máy của chính khách đang bật Face ID / vân tay |
+| `DELETE /passkey/:id` | có | — (`id` = `data[].id`) | — |
 | `GET /toi/truoc-khi-xoa` | có | — | `so_du_vi, qua_chao_mung, diem, voucher_chua_dung, the { hang_ten, het_han } \| null, goi_tra_truoc_con[] { ten, con_lai }, don_dang_lam, chan, qua_hien_vat_cho_nhan` — xem "Ghi chú v40"; `qua_hien_vat_cho_nhan` v46 — xem "Ghi chú v46" |
 | `POST /toi/xoa-tai-khoan` | có | `{ xac_nhan: "XOA", mat_khau?, ma? }` — xem "Ghi chú v40" | `da_xoa` (true) — mọi token cũ của khách hết hạn |
 
@@ -79,6 +85,19 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /ma-san-sale` | không | — | `data[] { ma, mo_ta, het_han, con_luot }` — mã giảm giá CHUNG quán bật "Hiện trên App", đang dùng được (v50 — xem "Ghi chú v53") |
 | `POST /thong-bao/:id/cham` | không | `{ nen_tang: "ios" \| "android" \| "web", tu?: "day" \| "hop" }` — đếm một lượt mở, KHÔNG danh tính (v49) | — |
 
+
+### Ghi chú v71 — đăng nhập bằng Face ID / vân tay (passkey, chuẩn WebAuthn) (FACEID-1; chủ quán duyệt 25.12)
+- **Bật (khách đang đăng nhập):** `POST /passkey/dang-ky/bat-dau` → `tuy_chon` (dạng JSON của `PublicKeyCredentialCreationOptions`, trường nhị phân là base64url) → App đưa cho máy
+  → gửi nguyên câu trả lời của máy (dạng JSON `RegistrationResponseJSON`) ở `tra_loi` cho `/passkey/dang-ky/xong` → `passkey.id` (số — App nhớ trên máy để biết máy này đang bật).
+- **Đăng nhập:** `POST /dang-nhap/passkey/bat-dau` → `tuy_chon` (không kê khoá nào: máy tự tìm, khách không gõ SĐT) → `tra_loi` (`AuthenticationResponseJSON`) →
+  `/dang-nhap/passkey/xong` → token như đăng nhập mật khẩu. KHÔNG tính là "vừa xác minh mã": đổi mật khẩu / PIN vẫn cần cái cũ.
+- Thử thách sống 5 phút, dùng MỘT lần, không dùng lẫn giữa bật và đăng nhập, giữa hai khách → `PASSKEY_HET_HAN` (App xin lại `bat-dau`).
+- Chỉ nhận từ `https://tuquyduong.com` (web, App Android; App iPhone gọi hộp của Apple cũng ra địa chỉ này). Máy phải tự xác nhận khuôn mặt / vân tay / mã máy.
+- `PASSKEY_KHONG_CON` (đăng nhập): khoá này đã tắt / quán đã gỡ / tài khoản đã xoá → App quên dấu "máy này đang bật", mời dùng mật khẩu.
+- Tối đa 10 máy / khách → `PASSKEY_QUA_SO`. Trần: xin bật ≤ 20 lần / khách / 15 phút; gửi kết quả đăng nhập ≤ 60 lần / IP / 15 phút → `QUA_NHIEU_LAN`.
+- Đổi / quên / quán xoá mật khẩu → Face ID GIỮ nguyên. Tài khoản bị khoá → `TK_BI_KHOA` như mọi cửa đăng nhập; mở khoá thì dùng lại. Xoá tài khoản → xoá hết.
+- Một khoá có thể đồng bộ sang máy khác cùng tài khoản Apple / Google: POS thấy là một máy; tắt là tắt ở mọi máy dùng khoá đó.
+- Chỉ THÊM — App cũ không gọi các cửa này thì không thấy gì đổi.
 
 ### Ghi chú v70 — thêm thông tin cho App KH (KH-THEM-TT-1; số ghép lúc gộp — SUA-TIEN-1 v67, KHOA-KH-1 v68, CT-1b v69; chủ quán duyệt kế hoạch 24.12 — CHỈ THÊM trường, App cũ chạy nguyên)
 - **`GET /menu` → `uu_dai_dot`** (món: `data[].uu_dai_dot`; từng cỡ: **`co[].uu_dai_dot`**): giá ĐỢT đang chạy ở kênh App (+ hạng theo luật B), dạng như `uu_dai`
@@ -1024,6 +1043,7 @@ Mật khẩu (v22): `MAT_KHAU_SAI` 400 · `MAT_KHAU_YEU` 400 · `MAT_KHAU_TRUNG_
 Xoá tài khoản (v40): `XAC_NHAN_SAI` 400 · `CON_DON_DANG_LAM` 409 · `TK_GIA_DINH` 409 (cùng `MAT_KHAU_SAI`, `MA_SAI`, `MA_HET_HAN`, `QUA_NHIEU_LAN`, `KHONG_TIM_THAY`).
 Tài khoản bị quán khoá (v68): `TK_BI_KHOA` 403 kèm `khoa_den` — mọi cửa có token, hai cửa đăng nhập khi đúng ("Ghi chú v68").
 Nhập mã bill (v61): `MA_SAI_DANG` 400 · `DON_DA_TICH_DIEM` 409 (cùng mã của `/nhan-diem`: `MA_KHONG_TON_TAI`, `MA_DA_DUNG`, `MA_HET_HAN`, `MA_DA_NHAN_DIEM`, `QUA_NHIEU_LAN` kèm `thu_lai_sau_giay`).
+Face ID / vân tay (v71): `PASSKEY_HET_HAN` 400 · `PASSKEY_SAI` 400 · `PASSKEY_KHONG_CON` 400 · `PASSKEY_KHONG_CO` 404 (tắt máy không có) · `PASSKEY_QUA_SO` 409.
 Đặt đơn (v5): `NGOAI_GIO` 400 · `QUA_GIO_NHAN_DON` 400 · `HET_HANG` 400 · `MON_KHONG_BAN` 400 · `KHOA_GUI_SAI` 400 ·
 `KHOA_GUI_DA_DUNG` 409 · `DANG_XU_LY` 503 · `GIA_DA_DOI` 409 · `VI_KHONG_DU` 400 · `CACH_KHONG_KHOP` 400 · `CHUA_CO_PIN` 400 · `PIN_SAI` 400 ·
 `PIN_DANG_KHOA` 423 · `DA_TRA_GOI_QUAN` 400 · `DON_KHONG_HOP_LE` 400 · `PAYOS_CHUA_CAU_HINH` 503 · `PAYOS_LOI` 502 · `QUA_NHIEU_LAN` 429 · `KHO_BAN` 409.
@@ -1073,11 +1093,17 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 70,
+  "phien_ban": 71,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
     { "pt": "POST", "duong": "/dang-nhap/xac-minh", "token": false, "tra": ["token", "khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.email", "khach.gioi_tinh"] },
+    { "pt": "POST", "duong": "/dang-nhap/passkey/bat-dau", "token": false, "tra": ["tuy_chon"] },
+    { "pt": "POST", "duong": "/dang-nhap/passkey/xong", "token": false, "tra": ["token", "khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.email", "khach.gioi_tinh", "passkey_id"] },
+    { "pt": "POST", "duong": "/passkey/dang-ky/bat-dau", "token": true, "tra": ["tuy_chon"] },
+    { "pt": "POST", "duong": "/passkey/dang-ky/xong", "token": true, "tra": ["passkey.id", "passkey.ten_may", "passkey.bat_luc", "passkey.dung_luc"] },
+    { "pt": "GET", "duong": "/passkey", "token": true, "tra": ["data[].id", "data[].ten_may", "data[].bat_luc", "data[].dung_luc"] },
+    { "pt": "DELETE", "duong": "/passkey/:id", "token": true, "tra": [] },
     { "pt": "GET", "duong": "/hang", "token": false, "tra": ["data[].id", "data[].ten", "data[].phan_tram", "data[].phan_tram_nhom_dac_biet", "data[].chi_cap", "data[].goi[].so_thang", "data[].goi[].gia", "data[].thu_bac", "data[].gia_the", "data[].thu_tu", "data[].quyen_loi", "data[].anh"] },
     { "pt": "GET", "duong": "/quan", "token": false, "tra": ["ten", "dia_chi", "dien_thoai", "zalo", "email", "ban_do", "ten_ho_kd", "so_dkhkd", "ngay_cap_dkhkd", "noi_cap_dkhkd", "ma_so_thue", "nguoi_dai_dien", "ma_bill.do_dai", "ma_bill.nhom"] },
     { "pt": "GET", "duong": "/gio-vang", "token": false, "tra": ["dang_chay", "bat_dau", "ket_thuc", "phan_tram", "mon", "gia_mon"] },
@@ -1152,7 +1178,8 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     "GIFT_KHONG_GOP", "GIFT_KHONG_BAN", "GIFT_TRA_TIEN_THAT", "GIFT_KM_HET_LUOT", "GIFT_KHONG_CO", "GIFT_DA_NHAP", "GIFT_DA_HUY", "GIFT_HET_HAN",
     "XAC_NHAN_SAI", "CON_DON_DANG_LAM", "TK_GIA_DINH", "THE_VI_CHUA_CAI",
     "QUA_SO_DIA_CHI", "DIA_CHI_KHONG_CO", "DIA_CHI_CAN_CHU", "TEN_DIA_CHI_SAI", "MA_VI_TRI_SAI", "GHI_CHU_QUA_DAI", "CHUA_DONG_Y",
-    "MA_SAI_DANG", "DON_DA_TICH_DIEM", "TK_BI_KHOA"]
+    "MA_SAI_DANG", "DON_DA_TICH_DIEM", "TK_BI_KHOA",
+    "PASSKEY_HET_HAN", "PASSKEY_SAI", "PASSKEY_KHONG_CON", "PASSKEY_KHONG_CO", "PASSKEY_QUA_SO"]
 }
 ```
 <!-- HET HOP_DONG_MAY_DOC -->
@@ -1350,3 +1377,5 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   `gia_goc` — `giam` của đơn đã gồm phần này (v67, không đổi); chương trình tắt điểm → không các dòng điểm, thêm dòng `ct_khong_diem` (trai "ĐƠN CHƯƠNG
   TRÌNH — KHÔNG TÍCH ĐIỂM", phai rỗng, `dam: true`). Đơn thường không có dòng nào mới.
 - v70 · 25.12.2026 · KH-THEM-TT-1 (số ghép lúc gộp — SUA-TIEN-1 v67, KHOA-KH-1 v68, CT-1b v69) (chủ quán duyệt kế hoạch 24.12): `GET /menu` thêm `data[].uu_dai_dot` + `co[].uu_dai_dot` (giá đợt + hạng, không bao giờ Giờ vàng); `GET /voucher` ghi `data[].nguon` vào khối máy đọc (trường có từ v15); `GET /don` + `GET /don/:ma` → `giao.nguoi_nhan`, `giao.sdt_nhan_che` (SĐT che sẵn ở máy chủ); `GET /don/:ma` thêm `da_tra_sau_hoan`; `hoa_don[]` thêm dòng `diem_thu_hoi` và khoá `nhan_uu_dai` ở dòng `mon` có giảm. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v67".
+- v71 · 25.12.2026 · FACEID-1 (chủ quán duyệt 25.12 17:20; số TẠM — chat đánh lại lúc gộp): đăng nhập bằng Face ID / vân tay — 6 cửa MỚI (`POST /dang-nhap/passkey/bat-dau`, `/xong`,
+  `POST /passkey/dang-ky/bat-dau`, `/xong`, `GET /passkey`, `DELETE /passkey/:id`), 5 mã lỗi MỚI `PASSKEY_*`. Không đổi cửa / trường / mã lỗi cũ — App cũ chạy nguyên. Xem "Ghi chú v71".
