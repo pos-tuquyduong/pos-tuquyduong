@@ -565,3 +565,12 @@ Nghiệm thu (đếm từng mục — phiếu `## Nghiệm thu`, bảng tình hu
 ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: 5276f02c
+
+
+## Chat ghép main 92d60eb2f + HEAD ĐÃ KIỂM: 1d3a618ba (25.12.2026) — chủ quán chốt ảnh "H: được" (25.12 08:07)
+Ghép main 92d60eb2f (MANKHACH-3, KHO-IN-2, SUA-TIEN-1, BAN-SAO-1). Xung đột: `client/dist` (dựng lại) + hợp đồng `/api/kh`: SUA-TIEN-1 đã lấy v67 → KHOA-KH-1 đánh lại
+**v68** (PHIEN_BAN, khối máy đọc, Ghi chú v68, nhật ký, các chỗ nhắc TK_BI_KHOA / VOUCHER_TK_KHOA); 5 bài cũ khoá số phiên bản 67 → 68 (LUAT §6.7) — chat CHẠY bản mới
+trên code gốc main: mỗi bài đỏ đúng một ca số phiên bản (bằng chứng ở bang_chung_do.txt). Bước nâng cấp 104 không trùng main (main tới 103).
+Sau ghép: KHOAKH1 99/0 · HOPDONG_KH 225/0 · KHOPTIEN1 106/0 · KHOPTIEN2 109/0 · SUATIEN1 58/0 · LOINHO1 46 · DIEMHESO2 43 · DIEMHESO3 93 · GIOVANG1 67 · TANGTAY1 57.
+`npm test` trên 1d3a618ba: PASS 250 · FAIL 1 (thu_NDAPI1 — môi trường máy chat) · CẢNH BÁO 2.
+HEAD ĐÃ KIỂM: 1d3a618ba
