@@ -144,6 +144,10 @@ DOT_BIEN = [
   ('VS-QT-LAM-CUA', [('server/viec/duong.js', "if (await duLieu.cachLamLoai(csdl, req.user.role, (await duLieu.docCaiDat(csdl))[loai], loai) !== tuLam) {",
                       "if (false) {", 1)], r'✗ Q11c ', B),
   # soát 25.12 vòng 2: nút "Xin cấp thêm" gọi thẳng xinThem() — đi vòng qua hộp chọn người, mọi yêu cầu về chủ quán → Q13
+  # soát 25.12 vòng 3: cổng nhận "có quyền thêm BẤT KỲ" thay "đúng mã Cấp mã App" — qlK có mọi quyền khác → Q1 (cửa cấp mã) / Q10b (người duyệt)
+  ('VS-QT-BAT-KY-CAP', [(CQ, CHAN, "if (soCu && !(user.role === 'owner' || (user.role === 'manager' && (user.quyen_them || []).length > 0))) {", 1)], r'✗ Q1 ', B),
+  ('VS-QT-BAT-KY-DUYET', [(VD, "return !ma || duocLamDong(dong, ma);", "return !ma || dong?.role === 'owner' || (dong?.role === 'manager' && !!dong.quyen_them);", 1)],
+   r'✗ Q10b ', B),
   ('BV-NUT-BO-HOP', [('client/src/components/MaDangNhapApp.jsx', "onClick={() => setChonNguoi(true)}>Xin cấp thêm", "onClick={() => xinThem()}>Xin cấp thêm", 1)], r'✗ Q13 ', B),
 ]
 

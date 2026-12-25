@@ -102,10 +102,14 @@ async function main() {
   for (const t of ['nv', 'nvB', 'nvC', 'nvD', 'nvE', 'nvF', 'nvG', 'nvH', 'nvI', 'nvJ', 'nvK', 'nvL', 'nvM', 'nvN', 'nvP', 'nvQ1', 'nvQ2', 'nvQ3', 'nvQ4', 'nvQ5']) {
     await nguoi(t, 'staff');
   }
-  // chủ quán 25.12: quyền đích danh "Cấp mã App" (★ Quyền thêm) — quản lý cấp số cũ / duyệt cấp thêm khi được trao; qlK là quản lý CHƯA được trao
+  // chủ quán 25.12: quyền đích danh "Cấp mã App" (★ Quyền thêm) — quản lý cấp số cũ / duyệt cấp thêm khi được trao. Người "CHƯA được trao" (qlK, và qlA / qlB lúc bị thu)
+  // giữ MỌI quyền thêm KHÁC (khuôn thu_QUYENTHEM1 "đúng một phép"): cổng nhận "có quyền thêm bất kỳ" thay "đúng mã này" thì Q1 / Q10b đỏ (soát 25.12 vòng 3)
   const QT = 'qt_cap_ma_app';
-  const traoQ = (ten, co) => db.run('UPDATE pos_users SET quyen_them = ? WHERE username = ?', [co ? QT : '', ten]);
+  let quyenKhac = '';
+  try { quyenKhac = require(R('utils/quyenThem.js')).QUYEN_THEM.map((q) => q.ma).filter((m) => m !== QT).join(','); } catch { /* bản cũ không có danh sách — rỗng */ }
+  const traoQ = (ten, co) => db.run('UPDATE pos_users SET quyen_them = ? WHERE username = ?', [co ? QT : quyenKhac, ten]);
   for (const t of ['ql', 'ql2', 'ql3', 'ql4', 'qlA', 'qlB']) await traoQ(t, true);
+  await traoQ('qlK', false);
   await db.run('INSERT INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, ?, ?)', [bcrypt.hashSync(PIN_CHU, 4), 'chu', now]);
   await db.run(`INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES ('manager', 'manage_settings', 1, ?) ON CONFLICT DO NOTHING`, [now]);
   await db.run("UPDATE pos_permissions SET allowed = 1 WHERE role = 'manager' AND permission = 'manage_settings'");
@@ -405,7 +409,7 @@ async function main() {
     const s = sdtMoi(); await coVi(s);
     const r = await cap('qlK', s, { pin_duyet: PIN_QL });
     const d = await dongCuoi(s);
-    k('Q1 (Đ2) quản lý CHƯA được trao + số có ví + PIN duyệt đúng → 403 SO_DA_CO_TAI_KHOAN, không mã, dòng chặn cap_boi qlK',
+    k('Q1 (Đ2) quản lý CHƯA được trao (có mọi quyền thêm KHÁC) + số có ví + PIN duyệt đúng → 403 SO_DA_CO_TAI_KHOAN, không mã, dòng chặn cap_boi qlK',
       la(r, 403, 'SO_DA_CO_TAI_KHOAN') && !r.j.ma && d?.nguon === 'quay_chan' && d?.cap_boi === 'qlK', `${tt(r)} · ${d?.nguon} ${d?.cap_boi}`);
   });
   await chay('Q2', async () => {
@@ -526,7 +530,8 @@ async function main() {
     // khoá CẢ đường nút → hộp → gửi (soát 25.12 vòng 2: nút gọi thẳng xinThem() đi vòng qua hộp vẫn xanh): nút "Xin cấp thêm" chỉ MỞ hộp; hộp là nơi duy nhất gọi
     // xinThem; xinThem là nơi duy nhất gọi guiXin và gửi đúng người hộp đưa
     const md = fs.readFileSync(path.join(GOC, 'client', 'src', 'components', 'MaDangNhapApp.jsx'), 'utf8');
-    const nut = /onClick=\{\(\) => setChonNguoi\(true\)\}>Xin cấp thêm</.test(md);
+    // (đổi thân xinThem — vd gán đè tham số — phép đọc nguồn không thấy; lớp khoá thứ hai là chup.js: Hùng chỉ thấy thẻ khi được chọn)
+    const nut = /onClick=\{\(\)\s*=>\s*setChonNguoi\(true\)\}\s*>\s*Xin cấp thêm\s*</.test(md);
     const hop = /\{chonNguoi && <HopGuiDuyet\b[^>]*\bloai="vuot_cap_ma"[^>]*\bgui=\{xinThem\}/.test(md);
     const motXin = (md.match(/\bxinThem\b/g) || []).length === 2 && (md.match(/\bguiXin\(/g) || []).length === 1;
     const gui = /const xinThem = async \((\w+)\) =>[\s\S]{0,200}?guiXin\('vuot_cap_ma',\s*\{\s*sdt,\s*nguoi_duyet:\s*\1\s*\}\)/.test(md);
