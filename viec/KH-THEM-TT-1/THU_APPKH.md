@@ -13,7 +13,7 @@ Số `v67` là số tạm — khi gộp chat có thể đánh lại số (cùng 
 4. **`GET /don/:ma` → `da_tra_sau_hoan`**: số khách đã trả còn lại sau MỌI khoản hoàn có duyệt — tiền mặt, chuyển khoản VÀ vào tài khoản
    (khác `hoan_ngoai[]` chỉ liệt kê tiền mặt / chuyển khoản; phần vào tài khoản nằm trong `hoan_vao_tai_khoan`); không âm;
    chưa có khoản hoàn → bằng `da_tra`. Đơn ĐÃ HUỶ: đọc `hoan_vao_tai_khoan` + `hoan_ngoai[]` như cũ (số này không trừ tiền hoàn lúc huỷ).
-5. **`hoa_don[]` dòng mới `loai: "diem_thu_hoi"`** — "Điểm quán thu lại · -N", ghi chú "Đã trừ trong điểm của đơn này", đứng ngay trước
+5. **`hoa_don[]` dòng mới `loai: "diem_thu_hoi"`** — "Điểm quán thu lại · -N", ghi chú "Đã trừ sẵn trong số Cộng đơn này" (chủ quán chốt 25.12 theo đề xuất App KH), đứng ngay trước
    "Điểm hiện có". Chỉ GIẢI THÍCH — số "Cộng đơn này" đã là số sau khi trừ, App đừng trừ thêm. App cũ vẽ như một dòng chữ thường —
    nghĩa là ngay khi POS lên bản này, bill trong App ĐANG chạy sẽ hiện thêm dòng đó (đơn có thu lại điểm): nhờ App KH chụp màn bill 390 px của một đơn
    như vậy để chủ quán chốt.
