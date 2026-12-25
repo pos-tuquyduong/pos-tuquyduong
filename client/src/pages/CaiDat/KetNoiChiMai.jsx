@@ -80,7 +80,7 @@ export default function KetNoiChiMai({ the, capNhat }) {
       <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: 13 }}>
         {the.loai_du_lieu.map((d) => <li key={d.cua}>{d.ten}</li>)}
       </ul>
-      <div style={{ fontSize: 12, color: 'var(--phu)', marginTop: 4 }}>Không có số điện thoại, tên khách, từng đơn hay giá vốn.</div>
+      <div style={{ fontSize: 12, color: 'var(--phu)', marginTop: 4 }}>Không có số điện thoại, tên khách, từng đơn hay giá vốn bán (chỉ phiếu nhận hàng có giá nhập).</div>
 
       <HoiPin mo={!!hoiPin} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => baoLoiTu(hoiPin.ten, e)} dong={() => setHoiPin(null)} />
     </div>
