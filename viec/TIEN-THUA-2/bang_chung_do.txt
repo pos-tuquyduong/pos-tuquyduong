@@ -113,3 +113,27 @@ SỐ CA cong_cu/thu_DIEMHESO2.js: 43
 SỐ CA cong_cu/thu_DIEMHESO3.js: 93
 SỐ CA cong_cu/thu_GIOVANG1.js: 67
 SỐ CA cong_cu/thu_LOINHO1.js: 46
+
+══════════ VÒNG Ô TIỀN MẶT BÁO CÁO (chủ quán "BC: A+B" 25.12 20:54) — /lam-viec TIEN-THUA-2 tiep, 25.12.2026 ══════════
+Bài: cong_cu/thu_TIENTHUA2.js thêm 8 ca: BC1–BC5 (máy chủ /reports/daily + /sales thật trên kho tạm) · UI1–UI3 (Reports.jsx › TheCachTra vẽ thật, esbuild).
+Bài commit bf69237c (TRƯỚC mọi dòng vá của vòng này).
+(1) Chạy trên HEAD 666a50ad (code chưa vá vòng này): 69 đạt · 7 hỏng — thoát 1. Đỏ ĐÚNG 7 ca mới:
+  ✗ BC1 … ô Tiền mặt (cash_revenue) = két Đối soát cùng ngày (tien_mat.ban) — so BẰNG  — [527002,782000]
+  ✗ BC2 tien_thoi_revenue 254.998; doanh thu 526.503 … — (tien_thoi_revenue vắng)
+  ✗ BC3 /sales cùng ngày … — "cash":527002 (thiếu tiền khách để lại)
+  ✗ BC4 ngày 28/12 … chỉ đơn hoàn g5 → Tiền mặt 100.000 … — "cash_revenue":60000
+  ✗ BC5 (K5) ngày chỉ đơn thường … để lại 0 — "cash_revenue":103000 nhưng tien_thoi_revenue vắng (số tiền mặt ĐÚNG y cũ — đỏ vì thiếu cột mới)
+  ✗ UI1 (số demo) … "gồm [527000] bán hàng" … — Tiền mặt[782000]Chuyển khoản[0]Trừ tài khoản[0]Tiền mặt + Chuyển khoả…
+  ✗ UI3 ngày có cả làm tròn … — Tiền mặt[143499]gồm làm tròn +[499]…
+  UI2 xanh = ca K5 "màn y cũ khi không có tiền để lại" (khoá bằng đột biến VS-BC-LUON-TACH).
+(2) Cây GỐC = main 446a6a5c6 (git archive, bài ở HEAD): 12 đạt · 64 hỏng — thoát 1. 12 ca xanh = 11 ca K5 cũ + UI2 (K5). 7 ca mới đỏ như (1).
+(3) Code VÁ (HEAD a82d1c6a): 76 đạt · 0 hỏng — thoát 0.
+SỐ CA cong_cu/thu_TIENTHUA2.js: 76
+
+Sáu bài khoá số phiên bản hợp đồng (ghim v71 — chat ghép main 446a6a5c6, luật 6.7/6.8) — chạy bản HEAD trên cây gốc 446a6a5c6 (PHIEN_BAN 70), 25.12:
+  thu_CT1b 131 đạt · 1 hỏng (✗ J2 PHIEN_BAN 71) · thu_DIEMHESO2 42·1 (✗ A4) · thu_DIEMHESO3 92·1 (✗ A2) · thu_GIOVANG1 66·1 (✗ C24) · thu_LOINHO1 45·1 (✗ B11)
+  · thu_TANGTAY1 56·1 (✗ N5d) — đỏ ĐÚNG ca số phiên bản; trên HEAD xanh (132 · 43 · 93 · 67 · 46 · 57 — số SỐ CA đã ghi ở trên không đổi).
+
+ĐỘT BIẾN vòng này (python3 viec/TIEN-THUA-2/dot_bien.py <tên…>, đối chứng XANH 76 · 0): 7/7 BẮT
+  BV-BC-CASH → BC1 · VS-BC-DOANH-THU → BC2 · BV-BC-COT → BC2 · BV-BC-DONG-TACH → UI1 · VS-BC-BAN-HANG → UI1 · VS-BC-LUON-TACH → UI2 · VS-BC-CONG-THUC-CU → UI1
+ĐỘT BIẾN TOÀN BỘ sau vòng này (python3 viec/TIEN-THUA-2/dot_bien.py, HEAD a82d1c6a): ĐỐI CHỨNG XANH · 76 đạt · 0 hỏng · TỔNG 61 đột biến · BẮT 61 · SỐNG 0 · HỎNG 0 · LẠC 0

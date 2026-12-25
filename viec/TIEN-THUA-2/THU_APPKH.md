@@ -5,7 +5,7 @@ chủ quán đổi ở Cài đặt POS) khách để lại:
 - khách có tài khoản: vào ví ngay lúc bán;
 - khách vãng lai: bill in mã 8 số — nhập trong App trong **7 ngày** (Cài đặt POS) nhận **cả điểm lẫn tiền**; quá hạn thành của quán.
 
-POS đã làm (hợp đồng `HOP_DONG_API_KH.md` "Ghi chú v67" — số v67 TẠM, chat đánh lại lúc gộp):
+POS đã làm (hợp đồng `HOP_DONG_API_KH.md` "Ghi chú v71" — `PHIEN_BAN: 71`, số ghép sau main 446a6a5c6: SUA-TIEN-1 v67, KHOA-KH-1 v68, CT-1b v69, KH-THEM-TT-1 v70):
 
 1. **Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường.** App bản đang chạy chạy nguyên.
 2. `POST /nhap-ma-bill` — hình dạng trả lời GIỮ NGUYÊN:

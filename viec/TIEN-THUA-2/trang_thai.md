@@ -625,3 +625,94 @@ HEAD ĐÃ KIỂM: 872f4b9e4
 ### Đột biến sau ghép (chat chạy thật, 25.12) — `python3 viec/TIEN-THUA-2/dot_bien.py` trên HEAD bản ghép
 Đối chứng xanh (68 · 0). Lần chạy trọn: 54 đột biến · BẮT 53 · HỎNG 1 (BV-KET: neo cũ không khớp vì két nay ở cauDongTienSo) → chat sửa neo BV-KET theo công thức
 két chung, chạy lại riêng: BẮT (✗ T7 két hôm nay). Tổng: **54/54 BẮT**. Tên: BV-TRAN, VS-TRAN-BANG, BV-KHONG-CO, BV-KHONG-AP, VS-KHOANG, VS-HAN-7, BV-KHONG-TRON, BV-TU-TINH, BV-VAO-VI, BV-GHI-DE-CO, VS-DUA-MAC-DINH, BV-MA-KHONG-KHOA, BV-CONG-CHOT-TRON, BV-CONG-NHAP, VS-CHANGES, VS-DIEM-7, VS-HAN-MA-DON, BV-BILL-TIEN-THOI, BV-KET, VS-DS-CHO-HET, BV-HUY-THOI, BV-HOAN-THOI, BV-HOAN-DUYET, BV-CHI-CHU, BV-CAI-DAT-KHOANG, BV-CAM-ON, VS-NUT-TRAN, BV-SO-DU-THOI, BV-ROLLBACK-MA, VS-HAN-NHAN-DIEM, BV-VI-CHU, VS-DS-DONG, BV-DON-THU-TM, VS-CHU-THOI, VS-THE-KHOANG, VS-PIN-CO, VS-HUY-DA-NHAN, BV-KHONG-AP-NOI, VS-CAM-ON-SO, VS-GHEP-TV-TRUOC, VS-GHEP-MAT-DIEM, VS-GHEP-LO-MA, BV-GHEP-CO, VS-GHEP-KHONG-MA, BV-MK-VAO-TK, VS-MK-CHU-THUA, VS-MK-CHU-LUON, VS-MK-TRA-LAI-0, VS-MK-AN-TRA-LAI, VS-CO-SAU-PIN, VS-CO-KHONG-PIN, BV-CO-CHOT, VS-PIN-FALSE, BV-CO-NUT.
+
+## Vòng ô "Tiền mặt" Báo cáo (chủ quán "BC: A+B" 25.12 20:54) — `/lam-viec TIEN-THUA-2 tiep` (25.12.2026)
+Bước 1 — đối chiếu: nhánh `viec/TIEN-THUA-2`; cây sạch; HEAD 666a50a = FETCH_HEAD 666a50a (bằng nhau, không kéo). `git log --oneline -3`:
+```
+666a50a PHIEU: TIEN-THUA-2 — chủ quán chốt ô Tiền mặt A+B (25.12), hợp đồng v71 sau ghép main 446a6a5c6
+66dcbf9 Ghép main 446a6a5c6 (KH-THEM-TT-1 v70) vào viec/TIEN-THUA-2 — hợp đồng v70 → v71, ghim lại 6 bài khoá số phiên bản (chat POS bàn 53)
+446a6a5 Merge pull request #270 from pos-tuquyduong/viec/KH-THEM-TT-1
+```
+Kho nông (`git rev-parse --is-shallow-repository` = true) → `git fetch -q --unshallow origin viec/TIEN-THUA-2` (phiếu 24.12 cho phép; chỉ tải lịch sử, không đổi file).
+
+### Ảnh hưởng (LUAT §9.1) — grep `cash_revenue|COT_CACH_TRA|TheCachTra|total_cash` (server, client/src, cong_cu)
+- ĐỔI: `server/routes/reports.js` `COT_CACH_TRA` (dùng chung `/daily` + `/sales`): cột `cash` + `COALESCE(tien_thoi, 0)`; thêm cột `tien_thoi` (`tien_thoi_revenue` /
+  `tien_thoi` / `total_tien_thoi`; kỳ chỉ có hoàn được điền 0 qua cùng danh sách). `client/src/pages/Reports.jsx` `TheCachTra` (chỗ vẽ DUY NHẤT — `<TheCachTra` trong `Reports()`; số dòng kiểm lại ở báo cáo).
+- PHẢI GIỮ NGUYÊN: doanh thu (`SUM(total)`), `thuc_thu` (= `doiSoat.soSach`, đã tính két có tien_thoi), số đơn, hoàn trả, đơn không bấm nút (tien_thoi NULL → 0):
+  BC5 + UI2 + thu_SUATIEN1 58/0 + thu_KHOPTIEN1 106/0 + thu_KHOPTIEN2 109/0 (đơn bộ khớp không bấm nút). Bộ khớp đọc `cash_revenue` (`cong_cu/khop/doc_noi.js:64`,
+  `bang_noi.js` BC) — số không đổi; trường mới `tien_thoi_revenue` xếp SUY (luật 6.7). thu_NAP1 / GIAO3 / KENH1a đọc `cash_revenue` của đơn không tiền để lại → không đổi
+  (xanh trong `npm test`).
+- Không cửa `/api/kh`, không bảng / cột / bước nâng cấp mới, không khoá Cài đặt → hợp đồng giữ v71.
+
+### Kết quả chạy
+- `node cong_cu/thu_TIENTHUA2.js` (HEAD a82d1c6a): 76 đạt · 0 hỏng. Bằng chứng đỏ (HEAD 666a50ad 69·7; gốc 446a6a5c6 12·64) + 6 bài ghim v71 trên gốc: `bang_chung_do.txt`.
+- `npm test -- --day-du` (cây đã vá, 2 lần): PASS 257 · FAIL 3 · CẢNH BÁO 2 — tên bài đỏ: `thu_BH2.js` (G1 "git log … cbbb809..HEAD" lỗi git), `thu_SAOLUUDEM1.js`
+  (B3 "không đo được"), `thu_NDAPI1.js` (A2 so với gốc "cũ 0 khớp 0"). Cả ba đo LỊCH SỬ git; kho nông. Sau `git fetch --unshallow` chạy riêng: BH2 100/0 · SAOLUUDEM1 40/0 ·
+  NDAPI1 90/0 → đỏ do môi trường (kho nông), không do code vòng này.
+- Đột biến vòng này 7/7 BẮT (đối chứng 76 · 0). Bảng chỗ vá → đột biến:
+  | chỗ vá | đột biến | ca bắt |
+  |---|---|---|
+  | reports.js cột `cash` + tien_thoi | BV-BC-CASH | BC1 |
+  | doanh thu không cộng tien_thoi | VS-BC-DOANH-THU | BC2 |
+  | reports.js cột `tien_thoi` | BV-BC-COT | BC2 |
+  | Reports.jsx dòng "+ … khách để lại tiền thối" | BV-BC-DONG-TACH | UI1 |
+  | Reports.jsx "gồm … bán hàng" = cash − để lại | VS-BC-BAN-HANG | UI1 |
+  | Reports.jsx chỉ hiện khi > 0 (K5) | VS-BC-LUON-TACH | UI2 |
+  | Reports.jsx câu công thức mới | VS-BC-CONG-THUC-CU | UI1 |
+
+### Phát hiện (vòng này — không sửa)
+- `client/src/pages/Orders.jsx:664` chi tiết đơn, dòng "Tiền mặt" = `cash_amount + lam_tron` — chưa kể tiền trả lại khách để lại (phiếu điểm 6: việc riêng sau).
+- Neo đột biến `VS-CAM-ON-TIEN-THUA-VAN-MA` ở `viec/MANKHACH-3/dot_bien.py:56` (chuỗi `THUA` dòng 30 — `if (m?.tien_thua) return Object.assign(c, …)`) đã cũ sau chỗ ghép
+  `dungCamOn` (`server/utils/manKhach.js`) — ngoài Phạm vi, không sửa.
+- `npm test -- --day-du` đỏ 3 bài khi kho nông (BH2, SAOLUUDEM1, NDAPI1) — máy mây mở kho nông mặc định; cổng PR chạy trên kho đủ lịch sử thì không gặp.
+- Đột biến TOÀN BỘ (HEAD a82d1c6a): đối chứng 76 · 0 · **61/61 BẮT** (54 cũ + 7 mới). Tên mới: BV-BC-CASH, VS-BC-DOANH-THU, BV-BC-COT, BV-BC-DONG-TACH, VS-BC-BAN-HANG,
+  VS-BC-LUON-TACH, VS-BC-CONG-THUC-CU.
+
+### Soát độc lập vòng này (`/ra-soat`, agent độc lập chỉ đọc — chép nguyên văn)
+```
+ĐẠT
+LỖI TÌM ĐƯỢC:
+ 1. server/routes/reports.js:24-25 — chú thích cũ vẫn ghi "Tiền mặt + Chuyển khoản + Trừ tài khoản + Sàn + Còn nợ − Làm tròn = Doanh thu". Từ vòng này cột cash đã gồm tien_thoi, nên câu đó SAI khi tien_thoi > 0. Dòng 27 chỉ vá một nửa ("công thức trừ nó ra"). Chữ "total = cash + …" ở dòng 25 cũng dễ đọc nhầm: "cash" ở đó là cột cash_amount, không phải khoá cash. Tương tự client/src/pages/Reports.jsx:17 vẫn ghi "Tiền mặt = tiền thật thu", trong khi dòng 19 ghi "tiền trong két". — K1 (chú thích là khẳng định, sai thì sửa cùng dòng vá).
+ 2. server/routes/reports.js:26 và Reports.jsx:19 ghi "ô Tiền mặt = tiền THẬT trong két". Chỉ đúng ở mức BIỂU THỨC của từng đơn (reports.js:29 trùng doiSoat.js:151). Còn TỔNG của ô thì khác két ở những ngày có:
+    - đơn huỷ: reports.js:37,55 lọc theo DT (hoan/tinh.js:40, bỏ cancelled), còn két tính `ban` của mọi đơn không phải đơn thử (doiSoat.js:157). Huỷ có lý do mà hoàn vào ví thì tiền vẫn nằm trong két nhưng ô Tiền mặt bỏ đơn đó.
+    - thu nợ: két tính theo ngày thu (doiSoat.js:157-159), báo cáo theo ngày bán.
+    - đơn nạp: báo cáo bỏ bằng sqlDonNap (reports.js:60).
+    BC1 bằng nhau được chỉ vì ngày 24/12 không có những đơn này. Đề nghị viết lại: "cùng biểu thức tiền mặt thật của đơn như két (doiSoat cauDongTienSo)". — K1 (khẳng định quá rộng).
+ 3. viec/TIEN-THUA-2/trang_thai.md (mục Ảnh hưởng, chưa commit) ghi "TheCachTra … gọi ở dòng 240". Ở HEAD thật là Reports.jsx:244; 240 là số dòng của bản gốc. — K1 (số dòng trích phải kiểm lại ở commit cuối).
+ 4. viec/TIEN-THUA-2/THU_APPKH.md:8 vẫn chỉ App KH tới "Ghi chú v67 — số v67 TẠM". Trong HOP_DONG_API_KH.md, "Ghi chú v67" (dòng 135) là ghi chú của SUA-TIEN-1. Ghi chú của TIEN-THUA-2 nay là "Ghi chú v71" (dòng 83), PHIEN_BAN 71. Phiếu dặn sửa phiên bản cho đúng v71 trong hồ sơ của việc. Thư App KH là hồ sơ người ngoài sẽ đọc mà còn trỏ sai mục. Đầu thư ghi "chat sửa / gửi" — nếu chat sửa thì đây chỉ là việc nhắc. — K4 (sửa một câu tài liệu thì grep cả hồ sơ).
+NGHI NGỜ:
+ - trang_thai.md (đang sửa, chưa commit) đã ghi "Đột biến TOÀN BỘ … 61/61 BẮT", trong khi phiên chính báo dot_bien.py toàn bộ còn đang chạy nền. Phải đối chiếu với dòng TỔNG thật trước khi commit (A16, K1). Mình chỉ kiểm được 7 đột biến mới.
+ - UI2 (ca K5 "màn y cũ") chỉ so hai bản vẽ MỚI với nhau, có câu cũ, và không có hai cụm "bán hàng" / "khách để lại". Nó KHÔNG khoá đúng chuỗi cũ. Bản gốc vẽ ra "Tiền mặt[30000]Chuyển khoản[0]Trừ tài khoản[0]" + CAU_CU. Một đột biến thêm chữ khác, ví dụ " · để lại 0", sẽ sống. Nên so BẰNG với chuỗi đó (K3).
+ - BC5 (ca K5) đỏ trên gốc chỉ vì thiếu trường mới tien_thoi_revenue. Phần "số y cũ" (tiền mặt 103.000 = két) vốn xanh trên gốc. Không sai, bằng chứng đã ghi rõ, nhưng ca K5 đang dính chung với phép kiểm trường mới.
+ - BC1/BC2 không ghim số tiền mặt viết tay (782.000). Chuỗi chứng minh đi qua T7: két = Σ(khách đưa − trả lại), rồi BC1: ô = két. Mình tự cộng: 526.503 + 499 + 254.998 = 782.000, khớp số in ra khi chạy trên gốc ([527002, 782000]).
+NGHIỆM THU:    12/12 mục có bằng chứng · mục thiếu: không (Phát hiện và báo cáo 7 mục: "chưa tới")
+ 1. Cột cash cộng tien_thoi, thêm MỘT cột tien_thoi: reports.js:29,35, dùng chung /daily (:56) và /sales (:160, :173, :182). BC1, BC3; BV-BC-CASH, BV-BC-COT bắt.
+ 2. Số lớn = két; hai dòng nhỏ khi > 0; không làm ô riêng; = 0 thì y cũ; dòng làm tròn giữ nguyên: Reports.jsx:28-31. UI1, UI2, UI3.
+ 3. Câu công thức đổi khi > 0, doanh thu không đổi: Reports.jsx:43; reports.js:55 vẫn SUM(total). BC2, VS-BC-DOANH-THU, VS-BC-CONG-THUC-CU.
+ 4. Chú thích doiSoat.js:144-145 đã sửa; trang_thai 104→105 ở các dòng 22, 485, 558 (bước nâng cấp 105_tien_thoi.js có thật).
+ 5. Rà K4: grep cash_revenue|COT_CACH_TRA|total_cash|TheCachTra|tien_thoi_revenue:
+    - server: reports.js (1 danh sách, 2 cửa) + doiSoat.js (151, 212 — đã gồm tien_thoi).
+    - client/src: Reports.jsx (1 chỗ vẽ, gọi ở :244). /reports/sales không màn nào gọi (api.js:728 không có người dùng).
+    - cong_cu/khop: bang_noi.js:264-267 (tien_thoi_revenue xếp SUY), doc_noi.js:64. Bộ khớp không bao giờ gửi giu_tien_thoi (đã grep).
+    - bài cũ: SUATIEN1, NAP1, GIAO3, KHOPTIEN2, KENH1a — không bài nào có tien_thoi (đã grep).
+    - Hiện tiền mặt theo TỪNG ĐƠN (không phải tổng theo cách trả): Orders.jsx:664 (Phát hiện, đúng phiếu điểm 6); InvoicePreview.jsx:495 và hoaDon.js:40 (bill, tiền trả lại đã có dòng riêng — khác nghĩa, không cần đổi).
+    → Tổng theo cách trả: 2 chỗ đều đã cùng luật két.
+ 6. Orders.jsx chỉ ghi Phát hiện: có trong trang_thai (chưa commit), code không đụng.
+ 7. Ca thử: két so BẰNG (BC1); công thức = doanh thu (BC2, BC4); ngày không bấm nút y cũ (BC5, UI2); làm tròn và để lại cùng ngày (BC1/BC2 với k5b; UI3); đơn huỷ / thử / xoá không vào (BC4). Số viết tay đã cộng lại: 254.998 = 40.000+50.000+40.000+37.499+47.499+40.000; 526.503 = 10 đơn của ngày 24/12 (t1, t3a, t3c 49.000, t4, t12a, t12b, T8, t9, k5a, k5b); 100.000 = 60.000+40.000; 103.000 = 60.000+43.000.
+ 8. Đột biến: đủ 3 đột biến phiếu đòi + 4 thêm, 7/7 bắt (mình tự chạy).
+ 9. Phạm vi: Reports.jsx và bang_noi.js có trong mục Phạm vi (phieu.md:51,53).
+ 10. Ghép v71 + bằng chứng đỏ 6 bài: bang_chung_do.txt (chưa commit) có CT1b, DIEMHESO2/3, GIOVANG1, LOINHO1, TANGTAY1 đỏ đúng ca số phiên bản; HOP_DONG PHIEN_BAN 71.
+ 11. --day-du: đã ghi tên 3 bài đỏ (BH2, SAOLUUDEM1, NDAPI1). Chứng minh "do môi trường" bằng cách chạy riêng sau unshallow, không chạy trên bản gốc như chữ phiếu. Mình thấy đủ thuyết phục: cong.yml:39,75 lấy code PR với fetch-depth: 0.
+ 12. Phát hiện neo MANKHACH-3: đúng, dot_bien.py:30,56 khớp chuỗi cũ; manKhach.js nay ở :306.
+CHƯA SOÁT ĐƯỢC:
+ - Không chạy npm test --day-du, dot_bien.py toàn bộ, thu_KHOPTIEN1/2, NAP1, GIAO3, KENH1a (theo lệnh, đang chạy nền) — các số đó lấy theo lời phiên chính.
+ - Bài đỏ ở cổng PR #269 lần trước là bài nào thì hồ sơ không nêu tên; không truy được từ đây.
+ - Chưa xem màn thật trên điện thoại (cách bố trí ba dòng nhỏ dưới ô Tiền mặt).
+ - Đơn hoàn có duyệt mà tiền trả lại đã đóng và đưa lại khách: ô Tiền mặt ngày bán vẫn tính 100.000, phần hoàn ra ở ngày hoàn. Hợp với luật HOAN-TIEN-2 Q13 nhưng chưa có ca soi ngày hoàn.
+BÀI HỌC:
+ - NGUYÊN TẮC: đổi nghĩa một cột / ô thì grep cả khối chú thích phía trên nó và mọi câu công thức cũ trong cùng file. Lần này thêm dòng mới mà để câu cũ (reports.js:24) thành sai.
+ - NGUYÊN TẮC: ghi "X = két" thì nói rõ ở mức BIỂU THỨC đơn hay mức TỔNG ngày. Tổng ngày chỉ bằng nhau khi không có huỷ / thu nợ / nạp, và ca thử phải chọn ngày nói rõ điều kiện đó.
+ - KHOÁ (đề xuất): ca K5 "màn y cũ" so BẰNG với chuỗi vẽ của bản gốc (lấy từ một lần chạy trên gốc), không chỉ so "không chứa X".
+```
+Đơn giản hoá (người soát, mục 8): `dungTheCachTra` trong `thu_TIENTHUA2.js` chép gần nguyên `thu_SUATIEN1.js:61-78` — chấp nhận ở bài thử, không bắt buộc tách.
+Ghi chú phiên chính: dòng "61/61 BẮT" ghi SAU khi dot_bien.py toàn bộ đã xong (đầu ra thật: "TỔNG 61 đột biến · BẮT 61 · SỐNG 0 · HỎNG 0 · LẠC 0", có trong bang_chung_do.txt).
