@@ -7,6 +7,8 @@
  * - QUET-2: trước lúc thu, khách chọn voucher của mình trên màn khách — chỉ ĐỔI danh sách chọn (giữ trong bộ nhớ); giá vẫn do taoDon tính.
  * - MANKHACH-2b: nhân viên chạm nút thu tiền mặt / trừ tài khoản → quầy báo "bước thu" (giữ trong bộ nhớ, không giữ chỗ gì); số phải trả,
  *   làm tròn, trả lại do MÁY CHỦ tính bằng hàm của phiên. Tài khoản trước PIN: chỉ hoá đơn + "mời nhập PIN" (chủ quán Q5 b) — không số dư / số trừ.
+ * - MANKHACH-3 (chủ quán 23.12): giỏ hiện từ món đầu cho MỌI khách (khách lẻ: không thẻ voucher); chào tên + hạng (khi bật); "được N điểm" — N là số
+ *   máy chủ tính như lúc ghi đơn, chỉ hiện khi CHẮC đúng (C3); gợi ý ăn kèm + thông điệp; cảm ơn: điểm đã cộng / QR nhận điểm khách lẻ (C2 a).
  */
 const crypto = require('crypto');
 const { query, queryOne, run } = require('../database');
@@ -21,7 +23,8 @@ const { taoDon } = require('../routes/orders');
 const { tenCo } = require('./coLy');   // CO-LY-1
 const { gioHetChu } = require('./maBill');   // MANKHACH-2b: giờ hết hạn mã bill — cùng chữ tờ bill
 const giftCard = require('./giftCard');
-const { ID_NAP_TU, ID_GIFT_TU, tenDongNap } = require('./viKhach');
+const { ID_NAP_TU, ID_GIFT_TU, tenDongNap, quaConHan, donKhongDungQua } = require('./viKhach');
+const { getMembershipStatus, isTierUsable } = require('./membershipStatus');   // MANKHACH-3: hạng để chào — CÙNG hàm orders.js dùng
 const { ID_THE_TU } = require('./diemThat');   // dòng thẻ hạng = ID_THE_TU − mã hạng (orders.js membership_buy)
 const { LOAI_PHAT, TOI_DA_MUC_PHAT, maYoutube, kiemMuc } = require('./danhSachPhat');   // MANKHACH-2a: mục ảnh / video của danh sách trang
 const { kemAnh } = require('./anhThe');
@@ -39,6 +42,11 @@ const TIEU_DE_TOI_DA = 80;
 const NOI_DUNG_TOI_DA = 500;
 const TEN_MAY_TOI_DA = 40;
 const DIA_CHI_TOI_DA = 300;
+// MANKHACH-3: khối "lúc chọn món" — gợi ý lưu MÃ món (unique_id), tên / giá / ảnh / còn hàng đọc menu lúc vẽ
+const GOI_Y_TOI_DA = 3;
+const MA_MON_TOI_DA = 80;
+const THONG_DIEP_TOI_DA = 200;
+const TIEU_DE_GOI_Y_MAC_DINH = 'Ăn kèm cho ngon?';
 const LOAI_TRANG = ['menu', 'flash', 'qr_app', 'chu', ...LOAI_PHAT];
 const TRANG_MAC_DINH = [{ loai: 'menu', giay: 15 }, { loai: 'flash', giay: 10 }, { loai: 'qr_app', giay: 10 }];
 
@@ -151,7 +159,8 @@ async function tenDongVoucher(v, chu) {
 /** Dựng lại giỏ bằng ĐÚNG đường tính của máy chủ; lệch tổng với phiên (Giờ vàng đổi…) → bỏ danh sách, chỉ giữ tổng. */
 async function dungHien(phien, nguoi) {
   // phiên đang GIỮ voucher của chính nó (Q16) → tính như lúc chốt (id + ngày tạo), không thì voucher "đang bị giữ" và danh sách món mất
-  return (await dungTuThan(JSON.parse(phien.than), nguoi, { tong: phien.tong, id: phien.id, taoLuc: phien.tao_luc })).hien;
+  return (await dungTuThan(JSON.parse(phien.than), nguoi, { tong: phien.tong, id: phien.id, taoLuc: phien.tao_luc,
+    ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null })).hien;   // CT-1b: cùng bản chụp chương trình với lúc chốt (giuCho.chotPhien)
 }
 
 /** MANKHACH-2b: tên dòng gift card / gói nạp (CÙNG hàm tên taoDon ghi vào đơn — dải id ở viKhach.js) / thẻ hạng (chữ như dòng đơn orders.js —
@@ -168,12 +177,12 @@ async function tenDongRieng(id, than) {
 
 /** Bản hiển thị từ thân đơn (phiên hoặc giỏ quầy báo — QUET-2) → { hien, voucherLoi, xet }. tong có → lệch thì bỏ danh sách.
  * xet: vouchers_xet của máy chủ (VOUCHER-3 — voucher ví không dùng được cho giỏ này: mờ + lý do). */
-async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
+async function dungTuThan(than, nguoi, { tong = null, id, taoLuc, ctChup } = {}) {
   const hien = { mon: null, tam_tinh: null, giam: [], ten_khach_goc: String(than.customer_name || '').trim() || null };
   let voucherLoi = [], xet = [];
   try {
     const r = gomRes();
-    const tinh = await taoDon({ body: { ...than }, user: { username: nguoi } }, r, { chiTinh: true, tinhThu: true, ...(id ? { id, taoLuc } : {}) });
+    const tinh = await taoDon({ body: { ...than }, user: { username: nguoi } }, r, { chiTinh: true, tinhThu: true, ...(id ? { id, taoLuc, ctChup } : {}) });
     if (r.body !== undefined) return { hien, voucherLoi, xet };
     voucherLoi = tinh.chiTiet.voucher_loi || [];
     xet = tinh.chiTiet.vouchers_xet || [];
@@ -189,6 +198,7 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
     }
     hien.tam_tinh = Math.round(ct.subtotal);
     hien.tong = Math.round(tinh.total);   // QUET-2: "tạm tính sau giảm" — số máy chủ, màn khách không tự trừ
+    hien.diem = Number(ct.diem_du_kien) || 0;   // MANKHACH-3: điểm đơn này (orders.js DIEM-HESO-2 — cùng hàm lúc ghi đơn); ra màn qua diemHien
     hien.phi_giao = Math.round((ct.shipping_fee || 0) + (ct.giam_ship || 0));   // phí giao đủ; phần voucher bù nằm ở dòng "Voucher giảm phí giao"
     const dongVc = [];
     const chu = await chuKhach.docCaiDatChu();   // CHU-KHACH-1: đọc MỘT lần cho mọi dòng giảm
@@ -199,6 +209,7 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
     const tenMa = !ct.discount_code ? await ten('mk_uu_dai') : laVcOMa ? await tenDongVoucher({ ma: ct.discount_code }, chu) : await ten('mk_ma', { ma: ct.discount_code });
     const tenHang = ct.customer_tier ? await ten('mk_hang', { hang: ct.customer_tier }) : await ten('mk_hang_chung');
     for (const d of ct.dot || []) hien.giam.push({ ten: await ten('mk_dot', { ten: d.ten }), tien: Math.round(d.so_tien) });   // GIAM-DOT-1: mỗi đợt một dòng
+    if (ct.chuong_trinh?.giam_ct > 0) hien.giam.push({ ten: ct.chuong_trinh.ten, tien: Math.round(ct.chuong_trinh.giam_ct) });   // CT-1b: món miễn + % giảm của chương trình
     for (const [tenDong, tien] of [[await ten('mk_gio_vang'), ct.flash_discount], [tenHang, ct.tier_discount],
       [tenMa, ct.discount_amount], ...dongVc]) if (tien > 0) hien.giam.push({ ten: tenDong, tien: Math.round(tien) });
   } catch (e) { console.error('Màn khách: không dựng được danh sách món:', e.message); }
@@ -216,6 +227,30 @@ async function baoPhien(quayId, phienId, nguoi) {
 // ── Trạng thái cho màn khách ─────────────────────────────────────────────────
 const caiDat = async (key) => (await queryOne('SELECT value FROM pos_settings WHERE key = ?', [key]))?.value;
 const hienTenKhach = async () => (await caiDat('man_khach_hien_ten')) === '1';
+const batTrungCaiDat = async (key) => (await caiDat(key)) !== '0';   // MANKHACH-3: công tắc thiếu dòng = BẬT
+
+/** MANKHACH-3: khách (hoặc tài khoản mẹ) còn quà chào mừng — CÙNG vị từ quaConHan của ví. */
+async function coQuaConHan(phone) {
+  const ds = await query('SELECT qua, qua_het_han FROM pos_wallets WHERE phone IN (?, (SELECT parent_phone FROM pos_customers WHERE phone = ?))', [phone, phone]);
+  return ds.some((w) => quaConHan(w, getNow()));
+}
+
+/** MANKHACH-3 (C3 — chủ quán 23.12: số CHÍNH XÁC, không "khoảng"): N = diem_du_kien của máy chủ, CHỈ ở giỏ (bản mẫu: giỏ + cảm ơn; lúc thu không hiện).
+ * Chỉ phần trả bằng quà chào mừng làm điểm thật khác N (diemThat.js tienTraDon) và lúc giỏ chưa biết cách trả → khách / mẹ còn quà thì KHÔNG hiện
+ * (không hứa số có thể sai); cảm ơn hiện điểm THẬT đã cộng. Tắt / 0 → null. */
+async function diemHien(h, than) {
+  if (!(h?.diem > 0) || !than?.customer_phone || !await batTrungCaiDat('man_khach_hien_diem')) return null;
+  if (!donKhongDungQua(than) && await coQuaConHan(normalizePhone(than.customer_phone))) return null;
+  return h.diem;
+}
+
+/** MANKHACH-3: hạng đang dùng được của khách (để chào) — hoặc null. */
+async function hangKhach(phone) {
+  try {
+    const m = await getMembershipStatus(query, queryOne, getNow, phone);
+    return isTierUsable(m.status) ? m.tier_name || null : null;
+  } catch { return null; }
+}
 
 /** Phiên QR của quầy đang chờ tiền (màn khách hiện "thu") — hoặc null. */
 async function phienDangThu(quayId) {
@@ -240,24 +275,36 @@ async function trangThai(quayId) {
   if (p && p.trang_thai === 'da_thu' && p.luc_chot && epoch(bay) - epoch(p.luc_chot) <= CAM_ON_GIAY) return { ...goc, che_do: 'cam_on', cam_on: await dungCamOn(p) };
   if (B) return { ...goc, che_do: 'thu', thu: await dungBuocThu(B) };
   const S = laySong(quayId);
-  if (!S || !S.ds.length) return goc;
+  if (!S || S.hien.tong == null) return goc;   // MANKHACH-3: giỏ từ món đầu — kể cả khách lẻ / khách không voucher (the rỗng)
   const choCham = !S.khoa && await choKhachCham();
+  const chao = S.phone && await hienTenKhach();   // chào chỉ khi nhân viên đã chọn khách — không bao giờ SĐT / số dư
   return { ...goc, che_do: 'chon_voucher', chon_voucher: { mon: S.hien.mon, tam_tinh: S.hien.tam_tinh, phi_giao: S.hien.phi_giao || 0, tong: S.hien.tong, giam: S.hien.giam,
-    ten_khach: (await hienTenKhach()) ? S.hien.ten_khach_goc : null,
+    ten_khach: chao ? S.hien.ten_khach_goc : null, hang_khach: chao ? await hangKhach(S.phone) : null, diem: await diemHien(S.hien, S.than),
     the: S.ds.filter((v) => choCham || S.chon.includes(v.code)).map((v) => ({ id: v.id, mo_ta: v.mo_ta, chon: S.chon.includes(v.code),
       loi: S.loi[v.code] || S.mo?.[maIn(v.code)]?.ly_do || null })),   // VOUCHER-3: thẻ mờ — lý do NGAY DƯỚI thẻ (màn khách vẽ t.loi)
     so_chon: S.chon.length, toi_da: await layToiDaVoucher(), cho_cham: choCham } };
 }
 
 /** "Cảm ơn": số đã nhận (tiền mặt = số đã tròn — LAM-TRON-1), số trừ tài khoản (SAU chốt — Q3), khách đưa / trả lại / tiền thừa của ĐƠN đã ghi.
- * Tiền thừa vãng lai: số + giờ hết hạn của mã bill (CÙNG hàm tờ bill), KHÔNG bao giờ mã. */
+ * Tiền thừa vãng lai: số + giờ hết hạn của mã bill (CÙNG hàm tờ bill), KHÔNG mã (MANKHACH-3 C2 a). Khách lẻ không tiền thừa: mã nhận điểm (+ url QR) khi bill
+ * có ô mã còn hạn. Khách thành viên: điểm ĐÃ cộng. */
 async function dungCamOn(p) {
   const c = { so_tien: tienMatThu(p), tru_tai_khoan: p.giu_vi + p.giu_vi_me };
-  const o = p.cach === 'tien_mat' && p.order_id ? await queryOne('SELECT * FROM pos_orders WHERE id = ?', [p.order_id]) : null;
+  const o = p.order_id ? await queryOne('SELECT * FROM pos_orders WHERE id = ?', [p.order_id]) : null;
   if (!o) return c;
   if (o.cash_received > 0) Object.assign(c, { khach_dua: o.cash_received, tra_lai: o.change_amount || 0 });
-  const m = o.tien_le_trang_thai === 'cho' ? await require('../routes/hoaDon').dungMaNhanDiem(o) : null;
-  if (m?.tien_thua) Object.assign(c, { tien_thua: m.tien_thua, het_han_chu: gioHetChu(m.het_han_luc) });
+  if (o.customer_phone) {   // MANKHACH-3: điểm ĐÃ cộng thật (dòng earn của đơn) — không tính lại
+    const d = await queryOne("SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE order_id = ? AND type = 'earn'", [o.id]);
+    if (Number(d?.n) > 0 && await batTrungCaiDat('man_khach_hien_diem')) c.diem_da_cong = Number(d.n);
+    return c;
+  }
+  const m = await require('../routes/hoaDon').dungMaNhanDiem(o);
+  if (m?.tien_thua) return Object.assign(c, { tien_thua: m.tien_thua, het_han_chu: gioHetChu(m.het_han_luc) });   // C2 a: còn tiền thừa → KHÔNG mã
+  if (m?.ma && (m.diem > 0 || m.uu_dai)) {   // CÙNG điều kiện ô mã trên bill (client/src/utils/hoaDon.js) khi không có tiền thừa
+    const diaChi = (await caiDat('man_khach_dia_chi_app') || '').trim().replace(/\/+$/, '');
+    c.nhan_diem = { ma: m.ma, het_han_chu: gioHetChu(m.het_han_luc),
+      ...(diaChi && await batTrungCaiDat('man_khach_qr_cam_on') ? { url: `${diaChi}${diaChi.includes('?') ? '&' : '/?'}ma=${encodeURIComponent(m.ma)}` } : {}) };
+  }
   return c;
 }
 
@@ -334,16 +381,17 @@ async function dungLai(quayId, S) {
   S.lan = ++lanChung;
 }
 
-/** Quầy báo giỏ (mỗi lần giỏ / khách / voucher đổi). Không khách · không món · giỏ nạp → xoá. Cùng khách → GIỮ chon của máy chủ. */
+/** Quầy báo giỏ (mỗi lần giỏ / khách / voucher đổi). Không món · giỏ nạp → xoá. Cùng khách → GIỮ chon của máy chủ.
+ * MANKHACH-3: khách lẻ (không SĐT) cũng giữ giỏ — màn khách hiện giỏ từ món đầu, không có thẻ voucher. */
 async function baoGio(quayId, than, nguoi) {
   if (!await queryOne('SELECT id FROM pos_man_khach_quay WHERE id = ?', [quayId])) return loi(404, 'KHONG_THAY_QUAY', 'Không tìm thấy máy quầy này — mở lại màn Bán hàng');
-  const phone = than && typeof than.customer_phone === 'string' ? normalizePhone(than.customer_phone) : null;
-  if (!phone || !Array.isArray(than.items) || !than.items.length || than.goi_nap_id) { boNhoChonVc.delete(quayId); return trangThaiChon(null); }
+  const phone = than && typeof than.customer_phone === 'string' ? normalizePhone(than.customer_phone) || null : null;
+  if (!than || !Array.isArray(than.items) || !than.items.length || than.goi_nap_id) { boNhoChonVc.delete(quayId); return trangThaiChon(null); }
   let S = boNhoChonVc.get(quayId);
   const thanGio = { ...than };
   delete thanGio.vouchers;
   if (!S || S.phone !== phone) {
-    const ds = (await layVoucherKhach(phone, false)).map((v) => ({ id: v.id, code: maIn(v.code), mo_ta: v.mo_ta }));
+    const ds = phone ? (await layVoucherKhach(phone, false)).map((v) => ({ id: v.id, code: maIn(v.code), mo_ta: v.mo_ta })) : [];
     if (boNhoChonVc.size >= TOI_DA_QUAY_NHO) {
       for (const [id] of boNhoChonVc) if (!laySong(id)) boNhoChonVc.delete(id);
       if (boNhoChonVc.size >= TOI_DA_QUAY_NHO) boNhoChonVc.delete(boNhoChonVc.keys().next().value);
@@ -416,6 +464,19 @@ const laDiaChiWeb = (s) => /^https?:\/\/\S+$/i.test(s) && s.length <= DIA_CHI_TO
 function kiemCaiDat(settings) {
   if ('man_khach_hien_ten' in settings && !['0', '1'].includes(String(settings.man_khach_hien_ten))) return 'Cài đặt hiện tên khách trên màn khách chỉ nhận 0 hoặc 1';
   if ('man_khach_chon_voucher' in settings && !['0', '1'].includes(String(settings.man_khach_chon_voucher))) return 'Cài đặt cho khách tự chọn voucher chỉ nhận 0 hoặc 1';
+  // MANKHACH-3: công tắc hiện điểm / QR cảm ơn · gợi ý ăn kèm (tối đa GOI_Y_TOI_DA mã món, không trùng) · tiêu đề · thông điệp
+  for (const [key, ten] of [['man_khach_hien_diem', 'hiện điểm'], ['man_khach_qr_cam_on', 'QR nhận điểm lúc cảm ơn']]) {
+    if (key in settings && !['0', '1'].includes(String(settings[key]))) return `Cài đặt ${ten} trên màn khách chỉ nhận 0 hoặc 1`;
+  }
+  if ('man_khach_goi_y' in settings) {
+    const ds = docJson(String(settings.man_khach_goi_y ?? ''));
+    if (!Array.isArray(ds)) return 'Gợi ý ăn kèm phải là danh sách món';
+    if (ds.length > GOI_Y_TOI_DA) return `Gợi ý ăn kèm tối đa ${GOI_Y_TOI_DA} món`;
+    if (ds.some((x) => typeof x !== 'string' || !x || x.length > MA_MON_TOI_DA)) return 'Gợi ý ăn kèm có món không hợp lệ';
+    if (new Set(ds).size !== ds.length) return 'Gợi ý ăn kèm có món bị trùng';
+  }
+  if ('man_khach_goi_y_tieu_de' in settings && String(settings.man_khach_goi_y_tieu_de ?? '').length > TIEU_DE_TOI_DA) return `Tiêu đề gợi ý tối đa ${TIEU_DE_TOI_DA} ký tự`;
+  if ('man_khach_thong_diep' in settings && String(settings.man_khach_thong_diep ?? '').length > THONG_DIEP_TOI_DA) return `Thông điệp tối đa ${THONG_DIEP_TOI_DA} ký tự`;
   if ('man_khach_dia_chi_app' in settings) {
     const d = String(settings.man_khach_dia_chi_app ?? '').trim();
     if (d && !laDiaChiWeb(d)) return 'Địa chỉ App phải bắt đầu bằng http:// hoặc https://';
@@ -443,8 +504,17 @@ function kiemCaiDat(settings) {
   return null;
 }
 
+/** MANKHACH-3: gợi ý ăn kèm — danh sách MÃ món (Cài đặt) → món của menu lúc vẽ; tối đa GOI_Y_TOI_DA; món tắt bán (không có trong menu) / hết hàng / mã lạ
+ * tự ẩn. Phép thuần (bài thử dựng menu giả). */
+function chonGoiY(dsMa, menu) {
+  const theoMa = new Map(menu.map((m) => [m.key, m]));
+  return (Array.isArray(dsMa) ? dsMa : []).slice(0, GOI_Y_TOI_DA).map((k) => theoMa.get(k)).filter((m) => m && !m.het)
+    .map(({ ten, gia, anh }) => ({ ten, gia, anh: anh ?? null }));
+}
+
 async function noiDung() {
-  const cai = Object.fromEntries((await query("SELECT key, value FROM pos_settings WHERE key IN ('man_khach_trang', 'man_khach_dia_chi_app')")).map((r) => [r.key, r.value]));
+  const cai = Object.fromEntries((await query(`SELECT key, value FROM pos_settings WHERE key IN ('man_khach_trang', 'man_khach_dia_chi_app',
+    'man_khach_goi_y', 'man_khach_goi_y_tieu_de', 'man_khach_thong_diep', 'store_name')`)).map((r) => [r.key, r.value]));
   const ds = Array.isArray(docJson(cai.man_khach_trang)) ? docJson(cai.man_khach_trang) : TRANG_MAC_DINH.map((t) => ({ ...t, bat: true }));
   // MANKHACH-2a: mục ảnh → đường dẫn HIỆN CÓ trong kho (một truy vấn cột nhỏ); mục video → mã YouTube; mục thiếu ảnh / mã hỏng thì BỎ QUA (như Giờ vàng chưa chạy)
   const anhCua = new Map((await kemAnh({ query }, 'mk', ds.filter((t) => t.bat && t.loai === 'anh').map((t) => ({ id: t.ma })))).map((x) => [x.id, x.anh]));
@@ -460,11 +530,15 @@ async function noiDung() {
   const ten = new Map(menu.map((m) => [m.key, m.ten]));
   // Trang Thực đơn: BỎ topping (kể cả bán riêng) và món hết hàng (ẩn hẳn, chủ quán 03.12); `menu` rộng ở trên vẫn dùng cho tên món Giờ vàng.
   const thucDon = menu.filter((m) => !m.la_topping && !m.het).map(({ ten: t, gia, nhom, anh }) => ({ ten: t, gia, nhom, anh }));
+  // MANKHACH-3: gợi ý ăn kèm — mã món → menu lúc vẽ; món tắt bán (không còn trong menu) / hết hàng tự ẩn; mã lạ bỏ qua
+  const goiY = chonGoiY(docJson(cai.man_khach_goi_y), menu);
   return { success: true, trang, menu: thucDon, dia_chi_app: (cai.man_khach_dia_chi_app || '').trim(),
+    ten_quan: (cai.store_name || '').trim(),   // MANKHACH-3: đầu màn giỏ — "Tên quán" ở Thông tin quán (thongTinQuan.js KHOA_QUAN.ten); tờ bill ưu tiên chữ riêng invoice_chu_ten_quan nếu có
+    goi_y: goiY, tieu_de_goi_y: (cai.man_khach_goi_y_tieu_de || '').trim() || TIEU_DE_GOI_Y_MAC_DINH, thong_diep: (cai.man_khach_thong_diep || '').trim(),
     // GIOVANG-1 Q1: phan_tram = % cao nhất, cung_muc = mọi món cùng một % (TrangRanh.jsx: khác → "giảm đến X%"); chỉ món giảm được
     flash: dangChay ? { dang_chay: true, phan_tram: tt.cao_nhat, cung_muc: tt.cung, den: f.end,
       mon: Object.keys(f.mon_gia).filter((k) => dungDuoc(f.mon_gia[k])).map((k) => ten.get(k)).filter(Boolean) } : { dang_chay: false } };
 }
 
 module.exports = { moQuay, doiMa, ghep, xacThucKhoa, danhSachMay, thuHoiMay, baoPhien, trangThai, noiDung, kiemCaiDat,
-  baoGio, hoiChon, latTuQuay, latTuMan, chotVoucher, boNhoChonVc, baoThu, boNhoThu };
+  baoGio, hoiChon, latTuQuay, latTuMan, chotVoucher, boNhoChonVc, baoThu, boNhoThu, chonGoiY };

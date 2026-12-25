@@ -11,6 +11,7 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { query, queryOne, run } = require('../database');
 const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh mệnh giá — luật MỘT chỗ
 const { normalizePhone } = require('../utils/helpers');
+const { chanKhoa } = require('../khoa_khach/duLieu');   // KHOA-KH-1: khách đang khoá — chặn việc khách đứng ở quầy
 const { chiChuHoac, xacNhanPin, duocLam, CHI_CHU } = require('../utils/quyenThem');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_goi_nap (PIN duyệt của mình)
 const { loiGhi } = require('./wallets');
 const G = require('../utils/giftCard');
@@ -93,6 +94,7 @@ router.post('/nhap', authenticate, checkPermission('topup_balance'), async (req,
   try {
     const sdt = normalizePhone(req.body?.phone);
     if (!sdt) return res.status(400).json({ error: 'SĐT không hợp lệ', code: 'SDT_KHONG_HOP_LE' });
+    if (await chanKhoa(res, sdt)) return undefined;
     const kq = await G.nhapCoGioiHan({ noi: `giftq#${req.user.id}`, sdt, ma: req.body?.ma, nguoi: req.user.username });
     if (kq.loi) return traLoi(res, kq.loi);
     return res.json({ success: true, vao_tk: kq.vao_tk, so_du_vi: kq.so_du, da_nhap_truoc: kq.daNhapTruoc });

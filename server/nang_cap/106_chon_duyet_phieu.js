@@ -1,5 +1,5 @@
 /**
- * Bước 104 (QUYEN-THEM-2 — số TẠM, chat đổi lúc gộp nếu trùng): người tạo phiếu kho chờ duyệt chọn ĐÚNG MỘT người duyệt. Chỉ THÊM (themCot tự chép
+ * Bước 106 (QUYEN-THEM-2): người tạo phiếu kho chờ duyệt chọn ĐÚNG MỘT người duyệt. Chỉ THÊM (themCot tự chép
  * bảng sao lưu trước khi ALTER).
  *   kho_phieu.nguoi_duyet_chon   username người được chọn duyệt (NULL = không chọn ai — phiếu cũ: ai duyệt được phiếu kho đều duyệt như trước).
  *                                Chủ quán luôn duyệt được. Gắn lúc tạo (kho/duong.js ganNguoiDuyet); duyệt kiểm ở bước đọc trước (kho/duLieu.js

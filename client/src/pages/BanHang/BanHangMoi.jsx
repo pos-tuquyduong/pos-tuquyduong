@@ -206,7 +206,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     }, DO_TRE_TINH_MS);
     return () => clearTimeout(h);
   }, [khoaGio, !!qr, coManKhach, lanBaoGio, kenhId]);   // eslint-disable-line react-hooks/exhaustive-deps -- giỏ / khách / mã / giao nằm trong khoaGio
-  const canHoiVc = coManKhach && !!khach && viVoucher.length > 0 && gio.length > 0 && !qr && !layDonRieng(gio);   // gift / nạp: đơn riêng, không voucher (chat bàn 46 ghép QUA-TANG-1)
+  const canHoiVc = coManKhach && !kenhId && !!thanBaoGio({ gio, khach, ma, qr }) && !qr && !layDonRieng(gio);   // gift / nạp: đơn riêng, không voucher (chat bàn 46 ghép QUA-TANG-1); MANKHACH-3: CÙNG vị từ với lệnh báo giỏ — mọi khách, bỏ đơn sàn
   useEffect(() => {
     if (!canHoiVc) return undefined;
     const h = setInterval(async () => {

@@ -1,9 +1,12 @@
 // CT-1a — thẻ Cài đặt "Chương trình": chương trình đặc biệt (học sinh giỏi, sinh nhật, khác) + khoảng tuổi cho ngày sinh khách.
 // BAO-1b: báo qua thông báo chung; lỗi ô hiện dưới ô; form đang sửa có thanh "Có thay đổi chưa lưu".
-// CHỈ lưu cấu hình và hiển thị — áp ưu đãi vào đơn tại quầy là việc CT-1b. Máy chủ kiểm mọi giá trị (sai → 400, hiện nguyên lời báo).
+// CT-1b: máy chủ áp ưu đãi vào đơn tại quầy (khuôn chung: món miễn + % các món còn lại, ba công tắc, % theo hạng, ảnh bắt buộc khi bật).
+// Máy chủ kiểm mọi giá trị (sai → 400, hiện nguyên lời báo); màn này chỉ gửi cấu hình — không tính tiền.
 import { useEffect, useState } from 'react';
 import { Plus, Save, Pencil, Trash2, Power, Gift } from 'lucide-react';
-import { chuongTrinhApi } from '../../utils/api';
+import { api, chuongTrinhApi, anhTheApi, hangApi, productsApi } from '../../utils/api';
+import { useAuth } from '../../contexts/AuthContext';
+import { OAnhThe } from '../BanHang/AnhMon';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import ThanhLuu from '../../components/ThanhLuu';
@@ -11,22 +14,27 @@ import useThayDoi from '../../components/useThayDoi';
 
 const LOAI = { sinh_nhat: 'Sinh nhật', hoc_sinh_gioi: 'Học sinh giỏi', khac: 'Khác' };
 const KY = { moi_khach: 'mỗi khách', ngay: 'mỗi ngày', nam_hoc: 'mỗi năm học', nam: 'mỗi năm' };
-const TRONG = { ten: '', mo_ta: '', loai: 'khac', mien_so_mon: 0, mien_gia_toi_da: '', giam_ca_don_pt: 0, giam_con_lai_pt: 0, chi_tai_quan: true,
-  can_xem_giay_to: false, gioi_han_ky: 'nam', gioi_han_so: 1, bat_dau: '', ket_thuc: '', dang_bat: false };
+const TRONG = { ten: '', mo_ta: '', loai: 'khac', mien_so_mon: 0, mien_gia_toi_da: '', giam_pt: 0, can_xem_giay_to: false, gioi_han_ky: 'nam', gioi_han_so: 1,
+  bat_dau: '', ket_thuc: '', khong_thoi_han: false, dang_bat: false, ten_nguoi: '', giay_to: '', mien_nhom: [], mien_mon: [],
+  cong_hang: false, hang_pt: {}, tich_diem: false, cho_voucher: false };
 const CHU_XOA_MS = 4000;   // bấm Xoá lần một → nút đổi chữ; không bấm lần hai trong ngần này thì về như cũ
 
 const tomTat = (c) => {
   const u = [];
   if (c.mien_so_mon > 0) u.push(`miễn ${c.mien_so_mon} món${c.mien_gia_toi_da ? ` (tối đa ${c.mien_gia_toi_da.toLocaleString('vi-VN')}đ/món)` : ''}`);
-  if (c.giam_ca_don_pt > 0) u.push(`giảm ${c.giam_ca_don_pt}% cả đơn`);
-  if (c.giam_con_lai_pt > 0) u.push(`giảm ${c.giam_con_lai_pt}% phần còn lại`);
-  const dk = [c.chi_tai_quan ? 'chỉ tại quán' : 'cả khi mua App', c.can_xem_giay_to ? 'phải xem giấy tờ' : null, `${c.gioi_han_so} lần ${KY[c.gioi_han_ky]}`].filter(Boolean);
-  const han = c.bat_dau || c.ket_thuc ? ` · chạy ${c.bat_dau || '…'} → ${c.ket_thuc || '…'}` : '';
+  if (c.giam_pt > 0) u.push(`giảm ${c.giam_pt}% các món còn lại`);
+  const dk = ['chỉ tại quầy', c.can_xem_giay_to ? `phải xem ${c.giay_to || 'giấy tờ'}` : null, `${c.gioi_han_so} lần ${KY[c.gioi_han_ky]}`,
+    c.cong_hang ? 'cộng giảm hạng' : null, c.tich_diem ? 'có tích điểm' : null, c.cho_voucher ? 'cho voucher tiền' : null].filter(Boolean);
+  const han = ` · chạy ${c.bat_dau || '…'} → ${c.ket_thuc || 'không thời hạn'}`;
   return `${u.join(' + ')} · ${dk.join(', ')}${han}`;
 };
 
+const chon = (ds, x) => (ds.includes(x) ? ds.filter((y) => y !== x) : [...ds, x]);   // bật / tắt một phần tử trong danh sách chọn
+
 export default function CaiDatChuongTrinh() {
+  const { user } = useAuth();
   const [ds, setDs] = useState([]);
+  const [nguon, setNguon] = useState({ hang: [], nhom: [], mon: [] });   // hạng thẻ, nhóm món, món đang bán — cho các ô chọn
   const [tuoi, setTuoi] = useState({ toi_thieu: 5, toi_da: 100 });
   const [taiLoi, setTaiLoi] = useState(false);
   const [form, setForm] = useState(null);   // null = đóng; { id?, ...trường } = đang thêm / sửa
@@ -43,7 +51,12 @@ export default function CaiDatChuongTrinh() {
       setTaiLoi(false);
     } catch (e) { setTaiLoi(true); setLoiO((l) => ({ ...l, tai: lyDoLoi(e) })); baoLoiTu('tải danh sách chương trình', e); }
   };
-  useEffect(() => { tai(); }, []);
+  useEffect(() => {
+    tai();
+    Promise.all([hangApi.ds(), api.get('/products/nhom'), productsApi.list()])
+      .then(([h, n, m]) => setNguon({ hang: h.data?.tiers || [], nhom: (n.data || []).filter((g) => !g.co_dinh), mon: (Array.isArray(m) ? m : m.data || []).filter((p) => !p.la_topping && !Number(p.khong_vao_ct)) }))   // GET /products trả mảng món đang bán
+      .catch((e) => baoLoiTu('tải hạng thẻ / nhóm / món cho chương trình', e));
+  }, []);
   useEffect(() => {
     if (choXoa === null) return undefined;
     const h = setTimeout(() => setChoXoa(null), CHU_XOA_MS);
@@ -53,14 +66,19 @@ export default function CaiDatChuongTrinh() {
   const sua = (truong, v) => setForm((cu) => ({ ...cu, [truong]: v }));
   const moForm = (f) => { setForm(f); chup(f); setLoiO((l) => ({ ...l, ten: '', form: '' })); };
   const mo = (c) => moForm(c ? { ...TRONG, ...c, mien_gia_toi_da: c.mien_gia_toi_da ?? '', bat_dau: c.bat_dau || '', ket_thuc: c.ket_thuc || '' } : { ...TRONG });
+  const doiAnh = (id, a) => { setDs((d) => d.map((c) => (c.id === id ? { ...c, anh: a } : c))); };
 
   const luu = async () => {
     const so = (v) => (v === '' || v === null ? null : Number(v));
     if (!String(form.ten || '').trim()) { setLoiO((l) => ({ ...l, ten: 'Nhập tên chương trình' })); baoLoi('Chưa lưu chương trình được', 'Nhập tên chương trình rồi bấm Lưu lại.'); return; }
     setDangLuu(true); setLoiO((l) => ({ ...l, ten: '', form: '' }));
+    const hangPt = Object.fromEntries(Object.entries(form.hang_pt || {}).filter(([, v]) => v !== '' && v != null).map(([k, v]) => [k, Number(v)]));
     const du = { ten: form.ten, mo_ta: form.mo_ta, loai: form.loai, mien_so_mon: so(form.mien_so_mon), mien_gia_toi_da: so(form.mien_gia_toi_da),
-      giam_ca_don_pt: so(form.giam_ca_don_pt), giam_con_lai_pt: so(form.giam_con_lai_pt), chi_tai_quan: !!form.chi_tai_quan, can_xem_giay_to: !!form.can_xem_giay_to,
-      gioi_han_ky: form.gioi_han_ky, gioi_han_so: so(form.gioi_han_so), bat_dau: form.bat_dau || null, ket_thuc: form.ket_thuc || null, dang_bat: !!form.dang_bat };
+      giam_pt: so(form.giam_pt), can_xem_giay_to: !!form.can_xem_giay_to, ten_nguoi: form.ten_nguoi, giay_to: form.giay_to,
+      mien_nhom: form.mien_nhom, mien_mon: form.mien_mon, cong_hang: !!form.cong_hang, hang_pt: form.cong_hang ? hangPt : {},
+      tich_diem: !!form.tich_diem, cho_voucher: !!form.cho_voucher, khong_thoi_han: !!form.khong_thoi_han,
+      gioi_han_ky: form.gioi_han_ky, gioi_han_so: so(form.gioi_han_so), bat_dau: form.bat_dau || null, ket_thuc: form.khong_thoi_han ? null : form.ket_thuc || null,
+      dang_bat: !!form.dang_bat };
     try {
       if (form.id) await chuongTrinhApi.sua(form.id, du); else await chuongTrinhApi.them(du);
       baoXong(`Đã lưu chương trình ${form.ten}`);
@@ -93,13 +111,14 @@ export default function CaiDatChuongTrinh() {
     <>
       <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Gift className="ic" size="1em" /> Chương trình đặc biệt — hiển thị trên App</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
-        Khai báo các chương trình đặc biệt (học sinh giỏi, sinh nhật…). Ở bước này POS chỉ <b>lưu</b> và cho App hiện “áp dụng tại quán” — chưa tự giảm giá vào đơn.
-        Chương trình chỉ hiện trên App khi đang <b>bật</b> và nằm trong ngày bắt đầu – kết thúc.
+        Khai báo các chương trình đặc biệt (học sinh giỏi, sinh nhật…): miễn món cho người được miễn và giảm % các món còn lại của đơn. Máy chủ tự tính tiền khi bán tại quầy;
+        App chỉ hiện “áp dụng tại quán”. Chương trình chạy khi đang <b>bật</b> (phải có ảnh) và nằm trong ngày bắt đầu – kết thúc.
       </p>
       <LoiO loi={loiO.tai && `Chưa tải được danh sách chương trình: ${loiO.tai}`} />
 
       {ds.map((c) => (
         <div key={c.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '0.6rem 0', borderTop: '1px solid var(--vien)' }}>
+          <OAnhThe api={anhTheApi} loai="ct" ma={c.id} anh={c.anh} ten={c.ten} laChu={user?.role === 'owner'} onDoi={(a) => doiAnh(c.id, a)} layTep={api.taiTep} />
           <div style={{ flex: '1 1 260px' }}>
             <b>{c.ten}</b> <span style={{ fontSize: 12, color: 'var(--phu)' }}>· {LOAI[c.loai]} · {c.dang_bat ? 'đang bật' : 'đang tắt'}</span>
             {c.mo_ta && <div style={{ fontSize: 13 }}>{c.mo_ta}</div>}
@@ -125,25 +144,50 @@ export default function CaiDatChuongTrinh() {
             </label>
             <label style={{ ...o, flexBasis: '100%' }}>Mô tả ngắn (hiện trên App)<input className="input" maxLength={200} value={form.mo_ta} onChange={(e) => sua('mo_ta', e.target.value)} /></label>
           </div>
+          <div style={{ fontWeight: 500, margin: '10px 0 4px' }}>Người được miễn</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <label style={o}>Gọi là (vd “Học sinh”)<input className="input" maxLength={40} value={form.ten_nguoi} onChange={(e) => sua('ten_nguoi', e.target.value)} /></label>
+            <label style={o}>Giấy tờ phải xem (vd “Giấy khen”)<input className="input" maxLength={40} value={form.giay_to} onChange={(e) => sua('giay_to', e.target.value)} /></label>
+          </div>
           <div style={{ fontWeight: 500, margin: '10px 0 4px' }}>Ưu đãi (điền ít nhất một)</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <label style={o}>Miễn bao nhiêu món<input type="number" className="input" min={0} max={20} value={form.mien_so_mon} onChange={(e) => sua('mien_so_mon', e.target.value)} /></label>
-            <label style={o}>Giá tối đa món miễn (đồng; trống = không giới hạn)<input type="number" className="input" min={1} value={form.mien_gia_toi_da} onChange={(e) => sua('mien_gia_toi_da', e.target.value)} /></label>
-            <label style={o}>Giảm % cả đơn<input type="number" className="input" min={0} max={100} value={form.giam_ca_don_pt} onChange={(e) => sua('giam_ca_don_pt', e.target.value)} /></label>
-            <label style={o}>Giảm % phần còn lại của đơn<input type="number" className="input" min={0} max={100} value={form.giam_con_lai_pt} onChange={(e) => sua('giam_con_lai_pt', e.target.value)} /></label>
+            <label style={o}>Giá tối đa món miễn — gồm cả topping (đồng; trống = không giới hạn; vượt thì khách trả phần vượt)
+              <input type="number" className="input" min={1} value={form.mien_gia_toi_da} onChange={(e) => sua('mien_gia_toi_da', e.target.value)} /></label>
+            <label style={o}>Giảm % các món còn lại (cả người đi cùng)<input type="number" className="input" min={0} max={100} value={form.giam_pt} onChange={(e) => sua('giam_pt', e.target.value)} /></label>
           </div>
+          {Number(form.mien_so_mon) > 0 && <>
+            <div style={{ fontSize: 13, margin: '8px 0 4px' }}>Món được miễn — không chọn gì = mọi món (trừ topping). Món bật “Không cho vào các chương trình khuyến mãi khác” ở Kho luôn tính giá thường.</div>
+            <div className="kho-chip-hang" role="group" aria-label="Nhóm được miễn">
+              {nguon.nhom.map((g) => <button key={g.ma} type="button" className="kho-chip" aria-pressed={form.mien_nhom.includes(g.ma)} onClick={() => sua('mien_nhom', chon(form.mien_nhom, g.ma))}>{g.ten}</button>)}
+            </div>
+            <div className="kho-chip-hang" role="group" aria-label="Món được miễn" style={{ marginTop: 4 }}>
+              {nguon.mon.map((m) => <button key={m.id} type="button" className="kho-chip" aria-pressed={form.mien_mon.includes(m.id)} onClick={() => sua('mien_mon', chon(form.mien_mon, m.id))}>{m.name}</button>)}
+            </div>
+          </>}
+          <div style={{ fontWeight: 500, margin: '10px 0 4px' }}>Cộng thêm ưu đãi khác (mặc định tắt)</div>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <label><input type="checkbox" checked={!!form.cong_hang} onChange={(e) => sua('cong_hang', e.target.checked)} /> Cộng giảm hạng thẻ</label>
+            <label><input type="checkbox" checked={!!form.tich_diem} onChange={(e) => sua('tich_diem', e.target.checked)} /> Cho tích điểm</label>
+            <label><input type="checkbox" checked={!!form.cho_voucher} onChange={(e) => sua('cho_voucher', e.target.checked)} /> Cho dùng mã / voucher tiền (cả đơn)</label>
+          </div>
+          {form.cong_hang && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+            {nguon.hang.map((h) => <label key={h.id} style={o}>% giảm hạng {h.name} trong chương trình (trống = 0)
+              <input type="number" className="input" min={0} max={90} value={form.hang_pt?.[h.id] ?? ''} onChange={(e) => sua('hang_pt', { ...form.hang_pt, [h.id]: e.target.value })} /></label>)}
+          </div>}
           <div style={{ fontWeight: 500, margin: '10px 0 4px' }}>Điều kiện</div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-            <label><input type="checkbox" checked={!!form.chi_tai_quan} onChange={(e) => sua('chi_tai_quan', e.target.checked)} /> Chỉ tại quán</label>
             <label><input type="checkbox" checked={!!form.can_xem_giay_to} onChange={(e) => sua('can_xem_giay_to', e.target.checked)} /> Bắt buộc “đã xem giấy tờ”</label>
             <label style={o}>Số lần<input type="number" className="input" min={1} max={99} value={form.gioi_han_so} onChange={(e) => sua('gioi_han_so', e.target.value)} /></label>
             <label style={o}>Tính theo
               <select className="input" value={form.gioi_han_ky} onChange={(e) => sua('gioi_han_ky', e.target.value)}>{Object.entries(KY).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
             </label>
             <label style={o}>Từ ngày<input type="date" className="input" value={form.bat_dau} onChange={(e) => sua('bat_dau', e.target.value)} /></label>
-            <label style={o}>Đến ngày<input type="date" className="input" value={form.ket_thuc} onChange={(e) => sua('ket_thuc', e.target.value)} /></label>
+            {!form.khong_thoi_han && <label style={o}>Đến ngày<input type="date" className="input" value={form.ket_thuc} onChange={(e) => sua('ket_thuc', e.target.value)} /></label>}
+            <label><input type="checkbox" checked={!!form.khong_thoi_han} onChange={(e) => sua('khong_thoi_han', e.target.checked)} /> Không thời hạn</label>
           </div>
-          <label style={{ display: 'block', marginTop: 8 }}><input type="checkbox" checked={!!form.dang_bat} onChange={(e) => sua('dang_bat', e.target.checked)} /> Bật ngay</label>
+          <label style={{ display: 'block', marginTop: 8 }}><input type="checkbox" checked={!!form.dang_bat} onChange={(e) => sua('dang_bat', e.target.checked)} /> Bật ngay
+            {!form.anh && <span style={{ fontSize: 12, color: 'var(--phu)' }}> — cần có ảnh: lưu (đang tắt), thêm ảnh ở danh sách rồi bật</span>}</label>
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
             <button className="btn btn-primary" onClick={luu} disabled={dangLuu}><Save size={14} /> {dangLuu ? 'Đang lưu…' : 'Lưu'}</button>
             <button className="btn btn-outline" disabled={dangLuu} onClick={() => moForm(null)}>Bỏ</button>

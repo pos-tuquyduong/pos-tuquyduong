@@ -178,8 +178,12 @@ async function main() {
     for (const r of await db.query("SELECT key, value FROM pos_settings WHERE key LIKE 'invoice%' OR key IN ('store_name','store_address','store_phone')")) caiDat[r.key] = r.value;
     const mong = chuCuaTo(P.dungHoaDon(hd.j.hoa_don, caiDat, { lien: 'khach' })).map(([loai, trai, phai, gach, ghi, dam]) => ({ loai, trai, phai: anNhanVien && loai === 'gio' ? '' : phai, dam, gach, ghi_chu: ghi }));   // đơn App: ẩn tên nhân viên (Q1)
     const co = ct.j.don?.hoa_don;
-    const duKhoa = Array.isArray(co) && co.every((d) => bang(Object.keys(d), CHU_DONG));
-    k(`${ten}: hoa_don[] ${mong.length} dòng, đủ 6 trường, GIỐNG HỆT tờ khách của hàm quầy (từng dòng)`, ct.status === 200 && duKhoa && bang(co, mong),
+    // KH-THEM-TT-1 (v67): dòng mon có giảm thêm khoá nhan_uu_dai + dòng diem_thu_hoi — hai thứ App-riêng, KHÔNG có trên tờ quầy (giá trị khoá ở thu_KHTHEMTT1.js);
+    // mọi dòng khác vẫn so BẰNG đúng 6 khoá, từng dòng
+    const KHOA_MON_V67 = [...CHU_DONG, 'nhan_uu_dai'];
+    const duKhoa = Array.isArray(co) && co.every((d) => bang(Object.keys(d), CHU_DONG) || (d.loai === 'mon' && bang(Object.keys(d), KHOA_MON_V67)));
+    const coTo = (co || []).filter((d) => d.loai !== 'diem_thu_hoi').map(({ nhan_uu_dai, ...d }) => d);   // eslint-disable-line no-unused-vars
+    k(`${ten}: hoa_don[] ${mong.length} dòng, đủ 6 trường, GIỐNG HỆT tờ khách của hàm quầy (từng dòng)`, ct.status === 200 && duKhoa && bang(coTo, mong),
       `HTTP ${ct.status} · app ${JSON.stringify(co)?.slice(0, 260)} · quầy ${JSON.stringify(mong).slice(0, 260)}`);
     return co || [];
   };
@@ -197,6 +201,8 @@ async function main() {
     const o2 = await quay(kh, { items: [monQuay(0, 2), monQuay(1, 1)] });
     const d2 = await soVoiQuay('A2 đơn giá hạng', kh, o2.id, o2.code);
     k('A2b đơn hạng: có dòng giam_hang và món có giá gạch (gach)', d2.some((d) => d.loai === 'giam_hang') && d2.some((d) => d.loai === 'mon' && d.gach !== ''));
+    k('A2c (KH-THEM-TT-1 v67) đơn hạng: mỗi dòng món có nhan_uu_dai "Giá hạng Vàng thử −10%" (25.000 → 22.500, 30.000 → 27.000)', d2.filter((d) => d.loai === 'mon').length === 2
+      && d2.filter((d) => d.loai === 'mon').every((d) => d.nhan_uu_dai === 'Giá hạng Vàng thử −10%'), JSON.stringify(d2.filter((d) => d.loai === 'mon')));
     const kMa = await khach(0, null);
     const o3 = await quay(kMa, { items: [monQuay(0, 2)], discount_code: 'THUHDKH' });
     const d3 = await soVoiQuay('A3 đơn mã giảm', kMa, o3.id, o3.code);
@@ -211,6 +217,9 @@ async function main() {
     await goi('PUT', `/pos/orders/${o5.id}/cancel`, { reason: 'thử HDKH1' }, tkChu);
     const d5 = await soVoiQuay('A5 đơn huỷ', kHuy, o5.id, o5.code);
     k('A5b đơn huỷ: dòng đầu là canh_bao "ĐƠN ĐÃ HUỶ"', d5[0]?.loai === 'canh_bao' && d5[0].trai === 'ĐƠN ĐÃ HUỶ', JSON.stringify(d5[0]));
+    const i5 = d5.findIndex((d) => d.loai === 'diem_co');
+    k('A5c (KH-THEM-TT-1 v67) đơn huỷ 25.000 (2 điểm, huỷ thu lại): dòng diem_thu_hoi "-2" ngay trước diem_co', i5 > 0 && d5[i5 - 1].loai === 'diem_thu_hoi' && d5[i5 - 1].phai === '-2',
+      JSON.stringify(d5.slice(-6)));
     const kVq = await khach(10000);
     const r6 = await datApp(kVq, 'vi_qr', { pin: '1357' });
     await webhook(await phienCua(r6.j.ma_don));

@@ -324,8 +324,8 @@ async function phanBC() {
     (od.match(/"Đang [^"]*voucher[^"]*"/g) || []).join(' | '));
   const hdKH = fs.readFileSync(path.join(GOC, 'HOP_DONG_API_KH.md'), 'utf8');
   const cauDiem = (fs.readFileSync(path.join(MAY_CHU, 'utils', 'nhanDiem.js'), 'utf8').match(/loi\(400, 'DON_FLASH_KHONG_DIEM', '([^']+)'\)/) || [])[1];
-  k('B11 hợp đồng /api/kh: PHIEN_BAN 66 (dòng đầu + khối máy đọc), nhật ký v66 ghi LOI-NHO-1, câu DON_FLASH_KHONG_DIEM chép ĐÚNG câu code "… Giờ vàng …", hết câu cũ',
-    /^PHIEN_BAN: 66$/m.test(hdKH) && /"phien_ban": 66,/.test(hdKH) && /^- v66 · [^\n]*LOI-NHO-1/m.test(hdKH)
+  k('B11 hợp đồng /api/kh: PHIEN_BAN 70 (dòng đầu + khối máy đọc — SUA-TIEN-1 v67 + KHOA-KH-1 v68 + CT-1b v69 + KH-THEM-TT-1 v70 tăng sau v66), nhật ký v66 ghi LOI-NHO-1, câu DON_FLASH_KHONG_DIEM chép ĐÚNG câu code "… Giờ vàng …", hết câu cũ',
+    /^PHIEN_BAN: 70$/m.test(hdKH) && /"phien_ban": 70,/.test(hdKH) && /^- v66 · [^\n]*LOI-NHO-1/m.test(hdKH)
     && cauDiem === 'Đơn có giảm Giờ vàng không được cộng điểm.' && hdKH.includes('`DON_FLASH_KHONG_DIEM` "' + cauDiem + '"') && !/Flash sale không được cộng điểm/.test(hdKH),
     `${(hdKH.match(/^PHIEN_BAN: \d+$/m) || [''])[0]} · code: ${cauDiem}`);
   // S1 (soát vòng 2) chính hàm bỏ chú thích của bài này: chuỗi có "/*" ('image/*') KHÔNG được nuốt đoạn code sau nó — B4 / B9 / C1 / C4 / C5 quét trên kết quả hàm này
