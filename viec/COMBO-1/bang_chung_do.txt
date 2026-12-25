@@ -77,9 +77,25 @@ lệnh: node <nháp>/goc/cong_cu/thu_CT1b.js   → thoát 1
   ✗ I6 (P22) … · (P25 → COMBO-1a) combo thiếu giá / ô → CHUONG_TRINH_SAI · …  — … | HTTP 400 · CT_KIEU_CHUA_LAM · Kiểu combo chưa làm — chọn kiểu theo người | …
 TỔNG: 131 đạt · 1 hỏng · 132 ca
 
-== trên code ĐÃ VÁ ==
+== trên code ĐÃ VÁ (lần đầu, trước soát) ==
 node cong_cu/thu_COMBO1a.js → TỔNG: 63 đạt · 0 hỏng · 63 ca
 node cong_cu/thu_CT1b.js    → TỔNG: 132 đạt · 0 hỏng · 132 ca
 
-SỐ CA cong_cu/thu_COMBO1a.js: 63
+== Vòng sửa 1 (soát độc lập lần 1) — thu_COMBO1a.js thêm 13 ca (X1–X5, V1–V3, Q13a–b, K5g, C25c–d) + mở rộng C20a / C20b → 76 ca ==
+(1) Trên code CHƯA vá vòng 1 (git archive 904c0494 = code 6c6868ba + bài mới, ra <nháp>/truoc_soat1): TỔNG: 67 đạt · 9 hỏng · 76 ca
+  ✗ X1 (soát 1, K4) dòng THƯỜNG mang combo_so / combo_gia / combo_ct → máy chủ bỏ, giá lẻ A 30.000 (không 1đ)  — HTTP 200 · 1 · [1]
+  ✗ X2 dòng thường chỉ mang combo_so (không combo_ct) → 200, giá lẻ 30.000 (không 500)  — HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại · undefined
+  ✗ X3 dòng thường mang combo_ct giả (hạng 90 %) → khách Vàng chỉ giảm hạng THƯỜNG 10 %: 30.000 − 3.000 = 27.000  — HTTP 200 · 3000
+  ✗ X4 POST thật: dòng thường mang combo_gia 1 → đơn 30.000, dòng 30.000, combo_so NULL  — HTTP 200 · 1 · [1]
+  ✗ X5 (K4) đơn chương trình người: dòng mang khoá combo → tổng BẰNG đơn không khoá (đối chứng 200, > 1.000đ)  — HTTP 200 27000 · HTTP 200 1 · tạo HTTP 200 bật HTTP 200
+  ✗ V1 (soát 1, Q6 / 4c) vouchers_xet giỏ combo: voucher % CHƯA chọn → mờ (COMBO_CHI_VOUCHER_TIEN), voucher tiền → dùng được  — [{"ma":"VPSEMN","dung_duoc":true,…},{"ma":"C22TFB","dung_duoc":true,…}]
+  ✗ V2 combo TẮT công tắc voucher: voucher tiền cũng mờ, lời nêu tên combo  — [{"ma":"VPSEMN","dung_duoc":true,…},{"ma":"C22TFB","dung_duoc":true,…}]
+  ✗ Q13a (soát 1) /dang-chay: món ĐỔI ngừng bán → ô đổi tự bỏ món đó (ô Bánh không còn C), combo vẫn bán (het_hang false)  — {"ten":"Bánh",…,"doi":[{"mon":3,…}]} · undefined
+  ✗ Q13b món MẶC ĐỊNH ngừng bán → combo het_hang true; bán lại → false, ô đổi có lại C  — undefined · undefined · [{"mon":3,"co":null,"chenh":3000,…}]
+  (C20b bản đầu đo kho sai cách — tưởng huỷ ghi dòng trả; thật ra phiếu bán chuyển 'huy' (banHang.huyPhieuBan) → sửa bài, commit 904c0494, K2.)
+(2) Trên GỐC (<nháp>/goc, bài 904c0494): TỔNG: 11 đạt · 65 hỏng · 76 ca — 11 ca xanh trên gốc: 4 đối chứng cũ (C4d, C22c, K1, C29) + X1–X5 (gốc không có
+    combo nên bỏ qua khoá lạ — ca hồi quy của HEAD, đỏ ở (1)) + V3 + K5g (ca "phải KHÔNG đổi").
+(3) Trên code ĐÃ VÁ vòng 1: node cong_cu/thu_COMBO1a.js → TỔNG: 76 đạt · 0 hỏng · 76 ca
+
+SỐ CA cong_cu/thu_COMBO1a.js: 76
 SỐ CA cong_cu/thu_CT1b.js: 132

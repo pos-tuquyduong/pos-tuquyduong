@@ -59,7 +59,7 @@ DOT_BIEN = [
   ('BV-DIEM', [(O, DIEM, 'tich_diem: batDiem(product) ? heSoMon(product) : 0,', 1)], r'✗ (C7b|C25b) ', B),
   # ── mã / voucher trên đơn có combo (Q6) ──
   ('BV-VOUCHER-TAT', [(O, 'const tat = combos.find((c) => !c.ct.cho_voucher);', 'const tat = null;', 1)], r'✗ (C21d|C21f) ', B),
-  ('BV-VOUCHER-PT', [(O, '        : laTien ? null : { error:', '        : true ? null : { error:', 1)], r'✗ (C21b|C21c|C21e|C22a|C22b) ', B),
+  ('BV-VOUCHER-PT', [(O, '  if (combos.length && !laTien) {', '  if (false) {', 1)], r'✗ (C21b|C21c|C21e|C22a|C22b|V1) ', B),   # vòng 1: luật dời vào loiVoucherCombo
   ('VS-VOUCHER-CUNG', [(O, 'if (lMa && !phien?.tinhThu) return res.status(400).json(lMa);', 'if (lMa) return res.status(400).json(lMa);', 1)], r'✗ (C21e|C21f) ', B),
   ('VS-VOUCHER-GO-SAI', [(O, GO_V, 'else kv.loi.push({ ...l, ma: v.code, ly_do: l.error });', 1)], r'✗ C22a ', B),   # báo loại mà vẫn tính
   # ── phiên: giữ hàng, bản chụp (giuCho / banHang / manKhach) ──
@@ -80,6 +80,18 @@ DOT_BIEN = [
   ('BV-CAI-DAT-MON', [(RC, "const loiMon = g.kieu === 'combo' ? await kiemMonCombo(g) : null;", 'const loiMon = null;', 1)], r'✗ C16c ', B),
   ('VS-CONG-KHAI-LO-COMBO', [(RC, "FROM pos_chuong_trinh WHERE kieu <> 'combo' AND ${ctLuat.SQL_DANG_CHAY}", 'FROM pos_chuong_trinh WHERE ${ctLuat.SQL_DANG_CHAY}', 1)],
    r'✗ C29 ', B),
+  # ── vòng sửa 1 (soát độc lập lần 1) ──
+  # khoá nội bộ combo_so / combo_gia / combo_ct trên dòng THƯỜNG (K4): cửa taoDonGoc bỏ dấu, kể cả thân gửi kiemDonCt
+  ('BV-DAU-NOI', [(O, 'let items = Array.isArray(itemsGui) ? itemsGui.map(combo.boDauNoi) : itemsGui, ct = null', 'let items = itemsGui, ct = null', 1)], r'✗ X1 ', B),
+  ('VS-DAU-NOI-CT', [(O, 'kiemDonCt({ queryOne }, { ...req.body, items }, phien', 'kiemDonCt({ queryOne }, req.body, phien', 1)], r'✗ X5 ', B),   # CT đọc lại thân thô
+  ('VS-DAU-NOI-MOT-KHOA', [(CB, "const DAU_NOI = ['combo_so', 'combo_gia', 'combo_ct'];", "const DAU_NOI = ['combo_gia'];", 1)], r'✗ (X2|X3) ', B),   # chỉ bỏ khoá giá
+  # vouchers_xet (voucher ví chưa chọn) theo CÙNG luật combo Q6
+  ('BV-VOUCHER-VI', [(O, '    if (lc) { ra.set(code, { ma: code, dung_duoc: false, ly_do: lc.error, code: lc.code }); continue; }\n', '', 1)], r'✗ V1 ', B),
+  ('VS-VOUCHER-VI-LOAI', [(O, 'const lc = loiVoucherCombo(combos, laVoucherTien(x.v));', 'const lc = loiVoucherCombo(combos, true);', 1)], r'✗ V1 ', B),   # chỉ xét công tắc
+  ('VS-VOUCHER-VI-QUEN-COMBO', [(O, '[...dsVoucher, v]), combos) : undefined;', '[...dsVoucher, v])) : undefined;', 1)], r'✗ (V1|V2) ', B),   # đúng lỗi cũ
+  # Q13 /dang-chay: ô đổi bỏ món ngừng bán, món mặc định ngừng bán → het_hang
+  ('BV-Q13-DOI', [(CB, '.filter((d) => !d.ngung) });', ' });', 1)], r'✗ Q13a ', B),
+  ('BV-Q13-HET', [(CB, 'het_hang: o.some((x) => x.mac_dinh.ngung) };', 'het_hang: false };', 1)], r'✗ Q13b ', B),
 ]
 
 
