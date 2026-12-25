@@ -1085,3 +1085,62 @@ Không sửa (thuộc Nghi ngờ, không phải lỗi; LUAT §6.5 chỉ cho sử
 hậu quả chỉ là lời báo khác — ghi CHƯA KIỂM); `if (p?.loai === 'PX')` → `if (p)` là đột biến tương đương (loại khác không có dòng xuất); UI9 là ca dò mã nguồn duy nhất.
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Lượt 3 — Soát bảo mật (`/soat-bao-mat`, agent độc lập chỉ đọc, 26.12.2026, phần a40b32b..HEAD sau vòng sửa 4) — chép nguyên văn
+Số lỗ: trước lọc **0** · sau lọc **0** (bước 2 không tìm được gì → không cần bước lọc 3). Mã chạy thật không đổi sau lần soát này (vòng sửa 4 chỉ đổi bài thử + hồ sơ, làm trước).
+
+# Soát bảo mật lượt 3 (`git diff a40b32b HEAD`), nhánh `viec/QUYEN-THEM-2`: không có lỗ nào
+
+Mình không tìm thấy lỗ bảo mật nào đủ tin cậy (≥ 7/10) do lượt 3 thêm vào. Lần này chỉ đọc code: không chạy lệnh, không sửa file, không commit.
+
+## Những gì đã đọc và kết luận
+
+### F2A: duyệt phiếu kho phải gõ PIN
+
+**1. Cửa duyệt và lớp PIN — `server/kho/duong.js:372-384`**
+- Thứ tự kiểm ở cửa `POST /phieu/:id/duyet`:
+  - `QUAN_LY` (owner/manager, dòng 48)
+  - `theoCaiDatViec` (dòng 361-366)
+  - `pinDuyet`
+  - `ghiPhieu` → `duyetPhieu`
+- Lớp PIN nằm trước giao dịch ghi. Không có lối nào tới `duyetPhieu` mà chưa qua `xacNhanNguoiDuyet`.
+- Vai trò và người duyệt lấy từ `req.user`, tức là từ JWT, không lấy từ thân yêu cầu.
+- Gửi trường sai cách để lách cũng không được: chủ quán gửi `pin_duyet`, hoặc quản lý gửi `pin`. Hàm `server/utils/xacNhanDuyet.js:11-14` chọn nhánh theo `user.role`. Chủ quán luôn bị so `body.pin` với PIN chủ quán. Quản lý luôn bị so `body.pin_duyet` với mã băm của chính mình (`kiemPinDuyet(user.id, …)`).
+- Gửi thân rỗng hoặc thiếu trường đều bị chặn:
+  - Chủ quán: `bcrypt.compare('')` sai → 400 PIN_CHU_QUAN_SAI.
+  - Quản lý chưa đặt PIN → 403 CAN_DAT_PIN_DUYET (`server/utils/quyenThem.js:55`).
+- Lớp kiểm trước PIN (`kiemTruocDuyet`) đọc ngoài giao dịch. Nó chỉ trả lỗi sớm cho người đã đăng nhập là owner/manager. Thông tin nó lộ ra (phiếu có / không, trạng thái, gửi cho ai) thì `GET /phieu/:id` (cửa `NHAN_VIEN`, dòng 348) vốn đã cho xem. Không lộ thêm gì.
+
+**2. Giới hạn số lần gõ sai (tiền lệ "mã ngắn đoán được")**
+- PIN chủ quán, `server/utils/pinChuQuan.js:59-70`: giữ chỗ lượt thử bằng một câu ghi chạy trước bcrypt. Sai 5 lần thì khoá 15 phút. Gửi nhiều lượt cùng lúc cũng không lách được.
+- PIN duyệt của quản lý, `server/utils/quyenThem.js:53-61`: `giuLuot('nv#<id>', 'pin_duyet')` → 429.
+- Cửa mới dùng lại đúng hai hàm này nên có cùng bộ đếm. Lượt 3 không mở lối dò PIN nào mới.
+
+**3. Đường song song và điều kiện đua — `server/kho/duLieu.js:290-317`**
+- `duyetPhieu` gọi lại `kiemTruocDuyet` trong giao dịch. Câu ghi vẫn giữ khoá `trang_thai = 'cho_duyet' AND nguoi_tao <> ?`.
+- Logic cũ được giữ tương đương: người tạo tự duyệt → TU_DUYET; gửi người khác → NGUOI_DUYET_KHAC (dạng khẳng định `Number(duoc) !== 1`); ĐH vượt hạn mức → CAN_CHU_QUAN; phiếu xuất thiếu kho → 409. Mình không thấy nhánh nào bị nới.
+- Grep `SET trang_thai = 'da_duyet'` trong `server/`: chỉ còn đúng một câu, ở `duLieu.js:313`. Không có cửa nào khác duyệt phiếu chờ mà không gõ PIN.
+- Riêng `/phieu/:id/sua` (dòng 420) là cửa `CHU_QUAN`, có từ trước, và chú thích dòng 371 đã ghi là Phát hiện. Muốn đi đường này phải cầm JWT chủ quán, nên không leo được quyền. Mình không tính là lỗ.
+
+### F2B: thẻ Cần duyệt kèm `ten_gui` / `ten_chon`
+
+**4. `server/viec/duLieu.js:427-455`**
+- `tenHien` chỉ đọc `username, display_name` và chỉ trả tên hiển thị. Không lộ mã băm, PIN hay quyền.
+- Chỉ thêm tên vào những thẻ mà người xem vốn đã được thấy. Hai nguồn này lọc sẵn theo người xem, từ trước:
+  - `cho` qua `CHON`
+  - `phieuKhoCho`
+- Tên hiển thị của nhân viên không phải thông tin cá nhân của khách.
+
+### Phía màn hình
+
+**5. `client/src/pages/Kho/HoiPinDuyet.jsx`, `XemPhieu.jsx`, `Viec/HopDuyet.jsx` (`dongNho`), `Viec/index.jsx`**
+- Tên hiện ra đều qua React text, không dùng `dangerouslySetInnerHTML`, nên không có XSS.
+- PIN chỉ đi qua thân `api.post`, không ghi log và không lưu lại.
+- Việc kiểm quyền thật nằm ở máy chủ.
+
+## Tóm lại
+- Phát hiện mức Cao / Trung bình: không có.
+- Ghi chú, không tính là lỗ: sửa phiếu xuất đang chờ (`/phieu/:id/sua`, chỉ chủ quán) vẫn không hỏi PIN. Hồ sơ đã ghi là Phát hiện chờ chủ quán quyết. Muốn đi đường này phải có JWT chủ quán, nên không leo được quyền.
+- Bộ nhớ của người dùng: không có ghi chú nào, không dùng.
+
+SOÁT BẢO MẬT: ĐẠT
