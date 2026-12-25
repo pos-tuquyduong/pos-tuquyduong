@@ -716,3 +716,13 @@ BÀI HỌC:
 ```
 Đơn giản hoá (người soát, mục 8): `dungTheCachTra` trong `thu_TIENTHUA2.js` chép gần nguyên `thu_SUATIEN1.js:61-78` — chấp nhận ở bài thử, không bắt buộc tách.
 Ghi chú phiên chính: dòng "61/61 BẮT" ghi SAU khi dot_bien.py toàn bộ đã xong (đầu ra thật: "TỔNG 61 đột biến · BẮT 61 · SỐNG 0 · HỎNG 0 · LẠC 0", có trong bang_chung_do.txt).
+
+### Vòng sửa 1 (theo soát độc lập vòng này — ĐẠT kèm 4 lỗi nhẹ + nghi ngờ)
+- Lỗi 1 + 2 (K1 chú thích): `server/routes/reports.js` khối trên `COT_CACH_TRA` — câu công thức "(Tiền mặt − tiền để lại) + … = Doanh thu", "cột đơn: total = cash_amount + …",
+  "tiền mặt của MỖI ĐƠN = … CÙNG biểu thức như két; TỔNG ô chỉ bằng két ngày khi không có đơn huỷ / thu nợ / đơn nạp". `client/src/pages/Reports.jsx` chú thích
+  `TheCachTra` viết lại cùng nghĩa (bỏ "tiền trong két"). Bundle dựng lại không đổi (chú thích bị bỏ) — index-DiJSG7PM.js.
+- Lỗi 3: bỏ số dòng cứng 240 trong mục Ảnh hưởng (gọi `<TheCachTra` ở Reports.jsx:244 tại HEAD 422a33d5).
+- Lỗi 4: `viec/TIEN-THUA-2/THU_APPKH.md` trỏ "Ghi chú v71" (HOP_DONG_API_KH.md:83), PHIEN_BAN 71.
+- Nghi ngờ 1: dòng 61/61 ghi sau khi chạy xong (đầu ra thật ở bang_chung_do.txt). Nghi ngờ 2 (K3): UI2 so BẰNG chuỗi bản gốc; đột biến mới VS-BC-CHU-LA-K5 → BẮT.
+  Nghi ngờ 3 (BC5 đỏ trên gốc vì thiếu trường mới): giữ — phần "số y cũ" đã có UI2 + thu_SUATIEN1 canh; ghi rõ ở bang_chung_do.txt. Nghi ngờ 4: số 782.000 đã cộng tay khớp.
+- Sau sửa: thu_TIENTHUA2 76/0; đột biến nhóm Báo cáo 8/8 BẮT; tổng đột biến 62 (61 đã chạy trọn BẮT + VS-BC-CHU-LA-K5 BẮT).
