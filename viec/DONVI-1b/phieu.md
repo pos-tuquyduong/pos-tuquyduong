@@ -82,3 +82,44 @@ có (PIN, quyền đổi hộ, lọc dữ liệu theo hộ)
 ## Cấm
 - Không tính bù trừ giữa hộ ở POS. Không đổi `/api/kh` (đơn App luôn hộ cố định — nếu cần đổi hợp đồng thì dừng hỏi). Không đổi số tiền / công thức tiền đang có
   (chỉ thêm điều kiện lọc hộ). Chỉ push `git push -u origin viec/DONVI-1b`. Không đụng `main`, không merge, không tạo PR.
+
+
+## Chủ quán duyệt kế hoạch — 25.12.2026 20:54 (THẮNG các mục trên + ke_hoach.md khi lệch)
+Nguyên văn "DV": "1. Ok bạn cứ chọn phương án an toàn / 2. Thường thì giỏ sẽ không bị dở lâu, nếu giỏ hết thì tự chuyển còn không thì hiện dải nhắc như bạn nói / 3. Ok / 4. Ok / 5. Ok /
+6. Hoặc trường hợp này đặc biệt riêng huỷ hoàn thì có tuỳ chỉnh chọn hộ để thao tác cho dễ, cần phê duyệt (thêm phần này vào phân quyền) / 7. Vì tất cả các đơn đều báo về app để xuất hoá
+đơn nên đúng hộ đang hoạt động / 8. Ok / 9. Sẽ chạy 2 hộ luôn / 10. Sẽ quy định số bắt đầu / 11. Ok / 12. Kiểm tra yêu cầu về nội dung hoá đơn để làm theo / 13. Sắc độ còn lại nào demo luôn
+cho dễ quyết". "MAU: Sami xanh thiên thanh".
+- **Q1–Q5, Q8, Q11: đồng ý đúng đề xuất** (chia 1b / 1c; giỏ trống là tự đổi, quá 15 phút hiện dải nhắc; đổi ngay không chờ; 2 khay két; bill cũ thu sau vẫn tính hộ cũ; cảnh báo / huỷ
+  giữ đỏ; in lại theo hộ của đơn).
+- **Q6 — ĐỔI: KHÔNG chặn cứng.** Huỷ / hoàn / đền đơn của hộ KHÁC làm được mà không phải đổi hộ cả quầy, nhưng **phải có phê duyệt**:
+  - Thêm MỘT quyền trao được vào `QUYEN_THEM` (`server/utils/quyenThem.js`): `qt_don_ho_khac` — "Huỷ / hoàn / đền đơn của hộ kinh doanh khác", `tien: true`. Chủ quán luôn có.
+  - Người có quyền: hộp huỷ / hoàn / đền ghi rõ "Đơn của HỘ KINH DOANH …", người đó xác nhận đúng hộ rồi gõ PIN (chủ quán: PIN chủ quán; quản lý được trao: PIN duyệt). Người không có quyền: gửi
+    xin duyệt ĐÍCH DANH một người có quyền, dùng đường xin huỷ / xin hoàn đang có ở mục Việc — không viết đường duyệt thứ hai.
+  - `kiemHoDon` vẫn là MỘT cổng ở máy chủ: thiếu quyền / thiếu PIN → `409 DON_HO_KHAC`. Danh sách đường phải đi qua cổng giữ như ke_hoach 3.7.
+  - **Tiền luôn trừ vào hộ của BILL GỐC** (luật 8), không phải hộ đang bán; hoàn tiền mặt → màn nhắc "Lấy tiền từ khay HỘ …". Nhật ký ghi hộ của đơn + hộ đang bán + người duyệt.
+  - Ô chọn "Đơn của hộ: …" ở màn Đơn (chỉ người có quyền thấy, chỉ để tìm đơn mà huỷ / hoàn / đền) làm ở **1c** cùng lúc lọc danh sách đơn; 1b danh sách chưa lọc nên chưa cần.
+  - Ca E1 đổi theo: không quyền → 409, không ghi gì; có quyền + PIN đúng → làm được, tiền vào đúng hộ của bill; PIN sai → từ chối; quản lý chưa được trao → 409; duyệt từ xa → được. Mỗi đường một đột biến.
+- **Q7 — ĐỔI: đơn App và đơn sàn tính cho HỘ ĐANG BÁN lúc ghi nhận** (câu này THẮNG luật 1 ở trên phần "luôn tính cho một hộ cố định"). BỎ hằng số `HO_ONLINE`: `giuCho.js` và `kenh/duLieu.js`
+  giữ nguyên lời gọi `hoLuc`. Phiên tạo trước lúc đổi, chốt sau → hộ của phiên. Ca B8 / E3 / đột biến `BV-HO-ONLINE` đổi theo. Chân trang web và `/api/kh/quan` giữ hộ 1, `/api/kh` không đổi.
+  - **CÒN CHỜ CHỦ QUÁN — chuyển khoản khi hộ đang bán chưa có cổng:** `giuCho.js` (NT4 của DONVI-1a) đang chặn QR tự động khi hộ ≠ 1. **GIỮ NGUYÊN phép chặn đó**, không bao giờ cho tiền hộ khác
+    chạy vào tài khoản hộ 1. Thẻ Hộ kinh doanh: hộ chưa có cổng thì hiện cảnh báo ngay chỗ đặt lịch / đổi ngay: "Hộ này chưa có cổng nhận chuyển khoản — trong giờ hộ này khách App không chuyển khoản
+    được". Chat ghi câu trả lời của chủ quán vào phiếu trước khi máy viết code.
+- **Q9:** quán chạy 2 hộ → dải tên hiện. Ca K5 quán một hộ vẫn giữ (không dải, không đổi gì).
+- **Q10 — chủ quán QUY ĐỊNH số tiền đầu két:** mỗi hộ có ô **"Tiền đầu két"** trong thẻ Hộ kinh doanh (Cài đặt riêng, PIN; mặc định 0). Hộ chưa có mốc → máy TỰ lấy số này làm dòng "mở két",
+  nhân viên không phải nhập, không hỏi. Hộ đã có mốc (đã đếm két) → dùng mốc. Đổi số chỉ áp cho lần mở két sau, không sửa sổ cũ.
+- **Q12 — nội dung dòng hộ theo quy định:** NĐ 254/2026/NĐ-CP Điều 10 khoản 4 đòi hoá đơn máy tính tiền có: (a) **tên, địa chỉ, mã số thuế người bán**; (b) thông tin người mua nếu người mua yêu cầu;
+  (c) tên hàng, đơn giá, số lượng, giá thanh toán; (d) thời điểm lập; (đ) mã của cơ quan thuế hoặc dữ liệu để tra cứu. Việc này chỉ lo mục (a): dòng hộ in ĐỦ **tên hộ · MST · địa chỉ** đúng như giấy đăng ký, dài thì
+  XUỐNG DÒNG, không cắt "…". Bật công tắc mà hộ còn thiếu MST / địa chỉ → thẻ báo thiếu ô nào. (c), (d): kiểm bill hiện nay đã đủ chưa, thiếu thì ghi Phát hiện. (b), (đ) để HDDT-SAN-1 — bill hiện nay
+  CHƯA phải hoá đơn điện tử, không in chữ nào khiến khách hiểu nhầm. Công tắc vẫn mặc định TẮT.
+- **Q13 + MAU — Sami 15 dùng tông Xanh thiên thanh** (mã `xanh_thien_thanh`). Bảng màu đủ (chat đã thử trên MỌI màn chính 390 + 1024, đo tương phản):
+  | Biến | Sáng | Đậm |
+  |---|---|---|
+  | chính / nhạt / đậm / rất đậm | #2a6fb6 / #4c9fe1 / #225d9a / #1a4a7c | #225d9a / #3a86cf / #1a4a7c / #143a63 |
+  | nút giỏ, nút giữa (trên → dưới) | #2f76bd → #1f5f9e | #2a6fb6 → #1a4a7c |
+  | thanh bên | #4c9fe1 → #2f7cc6 → #1f5f9e, góc hồng #f3c9d4 | #2668ad → #225d9a → #173f6b, góc hồng nhạt hơn, chữ #fdf3e4 |
+  Dùng chung: nền #f2f8fd · nền nhạt #e4f0fb · viền #cfe2f4 · chữ #1f3550 · chữ phụ #56708c · nút tắt nền #e9f1f9 chữ #56708c · cỡ ly chữ rất đậm · nhãn "Mới" #a33a62 / #fde3ea · dải chờ đổi #7a4b00 / #fff7e0.
+  Đo: chữ trắng / nút chính 5,2 (sáng) và 6,8 (đậm); nút "Xem giỏ" phải bắt đầu từ #2f76bd (#3a86cf cũ chỉ 3,8 — KHÔNG đạt). Thanh bên kiểu Sáng: chữ kem ở đầu chỉ 2,2 → chat đề xuất
+  **nút Sáng + thanh bên Đậm**; chờ chủ quán chọn ở trang "Duyệt tối 25.12". Bảng này thay số cũ ở luật 3 khi lệch.
+  - Chỗ cứng chat thấy khi thử: `.btn-primary` (#c42020 / #a51b1b — nút "Hàng ngày", "Hôm nay", "Thêm khách", "Cấp mã"), `.product-*`, `.card-title` / `h1–h6` khi in, nền mây ở `body`, ô biểu tượng đầu màn.
+    `--do-nhat` đang dùng CHUNG cho nền nhấn lẫn nền cảnh báo (nút "Huỷ đơn", `.kho-am`, `.kho-nhan-ton.het`) → tách biến, đừng đổi thẳng: đổi thẳng làm nút "Huỷ đơn" hoá xanh.
+- **Thứ tự:** chỉ viết code sau khi DOC-BAO-CAO-1 gộp vào main; `qt_don_ho_khac` + xin duyệt đích danh cần QUYEN-THEM-2 gộp trước. Model: **Opus**.
