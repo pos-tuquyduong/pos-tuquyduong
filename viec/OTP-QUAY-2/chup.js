@@ -120,9 +120,16 @@ async function main() {
       cacTen.length === 2 && /chủ quán/.test(cacTen[0]) && /Hùng/.test(cacTen[1]) && !cacTen.some((t) => /Tuấn/.test(t))]);
     await chup(pg, '2b_chon_nguoi');
     if (await chon.count()) await chon.selectOption('ql_hung');
-    await hopChon.getByRole('button', { name: 'Gửi yêu cầu' }).click().catch(() => {});
+    const nutGui = hopChon.getByRole('button', { name: 'Gửi yêu cầu' });
+    const chuSo = await nutGui.evaluate((b) => `form của nút: ${b.form?.className || '(không)'} · form lồng trong form: ${!!b.form?.parentElement?.closest('form')}`).catch((e) => e.message);
+    const diHuong = [];
+    const ghiDi = (f) => { if (f === pg.mainFrame()) diHuong.push(f.url()); };
+    pg.on('framenavigated', ghiDi);
+    await nutGui.click().catch((e) => diHuong.push('LỖI BẤM ' + e.message.split('\n')[0]));
     await pg.waitForTimeout(900);
-    hv.push([`${rong}: gửi Hùng → "Đã gửi yêu cầu", hộp đóng`, /Đã gửi yêu cầu/.test(await form.innerText()) && (await hopChon.count()) === 0]);
+    pg.off('framenavigated', ghiDi);
+    const daGui = /Đã gửi yêu cầu/.test(await form.innerText().catch(() => '')) && (await hopChon.count()) === 0;
+    hv.push([`${rong}: gửi Hùng → "Đã gửi yêu cầu", hộp đóng${daGui ? '' : ` — ${chuSo} · điều hướng: ${JSON.stringify(diHuong)}`}`, daGui]);
     await chup(pg, '2c_da_xin');
     await pg.close();
 
