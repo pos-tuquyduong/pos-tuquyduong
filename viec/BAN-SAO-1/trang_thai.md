@@ -836,3 +836,9 @@ CHƯA KIỂM: cổng GitHub `cong-chay` trên PR #265 sau sửa (chat chạy l�
 chạy lại trọn).
 
 HEAD ĐÃ KIỂM: 1530f2a1
+
+
+## Chat ghép main 196cf8a2f + HEAD ĐÃ KIỂM: e8a107b60 (25.12.2026)
+Ghép main 196cf8a2f (SUA-TIEN-1) — không xung đột; dist dựng lại không đổi. `thu_BANSAO1` không trình duyệt (PLAYWRIGHT_BROWSERS_PATH rỗng): 66 · 0.
+`npm test` trên e8a107b60: PASS 250 · FAIL 1 (thu_NDAPI1 — môi trường máy chat) · CẢNH BÁO 2.
+HEAD ĐÃ KIỂM: e8a107b60
