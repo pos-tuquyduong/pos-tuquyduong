@@ -29,9 +29,11 @@ const nhatKyDon = require("../utils/nhatKyDon"); // POS-NEN-v1 (P19)
 const { ghiVi, loiGhi, ghiHoan, khaDungVi, trongGiaoDich } = require("./wallets"); // P26b: chỗ duy nhất ghi ví — GOI-2: khoản hoàn qua ghiHoan (chung với kết thúc gói)
 const { soTienHoan, traLuotMa, tienMatHoan } = require("../utils/tienDaTra"); // P26c · HOAN-TIEN-2: tienMatHoan (LAM-TRON-1) dời về đây
 const { ID_NAP_TU, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN, loiTienThat, tenDongNap, donKhongDungQua } = require("../utils/viKhach"); // NAP-1: đơn nạp — một vị từ
+const { quaSeTru } = require("../utils/quaChaoMung"); // SUA-TIEN-1 C5: phần quà sẽ trừ — MỘT hàm với báo giá App (donApp.quaDungDuoc)
 const giftCard = require("../utils/giftCard"); // QUA-TANG-1: gift card — mọi quy tắc ở utils/giftCard.js
 const { tinhUuDai } = require("../utils/uuDai"); // UUDAI-1: giảm hạng + giảm mã — một hàm cho tạo đơn, tinh-thu, phiên payOS
 const { kiemTraMe } = require("../utils/viMe"); // VI-ME-1: đối chiếu mẹ–con trước mọi lối tiền mẹ
+const { chanKhoa, khoaTaiKhoanSdt, CAU_ME: CAU_KHOA_ME } = require("../khoa_khach/duLieu"); // KHOA-KH-1: khách / mẹ đang khoá — chặn ở taoDon + thu nợ; voucher chia sẻ của tài khoản đang khoá — chặn ở xetMotVoucher (theo CHỦ voucher)
 const { tiLeHangMon, chonGioVang } = require("../utils/giaHang"); // KH-API-2: % hạng từng món — một hàm cho quầy và /api/kh/menu; GIAM-DOT-1: dòng nào lấy Giờ vàng
 const { docDotNgay, tongTheoDot } = require("../utils/dotGiam"); // GIAM-DOT-1: đợt giảm giá đang chạy theo món; DIEM-HESO-3: + đợt nhân điểm (cùng câu)
 const { daLayTheoLoai, vuotTheoLoai, goiDaKetThuc, LOI_GOI_DA_KET_THUC } = require("../utils/goiKhach"); // GOI-1
@@ -233,6 +235,14 @@ async function taoDon(req, res, phien = null) {
     if (Number(b.debt_amount) > 0 || b.payment_method === "debt" || b.payment_method === "cho_thu") {
       return res.status(400).json({ error: "Quầy không ghi nợ — khách trả đủ rồi mới in bill", code: "KHONG_GHI_NO" });
     }
+  }
+  // KHOA-KH-1: khách / mẹ đang bị chủ quán khoá → 403 ở MỌI lối tạo đơn, cả lúc chốt phiên tạo trước khi khoá (phiên → 'loi'; tiền App về sau
+  // vào ví khách — thanh-toan.js vaoVi). Quầy bỏ khách khỏi đơn = bán như khách lẻ. SĐT chuẩn hoá như taoDonGoc (normalizePhone, trong khoaTaiKhoanSdt).
+  try {
+    if (await chanKhoa(res, b.customer_phone)) return undefined;
+    if (await chanKhoa(res, b.parent_phone, CAU_KHOA_ME)) return undefined;
+  } catch (err) {
+    return loiGhi(res, err);
   }
   return taoDonGoc(req, res, phien);
 }
@@ -723,7 +733,8 @@ async function taoDonGoc(req, res, phien = null) {
         // BUG-FIX (09.08.2026): trước đây dùng new Date().toISOString() = giờ UTC, lệch 7 tiếng
         // so với giờ Việt Nam — sửa bằng cách dùng đúng hàm dùng chung getToday() (đã có sẵn
         // trong helpers.js, đang được reports.js dùng đúng) thay vì tự viết lại logic tính ngày.
-        const today = getToday();
+        // SUA-TIEN-1 P10 (chủ quán duyệt 23.12): phiên QR xét hạn mã theo NGÀY TẠO phiên (như đợt, Giờ vàng, voucher bên dưới) — QR đã báo giá có mã thì chốt đúng giá QR.
+        const today = phien?.taoLuc ? String(phien.taoLuc).slice(0, 10) : getToday();
         let codeValid = true;
 
         if (codeRecord.valid_from && today < codeRecord.valid_from)
@@ -792,7 +803,7 @@ async function taoDonGoc(req, res, phien = null) {
     let tier = null, tenHangKhach = null;
     if (phone) {
       try {
-        const membership = await getMembershipStatus(query, queryOne, getNow, phone);
+        const membership = await getMembershipStatus(query, queryOne, () => String(phien?.taoLuc || getNow()), phone);   // SUA-TIEN-1 P10: hạng theo giờ TẠO phiên
         if (isTierUsable(membership.status)) {
           tier = await queryOne(
             "SELECT discount_percent, special_discount_percent FROM pos_membership_tiers WHERE id = ?",
@@ -1085,14 +1096,15 @@ async function taoDonGoc(req, res, phien = null) {
       // VOUCHER-3 (chủ quán 10.12): tinh-thu / báo giá App / màn khách — mọi voucher đang có của khách { ma, dung_duoc, ly_do, code } theo giỏ này.
       const vouchersXet = phien.tinhThu && phone ? await xetVoucherVi(phone, ctxVoucher, kv, dsVoucher,
         (v) => uuDaiVoiPhi(finalShippingFee - giamAha, [...dsVoucher, v])) : undefined;
-      // DIEM-HESO-2 (chủ quán duyệt Q6 18.12): điểm cộng ngay khi đơn này thu đủ — CÙNG tienHangDiem / tienTinhDiem / diemTheoCauHinh với lúc bán, coi như
-      // không trả bằng quà chào mừng, chưa gồm nhân mã bill; Flash / nạp / gift / không SĐT / tích điểm tắt → 0. Chỉ báo giá (tinhThu) — tạo phiên không đọc thêm.
+      // DIEM-HESO-2 (chủ quán duyệt Q6 18.12): điểm cộng ngay khi đơn này thu đủ — CÙNG tienHangDiem / tienTinhDiem / diemTheoCauHinh với lúc bán, chưa gồm nhân
+      // mã bill; Flash / nạp / gift / không SĐT / tích điểm tắt → 0. Chỉ báo giá (tinhThu) — tạo phiên không đọc thêm. SUA-TIEN-1 C5 (chủ quán 23.12): trừ sẵn phần
+      // QUÀ CHÀO MỪNG sẽ trả (quaSeTru — cùng số qua_chao_mung_dung_duoc của App) để điểm hứa = điểm cộng thật.
       // Soát 2 (K4 — song song LOY-1): lỗi đọc cài đặt điểm KHÔNG làm hỏng báo giá — ghi log, báo 0.
       let diemDuKien;
       if (phien.tinhThu) {
         try {
           diemDuKien = (donCoDiem && diemTheoCauHinh(tienTinhDiem({ cash_amount: total, total, shipping_fee: phiKhachTra,
-            tien_hang_diem: tienHangDiemDon }), await docCauHinhDiem(), getNow())?.diem) || 0;
+            tien_hang_diem: tienHangDiemDon, qua_amount: await quaSeTru(phone, total, { khongQua: khongQuaDon }) }), await docCauHinhDiem(), getNow())?.diem) || 0;
         } catch (loiDuKien) {
           console.error('⚠️ DIEM-HESO-2: lỗi tính điểm dự kiến (báo 0, không ảnh hưởng báo giá):', loiDuKien.message);
           diemDuKien = 0;
@@ -1630,7 +1642,11 @@ async function xetMotVoucher(ma, { orderItems, khongGiam, tienMonThuong, phone, 
     // TOPPING-1 (chat Q3): dòng topping theo khớp của LY cha — voucher nhóm "trà" giảm cả topping của ly trà.
     dong = mon.filter((i) => (khop(orderItems[i]) || (orderItems[i].cha != null && khop(orderItems[orderItems[i].cha]))) && orderItems[i].total_price > 0);
   }
-  const sai = conDung
+  // KHOA-KH-1 (chốt 3): voucher chia sẻ được của tài khoản đang khoá không ai tiêu được (khách lẻ, khách khác, App) — chặn theo CHỦ voucher, ở đây (đường
+  // bán) chứ không ở xetVoucherConDung (ví / xem trước xoá vẫn đếm voucher của khách như cũ).
+  // Mã RIÊNG (không dùng TK_BI_KHOA): người dùng voucher có thể là khách KHÔNG bị khoá — App gặp TK_BI_KHOA thì đăng xuất (hợp đồng v67).
+  const khoaChu = !conDung && v?.chu && (await khoaTaiKhoanSdt(v.chu)) ? ["VOUCHER_TK_KHOA", "Voucher của tài khoản đang khoá — không dùng được"] : null;
+  const sai = conDung || khoaChu
     || (dem.so >= dem.toiDa ? ["VUOT_SO_VOUCHER", `Mỗi đơn dùng tối đa ${dem.toiDa} voucher`]
       : ship && !coGiao ? ["VOUCHER_SHIP_CAN_GIAO", "Voucher giao hàng chỉ dùng cho đơn giao"]
         : !ship && tienMonThuong <= 0 ? ["MA_KHONG_AP_MON_THUONG", LOI_KHONG_MON_THUONG]
@@ -1715,6 +1731,7 @@ router.post("/:id/pay-debt", authenticate, async (req, res) => {
     if (!order) {
       return res.status(404).json({ error: "Không tìm thấy đơn hàng", code: "KHONG_TIM_THAY_DON" });
     }
+    if (await chanKhoa(res, order.customer_phone)) return;   // KHOA-KH-1: thu nợ cộng điểm / thưởng giới thiệu cho tài khoản — khách khoá thì chặn
 
     if (order.status !== "completed") {   // P26c (C1): đơn đã huỷ / đã hoàn không thu nợ
       return res.status(400).json({ error: "Đơn hàng đã bị hủy / đã hoàn tiền", code: "DON_KHONG_HOP_LE" });

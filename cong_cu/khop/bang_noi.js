@@ -246,6 +246,8 @@ const MAN_THU = { truong: { ...MAN, ...theo('thu.', [['tong', 'tong'], ['con_lai
   '#giam': tong('giam_man?', 'thu.giam[].tien'), '#mon': tong('tam_tinh_dong', 'thu.mon[].thanh_tien') } };
 const C = (k) => `cam_on.${k}`, laTm = (n) => laTraTm(n.cach_man);
 const MAN_CAM_ON = { truong: { ...MAN, [C('tru_tai_khoan')]: 'tru_vi', [C('tien_thua')]: 'tien_thua?', [C('het_han_chu')]: GIO,
+  // MANKHACH-3 (ghép main 24.12): mã nhận điểm khách lẻ + điểm ĐÃ cộng của khách thành viên — điểm do máy chủ suy, chưa so (CHƯA KIỂM)
+  [C('nhan_diem.ma')]: MA, [C('nhan_diem.het_han_chu')]: GIO, [C('nhan_diem.url')]: MA, [C('diem_da_cong')]: SUY,
   // số tiền màn cảm ơn BẮT BUỘC theo cách trả bộ kiểm tự chọn (như KHOP-TIEN-1 cachCamOn) — kể cả khi bằng 0 (trả đủ bằng tài khoản)
   '#tm': ham('tien_mat_thu?tra_tm', [C('so_tien')], (g, n) => (laTm(n) ? mot(g(C('so_tien'))) : undefined)),
   '#ck': ham('chuyen_khoan?tra_ck', [C('so_tien')], (g, n) => (laTm(n) ? undefined : mot(g(C('so_tien'))))),
@@ -255,7 +257,8 @@ const BC = {
   khoa_mang: { top_products: ['product_code', 'co_ma'] },
   truong: { ...TRA_LOI, ...theo('order_stats.', [['total_revenue', 'tong'], ['cash_revenue', 'tien_mat_thu'], ['transfer_revenue', 'chuyen_khoan'],
     ['balance_revenue', 'tru_vi'], ['total_discount', 'giam_tong'], ['total_shipping', 'phi_khach'], ['completed_orders', 'so_don_xong'], ['total_orders', 'so_don_tat'],
-    ['cancelled_orders', 'so_don_huy'], ['orders_with_discount_code', 'co_ma'], ['san_revenue', cho('2c', 'đơn sàn')]]),
+    ['cancelled_orders', 'so_don_huy'], ['orders_with_discount_code', 'co_ma'], ['san_revenue', cho('2c', 'đơn sàn')],
+    ['debt_revenue', 'no'], ['lam_tron_revenue', 'lam_tron?']]),   // SUA-TIEN-1 P2 (chat ghép main 24.12): ô Còn nợ + Làm tròn của báo cáo ngày
     thuc_thu: 'thuc_thu', doanh_thu_thuan: 'doanh_thu_thuan', 'hoan_tra.tong': 'hoan_tra',
     ...theo('hoan_tra.dong[].', [['so_tien', cho('2c', 'hoàn tiền')], ['cach', CHU], ['luc', GIO], ['ma_don', MA], ['ngay_ban', GIO], ['nguoi', CHU], ['nguoi_ban', CHU]]),
     '#sp': tong('tam_tinh_bc?', 'top_products[].total_revenue'),   // hiệu theo món: Σ thành tiền dòng (giá gốc) của đơn

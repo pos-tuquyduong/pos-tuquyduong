@@ -9,6 +9,7 @@ const { query, queryOne, run } = require('../database');
 const { hoCuaPhien } = require('../ho/tinh');   // DONVI-1a: tiền vào ví thay đơn — hộ của phiên
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow, chuoiSoHd } = require('../utils/helpers');
+const { chanKhoa } = require('../khoa_khach/duLieu');   // KHOA-KH-1: khách đang khoá — chặn việc khách đứng ở quầy
 const { loiGhi, ghiVi, trongGiaoDich } = require('./wallets');
 const { taoPhien, chotPhien, tomPhien, tienMatThu } = require('../utils/giuCho');
 const LOI_KHO = ['HET_HANG', 'THIEU_NGUYEN_LIEU', 'CHUA_CO_CONG_THUC'];   // KHO-3a: mã chặn bán theo kho (kho/banHang.js)
@@ -160,6 +161,7 @@ router.post('/phien/:id/xac-nhan-tay', authenticate, checkPermission('xac_nhan_c
 router.post('/pin', authenticate, async (req, res) => {
   try {
     const b = req.body || {};
+    if (await chanKhoa(res, b.phone)) return;
     const kq = await datPin(b.phone, b.pin, b.pin_lai, { lanDau: true, viec: 'dat_quay', nguoi: req.user.username });
     if (kq.loi) return loi(res, ...kq.loi);
     res.json({ success: true });

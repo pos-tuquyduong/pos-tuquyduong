@@ -76,6 +76,7 @@ const CHU_TU_DO = {
   pos_gift_card: ['huy_ly_do'], pos_yeu_cau: ['ly_do', 'ly_do_tu_choi'],   // HOAN-TIEN-2
   pos_kenh_chuyen: ['ghi_chu'],   // KENH-1b: ghi chú sổ "sàn đã chuyển" (chữ tự do — cùng khuôn pos_doi_soat_ghi)
   pos_tien_ve_xu_ly: ['ghi_chu'],   // DOISOAT-XULY-1: ghi chú "đã xử lý" tiền về (chữ tự do — có thể ghi SĐT khách)
+  pos_khoa_khach: ['ly_do'],   // KHOA-KH-1: lý do khoá / mở do chủ quán gõ (chữ tự do — có thể ghi SĐT khách)
 };
 // Bảng có câu riêng trong anDanh (không theo khuôn trên) — kể vào đây để khôi phục biết trang nào mang dữ liệu khách.
 const BANG_RIENG = ['pos_customers', 'pos_giao_chuyen', 'pos_giao_bao_phi', 'pos_man_khach_quay', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu', 'pos_khach_hoa_don',
@@ -198,8 +199,9 @@ async function anDanh(tx, id, p, { chiBang = null, datKhach = false, phienSo = 0
   }
 }
 
-/** Bỏ mọi thứ còn giá trị của khoá K (đã ẩn danh) → số đã bỏ cho nhật ký. Ghi sổ, không xoá dòng sổ nào. */
-async function boGiaTri(tx, id, now) {
+/** Bỏ mọi thứ còn giá trị của khoá K (đã ẩn danh) → số đã bỏ cho nhật ký. Ghi sổ, không xoá dòng sổ nào. `ai` = { nguoi, lyDo } ghi vào sổ
+ *  (khách tự xoá: NGUOI / LY_DO; chủ quán xoá — KHOA-KH-1: tên đăng nhập + lý do). */
+async function boGiaTri(tx, id, now, { nguoi, lyDo }) {
   const k = khoaAnDanh(id);
   const ra = { so_du_bo: 0, diem_bo: 0, so_voucher: 0, so_goi: 0, gia_tri_goi: 0, so_the: 0 };
   // VI-QUA-1: quà đã hết hạn mà sổ chưa ghi → dòng qua_het_han TRƯỚC (ghiVi tự chốt ở đầu — đọc số dư sau chốt, khỏi trừ quá tay); dòng xoá mang ĐỦ
@@ -209,14 +211,14 @@ async function boGiaTri(tx, id, now) {
   if (Number(w?.balance || 0) > 0) {
     ra.so_du_bo = Number(w.balance);
     await ghiVi(tx, { phone: k, ten: tenAnDanh(id), loai: 'xoa_tai_khoan', soTien: -ra.so_du_bo, thuong: -Number(w.thuong || 0), qua: -Number(w.qua || 0),
-      cachTra: null, ghiChu: LY_DO, nguoi: NGUOI, luc: now });
+      cachTra: null, ghiChu: lyDo, nguoi, luc: now });
   }
   // Điểm: mỗi nhóm hạn còn sống một dòng −Σ nhóm, CÙNG hạn → tổng bằng 0 ở mọi thời điểm sau (nhóm âm → dòng dương).
   const conHan = '(expires_at IS NULL OR expires_at > ?)';   // cùng vế của BALANCE_SQL (câu nhóm theo hạn không dùng lại được câu tổng)
   ra.diem_bo = Math.max(0, Number((await tx.queryOne(BALANCE_SQL, [k, now])).points));
   await tx.run(`INSERT INTO pos_point_transactions (customer_phone, type, points, order_id, expires_at, reason, created_by, created_at)
     SELECT ?, 'expire', -SUM(points), NULL, expires_at, ?, ?, ? FROM pos_point_transactions WHERE customer_phone = ? AND ${conHan}
-    GROUP BY expires_at HAVING SUM(points) <> 0`, [k, LY_DO, NGUOI, now, k, now]);
+    GROUP BY expires_at HAVING SUM(points) <> 0`, [k, lyDo, nguoi, now, k, now]);
   ra.so_voucher = (await tx.run("UPDATE pos_voucher_grants SET status = 'huy' WHERE customer_phone = ? AND status = 'available'", [k])).changes;
   // DOI-DIEM-1: phiếu quà hiện vật chưa nhận MẤT như voucher (đếm cùng so_voucher) — 'huy' chặn cả giao quà lẫn hoàn điểm khi đọc (doiQua.js chỉ xét
   // 'chua_nhan'); quà chưa trao về kho như khi hoàn (DOI-DIEM-1 Q3).
@@ -228,11 +230,11 @@ async function boGiaTri(tx, id, now) {
   }
   for (const cp of await tx.query(`SELECT * FROM pos_customer_packages WHERE customer_phone = ? AND ${DK_GOI_CON_DUNG()}`, [k])) {
     const tien = await soTienHoanGoi(tx, cp);
-    const ghi = `${cp.notes ? cp.notes + '\n' : ''}Kết thúc gói (không hoàn): ${LY_DO} — ${NGUOI} ${now} (đã lấy ${cp.delivered_qty}/${cp.total_qty})`;
+    const ghi = `${cp.notes ? cp.notes + '\n' : ''}Kết thúc gói (không hoàn): ${lyDo} — ${nguoi} ${now} (đã lấy ${cp.delivered_qty}/${cp.total_qty})`;
     if (await ketThucGoi(tx, cp.id, ghi, now)) { ra.so_goi++; ra.gia_tri_goi += tien.loi ? 0 : tien.tong; }
   }
   for (const [tierId, { han, ten }] of hanCacHang(await tx.query('SELECT * FROM pos_membership_purchases WHERE customer_phone = ? ORDER BY purchased_at, id', [k]))) {
-    if (han && han > now) { await ghiDongThe(tx, k, { id: tierId, name: ten }, 'thu_hoi', null, NGUOI, now); ra.so_the++; }
+    if (han && han > now) { await ghiDongThe(tx, k, { id: tierId, name: ten }, 'thu_hoi', null, nguoi, now); ra.so_the++; }
   }
   return ra;
 }
@@ -240,8 +242,9 @@ async function boGiaTri(tx, id, now) {
 /**
  * B — xoá tài khoản khách `kh` (hàng pos_customers của token). → { daXoa: true } | { loi: 'TK_GIA_DINH' | 'CON_DON_DANG_LAM' | 'DA_XOA' }.
  * Câu đầu đổi pos_customers MANG chặn B1 (điều kiện trong câu, đọc trong giao dịch ghi) → hai lần bấm cùng lúc: lần sau thấy phone ≠ P → DA_XOA.
+ * KHOA-KH-1: chủ quán xoá dùng ĐÚNG hàm này, chỉ truyền { nguoi, lyDo } ghi vào sổ; lời gọi App giữ dạng cũ (mặc định = khách tự xoá).
  */
-async function xoaTaiKhoan(kh) {
+async function xoaTaiKhoan(kh, { nguoi = NGUOI, lyDo = LY_DO } = {}) {
   const now = getNow(), id = kh.id, p = kh.phone;
   const tx = await beginTransaction();
   try {
@@ -264,7 +267,7 @@ async function xoaTaiKhoan(kh) {
     for (const goc of ['tb_thiet_bi', 'tb_km_nhan']) {
       for (const ten of [goc, ...chep.filter(([, g]) => g === goc).map(([t]) => t)]) await tx.run(`DELETE FROM ${ten} WHERE khach_id = ?`, [id]);
     }
-    const bo = await boGiaTri(tx, id, now);
+    const bo = await boGiaTri(tx, id, now, { nguoi, lyDo });
     await tx.run(`INSERT INTO pos_xoa_tai_khoan (khach_id, luc, so_du_bo, diem_bo, so_voucher, so_goi, gia_tri_goi, so_the, phien_so)
       SELECT ?, ?, ?, ?, ?, ?, ?, ?, phien_so FROM pos_customers WHERE id = ?`, [id, now, bo.so_du_bo, bo.diem_bo, bo.so_voucher, bo.so_goi, bo.gia_tri_goi, bo.so_the, id]);
     await tx.commit();

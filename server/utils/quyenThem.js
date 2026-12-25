@@ -28,7 +28,7 @@ const QUYEN_THEM = [
   { ma: 'qt_goi_nap', ten: 'Gói nạp tiền, gift card (cài + in lại phiếu)', tien: true },
   { ma: 'qt_ban_khong_kiem', ten: 'Cài đặt "bán không kiểm kho", đổi quà, thẻ & ví', tien: true },
   { ma: 'qt_ho_kenh', ten: 'Hộ kinh doanh, kênh bán sàn', tien: true },
-  { ma: 'qt_xoa_tk_khach', ten: 'Xoá tài khoản khách' },
+  { ma: 'qt_xoa_tk_khach', ten: 'Xem khách đã tự xoá + công tắc cho khách tự xoá trên App' },   // KHOA-KH-1 Q6: đổi chữ (mã, quyền giữ) — xoá tài khoản khách là việc CHỈ chủ quán (khoa_khach/duong.js)
 ];
 const MA_HOP_LE = new Set(QUYEN_THEM.map((q) => q.ma));
 /** Q4: ba quyền thêm mở luôn ô theo vai cửa vào màn của chúng (checkPermission) — ô → mã. */

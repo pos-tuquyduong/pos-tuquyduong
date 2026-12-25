@@ -20,6 +20,7 @@ const { nhapMaBill } = require('./nhapMaBill');   // LAM-TRON-1b: cửa nhập m
 const { MA_BILL } = require('../../utils/maBill');
 const { menuApp } = require('../products');
 const { bao, loiMayChu } = require('./loi');
+const { khoaTaiKhoan, khoaTaiKhoanSdt, traKhoaApp } = require('../../khoa_khach/duLieu');   // KHOA-KH-1
 const matKhau = require('./matKhau');   // MATKHAU-1: đăng nhập mật khẩu, đổi mật khẩu, đổi PIN
 const { coMatKhau, soMatKhau } = require('../../utils/matKhauKhach');
 const { laBam } = require('../../utils/pinKhach');   // ANH-MON-2 E1: `co_pin` của /toi — cùng vị từ với hồ sơ quầy (boMat)
@@ -147,7 +148,8 @@ router.post('/dang-nhap/xin-ma', async (req, res) => {
   try {
     const sdt = chuanSdt((req.body || {}).sdt);
     if (!sdt) return bao(res, 'SDT_KHONG_HOP_LE');
-    const kq = await xinMaGui(sdt, req.ip || '');
+    // KHOA-KH-1: SĐT của khách đang khoá → vẫn đi ĐÚNG đường xin mã (cùng trần, cùng câu trả lời — A5 không lộ) nhưng KHÔNG gửi mã.
+    const kq = await xinMaGui(sdt, req.ip || '', { khongGui: !!(await khoaTaiKhoanSdt(sdt)) });
     if (kq.loi) return bao(res, kq.loi);
     res.json({ success: true, lay_ma_tai_quay: kq.layMaTaiQuay });
   } catch (err) {
@@ -164,6 +166,8 @@ router.post('/dang-nhap/xac-minh', async (req, res) => {
       dongY: b.dong_y_chinh_sach });   // DONG-Y-1
     if (kq.loi) return bao(res, kq.loi);
     const kh = await queryOne('SELECT * FROM pos_customers WHERE id = ?', [kq.khachId]);
+    const khoa = await khoaTaiKhoan(kh.id);   // KHOA-KH-1: mã đúng rồi mới báo khoá (người không có mã không biết SĐT bị khoá)
+    if (khoa) return traKhoaApp(res, khoa);
     res.json({ success: true, token: matKhau.tokenXacMinh(kh), khach: hoSo(kh) });
   } catch (err) {
     loiMayChu(res, err, 'kh xac-minh');
@@ -598,16 +602,20 @@ router.put('/mat-khau', matKhau.doiMatKhau);
 
 // XOA-TK-1 — khách tự xoá tài khoản (Apple 5.1.1). Công tắc tắt → 404 KHONG_TIM_THAY (App ẩn nút). Số xem trước lấy bằng ĐÚNG hàm của /toi
 // (soDuVi, quaCuaKhach, theCuaKhach), /diem (layDiemKhach), /voucher (layVoucherKhach); gói + việc đang làm + phiếu quà chờ nhận (XOA-TB-1) + mã chặn ở utils/xoaTaiKhoan.js (cùng vị từ với câu xoá).
+// KHOA-KH-1: thân xem trước là MỘT hàm — cửa chủ quán (khoa_khach/duong.js GET /:id) gọi cùng hàm → cùng số, cùng vị từ chặn với App.
+async function truocKhiXoa(kh) {
+  const phone = kh.phone;
+  const soDu = await soDuVi(phone);   // chốt quà hết hạn trước (VI-QUA-1) — rồi mới đọc quà, như /toi
+  const [qua, diem, vouchers, the] = await Promise.all([quaCuaKhach(phone), layDiemKhach(phone), layVoucherKhach(phone, false), theCuaKhach(phone)]);
+  const tt = await xoaTK.tinhTrang(kh);   // XOA-TB-1: SAU /diem — phiếu quà quá hạn đã hoàn khi đọc điểm, đếm đúng phiếu xoá sẽ huỷ
+  return { so_du_vi: soDu, qua_chao_mung: qua, diem: diem.points, voucher_chua_dung: vouchers.length,
+    the: the ? { hang_ten: the.h.name, het_han: the.het_han } : null, goi_tra_truoc_con: tt.goi, don_dang_lam: tt.dangLam, chan: tt.chan,
+    qua_hien_vat_cho_nhan: tt.quaCho };
+}
 router.get('/toi/truoc-khi-xoa', async (req, res) => {
   try {
     if (!(await xoaTK.dangBat())) return bao(res, 'KHONG_TIM_THAY');
-    const phone = req.khach.phone;
-    const soDu = await soDuVi(phone);   // chốt quà hết hạn trước (VI-QUA-1) — rồi mới đọc quà, như /toi
-    const [qua, diem, vouchers, the] = await Promise.all([quaCuaKhach(phone), layDiemKhach(phone), layVoucherKhach(phone, false), theCuaKhach(phone)]);
-    const tt = await xoaTK.tinhTrang(req.khach);   // XOA-TB-1: SAU /diem — phiếu quà quá hạn đã hoàn khi đọc điểm, đếm đúng phiếu xoá sẽ huỷ
-    res.json({ success: true, so_du_vi: soDu, qua_chao_mung: qua, diem: diem.points, voucher_chua_dung: vouchers.length,
-      the: the ? { hang_ten: the.h.name, het_han: the.het_han } : null, goi_tra_truoc_con: tt.goi, don_dang_lam: tt.dangLam, chan: tt.chan,
-      qua_hien_vat_cho_nhan: tt.quaCho });
+    res.json({ success: true, ...(await truocKhiXoa(req.khach)) });
   } catch (err) {
     loiMayChu(res, err, 'kh truoc-khi-xoa');
   }
@@ -666,3 +674,4 @@ router.use((req, res) => bao(res, 'KHONG_TIM_THAY'));
 module.exports = router;
 module.exports.hienTrenApp = hienTrenApp;   // THONG-BAO-KM-1: tin mon:<mã> kiểm cùng vị từ
 module.exports.docGioVang = docGioVang;   // THONG-BAO-KM-2: luat/gioVang.js
+module.exports.truocKhiXoa = truocKhiXoa;   // KHOA-KH-1: xem trước xoá của chủ quán (khoa_khach/duong.js)
