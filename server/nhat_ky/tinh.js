@@ -69,6 +69,16 @@ function raQuyenThem(r) {
 }
 const raCapMa = (r) => ({ nhom: 'ma_app', viec: 'Cấp mã đăng nhập App ở quầy', doi: doiKhach(r.sdt), chi_tiet: null });
 const raXoaTk = (r) => ({ nhom: 'tai_khoan_kh', viec: 'Khách tự xoá tài khoản App', doi: doiChu(`Khách #${r.khach_id}`), chi_tiet: null });
+// KHOA-KH-1 (pos_khoa_khach): khoá (den trống = tới khi mở) / đình chỉ (den = giờ tự mở, 00:00 ngày sau hạn) / mở / chủ quán xoá. Dòng xoá: khách đã ẩn danh → "Khách #id".
+const VIEC_KHOA = { mo: 'Mở khoá tài khoản khách', xoa: 'Chủ quán xoá tài khoản khách' };
+const raKhoaKh = (r) => {
+  const den = typeof r.den === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(r.den) ? r.den : null;
+  const viec = r.viec === 'khoa' ? (den ? 'Đình chỉ tài khoản khách' : 'Khoá tài khoản khách') : VIEC_KHOA[r.viec] || `Tài khoản khách: ${r.viec}`;
+  const han = r.viec !== 'khoa' ? null : den ? `tự mở ${den.slice(11, 16)} ngày ${den.slice(8, 10)}/${den.slice(5, 7)}/${den.slice(0, 4)}` : 'tới khi mở';
+  const lyDo = r.ly_do ? String(r.ly_do) : null;
+  return { nhom: 'tai_khoan_kh', viec, doi: r.viec === 'xoa' ? doiChu(`Khách #${r.khach_id}`) : doiKhach(r.sdt, r.ten) || doiChu(`Khách #${r.khach_id}`),
+    chi_tiet: [han, lyDo].filter(Boolean).length ? rut([han, lyDo].filter(Boolean).join(' · ')) : null };
+};
 const raXoaKhach = (r) => ({ nhom: 'tai_khoan_kh', viec: 'Xoá khách nhập nhầm', doi: doiKhach(r.sdt, r.ten), chi_tiet: r.ly_do ? rut(r.ly_do) : null });
 const raHoanTien = (r) => ({ nhom: 'hoan_tien', viec: 'Hoàn tiền', doi: doiDon(r.ma_don, r.ngay_ban),
   chi_tiet: `${tien(r.so_tien)} · ${TEN_CACH[r.cach] || r.cach}${r.khach_sdt ? ` · khách ${r.khach_sdt}` : ''}` });
@@ -123,6 +133,6 @@ function tenODoi(truoc, sau) {
 
 module.exports = {
   NHOM, LOAI, KHACH_APP, KHONG_RO, DA_DOI, CUA_TAI_KHOAN, tenNguoi, laBiMat,
-  raCaiDat, raQuyenThem, raCapMa, raXoaTk, raXoaKhach, raHoanTien, raHoanVi, raHuyDon, raVi, raYeuCau, raPin, raNgaySinh, raHoatDong,
+  raCaiDat, raQuyenThem, raCapMa, raXoaTk, raKhoaKh, raXoaKhach, raHoanTien, raHoanVi, raHuyDon, raVi, raYeuCau, raPin, raNgaySinh, raHoatDong,
   docConTro, ghiConTro, dkConTro, sapXep, tenODoi,
 };

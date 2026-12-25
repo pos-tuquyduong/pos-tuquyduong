@@ -89,7 +89,14 @@ DOT_BIEN = [
   ('VS-GHI-DANG-NHAP-SAI', [(AU, "    if (!user || !validPassword) {", "    if (user) await nhatKy.ghi({ run: require('../database').run }, user, { loai: 'dang_nhap' });\n    if (!user || !validPassword) {", 1)], r'✗ D12 '),
   # ── nâng cấp hỏng / cùng giao dịch (soát vòng 1) ──
   ('BV-NANG-CAP-HONG-GHI', [(DL, "  if (!(await coBang(tx))) return;\n", "", 1)], r'✗ N2 '),
-  ('BV-NANG-CAP-HONG-DOC', [(DL, "const c = n.bang === BANG && !coNk ? null : cauDoc(n, h, loc);", "const c = cauDoc(n, h, loc);", 1)], r'✗ N2 '),
+  ('BV-NANG-CAP-HONG-DOC', [(DL, "const c = co && !bangCua(n).every((b) => co.has(b)) ? null : cauDoc(n, h, loc);", "const c = cauDoc(n, h, loc);", 1)], r'✗ (N2|S16d) '),
+  ('BV-BANG-THIEU-CHI-BANG', [(DL, "`${n.bang} ${n.dk || ''} ${Object.values(n.nhom).filter(Boolean).join(' ')}`", "`${n.bang}`", 1)], r'✗ S16d '),
+  # ── nguồn khoá tài khoản khách (KHOA-KH-1) ──
+  ('BV-NGUON-KHOA-KH', [(DL, "{ ma: 'khoa_kh', bang:", "{ ma: 'khoa_kh', dk: '0', bang:", 1)], r'✗ S16a '),
+  ('VS-XOA-TK-TRUNG', [(DL, "    dk: \"NOT EXISTS (SELECT 1 FROM pos_khoa_khach k WHERE k.khach_id = pos_xoa_tai_khoan.khach_id AND k.viec = 'xoa')\" },", "  },", 1)], r'✗ S16b '),
+  ('VS-DINH-CHI-NHU-KHOA', [(TI, "(den ? 'Đình chỉ tài khoản khách' : 'Khoá tài khoản khách')", "'Khoá tài khoản khách'", 1)], r'✗ S16a '),
+  ('VS-XOA-KHACH-QUA-SDT', [(TI, "doi: r.viec === 'xoa' ? doiChu(`Khách #${r.khach_id}`) : doiKhach(r.sdt, r.ten)", "doi: doiKhach(r.sdt, r.ten)", 1)], r'✗ S16a '),
+  ('BV-KHOA-KH-KHONG-LOC-NGUOI', [(DL, "luc: 'k.luc', id: 'k.id', ai: 'k.nguoi', sdt: 'c.phone',", "luc: 'k.luc', id: 'k.id', sdt: 'c.phone',", 1)], r'✗ S16(a|c) '),
   ('VS-NANG-CAP-HONG-BO-HET', [(DL, "  if (!db.layNangCapHong()) return true;\n", "  if (db.layNangCapHong()) return false;\n", 1)], r'✗ N3 '),
   ('VS-GHI-NUOT-LOI', [(DL, "  if (!(await coBang(tx))) return;\n", "  if (!(await coBang(tx)) || !(await tx.queryOne(\"SELECT 1 AS c FROM sqlite_master WHERE type = 'table' AND name = ?\", [BANG]))) return;\n", 1)], r'✗ N1 '),
   # ── sao lưu, ẩn danh, dọn thử ──

@@ -28,7 +28,13 @@ const NGUON = [
     ra: tinh.raQuyenThem },
   { ma: 'cap_ma', bang: 'pos_kh_ma_dang_nhap', cot: 'id, sdt, cap_boi, tao_luc', luc: 'tao_luc', ai: 'cap_boi', sdt: 'sdt', dk: "nguon = 'quay'",
     nhom: { ma_app: null }, ra: tinh.raCapMa },   // KHÔNG chọn ma_bam
-  { ma: 'xoa_tk', bang: 'pos_xoa_tai_khoan', cot: 'id, khach_id, luc', nhom: { tai_khoan_kh: null }, ra: tinh.raXoaTk },   // người = "Khách (App)"
+  // khách tự xoá trên App (người = "Khách (App)"). Chủ quán xoá (KHOA-KH-1) dùng CÙNG hàm xoaTaiKhoan nên cũng có dòng ở đây — dòng đó hiện ở nguồn khoa_kh
+  // (có người + lý do), không hiện lại ở đây: một khách chỉ xoá được một lần (xoaTaiKhoan chặn DA_XOA).
+  { ma: 'xoa_tk', bang: 'pos_xoa_tai_khoan', cot: 'id, khach_id, luc', nhom: { tai_khoan_kh: null }, ra: tinh.raXoaTk,
+    dk: "NOT EXISTS (SELECT 1 FROM pos_khoa_khach k WHERE k.khach_id = pos_xoa_tai_khoan.khach_id AND k.viec = 'xoa')" },
+  { ma: 'khoa_kh', bang: 'pos_khoa_khach k LEFT JOIN pos_customers c ON c.id = k.khach_id',   // KHOA-KH-1: khoá / đình chỉ / mở / chủ quán xoá
+    cot: 'k.id, k.khach_id, k.viec, k.den, k.ly_do, k.nguoi, k.luc, c.phone AS sdt, c.name AS ten', luc: 'k.luc', id: 'k.id', ai: 'k.nguoi', sdt: 'c.phone',
+    timThem: ['k.ly_do', 'c.name'], nhom: { tai_khoan_kh: null }, ra: tinh.raKhoaKh },
   { ma: 'xoa_khach', bang: 'pos_sync_logs',
     cot: "id, created_by, created_at, json_extract(details, '$.phone') AS sdt, json_extract(details, '$.name') AS ten, json_extract(details, '$.ly_do') AS ly_do",
     luc: 'created_at', ai: 'created_by', sdt: "json_extract(details, '$.phone')", timThem: ["json_extract(details, '$.name')"], dk: "type = 'xoa_khach'",
@@ -112,9 +118,9 @@ async function docTrang(loc) {
     loc.tkTheoTen = (await db.query(`SELECT username FROM pos_users WHERE display_name LIKE ? ESCAPE '\\' LIMIT ${TOI_DA_NGUOI}`, [thoatLike(loc.tim)]))
       .map((r) => r.username);
   }
-  const coNk = await coBang();
+  const co = await bangDangCo();
   const phan = await Promise.all(NGUON.map(async (n, h) => {
-    const c = n.bang === BANG && !coNk ? null : cauDoc(n, h, loc);
+    const c = co && !bangCua(n).every((b) => co.has(b)) ? null : cauDoc(n, h, loc);
     if (!c) return [];
     return (await db.query(c.sql, c.ts)).map((r) => ({ luc: String(r._luc), hang: h, id: Number(r._id), ai: n.ai ? r[n.ai.replace(/^\w+\./, '')] ?? null : null,
       coCot: !!n.ai, nguon: n.ma, ...n.ra(r) }));
@@ -147,8 +153,16 @@ async function ganTen(trang) {
 }
 
 // ─── GHI ───
+/** Bước nâng cấp hỏng (bộ chạy dừng ở bước đó) → tập bảng đang có, để bỏ nguồn thiếu bảng thay vì làm cả màn 500; không bước hỏng → null (mọi bảng có,
+ *  không tốn câu đọc). Bảng của một nguồn = mọi tên pos_… trong bang + dk + điều kiện nhóm (bảng chỉ dùng trong điều kiện cũng tính). */
+async function bangDangCo() {
+  if (!db.layNangCapHong()) return null;
+  return new Set((await db.query("SELECT name FROM sqlite_master WHERE type = 'table' LIMIT 1000")).map((r) => r.name));
+}
+const bangCua = (n) => [...new Set(`${n.bang} ${n.dk || ''} ${Object.values(n.nhom).filter(Boolean).join(' ')}`.match(/\bpos_\w+/g))];
+
 /** Bảng nhật ký có chưa? Không bước nâng cấp nào hỏng → mọi bước đã chạy → có (không tốn câu đọc). Có bước hỏng (bộ chạy DỪNG ở bước đó —
- *  nang_cap/chay.js, có thể trước bước tạo bảng) → hỏi sqlite_master; chưa có thì GHI bỏ qua, ĐỌC bỏ nguồn này: đăng nhập / sửa khách / màn
+ *  nang_cap/chay.js, có thể trước bước tạo bảng) → hỏi sqlite_master; chưa có thì GHI bỏ qua (ĐỌC: bangDangCo bỏ mọi nguồn thiếu bảng): đăng nhập / sửa khách / màn
  *  vẫn chạy (luật "quầy vẫn mở", database.js — khuôn gift-card.js). Gọi qua db.layNangCapHong() (không chép hàm ra) để luôn đọc trạng thái hiện tại. */
 async function coBang(csdl = db) {
   if (!db.layNangCapHong()) return true;
