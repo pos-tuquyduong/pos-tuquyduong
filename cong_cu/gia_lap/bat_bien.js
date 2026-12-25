@@ -188,7 +188,7 @@ const BAT_BIEN = {
     const HE_SO_DIEM_TRAN = 10;
     // DIEM-HESO-2/3: dòng đơn bật mang hệ số lúc bán trong tich_diem (1,5 … 10). Đền gắn mã món → phần nhân thêm = round(đền của mã × Σ giá × (hệ số − 1) / Σ giá)
     // trên dòng ly mang mã đó + topping của ly (giá = flash || hạng || giá chương trình || giá). Chép riêng (trọng tài), không gọi diemThat.js. Đơn cũ (cờ ≤ 1) → 0.
-    // CT-1b: + giá chương trình (gia_ct — 0 của món miễn giữ nguyên, không NULLIF), cùng thứ tự với tienDaTra.giaDongDaTra.
+    // CT-1b: + giá chương trình (gia_ct — 0 của món miễn giữ nguyên, không NULLIF), cùng thứ tự với giaHang.giaDong.
     const giaDong = `COALESCE(NULLIF(i.flash_unit_price, 0), NULLIF(i.tier_unit_price, 0), ${so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price, 0) * i.quantity`;
     const noiMonDiem = coMonDiem ? `LEFT JOIN (SELECT order_id, MIN(COALESCE(tich_diem, 1)) AS goi_bat FROM pos_order_items
         WHERE product_id < 0 AND product_id > ${THE_TU} GROUP BY order_id) gi ON gi.order_id = o.id

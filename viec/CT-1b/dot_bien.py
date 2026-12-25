@@ -153,6 +153,13 @@ DOT_BIEN = [
   # (d) KHOP-TIEN-2 danh sách trắng (cong_cu/khop/bang_noi.js): trường chương trình gỡ khỏi bảng → 'Trường chưa xếp' → K5 (KHOPTIEN1) đỏ
   ('BV-CT-GHEP-BANG-NOI-BO-GIAM-CT', [('cong_cu/khop/bang_noi.js', "san_tra: cho('2c', 'đơn sàn'), giam_ct: CT_TIEN,", "san_tra: cho('2c', 'đơn sàn'),", 1)], r'✗ K5 ', 'thu_KHOPTIEN1.js'),
   ('BV-CT-GHEP-BANG-NOI-BO-GIA-CT', [('cong_cu/khop/bang_noi.js', "      ['gia_ct', CT_TIEN], ['ct_phan', CHU]", "      ['ct_phan', CHU]", 1)], r'✗ K5 ', 'thu_KHOPTIEN1.js'),
+  # (e) soát phần chat ghép 25.12: bill / hoa_don[] App đơn chương trình — dòng giảm chương trình, 'không tích điểm'; Orders.jsx giá đã trả có gia_ct
+  ('BV-CT-BILL-BO-DONG-CT', [('client/src/utils/hoaDon.js', "  if (ct && tien.giam_ct > 0) dongTien.push(", "  if (false) dongTien.push(", 1)], r'✗ M5 ', B),
+  ('VS-CT-BILL-DONG-CT-TIEN-GIAM', [('client/src/utils/hoaDon.js', "tien: '−' + dinhDangTien(tien.giam_ct), dam: false });", "tien: '−' + dinhDangTien(ct.tien_giam), dam: false });", 1)], r'✗ M5 ', B),
+  ('BV-CT-BILL-VAN-IN-DIEM', [('client/src/utils/hoaDon.js', "  if (ct && !ct.tich_diem) dg.push(", "  if (false) dg.push(", 1)], r'✗ M6 ', B),
+  ('VS-CT-BILL-KHONG-DIEM-MOI-CT', [('client/src/utils/hoaDon.js', "  if (ct && !ct.tich_diem) dg.push(", "  if (ct) dg.push(", 1)], r'✗ M6b ', B),
+  ('BV-CT-BILL-THIEU-CO-TICH-DIEM', [('server/routes/hoaDon.js', 'giam: giamCt, tich_diem: !!so(dct.tich_diem) } }', 'giam: giamCt } }', 1)], r'✗ M6b ', B),
+  ('BV-CT-ORDERS-GIA-DA-TRA-BO-GIA-CT', [('client/src/pages/Orders.jsx', '(it?.gia_ct ?? it?.unit_price)', 'it?.unit_price', 1)], r'✗ L4b ', B),
   # — chat soát thay (soát lần cuối lỗi 4): sổ lượt qua sao lưu → khôi phục máy trống (thu_CT1b_khoiphuc.js)
   ('BV-CT-SAOLUU-BO-SO-LUOT', [('server/routes/backup.js', "  { name: 'pos_don_ct', label:", "  // { name: 'pos_don_ct', label:", 1)], r'✗ K2 ', 'thu_CT1b_khoiphuc.js'),
   ('BV-CT-TRONG-TAI-GIA-GOC', [(BB, "${so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price, 0)", "i.unit_price, 0)", 1)], r'✗ D7 ', B),   # vòng 2: ca chạy thật

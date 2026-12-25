@@ -113,7 +113,7 @@ function tinhGiam(o) {
   const giamHang = so(o.tier_discount);
   const giamFlash = so(o.flash_discount);
   const giamDot = so(o.giam_dot);   // GIAM-DOT-1: đợt tách riêng — không lẫn vào giảm mã
-  const giamCt = so(o.giam_ct);   // CT-1b: chương trình đặc biệt tách riêng — không lẫn vào giảm mã (dòng bill riêng ở CT-1b2)
+  const giamCt = so(o.giam_ct);   // CT-1b: chương trình đặc biệt tách riêng — không lẫn vào giảm mã (dòng bill "Chương trình <tên>")
   const giamMa = Math.max(0, so(o.subtotal) - giamHang - giamFlash - giamDot - giamCt + so(o.shipping_fee) - so(o.total));
   return { giamHang, giamFlash, giamDot, giamCt, giamMa, tong: giamHang + giamFlash + giamDot + giamCt + giamMa };
 }
@@ -190,7 +190,7 @@ async function dungHoaDon(o) {
     ...(dk ? { kenh: khoiKenh(dk, items) } : {}),
     ...(lamTron ? { lam_tron: lamTron } : {}),
     ...(dct ? { chuong_trinh: { ten: dct.ten_ct, ten_nguoi: dct.ten_nguoi, giay_to: dct.giay_to, nv: dct.nv, so_mien: so(dct.mien_so_mon), pt: so(dct.giam_pt),
-      tien_mien: so(dct.tien_mien), tien_giam: so(dct.tien_giam), giam: giamCt } } : {}),
+      tien_mien: so(dct.tien_mien), tien_giam: so(dct.tien_giam), giam: giamCt, tich_diem: !!so(dct.tich_diem) } } : {}),   // tich_diem: tờ in chọn khối điểm / "không tích điểm"
   };
 }
 
