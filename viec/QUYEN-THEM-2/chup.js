@@ -39,11 +39,12 @@ const DON = { id: 77, code: 'ORD-1224-077', customer_name: 'Anh Bình', customer
 const DUYET_LUC = '2026-12-24T10:06:00';
 /** Lượt 2: yêu cầu huỷ đơn giao (Lan gửi Hà) như máy chủ trả trong /viec/hop (viec/duLieu.js hop → choMan + donHuy + duoc_duyet). */
 const YC_HUY = { id: 9, loai: 'huy_hoan_ngoai_may', doi_tuong_id: 77, ma_cuoi: 'ORD-1224-077', ten_khach: 'Anh Bình', so_tien: 65000, cach_hoan: 'tien_mat',
-  do_da_pha: null, nguoi_xin: 'lan', xin_luc: LUC, cho_phut: 3, con_phut: 7, ly_do: 'Khách đổi ý', nguoi_duyet_chon: 'ha', trang_thai: 'cho', duoc_duyet: true };
+  do_da_pha: null, nguoi_xin: 'lan', xin_luc: LUC, cho_phut: 3, con_phut: 7, ly_do: 'Khách đổi ý', nguoi_duyet_chon: 'ha', trang_thai: 'cho', duoc_duyet: true,
+  ten_gui: 'Lan', ten_chon: 'Quản lý Hà' };   // lượt 3 (F2B): /viec/hop trả kèm tên hiển thị người gửi + người được chọn
 /** Hộp Cần duyệt theo trạng thái cảnh: đã duyệt phiếu / yêu cầu thì rời "chờ"; yêu cầu đã duyệt vào "Đã xử lý hôm nay". */
 const hopGia = (canh) => ({
   cho: canh.daDuyetHuy ? [] : [YC_HUY],
-  phieu_kho: canh.daDuyetKho ? [] : [{ ...PHIEU_HA, cho_phut: 6, can_chu_quan: false, duoc_duyet: true }],
+  phieu_kho: canh.daDuyetKho ? [] : [{ ...PHIEU_HA, cho_phut: 6, can_chu_quan: false, duoc_duyet: true, ten_gui: 'Lan', ten_chon: 'Quản lý Hà' }],
   viec_kiem: [],
   da_xu_ly: canh.daDuyetHuy ? [{ ...YC_HUY, trang_thai: 'duyet', nguoi_xu_ly: canh.ai, xu_ly_luc: DUYET_LUC, lenh: null }] : [],
 });
@@ -62,7 +63,10 @@ function bangGia(canh) {
       phieu_ids: canh.daDuyetKho ? [] : [41], de_biet: [], ket_qua: [], am: {}, im: {}, cach_lam: {} } : { so: 0, cho_ids: [], phieu_ids: [] }]],
     ['GET', /^\/viec\/hop$/, () => [200, hopGia(canh)]],
     ['POST', /^\/viec\/yeu-cau\/9\/duyet$/, () => { canh.daDuyetHuy = true; return [200, { ok: true, hoan: { tien_mat: 65000, chuyen_khoan: 0 } }]; }],
-    ['POST', /^\/kho\/phieu\/41\/duyet$/, () => { canh.daDuyetKho = true; return [200, phieuDayDu(canh)]; }],   // máy chủ trả lại cả phiếu (kho/duong.js traPhieu)
+    ['POST', /^\/kho\/phieu\/41\/duyet$/, (u, than) => {   // lượt 3 (F2A): máy chủ đòi PIN (chủ quán: pin · quản lý: pin_duyet); trả lại cả phiếu (traPhieu)
+      if (!(canh.ai === 'chu' ? than?.pin : than?.pin_duyet)) return [400, { error: 'PIN duyệt không đúng', code: 'PIN_DUYET_SAI' }];
+      canh.daDuyetKho = true; return [200, phieuDayDu(canh)];
+    }],
     ['GET', /^\/kho\/dien-bien\/so$/, () => [200, { chua_xem: 0 }]],
     ['GET', /^\/viec\/cai-dat$/, () => [200, { cai_dat: {} }]],
     ['GET', /^\/kho\/phat-sinh\/goi-y/, () => [200, { muc: [{ nguyen_lieu_id: 9, ten: 'Mật ong rừng', con: 1200, he_so_doi: 1, don_vi: 'g', nhom_id: 1 },
@@ -150,11 +154,24 @@ async function kho2(pg) {   // Hà bấm "Mở phiếu" → màn phiếu có Duy
   await pg.getByRole('button', { name: 'Duyệt', exact: true }).first().waitFor({ timeout: 5000 });
   await pg.waitForTimeout(400);
 }
-async function kho3(pg) {   // Hà bấm Duyệt trên màn phiếu → kết quả "Đã duyệt", dòng "Duyệt: ha · giờ"
+async function kho2b(pg) {   // lượt 3 (F2A): Hà bấm Duyệt trên màn phiếu → hộp hỏi PIN duyệt (chưa duyệt gì)
   await kho2(pg);
   await pg.getByRole('button', { name: 'Duyệt', exact: true }).first().click();
+  await pg.getByRole('dialog').waitFor({ timeout: 5000 });
+  await pg.waitForTimeout(300);
+}
+async function kho3(pg) {   // Hà gõ PIN duyệt → kết quả "Đã duyệt", dòng "Duyệt: ha · giờ"
+  await kho2b(pg);
+  await pg.getByLabel('PIN duyệt (6 số)').fill('246810');
+  await pg.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await pg.getByText(/Duyệt: ha/).first().waitFor({ timeout: 5000 });
   await pg.waitForTimeout(600);
+}
+async function kho4(pg) {   // lượt 3 (F2A): Hà bấm Duyệt ngay trên thẻ Cần duyệt → cùng hộp PIN duyệt
+  await hopCanDuyet(pg);
+  await theCua(pg, 'PS-0041').getByRole('button', { name: 'Duyệt', exact: true }).click();
+  await pg.getByRole('dialog').waitFor({ timeout: 5000 });
+  await pg.waitForTimeout(300);
 }
 async function huy1(pg) {   // Hà: thẻ "Huỷ đơn ORD-1224-077" ở Việc › Cần duyệt
   await hopCanDuyet(pg);
@@ -174,6 +191,12 @@ async function huy3(pg) {   // Hà gõ PIN duyệt → kết quả: thông báo 
   await pg.waitForTimeout(600);
 }
 async function chu1(pg) { await hopCanDuyet(pg); }   // chủ quán: cùng hai yêu cầu gửi Hà — vẫn thấy, có nút Duyệt
+async function chu3(pg) {   // lượt 3 (F2A): chủ quán bấm Duyệt phiếu kho gửi Hà → hộp PIN chủ quán
+  await hopCanDuyet(pg);
+  await theCua(pg, 'PS-0041').getByRole('button', { name: 'Duyệt', exact: true }).click();
+  await pg.getByRole('dialog').waitFor({ timeout: 5000 });
+  await pg.waitForTimeout(300);
+}
 async function chu2(pg) {   // chủ quán bấm Duyệt yêu cầu huỷ → hộp PIN chủ quán
   await hopCanDuyet(pg);
   await theCua(pg, 'Huỷ đơn ORD-1224-077').getByRole('button', { name: /Duyệt/ }).click();
@@ -187,12 +210,15 @@ const CANH = [
   ['xem_phieu_nguoi_khac', canh3, { ai: 'minh' }],
   ['duyet_kho_1_thay_yeu_cau', kho1, { ai: 'ha', hop: true }],
   ['duyet_kho_2_mo_phieu', kho2, { ai: 'ha', hop: true }],
+  ['duyet_kho_2b_hoi_pin', kho2b, { ai: 'ha', hop: true }],
   ['duyet_kho_3_ket_qua', kho3, { ai: 'ha', hop: true }],
+  ['duyet_kho_4_hoi_pin_the', kho4, { ai: 'ha', hop: true }],
   ['duyet_huy_1_thay_yeu_cau', huy1, { ai: 'ha', hop: true, quyen: { cancel_order: true } }],
   ['duyet_huy_2_hoi_pin', huy2, { ai: 'ha', hop: true, quyen: { cancel_order: true } }],
   ['duyet_huy_3_ket_qua', huy3, { ai: 'ha', hop: true, quyen: { cancel_order: true } }],
   ['chu_quan_van_thay', chu1, { ai: 'chu', hop: true }],
   ['chu_quan_hoi_pin', chu2, { ai: 'chu', hop: true }],
+  ['chu_quan_hoi_pin_kho', chu3, { ai: 'chu', hop: true }],
 ];
 const CHI = (process.argv.find((a) => a.startsWith('--canh=')) || '').slice('--canh='.length).split(',').filter(Boolean);
 
