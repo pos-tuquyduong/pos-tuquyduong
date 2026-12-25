@@ -52,6 +52,27 @@ const PIN = '4826';
 const nap = async (p) => { try { return await import(pathToFileURL(p).href); } catch (e) { return { loiNap: e.message }; } };
 const napCjs = (p) => { try { return require(p); } catch (e) { return { loiNap: e.message }; } };
 const moTa = (r) => `HTTP ${r?.status}${r?.code ? ' · ' + r.code : ''}${r?.error ? ' · ' + r.error : ''}`;
+/** Reports.jsx › TheCachTra dựng thật (esbuild, React giả trả cây { type, props }) — khuôn thu_SUATIEN1.js dungTheCachTra; file lấy cạnh máy chủ đang thử. */
+async function dungTheCachTra() {
+  const fileBc = path.join(CLIENT, 'pages', 'Reports.jsx');
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const Rg = { Fragment: 'frag', jsx: (type, props) => ({ type, props: props || {} }) };
+  Rg.jsxs = Rg.jsx;
+  globalThis.__TT2BC = new Proxy(Rg, { get: (t, kk) => (kk in t ? t[kk] : () => null) });
+  const rong = 'const f = () => null; module.exports = new Proxy(f, { get: (t, k) => (k === "__esModule" ? false : f) });';
+  const kq = await esbuild.build({ stdin: { resolveDir: GOC, loader: 'js', contents: `export { TheCachTra } from ${JSON.stringify(fileBc)};` },
+    bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
+    plugins: [{ name: 'vo', setup(b) {
+      b.onResolve({ filter: /.*/ }, (a) => (a.path === fileBc ? undefined : { path: a.path, namespace: /^react(\/jsx-runtime)?$/.test(a.path) ? 'react' : 'rong' }));
+      b.onLoad({ filter: /.*/, namespace: 'react' }, () => ({ contents: 'module.exports = globalThis.__TT2BC;', loader: 'js' }));
+      b.onLoad({ filter: /.*/, namespace: 'rong' }, () => ({ contents: rong, loader: 'js' }));
+    } }] });
+  const mo = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+  return mo.exports.TheCachTra;
+}
+const chuCay = (x) => (Array.isArray(x) ? x.map(chuCay).join('') : typeof x === 'string' || typeof x === 'number' ? String(x)
+  : x && typeof x === 'object' && x.props ? chuCay(x.props.children) : '');
 
 async function main() {
   // ── [A] Hàm thuần: luật trần / hạn (máy chủ) + nút quầy ──
@@ -160,7 +181,7 @@ async function main() {
   app.set('trust proxy', 1);
   app.use(express.json());
   for (const [u, f] of [['orders', 'routes/orders'], ['wallets', 'routes/wallets'], ['thanh-toan', 'routes/thanh-toan'], ['hoa-don', 'routes/hoaDon'],
-    ['settings', 'routes/settings'], ['hoan', 'hoan/duong']]) app.use('/api/pos/' + u, require(R(f + '.js')));
+    ['settings', 'routes/settings'], ['hoan', 'hoan/duong'], ['reports', 'routes/reports']]) app.use('/api/pos/' + u, require(R(f + '.js')));
   app.use('/api/kh', require(R('routes/kh')));
   app.use('/api/kh', require(R('routes/kh/loi.js')).loiTangKh);
   const { kyTokenKhach } = require(path.join(MAY_CHU, 'middleware', 'khachAuth.js'));
@@ -356,6 +377,25 @@ async function main() {
   k('T7b khối tien_thoi: vào ví 40.000 + 50.000 + 47.499 = 137.499; chờ 40.000 + 37.499 + 40.000 = 117.499; đã nhận 0; hết hạn 0; đã đóng 0',
     J(d1.tien_thoi) === J({ vao_vi: 137499, cho: 117499, da_nhan: 0, het_han: 0, da_dong: 0 }), J(d1.tien_thoi));
 
+  // ── [D2] Báo cáo › Hàng ngày: ô Tiền mặt = tiền THẬT trong két (chủ quán 25.12 "BC: A+B") ──
+  muc('[D2] Báo cáo: ô Tiền mặt = két Đối soát; tiền khách để lại tách riêng, KHÔNG vào doanh thu');
+  const bcNgay = async (ngay) => (await goi('GET', `/pos/reports/daily?date=${ngay}`, undefined, tk.owner)).order_stats || {};
+  const N = (x) => Number(x);
+  const congThuc = (s) => (N(s.cash_revenue) - N(s.tien_thoi_revenue)) + N(s.transfer_revenue) + N(s.balance_revenue) + N(s.san_revenue) + N(s.debt_revenue)
+    - N(s.lam_tron_revenue);
+  const b24 = await bcNgay(NGAY);
+  k('BC1 ngày 24/12 (đơn bấm nút + đơn làm tròn k5b): ô Tiền mặt (cash_revenue) = két Đối soát cùng ngày (tien_mat.ban) — so BẰNG',
+    d1.tien_mat?.ban > 0 && N(b24.cash_revenue) === d1.tien_mat.ban, J([b24.cash_revenue, d1.tien_mat?.ban]));
+  // tay: để lại 40.000 (t1) + 50.000 (t3a) + 40.000 (t4) + 37.499 (t12a) + 47.499 (t12b) + 40.000 (T8) = 254.998;
+  // doanh thu 60.000 + 50.000 + 49.000 + 60.000 + 42.501 + 42.501 + 60.000 + 60.000 + 60.000 + 42.501 = 526.503
+  k('BC2 tien_thoi_revenue 254.998; doanh thu 526.503 (KHÔNG cộng tiền để lại); (Tiền mặt − để lại) + CK + TK + Sàn + Nợ − Làm tròn = Doanh thu',
+    N(b24.tien_thoi_revenue) === 254998 && N(b24.total_revenue) === 526503 && congThuc(b24) === 526503, J(b24));
+  const s24 = await goi('GET', `/pos/reports/sales?from=${NGAY}&to=${NGAY}`, undefined, tk.owner);
+  const k24 = (s24.sales || []).find((r) => r.period === NGAY) || {};
+  k('BC3 /sales cùng ngày: dòng kỳ + tổng cùng số với /daily (tiền mặt = két, để lại 254.998, doanh thu 526.503)', N(k24.cash) === d1.tien_mat?.ban
+    && N(s24.totals?.total_cash) === d1.tien_mat?.ban && N(k24.tien_thoi) === 254998 && N(s24.totals?.total_tien_thoi) === 254998 && N(s24.totals?.total_revenue) === 526503,
+    J([k24, s24.totals]));
+
   // ── [E] Nhập mã trong App — 7 ngày, một lần, đua ──
   muc('[E] Nhập mã: hạn 7 ngày đúng giây, một lần, chặn đua trong câu ghi');
   const n1 = await khach(), n2 = await khach(), n3 = await khach();
@@ -526,6 +566,11 @@ async function main() {
   k('T15 xoá đơn khách lẻ còn chờ 40.000 → 200; đơn + mã bill không còn; nhập mã sau đó không nhận, ví 0', g15.order?.tien_thoi === 40000 && h15.status === 200
     && !(await don(g15.id)) && (await so('SELECT COUNT(*) AS n FROM pos_signup_codes WHERE order_id = ?', [g15.id])) === 0 && e15.status !== 200
     && (await soDu(n15.sdt)) === 0, J([moTa(h15), moTa(e15), await soDu(n15.sdt)]));
+  // BC4 (trước [H] — [H] còn bán thêm ngày 28/12): đơn huỷ (g1, g2, g13g), đơn thử (g3, g4), đơn xoá (g15) không vào ô Tiền mặt; còn MỘT đơn tính doanh thu
+  // là g5 (hoàn có duyệt — vẫn ở ngày bán, phần hoàn trừ ở ngày hoàn): tiền mặt 60.000 + 40.000 để lại = 100.000, để lại 40.000, doanh thu 60.000
+  const b28 = await bcNgay('2026-12-28');
+  k('BC4 ngày 28/12: đơn huỷ / đơn thử / đơn xoá không vào; chỉ đơn hoàn g5 → Tiền mặt 100.000, để lại 40.000, doanh thu 60.000, công thức khớp',
+    N(b28.cash_revenue) === 100000 && N(b28.tien_thoi_revenue) === 40000 && N(b28.total_revenue) === 60000 && congThuc(b28) === 60000, J(b28));
 
   // ── [H] Cài đặt — chỉ chủ quán, đúng khoảng; đổi số chỉ áp đơn mới ──
   muc('[H] PUT /settings tien_thoi_* — chỉ chủ quán, 1.000–200.000đ, 1–30 ngày');
@@ -568,6 +613,32 @@ async function main() {
   const tt = dsAll.tien_thoi || {};
   k('T7c khối "Không đủ tiền trả lại" khép kín: Σ năm dòng = Σ tien_thoi của kỳ, dòng đã đóng > 0', tongCot > 0 && tt.da_dong > 0
     && tt.vao_vi + tt.da_nhan + tt.cho + tt.het_han + tt.da_dong === tongCot, J([tt, tongCot]));
+
+  // BC5 (K5, cuối bài — ngày riêng 10/01 chỉ có đơn KHÔNG bấm nút): tiền mặt = 60.000 + 43.000 (42.501 làm tròn +499) = 103.000 = két, để lại 0
+  datGio('2027-01-10T10:00:00');
+  await ban(60000, { dua: 100000 });
+  await ban(42501, { dua: 50000 });
+  const b10 = await bcNgay('2027-01-10');
+  const d10 = await doiSoat.tongHop('2027-01-10', '2027-01-10').catch((e) => ({ loi: e.message }));
+  k('BC5 (K5) ngày chỉ đơn thường: Tiền mặt 103.000 (gồm làm tròn +499) = két Đối soát, để lại 0, doanh thu 102.501', N(b10.cash_revenue) === 103000
+    && d10.tien_mat?.ban === 103000 && N(b10.tien_thoi_revenue) === 0 && N(b10.lam_tron_revenue) === 499 && N(b10.total_revenue) === 102501, J([b10, d10.tien_mat?.ban]));
+
+  // Màn Báo cáo THẬT (Reports.jsx › TheCachTra) — esbuild, khuôn thu_SUATIEN1.js [D]; formatPrice giả "[n]" để soi số
+  const The = await dungTheCachTra().catch((e) => e.message);
+  const veBc = (s) => (typeof The === 'function' ? chuCay(The({ s, formatPrice: (n) => `[${n}]` })) : `KHÔNG DỰNG ĐƯỢC: ${J(The)}`);
+  const CAU_CU = 'Tiền mặt + Chuyển khoản + Trừ tài khoản + Sàn + Còn nợ − Làm tròn = Doanh thu';
+  const CAU_MOI = '(Tiền mặt − tiền thối khách để lại) + Chuyển khoản + Trừ tài khoản + Sàn + Còn nợ − Làm tròn = Doanh thu';
+  const s0 = { cash_revenue: 0, transfer_revenue: 0, balance_revenue: 0, san_revenue: 0, debt_revenue: 0, lam_tron_revenue: 0 };
+  const ub1 = veBc({ ...s0, cash_revenue: 782000, tien_thoi_revenue: 255000 });
+  k('UI1 (số demo) Tiền mặt [782000] + "gồm [527000] bán hàng" + "+ [255000] khách để lại tiền thối" + câu công thức mới; không câu cũ',
+    ub1.includes('Tiền mặt[782000]') && ub1.includes('gồm [527000] bán hàng') && ub1.includes('+ [255000] khách để lại tiền thối') && ub1.includes(CAU_MOI)
+    && !ub1.includes(CAU_CU), ub1);
+  const ub2 = veBc({ ...s0, cash_revenue: 30000, tien_thoi_revenue: 0 }), ub2b = veBc({ ...s0, cash_revenue: 30000 });
+  k('UI2 (K5) không có tiền để lại (0 hoặc trường vắng — máy chủ cũ): màn y cũ — câu cũ, không dòng "bán hàng" / "khách để lại"; hai bản vẽ BẰNG nhau',
+    ub2 === ub2b && ub2.includes(CAU_CU) && ub2.includes('Tiền mặt[30000]') && !ub2.includes('bán hàng') && !ub2.includes('khách để lại'), J([ub2, ub2b]));
+  const ub3 = veBc({ ...s0, cash_revenue: 143499, tien_thoi_revenue: 40000, lam_tron_revenue: 499 });
+  k('UI3 ngày có cả làm tròn: "gồm [103499] bán hàng" + "+ [40000] khách để lại tiền thối" + dòng "gồm làm tròn +[499]" giữ nguyên', ub3.includes('gồm [103499] bán hàng')
+    && ub3.includes('+ [40000] khách để lại tiền thối') && ub3.includes('gồm làm tròn +[499]') && ub3.includes(CAU_MOI), ub3);
 
   sv.close();
   console.log(`\nSỐ CA thu_TIENTHUA2: ${dat + hong}`);

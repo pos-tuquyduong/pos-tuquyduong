@@ -237,3 +237,25 @@ màn khách cùng gọi. Bỏ thiết kế "hai phần hai hạn" trong nhapMaBi
 **Ca thử thay T12c:** đơn bấm nút khách lẻ có điểm — nhập mã đúng giây ngày 7 → nhận cả điểm (số tính tay) và tiền; đơn bấm nút khác nhập ở ngày 7 + 1 giây →
 `MA_HET_HAN`, ví 0. Ca **K5c:** đơn thường (không bấm nút) có điểm — 24 giờ + 1 giây → `MA_HET_HAN` (luật cũ không đổi). Đột biến `VS-DIEM-7` (hạn mã của đơn bấm
 nút quay về 24 giờ) thay `VS-DIEM-25H`. Bài thử khoá chữ "tiền trả lại" ở câu lỗi máy chủ + dòng bill + thẻ Cài đặt; không chữ "tiền thối" nào ra màn hình.
+
+## Bổ sung 25.12 — ô "Tiền mặt" ở Báo cáo › Hàng ngày (chủ quán "BC: A+B" 25.12 20:54 — phieu.md mục cuối THẮNG)
+Kế hoạch đã duyệt (việc làm thẳng). Phần đổi:
+- `server/routes/reports.js` `COT_CACH_TRA` (MỘT danh sách cho `/daily` + `/sales`): `cash` = `cash_amount + COALESCE(lam_tron, 0) + COALESCE(tien_thoi, 0)` (cùng biểu thức
+  két `doiSoat.js cauDongTienSo`); thêm MỘT cột `tien_thoi` = `COALESCE(tien_thoi, 0)` → `tien_thoi_revenue` (`/daily`), `tien_thoi` / `total_tien_thoi` (`/sales`).
+  Doanh thu (`SUM(total)`) KHÔNG đổi. ~4 dòng.
+- `client/src/pages/Reports.jsx` `TheCachTra`: `tien_thoi > 0` → hai dòng nhỏ "gồm X bán hàng" + "+ Y khách để lại tiền thối" dưới số lớn; câu công thức đổi theo phiếu;
+  `= 0` → y cũ. ~6 dòng. Dựng lại `client/dist`.
+- `server/utils/doiSoat.js` chú thích LAM-TRON-1 trên `cauDongTienSo` → gồm `tien_thoi` (1 dòng). `trang_thai.md`: `104_tien_thoi` → `105_tien_thoi`.
+- `cong_cu/khop/bang_noi.js` BC: xếp `tien_thoi_revenue` (SUY — như C1; luật 6.7, khoá danh sách trường của khop). 1 dòng.
+- Phương án B (ô riêng "Khách để lại") — chủ quán đã loại ("KHÔNG làm ô riêng").
+Rà K4 (grep `cash_revenue|COT_CACH_TRA|TheCachTra|total_cash`): reports.js (2 cửa dùng chung), Reports.jsx (1 chỗ vẽ), khop bang_noi / doc_noi (đơn khop không có
+tien_thoi → số không đổi), thu_SUATIEN1 / NAP1 / GIAO3 / KHOPTIEN2 / KENH1a (đơn không có tien_thoi → không đổi). `thuc_thu` đã lấy từ soSach (két) — không đổi.
+Ca thử (`thu_TIENTHUA2.js` [D2] + cuối bài), số viết tay:
+- BC1 ngày 24/12 (có đơn bấm nút + đơn làm tròn k5b): `cash_revenue` = két Đối soát cùng ngày (so BẰNG).
+- BC2 cùng ngày: `tien_thoi_revenue` 254.998; doanh thu 526.503 (không cộng tiền để lại); công thức (Tiền mặt − để lại) + … − Làm tròn = Doanh thu.
+- BC3 `/sales` cùng ngày: dòng kỳ + tổng cùng số (MỘT danh sách cột).
+- BC4 28/12 sau [G]: đơn huỷ / đơn thử / đơn xoá không vào: chỉ đơn hoàn g5 → tiền mặt 100.000, để lại 40.000, doanh thu 60.000.
+- BC5 (K5) ngày chỉ đơn thường (60.000 đưa 100.000 + 42.501 làm tròn 43.000): tiền mặt 103.000 = két, để lại 0.
+- UI1 / UI2 (K5) / UI3 `TheCachTra` vẽ thật (esbuild, khuôn thu_SUATIEN1 [D]): hai dòng tách + câu mới; bằng 0 → y cũ (so BẰNG với bản không có trường); có cả làm tròn.
+Đột biến: BV-BC-CASH (bỏ tien_thoi khỏi cash) · VS-BC-DOANH-THU (cộng tien_thoi vào doanh thu) · BV-BC-COT (bỏ cột tien_thoi) · BV-BC-DONG-TACH (bỏ dòng tách) ·
+VS-BC-LUON-TACH (luôn hiện dòng tách) · VS-BC-CONG-THUC-CU (giữ câu cũ khi có tiền để lại).
