@@ -86,3 +86,18 @@ Chưa gộp. Máy chụp thêm (màn THẬT, dữ liệu giả, 390 + 1024, ghi 
 3. Cùng hai bước cho yêu cầu huỷ đơn giao (Đơn › Cần duyệt hoặc Việc › Cần duyệt — đúng chỗ code đang hiện).
 4. Chủ quán mở cùng yêu cầu: vẫn thấy + duyệt được (đã có luật).
 Nếu chỗ thấy yêu cầu hiện chưa rõ "ai nhờ" / "nhờ đích danh bạn" → ghi Phát hiện + đề xuất, KHÔNG tự đổi giao diện ngoài Phạm vi. Xong: push, dừng.
+
+
+## Chủ quán chốt ảnh — 26.12.2026 04:45 (THẮNG các mục trên khi lệch)
+"F2A: Có hỏi PIN · F2B: Có · F2: Cho gộp".
+1. **F2A — duyệt phiếu kho hỏi PIN như duyệt huỷ đơn:** chủ quán gõ PIN chủ quán, quản lý gõ PIN duyệt 6 số. Áp cho **MỌI đường duyệt** phiếu kho (K4): nút Duyệt trên thẻ Việc › Cần duyệt, nút Duyệt trong phiếu ở Kho,
+   và mọi cửa máy chủ duyệt phiếu. **Máy chủ là cổng thật**: thiếu / sai PIN → từ chối, phiếu không đổi, kho không trừ. Dùng lại hộp hỏi PIN (`HopDuyet` / `HoiPin`) và hàm kiểm PIN đang có của `/yeu-cau/:id/duyet`; không viết
+   cách kiểm PIN thứ hai. Sai nhiều lần → cùng luật khoá thử đang có.
+   - KHÔNG hỏi PIN khi: tạo phiếu được tự duyệt theo quyền sẵn có (không phải duyệt hộ ai) · từ chối (giống từ chối xin huỷ đơn hiện nay). Phiếu cũ đang chờ trước nâng cấp vẫn duyệt được, có PIN.
+   - Quản lý chưa đặt PIN duyệt → câu báo chỉ rõ chỗ đặt, không phải lỗi trống.
+2. **F2B — thẻ ghi rõ "<Tên người gửi> nhờ bạn duyệt"** khi yêu cầu gửi đích danh người đang xem; áp cho phiếu kho VÀ xin huỷ đơn giao. Chủ quán xem yêu cầu gửi cho người khác → "<Tên> nhờ <Người được chọn> duyệt".
+   Tên là tên hiển thị của tài khoản, không phải tên đăng nhập; tài khoản không có tên hiển thị thì dùng tên đăng nhập.
+3. Ngoài hai điểm này không đổi gì khác. Chủ quán đã cho gộp — **không cần chốt ảnh lần nữa**; vẫn chụp lại các ảnh bị đổi (thẻ, hộp PIN ở phiếu kho) vào `viec/QUYEN-THEM-2/anh/`.
+- Chat đã ghép main 446a6a5c6: bước nâng cấp **106_chon_duyet_phieu** (sửa "104" ở hồ sơ của việc). Chạy lại trên bản ghép: QUYENTHEM2 72 ca · QUYENTHEM1 147/0 · KHOAKH1 99/0 · HOPDONG_KH 226/0.
+- Thêm ca thử + đột biến cho từng đường duyệt (bỏ kiểm PIN ở mỗi cửa → phải BẮT); ca K5: tự duyệt theo quyền không bị hỏi PIN.
+- Làm tới hết: soát độc lập, soát bảo mật, `--day-du`, cổng; push; DỪNG. Model: **Opus**.
