@@ -122,3 +122,7 @@ SỐ CA cong_cu/thu_DIEMHESO2.js: 43
 SỐ CA cong_cu/thu_DIEMHESO3.js: 93
 SỐ CA cong_cu/thu_QUYENRA1.js: 77
 SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+# Chat ghép main 25.12 — hợp đồng đánh lại v68; 5 bài cũ khoá số phiên bản đổi 67 → 68 (LUAT §6.7). Đã CHẠY bản mới của từng bài trên code gốc
+# (worktree main 92d60eb2f, có node_modules + client/node_modules): mỗi bài đỏ ĐÚNG MỘT ca số phiên bản —
+#   thu_DIEMHESO2 42·1 (A4) · thu_DIEMHESO3 92·1 (A2) · thu_GIOVANG1 66·1 (C24) · thu_LOINHO1 45·1 (B11) · thu_TANGTAY1 56·1 (N5d). Trên HEAD 0d031c1d2: xanh hết.
