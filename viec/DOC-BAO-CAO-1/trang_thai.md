@@ -424,3 +424,141 @@ SOÁT LẦN CUỐI: chat soát thay
 - Luật kênh của cửa đọc (`chimai/duLieu.js` KENH: sàn → tiền tố, phiên đã thu + đơn App → APP, còn lại QUAY) là một bản viết riêng — POS chưa có hàm chung
   "kênh của đơn" để gọi. Ca E1b / E1c khoá. Gom hàm chung khi có chỗ thứ hai cần (LUAT §2).
 - Ảnh `4_nhat_ky_loai_du_lieu_390.png`: bảng nhật ký đọc ở 390 px phải vuốt ngang trong khung mới thấy cột "Máy (IP)" (trang không tràn). Chủ quán xem ảnh chốt.
+
+## Soát bảo mật
+`/soat-bao-mat` (bước 8b, phiếu ghi `có`) — một subagent độc lập chỉ đọc, soát diff `194ef5d6^..HEAD` (trừ `client/dist`, ảnh). Lỗ hổng trước lọc: **0** · sau lọc: **0**
+(bước 2 không tìm được lỗ hổng nào nên không cần bước 3 lọc báo nhầm; mục duy nhất người soát tự xét là 3/10, dưới ngưỡng 8, người soát tự gạt). Báo cáo nguyên văn:
+
+```
+Mình đã soát toàn bộ diff của nhánh `viec/DOC-BAO-CAO-1` (từ `194ef5d6^` tới HEAD, trừ `client/dist` và ảnh) và **không tìm thấy lỗ hổng nào** đạt mức tin cậy cần báo (từ 8/10 trở lên). Chỉ đọc: không sửa file, không commit.
+
+# Không tìm thấy lỗ hổng nào
+
+## Những gì đã kiểm (đọc diff, các dòng dưới đây đọc trong lượt này)
+
+**Cửa chỉ đọc `/api/chimai/*`** (`server/chimai/duong.js`, gắn ở `server/index.js:70-71`)
+- **Thứ tự:** cửa gắn trước cors chung, trước `express.json` và trước bộ ghi log yêu cầu. Bộ xử lý của router luôn tự trả lời, nên yêu cầu không lọt xuống các route `/api/pos` phía sau. Không có tiêu đề CORS, nên trình duyệt (qua bước hỏi trước của `Authorization`) không gọi được.
+- **Chỉ đọc:** chỉ nhận GET và chỉ đúng các cửa trong `tinh.CUA`. Mọi thứ khác trả 404, nên không có cửa ghi.
+- **Khoá:**
+  - Khoá sinh từ `crypto.randomBytes(32)` (256 bit), CSDL chỉ giữ băm SHA-256 (`khoa.js:461-464`).
+  - So khoá bằng `timingSafeEqual` trên hai chuỗi băm cùng độ dài; nếu chưa có khoá thì so với băm giả (`khoa.js:478-484`). Phải đúng tiền tố `cmk_` và khoá còn đang dùng.
+  - Chỉ mục duy nhất một phần (`110_chi_mai.js:16`) giữ tối đa một khoá đang dùng.
+  - Thu hồi có hiệu lực ngay, vì mỗi yêu cầu đều đọc dòng có `thu_hoi_luc IS NULL`.
+- **SQL:** mọi câu trong `duLieu.js` đều truyền tham số. Phần ghép chuỗi chỉ là hằng (`SQL_DO_PHA_BO`, `DA_DUYET`, `DK_*`, `NHAT_KY_HIEN`). `tu`/`den` đi qua `khoangNgay` (`kho/haoHut.js:131-139`, kiểm mẫu ngày, ngày có thật, tối đa 366 ngày). `trang` đi qua `docTrang` (mẫu chặt; tham số mảng ra chuỗi "1,2" nên trượt mẫu và bị từ chối).
+- **Lộ dữ liệu:** `theoTruong` lọc theo danh sách trắng các trường. Không có SĐT, tên khách hay từng đơn. Giá nhập ở `/phieu-nhap` và công thức món là phần chủ quán đã chốt cho trả ra.
+- **Log:** không ghi khoá hay tiêu đề `Authorization`. Lúc lỗi chỉ log `req.path` và `e.message`.
+- **IP trong nhật ký** lấy từ `ipKhach` (`utils/ipKhach.js`). Nếu không có `CF-Connecting-IP` thì `True-Client-IP` có thể bị giả, nhưng đó chỉ là giả mạo log (thuộc loại trừ). Trần lượt cũng thuộc loại trừ, và khoá 256 bit thì không dò được.
+
+**Màn "Cài đặt riêng" `/api/pos/cai-dat-rieng`** (`server/chimai/caiDat.js`)
+- `router.use(authenticate, role === 'owner')` chạy trước mọi đường. Quản lý / nhân viên bị 403 trước khi kiểm PIN, nên không tốn lượt PIN của quán.
+- Cả ba đường `/vao`, `/chimai/khoa`, `/chimai/khoa/thu-hoi` đều qua `kiemPinChuQuan` (`utils/pinChuQuan.js`). Hàm này giữ chỗ lượt thử bằng một câu ghi trước khi so bcrypt; sai 5 lần thì khoá 15 phút, gửi dồn cùng lúc cũng không vượt được. Vậy PIN ngắn ở đây đã có giới hạn số lần sai.
+- Câu trả lời `/vao` không có băm (`trangThai` chỉ chọn `tao_luc`, `tao_boi`). Khoá thật chỉ trả một lần, trong câu trả lời tạo khoá.
+- Nhật ký Cài đặt chụp băm dưới tên `khoa_chi_mai`, đã thêm vào `BI_MAT` (`nhatKyCaiDat.js:19`), nên sổ chỉ ghi "đã đổi" / "đã xoá". Cửa này không có trong `KHOI_PHUC_DUOC` hay `yeuCauKhoiPhuc`, và `khoiPhucDuoc` cũng loại kiểu `bi_mat`, nên không thể dùng nút khôi phục để làm sống lại khoá cũ.
+
+**Sao lưu / khôi phục** (`server/routes/backup.js`)
+- `pos_chimai_khoa` xuất ra có bỏ cột `ma_bam`.
+- Cả hai bảng nằm trong `BANG_KHONG_KHOI_PHUC`, nên tệp cũ không làm sống lại khoá đã thu hồi.
+- `pos_chimai_khoa` nằm trong `LUON_BO_SO_TIEN`.
+- `/backup/info` ẩn hai bảng với người không phải chủ quán, theo đúng tiền lệ `pos_quyen_them_nk`.
+
+**Kho, lý do "Xuất sang Chi Mai"** (`server/kho/phatSinh.js`, `tinh.js`, `duLieu.js`, `lamLai.js`)
+- Lý do mới đi chung đường duyệt với các lý do cũ: `tuDuyet = ep || (!vuot && (quanLy || XUAT_KHONG_DUYET))` (`phatSinh.js:122`). Không có đường tắt bỏ qua duyệt. Hạn mức chỉ áp cho `noi_bo`, như các lý do khác.
+- Chỉ nhận nguyên liệu (`phatSinh.js:115`). Lô dùng chung luật với phiếu xuất (`loNguyenLieuXuat`). Đối soát Hao hụt loại `chi_mai` bằng tham số.
+
+**Báo cáo** (`server/routes/reports.js`, `server/utils/doanhThuNgay.js`)
+- Chỉ dời biểu thức SQL sang một chỗ dùng chung, toàn hằng, không có đầu vào người dùng. Route vẫn giữ `authenticate` + `checkPermission('view_reports')`.
+
+**Giao diện** (`CaiDatRieng.jsx`, `KetNoiChiMai.jsx`, `PinChuQuan.jsx`)
+- React, không dùng `dangerouslySetInnerHTML`. Khoá chỉ giữ trong state của màn, không lưu vào trình duyệt.
+
+## Đã xét và gạt bỏ (dưới mức tin cậy cần báo)
+- Người có quyền `export_data` (không phải chủ quán) xuất được tệp toàn bộ gồm nhật ký đọc Chi Mai (giờ, cửa, IP máy chủ Chi Mai), vì `BANG_CHI_CHU_XEM` chỉ ẩn ở `/backup/info`. Đây là cùng khuôn có sẵn với `pos_quyen_them_nk`, không chứa băm hay khoá, và IP của máy chủ đối tác không phải dữ liệu cá nhân của khách. Điểm tin cậy 3/10, không báo.
+
+## Chưa kiểm
+- Không chạy máy chủ hay bài thử nào. Kết luận dựa trên đọc code theo yêu cầu.
+- Bộ gác chặn `node -e`, nên mình không đo thực tế xem Express có phân biệt hoa thường với `req.path` của router hay không. Dù sao danh sách trắng `T.CUA.find` so bằng tuyệt đối, nên đường lạ chỉ ra 404.
+```
+(Ghi chú phiên chính, đọc lại code: tiền đề của mục "đã gạt bỏ" không đúng — `routes/backup.js` `router.get('/export-all'` và `router.get('/export/:table'`
+đều trả 403 khi `req.user.role !== 'owner'`, nên người có `export_data` KHÔNG xuất được tệp; họ chỉ xem `/backup/info`, nơi 2 bảng bị ẩn (ca H2c). Kết luận không đổi.)
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Báo cáo 7 mục
+```
+VIỆC:        DOC-BAO-CAO-1 — cửa chỉ đọc cho Chi Mai (/api/chimai/*), lý do kho "Xuất sang Chi Mai", màn Cài đặt riêng (+ hợp đồng HOP_DONG_CHI_MAI.md)
+ĐÃ SỬA:      server/chimai/duong.js — cửa GET chỉ đọc 8 cửa, khoá Bearer cmk_, trần 60/phút/IP, 366 ngày, 500 dòng/trang, nhật ký mỗi lần đọc
+             server/chimai/khoa.js — sinh khoá 256 bit, lưu băm SHA-256, so timingSafeEqual, thu hồi; server/chimai/tinh.js — danh sách trắng trường, cắt trang
+             server/chimai/duLieu.js — 7 câu đọc (nguyen-lieu, cong-thuc, tieu-hao, ban, doanh-thu, phieu-nhap, vi), dùng chung DA_DUYET / doanhThuNgay / hằng kho
+             server/chimai/caiDat.js — /api/pos/cai-dat-rieng (chỉ chủ quán + PIN mỗi lần), ghi Nhật ký Cài đặt khi tạo / thu hồi
+             server/nang_cap/110_chi_mai.js — 2 bảng + chỉ mục một phần (tối đa 1 khoá đang dùng); server/index.js +4 dòng (gắn cửa trước cors)
+             server/kho/tinh.js (SU_CO_CHI_MAI) · phatSinh.js (chỉ nguyên liệu, lô theo loNguyenLieuXuat) · duLieu.js (loNguyenLieuXuat tách từ ghiKho, y câu cũ)
+             · lamLai.js (Hao hụt loại chi_mai; SQL_DO_PHA_BO) · banHang.js (SU_CO_BAN dùng chung)
+             server/utils/doanhThuNgay.js + routes/reports.js — biểu thức Báo cáo dời sang hàm chung, chuỗi SQL y hệt
+             server/routes/backup.js — 2 bảng vào BACKUP_TABLES (bỏ ma_bam), BANG_CHI_CHU_XEM, BANG_KHONG_KHOI_PHUC, LUON_BO_SO_TIEN
+             server/utils/nhatKyCaiDat.js — khoa_chi_mai vào BI_MAT
+             client/src/pages/CaiDat/{PinChuQuan,CaiDatRieng,KetNoiChiMai}.jsx, Kho/{chung.js,TheNguyenLieu.jsx} + client/dist dựng lại
+             Code chạy thật: +555 / −51 dòng (21 file) — dưới ngân sách ~700. Bài thử + hợp đồng + đăng ký bộ kiểm: +795 dòng.
+BÀI THỬ:     cong_cu/thu_DOCBAOCAO1.js (85 ca) trên gốc a7c24d19 → ĐỎ 7 đạt · 78 hỏng (7 ca K5 "phải KHÔNG đổi" + G5); sau vá → XANH 85 đạt · 0 hỏng.
+             cong_cu/thu_NDAPI1.js (bài cũ sửa thường: A2 37 → 41) trên gốc → ĐỎ ở A2 (89/1); sau vá 90/0. Bằng chứng + SỐ CA: bang_chung_do.txt.
+             Đột biến dot_bien.py: 47/47 BẮT, đối chứng 85/0. npm test -- --day-du: PASS 260 · FAIL 0 · CẢNH BÁO 2 (lần cuối: xem dòng dưới mục Bài học).
+ĐÃ RÀ K4:    grep "SU_CO_CHI_MAI|ghiKhoPhatSinh(|loNguyenLieuXuat(" server/ → 11 chỗ (phatSinh 4, lamLai 1, duLieu 2, tinh 3, chimai 1) — cả 2 chỗ gọi
+             ghiKhoPhatSinh truyền luc; grep "COT_TONG_DON|DK_TONG_DON|DK_DONG_BAN|COT_CACH_TRA" routes/reports.js → 4 chỗ, đều gọi hàm chung (E1, E8 so BẰNG);
+             grep "DA_DUYET|COALESCE(ho_id, 1)|giá vốn" chimai/duLieu.js → 7 chỗ, mỗi vế có ca + đột biến riêng (bảng Đột biến); câu "giá vốn" khớp ở hợp đồng,
+             chú thích, chữ màn hình. Danh sách cấu hình bảo mật: BI_MAT (A6b), BANG_KHONG_KHOI_PHUC (H2b), BANG_CHI_CHU_XEM (H2c), LUON_BO_SO_TIEN (CHƯA KIỂM).
+             Vùng ảnh hưởng (mục "Ảnh hưởng"): ĐỔI / PHẢI GIỮ NGUYÊN, mỗi dòng giữ nguyên ghi tên ca + đột biến; /api/kh, /api/nd, đường tạo đơn / tiền / ví / điểm,
+             luật lô phiếu xuất, 5 lý do phát sinh cũ, số Báo cáo — KHÔNG đổi.
+CHƯA KIỂM:   - Thử tay trên điện thoại (3 thao tác ở mục "Ảnh để chủ quán chốt"); máy chủ Chi Mai thật gọi qua Cloudflare (IP thật, chuyển hướng www có giữ
+               Authorization không) — chưa có Chi Mai thật, chưa chạy trên Render / Turso.
+             - LUON_BO_SO_TIEN (máy trống, chế độ sổ tiền không nhận khoá Chi Mai) và "file sao lưu cũ khôi phục như trước" — không có ca riêng.
+             - Ca H8 của kế hoạch (cửa Chi Mai được đếm ở /health) — chỉ dò tĩnh (G1), không ca động.
+             - Nghiệm thu "tiêu hao khớp báo cáo POS cùng ngày (cùng hàm)": POS KHÔNG có báo cáo tiêu hao → thay bằng E14 (Σ nhận − Σ tiêu hao = tồn, cùng vị từ
+               DA_DUYET) + số tay E4/E5/E7. Làm lại xếp ngày DUYỆT ở cửa đọc, Đối soát › Hao hụt xếp ngày XIN → lệch một ngày khi qua 0 giờ (Phát hiện, chờ chủ quán).
+             - Việc song song (LUAT §9.3): người gác chặn git ls-remote — không rà được nhánh viec/* đang mở (số bước 110, tên /api/chimai).
+             - Ranh giới trang khi dữ liệu đổi giữa hai lần gọi; co_ma '' lẫn NULL cùng nhóm — không ca.
+             - thu_CHONGTRUNG1 X12 đỏ thất thường 1 lần (ngoài Phạm vi, Phát hiện).
+GIT:         (xem dòng `git log --oneline -2` ngay dưới, ghi lúc commit báo cáo)
+BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+Nghiệm thu — đếm từng mục (phiếu `## Nghiệm thu` + mục chủ quán duyệt 25.12):
+1. Bài thử đỏ trên gốc → xanh — `bang_chung_do.txt` (7/78 → 85/0; NDAPI1 89/1 → 90/0). ✓
+2. Không khoá / sai / đã thu hồi → 401; khoá đúng → 200; cửa ghi → không có — A1–A7, A8, A9 / A9b. ✓
+3. Không lộ (danh sách trắng so BẰNG) — B1, B1a, B2, F5. ✓
+4. Kéo lại không cộng đôi (mã ổn định) — C1, C3. ✓
+5. Xuất sang Chi Mai trừ kho — D1, D1b, D1c, D8. ✓
+6. KHÔNG vào hao hụt / giá vốn quán / báo cáo hao hụt — D2, D1c, D3 (động, haoHut.choKiemKe). ✓
+7. Có ở cửa đọc, loại riêng — D4, D4b, B0. ✓
+8. K5 lý do phát sinh cũ như cũ — D2b, D5, D6 (xanh cả trên gốc). ✓
+9. Số bán khớp báo cáo POS cùng ngày (cùng hàm) — E1, E1b, E1c, E8 (utils/doanhThuNgay.js dùng chung). ✓
+10. Tiêu hao khớp báo cáo POS cùng ngày (cùng hàm) — MỘT PHẦN: E14 (khớp tồn, cùng DA_DUYET) + E4 / E5 / E7 / E15; ngày làm lại lệch Đối soát chờ chủ quán (CHƯA KIỂM).
+11. Màn Cài đặt riêng: không PIN → không vào — F1 + chup.js (đóng màn → thẻ biến mất). ✓
+12. Quản lý / nhân viên → 403 — F3. ✓
+13. Ảnh 390 + 1024 + mục "Ảnh để chủ quán chốt" — 8 tệp `anh/`. ✓
+14. Q1 hộ null + chỉ phiếu đã duyệt — D4, E5, E14, D1b. ✓
+15. Q2 lô như phiếu xuất (dùng lại câu) — D1a + VS-LO-CHI-MAI. ✓
+16. Q3 quyền / duyệt như phát sinh — D1b, D6. ✓
+17. Q4 hao_hut — E5, E7. ✓
+18. Q5 trần 60 / 366 ngày / 500 dòng + đo byte + cách kéo 7 ngày — H3, H3b, C4, C2, C2a, H9 + dòng ĐO (46.667 byte / 58 byte), hợp đồng. ✓
+19. Q7 /doanh-thu BẰNG /reports/daily từng ngày — E8, E9, E15; hoàn khác ngày bán — E10. ✓
+20. Ca thêm: danh sách trắng · không lộ · hoàn khác ngày bán — B1, B2, E10. ✓
+21. Đột biến tương ứng — 47/47 BẮT. ✓
+→ 20/21 đủ bằng chứng, 1 một phần (mục 10 — nói thẳng ở CHƯA KIỂM).
+
+## Bài học
+Gom sự cố: soát độc lập 3 vòng KHÔNG ĐẠT (+ vòng sửa 4 chat soát thay) — cả ba vòng cùng một gốc: ca "khớp nguồn khác" xanh nhưng dữ liệu gieo không đi qua
+vế công thức đang canh; người gác chặn B-BIMAT-CHU (chạy bài thử chưa commit có cụm bí mật → commit trước), B-PHANTICH (nối script với commit), B-CD-VITRI,
+B-MANOI (script nhắc file cấm → dùng Write); đối chứng đột biến đỏ vì bản sao thiếu `cong_cu/gia_lap`; ảnh chụp bấm nhầm nút / thông báo nổi che nút.
+- **KHOÁ** (đề xuất, ngoài Phạm vi — `tu_chay/cong.js`): phép mới đối chiếu MỌI mã ca trích trong `trang_thai.md` (dạng `ca X`, `(X, Y)`) với tên `k('X …` có
+  thật trong bài thử của việc; ca đỏ: trang_thai trích "H8" mà bài không có (vòng 2 bắt tay). Ca thử trong Phạm vi ĐÃ làm trong việc này (A6b, H2b/H2c, E6b/E6c,
+  E14, E15, E1c, D3 động + 20 đột biến).
+- **NGUYÊN TẮC** (đề xuất `KHUON_LOI.md` K3, ngoài Phạm vi): "Ca khớp nguồn khác chỉ chứng minh nhánh mà dữ liệu gieo đi qua. Đã gây: DOC-BAO-CAO-1 — E6b so
+  Đối soát xanh khi bỏ ví người thân / nạp tính cả hoàn / hộ nạp tay; E14 xanh khi bỏ lọc phiếu nhận huỷ; đơn o8 gieo thêm che 'ngày chỉ có hoàn' của E10.
+  Chặn: mỗi vế công thức (từng cột cộng, từng vị từ lọc, TỪNG vế COALESCE) có dữ liệu làm nó khác 0 + một đột biến gỡ đúng vế; thêm dữ liệu gieo → chạy lại
+  đột biến của ca cũ cùng ngày × hộ."
+- **NGUYÊN TẮC** (đề xuất K4): "Thêm một mục vào danh sách cấu hình bảo mật (BI_MAT, BANG_KHONG_KHOI_PHUC, LUON_BO_SO_TIEN, BANG_CHI_CHU_XEM) là MỘT chỗ vá
+  riêng — cần ca + đột biến, hoặc ghi CHƯA KIỂM; dòng 'PHẢI GIỮ NGUYÊN' nào cũng ghi tên ca + đột biến. Đã gây: vòng 1, 3 chỗ vá sống với đột biến gộp."
+- **NGUYÊN TẮC** (đề xuất K4): "Sửa một câu hợp đồng → grep câu cùng nghĩa ở chú thích code VÀ chữ giao diện (rồi dựng dist). Đã gây: 'giá vốn' sửa ở hợp đồng,
+  còn ở duLieu.js và màn hình — màn tự mâu thuẫn."
+- **BỎ**: bản sao đột biến thiếu `cong_cu/gia_lap` (một lần, đã sửa `dot_bien.py`); ảnh bấm nhầm nút "Đóng" / thông báo nổi che nút (kịch bản chụp riêng của việc);
+  kho nông "bad revision" (skill đã có bước `--unshallow`).
+- Dọn: không đề xuất xoá lời dặn nào (chưa có phép máy thay cho các nguyên tắc trên).
