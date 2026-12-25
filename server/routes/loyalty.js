@@ -20,6 +20,7 @@ const express = require('express');
 const { query } = require('../database');
 const { authenticate, authenticateServiceOrUser, checkPermission } = require('../middleware/auth');
 const { normalizePhone } = require('../utils/helpers');
+const { chanKhoa } = require('../khoa_khach/duLieu');   // KHOA-KH-1: khách đang khoá — chặn việc khách đứng ở quầy
 const { doiQua, dsQua, dsQuaDaDoi, giaoQua } = require('../utils/doiQua');   // DOI-DIEM-1: MỘT hàm đổi quà (phát voucher qua phatVoucher)
 // KH-API-1: số dư / lịch sử điểm + ví voucher dùng chung với /api/kh (cùng câu, cùng cách suy trạng thái).
 const { layDiemKhach, layVoucherKhach } = require('../utils/diemKhach');
@@ -75,6 +76,7 @@ router.post('/redeem', authenticateServiceOrUser, async (req, res) => {
     const rewardId = parseInt(req.body.reward_id, 10);
     if (!phone) return res.status(400).json({ error: 'Thiếu số điện thoại khách', code: 'SDT_KHONG_HOP_LE' });
     if (!Number.isFinite(rewardId)) return res.status(400).json({ error: 'Thiếu quà cần đổi', code: 'QUA_KHONG_CO' });
+    if (await chanKhoa(res, phone)) return;
     tra(res, await doiQua({ phone, rewardId, pin: req.body.pin, canPin: req.user.role !== 'service', maBam: req.body.ma_bam, chiVoucher: true,
       nguoi: req.user.username }));
   } catch (err) {
@@ -100,6 +102,7 @@ router.post('/doi-qua', authenticate, async (req, res) => {
     const b = req.body || {};
     const phone = normalizePhone(b.phone);
     if (!phone) return res.status(400).json({ error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });
+    if (await chanKhoa(res, phone)) return;
     tra(res, await doiQua({ phone, rewardId: parseInt(b.reward_id, 10) || 0, pin: b.pin, canPin: true, maBam: b.ma_bam, nguoi: req.user.username }));
   } catch (err) {
     loiMay(res, err, 'POST /loyalty/doi-qua');
@@ -109,6 +112,9 @@ router.post('/doi-qua', authenticate, async (req, res) => {
 // POST /api/pos/loyalty/qua-da-doi/:id/giao — quầy bấm "Đã giao quà" (quà hiện vật).
 router.post('/qua-da-doi/:id/giao', authenticate, async (req, res) => {
   try {
+    // KHOA-KH-1 (chốt 3, soát vòng 2): phiếu quà hiện vật là giá trị của tài khoản (xoá thì huỷ như voucher) — chủ phiếu đang khoá thì quầy không giao
+    const phieu = await query('SELECT customer_phone FROM pos_doi_qua WHERE id = ?', [Number(req.params.id) || 0]);
+    if (phieu[0] && (await chanKhoa(res, phieu[0].customer_phone))) return;
     tra(res, await giaoQua(req.params.id, req.user.username));
   } catch (err) {
     loiMay(res, err, 'POST /loyalty/qua-da-doi/giao');

@@ -232,7 +232,7 @@ async function main() {
     const goc = Object.keys(BAT_BIEN).sort();
     const chay = (r.bat_bien || []).filter((b) => /^I\d+$/.test(b.ten) && b.trang_thai !== 'bo').length;
     const bo = (r.bat_bien || []).filter((b) => b.trang_thai === 'bo').map((b) => b.ten + ':' + (b.ly_do ? 'có lý do' : 'THIẾU lý do'));
-    k('A1 danh sách = Object.keys(BAT_BIEN) (21 — VOUCHER-3 thêm I20, LAM-TRON-1 thêm I21, KENH-1b thêm I22); chạy 20, bỏ I7 có lý do', ten.join() === goc.join() && goc.length === 21 && chay === 20 && bo.join() === 'I7:có lý do',
+    k('A1 danh sách = Object.keys(BAT_BIEN) (22 — VOUCHER-3 thêm I20, LAM-TRON-1 thêm I21, KENH-1b thêm I22, CT-1b thêm I23); chạy 21, bỏ I7 có lý do', ten.join() === goc.join() && goc.length === 22 && chay === 21 && bo.join() === 'I7:có lý do',
       `${ten.length}/${goc.length} · chạy ${chay} · bỏ ${bo.join()}`);
     const truoc = await bam();
     ghi.bat = true; ghi.sql = []; ghi.dong = 0;
@@ -735,7 +735,9 @@ async function main() {
     // Nền 53 → 54 (VOUCHER-3 I20, 11.12): bất biến I20 là 1 câu SELECT CỐ ĐỊNH (lượt sạch 60 → 61, lệch 69 → 70); không câu theo dòng.
     // Nền 54 → 57 (LAM-TRON-1 I21 + đọc hạn nhận tiền thừa: 2 câu CỐ ĐỊNH; KENH-1b I22: 1 câu CỐ ĐỊNH — 17.12, chat ghép): không câu theo dòng.
     // Nền 57 → 58 (KHOIPHUC-1b, chủ quán Q1 b, 19.12): SO (số hoá đơn trống) vào danh sách phép chung — 1 câu CỐ ĐỊNH ở mọi kỳ; không câu theo dòng.
-    const tran = 58 + 2 * Math.ceil(N / 400);
+    // Nền 58 → 60 (CT-1b I23, 23.12): bất biến I23 = 2 câu SELECT CỐ ĐỊNH (soát đơn chương trình + dòng sổ mồ côi) — đo: gốc sạch 65 / lệch 74, vá sạch 67 / lệch 76
+    // (cùng 3000 dòng, tăng đúng 2 ở cả hai lượt); thẻ Đối soát chương trình là câu con trong câu tổng hợp có sẵn, không thêm câu.
+    const tran = 60 + 2 * Math.ceil(N / 400);
     logGoc(`      H2: ${N} dòng lệch I8 → ${giay2.toFixed(2)} s · ${ghi.sql.length} câu SQL (sạch ${sach}, trần ${tran})`);
     k(`H2 cùng dữ liệu, ${N} dòng lệch I8: 200 trong < 10 s, đủ ${N} dòng đỏ, số câu SQL ≤ ${tran} (không một câu mỗi dòng)`,
       lech.status === 200 && giay2 < 10 && lech.so_luong?.do >= N && ghi.sql.length <= tran, `${moTa(lech)} · ${giay2.toFixed(2)} s · ${ghi.sql.length} câu · ${lech.so_luong?.do} đỏ`);

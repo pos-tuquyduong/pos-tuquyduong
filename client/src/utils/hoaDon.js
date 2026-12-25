@@ -23,6 +23,9 @@ export const KHONG_AN = [
 ];
 
 // LAM-TRON-1: chữ các dòng làm tròn tiền mặt — dòng tiền, không ẩn / không sửa được (như dòng sàn KENH-1a), nên không vào bộ invoice_chu_*.
+// CT-1b: chữ bill đơn chương trình — TẠM ở đây, luôn in; CT-1b2 đưa vào Cài đặt › Hoá đơn (ke_hoach Q12: ct_dong_mien / ct_dong_giam, ct_khong_diem ẩn được).
+const CHU_CT = { giam: (ten) => `Chương trình ${ten || ''}`.trim(), khong_diem: 'ĐƠN CHƯƠNG TRÌNH — KHÔNG TÍCH ĐIỂM' };
+
 export const CHU_LAM_TRON = {
   lam_tron: 'Làm tròn (tiền mặt)', phai_tra: 'THANH TOÁN', tien_le_vi: 'Tiền lẻ cộng vào ví', so_du_vi: 'Số dư ví sau đơn',
   // LAM-TRON-1b: mã bill 8 số nhận cả điểm lẫn tiền thừa trong App; han = "trước 10:05 18/12" (hanMa)
@@ -241,9 +244,12 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   const d = (k) => dienChu(chu[k], mau);
   const dong = (khoa, tien, dam = false) => ({ khoa, ten: d(khoa), tien, dam });
   const tien = hd?.tien || {};
+  const ct = hd?.chuong_trinh || null;   // CT-1b: khối chỉ có ở đơn chương trình (sổ pos_don_ct)
 
   const dongTien = [];
   if (hien('gia_goc')) dongTien.push(dong('gia_goc', dinhDangTien(tien.gia_goc)));
+  // CT-1b: MỘT dòng "Chương trình <tên>" −giam_ct ngay sau giá gốc (giá chương trình là nền của hạng / mã) — luôn in: Giá gốc − các dòng giảm = TỔNG.
+  if (ct && tien.giam_ct > 0) dongTien.push({ khoa: 'ct_giam', ten: CHU_CT.giam(ct.ten), tien: '−' + dinhDangTien(tien.giam_ct), dam: false });
   // GIAM-DOT-1: mỗi đợt một dòng "Ưu đãi <tên đợt>" (chữ ở chu_khach_dot) — luôn in: khách phải thấy vì sao giá giảm.
   for (const d of tien.dot || []) dongTien.push({ khoa: 'uu_dai_dot', ten: chuDien(settings, 'dot', { ten: d.ten }), tien: '−' + dinhDangTien(d.so_tien), dam: false });
   if (tien.giam_hang > 0 && hien('giam_hang')) dongTien.push(dong('giam_hang', '−' + dinhDangTien(tien.giam_hang)));
@@ -299,7 +305,9 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
 
   const dg = [];
   const diem = hd?.diem;
-  if (diem && hien('tieu_de_diem')) {
+  // CT-1b: chương trình TẮT điểm → không khối điểm, một dòng "ĐƠN CHƯƠNG TRÌNH — KHÔNG TÍCH ĐIỂM" (cả đơn vãng lai). Bật điểm → khối điểm như đơn thường.
+  if (ct && !ct.tich_diem) dg.push({ khoa: 'ct_khong_diem', ten: CHU_CT.khong_diem, tien: '', dam: true });
+  else if (diem && hien('tieu_de_diem')) {
     dg.push(dong('tieu_de_diem', ''));
     if (hien('diem_truoc')) dg.push(dong('diem_truoc', soDiem(diem.truoc)));
     if (diem.doi_qua > 0 && hien('diem_doi')) dg.push(dong('diem_doi', '−' + soDiem(diem.doi_qua)));

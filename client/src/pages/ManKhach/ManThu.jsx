@@ -7,6 +7,7 @@
  * Chữ ghép số viết bằng chuỗi mẫu (một nút chữ) — không chữ "thối", không số dư; lúc thu không mã bill (MANKHACH-3: mã nhận điểm chỉ ở Cảm ơn khách lẻ).
  */
 import { useEffect, useMemo, useState } from 'react';
+import { dinhDangSo } from '../../utils/hoaDon';   // LOI-NHO-1 C5: số điểm qua dinhDangSo (chat ghép SUA-TIEN-1, 25.12)
 import TheQr from '../../components/TheQr';   // GIAO-DIEN-1 F: thẻ QR thương hiệu dùng chung
 import { qrThuongHieuSvg } from '../../utils/veQrThuongHieu';   // MANKHACH-3: CÙNG phần vẽ QR của TheQr (thẻ TheQr ghi "thanh toán" — không hợp mã nhận điểm)
 import logo from '../../assets/logo_TQD_bieu_tuong.png';
@@ -113,7 +114,7 @@ export function ManCamOn({ c }) {
       {c.tien_thua > 0 && (
         <div className="mk-vua mk-mo">{`${c.tien_thua_tra_lai ? 'Tiền trả lại' : 'Tiền thừa'} ${vnd(c.tien_thua)} — nhập mã trên bill trong App${c.het_han_chu ? ` trước ${c.het_han_chu}` : ''}`}</div>
       )}
-      {c.diem_da_cong > 0 && <div className="mk-diem">{`★ Đã cộng ${c.diem_da_cong} điểm vào tài khoản`}</div>}
+      {c.diem_da_cong > 0 && <div className="mk-diem">{`★ Đã cộng ${dinhDangSo(c.diem_da_cong)} điểm vào tài khoản`}</div>}
       {c.nhan_diem?.ma && <NhanDiem n={c.nhan_diem} />}
     </div>
   );

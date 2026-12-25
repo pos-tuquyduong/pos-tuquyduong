@@ -70,6 +70,7 @@ const BACKUP_TABLES = [
   { name: 'pos_wallets', label: 'Số dư', key: 'phone' },
   { name: 'pos_orders', label: 'Đơn hàng', key: 'id' },
   { name: 'pos_order_items', label: 'Chi tiết đơn', key: 'id' },
+  { name: 'pos_don_ct', label: 'Sổ đơn chương trình', key: 'id' },   // CT-1b: sổ lượt + chữ bill + dòng Đối soát
   { name: 'pos_balance_transactions', label: 'Giao dịch số dư', key: 'id' },
   { name: 'pos_qua_da_nhan', label: 'Dấu đã nhận quà chào mừng', key: 'bam' },   // VI-QUA-1: băm SĐT, không SĐT
   { name: 'pos_gioi_thieu', label: 'Giới thiệu bạn bè', key: 'id' },   // GIOI-THIEU-1: ai mời ai + đã chốt thưởng (bước 055)
@@ -78,6 +79,7 @@ const BACKUP_TABLES = [
   { name: 'pos_promotions', label: 'Khuyến mãi', key: 'id' },
   { name: 'pos_settings', label: 'Cài đặt', key: 'key' },
   { name: 'pos_xoa_tai_khoan', label: 'Khách tự xoá tài khoản', key: 'id' },   // XOA-TK-1 (bước 046): nhật ký xoá — sao lưu được, KHÔNG khôi phục vào máy đang bán (máy trống: KHOIPHUC-1)
+  { name: 'pos_khoa_khach', label: 'Nhật ký khoá tài khoản khách', key: 'id' },   // KHOA-KH-1 (bước 104): sao lưu được, KHÔNG khôi phục vào máy đang bán (máy trống: KHOIPHUC-1)
   // Thêm 09.08.2026 — 4 bảng của tính năng "Ưu đãi khách mới" (Bước 1-4), trước đây
   // chưa có trong backup nên toàn bộ dữ liệu SĐT đã claim KHÔNG được sao lưu.
   { name: 'pos_signup_codes', label: 'Mã ưu đãi khách mới', key: 'id' },
@@ -263,10 +265,12 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_hoan_tien',   // HOAN-TIEN-2: sổ tiền trả ra khi hoàn — file cũ xoá dòng thì trần hoàn mở lại (hoàn lần hai)
   'pos_quyen_them_nk',   // QUYEN-THEM-1: nhật ký trao quyền chỉ-thêm — file cũ / sửa tay không được xoá hay giả dòng trao / thu
   'pos_xoa_tai_khoan',   // XOA-TK-1: file cũ ghi đè nhật ký xoá = SĐT khách đã xoá không bao giờ được ẩn danh lại
+  'pos_khoa_khach',   // KHOA-KH-1: nhật ký khoá chỉ-thêm — file cũ không được mở khoá ngầm khách đang khoá ở máy đang bán
   'tb_thiet_bi', 'tb_da_gui',   // THONG-BAO-1: tệp không mang token máy (khôi phục = máy vô dụng); khôi phục tin đã gửi làm lệch khoá chống trùng
   'nv_tb_may', 'nv_tb_da_gui',   // THONG-BAO-POS-1: cùng lý do — máy nhân viên (tệp không mang khoá máy), tin đã báo (khoá chống trùng)
   'pos_goi_nap',   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
   'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card',   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
+  'pos_don_ct',   // CT-1b: file cũ xoá dòng sổ = trả lượt chương trình lần hai (miễn món thêm lần nữa)
   'pos_kenh', 'pos_gia_kenh', 'pos_don_kenh', 'pos_kenh_chuyen',   // KENH-1b: sổ tiền sàn chuyển về (chỉ thêm) · KENH-1a: % kênh / giá riêng chỉ chủ quán + PIN sửa (lối đổi tiền, như gói nạp); đơn sàn là sổ tiền sàn trả sau
   'pos_yeu_cau', 'pos_viec_cai_dat',   // VIEC-DUYET-1: file cũ làm sống lại yêu cầu 'cho' (duyệt lại → in mã lần nữa) / mở quyền "Chỉ chủ quán" không qua PIN
   'kho_lam_lai', 'kho_lam_lai_dong',   // LAM-LAI-1: file cũ làm sống lại lượt 'cho_duyet' (duyệt lại → trừ kho + in lần nữa) / xoá dấu hao hụt

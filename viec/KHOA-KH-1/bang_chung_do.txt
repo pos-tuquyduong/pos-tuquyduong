@@ -1,0 +1,128 @@
+KHOA-KH-1 — bản HEAD 8416dcbc của từng bài thử chạy trên code GỐC 1b681e8 (chưa vá), rồi trên code đã vá (HEAD 8416dcbc)
+
+## cong_cu/thu_KHOAKH1.js
+Gốc: thoát 1 · 21 đạt · 69 hỏng
+  ✗ T0 có server/khoa_khach/tinh.js xuất chuanHan, chuanLyDo
+  ✗ K5-6a có bảng pos_khoa_khach (bước nâng cấp) và đang rỗng
+  ✗ K5-6b GET /v2/customers: mọi dòng có khoa === false  — 13 dòng · 13 sai
+  ✗ N1 nhân viên: GET / khoá / mở / xoá → cả bốn 403 CHI_CHU_QUAN, không dòng nhật ký  — HTTP 404 | HTTP 404 | HTTP 404 | HTTP 404 · dòng -1
+  ✗ N1 quản lý có ĐỦ ★ quyền thêm: GET / khoá / mở / xoá → cả bốn 403 CHI_CHU_QUAN, không dòng nhật ký  — HTTP 404 | HTTP 404 | HTTP 404 | HTTP 404 · dòng -1
+  ✗ N1d chủ quán GET khách không có → 404 KHONG_TIM_THAY_KHACH  — HTTP 404
+  ✗ N2 chủ quán sai PIN → 400 PIN_CHU_QUAN_SAI, không khoá, không dòng  — HTTP 404
+  ✗ N17a lý do thiếu / rỗng / dấu cách / 201 ký tự → 400 LY_DO_KHONG_HOP_LE, không dòng  — HTTP 404 | HTTP 404 | HTTP 404 | HTTP 404
+  ✗ N17b hạn = hôm qua → 400 HAN_KHONG_HOP_LE, không dòng  — HTTP 404
+  ✗ N17c hạn = hôm nay, lý do đúng 200 ký tự → 200, dòng khoa den = mai 00:00, nguoi = chu  — HTTP 404 · null · mai 2026-12-25T00:00:00
+  ✗ N17d khoá lại khi đang khoá, bỏ trống hạn = dòng MỚI den null, lý do đã cắt (đổi hạn / lý do)  — HTTP 404 · null
+  ✗ N5 token cấp TRƯỚC khi khoá → MỌI cửa App có token (38 cửa từ phần máy đọc) 403 TK_BI_KHOA + khoa_den  — GET /toi HTTP 200 | POST /toi/dong-y HTTP 400 · YEU_CAU_KHONG_HOP_LE | POST /toi/dia-chi HTTP 400 · TEN_DIA_CHI_SAI | PUT /toi/dia-chi/:id HTTP 400 · YEU_CAU_KHONG_HOP_LE | DELETE /toi/dia-chi/:id HTTP 404 · DIA_CHI_KHONG_CO … (38)
+  ✗ N6a mật khẩu ĐÚNG của khách khoá → 403 TK_BI_KHOA, không token  — HTTP 200
+  ✗ N6c mã ĐÚNG của khách khoá → 403 TK_BI_KHOA, không token  — HTTP 200
+  ✗ N6e quầy cấp mã đăng nhập cho khách khoá → 403 TK_BI_KHOA, không có mã  — HTTP 200
+  ✗ N6x2 xin mã SĐT khoá → KHÔNG gửi mã  — {"sdt":"0963000001","ma":"328003"}
+  ✗ N7a đơn quầy gắn khách khoá → 403 TK_BI_KHOA, không đơn / điểm / ví  — HTTP 200
+  ✗ N7b SĐT viết +84… / có dấu cách → vẫn 403 (so SĐT ĐÃ chuẩn hoá)  — HTTP 200 | HTTP 200
+  ✗ N7c tính thử (tinh-thu) gắn khách khoá → 403  — HTTP 200
+  ✗ N7d tạo phiên trừ ví khách khoá → 403, không phiên, ví không giữ  — HTTP 200
+  ✗ N11 mua thẻ hạng / gói nạp cho khách khoá → 403, không ghi  — HTTP 400 · THE_MUA_THIEU_THONG_TIN | HTTP 400 · GOI_NAP_KHONG_CO
+  ✗ N12-TOPUP /pos/wallets/topup cho khách khoá → 403 TK_BI_KHOA, không ghi  — HTTP 200
+  ✗ N12-GIFT /pos/gift-card/nhap cho khách khoá → 403 TK_BI_KHOA, không ghi  — HTTP 404 · GIFT_KHONG_CO
+  ✗ N12-NHANDIEM /pos/signup-codes/nhan-diem cho khách khoá → 403 TK_BI_KHOA, không ghi  — HTTP 400 · NHANDIEM_DANG_TAT
+  ✗ N12-CLAIM /pos/signup-codes/claim cho khách khoá → 403 TK_BI_KHOA, không ghi  — HTTP 400 · UU_DAI_DANG_TAT
+  ✗ N12-REDEEM /pos/loyalty/redeem cho khách khoá → 403 TK_BI_KHOA, không ghi  — HTTP 404 · QUA_KHONG_CO
+  ✗ N12-DOIQUA /pos/loyalty/doi-qua cho khách khoá → 403 TK_BI_KHOA, không ghi  — HTTP 404 · QUA_KHONG_CO
+  ✗ N12-PIN-KHACH /pos/thanh-toan/pin cho khách khoá → 403 TK_BI_KHOA, không ghi  — HTTP 409 · PIN_DA_CO
+  ✗ N12-PAYDEBT /pos/orders/7/pay-debt cho khách khoá → 403 TK_BI_KHOA, không ghi  — HTTP 200
+  ✗ N12-VOUCHER voucher chia sẻ của tài khoản khoá: khách lẻ tính thử / bán → không nhận (mã riêng VOUCHER_TK_KHOA, không TK_BI_KHOA), voucher còn nguyên, tài khoản không đổi  — HTTP 200 {"success":true,"subtotal":25000,"flash_discount":0,"tier_discount":0,"discount_amount":0,"shipping_fee":0,"giam_ship":0 | HTTP 200 · used
+  ✗ N12-QUA giao quà hiện vật của tài khoản khoá → 403 TK_BI_KHOA, phiếu vẫn chua_nhan  — HTTP 200 · da_nhan
+  ✗ N10 phiên trừ ví quầy: khoá rồi chốt → 403 TK_BI_KHOA, phiên loi, không đơn, ví không trừ  — HTTP 200 · {"trang_thai":"da_thu","order_id":9} · ví 25000/50000
+  ✗ N10b phiên QR App: khoá rồi tiền về → không đơn, phiên loi (TK_BI_KHOA), số tiền vào ví khách (tiền giữ nguyên)  — HTTP 200 · {"trang_thai":"da_thu","order_id":10,"ly_do":null} · ví 0/0+25000
+  ✗ N8a con dùng ví mẹ đang khoá → 403 TK_BI_KHOA, ví mẹ không đổi  — HTTP 200
+  ✗ N8c quầy đọc dòng con: parent_balance 0 (ví mẹ 40.000 không mời trừ), parent_khoa true, khoa false  — {"parent_balance":40000}
+  ✗ N8d khoá con → đơn gắn con 403  — HTTP 200
+  ✗ N18a tìm khách khoá → khoa true; khách thường → khoa false  — undefined / undefined
+  ✗ N3: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_khoa_khach
+  ✗ N15a chủ quán mở khoá (PIN) → 200, dòng mo  — HTTP 404
+  ✗ N15b mở lần hai → 409 KHONG_DANG_KHOA, không thêm dòng  — HTTP 404
+  ✗ N15c mở khoá cũng cần PIN chủ quán (Q7): sai PIN → 400, vẫn khoá  — HTTP 404
+  ✗ N4 sau mở khoá, token cấp TRƯỚC khi khoá → 401 KH_TOKEN_SAI (khoá đã giết mọi phiên cũ)  — HTTP 200
+  ✗ N15: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_khoa_khach
+  ✗ N15f hai lần bấm Mở cùng lúc → đúng MỘT 200 + một 409, đúng một dòng mo  — HTTP 404 | HTTP 404 · dòng mo -1
+  ✗ N15f: bài chạy hết mục  — Cannot find module '/tmp/goc_khoakh1_zyu2jedj/server/khoa_khach/duLieu.js'
+  ✗ N14 số xem trước của chủ quán = số /toi/truoc-khi-xoa của App cùng khách  — undefined vs {"so_du_vi":30000,"qua_chao_mung":null,"diem":0,"voucher_chua_dung":0,"the":null,"goi_tra_truoc_con":[],"don_dang_lam":0,"chan":null,"qua_hien_vat_cho_nhan":0}
+  ✗ N13a thiếu xác nhận XOA → 400 XAC_NHAN_SAI, không xoá  — HTTP 404
+  ✗ N13a2 xoá sai PIN chủ quán → 400 PIN_CHU_QUAN_SAI, không xoá  — HTTP 404
+  ✗ N13b chủ quán xoá → 200; SĐT ẩn danh; nhật ký xoá 1 dòng so_du_bo 30000; sổ ví dòng xoa_tai_khoan −30.000  — HTTP 404 · 0963000007 · null
+  ✗ N13c dòng sổ ví ghi người = chu, lý do "chủ quán xoá tài khoản: khách nhờ quán xoá"  — undefined · undefined
+  ✗ N13d nhật ký khoá có dòng xoa (người chu, lý do)  — null
+  ✗ N13e xoá lần hai → 409 DA_XOA  — HTTP 404
+  ✗ N13f token App của khách đã bị chủ quán xoá → 401  — HTTP 200
+  ✗ N8b xoá mẹ đang có con → 409 TK_GIA_DINH, không ghi gì  — HTTP 404
+  ✗ N13g: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_khoa_khach
+  ✗ N16b chủ quán khoá quản lý → 200; vé của quản lý đó bị từ chối (401)  — HTTP 200 | HTTP 404
+  ✗ N19 Đối soát hôm nay: số dư bỏ khi xoá = 50.000 (chủ quán xoá + khách tự xoá), 3 khách  — {"so_du_bo":20000,"so_khach":1,"diem_bo":0,"so_goi":0,"gia_tri_goi":0}
+  ✗ N20: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_khoa_khach
+  ✗ S1 pos_khoa_khach có trong BACKUP_TABLES (xuất được)
+  ✗ S2 pos_khoa_khach có trong BANG_KHONG_KHOI_PHUC (file cũ không mở khoá ngầm máy đang bán)
+  ✗ S3 ẩn danh chữ tự do: CHU_TU_DO có pos_khoa_khach: ['ly_do']
+  ✗ L1 server/index.js gắn /api/pos/khoa-khach
+  ✗ L2 danh sách "chỉ chủ quán" có dòng khoá / đình chỉ / xoá tài khoản khách
+  ✗ L3 (Q6) ★ quyền qt_xoa_tk_khach đổi chữ hiển thị, giữ mã  — Xoá tài khoản khách
+  ✗ L4 kh/loi.js có TK_BI_KHOA 403  — null
+  ✗ L5 hợp đồng /api/kh: PHIEN_BAN ≥ 67, TK_BI_KHOA trong ma_loi + mục chữ
+  ✗ L6 thẻ khách quầy hiện nhãn "Tài khoản đang khoá" khi khach.khoa
+  ✗ L7 ô tìm khách Bán hàng: khách khoá không gắn được (nhánh chọn dừng TRƯỚC onChon) + dòng "bán như khách lẻ"
+  ✗ L8 thẻ KhoaKhach.jsx: chỉ chủ quán, gọi /khoa-khach qua api (không fetch trần), gửi hạn ĐÚNG tên den_ngay, Customers.jsx gắn vào
+Đã vá: thoát 0 · 99 đạt · 0 hỏng
+
+## cong_cu/thu_TANGTAY1.js
+Gốc: thoát 1 · 56 đạt · 1 hỏng
+  ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 67 (KHOA-KH-1 v67 tăng sau · v63 của TANG-TAY-1 + v64 DIEM-HESO-2 + v65 DIEM-HESO-3 + v66 LOI-NHO-1 ghép sau), có giá trị mới quan_tang (lịch sử điểm + nguồn voucher)
+Đã vá: thoát 0 · 57 đạt · 0 hỏng
+
+## cong_cu/thu_LOINHO1.js
+Gốc: thoát 1 · 45 đạt · 1 hỏng
+  ✗ B11 hợp đồng /api/kh: PHIEN_BAN 67 (KHOA-KH-1 v67 tăng sau · dòng đầu + khối máy đọc), nhật ký v66 ghi LOI-NHO-1, câu DON_FLASH_KHONG_DIEM chép ĐÚNG câu code "… Giờ vàng …", hết câu cũ  — PHIEN_BAN: 66 · code: Đơn có giảm Giờ vàng không được cộng điểm.
+Đã vá: thoát 0 · 46 đạt · 0 hỏng
+
+## cong_cu/thu_GIOVANG1.js
+Gốc: thoát 1 · 66 đạt · 1 hỏng
+  ✗ C24 HOP_DONG_API_KH.md: PHIEN_BAN 67 (KHOA-KH-1 v67 tăng sau · v62 của GIOVANG-1 + v63 TANG-TAY-1 + v64 DIEM-HESO-2 + v65 DIEM-HESO-3 + v66 LOI-NHO-1 ghép sau); khối JSON có data[].uu_dai_gv_sap và gia_mon  — PHIEN_BAN: 66
+Đã vá: thoát 0 · 67 đạt · 0 hỏng
+
+## cong_cu/thu_DIEMHESO2.js
+Gốc: thoát 1 · 42 đạt · 1 hỏng
+  ✗ A4 HOP_DONG_API_KH.md: PHIEN_BAN 67 (KHOA-KH-1 v67 tăng sau · DIEM-HESO-3 v65, LOI-NHO-1 v66 tăng sau v64), có he_so_diem và diem_du_kien  — PHIEN_BAN: 66
+Đã vá: thoát 0 · 43 đạt · 0 hỏng
+
+## cong_cu/thu_DIEMHESO3.js
+Gốc: thoát 1 · 92 đạt · 1 hỏng
+  ✗ A2 HOP_DONG_API_KH.md: PHIEN_BAN 67 (KHOA-KH-1 v67 tăng sau · LOI-NHO-1 tăng sau v65), có nhan_diem_dot, nhật ký ghi DIEM-HESO-3  — PHIEN_BAN: 66
+Đã vá: thoát 0 · 93 đạt · 0 hỏng
+
+## cong_cu/thu_QUYENRA1.js
+Gốc: thoát 1 · 75 đạt · 2 hỏng
+  ✗ T1g dòng chỉ-chủ-quán: có key, nhóm ∈ 9 nhóm, chữ có "chỉ chủ quán"; dòng Kho giữ NGUYÊN chữ (bài S21c)  — ["chi_chu_don","chi_chu_tien","kho_chi_chu_quan","chi_chu_app","chi_chu_sao_luu","chi_chu_cai_dat"]
+  ✗ V1d dòng chỉ-chủ-quán vẽ thành chữ (không ô)
+Đã vá: thoát 0 · 77 đạt · 0 hỏng
+
+## cong_cu/thu_NDAPI1.js
+Gốc: thoát 1 · 84 đạt · 6 hỏng
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 0 khớp 0 · nd 66 · cors 72 · thêm 261
+  ✗ L1 PHIEN_BAN: 1; khối máy đọc liệt kê ĐÚNG tập cửa của router nd (so bằng, hai chiều; 13 cửa)  — code DELETE /nhap/:khoa nd_sua,GET /anh/:ma -,GET /ban-dang-chay -,GET /nhap nd_xem,GET /phien-ban nd_xem,GET /phien-ban/:so nd_xem,GET /xuat nd_xuat_nhap +khoa,POST /anh nd_sua,POST /cap-nhat nd_cap_nhat,POST /dang-nhap -,POST /nhap-toan-bo nd_xuat_nhap,POST /quay-lai nd_cap_nhat,PUT /nhap nd_sua ·
+  ✗ L2 giới hạn trong hợp đồng = hằng của server/nd/tinh.js = số viết tay  — undefined / {"khoa_toi_da":80,"ban_toi_da_byte":1048576,"anh_toi_da_byte":512000,"nhap_toan_bo_toi_da_byte":52428800,"sai_toi_da":5,"khoa_phut":15,"ve_gio":12,"ghi_chu_toi_da":500}
+  ✗ L3 mã lỗi: đủ 8 mã tối thiểu đúng status; mọi mã trong server/nd/ có trong hợp đồng  — thiếu: CO_BAN_MOI_HON, QUA_LON, KHONG_TIM_THAY, KHONG_CO_NHAP, KHO_DA_CO_DU_LIEU, DU_LIEU_KHONG_HOP_LE, KHOA_KHONG_HOP_LE, GIA_TRI_KHONG_HOP_LE, ANH_KHONG_HOP_LE, KHO_BAN, LOI_MAY_CHU, CHUA_DANG_NHAP, SAI_DANG_NHAP, KHONG_DU_QUYEN, QUA_NHIEU_LAN
+  ✗ L4 quyền trong hợp đồng = 4 quyền nd; hợp đồng riêng, không dùng số phiên bản /api/kh
+  ✗ M1 kiem_tra_truoc_khi_giao.js chạy bài này (chayBaiThat('cong_cu/thu_NDAPI1.js'))
+Đã vá: thoát 0 · 90 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_KHOAKH1.js: 99
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
+SỐ CA cong_cu/thu_LOINHO1.js: 46
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+# Chat ghép main 25.12 — hợp đồng đánh lại v68; 5 bài cũ khoá số phiên bản đổi 67 → 68 (LUAT §6.7). Đã CHẠY bản mới của từng bài trên code gốc
+# (worktree main 92d60eb2f, có node_modules + client/node_modules): mỗi bài đỏ ĐÚNG MỘT ca số phiên bản —
+#   thu_DIEMHESO2 42·1 (A4) · thu_DIEMHESO3 92·1 (A2) · thu_GIOVANG1 66·1 (C24) · thu_LOINHO1 45·1 (B11) · thu_TANGTAY1 56·1 (N5d). Trên HEAD 0d031c1d2: xanh hết.

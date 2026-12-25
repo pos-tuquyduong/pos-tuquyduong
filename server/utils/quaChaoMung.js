@@ -10,7 +10,8 @@ const { queryOne } = require('../database');
 const { getNow, addDaysToDateString } = require('./helpers');
 const { khoaKhach } = require('../middleware/khachAuth');
 const { coDonChuaHuy } = require('./khachMoi');
-const { quaConHan } = require('./viKhach');
+const { quaConHan, quaKhiTru } = require('./viKhach');
+const { khaDungVi } = require('../routes/wallets');
 
 const KHOA = { bat: 'qua_chao_mung_bat', soTien: 'qua_chao_mung_so_tien', soNgay: 'qua_chao_mung_so_ngay' };
 /** Số nguyên dương viết bằng chữ số (không dấu, không thập phân) → số; còn lại → null. MỘT vị từ cho đọc (ở đây) và lưu (settings.js). */
@@ -47,4 +48,13 @@ async function quaCuaKhach(phone, luc = getNow()) {
   return quaConHan(w, luc) ? { so_tien: Number(w.qua), het_han: w.qua_het_han } : null;
 }
 
-module.exports = { KHOA_QUA: KHOA, soDuong, docCaiDat, phatQua, quaCuaKhach };
+/** VI-QUA-2 + SUA-TIEN-1 C5 — phần QUÀ một đơn tổng `tong` sẽ trừ nếu khách trả bằng ví của mình lúc `luc` (quà trừ TRƯỚC — quaKhiTru, cùng hàm ghiVi).
+ *  MỘT hàm cho báo giá App (donApp.js qua_chao_mung_dung_duoc) và điểm dự kiến (orders.js — điểm hứa = điểm cộng thật, tienTraDon bớt qua_amount).
+ *  Đơn không dùng được quà (khongQua — donKhongDungQua) hoặc không SĐT → 0. Chỉ đọc: không chốt hết hạn, không giữ. */
+async function quaSeTru(phone, tong, { khongQua = false, luc = getNow() } = {}) {
+  if (khongQua || !phone) return 0;
+  const qua = await quaCuaKhach(phone, luc);
+  return qua ? quaKhiTru(qua.so_tien, Math.min(Math.max(0, await khaDungVi({ queryOne }, phone, { luc })), tong)) : 0;
+}
+
+module.exports = { KHOA_QUA: KHOA, soDuong, docCaiDat, phatQua, quaCuaKhach, quaSeTru };

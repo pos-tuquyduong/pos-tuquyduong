@@ -1,5 +1,5 @@
 /**
- * Bước 104 (TIEN-THUA-2): quầy không đủ tiền thối — tiền thừa của khách (≤ trần) vào ví ngay hoặc chờ nhận qua mã bill. Chỉ THÊM cột (themCot tự sao lưu
+ * Bước 105 (TIEN-THUA-2; đánh lại từ 104 lúc gộp — KHOA-KH-1 đã lấy 104): quầy không đủ tiền thối — tiền thừa của khách (≤ trần) vào ví ngay hoặc chờ nhận qua mã bill. Chỉ THÊM cột (themCot tự sao lưu
  * bảng trước khi ALTER); đơn cũ để NULL (= không có tiền thối). Chạy lại không đổi gì.
  * - pos_orders.tien_thoi             đồng khách để lại (khách đưa − tổng chính xác; đơn này KHÔNG làm tròn — chủ quán Q2 24.12).
  * - pos_orders.tien_thoi_trang_thai  'vao_vi' (khách có tài khoản — dòng ví 'tien_thua' cùng giao dịch) · 'cho' (khách lẻ, mã bill) · 'da_nhan' · 'huy'.

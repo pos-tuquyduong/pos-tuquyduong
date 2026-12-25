@@ -14,6 +14,33 @@ import { Calendar, TrendingUp, TrendingDown, Truck, Percent, Tag, BarChart3, Pac
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import NutLui from '../components/NutLui';   // DT-LUI-1
 
+/** SUA-TIEN-1 P2 (chủ quán duyệt 23.12) — các ô cách trả của báo cáo ngày, số máy chủ (reports.js COT_CACH_TRA); màn chỉ hiện. Tiền mặt = tiền thật thu
+ *  (đã gồm làm tròn — dòng phụ khi khác 0); Trừ tài khoản = ví khách + ví người thân; Sàn (KENH-1b, trả sau) và Còn nợ chỉ hiện khi > 0. */
+export function TheCachTra({ s, formatPrice }) {
+  const so = (k) => Number(s?.[`${k}_revenue`] || 0);
+  const lamTron = so('lam_tron');
+  return (
+    <>
+      <div className="stat-card">
+        <div className="stat-label">Tiền mặt</div>
+        <div className="stat-value">{formatPrice(so('cash'))}</div>
+        {lamTron !== 0 && <div className="text-muted" style={{ fontSize: '0.8rem' }}>gồm làm tròn {lamTron < 0 ? '−' : '+'}{formatPrice(Math.abs(lamTron))}</div>}
+      </div>
+      <div className="stat-card">
+        <div className="stat-label">Chuyển khoản</div>
+        <div className="stat-value">{formatPrice(so('transfer'))}</div>
+      </div>
+      <div className="stat-card">
+        <div className="stat-label">Trừ tài khoản</div>
+        <div className="stat-value">{formatPrice(so('balance'))}</div>
+      </div>
+      {so('san') > 0 && <div className="stat-card"><div className="stat-label">Sàn (trả sau)</div><div className="stat-value">{formatPrice(so('san'))}</div></div>}
+      {so('debt') > 0 && <div className="stat-card"><div className="stat-label">Còn nợ</div><div className="stat-value">{formatPrice(so('debt'))}</div></div>}
+      <div className="text-muted" style={{ gridColumn: '1 / -1', fontSize: '0.8rem' }}>Tiền mặt + Chuyển khoản + Trừ tài khoản + Sàn + Còn nợ − Làm tròn = Doanh thu</div>
+    </>
+  );
+}
+
 export default function Reports() {
   const [report, setReport] = useState(null);
   const [discountReport, setDiscountReport] = useState(null);
@@ -210,17 +237,7 @@ export default function Reports() {
                     <div className="stat-label">Doanh thu</div>
                     <div className="stat-value text-success">{formatPrice(report?.order_stats?.total_revenue)}</div>
                   </div>
-                  <div className="stat-card">
-                    <div className="stat-label">Tiền mặt</div>
-                    <div className="stat-value">{formatPrice(report?.order_stats?.cash_revenue)}</div>
-                  </div>
-                  <div className="stat-card">
-                    <div className="stat-label">Chuyển khoản</div>
-                    <div className="stat-value">{formatPrice(report?.order_stats?.transfer_revenue)}</div>
-                  </div>
-                  {Number(report?.order_stats?.san_revenue) > 0 && (   /* KENH-1b: tiền sàn giữ, trả sau — không vào két */
-                    <div className="stat-card"><div className="stat-label">Sàn (trả sau)</div><div className="stat-value">{formatPrice(Number(report.order_stats.san_revenue))}</div></div>
-                  )}
+                  <TheCachTra s={report?.order_stats} formatPrice={formatPrice} />
                 </div>
 
                 <TheHoanTra report={report} />   {/* HOAN-TIEN-2b: Hoàn trả theo ngày hoàn + Doanh thu thuần (số máy chủ) */}

@@ -59,7 +59,8 @@ async function docSanPham(csdl) {
     FROM kho_cong_thuc c LEFT JOIN kho_nguyen_lieu l ON l.id = c.nguyen_lieu_id LEFT JOIN pos_products p ON p.id = c.thanh_phan_id ORDER BY c.id`);
   const sp = await csdl.query(`SELECT p.id, p.code, p.name, p.category, p.price, p.is_active, COALESCE(s.kieu, 'chua_dinh_luong') AS kieu, s.han_ngay,
     COALESCE(s.cho_ban_thieu, 0) AS cho_ban_thieu, s.me_ra, s.me_ghi, s.cach_pha, p.unit, p.sort_order, p.sx_product_type, p.sx_product_id,
-    COALESCE(p.la_topping, 0) AS la_topping, p.gia_ban_rieng, p.topping_cho_mon, p.ghi_chu_nhanh, p.he_so_diem, p.tich_diem
+    COALESCE(p.la_topping, 0) AS la_topping, p.gia_ban_rieng, p.topping_cho_mon, p.ghi_chu_nhanh, p.he_so_diem, p.tich_diem,
+    COALESCE(p.khong_vao_ct, 0) AS khong_vao_ct   -- CT-1b: công tắc "không vào chương trình" cho màn sửa món
     FROM pos_products p LEFT JOIN kho_san_pham s ON s.pos_product_id = p.id WHERE COALESCE(p.da_xoa, 0) = 0 ORDER BY p.sort_order, p.name`);
   // CO-LY-1: cỡ của từng món (kể cả cỡ đang ẩn — màn sửa món nạp đủ bảng) + danh sách cỡ của quán
   const coMon = await csdl.query('SELECT mc.san_pham_id, mc.co_ma AS ma, mc.gia, mc.he_so FROM pos_mon_co mc JOIN pos_co_ly c ON c.ma = mc.co_ma ORDER BY c.thu_tu, c.ma');
@@ -410,8 +411,11 @@ async function docPhieu(csdl, id, homNay) {
       ket_qua: tt && { trang_thai: tt, so_thuc: soThuc, ghi_chu: d?.ghi_chu ?? null, nguoi: d?.nguoi ?? null, luc: d?.luc ?? null,
         lech: d ? lechQuaNguong(m.so_phan, soThuc, await lechCuaMon(csdl, m.san_pham_id)) : false } });
   }
+  // KHO-IN-2: lô đã trừ của từng nguyên liệu (chỉ có sau duyệt) — tờ in cột Lô; số lô gắn ở duong.js traPhieu (loNguyenLieu.ganSoLo)
+  const loDaTru = (nlId) => [...new Set(dong.filter((d) => d.loai === 'xuat' && Number(d.nguyen_lieu_id) === nlId && d.lo_id != null).map((d) => Number(d.lo_id)))]
+    .map((loId) => ({ nguyen_lieu_id: nlId, lo_id: loId }));
   const tong = b.tong.map((t) => (t.nguyen_lieu_id == null ? { ...t, ton: null, am: false }
-    : { ...t, ton: Number(nl.get(t.nguyen_lieu_id)?.ton ?? 0), am: Number(nl.get(t.nguyen_lieu_id)?.ton ?? 0) < -1e-9 }));
+    : { ...t, ton: Number(nl.get(t.nguyen_lieu_id)?.ton ?? 0), am: Number(nl.get(t.nguyen_lieu_id)?.ton ?? 0) < -1e-9, lo: loDaTru(Number(t.nguyen_lieu_id)) }));
   const ketQua = theo_mon.every((m) => m.ket_qua?.trang_thai === 'da_dien') && theo_mon.length ? 'da_dien' : ketQuaPhieu(p, homNay, kqDong.length >= b.theo_mon.length);
   return { phieu: { ...p, ket_qua: ketQua }, tong, theo_mon };
 }
@@ -450,9 +454,12 @@ async function docPhieuNhap(csdl, p, dong) {
     return { id: Number(d.id), loai: d.loai, nguyen_lieu_id: n ? Number(d.nguyen_lieu_id) : null, san_pham_id: d.san_pham_id == null ? null : Number(d.san_pham_id),
       ten: n ? n.ten : ten.get(Number(d.san_pham_id)), don_vi: n ? n.don_vi_hien || n.don_vi_luu : 'phần', luong, luong_hien: n ? doiDonVi(luong, n.he_so_doi || 1) : luong,
       don_gia: d.don_gia, han_dung: d.han_dung ?? lo.get(Number(d.lo_id))?.han_dung ?? null, lo_id: d.lo_id == null ? null : Number(d.lo_id),
-      cho_mon_id: d.cho_mon_id == null ? null : Number(d.cho_mon_id), ...(d.loai === 'kiem_ke' && { tang: Number(d.so_luong) > 0 }), ...(datCua && { ngoai_don: dat === undefined, lech: dat !== undefined && Math.abs(dat - luong) > SAI_SO }) };
+      cho_mon_id: d.cho_mon_id == null ? null : Number(d.cho_mon_id), ...(d.loai === 'kiem_ke' && { tang: Number(d.so_luong) > 0 }), ...(datCua && { ngoai_don: dat === undefined, lech: dat !== undefined && Math.abs(dat - luong) > SAI_SO }),
+      // KHO-IN-2: phiếu nhận in Đơn giá (đ / đơn vị lưu) + Thành tiền làm tròn đồng — số của máy chủ; nhân viên bị gỡ (tinh.KHOA_GIA)
+      ...(p.loai === 'PN' && { don_vi_gia: n ? n.don_vi_luu : 'phần', thanh_tien: tongTien([{ so_luong: luong, don_gia: d.don_gia == null ? null : Number(d.don_gia) }]) }) };
   });
   const them = {};
+  if (p.loai === 'PN') them.tong_thanh_tien = tongTien(ds.map((d) => ({ so_luong: 1, don_gia: d.thanh_tien })));   // = cộng các dòng in trên giấy; thiếu giá một dòng → null
   if (p.loai === 'DH') {
     them.tong_uoc_tinh = tongTien(ds.map((d) => ({ so_luong: d.luong, don_gia: d.don_gia == null ? null : Number(d.don_gia) })));
     them.can_chu_quan = p.trang_thai === 'cho_duyet' && await dhCanChuQuan(csdl, p.id);

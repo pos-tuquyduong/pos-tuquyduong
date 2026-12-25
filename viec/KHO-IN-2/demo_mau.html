@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phiếu kho in — mẫu mới</title>
+<meta name="claude:search" content="Mẫu in phiếu kho mới cho quán trà: phiếu nhận hàng, phiếu xử lý phát sinh, phiếu xuất pha chế; tờ A4 chia đôi in hai liên có đường cắt, bảng có cột, ô ký có tên in sẵn. So sánh với bản đang in và câu hỏi chốt.">
+<style>
+:root{--do:#b91c1c;--chu:#1f1a17;--phu:#6b5e55;--vien:#e7dccd;--vang:#e2b44c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#efe9e1;color:var(--chu);font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+.dau{background:var(--do);color:#fff;padding:14px 16px}.dau h1{margin:0;font-size:19px}.dau p{margin:4px 0 0;font-size:13px;opacity:.92}
+.thanh{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--vien);padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--phu)}
+.thanh button{border:1px solid var(--vien);background:#fffaf3;border-radius:18px;padding:6px 12px;font-size:13px;cursor:pointer}
+.thanh button.on{background:var(--chu);color:#fff;border-color:var(--chu)}
+.bo{max-width:980px;margin:0 auto;padding:12px}
+.muc{background:#fff;border:1px solid var(--vien);border-radius:16px;padding:14px;margin-bottom:14px}
+.muc h2{margin:0 0 4px;font-size:17px;color:#8f1515}.mo{font-size:14px;color:var(--phu);margin:0 0 10px}
+.ss{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.ss{grid-template-columns:1fr}}
+.nhan{font-size:12px;font-weight:700;color:var(--phu);margin-bottom:4px}
+/* tờ giấy */
+.to{background:#fff;aspect-ratio:210/297;box-shadow:0 4px 16px #0002;border:1px solid #ddd;position:relative;overflow:hidden;container-type:inline-size}
+.to.a5{aspect-ratio:148/210}
+.ben{position:absolute;inset:0;font-family:Arial,Helvetica,sans-serif;color:#000;font-size:2.1cqw}
+.nua{height:50%;padding:3.2cqw 4.5cqw;display:flex;flex-direction:column;position:relative}
+.to.a5 .ben{font-size:2.9cqw}.to.a5 .nua{height:100%;padding:5cqw 6cqw}
+.cat{position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed #999;font-size:1.6cqw;color:#888;text-align:center}
+.cat span{background:#fff;padding:0 1.5cqw;position:relative;top:-1.1cqw}
+.dau-p{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:.35cqw solid #000;padding-bottom:1.2cqw;margin-bottom:1.4cqw}
+.quan b{font-size:1.25em;display:block}.quan small{font-size:.82em}
+.tenp{text-align:right}.tenp b{font-size:1.75em;letter-spacing:.06em;display:block}.tenp small{font-size:.9em}
+.lien{display:inline-block;border:.25cqw solid #000;padding:0 1cqw;font-size:.8em;font-weight:700;margin-top:.5cqw}
+.ttin{display:grid;grid-template-columns:1fr 1fr;gap:.3cqw 3cqw;font-size:.95em;margin-bottom:1.4cqw}
+table{width:100%;border-collapse:collapse;font-size:.95em}
+th,td{border:.18cqw solid #000;padding:.6cqw 1cqw;text-align:left}
+th{background:#eee;font-weight:700}
+td.s,th.s{text-align:right;white-space:nowrap}td.c,th.c{text-align:center;width:6%}
+.ky{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw;text-align:center;font-size:.92em}
+.ky div{display:flex;flex-direction:column;align-items:center}
+.ky i{font-style:normal;font-size:.8em;color:#444}
+.ky .cho{height:7cqw}.ky b{border-top:.18cqw solid #000;padding-top:.4cqw;width:85%;font-weight:600}
+.inlai{position:absolute;right:4.5cqw;top:1cqw;border:.3cqw solid #000;font-weight:700;padding:0 1cqw;font-size:.85em}
+.cu .ben{font-size:2.1cqw;padding:12cqw 6cqw}.cu p{margin:.4cqw 0}
+.the{background:#fff;border:2px solid var(--vang);border-radius:14px;padding:14px;margin-bottom:12px}
+.the h3{margin:0 0 6px;font-size:16px}
+.chon{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.chon label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--vien);border-radius:10px;padding:9px 10px;cursor:pointer;font-size:14px}
+.chon label:has(input:checked){border-color:var(--do);background:#fde8e8}.chon input{margin-top:4px}
+textarea{width:100%;border:1px solid var(--vien);border-radius:8px;padding:8px;min-height:44px;font-size:16px;font-family:inherit}
+.ket{margin:8px 0;padding:8px;background:#fffaf3;border-radius:8px;font-size:14px}
+.btn{border-radius:10px;padding:9px 14px;border:0;background:var(--do);color:#fff;font-weight:700;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--chu);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}.toast.hien{opacity:1}
+</style>
+</head>
+<body>
+<div class="dau"><h1>Phiếu kho in — mẫu mới</h1><p>Bản đang in: một dòng hàng chiếm nguyên tờ A4, không bảng, chỗ ký bé. Mẫu mới: <b>1 tờ A4 in 2 liên</b> (liên giao + liên lưu, có đường cắt), có đầu phiếu, bảng cột, ô ký có tên in sẵn.</p></div>
+<div class="thanh">Xem phiếu: <span id="nut"></span></div>
+<div class="bo" id="bo"></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const PHIEU = {
+  PN: { ten: 'PHIẾU NHẬN HÀNG', so: 'PN-261222-001', ngay: '15:48 · 22/12/2026', ttin: [['Người lập', 'Tuquyduong.my'], ['Duyệt', 'Tuquyduong.my · 15:48 22/12'], ['Ghi chú', 'Hàng về đủ, bao bì nguyên']],
+    cot: ['Nguyên liệu', 'Lô', 'Hạn dùng', 'Số lượng'], dong: [['Ý dĩ', 'Lô 2', '22/06/2027', '500 g'], ['Táo đỏ', 'Lô 5', '10/09/2027', '1.000 g'], ['Cúc hoa', 'Lô 3', '01/05/2027', '300 g']],
+    gia: [['185.000đ'], ['240.000đ'], ['126.000đ']], tong: '551.000đ', ky: [['Người giao', ''], ['Người nhận', 'Tuquyduong.my'], ['Quản lý / chủ quán', 'Tuquyduong.my']] },
+  PS: { ten: 'PHIẾU XỬ LÝ PHÁT SINH', so: 'PS-261223-001', ngay: '12:46 · 23/12/2026', ttin: [['Người lập', 'Tuquyduong.my'], ['Duyệt', 'Tuquyduong.my · 12:46 23/12'], ['Loại', 'Dùng nội bộ'], ['Lý do', 'Pha thử công thức mới']],
+    cot: ['Nguyên liệu', 'Lô', 'Hạn dùng', 'Số lượng'], dong: [['Ý dĩ', 'Lô 1', '15/05/2027', '500 g']], ky: [['Người lập', 'Tuquyduong.my'], ['Người dùng / nhận', ''], ['Quản lý / chủ quán', 'Tuquyduong.my']] },
+  PX: { ten: 'PHIẾU XUẤT PHA CHẾ', so: 'PX-261223-004', ngay: '07:30 · 23/12/2026', ttin: [['Người lập', 'Quản lý A'], ['Duyệt', 'Quản lý A · 07:31 23/12'], ['Món pha', 'Trà Phổ Nhĩ an thần × 2 nồi (40 phần)'], ['Kết quả thực ra', '________ phần']],
+    cot: ['☐ Nguyên liệu', 'Lô', '1 phần', 'Cần lấy'], dong: [['☐ Phổ nhĩ', 'Lô 4', '6 g', '240 g'], ['☐ Táo đỏ', 'Lô 5', '4 g', '160 g'], ['☐ Kỷ tử', 'Lô 2', '2 g', '80 g'], ['☐ Đường phèn', 'Lô 7', '5 g', '200 g']],
+    ky: [['Người lấy hàng', ''], ['Người pha', ''], ['Quản lý', 'Quản lý A']] },
+};
+const S = { loai: 'PN', kho: 'a4', gia: true, tl: {}, ghi: {} };
+const $ = (i) => document.getElementById(i);
+function lienHTML(p, lien, k) {
+  const coGia = S.gia && p.gia;
+  return `<div class="nua">${k === 1 ? '' : ''}<div class="dau-p"><div class="quan"><b>TỨ QUÝ ĐƯỜNG</b><small>Kho · Hà Nội</small></div>
+    <div class="tenp"><b>${p.ten}</b><small>Số: <b style="display:inline;font-size:1em;letter-spacing:0">${p.so}</b> · ${p.ngay}</small><br><span class="lien">${lien}</span></div></div>
+    <div class="ttin">${p.ttin.map(([a, b]) => `<div><b>${a}:</b> ${b}</div>`).join('')}</div>
+    <table><tr><th class="c">#</th>${p.cot.map((c, i) => `<th class="${i === 3 ? 's' : ''}">${c}</th>`).join('')}${coGia ? '<th class="s">Thành tiền</th>' : ''}</tr>
+    ${p.dong.map((d, i) => `<tr><td class="c">${i + 1}</td>${d.map((x, j) => `<td class="${j === 3 ? 's' : ''}">${x}</td>`).join('')}${coGia ? `<td class="s">${p.gia[i][0]}</td>` : ''}</tr>`).join('')}
+    ${coGia ? `<tr><td colspan="5" class="s"><b>Tổng</b></td><td class="s"><b>${p.tong}</b></td></tr>` : ''}</table>
+    <div class="ky">${p.ky.map(([vai, ten]) => `<div><i>(ký, ghi rõ họ tên)</i><div class="cho"></div><b>${vai}${ten ? '<br><span style="font-weight:400">' + ten + '</span>' : ''}</b></div>`).join('')}</div></div>`;
+}
+function toMoi(p) {
+  if (S.kho === 'a5') return `<div class="to a5"><div class="ben">${lienHTML(p, 'LIÊN LƯU', 0)}</div></div>`;
+  return `<div class="to"><div class="ben">${lienHTML(p, 'LIÊN 1 · GIAO', 0)}<div class="cat"><span>✂ cắt đôi</span></div>${lienHTML(p, 'LIÊN 2 · LƯU', 1)}</div></div>`;
+}
+function toCu(p) {
+  return `<div class="to cu"><div class="ben"><p style="text-align:center;font-size:.8em">POS Tứ Quý Đường</p><p><b style="font-size:1.4em">${p.so} · Đã duyệt</b></p>
+    <p>Tạo: ${p.ttin[0][1]} · ${p.ngay} — Duyệt: ${p.ttin[1][1]}</p><p>${p.ten.charAt(0) + p.ten.slice(1).toLowerCase()}</p>
+    ${p.dong.map((d) => `<p style="display:flex;justify-content:space-between"><span>${d[0].replace('☐ ', '')} · ${d[1]}</span><span>${d[3]}</span></p>`).join('')}
+    <p>Người lập: ______ · Người nhận / duyệt: ______</p></div></div>`;
+}
+const HOI = [
+  { id: 'q1', tieu: 'Câu 1 — Khổ giấy', chon: [['A', 'A4 chia đôi: mỗi tờ in 2 liên (giao + lưu), có đường cắt — dùng máy in A4 đang có (đề xuất)'], ['B', 'Mỗi phiếu một tờ A5 (máy in phải có khay A5)'], ['C', 'Một liên A4 như cũ, chỉ sửa cho đẹp']] },
+  { id: 'q2', tieu: 'Câu 2 — Phiếu nhận hàng in đơn giá + thành tiền', chon: [['A', 'Có — để đối chiếu hoá đơn nhà cung cấp (chỉ phiếu nhận; phiếu khác không in giá) (đề xuất)'], ['B', 'Không in giá (như hiện nay)']] },
+  { id: 'q3', tieu: 'Câu 3 — Bố cục: đầu phiếu, bảng cột, ô ký có tên in sẵn như mẫu', chon: [['A', 'Đúng — làm như mẫu (đề xuất)'], ['B', 'Muốn đổi — ghi ở ô dưới']] },
+];
+function cau() { return 'IN: ' + HOI.map((q) => q.id.slice(1) + (S.tl[q.id] || '?') + (S.ghi[q.id] ? ` (${S.ghi[q.id]})` : '')).join(' · '); }
+function ve() {
+  $('nut').innerHTML = [['PN', 'Nhận hàng'], ['PS', 'Phát sinh'], ['PX', 'Xuất pha chế']].map(([k, t]) => `<button data-loai="${k}" class="${S.loai === k ? 'on' : ''}">${t}</button>`).join(' ')
+    + ' · Khổ: ' + [['a4', 'A4 chia đôi'], ['a5', 'A5']].map(([k, t]) => `<button data-kho="${k}" class="${S.kho === k ? 'on' : ''}">${t}</button>`).join(' ')
+    + (S.loai === 'PN' ? ` · <button data-gia="1" class="${S.gia ? 'on' : ''}">${S.gia ? 'Có in giá' : 'Không in giá'}</button>` : '');
+  const p = PHIEU[S.loai];
+  $('bo').innerHTML = `<div class="muc"><h2>${p.ten.charAt(0) + p.ten.slice(1).toLowerCase()} — bản đang in · mẫu mới</h2>
+    <div class="mo">Cùng dữ liệu, cùng khổ giấy. Bên trái: đúng kiểu tờ bạn vừa in (mỗi phiếu một tờ, hết trang trống). Bên phải: mẫu mới.</div>
+    <div class="ss"><div><div class="nhan">ĐANG IN (1 tờ / 1 phiếu)</div>${toCu(p)}</div><div><div class="nhan">MẪU MỚI (${S.kho === 'a4' ? '1 tờ A4 = 2 liên' : '1 tờ A5'})</div>${toMoi(p)}</div></div></div>
+    <div class="muc"><h2>Đổi gì, vì sao</h2><div class="mo" style="margin:0">
+    • <b>Tiết kiệm giấy:</b> tờ A4 cắt đôi thành 2 liên — một liên kẹp theo hàng / đưa người giao, một liên lưu. Số liên vẫn chỉnh ở Cài đặt › In phiếu như hôm nay.<br>
+    • <b>Đầu phiếu rõ:</b> tên quán + TÊN PHIẾU to + số phiếu + ngày; "IN LẠI · LẦN n" vẫn in khi in lại.<br>
+    • <b>Bảng có cột</b> (#, nguyên liệu, lô, hạn dùng, số lượng) — nhiều dòng vẫn gọn; phiếu xuất pha chế có ô ☐ để tích khi lấy hàng.<br>
+    • <b>Ô ký lớn</b>, tên người lập / duyệt in sẵn dưới ô; người chưa biết (người giao) để trống.<br>
+    • Phiếu dài hơn nửa trang thì tự sang trang, không cắt mất dòng.</div></div>
+    ${HOI.map((q) => `<div class="the"><h3>${q.tieu}</h3><div class="chon">${q.chon.map(([v, t]) => `<label><input type="radio" name="${q.id}" value="${v}" ${S.tl[q.id] === v ? 'checked' : ''}><span><b>${v}.</b> ${t}</span></label>`).join('')}</div>
+      <textarea data-ghi="${q.id}" placeholder="Ghi chú thêm (nếu có)…">${S.ghi[q.id] || ''}</textarea></div>`).join('')}
+    <div class="the" style="border-color:var(--vien)"><b>Trả lời của bạn</b><div class="ket" id="ket">${cau()}</div><div style="font-size:13px;color:var(--phu)">Nhắn ví dụ <b>"IN: 1A 2A 3A"</b>, hoặc bấm Chép.</div><button class="btn" id="chep" style="margin-top:8px">Chép câu trả lời</button></div>`;
+}
+function bao(t) { const e = $('toast'); e.textContent = t; e.classList.add('hien'); setTimeout(() => e.classList.remove('hien'), 1800); }
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.loai) { S.loai = b.dataset.loai; ve(); }
+  if (b.dataset.kho) { S.kho = b.dataset.kho; ve(); }
+  if (b.dataset.gia) { S.gia = !S.gia; ve(); }
+  if (b.id === 'chep') (navigator.clipboard ? navigator.clipboard.writeText(cau()) : Promise.reject()).then(() => bao('Đã chép — dán vào chat'), () => bao('Không chép được — nhắn tay giúp mình')); });
+document.addEventListener('change', (e) => { if (e.target.name) { S.tl[e.target.name] = e.target.value; $('ket').textContent = cau(); } });
+document.addEventListener('input', (e) => { if (e.target.dataset.ghi) { S.ghi[e.target.dataset.ghi] = e.target.value; $('ket').textContent = cau(); } });
+ve();
+}
+</script>
+</body>
+</html>
