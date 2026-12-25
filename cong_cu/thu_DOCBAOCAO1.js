@@ -409,8 +409,14 @@ async function main() {
     k('D8 hai phiếu Xuất sang Chi Mai cùng lúc (cùng nguyên liệu) → tồn giảm đúng 100 × số phiếu thành công (không trừ đôi / mất)', ok8 >= 1 && gan(t8 - (await ton(id.B)), 100 * ok8),
       d8.map(moTa).join(' | '));
     const dongCm = await q("SELECT DISTINCT d.loai FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id WHERE p.su_co = 'chi_mai'");
-    k("D3 'đã dùng' của kiểm kê tối không tính Xuất sang Chi Mai: dòng của phiếu chi_mai là 'phat_sinh', haoHut.js LOAI_DUNG vẫn ('ban', 'xuat')",
-      JSON.stringify(dongCm.map((d) => d.loai)) === '["phat_sinh"]' && /const LOAI_DUNG = "\('ban', 'xuat'\)";/.test(doc(path.join(SV, 'kho', 'haoHut.js'))), JSON.stringify(dongCm));
+    // D3 động (soát vòng 2 — như kế hoạch): chạy ĐÚNG hàm kiểm kê tối dùng lúc chốt (haoHut.choKiemKe) trên CSDL thử, mốc = phiếu mới nhất
+    const csdlThu = { query: q, queryOne: async (s, a2 = []) => (await q(s, a2))[0] };
+    const mocMoi = Number((await q('SELECT MAX(id) AS n FROM kho_phieu'))[0].n);
+    const hhKk = await require(path.join(SV, 'kho', 'haoHut.js')).choKiemKe(csdlThu, mocMoi);
+    const dd = (nl) => Number(hhKk.daDung.get(nl) || 0);
+    k("D3 'đã dùng' của kiểm kê tối (haoHut.choKiemKe) không tính Xuất sang Chi Mai: Cam 0 g dù đã xuất 220 g sang Chi Mai; đối chứng Trà = 128 g dòng bán (28 + 100), không cộng 100 g × "
+      + `${ok8} phiếu Chi Mai; dòng phiếu chi_mai là 'phat_sinh'`, JSON.stringify(dongCm.map((d) => d.loai)) === '["phat_sinh"]' && gan(dd(id.A), 0) && gan(dd(id.B), 128),
+      `${JSON.stringify(dongCm)} Cam ${dd(id.A)} · Trà ${dd(id.B)}`);
   });
 
   // ═══ E · số khớp báo cáo + số tay ═══
