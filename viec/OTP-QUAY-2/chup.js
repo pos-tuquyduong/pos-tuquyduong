@@ -5,6 +5,7 @@
  * Chủ quán 25.12: quản lý Hùng được trao ★ "Cấp mã App" (PUT /users/:id/quyen-them — đường thật), quản lý Tuấn KHÔNG.
  * Ở 390 và 1.024 px chụp: (1) nhân viên lấy mã cho số đã có tài khoản → dòng báo cam · (2) nhân viên đủ trần ngày → dòng báo + nút "Xin cấp thêm",
  * bấm → hộp "Gửi ai duyệt" (chủ quán + Hùng, không Tuấn) → chọn Hùng → "Đã gửi yêu cầu" · (3) Hùng lấy mã cho số đã có tài khoản → ô PIN duyệt ·
+ *   gõ PIN → mã 6 số (không tải lại trang) ·
  * (4) chủ quán Cài đặt › App khách hàng → ô "Giới hạn cấp mã đăng nhập App ở quầy" · (5) Hùng Việc › Cần duyệt → thẻ "Cấp thêm mã" có nút Duyệt (Tuấn: không
  * thấy) · (6) chủ quán Tài khoản nhân viên › Sửa Hùng → ★ Quyền thêm có dòng "Cấp mã App" đang bật. Đo tràn ngang. Sai một kiểm → thoát 1.
  * Không đụng data/, Turso. Chạy ở GỐC kho:   node viec/OTP-QUAY-2/chup.js <thư mục ra ảnh>
@@ -139,6 +140,18 @@ async function main() {
     const hop = pg.getByRole('dialog');
     hv.push([`${rong}: quản lý + số có ví → ô hỏi PIN duyệt`, (await hop.count()) === 1 && /PIN duyệt/.test(await hop.innerText())]);
     await chup(pg, '3_quan_ly_hoi_pin');
+    // gõ PIN duyệt rồi Xác nhận → ra mã 6 số NGAY trên màn (hộp có <form> riêng — không được làm trình duyệt gửi form ngoài)
+    const diPin = [];
+    const ghiPin = (f) => { if (f === pg.mainFrame()) diPin.push(f.url()); };
+    pg.on('framenavigated', ghiPin);
+    await hop.getByLabel('PIN duyệt (6 số)').fill('135790').catch(() => {});
+    await hop.getByRole('button', { name: 'Xác nhận' }).click().catch((e) => diPin.push('LỖI BẤM ' + e.message.split('\n')[0]));
+    await pg.waitForTimeout(1200);
+    pg.off('framenavigated', ghiPin);
+    const maRa = await pg.getByText(/^\d{6}$/).count();
+    hv.push([`${rong}: quản lý gõ PIN duyệt + Xác nhận → hiện mã 6 số, không tải lại trang${maRa === 1 && !diPin.length ? '' : ` — mã ${maRa} · điều hướng ${JSON.stringify(diPin)}`}`,
+      maRa === 1 && diPin.length === 0]);
+    await chup(pg, '3b_quan_ly_co_ma');
     await pg.close();
 
     // (4) chủ quán Cài đặt › App khách hàng

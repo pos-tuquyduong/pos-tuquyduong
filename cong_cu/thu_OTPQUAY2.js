@@ -474,6 +474,14 @@ async function main() {
     const vai = y?.nguoi_duyet_chon ? (await db.queryOne('SELECT role FROM pos_users WHERE username = ?', [y.nguoi_duyet_chon]))?.role : null;
     k('Q9 (K5) xin KHÔNG chọn người (màn / App cũ) → 200, người duyệt = một chủ quán', la(x, 200) && vai === 'owner', `${tt(x)} · ${y?.nguoi_duyet_chon} ${vai}`);
   });
+  await chay('Q12', async () => {
+    // hộp hỏi PIN / chọn người duyệt của MaDangNhapApp có <form> riêng — nằm trong <form> của ô số mới thì bấm Xác nhận / Gửi làm trình duyệt gửi form ngoài
+    // (tải lại /customers?, yêu cầu không đi — chup.js bắt được 25.12). Khoá: không <MaDangNhapApp nào nằm giữa <form …> và </form> của MaAppSoMoi.
+    const qs = fs.readFileSync(path.join(GOC, 'client', 'src', 'components', 'MaAppSoMoi.jsx'), 'utf8');
+    const trongForm = [...qs.matchAll(/<form\b[\s\S]*?<\/form>/g)].some((m) => /<MaDangNhapApp\b/.test(m[0]));
+    k('Q12 ô số mới: MaDangNhapApp (có hộp PIN / chọn người duyệt mang <form>) KHÔNG nằm trong <form> của ô — có gắn, có form', /<MaDangNhapApp\b/.test(qs)
+      && /<form\b/.test(qs) && !trongForm, trongForm ? 'MaDangNhapApp nằm trong <form>' : 'thiếu gắn / thiếu form');
+  });
   await chay('Q11', async () => {
     const s = sdtMoi();
     const x = await xinChon('qlA', s, 'chu');
