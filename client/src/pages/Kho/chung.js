@@ -31,7 +31,7 @@ export const luuCua = (n, x, dv) => { const k = docO(n, x, dv); return k.loi || 
 export const dongSo = (n, x, dv, cot) => { const k = docO(n, x, dv); return n.don_vi_chon && n.don_vi_chon.length ? { so: k.so, don_vi: k.don_vi } : { [cot]: k.so_luu }; };
 export const soSanh = (moi, cu, dv) => (Math.abs(moi - cu) <= 1e-9 ? '(không đổi)' : `(${moi > cu ? 'nhiều' : 'ít'} hơn ${so(Math.abs(moi - cu))} ${dv})`);
 export const doiGan = (ds, soLuu, dvHien) => { const d = (ds || []).find((y) => !y.goi && y.don_vi !== dvHien); return d ? ` = ${so(soLuu / d.so_luu)} ${d.don_vi}` : ''; };
-export const SU_CO = { hong: 'Hỏng', do_vo: 'Đổ vỡ', het_han: 'Hết hạn', noi_bo: 'Dùng nội bộ', khac: 'Khác' };
+export const SU_CO = { hong: 'Hỏng', do_vo: 'Đổ vỡ', het_han: 'Hết hạn', noi_bo: 'Dùng nội bộ', khac: 'Khác', chi_mai: 'Xuất sang Chi Mai' };   // DOC-BAO-CAO-1: chi_mai như phiếu xuất (chỉ nguyên liệu, không vào hao hụt)
 // KHO-3a: nhãn để ĐỌC — thêm phiếu bán (máy ghi khi bán; không có trong danh sách chọn của màn Phát sinh)
 export const TEN_SU_CO = { ...SU_CO, ban_hang: 'Bán hàng', lam_lai: 'Làm lại' };   // LAM-LAI-1: nhãn ĐỌC (phiếu máy chủ ghi) — không vào SU_CO (danh sách chọn)
 /** Phiếu máy chủ không cho sửa / huỷ ở Kho (server/kho/duLieu.huyPhieu: 409 PHIEU_BAN_HANG · PHIEU_LAM_LAI) — màn ẩn nút theo CÙNG danh sách. */
