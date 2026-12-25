@@ -350,7 +350,7 @@ async function main() {
     MAN.bao = [];
     const VO = {
       'utils/api': `module.exports = { api: { post: (...a) => globalThis.__QT2P.post(...a), get: async () => ({ data: {} }) },
-        viecApi: { hop: async () => globalThis.__QT2P.hop, duyet: async () => ({}), tuChoi: async () => ({}) } };`,
+        viecApi: { hop: async () => { globalThis.__QT2P.soHop = (globalThis.__QT2P.soHop || 0) + 1; return globalThis.__QT2P.hop; }, duyet: async () => ({}), tuChoi: async () => ({}) } };`,
       'components/HoiPin': 'export default function HoiPin() { return null; }',
       'components/thongBaoKho.js': 'module.exports = { baoXong: (s) => globalThis.__QT2P.bao.push(["xong", s]), baoLoiTu: (v, e) => globalThis.__QT2P.bao.push(["loi", v, e && e.code]), lyDoLoi: (e) => String(e && e.message || e), baoLoi() {} };',
     };
@@ -411,6 +411,16 @@ async function main() {
     const hoi = tim(veHa(), (n) => tenKieu(n) === 'HoiPinDuyet');
     k('UI7 ha bấm Duyệt trên thẻ phiếu PS-0041 → mở HoiPinDuyet (phiếu 7, PIN duyệt — laChu false), CHƯA gọi /kho/phieu/7/duyet', nutDuyet.length === 3 && hoi.length === 1
       && hoi[0].props.phieu?.id === 7 && hoi[0].props.laChu === false && !post.length, `${nutDuyet.length} nút · ${hoi.length} hộp · ${J(post)}`);
+    // UI7c (vòng sửa 4): hộp PIN ở thẻ — xong → tải lại hộp Cần duyệt; dong (nút Huỷ / HoiPin gọi sau khi duyệt) → hộp đóng
+    const soTruoc = MAN.soHop || 0;
+    if (hoi[0]?.props?.xong) await hoi[0].props.xong({ phieu: { id: 7, trang_thai: 'da_duyet' } });
+    await doiNhip();
+    const soSau = MAN.soHop || 0;
+    if (hoi[0]?.props?.dong) hoi[0].props.dong();
+    await doiNhip();
+    const conHoi = tim(veHa(), (n) => tenKieu(n) === 'HoiPinDuyet').length;
+    k('UI7c thẻ Cần duyệt: hộp PIN báo xong → tải lại hộp (gọi viecApi.hop thêm đúng 1 lần); hộp báo đóng (Huỷ / sau khi duyệt) → hộp PIN biến mất',
+      hoi.length === 1 && soSau === soTruoc + 1 && conHoi === 0, `hop ${soTruoc} → ${soSau} · còn ${conHoi} hộp`);
     // UI7b (soát vòng 1): chủ quán bấm Duyệt trên thẻ → hộp PIN CHỦ QUÁN (laChu true) — gửi nhầm pin_duyet thì mỗi lần bấm tốn một lượt PIN chủ quán
     post.length = 0;
     const veChu = await veHop('owner', CHU);
@@ -456,6 +466,24 @@ async function main() {
       k(`${ma} Xem phiếu PS-0041 (${ten}) bấm Duyệt → mở HoiPinDuyet (phiếu 7, laChu ${laChu}), CHƯA gọi /kho/phieu/7/duyet`, nut.length === 1 && h.length === 1
         && h[0].props.phieu?.id === 7 && h[0].props.laChu === laChu && !post.length, `${nut.length} nút · ${h.length} hộp · ${J(post)} · ${X.loiDung || ''}`);
     }
+    // UI8d (vòng sửa 4): Xem phiếu — hộp báo đóng → hộp biến mất; mở lại, hộp báo xong với phiếu ĐÃ duyệt → màn hiện phiếu đó, hết nút Duyệt
+    const ve9 = await veXem('manager', 'ha');
+    const timNut = (cay) => tim(cay, (n) => n.type === 'button' && phang(n) === 'Duyệt' && typeof n.props.onClick === 'function');
+    const timHop = (cay) => tim(cay, (n) => tenKieu(n) === 'HoiPinDuyet');
+    timNut(ve9())[0]?.props.onClick();
+    await doiNhip();
+    const h9 = timHop(ve9());
+    if (h9[0]?.props?.dong) h9[0].props.dong();
+    await doiNhip();
+    const dong9 = timHop(ve9()).length;
+    timNut(ve9())[0]?.props.onClick();
+    await doiNhip();
+    const h9b = timHop(ve9());
+    if (h9b[0]?.props?.xong) h9b[0].props.xong({ phieu: { ...mau.phieu, trang_thai: 'da_duyet', nguoi_duyet: 'ha' }, tong: [], theo_mon: [], dong: [] });
+    await doiNhip();
+    const nut9 = timNut(ve9()).length;
+    k('UI8d Xem phiếu PS-0041: hộp PIN báo đóng → hộp biến mất; mở lại, hộp báo xong với phiếu đã duyệt → màn cập nhật, hết nút Duyệt (không bấm lại ra 409)',
+      h9.length === 1 && dong9 === 0 && h9b.length === 1 && nut9 === 0, `mở ${h9.length} · sau đóng ${dong9} · mở lại ${h9b.length} · nút Duyệt sau xong ${nut9}`);
     // UI8c (soát vòng 1): hộp PIN đang mở rồi màn chuyển sang phiếu KHÁC (cùng XemPhieu, đổi id) → hộp PIN phải đóng, không tự bật ở phiếu mới khi chưa bấm Duyệt
     let dangMo = mau;
     const ve8 = await veXem('manager', 'ha', () => dangMo);

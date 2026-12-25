@@ -108,6 +108,10 @@ DOT_BIEN = [
   ('BV-UI-XEM-PIN', [(XP, "onClick={() => setHoiPin(true)}>Duyệt</button>", "onClick={() => ghi(() => api.post(`/kho/phieu/${id}/duyet`), 'duyệt phiếu', 'Đã duyệt phiếu')}>Duyệt</button>", 1)], r'✗ UI8 ', BP),
   ('VS-UI-HOP-CHU', [(HD, "laChu={vaiTro === 'owner'} xong={tai} dong={() => setHoiPhieu(null)}", "laChu={false} xong={tai} dong={() => setHoiPhieu(null)}", 1)], r'✗ UI7b ', BP),   # soát vòng 1
   ('BV-UI-XEM-DONG', [(XP, "setSua(null); setHoiPin(false); tai();", "setSua(null); tai();", 1)], r'✗ UI8c ', BP),   # soát vòng 1
+  ('VS-UI-HOP-XONG-RONG', [(HD, "xong={tai} dong={() => setHoiPhieu(null)}", "xong={() => {}} dong={() => setHoiPhieu(null)}", 1)], r'✗ UI7c ', BP),   # vòng sửa 4
+  ('VS-UI-HOP-DONG-RONG', [(HD, "xong={tai} dong={() => setHoiPhieu(null)}", "xong={tai} dong={() => {}}", 1)], r'✗ UI7c ', BP),   # vòng sửa 4
+  ('VS-UI-XEM-XONG-RONG', [(XP, "xong={(r) => (r?.phieu ? setDl(r) : tai())} dong={() => setHoiPin(false)}", "xong={() => {}} dong={() => setHoiPin(false)}", 1)], r'✗ UI8d ', BP),   # vòng sửa 4
+  ('VS-UI-XEM-DONG-RONG', [(XP, "xong={(r) => (r?.phieu ? setDl(r) : tai())} dong={() => setHoiPin(false)}", "xong={(r) => (r?.phieu ? setDl(r) : tai())} dong={() => {}}", 1)], r'✗ UI8d ', BP),   # vòng sửa 4
   ('VS-UI-NHO-BAN', [(HD, "x.nguoi_duyet_chon === nguoi ? 'bạn' : x.ten_chon", "x.ten_chon", 1)], r'✗ UI4 ', BP),
   ('BV-UI-NHO-PHIEU', [(HD, "{dongNho(p, nguoi) ? <><b>{dongNho(p, nguoi)}</b> · tạo</> : `${p.nguoi_tao} tạo`}", "{`${p.nguoi_tao} tạo`}", 1)], r'✗ UI5 ', BP),
   ('BV-UI-NHO-HUY', [(HD, "{dongNho(y, nguoi) ? <><b>{dongNho(y, nguoi)}</b> · xin</> : `${y.nguoi_xin} xin`}", "{`${y.nguoi_xin} xin`}", 1)], r'✗ UI5 ', BP),
