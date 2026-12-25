@@ -79,9 +79,9 @@ async function main() {
         const r = await fetch(`${MC}/api/chimai${cua}`, { headers: { Authorization: 'Bearer ' + khoa } });
         hv.push([`Chi Mai đọc ${cua} bằng khoá vừa tạo → ${r.status}`, r.status === 200]);
       }
-      await pg.getByRole('button', { name: 'Đóng', exact: true }).first().click();   // đóng hộp khoá
+      await pg.getByText('Khoá mới — chép ngay').locator('..').getByRole('button', { name: 'Đóng', exact: true }).click();   // đóng hộp khoá
     }
-    await pg.getByRole('button', { name: 'Đóng', exact: true }).last().click();   // đóng màn Cài đặt riêng
+    await pg.getByRole('button', { name: 'Đóng', exact: true }).first().click();   // đóng màn Cài đặt riêng (nút đầu màn)
     const conThe = await pg.getByText('Kết nối Chi Mai').count();
     hv.push([`${rong} px: đóng màn → thẻ biến mất (vào lại phải gõ PIN) — còn ${conThe}`, conThe === 0]);
     await pg.getByRole('button', { name: 'Vào Cài đặt riêng' }).click();
