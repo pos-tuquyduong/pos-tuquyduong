@@ -302,7 +302,7 @@ SOÁT BẢO MẬT: ĐẠT
   `pos_khoa_khach` trong điều kiện của `xoa_tk`) bị bỏ, màn vẫn mở. Không bước hỏng → không tốn câu đọc nào.
 - Bài thử: S16 (cửa thật), S16a (4 dòng đúng chữ), S16b (chủ quán xoá không hiện "Khách tự xoá"; App tự xoá vẫn như cũ), S16c (lọc SĐT / người), S16d (thiếu bảng → màn
   vẫn mở); T3 / K1 13 → 14 sổ. Đỏ trên HEAD 0bceac5d (chưa nối): 100 · 4 (S16a, S16b, S16c, T3) — bang_chung_do.txt. Sau nối: 104 · 0.
-- Đột biến thêm: BV-NGUON-KHOA-KH, VS-XOA-TK-TRUNG, VS-DINH-CHI-NHU-KHOA, VS-XOA-KHACH-QUA-SDT, BV-KHOA-KH-KHONG-LOC-NGUOI, BV-BANG-THIEU-CHI-BANG; neo BV-NANG-CAP-HONG-DOC
+- Đột biến cả bộ trên HEAD e81f9ed8: **74/74 BẮT** (ĐỐI CHỨNG 104 · 0). Đột biến thêm: BV-NGUON-KHOA-KH, VS-XOA-TK-TRUNG, VS-DINH-CHI-NHU-KHOA, VS-XOA-KHACH-QUA-SDT, BV-KHOA-KH-KHONG-LOC-NGUOI, BV-BANG-THIEU-CHI-BANG; neo BV-NANG-CAP-HONG-DOC
   đổi theo dòng mới (bắt N2 hoặc S16d).
 - Ảnh hưởng (LUAT §9): ĐỔI — màn thêm một nguồn; `xoa_tk` thêm điều kiện; phép thiếu bảng thành chung. GIỮ NGUYÊN — `server/khoa_khach/*`, `xoaTaiKhoan.js`, `backup.js`
   không đổi một dòng (màn chỉ SELECT; K1 băm 14 sổ trước = sau); khách tự xoá trên App vẫn hiện như cũ (S16b, S4); /api/kh không đổi → không tăng PHIEN_BAN; giao diện
