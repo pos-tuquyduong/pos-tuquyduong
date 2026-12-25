@@ -57,7 +57,7 @@ DOT_BIEN = [
   # ── bill máy chủ (routes/hoaDon.js) ──
   ('BV-BILL-TIEN-THOI', [(HD, '...(tienThoi > 0 ? { tien_thoi: tienThoi } : {}) };', '};', 1)], r'✗ T11 ', B),
   # ── két / Đối soát (utils/doiSoat.js) ──
-  ('BV-KET', [(DS, "cash_amount + COALESCE(o.lam_tron, 0) + COALESCE(o.tien_thoi, 0)' : 'transfer_amount'", "cash_amount + COALESCE(o.lam_tron, 0)' : 'transfer_amount'", 1)],
+  ('BV-KET', [(DS, "o.cash_amount + COALESCE(o.lam_tron, 0) + COALESCE(o.tien_thoi, 0)' : 'o.transfer_amount'", "o.cash_amount + COALESCE(o.lam_tron, 0)' : 'o.transfer_amount'", 1)],   # chat ghép 25.12: neo theo cauDongTienSo (công thức két chung SUA-TIEN-1)
    r'✗ T7 ', B),
   ('VS-DS-CHO-HET', [(DS, 'AND tien_thoi_het_han >= ?) AS tt_cho', 'AND tien_thoi_het_han > ?) AS tt_cho', 1),
                      (DS, 'AND tien_thoi_het_han < ?) AS tt_het', 'AND tien_thoi_het_han <= ?) AS tt_het', 1)], r'✗ T5d ', B),

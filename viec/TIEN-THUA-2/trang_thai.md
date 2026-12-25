@@ -621,3 +621,7 @@ Sau ghép: TIENTHUA2 68/0 · CT1b 132/0 · SUATIEN1 58/0 · KHOPTIEN1 106/0 · K
 GIOVANG1 67 · LOINHO1 46 · TANGTAY1 57. `npm test` trên 872f4b9e4: PASS 250 · FAIL 2 — thu_NDAPI1 (môi trường máy chat) + thu_DONHOP1 D5 (vẽ 800px khi máy nặng; chạy riêng
 3/3 lần 46/0 — chập chờn theo tải, không do ghép; CHƯA KIỂM nguyên nhân). Soát độc lập phần ghép: đang chạy (chat ghi kết quả khi về).
 HEAD ĐÃ KIỂM: 872f4b9e4
+
+### Đột biến sau ghép (chat chạy thật, 25.12) — `python3 viec/TIEN-THUA-2/dot_bien.py` trên HEAD bản ghép
+Đối chứng xanh (68 · 0). Lần chạy trọn: 54 đột biến · BẮT 53 · HỎNG 1 (BV-KET: neo cũ không khớp vì két nay ở cauDongTienSo) → chat sửa neo BV-KET theo công thức
+két chung, chạy lại riêng: BẮT (✗ T7 két hôm nay). Tổng: **54/54 BẮT**. Tên: BV-TRAN, VS-TRAN-BANG, BV-KHONG-CO, BV-KHONG-AP, VS-KHOANG, VS-HAN-7, BV-KHONG-TRON, BV-TU-TINH, BV-VAO-VI, BV-GHI-DE-CO, VS-DUA-MAC-DINH, BV-MA-KHONG-KHOA, BV-CONG-CHOT-TRON, BV-CONG-NHAP, VS-CHANGES, VS-DIEM-7, VS-HAN-MA-DON, BV-BILL-TIEN-THOI, BV-KET, VS-DS-CHO-HET, BV-HUY-THOI, BV-HOAN-THOI, BV-HOAN-DUYET, BV-CHI-CHU, BV-CAI-DAT-KHOANG, BV-CAM-ON, VS-NUT-TRAN, BV-SO-DU-THOI, BV-ROLLBACK-MA, VS-HAN-NHAN-DIEM, BV-VI-CHU, VS-DS-DONG, BV-DON-THU-TM, VS-CHU-THOI, VS-THE-KHOANG, VS-PIN-CO, VS-HUY-DA-NHAN, BV-KHONG-AP-NOI, VS-CAM-ON-SO, VS-GHEP-TV-TRUOC, VS-GHEP-MAT-DIEM, VS-GHEP-LO-MA, BV-GHEP-CO, VS-GHEP-KHONG-MA, BV-MK-VAO-TK, VS-MK-CHU-THUA, VS-MK-CHU-LUON, VS-MK-TRA-LAI-0, VS-MK-AN-TRA-LAI, VS-CO-SAU-PIN, VS-CO-KHONG-PIN, BV-CO-CHOT, VS-PIN-FALSE, BV-CO-NUT.
