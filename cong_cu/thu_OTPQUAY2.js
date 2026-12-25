@@ -418,8 +418,11 @@ async function main() {
   await chay('Q4', async () => {
     const r = await goi('GET', '/pos/viec/nguoi-duyet?loai=vuot_cap_ma', undefined, tk.nvQ1);
     const ds = (r.j.data || []).map((n) => n.username);
-    k('Q4 (Đ3) người duyệt vuot_cap_ma: chủ quán đứng đầu + đúng 6 quản lý có quyền, không qlK',
-      la(r, 200) && ds[0] === 'chu' && ds.length === 7 && ['ql', 'ql2', 'ql3', 'ql4', 'qlA', 'qlB'].every((u) => ds.includes(u)) && !ds.includes('qlK'), JSON.stringify(ds));
+    const chuDs = (await db.query("SELECT username FROM pos_users WHERE role = 'owner' AND is_active = 1")).map((u) => u.username);   // kho thử có sẵn chủ quán admin
+    const ql = ['ql', 'ql2', 'ql3', 'ql4', 'qlA', 'qlB'];
+    k('Q4 (Đ3) người duyệt vuot_cap_ma: các chủ quán đứng đầu + đúng 6 quản lý có quyền, không qlK',
+      la(r, 200) && chuDs.includes('chu') && ds.length === chuDs.length + ql.length && ds.slice(0, chuDs.length).every((u) => chuDs.includes(u))
+      && ql.every((u) => ds.slice(chuDs.length).includes(u)) && !ds.includes('qlK'), JSON.stringify(ds));
   });
   await chay('Q5', async () => {
     const s = sdtMoi();
@@ -468,7 +471,8 @@ async function main() {
     const s = sdtMoi();
     const x = await xinChon('nvQ5', s);
     const y = await chonCua(x.j.yeu_cau?.id);
-    k('Q9 (K5) xin KHÔNG chọn người (màn / App cũ) → 200, người duyệt = chủ quán', la(x, 200) && y?.nguoi_duyet_chon === 'chu', `${tt(x)} · ${y?.nguoi_duyet_chon}`);
+    const vai = y?.nguoi_duyet_chon ? (await db.queryOne('SELECT role FROM pos_users WHERE username = ?', [y.nguoi_duyet_chon]))?.role : null;
+    k('Q9 (K5) xin KHÔNG chọn người (màn / App cũ) → 200, người duyệt = một chủ quán', la(x, 200) && vai === 'owner', `${tt(x)} · ${y?.nguoi_duyet_chon} ${vai}`);
   });
   await chay('Q11', async () => {
     const s = sdtMoi();
