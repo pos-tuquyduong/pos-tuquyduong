@@ -200,8 +200,8 @@ async function main() {
     const k2 = await goi('POST', '/pos/chuong-trinh', { ...HSG, kenh: 'app' });
     const k3 = await goi('POST', '/pos/chuong-trinh', { ...HSG, kieu: 'combo' });
     const k4 = await goi('POST', '/pos/chuong-trinh', { ...HSG, giam_pt: 0, mien_so_mon: 0 });
-    k('I6 (P22) tắt "không thời hạn" mà thiếu ngày kết thúc → CHUONG_TRINH_SAI · (P24) kiểu người bán App → CHUONG_TRINH_SAI · (P25) combo → CT_KIEU_CHUA_LAM · không ưu đãi nào → CHUONG_TRINH_SAI',
-      k1.code === 'CHUONG_TRINH_SAI' && k2.code === 'CHUONG_TRINH_SAI' && k3.code === 'CT_KIEU_CHUA_LAM' && k4.code === 'CHUONG_TRINH_SAI', [k1, k2, k3, k4].map(moTa).join(' | '));
+    k('I6 (P22) tắt "không thời hạn" mà thiếu ngày kết thúc → CHUONG_TRINH_SAI · (P24) kiểu người bán App → CHUONG_TRINH_SAI · (P25 → COMBO-1a) combo thiếu giá / ô → CHUONG_TRINH_SAI · không ưu đãi nào → CHUONG_TRINH_SAI',
+      k1.code === 'CHUONG_TRINH_SAI' && k2.code === 'CHUONG_TRINH_SAI' && k3.code === 'CHUONG_TRINH_SAI' && k4.code === 'CHUONG_TRINH_SAI', [k1, k2, k3, k4].map(moTa).join(' | '));
     const k5 = await goi('POST', '/pos/chuong-trinh', { ...HSG, cong_hang: true, hang_pt: { [VANG]: 91 } });
     k('I7 (P5) % hạng của chương trình > 90 → CHUONG_TRINH_SAI', k5.code === 'CHUONG_TRINH_SAI', moTa(k5));
     sn = await taoCt({ ten: 'Sinh nhật thử', loai: 'sinh_nhat', mien_so_mon: 0, giam_pt: 50, ten_nguoi: 'Người sinh nhật', giay_to: 'căn cước',

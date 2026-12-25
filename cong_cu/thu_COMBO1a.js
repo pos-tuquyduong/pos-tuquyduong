@@ -312,7 +312,7 @@ async function main() {
     const r = await ban([cb(CB1, MD()), mon(M)], { customer_phone: sV, vouchers: [maV] });
     k('C23 tổ hợp: Vàng + combo hạng 5 % + M + voucher tiền 5.000 → 65.500 − 5.000 = 60.500; % combo trên món combo, % thường trên M', r.order?.total === 60500
       && J((await dongDon(r.order)).map?.((x) => x.tier_unit_price)) === J([25909, 21591, 18000]), `${moTa(r)} · ${r.order?.total} · ${J(await dongDon(r.order))}`);
-    const dot = Number((await db.run("INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, he_so_diem, tao_luc) VALUES ('Đợt CB 20', ?, ?, 'ca_hai', 1, 1, ?)",
+    const dot = Number((await db.run("INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, he_so_diem, tao_luc) VALUES ('Đợt CB 20', ?, ?, 'ca_hai', 1, NULL, ?)",
       [HOM_NAY, HOM_NAY, getNow()])).lastInsertRowid);
     for (const p of [A, M]) await db.run('INSERT INTO pos_dot_giam_mon (dot_id, product_id, pt, cong_hang) VALUES (?, ?, 20, 0)', [dot, p.id]);
     const d24 = await tinh({ items: [cb(CB1, MD()), mon(M)] });
