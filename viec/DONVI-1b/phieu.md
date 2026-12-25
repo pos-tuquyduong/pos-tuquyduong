@@ -123,3 +123,12 @@ cho dễ quyết". "MAU: Sami xanh thiên thanh".
   - Chỗ cứng chat thấy khi thử: `.btn-primary` (#c42020 / #a51b1b — nút "Hàng ngày", "Hôm nay", "Thêm khách", "Cấp mã"), `.product-*`, `.card-title` / `h1–h6` khi in, nền mây ở `body`, ô biểu tượng đầu màn.
     `--do-nhat` đang dùng CHUNG cho nền nhấn lẫn nền cảnh báo (nút "Huỷ đơn", `.kho-am`, `.kho-nhan-ton.het`) → tách biến, đừng đổi thẳng: đổi thẳng làm nút "Huỷ đơn" hoá xanh.
 - **Thứ tự:** chỉ viết code sau khi DOC-BAO-CAO-1 gộp vào main; `qt_don_ho_khac` + xin duyệt đích danh cần QUYEN-THEM-2 gộp trước. Model: **Opus**.
+
+
+## Chủ quán trả lời 26.12.2026 04:45 — hết câu chờ
+- **1a — tông Sami: "Nút sáng, thanh bên đậm".** Bảng màu ở mục trên: lấy cột **Sáng** cho mọi thứ TRỪ thanh bên; **thanh bên lấy cột Đậm** (#2668ad → #225d9a → #173f6b, góc hồng nhạt, chữ #fdf3e4).
+- **1b — được:** nút "Huỷ đơn" + chữ cảnh báo giữ đỏ; dải nhắc quá 15 phút màu vàng (#7a4b00 / #fff7e0); giỏ trống thì tự đổi, không hiện gì.
+- **2 — chuyển khoản:** "Mở tài khoản nhận tiền riêng cho Sami trước, xong mới chạy lịch đổi hộ". Ghi chú: "Sami đã có tài khoản riêng, về tôi sẽ cài đặt tingee cho việc này. Làm sẵn hạ tầng".
+  → Hạ tầng làm ở việc riêng **CONG-HO-1** (mỗi hộ một bộ Tingee). DONVI-1b KHÔNG tự viết cổng: gọi hàm "hộ này đã có cổng chưa" của CONG-HO-1.
+  → Đặt LỊCH đổi sang hộ chưa có cổng: máy chủ **từ chối bật lịch**, báo "Cài tài khoản nhận chuyển khoản cho <hộ> trước". "Đổi hộ ngay" (PIN) vẫn cho, kèm cảnh báo rõ (để thử). Ca thử cho cả hai.
+- **Thứ tự gộp trước khi máy viết code:** DOC-BAO-CAO-1 · QUYEN-THEM-2 · CONG-HO-1.
