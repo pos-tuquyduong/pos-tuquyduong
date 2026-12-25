@@ -250,7 +250,9 @@ ghi Phát hiện để chủ quán biết: muốn trao cho NHÂN VIÊN thì cầ
 | Q10 | hộp Cần duyệt + chuông của A thấy thẻ (`duoc_duyet` true) | |
 | Q10b | (thêm sau soát 25.12) yêu cầu chưa chọn người (`nguoi_duyet_chon` NULL): quản lý chưa trao → thẻ không duyệt được, chuông không đếm, duyệt 403; A → duyệt được | |
 | Q11b | (thêm sau soát 25.12) quản lý được trao gửi `vuot_cap_ma` kèm PIN duyệt (làm thẳng) → 403 `KHONG_CO_QUYEN`, không dòng đã duyệt | |
-| Q13 | (thêm sau soát 25.12) màn: `HopGuiDuyet loai="vuot_cap_ma"` + gửi `nguoi_duyet` người đã chọn (đọc nguồn) | |
+| Q11c | (thêm sau soát vòng 2) quản lý được trao làm thẳng với PIN duyệt SAI → 403 `KHONG_CO_QUYEN` (lớp cửa: quyền trước PIN, không tốn lượt) | |
+| Q12 | (thêm khi chụp ảnh) ô số mới: `MaDangNhapApp` KHÔNG nằm trong `<form>` của `MaAppSoMoi` (đọc nguồn) | |
+| Q13 | (thêm sau soát vòng 1, siết vòng 2) màn: nút "Xin cấp thêm" chỉ mở hộp; `{chonNguoi && <HopGuiDuyet loai="vuot_cap_ma" gui={xinThem}`; `xinThem` gọi một chỗ, gửi `nguoi_duyet` = người hộp đưa (đọc nguồn; lớp khoá thứ hai: `chup.js`) | |
 | Q0 | danh sách ★ có `qt_cap_ma_app`; (sau soát) hằng `QT_CAP_MA_APP` = mã đó = `quyenThem` của loại | |
 | Q11 | quản lý được trao đủ trần → xin → 200 (không 409 `TU_LAM_DUOC`) | |
 Ca cũ đổi theo luật mới (bài sửa thường): C1b (quản lý không được chọn duyệt → 403 `NGUOI_DUYET_KHAC` thay `CAN_CHU_QUAN`); các ca quản lý cấp số cũ (A7, A8, A9, B5…) chạy
@@ -260,7 +262,9 @@ với quản lý đã được trao.
 BV-QT-CAP (cổng cấp mã theo vai cũ `role==='manager'` thay `duocLam` → Q1) · VS-QT-MA (sai mã quyền → Q2) · BV-QT-DS (danh sách không lọc quyền → Q4) · BV-QT-CHON
 (bỏ `vuot_cap_ma` khỏi LOAI_CHON → Q5) · BV-QT-DUYET (cổng duyệt không kiểm lại quyền → Q8) · BV-QT-HOP (hộp không lọc → Q8) · VS-QT-TU-LAM (quản lý được trao làm thẳng
 → Q11) · BV-QT-DS-CHU (bỏ chủ quán khỏi danh sách → Q4). Tên và ca đích đúng như `dot_bien.py` chạy (sửa sau soát 25.12; bản kế hoạch đầu ghi BV-QT-CHON-CHU, BV-QT-HOP → Q10).
-Thêm khi làm / sau soát: BV-QT-CHUONG, VS-QT-DOC-CU (→ Q8) · BV-SO-MOI-LONG-FORM (→ Q12) · VS-QT-LOAI-MA (→ Q0) · BV-XIN-KHONG-CHON (→ Q13) · VS-QT-LAM-THANG (→ Q11b).
+Thêm khi làm / sau soát: BV-QT-CHUONG, VS-QT-DOC-CU (→ Q8) · BV-SO-MOI-LONG-FORM (→ Q12) · VS-QT-LOAI-MA (→ Q0) · BV-XIN-KHONG-CHON (→ Q13) · VS-QT-LAM-THANG (→ Q11b)
+· (vòng 2) VS-QT-LAM-CUA (→ Q11c) · BV-NUT-BO-HOP (→ Q13) · (vòng 3) VS-QT-BAT-KY-CAP (→ Q1) · VS-QT-BAT-KY-DUYET (→ Q10b) — người "chưa được trao" trong bài giữ MỌI quyền
+thêm khác, để cổng nhận "quyền bất kỳ" bị bắt.
 
 ### 14.5 Ảnh chụp lại (390 + 1024)
 ★ Quyền thêm có dòng "Cấp mã App" (Nhân viên › Sửa quản lý) · hộp "Xin cấp thêm" có ô chọn người · Cần duyệt của người được chọn · dòng chặn lời mới · (giữ ảnh cũ
