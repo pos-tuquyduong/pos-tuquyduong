@@ -47,6 +47,11 @@
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
 
+- cong_cu/thu_DIEMHESO2.js  (chat ghép main 25.12 — CHỈ số phiên bản hợp đồng 68, LUAT §6.7)
+- cong_cu/thu_DIEMHESO3.js  (chat ghép main 25.12 — CHỈ số phiên bản hợp đồng 68, LUAT §6.7)
+- cong_cu/thu_GIOVANG1.js  (chat ghép main 25.12 — CHỈ số phiên bản hợp đồng 68, LUAT §6.7)
+- cong_cu/thu_LOINHO1.js  (chat ghép main 25.12 — CHỈ số phiên bản hợp đồng 68, LUAT §6.7)
+- cong_cu/thu_TANGTAY1.js  (chat ghép main 25.12 — CHỈ số phiên bản hợp đồng 68, LUAT §6.7)
 ## Việc song song
 - OTP-QUAY-2 (cấp mã), TIEN-THUA-2, CT-1b, MANKHACH-3 sửa màn Bán hàng / `/api/kh`. Ghi Phát hiện, chat xếp thứ tự gộp.
 
