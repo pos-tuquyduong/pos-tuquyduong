@@ -239,3 +239,38 @@ bản mới trên gốc → đỏ (LUAT 6.8–6.9).
    Kho › Phiếu mở phiếu thấy "Chờ <tên> duyệt", không có nút Duyệt. Quản lý được chọn: chuông kêu, duyệt được.
 2. Nhân viên → Lịch sử đơn → đơn giao khách chưa tài khoản → Huỷ → chọn lý do + cách đã hoàn → ô "Gửi ai duyệt" → Gửi duyệt → người được chọn thấy trong Cần duyệt.
 3. Chủ quán: thấy và duyệt được cả hai việc dù gửi cho quản lý.
+
+## 11. Lượt 3 — chủ quán chốt 26.12 (F2A PIN duyệt phiếu kho · F2B thẻ "… nhờ … duyệt")
+Đọc code lượt này: cửa duyệt phiếu kho máy chủ DUY NHẤT `server/kho/duong.js` `POST /phieu/:id/duyet` → `kho/duLieu.js` `duyetPhieu` (grep
+`duyetPhieu\|SET trang_thai = 'da_duyet'` trong `server/`: chỉ chỗ này đổi phiếu chờ → đã duyệt; tạo phiếu tự duyệt ghi thẳng `da_duyet` lúc INSERT, không qua cửa duyệt).
+Hai nút gọi cửa đó: `pages/Viec/HopDuyet.jsx` (thẻ Cần duyệt) và `pages/Kho/XemPhieu.jsx` (trong phiếu). Hàm PIN có sẵn: `utils/xacNhanDuyet.js`
+`xacNhanNguoiDuyet` (chủ quán `pin` → PIN chủ quán; quản lý `pin_duyet` → PIN duyệt, bộ đếm `giuLuot` 5 lần / 15 phút); hộp `components/HoiPin.jsx`
+(`matKhau` = PIN duyệt, CAN_DAT_PIN_DUYET → tự chuyển sang "Đặt PIN duyệt" ngay trong ô — đúng "chỉ rõ chỗ đặt"; chủ quán chưa có PIN → lời "đặt ở Cài đặt → Hạng thành viên").
+
+**F2A máy chủ** — A: kiểm PIN trong `duyetPhieu` (trong giao dịch) — sai: bộ đếm phải ghi NGOÀI giao dịch (`xacNhanDuyet.js` dặn), rollback mất lượt đếm.
+B (chọn): middleware `pinDuyet` trên route, khuôn `/viec/yeu-cau/:id/duyet`: `kiemTruocDuyet` (đọc, ngoài giao dịch — sai quyền / đã xử lý / người tạo / gửi người
+khác / ĐH vượt hạn mức báo TRƯỚC, không tốn lượt gõ) → `xacNhanNguoiDuyet` → giao dịch cũ (duyetPhieu kiểm lại). `kiemTruocDuyet` dùng LẠI `viSaoKhongDoi`,
+`guiNguoiKhac` và phép ĐH tách thành `chanDhVuot` (duyetPhieu gọi cùng hàm) — không viết vị từ thứ hai. ~20 dòng / 2 file. Từ chối, tạo phiếu: không đổi.
+**F2A màn** — A: chép hộp PIN vào hai màn. B (chọn): một thành phần `pages/Kho/HoiPinDuyet.jsx` bọc `HoiPin` (tiêu đề "Duyệt phiếu PS-… — gõ PIN …",
+gửi `{ pin }` / `{ pin_duyet }`), hai nút mở nó. ~25 dòng / 3 file.
+**F2B** — A: màn tự tra tên (không có danh sách người cho mọi vai). B (chọn): `/viec/hop` trả kèm `ten_gui`, `ten_chon` (tên hiển thị, rỗng → tên đăng nhập) cho
+phiếu kho + yêu cầu huỷ đơn có người được chọn; màn: hàm thuần `dongNho(x, nguoi)` → "Lan nhờ bạn duyệt" / "Lan nhờ Quản lý Hà duyệt" / null (dữ liệu cũ không
+chọn ai → dòng cũ "lan tạo / xin lúc …" giữ nguyên). ~15 dòng / 3 file.
+
+**Ca thử** (bài MỚI `cong_cu/thu_QUYENTHEM2_pin.js` — `thu_QUYENTHEM2.js` đã ~490 dòng; tách theo việc):
+- F1 ha (được chọn) duyệt không PIN → 400, phiếu chờ, tồn không đổi · F2 sai PIN → 400 PIN_DUYET_SAI, như trên · F3 đúng PIN → 200, đã duyệt, tồn trừ.
+- F4 chủ quán không PIN / sai PIN → từ chối, phiếu chờ · F5 chủ quán đúng PIN chủ quán → 200 · F5b chủ quán gửi `pin_duyet` thay `pin` → từ chối.
+- F6 quản lý chưa đặt PIN duyệt → 403 CAN_DAT_PIN_DUYET (lời chỉ cách đặt), phiếu chờ · F7 sai 5 lần → lần 6 (kể cả đúng) 429 QUA_NHIEU_LAN.
+- F8 kiểm TRƯỚC PIN: minh (không được chọn) + PIN sai nhiều lần → luôn 403 NGUOI_DUYET_KHAC, rồi minh duyệt phiếu gửi minh bằng PIN đúng → 200 (không tốn lượt).
+- F9 phiếu đã duyệt / người tạo tự bấm / ĐH vượt hạn mức (quản lý) — không PIN → 409 / 403 TU_DUYET / 403 CAN_CHU_QUAN (trước PIN).
+- F10 hai người cùng bấm (ha + chủ quán, PIN đúng) → đúng MỘT lần ghi đã duyệt, tồn trừ một lần.
+- K5: phiếu tự duyệt lúc tạo (quản lý PS / PX) không bị hỏi PIN · từ chối không PIN → 200 · phiếu cũ (`nguoi_duyet_chon` NULL) duyệt được có PIN, không PIN → 400.
+- B1 `/viec/hop` (ha): phiếu + yêu cầu huỷ gửi ha có `ten_gui` "Lan", `ten_chon` "Quản lý Hà" · B2 người gửi không tên hiển thị (NULL / rỗng) → tên đăng nhập ·
+  B3 phiếu cũ không chọn → không có `ten_gui`.
+- UI1 `dongNho`: gửi mình → "Lan nhờ bạn duyệt" · chủ quán xem gửi Hà → "Lan nhờ Quản lý Hà duyệt" · không chọn → null.
+- UI2 `HoiPinDuyet` (dựng thật): quản lý → HoiPin `matKhau`, gửi `/kho/phieu/7/duyet` `{ pin_duyet }`; chủ quán → `{ pin }`; lỗi khác PIN → loiKhac.
+- UI3 HopDuyet + XemPhieu: nút Duyệt mở HoiPinDuyet (không gọi `/duyet` trần) · HopDuyet vẽ `dongNho`.
+- Bài cũ gọi cửa duyệt phiếu kho phải gửi PIN (KHO2a, KHO2b, KHO2c, KHOGON1, KHOGON2, LAMLAI1, VIECDUYET1, QUYENTHEM2): hành vi đổi theo chủ quán duyệt → bài
+  sửa thường (LUAT §6.8); bài nào bản mới vẫn xanh trên gốc thì thêm MỘT ca đỏ "duyệt không PIN → bị từ chối" (§6.9).
+**Đột biến**: BV-PIN-ROUTE (gỡ middleware) · VS-PIN-BO-QUA (bỏ qua kết quả PIN) · VS-PIN-SAU-GHI (PIN kiểm sau giao dịch) · BV-PIN-TRUOC (bỏ kiemTruocDuyet → F8) ·
+VS-PIN-CHU-TRUONG (chủ quán đọc `pin_duyet`) · BV-UI-HOP-PIN, BV-UI-XEM-PIN (nút gọi thẳng) · VS-UI-PIN-TRUONG (gửi sai trường) · BV-TEN-GUI, VS-TEN-RONG, VS-NHO-BAN.
