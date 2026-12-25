@@ -54,6 +54,8 @@ async function dungDong(q, { kenh, items, nguoi }) {
   const dong = [];
   const sua = (d, giaSua) => (giaSua === undefined ? d : { ...d, unit_price: giaSua, total_price: giaSua * d.quantity, sua_gia_boi: nguoi });
   for (const item of items) {
+    // COMBO-1a (Q14, chủ quán 26.12): combo bán trên sàn ở việc COMBO-1d — tới đó đơn sàn gửi combo bị từ chối rõ, không bán lẻ ngầm từng món.
+    if (item?.combo_id != null) return { loi: { status: 400, body: { error: 'Combo chưa bán được trên sàn — nhập từng món', code: 'COMBO_KHONG_HOP_LE' } } };
     const product = item.sx_product_type && item.sx_product_id !== undefined
       ? await q.queryOne('SELECT * FROM pos_products WHERE sx_product_type = ? AND sx_product_id = ? AND is_active = 1', [item.sx_product_type, item.sx_product_id])
       : await q.queryOne('SELECT * FROM pos_products WHERE id = ? AND is_active = 1', [item.product_id]);
