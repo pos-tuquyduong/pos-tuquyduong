@@ -124,6 +124,9 @@ DOT_BIEN = [
   ('BV-QT-CHUONG', [(VD, "if (await duocDuyetLoai(csdl, vaiTro, cd, ma) && await nguoiCoMaThem(csdl, nguoi, ma)) duoc.push(ma);",
                      "if (await duocDuyetLoai(csdl, vaiTro, cd, ma)) duoc.push(ma);", 1)], r'✗ Q8 ', B),
   ('VS-QT-TU-LAM', [(VD, "  if (tinh.LOAI[loai]?.quyenThem) return tinh.cachLam(vaiTro, cd, false);", "", 1)], r'✗ Q11 ', B),
+  # hộp có <form> riêng của MaDangNhapApp lồng trong <form> ô số mới → bấm Gửi / Xác nhận làm trình duyệt gửi form ngoài (chup.js 25.12)
+  ('BV-SO-MOI-LONG-FORM', [('client/src/components/MaAppSoMoi.jsx', '      </form>\n      {sdt && <MaDangNhapApp key={sdt} sdt={sdt} tuLay />}',
+                            '      {sdt && <MaDangNhapApp key={sdt} sdt={sdt} tuLay />}\n      </form>', 1)], r'✗ Q12 ', B),
   ('VS-QT-DOC-CU', [(VD, "  || coMaThem(await csdl.queryOne('SELECT role, quyen_them FROM pos_users WHERE username = ? AND is_active = 1', [nguoi]), loai);",
                      "  || coMaThem({ role: 'manager', quyen_them: 'qt_cap_ma_app' }, loai);", 1)], r'✗ Q8 ', B),
 ]
