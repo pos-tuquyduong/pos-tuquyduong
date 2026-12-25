@@ -379,6 +379,56 @@ async function main() {
         && !/ZYXWVUTSRQ|abcdefghij|5678|tok_moi_xyz|tok_cu_abc|QQQQQQ/.test(s), che.concat(ra.filter((d) => d.doi?.chu === 'cu98')));
   }
 
+  // ═══ S16 — nguồn khoá / đình chỉ / mở / xoá tài khoản khách của KHOA-KH-1 (pos_khoa_khach — đọc sổ có sẵn, đi cửa THẬT /api/pos/khoa-khach) ═══
+  muc('S16 — khoá / đình chỉ / mở / xoá tài khoản khách (KHOA-KH-1): dòng hiện đúng; chủ quán xoá KHÔNG hiện thêm dòng "Khách tự xoá"; bảng thiếu khi nâng cấp hỏng → màn vẫn mở');
+  {
+    const PIN_CHU = '2468';
+    await thu(() => db.run(`INSERT INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'chu', ?)
+      ON CONFLICT(id) DO UPDATE SET pin_bam = excluded.pin_bam, sai = 0, khoa_den = NULL`, [bcrypt.hashSync(PIN_CHU, 4), NOW]));
+    const SDT_KK = '0907777001', SDT_KX = '0907777002', SDT_KA = '0907777003';
+    const idKK = await khach(SDT_KK, 'Khách Khoá'), idKX = await khach(SDT_KX, 'Khách Xoá'), idKA = await khach(SDT_KA, 'Khách Tự Xoá');
+    const vC = await ve(id.chu);
+    const cua = (idk, viec, than) => goi('POST', `/api/pos/khoa-khach/${idk}/${viec}`, vC, { pin: PIN_CHU, ...than });
+    const hanNgay = '2099-03-04';
+    const b1 = await cua(idKK, 'khoa', { ly_do: 'nợ xấu' });
+    const b2 = await cua(idKK, 'khoa', { ly_do: 'đổi hạn', den_ngay: hanNgay });
+    const b3 = await cua(idKK, 'mo', {});
+    const b4 = await cua(idKX, 'xoa', { ly_do: 'khách nhờ xoá', xac_nhan: 'XOA' });
+    const b5 = await thu(async () => { const xoaTK = R('utils/xoaTaiKhoan.js'); return xoaTK.xoaTaiKhoan(await mot('SELECT * FROM pos_customers WHERE id = ?', [idKA])); });   // App: khách tự xoá (lời gọi kiểu cũ)
+    const r16 = await xem({ nhom: 'tai_khoan_kh' });
+    const D16 = r16.j.data || [], J16 = JSON.stringify(D16);
+    const kk = D16.filter((d) => d.nguon === 'khoa_kh');
+    const tim1 = (v) => kk.find((d) => d.viec === v);
+    ca('S16 thao tác thật qua cửa KHOA-KH-1 chạy được (khoá, đình chỉ, mở, chủ quán xoá: 200; App tự xoá: không lỗi)',
+      [b1, b2, b3, b4].every((r) => r.status === 200) && b5 && !b5.loi, [[b1, b2, b3, b4].map(tt), b5]);
+    const kh1 = tim1('Khoá tài khoản khách'), dc = tim1('Đình chỉ tài khoản khách'), mo1 = tim1('Mở khoá tài khoản khách'), xo = tim1('Chủ quán xoá tài khoản khách');
+    ca('S16a đúng 4 dòng khoa_kh, người chu, nhóm tai_khoan_kh: Khoá (khách bấm mở · lý do) · Đình chỉ (tự mở 00:00 ngày sau hạn · lý do) · Mở khoá · Chủ quán xoá (Khách #id, không SĐT)',
+      r16.status === 200 && kk.length === 4 && kk.every((d) => d.ai === 'chu' && d.nhom === 'tai_khoan_kh')
+        && kh1?.doi?.kieu === 'khach' && kh1.doi.sdt === SDT_KK && /Khách Khoá/.test(kh1.doi.chu) && kh1.chi_tiet === 'tới khi mở · nợ xấu'
+        && dc?.doi?.sdt === SDT_KK && dc.chi_tiet === 'tự mở 00:00 ngày 05/03/2099 · đổi hạn'
+        && mo1?.doi?.sdt === SDT_KK && mo1.chi_tiet === 'chủ quán mở khoá'
+        && xo?.doi?.kieu !== 'khach' && xo?.doi?.chu === `Khách #${idKX}` && xo.chi_tiet === 'khách nhờ xoá' && !J16.includes(SDT_KX), kk);
+    const xt = D16.filter((d) => d.nguon === 'xoa_tk');
+    ca('S16b chủ quán xoá → KHÔNG thêm dòng "Khách tự xoá tài khoản App" cho khách đó; khách tự xoá trên App vẫn hiện như cũ (người "Khách (App)")',
+      !xt.some((d) => d.doi?.chu === `Khách #${idKX}`) && xt.filter((d) => d.doi?.chu === `Khách #${idKA}`).length === 1
+        && xt.find((d) => d.doi?.chu === `Khách #${idKA}`)?.ai_ten === 'Khách (App)', xt.map((d) => [d.doi?.chu, d.ai_ten]));
+    const r16c = await xem({ tim: SDT_KK }), r16d = await xem({ ai: 'chu', nhom: 'tai_khoan_kh' });
+    ca('S16c lọc theo SĐT khách (ô tìm) và theo người (chu) ra đúng 3 dòng khoá / đình chỉ / mở của khách đó',
+      (r16c.j.data || []).filter((d) => d.nguon === 'khoa_kh').length === 3 && (r16d.j.data || []).filter((d) => d.nguon === 'khoa_kh').length === 4,
+      [(r16c.j.data || []).map((d) => d.nguon), (r16d.j.data || []).length]);
+    const hongGoc16 = db.layNangCapHong;
+    const doiTen16 = !(await thu(() => db.run('ALTER TABLE pos_khoa_khach RENAME TO _kk_tam_n')))?.loi;
+    try {
+      db.layNangCapHong = () => '104_thu: hỏng giả';
+      const g1 = await xem({ nhom: 'tai_khoan_kh' }), g2 = await xem({});
+      ca('S16d bước nâng cấp hỏng + bảng pos_khoa_khach chưa có → màn vẫn 200 (bỏ nguồn thiếu bảng, kể cả nguồn dùng bảng đó trong điều kiện), các sổ khác vẫn hiện',
+        doiTen16 && g1.status === 200 && g2.status === 200 && (g2.j.data || []).length > 0 && !(g2.j.data || []).some((d) => d.nguon === 'khoa_kh'), [doiTen16, tt(g1), tt(g2)]);
+    } finally {
+      db.layNangCapHong = hongGoc16;
+      if (doiTen16) await db.run('ALTER TABLE _kk_tam_n RENAME TO pos_khoa_khach');
+    }
+  }
+
   // ═══ D — 9 cửa sửa khách + đăng nhập: ghi bảng mới trong giao dịch; lỗi không ghi; không đổi gì không ghi ═══
   muc('D — sửa thông tin khách ở quầy (9 cửa) + đăng nhập → một dòng; lỗi / không đổi → không dòng');
   const SDT_K = '0902222001', SDT_CON = '0902222099', SDT_DK = '0902222005';
@@ -485,13 +535,13 @@ async function main() {
   muc('K — K5: nhật ký Cài đặt cũ, sổ nguồn, sao lưu, ẩn danh');
   {
     const bangNguon = ['pos_nhat_ky_cai_dat', 'pos_quyen_them_nk', 'pos_kh_ma_dang_nhap', 'pos_xoa_tai_khoan', 'pos_sync_logs', 'pos_hoan_tien', 'pos_refund_requests',
-      'pos_orders', 'pos_balance_transactions', 'pos_yeu_cau', 'pos_nhat_ky_pin', 'pos_ngay_sinh_sua', 'pos_nhat_ky_hoat_dong', 'pos_users'];
+      'pos_orders', 'pos_balance_transactions', 'pos_yeu_cau', 'pos_nhat_ky_pin', 'pos_ngay_sinh_sua', 'pos_nhat_ky_hoat_dong', 'pos_khoa_khach', 'pos_users'];
     const bam = async () => { const h = crypto.createHash('sha1'); for (const b of bangNguon) h.update(b + JSON.stringify(await thu(() => db.query(`SELECT * FROM ${b} ORDER BY rowid`)))); return h.digest('hex'); };
     const cu = async (ai) => { const r = await goi('GET', '/api/pos/nhat-ky-cai-dat', await ve(ai)); return [r.status, (r.j.data || []).length, (r.j.data || []).map((d) => d.khoi_phuc_duoc).join('')]; };
     const h1 = await bam(), c1 = await cu(id.chu), q1 = await cu(id.ql);
     const r = await xem({ tu: '2026-01-01', den: HOM_NAY });
     const h2 = await bam(), c2 = await cu(id.chu), q2 = await cu(id.ql);
-    ca('K1 mở màn mới không đổi một dòng nào của 13 sổ nguồn + bảng mới (băm trước = sau)', r.status === 200 && h1 === h2, [tt(r)]);
+    ca('K1 mở màn mới không đổi một dòng nào của 14 sổ nguồn + bảng mới (băm trước = sau)', r.status === 200 && h1 === h2, [tt(r)]);
     ca('K2 màn Nhật ký Cài đặt cũ: chủ quán + quản lý có ô cùng số dòng, cùng cờ khôi phục trước / sau', c1[0] === 200 && q1[0] === 200 && JSON.stringify(c1) === JSON.stringify(c2)
       && JSON.stringify(q1) === JSON.stringify(q2) && c1[1] > 0, [c1, c2, q1, q2]);
     const gv = await mot("SELECT id FROM pos_nhat_ky_cai_dat WHERE khoa = 'flash_percent' ORDER BY id DESC LIMIT 1");
@@ -549,9 +599,9 @@ async function main() {
       && ba.slice(-5).every((d) => d.viec === 'Xoá PIN khách'), ba.length);
     const cauMan = dem.cau.filter((c) => !/^SELECT \* FROM pos_users WHERE id = \?$/.test(c.sql.trim()));   // bỏ câu của middleware xác thực (không thuộc màn)
     const nguonDoc = cauMan.filter((c) => /AS _luc, /.test(c.sql));
-    ca('T3 mỗi lần mở trang: MỌI câu đọc của màn có LIMIT, câu đọc sổ nguồn ≤ 51 dòng, đủ 13 sổ (13 câu)', cauMan.length > 13 && cauMan.every((c) => /\bLIMIT \d+\b/.test(c.sql))
-      && nguonDoc.length === 13 && nguonDoc.every((c) => c.n <= 51 && /LIMIT 51\b/.test(c.sql)), dem.cau.map((c) => `${c.n}:${c.sql.slice(0, 50)}`));
-    console.log(`    (đo: một trang 13 sổ = ${ms} ms trên kho tạm)`);
+    ca('T3 mỗi lần mở trang: MỌI câu đọc của màn có LIMIT, câu đọc sổ nguồn ≤ 51 dòng, đủ 14 sổ (14 câu — thêm pos_khoa_khach của KHOA-KH-1)', cauMan.length > 14 && cauMan.every((c) => /\bLIMIT \d+\b/.test(c.sql))
+      && nguonDoc.length === 14 && nguonDoc.every((c) => c.n <= 51 && /LIMIT 51\b/.test(c.sql)), dem.cau.map((c) => `${c.n}:${c.sql.slice(0, 50)}`));
+    console.log(`    (đo: một trang 14 sổ = ${ms} ms trên kho tạm)`);
     const hn = await xem({});
     ca('T4 không gửi ngày = HÔM NAY giờ máy chủ: không dòng nào của ngày khác, ngay.tu = ngay.den = hôm nay', hn.status === 200 && hn.j.ngay?.tu === HOM_NAY && hn.j.ngay?.den === HOM_NAY
       && (hn.j.data || []).length > 0 && hn.j.data.every((d) => d.luc.startsWith(HOM_NAY)), [hn.j.ngay, (hn.j.data || []).filter((d) => !d.luc.startsWith(HOM_NAY)).length]);
