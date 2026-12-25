@@ -2,6 +2,7 @@
  * P26c — tiền khách ĐÃ TRẢ (chủ quán chốt Q2, Q4, H2 = 1B, H4 = 3A — 12.10.2026).
  * MỘT nơi tính cho đền bù (damages.js), huỷ / xoá đơn (orders.js), duyệt hoàn (refunds.js). Mọi hàm đọc qua `tx` của nơi gọi.
  */
+const { tienDong } = require('./giaHang');
 
 /**
  * Mỗi dòng của đơn kèm `da_tra`: giá sau flash / hạng × số lượng, chia theo tỉ lệ tiền hàng khách trả (total − phí ship) —
@@ -16,7 +17,7 @@
 async function tienDaTraTheoDong(tx, order, chanTren = false) {
   const dong = await tx.query(`SELECT id, product_id, product_code, co_ma, quantity, unit_price, flash_unit_price, tier_unit_price, dong_cha_id
     FROM pos_order_items WHERE order_id = ? ORDER BY id`, [order.id]);   // TOPPING-1: id + dong_cha_id gom topping vào ly · CO-LY-1: co_ma để damages.js đền theo (mã, cỡ)
-  const gia = dong.map((d) => Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity));
+  const gia = dong.map(tienDong);   // SUA-TIEN-1: MỘT hàm tiền dòng (giaHang.js) — cùng số với điểm (diemThat.js)
   const du = dong.map((d) => Number(order.giam_mon_thuong) === 1 && Number(d.product_id) < 0);   // dòng không nhận giảm → đã trả đủ giá
   const tong = gia.reduce((a, b) => a + b, 0);
   const tongDu = gia.reduce((a, b, i) => a + (du[i] ? b : 0), 0);

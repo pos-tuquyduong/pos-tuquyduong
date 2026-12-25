@@ -5,11 +5,10 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { qrSvg } from '../../utils/veQr';
-import { dungDanhSach } from './chiaTrang';
+import { dungDanhSach, chuCaiDau } from './chiaTrang';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const duongVideo = (ma) => `https://www.youtube-nocookie.com/embed/${ma}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${ma}&rel=0&modestbranding=1`;
-const chuCaiDau = (ten) => Array.from(String(ten).trim())[0]?.toLocaleUpperCase('vi') || '';
 
 /** Một ô món. Ảnh lỗi / mạng chậm không vỡ trang: onError → chữ cái đầu (ảnh tải lười). */
 function OMon({ m }) {

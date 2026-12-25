@@ -85,7 +85,7 @@ export default function ManChay({ khoa, onMatQuyen }) {
       {soLoi >= SO_LAN_LOI_BAO && <div className="mk-vang">Mất kết nối — đang thử lại</div>}
       {tt?.che_do === 'thu' && bao && <div className="mk-vang">{bao}</div>}
       {tt?.che_do === 'thu' && <ManThu thu={tt.thu} nhanLuc={tt.nhanLuc} onGuiPin={guiPin} />}
-      {tt?.che_do === 'chon_voucher' && <ManChonVoucher cv={tt.chon_voucher} onCham={cham} dang={dang} bao={bao} />}
+      {tt?.che_do === 'chon_voucher' && <ManChonVoucher cv={tt.chon_voucher} nd={nd} onCham={cham} dang={dang} bao={bao} />}
       {tt?.che_do === 'cam_on' && <ManCamOn c={tt.cam_on} />}
       {(!tt || tt.che_do === 'ranh') && <TrangRanh nd={nd} />}
     </>

@@ -1,0 +1,55 @@
+# BAN-SAO-1 · MẪU nút "Tổng duyệt" trên GitHub. Máy KHÔNG đặt được tệp vào .github/ — chủ quán dán NGUYÊN tệp này vào
+# .github/workflows/tong_duyet.yml một lần (cách làm trên điện thoại: cong_cu/ban_sao/HUONG_DAN.md, mục 3).
+# Chỉ chạy khi bấm "Run workflow" (không tự chạy theo push / PR / giờ). Quyền chỉ đọc mã; không dùng khoá / bí mật nào.
+# Bản sao chạy trên máy tạm của GitHub: kho tạm, ngân hàng / Ahamove / máy in giả, chỉ nghe 127.0.0.1 — không nối máy thật.
+# Kết quả: thư mục "tong_duyet" (trang tong_duyet.html + ket_qua.json) ở mục Artifacts cuối trang lần chạy, giữ 14 ngày. Trang ĐỎ vẫn được tải lên.
+name: Tổng duyệt
+on:
+  workflow_dispatch:
+    inputs:
+      che_do:
+        description: 'nhanh (khoảng 15 phút) hoặc day_du (lâu hơn)'
+        type: choice
+        options: [nhanh, day_du]
+        default: nhanh
+      hat:
+        description: 'Hạt của một ngày bán giả (số nguyên; cùng hạt = cùng các đơn)'
+        default: '7'
+permissions:
+  contents: read
+jobs:
+  tong_duyet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Lấy mã
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, node24
+        with:
+          persist-credentials: false
+      - name: Node 22
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0, node24
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Cài thư viện + trình duyệt
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Chạy bản sao
+        continue-on-error: true
+        env:
+          CHE_DO: ${{ inputs.che_do }}
+          HAT: ${{ inputs.hat }}
+        run: |
+          case "$CHE_DO" in nhanh|day_du) ;; *) echo "che_do lạ: $CHE_DO"; exit 3 ;; esac
+          case "$HAT" in ''|*[!0-9]*) echo "hat phải là số: $HAT"; exit 3 ;; esac
+          if [ "$CHE_DO" = day_du ]; then CO=--day-du; else CO=--nhanh; fi
+          node cong_cu/ban_sao/chay.js "$CO" --hat "$HAT" --ra tong_duyet
+      - name: Tải trang Tổng duyệt lên Artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tong_duyet
+          path: tong_duyet
+          retention-days: 14
+          if-no-files-found: warn
