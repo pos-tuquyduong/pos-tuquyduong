@@ -283,30 +283,27 @@ const ghiKhoTheoLoai = (tx, loai, id, luc) => ({
   PS: () => require('./phatSinh').ghiKhoPhatSinh(tx, id, luc),
 }[loai] || (() => ({})))();
 
-/** Duyệt / từ chối: CÙNG điều kiện khoá trong câu ghi (chờ duyệt + người duyệt khác người tạo) — hai người bấm cùng lúc chỉ một lần ghi. */
-/** Đơn đặt hàng CHỜ duyệt vượt hạn mức mà người bấm không phải chủ quán → 403 CAN_CHU_QUAN | null. MỘT phép cho duyetPhieu và kiemTruocDuyet. */
-const chanDhVuot = async (db, p, id, vaiTro) => (p?.loai === 'DH' && p.trang_thai === 'cho_duyet' && vaiTro !== 'owner' && await dhCanChuQuan(db, id)
-  ? { loi: [403, { error: 'Đơn vượt hạn mức đặt hàng — chỉ chủ quán duyệt', code: 'CAN_CHU_QUAN' }] } : null);
-
-/** QUYEN-THEM-2 F2A (chủ quán 26.12) — kiểm TRƯỚC PIN, đọc ngoài giao dịch (sai quyền / đã xử lý không tốn lượt gõ PIN): CÙNG hàm, cùng thứ tự với
- *  duyetPhieu (vượt hạn mức · không có / không còn chờ / người tạo → viSaoKhongDoi · gửi người khác). duyetPhieu kiểm lại trong giao dịch; thiếu kho để
- *  duyetPhieu báo (đọc tồn lúc ghi). → { loi } | null. */
-async function kiemTruocDuyet(db, id, nguoi, vaiTro) {
-  const p = await db.queryOne('SELECT loai, trang_thai, nguoi_tao FROM kho_phieu WHERE id = ?', [id]);
-  const dh = await chanDhVuot(db, p, id, vaiTro);
-  if (dh) return dh;
-  if (p?.trang_thai !== 'cho_duyet' || p.nguoi_tao === nguoi) return viSaoKhongDoi(db, id, nguoi, vaiTro);
-  return guiNguoiKhac(db, id, nguoi, vaiTro);
+/** QUYEN-THEM-2 F2A (chủ quán 26.12) — MỘT vị từ "vì sao không duyệt được" cho CẢ lớp trước PIN (kho/duong.js pinDuyet: đọc ngoài giao dịch — sai quyền /
+ *  đã xử lý không tốn lượt gõ PIN) LẪN duyetPhieu (đọc lại trong giao dịch): ĐH chờ vượt hạn mức mà người bấm không phải chủ quán → 403 CAN_CHU_QUAN ·
+ *  không có / không còn chờ / người tạo → viSaoKhongDoi · gửi người khác → 403 NGUOI_DUYET_KHAC. Thiếu kho để duyetPhieu báo (đọc tồn lúc ghi).
+ *  `tx` = csdl hoặc giao dịch. → { loi } | null. */
+async function kiemTruocDuyet(tx, id, nguoi, vaiTro) {
+  const p = await tx.queryOne('SELECT loai, trang_thai, nguoi_tao FROM kho_phieu WHERE id = ?', [id]);
+  if (p?.loai === 'DH' && p.trang_thai === 'cho_duyet' && vaiTro !== 'owner' && await dhCanChuQuan(tx, id)) {
+    return { loi: [403, { error: 'Đơn vượt hạn mức đặt hàng — chỉ chủ quán duyệt', code: 'CAN_CHU_QUAN' }] };
+  }
+  if (p?.trang_thai !== 'cho_duyet' || p.nguoi_tao === nguoi) return viSaoKhongDoi(tx, id, nguoi, vaiTro);
+  return guiNguoiKhac(tx, id, nguoi, vaiTro);
 }
 
+/** Duyệt / từ chối: CÙNG điều kiện khoá trong câu ghi (chờ duyệt + người duyệt khác người tạo) — hai người bấm cùng lúc chỉ một lần ghi. */
 async function duyetPhieu(tx, id, nguoi, luc, vaiTro) {
+  // QUYEN-THEM-2: CÙNG vị từ với lớp trước PIN (kiemTruocDuyet), đọc lại trong giao dịch — gửi người khác 403 đứng TRƯỚC phép thiếu kho (người không được gửi
+  // không thấy 409 thiếu). Cột người được chọn chỉ ghi lúc tạo phiếu (kho/duong.js ganNguoiDuyet) → câu ghi không lặp CHON. Từ chối không có bước đọc trước →
+  // CHON nằm trong câu ghi của tuChoiPhieu.
+  const l = await kiemTruocDuyet(tx, id, nguoi, vaiTro);
+  if (l) return l;
   const p = await tx.queryOne('SELECT loai, trang_thai, nguoi_tao FROM kho_phieu WHERE id = ?', [id]);
-  const dh = await chanDhVuot(tx, p, id, vaiTro);
-  if (dh) return dh;
-  // QUYEN-THEM-2: gửi người khác → 403, đặt TRƯỚC phép thiếu kho (người không được gửi không thấy 409 thiếu). Cùng giao dịch với câu ghi dưới, và cột chỉ ghi
-  // lúc tạo phiếu (kho/duong.js ganNguoiDuyet) → một cổng đủ, câu ghi không lặp CHON (lặp = cổng thứ hai không đột biến nào bắt được). Người tạo bấm: để câu
-  // khoá trả TU_DUYET như cũ. Từ chối không có bước đọc trước → CHON nằm trong câu ghi của tuChoiPhieu.
-  if (p && p.nguoi_tao !== nguoi) { const l = await guiNguoiKhac(tx, id, nguoi, vaiTro); if (l) return l; }
   if (p?.loai === 'PX' && p.trang_thai === 'cho_duyet' && p.nguoi_tao !== nguoi) {   // KHO-GON-2 Q1 (người tạo tự duyệt → 403 TU_DUYET như cũ, ở câu khoá): duyệt lúc kho đã không còn đủ → chặn (đọc TRƯỚC câu khoá: sau nó dòng phiếu đã vào tồn)
     const can = (await tx.query("SELECT nguyen_lieu_id, san_pham_id, so_luong FROM kho_phieu_dong WHERE phieu_id = ? AND loai = 'xuat'", [id]))
       .map((d) => ({ nguyen_lieu_id: d.nguyen_lieu_id == null ? null : Number(d.nguyen_lieu_id), san_pham_id: Number(d.san_pham_id), luong: -Number(d.so_luong) }));

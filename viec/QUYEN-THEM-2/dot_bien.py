@@ -41,16 +41,17 @@ DOT_BIEN = [
   ('VS-PK-DH-HOI', [(KD, "req.body?.hoi_nguoi_duyet && !chiChu &&", "req.body?.hoi_nguoi_duyet &&", 1)], r'✗ N3c ', B2),
   ('VS-PK-DH-CHU', [(KD, "  if (chiChu && nd.chon.role !== 'owner') return", "  if (false) return", 1)], r'✗ N3b ', B2),
   # ── phiếu kho: duyệt / từ chối / hộp (kho/duLieu.js) ──
-  ('BV-PK-DUYET-CHON', [(KL, "  if (p && p.nguoi_tao !== nguoi) { const l = await guiNguoiKhac(tx, id, nguoi, vaiTro); if (l) return l; }\n", "", 1)], r'✗ T1 ', BP),   # lượt 3: cửa có lớp trước PIN → đo ở [T]
-  ('VS-PK-DUYET-SAU-KHO', [(KL, "  if (p && p.nguoi_tao !== nguoi) { const l = await guiNguoiKhac(tx, id, nguoi, vaiTro); if (l) return l; }\n", "", 1),
-    (KL, "  if (!kq.changes) return viSaoKhongDoi(tx, id, nguoi, vaiTro);\n  return (await ghiKhoTheoLoai",
-     "  if (!kq.changes) return viSaoKhongDoi(tx, id, nguoi, vaiTro);\n  { const l = await guiNguoiKhac(tx, id, nguoi, vaiTro); if (l) return l; }\n  return (await ghiKhoTheoLoai", 1)],
-   r'✗ T3 ', BP),   # kiểm SAU phép thiếu kho / sau câu ghi: minh thấy 409 thiếu kho (lượt 3: đo ở [T])
+  ('BV-PK-DUYET-CHON', [(KL, "  const l = await kiemTruocDuyet(tx, id, nguoi, vaiTro);\n  if (l) return l;\n", "", 1)], r'✗ T1 |✗ T4 ', BP),   # vòng sửa 1: duyetPhieu gọi lại CÙNG kiemTruocDuyet — gỡ lớp trong giao dịch, đo ở [T]
+  ('VS-PK-DUYET-SAU-KHO', [(KL, "  const l = await kiemTruocDuyet(tx, id, nguoi, vaiTro);\n  if (l) return l;\n", "", 1),
+    (KL, "    if (thieu) return thieu;\n  }\n  const kq = await tx.run(`UPDATE kho_phieu SET trang_thai = 'da_duyet'",
+     "    if (thieu) return thieu;\n  }\n  { const l = await kiemTruocDuyet(tx, id, nguoi, vaiTro); if (l) return l; }\n  const kq = await tx.run(`UPDATE kho_phieu SET trang_thai = 'da_duyet'", 1)],
+   r'✗ T3 ', BP),   # kiểm SAU phép thiếu kho: minh thấy 409 thiếu kho
   ('VS-PK-CHU-BI-CHAN', [(KL, "AND trang_thai = 'cho_duyet'`, [nguoi, vaiTro, id]);", "AND trang_thai = 'cho_duyet'`, [nguoi, 'manager', id]);", 1)], r'✗ \[K5\] N4g ', B2),
   ('VS-PK-VAI-NULL', [(KL, "AND trang_thai = 'cho_duyet'`, [nguoi, vaiTro, id]);", "AND trang_thai = 'cho_duyet'`, [nguoi, null, id]);", 1)], r'✗ \[K5\] N4g ', B2),   # soát vòng 2: thiếu vai → cổng phải CHẶN (không mở), chủ quán cũng bị chặn
   ('VS-PK-NULL-MO', [(KL, "AND trang_thai = 'cho_duyet'`, [nguoi, vaiTro, id]);\n  return p && Number(p.duoc) !== 1 ?", "AND trang_thai = 'cho_duyet'`, [nguoi, null, id]);\n  return p && p.duoc == 0 ?", 1)], r'✗ N2-PSb |✗ N4b ', B2),   # dạng mở khi NULL (như NOT CHON) phải bị bắt
   ('VS-PK-DA-XONG', [(KL, "FROM kho_phieu WHERE id = ? AND trang_thai = 'cho_duyet'`, [nguoi, vaiTro, id]);", "FROM kho_phieu WHERE id = ?`, [nguoi, vaiTro, id]);", 1)], r'✗ \[K5\] N4i ', B2),
-  ('VS-PK-TU-DUYET', [(KL, "  if (p && p.nguoi_tao !== nguoi) { const l = await guiNguoiKhac(", "  if (p) { const l = await guiNguoiKhac(", 1)], r'✗ T2 ', BP),   # soát vòng 1 (lượt 3: đo ở [T])
+  ('VS-PK-TU-DUYET', [(KL, "if (p?.trang_thai !== 'cho_duyet' || p.nguoi_tao === nguoi) return viSaoKhongDoi(tx", "if (p?.trang_thai !== 'cho_duyet') return viSaoKhongDoi(tx", 1)],
+   r'✗ F9b |✗ T2 ', BP),   # người tạo rơi xuống guiNguoiKhac → NGUOI_DUYET_KHAC thay TU_DUYET
   ('BV-PK-TUCHOI-CHON', [(KL, "AND trang_thai = 'cho_duyet' AND nguoi_tao <> ? AND ${CHON}`, [lyDo, nguoi, luc, id, nguoi, nguoi, vaiTro]);",
     "AND trang_thai = 'cho_duyet' AND nguoi_tao <> ?`, [lyDo, nguoi, luc, id, nguoi]);", 1)], r'✗ N4b ', B2),
   ('VS-PK-VISAO-409', [(KL, "  return (await guiNguoiKhac(tx, id, nguoi, vaiTro)) || { loi: [409,", "  return { loi: [409,", 1)], r'✗ N4b ', B2),
@@ -82,12 +83,11 @@ DOT_BIEN = [
   ('VS-PIN-CHU-MIEN', [(KD, "    const sai = await xacNhanNguoiDuyet(req.user, req.body);", "    const sai = req.user.role === 'owner' ? null : await xacNhanNguoiDuyet(req.user, req.body);", 1)], r'✗ F4 ', BP),   # vế chủ quán
   ('VS-PIN-QL-MIEN', [(KD, "    const sai = await xacNhanNguoiDuyet(req.user, req.body);", "    const sai = req.user.role === 'manager' ? null : await xacNhanNguoiDuyet(req.user, req.body);", 1)], r'✗ F1 ', BP),   # vế quản lý
   ('BV-PIN-TRUOC', [(KD, "    if (truoc) return res.status(truoc.loi[0]).json(truoc.loi[1]);\n", "", 1)], r'✗ F8 |✗ F9a ', BP),   # không kiểm trước → tốn lượt PIN
-  ('VS-TRUOC-GUI-KHAC', [(KL, "  return guiNguoiKhac(db, id, nguoi, vaiTro);\n}\n\nasync function duyetPhieu", "  return null;\n}\n\nasync function duyetPhieu", 1)], r'✗ F8 ', BP),
-  ('VS-TRUOC-DH', [(KL, "  const dh = await chanDhVuot(db, p, id, vaiTro);\n  if (dh) return dh;\n", "", 1)], r'✗ F9e ', BP),   # ĐH vượt mới luôn gửi chủ quán → ĐH CŨ
-  ('VS-TRUOC-TU-DUYET', [(KL, "if (p?.trang_thai !== 'cho_duyet' || p.nguoi_tao === nguoi) return viSaoKhongDoi(db", "if (p?.trang_thai !== 'cho_duyet') return viSaoKhongDoi(db", 1)], r'✗ F9b ', BP),
-  ('BV-DH-DUYET', [(KL, "  const dh = await chanDhVuot(tx, p, id, vaiTro);\n  if (dh) return dh;\n", "", 1),
-    (KL, "  const dh = await chanDhVuot(db, p, id, vaiTro);\n  if (dh) return dh;\n", "", 1)], r'✗ F9e ', BP),   # gỡ phép ĐH ở CẢ hai chỗ gọi
-  ('BV-DH-TRONG-GD', [(KL, "  const dh = await chanDhVuot(tx, p, id, vaiTro);\n  if (dh) return dh;\n", "", 1)], r'✗ T4 ', BP),   # chỉ gỡ lớp trong giao dịch
+  ('VS-TRUOC-GUI-KHAC', [(KL, "  return guiNguoiKhac(tx, id, nguoi, vaiTro);\n}\n", "  return null;\n}\n", 1)], r'✗ F8 ', BP),
+  ('VS-TRUOC-DH', [(KL, "vaiTro !== 'owner' && await dhCanChuQuan(tx, id)", "vaiTro === 'staff' && await dhCanChuQuan(tx, id)", 1)], r'✗ F9e ', BP),   # gác vai sai: quản lý lọt
+  ('VS-TRUOC-TU-DUYET', [(KL, "|| p.nguoi_tao === nguoi) return viSaoKhongDoi(tx", "|| p.nguoi_tao !== nguoi) return viSaoKhongDoi(tx", 1)], r'✗ F3 ', BP),   # đảo điều kiện: người duyệt hợp lệ bị chặn
+  ('BV-DH-DUYET', [(KL, "  if (p?.loai === 'DH' && p.trang_thai === 'cho_duyet' && vaiTro !== 'owner' && await dhCanChuQuan(tx, id)) {\n"
+    "    return { loi: [403, { error: 'Đơn vượt hạn mức đặt hàng — chỉ chủ quán duyệt', code: 'CAN_CHU_QUAN' }] };\n  }\n", "", 1)], r'✗ F9e |✗ T4 ', BP),
   # ── K5: luồng phải KHÔNG bị hỏi PIN — gắn PIN nhầm chỗ thì ca K5 phải BẮT ──
   ('VS-PIN-TU-CHOI', [(KD, "router.post('/phieu/:id/tu-choi', QUAN_LY, theoCaiDatViec, (req", "router.post('/phieu/:id/tu-choi', QUAN_LY, theoCaiDatViec, pinDuyet, (req", 1)], r'✗ \[K5\] K3 ', BP),
   ('VS-PIN-TAO', [(KD, "router.post('/phieu-xuat', NHAN_VIEN, (req, res, next) =>", "router.post('/phieu-xuat', NHAN_VIEN, async (req, res, next) => { const sai = await xacNhanNguoiDuyet(req.user, req.body); "
@@ -106,6 +106,8 @@ DOT_BIEN = [
   ('VS-UI-PIN-CHU', [(HPD, "matKhau={!laChu}", "matKhau", 1)], r'✗ UI1 ', BP),
   ('BV-UI-HOP-PIN', [(HD, "onClick={() => setHoiPhieu(p)}>", "onClick={() => viecApi.duyet(p.id, {})}>", 1)], r'✗ UI7 ', BP),
   ('BV-UI-XEM-PIN', [(XP, "onClick={() => setHoiPin(true)}>Duyệt</button>", "onClick={() => ghi(() => api.post(`/kho/phieu/${id}/duyet`), 'duyệt phiếu', 'Đã duyệt phiếu')}>Duyệt</button>", 1)], r'✗ UI8 ', BP),
+  ('VS-UI-HOP-CHU', [(HD, "laChu={vaiTro === 'owner'} xong={tai} dong={() => setHoiPhieu(null)}", "laChu={false} xong={tai} dong={() => setHoiPhieu(null)}", 1)], r'✗ UI7b ', BP),   # soát vòng 1
+  ('BV-UI-XEM-DONG', [(XP, "setSua(null); setHoiPin(false); tai();", "setSua(null); tai();", 1)], r'✗ UI8c ', BP),   # soát vòng 1
   ('VS-UI-NHO-BAN', [(HD, "x.nguoi_duyet_chon === nguoi ? 'bạn' : x.ten_chon", "x.ten_chon", 1)], r'✗ UI4 ', BP),
   ('BV-UI-NHO-PHIEU', [(HD, "{dongNho(p, nguoi) ? <><b>{dongNho(p, nguoi)}</b> · tạo</> : `${p.nguoi_tao} tạo`}", "{`${p.nguoi_tao} tạo`}", 1)], r'✗ UI5 ', BP),
   ('BV-UI-NHO-HUY', [(HD, "{dongNho(y, nguoi) ? <><b>{dongNho(y, nguoi)}</b> · xin</> : `${y.nguoi_xin} xin`}", "{`${y.nguoi_xin} xin`}", 1)], r'✗ UI5 ', BP),

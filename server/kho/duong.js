@@ -367,7 +367,8 @@ const theoCaiDatViec = async (req, res, next) => {
 
 // QUYEN-THEM-2 F2A (chủ quán chốt 26.12): duyệt phiếu kho hỏi PIN như duyệt huỷ đơn — chủ quán `pin` (PIN chủ quán), quản lý `pin_duyet` (PIN duyệt 6 số):
 // CÙNG hàm xacNhanNguoiDuyet + bộ đếm sai của /viec/yeu-cau/:id/duyet (ghi NGOÀI giao dịch). Kiểm phiếu TRƯỚC PIN (không tốn lượt gõ); duyetPhieu kiểm lại
-// trong giao dịch. Cửa duyệt phiếu chờ DUY NHẤT (thẻ Việc › Cần duyệt và nút trong phiếu đều gọi nó). Tạo phiếu tự duyệt, từ chối: không hỏi PIN.
+// trong giao dịch (CÙNG hàm). Thẻ Việc › Cần duyệt và nút Duyệt trong phiếu đều gọi cửa này. Tạo phiếu tự duyệt, từ chối: không hỏi PIN. Riêng chủ quán SỬA phiếu
+// xuất đang chờ (/phieu/:id/sua: huỷ + phiếu thay thế tự duyệt) không qua cửa này — không hỏi PIN như mọi lần sửa (Phát hiện lượt 3, chờ chủ quán quyết).
 const pinDuyet = async (req, res, next) => {
   try {
     const truoc = await duLieu.kiemTruocDuyet(csdl, Number(req.params.id), req.user.username, req.user.role);

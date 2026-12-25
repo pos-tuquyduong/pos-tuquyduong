@@ -214,7 +214,7 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
   const [hoiPin, setHoiPin] = useState(false);   // QUYEN-THEM-2 F2A: đang hỏi PIN duyệt phiếu
 
   const tai = () => (mau ? Promise.resolve(setDl(mau)) : api.get(`/kho/phieu/${id}`).then(setDl).catch((e) => setLoi(e.message)));
-  useEffect(() => { setDl(null); setSua(null); tai(); }, [id]);   // KHO-2c: đổi phiếu (vd "Thay cho phiếu cũ") → đóng ô sửa của phiếu trước
+  useEffect(() => { setDl(null); setSua(null); setHoiPin(false); tai(); }, [id]);   // KHO-2c: đổi phiếu (vd "Thay cho phiếu cũ") → đóng ô sửa + ô PIN của phiếu trước
   useEffect(() => { api.get('/settings').then((r) => setCaiDat(r.data || {})).catch(() => {}); }, []);
   useEffect(() => {
     if (dl?.phieu.trang_thai !== 'cho_duyet') return undefined;
