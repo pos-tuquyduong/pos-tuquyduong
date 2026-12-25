@@ -607,3 +607,17 @@ NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, chat duyệt)
 BỎ: 0.
 
 HEAD ĐÃ KIỂM: 4f632b8d
+
+
+## Chat ghép main 13891941b + HEAD ĐÃ KIỂM: 872f4b9e4 (25.12.2026) — chủ quán chốt ảnh J (25.12 08:19 "các ý khác ok")
+Ghép main 13891941b (SUA-TIEN-1, KHOA-KH-1, CT-1b, BAN-SAO-1, KHO-IN-2). Xung đột Ý NGHĨA đã gỡ:
+- `server/utils/doiSoat.js` cauDongTienSo (công thức két CHUNG của SUA-TIEN-1, donThu.js dùng lại): tiền mặt đơn = cash_amount + lam_tron + **tien_thoi**; `donThu.js` lấy bản main.
+  Mảng tham số câu Đối soát: 18 cặp (thêm `ct` của CT-1b) + lt + 5 dòng tt_* + qt.
+- `server/routes/orders.js` INSERT đơn: thêm cả `giam_ct` (CT-1b) và 3 cột tiền trả lại (44 cột = 44 giá trị).
+- `server/routes/hoaDon.js`: giữ cả khối `chuong_trinh` (CT-1b) và `tien_thoi`.
+- Hợp đồng `/api/kh` → **v70** (v67 SUA-TIEN-1, v68 KHOA-KH-1, v69 CT-1b); 6 bài khoá số phiên bản → 70 (chạy thật trên gốc: đỏ đúng ca, bằng chứng ở bang_chung_do.txt).
+- Bước nâng cấp `104_tien_thoi.js` → **`105_tien_thoi.js`** (KHOA-KH-1 đã lấy 104 trên máy thật).
+Sau ghép: TIENTHUA2 68/0 · CT1b 132/0 · SUATIEN1 58/0 · KHOPTIEN1 106/0 · KHOPTIEN2 109/0 · KHOAKH1 99/0 · HOPDONG_KH 225/0 · MANKHACH3 72/0 · DIEMHESO2 43 · DIEMHESO3 93 ·
+GIOVANG1 67 · LOINHO1 46 · TANGTAY1 57. `npm test` trên 872f4b9e4: PASS 250 · FAIL 2 — thu_NDAPI1 (môi trường máy chat) + thu_DONHOP1 D5 (vẽ 800px khi máy nặng; chạy riêng
+3/3 lần 46/0 — chập chờn theo tải, không do ghép; CHƯA KIỂM nguyên nhân). Soát độc lập phần ghép: đang chạy (chat ghi kết quả khi về).
+HEAD ĐÃ KIỂM: 872f4b9e4
