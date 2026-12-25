@@ -44,7 +44,7 @@
     `cheSdt` từ `utils/helpers.js` (ca S3).
 - Mã lỗi: không thêm mã mới.
 
-## Chỗ vá → đột biến (`viec/KH-THEM-TT-1/dot_bien.py`, 37 tên, chạy từng tên, có đối chứng XANH)
+## Chỗ vá → đột biến (`viec/KH-THEM-TT-1/dot_bien.py`, 39 tên, chạy từng tên, có đối chứng XANH)
 | Chỗ vá | Đột biến |
 |---|---|
 | `/menu` món `uu_dai_dot` (`kh/index.js:95`) | BV-UUDAIDOT · VS-UUDAIDOT-GV · VS-UUDAIDOT-KHONGHANG |
@@ -56,6 +56,7 @@
 | soát vòng 1: hợp đồng `da_tra_sau_hoan` = MỌI khoản hoàn có duyệt | VS-HD-HOANNGOAI |
 | Q6: bảng xếp lá `cong_cu/khop/bang_noi.js` — 5 lá mới | BV-BANG-NGUOINHAN · BV-BANG-SDTCHE · BV-BANG-DATRA · BV-BANG-THUHOI · BV-BANG-NHAN |
 | Q6: chú thích dòng 291 dời ra cuối dòng (trả lại `hoan_ngoai[].cach` / `.luc`) | VS-BANG-CHUTHICH |
+| chủ quán 25.12: ghi chú dòng `diem_thu_hoi` = "Đã trừ sẵn trong số Cộng đơn này" (code + hợp đồng) | VS-CHU-THUHOI · VS-HD-CHUTHUHOI |
 | dòng `diem_thu_hoi` (`dongHoaDon.js` `diemThuHoiCua` + chèn) | BV-THUHOI · VS-THUHOI-DONKHAC · VS-THUHOI-0 · VS-THUHOI-AN · VS-THUHOI-VITRI · VS-THUHOI-SO |
 | `nhan_uu_dai` (`dongHoaDon.js` `nhanUuDai` + `detTo`) | BV-NHAN · VS-NHAN-GIAHOMNAY · VS-NHAN-TENMOI · VS-NHAN-KHONGGIAM · VS-NHAN-DOTHANG · VS-NHAN-TOPPING |
 | K5 tờ in / hoa_don cũ không đổi | VS-K5-DOIDONG · VS-K5-TOIN |
@@ -371,3 +372,36 @@ BÀI HỌC:     KHOÁ 3 (2 đã làm, 1 đề xuất) · NGUYÊN TẮC 4 (đề 
 ```
 
 HEAD ĐÃ KIỂM: 5d9c5b7
+
+## Lượt 4 — chủ quán 25.12 08:19 (xem ảnh App KH: được) — đổi chữ ghi chú dòng `diem_thu_hoi`
+- Đồng bộ: hook đầu phiên kéo `0557441 → afa7b98` (PHIEU: ý kiến chủ quán khi xem ảnh); cây sạch.
+- Chữ mới đúng nguyên văn phiếu: **"Đã trừ sẵn trong số Cộng đơn này"**. Rà K4 (Grep chữ cũ toàn kho, trừ node_modules): 6 chỗ — code `server/utils/dongHoaDon.js`,
+  hợp đồng `HOP_DONG_API_KH.md` (Ghi chú v67), bài thử `thu_KHTHEMTT1` 5a2, thư `THU_APPKH.md` → đã đổi cả 4; 2 chỗ trong `ke_hoach.md` (kế hoạch đã duyệt — lịch sử,
+  GIỮ NGUYÊN). Không nơi nào khác (tờ in quầy, client/, bài thử khác) dùng chữ này. PHIEN_BAN giữ 67 (số tạm; v67 chưa gộp — chỉ đổi chữ trong trường mới của v67).
+- Bài thử sửa TRƯỚC (620bf12): thu_KHTHEMTT1 5a2 khoá chữ mới; thu_HOPDONG_KH đòi `ghi_chu: "Đã trừ sẵn trong số Cộng đơn này"` trong "Ghi chú v67".
+  Trên code chữ cũ: 50/1 (5a2) và 225/1 (v67). Sau đổi: 51/0 · 226/0. Số ca không đổi.
+- Đột biến: thêm VS-CHU-THUHOI, VS-HD-CHUTHUHOI → toàn bộ 39 tên · BẮT 39 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng XANH.
+- Cổng `node tu_chay/cong.js chay . 82434ae^ HEAD viec/KH-THEM-TT-1` trên `b32d9a5`, cây sạch:
+  `✗ [A13] … --day-du đỏ · PASS 253 · FAIL 3 · CẢNH BÁO 2 · ✗ CỔNG ĐỎ (CHẠY) — 1 lý do` — 3 FAIL chạy riêng xác nhận lại đúng thu_BH2 G1, thu_SAOLUUDEM1 B3,
+  thu_NDAPI1 A2 (cần lịch sử git; bản sao nông). Không phép nào khác báo lỗi. Cổng trên GitHub (đủ lịch sử) cần xác nhận.
+
+## Báo cáo 7 mục — lượt 4 (thay các bản trên)
+```
+VIỆC:        KH-THEM-TT-1 — thêm thông tin cho App KH (uu_dai_dot, chi tiết đơn) — hợp đồng /api/kh v67 (số tạm)
+ĐÃ SỬA:      server/routes/kh/index.js:95, :104 — uu_dai_dot (món + co[]); server/utils/donApp.js — giao.nguoi_nhan / sdt_nhan_che, da_tra_sau_hoan
+             server/utils/dongHoaDon.js — nhan_uu_dai + dòng diem_thu_hoi, ghi chú "Đã trừ sẵn trong số Cộng đơn này" (chủ quán 25.12)
+             server/utils/helpers.js + routes/thanh-toan.js — cheSdt một chỗ; HOP_DONG_API_KH.md — v67; cong_cu/khop/bang_noi.js — 5 lá + dòng 291
+BÀI THỬ:     thu_KHTHEMTT1 (mới) gốc 19/32 → 51/0 (lượt 4: 5a2 đỏ 50/1 trên chữ cũ); thu_HOPDONG_KH gốc 225/1 → 226/0 (lượt 4: đỏ 225/1 trên chữ cũ);
+             12 bài cũ đổi theo LUAT §6.7/§6.8, mỗi bài đỏ trên gốc ở đúng ca đổi; thu_KHOPTIEN2 109/0; đột biến 39 · BẮT 39 · SỐNG 0
+ĐÃ RÀ K4:    grep chữ ghi chú cũ → 6 chỗ: 4 đổi, 2 trong ke_hoach.md giữ (lịch sử); các rà lượt 1–3 giữ nguyên (uu_dai 2/2, giaoChoApp 2 nhánh,
+             cheSdt 1 định nghĩa, ghi điểm âm 2 nơi, bang_noi chỉ dòng THÊM); tờ in quầy + in lại, hoa_don[] cũ KHÔNG đổi (K5a, K5b)
+CHƯA KIỂM:   - App KH bản thật với chữ mới (App KH báo đã sửa phía App; máy không có App)
+             - soát độc lập vòng 2 chưa chạy (lượt 3, 4 làm đúng lời chat: sửa + bài thử + cổng rồi dừng)
+             - dữ liệu ten_nhan / sdt_nhan thật trên Turso; đụng file / PHIEN_BAN với nhánh song song (người gác chặn ls-remote / gh)
+             - 3 bài cần lịch sử git (BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2) — chờ cổng GitHub
+GIT:         b32d9a5 KH-THEM-TT-1: bang_chung_do — lượt 4: đỏ ở ca chữ ghi chú trước khi đổi
+             af9d412 KH-THEM-TT-1: dòng diem_thu_hoi — ghi chú 'Đã trừ sẵn trong số Cộng đơn này' (chủ quán 25.12)
+BÀI HỌC:     KHOÁ 3 (2 đã làm, 1 đề xuất) · NGUYÊN TẮC 4 (đề xuất) · BỎ 2 — chi tiết ở ## Bài học + bổ sung lượt 3; lượt 4 không thêm bài học mới
+```
+
+HEAD ĐÃ KIỂM: b32d9a5
