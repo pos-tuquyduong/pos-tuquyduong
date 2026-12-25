@@ -78,3 +78,11 @@ Lời chủ quán: "Phần tôi đã chốt thì triển khai · Các phần m�
    Chat gom ảnh thành trang demo cho chủ quán; **chưa chốt ảnh thì chat không gộp**.
 3. Số bước nâng cấp CSDL: các nhánh QUYEN-THEM-2 · KH-THEM-TT-1 · OTP-QUAY-2 · KHOA-KH-1 · NHAT-KY-1 chạy song song — giữ số tạm như kế hoạch,
    chat đổi số khi gộp nếu trùng (LUAT §9.3). Không chờ hỏi.
+
+## Chủ quán xem ảnh 25.12 08:07 — "F: Chưa thấy màn duyệt của người nhận được yêu cầu"
+Chưa gộp. Máy chụp thêm (màn THẬT, dữ liệu giả, 390 + 1024, ghi vào `## Ảnh để chủ quán chốt`) phía NGƯỜI ĐƯỢC CHỌN duyệt:
+1. Quản lý Hà (được Lan chọn) — chỗ thấy yêu cầu: chuông / Việc › Cần duyệt (thẻ phiếu kho PS-…, ghi "Lan nhờ bạn duyệt"), bấm mở.
+2. Hà mở phiếu → nút Duyệt / Từ chối → hộp PIN duyệt → kết quả (phiếu "Đã duyệt bởi Hà").
+3. Cùng hai bước cho yêu cầu huỷ đơn giao (Đơn › Cần duyệt hoặc Việc › Cần duyệt — đúng chỗ code đang hiện).
+4. Chủ quán mở cùng yêu cầu: vẫn thấy + duyệt được (đã có luật).
+Nếu chỗ thấy yêu cầu hiện chưa rõ "ai nhờ" / "nhờ đích danh bạn" → ghi Phát hiện + đề xuất, KHÔNG tự đổi giao diện ngoài Phạm vi. Xong: push, dừng.
