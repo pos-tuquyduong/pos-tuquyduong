@@ -405,3 +405,13 @@ BÀI HỌC:     KHOÁ 3 (2 đã làm, 1 đề xuất) · NGUYÊN TẮC 4 (đề 
 ```
 
 HEAD ĐÃ KIỂM: b32d9a5
+
+## Chat ghép main 13891941b (25.12.2026) + HEAD ĐÃ KIỂM: 738d037c9
+- Hợp đồng `/api/kh`: KH-THEM-TT-1 lấy **v70** (SUA-TIEN-1 v67, KHOA-KH-1 v68, CT-1b v69 đã gộp trước). Ghi chú v70 đặt trên v68 / v67; dòng bảng /menu, /don, /don/:ma giữ cả trường hai bên; khối máy đọc `phien_ban` 70 (JSON đọc được).
+- `server/routes/thanh-toan.js`: giữ cả `cheSdt` (KH-THEM-TT-1) lẫn `chanKhoa` (KHOA-KH-1).
+- Xung đột Ý NGHĨA (LUAT §9.6): `thu_KHTHEMTT1` K5c kiểm `mon[0].don_gia` 28.800 (giá đã giảm) — SUA-TIEN-1 (chủ quán duyệt 23.12) đổi `don_gia` = giá GỐC mọi trạng thái → 40.000. Bài sửa thường, đỏ trên main.
+- 6 bài ghim phiên bản (CT1b J2, DIEMHESO2 A4, DIEMHESO3 A2, GIOVANG1 C24, LOINHO1 B11, TANGTAY1 N5d) 69 → 70; `thu_HOPDONG_KH` khối v67 → v70. Đỏ trên main 13891941b, xanh trên HEAD (bang_chung_do.txt).
+- Bài đích: KHTHEMTT1 51·0, HOPDONG_KH 226·0, CT1b 132·0, DIEMHESO2 43·0, DIEMHESO3 93·0, GIOVANG1 67·0, LOINHO1 46·0, TANGTAY1 57·0, KHOAKH1 99·0, SUATIEN1 58·0.
+- `npm test`: PASS 250 · FAIL 1 — chỉ `thu_NDAPI1` (D4/I3h ảnh WebP — lỗi môi trường máy chat, đã gặp ở mọi lần ghép trước; CI GitHub là trọng tài).
+- client: KH-THEM-TT-1 không đổi `client/src`; `client/dist` lấy nguyên của main.
+- CHƯA KIỂM: `--day-du` + giả lập quầy chạy ở CI (cong-chay).
