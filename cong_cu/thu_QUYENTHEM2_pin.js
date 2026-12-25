@@ -222,7 +222,7 @@ async function main() {
     k('F9c đơn đặt hàng VƯỢT hạn mức, quản lý bấm không PIN → 403 (chỉ chủ quán — báo trước PIN), đơn vẫn chờ', f9c.status === 403 && /^(CAN_CHU_QUAN|NGUOI_DUYET_KHAC)$/.test(f9c.code || '')
       && (await phieu(dv.p?.id))?.trang_thai === 'cho_duyet', moTa(f9c));
     // F9e — ĐH vượt hạn mức nay luôn gửi chủ quán (F9c đi nhánh NGUOI_DUYET_KHAC); CAN_CHU_QUAN chỉ còn gặp ở ĐH CŨ (trước nâng cấp, không người được chọn)
-    await db.run('UPDATE kho_phieu SET nguoi_duyet_chon = NULL WHERE id = ?', [dv.p?.id]);
+    await db.run('UPDATE kho_phieu SET nguoi_duyet_chon = NULL WHERE id = ?', [dv.p?.id]).catch(() => {});   // gốc chưa có cột: bỏ qua, bài chạy hết
     const f9e = await duyet(dv.p?.id, 'ha'), f9e2 = await duyet(dv.p?.id, 'ha', DUNG('ha'));
     k('F9e ĐH CŨ vượt hạn mức (không người được chọn): quản lý bấm không PIN → 403 CAN_CHU_QUAN (trước PIN); có PIN đúng → vẫn 403 CAN_CHU_QUAN, đơn vẫn chờ',
       la(f9e, 403, 'CAN_CHU_QUAN') && la(f9e2, 403, 'CAN_CHU_QUAN') && (await phieu(dv.p?.id))?.trang_thai === 'cho_duyet', `${moTa(f9e)} / ${moTa(f9e2)}`);
@@ -333,7 +333,7 @@ async function main() {
     k('T2 người TẠO (ha) gọi duyetPhieu phiếu chờ gửi chủ quán → 403 TU_DUYET (không NGUOI_DUYET_KHAC), phiếu vẫn chờ', t2.p?.trang_thai === 'cho_duyet'
       && ma(r2) === 'TU_DUYET' && (await phieu(t2.p?.id))?.trang_thai === 'cho_duyet', `${t2.p?.trang_thai} · ${ma(r2)}`);
     const dv = await tao('DH_VUOT', 'lan');
-    await db.run('UPDATE kho_phieu SET nguoi_duyet_chon = NULL WHERE id = ?', [dv.p?.id]);
+    await db.run('UPDATE kho_phieu SET nguoi_duyet_chon = NULL WHERE id = ?', [dv.p?.id]).catch(() => {});   // gốc chưa có cột: bỏ qua, bài chạy hết
     const r4 = await goiHam(dv.p?.id, 'ha', 'manager');
     k('T4 ĐH CŨ vượt hạn mức, quản lý gọi duyetPhieu → 403 CAN_CHU_QUAN, đơn vẫn chờ', ma(r4) === 'CAN_CHU_QUAN' && (await phieu(dv.p?.id))?.trang_thai === 'cho_duyet', ma(r4));
     const px = await tao('PX', 'lan', { nguoi_duyet: 'ha' });
