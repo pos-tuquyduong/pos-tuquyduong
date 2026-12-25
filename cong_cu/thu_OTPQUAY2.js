@@ -394,9 +394,13 @@ async function main() {
   const theHop = async (ai, id) => (((await goi('GET', '/pos/viec/hop', undefined, tk[ai])).j.cho || []).find((t) => Number(t.id) === Number(id)) || null);
   const trongChuong = async (ai, id) => ((await goi('GET', '/pos/viec/tom-tat', undefined, tk[ai])).j.cho_ids || []).includes(Number(id));
   await chay('Q0', async () => {
-    const { QUYEN_THEM } = require(R('utils/quyenThem.js'));
-    k('Q0 (Đ1) danh sách ★ Quyền thêm có qt_cap_ma_app (không phải quyền tiền)', QUYEN_THEM.some((q) => q.ma === QT && !q.tien), JSON.stringify(QUYEN_THEM.map((q) => q.ma)));
+    const { QUYEN_THEM, QT_CAP_MA_APP } = require(R('utils/quyenThem.js'));
+    const maLoai = require(R('viec/tinh.js')).LOAI.vuot_cap_ma?.quyenThem;
+    k('Q0 (Đ1) danh sách ★ Quyền thêm có qt_cap_ma_app (không phải quyền tiền); hằng QT_CAP_MA_APP = mã đó = quyenThem của loại vuot_cap_ma (một mã cho cửa cấp mã + người duyệt)',
+      QUYEN_THEM.some((q) => q.ma === QT && !q.tien) && QT_CAP_MA_APP === QT && maLoai === QT, `${JSON.stringify(QUYEN_THEM.map((q) => q.ma))} · hằng ${QT_CAP_MA_APP} · loại ${maLoai}`);
   });
+  // Q1–Q3 đo CỔNG QUYỀN — trần người cấp về mức thường, để ca đỏ trên bản cũ vì thiếu cổng chứ không vì 429 (soát 25.12 lỗi 6); Q4 trở đi cần trần 1 (đủ trần → xin)
+  await datCaiDat('ma_quay_nguoi_ngay', '999');
   await chay('Q1', async () => {
     const s = sdtMoi(); await coVi(s);
     const r = await cap('qlK', s, { pin_duyet: PIN_QL });
@@ -415,6 +419,7 @@ async function main() {
     await traoQ('qlA', true);
     k('Q3 (Đ2) thu quyền → cùng người cấp lại số cũ → 403 SO_DA_CO_TAI_KHOAN (có hiệu lực ngay)', la(c, 403, 'SO_DA_CO_TAI_KHOAN'), tt(c));
   });
+  await datCaiDat('ma_quay_nguoi_ngay', '1');
   await chay('Q4', async () => {
     const r = await goi('GET', '/pos/viec/nguoi-duyet?loai=vuot_cap_ma', undefined, tk.nvQ1);
     const ds = (r.j.data || []).map((n) => n.username);
@@ -474,6 +479,22 @@ async function main() {
     const vai = y?.nguoi_duyet_chon ? (await db.queryOne('SELECT role FROM pos_users WHERE username = ?', [y.nguoi_duyet_chon]))?.role : null;
     k('Q9 (K5) xin KHÔNG chọn người (màn / App cũ) → 200, người duyệt = một chủ quán', la(x, 200) && vai === 'owner', `${tt(x)} · ${y?.nguoi_duyet_chon} ${vai}`);
   });
+  await chay('Q10b', async () => {
+    // yêu cầu chờ chưa chọn người (nguoi_duyet_chon NULL — Phát hiện 25.12-e): quản lý CHƯA trao không duyệt được, chuông không đếm; người có quyền thấy và duyệt được
+    const s = sdtMoi();
+    const x = await xinChon('nvQ5', s);
+    const id = x.j.yeu_cau?.id;
+    if (id) await db.run('UPDATE pos_yeu_cau SET nguoi_duyet_chon = NULL WHERE id = ?', [id]);
+    const theK = await theHop('qlK', id), chuongK = await trongChuong('qlK', id);
+    const theA = await theHop('qlA', id), chuongA = await trongChuong('qlA', id);
+    const dK = await duyetBoi('qlK', id);
+    const con = await chonCua(id);
+    const dA = await duyetBoi('qlA', id);
+    k('Q10b (Đ4) yêu cầu chưa chọn người: quản lý CHƯA trao → thẻ không duyệt được, chuông không đếm, duyệt 403 KHONG_CO_QUYEN (vẫn chờ); qlA được trao → thẻ duyệt được, chuông có, duyệt 200',
+      la(x, 200) && (!theK || theK.duoc_duyet === false) && !chuongK && la(dK, 403, 'KHONG_CO_QUYEN') && con?.trang_thai === 'cho'
+      && theA?.duoc_duyet === true && chuongA && la(dA, 200),
+      `${tt(x)} · K thẻ ${JSON.stringify(theK && theK.duoc_duyet)} chuông ${chuongK} ${tt(dK)} ${con?.trang_thai} · A thẻ ${JSON.stringify(theA && theA.duoc_duyet)} chuông ${chuongA} ${tt(dA)}`);
+  });
   await chay('Q12', async () => {
     // hộp hỏi PIN / chọn người duyệt của MaDangNhapApp có <form> riêng — nằm trong <form> của ô số mới thì bấm Xác nhận / Gửi làm trình duyệt gửi form ngoài
     // (tải lại /customers?, yêu cầu không đi — chup.js bắt được 25.12). Khoá: không <MaDangNhapApp nào nằm giữa <form …> và </form> của MaAppSoMoi.
@@ -486,6 +507,21 @@ async function main() {
     const s = sdtMoi();
     const x = await xinChon('qlA', s, 'chu');
     k('Q11 (Đ5) quản lý được trao xin cấp thêm (chọn chủ quán) → 200 moi, không 409 TU_LAM_DUOC', la(x, 200) && x.j.moi === true, tt(x));
+  });
+  await chay('Q11b', async () => {
+    // đường làm thẳng (PIN duyệt ở CÙNG cửa xin): người được trao KHÔNG tự duyệt cho mình → 403, không có dòng 'duyet' nào cho số đó
+    const s = sdtMoi();
+    const x = await goi('POST', '/pos/viec/yeu-cau', { loai: 'vuot_cap_ma', sdt: s, pin_duyet: PIN_QL, ma_gui: `q11b${Date.now()}` }, tk.qlA);
+    const n = Number((await db.queryOne("SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE loai = 'vuot_cap_ma' AND trang_thai = 'duyet' AND khach_sdt LIKE ?", [`%${String(s).slice(-9)}`])).n);
+    k('Q11b (Đ5) quản lý được trao gửi vuot_cap_ma kèm PIN duyệt (làm thẳng) → 403 KHONG_CO_QUYEN, 0 dòng đã duyệt cho số đó', la(x, 403, 'KHONG_CO_QUYEN') && n === 0, `${tt(x)} · ${n} dòng`);
+  });
+  await chay('Q13', async () => {
+    // chỗ nối màn ↔ máy chủ: nút "Xin cấp thêm" mở hộp chọn người (HopGuiDuyet loại vuot_cap_ma) và GỬI người đã chọn — bỏ nguoi_duyet thì mọi yêu cầu lặng lẽ về
+    // chủ quán (Q9 vẫn xanh), chỉ chup.js thấy (soát 25.12 lỗi 7)
+    const md = fs.readFileSync(path.join(GOC, 'client', 'src', 'components', 'MaDangNhapApp.jsx'), 'utf8');
+    const hop = /<HopGuiDuyet\b[^>]*\bloai="vuot_cap_ma"[^>]*\bgui=\{xinThem\}/.test(md);
+    const gui = /const xinThem = async \((\w+)\) => \{[^}]*guiXin\('vuot_cap_ma', \{ sdt, nguoi_duyet: \1 \}\)/.test(md);
+    k('Q13 (Đ3) MaDangNhapApp: hộp HopGuiDuyet loai="vuot_cap_ma" gui={xinThem}; xinThem gửi guiXin(\'vuot_cap_ma\', { sdt, nguoi_duyet: <người chọn> })', hop && gui, `hộp ${hop} · gửi ${gui}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
