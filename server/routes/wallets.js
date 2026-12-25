@@ -7,6 +7,7 @@ const express = require('express');
 const { query, queryOne, beginTransaction, laLoiBan, traLoiKho } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow, normalizePhone } = require('../utils/helpers');
+const { chanKhoa } = require('../khoa_khach/duLieu');   // KHOA-KH-1: khách đang khoá — chặn việc khách đứng ở quầy
 const { thuongKhiTru, thuongKhiHoan, phanKhiHoan, quaConHan, quaKhiTru } = require('../utils/viKhach');   // NAP-1: chia ngăn nạp / thưởng; VI-QUA-1: ngăn quà
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { hoLuc } = require('../ho/duLieu');   // DONVI-1a: nạp tay gắn hộ theo giờ
@@ -206,6 +207,7 @@ router.post('/topup', authenticate, checkPermission('topup_balance'), async (req
     if (!normalizedPhone) {
       return res.status(400).json({ error: 'SĐT không hợp lệ' });
     }
+    if (await chanKhoa(res, normalizedPhone)) return;
 
     const topupAmount = parseInt(amount);
     if (!topupAmount || topupAmount <= 0) {

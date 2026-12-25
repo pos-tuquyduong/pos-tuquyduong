@@ -20,6 +20,7 @@
 const express = require('express');
 const { query, queryOne, run, beginTransaction } = require('../database');
 const { normalizePhone, getNow } = require('../utils/helpers');
+const { chanKhoa } = require('../khoa_khach/duLieu');   // KHOA-KH-1: khách đang khoá — chặn việc khách đứng ở quầy
 const { authenticate, checkPermission, authenticateServiceOrUser } = require('../middleware/auth');
 const { loiMayChu } = require('./kh/loi');
 const { tienTinhDiem, truDiemHoan } = require('../utils/diemThat'); // DIEM-THAT-1: điểm gốc mã bill theo tiền khách trả thật; NAP-1: trừ phần đã trả vào tài khoản
@@ -193,6 +194,7 @@ async function nhanDiemMaBill(req, res) {
 
     if (!maGoc) return res.status(400).json({ success: false, error: 'Thiếu mã trên bill', code: 'THIEU_MA' });
     if (!phone) return res.status(400).json({ success: false, error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });
+    if (await chanKhoa(res, phone)) return;
 
     const ch = await docCauHinhNhanDiem();
     if (!ch.bat) {
@@ -348,6 +350,7 @@ async function nhanMaUuDai(req, res) {
     if (!phone) {
       return res.status(400).json({ success: false, error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });
     }
+    if (await chanKhoa(res, phone)) return;
 
     const config = await getSignupConfig();
     if (!config.enabled) {

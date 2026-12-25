@@ -100,6 +100,8 @@ export default function TheKhach({ khach: vao, hang, hangPhu, onDoi }) {
         {onDoi && <button type="button" className="bh-nut-nho" style={{ marginLeft: 'auto' }} onClick={onDoi}>Đổi</button>}
       </div>
       {hangPhu && <div className="the-phu">{hangPhu}</div>}
+      {/* KHOA-KH-1: chủ quán đang khoá tài khoản — quầy bán như khách lẻ (máy chủ chặn trừ ví / tích điểm); không hiện lý do */}
+      {khach.khoa && <div className="bh-loi-nho">🔒 Tài khoản đang khoá — bỏ khách khỏi đơn, bán như khách lẻ</div>}
       <div className="the-o">
         <div><small>Ví</small><b>{vnd(khach.balance)}</b></div>
         <div><small>Điểm</small><b>{khach.points != null ? (Number(khach.points) || 0).toLocaleString('vi-VN') : '—'}</b></div>
