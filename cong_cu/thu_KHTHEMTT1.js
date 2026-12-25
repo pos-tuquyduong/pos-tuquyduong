@@ -298,8 +298,8 @@ async function main() {
     const iCo = hA.findIndex((d) => d.loai === 'diem_co');
     k('5a hoàn có duyệt 50.000 / 100.000 → sổ trừ 5 điểm (tính tay); đúng MỘT dòng diem_thu_hoi "-5", đứng NGAY trước diem_co', tru === 5 && thuHoi(hA).length === 1
       && thuHoi(hA)[0].phai === '-5' && iCo > 0 && hA[iCo - 1].loai === 'diem_thu_hoi', `tru=${tru} · ${J(hA.slice(-8))}`);
-    k('5a2 dòng diem_thu_hoi đủ 6 khoá, chữ "Điểm quán thu lại", ghi chú "Đã trừ trong điểm của đơn này"', bang(Object.keys(thuHoi(hA)[0] || {}), CHU_DONG)
-      && thuHoi(hA)[0].trai === 'Điểm quán thu lại' && thuHoi(hA)[0].ghi_chu === 'Đã trừ trong điểm của đơn này', J(thuHoi(hA)[0]));
+    k('5a2 dòng diem_thu_hoi đủ 6 khoá, chữ "Điểm quán thu lại", ghi chú "Đã trừ sẵn trong số Cộng đơn này" (chủ quán 25.12)', bang(Object.keys(thuHoi(hA)[0] || {}), CHU_DONG)
+      && thuHoi(hA)[0].trai === 'Điểm quán thu lại' && thuHoi(hA)[0].ghi_chu === 'Đã trừ sẵn trong số Cộng đơn này', J(thuHoi(hA)[0]));
     const oD = await quay(kh, [monQuay(2, 3)]);
     const hD = await lay(oD);
     k('5d đơn KHÁC cùng khách, không thu lại điểm → không có dòng diem_thu_hoi (điểm trừ của đơn kia không lọt)', hD.some((d) => d.loai === 'diem_co') && thuHoi(hD).length === 0,

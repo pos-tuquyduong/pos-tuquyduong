@@ -277,7 +277,9 @@ async function main() {
     ...['`uu_dai_dot`', '`co[].uu_dai_dot`', 'KHÔNG BAO GIỜ là Giờ vàng', '`giao.nguoi_nhan`', '`giao.sdt_nhan_che`', '`096****555`', '`da_tra_sau_hoan`', '`hoan_ngoai[]`',
       '`diem_thu_hoi`', '`diem_co`', '`nhan_uu_dai`', 'giá lưu trong đơn', '`nguon`',
       // soát vòng 1: da_tra_sau_hoan trừ MỌI cách hoàn có duyệt (hoanNgoaiDaGhi không lọc cach) — hoan_ngoai[] bỏ vao_vi, phần đó ở hoan_vao_tai_khoan
-      'MỌI khoản hoàn có duyệt', 'vào tài khoản', '`hoan_vao_tai_khoan`'].filter((f) => !ghiV67.includes(f)),
+      'MỌI khoản hoàn có duyệt', 'vào tài khoản', '`hoan_vao_tai_khoan`',
+      // chủ quán 25.12: ghi chú dòng diem_thu_hoi đúng chữ này (App KH hiện nguyên)
+      'ghi_chu: "Đã trừ sẵn trong số Cộng đơn này"'].filter((f) => !ghiV67.includes(f)),
     ...(dongMenuV67.includes('`uu_dai_dot`') ? [] : ['dòng bảng /menu']), ...(['da_tra_sau_hoan', 'nguoi_nhan', 'sdt_nhan_che', 'nhan_uu_dai'].every((f) => dongDonMaV67.includes(f)) ? [] : ['dòng bảng /don/:ma'])];
   k('v67: khối máy đọc /menu uu_dai_dot, /voucher nguon, /don/:ma da_tra_sau_hoan; dòng bảng /menu + /don/:ma có trường mới; "Ghi chú v67" đủ ý; nhật ký v67 KH-THEM-TT-1; PHIEN_BAN ≥ 67',
     thieuV67.length === 0 && /^- v67 · [^\n]*KH-THEM-TT-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 67, `thiếu: ${thieuV67.join(', ')} · v${HD.phien_ban}`);
