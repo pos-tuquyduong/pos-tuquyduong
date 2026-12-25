@@ -73,6 +73,7 @@ DOT_BIEN = [
   ('VS-VI-NAP-HO-1', [(DL, "COALESCE((SELECT o.ho_id FROM pos_orders o WHERE o.id = t.order_id), t.ho_id, 1) AS ho", "1 AS ho", 1)], r'✗ E6c '),
   ('VS-KENH-APP-QUAY', [(DL, "THEN 'APP' ELSE 'QUAY' END", "THEN 'QUAY' ELSE 'QUAY' END", 1)], r'✗ E1c '),
   ('BV-CHU-XEM', [(BK, "const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk', 'pos_chimai_khoa', 'pos_chimai_nhat_ky'];", "const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk'];", 1)], r'✗ H2c '),
+  ('VS-DA-DUNG-TINH-CHI-MAI', [('server/kho/haoHut.js', "const LOAI_DUNG = \"('ban', 'xuat')\";", "const LOAI_DUNG = \"('ban', 'xuat', 'phat_sinh')\";", 1)], r'✗ D3 '),
 ]
 BAI = 'thu_DOCBAOCAO1.js'
 
