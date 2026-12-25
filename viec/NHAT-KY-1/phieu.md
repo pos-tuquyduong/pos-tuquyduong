@@ -53,3 +53,9 @@ Lời chủ quán: "Phần tôi đã chốt thì triển khai · Các phần m�
    Chat gom ảnh thành trang demo cho chủ quán; **chưa chốt ảnh thì chat không gộp**.
 3. Số bước nâng cấp CSDL: các nhánh QUYEN-THEM-2 · KH-THEM-TT-1 · OTP-QUAY-2 · KHOA-KH-1 · NHAT-KY-1 chạy song song — giữ số tạm như kế hoạch,
    chat đổi số khi gộp nếu trùng (LUAT §9.3). Không chờ hỏi.
+
+## Chat 25.12.2026 — chủ quán chốt ảnh "I: được"; KHOA-KH-1 đã gộp → nối nguồn rồi chat gộp
+Chat đã ghép main 032a62e17 (KHOA-KH-1 vừa gộp; trước đó MANKHACH-3, KHO-IN-2, SUA-TIEN-1, BAN-SAO-1). Xung đột chỉ ở dist + `thu_NDAPI1.js` (đếm dòng gắn cửa = 39, giữ cả hai).
+**Việc còn lại theo phiếu mục 3** ("nguồn nào sinh ra từ OTP-QUAY-2 / KHOA-KH-1 thì nối khi các việc đó gộp"): nối nguồn **khoá / đình chỉ / mở / xoá tài khoản khách** của
+KHOA-KH-1 (bảng `pos_khoa_khach`, đường `server/khoa_khach/`) vào màn Nhật ký hoạt động — đọc nguồn có sẵn, KHÔNG ghi bản thứ hai; một ca có dòng hiện đúng + đột biến;
+truy vấn có giới hạn trang. OTP-QUAY-2 chưa gộp — để chỗ nối như kế hoạch. Rồi `npm test --day-du`, cổng, HEAD ĐÃ KIỂM, push, dừng.
