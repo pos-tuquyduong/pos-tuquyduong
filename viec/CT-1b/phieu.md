@@ -78,6 +78,8 @@ thế nào · ca thử nào khoá · đột biến nào bắt. Kế hoạch đ�
 - cong_cu/thu_GIOVANG1.js  (chat ghép main 25.12 — PHIEN_BAN 68)
 - cong_cu/thu_LOINHO1.js  (chat ghép main 25.12 — PHIEN_BAN 68)
 - cong_cu/thu_TANGTAY1.js  (chat ghép main 25.12 — PHIEN_BAN 68)
+- client/src/utils/hoaDon.js  (chat 25.12 — vòng sửa sau soát phần ghép)
+- client/src/pages/Orders.jsx  (chat 25.12 — vòng sửa sau soát phần ghép)
 ## Ngân sách
 Lớn (~1.000–1.200 dòng gồm bài thử). Kế hoạch được đề xuất chia **CT-1b1** (máy chủ: tính tiền, lượt, điểm 0, hoàn, Đối soát, cài đặt 3 ô + gộp %) /
 **CT-1b2** (màn Bán hàng + bản mẫu + bill + Cài đặt hoá đơn) nếu vượt.
@@ -190,3 +192,10 @@ Main nay có SUA-TIEN-1 (cùng đụng tính tiền), KHOP-TIEN-2 (danh sách tr
 (b) ca nửa đồng % chương trình; (c) ca `don_gia` gốc + `giam` có chương trình. Rồi `npm test --day-du`, đột biến, cổng, HEAD ĐÃ KIỂM, push, dừng.
 Sau khi ghép: SUATIEN1 58/0 · LOINHO1 46/0 · DIEMHESO2 43/0 · DIEMHESO3 93/0 · GIOVANG1 67/0 · TANGTAY1 57/0 · HOPDONG_KH 225/0 · KHCO2 28/0;
 ĐỎ: CT1b 122/4 (mục 2) · KHOPTIEN1 104/2 · KHOPTIEN2 108/1 (mục 5).
+
+## Chat 25.12 — vòng sửa sau soát phần ghép (lỗi nhẹ, LUAT §6.5 vòng sửa trong phiếu)
+Phạm vi thêm: client/src/utils/hoaDon.js, client/src/pages/Orders.jsx, cong_cu/gia_lap/bat_bien.js (chú thích). Làm ĐÚNG các lỗi soát nêu ở trang_thai.md mục
+"Soát độc lập phần chat ghép": (1) bill + hoa_don[] App vẽ dòng giảm chương trình (tien.giam_ct) và "KHÔNG TÍCH ĐIỂM" khi chương trình tắt điểm — ca Σ dòng hoa_don = tong
+(đơn M4) + đột biến; (2) Orders.jsx giá đã trả dùng gia_ct (cùng thứ tự với giaHang.giaDong) — L4 quét thêm client/src; (3) HOP_DONG_API_KH.md:34 v67 → v68;
+(rất nhẹ) bỏ export giaDongDaTra không dùng + sửa hai chú thích. Nghi ngờ hoaDon.js:167-172 (dòng bill chương trình) và doiSoat.js:257: ghi Phát hiện cho CT-1b2, không làm.
+Rồi dựng client/dist, npm test --day-du, cổng, HEAD ĐÃ KIỂM, push, dừng.

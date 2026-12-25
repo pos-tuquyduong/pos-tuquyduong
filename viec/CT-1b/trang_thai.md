@@ -1144,3 +1144,16 @@ BÀI HỌC:     KHOÁ 6 · NGUYÊN TẮC 13 · BỎ 10 — chi tiết ở ## Bà
 - `node tu_chay/cong.js chay . 196cf8a2 HEAD viec/CT-1b` (mốc = main chat vừa ghép): **✓ CỔNG CHẠY ĐẠT** · A13 `--day-du` 1349 s / trần 1800 s · CẢNH BÁO A16:
   thu_CT1b gốc 106 ca ≠ head 128 (bài dừng sớm trên gốc main — bằng chứng đỏ ở bang_chung_do.txt).
 HEAD ĐÃ KIỂM: 34243701
+
+## Soát độc lập phần chat ghép (25.12.2026, agent soát do chat khởi chạy) — nguyên văn kết luận
+KHÔNG ĐẠT — chỉ lỗi nhẹ: máy chủ tính tiền đúng sau ghép (không còn bản chép biểu thức giá dòng ở server/; hai câu đọc dòng cho tienDong có gia_ct — đột biến bỏ
+gia_ct ở diemThat.js:127 / tienDaTra.js:20 đều BẮT; đơn thường y như cũ; client/dist khớp). Lỗi:
+1. client/src/utils/hoaDon.js:239-252 bill (cả hoa_don[] App qua server/utils/dongHoaDon.js:60-63) KHÔNG vẽ dòng tien.giam_ct; đơn M4: "Giá gốc 55.000đ → TỔNG 12.500đ",
+   không dòng giải thích 42.500đ; vẫn in khối ĐIỂM THƯỞNG khi chương trình tắt tích điểm. Ca M4 (thu_CT1b.js:869) không kiểm hoa_don. — K4 + K3.
+2. client/src/pages/Orders.jsx:237 giaDaTra = gia_ly ?? (flash || tier || unit_price) thiếu gia_ct (dùng ở :242-249, :931, :945) → gợi ý số đền theo giá gốc cho món miễn;
+   máy chủ chặn đúng (damages.js:223-230) nhưng nhân viên gặp VUOT_GIA. Ca L4 chỉ quét 3 file máy chủ. — K4.
+3. HOP_DONG_API_KH.md:34 còn "(v67 thêm 5 trường)" sau khi đánh lại v68. — K4.
+Nghi ngờ: server/routes/hoaDon.js:167-172 tiền dòng bill dùng tier_unit_price ?? giá gốc (không gia_ct); doiSoat.js:257 "điểm nhờ hệ số (ước)" không tính gia_ct;
+ca G9 đỏ trên gốc do bài sập (bằng chứng thật là đột biến BV-CT-GIA-DONG-BO-GIA-CT); BanHangMoi.jsx:583 thiếu gia_ct (vùng CT-1b2).
+Rất nhẹ: tienDaTra.js:17,145 giaDongDaTra xuất mà không ai dùng; gia_lap/bat_bien.js:191 chú thích trỏ giaDongDaTra; giaHang.js:41-42 chú thích chưa nói gia_ct.
+Bài học đề xuất: L4 quét cả client/src; ca Σ dòng hoa_don[] App = tong cho đơn chương trình.
