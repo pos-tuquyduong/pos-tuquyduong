@@ -1,0 +1,116 @@
+DOC-BAO-CAO-1 — bằng chứng ĐỎ trên code gốc (nhánh viec/DOC-BAO-CAO-1 a7c24d19 = commit PHIEU duyệt kế hoạch, trước mọi dòng vá) · 25.12.2026
+
+Cách chạy bản gốc: `git archive a7c24d19 server client/src` ra thư mục nháp (+ node_modules nối symlink), rồi
+  node cong_cu/thu_DOCBAOCAO1.js --goc <nháp>
+  node cong_cu/thu_NDAPI1.js --goc <nháp>
+(bài thử là bản CUỐI đã commit; `--goc` chỉ đổi chỗ đọc server/ + client/src/ + HOP_DONG_CHI_MAI.md — gốc chưa có hợp đồng.)
+
+SỐ CA cong_cu/thu_DOCBAOCAO1.js: 77
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+Trên code ĐÃ VÁ: thu_DOCBAOCAO1.js 77 đạt · 0 hỏng · thu_NDAPI1.js 90 đạt · 0 hỏng.
+
+7 ca xanh trên gốc là ca K5 "phải KHÔNG đổi" (D0 gợi ý chỉ nguyên liệu khi chưa có lý do mới, D2 / D2b / D5 / D6 luật phát sinh cũ,
+E2 đơn huỷ / nạp không vào số bán — cửa chưa có thì trống) + G5 (bộ kiểm luôn đọc ở kho thật).
+
+════════ cong_cu/thu_DOCBAOCAO1.js (bản cuối f720088) trên GỐC a7c24d19 → ĐỎ: 7 đạt · 70 hỏng · tổng 77 ca ════════
+[F] Cài đặt riêng — chủ quán + PIN mỗi lần vào
+  ✗ F1 /vao không PIN · PIN sai → 400 PIN_CHU_QUAN_SAI, không có dữ liệu thẻ  — HTTP 404 | HTTP 404
+  ✗ F2 tạo / thu hồi khoá với PIN sai → 400 PIN_CHU_QUAN_SAI, bảng khoá không đổi (và bảng có — bước 110 đã chạy)  — HTTP 404 | HTTP 404 | khoá -1
+  ✗ F4 chủ quán + PIN đúng → 200, thẻ chimai có trạng thái (chưa có khoá), nhật ký (mảng), loại dữ liệu; PIN đúng đặt lại bộ đếm sai về 0  — HTTP 404 {}
+  ✗ F5 loại dữ liệu cửa trả (một nguồn với cửa) = ĐÚNG 7 cửa, trường mỗi cửa BẰNG danh sách tay, mỗi cửa có tên lời thường  — []
+  ✗ F3 quản lý (kể cả được trao đủ quyền thêm) / nhân viên: vào · tạo · thu hồi → 403 CHI_CHU_QUAN, không dữ liệu, KHÔNG tốn lượt PIN (sai vẫn 0), không khoá nào  — [["quản lý (đủ 14 quyền thêm)","vào",404,null,null,null],["quản lý (đủ 14 quyền thêm)","tạo",404,null,null,null],["quản lý (đủ 14 quyền thêm)","thu hồi",404,null,null,null],["nhân viên","vào",404,null,null,null],["nhân viên","tạo",404,null,null,null],["nhân viên","thu hồi",404,null,null,null]]
+[A] Khoá riêng cmk_ — 401 / 200 / thu hồi / băm
+  ✗ A0 tạo khoá → 200, khoá dạng cmk_ + 43 ký tự base64url (32 byte), hiện trong câu trả lời tạo  — HTTP 404
+  ✗ H1 bảng khoá chỉ giữ băm: một dòng đang dùng, ma_bam = sha256(khoá) (64 hex), KHÔNG cột nào chứa chuỗi khoá  — []
+  ✗ B3 câu trả lời /vao sau khi có khoá: co_khoa true, có tao_luc / tao_boi, KHÔNG có ma_bam, không chuỗi khoá  — <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Cannot POST /api/pos/cai-dat-rieng/vao</pre>
+</body>
+</html>
+  ✗ A1–A5 không khoá / khoá sai / vé nhân viên / khoá sao lưu → 401 CHUA_DANG_NHAP, không có data  — A1 không tiêu đề: HTTP 404 · API endpoint not found | A2 Bearer rỗng: HTTP 404 · API endpoint not found | A3 khoá sai đúng tiền tố: HTTP 404 · API endpoint not found | A4 vé JWT chủ quán: HTTP 404 · API endpoint not found | A5 khoá sao lưu posk_: HTTP 404 · API endpoint not found | A5b khoá đúng nhưng thiếu chữ Bearer: HTTP 404 · API endpoint not found
+  ✗ A8 khoá đúng → cả 7 cửa 200 success: true, data là mảng  — /nguyen-lieu: HTTP 404 · API endpoint not found | /cong-thuc: HTTP 404 · API endpoint not found | /tieu-hao: HTTP 404 · API endpoint not found | /ban: HTTP 404 · API endpoint not found | /doanh-thu: HTTP 404 · API endpoint not found | /phieu-nhap: HTTP 404 · API endpoint not found | /vi: HTTP 404 · API endpoint not found
+  ✗ A7 tạo khoá 2 → khoá 1 = 401 ngay, khoá 2 = 200  — HTTP 404 · API endpoint not found | HTTP 404 · API endpoint not found
+  ✗ A6 thu hồi → 200; khoá vừa thu hồi = 401 ngay; thu hồi lần nữa → 404 KHONG_TIM_THAY; dòng cũ giữ lại (lịch sử), không dòng nào đang dùng  — HTTP 404 | HTTP 404 · API endpoint not found | HTTP 404 | đang dùng -1
+  ✗ H6 hai lần Tạo cùng lúc → đúng MỘT khoá đang dùng; đó là khoá của một câu trả lời 200  — HTTP 404 | HTTP 404 | 0
+  ✗ H7 chèn thẳng dòng khoá đang dùng thứ hai vào CSDL → CSDL từ chối (UNIQUE — chỉ mục một phần "tối đa một khoá đang dùng")  — SQLITE_ERROR: no such table: pos_chimai_khoa
+[D] Phát sinh "Xuất sang Chi Mai" — như phiếu xuất (lô còn hạn, hạn gần trước), không vào hao hụt
+  ✓ D0 gợi ý "món nào" cho Xuất sang Chi Mai: chỉ nguyên liệu (không thành phẩm), có Cam
+  ✗ D0b Xuất sang Chi Mai chỉ nguyên liệu: dòng thành phẩm / dòng chọn lô → 400 DONG_SAI  — HTTP 400 · SU_CO_SAI · Chọn chuyện gì xảy ra | HTTP 400 · SU_CO_SAI · Chọn chuyện gì xảy ra
+  ✗ D1 chủ quán tạo Xuất sang Chi Mai 300 g Cam → 200, tự duyệt, tồn Cam giảm ĐÚNG 300  — HTTP 400 · SU_CO_SAI · Chọn chuyện gì xảy ra tồn 950 → 950
+  ✗ D1a chia lô ĐÚNG luật phiếu xuất: lô còn hạn, hạn gần trước → lô +5 ngày 150 g, lô +30 ngày 150 g; KHÔNG lô quá hạn, KHÔNG lô không hạn  — []
+  ✓ D2 Đối soát › Hao hụt: khối phát sinh KHÔNG có chi_mai; tổng giá vốn phát sinh không đổi sau phiếu
+  ✗ D4 cửa /tieu-hao: dòng loai xuat_chi_mai Cam 300 g, hộ null (kho chung); KHÔNG có ở hao_hut  — []
+  ✓ D2b đối chứng: phiếu Hỏng 10 g Cam → khối phát sinh có hong (giá vốn 100 đ); trừ lô quá hạn như cũ (luật phát sinh KHÔNG đổi)
+  ✗ D4b sau phiếu Hỏng: Cam có hao_hut 10 g và xuat_chi_mai vẫn 300 g (hai loại tách)  — []
+  ✗ D1b nhân viên tạo Xuất sang Chi Mai 20 g → chờ duyệt, chưa trừ tồn, cửa đọc vẫn 300; quản lý duyệt → tồn −20, cửa đọc 320  — HTTP 400 · SU_CO_SAI · Chọn chuyện gì xảy ra undefined HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại undefined → undefined
+  ✗ D1c chủ quán sửa phiếu Xuất sang Chi Mai 300 → 200: phiếu mới giữ su_co chi_mai, tồn +100, cửa đọc 220, Hao hụt vẫn không có chi_mai  — HTTP 500 · LOI_MAY_CHU · Lỗi máy chủ — xem lại đã ghi chưa trước khi bấm lại undefined undefined
+  ✓ D5 lý do cũ (đổ vỡ, nội bộ, khác, hết hạn — hỏng ở D2b) tạo được, tự duyệt, và vào khối phát sinh của Hao hụt như cũ
+  ✓ D6 dùng nội bộ vượt hạn mức (6000 g × 10 đ > 50.000) → vẫn chờ duyệt
+  ✗ D8 hai phiếu Xuất sang Chi Mai cùng lúc (cùng nguyên liệu) → tồn giảm đúng 100 × số phiếu thành công (không trừ đôi / mất)  — HTTP 400 · SU_CO_SAI · Chọn chuyện gì xảy ra | HTTP 400 · SU_CO_SAI · Chọn chuyện gì xảy ra
+  ✗ D3 'đã dùng' của kiểm kê tối không tính Xuất sang Chi Mai: dòng của phiếu chi_mai là 'phat_sinh', haoHut.js LOAI_DUNG vẫn ('ban', 'xuat')  — []
+[E] Số bán / doanh thu / tiêu hao / ví — khớp báo cáo cùng ngày và số tính tay
+  ✗ E1 Σ /ban theo món · cỡ ngày N1 == Báo cáo › Sản phẩm (from = to = N1, limit 1000) — cùng tập, cùng số ly, cùng doanh thu  — [[],[{"product_id":9,"product_code":null,"co_ma":"thuong","product_name":"Trà pha DBC","total_quantity":3,"total_revenue":90000,"order_count":2},{"product_id":9,"product_code":null,"co_ma":"lon","product_name":"Trà pha DBC","total_quantity":1,"total_revenue":40000,"order_count":1},{"product_id":10,"product_code":null,"co_ma":null,"product_name":"Nước làm sẵn DBC","total_quantity":1,"total_revenue"
+  ✗ E1b số tay N1: Trà pha cỡ thường hộ 1 quầy 3 ly 90.000 (đơn 1 + đơn hoàn tiền vẫn ở ngày bán) · cỡ lớn hộ 2 quầy 1 ly 40.000 · làm sẵn hộ 1 kênh sàn 1 ly 25.000  — []
+  ✓ E2 đơn huỷ (5 ly) và đơn nạp không vào /ban
+  ✗ E8 /doanh-thu: từng ngày, Σ mọi hộ BẰNG Báo cáo › Hàng ngày ở MỌI trường (số đơn, huỷ, doanh thu, giảm, ship, hoàn, 6 cách trả)  — 2026-12-01.so_don: cửa 0 ≠ báo cáo 5 | 2026-12-01.don_huy: cửa 0 ≠ báo cáo 2 | 2026-12-01.doanh_thu: cửa 0 ≠ báo cáo 150000 | 2026-12-01.giam: cửa 0 ≠ báo cáo 5000 | 2026-12-01.tien_mat: cửa 0 ≠ báo cáo 85000 | 2026-12-01.tru_tai_khoan: cửa 0 ≠ báo cáo 40000 | 2026-12-01.san: cửa 0 ≠ báo cáo 25000 | 2026-12-02.so_don: cửa 0 ≠ báo cáo 1 | 2026-12-02.doanh_thu: cửa 0 ≠ báo cáo 90000 | 2026-12-02.hoa
+  ✗ E9 số tay: N1 hộ 1 doanh thu 110.000 (55.000 + 25.000 + 30.000 đơn hoàn tiền), 4 đơn (kể cả đơn huỷ), giảm 5.000, sàn 25.000; hộ 2 40.000 trừ tài khoản; mã dt:<ngày>:<hộ>  — []
+  ✗ E10 đơn hoàn ở NGÀY KHÁC ngày bán: hoàn 30.000 nằm ở N2 hộ 1 (doanh thu 0), N1 không trừ
+  ✗ E4 tiêu hao bán: N1 hộ 2 Trà ban 28 g (phiếu bán của đơn hộ 2), một dòng, mã th:<ngày>:<hộ>:<nl>:ban  — []
+  ✗ E5 tiêu hao khác: đồ pha bỏ của đơn huỷ = hao_hut 100 g (hộ 1, không phải ban) · pha chế Đường 50 g (hộ null) · kiểm kê thiếu Đường 5 g, dư Trà −3 g · phiếu nhận / phiếu huỷ không vào  — []
+  ✗ E7 làm lại xin 23:50 N1, duyệt 00:10 N2 → hao_hut Trà 20 g ở ngày DUYỆT (N2), hộ của đơn (2); N1 không có  — []
+  ✗ E6 ví: N1 nạp 100.000 (đơn nạp không hộ → hộ 1) = Báo cáo › Hàng ngày tổng nạp; tiêu 40.000 ở hộ 2 (trừ tài khoản đơn hoàn thành); mã vi:<ngày>:<hộ>  — []
+  ✗ E11 /phieu-nhap: 6 dòng nhận N1 (4 lô Cam + Trà + Đường), giá POS 10 đ / g, đơn vị lưu g, mã pn:<id dòng>  — []
+  ✗ E12 /cong-thuc: Trà pha cỡ thường 20 g Trà, cỡ lớn 28 g (× 1,4); món làm sẵn không ra dòng nguyên liệu  — []
+  ✗ E13 /nguyen-lieu: Cam có ma_nl = id POS, nhóm 'Trái cây', đơn vị lưu g, dang_dung 1, mã nl:<id>  — []
+[B] Danh sách trắng (so BẰNG) · không lộ dữ liệu cá nhân
+  ✗ B1a HOP_DONG_CHI_MAI.md có khối máy đọc; trường mỗi cửa BẰNG danh sách tay  — null
+  ✗ B1 /nguyen-lieu: ≥ 1 dòng; tầng ngoài ĐÚNG {success, data, trang, con_nua}; mỗi dòng ĐÚNG 6 trường của danh sách  — HTTP 404 · API endpoint not found ngoài ["error"] lệch {}
+  ✗ B2 /nguyen-lieu: thân trả không có SĐT, tên khách, PIN, băm / chuỗi khoá  — {"error":"API endpoint not found"}
+  ✗ B1 /cong-thuc: ≥ 1 dòng; tầng ngoài ĐÚNG {success, data, trang, con_nua}; mỗi dòng ĐÚNG 6 trường của danh sách  — HTTP 404 · API endpoint not found ngoài ["error"] lệch {}
+  ✗ B2 /cong-thuc: thân trả không có SĐT, tên khách, PIN, băm / chuỗi khoá  — {"error":"API endpoint not found"}
+  ✗ B1 /tieu-hao: ≥ 1 dòng; tầng ngoài ĐÚNG {success, data, trang, con_nua}; mỗi dòng ĐÚNG 6 trường của danh sách  — HTTP 404 · API endpoint not found ngoài ["error"] lệch {}
+  ✗ B2 /tieu-hao: thân trả không có SĐT, tên khách, PIN, băm / chuỗi khoá  — {"error":"API endpoint not found"}
+  ✗ B1 /ban: ≥ 1 dòng; tầng ngoài ĐÚNG {success, data, trang, con_nua}; mỗi dòng ĐÚNG 9 trường của danh sách  — HTTP 404 · API endpoint not found ngoài ["error"] lệch {}
+  ✗ B2 /ban: thân trả không có SĐT, tên khách, PIN, băm / chuỗi khoá  — {"error":"API endpoint not found"}
+  ✗ B1 /doanh-thu: ≥ 1 dòng; tầng ngoài ĐÚNG {success, data, trang, con_nua}; mỗi dòng ĐÚNG 15 trường của danh sách  — HTTP 404 · API endpoint not found ngoài ["error"] lệch {}
+  ✗ B2 /doanh-thu: thân trả không có SĐT, tên khách, PIN, băm / chuỗi khoá  — {"error":"API endpoint not found"}
+  ✗ B1 /phieu-nhap: ≥ 1 dòng; tầng ngoài ĐÚNG {success, data, trang, con_nua}; mỗi dòng ĐÚNG 7 trường của danh sách  — HTTP 404 · API endpoint not found ngoài ["error"] lệch {}
+  ✗ B2 /phieu-nhap: thân trả không có SĐT, tên khách, PIN, băm / chuỗi khoá  — {"error":"API endpoint not found"}
+  ✗ B1 /vi: ≥ 1 dòng; tầng ngoài ĐÚNG {success, data, trang, con_nua}; mỗi dòng ĐÚNG 5 trường của danh sách  — HTTP 404 · API endpoint not found ngoài ["error"] lệch {}
+  ✗ B2 /vi: thân trả không có SĐT, tên khách, PIN, băm / chuỗi khoá  — {"error":"API endpoint not found"}
+  ✗ B0 tiêu hao trong khoảng có ĐỦ 5 loại (ban, pha_che, hao_hut, kiem_ke, xuat_chi_mai) — thiếu loại nào thì B1 không chứng minh gì  — []
+[C] Kéo lại không cộng đôi · phân trang 500 dòng
+  ✗ C1 kéo 2 lần cùng khoảng → cùng tập mã, mỗi mã đúng một lần, cùng số
+  ✗ C3 thêm đơn mới (món làm sẵn cỡ lớn, hộ 1, quầy — mã xếp GIỮA các mã cũ) rồi kéo lại → mọi dòng cũ giữ NGUYÊN mã + số; đúng 1 dòng mới 1 ly 40.000; tổng = cũ + 40.000  — [[],[]]
+  ✗ C2a ĐÚNG 500 nguyên liệu (ngay dưới) → trang 1: 500 dòng, con_nua false; trang 2 rỗng  — 3 0 undefined 0
+  ✗ C2 501 nguyên liệu (ngay trên) → trang 1: 500 dòng, con_nua true; trang 2: ĐÚNG 1 dòng, con_nua false; trang 3 rỗng; mã không trùng giữa hai trang  — 0 undefined | 0 undefined
+  ✗ C4 tham số sai: trang 0 / chữ → 400 TRANG_SAI; thiếu ngày, tu > den, > 366 ngày, ngày không có thật → 400 NGAY_SAI  — HTTP 404 · API endpoint not found | HTTP 404 · API endpoint not found | HTTP 404 · API endpoint not found | HTTP 404 · API endpoint not found | HTTP 404 · API endpoint not found | HTTP 404 · API endpoint not found
+[H] Không cửa ghi · không CORS · trần 60 / phút · nhật ký · sao lưu không mang khoá
+  ✗ A9 POST / PUT / DELETE / PATCH lên mọi đường (+ đường lạ) có khoá đúng → 404 KHONG_CO_CUA; GET đường lạ → 404  — POST /nguyen-lieu: HTTP 404 | PUT /nguyen-lieu: HTTP 404 | DELETE /nguyen-lieu: HTTP 404 | PATCH /nguyen-lieu: HTTP 404 | POST /cong-thuc: HTTP 404
+  ✗ A9b CSDL không đổi sau các lần gọi ghi (đếm dòng 6 bảng; nhật ký đọc không thêm dòng cho lần gọi hỏng)  — [{"kho_phieu":13,"kho_phieu_dong":20,"kho_nguyen_lieu":501,"pos_orders":8,"pos_chimai_khoa":-1,"pos_chimai_nhat_ky":-1},{"kho_phieu":13,"kho_phieu_dong":20,"kho_nguyen_lieu":501,"pos_orders":8,"pos_chimai_khoa":-1,"pos_chimai_nhat_ky":-1}]
+  ✗ H5 cửa Chi Mai KHÔNG có tiêu đề CORS (cả GET lẫn OPTIONS) — trình duyệt không gọi được, chỉ máy chủ Chi Mai  — 404 * | 204 *
+  ✗ H4 mỗi lần đọc thành công đúng 1 dòng nhật ký: cửa, tu, den, trang, số dòng trả, IP thật (cf-connecting-ip), lúc giờ VN, mã khoá  — []
+  ✗ H4b thẻ Kết nối Chi Mai thấy nhật ký gần nhất (mới trước, ≤ 50 dòng), dòng H4 đứng đầu, không lộ mã khoá  — []
+  ✗ H3 trần 60 lần / phút / IP: 60 lần đầu 200, lần 61 → 429 QUA_NHIEU_LAN; IP khác vẫn 200; khoá sai từ IP đã quá trần cũng 429 (đếm trước khi so khoá)  — 0 lần 200 · lần 61 HTTP 404 · API endpoint not found · khác 404 · sai 404
+  ✗ H3b trần đếm cả lần SAI: 60 lần khoá sai → 401, lần 61 → 429  — 404 404
+  ✗ H2 tệp "Sao lưu toàn bộ" không mang băm / chuỗi khoá Chi Mai (cột ma_bam bỏ) nhưng vẫn có nhật ký đọc  — HTTP 200 221362
+  · ĐO: một lần kéo 7 ngày (7 cửa, trang 1, gồm 501 nguyên liệu thử) = 238 byte JSON; một dòng nhật ký ≈ 0 byte dữ liệu cột
+  ✗ H9 đo được cỡ một dòng nhật ký (> 0 byte, < 300 byte — không lưu bản sao dữ liệu đã trả)  — 0
+[G] Gắn cửa · giao diện · bộ kiểm (tĩnh)
+  ✗ G1 index.js: /api/chimai đo bằng doYeuCau và gắn TRƯỚC cors chung (không CORS), sau middleware IP thật; /api/pos/cai-dat-rieng gắn
+  ✗ G2 Kho/chung.js: SU_CO có chi_mai: 'Xuất sang Chi Mai' (danh sách chọn của Phát sinh + thẻ nguyên liệu); tinh.js máy chủ có 'chi_mai' trong SU_CO
+  ✗ G3 PinChuQuan.jsx có ô "Cài đặt riêng" mở HoiPin (hỏi PIN mỗi lần vào), chỉ chủ quán; CaiDatRieng.jsx gọi /cai-dat-rieng/vao và gắn <KetNoiChiMai
+  ✗ G4 thẻ Kết nối Chi Mai: Tạo khoá, Thu hồi, Chép, nhật ký đọc, loại dữ liệu; không localStorage / sessionStorage / console.log / fetch trần
+  ✓ G5 kiem_tra_truoc_khi_giao.js chạy bài này (chayBaiThat('cong_cu/thu_DOCBAOCAO1.js'))
+  ✗ G6 máy chủ không ghi khoá ra log: log máy chủ không chứa chuỗi khoá Chi Mai đang dùng
+7 đạt · 70 hỏng
+
+════════ cong_cu/thu_NDAPI1.js (bản cuối 12b1b321 — A2 37 → 41) trên GỐC a7c24d19 → ĐỎ ở A2: 89 đạt · 1 hỏng · tổng 90 ca ════════
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 66 · cors 72 · thêm 37
+89 đạt · 1 hỏng
