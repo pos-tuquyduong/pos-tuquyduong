@@ -31,7 +31,13 @@ export default function ThanhKhach({ khach, hang, onChon, onBo }) {
     return () => clearTimeout(h);
   }, [q]);
 
-  const chon = (c) => { lan.current++; setQ(''); setDs([]); onChon(c); };
+  // KHOA-KH-1: khách đang bị chủ quán khoá → KHÔNG gắn vào đơn (máy chủ cũng chặn ở taoDon); báo một dòng, bán như khách lẻ
+  const [khoa, setKhoa] = useState('');
+  const chon = (c) => {
+    lan.current++; setQ(''); setDs([]);
+    if (c.khoa) { setKhoa(`${c.name || c.phone}: Tài khoản đang khoá — bán như khách lẻ`); return; }
+    setKhoa(''); onChon(c);
+  };
 
   // Quét thẻ: mã → SĐT → tra đúng SĐT bằng API tìm khách (customersV2Api.search). Trả chuỗi = lỗi hiện trong hộp quét.
   const quet = async (doc) => {
@@ -62,18 +68,19 @@ export default function ThanhKhach({ khach, hang, onChon, onBo }) {
   return (
     <div className="bh-khach">
       <div className="bh-khach-o">
-        <input value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value.trim()) { lan.current++; setDs([]); } }} placeholder="Tìm khách: SĐT hoặc tên" />
+        <input value={q} onChange={(e) => { setQ(e.target.value); setKhoa(''); if (!e.target.value.trim()) { lan.current++; setDs([]); } }} placeholder="Tìm khách: SĐT hoặc tên" />
         <button className="bh-nut-nho" onClick={() => setMoQuet(true)} aria-label="Quét thẻ"><Camera size={16} /> <span className="bh-an-dt">Quét thẻ</span></button>
       </div>
       {ds.length > 0 && (
         <div className="bh-goi-y">
           {ds.map((c) => (
             <button key={c.phone} onClick={() => chon(c)}>
-              <b>{c.name}</b> · {c.phone} {c.balance > 0 && <span className="bh-ghi-chu-ngu">· TK {vnd(c.balance)}</span>}
+              <b>{c.name}</b> · {c.phone} {c.khoa ? <span className="bh-ghi-chu-ngu">· 🔒 đang khoá</span> : c.balance > 0 && <span className="bh-ghi-chu-ngu">· TK {vnd(c.balance)}</span>}
             </button>
           ))}
         </div>
       )}
+      {khoa && <div className="bh-loi-nho">🔒 {khoa}</div>}
       {moQuet && <QrScanModal tieuDe="Quét thẻ thành viên" onResult={quet} onClose={() => setMoQuet(false)} />}
     </div>
   );

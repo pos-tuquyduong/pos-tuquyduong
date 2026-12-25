@@ -11,6 +11,7 @@ const { authenticate, checkPermission } = require('../../middleware/auth');
 const { canCauHinhKhach } = require('../../middleware/khachAuth');
 const { chuanSdt, capMaQuay } = require('../../utils/maKhach');
 const { bao, loiMayChu } = require('./loi');
+const { chanKhoa } = require('../../khoa_khach/duLieu');   // KHOA-KH-1
 const { dsQuay, doiTienTrinh } = require('../../utils/donApp');
 const theVi = require('../../utils/theVi');
 const danhGia = require('../../utils/danhGia');
@@ -23,6 +24,7 @@ router.post('/cap-ma', authenticate, canCauHinhKhach, async (req, res) => {
   try {
     const sdt = chuanSdt((req.body || {}).sdt);
     if (!sdt) return bao(res, 'SDT_KHONG_HOP_LE');
+    if (await chanKhoa(res, sdt)) return;   // KHOA-KH-1: khách đang khoá không được cấp mã đăng nhập App
     res.json({ success: true, ...(await capMaQuay(sdt, req.user.username, req.ip || '')) });
   } catch (err) {
     loiMayChu(res, err, 'cap-ma');
