@@ -87,10 +87,9 @@ SOÁT BẢO MẬT: ĐẠT
 - Chính sách riêng tư: App KH ra bản mới có phần Face ID (PR App KH). Cài đặt "số bản bắt buộc đồng ý" ở POS là của chủ quán, không đổi.
 - Khoá đồng bộ iCloud / Google: POS thấy là một máy; tắt là tắt ở mọi máy dùng khoá đó (đã ghi trong hợp đồng).
 
-## Kiểm cuối (HEAD 56becc4f)
-- `npm test -- --day-du`: PASS 257 · FAIL 2 · cảnh báo 3. FAIL: thu_NDAPI1 (8 ca đỏ sẵn trong máy cát, giống hệt main 446a6a5c) và thu_VOUCHER2 A4 (ca bấm trình duyệt, đỏ lúc máy chạy ba việc nặng cùng lúc; chạy riêng 3/3 lần xanh). Lượt trước trên 4b3fe376: 258 · 1 (chỉ NDAPI1).
-- Cảnh báo "thu_gia_lap gần hạn 119/120 giây" cũng do máy cát bận — không nới hạn.
-- Soát độc lập vòng 3 (56becc4f): ĐẠT, 7/7 nghiệm thu.
+## Kiểm cuối (HEAD 4ead892f)
+- `npm test -- --day-du`: PASS 258 · FAIL 1 · cảnh báo 3. FAIL duy nhất: thu_NDAPI1 (8 ca đỏ sẵn trong máy cát, giống hệt main 446a6a5c; GitHub xanh).
+- thu_FACEID1 86 · 0, thu_MATKHAU1 96 · 0, đột biến 48/48, đầu-cuối 39 · 0.
 
 ## Bài học
 - KHOÁ: khôi phục thay danh sách khách phải thử cả hai chiều "bỏ khoá đổi chủ" và "giữ khoá đúng chủ" (F8). "Một giao dịch" phải có ca làm hỏng giữa chừng (E17), ca bị chặn từ trước không khoá được.
@@ -106,4 +105,4 @@ CHƯA KIỂM:   iPhone / Android thật; phiên bản Node trên Render (thư vi
 GIT:         nhánh viec/FACEID-1
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 1 · BỎ 0
 
-HEAD ĐÃ KIỂM: 56becc4f
+HEAD ĐÃ KIỂM: 4ead892f
