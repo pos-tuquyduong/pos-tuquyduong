@@ -882,6 +882,26 @@ async function main() {
     const [hTat, hBat] = [await hsBill(mTat), await hsBill(mBat)];
     k('M3d đợt nhân điểm ×2 cho C: bill đơn chương trình TẮT điểm không nhãn ×k [1, 1, 1]; BẬT điểm có ×2 ở C [1, 1, 2]', J(hTat) === '[1,1,1]' && J(hBat) === '[1,1,2]',
       `${J(hTat)} · ${J(hBat)}`);
+    // M5 / M6 (soát phần chat ghép 25.12, lỗi 1): tờ bill giao khách — cùng dòng App nhận ở hoa_don[] (utils/dongHoaDon.js dẹt tờ của client/src/utils/hoaDon.js).
+    // M5 số tay (đơn M4): Giá gốc 55.000 − dòng chương trình 42.500 = TỔNG 12.500 (= tong của App); không dòng nào → TỔNG "trên trời" so với giá gốc.
+    const soTo = (s) => (String(s).trim().startsWith('−') ? -1 : 1) * Number(String(s).replace(/[^\d]/g, ''));
+    const hdApp = xem?.hoa_don || [];
+    const iGoc = hdApp.findIndex((d) => d.loai === 'gia_goc'), iTong = hdApp.findIndex((d) => d.loai === 'tong');
+    const sigma = iGoc >= 0 && iTong > iGoc ? hdApp.slice(iGoc, iTong).reduce((s, d) => s + soTo(d.phai), 0) : null;
+    const dCt = hdApp.find((d) => d.loai === 'ct_giam');
+    k('M5 bill App đơn chương trình (M4): có dòng "Chương trình <tên>" −42.500; Σ dòng tiền từ Giá gốc tới trước TỔNG = 12.500 = TỔNG = tong',
+      !!dCt && soTo(dCt.phai) === -42500 && dCt.trai.includes(String(mb.ten || '')) && sigma === 12500 && iTong >= 0 && soTo(hdApp[iTong].phai) === 12500 && xem?.tong === 12500,
+      `${J(hdApp.slice(Math.max(0, iGoc), iTong + 1).map((d) => [d.loai, d.trai, d.phai]))} · Σ ${sigma}`);
+    const { dongHoaDonKhach } = require(path.join(MAY_CHU, 'utils', 'dongHoaDon.js'));
+    const toCua = async (r) => { const o = await mot('SELECT * FROM pos_orders WHERE id = ?', [r?.order?.id ?? -1]); return o ? (await thu(() => dongHoaDonKhach(o))) || [] : []; };
+    const loaiTo = (ds) => ds.map((d) => d.loai);
+    const [tTat, tBat, tThuong] = [await toCua(mTat), await toCua(mBat), await toCua(await ban([mon(B)], { customer_phone: sM }))];
+    const coDiem = (ds) => loaiTo(ds).includes('diem_co') || loaiTo(ds).includes('diem_truoc');
+    k('M6 chương trình TẮT điểm: bill có dòng "ĐƠN CHƯƠNG TRÌNH — KHÔNG TÍCH ĐIỂM", KHÔNG khối ĐIỂM THƯỞNG (Điểm trước đơn / Điểm hiện có)',
+      loaiTo(tTat).includes('ct_khong_diem') && tTat.some((d) => d.loai === 'ct_khong_diem' && /KHÔNG TÍCH ĐIỂM/.test(d.trai)) && !coDiem(tTat), J(loaiTo(tTat)));
+    k('M6b (K5) chương trình BẬT điểm + đơn thường cùng SĐT: vẫn khối ĐIỂM THƯỞNG, KHÔNG dòng "không tích điểm"; đơn thường không dòng ct_giam',
+      coDiem(tBat) && !loaiTo(tBat).includes('ct_khong_diem') && loaiTo(tBat).includes('ct_giam') && coDiem(tThuong) && !loaiTo(tThuong).some((l) => l.startsWith('ct_')),
+      `${J(loaiTo(tBat))} · ${J(loaiTo(tThuong))}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -998,6 +1018,14 @@ async function main() {
     const tho = ['utils/tienDaTra.js', 'utils/diemThat.js', 'utils/donApp.js'].map((f) => [f, doc('server', ...f.split('/')).split('\n')
       .filter((d) => !d.includes('const giaDongDaTra =') && /flash_unit_price \|\| [a-z.]*tier_unit_price/.test(d)).length]);   // trừ chính dòng định nghĩa hàm chung
     k('L4 (K4) không còn chỗ đọc giá dòng kiểu `flash || tier || unit` ở tienDaTra / diemThat / donApp (dùng giaHang.giaDong / tienDong — chat ghép 25.12)', tho.every(([, n]) => n === 0), J(tho));
+    // L4b (soát phần chat ghép 25.12, lỗi 2): màn quầy (client/src) — mọi dòng đọc giá dòng đơn đã lưu (flash + hạng) phải có gia_ct như giaHang.giaDong.
+    // Ngoại lệ ghi rõ: BanHang/BanHangMoi.jsx (giá hiện ở giỏ màn Bán hàng — vùng CT-1b2, Phát hiện) — đổi tên / thêm file → ca này tự quét.
+    const NGOAI_LE_L4B = ['pages/BanHang/BanHangMoi.jsx'];
+    const quetSrc = (thu) => fs.readdirSync(path.join(KHO_GOC, 'client', 'src', thu), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? quetSrc(path.join(thu, e.name))
+      : /\.(jsx?|tsx?)$/.test(e.name) ? [path.join(thu, e.name).split(path.sep).join('/')] : []));
+    const thieuCt = quetSrc('').filter((f) => !NGOAI_LE_L4B.includes(f)).flatMap((f) => doc('client', 'src', ...f.split('/')).split('\n')
+      .map((d, i) => [f, i + 1, d]).filter(([, , d]) => /flash_unit_price/.test(d) && /tier_unit_price/.test(d) && !/gia_ct/.test(d)).map(([f2, n]) => `${f2}:${n}`));
+    k('L4b (K4) client/src: không dòng nào đọc giá dòng `flash … tier …` mà thiếu gia_ct (Orders.jsx giá đã trả = cùng thứ tự giaHang.giaDong)', thieuCt.length === 0, J(thieuCt));
     // L7 (trọng tài đọc giá chương trình) — soát vòng 2: thay ca dò chữ bằng ca chạy thật D7 (I8 trên đơn đền)
   });
 
