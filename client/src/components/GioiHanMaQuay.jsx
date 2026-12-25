@@ -34,7 +34,8 @@ export default function GioiHanMaQuay() {
     <div style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid #e2e8f0' }}>
       <b>Giới hạn cấp mã đăng nhập App ở quầy (mỗi ngày)</b>
       <div style={{ fontSize: '0.85rem', color: 'var(--phu)', marginTop: 2 }}>
-        Vượt giới hạn thì nhân viên bấm "Xin chủ quán cho cấp thêm" — bạn duyệt ở Việc › Cần duyệt. Chủ quán cấp không bị giới hạn.
+        Vượt giới hạn thì nhân viên bấm "Xin cấp thêm" và chọn bạn hoặc một quản lý có quyền "Cấp mã App" (★ Quyền thêm) — người đó duyệt ở Việc › Cần duyệt.
+        Chủ quán cấp không bị giới hạn.
       </div>
       {o('nguoi_ngay', 'mã / một người cấp')}
       {o('sdt_ngay', 'mã / một số điện thoại')}

@@ -25,14 +25,16 @@ const LOAI = {
   // TANG-TAY-1 (chủ quán 13.12): tặng điểm / voucher tay — chỉ chủ quán DUYỆT (khoá). `quyen` = ô "Ai được làm gì": quản lý có ô làm thẳng bằng PIN duyệt
   tang_tay: { ten: 'Tặng điểm / voucher tay', am: 'duyet_tien', tien: true, quyen: 'tang_tay', khoaAiDuyet: 'chu',
     macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
-  // OTP-QUAY-2 (chủ quán duyệt 24.12): cấp thêm mã đăng nhập App khi người cấp / SĐT đã đủ trần ngày — chỉ chủ quán duyệt (khoá); duyệt = MỘT mã (utils/capMaQuay.js)
-  vuot_cap_ma: { ten: 'Cấp thêm mã đăng nhập App (quá giới hạn ngày)', am: 'duyet_tien', khoaAiDuyet: 'chu',
-    macDinh: { ai_duyet: 'chu', de_biet: 0, het_han_phut: 30, im_ngoai_gio: 0 } },
+  // OTP-QUAY-2 (chủ quán duyệt 24.12): cấp thêm mã đăng nhập App khi người cấp / SĐT đã đủ trần ngày; duyệt = MỘT mã (utils/capMaQuay.js).
+  // Chủ quán 25.12: người duyệt = người được trao ĐÍCH DANH quyền thêm `quyenThem` ("Cấp mã App" — utils/quyenThem.js) + chủ quán; người xin chọn một người
+  // (LOAI_CHON). khoaAiDuyet 'ql' = vai quản lý qua cổng vai (duocDuyet), rồi lọc đích danh (duLieu.coMaThem). Không ai làm thẳng (duLieu.cachLamLoai).
+  vuot_cap_ma: { ten: 'Cấp thêm mã đăng nhập App (quá giới hạn ngày)', am: 'duyet_tien', khoaAiDuyet: 'ql', quyenThem: 'qt_cap_ma_app',
+    macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 30, im_ngoai_gio: 0 } },
   giao_viec: { ten: 'Việc được giao', am: 'viec_moi', khongDuyet: true, macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 15, im_ngoai_gio: 1 } },
 };
 const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift', 'tang_tay', 'vuot_cap_ma'];   // loại có nút làm thẳng / xin qua POST /viec/yeu-cau { loai } (tang_tay, vuot_cap_ma: chỉ cửa này)
 // QUYEN-THEM-1 luật 12 (Q11): loại mà người XIN chọn MỘT người duyệt (mặc định chủ quán) — GET /viec/nguoi-duyet, xinIn, xinViec đọc CÙNG danh sách
-const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift'];
+const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift', 'vuot_cap_ma'];
 const AI_DUYET = ['ql', 'chu'];             // ql = Quản lý hoặc chủ quán · chu = Chỉ chủ quán
 const HET_HAN_PHUT = { min: 5, max: 240 };
 const LY_DO = { mat_phieu: 'Khách yêu cầu in lại (mất phiếu)', may_in_loi: 'Máy in lỗi, phiếu không ra', khac: 'Khác', chu_in_thang: 'Chủ quán in thẳng ở quầy' };
@@ -62,7 +64,7 @@ function kiemCaiDat(than) {
     if (!LOAI[ma] || !cd || typeof cd !== 'object') return { loi: `Loại việc không có: ${ma}` };
     const t = {};
     if ('ai_duyet' in cd) { if (!AI_DUYET.includes(cd.ai_duyet)) return { loi: 'Ai duyệt: "Quản lý hoặc chủ quán" hoặc "Chỉ chủ quán"' }; t.ai_duyet = cd.ai_duyet; }
-    if (LOAI[ma].khoaAiDuyet && 'ai_duyet' in t && t.ai_duyet !== LOAI[ma].khoaAiDuyet) return { loi: `${LOAI[ma].ten}: chỉ chủ quán duyệt (cố định)` };
+    if (LOAI[ma].khoaAiDuyet && 'ai_duyet' in t && t.ai_duyet !== LOAI[ma].khoaAiDuyet) return { loi: `${LOAI[ma].ten}: ${LOAI[ma].quyenThem ? 'người được trao quyền duyệt' : 'chỉ chủ quán duyệt'} (cố định)` };
     for (const o of ['de_biet', 'im_ngoai_gio']) {
       if (o in cd) { if (![0, 1, true, false].includes(cd[o])) return { loi: `Ô ${o} chỉ bật / tắt` }; t[o] = cd[o] === 1 || cd[o] === true ? 1 : 0; }
     }

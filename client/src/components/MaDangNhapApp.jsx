@@ -3,7 +3,8 @@
  * Bấm → POST /api/pos/kh/cap-ma → mã 6 số + đồng hồ đếm ngược theo `het_han_giay` của máy chủ.
  * Mã chỉ sống trong state của thành phần này: đóng modal / đổi khách (key={sdt}) là mất, không ghi đâu khác.
  * OTP-QUAY-2 — máy chủ quyết, màn chỉ theo `code`: CAN_PIN (số đã có tài khoản) → ô PIN dùng chung HoiPin (chủ quán: PIN chủ quán; quản lý: PIN duyệt
- * 6 số); SO_DA_CO_TAI_KHOAN (nhân viên) → dòng báo "nhờ quản lý / chủ quán"; QUA_GIOI_HAN_CAP_MA → nút "Xin chủ quán cho cấp thêm" (Cần duyệt).
+ * 6 số); SO_DA_CO_TAI_KHOAN (người chưa được trao quyền "Cấp mã App") → dòng báo "nhờ người có quyền"; QUA_GIOI_HAN_CAP_MA → nút "Xin cấp thêm" →
+ * hộp chọn ĐÍCH DANH người duyệt (HopGuiDuyet — danh sách máy chủ trả: chủ quán đứng đầu + người có quyền; chủ quán 25.12).
  */
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../utils/api';
@@ -12,6 +13,7 @@ import { baoLoi } from './thongBaoKho.js';   // BAO-1a
 import { dinhDangDemNguoc, giayConLai, loiMaApp } from '../utils/maApp';
 import HoiPin from './HoiPin';
 import { guiXin } from './xinDuyet';
+import HopGuiDuyet from './HopGuiDuyet';
 
 export default function MaDangNhapApp({ sdt, tuLay = false }) {   // tuLay: vào là lấy mã luôn (ô số mới đã kiểm SĐT)
   const { user } = useAuth();
@@ -22,6 +24,7 @@ export default function MaDangNhapApp({ sdt, tuLay = false }) {   // tuLay: vào
   const [hoiPin, setHoiPin] = useState(false);   // CAN_PIN: số đã có tài khoản
   const [bao, setBao] = useState(null);          // { kieu: 'chan' | 'tran', loi } — dòng báo dưới nút
   const [daXin, setDaXin] = useState(false);
+  const [chonNguoi, setChonNguoi] = useState(false);   // hộp "Gửi ai duyệt" của Xin cấp thêm
   const dangBay = useRef(false);                 // khoá đồng bộ: hai cú bấm sát nhau không lọt qua trước khi render
   const conSong = useRef(true);
 
@@ -71,9 +74,8 @@ export default function MaDangNhapApp({ sdt, tuLay = false }) {   // tuLay: vào
   // Có PIN — HoiPin tự báo PIN sai / khoá dưới ô; lỗi khác nó đóng ô rồi trả về nhanLoi
   const layMaCoPin = async (pin) => nhanMa(await api.post('/kh/cap-ma', laChu ? { sdt, pin } : { sdt, pin_duyet: pin }));
 
-  const xinThem = async () => {
-    try { await guiXin('vuot_cap_ma', { sdt }); if (conSong.current) setDaXin(true); } catch (err) { baoLoi('Chưa gửi được yêu cầu', loiMaApp(err)); }
-  };
+  // Lỗi gửi: HopGuiDuyet hiện dưới ô chọn, hộp vẫn mở
+  const xinThem = async (nguoiDuyet) => { await guiXin('vuot_cap_ma', { sdt, nguoi_duyet: nguoiDuyet }); if (conSong.current) setDaXin(true); };
 
   useEffect(() => { if (tuLay) layMa(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- một lần khi mở; layMa có khoá dangBay
 
@@ -100,10 +102,11 @@ export default function MaDangNhapApp({ sdt, tuLay = false }) {   // tuLay: vào
         <div style={{ marginTop: '8px', padding: '8px 10px', borderRadius: '8px', fontSize: '0.85rem', background: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412' }}>
           <div>{bao.loi}</div>
           {bao.kieu === 'tran' && (daXin
-            ? <div style={{ marginTop: '4px', color: '#475569' }}>Đã gửi chủ quán. Khi chủ quán duyệt, bấm lấy mã lại.</div>
-            : <button type="button" className="btn btn-outline" style={{ marginTop: '6px' }} onClick={xinThem}>Xin chủ quán cho cấp thêm</button>)}
+            ? <div style={{ marginTop: '4px', color: '#475569' }}>Đã gửi yêu cầu. Khi người duyệt đồng ý, bấm lấy mã lại.</div>
+            : <button type="button" className="btn btn-outline" style={{ marginTop: '6px' }} onClick={() => setChonNguoi(true)}>Xin cấp thêm</button>)}
         </div>
       )}
+      {chonNguoi && <HopGuiDuyet loai="vuot_cap_ma" tieuDe={`Xin cấp thêm 1 mã đăng nhập App cho ${sdt}`} gui={xinThem} dong={() => setChonNguoi(false)} />}
       <HoiPin mo={hoiPin} matKhau={!laChu} ten="lấy mã" chay={layMaCoPin} loiKhac={nhanLoi} dong={() => setHoiPin(false)}
         tieuDe={laChu ? 'Số này đã có tài khoản App — gõ PIN chủ quán để cấp mã' : 'Số này đã có tài khoản App — gõ PIN duyệt của bạn để cấp mã'} />
     </div>

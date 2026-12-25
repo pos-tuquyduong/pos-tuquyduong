@@ -14,6 +14,7 @@ const V = require('../routes/wallets');      // CAN-DUYET-2: kiemChinhVi / chinh
 const M = require('../routes/membership');   // CAN-DUYET-2: kiemHang / ghiDongThe — luật hạng MỘT chỗ
 const { ghiNhatKy } = require('../utils/nhatKyDon');
 const { coQuyen } = require('../middleware/auth');   // HOAN-TIEN-2 C2: MỘT vị từ quyền với checkPermission
+const { docQuyenThem } = require('../utils/quyenThem');   // OTP-QUAY-2: quyền đích danh của loại có `quyenThem` — CÙNG hàm đọc với req.user
 const { tien: tienHoan, TEN_CACH } = require('../hoan/tinh');   // HOAN-TIEN-2: lời nhật ký đơn của yêu cầu hoàn
 const tangTay = require('./tangTay');   // TANG-TAY-1: kiểm + MỘT hàm ghi của việc tặng điểm / voucher tay
 const vuotCapMa = require('./vuotCapMa');   // OTP-QUAY-2: xin cấp thêm mã đăng nhập App quá trần ngày
@@ -41,12 +42,18 @@ const thanHuy = (y) => ({ ly_do_ma: y.ly_do_ma, ghi_them: y.ly_do || '', hoan_ng
  *  HOAN-TIEN-2 C2: quản lý bị tắt quyền "Duyệt hoàn tiền" → không liệt kê). */
 async function nguoiDuyetChon(csdl, loai, nguoi) {
   const cd = await docCaiDat(csdl);
-  const ds = await csdl.query(`SELECT username, display_name AS ten, role FROM pos_users WHERE is_active = 1 AND role IN ('owner', 'manager')
+  const ds = await csdl.query(`SELECT username, display_name AS ten, role, quyen_them FROM pos_users WHERE is_active = 1 AND role IN ('owner', 'manager')
     AND username <> ? ORDER BY role = 'owner' DESC, display_name`, [nguoi]);
   const duoc = {};   // quyền theo VAI TRÒ → mỗi vai trò đọc một lần (soát vòng 3: không một câu mỗi người, trong giao dịch ghi)
   for (const vt of new Set(ds.map((n) => n.role))) duoc[vt] = await duocDuyetLoai(csdl, vt, cd, loai);
-  return ds.filter((n) => duoc[n.role]);
+  return ds.filter((n) => duoc[n.role] && coMaThem(n, loai)).map(({ quyen_them: _q, ...n }) => n);   // OTP-QUAY-2: + quyền đích danh (cột không ra ngoài)
 }
+/** OTP-QUAY-2 (chủ quán 25.12) — loại có `quyenThem` (vuot_cap_ma: "Cấp mã App") chỉ người được trao ĐÍCH DANH duyệt: chủ quán luôn; quản lý khi được trao đúng
+ *  mã (docQuyenThem — cùng hàm auth đọc cho req.user, cửa cấp mã dùng duocLam). Loại khác: true. `dong` = dòng pos_users (role, quyen_them). */
+const coMaThem = (dong, loai) => { const ma = tinh.LOAI[loai]?.quyenThem; return !ma || dong?.role === 'owner' || docQuyenThem(dong).includes(ma); };
+/** coMaThem của người `nguoi` (đọc dòng mới — trao / thu có hiệu lực ngay): cổng duyệt, hộp, chuông. */
+const nguoiCoMaThem = async (csdl, nguoi, loai) => !tinh.LOAI[loai]?.quyenThem
+  || coMaThem(await csdl.queryOne('SELECT role, quyen_them FROM pos_users WHERE username = ? AND is_active = 1', [nguoi]), loai);
 /** Người gửi chọn `chon` → đúng người trong nguoiDuyetChon | null (chọn sai / không được duyệt loại này). */
 const timNguoiDuyetChon = async (csdl, loai, nguoi, chon) => (await nguoiDuyetChon(csdl, loai, nguoi)).find((n) => n.username === chon) || null;
 /** QUYEN-THEM-1 luật 12 — người duyệt của một yêu cầu XIN (loại trong tinh.LOAI_CHON): `nguoiDuyet` phải nằm trong nguoiDuyetChon; không gửi (tab quầy cũ)
@@ -275,6 +282,7 @@ async function kiemDuyet(csdl, { id, nguoi, vaiTro, luc }) {
     const [ma, ten] = QUYEN_LOAI[y.loai];
     return { loi: [403, 'PERMISSION_DENIED', `Bạn chưa có quyền ${ten} — nhờ chủ quán duyệt`, { required_permission: ma }] };
   }
+  if (!(await nguoiCoMaThem(csdl, nguoi, y.loai))) return loi(403, 'KHONG_CO_QUYEN', 'Bạn chưa được trao quyền duyệt việc này — nhờ chủ quán duyệt');
   return { y };
 }
 
@@ -285,6 +293,7 @@ const coQuyenLoai = (csdl, vaiTro, loai) => (QUYEN_LOAI[loai] ? coQuyen(csdl, va
 /** TANG-TAY-1 — cách làm của vai trò với loại (tinh.cachLam): loại có `quyen` (tang_tay) theo ô "Ai được làm gì" — CÙNG coQuyen của checkPermission;
  *  loại khác theo Cài đặt việc như cũ. MỘT vị từ cho cổng route (trước PIN), xinViec (trong giao dịch) và nút ở màn (tomTat.cach_lam). `cd` = cài đặt của loại. */
 async function cachLamLoai(csdl, vaiTro, cd, loai) {
+  if (tinh.LOAI[loai]?.quyenThem) return tinh.cachLam(vaiTro, cd, false);   // OTP-QUAY-2: người được trao cũng chịu trần → xin NGƯỜI KHÁC; chủ quán 'pin' như cũ
   const quyen = tinh.LOAI[loai]?.quyen;   // vai trò nào làm thẳng được (chủ quán 'pin', CHỈ quản lý 'mat_khau' — Q2) là luật của tinh.cachLam, không lặp ở đây
   return tinh.cachLam(vaiTro, cd, quyen ? await coQuyen(csdl, vaiTro, quyen) : undefined);
 }
@@ -430,7 +439,7 @@ async function hop(csdl, { nguoi, vaiTro, luc }) {
   const cho = await csdl.query(`SELECT ${COT} FROM pos_yeu_cau WHERE trang_thai = 'cho' AND ${CHON} ORDER BY id`, [luc, nguoi, vaiTro]);
   const the = [];
   const duocLoai = {};
-  for (const l of new Set(cho.map((y) => y.loai))) duocLoai[l] = await duocDuyetLoai(csdl, vaiTro, cd, l);
+  for (const l of new Set(cho.map((y) => y.loai))) duocLoai[l] = await duocDuyetLoai(csdl, vaiTro, cd, l) && await nguoiCoMaThem(csdl, nguoi, l);
   for (const y of cho) {
     const duoc = { duoc_duyet: y.nguoi_xin !== nguoi && duocLoai[y.loai] };
     if (y.loai === HUY) { the.push({ ...choMan(y, luc), ...(await donHuy(csdl, y.doi_tuong_id)), ...duoc }); continue; }
@@ -466,7 +475,7 @@ async function tomTat(csdl, { nguoi, vaiTro, luc, dangMo }) {
   const loaiYc = Object.keys(tinh.LOAI).filter((ma) => ma !== 'phieu_kho' && !tinh.LOAI[ma].khongDuyet);   // loại nằm ở pos_yeu_cau (giao_viec: bảng riêng, không duyệt)
   const dsLoai = (ds) => `loai IN (${ds.map(() => '?').join(', ')})`;
   const duoc = [];   // HUY-LIEN-2: Cài đặt việc + quyền riêng của loại — một vị từ với thẻ (duocDuyetLoai)
-  for (const ma of loaiYc) if (await duocDuyetLoai(csdl, vaiTro, cd, ma)) duoc.push(ma);
+  for (const ma of loaiYc) if (await duocDuyetLoai(csdl, vaiTro, cd, ma) && await nguoiCoMaThem(csdl, nguoi, ma)) duoc.push(ma);   // OTP-QUAY-2: + đích danh
   const cho = duoc.length ? await csdl.query(`SELECT id, loai FROM pos_yeu_cau WHERE ${dsLoai(duoc)} AND trang_thai = 'cho' AND het_han > ? AND nguoi_xin <> ?
     AND ${CHON} ORDER BY id`, [...duoc, luc, nguoi, nguoi, vaiTro]) : [];
   const phieu = (await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho, luc })).filter((p) => p.duoc_duyet).map((p) => Number(p.id));

@@ -18,7 +18,7 @@ HD, ST, DV = 'server/thong_bao/duLieu.js', 'server/routes/settings.js', 'server/
 VT, VD, VC, NC = 'server/viec/tinh.js', 'server/viec/duLieu.js', 'server/viec/vuotCapMa.js', 'server/nang_cap/104_otp_quay.js'
 B = 'thu_OTPQUAY2.js'
 
-CHAN = "if (soCu && !chu && user.role !== 'manager') {"
+CHAN = "if (soCu && !duocLam(user, QUYEN_CAP_MA)) {"   # chủ quán 25.12: cổng theo quyền đích danh "Cấp mã App"
 KHOI_PIN = """  if (soCu) {
     const sai = await xacNhanNguoiDuyet(user, body);
     if (sai) return loi(sai[0], sai[1], sai[2]);
@@ -34,7 +34,7 @@ DOT_BIEN = [
   # ── chặn vai: nhân viên + số đã có tài khoản ──
   ('BV-QUYEN', [(CQ, CHAN, 'if (false) {', 1)], r'✗ A3 ', B),
   ('VS-QUYEN-VAI', [(CQ, CHAN, 'if (soCu && !chu) {', 1)], r'✗ A7 ', B),
-  ('VS-VUOT-MO-QUYEN', [(CQ, CHAN, "if (soCu && !chu && user.role !== 'manager' && !(await coLuotVuot(user.username, sdt, now))) {", 1)], r'✗ C5 ', B),
+  ('VS-VUOT-MO-QUYEN', [(CQ, CHAN, "if (soCu && !duocLam(user, QUYEN_CAP_MA) && !(await coLuotVuot(user.username, sdt, now))) {", 1)], r'✗ C5 ', B),
   ('BV-CHAN-GHI', [(CQ, "    await run(`INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, ip, tao_luc, het_han, dung_luc, so_cu) VALUES (?, 'chan'",
                     "    if (0) await run(`INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, ip, tao_luc, het_han, dung_luc, so_cu) VALUES (?, 'chan'", 1)], r'✗ A3c ', B),
   ('VS-CHAN-SONG', [(CQ, '[sdt, user.username, ip, now, now, now]);', '[sdt, user.username, ip, now, now, null]);', 1)], r'✗ A3c ', B),
@@ -70,7 +70,9 @@ DOT_BIEN = [
   ('BV-VUOT-ID', [(CQ, "SELECT ?, ?, 'quay', ?, ?, ?, ${GIO}, ?, y.id", "SELECT ?, ?, 'quay', ?, ?, ?, ${GIO}, ?, NULL", 1)], r'✗ C2 ', B),
   ('VS-VUOT-GOP', [(CQ, 'AND y.khach_sdt = ? AND y.xu_ly_luc >= ?\n    AND NOT EXISTS', 'AND y.khach_sdt = ? AND y.xu_ly_luc >= ?\n    AND 0 = (SELECT COUNT(*) FROM pos_kh_ma_dang_nhap m WHERE m.vuot_yc_id IS NOT NULL AND m.cap_boi = y.nguoi_xin AND m.sdt = y.khach_sdt AND m.tao_luc >= y.xu_ly_luc)\n    AND NOT EXISTS', 1)],
    r'✗ C4 ', B),
-  ('BV-VUOT-KHOA-CHU', [(VT, "am: 'duyet_tien', khoaAiDuyet: 'chu',\n    macDinh: { ai_duyet: 'chu',", "am: 'duyet_tien',\n    macDinh: { ai_duyet: 'ql',", 1)], r'✗ C1b ', B),
+  # chủ quán 25.12: khoá "Ai duyệt" của vuot_cap_ma đổi chu → ql (+ lọc đích danh). Đột biến đưa khoá CHỈ CHỦ QUÁN cũ trở lại → người được chọn duyệt bị 403
+  ('BV-VUOT-KHOA-CHU', [(VT, "khoaAiDuyet: 'ql', quyenThem: 'qt_cap_ma_app',\n    macDinh: { ai_duyet: 'ql',",
+                         "khoaAiDuyet: 'chu', quyenThem: 'qt_cap_ma_app',\n    macDinh: { ai_duyet: 'chu',", 1)], r'✗ Q6 ', B),
   ('BV-VUOT-CHI-MUC', [(NC, 'CREATE UNIQUE INDEX IF NOT EXISTS ux_yeu_cau_cho_vuot', 'CREATE INDEX IF NOT EXISTS ux_yeu_cau_cho_vuot', 1)], r'✗ C1 ', B),
   ('VS-VUOT-THEO-SDT', [(NC, 'ON pos_yeu_cau(loai, khach_sdt, nguoi_xin) WHERE', 'ON pos_yeu_cau(loai, khach_sdt) WHERE', 1)], r'✗ C3c ', B),
   ('BV-VUOT-THEO-NGUOI', [(VC, 'duLieu: {}, theoNguoi: true };', 'duLieu: {}, theoNguoi: false };', 1)], r'✗ C3c ', B),
@@ -109,6 +111,21 @@ DOT_BIEN = [
   ('VS-CAI-DAT-DUOI', [(CQ, 'Number(v) >= 1 &&', 'Number(v) >= 0 &&', 1)], r'✗ E2 ', B),
   ('VS-CAI-DAT-TREN', [(CQ, 'Number(v) <= GIOI_HAN_MAX', 'Number(v) < GIOI_HAN_MAX', 1)], r'✗ E3b ', B),
   ('VS-CAI-DAT-KHOA-LA', [(ST, '!(key in GIOI_HAN_MA_QUAY) || ', '', 1)], r'✗ E2 ', B),
+  # ── chủ quán 25.12: quyền đích danh "Cấp mã App" (ke_hoach mục 14.4) ──
+  ('BV-QT-CAP', [(CQ, CHAN, "if (soCu && !chu && user.role !== 'manager') {", 1)], r'✗ Q1 ', B),
+  ('VS-QT-MA', [(CQ, "const QUYEN_CAP_MA = require('../viec/tinh').LOAI.vuot_cap_ma.quyenThem;", "const QUYEN_CAP_MA = 'qt_xoa_tk_khach';", 1)], r'✗ Q2 ', B),
+  ('BV-QT-DS', [(VD, "return ds.filter((n) => duoc[n.role] && coMaThem(n, loai))", "return ds.filter((n) => duoc[n.role])", 1)], r'✗ Q4 ', B),
+  ('BV-QT-DS-CHU', [(VD, "return !ma || dong?.role === 'owner' || docQuyenThem(dong).includes(ma);", "return !ma || docQuyenThem(dong).includes(ma);", 1)], r'✗ Q4 ', B),
+  ('BV-QT-CHON', [(VT, "const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift', 'vuot_cap_ma'];", "const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift'];", 1)], r'✗ Q5 ', B),
+  ('BV-QT-DUYET', [(VD, "  if (!(await nguoiCoMaThem(csdl, nguoi, y.loai))) return loi(403, 'KHONG_CO_QUYEN',",
+                    "  if (false) return loi(403, 'KHONG_CO_QUYEN',", 1)], r'✗ Q8 ', B),
+  ('BV-QT-HOP', [(VD, "duocLoai[l] = await duocDuyetLoai(csdl, vaiTro, cd, l) && await nguoiCoMaThem(csdl, nguoi, l);",
+                  "duocLoai[l] = await duocDuyetLoai(csdl, vaiTro, cd, l);", 1)], r'✗ Q8 ', B),
+  ('BV-QT-CHUONG', [(VD, "if (await duocDuyetLoai(csdl, vaiTro, cd, ma) && await nguoiCoMaThem(csdl, nguoi, ma)) duoc.push(ma);",
+                     "if (await duocDuyetLoai(csdl, vaiTro, cd, ma)) duoc.push(ma);", 1)], r'✗ Q8 ', B),
+  ('VS-QT-TU-LAM', [(VD, "  if (tinh.LOAI[loai]?.quyenThem) return tinh.cachLam(vaiTro, cd, false);", "", 1)], r'✗ Q11 ', B),
+  ('VS-QT-DOC-CU', [(VD, "  || coMaThem(await csdl.queryOne('SELECT role, quyen_them FROM pos_users WHERE username = ? AND is_active = 1', [nguoi]), loai);",
+                     "  || coMaThem({ role: 'manager', quyen_them: 'qt_cap_ma_app' }, loai);", 1)], r'✗ Q8 ', B),
 ]
 
 

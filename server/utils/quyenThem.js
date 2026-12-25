@@ -28,6 +28,8 @@ const QUYEN_THEM = [
   { ma: 'qt_ban_khong_kiem', ten: 'Cài đặt "bán không kiểm kho", đổi quà, thẻ & ví', tien: true },
   { ma: 'qt_ho_kenh', ten: 'Hộ kinh doanh, kênh bán sàn', tien: true },
   { ma: 'qt_xoa_tk_khach', ten: 'Xoá tài khoản khách' },
+  // OTP-QUAY-2 (chủ quán 25.12): cửa POST /kh/cap-ma (utils/capMaQuay.js) + người duyệt loại vuot_cap_ma (viec/tinh.js quyenThem)
+  { ma: 'qt_cap_ma_app', ten: 'Cấp mã App cho số đã có tài khoản; duyệt cấp thêm mã khi nhân viên quá giới hạn ngày' },
 ];
 const MA_HOP_LE = new Set(QUYEN_THEM.map((q) => q.ma));
 /** Q4: ba quyền thêm mở luôn ô theo vai cửa vào màn của chúng (checkPermission) — ô → mã. */

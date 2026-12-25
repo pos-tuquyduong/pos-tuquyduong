@@ -1,10 +1,11 @@
 /**
  * OTP-QUAY-2 (chủ quán duyệt 24.12) — cấp mã đăng nhập App ở quầy có kiểm. Mã quầy mở được tài khoản đã có (token `xm` đặt lại mật khẩu / PIN
  * không cần cái cũ), nên:
- *   1. Số ĐÃ CÓ tài khoản (daCoTaiKhoan): nhân viên → 403 SO_DA_CO_TAI_KHOAN + ghi một dòng "bị chặn"; quản lý / chủ quán → bắt buộc PIN
+ *   1. Số ĐÃ CÓ tài khoản (daCoTaiKhoan): người KHÔNG có quyền "Cấp mã App" (qt_cap_ma_app — chủ quán 25.12; nhân viên, quản lý chưa được trao) → 403
+ *      SO_DA_CO_TAI_KHOAN + ghi một dòng "bị chặn"; chủ quán / quản lý được trao → bắt buộc PIN
  *      (quản lý PIN duyệt 6 số, chủ quán PIN chủ quán — xacNhanNguoiDuyet, cùng bộ đếm sai). Thiếu PIN → 400 CAN_PIN, không tốn lượt.
  *   2. Trần ngày (Cài đặt ma_quay_nguoi_ngay / ma_quay_sdt_ngay, mặc định 30 / 5; chủ quán không bị trần): kiểm TRƯỚC PIN; đủ trần → 429
- *      QUA_GIOI_HAN_CAP_MA, trừ khi có lượt vượt chủ quán đã duyệt (Cần duyệt `vuot_cap_ma`: đúng người xin · đúng SĐT · duyệt hôm nay ·
+ *      QUA_GIOI_HAN_CAP_MA, trừ khi có lượt vượt đã duyệt (người xin chọn đích danh người có quyền — Cần duyệt `vuot_cap_ma`: đúng người xin · đúng SĐT · duyệt hôm nay ·
  *      chưa có mã nào dùng nó). Lượt vượt KHÔNG mở chặn ở bước 1.
  *   3. Chèn mã: trần + lượt vượt nằm TRONG câu INSERT … SELECT (một câu — gửi dồn cùng lúc chỉ qua đúng số lượt).
  * Bảng mã: pos_kh_ma_dang_nhap (so_cu, vuot_yc_id — nang_cap/104). Mã chỉ lưu băm (maKhach.bamMa); log / dòng chặn không chứa mã.
@@ -14,6 +15,7 @@ const { getNow } = require('./helpers');
 const { chuanSdt, bamMa, sinhMa, capMaQuay, GIOI_HAN } = require('./maKhach');
 const { DAU_VET_KHACH, VI_CO_GIA_TRI } = require('./dauVetKhach');
 const { xacNhanNguoiDuyet } = require('./xacNhanDuyet');
+const { duocLam } = require('./quyenThem');
 
 const GIOI_HAN_MA_QUAY = {   // khoá Cài đặt (pos_settings) → mặc định chủ quán chốt 24.12. CHỈ chủ quán ghi (routes/settings.js).
   ma_quay_nguoi_ngay: 30,    // mã một người cấp / ngày
@@ -65,14 +67,16 @@ const coLuotVuot = async (nguoi, sdt, now) => !!(await queryOne(`SELECT 1 AS c $
 
 const COT_CHEN = '(sdt, ma_bam, nguon, cap_boi, ip, tao_luc, het_han, so_cu, vuot_yc_id)';
 const loiTran = (gioiHan, gh) => loi(429, 'QUA_GIOI_HAN_CAP_MA', gioiHan === 'nguoi_cap'
-  ? `Bạn đã cấp đủ ${gh.nguoi_ngay} mã đăng nhập App hôm nay — bấm "Xin chủ quán cho cấp thêm"`
-  : `Số này đã được cấp đủ ${gh.sdt_ngay} mã hôm nay — bấm "Xin chủ quán cho cấp thêm"`, { gioi_han: gioiHan });
+  ? `Bạn đã cấp đủ ${gh.nguoi_ngay} mã đăng nhập App hôm nay — bấm "Xin cấp thêm"`
+  : `Số này đã được cấp đủ ${gh.sdt_ngay} mã hôm nay — bấm "Xin cấp thêm"`, { gioi_han: gioiHan });
 const thieuPin = (v) => v === undefined || v === null || String(v).trim() === '';
 
 /**
  * POST /api/pos/kh/cap-ma — người cấp `user` (req.user), thân `body` ({ sdt, pin?, pin_duyet? }), `ip`. → { ma, het_han_giay } | { loi: { status, body } }.
  * Thứ tự (ke_hoach mục 2): SĐT → số cũ? → chặn vai → thiếu PIN → trần (trước PIN) → PIN → chèn có điều kiện.
  */
+const QUYEN_CAP_MA = require('../viec/tinh').LOAI.vuot_cap_ma.quyenThem;   // chủ quán 25.12: "Cấp mã App" — MỘT mã cho cửa này và người duyệt cấp thêm
+
 async function capMaCoKiem(user, body, ip) {
   const sdt = chuanSdt(body?.sdt);
   if (!sdt) return loi(400, 'SDT_KHONG_HOP_LE', 'Số điện thoại không hợp lệ');
@@ -80,11 +84,11 @@ async function capMaCoKiem(user, body, ip) {
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(now)) throw new Error('getNow sai dạng');   // đầu ngày sai → mọi phép trần thành MỞ (khuôn maKhach.bayGio)
   const chu = user.role === 'owner';
   const soCu = await daCoTaiKhoan(sdt);
-  if (soCu && !chu && user.role !== 'manager') {
+  if (soCu && !duocLam(user, QUYEN_CAP_MA)) {   // chủ quán luôn; quản lý được trao đích danh (★ Quyền thêm); còn lại bị chặn
     // dấu vết lần bị chặn: nhân viên nào, số nào, IP, lúc nào — dòng chết ngay (đã dùng = hết hạn = lúc tạo), không có mã
     await run(`INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, ip, tao_luc, het_han, dung_luc, so_cu) VALUES (?, 'chan', 'quay_chan', ?, ?, ?, ?, ?, 1)`,
       [sdt, user.username, ip, now, now, now]);
-    return loi(403, 'SO_DA_CO_TAI_KHOAN', 'Số này đã có tài khoản App — nhờ quản lý hoặc chủ quán cấp mã (cần PIN)');
+    return loi(403, 'SO_DA_CO_TAI_KHOAN', 'Số này đã có tài khoản App — nhờ người có quyền "Cấp mã App" cấp mã (cần PIN)');
   }
   if (soCu && thieuPin(chu ? body?.pin : body?.pin_duyet)) {
     return loi(400, 'CAN_PIN', chu ? 'Số này đã có tài khoản App — gõ PIN chủ quán để cấp mã' : 'Số này đã có tài khoản App — gõ PIN duyệt 6 số của bạn để cấp mã',
