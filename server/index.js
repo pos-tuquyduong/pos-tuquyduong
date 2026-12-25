@@ -66,6 +66,9 @@ app.use('/api', require('./thong_bao_nv/duong').quetSau);
 // ND-API-1: kho nội dung App KH — gắn TRƯỚC cors chung (origin '*'): router nd tự làm CORS chỉ hai tên miền App, thân, 404, lỗi
 app.use('/api/nd', doYeuCau);   // KET-NOI-1 F1: /api/nd gắn trước bộ đọc thân chung — đo riêng ở đây (thu_KETNOI1 F1)
 app.use('/api/nd', require('./nd/duong'));
+// DOC-BAO-CAO-1: cửa CHỈ ĐỌC cho máy chủ app Chi Mai — TRƯỚC cors chung: không tiêu đề CORS, chỉ GET (còn lại 404), khoá riêng cmk_
+app.use('/api/chimai', doYeuCau);
+app.use('/api/chimai', require('./chimai/duong'));
 
 // Middleware
 // KH-NHANH-POS-1: trình duyệt nhớ kết quả hỏi trước (preflight) 2 giờ — không có thì Chrome chỉ nhớ 5 giây, mỗi lần App KH đổi tab mất thêm ~250 ms.
@@ -108,6 +111,7 @@ app.use('/api/pos/reports', reportRoutes);
 app.use('/api/pos/users', userRoutes);
 app.use('/api/pos/permissions', userRoutes);
 app.use('/api/pos/backup', backupRoutes);
+app.use('/api/pos/cai-dat-rieng', require('./chimai/caiDat'));   // DOC-BAO-CAO-1: màn Cài đặt riêng (chủ quán + PIN mỗi lần vào)
 // === API MỚI (Phase 2) ===
 app.use('/api/pos/wallets', walletsRoutes);
 app.use('/api/pos/registrations', registrationsRoutes);
