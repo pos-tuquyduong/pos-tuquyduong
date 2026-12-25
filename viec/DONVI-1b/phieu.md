@@ -1,0 +1,83 @@
+# DONVI-1b — Đổi hộ ở quầy như sang phần mềm khác: tông màu, dải tên, chờ giỏ trống, két chờ đếm, dòng hộ trên bill, mọi báo cáo chỉ hộ đang bán, tab Thuế
+
+<!-- Chat POS bàn 52 soạn 25.12.2026. Chủ quán chốt qua demo ảnh thật 24–25.12 (trang "Đổi hộ kinh doanh" + "Đổi hộ bản 2"):
+     25.12 08:19 ("kho chuyển hộ thì giống như sang hệ thống mới hoàn toàn… cái nào chung thì vẫn chung… theme Sami hồng pastel… cài đặt riêng phải có pin"),
+     25.12 13:21 (App/web/sàn giữ một hộ; tên quán + logo luôn là Tứ Quý Đường; doanh thu thuế), 25.12 13:41 (HO2: H1 được + lịch đổi, chờ đơn dở, két chờ đếm;
+     H2 công tắc mặc định tắt, đổi hộ tự đổi thông tin, công tắc trong PIN chủ quán; H3 đồng ý, báo cáo hộ nào chỉ hộ đó, tổng hợp ở Chi Mai, "nhìn vào POS thấy là
+     một phần mềm độc lập"; H4 đồng ý cả, bù trừ làm ở Chi Mai, nguyên liệu không quan trọng; Q1 hồng được + muốn thử tông xanh ngọc phỉ thuý).
+     Việc TIỀN (két, báo cáo doanh thu, hộ của đơn) → **CHỜ DUYỆT KẾ HOẠCH**. Model: **Opus**. Lần chạy đầu: đọc + `ke_hoach.md` rồi DỪNG. -->
+
+## Có sẵn — đọc trước, dùng lại, KHÔNG làm bản thứ hai (LUAT §9.2)
+- DONVI-1a (main): `server/ho/` (`tinh.js` lịch khung giờ nửa mở + đổi tay, `duLieu.js` `hoLuc(q, now)`, `duong.js` `/api/pos/ho`), bảng `pos_ho_kd`
+  (bước 099), `ho_id` ở `pos_orders` / `pos_phien_thanh_toan` / `pos_balance_transactions` (NULL = hộ 1). Lịch tự đổi hộ ĐÃ CÓ — việc này nâng cấp, không viết lại.
+- DOC-BAO-CAO-1 (chưa gộp — chat gộp trước khi việc này viết code): khung màn **Cài đặt riêng** (PIN chủ quán mỗi lần vào). Thẻ của việc này gắn vào CÙNG khung.
+- Két nhập tay của Đối soát (`server/utils/doiSoat.js`, `TRAN_KET`), công thức tiền mặt một chỗ `cauDongTienSo` (SUA-TIEN-1) — két theo hộ dùng lại, không chép công thức.
+- Bill: `server/routes/hoaDon.js` + `client/src/utils/hoaDon.js` (khối "Đầu hoá đơn"). Tông màu: biến CSS `--primary`, `--do`….
+
+## Chủ quán đã chốt (LUẬT — không hỏi lại)
+1. **Chỉ đổi hộ ở quầy POS.** App KH, chân trang web, kênh sàn LUÔN tính cho một hộ cố định (mặc định hộ 1 Tứ Quý Đường; chọn trong Cài đặt riêng, PIN).
+   Đơn App / web / sàn không đổi theo quầy. Khách không cần biết có đổi hộ.
+2. **Tên quán "Tứ Quý Đường" + logo luôn giữ** ở đầu màn và đầu bill, mọi hộ.
+3. **Tông màu theo hộ** + **dải trên cùng mọi màn quầy** "Đang bán: <tên hộ>". Mỗi hộ chọn tông từ danh sách có sẵn (hằng số có tên, một chỗ):
+   **Đỏ son** (hiện nay, hộ 1) · **Hồng pastel** (Sami 15 — `--primary #b84a76`, nền thanh bên #d5809f→#b65d86) · **Xanh ngọc phỉ thuý** (`--primary #0a7d55`,
+   nền thanh bên #1f9468→#065a3c). Đổi hộ → đổi hết, kể cả chỗ đang cứng màu đỏ (nút "Xem giỏ" điện thoại, vòng nút giữa thanh dưới). Tem ly, màn khách giữ như cũ.
+4. **Đổi hộ cài được**: (a) **Đổi hộ ngay** (đã có `POST /ho/doi-tay` — giữ PIN); (b) **lịch** (đã có khung giờ hằng ngày). Tới giờ đổi:
+   **quầy đang có giỏ dở thì hệ thống TỰ CHỜ, giỏ in xong / trống thì đổi luôn**. Đơn nào cũng chỉ thuộc MỘT hộ. Bill in trước lúc đổi (kể cả chưa thu) vẫn thuộc hộ cũ.
+   Kế hoạch nêu cách làm chắc nhất phía MÁY CHỦ (máy chủ quyết hộ, không tin giờ màn hình gửi), trần chờ (đề xuất 15 phút rồi nhắc), và nhiều máy quầy cùng lúc.
+5. **Két khi đổi hộ — KHÔNG bắt dừng bán để đếm.** Lúc đổi, máy tự chốt số két hộ cũ theo số máy tính (tiền mặt hiện hữu), trạng thái **"Chờ đếm"**; nhân viên đếm
+   khi rảnh, nhập số → hiện chênh. Mở két hộ mới (tiền đầu ca nhập được, mặc định 0). Hiện ở Đối soát của từng hộ. (Chat đề xuất chủ quán dùng **2 khay két rời** —
+   đổi hộ thì rút khay — phần mềm như nhau.)
+6. **Dòng thông tin hộ trên bill**: một dòng nhỏ dưới tên quán "tên hộ · MST · địa chỉ" của hộ đang bán, tự đổi theo hộ. **Công tắc bật/tắt trong Cài đặt riêng (PIN)**,
+   **mặc định TẮT**. Lấy từ dữ liệu hộ, không gõ lại. Đây là đổi thiết kế bill đã chốt (CLAUDE.md §9) — chủ quán đã duyệt qua demo: sửa `ban_mau_pos` trước,
+   `bash ban_mau_pos/chay_thu.sh` số phép không giảm, rồi mới sửa mã thật.
+7. **"Nhìn vào POS là một phần mềm độc lập"**: mọi báo cáo (Hàng ngày, Chiết khấu, Gói SP, Đối soát, Sổ sách, Kênh bán, Sản phẩm), Lịch sử đơn, két **chỉ hiện dữ
+   liệu của hộ đang bán**; không chọn / không thấy hộ kia. Tổng hợp chung + bù trừ giữa hộ ở app Chi Mai (qua cửa DOC-BAO-CAO-1). Báo cáo ngày có đổi hộ giữa ngày
+   → mỗi hộ thấy phần của mình. Hoàn / huỷ bill của hộ khác: kế hoạch đề xuất cách đơn giản, an toàn (chat đề xuất: phải đổi về hộ đó mới hoàn — đơn giản, độc lập).
+8. **Luật doanh thu "ở hộ bán món"**: bill in lúc hộ nào bán là doanh thu hộ đó, trả cách nào cũng tính (tiền mặt, CK, ví, sàn); hoàn trừ vào hộ của bill gốc.
+   Tiền nạp ví = **tiền nhận trước**, ghi ở hộ nhận tiền, KHÔNG phải doanh thu. Gói trả trước, thẻ quà: như ví. Thẻ hạng Vàng: doanh thu hộ bán thẻ lúc bán.
+   Tiền thối khách để lại, làm tròn, phí ship: theo hộ của bill. Điểm đổi quà = giảm giá trên bill, không bù trừ. **POS chỉ GHI ĐÚNG HỘ; không tính bù trừ.**
+   Kế hoạch rà dữ liệu hiện có xem chỗ nào CHƯA gắn được hộ đúng theo luật này (gói, thẻ quà, hoàn tiền, thu bill chưa thu sau khi đổi) và nêu cách gắn.
+9. **Báo cáo › tab "Thuế"** (hộ đang bán): Doanh thu tính thuế tháng (chia theo cách trả, trừ hoàn) · Luỹ kế năm so với ngưỡng (hằng số có tên, hôm nay 1 tỷ —
+   NĐ 141/2026) có thanh đo, nhắc khi ≥ 80 % · Tiền nhận trước (nạp ví trong tháng, số dư ví cuối tháng) · ô Hoá đơn điện tử (chưa dùng — chỗ gắn cho HDDT-SAN-1)
+   · nút **Xuất sổ doanh thu (Excel)**. KHÔNG có ô bù trừ (ở Chi Mai). Mọi số từ hàm chung đang có (một quy tắc — một hàm), cùng số với Báo cáo / Đối soát.
+10. Thẻ **"Hộ kinh doanh"** trong Cài đặt riêng: hộ đang bán · Đổi hộ ngay · lịch đổi · hộ cố định cho đơn online · danh sách hộ (sửa / thêm — đường DONVI-1a)
+    · tông màu từng hộ · công tắc dòng thông tin hộ trên bill. Nhật ký hoạt động ghi mỗi lần đổi (ai / tự theo lịch, lúc, số két chốt).
+
+## Nghiệm thu
+- Bài thử đỏ trên gốc → xanh. Ca K5 "phải KHÔNG đổi": quán MỘT hộ (chưa thêm hộ 2) chạy y như trước — không dải, không tab lạ, báo cáo đúng số cũ, bill y cũ.
+- Đổi hộ chờ giỏ: ca giỏ dở lúc tới giờ → đơn in sau đó vẫn hộ cũ, rồi đổi; ca trần chờ; ca hai máy quầy. Mỗi đơn đúng một `ho_id`, máy chủ quyết.
+- Két: đổi hộ không đòi đếm; "Chờ đếm" có số máy tính; nhập số đếm → chênh đúng; hai hộ không lẫn tiền mặt (đối chứng `cauDongTienSo` từng hộ cộng lại = toàn quán).
+- Báo cáo / Lịch sử đơn / Đối soát lọc đúng hộ đang bán (ca: hộ B không thấy đơn hộ A, đổi về A thấy lại). Tab Thuế khớp Báo cáo cùng kỳ (cùng hàm). Ngưỡng ±1 đồng.
+- Bill: công tắc tắt → bill y cũ (so bằng); bật → đúng dòng của hộ đang bán; đổi hộ → dòng đổi. `ban_mau_pos/chay_thu.sh` không giảm phép.
+- Ảnh màn thật 390 + 1024 (Bán hàng 3 tông, dải tên, Cài đặt riêng › Hộ kinh doanh, popup/khung chờ đổi, Đối soát két chờ đếm, tab Thuế, bill bật dòng hộ) vào
+  `viec/DONVI-1b/anh/`, mục `## Ảnh để chủ quán chốt` trong `trang_thai.md`.
+
+## Phạm vi
+- viec/DONVI-1b/**
+- server/**
+- client/src/**
+- client/dist/**
+- ban_mau_pos/**
+- cong_cu/thu_*.js
+- cong_cu/khop/bang_noi.js
+- kiem_tra_truoc_khi_giao.js
+
+## Việc song song
+- DOC-BAO-CAO-1 (khung Cài đặt riêng, cửa Chi Mai — chat gộp TRƯỚC), TIEN-THUA-2 (tiền thối, báo cáo ngày), NHAT-KY-1, OTP-QUAY-2, QUYEN-THEM-2, KH-THEM-TT-1 đang mở.
+  Bước nâng cấp CSDL: số tạm 120+ (chat đổi khi gộp nếu trùng). HDDT-SAN-1 làm SAU việc này (gắn vào ô Hoá đơn điện tử của tab Thuế).
+
+## Ngân sách
+Kế hoạch tự ước lượng; > ~700 dòng code thì đề xuất tách (vd 1b quầy: tông, dải, Cài đặt riêng, chờ giỏ, két chờ đếm, bill · 1c báo cáo lọc hộ + tab Thuế).
+
+## Đổi cấu trúc DB
+có thể (két chờ đếm theo hộ, tông màu hộ, công tắc dòng bill, hộ cố định online). Bước `server/nang_cap/NNN_*.js`, chỉ THÊM.
+
+## Thư viện mới
+không (Excel: dùng cách xuất đã có trong kho nếu có; không thì CSV mở được bằng Excel — ghi trong kế hoạch)
+
+## Soát bảo mật
+có (PIN, quyền đổi hộ, lọc dữ liệu theo hộ)
+
+## Cấm
+- Không tính bù trừ giữa hộ ở POS. Không đổi `/api/kh` (đơn App luôn hộ cố định — nếu cần đổi hợp đồng thì dừng hỏi). Không đổi số tiền / công thức tiền đang có
+  (chỉ thêm điều kiện lọc hộ). Chỉ push `git push -u origin viec/DONVI-1b`. Không đụng `main`, không merge, không tạo PR.
