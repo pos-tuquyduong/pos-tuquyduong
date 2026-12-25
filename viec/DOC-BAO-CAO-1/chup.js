@@ -70,6 +70,8 @@ async function main() {
     await pg.getByText('Kết nối Chi Mai').waitFor();
     {
       await pg.getByRole('button', { name: 'Tạo khoá' }).click();
+      const thay = pg.getByRole('button', { name: 'Vẫn tạo khoá mới' });   // đã có khoá (lần 1024) → hỏi xác nhận thay khoá trước
+      if (await thay.count()) await thay.click();
       await goPin();
       await pg.getByText('Khoá mới — chép ngay').waitFor();
       const khoa = (await pg.locator('div', { hasText: /^cmk_/ }).last().innerText()).trim();
