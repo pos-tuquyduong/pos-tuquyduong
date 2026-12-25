@@ -74,6 +74,13 @@ DOT_BIEN = [
   ('VS-KENH-APP-QUAY', [(DL, "THEN 'APP' ELSE 'QUAY' END", "THEN 'QUAY' ELSE 'QUAY' END", 1)], r'✗ E1c '),
   ('BV-CHU-XEM', [(BK, "const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk', 'pos_chimai_khoa', 'pos_chimai_nhat_ky'];", "const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk'];", 1)], r'✗ H2c '),
   ('VS-DA-DUNG-TINH-CHI-MAI', [('server/kho/haoHut.js', "const LOAI_DUNG = \"('ban', 'xuat')\";", "const LOAI_DUNG = \"('ban', 'xuat', 'phat_sinh')\";", 1)], r'✗ D3 '),
+  # ── vòng sửa 4 (soát vòng 3): dữ liệu cũ = hộ 1 ở TỪNG cửa, ngày chỉ có hoàn, vế t.ho_id, dòng không nguyên liệu ──
+  ('BV-HO-NULL-BAN', [(DL, "const HO = 'COALESCE(o.ho_id, 1)';", "const HO = 'o.ho_id';", 1)], r'✗ E15 '),
+  ('BV-HO-NULL-TIEU-HAO', [(DL, "(SELECT COALESCE(o.ho_id, 1) FROM pos_orders o WHERE o.id = COALESCE(p.don_hang_id", "(SELECT o.ho_id FROM pos_orders o WHERE o.id = COALESCE(p.don_hang_id", 1)], r'✗ E15 '),
+  ('BV-HO-NULL-DOANH-THU', [(DL, "SELECT DATE(created_at) AS ngay, COALESCE(ho_id, 1) AS ho,", "SELECT DATE(created_at) AS ngay, ho_id AS ho,", 1)], r'✗ E15 '),
+  ('BV-NGAY-CHI-HOAN', [(DL, "  for (const h of hoan) if (!theo.has(", "  for (const h of []) if (!theo.has(", 1)], r'✗ (E8|E15) '),
+  ('BV-NAP-TAY-HO', [(DL, "WHERE o.id = t.order_id), t.ho_id, 1) AS ho", "WHERE o.id = t.order_id), 1) AS ho", 1)], r'✗ E6c '),
+  ('BV-TH-KHONG-NL', [(DL, "'kiem_ke') AND d.nguyen_lieu_id IS NOT NULL", "'kiem_ke')", 1)], r'✗ E15 '),
 ]
 BAI = 'thu_DOCBAOCAO1.js'
 
