@@ -583,7 +583,7 @@ async function main() {
       && iCm > ix.indexOf('ipKhach(req)') && /app\.use\('\/api\/pos\/cai-dat-rieng', require\('\.\/chimai\/caiDat'\)\)/.test(ix));
     const cg = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'Kho', 'chung.js'));
     k("G2 Kho/chung.js: SU_CO có chi_mai: 'Xuất sang Chi Mai' (danh sách chọn của Phát sinh + thẻ nguyên liệu); tinh.js máy chủ có 'chi_mai' trong SU_CO",
-      /export const SU_CO = \{[^}]*chi_mai: 'Xuất sang Chi Mai'[^}]*\}/.test(cg) && /const SU_CO = \[[^\]]*'chi_mai'[^\]]*\]/.test(doc(path.join(SV, 'kho', 'tinh.js'))));
+      /export const SU_CO = \{[^}]*chi_mai: 'Xuất sang Chi Mai'[^}]*\}/.test(cg) && /const SU_CO_CHI_MAI = 'chi_mai';[\s\S]*const SU_CO = \[[^\]]*\bSU_CO_CHI_MAI\b[^\]]*\]/.test(doc(path.join(SV, 'kho', 'tinh.js'))));
     const pc = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'PinChuQuan.jsx'));
     const cr = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'CaiDatRieng.jsx'));
     const kn = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'KetNoiChiMai.jsx'));
