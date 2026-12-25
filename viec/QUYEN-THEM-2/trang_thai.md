@@ -114,6 +114,16 @@ Không mục `## Bài thử cũ sửa`: cả 9 bài cũ đều có ca ĐỎ trê
 - Không ai duyệt được (danh sách người duyệt rỗng): máy chủ trả 400 "Chọn người duyệt trong danh sách" — lời chưa nói rõ lý do; hộp Huỷ đơn (`HopHuyDon.jsx`) vẫn cho
   bấm "Gửi duyệt" khi danh sách rỗng, còn hai hộp của QUYEN-THEM-1 (`HopGuiDuyet`, `HopXinIn`) báo "Chưa có người duyệt được" — hai cách cho cùng tình huống (có từ vòng 0,
   thực tế không gặp vì quán luôn có chủ quán đang làm). Việc sau nếu chủ quán muốn: lời 400 nói rõ + đưa câu chặn vào phần chung `chonNguoiDuyet.jsx`.
+- (Lượt chụp phía người duyệt, 25.12) **Thẻ Cần duyệt chưa nói "nhờ đích danh bạn"**: thẻ phiếu kho ghi "lan tạo lúc …", thẻ huỷ đơn ghi "lan xin lúc …" — người được
+  chọn không biết yêu cầu gửi RIÊNG mình, chủ quán không biết yêu cầu đang gửi Hà; cả hai hiện tên đăng nhập ("lan", "ha") chứ không phải tên hiển thị. Máy chủ ĐÃ trả
+  `nguoi_duyet_chon` trong `/viec/hop` (cả hai loại). **Đề xuất** (việc nhỏ, chỉ màn `pages/Viec/HopDuyet.jsx`): thêm vào dòng phụ "· nhờ bạn duyệt" khi
+  `nguoi_duyet_chon` = người xem, "· gửi <tên> duyệt" khi người xem là chủ quán duyệt thay; đổi tên đăng nhập sang tên hiển thị (cần máy chủ trả kèm tên). Chưa làm —
+  chờ chủ quán chốt.
+- (Lượt chụp phía người duyệt, 25.12) **Duyệt phiếu kho KHÔNG hỏi PIN** (`HopDuyet.jsx` nút Duyệt gọi thẳng `POST /kho/phieu/:id/duyet`; `Kho/XemPhieu.jsx` nút
+  Duyệt cũng vậy; máy chủ không đòi PIN) — khác lời mô tả "hộp PIN duyệt" của chủ quán. Huỷ đơn giao thì CÓ hỏi PIN. **Đề xuất**: nếu chủ quán muốn phiếu kho cũng gõ
+  PIN, mở việc riêng (đổi cổng máy chủ của cửa duyệt phiếu kho + dùng lại hộp `HoiPin` ở hai nút) — ngoài phiếu này, không tự đổi.
+- (Lượt chụp phía người duyệt, 25.12) Phiếu kho đã duyệt không vào mục "Đã xử lý hôm nay" của Cần duyệt (mục đó chỉ gồm yêu cầu xin — `viec/duLieu.js` hop); kết quả
+  xem ở màn phiếu. Có từ VIEC-DUYET-1, ghi để chủ quán biết.
 - Số bước nâng cấp 104 là số tạm — 4 nhánh song song (KH-THEM-TT-1 · OTP-QUAY-2 · KHOA-KH-1 · NHAT-KY-1) có thể trùng; chat đổi khi gộp. `git ls-remote` bị chặn
   nên máy KHÔNG rà được nhánh nào đang giữ số nào.
 - KHO-IN-2 cũng sửa `XemPhieu.jsx` (phần in) — việc này chỉ đổi khối nút duyệt; khi gộp xem chữ ghép.
@@ -135,6 +145,30 @@ Màn THẬT (bản dựng `client/dist` của nhánh này) chạy với dữ li�
   hoàn → MỚI: ô "Gửi ai duyệt" (mặc định chủ quán) + nút đổi tên "Gửi duyệt" (trước: "Gửi chủ quán duyệt", không chọn được người).
 - `anh/xem_phieu_nguoi_khac_390.png` · `anh/xem_phieu_nguoi_khac_1024.png` — **Kho → Phiếu → mở phiếu PS-0041** (quản lý Minh, phiếu Lan gửi quản lý Hà): MỚI: không
   có nút Duyệt / Từ chối, dòng "Chờ ha duyệt — màn tự làm mới". Hà và chủ quán mở cùng phiếu thì vẫn thấy nút như cũ.
+
+**Lượt 2 — phía NGƯỜI ĐƯỢC CHỌN duyệt** (chủ quán xem ảnh 25.12: "Chưa thấy màn duyệt của người nhận được yêu cầu"). Quản lý Hà được nhân viên Lan chọn. Chụp
+ĐÚNG như bản dựng đang làm, không đổi giao diện (`node viec/QUYEN-THEM-2/chup.js --canh=duyet_,chu_quan_`; 16 ảnh, không tràn ngang).
+
+*Phiếu kho*
+- `anh/duyet_kho_1_thay_yeu_cau_390.png` · `_1024.png` — **chỗ thấy yêu cầu**: dải cam trên đầu MỌI màn "Cần duyệt: 2 yêu cầu mới — bấm để xem" (kèm tiếng) +
+  số vàng ở mục Việc → bấm vào **Việc & duyệt › Cần duyệt**: thẻ "Phiếu xử lý phát sinh PS-0041 · lan tạo lúc 10:00 24/12 · chờ 6 phút · rơi vỡ hũ" với nút
+  **Mở phiếu** và **Duyệt**. (Phiếu gửi người khác thì Hà KHÔNG thấy thẻ này.)
+- `anh/duyet_kho_2_mo_phieu_390.png` · `_1024.png` — Hà bấm **Mở phiếu** → màn phiếu PS-0041 · Chờ duyệt, dòng nguyên liệu, nút **Duyệt** / **Từ chối**.
+- `anh/duyet_kho_3_ket_qua_390.png` · `_1024.png` — Hà bấm **Duyệt** → "Đã duyệt phiếu"; phiếu thành **PS-0041 · Đã duyệt**, dòng "Tạo: lan · 10:00 — Duyệt: ha ·
+  10:06"; hiện nút In. **Phiếu kho duyệt KHÔNG hỏi PIN** — bản dựng hôm nay bấm là duyệt (cả nút Duyệt ở thẻ Cần duyệt lẫn ở màn phiếu). Xem Phát hiện.
+
+*Huỷ đơn giao khách chưa có tài khoản* (hiện ở Việc & duyệt › Cần duyệt — đúng chỗ code vẽ; màn Đơn không có hộp Cần duyệt)
+- `anh/duyet_huy_1_thay_yeu_cau_390.png` · `_1024.png` — cùng dải cam + Việc › Cần duyệt: thẻ "Huỷ đơn ORD-1224-077 · Anh Bình · chưa có tài khoản · Đã hoàn cho
+  khách: 65.000đ tiền mặt (từ két) · lan xin lúc 10:00 · chờ 3 phút · còn 7 phút · Lý do: Khách đổi ý" với **Duyệt** / **Từ chối**.
+- `anh/duyet_huy_2_hoi_pin_390.png` · `_1024.png` — Hà bấm **Duyệt** → hộp **"Duyệt huỷ đơn ORD-1224-077 — gõ PIN duyệt của bạn"** (PIN duyệt 6 số của quản lý).
+- `anh/duyet_huy_3_ket_qua_390.png` · `_1024.png` — gõ PIN → **Xác nhận** → "Đã huỷ đơn ORD-1224-077 — ghi hoàn 65.000đ tiền mặt (từ két)"; thẻ rời khỏi danh sách
+  chờ, xuống mục **Đã xử lý hôm nay**: "Đã duyệt · huỷ đơn ORD-1224-077 · lan xin · ha 10:06 24/12". Lan nhận dải kết quả ở máy mình (có từ HUY-LIEN-2).
+
+*Chủ quán mở cùng hộp*
+- `anh/chu_quan_van_thay_390.png` · `_1024.png` — chủ quán thấy CẢ HAI yêu cầu Lan gửi Hà, có nút **Duyệt** (chủ quán luôn duyệt được).
+- `anh/chu_quan_hoi_pin_390.png` · `_1024.png` — chủ quán bấm Duyệt yêu cầu huỷ → hộp **"… — gõ PIN chủ quán"**.
+
+Dải "Cần duyệt: n yêu cầu mới" đứng tới khi bấm vào (hành vi có sẵn VIEC-DUYET-1 A7) — nên ảnh kết quả vẫn còn dải.
 
 ## Thử tay trên điện thoại (1–3 thao tác)
 1. Đăng nhập nhân viên → Kho → Phát sinh → tạo một phiếu Hỏng → Gửi phiếu → hộp hỏi "gửi ai duyệt" → chọn một quản lý → Gửi. Đăng nhập quản lý KHÁC: phiếu
