@@ -212,15 +212,15 @@ BV-CAI-DAT-CHU · VS-SDT-THO.
 ### 14.1 Luật mới
 | # | Luật | Chỗ code |
 |---|---|---|
-| Đ1 | Quyền thêm mới `qt_cap_ma_app` — "Cấp mã đăng nhập App cho số đã có tài khoản; duyệt cấp thêm khi quá giới hạn ngày" — thêm MỘT dòng vào `QUYEN_THEM` (`server/utils/quyenThem.js`); chủ quán bật / tắt ở Nhân viên › Sửa quản lý › ★ Quyền thêm (danh sách do máy chủ trả — màn không đổi) | `quyenThem.js` |
+| Đ1 | Quyền thêm mới `qt_cap_ma_app` (hằng `QT_CAP_MA_APP`) — chữ trong code: "Cấp mã App cho số đã có tài khoản; duyệt cấp thêm mã khi nhân viên quá giới hạn ngày" ("nhân viên" = mọi tài khoản quầy, như mục Cài đặt › Tài khoản nhân viên) — thêm MỘT dòng vào `QUYEN_THEM` (`server/utils/quyenThem.js`); chủ quán bật / tắt ở Nhân viên › Sửa quản lý › ★ Quyền thêm (danh sách do máy chủ trả — màn không đổi) | `quyenThem.js` |
 | Đ2 | Số ĐÃ CÓ tài khoản: cấp được khi `duocLam(user, 'qt_cap_ma_app')` (chủ quán luôn; quản lý được trao); còn lại (nhân viên, quản lý CHƯA được trao) → 403 `SO_DA_CO_TAI_KHOAN` + dòng "bị chặn" như cũ. Vẫn hỏi PIN: chủ quán PIN chủ quán, quản lý PIN duyệt của chính họ (`xacNhanNguoiDuyet` — không đổi). Số mới: như cũ | `utils/capMaQuay.js` |
 | Đ3 | Quá trần ngày → "Xin cấp thêm" CHỌN ĐÍCH DANH một người: `vuot_cap_ma` vào `tinh.LOAI_CHON`; danh sách = chủ quán đứng đầu + quản lý đang làm CÓ `qt_cap_ma_app`, trừ người xin (`nguoiDuyetChon`). Gửi người không có quyền / chính mình → 400 `NGUOI_DUYET_SAI`; không gửi `nguoi_duyet` (App / màn cũ) → chủ quán (người đầu danh sách) | `viec/tinh.js`, `viec/duLieu.js` |
 | Đ4 | Duyệt: người được chọn (bằng PIN duyệt của họ) hoặc chủ quán (mọi yêu cầu — vị từ `CHON` có sẵn). Lúc duyệt kiểm LẠI quyền đích danh (bị thu quyền sau khi được chọn → 403 `KHONG_CO_QUYEN`). Hộp Cần duyệt (`duoc_duyet`) và chuông (`tomTat`) dùng CÙNG vị từ | `viec/duLieu.js` |
 | Đ5 | Loại `vuot_cap_ma` có trường mới `quyenThem: 'qt_cap_ma_app'`; khoá "Ai duyệt" đổi `chu` → `ql` (vai quản lý qua cổng vai, rồi lọc đích danh). Không ai "làm thẳng" loại này: `cachLamLoai` trả `xin` cho quản lý (kể cả được trao — họ cũng chịu trần, xin người khác), chủ quán vẫn 409 `TU_LAM_DUOC` (không trần) | `viec/tinh.js`, `viec/duLieu.js` |
-| Đ6 | Màn quầy: dòng chặn đổi lời "nhờ người có quyền Cấp mã App"; nút "Xin cấp thêm" mở hộp chọn người duyệt DÙNG LẠI `HopGuiDuyet` (QUYEN-THEM-2 — đã có ở main); một người còn quyền → gửi thẳng | `components/MaDangNhapApp.jsx`, `capMaQuay.js` (lời) |
+| Đ6 | Màn quầy: dòng chặn đổi lời "nhờ người có quyền Cấp mã App"; nút "Xin cấp thêm" mở hộp chọn người duyệt DÙNG LẠI `HopGuiDuyet` (của QUYEN-THEM-1, đã có ở main; QUYEN-THEM-2 CHƯA gộp — Phát hiện 25.12-c); một người còn quyền → gửi thẳng | `components/MaDangNhapApp.jsx`, `capMaQuay.js` (lời) |
 
-**Một vị từ:** quyền đích danh = `docQuyenThem(dòng người dùng).includes('qt_cap_ma_app')` hoặc chủ quán — cửa cấp mã dùng `duocLam` (cùng `docQuyenThem` qua
-`req.user.quyen_them`), Cần duyệt dùng hàm `coMaThem(dong, ma)` mới trong `viec/duLieu.js` cho danh sách, cổng duyệt, hộp, chuông.
+**Một vị từ:** quyền đích danh = `duocLam` (`utils/quyenThem.js`: chủ quán luôn; quản lý được trao đúng mã) — cửa cấp mã gọi `duocLam(req.user, QT_CAP_MA_APP)`; Cần duyệt
+gọi `duocLamDong(dòng, mã)` = `duocLam` trên dòng `pos_users` (qua `coMaThem` của `viec/duLieu.js`) cho danh sách, cổng duyệt, hộp, chuông (sửa sau soát 25.12).
 **Chỉ quản lý được trao:** QUYEN-THEM-1 chỉ trao quyền thêm cho quản lý (`docQuyenThem` — vai khác → rỗng) và PIN duyệt chỉ quản lý có (`datPinDuyet`). Lời nhắn chat
 "không chỉ quản lý/chủ quán" vượt khuôn đó; phiếu ghi "dùng lại quyenThem.js" + "PIN duyệt 6 số của chính họ" → máy làm theo phiếu (quản lý được trao + chủ quán),
 ghi Phát hiện để chủ quán biết: muốn trao cho NHÂN VIÊN thì cần việc riêng (nhân viên có PIN duyệt + quyền thêm cho vai staff).
@@ -247,15 +247,20 @@ ghi Phát hiện để chủ quán biết: muốn trao cho NHÂN VIÊN thì cầ
 | Q7 | quản lý B có quyền nhưng không được chọn duyệt → 403 `NGUOI_DUYET_KHAC`; chủ quán duyệt yêu cầu gửi A → 200 | |
 | Q8 | A bị thu quyền sau khi được chọn → A duyệt → 403 `KHONG_CO_QUYEN`, yêu cầu vẫn chờ | |
 | Q9 | xin không gửi `nguoi_duyet` → người duyệt = chủ quán (K5 màn / App cũ) | |
-| Q10 | hộp Cần duyệt + chuông của A thấy thẻ (`duoc_duyet` true); của quản lý chưa trao: không thấy | |
+| Q10 | hộp Cần duyệt + chuông của A thấy thẻ (`duoc_duyet` true) | |
+| Q10b | (thêm sau soát 25.12) yêu cầu chưa chọn người (`nguoi_duyet_chon` NULL): quản lý chưa trao → thẻ không duyệt được, chuông không đếm, duyệt 403; A → duyệt được | |
+| Q11b | (thêm sau soát 25.12) quản lý được trao gửi `vuot_cap_ma` kèm PIN duyệt (làm thẳng) → 403 `KHONG_CO_QUYEN`, không dòng đã duyệt | |
+| Q13 | (thêm sau soát 25.12) màn: `HopGuiDuyet loai="vuot_cap_ma"` + gửi `nguoi_duyet` người đã chọn (đọc nguồn) | |
+| Q0 | danh sách ★ có `qt_cap_ma_app`; (sau soát) hằng `QT_CAP_MA_APP` = mã đó = `quyenThem` của loại | |
 | Q11 | quản lý được trao đủ trần → xin → 200 (không 409 `TU_LAM_DUOC`) | |
 Ca cũ đổi theo luật mới (bài sửa thường): C1b (quản lý không được chọn duyệt → 403 `NGUOI_DUYET_KHAC` thay `CAN_CHU_QUAN`); các ca quản lý cấp số cũ (A7, A8, A9, B5…) chạy
 với quản lý đã được trao.
 
 ### 14.4 Đột biến mới (mỗi vế một)
 BV-QT-CAP (cổng cấp mã theo vai cũ `role==='manager'` thay `duocLam` → Q1) · VS-QT-MA (sai mã quyền → Q2) · BV-QT-DS (danh sách không lọc quyền → Q4) · BV-QT-CHON
-(bỏ `vuot_cap_ma` khỏi LOAI_CHON → Q5) · BV-QT-DUYET (cổng duyệt không kiểm lại quyền → Q8) · BV-QT-HOP (hộp không lọc → Q10) · VS-QT-TU-LAM (quản lý được trao làm thẳng
-→ Q11) · BV-QT-CHON-CHU (bỏ vế chủ quán khỏi danh sách → Q4/Q9).
+(bỏ `vuot_cap_ma` khỏi LOAI_CHON → Q5) · BV-QT-DUYET (cổng duyệt không kiểm lại quyền → Q8) · BV-QT-HOP (hộp không lọc → Q8) · VS-QT-TU-LAM (quản lý được trao làm thẳng
+→ Q11) · BV-QT-DS-CHU (bỏ chủ quán khỏi danh sách → Q4). Tên và ca đích đúng như `dot_bien.py` chạy (sửa sau soát 25.12; bản kế hoạch đầu ghi BV-QT-CHON-CHU, BV-QT-HOP → Q10).
+Thêm khi làm / sau soát: BV-QT-CHUONG, VS-QT-DOC-CU (→ Q8) · BV-SO-MOI-LONG-FORM (→ Q12) · VS-QT-LOAI-MA (→ Q0) · BV-XIN-KHONG-CHON (→ Q13) · VS-QT-LAM-THANG (→ Q11b).
 
 ### 14.5 Ảnh chụp lại (390 + 1024)
 ★ Quyền thêm có dòng "Cấp mã App" (Nhân viên › Sửa quản lý) · hộp "Xin cấp thêm" có ô chọn người · Cần duyệt của người được chọn · dòng chặn lời mới · (giữ ảnh cũ

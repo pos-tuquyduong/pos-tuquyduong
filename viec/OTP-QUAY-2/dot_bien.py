@@ -134,9 +134,11 @@ DOT_BIEN = [
   # soát 25.12 lỗi 7: màn bỏ người đã chọn → mọi yêu cầu lặng lẽ về chủ quán (Q9 vẫn xanh) — khoá bằng phép đọc nguồn Q13
   ('BV-XIN-KHONG-CHON', [('client/src/components/MaDangNhapApp.jsx', "guiXin('vuot_cap_ma', { sdt, nguoi_duyet: nguoiDuyet })", "guiXin('vuot_cap_ma', { sdt })", 1)],
    r'✗ Q13 ', B),
-  # soát 25.12 nghi ngờ 2: người được trao làm thẳng (PIN duyệt ở cửa xin) — gỡ RIÊNG cổng 403 của đường làm thẳng → Q11b
+  # soát 25.12 nghi ngờ 2: người được trao làm thẳng (PIN duyệt ở cửa xin) → Q11b. Cổng làm thẳng có HAI lớp: cửa (quyền trước PIN, không tốn lượt gõ) và
+  # xinViec trong giao dịch — gỡ riêng lớp cửa thì lớp trong vẫn chặn (lần chạy 25.12: SỐNG, đúng thiết kế) → đột biến gỡ CẢ HAI lớp
   ('VS-QT-LAM-THANG', [('server/viec/duong.js', "if (await duLieu.cachLamLoai(csdl, req.user.role, (await duLieu.docCaiDat(csdl))[loai], loai) !== tuLam) {",
-                        "if (false) {", 1)], r'✗ Q11b ', B),
+                        "if (false) {", 1),
+                       (VD, "  if (tuLam && cach !== tuLam) return loi(403, 'KHONG_CO_QUYEN',", "  if (false) return loi(403, 'KHONG_CO_QUYEN',", 1)], r'✗ Q11b ', B),
 ]
 
 
