@@ -1016,7 +1016,7 @@ async function main() {
     k('L3 nhatKyCaiDat TEN_COT có nhãn cho cột mới (giam_pt, ten_nguoi, giay_to, kenh, cong_hang, tich_diem, cho_voucher)',
       ['giam_pt', 'ten_nguoi', 'giay_to', 'kenh', 'cong_hang', 'tich_diem', 'cho_voucher'].every((c) => typeof nk.TEN_COT?.[c] === 'string'), J(Object.keys(nk.TEN_COT || {}).length));
     const tho = ['utils/tienDaTra.js', 'utils/diemThat.js', 'utils/donApp.js'].map((f) => [f, doc('server', ...f.split('/')).split('\n')
-      .filter((d) => !d.includes('const giaDongDaTra =') && /flash_unit_price \|\| [a-z.]*tier_unit_price/.test(d)).length]);   // trừ chính dòng định nghĩa hàm chung
+      .filter((d) => /flash_unit_price \|\| [a-z.]*tier_unit_price/.test(d)).length]);   // hàm chung ở giaHang.js (không quét)
     k('L4 (K4) không còn chỗ đọc giá dòng kiểu `flash || tier || unit` ở tienDaTra / diemThat / donApp (dùng giaHang.giaDong / tienDong — chat ghép 25.12)', tho.every(([, n]) => n === 0), J(tho));
     // L4b (soát phần chat ghép 25.12, lỗi 2): màn quầy (client/src) — mọi dòng đọc giá dòng đơn đã lưu (flash + hạng) phải có gia_ct như giaHang.giaDong.
     // Ngoại lệ ghi rõ: BanHang/BanHangMoi.jsx (giá hiện ở giỏ màn Bán hàng — vùng CT-1b2, Phát hiện) — đổi tên / thêm file → ca này tự quét.
