@@ -7,7 +7,7 @@ Chạy: cd <nháp>/goc && node cong_cu/<bài>
   ✗ B0a GET /pos/kh/gioi-han-ma (chủ quán) khi chưa đặt → mặc định 30 / 5  — HTTP 404 {}
   ✗ B0b nhân viên đọc giới hạn → 403  — HTTP 404
   ✗ B0c trần SĐT mặc định 5: lần 1–5 200, lần 6 429 QUA_GIOI_HAN_CAP_MA gioi_han sdt  — HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200 / HTTP 200
-  ✗ A1b (N10) dòng ghi: nguon quay · cap_boi nv · ip · so_cu 0 · vuot_yc_id NULL  — {"id":7,"sdt":"0941000002","ma_bam":"32f4b449e72d909e4fd069cf5107b3da720e76d62cc1070cf0d4d8806a182478","nguon":"quay
+  ✗ A1b (N10) dòng ghi: nguon quay · cap_boi nv · ip · so_cu 0 · vuot_yc_id NULL  — {"id":7,"sdt":"0941000002","ma_bam":"cee81347cd2d0d303898c3f4c6fb0c40e1ac9e28d3c4af9e6bb8907b97323530","nguon":"quay
   ✗ A3 (N1) nhân viên + số có ví 50.000đ (kể cả gửi kèm PIN) → 403 SO_DA_CO_TAI_KHOAN, không mã  — HTTP 200
   ✗ A3b không có dòng mã quầy nào của số đó
   ✗ A3c đúng 1 dòng "bị chặn": dung_luc = het_han = tao_luc · ma_bam "chan" · so_cu 1 · cap_boi nv · có ip  — []
@@ -37,14 +37,28 @@ Chạy: cd <nháp>/goc && node cong_cu/<bài>
   ✗ B6 (N6) 0912345678 / +84912345678 / "0912 345 678" là MỘT số: 200, 200, 429 sdt  — HTTP 200 / HTTP 200 / HTTP 200
   ✗ B6b ví ở 0987654321, nhân viên gửi "+84 987 654 321" → 403 SO_DA_CO_TAI_KHOAN  — HTTP 200
   ✗ C1 (N4e) đủ trần → 429; nhân viên xin vuot_cap_ma → 200 moi; xin lại → cùng yêu cầu, moi false  — HTTP 200 / HTTP 200 / HTTP 400 · YEU_CAU_KHONG_HOP_LE / HTTP 400 · YEU_CAU_KHONG_HOP_LE
-  ✗ C1b chủ quán xin → 409 TU_LAM_DUOC; quản lý duyệt → 403 CAN_CHU_QUAN  — HTTP 400 · YEU_CAU_KHONG_HOP_LE / HTTP 0
+  ✗ C1b chủ quán xin → 409 TU_LAM_DUOC; quản lý (có quyền) duyệt yêu cầu gửi chủ quán → 403 NGUOI_DUYET_KHAC  — HTTP 400 · YEU_CAU_KHONG_HOP_LE / HTTP 0
   ✗ C1c người xin tự duyệt → 403 TU_DUYET  — HTTP 400 · YEU_CAU_KHONG_HOP_LE / HTTP 0
-  ✗ C2 (N4b) chủ quán duyệt (PIN) → nhân viên cấp được 1 mã, vuot_yc_id = id yêu cầu  — HTTP 404 · KHONG_THAY / HTTP 200 / {"id":71,"sdt":"0941000039","ma_bam":"a541cb24598108c648f7a68862b577649eea6d8
+  ✗ C2 (N4b) chủ quán duyệt (PIN) → nhân viên cấp được 1 mã, vuot_yc_id = id yêu cầu  — HTTP 404 · KHONG_THAY / HTTP 200 / {"id":71,"sdt":"0941000039","ma_bam":"4fbca05583ea4624d42e17bfd761b0341c9a3c1
   ✗ C2b dùng lại lượt vượt lần 2 → 429 (một duyệt = một mã)  — HTTP 200
   ✗ C3 (N4c) lượt vượt của A: B dùng → 429 · A dùng cho số khác → 429 · duyệt hôm qua → 429  — HTTP 0 / HTTP 200 / HTTP 200 / HTTP 0 / HTTP 200
   ✗ C3c hai người xin cho CÙNG số → mỗi người một yêu cầu riêng (moi true ×2, id khác); người đầu xin lại → yêu cầu của chính mình  — HTTP 400 · YEU_CAU_KHONG_HOP_LE #undefined undefined / HTTP 400 · 
   ✗ C4 (N4d) hai lần duyệt cho cùng người + số → đúng hai mã, lần ba 429  — HTTP 0 / HTTP 0 / HTTP 200 / HTTP 200 / HTTP 200
   ✗ C5 (N1l) lượt vượt đã duyệt KHÔNG mở chặn vai: nhân viên + số có ví → 403 SO_DA_CO_TAI_KHOAN  — HTTP 0 / HTTP 200
+  ✗ Q0 (Đ1) danh sách ★ Quyền thêm có qt_cap_ma_app (không phải quyền tiền)  — ["qt_thong_bao","qt_may_in","qt_giao_viec","qt_khoi_phuc","qt_tai_khoan","qt_hoa_don","qt_lam_lai","qt_hoan_tien","qt_gia
+  ✗ Q1 (Đ2) quản lý CHƯA được trao + số có ví + PIN duyệt đúng → 403 SO_DA_CO_TAI_KHOAN, không mã, dòng chặn cap_boi qlK  — HTTP 200 · quay qlK
+  ✗ Q2 (Đ2, K5) quản lý ĐƯỢC trao + số cũ: không PIN → 400 CAN_PIN (pin duyet); PIN duyệt đúng → 200 có mã  — HTTP 200 / HTTP 200
+  ✗ Q3 (Đ2) thu quyền → cùng người cấp lại số cũ → 403 SO_DA_CO_TAI_KHOAN (có hiệu lực ngay)  — HTTP 200
+  ✗ Q4 (Đ3) người duyệt vuot_cap_ma: các chủ quán đứng đầu + đúng 6 quản lý có quyền, không qlK  — []
+  ✗ Q5 (Đ3) xin chọn quản lý CHƯA có quyền → 400 NGUOI_DUYET_SAI; quản lý được trao chọn chính mình → 400 NGUOI_DUYET_SAI  — HTTP 400 · YEU_CAU_KHONG_HOP_LE / HTTP 400 · YEU_CAU_KHONG_HOP_LE
+  ✗ Q10 (Đ4) hộp + chuông của người được chọn (qlA): có yêu cầu, duoc_duyet true  — null · chuông false
+  ✗ Q6 (Đ3, Đ4) nhân viên xin chọn qlA → nguoi_duyet_chon qlA; qlA duyệt bằng PIN duyệt → 200; nhân viên lấy được 1 mã  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · chọn undefined · HTTP 404 · KHONG_THAY · HTT
+  ✗ Q7 (Đ4) quản lý có quyền nhưng KHÔNG được chọn (qlB) duyệt → 403 NGUOI_DUYET_KHAC  — HTTP 404 · KHONG_THAY
+  ✗ Q7b (Đ4) chủ quán duyệt được yêu cầu gửi qlB → 200  — HTTP 400 · YEU_CAU_KHONG_HOP_LE / HTTP 404 · KHONG_THAY
+  ✗ Q8 (Đ4) người được chọn bị thu quyền → duyệt 403 KHONG_CO_QUYEN, yêu cầu vẫn chờ; hộp duoc_duyet false, chuông không đếm  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · HTTP 404 · KHONG_THAY · undefined · th
+  ✗ Q9 (K5) xin KHÔNG chọn người (màn / App cũ) → 200, người duyệt = một chủ quán  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · undefined null
+  ✗ Q12 ô số mới: MaDangNhapApp (có hộp PIN / chọn người duyệt mang <form>) KHÔNG nằm trong <form> của ô — có gắn, có form  — MaDangNhapApp nằm trong <form>
+  ✗ Q11 (Đ5) quản lý được trao xin cấp thêm (chọn chủ quán) → 200 moi, không 409 TU_LAM_DUOC  — HTTP 400 · YEU_CAU_KHONG_HOP_LE
   ✗ D1 (N5) 20 yêu cầu cùng lúc khi còn 1 lượt → đúng 1 × 200, 19 × 429, đúng 1 dòng mã  — 20 × 200 · 20 dòng
   ✗ D2 (N5b) 20 yêu cầu cùng lúc dùng 1 lượt vượt → đúng 1 mã  — 20 × 200
   ✗ E1 (N7) quản lý ghi ma_quay_* → 403 CHI_CHU_QUAN  — HTTP 200
@@ -58,10 +72,15 @@ Chạy: cd <nháp>/goc && node cong_cu/<bài>
   ✗ F5 (N9) nhân viên bị chặn SAU một mã thật còn hạn → 403; mã rỗng → MA_SAI; khách vẫn đăng nhập bằng mã thật  — HTTP 200 / HTTP 400 · MA_SAI / HTTP 400 · MA_SAI
   ✗ F6 (K5) hồ sơ "Thêm khách" chưa giao dịch: nhân viên cấp được (so_cu 0), khách vào App → KHÔNG có tin tai_khoan, bao_khach không đặt  — HTTP 200 HTTP 200 · so_cu undefined · bao_khach undefined · 
   ✗ F7 (K4) xoá tài khoản xác nhận bằng mã quầy → 200 đã xoá, KHÔNG tin đẩy "vừa đăng nhập" tới máy của khách vừa xoá  — HTTP 200 · tin tới máy khách xoá 0 · dò false
-  ✗ Z1 (K4) mã quầy A (số mới, nhân viên) còn hạn; khách đăng ký bằng mã B → dùng A sau đó: 400 MA_HET_HAN, không token, A chưa dùng  — HTTP 200 · HTTP 200 · HTTP 200 · A dung_luc 2026-12-24T23:47:01
+  ✗ Z1 (K4) mã quầy A (số mới, nhân viên) còn hạn; khách đăng ký bằng mã B → dùng A sau đó: 400 MA_HET_HAN, không token, A chưa dùng  — HTTP 200 · HTTP 200 · HTTP 200 · A dung_luc 2026-12-25T08:57:05
   ✗ Z2 (N8) mã cấp lúc số mới (so_cu 0), số có ví trước khi dùng → đăng nhập 200, có tin tai_khoan, bao_khach 1  — HTTP 200 HTTP 200 · so_cu undefined · bao_khach undefined · []
   ✗ G2b dòng mã kiểu cũ hôm nay vẫn đếm vào trần người cấp (trần 1 → 429)  — HTTP 200
-  16 đạt · 57 hỏng
+  16 đạt · 71 hỏng
+
+== cong_cu/thu_QUYENTHEM1.js (danh sách trắng A6 + G8 thêm qt_cap_ma_app / vuot_cap_ma — LUAT §6.7–6.8 (chủ quán 25.12))
+  ✗ A6 chủ quán đọc danh sách trao được → đúng 15 mã theo thứ tự bảng, mỗi mã có tên  — "200 "
+  ✗ G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift, vuot_cap_ma (OTP-QUAY-2 chủ quán 25.12; K5: kim_cuong / tang_tay / huy_hoan_ngoai_may không đổi)  — ["in_gift","chinh_vi","hu
+145 đạt · 2 hỏng
 
 == cong_cu/thu_CANDUYET2.js (danh sách trắng thêm vuot_cap_ma — LUAT §6.7)
   ✗ C1a LOAI đúng 11 loại theo thứ tự (danh sách trắng; huy_hoan_ngoai_may từ HUY-LIEN-2, giao_viec từ GIAO-VIEC-1 — ghép 11.12, lam_lai từ LAM-LAI-1, hoan_tien từ HOAN-TIEN-2, tang_tay từ TANG-TAY-1,
@@ -92,11 +111,41 @@ SO-DIA-CHI-1 (máy chủ): 122 đạt · 1 hỏng
   ✗ T0 OTP-QUAY-2: chủ quán cấp mã cho khách CŨ không kèm PIN → 400 CAN_PIN (pin: chu_quan), không có mã  — HTTP 200 · HTTP 200 · undefined
   40 đạt · 1 hỏng
 
+== Đổi theo chủ quán 25.12 (quyền đích danh Cấp mã App) — ĐỎ trên code NGAY TRƯỚC phần đổi (commit cc382f2, cây chép bằng git archive, bài HEAD đè lên):
+-- cong_cu/thu_OTPQUAY2.js trên cc382f2
+  ✗ C1b chủ quán xin → 409 TU_LAM_DUOC; quản lý (có quyền) duyệt yêu cầu gửi chủ quán → 403 NGUOI_DUYET_KHAC  — HTTP 409 · TU_LAM_DUOC / HTTP 403 · CAN_CHU_QUAN
+  ✗ Q0 (Đ1) danh sách ★ Quyền thêm có qt_cap_ma_app (không phải quyền tiền)  — ["qt_thong_bao","qt_may_in","qt_giao_viec","qt_khoi_phuc","qt_tai_khoan","qt_hoa_don","qt_lam_lai","qt_hoan_tien","qt_gia
+  ✗ Q1 (Đ2) quản lý CHƯA được trao + số có ví + PIN duyệt đúng → 403 SO_DA_CO_TAI_KHOAN, không mã, dòng chặn cap_boi qlK  — HTTP 200 · quay qlK
+  ✗ Q3 (Đ2) thu quyền → cùng người cấp lại số cũ → 403 SO_DA_CO_TAI_KHOAN (có hiệu lực ngay)  — HTTP 429 · QUA_GIOI_HAN_CAP_MA
+  ✗ Q4 (Đ3) người duyệt vuot_cap_ma: các chủ quán đứng đầu + đúng 6 quản lý có quyền, không qlK  — []
+  ✗ Q5 (Đ3) xin chọn quản lý CHƯA có quyền → 400 NGUOI_DUYET_SAI; quản lý được trao chọn chính mình → 400 NGUOI_DUYET_SAI  — HTTP 200 / HTTP 200
+  ✗ Q10 (Đ4) hộp + chuông của người được chọn (qlA): có yêu cầu, duoc_duyet true  — false · chuông false
+  ✗ Q6 (Đ3, Đ4) nhân viên xin chọn qlA → nguoi_duyet_chon qlA; qlA duyệt bằng PIN duyệt → 200; nhân viên lấy được 1 mã  — HTTP 200 · chọn null · HTTP 403 · CAN_CHU_QUAN · HTTP 429 · QUA_GIOI_HAN_CAP_M
+  ✗ Q7 (Đ4) quản lý có quyền nhưng KHÔNG được chọn (qlB) duyệt → 403 NGUOI_DUYET_KHAC  — HTTP 403 · CAN_CHU_QUAN
+  ✗ Q8 (Đ4) người được chọn bị thu quyền → duyệt 403 KHONG_CO_QUYEN, yêu cầu vẫn chờ; hộp duoc_duyet false, chuông không đếm  — HTTP 200 · HTTP 403 · CAN_CHU_QUAN · cho · thẻ false · chuông false
+  ✗ Q9 (K5) xin KHÔNG chọn người (màn / App cũ) → 200, người duyệt = một chủ quán  — HTTP 200 · null null
+  ✗ Q12 ô số mới: MaDangNhapApp (có hộp PIN / chọn người duyệt mang <form>) KHÔNG nằm trong <form> của ô — có gắn, có form  — MaDangNhapApp nằm trong <form>
+  75 đạt · 12 hỏng
+-- cong_cu/thu_QUYENTHEM1.js trên cc382f2
+  ✗ A6 chủ quán đọc danh sách trao được → đúng 15 mã theo thứ tự bảng, mỗi mã có tên  — "200 "
+  ✗ G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift, vuot_cap_ma (OTP-QUAY-2 chủ quán 25.12; K5: kim_cuong / tang_tay / huy_hoan_ngoai_may không đổi)  — ["in_gift","chinh_vi","hu
+145 đạt · 2 hỏng
+
+== Màn thật (viec/OTP-QUAY-2/chup.js, Chromium) — ô số mới khi MaDangNhapApp còn nằm TRONG <form> (MaAppSoMoi của HEAD trước vá, dist dựng lại):
+✗ 390: gửi Hùng → "Đã gửi yêu cầu", hộp đóng — form của nút: hoi-pin · form lồng trong form: true · điều hướng: ["http://localhost:3996/customers?","http://localhost:3996/customers?"]
+✗ 390: quản lý gõ PIN duyệt + Xác nhận → hiện mã 6 số, không tải lại trang — mã 0 · điều hướng ["http://localhost:3996/customers?","http://localhost:3996/customers?"]
+✗ 390: Hùng Cần duyệt có thẻ "Cấp thêm 1 mã đăng nhập App" + nút Duyệt
+✗ 1024: gửi Hùng → "Đã gửi yêu cầu", hộp đóng — form của nút: hoi-pin · form lồng trong form: true · điều hướng: ["http://localhost:3996/customers?","http://localhost:3996/customers?"]
+✗ 1024: quản lý gõ PIN duyệt + Xác nhận → hiện mã 6 số, không tải lại trang — mã 0 · điều hướng ["http://localhost:3996/customers?","http://localhost:3996/customers?"]
+✗ 1024: Hùng Cần duyệt có thẻ "Cấp thêm 1 mã đăng nhập App" + nút Duyệt
+-- sau vá (MaDangNhapApp ngoài form): mọi dòng kiểm ✓ (22/22), tràn ngang 0 px ở 18 ảnh
+
 Sau vá (HEAD nhánh viec/OTP-QUAY-2): mọi bài trên 0 hỏng — tổng ca = dòng SỐ CA dưới.
-Bài cũ sửa vì luật mới (LUAT §6.9): bản GỐC của KH1 / KHAPI3 / SODIACHI1 / MATKHAU1 / DONGY1 / CANDUYET2 / TANGTAY1 chạy trên code mới đều ĐỎ
+Bài cũ sửa vì luật mới (LUAT §6.9): bản GỐC của QUYENTHEM1 (A6, G8 — 25.12) / KH1 / KHAPI3 / SODIACHI1 / MATKHAU1 / DONGY1 / CANDUYET2 / TANGTAY1 chạy trên code mới đều ĐỎ
 (npm test 24.12: KH1 B1, KHAPI3 B8, SODIACHI1 M9, MATKHAU1 M3e, DONGY1 T3a, CANDUYET2 C4, TANGTAY1 N5d) → bài sửa thường, mỗi bài có ca ĐỎ trên gốc ở trên.
 
-SỐ CA cong_cu/thu_OTPQUAY2.js: 73
+SỐ CA cong_cu/thu_OTPQUAY2.js: 87
+SỐ CA cong_cu/thu_QUYENTHEM1.js: 147
 SỐ CA cong_cu/thu_CANDUYET2.js: 90
 SỐ CA cong_cu/thu_TANGTAY1.js: 57
 SỐ CA cong_cu/thu_KH1.js: 158

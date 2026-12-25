@@ -15,9 +15,14 @@
 - `git pull --ff-only` → HEAD `c63ab5a` (chat ghi mục duyệt vào `phieu.md`); cây sạch. Chủ quán duyệt (a)–(d) đúng đề xuất: trần 30 mã / người cấp / ngày,
   5 mã / SĐT / ngày, sửa được ở Cài đặt; Câu hỏi 3 → theo công tắc thông báo quán (`tb_bat`) như tin đơn.
 
+## Bước 1 — lượt `tiep` 25.12 (chủ quán đổi hướng sau khi xem ảnh)
+- Hook phiên đã `git pull --ff-only` → HEAD `cb2a6a2` (chat ghi mục "Chủ quán xem ảnh 25.12" vào `phieu.md`); cây sạch. Việc bảo mật → ghi phần đổi vào `ke_hoach.md`
+  mục 14 (commit `7aa9c77`) rồi làm luôn (chủ quán đã chốt hướng).
+
 ## Bước đang làm
-- Xong: bài thử đỏ → vá → xanh; bài cũ sửa; hợp đồng v67 + thư App KH; client build; ảnh 12 tấm; đột biến; soát vòng 1–3 + vòng sửa 2–4.
-- Còn: cổng · báo cáo (cuối file).
+- Xong (24.12): bài thử đỏ → vá → xanh; bài cũ sửa; hợp đồng v67 + thư App KH; client build; ảnh; đột biến; soát vòng 1–3 + vòng sửa 2–4.
+- Xong (25.12): phần đổi "Cấp mã App" — mục `## Đổi 25.12` dưới; ảnh chụp lại 18 tấm.
+- Còn: soát phần đổi · cổng · báo cáo (cuối file).
 
 ## Phát hiện
 - Người gác chặn `git ls-remote` và `gh` → máy không tự liệt kê được nhánh `viec/*` đang mở (LUAT §9.3). Dựa vào mục "Việc song song" của phiếu; số bước nâng cấp
@@ -387,25 +392,136 @@ Không dùng gì từ memory (ảnh chụp memory rỗng); không có điều m�
 
 SOÁT LẦN CUỐI: chat soát thay
 
+## Đổi 25.12 — quyền đích danh "Cấp mã App" (chủ quán xem ảnh 08:07, đồng ý đề xuất 08:19 — mục cuối `phieu.md`; kế hoạch `ke_hoach.md` mục 14)
+**Việc đổi:** trước đây MỌI quản lý cấp được mã cho số đã có tài khoản và CHỈ chủ quán duyệt "cấp thêm" khi nhân viên quá trần. Nay theo QUYỀN chủ quán trao
+từng người (★ Quyền thêm "Cấp mã App"): người có quyền mới cấp số cũ (vẫn hỏi PIN của chính họ); quá trần thì nhân viên chọn ĐÍCH DANH một người có quyền
+(chủ quán đứng đầu danh sách) — người đó thấy ở Việc › Cần duyệt, duyệt bằng PIN duyệt của mình; chủ quán vẫn duyệt được mọi yêu cầu.
+
+### Cách hiểu đã chọn (ghi lại để chủ quán biết)
+- **Người được trao = quản lý.** Phiếu ghi "dùng lại `server/utils/quyenThem.js`" + "PIN duyệt 6 số của chính họ". Trong code hiện tại quyền thêm CHỈ trao được cho
+  quản lý (`server/routes/users.js` PUT `/:id/quyen-them` → 400 `CHI_TRAO_QUAN_LY`; `docQuyenThem` trả rỗng với vai khác — `quyenThem.js`) và PIN duyệt chỉ quản lý có.
+  Lời nhắn của chat ghi "không chỉ quản lý/chủ quán" — máy làm theo phiếu: chủ quán + quản lý được trao. Muốn trao cho NHÂN VIÊN thì là việc riêng (nhân viên cần
+  PIN duyệt + quyền thêm cho vai nhân viên) — xem Phát hiện 25.12-a.
+- Quản lý được trao **vẫn chịu trần ngày** như trước; quá trần thì xin NGƯỜI KHÁC (không tự duyệt cho mình — `cachLamLoai` trả 'xin', ca Q11).
+
+### Phát hiện (25.12)
+- **a.** Lệch lời giữa tin nhắn chat ("không chỉ quản lý/chủ quán") và phiếu (dùng lại quyền thêm + PIN duyệt = quản lý) — làm theo phiếu, như trên. Chủ quán muốn nhân viên
+  cũng giữ quyền này thì chat mở việc riêng.
+- **b.** Màn Việc › Cài đặt việc (`client/src/pages/Viec/CaiDatViec.jsx` — NGOÀI Phạm vi) hiện dòng "Cấp thêm mã đăng nhập App": ô Ai duyệt khoá ở "Quản lý hoặc chủ quán"
+  (đúng với máy chủ: vai quản lý qua cổng vai, rồi lọc theo quyền đích danh) nhưng không nói rõ "chỉ quản lý có quyền Cấp mã App". Đổi chữ cần thêm file đó vào Phạm vi.
+- **c.** QUYEN-THEM-2 (`HopGuiDuyet`, `chonNguoiDuyet.jsx`) ĐÃ có trên nhánh (từ main) → dùng lại nguyên, không có gì để chat ghép.
+- **d. Lỗi thật tìm ra khi chụp lại ảnh (có từ vòng đầu của việc này):** ô "Mã đăng nhập App cho số mới" (`MaAppSoMoi.jsx`) bọc `MaDangNhapApp` TRONG `<form>` của nó;
+  hộp hỏi PIN (`HoiPin`) và hộp chọn người duyệt (`HopGuiDuyet`) có `<form>` riêng → form lồng form: bấm Xác nhận / Gửi yêu cầu làm trình duyệt gửi FORM NGOÀI (trang tải
+  lại `/customers?`), không có mã, không gửi yêu cầu. Ảnh 24.12 chỉ kiểm "có ô PIN", không kiểm bấm Xác nhận ra mã → lọt (K3). Đã vá: đưa `MaDangNhapApp` ra ngoài
+  `<form>`; khoá bằng ca Q12 (đọc nguồn) + đột biến BV-SO-MOI-LONG-FORM + hai phép màn thật trong `chup.js` (gõ PIN → ra mã, không tải lại; gửi yêu cầu → "Đã gửi yêu cầu").
+  Bằng chứng đỏ trên bản lồng form ở `bang_chung_do.txt`. Màn chi tiết khách (`Customers.jsx`, chỗ gắn `MaDangNhapApp`) không nằm trong form nào (grep `<form` cả file: một
+  form duy nhất — form Thêm / Sửa khách). Chưa rà toàn app tìm hộp có form khác bị lồng (ngoài hai chỗ gắn `MaDangNhapApp`).
+- **e.** Yêu cầu `vuot_cap_ma` đang chờ lúc nâng cấp (`nguoi_duyet_chon` NULL — chỉ có nếu bản 24.12 từng chạy thật; nhánh chưa gộp nên thực tế chưa có): chủ quán + mọi
+  quản lý có quyền duyệt được (vị từ `CHON` có sẵn coi NULL là ai cũng được, rồi lọc quyền đích danh); quản lý không quyền → 403 `KHONG_CO_QUYEN`.
+
+### Ảnh hưởng (LUAT §9.1 — grep tên thật)
+- ĐỔI: `POST /api/pos/kh/cap-ma` — quản lý CHƯA được trao + số cũ: trước hỏi PIN / ra mã → nay 403 `SO_DA_CO_TAI_KHOAN` + dòng chặn (Q1). `GET /viec/nguoi-duyet?loai=vuot_cap_ma`
+  — trước `[]` → nay chủ quán + quản lý có quyền (Q4). `POST /viec/yeu-cau {loai:'vuot_cap_ma', nguoi_duyet}` — kiểm người chọn (Q5, Q9). Duyệt `vuot_cap_ma` — người được
+  chọn có quyền (Q6), người khác 403 (Q7, Q8). `GET /users/quyen-them` thêm một dòng (QUYENTHEM1 A6). Lời báo: "nhờ người có quyền "Cấp mã App"", nút "Xin cấp thêm".
+- GIỮ NGUYÊN (ca khoá): số mới — nhân viên cấp như cũ (A1, A2…); chủ quán cấp số cũ bằng PIN chủ quán, không trần; trần + Cài đặt trần (B*, E*); một duyệt = một mã
+  (C2, C2b, C4); báo khách (F*); mã App tự xin (G*); các loại Cần duyệt khác — `coMaThem` trả true với loại không có `quyenThem` (QUYENTHEM1 G1–G8, CANDUYET2 90 ca, cả bộ
+  `--day-du`); hợp đồng `/api/kh` không đổi → không tăng `PHIEN_BAN` (v67 giữ nguyên).
+- `grep "duocDuyetLoai\|coQuyenLoai\|cachLamLoai\|nguoiDuyetChon\|tinh.duocDuyet\|LOAI_CHON" server` → mọi chỗ quyết "ai duyệt": `nguoiDuyetChon` (danh sách + cổng xin qua
+  `chonNguoiDuyet`), `kiemDuyet` (cổng duyệt, gọi lại trong `chot`), `hop`, `tomTat`, `cachLamLoai` (cổng làm thẳng + nút) — cả năm đã thêm vế đích danh. `phieuKhoCho`
+  (`tinh.duocDuyet` cho phiếu kho) không liên quan (phiếu kho không có `quyenThem`). `server/kho/lamLai.js`, `server/hoan/duLieu.js` gọi `nguoiDuyetChon` cho loại của họ — không
+  có `quyenThem` → kết quả như cũ (bài LAMLAI / HOANTIEN trong `--day-du`).
+
+### Bài thử + đột biến
+- Ca mới nhóm [Q] trong `cong_cu/thu_OTPQUAY2.js` (Q0–Q12) + C1b đổi theo luật mới. Bài thử viết và commit TRƯỚC khi vá (`043b147`, sửa giả định kho thử `6696adb`; code vá
+  `09ae802`), chạy trên code cũ: ĐỎ 11 ca (Q0, Q1, Q3–Q10, C1b); Q12 thêm sau khi chụp ảnh lộ lỗi form lồng form — đỏ trên bản lồng form. Trên `cc382f2` (cây git archive,
+  bài HEAD đè lên): `75 đạt · 12 hỏng`; trên gốc `c63ab5a`: `16 đạt · 71 hỏng`.
+- `cong_cu/thu_QUYENTHEM1.js` A6 (15 mã) + G8 (LOAI_CHON có vuot_cap_ma): danh sách trắng thêm đúng mục phiếu, vẫn so BẰNG (LUAT §6.7–6.8); bản mới đỏ trên gốc và trên `cc382f2`
+  (`145 đạt · 2 hỏng`).
+- Đột biến mới: BV-QT-CAP (cổng theo vai cũ → Q1) · VS-QT-MA (sai mã quyền → Q2) · BV-QT-DS (danh sách không lọc quyền → Q4) · BV-QT-DS-CHU (bỏ chủ quán khỏi danh sách → Q4) ·
+  BV-QT-CHON (bỏ vuot_cap_ma khỏi LOAI_CHON → Q5) · BV-QT-DUYET (cổng duyệt không kiểm quyền → Q8) · BV-QT-HOP (hộp không lọc → Q8) · BV-QT-CHUONG (chuông không lọc → Q8) ·
+  VS-QT-TU-LAM (quản lý được trao làm thẳng → Q11) · VS-QT-DOC-CU (đọc quyền không theo dòng mới → Q8) · BV-SO-MOI-LONG-FORM (MaDangNhapApp lại vào form → Q12). Đột biến cũ đổi neo
+  theo code mới: BV-QUYEN · VS-QUYEN-VAI · VS-VUOT-MO-QUYEN (chuỗi cổng mới); BV-VUOT-KHOA-CHU nay đưa khoá "chỉ chủ quán" cũ trở lại → bắt ở Q6.
+- Lần chạy đủ bộ đột biến sau phần đổi (`python3 viec/OTP-QUAY-2/dot_bien.py`, code như HEAD `9f30c80`):
+```
+ĐỐI CHỨNG thu_OTPQUAY2.js (bản chưa đột biến): XANH · 87 đạt · 0 hỏng
+TỔNG 72 đột biến · BẮT 72 · SỐNG 0 · HỎNG 0 · LẠC 0
+```
+
+### Soát bảo mật phần đổi 25.12 (/soat-bao-mat — subagent general-purpose, chỉ đọc; báo cáo chép nguyên văn; lỗi trước lọc 2 · sau lọc 0)
+Soát xong: không có lỗ hổng nào đạt điểm ≥ 8. Phần đổi `cc382f2..HEAD` chỉ thu hẹp quyền cấp mã cho số đã có tài khoản. Nó cũng chuyển quyền duyệt "cấp thêm mã" từ "chỉ chủ quán" sang "chủ quán và quản lý được trao đích danh". Mình đã lần hết các đường duyệt, từ chối, làm thẳng, chuông và tin báo; đường nào cũng có lọc đích danh. Mình chỉ đọc code, không sửa file, không commit.
+
+# Báo cáo soát bảo mật — nhánh `viec/OTP-QUAY-2`, phần `cc382f2..HEAD`
+
+Không tìm thấy lỗ hổng nào có điểm tin cậy ≥ 8.
+
+## Dưới ngưỡng (điểm < 8, không đưa vào báo cáo chính)
+
+### D1: Hai quản lý cùng có quyền "Cấp mã App" duyệt chéo yêu cầu vượt trần của nhau — `server/viec/duLieu.js:285`, `server/viec/tinh.js:31`
+* Mức: Thấp · Điểm tin cậy: 2/10
+* Mô tả: Trước đây chỉ chủ quán duyệt loại `vuot_cap_ma`. Nay `khoaAiDuyet` là `'ql'` và có lọc đích danh `qt_cap_ma_app`. Vì vậy hai quản lý cùng được trao có thể duyệt cho nhau và vượt trần ngày.
+* Vì sao không phải lỗ hổng: đây là đúng ý chủ quán (25.12), và chỉ chủ quán trao được quyền này (`server/routes/users.js:352`, gắn `chiChu`). Lượt vượt không mở chặn "số đã có tài khoản": bước kiểm quyền ở `capMaQuay.js:87` chạy trước bước kiểm trần ở `capMaQuay.js:98-101`. Người không có quyền dù có lượt vượt vẫn chỉ cấp được mã cho số MỚI. Người đã có quyền thì vốn tự cấp được bằng PIN của mình. Không có đường chiếm tài khoản khách.
+
+### D2: Nhân viên bất kỳ xem được danh sách quản lý có quyền "Cấp mã App" — `server/viec/duong.js:142-145`
+* Mức: Thấp · Điểm tin cậy: 1/10
+* Mô tả: `GET /viec/nguoi-duyet?loai=vuot_cap_ma` trả về username, tên và vai của những người duyệt được.
+* Vì sao không phải lỗ hổng: tính năng chọn đích danh cần danh sách này. Câu trả lời không có `quyen_them`, PIN hay băm (`duLieu.js:49` bỏ cột `quyen_them`, route chỉ lấy 3 trường). Các loại khác trong `LOAI_CHON` dùng cùng khuôn này từ trước.
+
+## Những đường đã lần theo và kết luận (có file:dòng)
+
+1. **Cửa cấp mã `POST /api/pos/kh/cap-ma`** (`server/routes/kh/quay.js:25-33`) gọi `capMaCoKiem` (`server/utils/capMaQuay.js:80-117`).
+   - Chặn số đã có tài khoản: điều kiện đổi từ `!chu && role !== 'manager'` sang `!duocLam(user, QUYEN_CAP_MA)` (`capMaQuay.js:87`). Đây là thu hẹp: quản lý chưa được trao nay bị chặn, và có ghi dòng `quay_chan` (dòng 89-91).
+   - `QUYEN_CAP_MA` = `'qt_cap_ma_app'`, lấy từ `tinh.LOAI.vuot_cap_ma.quyenThem` (`capMaQuay.js:78`, `tinh.js:31`). Mã này có trong `MA_HOP_LE` (`quyenThem.js:32,34`).
+   - `duocLam` (`quyenThem.js:46`): chủ quán luôn được; quản lý chỉ khi được trao đúng mã. `req.user.quyen_them` đọc lại từ CSDL mỗi lần gọi (`middleware/auth.js:54-56`, qua `docQuyenThem`, chỉ áp cho vai manager — `quyenThem.js:40-41`). Đổi vai thì xoá cột này (`users.js:177`).
+   - PIN vẫn bắt buộc với số cũ. Thiếu PIN trả 400 (`capMaQuay.js:93-96`). PIN được kiểm sau bước trần (dòng 102-105) qua `xacNhanNguoiDuyet`: chủ quán gõ PIN chủ quán, quản lý gõ PIN duyệt; cả hai có bộ đếm sai, khoá sau 5 lần / 15 phút (`xacNhanDuyet.js:10-13`, `quyenThem.js:55-63`).
+   - Kết luận: không có đường nào cho người không có quyền cấp mã cho số đã có tài khoản.
+2. **Ai được trao `qt_cap_ma_app`**: chỉ chủ quán, qua `PUT /users/:id/quyen-them` có `chiChu` (`users.js:352-376`); chỉ trao cho vai manager (dòng 359) và ghi nhật ký riêng (dòng 369). Không có đường tự trao.
+3. **Duyệt hoặc từ chối `vuot_cap_ma`** (`viec/duong.js:150-175`, gắn `QUAN_LY`, đi qua `duLieu.kiemDuyet`):
+   - `kiemDuyet` (`duLieu.js:265-287`) kiểm theo thứ tự: cấm tự duyệt (dòng 273) → điều kiện `CHON` theo người được chọn (dòng 275) → `duocDuyet` theo vai (dòng 278) → `nguoiCoMaThem` đọc dòng người dùng mới nhất, có `is_active = 1` (dòng 285; hàm ở dòng 55-56).
+   - `duyet` gọi lại `kiemDuyet` trong giao dịch (dòng 318); câu chốt có điều kiện (dòng 307-311). `tuChoi` cũng đi qua `kiemDuyet` (dòng 396).
+   - Quản lý chưa được trao nhận 403 ở cả Duyệt lẫn Từ chối, và bị chặn trước khi gõ PIN (`duong.js:152`).
+4. **Làm thẳng `vuot_cap_ma`** (`duong.js:104-133`): `cachLamLoai` với loại có `quyenThem` trả `tinh.cachLam(vai, cd, false)` (`duLieu.js:296`). Quản lý vì thế luôn là `'xin'`; gửi `pin_duyet` sẽ bị 403 (`duong.js:117`). Chủ quán là `'pin'`, nhưng nhánh `tuLam='pin'` chỉ mở cho loại có `quyen` (dòng 109), nên chủ quán nhận 409 `TU_LAM_DUOC` (`duLieu.js:233-235`). Không có đường tự tạo dòng `duyet`.
+5. **Xin vượt trần và chọn người duyệt**: `vuot_cap_ma` đã vào `LOAI_CHON` (`tinh.js:37`). `xinViec` gọi `chonNguoiDuyet`, rồi `nguoiDuyetChon` (`duLieu.js:238, 61-65, 43-50`), lọc thêm `coMaThem` (dòng 53). Chọn người không có quyền thì 400 `NGUOI_DUYET_SAI`. Nếu người được chọn bị thu quyền sau đó, lúc duyệt vẫn bị chặn ở dòng 285.
+6. **Dùng lượt vượt**: `LUOT_VUOT` (`capMaQuay.js:58-59`) ràng đúng người xin, đúng SĐT, duyệt trong hôm nay và chưa dùng. Phần này không đổi trong `cc382f2..HEAD`, và lượt vượt không mở chặn ở bước 1.
+7. **Cài đặt việc**: `gopCaiDat` ép `ai_duyet = khoaAiDuyet` (`tinh.js:51`); `kiemCaiDat` không cho đổi (`tinh.js:67`). Quản lý có `qt_giao_viec` chỉ đổi được hạn, "để biết" và "im ngoài giờ" của loại này. Không có tác động bảo mật.
+8. **Lộ dữ liệu ở hộp, chuông, tin báo**:
+   - `hop` (`duLieu.js:442`) và `tomTat` (`duLieu.js:478`) đều thêm `nguoiCoMaThem`.
+   - Tin báo nhân viên dựa trên `tomTat` của chính chủ máy (`thong_bao_nv/duong.js:88`, `tinh.js:32`), nội dung không có SĐT (`thong_bao_nv/tinh.js:37`).
+   - Danh sách "để biết" chỉ chủ quán thấy (`duLieu.js:484`).
+   - `nguoiDuyetChon` bỏ cột `quyen_them` trước khi trả về (dòng 49), nên `kho/lamLai.js:71` và `hoan/duLieu.js:59` (trả nguyên mảng) cũng không lộ cột này.
+9. **Client** (`MaDangNhapApp.jsx`, `MaAppSoMoi.jsx`, `GioiHanMaQuay.jsx`): chỉ đổi giao diện và gửi thêm `nguoi_duyet`, không có `dangerouslySetInnerHTML`. Máy chủ kiểm lại mọi thứ (mục 5).
+10. **Đường song song dùng `duocDuyet` theo vai mà không lọc đích danh**: `utils/giaoHang.js:452,484` chỉ dùng cài đặt `huy_hoan_ngoai_may`; `kho/duong.js:302,332` chỉ dùng `phieu_kho`. Không đường nào chạm `vuot_cap_ma`.
+
+## Chưa kiểm
+
+- Không chạy bài thử hay giả lập; kết luận chỉ dựa trên đọc code (lời nhắc dặn không dùng bash để tái hiện).
+- Không soát lại phần đầu nhánh (`d5f407f^..cc382f2`, đã qua soát trước). Mình chỉ đọc những chỗ phần mới dựa vào: `daCoTaiKhoan`, `LUOT_VUOT`, câu chèn có điều kiện.
+- Không đọc component `HopGuiDuyet.jsx` (có sẵn, không đổi trong diff này), cũng không đọc `client/dist` (bản build).
+- Không có công cụ tạo subagent nên không làm được bước 1–2 của START ANALYSIS (một subagent tìm lỗi, mỗi lỗi một subagent lọc). Mình tự chấm điểm theo mục FALSE POSITIVE FILTERING như phiếu giao.
+- Kho có thay đổi chưa commit: `viec/OTP-QUAY-2/bang_chung_do.txt`. Đây là tài liệu bằng chứng, không phải code, nên không soát.
+
 ## Ảnh để chủ quán chốt
-Chụp màn THẬT (máy chủ thật trên kho tạm, dữ liệu giả qua API thật) bằng `node viec/OTP-QUAY-2/chup.js viec/OTP-QUAY-2/anh` — 13 phép hành vi ✓, tràn ngang 0 px.
+Chụp màn THẬT (máy chủ thật trên kho tạm, dữ liệu giả qua API thật) bằng `node viec/OTP-QUAY-2/chup.js viec/OTP-QUAY-2/anh` — chụp lại 25.12 sau phần đổi:
+22 phép hành vi ✓, tràn ngang 0 px ở cả 18 ảnh. Dữ liệu ảnh: quản lý **Hùng** được trao ★ "Cấp mã App", quản lý **Tuấn** chưa; trần người cấp đặt tạm 1 để chụp "đủ trần".
 Mỗi màn hai cỡ: `_390.png` (điện thoại) và `_1024.png` (máy tính bảng / máy tính).
 
 | Ảnh | Màn | Vào bằng | Mới / đổi gì |
 |---|---|---|---|
-| `anh/1_nhan_vien_so_cu_*.png` | Khách hàng › ô "Mã đăng nhập App cho số mới" (nhân viên) | Nhân viên gõ SĐT khách đã có ví / đã dùng App → Cấp mã | Không ra mã; dòng cam "Số này đã có tài khoản App — nhờ quản lý hoặc chủ quán cấp mã (cần PIN)" |
-| `anh/2a_du_tran_*.png` | Như trên, nhân viên đã cấp đủ trần ngày | Nhân viên cấp mã lần quá trần (ảnh chụp với trần tạm 1) | Dòng cam "Bạn đã cấp đủ N mã đăng nhập App hôm nay…" + nút **Xin chủ quán cho cấp thêm** |
-| `anh/2b_da_xin_*.png` | Như trên, sau khi bấm xin | Bấm "Xin chủ quán cho cấp thêm" | "Đã gửi chủ quán. Khi chủ quán duyệt, bấm lấy mã lại." |
-| `anh/3_quan_ly_hoi_pin_*.png` | Khách hàng (quản lý) | Quản lý gõ SĐT đã có tài khoản → Cấp mã | Ô hỏi **PIN duyệt 6 số** (chủ quán: ô PIN chủ quán) — có PIN đúng mới ra mã |
-| `anh/4_cai_dat_gioi_han_*.png` | Cài đặt › App khách hàng (chỉ chủ quán) | Cài đặt → App khách hàng | Ô mới "Giới hạn cấp mã đăng nhập App ở quầy (mỗi ngày)": mã / một người cấp (mặc định 30) · mã / một SĐT (mặc định 5) · Lưu giới hạn |
-| `anh/5_can_duyet_*.png` | Việc › Cần duyệt (chủ quán) | Việc → Cần duyệt | Thẻ "Cấp thêm 1 mã đăng nhập App cho <SĐT> (người xin: …)" — Duyệt (PIN) / Từ chối; một lần duyệt = một mã |
+| `anh/1_nhan_vien_so_cu_*.png` | Khách hàng › ô "Mã đăng nhập App cho số mới" (nhân viên) | Nhân viên gõ SĐT khách đã có ví / đã dùng App → Cấp mã | Không ra mã; dòng cam "Số này đã có tài khoản App — nhờ người có quyền "Cấp mã App" cấp mã (cần PIN)" |
+| `anh/2a_du_tran_*.png` | Như trên, nhân viên đã cấp đủ trần ngày | Nhân viên cấp mã lần quá trần | Dòng cam "Bạn đã cấp đủ N mã đăng nhập App hôm nay — bấm "Xin cấp thêm"" + nút **Xin cấp thêm** |
+| `anh/2b_chon_nguoi_*.png` | Hộp "Gửi ai duyệt" (MỚI 25.12) | Bấm "Xin cấp thêm" | Ô chọn người duyệt: chủ quán đứng đầu (mặc định) + quản lý CÓ quyền "Cấp mã App" (Hùng); không có Tuấn. Chỉ một người còn quyền → gửi thẳng, không hỏi |
+| `anh/2c_da_xin_*.png` | Như trên, sau khi gửi | Chọn Hùng → Gửi yêu cầu | "Đã gửi yêu cầu. Khi người duyệt đồng ý, bấm lấy mã lại." |
+| `anh/3_quan_ly_hoi_pin_*.png` | Khách hàng (quản lý có quyền) | Hùng gõ SĐT đã có tài khoản → Cấp mã | Ô hỏi **PIN duyệt 6 số** (chủ quán: ô PIN chủ quán) |
+| `anh/3b_quan_ly_co_ma_*.png` | Như trên, sau khi gõ PIN (MỚI 25.12) | Gõ PIN duyệt → Xác nhận | Hiện mã 6 số + đồng hồ đếm ngược ngay trên ô (trước vá: trang tải lại, không có mã — Phát hiện 25.12-d) |
+| `anh/4_cai_dat_gioi_han_*.png` | Cài đặt › App khách hàng (chỉ chủ quán) | Cài đặt → App khách hàng | Ô "Giới hạn cấp mã đăng nhập App ở quầy (mỗi ngày)"; lời dưới ô: nhân viên "Xin cấp thêm" và chọn bạn hoặc quản lý có quyền "Cấp mã App" |
+| `anh/5_can_duyet_*.png` | Việc › Cần duyệt **của Hùng** (người được chọn) | Hùng → Việc → Cần duyệt | Thẻ "Cấp thêm 1 mã đăng nhập App cho <SĐT> (người xin: …)" — Duyệt (PIN duyệt của Hùng) / Từ chối. Tuấn mở Cần duyệt: không thấy thẻ (phép trong chup.js) |
+| `anh/6_quyen_them_*.png` | Cài đặt › Tài khoản nhân viên › Sửa quản lý › ★ Quyền thêm (chỉ chủ quán, MỚI 25.12) | Sửa Hùng | Dòng mới "Cấp mã App cho số đã có tài khoản; duyệt cấp thêm mã khi nhân viên quá giới hạn ngày" — bật / tắt có hiệu lực ngay |
 
 ## Chủ quán thử tay trên điện thoại (LUAT §6.4)
-1. Đăng nhập tài khoản **nhân viên** → Khách hàng → ô "Mã đăng nhập App cho số mới" gõ SĐT một khách đang có số dư → Cấp mã: phải KHÔNG ra mã, hiện dòng cam
-   "Số này đã có tài khoản App…".
-2. Đăng nhập **chủ quán**, làm lại bước 1 với cùng SĐT: hiện ô PIN chủ quán → gõ PIN → ra mã 6 số. Khách dùng mã vào App → trong App (Thông báo) có tin
-   "Đăng nhập bằng mã tại quầy".
-3. Chủ quán → Cài đặt → App khách hàng: thấy ô "Giới hạn cấp mã…" (30 / 5); đổi số → Lưu giới hạn → mở lại thấy số mới.
+1. Chủ quán → Cài đặt → Tài khoản nhân viên → Sửa một quản lý → ★ Quyền thêm: bật "Cấp mã App…".
+2. Đăng nhập **nhân viên** → Khách hàng → ô "Mã đăng nhập App cho số mới" gõ SĐT một khách đang có số dư → Cấp mã: KHÔNG ra mã, dòng cam "nhờ người có quyền "Cấp mã App"".
+   Đăng nhập quản lý vừa được trao, làm lại cùng SĐT: hiện ô PIN duyệt → gõ PIN → ra mã 6 số ngay trên ô (trang không tải lại).
+3. Chủ quán → Cài đặt → App khách hàng: đặt "mỗi người cấp tối đa" = 1 → nhân viên cấp 2 số mới → lần 2 bấm "Xin cấp thêm" → chọn quản lý ở bước 1 → Gửi → quản lý đó
+   mở Việc › Cần duyệt thấy thẻ, Duyệt bằng PIN duyệt → nhân viên bấm lấy mã lại được 1 mã. (Nhớ đặt lại trần 30.)
 
 ## Soát bảo mật (/soat-bao-mat — subagent general-purpose, chỉ đọc; báo cáo chép nguyên văn)
 Số lỗ hổng: trước lọc 0 · sau lọc 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm). Soát trên HEAD `b41df61` (code giống HEAD cuối — sau đó chỉ đổi `trang_thai.md`).
