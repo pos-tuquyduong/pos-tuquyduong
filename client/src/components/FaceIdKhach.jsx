@@ -24,7 +24,7 @@ export default function FaceIdKhach({ id }) {
   if (!ds.length) return null;
 
   const goMay = async (pin) => {
-    await api.delete(`/customers/${id}/passkey/${go.id}`, { pin });
+    try { await api.delete(`/customers/${id}/passkey/${go.id}`, { pin }); } catch (e) { if (e.code !== 'PASSKEY_KHONG_CO') throw e; }   // khách vừa tự tắt → coi như đã gỡ
     setDs((x) => x.filter((m) => m.id !== go.id));
     baoXong(`Đã gỡ Face ID / vân tay trên ${go.ten_may}`);
   };

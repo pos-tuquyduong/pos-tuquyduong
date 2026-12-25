@@ -6,6 +6,7 @@
  */
 const { kyTokenKhach, phienSo } = require('../../middleware/khachAuth');
 const { queryOne } = require('../../database');
+const { coMatKhau, soMatKhau, vuaXacMinh } = require('../../utils/matKhauKhach');
 const { giuLuotMenu, giuLuotBoNho } = require('../../utils/maKhach');
 const { khoaTaiKhoan, traKhoaApp } = require('../../khoa_khach/duLieu');
 const { PASSKEY, LOAI, taoThach, docThach, maNguoi, tenMay } = require('../../passkey/tinh');
@@ -30,7 +31,8 @@ async function kiem(ham, traLoi, loai, khachId, them) {
   try {
     const kq = await ham({ response: traLoi, expectedChallenge, expectedOrigin: PASSKEY.ORIGIN, expectedRPID: PASSKEY.RP_ID, requireUserVerification: true, ...them });
     return { kq: kq.verified ? kq : null, thach };
-  } catch {
+  } catch (err) {
+    console.error('[kh passkey] không kiểm được chữ ký:', err.name, String(err.message).slice(0, 80));   // thư viện hỏng thì thấy ở log, không lẫn với khách quét sai
     return { kq: null, thach };
   }
 }
@@ -38,6 +40,14 @@ async function kiem(ham, traLoi, loai, khachId, them) {
 const batDauBat = cua('bat dau bat', async (req, res) => {
   const kh = req.khach;
   if (!giuLuotBoNho(`passkey_bat:${kh.id}`, PASSKEY.BAT_KHACH, PASSKEY.CUA_SO_MS)) return bao(res, 'QUA_NHIEU_LAN');
+  // Thêm một cách đăng nhập = việc nhạy cảm như đổi mật khẩu: có mật khẩu thì phải gõ đúng, HOẶC vừa xác minh mã (soát bảo mật vòng 1 — phiên bị lộ không tự gắn máy lạ được).
+  // Thử thách bật chỉ phát sau bước này và gắn với khách → `/xong` không cần hỏi lại.
+  if (coMatKhau(kh) && !vuaXacMinh(req.tokenKhach)) {
+    const mk = req.body?.mat_khau;
+    if (typeof mk !== 'string' || !mk) return bao(res, 'PASSKEY_CAN_MAT_KHAU');
+    const cu = await soMatKhau(kh.phone, kh.mat_khau_bam, mk, req.ip || '');
+    if (cu.loi) return bao(res, cu.loi === 'MAT_KHAU_SAI' ? 'PASSKEY_MAT_KHAU_SAI' : cu.loi);
+  }
   const dangCo = await D.dsKhoa(kh.id);
   if (dangCo.length >= PASSKEY.MAY_TOI_DA) return bao(res, 'PASSKEY_QUA_SO');
   res.json({ success: true, tuy_chon: await thuVien().generateRegistrationOptions({
@@ -57,7 +67,7 @@ const xongBat = cua('xong bat', async (req, res) => {
   // Dùng một lần: tắt xong gửi lại đúng câu trả lời cũ trong 5 phút thì không bật lại được
   if (!giuLuotBoNho(`passkey_thach:${req.khach.id}:${thach.luc}`, 1, PASSKEY.HAN_MS)) return bao(res, 'PASSKEY_HET_HAN');
   const c = kq.registrationInfo.credential;
-  const may = await D.themMay(req.khach.id, { maKhoa: c.id, khoaCongKhai: Buffer.from(c.publicKey).toString('base64url'), dem: c.counter,
+  const may = await D.themMay(req.khach.id, { pv: phienSo(req.khach), maKhoa: c.id, khoaCongKhai: Buffer.from(c.publicKey).toString('base64url'), dem: c.counter,
     truyen: JSON.stringify((c.transports || []).filter((x) => typeof x === 'string').slice(0, 8)), tenMay: tenMay(req.headers['user-agent']) });
   if (!may) return bao(res, (await D.theoMa(c.id)) ? 'PASSKEY_SAI' : 'PASSKEY_QUA_SO');
   res.json({ success: true, passkey: may });
@@ -75,7 +85,7 @@ const xongVao = (hoSo) => cua('xong vao', async (req, res) => {
   if (!t) return bao(res, 'YEU_CAU_KHONG_HOP_LE');
   const k = await D.theoMa(t.id);
   const kh = k && await queryOne('SELECT * FROM pos_customers WHERE id = ?', [k.khach_id]);
-  if (!kh) return bao(res, 'PASSKEY_KHONG_CON');
+  if (!kh || String(kh.phone).startsWith('XOA-')) return bao(res, 'PASSKEY_KHONG_CON');
   const { kq, thach } = await kiem(thuVien().verifyAuthenticationResponse, t, LOAI.VAO, 0,
     { credential: { id: k.ma_khoa, publicKey: new Uint8Array(Buffer.from(k.khoa_cong_khai, 'base64url')), counter: Number(k.dem) } });
   if (!thach) return bao(res, 'PASSKEY_HET_HAN');

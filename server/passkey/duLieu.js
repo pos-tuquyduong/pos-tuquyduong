@@ -4,6 +4,7 @@
  *   passkey_go (quán, nguoi = tên đăng nhập); ly_do = tên máy.
  * - Dùng một lần: đăng nhập chỉ nhận thử thách phát SAU thử thách đã dùng gần nhất của khoá (thach_luc) — điều kiện nằm NGAY trong câu ghi, hai yêu cầu
  *   cùng lúc thì một cái thua.
+ * - Câu thêm máy tự mang điều kiện "khách còn, chưa xoá tài khoản, vẫn đúng phiên lúc xin" — khách xoá tài khoản / đổi mật khẩu giữa chừng thì không thêm (soát vòng 1).
  * - Đổi / xoá mật khẩu KHÔNG xoá khoá (như app ngân hàng — kế hoạch chủ quán duyệt 25.12); khoá tài khoản chặn ở cửa đăng nhập; xoá tài khoản xoá hẳn.
  */
 const { query, queryOne, beginTransaction } = require('../database');
@@ -29,13 +30,14 @@ const dsMay = (khachId) => query('SELECT id, ten_may, bat_luc, dung_luc FROM pos
 const dsKhoa = (khachId) => query('SELECT ma_khoa, truyen FROM pos_kh_passkey WHERE khach_id = ? ORDER BY id', [khachId]);
 const theoMa = (maKhoa) => queryOne('SELECT * FROM pos_kh_passkey WHERE ma_khoa = ?', [maKhoa]);
 
-/** Thêm máy → { id, ten_may, bat_luc, dung_luc } | null (đủ MAY_TOI_DA máy hoặc mã khoá đã có — điều kiện trong câu ghi). */
-const themMay = (khachId, { maKhoa, khoaCongKhai, dem, truyen, tenMay }) => trongGd(async (tx) => {
+/** Thêm máy → { id, ten_may, bat_luc, dung_luc } | null (đủ MAY_TOI_DA máy, mã khoá đã có, tài khoản vừa xoá / đổi phiên `pv` — điều kiện trong câu ghi). */
+const themMay = (khachId, { pv, maKhoa, khoaCongKhai, dem, truyen, tenMay }) => trongGd(async (tx) => {
   const now = getNow();
   const r = await tx.run(`INSERT INTO pos_kh_passkey (khach_id, ma_khoa, khoa_cong_khai, dem, truyen, ten_may, bat_luc)
     SELECT ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM pos_kh_passkey WHERE khach_id = ?) < ?
-      AND NOT EXISTS (SELECT 1 FROM pos_kh_passkey WHERE ma_khoa = ?)`,
-  [khachId, maKhoa, khoaCongKhai, dem, truyen, tenMay, now, khachId, PASSKEY.MAY_TOI_DA, maKhoa]);
+      AND NOT EXISTS (SELECT 1 FROM pos_kh_passkey WHERE ma_khoa = ?)
+      AND EXISTS (SELECT 1 FROM pos_customers WHERE id = ? AND phone NOT LIKE 'XOA-%' AND COALESCE(phien_so, 0) = ?)`,
+  [khachId, maKhoa, khoaCongKhai, dem, truyen, tenMay, now, khachId, PASSKEY.MAY_TOI_DA, maKhoa, khachId, pv]);
   if (r.changes !== 1) return null;
   await ghiSo(tx, khachId, 'passkey_bat', tenMay, 'app_kh', now);
   return tx.queryOne('SELECT id, ten_may, bat_luc, dung_luc FROM pos_kh_passkey WHERE ma_khoa = ?', [maKhoa]);

@@ -652,7 +652,9 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
       // XOA-TK-1: khách đã tự xoá mà file cũ còn SĐT thật → ẩn danh lại trong CÙNG giao dịch khôi phục
       await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao),
         // KHOIPHUC-1: phép đo QUYẾT ĐỊNH — câu đầu giao dịch, giữ khoá ghi tới commit (đơn chen vào / bấm hai lần không lọt)
-        truocKhi: soTien ? async (tx) => { if (!(await mayTrong(tx.query))) throw Object.assign(new Error(LOI_MAY_CO), { mayCo: true }); } : null,
+        truocKhi: soTien ? async (tx) => { if (!(await mayTrong(tx.query))) throw Object.assign(new Error(LOI_MAY_CO), { mayCo: true });
+          // FACEID-1: danh sách khách sắp thay bằng của tệp → khoá Face ID đang có trên máy này (trỏ theo khach_id cũ) phải xoá, kẻo mở nhầm tài khoản người khác
+          await tx.run('DELETE FROM pos_kh_passkey'); } : null,
         sauKhi: async (tx, bang) => {
           await chayLaiAnDanh(tx, bang);
           if (soTien) {   // kiểm sổ SAU khi chép, TRƯỚC commit: ĐỎ → ném → rollback; rồi MỘT dòng nhật ký

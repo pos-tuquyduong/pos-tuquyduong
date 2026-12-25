@@ -35,10 +35,18 @@ DOT_BIEN = [
   ('BV-QUYEN', Q, "authenticate, checkPermission('xoa_pin_khach')", "authenticate", r'E3'),
   ('BV-XOA-TK', X, ", 'pos_kh_passkey']) {", "]) {", r'C6'),
   ('BV-SAO-LUU', B, "boCot: ['ma_khoa', 'khoa_cong_khai']", "boCot: []", r'F1'),
-  ('VS-TRUNG-KHOA', D, "      AND NOT EXISTS (SELECT 1 FROM pos_kh_passkey WHERE ma_khoa = ?)`,\n  [khachId, maKhoa, khoaCongKhai, dem, truyen, tenMay, now, khachId, PASSKEY.MAY_TOI_DA, maKhoa]", "`,\n  [khachId, maKhoa, khoaCongKhai, dem, truyen, tenMay, now, khachId, PASSKEY.MAY_TOI_DA]", r'A13'),
+  ('VS-TRUNG-KHOA', D, "      AND NOT EXISTS (SELECT 1 FROM pos_kh_passkey WHERE ma_khoa = ?)\n", "      AND ? <> ''\n", r'A13'),
   ('VS-KHOI-LUON-VE', F, "  if (!ds.length) return null;\n", "", r'F4'),
   ('VS-KHOI-NULL', F, "  if (!ds.length) return null;\n", "  return null;\n", r'F5'),
   ('BV-NUT-QUYEN', F, "{hasPermission('xoa_pin_khach') && <button", "{<button", r'F6'),
+  # soát vòng 1
+  ('BV-CAN-MK', K, "  if (coMatKhau(kh) && !vuaXacMinh(req.tokenKhach)) {", "  if (false) {", r'A18'),
+  ('VS-MK-BO-QUA-SAI', K, "    if (cu.loi) return bao(res, cu.loi === 'MAT_KHAU_SAI' ? 'PASSKEY_MAT_KHAU_SAI' : cu.loi);\n", "", r'A19'),
+  ('VS-CAN-MK-MOI-LUC', K, "coMatKhau(kh) && !vuaXacMinh(req.tokenKhach)", "!vuaXacMinh(req.tokenKhach) || !coMatKhau(kh)", r'A21'),
+  ('BV-PHIEN', D, " AND COALESCE(phien_so, 0) = ?)`,", " AND ? >= 0)`,", r'A24'),
+  ('BV-XOA-GIUA-CHUNG', D, " AND phone NOT LIKE 'XOA-%'", "", r'A24'),
+  ('BV-VAO-TK-XOA', K, " || String(kh.phone).startsWith('XOA-')", "", r'A25'),
+  ('BV-KHOI-PHUC', B, "await tx.run('DELETE FROM pos_kh_passkey'); }", "}", r'T13f', 'cong_cu/thu_KHOIPHUC1.js'),
 ]
 
 def chay(muc):
@@ -53,9 +61,9 @@ def chay(muc):
       s = open(f, encoding='utf8').read()
       if s.count(muc[2]) != 1: return muc[0], f'HỎNG — neo khớp {s.count(muc[2])} lần'
       open(f, 'w', encoding='utf8').write(s.replace(muc[2], muc[3]))
-    r = subprocess.run(['node', 'cong_cu/thu_FACEID1.js'], cwd=tmp, capture_output=True, text=True, timeout=300)
+    r = subprocess.run(['node', (muc or [])[5:6][0] if (muc or [])[5:6] else 'cong_cu/thu_FACEID1.js'], cwd=tmp, capture_output=True, text=True, timeout=300)
     do = [l.strip() for l in r.stdout.splitlines() if '✗' in l]
-    if not re.search(r'FACEID-1: \d+ đạt · \d+ hỏng', r.stdout): return (muc or ['ĐỐI CHỨNG'])[0], 'LẠC — bài sập ' + r.stderr[-200:]
+    if not re.search(r'\d+ đạt · \d+ hỏng', r.stdout): return (muc or ['ĐỐI CHỨNG'])[0], 'LẠC — bài sập ' + r.stderr[-200:]
     if not muc: return 'ĐỐI CHỨNG', 'XANH' if r.returncode == 0 else 'ĐỎ ' + ' / '.join(do)
     if r.returncode == 0: return muc[0], 'SỐNG'
     return muc[0], ('BẮT — ' if any(re.search(r'✗ (' + muc[4] + r') ', l) for l in do) else 'LẠC — ') + do[0][:110]

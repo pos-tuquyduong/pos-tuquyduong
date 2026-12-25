@@ -13,7 +13,7 @@ const PASSKEY = {
   HAN_MS: 5 * 60 * 1000,                       // thử thách sống 5 phút
   MAY_TOI_DA: 10,                              // số máy / khách
   CUA_SO_MS: 15 * 60 * 1000,                   // cửa sổ đếm của hai trần dưới
-  THU_IP: 60,                                  // gửi kết quả đăng nhập ≤ 60 lần / IP (nhiều khách có thể chung IP nhà mạng)
+  THU_IP: 300,                                 // gửi kết quả đăng nhập ≤ 300 lần / IP — đếm cả lần đúng, nhiều khách chung wifi quán / IP nhà mạng; chữ ký không dò được nên chỉ để chống quá tải
   BAT_KHACH: 20,                               // xin bật ≤ 20 lần / khách
 };
 const LOAI = { BAT: 1, VAO: 2 };
@@ -51,7 +51,7 @@ function tenMay(ua) {
   if (/iPhone/.test(s)) return 'iPhone';
   if (/iPad/.test(s)) return 'iPad';
   if (/Android/.test(s)) return 'Android';
-  if (/Macintosh/.test(s)) return 'Máy tính Mac';
+  if (/Macintosh/.test(s)) return 'Máy Mac / iPad';   // Safari trên iPad tự xưng là Macintosh — không phân biệt được
   if (/Windows/.test(s)) return 'Máy tính Windows';
   return 'Máy khác';
 }

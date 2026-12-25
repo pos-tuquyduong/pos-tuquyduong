@@ -71,14 +71,15 @@ async function main() {
 
   let soKh = 0;
   const MK = 'matkhau-thu-1';
-  const khach = async () => {
+  const khach = async (kieu) => {
     const sdt = '09' + String(71000000 + (++soKh));
     const ma = String((await goi('POST', '/pos/kh/cap-ma', { sdt }, { tk: nv })).j.ma);
     const t0 = (await goi('POST', '/kh/dang-nhap/xac-minh', { sdt, ma, ten: 'Khách ' + soKh, xung_ho: 'chi' })).j.token;
+    if (kieu === 'chua-mk') return { sdt, tk: t0, id: Number((await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [sdt])).id) };
     const tk = (await goi('PUT', '/kh/mat-khau', { mat_khau_moi: MK }, { tk: t0 })).j.token;
     return { sdt, tk, id: Number((await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [sdt])).id) };
   };
-  const xinBat = async (kh) => (await goi('POST', '/kh/passkey/dang-ky/bat-dau', {}, { tk: kh.tk })).j.tuy_chon || {};
+  const xinBat = async (kh) => (await goi('POST', '/kh/passkey/dang-ky/bat-dau', { mat_khau: kh.mk || MK }, { tk: kh.tk })).j.tuy_chon || {};
   const xongBat = (kh, traLoi, o = {}) => goi('POST', '/kh/passkey/dang-ky/xong', { tra_loi: traLoi }, { tk: kh.tk, ...o });
   const bat = async (kh, may = mayGia(), o) => { const r = await xongBat(kh, may.tao(await xinBat(kh)), o); return { r, may, id: r.j.passkey?.id }; };
   const xinVao = async () => (await goi('POST', '/kh/dang-nhap/passkey/bat-dau', {})).j.tuy_chon || {};
@@ -125,9 +126,33 @@ async function main() {
     const [r1, r2] = await Promise.all([xongBat(M, mayGia().tao(t1)), xongBat(M, mayGia().tao(t2))]);
     du = [r1, r2].map((r) => r.s).sort().join();
     k('A15 9 máy + hai lượt cùng lúc → đúng 10 máy, lượt thừa PASSKEY_QUA_SO', ok === 9 && du === '200,409' && await soDong(M) === 10, `${ok} · ${du}`);
-    k('A16 đủ 10 máy: xin bật → 409 PASSKEY_QUA_SO ngay', la(await goi('POST', '/kh/passkey/dang-ky/bat-dau', {}, { tk: M.tk }), 409, 'PASSKEY_QUA_SO'));
-    let cuoi = null; for (let i = 0; i < 9; i++) cuoi = await goi('POST', '/kh/passkey/dang-ky/bat-dau', {}, { tk: M.tk });
+    k('A16 đủ 10 máy: xin bật → 409 PASSKEY_QUA_SO ngay', la(await goi('POST', '/kh/passkey/dang-ky/bat-dau', { mat_khau: MK }, { tk: M.tk }), 409, 'PASSKEY_QUA_SO'));
+    let cuoi = null; for (let i = 0; i < 9; i++) cuoi = await goi('POST', '/kh/passkey/dang-ky/bat-dau', { mat_khau: MK }, { tk: M.tk });
     k('A17 xin bật quá 20 lần / 15 phút → 429; khách khác không bị vạ', la(cuoi, 429, 'QUA_NHIEU_LAN') && !!(await xinBat(A)).challenge, mt(cuoi));
+  });
+
+  await chay('[A-mk] bật cần mật khẩu (soát bảo mật vòng 1)', async () => {
+    const M = await khach(), xin = (than, tk = M.tk) => goi('POST', '/kh/passkey/dang-ky/bat-dau', than, { tk });
+    k('A18 token thường, thiếu mật khẩu / mật khẩu không phải chữ → PASSKEY_CAN_MAT_KHAU, không phát thử thách', [await xin({}), await xin(undefined), await xin({ mat_khau: { a: 1 } })].every((r) => la(r, 400, 'PASSKEY_CAN_MAT_KHAU') && !r.j.tuy_chon));
+    k('A19 mật khẩu sai → PASSKEY_MAT_KHAU_SAI, không phát thử thách', la(await xin({ mat_khau: 'sai-be-bet' }), 400, 'PASSKEY_MAT_KHAU_SAI'));
+    const sai = []; for (let i = 0; i < 12; i++) sai.push((await xin({ mat_khau: 'sai-be-bet' })).code);
+    k('A20 sai nhiều lần → QUA_NHIEU_LAN (chung bộ đếm đăng nhập — không thành chỗ dò mật khẩu)', sai.includes('QUA_NHIEU_LAN') && la(await goi('POST', '/kh/dang-nhap/mat-khau', { sdt: M.sdt, mat_khau: MK }), 429, 'QUA_NHIEU_LAN'), sai.join());
+    const N = await khach('chua-mk');
+    k('A21 vừa xác minh mã → không cần mật khẩu', (await bat({ ...N, mk: '' })).r.s === 200);
+    const P = await khach(), gh = await goi('POST', '/kh/dang-nhap/mat-khau', { sdt: P.sdt, mat_khau: MK });
+    const giaHan = await goi('POST', '/kh/gia-han', {}, { tk: gh.j.token });
+    k('A22 token đăng nhập mật khẩu / gia hạn cũng không thay được mật khẩu', la(await xin({}, gh.j.token), 400, 'PASSKEY_CAN_MAT_KHAU') && la(await xin({}, giaHan.j.token || gh.j.token), 400, 'PASSKEY_CAN_MAT_KHAU'));
+    k('A23 đúng mật khẩu → bật được', (await bat(P)).r.s === 200);
+    // xin bật xong thì tài khoản đổi phiên / bị xoá giữa lúc đang kiểm chữ ký: câu ghi tự từ chối
+    const D = T && require(path.join(MC, 'passkey', 'duLieu.js'));
+    const them = (id, pv) => D.themMay(id, { pv, maKhoa: 'k' + crypto.randomBytes(6).toString('hex'), khoaCongKhai: 'x', dem: 0, truyen: '[]', tenMay: 'iPhone' });
+    const Q = await khach(), pvQ = Number((await db.queryOne('SELECT phien_so FROM pos_customers WHERE id = ?', [Q.id])).phien_so);
+    const lech = D && await them(Q.id, pvQ - 1), dung = D && await them(Q.id, pvQ);
+    await db.run("UPDATE pos_customers SET phone = 'XOA-' || id WHERE id = ?", [Q.id]);
+    k('A24 đổi phiên / xoá tài khoản giữa chừng → không thêm khoá; đúng phiên → thêm', lech === null && dung?.ten_may === 'iPhone' && await them(Q.id, pvQ) === null);
+    const R = await khach(), mR = await bat(R);
+    await db.run("UPDATE pos_customers SET phone = 'XOA-' || id WHERE id = ?", [R.id]);
+    k('A25 còn sót khoá của tài khoản đã xoá → PASSKEY_KHONG_CON, không token', la(await vao(mR.may), 400, 'PASSKEY_KHONG_CON'));
   });
 
   await chay('[B] đăng nhập', async () => {
@@ -161,14 +186,14 @@ async function main() {
     k('B17 hai thử thách cùng lúc vẫn khác nhau', T.taoThach(2, 0, moc).toString('hex') !== T.taoThach(2, 0, moc).toString('hex'));
     k('B20 thử thách loại BẬT không đọc được như ĐĂNG NHẬP dù cùng khách (và ngược lại)', T.docThach(T.taoThach(1, 7, moc).toString('base64url'), 2, 7, moc) === null
       && T.docThach(T.taoThach(2, 7, moc).toString('base64url'), 1, 7, moc) === null && !!T.docThach(T.taoThach(1, 7, moc).toString('base64url'), 1, 7, moc));
-    k('B18 tên máy theo điện thoại', ['iPhone', 'iPad', 'Android', 'Máy tính Mac', 'Máy tính Windows', 'Máy khác'].join() === ['(iPhone; CPU', '(iPad; CPU', '(Linux; Android 14; K)', '(Macintosh; Intel', '(Windows NT 10', ''].map(T.tenMay).join());
+    k('B18 tên máy theo điện thoại', ['iPhone', 'iPad', 'Android', 'Máy Mac / iPad', 'Máy tính Windows', 'Máy khác'].join() === ['(iPhone; CPU', '(iPad; CPU', '(Linux; Android 14; K)', '(Macintosh; Intel', '(Windows NT 10', ''].map(T.tenMay).join());
   });
 
   await chay('[B-429] giới hạn lượt', async () => {
     let dau = 0, r = null;
-    for (let i = 0; i < 60; i++) if ((await xongVao({ id: 'khong-co', response: {} }, { ip: '9.9.9.9' })).s === 400) dau++;
+    for (let i = 0; i < 300; i++) if ((await xongVao({ id: 'khong-co', response: {} }, { ip: '9.9.9.9' })).s === 400) dau++;
     r = await xongVao(A.m.may.vao(await xinVao()), { ip: '9.9.9.9' });
-    k('B19 60 lần / IP rồi 429 kể cả câu đúng; IP khác vẫn vào', dau === 60 && la(r, 429, 'QUA_NHIEU_LAN') && (await vao(A.m.may)).s === 200, `${dau} · ${mt(r)}`);
+    k('B19 300 lần / IP rồi 429 kể cả câu đúng; IP khác vẫn vào', dau === 300 && la(r, 429, 'QUA_NHIEU_LAN') && (await vao(A.m.may)).s === 200, `${dau} · ${mt(r)}`);
   });
 
   await chay('[C] khoá, đổi mật khẩu, xoá tài khoản', async () => {
@@ -176,7 +201,7 @@ async function main() {
     const doi = await goi('PUT', '/kh/mat-khau', { mat_khau_moi: 'matkhau-doi-2', mat_khau_cu: MK }, { tk: X.tk });
     const sau = await vao(m.may);
     k('C1 đổi mật khẩu → token cũ chết, Face ID vẫn vào được', doi.s === 200 && la(await goi('GET', '/kh/toi', undefined, { tk: X.tk }), 401, 'KH_TOKEN_SAI') && sau.s === 200, mt(sau));
-    X.tk = sau.j.token;
+    X.tk = sau.j.token; X.mk = 'matkhau-doi-2';
     const xoaMk = await goi('POST', `/pos/customers/phone/${X.sdt}/xoa-mat-khau`, {}, { tk: chu });
     k('C2 quầy xoá mật khẩu App → Face ID giữ', xoaMk.j.da_xoa === true && (await vao(m.may)).s === 200);
     await goi('POST', `/pos/khoa-khach/${X.id}/khoa`, { pin: PIN, ly_do: 'thử' }, { tk: chu });
@@ -225,7 +250,8 @@ async function main() {
       && /BANG_KHONG_KHOI_PHUC = \[[\s\S]*?'pos_kh_passkey'[\s\S]*?\];/.test(bk) && /LUON_BO_SO_TIEN = \[[^\]]*'pos_kh_passkey'/.test(bk));
     const ix = doc('server/index.js');
     k('F2 server/index.js gắn cửa quầy SAU customers.js', ix.indexOf("require('./passkey/duong')") > ix.indexOf("app.use('/api/pos/customers', customerRoutes)"));
-    k('F3 thư viện nạp lúc gọi, không ở đầu tệp nào của máy chủ (hỏng thư viện không sập quầy)', /const thuVien = \(\) => require\('@simplewebauthn\/server'\)/.test(doc('server/routes/kh/passkey.js')));
+    const dungTV = require('child_process').execFileSync('grep', ['-rnE', '--include=*.js', "(require\\(|from |import\\()['\"]@simplewebauthn", MC], { encoding: 'utf8' }).trim().split('\n');
+    k('F3 cả máy chủ chỉ MỘT chỗ nạp thư viện, nạp lúc gọi (hỏng thư viện không sập quầy)', dungTV.length === 1 && /routes\/kh\/passkey\.js:\d+:const thuVien = \(\) => require\(/.test(dungTV[0]), dungTV.join(' | '));
     const { bang } = await dungKhoi();
     k('F4 khối quầy: không máy → không vẽ gì', bang.rong === '');
     k('F5 khối quầy: 2 máy → tiêu đề "đang bật 2 máy", loại máy, ngày bật, dùng gần nhất, chưa dùng, nút Gỡ, câu ghi chú', ['đang bật 2 máy', 'iPhone', 'Android', 'Bật 25/12/2026', 'dùng gần nhất 26/12 08:00',

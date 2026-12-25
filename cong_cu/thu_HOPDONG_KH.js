@@ -50,7 +50,7 @@ delete process.env.AHAMOVE_MOI_TRUONG; delete process.env.AHAMOVE_DIA_CHI_URL; d
 // Câu luật 4xx chủ quán duyệt 31.10 — hợp đồng phải ghi NGUYÊN câu.
 const CAU_LUAT_4XX = 'Trả lời 4xx của POST /don không giữ khoá gửi — gửi lại cùng khoa_gui được xử lý như lần đầu.';
 
-const { mayGia } = require('./may_passkey_gia');   // v70 (FACEID-1)
+const { mayGia } = require('./may_passkey_gia');   // v71 (FACEID-1)
 const C = { do: '\x1b[31m', xanh: '\x1b[32m', dam: '\x1b[1m', het: '\x1b[0m' };
 let dat = 0, hong = 0;
 const k = (ten, dung, them = '') => {
@@ -284,12 +284,12 @@ async function main() {
     ...(dongMenuV67.includes('`uu_dai_dot`') ? [] : ['dòng bảng /menu']), ...(['da_tra_sau_hoan', 'nguoi_nhan', 'sdt_nhan_che', 'nhan_uu_dai'].every((f) => dongDonMaV67.includes(f)) ? [] : ['dòng bảng /don/:ma'])];
   k('v70: khối máy đọc /menu uu_dai_dot, /voucher nguon, /don/:ma da_tra_sau_hoan; dòng bảng /menu + /don/:ma có trường mới; "Ghi chú v70" đủ ý; nhật ký v70 KH-THEM-TT-1; PHIEN_BAN ≥ 70',
     thieuV67.length === 0 && /^- v70 · [^\n]*KH-THEM-TT-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 70, `thiếu: ${thieuV67.join(', ')} · v${HD.phien_ban}`);
-  // v71 (FACEID-1): 6 cửa Face ID / vân tay đúng token, 5 mã lỗi, "Ghi chú v71" nói dùng một lần + giữ khi đổi mật khẩu + TK_BI_KHOA; nhật ký. ĐỎ trên hợp đồng gốc.
+  // v71 (FACEID-1): 6 cửa Face ID / vân tay đúng token, 7 mã lỗi, "Ghi chú v71" nói dùng một lần + giữ khi đổi mật khẩu + TK_BI_KHOA; nhật ký. ĐỎ trên hợp đồng gốc.
   const cuaPk = { 'POST /dang-nhap/passkey/bat-dau': false, 'POST /dang-nhap/passkey/xong': false, 'POST /passkey/dang-ky/bat-dau': true, 'POST /passkey/dang-ky/xong': true, 'GET /passkey': true, 'DELETE /passkey/:id': true };
   const thieuPk = [...Object.entries(cuaPk).filter(([t, tk0]) => HD.cua.find((c) => ten(c) === t)?.token !== tk0).map(([t]) => t),
-    ...['PASSKEY_HET_HAN', 'PASSKEY_SAI', 'PASSKEY_KHONG_CON', 'PASSKEY_KHONG_CO', 'PASSKEY_QUA_SO'].filter((m) => !MA.has(m)),
+    ...['PASSKEY_HET_HAN', 'PASSKEY_SAI', 'PASSKEY_KHONG_CON', 'PASSKEY_KHONG_CO', 'PASSKEY_QUA_SO', 'PASSKEY_CAN_MAT_KHAU', 'PASSKEY_MAT_KHAU_SAI'].filter((m) => !MA.has(m)),
     ...['MỘT lần', 'GIỮ nguyên', '`TK_BI_KHOA`', 'https://tuquyduong.com'].filter((x) => !cat(md, '### Ghi chú v71', '\n### ').includes(x))];
-  k('v71: 6 cửa Face ID / vân tay đúng token, 5 mã PASSKEY_*, "Ghi chú v71" đủ ý, nhật ký FACEID-1', thieuPk.length === 0 && /· FACEID-1/.test(cat(md, '## Nhật ký')), thieuPk.join(', '));
+  k('v71: 6 cửa Face ID / vân tay đúng token, 7 mã PASSKEY_*, "Ghi chú v71" đủ ý, nhật ký FACEID-1', thieuPk.length === 0 && /· FACEID-1/.test(cat(md, '## Nhật ký')), thieuPk.join(', '));
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
@@ -538,7 +538,7 @@ async function main() {
     // v22 (MATKHAU-1): khách mẫu đặt mật khẩu lần đầu (cửa đứng SAU mọi cửa token — đặt xong token cũ hết hạn), rồi đăng nhập bằng chính mật khẩu đó.
     'PUT /mat-khau': () => ({ mat_khau_moi: MAT_KHAU_MAU }),
     'POST /dang-nhap/mat-khau': () => ({ sdt: SDT, mat_khau: MAT_KHAU_MAU }),
-    // v70 (FACEID-1): máy giả ký thật — cửa đăng nhập cần một máy đã bật; cửa bật dùng máy thứ hai
+    // v71 (FACEID-1): máy giả ký thật — cửa đăng nhập cần một máy đã bật; cửa bật dùng máy thứ hai
     'POST /dang-nhap/passkey/xong': async () => {
       const may = mayGia();
       idPasskey = (await goi('POST', '/kh/passkey/dang-ky/xong', { tra_loi: may.tao((await goi('POST', '/kh/passkey/dang-ky/bat-dau', {}, tk)).j.tuy_chon || {}) }, tk)).j.passkey?.id || null;
