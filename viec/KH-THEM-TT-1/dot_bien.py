@@ -82,6 +82,9 @@ DOT_BIEN = [
   ('BV-BANG-NHAN', [(BN, "[B('mon', 'nhan_uu_dai')]: CHU,", '', 1)], r'✗ B[12] ', B),                       # bỏ lá nhan_uu_dai
   ('VS-BANG-CHUTHICH', [(BN, HN, "  // KH-THEM-TT-1 (v67): người nhận (SĐT che) ['hoan_ngoai[].cach', CHU], ['hoan_ngoai[].luc', GIO],", 1)],
    r'✗ B[12] ', B),                                                                                        # đưa lại lỗi cũ: chú thích nuốt 2 lá
+  # ── 10 · chủ quán 25.12: chữ ghi chú dòng diem_thu_hoi ──
+  ('VS-CHU-THUHOI', [(DH, "ghi_chu: 'Đã trừ sẵn trong số Cộng đơn này'", "ghi_chu: 'Đã trừ trong điểm của đơn này'", 1)], r'✗ 5a2 ', B),   # code về chữ cũ
+  ('VS-HD-CHUTHUHOI', [(HK, 'ghi_chu: "Đã trừ sẵn trong số Cộng đơn này"', 'ghi_chu: "Đã trừ trong điểm của đơn này"', 1)], r'✗ v67', BH),  # hợp đồng về chữ cũ
 ]
 
 
