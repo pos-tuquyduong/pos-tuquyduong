@@ -84,3 +84,7 @@ Lời chủ quán: "Phần tôi đã chốt thì triển khai · Các phần m�
 - **Q6: ĐỒNG Ý** — đã thêm `cong_cu/khop/bang_noi.js` vào Phạm vi. Máy dời chú thích ra cuối dòng (trả lại hai lá `hoan_ngoai[].cach`, `hoan_ngoai[].luc`),
   thêm đột biến cho 5 lá mới + phép tĩnh nếu làm được trong Phạm vi, chạy lại bài thử / cổng, ghi HEAD ĐÃ KIỂM.
 - **Q7:** chat gửi thư cho App KH nhờ chụp bill 390 px có dòng "Điểm quán thu lại"; chủ quán xem ảnh trước khi gộp. Máy không cần chờ — làm Q6 xong là dừng.
+
+## Chủ quán 25.12 08:19 — K được (ảnh App KH chụp) + đổi ghi chú theo đề xuất App KH
+- Đổi `ghi_chu` của dòng `hoa_don[]` `loai: "diem_thu_hoi"` thành đúng chữ: **"Đã trừ sẵn trong số Cộng đơn này"** (cả hợp đồng `HOP_DONG_API_KH.md` + bài thử khoá chữ).
+- App KH đã sửa phía App (dòng nằm trong khối Điểm). Xong: chạy bài thử, cổng, HEAD ĐÃ KIỂM, push, dừng — chat gộp.
