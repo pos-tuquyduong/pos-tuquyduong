@@ -18,9 +18,10 @@
 1. **Chỉ đổi hộ ở quầy POS.** App KH, chân trang web, kênh sàn LUÔN tính cho một hộ cố định (mặc định hộ 1 Tứ Quý Đường; chọn trong Cài đặt riêng, PIN).
    Đơn App / web / sàn không đổi theo quầy. Khách không cần biết có đổi hộ.
 2. **Tên quán "Tứ Quý Đường" + logo luôn giữ** ở đầu màn và đầu bill, mọi hộ.
-3. **Tông màu theo hộ** + **dải trên cùng mọi màn quầy** "Đang bán: <tên hộ>". Mỗi hộ chọn tông từ danh sách có sẵn (hằng số có tên, một chỗ):
+3. **Tông màu theo hộ** + **dải trên cùng mọi màn quầy** ghi rõ tên hộ, KHÔNG có chữ "Đang bán:" — vd **"HỘ KINH DOANH SAMI 15"**, **"HỘ KINH DOANH TỨ QUÝ ĐƯỜNG"** (chủ quán 25.12 17:12). Mỗi hộ chọn tông từ danh sách có sẵn (hằng số có tên, một chỗ):
    **Đỏ son** (hiện nay, hộ 1) · **Hồng pastel** (Sami 15 — `--primary #b84a76`, nền thanh bên #d5809f→#b65d86) · **Xanh ngọc phỉ thuý** (`--primary #0a7d55`,
-   nền thanh bên #1f9468→#065a3c). Đổi hộ → đổi hết, kể cả chỗ đang cứng màu đỏ (nút "Xem giỏ" điện thoại, vòng nút giữa thanh dưới). Tem ly, màn khách giữ như cũ.
+   nền thanh bên #1f9468→#065a3c). · **Xanh thiên thanh** (chủ quán gửi ảnh mẫu 25.12 17:12: `--primary #2a6fb6`, nhạt #4c9fe1, đậm #1a4a7c, nền nhạt #e4f0fb;
+   thanh bên #4c9fe1→#2f7cc6→#1f5f9e, góc trên ửng hồng #f3c9d4; dải tên nền xanh, viền dưới vàng #e3c27a, hai bên hoa ✿ hồng #f6c9d6). Màu chủ quán chọn cho Sami: chờ. Đổi hộ → đổi hết, kể cả chỗ đang cứng màu đỏ (nút "Xem giỏ" điện thoại, vòng nút giữa thanh dưới). Tem ly, màn khách giữ như cũ.
 4. **Đổi hộ cài được**: (a) **Đổi hộ ngay** (đã có `POST /ho/doi-tay` — giữ PIN); (b) **lịch** (đã có khung giờ hằng ngày). Tới giờ đổi:
    **quầy đang có giỏ dở thì hệ thống TỰ CHỜ, giỏ in xong / trống thì đổi luôn**. Đơn nào cũng chỉ thuộc MỘT hộ. Bill in trước lúc đổi (kể cả chưa thu) vẫn thuộc hộ cũ.
    Kế hoạch nêu cách làm chắc nhất phía MÁY CHỦ (máy chủ quyết hộ, không tin giờ màn hình gửi), trần chờ (đề xuất 15 phút rồi nhắc), và nhiều máy quầy cùng lúc.
