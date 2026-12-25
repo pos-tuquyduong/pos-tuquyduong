@@ -47,7 +47,7 @@ const muc = (t) => console.log('\n' + t);
 const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
 const imLang = () => { console.log = () => {}; console.error = () => {}; console.warn = () => {}; };
 const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
-const J = (x) => JSON.stringify(x);
+const J = (x) => String(JSON.stringify(x));
 const doc = (...p) => { try { return fs.readFileSync(path.join(KHO_GOC, ...p), 'utf8'); } catch { return ''; } };
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), crypto.randomBytes(64)]);
 
@@ -156,7 +156,7 @@ async function main() {
   };
   // POST thật với số tiền TAY (không hỏi tinh-thu) — ca "bị chặn" so đúng mã lỗi, không bị lệch tiền che.
   const banTay = (items, tien, body = {}) => goi('POST', '/pos/orders', { customer_name: 'Khách COMBO-1a', items, payment_method: 'cash', cash_amount: tien, ...body });
-  const dongDon = (o) => (o?.id ? thu(() => q('SELECT id, product_id, quantity, unit_price, combo_so, tier_unit_price, flash_unit_price, dot_unit_price, dong_cha_id, tich_diem FROM pos_order_items WHERE order_id = ? ORDER BY id', [o.id])) : []);
+  const dongDon = (o) => (o?.id ? thu(() => q('SELECT * FROM pos_order_items WHERE order_id = ? ORDER BY id', [o.id])) : []);
   const giaDong = async (r) => { const d = await dongDon(r?.order); return Array.isArray(d) ? d.map((x) => x.unit_price) : d; };
   const taoCt = async (than) => {
     const r = await goi('POST', '/pos/chuong-trinh', { ...than, dang_bat: false });
