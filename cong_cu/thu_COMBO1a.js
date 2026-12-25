@@ -443,22 +443,29 @@ async function main() {
     k('C18c in lại sau khi đổi tên combo: hoá đơn giữ chữ LÚC BÁN', hd2?.combo?.[0]?.ten === 'Combo Trà Bánh', J(hd2?.combo));
     const ds0 = await thu(() => doiSoat.tongHop(HOM_NAY, HOM_NAY));
     const dongCb = (th) => (th?.combo || []).find((d) => d.chuong_trinh_id === CB1) || { so_combo: 0, tien: 0 };
-    const r19 = await ban([cb(CB1, MD(), 2)]);
+    const s19 = await khach();
+    const r19 = await ban([cb(CB1, MD(), 2)], { customer_phone: s19 });
+    const diem19 = () => so('SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE order_id = ?', [r19.order?.id ?? -1]);
     const ds1 = await thu(() => doiSoat.tongHop(HOM_NAY, HOM_NAY));
     k('C19a Đối soát: dòng combo CB1 tăng đúng 2 combo · 100.000 sau một đơn 2 combo mặc định', dongCb(ds1).so_combo - dongCb(ds0).so_combo === 2
       && dongCb(ds1).tien - dongCb(ds0).tien === 100000, `${J(dongCb(ds0))} → ${J(dongCb(ds1))}`);
     // C20 (duyệt 4a): làm lại một món trong combo → trừ kho đúng món, tiền + điểm đơn không đổi; huỷ cả đơn → trả đủ, Đối soát bớt
     const d19 = await dongDon(r19.order);
+    const diemTruoc = await diem19();
     const ll = await goi('POST', '/pos/kho/lam-lai', { ma_gui: 'cb1a_ll_' + ngauNhien(), order_id: r19.order?.id, dong: [{ dong_id: d19[0]?.id, so_ly: 1, ly_do: 'pha_nham' }] });
     const tongSau = await so('SELECT total FROM pos_orders WHERE id = ?', [r19.order?.id ?? -1]);
     const lamLai = await so("SELECT ROUND(SUM(d.so_luong), 3) FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id WHERE p.su_co = 'lam_lai' AND d.san_pham_id = ?", [A.id]);
-    k('C20a làm lại 1 ly Trà trong combo: 200, kho trừ A × 1 (phiếu làm lại), tổng đơn vẫn 100.000', ll.status === 200 && lamLai === -1 && tongSau === 100000,
-      `${moTa(ll)} · ${lamLai} · ${tongSau}`);
+    const diemSau = await diem19();
+    k('C20a làm lại 1 ly Trà trong combo: 200, kho trừ A × 1 (phiếu làm lại), tổng đơn vẫn 100.000, điểm đơn vẫn 10 (100.000 / 10.000)', ll.status === 200
+      && lamLai === -1 && tongSau === 100000 && diemTruoc === 10 && diemSau === 10, `${moTa(ll)} · ${lamLai} · ${tongSau} · điểm ${diemTruoc} → ${diemSau}`);
     const h = await goi('PUT', `/pos/orders/${r19.order?.id}/cancel`, { ly_do_ma: 'pha_nham' });
     const ds2 = await thu(() => doiSoat.tongHop(HOM_NAY, HOM_NAY));
-    k('C20b huỷ cả đơn combo → 200, đơn cancelled, Đối soát bớt lại 2 combo · 100.000', h.status === 200
-      && await mot('SELECT status FROM pos_orders WHERE id = ?', [r19.order?.id ?? -1]).then((x) => x?.status) === 'cancelled'
-      && dongCb(ds2).so_combo === dongCb(ds0).so_combo && dongCb(ds2).tien === dongCb(ds0).tien, `${moTa(h)} · ${J(dongCb(ds2))}`);
+    const khoHuy = await thu(() => q(`SELECT d.san_pham_id, ROUND(SUM(d.so_luong), 3) AS sl FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id
+      WHERE p.don_hang_id = ? AND d.san_pham_id IS NOT NULL AND COALESCE(p.su_co, '') <> 'lam_lai' GROUP BY d.san_pham_id`, [r19.order?.id ?? -1]));
+    k('C20b huỷ cả đơn combo → 200, đơn cancelled, trả đủ: điểm đơn về 0, kho bán (A, B) trả lại về 0; Đối soát bớt lại 2 combo · 100.000', h.status === 200
+      && await mot('SELECT status FROM pos_orders WHERE id = ?', [r19.order?.id ?? -1]).then((x) => x?.status) === 'cancelled' && await diem19() === 0
+      && Array.isArray(khoHuy) && khoHuy.length === 2 && khoHuy.every((x) => x.sl === 0)
+      && dongCb(ds2).so_combo === dongCb(ds0).so_combo && dongCb(ds2).tien === dongCb(ds0).tien, `${moTa(h)} · điểm ${await diem19()} · kho ${J(khoHuy)} · ${J(dongCb(ds2))}`);
     const rx = await ban([cb(CB1, MD())]);
     const truoc = await so('SELECT COUNT(*) FROM pos_don_combo WHERE order_id = ?', [rx.order?.id ?? -1]);
     const x = await goi('DELETE', `/pos/orders/${rx.order?.id}`);
@@ -496,6 +503,84 @@ async function main() {
     if (p?.body?.phien) await db.run("UPDATE pos_phien_thanh_toan SET trang_thai = 'huy' WHERE id = ?", [p.body.phien.id]);
     k('C32 (K4) màn khách của phiên combo dùng CÙNG bản chụp với lúc chốt: đổi giá sau khi tạo phiên → màn khách vẫn hiện danh sách món, tổng 50.000',
       hien?.tong === 50000 && Array.isArray(hien?.mon) && hien.mon.length === 2, J(hien).slice(0, 200));
+  });
+
+  // ════════════════════════════════════════════════════════════════════════
+  muc('Soát 1 — khoá nội bộ (K4), voucher ví (Q6), món ngừng bán (Q13), gói (K5), điểm (C25)');
+  await chay('X', async () => {
+    const lau = (them) => [{ ...mon(A), ...them }];
+    const GIA_1 = { combo_so: 1, combo_gia: 1, combo_ct: { tich_diem: true } };
+    const x1 = await tinh({ items: lau(GIA_1) });
+    k('X1 (soát 1, K4) dòng THƯỜNG mang combo_so / combo_gia / combo_ct → máy chủ bỏ, giá lẻ A 30.000 (không 1đ)', x1.status === 200 && x1.total === 30000
+      && J((x1.items || []).map((x) => x.unit_price)) === J([30000]), `${moTa(x1)} · ${x1.total} · ${J((x1.items || []).map((x) => x.unit_price))}`);
+    const x2 = await tinh({ items: lau({ combo_so: 1 }) });
+    k('X2 dòng thường chỉ mang combo_so (không combo_ct) → 200, giá lẻ 30.000 (không 500)', x2.status === 200 && x2.total === 30000, `${moTa(x2)} · ${x2.total}`);
+    const sV = await khachVang();
+    const x3 = await tinh({ items: lau({ combo_so: 1, combo_gia: 30000, combo_ct: { cong_hang: true, hang_pt: { [VANG]: 90 }, tich_diem: true } }), customer_phone: sV });
+    k('X3 dòng thường mang combo_ct giả (hạng 90 %) → khách Vàng chỉ giảm hạng THƯỜNG 10 %: 30.000 − 3.000 = 27.000', x3.status === 200 && x3.total === 27000,
+      `${moTa(x3)} · ${x3.total}`);
+    const x4 = await ban(lau(GIA_1));
+    k('X4 POST thật: dòng thường mang combo_gia 1 → đơn 30.000, dòng 30.000, combo_so NULL', x4.status === 200 && x4.order?.total === 30000
+      && J(await giaDong(x4)) === J([30000]) && (await dongDon(x4.order)).every?.((x) => x.combo_so == null), `${moTa(x4)} · ${x4.order?.total} · ${J(await giaDong(x4))}`);
+    const ng = await taoCt({ ten: 'Người thử X5', loai: 'khac', mien_so_mon: 0, giam_pt: 10, ten_nguoi: 'Khách', giay_to: 'không', can_xem_giay_to: false,
+      gioi_han_ky: 'nam', gioi_han_so: 99, mien_nhom: [], mien_mon: [], khong_thoi_han: true });
+    const x5dc = await tinh({ items: [mon(A)], chuong_trinh_id: ng.id });
+    const x5 = await tinh({ items: lau(GIA_1), chuong_trinh_id: ng.id });
+    if (ng.id) await goi('PUT', `/pos/chuong-trinh/${ng.id}`, { dang_bat: false });
+    k('X5 (K4) đơn chương trình người: dòng mang khoá combo → tổng BẰNG đơn không khoá (đối chứng 200, > 1.000đ)', x5dc.status === 200 && x5dc.total > 1000
+      && x5.status === 200 && x5.total === x5dc.total, `${moTa(x5dc)} ${x5dc.total} · ${moTa(x5)} ${x5.total} · tạo ${moTa(ng.r)} bật ${moTa(ng.b)}`);
+
+    const phat = async (s, kieu, gt) => {
+      const tx = await db.beginTransaction();
+      try { const v = await vc.phatVoucher(tx, { ten: 'X ' + kieu, kieu, gia_tri: gt, tran: 0, don_toi_thieu: 0, ap_dung: 'tat_ca', ap_dung_ids: null, han_ngay: 30,
+        chinh_chu: 0, id: null }, s, 'tay', {}); await tx.commit(); return v.code; } catch (e) { await tx.rollback(); return 'lỗi ' + e.message; }
+    };
+    const sx = await khach();
+    const vTien = await phat(sx, 'tien', 5000), vPt = await phat(sx, 'phan_tram', 10);
+    const xet = async (items) => {
+      const r = await tinh({ items, customer_phone: sx });
+      return { r, m: new Map((r.vouchers_xet || []).map((v) => [String(v.ma).toUpperCase(), v])) };
+    };
+    const la = (o, ma) => o.m.get(String(ma).toUpperCase());
+    const v1 = await xet([cb(CB1, MD())]), v2 = await xet([cb(CBOFF, MD())]), v3 = await xet([mon(A)]);
+    k('V1 (soát 1, Q6 / 4c) vouchers_xet giỏ combo: voucher % CHƯA chọn → mờ (COMBO_CHI_VOUCHER_TIEN), voucher tiền → dùng được',
+      la(v1, vPt)?.dung_duoc === false && la(v1, vPt)?.code === 'COMBO_CHI_VOUCHER_TIEN' && la(v1, vTien)?.dung_duoc === true, J(v1.r.vouchers_xet));
+    k('V2 combo TẮT công tắc voucher: voucher tiền cũng mờ, lời nêu tên combo', la(v2, vTien)?.dung_duoc === false && la(v2, vTien)?.code === 'COMBO_CHI_VOUCHER_TIEN'
+      && String(la(v2, vTien)?.ly_do).includes('Combo tắt công tắc') && la(v2, vPt)?.dung_duoc === false, J(v2.r.vouchers_xet));
+    k('V3 (K5) giỏ KHÔNG combo: cả hai voucher dùng được như cũ', la(v3, vPt)?.dung_duoc === true && la(v3, vTien)?.dung_duoc === true, J(v3.r.vouchers_xet));
+
+    const cbCua = (r) => (r.combo || []).find((x) => x.id === CB1);
+    await db.run('UPDATE pos_products SET is_active = 0 WHERE id = ?', [C.id]);
+    const q1 = await goi('GET', '/pos/chuong-trinh/dang-chay');
+    await db.run('UPDATE pos_products SET is_active = 1 WHERE id = ?', [C.id]);
+    await db.run('UPDATE pos_products SET is_active = 0 WHERE id = ?', [B.id]);
+    const q2 = await goi('GET', '/pos/chuong-trinh/dang-chay');
+    await db.run('UPDATE pos_products SET is_active = 1 WHERE id = ?', [B.id]);
+    const q3 = await goi('GET', '/pos/chuong-trinh/dang-chay');
+    k('Q13a (soát 1) /dang-chay: món ĐỔI ngừng bán → ô đổi tự bỏ món đó (ô Bánh không còn C), combo vẫn bán (het_hang false)',
+      cbCua(q1)?.o?.[1]?.doi?.length === 0 && cbCua(q1)?.het_hang === false, J(cbCua(q1)?.o?.[1]) + ' · ' + cbCua(q1)?.het_hang);
+    k('Q13b món MẶC ĐỊNH ngừng bán → combo het_hang true; bán lại → false, ô đổi có lại C', cbCua(q2)?.het_hang === true && cbCua(q3)?.het_hang === false
+      && cbCua(q3)?.o?.[1]?.doi?.length === 1, `${cbCua(q2)?.het_hang} · ${cbCua(q3)?.het_hang} · ${J(cbCua(q3)?.o?.[1]?.doi)}`);
+
+    const g1 = await banTay([cb(CB1, MD()), { ...mon(M), from_package: true }], 50000);
+    const g0 = await banTay([{ ...mon(M), from_package: true }], 0);
+    k('K5g (gói như cũ) đơn combo kèm dòng lấy từ gói → 400 GOI_TAM_DUNG, CÙNG mã với đơn không combo (quầy tạm ngưng gói)', g1.status === 400
+      && g1.code === 'GOI_TAM_DUNG' && g0.code === 'GOI_TAM_DUNG', `${moTa(g1)} · ${moTa(g0)}`);
+
+    const hdCua = (x) => so('SELECT tien_hang_diem FROM pos_orders WHERE id = ?', [x.order?.id ?? -1]);
+    const tdB = (await mot('SELECT tich_diem FROM pos_products WHERE id = ?', [B.id]))?.tich_diem ?? null;
+    await db.run('UPDATE pos_products SET tich_diem = 0 WHERE id = ?', [B.id]);
+    const r25c = await ban([cb(CB1, MD())], { customer_phone: await khach() });
+    await db.run('UPDATE pos_products SET tich_diem = ? WHERE id = ?', [tdB, B.id]);
+    k('C25c món B TẮT điểm trong combo BẬT điểm → chỉ phần A 27.273 tính điểm (B 0)', r25c.order?.total === 50000 && await hdCua(r25c) === 27273,
+      `${moTa(r25c)} · ${await hdCua(r25c)}`);
+    const cbd = await taoCt(COMBO({ ten: 'Combo tắt điểm', tich_diem: false }));
+    const sD = await khach();
+    const vD = await phat(sD, 'tien', 5000);
+    const r25d = await ban([cb(cbd.id, MD()), mon(M)], { customer_phone: sD, vouchers: [vD] });
+    if (cbd.id) await goi('PUT', `/pos/chuong-trinh/${cbd.id}`, { dang_bat: false });
+    k('C25d combo TẮT điểm (voucher bật) + voucher tiền 5.000: tổng 65.000; tiền hàng điểm = floor(20.000 × 65.000 / 70.000) = 18.571', r25d.order?.total === 65000
+      && await hdCua(r25d) === 18571, `${moTa(r25d)} · ${r25d.order?.total} · ${await hdCua(r25d)}`);
   });
 
   noiLai();
