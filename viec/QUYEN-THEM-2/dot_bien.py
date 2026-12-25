@@ -18,7 +18,8 @@ VT, VL, VD = 'server/viec/tinh.js', 'server/viec/duLieu.js', 'server/viec/duong.
 KL, KD, NC = 'server/kho/duLieu.js', 'server/kho/duong.js', 'server/nang_cap/106_chon_duyet_phieu.js'
 GP, XP, IX = 'client/src/pages/Kho/guiPhieu.jsx', 'client/src/pages/Kho/XemPhieu.jsx', 'client/src/pages/Kho/index.jsx'
 PC, HH = 'client/src/pages/Kho/PhaChe.jsx', 'client/src/components/HopHuyDon.jsx'
-B2, HL = 'thu_QUYENTHEM2.js', 'thu_HUYLIEN2.js'
+HPD, HD, VI = 'client/src/pages/Kho/HoiPinDuyet.jsx', 'client/src/pages/Viec/HopDuyet.jsx', 'client/src/pages/Viec/index.jsx'
+B2, HL, BP = 'thu_QUYENTHEM2.js', 'thu_HUYLIEN2.js', 'thu_QUYENTHEM2_pin.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
@@ -75,8 +76,37 @@ DOT_BIEN = [
   ('BV-UI-HUY-NGUOI', [(HH, "...thanHoan({ nguoi_duyet: nd.nguoi || undefined })", "...thanHoan({})", 1)], r'✗ E10 |✗ E10g ', HL),
   ('BV-UI-HUY-O', [(HH, "            {xinDuyet && !yeuCau && <div style={{ marginBottom: 8 }}>{oChonNguoiDuyet(nd)}</div>}\n", "", 1)], r'✗ B6 |✗ E10g ', HL),
   ('VS-UI-HUY-TAI-LUON', [(HH, "useNguoiDuyet(xinDuyet && !yeuCau ? 'huy_hoan_ngoai_may' : null)", "useNguoiDuyet('huy_hoan_ngoai_may')", 1)], r'✗ E10d ', HL),
+  # ══ lượt 3 (chủ quán chốt 26.12) — F2A PIN duyệt phiếu kho (kho/duong.js pinDuyet + kho/duLieu.js kiemTruocDuyet) ══
+  ('BV-PIN-ROUTE', [(KD, "theoCaiDatViec, pinDuyet, ghiPhieu(", "theoCaiDatViec, ghiPhieu(", 1)], r'✗ F1 ', BP),
+  ('VS-PIN-BO-QUA', [(KD, "    return sai ? res.status(sai[0]).json({ error: sai[2], code: sai[1] }) : next();", "    return next();", 1)], r'✗ F1 |✗ F2 ', BP),
+  ('VS-PIN-CHU-MIEN', [(KD, "    const sai = await xacNhanNguoiDuyet(req.user, req.body);", "    const sai = req.user.role === 'owner' ? null : await xacNhanNguoiDuyet(req.user, req.body);", 1)], r'✗ F4 ', BP),   # vế chủ quán
+  ('VS-PIN-QL-MIEN', [(KD, "    const sai = await xacNhanNguoiDuyet(req.user, req.body);", "    const sai = req.user.role === 'manager' ? null : await xacNhanNguoiDuyet(req.user, req.body);", 1)], r'✗ F1 ', BP),   # vế quản lý
+  ('BV-PIN-TRUOC', [(KD, "    if (truoc) return res.status(truoc.loi[0]).json(truoc.loi[1]);\n", "", 1)], r'✗ F8 |✗ F9a ', BP),   # không kiểm trước → tốn lượt PIN
+  ('VS-TRUOC-GUI-KHAC', [(KL, "  return guiNguoiKhac(db, id, nguoi, vaiTro);\n}\n\nasync function duyetPhieu", "  return null;\n}\n\nasync function duyetPhieu", 1)], r'✗ F8 ', BP),
+  ('VS-TRUOC-DH', [(KL, "  const dh = await chanDhVuot(db, p, id, vaiTro);\n  if (dh) return dh;\n", "", 1)], r'✗ F9c ', BP),
+  ('VS-TRUOC-TU-DUYET', [(KL, "if (p?.trang_thai !== 'cho_duyet' || p.nguoi_tao === nguoi) return viSaoKhongDoi(db", "if (p?.trang_thai !== 'cho_duyet') return viSaoKhongDoi(db", 1)], r'✗ F9b ', BP),
+  ('BV-DH-DUYET', [(KL, "  const dh = await chanDhVuot(tx, p, id, vaiTro);\n  if (dh) return dh;\n", "", 1),
+    (KL, "  const dh = await chanDhVuot(db, p, id, vaiTro);\n  if (dh) return dh;\n", "", 1)], r'✗ F9c ', BP),   # gỡ phép ĐH ở CẢ hai chỗ gọi
+  # ── F2B tên hiển thị trên thẻ (viec/duLieu.js hop) ──
+  ('BV-TEN-GUI', [(VL, "  const kemTen = (x, gui) => (x.nguoi_duyet_chon ? { ...x, ten_gui: ten(gui), ten_chon: ten(x.nguoi_duyet_chon) } : x);", "  const kemTen = (x) => x;", 1)], r'✗ B1 ', BP),
+  ('VS-TEN-DANG-NHAP', [(VL, "String(u.display_name ?? '').trim() || u.username", "u.username", 1)], r'✗ B1 ', BP),
+  ('VS-TEN-RONG', [(VL, "String(u.display_name ?? '').trim() || u.username", "u.display_name ?? u.username", 1)], r'✗ B2b ', BP),
+  ('VS-TEN-NULL', [(VL, "String(u.display_name ?? '').trim() || u.username", "String(u.display_name).trim() || u.username", 1)], r'✗ B2 ', BP),
+  ('VS-TEN-PHIEU-BO', [(VL, ".map((p) => kemTen(p, p.nguoi_tao)),", ",", 1)], r'✗ B1 ', BP),
+  ('VS-TEN-HUY-BO', [(VL, "the.push(kemTen({ ...choMan(y, luc), ...(await donHuy(csdl, y.doi_tuong_id)), ...duoc }, y.nguoi_xin));",
+    "the.push({ ...choMan(y, luc), ...(await donHuy(csdl, y.doi_tuong_id)), ...duoc });", 1)], r'✗ B1b ', BP),
+  ('VS-TEN-CU', [(VL, "(x.nguoi_duyet_chon ? { ...x, ten_gui: ten(gui)", "(true ? { ...x, ten_gui: ten(gui)", 1)], r'✗ \[K5\] B3 ', BP),
+  # ── màn: hộp PIN dùng chung + hai nút Duyệt + dòng "nhờ" ──
+  ('VS-UI-PIN-TRUONG', [(HPD, "laChu ? { pin } : { pin_duyet: pin }", "{ pin }", 1)], r'✗ UI2 ', BP),
+  ('VS-UI-PIN-CHU', [(HPD, "matKhau={!laChu}", "matKhau", 1)], r'✗ UI1 ', BP),
+  ('BV-UI-HOP-PIN', [(HD, "onClick={() => setHoiPhieu(p)}>", "onClick={() => viecApi.duyet(p.id, {})}>", 1)], r'✗ UI7 ', BP),
+  ('BV-UI-XEM-PIN', [(XP, "onClick={() => setHoiPin(true)}>Duyệt</button>", "onClick={() => ghi(() => api.post(`/kho/phieu/${id}/duyet`), 'duyệt phiếu', 'Đã duyệt phiếu')}>Duyệt</button>", 1)], r'✗ UI8 ', BP),
+  ('VS-UI-NHO-BAN', [(HD, "x.nguoi_duyet_chon === nguoi ? 'bạn' : x.ten_chon", "x.ten_chon", 1)], r'✗ UI4 ', BP),
+  ('BV-UI-NHO-PHIEU', [(HD, "{dongNho(p, nguoi) ? <><b>{dongNho(p, nguoi)}</b> · tạo</> : `${p.nguoi_tao} tạo`}", "{`${p.nguoi_tao} tạo`}", 1)], r'✗ UI5 ', BP),
+  ('BV-UI-NHO-HUY', [(HD, "{dongNho(y, nguoi) ? <><b>{dongNho(y, nguoi)}</b> · xin</> : `${y.nguoi_xin} xin`}", "{`${y.nguoi_xin} xin`}", 1)], r'✗ UI5 ', BP),
+  ('BV-UI-NGUOI-PROP', [(VI, "<HopDuyet vaiTro={vaiTro} nguoi={user?.username} />", "<HopDuyet vaiTro={vaiTro} />", 1)], r'✗ UI9 ', BP),
 ]
-CHEP_TEP = ['cong_cu/' + B2, 'cong_cu/' + HL, 'kiem_tra_truoc_khi_giao.js', 'package.json']
+CHEP_TEP = ['cong_cu/' + B2, 'cong_cu/' + HL, 'cong_cu/' + BP, 'kiem_tra_truoc_khi_giao.js', 'package.json']
 
 
 def ban_sao(thay):

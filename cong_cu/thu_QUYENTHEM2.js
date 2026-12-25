@@ -146,7 +146,8 @@ async function main() {
     return { r, ma, p: await mot('SELECT * FROM kho_phieu WHERE ma_gui = ?', [ma]) };
   };
   const phieu = (pid) => mot('SELECT * FROM kho_phieu WHERE id = ?', [pid]);
-  const duyetP = (pid, ai) => goi('POST', `/kho/phieu/${pid}/duyet`, {}, ai);
+  // lượt 3 (F2A): duyệt phiếu kho gửi PIN như duyệt yêu cầu huỷ
+  const duyetP = (pid, ai) => goi('POST', `/kho/phieu/${pid}/duyet`, ai === 'chu' ? { pin: PIN } : { pin_duyet: PD }, ai);
   const tuChoiP = (pid, ai) => goi('POST', `/kho/phieu/${pid}/tu-choi`, { ly_do: 'thử từ chối' }, ai);
   const demKho = async () => J([await so('SELECT COUNT(*) FROM kho_phieu'), await so('SELECT COUNT(*) FROM kho_phieu_dong'), await so('SELECT COUNT(*) FROM kho_lo')]);
   const tonNL = () => so(`SELECT COALESCE(SUM(d.so_luong), 0) FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id

@@ -379,6 +379,8 @@ async function main() {
     const hoi = tim(veHa(), (n) => tenKieu(n) === 'HoiPinDuyet');
     k('UI7 ha bấm Duyệt trên thẻ phiếu PS-0041 → mở HoiPinDuyet (phiếu 7, PIN duyệt — laChu false), CHƯA gọi /kho/phieu/7/duyet', nutDuyet.length === 3 && hoi.length === 1
       && hoi[0].props.phieu?.id === 7 && hoi[0].props.laChu === false && !post.length, `${nutDuyet.length} nút · ${hoi.length} hộp · ${J(post)}`);
+    const ix = (() => { try { return fs.readFileSync(path.join(SRC, 'pages', 'Viec', 'index.jsx'), 'utf8'); } catch { return ''; } })();
+    k('UI9 màn Việc truyền tên đăng nhập người xem cho hộp Cần duyệt (dòng "nhờ bạn" cần biết ai đang xem)', /<HopDuyet vaiTro=\{vaiTro\} nguoi=\{user\?\.username\} \/>/.test(ix));
 
     // ── Kho › Xem phiếu: dựng XemPhieu thật (dữ liệu mẫu qua prop mau — không gọi máy chủ) ──
     const X = await thuDung(path.join(SRC, 'pages', 'Kho', 'XemPhieu.jsx'), { ...VO,

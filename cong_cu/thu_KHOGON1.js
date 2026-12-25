@@ -82,7 +82,13 @@ async function main() {
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '3650d' })]));
   // QUYEN-THEM-2 (chủ quán duyệt 24.12 — LUAT §6.8): phiếu chờ duyệt gửi ĐÍCH DANH một người (không chọn → chủ quán). Nhân viên ở bài này gửi quản lý ql_a
   const GUI_QL = /^\/kho\/phieu-(xuat|phat-sinh|dat)$/;
+  // QUYEN-THEM-2 lượt 3 (chủ quán chốt 26.12 — F2A, LUAT §6.8): duyệt phiếu kho phải gửi PIN (chủ quán: PIN chủ quán · quản lý: PIN duyệt 6 số)
+  const PIN_CQ = '2468', PIN_DUYET = '135791', bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  await ghiDb("INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'thu', '2026-01-01T00:00:00')", [bcrypt.hashSync(PIN_CQ, 4)]);
+  await ghiDb("UPDATE pos_users SET pin_duyet_bam = ? WHERE role = 'manager'", [bcrypt.hashSync(PIN_DUYET, 4)]);
+  const kemPin = (ai, url, body) => (body === undefined && /^\/kho\/phieu\/\d+\/duyet$/.test(url) ? (ai === 'chu' ? { pin: PIN_CQ } : { pin_duyet: PIN_DUYET }) : body);
   const goi = async (ai, method, url, body) => {
+    body = kemPin(ai, url, body);
     if (['nv', 'nv2'].includes(ai) && method === 'POST' && GUI_QL.test(url) && body && !('nguoi_duyet' in body)) body = { ...body, nguoi_duyet: 'ql_a' };
     imLang();
     try {
