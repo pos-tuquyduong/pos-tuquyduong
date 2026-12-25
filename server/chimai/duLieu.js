@@ -1,6 +1,6 @@
 /**
  * DOC-BAO-CAO-1 — bảy câu đọc của cửa Chi Mai (chỉ SELECT). Mỗi hàm trả mảng dòng có `ma` ổn định: kéo lại cùng khoảng ra cùng mã → Chi Mai THAY
- * theo mã, không cộng đôi. Không trả SĐT, tên khách, từng đơn, giá vốn.
+ * theo mã, không cộng đôi. Không trả SĐT, tên khách, từng đơn, giá vốn bán (ngoại lệ chủ quán chốt: /phieu-nhap trả giá nhập POS).
  * Số bán / doanh thu dùng CHUNG biểu thức với Báo cáo (utils/doanhThuNgay.js); ví cùng định nghĩa Đối soát (doiSoat.js vi.nap / vi.chi);
  * tiêu hao xếp loại bằng hằng của kho (banHang.SU_CO_BAN, lamLai.SQL_DO_PHA_BO, tinh.SU_CO_CHI_MAI) — không viết luật thứ hai.
  */
