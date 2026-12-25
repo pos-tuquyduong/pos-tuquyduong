@@ -139,6 +139,12 @@ DOT_BIEN = [
   ('VS-QT-LAM-THANG', [('server/viec/duong.js', "if (await duLieu.cachLamLoai(csdl, req.user.role, (await duLieu.docCaiDat(csdl))[loai], loai) !== tuLam) {",
                         "if (false) {", 1),
                        (VD, "  if (tuLam && cach !== tuLam) return loi(403, 'KHONG_CO_QUYEN',", "  if (false) return loi(403, 'KHONG_CO_QUYEN',", 1)], r'✗ Q11b ', B),
+  # soát 25.12 vòng 2: lớp CỬA riêng (quyền trước PIN) — gỡ nó thì PIN sai ra 400 PIN_DUYET_SAI (tốn lượt) → Q11c. Lớp trong (xinViec) là code chung có từ trước,
+  # chỉ đo được khi lớp cửa đã gỡ (VS-QT-LAM-THANG) — Phát hiện 25.12-h
+  ('VS-QT-LAM-CUA', [('server/viec/duong.js', "if (await duLieu.cachLamLoai(csdl, req.user.role, (await duLieu.docCaiDat(csdl))[loai], loai) !== tuLam) {",
+                      "if (false) {", 1)], r'✗ Q11c ', B),
+  # soát 25.12 vòng 2: nút "Xin cấp thêm" gọi thẳng xinThem() — đi vòng qua hộp chọn người, mọi yêu cầu về chủ quán → Q13
+  ('BV-NUT-BO-HOP', [('client/src/components/MaDangNhapApp.jsx', "onClick={() => setChonNguoi(true)}>Xin cấp thêm", "onClick={() => xinThem()}>Xin cấp thêm", 1)], r'✗ Q13 ', B),
 ]
 
 

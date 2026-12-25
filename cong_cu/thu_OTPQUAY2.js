@@ -515,13 +515,23 @@ async function main() {
     const n = Number((await db.queryOne("SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE loai = 'vuot_cap_ma' AND trang_thai = 'duyet' AND khach_sdt LIKE ?", [`%${String(s).slice(-9)}`])).n);
     k('Q11b (Đ5) quản lý được trao gửi vuot_cap_ma kèm PIN duyệt (làm thẳng) → 403 KHONG_CO_QUYEN, 0 dòng đã duyệt cho số đó', la(x, 403, 'KHONG_CO_QUYEN') && n === 0, `${tt(x)} · ${n} dòng`);
   });
+  await chay('Q11c', async () => {
+    // lớp CỬA của cổng làm thẳng (duong.js — quyền trước PIN): PIN SAI vẫn 403 KHONG_CO_QUYEN, không 400 PIN_DUYET_SAI (không tốn lượt gõ) — soát 25.12 vòng 2
+    const x = await goi('POST', '/pos/viec/yeu-cau', { loai: 'vuot_cap_ma', sdt: sdtMoi(), pin_duyet: '000000', ma_gui: `q11c${Date.now()}` }, tk.qlA);
+    k('Q11c (Đ5) quản lý được trao làm thẳng vuot_cap_ma với PIN duyệt SAI → 403 KHONG_CO_QUYEN (quyền trước PIN), không 400 PIN_DUYET_SAI', la(x, 403, 'KHONG_CO_QUYEN'), tt(x));
+  });
   await chay('Q13', async () => {
     // chỗ nối màn ↔ máy chủ: nút "Xin cấp thêm" mở hộp chọn người (HopGuiDuyet loại vuot_cap_ma) và GỬI người đã chọn — bỏ nguoi_duyet thì mọi yêu cầu lặng lẽ về
     // chủ quán (Q9 vẫn xanh), chỉ chup.js thấy (soát 25.12 lỗi 7)
+    // khoá CẢ đường nút → hộp → gửi (soát 25.12 vòng 2: nút gọi thẳng xinThem() đi vòng qua hộp vẫn xanh): nút "Xin cấp thêm" chỉ MỞ hộp; hộp là nơi duy nhất gọi
+    // xinThem; xinThem là nơi duy nhất gọi guiXin và gửi đúng người hộp đưa
     const md = fs.readFileSync(path.join(GOC, 'client', 'src', 'components', 'MaDangNhapApp.jsx'), 'utf8');
-    const hop = /<HopGuiDuyet\b[^>]*\bloai="vuot_cap_ma"[^>]*\bgui=\{xinThem\}/.test(md);
-    const gui = /const xinThem = async \((\w+)\) => \{[^}]*guiXin\('vuot_cap_ma', \{ sdt, nguoi_duyet: \1 \}\)/.test(md);
-    k('Q13 (Đ3) MaDangNhapApp: hộp HopGuiDuyet loai="vuot_cap_ma" gui={xinThem}; xinThem gửi guiXin(\'vuot_cap_ma\', { sdt, nguoi_duyet: <người chọn> })', hop && gui, `hộp ${hop} · gửi ${gui}`);
+    const nut = /onClick=\{\(\) => setChonNguoi\(true\)\}>Xin cấp thêm</.test(md);
+    const hop = /\{chonNguoi && <HopGuiDuyet\b[^>]*\bloai="vuot_cap_ma"[^>]*\bgui=\{xinThem\}/.test(md);
+    const motXin = (md.match(/\bxinThem\b/g) || []).length === 2 && (md.match(/\bguiXin\(/g) || []).length === 1;
+    const gui = /const xinThem = async \((\w+)\) =>[\s\S]{0,200}?guiXin\('vuot_cap_ma',\s*\{\s*sdt,\s*nguoi_duyet:\s*\1\s*\}\)/.test(md);
+    k('Q13 (Đ3) MaDangNhapApp: nút "Xin cấp thêm" chỉ mở hộp; {chonNguoi && <HopGuiDuyet loai="vuot_cap_ma" gui={xinThem}}; xinThem (gọi một chỗ) gửi guiXin(\'vuot_cap_ma\', { sdt, nguoi_duyet: <người chọn> })',
+      nut && hop && motXin && gui, `nút ${nut} · hộp ${hop} · một chỗ gọi ${motXin} · gửi ${gui}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
