@@ -68,16 +68,17 @@ async function main() {
     await chup('2_hoi_pin');
     await goPin();
     await pg.getByText('Kết nối Chi Mai').waitFor();
-    if (rong === 390) {
+    {
       await pg.getByRole('button', { name: 'Tạo khoá' }).click();
       await goPin();
       await pg.getByText('Khoá mới — chép ngay').waitFor();
       const khoa = (await pg.locator('div', { hasText: /^cmk_/ }).last().innerText()).trim();
-      hv.push([`khoá mới hiện một lần dạng cmk_… (${khoa.length} ký tự)`, /^cmk_[A-Za-z0-9_-]{43}$/.test(khoa)]);
-      // ảnh không mang chuỗi khoá (kể cả khoá của kho thử): che phần sau tiền tố trước khi chụp
+      hv.push([`${rong} px: khoá mới hiện một lần dạng cmk_… (${khoa.length} ký tự)`, /^cmk_[A-Za-z0-9_-]{43}$/.test(khoa)]);
+      // ảnh không mang chuỗi khoá (kể cả khoá của kho thử): che phần sau tiền tố trước khi chụp; chờ thông báo nổi tự tắt (khỏi che nút Chép / Đóng)
       await pg.locator('div', { hasText: /^cmk_/ }).last().evaluate((e) => { e.textContent = 'cmk_' + '•'.repeat(43); });
+      await pg.getByText('Đã tạo khoá Chi Mai').waitFor({ state: 'detached', timeout: 15000 }).catch(() => null);
       await chup('3_khoa_moi');
-      for (const cua of ['/nguyen-lieu', '/tieu-hao?tu=2026-12-19&den=2026-12-25']) {
+      if (rong === 390) for (const cua of ['/nguyen-lieu', '/tieu-hao?tu=2026-12-19&den=2026-12-25']) {
         const r = await fetch(`${MC}/api/chimai${cua}`, { headers: { Authorization: 'Bearer ' + khoa } });
         hv.push([`Chi Mai đọc ${cua} bằng khoá vừa tạo → ${r.status}`, r.status === 200]);
       }
