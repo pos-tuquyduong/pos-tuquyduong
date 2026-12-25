@@ -1,12 +1,15 @@
 // GIAO-DIEN-2 (B4) — màn riêng "PIN chủ quán", tách từ thẻ Hạng thành viên (HANG-1). Cùng lời gọi hangApi.datPin, cùng luật cũ:
 // chỉ tài khoản chủ quán, gõ lại mật khẩu đăng nhập; đã có PIN thì gõ cả PIN cũ (chủ quán 05.11 — quên PIN: nhờ chat xoá, không có nút).
 // PIN dùng khi lưu / xoá hạng và cấp / thu hồi hạng (chủ quán 04.11 — máy chủ kiểm, sai 5 lần khoá). Máy chủ không đổi.
+// DOC-BAO-CAO-1: ô "Cài đặt riêng" (chỉ chủ quán) — hỏi PIN chủ quán MỖI lần vào, rồi mở CaiDatRieng (dữ liệu thẻ chỉ giữ trong bộ nhớ màn này).
 import { useState, useEffect } from 'react';
-import { Lock } from 'lucide-react';
+import { Lock, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { hangApi } from '../../utils/api';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
+import HoiPin from '../../components/HoiPin';
+import CaiDatRieng, { vaoCaiDatRieng } from './CaiDatRieng';
 
 export default function PinChuQuan() {
   const { user } = useAuth();
@@ -14,6 +17,8 @@ export default function PinChuQuan() {
   const [loiPin, setLoiPin] = useState('');
   const [dangPin, setDangPin] = useState(false);
   const [pin, setPin] = useState({ mat_khau: '', pin_cu: '', pin: '', pin_lai: '' });
+  const [hoiRieng, setHoiRieng] = useState(false);
+  const [rieng, setRieng] = useState(null);   // dữ liệu thẻ Cài đặt riêng sau PIN đúng — đóng màn là xoá
 
   useEffect(() => {
     hangApi.coPin().then((r) => setCoPin(r.data?.co_pin === true)).catch((e) => baoLoiTu('đọc trạng thái PIN chủ quán', e));
@@ -51,6 +56,16 @@ export default function PinChuQuan() {
         </div>
       )}
       <LoiO loi={loiPin} />
+      {user?.role === 'owner' && coPin && !rieng && (
+        <div style={{ marginTop: '1rem', padding: '0.75rem', background: 'var(--kem)', borderRadius: 8 }}>
+          <div style={{ fontWeight: 600 }}><ShieldCheck className="ic" size="1em" /> Cài đặt riêng</div>
+          <div style={{ color: 'var(--phu)', fontSize: 13, margin: '4px 0 8px' }}>Kết nối app Chi Mai và các cài đặt chỉ chủ quán. Mỗi lần vào đều hỏi PIN chủ quán.</div>
+          <button className="btn btn-outline" onClick={() => setHoiRieng(true)}>Vào Cài đặt riêng</button>
+        </div>
+      )}
+      {user?.role === 'owner' && rieng && <CaiDatRieng the={rieng} doiThe={setRieng} dong={() => setRieng(null)} />}
+      <HoiPin mo={hoiRieng} tieuDe="Vào Cài đặt riêng — gõ PIN chủ quán" ten="vào Cài đặt riêng" chay={async (p) => setRieng(await vaoCaiDatRieng(p))}
+        loiKhac={(e) => baoLoiTu('vào Cài đặt riêng', e)} dong={() => setHoiRieng(false)} />
     </>
   );
 }
