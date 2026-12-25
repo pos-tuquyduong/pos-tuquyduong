@@ -14,9 +14,9 @@ import { Calendar, TrendingUp, TrendingDown, Truck, Percent, Tag, BarChart3, Pac
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import NutLui from '../components/NutLui';   // DT-LUI-1
 
-/** SUA-TIEN-1 P2 (chủ quán duyệt 23.12) — các ô cách trả của báo cáo ngày, số máy chủ (reports.js COT_CACH_TRA); màn chỉ hiện. Tiền mặt = tiền thật thu
- *  (đã gồm làm tròn — dòng phụ khi khác 0); Trừ tài khoản = ví khách + ví người thân; Sàn (KENH-1b, trả sau) và Còn nợ chỉ hiện khi > 0.
- *  TIEN-THUA-2 (chủ quán "BC: A+B" 25.12): Tiền mặt = tiền trong két, gồm tiền trả lại khách để lại (tien_thoi) — khi > 0 tách hai dòng nhỏ + câu công thức trừ nó ra. */
+/** SUA-TIEN-1 P2 (chủ quán duyệt 23.12) — các ô cách trả của báo cáo ngày, số máy chủ (reports.js COT_CACH_TRA); màn chỉ hiện. Tiền mặt = tiền mặt thật
+ *  của các đơn (đã gồm làm tròn — dòng phụ khi khác 0 — và, từ TIEN-THUA-2 / chủ quán "BC: A+B" 25.12, tiền trả lại khách để lại tien_thoi: khi > 0 tách hai
+ *  dòng nhỏ + câu công thức trừ nó ra); Trừ tài khoản = ví khách + ví người thân; Sàn (KENH-1b, trả sau) và Còn nợ chỉ hiện khi > 0. */
 export function TheCachTra({ s, formatPrice }) {
   const so = (k) => Number(s?.[`${k}_revenue`] || 0);
   const lamTron = so('lam_tron');
