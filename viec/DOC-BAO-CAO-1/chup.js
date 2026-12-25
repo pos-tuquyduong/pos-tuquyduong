@@ -74,6 +74,8 @@ async function main() {
       await pg.getByText('Khoá mới — chép ngay').waitFor();
       const khoa = (await pg.locator('div', { hasText: /^cmk_/ }).last().innerText()).trim();
       hv.push([`khoá mới hiện một lần dạng cmk_… (${khoa.length} ký tự)`, /^cmk_[A-Za-z0-9_-]{43}$/.test(khoa)]);
+      // ảnh không mang chuỗi khoá (kể cả khoá của kho thử): che phần sau tiền tố trước khi chụp
+      await pg.locator('div', { hasText: /^cmk_/ }).last().evaluate((e) => { e.textContent = 'cmk_' + '•'.repeat(43); });
       await chup('3_khoa_moi');
       for (const cua of ['/nguyen-lieu', '/tieu-hao?tu=2026-12-19&den=2026-12-25']) {
         const r = await fetch(`${MC}/api/chimai${cua}`, { headers: { Authorization: 'Bearer ' + khoa } });
