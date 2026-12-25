@@ -114,12 +114,12 @@ Không mục `## Bài thử cũ sửa`: cả 9 bài cũ đều có ca ĐỎ trê
 - Không ai duyệt được (danh sách người duyệt rỗng): máy chủ trả 400 "Chọn người duyệt trong danh sách" — lời chưa nói rõ lý do; hộp Huỷ đơn (`HopHuyDon.jsx`) vẫn cho
   bấm "Gửi duyệt" khi danh sách rỗng, còn hai hộp của QUYEN-THEM-1 (`HopGuiDuyet`, `HopXinIn`) báo "Chưa có người duyệt được" — hai cách cho cùng tình huống (có từ vòng 0,
   thực tế không gặp vì quán luôn có chủ quán đang làm). Việc sau nếu chủ quán muốn: lời 400 nói rõ + đưa câu chặn vào phần chung `chonNguoiDuyet.jsx`.
-- (Lượt chụp phía người duyệt, 25.12) **Thẻ Cần duyệt chưa nói "nhờ đích danh bạn"**: thẻ phiếu kho ghi "lan tạo lúc …", thẻ huỷ đơn ghi "lan xin lúc …" — người được
+- **→ ĐÃ LÀM ở lượt 3 (chủ quán chốt F2B 26.12).** (Lượt chụp phía người duyệt, 25.12) **Thẻ Cần duyệt chưa nói "nhờ đích danh bạn"**: thẻ phiếu kho ghi "lan tạo lúc …", thẻ huỷ đơn ghi "lan xin lúc …" — người được
   chọn không biết yêu cầu gửi RIÊNG mình, chủ quán không biết yêu cầu đang gửi Hà; cả hai hiện tên đăng nhập ("lan", "ha") chứ không phải tên hiển thị. Máy chủ ĐÃ trả
   `nguoi_duyet_chon` trong `/viec/hop` (cả hai loại). **Đề xuất** (việc nhỏ, chỉ màn `pages/Viec/HopDuyet.jsx`): thêm vào dòng phụ "· nhờ bạn duyệt" khi
   `nguoi_duyet_chon` = người xem, "· gửi <tên> duyệt" khi người xem là chủ quán duyệt thay; đổi tên đăng nhập sang tên hiển thị (cần máy chủ trả kèm tên). Chưa làm —
   chờ chủ quán chốt.
-- (Lượt chụp phía người duyệt, 25.12) **Duyệt phiếu kho KHÔNG hỏi PIN** (`HopDuyet.jsx` nút Duyệt gọi thẳng `POST /kho/phieu/:id/duyet`; `Kho/XemPhieu.jsx` nút
+- **→ ĐÃ LÀM ở lượt 3 (chủ quán chốt F2A 26.12).** (Lượt chụp phía người duyệt, 25.12) **Duyệt phiếu kho KHÔNG hỏi PIN** (`HopDuyet.jsx` nút Duyệt gọi thẳng `POST /kho/phieu/:id/duyet`; `Kho/XemPhieu.jsx` nút
   Duyệt cũng vậy; máy chủ không đòi PIN) — khác lời mô tả "hộp PIN duyệt" của chủ quán. Huỷ đơn giao thì CÓ hỏi PIN. **Đề xuất**: nếu chủ quán muốn phiếu kho cũng gõ
   PIN, mở việc riêng (đổi cổng máy chủ của cửa duyệt phiếu kho + dùng lại hộp `HoiPin` ở hai nút) — ngoài phiếu này, không tự đổi.
 - (Lượt chụp phía người duyệt, 25.12) Phiếu kho đã duyệt không vào mục "Đã xử lý hôm nay" của Cần duyệt (mục đó chỉ gồm yêu cầu xin — `viec/duLieu.js` hop); kết quả
@@ -170,12 +170,24 @@ Màn THẬT (bản dựng `client/dist` của nhánh này) chạy với dữ li�
 
 Dải "Cần duyệt: n yêu cầu mới" đứng tới khi bấm vào (hành vi có sẵn VIEC-DUYET-1 A7) — nên ảnh kết quả vẫn còn dải.
 
+**Lượt 3 — chụp LẠI theo chủ quán chốt 26.12** (F2A hỏi PIN · F2B "nhờ"; `node viec/QUYEN-THEM-2/chup.js --canh=duyet_,chu_quan_`, 22 ảnh, tràn ngang 0 px).
+Bảng giả của `chup.js` nay trả `ten_gui` / `ten_chon` như máy chủ thật, và cửa duyệt phiếu kho đòi PIN như máy chủ thật. Các ảnh lượt 2 ở trên đã được THAY:
+- `duyet_kho_1_thay_yeu_cau_*`, `duyet_huy_1_thay_yeu_cau_*` — thẻ của Hà nay ghi đậm **"Lan nhờ bạn duyệt"** (thay "lan tạo / lan xin").
+- `chu_quan_van_thay_*` — chủ quán xem cùng hộp: **"Lan nhờ Quản lý Hà duyệt"** ở cả hai thẻ.
+- MỚI `duyet_kho_4_hoi_pin_the_*` — Hà bấm **Duyệt** ngay trên thẻ phiếu PS-0041 → hộp **"Duyệt phiếu PS-0041 — gõ PIN duyệt của bạn"** (trước: bấm là duyệt).
+- MỚI `duyet_kho_2b_hoi_pin_*` — Hà mở phiếu → bấm **Duyệt** trên màn phiếu → cùng hộp PIN duyệt.
+- `duyet_kho_3_ket_qua_*` — gõ PIN duyệt → **Xác nhận** → phiếu "Đã duyệt", dòng "Duyệt: ha · 10:06".
+- MỚI `chu_quan_hoi_pin_kho_*` — chủ quán bấm Duyệt phiếu kho → hộp **"Duyệt phiếu PS-0041 — gõ PIN chủ quán"**.
+- `duyet_huy_2/3_*`, `chu_quan_hoi_pin_*` — hộp PIN huỷ đơn KHÔNG đổi (chỉ chụp lại vì dòng "nhờ" trên thẻ phía sau).
+
 ## Thử tay trên điện thoại (1–3 thao tác)
 1. Đăng nhập nhân viên → Kho → Phát sinh → tạo một phiếu Hỏng → Gửi phiếu → hộp hỏi "gửi ai duyệt" → chọn một quản lý → Gửi. Đăng nhập quản lý KHÁC: phiếu
    không có trong chuông / hộp Cần duyệt, mở phiếu thấy "Chờ <tên> duyệt", không có nút Duyệt. Quản lý được chọn (hoặc chủ quán) duyệt được.
 2. Đăng nhập nhân viên có quyền Huỷ đơn → mở một đơn giao khách chưa có tài khoản → Huỷ đơn → chọn lý do + cách hoàn → thấy ô "Gửi ai duyệt" → chọn quản lý →
    "Gửi duyệt". Chỉ quản lý đó (và chủ quán) thấy yêu cầu trong Việc → Cần duyệt.
 3. Đăng nhập chủ quán → Việc → Cần duyệt: vẫn thấy và duyệt được MỌI phiếu / yêu cầu, kể cả cái gửi quản lý.
+4. (Lượt 3) Quản lý được nhờ → Việc → Cần duyệt: thẻ ghi "<Tên nhân viên> nhờ bạn duyệt" → bấm **Duyệt** phiếu kho → hiện ô **PIN duyệt (6 số)** → gõ sai thì báo
+   ngay dưới ô, phiếu vẫn chờ; gõ đúng → "Đã duyệt phiếu". Chủ quán làm cùng việc thì ô hỏi **PIN chủ quán**. Nút Duyệt trong Kho → Phiếu cũng hỏi PIN như vậy.
 
 ## Soát độc lập — vòng 1 (`/ra-soat`, agent độc lập, 24.12.2026, trên HEAD e961e50) — chép nguyên văn
 ```
@@ -646,3 +658,87 @@ BÀI HỌC:     KHOÁ 4 (2 đã làm · 2 đề xuất) · NGUYÊN TẮC 4 · B�
   bỏ 7 ca giao diện sau nó. Đúng loại lời cảnh báo cho bỏ qua; bằng chứng đỏ không sai.
 
 HEAD ĐÃ KIỂM: c1d8a66
+
+## Lượt 3 (`tiep`, 26.12.2026) — chủ quán chốt F2A (duyệt phiếu kho hỏi PIN) · F2B (thẻ ghi ai nhờ duyệt) · cho gộp
+Bước 1: nhánh `viec/QUYEN-THEM-2`, cây sạch, `git fetch origin viec/QUYEN-THEM-2` → HEAD = FETCH_HEAD = **a40b32b** (không cần kéo). Ba dòng log lúc mở phiên:
+```
+a40b32b PHIEU: QUYEN-THEM-2 — chủ quán chốt: duyệt phiếu kho hỏi PIN, thẻ ghi ai nhờ duyệt, cho gộp (26.12)
+0b98510 Ghép main 446a6a5c6 vào viec/QUYEN-THEM-2 — bước nâng cấp 104 → 106 (104 của KHOA-KH-1, 105 TIEN-THUA-2), dựng lại client/dist (chat POS bàn 53)
+446a6a5 Merge pull request #270 from pos-tuquyduong/viec/KH-THEM-TT-1
+```
+Mốc cổng lượt này: `node tu_chay/cong.js chay . 446a6a5c6 HEAD viec/QUYEN-THEM-2` (chat chỉ định — main đã ghép vào nhánh). Kế hoạch: `ke_hoach.md` §11.
+Stop hook / đổi model giữa phiên: không gặp.
+
+### Đã làm
+- **Máy chủ (F2A)** — `server/kho/duong.js`: middleware `pinDuyet` gắn vào `POST /phieu/:id/duyet` (cửa DUY NHẤT đổi phiếu chờ → đã duyệt: `grep "SET trang_thai = 'da_duyet'"`
+  chỉ có ở `kho/duLieu.js` hàm `duyetPhieu`; tạo phiếu tự duyệt INSERT thẳng `da_duyet`, không qua cửa này). Gọi **CÙNG** `xacNhanNguoiDuyet` (`utils/xacNhanDuyet.js`) của
+  `/viec/yeu-cau/:id/duyet`: chủ quán → `kiemPinChuQuan(body.pin)` (khoá 5 lần → 423); quản lý → `kiemPinDuyet(id, body.pin_duyet)` (chưa đặt → 403 `CAN_DAT_PIN_DUYET`
+  — hộp `HoiPin` tự chuyển sang ô "Đặt PIN duyệt"; sai 5 lần → 429 `QUA_NHIEU_LAN`). Không viết cách kiểm PIN thứ hai.
+- Trước PIN, `kho/duLieu.js` `kiemTruocDuyet` báo các lý do không đổi được (phiếu không còn chờ / tự duyệt / gửi người khác / ĐH vượt hạn mức) — **không tốn lượt gõ PIN**,
+  không ai dò PIN người khác qua phiếu không phải của mình (ca F8, F9a–d). `duyetPhieu` vẫn kiểm lại trong giao dịch (đua hai người — ca F10). Phép ĐH vượt hạn mức
+  gom thành MỘT hàm `chanDhVuot` cho cả hai chỗ (K4 · một vị từ).
+- **Máy chủ (F2B)** — `server/viec/duLieu.js` `hop`: thẻ phiếu kho và thẻ xin huỷ đơn gửi đích danh (`nguoi_duyet_chon` có) trả thêm `ten_gui`, `ten_chon` = tên hiển thị
+  (`display_name` cắt trắng; rỗng / NULL → tên đăng nhập — hàm `tenHien`). Phiếu / yêu cầu cũ (không người được chọn) giữ nguyên (ca B3 [K5]).
+- **Màn** — `client/src/pages/Kho/HoiPinDuyet.jsx` (MỚI, 18 dòng): hộp `HoiPin` dùng chung (`matKhau` = quản lý → PIN duyệt; chủ quán → PIN chủ quán), gửi ĐÚNG cửa
+  `POST /kho/phieu/:id/duyet`. Hai nút Duyệt mở hộp này: thẻ Việc › Cần duyệt (`pages/Viec/HopDuyet.jsx`) và màn phiếu (`pages/Kho/XemPhieu.jsx`). Dòng phụ thẻ:
+  `dongNho` → "**<Tên> nhờ bạn duyệt**" khi gửi người đang xem, "**<Tên> nhờ <Người được chọn> duyệt**" khi chủ quán xem yêu cầu gửi người khác (`pages/Viec/index.jsx`
+  truyền `nguoi={user?.username}`). Không hỏi PIN khi tạo phiếu tự duyệt theo quyền, không hỏi khi Từ chối (cửa `tu-choi` không đổi).
+- `client/dist` dựng lại (`index-B4gDBBgT.js`).
+
+### Ảnh hưởng (LUAT §9.1 — grep tên thật)
+- ĐỔI: cửa `POST /kho/phieu/:id/duyet` (đòi `pin` / `pin_duyet`); `/viec/hop` thêm 2 trường (`ten_gui`, `ten_chon`) chỉ cho thẻ gửi đích danh; hai nút Duyệt phiếu kho.
+- PHẢI GIỮ NGUYÊN (đã khẳng định): `/viec/yeu-cau/:id/duyet` (không đụng — chỉ dùng chung hàm), `xacNhanDuyet.js` / `pinChuQuan.js` (không sửa một dòng); tạo phiếu
+  (`/phieu-xuat`, `/phieu-phat-sinh`, `/phieu-dat`… tự duyệt theo quyền — ca K1, K2); Từ chối (ca K3); in phiếu kho (không đụng `XemPhieu` phần in); hộp Huỷ đơn (không đổi
+  luật / chữ — chỉ dòng phụ thẻ ở hộp Cần duyệt); `/api/kh` (không cửa nào dưới `/api/kh` đổi → không đổi `HOP_DONG_API_KH.md`); bảng / cột / bước nâng cấp: KHÔNG thêm
+  (lượt này không có bước nâng cấp; 106_chon_duyet_phieu của chat giữ nguyên); sao lưu – khôi phục: không đổi (PIN không xuất, như cũ).
+- Mọi chỗ gọi cửa duyệt phiếu kho (`grep "kho/phieu/.*duyet"` toàn kho trừ dist / viec): màn — `HoiPinDuyet.jsx` (duy nhất); bài thử — KHO2a, KHO2b, KHO2c, KHOGON1,
+  KHOGON2, QUYENTHEM2 (đã sửa gửi PIN), VIECDUYET1 (không trong `npm test` — xem Phát hiện); giả lập quầy `cong_cu/gia_lap/` — không gọi.
+- Tương thích: phiếu chờ CŨ (trước nâng cấp, `nguoi_duyet_chon` NULL) vẫn duyệt được, có PIN (ca K4); App KH / App iPhone không gọi cửa kho.
+
+### Bài thử
+- MỚI `cong_cu/thu_QUYENTHEM2_pin.js` (43 ca, đăng ký `kiem_tra_truoc_khi_giao.js` cạnh `thu_QUYENTHEM2.js`). Trên HEAD chưa vá d78eb07: 12 đạt · 24 hỏng, đỏ đúng chỗ
+  (lúc đó chưa có UI9 và vỏ post còn thiếu trường — sửa ở 1c2a8ea); trên gốc 446a6a5: **14 đạt · 29 hỏng** (chạy hết, đủ 43 ca); HEAD: **43 · 0**. Lần chạy đột biến đầu còn 5 SỐNG → thêm F9e (ĐH CŨ vượt hạn mức, quản lý
+  bấm không PIN / có PIN → vẫn 403 CAN_CHU_QUAN) và mục [T] (gọi thẳng `duyetPhieu` — lớp kiểm trong giao dịch, khi lớp trước PIN bị vượt): 38 → 43 ca.
+- Bài cũ sửa theo LUAT §6.8 (hành vi chủ quán duyệt đổi — duyệt phiếu kho phải có PIN): KHO2a, KHO2b, KHOGON1, KHOGON2 thêm khuôn `kemPin` (đặt PIN chủ quán + PIN duyệt
+  cho mọi quản lý, `goi` tự kèm PIN khi gọi cửa duyệt không thân); KHO2c như vậy + ca đỏ mới **C23a** (quản lý duyệt không PIN → 400); QUYENTHEM2 `duyetP` gửi PIN.
+  KHO2b H4 bỏ thêm trang "PIN chủ quán" trước khi khôi phục (trang này bị chặn khôi phục từ HANG-1; nay bài có đặt PIN nên trang có dòng).
+- Bằng chứng: `bang_chung_do.txt` mục LƯỢT 3 — đủ 12 bài thử đổi so với 446a6a5, mỗi bài một cây gốc riêng như cổng A11; tất cả ĐỎ trên gốc, XANH trên HEAD, dòng `SỐ CA`.
+
+### Kiểm
+- `npm test -- --day-du` (trên 18e4088 — code như HEAD; sau đó chỉ đổi bài KHO2b H4, chạy riêng 81 · 0): **PASS 258 · FAIL 3 · CẢNH BÁO 3**. Ba FAIL là ba bài cần lịch sử git
+  (bản sao nông — BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2; có từ trước, xem Phát hiện lượt 2). Cảnh báo: `packages.js` GET có lệnh ghi và 6 chú thích số dòng cứng (file ngoài
+  việc, có từ trước); `thu_gia_lap.js` 103 s > 80 % hạn 120 s (đo lúc máy chạy song song — báo chủ quán, KHÔNG nới). "dist KHỚP src" ✓.
+- Chạy riêng từng bài sau sửa: QUYENTHEM2_pin 43 · 0 · QUYENTHEM2 72 · 0 · KHO2a 87 · 0 · KHO2b 81 · 0 · KHO2c 49 · 0 · KHOGON1 146 · 0 · KHOGON2 97 · 0.
+- Ảnh: `chup.js` 22/22 ✓, tràn ngang 0 px.
+
+### Phát hiện (lượt 3)
+- `cong_cu/thu_VIECDUYET1.js` KHÔNG nằm trong `npm test` (chưa từng đăng ký — `git log -S` rỗng) và đã ĐỎ 18 ca từ trước lượt này (NGUOI_DUYET_KHAC của lượt 1–2, A3in
+  "Only finite numbers"…). Lượt 3 làm thêm 2 ca đỏ đúng như luật mới (`khoOk`, `chuDuyet` — duyệt phiếu kho không PIN). Không sửa (bài ngoài bộ kiểm, đỏ có từ trước);
+  chat quyết bỏ hẳn hay cập nhật trong việc riêng.
+- Khôi phục sao lưu: trang "PIN chủ quán" luôn có dòng khi quán đã đặt PIN, mà trang này bị chặn khôi phục (`backup.js` danh sách chặn, HANG-1) → file sao lưu của máy
+  có PIN cần bỏ trang đó trước khi khôi phục (bài KHO2b H4 phải làm vậy). Có từ HANG-1, không do việc này; ghi để chat xem màn Khôi phục có tự bỏ trang này chưa.
+- Bộ đếm sai PIN duyệt của quản lý giữ trong bộ nhớ máy chủ (`giuLuot`, 15 phút — có từ QUYEN-THEM-1); Render khởi động lại thì đếm lại từ 0. Dùng chung đúng như phiếu
+  dặn ("cùng luật khoá thử đang có"), không đổi.
+
+### Đột biến (`python3 viec/QUYEN-THEM-2/dot_bien.py`) — 67 đột biến: 40 của lượt 1–2 + 27 của lượt 3
+Lần chạy đủ (trên 2fd5e07): **59/64 BẮT**, đối chứng xanh (HUYLIEN2 156 · 0, QUYENTHEM2 72 · 0, QUYENTHEM2_pin 38 · 0). SỐNG 5 — đúng lỗ bài thử (K3), không phải lỗi mã:
+`BV-PK-DUYET-CHON`, `VS-PK-DUYET-SAU-KHO`, `VS-PK-TU-DUYET` (lớp kiểm trong `duyetPhieu` nay bị lớp kiểm-trước-PIN `kiemTruocDuyet` che khi đi qua cửa → bài của
+lượt 2 không còn thấy); `VS-TRUOC-DH`, `BV-DH-DUYET` (ĐH vượt hạn mức nay luôn gửi chủ quán → F9c đi nhánh NGUOI_DUYET_KHAC, chấp nhận cả hai mã → không phân biệt).
+Sửa: thêm F9e + mục [T] (xem Bài thử); ba đột biến lượt 2 đổi bài đo sang `thu_QUYENTHEM2_pin.js` (mẫu `T1` / `T3` / `T2`); thêm `BV-DH-TRONG-GD` (chỉ gỡ lớp
+trong giao dịch) và hai đột biến K5 `VS-PIN-TU-CHOI` (gắn PIN vào Từ chối), `VS-PIN-TAO` (gắn PIN vào tạo phiếu xuất tự duyệt). Chạy lại 8 đột biến đó (trên b7cb5c8):
+**8/8 BẮT**, đối chứng QUYENTHEM2_pin 43 · 0. → Tổng **67/67 BẮT** (59 của lần đủ + 8 chạy lại; các đột biến khác không đổi neo, không đổi mẫu).
+
+Bảng chỗ vá lượt 3 → đột biến (mẫu ca bắt):
+| Chỗ vá | Đột biến |
+|---|---|
+| `kho/duong.js` gắn `pinDuyet` vào cửa duyệt | `BV-PIN-ROUTE` (F1) |
+| `pinDuyet` trả lỗi PIN | `VS-PIN-BO-QUA` (F1/F2) · `VS-PIN-CHU-MIEN` (F4 — miễn chủ quán) · `VS-PIN-QL-MIEN` (F1 — miễn quản lý) |
+| `pinDuyet` kiểm phiếu TRƯỚC PIN | `BV-PIN-TRUOC` (F8/F9a) |
+| `kho/duLieu.js` `kiemTruocDuyet` | `VS-TRUOC-GUI-KHAC` (F8) · `VS-TRUOC-DH` (F9e) · `VS-TRUOC-TU-DUYET` (F9b) |
+| `chanDhVuot` một phép cho hai chỗ | `BV-DH-DUYET` (F9e — gỡ cả hai) · `BV-DH-TRONG-GD` (T4 — chỉ lớp trong giao dịch) |
+| lớp trong giao dịch `duyetPhieu` (lượt 2, nay đo ở [T]) | `BV-PK-DUYET-CHON` (T1) · `VS-PK-DUYET-SAU-KHO` (T3) · `VS-PK-TU-DUYET` (T2) |
+| K5: Từ chối / tạo phiếu tự duyệt KHÔNG hỏi PIN | `VS-PIN-TU-CHOI` ([K5] K3) · `VS-PIN-TAO` ([K5] K1/K2) |
+| `viec/duLieu.js` `tenHien` + `kemTen` | `BV-TEN-GUI` (B1) · `VS-TEN-DANG-NHAP` (B1) · `VS-TEN-RONG` (B2b) · `VS-TEN-NULL` (B2) · `VS-TEN-PHIEU-BO` (B1) · `VS-TEN-HUY-BO` (B1b) · `VS-TEN-CU` ([K5] B3) |
+| `Kho/HoiPinDuyet.jsx` | `VS-UI-PIN-TRUONG` (UI2) · `VS-UI-PIN-CHU` (UI1) |
+| hai nút Duyệt mở hộp PIN | `BV-UI-HOP-PIN` (UI7 — Việc › Cần duyệt) · `BV-UI-XEM-PIN` (UI8 — Kho › Xem phiếu) |
+| dòng "… nhờ … duyệt" | `VS-UI-NHO-BAN` (UI4) · `BV-UI-NHO-PHIEU` (UI5) · `BV-UI-NHO-HUY` (UI5) · `BV-UI-NGUOI-PROP` (UI9) |

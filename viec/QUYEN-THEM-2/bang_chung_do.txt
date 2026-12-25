@@ -82,8 +82,9 @@ Các dòng SỐ CA dưới đây THAY các dòng cùng tên ở trên (cổng đ
 Bài kho cũ sửa theo LUAT §6.8 (hành vi chủ quán duyệt đổi): KHO2a/KHO2b/KHOGON1/KHOGON2 đã có ca QUYEN-THEM-2 đỏ trên gốc; KHO2c thêm C23a
 (quản lý duyệt không PIN → 400) đỏ trên gốc.
 
+(Bài pin chạy lại sau khi thêm F9e + mục [T] — 5 đột biến sống ở lần chạy đột biến đầu; 38 → 43 ca. Gốc và HEAD đều in đủ 43 ca.)
 === thu_QUYENTHEM2_pin.js
-GỐC 446a6a5: thoát 1 · 11 đạt · 27 hỏng
+GỐC 446a6a5: thoát 1 · 14 đạt · 29 hỏng
     ✗ F1 quản lý ha (được chọn) duyệt KHÔNG gửi PIN → 400 PIN_DUYET_SAI; phiếu vẫn chờ, không người duyệt, tồn không đổi  — HTTP 200
     ✗ F2 ha gõ SAI PIN duyệt → 400 PIN_DUYET_SAI; phiếu không đổi, tồn không đổi  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
     ✗ F2b ha gửi PIN CHỦ QUÁN (trường pin) thay PIN duyệt → 400 PIN_DUYET_SAI (quản lý chỉ PIN duyệt của mình); phiếu không đổi  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
@@ -96,9 +97,9 @@ GỐC 446a6a5: thoát 1 · 11 đạt · 27 hỏng
     ✗ F7 khoa gõ sai 5 lần (400 PIN_DUYET_SAI) → lần 6 dù PIN đúng → 429 QUA_NHIEU_LAN; phiếu không đổi  — ,PHIEU_DA_XU_LY,PHIEU_DA_XU_LY,PHIEU_DA_XU_LY,PHIEU_DA_XU_LY · HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
     ✗ [K5] F7b phiếu gửi khoa (đang bị khoá thử) → chủ quán duyệt bằng PIN chủ quán được (200)  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
     ✗ K4 phiếu CŨ (không người được chọn): minh bấm không PIN → 400 PIN_DUYET_SAI, phiếu không đổi; có PIN → 200 (duyệt được như hôm nay)  — HTTP 200 / HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
-    … còn 15 dòng ✗
-HEAD: thoát 0 · 38 đạt · 0 hỏng
-SỐ CA cong_cu/thu_QUYENTHEM2_pin.js: 38
+    … còn 17 dòng ✗
+HEAD: thoát 0 · 43 đạt · 0 hỏng
+SỐ CA cong_cu/thu_QUYENTHEM2_pin.js: 43
 === thu_QUYENTHEM2.js
 GỐC 446a6a5: thoát 1 · 13 đạt · 52 hỏng
     ✗ N1a LOAI_CHON đúng 5 loại (so BẰNG): in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may  — ["in_gift","chinh_vi","huy_gift"]
