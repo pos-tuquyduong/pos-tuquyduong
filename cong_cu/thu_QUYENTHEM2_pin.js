@@ -221,6 +221,11 @@ async function main() {
     const f9c = await duyet(dv.p?.id, 'ha');
     k('F9c đơn đặt hàng VƯỢT hạn mức, quản lý bấm không PIN → 403 (chỉ chủ quán — báo trước PIN), đơn vẫn chờ', f9c.status === 403 && /^(CAN_CHU_QUAN|NGUOI_DUYET_KHAC)$/.test(f9c.code || '')
       && (await phieu(dv.p?.id))?.trang_thai === 'cho_duyet', moTa(f9c));
+    // F9e — ĐH vượt hạn mức nay luôn gửi chủ quán (F9c đi nhánh NGUOI_DUYET_KHAC); CAN_CHU_QUAN chỉ còn gặp ở ĐH CŨ (trước nâng cấp, không người được chọn)
+    await db.run('UPDATE kho_phieu SET nguoi_duyet_chon = NULL WHERE id = ?', [dv.p?.id]);
+    const f9e = await duyet(dv.p?.id, 'ha'), f9e2 = await duyet(dv.p?.id, 'ha', DUNG('ha'));
+    k('F9e ĐH CŨ vượt hạn mức (không người được chọn): quản lý bấm không PIN → 403 CAN_CHU_QUAN (trước PIN); có PIN đúng → vẫn 403 CAN_CHU_QUAN, đơn vẫn chờ',
+      la(f9e, 403, 'CAN_CHU_QUAN') && la(f9e2, 403, 'CAN_CHU_QUAN') && (await phieu(dv.p?.id))?.trang_thai === 'cho_duyet', `${moTa(f9e)} / ${moTa(f9e2)}`);
     const f9d = await duyet(999999, 'ha');
     k('F9d phiếu không có, không PIN → 404 KHONG_THAY (báo trước PIN)', la(f9d, 404, 'KHONG_THAY'), moTa(f9d));
 
@@ -311,6 +316,33 @@ async function main() {
   });
 
   // ═══════════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════════════
+  muc('[T] duyetPhieu (trong giao dịch) TỰ kiểm lại khi lớp kiểm-trước-PIN bị vượt — gọi thẳng hàm như cửa gọi sau PIN');
+  await chay('T', async () => {
+    const khoDL = require(path.join(MAY_CHU, 'kho', 'duLieu.js'));
+    const goiHam = (pid, ai, vai) => khoDL.duyetPhieu(db, Number(pid), ai, getNow(), vai).catch((e) => ({ loi: [0, { code: 'NEM:' + String(e && e.message || e).slice(0, 60) }] }));
+    const ma = (r) => r?.loi?.[1]?.code || (r?.loi ? '?' : 'KHONG_LOI');
+    const t1 = await tao('PS', 'lan', { nguoi_duyet: 'ha' });
+    const r1 = await goiHam(t1.p?.id, 'minh', 'manager');
+    k('T1 phiếu gửi ha, minh gọi duyetPhieu → 403 NGUOI_DUYET_KHAC, phiếu vẫn chờ', r1?.loi?.[0] === 403 && ma(r1) === 'NGUOI_DUYET_KHAC'
+      && (await phieu(t1.p?.id))?.trang_thai === 'cho_duyet', ma(r1));
+    await caiDat('phieu_kho', 'chu');
+    const t2 = await tao('PS', 'ha');   // "Chỉ chủ quán": quản lý tạo → chờ chủ quán
+    await caiDat('phieu_kho', 'ql');
+    const r2 = await goiHam(t2.p?.id, 'ha', 'manager');
+    k('T2 người TẠO (ha) gọi duyetPhieu phiếu chờ gửi chủ quán → 403 TU_DUYET (không NGUOI_DUYET_KHAC), phiếu vẫn chờ', t2.p?.trang_thai === 'cho_duyet'
+      && ma(r2) === 'TU_DUYET' && (await phieu(t2.p?.id))?.trang_thai === 'cho_duyet', `${t2.p?.trang_thai} · ${ma(r2)}`);
+    const dv = await tao('DH_VUOT', 'lan');
+    await db.run('UPDATE kho_phieu SET nguoi_duyet_chon = NULL WHERE id = ?', [dv.p?.id]);
+    const r4 = await goiHam(dv.p?.id, 'ha', 'manager');
+    k('T4 ĐH CŨ vượt hạn mức, quản lý gọi duyetPhieu → 403 CAN_CHU_QUAN, đơn vẫn chờ', ma(r4) === 'CAN_CHU_QUAN' && (await phieu(dv.p?.id))?.trang_thai === 'cho_duyet', ma(r4));
+    const px = await tao('PX', 'lan', { nguoi_duyet: 'ha' });
+    await tao('PS', 'chu', { muc: [{ nguyen_lieu_id: nl, luong: await tonNL() }] });   // kho hết trước lúc duyệt
+    const r3 = await goiHam(px.p?.id, 'minh', 'manager');
+    k('T3 phiếu xuất gửi ha, kho đã hết: minh gọi duyetPhieu → 403 NGUOI_DUYET_KHAC (TRƯỚC phép thiếu kho — không lộ kho), phiếu vẫn chờ',
+      px.p?.trang_thai === 'cho_duyet' && ma(r3) === 'NGUOI_DUYET_KHAC' && (await phieu(px.p?.id))?.trang_thai === 'cho_duyet', `${px.p?.trang_thai} · ${ma(r3)}`);
+  });
+
   muc('[UI] màn: HoiPinDuyet (hộp PIN dùng chung) · Việc › Cần duyệt (nút Duyệt phiếu mở hộp PIN, dòng "… nhờ … duyệt") · Kho › Xem phiếu (nút Duyệt mở hộp PIN)');
   await chay('UI', async () => {
     const post = [];
