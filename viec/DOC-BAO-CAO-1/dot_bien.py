@@ -76,6 +76,7 @@ def ban_sao(thay):
   shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'))
   shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))
   shutil.copy(os.path.join(GOC, 'HOP_DONG_CHI_MAI.md'), os.path.join(tmp, 'HOP_DONG_CHI_MAI.md'))
+  shutil.copytree(os.path.join(GOC, 'cong_cu', 'gia_lap'), os.path.join(tmp, 'cong_cu', 'gia_lap'))   # utils/doiSoat.js nạp ../../cong_cu/gia_lap/bat_bien.js (ca E6b)
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
