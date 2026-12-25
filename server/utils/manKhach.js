@@ -159,7 +159,8 @@ async function tenDongVoucher(v, chu) {
 /** Dựng lại giỏ bằng ĐÚNG đường tính của máy chủ; lệch tổng với phiên (Giờ vàng đổi…) → bỏ danh sách, chỉ giữ tổng. */
 async function dungHien(phien, nguoi) {
   // phiên đang GIỮ voucher của chính nó (Q16) → tính như lúc chốt (id + ngày tạo), không thì voucher "đang bị giữ" và danh sách món mất
-  return (await dungTuThan(JSON.parse(phien.than), nguoi, { tong: phien.tong, id: phien.id, taoLuc: phien.tao_luc })).hien;
+  return (await dungTuThan(JSON.parse(phien.than), nguoi, { tong: phien.tong, id: phien.id, taoLuc: phien.tao_luc,
+    ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null })).hien;   // CT-1b: cùng bản chụp chương trình với lúc chốt (giuCho.chotPhien)
 }
 
 /** MANKHACH-2b: tên dòng gift card / gói nạp (CÙNG hàm tên taoDon ghi vào đơn — dải id ở viKhach.js) / thẻ hạng (chữ như dòng đơn orders.js —
@@ -176,12 +177,12 @@ async function tenDongRieng(id, than) {
 
 /** Bản hiển thị từ thân đơn (phiên hoặc giỏ quầy báo — QUET-2) → { hien, voucherLoi, xet }. tong có → lệch thì bỏ danh sách.
  * xet: vouchers_xet của máy chủ (VOUCHER-3 — voucher ví không dùng được cho giỏ này: mờ + lý do). */
-async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
+async function dungTuThan(than, nguoi, { tong = null, id, taoLuc, ctChup } = {}) {
   const hien = { mon: null, tam_tinh: null, giam: [], ten_khach_goc: String(than.customer_name || '').trim() || null };
   let voucherLoi = [], xet = [];
   try {
     const r = gomRes();
-    const tinh = await taoDon({ body: { ...than }, user: { username: nguoi } }, r, { chiTinh: true, tinhThu: true, ...(id ? { id, taoLuc } : {}) });
+    const tinh = await taoDon({ body: { ...than }, user: { username: nguoi } }, r, { chiTinh: true, tinhThu: true, ...(id ? { id, taoLuc, ctChup } : {}) });
     if (r.body !== undefined) return { hien, voucherLoi, xet };
     voucherLoi = tinh.chiTiet.voucher_loi || [];
     xet = tinh.chiTiet.vouchers_xet || [];
@@ -208,6 +209,7 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
     const tenMa = !ct.discount_code ? await ten('mk_uu_dai') : laVcOMa ? await tenDongVoucher({ ma: ct.discount_code }, chu) : await ten('mk_ma', { ma: ct.discount_code });
     const tenHang = ct.customer_tier ? await ten('mk_hang', { hang: ct.customer_tier }) : await ten('mk_hang_chung');
     for (const d of ct.dot || []) hien.giam.push({ ten: await ten('mk_dot', { ten: d.ten }), tien: Math.round(d.so_tien) });   // GIAM-DOT-1: mỗi đợt một dòng
+    if (ct.chuong_trinh?.giam_ct > 0) hien.giam.push({ ten: ct.chuong_trinh.ten, tien: Math.round(ct.chuong_trinh.giam_ct) });   // CT-1b: món miễn + % giảm của chương trình
     for (const [tenDong, tien] of [[await ten('mk_gio_vang'), ct.flash_discount], [tenHang, ct.tier_discount],
       [tenMa, ct.discount_amount], ...dongVc]) if (tien > 0) hien.giam.push({ ten: tenDong, tien: Math.round(tien) });
   } catch (e) { console.error('Màn khách: không dựng được danh sách món:', e.message); }

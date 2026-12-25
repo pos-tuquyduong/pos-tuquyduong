@@ -201,6 +201,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
     if (khac('category')) b.category = f.category;
     if (khac('unit')) b.unit = f.unit;
     if (khac('is_active')) b.is_active = f.is_active ? 1 : 0;
+    if (khac('khong_vao_ct')) b.khong_vao_ct = f.khong_vao_ct ? 1 : 0;   // CT-1b
     if (khac('cach_pha')) b.cach_pha = buocCuaO(f.cach_pha);   // HUONG-DAN-PHA-1: ngoài khối chủ quán — ai sửa được món thì sửa được cách pha
     if (khac('price') && f.price !== '') b.price = Number(f.price);
     if (khac('he_so_diem')) b.he_so_diem = f.he_so_diem;   // DIEM-HESO-2
@@ -301,6 +302,11 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
           <span><b>Đang bán</b><small>Tắt = ẩn khỏi quầy và App</small></span>
         </label>
         {sp && goc.is_active && !f.is_active && <div className="kho-nho kho-thieu">Lưu thì món ẩn khỏi quầy và App</div>}   {/* KHO-TOPPING-HIEN-1 A4: chỉ món ĐÃ LƯU đang bán */}
+        <label className="kho-cong-tac" id="kho-o-khong-vao-ct">   {/* CT-1b (P6 A): máy chủ tính giá thường cho món bật trong mọi đơn chương trình */}
+          <input type="checkbox" checked={f.khong_vao_ct} onChange={(e) => doi({ khong_vao_ct: e.target.checked })} />
+          <span><b>Không cho vào các chương trình khuyến mãi khác</b><small>Bật = món luôn tính giá thường trong mọi chương trình</small>
+            <small>Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường</small></span>   {/* MT2 — chủ quán duyệt 23.12 */}
+        </label>
       </div>
       <ThongTinKhach sp={sp} duocSua={duocSua} />
       <KhoiCongThuc f={f} doi={doi} chuQuan={chuQuan} nl={nl} dsMon={dl.san_pham} monDaXoa={dl.da_xoa} spId={sp?.id} banTheo={f.unit} chiTiet={chiTiet} taiNL={taiNL} />

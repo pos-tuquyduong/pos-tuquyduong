@@ -37,9 +37,13 @@ function giaGioVang(gia, muc) {
   return g != null && g > 0 && g < gia ? g : null;
 }
 
-/** SUA-TIEN-1 (gom 3 bản chép — KHOP-TIEN-1 P13): tiền MỘT dòng đơn đã lưu = giá một đơn vị sau Giờ vàng / hạng (không có → giá gốc) × số lượng.
- *  Giá một đơn vị là số nguyên (Q4 giảm hạng theo từng ly) nên tiền dòng = phần dòng đó trong tổng đơn. diemThat.js (điểm), tienDaTra.js (hoàn / đền) gọi. */
-const tienDong = (d) => Number(d.flash_unit_price || d.tier_unit_price || d.unit_price || 0) * Number(d.quantity);
+/** Giá MỘT đơn vị khách trả của một dòng đơn đã lưu: Giờ vàng → hạng (gồm đợt) → chương trình (CT-1b gia_ct, 0 = món miễn) → giá gốc.
+ *  MỘT biểu thức cho tiền đã trả, tiền hàng tính điểm, đền, hoàn (SUA-TIEN-1 gom 3 bản chép — KHOP-TIEN-1 P13; chat ghép CT-1b 25.12). Dòng thường
+ *  (gia_ct NULL) y như trước. Màn Lịch sử đơn (client Orders.jsx giaDaTra) chép cùng thứ tự — bài thu_CT1b L4b canh. */
+const giaDong = (d) => Number(d.flash_unit_price || d.tier_unit_price || (d.gia_ct ?? d.unit_price) || 0);
+/** Tiền MỘT dòng = giaDong × số lượng. Giá một đơn vị là số nguyên (Q4 giảm hạng theo từng ly) nên tiền dòng = phần dòng đó trong tổng đơn.
+ *  diemThat.js (điểm), tienDaTra.js (hoàn / đền) gọi. */
+const tienDong = (d) => giaDong(d) * Number(d.quantity);
 
 /**
  * GIAM-DOT-1 (chủ quán Q1) — dòng nào lấy Giờ vàng. dong[i] = { gia, tiLe (% hạng của khách, 0 = không hạng), dot ({ pt, cong_hang } | null),
@@ -55,4 +59,4 @@ function chonGioVang(dong) {
   return luot1.some((g) => g != null) ? xet(false) : luot1;
 }
 
-module.exports = { tienDong, tiLeHangMon, giaHangMon, giaCacHang, giaGioVang, chonGioVang };
+module.exports = { giaDong, tienDong, tiLeHangMon, giaHangMon, giaCacHang, giaGioVang, chonGioVang };

@@ -50,6 +50,7 @@ const BANG_AN_DANH = [
   { bang: 'pos_membership_purchases', sdt: ['customer_phone'] },
   { bang: 'pos_refund_requests', sdt: ['customer_phone'] },
   { bang: 'pos_orders', sdt: ['customer_phone', 'parent_phone'], ten: ['customer_name'] },
+  { bang: 'pos_don_ct', sdt: ['sdt'] },   // CT-1b: sổ lượt chương trình theo SĐT
   { bang: 'pos_damage_logs', sdt: ['customer_phone'], ten: ['customer_name'] },
   { bang: 'pos_registrations', sdt: ['phone', 'parent_phone'], ten: ['name'], xoa: ['notes', 'relationship', 'requested_product'] },
   { bang: 'pos_signup_codes', sdt: ['order_customer_phone', 'claimed_phone', 'diem_nhan_phone', 'nhap_phone'] },   // LAM-TRON-1b (S2): người nhập mã App
