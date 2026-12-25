@@ -16,6 +16,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DG, KH, CD, DL = 'server/chimai/duong.js', 'server/chimai/khoa.js', 'server/chimai/caiDat.js', 'server/chimai/duLieu.js'
 TI, NC, BK = 'server/chimai/tinh.js', 'server/nang_cap/110_chi_mai.js', 'server/routes/backup.js'
 PS, KT, LL = 'server/kho/phatSinh.js', 'server/kho/tinh.js', 'server/kho/lamLai.js'
+NK = 'server/utils/nhatKyCaiDat.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -57,6 +58,14 @@ DOT_BIEN = [
                              (DL, 'AND substr(p.duyet_luc, 1, 10) BETWEEN ? AND ?\n    GROUP BY 1, 2, 3, 4', 'AND substr(p.tao_luc, 1, 10) BETWEEN ? AND ?\n    GROUP BY 1, 2, 3, 4', 1)], r'✗ E7 '),
   ('VS-DO-PHA-BO-LA-BAN', [(DL, "WHEN p.su_co = ? AND ${lamLai.SQL_DO_PHA_BO} THEN 'hao_hut'", "WHEN p.su_co = ? AND 0 THEN 'hao_hut'", 1)], r'✗ E5 '),
   ('VS-CONG-THUC-CO', [(DL, 'for (const c of co.length ? co : [null])', 'for (const c of [null])', 1)], r'✗ E12 '),
+  # ── vòng sửa 1 (người soát): Nhật ký Cài đặt, không khôi phục, ví = Đối soát, tồn = nhận − tiêu hao ──
+  ('BV-BI-MAT', [(NK, "'khoa_sao_luu_pos', 'khoa_chi_mai', 'zalo_access_token'", "'khoa_sao_luu_pos', 'zalo_access_token'", 1)], r'✗ A6b '),
+  ('BV-NK-CHUP', [(CD, "man: 'Cài đặt riêng', chup: K.chup };", "man: 'Cài đặt riêng', chup: async () => ({}) };", 1)], r'✗ A6b '),
+  ('BV-KP-KHOA', [(BK, "  'pos_chimai_khoa', 'pos_chimai_nhat_ky'];   // DOC-BAO-CAO-1: file cũ", "  'pos_chimai_nhat_ky'];   // DOC-BAO-CAO-1: file cũ", 1)], r'✗ H2b '),
+  ('BV-KP-NHAT-KY', [(BK, "  'pos_chimai_khoa', 'pos_chimai_nhat_ky'];   // DOC-BAO-CAO-1: file cũ", "  'pos_chimai_khoa'];   // DOC-BAO-CAO-1: file cũ", 1)], r'✗ H2b '),
+  ('VS-VI-TIEU-HUY', [(DL, "WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ? GROUP BY 1, 2 HAVING n <> 0", "WHERE o.status <> 'pending' AND DATE(o.created_at) BETWEEN ? AND ? GROUP BY 1, 2 HAVING n <> 0", 1)], r'✗ E6b '),
+  ('VS-TH-SOT-PHA-CHE', [(DL, "d.loai IN ('ban', 'phat_sinh', 'xuat', 'kiem_ke')", "d.loai IN ('ban', 'phat_sinh', 'kiem_ke')", 1)], r'✗ E14 '),
+  ('VS-TH-PHIEU-HUY', [(DL, "WHERE ${DA_DUYET} AND p.loai IN ('PS', 'PX', 'KK')", "WHERE p.trang_thai <> 'cho_duyet' AND p.loai IN ('PS', 'PX', 'KK')", 1)], r'✗ (E14|E5) '),
 ]
 BAI = 'thu_DOCBAOCAO1.js'
 
