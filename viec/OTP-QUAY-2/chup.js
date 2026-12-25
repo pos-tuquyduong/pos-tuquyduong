@@ -90,7 +90,7 @@ async function main() {
       await o.fill(sdt);
       await pg.getByRole('button', { name: 'Cấp mã', exact: true }).click();
       await pg.waitForTimeout(900);
-      const form = o.locator('xpath=ancestor::form[1]');
+      const form = o.locator('xpath=ancestor::form[1]/..');   // cả ô: form nhập SĐT + phần mã / lời báo bên cạnh (MaAppSoMoi — không lồng form)
       await form.scrollIntoViewIfNeeded();
       return form;
     };
@@ -134,7 +134,8 @@ async function main() {
     await chup(pg, '2c_da_xin');
     await pg.close();
 
-    // (3) quản lý + số đã có tài khoản → ô PIN duyệt
+    // (3) quản lý + số đã có tài khoản → ô PIN duyệt (trần người cấp tạm nâng: Hùng cấp ở cả hai khổ — trần 1 dành cho ảnh "đủ trần")
+    await goi(tkChu, 'PUT', '/settings', { settings: { ma_quay_nguoi_ngay: '30' } });
     pg = await mo('ql_hung');
     await xinMa(pg, SO_CU);
     const hop = pg.getByRole('dialog');
@@ -153,6 +154,7 @@ async function main() {
       maRa === 1 && diPin.length === 0]);
     await chup(pg, '3b_quan_ly_co_ma');
     await pg.close();
+    await goi(tkChu, 'PUT', '/settings', { settings: { ma_quay_nguoi_ngay: '1' } });
 
     // (4) chủ quán Cài đặt › App khách hàng
     pg = await mo('chu');
