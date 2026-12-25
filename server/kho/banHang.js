@@ -61,7 +61,10 @@ function canCuaItems(items, { mon, bang, heSo = new Map() }) {
   // TOPPING-1: thân thô (phiên giữ hàng, tạo phiên) gửi topping LỒNG trong dòng món → mở thành dòng { topping, phần × số ly }; orderItems đã dẹt
   // (truKhoDon chỉ chép product_id / quantity) nên không đếm hai lần. Cùng topping ở nhiều ly cộng dồn ở `cong` bên dưới.
   // CO-LY-1: dòng món × hệ số cỡ của dòng (làm sẵn: phần lô × hệ số — chat duyệt 11.12); topping KHÔNG nhân (món topping không có dòng cỡ — coLy.ghiCoMon).
-  const det = (Array.isArray(items) ? items : []).flatMap((i) => [i, ...(Array.isArray(i?.topping) ? i.topping : [])
+  // COMBO-1a: dòng combo thô (thân phiên) → mỗi món đã chọn × số combo, kèm topping của nó; orderItems đã mở sẵn (không còn combo_id) nên không đếm hai lần.
+  const mo = (Array.isArray(items) ? items : []).flatMap((i) => (i?.combo_id != null && Array.isArray(i.chon)
+    ? i.chon.map((x) => ({ ...x, quantity: i.quantity })) : [i]));
+  const det = mo.flatMap((i) => [i, ...(Array.isArray(i?.topping) ? i.topping : [])
     .map((t) => ({ ...t, quantity: Number.isInteger(t?.so_phan) && t.so_phan > 0 ? t.so_phan * Number(i.quantity) : 0 }))]);
   for (const i of det) {
     const p = timMon(mon, i);
