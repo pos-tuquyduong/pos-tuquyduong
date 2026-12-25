@@ -7,6 +7,7 @@
  * Có thẻ voucher: giữ bố cục QUET-2, thêm hạng cạnh tên + cùng khối gợi ý / thông điệp (KhoiKem — một chỗ vẽ cho hai bố cục).
  */
 import { useState } from 'react';
+import { dinhDangSo } from '../../utils/hoaDon';   // LOI-NHO-1 C5: số điểm qua dinhDangSo (chat ghép SUA-TIEN-1, 25.12)
 import { chuCaiDau } from './chiaTrang';   // CÙNG chữ cái đầu của ô Thực đơn lúc rảnh (ô OMon của TrangRanh bị thu_MANKHACHMENU1 S2 khoá trên mã nguồn — chỉ dùng chung hàm chữ)
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
@@ -27,7 +28,7 @@ function DongMon({ cv }) {
   );
 }
 
-const DongDiem = ({ diem }) => (diem > 0 ? <div className="mk-diem">{`★ Đơn này bạn được ${diem} điểm`}</div> : null);
+const DongDiem = ({ diem }) => (diem > 0 ? <div className="mk-diem">{`★ Đơn này bạn được ${dinhDangSo(diem)} điểm`}</div> : null);
 
 /** Gợi ý ăn kèm (chỉ xem) + thông điệp — dùng chung hai bố cục. */
 function KhoiKem({ nd }) {
