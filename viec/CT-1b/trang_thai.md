@@ -1224,3 +1224,11 @@ BÀI HỌC:     KHOÁ 7 · NGUYÊN TẮC 15 · BỎ 10 — chi tiết ở ## Bà
   CẢNH BÁO A16: thu_CT1b gốc 110 ca ≠ head 132 (bài dừng sớm trên gốc main — bằng chứng đỏ ở bang_chung_do.txt).
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: 803f6d2e
+
+
+## Chat ghép main 032a62e17 + HEAD ĐÃ KIỂM: ae29bc850 (25.12.2026)
+Ghép main 032a62e17 (KHOA-KH-1 vừa gộp). Xung đột: dist (dựng lại) + hợp đồng `/api/kh`: KHOA-KH-1 đã lấy v68 → CT-1b đánh lại **v69** (PHIEN_BAN, khối máy đọc, dòng bảng
+`GET /chuong-trinh`, dòng `v69 (CT-1b)`, nhật ký); 6 bài khoá số phiên bản 68 → 69 (5 bài cũ + thu_CT1b J2) — chat CHẠY bản mới trên gốc main: đỏ đúng ca số phiên bản.
+Sau ghép: CT1b 132/0 · KHOAKH1 99/0 · HOPDONG_KH 225/0 · KHOPTIEN1 106/0 · KHOPTIEN2 109/0 · SUATIEN1 58/0 · DIEMHESO2 43 · DIEMHESO3 93 · GIOVANG1 67 · LOINHO1 46 · TANGTAY1 57.
+`npm test` trên ae29bc850: PASS 250 · FAIL 1 (thu_NDAPI1 — môi trường máy chat) · CẢNH BÁO 2.
+HEAD ĐÃ KIỂM: ae29bc850
