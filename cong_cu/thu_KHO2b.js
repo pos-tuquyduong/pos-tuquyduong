@@ -527,7 +527,8 @@ async function main() {
   const truocSL = await chup();
   // SUA-SL-1 (chat 05.11): HANG-1 chặn khôi phục trang "Hạng thành viên" — bỏ trang đó khỏi file trước khi khôi phục.
   // KENH-1a: bước 089 gieo 4 kênh → trang "Kênh bán" luôn có dòng, cũng bị chặn — bỏ cùng chỗ (cả hai trang kênh còn lại).
-  const TRANG_CHAN = ['Hạng thành viên', 'Kênh bán', 'Giá riêng theo kênh', 'Đơn sàn'];
+  // QUYEN-THEM-2 lượt 3: bài đặt PIN chủ quán (duyệt phiếu kho hỏi PIN) → trang "PIN chủ quán" có dòng, cũng bị chặn khôi phục (HANG-1) — bỏ cùng chỗ.
+  const TRANG_CHAN = ['Hạng thành viên', 'Kênh bán', 'Giá riêng theo kênh', 'Đơn sàn', 'PIN chủ quán'];
   k('H4a file sao lưu có trang "Kênh bán" (KENH-1a — trang bị chặn khôi phục, bỏ trước khi khôi phục như "Hạng thành viên")', wb.SheetNames.includes('Kênh bán'),
     wb.SheetNames.slice(-6).join(' | '));
   let tepKP = tep;
