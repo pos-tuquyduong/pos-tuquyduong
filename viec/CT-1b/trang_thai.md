@@ -1105,6 +1105,14 @@ Bài học thêm sau chat ghép main 196cf8a2f (25.12):
 29. NGUYÊN TẮC K8 — cổng A13 `--day-du` đo 1349 s / trần 1800 s (lần trước 970 s; máy chạy RIÊNG, không việc nặng song song lúc đo) — sát ngưỡng thì báo, không nới:
     ghi để chat theo dõi (bộ kiểm lớn dần sau mỗi lần ghép main).
 
+Bài học thêm sau vòng sửa soát phần chat ghép (25.12):
+30. KHOÁ — đã làm trong Phạm vi: L4b quét CẢ client/src (dòng đọc giá dòng đơn `flash … tier …` phải có gia_ct, ngoại lệ ghi tên file) + M5 Σ dòng
+    hoa_don[] App = TỔNG = tong cho đơn chương trình (đúng hai bài học soát đề xuất) — có ca đỏ trên gốc + 6 đột biến BẮT.
+31. NGUYÊN TẮC K4 — "một quy tắc một hàm" phải tính cả bản chép ở màn quầy (client không gọi được hàm máy chủ): gom hàm giá dòng ở máy chủ xong → grep client/src
+    cùng biểu thức. Đề xuất ngoài Phạm vi (`KHUON_LOI.md` K4): thêm câu này kèm ví dụ Orders.jsx giaDaTra (CT-1b, soát ghép 25.12).
+32. NGUYÊN TẮC K3 — dữ liệu bill có trường mới (`tien.giam_ct`) mà tờ in không vẽ: bài thử phải kiểm Σ dòng TỜ = TỔNG, không chỉ số trong dữ liệu (M4 kiểm giam/tong
+    nhưng không kiểm hoa_don). Đề xuất (`KHUON_LOI.md` K3): "khoản giảm mới → ca Σ dòng tờ in / hoa_don = tổng".
+
 ## Báo cáo 7 mục (tạm — CŨ, số trước vòng 4; bản đúng: "Báo cáo 7 mục (cuối)" ở cuối file — soát lần cuối lỗi 2)
 VIỆC:        CT-1b (phần CT-1b1: máy chủ + Cài đặt › Chương trình) — Đơn chương trình đặc biệt ở quầy
 ĐÃ SỬA:      server/utils/chuongTrinh.js (kiemDonCt, SQL_LUOT, sổ lượt) · server/utils/uuDai.js:151 tinhChuongTrinh · server/routes/orders.js (taoDonGoc gọi
@@ -1191,3 +1199,28 @@ Nghi ngờ: server/routes/hoaDon.js:167-172 tiền dòng bill dùng tier_unit_pr
 ca G9 đỏ trên gốc do bài sập (bằng chứng thật là đột biến BV-CT-GIA-DONG-BO-GIA-CT); BanHangMoi.jsx:583 thiếu gia_ct (vùng CT-1b2).
 Rất nhẹ: tienDaTra.js:17,145 giaDongDaTra xuất mà không ai dùng; gia_lap/bat_bien.js:191 chú thích trỏ giaDongDaTra; giaHang.js:41-42 chú thích chưa nói gia_ct.
 Bài học đề xuất: L4 quét cả client/src; ca Σ dòng hoa_don[] App = tong cho đơn chương trình.
+
+## Báo cáo 7 mục (vòng sửa sau soát phần chat ghép — 25.12)
+VIỆC:        CT-1b (phần CT-1b1) — Đơn chương trình đặc biệt ở quầy · vòng sửa 3 lỗi nhẹ soát phần chat ghép nêu (phiếu f9f7b088)
+ĐÃ SỬA:      client/src/utils/hoaDon.js dungHoaDon — dòng `ct_giam` "Chương trình <tên>" −giam_ct sau Giá gốc; chương trình tắt điểm → dòng `ct_khong_diem`
+             "ĐƠN CHƯƠNG TRÌNH — KHÔNG TÍCH ĐIỂM", bỏ khối điểm (hằng CHU_CT tạm, CT-1b2 đưa vào Cài đặt) · server/routes/hoaDon.js — chuong_trinh.tich_diem ·
+             client/src/pages/Orders.jsx giaDaTra có gia_ct · HOP_DONG_API_KH.md:34 v68 + nhật ký v68 hai dòng hoa_don[] · tienDaTra.js bỏ giaDongDaTra ·
+             giaHang.js / gia_lap/bat_bien.js chú thích · client/dist dựng lại · dot_bien.py +6.
+BÀI THỬ:     thu_CT1b gốc 128 · 4 · 132 (ĐỎ M5 M6 M6b L4b) → 132 · 0. Đột biến toàn bộ 117 · BẮT 117 (đối chứng 132 / 8 / 106 XANH). KHOPTIEN1 106 · 0 ·
+             KHOPTIEN2 109 · 0 · thu_HOPDONG_KH 225 · 0 · thu_gia_lap 210 · 0. Cổng (mốc 196cf8a2, --day-du 1376 s): ✓ CỔNG CHẠY ĐẠT.
+ĐÃ RÀ K4:    grep `flash_unit_price.*tier_unit_price` client/src → 2 chỗ: Orders.jsx (vá), BanHangMoi.jsx (CT-1b2 — Phát hiện, ngoại lệ ghi tên trong L4b);
+             grep giaDongDaTra server / client / cong_cu / dot_bien → chỉ định nghĩa + export (đã bỏ) + 1 chú thích (sửa). Tờ quầy (InvoicePreview HoaDonTo)
+             và App (dongHoaDon detTo) dùng CÙNG dungHoaDon → một chỗ vá. KHÔNG đổi: đơn thường (không khối chuong_trinh → không dòng ct_*, M6b), chương
+             trình bật điểm (khối điểm giữ, M6b), ô mã tiền thừa, tiền máy chủ.
+CHƯA KIỂM:   tờ in thật trên máy in / điện thoại (chỉ kiểm dòng dữ liệu tờ) · dòng món chương trình trên bill vẫn in giá gốc (Phát hiện, CT-1b2) · ô "ưu đãi
+             khách mới" của đơn chương trình vãng lai (Phát hiện) · soát độc lập / bảo mật không chạy lại cho vòng này (lỗi nhẹ, chat soát thay theo LUAT §6.5) ·
+             Turso / máy thật.
+GIT:         803f6d2e CT-1b: trang_thai + bang_chung_do — vong sua sau soat phan chat ghep (M5 M6 M6b L4b, 6 dot bien, Phat hien CT-1b2)
+             3bc55361 CT-1b: bill / hoa_don App dong 'Chuong trinh <ten>' + 'KHONG TICH DIEM'; Orders.jsx gia da tra co gia_ct; … (+ commit ghi báo cáo này)
+BÀI HỌC:     KHOÁ 7 · NGUYÊN TẮC 15 · BỎ 10 — chi tiết ở ## Bài học (bài 1–32).
+
+## Cổng chạy (vòng sửa sau soát ghép — LUAT §6.3, HEAD 803f6d2e, cây sạch)
+- `node tu_chay/cong.js chay . 196cf8a2 HEAD viec/CT-1b`: **✓ CỔNG CHẠY ĐẠT** · A13 `--day-du` 1376 s / trần 1800 s (lần trước 1349 s — sát dần, báo chat) ·
+  CẢNH BÁO A16: thu_CT1b gốc 110 ca ≠ head 132 (bài dừng sớm trên gốc main — bằng chứng đỏ ở bang_chung_do.txt).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 803f6d2e
