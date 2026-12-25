@@ -93,8 +93,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   (khác `hoan_ngoai[]`: danh sách đó chỉ có tiền mặt / chuyển khoản; phần hoàn vào tài khoản nằm trong `hoan_vao_tai_khoan`), tính bằng CÙNG hàm trần hoàn
   của quầy; không âm. Đơn chưa có khoản hoàn nào → bằng `da_tra`. Đơn App chưa có đơn thật → `0`. Đơn ĐÃ HUỶ: số này không trừ tiền
   hoàn lúc huỷ — App đọc `hoan_vao_tai_khoan` + `hoan_ngoai[]` như cũ. Chỉ để hiển thị.
-- **`hoa_don[]` dòng `diem_thu_hoi`:** `{ loai: "diem_thu_hoi", trai: "Điểm quán thu lại", phai: "-N", dam: false, gach: "", ghi_chu: "Đã trừ trong điểm của
-  đơn này" }` — N = điểm quán đã thu lại của ĐÚNG đơn này (huỷ, hoàn có duyệt, đền bù, kết thúc gói…), đọc từ sổ điểm, viết như số điểm của bill (dấu chấm
+- **`hoa_don[]` dòng `diem_thu_hoi`:** `{ loai: "diem_thu_hoi", trai: "Điểm quán thu lại", phai: "-N", dam: false, gach: "",
+  ghi_chu: "Đã trừ sẵn trong số Cộng đơn này" }` (chữ chủ quán chốt 25.12 — App hiện nguyên) — N = điểm quán đã thu lại của ĐÚNG đơn này (huỷ, hoàn có duyệt, đền bù, kết thúc gói…), đọc từ sổ điểm, viết như số điểm của bill (dấu chấm
   hàng nghìn); đứng ngay trước dòng `diem_co`. Chỉ để GIẢI THÍCH: số "Cộng đơn này" (`diem_cong`) đã là số sau khi trừ — App KHÔNG trừ thêm. Không thu lại
   điểm, hoặc quán ẩn mục ĐIỂM THƯỞNG trên bill → không có dòng. App cũ vẽ như một dòng chữ thường (bỏ qua `loai` lạ).
 - **`hoa_don[]` dòng `mon` → `nhan_uu_dai`** (CHỈ có khi dòng có giảm — App kiểm khoá có mặt): chữ nhãn tính từ giá lưu trong đơn lúc bán, không theo giá /
