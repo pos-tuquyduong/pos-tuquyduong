@@ -270,6 +270,7 @@ async function main() {
     id.o5 = await don(`${N1}T14:00:00`, 1, 'completed', [[id.SAN, null, 1, 25000]], { san: 25000 });
     id.o6 = await don(`${N1}T15:00:00`, 1, 'refunded', [[id.PHA, 'thuong', 1, 30000]], { tm: 30000 });
     id.o7 = await don(`${N2}T09:00:00`, 2, 'completed', [[id.PHA, 'thuong', 3, 30000]], { ck: 90000 });
+    id.o8 = await don(`${N2}T16:00:00`, 1, 'cancelled', [[id.PHA, 'thuong', 1, 30000]], { vi: 30000 });   // E6b: đơn huỷ trả bằng ví — không là "tiêu ví" (Đối soát)
     await q("INSERT INTO pos_balance_transactions (customer_phone, customer_name, type, amount, order_id, created_at) VALUES (?, ?, 'topup', 100000, ?, ?)", [SDT, TEN_KHACH, id.o4, `${N1}T13:00:00`]);
     await q(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, ngay_ban, khach_sdt, so_tien, cach, nguoi, luc) VALUES (?, 1, 'DBC-6', ?, ?, 30000, 'tien_mat', 'admin', ?)`,
       [id.o6, N1, SDT, `${N2}T10:00:00`]);
