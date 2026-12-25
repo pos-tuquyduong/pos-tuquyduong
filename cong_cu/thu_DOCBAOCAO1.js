@@ -43,7 +43,7 @@ const TRUONG = {
 const CUA_NGAY = ['/tieu-hao', '/ban', '/doanh-thu', '/phieu-nhap', '/vi'];
 const LOAI_TH = ['ban', 'hao_hut', 'kiem_ke', 'pha_che', 'xuat_chi_mai'];
 const NGOAI = ['con_nua', 'data', 'success', 'trang'];
-const N1 = '2026-12-01', N2 = '2026-12-02';
+const N1 = '2026-12-01', N2 = '2026-12-02', N3 = '2026-12-03';   // N3: dữ liệu cũ (đơn chưa có hộ), ngày chỉ có hoàn — vòng sửa 4
 const SDT = '0912345678', TEN_KHACH = 'Khách Bí Mật Thử';
 const PIN = '4821';
 
@@ -281,6 +281,14 @@ async function main() {
     const phienApp = await ghi(`INSERT INTO pos_phien_thanh_toan (than, tong, con_lai, cach, trang_thai, het_han, order_id, nguon, nguoi_tao, tao_luc)
       VALUES ('{}', 30000, 0, 'chuyen_khoan', 'da_thu', ?, ?, 'app', 'app', ?)`, [`${N2}T14:15:00`, id.o11, `${N2}T14:00:00`]);
     await q("INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, phien_id, xong, tao_luc) VALUES ('DBC-APP-1', ?, 'k_dbc', 'b_dbc', '{}', ?, 1, ?)", [SDT, phienApp, `${N2}T14:00:00`]);
+    // vòng sửa 4 (soát vòng 3): N3 — đơn CŨ chưa có hộ (ho_id NULL) có món + tiền hoàn → hộ 1; hộ 2 ngày N3 không đơn nào, chỉ có tiền hoàn (của đơn N2);
+    // N2 — nạp tay của hộ 2 không gắn đơn (t.ho_id = 2)
+    id.o12 = await don(`${N3}T10:00:00`, null, 'refunded', [[id.PHA, 'thuong', 1, 30000]], { tm: 30000 });
+    await q(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, ngay_ban, khach_sdt, so_tien, cach, nguoi, luc) VALUES (?, 2, 'DBC-12', ?, ?, 30000, 'tien_mat', 'admin', ?)`,
+      [id.o12, N3, SDT, `${N3}T15:00:00`]);
+    await q(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, ngay_ban, khach_sdt, so_tien, cach, nguoi, luc) VALUES (?, 3, 'DBC-7', ?, ?, 20000, 'tien_mat', 'admin', ?)`,
+      [id.o7, N2, SDT, `${N3}T16:00:00`]);
+    await q("INSERT INTO pos_balance_transactions (customer_phone, customer_name, type, amount, order_id, ho_id, created_at) VALUES (?, ?, 'topup', 20000, NULL, 2, ?)", [SDT, TEN_KHACH, `${N2}T15:00:00`]);
     await q("INSERT INTO pos_balance_transactions (customer_phone, customer_name, type, amount, order_id, created_at) VALUES (?, ?, 'topup', 100000, ?, ?)", [SDT, TEN_KHACH, id.o4, `${N1}T13:00:00`]);
     await q(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, ngay_ban, khach_sdt, so_tien, cach, nguoi, luc) VALUES (?, 1, 'DBC-6', ?, ?, 30000, 'tien_mat', 'admin', ?)`,
       [id.o6, N1, SDT, `${N2}T10:00:00`]);
@@ -310,6 +318,10 @@ async function main() {
     await dong(pLl, 'nguyen_lieu_id', id.B, -20, 'phat_sinh');
     await q("INSERT INTO kho_lam_lai (don_hang_id, ma_don, trang_thai, phieu_id, nguoi, luc, nguoi_duyet, duyet_luc) VALUES (?, 'DBC-7', 'da_lam', ?, 'nv_dbc', ?, 'admin', ?)",
       [id.o7, pLl, `${N1}T23:50:00`, `${N2}T00:10:00`]);
+    const pBan3 = await phieu('PS', 'da_duyet', `${N3}T10:00:00`, `${N3}T10:00:00`, { suCo: 'ban_hang', don: id.o12, ghiChu: `Đơn #${id.o12}` });   // phiếu bán của đơn chưa có hộ
+    await dong(pBan3, 'nguyen_lieu_id', id.C, -15, 'ban');
+    const pTp = await phieu('PS', 'da_duyet', `${N3}T11:00:00`, `${N3}T11:00:00`, { suCo: 'hong' });   // hỏng thành phẩm: dòng KHÔNG nguyên liệu
+    await dong(pTp, 'san_pham_id', id.SAN, -1, 'phat_sinh');
     // nhận hàng N1: lô Cam — quá hạn (hôm qua), hạn gần (+5), hạn xa (+30), không hạn; lô Trà / Đường không hạn
     const pPnCu = await phieu('PN', 'huy', `${N1}T06:00:00`, `${N1}T06:00:00`);   // soát vòng 2: phiếu nhận đã SỬA — bản cũ huỷ, không vào nhận lẫn tồn (E11, E14)
     await dong(pPnCu, 'nguyen_lieu_id', id.A, 77, 'nhap', null, 10);
@@ -438,13 +450,13 @@ async function main() {
     k("E1c kênh N2 hộ 2 Trà pha cỡ thường: đơn App (phiên đã thu + đơn App) → dòng kenh 'APP' 1 ly; đơn quầy → dòng 'QUAY' 4 ly (3 + 1, đơn nạp không vào)",
       gan(dong2('APP')?.so_ly, 1) && gan(dong2('QUAY')?.so_ly, 4), JSON.stringify(ban2));
     k('E2 đơn huỷ (5 ly) và đơn nạp không vào /ban', !ban.some((d) => d.so_ly === 5 || d.mon_id < 0), JSON.stringify(ban));
-    const dt = (await keo(K, '/doanh-thu', `?tu=${N1}&den=${N2}`)).j.data || [];
+    const dt = (await keo(K, '/doanh-thu', `?tu=${N1}&den=${N3}`)).j.data || [];
     const MAP = { so_don: (r) => r.order_stats.total_orders, don_huy: (r) => r.order_stats.cancelled_orders, doanh_thu: (r) => r.order_stats.total_revenue,
       giam: (r) => r.order_stats.total_discount, phi_ship: (r) => r.order_stats.total_shipping, hoan: (r) => r.hoan_tra.tong, tien_mat: (r) => r.order_stats.cash_revenue,
       chuyen_khoan: (r) => r.order_stats.transfer_revenue, tru_tai_khoan: (r) => r.order_stats.balance_revenue, san: (r) => r.order_stats.san_revenue,
       con_no: (r) => r.order_stats.debt_revenue, lam_tron: (r) => r.order_stats.lam_tron_revenue };
     const lech = [];
-    for (const ngay of [N1, N2]) {
+    for (const ngay of [N1, N2, N3]) {
       const rp = (await goi('GET', `/api/pos/reports/daily?date=${ngay}`, { ve: vePos })).j;
       for (const [truong, lay] of Object.entries(MAP)) {
         const tong = dt.filter((d) => d.ngay === ngay).reduce((s, d) => s + Number(d[truong]), 0);
@@ -457,6 +469,13 @@ async function main() {
       gan(r1?.doanh_thu, 110000) && gan(r1?.so_don, 4) && gan(r1?.giam, 5000) && gan(r1?.san, 25000) && gan(r2?.doanh_thu, 40000) && gan(r2?.tru_tai_khoan, 40000)
       && r1?.ma === `dt:${N1}:1`, JSON.stringify(dt));
     k('E10 đơn hoàn ở NGÀY KHÁC ngày bán: hoàn 30.000 nằm ở N2 hộ 1 (doanh thu 0), N1 không trừ', gan(h2?.hoan, 30000) && gan(h2?.doanh_thu, 0) && gan(r1?.hoan, 0), JSON.stringify(h2));
+    const ban3 = (await keo(K, '/ban', `?tu=${N3}&den=${N3}`)).j.data || [], th3 = (await keo(K, '/tieu-hao', `?tu=${N3}&den=${N3}`)).j.data || [];
+    const d31 = dt.find((d) => d.ngay === N3 && d.ho === 1), d32 = dt.find((d) => d.ngay === N3 && d.ho === 2);
+    k('E15 dữ liệu cũ (hợp đồng): đơn chưa có hộ (ho_id NULL) → hộ 1 ở /ban (1 ly 30.000), /doanh-thu (doanh thu 30.000, hoàn 30.000), /tieu-hao (Đường bán 15 g); '
+      + 'hộ 2 ngày N3 không đơn nào vẫn có dòng dt chỉ có hoàn 20.000; phiếu hỏng thành phẩm không ra dòng tiêu hao nguyên liệu trống',
+      ban3.length === 1 && ban3[0].ho === 1 && gan(ban3[0].so_ly, 1) && gan(ban3[0].doanh_thu, 30000) && gan(d31?.doanh_thu, 30000) && gan(d31?.hoan, 30000)
+      && gan(d32?.hoan, 20000) && gan(d32?.so_don, 0) && gan(d32?.doanh_thu, 0) && d32?.ma === `dt:${N3}:2`
+      && th3.length === 1 && th3[0].ho === 1 && th3[0].ma_nl === id.C && th3[0].loai === 'ban' && gan(th3[0].luong, 15), JSON.stringify([ban3, d31, d32, th3]));
     const th = (await keo(K, '/tieu-hao', `?tu=${N1}&den=${N2}`)).j.data || [];
     const t = (ngay, ho, nl, loai) => th.filter((d) => d.ngay === ngay && d.ho === ho && d.ma_nl === nl && d.loai === loai);
     k('E4 tiêu hao bán: N1 hộ 2 Trà ban 28 g (phiếu bán của đơn hộ 2), một dòng, mã th:<ngày>:<hộ>:<nl>:ban', t(N1, 2, id.B, 'ban').length === 1 && gan(t(N1, 2, id.B, 'ban')[0].luong, 28)
@@ -480,12 +499,12 @@ async function main() {
     }
     k('E6b /vi: từng ngày Σ nạp · Σ tiêu mọi hộ BẰNG Đối soát (tiền › ví: nạp · chi) cùng ngày', vi.length > 0 && !lechVi.length, lechVi.join(' | ') || JSON.stringify(vi));
     const v2 = (ho) => vi.find((d) => d.ngay === N2 && d.ho === ho);
-    k('E6c số tay N2: hộ 2 nạp 50.000 (lần nạp gắn đơn nạp của hộ 2) · tiêu 30.000 (10.000 ví + 20.000 ví người thân); hoàn ví 15.000 không là nạp; hộ 1 không nạp (đơn huỷ trả ví không tính)',
-      gan(v2(2)?.nap, 50000) && gan(v2(2)?.tieu, 30000) && !v2(1)?.nap && !v2(1)?.tieu, JSON.stringify(vi));
+    k('E6c số tay N2: hộ 2 nạp 70.000 (50.000 gắn đơn nạp của hộ 2 + 20.000 nạp tay ghi hộ 2) · tiêu 30.000 (10.000 ví + 20.000 ví người thân); hoàn ví 15.000 không là nạp; hộ 1 không nạp (đơn huỷ trả ví không tính)',
+      gan(v2(2)?.nap, 70000) && gan(v2(2)?.tieu, 30000) && !v2(1)?.nap && !v2(1)?.tieu, JSON.stringify(vi));
     // E14: tồn kho POS (GET /kho/ton) = Σ nhận (/phieu-nhap) − Σ tiêu hao (/tieu-hao) — cùng tập phiếu đã duyệt; phiếu chờ duyệt / huỷ không ở bên nào
     const keoHet = async (cua) => {
       const ra = [];
-      for (const [tu, den] of [[N1, N2], [HOM, HOM]]) {
+      for (const [tu, den] of [[N1, N3], [HOM, HOM]]) {
         for (let trang = 1; trang < 50; trang++) {
           const r = (await keo(K, cua, `?tu=${tu}&den=${den}&trang=${trang}`)).j;
           ra.push(...(r.data || []));
