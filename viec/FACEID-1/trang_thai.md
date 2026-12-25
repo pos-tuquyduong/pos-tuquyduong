@@ -74,3 +74,24 @@ SOÁT BẢO MẬT: ĐẠT
 - Nhân viên có quyền xem khách thì xem được danh sách máy (loại máy + ngày); chỉ Gỡ mới cần quyền `xoa_pin_khach` + PIN chủ quán.
 - Chính sách riêng tư chưa nói POS lưu khoá công khai + loại máy + ngày bật / dùng — chờ chủ quán quyết.
 - Khoá đồng bộ iCloud / Google: POS thấy là một máy; tắt là tắt ở mọi máy dùng khoá đó (đã ghi trong hợp đồng).
+
+## Kiểm cuối (HEAD 56becc4f)
+- `npm test -- --day-du`: PASS 257 · FAIL 2 · cảnh báo 3. FAIL: thu_NDAPI1 (8 ca đỏ sẵn trong máy cát, giống hệt main 446a6a5c) và thu_VOUCHER2 A4 (ca bấm trình duyệt, đỏ lúc máy chạy ba việc nặng cùng lúc; chạy riêng 3/3 lần xanh). Lượt trước trên 4b3fe376: 258 · 1 (chỉ NDAPI1).
+- Cảnh báo "thu_gia_lap gần hạn 119/120 giây" cũng do máy cát bận — không nới hạn.
+- Soát độc lập vòng 3 (56becc4f): ĐẠT, 7/7 nghiệm thu.
+
+## Bài học
+- KHOÁ: khôi phục thay danh sách khách phải thử cả hai chiều "bỏ khoá đổi chủ" và "giữ khoá đúng chủ" (F8). Điều kiện miễn hai vế có ca riêng từng vế (A21b, A21c).
+- NGUYÊN TẮC (đề xuất KHUON_LOI K4): cửa mới tạo một cách đăng nhập → (1) câu GHI tự mang điều kiện tài khoản còn sống + đúng phiên; (2) đòi xác thực lại như đổi mật khẩu; (3) bảng trỏ theo mã khách phải xét lúc danh sách khách bị thay.
+- BỎ: 0.
+
+## Báo cáo 7 mục
+VIỆC:        FACEID-1 — đăng nhập App bằng Face ID / vân tay (phần POS)
+ĐÃ SỬA:      server/routes/kh/passkey.js, server/passkey/*, bước 110, khối quầy FaceIdKhach.jsx, xoaTaiKhoan.js, backup.js, hợp đồng v71
+BÀI THỬ:     thu_FACEID1 trên gốc 1 đạt · 67 hỏng → sau vá 75 · 0; thu_KHOIPHUC1 61 · 1 → 62 · 0; 40/40 đột biến BẮT; đầu-cuối 40/40
+ĐÃ RÀ K4:    mọi cửa cấp token, xoá / khoá tài khoản, sao lưu – khôi phục (hai chế độ). KHÔNG đổi: đăng nhập mật khẩu / mã, tiền, điểm, ví, màn Bán hàng
+CHƯA KIỂM:   iPhone / Android thật; phiên bản Node trên Render (thư viện cần ≥ 20 — thấp hơn thì chỉ Face ID không chạy, quầy không ảnh hưởng); bước 110 trên Turso thật
+GIT:         nhánh viec/FACEID-1
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 1 · BỎ 0
+
+HEAD ĐÃ KIỂM: 56becc4f
