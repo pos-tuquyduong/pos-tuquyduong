@@ -314,7 +314,7 @@ async function main() {
   muc('[UI] màn: HoiPinDuyet (hộp PIN dùng chung) · Việc › Cần duyệt (nút Duyệt phiếu mở hộp PIN, dòng "… nhờ … duyệt") · Kho › Xem phiếu (nút Duyệt mở hộp PIN)');
   await chay('UI', async () => {
     const post = [];
-    MAN.post = async (duong, than) => { post.push([duong, than]); return { phieu: { id: 7, trang_thai: 'da_duyet' } }; };
+    MAN.post = async (duong, than) => { post.push([duong, than]); return { phieu: { id: 7, trang_thai: 'da_duyet' }, tong: [], theo_mon: [], dong: [] }; };   // đủ dạng phiếu máy chủ trả
     MAN.bao = [];
     const VO = {
       'utils/api': `module.exports = { api: { post: (...a) => globalThis.__QT2P.post(...a), get: async () => ({ data: {} }) },
