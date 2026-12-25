@@ -95,6 +95,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - Thử thách sống 5 phút, dùng MỘT lần, không dùng lẫn giữa bật và đăng nhập, giữa hai khách → `PASSKEY_HET_HAN` (App xin lại `bat-dau`).
 - Chỉ nhận từ `https://tuquyduong.com` (web, App Android; App iPhone gọi hộp của Apple cũng ra địa chỉ này). Máy phải tự xác nhận khuôn mặt / vân tay / mã máy.
 - `PASSKEY_KHONG_CON` (đăng nhập): khoá này đã tắt / quán đã gỡ / tài khoản đã xoá → App quên dấu "máy này đang bật", mời dùng mật khẩu.
+- Quán gỡ máy ở quầy → MỌI token cũ của khách 401 `KH_TOKEN_SAI` (đăng nhập lại bằng mật khẩu / mã). Khách tự tắt trong App thì giữ phiên.
 - Tối đa 10 máy / khách → `PASSKEY_QUA_SO`. Trần: xin bật ≤ 20 lần / khách / 15 phút; gửi kết quả đăng nhập ≤ 300 lần / IP / 15 phút → `QUA_NHIEU_LAN`.
 - Đổi / quên / quán xoá mật khẩu → Face ID GIỮ nguyên. Tài khoản bị khoá → `TK_BI_KHOA` như mọi cửa đăng nhập; mở khoá thì dùng lại. Xoá tài khoản → xoá hết.
 - Một khoá có thể đồng bộ sang máy khác cùng tài khoản Apple / Google: POS thấy là một máy; tắt là tắt ở mọi máy dùng khoá đó.

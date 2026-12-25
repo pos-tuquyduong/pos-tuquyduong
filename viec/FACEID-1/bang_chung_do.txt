@@ -1,6 +1,6 @@
 FACEID-1 — bằng chứng ĐỎ trên code gốc (main 446a6a5c, bản sao + bài thử của nhánh), XANH trên code đã vá
 
-== cong_cu/thu_FACEID1.js — gốc: FACEID-1: 1 đạt · 68 hỏng
+== cong_cu/thu_FACEID1.js — gốc: FACEID-1: 1 đạt · 71 hỏng
   ✗ A1 xin bật: đúng tên miền, bắt xác nhận người dùng, khoá trong máy này, KHÔNG lộ mã khách ở mã người dùng  — {}
   ✗ A2 bật xong → passkey { id, ten_may iPhone, bat_luc giờ VN, dung_luc null }  — {"error":"Không có chức năng này","code":"KHONG_TIM_THAY"}
   ✗ A3 ghi MỘT dòng sổ passkey_bat, người app_kh
@@ -15,7 +15,7 @@ FACEID-1 — bằng chứng ĐỎ trên code gốc (main 446a6a5c, bản sao + b
   ✗ A13 khoá đã thuộc khách A không gắn sang khách B  — HTTP 404 KHONG_TIM_THAY
   ✗ A14 các lần bị từ chối không ghi sổ
   ✗ A15 9 máy + hai lượt cùng lúc → đúng 10 máy, lượt thừa PASSKEY_QUA_SO  — 0 · 404,404
-SỐ CA cong_cu/thu_FACEID1.js: 81
+SỐ CA cong_cu/thu_FACEID1.js: 86
 
 == cong_cu/thu_MATKHAU1.js — gốc: 94 đạt · 2 hỏng
   ✗ Q1h FACEID-1: xoá mật khẩu KÈM gỡ máy Face ID mà không có PIN chủ quán → từ chối, mật khẩu còn nguyên  — HTTP 200
@@ -23,7 +23,7 @@ SỐ CA cong_cu/thu_FACEID1.js: 81
 SỐ CA cong_cu/thu_MATKHAU1.js: 96
 
 == cong_cu/thu_HOPDONG_KH.js — gốc: 226 đạt · 1 hỏng
-  ✗ v71: 6 cửa Face ID / vân tay đúng token, 7 mã PASSKEY_*, "Ghi chú v71" đủ ý, nhật ký FACEID-1  — POST /dang-nhap/passkey/bat-dau, POST /dang-nhap/passkey/xong, POST /
+  ✗ v71: 6 cửa Face ID / vân tay đúng token, 5 mã PASSKEY_*, "Ghi chú v71" đủ ý, nhật ký FACEID-1  — POST /dang-nhap/passkey/bat-dau, POST /dang-nhap/passkey/xong, POST /
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 245
 
 == cong_cu/thu_CT1b.js — gốc: TỔNG: 131 đạt · 1 hỏng · 132 ca

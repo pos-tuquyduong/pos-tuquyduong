@@ -47,11 +47,15 @@ const themMay = (khachId, { pv, maKhoa, khoaCongKhai, dem, truyen, tenMay }) => 
 const ghiDung = (id, { dem, thachLuc }) => trongGd(async (tx) => (await tx.run(
   'UPDATE pos_kh_passkey SET dem = ?, thach_luc = ?, dung_luc = ? WHERE id = ? AND thach_luc < ?', [dem, thachLuc, getNow(), id, thachLuc])).changes === 1);
 
-/** Xoá một máy của ĐÚNG khách → { ma_khoa } | null (không có / của khách khác). viec: passkey_tat (khách) | passkey_go (quán). */
+/** Quán gỡ máy → đăng xuất App ở mọi máy: máy bị mất đang mở sẵn App thì gạt bật lại được ngay (bật không hỏi mật khẩu — chủ quán 25.12 21:18). */
+const dangXuatHet = (tx, khachId) => tx.run('UPDATE pos_customers SET phien_so = COALESCE(phien_so, 0) + 1 WHERE id = ?', [khachId]);
+
+/** Xoá một máy của ĐÚNG khách → { ma_khoa } | null (không có / của khách khác). viec: passkey_tat (khách, giữ phiên) | passkey_go (quán, đăng xuất hết). */
 const xoaMay = (khachId, id, { viec, nguoi }) => trongGd(async (tx) => {
   const m = await tx.queryOne('SELECT ma_khoa, ten_may FROM pos_kh_passkey WHERE id = ? AND khach_id = ?', [id, khachId]);
   if (!m || (await tx.run('DELETE FROM pos_kh_passkey WHERE id = ? AND khach_id = ?', [id, khachId])).changes !== 1) return null;
   await ghiSo(tx, khachId, viec, m.ten_may, nguoi, getNow());
+  if (viec === 'passkey_go') await dangXuatHet(tx, khachId);
   return { ma_khoa: m.ma_khoa };
 });
 
@@ -62,6 +66,7 @@ const goHetMay = async (tx, khachId, nguoi) => {
     await tx.run('DELETE FROM pos_kh_passkey WHERE id = ? AND khach_id = ?', [m.id, khachId]);
     await ghiSo(tx, khachId, 'passkey_go', m.ten_may, nguoi, getNow());
   }
+  if (ds.length) await dangXuatHet(tx, khachId);   // cả khi khách không còn mật khẩu (câu xoá mật khẩu không tăng phiên)
   return ds.length;
 };
 

@@ -231,7 +231,9 @@ async function main() {
     const d = await db.queryOne("SELECT * FROM pos_nhat_ky_pin WHERE viec = 'passkey_go'").catch(() => null);
     k('E7 sổ ghi ai gỡ, máy nào, lúc nào', d?.nguoi === 'chu' && d?.ly_do === 'iPhone' && d?.phone === A.sdt && d?.luc?.length === 19, JSON.stringify(d));
     k('E8 gỡ lần hai → 404, không tốn lượt PIN', la(await go('9999'), 404, 'PASSKEY_KHONG_CO') && await so('SELECT sai AS n FROM pos_pin_chu_quan WHERE id = 1') === 0);
-    k('E9 khách vẫn đăng nhập bằng mật khẩu và bật lại được (K5)', (await goi('POST', '/kh/dang-nhap/mat-khau', { sdt: A.sdt, mat_khau: MK })).s === 200 && (await bat(A)).r.s === 200);
+    k('E8b quán gỡ → App của khách đăng xuất (máy mất đang mở sẵn App không tự bật lại được); khách khác không sao', la(await goi('GET', '/kh/toi', undefined, { tk: A.tk }), 401, 'KH_TOKEN_SAI') && (await goi('GET', '/kh/toi', undefined, { tk: B.tk })).s === 200);
+    const lai = await goi('POST', '/kh/dang-nhap/mat-khau', { sdt: A.sdt, mat_khau: MK }); A.tk = lai.j.token;
+    k('E9 khách vẫn đăng nhập bằng mật khẩu và bật lại được (K5)', lai.s === 200 && (await bat(A)).r.s === 200);
   });
 
   await chay('[E2] quầy xoá mật khẩu + gỡ máy (chủ quán 25.12 21:20)', async () => {
@@ -245,10 +247,16 @@ async function main() {
     k('E12 đúng PIN → xoá mật khẩu + gỡ cả 2 máy, mỗi máy một dòng sổ, máy cũ hết vào được', r.s === 200 && r.j.da_xoa === true && r.j.so_may_go === 2 && !(await coMk(Y)) && await soDong(Y) === 0 && await soNk(Y, 'passkey_go') === 2
       && la(await vao(m1.may), 400, 'PASSKEY_KHONG_CON') && la(await vao(m2.may), 400, 'PASSKEY_KHONG_CON'), mt(r));
     k('E13 máy của khách khác không bị gỡ', await soDong(A) === truocA && truocA > 0);
-    const Z = await khach(); await bat(Z); const rz = await xoa({}, chu, Z);
+    const Z = await khach(), mz = (await bat(Z)).may; const rz = await xoa({}, chu, Z);
     k('E14 chỉ xoá mật khẩu (không go_may) → như cũ: không hỏi PIN, máy giữ, câu trả lời không thêm trường', rz.s === 200 && JSON.stringify(rz.j) === '{"success":true,"da_xoa":true}' && await soDong(Z) === 1);
+    Z.tk = (await vao(mz)).j.token; const dangDo = mayGia().tao(await xinBat(Z));   // máy bị mất: đang mở sẵn App, còn thử thách bật xin từ trước
     const rz2 = await xoa({ go_may: true, pin: PIN }, chu, Z);
     k('E15 khách không còn mật khẩu mà còn máy → vẫn gỡ được', rz2.j.da_xoa === false && rz2.j.so_may_go === 1 && await soDong(Z) === 0);
+    k('E16 ... và App đăng xuất: máy bị mất không tự bật lại được', la(await goi('GET', '/kh/toi', undefined, { tk: Z.tk }), 401, 'KH_TOKEN_SAI') && (await xongBat(Z, dangDo)).s === 401 && await soDong(Z) === 0);
+    const L = await khach(); await bat(L); await db.run("CREATE TRIGGER fd_chan BEFORE DELETE ON pos_kh_passkey BEGIN SELECT RAISE(ABORT, 'thử'); END");
+    const hong1 = await xoa({ go_may: true, pin: PIN }, chu, L); await db.run('DROP TRIGGER fd_chan');
+    k('E17 gỡ máy hỏng giữa chừng → mật khẩu cũng còn nguyên (một giao dịch)', hong1.s >= 500 && await coMk(L) && await soDong(L) === 1, mt(hong1));
+    k('E18 SĐT không là khách → 404, không đụng máy ai', (await xoa({ go_may: true, pin: PIN }, chu, { sdt: '0999999990' })).s === 404 && await soDong(L) === 1);
   });
 
   await chay('[H] nút "Xoá mật khẩu App" hỏi gỡ máy', async () => {
@@ -263,7 +271,8 @@ async function main() {
     k('H4 "Chỉ xoá mật khẩu" → một POST thân rỗng, đóng ô hỏi', J(S.post) === J([['/customers/phone/0912345678/xoa-mat-khau', {}]]) && !n.co('vẫn vào được App') && S.go === 0);
     n = moi(HAI); await n.bam('Xoá mật khẩu App'); await n.bam('Huỷ'); k('H5 Huỷ → không gửi gì, đóng', !S.post.length && !n.co('vẫn vào được App'));
     n = moi([]); await n.bam('Xoá mật khẩu App'); k('H6 không máy nào → hỏi xác nhận như cũ rồi POST thân rỗng', S.hoi === 1 && S.post.length === 1 && J(S.post[0][1]) === '{}');
-    n = moi(null); await n.bam('Xoá mật khẩu App'); k('H7 không đọc được danh sách máy → vẫn xoá được mật khẩu như cũ', S.hoi === 1 && S.post.length === 1);
+    k('H6b không máy nào → câu hỏi không nhắc Face ID', !/Face ID/.test(S.cau));
+    n = moi(null); await n.bam('Xoá mật khẩu App'); k('H7 không đọc được danh sách máy → vẫn xoá được mật khẩu, câu hỏi báo rõ chưa kiểm được máy', S.hoi === 1 && S.post.length === 1 && /Chưa kiểm được máy đang bật Face ID/.test(S.cau));
   });
 
   await chay('[F] sao lưu, gắn dây, màn quầy', async () => {
@@ -329,7 +338,7 @@ async function dungNutXoa() {
   const moi = (ds) => {
     const o = []; let i = 0;
     Object.assign(S, { ds, post: [], bao: [], go: 0, hoi: 0, st: (d) => { const j = i++; if (!(j in o)) o[j] = d; return [o[j], (v) => { o[j] = v; }]; } });
-    globalThis.window = { confirm: () => { S.hoi += 1; return true; } };
+    globalThis.window = { confirm: (c) => { S.hoi += 1; S.cau = c; return true; } };
     const ve = () => { i = 0; return Nut({ sdt: '0912345678', id: 5, khiGo: () => { S.go += 1; } }); };
     const di = (x, f) => { if (Array.isArray(x)) x.forEach((y) => di(y, f)); else if (x && typeof x === 'object') { f(x); di(x.props?.children, f); } else if (x || x === 0) f(x); };
     const chu = (x) => { let c = ''; di(x, (y) => { if (typeof y !== 'object') c += y; }); return c; };

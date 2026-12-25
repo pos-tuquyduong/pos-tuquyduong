@@ -3,7 +3,7 @@
  * Chỉ hiện khi có quyền xoa_pin_khach (chủ quán / quản lý — máy chủ kiểm quyền thật). Xác nhận MỘT bước; xoá xong mọi máy đang đăng nhập App
  * của khách bị đăng xuất, khách đăng nhập bằng mã rồi đặt mật khẩu mới. Không có "xem mật khẩu" — POS chỉ giữ băm.
  * FACEID-1 (chủ quán 25.12 21:20): khách còn máy đang bật Face ID / vân tay → hỏi luôn có gỡ các máy đó không (gỡ thì cần PIN chủ quán, như nút Gỡ);
- * không gỡ thì máy đó vẫn vào được App. Không máy nào, hoặc không đọc được danh sách máy → hỏi xác nhận như cũ.
+ * không gỡ thì máy đó vẫn vào được App. Không máy nào, → hỏi xác nhận như cũ; không đọc được danh sách máy → như cũ + câu báo chưa kiểm được.
  */
 import { useRef, useState } from 'react';
 import { api } from '../utils/api';
@@ -31,9 +31,9 @@ export default function XoaMatKhauApp({ sdt, id, khiGo }) {
     try { await viec(); } finally { dangBay.current = false; setDangXoa(false); }
   };
   const xoa = () => motLan(async () => {
-    const ds = id ? await api.get(`/customers/${id}/passkey`).then((r) => r.data || [], (e) => { console.error('đọc máy Face ID', e); return []; }) : [];
-    if (ds.length) { setMay(ds.map((m) => m.ten_may)); return; }
-    if (window.confirm(`Xoá mật khẩu App của khách ${sdt}?\n${CAU}`)) await gui();
+    const ds = id ? await api.get(`/customers/${id}/passkey`).then((r) => r.data || [], (e) => { console.error('đọc máy Face ID', e); return null; }) : [];
+    if (ds?.length) { setMay(ds.map((m) => m.ten_may)); return; }
+    if (window.confirm(`Xoá mật khẩu App của khách ${sdt}?\n${CAU}${ds ? '' : '\n\nChưa kiểm được máy đang bật Face ID / vân tay — khách có thể còn máy vẫn vào được App. Xem lại mục 🔐 của khách sau khi xoá.'}`)) await gui();
   });
   const goHet = async (pin) => {   // PIN sai → ném, ô PIN vẫn mở, chưa xoá gì
     const r = await api.post(duong, { go_may: true, pin });

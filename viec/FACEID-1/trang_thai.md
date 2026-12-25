@@ -9,7 +9,7 @@ Chat Face ID làm trọn (kế hoạch Project `claude/KE_HOACH_FACEID_25122026.
 - Không đụng tiền / điểm / ví / kho → không thêm quy tắc đối soát.
 - Song song: TIEN-THUA-2 (hợp đồng số kế tiếp), OTP-QUAY-2 (`kh/index.js`), NHAT-KY-1 (`server/index.js`, `xoaTaiKhoan.js`; cần thêm chữ cho passkey_bat / passkey_tat / passkey_go). Bước 110 không trùng số.
 
-## Chỗ vá → đột biến (`viec/FACEID-1/dot_bien.py`, 43 tên, đối chứng XANH, chạy lại sau khi ghép main 446a6a5c)
+## Chỗ vá → đột biến (`viec/FACEID-1/dot_bien.py`, 48 tên, đối chứng XANH, chạy lại sau khi ghép main 446a6a5c)
 | Đột biến | Chỗ vá | Kết quả |
 |---|---|---|
 | `BV-XAC-NHAN-NGUOI` | `routes/kh/passkey.js` | BẮT |
@@ -55,6 +55,11 @@ Chat Face ID làm trọn (kế hoạch Project `claude/KE_HOACH_FACEID_25122026.
 | `BV-HOI-GO-MAY` | `client/src/components/XoaMatKhauApp.jsx` | BẮT |
 | `VS-DOC-LOI-CHAN` | `client/src/components/XoaMatKhauApp.jsx` | BẮT |
 | `BV-TAI-LAI-KHOI` | `client/src/components/XoaMatKhauApp.jsx` | BẮT |
+| `BV-GO-PHIEN` | `D` | BẮT |
+| `VS-TAT-DANG-XUAT` | `D` | BẮT |
+| `BV-GO-HET-PHIEN` | `D` | BẮT |
+| `VS-HAI-GIAO-DICH` | `server/utils/matKhauKhach.js` | BẮT |
+| `BV-BAO-CHUA-KIEM` | `client/src/components/XoaMatKhauApp.jsx` | BẮT |
 
 ## Đầu-cuối thật
 `node viec/FACEID-1/thu_dau_cuoi.js` (POS thật cục bộ, kho tạm + App KH dựng thật + Chromium có máy xác thực ảo, chữ ký thật): 39 đạt · 0 hỏng.
@@ -66,6 +71,7 @@ Khoá số hợp đồng 70 → 71: CT1b, DIEMHESO2, DIEMHESO3, GIOVANG1, LOINHO
 ## Soát độc lập (người soát riêng, không viết code)
 - **Vòng 1 — KHÔNG ĐẠT, vòng sửa 1 (4b3fe376):** bật máy đúng lúc xoá tài khoản để sót khoá; khôi phục sổ tiền để khoá cũ trỏ sang khách khác; lỗi thư viện bị nuốt; iPad hiện "Máy tính Mac"; gỡ máy khách đã tự tắt; tên ca F1 / F3; chú thích v70; trần 60 lần / IP đếm cả lượt đúng → 300. Đã sửa hết, thêm A18–A25, T13f.
 - **Vòng 2 — KHÔNG ĐẠT, vòng sửa 2 (commit này):** khôi phục RIÊNG trang Khách hàng cũng thay danh sách khách → nay mọi chế độ đối chiếu (mã khách, SĐT) trước / sau, khoá đổi chủ thì bỏ (F8); đột biến từng vế miễn mật khẩu (A21b, A21c); đổi phiên giữa chừng báo PASSKEY_HET_HAN thay vì "tối đa 10 máy"; log bỏ ký tự điều khiển; hồ sơ cập nhật số ca.
+- **Vòng 4 (phần thêm 21:18 – 21:20) — KHÔNG ĐẠT, đã sửa hết:** (1) TRUNG BÌNH: gỡ máy khi khách không còn mật khẩu thì máy bị mất vẫn đang ở trong App và tự gạt bật lại được → quán gỡ (cả nút Gỡ từng máy lẫn gỡ hết) nay đăng xuất App ở mọi máy của khách (E8b, E16); (2) không đọc được danh sách máy mà nhân viên không biết → câu hỏi báo rõ (H7); (3)(4) chữ Chính sách; (5) ca "một giao dịch" (E17), khách không có (E18); (6) hồ sơ cũ.
 
 ## Soát bảo mật
 - Vòng 1: 1 MEDIUM — phiên bị lộ tự gắn được Face ID, sống qua đổi mật khẩu. Sửa: bật phải gõ mật khẩu (hoặc vừa xác minh mã) như đổi mật khẩu.
@@ -87,14 +93,14 @@ SOÁT BẢO MẬT: ĐẠT
 - Soát độc lập vòng 3 (56becc4f): ĐẠT, 7/7 nghiệm thu.
 
 ## Bài học
-- KHOÁ: khôi phục thay danh sách khách phải thử cả hai chiều "bỏ khoá đổi chủ" và "giữ khoá đúng chủ" (F8). Điều kiện miễn hai vế có ca riêng từng vế (A21b, A21c).
+- KHOÁ: khôi phục thay danh sách khách phải thử cả hai chiều "bỏ khoá đổi chủ" và "giữ khoá đúng chủ" (F8). "Một giao dịch" phải có ca làm hỏng giữa chừng (E17), ca bị chặn từ trước không khoá được.
 - NGUYÊN TẮC (đề xuất KHUON_LOI K4): cửa mới tạo một cách đăng nhập → (1) câu GHI tự mang điều kiện tài khoản còn sống + đúng phiên; (2) hỏi chủ quán có đòi xác thực lại không; (3) bảng trỏ theo mã khách phải xét lúc danh sách khách bị thay.
 - BỎ: 0.
 
 ## Báo cáo 7 mục
 VIỆC:        FACEID-1 — đăng nhập App bằng Face ID / vân tay (phần POS)
 ĐÃ SỬA:      server/routes/kh/passkey.js, server/passkey/*, bước 110, khối quầy FaceIdKhach.jsx, xoaTaiKhoan.js, backup.js, hợp đồng v71
-BÀI THỬ:     thu_FACEID1 trên gốc 1 đạt · 68 hỏng → sau vá 81 · 0; MATKHAU1 96 · 0; thu_KHOIPHUC1 61 · 1 → 62 · 0; 43/43 đột biến BẮT; đầu-cuối 39/39
+BÀI THỬ:     thu_FACEID1 trên gốc 1 đạt · 71 hỏng → sau vá 86 · 0; MATKHAU1 96 · 0; thu_KHOIPHUC1 61 · 1 → 62 · 0; 48/48 đột biến BẮT; đầu-cuối 39/39
 ĐÃ RÀ K4:    mọi cửa cấp token, xoá / khoá tài khoản, sao lưu – khôi phục (hai chế độ). KHÔNG đổi: đăng nhập mật khẩu / mã, tiền, điểm, ví, màn Bán hàng
 CHƯA KIỂM:   iPhone / Android thật; phiên bản Node trên Render (thư viện cần ≥ 20 — thấp hơn thì chỉ Face ID không chạy, quầy không ảnh hưởng); bước 110 trên Turso thật
 GIT:         nhánh viec/FACEID-1

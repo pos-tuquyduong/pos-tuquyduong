@@ -284,7 +284,7 @@ async function main() {
     ...(dongMenuV67.includes('`uu_dai_dot`') ? [] : ['dòng bảng /menu']), ...(['da_tra_sau_hoan', 'nguoi_nhan', 'sdt_nhan_che', 'nhan_uu_dai'].every((f) => dongDonMaV67.includes(f)) ? [] : ['dòng bảng /don/:ma'])];
   k('v70: khối máy đọc /menu uu_dai_dot, /voucher nguon, /don/:ma da_tra_sau_hoan; dòng bảng /menu + /don/:ma có trường mới; "Ghi chú v70" đủ ý; nhật ký v70 KH-THEM-TT-1; PHIEN_BAN ≥ 70',
     thieuV67.length === 0 && /^- v70 · [^\n]*KH-THEM-TT-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 70, `thiếu: ${thieuV67.join(', ')} · v${HD.phien_ban}`);
-  // v71 (FACEID-1): 6 cửa Face ID / vân tay đúng token, 7 mã lỗi, "Ghi chú v71" nói dùng một lần + giữ khi đổi mật khẩu + TK_BI_KHOA; nhật ký. ĐỎ trên hợp đồng gốc.
+  // v71 (FACEID-1): 6 cửa Face ID / vân tay đúng token, 5 mã lỗi, "Ghi chú v71" nói dùng một lần + giữ khi đổi mật khẩu + TK_BI_KHOA; nhật ký. ĐỎ trên hợp đồng gốc.
   const cuaPk = { 'POST /dang-nhap/passkey/bat-dau': false, 'POST /dang-nhap/passkey/xong': false, 'POST /passkey/dang-ky/bat-dau': true, 'POST /passkey/dang-ky/xong': true, 'GET /passkey': true, 'DELETE /passkey/:id': true };
   const thieuPk = [...Object.entries(cuaPk).filter(([t, tk0]) => HD.cua.find((c) => ten(c) === t)?.token !== tk0).map(([t]) => t),
     ...['PASSKEY_HET_HAN', 'PASSKEY_SAI', 'PASSKEY_KHONG_CON', 'PASSKEY_KHONG_CO', 'PASSKEY_QUA_SO'].filter((m) => !MA.has(m)),

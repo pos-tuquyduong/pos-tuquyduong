@@ -41,10 +41,10 @@ export default function FaceIdKhach({ id }) {
           {hasPermission('xoa_pin_khach') && <button type="button" className="btn btn-outline" onClick={() => setGo(m)}>Gỡ</button>}
         </div>
       ))}
-      <div style={{ fontSize: 13, color: '#64748b', marginTop: 6, lineHeight: 1.4 }}>Khách mất máy hoặc nhờ quán tắt → bấm Gỡ (cần PIN chủ quán). Khách vẫn vào App bằng mật khẩu hoặc mã như cũ.</div>
+      <div style={{ fontSize: 13, color: '#64748b', marginTop: 6, lineHeight: 1.4 }}>Khách mất máy hoặc nhờ quán tắt → bấm Gỡ (cần PIN chủ quán). Khách bị đăng xuất khỏi App, đăng nhập lại bằng mật khẩu hoặc mã như cũ.</div>
       <HoiPin mo={!!go} ten="gỡ" chay={goMay} loiKhac={(e) => baoLoiTu('gỡ Face ID / vân tay', e)} dong={() => setGo(null)} tieuDe={go && <>
         Gỡ Face ID / vân tay trên {go.ten_may}?
-        <div style={{ fontWeight: 400, fontSize: 14, color: '#475569', marginTop: 6 }}>Khách sẽ không vào App bằng Face ID / vân tay trên máy này nữa. Đăng nhập bằng mật khẩu / mã không đổi.</div>
+        <div style={{ fontWeight: 400, fontSize: 14, color: '#475569', marginTop: 6 }}>Khách sẽ không vào App bằng Face ID / vân tay trên máy này nữa. App đăng xuất ở mọi máy của khách, khách đăng nhập lại bằng mật khẩu / mã.</div>
       </>} />
     </div>
   );
