@@ -273,3 +273,7 @@ SỐ CA cong_cu/thu_KHO1.js: 83
 SỐ CA cong_cu/thu_KHOTHE1.js: 104
 SỐ CA cong_cu/thu_DOISOAT1.js: 141
 SỐ CA cong_cu/thu_gia_lap.js: 210
+
+# Chat ghép main 032a62e17 (25.12) — KHOA-KH-1 lấy v68 → CT-1b đánh lại v69; 5 bài cũ khoá số 68 → 69 (LUAT §6.7). Đã CHẠY bản mới trên code gốc main 032a62e17
+# (PHIEN_BAN 68): thu_DIEMHESO2 42·1 (A4) · thu_DIEMHESO3 92·1 (A2) · thu_GIOVANG1 66·1 (C24) · thu_LOINHO1 45·1 (B11) · thu_TANGTAY1 56·1 (N5d) — đỏ đúng ca số phiên bản.
+# Số ca ở HEAD không đổi (dòng SỐ CA ở trên còn đúng).
