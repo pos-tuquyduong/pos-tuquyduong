@@ -66,6 +66,13 @@ DOT_BIEN = [
   ('VS-VI-TIEU-HUY', [(DL, "WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ? GROUP BY 1, 2 HAVING n <> 0", "WHERE o.status <> 'pending' AND DATE(o.created_at) BETWEEN ? AND ? GROUP BY 1, 2 HAVING n <> 0", 1)], r'✗ E6b '),
   ('VS-TH-SOT-PHA-CHE', [(DL, "d.loai IN ('ban', 'phat_sinh', 'xuat', 'kiem_ke')", "d.loai IN ('ban', 'phat_sinh', 'kiem_ke')", 1)], r'✗ E14 '),
   ('VS-TH-PHIEU-HUY', [(DL, "WHERE ${DA_DUYET} AND p.loai IN ('PS', 'PX', 'KK')", "WHERE p.trang_thai <> 'cho_duyet' AND p.loai IN ('PS', 'PX', 'KK')", 1)], r'✗ (E14|E5) '),
+  # ── vòng sửa 2 (người soát): mỗi vế công thức có dữ liệu khác 0 + đột biến gỡ đúng vế đó ──
+  ('VS-PN-KHONG-LOC', [(DL, "WHERE p.loai = 'PN' AND ${DA_DUYET} AND d.loai = 'nhap'", "WHERE p.loai = 'PN' AND d.loai = 'nhap'", 1)], r'✗ (E11|E14) '),
+  ('BV-VI-NGUOI-THAN', [(DL, "SUM(COALESCE(o.balance_amount, 0) + COALESCE(o.parent_balance_amount, 0)) AS n", "SUM(COALESCE(o.balance_amount, 0)) AS n", 1)], r'✗ (E6b|E6c) '),
+  ('VS-VI-NAP-HOAN', [(DL, "WHERE t.type = 'topup' AND DATE(t.created_at)", "WHERE t.type IN ('topup', 'refund') AND DATE(t.created_at)", 1)], r'✗ (E6b|E6c) '),
+  ('VS-VI-NAP-HO-1', [(DL, "COALESCE((SELECT o.ho_id FROM pos_orders o WHERE o.id = t.order_id), t.ho_id, 1) AS ho", "1 AS ho", 1)], r'✗ E6c '),
+  ('VS-KENH-APP-QUAY', [(DL, "THEN 'APP' ELSE 'QUAY' END", "THEN 'QUAY' ELSE 'QUAY' END", 1)], r'✗ E1c '),
+  ('BV-CHU-XEM', [(BK, "const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk', 'pos_chimai_khoa', 'pos_chimai_nhat_ky'];", "const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk'];", 1)], r'✗ H2c '),
 ]
 BAI = 'thu_DOCBAOCAO1.js'
 
