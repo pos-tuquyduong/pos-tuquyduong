@@ -8,6 +8,7 @@ const { tienDong } = require('./giaHang');   // SUA-TIEN-1: tiền một dòng �
  * MỘT hàm cho mọi chỗ cộng điểm: POST /orders, pay-debt (orders.js) và /nhan-diem (signup-codes.js).
  * `dong` là một dòng pos_orders (hoặc cùng các trường dưới); số nguyên đồng, không âm.
  */
+
 const tienTraDon = (dong) => {
   // VI-QUA-1 (B5): phần trả bằng QUÀ CHÀO MỪNG (qua_amount — ví khách + ví mẹ) không phải tiền khách trả → không tính điểm. Đơn cũ: 0.
   const tra = (Number(dong.cash_amount) || 0) + (Number(dong.transfer_amount) || 0)
@@ -123,7 +124,7 @@ async function tienHoanTinhDiem(tx, d, tienDiem) {
   // HOAN-TIEN-2: khoản hoàn tiền mặt / CK có duyệt (sổ pos_hoan_tien — 'vao_vi' đã nằm ở sổ ví) cộng vào phần hoàn không gắn dòng
   const ngoai = Number((await tx.queryOne("SELECT COALESCE(SUM(so_tien), 0) AS n FROM pos_hoan_tien WHERE order_id = ? AND cach <> 'vao_vi'", [d.id]))?.n || 0);
   const hoan = Number(so?.hoan || 0) + ngoai, den = Number(so?.n || 0) - Number(so?.hoan || 0);
-  const dong = await tx.query(`SELECT id, product_id, product_code, tich_diem, dong_cha_id, quantity, unit_price, flash_unit_price, tier_unit_price
+  const dong = await tx.query(`SELECT id, product_id, product_code, tich_diem, dong_cha_id, quantity, unit_price, flash_unit_price, tier_unit_price, gia_ct
     FROM pos_order_items WHERE order_id = ?`, [d.id]);
   // TOPPING-1 (chat Q7): lần đền gắn theo mã của dòng LY; ly có topping → tiền đền chia theo giá dòng ly / topping, mỗi phần theo cờ điểm của chính
   // dòng đó. Mã không topping (mọi đơn cũ): mọi dòng cùng mã một cờ → phần tắt = cả hoặc không, y như trước.

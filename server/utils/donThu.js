@@ -40,6 +40,7 @@ const BANG_THEO_DON = ['pos_order_items', 'pos_refund_requests', 'pos_damage_log
   'pos_ma_ahamove_dung',   // GIAO-MA-1: lượt dùng mã đi theo đơn (xoá đơn thử → mã dùng lại được); kho mã pos_ma_ahamove không gắn đơn / SĐT nên không vào
   'pos_lenh_in',   // P17: lệnh in đi theo đơn
   'pos_don_kenh',   // KENH-1a: dòng đơn sàn đi theo đơn
+  'pos_don_ct',   // CT-1b: dòng sổ lượt chương trình đi theo đơn (SĐT trong sổ = SĐT chủ đơn) — dọn đơn thử trả lượt như xoá đơn
   'pos_hoan_tien_mat',   // HUY-1: khoản trả tiền mặt khách lẻ khi huỷ đơn — két của ngày đó đã đếm (tienMatTheoNgay) nên xoá đơn đã đếm két thì giữ đơn
   'pos_hoan_tien'];   // HOAN-TIEN-2: khoản hoàn đã duyệt — cùng khuôn: khoản TIỀN MẶT ra két nằm trong tienMatTheoNgay
 // Theo ngày X: [bảng, cột SĐT, cột giờ, có order_id] — dòng gắn đơn chỉ đi theo đơn.

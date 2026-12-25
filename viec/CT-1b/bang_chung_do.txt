@@ -1,0 +1,279 @@
+CT-1b — bằng chứng bài thử ĐỎ trên code gốc (K3)
+
+Cây GỐC: git archive HEAD 1d43a68 (server/ + cong_cu/ + client/src/ + HOP_DONG_API_KH.md — mọi code của CT-1b còn CHƯA commit lúc xuất, nên đây là
+code chưa vá; bài thử mới đã commit) ra <nháp>/goc, node_modules nối symlink. 5 bài khoá PHIEN_BAN bản mới chép vào <nháp>/goc/cong_cu/.
+Lần chạy đầu (65 ca, trước khi sửa bài, phiên 3): 3 đạt · 62 hỏng · 65 ca. Bài đổi sau đó (C4, C10, F3, G1, J1, L4, ngày mua thẻ; thêm B9, E5) →
+chạy lại trên gốc (cổng A16), kết quả dưới.
+
+== cong_cu/thu_CT1b.js (bài mới) trên GỐC ==
+lệnh: node <nháp>/goc/cong_cu/thu_CT1b.js   → thoát 1
+  ✗ O1 server/nang_cap/102_chuong_trinh_don.js có; pos_chuong_trinh thêm giam_pt, mien_nhom, ...
+  ✗ O2 pos_orders.giam_ct · pos_order_items.gia_ct + ct_phan · pos_phien_thanh_toan.ct_chup · pos_products.khong_vao_ct · bảng pos_don_ct
+  ✗ O: bài chạy hết mục  — SQLITE_ERROR: no such column: giam_pt
+  ✗ I1 (P16) tạo chương trình BẬT mà chưa có ảnh → 400 CT_THIEU_ANH  — HTTP 200
+  ✗ I2 (P17) tạo tắt → tải ảnh (chủ quán) → bật: 200; trả giam_pt 50, ...
+  ✗ I3 (P18) xoá ảnh khi chương trình đang bật → 400 CT_THIEU_ANH  — HTTP 404
+  ✗ I4 (P19) quản lý (có manage_promotions) tải ảnh → 403 (chỉ chủ quán)  — HTTP 404
+  ✗ I5 nhân viên sửa → 403; GET /dang-chay nhân viên → 200 ...  — HTTP 403 · PERMISSION
+  ✗ I6 (P22) tắt "không thời hạn" mà thiếu ngày kết thúc → CHUONG_TRINH_SAI · (P24) · (P25) combo → CT_KIEU_CHUA_LAM
+  ✗ I7 (P5) % hạng của chương trình > 90 → CHUONG_TRINH_SAI  — HTTP 200
+  ✗ I8 tạo chương trình Sinh nhật (miễn 0, giảm 50 %) — 200  — HTTP undefined
+  ✗ A1 A 30.000 (miễn) + B 25.000 (−50 % → 12.500) = 12.500; ...  — HTTP 200 · 55000
+  ✗ A2 màn hình gửi giá / % / số món miễn tự khai → bỏ qua, vẫn 12.500  — HTTP 200 · 55000
+  ✗ A3 chương trình cần xem giấy tờ mà không gửi da_xem_giay_to → 400 CT_CHUA_XEM_GIAY_TO  — HTTP 200
+  ✗ A4 chương trình đang tắt / hết hạn hôm qua / không có → 400 CT_KHONG_HOP_LE  — HTTP 200 | HTTP 200 | HTTP 200
+  ✗ A5 Sinh nhật (miễn 0, giảm 50 %): 15.000 + 12.500 = 27.500  — HTTP 200 · 55000
+  ✗ A6 F 12.345 miễn + F 12.345 −50 % = 6.172,5 → 6.173  — HTTP 200 · 24690
+  ✗ A7 (K5 đối chứng) đơn THƯỜNG cùng giỏ: 55.000, không pos_don_ct, gia_ct NULL, giam_ct NULL  — HTTP 200 · 55000 · "lỗi đọc" (chưa có cột)
+  ✗ B1 món đầu C 40.000 > tối đa 35.000 → 400 CT_MON_DAU_KHONG_HOP_LE  — HTTP 200
+  ✗ B2 B 25.000 miễn + C 40.000 −50 % = 20.000  — HTTP 200 · 65000
+  ✗ B3 (Q1 đổi) A 30.000 + topping 5.000 = 35.000 ≤ tối đa → cả hai MIỄN ...  — HTTP 200 · 60000
+  ✗ B4 (Q1) A + 2 phần topping = 40.000 > 35.000 → khách trả phần vượt ...  — HTTP 200 · 65000
+  ✗ B5 một dòng A × 2, miễn 1 → máy chủ tách 2 dòng  — HTTP 200 · 60000 · no such column: gia_ct
+  ✗ B6 giỏ một món của người được miễn → tổng 0đ  — HTTP 200 · 30000
+  ✗ B9 (Q1) topping của người đi cùng cũng −50 % ... = 17.500  — HTTP 200 · 60000
+  ✗ B7 (ngưỡng) món đầu giá = tối đa 30.000 → qua (0đ) ...  — HTTP 200·30000 | ...
+  ✗ B8 món được miễn chỉ B ...  — HTTP 200·30000 | HTTP 200·55000
+  ✗ C1 (P9) công tắc voucher TẮT + mã tiền → 400 CT_MOT_UU_DAI  — HTTP 200
+  ✗ C2 (P1) khách Vàng 10 %, công tắc hạng TẮT → vẫn 12.500  — HTTP 200 · 49500
+  ✗ C3 Giờ vàng 20 % đang chạy: đơn chương trình vẫn 12.500; đối chứng đơn thường 44.000  — 44000 · 44000
+  ✗ C4 đơn chương trình gộp gift card / mua thẻ → 400 CT_KHONG_GOP  — HTTP 400 · GIFT_KHONG_GOP
+  ✗ C5 (luật d) phiên kênh App mang chương trình → 400 CT_CHI_TAI_QUAN  — phiên tạo được (200)
+  ✗ C6 (P2) công tắc hạng BẬT, Vàng 5 % của chương trình ... 16.625
+  ✗ C7 (P10) công tắc voucher BẬT + mã tiền 5.000 cả đơn ... 6.875  — HTTP 200 · 44500
+  ✗ C8 (P11) mã % → 400 CT_KHONG_VOUCHER_PT  — HTTP 200
+  ✗ C9 (P13) mã tiền trên đơn 0đ → mã không tiêu, đơn 0đ  — HTTP 200 · 25000
+  ✗ C10 (P14) màn hình tự khai công tắc / % hạng → bỏ qua, 12.500  — HTTP 200 · 49500
+  ✗ D1 tích điểm TẮT, có SĐT, đơn 32.500 → 0 điểm  — HTTP 200 · 9
+  ✗ D2 báo giá đơn chương trình tắt điểm: diem_du_kien 0
+  ✗ D3 tích điểm BẬT: 32.500 → 3 điểm  — HTTP 200 · 95000 · 9
+  ✗ D4 I23 (bất biến mới) sạch  — BAT_BIEN.I23 is not a function
+  ✗ D5 cài tay tien_hang_diem cho đơn tắt điểm → I23 báo lệch  — BAT_BIEN.I23 is not a function
+  ✗ E1 lượt 1 / năm ... → 400 CT_HET_LUOT ở tính thử lẫn ghi  — HTTP 200 | HTTP 200 | HTTP 400
+  ✓ E2 không SĐT → không đếm lượt
+  ✓ E3 (Q3) huỷ đơn 1 → lượt trả lại, đơn mới cùng SĐT qua
+  ✗ E4 hai quầy cùng bấm lượt cuối một SĐT → đúng 1 đơn qua  — HTTP 400 · Số tiền thanh toán ...
+  ✗ E: bài chạy hết mục  — TypeError (E5 không tới được: gốc không có sổ lượt; E5 có đột biến BV-CT-XOA-DON-SOT-SO-LUOT)
+  ✗ F1 tạo phiên đơn chương trình: tổng 12.500, ct_chup do máy chủ ghi
+  ✗ F2 phiên đang chờ giữ lượt: đơn khác cùng SĐT → CT_HET_LUOT  — HTTP 200
+  ✗ F3 chủ quán đổi 50 % → 10 % lúc phiên chờ → chốt vẫn 12.500 theo bản chụp
+  ✗ G1 tiền đã trả từng dòng: Sinh nhật [15.000, 12.500]; HSG [0, 12.500]  — [30000,25000] · [30000,25000]
+  ✗ H1 Đối soát: "Đối soát thử" 2 đơn ...
+  ✗ H2 I23 sạch  — BAT_BIEN.I23 is not a function
+  ✗ H: bài chạy hết mục  — no such column: gia_ct
+  ✗ J1 đủ ĐÚNG 10 trường: ma, ten, mo_ta, loai, dang_bat, kieu, kenh, anh, bat_dau, ket_thuc ...
+  ✗ J2 HOP_DONG_API_KH.md: PHIEN_BAN 67, khối JSON có data[].kieu ...  — PHIEN_BAN: 66
+  ✗ K1 (Q5) lưu món: bật → khong_vao_ct 1; giá trị lạ → 400  — HTTP 200 · HTTP 200
+  ✗ K2 (Q2) món bật đứng đầu → 400 CT_MON_DAU_KHONG_HOP_LE  — HTTP 200
+  ✗ K3 (Q1) A miễn + X 20.000 GIÁ THƯỜNG + B 12.500 = 32.500  — HTTP 200 · 75000
+  ✗ K4 (Q3) màn hình khai khong_vao_ct 0 → vẫn giá thường, 32.500  — HTTP 200 · 75000
+  ✓ K5 (Q6 đối chứng) đơn thường có X: 50.000 như cũ
+  ✗ K6 (Q7) món bật dù có trong danh sách được miễn → vẫn CT_MON_DAU_KHONG_HOP_LE  — HTTP 200
+  ✗ K7 form món Kho có công tắc chữ đúng "Không cho vào các chương trình khuyến mãi khác" ngay sau "Đang bán"
+  ✗ L1 backup.js: pos_don_ct trong BACKUP_TABLES và BANG_KHONG_KHOI_PHUC
+  ✗ L2 xoaTaiKhoan.js BANG_AN_DANH có { bang: 'pos_don_ct', sdt: ['sdt'] }
+  ✗ L3 nhatKyCaiDat TEN_COT có nhãn cho cột mới  — 157
+  ✗ L4 (K4) không còn chỗ đọc giá dòng kiểu `flash || tier || unit` ở tienDaTra / diemThat / donApp
+TỔNG: 3 đạt · 64 hỏng · 67 ca   (gốc đếm 67 vì mục E sập ở E4 trước E5; mục B đủ)
+
+Bài siết sau lượt đột biến đầu (thêm A2b, A3b, B10, C2b, E6; L1 bỏ chú thích; HEAD ba298e1) → chạy lại trên GỐC <nháp>/goc (cổng A16):
+lệnh: node <nháp>/goc/cong_cu/thu_CT1b.js   → thoát 1
+  ✗ A3b "đã xem giấy tờ" phải đúng true: chữ "true" / số 1 → 400 CT_CHUA_XEM_GIAY_TO  — HTTP 200 | HTTP 200
+  ✗ A2b ghi đơn thật (POST /orders) kèm giá / % / số món / tối đa tự khai → bỏ qua, 12.500  — HTTP 200 · 55000
+  ✗ B9 (Q1) topping của người đi cùng cũng −50 % ... = 17.500  — HTTP 200 · 60000
+  ✗ B10 (bảng lỗi: cỡ ly) món đầu cỡ Lớn 40.000 ... khách trả 5.000 + B 12.500 = 17.500
+  ✗ C2b (P1) công tắc hạng TẮT mà chương trình còn lưu % hạng (5 %) → vẫn 12.500  — HTTP 200 · 49500
+  (mọi ca khác đỏ như bảng trên; E5 / E6 không tới được vì mục E sập ở E4 trên gốc)
+TỔNG: 3 đạt · 68 hỏng · 71 ca
+Thêm L5 (dọn đơn thử, HEAD 10029cf2) → chạy lại trên <nháp>/goc2: ✗ L5 (K4 — đường song song: dọn đơn thử) donThu: pos_don_ct trong THU_TU_XOA ...  → TỔNG: 4 đạt · 68 hỏng · 72 ca
+(goc2 là cây TRỌN — ca thứ 4 xanh là C-đối chứng; số ca 72 < 75 vì mục E sập ở E4 trên gốc)
+Ba ca xanh trên gốc là ca đối chứng K5 (E2, E3, K5 — luồng hợp lệ phải KHÔNG đổi).
+
+== 5 bài khoá PHIEN_BAN (bài cũ đổi 66 → 67 vì hợp đồng tăng số — chủ quán duyệt v67; LUAT §6.8: bài SỬA thường, đỏ trên gốc) ==
+lệnh: node <nháp>/goc/cong_cu/<bài>   → mọi bài thoát 1, đỏ ĐÚNG ca số phiên bản:
+  thu_LOINHO1.js   ✗ B11 hợp đồng /api/kh: PHIEN_BAN 67 ...  — PHIEN_BAN: 66 · code: Đơn có giảm Giờ vàng không được cộng điểm.   → 45 đạt · 1 hỏng
+  thu_TANGTAY1.js  ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 67 ...   → 56 đạt · 1 hỏng
+  thu_GIOVANG1.js  ✗ C24 HOP_DONG_API_KH.md: PHIEN_BAN 67 ...  — PHIEN_BAN: 66   → 65 đạt · 2 hỏng
+                   (✗ C26 "thư App KH ... 0 ký tự" là do cây nháp không chép file thư App KH ở gốc kho — không liên quan; trên kho thật C26 xanh)
+  thu_DIEMHESO2.js ✗ A4 HOP_DONG_API_KH.md: PHIEN_BAN 67 ...  — PHIEN_BAN: 66   → 42 đạt · 1 hỏng
+  thu_DIEMHESO3.js ✗ A2 HOP_DONG_API_KH.md: PHIEN_BAN 67 ...  — PHIEN_BAN: 66   → 92 đạt · 1 hỏng
+
+== 2 bài cũ đổi vì hành vi chủ quán duyệt đổi (LUAT §6.8 — bài SỬA thường, đỏ trên gốc) ==
+Gốc = <nháp>/goc2 (git archive TRỌN cây HEAD, code chưa vá; node_modules nối symlink).
+lệnh: node <nháp>/goc2/cong_cu/thu_CT1a.js   → thoát 1   (ô gộp giam_pt thay hai ô % cũ — kế hoạch §3.5; bật cần ảnh — P16; /api/kh/chuong-trinh mười trường — v67)
+  ✗ A3 tạo hợp lệ → 200 ...  — HTTP 400 · CHUONG_TRINH_SAI {}
+  ✗ A3b dòng trong kho khớp (ghi lúc dạng giờ VN)  — null
+  ✗ A3d quản lý tạo được → 200  — HTTP 400 · CHUONG_TRINH_SAI
+  ✗ A4 29 giá trị sai → 400 ...  — chỉ gửi hai ô % cũ (không còn nhận) → không có ưu đãi: HTTP 200
+  ✗ A4b 15 giá trị sát ngưỡng HỢP LỆ → vẫn 200 ...  — tên 80 ký tự: HTTP 400 · CHUONG_TRINH_SAI | ...
+  ✗ A5 · A6 · A7 · A7b · A9  — HTTP 404 · CHUONG_TRINH_KHONG_CO (chương trình A3 không tạo được)
+  ✗ C8 mỗi mục có ĐÚNG mười trường { ma, ten, mo_ta, loai, dang_bat, kieu, kenh, anh, bat_dau, ket_thuc } ...
+  64 đạt · 11 hỏng
+lệnh: node <nháp>/goc2/cong_cu/thu_gia_lap.js   → thoát 1   (bất biến I23 mới — danh sách trắng số bất biến 21 → 22, LUAT §6.7)
+  ✗ thoát 0, dòng tổng đúng "Giả lập: 34 kịch bản · 22 bất biến · ĐẠT"  — thoát 0 · Giả lập: 34 kịch bản · 21 bất biến · ĐẠT
+  ✗ T0 --den-kb 0 ... → thoát 0, "Giả lập: 0 kịch bản · 22 bất biến · ĐẠT"  — ... 21 bất biến
+  ✗ T9c --luot 4 --den-kb 0 (biên) → thoát 0, "Lượt 4: KB  · 22 bất biến · ĐẠT"  — ... 21 bất biến · ĐẠT
+  207 đạt · 3 hỏng
+lệnh: node <nháp>/goc2/cong_cu/thu_KHO1.js   → thoát 1   (bước 102 thêm cột pos_products.khong_vao_ct — danh sách trắng cột, LUAT §6.7)
+  ✗ D1 pos_products KHÔNG thêm cột   → 82 đạt · 1 hỏng
+lệnh: node <nháp>/goc2/cong_cu/thu_KHOTHE1.js   → thoát 1   (form món thêm ô khong_vao_ct — danh sách trắng ô, LUAT §6.7)
+  ✗ T16d oCua món làm sẵn ... danh sách ô ĐÚNG 22 trường (không thiếu, không thừa)   → 103 đạt · 1 hỏng
+lệnh: node <nháp>/goc2/cong_cu/thu_DOISOAT1.js   → thoát 1   (I23 — danh sách bất biến 21 → 22; nền câu SQL 58 → 60: I23 = 2 câu CỐ ĐỊNH, đo gốc sạch 65 / lệch 74,
+  vá sạch 67 / lệch 76)
+  ✗ A1 danh sách = Object.keys(BAT_BIEN) (22 — ...); chạy 21, bỏ I7 có lý do  — 21/21 · chạy 20   → 140 đạt · 1 hỏng
+
+== Code ĐÃ VÁ (cây làm việc, sau mọi sửa của bước 5) ==
+node cong_cu/thu_CT1b.js → TỔNG: 75 đạt · 0 hỏng · 75 ca
+
+== Vòng sửa 1 (soát độc lập vòng 1 KHÔNG ĐẠT) — bài thử đổi → chạy lại trên GỐC và trên code ĐÃ VÁ (cổng A16) ==
+Ca mới: C11 C12 D6 F4 G2 · mục M (M3 M3b M3c M3d) · mục P (P1–P14) · K8 · L6 · L7 (101 ca).
+1) Ca đỏ TRÊN HEAD CHƯA VÁ vòng 1 (HEAD a58c0807 / f816d4ad, code bước 5 — bằng chứng lỗi soát nêu là thật):
+lệnh: node cong_cu/thu_CT1b.js   → thoát 1
+  ✗ C11 (P4) cài đặt mã tiền "không dùng chung với hạng": đơn chương trình vẫn ... 6.875 ...  — HTTP 200 · 7500 · thường 20000
+  ✗ C12 (K4) đơn chương trình + voucher ví 5.000 ... I20 KHÔNG báo đơn này  — ["đơn ORD-...: giảm 47.500đ − flash 0đ − hạng 0đ ≠ voucher món 5.000đ (không mã chung)"]
+  ✗ D6 (9.2) tích điểm BẬT + đợt nhân điểm ×2 cho C ... → 5 điểm (không đợt: 3)  — HTTP 200 · 32500 · 3
+  ✗ F4 (Q14) chốt muộn khi lượt đã hết ... đơn VẪN ghi 12.500 ...  — {"status":400,"body":{"error":"Khách đã dùng hết ..."}}
+  TỔNG: 75 đạt · 4 hỏng · 79 ca
+  (sau vá C11 / D6 / F4, trước vá tienDaTra / I20:)  ✗ C12 …  ✗ G2 (K4) đơn HSG giả có mã 3.000 theo món: tiền đã trả [0, 9.500]  — [0,0]   → 78 đạt · 2 hỏng · 80 ca
+  L7 trước vá bat_bien giaDong: ✗ L7 (K4) trọng tài bat_bien.js: giá dòng (đền nhân điểm) đọc giá chương trình ...   → 99 đạt · 1 hỏng · 100 ca
+2) Trên GỐC <nháp>/goc2 (cây trọn chưa vá — bài bản cuối, a4f85659):
+lệnh: node <nháp>/goc2/cong_cu/thu_CT1b.js   → thoát 1
+  ✗ C11 · ✗ C12 · ✗ D6 · ✗ F4 · ✗ G2 (— [27000,22000]) · ✗ M3 · ✗ M3b (— [[null,null],[null,null]]) · ✗ M3d (— [1,1,2] · …) · ✗ K8 · ✗ L6 · ✗ L7
+  ✗ P1 (— 55000 · 55000 …) ✗ P2 ✗ P3 ✗ P4 ✗ P5 (— HTTP 200 55000 · HTTP 200) ✗ P6 ✗ P7 (— [null,null,…]) ✗ P8 (— 50000) ✗ P9 ✗ P10 ✗ P11 (— 55000) ✗ P12
+  ✗ P13 · ✗ P: bài chạy hết mục — Cannot find module …/nang_cap/102_chuong_trinh_don.js (P14 cần bước 102 — không có trên gốc)
+  ✓ (5 ca xanh trên gốc — đối chứng K5 / không đổi): E2, E3, M3c (đơn thường bill y cũ), J2, K5
+  TỔNG: 5 đạt · 93 hỏng · 98 ca   (gốc đếm 98 < 101 vì mục O / E / H / P sập giữa chừng trên gốc)
+3) Code ĐÃ VÁ: node cong_cu/thu_CT1b.js → TỔNG: 101 đạt · 0 hỏng · 101 ca
+   thu_gia_lap.js lần đầu sau vá I20 ĐỎ (✗ I20 … SẬP: no such column: o.giam_ct — kho dữ liệu tay chưa có cột): sửa I20 đọc o.* + giaDong dò cột trong câu
+   dò sẵn (không thêm câu SQL) → 210 đạt · 0 hỏng.
+
+== Vòng sửa 2 (soát độc lập vòng 2 KHÔNG ĐẠT) — thu_CT1b.js đổi → chạy lại trên GỐC và trên code ĐÃ VÁ (cổng A16) ==
+Ca mới: B11 (miễn 2 — món thứ hai sai), B12 (giá tối đa trống = miễn hết), F4b (chốt muộn còn lượt / chốt thường → không nhật ký vượt lượt),
+F5 (màn khách theo bản chụp), D7 (I8 chạy thật: đơn chương trình bật điểm + nhân điểm ×2 + topping + đền — thay ca dò chữ L7, đã bỏ),
+A4b (ngày bắt đầu / kết thúc hôm nay chạy, ngày mai chưa), A10 (thân đơn tự khai ct_chup bỏ qua), C13 (voucher kẹp; đơn 0đ + voucher → 400, voucher không tiêu),
+C14 (hạng hết hạn → 0 %), F6 (tắt tích điểm lúc phiên chờ → theo bản chụp).
+
+GỐC (cây chưa vá goc2 = 9a7ff3a^, bài thử HEAD chép vào goc2/cong_cu): `node cong_cu/thu_CT1b.js`
+  ✗ A4b bắt đầu + kết thúc HÔM NAY → chạy (0đ); bắt đầu NGÀY MAI → 400 CT_KHONG_HOP_LE  — 11/12 · HTTP 200·30000 | HTTP 200·30000
+  ✗ A10 thân đơn tự khai ct_chup → bỏ qua, vẫn 12.500  — HTTP 200 · 55000
+  ✗ B: bài chạy hết mục  — LibsqlError: SQLITE_ERROR: no such column: khong_vao_ct   (B11, B12 trong mục B)
+  ✗ C13 (P13) voucher 20.000 trên phần còn 12.500 → tổng 0 … — HTTP 200 · 35000
+  ✗ C14 (P3) khách Vàng đã hết hạn + chương trình cộng hạng 5 % → 0 %: 12.500  — HTTP 200 · 55000
+  ✗ D7 (I8 chạy thật) đơn bật điểm, ly A cỡ Lớn miễn tới 35.000 …
+  ✗ F4b chốt muộn khi CÒN lượt → đơn ghi 12.500, KHÔNG nhật ký "ct_vuot_luot" …
+  ✗ F5 màn khách lúc chủ quán đổi 50 % → 10 % …
+  ✗ F6 (P15) tắt tích điểm lúc phiên chờ → chốt theo bản chụp: 12.500, 1 điểm …
+  TỔNG: 5 đạt · 101 hỏng · 106 ca
+ĐÃ VÁ (HEAD 4bfcbae3): TỔNG: 110 đạt · 0 hỏng · 110 ca
+Sau đó C10 chuyển sang POST /orders (tinh-thu lọc thân → xanh oan, K3): số ca không đổi; ĐỐI CHỨNG dot_bien HEAD 3b50480b: XANH · 110 đạt · 0 hỏng.
+Sau đó thêm F4c (đua tất định: chốt muộn, lượt cuối bị dùng ngay trước khi ghi → phải có nhật ký ct_vuot_luot):
+  HEAD 6a7e0a16 (bài mới, server CHƯA vá vòng 2b): ✗ F4c … — chờ khoá true · {"status":200,… (đơn ghi, THIẾU nhật ký) · TỔNG: 110 đạt · 1 hỏng · 111 ca
+  GỐC (goc2, bài HEAD 6a7e0a16 chép vào): ✗ C10 (P14) POST /orders tự khai công tắc … — HTTP 400 · Số tiền thanh toán (12.500đ) không khớp tổng đơn hàng thật (49.500đ)
+    TỔNG: 5 đạt · 100 hỏng · 105 ca (gốc chưa có chương trình nên nhiều khối ca không in — F4c không in ở gốc; bằng chứng đỏ của F4c là dòng HEAD 6a7e0a16 ở trên)
+  ĐÃ VÁ (HEAD 9ace7ce7): TỔNG: 111 đạt · 0 hỏng · 111 ca
+Sau đó thêm K7b (MT2 — chủ quán duyệt 23.12, phiếu d6f90f42: dòng chữ nhỏ dưới công tắc món):
+  HEAD ded42500 (bài mới, form CHƯA sửa): ✗ K7b (MT2) dưới công tắc có dòng nhỏ đúng nguyên văn "Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường" … · TỔNG: 111 đạt · 1 hỏng · 112 ca
+  ĐÃ VÁ (HEAD 960ae954): TỔNG: 112 đạt · 0 hỏng · 112 ca
+
+== Vòng sửa 3 (soát độc lập vòng 3 KHÔNG ĐẠT — thiếu khoá bài thử, code đúng) — thu_CT1b.js đổi → chạy lại GỐC + ĐÃ VÁ (cổng A16) ==
+Ca mới: B4b (topping chia lẻ 3 phần, số tay 22.499), E1b (SĐT viết lạ ở đơn GHI trước), D7b (I8 giữ 0đ ly miễn — 4 topping, đền 9.000), F7 / F7b (tắt / xoá
+chương trình lúc phiên chờ), F8 (phiên Sinh nhật qua nửa đêm), F9 (bấm In hai lần — cùng mã lượt bấm).
+GỐC (goc2, bài HEAD 4cb623d2 chép vào): `node cong_cu/thu_CT1b.js`
+  ✗ B4b topping chia lẻ: A + 3 phần topping → phần vượt 10.000 / 3 = 3.333 mỗi phần (xuống), tổng 9.999 + 12.500 = 22.499  — HTTP 200 · 70000 · "lỗi đọc"
+  ✗ D7b (I8 giữ 0đ ly miễn) … → I8 KHÔNG lệch ở đơn này  — HTTP 200 · 75000 · …
+  ✗ E1b đơn 1 viết " 0936 7xxxxx " qua, sổ lượt lưu SĐT chuẩn; đơn 2 viết liền → 400 CT_HET_LUOT  — HTTP 200 | HTTP 400 · Số tiền thanh toán (12.500đ) không khớp …
+  TỔNG: 5 đạt · 104 hỏng · 109 ca (F7, F7b, F8, F9 không in ở gốc — khối F dừng sớm; bằng chứng đỏ của bốn ca này là đột biến dưới)
+ĐÃ VÁ (HEAD 4cb623d2): TỔNG: 119 đạt · 0 hỏng · 119 ca
+Đột biến (đưa đúng lỗi người soát cài trở lại — mỗi cái đỏ đúng ca mới): VS-CT-TOPPING-LAM-TRON-LEN → B4b · VS-CT-NGAY-PHIEN-THEO-GIO-CHOT → F8 ·
+VS-CT-SO-LUOT-SDT-THO → E1b · VS-CT-TRONG-TAI-NULLIF-GIA-CT → D7b · VS-CT-CHOT-DOI-CT-CON-CHAY → F7 F7b · BV-CT-IN-HAI-LAN-BO-DUONG-NHANH → F9.
+D7b bản đầu (2 topping, đền 4.000 rồi 4.900) để VS-CT-TRONG-TAI-NULLIF-GIA-CT SỐNG: đơn 1 điểm → trần trừ điểm luôn 1 (bậc điểm che lỗi) → đổi số.
+Toàn bộ: `python3 viec/CT-1b/dot_bien.py` (HEAD 4cb623d2 + 474a4469): ĐỐI CHỨNG XANH · 119 đạt → TỔNG 94 đột biến · BẮT 94 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+== Vòng sửa 4 (soát vòng 4 KHÔNG ĐẠT + chủ quán 24.12: câu 1 = a, cho vòng 4, giữ 9.999đ) — thu_CT1b.js đổi → chạy lại GỐC + ĐÃ VÁ (cổng A16) ==
+Ca SỬA hành vi (chủ quán duyệt đổi — LUAT §6.8): B15 topping tự bật công tắc → giá thường. ĐỎ trên code TRƯỚC vá (HEAD ddeeba11 + 8ddfb766, bài đã commit):
+  ✗ B15 (chủ quán 24.12 câu 1 = a) topping T2 bật công tắc: … → 18.500; trên ly giảm → 6.000 (không −50 %) → 21.000  — HTTP 200·18500 | HTTP 200·18000 · [[{… "gia_ct":0,"ct_phan":"mi…
+  TỔNG: 120 đạt · 1 hỏng · 121 ca
+Ca KHOÁ (code đúng sẵn — bằng chứng đỏ là đột biến đưa đúng lỗi người soát cài trở lại): B14 (hai loại topping) ← VS-CT-TOPPING-MOI-LOAI-DU-TOI-DA (X1);
+E7 ← VS-CT-LUOT-BO-KY (X20); E8 ← VS-CT-LUOT-BO-CHUONG-TRINH (X21); E9 ← VS-CT-LUOT-DEM-PHIEN-HUY (X5); E10 ← VS-CT-LUOT-PHIEN-BO-ID (X23) và
+VS-CT-LUOT-PHIEN-BO-KY (X24); F10 (đua trên đường phiên, khuôn E6) ← BV-CT-PHIEN-BO-DEM-LAI (X2) — chạy 3 lần (toàn bộ + 2 lần riêng): BẮT 3/3, đối chứng XANH 3/3.
+B15 thêm: BV-CT-TOPPING-BO-CONG-TAC, BV-CT-TOPPING-KHONG-MANG-CONG-TAC (topping.js không mang công tắc), VS-CT-TOPPING-CONG-TAC-CHI-LY-GIAM.
+GỐC (goc2, bài HEAD a4b7e648 chép vào): `node cong_cu/thu_CT1b.js`
+  ✗ B14 ly miễn HAI loại topping: A + T 5.000 + T2 6.000, tối đa 35.000 → [0, 0, 6.000, 12.500], tổng 18.500  — HTTP 200 · 66000 · "lỗi đọc"
+  TỔNG: 5 đạt · 99 hỏng · 104 ca (khối E / F dừng sớm ở gốc — E7–E10, F10 không in; bằng chứng đỏ là đột biến trên)
+ĐÃ VÁ (HEAD a4b7e648): TỔNG: 126 đạt · 0 hỏng · 126 ca
+Toàn bộ: `python3 viec/CT-1b/dot_bien.py` (HEAD a4b7e648): ĐỐI CHỨNG XANH · 126 đạt → TỔNG 104 đột biến · BẮT 104 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+thu_gia_lap.js đổi (SO_KB 34 → 35, LUAT §6.7 — danh sách KB khoá bằng, thêm KB35 đơn chương trình):
+GỐC (goc2, bài HEAD chép vào): `node cong_cu/thu_gia_lap.js`
+  ✗ thoát 0, dòng tổng đúng "Giả lập: 35 kịch bản · 22 bất biến · ĐẠT"  — thoát 0 · Giả lập: 34 kịch bản · 21 bất biến · ĐẠT
+  ✗ T2 mỗi KB 1…35 chạy đúng một lần (gộp dòng "Lượt k: KB …")  — 1,…,34
+  ✗ T0 --den-kb 0 … "Giả lập: 0 kịch bản · 22 bất biến · ĐẠT"  — … 21 bất biến
+  ✗ T9c --luot 4 --den-kb 0 (biên) … 22 bất biến  — … 21 bất biến
+  206 đạt · 4 hỏng
+ĐÃ VÁ (HEAD 74c85de1): 210 đạt · 0 hỏng
+Giả lập có đột biến VS-CT-LUOT-DEM-HUY (đơn huỷ vẫn giữ lượt, bản sao tay): ✗ KB35 … → "Giả lập: 35 kịch bản · 22 bất biến · KHÔNG ĐẠT (1 lệch)"; bản sạch: ĐẠT.
+
+== Chat soát thay (soát lần cuối sau vòng 4, lỗi 4 — LUAT §6.5) — bài MỚI cong_cu/thu_CT1b_khoiphuc.js (sao lưu → khôi phục máy trống, chế độ sổ tiền) ==
+GỐC (goc2, bài HEAD 97b441cd chép vào bằng cp riêng): `node cong_cu/thu_CT1b_khoiphuc.js`
+  ✗ A0 máy A (một đơn chương trình đúng sổ): dựng được + 0 lệch bất biến …  — lỗi: SQLITE_ERROR: table pos_orders has no column named giam_ct
+  ✗ K2 sổ lượt pos_don_ct sang B đủ MỌI cột … = A  — A "lỗi: SQLITE_ERROR: no such table: pos_don_ct" · B "lỗi: … no such table: pos_don_ct"
+  ✗ K3 dòng đơn giữ gia_ct + ct_phan … = A  — A "lỗi: SQLITE_ERROR: no such column: gia_ct" · B "…"
+  ✗ K4 đơn giữ số tiền … (giam_ct 42.500) …  — A "lỗi: SQLITE_ERROR: no such column: giam_ct" · B "…"
+  TỔNG: 4 đạt · 4 hỏng · 8 ca
+ĐÃ VÁ (HEAD 97b441cd): TỔNG: 8 đạt · 0 hỏng · 8 ca
+Đột biến: `python3 viec/CT-1b/dot_bien.py BV-CT-SAOLUU-BO-SO-LUOT` (backup.js bỏ trang 'Sổ đơn chương trình' khỏi BACKUP_TABLES) → ĐỐI CHỨNG XANH 8 · 0 · BẮT (đỏ K1 K2 K3 K4).
+
+== Sau chat ghép main 196cf8a2f (25.12) — thu_CT1b.js đổi (A6 P2 P3 P4 theo C1 — LUAT §6.8; G9, M4 khoá chỗ ghép — LUAT §9.6) ==
+GỐC = code CT-1b TRƯỚC ghép (020a2bb7, git archive + node_modules chép thật; bài HEAD chép vào bằng cp riêng): `node cong_cu/thu_CT1b.js`
+  ✗ A6 F 12.345 miễn + F 12.345 −50 %: số giảm 6.172,5 → 6.173 (C1 …) → giá 6.172 · tổng 6.172  — HTTP 200 · 6173
+  ✗ P2 (J1) vãng lai tiền mặt 6.172 → lẻ 172 ≤ 500 tròn XUỐNG: lam_tron −172, total 6.172  — … "total":6173, … "lam_tron":-173
+  ✗ P3 (J2) khách có tài khoản: tròn LÊN 7.000, phần lẻ 828 vào ví (tien_le), điểm 0  — … "total":6173, … "lam_tron":827
+  ✗ P4 (J3) ví 2.000 + tiền mặt: giữ ví 2.000, còn 4.172 → tròn 5.000 (lẻ 828 vào ví) …  — … "tong":6173, … "con_lai":4173, "lam_tron":827
+  ✗ M4 App xem đơn chương trình đã trả: don_gia GỐC [[30.000, 1, 30.000], [25.000, 1, 25.000]], giam 42.500 …  — [[0,1,30000],[12500,1,25000]] · giam 42500 · tong 12500
+  ✗ G: bài chạy hết mục  — TypeError: undefined is not a function (G9: giaHang chưa có tienDong)
+  ✗ J2 HOP_DONG_API_KH.md: PHIEN_BAN 68 (CT-1b v68 ghép sau SUA-TIEN-1 v67) …  — PHIEN_BAN: 67   (chat sửa J2 ở commit ghép)
+  TỔNG: 121 đạt · 7 hỏng · 128 ca
+Bản chat ghép (881285b7) + bài HEAD: 128 · 0 · 128 (code ghép đã đúng C1 — bằng chứng đỏ của ca khoá G9, M4 là đột biến). Bài CŨ trên bản ghép: 122 đạt · 4 hỏng (A6 P2 P3 P4 — chat đo).
+Đột biến chỗ ghép: VS-CT-LAM-TRON-XUONG, VS-CT-GHEP-LAM-TRON-GIA-SAU-GIAM → A6 · BV-CT-DA-TRA-GIA-GOC → G1 · BV-CT-GHEP-DIEM-BO-GIA-CT, BV-CT-GIA-DONG-BO-GIA-CT → G9 ·
+VS-CT-GHEP-APP-DON-GIA-SAU-GIAM, VS-CT-GHEP-APP-GIAM-BO-CT → M4 — BẮT 7/7, đối chứng 128 XANH.
+ĐÃ VÁ (HEAD d2dad952): TỔNG: 128 đạt · 0 hỏng · 128 ca. Toàn bộ `python3 viec/CT-1b/dot_bien.py`: ĐỐI CHỨNG XANH → TỔNG 111 đột biến · BẮT 111 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+cong_cu/khop/bang_noi.js (danh sách trắng KHOP-TIEN-2 — dữ liệu, không phải bài thử; thu_KHOPTIEN1/2.js KHÔNG đổi): trên bản chat ghép 881285b7:
+  thu_KHOPTIEN1: ✗ K5 đơn quầy vãng lai 29.500 chuyển khoản → 0 chỗ hỏng, thoát 0 — thoát 1: … Trường chưa xếp · đơn đã ghi: giam_ct · items[].gia_ct · items[].ct_phan ·
+    dòng đơn báo cáo: giam_ct  ·  ✗ K5 đơn đó thật sự được so … — không có dòng tổng  →  KHOP-TIEN-1: 104 đạt · 2 hỏng
+  thu_KHOPTIEN2: ✗ W7 0 dòng "Trường chưa xếp / …" — ✗ D02 quầy · Trường chưa xếp · giỏ quầy: chuong_trinh … items[].gia_ct · items[].ct_phan · trả lời chốt:
+    order.items[].ct_khong · đơn đã ghi: giam_ct …  →  KHOP-TIEN-2: 108 đạt · 1 hỏng
+HEAD: KHOP-TIEN-1: 106 đạt · 0 hỏng · KHOP-TIEN-2: 109 đạt · 0 hỏng. Đột biến BV-CT-GHEP-BANG-NOI-BO-GIAM-CT, BV-CT-GHEP-BANG-NOI-BO-GIA-CT → K5 BẮT 2/2 (đối chứng 106 XANH).
+
+== Vòng sửa sau soát phần chat ghép (25.12 — phiếu mục "Chat 25.12 — vòng sửa sau soát phần ghép") — thu_CT1b.js thêm M5 M6 M6b L4b ==
+GỐC = code nhánh CHƯA vá (HEAD 1775b566 = bài mới, code như 99fa8c33/f9f7b088): `node cong_cu/thu_CT1b.js`
+  ✗ M5 bill App đơn chương trình (M4): có dòng "Chương trình <tên>" −42.500; Σ dòng tiền từ Giá gốc tới trước TỔNG = 12.500 = TỔNG = tong
+      — [["gia_goc","Giá gốc","55.000đ"],["tong","TỔNG HÓA ĐƠN","12.500đ"]] · Σ 55000
+  ✗ M6 chương trình TẮT điểm: bill có dòng "ĐƠN CHƯƠNG TRÌNH — KHÔNG TÍCH ĐIỂM", KHÔNG khối ĐIỂM THƯỞNG (Điểm trước đơn / Điểm hiện có)
+      — [… "gia_goc","tong","lam_tron","phai_tra","tieu_de","tm","tien_le_vi","so_du_vi","tieu_de","diem_truoc","diem_co","chan","chan"]
+  ✗ M6b (K5) chương trình BẬT điểm + đơn thường cùng SĐT: vẫn khối ĐIỂM THƯỞNG, KHÔNG dòng "không tích điểm"; đơn thường không dòng ct_giam
+      — [… "gia_goc","tong", … "diem_truoc","diem_cong","diem_co", …]   (đơn bật điểm thiếu dòng ct_giam)
+  ✗ L4b (K4) client/src: không dòng nào đọc giá dòng `flash … tier …` mà thiếu gia_ct (Orders.jsx giá đã trả = cùng thứ tự giaHang.giaDong)  — ["pages/Orders.jsx:237"]
+  TỔNG: 128 đạt · 4 hỏng · 132 ca
+ĐÃ VÁ (3bc55361): TỔNG: 132 đạt · 0 hỏng · 132 ca. Đột biến BV-CT-BILL-BO-DONG-CT, VS-CT-BILL-DONG-CT-TIEN-GIAM → M5 · BV-CT-BILL-VAN-IN-DIEM → M6 ·
+VS-CT-BILL-KHONG-DIEM-MOI-CT, BV-CT-BILL-THIEU-CO-TICH-DIEM → M6b · BV-CT-ORDERS-GIA-DA-TRA-BO-GIA-CT → L4b — BẮT 6/6 (đối chứng 132 XANH).
+KHOPTIEN1 106 · 0 · KHOPTIEN2 109 · 0 · thu_HOPDONG_KH 225 · 0 · thu_gia_lap 210 · 0 (không đổi bài).
+
+== SỐ CA (dòng tổng khi chạy trên code ĐÃ VÁ, HEAD của nhánh) ==
+(23.12, sau commit code: chạy lại từng bài trên code đã vá — mọi số dưới đây đo thật, không ước)
+SỐ CA cong_cu/thu_CT1b.js: 132
+SỐ CA cong_cu/thu_CT1b_khoiphuc.js: 8
+SỐ CA cong_cu/thu_LOINHO1.js: 46
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+SỐ CA cong_cu/thu_CT1a.js: 75
+SỐ CA cong_cu/thu_KHO1.js: 83
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
+SỐ CA cong_cu/thu_DOISOAT1.js: 141
+SỐ CA cong_cu/thu_gia_lap.js: 210
+
+# Chat ghép main 032a62e17 (25.12) — KHOA-KH-1 lấy v68 → CT-1b đánh lại v69; 5 bài cũ khoá số 68 → 69 (LUAT §6.7). Đã CHẠY bản mới trên code gốc main 032a62e17
+# (PHIEN_BAN 68): thu_DIEMHESO2 42·1 (A4) · thu_DIEMHESO3 92·1 (A2) · thu_GIOVANG1 66·1 (C24) · thu_LOINHO1 45·1 (B11) · thu_TANGTAY1 56·1 (N5d) — đỏ đúng ca số phiên bản.
+# Số ca ở HEAD không đổi (dòng SỐ CA ở trên còn đúng).

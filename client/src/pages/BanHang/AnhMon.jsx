@@ -52,7 +52,7 @@ export default function AnhMon({ anh, nhom, kich = 44, bieuTuong }) {   // ANH-T
 }
 
 // ── ANH-THE-1: ảnh của gói Nạp tiền · mệnh giá Gift card · hạng thẻ · nhóm món (bảng pos_anh_the; luật ở server/utils/anhThe.js) ──
-const BIEU_TUONG_THE = { nap: Wallet, gift: Gift, hang: CreditCard, qua: Gift };   // ANH-APP-1: quà đổi điểm
+const BIEU_TUONG_THE = { nap: Wallet, gift: Gift, hang: CreditCard, qua: Gift, ct: Gift };   // CT-1b: ảnh chương trình   // ANH-APP-1: quà đổi điểm
 /** Hình mặc định khi chưa có ảnh: ví (nạp tiền) · quà (gift) · thẻ (hạng) — không để ô xám trống. */
 export function BieuTuongThe({ loai, co = 40 }) {
   const Hinh = BIEU_TUONG_THE[loai] || CreditCard;
@@ -80,7 +80,7 @@ export function NutTab({ chon, anh, onClick, children }) {
  * qua `layTep` = api.taiTep màn đưa vào). Người khác xem + tải. `api` = anhTheApi của utils/api (màn cha đưa vào — file này KHÔNG nhập utils/api để các bài thử dựng riêng nó vẫn chạy).
  * `loai` = nap | gift | hang | nhom | o | qua; `ma` = id (nhóm: mã nhóm; ô cố định: tat_ca | nap | the | ban_chay | moi | hot | dac_biet | uu_dai). onDoi(đường dẫn mới | null).
  */
-const NHAN_LOAI = { nap: 'gói nạp', gift: 'gift card', hang: 'hạng', nhom: 'nhóm', qua: 'quà' };   // ANH-XEM-1: tên ảnh trong hộp xem + tên tệp tải về
+const NHAN_LOAI = { nap: 'gói nạp', gift: 'gift card', hang: 'hạng', nhom: 'nhóm', qua: 'quà', ct: 'chương trình' };   // ANH-XEM-1: tên ảnh trong hộp xem + tên tệp tải về
 export function OAnhThe({ api, loai, ma, anh, ten, laChu, onDoi, layTep }) {
   const [dang, setDang] = useState(false);
   const tenTep = [NHAN_LOAI[loai], ten].filter(Boolean).join(' ');
