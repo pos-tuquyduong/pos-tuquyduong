@@ -128,6 +128,10 @@ const conLaiTheoLo = (csdl, dieuKien, args = [], sapXep = 'id') => csdl.query(`S
   FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id WHERE d.lo_id = l.id AND ${DA_DUYET}) AS con FROM kho_lo l WHERE ${dieuKien})
   WHERE con > 1e-9 ORDER BY ${sapXep}`, args);
 
+/** Lô nguyên liệu của phiếu xuất: còn hạn tại `luc`, hạn gần trước, cùng hạn / không hạn thì nhập trước — MỘT luật cho phiếu xuất (ghiKho) và
+ *  phát sinh "Xuất sang Chi Mai" (phatSinh.ghiKhoPhatSinh — DOC-BAO-CAO-1 Q2). */
+const loNguyenLieuXuat = (tx, nlId, luc) => conLaiTheoLo(tx, 'l.nguyen_lieu_id = ? AND (l.han_dung IS NULL OR l.han_dung > ?)', [nlId, luc], 'han_dung IS NULL, han_dung, id');
+
 /** Tồn nguyên liệu = Σ mọi dòng của phiếu đã duyệt (kể cả phần thiếu không lô). */
 const COT_TON_NL = `(SELECT COALESCE(SUM(d.so_luong), 0) FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id WHERE d.nguyen_lieu_id = l.id AND ${DA_DUYET})`;
 
@@ -237,7 +241,7 @@ async function ghiKho(tx, phieuId, lucLam, luc) {
     await tx.run('UPDATE kho_phieu_dong SET lo_id = ? WHERE id = ?', [Number(lo.lastInsertRowid), d.id]);
   }
   for (const nlId of nlIds) {
-    const lo = await conLaiTheoLo(tx, 'l.nguyen_lieu_id = ? AND (l.han_dung IS NULL OR l.han_dung > ?)', [nlId, luc], 'han_dung IS NULL, han_dung, id');
+    const lo = await loNguyenLieuXuat(tx, nlId, luc);
     const cua = xuat.filter((x) => Number(x.nguyen_lieu_id) === nlId);
     const daGan = new Set();
     for (const m of chiaTheoLo(cua.map((x) => ({ khoa: x, luong: -x.so_luong })), lo)) {
@@ -533,4 +537,4 @@ module.exports = {
   LAM_LAI_CON_GIU, docNguyenLieu, cotNguyenLieu, themNguyenLieu, xoaNguyenLieu, docBangCongThuc, docSanPham, luuSanPham,
   demThieu, tenSanPham, hanLo, docDinhMuc, luuDinhMuc, taoPhieuXuat, duyetPhieu, tuChoiPhieu, huyPhieu,
   suaPhieu, ghiKetQua, docPhieu, dsPhieu, dsChoDuyet, docTon, chotCham, COT_TON_NL, docMonLamSan,
-  KHOA_HAN_MUC_DAT_HANG, KHOA_HAN_MUC_NOI_BO, DA_DUYET, theoId, dauHoi, conLaiTheoLo, docHanMuc, soPhieuMoi, themPhieu, docConLaiDon, chuoiDon };
+  KHOA_HAN_MUC_DAT_HANG, KHOA_HAN_MUC_NOI_BO, DA_DUYET, theoId, dauHoi, conLaiTheoLo, loNguyenLieuXuat, docHanMuc, soPhieuMoi, themPhieu, docConLaiDon, chuoiDon };
