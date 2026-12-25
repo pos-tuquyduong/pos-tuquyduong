@@ -726,3 +726,32 @@ Ghi chú phiên chính: dòng "61/61 BẮT" ghi SAU khi dot_bien.py toàn bộ �
 - Nghi ngờ 1: dòng 61/61 ghi sau khi chạy xong (đầu ra thật ở bang_chung_do.txt). Nghi ngờ 2 (K3): UI2 so BẰNG chuỗi bản gốc; đột biến mới VS-BC-CHU-LA-K5 → BẮT.
   Nghi ngờ 3 (BC5 đỏ trên gốc vì thiếu trường mới): giữ — phần "số y cũ" đã có UI2 + thu_SUATIEN1 canh; ghi rõ ở bang_chung_do.txt. Nghi ngờ 4: số 782.000 đã cộng tay khớp.
 - Sau sửa: thu_TIENTHUA2 76/0; đột biến nhóm Báo cáo 8/8 BẮT; tổng đột biến 62 (61 đã chạy trọn BẮT + VS-BC-CHU-LA-K5 BẮT).
+
+### Soát bảo mật vòng Báo cáo (`/soat-bao-mat`, bước 8b — agent độc lập chỉ đọc, diff 666a50ad..9b8fded1; chép nguyên văn)
+Số lỗ hổng trước lọc: 0 · sau lọc: 0 (không cần bước lọc).
+
+## Kết quả soát bảo mật — viec/TIEN-THUA-2, vòng 666a50ad..HEAD
+
+**Không tìm thấy lỗ hổng** (không có mục nào đạt độ tin cậy ≥ 7/10).
+
+### Những gì đã soát
+Mình đã đọc /tmp/claude-0/s/163502772210/scratchpad/diff_bm.txt, `git diff --stat 666a50ad HEAD` và đọc thẳng `server/routes/reports.js` (dòng 14, 30–39, 47, 137–200).
+
+1. **`server/routes/reports.js`** (COT_CACH_TRA, dòng 30–39): thêm `COALESCE(tien_thoi, 0)` vào cột `cash` và thêm một cột mới là `tien_thoi`.
+   - Chèn lệnh SQL (SQL injection): không có. Các biểu thức là hằng chữ viết sẵn trong code, được nối vào câu SQL qua `cotCachTra` (dòng 39). Không phần nào lấy từ dữ liệu người dùng gửi lên. `from` và `to` vẫn truyền dưới dạng tham số `?`. `dateFormat` chỉ nhận 3 giá trị đã định sẵn qua `switch` (dòng 146–155), đây là code cũ, nhánh này không đổi.
+   - Phân quyền: `/daily` (dòng 47) và `/sales` (dòng 137) vẫn là `authenticate, checkPermission('view_reports')`, không đổi. Grep thấy `COT_CACH_TRA` chỉ được dùng trong `reports.js`. Cửa `/api/kh` không dùng nó, nên khách không thấy cột mới.
+   - Lộ dữ liệu: cột mới chỉ là TỔNG theo ngày / kỳ của số tiền trả lại khách để lại, gửi cho nhân viên có quyền xem báo cáo. Nó không chứa thông tin cá nhân hay giá vốn.
+   - Quy tắc tiền: con số do máy chủ tự tính từ cột trong CSDL, không nhận số nào từ máy khách. Doanh thu (`total_revenue`) không bị cộng thêm `tien_thoi`.
+   - Lỗi 500 trả `err.message` (dòng 198) là code cũ, không thuộc phạm vi vòng này.
+2. **`server/utils/doiSoat.js`**: chỉ sửa chú thích, không đổi hành vi.
+3. **`client/src/pages/Reports.jsx`** (TheCachTra): chỉ thêm hai dòng chữ hiển thị số do máy chủ trả về và một câu công thức chọn theo điều kiện. Chữ được hiển thị qua JSX của React, không có `dangerouslySetInnerHTML`, nên không có XSS. Màn hình không tính tiền để gửi lên máy chủ.
+4. **`client/dist/*`**: bản build lại từ `Reports.jsx` (chỉ đổi tên bundle và `index.html`). Mình không đọc nội dung bản đã nén.
+5. **`cong_cu/khop/bang_noi.js`, `cong_cu/thu_TIENTHUA2.js`, `viec/TIEN-THUA-2/dot_bien.py`**: đều là công cụ thử / đột biến, không chạy trên máy thật, thuộc loại trừ "file chỉ dùng để thử". Trong bài thử có `new Function` chạy bản esbuild dựng từ `Reports.jsx` trong kho. Đầu vào là file của chính kho, không phải dữ liệu người ngoài, nên không khai thác được. `PIN = '4826'` là PIN giả của kho thử, không phải bí mật thật.
+
+### Chưa kiểm
+- Mình không chạy lệnh nào để tái hiện, đúng như yêu cầu chỉ đọc.
+- Mình không đọc nội dung `client/dist/assets/index-DiJSG7PM.js` đã nén. Mình coi nó khớp với `src` vì bộ kiểm `--day-du` so băm `dist` với `src`, nhưng mình không tự chạy phép đó.
+
+SOÁT BẢO MẬT: ĐẠT
+
+HEAD ĐÃ KIỂM: 9b8fded1
