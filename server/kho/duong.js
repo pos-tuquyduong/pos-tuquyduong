@@ -42,6 +42,7 @@ const anhNguyenLieu = require('./anhNguyenLieu');   // KHO-THE-1
 const quyenKho = require('./quyenKho');   // KHO-SUA-LOAT-1
 const viecTinh = require('../viec/tinh');   // VIEC-DUYET-1: ai duyệt phiếu kho theo Cài đặt việc
 const viecDuLieu = require('../viec/duLieu');
+const { xacNhanNguoiDuyet } = require('../utils/xacNhanDuyet');   // QUYEN-THEM-2 F2A: CÙNG hàm PIN của /viec/yeu-cau/:id/duyet
 
 const router = express.Router();
 const QUAN_LY = checkRole('owner', 'manager');
@@ -364,7 +365,19 @@ const theoCaiDatViec = async (req, res, next) => {
   } catch (e) { return loiGhi(res, e); }
 };
 
-router.post('/phieu/:id/duyet', QUAN_LY, theoCaiDatViec, ghiPhieu(async (req, tx, luc) => {
+// QUYEN-THEM-2 F2A (chủ quán chốt 26.12): duyệt phiếu kho hỏi PIN như duyệt huỷ đơn — chủ quán `pin` (PIN chủ quán), quản lý `pin_duyet` (PIN duyệt 6 số):
+// CÙNG hàm xacNhanNguoiDuyet + bộ đếm sai của /viec/yeu-cau/:id/duyet (ghi NGOÀI giao dịch). Kiểm phiếu TRƯỚC PIN (không tốn lượt gõ); duyetPhieu kiểm lại
+// trong giao dịch. Cửa duyệt phiếu chờ DUY NHẤT (thẻ Việc › Cần duyệt và nút trong phiếu đều gọi nó). Tạo phiếu tự duyệt, từ chối: không hỏi PIN.
+const pinDuyet = async (req, res, next) => {
+  try {
+    const truoc = await duLieu.kiemTruocDuyet(csdl, Number(req.params.id), req.user.username, req.user.role);
+    if (truoc) return res.status(truoc.loi[0]).json(truoc.loi[1]);
+    const sai = await xacNhanNguoiDuyet(req.user, req.body);
+    return sai ? res.status(sai[0]).json({ error: sai[2], code: sai[1] }) : next();
+  } catch (e) { return loiGhi(res, e); }
+};
+
+router.post('/phieu/:id/duyet', QUAN_LY, theoCaiDatViec, pinDuyet, ghiPhieu(async (req, tx, luc) => {
   const r = await duLieu.duyetPhieu(tx, Number(req.params.id), req.user.username, luc, req.user.role);
   return r.loi ? r : { id: Number(req.params.id) };
 }));

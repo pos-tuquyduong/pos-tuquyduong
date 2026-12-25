@@ -284,11 +284,25 @@ const ghiKhoTheoLoai = (tx, loai, id, luc) => ({
 }[loai] || (() => ({})))();
 
 /** Duyệt / từ chối: CÙNG điều kiện khoá trong câu ghi (chờ duyệt + người duyệt khác người tạo) — hai người bấm cùng lúc chỉ một lần ghi. */
+/** Đơn đặt hàng CHỜ duyệt vượt hạn mức mà người bấm không phải chủ quán → 403 CAN_CHU_QUAN | null. MỘT phép cho duyetPhieu và kiemTruocDuyet. */
+const chanDhVuot = async (db, p, id, vaiTro) => (p?.loai === 'DH' && p.trang_thai === 'cho_duyet' && vaiTro !== 'owner' && await dhCanChuQuan(db, id)
+  ? { loi: [403, { error: 'Đơn vượt hạn mức đặt hàng — chỉ chủ quán duyệt', code: 'CAN_CHU_QUAN' }] } : null);
+
+/** QUYEN-THEM-2 F2A (chủ quán 26.12) — kiểm TRƯỚC PIN, đọc ngoài giao dịch (sai quyền / đã xử lý không tốn lượt gõ PIN): CÙNG hàm, cùng thứ tự với
+ *  duyetPhieu (vượt hạn mức · không có / không còn chờ / người tạo → viSaoKhongDoi · gửi người khác). duyetPhieu kiểm lại trong giao dịch; thiếu kho để
+ *  duyetPhieu báo (đọc tồn lúc ghi). → { loi } | null. */
+async function kiemTruocDuyet(db, id, nguoi, vaiTro) {
+  const p = await db.queryOne('SELECT loai, trang_thai, nguoi_tao FROM kho_phieu WHERE id = ?', [id]);
+  const dh = await chanDhVuot(db, p, id, vaiTro);
+  if (dh) return dh;
+  if (p?.trang_thai !== 'cho_duyet' || p.nguoi_tao === nguoi) return viSaoKhongDoi(db, id, nguoi, vaiTro);
+  return guiNguoiKhac(db, id, nguoi, vaiTro);
+}
+
 async function duyetPhieu(tx, id, nguoi, luc, vaiTro) {
   const p = await tx.queryOne('SELECT loai, trang_thai, nguoi_tao FROM kho_phieu WHERE id = ?', [id]);
-  if (p?.loai === 'DH' && p.trang_thai === 'cho_duyet' && vaiTro !== 'owner' && await dhCanChuQuan(tx, id)) {
-    return { loi: [403, { error: 'Đơn vượt hạn mức đặt hàng — chỉ chủ quán duyệt', code: 'CAN_CHU_QUAN' }] };
-  }
+  const dh = await chanDhVuot(tx, p, id, vaiTro);
+  if (dh) return dh;
   // QUYEN-THEM-2: gửi người khác → 403, đặt TRƯỚC phép thiếu kho (người không được gửi không thấy 409 thiếu). Cùng giao dịch với câu ghi dưới, và cột chỉ ghi
   // lúc tạo phiếu (kho/duong.js ganNguoiDuyet) → một cổng đủ, câu ghi không lặp CHON (lặp = cổng thứ hai không đột biến nào bắt được). Người tạo bấm: để câu
   // khoá trả TU_DUYET như cũ. Từ chối không có bước đọc trước → CHON nằm trong câu ghi của tuChoiPhieu.
@@ -547,6 +561,6 @@ async function docTon(csdl, bayGio) {
 
 module.exports = {
   LAM_LAI_CON_GIU, docNguyenLieu, cotNguyenLieu, themNguyenLieu, xoaNguyenLieu, docBangCongThuc, docSanPham, luuSanPham,
-  demThieu, tenSanPham, hanLo, docDinhMuc, luuDinhMuc, taoPhieuXuat, duyetPhieu, tuChoiPhieu, huyPhieu, dhCanChuQuan,
+  demThieu, tenSanPham, hanLo, docDinhMuc, luuDinhMuc, taoPhieuXuat, duyetPhieu, kiemTruocDuyet, tuChoiPhieu, huyPhieu, dhCanChuQuan,
   suaPhieu, ghiKetQua, docPhieu, dsPhieu, dsChoDuyet, docTon, chotCham, COT_TON_NL, docMonLamSan,
   KHOA_HAN_MUC_DAT_HANG, KHOA_HAN_MUC_NOI_BO, DA_DUYET, theoId, dauHoi, conLaiTheoLo, docHanMuc, soPhieuMoi, themPhieu, docConLaiDon, chuoiDon };

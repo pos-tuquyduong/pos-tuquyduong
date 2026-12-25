@@ -424,17 +424,26 @@ async function donHuy(csdl, orderId) {
   return { ten_khach: o.customer_name || null, so_tien: (await require('../routes/orders').chiaHoan(csdl, o, { ma: o.huy_ly_do_ma })).ngoaiVi };
 }
 
+/** QUYEN-THEM-2 F2B (chủ quán 26.12): tên HIỂN THỊ của tài khoản (không có / chỉ khoảng trắng → tên đăng nhập) — đọc một lần mỗi lượt hộp. → (username) → tên */
+async function tenHien(csdl) {
+  const m = new Map((await csdl.query('SELECT username, display_name FROM pos_users')).map((u) => [u.username, String(u.display_name ?? '').trim() || u.username]));
+  return (u) => m.get(u) || u;
+}
+
 /** Hộp Cần duyệt (chủ / quản lý): yêu cầu chờ · phiếu kho chờ · đã xử lý hôm nay (+ lượt duyệt có lệnh in còn lỗi, ngày nào cũng hiện). */
 async function hop(csdl, { nguoi, vaiTro, luc }) {
   await ghiHetHan(csdl, luc, true);
   const cd = await docCaiDat(csdl);
+  // F2B: thẻ phiếu kho + xin huỷ đơn GỬI ĐÍCH DANH kèm tên người gửi + người được chọn (màn: "<gửi> nhờ bạn / <được chọn> duyệt"); không chọn ai (dữ liệu cũ) → không kèm
+  const ten = await tenHien(csdl);
+  const kemTen = (x, gui) => (x.nguoi_duyet_chon ? { ...x, ten_gui: ten(gui), ten_chon: ten(x.nguoi_duyet_chon) } : x);
   const cho = await csdl.query(`SELECT ${COT} FROM pos_yeu_cau WHERE trang_thai = 'cho' AND ${CHON} ORDER BY id`, [luc, nguoi, vaiTro]);
   const the = [];
   const duocLoai = {};
   for (const l of new Set(cho.map((y) => y.loai))) duocLoai[l] = await duocDuyetLoai(csdl, vaiTro, cd, l);
   for (const y of cho) {
     const duoc = { duoc_duyet: y.nguoi_xin !== nguoi && duocLoai[y.loai] };
-    if (y.loai === HUY) { the.push({ ...choMan(y, luc), ...(await donHuy(csdl, y.doi_tuong_id)), ...duoc }); continue; }
+    if (y.loai === HUY) { the.push(kemTen({ ...choMan(y, luc), ...(await donHuy(csdl, y.doi_tuong_id)), ...duoc }, y.nguoi_xin)); continue; }
     const t = y.loai === 'in_gift' || y.loai === 'huy_gift' ? await G.docTheXin(csdl, y.doi_tuong_id, nguoi, luc) : null;   // loại theo SĐT: không có thẻ
     the.push({ ...choMan(y, luc), the_trang_thai: t?.trang_thai || null, the_lan_in: Number(t?.lan_in || 0), ...duoc });
   }
@@ -443,7 +452,7 @@ async function hop(csdl, { nguoi, vaiTro, luc }) {
     AND (xu_ly_luc >= ? OR lenh_in_id IN (SELECT l.id FROM pos_lenh_in l JOIN pos_gift_card g ON g.id = l.to_so
       WHERE l.trang_thai = 'loi' AND (${G.sqlTrangThai}) = 'chua_nhap'))   -- lệnh lỗi của thẻ CÒN in được hiện tới khi có người xin lại / in thẳng (thẻ nhập / huỷ / hết hạn → thôi, như mọi dòng khác)
     ORDER BY xu_ly_luc DESC, id DESC LIMIT 50`, [luc, nguoi, vaiTro, luc.slice(0, 10) + 'T00:00:00', luc]);
-  return { cho: the, phieu_kho: await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho, luc }),
+  return { cho: the, phieu_kho: (await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho, luc })).map((p) => kemTen(p, p.nguoi_tao)),
     da_xu_ly: xong.map(({ lenh_tt: tt, ...y }) => ({ ...choMan(y, luc), lenh: lenhCua(tt) })) };   // lệnh gift lỗi: Trạm in không liệt kê (tờ mang mã) → người duyệt thấy ở đây
 }
 
