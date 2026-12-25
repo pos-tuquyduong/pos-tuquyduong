@@ -116,6 +116,7 @@ async function main() {
   gan('/api/pos/wallets', 'routes/wallets.js');
   gan('/api/pos/nhat-ky-cai-dat', 'routes/nhat-ky-cai-dat.js');
   gan('/api/pos/backup', 'routes/backup.js');
+  gan('/api/pos/khoa-khach', 'khoa_khach/duong.js');   // KHOA-KH-1 — cửa thật cho S16 (gắn như server/index.js)
   if (fs.existsSync(path.join(MAY_CHU, 'nhat_ky', 'duong.js'))) gan(CUA, 'nhat_ky/duong.js');   // bản gốc chưa có → mọi ca đọc màn 404 (đỏ)
   else errGoc('  (bản này chưa có server/nhat_ky/duong.js — cửa màn 404)');
   const sv = await new Promise((ok) => { const s = app.listen(0, '127.0.0.1', () => ok(s)); });
