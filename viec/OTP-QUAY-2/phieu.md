@@ -73,3 +73,14 @@ Lời chủ quán: "Phần tôi đã chốt thì triển khai · Các phần m�
    Chat gom ảnh thành trang demo cho chủ quán; **chưa chốt ảnh thì chat không gộp**.
 3. Số bước nâng cấp CSDL: các nhánh QUYEN-THEM-2 · KH-THEM-TT-1 · OTP-QUAY-2 · KHOA-KH-1 · NHAT-KY-1 chạy song song — giữ số tạm như kế hoạch,
    chat đổi số khi gộp nếu trùng (LUAT §9.3). Không chờ hỏi.
+
+## Chủ quán xem ảnh 25.12 08:07 — "G: không nhất thiết chủ quán, quản lý cũng được; xin đích danh những người có quyền cấp (cần phân quyền)" — chủ quán đồng ý đề xuất 08:19
+Đổi trước khi gộp (việc bảo mật → máy viết phần kế hoạch đổi vào ke_hoach.md mục mới rồi LÀM LUÔN — chủ quán đã chốt hướng):
+1. **Quyền mới "Cấp mã App"** (trong Cài đặt › Ai được làm gì, cùng khuôn quyền thêm đích danh của QUYEN-THEM-1 — dùng lại `server/utils/quyenThem.js`): người có quyền
+   cấp được mã cho SỐ ĐÃ CÓ TÀI KHOẢN (vẫn hỏi PIN duyệt 6 số của chính họ; chủ quán: PIN chủ quán). Số mới: nhân viên cấp như cũ.
+2. **Quá trần ngày** → nhân viên "Xin cấp thêm" và **chọn đích danh** một người CÓ quyền "Cấp mã App" (danh sách chỉ gồm người có quyền + chủ quán đứng đầu). Dùng lại
+   hộp chọn người duyệt của QUYEN-THEM-2 (`HopGuiDuyet` / `chonNguoiDuyet`) — nếu QUYEN-THEM-2 chưa gộp thì dùng đúng thành phần đang có ở main
+   (QUYEN-THEM-1 `LOAI_CHON`), ghi Phát hiện để chat ghép.
+3. Người được chọn thấy ở Việc › Cần duyệt, duyệt bằng PIN của họ. Chủ quán vẫn duyệt được mọi yêu cầu.
+4. Ca thử: người không có quyền gọi thẳng API cấp số đã có TK → 403; người có quyền → ra mã; xin đích danh người KHÔNG có quyền → 400; mỗi vế một đột biến; K5 luồng cũ.
+5. Chụp lại ảnh màn (390 + 1024): Ai được làm gì (quyền mới), hộp xin cấp thêm có ô chọn người, Cần duyệt của người được chọn.
