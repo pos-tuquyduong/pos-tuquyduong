@@ -22,6 +22,7 @@ QT, QH = 'client/src/pages/BanHang/tinh.js', 'client/src/utils/hoaDon.js'
 QTT, QCD, LV = 'client/src/pages/BanHang/ThuTien.jsx', 'client/src/pages/CaiDat/TienThoi.jsx', 'server/utils/lichSuVi.js'
 QBH = 'client/src/pages/BanHang/BanHangMoi.jsx'
 QMT = 'client/src/pages/ManKhach/ManThu.jsx'
+RP, QRP = 'server/routes/reports.js', 'client/src/pages/Reports.jsx'   # BC: A+B (chủ quán 25.12)
 B = 'thu_TIENTHUA2.js'
 
 CONG_THOI = "UPDATE pos_orders SET tien_thoi_trang_thai = 'da_nhan' WHERE id = ? AND tien_thoi_trang_thai = 'cho' AND status = 'completed'"
@@ -119,6 +120,16 @@ DOT_BIEN = [
   ('VS-PIN-FALSE', [(QBH, "hoiPinMoi(h, { cach, khachDua, giuTienThoi, i: 0, da: {}, kieu: 'nhap', loi: 'PIN không đúng",
                      "hoiPinMoi(h, { cach, khachDua, giuTienThoi: false, i: 0, da: {}, kieu: 'nhap', loi: 'PIN không đúng", 1)], r'✗ A10b ', B),
   ('BV-CO-NUT', [(QTT, "onThu({ cach: 'tien_mat', khachDua: dua, giuTienThoi: true });", "onThu({ cach: 'tien_mat', khachDua: dua });", 1)], r'✗ A10b ', B),
+  # ── Báo cáo › Hàng ngày: ô Tiền mặt = két (chủ quán "BC: A+B" 25.12) ──
+  ('BV-BC-CASH', [(RP, "['cash', 'cash_amount + COALESCE(lam_tron, 0) + COALESCE(tien_thoi, 0)'],", "['cash', 'cash_amount + COALESCE(lam_tron, 0)'],", 1)],
+   r'✗ BC1 ', B),
+  ('VS-BC-DOANH-THU', [(RP, "THEN total ELSE 0 END) as total_revenue,", "THEN total + COALESCE(tien_thoi, 0) ELSE 0 END) as total_revenue,", 2)], r'✗ BC2 ', B),
+  ('BV-BC-COT', [(RP, "  ['tien_thoi', 'COALESCE(tien_thoi, 0)'],\n", "", 1)], r'✗ BC2 ', B),
+  ('BV-BC-DONG-TACH', [(QRP, "{deLai > 0 && <div className=\"text-muted\" style={{ fontSize: '0.8rem' }}>+ {formatPrice(deLai)} khách để lại tiền thối</div>}", "", 1)],
+   r'✗ UI1 ', B),
+  ('VS-BC-BAN-HANG', [(QRP, "gồm {formatPrice(so('cash') - deLai)} bán hàng", "gồm {formatPrice(so('cash'))} bán hàng", 1)], r'✗ UI1 ', B),
+  ('VS-BC-LUON-TACH', [(QRP, "{deLai > 0 && <div", "{deLai >= 0 && <div", 2)], r'✗ UI2 ', B),
+  ('VS-BC-CONG-THUC-CU', [(QRP, "{deLai > 0 ? '(Tiền mặt − tiền thối khách để lại)' : 'Tiền mặt'}", "Tiền mặt", 1)], r'✗ UI1 ', B),
 ]
 
 

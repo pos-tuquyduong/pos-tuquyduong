@@ -264,7 +264,8 @@ const BC = {
   truong: { ...TRA_LOI, ...theo('order_stats.', [['total_revenue', 'tong'], ['cash_revenue', 'tien_mat_thu'], ['transfer_revenue', 'chuyen_khoan'],
     ['balance_revenue', 'tru_vi'], ['total_discount', 'giam_tong'], ['total_shipping', 'phi_khach'], ['completed_orders', 'so_don_xong'], ['total_orders', 'so_don_tat'],
     ['cancelled_orders', 'so_don_huy'], ['orders_with_discount_code', 'co_ma'], ['san_revenue', cho('2c', 'đơn sàn')],
-    ['debt_revenue', 'no'], ['lam_tron_revenue', 'lam_tron?']]),   // SUA-TIEN-1 P2 (chat ghép main 24.12): ô Còn nợ + Làm tròn của báo cáo ngày
+    ['debt_revenue', 'no'], ['lam_tron_revenue', 'lam_tron?'], ['tien_thoi_revenue', SUY]]),   // SUA-TIEN-1 P2 (chat ghép main 24.12): ô Còn nợ + Làm tròn của báo cáo ngày
+    // TIEN-THUA-2 (BC: A+B 25.12): tiền trả lại khách để lại trong ô Tiền mặt — máy chủ suy, CHƯA KIỂM (đơn bộ khớp không bấm nút → 0)
     thuc_thu: 'thuc_thu', doanh_thu_thuan: 'doanh_thu_thuan', 'hoan_tra.tong': 'hoan_tra',
     ...theo('hoan_tra.dong[].', [['so_tien', cho('2c', 'hoàn tiền')], ['cach', CHU], ['luc', GIO], ['ma_don', MA], ['ngay_ban', GIO], ['nguoi', CHU], ['nguoi_ban', CHU]]),
     '#sp': tong('tam_tinh_bc?', 'top_products[].total_revenue'),   // hiệu theo món: Σ thành tiền dòng (giá gốc) của đơn

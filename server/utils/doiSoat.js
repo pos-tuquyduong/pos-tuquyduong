@@ -141,7 +141,8 @@ function tinhKy(kieu, ngay) {
 // bán + nạp ví + thu nợ theo NGÀY THU − trả ra. Thu nợ cộng thẳng vào cột tiền của đơn GỐC (orders.js pay-debt) nên bán phải trừ phần thu.
 // NAP-1: tiền gói nạp bán ở quầy nằm ở CỘT TIỀN của đơn nạp (vào `ban`, đổi cách trả theo đơn) — nạp ví chỉ đếm dòng topup KHÔNG gắn đơn (nạp tay).
 // DON-THU-2 (chủ quán Câu 1, 10.12): đơn thử coi như CHƯA TỪNG BÁN — `ban` và `thu_no` bỏ đơn thử (đánh dấu đơn của ngày cũ thì két ngày đó tính lại).
-// LAM-TRON-1: tiền mặt THẬT của đơn = cash_amount + lam_tron (cột cash_amount giữ số chưa tròn; đơn cũ NULL = 0).
+// LAM-TRON-1 + TIEN-THUA-2: tiền mặt THẬT của đơn = cash_amount + lam_tron + tien_thoi (cột cash_amount giữ số chưa tròn; tien_thoi = tiền trả lại khách
+// để lại ở két; đơn cũ NULL = 0). Báo cáo › Hàng ngày (reports.js COT_CACH_TRA, cột cash) dùng CÙNG biểu thức.
 // SUA-TIEN-1 P1: MỘT công thức dòng tiền cho két / sổ CK (tienTheoSo) và két "sẽ lệch" khi dọn dữ liệu thử (donThu.js) — trước đây donThu chép riêng
 // nên đếm hai lần dòng nạp của gói nạp và vẫn tính đơn thử. Mỗi dòng: loai (ban / thu_no / nap_vi / tra_ra — tra_ra số dương), khoa ('d<id đơn>' hoặc
 // 's<sđt>' cho nạp tay), ngay (ngày của dòng tiền), n. loc(cotNgay, cotDon, cotSdt) → { sql, args }: điều kiện chèn vào TỪNG câu con (Đối soát lọc

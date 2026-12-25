@@ -19,7 +19,7 @@
 ## Lượt 2 — làm (chủ quán duyệt kế hoạch 24.12 + bổ sung 24.12 12:55)
 - Chat gộp main `28c4dbfb2` vào nhánh (`aea885de6`); máy kéo `--ff-only`. Bổ sung 12:55 ghi nguyên văn vào `ke_hoach.md` mục "Bổ sung 24.12 12:55" (`300a04ae`).
 - Bài thử viết TRƯỚC: `cong_cu/thu_TIENTHUA2.js` — chạy trên cây gốc `300a04ae` ĐỎ (bằng chứng `bang_chung_do.txt`).
-- Code: máy chủ (bước nâng cấp `104_tien_thoi.js`, `utils/tienThoi.js`, `orders.js`, `giuCho.js`, `thanh-toan.js`, `kh/nhapMaBill.js`, `signup-codes.js`,
+- Code: máy chủ (bước nâng cấp `105_tien_thoi.js`, `utils/tienThoi.js`, `orders.js`, `giuCho.js`, `thanh-toan.js`, `kh/nhapMaBill.js`, `signup-codes.js`,
   `hoaDon.js`, `maBill.js`, `doiSoat.js`, `donThu.js`, `tienDaTra.js`, `hoan/duLieu.js`, `manKhach.js`, `settings.js`, `lichSuVi.js`), quầy (`ThuTien.jsx`,
   `BanHangMoi.jsx`, `tinh.js`, `ManKetThuc.jsx`, `utils/hoaDon.js`, `DoiSoat.jsx`, thẻ `CaiDat/TienThoi.jsx` + `Settings.jsx`), `client/dist` dựng lại,
   hợp đồng `HOP_DONG_API_KH.md` v67, `cong_cu/thu_TANGTAY1.js` N5d (66 → 67, bài sửa thường luật 6.8).
@@ -482,7 +482,7 @@ Chủ quán chốt: (a) chữ hai dòng "Tiền trả lại …" ở ảnh 1 và
 ## Báo cáo
 ```
 VIỆC:        TIEN-THUA-2 — quầy không đủ tiền trả lại: khách để lại vào ví (có tài khoản) / nhận qua mã bill 7 ngày (khách lẻ), trần 50.000đ
-ĐÃ SỬA:      server/nang_cap/104_tien_thoi.js (mới) — 3 cột pos_orders + seed 2 khoá Cài đặt
+ĐÃ SỬA:      server/nang_cap/105_tien_thoi.js (mới) — 3 cột pos_orders + seed 2 khoá Cài đặt
              server/utils/tienThoi.js (mới) — tên khoá, khoảng, xetTienThoi (máy chủ tự tính X, trần, KHONG_AP / KHONG_CO / VUOT_TRAN), hạn
              server/routes/orders.js — cờ giu_tien_thoi: không làm tròn, X vào ví / mã bill trong cùng giao dịch, mã null → rollback; huyPhanTien
              server/utils/giuCho.js, routes/thanh-toan.js — cờ chỉ từ lệnh chốt (ghi đè cờ lén trong thân phiên)
@@ -555,7 +555,7 @@ BỎ: 0.
 ### (hồ sơ vòng trước) Báo cáo
 ```
 VIỆC:        TIEN-THUA-2 — quầy không đủ tiền trả lại: khách để lại vào ví (có tài khoản) / nhận qua mã bill 7 ngày (khách lẻ), trần 50.000đ
-ĐÃ SỬA:      server/nang_cap/104_tien_thoi.js (mới) — 3 cột pos_orders + seed 2 khoá Cài đặt
+ĐÃ SỬA:      server/nang_cap/105_tien_thoi.js (mới) — 3 cột pos_orders + seed 2 khoá Cài đặt
              server/utils/tienThoi.js (mới) — tên khoá, khoảng, xetTienThoi (máy chủ tự tính X, trần, KHONG_AP / KHONG_CO / VUOT_TRAN), hạn
              server/routes/orders.js — cờ giu_tien_thoi: không làm tròn, X vào ví / mã bill trong cùng giao dịch, mã null → rollback; huyPhanTien
              server/utils/giuCho.js, routes/thanh-toan.js — cờ chỉ từ lệnh chốt (ghi đè cờ lén trong thân phiên)
@@ -615,7 +615,7 @@ Ghép main 13891941b (SUA-TIEN-1, KHOA-KH-1, CT-1b, BAN-SAO-1, KHO-IN-2). Xung �
   Mảng tham số câu Đối soát: 18 cặp (thêm `ct` của CT-1b) + lt + 5 dòng tt_* + qt.
 - `server/routes/orders.js` INSERT đơn: thêm cả `giam_ct` (CT-1b) và 3 cột tiền trả lại (44 cột = 44 giá trị).
 - `server/routes/hoaDon.js`: giữ cả khối `chuong_trinh` (CT-1b) và `tien_thoi`.
-- Hợp đồng `/api/kh` → **v70** (v67 SUA-TIEN-1, v68 KHOA-KH-1, v69 CT-1b); 6 bài khoá số phiên bản → 70 (chạy thật trên gốc: đỏ đúng ca, bằng chứng ở bang_chung_do.txt).
+- Hợp đồng `/api/kh` → **v70** (nay **v71** — chat ghép main 446a6a5c6, KH-THEM-TT-1 lấy v70) (v67 SUA-TIEN-1, v68 KHOA-KH-1, v69 CT-1b); 6 bài khoá số phiên bản → 70 (chạy thật trên gốc: đỏ đúng ca, bằng chứng ở bang_chung_do.txt).
 - Bước nâng cấp `104_tien_thoi.js` → **`105_tien_thoi.js`** (KHOA-KH-1 đã lấy 104 trên máy thật).
 Sau ghép: TIENTHUA2 68/0 · CT1b 132/0 · SUATIEN1 58/0 · KHOPTIEN1 106/0 · KHOPTIEN2 109/0 · KHOAKH1 99/0 · HOPDONG_KH 225/0 · MANKHACH3 72/0 · DIEMHESO2 43 · DIEMHESO3 93 ·
 GIOVANG1 67 · LOINHO1 46 · TANGTAY1 57. `npm test` trên 872f4b9e4: PASS 250 · FAIL 2 — thu_NDAPI1 (môi trường máy chat) + thu_DONHOP1 D5 (vẽ 800px khi máy nặng; chạy riêng
