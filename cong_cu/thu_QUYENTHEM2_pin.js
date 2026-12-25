@@ -411,6 +411,15 @@ async function main() {
     const hoi = tim(veHa(), (n) => tenKieu(n) === 'HoiPinDuyet');
     k('UI7 ha bấm Duyệt trên thẻ phiếu PS-0041 → mở HoiPinDuyet (phiếu 7, PIN duyệt — laChu false), CHƯA gọi /kho/phieu/7/duyet', nutDuyet.length === 3 && hoi.length === 1
       && hoi[0].props.phieu?.id === 7 && hoi[0].props.laChu === false && !post.length, `${nutDuyet.length} nút · ${hoi.length} hộp · ${J(post)}`);
+    // UI7b (soát vòng 1): chủ quán bấm Duyệt trên thẻ → hộp PIN CHỦ QUÁN (laChu true) — gửi nhầm pin_duyet thì mỗi lần bấm tốn một lượt PIN chủ quán
+    post.length = 0;
+    const veChu = await veHop('owner', CHU);
+    const nutChu = tim(veChu(), (n) => n.type === 'button' && /Duyệt/.test(phang(n)) && typeof n.props.onClick === 'function');
+    if (nutChu.length) nutChu[nutChu.length - 2]?.props.onClick();
+    await doiNhip();
+    const hoiChu = tim(veChu(), (n) => tenKieu(n) === 'HoiPinDuyet');
+    k('UI7b chủ quán bấm Duyệt trên thẻ phiếu PS-0041 → mở HoiPinDuyet với PIN CHỦ QUÁN (laChu true), CHƯA gọi /kho/phieu/7/duyet', nutChu.length === 3
+      && hoiChu.length === 1 && hoiChu[0].props.phieu?.id === 7 && hoiChu[0].props.laChu === true && !post.length, `${nutChu.length} nút · ${J(hoiChu.map((h) => h.props.laChu))} · ${J(post)}`);
     const ix = (() => { try { return fs.readFileSync(path.join(SRC, 'pages', 'Viec', 'index.jsx'), 'utf8'); } catch { return ''; } })();
     k('UI9 màn Việc truyền tên đăng nhập người xem cho hộp Cần duyệt (dòng "nhờ bạn" cần biết ai đang xem)', /<HopDuyet vaiTro=\{vaiTro\} nguoi=\{user\?\.username\} \/>/.test(ix));
 
@@ -429,9 +438,10 @@ async function main() {
     });
     const mau = { phieu: { id: 7, loai: 'PS', so_phieu: 'PS-0041', trang_thai: 'cho_duyet', nguoi_tao: 'lan', tao_luc: '2026-12-24T10:00:00', nguoi_duyet_chon: 'ha' },
       tong: [], theo_mon: [], dong: [] };
-    const veXem = async (vaiTro, tenDangNhap) => {
+    const veXem = async (vaiTro, tenDangNhap, dl = () => mau) => {   // dl(): phiếu đang mở (UI8c đổi sang phiếu khác giữa chừng)
       const rieng = [];
-      const ve = () => { MAN.s = rieng; MAN.i = 0; MAN.fx = []; const r = typeof X.default === 'function' ? X.default({ id: 7, vaiTro, duyetDuoc: true, tenDangNhap, moPhieu() {}, dong() {}, mau }) : null;
+      const ve = () => { MAN.s = rieng; MAN.i = 0; MAN.fx = []; const m = dl();
+        const r = typeof X.default === 'function' ? X.default({ id: m.phieu.id, vaiTro, duyetDuoc: true, tenDangNhap, moPhieu() {}, dong() {}, mau: m }) : null;
         for (const fn of MAN.fx.splice(0)) fn(); return r; };
       ve(); await doiNhip();
       return ve;
@@ -446,6 +456,19 @@ async function main() {
       k(`${ma} Xem phiếu PS-0041 (${ten}) bấm Duyệt → mở HoiPinDuyet (phiếu 7, laChu ${laChu}), CHƯA gọi /kho/phieu/7/duyet`, nut.length === 1 && h.length === 1
         && h[0].props.phieu?.id === 7 && h[0].props.laChu === laChu && !post.length, `${nut.length} nút · ${h.length} hộp · ${J(post)} · ${X.loiDung || ''}`);
     }
+    // UI8c (soát vòng 1): hộp PIN đang mở rồi màn chuyển sang phiếu KHÁC (cùng XemPhieu, đổi id) → hộp PIN phải đóng, không tự bật ở phiếu mới khi chưa bấm Duyệt
+    let dangMo = mau;
+    const ve8 = await veXem('manager', 'ha', () => dangMo);
+    const nut8 = tim(ve8(), (n) => n.type === 'button' && phang(n) === 'Duyệt' && typeof n.props.onClick === 'function');
+    if (nut8.length) nut8[0].props.onClick();
+    await doiNhip();
+    const truoc8 = tim(ve8(), (n) => tenKieu(n) === 'HoiPinDuyet').length;
+    dangMo = { ...mau, phieu: { ...mau.phieu, id: 8, so_phieu: 'PS-0042' } };
+    ve8(); await doiNhip();
+    const cay8 = ve8();
+    const sau8 = tim(cay8, (n) => tenKieu(n) === 'HoiPinDuyet').length;
+    k('UI8c ô PIN đang mở ở PS-0041 → màn đổi sang phiếu PS-0042 (chờ duyệt, gửi ha) → ô PIN ĐÓNG, nút Duyệt còn đó (chưa bấm thì không hỏi PIN)',
+      truoc8 === 1 && sau8 === 0 && phang(cay8).includes('PS-0042') && tim(cay8, (n) => n.type === 'button' && phang(n) === 'Duyệt').length === 1, `trước ${truoc8} · sau ${sau8}`);
   });
 
   sv.close();
