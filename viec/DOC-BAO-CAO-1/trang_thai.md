@@ -63,16 +63,18 @@ PHẢI GIỮ NGUYÊN (có ca / bài canh):
 - 5 lý do phát sinh cũ: lô, tự duyệt, hạn mức nội bộ, vào khối Hao hụt — ca K5 D2b, D5, D6 (xanh cả trên gốc).
 - Cửa `/api/kh` (hợp đồng + PHIEN_BAN không đổi), `/api/nd`, đường tạo đơn / tiền / ví / điểm: không đụng.
 - Số Báo cáo › Hàng ngày / Sản phẩm: chuỗi SQL không đổi; ca E1, E8 so cửa Chi Mai BẰNG chính các route đó (VS-BAN-NAP, VS-DT-KHONG-LOC).
-- Ví = Đối soát (ca E6b, VS-VI-TIEU-HUY); tồn kho = nhận − tiêu hao (ca E14, VS-TH-SOT-PHA-CHE, VS-TH-PHIEU-HUY).
+- Ví = Đối soát (ca E6b + số tay E6c; VS-VI-TIEU-HUY, BV-VI-NGUOI-THAN, VS-VI-NAP-HOAN, VS-VI-NAP-HO-1); tồn kho = nhận − tiêu hao (ca E14 + E11;
+  VS-TH-SOT-PHA-CHE, VS-TH-PHIEU-HUY, VS-PN-KHONG-LOC). Kênh APP / QUAY / sàn (E1c, E1b; VS-KENH-APP-QUAY).
+- `/backup/info`: quản lý không thấy 2 bảng Chi Mai (ca H2c, BV-CHU-XEM). "Đã dùng" kiểm kê tối không tính Chi Mai (ca D3 động, VS-DA-DUNG-TINH-CHI-MAI).
 - File sao lưu cũ (không có 2 bảng mới) khôi phục như trước (CHƯA KIỂM bằng ca riêng — bài sao lưu cũ trong `npm test`); 2 bảng mới không khôi phục vào máy
   đang bán (ca H2b + BV-KP-KHOA / BV-KP-NHAT-KY); máy mới không nhận khoá (LUON_BO_SO_TIEN — CHƯA KIỂM bằng ca riêng).
 - Bản mẫu `ban_mau_pos/` không đụng (màn Cài đặt riêng không thuộc bản vẽ đã chốt).
 - Việc song song (LUAT §9.3): người gác chặn `git ls-remote` — chưa rà được; số bước 110 và tên `/api/chimai` dùng như phiếu cho (Phát hiện).
 
 ## Đo (chủ quán Q5)
-- Một lần kéo 7 ngày (đủ 7 cửa, trang 1, kho thử 501 nguyên liệu): **46.667 byte** JSON. Một dòng nhật ký đọc ≈ **58 byte**. (Ca H8 của bài thử in số này.)
+- Một lần kéo 7 ngày (đủ 7 cửa, trang 1, kho thử 501 nguyên liệu): **46.667 byte** JSON. Một dòng nhật ký đọc ≈ **58 byte**. (Ca H9 của bài thử và dòng `· ĐO:` in số này.)
 
-## Đột biến (`viec/DOC-BAO-CAO-1/dot_bien.py`) — 34/34 BẮT, đối chứng bản sao chưa đột biến 81 đạt · 0 hỏng
+## Đột biến (`viec/DOC-BAO-CAO-1/dot_bien.py`) — 41/41 BẮT, đối chứng bản sao chưa đột biến 84 đạt · 0 hỏng
 | Chỗ vá | Đột biến |
 |---|---|
 | `server/chimai/duong.js` — chặn khoá thiếu / sai (401) | BV-KHOA |
@@ -104,11 +106,17 @@ PHẢI GIỮ NGUYÊN (có ca / bài canh):
 | `server/routes/backup.js` — không khôi phục bảng khoá / bảng nhật ký | BV-KP-KHOA, BV-KP-NHAT-KY |
 | `server/chimai/duLieu.js` — tiêu ví = đơn hoàn thành (như Đối soát) | VS-VI-TIEU-HUY |
 | `server/chimai/duLieu.js` — tiêu hao đủ loại dòng, chỉ phiếu đã duyệt (DA_DUYET) | VS-TH-SOT-PHA-CHE, VS-TH-PHIEU-HUY |
+| `server/chimai/duLieu.js` — nhận hàng chỉ phiếu đã duyệt (DA_DUYET) | VS-PN-KHONG-LOC |
+| `server/chimai/duLieu.js` — ví: tiêu gồm ví người thân, nạp chỉ topup, hộ của tiền nạp | BV-VI-NGUOI-THAN, VS-VI-NAP-HOAN, VS-VI-NAP-HO-1 |
+| `server/chimai/duLieu.js` — kênh APP | VS-KENH-APP-QUAY |
+| `server/routes/backup.js` — chỉ chủ quán thấy 2 bảng ở /backup/info (BANG_CHI_CHU_XEM) | BV-CHU-XEM |
+| dòng phiếu Chi Mai là `phat_sinh` (`server/kho/phatSinh.js`) → "đã dùng" kiểm kê tối (`kho/haoHut.js`, không đổi) không tính; đột biến đặt ở haoHut.js | VS-DA-DUNG-TINH-CHI-MAI |
 
 Mọi tên: BV-KHOA, VS-KHOA-THU-HOI, VS-BAM, BV-CHI-MUC, VS-CUA-GHI, BV-404, BV-TRAN, VS-TRAN-LECH-MOT, BV-NHAT-KY, VS-NHAT-KY-IP, VS-LO-KHOA-ID,
 VS-TRUONG-THUA, VS-TRANG-CAT, VS-MA-DONG, VS-PIN, BV-CHU-QUAN, BV-SAO-LUU-BAM, BV-SU-CO, BV-CHI-NGUYEN-LIEU, VS-LO-CHI-MAI, BV-HAO-HUT,
 VS-DT-KHONG-LOC, VS-BAN-NAP, VS-HOAN-NGAY-BAN, VS-TIEU-HAO-NGAY-TAO, VS-DO-PHA-BO-LA-BAN, VS-CONG-THUC-CO, BV-BI-MAT, BV-NK-CHUP, BV-KP-KHOA,
-BV-KP-NHAT-KY, VS-VI-TIEU-HUY, VS-TH-SOT-PHA-CHE, VS-TH-PHIEU-HUY.
+BV-KP-NHAT-KY, VS-VI-TIEU-HUY, VS-TH-SOT-PHA-CHE, VS-TH-PHIEU-HUY, VS-PN-KHONG-LOC, BV-VI-NGUOI-THAN, VS-VI-NAP-HOAN, VS-VI-NAP-HO-1, VS-KENH-APP-QUAY,
+BV-CHU-XEM, VS-DA-DUNG-TINH-CHI-MAI.
 
 ## Ảnh để chủ quán chốt
 Ảnh màn THẬT (máy chủ chạy trong `viec/DOC-BAO-CAO-1/chup.js`, kho thử), trong `viec/DOC-BAO-CAO-1/anh/`:
@@ -175,6 +183,97 @@ BÀI HỌC:
   THAY cả khoảng ở lần bấm sau. `co_ma` '' lẫn NULL cùng nhóm: dữ liệu quầy ghi NULL cho món không cỡ — ghi CHƯA KIỂM. `/cong-thuc` gọi docKhaNang: chỉ chạy
   khi Chi Mai bấm, dùng lại đúng phép bán hàng — tách hàm là việc sau.
 
+### Vòng 2 — báo cáo người soát (nguyên văn)
+```
+KHÔNG ĐẠT
+
+Tóm tắt bằng lời thường: phần code của vòng sửa 1 đúng. A6b, H2b, E6b, E14 đều đỏ trên gốc và bắt đúng lỗi của từng đột biến; client/dist khớp src; bài thử trên HEAD 81 đạt · 0 hỏng. Bản soát vẫn KHÔNG ĐẠT vì hai bài học của vòng 1 chưa làm đủ. Mình tự cài 8 đột biến thì 6 cái bài vẫn xanh (1 cái đã được ghi CHƯA KIỂM từ trước), trong đó có 3 chỗ trang_thai.md ghi là "có ca canh". Ngoài ra còn vài câu chữ không khớp code. Không có lỗi code làm sai số tiền. Mọi lỗi đều thuộc loại NHẸ: thiếu ca thử hoặc câu chữ sai. Sửa được trong một vòng.
+
+Đã chạy:
+- `node cong_cu/thu_DOCBAOCAO1.js` trên HEAD 986dae49 → 81 đạt · 0 hỏng.
+- `dot_bien.py` với BV-BI-MAT, BV-NK-CHUP, BV-KP-KHOA, VS-VI-TIEU-HUY, VS-TH-PHIEU-HUY → đối chứng xanh, 5/5 BẮT. Riêng VS-TH-PHIEU-HUY bị E5 bắt, không phải E14.
+- Đột biến riêng của mình: `/tmp/claude-0/s/739937693281/scratchpad/r2/db_r2.py`. Script này dùng lại ban_sao/chay của dot_bien.py, không đụng kho.
+- Dựng client ra thư mục nháp: ra đúng `index-BHsAApYw.js` + `index-ya-0_MEh.css`, trùng client/dist.
+
+LỖI TÌM ĐƯỢC:
+- Đột biến R5 sống (K3 + K1). Mình bỏ `${DA_DUYET}` trong `/phieu-nhap` (server/chimai/duLieu.js:87, sửa thành `p.loai = 'PN' AND d.loai = 'nhap'`) → bài vẫn 81/0.
+  - trang_thai.md:167 ghi vòng sửa 1 cho "tiêu hao + nhận hàng dùng CHUNG vị từ DA_DUYET". trang_thai.md:66 ghi "tồn = nhận − tiêu hao (ca E14, VS-TH-SOT-PHA-CHE, VS-TH-PHIEU-HUY)". Tên ca E14 ở thu_DOCBAOCAO1.js:479 còn hứa "không sót / không thừa phiếu kho nào".
+  - Thực tế dữ liệu gieo không có phiếu nhận bị huỷ hay bị sửa, nên vế "nhận" của E14 không bị kiểm. Hai đột biến được nêu tên chỉ đụng vế tiêu hao.
+  - Nếu lỗi này lọt lên: sửa một phiếu nhận (huỷ cũ + tạo mới) thì Chi Mai cộng hàng nhận hai lần.
+- Đột biến R4 sống (K3 + K1). Mình bỏ `+ COALESCE(o.parent_balance_amount, 0)` trong `/vi` (duLieu.js:95) → bài vẫn xanh.
+  - E6b (thu_DOCBAOCAO1.js:451-459) hứa "/vi cùng định nghĩa Đối soát" (trang_thai.md:66, HOP_DONG_CHI_MAI.md:59-60). Nhưng dữ liệu gieo không có đơn trả bằng ví người thân, nên chỉ vế `balance_amount` được kiểm.
+  - Vế nạp cũng vậy: đột biến R8 (`type IN ('topup','refund')`) và R3 (`ho` của tiền nạp thành hằng 1, duLieu.js:93) đều sống. Cách gán hộ cho tiền nạp là thứ Chi Mai dùng để bù trừ giữa các hộ, mà chưa có ca nào.
+  - Đây đúng là bài học vòng 1 ("E6 phải so với Đối soát"): ca có so rồi, nhưng dữ liệu chưa đi qua đủ các nhánh.
+- Đột biến R1 sống (K3). Mình bỏ 2 bảng Chi Mai khỏi `BANG_CHI_CHU_XEM` (server/routes/backup.js:241) → bài vẫn xanh.
+  - Bài học vòng 1 nêu rõ: BI_MAT, BANG_KHONG_KHOI_PHUC, LUON_BO_SO_TIEN, BANG_CHI_CHU_XEM, mỗi mục cần đột biến riêng.
+  - Vòng sửa 1 làm hai mục đầu. LUON_BO_SO_TIEN được ghi CHƯA KIỂM (trang_thai.md:68; đột biến R2 của mình cũng sống, khớp với lời khai đó). Riêng BANG_CHI_CHU_XEM không có ca, cũng không được ghi CHƯA KIỂM: trang_thai.md:57 chỉ liệt kê nó ở mục "ĐỔI".
+- Đột biến R7 sống (K3). Mình cho `KENH` luôn ra 'QUAY' (duLieu.js:53-54) → bài vẫn xanh.
+  - Hợp đồng (HOP_DONG_CHI_MAI.md:40) hứa `kenh` = `QUAY` / `APP` / tiền tố sàn, nhưng chưa ca nào có đơn App.
+  - Đây là luật phân kênh viết mới, không phải hàm dùng chung, nên càng cần một ca.
+- K4 + K1: sửa câu trong hợp đồng mà chưa grep chỗ cùng nghĩa. Vòng sửa 1 đã sửa HOP_DONG_CHI_MAI.md:30 thành "không giá vốn bán + ngoại lệ giá nhập POS". Hai chỗ khác vẫn để câu cũ:
+  - server/chimai/duLieu.js:3: "Không trả … giá vốn".
+  - client/src/pages/CaiDat/KetNoiChiMai.jsx:83, chữ hiện cho chủ quán: "Không có … hay giá vốn". Ảnh 3_khoa_moi_390.png cho thấy dòng này nằm ngay dưới mục "Phiếu nhận hàng … giá nhập POS", tức là màn hình tự mâu thuẫn.
+- K1: tên ca không có thật. trang_thai.md:73 ghi "(Ca H8 của bài thử in số này)", nhưng bài thử không có ca H8. Số đo được in ở dòng `· ĐO:` và ca H9 (thu_DOCBAOCAO1.js:629-635). Ca H8 của kế hoạch (ke_hoach.md:175: cửa Chi Mai được đếm ở `/health` ket_noi) chưa làm. Hiện chỉ có G1 dò tĩnh là `doYeuCau` có được gắn.
+
+NGHI NGỜ:
+- D3 chỉ dò tĩnh. Tại thu_DOCBAOCAO1.js:399-401, D3 kiểm loại dòng của phiếu chi_mai rồi dò regex `LOAI_DUNG`. Kế hoạch (ke_hoach.md:157) hứa một ca động: chốt kiểm kê tối SAU phiếu, rồi kiểm ảnh chốt `da_dung` không có 300 g. Chỗ đổi này không được ghi lý do ở trang_thai.
+- Xuất sang Chi Mai có thể làm tồn âm. Phiếu "Xuất sang Chi Mai" ghi được quá số tồn: nguyên liệu không có lô thì vẫn ghi phần thiếu (server/kho/phatSinh.js ghiKhoPhatSinh chỉ chặn thành phẩm thiếu lô). Phiếu xuất (PX) thì lúc duyệt bị chặn khi kho không đủ (server/kho/duLieu.js duyetPhieu, nhánh `kiemDuKho`). Chủ quán chốt "như một phiếu xuất bình thường" cho luật lô FIFO; còn chuyện chặn thiếu tồn thì chưa ai nói. Nên ghi Phát hiện để chủ quán chốt, không tự đổi.
+- Ngày của làm lại lệch với Đối soát (cửa đọc xếp theo ngày duyệt; Đối soát › Hao hụt xếp theo lúc xin — server/kho/lamLai.js:171). Đã ghi Phát hiện ở trang_thai.md:191-192 và hợp đồng :51-52. Chờ chủ quán.
+- Phân trang có thể sót dòng ở ranh giới trang nếu dữ liệu đổi giữa hai lần gọi (tinh.js catTrang); `co_ma` '' lẫn NULL trong cùng nhóm (duLieu.js:62). Giữ như vòng 1: hiếm, hợp đồng dặn THAY cả khoảng.
+- Thiếu PIN vẫn tốn một lượt (caiDat.js:21-27, khuôn của khoá sao lưu). Đã ghi Phát hiện.
+
+Trả lời 8 mục:
+1. K3. A6b, E6b, E14, H2b đỏ trên gốc (bang_chung_do.txt: 7 đạt · 74 hỏng). Các ca này kiểm hành vi thật (sổ pos_nhat_ky_cai_dat, khôi phục qua HTTP, so với Đối soát, so với /kho/ton), không dò marker. Mình cài 8 đột biến: 1 BẮT (R6, gỡ hộ của làm lại → E7 đỏ), 7 SỐNG. R2 đã khai CHƯA KIỂM; 6 cái còn lại là lỗ thật, liệt kê ở trên.
+2. K4. DA_DUYET dùng ở tieuHao (duLieu.js:47) và phieuNhap (:87); tồn kho cũng dùng nó (kho/duLieu.js COT_TON_NL). Mọi loại dòng kho có nguyên liệu đã rà: ban, phat_sinh, xuat, kiem_ke, nhap. Riêng 'chuyen_lo' (kho/loDaDung.js) cộng một bên trừ một bên trong cùng nguyên liệu nên tổng bằng 0, không lệch tồn. BI_MAT: khoá chụp `khoa_chi_mai` (khoa.js:37) nằm trong BI_MAT (nhatKyCaiDat.js:19); giauGiaTri ẩn giá trị; khôi phục bị chặn theo kiểu bi_mat. BANG_KHONG_KHOI_PHUC / LUON_BO / BANG_CHI_CHU_XEM: code đúng (backup.js:241, 276-277, 286-287), lỗ chỉ là thiếu ca như trên. Câu "giá vốn": lỗi K4 như trên.
+3. K5. Nút ở TheNguyenLieu.jsx:217: với 5 lý do cũ, chữ ra y như cũ ("Ghi hỏng / đổ vỡ / hết hạn / dùng nội bộ / khác"). Sửa phiếu chi_mai: thanSua (client/src/pages/Kho/suaPhieu.js:29-30) chỉ gửi lo_id cho het_han, nên không vướng chặn DONG_SAI; D1c canh. DA_DUYET loại DH không chặn luồng nào vì cả hai câu đã lọc theo loại phiếu. Khôi phục tệp: tệp toàn bộ vốn đã bị chặn vì có pos_orders; xuất từng bảng chỉ chủ quán làm được. Tệp cũ không có trang Chi Mai nên vẫn khôi phục như trước (backup.js:308 chỉ đòi trang có trong danh sách meta của tệp).
+4. K1. Các chỗ lệch đã nêu: trang_thai.md:66, :73; E14 tên ca; duLieu.js:3; KetNoiChiMai.jsx:83. Đã kiểm khớp code: HOP_DONG_CHI_MAI.md:31-32 (`ho: null`), :48, :51; index.js:69-71; caiDat.js:3.
+5. Đường tiền. Server không nhận số nào từ client: chỉ đọc tu, den, trang. Số tiền lấy chung biểu thức với Báo cáo (utils/doanhThuNgay.js; reports.js:38 và :195 dùng lại, chuỗi SQL y hệt), E8 và E1 so BẰNG. /vi: chuỗi SQL khớp chữ với doiSoat.js:190-191 nhưng là bản chép công thức, không gọi hàm chung (LUAT §2). Vì vậy độ phủ của E6b càng quan trọng. Tồn: E14 đúng trên dữ liệu gieo.
+6. P1. Dựng lại ra thư mục nháp được đúng tên băm như client/dist → dist khớp src.
+7. Nghiệm thu. Đếm như dưới.
+8. Đơn giản.
+   - Bộ đếm lượt thứ 5 (duong.js:15-27) và `/cong-thuc` gọi cả docKhaNang: đã ghi Phát hiện, chấp nhận.
+   - tieuHao dùng hai truy vấn con lồng trong mỗi dòng, và kho_lam_lai.phieu_id không có chỉ mục. Ổn ở cỡ quán; nếu chậm thì đo trước.
+   - Chú thích nối nhau ở backup.js:241 ("// + DOC-BAO-CAO-1 … // QUYEN-THEM-1 …") vẫn còn.
+
+NGHIỆM THU: 22/24 mục có bằng chứng. Cụ thể:
+- Có bằng chứng: đỏ→xanh; 401 thiếu / sai / thu hồi; 200; không cửa ghi; danh sách trắng so BẰNG; không lộ; kéo lại không cộng đôi; Xuất sang Chi Mai trừ kho; không vào hao hụt / giá vốn / báo cáo hao hụt (D2, D3); có loại riêng ở cửa đọc; K5 lý do cũ; số bán khớp Báo cáo; không PIN → không vào; quản lý / nhân viên → 403; ảnh 390 + 1024 (8 tệp); mục "Ảnh để chủ quán chốt"; lô đúng luật phiếu xuất (D1a); đo byte (H9); /doanh-thu BẰNG /reports/daily (E8); hoàn tiền khác ngày bán (E10); hợp đồng + cách kéo 7 ngày; trần 60 · 366 ngày · 500 dòng.
+- Mục thiếu (1): "tiêu hao khớp báo cáo POS (cùng hàm)" mới đúng một phần. Máy thay bằng "khớp tồn" (E14), nhưng vế nhận hàng không có ca (R5); ngày làm lại vẫn lệch Đối soát, đang chờ chủ quán.
+- Mục thiếu (2): "đột biến tương ứng" chưa đủ: thiếu cho BANG_CHI_CHU_XEM, parent_balance và vế nạp của /vi, kênh APP, vị từ của phiếu nhận.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy `npm test -- --day-du`, `tu_chay/cong.js chay`, `ban_mau_pos/chay_thu.sh` (được dặn không chạy bộ đầy đủ song song).
+- Chưa rà nhánh `viec/*` đang mở (`git ls-remote` bị chặn).
+- Chưa thử khôi phục chế độ sổ tiền (máy trống) với tệp có trang Chi Mai.
+- Chưa thử tay trên điện thoại.
+- Chưa kiểm được việc chuyển hướng www / không www ở Cloudflare cho máy chủ gọi kèm Authorization.
+- Chưa chạy lại đủ 34/34 đột biến của dot_bien.py: chỉ chạy 5 cái của vòng sửa 1.
+
+BÀI HỌC:
+- KHOÁ (thêm vào thu_DOCBAOCAO1.js):
+  - (a) Gieo một phiếu nhận rồi sửa nó (phiếu cũ thành 'huy') trước E14, kèm đột biến bỏ DA_DUYET ở /phieu-nhap.
+  - (b) Gieo một đơn hoàn thành trả bằng ví người thân, một dòng ví 'refund', một lần nạp gắn đơn của hộ 2. Kèm đột biến bỏ parent_balance, nạp tính cả refund, hộ của tiền nạp = 1.
+  - (c) Ca /backup/info với quản lý có quyền export_data: không thấy 2 bảng Chi Mai. Kèm đột biến gỡ khỏi BANG_CHI_CHU_XEM.
+  - (d) Gieo một đơn App (phiên đã thu + pos_don_app) → `kenh` = 'APP'.
+- NGUYÊN TẮC (K3): ca "khớp nguồn khác" (so Đối soát, so tồn) chỉ chứng minh được những nhánh mà dữ liệu gieo đi qua. Mỗi vế của công thức (từng cột cộng, từng vị từ lọc ở CẢ HAI phía) phải có dữ liệu làm vế đó khác 0, và có một đột biến gỡ đúng vế đó.
+- NGUYÊN TẮC (K4): sửa một câu trong hợp đồng thì grep câu cùng nghĩa ở chú thích code VÀ ở chữ trên giao diện (rồi dựng lại dist).
+- NGUYÊN TẮC (K1): tên ca trích trong trang_thai phải là tên có thật trong bài thử. Phép máy làm được: dò mọi mã ca trích trong trang_thai và đối chiếu với các tên `k('…` trong bài thử.
+```
+
+### Vòng sửa 2 — đã làm
+- Dữ liệu gieo mới (ngày N2, hộ 2 — không đụng số tay N1 / hộ 1 N2): đơn hoàn thành trả 10.000 ví + 20.000 ví người thân · đơn nạp của hộ 2 + dòng nạp
+  50.000 gắn đơn đó · dòng hoàn ví 15.000 (refund) · đơn App (phiên đã thu + đơn App) · phiếu nhận đã SỬA (bản cũ 'huy', 77 g Cam, ngày N1).
+- Ca mới (84 ca, đỏ trên gốc — `bang_chung_do.txt` chạy lại 7 đạt · 77 hỏng): **E1c** kênh APP / QUAY tách dòng · **E6c** số tay ví N2 từng hộ (nạp theo hộ của
+  đơn nạp, tiêu gồm ví người thân, hoàn ví không là nạp) · **H2c** `/backup/info`: quản lý (export_data) không thấy 2 bảng Chi Mai, chủ quán thấy cả 2 ·
+  **D3** thành ca ĐỘNG như kế hoạch: chạy đúng hàm "đã dùng" của kiểm kê tối (`haoHut.choKiemKe`) trên CSDL thử — Cam 0 g dù đã xuất 220 g sang Chi Mai,
+  đối chứng Trà 128 g dòng bán (không gọi qua chốt kiểm kê thật vì chốt cần đếm đủ mọi nguyên liệu; hàm được gọi là đúng hàm chốt dùng — kiemKe.js:203).
+- Đột biến mới (41/41 BẮT): VS-PN-KHONG-LOC (E11 / E14) · BV-VI-NGUOI-THAN, VS-VI-NAP-HOAN (E6b / E6c) · VS-VI-NAP-HO-1 (E6c) · VS-KENH-APP-QUAY (E1c) ·
+  BV-CHU-XEM (H2c) · VS-DA-DUNG-TINH-CHI-MAI (D3).
+- Câu "giá vốn" (K4): `server/chimai/duLieu.js:3` và chữ màn hình `KetNoiChiMai.jsx` → "giá vốn bán" + chỉ phiếu nhận có giá nhập; dựng lại `client/dist`; ảnh chụp lại.
+- Tên ca: số đo byte in ở ca H9 (và dòng `· ĐO:`), không phải "H8"; ca H8 của kế hoạch (cửa Chi Mai được đếm ở `/health`) KHÔNG làm thành ca động — chỉ G1 dò
+  tĩnh `doYeuCau` được gắn → ghi CHƯA KIỂM.
+- LUON_BO_SO_TIEN (máy trống, chế độ sổ tiền không nhận khoá Chi Mai) vẫn CHƯA KIỂM bằng ca riêng.
+- Không sửa (Phát hiện, chờ chủ quán): Xuất sang Chi Mai ghi được quá tồn như mọi phiếu phát sinh (phiếu xuất PX thì chặn lúc duyệt).
+
 ## Phát hiện
 - Người gác chặn `git ls-remote` (GIT-LENH) → chưa rà được nhánh `viec/*` đang mở (LUAT §9.3); bước CSDL dùng số tạm 110 như phiếu cho.
 - Đã có 4 bộ đếm lượt trong bộ nhớ làm cùng một việc (`utils/gioiHanDangNhap.js`, `utils/khoaSaoLuuPos.js`, `utils/khoaTramIn.js`, `server/nd/`) — việc này
@@ -191,3 +290,7 @@ BÀI HỌC:
 - Làm lại: cửa đọc xếp theo ngày DUYỆT (phiếu kho, khớp tồn — ca E14), khối Hao hụt của Đối soát xếp theo lúc XIN (`kho/lamLai.js` doiSoat) → làm lại
   xin trước 0 giờ, duyệt sau 0 giờ lệch một ngày giữa hai nơi; hợp đồng ghi rõ. Cần chủ quán chốt nếu muốn hai nơi cùng một ngày.
 - Thiếu PIN vẫn tốn một lượt PIN (khuôn `nd/khoaSaoLuu.js` có sẵn, nay thêm Cài đặt riêng); `ho/duong.js` chặn trước bằng 403 — đề xuất gom một cách.
+- Xuất sang Chi Mai (như mọi phiếu phát sinh) ghi được quá số tồn: nguyên liệu không còn lô vẫn ghi phần thiếu (`kho/phatSinh.js` chỉ chặn thành phẩm thiếu lô);
+  phiếu xuất PX thì bị chặn lúc duyệt khi kho không đủ. Chủ quán chốt "như phiếu xuất" cho luật lô — chuyện chặn thiếu tồn chưa chốt. Không tự đổi.
+- `/vi` chép công thức Đối soát (doiSoat.js vi.nap / vi.chi) thay vì gọi hàm chung — Đối soát trả tổng một kỳ, cửa đọc cần theo ngày × hộ. Ca E6b + E6c
+  + 4 đột biến khoá hai bên khớp; gom một hàm chung là việc sau (LUAT §2).

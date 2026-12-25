@@ -13,7 +13,7 @@ Trên code ĐÃ VÁ: thu_DOCBAOCAO1.js 84 đạt · 0 hỏng · thu_NDAPI1.js 90
 7 ca xanh trên gốc là ca K5 "phải KHÔNG đổi" (D0 gợi ý chỉ nguyên liệu khi chưa có lý do mới, D2 / D2b / D5 / D6 luật phát sinh cũ,
 E2 đơn huỷ / nạp không vào số bán — cửa chưa có thì trống) + G5 (bộ kiểm luôn đọc ở kho thật).
 
-════════ cong_cu/thu_DOCBAOCAO1.js (bản cuối 3bd42d9d — vòng sửa 1 thêm A6b, E6b, E14, H2b; vòng sửa 2 thêm E1c, E6c, H2c + dữ liệu gieo) trên GỐC a7c24d19 → ĐỎ: 7 đạt · 77 hỏng · tổng 84 ca ════════
+════════ cong_cu/thu_DOCBAOCAO1.js (bản cuối 26830b48 — vòng sửa 1 thêm A6b, E6b, E14, H2b; vòng sửa 2 thêm E1c, E6c, H2c + dữ liệu gieo, D3 thành ca động) trên GỐC a7c24d19 → ĐỎ: 7 đạt · 77 hỏng · tổng 84 ca ════════
 [F] Cài đặt riêng — chủ quán + PIN mỗi lần vào
   ✗ F1 /vao không PIN · PIN sai → 400 PIN_CHU_QUAN_SAI, không có dữ liệu thẻ  — HTTP 404 | HTTP 404
   ✗ F2 tạo / thu hồi khoá với PIN sai → 400 PIN_CHU_QUAN_SAI, bảng khoá không đổi (và bảng có — bước 110 đã chạy)  — HTTP 404 | HTTP 404 | khoá -1
@@ -54,7 +54,7 @@ E2 đơn huỷ / nạp không vào số bán — cửa chưa có thì trống) +
   ✓ D5 lý do cũ (đổ vỡ, nội bộ, khác, hết hạn — hỏng ở D2b) tạo được, tự duyệt, và vào khối phát sinh của Hao hụt như cũ
   ✓ D6 dùng nội bộ vượt hạn mức (6000 g × 10 đ > 50.000) → vẫn chờ duyệt
   ✗ D8 hai phiếu Xuất sang Chi Mai cùng lúc (cùng nguyên liệu) → tồn giảm đúng 100 × số phiếu thành công (không trừ đôi / mất)  — HTTP 400 · SU_CO_SAI · Chọn chuyện gì xảy ra | HTTP 400 · SU_CO_SAI · Chọn chuyện gì xảy ra
-  ✗ D3 'đã dùng' của kiểm kê tối không tính Xuất sang Chi Mai: dòng của phiếu chi_mai là 'phat_sinh', haoHut.js LOAI_DUNG vẫn ('ban', 'xuat')  — []
+  ✗ D3 'đã dùng' của kiểm kê tối (haoHut.choKiemKe) không tính Xuất sang Chi Mai: Cam 0 g dù đã xuất 220 g sang Chi Mai; đối chứng Trà = 128 g dòng bán (28 + 100), không cộng 100 g × 0 phiếu Chi Mai; dòng phiếu chi_mai là 'phat_sinh'  — [] Cam 0 · Trà 128
 [E] Số bán / doanh thu / tiêu hao / ví — khớp báo cáo cùng ngày và số tính tay
   ✗ E1 Σ /ban theo món · cỡ ngày N1 == Báo cáo › Sản phẩm (from = to = N1, limit 1000) — cùng tập, cùng số ly, cùng doanh thu  — [[],[{"product_id":9,"product_code":null,"co_ma":"thuong","product_name":"Trà pha DBC","total_quantity":3,"total_revenue":90000,"order_count":2},{"product_id":9,"product_code":null,"co_ma":"lon","product_name":"Trà pha DBC","total_quantity":1,"total_revenue":40000,"order_count":1},{"product_id":10,"product_code":null,"co_ma":null,"product_name":"Nước làm sẵn DBC","total_quantity":1,"total_revenue"
   ✗ E1b số tay N1: Trà pha cỡ thường hộ 1 quầy 3 ly 90.000 (đơn 1 + đơn hoàn tiền vẫn ở ngày bán) · cỡ lớn hộ 2 quầy 1 ly 40.000 · làm sẵn hộ 1 kênh sàn 1 ly 25.000  — []
