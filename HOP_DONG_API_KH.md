@@ -91,6 +91,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   → gửi nguyên câu trả lời của máy (dạng JSON `RegistrationResponseJSON`) ở `tra_loi` cho `/passkey/dang-ky/xong` → `passkey.id` (số — App nhớ trên máy để biết máy này đang bật).
 - **Cần mật khẩu khi bật** (như đổi mật khẩu): khách đã có mật khẩu mà thiếu `mat_khau` → `PASSKEY_CAN_MAT_KHAU`; sai → `PASSKEY_MAT_KHAU_SAI` (chung bộ đếm với đăng nhập, quá lượt →
   `QUA_NHIEU_LAN`). Không cần khi token vừa xác minh mã (10 phút) hoặc khách chưa đặt mật khẩu. App: vừa đăng nhập bằng mật khẩu thì gửi kèm luôn, không hỏi lại.
+  Quên mật khẩu → đăng nhập lại bằng mã rồi bật trong 10 phút. Tài khoản đổi mật khẩu / bị xoá đúng lúc đang bật → `PASSKEY_HET_HAN`.
 - **Đăng nhập:** `POST /dang-nhap/passkey/bat-dau` → `tuy_chon` (không kê khoá nào: máy tự tìm, khách không gõ SĐT) → `tra_loi` (`AuthenticationResponseJSON`) →
   `/dang-nhap/passkey/xong` → token như đăng nhập mật khẩu. KHÔNG tính là "vừa xác minh mã": đổi mật khẩu / PIN vẫn cần cái cũ.
 - Thử thách sống 5 phút, dùng MỘT lần, không dùng lẫn giữa bật và đăng nhập, giữa hai khách → `PASSKEY_HET_HAN` (App xin lại `bat-dau`).

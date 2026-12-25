@@ -37,7 +37,7 @@ const LOI = {
   PASSKEY_SAI: [400, 'Chưa xác nhận được Face ID / vân tay — thử lại hoặc dùng mật khẩu'],
   PASSKEY_KHONG_CON: [400, 'Face ID / vân tay trên máy này đã tắt — đăng nhập bằng mật khẩu rồi bật lại'],
   PASSKEY_CAN_MAT_KHAU: [400, 'Nhập mật khẩu để bật Face ID / vân tay trên máy này'],
-  PASSKEY_MAT_KHAU_SAI: [400, 'Mật khẩu không đúng'],
+  PASSKEY_MAT_KHAU_SAI: [400, 'Mật khẩu không đúng'],   // tách khỏi MAT_KHAU_SAI: lời đó nói "Số điện thoại hoặc…", ở đây khách đang đăng nhập
   PASSKEY_KHONG_CO: [404, 'Máy này đã tắt Face ID / vân tay'],
   PASSKEY_QUA_SO: [409, `Tối đa ${PASSKEY.MAY_TOI_DA} máy — tắt bớt một máy rồi bật lại`],
   // KH-MUA-1 — đặt đơn App

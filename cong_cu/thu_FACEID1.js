@@ -45,6 +45,7 @@ async function main() {
   try { app.use('/api/pos/customers', require(path.join(MC, 'passkey', 'duong.js'))); } catch { /* bản chưa vá */ }
   app.use('/api/pos/kh', require(path.join(MC, 'routes', 'kh', 'quay.js')));
   app.use('/api/pos/khoa-khach', require(path.join(MC, 'khoa_khach', 'duong.js')));
+  app.use('/api/pos/backup', require(path.join(MC, 'routes', 'backup.js')));
   app.use('/api/kh', require(path.join(MC, 'routes', 'kh')));
   app.use('/api/kh', require(path.join(MC, 'routes', 'kh', 'loi.js')).loiTangKh);
   const sv = await new Promise((ok) => { const s = app.listen(0, '127.0.0.1', () => ok(s)); });
@@ -137,7 +138,10 @@ async function main() {
     k('A19 mật khẩu sai → PASSKEY_MAT_KHAU_SAI, không phát thử thách', la(await xin({ mat_khau: 'sai-be-bet' }), 400, 'PASSKEY_MAT_KHAU_SAI'));
     const sai = []; for (let i = 0; i < 12; i++) sai.push((await xin({ mat_khau: 'sai-be-bet' })).code);
     k('A20 sai nhiều lần → QUA_NHIEU_LAN (chung bộ đếm đăng nhập — không thành chỗ dò mật khẩu)', sai.includes('QUA_NHIEU_LAN') && la(await goi('POST', '/kh/dang-nhap/mat-khau', { sdt: M.sdt, mat_khau: MK }), 429, 'QUA_NHIEU_LAN'), sai.join());
-    const N = await khach('chua-mk');
+    const N = await khach('chua-mk'), bo = ({ iat, exp, xm, ...t }) => t, thuong = (kh) => jwt.sign(bo(jwt.decode(kh.tk)), process.env.KH_JWT_SECRET, { expiresIn: '1h' });
+    k('A21b khách CHƯA có mật khẩu, token thường (không vừa xác minh) → vẫn bật được', (await bat({ ...N, tk: thuong(N), mk: '' })).r.s === 200);
+    const V = await khach(), xmV = jwt.sign({ ...bo(jwt.decode(V.tk)), xm: getNow() }, process.env.KH_JWT_SECRET, { expiresIn: '1h' });
+    k('A21c khách CÓ mật khẩu nhưng vừa xác minh mã → không hỏi mật khẩu', !!(await xin({}, xmV)).j.tuy_chon);
     k('A21 vừa xác minh mã → không cần mật khẩu', (await bat({ ...N, mk: '' })).r.s === 200);
     const P = await khach(), gh = await goi('POST', '/kh/dang-nhap/mat-khau', { sdt: P.sdt, mat_khau: MK });
     const giaHan = await goi('POST', '/kh/gia-han', {}, { tk: gh.j.token });
@@ -246,6 +250,15 @@ async function main() {
 
   await chay('[F] sao lưu, gắn dây, màn quầy', async () => {
     const bk = doc('server/routes/backup.js');
+    // khôi phục RIÊNG trang Khách hàng (chế độ danh mục): mã khách đổi SĐT → bỏ khoá; đúng SĐT cũ → giữ
+    const [G, H] = [await khach(), await khach()], mG = await bat(G), mH = await bat(H);
+    const XLSX = require('xlsx'), dong = await db.query('SELECT * FROM pos_customers'), wb = XLSX.utils.book_new(), sdtLa = '0900000999';
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dong.map((d) => (Number(d.id) === G.id ? { ...d, phone: sdtLa } : d))), 'Khách hàng');
+    const fd = new FormData(); fd.append('file', new Blob([XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' })]), 'kh.xlsx');
+    const kp = await fetch(goc + '/pos/backup/restore', { method: 'POST', body: fd, headers: { Authorization: 'Bearer ' + chu } });
+    const doiSdt = (await db.queryOne('SELECT phone FROM pos_customers WHERE id = ?', [G.id]))?.phone;
+    k('F8 khôi phục riêng danh sách khách: khoá của mã khách đã thành người khác → bỏ; khách không đổi → giữ', kp.status === 200 && doiSdt === sdtLa && await soDong(G) === 0 && la(await vao(mG.may), 400, 'PASSKEY_KHONG_CON')
+      && await soDong(H) === 1 && (await vao(mH.may)).s === 200, `${kp.status} ${doiSdt} ${(await kp.text()).slice(0, 200)}`);
     k('F1 sao lưu bỏ cột mã khoá + khoá công khai; không khôi phục bằng file, kể cả chế độ sổ tiền', /name: 'pos_kh_passkey'[^\n]*boCot: \['ma_khoa', 'khoa_cong_khai'\]/.test(bk)
       && /BANG_KHONG_KHOI_PHUC = \[[\s\S]*?'pos_kh_passkey'[\s\S]*?\];/.test(bk) && /LUON_BO_SO_TIEN = \[[^\]]*'pos_kh_passkey'/.test(bk));
     const ix = doc('server/index.js');

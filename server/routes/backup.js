@@ -22,6 +22,7 @@ const { KHOA_HO } = require('../ho/duLieu');   // DONVI-1a: lịch / hộ mặc 
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { hienChuan } = require('../kho/tinh');   // KHO-DON-VI-2: bản sao lưu trước bước 065 — nguyên liệu kg / lít hiện g / ml như bước 065
 const { xuat: xuatNoiDungApp } = require('../nd/duLieu');   // ND-API-1: chỗ DUY NHẤT POS gọi vào nd — bê nd đi thì xoá ở đây
+const { chupChu, boMayDoiChu } = require('../passkey/duLieu');   // FACEID-1
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -647,15 +648,15 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
       for (const [c, macDinh] of [['don_vi_hien', null], ['he_so_doi', 1]]) if (!trangNL.cot.includes(c)) { trangNL.cot.push(c); for (const d of trangNL.dong) d[c] = macDinh; }
       for (const d of trangNL.dong) Object.assign(d, hienChuan(d) || {});
     }
-    let soSach = null;
+    let soSach = null, chuKhoa = [];
     try {
       // XOA-TK-1: khách đã tự xoá mà file cũ còn SĐT thật → ẩn danh lại trong CÙNG giao dịch khôi phục
       await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao),
         // KHOIPHUC-1: phép đo QUYẾT ĐỊNH — câu đầu giao dịch, giữ khoá ghi tới commit (đơn chen vào / bấm hai lần không lọt)
-        truocKhi: soTien ? async (tx) => { if (!(await mayTrong(tx.query))) throw Object.assign(new Error(LOI_MAY_CO), { mayCo: true });
-          // FACEID-1: danh sách khách sắp thay bằng của tệp → khoá Face ID đang có trên máy này (trỏ theo khach_id cũ) phải xoá, kẻo mở nhầm tài khoản người khác
-          await tx.run('DELETE FROM pos_kh_passkey'); } : null,
+        truocKhi: async (tx) => { if (soTien && !(await mayTrong(tx.query))) throw Object.assign(new Error(LOI_MAY_CO), { mayCo: true });
+          chuKhoa = await chupChu(tx); },   // FACEID-1
         sauKhi: async (tx, bang) => {
+          await boMayDoiChu(tx, chuKhoa);
           await chayLaiAnDanh(tx, bang);
           if (soTien) {   // kiểm sổ SAU khi chép, TRƯỚC commit: ĐỎ → ném → rollback; rồi MỘT dòng nhật ký
             await dayMaKhach(tx);

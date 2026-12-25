@@ -1,6 +1,6 @@
 FACEID-1 — bằng chứng ĐỎ trên code gốc (main 446a6a5c, bản sao + bài thử của nhánh), XANH trên code đã vá
 
-== cong_cu/thu_FACEID1.js — gốc: FACEID-1: 1 đạt · 57 hỏng
+== cong_cu/thu_FACEID1.js — gốc: FACEID-1: 1 đạt · 67 hỏng
   ✗ A1 xin bật: đúng tên miền, bắt xác nhận người dùng, khoá trong máy này, KHÔNG lộ mã khách ở mã người dùng  — {}
   ✗ A2 bật xong → passkey { id, ten_may iPhone, bat_luc giờ VN, dung_luc null }  — {"error":"Không có chức năng này","code":"KHONG_TIM_THAY"}
   ✗ A3 ghi MỘT dòng sổ passkey_bat, người app_kh
@@ -13,10 +13,12 @@ FACEID-1 — bằng chứng ĐỎ trên code gốc (main 446a6a5c, bản sao + b
   ✗ A10 máy CHƯA xác nhận khuôn mặt / vân tay → PASSKEY_SAI
   ✗ A11 thân thiếu / rác → 400 YEU_CAU_KHONG_HOP_LE; rác đúng dạng ngoài → 400 (không 500)
   ✗ A13 khoá đã thuộc khách A không gắn sang khách B  — HTTP 404 KHONG_TIM_THAY
-SỐ CA cong_cu/thu_FACEID1.js: 64
+  ✗ A14 các lần bị từ chối không ghi sổ
+  ✗ A15 9 máy + hai lượt cùng lúc → đúng 10 máy, lượt thừa PASSKEY_QUA_SO  — 0 · 404,404
+SỐ CA cong_cu/thu_FACEID1.js: 75
 
 == cong_cu/thu_HOPDONG_KH.js — gốc: 226 đạt · 1 hỏng
-  ✗ v71: 6 cửa Face ID / vân tay đúng token, 5 mã PASSKEY_*, "Ghi chú v71" đủ ý, nhật ký FACEID-1  — POST /dang-nhap/passkey/bat-dau, POST /dang-nhap/passkey/xong, POST /
+  ✗ v71: 6 cửa Face ID / vân tay đúng token, 7 mã PASSKEY_*, "Ghi chú v71" đủ ý, nhật ký FACEID-1  — POST /dang-nhap/passkey/bat-dau, POST /dang-nhap/passkey/xong, POST /
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 245
 
 == cong_cu/thu_CT1b.js — gốc: TỔNG: 131 đạt · 1 hỏng · 132 ca
@@ -54,5 +56,9 @@ SỐ CA cong_cu/thu_TANGTAY1.js: 57
   ✗ I1b kho B sau nhập: bản đang chạy = bản 4 của A  — HTTP 200
   ✗ I2 nhập vào kho đã có dữ liệu → 409 KHO_DA_CO_DU_LIEU, không xoá / đổi gì  — HTTP 413 · QUA_LON · Ảnh 72018622031c… quá 500 KB
 SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+== cong_cu/thu_KHOIPHUC1.js — gốc: 61 đạt · 1 hỏng
+  ✗ T13f (FACEID-1) khôi phục sổ tiền → không còn khoá Face ID cũ nào trên máy  — HTTP 200
+SỐ CA cong_cu/thu_KHOIPHUC1.js: 62
 
 Ghi chú: thu_NDAPI1 — ca của việc này là A2 (đếm dòng index.js); 8 ca còn lại đỏ sẵn trong máy cát (ảnh > 500 KB bị proxy / môi trường), giống hệt trên main.

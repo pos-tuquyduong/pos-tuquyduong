@@ -6,6 +6,7 @@
  */
 const { kyTokenKhach, phienSo } = require('../../middleware/khachAuth');
 const { queryOne } = require('../../database');
+const { TIEN_TO_XOA_TK } = require('../../utils/helpers');
 const { coMatKhau, soMatKhau, vuaXacMinh } = require('../../utils/matKhauKhach');
 const { giuLuotMenu, giuLuotBoNho } = require('../../utils/maKhach');
 const { khoaTaiKhoan, traKhoaApp } = require('../../khoa_khach/duLieu');
@@ -32,7 +33,7 @@ async function kiem(ham, traLoi, loai, khachId, them) {
     const kq = await ham({ response: traLoi, expectedChallenge, expectedOrigin: PASSKEY.ORIGIN, expectedRPID: PASSKEY.RP_ID, requireUserVerification: true, ...them });
     return { kq: kq.verified ? kq : null, thach };
   } catch (err) {
-    console.error('[kh passkey] không kiểm được chữ ký:', err.name, String(err.message).slice(0, 80));   // thư viện hỏng thì thấy ở log, không lẫn với khách quét sai
+    console.error('[kh passkey] không kiểm được chữ ký:', err.name, String(err.message).slice(0, 80).replace(/[^\x20-\x7e]/g, ' '));   // khách quét sai cũng vào đây; thư viện hỏng thì mọi lượt cùng một lỗi. Lời lỗi có chữ người gọi gửi → bỏ ký tự điều khiển
     return { kq: null, thach };
   }
 }
@@ -69,7 +70,10 @@ const xongBat = cua('xong bat', async (req, res) => {
   const c = kq.registrationInfo.credential;
   const may = await D.themMay(req.khach.id, { pv: phienSo(req.khach), maKhoa: c.id, khoaCongKhai: Buffer.from(c.publicKey).toString('base64url'), dem: c.counter,
     truyen: JSON.stringify((c.transports || []).filter((x) => typeof x === 'string').slice(0, 8)), tenMay: tenMay(req.headers['user-agent']) });
-  if (!may) return bao(res, (await D.theoMa(c.id)) ? 'PASSKEY_SAI' : 'PASSKEY_QUA_SO');
+  if (!may) {   // mã khoá đã có · đủ máy · tài khoản vừa đổi phiên / xoá giữa chừng
+    if (await D.theoMa(c.id)) return bao(res, 'PASSKEY_SAI');
+    return bao(res, (await D.dsKhoa(req.khach.id)).length >= PASSKEY.MAY_TOI_DA ? 'PASSKEY_QUA_SO' : 'PASSKEY_HET_HAN');
+  }
   res.json({ success: true, passkey: may });
 });
 
@@ -85,7 +89,7 @@ const xongVao = (hoSo) => cua('xong vao', async (req, res) => {
   if (!t) return bao(res, 'YEU_CAU_KHONG_HOP_LE');
   const k = await D.theoMa(t.id);
   const kh = k && await queryOne('SELECT * FROM pos_customers WHERE id = ?', [k.khach_id]);
-  if (!kh || String(kh.phone).startsWith('XOA-')) return bao(res, 'PASSKEY_KHONG_CON');
+  if (!kh || String(kh.phone).startsWith(TIEN_TO_XOA_TK)) return bao(res, 'PASSKEY_KHONG_CON');
   const { kq, thach } = await kiem(thuVien().verifyAuthenticationResponse, t, LOAI.VAO, 0,
     { credential: { id: k.ma_khoa, publicKey: new Uint8Array(Buffer.from(k.khoa_cong_khai, 'base64url')), counter: Number(k.dem) } });
   if (!thach) return bao(res, 'PASSKEY_HET_HAN');

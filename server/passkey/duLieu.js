@@ -8,7 +8,7 @@
  * - Đổi / xoá mật khẩu KHÔNG xoá khoá (như app ngân hàng — kế hoạch chủ quán duyệt 25.12); khoá tài khoản chặn ở cửa đăng nhập; xoá tài khoản xoá hẳn.
  */
 const { query, queryOne, beginTransaction } = require('../database');
-const { getNow } = require('../utils/helpers');
+const { getNow, TIEN_TO_XOA_TK } = require('../utils/helpers');
 const { PASSKEY } = require('./tinh');
 
 async function trongGd(viec) {
@@ -36,8 +36,8 @@ const themMay = (khachId, { pv, maKhoa, khoaCongKhai, dem, truyen, tenMay }) => 
   const r = await tx.run(`INSERT INTO pos_kh_passkey (khach_id, ma_khoa, khoa_cong_khai, dem, truyen, ten_may, bat_luc)
     SELECT ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM pos_kh_passkey WHERE khach_id = ?) < ?
       AND NOT EXISTS (SELECT 1 FROM pos_kh_passkey WHERE ma_khoa = ?)
-      AND EXISTS (SELECT 1 FROM pos_customers WHERE id = ? AND phone NOT LIKE 'XOA-%' AND COALESCE(phien_so, 0) = ?)`,
-  [khachId, maKhoa, khoaCongKhai, dem, truyen, tenMay, now, khachId, PASSKEY.MAY_TOI_DA, maKhoa, khachId, pv]);
+      AND EXISTS (SELECT 1 FROM pos_customers WHERE id = ? AND phone NOT LIKE ? AND COALESCE(phien_so, 0) = ?)`,
+  [khachId, maKhoa, khoaCongKhai, dem, truyen, tenMay, now, khachId, PASSKEY.MAY_TOI_DA, maKhoa, khachId, TIEN_TO_XOA_TK + '%', pv]);
   if (r.changes !== 1) return null;
   await ghiSo(tx, khachId, 'passkey_bat', tenMay, 'app_kh', now);
   return tx.queryOne('SELECT id, ten_may, bat_luc, dung_luc FROM pos_kh_passkey WHERE ma_khoa = ?', [maKhoa]);
@@ -55,4 +55,11 @@ const xoaMay = (khachId, id, { viec, nguoi }) => trongGd(async (tx) => {
   return { ma_khoa: m.ma_khoa };
 });
 
-module.exports = { dsMay, dsKhoa, theoMa, themMay, ghiDung, xoaMay };
+// Khôi phục sao lưu thay cả danh sách khách (mọi chế độ): khoá trỏ theo khach_id nên chỉ giữ khi mã khách đó VẪN là đúng SĐT cũ — không thì mở nhầm tài khoản người khác.
+// Chụp TRƯỚC khi chép, đối chiếu SAU, cùng giao dịch. Bảng chưa có (bước 110 hỏng) → bỏ qua, không làm hỏng lần cứu dữ liệu.
+const chupChu = async (tx) => { try { return await tx.query('SELECT k.id, k.khach_id, c.phone FROM pos_kh_passkey k LEFT JOIN pos_customers c ON c.id = k.khach_id'); } catch (e) { if (/no such table/i.test(e.message)) return []; throw e; } };
+const boMayDoiChu = async (tx, truoc) => {
+  for (const k of truoc) await tx.run('DELETE FROM pos_kh_passkey WHERE id = ? AND NOT EXISTS (SELECT 1 FROM pos_customers WHERE id = ? AND phone = ?)', [k.id, k.khach_id, k.phone]);
+};
+
+module.exports = { dsMay, dsKhoa, theoMa, themMay, ghiDung, xoaMay, chupChu, boMayDoiChu };

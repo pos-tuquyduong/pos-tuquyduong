@@ -8,7 +8,7 @@ Chat Face ID làm trọn (kế hoạch Project `claude/KE_HOACH_FACEID_25122026.
 - Không đụng tiền / điểm / ví / kho → không thêm quy tắc đối soát.
 - Song song: TIEN-THUA-2 (hợp đồng số kế tiếp), OTP-QUAY-2 (`kh/index.js`), NHAT-KY-1 (`server/index.js`, `xoaTaiKhoan.js`; cần thêm chữ cho passkey_bat / passkey_tat / passkey_go). Bước 110 không trùng số.
 
-## Chỗ vá → đột biến (`viec/FACEID-1/dot_bien.py`, 29 tên, đối chứng XANH, chạy lại sau khi ghép main 446a6a5c)
+## Chỗ vá → đột biến (`viec/FACEID-1/dot_bien.py`, 40 tên, đối chứng XANH, chạy lại sau khi ghép main 446a6a5c)
 | Đột biến | Chỗ vá | Kết quả |
 |---|---|---|
 | `BV-XAC-NHAN-NGUOI` | `routes/kh/passkey.js` | BẮT |
@@ -40,15 +40,37 @@ Chat Face ID làm trọn (kế hoạch Project `claude/KE_HOACH_FACEID_25122026.
 | `VS-KHOI-LUON-VE` | `FaceIdKhach.jsx` | BẮT |
 | `VS-KHOI-NULL` | `FaceIdKhach.jsx` | BẮT |
 | `BV-NUT-QUYEN` | `FaceIdKhach.jsx` | BẮT |
+| `BV-CAN-MK` | `routes/kh/passkey.js` | BẮT |
+| `VS-MK-BO-QUA-SAI` | `routes/kh/passkey.js` | BẮT |
+| `BV-PHIEN` | `passkey/duLieu.js` | BẮT |
+| `BV-XOA-GIUA-CHUNG` | `passkey/duLieu.js` | BẮT |
+| `BV-VAO-TK-XOA` | `routes/kh/passkey.js` | BẮT |
+| `BV-KHOI-PHUC` | `routes/backup.js` | BẮT |
+| `BV-KHOI-PHUC-DM` | `routes/backup.js` | BẮT |
+| `VS-XOA-SACH` | `passkey/duLieu.js` | BẮT |
+| `VS-THEO-ID` | `passkey/duLieu.js` | BẮT |
+| `BV-CHUA-MK` | `routes/kh/passkey.js` | BẮT |
+| `BV-VUA-XM` | `routes/kh/passkey.js` | BẮT |
 
 ## Đầu-cuối thật
-`node viec/FACEID-1/thu_dau_cuoi.js` (POS thật cục bộ, kho tạm + App KH dựng thật + Chromium có máy xác thực ảo, chữ ký thật): 34 đạt · 0 hỏng.
+`node viec/FACEID-1/thu_dau_cuoi.js` (POS thật cục bộ, kho tạm + App KH dựng thật + Chromium có máy xác thực ảo, chữ ký thật): 40 đạt · 0 hỏng.
 Ảnh khối quầy: `viec/FACEID-1/anh/`.
 
 ## Bài thử cũ đổi (LUAT §6.8 — bản mới đều ĐỎ trên gốc)
-Khoá số hợp đồng 70 → 71: CT1b, DIEMHESO2, DIEMHESO3, GIOVANG1, LOINHO1, TANGTAY1. HOPDONG_KH thêm ca v71. NDAPI1 A2: `server/index.js` thêm đúng một dòng.
+Khoá số hợp đồng 70 → 71: CT1b, DIEMHESO2, DIEMHESO3, GIOVANG1, LOINHO1, TANGTAY1. HOPDONG_KH thêm ca v71. KHOIPHUC1 thêm ca T13f. NDAPI1 A2: `server/index.js` thêm đúng một dòng.
+
+## Soát độc lập (người soát riêng, không viết code)
+- **Vòng 1 — KHÔNG ĐẠT, vòng sửa 1 (4b3fe376):** bật máy đúng lúc xoá tài khoản để sót khoá; khôi phục sổ tiền để khoá cũ trỏ sang khách khác; lỗi thư viện bị nuốt; iPad hiện "Máy tính Mac"; gỡ máy khách đã tự tắt; tên ca F1 / F3; chú thích v70; trần 60 lần / IP đếm cả lượt đúng → 300. Đã sửa hết, thêm A18–A25, T13f.
+- **Vòng 2 — KHÔNG ĐẠT, vòng sửa 2 (commit này):** khôi phục RIÊNG trang Khách hàng cũng thay danh sách khách → nay mọi chế độ đối chiếu (mã khách, SĐT) trước / sau, khoá đổi chủ thì bỏ (F8); đột biến từng vế miễn mật khẩu (A21b, A21c); đổi phiên giữa chừng báo PASSKEY_HET_HAN thay vì "tối đa 10 máy"; log bỏ ký tự điều khiển; hồ sơ cập nhật số ca.
+
+## Soát bảo mật
+- Vòng 1: 1 MEDIUM — phiên bị lộ tự gắn được Face ID, sống qua đổi mật khẩu. Sửa: bật phải gõ mật khẩu (hoặc vừa xác minh mã) như đổi mật khẩu.
+- Vòng 2 (4b3fe376): chạy lại kịch bản tấn công trên bản sao — 0 HIGH · 0 MEDIUM — ĐẠT. Một điểm LOW chờ chủ quán quyết (Phát hiện 1).
+
+SOÁT BẢO MẬT: ĐẠT
 
 ## Phát hiện
+1. LOW, chờ chủ quán: quầy "Xoá mật khẩu App" mà không Gỡ máy → máy còn Face ID vào được và đặt mật khẩu mới không cần mã. Trước việc này thì phải lấy mã. Đề nghị: ở quầy hỏi luôn "Gỡ các máy đang bật?" khi xoá mật khẩu (việc nhỏ sau).
 - Nhân viên có quyền xem khách thì xem được danh sách máy (loại máy + ngày); chỉ Gỡ mới cần quyền `xoa_pin_khach` + PIN chủ quán.
 - Chính sách riêng tư chưa nói POS lưu khoá công khai + loại máy + ngày bật / dùng — chờ chủ quán quyết.
 - Khoá đồng bộ iCloud / Google: POS thấy là một máy; tắt là tắt ở mọi máy dùng khoá đó (đã ghi trong hợp đồng).
