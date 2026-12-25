@@ -396,3 +396,9 @@ Bài học lượt này:
 2. **Cổng với mốc PHIEU sau khi chat ghép main** đỏ vì bài của việc khác — BỎ: tiền lệ XOA-TK-1 đã có (mốc = main vừa ghép).
 
 HEAD ĐÃ KIỂM: f369522e
+
+## Chat POS bàn 53 — ghép main 446a6a5c6 (25.12.2026 21:20)
+Xung đột chỉ ở `client/dist` → chat dựng lại. Chạy lại trên bản ghép: NHATKY1 104 ca · KHTHEMTT1 51/0 · HOPDONG_KH 226/0 · KHOAKH1 99/0 · GONMENU1 79/0 · GONMENU2 63/0 · GIAODIEN6 46/0 · DTLUI1 50/0 ·
+SAOLUU2 42/0 · QUYENTHEM1 147/0. `thu_NDAPI1` đỏ ở máy chat do môi trường (ảnh thử nặng quá cỡ), như các lần trước. Bộ kiểm toàn kho CHƯA chạy hết ở máy chat (quá 7 phút) → cổng GitHub là trọng tài.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 7a08530f
