@@ -1,0 +1,58 @@
+FACEID-1 — bằng chứng ĐỎ trên code gốc (main 446a6a5c, bản sao + bài thử của nhánh), XANH trên code đã vá
+
+== cong_cu/thu_FACEID1.js — gốc: FACEID-1: 1 đạt · 57 hỏng
+  ✗ A1 xin bật: đúng tên miền, bắt xác nhận người dùng, khoá trong máy này, KHÔNG lộ mã khách ở mã người dùng  — {}
+  ✗ A2 bật xong → passkey { id, ten_may iPhone, bat_luc giờ VN, dung_luc null }  — {"error":"Không có chức năng này","code":"KHONG_TIM_THAY"}
+  ✗ A3 ghi MỘT dòng sổ passkey_bat, người app_kh
+  ✗ A4 lần xin sau kê khoá đang có ở excludeCredentials (máy không bật đôi)
+  ✗ A5 thử thách của khách B dùng cho khách A → PASSKEY_HET_HAN, không thêm máy
+  ✗ A6 thử thách ĐĂNG NHẬP dùng để bật → PASSKEY_HET_HAN
+  ✗ A7 bật → tắt → gửi lại ĐÚNG câu trả lời cũ → PASSKEY_HET_HAN, máy không sống lại
+  ✗ A8 sai địa chỉ App → PASSKEY_SAI
+  ✗ A9 sai tên miền → PASSKEY_SAI
+  ✗ A10 máy CHƯA xác nhận khuôn mặt / vân tay → PASSKEY_SAI
+  ✗ A11 thân thiếu / rác → 400 YEU_CAU_KHONG_HOP_LE; rác đúng dạng ngoài → 400 (không 500)
+  ✗ A13 khoá đã thuộc khách A không gắn sang khách B  — HTTP 404 KHONG_TIM_THAY
+SỐ CA cong_cu/thu_FACEID1.js: 64
+
+== cong_cu/thu_HOPDONG_KH.js — gốc: 226 đạt · 1 hỏng
+  ✗ v71: 6 cửa Face ID / vân tay đúng token, 5 mã PASSKEY_*, "Ghi chú v71" đủ ý, nhật ký FACEID-1  — POST /dang-nhap/passkey/bat-dau, POST /dang-nhap/passkey/xong, POST /
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 245
+
+== cong_cu/thu_CT1b.js — gốc: TỔNG: 131 đạt · 1 hỏng · 132 ca
+  ✗ J2 HOP_DONG_API_KH.md: PHIEN_BAN 71 (FACEID-1 v71 ghép sau; CT-1b v69 ghép sau SUA-TIEN-1 v67, KHOA-KH-1 v68; KH-THEM-TT-1 v70 sau đó), khối JSON có data[].kieu, data
+SỐ CA cong_cu/thu_CT1b.js: 132
+
+== cong_cu/thu_DIEMHESO2.js — gốc: 42 đạt · 1 hỏng
+  ✗ A4 HOP_DONG_API_KH.md: PHIEN_BAN 71 (FACEID-1 v71 ghép sau; DIEM-HESO-3 v65, LOI-NHO-1 v66, SUA-TIEN-1 v67 + KHOA-KH-1 v68 + CT-1b v69 + KH-THEM-TT-1 v70 tăng sau v64
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+
+== cong_cu/thu_DIEMHESO3.js — gốc: 92 đạt · 1 hỏng
+  ✗ A2 HOP_DONG_API_KH.md: PHIEN_BAN 71 (FACEID-1 v71 ghép sau; LOI-NHO-1 v66, SUA-TIEN-1 v67 + KHOA-KH-1 v68 + CT-1b v69 + KH-THEM-TT-1 v70 tăng sau v65), có nhan_diem_d
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+
+== cong_cu/thu_GIOVANG1.js — gốc: 66 đạt · 1 hỏng
+  ✗ C24 HOP_DONG_API_KH.md: PHIEN_BAN 71 (FACEID-1 v71 ghép sau; v62 của GIOVANG-1 + v63 TANG-TAY-1 + v64 DIEM-HESO-2 + v65 DIEM-HESO-3 + v66 LOI-NHO-1 + v67 SUA-TIEN-1 +
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+
+== cong_cu/thu_LOINHO1.js — gốc: 45 đạt · 1 hỏng
+  ✗ B11 hợp đồng /api/kh: PHIEN_BAN 71 (FACEID-1 v71 ghép sau; dòng đầu + khối máy đọc — SUA-TIEN-1 v67 + KHOA-KH-1 v68 + CT-1b v69 + KH-THEM-TT-1 v70 tăng sau v66), nhật
+SỐ CA cong_cu/thu_LOINHO1.js: 46
+
+== cong_cu/thu_TANGTAY1.js — gốc: 56 đạt · 1 hỏng
+  ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 71 (FACEID-1 v71 ghép sau; v63 của TANG-TAY-1 + v64 DIEM-HESO-2 + v65 DIEM-HESO-3 + v66 LOI-NHO-1 + v67 SUA-TIEN-1 + v68 KHOA-KH-1 +
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
+
+== cong_cu/thu_NDAPI1.js — gốc: 81 đạt · 9 hỏng
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 66 · cors 72 · thêm 38
+  ✗ D4 ảnh WebP đúng 512.000 byte qua (K5); 512.001 → 413 QUA_LON  — HTTP 200 / HTTP 200
+  ✗ I3h nháp trong tệp: bản đang chạy + mọi nháp > 1.048.576 byte → 413 QUA_LON; I3i khoá nháp sai mẫu → 400; I3j ảnh trùng / số bản trùng / việc nhật ký lạ → 400; kho vẫ
+  ✗ I2b kho CHỈ có nháp → 409 KHO_DA_CO_DU_LIEU; kho CHỈ có ảnh → 409  — HTTP 413 · QUA_LON · Ảnh 72018622031c… quá 500 KB / 10 / HTTP 413 · QUA_LON · Ảnh 72018622031c… q
+  ✗ I1c nhập xong trả so_luong_ban = số bản trong tệp (không dùng tên so_ban — so_ban là SỐ của một bản ở mọi cửa)  — {"error":"Ảnh 72018622031c… quá 500 KB","code":"QUA_
+  ✗ I1 xuất → nhập vào kho TRỐNG → giống hệt: từng bản (mọi cột), từng ảnh (byte), nháp, nhật ký (phần đầu)  — HTTP 413 · QUA_LON · Ảnh 72018622031c… quá 500 KB · bản fal
+  ✗ I1d nhật ký: nhập ghi đúng MỘT dòng nhap (so_ban 4, so_khoa = số nháp trong tệp); mỗi lần GET /xuat ghi một dòng xuat (A: ≥ 2)  — [] / xuat 5
+  ✗ I1b kho B sau nhập: bản đang chạy = bản 4 của A  — HTTP 200
+  ✗ I2 nhập vào kho đã có dữ liệu → 409 KHO_DA_CO_DU_LIEU, không xoá / đổi gì  — HTTP 413 · QUA_LON · Ảnh 72018622031c… quá 500 KB
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+Ghi chú: thu_NDAPI1 — ca của việc này là A2 (đếm dòng index.js); 8 ca còn lại đỏ sẵn trong máy cát (ảnh > 500 KB bị proxy / môi trường), giống hệt trên main.
