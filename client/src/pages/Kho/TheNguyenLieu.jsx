@@ -214,7 +214,7 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
         <p className="kho-ghi-chu-so">{ghiChuSo(!!nDv.don_vi_chon?.length)}</p>
         <div className="kho-chan">
           <button className="btn btn-primary kho-nut-lon" disabled={dang || !soOk || (f.su_co === 'khac' && !f.ghi_chu.trim()) || (f.su_co === 'het_han' && !f.lo_id)} onClick={xuat}>
-            {dang ? 'Đang gửi…' : `Ghi ${TEN_SU_CO[f.su_co].toLowerCase()}`}</button>
+            {dang ? 'Đang gửi…' : `Ghi ${TEN_SU_CO[f.su_co].charAt(0).toLowerCase()}${TEN_SU_CO[f.su_co].slice(1)}`}</button>
         </div>
       </div>
     );
