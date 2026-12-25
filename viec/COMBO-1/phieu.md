@@ -77,3 +77,27 @@ có
 ## Cấm
 - Không tin số tiền client gửi. Không đổi tên / xoá trường `/api/kh` đang dùng. Không viết đường tạo đơn riêng cho combo (đi đường tạo đơn đang có).
   Chỉ push `git push -u origin viec/COMBO-1`. Không đụng `main`, không merge, không tạo PR.
+
+
+## Chủ quán duyệt kế hoạch — 26.12.2026 04:45 (THẮNG các mục trên + ke_hoach.md khi lệch)
+Nguyên văn: "4b: Đồng ý · 4c: Đồng ý · 4d: Đồng ý · 4g: Đồng ý". Ghi chú: "4a. Trong ngành thực phẩm này sẽ không có trả lại thường là cùng lắm là làm lại. Nói chung cứ đúng số của món theo tỷ lệ,
+có ghi chú trong báo cáo nếu cần và có thể. / 4c. Lúc đó hệ thống nhớ cảnh báo và hướng dẫn. Trong app thì hiện 1 dòng giải thích nhỏ ở dưới và không cho dùng voucher, nếu chọn món trước và
+voucher rồi mới chọn combo thì hệ thống tự đẩy voucher % khi thấy xuất hiện combo. / 4e. Combo có thể được cài đặt để dùng trên các nền tảng vì chúng ta sử dụng giá khác trên các nền tảng."
+- **Q3, Q15 (4a):** chia giá combo theo tỉ lệ giá lẻ như đề xuất. Sự cố một món trong combo → **"Làm lại"** đúng món đó (đường LAM-LAI-1 đang có) là cách chính; **khách không trả lại món lẻ của combo**,
+  huỷ / hoàn chỉ theo cả combo (khớp chốt 22.12 "hoàn / huỷ chỉ theo cả combo"). Vì vậy: hoàn có duyệt / đền tiền cho RIÊNG một món trong combo KHÔNG mời ở màn hình; máy chủ giữ đường cũ, không viết luật tiền mới.
+  Ca C20 đổi thành: làm lại một món trong combo → trừ kho đúng món, tiền + điểm đơn không đổi; huỷ cả đơn → trả đủ.
+  **Ghi chú trong báo cáo:** nơi hiện doanh thu theo món (Báo cáo › Sản phẩm) có dòng nhỏ "gồm x ly bán trong combo, tính theo phần chia" khi x > 0 — làm ở **1b**; 1a chỉ cần dữ liệu đọc được (`combo_so`).
+- **Q1, Q2 (4b)** · **Q5 (4d)** · mọi câu còn lại (4g): đồng ý đúng đề xuất. Chia phiếu: **phiếu này = COMBO-1a (máy chủ)**.
+- **Q6 (4c):** đơn có combo chỉ nhận voucher / mã TIỀN cả đơn, khi mọi combo bật công tắc. Thêm cách báo:
+  - Máy chủ (1a): câu lỗi `COMBO_CHI_VOUCHER_TIEN` phải nói rõ VÌ SAO và LÀM GÌ (vd "Đơn có combo chỉ dùng được voucher giảm tiền. Muốn dùng voucher % thì tách món ngoài combo sang đơn khác"); câu cho combo tắt voucher
+    là câu khác. Báo giá trả MỀM: đánh dấu đúng voucher / mã bị loại kèm lý do, **vẫn tính ra tổng đúng khi bỏ chúng** — để màn hình tự gỡ mà không phải gọi thử nhiều lần. Đơn POST thật vẫn chặn 400.
+  - Quầy (1b): chọn voucher % TRƯỚC rồi mới thêm combo → giỏ **tự gỡ** voucher % và hiện báo rõ đã gỡ mã nào, vì sao. Voucher tiền hợp lệ giữ nguyên.
+  - App (1c): voucher không dùng được thì mờ, không bấm được, dưới có MỘT dòng giải thích nhỏ; thêm combo sau khi đã chọn voucher % → tự gỡ + báo.
+  - Voucher bị gỡ chỉ là bỏ khỏi giỏ, KHÔNG bị tính là đã dùng (ca thử).
+- **Q8, Q9 (4e, phần không bị phản đối):** không giới hạn lượt, không cần SĐT, không gộp với đơn chương trình kiểu người.
+- **Q14 — ĐỔI: combo BÁN ĐƯỢC trên sàn** (GrabFood, ShopeeFood…), chủ quán cài cho từng sàn. Làm ở phiếu mới **COMBO-1d (sàn)**, sau 1a, không nhét vào 1a:
+  - Mỗi combo × mỗi sàn: bật / tắt + giá riêng; để trống thì tự tính từ giá combo theo % của sàn (cùng `giaKenh` của món lẻ). Tiền chênh + topping theo cách tính của sàn. Đơn sàn không tích điểm, không voucher như hiện nay.
+  - **1a phải chừa sẵn chỗ:** hàm chia giá và `moCombo` nhận GIÁ COMBO làm tham số (không tự đọc `pos_chuong_trinh.gia` bên trong) để 1d gọi lại với giá sàn; `pos_don_combo` ghi giá đã bán thật. 1a: đơn sàn gửi
+    combo → từ chối rõ ràng bằng mã lỗi đã có trong bảng, tới khi 1d xong.
+- **Q16:** bản chạy thử và thư App chỉ cần cho 1b / 1c — chat chép vào `viec/COMBO-1/` trước khi mở hai phiếu đó.
+- **LÀM TIẾP COMBO-1a** từ bước 4 tới hết, không dừng hỏi lại các câu trên. Bước nâng cấp giữ số tạm 130. KHÔNG đổi `/api/kh`. Model: **Opus**.
