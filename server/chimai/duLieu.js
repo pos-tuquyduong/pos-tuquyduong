@@ -8,6 +8,7 @@ const { getNow } = require('../utils/helpers');
 const { COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN } = require('../utils/doanhThuNgay');
 const { SQL_HOAN_TRA } = require('../hoan/tinh');
 const banHang = require('../kho/banHang');
+const { DA_DUYET } = require('../kho/duLieu');
 const lamLai = require('../kho/lamLai');
 const khoTinh = require('../kho/tinh');
 const { so } = require('./tinh');
@@ -43,7 +44,7 @@ async function tieuHao(csdl, { tu, den }) {
         WHEN p.su_co = ? AND ${lamLai.SQL_DO_PHA_BO} THEN 'hao_hut' WHEN p.su_co = ? THEN 'ban' ELSE 'hao_hut' END AS loai,
       -SUM(d.so_luong) AS luong
     FROM kho_phieu p JOIN kho_phieu_dong d ON d.phieu_id = p.id
-    WHERE p.trang_thai = 'da_duyet' AND p.loai IN ('PS', 'PX', 'KK') AND d.loai IN ('ban', 'phat_sinh', 'xuat', 'kiem_ke') AND d.nguyen_lieu_id IS NOT NULL
+    WHERE ${DA_DUYET} AND p.loai IN ('PS', 'PX', 'KK') AND d.loai IN ('ban', 'phat_sinh', 'xuat', 'kiem_ke') AND d.nguyen_lieu_id IS NOT NULL
       AND substr(p.duyet_luc, 1, 10) BETWEEN ? AND ?
     GROUP BY 1, 2, 3, 4`, [khoTinh.SU_CO_CHI_MAI, banHang.SU_CO_BAN, banHang.SU_CO_BAN, tu, den]);
   return ds.map((d) => ({ ma: `th:${d.ngay}:${d.ho ?? '-'}:${d.nl}:${d.loai}`, ngay: d.ngay, ho: so(d.ho), ma_nl: so(d.nl), loai: d.loai, luong: so(d.luong) }));
@@ -69,10 +70,11 @@ async function doanhThu(csdl, { tu, den }) {
     FROM pos_orders WHERE DATE(created_at) BETWEEN ? AND ? AND ${DK_TONG_DON} GROUP BY 1, 2`, [tu, den]);
   const hoan = await csdl.query(`SELECT DATE(h.luc) AS ngay, ${HO} AS ho, SUM(h.so_tien) AS n FROM ${SQL_HOAN_TRA} AND DATE(h.luc) BETWEEN ? AND ? GROUP BY 1, 2`, [tu, den]);
   const theo = new Map(ds.map((d) => [`${d.ngay}:${d.ho}`, d]));
+  const hoanTheo = new Map(hoan.map((h) => [`${h.ngay}:${h.ho}`, h.n]));
   for (const h of hoan) if (!theo.has(`${h.ngay}:${h.ho}`)) theo.set(`${h.ngay}:${h.ho}`, { ngay: h.ngay, ho: h.ho });
   return [...theo.entries()].map(([k, d]) => ({
     ma: `dt:${k}`, ngay: d.ngay, ho: so(d.ho), so_don: so(d.total_orders ?? 0), don_huy: so(d.cancelled_orders ?? 0), doanh_thu: so(d.total_revenue ?? 0),
-    giam: so(d.total_discount ?? 0), phi_ship: so(d.total_shipping ?? 0), hoan: so(hoan.find((h) => `${h.ngay}:${h.ho}` === k)?.n ?? 0),
+    giam: so(d.total_discount ?? 0), phi_ship: so(d.total_shipping ?? 0), hoan: so(hoanTheo.get(k) ?? 0),
     tien_mat: so(d.cash_revenue ?? 0), chuyen_khoan: so(d.transfer_revenue ?? 0), tru_tai_khoan: so(d.balance_revenue ?? 0), san: so(d.san_revenue ?? 0),
     con_no: so(d.debt_revenue ?? 0), lam_tron: so(d.lam_tron_revenue ?? 0),
   }));
@@ -82,7 +84,7 @@ async function doanhThu(csdl, { tu, den }) {
 async function phieuNhap(csdl, { tu, den }) {
   const ds = await csdl.query(`SELECT d.id, p.so_phieu, substr(p.duyet_luc, 1, 10) AS ngay, d.nguyen_lieu_id AS nl, d.so_luong, n.don_vi_luu, d.don_gia
     FROM kho_phieu p JOIN kho_phieu_dong d ON d.phieu_id = p.id JOIN kho_nguyen_lieu n ON n.id = d.nguyen_lieu_id
-    WHERE p.loai = 'PN' AND p.trang_thai = 'da_duyet' AND d.loai = 'nhap' AND substr(p.duyet_luc, 1, 10) BETWEEN ? AND ?`, [tu, den]);
+    WHERE p.loai = 'PN' AND ${DA_DUYET} AND d.loai = 'nhap' AND substr(p.duyet_luc, 1, 10) BETWEEN ? AND ?`, [tu, den]);
   return ds.map((d) => ({ ma: `pn:${d.id}`, so_phieu: d.so_phieu, ngay: d.ngay, ma_nl: so(d.nl), so_luong: so(d.so_luong), don_vi: d.don_vi_luu, gia: so(d.don_gia) }));
 }
 
