@@ -62,3 +62,9 @@ SỐ CA cong_cu/thu_KHMUA2.js: 73
    don.da_tra_sau_hoan, don.hoa_don[loai=mon].nhan_uu_dai ở D05 / D09 / D10) — đúng như phép canh; xếp 5 lá → 109 đạt · 0 hỏng. Trên gốc bảng mới vẫn xanh (lá chưa có).
    Q6 (Phạm vi thêm file này): dời chú thích dòng 291 ra cuối dòng — trả lại hai lá cũ hoan_ngoai[].cach / .luc; diff với gốc giờ chỉ còn dòng THÊM. Khoá bằng
    thu_KHTHEMTT1 [B] (trên) + 6 đột biến BV-BANG-* / VS-BANG-CHUTHICH. thu_KHOPTIEN2 sau sửa: 109 đạt · 0 hỏng.
+
+== Lượt 4 (chủ quán 25.12 08:19): ghi chú dòng diem_thu_hoi = "Đã trừ sẵn trong số Cộng đơn này" — số ca KHÔNG đổi (sửa ca có sẵn)
+   Bài thử sửa trước (commit 620bf12), chạy trên code còn chữ cũ → ĐỎ đúng ca chữ:
+   thu_KHTHEMTT1: ✗ 5a2 dòng diem_thu_hoi đủ 6 khoá, chữ "Điểm quán thu lại", ghi chú "Đã trừ sẵn trong số Cộng đơn này" (chủ quán 25.12) — 50 đạt · 1 hỏng
+   thu_HOPDONG_KH: ✗ v67: … "Ghi chú v67" đủ ý … — thiếu: ghi_chu: "Đã trừ sẵn trong số Cộng đơn này" — 225 đạt · 1 hỏng
+   Sau đổi chữ (af9d412 code, 316b06c hợp đồng): 51 đạt · 0 hỏng · 226 đạt · 0 hỏng. Đột biến VS-CHU-THUHOI, VS-HD-CHUTHUHOI: BẮT.
