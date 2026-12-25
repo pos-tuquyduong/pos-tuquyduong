@@ -363,3 +363,36 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài 
 ```
 
 HEAD ĐÃ KIỂM: e48001fb
+
+## Kiểm cuối lượt nối nguồn KHOA-KH-1 (25.12)
+- `thu_NHATKY1.js` 104 đạt · 0 hỏng · đột biến 74/74 BẮT (đối chứng 104 · 0).
+- `npm test -- --day-du` (HEAD f369522e): **PASS 260 · FAIL 0 · CẢNH BÁO 2** (`packages.js:201` GET ghi; 6 chú thích số dòng cứng — file việc này không đụng);
+  "dist đã commit KHỚP với src" ✓. Cảnh báo `thu_gia_lap.js` gần hạn của lượt trước không còn.
+- Cổng: `node tu_chay/cong.js chay . 335b6f5^ HEAD viec/NHAT-KY-1` ĐỎ 17 lý do A16 — mốc PHIEU có trước lần chat ghép main, nên bài thử của các việc vừa gộp
+  (KHOA-KH-1, BAN-SAO-1, MANKHACH-3, KHO-IN-2, SUA-TIEN-1…) bị tính vào việc này. Theo tiền lệ XOA-TK-1 (ghép main 872e600e), chạy với mốc main vừa ghép:
+  `node tu_chay/cong.js chay . 032a62e1 HEAD viec/NHAT-KY-1` → **✓ CỔNG CHẠY ĐẠT** (A13 --day-du 1029 s / trần 1800 s; cảnh báo A16 `thu_GIAODIEN6.js` 45 ≠ 46 —
+  đúng như lượt trước: màn mới thêm một ca).
+- /ra-soat, /soat-bao-mat: không chạy lại — lượt này chỉ thêm một nguồn ĐỌC (SELECT có tham số, cùng cổng chỉ chủ quán) theo phiếu "Chat 25.12".
+
+## Báo cáo 7 mục (lượt nối nguồn KHOA-KH-1)
+```
+VIỆC:        NHAT-KY-1 — nối nguồn khoá / đình chỉ / mở / xoá tài khoản khách (KHOA-KH-1) vào màn Nhật ký hoạt động
+ĐÃ SỬA:      server/nhat_ky/duLieu.js — nguồn khoa_kh (pos_khoa_khach LEFT JOIN pos_customers, LIMIT 51); xoa_tk bỏ khách có dòng 'xoa' ở pos_khoa_khach
+               (chủ quán xoá không hiện lại thành "Khách tự xoá"); bangDangCo + bangCua: nâng cấp hỏng → bỏ mọi nguồn thiếu bảng
+             server/nhat_ky/tinh.js — raKhoaKh (Khoá · Đình chỉ (tự mở 00:00 ngày …) · Mở khoá · Chủ quán xoá (Khách #id))
+             cong_cu/thu_NHATKY1.js — S16, S16a–d; T3 / K1 13 → 14 sổ; gắn cửa khoa-khach thật · viec/NHAT-KY-1/dot_bien.py +6, sửa một neo
+BÀI THỬ:     trên HEAD 0bceac5d (chưa nối) → ĐỎ 100 · 4 (S16a, S16b — lần chủ quán xoá hiện "Khách (App)", S16c, T3); sau nối → XANH 104 · 0;
+             gốc 648c1e76 → ĐỎ 8 · 96; đột biến 74/74; npm test --day-du 260 · 0; cổng (mốc main 032a62e1) ĐẠT
+ĐÃ RÀ K4:    grep pos_khoa_khach / pos_xoa_tai_khoan: ghi ở khoa_khach/duLieu.js (khoa, mo, xoa) và xoaTaiKhoan.js (App + chủ quán dùng chung) → nguồn xoa_tk
+             sửa cùng lượt; backup.js / xoaTaiKhoan.js / khoa_khach/* không đổi một dòng (màn chỉ SELECT, K1 băm 14 sổ trước = sau); /api/kh không đổi
+CHƯA KIỂM:   dòng 'xoa' ghi ở giao dịch riêng — nếu hỏng thì lần chủ quán xoá hiện như "Khách tự xoá" (không có ca; Phát hiện cho KHOA-KH-1);
+             tốc độ 14 câu / lần mở màn trên Turso thật; OTP-QUAY-2 chưa gộp — chưa nối
+GIT:         (git log --oneline -2 sau commit này)
+BÀI HỌC:     KHOÁ 1 (S16b + VS-XOA-TK-TRUNG) · NGUYÊN TẮC 1 · BỎ 1 — dưới
+```
+Bài học lượt này:
+1. **K4 · nguồn mới dùng CHUNG hàm ghi với nguồn cũ** (chủ quán xoá gọi xoaTaiKhoan của App) → nguồn cũ tự nhận cả việc mới với nhãn sai. KHOÁ (đã làm): S16b +
+   VS-XOA-TK-TRUNG. NGUYÊN TẮC đề xuất (K4, ngoài Phạm vi): "nối một sổ mới vào màn gom → grep hàm ghi của nó, mọi sổ khác hàm đó ghi phải được loại trùng".
+2. **Cổng với mốc PHIEU sau khi chat ghép main** đỏ vì bài của việc khác — BỎ: tiền lệ XOA-TK-1 đã có (mốc = main vừa ghép).
+
+HEAD ĐÃ KIỂM: f369522e
