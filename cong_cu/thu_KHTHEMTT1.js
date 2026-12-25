@@ -389,8 +389,8 @@ async function main() {
     const ct = await chiTiet(kH, oDH.code);
     const CU = ['ma', 'so_hd', 'ngay', 'tong', 'da_tra', 'trang_thai', 'thanh_toan', 'tien_trinh', 'qr', 'tien_ve_cho_doi_soat', 'tien_ve_da_cong_vi', 'thong_bao_tien_ve',
       'hoan_vao_tai_khoan', 'ly_do_huy', 'hoan_ngoai', 'cach_tra', 'giu_vi', 'con_lai', 'kenh', 'cach_nhan', 'tra', 'so_mon', 'mon_dau', 'giam', 'giao', 'tra_qua_chao_mung', 'mon', 'hoa_don'];
-    k('K5c /don/:ma trường cũ đủ, da_tra = tong = 28.800, mon[0].don_gia 28.800 (không đổi)', ct.status === 200 && CU.every((f) => f in ct.j.don) && ct.j.don.tong === 28800
-      && ct.j.don.da_tra === 28800 && ct.j.don.mon?.[0]?.don_gia === 28800, J(ct.j.don && CU.filter((f) => !(f in ct.j.don))));
+    k('K5c /don/:ma trường cũ đủ, da_tra = tong = 28.800, mon[0].don_gia 40.000 = giá GỐC (luật SUA-TIEN-1 v67, ghép lúc gộp)', ct.status === 200 && CU.every((f) => f in ct.j.don) && ct.j.don.tong === 28800
+      && ct.j.don.da_tra === 28800 && ct.j.don.mon?.[0]?.don_gia === 40000, J(ct.j.don && CU.filter((f) => !(f in ct.j.don))));
   });
 
   // ═════════════════════════════════════════════════════════════════════════

@@ -267,10 +267,10 @@ async function main() {
     + ' KHÔNG có /voucher data[].valid_to; "Ghi chú v56" có câu `pos_kh_dong_y.phien_ban` MỘT số chung; lời CHUA_DONG_Y mới trong hợp đồng, không còn lời cũ',
   thieuV56b.length === 0 && !traCua('/voucher').includes('data[].valid_to') && ghiV56.includes('`pos_kh_dong_y.phien_ban` là MỘT số chung cho Chính sách riêng tư + Điều kiện giao dịch chung')
     && md.includes(CAU_DONG_Y_MOI) && !md.includes('"Để tiếp tục, bạn cần đọc và đồng ý Chính sách của quán"'), `thiếu: ${thieuV56b.join(', ')}`);
-  // v67 (KH-THEM-TT-1 — số tạm, chat đánh lại lúc gộp): khối máy đọc có /menu data[].uu_dai_dot, /voucher data[].nguon, /don/:ma don.da_tra_sau_hoan
+  // v70 (KH-THEM-TT-1 — số ghép lúc gộp: SUA-TIEN-1 v67, KHOA-KH-1 v68, CT-1b v69): khối máy đọc có /menu data[].uu_dai_dot, /voucher data[].nguon, /don/:ma don.da_tra_sau_hoan
   // (mục I gọi cửa thật → ghi mà code không trả thì ĐỎ); co[].uu_dai_dot + giao.nguoi_nhan / sdt_nhan_che ghi bằng chữ (null hợp lệ / giao null ở đơn không giao);
-  // dòng bảng /menu + /don/:ma nhắc trường mới; "Ghi chú v67" đủ ý; nhật ký v67 KH-THEM-TT-1; PHIEN_BAN ≥ 67. ĐỎ trên hợp đồng gốc (v66).
-  const ghiV67 = cat(md, '### Ghi chú v67 —', '\n### ');
+  // dòng bảng /menu + /don/:ma nhắc trường mới; "Ghi chú v70" đủ ý; nhật ký v70 KH-THEM-TT-1; PHIEN_BAN ≥ 70. ĐỎ trên hợp đồng gốc (v66).
+  const ghiV67 = cat(md, '### Ghi chú v70 —', '\n### ');
   const dongMenuV67 = (md.split('\n').find((l) => l.startsWith('| `GET /menu`')) || '');
   const dongDonMaV67 = (md.split('\n').find((l) => l.startsWith('| `GET /don/:ma`')) || '');
   const thieuV67 = [...[['/menu', 'data[].uu_dai_dot'], ['/voucher', 'data[].nguon'], ['/don/:ma', 'don.da_tra_sau_hoan']].filter(([d, f]) => !traCua(d).includes(f)).map((x) => x.join(' ')),
@@ -281,8 +281,8 @@ async function main() {
       // chủ quán 25.12: ghi chú dòng diem_thu_hoi đúng chữ này (App KH hiện nguyên)
       'ghi_chu: "Đã trừ sẵn trong số Cộng đơn này"'].filter((f) => !ghiV67.includes(f)),
     ...(dongMenuV67.includes('`uu_dai_dot`') ? [] : ['dòng bảng /menu']), ...(['da_tra_sau_hoan', 'nguoi_nhan', 'sdt_nhan_che', 'nhan_uu_dai'].every((f) => dongDonMaV67.includes(f)) ? [] : ['dòng bảng /don/:ma'])];
-  k('v67: khối máy đọc /menu uu_dai_dot, /voucher nguon, /don/:ma da_tra_sau_hoan; dòng bảng /menu + /don/:ma có trường mới; "Ghi chú v67" đủ ý; nhật ký v67 KH-THEM-TT-1; PHIEN_BAN ≥ 67',
-    thieuV67.length === 0 && /^- v67 · [^\n]*KH-THEM-TT-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 67, `thiếu: ${thieuV67.join(', ')} · v${HD.phien_ban}`);
+  k('v70: khối máy đọc /menu uu_dai_dot, /voucher nguon, /don/:ma da_tra_sau_hoan; dòng bảng /menu + /don/:ma có trường mới; "Ghi chú v70" đủ ý; nhật ký v70 KH-THEM-TT-1; PHIEN_BAN ≥ 70',
+    thieuV67.length === 0 && /^- v70 · [^\n]*KH-THEM-TT-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 70, `thiếu: ${thieuV67.join(', ')} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };

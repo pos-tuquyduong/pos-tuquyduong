@@ -68,3 +68,23 @@ SỐ CA cong_cu/thu_KHMUA2.js: 73
    thu_KHTHEMTT1: ✗ 5a2 dòng diem_thu_hoi đủ 6 khoá, chữ "Điểm quán thu lại", ghi chú "Đã trừ sẵn trong số Cộng đơn này" (chủ quán 25.12) — 50 đạt · 1 hỏng
    thu_HOPDONG_KH: ✗ v67: … "Ghi chú v67" đủ ý … — thiếu: ghi_chu: "Đã trừ sẵn trong số Cộng đơn này" — 225 đạt · 1 hỏng
    Sau đổi chữ (af9d412 code, 316b06c hợp đồng): 51 đạt · 0 hỏng · 226 đạt · 0 hỏng. Đột biến VS-CHU-THUHOI, VS-HD-CHUTHUHOI: BẮT.
+
+## Chat ghép main 13891941b (25.12.2026) — hợp đồng v67 → v70 (SUA-TIEN-1 v67, KHOA-KH-1 v68, CT-1b v69 đã lấy số trước)
+Chạy bản bài thử MỚI trên code main 13891941b (/tmp/goc_main) → ĐỎ; trên HEAD ghép → XANH.
+- thu_CT1b.js J2: main ĐỎ (PHIEN_BAN 69 ≠ 70) · HEAD XANH 132 đạt · 0 hỏng
+SỐ CA cong_cu/thu_CT1b.js: 132
+- thu_DIEMHESO2.js A4: main ĐỎ · HEAD XANH 43 · 0
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+- thu_DIEMHESO3.js A2: main ĐỎ · HEAD XANH 93 · 0
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+- thu_GIOVANG1.js C24: main ĐỎ · HEAD XANH 67 · 0
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+- thu_LOINHO1.js B11: main ĐỎ · HEAD XANH 46 · 0
+SỐ CA cong_cu/thu_LOINHO1.js: 46
+- thu_TANGTAY1.js N5d: main ĐỎ · HEAD XANH 57 · 0
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
+- thu_HOPDONG_KH.js khối v70 (Ghi chú v70 + nhật ký v70 KH-THEM-TT-1 + PHIEN_BAN ≥ 70): main ĐỎ · HEAD XANH 226 · 0
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 226
+- thu_KHTHEMTT1.js K5c đổi theo luật SUA-TIEN-1 (chủ quán duyệt 23.12: `mon[].don_gia` = giá GỐC mọi trạng thái → 40.000, không còn 28.800 đã giảm):
+  main ĐỎ 33 hỏng (chưa có KH-THEM-TT-1) · HEAD XANH 51 · 0
+SỐ CA cong_cu/thu_KHTHEMTT1.js: 51
