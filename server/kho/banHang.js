@@ -199,4 +199,4 @@ async function monChuaSan(csdl, bayGio) {
   return { mon, so: mon.length };
 }
 
-module.exports = { SU_CO_BAN, KHOA_BAN_KHONG_KIEM, dangBanKhongKiem, chuaSan, timMon, docKhaNang, kiemDuHang, truKhoDon, giaVonCua, huyPhieuBan, tonMenu, monChuaSan };
+module.exports = { SU_CO_BAN, KHOA_BAN_KHONG_KIEM, dangBanKhongKiem, chuaSan, timMon, docKhaNang, canCuaItems, kiemDuHang, truKhoDon, giaVonCua, huyPhieuBan, tonMenu, monChuaSan };
