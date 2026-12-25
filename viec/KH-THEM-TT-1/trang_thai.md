@@ -415,3 +415,5 @@ HEAD ĐÃ KIỂM: b32d9a5
 - `npm test`: PASS 250 · FAIL 1 — chỉ `thu_NDAPI1` (D4/I3h ảnh WebP — lỗi môi trường máy chat, đã gặp ở mọi lần ghép trước; CI GitHub là trọng tài).
 - client: KH-THEM-TT-1 không đổi `client/src`; `client/dist` lấy nguyên của main.
 - CHƯA KIỂM: `--day-du` + giả lập quầy chạy ở CI (cong-chay).
+
+HEAD ĐÃ KIỂM: 738d037c9
