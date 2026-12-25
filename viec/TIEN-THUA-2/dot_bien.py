@@ -130,6 +130,9 @@ DOT_BIEN = [
   ('VS-BC-BAN-HANG', [(QRP, "gồm {formatPrice(so('cash') - deLai)} bán hàng", "gồm {formatPrice(so('cash'))} bán hàng", 1)], r'✗ UI1 ', B),
   ('VS-BC-LUON-TACH', [(QRP, "{deLai > 0 && <div", "{deLai >= 0 && <div", 2)], r'✗ UI2 ', B),
   ('VS-BC-CONG-THUC-CU', [(QRP, "{deLai > 0 ? '(Tiền mặt − tiền thối khách để lại)' : 'Tiền mặt'}", "Tiền mặt", 1)], r'✗ UI1 ', B),
+  # soát vòng này (nghi ngờ 2): ngày không để lại mà màn thêm chữ lạ — UI2 cũ ("không chứa 'khách để lại'") để SỐNG; UI2 so BẰNG chuỗi gốc phải BẮT
+  ('VS-BC-CHU-LA-K5', [(QRP, "{deLai > 0 && <div className=\"text-muted\" style={{ fontSize: '0.8rem' }}>+ {formatPrice(deLai)} khách để lại tiền thối</div>}",
+    "<div className=\"text-muted\" style={{ fontSize: '0.8rem' }}>{deLai > 0 ? '+ ' + formatPrice(deLai) + ' khách để lại tiền thối' : '· để lại 0'}</div>", 1)], r'✗ UI2 ', B),
 ]
 
 

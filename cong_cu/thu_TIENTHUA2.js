@@ -634,8 +634,10 @@ async function main() {
     ub1.includes('Tiền mặt[782000]') && ub1.includes('gồm [527000] bán hàng') && ub1.includes('+ [255000] khách để lại tiền thối') && ub1.includes(CAU_MOI)
     && !ub1.includes(CAU_CU), ub1);
   const ub2 = veBc({ ...s0, cash_revenue: 30000, tien_thoi_revenue: 0 }), ub2b = veBc({ ...s0, cash_revenue: 30000 });
-  k('UI2 (K5) không có tiền để lại (0 hoặc trường vắng — máy chủ cũ): màn y cũ — câu cũ, không dòng "bán hàng" / "khách để lại"; hai bản vẽ BẰNG nhau',
-    ub2 === ub2b && ub2.includes(CAU_CU) && ub2.includes('Tiền mặt[30000]') && !ub2.includes('bán hàng') && !ub2.includes('khách để lại'), J([ub2, ub2b]));
+  // chuỗi BẢN GỐC vẽ ra (Reports.jsx ở main 446a6a5c6, cùng đầu vào — chạy trên gốc 25.12) — so BẰNG, không chỉ "không chứa X" (soát vòng này, K3)
+  const VE_GOC_30K = 'Tiền mặt[30000]Chuyển khoản[0]Trừ tài khoản[0]' + CAU_CU;
+  k('UI2 (K5) không có tiền để lại (0 hoặc trường vắng — máy chủ cũ): màn BẰNG đúng chuỗi bản gốc vẽ (câu cũ, không dòng "bán hàng" / "khách để lại")',
+    ub2 === VE_GOC_30K && ub2b === VE_GOC_30K, J([ub2, ub2b]));
   const ub3 = veBc({ ...s0, cash_revenue: 143499, tien_thoi_revenue: 40000, lam_tron_revenue: 499 });
   k('UI3 ngày có cả làm tròn: "gồm [103499] bán hàng" + "+ [40000] khách để lại tiền thối" + dòng "gồm làm tròn +[499]" giữ nguyên', ub3.includes('gồm [103499] bán hàng')
     && ub3.includes('+ [40000] khách để lại tiền thối') && ub3.includes('gồm làm tròn +[499]') && ub3.includes(CAU_MOI), ub3);
