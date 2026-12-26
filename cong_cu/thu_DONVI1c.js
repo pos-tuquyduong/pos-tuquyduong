@@ -163,7 +163,8 @@ async function main() {
   // ── gieo thẳng (đủ mọi loại dòng tiền, mọi tháng) ──
   let soDon = 0, soPhu = 0;
   // top_products của báo cáo ngày cắt ở 10 dòng → giữ ≤ 10 mặt hàng (chỉ món đầu có cỡ L), không thì Σ hai hộ lệch vì bị cắt chứ không vì tiền
-  const mon6 = (await q('SELECT id FROM pos_products ORDER BY id LIMIT 6')).map((x) => Number(x.id));
+  const spDau = await q('SELECT id, sx_product_type, sx_product_id FROM pos_products ORDER BY id LIMIT 6');
+  const mon6 = spDau.map((x) => Number(x.id)), maMon = Object.fromEntries(spDau.map((x) => [x.id, `${x.sx_product_type}_${x.sx_product_id}`]));
   const SDT = Array.from({ length: 8 }, (_, i) => '093782010' + i);
   for (const s of SDT) { await db.run('INSERT INTO pos_customers (phone, name, created_at) VALUES (?, ?, ?)', [s, 'Khách Giả', '2026-01-01T08:00:00']); await db.run('INSERT OR IGNORE INTO pos_wallets (phone, balance) VALUES (?, 0)', [s]); }
   const P1 = await ghi("INSERT INTO pos_packages (code, name, price, unit, total_qty, is_active) VALUES ('DV1CG', 'Gói thử', 90000, 'ly', 9, 1)");
@@ -176,7 +177,7 @@ async function main() {
       status: 'completed', payment_status: 'paid', created_by: ['chu', 'nv_1c'][soDon % 2], ...cot, created_at: luc, ho_id: ho };
     const id = await ghi(`INSERT INTO pos_orders (code, ${Object.keys(g).join(', ')}) VALUES (?, ${Object.keys(g).map(() => '?').join(', ')})`, [`DV1C-${++soDon}`, ...Object.values(g)]);
     for (const [p, sl, gia, them = {}] of dong) {
-      const c = { order_id: id, product_id: p, product_code: `MA${p}`, product_name: `Món ${p}`, quantity: sl, unit_price: gia, total_price: sl * gia, ...them };
+      const c = { order_id: id, product_id: p, product_code: maMon[p] || `MA${p}`, product_name: `Món ${p}`, quantity: sl, unit_price: gia, total_price: sl * gia, ...them };
       await db.run(`INSERT INTO pos_order_items (${Object.keys(c).join(', ')}) VALUES (${Object.keys(c).map(() => '?').join(', ')})`, Object.values(c));
     }
     return id;
@@ -252,6 +253,7 @@ async function main() {
       if (R(12) === 0) await hoanMat(id, ['tien_mat', 'chuyen_khoan'][R(2)], 2000, `${D(18 + R(9))}T17:00:00`);
       if (R(9) === 0) await vi(SDT[7], R(2) ? 'refund' : 'compensation', 1500, `${D(18 + R(9))}T18:00:00`, { don: id, thuong: 500, qua: 100 });
     }
+    for (const n of [5, 11, 26]) for (const ho of [1, 2]) await don(`${D(n)}T07:30:00`, ho, [[mon6[1], ho, 31000]]);   // mỗi ngày đang soi chắc có đơn của cả hai hộ
     for (const [ho, sdt] of [[1, SDT[1]], [2, SDT[1]], [null, SDT[2]], [2, SDT[2]], [2, SDT[3]]]) await muaGoi(`${D(11)}T08:00:00`, ho, sdt, 1);   // chắc có gói ở cả hai hộ, một khách giữ gói của hai hộ
     for (let i = 0; i < 24; i++) await vi(SDT[R(8)], 'topup', 1000 * (20 + R(80)), `${D(1 + R(26))}T09:3${R(10)}:00`, { cach: [null, 'cash', 'transfer'][R(3)], ho: [1, 2, null][R(3)], thuong: R(2) ? 1000 : 0 });
     await vi(SDT[0], 'xoa_tai_khoan', -500, `${D(11)}T12:00:00`, { ho: 2 });
@@ -352,12 +354,11 @@ async function main() {
     k('C4 danh sách đơn trong báo cáo ngày cũng của hộ đang bán', h1.orders.length === 2 && h2.orders.length === 2 && h2.orders.every((o) => o.ho_id === 2), J(h2.orders.map((o) => o.ho_id)));
     // đường THẬT: hoàn + đền đơn hộ 1 trong lúc hộ 2 đang bán
     datGio('2026-12-26T11:00:00');
-    const sp = await mot('SELECT * FROM pos_products WHERE id = ?', [mon6[0]]);
-    const c = await don('2026-12-26T09:00:00', 1, [[mon6[0], 1, 50000, { product_code: `${sp.sx_product_type}_${sp.sx_product_id}` }]], { customer_phone: SDT[1], cash_amount: 50000 });
+    const c = await don('2026-12-26T09:00:00', 1, [[mon6[0], 1, 50000]], { customer_phone: SDT[1], cash_amount: 50000 });
     const doc = async (ho) => { await banHo(ho); return [await lay(CUA.ngay26), (await lay(CHUNG + 'doi-soat?kieu=ngay&ngay=2026-12-26')).tien, await lay(CHUNG + 'so-sach?tu=2026-12-26&den=2026-12-26')]; };
     const [d1, s1] = await doc(1), [d2, s2] = await doc(2);
     const r1 = await goi('POST', '/hoan', { order_id: c, so_tien: 9000, cach: 'tien_mat', ly_do: 'khách trả lại', ma_gui: 'dv1c-' + ngauNhien(), pin: PIN });
-    const r2 = await goi('POST', '/damages', { order_id: c, product_code: `${sp.sx_product_type}_${sp.sx_product_id}`, quantity: 1, reason: 'quality', action: 'compensate', refund_amount: 3000, ma_gui: 'dv1c-den-' + ngauNhien(), pin: PIN });
+    const r2 = await goi('POST', '/damages', { order_id: c, product_code: maMon[mon6[0]], quantity: 1, reason: 'quality', action: 'compensate', refund_amount: 3000, ma_gui: 'dv1c-den-' + ngauNhien(), pin: PIN });
     const [e2, u2] = await doc(2), [e1, u1] = await doc(1);
     k('C5 hoàn 9.000 đơn hộ 1 bằng đường thật lúc hộ 2 đang bán → báo cáo + Đối soát HỘ 1 trừ đúng 9.000, hộ 2 không đổi một đồng', la(r1, 200) && e1.hoan_tra.tong - d1.hoan_tra.tong === 9000 && u1.tien_mat.tra_ra - s1.tien_mat.tra_ra === 9000
       && e2.hoan_tra.tong === d2.hoan_tra.tong && u2.tien_mat.tra_ra === s2.tien_mat.tra_ra && e2.thuc_thu === d2.thuc_thu, `${moTa(r1)} ${moTa(r2)} ${e1.hoan_tra.tong - d1.hoan_tra.tong} ${u1.tien_mat.tra_ra - s1.tien_mat.tra_ra}`);
