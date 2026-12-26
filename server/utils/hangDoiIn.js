@@ -265,9 +265,9 @@ async function duLieuLamLai(id) {
   const { LY_DO, lyLamLai } = require('../kho/lamLai');   // nạp muộn: kho/lamLai nạp file này
   const dong = await query('SELECT * FROM kho_lam_lai_dong WHERE lam_lai_id = ? ORDER BY id', [id]);
   // COMBO-1b: ghi chú của combo chỉ nằm ở món đầu — làm lại món khác của combo cũng phải mang ghi chú đó ra tem / phiếu
-  const chuCombo = (i) => ve.order.items.find((x) => x.combo_so === i.combo_so && x.note)?.note;
+  const chuCombo = (i) => ve.order.items.find((x) => x.combo_so === i.combo_so && x.notes)?.notes;
   const items = lyLamLai(dong, ve.order.items)   // MỘT công thức với phần trừ kho
-    .map((i) => (i.combo_so != null && i.dong_cha_id == null && chuCombo(i) ? { ...i, note: chuCombo(i) } : i));
+    .map((i) => (i.combo_so != null && i.dong_cha_id == null && chuCombo(i) ? { ...i, notes: chuCombo(i) } : i));
   const lamLai = { id: Number(l.id), nguoi: l.nguoi, luc: l.duyet_luc || l.luc, dong: dong.map((d) => ({ dong_id: Number(d.dong_id), ten: d.ten_mon,
     so_ly: Number(d.so_ly), ly_do: d.ly_do, ly_do_chu: d.ly_do === 'khac' ? d.ghi_chu : LY_DO[d.ly_do], ghi_chu: d.ghi_chu })) };
   return { ...ve, order: { ...ve.order, items, lam_lai: lamLai } };

@@ -260,10 +260,10 @@ async function main() {
       J(cb0.goVoucherTuManKhach([vTien, vPt], { chon: [vTien], loi: { [vPt]: CAU_PT } }, [vPt])) === J([[vPt, CAU_PT]]) && J(cb0.goVoucherTuManKhach([vTien, vPt], { chon: [vTien], loi: {} }, [vPt])) === '[]');
     k('V4b voucher bị bỏ ở màn khách vì lý do KHÁC combo → không vào câu "gỡ … chưa bị tính là đã dùng"',
       J(cb0.goVoucherTuManKhach([vPt], { chon: [], loi: { [vPt]: 'Voucher đã được dùng' } }, [])) === '[]' && J(cb0.goVoucherTuManKhach([vPt], { chon: [], loi: { [vPt]: 'Voucher đã được dùng' } })) === '[]');
-    await db.run("INSERT INTO pos_man_khach_quay (id, ma, ma_het_han, tao_luc) VALUES ('q-cb1b', '', '', ?)", [getNow()]);
+    await db.run("INSERT INTO pos_man_khach_quay (id, ma, ma_het_han, tao_luc) VALUES ('q-cb1b', '', '', ?), ('q-cb1b2', '', '', ?)", [getNow(), getNow()]);
     const gK = await im(() => mk.baoGio('q-cb1b', { ...T0.thanTinhThu(gio, { phone: s, name: 'K' }, '', null, [vTien, vPt]) }, chu.username));
-    const gT = await im(() => mk.baoGio('q-cb1b', { ...T0.thanTinhThu([dongMon(M, 20000, { key: 3 })], { phone: s, name: 'K' }, '', null, [vTien]) }, chu.username));
-    k('V4c máy chủ màn khách nói rõ mã nào bị bỏ VÌ COMBO (vi_combo); giỏ không combo không có khoá', J(gK?.vi_combo) === J([vPt]) && J(gK?.chon) === J([vTien]) && !!gT?.ly_do && !(gT.vi_combo || []).length === true, `${J(gK)} · ${J(gT)}`);
+    const gT = await im(() => mk.baoGio('q-cb1b2', { ...T0.thanTinhThu([dongMon(M, 20000, { key: 3 })], { phone: s, name: 'K' }, '', null, [vTien]) }, chu.username));
+    k('V4c máy chủ màn khách nói rõ mã nào bị bỏ VÌ COMBO (vi_combo); giỏ không combo không có khoá', J(gK?.vi_combo) === J([vPt]) && J(gK?.chon) === J([vTien]) && J(gT?.chon) === J([vTien]) && !('vi_combo' in gT), `${J(gK)} · ${J(gT)}`);
     k('V5 lý do khác (hết hạn…) → không vào câu "tự gỡ vì combo" (giữ cách báo cũ)', J(cb0.goVoucherTuTinhThu({ ma_loi_code: 'MA_HET_HAN', ma_loi: 'x', voucher_loi: [{ ma: 'V', code: 'VOUCHER_HET_HAN', error: 'y' }] }, 'abc', ['V']))
       === J({ goMa: false, go: [] }) && cb0.baoGoVoucher([]) === '');
     k('V6 voucher bị gỡ KHÔNG bị tính là đã dùng', (await mot('SELECT status FROM pos_voucher_grants WHERE code = ?', [vPt]))?.status === 'available');

@@ -134,7 +134,7 @@ module.exports = {
       await trang.getByRole('button', { name: 'Đã nhận tiền' }).click();
       await t.thay(/Đã thanh toán · đơn #/);
       don1 = await t.donSau(neo);
-      t.bang('ít đá', (await t.q('SELECT note FROM pos_order_items WHERE order_id = ? AND combo_so = 1 ORDER BY id', [don1.id]))[0].note, 'ghi chú combo máy chủ giữ');
+      t.bang('ít đá', (await t.q('SELECT notes FROM pos_order_items WHERE order_id = ? AND combo_so = 1 ORDER BY id', [don1.id]))[0].notes, 'ghi chú combo máy chủ giữ');
       const bill = await billMan();
       t.dung(new RegExp(`1 x ${TEN} ?60\\.000đ`).test(bill), 'bill không có dòng combo 60.000đ: ' + bill.slice(0, 400));
       t.dung(bill.includes('· ' + t.ten('C')) && /\+ .* ?5\.000đ/.test(bill), 'bill thiếu món bên trong / topping: ' + bill.slice(0, 400));
