@@ -401,6 +401,14 @@ async function main() {
     k('G5 (K5) bỏ chương trình → voucher % dùng lại được', l5.status === 200, moTa(l5));
     const o = await banGio(gio, ctCua(idMo), { khach, vouchers: [vTien] });
     k('G6 bán thật chương trình + voucher tiền: 12.500 − 5.000 = 7.500', o.order?.total === 7500, `${moTa(o)} ${o.order?.total}`);
+    // hai hộ: hộ đang bán là hộ 2 → đơn chương trình vào hộ 2; về hộ 1 → hộ 1
+    await db.run("INSERT INTO pos_ho_kd (id, ten_ho_kd, dang_dung, tao_luc, sua_luc, nguoi_sua) VALUES (2, 'Hộ hai thử', 1, '2026-01-01T08:00:00', '2026-01-01T08:00:00', 'thu')");
+    const hoDon = async (r) => (await mot('SELECT ho_id FROM pos_orders WHERE id = ?', [r.order?.id ?? 0]))?.ho_id;
+    await datCaiDat('ho_mac_dinh', 2);
+    const h2 = await hoDon(await banGio(gio, ctCua(idHsg)));
+    await datCaiDat('ho_mac_dinh', 1);
+    const h1 = await hoDon(await banGio(gio, ctCua(idHsg)));
+    k('G7 (K5) hai hộ: đơn chương trình vào đúng hộ đang bán (2 rồi 1)', h2 === 2 && h1 === 1, J([h2, h1]));
   });
 
   noiLai();
