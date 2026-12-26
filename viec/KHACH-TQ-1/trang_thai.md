@@ -341,4 +341,6 @@ Chạy lại tại chat trên 9ba52190: KHACHTQ1 124/124, FACEID1 86/86, MATKHAU
 Không thấy lỗi tiền, ví, quyền. Ghép thử với COMBO-1b / COMBO-1c / DONVI-1b: không vướng ở mã nguồn.
 
 SOÁT LẦN CUỐI: chat soát thay
-HEAD ĐÃ KIỂM: 9ba52190
+Ghép main 4d8c9e71 (LICH-HO-2): chỉ vướng `client/dist`, đã dựng lại. Chạy lại trên bản ghép 740541fa: KHACHTQ1 124, LICHHO2 66, DOCBAOCAO1 92, FACEID1 86, 0 hỏng.
+
+HEAD ĐÃ KIỂM: 740541fa
