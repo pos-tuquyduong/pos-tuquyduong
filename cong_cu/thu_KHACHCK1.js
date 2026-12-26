@@ -281,7 +281,9 @@ async function main() {
     k('E1a Orders / BanHangMoi vẫn đưa discount_note vào ghi chú hoá đơn', /customer_note: custData\.discount_note/.test(od) && /customer_note: kh\?\.discount_note/.test(moi));
     k('E1b Customers.jsx nhãn "Ghi chú khách", vẫn gửi discount_note qua updateDiscount', /Ghi chú khách/.test(cu) && !/Lý do chiết khấu/.test(cu)
       && /updateDiscount\(selectedCustomer\.phone, \{\s*discount_note: detailForm\.discount_note\s*\}\)/.test(cu));
-    k('E1c Customers.jsx hiện ghi chú khi có (không còn điều kiện mức > 0)', /\{c\.discount_note && \(/.test(cu));
+    // KHACH-TQ-1: danh sách khách dời sang Khach/DanhSach.jsx; màn một khách có ghi chú bấm là sửa
+    k('E1c tab Khách hiện ghi chú khi có, ở danh sách và ở màn một khách (không còn điều kiện mức > 0)',
+      /\{k\.discount_note && </.test(docNguon(CLIENT, 'pages', 'Khach', 'DanhSach.jsx')) && /\{kh\.discount_note \|\| '/.test(cu));
     const s2 = sdtMoi();
     await db.run('INSERT INTO pos_wallets (phone, balance) VALUES (?, 0)', [s2]);
     await db.run("INSERT INTO pos_customers (phone, name, discount_type, discount_value, discount_note) VALUES (?, 'E2', 'percent', 0, 'Ít đá')", [s2]);

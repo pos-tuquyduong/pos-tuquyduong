@@ -138,7 +138,7 @@ function laMonPha(m, nhomTheoMa, cfg) {
  * Nhận CẢ hai dạng: đơn vừa tạo (POST /orders — `cha` = chỉ số dòng cha) và đơn đã lưu (GET /orders/:id — `dong_cha_id` = id dòng cha).
  * Dòng con không tìm được cha (dữ liệu hỏng) → giữ như dòng thường (không giấu hàng đã bán). Cùng luật với server/utils/topping.js gomTopping.
  */
-function dongLy(items) {
+function dongLy(items, combo) {
   const ds = Array.isArray(items) ? items : [];
   const chaCua = (d) => (d.cha != null ? ds[d.cha] : d.dong_cha_id != null ? ds.find((x) => Number(x.id) === Number(d.dong_cha_id)) : null);
   const goc = ds.filter((d) => !chaCua(d));
@@ -149,7 +149,14 @@ function dongLy(items) {
     const phan = d.so_phan ?? Math.round(Number(d.quantity) / Math.max(1, Number(c.quantity)));
     tp.get(c).push(`+ ${d.product_name || ''}${phan > 1 ? ` x${phan}` : ''}`);
   }
-  return goc.map((d) => ({ ...d, tp: tp.get(d) }));
+  // COMBO-1b: món trong combo → mang tên combo LÚC BÁN (don.combo) + ghi chú của combo (máy chủ ghi ở món đầu — món đầu có thể là món không in tem,
+  // nên mọi ly của combo đều phải mang ghi chú, không thì người pha không thấy). Đơn không combo: không khoá nào thêm.
+  return goc.map((d) => {
+    const dong = { ...d, tp: tp.get(d) };
+    if (d.combo_so == null) return dong;
+    const chung = goc.find((x) => x.combo_so === d.combo_so && ghiChuMon(x));
+    return { ...dong, cb: (combo || []).find((c) => c.so === d.combo_so)?.ten || 'Combo', ...(chung ? { note: ghiChuMon(chung) } : {}) };
+  });
 }
 
 function khachTem(don) {
@@ -178,13 +185,13 @@ export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, la
   const dauDon = settings ? chuTem(settings, 'tem_dau', tenKhach) : '';
   const chan = settings ? chuTem(settings, 'tem_chan', tenKhach) : '';
   const { rong, cao } = docKhoTem(cfg?.tem);   // lời gọi cũ truyền cfg chỉ có { khong_pha } → khổ mặc định, không ném
-  for (const m of dongLy(don?.items)) {
+  for (const m of dongLy(don?.items, don?.combo)) {
     if (!laMonPha(m, nhomTheoMa, cfg)) continue;
     const n = soLy(m);
     const dau = don?.lam_lai ? cat([LAM_LAI, lyDoLamLai(don, m)].filter(Boolean).join(' · ')) : dauDon;
     for (let i = 1; i <= n; i++) {
       tem.push({
-        kieu: 'tem', rong, cao, ten: cat(tenPha(m)), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)), khach: khachTem(don),
+        kieu: 'tem', rong, cao, ten: cat(tenPha(m)), ...(m.cb ? { combo: cat(`Trong ${m.cb}`) } : {}), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)), khach: khachTem(don),
         ma: oSoDon(don) || rutGonMa(don.code), ...soNoiBo(don), gio: gioDon(don), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan, settings), dau, chan,
       });
     }
@@ -195,12 +202,12 @@ export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, la
 /** Gộp cùng món + cùng ghi chú; không giá tiền. P17: `lan` như dungTem (nhãn "IN LẠI · LẦN n" vẽ ở components/InPhieu.jsx). */
 export function dungPhieuPhaChe(don, nhomTheoMa, cfg, inLai = false, lan = null) {
   const gop = new Map();
-  for (const m of dongLy(don?.items)) {
+  for (const m of dongLy(don?.items, don?.combo)) {
     const sl = laMonPha(m, nhomTheoMa, cfg) ? soLy(m) : 0;
     if (!sl) continue;
     const ghiChu = [ghiChuMon(m), don?.lam_lai ? `↻ ${lyDoLamLai(don, m)}` : ''].filter(Boolean).join(' · ');
-    const khoa = `${m.product_code || m.product_name}\u0000${m.co_ma || ''}\u0000${ghiChu}\u0000${m.tp.join('\u0001')}`;   // TOPPING-1: khác topping = dòng riêng · CO-LY-1: khác cỡ = dòng riêng
-    const dong = gop.get(khoa) || { sl: 0, ten: tenPha(m), ghiChu, ...(m.tp.length ? { topping: m.tp } : {}) };
+    const khoa = `${m.product_code || m.product_name}\u0000${m.co_ma || ''}\u0000${ghiChu}\u0000${m.tp.join('\u0001')}${m.cb ? `\u0000${m.cb}` : ''}`;   // TOPPING-1: khác topping = dòng riêng · CO-LY-1: khác cỡ = dòng riêng
+    const dong = gop.get(khoa) || { sl: 0, ten: tenPha(m), ghiChu, ...(m.cb ? { combo: `Trong ${m.cb}` } : {}), ...(m.tp.length ? { topping: m.tp } : {}) };
     dong.sl += sl;
     gop.set(khoa, dong);
   }

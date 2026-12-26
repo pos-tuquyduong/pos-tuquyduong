@@ -16,6 +16,7 @@ const { kiemPinChuQuan } = require('../utils/pinChuQuan'); // FACEID-1
 const { taoKhach } = require('../utils/khachMoi'); // KHACH-APP-1 (C)
 const { loiGhi, trongGiaoDich } = require('./wallets');
 const nhatKy = require('../nhat_ky/duLieu');   // NHAT-KY-1
+const { theoQuyen } = require('../khach/tien');   // KHACH-TQ-1: câu trả nhiều khách không có tiền cho người không được xem báo cáo
 
 const router = express.Router();
 
@@ -102,7 +103,7 @@ router.get('/', authenticate, async (req, res) => {
     `);
 
     res.json({
-      customers,
+      customers: await theoQuyen(req.user, customers),
       pagination: {
         page: parseInt(page),
         limit: parseInt(limit),
@@ -132,10 +133,10 @@ router.get('/stats', authenticate, async (req, res) => {
         SUM(CASE WHEN sync_status = 'exported' THEN 1 ELSE 0 END) as exported_count,
         SUM(CASE WHEN sync_status = 'synced' THEN 1 ELSE 0 END) as synced_count,
         SUM(CASE WHEN sync_status = 'retail_only' THEN 1 ELSE 0 END) as retail_count,
-        SUM(balance) as total_balance
+        (SELECT COALESCE(SUM(balance), 0) FROM pos_wallets) as total_balance
       FROM pos_customers
     `);
-    const stats = statsResult[0];
+    const [stats] = await theoQuyen(req.user, statsResult);
 
     res.json(stats);
   } catch (err) {
@@ -188,7 +189,7 @@ router.get('/search', authenticate, async (req, res) => {
       LIMIT ?
     `, [searchTerm, searchTerm, q + '%', parseInt(limit)]);
 
-    res.json(customers);
+    res.json(await theoQuyen(req.user, customers));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -516,7 +517,7 @@ router.get('/:id/children', authenticate, async (req, res) => {
       [customer.phone]
     );
 
-    res.json(children);
+    res.json(await theoQuyen(req.user, children));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

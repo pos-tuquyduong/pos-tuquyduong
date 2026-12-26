@@ -57,7 +57,7 @@ const daLamTheoDong = async (csdl, orderId, luc) => new Map((await csdl.query(`S
 async function docDon(csdl, orderId, { nguoi, luc }) {
   const o = await csdl.queryOne('SELECT id, code, status FROM pos_orders WHERE id = ?', [orderId]);
   if (!o) return { loi: [404, 'KHONG_THAY_DON', 'Không thấy đơn'] };
-  const items = await csdl.query('SELECT id, product_id, product_name, quantity, co_ten, dong_cha_id FROM pos_order_items WHERE order_id = ? ORDER BY id', [orderId]);
+  const items = await csdl.query('SELECT id, product_id, product_name, quantity, co_ten, dong_cha_id, combo_so FROM pos_order_items WHERE order_id = ? ORDER BY id', [orderId]);
   const da = await daLamTheoDong(csdl, orderId, luc);
   // lượt chờ duyệt: trạng thái THẬT của yêu cầu (hết hạn / hết hiệu lực chưa ai ghi vào lượt — vị từ LAM_LAI_CON_GIU đã không còn giữ số ly)
   const luot = await csdl.query(`SELECT l.id, CASE WHEN l.trang_thai <> 'cho_duyet' THEN l.trang_thai WHEN ${duLieu.LAM_LAI_CON_GIU} THEN 'cho_duyet' ELSE 'het_han' END
@@ -67,7 +67,7 @@ async function docDon(csdl, orderId, { nguoi, luc }) {
   return {
     don: { id: Number(o.id), code: o.code, status: o.status, lam_lai_duoc: !DON_HONG.includes(o.status) && !(await appChuaNhan(csdl, orderId)) },
     dong: items.filter((i) => i.dong_cha_id == null && Number(i.product_id) > 0).map((i) => ({ dong_id: Number(i.id), ten: i.product_name, co_ten: i.co_ten || null,
-      so_ly: Number(i.quantity), da_lam_lai: da.get(Number(i.id)) || 0,
+      so_ly: Number(i.quantity), da_lam_lai: da.get(Number(i.id)) || 0, ...(i.combo_so != null ? { trong_combo: true } : {}),   // COMBO-1b: hộp ghi nhãn "trong combo"
       topping: items.filter((c) => Number(c.dong_cha_id) === Number(i.id)).map((c) => c.product_name) })),
     luot: luot.map((l) => ({ ...l, id: Number(l.id), so_ly: Number(l.so_ly || 0), chua_in: !!Number(l.chua_in) })),   // chua_in: chưa lệnh in nào (trạm / trình duyệt)
     nguoi_duyet: await V().nguoiDuyetChon(csdl, LOAI_VIEC, nguoi),

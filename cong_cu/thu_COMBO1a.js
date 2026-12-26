@@ -527,8 +527,8 @@ async function main() {
     const hien = p?.body?.phien && mk.dungHien ? await thu(async () => mk.dungHien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p.body.phien.id]), chu.username)) : null;
     await goi('PUT', `/pos/chuong-trinh/${CB1}`, { gia: 50000 });
     if (p?.body?.phien) await db.run("UPDATE pos_phien_thanh_toan SET trang_thai = 'huy' WHERE id = ?", [p.body.phien.id]);
-    k('C32 (K4) màn khách của phiên combo dùng CÙNG bản chụp với lúc chốt: đổi giá sau khi tạo phiên → màn khách vẫn hiện danh sách món, tổng 50.000',
-      hien?.tong === 50000 && Array.isArray(hien?.mon) && hien.mon.length === 2, J(hien).slice(0, 200));
+    k('C32 (K4) màn khách của phiên combo dùng CÙNG bản chụp với lúc chốt: đổi giá sau khi tạo phiên → màn khách vẫn hiện combo MỘT dòng 50.000 + 2 món bên trong (COMBO-1b), tổng 50.000',
+      hien?.tong === 50000 && J(hien?.mon?.map((m) => [!!m.con, m.thanh_tien ?? null])) === J([[false, 50000], [true, null], [true, null]]), J(hien).slice(0, 300));
   });
 
   // ════════════════════════════════════════════════════════════════════════

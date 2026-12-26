@@ -11,7 +11,8 @@ const { authenticate, checkPermission } = require("../middleware/auth");
 const { duocLam } = require("../utils/quyenThem");   // QUYEN-THEM-1
 const { normalizePhone, isValidPhone, getNow } = require("../utils/helpers");
 const { datNgaySinh, thanLoi } = require("./chuong-trinh");   // CT-1a
-const { docKhach } = require("../utils/docKhach");
+const { docKhach, timKhach } = require("../utils/docKhach");
+const { theoQuyen } = require("../khach/tien");   // KHACH-TQ-1: danh sách / tìm không trả tiền cho người không được xem báo cáo
 const { taoKhach } = require("../utils/khachMoi");
 const { loiGhi } = require("./wallets");
 const hoSoKhach = require("../utils/hoSoKhach");   // HO-SO-2
@@ -19,12 +20,13 @@ const gioiThieu = require("../utils/gioiThieu");   // GIOI-THIEU-1
 const { thanLoi: thanLoiKh } = require("./kh/loi");   // HO-SO-2: cùng mã + lời với App (EMAIL_SAI, GIOI_TINH_SAI, HOA_DON_*)
 const soDiaChi = require("../utils/soDiaChi");   // SO-DIA-CHI-1: sổ địa chỉ (cùng hàm với App)
 const { chuanDiaChi } = require("../utils/maKhach");
+const { COT_MON_THE } = require("../utils/donQuay");   // COMBO-1c: chữ món của "Lịch sử đơn", combo một mục
 const nhatKy = require("../nhat_ky/duLieu");   // NHAT-KY-1: dòng "Sửa thông tin khách" trong giao dịch của cửa
 
 const router = express.Router();
 
 /** Khách theo SĐT (một dòng của docKhach — đăng ký mọi trạng thái, như trước) hoặc null. */
-const motKhach = async (phone) => (await docKhach({ dangKy: "tat_ca" })).find((c) => c.phone === phone) || null;
+const motKhach = async (phone) => (await docKhach({ dangKy: "tat_ca", sdt: [phone] }))[0] || null;
 
 /** SĐT chưa là khách → tạo qua hàm chung (tên "Khách hàng") trước khi ghi một trường. Trùng (vừa tạo ở nơi khác) cũng được. → loi | null */
 async function chacCoKhach(phone, nguoi) {
@@ -38,7 +40,7 @@ async function chacCoKhach(phone, nguoi) {
 // ══════════════════════════════════════════════════════
 
 /**
- * GET /api/pos/v2/customers/search/:query — tên / SĐT, tối đa 20 dòng
+ * GET /api/pos/v2/customers/search/:query — tên (gõ không dấu cũng ra) / SĐT, tối đa 20 dòng
  */
 router.get("/search/:query", authenticate, async (req, res) => {
   try {
@@ -46,8 +48,8 @@ router.get("/search/:query", authenticate, async (req, res) => {
     if (!q || q.length < 1) {
       return res.status(400).json({ error: "Từ khóa quá ngắn" });
     }
-    const ds = await docKhach({ dangKy: "tat_ca" });
-    res.json({ results: ds.filter((c) => c.name?.toLowerCase().includes(q) || c.phone?.includes(q)).slice(0, 20) });
+    const khop = (await timKhach(q)).slice(0, 20).map((c) => c.phone);
+    res.json({ results: khop.length ? await theoQuyen(req.user, await docKhach({ dangKy: "tat_ca", sdt: khop })) : [] });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -75,7 +77,7 @@ router.get("/da-xoa", authenticate, async (req, res) => {
  */
 router.get("/", authenticate, async (req, res) => {
   try {
-    const customers = await docKhach();
+    const customers = await theoQuyen(req.user, await docKhach());
     res.json({ customers, total: customers.length });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -306,7 +308,7 @@ router.get("/:phone/full", authenticate, async (req, res) => {
     const orders = await query(
       `SELECT o.*, (SELECT c.giao_ve FROM pos_giao_chuyen c WHERE c.order_id = o.id) AS giao_ve,
         EXISTS (SELECT 1 FROM pos_giao_chuyen c WHERE c.order_id = o.id) AS co_giao,
-        (SELECT group_concat(i.product_name || ' ×' || i.quantity, ', ') FROM pos_order_items i WHERE i.order_id = o.id) AS mon_tom_tat
+        ${COT_MON_THE('o')}
        FROM pos_orders o WHERE o.customer_phone = ? ORDER BY o.created_at DESC LIMIT 20`,
       [phone],
     );

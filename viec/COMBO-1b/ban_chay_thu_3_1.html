@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khuôn chương trình tuỳ chỉnh — phương án</title>
+<meta name="claude:search" content="Bản chạy thử khuôn chương trình khuyến mãi tuỳ chỉnh cho máy bán hàng và app khách của một quán trà: combo có món mặc định và món đổi được cài sẵn kèm tiền chênh, công tắc giảm hạng, tích điểm, kênh bán, không thời hạn, làm lại món trong combo. Câu hỏi chọn ngay dưới từng màn.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+:root{--do:#b91c1c;--do-dam:#7f1d1d;--do-nhat:#fee2e2;--vang:#f59e0b;--vang-nhat:#fef3c7;--vang-dam:#92400e;--kem:#fef7ed;--vien:#eedfcc;--chu:#292524;--phu:#6b5f57;--xanh:#166534;--xanh-nhat:#dcfce7}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f3ede4;color:var(--chu);font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.dau{background:var(--do);color:#fff;padding:14px 16px}
+.dau h1{margin:0;font-size:20px}.dau p{margin:4px 0 0;font-size:13px;opacity:.92}
+.chot{max-width:860px;margin:10px auto 0;padding:0 12px}
+.chot details{background:#fff;border:1px solid var(--vien);border-radius:12px;padding:10px 12px;font-size:14px}
+.chot summary{font-weight:600;cursor:pointer}
+.chot li{margin:3px 0}
+.thanh{position:sticky;top:0;z-index:9;background:#f3ede4;border-bottom:1px solid var(--vien);padding:8px 12px;display:flex;flex-direction:column;gap:8px}
+.tab{display:flex;gap:6px;overflow-x:auto}
+.tab button{flex:none;border:1px solid var(--vien);background:#fff;border-radius:20px;padding:7px 12px;font-size:14px;white-space:nowrap;cursor:pointer}
+.tab button.on{background:var(--do);border-color:var(--do);color:#fff;font-weight:600}
+.may{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--phu)}
+.may button{border:1px solid var(--vien);background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer}
+.may button.on{background:var(--chu);color:#fff;border-color:var(--chu)}
+.gt{max-width:860px;margin:0 auto;padding:12px 12px 0;font-size:14px}
+.khung{margin:12px auto;background:var(--kem);border:10px solid #222;border-radius:28px;overflow:hidden;box-shadow:0 8px 30px #0003}
+.khung.dt{width:min(390px,calc(100% - 16px))}.khung.mtb{width:min(820px,calc(100% - 16px));border-radius:22px}
+.man{min-height:520px}
+.top{background:#fff;border-bottom:1px solid var(--vien);padding:10px 14px;font-weight:600;display:flex;gap:8px;align-items:center}
+.top small{font-weight:400;color:var(--phu)}
+.top.app{background:var(--do-dam);color:#fff}.top.app small{color:#fde68a}
+.nd{padding:12px}
+.card{background:#fff;border:1px solid var(--vien);border-radius:12px;padding:12px;margin-bottom:10px}
+.ct{font-weight:700}
+.mo{font-size:12px;color:var(--phu)}
+.btn{border-radius:8px;padding:9px 14px;border:1px solid var(--vien);background:#fff;font-weight:500;cursor:pointer;min-height:40px}
+.btn-p{background:var(--do);border-color:var(--do);color:#fff;font-weight:600}
+.input{width:100%;border:1px solid var(--vien);border-radius:8px;padding:8px 10px;background:#fff;font-size:16px;margin-top:3px}
+.input:disabled{background:#f3efe9;color:#a3968b}
+label.o{display:block;font-size:13px;margin-top:9px}
+.nhan{display:inline-block;white-space:nowrap;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;background:#f3efe9}
+.n-vang{background:var(--vang-nhat);color:var(--vang-dam)}.n-do{background:var(--do-nhat);color:var(--do-dam)}.n-xanh{background:var(--xanh-nhat);color:var(--xanh)}
+.cong{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--vien)}
+.cong:first-child{border-top:0}
+.sw{width:46px;height:26px;border-radius:13px;background:#d6cfc6;position:relative;border:0;cursor:pointer;flex:none}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:10px;background:#fff;transition:left .15s}
+.sw.on{background:var(--xanh)}.sw.on::after{left:23px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{border:1px solid var(--vien);background:#fff;border-radius:18px;padding:6px 12px;font-size:14px;cursor:pointer;text-align:left}
+.chip.on{background:var(--do);border-color:var(--do);color:#fff;font-weight:600}
+.chip small{display:block;font-size:11px;opacity:.85}
+.anh{border-radius:12px;background:linear-gradient(135deg,#7f1d1d,#f59e0b);flex:none;position:relative}
+.anh.co{background:linear-gradient(135deg,#166534,#f59e0b)}
+.luoi{display:grid;gap:10px}.mtb .luoi.hai{grid-template-columns:1fr 1fr}
+.o-nhom{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.o-nhom div{flex:none;text-align:center;font-size:12px;width:64px}
+.o-nhom .anh{width:52px;height:52px;margin:0 auto 3px;border-radius:26px}
+.o-nhom .on .anh{outline:3px solid var(--do)}
+.mon{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--vien)}
+.mon:first-child{border-top:0}
+.gach{text-decoration:line-through;color:#8c7b6e;font-size:12px;margin-right:4px}
+.kq{background:var(--xanh-nhat);color:var(--xanh);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
+.nut-ct{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.nut-ct button{display:flex;align-items:center;gap:6px;border:2px dashed var(--do);background:#fff;color:var(--do-dam);border-radius:10px;padding:5px 10px 5px 5px;font-size:13px;font-weight:600;cursor:pointer}
+.nut-ct .anh{width:28px;height:28px;border-radius:14px}
+.phu-o{border:1px solid var(--vien);border-radius:10px;padding:8px;margin-top:8px;background:#fffdf9}
+.dong-thay{display:flex;gap:8px;align-items:center;margin-top:5px;font-size:14px}
+.dong-thay .input{width:110px;margin:0;padding:5px 8px;font-size:15px}
+.hoi{max-width:860px;margin:0 auto 14px;padding:0 12px}
+.the{background:#fff;border:2px solid var(--vang);border-radius:14px;padding:14px;margin-bottom:10px}
+.the h3{margin:0 0 6px;font-size:16px}
+.chon{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.chon label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--vien);border-radius:10px;padding:9px 10px;cursor:pointer}
+.chon label:has(input:checked){border-color:var(--do);background:var(--do-nhat)}
+.chon input{margin-top:4px}
+textarea{width:100%;border:1px solid var(--vien);border-radius:8px;padding:8px;min-height:52px;font-size:16px}
+.tong{max-width:860px;margin:0 auto 30px;padding:0 12px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--chu);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.hien{opacity:1}
+.tick{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--vien);font-size:14px}
+.tick:first-child{border-top:0}
+.tem{border:2px dashed var(--chu);border-radius:8px;padding:8px;font-family:ui-monospace,monospace;font-size:12px;background:#fff;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="dau"><h1>Khuôn chương trình tuỳ chỉnh — bản 3</h1>
+<p>Đã chốt đủ 12 câu. Bản 3.1: thêm ô <b>Món được miễn</b> (màn ②, chọn Học sinh giỏi) và thử bấm nút <b>Đơn Học sinh giỏi</b> ở màn ③. Tên món, giá là ví dụ.</p></div>
+<div class="chot"><details><summary>✓ Đã chốt (bấm để xem lại)</summary><ul>
+<li><b>1A</b> — 2 kiểu: Ưu đãi theo người · Combo.</li>
+<li><b>2A</b> — combo giảm theo giá cố định / % / số tiền. <b>Thêm:</b> ô "Không thời hạn" (xem màn ②).</li>
+<li><b>3A</b> — công tắc "Cộng giảm hạng"; bật thì mỗi hạng một ô % riêng cho chương trình (vd combo 100.000đ, Vàng trừ thêm 5% → 95.000đ).</li>
+<li><b>4A</b> — chỉ voucher tiền (có công tắc), mã % không áp lên chương trình.</li>
+<li><b>5A</b> — đơn có combo + món lẻ. <b>Thêm:</b> combo có món mặc định, món đổi phải cài sẵn (xem màn ③ và ④).</li>
+<li><b>7A</b> — MỌI chương trình đều có ảnh, kể cả chương trình chỉ bán ở quầy. Khách App chọn món đổi đúng như cài đặt.</li>
+<li><b>8A</b> — POS làm trước; App theo POS 100%, chỉ làm giao diện đẹp, bắt mắt.</li>
+<li><b>9A</b> — đổi món: tiền chênh do quán cài (0 = miễn phí).</li>
+<li><b>10A</b> — giảm hạng tính trên giá combo + tiền chênh.</li>
+<li><b>11A</b> — ghi chú như món lẻ; topping tính tiền riêng theo giá topping thường.</li>
+<li><b>12A</b> — mua kèm: gợi ý nhanh, giá thường như món lẻ.</li>
+<li><b>6A</b> — combo: làm lại từng món; hoàn / huỷ chỉ theo cả combo.</li>
+</ul></details></div>
+<div class="thanh">
+  <div class="tab" id="tab"></div>
+  <div class="may">Xem trên: <button id="bDt" class="on">Điện thoại</button><button id="bMtb">Máy tính bảng</button></div>
+</div>
+<div class="gt" id="gt"></div>
+<div class="khung dt" id="khung"><div class="man" id="man"></div></div>
+<div class="hoi" id="hoi"></div>
+<div class="tong" id="tong"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $ = (i) => document.getElementById(i);
+const tien = (n) => Math.round(n).toLocaleString('vi-VN') + 'đ';
+const GIA = { 'Trà Phổ Nhĩ': 45000, 'Trà Lục Bảo': 42000, 'Trà gừng mật ong': 39000, 'Trà Đông Trùng': 55000, 'Tàu hũ': 25000, 'Bánh hạt sen': 28000, 'Chè dưỡng nhan': 35000 };
+const HANG = [['Vàng', 5], ['Kim Cương', 8]];
+const S = {
+  man: 0, may: 'dt', sua: 1, tl: {}, ghi: {}, hangKhach: 'Vàng',
+  ct: [
+    { ten: 'Học sinh giỏi', kieu: 'nguoi', mo: 'Mang giấy khen: miễn 1 món, người đi cùng giảm 50%', kenh: 'quay', hang: false, diem: false, voucher: false, bat: true, vinhVien: true },
+    { ten: 'Combo Sáng An Lành', kieu: 'combo', mo: 'Trà + món ăn, chỉ 59.000đ', kenh: 'ca_hai', hang: true, ptHang: { 'Vàng': 5, 'Kim Cương': 8 }, diem: true, voucher: false, bat: true, vinhVien: false,
+      o: [
+        { ten: 'Trà', md: 'Trà Phổ Nhĩ', thay: [['Trà Lục Bảo', 0], ['Trà gừng mật ong', 0], ['Trà Đông Trùng', 10000]] },
+        { ten: 'Món ăn', md: 'Tàu hũ', thay: [['Bánh hạt sen', 0], ['Chè dưỡng nhan', 8000]] },
+      ], cach: 'gia', gt: 59000 },
+    { ten: 'Sinh nhật', kieu: 'nguoi', mo: 'Đúng ngày sinh nhật: giảm 50% cả đơn', kenh: 'quay', hang: false, diem: false, voucher: false, bat: true, vinhVien: true },
+  ],
+  chon: null, moCombo: false, gio: [], mienNhom: ['Trà'], hsg: null, lamLai: {}, kem: [], llBuoc: 0, llLyDo: {},
+};
+const NHOM_MON = { 'Trà': ['Trà Phổ Nhĩ', 'Trà Lục Bảo', 'Trà gừng mật ong', 'Trà Đông Trùng'], 'Ăn vặt': ['Tàu hũ', 'Bánh hạt sen', 'Chè dưỡng nhan'] };
+const MUA_KEM = [['Bánh hạt sen', 28000], ['Tàu hũ', 9500], ['Trà gừng mật ong', 39000]];
+const KENH = { quay: 'Chỉ tại quầy', app: 'Chỉ trên App', ca_hai: 'Quầy + App' };
+const combo = () => S.ct.find((x) => x.kieu === 'combo');
+function bao(t) { const e = $('toast'); e.textContent = t; e.classList.add('hien'); clearTimeout(bao.h); bao.h = setTimeout(() => e.classList.remove('hien'), 1800); }
+function goc(c, chon) { return c.o.reduce((s, o, i) => s + GIA[chon ? chon[i] : o.md], 0); }
+function giaBo(c) { const g = goc(c); return c.cach === 'gia' ? Math.min(g, c.gt) : c.cach === 'pt' ? g * (100 - c.gt) / 100 : Math.max(0, g - c.gt); }
+function chenh(c, chon) { return c.o.reduce((s, o, i) => s + (chon[i] === o.md ? 0 : (o.thay.find((t) => t[0] === chon[i]) || [0, 0])[1]), 0); }
+function giaKhach(c, chon, hang) { const truoc = giaBo(c) + chenh(c, chon); const pt = c.hang && hang ? (c.ptHang[hang] || 0) : 0; return { truoc, pt, sau: Math.round(truoc * (100 - pt) / 100) }; }
+
+const MAN = [
+  { ten: '① Danh sách', gt: '<b>Cài đặt › Chương trình</b> — một danh sách cho mọi chương trình, chương trình nào cũng có ảnh. Bấm vào một chương trình để sửa, hoặc "＋ Thêm".', ve: veDs, hoi: [] },
+  { ten: '② Cài chương trình', gt: 'Mới: ô <b>"Không thời hạn"</b> (tắt thì nhập ngày hết) · ô % riêng từng hạng khi bật "Cộng giảm hạng" · ảnh bắt buộc. Phần <b>Món trong combo</b>: mỗi ô có <b>món mặc định</b> và danh sách <b>món được đổi</b> cài sẵn, kèm <b>tiền chênh</b> (0 = đổi miễn phí).', ve: veSua,
+    hoi: [] },
+  { ten: '③ Quầy bán combo', gt: '<b>Màn Bán hàng</b>: bấm ô <b>Combo</b> → bấm một combo → món mặc định đã chọn sẵn. Muốn đổi thì bấm món khác <b>trong danh sách đã cài</b> (không cài thì không có nút đổi). Đổi hạng khách để xem giá.', ve: veQuay,
+    hoi: [] },
+  { ten: '④ App khách', gt: '<b>App KH</b>: trang Ưu đãi hiện MỌI chương trình có ảnh. Combo bán trên App nằm ở nhóm "Combo" của Menu; bấm vào thấy món mặc định, đổi được đúng những món quán đã cài — giống hệt quầy. Giá do POS tính.', ve: veApp, hoi: [] },
+  { ten: '⑤ Làm lại món', gt: '<b>Câu 6 đã chốt (A).</b> Thao tác trên máy thật — bấm theo từng bước: <b>📦 Đơn</b> → bấm đơn → nút <b>↻ Làm lại</b> → tích ly cần làm lại (kể cả 1 món trong combo) → chọn lý do → <b>🖨 In phiếu làm lại</b>. Không có bước nào khác.', ve: veLamLai,
+    hoi: [] },
+];
+
+function veTab() { $('tab').innerHTML = MAN.map((m, i) => `<button class="${i === S.man ? 'on' : ''}" data-i="${i}">${m.ten}</button>`).join(''); }
+function veDs() {
+  return `<div class="top">Chương trình <small>Cài đặt</small></div><div class="nd">
+  <button class="btn btn-p" style="width:100%;margin-bottom:10px" data-hanh="them">＋ Thêm chương trình</button>
+  ${S.ct.map((c, i) => `<div class="card" data-hanh="sua" data-i="${i}" style="cursor:pointer;display:flex;gap:10px;align-items:center">
+    <div class="anh ${c.kieu === 'combo' ? 'co' : ''}" style="width:52px;height:52px"></div>
+    <div style="flex:1"><div class="ct">${c.ten}</div><div class="mo">${c.mo}</div>
+    <div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap"><span class="nhan ${c.kieu === 'combo' ? 'n-vang' : 'n-do'}">${c.kieu === 'combo' ? 'Combo' : 'Ưu đãi theo người'}</span><span class="nhan n-xanh">${KENH[c.kenh]}</span><span class="nhan">${c.vinhVien ? 'Không thời hạn' : 'Đến 31/03/2027'}</span></div></div>
+    <span class="mo">${c.bat ? 'Bật' : 'Tắt'} ›</span></div>`).join('')}
+  </div>`;
+}
+function sw(k, v) { return `<button class="sw ${v ? 'on' : ''}" data-sw="${k}" aria-label="${k}"></button>`; }
+function veSua() {
+  const c = S.ct[S.sua];
+  const phanKieu = c.kieu === 'combo' ? `
+    <div class="ct">Món trong combo</div>
+    ${c.o.map((o, i) => `<div class="phu-o"><b>Ô ${i + 1}: ${o.ten}</b>
+      <label class="o">Món mặc định<select class="input" data-md="${i}">${Object.keys(GIA).map((t) => `<option ${t === o.md ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <div class="mo" style="margin-top:8px">Món được đổi · tiền chênh (0 = miễn phí)</div>
+      ${o.thay.map(([t, p], k) => `<div class="dong-thay"><span style="flex:1">${t} <span class="mo">(${tien(GIA[t])})</span></span>+<input class="input" type="number" step="1000" value="${p}" data-chenh="${i}-${k}"><button class="btn" style="min-height:32px;padding:3px 9px" data-xoa="${i}-${k}">✕</button></div>`).join('')}
+      <select class="input" style="margin-top:6px" data-them="${i}"><option value="">＋ Thêm món được đổi…</option>${Object.keys(GIA).filter((t) => t !== o.md && !o.thay.some((x) => x[0] === t)).map((t) => `<option>${t}</option>`).join('')}</select>
+      <div class="mo" style="margin-top:4px">Không thêm món nào = ô này cố định, khách không đổi được.</div></div>`).join('')}
+    <div class="ct" style="margin-top:12px">Cách giảm (tính trên bộ món mặc định)</div>
+    <div class="chips">${[['gia', 'Giá combo cố định'], ['pt', 'Giảm %'], ['tien', 'Giảm số tiền']].map(([k, t]) => `<button class="chip ${c.cach === k ? 'on' : ''}" data-cach="${k}">${t}</button>`).join('')}</div>
+    <label class="o">${c.cach === 'gia' ? 'Giá combo (đồng)' : c.cach === 'pt' ? 'Giảm (%)' : 'Giảm (đồng)'}<input class="input" type="number" id="gtCombo" value="${c.gt}"></label>
+    <div class="kq">Bộ mặc định: gốc ${tien(goc(c))} → combo <b>${tien(giaBo(c))}</b></div>`
+    : `<div class="ct">Ưu đãi theo người</div>
+    <div class="luoi hai"><label class="o">Tên người được miễn<input class="input" value="Học sinh"></label><label class="o">Giấy tờ cần xem<input class="input" value="giấy khen"></label>
+    <label class="o">Miễn mấy món<input class="input" type="number" value="1"></label><label class="o">Giá tối đa món miễn (gồm topping)<input class="input" value="50.000"></label></div>
+    <label class="o">Giảm % các món còn lại<input class="input" type="number" value="50"></label>
+    <div class="ct" style="margin-top:12px">Món được miễn</div>
+    <div class="mo">Học sinh tự chọn món BẤT KỲ trong nhóm được tích (và ≤ giá tối đa). Bấm nhóm để bật / tắt.</div>
+    <div class="chips">${Object.keys(NHOM_MON).map((n) => `<button class="chip ${S.mienNhom.includes(n) ? 'on' : ''}" data-mn="${n}">${S.mienNhom.includes(n) ? '✓ ' : ''}${n}</button>`).join('')}<button class="chip">＋ Chọn từng món…</button></div>
+    <div class="kq">Hôm nay học sinh được chọn miễn: ${S.mienNhom.flatMap((n) => NHOM_MON[n]).filter((m) => GIA[m] <= 50000).join(', ') || '— (chưa tích nhóm nào)'}</div>
+    <div class="mo" style="margin-top:6px">Như CT-1b đã duyệt — chỉ là demo bản 3 trước đó quên vẽ ô này.</div>`;
+  return `<div class="top">← ${c.ten} <small>Cài đặt › Chương trình</small></div><div class="nd">
+  <div class="card"><div class="ct">Kiểu</div>
+    <div class="chips">${[['nguoi', 'Ưu đãi theo người'], ['combo', 'Combo']].map(([k, t]) => `<button class="chip ${c.kieu === k ? 'on' : ''}" data-kieu="${k}">${t}</button>`).join('')}</div></div>
+  <div class="luoi hai">
+  <div class="card"><div style="display:flex;gap:10px;align-items:center"><div class="anh ${c.kieu === 'combo' ? 'co' : ''}" style="width:64px;height:64px"></div><div><button class="btn">Đổi ảnh</button><div class="mo">Bắt buộc · hiện trên App, ở quầy và nút chương trình</div></div></div>
+    <label class="o">Tên<input class="input" value="${c.ten}"></label>
+    <label class="o">Mô tả hiện trên App<input class="input" value="${c.mo}"></label>
+    <div class="cong" style="margin-top:8px"><div><b>Không thời hạn</b><div class="mo">${c.vinhVien ? 'Chạy tới khi tắt' : 'Nhập ngày bắt đầu và kết thúc'}</div></div>${sw('vinhVien', c.vinhVien)}</div>
+    <div class="luoi" style="grid-template-columns:1fr 1fr"><label class="o">Từ ngày<input class="input" type="date" value="2027-01-01"></label><label class="o">Đến ngày<input class="input" type="date" value="2027-03-31" ${c.vinhVien ? 'disabled' : ''}></label></div></div>
+  <div class="card"><div class="ct">Bán ở đâu</div>
+    <div class="chips">${Object.entries(KENH).map(([k, t]) => `<button class="chip ${c.kenh === k ? 'on' : ''}" data-kenh="${k}" ${c.kieu === 'nguoi' && k !== 'quay' ? 'disabled style="opacity:.4"' : ''}>${t}</button>`).join('')}</div>
+    ${c.kieu === 'nguoi' ? '<div class="mo" style="margin-top:4px">Cần xem giấy tờ → chỉ bán tại quầy; App vẫn hiện để khách biết.</div>' : ''}
+    <div style="margin-top:8px">
+    <div class="cong"><div><b>Cộng giảm hạng</b><div class="mo">${c.hang ? 'Khách có hạng được trừ thêm theo ô dưới' : 'Khách hạng không giảm thêm'}</div></div>${sw('hang', c.hang)}</div>
+    ${c.hang ? `<div class="luoi" style="grid-template-columns:1fr 1fr;padding-bottom:6px">${HANG.map(([h]) => `<label class="o">${h} trừ thêm (%)<input class="input" type="number" value="${(c.ptHang || {})[h] || 0}" data-pt="${h}"></label>`).join('')}</div>` : ''}
+    <div class="cong"><div><b>Tích điểm</b><div class="mo">${c.diem ? 'Tính trên số khách trả thật' : 'Không tích điểm'}</div></div>${sw('diem', c.diem)}</div>
+    <div class="cong"><div><b>Cho dùng voucher tiền</b><div class="mo">${c.voucher ? 'Voucher đổi điểm trừ thêm' : 'Không dùng voucher / mã'}</div></div>${sw('voucher', c.voucher)}</div>
+    <div class="cong"><div><b>Đang bật</b></div>${sw('bat', c.bat)}</div></div></div>
+  </div>
+  <div class="card">${phanKieu}</div>
+  <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" data-ve="0">Huỷ</button><button class="btn btn-p" data-hanh="luu">Lưu</button></div>
+  </div>`;
+}
+function oChon(c, hien) {
+  return c.o.map((o, i) => `<div class="phu-o"><b>${o.ten}</b>${o.thay.length ? '' : ' <span class="mo">(cố định)</span>'}
+    <div class="chips">${[[o.md, 0], ...o.thay].map(([t, p]) => `<button class="chip ${S.chon[i] === t ? 'on' : ''}" data-doi="${i}|${t}">${t}${t === o.md ? '<small>mặc định</small>' : `<small>${p ? '+' + tien(p) : 'đổi miễn phí'}</small>`}</button>`).join('')}</div></div>`).join('')
+    + (() => { const g = giaKhach(c, S.chon, hien); return `<div class="kq">Combo ${tien(giaBo(c))}${g.truoc > giaBo(c) ? ` + chênh ${tien(g.truoc - giaBo(c))}` : ''}${g.pt ? ` − hạng ${hien} ${g.pt}%` : ''} → <b>${tien(g.sau)}</b></div>`; })();
+}
+function veQuay() {
+  const c = combo(); if (!S.chon) S.chon = c.o.map((o) => o.md);
+  const tongGio = S.gio.reduce((s, g) => s + g.gia, 0);
+  return `<div class="top">Bán hàng <small>Quầy</small></div><div class="nd">
+  <label class="o" style="margin-top:0">Khách<select class="input" id="hangKhach">${['Khách lẻ', ...HANG.map((h) => h[0])].map((h) => `<option ${S.hangKhach === h ? 'selected' : ''}>${h === 'Khách lẻ' ? h : 'Chị Lan · hạng ' + h}</option>`).join('')}</select></label>
+  <div class="o-nhom" style="margin-top:10px">${['Tất cả', 'Trà', 'Nước ép', 'Ăn vặt', 'Combo'].map((t) => `<div class="${t === 'Combo' ? 'on' : ''}"><div class="anh ${t === 'Combo' ? 'co' : ''}"></div>${t}</div>`).join('')}</div>
+  <div class="nut-ct">${S.ct.filter((x) => x.kieu === 'nguoi' && x.bat).map((x) => `<button data-hanh="hsg" data-t="${x.ten}" style="${S.hsg && x.ten === 'Học sinh giỏi' ? 'background:#fee2e2' : ''}"><span class="anh"></span>Đơn ${x.ten}</button>`).join('')}</div>
+  ${S.hsg ? (() => { const duoc = S.mienNhom.flatMap((n) => NHOM_MON[n]).filter((m) => GIA[m] <= 50000); return `<div class="card" style="border:2px solid var(--do)"><div class="ct">Đơn Học sinh giỏi · đã xem giấy khen</div>
+    <div class="mo">Học sinh chọn 1 món (bấm thử). Món được miễn theo cài đặt; món khác mờ đi, không bấm được ở lượt này.</div>
+    <div class="chips">${Object.keys(GIA).map((m) => duoc.includes(m) ? `<button class="chip ${S.hsg.mon === m ? 'on' : ''}" data-hsgmon="${m}">${m}<small>${tien(GIA[m])}</small></button>` : `<button class="chip" disabled style="opacity:.35">${m}<small>không miễn</small></button>`).join('')}</div>
+    ${S.hsg.mon ? `<div class="phu-o"><b>Học sinh — miễn 1 món</b><div style="display:flex;justify-content:space-between"><span>${S.hsg.mon}</span><span><span class="gach">${tien(GIA[S.hsg.mon])}</span><b>0đ</b></span></div>
+      <b style="display:block;margin-top:6px">Người đi cùng — giảm 50%</b><div class="mo">Các món chọn tiếp theo (bất kỳ món nào) tự giảm 50%.</div></div>` : ''}</div>`; })() : ''}
+  <div class="card"><div class="mon"><div class="anh co" style="width:52px;height:52px"></div><div style="flex:1"><b>${c.ten}</b><div class="mo">${c.o.map((o) => o.md).join(' + ')}</div><div><span class="gach">${tien(goc(c))}</span><b>${tien(giaBo(c))}</b></div></div><button class="btn btn-p" data-hanh="moCombo">Chọn</button></div></div>
+  ${S.moCombo ? `<div class="card" style="border:2px solid var(--do)"><div class="ct">${c.ten}</div>${oChon(c, S.hangKhach === 'Khách lẻ' ? null : S.hangKhach)}
+    <div class="phu-o"><b>Mua kèm</b> <span class="mo">(quán cài cho combo này)</span><div class="chips">${MUA_KEM.map(([t, g]) => `<button class="chip ${S.kem.includes(t) ? 'on' : ''}" data-kem="${t}">＋ ${t}<small>${tien(g)}</small></button>`).join('')}</div></div>
+    <button class="btn btn-p" style="margin-top:8px;width:100%" data-hanh="themGio">Thêm vào giỏ</button></div>` : ''}
+  <div class="card"><div class="ct">Giỏ</div>
+    ${S.gio.length ? S.gio.map((g) => `<div class="mon" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b>${g.ten}</b><span>${tien(g.gia)}</span></div><div class="mo">${g.con.join(' · ')}</div></div>`).join('') + `<div style="display:flex;justify-content:space-between;margin-top:8px"><b>Tổng</b><b>${tien(tongGio)}</b></div>` : '<div class="mo">Chưa có món — bấm "Chọn" ở combo.</div>'}
+  </div></div>`;
+}
+function veApp() {
+  const c = combo(); if (!S.chon) S.chon = c.o.map((o) => o.md);
+  return `<div class="top app">Tứ Quý Đường <small>· App khách</small></div><div class="nd">
+  <div class="ct" style="margin-bottom:6px">Ưu đãi</div>
+  ${S.ct.filter((x) => x.bat).map((x) => `<div class="card" style="display:flex;gap:10px"><div class="anh ${x.kieu === 'combo' ? 'co' : ''}" style="width:72px;height:72px"></div><div style="flex:1"><b>${x.ten}</b><div class="mo">${x.mo}</div>
+    <div style="margin-top:6px">${x.kenh === 'quay' ? '<span class="nhan n-do">Áp dụng tại quầy</span>' : '<span class="nhan n-xanh">Mua ngay trên App</span>'}</div></div></div>`).join('')}
+  <div class="ct" style="margin:10px 0 6px">Menu › Combo</div>
+  <div class="card"><div style="display:flex;gap:10px"><div class="anh co" style="width:80px;height:80px"></div><div style="flex:1"><b>${c.ten}</b><div class="mo">${c.mo}</div>
+    <div style="margin-top:4px"><span class="gach">${tien(goc(c))}</span><b>${tien(giaBo(c))}</b></div></div></div>
+    ${oChon(c, 'Vàng')}
+    <button class="btn btn-p" style="width:100%;margin-top:8px">Thêm vào giỏ</button>
+    <div class="mo" style="margin-top:6px">Ví dụ khách đăng nhập hạng Vàng. Giá luôn do POS tính và trả về.</div></div>
+  </div>`;
+}
+function veLamLai() {
+  const c = combo(); const mon = ['Trà Phổ Nhĩ', 'Tàu hũ', 'Nước ép cam'];
+  const nut = (b, chu, p = '') => `<button class="btn ${p}" data-hanh="llBuoc" data-b="${b}">${chu}</button>`;
+  const buoc = ['Bước 1 · vào 📦 Đơn, bấm đơn', 'Bước 2 · bấm ↻ Làm lại', 'Bước 3 · tích ly + lý do → In', 'Xong · phiếu in ra'][S.llBuoc];
+  let nd = '';
+  if (S.llBuoc === 0) nd = `<div class="card"><div class="ct" style="margin-bottom:6px">📦 Đơn — hôm nay</div>
+    ${[['HD0016', '10:42', tien(giaBo(c) + 35000), 'Combo Sáng An Lành · Nước ép cam'], ['HD0015', '10:30', '45.000đ', 'Trà Phổ Nhĩ']].map(([m, g, t, d]) => `<div class="mon" style="cursor:pointer" ${m === 'HD0016' ? 'data-hanh="llBuoc" data-b="1"' : ''}><div style="flex:1"><b>${m}</b> <span class="mo">${g}</span><div class="mo">${d}</div></div><b>${t}</b>${m === 'HD0016' ? ' <span class="nhan n-vang">bấm</span>' : ''}</div>`).join('')}</div>`;
+  if (S.llBuoc === 1) nd = `<div class="card"><div style="display:flex;justify-content:space-between"><b>HD0016 · đã thu</b><span class="mo">10:42</span></div>
+    <div class="mon" style="display:block"><div style="display:flex;justify-content:space-between"><b>${c.ten}</b><b>${tien(giaBo(c))}</b></div><div class="mo">Trà Phổ Nhĩ · Tàu hũ</div></div>
+    <div class="mon"><b style="flex:1">Nước ép cam</b><b>35.000đ</b></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${nut(2, '↻ Làm lại', 'btn-p')}<button class="btn">In lại</button><button class="btn">Hoàn tiền</button></div></div>`;
+  if (S.llBuoc === 2) { const co = mon.filter((m, i) => S.lamLai[i]); const du = co.length && mon.every((m, i) => !S.lamLai[i] || S.llLyDo[i]);
+    nd = `<div class="card" style="border:2px solid #ea580c;background:#fff7ed"><div class="ct" style="color:#9a3412">↻ Làm lại HD0016 — tích ly cần làm lại, chọn lý do</div>
+    ${mon.map((m, i) => `<div class="tick" style="display:block"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-ll="${i}" ${S.lamLai[i] ? 'checked' : ''}> <b>${m}</b> ${i < 2 ? '<span class="nhan n-vang">trong combo</span>' : ''} <span class="mo" style="margin-left:auto">1 ly</span></label>
+      ${S.lamLai[i] ? `<div class="chips">${['Pha nhầm', 'Làm đổ', 'Khách chê vị', 'Khác'].map((l) => `<button class="chip ${S.llLyDo[i] === l ? 'on' : ''}" data-lydo="${i}|${l}">${l}</button>`).join('')}</div>` : ''}</div>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:10px">${nut(1, 'Thôi')}<button class="btn btn-p" style="flex:1;background:#ea580c;border-color:#ea580c;${du ? '' : 'opacity:.45'}" ${du ? 'data-hanh="llBuoc" data-b="3"' : ''}>🖨 In phiếu làm lại</button></div>
+    <div class="mo" style="margin-top:6px">Nút In sáng lên khi đã tích ít nhất 1 ly và chọn lý do cho từng ly đã tích. Vượt hạn mức trong ngày → nút đổi thành "Gửi quản lý duyệt".</div></div>`; }
+  if (S.llBuoc === 3) { const co = mon.filter((m, i) => S.lamLai[i]);
+    nd = `<div class="tem">*** LÀM LẠI · HD0016 ***<br>${co.map((m) => '• 1 ' + m + ' — ' + S.llLyDo[mon.indexOf(m)]).join('<br>')}<br>NV: Thu · 10:55</div>
+    <div class="kq">Đã ghi + in phiếu. Kho tự trừ thêm nguyên liệu đúng các ly này. <b>Tiền đơn và điểm KHÔNG đổi</b>. Đối soát có dòng "Làm lại" theo lý do và người làm.</div>
+    <div style="margin-top:10px">${nut(0, 'Làm lại từ đầu bản thử')}</div>`; }
+  return `<div class="top">${S.llBuoc ? '← ' : ''}Đơn <small>${buoc}</small></div><div class="nd">${nd}</div>`;
+}
+function veHoi() {
+  $('hoi').innerHTML = MAN[S.man].hoi.map((q) => `<div class="the"><h3>${q.tieu}</h3>${q.mo ? `<div class="mo">${q.mo}</div>` : ''}
+  <div class="chon">${q.chon.map(([v, t]) => `<label><input type="radio" name="${q.id}" value="${v}" ${S.tl[q.id] === v ? 'checked' : ''}><span><b>${v}.</b> ${t}</span></label>`).join('')}</div>
+  <textarea data-ghi="${q.id}" placeholder="Ghi chú thêm (nếu có)…">${S.ghi[q.id] || ''}</textarea></div>`).join('');
+}
+function cauTL() { return 'Khuôn CT bản 3: ' + MAN.flatMap((m) => m.hoi).map((q) => q.id.slice(1) + (S.tl[q.id] || '?') + (S.ghi[q.id] ? ` (${S.ghi[q.id]})` : '')).join(' · '); }
+function veTong() {
+  const all = MAN.flatMap((m) => m.hoi), xong = all.filter((q) => S.tl[q.id]).length;
+  $('tong').innerHTML = `<div class="the" style="border-color:var(--vien)"><b>${all.length ? `Câu còn mở (${xong}/${all.length})` : 'Đã chốt hết — không còn câu hỏi'}</b>
+  <div style="margin:8px 0;padding:8px;background:var(--kem);border-radius:8px;font-size:14px">${cauTL()}</div>
+  <div class="mo">Nhắn trong chat, ví dụ <b>"12A"</b> (= theo đề xuất), câu nào khác thì ghi riêng. Hoặc bấm Chép.</div>
+  <button class="btn btn-p" style="margin-top:8px" data-hanh="chep">Chép câu trả lời</button></div>`;
+}
+function ve() { veTab(); $('khung').className = 'khung ' + S.may; $('gt').innerHTML = MAN[S.man].gt; $('man').innerHTML = MAN[S.man].ve(); veHoi(); veTong(); }
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button,[data-hanh]'); if (!t) return;
+  const c = S.ct[S.sua];
+  if (t.closest('#tab')) { S.man = Number(t.dataset.i); ve(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (t.id === 'bDt' || t.id === 'bMtb') { S.may = t.id === 'bDt' ? 'dt' : 'mtb'; $('bDt').classList.toggle('on', S.may === 'dt'); $('bMtb').classList.toggle('on', S.may === 'mtb'); ve(); return; }
+  const h = t.dataset.hanh;
+  if (h === 'sua') { S.sua = Number(t.dataset.i); S.man = 1; ve(); return; }
+  if (h === 'them') { S.ct.push({ ten: 'Chương trình mới', kieu: 'nguoi', mo: 'Mô tả hiện trên App', kenh: 'quay', hang: false, diem: false, voucher: false, bat: false, vinhVien: true }); S.sua = S.ct.length - 1; S.man = 1; ve(); return; }
+  if (h === 'luu') { bao('Đã lưu (bản thử)'); S.man = 0; ve(); return; }
+  if (h === 'hsg') { if (t.dataset.t === 'Học sinh giỏi') S.hsg = S.hsg ? null : { mon: null }; ve(); return; }
+  if (t.dataset.hsgmon) { S.hsg.mon = t.dataset.hsgmon; ve(); return; }
+  if (t.dataset.mn) { const n = t.dataset.mn; S.mienNhom = S.mienNhom.includes(n) ? S.mienNhom.filter((x) => x !== n) : [...S.mienNhom, n]; ve(); return; }
+  if (h === 'moCombo') { S.moCombo = true; S.chon = combo().o.map((o) => o.md); ve(); return; }
+  if (h === 'themGio') { const cb = combo(); S.gio.push({ ten: cb.ten, gia: giaKhach(cb, S.chon, S.hangKhach === 'Khách lẻ' ? null : S.hangKhach).sau, con: [...S.chon] }); S.kem.forEach((t) => S.gio.push({ ten: t + ' (mua kèm)', gia: MUA_KEM.find((x) => x[0] === t)[1], con: ['giá thường'] })); S.kem = []; S.moCombo = false; ve(); bao('Đã thêm vào giỏ'); return; }
+  if (t.dataset.lydo) { const [i, l] = t.dataset.lydo.split('|'); S.llLyDo[Number(i)] = l; ve(); return; }
+  if (t.dataset.kem) { const k = t.dataset.kem; S.kem = S.kem.includes(k) ? S.kem.filter((x) => x !== k) : [...S.kem, k]; ve(); return; }
+  if (h === 'llBuoc') { S.llBuoc = Number(t.dataset.b); if (S.llBuoc === 0) S.lamLai = {}; ve(); return; }
+  if (h === 'chep') { (navigator.clipboard ? navigator.clipboard.writeText(cauTL()) : Promise.reject()).then(() => bao('Đã chép — dán vào chat'), () => bao('Không chép được — nhắn tay giúp mình')); return; }
+  if (t.dataset.sw) { c[t.dataset.sw] = !c[t.dataset.sw]; if (t.dataset.sw === 'hang' && c.hang && !c.ptHang) c.ptHang = { 'Vàng': 5, 'Kim Cương': 8 }; ve(); return; }
+  if (t.dataset.kieu) { c.kieu = t.dataset.kieu; if (c.kieu === 'nguoi') c.kenh = 'quay'; if (c.kieu === 'combo' && !c.o) Object.assign(c, { o: [{ ten: 'Trà', md: 'Trà Phổ Nhĩ', thay: [] }, { ten: 'Món ăn', md: 'Tàu hũ', thay: [] }], cach: 'gia', gt: 59000, ptHang: { 'Vàng': 5, 'Kim Cương': 8 } }); ve(); return; }
+  if (t.dataset.kenh && !t.disabled) { c.kenh = t.dataset.kenh; ve(); return; }
+  if (t.dataset.cach) { c.cach = t.dataset.cach; c.gt = c.cach === 'gia' ? 59000 : c.cach === 'pt' ? 15 : 10000; ve(); return; }
+  if (t.dataset.xoa) { const [i, k] = t.dataset.xoa.split('-').map(Number); c.o[i].thay.splice(k, 1); ve(); return; }
+  if (t.dataset.doi) { const [i, m] = t.dataset.doi.split('|'); S.chon[Number(i)] = m; ve(); return; }
+  if (t.dataset.ve) { S.man = Number(t.dataset.ve); ve(); }
+});
+document.addEventListener('change', (e) => {
+  const d = e.target.dataset, c = S.ct[S.sua];
+  if (e.target.name && e.target.name.startsWith('q')) { S.tl[e.target.name] = e.target.value; veTong(); return; }
+  if (e.target.id === 'gtCombo') { c.gt = Number(e.target.value) || 0; ve(); return; }
+  if (e.target.id === 'hangKhach') { S.hangKhach = e.target.value.includes('hạng') ? e.target.value.split('hạng ')[1] : 'Khách lẻ'; ve(); return; }
+  if (d.md) { const o = c.o[Number(d.md)]; o.md = e.target.value; o.thay = o.thay.filter((x) => x[0] !== o.md); S.chon = null; ve(); return; }
+  if (d.them && e.target.value) { c.o[Number(d.them)].thay.push([e.target.value, 0]); ve(); return; }
+  if (d.chenh) { const [i, k] = d.chenh.split('-').map(Number); c.o[i].thay[k][1] = Number(e.target.value) || 0; ve(); return; }
+  if (d.pt) { c.ptHang[d.pt] = Number(e.target.value) || 0; ve(); return; }
+  if (d.ll) { S.lamLai[Number(d.ll)] = e.target.checked; if (!e.target.checked) delete S.llLyDo[Number(d.ll)]; ve(); }
+});
+document.addEventListener('input', (e) => { if (e.target.dataset.ghi) { S.ghi[e.target.dataset.ghi] = e.target.value; veTong(); } });
+ve();
+}
+</script>
+</body>
+</html>

@@ -7,6 +7,7 @@
  *    node cong_cu/khop/chay.js                    tầng nhanh — các đơn cố định (don_co_dinh.js)
  *    node cong_cu/khop/chay.js --chi D07          chỉ một / vài đơn (chuỗi con của mã)
  *    node cong_cu/khop/chay.js --so 500 --hat 7   tầng đầy đủ — 500 đơn sinh ngẫu nhiên có hạt (sinh.js), lệch thì thu nhỏ đơn
+ *    node cong_cu/khop/chay.js --combo --so 500 --hat 7   500 đơn sinh, đơn nào cũng có combo (COMBO-1c)
  *    thêm --may-chu <thư mục server>               chạy trên bản sao (đột biến — viec/KHOP-TIEN-1/dot_bien.py)
  *    node cong_cu/khop/chay.js --chon '<bộ chọn>'   chạy lại MỘT đơn rút gọn (dòng "↳ rút gọn" in bộ chọn)
  *    thêm --xuat <thư mục mới>                     ghi mỗi đơn App một file mẫu cho chat App KH (xuat_mau_app.js, thu_app_kh.md)
@@ -62,10 +63,34 @@ async function dungMay() {
 }
 
 
+const coCombo = (don) => (don.gio || []).some((g) => g.combo);
+/** COMBO-1c — sổ máy chủ của đơn có combo so TỪNG DÒNG với trọng tài (tổng đúng mà chia sai ô thì chỉ thấy ở đây): thành tiền gốc, thành tiền sau giảm, thuộc combo
+ *  số mấy; và sổ pos_don_combo: (giá + chênh) × số suất = Σ các dòng món của combo đó. */
+async function soDongCombo(nhan, K, id, tt) {
+  const dong = (await K.db.query('SELECT quantity, unit_price, tier_unit_price, flash_unit_price, total_price, combo_so, dong_cha_id FROM pos_order_items WHERE order_id = ? ORDER BY id', [id])).map((d) => {
+    const x = (v) => Number(v) * Number(d.quantity);
+    return { goc: x(d.unit_price), tong: Number(d.total_price), cuoi: x(d.flash_unit_price || d.tier_unit_price || d.unit_price), combo: d.combo_so == null ? 0 : Number(d.combo_so), con: d.dong_cha_id != null };
+  });
+  const hong = [];
+  if (dong.length !== tt.dong.length) hong.push(`✗ ${nhan} · Số dòng ghi ${dong.length} · trọng tài ${tt.dong.length}`);
+  tt.dong.forEach((t, i) => {
+    const d = dong[i] || {}, a = [d.goc, d.tong, d.cuoi, d.combo], b = [t.goc, t.goc, t.cuoi, t.combo || 0];
+    if (a.join() !== b.join()) hong.push(`✗ ${nhan} · Dòng ghi ${i + 1} [gốc, thành tiền, sau giảm, combo số] ${a.join(' · ')} · trọng tài ${b.join(' · ')}`);
+  });
+  const so = await K.db.query('SELECT combo_so, so_luong, gia, chenh FROM pos_don_combo WHERE order_id = ? ORDER BY combo_so', [id]);
+  for (const c of so) {
+    const a = (Number(c.gia) + Number(c.chenh)) * Number(c.so_luong), b = dong.filter((d) => d.combo === Number(c.combo_so) && !d.con).reduce((s, d) => s + d.tong, 0);
+    if (a !== b) hong.push(`✗ ${nhan} · Sổ combo ${c.combo_so}: (giá + chênh) × số suất = ${a} · Σ dòng món ${b}`);
+  }
+  if (so.length !== new Set(tt.dong.filter((t) => t.combo).map((t) => t.combo)).size) hong.push(`✗ ${nhan} · Số combo trong sổ ${so.length} khác trọng tài`);
+  return { phep: tt.dong.length * 4 + so.length + 2, hong };
+}
+
 /** Đặt + đọc + so MỘT lần đặt (một đơn, một kênh). Trả { phep, hong }. */
 async function chayMot(K, doc, don, kenh) {
   const nhan = `${don.ma} ${kenh === 'quay' ? 'quầy' : 'App'}`;
   if (don.dac) return don.dac(K, doc, nhan);
+  if (coCombo(don)) await K.dungCombo();
   const kh = don.khach === null && kenh === 'quay' ? null : await K.khach(don.khach || {});
   const u = (don.truoc && await don.truoc(K, kh)) || {};
   if (don.giao) {   // App giao hàng: báo phí qua Ahamove GIẢ — trọng tài lấy phí của chính máy giả (K.m.aha.phi), POS báo sai phí thì lệch
@@ -97,11 +122,17 @@ async function chayMot(K, doc, don, kenh) {
     if (tra.cach === 'tien_mat' && tra.khach_dua == null) tt.tra_lai = (kq.khach_dua ?? tt.tien_mat_thu) - tt.tien_mat_thu;   // tờ tiền thu ngân đưa (dat.js)
     const sau = await doc.chup(kh);
     // đầu vào bộ kiểm TỰ có trước đơn (ảnh chụp trước + mã tự cài) — số mong mới của danh sách trắng (so.js mong)
-    const ngu = { co_kh: !!kh, vi: truoc.vi, diem: truoc.diem, qua: truoc.qua, kha_dung: truoc.kha_dung, ma_giam: u.tt?.ma || null, cach_man: kq.man?.cach };
+    const ngu = { co_kh: !!kh, vi: truoc.vi, diem: truoc.diem, qua: truoc.qua, kha_dung: truoc.kha_dung, ma_giam: u.tt?.ma || null, cach_man: kq.man?.cach, dong_con: tt.dong_con || 0 };
     const noi = await doc.docDon(kq, truoc, sau, kh, ngu);
     const r = soDon(nhan, noi, tt, u.giao || null, ngu);
     if (THO) fs.writeFileSync(path.join(THO, `${nhan.replace(/\W+/g, '_')}.json`), JSON.stringify({ nhan, noi: noi._tho }));   // --tho: câu trả lời thô (W10)
     r.hong.unshift(...hongDau);
+    if (coCombo(don)) { const d = await soDongCombo(nhan, K, kq.id, tt); r.phep += d.phep; r.hong.push(...d.hong); }
+    if (don.tay) {   // số tính tay của đơn mẫu: trọng tài sai cùng kiểu với máy chủ thì chỉ thấy ở đây
+      const ra = [tt.tam_tinh, tt.tong - THU_LECH, tt.diem];
+      r.phep += 3;
+      if (ra.join() !== don.tay.join()) r.hong.push(`✗ ${nhan} · Số tính tay [tạm tính, tổng, điểm] ${don.tay.join(' · ')} · trọng tài ${ra.join(' · ')}`);
+    }
     if (don.app?.truocDat && kenh === 'app') r.phep += 1;
     Object.assign(r, { tong_giu: tt.tong, so_giu: 1 });   // cho phép so tổng ngày (cuối lượt chạy)
     if (don.hau) {
@@ -147,7 +178,7 @@ async function chay() {
     const soNgauNhien = thamSo('--so', null);
     const chon = thamSo('--chon', null);
     const ds = chon ? [sinh.dungDon('RG', JSON.parse(chon))]
-      : soNgauNhien ? sinh.sinh(Number(soNgauNhien), Number(thamSo('--hat', '1'))) : DON;
+      : soNgauNhien ? sinh.sinh(Number(soNgauNhien), Number(thamSo('--hat', '1')), process.argv.includes('--combo')) : DON;
     let soDon = 0;
     const ngay = { truoc: await K.ctx.goi('chu', 'GET', '/reports/daily'), tong: 0, so: 0, hoan: 0 };
     const daRut = new Set();

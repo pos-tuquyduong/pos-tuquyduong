@@ -1,34 +1,40 @@
 /**
- * POS - Customers Page (GIAO-DIEN-2, mẫu M5 / M6 chủ quán duyệt 17.11)
- * Danh sách khách trong POS + chip lọc (QuanLy/locKhach.js) + chi tiết 3 số chính: Số dư · Điểm · Hạng.
- * Máy tính (≥ 1024px): hai cột (danh sách | chi tiết). Hẹp: danh sách → chi tiết TOÀN MÀN có "← Khách hàng"; Back trình duyệt về danh sách (?khach=<SĐT>).
- * Chi tiết: nút Nạp tiền · Sửa thông tin (ghi chú khách, địa chỉ, ngày sinh) · Thêm… (đổi quà, mã App, cấp hạng, người thân) + hai tab Đơn gần đây | Voucher.
+ * POS — tab Khách (KHACH-TQ-1, chủ quán duyệt bản vẽ 26.12: viec/KHACH-TQ-1/ban_duyet.html).
+ * Trái: ô tìm + tổng quan + sáu ô + danh sách tải từng trang (Khach/DanhSach.jsx). Phải: màn một khách — ví · điểm · voucher, ghi chú, bốn nút
+ * (Bán hàng · Nạp tiền sang màn Bán hàng với khách chọn sẵn; Tặng; Đổi quà), đơn gần đây, "Việc khác" gom phần còn lại.
+ * Danh sách không có tiền ví với người không xem báo cáo: mở khách nào thì đọc riêng khách đó (customersV2Api.get).
+ * Máy tính (≥ 1024px): hai cột. Hẹp: danh sách → chi tiết TOÀN MÀN có "← Khách hàng"; Back trình duyệt về danh sách (?khach=<SĐT>).
  * /customers?phone=<SĐT> (GOI-1) mở thẳng khách đó. KHACH-CK-1: không còn chiết khấu riêng từng khách.
  */
 
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { api, customersV2Api, registrationsApi, hangApi, ordersApi } from '../utils/api';
-import { ngayVN, hienNgayGio } from '../utils/ngayVN';
+import { hienNgayGio } from '../utils/ngayVN';
 import { dinhDangTien, dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền "107.750đ" / số điểm "1.250" (không theo ngôn ngữ máy)
-import { locKhach, BO_LOC } from './QuanLy/locKhach';
 import { useAuth } from '../contexts/AuthContext';
 import CapHang from '../components/CapHang';   // HANG-1: cấp hạng (chủ quán + PIN) + nhật ký hạng
 import MaDangNhapApp from '../components/MaDangNhapApp';
 import XoaMatKhauApp from '../components/XoaMatKhauApp';   // MATKHAU-1: xoá mật khẩu App (chủ quán / quản lý)
 import HoSoKhach from '../components/HoSoKhach';   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (ẩn tới khi chủ quán bật)
-import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn + sổ địa chỉ (thay ô địa chỉ một dòng)
+import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: sổ địa chỉ (chỉ phần địa chỉ)
+import { XUNG_HO } from '../components/TheKhach';
+import { sdtChe } from '../components/TheKhach';
 import { chuanSdtQuay } from '../utils/maApp';   // QUAY-UI-1 C: cùng cách chuẩn hoá SĐT với quầy
 import ViKhach from '../components/ViKhach';   // GIAO-DIEN-1 C: khu Ví (thay màn Số dư cũ)
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1 · M3: nhập mã gift card + quà đã mua
-import MaAppSoMoi from '../components/MaAppSoMoi';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
-import { Plus, X, RefreshCw, Users } from 'lucide-react';
+import { Plus, X, Users, Search, MessageCircle, Pencil, ShoppingCart, Wallet, Gift, Star, ChevronDown, ChevronRight } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import DoiQua from '../components/DoiQua';   // DOI-DIEM-1: đổi quà ở quầy (khách nhập PIN) + quà chờ nhận
 import TangKhach from '../components/TangKhach';   // TANG-TAY-1: tặng điểm / voucher tay (có lý do)
 import FaceIdKhach from '../components/FaceIdKhach';   // FACEID-1: máy khách đang bật Face ID / vân tay + Gỡ (PIN chủ quán)
 import KhoaKhach from '../components/KhoaKhach';   // KHOA-KH-1: khoá / đình chỉ / mở / xoá tài khoản khách (chỉ chủ quán + PIN)
+import ThuLai from '../components/ThuLai';
+import DanhSach from './Khach/DanhSach';
+import SoanTin from './Khach/SoanTin';
+import { ngayTruoc } from './Khach/tinh';
+import './Khach/khach.css';
 
 // Màn rộng (≥ 1024px) vẽ hai cột; hẹp thì danh sách → chi tiết toàn màn.
 function useRong(truyVan) {
@@ -45,6 +51,8 @@ function useRong(truyVan) {
 
 const ddmm = (iso) => (iso ? `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}` : '');
 const nhanDon = { cancelled: 'Đã huỷ', refunded: 'Đã hoàn' };
+const HINH_NUT = { ban: ShoppingCart, nap: Wallet, tang: Gift, qua: Star };   // bốn nút của màn một khách
+const SO_DON_DAU = 3;   // đơn hiện sẵn; bấm "Xem thêm đơn" ra đủ số đã tải
 
 // XOA-TK-1 (B5a): khách đã tự xoá tài khoản trên App — chỉ chủ quán. Nhật ký không có SĐT / tên (đơn cũ hiện "Khách đã xoá #id").
 function KhachDaXoa() {
@@ -70,12 +78,9 @@ function KhachDaXoa() {
 }
 
 export default function Customers() {
-  const { hasPermission, isAdmin } = useAuth();
-  const [customers, setCustomers] = useState([]);
-  const [tongGui, setTongGui] = useState(0);   // GIAO-DIEN-1: tổng khách đang gửi quán
-  const [loading, setLoading] = useState(true);
+  const { hasPermission, user } = useAuth();
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
+  const [lanTai, setLanTai] = useState(0);   // tăng = danh sách + sáu ô đọc lại
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({
     phone: '', name: '', notes: '',
@@ -92,8 +97,12 @@ export default function Customers() {
   const dieuHuong = useNavigate();
   const daDayUrl = useRef(false);   // đã đẩy ?khach= vào lịch sử → nút "← Khách hàng" lùi một bước thay vì thêm mục mới
   const [lanGoMay, setLanGoMay] = useState(0);   // FACEID-1: vừa gỡ máy ở nút Xoá mật khẩu → khối Face ID tải lại
-  const [panel, setPanel] = useState(null);   // null | 'nap' | 'tang' | 'sua' | 'them'
-  const [tab, setTab] = useState('don');   // 'don' | 'voucher'
+  const cuon = useRef(0);   // hẹp: chỗ đang đứng ở danh sách trước khi mở khách
+  const [panel, setPanel] = useState(null);   // null | 'ghi_chu' | 'voucher' | 'tang' | 'qua'
+  const [viec, setViec] = useState(null);   // mục đang mở trong "Việc khác"
+  const [hetDon, setHetDon] = useState(false);
+  const [soan, setSoan] = useState(false);
+  const [loiDoc, setLoiDoc] = useState(null);
   const [donGan, setDonGan] = useState({ dang: false, ds: [], loi: '' });
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   // CT-1a: ngày sinh nhập MỘT lần (trống → nhân viên nào cũng nhập); đã có → chỉ người có quyền sua_ngay_sinh sửa, bắt lý do
@@ -106,49 +115,39 @@ export default function Customers() {
   const [membershipStatus, setMembershipStatus] = useState(null);
 
   const loadMembershipStatus = async (phone) => {
-    if (!phone) { setMembershipStatus(null); return; }
     try {
       const result = await hangApi.trangThai(phone);
-      if (result.success) setMembershipStatus(result.data);
+      if (result.success && dangTai.current === phone) setMembershipStatus(result.data);
     } catch (err) {
       console.error('Load membership status error:', err);
-      setMembershipStatus(null);
     }
   };
   const [detailForm, setDetailForm] = useState({
     discount_note: '',
   });
 
-  useEffect(() => {
-    loadCustomers();
-  }, []);
-
-  const loadCustomers = async () => {
-    setLoading(true);
+  // Đọc MỘT khách (ví, điểm, người thân…). Mở từ link chưa có số lần ghé → lấy thêm dòng của khách đó ở danh sách. Khách đã đổi thì câu trả bị bỏ.
+  const docKhach = async (dong) => {
+    const sdt = dong.phone;
+    setLoiDoc(null);
     try {
-      const data = await customersV2Api.list();
-      const allCustomers = data.customers || [];
-
-      setCustomers(allCustomers);
-      setTongGui(allCustomers.reduce((sum, c) => sum + (c.balance > 0 ? c.balance : 0), 0));
-      return allCustomers;
-    } catch (err) {
-      baoLoiTu('tải danh sách khách', err);
-      console.error(err);
-    } finally {
-      setLoading(false);
+      const [du, ghe] = await Promise.all([customersV2Api.get(sdt),
+        dong.so_ghe === undefined ? api.get(`/khach/ds?q=${encodeURIComponent(sdt)}`).then((r) => r.khach.find((k) => k.phone === sdt), () => null) : dong]);
+      if (dangTai.current === sdt) setSelectedCustomer({ ...du, so_ghe: ghe?.so_ghe, ghe_cuoi: ghe?.ghe_cuoi });
+    } catch (e) {
+      if (dangTai.current !== sdt) return;
+      if (e.status !== 404) { setLoiDoc(e); baoLoiTu('mở khách', e); return; }
+      setSelectedCustomer(null);
+      setSearchParams({}, { replace: true });
+      baoLoi(`Không tìm thấy khách ${sdt}`, 'Số này chưa có trong danh sách khách.');
     }
   };
 
-  // Tải lại danh sách rồi cập nhật khách đang xem theo số mới
-  const lamMoiKhach = async () => {
-    const ds = await loadCustomers();
-    const moi = ds?.find((x) => x.phone === selectedCustomer?.phone);
-    if (moi) setSelectedCustomer(moi);
+  // Vừa sửa / tặng / đổi gì đó: đọc lại khách đang xem + danh sách
+  const lamMoiKhach = () => {
+    setLanTai((n) => n + 1);
+    if (selectedCustomer) docKhach(selectedCustomer);
   };
-
-  // Lọc + tìm (hàm thuần QuanLy/locKhach.js; "hôm nay" theo giờ VN)
-  const filteredCustomers = locKhach(customers, { tim: search, loc: filter, homNay: ngayVN() });
 
   // QUAY-UI-1 C: gõ đủ SĐT → tự tra (cửa đọc khách sẵn có); đã có khách → báo + mờ nút Lưu. Câu trả về muộn của số cũ bị bỏ.
   useEffect(() => {
@@ -161,10 +160,6 @@ export default function Customers() {
       .catch(() => {});   // tra hỏng: không chặn — máy chủ vẫn chặn khi lưu
     return () => { huy = true; };
   }, [formData.phone, showModal]);
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -190,7 +185,7 @@ export default function Customers() {
         requested_product: 'Nước ép',
         requested_cycles: 1
       });
-      loadCustomers();
+      setLanTai((n) => n + 1);
     } catch (err) {
       baoLoiTu('thêm khách', err);
     } finally {
@@ -201,18 +196,18 @@ export default function Customers() {
   // Chọn một khách: dọn trạng thái chi tiết, nạp hạng + đơn gần đây + voucher. Câu trả về muộn của khách cũ bị bỏ (dangTai).
   const dangTai = useRef(null);
   const chonKhach = (customer) => {
-    dangTai.current = customer.phone || null;
+    dangTai.current = customer.phone;
     setSelectedCustomer(customer);
+    docKhach(customer);
     setPanel(null);
-    setTab('don');
+    setViec(null);
+    setHetDon(false);
+    setSoan(false);
+    setMembershipStatus(null);
     setVouchers([]);
-    setDonGan({ dang: !!customer.phone, ds: [], loi: '' });
+    setDonGan({ dang: true, ds: [], loi: '' });
     setNgaySinh({ gia: '', lyDo: '', sua: false, loi: '', dangLuu: false });
-    setDetailForm({
-      discount_note: customer.discount_note || '',
-    });
     loadMembershipStatus(customer.phone);
-    if (!customer.phone) return;
     const sdt = customer.phone;
     ordersApi.list({ customer_phone: sdt, limit: 10 })
       .then((r) => { if (dangTai.current === sdt) setDonGan({ dang: false, ds: r.orders || [], loi: '' }); })
@@ -221,51 +216,50 @@ export default function Customers() {
   };
   // Hẹp: mở chi tiết = đẩy ?khach=<SĐT> vào lịch sử để nút Back của trình duyệt về danh sách
   const moKhach = (customer) => {
+    if (!rong) cuon.current = window.scrollY;
     chonKhach(customer);
-    if (!rong && customer.phone) { daDayUrl.current = true; setSearchParams({ khach: customer.phone }); }
+    if (!rong) { daDayUrl.current = true; setSearchParams({ khach: customer.phone }); }
   };
   const dongChiTiet = () => {
     if (daDayUrl.current) { daDayUrl.current = false; dieuHuong(-1); return; }
+    dangTai.current = null;
     setSelectedCustomer(null);
     if (searchParams.get('khach')) setSearchParams({}, { replace: true });
   };
 
-  // GOI-1 (Q4): /customers?phone=<SĐT> (bấm tên khách ở Báo cáo → Gói SP) — tải xong danh sách thì mở đúng khách đó, MỘT lần:
-  // xoá tham số ngay, để các lần tải lại sau (lưu khách, đổi quà) không mở lại chi tiết.
+  // GOI-1 (Q4): /customers?phone=<SĐT> (bấm tên khách ở Báo cáo → Gói SP) — mở đúng khách đó, MỘT lần: xoá tham số ngay.
   const [searchParams, setSearchParams] = useSearchParams();
   const sdtMo = searchParams.get('phone');
   const khachUrl = searchParams.get('khach');
   useEffect(() => {
-    if (!sdtMo || loading) return;
-    const kh = customers.find(c => c.phone === sdtMo);
-    setSearchParams(kh && !rong ? { khach: sdtMo } : {}, { replace: true });
-    if (kh) chonKhach(kh);
-    else if (customers.length) baoLoi(`Không tìm thấy khách ${sdtMo}`, 'Số này chưa có trong danh sách khách.');
-  }, [sdtMo, loading]);
+    if (!sdtMo) return;
+    setSearchParams(!rong ? { khach: sdtMo } : {}, { replace: true });
+    chonKhach({ phone: sdtMo });
+  }, [sdtMo]);
   // Back / Forward trình duyệt trên màn hẹp: ?khach= mất → về danh sách; ?khach= có mà chưa mở đúng khách đó → mở
   useEffect(() => {
-    if (loading || sdtMo) return;
-    if (!khachUrl) { if (!rong && selectedCustomer) setSelectedCustomer(null); return; }
-    if (selectedCustomer?.phone === khachUrl) return;
-    const kh = customers.find(c => c.phone === khachUrl);
-    if (kh) chonKhach(kh);
-  }, [khachUrl, loading]);
+    if (sdtMo) return;
+    if (!khachUrl) { if (!rong && selectedCustomer) { dangTai.current = null; setSelectedCustomer(null); } return; }
+    if (selectedCustomer?.phone !== khachUrl) chonKhach({ phone: khachUrl });
+  }, [khachUrl]);
+  // Hẹp: mở khách thì lên đầu màn, quay lại thì về đúng chỗ đang xem trong danh sách
+  const dangMo = !rong && !!selectedCustomer;
+  const daMo = useRef(false);
+  useEffect(() => {
+    if (dangMo) { daMo.current = true; window.scrollTo(0, 0); } else if (daMo.current) { daMo.current = false; requestAnimationFrame(() => window.scrollTo(0, cuon.current)); }
+  }, [dangMo]);
 
-  // Ví voucher của khách (tab Voucher). Chỉ để xem: lỗi tải thì tab hiện "chưa có". Câu trả về muộn của khách cũ bị bỏ (dangTai).
+  // Ví voucher của khách (ô Voucher). Chỉ để xem: lỗi tải thì hiện "chưa có". Câu trả về muộn của khách cũ bị bỏ (dangTai).
   const taiVoucher = (sdt) => api.get(`/loyalty/vouchers/${encodeURIComponent(sdt)}`)
     .then((v) => { if (dangTai.current === sdt) setVouchers(v.data || []); })
     .catch(() => {});
-  // DOI-DIEM-1: đổi quà xong → điểm hiển thị + ví voucher + danh sách khách theo số máy chủ trả
+  // DOI-DIEM-1: đổi quà xong → điểm hiển thị + ví voucher theo số máy chủ trả
   const sauDoiQua = (diemCon) => {
     const sdt = selectedCustomer?.phone;
     if (!sdt) return;
     if (diemCon !== undefined) setSelectedCustomer((prev) => (prev?.phone === sdt ? { ...prev, points: diemCon } : prev));
     taiVoucher(sdt);
-    loadCustomers();
   };
-
-  // Kiểm tra khách có SĐT không (để cho phép sửa ghi chú / địa chỉ)
-  const canEditNote = (customer) => !!customer?.phone;
 
   // Lưu thông tin (ghi chú khách + địa chỉ)
   const handleSaveDetail = async () => {
@@ -325,187 +319,140 @@ export default function Customers() {
   const chuHang = !coHang ? '—' : hang.tier_name;
   const phuHang = !coHang ? '' : hang.status === 'expired' ? `hết hạn ${ddmm(hang.expires_at)}`.trim()
     : hang.vo_han ? 'Không thời hạn' : hang.expires_at ? `hết hạn ${ddmm(hang.expires_at)}` : `còn ${hang.days_remaining} ngày`;
-  const o = { background: '#f8fafc', borderRadius: 8, padding: '0.6rem 0.75rem' };
-  const nhanO = { fontSize: '0.75rem', color: '#64748b' };
-  const nutPanel = (ma, ten) => (
-    <button type="button" className={`btn ${panel === ma ? 'btn-primary' : 'btn-outline'}`} onClick={() => setPanel(panel === ma ? null : ma)}>{ten}</button>
+  const hetHang = hang?.status === 'expired';
+  const du = kh?.points != null;   // đã đọc xong khách này (dòng danh sách không có điểm, ngày sinh, người thân)
+  const nhanO = { fontSize: 13, color: 'var(--phu)' };
+  const nut4 = (ma, ten, bam, lop) => {
+    const Hinh = HINH_NUT[ma];
+    return <button type="button" className={lop} onClick={bam}><Hinh size={23} />{ten}</button>;
+  };
+  const nutPanel = (ma, ten) => nut4(ma, ten, () => setPanel(panel === ma ? null : ma), panel === ma ? 'on' : undefined);
+  const sangBanHang = (nhom) => dieuHuong('/', { state: { khach: kh.phone, ...(nhom ? { nhom } : {}) } });   // BanHangMoi đọc state, chọn sẵn khách
+  const mucViec = (ma, ten, phu, than) => (
+    <>
+      <button type="button" className="kq-viec" aria-expanded={viec === ma} onClick={() => setViec(viec === ma ? null : ma)}>
+        <span>{ten} {phu && <small>· {phu}</small>}</span><ChevronRight size={18} />
+      </button>
+      {viec === ma && <div>{than()}</div>}
+    </>
   );
 
-  const danhSach = () => (
-    <div className="card">
-      <input type="text" className="input mb-2" placeholder="Tìm khách (tên hoặc SĐT)" aria-label="Tìm khách" value={search} onChange={(e) => setSearch(e.target.value)} />
-      <div className="flex gap-1 mb-2" style={{ flexWrap: 'wrap' }}>
-        {BO_LOC.map(([ma, ten]) => (
-          <button key={ma} className={`btn ${filter === ma ? 'btn-primary' : 'btn-outline'}`} onClick={() => setFilter(ma)}>{ten}</button>
-        ))}
+  const thongTin = () => (
+    <>
+      {kh.id && <HoSoKhach key={'hs-' + kh.phone} sdt={kh.phone} coQuyenSua={hasPermission('sua_khach')} />}
+      {/* CT-1a: ngày sinh — nhập MỘT lần; KHÔNG lưu số căn cước */}
+      <div className="form-group">
+        <label className="form-label">🎂 Ngày sinh (nhập một lần)</label>
+        {selectedCustomer.ngay_sinh && !ngaySinh.sua ? (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <b>{selectedCustomer.ngay_sinh.split('-').reverse().join('/')}</b>
+            {hasPermission('sua_ngay_sinh')
+              ? <button type="button" className="btn btn-outline" onClick={() => setNgaySinh((n) => ({ ...n, sua: true, gia: selectedCustomer.ngay_sinh }))}>Sửa</button>
+              : <span style={{ fontSize: 12, color: '#6b7280' }}>Cần quyền "Sửa ngày sinh đã nhập"</span>}
+          </div>
+        ) : (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <input type="date" className="input" style={{ flex: '0 1 170px' }} value={ngaySinh.gia} onChange={(e) => setNgaySinh((n) => ({ ...n, gia: e.target.value }))} />
+            {selectedCustomer.ngay_sinh && (
+              <input type="text" className="input" style={{ flex: '1 1 200px' }} maxLength={200} placeholder="Lý do sửa (bắt buộc)" value={ngaySinh.lyDo}
+                onChange={(e) => setNgaySinh((n) => ({ ...n, lyDo: e.target.value }))} />
+            )}
+            <button type="button" className="btn btn-primary" onClick={luuNgaySinh}
+              disabled={ngaySinh.dangLuu || !ngaySinh.gia || (!!selectedCustomer.ngay_sinh && !ngaySinh.lyDo.trim())}>
+              {ngaySinh.dangLuu ? 'Đang lưu…' : 'Lưu ngày sinh'}
+            </button>
+            {ngaySinh.sua && <button type="button" className="btn btn-outline" onClick={() => setNgaySinh((n) => ({ ...n, sua: false, loi: '' }))}>Bỏ</button>}
+          </div>
+        )}
+        {ngaySinh.loi && <div style={{ color: '#b91c1c', fontSize: 13, marginTop: 4 }}>{ngaySinh.loi}</div>}
+        {!selectedCustomer.ngay_sinh && <div style={{ fontSize: 12, color: '#6b7280', marginTop: 4 }}>Khách chưa có ngày sinh. Nhập theo căn cước khách đưa xem — POS không lưu số căn cước.</div>}
       </div>
-      {loading ? (
-        <div className="loading">Đang tải...</div>
-      ) : filteredCustomers.length === 0 ? (
-        <div className="text-gray text-center" style={{ padding: '2rem' }}>Không có khách hàng nào</div>
-      ) : (
-        <div>
-          {filteredCustomers.map((c, idx) => {
-            const chon = !!kh && (c.phone ? c.phone === kh.phone : c === kh);
-            const conHan = c.membership?.tier_name && c.membership.status !== 'none';
-            return (
-              <div key={c.phone || idx} role="button" tabIndex={0} className="kh-dong" onClick={() => moKhach(c)} onKeyDown={(e) => { if (e.key === 'Enter') moKhach(c); }}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.6rem 0.5rem', borderBottom: '1px solid #f1f5f9', cursor: 'pointer', minHeight: 52, background: chon ? '#ede9fe' : undefined }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 700 }}>{c.name || 'Chưa có tên'}{c.khoa && <span style={{ marginLeft: 6, fontSize: '0.72rem', color: '#b91c1c' }}>🔒 đang khoá</span>}</div>
-                  <div className="text-sm text-gray">{c.phone || '(trống)'}</div>
-                  {c.discount_note && (
-                    <div className="text-sm" style={{ color: '#dc2626' }}>💬 {c.discount_note}</div>
-                  )}
-                </div>
-                {c.balance > 0 && <span style={{ fontSize: '0.8rem', color: '#16a34a', fontWeight: 600 }}>{formatMoney(c.balance)}</span>}
-                {conHan && (
-                  <span style={{ fontWeight: 700, padding: '2px 7px', borderRadius: 5, fontSize: '0.75rem', whiteSpace: 'nowrap',
-                    background: c.membership.status === 'expired' ? '#fee2e2' : c.membership.status === 'expiring_soon' ? '#fef3c7' : '#ede9fe',
-                    color: c.membership.status === 'expired' ? '#b91c1c' : c.membership.status === 'expiring_soon' ? '#92400e' : '#5b3ea3' }}>
-                    {c.membership.tier_name}{c.membership.status === 'expired' && ' (hết hạn)'}
-                  </span>
-                )}
-              </div>
-            );
-          })}
+      {kh.relationship && kh.parent_name && (
+        <div style={{ marginTop: '8px', padding: '8px', background: '#f3e8ff', borderRadius: '6px', fontSize: '0.85rem' }}>
+          {kh.relationship} của <strong>{kh.parent_name}</strong>
         </div>
       )}
-      {hasPermission('qt_xoa_tk_khach') && <KhachDaXoa />}   {/* QUYEN-THEM-1: cùng mã với máy chủ GET /v2/customers/da-xoa */}
-    </div>
+    </>
   );
 
   const chiTiet = () => (
-    <div className="card" style={{ padding: '1rem' }}>
-      {!rong && <button type="button" className="btn btn-outline" style={{ marginBottom: '0.75rem' }} onClick={dongChiTiet}>← Khách hàng</button>}
-      {/* SO-DIA-CHI-1: khách có SĐT → thẻ khách gọn dùng chung (tên, hạng, SĐT che, Ví, Điểm, địa chỉ mặc định, ▸ Địa chỉ / Thông tin / Lịch sử) */}
-      {!kh.phone && (<>
-      <div style={{ fontSize: '1.4rem', fontWeight: 700 }}>{kh.name || 'Khách lẻ'}</div>
-      <div style={{ color: '#64748b', margin: '2px 0 0.75rem' }}>{kh.phone || 'Chưa có SĐT'}{kh.ngay_sinh ? ` · sinh nhật ${ddmm(kh.ngay_sinh)}` : ''}</div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: '0.75rem' }}>
-        <div style={o}><div style={nhanO}>Số dư</div><b style={{ color: kh.balance > 0 ? '#16a34a' : '#64748b' }}>{formatMoney(kh.balance)}</b></div>
-        <div style={o}><div style={nhanO}>Điểm</div><b style={{ color: kh.points > 0 ? '#7c3aed' : '#94a3b8' }}>{dinhDangSo(kh.points)}</b></div>
-        <div style={o}><div style={nhanO}>Hạng</div><b>{chuHang}</b>{phuHang && <div style={{ fontSize: '0.72rem', color: hang?.status === 'expired' ? '#b91c1c' : '#64748b' }}>{phuHang}</div>}</div>
+    <div className="card kq-the">
+      {!rong && <button type="button" className="btn btn-outline kq-ve" onClick={dongChiTiet}>← Khách hàng</button>}
+      <div className="kq-dauk">
+        <div>
+          <h2>{XUNG_HO[kh.xung_ho] && `${XUNG_HO[kh.xung_ho]} `}{kh.name || (du ? 'Chưa có tên' : 'Đang mở…')}{coHang && <i className="kq-hang">{chuHang}{hetHang && ' (hết hạn)'}</i>}{kh.khoa && <i className="kq-khoa">🔒 đang khoá</i>}</h2>
+          <div className="phu">{sdtChe(kh.phone)}{kh.so_ghe > 0 ? ` · ghé ${kh.so_ghe} lần, gần nhất ${ngayTruoc(kh.ghe_cuoi)}` : kh.so_ghe === 0 && ' · chưa ghé lần nào'}</div>
+        </div>
+        {kh.id && hasPermission('gui_thong_bao_khach') && <button type="button" className="btn btn-outline" onClick={() => setSoan(true)}><MessageCircle size={18} /> Nhắn tin</button>}
       </div>
-      </>)}
-      {kh.phone && <div style={{ marginBottom: '0.75rem' }}><TheKhach key={'the-' + kh.phone} khach={kh} hang={coHang ? chuHang : null} hangPhu={phuHang} /></div>}
+      {loiDoc && <ThuLai loi={loiDoc} onThuLai={() => docKhach(kh)} />}
 
-      {kh.phone && <DoiQua key={'qua-' + kh.phone} sdt={kh.phone} onDoi={sauDoiQua} />}   {/* DOI-DIEM-1 B4: quà chờ nhận hiện ngay ở hồ sơ */}
+      <div className="kq-b3">
+        <div><div style={nhanO}>Ví</div><b>{du ? formatMoney(kh.balance) : '…'}</b></div>
+        <div><div style={nhanO}>Điểm</div>{du ? <b>{dinhDangSo(kh.points)}</b> : <b>…</b>}</div>
+        <button type="button" className={panel === 'voucher' ? 'on' : undefined} onClick={() => setPanel(panel === 'voucher' ? null : 'voucher')}><div style={nhanO}>Voucher</div><b>{vouchers.length}</b></button>
+      </div>
+      {panel === 'voucher' && (
+        <div className="kq-pan" style={{ marginTop: 10 }}>
+          {vouchers.length === 0 ? <div className="text-gray">Chưa có voucher nào chưa dùng.</div>
+            : vouchers.map((v) => <div key={v.id}><b>{v.code}</b> · {v.reward_name || '—'} · hạn {v.expires_at || '—'}</div>)}
+        </div>
+      )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 8, marginBottom: '0.75rem' }}>
-        {kh.phone && nutPanel('nap', 'Nạp tiền')}
+      <button type="button" className="kq-gchu" disabled={!du} onClick={() => { setDetailForm({ discount_note: kh.discount_note || '' }); setPanel(panel === 'ghi_chu' ? null : 'ghi_chu'); }}>
+        <span>{kh.discount_note || 'Thêm ghi chú (in trên hoá đơn)'}</span><Pencil size={18} />
+      </button>
+      {panel === 'ghi_chu' && (
+        <div className="kq-pan">
+          <input type="text" className="input" aria-label="Ghi chú khách" value={detailForm.discount_note} onChange={(e) => setDetailForm({ discount_note: e.target.value })} placeholder="Ví dụ: ít ngọt, không đá" />
+          {hasPermission('sua_khach') && <button type="button" className="btn btn-primary" onClick={handleSaveDetail} disabled={submitting}>{submitting ? 'Đang lưu...' : 'Lưu ghi chú'}</button>}
+        </div>
+      )}
+      {kh.notes && <div className="text-gray" style={{ marginBottom: 10 }}>Ghi chú: {kh.notes}</div>}
+
+      <div className="kq-v4">
+        {nut4('ban', 'Bán hàng', () => sangBanHang(), 'chinh')}
+        {nut4('nap', 'Nạp tiền', () => sangBanHang('nap'))}
         {kh.id && kh.phone && nutPanel('tang', 'Tặng')}
-        {nutPanel('sua', 'Sửa thông tin')}
-        {nutPanel('them', 'Thêm…')}
+        {nutPanel('qua', 'Đổi quà')}
       </div>
-
-      {panel === 'nap' && (
-        <div style={{ marginBottom: '0.75rem' }}>
-          <ViKhach khach={kh} onDoi={lamMoiKhach} />
-        </div>
-      )}
-
       {panel === 'tang' && kh.id && kh.phone && <TangKhach key={'tang-' + kh.phone} khach={kh} onDoi={lamMoiKhach} />}
+      <DoiQua key={'qua-' + kh.phone} sdt={kh.phone} onDoi={sauDoiQua} moNgoai={panel === 'qua'} />   {/* DOI-DIEM-1 B4: quà chờ nhận hiện ngay ở hồ sơ */}
 
-      {panel === 'sua' && kh.id && kh.phone && <HoSoKhach key={'hs-' + kh.phone} sdt={kh.phone} coQuyenSua={hasPermission('sua_khach')} />}
-      {panel === 'sua' && (
-        <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 8, marginBottom: '0.75rem' }}>
-          {canEditNote(kh) ? (
-            <>
-              <div className="form-group">
-                <label className="form-label">💬 Ghi chú khách (in trên hoá đơn)</label>
-                <input type="text" className="input" value={detailForm.discount_note}
-                  onChange={(e) => setDetailForm({...detailForm, discount_note: e.target.value})} placeholder="VD: Ít ngọt, không đá..." />
-              </div>
-                {/* CT-1a: ngày sinh — nhập MỘT lần; KHÔNG lưu số căn cước */}
-                <div className="form-group">
-                  <label className="form-label">🎂 Ngày sinh (nhập một lần)</label>
-                  {selectedCustomer.ngay_sinh && !ngaySinh.sua ? (
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <b>{selectedCustomer.ngay_sinh.split('-').reverse().join('/')}</b>
-                      {hasPermission('sua_ngay_sinh')
-                        ? <button type="button" className="btn btn-outline" onClick={() => setNgaySinh((n) => ({ ...n, sua: true, gia: selectedCustomer.ngay_sinh }))}>Sửa</button>
-                        : <span style={{ fontSize: 12, color: '#6b7280' }}>Cần quyền "Sửa ngày sinh đã nhập"</span>}
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <input type="date" className="input" style={{ flex: '0 1 170px' }} value={ngaySinh.gia} onChange={(e) => setNgaySinh((n) => ({ ...n, gia: e.target.value }))} />
-                      {selectedCustomer.ngay_sinh && (
-                        <input type="text" className="input" style={{ flex: '1 1 200px' }} maxLength={200} placeholder="Lý do sửa (bắt buộc)" value={ngaySinh.lyDo}
-                          onChange={(e) => setNgaySinh((n) => ({ ...n, lyDo: e.target.value }))} />
-                      )}
-                      <button type="button" className="btn btn-primary" onClick={luuNgaySinh}
-                        disabled={ngaySinh.dangLuu || !ngaySinh.gia || (!!selectedCustomer.ngay_sinh && !ngaySinh.lyDo.trim())}>
-                        {ngaySinh.dangLuu ? 'Đang lưu…' : 'Lưu ngày sinh'}
-                      </button>
-                      {ngaySinh.sua && <button type="button" className="btn btn-outline" onClick={() => setNgaySinh((n) => ({ ...n, sua: false, loi: '' }))}>Bỏ</button>}
-                    </div>
-                  )}
-                  {ngaySinh.loi && <div style={{ color: '#b91c1c', fontSize: 13, marginTop: 4 }}>{ngaySinh.loi}</div>}
-                  {!selectedCustomer.ngay_sinh && <div style={{ fontSize: 12, color: '#6b7280', marginTop: 4 }}>Khách chưa có ngày sinh. Nhập theo căn cước khách đưa xem — POS không lưu số căn cước.</div>}
-                </div>
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-outline" onClick={() => setPanel(null)}>Đóng</button>
-                {hasPermission('sua_khach') && <button type="button" className="btn btn-primary" onClick={handleSaveDetail} disabled={submitting}>{submitting ? 'Đang lưu...' : 'Lưu thay đổi'}</button>}
-              </div>
-            </>
-          ) : (
-            <div style={{ color: '#991b1b' }}>
-              <div style={{ fontWeight: 500, marginBottom: '0.5rem' }}>⚠️ Không thể sửa ghi chú</div>
-              <div style={{ fontSize: '0.85rem' }}>Khách chưa có SĐT — sửa thông tin khách để thêm SĐT trước</div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {panel === 'them' && (
-        <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 8, marginBottom: '0.75rem' }}>
-          {kh.phone && <MaDangNhapApp key={selectedCustomer.phone} sdt={selectedCustomer.phone} />}
-          {kh.phone && hasPermission('xoa_pin_khach') && <XoaMatKhauApp key={'mk-' + selectedCustomer.phone} sdt={selectedCustomer.phone} id={kh.id} khiGo={() => setLanGoMay((n) => n + 1)} />}
-          <CapHang sdt={kh.phone} coQuyen={hasPermission('cap_hang')} onDoi={() => loadMembershipStatus(kh.phone)} />
-          {kh.id && kh.phone && <KhoaKhach key={'khoa-' + kh.id} id={kh.id} onDoi={(daXoa) => { loadCustomers(); if (daXoa) dongChiTiet(); }} />}
-          {kh.relationship && kh.parent_name && (
-            <div style={{ marginTop: '8px', padding: '8px', background: '#f3e8ff', borderRadius: '6px', fontSize: '0.85rem' }}>
-              {kh.relationship} của <strong>{kh.parent_name}</strong>
-            </div>
-          )}
-        </div>
-      )}
-
-      {kh.notes && (
-        <div style={{ marginBottom: '0.75rem', padding: '8px', background: '#f1f5f9', borderRadius: '6px', fontSize: '0.85rem', color: '#64748b' }}>
-          <span style={{ fontStyle: 'italic' }}>Ghi chú: {kh.notes}</span>
-        </div>
-      )}
-
-      <div className="flex gap-1 mb-2">
-        {[['don', 'Đơn gần đây'], ['voucher', `Voucher (${vouchers.length})`], ...(kh.phone ? [['gift', 'Gift card']] : [])].map(([ma, ten]) => (
-          <button key={ma} className={`btn ${tab === ma ? 'btn-primary' : 'btn-outline'}`} onClick={() => setTab(ma)}>{ten}</button>
+      <div className="kq-muc">Đơn gần đây</div>
+      {donGan.dang ? <div className="loading">Đang tải...</div>
+        : donGan.loi ? <div className="alert alert-danger">Chưa tải được đơn: {donGan.loi}</div>
+        : donGan.ds.length === 0 ? <div className="text-gray">Chưa có đơn nào.</div>
+        : donGan.ds.slice(0, hetDon ? undefined : SO_DON_DAU).map((d) => (
+          <div key={d.id} className="kq-dg">
+            <span>{d.mon_tom || d.code}<small>{hienNgayGio(d.created_at, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}{d.mon_tom ? ` · ${d.code}` : ''}{nhanDon[d.status] ? ` · ${nhanDon[d.status]}` : ''}</small></span>
+            <b>{formatMoney(d.total)}</b>
+          </div>
         ))}
-      </div>
-      {tab === 'gift' && kh.phone ? (
-        <GiftCardKhach key={'gift-' + kh.phone} phone={kh.phone} onDaNhap={lamMoiKhach} />
-      ) : tab === 'don' ? (
-        donGan.dang ? <div className="loading">Đang tải...</div>
-          : donGan.loi ? <div className="alert alert-danger">Chưa tải được đơn: {donGan.loi}</div>
-          : donGan.ds.length === 0 ? <div className="text-gray">Chưa có đơn nào.</div>
-          : donGan.ds.map((d) => (
-            <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderTop: '1px solid #f1f5f9', fontSize: '0.85rem' }}>
-              <span><b>{d.order_code}</b> · {hienNgayGio(d.created_at, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
-              <span>{formatMoney(d.total)}{nhanDon[d.status] ? ` · ${nhanDon[d.status]}` : ''}</span>
-            </div>
-          ))
-      ) : (
-        vouchers.length === 0 ? <div className="text-gray">Chưa có voucher nào chưa dùng.</div>
-          : vouchers.map((v) => (
-            <div key={v.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0', borderTop: '1px solid #f1f5f9', fontSize: '0.85rem' }}>
-              <span><b>{v.code}</b> · {v.reward_name || '—'}</span>
-              <span style={{ color: '#64748b' }}>hạn {v.expires_at || '—'}</span>
-            </div>
-          ))
+      {!hetDon && donGan.ds.length > SO_DON_DAU && <button type="button" className="btn btn-outline" style={{ width: '100%' }} onClick={() => setHetDon(true)}>Xem thêm đơn</button>}
+
+      {du && (
+        <details key={'viec-' + kh.phone}>
+          <summary>Việc khác <ChevronDown size={18} /></summary>
+          {mucViec('dia_chi', 'Địa chỉ giao hàng', '', () => <TheKhach key={'the-' + kh.phone} khach={kh} chiDiaChi />)}
+          {mucViec('thong_tin', 'Thông tin khách', 'ngày sinh, email', thongTin)}
+          {mucViec('vi', 'Lịch sử ví', 'điều chỉnh ví', () => <ViKhach khach={kh} onDoi={lamMoiKhach} />)}
+          {mucViec('gift', 'Gift card', '', () => <GiftCardKhach key={'gift-' + kh.phone} phone={kh.phone} onDaNhap={lamMoiKhach} />)}
+          {mucViec('app', 'Đăng nhập App', 'cấp mã, xoá mật khẩu, Face ID', () => (
+            <>
+              <MaDangNhapApp key={selectedCustomer.phone} sdt={selectedCustomer.phone} />
+              {hasPermission('xoa_pin_khach') && <XoaMatKhauApp key={'mk-' + selectedCustomer.phone} sdt={selectedCustomer.phone} id={kh.id} khiGo={() => setLanGoMay((n) => n + 1)} />}
+              {kh.id && <FaceIdKhach key={`fd-${kh.id}-${lanGoMay}`} id={kh.id} />}
+            </>
+          ))}
+          {mucViec('hang', 'Hạng thành viên', coHang ? `${chuHang}, ${phuHang}` : 'cấp, thu hồi', () => (
+            <CapHang sdt={kh.phone} coQuyen={hasPermission('cap_hang')} onDoi={() => { loadMembershipStatus(kh.phone); setLanTai((n) => n + 1); }} />
+          ))}
+          {user?.role === 'owner' && kh.id && mucViec('khoa', 'Khoá tài khoản', 'chỉ chủ quán', () => (
+            <KhoaKhach key={'khoa-' + kh.id} id={kh.id} onDoi={(daXoa) => { if (daXoa) { setLanTai((n) => n + 1); dongChiTiet(); } else lamMoiKhach(); }} />
+          ))}
+        </details>
       )}
-      {kh.id && kh.phone && <FaceIdKhach key={`fd-${kh.id}-${lanGoMay}`} id={kh.id} />}
     </div>
   );
 
@@ -513,23 +460,24 @@ export default function Customers() {
     <>
       <header className="page-header">
         <TieuDeMan icon={Users} ten="Khách hàng" />
-        <div className="flex gap-1">
-          <button className="btn btn-outline" onClick={loadCustomers} aria-label="Tải lại"><RefreshCw size={16} /></button>
-          <button className="btn btn-primary" onClick={() => setShowModal(true)}><Plus size={16} /> Thêm khách</button>
-        </div>
       </header>
 
       <div className="page-content">
-        <MaAppSoMoi />
-        <div className="text-sm text-gray mb-2">💵 Khách đang gửi quán: <b>{formatMoney(tongGui)}</b></div>
-
-        {rong ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 2fr) 3fr', gap: '1rem', alignItems: 'start' }}>
-            {danhSach()}
-            {kh ? chiTiet() : <div className="card text-gray" style={{ padding: '2rem', textAlign: 'center' }}>Chọn một khách ở bên trái</div>}
+        <div className="kq">
+          <div hidden={dangMo}>   {/* hẹp: đang mở khách thì ẩn, không gỡ — quay lại còn nguyên ô đang chọn và chỗ đang xem */}
+            <div className="kq-tim">
+              <label><Search size={18} />
+                <input type="text" className="input" placeholder="Tên hoặc SĐT" aria-label="Tìm khách" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} />
+              </label>
+              <button className="btn btn-primary" onClick={() => setShowModal(true)}><Plus size={18} /> Thêm khách</button>
+            </div>
+            <DanhSach tim={search} chon={kh?.phone} onMo={moKhach} onThem={(phone) => { setFormData((f) => ({ ...f, phone })); setShowModal(true); }} lanTai={lanTai} />
+            {hasPermission('qt_xoa_tk_khach') && <KhachDaXoa />}   {/* QUYEN-THEM-1: cùng mã với máy chủ GET /v2/customers/da-xoa */}
           </div>
-        ) : (kh ? chiTiet() : danhSach())}
+          {kh ? chiTiet() : rong && <div className="card text-gray" style={{ padding: '2rem', textAlign: 'center' }}>Chọn một khách ở bên trái</div>}
+        </div>
       </div>
+      {soan && kh?.id && <SoanTin key={kh.id} ma="mot" guiCho={`khach_${kh.id}`} khach={kh} dong={() => setSoan(false)} />}
 
       {/* Add Customer Modal */}
       {showModal && (
@@ -649,9 +597,6 @@ export default function Customers() {
           </div>
         </div>
       )}
-      <style>{`
-        .kh-dong:hover { background-color: #f8fafc; }
-      `}</style>
     </>
   );
 }

@@ -27,6 +27,8 @@ const TEN = {
   tien_ve_vi_app: 'Tiền về đã cộng ví (App)', no: 'Còn nợ', doanh_thu_thuan: 'Báo cáo: doanh thu thuần', so_don_xong: 'Báo cáo: số đơn xong',
   so_don_tat: 'Báo cáo: tổng số đơn', so_don_huy: 'Báo cáo: số đơn huỷ', kha_dung_doi: 'Ví khả dụng đổi', qua_doi: 'Quà chào mừng trong ví đổi',
   thuong_doi: 'Ví thưởng đổi', giu_doi: 'Ví đang giữ đổi', chi_vi_doi: 'Ví: tổng chi đổi', nap_doi: 'Ví: tổng nạp đổi', hoan_tm: 'Hoàn tiền mặt', hoan_ck: 'Hoàn chuyển khoản',
+  // COMBO-1c — phần combo của đơn (cộng mọi combo × số suất)
+  combo_gia: 'Combo: giá bán (giá + chênh)', combo_le: 'Combo: giá lẻ cộng lại', combo_chenh: 'Combo: tiền chênh', combo_topping: 'Combo: topping bên trong', combo_mon: 'Combo: số món bán trong combo',
 };
 /** Điều kiện "k?x" ngoài tên đại lượng (mong 1 / 0): co_kh = đơn có tài khoản khách · tra_tm / tra_ck = cách trả bộ kiểm tự chọn ở quầy là tiền mặt / trả
  *  tài khoản, hay chuyển khoản (tay / QR) — vắng (đơn App, thao tác sau bán) thì cả hai 0. */
@@ -35,7 +37,7 @@ const DK = ['co_kh', 'tra_tm', 'tra_ck'];
 const CACH_TM = ['tien_mat', 'tai_khoan'];
 const laTraTm = (cach) => CACH_TM.includes(cach);
 const dd = (n) => (Number.isFinite(n) ? (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ' : String(n));
-const DIEM = ['diem', 'diem_doi', 'diem_ma', 'diem_truoc', 'diem_co', 'diem_doi_qua', 'diem_dong', 'diem_ghi_no'], DEM = ['so_don', 'so_don_xong', 'so_don_tat', 'so_don_huy', 'co_ma', 'ma_gia_tri', 'he_so_ma'];
+const DIEM = ['diem', 'diem_doi', 'diem_ma', 'diem_truoc', 'diem_co', 'diem_doi_qua', 'diem_dong', 'diem_ghi_no'], DEM = ['so_don', 'so_don_xong', 'so_don_tat', 'so_don_huy', 'co_ma', 'ma_gia_tri', 'he_so_ma', 'combo_mon'];
 const donVi = (k, n) => (DIEM.includes(k) ? (Number.isFinite(n) ? `${n} điểm` : String(n)) : DEM.includes(k) ? String(n) : dd(n));
 
 /** Số mong đợi của từng đại lượng, suy từ kết quả trọng tài (tinhDon). ngu = đầu vào bộ kiểm TỰ có trước đơn (không hỏi máy chủ sau đơn):
@@ -72,7 +74,17 @@ function mong(tt, giao, ngu = {}) {
   m.co_ma = coMa ? 1 : 0;
   m.qua_dung_duoc = Math.min(ngu.qua ?? 0, Math.max(0, Math.min(ngu.kha_dung ?? 0, tt.tong)));   // donApp.js quaDungDuoc: quà ≤ phần ví giữ = min(khả dụng, tổng)
   m.qua_dat = tt.con_lai === 0 ? tt.qua_dung : 0;   // đặt đơn App: chỉ đơn trả đủ bằng ví có đơn thật ngay (donApp.js traDon)
+  for (const k of ['combo_gia', 'combo_le', 'combo_chenh', 'combo_topping', 'combo_mon']) m[k] = tt[k] ?? 0;   // COMBO-1c: đơn không combo → mọi nơi phải 0 / vắng
+  if (tt.combo_mon > 0) m._noi = giaTrenBill(m);
   return m;
+}
+/** Số mong RIÊNG của một nơi (đơn có combo). Hai quyết định sau KHOP-TIEN đổi giá in từng dòng: món trong App = giá niêm yết ở mọi trạng thái đơn (SUA-TIEN-1 P3,
+ *  hợp đồng v67); bill trong Giờ vàng in giá niêm yết từng món + MỘT dòng tổng "Giảm Giờ vàng" (SUA-TIEN-1 P16). Bộ đơn cũ viết trước đó vẫn so theo cách cũ
+ *  (228 chỗ lệch có sẵn — Phát hiện COMBO-1c). */
+function giaTrenBill(m) {
+  const bill = m.tien_mon + m.giam_gv, app = m.tam_tinh;
+  const ba = { tien_mon: bill, tien_mon_ly: bill, tien_mon_chu: bill };
+  return { 'hoá đơn máy chủ': ba, 'cây tờ in': ba, 'bill trong App': ba, 'món trong App': { tien_mon: app, tien_mon_ly: app } };
 }
 
 /** So một đơn với trọng tài. Trả { phep, hong: [dòng] }. nhan = "D07 quầy". */
@@ -126,9 +138,10 @@ function soMong(nhan, noi, m) {
   for (const k of Object.keys(TEN)) {
     const co = Object.entries(noi).filter(([, v]) => v && !vang(v[k]));
     if (!co.length) continue;
-    const lech = co.filter(([, v]) => Number(v[k]) !== m[k]);
+    const canRa = (n) => m._noi?.[n]?.[k] ?? m[k];
+    const lech = co.filter(([n, v]) => Number(v[k]) !== canRa(n));
     phep += co.length;
-    if (lech.length) hong.push(`✗ ${nhan} · ${TEN[k]} · ${co.map(([n, v]) => `${n} ${donVi(k, Number(v[k]))}`).join(' · ')} · trọng tài ${donVi(k, m[k])}`);
+    if (lech.length) hong.push(`✗ ${nhan} · ${TEN[k]} · ${co.map(([n, v]) => `${n} ${donVi(k, Number(v[k]))}${canRa(n) !== m[k] ? ` (phải ${donVi(k, canRa(n))})` : ''}`).join(' · ')} · trọng tài ${donVi(k, m[k])}`);
   }
   return { phep, hong };
 }
@@ -136,7 +149,7 @@ function soMong(nhan, noi, m) {
 /** Luật CHẶN của trọng tài → mã lỗi máy chủ phải trả (4xx). Chuỗi = `code`; biểu thức = lỗi cũ CHƯA có `code` (orders.js F2 "Giờ vàng … kiểu %" — Phát hiện)
  *  → so câu lỗi. null = chưa có đơn nào của phiếu này đi tới (thẻ / nạp / gift) → gặp là báo, không đoán mã. */
 const MA_CHAN = { ma_khong_co_mon: 'MA_KHONG_CO_MON', ma_phan_tram_trong_gio_vang: /Giờ vàng.*kiểu %/, voucher_phan_tram_trong_gio_vang: 'VOUCHER_PHAN_TRAM_FLASH',
-  hai_voucher_phan_tram: 'VOUCHER_PHAN_TRAM_HAI', don_chi_tien_that: null };
+  hai_voucher_phan_tram: 'VOUCHER_PHAN_TRAM_HAI', combo_chi_voucher_tien: 'COMBO_CHI_VOUCHER_TIEN', don_chi_tien_that: null };
 const chanDung = (m, loi) => (typeof m === 'string' ? loi?.code === m : m instanceof RegExp && !loi?.code && m.test(String(loi?.error || '')));
 
 /** Dòng tổng — kiem_tra_truoc_khi_giao.js đọc mẫu `<n> phép · <k> chỗ hỏng`. */

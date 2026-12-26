@@ -87,8 +87,10 @@ async function main() {
   k('A2 ô KHÔNG tự gọi máy chủ (chỉ MaDangNhapApp gọi /kh/cap-ma)', !/api\.(post|get|put)|fetch\(/.test(qs) && /api\.post\('\/kh\/cap-ma'/.test(ma));
   k('A2 ô KHÔNG tạo khách và KHÔNG ghi mã ra ngoài state', !/customers|localStorage|sessionStorage/i.test(qs));
   k('A2 có chỗ nhập SĐT (input) và nút', /<input\b/.test(qs) && /<button\b/.test(qs));
-  k('A2 màn Khách hàng gắn <MaAppSoMoi />', /import\s+MaAppSoMoi\s+from\s+'\.\.\/components\/MaAppSoMoi'/.test(kh) && /<MaAppSoMoi\b/.test(kh));
-  k('A2 ô nằm NGOÀI khung chi tiết khách (trước modal chi tiết hoặc ở đầu màn): gắn đúng 1 lần', (kh.match(/<MaAppSoMoi\b/g) || []).length === 1);
+  // KHACH-TQ-1: ô hiện khi tìm một số chưa có trong danh sách (Khach/DanhSach.jsx), mang sẵn số vừa tìm
+  const dsKh = doc('client/src/pages/Khach/DanhSach.jsx');
+  k('A2 tab Khách gắn <MaAppSoMoi so=…> cho số chưa có trong danh sách', /import\s+MaAppSoMoi\s+from\s+'\.\.\/\.\.\/components\/MaAppSoMoi'/.test(dsKh) && /<MaAppSoMoi\b[^>]*\bso=\{so\}/.test(dsKh) && /<DanhSach\b/.test(kh));
+  k('A2 ô nằm NGOÀI khung chi tiết khách: gắn đúng 1 lần, không ở Customers.jsx', (dsKh.match(/<MaAppSoMoi\b/g) || []).length === 1 && !/<MaAppSoMoi\b/.test(kh));
 
   muc('[A3] Máy chủ: cấp mã cho SĐT chưa là khách → 200, KHÔNG tạo khách, không đổi máy chủ');
   {

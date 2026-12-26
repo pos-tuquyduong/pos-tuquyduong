@@ -62,6 +62,7 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
         MIN(oi.product_name) as product_name,
         MIN(oi.unit) as unit,   -- LOI-NHO-1 D: đơn vị lưu ở dòng bán (pos_order_items.unit) — màn Báo cáo không viết cứng "túi"
         SUM(oi.quantity) as total_quantity,
+        SUM(CASE WHEN oi.combo_so IS NOT NULL AND oi.dong_cha_id IS NULL THEN oi.quantity ELSE 0 END) as so_ly_combo,   -- COMBO-1b: bán trong combo (doanh thu dòng = phần chia của giá combo); topping giá thường nên không tính
         SUM(oi.total_price) as total_revenue
       FROM pos_order_items oi
       JOIN pos_orders o ON oi.order_id = o.id
@@ -188,6 +189,7 @@ router.get('/products', authenticate, checkPermission('view_reports'), async (re
         oi.co_ma,
         MIN(oi.product_name) as product_name,
         SUM(oi.quantity) as total_quantity,
+        SUM(CASE WHEN oi.combo_so IS NOT NULL AND oi.dong_cha_id IS NULL THEN oi.quantity ELSE 0 END) as so_ly_combo,   -- COMBO-1b: bán trong combo (doanh thu dòng = phần chia của giá combo); topping giá thường nên không tính
         SUM(oi.total_price) as total_revenue,
         COUNT(DISTINCT oi.order_id) as order_count
       FROM pos_order_items oi

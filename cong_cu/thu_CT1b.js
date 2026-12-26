@@ -963,7 +963,7 @@ async function main() {
       r.status === 200 && x && J(Object.keys(x).sort()) === J(['anh', 'bat_dau', 'dang_bat', 'kenh', 'ket_thuc', 'kieu', 'loai', 'ma', 'mo_ta', 'ten'])
       && x.ket_thuc === null && x.kenh === 'quay' && /\/anh\//.test(x.anh || ''), J(x));
     const hd = doc('HOP_DONG_API_KH.md');
-    k('J2 HOP_DONG_API_KH.md: PHIEN_BAN 73 (CT-1b v69 ghép sau SUA-TIEN-1 v67, KHOA-KH-1 v68; KH-THEM-TT-1 v70 + FACEID-1 v71 + TIEN-THUA-2 v72 + OTP-QUAY-2 v73 sau đó), khối JSON có data[].kieu, data[].kenh, data[].anh, data[].ket_thuc', /^PHIEN_BAN: 73$/m.test(hd)
+    k('J2 HOP_DONG_API_KH.md: PHIEN_BAN 74 (CT-1b v69 ghép sau SUA-TIEN-1 v67, KHOA-KH-1 v68; KH-THEM-TT-1 v70 + FACEID-1 v71 + TIEN-THUA-2 v72 + OTP-QUAY-2 v73 + COMBO-1c v74 sau đó), khối JSON có data[].kieu, data[].kenh, data[].anh, data[].ket_thuc', /^PHIEN_BAN: 74$/m.test(hd)
       && ['"data[].kieu"', '"data[].kenh"', '"data[].anh"', '"data[].ket_thuc"', '"data[].bat_dau"'].every((t) => hd.includes(t)), (hd.match(/^PHIEN_BAN: \d+$/m) || [''])[0]);
   });
 
@@ -994,7 +994,8 @@ async function main() {
       /<small>Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường<\/small>/.test(nhanCt), nhanCt.replace(/\s+/g, ' ').slice(-200));
     const fCt = doc('client', 'src', 'pages', 'CaiDat', 'ChuongTrinh.jsx').replace(/\/\/.*$/gm, '');
     k('K8 (Q7) form Cài đặt › Chương trình: danh sách "món được miễn" bỏ món đã bật công tắc (lọc khong_vao_ct cùng chỗ lọc topping)',
-      /mon: \([^\n]*\)\.filter\(\(p\) => !p\.la_topping && !Number\(p\.khong_vao_ct\)\)/.test(fCt));
+      /const mon = \([^\n]*\)\.filter\(\(p\) => !p\.la_topping\);/.test(fCt) && /[ {]mon: mon\.filter\(\(p\) => !Number\(p\.khong_vao_ct\)\)/.test(fCt)
+      && /\{nguon\.mon\.map\(/.test(fCt) && !/nguon\.monCombo\.map/.test(fCt));   // COMBO-1b: danh sách của combo (monCombo) giữ cả món đã bật → khoá cả nơi TẠO lẫn nơi VẼ nút
   });
 
   // ═════════════════════════════════════════════════════════════════════════

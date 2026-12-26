@@ -18,6 +18,7 @@ const aha = require('./ahamove');
 const { maViTriLenDau } = require('./maViTri');
 const soDiaChi = require('./soDiaChi');   // SO-DIA-CHI-1: báo phí từ một địa chỉ của sổ
 const { ghiHangHong } = require('../routes/damages');
+const { docComboNhieu, gomDongCombo } = require('./combo');   // COMBO-1c
 const { xacNhanNguoiDuyet } = require('./xacNhanDuyet');   // HUY-LIEN-2: "Huỷ — đã hoàn tiền ngoài máy" — chủ quán PIN, quản lý PIN duyệt (QUYEN-THEM-1; hàm chung Cần duyệt)
 const viecTinh = require('../viec/tinh');   // HUY-LIEN-2 B6: ai tự huỷ đơn giao khách chưa tài khoản = ai duyệt loại huy_hoan_ngoai_may (Cài đặt việc)
 const { laDonThu } = require('./danhDauThu');   // DON-THU-2: Đối soát giao — dòng riêng "Phí giao đơn thử"
@@ -499,7 +500,7 @@ async function chotHuyGiao(tx, { c, doDaPha }, order, user, now) {
   await nhaMa(tx, order.id);   // GIAO-MA-1: huỷ trước khi gọi xe → lượt mã về kho
   if (doDaPha !== 'bo_di') return;
   const mon = await tx.query(`SELECT product_code, co_ma, MIN(product_name) AS ten, SUM(quantity) AS sl, MAX(unit_price) AS gia FROM pos_order_items
-    WHERE order_id = ? AND product_id > 0 GROUP BY product_code, COALESCE(co_ma, '')`, [order.id]);   // CO-LY-1: mỗi cỡ một dòng hàng hỏng, giá đúng cỡ
+    WHERE order_id = ? AND product_id > 0 GROUP BY product_code, COALESCE(co_ma, ''), CASE WHEN combo_so IS NOT NULL THEN unit_price END`, [order.id]);   // CO-LY-1: mỗi cỡ một dòng hàng hỏng, giá đúng cỡ · COMBO-1c: món trong combo theo phần giá của nó, không gộp với món lẻ cùng mã
   for (const m of mon) {
     await ghiHangHong(tx, { order, product_code: m.product_code, coMa: m.co_ma ?? null, ten: m.ten, soLuong: Number(m.sl), gia: Number(m.gia), reason: 'other',
       reason_note: `Huỷ đơn giao ${order.code} — đồ đã pha bỏ đi`, action: 'none', refund: 0, user });
@@ -844,13 +845,14 @@ async function danhSach(docLaiNgay = false) {
   }));
   if (daDoc.some(Boolean)) ds = await doc();
   await phiHuy;
-  const mon = ds.length ? await query(`SELECT order_id, product_name, quantity, notes, dong_cha_id FROM pos_order_items WHERE order_id IN (${ds.map(() => '?').join(',')}) ORDER BY id`,
+  const mon = ds.length ? await query(`SELECT id, order_id, product_name, quantity, notes, dong_cha_id, combo_so FROM pos_order_items WHERE order_id IN (${ds.map(() => '?').join(',')}) ORDER BY id`,
     ds.map((c) => c.order_id)) : [];
+  const combo = await docComboNhieu({ query }, ds.map((c) => c.order_id));   // COMBO-1c: thẻ giao ghi mỗi combo một dòng
   let monTruoc = 0;
   return ds.map((c) => {
     const dongDon = mon.filter((x) => x.order_id === c.order_id);
-    const m = dongDon.map((x) => ({ ten: x.dong_cha_id != null ? `+ ${x.product_name}` : x.product_name, sl: Number(x.quantity), ghi_chu: x.notes || '' }));
-    const soMon = soMonDon(dongDon);
+    const m = gomDongCombo(dongDon, combo.get(Number(c.order_id))).map((x) => ({ ten: x.dong_cha_id != null ? `+ ${x.product_name}` : x.product_name, sl: Number(x.quantity), ghi_chu: x.notes || '' }));
+    const soMon = soMonDon(dongDon);   // số LY phải pha (giờ gọi tài xế) — đếm món thật bên trong combo
     let goiLuc = null;
     if (c.trang_thai === 'dang_pha' && c.nhan_luc) { monTruoc += soMon; goiLuc = gioGoiTaiXe(c.nhan_luc, monTruoc, cd); }
     return {

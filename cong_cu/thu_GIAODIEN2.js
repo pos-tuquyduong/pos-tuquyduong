@@ -3,7 +3,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ GIAO-DIEN-2 — Quản lý 6 → 5 nhóm (GON-MENU-1) + tìm nhanh · mỗi nút mở thẳng đúng màn · gỡ chữ / trang SX · Khách hàng gọn · Hạng thành viên · chữ Thực thu
  * ═══════════════════════════════════════════════════════════════════════════
- *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (menu.js còn lưới 7 ô BH-2, chưa có timMuc / locKhach / PinChuQuan.jsx, còn chữ SX). Xanh ngay = vô giá trị (K3).
+ *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (menu.js còn lưới 7 ô BH-2, chưa có timMuc / locKhach / PinChuQuan.jsx, còn chữ SX). locKhach bỏ ở KHACH-TQ-1. Xanh ngay = vô giá trị (K3).
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_GIAODIEN2.js [--goc <thư mục gốc bản sao>]      (in "n đạt · m hỏng")
  *  [A, D2] hàm thuần của client/src (ES module, nạp bằng import()).  [B, C, D1, E, F] cấu trúc nguồn (bỏ chú thích — kiểm mẫu nguy hiểm BIẾN MẤT, E11).
  * ═══════════════════════════════════════════════════════════════════════════
@@ -85,7 +85,6 @@ function khoiMedia(css, dieuKien) {   // nội dung MỌI khối `@media (...) {
 
 async function main() {
   const M = await nap('pages', 'QuanLy', 'menu.js');
-  const L = await nap('pages', 'QuanLy', 'locKhach.js');
 
   // ═══ A · Quản lý: 5 nhóm + tìm nhanh ═══════════════════════════════════
   muc('A1 · 5 nhóm đúng tên / thứ tự / nút; ẩn theo quyền');
@@ -177,7 +176,8 @@ async function main() {
   // LAM-TRON-1b (X11): bỏ ô "mã trên bill" + phần voucher của câu — ưu đãi khách mới qua mã bill đã tắt
   k('C1b câu sau khi thêm khách: "Đã thêm khách <tên>." (không còn phần voucher / gọi /signup-codes/claim), vẫn gọi registrationsApi.create (K5)',
     /Đã thêm khách \$\{[^}]+\}\.`/.test(cu) && !/signup-codes\/claim/.test(cu) && /registrationsApi\.create\(/.test(cu));
-  k('C1c "Ghi chú:" thay "Ghi chú SX:"; câu khách chưa có SĐT mới', /Ghi chú: \{/.test(cu) && /Khách chưa có SĐT — sửa thông tin khách để thêm SĐT trước/.test(cu));
+  // KHACH-TQ-1: bỏ câu "Khách chưa có SĐT…" — pos_customers.phone là NOT NULL UNIQUE, không có khách nào thiếu số
+  k('C1c "Ghi chú:" thay "Ghi chú SX:"', /Ghi chú: \{/.test(cu));
   k('C1d chú thích đầu file không còn nói "khách từ SX"', !/từ SX|\bSX\b/.test((DOC('client', 'src', 'pages', 'Customers.jsx').match(/^\/\*\*[\s\S]*?\*\//) || [''])[0]));
   muc('C2 · Orders.jsx');
   const od = SX('pages', 'Orders.jsx');
@@ -206,32 +206,19 @@ async function main() {
   k('C5 registrationsApi: còn create (Customers dùng), hết exportCsv / confirmExport / revert / getLogs', /create:/.test(kh) && !/exportCsv|confirmExport|revert|getLogs/.test(kh), kh.slice(0, 80));
 
   // ═══ D · Khách hàng gọn ═════════════════════════════════════════════════
-  muc('D2 · hàm lọc thuần (ca biên)');
-  k('D0 nạp được QuanLy/locKhach.js', !L.loiNap, L.loiNap || '');
-  const loc = (ds, o) => { try { return f(L, 'locKhach')(ds, o).map((c) => c.phone); } catch (e) { return ['LỖI ' + e.message]; } };
-  const hang_ = (status, ten_ = 'Vàng') => ({ tier_id: 1, tier_name: ten_, status });
-  const DS = [
-    { phone: '01', name: 'An', balance: 5000, ngay_sinh: '1990-12-01', membership: hang_('active') },
-    { phone: '02', name: 'Bình', balance: 0, ngay_sinh: null, membership: null },
-    { phone: '03', name: 'Chi', balance: 0, ngay_sinh: '1991-01-31', membership: hang_('expired') },
-    { phone: '04', name: 'Dũng', ngay_sinh: '', membership: hang_('expiring_soon') },
-    { phone: '05', name: 'Hà', balance: -200, ngay_sinh: '2000-12-31', membership: { tier_id: null, tier_name: null, status: 'none' } },
-  ];
-  k('D2a Tất cả → đủ 5', bang(loc(DS, { loc: 'all', homNay: '2026-11-25' }), ['01', '02', '03', '04', '05']));
-  k('D2b Có số dư = balance > 0 (0, âm, thiếu → không)', bang(loc(DS, { loc: 'co_so_du', homNay: '2026-11-25' }), ['01']), loc(DS, { loc: 'co_so_du', homNay: '2026-11-25' }).join());
-  k('D2c Có hạng = còn hạn (active, expiring_soon); hết hạn hôm qua / none / null → không', bang(loc(DS, { loc: 'co_hang', homNay: '2026-11-25' }), ['01', '04']), loc(DS, { loc: 'co_hang', homNay: '2026-11-25' }).join());
-  k('D2d Sinh nhật tháng 12: 01-12 và 31-12 vào; ngày sinh trống / tháng 1 không', bang(loc(DS, { loc: 'sinh_nhat', homNay: '2026-12-15' }), ['01', '05']), loc(DS, { loc: 'sinh_nhat', homNay: '2026-12-15' }).join());
-  k('D2e Sinh nhật tháng 1 (qua năm): chỉ 31-01', bang(loc(DS, { loc: 'sinh_nhat', homNay: '2027-01-01' }), ['03']), loc(DS, { loc: 'sinh_nhat', homNay: '2027-01-01' }).join());
-  k('D2f Sinh nhật tháng 11: không ai (ngày sinh trống không lọt)', bang(loc(DS, { loc: 'sinh_nhat', homNay: '2026-11-25' }), []));
-  k('D2g tìm theo tên hoặc SĐT, hoa thường như nhau, cộng với chip', bang(loc(DS, { tim: 'BÌNH', loc: 'all', homNay: '2026-11-25' }), ['02']) && bang(loc(DS, { tim: '04', loc: 'all', homNay: '2026-11-25' }), ['04']) && bang(loc(DS, { tim: 'an', loc: 'co_so_du', homNay: '2026-11-25' }), ['01']));
-  k('D2h không truyền gì → tất cả (mặc định là hành vi)', bang(loc(DS, {}), ['01', '02', '03', '04', '05']) && bang(loc(DS), ['01', '02', '03', '04', '05']));
-  k('D2i danh sách chip: Tất cả · Có số dư · Có hạng · Sinh nhật tháng này', bang((L.BO_LOC || []).map((x) => x[1]), ['Tất cả', 'Có số dư', 'Có hạng', 'Sinh nhật tháng này']));
+  // KHACH-TQ-1: lọc chuyển về máy chủ (server/khach/ — số trên ô và danh sách một điều kiện, tải từng trang); hàm lọc trên máy khách locKhach.js bỏ.
+  // Ca biên của từng nhóm chạy thật ở thu_KHACHTQ1 [O] [M]; ở đây chỉ canh màn không lọc lấy một mình nữa.
+  muc('D2 · lọc ở máy chủ, không tải hết danh sách về máy');
+  const dsKh = SX('pages', 'Khach', 'DanhSach.jsx'), chuKh = SX('pages', 'Khach', 'tinh.js');
+  k('D2a không còn QuanLy/locKhach.js, không màn nào tải cả danh sách (customersV2Api.list)', !CO('client', 'src', 'pages', 'QuanLy', 'locKhach.js') && !/customersV2Api\.(list|getAll)\(/.test(cu + dsKh));
+  k('D2b danh sách + sáu ô đọc /khach/ds và /khach/tong-quan, có "Xem thêm" theo trang', /\/khach\/ds\?/.test(dsKh) && /'\/khach\/tong-quan'/.test(dsKh) && /Xem thêm/.test(dsKh));
+  k('D2c bảy nhãn ô: Sinh nhật · Lâu chưa ghé · Thẻ sắp hết · Khách ruột · Khách mới · Có tiền ví · Tất cả', bang([...chuKh.matchAll(/\{ ten: '([^']+)'/g)].map((m) => m[1]), ['Sinh nhật', 'Lâu chưa ghé', 'Thẻ sắp hết', 'Khách ruột', 'Khách mới', 'Có tiền ví', 'Tất cả']));
   muc('D1 · D3 · bố cục');
-  k('D1a Customers.jsx dùng locKhach + ngayVN (hôm nay giờ VN) — không new Date() để lấy tháng', /locKhach/.test(cu) && /ngayVN\(\)/.test(cu) && !/new Date\(\)\.getMonth/.test(cu));
+  k('D1a "hôm nay" của tab Khách theo giờ VN (ngayVN) — không new Date() để lấy tháng', /ngayVN\(\)/.test(chuKh) && !/new Date\(\)/.test(cu + dsKh + chuKh));
   k('D1b hai cột từ 1024px (matchMedia), điện thoại: chi tiết toàn màn + "← Khách hàng" + Back qua ?khach=', /min-width: 1024px/.test(cu) && /← Khách hàng/.test(cu) && /get\('khach'\)/.test(cu));
   k('D1c /customers?phone=<SĐT> (GOI-1) vẫn mở đúng khách', /get\('phone'\)/.test(cu));
-  k('D3a 3 ô Số dư · Điểm · Hạng + "hết hạn"', /Số dư/.test(cu) && /Điểm/.test(cu) && /Hạng/.test(cu) && /hết hạn/.test(cu));
-  k('D3b nút Nạp tiền · Sửa thông tin · Thêm… và hai tab Đơn gần đây | Voucher', /Nạp tiền/.test(cu) && /Sửa thông tin/.test(cu) && /Thêm…/.test(cu) && /Đơn gần đây/.test(cu) && /Voucher/.test(cu));
+  k('D3a ba ô Ví · Điểm · Voucher; hạng cạnh tên + "hết hạn"', />Ví</.test(cu) && />Điểm</.test(cu) && />Voucher</.test(cu) && /kq-hang/.test(cu) && /\(hết hạn\)/.test(cu));
+  k('D3b bốn nút Bán hàng · Nạp tiền · Tặng · Đổi quà, Đơn gần đây, "Việc khác" gom phần còn lại', ['Bán hàng', 'Nạp tiền', 'Tặng', 'Đổi quà'].every((x) => new RegExp(`'${x}'`).test(cu)) && /Đơn gần đây/.test(cu) && /Việc khác/.test(cu) && ['Địa chỉ giao hàng', 'Thông tin khách', 'Lịch sử ví', 'Gift card', 'Đăng nhập App', 'Hạng thành viên', 'Khoá tài khoản'].every((x) => cu.includes(`'${x}'`)));
   k('D3c không khối nào biến mất: ViKhach · CapHang · MaDangNhapApp · ngày sinh CT-1a (luuNgaySinh) · đổi quà (<DoiQua — DOI-DIEM-1) · ghi chú + địa chỉ (handleSaveDetail) · người thân', /<ViKhach/.test(cu) && /<CapHang/.test(cu) && /<MaDangNhapApp/.test(cu) && /luuNgaySinh/.test(cu) && /<DoiQua\b/.test(cu) && /handleSaveDetail/.test(cu) && /parent_name/.test(cu));
   k('D3d tab Đơn gần đây đọc qua ordersApi.list({ customer_phone }) — đường có sẵn, không fetch trần mới', /ordersApi\.list\(\{[^}]*customer_phone/.test(cu) && (cu.match(/\bfetch\s*\(/g) || []).length <= 2, String((cu.match(/\bfetch\s*\(/g) || []).length));
   k('D4 không có nút "Bán cho khách này" (làm ở TOPPING-1)', !/Bán cho khách này/.test(cu));

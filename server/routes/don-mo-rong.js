@@ -13,6 +13,7 @@ const { query, queryOne, run } = require('../database');
 const { authenticate } = require('../middleware/auth');
 const { getToday } = require('../utils/helpers');
 const { ghiNhatKy, tenCach, tien } = require('../utils/nhatKyDon');
+const { docComboNhieu, gomDongCombo } = require('../utils/combo');   // COMBO-1c
 
 // Số bill in to = số ở cuối mã đơn: CK-NOIDUNG-1 ORD-20261105-HD0016 → "HD0016" (APP0016 cho đơn App); mã cũ ORD-20260922-014 → "014".
 // Mã dạng khác → null: thẻ hiện mã đầy đủ.
@@ -38,12 +39,17 @@ router.get('/cho-thu', authenticate, async (req, res) => {
     const theoDon = {};
     if (ds.length) {
       const mon = await query(
-        `SELECT order_id, product_code, product_name, quantity, unit, notes
+        `SELECT id, order_id, product_code, product_name, quantity, unit, notes, combo_so, dong_cha_id
            FROM pos_order_items WHERE order_id IN (${ds.map(() => '?').join(',')})
           ORDER BY id ASC`,
         ds.map((d) => d.id),
       );
       for (const m of mon) (theoDon[m.order_id] = theoDon[m.order_id] || []).push(m);
+      // COMBO-1c: mỗi combo một dòng (tên + món bên trong); ba khoá đọc thêm chỉ để gom, không trả ra — dòng món lẻ giữ đúng 6 khoá cũ
+      const combo = await docComboNhieu({ query }, ds.map((d) => d.id));
+      for (const [oid, dong] of Object.entries(theoDon)) {
+        theoDon[oid] = gomDongCombo(dong, combo.get(Number(oid))).map(({ id, combo_so, dong_cha_id, ...m }) => m);
+      }
     }
     const homNay = getToday();
     res.json({

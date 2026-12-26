@@ -67,9 +67,19 @@ router.delete('/nhap/:khoa', canQuyen('nd_sua'), lam(async (req, res) => {
 
 // ── phiên bản ──
 router.post('/cap-nhat', canQuyen('nd_cap_nhat'), thanThuong, lam(async (req, res) => {
-  const { ban_goc: banGoc, ghi_chu: ghiChu } = req.body || {};
+  const { ban_goc: banGoc, ghi_chu: ghiChu, luc } = req.body || {};
   if (!T.laSoKhongAm(banGoc) || !ghiChuHopLe(ghiChu)) return guiLoi(res, 'DU_LIEU_KHONG_HOP_LE', 'Cần ban_goc (số nguyên ≥ 0); ghi_chu tối đa 500 ký tự');
-  return tra(res, await D.capNhat(req.ndNguoi, banGoc, ghiChu));
+  // có trường `luc` = HẸN GIỜ (kể cả null / rỗng: sai thì 400, không lặng lẽ đăng ngay); không có = đăng ngay như trước
+  if (luc !== undefined && !T.gioHenDuoc(luc, getNow())) return guiLoi(res, 'GIO_HEN_SAI');
+  return tra(res, await D.capNhat(req.ndNguoi, banGoc, ghiChu, luc));
+}));
+
+// ── lịch hẹn giờ đăng (ND-HEN-1) ──
+router.get('/hen', canQuyen('nd_xem'), lam(async (req, res) => res.json({ success: true, data: await D.dsHen() })));
+
+router.delete('/hen/:id', canQuyen('nd_cap_nhat'), lam(async (req, res) => {
+  const id = soDuong(req.params.id);
+  return id >= 1 ? tra(res, await D.huyHen(req.ndNguoi, id)) : guiLoi(res, 'KHONG_TIM_THAY');
 }));
 
 router.get('/phien-ban', canQuyen('nd_xem'), lam(async (req, res) => res.json({ success: true, data: await D.dsBan() })));

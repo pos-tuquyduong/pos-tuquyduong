@@ -185,10 +185,11 @@ function tinh() {
   // W15 — khoá việc đổi một trường ĐANG SO sang bo(...) / cho(...) (cũng là "gỡ khỏi phần so", soát lần 1), và đổi "bắt buộc" sang "?" / "?x" (soát lần 2:
   //       bỏ bắt buộc cũng là gỡ). Mỗi nơi viết tay [số phép so, số bắt buộc (không "?"), số bắt buộc có điều kiện "?x"], so BẰNG.
   //       Đổi bảng có chủ ý thì sửa đúng số của nơi đó ở đây trong cùng commit — bài đỏ là để buộc việc đó có chủ ý.
-  const SO_PHEP = { 'giỏ quầy': [16, 12, 1], 'phiên thu': [5, 5, 0], 'trả lời chốt': [22, 16, 1], 'trả lời tạo đơn thẳng': [22, 16, 1],
-    'màn khách đang thu': [7, 6, 0], 'màn khách cảm ơn': [5, 1, 2], 'đơn đã ghi': [21, 19, 0], 'đơn sau đổi cách trả': [21, 19, 0], 'hoá đơn máy chủ': [29, 10, 5],
-    'cây tờ in': [5, 5, 0], 'tờ in quầy': [26, 3, 4], 'báo cáo ngày': [16, 14, 0], 'dòng đơn báo cáo': [18, 16, 0], 'sổ ví': [7, 5, 0], 'sổ điểm': [2, 1, 0],
-    'báo giá App': [14, 6, 0], 'đặt đơn App': [4, 2, 0], 'danh sách đơn App': [11, 5, 0], 'chi tiết đơn App': [12, 6, 0], 'món trong App': [2, 2, 0],
+  //       COMBO-1c: + khối combo[] (giá bán, giá lẻ, chênh) ở giỏ / đơn / hoá đơn, + chênh và topping trong combo ở App, + số ly combo ở báo cáo — đều "?" (chỉ đơn combo có).
+  const SO_PHEP = { 'giỏ quầy': [19, 12, 1], 'phiên thu': [5, 5, 0], 'trả lời chốt': [22, 16, 1], 'trả lời tạo đơn thẳng': [22, 16, 1],
+    'màn khách đang thu': [7, 6, 0], 'màn khách cảm ơn': [5, 1, 2], 'đơn đã ghi': [24, 19, 0], 'đơn sau đổi cách trả': [24, 19, 0], 'hoá đơn máy chủ': [32, 10, 5],
+    'cây tờ in': [5, 5, 0], 'tờ in quầy': [26, 3, 4], 'báo cáo ngày': [17, 14, 0], 'dòng đơn báo cáo': [18, 16, 0], 'sổ ví': [7, 5, 0], 'sổ điểm': [2, 1, 0],
+    'báo giá App': [16, 6, 0], 'đặt đơn App': [4, 2, 0], 'danh sách đơn App': [11, 5, 0], 'chi tiết đơn App': [12, 6, 0], 'món trong App': [4, 2, 0],
     'bill trong App': [27, 8, 1], 'trả lời huỷ': [3, 2, 0], 'trả lời hoàn': [1, 1, 0], 'trả lời đổi cách trả': [1, 1, 0], 'trả lời nhập mã bill': [5, 5, 0],
     'trả lời thu nợ': [2, 2, 0], 'trả lời bị từ chối': [0, 0, 0], 'trả lời chốt lặp lại': [0, 0, 0], 'đặt đơn App (gửi lại)': [4, 2, 0] };
   const dem15 = (t) => { const k = D.khai(t); return [k.length, k.filter((x) => !x.includes('?')).length, k.filter((x) => /\?./.test(x)).length]; };
@@ -240,22 +241,22 @@ function tinh() {
 function chayThat() {
   console.log('[W] chạy thật (một máy chủ tạm)');
   const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_khoptien2_'));
-  const r = spawnSync(process.execPath, [path.join(KHOP, 'chay.js'), '--chi', 'D02,D03,D05,D09,D10,D25,D34'   /* chuỗi con: D10 khớp cả D10b, D25 cả D25b */, '--tho', path.join(thuMuc, 'tho')],
+  const r = spawnSync(process.execPath, [path.join(KHOP, 'chay.js'), '--chi', 'D02,D03,D05,D09,D10,D25,D34,CB03'   /* chuỗi con: D10 khớp cả D10b, D25 cả D25b; CB03 (COMBO-1c): combo có chênh + topping — lá của khối combo */, '--tho', path.join(thuMuc, 'tho')],
     { cwd: GOC, encoding: 'utf8', timeout: 110000 });   // môi trường kế thừa (npm test chạy bài với MT_SACH)
   const ra = String(r.stdout || '');
   const tong = /Khớp tiền: (\d+) đơn · (\d+) phép · (\d+) chỗ hỏng/.exec(ra);
-  ca('W7 chạy D02, D03, D05, D09, D10, D10b, D25, D25b, D34 → có dòng tổng (9 đơn), thoát 0 hoặc 1 (lệch thật đã biết)', (r.status === 0 || r.status === 1) && !!tong && tong[1] === '9',
+  ca('W7 chạy D02, D03, D05, D09, D10, D10b, D25, D25b, D34, CB03 → có dòng tổng (10 đơn), thoát 0 hoặc 1 (lệch thật đã biết)', (r.status === 0 || r.status === 1) && !!tong && tong[1] === '10',
     `thoát ${r.status}: ${ra.slice(-400)}`);
   const xau = ra.split('\n').filter((l) => /Trường chưa xếp|Chưa khai báo|Thiếu số|Thiếu nơi|Trường chờ đợt sau|Một đường nhiều lá/.test(l));
   ca('W7 0 dòng "Trường chưa xếp / Chưa khai báo / Thiếu số / Thiếu nơi / chờ có số / nhiều lá"', xau.length === 0, xau.slice(0, 6).join(' | '));
   const tep = fs.existsSync(path.join(thuMuc, 'tho')) ? fs.readdirSync(path.join(thuMuc, 'tho')) : [];
-  ca('W7 câu trả lời thô ghi lại cho W10: 13 lần đặt (D05, D09, D10, D25 ×2; D02, D03, D10b quầy; D25b, D34 App)', tep.length === 4 * 2 + 3 + 2, `${tep.length} tệp`);
+  ca('W7 câu trả lời thô ghi lại cho W10: 15 lần đặt (D05, D09, D10, D25, CB03 ×2; D02, D03, D10b quầy; D25b, D34 App)', tep.length === 5 * 2 + 3 + 2, `${tep.length} tệp`);
   w10(path.join(thuMuc, 'tho'), tep);
   fs.rmSync(thuMuc, { recursive: true, force: true });
 }
 
 /** W10 — mỗi lá đang ĐỌC (đường xếp vào đại lượng, kể cả qua ham): cộng 1 (số), nhích mọi chữ số (chữ), null → 1 ⇒ số đọc ra ở nơi đó phải đổi.
- *  Một đường đạt khi ÍT NHẤT một lá của nó (trong 13 lần đặt) làm số đổi; đường đọc mà không lá nào làm đổi = hỏng (ham khai trường mà không dùng).
+ *  Một đường đạt khi ÍT NHẤT một lá của nó (trong 15 lần đặt) làm số đổi; đường đọc mà không lá nào làm đổi = hỏng (ham khai trường mà không dùng).
  *  GIỚI HẠN (soát lần 3): khoá theo (bảng, đường), KHÔNG theo từng ham — đường hai ham cùng đọc (cam_on.so_tien, mon[].tien, hoa_don.mon[].gia_goc,
  *  don.hoa_don[loai=mon].phai, dòng tong của luatTien) thì một ham thôi đọc vẫn đạt nhờ ham kia; ham chết kiểu đó chỉ tầng nhanh bắt (CHƯA KIỂM ở BAI2). */
 function w10(thuMuc, tep) {

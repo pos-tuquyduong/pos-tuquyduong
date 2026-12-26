@@ -5,14 +5,16 @@
  *  App:  POST /api/kh/gio/bao-gia → POST /api/kh/don (tong_da_xem, khoa_gui) → QR: tiền về giả · ví: chốt ngay.
  * Không tự tính tiền: số gửi lên (khách đưa, tổng đã xem) lấy từ chính câu trả lời trước của máy chủ, như màn hình làm.
  */
-const { PIN } = require('./dung.js');
+const { PIN, chonCombo } = require('./dung.js');
 
 const dongQuay = (K, g) => {
+  if (g.combo) return { combo_id: K.combo[g.combo].id, quantity: g.sl, chon: chonCombo(g).map((x) => { const { quantity, ...d } = dongQuay(K, { mon: x.mon, sl: 1, co: x.co, topping: x.topping }); return { o: x.o, ...d }; }) };   // COMBO-1c
   const p = K.mon[g.mon];
   return { product_id: p.id, sx_product_type: p.sx_product_type, sx_product_id: p.sx_product_id, quantity: g.sl,
     ...(g.co ? { co: g.co } : {}), ...(g.topping ? { topping: g.topping.map((t) => ({ product_id: K.mon[t.mon].id, so_phan: t.phan })) } : {}) };
 };
 const dongApp = (K, g) => {
+  if (g.combo) return { ma: K.combo[g.combo].ma, so_luong: g.sl, chon: chonCombo(g).map((x) => { const { so_luong, ...d } = dongApp(K, { mon: x.mon, sl: 1, co: x.co, topping: x.topping }); return { o: x.o, ...d }; }) };   // COMBO-1c
   const ma = (p) => `${p.sx_product_type}_${p.sx_product_id}`;
   return { ma: ma(K.mon[g.mon]), so_luong: g.sl, ...(g.co ? { co: g.co } : {}),
     ...(g.topping ? { topping: g.topping.map((t) => ({ ma: ma(K.mon[t.mon]), so_phan: t.phan })) } : {}) };

@@ -39,7 +39,7 @@ const muc = (t) => console.log('\n' + t);
 const doan = async (ten, fn) => { try { await fn(); } catch (e) { k(`${ten} — sập`, false, e.stack ? e.stack.split('\n').slice(0, 2).join(' ') : e); } };
 const doc = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; } };
 const moTa = (r) => `HTTP ${r?.status}${r?.j?.code ? ' · ' + r.j.code : ''}${r?.j?.error ? ' · ' + r.j.error : ''}`;
-const ND_BANG = ['nd_ban', 'nd_nhap', 'nd_anh', 'nd_nhat_ky', 'nd_khoa_sao_luu', 'nd_lan_sai'];
+const ND_BANG = ['nd_ban', 'nd_nhap', 'nd_anh', 'nd_nhat_ky', 'nd_khoa_sao_luu', 'nd_lan_sai', 'nd_hen', 'nd_nhat_ky_hen'];
 const QUYEN = ['nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap'];
 const MOI_LOI = [];   // mọi phản hồi lỗi /api/nd — C5
 
@@ -148,7 +148,7 @@ async function main() {
     const iNd = moi.findIndex((d) => /app\.use\('\/api\/nd'/.test(d));
     const iCors = moi.findIndex((d) => /^app\.use\(cors\(/.test(d));
     k('A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)',
-      cu.length > 100 && j === cu.length && iNd >= 0 && iCors > iNd && moi.length - cu.length === 44 /* DOC-BAO-CAO-1 (chat ghép 26.12): 44 = 4 dòng (chú thích + đo /api/chimai + gắn /api/chimai trước cors + gắn /api/pos/cai-dat-rieng) + 40; NHAT-KY-1 (chat ghép 26.12): 40 = 1 dòng gắn /api/pos/nhat-ky-hoat-dong + 39; FACEID-1: 39 = 1 dòng gắn passkey/duong + 38; KHOA-KH-1: 38 = 1 dòng gắn /api/pos/khoa-khach + 37; DONVI-1a: 37 = 1 dòng gắn /api/pos/ho + 36; HOAN-TIEN-2: 36 = 1 dòng gắn /api/pos/hoan + 35; KENH-1a: 35 = 1 dòng gắn /api/pos/kenh + 34; NHATKY-CAIDAT-1 (ghép nối đuôi 11.12): 34 = 1 dòng gắn /api/pos/nhat-ky-cai-dat + 33; THONG-BAO-KM-1 (ghép 11.12): 33 = 1 dòng gắn /api/pos/thong-bao + 1 dòng nhịp gửi sau initDatabase + 31; THONG-BAO-POS-1: 31 = 3 dòng (chú thích + móc quét /api + gắn /api/pos/thong-bao-nv) + 28 cũ; VIEC-DUYET-1: 28 = 1 dòng gắn /api/pos/viec + 27 cũ; QUA-TANG-1: 27 = 1 dòng gắn /api/pos/gift-card + 26 cũ; P17: 26 = 1 dòng gắn /api/pos/in + 25 cũ; AM-THANH-1: 25 = 1 dòng gắn /api/pos/am-thanh + 24 cũ; 24 = 4 dòng ND-API-1 + QC-APP-1 + 6 dòng middleware IP thật (DANG-NHAP-2 vòng 2) + 9 dòng KET-NOI-1 (nạp hàm đo, bọc fetch, đo /api/nd, gắn đo yêu cầu + móc lỗi kho, health ket_noi, bắt lỗi cuối) + 5 dòng KHO-3a (chú thích + hàm sxDaNgat + 3 đường SX trả 410) — so BẰNG: việc sau thêm dòng thì ghi vào đây */, `cũ ${cu.length} khớp ${j} · nd ${iNd} · cors ${iCors} · thêm ${moi.length - cu.length}`);
+      cu.length > 100 && j === cu.length && iNd >= 0 && iCors > iNd && moi.length - cu.length === 50 /* ND-HEN-1 (chat ghép 26.12): 50 = 1 dòng nhịp hẹn giờ sau initDatabase + 49; KHACH-TQ-1: 49 = 5 dòng (chú thích + nạp cổng tiền khách + hai cổng /refunds/pending, /wallets + gắn /api/pos/khach) + 44; DOC-BAO-CAO-1 (chat ghép 26.12): 44 = 4 dòng (chú thích + đo /api/chimai + gắn /api/chimai trước cors + gắn /api/pos/cai-dat-rieng) + 40; NHAT-KY-1 (chat ghép 26.12): 40 = 1 dòng gắn /api/pos/nhat-ky-hoat-dong + 39; FACEID-1: 39 = 1 dòng gắn passkey/duong + 38; KHOA-KH-1: 38 = 1 dòng gắn /api/pos/khoa-khach + 37; DONVI-1a: 37 = 1 dòng gắn /api/pos/ho + 36; HOAN-TIEN-2: 36 = 1 dòng gắn /api/pos/hoan + 35; KENH-1a: 35 = 1 dòng gắn /api/pos/kenh + 34; NHATKY-CAIDAT-1 (ghép nối đuôi 11.12): 34 = 1 dòng gắn /api/pos/nhat-ky-cai-dat + 33; THONG-BAO-KM-1 (ghép 11.12): 33 = 1 dòng gắn /api/pos/thong-bao + 1 dòng nhịp gửi sau initDatabase + 31; THONG-BAO-POS-1: 31 = 3 dòng (chú thích + móc quét /api + gắn /api/pos/thong-bao-nv) + 28 cũ; VIEC-DUYET-1: 28 = 1 dòng gắn /api/pos/viec + 27 cũ; QUA-TANG-1: 27 = 1 dòng gắn /api/pos/gift-card + 26 cũ; P17: 26 = 1 dòng gắn /api/pos/in + 25 cũ; AM-THANH-1: 25 = 1 dòng gắn /api/pos/am-thanh + 24 cũ; 24 = 4 dòng ND-API-1 + QC-APP-1 + 6 dòng middleware IP thật (DANG-NHAP-2 vòng 2) + 9 dòng KET-NOI-1 (nạp hàm đo, bọc fetch, đo /api/nd, gắn đo yêu cầu + móc lỗi kho, health ket_noi, bắt lỗi cuối) + 5 dòng KHO-3a (chú thích + hàm sxDaNgat + 3 đường SX trả 410) — so BẰNG: việc sau thêm dòng thì ghi vào đây */, `cũ ${cu.length} khớp ${j} · nd ${iNd} · cors ${iCors} · thêm ${moi.length - cu.length}`);
   }
 
   let A, B, C;
@@ -298,6 +298,7 @@ async function main() {
     const CUA = [['GET', '/nhap', 'nd_xem'], ['GET', '/phien-ban', 'nd_xem'], ['GET', '/phien-ban/1', 'nd_xem'],
       ['PUT', '/nhap', 'nd_sua', { khoa: 'sai khoa', gia_tri: 1, ban_goc: 0 }], ['DELETE', '/nhap/khong.co', 'nd_sua'], ['POST', '/anh', 'nd_sua', {}],
       ['POST', '/cap-nhat', 'nd_cap_nhat', { ban_goc: -1 }], ['POST', '/quay-lai', 'nd_cap_nhat', { so: -1, ban_goc: -1 }],
+      ['GET', '/hen', 'nd_xem'], ['DELETE', '/hen/1', 'nd_cap_nhat'],
       ['GET', '/xuat', 'nd_xuat_nhap'], ['POST', '/nhap-toan-bo', 'nd_xuat_nhap', { dinh_dang: 999 }]];
     const sai = [];
     for (const q of QUYEN) {
@@ -308,7 +309,7 @@ async function main() {
       }
     }
     await datQuyen('manager', Object.fromEntries(QUYEN.map((x) => [x, false])));
-    k('F5 mỗi cửa cần quyền: thiếu đúng quyền đó → 403, đủ → không 403 (10 cửa × 4 quyền)', sai.length === 0, sai.join(' · '));
+    k('F5 mỗi cửa cần quyền: thiếu đúng quyền đó → 403, đủ → không 403 (12 cửa × 4 quyền)', sai.length === 0, sai.join(' · '));
     await A.q("DELETE FROM pos_permissions WHERE role = 'owner' AND permission LIKE 'nd\\_%' ESCAPE '\\'");
     const f6 = await A.goi('GET', ND + '/nhap', { ve: veChu });
     k('K5b chủ quán (không còn dòng quyền nd nào) vẫn đủ quyền', f6.status === 200, moTa(f6));
@@ -566,7 +567,7 @@ async function main() {
     const nhanNd = [...doc(path.join(SV, 'routes', 'backup.js')).matchAll(/name: '(nd_\w+)', label: '([^']+)'/g)].map((m) => [m[1], m[2]]);
     k('K1 export-all có trang "Nội dung App (JSON)" = tệp Xuất (bản, ảnh, nháp giống hệt); ô dài nhất ≤ 32.767; không trang thô nào của bảng nd_*',
       ex.status === 200 && dong.length >= 2 && s(tepEx.ban) === s(xn.ban) && s(tepEx.anh) === s(xn.anh) && s(tepEx.nhap) === s(xn.nhap) && daiNhat <= 32767
-      && nhanNd.length === 6 && !nhanNd.some(([, l]) => wb.SheetNames.includes(l)), `${moTa(ex)} · ${dong.length} dòng · dài ${daiNhat} · nhãn ${nhanNd.length}`);
+      && nhanNd.length === 8 && !nhanNd.some(([, l]) => wb.SheetNames.includes(l)), `${moTa(ex)} · ${dong.length} dòng · dài ${daiNhat} · nhãn ${nhanNd.length}`);
     const nhanBan = (nhanNd.find(([t]) => t === 'nd_ban') || [])[1] || 'Nội dung App - Bản';
     const wbK = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wbK, trang || XLSX.utils.json_to_sheet([{ phan: 1, du_lieu: '{}' }]), 'Nội dung App (JSON)');
@@ -599,7 +600,7 @@ async function main() {
     k('K1b xuất một bảng nd_* bằng export/:table → 400 (nội dung App sao lưu trong bản toàn bộ)', mot.status === 400, moTa(mot));
     let dt = {};
     try { dt = require(path.join(SV, 'utils', 'donThu.js')); } catch (e) { dt = { loi: e.message }; }
-    k('K3 donThu.js: 6 bảng nd_* đăng ký "không bao giờ dọn" (BANG_KHONG_DON), không nằm trong danh sách xoá', ND_BANG.every((t) => (dt.BANG_KHONG_DON || []).includes(t))
+    k('K3 donThu.js: 8 bảng nd_* đăng ký "không bao giờ dọn" (BANG_KHONG_DON), không nằm trong danh sách xoá', ND_BANG.every((t) => (dt.BANG_KHONG_DON || []).includes(t))
       && !ND_BANG.some((t) => (dt.THU_TU_XOA || []).includes(t)), JSON.stringify(dt.BANG_KHONG_DON || dt.loi));
   });
 
@@ -654,7 +655,7 @@ async function main() {
     await A.goi('DELETE', ND + '/nhap/lon.b', { ve: veChu });
   });
 
-  muc('[L] Hợp đồng HOP_DONG_API_ND.md v1');
+  muc('[L] Hợp đồng HOP_DONG_API_ND.md v2');
   await doan('L', async () => {
     const hd = doc(path.join(GOC, 'HOP_DONG_API_ND.md'));
     const khoi = (hd.match(/```json HOP_DONG_ND_MAY_DOC\n([\s\S]*?)\n```/) || [])[1];
@@ -664,12 +665,12 @@ async function main() {
     const cuaCode = [...duong.matchAll(/router\.(get|post|put|delete)\('([^']+)'(?:, canQuyen\('(\w+)'(, true)?\))?/g)]
       .map((m) => `${m[1].toUpperCase()} ${m[2]} ${m[3] || '-'}${m[4] ? ' +khoa' : ''}`).sort();
     const cuaHd = (may.cua || []).map((c) => `${c.phuong_thuc} ${c.duong} ${c.quyen || '-'}${c.khoa_sao_luu ? ' +khoa' : ''}`).sort();
-    k('L1 PHIEN_BAN: 1; khối máy đọc liệt kê ĐÚNG tập cửa của router nd (so bằng, hai chiều; 13 cửa)', /^PHIEN_BAN: 1$/m.test(hd) && may.phien_ban === 1
-      && cuaCode.length === 13 && JSON.stringify(cuaCode) === JSON.stringify(cuaHd), `code ${cuaCode.join(',')} · hđ ${cuaHd.join(',')}`);
+    k('L1 PHIEN_BAN: 2; khối máy đọc liệt kê ĐÚNG tập cửa của router nd (so bằng, hai chiều; 15 cửa)', /^PHIEN_BAN: 2$/m.test(hd) && may.phien_ban === 2
+      && cuaCode.length === 15 && JSON.stringify(cuaCode) === JSON.stringify(cuaHd), `code ${cuaCode.join(',')} · hđ ${cuaHd.join(',')}`);
     let gh = {};
     try { gh = require(path.join(SV, 'nd', 'tinh.js')).GIOI_HAN || {}; } catch { /* chưa có */ }
     const TAY = { khoa_toi_da: 80, ban_toi_da_byte: 1048576, anh_toi_da_byte: 512000, nhap_toan_bo_toi_da_byte: 52428800, sai_toi_da: 5, khoa_phut: 15, ve_gio: 12,
-      ghi_chu_toi_da: 500 };
+      ghi_chu_toi_da: 500, hen_toi_da: 20, hen_ngay_toi_da: 366, hen_loi_ngay: 7 };
     k('L2 giới hạn trong hợp đồng = hằng của server/nd/tinh.js = số viết tay', JSON.stringify(may.gioi_han) === JSON.stringify(TAY) && JSON.stringify(gh) === JSON.stringify(TAY),
       `${JSON.stringify(may.gioi_han)} / ${JSON.stringify(gh)}`);
     const maCode = new Set([...Object.values(nguonNd).join('\n').matchAll(/\b([A-Z][A-Z_]{5,})\b/g)].map((m) => m[1]).filter((m) => (may.ma_loi || {})[m] !== undefined || /^(CHUA|KHONG|CO_|KHOA_|QUA_|ANH_|SAI_|GIA_|DU_|KHO_|LOI_)/.test(m)));
