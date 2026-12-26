@@ -98,11 +98,11 @@ def ban_sao(thay):
 
 
 def chay_bai(tmp, muc):
-  """→ (mã thoát, dòng đỏ [..], dòng tổng | None)."""
+  """→ (mã thoát, dòng đỏ [..], dòng tổng | None). Dòng đỏ = MỞ ĐẦU bằng ✗ (tên ca C2c có chữ ✗ ở giữa)."""
   r = subprocess.run(['node', os.path.join(tmp, 'cong_cu', 'thu_COMBO1c.js')] + (['--chi', muc] if muc else []), cwd=tmp, capture_output=True, text=True, timeout=300)
   ra = re.sub(r'\x1b\[\d+m', '', (r.stdout or '') + (r.stderr or ''))
   m = re.search(r'\d+ đạt · \d+ hỏng', ra)
-  return r.returncode, [l.strip() for l in ra.splitlines() if '✗' in l], m and m.group(0)
+  return r.returncode, [l.strip() for l in ra.splitlines() if l.strip().startswith('✗')], m and m.group(0)
 
 
 def chay(ten, thay, mau, muc):

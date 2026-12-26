@@ -592,6 +592,18 @@ async function main() {
     const bb = [];
     for (const ten of Object.keys(BAT_BIEN)) for (const l of await BAT_BIEN[ten](ctx.q, ctx)) bb.push(`${ten}: ${l}`);
     k(`C4d2 ${Object.keys(BAT_BIEN).length} bất biến của giả lập (ví, điểm, kho, đơn, mã) đều đúng trên kho này`, !bb.length, bb.slice(0, 4).join(' | '));
+    // Màn Đối soát (cửa thật): cộng combo từ DÒNG HÀNG (không đọc sổ pos_don_combo) theo từng chương trình rồi so với dòng combo của Đối soát
+    const r = await goi('GET', '/reports/doi-soat?kieu=ngay'), tuDong = new Map();
+    for (const c of await db.query(`SELECT c.chuong_trinh_id AS ct, i.order_id, i.combo_so, MIN(i.quantity) AS sl, SUM(i.total_price) AS tien FROM pos_order_items i JOIN pos_orders o ON o.id = i.order_id
+        JOIN pos_don_combo c ON c.order_id = i.order_id AND c.combo_so = i.combo_so WHERE o.status = 'completed' AND i.dong_cha_id IS NULL GROUP BY i.order_id, i.combo_so`)) {
+      const t = tuDong.get(Number(c.ct)) || { so_combo: 0, tien: 0 };
+      tuDong.set(Number(c.ct), { so_combo: t.so_combo + Number(c.sl), tien: t.tien + Number(c.tien) });
+    }
+    const dsDS = new Map();
+    for (const c of r.tong_hop?.combo || r.combo || []) { const t = dsDS.get(c.chuong_trinh_id) || { so_combo: 0, tien: 0 }; dsDS.set(c.chuong_trinh_id, { so_combo: t.so_combo + c.so_combo, tien: t.tien + c.tien }); }
+    const xep = (mp) => J([...mp].sort((x_, y) => x_[0] - y[0]));
+    k('C4e màn Đối soát hôm nay: không dòng ĐỎ nào; số combo + tiền combo từng chương trình = cộng lại từ dòng hàng (bán, huỷ, hoàn, làm lại đã chạy ở trên)', r.status === 200 && J(r.do) === '[]' && tuDong.size > 0
+      && xep(dsDS) === xep(tuDong), `${moTa(r)} · đỏ ${J((r.do || []).slice(0, 3))} · ${xep(dsDS)} ≠ ${xep(tuDong)} · khoá ${Object.keys(r)}`);
   });
 
   // ════════════════════════════════════════════════════════════════════════
