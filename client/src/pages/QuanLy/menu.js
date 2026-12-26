@@ -81,7 +81,7 @@ const NHOM_QUAN_LY = [
     { ten: 'In bill & tem', to: '/invoice-settings', quyen: 'manage_settings', tuKhoa: ['may in', 'hoa don', 'tem', 'bill'] },
     { ten: 'Màn khách', to: '/settings?the=manKhach', quyen: 'manage_settings', tuKhoa: ['man hinh khach', 'may tinh bang'] },
     { ten: 'Cỡ ly', to: '/settings?the=coLy', quyen: 'chi_chu_quan', tuKhoa: ['co ly', 'size', 'ly lon', 'he so'] },   // CO-LY-1
-    { ten: 'PIN chủ quán', to: '/settings?the=pin', quyen: 'chi_chu_quan', tuKhoa: ['ma pin', 'doi pin', 'mat khau'] },   // chỉ chủ quán: không vai trò nào có quyền này
+    { ten: 'PIN chủ quán', to: '/settings?the=pin', quyen: 'chi_chu_quan', tuKhoa: ['ma pin', 'doi pin', 'mat khau', 'cai dat rieng', 'doi ho', 'chuyen ho'] },   // chỉ chủ quán: không vai trò nào có quyền này
     { ten: 'Sao lưu', to: '/settings?the=backup', quyen: 'export_data', tuKhoa: ['backup', 'khoi phuc', 'google drive'] },
     { ten: 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', to: '/settings?the=nhanMon', quyen: ['chi_chu_quan', 'qt_hoa_don'], tuKhoa: ['nhan mon', 'moi', 'hot', 'ban chay', 'dac biet', 'anh nhom', 'nhieu uu dai', 'so ngay moi'] },   // ANH-O-2: chữ nút = TEN_THE.nhanMon
     { ten: 'Nhu cầu món', to: '/settings?the=nhuCau', quyen: 'chi_chu_quan', tuKhoa: ['nhu cau', 'gan nhu cau', 'bang tick'] },   // ANH-O-2

@@ -1664,7 +1664,9 @@ export default function Settings() {
               {!hasPermission('manage_settings') && <div style={{ fontSize: 13, color: 'var(--phu)', marginTop: '0.5rem' }}>Nút Lưu phần này cần thêm quyền "Cài đặt quán".</div>}
             </>
           ) : tab === 'gioHoatDong' ? (
-            <><ThongTinQuan /><GioHoatDong /><HoKinhDoanh /></>
+            <><ThongTinQuan /><GioHoatDong />
+              {/* chủ quán 26.12: chuyển hộ nằm trong PIN chủ quán › Cài đặt riêng; quản lý được trao quyền (không vào được màn đó) vẫn dùng ở đây */}
+              {toi?.role === 'owner' ? <Link to="/settings?the=pin" className="btn btn-outline" style={{ marginTop: '1rem' }}>Hộ kinh doanh, đổi hộ: ở PIN chủ quán › Cài đặt riêng ›</Link> : <HoKinhDoanh />}</>
           ) : tab === 'amThanh' ? (
             <AmThanh />   /* AM-THANH-1: chuông đơn App (KH-MUA-1) dời vào đây */
           ) : tab === 'manKhach' ? (
