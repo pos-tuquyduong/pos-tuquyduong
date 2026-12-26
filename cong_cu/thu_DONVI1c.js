@@ -362,7 +362,10 @@ async function main() {
     const [e2, u2] = await doc(2), [e1, u1] = await doc(1);
     k('C5 hoàn 9.000 đơn hộ 1 bằng đường thật lúc hộ 2 đang bán → báo cáo + Đối soát HỘ 1 trừ đúng 9.000, hộ 2 không đổi một đồng', la(r1, 200) && la(r2, 200) && e1.hoan_tra.tong - d1.hoan_tra.tong === 9000 && u1.tien_mat.tra_ra - s1.tien_mat.tra_ra === 9000
       && e2.hoan_tra.tong === d2.hoan_tra.tong && u2.tien_mat.tra_ra === s2.tien_mat.tra_ra && e2.thuc_thu === d2.thuc_thu, `${moTa(r1)} ${moTa(r2)} ${e1.hoan_tra.tong - d1.hoan_tra.tong} ${u1.tien_mat.tra_ra - s1.tien_mat.tra_ra}`);
-    k('C5b đền 3.000 vào tài khoản khách lúc hộ 2 đang bán → trừ ở ví của HỘ 1 (hộ của bill), hộ 2 không đổi', bang([e1.balance_stats.total_refund - d1.balance_stats.total_refund, e2.balance_stats.total_refund - d2.balance_stats.total_refund], [3000, 0]) && u1.vi.chi !== s1.vi.chi && u2.vi.chi === s2.vi.chi, J([d1.balance_stats, e1.balance_stats, s1.vi, u1.vi, d2.balance_stats, e2.balance_stats]));
+    // tiền đền vào tài khoản khách không trừ ở báo cáo nào (luật có sẵn) — dòng ví phải thuộc hộ của bill, và không số nào của hộ kia nhúc nhích
+    let kinh = null; try { kinh = require(path.join(MAY_CHU, 'ho', 'loc.js')).kinhHo; } catch { /* bản gốc chưa có */ }
+    const denCua = async (ho) => (kinh ? Number((await kinh(q, ho)("SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'compensation' AND order_id = ?", [c]))[0].n) : null);
+    k('C5b đền 3.000 đơn hộ 1 lúc hộ 2 đang bán → dòng ví thuộc HỘ 1; cả báo cáo ngày, Đối soát của hộ 2 không đổi số nào', bang([await denCua(1), await denCua(2)], [3000, 0]) && bang([...trai([e2, u2])], [...trai([d2, s2])]), J([await denCua(1), await denCua(2)]));
     const tongC = soTong(await motHo(() => lay(CUA.ngay26)), e1, e2);
     k('C6 thu / hoàn / đền xong, Σ hai hộ vẫn = cả quán ở ngày đó', tongC.lech.length === 0, tongC.lech.slice(0, 4).join(' ; '));
   });
