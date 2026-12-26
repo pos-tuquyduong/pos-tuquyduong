@@ -7,6 +7,7 @@
 // CHỈ ghi nhận (cách + ghi chú), không đụng tiền; dòng đã xử lý sang nhóm ĐÃ XỬ LÝ (xám). Danh sách cách do máy chủ trả (kq.cach_xu_ly).
 import { useState, useEffect } from 'react';
 import { ClipboardList, Gift } from 'lucide-react';
+import KetHo from './KetHo';   // DONVI-1b
 import { api, thanhToanApi, viecApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
@@ -225,7 +226,8 @@ export default function DoiSoat() {
             </div>
           )}
 
-          {kieu === 'ngay' && kq.ket && (
+          {kieu === 'ngay' && kq.ket_ho && <KetHo kq={kq} KET={KET} dong={dong} soNguyen={soNguyen} duocGhi={duocGhi} dangGhi={dangGhi} ghi={ghi} />}   {/* DONVI-1b: hai khay */}
+          {kieu === 'ngay' && kq.ket && !kq.ket_ho && (
             <div className="card mb-1">
               <b>Két ngày {kq.tu}: <span style={{ color: (KET[kq.ket.trang_thai] || [])[1] }}>{(KET[kq.ket.trang_thai] || [])[0]}</span></b>
               {theoSo(t?.tien_mat, 'Tiền mặt')}
