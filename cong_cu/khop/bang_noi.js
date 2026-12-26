@@ -99,6 +99,21 @@ function luatMon(p, coDong = true) {
   };
 }
 
+/** COMBO-1c — khối combo[] lúc bán (giỏ quầy, đơn đã ghi, hoá đơn): giá bán và giá lẻ cộng lại, chênh cộng từ TỪNG món bên trong. */
+function luatKhoiCombo(p) {
+  const k = (c) => `${p}[].${c}`, tp = `${p}[].thanh_phan[]`;
+  return {
+    [`#${p} gia`]: ham('combo_gia?', [k('gia'), k('chenh'), k('so_luong')], (g) => cong(phanTu(g, { g: k('gia'), c: k('chenh'), sl: k('so_luong') }).map((x) => (x.g + x.c) * x.sl))),
+    [`#${p} le`]: ham('combo_le?', [k('gia_le'), k('so_luong')], (g) => cong(phanTu(g, { g: k('gia_le'), sl: k('so_luong') }).map((x) => x.g * x.sl))),
+    [`#${p} chenh`]: chenhCombo(`${tp}.chenh`, k('so_luong')),
+    ...theo(`${p}[].`, [['id', MA], ['so', MA], ['ten', CHU], ['tich_diem', CO]]), [`${tp}.ten`]: CHU, [`${tp}.topping[].ten`]: CHU, [`${tp}.topping[].so_phan`]: DEM };
+}
+/** Σ chênh từng món bên trong × số suất của dòng combo chứa nó. */
+const chenhCombo = (pChenh, pSl) => ham('combo_chenh?', [pChenh, pSl], (g) => {
+  const sl = new Map(phanTu(g, { s: pSl }).map((x) => [x._i[0], x.s]));
+  return g.la(pChenh).reduce((s, l) => s + Number(l.v) * sl.get(l.chiSo[0]), 0);
+});
+
 /** Dòng tiền / thanh toán của tờ hoá đơn — CÙNG khoá ở cây quầy (client/src/utils/hoaDon.js) và bill App phẳng (server/utils/dongHoaDon.js); số đọc lại
  *  bằng tuTo (một chỗ cho cả hai cây). duong(khoa, cot) → đường. Dòng vắng (tờ bỏ dòng 0đ) → 0 nên đại lượng có "?" (bắt buộc khi trọng tài ≠ 0). */
 function luatTien(duong, tien, tenCot) {
@@ -126,6 +141,9 @@ function luatMonApp(p, dlTien, dlLy) {
       return cong(ly.map((x) => x.d * x.sl)) + cong(phanTu(g, { d: t('don_gia'), ph: t('so_phan') }).map((x) => x.d * x.ph * slLy.get(x._i[0])));
     }),
     [k('co')]: MA, [k('ma')]: MA, [k('ten')]: CHU, [k('ghi_chu')]: CHU, [k('loai')]: CHU, [t('ma')]: MA, [t('ten')]: CHU,
+    // COMBO-1c: dòng combo — tiền dòng ĐÃ gồm topping bên trong; chênh và topping so riêng
+    [`#${p} chenh`]: chenhCombo(k('thanh_phan[].chenh'), k('so_luong')), [`#${p} tp combo`]: tong('combo_topping?', k('thanh_phan[].topping[].thanh_tien')),
+    [k('tich_diem')]: CO, ...theo(k('thanh_phan[].'), [['ma', MA], ['ten', CHU], ['co', MA], ['co_ten', CHU], ['topping[].ma', MA], ['topping[].ten', CHU], ['topping[].so_phan', DEM], ['topping[].don_gia', SUY]]),
   };
 }
 
@@ -140,6 +158,7 @@ const GIO_QUAY = {
     '#vc': tong('giam_voucher_dong?', 'vouchers[ship=false].so_tien'), '#vc ship': tong('giam_ship_dong?', 'vouchers[ship=true].so_tien'), 'vouchers[*].ma': MA,
     ...luatMon('items', false),   // tính thử không có thành tiền dòng
     ...theo('chuong_trinh.', [['id', MA], ['ten', CHU], ['ten_nguoi', CHU], ['giay_to', CHU], ['giam_ct', CT_TIEN], ['tien_mien', CT_TIEN], ['tien_giam', CT_TIEN]]),   // CT-1b
+    ...luatKhoiCombo('combo'),
     cach: CHU, cau_ghi: CHU, che_do_aha: CHU, customer_tier: CHU, discount_code: MA, ma_aha_id: MA, ma_loi: CHU, ma_loi_code: MA,
     ...theo('voucher_loi[].', [['code', MA], ['error', CHU], ['ly_do', CHU], ['ma', MA]]),
     ...theo('vouchers_xet[].', [['code', MA], ['dung_duoc', CO], ['ly_do', CHU], ['ma', MA]]) },
@@ -181,7 +200,7 @@ const COT_DON = {
   created_at: GIO, due_date: GIO, cancelled_at: GIO, luc_lam: GIO, luc_xong: GIO, refund_approved_at: GIO, refund_rejected_at: GIO, refund_requested_at: GIO,
 };
 const DON_GHI = { truong: { ...COT_DON, status: VAO,   // gia_lap ctx.goi ghi status HTTP ĐÈ lên cột status của đơn (cột thật đọc ở dòng đơn báo cáo)
-  ...luatMon('items'),
+  ...luatMon('items'), ...luatKhoiCombo('combo'),
   ...theo('giao.', [['buoc', CHU], ['cach_huy.cach', CHU], ['cach_huy.chon_do', CO], ['cach_huy.duoc', CO], ['dia_chi', CHU], ['dong', CO], ['giao_ve', CHU], ['loi', CHU],
     ['moc.co_xe_luc', GIO], ['moc.goi_luc', GIO], ['moc.huy_luc', GIO], ['moc.lay_hang_luc', GIO], ['moc.nhan_luc', GIO], ['moc.xong_luc', GIO], ['sdt_nhan', MA],
     ['tai_xe', CHU], ['ten_nhan', CHU]]) } };
@@ -210,23 +229,30 @@ const HOA_DON = {
     '#mon hang': ham('tien_mon_ly', [HM('gia_hang'), HM('gia_goc'), HM('so_luong')],
       (g) => cong(phanTu(g, { gh: HM('gia_hang'), gg: HM('gia_goc'), sl: HM('so_luong') }).map((x) => (x.gh ?? x.gg) * x.sl))),
     ...theo('hoa_don.mon[].', [['ghi_chu', CHU], ['he_so_diem', SUY], ['so_phan', DEM], ['ten', CHU], ['topping_cua', MA]]),
+    [HM('combo_so')]: MA, ...luatKhoiCombo('hoa_don.combo'),   // COMBO-1c
     ...theo('hoa_don.don.', [['code', MA], ['id', MA], ['so_bill', MA], ['ma_gd', MA], ['gio', GIO], ['nhan_vien', CHU], ['thanh_toan_trang_thai', CHU], ['trang_thai', CHU]]),
     ...theo('hoa_don.khach.', [['hang', CHU], ['la_khach_le', CO], ['phan_tram', SUY], ['sdt_che', MA], ['ten', CHU]]),
     ...theo('hoa_don.quan.', [['dia_chi', CHU], ['sdt', MA], ['ten', CHU]]), 'hoa_don.so_lan_in': cho('2b', 'in lại'), 'hoa_don.kenh': CHU },
 };
 
-/** Cây món của tờ in (dungHoaDon client): tien = tiền dòng sau giảm, tien_goc = giá gạch (rỗng khi không giảm), chu_giam "Giá gốc A → B". */
+/** Cây món của tờ in (dungHoaDon client): tien = tiền dòng sau giảm, tien_goc = giá gạch (rỗng khi không giảm), chu_giam "Giá gốc A → B".
+ *  COMBO-1c (tờ gom): dòng tên combo mang tiền CẢ dòng (gia_goc / gia_hang cũng là cả dòng — không nhân số lượng); món bên trong (`con`, không phải topping) KHÔNG
+ *  được có chữ tiền — có là đếm hai lần → NaN = HỎNG. */
 const M = (k) => `mon[].${k}`;
+const COT_CAY = { con: M('con'), tp: M('topping'), cb: M('combo') };
+const dongCay = (g, cot) => phanTu(g, { ...cot, ...COT_CAY }).map((x) => (x.con && !x.tp ? { trong: [x.t, x.tg, x.c].every((v) => !v) } : { ...x, sl: x.cb ? 1 : x.sl }));
+const congCay = (g, cot, tien) => { const ds = dongCay(g, cot); return ds.some((x) => x.trong === false) ? NaN : cong(ds.filter((x) => x.trong === undefined).map(tien)); };
+const cotCay = (...ks) => [...ks.map(M), ...Object.values(COT_CAY)];
 const CAY_TO = {
   goc: 'mon',
   truong: {
-    '#tien': ham('tien_mon', [M('tien')], (g) => cong(g(M('tien')).map(soTien))),
-    '#goc': ham('tam_tinh_dong', [M('tien_goc'), M('tien')], (g) => cong(phanTu(g, { tg: M('tien_goc'), t: M('tien') }).map((x) => soTien(x.tg || x.t)))),
-    '#ly': ham('tam_tinh_ly', [M('gia_goc'), M('sl')], (g) => cong(phanTu(g, { gg: M('gia_goc'), sl: M('sl') }).map((x) => x.gg * x.sl))),
-    '#hang': ham('tien_mon_ly', [M('gia_hang'), M('gia_goc'), M('sl')], (g) => cong(phanTu(g, { gh: M('gia_hang'), gg: M('gia_goc'), sl: M('sl') }).map((x) => (x.gh ?? x.gg) * x.sl))),
-    '#chu': ham('tien_mon_chu', [M('chu_giam'), M('tien')],
-      (g) => cong(phanTu(g, { c: M('chu_giam'), t: M('tien') }).map((x) => { const m = /→\s*([\d.]+)/.exec(x.c || ''); return m ? soTien(m[1]) : soTien(x.t); }))),
-    [M('ghi_chu')]: CHU, [M('nhan_he_so')]: CHU, [M('ten')]: CHU, [M('topping')]: CO },
+    '#tien': ham('tien_mon', cotCay('tien'), (g) => congCay(g, { t: M('tien') }, (x) => soTien(x.t))),
+    '#goc': ham('tam_tinh_dong', cotCay('tien_goc', 'tien'), (g) => congCay(g, { tg: M('tien_goc'), t: M('tien') }, (x) => soTien(x.tg || x.t))),
+    '#ly': ham('tam_tinh_ly', cotCay('gia_goc', 'sl'), (g) => congCay(g, { gg: M('gia_goc'), sl: M('sl') }, (x) => x.gg * x.sl)),
+    '#hang': ham('tien_mon_ly', cotCay('gia_hang', 'gia_goc', 'sl'), (g) => congCay(g, { gh: M('gia_hang'), gg: M('gia_goc'), sl: M('sl') }, (x) => (x.gh ?? x.gg) * x.sl)),
+    '#chu': ham('tien_mon_chu', cotCay('chu_giam', 'tien'),
+      (g) => congCay(g, { c: M('chu_giam'), t: M('tien') }, (x) => { const m = /→\s*([\d.]+)/.exec(x.c || ''); return m ? soTien(m[1]) : soTien(x.t); })),
+    [M('ghi_chu')]: CHU, [M('nhan_he_so')]: CHU, [M('ten')]: CHU, [M('khong_diem')]: CO },
 };
 
 const TT_TO = ['tm', 'ck', 'tu_tk', 'tu_tk_me', 'tien_le_vi', 'dua_tra', 'tien_thua'];
@@ -249,7 +275,7 @@ const TO = {
 const MAN = { che_do: CHU, gio_vn: GIO, success: CO };
 /** Màn khách (server/utils/manKhach.js): dòng giảm = đợt + Giờ vàng + hạng + mã + MỌI voucher (cả voucher phí giao), không có mã Ahamove; món = giá gốc. */
 const MAN_THU = { truong: { ...MAN, ...theo('thu.', [['tong', 'tong'], ['con_lai', 'con_lai'], ['tru_tai_khoan', 'tru_vi'], ['tam_tinh', 'tam_tinh'], ['phi_giao', 'phi_goc'],
-  ['giam[].ten', CHU], ['mon[].so_luong', DEM], ['mon[].ten', CHU], ['con_giay', GIO], ['noi_dung', MA], ['phien_id', MA], ['qr', MA], ['ten_khach', CHU]]),
+  ['giam[].ten', CHU], ['mon[].so_luong', DEM], ['mon[].ten', CHU], ['mon[].con', CO], ['con_giay', GIO], ['noi_dung', MA], ['phien_id', MA], ['qr', MA], ['ten_khach', CHU]]),
   '#giam': tong('giam_man?', 'thu.giam[].tien'), '#mon': tong('tam_tinh_dong', 'thu.mon[].thanh_tien') } };
 const C = (k) => `cam_on.${k}`, laTm = (n) => laTraTm(n.cach_man);
 const MAN_CAM_ON = { truong: { ...MAN, [C('tru_tai_khoan')]: 'tru_vi', [C('tien_thua')]: 'tien_thua?', [C('het_han_chu')]: GIO,
@@ -270,7 +296,8 @@ const BC = {
     thuc_thu: 'thuc_thu', doanh_thu_thuan: 'doanh_thu_thuan', 'hoan_tra.tong': 'hoan_tra',
     ...theo('hoan_tra.dong[].', [['so_tien', cho('2c', 'hoàn tiền')], ['cach', CHU], ['luc', GIO], ['ma_don', MA], ['ngay_ban', GIO], ['nguoi', CHU], ['nguoi_ban', CHU]]),
     '#sp': tong('tam_tinh_bc?', 'top_products[].total_revenue'),   // hiệu theo món: Σ thành tiền dòng (giá gốc) của đơn
-    ...theo('top_products[].', [['total_quantity', DEM], ['product_code', MA], ['product_name', CHU], ['co_ma', MA], ['unit', CHU]]),
+    ...theo('top_products[].', [['total_quantity', DEM], ['product_code', MA], ['product_name', CHU], ['co_ma', MA], ['unit', CHU],
+    ]), '#combo': tong('combo_mon?', 'top_products[].so_ly_combo'),   // COMBO-1b: số ly bán trong combo (COMBO-1c: so với trọng tài)
     'package_stats.pkg_deliveries': cho('2c', 'gói'), 'package_stats.pkg_sold': cho('2c', 'gói'),
     ...theo('balance_stats.', [['topup_count', cho('2c', 'nạp ví')], ['total_refund', cho('2c', 'nạp ví')], ['total_topup', cho('2c', 'nạp ví')]]),
     date: GIO, orders: sang('dòng đơn báo cáo') },
@@ -312,11 +339,13 @@ const CT_APP = { phan_biet: { 'don.tra': 'cach' }, truong: { ...TRA_LOI, ...luat
 const MON_APP = { goc: 'don.mon', truong: luatMonApp('don.mon', 'tien_mon', 'tien_mon_ly') };
 
 const B = (k, cot = 'phai') => `don.hoa_don[loai=${k}].${cot}`;
+const congBill = (ds, n) => (ds.filter((x) => x.t === '').length !== (n.dong_con || 0) ? NaN : cong(ds.filter((x) => x.t !== '').map((x) => soTien(x.gach || x.t))));
 const BILL_APP = {
   goc: 'don.hoa_don', phan_biet: { 'don.hoa_don': 'loai' },
   truong: { ...luatTien(B, 'phai', 'trai'),
-    '#mon': ham('tien_mon', [B('mon')], (g) => cong(g(B('mon')).map(soTien))),
-    '#mon gach': ham('tam_tinh_dong', [B('mon', 'gach'), B('mon')], (g) => cong(phanTu(g, { gach: B('mon', 'gach'), t: B('mon') }).map((x) => soTien(x.gach || x.t)))),
+    // COMBO-1c: món bên trong combo (và dòng "không tích điểm") là dòng không ghi tiền — ĐÚNG bằng số dòng trọng tài đếm (ngu.dong_con), thừa / thiếu → NaN = HỎNG
+    '#mon': ham('tien_mon', [B('mon')], (g, n) => congBill(g(B('mon')).map((t) => ({ t })), n)),
+    '#mon gach': ham('tam_tinh_dong', [B('mon', 'gach'), B('mon')], (g, n) => congBill(phanTu(g, { gach: B('mon', 'gach'), t: B('mon') }), n)),
     [B('so_du_vi')]: 'vi_sau_le?tien_le_vi', [B('ghi_no')]: 'no?', [B('san')]: cho('2c', 'đơn sàn'), [B('giam_quan')]: cho('2c', 'giảm quán kênh sàn'), [B('ma_gd')]: MA,
     // mục điểm (đường dẹt bỏ tiêu đề): có dòng điểm trước / hiện có / cộng → điểm cộng (vắng dòng cộng = 0)
     '#diem': ham('diem', [B('diem_cong')], (g) => (g.co('don.hoa_don[loai=diem_') ? soTien(mot(g(B('diem_cong'))) ?? '0') : undefined), true),

@@ -346,7 +346,7 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
             // (giảm mọi đơn vị trong dòng) — không được dùng chung công thức realPrice*qty,
             // nếu không sẽ hiện giảm nhầm cho TOÀN BỘ số lượng.
             const hasSignup = !hasFlash && !hasTier && item.signup_price != null && item.signup_price !== item.price;
-            const hasDiscount = hasFlash || hasTier || hasSignup;
+            const hasDiscount = !item.con && (hasFlash || hasTier || hasSignup);   // COMBO-1b: món trong combo không ghi giá riêng
             const realPrice = hasFlash ? item.flash_price : hasTier ? item.tier_price : hasSignup ? item.signup_price : item.price;
             // Công thức đúng cho cả 2 trường hợp: flash/tier (giảm mọi đơn vị) dùng realPrice*qty
             // như cũ; signup (giảm đúng 1 đơn vị) = (qty-1) đơn vị giá gốc + 1 đơn vị đã giảm.
@@ -358,7 +358,7 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
                 {config.show?.col_stt && <td style={{ padding: '1mm', textAlign: 'center', verticalAlign: 'top' }}>{idx + 1}</td>}
                 {config.show?.col_product_code && <td style={{ padding: '1mm', verticalAlign: 'top' }}>{item.code}</td>}
                 <td style={{ padding: '1mm' }}>
-                  <div style={{ fontSize: '1.5em', fontWeight: 'bold' }}>{item.name}</div>
+                  <div style={item.con ? { paddingLeft: '2mm' } : { fontSize: '1.5em', fontWeight: 'bold' }}>{item.name}</div>
                   {item.note && (
                     <div style={{
                       display: 'inline-block',
@@ -371,10 +371,10 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
                       marginTop: '0.5mm'
                     }}>{item.note}</div>
                   )}
-                  {hasFlash && (
+                  {!item.con && hasFlash && (
                     <div style={{ fontSize: '0.75em', color: '#a32d2d', fontWeight: 'bold', marginTop: '0.5mm' }}>⚡ Giờ vàng</div>
                   )}
-                  {hasTier && (
+                  {!item.con && hasTier && (
                     <div style={{ fontSize: '0.75em', color: '#5b3ea3', fontWeight: 'bold', marginTop: '0.5mm' }}>
                       🎖️ Khách hàng {data.customer?.tier || 'hội viên'}
                     </div>
@@ -387,10 +387,10 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
                     {hasDiscount && (
                       <div style={{ fontSize: '0.75em', color: '#999', textDecoration: 'line-through' }}>{formatCurrency(item.price)}</div>
                     )}
-                    {formatCurrency(realPrice)}
+                    {!item.con && formatCurrency(realPrice)}
                   </td>
                 )}
-                <td style={{ padding: '1mm', textAlign: 'right', verticalAlign: 'top' }}>{formatCurrency(realTotal)}</td>
+                <td style={{ padding: '1mm', textAlign: 'right', verticalAlign: 'top' }}>{!item.con && formatCurrency(realTotal)}</td>
               </tr>
             );
           })}
@@ -716,7 +716,7 @@ export function HoaDonTo({ to, size = '80mm', logo = '' }) {
       {to.mon.map((m, i) => (
         <div key={i} style={{ marginBottom: 3 }}>
           <div style={hang}>
-            <span style={m.topping ? { paddingLeft: 12 } : undefined}>{m.topping ? m.ten : `${m.sl} x ${m.ten}`}</span>{/* TOPPING-1 */}
+            <span style={m.con ? { paddingLeft: m.topping ? 20 : 12, fontWeight: m.khong_diem ? 700 : undefined } : m.topping ? { paddingLeft: 12 } : undefined}>{m.topping || m.khong_diem ? m.ten : m.con ? `· ${m.ten}` : `${m.sl} x ${m.ten}`}</span>{/* TOPPING-1 · COMBO-1b: con = món trong combo, không ghi tiền */}
             <span style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
               {m.tien_goc && <s style={{ color: '#666', marginRight: 4 }}>{m.tien_goc}</s>}
               <b>{m.tien}</b>

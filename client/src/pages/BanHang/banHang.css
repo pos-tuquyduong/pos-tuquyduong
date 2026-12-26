@@ -173,3 +173,10 @@
 .bh-dong-gift { cursor: default; }
 .bh-so-gift { display: flex; align-items: center; gap: 0.5rem; }
 .bh-so-gift .bh-nut-nho { min-width: 40px; font-size: 1.1rem; padding: 0.2rem 0.5rem; }
+/* COMBO-1b: ô nhóm Combo, khung chọn combo (mỗi ô một khối), dòng combo trong giỏ */
+.bh-o-combo { border: 1px solid var(--bh-vien); border-radius: 12px; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.bh-chip-combo { border-radius: 12px; text-align: left; line-height: 1.25; }
+.bh-chip-combo small { display: block; font-weight: 400; font-size: 0.75rem; color: var(--bh-xam); }
+.bh-chip-combo:disabled { opacity: 0.45; cursor: not-allowed; }
+.bh-kq-combo { background: #f0fdf4; color: #166534; border-radius: 10px; padding: 0.6rem 0.75rem; font-weight: 600; }
+.bh-combo-mon { font-size: 0.8rem; color: var(--bh-xam); padding-left: 0.6rem; }

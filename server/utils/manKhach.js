@@ -192,10 +192,17 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc, ctChup, comboC
     const sp = new Map((await query('SELECT id, name, sx_product_type, sx_product_id FROM pos_products')).map((p) => [p.id, p]));
     const menu = new Map((await layMenu()).map((m) => [m.key, m.ten]));
     hien.mon = [];
+    // COMBO-1b: combo là MỘT dòng (tên, số lượng, tiền cả combo gồm topping); món + topping bên trong đứng ngay dưới, `con: true`, không có thanh_tien
+    const combo = new Map((ct.combo || []).map((c) => [c.so, c]));
+    let soDang = null;
     for (const it of ct.items) {
+      const c = it.combo_so != null ? combo.get(it.combo_so) : null;
+      if (c && soDang !== c.so) hien.mon.push({ ten: c.ten, so_luong: c.so_luong,
+        thanh_tien: Math.round(ct.items.filter((x) => x.combo_so === c.so).reduce((t, x) => t + x.unit_price * x.quantity, 0)) });
+      soDang = c ? c.so : null;
       const p = sp.get(it.product_id);
       const ten = tenCo(menu.get(`${p?.sx_product_type}_${p?.sx_product_id}`) || p?.name || await tenDongRieng(it.product_id, than) || 'Món', it.co_ten_ngan);   // CO-LY-1: "Trà (L)" như bill
-      hien.mon.push({ ten: it.cha != null ? `+ ${ten}` : ten, so_luong: it.quantity, thanh_tien: Math.round(it.unit_price * it.quantity) });   // TOPPING-1: dòng topping ngay dưới ly
+      hien.mon.push({ ten: it.cha != null ? `+ ${ten}` : ten, so_luong: it.quantity, ...(c ? { con: true } : { thanh_tien: Math.round(it.unit_price * it.quantity) }) });   // TOPPING-1: dòng topping ngay dưới ly
     }
     hien.tam_tinh = Math.round(ct.subtotal);
     hien.tong = Math.round(tinh.total);   // QUET-2: "tạm tính sau giảm" — số máy chủ, màn khách không tự trừ
@@ -370,6 +377,7 @@ const laySong = (quayId) => { const S = boNhoChonVc.get(quayId); return S && bay
 const choKhachCham = async () => (await caiDat('man_khach_chon_voucher')) !== '0';   // thiếu dòng = BẬT
 // VOUCHER-3: ly_do gồm lý do voucher MỜ (S.mo — không dùng được cho giỏ này, chưa chọn) + lý do voucher vừa bị bỏ ra (S.loi).
 const trangThaiChon = (S) => ({ chon: S ? [...S.chon] : [], ly_do: S ? { ...Object.fromEntries(Object.entries(S.mo || {}).map(([c, m]) => [c, m.ly_do])), ...S.loi } : {},
+  ...(S?.viCombo?.length ? { vi_combo: [...S.viCombo] } : {}),   // COMBO-1b: mã bị bỏ VÌ giỏ có combo — quầy báo "đã gỡ"
   lan: S ? S.lan : 0 });   // không đặt tên `loi` — bao() coi là lỗi
 const maIn = (c) => String(c ?? '').trim().toUpperCase();
 
@@ -384,6 +392,7 @@ async function dungLai(quayId, S) {
   const hong = voucherLoi.filter((l) => S.chon.includes(maIn(l.ma)));
   if (!hong.length) return;
   for (const l of hong) S.loi[maIn(l.ma)] = String(l.error).replace(new RegExp(`Voucher\\s*${maIn(l.ma)}\\s*:?\\s*|${maIn(l.ma)}`, 'gi'), '').trim();   // lời ra màn khách: bỏ mã
+  S.viCombo = hong.filter((l) => l.code === 'COMBO_CHI_VOUCHER_TIEN').map((l) => maIn(l.ma));
   S.chon = S.chon.filter((c) => !hong.some((l) => maIn(l.ma) === c));
   S.lan = ++lanChung;
 }

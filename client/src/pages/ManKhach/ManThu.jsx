@@ -22,7 +22,7 @@ function HoaDon({ thu, children }) {
     <div className="mk-ds">
       {thu.ten_khach && <div className="mk-vua mk-mo">Khách: {thu.ten_khach}</div>}
       {(thu.mon || []).map((m, i) => (
-        <div key={i} className="mk-dong"><span>{m.so_luong} × {m.ten}</span><span>{vnd(m.thanh_tien)}</span></div>
+        <div key={i} className={`mk-dong${m.con ? ' mk-mo' : ''}`}><span style={m.con ? { paddingLeft: '1rem' } : undefined}>{m.so_luong} × {m.ten}</span>{!m.con && <span>{vnd(m.thanh_tien)}</span>}</div>
       ))}
       {thu.mon && <div className="mk-dong mk-mo"><span>Tạm tính</span><span>{vnd(thu.tam_tinh)}</span></div>}
       {thu.phi_giao > 0 && <div className="mk-dong"><span>Phí giao</span><span>{vnd(thu.phi_giao)}</span></div>}

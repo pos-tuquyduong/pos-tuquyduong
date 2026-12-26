@@ -17,7 +17,7 @@ const { giaoTrenHoaDon } = require('../utils/giaoHang');   // GIAO-1
 const { demLanIn } = require('../utils/soHoaDonIn');        // P17: một chỗ đếm số lần in (trạm chốt số này vào lệnh in lại)
 const { tongTheoDot } = require('../utils/dotGiam');         // GIAM-DOT-1: dòng "Ưu đãi <tên đợt>"
 const { laDonKenh } = require('../kenh/duLieu');            // KENH-1a: đơn sàn — một vị từ (dòng pos_don_kenh, không đọc payment_method)
-const { docJson } = require('../utils/chuongTrinh');        // COMBO-1a: đọc thành phần combo (JSON) — một hàm đọc chung
+const { docComboDon } = require('../utils/combo');   // COMBO-1a / 1b: combo của đơn — MỘT hàm đọc cho bill, tem, chi tiết đơn
 
 const router = express.Router();
 
@@ -153,9 +153,7 @@ async function dungHoaDon(o) {
   // CT-1b: đơn chương trình — chữ LÚC BÁN đọc từ sổ pos_don_ct (đổi tên / xoá chương trình sau không đổi bill in lại). Đơn thường: không có khối này.
   const dct = await queryOne('SELECT ten_ct, ten_nguoi, giay_to, mien_so_mon, giam_pt, nv, tien_mien, tien_giam, tich_diem FROM pos_don_ct WHERE order_id = ?', [o.id]);
   // COMBO-1a: mỗi combo một mục — chữ + giá LÚC BÁN từ sổ pos_don_combo (đổi tên / giá combo sau không đổi bill in lại). Đơn không combo: không có khối này.
-  const combo = (await query('SELECT combo_so, ten, so_luong, gia, chenh, gia_le, tich_diem, thanh_phan FROM pos_don_combo WHERE order_id = ? ORDER BY combo_so', [o.id]))
-    .map((c) => ({ so: so(c.combo_so), ten: c.ten, so_luong: so(c.so_luong), gia: so(c.gia), chenh: so(c.chenh), gia_le: so(c.gia_le), tich_diem: !!so(c.tich_diem),
-      thanh_phan: docJson(c.thanh_phan, []) }));
+  const combo = await docComboDon({ query }, o.id);
   // VOUCHER-2: từng voucher món của đơn (grant đã tiêu) + giảm phí giao (giam_ship; cột shipping_fee là phần khách trả) — CHỈ THÊM để xem.
   // giam_ma / phi_giao GIỮ nghĩa cũ (giam_ma gồm voucher, phi_giao = phần khách trả); tờ (client/src/utils/hoaDon.js) tách dòng voucher + phí giao gốc (Q14).
   // Voucher ở ô mã (discount_code — đơn kiểu cũ) giữ nguyên trong giảm mã như trước, không tách dòng.

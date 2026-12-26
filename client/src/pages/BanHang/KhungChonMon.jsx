@@ -10,7 +10,39 @@ import { NutCachPha } from '../../components/CachPha';   // HUONG-DAN-PHA-1
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const NGUONG_CON = 5;
-const TOPPING_PHAN_MAC_DINH = 10;   // TOPPING-2: máy chủ cũ chưa trả `topping_toi_da_phan` — khớp server/utils/topping.js
+export const TOPPING_PHAN_MAC_DINH = 10;   // TOPPING-2: máy chủ cũ chưa trả `topping_toi_da_phan` — khớp server/utils/topping.js
+
+/** Lưới ô topping của một món — dùng chung cho khung món và từng ô của khung combo (COMBO-1b). `con(t)` = tồn trừ phần ở các dòng KHÁC trong giỏ,
+ *  `dangDung(t)` = phần khung đang mở đã lấy. Không topping nào → không vẽ. */
+export function LuoiTopping({ tps, toiDa, phanCua, con, dangDung, giaHang, onThem, onBot, cua = '' }) {
+  if (!tps.length) return null;
+  return (
+    <>
+      <div className="bh-muc-nho">Topping{cua && ` · ${cua}`} · chạm thêm để tăng phần (tối đa {toiDa})</div>
+      <div className="bh-tp-luoi">
+        {tps.map((t) => {
+          const n = phanCua(t), conLai = con(t) - dangDung(t), het = con(t) <= 0 && !n;
+          return (
+            <div key={t.id} className="bh-tp-bao">
+              <button className={`bh-tp${n ? ' bh-chon' : ''}`} disabled={het} onClick={() => onThem(t)} aria-label={t.name}>
+                {n > 0 && <b className="bh-tp-so">{n}</b>}
+                <AnhMon anh={t.anh} nhom={t.category} kich={40} />
+                <span className="bh-tp-ten">{t.name}</span>
+                <span className="bh-mon-ton">{het ? 'Hết' : `+${vnd(giaHang(t))}`}</span>
+                {!het && conLai < NGUONG_CON && <span className="bh-mon-ton bh-tp-con">còn {Math.max(0, conLai)} phần</span>}
+              </button>
+              {n > 0 && <button className="bh-tp-bot" onClick={() => onBot(t)} aria-label={`Bớt ${t.name}`}>−</button>}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+/** Tồn còn dùng được của một món / topping: không quản kho hoặc không có số tồn → không giới hạn. */
+export const tonCua = (t) => (t.khong_quan_kho ? Infinity : Number(t.stock_quantity ?? Infinity));
+/** Topping chọn được của món `sp`: chưa giá / chưa công thức → không hiện (cùng App). */
+export const toppingCua = (sp, dsTopping) => dsTopping.filter((t) => (sp?.topping || []).includes(t.id) && t.sellable !== false);
 
 export default function KhungChonMon({ sp, dong, dsTopping = [], gio = [], giaHang, noi, cachPha, onLuu, onXoa, onDong }) {   // cachPha = món trong danh sách cách pha (HUONG-DAN-PHA-1), màn cha tải MỘT lần
   const nhanMon = sp.ghi_chu_nhanh || [];
@@ -21,8 +53,8 @@ export default function KhungChonMon({ sp, dong, dsTopping = [], gio = [], giaHa
   const [chon, setChon] = useState(() => (dong?.topping || []).map((t) => ({ ...t })));
   const [bao, setBao] = useState('');
 
-  const tps = dsTopping.filter((t) => (sp.topping || []).includes(t.id) && t.sellable !== false);   // chưa giá / chưa công thức → không hiện (cùng App)
-  const con = (t) => (t.khong_quan_kho ? Infinity : Number(t.stock_quantity ?? Infinity)) - tpCanTrongGio(gio, t.id, dong?.key);
+  const tps = toppingCua(sp, dsTopping);
+  const con = (t) => tonCua(t) - tpCanTrongGio(gio, t.id, dong?.key);
   const phanCua = (t) => chon.find((x) => x.product_id === t.id)?.so_phan || 0;
   const them = (t) => {
     const n = phanCua(t);
@@ -49,26 +81,7 @@ export default function KhungChonMon({ sp, dong, dsTopping = [], gio = [], giaHa
           <NutCachPha mon={cachPha} />
           <span className="bh-gia">{vnd(giaHang(sp))}</span>
         </div>
-        {tps.length > 0 && <div className="bh-muc-nho">Topping · chạm thêm để tăng phần (tối đa {toiDa})</div>}
-        {tps.length > 0 && (
-          <div className="bh-tp-luoi">
-            {tps.map((t) => {
-              const n = phanCua(t), conLai = con(t) - n * soLy, het = con(t) <= 0 && !n;
-              return (
-                <div key={t.id} className="bh-tp-bao">
-                  <button className={`bh-tp${n ? ' bh-chon' : ''}`} disabled={het} onClick={() => them(t)} aria-label={t.name}>
-                    {n > 0 && <b className="bh-tp-so">{n}</b>}
-                    <AnhMon anh={t.anh} nhom={t.category} kich={40} />
-                    <span className="bh-tp-ten">{t.name}</span>
-                    <span className="bh-mon-ton">{het ? 'Hết' : `+${vnd(giaHang(t))}`}</span>
-                    {!het && conLai < NGUONG_CON && <span className="bh-mon-ton bh-tp-con">còn {Math.max(0, conLai)} phần</span>}
-                  </button>
-                  {n > 0 && <button className="bh-tp-bot" onClick={() => bot(t)} aria-label={`Bớt ${t.name}`}>−</button>}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <LuoiTopping tps={tps} toiDa={toiDa} phanCua={phanCua} con={con} dangDung={(t) => phanCua(t) * soLy} giaHang={giaHang} onThem={them} onBot={bot} />
         {nhanMon.length > 0 && (
           <div className="bh-chip-hang">
             {nhanMon.map((n) => (

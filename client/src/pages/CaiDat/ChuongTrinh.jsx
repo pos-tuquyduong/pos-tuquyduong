@@ -1,8 +1,9 @@
 // CT-1a — thẻ Cài đặt "Chương trình": chương trình đặc biệt (học sinh giỏi, sinh nhật, khác) + khoảng tuổi cho ngày sinh khách.
 // BAO-1b: báo qua thông báo chung; lỗi ô hiện dưới ô; form đang sửa có thanh "Có thay đổi chưa lưu".
 // CT-1b: máy chủ áp ưu đãi vào đơn tại quầy (khuôn chung: món miễn + % các món còn lại, ba công tắc, % theo hạng, ảnh bắt buộc khi bật).
+// COMBO-1b: đầu form chọn Kiểu — Ưu đãi theo người | Combo (FormCombo.jsx: món trong combo, cách giảm, mua kèm); phần chung giữ một chỗ.
 // Máy chủ kiểm mọi giá trị (sai → 400, hiện nguyên lời báo); màn này chỉ gửi cấu hình — không tính tiền.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Save, Pencil, Trash2, Power, Gift } from 'lucide-react';
 import { api, chuongTrinhApi, anhTheApi, hangApi, productsApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
@@ -11,20 +12,29 @@ import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho
 import LoiO from '../../components/LoiO';
 import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
+import { hienNgay } from '../../utils/ngayVN';
+import FormCombo from './FormCombo';
+import { COMBO_TRONG, KENH, giaCombo, giaGocBo, luaChonMon, oCuaLoi, thanLuuCombo, thieuGi } from './comboForm.js';
 
 const LOAI = { sinh_nhat: 'Sinh nhật', hoc_sinh_gioi: 'Học sinh giỏi', khac: 'Khác' };
 const KY = { moi_khach: 'mỗi khách', ngay: 'mỗi ngày', nam_hoc: 'mỗi năm học', nam: 'mỗi năm' };
 const TRONG = { ten: '', mo_ta: '', loai: 'khac', mien_so_mon: 0, mien_gia_toi_da: '', giam_pt: 0, can_xem_giay_to: false, gioi_han_ky: 'nam', gioi_han_so: 1,
   bat_dau: '', ket_thuc: '', khong_thoi_han: false, dang_bat: false, ten_nguoi: '', giay_to: '', mien_nhom: [], mien_mon: [],
-  cong_hang: false, hang_pt: {}, tich_diem: false, cho_voucher: false };
+  cong_hang: false, hang_pt: {}, tich_diem: false, cho_voucher: false, kieu: 'nguoi', ...COMBO_TRONG };
+const KIEU = { nguoi: 'Ưu đãi theo người', combo: 'Combo' };
 const CHU_XOA_MS = 4000;   // bấm Xoá lần một → nút đổi chữ; không bấm lần hai trong ngần này thì về như cũ
 
+const tien = (n) => `${Number(n).toLocaleString('vi-VN')}đ`;
+const nhanHan = (c) => (c.ket_thuc ? `Đến ${hienNgay(c.ket_thuc)}` : 'Không thời hạn');
 const tomTat = (c) => {
   const u = [];
+  const congTac = [c.cong_hang ? 'cộng giảm hạng' : null, c.tich_diem ? 'có tích điểm' : null, c.cho_voucher ? 'cho voucher tiền' : null];
+  if (c.kieu === 'combo') return [`${c.gia_le > c.gia ? `giá lẻ ${tien(c.gia_le)} → ` : ''}combo ${tien(c.gia)}`, `${c.o.length} món`, c.mua_kem.length ? `mua kèm ${c.mua_kem.length} món` : null,
+    ...congTac, c.bat_dau ? `từ ${hienNgay(c.bat_dau)}` : null].filter(Boolean).join(' · ');
   if (c.mien_so_mon > 0) u.push(`miễn ${c.mien_so_mon} món${c.mien_gia_toi_da ? ` (tối đa ${c.mien_gia_toi_da.toLocaleString('vi-VN')}đ/món)` : ''}`);
   if (c.giam_pt > 0) u.push(`giảm ${c.giam_pt}% các món còn lại`);
   const dk = ['chỉ tại quầy', c.can_xem_giay_to ? `phải xem ${c.giay_to || 'giấy tờ'}` : null, `${c.gioi_han_so} lần ${KY[c.gioi_han_ky]}`,
-    c.cong_hang ? 'cộng giảm hạng' : null, c.tich_diem ? 'có tích điểm' : null, c.cho_voucher ? 'cho voucher tiền' : null].filter(Boolean);
+    ...congTac].filter(Boolean);
   const han = ` · chạy ${c.bat_dau || '…'} → ${c.ket_thuc || 'không thời hạn'}`;
   return `${u.join(' + ')} · ${dk.join(', ')}${han}`;
 };
@@ -34,7 +44,7 @@ const chon = (ds, x) => (ds.includes(x) ? ds.filter((y) => y !== x) : [...ds, x]
 export default function CaiDatChuongTrinh() {
   const { user } = useAuth();
   const [ds, setDs] = useState([]);
-  const [nguon, setNguon] = useState({ hang: [], nhom: [], mon: [] });   // hạng thẻ, nhóm món, món đang bán — cho các ô chọn
+  const [nguon, setNguon] = useState({ hang: [], nhom: [], mon: [], monCombo: [] });   // hạng thẻ, nhóm món, món đang bán — cho các ô chọn
   const [tuoi, setTuoi] = useState({ toi_thieu: 5, toi_da: 100 });
   const [taiLoi, setTaiLoi] = useState(false);
   const [form, setForm] = useState(null);   // null = đóng; { id?, ...trường } = đang thêm / sửa
@@ -54,7 +64,10 @@ export default function CaiDatChuongTrinh() {
   useEffect(() => {
     tai();
     Promise.all([hangApi.ds(), api.get('/products/nhom'), productsApi.list()])
-      .then(([h, n, m]) => setNguon({ hang: h.data?.tiers || [], nhom: (n.data || []).filter((g) => !g.co_dinh), mon: (Array.isArray(m) ? m : m.data || []).filter((p) => !p.la_topping && !Number(p.khong_vao_ct)) }))   // GET /products trả mảng món đang bán
+      .then(([h, n, m]) => {
+        const mon = (Array.isArray(m) ? m : m.data || []).filter((p) => !p.la_topping);
+        setNguon({ hang: h.data?.tiers || [], nhom: (n.data || []).filter((g) => !g.co_dinh), mon: mon.filter((p) => !Number(p.khong_vao_ct)), monCombo: mon });   // combo: máy chủ nhận cả món "không vào chương trình"
+      })   // GET /products trả mảng món đang bán
       .catch((e) => baoLoiTu('tải hạng thẻ / nhóm / món cho chương trình', e));
   }, []);
   useEffect(() => {
@@ -64,26 +77,35 @@ export default function CaiDatChuongTrinh() {
   }, [choXoa]);
 
   const sua = (truong, v) => setForm((cu) => ({ ...cu, [truong]: v }));
-  const moForm = (f) => { setForm(f); chup(f); setLoiO((l) => ({ ...l, ten: '', form: '' })); };
-  const mo = (c) => moForm(c ? { ...TRONG, ...c, mien_gia_toi_da: c.mien_gia_toi_da ?? '', bat_dau: c.bat_dau || '', ket_thuc: c.ket_thuc || '' } : { ...TRONG });
+  const moForm = (f) => { setForm(f); chup(f); setLoiO((l) => ({ ...l, ten: '', form: '', combo: null })); };
+  const mo = (c) => moForm(c ? { ...TRONG, ...c, ...(c.kieu === 'combo' ? {} : COMBO_TRONG), mien_gia_toi_da: c.mien_gia_toi_da ?? '', bat_dau: c.bat_dau || '', ket_thuc: c.ket_thuc || '' } : { ...TRONG });
+  const laCombo = form?.kieu === 'combo';
+  const chonCombo = useMemo(() => luaChonMon(nguon.monCombo), [nguon.monCombo]);
+  const theoKhoa = useMemo(() => new Map(chonCombo.map((m) => [m.khoa, m])), [chonCombo]);
+  const goc = laCombo ? giaGocBo(form.o, theoKhoa) : null, gia = laCombo ? giaCombo(form, goc) : null;
   const doiAnh = (id, a) => { setDs((d) => d.map((c) => (c.id === id ? { ...c, anh: a } : c))); };
 
   const luu = async () => {
     const so = (v) => (v === '' || v === null ? null : Number(v));
     if (!String(form.ten || '').trim()) { setLoiO((l) => ({ ...l, ten: 'Nhập tên chương trình' })); baoLoi('Chưa lưu chương trình được', 'Nhập tên chương trình rồi bấm Lưu lại.'); return; }
-    setDangLuu(true); setLoiO((l) => ({ ...l, ten: '', form: '' }));
+    const thieu = laCombo ? thieuGi(form, gia) : null;
+    if (thieu) { setLoiO((l) => ({ ...l, ten: '', form: thieu.o == null ? thieu.loi : '', combo: thieu })); baoLoi('Chưa lưu chương trình được', thieu.loi); return; }
+    setDangLuu(true); setLoiO((l) => ({ ...l, ten: '', form: '', combo: null }));
     const hangPt = Object.fromEntries(Object.entries(form.hang_pt || {}).filter(([, v]) => v !== '' && v != null).map(([k, v]) => [k, Number(v)]));
     const du = { ten: form.ten, mo_ta: form.mo_ta, loai: form.loai, mien_so_mon: so(form.mien_so_mon), mien_gia_toi_da: so(form.mien_gia_toi_da),
       giam_pt: so(form.giam_pt), can_xem_giay_to: !!form.can_xem_giay_to, ten_nguoi: form.ten_nguoi, giay_to: form.giay_to,
       mien_nhom: form.mien_nhom, mien_mon: form.mien_mon, cong_hang: !!form.cong_hang, hang_pt: form.cong_hang ? hangPt : {},
       tich_diem: !!form.tich_diem, cho_voucher: !!form.cho_voucher, khong_thoi_han: !!form.khong_thoi_han,
       gioi_han_ky: form.gioi_han_ky, gioi_han_so: so(form.gioi_han_so), bat_dau: form.bat_dau || null, ket_thuc: form.khong_thoi_han ? null : form.ket_thuc || null,
-      dang_bat: !!form.dang_bat };
+      dang_bat: !!form.dang_bat, ...(laCombo ? thanLuuCombo(form, gia) : { kieu: 'nguoi', kenh: 'quay' }) };
     try {
       if (form.id) await chuongTrinhApi.sua(form.id, du); else await chuongTrinhApi.them(du);
       baoXong(`Đã lưu chương trình ${form.ten}`);
       moForm(null); await tai();
-    } catch (e) { setLoiO((l) => ({ ...l, form: lyDoLoi(e) })); baoLoiTu('lưu chương trình', e); }
+    } catch (e) {   // lời máy chủ nói về một ô ("Ô "Trà": …") → hiện ngay ở ô đó, không thì cuối form
+      const loi = lyDoLoi(e), i = laCombo ? oCuaLoi(form.o, loi) : -1;
+      setLoiO((l) => ({ ...l, form: i < 0 ? loi : '', combo: i < 0 ? null : { o: i, loi } })); baoLoiTu('lưu chương trình', e);
+    }
     setDangLuu(false);
   };
   const batTat = async (c) => {
@@ -111,8 +133,8 @@ export default function CaiDatChuongTrinh() {
     <>
       <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Gift className="ic" size="1em" /> Chương trình đặc biệt — hiển thị trên App</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
-        Khai báo các chương trình đặc biệt (học sinh giỏi, sinh nhật…): miễn món cho người được miễn và giảm % các món còn lại của đơn. Máy chủ tự tính tiền khi bán tại quầy;
-        App chỉ hiện “áp dụng tại quán”. Chương trình chạy khi đang <b>bật</b> (phải có ảnh) và nằm trong ngày bắt đầu – kết thúc.
+        Khai báo các chương trình đặc biệt (học sinh giỏi, sinh nhật…): miễn món cho người được miễn và giảm % các món còn lại của đơn; hoặc <b>combo</b> bán theo bộ. Máy chủ tự tính tiền khi bán tại quầy;
+        App chỉ hiện “áp dụng tại quán” với ưu đãi theo người. Chương trình chạy khi đang <b>bật</b> (phải có ảnh) và nằm trong ngày bắt đầu – kết thúc.
       </p>
       <LoiO loi={loiO.tai && `Chưa tải được danh sách chương trình: ${loiO.tai}`} />
 
@@ -120,7 +142,8 @@ export default function CaiDatChuongTrinh() {
         <div key={c.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '0.6rem 0', borderTop: '1px solid var(--vien)' }}>
           <OAnhThe api={anhTheApi} loai="ct" ma={c.id} anh={c.anh} ten={c.ten} laChu={user?.role === 'owner'} onDoi={(a) => doiAnh(c.id, a)} layTep={api.taiTep} />
           <div style={{ flex: '1 1 260px' }}>
-            <b>{c.ten}</b> <span style={{ fontSize: 12, color: 'var(--phu)' }}>· {LOAI[c.loai]} · {c.dang_bat ? 'đang bật' : 'đang tắt'}</span>
+            <b>{c.ten}</b> <span style={{ fontSize: 12, color: 'var(--phu)' }}>· {c.kieu === 'combo' ? '' : `${LOAI[c.loai]} · `}{c.dang_bat ? 'đang bật' : 'đang tắt'}</span>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '2px 0' }}>{[KIEU[c.kieu], KENH[c.kenh], nhanHan(c)].map((x) => <span key={x} className="badge badge-gray">{x}</span>)}</div>
             {c.mo_ta && <div style={{ fontSize: 13 }}>{c.mo_ta}</div>}
             <div style={{ fontSize: 12, color: 'var(--phu)' }}>{tomTat(c)}</div>
           </div>
@@ -137,13 +160,24 @@ export default function CaiDatChuongTrinh() {
       {form && (
         <div style={{ marginTop: 12, padding: 12, border: '1px solid var(--vien)', borderRadius: 8 }}>
           <div style={{ fontWeight: 600, marginBottom: 8 }}>{form.id ? 'Sửa chương trình' : 'Chương trình mới'}</div>
+          <div className="kho-chip-hang" role="group" aria-label="Kiểu chương trình" style={{ marginBottom: 8 }}>Kiểu
+            {Object.entries(KIEU).map(([k, ten]) => <button key={k} type="button" className="kho-chip" style={{ minHeight: 44 }} aria-pressed={form.kieu === k} onClick={() => sua('kieu', k)}>{ten}</button>)}
+          </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <label style={o}>Tên<input className="input" maxLength={80} value={form.ten} onChange={(e) => sua('ten', e.target.value)} /><LoiO loi={loiO.ten} /></label>
-            <label style={o}>Loại
+            {!laCombo && <label style={o}>Loại
               <select className="input" value={form.loai} onChange={(e) => sua('loai', e.target.value)}>{Object.entries(LOAI).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
-            </label>
+            </label>}
             <label style={{ ...o, flexBasis: '100%' }}>Mô tả ngắn (hiện trên App)<input className="input" maxLength={200} value={form.mo_ta} onChange={(e) => sua('mo_ta', e.target.value)} /></label>
           </div>
+          {laCombo && <>
+            <div style={{ fontWeight: 500, margin: '10px 0 4px' }}>Bán ở đâu</div>
+            <div className="kho-chip-hang" role="group" aria-label="Bán ở đâu">
+              {Object.entries(KENH).map(([k, ten]) => <button key={k} type="button" className="kho-chip" style={{ minHeight: 44 }} aria-pressed={form.kenh === k} onClick={() => sua('kenh', k)}>{ten}</button>)}
+            </div>
+            <FormCombo form={form} sua={sua} mon={chonCombo} dsMon={nguon.monCombo} theoKhoa={theoKhoa} goc={goc} gia={gia} loiO={loiO.combo} />
+          </>}
+          {!laCombo && <>
           <div style={{ fontWeight: 500, margin: '10px 0 4px' }}>Người được miễn</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <label style={o}>Gọi là (vd “Học sinh”)<input className="input" maxLength={40} value={form.ten_nguoi} onChange={(e) => sua('ten_nguoi', e.target.value)} /></label>
@@ -165,6 +199,7 @@ export default function CaiDatChuongTrinh() {
               {nguon.mon.map((m) => <button key={m.id} type="button" className="kho-chip" aria-pressed={form.mien_mon.includes(m.id)} onClick={() => sua('mien_mon', chon(form.mien_mon, m.id))}>{m.name}</button>)}
             </div>
           </>}
+          </>}
           <div style={{ fontWeight: 500, margin: '10px 0 4px' }}>Cộng thêm ưu đãi khác (mặc định tắt)</div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <label><input type="checkbox" checked={!!form.cong_hang} onChange={(e) => sua('cong_hang', e.target.checked)} /> Cộng giảm hạng thẻ</label>
@@ -172,16 +207,18 @@ export default function CaiDatChuongTrinh() {
             <label><input type="checkbox" checked={!!form.cho_voucher} onChange={(e) => sua('cho_voucher', e.target.checked)} /> Cho dùng mã / voucher tiền (cả đơn)</label>
           </div>
           {form.cong_hang && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
-            {nguon.hang.map((h) => <label key={h.id} style={o}>% giảm hạng {h.name} trong chương trình (trống = 0)
+            {nguon.hang.map((h) => <label key={h.id} style={o}>% giảm hạng {h.name} trong {laCombo ? 'combo' : 'chương trình'} (trống = 0)
               <input type="number" className="input" min={0} max={90} value={form.hang_pt?.[h.id] ?? ''} onChange={(e) => sua('hang_pt', { ...form.hang_pt, [h.id]: e.target.value })} /></label>)}
           </div>}
-          <div style={{ fontWeight: 500, margin: '10px 0 4px' }}>Điều kiện</div>
+          <div style={{ fontWeight: 500, margin: '10px 0 4px' }}>{laCombo ? 'Thời hạn' : 'Điều kiện'}</div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+            {!laCombo && <>
             <label><input type="checkbox" checked={!!form.can_xem_giay_to} onChange={(e) => sua('can_xem_giay_to', e.target.checked)} /> Bắt buộc “đã xem giấy tờ”</label>
             <label style={o}>Số lần<input type="number" className="input" min={1} max={99} value={form.gioi_han_so} onChange={(e) => sua('gioi_han_so', e.target.value)} /></label>
             <label style={o}>Tính theo
               <select className="input" value={form.gioi_han_ky} onChange={(e) => sua('gioi_han_ky', e.target.value)}>{Object.entries(KY).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
             </label>
+            </>}
             <label style={o}>Từ ngày<input type="date" className="input" value={form.bat_dau} onChange={(e) => sua('bat_dau', e.target.value)} /></label>
             {!form.khong_thoi_han && <label style={o}>Đến ngày<input type="date" className="input" value={form.ket_thuc} onChange={(e) => sua('ket_thuc', e.target.value)} /></label>}
             <label><input type="checkbox" checked={!!form.khong_thoi_han} onChange={(e) => sua('khong_thoi_han', e.target.checked)} /> Không thời hạn</label>

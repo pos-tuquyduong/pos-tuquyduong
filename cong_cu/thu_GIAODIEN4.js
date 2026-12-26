@@ -257,7 +257,7 @@ async function main() {
   k('D4e điện thoại: thanh giỏ (.bh-thanh-gio .bh-nut) đỏ đậm như mẫu — gradient #931c1b → #7f1d1d', co(GB('.bh-thanh-gio .bh-nut', 'background'), /linear-gradient.*#931c1b.*(#7f1d1d|var\(--do-dam\))/), String(GB('.bh-thanh-gio .bh-nut', 'background')));
   k('D5b cột / bố cục màn Bán hàng không đổi: 2 cột (.bh-than flex), giỏ rộng 380px, 4 chỗ gọi onThu/onCachTra… còn trong BanHangMoi', co(GB('.bh-cot-gio', 'width'), /^380px$/) && co(GB('.bh-than', 'display'), /^flex$/) && /onThu=\{thu\}/.test(bhm) && /onCachTra=\{doiCachTra\}/.test(bhm));
   k('D5c màn Bán hàng KHÔNG thêm lời chào / ô "Đã bán · Doanh thu" (phiếu D5)', !/Chào buổi|Đã bán|Doanh thu/.test(bhm));
-  k('D5d màn Bán hàng KHÔNG thêm lời gọi máy chủ mới: BanHangMoi.jsx không có `fetch(` và không import thêm API ngoài danh sách cũ (+ kenhApi KENH-1a)', !/\bfetch\s*\(/.test(bhm) && /import \{ api, customersV2Api, goiNapApi, kenhApi, ordersApi, productsApi, thanhToanApi \} from '\.\.\/\.\.\/utils\/api'/.test(bhm));
+  k('D5d màn Bán hàng KHÔNG thêm lời gọi máy chủ mới: BanHangMoi.jsx không có `fetch(` và không import thêm API ngoài danh sách cũ (+ kenhApi KENH-1a, chuongTrinhApi COMBO-1b: nhóm Combo)', !/\bfetch\s*\(/.test(bhm) && /import \{ api, chuongTrinhApi, customersV2Api, goiNapApi, kenhApi, ordersApi, productsApi, thanhToanApi \} from '\.\.\/\.\.\/utils\/api'/.test(bhm));
 
   // ═══ E · Quản lý ═══
   muc('E1 · 5 thẻ nhóm có ô icon màu');

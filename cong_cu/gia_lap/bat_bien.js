@@ -165,7 +165,8 @@ const BAT_BIEN = {
     // lưu, cờ dòng gói và tiền đền của món tắt. Kho dữ liệu tay (không cột) → như trước.
     // LAM-TRON-1b: CÙNG câu dò bước 095 (pos_signup_codes.nhap_kq) — không thêm câu SQL (DOI-SOAT-1 H2 canh số câu).
     const ctMon = (await q(`SELECT SUM(name = 'pos_orders' AND sql LIKE '%tien_hang_diem%') AS md, SUM(name = 'pos_signup_codes' AND sql LIKE '%nhap_kq%') AS nk,
-        SUM(name = 'pos_order_items' AND sql LIKE '%gia_ct%') AS gc FROM sqlite_master WHERE type = 'table'`))[0] || {};   // CT-1b: + bước 102 (gia_ct), cùng câu
+        SUM(name = 'pos_order_items' AND sql LIKE '%gia_ct%') AS gc,
+        SUM(name = 'pos_order_items' AND sql LIKE '%combo_so%') AS cb FROM sqlite_master WHERE type = 'table'`))[0] || {};   // CT-1b: + bước 102 (gia_ct), COMBO-1c: + bước 130 (combo_so), cùng câu
     const coMonDiem = so(ctMon.md);
     // VI-QUA-1 (B5): kho đã chạy bước 061 (pos_orders.qua_amount + sổ ví cột qua) → phần trả bằng quà không có điểm, phần quà trả lại không trừ điểm.
     // HOAN-TIEN-2: kho đã chạy bước 093 (sổ pos_hoan_tien) → khoản hoàn tiền mặt / CK có duyệt là tiền trả lại không gắn dòng (như duyệt hoàn cũ); 'vao_vi' đã ở sổ ví.
@@ -181,7 +182,7 @@ const BAT_BIEN = {
     const ngoai = coHoanNgoai ? 'COALESCE(hd.ngoai, 0)' : '0';
     const noiHoan = coHoanNgoai ? `LEFT JOIN (SELECT order_id, SUM(CASE WHEN cach <> 'vao_vi' THEN so_tien ELSE 0 END) AS ngoai, SUM(so_tien) AS duyet
         FROM pos_hoan_tien GROUP BY order_id) hd ON hd.order_id = o.id` : '';
-    const cotMonDiem = coMonDiem ? 'o.tien_hang_diem AS thd, gi.goi_bat, COALESCE(dt.den_tat, 0) AS den_tat, COALESCE(dh.den_them, 0) AS den_them, COALESCE(hl.n, 0) AS hs_la'
+    const cotMonDiem = coMonDiem ? 'o.tien_hang_diem AS thd, gi.goi_bat, COALESCE(dn.den_tat, 0) AS den_tat, COALESCE(dn.den_them, 0) AS den_them, COALESCE(hl.n, 0) AS hs_la'
       : 'NULL AS thd, NULL AS goi_bat, 0 AS den_tat, 0 AS den_them, 0 AS hs_la';
     // DIEM-HESO-2 (soát 1 — quy tắc đối soát của hệ số): cờ dòng chỉ được NULL / 0 / 1 … HE_SO_DIEM_TRAN bước 0,5 (DIEM-HESO-3) và tiền hàng tính điểm đã
     // lưu không vượt HE_SO_DIEM_TRAN × tiền hàng — sai thì báo lệch ngay cả khi bảng điểm khớp tien_hang_diem (I8 dưới tin số đã lưu). Trần chép riêng (trọng tài).
@@ -190,16 +191,18 @@ const BAT_BIEN = {
     // trên dòng ly mang mã đó + topping của ly (giá = flash || hạng || giá chương trình || giá). Chép riêng (trọng tài), không gọi diemThat.js. Đơn cũ (cờ ≤ 1) → 0.
     // CT-1b: + giá chương trình (gia_ct — 0 của món miễn giữ nguyên, không NULLIF), cùng thứ tự với giaHang.giaDong.
     const giaDong = `COALESCE(NULLIF(i.flash_unit_price, 0), NULLIF(i.tier_unit_price, 0), ${so(ctMon.gc) ? 'i.gia_ct, ' : ''}i.unit_price, 0) * i.quantity`;
+    // COMBO-1c: tiền đền của mã chia theo giá dòng ly / topping — phần dòng TẮT (den_tat) = round(đền × Σ giá dòng tắt / Σ giá), như phần nhân thêm; trước đây tính cả
+    // hoặc không theo cờ dòng ly → báo oan ly có topping khác cờ. Món trong combo không đền riêng → chỉ dòng LẺ (kho chưa có cột combo_so → mọi dòng là lẻ).
     const noiMonDiem = coMonDiem ? `LEFT JOIN (SELECT order_id, MIN(COALESCE(tich_diem, 1)) AS goi_bat FROM pos_order_items
         WHERE product_id < 0 AND product_id > ${THE_TU} GROUP BY order_id) gi ON gi.order_id = o.id
-      LEFT JOIN (SELECT l.order_id, SUM(l.refund_amount) AS den_tat FROM pos_damage_logs l WHERE l.action = 'refund' AND EXISTS (SELECT 1
-        FROM pos_order_items i WHERE i.order_id = l.order_id AND i.product_code = l.product_code AND i.tich_diem = 0) GROUP BY l.order_id) dt ON dt.order_id = o.id
-      LEFT JOIN (SELECT l.order_id, SUM(ROUND(1.0 * l.n * m.them / m.tong)) AS den_them
+      LEFT JOIN (SELECT l.order_id, SUM(CASE WHEN m.tong > 0 THEN ROUND(1.0 * l.n * m.tat / m.tong) WHEN m.co_tat THEN l.n ELSE 0 END) AS den_tat,
+          SUM(CASE WHEN m.tong > 0 THEN ROUND(1.0 * l.n * m.them / m.tong) ELSE 0 END) AS den_them
         FROM (SELECT order_id, product_code, SUM(refund_amount) AS n FROM pos_damage_logs WHERE action = 'refund' GROUP BY order_id, product_code) l
-        JOIN (SELECT ly.order_id, ly.product_code, SUM(${giaDong}) AS tong, SUM(CASE WHEN i.tich_diem > 1 THEN ${giaDong} * (i.tich_diem - 1) ELSE 0 END) AS them
+        JOIN (SELECT ly.order_id, ly.product_code, SUM(${giaDong}) AS tong, SUM(CASE WHEN i.tich_diem = 0 THEN ${giaDong} ELSE 0 END) AS tat, MAX(COALESCE(i.tich_diem, 1) = 0) AS co_tat,
+            SUM(CASE WHEN i.tich_diem > 1 THEN ${giaDong} * (i.tich_diem - 1) ELSE 0 END) AS them
           FROM pos_order_items ly JOIN pos_order_items i ON i.order_id = ly.order_id AND (i.id = ly.id OR i.dong_cha_id = ly.id)
-          WHERE ly.dong_cha_id IS NULL GROUP BY ly.order_id, ly.product_code) m ON m.order_id = l.order_id AND m.product_code = l.product_code AND m.tong > 0
-        GROUP BY l.order_id) dh ON dh.order_id = o.id
+          WHERE ly.dong_cha_id IS NULL${so(ctMon.cb) ? ' AND ly.combo_so IS NULL' : ''} GROUP BY ly.order_id, ly.product_code) m ON m.order_id = l.order_id AND m.product_code = l.product_code
+        GROUP BY l.order_id) dn ON dn.order_id = o.id
       LEFT JOIN (SELECT order_id, COUNT(*) AS n FROM pos_order_items WHERE tich_diem IS NOT NULL
         AND tich_diem <> 0 AND (tich_diem < 1 OR tich_diem > ${HE_SO_DIEM_TRAN} OR tich_diem * 2 <> CAST(tich_diem * 2 AS INTEGER)) GROUP BY order_id) hl ON hl.order_id = o.id` : '';
     // DOI-SOAT-1: gộp trước rồi JOIN (không câu lồng theo order_id — pos_signup_codes.order_id không chỉ mục: 20.000 đơn mất 12 s).

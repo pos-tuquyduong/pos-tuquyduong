@@ -56,7 +56,7 @@ const soNguyenDuong = (x) => Number.isInteger(Number(x)) && Number(x) >= 1;
 
 const { tienTinhDiem, tienHangDiem, batDiem, heSoMon, heSoBan, loaiDonTichDiem, tienMoiDiem, ID_THE_TU } = require("../utils/diemThat"); // DIEM-THAT-1: đối số `tong` của tinhDiemDon = tiền khách trả thật; DIEM-MON-1: chỉ phần dòng bật điểm
 const donQuay = require("../utils/donQuay"); // DON-GOP-1: nguồn (App / quầy) + bước + đơn chờ từ hôm trước cho mục "Đơn"
-const { COT_DON_NAP, COT_MON } = donQuay;
+const { COT_DON_NAP, COT_MON, COT_SO_MON } = donQuay;
 const giaoHang = require("../utils/giaoHang"); // GIAO-1: đơn giao Ahamove — phí ship từ báo phí của máy chủ, chuyến, huỷ theo bước
 const danhDauThu = require("../utils/danhDauThu"); // DON-THU-2: đơn thử — lý do cố định, chặn tiền qua cổng
 const { kiemPinChuQuan } = require("../utils/pinChuQuan"); // DON-THU-2: đánh dấu đơn thử — PIN chủ quán (hàm chung)
@@ -111,7 +111,7 @@ router.get("/", authenticate, async (req, res) => {
 
     let sql = `
       SELECT o.*,
-        (SELECT COUNT(*) FROM pos_order_items WHERE order_id = o.id AND dong_cha_id IS NULL) as item_count,
+        ${COT_SO_MON("o")},
         ${COT_DON_NAP("o")},
         ${COT_MON("o")}
       FROM pos_orders o WHERE 1=1
@@ -200,7 +200,8 @@ router.get("/:id", authenticate, async (req, res) => {
       [order.id],
     );
     await donQuay.ganThongTinDon([order], req.user);   // HUY-LIEN-2 (B1): chi tiết mang giao (bước + cach_huy MỚI) — hộp Huỷ đơn mở từ đây
-    res.json({ ...order, items });
+    const comboDon = await combo.docComboDon({ query }, order.id);   // COMBO-1b: tem / chi tiết gom món theo combo — khoá này CHỈ có ở đơn có combo
+    res.json({ ...order, items, ...(comboDon.length ? { combo: comboDon } : {}) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -922,7 +923,9 @@ async function taoDonGoc(req, res, phien = null) {
     // F2: đang flash → CHẶN voucher kiểu %. Voucher TIỀN vẫn được.
     // Áp dụng cho CẢ voucher giảm-1-món (Bước 5) vì đọc finalDiscountType từ codeRecord.discount_type
     // như cũ, không phân biệt scope — tái dùng đúng điều kiện có sẵn, không viết luật riêng.
-    if (flashApplied && finalDiscountType === "percent" && finalDiscountValue > 0) {
+    // COMBO-1b (D2): BÁO GIÁ của giỏ có combo để khối combo bên dưới gỡ mã % kèm lý do (mềm); đơn thật và giỏ không combo giữ 400 như cũ.
+    const goMaMem = combos.length > 0 && !!phien?.tinhThu && !!discountCodeId;
+    if (flashApplied && finalDiscountType === "percent" && finalDiscountValue > 0 && !goMaMem) {
       return res.status(400).json({
         error: "Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %.",
       });
@@ -969,6 +972,11 @@ async function taoDonGoc(req, res, phien = null) {
         if (v.code.toUpperCase() === voucherOMa) { maLoi = l; voucherOMa = null; } else kv.loi.push({ ...l, ma: v.code, ly_do: l.error });
         dsVoucher.splice(i, 1);
       }
+      // COMBO-1b (D2): voucher % đã rớt vì Giờ vàng / vì là % thứ hai — trong giỏ có combo, lý do thật là "combo không nhận %" (bỏ voucher kia đi vẫn không dùng được)
+      const vePhanTram = (l) => ["VOUCHER_PHAN_TRAM_FLASH", "VOUCHER_PHAN_TRAM_HAI"].includes(l?.code);
+      const lPt = loiVoucherCombo(combos, false);
+      kv.loi = kv.loi.map((l) => (vePhanTram(l) ? { ...lPt, ma: l.ma, ly_do: lPt.error } : l));
+      if (vePhanTram(maLoi)) maLoi = lPt;
     }
 
     // Bước 5: món được chọn để giảm (chỉ có giá trị khi discountCodeScope === 'item') —
@@ -1183,7 +1191,7 @@ async function taoDonGoc(req, res, phien = null) {
           diemDuKien = 0;
         }
       }
-      return { total, ctChup: ct, comboChup: combos.length ? [...new Map(combos.map((c) => [c.ct.id, c.ct])).values()] : null,   // COMBO-1a: phiên lưu combo_chup
+      return { total, ctChup: ct, comboChup: combos.length ? [...new Map(combos.map((c) => [c.ct.id, { ...c.ct, le: c.le }])).values()] : null,   // COMBO-1a: phiên lưu combo_chup; 1b (D1): kèm giá lẻ từng ô
         chiTiet: { subtotal, flash_discount: flashDiscountAmount, tier_discount: tierDiscountAmount, discount_amount: finalDiscountAmount + giamOMa,
         shipping_fee: phiKhachTra, giam_ship: giamShip, giam_aha: giamAha, ma_aha_id: maAha?.ma_aha_id ?? null, che_do_aha: maAha?.che_do ?? null,   // mã áp cho đơn (cả "quán giữ": khách không thấy giảm nhưng phiên vẫn giữ lượt)
         giam_voucher: giamVoucher - giamOMa, total, customer_tier: appliedTierName, discount_code: maGhiDon?.code || null,
@@ -1688,7 +1696,7 @@ async function taoDonGoc(req, res, phien = null) {
         giam_aha: giamAha,
         vouchers: dongVoucher,
         total,
-        items: orderItems,
+        items: orderItems.map(({ combo_ct: _, ...d }) => d),   // COMBO-1c: bản chụp combo là dữ liệu nội bộ của lúc tính, không trả ra màn hình
         balance_after: balanceAfter,
         nap: goiNap ? { vao_tk: goiNap.vao_tk, thuong: goiNap.vao_tk - goiNap.khach_tra } : null,
         so_gift_card: soGift,

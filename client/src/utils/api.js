@@ -418,6 +418,7 @@ export const soDiaChiApi = {
 // CT-1a · Cài đặt "Chương trình" (quyền manage_promotions) — chỉ lưu cấu hình; áp tại quầy là CT-1b
 export const chuongTrinhApi = {
   danhSach: () => api.get('/chuong-trinh'),
+  dangChay: () => api.get('/chuong-trinh/dang-chay'),   // COMBO-1b: quầy đọc khoá `combo` (combo bán ở quầy hôm nay)
   them: (d) => api.post('/chuong-trinh', d),
   sua: (id, d) => api.put(`/chuong-trinh/${id}`, d),
   xoa: (id) => api.delete(`/chuong-trinh/${id}`),

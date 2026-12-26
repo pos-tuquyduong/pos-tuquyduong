@@ -13,9 +13,23 @@ const { sqlDonNap } = require('./viKhach');
 /** Cột "là đơn nạp / gift" (không là doanh thu) — cùng vị từ sqlDonNap với thống kê của GET /orders. `bi` = bí danh bảng pos_orders. */
 const COT_DON_NAP = (bi) => `(${sqlDonNap(bi)}) AS la_don_nap`;
 const TRANG_THAI_GIAO_XONG = "('xong', 'da_dong', 'huy')";   // thẻ giao hết việc; giao_loi CHƯA hết (đang chờ đóng thẻ)
+// COMBO-1c: hai mẩu SQL dưới (chữ + bảng) dùng chung với thẻ khách (COT_MON_THE) — một chỗ quyết chữ "Combo (A + B)".
+const TEN_COMBO = "COALESCE(MIN(c.ten), 'Combo') || ' (' || GROUP_CONCAT(i.product_name, ' + ') || ')'";
+const SL_COMBO = 'COALESCE(MIN(c.so_luong), MIN(i.quantity))';
+const TU_COMBO = (bi) => `FROM pos_order_items i LEFT JOIN pos_don_combo c ON c.order_id = i.order_id AND c.combo_so = i.combo_so
+    WHERE i.order_id = ${bi}.id AND i.dong_cha_id IS NULL AND i.combo_so IS NOT NULL GROUP BY i.combo_so`;
 /** Cột "món + ghi chú ly" của một đơn ("2× Cà phê sữa (ít đá), 1× Bạc xỉu"): chỉ dòng món cha (topping con xem ở chi tiết). `bi` = bí danh bảng pos_orders. */
-const COT_MON = (bi) => `(SELECT GROUP_CONCAT(mon, ', ') FROM (SELECT quantity || '× ' || COALESCE(NULLIF(product_name, ''), product_code, '')
-    || CASE WHEN COALESCE(notes, '') <> '' THEN ' (' || notes || ')' ELSE '' END AS mon FROM pos_order_items WHERE order_id = ${bi}.id AND dong_cha_id IS NULL ORDER BY id)) AS mon_tom`;
+// COMBO-1b: các dòng cùng combo_so gom thành MỘT mục "2× Combo Sáng An Lành (Trà + Bánh)" — tên lúc bán ở pos_don_combo.
+const COT_MON = (bi) => `(SELECT GROUP_CONCAT(mon, ', ') FROM (SELECT id AS vt, quantity || '× ' || COALESCE(NULLIF(product_name, ''), product_code, '')
+    || CASE WHEN COALESCE(notes, '') <> '' THEN ' (' || notes || ')' ELSE '' END AS mon FROM pos_order_items WHERE order_id = ${bi}.id AND dong_cha_id IS NULL AND combo_so IS NULL
+    UNION ALL SELECT MIN(i.id), ${SL_COMBO} || '× ' || ${TEN_COMBO}
+    || CASE WHEN COALESCE(MAX(i.notes), '') <> '' THEN ' (' || MAX(i.notes) || ')' ELSE '' END ${TU_COMBO(bi)} ORDER BY vt)) AS mon_tom`;
+/** COMBO-1c — cột "Lịch sử đơn" của thẻ khách ("Trà A ×2, Combo Sáng (Trà + Bánh) ×1"): dòng món lẻ y như trước combo (cả topping), mỗi combo một mục. */
+const COT_MON_THE = (bi) => `(SELECT GROUP_CONCAT(mon, ', ') FROM (SELECT id AS vt, product_name || ' ×' || quantity AS mon FROM pos_order_items
+    WHERE order_id = ${bi}.id AND combo_so IS NULL
+    UNION ALL SELECT MIN(i.id), ${TEN_COMBO} || ' ×' || ${SL_COMBO} ${TU_COMBO(bi)} ORDER BY vt)) AS mon_tom_tat`;
+/** Cột "số món" của một đơn: dòng món cha, một combo tính là MỘT món (topping không tính). Dùng chung GET /orders và donChoTuTruoc. */
+const COT_SO_MON = (bi) => `(SELECT COUNT(DISTINCT COALESCE('c' || combo_so, id)) FROM pos_order_items WHERE order_id = ${bi}.id AND dong_cha_id IS NULL) AS item_count`;
 const TRAN_DON_CHO_CU = 200;
 
 const marks = (ids) => ids.map(() => '?').join(',');
@@ -67,7 +81,7 @@ async function ganThongTinDon(orders, user = null) {
 
 /** Đơn App (đến lấy) chưa 'xong' + đơn có thẻ giao chưa hết việc, tạo TRƯỚC `tuNgay` (YYYY-MM-DD), chưa huỷ / hoàn — để "Hôm nay" không giấu đơn đang chờ. Mới nhất trước. */
 async function donChoTuTruoc(tuNgay) {
-  const ds = await query(`SELECT o.*, (SELECT COUNT(*) FROM pos_order_items WHERE order_id = o.id AND dong_cha_id IS NULL) AS item_count, ${COT_DON_NAP('o')}, ${COT_MON('o')}
+  const ds = await query(`SELECT o.*, ${COT_SO_MON('o')}, ${COT_DON_NAP('o')}, ${COT_MON('o')}
     FROM pos_orders o WHERE DATE(o.created_at) < ? AND o.status NOT IN ('cancelled', 'refunded') AND (
       o.id IN (SELECT c.order_id FROM pos_giao_chuyen c WHERE c.trang_thai NOT IN ${TRANG_THAI_GIAO_XONG})
       OR (o.id NOT IN (SELECT order_id FROM pos_giao_chuyen) AND o.id IN (SELECT p.order_id FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id
@@ -77,4 +91,4 @@ async function donChoTuTruoc(tuNgay) {
   return ds;
 }
 
-module.exports = { ganThongTinDon, donChoTuTruoc, COT_DON_NAP, COT_MON };
+module.exports = { ganThongTinDon, donChoTuTruoc, COT_DON_NAP, COT_MON, COT_MON_THE, COT_SO_MON };
