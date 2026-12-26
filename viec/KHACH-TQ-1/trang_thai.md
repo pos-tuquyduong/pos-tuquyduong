@@ -15,6 +15,7 @@ b605c1f Merge pull request #278 from pos-tuquyduong/viec/CONG-HO-1
 - Bước 5: xong máy chủ + màn + kịch bản bản sao.
 - Bước 8, soát độc lập lần 1 (trên `680c28fa`): KHÔNG ĐẠT → vòng sửa 1 (báo cáo và cách sửa ở `## Soát lần 1`). Bài thử thêm ca mới, chạy trên bản TRƯỚC vòng sửa thì đỏ, sau thì xanh.
 - Soát lần 2 (trên `cc1708a1`): không còn lỗi nặng, 7 lỗi nhẹ + 2 ca thiếu → vòng sửa 2 (`## Soát lần 2`). Chạy trên bản trước vòng sửa 2: 6 ca đỏ; sau: 118/118 xanh.
+- Soát lần 3 (trên `171f2b08`): ĐẠT, chỉ góp 4 nhóm ca thử còn thiếu. Soát bảo mật lần 1: 1 lỗ thật (Medium), `/wallets//` lọt cổng → vòng sửa 3: ca D8b đỏ trước (nhân viên lấy được mọi ví), vá xong xanh; thêm luôn N24, H1b, H2b, H2c, S9 theo soát lần 3.
 
 ## Việc này là gì (lời thường)
 Tab Khách làm lại: ô tìm ở trên cùng, một dòng cho biết quán tuần này đông lên hay vắng đi, sáu ô nhóm khách vừa là số vừa là bộ lọc, màn một khách gọn với bốn nút chính. Nhắn tin nhóm hay một khách đều gọi đúng tên từng người. Nhân viên không còn thấy tiền của khách ở danh sách; mở từng khách vẫn thấy để bán bằng ví.
@@ -27,7 +28,7 @@ Tab Khách làm lại: ô tìm ở trên cùng, một dòng cho biết quán tu�
 | `GET /v2/customers` | tab Khách cũ (nay không gọi nữa) | mọi nhân viên thấy tiền | bỏ tiền |
 | `GET /v2/customers/search/:q` | Bán hàng (`ThanhKhach`, `BanHangMoi`), hộp Thêm khách | thấy tiền | bỏ tiền; Bán hàng gắn khách ngay như cũ rồi tự đọc `GET /v2/customers/:phone` của riêng khách đó (chưa có số dư thì chưa cho thu) |
 | `GET /customers`, `/search`, `/stats`, `/:id/children` | không màn nào của quầy đọc tiền ở đây | thấy tiền (`/stats` lỗi 500 trên kho mới, nay chạy) | bỏ tiền |
-| `GET /wallets` | không màn nào gọi | mọi ví của quán | cần `view_reports` → 403 |
+| `GET /wallets` | không màn nào gọi | mọi ví của quán | cần `view_reports` → 403 (kể cả viết `/wallets//`, xem `## Soát bảo mật`) |
 | `GET /refunds/pending` | không màn nào đọc `current_balance` | số dư từng khách | bỏ tiền |
 | `GET /khach/tong-quan`, `/khach/ds` (mới) | tab Khách | — | bỏ tiền; ô thứ sáu thành "Tất cả"; gọi thẳng nhóm `co_tien_vi` → 403 |
 | `GET /thong-bao/dem`, `/tin-ten`, `POST` / `PUT /thong-bao/tin` với nhóm `co_tien_vi` | ngăn soạn, màn Thông báo | — | cần `view_reports` → 403 |
@@ -43,17 +44,17 @@ Tab Khách làm lại: ô tìm ở trên cùng, một dòng cho biết quán tu�
 ## Chỗ vá → đột biến
 | Chỗ vá | Đột biến |
 |---|---|
-| Bỏ tiền ở từng cửa danh sách | `BV-TIEN-V2-DS` `BV-TIEN-V2-TIM` `BV-TIEN-V1-DS` `BV-TIEN-V1-TIM` `BV-TIEN-V1-STATS` `BV-TIEN-V1-CON` `BV-TIEN-DS-MOI` `BV-TIEN-TONG-QUAN` `BV-TIEN-MOI-VI` `VS-TIEN-CHI-BO-BALANCE` `VS-TIEN-CHAN-CA-MOT-KHACH` `VS-TIEN-AN-CA-CHU` `BV-HOAN-TIEN-LO-VI` |
+| Bỏ tiền ở từng cửa danh sách | `BV-TIEN-V2-DS` `BV-TIEN-V2-TIM` `BV-TIEN-V1-DS` `BV-TIEN-V1-TIM` `BV-TIEN-V1-STATS` `BV-TIEN-V1-CON` `BV-TIEN-DS-MOI` `BV-TIEN-TONG-QUAN` `BV-TIEN-MOI-VI` `VS-TIEN-CHI-BO-BALANCE` `VS-TIEN-CHAN-CA-MOT-KHACH` `VS-TIEN-AN-CA-CHU` `BV-HOAN-TIEN-LO-VI` `VS-CONG-KHOP-DUONG-KHAC` |
 | Quyền ở cửa mới | `BV-NHOM-VI-CAN-QUYEN` `BV-CUA-MOI-DANG-NHAP` `BV-NHOM-VI-GUI` |
 | Tổng quan tuần | `VS-TUAN-SO-CA-TUAN` `VS-GHE-DEM-DON-HUY` `VS-TUAN-TU-CHU-NHAT` `VS-CHIEU-NGUOC` `BV-CHUA-DU-SO` `BV-QUAN-MOI-MO` `VS-QUAY-LAI-CUNG-NGAY` `VS-TONG-VI-TRU-AM` |
 | Sáu ô, danh sách từng trang | `VS-RUOT-DEM-DON` `VS-SINH-NHAT-6-NGAY` `BV-SINH-29-02` `VS-THE-SAP-HET-CA-HET` `VS-VI-CA-QUA-HET-HAN` `BV-KHACH-DA-XOA` `VS-TRANG-LECH` `VS-NHOM-LA-TAT-CA` `BV-XEM-THEM-TRUNG` `VS-RUOT-61-NGAY` `BV-NHAN-HET-HAN` |
 | Tìm khách | `BV-TIM-KHONG-DAU` `VS-TIM-CO-DAU-BO-DAU` `BV-TIM-SO-CACH` `BV-TIM-84` `VS-DANG-KY-TRANG-LAP` |
 | Tin mang tên | `BV-GUI-THAY-TEN` `VS-TEN-THAY-CHUOI` `BV-TEN-MAC-DINH` `BV-XUNG-HO-SAN` `BV-TEN-DAI` `BV-CHI-NGUOI-NHAN` `BV-HOP-THAY-TEN` `BV-GUI-HAI-LAN` `VS-CHAN-LAP-TIN-THUONG` `BV-CONG-TAC-TAT` `BV-NHOM-CHI-XEM` `BV-LOI-DAI` |
 | Màn Thông báo mở lại tin một khách / nhóm tiền ví | `VS-MA-KHACH-THAY-CHU` `BV-MUC-MOT-KHACH` `VS-NHOM-VI-GIAU-CHU` `BV-NHOM-VI-LO-O-GUI` `BV-NHOM-VI-LO-MA` `BV-BAO-CAO-LO-MA` `VS-BAO-CAO-CHE-CA-CHU` |
-| Tin sinh nhật chỉ gửi trong ngày, chống trùng theo ngày gửi | `BV-SINH-NHAT-QUA-DEM` `VS-CHI-CHAN-HEN-NGAY-KHAC` `VS-CHI-CHAN-GIO-YEN` `BV-LO-QUA-NGAY` `VS-QUA-NGAY-CHI-LUC-NHIP` `BV-GUI-NOT-QUA-NGAY` `VS-QUA-NGAY-MOI-NHOM` `BV-CAU-TRUNG-DANG-HEN` `BV-CAU-TRUNG` `VS-TRUNG-THEO-NGAY-TAO` |
+| Tin sinh nhật chỉ gửi trong ngày, chống trùng theo ngày gửi | `BV-SINH-NHAT-QUA-DEM` `VS-CHI-CHAN-HEN-NGAY-KHAC` `VS-CHI-CHAN-GIO-YEN` `BV-LO-QUA-NGAY` `VS-QUA-NGAY-CHI-LUC-NHIP` `BV-GUI-NOT-QUA-NGAY` `VS-QUA-NGAY-MOI-NHOM` `BV-CAU-TRUNG-DANG-HEN` `BV-CAU-TRUNG` `VS-TRUNG-THEO-NGAY-TAO` `VS-TIN-HUY-VAN-CHAN` `VS-TIN-LO-GIO-VAN-CHAN` |
 | Bán hàng đọc ví sau khi chọn | `BV-CHON-DOC-VI` `BV-VI-NGUOI-THAN` `VS-GAN-SAU-KHI-DOC` `VS-DOC-VI-HONG-GAN-THIEU` `BV-SDT-CU-404` `BV-THU-KHI-CHUA-BIET-VI` `BV-CHU-DANG-DOC` `BV-LAM-MOI-SAI-KHACH` `BV-DOI-KENH-CON-KHACH` `BV-DON-MOI-KHONG-TANG-LUOT` `BV-CHON-SAN-CHEN-NGANG` `BV-QUET-MUON-DE` `BV-DONG-QUET-CON-GAN` `BV-VI-HONG-MUON-BO-KHACH` `BV-CHON-SAN-HONG-MUON` `VS-QUET-GAN-THANG` `BV-CHON-SAN-KHOA` `BV-CHON-SAN-NHOM` `VS-CHON-SAN-HANG-TRONG` `VS-LAM-MOI-QUA-TIM` |
-| Tab Khách | `BV-MO-KHACH-CAU-MUON` `BV-SO-LA-TREO` `VS-SO-GUI-CA-7-NGAY` `BV-GHI-CHU-CHUA-DOC` `VS-GHI-CHU-MO-TRONG` `BV-XUNG-HO-MAN-KHACH` |
-| Ngăn soạn, Zalo, chữ | `BV-HOI-LAI` `VS-ZALO-MO-TRUOC` `VS-ZALO-LOI-KHONG-TEN` `BV-TAT-UU-DAI` `VS-CAU-MAU-DAI` `VS-SO-8-CHU` `BV-LOI-XUONG-DONG` `VS-DANG-KY-CHUA-MUA` |
+| Tab Khách | `BV-MO-KHACH-CAU-MUON` `BV-SO-LA-TREO` `VS-SO-GUI-CA-7-NGAY` `BV-GHI-CHU-CHUA-DOC` `VS-GHI-CHU-MO-TRONG` `BV-XUNG-HO-MAN-KHACH` `BV-O-VE-MUON` `BV-HANG-VE-MUON` `BV-VOUCHER-VE-MUON` |
+| Ngăn soạn, Zalo, chữ | `BV-HOI-LAI` `VS-ZALO-MO-TRUOC` `VS-ZALO-LOI-KHONG-TEN` `BV-TAT-UU-DAI` `VS-CAU-MAU-DAI` `VS-SO-8-CHU` `BV-LOI-XUONG-DONG` `VS-DANG-KY-CHUA-MUA` `BV-NUT-NHAN-QUYEN` `VS-TRUNG-BAO-DANG-GUI` |
 
 ## Bài cũ đã sửa theo hành vi mới (LUAT 6.8 — bản GỐC đỏ trên code mới, bản mới đỏ trên gốc)
 GIAODIEN1 (C6, C7) · GIAODIEN2 (D: bộ lọc cũ → màn mới) · GOI1 (A4d) · KHACHCK1 (E1c) · KHQUAY2 (A2) · KHOAKH1 (N8c) · QUYENRA1 (T3f): tab Khách và cửa tìm đã đổi · NDAPI1 (A2): `server/index.js` thêm 5 dòng (44 → 49, so bằng).
@@ -108,6 +109,9 @@ Thư mục `viec/KHACH-TQ-1/anh/` (tên, số điện thoại, tiền đều b�
 7. Khách mới chỉ đăng ký trên App (chưa duyệt) chỉ hiện khi tìm, không nằm trong sáu ô. Quán không có gói nạp nào đang bán thì nút "Nạp tiền" mở nhóm Nạp tiền trống.
 8. Màn Thông báo cho khách (ngoài Phạm vi) hiện nguyên chữ "Tên từng khách ơi," ở tin mang tên. Ô "Gửi cho" của màn đó có thêm mục "Một khách: <tên>" cho các tin một khách đang có, để Sửa / Gửi lại vẫn đúng người.
 9. **Khách lưu số điện thoại chưa chuẩn** (có dấu cách hoặc `+84…`, từ dữ liệu cũ): cửa đọc một khách trả "không có", nên nhân viên thấy ví 0, còn chủ quán vẫn thấy ví thật (cửa tìm trả cho người xem báo cáo). Nên đếm trên kho thật xem có dòng nào không rồi sửa dữ liệu; chưa đếm được từ đây.
+10. **Quản lý được gửi tin nhưng không được xem báo cáo** mở "Gửi lại" một tin cũ của nhóm "còn tiền ví": ô "Gửi cho" ở màn Thông báo (ngoài Phạm vi) hiện mục đầu tiên dù chưa chọn gì, nút gửi vẫn khoá nên không gửi nhầm. Nên thêm dòng "Chọn nhóm" ở màn đó.
+11. Từ tab Khách bấm "Bán hàng" lúc mạng chậm: tới khi khách hiện ra, đơn vẫn là khách lẻ. Thu ngân thêm món và thu ngay trong lúc đó thì ra đơn khách lẻ, không gắn nhầm khách.
+12. Màn Thông báo cho khách (ngoài Phạm vi) khi gửi lại tin mang tên trùng lời in "Đã gửi đi — …" rồi mới tới "Lưu ý: Lời này hôm nay đã gửi rồi". Nửa đầu nên bỏ khi câu trả có `trung`.
 
 ## Soát lần 1 (`/ra-soat`, agent độc lập, trên `680c28fa`): KHÔNG ĐẠT
 Bản rút gọn báo cáo của người soát (đủ mọi lỗi, không đủ nguyên văn: phiên bị nén bộ nhớ trước khi chép), và cách xử lý ở vòng sửa 1:
@@ -130,8 +134,6 @@ Bản rút gọn báo cáo của người soát (đủ mọi lỗi, không đủ
 - **CHƯA SOÁT ĐƯỢC:** Turso / Render, điện thoại, Zalo thật, COMBO-1b.
 - **BÀI HỌC:** KHOÁ `/refunds/pending` vào ca · KHOÁ ca chọn khách chậm → đơn mới · KHOÁ ca tin hẹn qua nửa đêm · NGUYÊN TẮC K4: đổi thao tác tức thì sang chờ mạng thì rà MỌI chỗ đặt lại trạng thái · NGUYÊN TẮC K4: trường mã mà màn gửi ngược lên thì không thay bằng chữ, thêm trường mới.
 
-10. **Quản lý được gửi tin nhưng không được xem báo cáo** mở "Gửi lại" một tin cũ của nhóm "còn tiền ví": ô "Gửi cho" ở màn Thông báo (ngoài Phạm vi) hiện mục đầu tiên dù chưa chọn gì, nút gửi vẫn khoá nên không gửi nhầm. Nên thêm dòng "Chọn nhóm" ở màn đó.
-11. Từ tab Khách bấm "Bán hàng" lúc mạng chậm: tới khi khách hiện ra, đơn vẫn là khách lẻ. Thu ngân thêm món và thu ngay trong lúc đó thì ra đơn khách lẻ, không gắn nhầm khách.
 
 ## Soát lần 2 (`/ra-soat`, agent độc lập, trên `cc1708a1`): KHÔNG ĐẠT, không còn lỗi NẶNG
 | # | Người soát tìm được | Đã sửa ở vòng 2 |
@@ -150,6 +152,112 @@ Bản rút gọn báo cáo của người soát (đủ mọi lỗi, không đủ
 - **Đơn giản hoá:** `tinTen` nối thừa một bảng con → bỏ.
 - **CHƯA SOÁT ĐƯỢC:** Turso / Render, tin đẩy và Zalo trên điện thoại thật, dữ liệu cũ, COMBO-1b.
 - **BÀI HỌC:** KHOÁ tin "chỉ trong ngày" gửi nốt qua đêm · KHOÁ câu trả về muộn nhánh HỎNG · NGUYÊN TẮC K4: điều kiện dừng một tin đặt ở phép kiểm chung chạy trước MỖI khách · NGUYÊN TẮC K4: máy chủ thêm kiểu trả lời mới trong mã 200 thì grep mọi màn gọi cửa đó · NGUYÊN TẮC K3: ca "về muộn" thử cả nhánh thành công lẫn nhánh hỏng.
+
+## Soát lần 3 (`/ra-soat`, agent độc lập, trên `171f2b08`): ĐẠT
+Bản rút gọn. Không có lỗi NẶNG; vòng sửa 2 không đẻ lỗi hành vi mới; 7 lỗi và 2 ca thiếu của lần 2 đã hết; dựng lại client từ HEAD giống hệt `client/dist`. Còn 4 chỗ NHẸ: mã đang đúng nhưng bài thử chưa khoá (người soát tự phá, bài vẫn xanh):
+1. `Khach/SoanTin.jsx`, câu báo khi gửi trùng: mất nhánh này thì màn báo "Đang gửi N tin" dù không ai nhận (K3) → ca S9.
+2. `thong_bao/duLieu.js`, `TIN_TRUNG`: chưa có ca "huỷ tin hoặc tin lỡ giờ rồi gửi lại cùng lời thì PHẢI gửi được" (K3/K5) → ca N24.
+3. `Khach/DanhSach.jsx`, nút "Nhắn tin cho N khách này": bỏ phép kiểm quyền vẫn xanh (máy chủ vẫn chặn) (K3) → ca H1b.
+4. Câu trả về muộn của danh sách ô, hạng, voucher: bỏ phép kiểm vẫn xanh, chỉ sai hiển thị (K3) → ca H2b, H2c.
+
+Nghi ngờ (không tính lỗi): màn Thông báo cũ khi gửi trùng in "Đã gửi đi — … · Lưu ý: Lời này hôm nay đã gửi rồi…" (`ThongBaoKhach/`, ngoài Phạm vi, ghi Phát hiện 12); bỏ `cong_tac_tat` khỏi `lyDoDung` thì bài của việc này vẫn xanh (hành vi cũ); `luuNgaySinh` không kiểm khách đã đổi giữa chừng (có sẵn từ bản gốc). Nghiệm thu 12/14, hai mục thiếu là `--day-du` và `cong.js chay` (lúc soát đang chạy).
+
+## Soát bảo mật
+### Lần 1 (trên `171f2b08`): trước lọc 1 lỗi, sau lọc 1 lỗi (agent lọc chấm 9/10)
+
+# Soát bảo mật KHACH-TQ-1: 1 lỗ hổng (Medium)
+
+Phạm vi: `26175ca^..HEAD`. Chỉ đọc code, KHÔNG chạy code, nên lỗ hổng dưới đây suy ra từ mã Express / router trong `node_modules`. Người lọc nên cho chạy một lệnh gọi để xác nhận.
+
+# Vuln 1: Authorization bypass: `server/index.js:109`
+
+* **Severity:** Medium
+* **Category:** `authorization_bypass` / `data_exposure`
+* **Confidence:** 0.9 (9/10)
+
+* **Description:** Cổng mới chặn "mọi ví của quán" là một route khớp ĐÚNG đường dẫn ở cấp app: `app.get('/api/pos/wallets', canXemTien)`. Cửa thật nằm trong router con: `app.use('/api/pos/wallets', walletsRoutes)` (`server/index.js:121`) → `router.get('/', authenticate, …)` trả `SELECT * FROM pos_wallets` (`server/routes/wallets.js:22-35`). Cửa thật chỉ kiểm đăng nhập, không kiểm quyền. Hai cấp này khớp đường dẫn khác nhau khi có **hai dấu `/` ở cuối**. Thư viện đang cài: express 5.2.1, router 2.2.0, path-to-regexp 8.4.2.
+
+  Với `GET /api/pos/wallets//`:
+  1. Cổng ở dòng 109 có mẫu `^(?:\/api\/pos\/wallets)(?:\/$)?$` (`path-to-regexp/dist/index.js`, hàm `pathToRegexp`, `end: true, trailing: true`). Mẫu này chỉ nhận tối đa MỘT dấu `/` cuối, nên **không khớp** và cổng bị bỏ qua.
+  2. `app.use('/api/pos/wallets')` ở dòng 121 có mẫu `^(?:\/api\/pos\/wallets)(?:\/$)?(?=\/|$)` nên **khớp** tiền tố. `trimPrefix` (`router/index.js`) cắt `/api/pos/wallets`, còn lại `req.url = '//'`.
+  3. `router.get('/')` có mẫu `^(?:\/)(?:\/$)?$` (hàm `loosen` trong `router/lib/layer.js` giữ nguyên đường `/`). Mẫu này **khớp `//`**, nên cửa chạy và chỉ cần đăng nhập.
+
+  Ca thử D8 (`cong_cu/thu_KHACHTQ1.js:266-267`) chỉ thử `/pos/wallets` và `/pos/wallets/?has_balance=true` (một dấu `/`), nên không bắt được.
+
+  Cửa này trước PR vốn mở cho mọi nhân viên. PR thêm cổng để đóng nó (phiếu mục D: "Không lộ tiền (máy chủ, không chỉ ẩn trên màn)"; `trang_thai.md` ghi "cần `view_reports` → 403"), nhưng cổng mới vòng qua được.
+
+* **Exploit Scenario:** Nhân viên thường (vai `staff`, mặc định `view_reports = 0`, `server/database.js:1086`) lấy phiên đăng nhập của chính mình trong trình duyệt quầy rồi gọi `GET /api/pos/wallets//?has_balance=true`. Một lệnh trả toàn bộ ví của quán, xếp từ nhiều tiền nhất: `phone`, `balance`, `total_topup`, `total_spent`, `thuong`, `qua`… Đây đúng là thứ chủ quán chốt nhân viên không được thấy. Không cần quyền nào khác và không cần dò từng số.
+
+* **Recommendation:** Không gắn cổng bằng cách khớp lại đường dẫn ở cấp khác. Có hai cách:
+  * **Gốc, nên làm:** gắn quyền ngay tại cửa, `router.get('/', authenticate, checkPermission('view_reports'), …)` trong `server/routes/wallets.js:22`. File này NGOÀI Phạm vi phiếu nên cần chủ quán / chat cho phép.
+  * **Trong Phạm vi:** đặt cổng ở chính tầng `app.use` ngay trước dòng 121, xét phần đường còn lại sau khi cắt tiền tố.
+  * Thêm ca thử: nhân viên gọi `/pos/wallets//`, `/pos/wallets//?has_balance=true` và `/POS/WALLETS//` → 403; chủ quán → 200; `/pos/wallets/<sđt>` của nhân viên vẫn 200. Thêm đột biến đưa lại `app.get(...)` khớp đúng đường.
+
+* **Chưa kiểm:** Cloudflare đứng trước Render có gộp `//` trước khi chuyển tới máy chủ không. Không nên dựa vào tầng đó, vì chính máy chủ đang hở.
+
+(Hết phần lỗ hổng. Danh sách "đã rà, không thấy lỗ hổng" của báo cáo, tóm lại: cổng `/refunds/pending`, `/api/pos/khach`; SQL ghép chuỗi ở `khach/duLieu.js`, `nhomKhach.js`, `thong_bao/duLieu.js`, `docKhach.js`; hàm bỏ tiền và mọi cửa đọc `pos_wallets`; đường vòng qua nhóm "còn tiền ví"; quyền gửi tin; tin mang tên, hộp tin App; XSS, liên kết Zalo; mật khẩu App, Face ID. Chưa rà: bài thử, `client/dist`.)
+
+**Đã vá (vòng sửa 3):** cổng là router gắn cùng tiền tố với cửa thật (`congMoiVi`, `congHoan` trong `server/khach/tien.js`), nên hai bên khớp đường dẫn y như nhau. Ca D8b đỏ trên bản chưa vá (HTTP 200, thấy ví), xanh sau vá. Đột biến `VS-CONG-KHOP-DUONG-KHAC` đưa lại đúng lỗi cũ.
+
+### Lần 2 (trên `2b131962`, sau vá): trước lọc 0 lỗi, sau lọc 0 lỗi
+
+**Không tìm thấy lỗ hổng** mức High / Medium nào đạt độ tin cậy ≥ 0,8.
+
+Cách soát: chỉ đọc code. Mình không chạy máy chủ, không gửi yêu cầu thật, không chạy bài thử hay đột biến, nên kết luận về khớp đường dẫn dựa trên code của thư viện `router` đang cài. Đã đọc trọn `diff_ma.txt` và `diff_va.txt`.
+
+**(a) Bản vá lỗ lần 1 (`/wallets//` lọt cổng): KÍN.** `server/khach/tien.js:28-29`, gắn ở `server/index.js:108` và `:119`.
+
+Vì sao kín: `app.use(tiền_tố, cổng, cửaThật)` đưa cả hai vào cùng một danh sách, cùng tiền tố, cùng tuỳ chọn (`node_modules/router/index.js`, hàm `use`: `strict:false, end:false`). Hai router con đều là `express.Router()` không tuỳ chọn (`wallets.js:16`, `refunds.js:21`, `tien.js:28-29`) và khai cùng mẫu đường (`'/'`, `'/pending'`). Đường nào khớp cửa thật thì đã khớp cổng trước đó.
+
+| Cách lách | Kết quả |
+|---|---|
+| `/wallets//`, `/wallets/`, `/WALLETS//`, `/refunds/pending//` | Cổng và cửa thật khớp như nhau, nên bị chặn (ví) hoặc bị bỏ số dư (hoàn) |
+| `/pos//wallets` | Không khớp tiền tố của cả hai, rơi xuống 404 |
+| `%2F`, `%77allets`, `%70ending` | Router khớp trên đường chưa giải mã. `/wallets/%2F` thành `/:phone` (một khách), không thành danh sách. Các dạng còn lại không khớp cửa nào |
+| HEAD | Tuyến GET của cổng cũng nhận HEAD, nên vẫn qua đăng nhập + quyền |
+| Đổi phương thức bằng header | Không có `method-override` trong `server/` và `package.json` |
+| Nhiều handler | `congMoiVi` chạy `authenticate` rồi `checkPermission`; chỉ gọi `next()` khi đạt. `congHoan` bọc `res.json` trước khi cửa thật chạy; cửa thật trả thẳng mảng (`refunds.js:104`) nên phép bỏ tiền có tác dụng |
+
+**Không chặn oan:** cổng chỉ khai GET `'/'` và GET `'/pending'`. Các cửa `/wallets/:phone`, `/:phone/transactions`, `/topup`, `/adjust`, `/:phone/reconcile`, `/reconcile-all`, `/refunds`, `/refunds/:id/approve`, `/:id/reject` không đi qua phép kiểm mới. Người không có `approve_refund` vẫn nhận 403 như cũ.
+
+**(b) Soi lại cả nhánh từ đầu**
+
+Tiền của nhiều khách, người gọi không có `view_reports`:
+- `customers-v2.js:51` (tìm) và `:79` (danh sách): qua `theoQuyen`.
+- `customers.js:106`, `:139`, `:192`, `:520`: qua `theoQuyen`. Danh sách trường bị bỏ (`tien.js:9`) phủ đủ tên cột tiền mà các câu SQL này và `docKhach.js:51-55` trả ra.
+- `khach/duong.js:15-30`: `authenticate` cho cả router. `nhom=co_tien_vi` bị 403 kể cả khi kèm `q`; `co_tien_vi:` cũng bị nhận ra (`nhomKhach.js:78-80`); tham số dạng mảng bị bỏ. `khach/duLieu.js` chỉ thêm `balance` và `tong_vi` khi `xemTien`, thứ tự sắp xếp không theo tiền.
+- `GET /refunds` (`refunds.js:41`): chỉ có số tiền của đơn và khoản hoàn, không có số dư ví.
+- Cửa khác không trả số dư nhiều khách: `/orders` (`orders.js:99`), `/orders/cho-thu` (`don-mo-rong.js:22`), `/packages/customer-packages/*` (`packages.js:186-212`, giá gói chứ không phải ví). `/reports/*` cần `view_reports`. `/backup/export*` chỉ chủ quán. `/v2/customers/da-xoa` cần chủ quán hoặc quyền được trao.
+- `POST /wallets/reconcile-all` và `GET /viec/hop` vẫn trả số dư theo quyền riêng của chúng. Hai cửa này có từ trước và đã ghi công khai ở Phát hiện 3 của `trang_thai.md`; nhánh không hứa bịt, nên không tính là lỗ mới.
+
+Quyền ở `/thong-bao/*`:
+- `duong.js:35`: đăng nhập + `gui_thong_bao_khach` cho mọi cửa.
+- `thieuQuyenTien` đứng trước `/tin-ten`, `/dem`, `POST /tin`, `PUT /tin/:id` (`:80`, `:87`, `:96`, `:106`). Gửi mảng `['co_tien_vi']` vẫn bị 403 vì được ép về chuỗi; kiểu lạ khác thì `dieuKienNhom` trả null (`nhomKhach.js:91`).
+- `dsTin`, `baoCao` và `/khoi-tao` không đưa mã nhóm "còn tiền ví" cho người không xem được tiền. Họ vẫn đọc được tên nhóm và số tổng của tin đã gửi, nhưng không biết là khách nào.
+- `gui-thu` vẫn cần `qt_thong_bao`. Sửa tin vẫn cần quản lý trở lên.
+
+SQL ghép chuỗi:
+- `khach/duLieu.js`: phần ghép vào câu chỉ là hằng số (`GHE`, `LUC`, `CO_SDT`, `CON`, `SO_DU_DUNG`), chỉ số do máy sinh và số lượng dấu `?`. `q`, `tu`, SĐT đều truyền bằng tham số; `tu` chỉ nhận 1–6 chữ số.
+- `nhomKhach.js:27-76`: danh sách mã nhóm cố định; số ngày, hạng và id khách qua regex rồi thành tham số.
+- `thong_bao/duLieu.js` (`TIN_TRUNG`, `tinTen`, `nhomMotKhach`), `gui.js:112`, `docKhach.js:22-42`: giá trị người dùng đều là tham số.
+
+Khách này thấy tên hoặc tin của khách khác:
+- `duLieu.js:216-230`: hộp tin lọc theo `n.khach_id = khach.id`, với `req.khach` lấy từ phiên đăng nhập (`khachAuth.js:40-48`). Tên được điền từ chính bản ghi đó.
+- `duLieu.js:233-237`: hộp tin chung chỉ lấy `gui_cho = 'tat_ca'` và luôn thành "Bạn ơi,". Tin `khach_<id>` không lọt vào đây.
+- `gui.js:84-85`: tin đẩy đọc tên và máy theo cùng `n.khach_id`, mỗi vòng tạo bản sao riêng nên tên không dính sang người sau.
+
+XSS và liên kết Zalo:
+- Không có `dangerouslySetInnerHTML`, `innerHTML` hay `document.write` ở các file màn đã đổi. Tên, ghi chú, lời nhắn đều qua React.
+- `Khach/tinh.js` `nhanZalo`: địa chỉ cố định `https://zalo.me/`, phần số chỉ giữ chữ số nên không chèn được `javascript:` hay tên miền khác. POS không gọi gì tới Zalo.
+- `customersV2Api.get` (`utils/api.js:400`) không mã hoá SĐT, và nay nhận thẳng `?phone=` / `?khach=` từ địa chỉ trang. Tệ nhất là một lệnh GET bằng quyền của chính người bấm; không ghi được gì, không gửi dữ liệu ra ngoài, nên dưới ngưỡng báo cáo. Nếu có dịp chạm file đó thì thêm `encodeURIComponent` cho đồng bộ với các hàm bên cạnh. Không chặn việc giao.
+
+Bí mật, nhật ký: không thấy khoá, PIN hay phiên đăng nhập nào mới bị trả ra hoặc ghi log. `gui-thu` và `gui.js` có `SELECT *` khách, nhưng chỉ dùng tên + xưng hô để điền lời gọi, không trả dòng đó ra ngoài.
+
+Chưa kiểm: chưa gọi thật các đường dẫn ở phần (a) trên máy chủ đang chạy (ca D8b của `thu_KHACHTQ1.js` là chỗ kiểm việc này); không so `client/dist` với `client/src`.
+
+(Phiên chính ghi thêm: trong lúc soát, `e18a5d8e` tách cổng thành dòng `app.use` riêng ngay trên dòng gắn cửa thật, cùng tiền tố. Thứ tự và cách khớp không đổi; D8b chạy lại xanh.)
+
+SOÁT BẢO MẬT: ĐẠT
 
 ## Khối Face ID và mật khẩu App (chat POS nhắn thêm 26.12): đã giữ đủ, không phải sửa
 - `Customers.jsx`: `FaceIdKhach`, nút `XoaMatKhauApp` (có `id`, `khiGo`), biến `lanGoMay` còn nguyên; nay nằm trong "Việc khác › Đăng nhập App". Cửa `xoa-mat-khau` trong `customers.js` (nhận `{ go_may, pin }`) không đổi dòng nào.
