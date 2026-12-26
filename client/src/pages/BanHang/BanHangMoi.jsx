@@ -579,7 +579,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
           </div>
         ))}
         {nhom === NHOM_COMBO && !dsCombo.length && <div className="bh-trong">Hôm nay không có combo nào đang chạy</div>}
-        {![NHOM_NAP, NHOM_GIFT, NHOM_THE, NHOM_COMBO].includes(nhom) && dsMon.map((s) => {
+        {nhom !== NHOM_NAP && nhom !== NHOM_GIFT && nhom !== NHOM_THE && nhom !== NHOM_COMBO && dsMon.map((s) => {
           const gk = kenh ? giaMonKenh(bang, s.id) : null;   // KENH-1a: giá kênh (chỉ hiện; máy chủ tính lại) — món không có giá kênh: chạm báo lỗi (chamMon)
           const g = kenh ? gk ?? 0 : coGia(s) ? giaMotLy(s) : 0;
           const het = !s.khong_quan_kho && s.stock_quantity === 0;

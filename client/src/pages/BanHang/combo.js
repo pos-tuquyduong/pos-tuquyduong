@@ -19,7 +19,8 @@ export const cungMon = (x, d) => x.product_id === d.mon && (x.co || null) === (d
 
 /** Khoá gộp: cùng combo + cùng lựa chọn từng ô + cùng topping + cùng ghi chú → MỘT dòng, cộng số lượng. */
 const khoaTopping = (tp) => tp.map((t) => `${t.product_id}x${t.so_phan}`).sort().join('+');
-export const khoaCombo = (m) => `cb${m.combo_id}|${m.chon.map((x) => `${x.product_id}:${x.co || ''}:${khoaTopping(x.topping)}`).join('|')}|${m.note || ''}`;
+export const khoaChonCombo = (m) => `cb${m.combo_id}|${m.chon.map((x) => `${x.product_id}:${x.co || ''}:${khoaTopping(x.topping)}`).join('|')}`;   // phần ảnh hưởng giá
+export const khoaCombo = (m) => `${khoaChonCombo(m)}|${m.note || ''}`;
 
 /** Dòng combo → phần tử `items` gửi máy chủ: ĐÚNG bốn khoá, không giá, không chênh. */
 export const thanCombo = (m) => ({

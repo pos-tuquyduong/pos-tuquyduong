@@ -1,5 +1,5 @@
 import { giaGioVangQuay, giamPhanTram } from '../../utils/gioVang.js';   // GIOVANG-1: một công thức với màn Cài đặt Giờ vàng · SUA-TIEN-1 C1: làm tròn SỐ GIẢM
-import { khoaCombo, laCombo, phanTrongCombo, soDongCua, thanCombo } from './combo.js';   // COMBO-1b: dòng giỏ combo
+import { khoaChonCombo, khoaCombo, laCombo, phanTrongCombo, soDongCua, thanCombo } from './combo.js';   // COMBO-1b: dòng giỏ combo
 /**
  * BanHang/tinh.js — phép tính THUẦN của màn Bán hàng mới (không React, không gọi máy chủ).
  * Bài thử: cong_cu/thu_BH1.js, cong_cu/thu_BH2.js. Tiền luôn do máy chủ quyết; ở đây chỉ để hiển thị và dựng thân yêu cầu.
@@ -217,7 +217,7 @@ export function khoaTinh(gio, khach, ma, giao = null, vouchers = []) {
   const mon = Object.keys(soLuong).sort((a, b) => a - b).map((id) => [Number(id), soLuong[id]]);
   const the = layThe(gio);   // QUAY-UI-1: cùng hạng khác số tháng = giá khác → đổi khoá
   const tp = gio.filter((m) => m.topping?.length).map((m) => [m.product_id, m.quantity, (m.topping || []).map((t) => [t.product_id, t.so_phan])]);   // TOPPING-1
-  const cb = gio.filter(laCombo).map((m) => [khoaCombo({ ...m, note: '' }), m.quantity]);   // COMBO-1b: đổi món / topping trong combo = giá khác → hỏi lại
+  const cb = gio.filter(laCombo).map((m) => [khoaChonCombo(m), m.quantity]);   // COMBO-1b: đổi món / topping trong combo = giá khác → hỏi lại
   return JSON.stringify({ sdt: khach?.phone || null, mon, ma: chuanMa(ma), ...(giao ? { giao: giao.ma_bao_phi } : {}), ...(the ? { the: [the.the.tier_id, the.the.so_thang] } : {}),
     ...(cb.length ? { cb } : {}), ...(tp.length ? { tp } : {}),   // chỉ khi có — giỏ không topping giữ khoá cũ
     ...(vouchers.length ? { vc: vouchers } : {}) });   // NAP-1: gói nạp nằm trong `mon` (product_id −2000000 − mã gói). VOUCHER-2: chọn / bỏ voucher → hỏi lại

@@ -71,7 +71,7 @@ export default function FormCombo({ form, sua, mon, dsMon, theoKhoa, goc, gia, l
       <div style={{ fontWeight: 500, margin: '12px 0 4px' }}>Mua kèm (không bắt buộc)</div>
       <div style={{ fontSize: 13, color: 'var(--phu)' }}>Gợi ý khi bán combo, tính giá thường như món lẻ. Tối đa {MUA_KEM_TOI_DA} món.</div>
       <div className="kho-chip-hang" style={{ margin: '4px 0' }}>
-        {form.mua_kem.map((id) => <button key={id} type="button" className="kho-chip" style={{ minHeight: 44 }} aria-label={`Bỏ mua kèm ${tenMuaKem(id)}`} onClick={() => sua('mua_kem', form.mua_kem.filter((y) => y !== id))}>{tenMuaKem(id)} ✕</button>)}
+        {form.mua_kem.map((id) => <button key={id} type="button" className="kho-chip" style={{ minHeight: 44 }} aria-label={`Bỏ mua kèm ${tenMuaKem(id)}`} onClick={() => sua('mua_kem', form.mua_kem.filter((y) => y !== id))}>{tenMuaKem(id)} <X size={14} /></button>)}
       </div>
       {form.mua_kem.length < MUA_KEM_TOI_DA && (
         <select className="input" style={{ minHeight: 44 }} aria-label="Thêm món mua kèm" value="" onChange={(e) => sua('mua_kem', [...form.mua_kem, Number(e.target.value)])}>
