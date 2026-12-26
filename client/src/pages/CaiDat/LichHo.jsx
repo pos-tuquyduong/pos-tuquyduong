@@ -9,8 +9,8 @@ import { TEN_THU, tenNgan, gomThu, cauNgay, ghiLichGon, loiLich, loiNgay } from 
 const PHU = { color: 'var(--phu)', fontSize: 14.5 };
 const HAI_COT = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 };
 const O_GIO = { display: 'block', width: '100%', minWidth: 0, minHeight: 50, fontSize: 17, marginTop: 4, padding: '10px 6px', color: 'var(--chu)' };
-const nutChon = (bat) => ({ minHeight: 48, minWidth: 0, borderRadius: 10, border: `1.5px solid ${bat ? 'var(--do)' : 'var(--vien)'}`, padding: '0 4px', fontSize: 15, fontWeight: 600,
-  background: bat ? 'var(--do)' : 'var(--trang)', color: bat ? 'var(--trang)' : 'var(--chu)' });
+const nutChon = (bat) => ({ minHeight: 48, minWidth: 0, borderRadius: 10, border: `1.5px solid ${bat ? 'var(--primary)' : 'var(--vien)'}`, padding: '0 4px', fontSize: 15, fontWeight: 600,
+  background: bat ? 'var(--primary)' : 'var(--trang)', color: bat ? 'var(--trang)' : 'var(--chu)' });
 
 /** Câu dưới tên hộ đang bán: vì sao đang là hộ này, tới lúc nào thì đổi. */
 function cauDangBan({ theo, den }, ho1, ho2) {

@@ -212,7 +212,7 @@ const HOA_DON = {
     ...theo('hoa_don.mon[].', [['ghi_chu', CHU], ['he_so_diem', SUY], ['so_phan', DEM], ['ten', CHU], ['topping_cua', MA]]),
     ...theo('hoa_don.don.', [['code', MA], ['id', MA], ['so_bill', MA], ['ma_gd', MA], ['gio', GIO], ['nhan_vien', CHU], ['thanh_toan_trang_thai', CHU], ['trang_thai', CHU]]),
     ...theo('hoa_don.khach.', [['hang', CHU], ['la_khach_le', CO], ['phan_tram', SUY], ['sdt_che', MA], ['ten', CHU]]),
-    ...theo('hoa_don.quan.', [['dia_chi', CHU], ['sdt', MA], ['ten', CHU]]), 'hoa_don.so_lan_in': cho('2b', 'in lại'), 'hoa_don.kenh': CHU },
+    ...theo('hoa_don.quan.', [['dia_chi', CHU], ['sdt', MA], ['ten', CHU], ['dong_ho', CHU]]), 'hoa_don.so_lan_in': cho('2b', 'in lại'), 'hoa_don.kenh': CHU },
 };
 
 /** Cây món của tờ in (dungHoaDon client): tien = tiền dòng sau giảm, tien_goc = giá gạch (rỗng khi không giảm), chu_giam "Giá gốc A → B". */
@@ -243,7 +243,7 @@ const TO = {
     '#ma diem': ham('diem_ma?', ['ma_diem.chu'], (g) => diemTo({ ma_diem: { chu: mot(g('ma_diem.chu')) } }, false)),
     'ma_diem.han': GIO, 'ma_diem.ma': MA, 'chan[*].chu': CHU, canh_bao: CHU, in_lai: cho('2b', 'in lại'), lien: CHU, nhan: CHU, kenh: CHU,
     ...theo('dau.', [['chu_qr', CHU], ['chu_so_bill', CHU], ['dia_chi', CHU], ['giao', CHU], ['giao_gc', CHU], ['giao_ve', CHU], ['gio', GIO], ['khach', CHU],
-      ['nhan_khach', CHU], ['nhan_nv', CHU], ['nhan_vien', CHU], ['qr', MA], ['so_bill', MA], ['ten_quan', CHU]]) },
+      ['nhan_khach', CHU], ['nhan_nv', CHU], ['nhan_vien', CHU], ['qr', MA], ['so_bill', MA], ['ten_quan', CHU], ['dong_ho', CHU]]) },
 };
 
 const MAN = { che_do: CHU, gio_vn: GIO, success: CO };

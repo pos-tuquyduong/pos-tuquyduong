@@ -21,6 +21,7 @@ import { Printer, X, Banknote, Trash2, AlertTriangle, Package, Landmark, Wallet,
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
 import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn dùng chung
+import { useDonHoKhac, nhacKhay } from '../components/DonHoKhac';   // DONVI-1b
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
 import HopLamLai from '../components/HopLamLai';   // LAM-LAI-1
 import HopHoan, { LyDoKhongHoan } from './Orders/HopHoan.jsx';   // HOAN-TIEN-2b
@@ -93,6 +94,7 @@ export default function Orders() {
   const xemHoan = useRef(null);   // đơn mở sau cùng: kết quả tải về muộn của đơn trước không đè lên
   const [huyDon, setHuyDon] = useState(null);   // HUY-1: đơn đang mở hộp Huỷ đơn
   const [deleting, setDeleting] = useState(false);
+  const { chay: chayHoKhac, oPin: oPinHoKhac } = useDonHoKhac('làm tiếp');   // DONVI-1b: xoá hẳn / xử lý sự cố đơn của hộ khác → gõ PIN
 
   // Tính from/to từ preset
   const applyPreset = (preset) => {
@@ -207,9 +209,9 @@ export default function Orders() {
 
     setDeleting(true);
     try {
-      await ordersApi.delete(deleteOrder.id);
+      const da = await chayHoKhac((pin) => ordersApi.delete(deleteOrder.id, pin));
       setShowDeleteModal(false);
-      baoXong(`Đã xóa đơn ${deleteOrder.code}`);
+      baoXong(`Đã xóa đơn ${deleteOrder.code}${nhacKhay(da.ten_ho_khac, deleteOrder.cash_amount)}`);
       setDeleteOrder(null);
       loadOrders(); // Reload
     } catch (err) {
@@ -266,13 +268,13 @@ export default function Orders() {
     setSubmittingDamage(true);
     setDaGhiDen('');
     try {
-      const data = await api.ghiTien('/damages', {   // CHONG-TRUNG-1: mã lượt bấm — bấm lại sau mất mạng không đền hai lần
+      const data = await chayHoKhac((pin) => api.ghiTien('/damages', {   // CHONG-TRUNG-1: mã lượt bấm — bấm lại sau mất mạng không đền hai lần
         order_id: damageForm.order_id, product_code: damageForm.product_code, co_ma: damageForm.co_ma ?? null,
         quantity: damageForm.quantity, reason: damageForm.reason,
         reason_note: damageForm.reason_note, action: damageForm.action,
         refund_amount: damageForm.action === 'refund' ? damageForm.refund_amount : 0,
-        return_to_stock: damageForm.action === 'return_stock'
-      });
+        return_to_stock: damageForm.action === 'return_stock', ...pin
+      }));
       if (data.trung) {   // Câu 4 (B): đã ghi từ lần bấm trước — câu VÀNG, hộp vẫn mở, bấm Xác nhận lần nữa là lệnh MỚI
         setDaGhiDen(await cauDaGhi(damageForm.customer_phone, 'Nếu cần đền THÊM, bấm Xác nhận lần nữa.'));
         return;
@@ -398,9 +400,9 @@ export default function Orders() {
       {/* Custom date range */}
       {datePreset === 'custom' && (
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', padding: '0.5rem 1rem', background: 'var(--kem)', borderBottom: '1px solid var(--dat-nhat)', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.85rem', color: 'var(--do)', fontWeight: 500 }}>Từ</span>
+          <span style={{ fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>Từ</span>
           <input type="date" className="input" style={{ width: 'auto' }} value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
-          <span style={{ fontSize: '0.85rem', color: 'var(--do)', fontWeight: 500 }}>đến</span>
+          <span style={{ fontSize: '0.85rem', color: 'var(--primary)', fontWeight: 500 }}>đến</span>
           <input type="date" className="input" style={{ width: 'auto' }} value={dateTo} onChange={e => setDateTo(e.target.value)} />
         </div>
       )}
@@ -892,6 +894,7 @@ export default function Orders() {
           xong={() => { dongHoan(); loadOrders(); }} />
       )}
 
+      {oPinHoKhac}
       {huyDon && (
         <HopHuyDon don={{ id: huyDon.id, code: huyDon.code, ten_khach: huyDon.customer_name, co_tai_khoan: !!huyDon.customer_phone, giao: huyDon.giao, kenh: huyDon.kenh }}
           moSuCo={coQuyenSuCo && !laDonNap(huyDon) ? (ghiChu) => moSuCoTuHuy(huyDon, ghiChu) : null}

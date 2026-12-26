@@ -8,11 +8,15 @@
 // B6 (chủ quán duyệt 10.12, demo tab C/D): nhánh hoan_ngoai_may mà người xem KHÔNG tự huỷ được → "Gửi duyệt" (mục Việc; QUYEN-THEM-2, chủ quán duyệt 24.12:
 // chọn ĐÚNG MỘT người duyệt — ô "Gửi ai duyệt" dùng chung chonNguoiDuyet.jsx, mặc định chủ quán; bản mẫu khoiHoanNgoaiMay); đã có yêu cầu chờ →
 // "Đã gửi, chờ duyệt (còn n phút)". Người tự huỷ được xác nhận theo máy chủ: chủ quán PIN, quản lý (Cài đặt việc cho phép) PIN duyệt của mình (QUYEN-THEM-1).
+// DONVI-1b (Q6): đơn của hộ khác hộ đang bán — người được trao quyền gõ PIN (DonHoKhac.jsx) rồi huỷ như thường; người không có quyền → cùng ô "Gửi ai duyệt",
+// loại huy_ho_khac. Hoàn tiền mặt → nhắc lấy từ khay của hộ ĐƠN.
 import { useState, useEffect } from 'react';
 import { ordersApi, giaoHangApi, viecApi } from '../utils/api';
 import { baoXong, lyDoLoi } from './thongBaoKho.js';
 import { ngayVN } from '../utils/ngayVN';
 import HoiPin from './HoiPin';
+import { useDonHoKhac, laHoKhac, nhacKhay } from './DonHoKhac';
+import { tenDai } from '../utils/hoQuay';
 import { useNguoiDuyet, oChonNguoiDuyet, tenNguoi } from './chonNguoiDuyet';
 
 const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
@@ -61,6 +65,8 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
   const [hoiMatKhau, setHoiMatKhau] = useState(false);
   const [yeuCau, setYeuCau] = useState(don.giao?.cach_huy?.yeu_cau || null);   // B6: yêu cầu "Gửi duyệt" đang chờ của đơn
   const [loi, setLoi] = useState('');
+  const [hoXin, setHoXin] = useState(null);   // DONVI-1b: tên hộ của đơn khi người bấm KHÔNG có quyền làm đơn hộ khác → chuyển sang gửi duyệt
+  const { chay: chayHoKhac, oPin: oPinHoKhac } = useDonHoKhac('huỷ đơn');
 
   useEffect(() => {
     ordersApi.lyDoHuy().then((r) => setDsLyDo(r.data || [])).catch((e) => setLoi('Chưa tải được lý do huỷ: ' + lyDoLoi(e)));
@@ -76,25 +82,26 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
   const baoDaHuy = (r) => {
     const h = r?.hoan || {};
     baoXong(`Đã huỷ đơn ${don.code}` + (h.tai_khoan > 0 ? ` — đã hoàn ${tien(h.tai_khoan)} vào tài khoản ${tenKhach}` : '')
-      + (h.tien_mat > 0 ? ` — trả khách ${tien(h.tien_mat)} tiền mặt từ két` : '')
+      + (h.tien_mat > 0 ? ` — trả khách ${tien(h.tien_mat)} tiền mặt từ két${nhacKhay(r?.ten_ho_khac, h.tien_mat)}` : '')
       + (h.chuyen_khoan > 0 ? ` — đã ghi hoàn ${tien(h.chuyen_khoan)} chuyển khoản ngoài máy` : ''));
     xong();
   };
   /** Lỗi máy chủ: kèm cach_huy (đơn vừa đổi bước) → sang nhánh đúng, chữ đã gõ giữ nguyên (state không đổi). Lời lỗi hiện TRONG hộp. */
   const nhanLoi = (e, truoc = '') => {
     if (e?.cach_huy) setCach(e.cach_huy);
+    if (laHoKhac(e) && !e.ho_khac.duoc_lam) setHoXin(e.ho_khac.ten);
     setLoi(truoc + lyDoLoi(e));
   };
   const gui = async (them) => {
     if (!du || dangGui) return;
     setDangGui(true); setLoi('');
-    try { baoDaHuy(await ordersApi.cancel(don.id, thanHuy(them))); } catch (e) { nhanLoi(e); } finally { setDangGui(false); }
+    try { baoDaHuy(await chayHoKhac((pin) => ordersApi.cancel(don.id, thanHuy({ ...them, ...pin })))); } catch (e) { nhanLoi(e); } finally { setDangGui(false); }
   };
   const huyChuoi = async () => {
     if (!du || !doDaPha || dangGui) return;
     setDangGui(true); setLoi('');
     const kq = await huyTheoChuoi({ daHuyChuyen, huyChuyen: () => giaoHangApi.huyChuyen(don.id, chuLyDo(dsLyDo, ma, ghiThem)),
-      huyDon: () => ordersApi.cancel(don.id, thanHuy({ do_da_pha: doDaPha })) });
+      huyDon: () => chayHoKhac((pin) => ordersApi.cancel(don.id, thanHuy({ do_da_pha: doDaPha, ...pin }))) });
     setDaHuyChuyen(kq.daHuyChuyen);
     if (!kq.loi) baoDaHuy(kq.kq);
     else if (kq.daHuyChuyen) nhanLoi(kq.loi, 'Chuyến đã huỷ — bấm Huỷ đơn. ');
@@ -110,20 +117,22 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
   const nutDo = { flex: 1.4, background: '#dc2626', color: 'white' };
   const khongDuoc = cach && !cach.duoc && !['xu_ly_su_co', 'hoan_ngoai_may'].includes(nhanh);
   const xinDuyet = nhanh === 'hoan_ngoai_may' && !cach?.duoc;   // B6: không tự huỷ được → gửi duyệt
-  const nd = useNguoiDuyet(xinDuyet && !yeuCau ? 'huy_hoan_ngoai_may' : null);   // QUYEN-THEM-2: chỉ tải khi tới nhánh gửi
+  const nd = useNguoiDuyet(yeuCau ? null : hoXin ? 'huy_ho_khac' : xinDuyet ? 'huy_hoan_ngoai_may' : null);   // QUYEN-THEM-2: chỉ tải khi tới nhánh gửi
   const duHoan = du && !!cachHoan && !(cach?.chon_do && !doDaPha);
   const thanHoan = (them) => thanHuy({ hoan_ngoai_may: cachHoan, ...(cach?.chon_do ? { do_da_pha: doDaPha } : {}), ...them });
+  const duGui = nhanh === 'hoan_ngoai_may' ? duHoan : du && !(cach?.chon_do && !doDaPha);
   const guiDuyet = async () => {
-    if (!duHoan || !nd.ds || dangGui) return;
+    if (!duGui || !nd.ds || dangGui) return;
     setDangGui(true); setLoi('');
     try {
       const ai = nd.ds.find((n) => n.username === nd.nguoi);
-      const r = await viecApi.xinHuy({ order_id: don.id, ...thanHoan({ nguoi_duyet: nd.nguoi || undefined }) });   // chưa chọn → không gửi, máy chủ chọn người đầu danh sách (chủ quán); danh sách rỗng → 400
+      const than = nhanh === 'hoan_ngoai_may' ? thanHoan({}) : thanHuy(doDaPha ? { do_da_pha: doDaPha } : {});
+      const r = await viecApi.xinHuy({ ...(hoXin ? { loai: 'huy_ho_khac' } : {}), order_id: don.id, ...than, nguoi_duyet: nd.nguoi || undefined });   // chưa chọn → không gửi, máy chủ chọn người đầu danh sách (chủ quán); danh sách rỗng → 400
       setYeuCau(r.yeu_cau || null);
       baoXong(`Đã gửi ${ai ? tenNguoi(ai) : 'người duyệt'} duyệt huỷ đơn ${don.code}`);
     } catch (e) { nhanLoi(e); } finally { setDangGui(false); }
   };
-  const chonDo = cach?.chon_do && ['huy_chuyen_truoc', 'hoan_ngoai_may'].includes(nhanh) && (
+  const chonDo = cach?.chon_do && (hoXin || ['huy_chuyen_truoc', 'hoan_ngoai_may'].includes(nhanh)) && (
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
       <span style={{ fontSize: 13, alignSelf: 'center' }}>Đồ đã pha:</span>
       {DO_DA_PHA.map(([m, c]) => nut(c, () => setDoDaPha(m), doDaPha === m))}
@@ -166,21 +175,22 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
                     Huỷ cả đơn: {don.co_tai_khoan ? `hoàn toàn bộ số khách đã trả vào tài khoản ${tenKhach}` : 'trả khách số đã trả bằng tiền mặt từ két'};
                     trả hàng về kho. Không hoàn tác được.</>}
             </div>
-            {xinDuyet && !yeuCau && <div style={{ marginBottom: 8 }}>{oChonNguoiDuyet(nd)}</div>}
-            {xinDuyet && !yeuCau && nd.loiTai && <div style={{ fontSize: 13, color: '#b91c1c', marginTop: 4 }}>{nd.loiTai}</div>}
+            {hoXin && <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Đơn của {tenDai(hoXin)} — cần người được trao quyền duyệt.</div>}
+            {(xinDuyet || hoXin) && !yeuCau && <div style={{ marginBottom: 8 }}>{oChonNguoiDuyet(nd)}</div>}
+            {(xinDuyet || hoXin) && !yeuCau && nd.loiTai && <div style={{ fontSize: 13, color: '#b91c1c', marginTop: 4 }}>{nd.loiTai}</div>}
           </>
         )}
         {loi && <div style={{ fontSize: 13, color: '#b91c1c', margin: '0 0 8px' }}>{loi}</div>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={dong} disabled={dangGui}>
             {khongDuoc || nhanh === 'xu_ly_su_co' ? 'Đóng' : 'Không huỷ'}</button>
-          {!khongDuoc && nhanh === 'huy' && (
+          {!khongDuoc && !hoXin && nhanh === 'huy' && (
             <button type="button" className="btn" style={nutDo} disabled={!du || dangGui} onClick={() => gui(laSan ? { do_da_pha: doDaPha } : {})}>{dangGui ? 'Đang huỷ…' : 'Huỷ đơn'}</button>
           )}
-          {!khongDuoc && nhanh === 'chon_do_da_pha' && DO_DA_PHA.map(([m, c]) => (
+          {!khongDuoc && !hoXin && nhanh === 'chon_do_da_pha' && DO_DA_PHA.map(([m, c]) => (
             <button key={m} type="button" className="btn" style={nutDo} disabled={!du || dangGui} onClick={() => gui({ do_da_pha: m })}>{c}</button>
           ))}
-          {!khongDuoc && nhanh === 'huy_chuyen_truoc' && (
+          {!khongDuoc && !hoXin && nhanh === 'huy_chuyen_truoc' && (
             <button type="button" className="btn" style={nutDo} disabled={!du || !doDaPha || dangGui} onClick={huyChuoi}>
               {dangGui ? 'Đang huỷ…' : daHuyChuyen ? 'Huỷ đơn' : 'Huỷ chuyến Ahamove + huỷ đơn'}</button>
           )}
@@ -188,15 +198,16 @@ export default function HopHuyDon({ don, dong, xong, moSuCo = null }) {
             <button type="button" className="btn" style={{ flex: 1.4, background: '#d97706', color: 'white' }} onClick={() => moSuCo(chuLyDo(dsLyDo, ma, ghiThem))}>
               Xử lý sự cố →</button>
           )}
-          {nhanh === 'hoan_ngoai_may' && cach.duoc && (
+          {nhanh === 'hoan_ngoai_may' && cach.duoc && !hoXin && (
             <button type="button" className="btn" style={nutDo} disabled={!duHoan || dangGui}
               onClick={() => (cach.xac_nhan === 'mat_khau' ? setHoiMatKhau(true) : setHoiPin(true))}>Huỷ — đã hoàn tiền ngoài máy</button>
           )}
-          {xinDuyet && (yeuCau
+          {(xinDuyet || hoXin) && (yeuCau
             ? <div style={{ flex: 1.4, fontSize: 14, fontWeight: 600, color: '#92400e', alignSelf: 'center' }}>Đã gửi, chờ duyệt (còn {yeuCau.con_phut ?? '?'} phút)</div>
-            : <button type="button" className="btn" style={nutDo} disabled={!duHoan || !nd.ds || dangGui} onClick={guiDuyet}>{dangGui ? 'Đang gửi…' : 'Gửi duyệt'}</button>)}
+            : <button type="button" className="btn" style={nutDo} disabled={!duGui || !nd.ds || dangGui} onClick={guiDuyet}>{dangGui ? 'Đang gửi…' : 'Gửi duyệt'}</button>)}
         </div>
         {/* trong khung (stopPropagation) — bấm ô PIN không lan ra lớp nền đóng hộp */}
+        {oPinHoKhac}
         <HoiPin mo={hoiPin} tieuDe={`Huỷ đơn ${don.code} — đã hoàn tiền ngoài máy: nhập PIN chủ quán`} ten="huỷ đơn"
           chay={async (pin) => baoDaHuy(await ordersApi.cancel(don.id, thanHoan({ pin })))}
           loiKhac={(e) => nhanLoi(e)} dong={() => setHoiPin(false)} />

@@ -10,12 +10,14 @@ import { useEffect, useState } from 'react';
 import { Building2, Plus, Save, Pencil, Power, Clock, Repeat, Trash2 } from 'lucide-react';
 import { hoApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
-import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
+import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import HoiPin from '../../components/HoiPin';
 import { O_QUAN } from '../../utils/thongTinQuan';
 import { docLichGon, tenNgan, gomThu, cauNgay, themKhungTuan, suaKhungTuan } from '../../utils/lichHo';
 import LichHo from './LichHo';
+import { MauVaKet, CongTacBill, NhatKyDoiHo } from './TuyChinhHo';   // DONVI-1b
+import { tenDai, guiNhip } from '../../utils/hoQuay';
 
 const O_HO = [O_QUAN.find((o) => o.truong === 'ten_ho_kd'), { truong: 'dia_chi', nhan: 'Địa chỉ' }, ...O_QUAN.filter((o) => o.phapLy && o.truong !== 'ten_ho_kd')];
 const TRONG = Object.fromEntries(O_HO.map((o) => [o.truong, '']));
@@ -56,7 +58,7 @@ export default function HoKinhDoanh() {
     baoXong(`Đã lưu ${form.ten_ho_kd}`); setForm(null); await tai();
   });
   const batTat = (h) => pin(`${h.dang_dung ? 'Tắt' : 'Bật'} ${tenHo(h.id)}`, `${h.dang_dung ? 'tắt' : 'bật'} hộ`, async (p) => {
-    await hoApi.sua(h.id, { dang_dung: !h.dang_dung, pin: p }); baoXong(`Đã ${h.dang_dung ? 'tắt' : 'bật'} ${tenHo(h.id)}`); await tai();
+    await hoApi.sua(h.id, { dang_dung: !h.dang_dung, pin: p }); baoXong(`Đã ${h.dang_dung ? 'tắt' : 'bật'} ${tenHo(h.id)}`); guiNhip(); await tai();
   });
   // Dòng sau tự lấy "Từ" = "Đến" của dòng trên (khung nối liền — Q1).
   const suaKhung = (i, truong, v) => setLich((ds) => suaKhungTuan(ds, i, truong, v));
@@ -64,8 +66,17 @@ export default function HoKinhDoanh() {
   const luuLich = (ds, md) => pin('Lưu lịch chuyển hộ', 'lưu lịch chuyển hộ', async (p) => {
     await hoApi.luuLich({ lich: ds.map((k) => (k.nghi ? k : { ...k, ho: Number(k.ho) })), mac_dinh: Number(md), pin: p }); baoXong('Đã lưu lịch chuyển hộ'); await tai();
   });
-  const doiNgay = (ho) => pin(`Đổi sang ${tenHo(ho)} ngay`, 'đổi hộ', async (p) => {
+  // DONVI-1b (Q3): đổi ngay không chờ giỏ — hỏi lại máy chủ lúc bấm xem quầy nào đang có giỏ dở, nói trước khi gõ PIN.
+  const doiNgay = async (ho) => {
+    let gioDo = false;
+    try { gioDo = (await hoApi.tai()).co_gio_do; } catch (e) { baoLoiTu('xem giỏ ở quầy', e); return; }
+    if (gioDo && !window.confirm(`Quầy đang có giỏ dở — đơn đó sẽ tính cho ${tenDai(d.ho.find((h) => h.id === Number(ho))?.ten_ho_kd)}. Vẫn đổi ngay?`)) return;
+    hoiDoi(ho);
+  };
+  const hoiDoi = (ho) => pin(`Đổi sang ${tenHo(ho)} ngay`, 'đổi hộ', async (p) => {
     const r = await hoApi.doiTay({ ho: Number(ho), pin: p });
+    guiNhip();   // màu + dải đổi ngay ở máy này
+    if (r.canh_bao) baoLoi('Hộ này chưa nhận được chuyển khoản', r.canh_bao);
     baoXong(`Đang bán bằng ${tenHo(ho)} tới ${gioPhut(r.doi_tay?.het_luc)} — sau đó tự về lịch`); setHoDoi(''); await tai();
   }, true);   // "Đổi hộ ngay" (ô manage_settings) vẫn PIN chủ quán — không phải chỗ quyền thêm
 
@@ -86,16 +97,20 @@ export default function HoKinhDoanh() {
         )}
       </div>}
       <LoiO loi={loi} />
-      {d.ho.map((h) => (
-        <div key={h.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0', borderTop: '1px solid var(--vien)', opacity: h.dang_dung ? 1 : 0.5 }}>
+      {d.ho.map((h) => (<div key={h.id} style={{ borderTop: '1px solid var(--vien)', opacity: h.dang_dung ? 1 : 0.5 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0' }}>
           <div style={{ flex: 1 }}>
             <b>{tenHo(h.id)}</b>{!h.dang_dung && ' · đang tắt'}
             <div style={{ fontSize: 13, color: 'var(--phu)' }}>{h.id === 1 ? 'Sửa ở Cài đặt › Thông tin quán' : [h.ma_so_thue && `MST ${h.ma_so_thue}`, h.dia_chi].filter(Boolean).join(' · ')}</div>
+            {dangDung.length > 1 && h.dang_dung && !h.co_cong && h.id !== 1 && <div role="alert" style={{ fontSize: 13, color: 'var(--do)' }}>Hộ này chưa có cổng nhận chuyển khoản — trong giờ hộ này khách App không chuyển khoản được. Lịch chỉ đặt được sau khi cài tài khoản nhận.</div>}
           </div>
           {duocSua && h.id !== 1 && <button className="btn btn-outline" onClick={() => setForm({ ...TRONG, ...h })}><Pencil size={14} /> Sửa</button>}
           {duocSua && h.id !== 1 && <button className="btn btn-outline" onClick={() => batTat(h)}><Power size={14} /> {h.dang_dung ? 'Tắt' : 'Bật'}</button>}
         </div>
-      ))}
+        {dangDung.length > 1 && h.dang_dung && <MauVaKet key={`${h.tong}${h.tien_dau_ket}`} h={h} cacTong={d.cac_tong} duocSua={duocSua} pin={pin} tai={tai} />}
+      </div>))}
+      <CongTacBill d={d} duocSua={duocSua} pin={pin} tai={tai} />
+      {dangDung.length > 1 && <NhatKyDoiHo ds={d.ho} />}
       {duocSua && !form && <button className="btn btn-outline" style={{ marginTop: '0.5rem' }} onClick={() => setForm({ ...TRONG })}><Plus size={16} /> Thêm hộ kinh doanh</button>}
       {form && (
         <div style={{ marginTop: '0.75rem', padding: '0.75rem', border: '1px solid var(--vien)', borderRadius: 8, display: 'grid', gap: 8, maxWidth: 480 }}>

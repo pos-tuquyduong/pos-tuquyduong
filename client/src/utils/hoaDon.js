@@ -341,7 +341,9 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
     lien,
     nhan: kenh && !laKhach ? NHAN_NOI_BO : hien(laKhach ? 'lien_khach' : 'lien_luu') ? d(laKhach ? 'lien_khach' : 'lien_luu') : '',
     dau: {
-      ten_quan: d('ten_quan'), dia_chi: hien('dia_chi') ? d('dia_chi') : '', chu_so_bill: d('so_bill'), so_bill: hd?.don?.so_bill ?? '',
+      ten_quan: d('ten_quan'), dia_chi: hien('dia_chi') ? d('dia_chi') : '',
+      ...(hd?.quan?.dong_ho ? { dong_ho: hd.quan.dong_ho } : {}),   // DONVI-1b: tên hộ · MST · địa chỉ — chỉ khi máy chủ gửi (công tắc trong thẻ Hộ kinh doanh)
+      chu_so_bill: d('so_bill'), so_bill: hd?.don?.so_bill ?? '',
       nhan_khach: hien('nhan_khach') ? d('nhan_khach') : '', nhan_nv: hien('nhan_nv') ? d('nhan_nv') : '',
       // LAM-TRON-1b: QR = trang tải App, KHÔNG mang mã (khách gõ mã trong App)
       qr: duongQr(settings?.[KHOA_DIA_CHI_KH]), chu_qr: hien('chu_qr') ? d('chu_qr') : '',

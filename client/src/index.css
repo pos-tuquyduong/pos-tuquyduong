@@ -6,6 +6,24 @@
   --primary-light: #DC2626;
   --primary-dark: #991B1B;
   --primary-darker: #7F1D1D;
+  /* DONVI-1b: MỌI màu thương hiệu của quầy lấy từ khối này; tông của từng hộ đổi giá trị ở tong.css ([data-tong] do Layout đặt theo hộ đang bán) */
+  --primary-rgb: 185, 28, 28;      /* bóng / viền mờ */
+  --primary-bong: 127, 29, 29;
+  --primary-nhat: #fee2e2;         /* nền nhấn */
+  --nut-tren: #c42020;             /* nút chính */
+  --nut-duoi: #a51b1b;
+  --gio-tren: #931c1b;             /* thanh "Xem giỏ" */
+  --gio-duoi: #7f1d1d;
+  --giua-tren: #c23030;            /* nút tròn giữa thanh đáy */
+  --giua-duoi: var(--primary-darker);
+  --giua-vien: #f59e0b;
+  --ben-chu: #f6dfc9;              /* chữ thanh bên */
+  --nut-tat-nen: #cbd5e1;
+  --nut-tat-chu: #64748b;
+  --ton-chu: #92400e;              /* nhãn "Còn n" trên thẻ món */
+  --hinh-nen: #f3e3cf;             /* ô biểu tượng nhóm món */
+  --the-bong: #f3e5d0;
+  --nen-may: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M20 70c0-8 6-14 14-14 2-9 10-15 19-15 10 0 18 7 19 17 6 1 10 6 10 12' fill='none' stroke='%23e9d5b8' stroke-width='1.2' opacity='.55'/%3E%3C/svg%3E");
   
   /* Accent - Vàng Gold */
   --accent: #F59E0B;
@@ -38,8 +56,8 @@
   --sidebar-active: rgba(255, 255, 255, 0.15);
 
   /* GIAO-DIEN-4: bảng màu MỘT chỗ (đỏ · vàng · kem) — JSX / CSS khác chỉ dùng biến, không rải mã màu */
-  --do: #b91c1c;
-  --do-dam: #7f1d1d;
+  --do: #b91c1c;           /* DONVI-1b: đỏ CẢNH BÁO / huỷ — giữ đỏ ở MỌI tông (chủ quán Q8). Màu thương hiệu = --primary… */
+  --do-dam: var(--primary-darker);
   --vang: #f59e0b;
   --dat: #c8962e;
   --dat-nhat: #ecd9a8;
@@ -51,7 +69,7 @@
   /* GIAO-DIEN-4b: màu nhãn / vạch (lấy từ mẫu GIAO-DIEN-4) — Kho và các màn khác dùng biến, không rải mã */
   --vang-nhat: #fef3c7;
   --vang-dam: #92400e;
-  --do-nhat: #fee2e2;
+  --do-nhat: #fee2e2;      /* nền CẢNH BÁO — nền nhấn thương hiệu = --primary-nhat */
   --luc: #3f7a45;
   --luc-nhat: #e1eedc;
   --lam: #29406b;          /* GIAO-DIEN-5 E: màu nhấn thứ ba (thay xanh dương / tím rải trong các màn) — cùng gam .ql-mau-lam */
@@ -68,7 +86,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 body {
   font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  background: var(--kem) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M20 70c0-8 6-14 14-14 2-9 10-15 19-15 10 0 18 7 19 17 6 1 10 6 10 12' fill='none' stroke='%23e9d5b8' stroke-width='1.2' opacity='.55'/%3E%3C/svg%3E");
+  background: var(--kem) var(--nen-may);
   background-attachment: fixed;
   color: var(--chu);
   min-height: 100vh;
@@ -86,10 +104,10 @@ body:has(.mk)::before { display: none; }
 
 /* GIAO-DIEN-4: chữ thường = chữ than; ĐỎ chỉ ở tiêu đề màn, giá, nút chính và lỗi (đã có lớp riêng). Trước đây h1–h6 / strong / td / ô nhập
    đều bị ép đỏ bằng quy tắc toàn cục — gỡ rồi. Liên kết giữ đỏ. */
-a { color: #DC2626; }
+a { color: var(--primary-light); }
 button, input, select, textarea { font-family: inherit; }
 input, select, textarea { color: var(--chu); }
-input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--do); }   /* GIAO-DIEN-5 B2/E: ô tick, nút chọn, thanh trượt theo màu của quán (không xanh dương mặc định) */
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--primary); }   /* GIAO-DIEN-5 B2/E: ô tick, nút chọn, thanh trượt theo màu của quán (không xanh dương mặc định) */
 input[type=time] { min-width: 9.5em; }   /* GIO-O-1: trình duyệt kiểu 12 giờ hiện "07:00 SA" — ô hẹp cắt mất SA / CH; min-width thắng width viết tay ở từng màn */
 input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 
@@ -100,7 +118,7 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 .sidebar, .mobile-menu {
   position: relative;
   background: var(--sidebar-bg);
-  color: #f6dfc9;
+  color: var(--ben-chu);
   display: flex;
   flex-direction: column;
   padding: 1.25rem 0.875rem;
@@ -186,16 +204,16 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 /* GIAO-DIEN-5 A1: nút ← chung của màn con (NutLui.jsx) — cao ≥ 44 px; điện thoại chỉ còn mũi tên */
 .tieu-de-hang { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .nut-lui { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; min-width: 44px; min-height: 44px; padding: 0 0.75rem 0 0.5rem; border: 1px solid var(--vien); border-radius: 12px; background: var(--giay); color: var(--do-dam); font: 600 0.9rem var(--font-chu); white-space: nowrap; cursor: pointer; }
-.nut-lui:hover { border-color: var(--do); }
+.nut-lui:hover { border-color: var(--primary); }
 .nut-lui-chu { display: inline; }
 .nut-lui.nut-lui-dt { display: none; }   /* DT-LUI-1: ← chỉ ở điện thoại (máy tính có thanh trái) */
-.tieu-de-o { flex: none; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fee2e2; color: var(--do); }
+.tieu-de-o { flex: none; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--primary-nhat); color: var(--primary); }
 .page-content { padding: 1.5rem; }
 
 .card {
   background: var(--giay);
   border-radius: 16px;
-  box-shadow: 0 1px 0 #f3e5d0, 0 6px 14px rgba(127,29,29,0.06);
+  box-shadow: 0 1px 0 var(--the-bong), 0 6px 14px rgba(var(--primary-bong), 0.06);
   padding: 1.5rem;
   margin-bottom: 1rem;
   border: 1px solid var(--vien);
@@ -217,14 +235,14 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, #c42020, #a51b1b);
+  background: linear-gradient(180deg, var(--nut-tren), var(--nut-duoi));
   color: white;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 3px 8px rgba(185,28,28,0.25);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 3px 8px rgba(var(--primary-rgb), 0.25);
 }
 .btn-primary:hover {
-  background: linear-gradient(180deg, #b91c1c, #991b1b);
+  background: linear-gradient(180deg, var(--primary), var(--primary-dark));
   transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 6px 14px rgba(185,28,28,0.3);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 6px 14px rgba(var(--primary-rgb), 0.3);
 }
 .btn-success { background: linear-gradient(135deg, #10B981 0%, #059669 100%); color: white; }
 .btn-danger { background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%); color: white; }
@@ -252,9 +270,9 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 
 .input:focus, .select:focus {
   outline: none;
-  border-color: #DC2626;
+  border-color: var(--primary-light);
   background: white;
-  box-shadow: 0 0 0 3px rgba(220,38,38,0.1);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.1);
 }
 
 .input::placeholder, .select::placeholder {
@@ -292,18 +310,18 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   background: var(--giay);
   border-radius: 1rem;
   padding: 1.25rem;
-  box-shadow: 0 1px 0 #f3e5d0, 0 6px 14px rgba(127,29,29,0.06);
+  box-shadow: 0 1px 0 var(--the-bong), 0 6px 14px rgba(var(--primary-bong), 0.06);
   border: 1px solid var(--vien);
   transition: all 0.3s ease;
 }
 
 .stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 30px rgba(185,28,28,0.12);
+  box-shadow: 0 8px 30px rgba(var(--primary-rgb), 0.12);
 }
 
 .stat-label { font-size: 0.875rem; color: var(--phu); }
-.stat-value { font-size: 1.5rem; font-weight: 700; color: var(--do); font-variant-numeric: tabular-nums; }
+.stat-value { font-size: 1.5rem; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
 
 .grid { display: grid; gap: 1rem; }
 .grid-2 { grid-template-columns: repeat(2, 1fr); }
@@ -442,7 +460,7 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   width: 80px;
   height: 80px;
   border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(185, 28, 28, 0.3);
+  box-shadow: 0 4px 20px rgba(var(--primary-rgb), 0.3);
 }
 
 .login-logo-fallback {
@@ -457,7 +475,7 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   font-size: 2.5rem;
   color: white;
   font-weight: bold;
-  box-shadow: 0 4px 20px rgba(185, 28, 28, 0.3);
+  box-shadow: 0 4px 20px rgba(var(--primary-rgb), 0.3);
 }
 
 .login-title {
@@ -502,7 +520,7 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 .login-field input {
   width: 100%;
   padding: 0.75rem 1rem;
-  border: 1px solid rgba(185,28,28,0.15);
+  border: 1px solid rgba(var(--primary-rgb), 0.15);
   border-radius: 8px;
   font-size: 0.95rem;
   background: rgba(255, 255, 255, 0.8);
@@ -535,12 +553,12 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
-  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.3);
+  box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.3);
 }
 
 .login-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.4);
+  box-shadow: 0 6px 16px rgba(var(--primary-rgb), 0.4);
 }
 
 .login-btn:active:not(:disabled) {
@@ -570,7 +588,7 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(127,29,29,0.3);
+  background: rgba(var(--primary-bong), 0.3);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -586,8 +604,8 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   max-height: 90vh;
   max-height: 90dvh;   /* DON-HOP-1: iPhone — thanh địa chỉ Safari co / giãn, 90vh dài hơn vùng thấy được → đáy hộp bị cắt; vh ở trên là dự phòng */
   overflow-y: auto;
-  box-shadow: 0 25px 50px rgba(185,28,28,0.15);
-  border: 1px solid rgba(185,28,28,0.1);
+  box-shadow: 0 25px 50px rgba(var(--primary-rgb), 0.15);
+  border: 1px solid rgba(var(--primary-rgb), 0.1);
 }
 
 /* DON-HOP-1: hộp style trực tiếp (Orders.jsx) — style trực tiếp không khai được dự phòng vh → dvh, nên dùng lớp này */
@@ -595,7 +613,7 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 
 .modal-header {
   padding: 1rem 1.5rem;
-  border-bottom: 1px solid rgba(185,28,28,0.1);
+  border-bottom: 1px solid rgba(var(--primary-rgb), 0.1);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -604,7 +622,7 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 
 .modal-title, .modal-header h2, .modal-header h3 { font-family: var(--font-chu-dep); font-weight: 700; font-size: 1.125rem; color: var(--do-dam); }
 .modal-body { padding: 1.5rem; }
-.modal-footer { padding: 1rem 1.5rem; border-top: 1px solid rgba(185,28,28,0.1); display: flex; justify-content: flex-end; gap: 0.5rem; background: rgba(254,247,237,0.3); }
+.modal-footer { padding: 1rem 1.5rem; border-top: 1px solid rgba(var(--primary-rgb), 0.1); display: flex; justify-content: flex-end; gap: 0.5rem; background: rgba(254,247,237,0.3); }
 
 .product-grid {
   display: grid;
@@ -623,29 +641,29 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 }
 
 .product-card:hover { 
-  border-color: #DC2626; 
+  border-color: var(--primary-light); 
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(185,28,28,0.12);
+  box-shadow: 0 8px 25px rgba(var(--primary-rgb), 0.12);
 }
 .product-card.out-of-stock { opacity: 0.5; cursor: not-allowed; }
-.product-name { font-weight: 600; font-size: 0.875rem; margin-bottom: 0.25rem; color: #991B1B; }
-.product-price { color: #B91C1C; font-weight: 700; }
-.product-stock { font-size: 0.75rem; color: #DC2626; opacity: 0.6; }
+.product-name { font-weight: 600; font-size: 0.875rem; margin-bottom: 0.25rem; color: var(--primary-dark); }
+.product-price { color: var(--primary); font-weight: 700; }
+.product-stock { font-size: 0.75rem; color: var(--primary-light); opacity: 0.6; }
 
 .cart-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 0;
-  border-bottom: 1px solid rgba(185,28,28,0.08);
+  border-bottom: 1px solid rgba(var(--primary-rgb), 0.08);
 }
 
 .cart-total {
   padding: 1rem 0;
-  border-top: 2px solid rgba(185,28,28,0.2);
+  border-top: 2px solid rgba(var(--primary-rgb), 0.2);
   font-size: 1.25rem;
   font-weight: 700;
-  color: #B91C1C;
+  color: var(--primary);
 }
 
 .customer-info {
@@ -653,18 +671,18 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   border-radius: 0.75rem;
   padding: 1rem;
   margin-bottom: 1rem;
-  border: 1px solid rgba(185,28,28,0.1);
+  border: 1px solid rgba(var(--primary-rgb), 0.1);
 }
 
 .balance-display {
-  background: linear-gradient(135deg, #DC2626 0%, #B91C1C 50%, #991B1B 100%);
+  background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 50%, var(--primary-dark) 100%);
   color: white;
   padding: 1.5rem;
   border-radius: 1rem;
   text-align: center;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 8px 30px rgba(185,28,28,0.3);
+  box-shadow: 0 8px 30px rgba(var(--primary-rgb), 0.3);
 }
 
 .balance-display::before {
@@ -833,12 +851,12 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   }
 
   .bottom-nav-item { position: relative; }
-  .bottom-nav-item.active { color: var(--do); font-weight: 600; }
+  .bottom-nav-item.active { color: var(--primary); font-weight: 600; }
   .bottom-nav-item.active::after { content: ''; position: absolute; bottom: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--dat); }
   .bottom-nav-item svg { width: 22px; height: 22px; }
   /* GIAO-DIEN-5 D1: "Bán hàng" ở GIỮA là nút tròn đỏ viền vàng nhô lên khỏi thanh (đúng --nho-nut-giua), chữ nằm dưới nút */
   .bottom-nav-giua { justify-content: flex-end; padding-bottom: 6px; }
-  .bottom-nav-giua .tron { position: absolute; top: calc(-1 * var(--nho-nut-giua)); left: 50%; transform: translateX(-50%); width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 35% 30%, #c23030, var(--do-dam)); border: 3px solid var(--vang); box-shadow: 0 6px 14px -4px rgba(127, 29, 29, 0.67); }
+  .bottom-nav-giua .tron { position: absolute; top: calc(-1 * var(--nho-nut-giua)); left: 50%; transform: translateX(-50%); width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 35% 30%, var(--giua-tren), var(--giua-duoi)); border: 3px solid var(--giua-vien); box-shadow: 0 6px 14px -4px rgba(var(--primary-bong), 0.67); }
   .bottom-nav-giua .tron svg { width: 26px; height: 26px; }
   .bottom-nav-giua.active::after { display: none; }
 }
@@ -980,7 +998,7 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .ql-the { padding: 0; overflow: hidden; }
 .ql-mau-vang { --mau: #c8962e; --mau-nhat: #f7ecd0; }
 .ql-mau-lam { --mau: #29406b; --mau-nhat: #dde4f1; }
-.ql-mau-do { --mau: #b91c1c; --mau-nhat: #fbe0dc; }
+.ql-mau-do { --mau: var(--primary); --mau-nhat: var(--primary-nhat); }
 .ql-mau-luc { --mau: #3f7a45; --mau-nhat: #dfeedd; }
 .ql-the-ten { display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1rem; font-family: var(--font-chu-dep); font-size: 1rem; font-weight: 700; color: var(--do-dam); background: linear-gradient(90deg, var(--mau-nhat, #f7ecd0), transparent); }
 .ql-the-o { flex: none; width: 36px; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--mau, var(--dat)); color: #fff; box-shadow: 0 3px 8px rgba(0,0,0,0.15); }
@@ -1001,11 +1019,11 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 /* GIAO-DIEN-4 F2: in không đổi. Kho in bằng window.print() trên chính trang nên thừa hưởng phông + màu của body / h1-h6 / strong / td ở trên; trả lại ĐÚNG giá trị cũ cho giấy in (bill, tem, phiếu pha chế in qua iframe riêng — không chịu ảnh hưởng). */
 @media print {
   body { font-family: 'Inter', -apple-system, sans-serif; color: #78716C; background: none; }
-  h1, h2, h3, h4, h5, h6 { color: #B91C1C; }
-  strong, b { color: #991B1B; }
+  h1, h2, h3, h4, h5, h6 { color: var(--primary); }
+  strong, b { color: var(--primary-dark); }
   td, th { color: #78716C; }
-  .card-title { font-family: inherit; font-size: 1rem; font-weight: 600; color: #B91C1C; }
-  .table th { color: #B91C1C; }
+  .card-title { font-family: inherit; font-size: 1rem; font-weight: 600; color: var(--primary); }
+  .table th { color: var(--primary); }
 }
 
 /* VIEC-DUYET-1: số vàng ở mục "Việc" (việc / yêu cầu chờ mình) + số trên nút "Thêm" của điện thoại; dải "Cần duyệt" / "đã duyệt để biết" ở đầu trang */
@@ -1083,7 +1101,7 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .nc-nho { padding: 4px 8px; }
 .nc-anh-tron { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--vien); background: #fff; display: inline-flex;
   align-items: center; justify-content: center; overflow: hidden; cursor: pointer; padding: 0; color: var(--do-dam); }
-.nc-anh-tron.bat { border: 2px solid var(--do); }
+.nc-anh-tron.bat { border: 2px solid var(--primary); }
 .nc-o-ten { flex: 1; min-width: 140px; max-width: 260px; }
 .nc-so-mon, .nc-phu { font-size: 13px; color: var(--phu); }
 .nc-hoi, .nc-hop-anh { margin: 6px 0; padding: 0.75rem; border: 1px solid var(--vang); background: var(--vang-nhat); border-radius: 8px; }
@@ -1110,7 +1128,7 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .nc-hang.mo > td > * { opacity: 0.5; }
 .nc-nhom-nho { font-size: 12px; color: var(--phu); }
 .nc-bang .nc-tro, .nc-bang .nc-hang.nc-tro > td { background: var(--lam-nhat); }
-.nc-bang thead th.nc-tro { color: var(--do); }
+.nc-bang thead th.nc-tro { color: var(--primary); }
 .nc-hang.nc-tro .nc-ten-mon { font-weight: 700; }
 .nc-cham { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--vang); flex: none; }
 .nc-o { height: 40px; width: 60px; border: 1px solid var(--vien); border-radius: 6px; background: var(--trang); cursor: pointer; }

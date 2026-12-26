@@ -60,6 +60,7 @@ function HoiXacNhan({ y, laChu, xong, dong, daHoan }) {
     const r = await viecApi.duyet(y.id, laChu ? { pin: gt } : { pin_duyet: gt });
     if (y.loai === HOAN && r.hoan) daHoan(r.hoan);
     baoXong(y.loai === HUY ? `Đã huỷ đơn ${y.ma_cuoi} — ghi hoàn ${tien((r.hoan?.tien_mat || 0) + (r.hoan?.chuyen_khoan || 0))} ${CACH_HOAN[y.cach_hoan] || ''}`
+      : y.loai === 'huy_ho_khac' ? `Đã duyệt: ${tenYc(y)}${r.hoan?.tien_mat > 0 ? ` — trả khách ${tien(r.hoan.tien_mat)} tiền mặt, lấy từ khay của hộ đó` : ''}`   // DONVI-1b
       : y.loai === 'in_gift' ? `Đã duyệt — trạm in ở quầy sẽ in phiếu ••••${y.ma_cuoi}` : `Đã duyệt: ${tenYc(y)}`);
     xong();
   };

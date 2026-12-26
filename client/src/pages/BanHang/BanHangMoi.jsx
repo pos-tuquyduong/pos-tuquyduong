@@ -5,6 +5,7 @@
  * GIAO-1: "Giao hàng · Ahamove" (KhungGiao) — phí ship máy chủ lấy từ báo phí; chưa gắn phí thì khối thu tiền ẩn. Nút "Giao hàng" mở màn 4 cột.
  * TOPPING-1: topping + ghi chú nhanh theo từng món (KhungChonMon), tab "Topping" bán riêng, dòng topping con trong giỏ. Chưa làm: đổi điểm, combo.
  */
+import { datCoGio } from '../../utils/hoQuay';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Settings as IconCaiDat, ShoppingCart, ArrowLeft, Bike, LayoutGrid, Gift } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -113,6 +114,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const manKhach = useQuayManKhach();                       // MANKHACH-1: mã ghép màn khách + báo phiên QR (chỉ hiển thị, lỗi nuốt im)
   const baoManKhach = manKhach.baoPhien;
   useEffect(() => { if (qr?.id) baoManKhach(qr.id); }, [qr?.id, baoManKhach]);
+  useEffect(() => { datCoGio(gio.length > 0); }, [gio.length]);   // DONVI-1b: máy chủ chờ giỏ dở rồi mới đổi hộ
+  useEffect(() => () => datCoGio(false), []);                     // rời màn: giỏ không còn
 
   const boNapSp = useRef(null);                             // LAM-MOI-1: bộ nạp món — chỉ setSp khi nội dung đổi, lượt cũ về muộn bỏ, lỗi ngầm không báo
   if (!boNapSp.current) boNapSp.current = taoBoNap({ lay: () => productsApi.list({ with_stock: 'true' }), datDs: setSp,

@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { hoanApi, khoMaGhi, cauDaGhi } from '../../utils/api';
 import { TEN_CACH, tien, formMoi, thieuGi, taoGui, soMaTreo, bamGui } from '../../utils/hoanTien.js';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
+import { tenDai } from '../../utils/hoQuay';   // DONVI-1b
 import HoiPin from '../../components/HoiPin';   // QUYEN-THEM-1 luật 8: chưa có PIN duyệt → đặt ngay trong hộp chung
 
 const o = { width: '100%', boxSizing: 'border-box', marginTop: 6 };
@@ -31,6 +32,7 @@ export function KhungHoan({ du, laChu, f, dang, loi, vang, doi, gui, dong }) {
     <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 12, width: '100%', maxWidth: 440, padding: '1rem', maxHeight: '90vh', overflow: 'auto' }}>
       <div style={{ fontWeight: 800, marginBottom: 4 }}>↩ Hoàn tiền {du.ma_don}</div>
       <div style={{ fontSize: 13, color: 'var(--phu)' }}>Còn hoàn được tối đa {tien(du.tran)}</div>
+      {du.ho_khac && <div style={{ fontSize: 14, fontWeight: 600, marginTop: 6 }}>Đơn của {tenDai(du.ho_khac.ten)}{f.cach === 'tien_mat' && ' — lấy tiền từ khay của hộ này'}</div>}
       <input className="input" style={o} inputMode="numeric" placeholder="Số tiền hoàn (vd 25.000)" value={f.so} onChange={(e) => doi('so', e.target.value)} />
       <input className="input" style={o} maxLength={200} placeholder="Lý do hoàn (bắt buộc)" value={f.ly_do} onChange={(e) => doi('ly_do', e.target.value)} />
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
@@ -80,7 +82,8 @@ export function NenHoan({ dang, dong, children }) {
 
 /** order = đơn đang xem · du = dữ liệu hoàn của đơn (taiDuHoan) · xong() = gửi thành công (nơi gọi tải lại chi tiết đơn + đóng hộp) · taiLai() = đọc lại
  *  khoản / trần, hộp vẫn mở (máy chủ trả `trung`). */
-export default function HopHoan({ order, du, laChu, dong, xong, taiLai }) {
+export default function HopHoan({ order, du, laChu: chu, dong, xong, taiLai }) {
+  const laChu = du.ho_khac && !du.ho_khac.duoc_lam ? false : chu;   // DONVI-1b: đơn của hộ khác mà không có quyền đó → chỉ gửi duyệt
   const [f, setF] = useState(() => formMoi(du, () => maTreo.lay(order.id, hoanApi.maMoi)));
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');

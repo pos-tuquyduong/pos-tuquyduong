@@ -89,7 +89,7 @@ export async function bamGui(h, f, du, order, laChu) {
   if (viec === 'loi') return h.loi(h.lyDoLoi(r.loi));
   if (viec === 'trung') { h.maGui(h.maMoi()); h.taiLai(); return h.vang(await h.cauDaGhi(null, `${XEM_DA_HOAN}. Hoàn THÊM thì bấm lần nữa.`)); }
   const x = r.kq.hoan;
-  if (x) h.baoXong(`Đã hoàn ${tien(x.so_tien)} ${(TEN_CACH[x.cach] || '').toLowerCase()} — đơn ${order.code}${x.cach === 'tien_mat' ? ' · bấm "In phiếu chi" ở dòng khoản' : ''}`);
+  if (x) h.baoXong(`Đã hoàn ${tien(x.so_tien)} ${(TEN_CACH[x.cach] || '').toLowerCase()} — đơn ${order.code}${x.cach === 'tien_mat' ? `${du.ho_khac ? ` · lấy tiền từ khay ${du.ho_khac.ten}` : ''} · bấm "In phiếu chi" ở dòng khoản` : ''}`);
   else h.baoXong(`Đã gửi ${du.nguoi_duyet.find((n) => n.username === f.nguoi_duyet)?.ten || f.nguoi_duyet} duyệt hoàn ${tien(docSoTien(f.so))} — duyệt xong tiền mới ra`);
   h.xong();
 }

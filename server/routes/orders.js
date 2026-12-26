@@ -2096,6 +2096,7 @@ async function huyPhanTien(tx, order, { cot, tt, loaiVi, chu }, { thu, nguoi, no
 const LY_DO_HUY = { pha_nham: 'Pha nhầm món', bam_nham: 'Bấm nhầm', het_nguyen_lieu: 'Hết nguyên liệu', khach_doi_y: 'Khách đổi ý', khac: 'Khác' };
 // KENH-1a: lý do CHỈ của đơn sàn — hằng riêng, không thêm vào LY_DO_HUY (danh sách đó trả nguyên cho quầy + App ở GET /ly-do-huy, donApp.js).
 const LY_DO_SAN_HUY = { san_huy: 'Sàn huỷ' };
+const LY_DO_DON_SAN = { ...LY_DO_HUY, ...LY_DO_SAN_HUY };
 /** Thân huỷ → { ma, chu } hoặc null (thiếu / mã lạ / "khác" mà không ghi thêm). Thân cũ { reason } (màn Giao hàng) = "khác" + ghi thêm = reason.
  *  ds = danh sách lý do của đơn (mặc định LY_DO_HUY; đơn sàn thêm LY_DO_SAN_HUY). */
 function docLyDoHuy(body, ds = LY_DO_HUY) {
@@ -2138,7 +2139,7 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false, 
   }
   // KENH-1a: đơn sàn (có dòng pos_don_kenh — không đọc payment_method) nhận thêm lý do "Sàn huỷ" + chọn đồ đã pha; tiền: sàn giữ (đơn không có cột tiền nào → không hoàn)
   const donSan = await kenhDuLieu.laDonKenh(tx, order.id);
-  const lyDo = thu ? danhDauThu.LY_DO_THU : docLyDoHuy(body, donSan ? { ...LY_DO_HUY, ...LY_DO_SAN_HUY } : LY_DO_HUY);   // DON-THU-2: đơn thử — lý do cố định
+  const lyDo = thu ? danhDauThu.LY_DO_THU : docLyDoHuy(body, donSan ? LY_DO_DON_SAN : LY_DO_HUY);   // DON-THU-2: đơn thử — lý do cố định
   if (thu) {   // DON-THU-2: tiền qua cổng thanh toán; đã đền / gói đã lấy lượt KHI đơn có tiền mặt / CK → dùng Huỷ; chuyến còn ở Ahamove → huỷ chuyến trước (cùng mã với xoá đơn)
     const chan = await danhDauThu.chanTienCong(tx, order.id) || await danhDauThu.chanDaHoan(tx, order.id)   // HOAN-TIEN-2: đã hoàn tiền có duyệt
       || await danhDauThu.chanDaDen(tx, order.id) || await danhDauThu.chanGoiDaLay(tx, order.id);
@@ -2477,6 +2478,7 @@ module.exports = router;
 module.exports.taoDon = taoDon;   // P3: chốt phiên thanh toán (utils/giuCho.js)
 module.exports.taoDonGoc = taoDonGoc;
 module.exports.LY_DO_HUY = LY_DO_HUY;   // HUY-1: nhãn lý do huỷ cho App (utils/donApp.js)
+module.exports.LY_DO_DON_SAN = LY_DO_DON_SAN;   // DONVI-1b: xin huỷ đơn sàn của hộ khác ở mục Việc
 module.exports.docLyDoHuy = docLyDoHuy;   // HUY-LIEN-2 B6: mục Việc kiểm lý do lúc xin huỷ — cùng hàm route huỷ
 module.exports.huyDonTrongGiaoDich = huyDonTrongGiaoDich;   // HUY-LIEN-2 B6: duyệt huỷ ở mục Việc gọi CHÍNH hàm huỷ này
 module.exports.chiaHoan = chiaHoan;   // HUY-LIEN-2 B6: số hoàn ngoài máy hiện ở hộp Cần duyệt — cùng phép hoanVi

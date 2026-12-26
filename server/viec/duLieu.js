@@ -114,7 +114,8 @@ const docYeuCau = (csdl, id, luc) => csdl.queryOne(`SELECT ${COT} FROM pos_yeu_c
 const docJson = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
 const choMan = (y, luc) => {
   const x = { ...y, du_lieu: docJson(y.du_lieu) };
-  return { ...x, ly_do: laHuy(y.loai) ? require('../routes/orders').docLyDoHuy(thanHuy(y))?.chu || y.ly_do_ma : tinh.tenLyDo(y),
+  const R = laHuy(y.loai) ? require('../routes/orders') : null;
+  return { ...x, ly_do: R ? R.docLyDoHuy(thanHuy(y), R.LY_DO_DON_SAN)?.chu || y.ly_do_ma : tinh.tenLyDo(y),
     ly_do_ghi: y.ly_do, ten_loai: tinh.LOAI[y.loai]?.ten || y.loai, mo_ta: tinh.moTa(x),
     cho_phut: tinh.choPhut(y.xin_luc, luc), con_phut: y.trang_thai === 'cho' ? tinh.conPhut(y.het_han, luc) : null, lan_in: y.lan_in == null ? null : Number(y.lan_in) };
 };
@@ -376,10 +377,12 @@ async function xinHuy(tx, { orderId, body, user, luc }) {
 /** DONVI-1b — xin huỷ đơn của hộ khác (đơn không thuộc nhánh "đã hoàn tiền ngoài máy"). Đơn phải còn huỷ được theo đúng luật huỷ của quầy (kiểm lại lúc
  *  duyệt bằng chính hàm huỷ). Người duyệt chọn ĐÍCH DANH, không chọn → chủ quán. */
 async function xinHuyHoKhac(tx, { order, k, hoKhac, body, user, luc }) {
-  const { docLyDoHuy } = require('../routes/orders');
+  const { docLyDoHuy, LY_DO_DON_SAN } = require('../routes/orders');
   if (order.status !== 'completed') return loi(409, 'DON_KHONG_HUY_DUOC', 'Đơn không còn huỷ được — tải lại');
   if (k && !['huy', 'chon_do_da_pha'].includes(k.cach)) return { loi: [409, 'DON_GIAO_KHONG_HUY', 'Đơn đang giao — huỷ chuyến hoặc xử lý sự cố trước', { cach_huy: k }] };
-  const lyDo = body?.ly_do_ma != null ? docLyDoHuy(body) : null;
+  const donSan = await require('../kenh/duLieu').laDonKenh(tx, order.id);   // đơn sàn: thêm lý do "Sàn huỷ" + đồ đã pha bỏ đi — cùng luật route huỷ
+  const lyDo = body?.ly_do_ma != null ? docLyDoHuy(body, donSan ? LY_DO_DON_SAN : undefined) : null;
+  const doDaPha = k?.chon_do ? body.do_da_pha : donSan && body.do_da_pha === 'bo_di' ? 'bo_di' : null;
   if (!lyDo) return loi(400, 'LY_DO_BAT_BUOC', 'Chọn lý do huỷ (chọn "Khác" thì ghi thêm)');
   if (k?.chon_do && !['dung_lai', 'bo_di'].includes(body.do_da_pha)) return { loi: [400, 'CHON_DO_DA_PHA', 'Chọn đồ đã pha: "Dùng cho đơn khác" hoặc "Bỏ đi"', { cach_huy: k }] };
   const nd = await chonNguoiDuyet(tx, HUY_HO, user.username, body.nguoi_duyet);
@@ -388,7 +391,7 @@ async function xinHuyHoKhac(tx, { order, k, hoKhac, body, user, luc }) {
   const them = String(body.ghi_them ?? '').trim().slice(0, LY_DO_TOI_DA) || null;
   const r = await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han, do_da_pha, nguoi_duyet_chon, du_lieu)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
-  [HUY_HO, order.id, order.code, lyDo.ma, them, user.username, luc, tinh.congPhut(luc, (await docCaiDat(tx))[HUY_HO].het_han_phut), k?.chon_do ? body.do_da_pha : null,
+  [HUY_HO, order.id, order.code, lyDo.ma, them, user.username, luc, tinh.congPhut(luc, (await docCaiDat(tx))[HUY_HO].het_han_phut), doDaPha,
     nd.chon.username, JSON.stringify({ ho: hoKhac.ho, ten_ho: hoKhac.ten, tong: Number(order.total) || 0 })]);
   const y = await tx.queryOne(`SELECT ${COT} FROM pos_yeu_cau WHERE loai = ? AND doi_tuong_id = ? AND trang_thai = 'cho'`, [luc, HUY_HO, order.id]);
   return { yeu_cau: choMan(y, luc), moi: r.changes === 1 };

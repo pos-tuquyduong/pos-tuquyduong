@@ -36,6 +36,7 @@ import { useViec, DaiViec } from './ViecNoi';   // VIEC-DUYET-1 A7: số vàng �
 import { suKienShip, docDaBao, ghiDaBao } from '../utils/shipBao';   // TB-XEP-1 A3: thẻ 🛵 khi chuyến giao đổi trạng thái
 import BaoDienThoai from './BaoDienThoai';   // THONG-BAO-POS-1: hộp "Báo về điện thoại này" (mở từ khối tên người)
 import ThanhTramIn from './ThanhTramIn';   // P17: thanh đỏ / vàng của trạm in ở MỌI màn
+import DaiHo from './DaiHo';   // DONVI-1b: hộ đang bán → tông màu + dải tên + dải nhắc chờ đổi
 import ThanhLoiAhamove from './ThanhLoiAhamove';   // GIAO-MA-TAI-1 A7: lỗi Ahamove gộp theo số phút máy chủ trả — chỉ ở màn Bán hàng + Giao hàng
 const NHIP_CANH_BAO_AHA_MS = 30000;
 const NHIP_SHIP_MS = 30000;
@@ -249,6 +250,7 @@ export default function Layout() {
       {/* Main Content */}
       <main className="main-content">
         <div ref={khuDai} className="khu-dai">
+          <DaiHo />
           <DaiMang />
           <ThanhTramIn />
           {coThanhAha && <ThanhLoiAhamove canhBao={canhBaoAha} />}

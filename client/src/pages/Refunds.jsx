@@ -1,6 +1,7 @@
 // Refunds.jsx
 import { useState, useEffect } from 'react';
 import { refundsApi } from '../utils/api';
+import { useDonHoKhac } from '../components/DonHoKhac';   // DONVI-1b
 import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ" (không theo ngôn ngữ máy)
 import { Check, X, Undo2 } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
@@ -11,6 +12,7 @@ export default function Refunds() {
   const [pending, setPending] = useState([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(null);
+  const { chay: chayHoKhac, oPin: oPinHoKhac } = useDonHoKhac('duyệt hoàn tiền');   // DONVI-1b: đơn của hộ khác → gõ PIN
 
   useEffect(() => { loadPending(); }, []);
 
@@ -24,7 +26,7 @@ export default function Refunds() {
 
   const handleApprove = async (id) => {
     setProcessing(id);
-    try { await refundsApi.approve(id); baoXong(`Đã duyệt hoàn tiền đơn ${maDon(id)}`); loadPending(); }
+    try { await chayHoKhac((pin) => refundsApi.approve(id, pin)); baoXong(`Đã duyệt hoàn tiền đơn ${maDon(id)}`); loadPending(); }
     catch (err) { baoLoiTu('duyệt hoàn tiền', err); }
     finally { setProcessing(null); }
   };
@@ -77,6 +79,7 @@ export default function Refunds() {
           )}
         </div>
       </div>
+      {oPinHoKhac}
     </>
   );
 }

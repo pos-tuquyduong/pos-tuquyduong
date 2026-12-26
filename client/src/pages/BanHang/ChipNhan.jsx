@@ -7,7 +7,7 @@ export default function ChipNhan({ ds }) {
   if (!ds || !ds.length) return null;
   return (
     <span className="bh-nhan-mon">
-      {ds.map((n) => <span key={n.id} data-nhan={n.id} className="bh-chip-nhan" style={{ background: n.mau, color: n.mau_chu }}>{n.ten}</span>)}
+      {ds.map((n) => <span key={n.id} data-nhan={n.id} data-ma={n.ma} className="bh-chip-nhan" style={{ background: n.mau, color: n.mau_chu }}>{n.ten}</span>)}
     </span>
   );
 }

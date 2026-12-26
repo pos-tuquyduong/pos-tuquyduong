@@ -12,6 +12,7 @@ import { ngayVN, hienNgay } from '../utils/ngayVN';
 import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import { Calendar, TrendingUp, TrendingDown, Truck, Percent, Tag, BarChart3, Package, ClipboardCheck, CreditCard, Wallet, Trophy, Ticket, Users, ShoppingBag, Clock, RefreshCw, Check, Ban, X } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
+import { useDonHoKhac } from '../components/DonHoKhac';   // DONVI-1b
 import NutLui from '../components/NutLui';   // DT-LUI-1
 
 /** SUA-TIEN-1 P2 (chủ quán duyệt 23.12) — các ô cách trả của báo cáo ngày, số máy chủ (reports.js COT_CACH_TRA); màn chỉ hiện. Tiền mặt = tiền mặt thật
@@ -128,6 +129,7 @@ export default function Reports() {
     } catch (err) { setKetThuc(kt => kt?.cp === cp ? { ...kt, duKien: null, loiDuKien: err.message } : kt); }
   };
   const moKetThuc = (pkg) => { setKetThuc({ cp: pkg.id, hoan: null, lyDo: '', duKien: null, loiDuKien: '', loi: '' }); taiDuKien(pkg.id); };
+  const { chay: chayHoKhac, oPin: oPinHoKhac } = useDonHoKhac('kết thúc gói');   // DONVI-1b: gói bán ở hộ khác → gõ PIN
   const [dangKetThuc, setDangKetThuc] = useState(false);   // BAO-1a D
   const xacNhanKetThuc = async () => {
     if (dangKetThuc) return;
@@ -136,7 +138,7 @@ export default function Reports() {
     if (!kt.lyDo.trim()) return setKetThuc({ ...kt, loi: 'Phải nhập lý do' });
     setDangKetThuc(true);
     try {
-      await api.put(`/packages/customer-packages/${kt.cp}/cancel`, { reason: kt.lyDo.trim(), hoan: kt.hoan, so_tien: kt.hoan ? kt.duKien?.tong : undefined });
+      await chayHoKhac((pin) => api.put(`/packages/customer-packages/${kt.cp}/cancel`, { reason: kt.lyDo.trim(), hoan: kt.hoan, so_tien: kt.hoan ? kt.duKien?.tong : undefined, ...pin }));
       baoXong(kt.hoan ? 'Đã kết thúc gói và hoàn tiền cho khách' : 'Đã kết thúc gói (không hoàn tiền)');
       setKetThuc(null);
       loadPackageData();
@@ -535,6 +537,7 @@ export default function Reports() {
           )
         )}
       </div>
+      {oPinHoKhac}
     </>
   );
 }

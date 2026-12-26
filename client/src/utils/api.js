@@ -139,6 +139,7 @@ function buildApiError(response, data) {
   err.lan = data && data.lan;
   err.ly_do = data && data.ly_do;
   err.goi_y = data && data.goi_y;   // THONG-BAO-KM-1: 409 GIO_YEN_LANG — giờ hẹn máy chủ gợi ý (màn hỏi "Hẹn lúc …?")
+  err.ho_khac = data && data.ho_khac;   // DONVI-1b: 409 DON_HO_KHAC — đơn của hộ kinh doanh khác hộ đang bán { ho, ten, duoc_lam } (components/DonHoKhac.jsx)
   err.cach_huy = data && data.cach_huy;   // HUY-LIEN-2: huỷ đơn giao bị chặn → cách huỷ MỚI (hộp Huỷ đơn tự chuyển nhánh)
   return err;
 }
@@ -430,7 +431,10 @@ export const hoApi = {
   them: (d) => api.post('/ho', d),
   sua: (id, d) => api.put(`/ho/${id}`, d),
   luuLich: (d) => api.put('/ho/lich', d),
-  doiTay: (d) => api.post('/ho/doi-tay', d)
+  doiTay: (d) => api.post('/ho/doi-tay', d),
+  tuyChinh: (d) => api.put('/ho/tuy-chinh', d),   // DONVI-1b: { ho, tong } | { ho, tien_dau_ket } | { dong_bill } + PIN
+  nhatKy: () => api.get('/ho/nhat-ky'),
+  nhip: (d) => api.post('/ho/nhip', d)   // DONVI-1b: nhịp quầy { may, co_gio } → hộ đang bán, tông, đang chờ đổi (utils/hoQuay.js)
 };
 
 // NAP-1: gói nạp tiền — quầy đọc gói đang bật; Cài đặt (quyền manage_products) đọc tất cả, thêm, sửa / bật / tắt
@@ -585,7 +589,7 @@ export const ordersApi = {
   cancel: (id, lyDo) => api.put(`/orders/${id}/cancel`, lyDo),   // HUY-1: lyDo = { ly_do_ma, ghi_them } (+ do_da_pha, HUY-LIEN-2 hoan_ngoai_may + pin) → { hoan: { tai_khoan, tien_mat, chuyen_khoan } }
   lyDoHuy: () => api.get('/orders/ly-do-huy'),
   danhDauThu: (id, pin) => api.put(`/orders/${id}/don-thu`, { pin }),   // DON-THU-2: chỉ chủ quán + PIN → { message, hoan }
-  delete: (id) => api.delete(`/orders/${id}`),
+  delete: (id, them) => api.delete(`/orders/${id}`, them),   // them = PIN khi đơn của hộ khác (DONVI-1b)
   payDebt: (id, data) => api.post(`/orders/${id}/pay-debt`, data)
 };
 
@@ -668,7 +672,7 @@ export const viecApi = {
   xinIn: (giftId, lyDoMa, lyDo, nguoiDuyet) => api.post('/viec/yeu-cau', { gift_id: giftId, ly_do_ma: lyDoMa, ly_do: lyDo, nguoi_duyet: nguoiDuyet }),
   nguoiDuyet: (loai) => api.get(`/viec/nguoi-duyet?loai=${encodeURIComponent(loai)}`),
   // HUY-LIEN-2 B6: than = { order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha? } → { yeu_cau (con_phut), moi }
-  xinHuy: (than) => api.post('/viec/yeu-cau', { loai: 'huy_hoan_ngoai_may', ...than }),
+  xinHuy: (than) => api.post('/viec/yeu-cau', { loai: 'huy_hoan_ngoai_may', ...than }),   // DONVI-1b: than.loai 'huy_ho_khac' = huỷ đơn của hộ khác
   xin: (loai, du) => api.post('/viec/yeu-cau', { loai, ...du }),   // CAN-DUYET-2: chinh_vi | kim_cuong | huy_gift | tang_tay — gửi chủ quán duyệt
   lamThang: (loai, du) => api.ghiTien('/viec/yeu-cau', { loai, ...du }),   // pin_duyet (quản lý — QUYEN-THEM-1) | pin (chủ quán, tang_tay): ghi ngay → mã lượt bấm (CHONG-TRUNG-1), bấm lại không ghi hai lần
   hop: () => api.get('/viec/hop'),
@@ -697,7 +701,7 @@ export const refundsApi = {
     return api.get(`/refunds${query ? '?' + query : ''}`);
   },
   pending: () => api.get('/refunds/pending'),
-  approve: (id) => api.post(`/refunds/${id}/approve`, {}),
+  approve: (id, them = {}) => api.post(`/refunds/${id}/approve`, them),
   reject: (id, reason) => api.post(`/refunds/${id}/reject`, { reason })
 };
 
