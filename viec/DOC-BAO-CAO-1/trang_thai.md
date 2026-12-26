@@ -593,4 +593,10 @@ SOÁT LẦN CUỐI: chat soát thay
 Không xung đột nguồn, dựng lại `client/dist`. Chạy lại, 0 hỏng: DOCBAOCAO1 87 · DTDINH1 24 · DONVI1a 69 · GIAODIEN2 127.
 SOÁT LẦN CUỐI: chat soát thay
 
-HEAD ĐÃ KIỂM: 30146703
+## Chat POS bàn 53 — lịch chuyển hộ rõ hơn + ghép main sau COMBO-1a #276 (26.12.2026 14:00)
+Chủ quán 13:17: "Phần chuyển hộ chưa thấy cài đặt lịch chuyển". Mục cũ chỉ hiện khi có ≥ 2 hộ, tên "Khung giờ tự đổi hộ". Nay tên "Lịch chuyển hộ theo giờ", LUÔN hiện (một hộ thì nói cần thêm hộ thứ hai),
+hai ô giờ một hàng, hộ hàng dưới. Máy chủ và cách lưu KHÔNG đổi. Ca G3c + đột biến `BV-LICH-LUON-HIEN` BẮT (đối chứng 88 · 0). Kịch bản 17_doi_ho thêm bước đặt lịch bằng tay rồi đọc lại: 6/6.
+Ghép main không xung đột, dựng lại `client/dist`. 0 hỏng: DOCBAOCAO1 88 · COMBO1a 79 · CT1b 132 · SAOLUU2 42 · KHOIPHUC1 · NHATKY1 105 · DONVI1a 69 · GIAODIEN2 127 · HOPDONG_KH 245 · KHOPTIEN2 109.
+SOÁT LẦN CUỐI: chat soát thay
+
+HEAD ĐÃ KIỂM: 8790d296
