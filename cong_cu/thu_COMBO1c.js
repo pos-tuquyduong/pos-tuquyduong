@@ -538,6 +538,29 @@ async function main() {
     await voi(B, 'tich_diem', 0, () => ca('C4f7 (giữ nguyên) combo BẬT điểm + B TẮT điểm: +10 (chỉ phần Trà 109.091); đền cả 4 B lẻ → vẫn 10; hoàn nốt 200.000 → 0', [cq(bat.id, AB), banh(4)], [[4, 100000], 200000], [10, 10, 0]));
     await ca('C4f8 (giữ nguyên) combo BẬT điểm + B lẻ bật: +30; đền cả 4 B lẻ → 20', [cq(bat.id, AB), banh(4)], [[4, 100000]], [30, 20]);
     await ca('C4f9 (giữ nguyên) đơn KHÔNG combo, Bánh C 40.000 + 4 B: +14; đền 1 → 11, đền nốt 3 → 4', [{ product_id: C.id, quantity: 1 }, banh(4)], [[1, 25000], [3, 75000]], [14, 11, 4]);
+    // Ly có dòng BẬT lẫn dòng TẮT điểm, đền MỘT PHẦN rồi dừng: máy chủ và phép tự kiểm I8 (Đối soát, khôi phục) phải ra cùng số.
+    await voi(B, 'topping_cho_mon', J([T1.id]), async () => {
+      const lyTp = (n) => banh(n, { topping: [{ product_id: T1.id, so_phan: 1 }] });
+      await voi(T1, 'tich_diem', 0, async () => {
+        await ca('C4g KHÔNG combo, 4 B lẻ kèm topping TẮT điểm: +10; đền 2 cái 60.000 → chỉ phần bánh 50.000 tính, còn 5', [lyTp(4)], [[2, 60000]], [10, 5]);
+        await ca('C4g2 như trên, kèm combo TẮT điểm có B: +10, còn 5', [cq(tat.id, AB), lyTp(4)], [[2, 60000]], [10, 5]);
+        await ca('C4g3 2 B trơn + 2 B có topping TẮT (cùng mã): +10; đền 44.000 → phần tắt 44.000 × 10/110 = 4.000, còn 6', [banh(2), lyTp(2)], [[2, 44000]], [10, 6]);
+      });
+      await voi(B, 'tich_diem', 0, () => ca('C4g4 ngược lại: B TẮT, topping BẬT: 4 cái +2; đền 2 cái 60.000 → phần topping 10.000, còn 1', [lyTp(4)], [[2, 60000]], [2, 1]));
+    });
+    const i8 = await BAT_BIEN.I8(ctx.q, {});
+    k('C4g5 phép tự kiểm I8 đồng ý với MỌI đơn ở trên (C4f…, C4g…)', !i8.length, i8.join(' | '));
+    // Kho CHƯA có cột combo_so (sao lưu cũ / máy chưa nâng cấp): I8 vẫn chạy, đơn không combo không bị báo.
+    const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_combo1c_cu_')), tep = path.join(thuMuc, 'cu.db');
+    try {
+      const donCombo = (await db.query('SELECT DISTINCT o.code FROM pos_orders o JOIN pos_order_items i ON i.order_id = o.id WHERE i.combo_so IS NOT NULL')).map((r) => r.code);
+      await db.run(`VACUUM INTO '${tep}'`);
+      const cu = require(require.resolve('@libsql/client', { paths: [m.mayChu] })).createClient({ url: 'file:' + tep });
+      await cu.execute('ALTER TABLE pos_order_items DROP COLUMN combo_so');
+      const lech = (await BAT_BIEN.I8(async (sql) => (await cu.execute(sql)).rows, {})).filter((l) => !donCombo.some((c) => l.includes(c)));
+      cu.close();
+      k('C4g6 kho cũ chưa có cột combo_so: I8 chạy được, đơn không combo không bị báo oan', donCombo.length > 0 && !lech.length, lech.join(' | '));
+    } finally { fs.rmSync(thuMuc, { recursive: true, force: true }); }
     for (const c of [tat, bat]) await goi('PUT', `/chuong-trinh/${c.id}`, { dang_bat: false });
   });
   await chay('C4c', async () => {
