@@ -206,6 +206,7 @@ async function main() {
     await viTho(k9, 'qua_chao_mung', 20000, `${D(20)}T09:20:00`, { qua: 20000 });
     await viTho(k9, 'qua_het_han', -20000, `${D(20)}T09:30:00`, { qua: -20000 });
     await viTho(k9, 'debt_payment', 9000, `${D(20)}T09:40:00`);
+    await donTho(`${D(23)}T10:00:00`, 1, [[-3000001, 1, 50000]], { status: 'cancelled' });   // đơn bán gift card đã HUỶ: tiền đã trả lại
     const oN = await donTho(`${D(21)}T10:00:00`, null, [[A.id, 1, 30000]], { sdt: k1 });
     await viTho(k1, 'topup', 5000, `${D(21)}T10:00:00`, { don: oN });
   });
@@ -439,24 +440,26 @@ async function main() {
     k('V5 (H2) tiêu tiền gift 25.000 (thưởng 1.250) ở hộ 2 → ra 23.750', bang(v(4, 2), [0, 23750]), J(v(4, 2)));
     k('V6 (H3) đền 20.000 rồi tiêu 20.000 ở hộ 2: vào 20.000, ra 20.000 → không đòi hộ 1 đồng nào', bang(v(5, 2), [20000, 20000]) && v(5, 1) === null, `${J(v(5, 2))} ${J(v(5, 1))}`);
     k('V7 ngày 8 hộ 1: nạp tay 50.000 + hoàn kết thúc gói 42.857 (tiền mặt mua gói thành số dư) = 92.857; dòng bỏ số dư của tài khoản đã xoá không tính', bang(v(8, 1), [92857, 0]), J(v(8, 1)));
+    k('V7b huỷ đơn mua gói 100.000 đã lấy một lượt 14.286: 85.714 tiền mặt của đơn thành số dư → vào ở hộ 1 ngày 7', bang(v(7, 1), [85714, 0]), J(v(7, 1)));
     k('V8 phần lẻ 700 vào ví ngày 16; đánh dấu đơn thử → −700 ngày 17', bang(v(16, 1), [700, 0]) && bang(v(17, 1), [-700, 0]), `${J(v(16, 1))} ${J(v(17, 1))}`);
     k('V9 ngày 19: hoàn vào ví 10.000 + huỷ đơn tiền mặt 25.000 + huỷ đơn chuyển khoản 30.000 → VÀO 65.000 ở hộ 2 của đơn, không trừ ở ra', bang(v(19, 2), [65000, 0]) && v(19, 1) === null, `${J(v(19, 2))} ${J(v(19, 1))}`);
     k('V10 ngày 20 hộ 2: ví người thân −40.000 (thưởng 4.000, quà 6.000) → ra 30.000; tiền thừa nhận qua mã → vào 800', bang(v(20, 2), [800, 30000]), J(v(20, 2)));
     k('V11 ngày 20 hộ 1 chỉ có điều chỉnh, trừ không gắn đơn, quà chào mừng, quà hết hạn, trả nợ → KHÔNG dòng nào', !!vi.length && 'vao_that' in vi[0] && v(20, 1) === null, J(v(20, 1)));
     k('V12 đơn cũ chưa có hộ → hộ 1: vào 5.000 ngày 21', bang(v(21, 1), [5000, 0]), J(v(21, 1)));
+    k('V12b đơn bán gift card đã huỷ → không dòng nào ngày 23', !!vi.length && 'vao_that' in vi[0] && v(23, 1) === null, J(v(23, 1)));
     k('V13 hai số cũ không đổi: nap ngày 1 hộ 1 = 110.000, tieu ngày 1 hộ 2 = 60.000 (đơn 30.000 đã huỷ)', tim(vi, `vi:${D(1)}:1`)?.nap === 110000 && tim(vi, `vi:${D(1)}:2`)?.tieu === 60000);
     const LOAI = R('routes', 'wallets.js').LOAI_TINH_VAO_VI;
     k('V14 bảng xếp loại (tinh.XEP_LOAI_VI) kể ĐÚNG mọi loại của LOAI_TINH_VAO_VI — thêm loại dòng ví mới mà chưa xếp thì ca này đỏ', !!T.XEP_LOAI_VI && bang(Object.keys(T.XEP_LOAI_VI).sort(), [...LOAI].sort()),
       `${J(Object.keys(T.XEP_LOAI_VI || {}))} ≠ ${J(LOAI)}`);
-    // V15 số tay: vào 100.000 + 195.000 + 20.000 + 92.857 + 700 − 700 + 65.000 + 800 + 5.000 = 478.657 · ra 81.818 − 27.273 + 23.750 + 20.000 + 30.000 = 128.295 → 350.362
+    // V15 số tay: vào 100.000 + 195.000 + 20.000 + 85.714 + 92.857 + 700 − 700 + 65.000 + 800 + 5.000 = 564.371 · ra 81.818 − 27.273 + 23.750 + 20.000 + 30.000 = 128.295 → 436.076
     const vao = vi.reduce((s, x) => s + x.vao_that, 0), ra = vi.reduce((s, x) => s + x.ra_that, 0);
-    k('V15 tổng mọi hộ từ đầu: vào 478.657, ra 128.295', vao === 478657 && ra === 128295, `${vao} ${ra}`);
+    k('V15 tổng mọi hộ từ đầu: vào 564.371, ra 128.295', vao === 564371 && ra === 128295, `${vao} ${ra}`);
     const giu = (await doiSoat.soSach(TU, DEN)).giu_ho.tien_nap;
-    k('V16 khớp Đối soát "quán đang giữ hộ · tiền nạp": 350.362 + điều chỉnh 7.000 − trừ không gắn đơn 3.000 − số dư tài khoản đã xoá 50.000 − gift đã bán chưa nhập 100.000 = 204.362',
-      giu === 204362 && vao - ra + 7000 - 3000 - 50000 - 100000 === giu, giu);
+    k('V16 khớp Đối soát "quán đang giữ hộ · tiền nạp": 436.076 + điều chỉnh 7.000 − trừ không gắn đơn 3.000 − số dư tài khoản đã xoá 50.000 − gift đã bán chưa nhập 100.000 = 290.076',
+      giu === 290076 && vao - ra + 7000 - 3000 - 50000 - 100000 === giu, giu);
     // hộ thiếu = Σ ra − Σ vào của hộ đó · hộ 2: ra 128.295, vào 20.000 + 65.000 + 800 = 85.800
     const ho = (h) => vi.filter((x) => x.ho === h).reduce((s, x) => s + x.ra_that - x.vao_that, 0);
-    k('V17 bù trừ hai hộ: hộ 2 thiếu 128.295 − 85.800 = 42.495; hộ 1 đang giữ dư 392.857', ho(2) === 42495 && ho(1) === -392857, `${ho(2)} ${ho(1)}`);
+    k('V17 bù trừ hai hộ: hộ 2 thiếu 128.295 − 85.800 = 42.495; hộ 1 đang giữ dư 478.571', ho(2) === 42495 && ho(1) === -478571, `${ho(2)} ${ho(1)}`);
   });
 
   muc('[C] Không dữ liệu cá nhân · chỉ đọc · hợp đồng');
