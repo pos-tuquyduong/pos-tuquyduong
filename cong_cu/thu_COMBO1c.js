@@ -161,6 +161,11 @@ async function main() {
     const cba = ds.find((c) => c.ma === CBA.ma);
     k('A1c3 combo tắt cộng hạng: gia_hang mọi hạng = 40.000', (cba?.gia_hang || []).length >= 2 && cba.gia_hang.every((g) => g.gia === 40000) && cba.cong_giam_hang === false
       && cba.tich_diem === false && cba.cho_voucher === false, J(cba));
+    // 50.008đ: phần chia 27.278 + 22.730 → giảm 5 % từng món 1.364 + 1.137 = 2.501 (giảm trên cả combo chỉ 2.500) → màn App phải hiện đúng số đơn sẽ tính
+    await db.run('UPDATE pos_chuong_trinh SET gia = 50008 WHERE id = ?', [CB1.id]);
+    const le8 = ((await goiKh(khV.tk, 'GET', '/menu')).combo || []).find((c) => c.ma === CB1.ma)?.gia_hang?.find((g) => g.hang_id === VANG)?.gia, d8 = await bao(khV, [cb(CB1)]);
+    await db.run('UPDATE pos_chuong_trinh SET gia = 50000 WHERE id = ?', [CB1.id]);
+    k('A1c4 giá hạng làm tròn TỪNG MÓN như đơn: combo 50.008 → 47.507 ở cả /menu lẫn báo giá', le8 === 47507 && d8.tong === 47507, `${le8} · ${d8.tong}`);
     const anh = c1?.anh, ra = anh ? await fetch(m.gocGoc + anh) : null;
     k('A1e ảnh combo qua đường ảnh sẵn có, tải được đúng ảnh đã đăng', !!ra && ra.status === 200 && Buffer.from(await ra.arrayBuffer()).equals(PNG), anh);
   });
@@ -198,6 +203,14 @@ async function main() {
     const vua = await bao(kh, [cb(CB1, [x(0, A, null, [[T1, tran]]), x(1, B)])]), qua = await bao(kh, [cb(CB1, [x(0, A, null, [[T1, tran + 1]]), x(1, B)])]);
     k(`A3b topping trong combo theo trần chung topping_toi_da_phan (${tran}): vừa trần được (50.000 + ${tran} × 5.000), hơn trần → TOPPING_SO_PHAN`,
       vua.tong === 50000 + tran * 5000 && qua.status === 400 && qua.code === 'TOPPING_SO_PHAN', `${vua.tong} · ${moTa(qua)}`);
+    // Nhóm tắt "hiện trên App": món của nhóm vẫn bán TRONG combo App, đặt lẻ thì không (K5)
+    await db.run("INSERT INTO pos_nhom_mon (ma, ten, thu_tu, hien_quay, hien_app) VALUES ('cb1c_an', 'Nhóm ẩn', 99, 1, 0)");
+    const cu = (await mot('SELECT category FROM pos_products WHERE id = ?', [B.id])).category;
+    await db.run("UPDATE pos_products SET category = 'cb1c_an' WHERE id = ?", [B.id]);
+    const mn = await goiKh(kh.tk, 'GET', '/menu'), trong = await bao(kh, [cb(CB1)]), rieng = await bao(kh, [le(B)]);
+    await db.run('UPDATE pos_products SET category = ? WHERE id = ?', [cu, B.id]);
+    k('A3c món của nhóm ẩn trên App: không có ở data[], combo có nó vẫn bán 50.000, đặt lẻ → MON_KHONG_BAN', !mn.data.some((p) => p.ma === ma(B)) && mn.combo?.find((c) => c.ma === CB1.ma)?.het_hang === false
+      && trong.tong === 50000 && rieng.code === 'MON_KHONG_BAN', `${moTa(trong)} · ${moTa(rieng)}`);
   });
 
   // ════════════════════════════════════════════════════════════════════════
@@ -214,6 +227,7 @@ async function main() {
       J(gon(app)) === J(gon(quay)) && J(app.map((r) => [r.unit_price, r.quantity, r.total_price])) === J([[32273, 2, 64546], [5000, 4, 20000], [25727, 2, 51454]]) && d.tong === 136000, `${J(gon(app))} ≠ ${J(gon(quay))} · ${d.tong} ${moTa(d)}`);
     k('B1a2 sổ combo của đơn App: 1 dòng, 2 suất, giá 50.000, chênh 8.000', J(await mot('SELECT combo_so, so_luong, gia, chenh, gia_le FROM pos_don_combo WHERE order_id = ?', [oid || 0]))
       === J({ combo_so: 1, so_luong: 2, gia: 50000, chenh: 8000, gia_le: 55000 }));
+    k('B1a3 câu trả lời chốt đơn ở quầy không mang bản cấu hình combo nội bộ (combo_ct: % hạng từng hạng, giá lẻ)', q.order?.items?.length === 3 && !J(q).includes('combo_ct') && !J(q).includes('hang_pt'), J(q.order?.items?.[0]));
   });
   await chay('B1b', async () => {
     const kh = await K.khach({});
@@ -393,6 +407,7 @@ async function main() {
     k('B7b0 combo giao tận nơi đặt được (K5): 136.000 + 25.000 + phí 23.000', d.tong === 184000 && oid > 0, `${d.tong} ${moTa(d)}`);
     const chu = J(c?.mon);
     k('B7b đơn giao: mỗi combo một dòng "Combo Trà Bánh (Trà A (L) [Trân châu T x2] + Bánh C)" × 2, món lẻ riêng', c?.mon?.length === 2 && chu.includes('Combo Trà Bánh (Trà A (L) [Trân châu T x2] + Bánh C)') && chu.includes('Bánh B'), chu);
+    k('B7b2 giờ gọi tài xế vẫn đếm từng ly phải pha: 2 suất × 2 món + 1 = 5', c?.so_mon === 5, `${c?.so_mon}`);
   });
   await chay('B7e', async () => {
     const kh = await K.khach({});
