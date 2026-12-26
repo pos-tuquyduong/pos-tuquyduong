@@ -141,7 +141,7 @@ async function main() {
   // ═════════════ A. Thẻ Cài đặt "Chương trình" ═════════════
   muc('A. Thẻ Chương trình: tạo · sửa · bật/tắt · xoá · giá trị sai 400 · quyền');
   k('A0 có routes/chuong-trinh.js nạp được', !!ct, loiNap);
-  const mau = (them = {}) => ({ ten: 'CT thử', mo_ta: 'Mô tả ngắn', loai: 'khac', mien_so_mon: 0, mien_gia_toi_da: null, giam_ca_don_pt: 10, giam_con_lai_pt: 0,
+  const mau = (them = {}) => ({ ten: 'CT thử', mo_ta: 'Mô tả ngắn', loai: 'khac', mien_so_mon: 0, mien_gia_toi_da: null, giam_pt: 10,   // CT-1b: ô gộp giam_pt thay hai ô % cũ (kế hoạch §3.5)
     chi_tai_quan: true, can_xem_giay_to: false, gioi_han_ky: 'ngay', gioi_han_so: 1, bat_dau: null, ket_thuc: null, dang_bat: false, ...them });
   const soCt = async () => Number((await an(() => db.queryOne('SELECT COUNT(*) AS n FROM pos_chuong_trinh'), { n: -1 })).n);
 
@@ -167,17 +167,17 @@ async function main() {
 
   // Tạo hợp lệ
   const n0 = await soCt();
-  const t1 = await pos('POST', '/chuong-trinh', mau({ ten: '  Chương trình thử  ', mo_ta: 'Giảm cho khách quen', giam_ca_don_pt: 15 }), tkChu);
+  const t1 = await pos('POST', '/chuong-trinh', mau({ ten: '  Chương trình thử  ', mo_ta: 'Giảm cho khách quen', giam_pt: 15 }), tkChu);
   const c1 = t1.j.chuong_trinh || {};
   k('A3 tạo hợp lệ → 200, có id + ma, tên cắt khoảng trắng, TẮT sẵn khi không nói bật', t1.status === 200 && Number.isInteger(c1.id) && typeof c1.ma === 'string' && c1.ma.length > 0
-    && c1.ten === 'Chương trình thử' && c1.giam_ca_don_pt === 15 && c1.dang_bat === false && await soCt() === n0 + 1, mt(t1) + ' ' + JSON.stringify(c1));
+    && c1.ten === 'Chương trình thử' && c1.giam_pt === 15 && c1.dang_bat === false && await soCt() === n0 + 1, mt(t1) + ' ' + JSON.stringify(c1));
   const dongDb = c1.id ? await an(() => db.queryOne('SELECT * FROM pos_chuong_trinh WHERE id = ?', [c1.id])) : null;
-  k('A3b dòng trong kho khớp (ghi lúc dạng giờ VN)', !!dongDb && dongDb.ten === 'Chương trình thử' && Number(dongDb.giam_ca_don_pt) === 15 && DANG_GIO.test(String(dongDb.tao_luc || '')), JSON.stringify(dongDb));
-  const t2 = await pos('POST', '/chuong-trinh', mau({ ten: 'CT miễn món', mien_so_mon: 2, mien_gia_toi_da: 45000, giam_ca_don_pt: 0, can_xem_giay_to: true, gioi_han_ky: 'nam', gioi_han_so: 3,
-    bat_dau: '2026-09-01', ket_thuc: '2027-05-31', dang_bat: true }), tkChu);
+  k('A3b dòng trong kho khớp (ghi lúc dạng giờ VN)', !!dongDb && dongDb.ten === 'Chương trình thử' && Number(dongDb.giam_pt) === 15 && DANG_GIO.test(String(dongDb.tao_luc || '')), JSON.stringify(dongDb));
+  const t2 = await pos('POST', '/chuong-trinh', mau({ ten: 'CT miễn món', mien_so_mon: 2, mien_gia_toi_da: 45000, giam_pt: 0, can_xem_giay_to: true, gioi_han_ky: 'nam', gioi_han_so: 3,
+    bat_dau: '2026-09-01', ket_thuc: '2027-05-31' }), tkChu);   // CT-1b (P16): bật cần ảnh — ảnh gắn sau khi có id, nên tạo ở trạng thái tắt
   const c2 = t2.j.chuong_trinh || {};
-  k('A3c tạo kiểu "miễn N món + giá tối đa", hạn, bật ngay → đúng từng trường', t2.status === 200 && c2.mien_so_mon === 2 && c2.mien_gia_toi_da === 45000 && c2.can_xem_giay_to === true
-    && c2.gioi_han_ky === 'nam' && c2.gioi_han_so === 3 && c2.bat_dau === '2026-09-01' && c2.ket_thuc === '2027-05-31' && c2.dang_bat === true, JSON.stringify(c2));
+  k('A3c tạo kiểu "miễn N món + giá tối đa", hạn → đúng từng trường', t2.status === 200 && c2.mien_so_mon === 2 && c2.mien_gia_toi_da === 45000 && c2.can_xem_giay_to === true
+    && c2.gioi_han_ky === 'nam' && c2.gioi_han_so === 3 && c2.bat_dau === '2026-09-01' && c2.ket_thuc === '2027-05-31' && c2.dang_bat === false, JSON.stringify(c2));
   const ql2 = await pos('POST', '/chuong-trinh', mau({ ten: 'Do quản lý tạo' }), tkQl);
   k('A3d quản lý tạo được → 200', ql2.status === 200, mt(ql2));
 
@@ -188,9 +188,9 @@ async function main() {
     ['loại lạ', { loai: 'vip' }], ['miễn món âm', { mien_so_mon: -1 }], ['miễn món lẻ', { mien_so_mon: 1.5 }], ['miễn món 21 (trần 20)', { mien_so_mon: 21 }],
     ['miễn món là chuỗi', { mien_so_mon: '1' }], ['giá tối đa món miễn âm', { mien_so_mon: 1, mien_gia_toi_da: -5 }], ['giá tối đa món miễn là chữ', { mien_so_mon: 1, mien_gia_toi_da: 'abc' }],
     ['giá tối đa món miễn bằng 0', { mien_so_mon: 1, mien_gia_toi_da: 0 }],
-    ['% cả đơn 101', { giam_ca_don_pt: 101 }], ['% cả đơn âm', { giam_ca_don_pt: -1 }], ['% cả đơn lẻ', { giam_ca_don_pt: 10.5 }],
-    ['% phần còn lại 101', { giam_con_lai_pt: 101 }], ['% phần còn lại âm', { giam_con_lai_pt: -1 }],
-    ['không có ưu đãi nào (cả ba bằng 0)', { mien_so_mon: 0, giam_ca_don_pt: 0, giam_con_lai_pt: 0 }],
+    ['% 101', { giam_pt: 101 }], ['% âm', { giam_pt: -1 }], ['% lẻ', { giam_pt: 10.5 }],
+    ['không có ưu đãi nào (miễn 0, % 0)', { mien_so_mon: 0, giam_pt: 0 }],
+    ['chỉ gửi hai ô % cũ (không còn nhận) → không có ưu đãi', { mien_so_mon: 0, giam_pt: 0, giam_ca_don_pt: 50, giam_con_lai_pt: 50 }],
     ['kỳ giới hạn lạ', { gioi_han_ky: 'tuan' }], ['số lần 0', { gioi_han_so: 0 }], ['số lần 100 (trần 99)', { gioi_han_so: 100 }], ['số lần lẻ', { gioi_han_so: 1.5 }],
     ['ngày bắt đầu tháng 13', { bat_dau: '2026-13-01' }], ['ngày bắt đầu 30.2', { bat_dau: '2026-02-30' }], ['ngày kết thúc là chữ', { ket_thuc: 'abc' }],
     ['ngày không đủ số 0', { bat_dau: '2026-9-1' }], ['kết thúc trước bắt đầu', { bat_dau: '2026-10-02', ket_thuc: '2026-10-01' }],
@@ -204,10 +204,10 @@ async function main() {
   }
   k(`A4 ${SAI.length} giá trị sai → 400 CHUONG_TRINH_SAI và không thêm dòng nào`, kqSai.length === 0, kqSai.join(' | '));
   // Ngay-trên / ngay-dưới của từng ngưỡng: phải QUA (K3).
-  const QUA = [['tên 80 ký tự', { ten: 'a'.repeat(80) }], ['mô tả 200 ký tự', { mo_ta: 'b'.repeat(200) }], ['mô tả bỏ trống', { mo_ta: undefined }], ['% cả đơn 100', { giam_ca_don_pt: 100 }],
-    ['% phần còn lại 100 (cả đơn 0)', { giam_ca_don_pt: 0, giam_con_lai_pt: 100 }], ['miễn món 20', { mien_so_mon: 20, giam_ca_don_pt: 0 }], ['số lần 99', { gioi_han_so: 99 }], ['số lần 1', { gioi_han_so: 1 }],
+  const QUA = [['tên 80 ký tự', { ten: 'a'.repeat(80) }], ['mô tả 200 ký tự', { mo_ta: 'b'.repeat(200) }], ['mô tả bỏ trống', { mo_ta: undefined }], ['% 100', { giam_pt: 100 }],
+    ['% 1 (ngay trên 0)', { giam_pt: 1 }], ['miễn món 20', { mien_so_mon: 20, giam_pt: 0 }], ['số lần 99', { gioi_han_so: 99 }], ['số lần 1', { gioi_han_so: 1 }],
     ['bắt đầu = kết thúc', { bat_dau: '2026-10-01', ket_thuc: '2026-10-01' }], ['chỉ có bắt đầu', { bat_dau: '2026-10-01' }], ['chỉ có kết thúc', { ket_thuc: '2026-10-01' }],
-    ['miễn món không giá tối đa (null)', { mien_so_mon: 1, giam_ca_don_pt: 0, mien_gia_toi_da: null }], ['loại sinh_nhat', { loai: 'sinh_nhat' }], ['kỳ ngay / nam_hoc / nam / moi_khach', { gioi_han_ky: 'moi_khach' }],
+    ['miễn món không giá tối đa (null)', { mien_so_mon: 1, giam_pt: 0, mien_gia_toi_da: null }], ['loại sinh_nhat', { loai: 'sinh_nhat' }], ['kỳ ngay / nam_hoc / nam / moi_khach', { gioi_han_ky: 'moi_khach' }],
     ['29.2 năm nhuận', { bat_dau: '2028-02-29' }]];
   const kqQua = [];
   for (const [ten, them] of QUA) {
@@ -217,16 +217,17 @@ async function main() {
   k(`A4b ${QUA.length} giá trị sát ngưỡng HỢP LỆ → vẫn 200 (không chặn oan)`, kqQua.length === 0, kqQua.join(' | '));
 
   // Sửa · bật / tắt · xoá
-  const s1 = await pos('PUT', `/chuong-trinh/${c1.id}`, { ten: 'Đã đổi tên', giam_ca_don_pt: 20 }, tkChu);
-  k('A5 sửa từng phần (tên + %) → 200; trường không gửi giữ nguyên', s1.status === 200 && s1.j.chuong_trinh?.ten === 'Đã đổi tên' && s1.j.chuong_trinh?.giam_ca_don_pt === 20
+  const s1 = await pos('PUT', `/chuong-trinh/${c1.id}`, { ten: 'Đã đổi tên', giam_pt: 20 }, tkChu);
+  k('A5 sửa từng phần (tên + %) → 200; trường không gửi giữ nguyên', s1.status === 200 && s1.j.chuong_trinh?.ten === 'Đã đổi tên' && s1.j.chuong_trinh?.giam_pt === 20
     && s1.j.chuong_trinh?.mo_ta === 'Giảm cho khách quen' && s1.j.chuong_trinh?.ma === c1.ma, mt(s1) + ' ' + JSON.stringify(s1.j.chuong_trinh));
+  await an(() => db.run("INSERT INTO pos_anh_the_them (loai, ma, kieu, du_lieu, co, phien_ban, sua_luc) VALUES ('ct', ?, 'image/png', 'AA==', 1, 'v1', ?)", [c1.id, getNow()]));   // CT-1b (P16): bật cần ảnh
   const b1 = await pos('PUT', `/chuong-trinh/${c1.id}`, { dang_bat: true }, tkChu);
   const b2 = await pos('PUT', `/chuong-trinh/${c1.id}`, { dang_bat: false }, tkChu);
   k('A6 bật rồi tắt (chỉ gửi dang_bat) → 200, đúng trạng thái; tên giữ nguyên', b1.j.chuong_trinh?.dang_bat === true && b2.j.chuong_trinh?.dang_bat === false && b2.j.chuong_trinh?.ten === 'Đã đổi tên', mt(b1) + ' / ' + mt(b2));
-  const s2 = await pos('PUT', `/chuong-trinh/${c1.id}`, { giam_ca_don_pt: 150 }, tkChu);
-  const sauSai = await an(() => db.queryOne('SELECT giam_ca_don_pt FROM pos_chuong_trinh WHERE id = ?', [c1.id]));
-  k('A7 sửa thành giá trị sai → 400 CHUONG_TRINH_SAI, dòng cũ nguyên', la(s2, 400, 'CHUONG_TRINH_SAI') && Number(sauSai?.giam_ca_don_pt) === 20, mt(s2));
-  const s3 = await pos('PUT', `/chuong-trinh/${c1.id}`, { giam_ca_don_pt: 0 }, tkChu);
+  const s2 = await pos('PUT', `/chuong-trinh/${c1.id}`, { giam_pt: 150 }, tkChu);
+  const sauSai = await an(() => db.queryOne('SELECT giam_pt FROM pos_chuong_trinh WHERE id = ?', [c1.id]));
+  k('A7 sửa thành giá trị sai → 400 CHUONG_TRINH_SAI, dòng cũ nguyên', la(s2, 400, 'CHUONG_TRINH_SAI') && Number(sauSai?.giam_pt) === 20, mt(s2));
+  const s3 = await pos('PUT', `/chuong-trinh/${c1.id}`, { giam_pt: 0 }, tkChu);
   k('A7b sửa làm mất hết ưu đãi (kết quả không còn ưu đãi nào) → 400', la(s3, 400, 'CHUONG_TRINH_SAI'), mt(s3));
   const s4 = await pos('PUT', '/chuong-trinh/999999', { dang_bat: true }, tkChu);
   const s5 = await pos('DELETE', '/chuong-trinh/999999', undefined, tkChu);
@@ -413,8 +414,8 @@ async function main() {
   k('C7 chỉ trả chương trình ĐANG BẬT và TRONG THỜI GIAN CHẠY (ranh giới: bắt đầu / kết thúc = hôm nay thì CÓ; mai / hôm qua thì KHÔNG), theo thứ tự tạo',
     cp.status === 200 && cp.j.success === true && JSON.stringify(maThay) === JSON.stringify(DUNG), mt(cp) + ' ' + maThay.join(','));
   const khoaTra = (cp.j.data || []).map((x) => Object.keys(x).sort().join(','));
-  k('C8 mỗi mục có ĐÚNG năm trường { ma, ten, mo_ta, loai, dang_bat } (không lộ mức ưu đãi / điều kiện); dang_bat = true',
-    khoaTra.length > 0 && khoaTra.every((s) => s === 'dang_bat,loai,ma,mo_ta,ten') && cp.j.data.every((x) => x.dang_bat === true && x.loai === 'khac' && x.mo_ta.startsWith('mô tả ')), khoaTra[0]);
+  k('C8 mỗi mục có ĐÚNG mười trường { ma, ten, mo_ta, loai, dang_bat, kieu, kenh, anh, bat_dau, ket_thuc } (hợp đồng v67 — không lộ mức ưu đãi / điều kiện); dang_bat = true',
+    khoaTra.length > 0 && khoaTra.every((s) => s === 'anh,bat_dau,dang_bat,kenh,ket_thuc,kieu,loai,ma,mo_ta,ten') && cp.j.data.every((x) => x.dang_bat === true && x.loai === 'khac' && x.mo_ta.startsWith('mô tả ')), khoaTra[0]);
   const cpTk = await kh('GET', '/chuong-trinh', undefined, kc.tk);
   const cpSai = await kh('GET', '/chuong-trinh', undefined, 'khong.phai.token');
   k('C9 gọi CÓ token cũng 200 (cửa công khai, không phụ thuộc token)', cpTk.status === 200 && (cpTk.j.data || []).length === DUNG.length && cpSai.status === 200, mt(cpTk) + ' / ' + mt(cpSai));

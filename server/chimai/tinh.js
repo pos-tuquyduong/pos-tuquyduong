@@ -10,7 +10,7 @@ const CUA = [
     truong: ['ma', 'ngay', 'ho', 'ma_nl', 'loai', 'luong'] },
   { cua: '/ban', ngay: true, ten: 'Bán theo ngày × hộ × món × cỡ × kênh: số ly, doanh thu món', truong: ['ma', 'ngay', 'ho', 'mon_id', 'mon', 'co', 'kenh', 'so_ly', 'doanh_thu'] },
   { cua: '/doanh-thu', ngay: true, ten: 'Doanh thu theo ngày × hộ: số đơn, giảm, ship, hoàn tiền, chia theo cách trả (bằng Báo cáo › Hàng ngày)',
-    truong: ['ma', 'ngay', 'ho', 'so_don', 'don_huy', 'doanh_thu', 'giam', 'phi_ship', 'hoan', 'tien_mat', 'chuyen_khoan', 'tru_tai_khoan', 'san', 'con_no', 'lam_tron'] },
+    truong: ['ma', 'ngay', 'ho', 'so_don', 'don_huy', 'doanh_thu', 'giam', 'phi_ship', 'hoan', 'tien_mat', 'chuyen_khoan', 'tru_tai_khoan', 'san', 'con_no', 'lam_tron', 'tien_thoi'] },
   { cua: '/phieu-nhap', ngay: true, ten: 'Phiếu nhận hàng: số phiếu, ngày, nguyên liệu, số lượng, giá nhập POS', truong: ['ma', 'so_phieu', 'ngay', 'ma_nl', 'so_luong', 'don_vi', 'gia'] },
   { cua: '/vi', ngay: true, ten: 'Ví khách: tổng tiền nạp và tiền tiêu theo ngày × hộ (không theo khách)', truong: ['ma', 'ngay', 'ho', 'nap', 'tieu'] },
 ];

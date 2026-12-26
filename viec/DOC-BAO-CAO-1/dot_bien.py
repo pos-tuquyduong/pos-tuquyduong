@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DG, KH, CD, DL = 'server/chimai/duong.js', 'server/chimai/khoa.js', 'server/chimai/caiDat.js', 'server/chimai/duLieu.js'
-TI, NC, BK = 'server/chimai/tinh.js', 'server/nang_cap/110_chi_mai.js', 'server/routes/backup.js'
+TI, NC, BK = 'server/chimai/tinh.js', 'server/nang_cap/112_chi_mai.js', 'server/routes/backup.js'
 PS, KT, LL = 'server/kho/phatSinh.js', 'server/kho/tinh.js', 'server/kho/lamLai.js'
 NK = 'server/utils/nhatKyCaiDat.js'
 
@@ -72,7 +72,12 @@ DOT_BIEN = [
   ('VS-VI-NAP-HOAN', [(DL, "WHERE t.type = 'topup' AND DATE(t.created_at)", "WHERE t.type IN ('topup', 'refund') AND DATE(t.created_at)", 1)], r'✗ (E6b|E6c) '),
   ('VS-VI-NAP-HO-1', [(DL, "COALESCE((SELECT o.ho_id FROM pos_orders o WHERE o.id = t.order_id), t.ho_id, 1) AS ho", "1 AS ho", 1)], r'✗ E6c '),
   ('VS-KENH-APP-QUAY', [(DL, "THEN 'APP' ELSE 'QUAY' END", "THEN 'QUAY' ELSE 'QUAY' END", 1)], r'✗ E1c '),
-  ('BV-CHU-XEM', [(BK, "const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk', 'pos_chimai_khoa', 'pos_chimai_nhat_ky'];", "const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk'];", 1)], r'✗ H2c '),
+  # ── chat ghép 26.12: chỗ ghép TIEN-THUA-2 · chuyển hộ vào Cài đặt riêng ──
+  ('BV-TIEN-THOI-CUA', [('server/chimai/duLieu.js', "tien_thoi: so(d.tien_thoi_revenue ?? 0),", "tien_thoi: 0,", 1)], r'✗ E(8|9b) '),
+  ('BV-TIEN-THOI-TM', [('server/utils/doanhThuNgay.js', "cash_amount + COALESCE(lam_tron, 0) + COALESCE(tien_thoi, 0)", "cash_amount + COALESCE(lam_tron, 0)", 1)], r'✗ E9b '),
+  ('BV-HO-CAI-DAT-RIENG', [('client/src/pages/CaiDat/CaiDatRieng.jsx', "      <HoKinhDoanh />\n", "", 1)], r'✗ G3b '),
+  ('VS-HO-HAI-CHO', [('client/src/pages/Settings.jsx', " : <HoKinhDoanh />}</>", " : null}<HoKinhDoanh /></>", 1)], r'✗ G3b '),
+  ('BV-CHU-XEM', [(BK, "const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk', 'pos_nhat_ky_hoat_dong', 'pos_chimai_khoa', 'pos_chimai_nhat_ky'];", "const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk'];", 1)], r'✗ H2c '),
   ('VS-DA-DUNG-TINH-CHI-MAI', [('server/kho/haoHut.js', "const LOAI_DUNG = \"('ban', 'xuat')\";", "const LOAI_DUNG = \"('ban', 'xuat', 'phat_sinh')\";", 1)], r'✗ D3 '),
   # ── vòng sửa 4 (soát vòng 3): dữ liệu cũ = hộ 1 ở TỪNG cửa, ngày chỉ có hoàn, vế t.ho_id, dòng không nguyên liệu ──
   ('BV-HO-NULL-BAN', [(DL, "const HO = 'COALESCE(o.ho_id, 1)';", "const HO = 'o.ho_id';", 1)], r'✗ E15 '),

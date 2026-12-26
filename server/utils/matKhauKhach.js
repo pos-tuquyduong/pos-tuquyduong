@@ -81,7 +81,7 @@ async function datMatKhau(khachId, mk, { lanDau }) {
 
 /** Quầy "Xoá mật khẩu App" (C1, C2) → { daXoa } | { loi: 'KHACH_KHONG_TON_TAI' }. Có mật khẩu → xoá + tăng phiên + MỘT dòng nhật ký (cùng giao
  *  dịch); chưa có → không ghi gì (không đăng xuất oan). */
-async function xoaMatKhau(phone, nguoi) {
+async function xoaMatKhau(phone, nguoi, { goMay = false } = {}) {
   const tx = await beginTransaction();
   try {
     const now = getNow();
@@ -93,8 +93,10 @@ async function xoaMatKhau(phone, nguoi) {
       await tx.rollback();
       return { loi: 'KHACH_KHONG_TON_TAI' };
     }
+    // FACEID-1: gỡ luôn mọi máy đang bật Face ID / vân tay (chủ quán 25.12 21:20) — cùng giao dịch: hoặc cả hai, hoặc không gì
+    const soMay = goMay ? await require('../passkey/duLieu').goHetMay(tx, (await tx.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [phone])).id, nguoi) : 0;
     await tx.commit();
-    return { daXoa: r.changes === 1 };
+    return { daXoa: r.changes === 1, soMay };
   } catch (err) {
     try { await tx.rollback(); } catch { /* đã đóng */ }
     throw err;

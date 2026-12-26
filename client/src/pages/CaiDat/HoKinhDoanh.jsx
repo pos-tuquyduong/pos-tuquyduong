@@ -1,5 +1,5 @@
-// DONVI-1a — khối "Hộ kinh doanh" (Cài đặt › Thông tin quán, dưới hộp Thông tin quán). Chủ quán duyệt 18.12:
-// - Hộ 1 = hộp Thông tin quán phía trên (sửa ở đó). Hộ 2… thêm / sửa / tắt — CHỈ chủ quán + PIN (Q5).
+// DONVI-1a — khối "Hộ kinh doanh". Chủ quán: Cài đặt › PIN chủ quán › Cài đặt riêng (chủ quán 26.12); quản lý được trao quyền: Cài đặt › Thông tin quán.
+// - Hộ 1 = hộp Thông tin quán (sửa ở đó). Hộ 2… thêm / sửa / tắt — CHỈ chủ quán + PIN (Q5).
 // - Khung giờ tự đổi hộ CHỈ hiện khi có từ 2 hộ đang dùng. "Từ" tính, "Đến" không tính: 12:00 đúng là hộ của khung sau (Q1). "Từ" của dòng sau
 //   tự lấy "Đến" của dòng trên (khung nối liền). Ngoài mọi khung → hộ mặc định (Q2).
 // - "Đổi hộ ngay" (Q3, Q4): có hạn tới hết khung đang chạy, tự về lịch — hỏi PIN chủ quán. Không đặt ở màn Bán hàng (bản vẽ đã chốt).
@@ -83,7 +83,7 @@ export default function HoKinhDoanh() {
         <div key={h.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0', borderTop: '1px solid var(--vien)', opacity: h.dang_dung ? 1 : 0.5 }}>
           <div style={{ flex: 1 }}>
             <b>{tenHo(h.id)}</b>{!h.dang_dung && ' · đang tắt'}
-            <div style={{ fontSize: 13, color: 'var(--phu)' }}>{h.id === 1 ? 'Sửa ở hộp Thông tin quán phía trên' : [h.ma_so_thue && `MST ${h.ma_so_thue}`, h.dia_chi].filter(Boolean).join(' · ')}</div>
+            <div style={{ fontSize: 13, color: 'var(--phu)' }}>{h.id === 1 ? 'Sửa ở Cài đặt › Thông tin quán' : [h.ma_so_thue && `MST ${h.ma_so_thue}`, h.dia_chi].filter(Boolean).join(' · ')}</div>
           </div>
           {duocSua && h.id !== 1 && <button className="btn btn-outline" onClick={() => setForm({ ...TRONG, ...h })}><Pencil size={14} /> Sửa</button>}
           {duocSua && h.id !== 1 && <button className="btn btn-outline" onClick={() => batTat(h)}><Power size={14} /> {h.dang_dung ? 'Tắt' : 'Bật'}</button>}

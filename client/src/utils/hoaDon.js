@@ -23,12 +23,21 @@ export const KHONG_AN = [
 ];
 
 // LAM-TRON-1: chữ các dòng làm tròn tiền mặt — dòng tiền, không ẩn / không sửa được (như dòng sàn KENH-1a), nên không vào bộ invoice_chu_*.
+// CT-1b: chữ bill đơn chương trình — TẠM ở đây, luôn in; CT-1b2 đưa vào Cài đặt › Hoá đơn (ke_hoach Q12: ct_dong_mien / ct_dong_giam, ct_khong_diem ẩn được).
+const CHU_CT = { giam: (ten) => `Chương trình ${ten || ''}`.trim(), khong_diem: 'ĐƠN CHƯƠNG TRÌNH — KHÔNG TÍCH ĐIỂM' };
+
 export const CHU_LAM_TRON = {
   lam_tron: 'Làm tròn (tiền mặt)', phai_tra: 'THANH TOÁN', tien_le_vi: 'Tiền lẻ cộng vào ví', so_du_vi: 'Số dư ví sau đơn',
   // LAM-TRON-1b: mã bill 8 số nhận cả điểm lẫn tiền thừa trong App; han = "trước 10:05 18/12" (hanMa)
   tien_thua: (tien, han) => `Tiền thừa +${tien} — nhập mã bill trong App ${han}`,
   ma_tien_thua: (tien) => `MÃ NHẬN TIỀN THỪA +${tien}`,
   nhap_ma: (han) => `Nhập mã trong App ${han}`,   // dòng riêng dưới mã trong ô (bản mẫu) — dòng tiêu đề ô giữ ≤ 42 ký tự
+};
+
+// TIEN-THUA-2: quầy không đủ tiền trả lại — khách để lại (vào ví / nhận qua mã bill). Dòng tiền, không ẩn / không sửa được (như CHU_LAM_TRON).
+export const CHU_TIEN_THOI = {
+  tien_thoi_vi: 'Tiền trả lại vào ví',
+  tien_thoi: (tien, han) => `Tiền trả lại +${tien} — nhập mã bill trong App ${han}`,
 };
 
 /** LAM-TRON-1b: mã 8 số in 2 nhóm "4821 7730" (dễ đọc, dễ gõ); mã khác (6 ký tự cũ) giữ nguyên. */
@@ -235,9 +244,12 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   const d = (k) => dienChu(chu[k], mau);
   const dong = (khoa, tien, dam = false) => ({ khoa, ten: d(khoa), tien, dam });
   const tien = hd?.tien || {};
+  const ct = hd?.chuong_trinh || null;   // CT-1b: khối chỉ có ở đơn chương trình (sổ pos_don_ct)
 
   const dongTien = [];
   if (hien('gia_goc')) dongTien.push(dong('gia_goc', dinhDangTien(tien.gia_goc)));
+  // CT-1b: MỘT dòng "Chương trình <tên>" −giam_ct ngay sau giá gốc (giá chương trình là nền của hạng / mã) — luôn in: Giá gốc − các dòng giảm = TỔNG.
+  if (ct && tien.giam_ct > 0) dongTien.push({ khoa: 'ct_giam', ten: CHU_CT.giam(ct.ten), tien: '−' + dinhDangTien(tien.giam_ct), dam: false });
   // GIAM-DOT-1: mỗi đợt một dòng "Ưu đãi <tên đợt>" (chữ ở chu_khach_dot) — luôn in: khách phải thấy vì sao giá giảm.
   for (const d of tien.dot || []) dongTien.push({ khoa: 'uu_dai_dot', ten: chuDien(settings, 'dot', { ten: d.ten }), tien: '−' + dinhDangTien(d.so_tien), dam: false });
   if (tien.giam_hang > 0 && hien('giam_hang')) dongTien.push(dong('giam_hang', '−' + dinhDangTien(tien.giam_hang)));
@@ -278,13 +290,24 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   if (lt?.trang_thai === 'cho' && hd?.ma_nhan_diem?.tien_thua > 0) {   // vãng lai tròn lên, còn hạn nhận
     tt.push({ khoa: 'tien_thua', ten: CHU_LAM_TRON.tien_thua(dinhDangTien(lt.so_tien), hanMa(hd.ma_nhan_diem)), tien: '', dam: false });
   }
+  // TIEN-THUA-2: máy chủ chỉ gửi khối tien_thoi khi đơn bấm "không đủ tiền trả lại" (đơn đó không làm tròn — không trùng dòng lẻ ở trên). Luôn in.
+  const tth = hd?.tien_thoi || null;
+  if (tth?.trang_thai === 'vao_vi') {
+    tt.push({ khoa: 'tien_thoi_vi', ten: CHU_TIEN_THOI.tien_thoi_vi, tien: '+' + dinhDangTien(tth.so_tien), dam: false });
+    if (tth.so_du_vi_sau != null) tt.push({ khoa: 'so_du_vi', ten: CHU_LAM_TRON.so_du_vi, tien: dinhDangTien(tth.so_du_vi_sau), dam: false });
+  }
+  if (tth?.trang_thai === 'cho' && hd?.ma_nhan_diem?.tien_thoi > 0) {   // khách lẻ, còn hạn nhận (hạn của mã = hạn ghi theo đơn)
+    tt.push({ khoa: 'tien_thoi', ten: CHU_TIEN_THOI.tien_thoi(dinhDangTien(tth.so_tien), hanMa(hd.ma_nhan_diem)), tien: '', dam: false });
+  }
   // CK-NOIDUNG-1: mã giao dịch ngân hàng (dòng nhỏ). Nhãn ở chu_khach_ma_gd (CHU-KHACH-1) — không thêm khoá invoice_chu_* (khoá chữ seed ở database.js).
   if (hd?.don?.ma_gd) tt.push({ khoa: 'ma_gd', ten: chuKhach(settings, 'ma_gd'), tien: String(hd.don.ma_gd), dam: false });
   if (tt.length && !kenh) tt.unshift(dong('tieu_de_tt', ''));   // không dòng nào (đơn 0đ lấy hết từ gói) → không in tiêu đề trơ trọi
 
   const dg = [];
   const diem = hd?.diem;
-  if (diem && hien('tieu_de_diem')) {
+  // CT-1b: chương trình TẮT điểm → không khối điểm, một dòng "ĐƠN CHƯƠNG TRÌNH — KHÔNG TÍCH ĐIỂM" (cả đơn vãng lai). Bật điểm → khối điểm như đơn thường.
+  if (ct && !ct.tich_diem) dg.push({ khoa: 'ct_khong_diem', ten: CHU_CT.khong_diem, tien: '', dam: true });
+  else if (diem && hien('tieu_de_diem')) {
     dg.push(dong('tieu_de_diem', ''));
     if (hien('diem_truoc')) dg.push(dong('diem_truoc', soDiem(diem.truoc)));
     if (diem.doi_qua > 0 && hien('diem_doi')) dg.push(dong('diem_doi', '−' + soDiem(diem.doi_qua)));
@@ -299,7 +322,9 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
     if (m.diem > 0 && hien('ma_diem')) maDiem = { chu: d('ma_diem'), ma: nhomMa(m.ma) };
     else if (!(m.diem > 0) && m.uu_dai && hien('ma_uu_dai')) maDiem = { chu: dienChu(chu.ma_uu_dai, { ...mau, gio: m.han_gio_uu_dai ?? 24 }), ma: nhomMa(m.ma) };
     // LAM-TRON-1: có tiền thừa chờ nhận → ô mã LUÔN in (kể cả khi ẩn ô điểm / nhân điểm tắt) — mã là chìa khoá nhận tiền của khách
-    if (!maDiem && m.tien_thua > 0) maDiem = { chu: CHU_LAM_TRON.ma_tien_thua(dinhDangTien(m.tien_thua)), ma: nhomMa(m.ma) };
+    // TIEN-THUA-2: + tiền trả lại khách để lại còn chờ — cùng ô, cùng mã
+    const tienNhan = (m.tien_thua || 0) + (m.tien_thoi || 0);
+    if (!maDiem && tienNhan > 0) maDiem = { chu: CHU_LAM_TRON.ma_tien_thua(dinhDangTien(tienNhan)), ma: nhomMa(m.ma) };
     if (maDiem) maDiem.han = CHU_LAM_TRON.nhap_ma(hanMa(m));   // LAM-TRON-1b: "Nhập mã trong App trước 10:05 18/12"
   }
 

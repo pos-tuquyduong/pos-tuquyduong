@@ -38,7 +38,7 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
 | `GET /cong-thuc` | `trang?` | `ma, mon_id, mon, co` (mã cỡ; `null` = món một cỡ), `ma_nl, luong` (đơn vị lưu, cho **1 ly**, đã nhân hệ số cỡ) — chỉ món pha tại chỗ; món làm sẵn trừ thành phẩm, không có dòng | `ct:<mon_id>:<co\|->:<ma_nl>` |
 | `GET /tieu-hao` | `tu, den, trang?` | `ma, ngay` (ngày DUYỆT phiếu kho), `ho, ma_nl, loai, luong` (đơn vị lưu; dương = ra khỏi kho; kiểm kê dư = âm) | `th:<ngay>:<ho\|->:<ma_nl>:<loai>` |
 | `GET /ban` | `tu, den, trang?` | `ma, ngay, ho, mon_id, mon, co, kenh` (`QUAY`, `APP` hoặc tiền tố kênh sàn), `so_ly, doanh_thu` | `ban:<ngay>:<ho>:<mon_id>:<co\|->:<kenh>` |
-| `GET /doanh-thu` | `tu, den, trang?` | `ma, ngay, ho, so_don, don_huy, doanh_thu, giam, phi_ship, hoan, tien_mat, chuyen_khoan, tru_tai_khoan, san, con_no, lam_tron` | `dt:<ngay>:<ho>` |
+| `GET /doanh-thu` | `tu, den, trang?` | `ma, ngay, ho, so_don, don_huy, doanh_thu, giam, phi_ship, hoan, tien_mat, chuyen_khoan, tru_tai_khoan, san, con_no, lam_tron, tien_thoi` | `dt:<ngay>:<ho>` |
 | `GET /phieu-nhap` | `tu, den, trang?` | `ma, so_phieu, ngay` (ngày duyệt), `ma_nl, so_luong` (đơn vị lưu), `don_vi, gia` (giá nhập POS / đơn vị lưu) | `pn:<id dòng>` |
 | `GET /vi` | `tu, den, trang?` | `ma, ngay, ho, nap, tieu` | `vi:<ngay>:<ho>` |
 
@@ -53,8 +53,8 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
 
 ### Số khớp POS
 - `/doanh-thu`: Σ mọi hộ của một ngày BẰNG POS › Báo cáo › Hàng ngày ngày đó ở mọi trường (cùng biểu thức máy chủ): `so_don` = Tổng đơn (gồm đơn huỷ),
-  `don_huy` = đơn huỷ + hoàn tiền, `doanh_thu` = Doanh thu, `giam`, `phi_ship`, sáu cách trả (`tien_mat` đã cộng phần làm tròn, `lam_tron` riêng để đối
-  chiếu). `hoan` = tiền hoàn trả theo **ngày hoàn** (đơn hoàn tiền vẫn ở doanh thu ngày bán; ngày hoàn có thể chỉ có `hoan`, các số khác 0).
+  `don_huy` = đơn huỷ + hoàn tiền, `doanh_thu` = Doanh thu, `giam`, `phi_ship`, sáu cách trả (`tien_mat` đã cộng phần làm tròn và tiền trả lại khách để lại; `lam_tron`,
+  `tien_thoi` ghi riêng để đối chiếu — `tien_thoi` KHÔNG phải doanh thu, là tiền quán giữ hộ khách). `hoan` = tiền hoàn trả theo **ngày hoàn** (đơn hoàn tiền vẫn ở doanh thu ngày bán; ngày hoàn có thể chỉ có `hoan`, các số khác 0).
 - `/ban`: Σ theo món × cỡ BẰNG POS › Báo cáo › Sản phẩm cùng khoảng (không đơn huỷ, không gói nạp).
 - `/vi`: `nap` = tổng nạp ví (bằng Báo cáo › Hàng ngày "tổng nạp"); `tieu` = trừ tài khoản (ví + ví người thân) của đơn hoàn thành — cùng định nghĩa
   Đối soát POS (Σ mỗi ngày BẰNG Đối soát › tiền › ví: nạp · chi).
@@ -71,7 +71,7 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
     "/cong-thuc": ["ma", "mon_id", "mon", "co", "ma_nl", "luong"],
     "/tieu-hao": ["ma", "ngay", "ho", "ma_nl", "loai", "luong"],
     "/ban": ["ma", "ngay", "ho", "mon_id", "mon", "co", "kenh", "so_ly", "doanh_thu"],
-    "/doanh-thu": ["ma", "ngay", "ho", "so_don", "don_huy", "doanh_thu", "giam", "phi_ship", "hoan", "tien_mat", "chuyen_khoan", "tru_tai_khoan", "san", "con_no", "lam_tron"],
+    "/doanh-thu": ["ma", "ngay", "ho", "so_don", "don_huy", "doanh_thu", "giam", "phi_ship", "hoan", "tien_mat", "chuyen_khoan", "tru_tai_khoan", "san", "con_no", "lam_tron", "tien_thoi"],
     "/phieu-nhap": ["ma", "so_phieu", "ngay", "ma_nl", "so_luong", "don_vi", "gia"],
     "/vi": ["ma", "ngay", "ho", "nap", "tieu"]
   }

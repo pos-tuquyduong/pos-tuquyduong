@@ -8,16 +8,20 @@ const { sqlKhongThu } = require('./danhDauThu');
 
 const DT = sqlTinhDoanhThu('pos_orders');
 
-// SUA-TIEN-1 P2 (chủ quán duyệt 23.12) — MỘT danh sách cột cách trả cho /daily và /sales: Tiền mặt + Chuyển khoản + Trừ tài khoản + Sàn + Còn nợ − Làm tròn
-// = Doanh thu (total = cash + transfer + balance + parent_balance + debt + san_tra; tiền mặt THẬT = cash_amount + lam_tron — LAM-TRON-1, cùng biểu thức két
-// Đối soát doiSoat.js cauDongTienSo). Trừ tài khoản = ví khách + ví người thân (parent). Đơn cũ NULL = 0.
+// SUA-TIEN-1 P2 (chủ quán duyệt 23.12) — MỘT danh sách cột cách trả cho /daily, /sales và cửa Chi Mai /doanh-thu:
+// (Tiền mặt − tiền để lại) + Chuyển khoản + Trừ tài khoản + Sàn + Còn nợ − Làm tròn = Doanh thu (cột đơn: total = cash_amount + transfer_amount + balance_amount
+// + parent_balance_amount + debt_amount + san_tra). Trừ tài khoản = ví khách + ví người thân (parent). Đơn cũ NULL = 0.
+// TIEN-THUA-2 (chủ quán "BC: A+B" 25.12): tiền mặt của MỖI ĐƠN = cash_amount + lam_tron (LAM-TRON-1) + tien_thoi (tiền trả lại khách để lại) — CÙNG biểu thức
+// tiền mặt thật của đơn như két Đối soát (doiSoat.js cauDongTienSo). TỔNG ô chỉ bằng két ngày khi ngày đó không có đơn huỷ / thu nợ / đơn nạp (báo cáo lọc
+// đơn tính doanh thu theo ngày bán; két tính theo ngày tiền ra vào). Cột tien_thoi tách để màn có số "khách để lại" (không phải doanh thu).
 const COT_CACH_TRA = [
-  ['cash', 'cash_amount + COALESCE(lam_tron, 0)'],
+  ['cash', 'cash_amount + COALESCE(lam_tron, 0) + COALESCE(tien_thoi, 0)'],
   ['transfer', 'transfer_amount'],
   ['balance', 'balance_amount + COALESCE(parent_balance_amount, 0)'],
   ['san', 'COALESCE(san_tra, 0)'],
   ['debt', 'COALESCE(debt_amount, 0)'],
   ['lam_tron', 'COALESCE(lam_tron, 0)'],
+  ['tien_thoi', 'COALESCE(tien_thoi, 0)'],
 ];
 const cotCachTra = (ten) => COT_CACH_TRA.map(([k, bt]) => `SUM(CASE WHEN ${DT} THEN ${bt} ELSE 0 END) as ${ten(k)}`).join(',\n        ');
 

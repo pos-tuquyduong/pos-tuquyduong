@@ -24,7 +24,7 @@
  */
 const crypto = require('crypto');
 const { query, queryOne, run } = require('../database');
-const { getNow, truGiay, soHdCuaMa, chuoiSoHd } = require('./helpers');
+const { getNow, truGiay, soHdCuaMa, chuoiSoHd, cheSdt } = require('./helpers');   // cheSdt — KH-THEM-TT-1 (v67): SĐT người nhận che giữa, không bao giờ ra số đủ
 const { taoDon, LY_DO_HUY } = require('../routes/orders');
 const { menuApp } = require('../routes/products');
 const { docCaiDat, dangMo } = require('./gioHoatDong');
@@ -42,6 +42,7 @@ const { quaSeTru } = require('./quaChaoMung');   // VI-QUA-2 / SUA-TIEN-1 C5: ph
 const { gomTopping } = require('./topping');   // TOPPING-1
 const { VOUCHER_TOI_DA } = require('./voucherCode');   // VOUCHER-3 (1): trần số voucher một nguồn
 const giaoHang = require('./giaoHang');   // KH-MUA-2: "Nhận đơn" của thẻ giao = "Đang làm" của đơn App (một hàm nhanDon)
+const { daTraSauHoan } = require('./tienDaTra');   // KH-THEM-TT-1 (v67): CÙNG trần hoàn của huỷ / duyệt hoàn / đền bù
 const maDong = (d) => (d.sx_product_type != null ? `${d.sx_product_type}_${d.sx_product_id}` : null);
 const laDongNap = (productId) => Number(productId) <= ID_NAP_TU;   // KH-NAP-1: dải dòng nạp của taoDon (viKhach.js) — gồm dải gift
 const laDongGift = (productId) => Number(productId) <= ID_GIFT_TU;   // QUA-TANG-1: dải con của dải nạp
@@ -519,11 +520,13 @@ const CO_TAI_XE = ['doi_tai_xe', 'dang_giao', 'xong', 'giao_loi', 'da_dong'];
 function giaoChoApp(r, tt, c, o) {
   if (!r.loai) {
     const g = r.than ? JSON.parse(r.than).giao : null;
-    return g ? { trang_thai: tt === 'cho_tra' ? 'cho_tra' : 'da_huy', dia_chi: g.dia_chi, phi: g.phi, tai_xe: null, cap_nhat_luc: r.ngay } : null;
+    return g ? { trang_thai: tt === 'cho_tra' ? 'cho_tra' : 'da_huy', dia_chi: g.dia_chi, phi: g.phi, tai_xe: null, cap_nhat_luc: r.ngay,
+      nguoi_nhan: null, sdt_nhan_che: null } : null;   // KH-THEM-TT-1 (v67): chưa có chuyến giao → chưa có người nhận
   }
   if (!c) return null;
   const coTx = CO_TAI_XE.includes(c.trang_thai) && !!(c.tai_xe_ten || c.tai_xe_sdt);
   return { trang_thai: GIAO_APP[c.trang_thai] ?? null, dia_chi: c.dia_chi, phi: Number(o?.shipping_fee ?? c.phi_khach),
+    nguoi_nhan: c.ten_nhan || null, sdt_nhan_che: c.sdt_nhan ? cheSdt(c.sdt_nhan) : null,   // KH-THEM-TT-1 (v67): SĐT người nhận chỉ ra dạng che
     tai_xe: coTx ? { ten: c.tai_xe_ten, sdt: c.tai_xe_sdt, bien_so: c.tai_xe_bien_so } : null,
     cap_nhat_luc: [c.tao_luc, c.nhan_luc, c.goi_luc, c.co_xe_luc, c.lay_hang_luc, c.xong_luc, c.huy_luc].filter(Boolean).sort().pop() };
 }
@@ -570,8 +573,12 @@ async function chiTietDon(phone, ma) {
     : JSON.parse(r.than).dong.map((d) => ({ ma: d.ma, ten: d.ten, co: d.co ?? null, so_luong: d.so_luong, don_gia: d.don_gia, thanh_tien: d.thanh_tien, ghi_chu: d.ghi_chu,
       ...(d.loai ? { loai: d.loai } : {}), ...(d.topping ? { topping: d.topping } : {}) }));
   const ext = (await tomTatDonThat([r])).get(r.oid);
+  const tom = tomDon(r, ext);
+  // KH-THEM-TT-1 (v67): số khách đã trả còn lại sau các khoản hoàn có duyệt — CÙNG hàm trần hoàn daTraSauHoan; chưa có khoản nào → da_tra; không âm
+  const sauHoan = ext?.o ? await daTraSauHoan({ queryOne }, ext.o) : null;
   // VI-QUA-2: phần đơn trả bằng quà = cột lúc tạo đơn (huỷ / hoàn không đổi); đơn App chưa có đơn thật → 0
-  return { ...tomDon(r, ext), tra_qua_chao_mung: Number(ext?.o?.qua_amount || 0), mon, hoa_don: r.loai ? await hoaDonCua(r.oid, !!r.ma_app) : [] };
+  return { ...tom, tra_qua_chao_mung: Number(ext?.o?.qua_amount || 0), da_tra_sau_hoan: Math.max(0, sauHoan ?? tom.da_tra), mon,
+    hoa_don: r.loai ? await hoaDonCua(r.oid, !!r.ma_app) : [] };
 }
 
 /** Tờ hoá đơn giao khách của đơn thật. Không dựng được thì [] (App tự vẽ từ mon[]) — không làm hỏng việc xem đơn. */

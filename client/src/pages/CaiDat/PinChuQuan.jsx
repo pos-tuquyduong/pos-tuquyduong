@@ -59,7 +59,7 @@ export default function PinChuQuan() {
       {user?.role === 'owner' && coPin && !rieng && (
         <div style={{ marginTop: '1rem', padding: '0.75rem', background: 'var(--kem)', borderRadius: 8 }}>
           <div style={{ fontWeight: 600 }}><ShieldCheck className="ic" size="1em" /> Cài đặt riêng</div>
-          <div style={{ color: 'var(--phu)', fontSize: 13, margin: '4px 0 8px' }}>Kết nối app Chi Mai và các cài đặt chỉ chủ quán. Mỗi lần vào đều hỏi PIN chủ quán.</div>
+          <div style={{ color: 'var(--phu)', fontSize: 13, margin: '4px 0 8px' }}>Hộ kinh doanh (đổi hộ, khung giờ tự đổi), kết nối app Chi Mai. Mỗi lần vào đều hỏi PIN chủ quán.</div>
           <button className="btn btn-outline" onClick={() => setHoiRieng(true)}>Vào Cài đặt riêng</button>
         </div>
       )}

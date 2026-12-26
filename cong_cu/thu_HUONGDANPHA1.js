@@ -77,6 +77,7 @@ async function chayMan(tep, voThem = {}, tenXuat = 'default') {
   globalThis.__HD = { R, tra: () => ({}) };
   const vo = { 'utils/api': 'export const api = { get: async (u) => globalThis.__HD.tra(u), post: async () => ({}) }; export const ordersApi = {};',
     'thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = () => {}; export const baoLoi = () => {};',
+    '/guiPhieu': 'import { api } from "utils/api"; export const useGuiPhieu = () => ({ guiPhieu: (d, t) => api.post(d, t), hopChon: null }); export const duyetDuocPhieu = () => true;',   // QUYEN-THEM-2: màn gửi phiếu qua useGuiPhieu — vỏ gửi thẳng api.post như cũ (móc thật: thu_QUYENTHEM2 UI1–UI7)
     '/DonAppNoi': 'export const mayOQuan = () => false; export const datMayOQuan = () => {}; export const keuViec = async () => {};',
     '/NutLui': 'export default function NutLui() { return null; }',   // DT-LUI-1: DonApp có nút ← (NutLui kéo react-router, bộ hook tối giản không có createContext)
     '/HopHuyDon': 'export const hienNutHuy = () => false; export default function HopHuyDon() { return null; }',
@@ -396,6 +397,10 @@ async function main() {
       await new Promise((ok) => setTimeout(ok, 30)); process.off('unhandledRejection', batRoi);
       const v = h.val ? h.val() : null;
       k('A2n lỗi mạng khi tải cách pha KHÔNG làm sập màn (hook trả danh sách rỗng, theoTen → null = không nút)', !h.loi && v && v.theoTen('Trà đào HDP1') === null && roi === 0, js(h.loi || v?.ds) + ' · lời hứa rơi: ' + roi);
+    }
+    { const tm = fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'PhaChe.jsx'), 'utf8');
+      k('B0b (QUYEN-THEM-2) Pha chế gửi phiếu qua useGuiPhieu (./guiPhieu — hỏi người duyệt khi phiếu chờ duyệt), vẽ {hopChon}',
+        /import \{ useGuiPhieu \} from '\.\/guiPhieu'/.test(tm) && /\{hopChon\}/.test(tm));
     }
     const pha = await dungMan('pages/Kho/PhaChe.jsx');
     if (pha) {

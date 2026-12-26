@@ -85,6 +85,7 @@ async function chayMan(tep) {
   globalThis.__HD = { R };
   const vo = { 'utils/api': 'export const api = { get: async (u) => globalThis.__PC.tra(u), post: async (u, b) => { globalThis.__PC.posts.push([u, b]); return { phieu: { id: 99 } }; } };',
     'thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = () => {};',
+    '/guiPhieu': 'import { api } from "utils/api"; export const useGuiPhieu = () => ({ guiPhieu: (d, t) => api.post(d, t), hopChon: null }); export const duyetDuocPhieu = () => true;',   // QUYEN-THEM-2: màn gửi phiếu qua useGuiPhieu — vỏ gửi thẳng api.post như cũ (móc thật: thu_QUYENTHEM2 UI1–UI7)
     'lucide-react': 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });',
     react: 'module.exports = globalThis.__HD.R;', 'react/jsx-runtime': 'module.exports = globalThis.__HD.R;' };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
@@ -188,6 +189,10 @@ async function main() {
     k('B5d chuỗi nằm GIỮA tên: "phe sua" → Cà phê sữa; không khớp → rỗng', js(ten(L.locSo(ds, 'phe sua'))) === js(['Cà phê sữa']) && L.locSo(ds, 'xyz').length === 0, js(ten(L.locSo(ds, 'phe sua'))));
   }
 
+  { const tm = fs.readFileSync(tepMan, 'utf8');
+    k('B0b (QUYEN-THEM-2) Pha chế gửi phiếu qua useGuiPhieu (./guiPhieu — hỏi người duyệt khi phiếu chờ duyệt), vẽ {hopChon}',
+      /import \{ useGuiPhieu \} from '\.\/guiPhieu'/.test(tm) && /\{hopChon\}/.test(tm));
+  }
   muc('B1–B6 · màn Pha chế mount thật (hook tối giản + api giả)');
   let man = null;
   try { man = await chayMan(tepMan); } catch (e) { k('B0 dựng PhaChe.jsx', false, String(e.message).split('\n')[0]); }

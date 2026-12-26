@@ -52,6 +52,7 @@ const QUYEN = [
 /** Dòng CHỈ CHỦ QUÁN — chữ, không ô tick (chép luật đang có ở máy chủ, không đổi gì). */
 const CHI_CHU_QUAN = [
   { key: 'chi_chu_don', nhom: 'Bán hàng & đơn', ten: 'Huỷ đơn ngày cũ, xoá đơn — chỉ chủ quán' },
+  { key: 'chi_chu_khoa_khach', nhom: 'Khách & thẻ', ten: 'Khoá / đình chỉ / xoá tài khoản khách — chỉ chủ quán' },   // KHOA-KH-1
   { key: 'chi_chu_tien', nhom: 'Tiền & ví', ten: 'Thêm / sửa gift card, gói nạp, in lại gift card — chỉ chủ quán' },
   { key: 'kho_chi_chu_quan', nhom: 'Kho', ten: 'Sửa công thức món · % hao hụt · sửa / huỷ phiếu — chỉ chủ quán' },
   { key: 'chi_chu_app', nhom: 'App khách hàng', ten: 'Khoá nội dung App khách hàng — chỉ chủ quán' },

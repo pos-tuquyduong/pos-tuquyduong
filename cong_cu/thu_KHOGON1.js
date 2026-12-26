@@ -80,7 +80,16 @@ async function main() {
     tenDN[ai] = ten;
   }
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '3650d' })]));
+  // QUYEN-THEM-2 (chủ quán duyệt 24.12 — LUAT §6.8): phiếu chờ duyệt gửi ĐÍCH DANH một người (không chọn → chủ quán). Nhân viên ở bài này gửi quản lý ql_a
+  const GUI_QL = /^\/kho\/phieu-(xuat|phat-sinh|dat)$/;
+  // QUYEN-THEM-2 lượt 3 (chủ quán chốt 26.12 — F2A, LUAT §6.8): duyệt phiếu kho phải gửi PIN (chủ quán: PIN chủ quán · quản lý: PIN duyệt 6 số)
+  const PIN_CQ = '2468', PIN_DUYET = '135791', bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  await ghiDb("INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'thu', '2026-01-01T00:00:00')", [bcrypt.hashSync(PIN_CQ, 4)]);
+  await ghiDb("UPDATE pos_users SET pin_duyet_bam = ? WHERE role = 'manager'", [bcrypt.hashSync(PIN_DUYET, 4)]);
+  const kemPin = (ai, url, body) => (body === undefined && /^\/kho\/phieu\/\d+\/duyet$/.test(url) ? (ai === 'chu' ? { pin: PIN_CQ } : { pin_duyet: PIN_DUYET }) : body);
   const goi = async (ai, method, url, body) => {
+    body = kemPin(ai, url, body);
+    if (['nv', 'nv2'].includes(ai) && method === 'POST' && GUI_QL.test(url) && body && !('nguoi_duyet' in body)) body = { ...body, nguoi_duyet: 'ql_a' };
     imLang();
     try {
       const headers = ai ? { Authorization: 'Bearer ' + the[ai] } : {};
@@ -259,6 +268,9 @@ async function main() {
     && (await mot('SELECT xong_luc FROM kho_viec WHERE id = ?', [vPC?.id || 0]))?.xong_luc != null && (await demDB('pha_che')) === pcTruoc + 1, `${moTa(px1)} · ${pcTruoc} → ${await demDB('pha_che')}`);
   await goi('ql', 'POST', `/kho/phieu/${px1.phieu?.id}/duyet`);
   const psR = await goi('nv', 'POST', '/kho/phieu-phat-sinh', { su_co: 'hong', muc: [{ nguyen_lieu_id: nGung, luong: 0.5 }], ma_gui: 'ps1' });
+  { const q2 = await goi('ql2', 'POST', `/kho/phieu/${psR.phieu?.id}/duyet`);
+    k('C0 (QUYEN-THEM-2) phiếu nhân viên gửi ql_a → quản lý khác ql_b duyệt → 403 NGUOI_DUYET_KHAC (phiếu vẫn chờ)', q2.status === 403 && q2.code === 'NGUOI_DUYET_KHAC'
+      && (await goi('ql', 'GET', `/kho/phieu/${psR.phieu?.id}`)).phieu?.trang_thai === 'cho_duyet', moTa(q2)); }
   k('E1b phiếu phát sinh → diễn biến phat_sinh tô cam', psR.status === 200 && (await so("SELECT chu_y FROM kho_dien_bien WHERE loai = 'phat_sinh'")) === 1, moTa(psR));
   if (psR.phieu?.trang_thai === 'cho_duyet') await goi('ql', 'POST', `/kho/phieu/${psR.phieu?.id}/duyet`);
 

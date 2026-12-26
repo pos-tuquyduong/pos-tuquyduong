@@ -36,7 +36,7 @@ const TRUONG = {
   '/cong-thuc': ['ma', 'mon_id', 'mon', 'co', 'ma_nl', 'luong'],
   '/tieu-hao': ['ma', 'ngay', 'ho', 'ma_nl', 'loai', 'luong'],
   '/ban': ['ma', 'ngay', 'ho', 'mon_id', 'mon', 'co', 'kenh', 'so_ly', 'doanh_thu'],
-  '/doanh-thu': ['ma', 'ngay', 'ho', 'so_don', 'don_huy', 'doanh_thu', 'giam', 'phi_ship', 'hoan', 'tien_mat', 'chuyen_khoan', 'tru_tai_khoan', 'san', 'con_no', 'lam_tron'],
+  '/doanh-thu': ['ma', 'ngay', 'ho', 'so_don', 'don_huy', 'doanh_thu', 'giam', 'phi_ship', 'hoan', 'tien_mat', 'chuyen_khoan', 'tru_tai_khoan', 'san', 'con_no', 'lam_tron', 'tien_thoi'],
   '/phieu-nhap': ['ma', 'so_phieu', 'ngay', 'ma_nl', 'so_luong', 'don_vi', 'gia'],
   '/vi': ['ma', 'ngay', 'ho', 'nap', 'tieu'],
 };
@@ -155,7 +155,7 @@ async function main() {
     const truoc = await demKhoa();
     const f2a = await taoKhoa(vePos, '1111');
     const f2b = await thuHoi(vePos, '1111');
-    k('F2 tạo / thu hồi khoá với PIN sai → 400 PIN_CHU_QUAN_SAI, bảng khoá không đổi (và bảng có — bước 110 đã chạy)', f2a.status === 400 && f2a.j.code === 'PIN_CHU_QUAN_SAI'
+    k('F2 tạo / thu hồi khoá với PIN sai → 400 PIN_CHU_QUAN_SAI, bảng khoá không đổi (và bảng có — bước 112 đã chạy)', f2a.status === 400 && f2a.j.code === 'PIN_CHU_QUAN_SAI'
       && f2b.status === 400 && f2b.j.code === 'PIN_CHU_QUAN_SAI' && truoc === 0 && (await demKhoa()) === 0 && f2a.j.khoa === undefined, `${moTa(f2a)} | ${moTa(f2b)} | khoá ${truoc}`);
     vaoDung = await vao(vePos, PIN);
     const cm = vaoDung.j.the?.chimai;
@@ -264,6 +264,7 @@ async function main() {
       return oid;
     };
     id.o1 = await don(`${N1}T10:00:00`, 1, 'completed', [[id.PHA, 'thuong', 2, 30000]], { giam: 5000, tm: 55000 });
+    await q('UPDATE pos_orders SET tien_thoi = 12000 WHERE id = ?', [id.o1]);   // ghép TIEN-THUA-2: khách để lại 12.000 tiền thừa
     id.o2 = await don(`${N1}T11:00:00`, 2, 'completed', [[id.PHA, 'lon', 1, 40000]], { vi: 40000 });
     id.o3 = await don(`${N1}T12:00:00`, 1, 'cancelled', [[id.PHA, 'thuong', 5, 30000]], { tm: 150000 });
     id.o4 = await don(`${N1}T13:00:00`, null, 'completed', [[-2000001, null, 1, 100000]], { tm: 100000 });
@@ -389,9 +390,9 @@ async function main() {
     const pNv = nv.j.phieu?.id ?? nv.j.id;
     const tt = (await q('SELECT trang_thai FROM kho_phieu WHERE id = ?', [pNv || 0]))[0]?.trang_thai;
     const truocDuyet = (await thHom()).find((d) => d.ma_nl === id.A && d.loai === 'xuat_chi_mai')?.luong;
-    const dy = await goi('POST', `/api/pos/kho/phieu/${pNv}/duyet`, { ve: QL.ve });
+    const dy = await goi('POST', `/api/pos/kho/phieu/${pNv}/duyet`, { ve: vePos, body: { pin: PIN } });   // QUYEN-THEM-2 (ghép 26.12): phiếu gửi đích danh chủ quán, duyệt hỏi PIN
     const sauDuyet = (await thHom()).find((d) => d.ma_nl === id.A && d.loai === 'xuat_chi_mai')?.luong;
-    k('D1b nhân viên tạo Xuất sang Chi Mai 20 g → chờ duyệt, chưa trừ tồn, cửa đọc vẫn 300; quản lý duyệt → tồn −20, cửa đọc 320', nv.status === 200 && tt === 'cho_duyet'
+    k('D1b nhân viên tạo Xuất sang Chi Mai 20 g → chờ duyệt, chưa trừ tồn, cửa đọc vẫn 300; chủ quán duyệt + PIN → tồn −20, cửa đọc 320', nv.status === 200 && tt === 'cho_duyet'
       && gan(await ton(id.A), tA - 20) && gan(truocDuyet, 300) && dy.status === 200 && gan(sauDuyet, 320), `${moTa(nv)} ${tt} ${moTa(dy)} ${truocDuyet} → ${sauDuyet}`);
     // D1c: chủ quán sửa phiếu 300 → 200 (giữ lý do)
     const tB = await ton(id.A);
@@ -454,7 +455,7 @@ async function main() {
     const MAP = { so_don: (r) => r.order_stats.total_orders, don_huy: (r) => r.order_stats.cancelled_orders, doanh_thu: (r) => r.order_stats.total_revenue,
       giam: (r) => r.order_stats.total_discount, phi_ship: (r) => r.order_stats.total_shipping, hoan: (r) => r.hoan_tra.tong, tien_mat: (r) => r.order_stats.cash_revenue,
       chuyen_khoan: (r) => r.order_stats.transfer_revenue, tru_tai_khoan: (r) => r.order_stats.balance_revenue, san: (r) => r.order_stats.san_revenue,
-      con_no: (r) => r.order_stats.debt_revenue, lam_tron: (r) => r.order_stats.lam_tron_revenue };
+      con_no: (r) => r.order_stats.debt_revenue, lam_tron: (r) => r.order_stats.lam_tron_revenue, tien_thoi: (r) => r.order_stats.tien_thoi_revenue };
     const lech = [];
     for (const ngay of [N1, N2, N3]) {
       const rp = (await goi('GET', `/api/pos/reports/daily?date=${ngay}`, { ve: vePos })).j;
@@ -463,11 +464,13 @@ async function main() {
         if (!rp.order_stats || !gan(tong, Number(lay(rp) || 0))) lech.push(`${ngay}.${truong}: cửa ${tong} ≠ báo cáo ${lay(rp || {})}`);
       }
     }
-    k('E8 /doanh-thu: từng ngày, Σ mọi hộ BẰNG Báo cáo › Hàng ngày ở MỌI trường (số đơn, huỷ, doanh thu, giảm, ship, hoàn, 6 cách trả)', dt.length > 0 && !lech.length, lech.join(' | ') || JSON.stringify(dt));
+    k('E8 /doanh-thu: từng ngày, Σ mọi hộ BẰNG Báo cáo › Hàng ngày ở MỌI trường (số đơn, huỷ, doanh thu, giảm, ship, hoàn, 6 cách trả, tiền khách để lại)', dt.length > 0 && !lech.length, lech.join(' | ') || JSON.stringify(dt));
     const r1 = dt.find((d) => d.ngay === N1 && d.ho === 1), r2 = dt.find((d) => d.ngay === N1 && d.ho === 2), h2 = dt.find((d) => d.ngay === N2 && d.ho === 1);
     k('E9 số tay: N1 hộ 1 doanh thu 110.000 (55.000 + 25.000 + 30.000 đơn hoàn tiền), 4 đơn (kể cả đơn huỷ), giảm 5.000, sàn 25.000; hộ 2 40.000 trừ tài khoản; mã dt:<ngày>:<hộ>',
       gan(r1?.doanh_thu, 110000) && gan(r1?.so_don, 4) && gan(r1?.giam, 5000) && gan(r1?.san, 25000) && gan(r2?.doanh_thu, 40000) && gan(r2?.tru_tai_khoan, 40000)
       && r1?.ma === `dt:${N1}:1`, JSON.stringify(dt));
+    k('E9b chỗ ghép TIEN-THUA-2: khách để lại 12.000 ở đơn 55.000 tiền mặt → tien_thoi 12.000, tien_mat 97.000 (55.000 + 12.000 + 30.000 đơn hoàn), doanh thu vẫn 110.000; hộ 2 để lại 0',
+      gan(r1?.tien_thoi, 12000) && gan(r1?.tien_mat, 97000) && gan(r1?.doanh_thu, 110000) && r2?.tien_thoi === 0, JSON.stringify(dt));
     k('E10 đơn hoàn ở NGÀY KHÁC ngày bán: hoàn 30.000 nằm ở N2 hộ 1 (doanh thu 0), N1 không trừ', gan(h2?.hoan, 30000) && gan(h2?.doanh_thu, 0) && gan(r1?.hoan, 0), JSON.stringify(h2));
     const ban3 = (await keo(K, '/ban', `?tu=${N3}&den=${N3}`)).j.data || [], th3 = (await keo(K, '/tieu-hao', `?tu=${N3}&den=${N3}`)).j.data || [];
     const d31 = dt.find((d) => d.ngay === N3 && d.ho === 1), d32 = dt.find((d) => d.ngay === N3 && d.ho === 2);
@@ -695,6 +698,9 @@ async function main() {
     const kn = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'KetNoiChiMai.jsx'));
     k('G3 PinChuQuan.jsx có ô "Cài đặt riêng" mở HoiPin (hỏi PIN mỗi lần vào), chỉ chủ quán; CaiDatRieng.jsx gọi /cai-dat-rieng/vao và gắn <KetNoiChiMai',
       /Cài đặt riêng/.test(pc) && /<HoiPin /.test(pc) && /<CaiDatRieng\b/.test(pc) && /user\?\.role === 'owner'/.test(pc) && /\/cai-dat-rieng\/vao/.test(cr) && /<KetNoiChiMai\b/.test(cr));
+    const stg = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'Settings.jsx'));
+    k('G3b chuyển hộ (chủ quán 26.12): CaiDatRieng.jsx gắn <HoKinhDoanh />; Cài đặt › Thông tin quán chỉ còn vẽ cho người KHÔNG phải chủ quán (quản lý được trao quyền — mỗi người thấy đúng một chỗ), chủ quán thấy dòng chỉ đường tới ?the=pin',
+      /<HoKinhDoanh \/>/.test(cr) && (stg.match(/<HoKinhDoanh\b/g) || []).length === 1 && /toi\?\.role === 'owner'\s*\?\s*<Link to="\/settings\?the=pin"[\s\S]{0,200}?: <HoKinhDoanh \/>/.test(stg));
     k('G4 thẻ Kết nối Chi Mai: Tạo khoá, Thu hồi, Chép, nhật ký đọc, loại dữ liệu; không localStorage / sessionStorage / console.log / fetch trần',
       ['Tạo khoá', 'Thu hồi', 'Chép', 'Nhật ký đọc', 'Loại dữ liệu'].every((s) => kn.includes(s)) && /<HoiPin /.test(kn)
       && ![cr, kn].some((s) => /localStorage|sessionStorage|console\.log|\bfetch\(/.test(s)) && cr !== '');

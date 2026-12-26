@@ -257,6 +257,7 @@
     <button onclick="donApp()" style="border-color:#7c3aed;color:#5b21b6">📱 Giả lập: khách đặt từ App KH</button>
     <button onclick="donGiao(true)" style="border-color:#0891b2;color:#155e75">🛵 Giả lập: đơn App GIAO</button>
     <button onclick="donGiao(false)" style="border-color:#0891b2;color:#155e75">🛵 Giả lập: đơn quầy giao</button>
+    <button onclick="donGiaoLe()" style="border-color:#0891b2;color:#155e75">🛵 Giả lập: đơn giao khách chưa tài khoản</button>
     <button id="amthanh" onclick="S.amThanh=!S.amThanh;if(S.amThanh)chuong();ve()">🔔 Âm thanh: bật</button>
     <span style="color:var(--mo)">Thử: bấm DNL hai lần → trên dòng DNL bấm “＋ tách ly” → chọn ghi chú khác cho từng ly → Tiền mặt → Đúng tiền → xem trước → In.</span>
   </div>
@@ -649,13 +650,23 @@ function daGiao(so){ const d=S.don.find(x=>x.so===so); if(d){ d.giao=true; ghi(d
 const LY_DO_HUY=[['pha_nham','Pha nhầm món'],['bam_nham','Bấm nhầm'],['het_nguyen_lieu','Hết nguyên liệu'],['khach_doi_y','Khách đổi ý'],['khac','Khác']];
 const LY_DO_SAN_HUY=['san_huy','Sàn huỷ'];   // KENH-1: hằng RIÊNG — không thêm vào danh sách chung (đơn quầy / App không có lý do này)
 const lyDoCua=d=>d&&d.kenh?[LY_DO_SAN_HUY,...LY_DO_HUY]:LY_DO_HUY;
-const huyDuoc=()=>!!S.lyDoHuy&&(S.lyDoHuy!=='khac'||!!S.ghiThemHuy.trim());
+// HUY-LIEN-2 B6 (mã thật HopHuyDon — chép vào bản mẫu ở QUYEN-THEM-2, chủ quán duyệt 24.12): đơn GIAO khách CHƯA tài khoản đã trả tiền, tài xế chưa lấy →
+// không hoàn vào ví được: người tự huỷ được (chủ quán PIN · quản lý khi Cài đặt việc cho) bấm "Huỷ — đã hoàn tiền ngoài máy"; người khác "Gửi duyệt".
+// QUYEN-THEM-2: người gửi chọn ĐÚNG MỘT người duyệt (mặc định chủ quán); chỉ người đó + chủ quán thấy / duyệt. Một người duyệt được → một dòng, không ô chọn.
+const CACH_HOAN_NM=[['tien_mat','Tiền mặt (từ két)'],['chuyen_khoan','Chuyển khoản (từ tài khoản quán)']];
+S.vaiHuy='nv'; S.dsDuyetHuy=['Chủ quán (chủ quán)','Quản lý Hà']; S.cachHoanHuy=null; S.duyetHuy=null;   // giả — máy thật: GET /viec/nguoi-duyet?loai=huy_hoan_ngoai_may
+const hoanNgoaiMay=d=>!!d&&!!d.ship&&!d.khach&&d.tt==='da'&&['moi','pha'].includes(d.ship.b);
+const dHuy=()=>S.don.find(x=>x.so===S.huyDon);
+const huyDuoc=()=>!!S.lyDoHuy&&(S.lyDoHuy!=='khac'||!!S.ghiThemHuy.trim())&&(!hoanNgoaiMay(dHuy())||!!S.cachHoanHuy);
+function guiDuyetHuy(){ const d=dHuy(); if(!hoanNgoaiMay(d)||S.vaiHuy==='chu'||d.choHuy||!huyDuoc()) return;
+  const ai=S.duyetHuy||S.dsDuyetHuy[0]; d.choHuy={ai,cach:S.cachHoanHuy};
+  ghi(d,'c',`Gửi duyệt huỷ · chờ ${ai} duyệt`); thongBao(`Đã gửi ${ai} duyệt huỷ đơn ${so3(d.so)}`); }
 const hoanCua=d=>d.kenh?'không hoàn tiền (sàn giữ tiền), không tính doanh thu':d.khach?`hoàn ${t(d.tong)} vào tài khoản ${d.khach.ten}`:`trả khách ${t(d.tong)} tiền mặt từ két`;
-function moHuyDon(so){ S.huyDon=so; S.lyDoHuy=null; S.ghiThemHuy=''; S.daPha=false; ve(); }
+function moHuyDon(so){ S.huyDon=so; S.lyDoHuy=null; S.ghiThemHuy=''; S.daPha=false; S.cachHoanHuy=null; S.duyetHuy=S.dsDuyetHuy[0]; ve(); }
 // HUY-LIEN-1 (chủ quán 08.12): gõ lý do khi CHƯA chọn ô nào → tự chọn "Khác" (vẽ lại + trả con trỏ về cuối chữ); còn lại chỉ bật / tắt nút, không vẽ lại
 function goGhiHuy(v){ S.ghiThemHuy=v;
   if(!S.lyDoHuy&&v.trim()){ S.lyDoHuy='khac'; ve(); const o=document.getElementById('ghi-them-huy'); o.focus(); o.setSelectionRange(v.length,v.length); return; }
-  document.getElementById('nut-huy-don').disabled=!huyDuoc(); }
+  const n=document.getElementById('nut-huy-don'); if(n) n.disabled=!huyDuoc(); }   // B6 đã gửi duyệt: không còn nút
 function khungHuyDon(d){
   return `<div style="background:#fef2f2;border-radius:10px;padding:10px;margin-top:8px">
     <div style="font-size:.8rem;font-weight:800;color:#991b1b;margin-bottom:6px">Huỷ đơn ${so3(d.so)} — lý do (bắt buộc)</div>
@@ -665,13 +676,27 @@ function khungHuyDon(d){
     ${d.kenh?`<div id="da-pha" style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:7px;font-size:.78rem">Đã pha chưa?
       <button class="nv" id="chua-pha" style="${S.daPha?'':'background:#fee2e2;border-color:#dc2626'}" onclick="S.daPha=false;ve()">Chưa pha · trả kho</button>
       <button class="nv" id="da-pha-roi" style="${S.daPha?'background:#fee2e2;border-color:#dc2626':''}" onclick="S.daPha=true;ve()">Đã pha · bỏ đi</button></div>`:''}
-    <div style="font-size:.76rem;color:#7f1d1d;margin:7px 0">Huỷ cả đơn: ${hoanCua(d)}; ${d.kenh&&S.daPha?'đồ đã pha bỏ đi — KHÔNG trả kho':'trả hàng về kho'}. Không hoàn tác được.</div>
+    ${hoanNgoaiMay(d)?khoiHoanNgoaiMay(d):`<div style="font-size:.76rem;color:#7f1d1d;margin:7px 0">Huỷ cả đơn: ${hoanCua(d)}; ${d.kenh&&S.daPha?'đồ đã pha bỏ đi — KHÔNG trả kho':'trả hàng về kho'}. Không hoàn tác được.</div>
     <div style="display:flex;gap:6px"><button class="nut xam" style="flex:1" onclick="S.huyDon=null;ve()">Không huỷ</button>
-      <button id="nut-huy-don" class="nut" style="flex:1.4;background:#dc2626" ${huyDuoc()?'':'disabled'} onclick="xacNhanHuyDon()">Huỷ đơn</button></div></div>`;
+      <button id="nut-huy-don" class="nut" style="flex:1.4;background:#dc2626" ${huyDuoc()?'':'disabled'} onclick="xacNhanHuyDon()">Huỷ đơn</button></div>`}</div>`;
 }
-function xacNhanHuyDon(){ const d=S.don.find(x=>x.so===S.huyDon); if(!d||d.tt!=='da'||!huyDuoc()) return;
+function khoiHoanNgoaiMay(d){ const chu=S.vaiHuy==='chu', ds=S.dsDuyetHuy;
+  const oChon=ds.length===1?`<div id="gui-ai-duyet" style="font-size:.78rem;margin-top:7px">Gửi ${ds[0]} duyệt</div>`
+    :`<label style="display:block;font-size:.78rem;margin-top:7px">Gửi ai duyệt <select id="nguoi-duyet-huy" onchange="S.duyetHuy=this.value">${ds.map(x=>`<option ${S.duyetHuy===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
+  return `<div style="font-size:.68rem;color:var(--mo);margin-top:7px">Giả lập vai: ${[['nv','Nhân viên'],['chu','Chủ quán']].map(([v,n])=>`<button class="nv" style="${S.vaiHuy===v?'background:#e0f2fe;border-color:#0284c7':''}" onclick="S.vaiHuy='${v}';ve()">${n}</button>`).join(' ')}</div>
+    <div id="cach-hoan-nm" style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:7px;font-size:.78rem">Đã hoàn cho khách bằng:
+      ${CACH_HOAN_NM.map(([m,c])=>`<button class="nv" style="${S.cachHoanHuy===m?'background:#fee2e2;border-color:#dc2626':''}" onclick="S.cachHoanHuy='${m}';ve()">${c}</button>`).join('')}</div>
+    <div style="font-size:.76rem;color:#7f1d1d;margin:7px 0">${chu?'Đơn giao khách chưa có tài khoản: máy tự tính số hoàn = toàn bộ khách đã trả, ghi vào sổ hoàn (Đối soát trừ đúng két / tài khoản quán); trả hàng về kho. Không hoàn tác được.'
+      :'Đơn giao khách chưa có tài khoản — cần người duyệt huỷ. Chọn cách đã hoàn cho khách, chọn người duyệt rồi bấm "Gửi duyệt"; lúc duyệt máy tự tính số hoàn = toàn bộ khách đã trả.'}</div>
+    ${!chu&&!d.choHuy?oChon:''}
+    <div style="display:flex;gap:6px;margin-top:7px"><button class="nut xam" style="flex:1" onclick="S.huyDon=null;ve()">Không huỷ</button>
+      ${chu?`<button id="nut-huy-don" class="nut" style="flex:1.4;background:#dc2626" ${huyDuoc()?'':'disabled'} onclick="xacNhanHuyDon()">Huỷ — đã hoàn tiền ngoài máy</button>`
+      :d.choHuy?`<div id="da-gui-huy" style="flex:1.4;font-size:.8rem;font-weight:600;color:#92400e;align-self:center">Đã gửi, chờ duyệt (còn 30 phút)</div>`
+      :`<button id="nut-huy-don" class="nut" style="flex:1.4;background:#dc2626" ${huyDuoc()?'':'disabled'} onclick="guiDuyetHuy()">Gửi duyệt</button>`}</div>`;
+}
+function xacNhanHuyDon(){ const d=S.don.find(x=>x.so===S.huyDon); if(!d||d.tt!=='da'||!huyDuoc()||(hoanNgoaiMay(d)&&S.vaiHuy!=='chu')) return;   // B6: người không tự huỷ được chỉ Gửi duyệt (máy chủ chặn)
   const nhan=lyDoCua(d).find(x=>x[0]===S.lyDoHuy)[1], them=S.ghiThemHuy.trim();
-  const ly=S.lyDoHuy==='khac'?them:them?`${nhan} · ${them}`:nhan, hoan=hoanCua(d);
+  const ly=S.lyDoHuy==='khac'?them:them?`${nhan} · ${them}`:nhan, hoan=hoanNgoaiMay(d)&&S.cachHoanHuy==='chuyen_khoan'?`đã ghi hoàn ${t(d.tong)} chuyển khoản ngoài máy`:hoanCua(d);
   d.tt='huy'; d.lyDo=ly; d.giao=true; ghi(d,'h',`Huỷ đơn · ${ly} · ${hoan} · ${d.kenh&&S.daPha?'đồ đã pha bỏ đi (hao hụt)':'trả hàng về kho'}`);
   S.huyDon=null; S.lyDoHuy=null; S.ghiThemHuy=''; if(S.ve===d.so) S.ve='moi';
   thongBao(`${so3(d.so)} đã huỷ — ${hoan}`); }
@@ -1143,6 +1168,7 @@ function buocGiaoKe(so){ const d=S.don.find(x=>x.so===so); if(!d||!d.ship) retur
 function donGiao(app){ donApp(); const d=S.don[0]; d.ship={b:app?'moi':'pha',xe:null}; d.nguon=app?'app':'quay';
   if(!app&&S.giuApp.includes(d.so)){ S.giuApp=S.giuApp.filter(x=>x!==d.so); inDonApp(d); }   // đơn quầy giao không phải đơn App: tạm dừng không giữ
   d.moc={cho:Date.now()}; if(!app){ d.tien=undefined; d.moc.pha=Date.now(); } ve(); }
+function donGiaoLe(){ donGiao(false); S.don[0].khach=null; ve(); }   // B6: khách chưa tài khoản, đã trả — huỷ phải hoàn ngoài máy
 function manLS(){
   const all=S.don.filter(d=>!d.dangThu), loc=all.filter(khopLoc);
   const da=all.filter(d=>d.tt==='da');

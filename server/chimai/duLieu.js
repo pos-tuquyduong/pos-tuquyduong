@@ -76,7 +76,7 @@ async function doanhThu(csdl, { tu, den }) {
     ma: `dt:${k}`, ngay: d.ngay, ho: so(d.ho), so_don: so(d.total_orders ?? 0), don_huy: so(d.cancelled_orders ?? 0), doanh_thu: so(d.total_revenue ?? 0),
     giam: so(d.total_discount ?? 0), phi_ship: so(d.total_shipping ?? 0), hoan: so(hoanTheo.get(k) ?? 0),
     tien_mat: so(d.cash_revenue ?? 0), chuyen_khoan: so(d.transfer_revenue ?? 0), tru_tai_khoan: so(d.balance_revenue ?? 0), san: so(d.san_revenue ?? 0),
-    con_no: so(d.debt_revenue ?? 0), lam_tron: so(d.lam_tron_revenue ?? 0),
+    con_no: so(d.debt_revenue ?? 0), lam_tron: so(d.lam_tron_revenue ?? 0), tien_thoi: so(d.tien_thoi_revenue ?? 0),
   }));
 }
 

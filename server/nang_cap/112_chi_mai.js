@@ -1,5 +1,5 @@
 /**
- * Bước 110 (DOC-BAO-CAO-1): khoá riêng cho máy chủ app Chi Mai đọc số qua /api/chimai/* + nhật ký mỗi lần đọc. Chỉ THÊM.
+ * Bước 112 (DOC-BAO-CAO-1 — 110 là FACEID-1): khoá riêng cho máy chủ app Chi Mai đọc số qua /api/chimai/* + nhật ký mỗi lần đọc. Chỉ THÊM.
  *   pos_chimai_khoa       băm SHA-256 của khoá `cmk_` (khoá thật chỉ hiện MỘT lần lúc tạo); thu hồi = ghi thu_hoi_luc, dòng giữ lại làm lịch sử.
  *                          Chỉ mục duy nhất một phần trên hằng số → tối đa MỘT khoá đang dùng, kể cả hai lần bấm Tạo cùng lúc.
  *   pos_chimai_nhat_ky    mỗi lần đọc thành công một dòng (lúc giờ VN, khoá nào, cửa, khoảng ngày, trang, số dòng trả, IP thật) — không lưu dữ liệu đã trả.
