@@ -701,6 +701,10 @@ async function main() {
     const stg = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'Settings.jsx'));
     k('G3b chuyển hộ (chủ quán 26.12): CaiDatRieng.jsx gắn <HoKinhDoanh />; Cài đặt › Thông tin quán chỉ còn vẽ cho người KHÔNG phải chủ quán (quản lý được trao quyền — mỗi người thấy đúng một chỗ), chủ quán thấy dòng chỉ đường tới ?the=pin',
       /<HoKinhDoanh \/>/.test(cr) && (stg.match(/<HoKinhDoanh\b/g) || []).length === 1 && /toi\?\.role === 'owner'\s*\?\s*<Link to="\/settings\?the=pin"[\s\S]{0,200}?: <HoKinhDoanh \/>/.test(stg));
+    const hk = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'HoKinhDoanh.jsx'));
+    const lichNgoai = /\n {6}<div style=\{\{ marginTop: '1rem' \}\}>\n {8}<div style=[^\n]*Lịch chuyển hộ theo giờ<\/div>\n/.test(hk);   // khối cấp ngoài cùng của thẻ, không bọc điều kiện
+    k('G3c (chủ quán 26.12 "chưa thấy cài đặt lịch chuyển") tên mục "Lịch chuyển hộ theo giờ" đứng NGOÀI điều kiện có 2 hộ; dưới 2 hộ có câu nói cần gì',
+      lichNgoai && /dangDung\.length < 2 \? 'Thêm hộ thứ hai/.test(hk), `${lichNgoai}`);
     k('G4 thẻ Kết nối Chi Mai: Tạo khoá, Thu hồi, Chép, nhật ký đọc, loại dữ liệu; không localStorage / sessionStorage / console.log / fetch trần',
       ['Tạo khoá', 'Thu hồi', 'Chép', 'Nhật ký đọc', 'Loại dữ liệu'].every((s) => kn.includes(s)) && /<HoiPin /.test(kn)
       && ![cr, kn].some((s) => /localStorage|sessionStorage|console\.log|\bfetch\(/.test(s)) && cr !== '');

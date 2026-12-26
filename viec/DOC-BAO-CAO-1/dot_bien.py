@@ -76,6 +76,7 @@ DOT_BIEN = [
   ('BV-TIEN-THOI-CUA', [('server/chimai/duLieu.js', "tien_thoi: so(d.tien_thoi_revenue ?? 0),", "tien_thoi: 0,", 1)], r'✗ E(8|9b) '),
   ('BV-TIEN-THOI-TM', [('server/utils/doanhThuNgay.js', "cash_amount + COALESCE(lam_tron, 0) + COALESCE(tien_thoi, 0)", "cash_amount + COALESCE(lam_tron, 0)", 1)], r'✗ E9b '),
   ('BV-HO-CAI-DAT-RIENG', [('client/src/pages/CaiDat/CaiDatRieng.jsx', "      <HoKinhDoanh />\n", "", 1)], r'✗ G3b '),
+  ('BV-LICH-LUON-HIEN', [('client/src/pages/CaiDat/HoKinhDoanh.jsx', "      <div style={{ marginTop: '1rem' }}>\n        <div style={{ fontWeight: 700, marginBottom: 4 }}><Clock", "      {dangDung.length > 1 && (<div style={{ marginTop: '1rem' }}>\n        <div style={{ fontWeight: 700, marginBottom: 4 }}><Clock", 1)], r'✗ G3c '),
   ('VS-HO-HAI-CHO', [('client/src/pages/Settings.jsx', " : <HoKinhDoanh />}</>", " : null}<HoKinhDoanh /></>", 1)], r'✗ G3b '),
   ('BV-CHU-XEM', [(BK, "const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk', 'pos_nhat_ky_hoat_dong', 'pos_chimai_khoa', 'pos_chimai_nhat_ky'];", "const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk'];", 1)], r'✗ H2c '),
   ('VS-DA-DUNG-TINH-CHI-MAI', [('server/kho/haoHut.js', "const LOAI_DUNG = \"('ban', 'xuat')\";", "const LOAI_DUNG = \"('ban', 'xuat', 'phat_sinh')\";", 1)], r'✗ D3 '),

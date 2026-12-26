@@ -5,7 +5,7 @@ Cách chạy bản gốc: `git archive a7c24d19 server client/src cong_cu/gia_la
   node cong_cu/thu_NDAPI1.js --goc <nháp>
 (bài thử là bản CUỐI đã commit; `--goc` chỉ đổi chỗ đọc server/ + client/src/ + HOP_DONG_CHI_MAI.md — gốc chưa có hợp đồng.)
 
-SỐ CA cong_cu/thu_DOCBAOCAO1.js: 87
+SỐ CA cong_cu/thu_DOCBAOCAO1.js: 88
 SỐ CA cong_cu/thu_NDAPI1.js: 90
 
 Trên code ĐÃ VÁ: thu_DOCBAOCAO1.js 85 đạt · 0 hỏng · thu_NDAPI1.js 90 đạt · 0 hỏng.
