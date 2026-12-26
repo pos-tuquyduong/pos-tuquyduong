@@ -180,6 +180,17 @@ async function main() {
     k('A1d3 đặt combo đó → máy chủ chặn COMBO_MON_NGUNG, lời nêu tên món', r.status === 400 && r.code === 'COMBO_MON_NGUNG' && /Món N/.test(r.error), moTa(r));
     k('A1d4 ô không còn món nào bán được (chưa công thức) → het_hang', c0?.het_hang === true && c0.o[0].mac_dinh.con_hang === false, J(c0));
     await db.run('UPDATE pos_products SET is_active = 1 WHERE id = ?', [N.id]);
+    // Quán bỏ cỡ L của món đang là món MẶC ĐỊNH (soát lần 1): không còn giá lẻ để chia → đơn chắc chắn bị chặn, dù chọn món đổi → App phải thấy hết hàng
+    const CBL = await taoCt(COMBO({ ten: 'Combo L', o: [{ ten: 'Trà', mac_dinh: { mon: A.id, co: 'lon' }, doi: [{ mon: C.id, co: null, chenh: 0 }] }, o('Bánh', B)], mua_kem: [T1.id, M.id] }));
+    const menuL = async () => { const r_ = await goiKh(kh.tk, 'GET', '/menu'); return { c: (r_.combo || []).find((c) => c.ma === CBL.ma), data: (r_.data || []).map((p) => p.ma) }; };
+    const coL = await menuL();
+    k('A1f mua kèm chỉ gồm món App THẤY ở data[]: topping không bán riêng tự rời, món thường còn', J(coL.c?.mua_kem) === J([ma(M)]) && coL.data.includes(ma(M)) && !coL.data.includes(ma(T1)), J(coL.c?.mua_kem));
+    await db.run("UPDATE pos_mon_co SET san_pham_id = -san_pham_id WHERE san_pham_id = ? AND co_ma = 'lon'", [A.id]);
+    const matL = await menuL(), datL = await bao(kh, [cb(CBL, [x(0, C), x(1, B)])]);
+    await db.run("UPDATE pos_mon_co SET san_pham_id = -san_pham_id WHERE san_pham_id = ? AND co_ma = 'lon'", [-A.id]);
+    k('A1g món mặc định mất cỡ đã chọn: gia_le null và het_hang = true, đúng như đường đặt (chọn món đổi cũng 400); trước đó còn hàng', coL.c?.het_hang === false && coL.c.gia_le === 60000 && matL.c?.gia_le === null
+      && matL.c.het_hang === true && datL.status === 400 && datL.code === 'COMBO_KHONG_HOP_LE', `${J(coL.c)} · ${J(matL.c)} · ${moTa(datL)}`);
+    await goi('PUT', `/chuong-trinh/${CBL.id}`, { dang_bat: false });
   });
   await chay('A2', async () => {
     const kh = await K.khach({});
@@ -449,6 +460,8 @@ async function main() {
     const r = await banQuay([cq(CB1.id, [xq(0, A), xq(1, B)]), { product_id: B.id, quantity: 1 }], { customer_phone: kh.sdt }), oid = r.order?.id;
     const a = await den(oid, A, { co_ma: 'thuong' }), ghi = await den(oid, A, { co_ma: 'thuong', action: 'none', refund_amount: 0 });
     k('B8a món chỉ có trong combo: đền tiền lẫn "chỉ ghi nhận" đều bị từ chối, câu chỉ sang "Làm lại"', [a, ghi].every((x_) => x_.status === 400 && x_.code === 'COMBO_LAM_LAI' && /Làm lại/.test(x_.error)), `${moTa(a)} · ${moTa(ghi)}`);
+    const saiCo = await den(oid, A, { co_ma: 'lon' });
+    k('B8a3 hỏi cỡ mà đơn không có (đơn có cỡ M trong combo) → CO_KHONG_HOP_LE như món thường', saiCo.status === 400 && saiCo.code === 'CO_KHONG_HOP_LE', moTa(saiCo));
     k('B8a2 không ghi dòng sự cố, không cộng ví', await so('SELECT COUNT(*) FROM pos_damage_logs WHERE order_id = ?', [oid]) === 0 && (await goi('GET', `/wallets/${kh.sdt}`)).balance === 0);
     const qua = await den(oid, B, { refund_amount: 25001 }), hai = await den(oid, B, { quantity: 2, refund_amount: 25000 }), du = await den(oid, B, { refund_amount: 25000 });
     k('B8b bánh LẺ cùng mã vẫn đền được, trần chỉ tính bánh lẻ: 25.001 → VUOT_GIA · 2 cái → VUOT_SO_LUONG · 25.000 → được', qua.code === 'VUOT_GIA' && hai.code === 'VUOT_SO_LUONG' && du.status === 200, `${moTa(qua)} · ${moTa(hai)} · ${moTa(du)}`);
@@ -572,6 +585,8 @@ async function main() {
     const { lyDoNgan } = nap('utils', 'donApp.js');
     k('C6l lời ngắn cho khách khi phiên hỏng vì combo: nói về combo, không đổ cho mã giảm / hết món', ['COMBO_KHONG_HOP_LE: Combo không có', 'COMBO_MON_NGUNG: Combo X: Bánh đã ngừng bán', 'COMBO_CHI_VOUCHER_TIEN: Đơn có combo chỉ dùng được voucher giảm tiền'].every((s) => /combo/.test(lyDoNgan(s)))
       && lyDoNgan('MA_HET_LUOT') === 'vì mã giảm giá không còn dùng được' && lyDoNgan('HET_HANG: Trà') === 'vì món đã hết hàng', lyDoNgan('COMBO_MON_NGUNG: x'));
+    k('C6l2 món LẺ / mã giảm có chữ "combo" trong TÊN không bị nhận nhầm là lỗi combo (K5)', lyDoNgan('HET_HANG: Set Combo mini') === 'vì món đã hết hàng' && lyDoNgan('MA_HET_LUOT: Mã COMBO10') === 'vì mã giảm giá không còn dùng được',
+      `${lyDoNgan('HET_HANG: Set Combo mini')} · ${lyDoNgan('MA_HET_LUOT: Mã COMBO10')}`);
   });
 
   // ════════════════════════════════════════════════════════════════════════
