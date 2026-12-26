@@ -441,6 +441,11 @@ async function main() {
     const hd2 = o ? await thu(() => dungHoaDon(o)) : null;
     await goi('PUT', `/pos/chuong-trinh/${CB1}`, { ten: 'Combo Trà Bánh' });
     k('C18c in lại sau khi đổi tên combo: hoá đơn giữ chữ LÚC BÁN', hd2?.combo?.[0]?.ten === 'Combo Trà Bánh', J(hd2?.combo));
+    const so18 = await mot('SELECT thanh_phan FROM pos_don_combo WHERE order_id = ?', [o?.id ?? -1]);
+    let tp18 = null; try { tp18 = JSON.parse(so18?.thanh_phan); } catch { tp18 = null; }
+    k('C18d (soát 2) sổ pos_don_combo.thanh_phan đúng danh sách khoá: [{ ten, chenh, topping: [{ ten, so_phan }] }, { ten, chenh }] (chú thích 130_combo.js khớp)',
+      J((tp18 || []).map((x) => Object.keys(x).sort())) === J([['chenh', 'ten', 'topping'], ['chenh', 'ten']])
+      && J(Object.keys(tp18?.[0]?.topping?.[0] || {}).sort()) === J(['so_phan', 'ten']), J(tp18));
     const ds0 = await thu(() => doiSoat.tongHop(HOM_NAY, HOM_NAY));
     const dongCb = (th) => (th?.combo || []).find((d) => d.chuong_trinh_id === CB1) || { so_combo: 0, tien: 0 };
     const s19 = await khach();
@@ -466,11 +471,12 @@ async function main() {
     const h = await goi('PUT', `/pos/orders/${r19.order?.id}/cancel`, { ly_do_ma: 'pha_nham' });
     const ds2 = await thu(() => doiSoat.tongHop(HOM_NAY, HOM_NAY));
     const khoHuy = await khoBan();
-    k('C20b huỷ cả đơn combo → 200, đơn cancelled, trả đủ: điểm đơn 10 → 0, kho bán A −2 · B −2 → không còn dòng bán; Đối soát bớt lại 2 combo · 100.000', h.status === 200
+    k('C20b huỷ cả đơn combo → 200, đơn cancelled, trả đủ: tiền 100.000 về tài khoản khách, điểm đơn 10 → 0, kho bán A −2 · B −2 → không còn dòng bán; Đối soát bớt lại 2 combo · 100.000',
+      h.status === 200 && h.hoan?.tai_khoan === 100000 && h.hoan?.tien_mat === 0
       && await mot('SELECT status FROM pos_orders WHERE id = ?', [r19.order?.id ?? -1]).then((x) => x?.status) === 'cancelled' && await diem19() === 0
       && J(khoTruoc) === J([{ san_pham_id: A.id, sl: -2 }, { san_pham_id: B.id, sl: -2 }]) && J(khoHuy) === '[]'
       && dongCb(ds2).so_combo === dongCb(ds0).so_combo && dongCb(ds2).tien === dongCb(ds0).tien,
-    `${moTa(h)} · điểm ${await diem19()} · kho ${J(khoTruoc)} → ${J(khoHuy)} · ${J(dongCb(ds2))}`);
+    `${moTa(h)} · hoàn ${J(h.hoan)} · điểm ${await diem19()} · kho ${J(khoTruoc)} → ${J(khoHuy)} · ${J(dongCb(ds2))}`);
     const rx = await ban([cb(CB1, MD())]);
     const truoc = await so('SELECT COUNT(*) FROM pos_don_combo WHERE order_id = ?', [rx.order?.id ?? -1]);
     const x = await goi('DELETE', `/pos/orders/${rx.order?.id}`);
@@ -569,7 +575,7 @@ async function main() {
 
     const g1 = await banTay([cb(CB1, MD()), { ...mon(M), from_package: true }], 50000);
     const g0 = await banTay([{ ...mon(M), from_package: true }], 0);
-    k('K5g (gói như cũ) đơn combo kèm dòng lấy từ gói → 400 GOI_TAM_DUNG, CÙNG mã với đơn không combo (quầy tạm ngưng gói)', g1.status === 400
+    k('K5g cửa gói tạm ngưng vẫn chặn TRƯỚC đường combo: đơn combo kèm dòng lấy từ gói → 400 GOI_TAM_DUNG như đơn không combo (đường gói + combo: CHƯA KIỂM)', g1.status === 400
       && g1.code === 'GOI_TAM_DUNG' && g0.code === 'GOI_TAM_DUNG', `${moTa(g1)} · ${moTa(g0)}`);
 
     const hdCua = (x) => so('SELECT tien_hang_diem FROM pos_orders WHERE id = ?', [x.order?.id ?? -1]);
