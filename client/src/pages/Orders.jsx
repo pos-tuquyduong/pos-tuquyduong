@@ -21,6 +21,7 @@ import { Printer, X, Banknote, Trash2, AlertTriangle, Package, Landmark, Wallet,
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
 import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn dùng chung
+import { useDoiHo } from '../components/hoQuay';   // DONVI-1c
 import { useDonHoKhac, nhacKhay } from '../components/DonHoKhac';   // DONVI-1b
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
 import HopLamLai from '../components/HopLamLai';   // LAM-LAI-1
@@ -66,6 +67,12 @@ export default function Orders() {
   const [dangBam, setDangBam] = useState(null);
   const [loiTai, setLoiTai] = useState(null);   // tải lại hỏng (mất mạng): { luc } = giờ lần tải ổn gần nhất → dải vàng, danh sách cũ vẫn hiện
   const gioTaiOk = useRef('');
+  // DONVI-1c: danh sách của hộ ĐANG bán (máy chủ quyết); người có quyền chọn xem hộ khác. Quầy đổi hộ → về "hộ đang bán" và tải lại.
+  const [xemHo, setXemHo] = useState({ ho: '' });
+  const [hoDon, setHoDon] = useState(null);   // { dangBan, cac } — null khi quán một hộ
+  const luotTai = useRef(0);
+  const doiHo = useDoiHo();
+  useEffect(() => { if (doiHo) setXemHo({ ho: '' }); }, [doiHo]);
   const cachPha = useCachPha();
 
   // State cho tab sự cố
@@ -108,7 +115,7 @@ export default function Orders() {
     loadOrders();
     const h = setInterval(() => loadOrders(true), 15000);
     return () => clearInterval(h);
-  }, [dateFrom, dateTo]);
+  }, [dateFrom, dateTo, xemHo]);
   useEffect(() => { loadInvoiceSettings(); }, []);
   useEffect(() => {   // /don-app → /orders?loc=app khi màn Đơn đã mở sẵn (bấm chuông / thông báo)
     const p = searchParams.get('loc');
@@ -134,6 +141,7 @@ export default function Orders() {
   };
 
   const loadOrders = async (im = false) => {
+    const luot = ++luotTai.current;   // DONVI-1c: câu trả lời của lượt cũ (hộ / ngày khác) về muộn không đè danh sách đang xem
     if (!im) setLoading(true);   // im = tải ngầm (15 giây một lần): không nháy "Đang tải"; lỗi → dải vàng "Không tải được — đang xem dữ liệu lúc …" (CLAUDE §5.8: không giấu mất kết nối)
     try {
       const params = {};
@@ -145,16 +153,20 @@ export default function Orders() {
       }
       params.limit = 500; // Cho phép load nhiều hơn khi xem khoảng thời gian
       if (dateFrom <= today && today <= dateTo) params.cho_cu = 1;   // DON-GOP-1: khoảng có hôm nay → kèm đơn App / giao CHƯA XONG của hôm trước (máy chủ: donChoTuTruoc)
+      if (xemHo.ho) params.ho = xemHo.ho;
       const data = await ordersApi.list(params);
+      if (luot !== luotTai.current) return;
       setOrders(data.orders || []);
+      if (!xemHo.ho) setHoDon(data.ho ? { dangBan: data.ho, cac: data.cac_ho } : null);
       gioTaiOk.current = hienGio(new Date(), { hour: '2-digit', minute: '2-digit', hour12: false });
       setLoiTai(null);
     } catch (err) {
       console.error(err);
+      if (luot !== luotTai.current) return;
       setLoiTai({ luc: gioTaiOk.current || '—' });
       if (!im) baoLoiTu('tải danh sách đơn', err);
     } finally {
-      setLoading(false);
+      if (luot === luotTai.current) setLoading(false);
     }
   };
 
@@ -440,7 +452,8 @@ export default function Orders() {
         <DanhSachDon orders={orders} loading={loading} loc={loc} doiLoc={setLoc} chiCho={chiCho} doiChiCho={setChiCho}
           tim={searchCode} doiTim={setSearchCode} nhieuNgay={isMultiDay} tt={tt} loiTai={loiTai} dangBam={dangBam}
           nhan={(o) => doiBuoc(o, 'dang-lam')} xong={(o) => doiBuoc(o, 'xong')} moBanHang={() => navigate('/')}
-          mo={handleViewDetail} xoa={user?.role === 'owner' ? handleOpenDeleteModal : null} />
+          mo={handleViewDetail} xoa={user?.role === 'owner' ? handleOpenDeleteModal : null}
+          ho={hoDon} xemHo={xemHo.ho} doiXemHo={(h) => setXemHo({ ho: h })} />
       </div>
       )}
 

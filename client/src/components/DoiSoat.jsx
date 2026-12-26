@@ -8,6 +8,9 @@
 import { useState, useEffect } from 'react';
 import { ClipboardList, Gift } from 'lucide-react';
 import KetHo from './KetHo';   // DONVI-1b
+import { SoCuaHo, caQuan } from './NhanHo';   // DONVI-1c: tiền của hộ đang bán; số không chia được ghi "(cả quán)"
+import { useDoiHo } from './hoQuay';
+import { tenDai } from '../utils/tenHo';
 import { api, thanhToanApi, viecApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
@@ -34,7 +37,7 @@ const soNguyen = (v) => (/^\s*\d+\s*$/.test(String(v)) ? Number(String(v).trim()
 export const thanXuLy = (xl) => ({ su_kien_id: xl.su_kien, hanh_dong: xl.hanh_dong, cach: xl.hanh_dong === 'xu_ly' ? xl.cach : undefined, ghi_chu: xl.ghi_chu, pin: xl.pin });
 
 /** VIEC-DUYET-1 A5: sổ in lại gift card trong kỳ (mọi thẻ — kể cả khách lẻ không có hồ sơ) — chỉ ••••4 cuối, không đụng tiền. Tải khi mở. */
-function SoInKy({ tu, den }) {
+function SoInKy({ tu, den, phu }) {
   const [ds, setDs] = useState(null);
   const tai = async (ev) => {
     if (!ev.currentTarget.open || ds) return;
@@ -42,7 +45,7 @@ function SoInKy({ tu, den }) {
   };
   return (
     <details className="card mb-1" onToggle={tai}>
-      <summary><Gift className="ic" size="1em" /> Sổ in lại gift card trong kỳ{ds ? ` (${ds.length})` : ''}</summary>
+      <summary><Gift className="ic" size="1em" /> Sổ in lại gift card trong kỳ{phu}{ds ? ` (${ds.length})` : ''}</summary>
       <div style={{ fontSize: '0.85rem' }}>
         {ds && ds.length === 0 && <div>Không có lượt xin in / in lại nào.</div>}
         {(ds || []).map((y) => (
@@ -83,6 +86,8 @@ export default function DoiSoat() {
     }
   };
   useEffect(() => { chay('ngay', ''); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  const doiHo = useDoiHo();
+  useEffect(() => { if (doiHo) chay(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [doiHo]);   // DONVI-1c: quầy sang hộ khác → đọc lại, giữ ô đang gõ
 
   const ghi = async (body, viec, url = '/reports/doi-soat/ghi') => {
     if (dangGhi) return false;
@@ -125,6 +130,7 @@ export default function DoiSoat() {
   const luuSaoKe = () => ghi({ loai: 'sao_ke', ky: kq.tu, da_so: saoKe.da_so ? 1 : 0, ghi_chu: saoKe.ghi_chu }, 'Đã ghi đánh dấu sao kê');
 
   const t = kq?.tien;
+  const cq = caQuan(kq?.ho);
   const theoSo = (c, ten) => c && (
     <div className="card mb-1">
       <b>{ten} theo sổ: {dong(c.rong)}</b>
@@ -145,6 +151,7 @@ export default function DoiSoat() {
           <button className="btn btn-primary" disabled={dangChay} onClick={() => chay()}>{dangChay ? 'Đang đối soát…' : 'Đối soát'}</button>
         </div>
         {kq && <div style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>Kỳ: {kq.tu === kq.den ? kq.tu : `${kq.tu} → ${kq.den}`} (giờ Việt Nam)</div>}
+        <SoCuaHo ho={kq?.ho} />
       </div>
 
       {loi && <div className="card mb-1" style={{ color: 'var(--do)' }}>{loi}</div>}
@@ -156,7 +163,7 @@ export default function DoiSoat() {
               {kq.ket_qua === 'XANH' ? 'XANH — sổ sách khớp' : `ĐỎ — ${kq.so_luong.do} chỗ lệch`}
             </b>
             <div style={{ fontSize: '0.85rem', color: 'var(--phu)' }}>
-              Chỉ báo, không tự sửa số. Cần xem {kq.so_luong.can_xem} · lệch cũ {kq.so_luong.cu} · đã xử lý {kq.so_luong.da_xu_ly || 0}.
+              {kq.ho && 'Kiểm sổ của cả quán — dòng lệch ghi rõ của hộ nào. '}Chỉ báo, không tự sửa số. Cần xem {kq.so_luong.can_xem} · lệch cũ {kq.so_luong.cu} · đã xử lý {kq.so_luong.da_xu_ly || 0}.
             </div>
           </div>
 
@@ -169,7 +176,7 @@ export default function DoiSoat() {
                     {kq[nhom].map((l, i) => (
                       <tr key={i}>
                         <td>{l.bat_bien}{l.nhan ? ` · ${l.nhan}` : ''}</td>
-                        <td>{l.mo_ta}
+                        <td>{l.mo_ta}{kq.ho && <small className="nhan-ho">{l.ho ? (l.ho.id ? tenDai(l.ho.ten) : l.ho.ten) : 'cả quán'}</small>}
                           {l.xac_nhan_tay && hasPermission('xac_nhan_ck_tay') && (
                             <button className="btn btn-outline btn-sm" style={{ marginLeft: '0.5rem' }} disabled={dangGhi} onClick={() => xacNhanTay(l.xac_nhan_tay)}>Xác nhận tay → tạo đơn</button>
                           )}
@@ -209,7 +216,7 @@ export default function DoiSoat() {
 
           {kieu === 'ngay' && kq.so_hd?.length > 0 && (
             <div className="card mb-1">
-              <b>Số hoá đơn huỷ / chuyển khoản ngày {kq.tu}</b>
+              <b>Số hoá đơn huỷ / chuyển khoản ngày {kq.tu}{cq}</b>
               <div className="table-responsive">
                 <table className="table table-sm">
                   <tbody>
@@ -257,7 +264,7 @@ export default function DoiSoat() {
               <div style={{ fontSize: '0.85rem' }}>So với sao kê ngân hàng của tuần này (người so, khoảng 5 phút). {kq.sao_ke?.da_so === 1 ? '' : 'Chưa so sao kê.'}</div>
               {duocGhi && (
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.5rem' }}>
-                  <label><input type="checkbox" checked={saoKe.da_so} onChange={(e) => setSaoKe({ ...saoKe, da_so: e.target.checked })} /> Đã so sao kê</label>
+                  <label><input type="checkbox" checked={saoKe.da_so} onChange={(e) => setSaoKe({ ...saoKe, da_so: e.target.checked })} /> Đã so sao kê{cq}</label>
                   <input className="input" style={{ width: '16rem' }} placeholder="Ghi chú" maxLength={200} value={saoKe.ghi_chu} onChange={(e) => setSaoKe({ ...saoKe, ghi_chu: e.target.value })} />
                   <button className="btn btn-primary" disabled={dangGhi} onClick={luuSaoKe}>{dangGhi ? 'Đang lưu…' : 'Lưu'}</button>
                 </div>
@@ -271,7 +278,7 @@ export default function DoiSoat() {
               {theoSo(t.tien_mat, 'Tiền mặt')}
               {theoSo(t.chuyen_khoan, 'Chuyển khoản')}
               <div>Ví: nạp {dong(t.vi.nap)} · khách dùng mua hàng {dong(t.vi.chi)}</div>
-              <div>Điểm: cộng {(t.diem.cong || 0).toLocaleString('vi-VN')} · trừ {(t.diem.tru || 0).toLocaleString('vi-VN')}, trong đó:</div>
+              <div>Điểm{cq}: cộng {(t.diem.cong || 0).toLocaleString('vi-VN')} · trừ {(t.diem.tru || 0).toLocaleString('vi-VN')}, trong đó:</div>
               <div style={{ paddingLeft: '1rem' }}>trừ do huỷ / hoàn đơn {(t.diem.tru_huy || 0).toLocaleString('vi-VN')}</div>
               <div style={{ paddingLeft: '1rem' }}>trừ do đổi quà {(t.diem.tru_doi_qua || 0).toLocaleString('vi-VN')}</div>
               <div style={{ marginTop: '0.5rem' }}><ClipboardList className="ic" size="1em" /> {kq.nhac_kho}</div>
@@ -292,7 +299,7 @@ export default function DoiSoat() {
 
           {t?.xoa_tk?.so_khach > 0 && (
             <div className="card mb-1">   {/* XOA-TK-1 (B4): số máy chủ tính — KHÔNG vào két / Thực thu (tiền đã thu từ trước, khách bỏ lại) */}
-              <div>Số dư khách bỏ khi xoá tài khoản: <b>{dong(t.xoa_tk.so_du_bo)}</b> · {t.xoa_tk.so_khach} khách · {(t.xoa_tk.diem_bo || 0).toLocaleString('vi-VN')} điểm bỏ</div>
+              <div>Số dư khách bỏ khi xoá tài khoản{cq}: <b>{dong(t.xoa_tk.so_du_bo)}</b> · {t.xoa_tk.so_khach} khách · {(t.xoa_tk.diem_bo || 0).toLocaleString('vi-VN')} điểm bỏ</div>
               {t.xoa_tk.so_goi > 0 && <div>Gói trả trước bỏ: {t.xoa_tk.so_goi} gói · giá trị còn lại {dong(t.xoa_tk.gia_tri_goi)}</div>}
             </div>
           )}
@@ -301,7 +308,7 @@ export default function DoiSoat() {
             <div className="card mb-1">   {/* VOUCHER-2 Q19 (chủ quán 13.11): số máy chủ tính — voucher trên đơn còn hoàn tất của kỳ */}
               <div>Tiền voucher đã giảm: <b>{dong(t.voucher.da_giam)}</b></div>
               <div>Giảm phí giao: <b>{dong(t.voucher.giam_phi_giao)}</b> (voucher giao hàng — quán bù)</div>
-              {t.gioi_thieu && <div>Voucher giới thiệu: đã phát <b>{t.gioi_thieu.da_phat}</b> · đã dùng <b>{t.gioi_thieu.da_dung}</b> (giảm {dong(t.gioi_thieu.tien_giam)})</div>}   {/* GIOI-THIEU-1 (D1) */}
+              {t.gioi_thieu && <div>Voucher giới thiệu: đã phát{cq} <b>{t.gioi_thieu.da_phat}</b> · đã dùng <b>{t.gioi_thieu.da_dung}</b> (giảm {dong(t.gioi_thieu.tien_giam)})</div>}   {/* GIOI-THIEU-1 (D1) */}
             </div>
           )}
 
@@ -325,7 +332,7 @@ export default function DoiSoat() {
 
           {t?.quan_tang?.so_lan > 0 && (
             <div className="card mb-1">   {/* TANG-TAY-1 (Q7): số máy chủ tính từ nhật ký tặng đã duyệt — KHÔNG vào két / Thực thu (không có tiền) */}
-              <b>Quán tặng</b>
+              <b>Quán tặng{cq}</b>
               <div>{t.quan_tang.so_lan} lần · <b>{(t.quan_tang.diem || 0).toLocaleString('vi-VN')}</b> điểm · {t.quan_tang.so_voucher} voucher</div>
               {t.quan_tang.ds.map((d, i) => (
                 <div key={i} className="text-sm" style={{ color: 'var(--phu)' }}>
@@ -364,7 +371,7 @@ export default function DoiSoat() {
 
           {dongSanTuan(kq.san_tuan).length > 0 && (
             <div className="card mb-1">   {/* KENH-1b: tiền sàn chuyển về của tuần — ghi số ở Báo cáo › Kênh bán; lệch > 1.000đ đỏ */}
-              <b>Sàn chuyển về (tuần)</b>
+              <b>Sàn chuyển về (tuần){cq}</b>
               {dongSanTuan(kq.san_tuan).map((s) => <div key={s.chu} style={s.do ? { color: 'var(--do)', fontWeight: 600 } : undefined}>{s.chu}</div>)}
             </div>
           )}
@@ -386,7 +393,7 @@ export default function DoiSoat() {
 
           {t?.gift_card && (t.gift_card.ban.so_the + t.gift_card.da_nhap.so_the + t.gift_card.chua_nhap.so_the + t.gift_card.het_han.so_the + t.gift_card.da_huy.so_the > 0) && (
             <div className="card mb-1">   {/* QUA-TANG-1 · M4: gift card của kỳ — số do máy chủ tính (utils/giftCard.js soLieu) */}
-              <b><Gift className="ic" size="1em" /> Gift card</b>
+              <b><Gift className="ic" size="1em" /> Gift card{cq}</b>
               <div>Chưa nhập đầu kỳ: {t.gift_card.dau_ky.so_the} thẻ · {dong(t.gift_card.dau_ky.vao_tk)} vào tài khoản</div>
               <div>Bán: {t.gift_card.ban.so_the} thẻ · tiền thu <b>{dong(t.gift_card.ban.khach_tra)}</b> · vào tài khoản {dong(t.gift_card.ban.vao_tk)}</div>
               <div>Đã nhập (tiền vào tài khoản khách): {t.gift_card.da_nhap.so_the} thẻ · {dong(t.gift_card.da_nhap.vao_tk)}</div>
@@ -403,8 +410,8 @@ export default function DoiSoat() {
             </div>
           )}
 
-          {(user?.role === 'owner' || user?.role === 'manager') && kq.tu && kq.den && <SoInKy key={`${kq.tu}|${kq.den}`} tu={kq.tu} den={kq.den} />}
-          {kq.tu && kq.den && <KhoiHaoHut key={`hh|${kq.tu}|${kq.den}`} tu={kq.tu} den={kq.den} />}
+          {(user?.role === 'owner' || user?.role === 'manager') && kq.tu && kq.den && <SoInKy key={`${kq.tu}|${kq.den}`} tu={kq.tu} den={kq.den} phu={cq} />}
+          {kq.tu && kq.den && <KhoiHaoHut key={`hh|${kq.tu}|${kq.den}`} tu={kq.tu} den={kq.den} phu={cq} />}
 
           <details className="card mb-1">
             <summary>Các phép đã chạy ({kq.bat_bien.length})</summary>

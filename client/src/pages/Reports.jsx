@@ -5,6 +5,9 @@ import { api, reportsApi } from '../utils/api';
 import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ" (không theo ngôn ngữ máy)
 import DoiSoat from '../components/DoiSoat';
 import SoSach from '../components/SoSach';   // NAP-1: sổ sách tiền nạp
+import BaoCaoThue from '../components/BaoCaoThue';   // DONVI-1c
+import { SoCuaHo } from '../components/NhanHo';
+import { useDoiHo } from '../components/hoQuay';
 import { TheHoanTra } from '../components/BaoCaoHoan';   // HOAN-TIEN-2b
 import BaoCaoKenh from './Kenh/BaoCaoKenh';   // KENH-1b: báo cáo từng sàn + ghi tiền sàn chuyển
 import { useAuth } from '../contexts/AuthContext';
@@ -60,12 +63,14 @@ export default function Reports() {
   const { pathname } = useLocation();
   const goiLoc = Number(searchParams.get('goi')) || null;
   const { hasPermission } = useAuth();
-  const [activeTab, setActiveTab] = useState(['packages', 'doisoat', 'kenh'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'daily'); // daily, discount, packages, doisoat (GIAO-DIEN-2: nút Đối soát tiền ở Quản lý)
+  const [activeTab, setActiveTab] = useState(['packages', 'doisoat', 'kenh', 'thue'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'daily'); // daily, discount, packages, doisoat (GIAO-DIEN-2: nút Đối soát tiền ở Quản lý)
 
   // GOI-2 (Q1, Q2): máy chủ gom MỖI KHÁCH MỘT DÒNG (`theo-khach`) + lọc Đang dùng / Lâu chưa lấy / Đã xong; ?goi= (từ Cài đặt) và ?phone=
   // (từ chi tiết khách) lọc sẵn; tìm tên / SĐT tại màn. Gói: Đã xong (lấy đủ) · Đã kết thúc (chủ quán kết thúc, Q4).
   const sdtLoc = searchParams.get('phone') || null;
   const [pkgData, setPkgData] = useState([]);
+  const [pkgHo, setPkgHo] = useState(null);   // DONVI-1c: hộ của danh sách gói đang xem (máy chủ gửi khi quán có từ hai hộ)
+  const doiHo = useDoiHo();
   const [pkgFilter, setPkgFilter] = useState('dang_dung');
   const [pkgSearch, setPkgSearch] = useState('');
   const [pkgKhachOpen, setPkgKhachOpen] = useState({});
@@ -81,7 +86,7 @@ export default function Reports() {
     } else if (activeTab === 'packages') {
       loadPackageData();
     }
-  }, [date, dateRange, activeTab, pkgFilter, goiLoc, sdtLoc]);
+  }, [date, dateRange, activeTab, pkgFilter, goiLoc, sdtLoc, doiHo]);
 
   const loadReport = async () => {
     setLoading(true);
@@ -107,7 +112,7 @@ export default function Reports() {
       if (goiLoc) qs.set('goi', goiLoc);
       if (sdtLoc) qs.set('phone', sdtLoc);
       const data = await api.get(`/packages/customer-packages/theo-khach?${qs}`);
-      if (data.success) setPkgData(data.data);
+      if (data.success) { setPkgData(data.data); setPkgHo(data.ho || null); }
     } catch (err) { console.error(err); baoLoiTu('tải danh sách gói', err); }
     finally { setLoading(false); }
   };
@@ -205,6 +210,7 @@ export default function Reports() {
             className={`btn ${activeTab === 'kenh' ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => setActiveTab('kenh')}
           >Kênh bán</button>
+          <button className={`btn ${activeTab === 'thue' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setActiveTab('thue')}>Thuế</button>
         </div>
       </header>
 
@@ -213,6 +219,8 @@ export default function Reports() {
         {activeTab === 'doisoat' && <DoiSoat />}
         {activeTab === 'sosach' && <SoSach />}
         {activeTab === 'kenh' && <BaoCaoKenh />}
+        {activeTab === 'thue' && <BaoCaoThue />}
+        <SoCuaHo ho={{ daily: report?.ho, discount: discountReport?.ho, packages: pkgHo }[activeTab]} />   {/* DONVI-1c: tab khác tự ghi trong thẻ của mình */}
 
         {/* Tab: Báo cáo hàng ngày */}
         {activeTab === 'daily' && (

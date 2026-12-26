@@ -23,7 +23,7 @@ const kenhTinh = require('../kenh/tinh');
 const { CACH_XU_LY, LOAI_BAO, SQL_MOI_NHAT } = require('./tienVeDaXuLy');   // DOISOAT-XULY-1: sổ "đã xử lý" dòng tiền về (chỉ đọc ở đây)
 const ketHo = require('../ho/ket');   // DONVI-1b: két theo hộ (mỗi hộ một khay)
 const hoDuLieu = require('../ho/duLieu');
-const { hoDong, hoCuaDon, hoVi, kinhHo } = require('../ho/loc');   // DONVI-1c: lọc theo hộ một chỗ
+const { hoDong, hoCuaDon, hoVi, kinhHo, hoDangXem } = require('../ho/loc');   // DONVI-1c: lọc theo hộ một chỗ
 const { sqlKhongThu } = require('./danhDauThu');   // DON-THU-2: đơn thử coi như chưa từng bán — ra khỏi két, sổ CK, "huỷ — hoàn vào tài khoản"
 // Nạp LƯỜI (lúc chạy đối soát, không phải lúc khởi động máy chủ): thiếu cong_cu/ thì chỉ màn Đối soát báo lỗi, máy chủ vẫn lên
 // (lỗi downstream không cascade); và bản sao đột biến của thu_gia_lap.js chỉ chép server/ nên nạp lúc khởi động sẽ làm sập chúng.
@@ -632,12 +632,12 @@ async function ganNhanD2(dong) {
   }
 }
 
-/** `ho` ({ id, ten } | null — ho/loc.js hoDangXem): phần TIỀN là của hộ đó; bất biến vẫn chạy CẢ quán, dòng lệch ghi rõ hộ. */
-async function chayDoiSoat({ kieu, ngay, tinHieu, ho = null } = {}, boBatBien = batBien()) {
+/** `theoHo` (màn Đối soát): quán đã có hộ thứ hai → phần TIỀN là của hộ đang bán; bất biến vẫn chạy CẢ quán, dòng lệch ghi rõ hộ. */
+async function chayDoiSoat({ kieu, ngay, tinHieu, theoHo = false } = {}, boBatBien = batBien()) {
   const ky = tinhKy(kieu, ngay);
   const l = { buoc: '', cau: 0, het: Date.now() + HAN.LUOT_DOI_SOAT_MS, tinHieu };
   console.log(`[DOISOAT] bat_dau ${kieu} ${ky.tu}`);
-  return luotDS.run(l, () => chayLuot(l, kieu, ky, boBatBien, ho));
+  return luotDS.run(l, () => chayLuot(l, kieu, ky, boBatBien, theoHo));
 }
 
 // Xếp MỘT dòng lệch vào nhóm do / can_xem / cu / da_xu_ly. ky = { tu, den } lọc theo kỳ (màn Đối soát); ky = null: toàn sổ (khôi phục sổ tiền).
@@ -670,7 +670,7 @@ async function lechToanSo(doc, boBatBien = batBien()) {
   return nhom;
 }
 
-async function chayLuot(l, kieu, ky, boBatBien, ho) {
+async function chayLuot(l, kieu, ky, boBatBien, theoHo) {
   const t0 = Date.now();
   const ctx = { thuc: true };
   const bangBB = [];
@@ -693,6 +693,7 @@ async function chayLuot(l, kieu, ky, boBatBien, ho) {
   await chayPhepThem(chiDoc, xep, them, (ten, f) => buoc(l, ten, async () => { bangBB.push({ ten, pham_vi: 'ky', trang_thai: 'day_du' }); await f(); }));
   await buoc(l, 'D2', () => ganNhanD2(dong));
 
+  const ho = theoHo ? await buoc(l, 'ho', () => hoDangXem({ query: chiDoc })) : null;   // TRONG lượt: kho treo thì có hạn giờ, khách bỏ thì dừng
   const kq = { ket_qua: 'XANH', kieu, ...ky, hom_nay: getToday(), bat_bien: bangBB, tien: await buoc(l, 'tongHop', () => tongHop(ky.tu, ky.den, ho && ho.id)) };
   if (kieu === 'ngay') {
     kq.so_hd = await buoc(l, 'soHoaDonNgay', () => soHoaDonNgay(ky.tu, chiDoc));

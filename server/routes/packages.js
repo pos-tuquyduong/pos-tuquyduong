@@ -183,7 +183,7 @@ const SQL_GOI_KHACH = `SELECT cp.*, p.code as pkg_code, p.name as pkg_name, p.pr
   FROM pos_customer_packages cp JOIN pos_packages p ON cp.package_id = p.id
   LEFT JOIN pos_customers c ON c.phone = cp.customer_phone LEFT JOIN pos_orders ob ON ob.id = cp.order_id`;
 // DONVI-1c: gói thuộc hộ của ĐƠN MUA gói (ho/loc.js). Chỉ lọc bảng gói: "lần lấy gần nhất" vẫn thấy lượt lấy ở hộ kia. Gói của MỘT khách (phone) → đủ cả hai hộ.
-const docGoi = async () => { const ho = await hoDangXem({ query }); return kinhHo(query, ho && ho.id, ['pos_customer_packages']); };
+const docGoi = async () => { const ho = await hoDangXem({ query }); return { doc: kinhHo(query, ho && ho.id, ['pos_customer_packages']), kem: ho ? { ho } : {} }; };
 const SAP_GOI_KHACH = " ORDER BY cp.status = 'active' DESC, cp.created_at DESC";
 
 // GET /customer-packages/all — Tất cả gói, một dòng một gói
@@ -193,7 +193,8 @@ router.get('/customer-packages/all', authenticate, async (req, res) => {
     const params = [];
     let sql = SQL_GOI_KHACH;
     if (status && status !== 'all') { sql += ' WHERE cp.status = ?'; params.push(status); }
-    res.json({ success: true, data: await (await docGoi())(sql + SAP_GOI_KHACH, params) });
+    const { doc, kem } = await docGoi();
+    res.json({ success: true, data: await doc(sql + SAP_GOI_KHACH, params), ...kem });
   } catch (err) { res.status(500).json({ success: false, error: err.message }); }
 });
 
@@ -210,9 +211,9 @@ router.get('/customer-packages/theo-khach', authenticate, async (req, res) => {
     const dk = [], params = [];
     if (goi) { dk.push('cp.package_id = ?'); params.push(goi); }
     if (phone) { dk.push('cp.customer_phone = ?'); params.push(phone); }
-    const doc = phone ? query : await docGoi();
+    const { doc, kem } = phone ? { doc: query, kem: {} } : await docGoi();
     const ds = await doc(SQL_GOI_KHACH + (dk.length ? ' WHERE ' + dk.join(' AND ') : '') + SAP_GOI_KHACH, params);
-    res.json({ success: true, data: gomTheoKhach(ds).filter(locKhach) });
+    res.json({ success: true, data: gomTheoKhach(ds).filter(locKhach), ...kem });
   } catch (err) { loiGhi(res, err); }   // có lệnh ghi (nắn Q3): kho bận → 409 KHO_BAN, không phải 500
 });
 

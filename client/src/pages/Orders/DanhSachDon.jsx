@@ -4,6 +4,7 @@ import { Eye, Trash2 } from 'lucide-react';
 import { locDon, demLoc, tongHien, chuNutNhan, hanhDong, choNhan } from './donGop.js';
 import { ThanhBuoc } from './PhanBuoc.jsx';
 import { laDonThu } from '../../components/viTuDonThu.js';   // DON-THU-2: nhãn "Đơn thử" trong danh sách
+import { tenDai } from '../../utils/tenHo';   // DONVI-1c: nhãn đơn chờ của hộ khác
 import { oSoDon } from '../../utils/inPhieu.js';   // KENH-1a: chip màu kênh + ô số đơn sàn
 
 const NGUON = [['tatca', 'Tất cả'], ['quay', '🏪 Quầy'], ['app', '📱 App'], ['giao', '🛵 Giao']];
@@ -12,14 +13,25 @@ const soHd = (code) => String(code || '').split('-').pop();   // số in to trê
 const gio = (s) => String(s || '').slice(11, 16);
 const ngay = (s) => String(s || '').slice(8, 10) + '/' + String(s || '').slice(5, 7);
 
-export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiChiCho, tim, doiTim, nhieuNgay, tt, loiTai, dangBam, nhan, xong, moBanHang, mo, xoa }) {
+export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiChiCho, tim, doiTim, nhieuNgay, tt, loiTai, dangBam, nhan, xong, moBanHang, mo, xoa, ho = null, xemHo = '', doiXemHo }) {
+  // DONVI-1c: `ho` = { dangBan, cac } (cac chỉ khi được xem đơn hộ khác). Đang xem hộ đang bán → đơn chờ của hộ kia (ten_ho_khac) hiện kèm nhãn nhưng không tính vào số đếm / tổng.
+  const cuaHo = (d) => !!xemHo || !d.ten_ho_khac;
   const ds = locDon(orders, { loc, chiCho, tim });
-  const dem = demLoc(orders);
-  const tong = tongHien(ds);
+  const dem = demLoc(orders.filter(cuaHo));
+  const tong = tongHien(ds.filter(cuaHo));
+  const soHoKhac = ds.filter((d) => !cuaHo(d)).length;
   const { chu, ghiChu } = chuNutNhan(tt);
   return (
     <>
       <div className="dg-loc">
+        {ho?.cac && (
+          <label className="dg-chon-ho">Đơn của hộ:
+            <select className="input" aria-label="Đơn của hộ" value={xemHo} onChange={(e) => doiXemHo(e.target.value)}>
+              <option value="">{tenDai(ho.dangBan.ten)} (đang bán)</option>
+              {ho.cac.filter((h) => h.id !== ho.dangBan.id).map((h) => <option key={h.id} value={h.id}>{tenDai(h.ten)}</option>)}
+            </select>
+          </label>
+        )}
         {[...NGUON, ...(dem.san > 0 || loc === 'san' ? [['san', '🛍 Sàn']] : [])].map(([k, ten]) => (   // KENH-1a: nút Sàn khi có đơn sàn
           <button key={k} data-loc={k} className={loc === k ? 'dg-nut-loc bat' : 'dg-nut-loc'} onClick={() => doiLoc(k)}>{ten} ({dem[k]})</button>
         ))}
@@ -29,7 +41,8 @@ export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiC
       {loiTai && <div id="loi-tai" className="dg-loi-tai">{`⚠ Không tải được — đang xem dữ liệu lúc ${loiTai.luc}`}</div>}
       <div className="card">
         {loading ? <div className="loading">Đang tải...</div>
-          : !ds.length ? <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--phu)' }}>Không có đơn nào</div>
+          : !ds.length ? <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--phu)' }}>Không có đơn nào
+            {ho && !xemHo && tim && <div>Đơn này có thể của hộ kinh doanh khác — {ho.cac ? 'chọn ở ô "Đơn của hộ"' : 'nhờ chủ quán mở giúp'}.</div>}</div>
           : (
             <div className="dg-ds">
               {ds.map((o) => {
@@ -40,6 +53,7 @@ export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiC
                     <div className="dg-ma" title={o.code}><strong style={{ fontSize: '1.15rem' }}>{soHd(o.code)}</strong>
                       <small>{nhieuNgay || o.tu_truoc ? `${ngay(o.created_at)} ` : ''}{gio(o.created_at)}{o.nguon === 'app' ? ' · 📱 App' : ''}{o.giao ? ' · 🛵' : ''}{laDonThu(o) ? ' · 🧪 Đơn thử' : ''}
                         {o.nguon === 'san' && o.kenh && <> · <span style={{ background: o.kenh.mau, color: '#fff', borderRadius: 6, padding: '0 5px' }}>🛍 {oSoDon(o)}</span></>}</small></div>
+                    {o.ten_ho_khac && <div className="nhan-ho dg-ho">{tenDai(o.ten_ho_khac)}</div>}
                     <div className="dg-khach">{o.customer_name || 'Khách lẻ'}{o.customer_phone ? <small>{o.customer_phone}</small> : null}
                       {o.mon_tom ? <small className="dg-mon">{o.mon_tom}</small> : null}</div>
                     <div className="dg-tien">{tien(o.total)}</div>
@@ -59,6 +73,7 @@ export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiC
             </div>
           )}
         <div id="tong-don" className="dg-tong">{tong.n} đơn · {tien(tong.tien)} <small>(không tính đơn huỷ)</small>
+          {soHoKhac > 0 && <small> · + {soHoKhac} đơn chờ của hộ khác</small>}
           {tong.tuTruoc > 0 && <small> · + {tong.tuTruoc} đơn từ hôm trước</small>}</div>
       </div>
     </>
