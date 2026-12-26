@@ -19,8 +19,9 @@ const { kiemMo } = require('./mo');
 const nhom = require('./nhomKhach');
 const { docCaiDatKm } = require('./duLieu');
 const luat = require('./luat');
+const goi = require('./loiGoi');
 
-/** Thân tin đẩy (giống hệt cho mọi người nhận — không chèn dữ liệu riêng khách). APNs: không badge / content-available, trường riêng NGOÀI aps. */
+/** Thân tin đẩy. Tin mang tên (KHACH-TQ-1) đã được chỗ gọi thay lời gọi — chỉ tên và xưng hô của CHÍNH người nhận, không dữ liệu nào khác của khách. APNs: không badge / content-available, trường riêng NGOÀI aps. */
 const thanTin = (t) => {
   const rieng = { loai: 'khuyen_mai', id: String(t.id), nhom: t.nhom, mo: t.mo };
   return { apns: { aps: { alert: { title: t.tieu_de, body: t.noi_dung }, sound: 'default' }, ...rieng }, webpush: { tieu_de: t.tieu_de, noi_dung: t.noi_dung, ...rieng } };
@@ -78,7 +79,8 @@ async function guiTin(id, gio) {
       await csdl.run("UPDATE tb_km_nhan SET trang_thai = 'hop' WHERE id = ?", [n.id]);
       continue;
     }
-    await guiCacMay(t, await mayCua(n.khach_id, cd), n.id, bay);
+    const chu = goi.coTen(t.noi_dung) ? goi.dienTen(t.noi_dung, await csdl.queryOne('SELECT * FROM pos_customers WHERE id = ?', [n.khach_id])) : t.noi_dung;
+    await guiCacMay({ ...t, noi_dung: chu }, await mayCua(n.khach_id, cd), n.id, bay);
     await csdl.run("UPDATE tb_km_nhan SET trang_thai = 'da' WHERE id = ?", [n.id]);
     await csdl.run("UPDATE tb_km_tin SET nhip_luc = ? WHERE id = ? AND trang_thai = 'dang_gui'", [bay, id]);
   }
@@ -104,7 +106,8 @@ async function batDau(t, cd, luc, gio) {
     const r = await tx.run(`UPDATE tb_km_tin SET trang_thai = 'dang_gui', nhip_luc = ?, bat_dau_luc = ? WHERE ${CON_BAN_DOC} AND hen_luc <= ?`,
       [luc, luc, t.id, t.so_sua, luc]);
     if (r.changes !== 1) { await tx.rollback(); return undefined; }
-    await tx.run(`INSERT OR IGNORE INTO tb_km_nhan (tin_id, khach_id, luc, trang_thai) SELECT ?, khach_id, ?, ${nhom.TRANG_THAI_NHAN} FROM (${c.sql})`,
+    // KHACH-TQ-1: tin mang tên chỉ tới khách có App và đang nhận Ưu đãi — người khác không nằm trong danh sách nhận (ngăn soạn đã nói rõ)
+    await tx.run(`INSERT OR IGNORE INTO tb_km_nhan (tin_id, khach_id, luc, trang_thai) SELECT ?, khach_id, ?, ${nhom.TRANG_THAI_NHAN} FROM (${c.sql})${goi.coTen(t.noi_dung) ? ' WHERE co_may' : ''}`,
       [t.id, luc, yen ? 0 : cd.toi_da_ngay, ...c.ts]);
     await tx.commit();
   } catch (e) {

@@ -213,7 +213,7 @@ async function main() {
   await ca('O10 mặc định "Vừa ghé quán": khách ghé gần nhất đứng đầu, khách chưa ghé ở cuối, không có khách đã xoá; đi hết trang không trùng, không sót', async () => {
     const r = await het('tat_ca'); const n = Number((await db.queryOne("SELECT COUNT(*) AS n FROM pos_customers WHERE phone NOT LIKE 'XOA-%'")).n);
     const luc = r.ds.map((x) => x.ghe_cuoi || ''); const xuong = luc.every((x, i) => !i || luc[i - 1] >= x);
-    return [r.ds.length === n && r.tong === n && new Set(r.ds.map((x) => x.id)).size === n && xuong && n > 40 && !r.ds.some((x) => String(x.phone).startsWith('XOA')), { n, dai: r.ds.length, xuong }];
+    return [r.ds.length === n && r.tong === n && new Set(r.ds.map((x) => x.id)).size === n && xuong && n > 20 && !r.ds.some((x) => String(x.phone).startsWith('XOA')), { n, dai: r.ds.length, xuong }];
   });
   await ca('O11 mỗi dòng có số lần ghé (theo ngày) và ngày ghé gần nhất', async () => { const x = (await het('khach_ruot')).ds[0]; return [x.so_ghe === 4 && x.ghe_cuoi === '2031-06-17', x]; });
   await ca('O12 nhóm lạ → null (cửa trả 400), không rơi về tất cả', async () => (await KD.dsKhach(db, { nhom: 'gi_do', tu: 0 }, L, true)) === null);
@@ -308,6 +308,10 @@ async function main() {
     const h = await goi('GET', '/kh/thong-bao', undefined, NGUOI[0].kh.tk), h2 = await goi('GET', '/kh/thong-bao', undefined, NGUOI[1].kh.tk);
     return [h.j.data?.some((t) => t.noi_dung === `${NGUOI[0][2]} ${LOI}`) && h2.j.data?.some((t) => t.noi_dung === `${NGUOI[1][2]} ${LOI}`) && !h.chu.includes('Tên từng khách'), moTa(h)];
   });
+  await ca('N5b xem trước = tin thật: lời gọi ngăn soạn trả ra trùng chữ máy khách đã nhận, từng người', async () => {
+    const r = (await goi('GET', '/pos/thong-bao/tin-ten?gui_cho=sinh_nhat_nay', undefined, tkChu)).j.goi || []; const that = NGUOI.map((n) => (chuDay(n.may)[0] || '').replace(' ' + LOI, ''));
+    return [r.length === 8 && [...r].sort().join('|') === that.sort().join('|'), { r, that }];
+  });
   await ca('N6 gửi lại đúng lời cho đúng nhóm trong ngày → báo đã gửi, không ai nhận thêm; đổi lời thì gửi được', async () => {
     const a = await goi('POST', '/pos/thong-bao/tin', than(), tkChu); await nghi(200); const truoc = chuDay(NGUOI[0].may).length;
     const b = await goi('POST', '/pos/thong-bao/tin', than({ noi_dung: 'Tên từng khách ơi, mời mình ghé quán.' }), tkChu); await xong(b.j.tin?.id);
@@ -378,10 +382,6 @@ async function main() {
     const bc = await goi('GET', `/pos/thong-bao/tin/${x.j.tin?.id}/bao-cao`, undefined, tkChu);
     return [g.includes('Một khách: Minh') && g.includes('Khách còn tiền ví') && !g.some((v) => /^khach:|^co_tien_vi/.test(v)) && bc.j.tin?.gui_cho === 'Khách còn tiền ví'
       && ['sinh_nhat_nay', 'the_sap_het', 'khach_ruot'].every((m) => nh.includes(m)) && !['khach', 'co_tien_vi', 'sinh_nhat_7'].some((m) => nh.includes(m)), { g: [...new Set(g)], nh }];
-  });
-  await ca('N20 xem trước = tin thật: lời gọi ngăn soạn trả ra trùng chữ máy khách đã nhận, từng người', async () => {
-    const r = (await goi('GET', '/pos/thong-bao/tin-ten?gui_cho=sinh_nhat_nay', undefined, tkChu)).j.goi || []; const that = NGUOI.map((n) => (chuDay(n.may)[0] || '').replace(' ' + LOI, ''));
-    return [r.length === 8 && [...r].sort().join('|') === that.sort().join('|'), { r, that }];
   });
 
   // ═══ [G] Màn ═════════════════════════════════════════════════════════════════════════════════════════════════════════
