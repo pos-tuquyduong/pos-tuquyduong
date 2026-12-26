@@ -98,7 +98,8 @@ function raYeuCau(r) {
   return { nhom: 'duyet', viec: `${r.trang_thai === 'duyet' ? 'Duyệt' : 'Từ chối'} · ${ten}`, doi,
     chi_tiet: rut(`xin: ${r.nguoi_xin}${r.ly_do_tu_choi ? ` · ${r.ly_do_tu_choi}` : ''}`) };
 }
-const TEN_PIN = { dat_quay: 'Đặt PIN khách ở quầy', dat_app: 'Khách đặt PIN trên App', xoa: 'Xoá PIN khách', xoa_mat_khau_app: 'Xoá mật khẩu App của khách' };
+const TEN_PIN = { dat_quay: 'Đặt PIN khách ở quầy', dat_app: 'Khách đặt PIN trên App', xoa: 'Xoá PIN khách', xoa_mat_khau_app: 'Xoá mật khẩu App của khách',
+  passkey_bat: 'Khách bật Face ID / vân tay', passkey_tat: 'Khách tắt Face ID / vân tay', passkey_go: 'Quán gỡ máy Face ID / vân tay' };   // FACEID-1 (ly_do = tên máy)
 const raPin = (r) => ({ nhom: 'sua_khach', viec: TEN_PIN[r.viec] || `PIN khách · ${r.viec}`, doi: doiKhach(r.phone), chi_tiet: r.ly_do ? rut(r.ly_do) : null });
 const raNgaySinh = (r) => ({ nhom: 'sua_khach', viec: 'Sửa ngày sinh khách', doi: doiKhach(r.phone), chi_tiet: null });   // KHÔNG hiện ngày cũ / mới
 const raHoatDong = (r) => ({ nhom: LOAI[r.loai]?.nhom || 'sua_khach', viec: LOAI[r.loai]?.ten || r.loai, doi: doiKhach(r.khach_sdt),

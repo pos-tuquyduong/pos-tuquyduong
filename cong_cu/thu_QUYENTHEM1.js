@@ -643,8 +643,9 @@ async function main() {
     ca('G7 qa duyệt bằng PIN duyệt của mình → 200, nhật ký ghi nguoi_xu_ly = qa', da.status === 200 && xl?.trang_thai === 'duyet' && xl.nguoi_xu_ly === 'qa', [tt(da), xl]);
     // vòng sửa 2 (soát vòng 2 lỗi 1, Q11): luật 12 cho Chỉnh ví tay + Huỷ gift card — màn ViKhach / GiftCardKhach (components, không thuộc bản mẫu)
     const T = R('viec/tinh.js');
-    ca('G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift (K5: kim_cuong / tang_tay / huy_hoan_ngoai_may không đổi)',
-      JSON.stringify(T.LOAI_CHON) === '["in_gift","chinh_vi","huy_gift"]', T.LOAI_CHON);
+    // QUYEN-THEM-2 (chủ quán duyệt 24.12 — LUAT §6.7: thêm đúng loại phiếu ghi, vẫn so BẰNG): + phieu_kho, huy_hoan_ngoai_may
+    ca('G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may (K5: kim_cuong / tang_tay không đổi)',
+      JSON.stringify(T.LOAI_CHON) === '["in_gift","chinh_vi","huy_gift","phieu_kho","huy_hoan_ngoai_may"]', T.LOAI_CHON);
     for (const loai of ['chinh_vi', 'huy_gift']) {
       await db.run(`INSERT INTO pos_viec_cai_dat (loai, ai_duyet, de_biet, het_han_phut, im_ngoai_gio, sua_boi, sua_luc) VALUES (?, 'ql', 1, 240, 0, 'thu', ?)
         ON CONFLICT(loai) DO UPDATE SET ai_duyet = 'ql'`, [loai, luc]);

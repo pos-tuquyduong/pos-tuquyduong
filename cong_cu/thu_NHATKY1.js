@@ -279,6 +279,14 @@ async function main() {
   // S11 — xoá PIN khách (dạng câu ghi pinKhach.js) · S12 — nhập ngày sinh (đường thật)
   await db.run("INSERT INTO pos_nhat_ky_pin (phone, viec, ly_do, nguoi, luc) VALUES (?, 'xoa', 'khách quên PIN', 'nv', ?)", [SDT_A, NOW]);
   await db.run("INSERT INTO pos_nhat_ky_pin (phone, viec, nguoi, luc) VALUES (?, 'dat_app', 'app_kh', ?)", [SDT_A, NOW]);
+  // S11b — FACEID-1 (chat ghép 26.12): sổ PIN có thêm ba việc Face ID — đi hàm THẬT server/passkey/duLieu.js (hàm thiếu / ném → dòng không có → ca đỏ, bài không sập)
+  await thu(async () => {
+    const PK = R('passkey/duLieu.js'), kA = await mot('SELECT id, COALESCE(phien_so, 0) AS pv FROM pos_customers WHERE phone = ?', [SDT_A]);
+    const may = (ma, tenMay) => PK.themMay(kA.id, { pv: kA.pv, maKhoa: ma, khoaCongKhai: 'gia', dem: 0, truyen: null, tenMay });
+    const m1 = await may('nk1-khoa-gia-1', 'iPhone thử'), m2 = await may('nk1-khoa-gia-2', 'Android thử');
+    await PK.xoaMay(kA.id, m1.id, { viec: 'passkey_tat', nguoi: 'app_kh' });
+    await PK.xoaMay(kA.id, m2.id, { viec: 'passkey_go', nguoi: 'chu' });
+  });
   const rNs = await goi('PUT', `/api/pos/v2/customers/${SDT_NS}/ngay-sinh`, await ve(id.nv), { ngay_sinh: '1990-05-06' });
 
   const buocS = { rS1a, rTao, rKhoa, rMo, rMk, rVai, rXoa, rMkMinh, rQuyen, rTrao, rThu, rPinD, rPinDL, rMa, rS5, rNap, rChinh, rNs };
@@ -362,6 +370,14 @@ async function main() {
       && ycs.some((d) => d.nhom === 'duyet' && /^Duyệt · Làm lại ly/.test(d.viec) && d.doi?.kieu === 'viec'), ycs);
   ca('S11 PIN khách: "Xoá PIN khách" (nv, lý do) + khách tự đặt PIN trên App (người "Khách (App)")', co((d) => d.viec === 'Xoá PIN khách' && d.ai === 'nv' && d.chi_tiet === 'khách quên PIN').length === 1
     && co((d) => d.viec === 'Khách đặt PIN trên App' && d.ai_ten === 'Khách (App)').length === 1, co((d) => d.nguon === 'pin'));
+  {
+    const pk = (viec) => co((d) => d.nguon === 'pin' && d.viec === viec);
+    const bat = pk('Khách bật Face ID / vân tay'), tat = pk('Khách tắt Face ID / vân tay'), go = pk('Quán gỡ máy Face ID / vân tay');
+    ca('S11b Face ID (FACEID-1): khách bật hai máy, tắt một (người "Khách (App)") · quán gỡ một (người chu) — chữ dễ hiểu, kèm tên máy, đúng khách, trang không có mã khoá',
+      bat.length === 2 && bat.every((d) => d.ai_ten === 'Khách (App)' && d.doi?.sdt === SDT_A && d.nhom === 'sua_khach')
+        && tat.length === 1 && tat[0].ai_ten === 'Khách (App)' && tat[0].chi_tiet === 'iPhone thử'
+        && go.length === 1 && go[0].ai === 'chu' && go[0].chi_tiet === 'Android thử' && !/passkey|nk1-khoa-gia/.test(J), co((d) => d.nguon === 'pin'));
+  }
   mot1('S12 nhập ngày sinh: người nv · khách — trang KHÔNG chứa ngày sinh', (d) => d.nguon === 'ngay_sinh',
     (d) => d.ai === 'nv' && d.doi?.sdt === SDT_NS && d.nhom === 'sua_khach' && !J.includes('1990-05-06') && !J.includes('06/05/1990'));
   ca('S13 gom (luật 2): làm đủ các việc S1–S12 → bảng mới pos_nhat_ky_hoat_dong KHÔNG thêm dòng nào', (await coBang()) && (await dongNk()) === nkTruocGom, [nkTruocGom, await dongNk()]);

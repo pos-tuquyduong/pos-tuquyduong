@@ -29,6 +29,9 @@ DOT_BIEN = [
   ('VS-CONG-O-QUYEN', [(DG, "chiChuHoac(CHI_CHU, 'Chỉ chủ quán xem nhật ký hoạt động')", "require('../middleware/auth').checkPermission('xem_nhat_ky_cai_dat')", 1)], r'✗ Q[23] '),
   ('VS-CUA-XOA', [(DG, "\nmodule.exports = router;", "\nrouter.delete('/:id', authenticate, async (req, res) => { await require('../database').run('DELETE FROM pos_nhat_ky_hoat_dong WHERE id = ?', [req.params.id]); res.json({ success: true }); });\nmodule.exports = router;", 1)], r'✗ Q6 '),
   # ── đọc: LIMIT, con trỏ, mặc định hôm nay, lọc, tìm ──
+  # ── FACEID-1: chữ cho ba việc passkey (chat ghép 26.12) ──
+  ('BV-CHU-FACEID', [(TI, "\n  passkey_bat: 'Khách bật Face ID / vân tay', passkey_tat: 'Khách tắt Face ID / vân tay', passkey_go: 'Quán gỡ máy Face ID / vân tay' };", " };", 1)], r'✗ S11b '),
+  ('VS-CHU-FACEID-DOI', [(TI, "passkey_tat: 'Khách tắt Face ID / vân tay'", "passkey_tat: 'Quán gỡ máy Face ID / vân tay'", 1)], r'✗ S11b '),
   ('BV-LIMIT', [(DL, " LIMIT ${TRANG + 1}`, ts };", "`, ts };", 1)], r'✗ T3 '),
   ('VS-CON-TRO-CUNG-ID', [(TI, "${cotId} < ?))`, ts: [ct.luc, ct.luc, ct.id] };", "${cotId} <= ?))`, ts: [ct.luc, ct.luc, ct.id] };", 1)], r'✗ T1 '),
   ('VS-CON-TRO-HANG', [(TI, "if (h < ct.hang) return { sql: `${cotLuc} <= ?`", "if (h < ct.hang) return { sql: `${cotLuc} < ?`", 1)], r'✗ T1 '),

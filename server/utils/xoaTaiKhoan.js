@@ -265,7 +265,7 @@ async function xoaTaiKhoan(kh, { nguoi = NGUOI, lyDo = LY_DO } = {}) {
     // XOA-TB-1 (Chính sách riêng tư Điều 7): máy nhận thông báo của khách — bảng thật + bản chép — xoá hẳn, SAU câu chặn, trong giao dịch.
     // THONG-BAO-KM-2 (B11): hộp tin ưu đãi của khách (tb_km_nhan) xoá cùng chỗ. Sổ đồng ý tb_km_dong_y GIỮ (chỉ-thêm, không SĐT / tên — bước 083).
     const chep = await bangChepCua(tx);
-    for (const goc of ['tb_thiet_bi', 'tb_km_nhan']) {
+    for (const goc of ['tb_thiet_bi', 'tb_km_nhan', 'pos_kh_passkey']) {   // FACEID-1: khoá Face ID / vân tay xoá hẳn cùng tài khoản
       for (const ten of [goc, ...chep.filter(([, g]) => g === goc).map(([t]) => t)]) await tx.run(`DELETE FROM ${ten} WHERE khach_id = ?`, [id]);
     }
     const bo = await boGiaTri(tx, id, now, { nguoi, lyDo });

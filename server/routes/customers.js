@@ -12,6 +12,7 @@ const {
 } = require('../utils/helpers');
 const { boMat } = require('../utils/pinKhach'); // P3
 const { xoaMatKhau } = require('../utils/matKhauKhach'); // MATKHAU-1
+const { kiemPinChuQuan } = require('../utils/pinChuQuan'); // FACEID-1
 const { taoKhach } = require('../utils/khachMoi'); // KHACH-APP-1 (C)
 const { loiGhi, trongGiaoDich } = require('./wallets');
 const nhatKy = require('../nhat_ky/duLieu');   // NHAT-KY-1
@@ -284,13 +285,19 @@ router.get('/phone/:phone', authenticate, async (req, res) => {
 /**
  * POST /api/pos/customers/phone/:phone/xoa-mat-khau — MATKHAU-1 (C1, C2): xoá mật khẩu App của khách (khách quên → đăng nhập bằng mã rồi đặt lại).
  * Chỉ chủ quán / quản lý (quyền xoa_pin_khach — chủ quán Q1 29.11). Mọi phiên App cũ của khách hết hạn; nhật ký pos_nhat_ky_pin ghi ai bấm + lúc.
+ * { go_may: true, pin } → gỡ luôn mọi máy đang bật Face ID / vân tay (PIN chủ quán, cùng giao dịch) → so_may_go.
  * Không có cửa "xem mật khẩu". da_xoa: false = khách chưa có mật khẩu (không ghi gì).
  */
 router.post('/phone/:phone/xoa-mat-khau', authenticate, checkPermission('xoa_pin_khach'), async (req, res) => {
   try {
-    const kq = await xoaMatKhau(normalizePhone(req.params.phone), req.user.username);
+    const goMay = req.body?.go_may === true;   // FACEID-1: gỡ máy Face ID cần PIN chủ quán như nút Gỡ; chỉ xoá mật khẩu thì như cũ
+    if (goMay) {
+      const pin = await kiemPinChuQuan(req.body?.pin);
+      if (pin.loi) return res.status(pin.loi[0]).json({ error: pin.loi[2], code: pin.loi[1] });
+    }
+    const kq = await xoaMatKhau(normalizePhone(req.params.phone), req.user.username, { goMay });
     if (kq.loi) return res.status(404).json({ error: 'Không tìm thấy khách hàng', code: kq.loi });
-    res.json({ success: true, da_xoa: kq.daXoa });
+    res.json({ success: true, da_xoa: kq.daXoa, ...(goMay ? { so_may_go: kq.soMay } : {}) });
   } catch (err) {
     loiGhi(res, err);
   }

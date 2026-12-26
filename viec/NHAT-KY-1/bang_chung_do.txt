@@ -115,7 +115,7 @@ Chỉ in dòng ✗:
   ✗ M6 lỗi → không để dữ liệu cũ
   ✗ M7 lần cũ không đè lần mới
 
-SỐ CA cong_cu/thu_NHATKY1.js: 104
+SỐ CA cong_cu/thu_NHATKY1.js: 105
 
 ════════ 6 bài cũ khoá danh sách nút / đường / số dòng (LUAT 6.7 / 6.8 — phiếu thêm nút + đường + một dòng gắn cửa) ════════
 Bản HEAD trên GỐC 648c1e76 (cây nháp):
@@ -133,3 +133,7 @@ SỐ CA cong_cu/thu_GONMENU2.js: 63
 SỐ CA cong_cu/thu_DTLUI1.js: 50
 SỐ CA cong_cu/thu_GIAODIEN6.js: 46
 SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+════════ Chat POS bàn 53 ghép main 67d653cb3 (FACEID-1 #271 + QUYEN-THEM-2 #273) — 26.12.2026 ════════
+thu_NHATKY1.js +1 ca S11b (chữ cho passkey_bat / passkey_tat / passkey_go), chạy TRƯỚC khi sửa tinh.js: ĐỎ 104 đạt · 1 hỏng (S11b — màn hiện "PIN khách · passkey_go"); sau sửa 105 · 0.
+thu_NDAPI1.js A2: 39 → 40 dòng (hai việc mỗi việc một dòng gắn cửa).
