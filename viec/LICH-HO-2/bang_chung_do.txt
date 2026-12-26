@@ -1,0 +1,69 @@
+LICH-HO-2 — bằng chứng bài thử đỏ trên code gốc (K3, cổng A11 / A12 / A16)
+
+Cây gốc 785a0ab (git archive vào thư mục nháp, chỉ chép đè đúng hai bài thử bản HEAD; node_modules nối symlink). cwd = cây gốc.
+Dòng dài hơn 300 ký tự được cắt, đánh dấu " …".
+
+== 1. cong_cu/thu_LICHHO2.js (bài MỚI) — lệnh: node cong_cu/thu_LICHHO2.js
+Trên code GỐC: LICH-HO-2: 8 đạt · 51 hỏng. (8 ca đạt là ca "phải KHÔNG đổi" với lịch cũ — K5.)
+  ✗ A1b 13:00 từng ngày T2…CN → 2 2 2 2 2 1 1 (thứ Bảy, Chủ nhật không có trong thu → hộ mặc định)  — [2,2,2,2,2,2,2]
+  ✗ A1c kết quả giữ dạng cũ: trong khung { ho, theo: lich, den }, ngoài { ho, theo: mac_dinh }  — [{"ho":2,"theo":"lich","den":"2026-12-28T19:00:00"},{"ho":2,"theo":"lich","den":"2027-01-02T19:00:00"}]
+  ✗ A2 Chủ nhật 23:59:59 → thứ Hai 00:00:00: khung thứ Hai 00:00–12:00 → 1 rồi 2; khung Chủ nhật 12:00–23:59 → 23:58:59 hộ 2, thứ Hai 00:00:00 và 13:00 hộ 1
+  ✗ A3 ngày cụ thể THẮNG lịch theo thứ: T4 30/12 08:00–22:00 → 1 2 2 2 1; T3 29/12 14:00–15:00 → 12:30 hộ 1 (khung tuần không chạy), 14:00 hộ 2, 15:00 hộ 1  — [1,2,2,2,1,2,2,2]
+  ✗ A3b ngày cụ thể rơi vào thứ KHÔNG có trong lịch tuần (T7 02/01 09:00–10:00) → 09:00 hộ 2, 10:00 hộ 1; T4 tuần sau (06/01) về lịch tuần 13:00 hộ 2, 09:00 hộ 1
+  ✗ A4 ngày nghi (T5 31/12) → cả ngày hộ mặc định: 00:00, 13:00, 23:59 → 1; mặc định 2 thì ra 2
+  ✗ A5 hạn đổi tay ngày thường: trong khung → hết khung; trước khung → đầu khung; sau khung → hết ngày  — 2026-12-28T09:00:00: 2026-12-28T22:00:00 ≠ 2026-12-28T12:00:00 | 2026-12-28T20:00:00: 2026-12-28T22:00:00 ≠ 2026-12-29T00:00:00
+  ✗ A5b hạn đổi tay theo khung CỦA NGÀY ĐÓ: Chủ nhật không khung → hết ngày (không phải 12:00) · ngày cụ thể trong / trước / sau khung · ngày nghi → hết ngày  — 2027-01-03T09:00:00: 2027-01-03T22:00:00 ≠ 2027-01-04T00:00:00 | 2026-12-31T09:00:00: 2026-12-31T22:00:00 ≠ 2027-01-01T00:00:00 | 2026-12-2 …
+  ✗ A7 chạy với TZ=UTC, TZ=Asia/Ho_Chi_Minh, TZ=America/Los_Angeles (múi giờ tiến trình khác nhau thật) → bảng cả tuần như nhau, 13:00 T2…CN = 2 1 2 1 2 1 1  — b67a26f22a12e6dd2b40bfaa3bdb68063f360249a7989a8a1948cb60121e8a58 12-28T00=1 12-28T13=2 12-29T00=1 12-29T13=2 12-30T00=1 12-30T13=2 12-31T00= …
+  ✗ B1 lưu lịch tuần thu [5,1,3] + hai ngày cụ thể (gửi ngược thứ tự) → 200; đọc lại: thu xếp tăng, ngày xếp theo ngày, dòng nghi chỉ còn ngày  — HTTP 400 · LICH_HO_CHONG · Khung 2 bắt đầu 08:00 trước khi khung 1 kết thúc 09:00 — các khung không được chồng nhau []
+  ✗ B2 thu rỗng · trùng · 0 · 8 · chữ "1" · 1.5 · không phải mảng · null → 400 LICH_HO_SAI  — [{"tu":"12:00","den":"19:00","ho":2,"thu":[]}] → HTTP 200 | [{"tu":"12:00","den":"19:00","ho":2,"thu":[1,1]}] → HTTP 200 | [{"tu":"12:00","den":"19:00","ho":2,"thu":[0]}] → HTTP 200 | [{"tu":"12:00","den":" …
+  ✗ B3 ngay không có thật (30/02) · sai dạng · số · null · rỗng · tháng 13 · dòng nghi có ngày sai · ngày không có thật nằm ở QUÁ KHỨ (không được lặng lẽ bỏ) → 400 LICH_HO_SAI  — [{"tu":"08:00","den":"09:00","ho":2,"ngay":"2027-02-30"}] → HTTP 200 | [{"tu":"08:00","den":"09:00","ho":2,"ngay":"30/12/ …
+  ✗ B3b một ngày hai dòng (hai khung · khung + nghi) · vừa thu vừa ngay · nghi không ngay · nghi không phải true / false → 400 LICH_HO_SAI  — [{"tu":"08:00","den":"09:00","ho":2,"ngay":"2026-12-30"},{"ngay":"2026-12-30","tu":"10:00","den":"11:00","ho":2}] → HTTP 400 · LICH_HO_HO · Khung 2 bắt đầu 10 …
+  ✗ B3c lời báo ngày trùng nêu đúng ngày kiểu Việt Nam (29/02/2028)  — HTTP 400 · LICH_HO_SAI · Giờ phải dạng HH:MM (vd 06:00, 12:00)
+  ✗ B3d sau mọi lần bị từ chối, lịch đã lưu KHÔNG đổi  — [{"tu":"08:00","den":"09:00","ho":2}]
+  ✗ B4 (K5 — không chặn oan) khung chồng giờ nhưng KHÁC ngày · khung mọi ngày + khung một thứ nối liền · ngày cụ thể chồng giờ lịch tuần · chỉ ngày cụ thể · 29/02 năm nhuận · đủ bảy thứ · nghi: false · lịch rỗng → 200  — [{"tu":"12:00","den":"19:00","ho":2,"thu":[1,2,3,4,5]},{"tu":"08:00","den":"14: …
+  ✗ B4b hở / chồng xét TRONG từng ngày: T6 hở 19:00→20:00 → LICH_HO_HO nêu "T6"; khung mọi ngày + T4 hở → LICH_HO_HO nêu "T4"; Chủ nhật chồng → LICH_HO_CHONG nêu "CN"  — HTTP 400 · LICH_HO_HO · Khung 2 bắt đầu 20:00 nhưng khung 1 kết thúc 19:00 — các khung phải nối liền: giờ "Đến" của khung trước =  …
+  ✗ B6 60 ngày cụ thể → 200 · 61 → 400 LICH_HO_SAI nêu 60 · 24 khung tuần + 60 ngày → 200 · 25 khung tuần → 400 LICH_HO_SAI  — HTTP 400 · LICH_HO_SAI · Lịch phải là danh sách tối đa 24 khung giờ | HTTP 400 · LICH_HO_SAI · Lịch phải là danh sách tối đa 24 khung giờ | HTTP 400 · LICH_HO_SAI · Lịch phả …
+  ✗ B7 ngày hôm nay lúc 23:59:59 còn hiện; qua 00:00:00 tự ẩn khỏi màn (GET), chưa lưu thì dữ liệu còn đó  — HTTP 400 · LICH_HO_SAI · Giờ phải dạng HH:MM (vd 06:00, 12:00) [] → []
+  ✗ B7b màn mở từ hôm qua gửi lại cả ngày đã qua (kể cả hộ nay không còn) → 200, dòng đã qua bị dọn khỏi dữ liệu  — HTTP 400 · LICH_HO_QUA_DEM · Khung 09:00–08:00: giờ "Đến" phải sau giờ "Từ" (khung không vắt qua nửa đêm) []
+  ✗ B7c ngày đã qua không tính vào trần 60: 3 ngày đã qua + 60 ngày từ hôm nay → 200, lưu đúng 60  — HTTP 400 · LICH_HO_SAI · Lịch phải là danh sách tối đa 24 khung giờ 0
+  ✗ B8 tắt hộ 2 khi còn ngày cụ thể hôm nay → 400 HO_DANG_DUNG; ngày đó đã qua → tắt được 200 (màn không còn thấy dòng đó để bỏ)  — HTTP 400 · HO_DANG_DUNG · Hộ này đang có trong khung giờ tự đổi hộ — bỏ khỏi lịch trước khi tắt | HTTP 400 · HO_DANG_DUNG · Hộ này đang có trong khung giờ tự đổi hộ — b …
+  ✗ B9 luật PIN giữ nguyên: lịch theo thứ không PIN → 403 CAN_PIN_CHU_QUAN; lịch sai + PIN sai → báo lịch sai trước (không ăn lượt PIN)  — HTTP 403 · CAN_PIN_CHU_QUAN · Cần PIN chủ quán | HTTP 400 · PIN_CHU_QUAN_SAI · PIN chủ quán không đúng
+  ✗ C1 đơn tiền mặt: T7 13:00 · CN 13:00 · T2 11:59:59 / 12:00:00 / 18:59:59 / 19:00:00 → 1 1 1 2 2 1  — HTTP 400 · LICH_HO_SAI · Giờ phải dạng HH:MM (vd 06:00, 12:00) [1,1,1,1,1,1]
+  ✗ C3 đơn ngày cụ thể: T4 07:59:59 / 08:00:00 / 21:59:59 / 22:00:00 → 1 2 2 1; ngày nghi T5 13:00 → 1  — [1,2,1,1,1]
+  ✗ C4b đổi tay ở ngày cụ thể: trong khung 09:00 → hạn 22:00, 21:59:59 vẫn hộ đổi tay; trước khung 07:00 → hạn 08:00; ngày nghi → hạn hết ngày, 13:00 hộ 2  — [{"ho":1,"het_luc":"2026-12-31T00:00:00","nguoi":"admin","luc":"2026-12-30T09:00:00"},[1],{"ho":2,"het_luc":"2026-12-30T08:00:00","nguoi":"adm …
+  ✗ C5 QR tạo T2 11:59:59 (hộ 1), tiền về 12:00:01 → đơn hộ 1 trong khi đơn mới lúc đó hộ 2; phiên tạo 18:59:59 (hộ 2) chốt 19:00:01 → đơn hộ 2, đơn mới hộ 1  — HTTP 200 HTTP 200 [1,1,1,1]
+  ✗ C5b phiên tạo 13:00 (hộ 2), chủ quán đặt hôm đó thành ngày nghi rồi mới chốt → đơn giữ hộ 2 của phiên, đơn mới về hộ 1  — HTTP 400 · LICH_HO_SAI · Giờ phải dạng HH:MM (vd 06:00, 12:00) HTTP 200 1
+  ✗ C6 hai người cùng bấm Lưu hai lịch khác nhau → cả hai 200, nhật ký đủ hai dòng, dữ liệu là TRỌN một trong hai (không trộn)  — HTTP 400 · LICH_HO_SAI · Giờ phải dạng HH:MM (vd 06:00, 12:00) HTTP 200 [{"tu":"08:00","den":"10:00","ho":2}]
+  ✗ D2 nhật ký Cài đặt: một dòng ho_lich, cửa ho_kd, giá trị mới là đúng lịch vừa lưu  — {"moi":"[{\"den\":\"12:00\",\"ho\":2,\"tu\":\"00:00\"}]","man":"Thông tin quán › Hộ kinh doanh","cua":"ho_kd"}
+  ✗ D3 khôi phục tệp cũ vào máy đang bán → khoá khác theo tệp, lịch theo thứ / ngày đang dùng GIỮ NGUYÊN  — HTTP 200 [{"tu":"12:00","den":"19:00","ho":2}]
+  ✗ E0 dựng được lichHo.js + LichHo.jsx  — Build failed with 2 errors:
+  ✗ E1 đọc thứ: đủ bảy → "Mọi ngày" · T2–T6 → "T2 đến T6" · "T6…" hai ngày liền → "T7, CN" · rời → "T2, T4, T6 đến CN" · "CN"  — "ném: undefined is not a function"
+  ✗ E2 vào màn gọn: lịch cũ một khung → đủ bảy thứ · khung theo thứ + ngày · chưa có lịch · chỉ có ngày · có hộ thứ ba ĐANG TẮT · hộ thứ hai mang số 3 (hộ 2 đã tắt)  — ["ném: L.docLichGon is not a function","ném: L.docLichGon is not a function","ném: L.docLichGon is not a function","ném: L.docLichGo …
+  ✗ E2b giữ màn đang có: ba hộ · một hộ · hai khung · mặc định hộ 2 · khung của hộ 1 · ngày cụ thể ghi giờ hộ 1 · hộ 2 đang tắt → null  — ["ném: L.docLichGon is not a function","ném: L.docLichGon is not a function","ném: L.docLichGon is not a function","ném: L.docLichGon is not a function","ném: L.d …
+  ✗ E3 mở rồi lưu lại không đổi gì → gửi ĐÚNG lịch cũ từng chữ (lịch cũ không tự mọc thu, không sinh nhật ký thừa)  — ["ném: L.docLichGon is not a function","ném: L.docLichGon is not a function","ném: L.docLichGon is not a function","ném: L.docLichGon is not a function"]
+  ✗ E3b bỏ chọn cả bảy thứ → gửi lịch KHÔNG có khung tuần (máy chủ từ chối thu rỗng), ngày cụ thể vẫn còn  — ném: L.docLichGon is not a function
+  ✗ E7 màn nhiều khung giữ lịch đã cài: thêm khung nối 19:00 cùng các thứ, đứng trước ngày cụ thể · lịch rỗng → 06:00 · đổi "Đến" khung 1 kéo "Từ" khung 2, đổi khung tuần cuối KHÔNG chạm ngày cụ thể  — "ném: L.themKhungTuan is not a function"
+  ✗ E4 câu một ngày: "T4 30/12: 08:00–22:00 bán bằng Nắng 9" · "CN 03/01: cả ngày bán bằng Bốn Mùa" · "T2 28/12: …"  — "ném: L.cauNgay is not a function"
+  ✗ E5 thêm ngày: chưa chọn ngày · ngày đã qua · ngày đã có dòng · Đến không sau Từ · thiếu giờ → có lời báo; ngày mới / hôm nay nghi → không lỗi  — ["ném: L.loiNgay is not a function","ném: L.loiNgay is not a function"]
+  ✗ E6 nút Lưu: giờ đúng → được · Đến ≤ Từ → khoá · chưa chọn thứ và để trống giờ → được (chỉ dùng ngày cụ thể) · chọn thứ mà trống giờ → khoá  — "ném: L.loiLich is not a function"
+  ✗ F1 theo lịch: "Đang bán bằng" + tên đầy đủ hộ 2, "Theo lịch, tới 19:00 tự về Bốn Mùa", nút "Đổi ngay sang Bốn Mùa", tiêu đề "Lịch bán bằng Nắng 9"  — ném: L.docLichGon is not a function
+  ✗ F2 câu đọc lại "T2 đến T6, từ 12:00 đến 19:00 bán bằng Nắng 9. Giờ còn lại bán bằng Bốn Mùa."
+  ✗ F3 đúng bảy nút thứ T2…CN, bấm sẵn T2–T6
+  ✗ F4 danh sách ngày: hai câu + hai nút Bỏ, nút "Thêm ngày cụ thể", MỘT nút Lưu lịch
+  ✗ F5 chưa có lịch: "Ngoài giờ của Nắng 9", "Chưa chọn ngày nào: lúc nào cũng bán bằng Bốn Mùa.", nút đổi sang Nắng 9  — ném: L.docLichGon is not a function
+  ✗ F6 đổi tay: nói rõ lúc tự về lịch — "tới 19:00 tự về lịch" / hạn 00:00 → "hết ngày tự về lịch"  — ném: L.docLichGon is not a function ‖ ném: L.docLichGon is not a function
+  ✗ F7 quản lý không được trao quyền: không nút Lưu / Thêm ngày / Bỏ, ô giờ và nút thứ bị khoá; nút Đổi ngay vẫn có (luật hôm nay)  — ném: L.docLichGon is not a function
+  ✗ F8 HoKinhDoanh.jsx chọn màn bằng docLichGon, vẽ <LichHo khi có, KHÔNG thì giữ màn đang có (Thêm giờ chuyển, Hộ mặc định, Đổi hộ ngay còn đó)
+  ✗ F9 tên hộ không viết cứng trong màn mới, không fetch trần / localStorage
+  ✗ G1 kiem_tra_truoc_khi_giao.js chạy bài này
+
+Trên code ĐÃ VÁ: LICH-HO-2: 58 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_LICHHO2.js: 58
+(Trên gốc tổng là 59 vì E0 "dựng được lichHo.js + LichHo.jsx" chỉ hiện khi dựng hỏng.)
+
+== 2. cong_cu/thu_DOCBAOCAO1.js (bài SỬA thường — LUAT §6.8: màn đổi theo bản chủ quán duyệt 26.12) — lệnh: node cong_cu/thu_DOCBAOCAO1.js
+Trên code GỐC, bản bài thử mới: 87 đạt · 1 hỏng
+  ✗ G3c (chủ quán 26.12 "chưa thấy cài đặt lịch chuyển") mục lịch luôn thấy: màn gọn (hai hộ) HOẶC "Lịch chuyển hộ theo giờ", không theo điều kiện nào khác; dưới 2 hộ có câu nói cần gì  — false
+
+Trên code ĐÃ VÁ: 88 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_DOCBAOCAO1.js: 88
