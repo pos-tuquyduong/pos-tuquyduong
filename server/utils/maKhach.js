@@ -14,6 +14,7 @@ const { ghiKhiDangKy } = require('./gioiThieu');   // GIOI-THIEU-1
 const { chuanPhienBan, ghiDongY, canDongY, NGUON } = require('./dongY');   // DONG-Y-1 · DONG-Y-2 canDongY
 const { guiMaKhach, coKenhGui } = require('./guiMaKhach');
 const { khoaKhach } = require('../middleware/khachAuth');
+const { baoDangNhapQuay } = require('./thongBao');   // OTP-QUAY-2: báo khách khi mã quầy mở tài khoản đã có
 
 const GIOI_HAN = {
   HAN_MA_PHUT: 5,     // mã sống 5 phút
@@ -103,11 +104,12 @@ function bamMa(sdt, ma) {
 const sinhMa = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
 const hanMa = () => `+${GIOI_HAN.HAN_MA_PHUT} minutes`;
 
-/** D — nhân viên cấp mã tại quầy: không giới hạn lượt xin. */
-async function capMaQuay(sdt, nguoiCap, ip) {
+/** D — chèn THẲNG một mã quầy, KHÔNG kiểm gì. Cửa POST /api/pos/kh/cap-ma đi qua utils/capMaQuay.js (OTP-QUAY-2: chặn số đã có tài khoản, PIN,
+ *  trần ngày) — hàm này chỉ là bước chèn của nhánh chủ quán ở đó (soCu: 1 | 0; NULL = dòng kiểu cũ). */
+async function capMaQuay(sdt, nguoiCap, ip, soCu = null) {
   const ma = sinhMa(), now = bayGio();
-  await run(`INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, ip, tao_luc, het_han)
-    VALUES (?, ?, 'quay', ?, ?, ?, ${GIO})`, [sdt, bamMa(sdt, ma), nguoiCap, ip, now, now, hanMa()]);
+  await run(`INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, cap_boi, ip, tao_luc, het_han, so_cu)
+    VALUES (?, ?, 'quay', ?, ?, ?, ${GIO}, ?)`, [sdt, bamMa(sdt, ma), nguoiCap, ip, now, now, hanMa(), soCu]);
   return { ma, het_han_giay: GIOI_HAN.HAN_MA_PHUT * 60 };
 }
 
@@ -191,7 +193,8 @@ const xoaDemMatKhau = (sdt) => run('DELETE FROM pos_kh_lan_thu WHERE loai = ? AN
  * DONG-Y-2: Cài đặt "bắt buộc đồng ý" bật (canDongY) mà SĐT chưa là khách gửi thiếu / bản nhỏ hơn → CHUA_DONG_Y ở bước 3, SAU CAN_TEN, TRƯỚC giữ lượt:
  *  chưa tạo khách, chưa tiêu mã, chưa tốn lượt (gửi lại cùng mã kèm số đúng là qua). Khách cũ không đi qua bước 3 → không bao giờ bị chặn ở đây.
  */
-async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY } = {}) {
+// baoQuay (OTP-QUAY-2): false = mã chỉ để XÁC NHẬN thao tác (xoá tài khoản — routes/kh/index.js), không phải "vừa đăng nhập" → không báo khách.
+async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY, baoQuay = true } = {}) {
   const now = bayGio();
   const dong = await queryOne(`SELECT id, ma_bam, nguon, tao_luc FROM pos_kh_ma_dang_nhap
     WHERE sdt = ? AND dung_luc IS NULL AND het_han > ? AND so_lan_thu < ?
@@ -225,9 +228,16 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY } = 
 
   const tx = await beginTransaction();
   try {
+    // OTP-QUAY-2: báo khách theo tình trạng số LÚC DÙNG mã (đọc TRƯỚC khi chiếm — sau đó chính mã này đã tính là "mã đã dùng"); MỘT vị từ với cửa cấp mã
+    // (daCoTaiKhoan, utils/capMaQuay.js — gọi trễ vì capMaQuay nạp file này). Mã App tự xin ('gui') và xác nhận thao tác (baoQuay false) → không báo.
+    const baoKhach = baoQuay && dong.nguon === 'quay' && await require('./capMaQuay').daCoTaiKhoan(sdt, tx);
     const chiem = await tx.run(`UPDATE pos_kh_ma_dang_nhap SET dung_luc = ?
       WHERE id = ? AND dung_luc IS NULL`, [now, dong.id]);
     if (!chiem || chiem.changes !== 1) { await tx.rollback(); return { loi: 'MA_HET_HAN' }; }
+    // OTP-QUAY-2: một mã đã dùng → mọi mã khác còn sống của SĐT này hết hạn ngay. Không ai mất gì (chỉ mã MỚI NHẤT dùng được), nhưng mã cũ hơn không
+    // còn "sống lại" thành cửa sau vào tài khoản vừa có (mã cấp lúc số còn mới, không PIN — soát vòng 2).
+    // Cố ý `id <> ?` (không `id < ?`): mã MỚI HƠN chèn chen giữa cũng chết — `id < ?` mở lại đúng cửa sau đó (soát vòng 3).
+    await tx.run('UPDATE pos_kh_ma_dang_nhap SET het_han = ? WHERE sdt = ? AND id <> ? AND dung_luc IS NULL AND het_han > ?', [now, sdt, dong.id, now]);
     let laMoi = false;   // khách cũ / trùng (quầy vừa tạo cùng SĐT) → dang_nhap
     if (!khach) {   // KHACH-APP-1 (C): cùng hàm tạo với quầy; trùng (quầy vừa tạo cùng SĐT) → đăng nhập vào khách đó
       const t = await taoKhach({ phone: sdt, name: tenMoi, xung_ho: xhMoi, address: dcMoi, created_by: 'app_kh' }, tx);
@@ -242,7 +252,10 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY } = 
     const kh = await tx.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [sdt]);
     if (!kh) throw new Error('không tạo được khách');
     if (typeof dy === 'number') await ghiDongY(tx, kh.id, dy, laMoi ? NGUON.DANG_KY : NGUON.DANG_NHAP);
+    // OTP-QUAY-2: mã QUẦY mở số đã có tài khoản / giá trị → đánh dấu để hộp tin App hiện "Đăng nhập bằng mã tại quầy" + tin đẩy sau commit
+    if (baoKhach) await tx.run('UPDATE pos_kh_ma_dang_nhap SET bao_khach = 1 WHERE id = ?', [dong.id]);
     await tx.commit();
+    if (baoKhach) baoDangNhapQuay(kh.id, now);   // không chờ, không ném (utils/thongBao.js)
     return { khachId: kh.id };
   } catch (err) {
     try { await tx.rollback(); } catch { /* đã đóng */ }
@@ -250,5 +263,5 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY } = 
   }
 }
 
-module.exports = { GIOI_HAN, chuanSdt, chuanTen, chuanXungHo, chuanDiaChi, giuLuotBoNho, giuLuotMenu, giuLuotGiaHan, capMaQuay, xinMaGui, giuLuotNhanMa, giayChoNhanMa,
+module.exports = { GIOI_HAN, bamMa, sinhMa, chuanSdt, chuanTen, chuanXungHo, chuanDiaChi, giuLuotBoNho, giuLuotMenu, giuLuotGiaHan, capMaQuay, xinMaGui, giuLuotNhanMa, giayChoNhanMa,
   giuLuotMatKhau, xoaDemMatKhau, xacMinhMa };

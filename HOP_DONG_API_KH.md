@@ -1,7 +1,7 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 72
-NGAY: 2026-12-25
+PHIEN_BAN: 73
+NGAY: 2026-12-26
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
   nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) + WALLET-1 (utils/theVi.js; WALLET-2: theViDungDuoc → /toi.the_vi) + THONG-TIN-MON-1 (nang_cap/073_gioi_thieu_youtube.js) + ANH-APP-1 (utils/anhThe.js, nang_cap/074_anh_the_them.js, routes/rewards.js) + QUAN-TT-1 + QUAN-TT-2 (utils/thongTinQuan.js — GET /quan) + XOA-TB-1 (utils/xoaTaiKhoan.js — máy nhận thông báo, qua_hien_vat_cho_nhan) + SO-DIA-CHI-1 (utils/soDiaChi.js, routes/kh/diaChi.js, nang_cap/079_so_dia_chi.js) + NHAN-MON-1 (utils/nhanMon.js, nang_cap/*_nhan_mon.js — `nhan` của /menu) + CO-LY-1 (utils/coLy.js, nang_cap/088_co_ly.js) + LAM-TRON-1a (utils/lamTron.js, nang_cap/090_lam_tron.js, routes/hoaDon.js dungLamTron) + LAM-TRON-1b (routes/kh/nhapMaBill.js, utils/maBill.js, utils/maKhach.js giayChoNhanMa, nang_cap/095_nhap_ma_bill.js) + GIOVANG-1 (utils/flashState.js, utils/giaHang.js giaGioVang / chonGioVang — `gia_mon`, `uu_dai_gv_sap`) + TANG-TAY-1 (viec/tangTay.js — dòng điểm / nguồn voucher `quan_tang`) + DIEM-HESO-3 (utils/dotGiam.js docDotNgay, routes/products.js layMenuQuay — `nhan_diem_dot`; utils/diemThat.js heSoBan; routes/hoaDon.js + utils/dongHoaDon.js — nhãn ×k trong `hoa_don[]`) + KHOA-KH-1 (khoa_khach/duLieu.js, nang_cap/104_khoa_khach.js — `TK_BI_KHOA`) + KH-THEM-TT-1 (routes/kh/index.js — `uu_dai_dot`; utils/donApp.js giaoChoApp + `da_tra_sau_hoan` — utils/tienDaTra.js daTraSauHoan, routes/thanh-toan.js cheSdt; utils/dongHoaDon.js — `diem_thu_hoi`, `nhan_uu_dai`) + TIEN-THUA-2 (utils/tienThoi.js, nang_cap/105_tien_thoi.js, utils/maBill.js hetHanMaDon, routes/kh/nhapMaBill.js, routes/hoaDon.js dungTienThoi, utils/lichSuVi.js phanLoai) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
@@ -85,6 +85,16 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /ma-san-sale` | không | — | `data[] { ma, mo_ta, het_han, con_luot }` — mã giảm giá CHUNG quán bật "Hiện trên App", đang dùng được (v50 — xem "Ghi chú v53") |
 | `POST /thong-bao/:id/cham` | không | `{ nen_tang: "ios" \| "android" \| "web", tu?: "day" \| "hop" }` — đếm một lượt mở, KHÔNG danh tính (v49) | — |
 
+
+### Ghi chú v73 — tin "Đăng nhập bằng mã tại quầy" (OTP-QUAY-2; số ghép lúc gộp; chủ quán duyệt kế hoạch 24.12)
+- **`GET /thong-bao` → `data[]`** thêm MỘT loại phần tử (cùng dạng, không trường mới): khi mã nhân viên cấp tại quầy được dùng vào số ĐÃ CÓ tài khoản / giá trị (đã dùng App, có mật khẩu App, có ví khác 0, điểm, đơn… — xét LÚC DÙNG mã) —
+  `id` = `"q<số>"`, `nhom: "tai_khoan"` (giá trị `nhom` MỚI), `tieu_de: "Đăng nhập bằng mã tại quầy"`,
+  `noi_dung: "Tài khoản của bạn vừa đăng nhập bằng mã cấp tại quầy lúc HH:mm dd/mm."` (giờ VN lúc dùng mã), `luc` = giờ VN lúc dùng mã, `het_han: null`,
+  `mo: "trang_chu"`. Số mới (kể cả hồ sơ quầy "Thêm khách" chưa giao dịch), mã App tự xin và mã dùng để xác nhận xoá tài khoản KHÔNG có tin này. 30 ngày, ≤ 50, mới trước như mọi tin của hộp.
+- **Tin đẩy** (theo công tắc thông báo của quán, tới máy `cho_phep` tin đơn): APNs `{ aps: { alert: { title, body }, sound: "default" }, loai: "dang_nhap_quay" }`,
+  Web Push `{ tieu_de, noi_dung, loai: "dang_nhap_quay" }` — chữ như phần tử hộp tin. Không `id` (tin này không gọi `/cham`).
+- App gặp `nhom` lạ hiện như tin thường; App cũ chạy nguyên. Gợi ý App: chạm tin → nếu không phải chính khách đăng nhập, nhắc đổi mật khẩu / PIN.
+- Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường. (Cửa quầy `POST /api/pos/kh/cap-ma` đổi luật cấp mã — KHÔNG thuộc hợp đồng này.)
 
 ### Ghi chú v72 — quầy không đủ tiền trả lại: khách để lại vào tài khoản / nhận qua mã bill (TIEN-THUA-2; số ghép lúc gộp — SUA-TIEN-1 v67, KHOA-KH-1 v68, CT-1b v69, KH-THEM-TT-1 v70, FACEID-1 v71; chủ quán duyệt kế hoạch 24.12)
 Ở quầy, khách trả tiền mặt mà quầy không đủ tiền trả lại → nhân viên bấm nút, khách đồng ý để lại phần thừa (tối đa trần ở Cài đặt POS, mặc định 50.000đ;
@@ -381,7 +391,8 @@ Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường 
   thường có `_`, vd `tea_12`) · `ct:<mã chương trình>` (mã = `ma` của `/chuong-trinh`, chữ thường có `_`) · `don:<ma_don>` (chỉ tin đơn trong hộp tin).
   **App gặp `mo` lạ → mở Trang chủ** (thêm chỗ mở mới không làm hỏng App cũ). App luôn hỏi lại POS khi mở (món / chương trình có thể đã hết).
 - **`GET /thong-bao`** (token): tin ưu đãi / tin quán gửi tới nhóm có khách (kể cả khi máy tắt "Ưu đãi" hoặc vượt trần — tin VẪN vào hộp) + tin đơn của chính khách
-  (`id` = `"d<số>"`, `nhom: "don_hang"`, `mo: "don:<ma_don>"`, chữ = câu tin đơn đang cài). 30 ngày, tối đa 50, mới trước. `luc` = giờ VN bắt đầu gửi;
+  (`id` = `"d<số>"`, `nhom: "don_hang"`, `mo: "don:<ma_don>"`, chữ = câu tin đơn đang cài) + tin đăng nhập bằng mã tại quầy (`id` = `"q<số>"`, `nhom: "tai_khoan"` —
+  v67, xem "Ghi chú v67"). 30 ngày, tối đa 50, mới trước. `luc` = giờ VN bắt đầu gửi;
   `het_han` = giờ VN hoặc `null` (hết hạn → App làm mờ). "Đã đọc" App lưu trên máy.
 - **`GET /thong-bao/chung`** (KHÔNG token, chung trần lượt / IP với `/menu` → 429 `QUA_NHIEU_LAN`): cho khách chưa đăng nhập — CHỈ tin gửi "Tất cả khách", đã bắt
   đầu gửi, chưa hết hạn; cùng dạng phần tử với `GET /thong-bao`. Không tin nhắm nhóm (hạng, lâu chưa ghé…), không tin đơn, không dữ liệu khách.
@@ -1110,7 +1121,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 72,
+  "phien_ban": 73,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -1396,4 +1407,5 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v70 · 25.12.2026 · KH-THEM-TT-1 (số ghép lúc gộp — SUA-TIEN-1 v67, KHOA-KH-1 v68, CT-1b v69) (chủ quán duyệt kế hoạch 24.12): `GET /menu` thêm `data[].uu_dai_dot` + `co[].uu_dai_dot` (giá đợt + hạng, không bao giờ Giờ vàng); `GET /voucher` ghi `data[].nguon` vào khối máy đọc (trường có từ v15); `GET /don` + `GET /don/:ma` → `giao.nguoi_nhan`, `giao.sdt_nhan_che` (SĐT che sẵn ở máy chủ); `GET /don/:ma` thêm `da_tra_sau_hoan`; `hoa_don[]` thêm dòng `diem_thu_hoi` và khoá `nhan_uu_dai` ở dòng `mon` có giảm. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v67".
 - v71 · 25.12.2026 · FACEID-1 (chủ quán duyệt 25.12 17:20; gộp 26.12 trước TIEN-THUA-2 v72): đăng nhập bằng Face ID / vân tay — 6 cửa MỚI (`POST /dang-nhap/passkey/bat-dau`, `/xong`,
   `POST /passkey/dang-ky/bat-dau`, `/xong`, `GET /passkey`, `DELETE /passkey/:id`), 5 mã lỗi MỚI `PASSKEY_*`. Không đổi cửa / trường / mã lỗi cũ — App cũ chạy nguyên. Xem "Ghi chú v71".
-- v72 · 25.12.2026 · TIEN-THUA-2 (số ghép lúc gộp — SUA-TIEN-1 v67, KHOA-KH-1 v68, CT-1b v69, KH-THEM-TT-1 v70, FACEID-1 v71) (chủ quán duyệt kế hoạch 24.12 + bổ sung 12:55): quầy không đủ tiền trả lại — khách để lại (≤ trần Cài đặt) vào ví ngay (`GET /vi` dòng `tien_thua` "Tiền trả lại đơn #<số bill>"; âm "Thu hồi tiền trả lại đơn thử") hoặc khách vãng lai nhận qua `POST /nhap-ma-bill`: `tien_thua` gồm số để lại; đơn bấm nút có hạn mã N ngày (mặc định 7) cho cả điểm lẫn tiền, `het_han_luc` = hạn đó (`/nhan-diem` cùng hạn); `GET /don/:ma` `hoa_don[]` thêm dòng `tien_thoi_vi`, `tien_thoi`. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v71".
+- v72 · 25.12.2026 · TIEN-THUA-2 (số ghép lúc gộp — SUA-TIEN-1 v67, KHOA-KH-1 v68, CT-1b v69, KH-THEM-TT-1 v70, FACEID-1 v71) (chủ quán duyệt kế hoạch 24.12 + bổ sung 12:55): quầy không đủ tiền trả lại — khách để lại (≤ trần Cài đặt) vào ví ngay (`GET /vi` dòng `tien_thua` "Tiền trả lại đơn #<số bill>"; âm "Thu hồi tiền trả lại đơn thử") hoặc khách vãng lai nhận qua `POST /nhap-ma-bill`: `tien_thua` gồm số để lại; đơn bấm nút có hạn mã N ngày (mặc định 7) cho cả điểm lẫn tiền, `het_han_luc` = hạn đó (`/nhan-diem` cùng hạn); `GET /don/:ma` `hoa_don[]` thêm dòng `tien_thoi_vi`, `tien_thoi`. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v72".
+- v73 · 26.12.2026 · OTP-QUAY-2 (số ghép lúc gộp) (chủ quán duyệt kế hoạch 24.12): `GET /thong-bao` thêm tin `nhom: "tai_khoan"` (`id` "q<số>", `mo: "trang_chu"`) khi mã cấp tại quầy được dùng vào số đã có tài khoản / giá trị + tin đẩy `loai: "dang_nhap_quay"`. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v73".

@@ -642,7 +642,7 @@ router.post('/toi/xoa-tai-khoan', async (req, res) => {
     if (b.xac_nhan !== 'XOA') return bao(res, 'XAC_NHAN_SAI');
     const tt = await xoaTK.tinhTrang(kh);
     if (tt.chan) return bao(res, tt.chan);
-    const xt = coMatKhau(kh) ? await soMatKhau(kh.phone, kh.mat_khau_bam, b.mat_khau, req.ip || '') : await xacMinhMa(kh.phone, String(b.ma ?? ''));
+    const xt = coMatKhau(kh) ? await soMatKhau(kh.phone, kh.mat_khau_bam, b.mat_khau, req.ip || '') : await xacMinhMa(kh.phone, String(b.ma ?? ''), { baoQuay: false });
     if (xt.loi) return bao(res, xt.loi);
     const kq = await xoaTK.xoaTaiKhoan(kh);
     if (kq.loi === 'DA_XOA') return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ — đăng nhập lại', code: 'KH_TOKEN_SAI' });   // lần bấm thứ hai

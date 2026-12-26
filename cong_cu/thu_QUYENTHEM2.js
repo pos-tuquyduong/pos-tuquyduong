@@ -159,8 +159,8 @@ async function main() {
   // ═══════════════════════════════════════════════════════════════════
   muc('[N1] danh sách loại + danh sách người duyệt (CÙNG hàm nguoiDuyetChon)');
   await chay('N1', async () => {
-    k('N1a LOAI_CHON đúng 5 loại (so BẰNG): in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may',
-      J(T.LOAI_CHON) === '["in_gift","chinh_vi","huy_gift","phieu_kho","huy_hoan_ngoai_may"]', J(T.LOAI_CHON));
+    k('N1a LOAI_CHON đúng 6 loại (so BẰNG): in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may, vuot_cap_ma (OTP-QUAY-2 ghép sau)',
+      J(T.LOAI_CHON) === '["in_gift","chinh_vi","huy_gift","phieu_kho","huy_hoan_ngoai_may","vuot_cap_ma"]', J(T.LOAI_CHON));
     const dsPk = await nguoiDuyetDs('phieu_kho', 'lan');
     k('N1b GET /viec/nguoi-duyet?loai=phieu_kho (nhân viên lan): chủ quán ĐẦU, rồi các quản lý đang làm; không nhân viên, không chính mình',
       dsPk[0] === CHU && J([...dsPk].sort()) === J([CHU, 'ha', 'khoa', 'minh'].sort()), J(dsPk));

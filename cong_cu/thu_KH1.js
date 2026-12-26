@@ -353,9 +353,11 @@ async function main() {
     k('B1 IP đã 20 lần → 429', la(ip20, 429, 'QUA_NHIEU_LAN'), moTa(ip20));
     await db.run("UPDATE pos_kh_ma_dang_nhap SET ip = 'ip-cu' WHERE ip = ?", [IP_THU]);
 
-    const q3 = sdtMoi(); let du6 = 0;
-    for (let i = 0; i < 6; i++) if (la(await capMa(q3), 200)) du6++;
-    k('B1 cap-ma quầy 6 lần liền cùng SĐT → 6 lần 200', du6 === 6, `${du6}/6`);
+    // OTP-QUAY-2 (chủ quán duyệt 24.12 — thay "mã quầy không giới hạn" Q7): trần mặc định 5 mã / SĐT / ngày ở quầy
+    const q3 = sdtMoi(); const lan6 = [];
+    for (let i = 0; i < 6; i++) lan6.push(await capMa(q3));
+    k('B1 cap-ma quầy cùng SĐT: lần 1–5 → 200, lần 6 → 429 QUA_GIOI_HAN_CAP_MA (trần SĐT mặc định 5 — OTP-QUAY-2)',
+      lan6.slice(0, 5).every((r) => la(r, 200)) && la(lan6[5], 429, 'QUA_GIOI_HAN_CAP_MA'), lan6.map(moTa).join(' / '));
   });
 
   muc('[B2] xác minh: ≤ 5 lần / mã (A3) · ≤ 10 lần sai / SĐT / giờ — chỉ mã App; mã quầy luôn dùng được (Q7)');

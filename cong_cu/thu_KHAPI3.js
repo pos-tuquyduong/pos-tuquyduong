@@ -229,7 +229,13 @@ async function main() {
     const soKhach = Number((await db.queryOne('SELECT COUNT(*) AS n FROM pos_customers WHERE phone = ?', [s])).n);
     k('B7 hai yêu cầu song song cùng mã sau CAN_TEN → đúng MỘT 200, một khách', dua.filter((x) => x.status === 200).length === 1 && soKhach === 1, dua.map(moTa).join(' / '));
     const qc = await khachQuay();
-    s = qc.sdt; r = await xacMinh({ sdt: s, ma: await capMa(s), xung_ho: 'ong', dia_chi: 'y'.repeat(400) });
+    s = qc.sdt;
+    // OTP-QUAY-2: số đã đăng nhập bằng mã quầy = tài khoản đã có → nhân viên KHÔNG cấp được nữa; mã cho khách cũ lấy qua bước ghi của chủ quán
+    const nvCu = await goi('POST', '/pos/kh/cap-ma', { sdt: s }, { tk: tkNv });
+    const soMaNv = Number((await db.queryOne("SELECT COUNT(*) AS n FROM pos_kh_ma_dang_nhap WHERE sdt = ? AND nguon = 'quay'", [s])).n);
+    k('B8b nhân viên cấp mã cho khách CŨ (đã đăng nhập bằng mã quầy) → 403 SO_DA_CO_TAI_KHOAN, không mã nào được cấp thêm (OTP-QUAY-2)',
+      la(nvCu, 403, 'SO_DA_CO_TAI_KHOAN') && nvCu.j.ma === undefined && soMaNv === 1, `${moTa(nvCu)} · mã quầy ${soMaNv}`);
+    r = await xacMinh({ sdt: s, ma: String((await maKhach.capMaQuay(s, 'chu_thu', '127.0.0.1')).ma), xung_ho: 'ong', dia_chi: 'y'.repeat(400) });
     const kc = await khach(s);
     k('B8 khách CŨ đăng nhập kèm xưng hô lạ + địa chỉ 400 ký tự → 200, CSDL không đổi', la(r, 200) && kc.xung_ho === null && kc.address === '12 Phố Cũ', moTa(r));
   });

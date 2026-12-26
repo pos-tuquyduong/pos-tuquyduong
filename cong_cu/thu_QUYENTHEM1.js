@@ -5,7 +5,7 @@
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_QUYENTHEM1.js
  *  Khuôn thu_BAOMATPOS3.js: router THẬT + middleware thật, kho thử TẠM (mọi bước nâng cấp), gọi qua HTTP thật.
  *  Mỗi cửa "chỉ chủ quán" của bảng 2.1 (ke_hoach.md) thử 4 vai: chủ quán (qua) · quản lý CÓ đúng mã (qua) · quản lý có MỌI mã TRỪ mã này (403 — "đúng một
- *  phép") · nhân viên có đủ mã ghi tay trong cột (403). Mục 7: quản lý có đủ 14 mã → 403. Màn: đọc tĩnh JSX / menu (thao tác tay ghi ở trang_thai.md).
+ *  phép") · nhân viên có đủ mã ghi tay trong cột (403). Mục 7: quản lý có đủ 15 mã → 403. Màn: đọc tĩnh JSX / menu (thao tác tay ghi ở trang_thai.md).
  *  Bản đột biến: viec/QUYEN-THEM-1/dot_bien.py chép server/ + client/src/ + cong_cu/ ra thư mục tạm rồi chạy bài trong đó.
  */
 const fs = require('fs');
@@ -40,7 +40,7 @@ const doc = (f) => { try { return fs.readFileSync(path.join(GOC, f), 'utf8'); } 
 const thu = async (f) => { try { return await f(); } catch (e) { return { loi: String(e && e.message || e).slice(0, 160) }; } };
 
 const MA = ['qt_thong_bao', 'qt_may_in', 'qt_giao_viec', 'qt_khoi_phuc', 'qt_tai_khoan', 'qt_hoa_don', 'qt_lam_lai', 'qt_hoan_tien', 'qt_giam_gia',
-  'qt_qua', 'qt_goi_nap', 'qt_ban_khong_kiem', 'qt_ho_kenh', 'qt_xoa_tk_khach'];
+  'qt_qua', 'qt_goi_nap', 'qt_ban_khong_kiem', 'qt_ho_kenh', 'qt_xoa_tk_khach', 'qt_cap_ma_app'];   // OTP-QUAY-2 (chủ quán 25.12): + Cấp mã App
 const CONG = ['CHI_CHU_QUAN', 'KHONG_CO_QUYEN', 'PERMISSION_DENIED', 'ROLE_NOT_ALLOWED'];   // 403 của cổng vai / quyền
 const LOI_PIN = ['PIN_CHU_QUAN_SAI', 'CHUA_CO_PIN_CHU_QUAN', 'PIN_DUYET_SAI', 'CAN_DAT_PIN_DUYET', 'CAN_PIN_CHU_QUAN', 'PIN_CHU_QUAN_KHOA', 'QUA_NHIEU_LAN', 'MAT_KHAU_SAI'];
 const biCong = (r) => r.status === 403 && CONG.includes(r.j.code);
@@ -212,7 +212,7 @@ async function main() {
     ca('A4b trao cho quản lý đang TẮT → 400 TK_DANG_TAT (mã riêng — vòng sửa 2), cột không đổi · THU quyền của người đó → 200, cột rỗng',
       t1.status === 400 && t1.j.code === 'TK_DANG_TAT' && t2.status === 200 && (await nd(qtat)).quyen_them === '', [tt(t1), tt(t2), (await nd(qtat)).quyen_them]);
     const r5 = await goi('GET', '/api/pos/users/quyen-them', await ve(id.chu));
-    ca('A6 chủ quán đọc danh sách trao được → đúng 14 mã theo thứ tự bảng, mỗi mã có tên', r5.status === 200 && Array.isArray(r5.j.data)
+    ca('A6 chủ quán đọc danh sách trao được → đúng 15 mã theo thứ tự bảng, mỗi mã có tên', r5.status === 200 && Array.isArray(r5.j.data)
       && JSON.stringify(r5.j.data.map((x) => x.ma)) === JSON.stringify(MA) && r5.j.data.every((x) => typeof x.ten === 'string' && x.ten), tt(r5));
   }
   {
@@ -643,9 +643,9 @@ async function main() {
     ca('G7 qa duyệt bằng PIN duyệt của mình → 200, nhật ký ghi nguoi_xu_ly = qa', da.status === 200 && xl?.trang_thai === 'duyet' && xl.nguoi_xu_ly === 'qa', [tt(da), xl]);
     // vòng sửa 2 (soát vòng 2 lỗi 1, Q11): luật 12 cho Chỉnh ví tay + Huỷ gift card — màn ViKhach / GiftCardKhach (components, không thuộc bản mẫu)
     const T = R('viec/tinh.js');
-    // QUYEN-THEM-2 (chủ quán duyệt 24.12 — LUAT §6.7: thêm đúng loại phiếu ghi, vẫn so BẰNG): + phieu_kho, huy_hoan_ngoai_may
-    ca('G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may (K5: kim_cuong / tang_tay không đổi)',
-      JSON.stringify(T.LOAI_CHON) === '["in_gift","chinh_vi","huy_gift","phieu_kho","huy_hoan_ngoai_may"]', T.LOAI_CHON);
+    // QUYEN-THEM-2 + OTP-QUAY-2 (chủ quán duyệt 24.12 — LUAT §6.7: thêm đúng loại phiếu ghi, vẫn so BẰNG): + phieu_kho, huy_hoan_ngoai_may, vuot_cap_ma
+    ca('G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may, vuot_cap_ma (K5: kim_cuong / tang_tay không đổi)',
+      JSON.stringify(T.LOAI_CHON) === '["in_gift","chinh_vi","huy_gift","phieu_kho","huy_hoan_ngoai_may","vuot_cap_ma"]', T.LOAI_CHON);
     for (const loai of ['chinh_vi', 'huy_gift']) {
       await db.run(`INSERT INTO pos_viec_cai_dat (loai, ai_duyet, de_biet, het_han_phut, im_ngoai_gio, sua_boi, sua_luc) VALUES (?, 'ql', 1, 240, 0, 'thu', ?)
         ON CONFLICT(loai) DO UPDATE SET ai_duyet = 'ql'`, [loai, luc]);

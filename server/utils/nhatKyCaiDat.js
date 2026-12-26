@@ -32,6 +32,7 @@ const MAN_THEO_KHOA = [
   [/^store_/, 'Thông tin quán'], [/^danh_gia_/, 'Đánh giá Google'], [/^qua_chao_mung_/, 'Quà chào mừng'], [/^gioi_thieu_/, 'Giới thiệu bạn bè'],
   [/^(nhandiem_|signup_|uudai_)/, 'Điểm & quà'], [/^voucher_/, 'Mẫu voucher'], [/^tb_/, 'Thông báo khách'], [/^(kho_|in_phieu_|topping_)/, 'Kho › Thiết lập'],
   [/^(am_thanh_|chuong_|don_app_chuong_)/, 'Âm thanh'], [/^(the_vi_bat|hoa_don_hien|so_ngay_mon_moi|kh_cho_xoa_tai_khoan|doi_qua_bat)$/, 'App khách hàng'],
+  [/^ma_quay_/, 'App khách hàng'],   // OTP-QUAY-2: giới hạn cấp mã đăng nhập App ở quầy
   [/^(tier_)/, 'Hạng thành viên'], [/^(ct_tuoi_)/, 'Chương trình'], [/^quang_cao_/, 'Quảng cáo trên App'],
 ];
 const manCuaKhoa = (k) => (MAN_THEO_KHOA.find(([re]) => re.test(k)) || [null, 'Cài đặt chung'])[1];

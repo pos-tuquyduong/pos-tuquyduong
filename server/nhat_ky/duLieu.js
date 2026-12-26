@@ -26,7 +26,7 @@ const NGUON = [
     ra: tinh.raCaiDat },
   { ma: 'quyen_them', bang: 'pos_quyen_them_nk', cot: 'id, luc, ai, username, quyen, bat', ai: 'ai', timThem: ['username'], nhom: { quyen: null },
     ra: tinh.raQuyenThem },
-  { ma: 'cap_ma', bang: 'pos_kh_ma_dang_nhap', cot: 'id, sdt, cap_boi, tao_luc', luc: 'tao_luc', ai: 'cap_boi', sdt: 'sdt', dk: "nguon = 'quay'",
+  { ma: 'cap_ma', bang: 'pos_kh_ma_dang_nhap', cot: 'id, sdt, cap_boi, tao_luc, nguon, vuot_yc_id', luc: 'tao_luc', ai: 'cap_boi', sdt: 'sdt', dk: "nguon IN ('quay', 'quay_chan')",   // OTP-QUAY-2: + lần bị chặn
     nhom: { ma_app: null }, ra: tinh.raCapMa },   // KHÔNG chọn ma_bam
   // khách tự xoá trên App (người = "Khách (App)"). Chủ quán xoá (KHOA-KH-1) dùng CÙNG hàm xoaTaiKhoan nên cũng có dòng ở đây — dòng đó hiện ở nguồn khoa_kh
   // (có người + lý do), không hiện lại ở đây: một khách chỉ xoá được một lần (xoaTaiKhoan chặn DA_XOA).

@@ -67,7 +67,9 @@ function raQuyenThem(r) {
   }
   return { nhom: 'quyen', viec: Number(r.bat) ? 'Trao ★ quyền thêm' : 'Thu ★ quyền thêm', doi: doiChu(r.username), chi_tiet: TEN_QUYEN[r.quyen] || r.quyen };
 }
-const raCapMa = (r) => ({ nhom: 'ma_app', viec: 'Cấp mã đăng nhập App ở quầy', doi: doiKhach(r.sdt), chi_tiet: null });
+// OTP-QUAY-2: 'quay_chan' = người không có quyền xin mã cho số ĐÃ CÓ tài khoản, máy chủ từ chối (không có mã nào); vuot_yc_id = cấp quá giới hạn ngày nhờ lượt đã duyệt
+const raCapMa = (r) => ({ nhom: 'ma_app', viec: r.nguon === 'quay_chan' ? 'Bị chặn: xin mã App cho số đã có tài khoản' : 'Cấp mã đăng nhập App ở quầy',
+  doi: doiKhach(r.sdt), chi_tiet: r.vuot_yc_id ? 'Quá giới hạn ngày, đã được duyệt cấp thêm' : null });
 const raXoaTk = (r) => ({ nhom: 'tai_khoan_kh', viec: 'Khách tự xoá tài khoản App', doi: doiChu(`Khách #${r.khach_id}`), chi_tiet: null });
 // KHOA-KH-1 (pos_khoa_khach): khoá (den trống = tới khi mở) / đình chỉ (den = giờ tự mở, 00:00 ngày sau hạn) / mở / chủ quán xoá. Dòng xoá: khách đã ẩn danh → "Khách #id".
 const VIEC_KHOA = { mo: 'Mở khoá tài khoản khách', xoa: 'Chủ quán xoá tài khoản khách' };

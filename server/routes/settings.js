@@ -29,6 +29,7 @@ const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../util
 const { KHOA_BAN_KHONG_KIEM } = require('../kho/banHang');   // BAN-THU-1: công tắc "Bán không kiểm kho" — tên khoá một chỗ
 const { TANG_TAY, KHOA_TRAN_TANG, tranHopLe } = require('../viec/tinh');   // TANG-TAY-1: trần tặng điểm — tên khoá + vị từ một chỗ
 const { hopLeCaiDat: hopLeTienThoi, KHOANG: KHOANG_TIEN_THOI } = require('../utils/tienThoi');   // TIEN-THUA-2: trần + hạn — vị từ một chỗ
+const { GIOI_HAN_MA_QUAY, gioiHanHopLe } = require('../utils/capMaQuay');   // OTP-QUAY-2: trần cấp mã đăng nhập App ở quầy — tên khoá + vị từ một chỗ
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
 const { KHOA_HO } = require('../ho/duLieu');   // DONVI-1a: khoá hộ chỉ ghi qua /api/pos/ho
 const { KHOA_CONG_TAC: KHOA_XOA_TK } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: công tắc xoá tài khoản — chỉ chủ quán, '0' | '1'
@@ -202,6 +203,14 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     }
     if (khoaTang.some((key) => key !== KHOA_TRAN_TANG || !tranHopLe(settings[key]))) {
       return res.status(400).json({ success: false, error: `Trần tặng điểm mỗi lần là số nguyên 1–${TANG_TAY.TRAN}`, code: 'CAI_DAT_KHONG_HOP_LE' });
+    }
+    // OTP-QUAY-2 (chủ quán duyệt 24.12): trần cấp mã đăng nhập App ở quầy — CHỈ chủ quán (vai trò, không quyền thêm: đây là khoá bảo mật), số nguyên 1–999
+    const khoaMaQuay = Object.keys(settings).filter((key) => key.startsWith('ma_quay_'));
+    if (khoaMaQuay.length && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi giới hạn cấp mã đăng nhập App', code: 'CHI_CHU_QUAN' });
+    }
+    if (khoaMaQuay.some((key) => !(key in GIOI_HAN_MA_QUAY) || !gioiHanHopLe(settings[key]))) {
+      return res.status(400).json({ success: false, error: 'Giới hạn cấp mã mỗi ngày là số nguyên 1–999', code: 'CAI_DAT_KHONG_HOP_LE' });
     }
     // TIEN-THUA-2 (chủ quán Q5 24.12): trần + số ngày hạn "không đủ tiền trả lại" — CHỈ chủ quán; chỉ hai khoá đó, đúng khoảng (CÙNG vị từ với chỗ đọc).
     // Đổi số chỉ áp đơn MỚI: hạn ghi theo đơn lúc bán (pos_orders.tien_thoi_het_han).
