@@ -246,7 +246,7 @@ async function tongHop(tu, den) {
         SELECT d.chuong_trinh_id, d.ten_ct AS ten, COUNT(*) AS so_don, SUM(d.tien_mien) AS tien_mien, SUM(d.tien_giam) AS tien_giam FROM pos_don_ct d
         JOIN pos_orders o ON o.id = d.order_id WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?
         GROUP BY d.chuong_trinh_id, d.ten_ct ORDER BY MIN(d.id))) AS ct,
-      -- COMBO-1a: mỗi combo một dòng — đơn còn completed tạo trong kỳ: số combo bán, tiền combo (giá bán + chênh, trước giảm cả đơn) theo sổ pos_don_combo (tên
+      -- COMBO-1a: mỗi combo một dòng — đơn còn completed tạo trong kỳ: số combo bán, tiền combo (giá bán + chênh, trước MỌI giảm: hạng, mã, voucher) theo sổ pos_don_combo (tên
       -- lúc bán); đơn huỷ không tính. Cùng câu (H2 khoá số câu).
       (SELECT json_group_array(json_object('chuong_trinh_id', chuong_trinh_id, 'ten', ten, 'so_combo', so_combo, 'tien', tien)) FROM (
         SELECT c.chuong_trinh_id, c.ten, SUM(c.so_luong) AS so_combo, SUM((c.gia + c.chenh) * c.so_luong) AS tien FROM pos_don_combo c
