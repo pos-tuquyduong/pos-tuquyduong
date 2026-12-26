@@ -264,10 +264,10 @@ async function main() {
     // gói bảy lượt 100.000 của k4: lấy 2 lượt chiều ngày 6 (hộ 2)
     const cp = Number((await mot('SELECT id FROM pos_customer_packages WHERE order_id = ?', [id.goi7.id])).id);
     await cu('lấy gói', { customer_phone: id.k4, customer_package_id: cp, items: [mon(A, 2, { from_package: true })], cash_amount: 0 });
-    // đơn CŨ mua hai gói hai lượt, giảm 19.999 → 100.001 = 50.000 + 50.001: gói một lấy đủ, gói hai lấy một
+    // đơn CŨ mua hai gói hai lượt, giảm 19.997 → 100.003 = 50.001 + 50.002: gói một lấy đủ, gói hai lấy một
     const P2 = await ghi("INSERT INTO pos_packages (code, name, price, unit, total_qty, is_active) VALUES ('DBC3G2', 'Gói hai', 60000, 'ly', 2, 1)");
     const g6 = await khach(), l7 = `${D(7)}T09:00:00`;
-    const o6 = await donTho(l7, 1, [[-P2, 2, 60000]], { customer_phone: g6, discount: 19999, total: 100001, cash_amount: 100001 });
+    const o6 = await donTho(l7, 1, [[-P2, 2, 60000]], { customer_phone: g6, discount: 19997, total: 100003, cash_amount: 100003 });
     const cpTho = (don, tong, da, tt) => ghi(`INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty, delivered_qty, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [g6, P2, don, tong, da, tt, l7, l7]);
     const c6a = await cpTho(o6, 2, 2, 'completed'), c6b = await cpTho(o6, 2, 1, 'active');
@@ -423,11 +423,11 @@ async function main() {
     const gh = (await doiSoat.soSach(D(28), D(28))).giu_ho;
     k('G3 ba số đầu BẰNG Đối soát › "đang giữ hộ khách"', bang(cot(gk[0], 'tien_nap', 'thuong_nap', 'qua'), [gh.tien_nap, gh.thuong_nap, gh.qua_chao_mung]), J([gk, gh]));
     k('G4 gift chưa nhập = 95.000: một thẻ còn hạn (tiền khách TRẢ, không phải 100.000 vào ví); thẻ đã nhập, đã huỷ mã, hết hạn không tính', gk[0]?.gift_chua_nhap === 95000, J(gk));
-    // gói bảy lượt đã lấy 2: 100.000 − 28.572 = 71.428 · gói hai (50.001) đã lấy 1: 50.001 − 25.001 = 25.000
-    k('G5 gói chưa lấy = 71.428 + 25.000 = 96.428; gói đã kết thúc, gói của đơn mua đã huỷ, gói lấy đủ không tính', gk[0]?.goi_chua_lay === 96428, J(gk));
+    // gói bảy lượt đã lấy 2: 100.000 − 28.572 = 71.428 · gói hai (50.002, đứng SAU gói một đã xong) đã lấy 1: 50.002 − 25.001 = 25.001
+    k('G5 gói chưa lấy = 71.428 + 25.001 = 96.429; gói đã kết thúc, gói của đơn mua đã huỷ, gói lấy đủ không tính', gk[0]?.goi_chua_lay === 96429, J(gk));
     const gg = await keo('/goi'), dt = await keo('/doanh-thu');
     const tong = gg.reduce((s, x) => s + x.gia_tri, 0), tienGoi = dt.reduce((s, x) => s + x.tien_goi, 0);
-    k('G6 đủ từng đồng: Σ /goi (giao + trả lại + hết quyền) + gói chưa lấy = Σ tiền gói = 100.000 + 100.001 + 60.000 + 60.000 = 320.001', tong + (gk[0]?.goi_chua_lay ?? 0) === tienGoi && tienGoi === 320001, `${tong} ${gk[0]?.goi_chua_lay} ${tienGoi}`);
+    k('G6 đủ từng đồng: Σ /goi (giao + trả lại + hết quyền) + gói chưa lấy = Σ tiền gói = 100.000 + 100.003 + 60.000 + 60.000 = 320.003', tong + (gk[0]?.goi_chua_lay ?? 0) === tienGoi && tienGoi === 320003, `${tong} ${gk[0]?.goi_chua_lay} ${tienGoi}`);
     const con = (da) => (T.goiChuaLay ? T.goiChuaLay({ tien: 100001, tong: 2, da_giao: da }) : null);
     k('G7 phép còn lại: chưa lấy lượt nào = đủ tiền; lấy đủ = 0; sổ ghi quá số lượt (dữ liệu cũ sai) = 0, không âm', bang([0, 1, 2, 3].map(con), [100001, 50000, 0, 0]), J([0, 1, 2, 3].map(con)));
   });
