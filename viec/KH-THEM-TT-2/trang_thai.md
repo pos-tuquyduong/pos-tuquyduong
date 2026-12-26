@@ -190,3 +190,10 @@ bộ đầy đủ đỏ 3 bài vì kho nông.
 - **NGUYÊN TẮC (đề xuất K4)** — thêm trường vào hợp đồng: grep mọi câu cũ nói về cùng khoản tiền và SỬA câu đã thành sai, không chỉ nối câu trỏ. `KHUON_LOI.md` đang 119 / 120 dòng → gộp vào mục K4 "Sửa / phủ định một câu tài liệu", không thêm dòng.
 - **NGUYÊN TẮC (đề xuất K3)** — ca "so bằng nguyên câu trả lời" không lấy trường nào từ chính câu trả lời đang kiểm (`so_hd: don.so_hd`).
 - **BỎ** — các lần người gác chặn: đã có hướng dẫn trong lời chặn, viết lệnh đơn giản hơn là xong. Lần sửa `thu_HOPDONG_KH.js` đầu tiên dùng python thay vì Edit (file có chữ khoá bí mật) — người gác không chặn, nội dung không đụng bí mật; lần sau đã dùng Edit.
+
+## Chat POS bàn 54 soát và ghép main (27.12)
+Đọc toàn bộ thay đổi `server/utils/donApp.js`: chỉ câu đọc, không đụng `daTraSauHoan`; không thấy lỗi. Ghép main 1f521f76 (DONVI-1b): không vướng.
+Chạy lại trên bản ghép 4b4895c6: KHTHEMTT2 62, KHTHEMTT1 51, HOPDONG_KH 247, HOANTIEN2 142, COMBO1c 156, DONVI1b 132; 0 hỏng. Bộ kiểm đầy đủ do cổng GitHub chạy ở PR.
+
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 4b4895c6
