@@ -506,4 +506,10 @@ BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 2 (đề xuất) · BỎ 3
 · A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 1066 s / trần 1800 s
 ✓ CỔNG CHẠY ĐẠT
 
-HEAD ĐÃ KIỂM: 05bec113
+HEAD máy kiểm trước khi chat ghép: 05bec113
+
+## Chat POS bàn 53 — soát + ghép main b605c1f4 (26.12)
+- Chat đọc lại toàn bộ thay đổi máy chủ và hợp đồng: chỉ SELECT, trường bản 1 giữ nguyên; tienDaTraTheoDong chỉ tách hàm thuần. Ghép main không xung đột, client/dist không đổi.
+- Chạy lại trên bản ghép, 0 hỏng: DOCBAOCAO2 69 · DOCBAOCAO1 92 · CONGHO1 · TINGEE1 · DONVI1a · HOANTIEN2 · GIAO1 · NAP1 · HOPDONG_KH.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 0522bfe7
