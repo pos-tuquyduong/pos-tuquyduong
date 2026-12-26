@@ -131,7 +131,7 @@ async function main() {
     await db.run('INSERT INTO pos_customers (phone, name, created_at) VALUES (?, ?, ?)', [s, 'Khách Bí Mật ' + s, getNow()]);
     return s;
   };
-  const huy = (o) => goi('PUT', `/orders/${o.id}/cancel`, { ly_do_ma: 'khach_doi_y' });
+  const huy = (o) => goi('PUT', `/orders/${o.id}/cancel`, { ly_do_ma: 'khach_doi_y', pin: PIN });   // DONVI-1b (chat ghép 27.12): huỷ đơn hộ 1 lúc đang bán hộ 2 cần PIN chủ quán
   const maGui = () => 'dbc3-' + ngauNhien().slice(0, 16);
   const hoan = (o, soTien, cach, them = {}) => phai('hoàn ' + cach, goi('POST', '/hoan', { order_id: o.id, so_tien: soTien, cach, ly_do: 'Khách trả lại', ma_gui: maGui(), pin: PIN, ...them }));
   const doan = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten} — chạy hết mục`, false, e.stack?.split('\n').slice(0, 2).join(' ')); } };
