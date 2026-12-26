@@ -3,13 +3,14 @@ CONG-HO-1 — bằng chứng bài thử đỏ trên code gốc (K3, cổng A12)
 Bài: cong_cu/thu_CONGHO1.js (bài MỚI). Chạy trên bản sao cây gốc c834526 (git archive vào thư mục nháp, chỉ thêm đúng file bài thử bản HEAD,
 node_modules nối symlink), lệnh: node cong_cu/thu_CONGHO1.js (cwd = bản sao gốc).
 
-Trên code GỐC (c834526), bản bài thử CUỐI (50 ca, có N17b): 12 đạt · 36 hỏng — thoát 1. Các dòng ✗ (rút gọn phần đuôi):
+Trên code GỐC (c834526), bản bài thử CUỐI (53 ca, có N17b + N20/N21/N22 của soát v1): 12 đạt · 39 hỏng — thoát 1. Các dòng ✗ (rút gọn phần đuôi):
   ✗ N1 hộ 2 đang bán tạo phiên QR → 200, QR trỏ BIN + số VA của HỘ 2, phiên ho_id = 2  — HTTP 503 PAYOS_CHUA_CAU_HINH
   ✗ N7 hộ 2 thiếu TINGEE_HO2_CLIENT_ID → 503 …, lời nêu tên hộ "Sami 15" + thu tiền mặt …  — lời cũ không nêu tên hộ
   ✗ N7 hộ 2 thiếu TINGEE_HO2_SECRET_TOKEN → 503 …  — lời cũ không nêu tên hộ
   ✗ N7 hộ 2 thiếu TINGEE_HO2_SO_TK → 503 …  — lời cũ không nêu tên hộ
   ✗ N7 hộ 2 thiếu TINGEE_HO2_BIN → 503 …  — lời cũ không nêu tên hộ
   ✗ N9 GET /settings cac_ho: hộ 2 da_cai false, loi 'trung_so', trung_voi = tên hộ 1  — {"ten":"Tingee","da_cai":true}
+  ✗ N21 hộ 1 cài thiếu (mất TINGEE_SO_TK), hộ 2 đủ → hộ 2 vẫn ra QR trỏ số hộ 2 và tin hộ 2 chốt được; hộ 1 → 503 câu cũ  — HTTP 503
   ✗ N2 tin ký khoá hộ 2, tiền vào số hộ 2 → "00", phiên da_thu, đơn ho_id = 2  — HTTP 401 {"code":"09"}
   ✗ N2 dòng báo khoá 'tingee:ho2:<mã>' (khoá chống trùng theo hộ), ket_qua khop  — {}
   ✗ N6 Tingee gửi lại y hệt tin N2 → "02", không thêm dòng, không thêm đơn  — HTTP 401
@@ -30,6 +31,8 @@ Trên code GỐC (c834526), bản bài thử CUỐI (50 ca, có N17b): 12 đạt
   ✗ N11 App đặt đơn QR lúc hộ 2 bán → 200, QR trỏ số hộ 2, phiên ho_id = 2  — HTTP 503 PAYOS_CHUA_CAU_HINH
   ✗ N11 tin hộ 2 về → đơn App chốt, ho_id = 2  — không có phiên
   ✗ N12 đơn App hộ 2 đã huỷ, tiền hộ 2 về muộn → vao_vi, dòng ví ho_id = 2, đúng số tiền  — không có phiên
+  ✗ N22 đơn App hộ 2 đã huỷ, tiền vào tài khoản HỘ 1 → "00", chua_khop tài khoản khác, KHÔNG cộng ví  — không có phiên
+  ✗ N20 phiên hộ 2 tạo lúc đủ biến, sau đó mất TINGEE_HO2_BIN, tin ký khoá hộ 2 vào số hộ 2 → KHÔNG chốt, chua_khop  — không có phiên
   ✗ N15 phiên Tingee hộ 2, đổi CONG_QR=sepay, tin SePay (vào TK hộ 1) đúng nội dung → KHÔNG chốt, chua_khop tài khoản khác  — {}
   ✗ N17 coCongQr: Tingee đủ biến → hộ 1 true, hộ 2 true; hộ chưa có biến (5) false  — chưa có
   ✗ N17 hộ 2 thiếu BIN → false; CONG_QR=sepay → hộ 1 true, hộ 2 false; thêm hộ 3 …  — chưa có
@@ -43,9 +46,10 @@ Trên code GỐC (c834526), bản bài thử CUỐI (50 ca, có N17b): 12 đạt
 Xanh trên gốc (đúng ý — ca K5 "phải KHÔNG đổi"): N1 hộ 1 · N9 hộ 2 không ra QR (gốc chặn mọi hộ ≠ 1) · K5a câu cũ hộ 1 · N8 hộ 1 khoá cũ · N14 · N18 hộ 1 ·
 N15 sepay hộ 2 503 / hộ 1 · N15 K5 SePay hộ 1 · M1 không lộ số · N16 một hộ y cũ · X1 · X2.
 
-(Gốc in 48 dòng ca thay vì 50: vài ca gốc dừng sớm vì không tạo được phiên hộ 2. Lần chạy trước khi thêm N17b ra 12 đạt · 35 hỏng;
-đã chạy lại bản bài cuối từ git archive HEAD — dòng N17b thêm vào danh sách trên.)
+(Gốc in 51 dòng ca thay vì 53: vài ca gốc dừng sớm vì không tạo được phiên hộ 2. Lần chạy trước khi thêm N17b ra 12 đạt · 35 hỏng, sau N17b 12 · 36;
+soát v1 thêm N20/N21/N22 → chạy lại bản bài cuối từ git archive HEAD (10b9776c): 12 đạt · 39 hỏng.)
+N21 cũng ĐỎ trên code vá trước soát v1 (đột biến VS-HAI-PHEP-CONG đưa lại phép chặn cũ → BẮT N21).
 
-Trên code ĐÃ VÁ: 50 đạt · 0 hỏng — thoát 0.
+Trên code ĐÃ VÁ (10b9776c): 53 đạt · 0 hỏng — thoát 0.
 
-SỐ CA cong_cu/thu_CONGHO1.js: 50
+SỐ CA cong_cu/thu_CONGHO1.js: 53
