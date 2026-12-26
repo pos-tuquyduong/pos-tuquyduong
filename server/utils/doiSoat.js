@@ -23,6 +23,7 @@ const kenhTinh = require('../kenh/tinh');
 const { CACH_XU_LY, LOAI_BAO, SQL_MOI_NHAT } = require('./tienVeDaXuLy');   // DOISOAT-XULY-1: sổ "đã xử lý" dòng tiền về (chỉ đọc ở đây)
 const ketHo = require('../ho/ket');   // DONVI-1b: két theo hộ (mỗi hộ một khay)
 const hoDuLieu = require('../ho/duLieu');
+const { hoDong, hoCuaDon, hoVi, kinhHo } = require('../ho/loc');   // DONVI-1c: lọc theo hộ một chỗ
 const { sqlKhongThu } = require('./danhDauThu');   // DON-THU-2: đơn thử coi như chưa từng bán — ra khỏi két, sổ CK, "huỷ — hoàn vào tài khoản"
 // Nạp LƯỜI (lúc chạy đối soát, không phải lúc khởi động máy chủ): thiếu cong_cu/ thì chỉ màn Đối soát báo lỗi, máy chủ vẫn lên
 // (lỗi downstream không cascade); và bản sao đột biến của thu_gia_lap.js chỉ chép server/ nên nạp lúc khởi động sẽ làm sập chúng.
@@ -157,7 +158,7 @@ function cauDongTienSo(cach, loc, { kemHo = false } = {}) {
   const jTien = `CASE WHEN json_valid(l.chi_tiet) THEN (CASE WHEN json_extract(l.chi_tiet, '$.cach') = ? THEN json_extract(l.chi_tiet, '$.so_tien') END) END`;
   const cau = (loai, khoa, ngay, n, tu, dk, cotDon, cotSdt, argsN = []) => {
     const l = loc(ngay, cotDon, cotSdt);
-    const them = kemHo ? `, ${cotDon ? `COALESCE((SELECT h.ho_id FROM pos_orders h WHERE h.id = ${cotDon}), 1)` : 'COALESCE(ho_id, 1)'} AS ho`
+    const them = kemHo ? `, ${cotDon ? hoCuaDon(cotDon) : hoDong()} AS ho`
       + `, REPLACE(substr(${ngay.slice('DATE('.length, -1)}, 1, 19), ' ', 'T') AS luc` : '';
     return { sql: `SELECT '${loai}' AS loai, ${khoa} AS khoa, ${ngay} AS ngay, ${n} AS n${them} FROM ${tu} WHERE ${dk} AND ${l.sql}`, args: [...argsN, ...l.args] };
   };
@@ -182,28 +183,32 @@ function cauDongTienSo(cach, loc, { kemHo = false } = {}) {
   return { sql: phan.map((p) => p.sql).join('\n    UNION ALL '), args: phan.flatMap((p) => p.args) };
 }
 
-async function tienTheoSo(tu, den, cach) {
+// DONVI-1c: `doc` = hàm đọc (mặc định cả quán; kính lọc hộ của ho/loc.js khi xem theo hộ) — công thức không đổi.
+async function tienTheoSo(tu, den, cach, doc = chiDoc) {
   const { sql, args } = cauDongTienSo(cach, (cotNgay) => ({ sql: `${cotNgay} BETWEEN ? AND ?`, args: [tu, den] }));
-  const theoLoai = Object.fromEntries((await chiDoc(`SELECT loai, COALESCE(SUM(n), 0) AS n FROM (${sql}) GROUP BY loai`, args)).map((r) => [r.loai, so(r.n)]));
+  const theoLoai = Object.fromEntries((await doc(`SELECT loai, COALESCE(SUM(n), 0) AS n FROM (${sql}) GROUP BY loai`, args)).map((r) => [r.loai, so(r.n)]));
   const t = { ban: so(theoLoai.ban), thu_no: so(theoLoai.thu_no), nap_vi: so(theoLoai.nap_vi), tra_ra: so(theoLoai.tra_ra) };
   return { ...t, rong: t.ban + t.thu_no + t.nap_vi - t.tra_ra };
 }
 
-async function tongHop(tu, den) {
+/** `ho` = null: cả quán (như cũ) · id hộ: tiền của hộ đó. Số không chia được theo hộ giữ CẢ QUÁN (màn ghi rõ): điểm, gift card, quán tặng, voucher giới thiệu đã
+ *  phát, số dư bỏ khi xoá tài khoản. */
+async function tongHop(tu, den, ho = null) {
+  const doc = kinhHo(chiDoc, ho);
   // LAM-TRON-1: hạn nhận tiền thừa = hạn mã bill (Cài đặt › Nhân điểm từ mã bill, nhandiem_han_gio) — require lười: signup-codes là route.
   // Đọc qua chiDoc: câu được đếm vào bước + chịu hạn giờ của lượt như mọi câu đối soát.
   const hanLe = `+${(await require('../routes/signup-codes').docCauHinhNhanDiem(chiDoc)).hanGio} hours`, bayGio = getNow();
   const [tm, ck, nap, chi, diem, huy, vc] = await Promise.all([
-    tienTheoSo(tu, den, 'cash'), tienTheoSo(tu, den, 'transfer'),
-    chiDoc(`SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'topup' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
-    chiDoc(`SELECT COALESCE(SUM(COALESCE(balance_amount, 0) + COALESCE(parent_balance_amount, 0)), 0) AS n FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
-    chiDoc(`SELECT COALESCE(SUM(CASE WHEN points > 0 THEN points END), 0) AS cong, COALESCE(-SUM(CASE WHEN points < 0 THEN points END), 0) AS tru,
+    tienTheoSo(tu, den, 'cash', doc), tienTheoSo(tu, den, 'transfer', doc),
+    doc(`SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'topup' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
+    doc(`SELECT COALESCE(SUM(COALESCE(balance_amount, 0) + COALESCE(parent_balance_amount, 0)), 0) AS n FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
+    doc(`SELECT COALESCE(SUM(CASE WHEN points > 0 THEN points END), 0) AS cong, COALESCE(-SUM(CASE WHEN points < 0 THEN points END), 0) AS tru,
       COALESCE(-SUM(CASE WHEN points < 0 AND type = 'redeem' THEN points END), 0) AS tru_doi_qua
       FROM pos_point_transactions WHERE type <> 'expire' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),   // XOA-TK-1: điểm bỏ báo riêng (xoa_tk)
     // HUY-1 (F): "Huỷ đơn — hoàn vào tài khoản khách" = dòng hoàn ví của đơn huỷ có mã lý do (mọi ví, theo ngày ghi); "Hoàn tiền mặt khách lẻ"
     // HOAN-TIEN-2 (soát vòng 2): dòng ví 'refund' của khoản hoàn "vào tài khoản" có duyệt (đã ở dòng hoan_tien.vao_vi cùng ngày) trừ ra — đơn hoàn một phần
     // rồi huỷ không đếm khoản đó hai lần.
-    chiDoc(`SELECT (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id
+    doc(`SELECT (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id
         WHERE t.type = 'refund' AND o.status = 'cancelled' AND o.huy_ly_do_ma IS NOT NULL AND ${sqlKhongThu('o')} AND DATE(t.created_at) BETWEEN ? AND ?)
       - (SELECT COALESCE(SUM(h.so_tien), 0) FROM pos_hoan_tien h JOIN pos_orders o ON o.id = h.order_id WHERE h.cach = 'vao_vi' AND o.status = 'cancelled'
         AND o.huy_ly_do_ma IS NOT NULL AND ${sqlKhongThu('o')} AND DATE(h.luc) BETWEEN ? AND ?) AS tk,
@@ -223,7 +228,7 @@ async function tongHop(tu, den) {
     // bù) của cùng các đơn đó. Voucher ship không cộng vào dòng đầu (khỏi đếm hai lần). Cùng cột nguồn (so_tien_giam,
     // giam_ship) với Báo cáo mã giảm nhưng KHÁC cách chia: reports.js by_voucher bỏ voucher gõ ở ô mã (nằm trong by_code) và GỒM voucher ship; ở đây
     // GỒM voucher ô mã và tách ship ra dòng riêng — hai màn không so từng dòng với nhau.
-    chiDoc(`SELECT (SELECT COALESCE(SUM(COALESCE(g.so_tien_giam, 0)), 0) FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id
+    doc(`SELECT (SELECT COALESCE(SUM(COALESCE(g.so_tien_giam, 0)), 0) FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id
         LEFT JOIN pos_discount_codes d ON UPPER(d.code) = UPPER(g.code)
         WHERE o.status = 'completed' AND COALESCE(d.giam_ship, 0) = 0 AND DATE(o.created_at) BETWEEN ? AND ?) AS vc,
       (SELECT COALESCE(SUM(COALESCE(giam_ship, 0)), 0) FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?) AS ship,
@@ -236,7 +241,7 @@ async function tongHop(tu, den) {
         AND o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS gt_giam,
       -- XOA-TK-1 (B4): "Số dư khách bỏ khi xoá tài khoản" = Σ dòng sổ ví 'xoa_tai_khoan' của kỳ (theo SỔ) — KHÔNG vào két / Thực thu / CẦN XEM; số
       -- khách, điểm, gói, giá trị gói còn lại từ nhật ký xoá (pos_xoa_tai_khoan, bước 046). Cùng câu với voucher (H2 khoá số câu).
-      (SELECT COALESCE(-SUM(amount), 0) FROM pos_balance_transactions WHERE type = 'xoa_tai_khoan' AND DATE(created_at) BETWEEN ? AND ?) AS xoa_so_du,
+      (SELECT COALESCE(-SUM(amount), 0) FROM main.pos_balance_transactions WHERE type = 'xoa_tai_khoan' AND DATE(created_at) BETWEEN ? AND ?) AS xoa_so_du,
       (SELECT COUNT(*) FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?) AS xoa_khach,
       (SELECT COALESCE(SUM(diem_bo), 0) FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?) AS xoa_diem,
       (SELECT COALESCE(SUM(so_goi), 0) FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?) AS xoa_goi,
@@ -312,7 +317,7 @@ async function tongHop(tu, den) {
     hoan_tien: (({ tien_mat: a, chuyen_khoan: b, vao_vi: c, so_khoan: d }) => ({ tien_mat: so(a), chuyen_khoan: so(b), vao_vi: so(c), so_khoan: so(d) }))(JSON.parse(huy[0].hoan_tien)),   // HOAN-TIEN-2
     huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm), hoan_chuyen_khoan: so(huy[0].ck), don_thu: { so_don: so(huy[0].so_don), tien_mat: so(huy[0].tien_mat), chuyen_khoan: so(huy[0].chuyen_khoan) } }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
     gioi_thieu: { da_phat: so(vc[0].gt_phat), da_dung: so(vc[0].gt_dung), tien_giam: so(vc[0].gt_giam) },
-    giao: await doiSoatGiao(chiDoc, tu, den), gift_card: await giftCard.soLieu(tu, den, chiDoc),
+    giao: await doiSoatGiao(doc, tu, den), gift_card: await giftCard.soLieu(tu, den, chiDoc),
     xoa_tk: { so_du_bo: so(vc[0].xoa_so_du), so_khach: so(vc[0].xoa_khach), diem_bo: so(vc[0].xoa_diem), so_goi: so(vc[0].xoa_goi), gia_tri_goi: so(vc[0].xoa_gia_tri_goi) },
     dot: JSON.parse(vc[0].dot || '[]').map((d) => ({ dot_id: d.dot_id, ten: d.ten, so_tien: so(d.so_tien), so_dong: so(d.so_dong) })),   // GIAM-DOT-1
     ct: JSON.parse(vc[0].ct || '[]').map((d) => ({ chuong_trinh_id: d.chuong_trinh_id, ten: d.ten, so_don: so(d.so_don), tien_mien: so(d.tien_mien),
@@ -333,25 +338,40 @@ async function tongHop(tu, den) {
 // ban_hang: tổng bán (đơn còn completed, không nạp) − thưởng nạp đã dùng (−Σ thưởng các dòng ví gắn đơn: trừ khi trả, cộng lại khi hoàn / đền)
 //   − quà chào mừng đã dùng (VI-QUA-1: −Σ quà cùng các dòng) = doanh thu thật.
 // giu_ho: số quán đang giữ hộ khách tới hết ngày `den` (Σ sổ ví danh sách trắng) tách tiền nạp / thưởng nạp.
-async function soSach(tu, den) {
+/** Tiền khách trả TRƯỚC: `nap` = cột tiền của đơn nạp (bỏ gift) + nạp tay (cùng vị từ két), `gift` = đơn bán gift card. Không `dang` → một dòng cả khoảng;
+ *  có `dang` (mẫu strftime — hằng của nơi gọi) → mỗi kỳ một dòng { ky, nap, gift } (tab Thuế). */
+async function tienNap(doc, tu, den, dang = null) {
+  const cot = (c) => (dang ? `strftime('${dang}', ${c}) AS ky, ` : ''), nhom = dang ? ' GROUP BY ky' : '';
+  const [don, tay] = await Promise.all([
+    doc(`SELECT ${cot('o.created_at')}COALESCE(SUM(COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0)), 0) AS n,
+      COALESCE(SUM(CASE WHEN ${sqlDonGift('o')} THEN COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0) ELSE 0 END), 0) AS gift FROM pos_orders o
+      WHERE ${sqlDonNap('o')} AND DATE(o.created_at) BETWEEN ? AND ?${nhom}`, [tu, den]),   // QUA-TANG-1: đơn gift nằm trong dải nạp → tách cột `gift`
+    doc(`SELECT ${cot('created_at')}COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'topup' AND order_id IS NULL
+      AND COALESCE(payment_method, 'cash') IN ('cash', 'transfer') AND DATE(created_at) BETWEEN ? AND ?${nhom}`, [tu, den]),   // cùng vị từ két
+  ]);
+  const theo = new Map();
+  const cong = (r, nap, gift) => { const g = theo.get(r.ky) || { ky: r.ky, nap: 0, gift: 0 }; g.nap += nap; g.gift += gift; theo.set(r.ky, g); };
+  for (const r of don) cong(r, so(r.n) - so(r.gift), so(r.gift));
+  for (const r of tay) cong(r, so(r.n), 0);
+  return [...theo.values()];
+}
+
+/** `ho` = id hộ → tiền vào / bán hàng của hộ đó; giu_ho luôn là số CẢ QUÁN (ví khách dùng được ở cả hai hộ). */
+async function soSach(tu, den, ho = null) {
+  const doc = kinhHo(chiDoc, ho);
   if (!ngayHopLe(tu) || !ngayHopLe(den) || tu > den) throw loiDS(400, 'DOI_SOAT_KY_SAI', 'Ngày không đúng dạng YYYY-MM-DD (từ ≤ đến)');
   const loai = require('../routes/wallets').LOAI_TINH_VAO_VI;
   // VI-QUA-1 (C1): quà đã hết hạn tới cuối ngày `den` (không quá bây giờ) mà SỔ tới hết `den` chưa có dòng qua_het_han → bớt khỏi giữ hộ. Tính TỪ SỔ
   // theo mốc `den` (Σ phần quà các dòng ≤ den của ví có hạn ≤ mốc — mỗi SĐT một lần quà nên hạn của ví là hạn của quà đó), KHÔNG từ pos_wallets.qua hôm
   // nay: xem lại kỳ cũ sau khi ví đã chốt hết hạn vẫn ra cùng số (soát vòng 1). CHỈ ĐỌC, không quét ghi.
   const mocHet = [den + 'T23:59:59', getNow()].sort()[0];
-  const [tm, ck, napDon, napTay, ban, thuong, giu, hetChuaGhi] = await Promise.all([
-    tienTheoSo(tu, den, 'cash'), tienTheoSo(tu, den, 'transfer'),
-    chiDoc(`SELECT COALESCE(SUM(COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0)), 0) AS n,
-      COALESCE(SUM(CASE WHEN ${sqlDonGift('o')} THEN COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0) ELSE 0 END), 0) AS gift FROM pos_orders o
-      WHERE ${sqlDonNap('o')} AND DATE(o.created_at) BETWEEN ? AND ?`, [tu, den]),   // QUA-TANG-1: đơn gift nằm trong dải nạp → tách cột `gift`
-    chiDoc(`SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'topup' AND order_id IS NULL
-      AND COALESCE(payment_method, 'cash') IN ('cash', 'transfer') AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),   // cùng vị từ két
+  const [tm, ck, [nap], ban, thuong, giu, hetChuaGhi] = await Promise.all([
+    tienTheoSo(tu, den, 'cash', doc), tienTheoSo(tu, den, 'transfer', doc), tienNap(doc, tu, den),
     // HOAN-TIEN-2 Q13 cách B: đơn hoàn tiền có duyệt vẫn ở ngày bán; "Hoàn trả" theo NGÀY HOÀN cùng câu (không thêm câu)
-    chiDoc(`SELECT COALESCE(SUM(o.total), 0) AS n, COALESCE(SUM(COALESCE(o.san_tra, 0)), 0) AS san,
+    doc(`SELECT COALESCE(SUM(o.total), 0) AS n, COALESCE(SUM(COALESCE(o.san_tra, 0)), 0) AS san,
         (SELECT COALESCE(SUM(h.so_tien), 0) FROM ${SQL_HOAN_TRA} AND DATE(h.luc) BETWEEN ? AND ?) AS hoan
       FROM pos_orders o WHERE ${sqlTinhDoanhThu('o')} AND NOT ${sqlDonNap('o')} AND DATE(o.created_at) BETWEEN ? AND ?`, [tu, den, tu, den]),
-    chiDoc(`SELECT COALESCE(-SUM(thuong), 0) AS n, COALESCE(-SUM(qua), 0) AS qua FROM pos_balance_transactions WHERE order_id IS NOT NULL
+    doc(`SELECT COALESCE(-SUM(thuong), 0) AS n, COALESCE(-SUM(qua), 0) AS qua FROM pos_balance_transactions WHERE order_id IS NOT NULL
       AND type IN ('purchase', 'refund', 'compensation') AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
     chiDoc(`SELECT COALESCE(SUM(amount), 0) AS tong, COALESCE(SUM(thuong), 0) AS thuong, COALESCE(SUM(qua), 0) AS qua FROM pos_balance_transactions
       WHERE type IN (${loai.map(() => '?').join(', ')}) AND DATE(created_at) <= ?`, [...loai, den]),
@@ -362,7 +382,7 @@ async function soSach(tu, den) {
   const tong = so(giu[0].tong) - het, th = so(giu[0].thuong), qua = so(giu[0].qua) - het;
   return {
     tu, den,
-    tien_vao: { tien_mat: tm.rong, chuyen_khoan: ck.rong, trong_do_nap: so(napDon[0].n) - so(napDon[0].gift) + so(napTay[0].n), trong_do_gift: so(napDon[0].gift) },
+    tien_vao: { tien_mat: tm.rong, chuyen_khoan: ck.rong, trong_do_nap: nap.nap, trong_do_gift: nap.gift },
     // KENH-1a: trong_do_san = phần tổng bán do sàn thu hộ (trả sau — chưa vào két / tài khoản quán); doanh thu thật không đổi công thức
     ban_hang: { tong_ban: tongBan, trong_do_san: so(ban[0].san), thuong_nap_da_dung: daDung, qua_chao_mung_da_dung: quaDung, hoan_tra: hoanTra,
       doanh_thu_that: tongBan - daDung - quaDung - hoanTra },
@@ -612,11 +632,12 @@ async function ganNhanD2(dong) {
   }
 }
 
-async function chayDoiSoat({ kieu, ngay, tinHieu } = {}, boBatBien = batBien()) {
+/** `ho` ({ id, ten } | null — ho/loc.js hoDangXem): phần TIỀN là của hộ đó; bất biến vẫn chạy CẢ quán, dòng lệch ghi rõ hộ. */
+async function chayDoiSoat({ kieu, ngay, tinHieu, ho = null } = {}, boBatBien = batBien()) {
   const ky = tinhKy(kieu, ngay);
   const l = { buoc: '', cau: 0, het: Date.now() + HAN.LUOT_DOI_SOAT_MS, tinHieu };
   console.log(`[DOISOAT] bat_dau ${kieu} ${ky.tu}`);
-  return luotDS.run(l, () => chayLuot(l, kieu, ky, boBatBien));
+  return luotDS.run(l, () => chayLuot(l, kieu, ky, boBatBien, ho));
 }
 
 // Xếp MỘT dòng lệch vào nhóm do / can_xem / cu / da_xu_ly. ky = { tu, den } lọc theo kỳ (màn Đối soát); ky = null: toàn sổ (khôi phục sổ tiền).
@@ -649,7 +670,7 @@ async function lechToanSo(doc, boBatBien = batBien()) {
   return nhom;
 }
 
-async function chayLuot(l, kieu, ky, boBatBien) {
+async function chayLuot(l, kieu, ky, boBatBien, ho) {
   const t0 = Date.now();
   const ctx = { thuc: true };
   const bangBB = [];
@@ -672,14 +693,14 @@ async function chayLuot(l, kieu, ky, boBatBien) {
   await chayPhepThem(chiDoc, xep, them, (ten, f) => buoc(l, ten, async () => { bangBB.push({ ten, pham_vi: 'ky', trang_thai: 'day_du' }); await f(); }));
   await buoc(l, 'D2', () => ganNhanD2(dong));
 
-  const kq = { ket_qua: 'XANH', kieu, ...ky, hom_nay: getToday(), bat_bien: bangBB, tien: await buoc(l, 'tongHop', () => tongHop(ky.tu, ky.den)) };
+  const kq = { ket_qua: 'XANH', kieu, ...ky, hom_nay: getToday(), bat_bien: bangBB, tien: await buoc(l, 'tongHop', () => tongHop(ky.tu, ky.den, ho && ho.id)) };
   if (kieu === 'ngay') {
     kq.so_hd = await buoc(l, 'soHoaDonNgay', () => soHoaDonNgay(ky.tu, chiDoc));
     Object.assign(kq, await buoc(l, 'soKet', () => ketNgay(ky.tu)));
     // DONVI-1b: mỗi khay, mỗi ca đếm lệch một dòng (khay một hộ: một dòng như trước, không tên hộ)
-    const lech = (k, ten) => them('do', { bat_bien: 'KET', ngay: ky.tu, pham_vi: 'ky',
+    const lech = (k, ten, cuaHo = {}) => them('do', { bat_bien: 'KET', ngay: ky.tu, pham_vi: 'ky', ...cuaHo,
       mo_ta: `Két ${ten}${ky.tu}: đếm ${tien(k.so_dem)}, sổ ${tien(k.so_theo_so)}, lệch ${k.chenh > 0 ? '+' : '-'}${tien(Math.abs(k.chenh))}` });
-    if (kq.ket_ho) for (const h of kq.ket_ho) for (const c of h.cac_ca.filter((x) => x.trang_thai === 'lech')) lech(c, `${h.ten_ho} ${c.luc.slice(11, 16)} `);
+    if (kq.ket_ho) for (const h of kq.ket_ho) for (const c of h.cac_ca.filter((x) => x.trang_thai === 'lech')) lech(c, `${h.ten_ho} ${c.luc.slice(11, 16)} `, ho ? { ho: { id: h.ho, ten: h.ten_ho } } : {});
     else if (kq.ket.trang_thai === 'lech') lech(kq.ket, '');
   }
   if (kieu === 'tuan') {
@@ -689,19 +710,57 @@ async function chayLuot(l, kieu, ky, boBatBien) {
       chiDoc('SELECT * FROM pos_doi_soat_ghi WHERE loai = ? AND ky = ? ORDER BY id DESC LIMIT 1', ['sao_ke', ky.tu]),
       kenhDuLieu.chuyenTrongKhoang({ query: chiDoc }, ky.tu, ky.tu, null)]));
     kq.sao_ke = sk[0] || null;
-    kq.san_tuan = sanTuan(kq.tien.don_san, chuyen);
+    // DONVI-1c: sàn chuyển MỘT khoản cho cả quán → so với dự kiến về của cả quán, không phải của riêng hộ đang xem
+    kq.san_tuan = sanTuan(ho ? await buoc(l, 'san_ca_quan', () => donSanCaQuan(ky)) : kq.tien.don_san, chuyen);
     for (const s of kq.san_tuan.filter((x) => x.do)) {
       them('do', { bat_bien: 'SAN', ngay: ky.tu, pham_vi: 'ky',
         mo_ta: `Sàn ${s.ten} tuần ${ky.tu}: chuyển ${tien(s.da_chuyen)}, dự kiến về ${tien(s.du_kien_ve)}, lệch ${s.lech > 0 ? '+' : s.lech < 0 ? '-' : ''}${tien(Math.abs(s.lech))}` });
     }
   }
   if (kieu === 'thang') kq.nhac_kho = NHAC_KHO;
+  if (ho) { await buoc(l, 'gan_ho', () => ganHo(Object.values(dong).flat())); kq.ho = ho; }
   kq.do = dong.do; kq.can_xem = dong.can_xem; kq.cu = dong.cu; kq.da_xu_ly = dong.da_xu_ly;
   kq.cach_xu_ly = CACH_XU_LY;
   kq.so_luong = dem;
   kq.ket_qua = dem.do > 0 ? 'DO' : 'XANH';
   console.log(`[DOISOAT] ${kieu} ${ky.tu} · ${Date.now() - t0}ms · ${l.cau} câu`);   // GIAO-3 D4: đo trên Render thật (F-LOI-1); câu của RIÊNG lượt này
   return kq;
+}
+
+/** Đơn sàn hoàn tất của kỳ, cả quán, theo kênh (cùng vị từ vaoTien của báo cáo kênh). */
+async function donSanCaQuan(ky) {
+  const theo = new Map();
+  for (const d of (await kenhDuLieu.donBaoCao({ query: chiDoc }, ky.tu, ky.den, null)).filter(kenhTinh.vaoTien)) {
+    const g = theo.get(d.kenh_id) || { kenh_id: d.kenh_id, ten: d.ten, thu_tu: so(d.thu_tu), du_kien_ve: 0 };
+    g.du_kien_ve += so(d.du_kien_ve);
+    theo.set(d.kenh_id, g);
+  }
+  return [...theo.values()].sort((a, b) => a.thu_tu - b.thu_tu || a.kenh_id - b.kenh_id);
+}
+
+// DONVI-1c: dòng lệch của đơn nào → hộ của đơn đó. Khoá đọc từ mô tả (và mã báo tiền về `su_kien`), tra theo lô. Dòng nhắc nhiều đơn khác hộ → ghi cả hai tên.
+// Dòng về khách / điểm / mã giảm không thuộc đơn nào → không ghi hộ (màn hiện "cả quán").
+const HO_CUA_KHOA = [
+  [(x) => x.mo_ta.matchAll(/đơn (?:mua gói |mua thẻ )?([A-Z][A-Z0-9]*-[\w-]+)/g), 'SELECT code AS k, ho_id AS d FROM pos_orders WHERE code'],
+  [(x) => x.mo_ta.matchAll(/đơn #(\d+)/g), 'SELECT id AS k, ho_id AS d FROM pos_orders WHERE id'],
+  [(x) => x.mo_ta.matchAll(/gói #(\d+)/g), 'SELECT cp.id AS k, o.ho_id AS d FROM pos_customer_packages cp LEFT JOIN pos_orders o ON o.id = cp.order_id WHERE cp.id'],
+  [(x) => x.mo_ta.matchAll(/sổ ví #(\d+)/g), `SELECT t.id AS k, ${hoVi('t.')} AS d FROM pos_balance_transactions t WHERE t.id`],
+  [(x) => x.mo_ta.matchAll(/phiên #(\d+)/g), 'SELECT id AS k, ho_id AS d FROM pos_phien_thanh_toan WHERE id'],
+  [(x) => (x.su_kien ? [[null, String(x.su_kien)]] : []), "SELECT s.id AS k, p.ho_id AS d FROM pos_payos_su_kien s JOIN pos_phien_thanh_toan p ON p.ma_payos = s.ma_payos AND p.cach = 'payos' WHERE s.id"],
+];
+async function ganHo(dong) {
+  const ds = await hoDuLieu.dsHo({ query: chiDoc });
+  let con = dong.filter((x) => !x.ho);
+  for (const [lay, sql] of HO_CUA_KHOA) {
+    const khoa = new Map(con.map((x) => [x, [...lay(x)].map((m) => m[1])]).filter(([, k]) => k.length));
+    if (!khoa.size) continue;
+    const ho = await lo((ph) => `${sql} IN (${ph})`)([...new Set([...khoa.values()].flat())], chiDoc);
+    for (const [x, k] of khoa) {
+      const id = [...new Set(k.filter((m) => ho.has(m)).map((m) => Number(ho.get(m)) || 1))].sort((a, b) => a - b);
+      if (id.length) x.ho = { id: id.length === 1 ? id[0] : null, ten: id.map((n) => hoDuLieu.tenHo(ds, n)).join(' + ') };
+    }
+    con = con.filter((x) => !x.ho);
+  }
 }
 
 // KENH-1b: tiền sàn chuyển về của một tuần — HỢP kênh có đơn sàn (donSan = tongHop().don_san) và kênh có số chuyển (dòng mới nhất). Hàm lệch chung kenh/tinh.
@@ -727,24 +786,32 @@ function kiemTraGhi(b = {}) {
   const nguyen = (v) => Number.isInteger(v) && v >= 0 && v <= TRAN_KET;
   if (!nguyen(b.so_tien) || !nguyen(b.de_lai)) throw loiDS(400, 'DOI_SOAT_SO_TIEN_SAI', `Số tiền phải là số nguyên đồng từ 0 đến ${TRAN_KET.toLocaleString('vi-VN')}`);
   if (b.de_lai > b.so_tien) throw loiDS(400, 'DOI_SOAT_DE_LAI_SAI', 'Tiền để lại cho mai không được lớn hơn tiền đếm cuối ngày');
+  if (![undefined, null, 'sua', 'moi'].includes(b.lan_dem)) throw loiDS(400, 'LAN_DEM_SAI', 'Chọn "Sửa số vừa đếm" hoặc "Đếm lần mới"');
   return { loai: 'ket', ky: b.ky, so_tien: b.so_tien, de_lai: b.de_lai, da_so: null, ghi_chu: ghiChu };
 }
 
 // <ghi-moi>
 // DONVI-1b: quán hai khay — số vào ĐÚNG khay màn đang hiện (`khay`), không suy từ hộ đang bán: quầy đổi hộ trong lúc nhân viên đang đếm thì số vẫn của khay đó.
 // Quán một khay → NULL như trước.
+// DONVI-1c: `lan_dem` = nút người đếm bấm. 'sua' phải nói đang sửa lần nào (sua_lan) và lần đó còn là lần đếm mới nhất của khay trong ngày — điều kiện nằm
+// NGAY trong câu ghi: hai người cùng sửa thì một người ghi được. Ngày của thời một khay không dùng lựa chọn (mỗi ngày một số, lần cuối thay lần trước như cũ).
 async function ghiMoi(b, nguoi) {
   const d = kiemTraGhi(b);
-  let ho = null;
-  if (d.loai === 'ket' && await ketHo.mocHaiKhay(db.query)) {
+  let ho = null, lanDem = null;
+  const moc = d.loai === 'ket' ? await ketHo.mocHaiKhay(db.query) : null;
+  if (moc) {
     ho = b.khay;
     if (!Number.isInteger(ho)) throw loiDS(409, 'KHAY_CHUA_RO', 'Quán đang dùng hai khay két — tải lại màn Đối soát rồi nhập số vào đúng khay');
     if (!(await ketHo.hoCoKhay(db.query, d.ky)).has(ho)) throw loiDS(409, 'KHAY_KHONG_CO', 'Hộ này chưa có khay két trong ngày đó — tải lại màn Đối soát');
+    if (!ketHo.laMotKhay(d.ky, moc)) lanDem = b.lan_dem || null;
   }
-  const kq = await db.run(`INSERT INTO pos_doi_soat_ghi (loai, ky, so_tien, de_lai, da_so, ghi_chu, nguoi, luc, ho_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [d.loai, d.ky, d.so_tien, d.de_lai, d.da_so, d.ghi_chu, nguoi, getNow(), ho]);
+  const sua = lanDem === 'sua';
+  const kq = await db.run(`INSERT INTO pos_doi_soat_ghi (loai, ky, so_tien, de_lai, da_so, ghi_chu, nguoi, luc, ho_id, lan_dem) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+    ${sua ? `WHERE ? = (SELECT MAX(id) FROM pos_doi_soat_ghi WHERE loai = 'ket' AND ky = ? AND ${hoDong()} = ?)` : ''}`,
+    [d.loai, d.ky, d.so_tien, d.de_lai, d.da_so, d.ghi_chu, nguoi, getNow(), ho, lanDem, ...(sua ? [Number(b.sua_lan) || 0, d.ky, ho] : [])]);
+  if (kq.changes !== 1) throw loiDS(409, 'LAN_DEM_DA_KHAC', 'Lần đếm này đã có số mới hơn — tải lại màn Đối soát rồi chọn lại');
   return Number(kq.lastInsertRowid);
 }
 // </ghi-moi>
 
-module.exports = { chayDoiSoat, ghiMoi, ketNgay, HAN, kiemTraGhi, tinhKy, tienTheoSo, cauDongTienSo, tongHop, soSach, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };
+module.exports = { chayDoiSoat, ghiMoi, ketNgay, HAN, kiemTraGhi, tinhKy, tienTheoSo, cauDongTienSo, tongHop, soSach, tienNap, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };

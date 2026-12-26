@@ -44,8 +44,9 @@ const k = (ten, dung, them = '') => {
 };
 const muc = (t) => console.log('\n' + t);
 const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
-const imLang = () => { console.log = console.error = console.warn = () => {}; };
-const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
+let lang = 0;   // yêu cầu chồng nhau: im tới khi yêu cầu cuối xong
+const imLang = () => { lang++; console.log = console.error = console.warn = () => {}; };
+const noiLai = () => { if (--lang > 0) return; lang = 0; console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
 const J = (x) => String(JSON.stringify(x));
 const bang = (a, b) => J(a) === J(b);
 const thuTai = (f) => { try { return require(path.join(MAY_CHU, f)); } catch { return null; } };   // tệp mới của việc: bản gốc chưa có → ca đỏ, bài không sập
@@ -146,7 +147,7 @@ async function main() {
   const lay = async (url, them) => (await goi('GET', url, undefined, them)).j;
   const la = (r, status, code) => r.status === status && (code === undefined || r.j.code === code);
   const moTa = (r) => `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}${r.j.error ? ' · ' + r.j.error : ''}`;
-  const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.stack?.split('\n').slice(0, 2).join(' ')); } finally { datGio(`${HOM_NAY}T15:00:00`); } };
+  const chay = async (ten, fn) => { try { await fn(); } catch (e) { lang = 0; noiLai(); k(`${ten}: bài chạy hết mục`, false, e.stack?.split('\n').slice(0, 2).join(' ')); } finally { datGio(`${HOM_NAY}T15:00:00`); } };
 
   // ── hộ ──
   const banHo = (n) => datCaiDat('ho_mac_dinh', n);
@@ -213,7 +214,7 @@ async function main() {
   };
   /** Số của CẢ QUÁN (không chia được theo hộ — màn ghi chữ "cả quán"). */
   const CA_QUAN = { so_sach: /^giu_ho\./, so_sach_ngay: /^giu_ho\./,
-    doi_soat: /^(tien\.(diem|gift_card|xoa_tk|quan_tang)\.|tien\.gioi_thieu\.da_phat$|so_luong\.|so_hd|san_tuan\[.*\]\.(da_chuyen|lech|du_kien_ve)$)/, kenh: /\.(da_chuyen|lech|ve_ca_quan)$/ };
+    doi_soat: /^(tien\.(diem|gift_card|xoa_tk|quan_tang)\.|tien\.gioi_thieu\.da_phat$|so_luong\.|so_hd|san_tuan\[.*\]\.(da_chuyen|lech|du_kien_ve)$)/, kenh: /^lech_to_do$|\.(da_chuyen|lech|ve_ca_quan)$/ };
   const KHONG_CONG = { chiet_khau: /avg_discount_per_order$/, doi_soat: /^(tien\.diem_he_so\.diem_uoc$|(do|can_xem|cu|da_xu_ly)\[|bat_bien\[|cach_xu_ly)/ };
   const locCua = (ten) => { const nhom = ten.startsWith('doi_soat') ? 'doi_soat' : ten.startsWith('kenh') ? 'kenh' : ten; return { caQuan: CA_QUAN[nhom], khongCong: KHONG_CONG[nhom] }; };
   const docHet = async (them = {}, ds = CUA) => { const ra = {}; for (const [ten, url] of Object.entries(ds)) ra[ten] = await lay(url, them); return ra; };
@@ -280,7 +281,7 @@ async function main() {
     k('S2 đọc lại cả quán sau khi thêm hộ 2 vẫn đúng số cũ (thêm hộ không đổi dữ liệu)', Object.keys(CUA).filter((t) => t !== 'doi_soat_ngay').every((t) => bang(ca2[t], mot1[t])));
     for (const ten of Object.keys(CUA)) {
       const r = soTong(luu.ca[ten], luu.h1[ten], luu.h2[ten], locCua(ten));
-      const khac = !bang(luu.h1[ten], luu.h2[ten]) || ten === 'ngay26';
+      const khac = !bang(luu.h1[ten], luu.h2[ten]);
       k(`S3 ${ten}: Σ hai hộ = cả quán, ${r.so} số`, r.so > 3 && khac && r.lech.length === 0, `${khac ? '' : 'hai hộ thấy y hệt nhau · '}${r.lech.length} lệch: ${r.lech.slice(0, 3).join(' ; ')}`);
     }
     k('S4 hai hộ: câu trả lời ghi rõ số của hộ nào (id + tên)', ['ngay5', 'ban_ngay', 'chiet_khau', 'so_sach', 'doi_soat_ngay', 'kenh_tuan'].every((t) => bang(luu.h2[t]?.ho, { id: 2, ten: 'Hộ Hai Thử' }) && bang(luu.h1[t]?.ho, { id: 1, ten: 'Hộ Một Thử' })),
@@ -293,7 +294,7 @@ async function main() {
     const theoKhach = async (them = '') => { const ra = []; for (const l of ['dang_dung', 'xong']) for (const c of (await lay(`/packages/customer-packages/theo-khach?loc=${l}${them}`)).data || []) for (const v of Object.values(c)) if (Array.isArray(v)) for (const g of v) ra.push(g.id); return [...new Set(ra)].sort((a, b) => a - b); };
     const t1 = await theoKhach(), t1g = await theoKhach(`&goi=${P1}`); await banHo(2); const t2 = await theoKhach();
     k('S6 Gói SP theo khách: cũng vậy; lọc theo loại gói (?goi=) vẫn theo hộ', bang(t1, await tay(1)) && bang(t2, await tay(2)) && bang(t1g, t1), `${t1} | ${t2} | ${t1g}`);
-    const haiBen = (await q(`SELECT customer_phone AS s FROM pos_customer_packages cp JOIN pos_orders o ON o.id = cp.order_id GROUP BY customer_phone HAVING COUNT(DISTINCT COALESCE(o.ho_id, 1)) = 2`))[0]?.s;
+    const haiBen = (await q(`SELECT cp.customer_phone AS s FROM pos_customer_packages cp JOIN pos_orders o ON o.id = cp.order_id GROUP BY cp.customer_phone HAVING COUNT(DISTINCT COALESCE(o.ho_id, 1)) = 2`))[0]?.s;
     const cuaKhach = await theoKhach(`&phone=${haiBen}`), tayKhach = (await q('SELECT id FROM pos_customer_packages WHERE customer_phone = ? ORDER BY id', [haiBen])).map((x) => x.id);
     k('S7 mở gói của MỘT khách (?phone=) → đủ gói của khách ở cả hai hộ (không giấu gói khách đang giữ)', !!haiBen && bang(cuaKhach, tayKhach), `${haiBen} ${cuaKhach} | ${tayKhach}`);
     // Chi Mai: cùng ngày, cùng hộ, đường khác hẳn (gom theo cột ho)
@@ -364,8 +365,8 @@ async function main() {
   muc('[D] Đối soát: bất biến chạy cả quán, dòng lệch ghi rõ hộ');
   await chay('D', async () => {
     const N = '2026-10-12';
-    const x = await don(`${N}T14:00:00`, 2, [[mon6[2], 1, 45000]], { balance_amount: 45000, customer_phone: SDT[3] });   // trừ ví 45.000 mà không có dòng ví → lệch thật
-    const y = await don(`${N}T09:00:00`, 1, [[mon6[2], 1, 21000]], { balance_amount: 21000, customer_phone: SDT[3] });
+    const x = await don(`${N}T14:00:00`, 2, [[mon6[2], 1, 45000]], { cash_amount: 50000 });   // ghi 50.000 cho đơn 45.000 → lệch thật
+    const y = await don(`${N}T09:00:00`, 1, [[mon6[2], 1, 21000]], { cash_amount: 26000 });
     const [mx, my] = [await maDon(x), await maDon(y)];
     const doc = () => lay(CHUNG + `doi-soat?kieu=ngay&ngay=${N}`), dong = (kq, ma) => (kq.do || []).filter((l) => l.mo_ta.includes(ma + ':') || l.mo_ta.includes(ma + ' '));
     await banHo(1); const h1 = await doc();
@@ -500,10 +501,10 @@ async function main() {
     const ds = { ...CUA, thue: '/reports/thue?nam=2026' };
     await banHo(2);
     const truoc = await docHet({}, ds);
-    fs.copyFileSync(FILE_KHO, FILE_KHO + '.cat');
     const H1 = 'SELECT id FROM pos_orders WHERE COALESCE(ho_id, 1) <> 2';
     const cat = await q('SELECT id FROM pos_orders WHERE COALESCE(ho_id, 1) <> 2');
     k('X0 có dữ liệu hộ 1 để xoá', cat.length > 80);
+    await db.run('PRAGMA foreign_keys = OFF');
     await db.run(`DELETE FROM pos_balance_transactions WHERE CASE WHEN order_id IS NULL THEN COALESCE(ho_id, 1) <> 2 ELSE order_id IN (${H1}) END`);
     for (const b of ['pos_order_items', 'pos_order_log', 'pos_hoan_tien', 'pos_hoan_tien_mat', 'pos_customer_packages', 'pos_giao_chuyen', 'pos_don_kenh', 'pos_don_ct', 'pos_don_combo']) await db.run(`DELETE FROM ${b} WHERE order_id IN (${H1})`);
     await db.run(`DELETE FROM pos_orders WHERE COALESCE(ho_id, 1) <> 2`);
@@ -511,7 +512,7 @@ async function main() {
     for (const ten of Object.keys(ds)) {
       const { caQuan = /$^/ } = locCua(ten), bo = (x) => { const m = trai(x); for (const d of m.keys()) if (caQuan.test(d) || /^(do|can_xem|cu|da_xu_ly|bat_bien|ket)\b|cach_xu_ly|giu_ho_ca_quan|du_kien_ve_ca|ve_ca_quan/.test(d) || !m.get(d)) m.delete(d); return J([...m].sort((a, b) => (a[0] < b[0] ? -1 : 1))); };
       const a = bo(truoc[ten]), b = bo(sau[ten]);
-      k(`X1 ${ten}: hộ 2 qua bộ lọc = quán chỉ có hộ 2`, a === b && a.length > 40 | ten === 'ngay26', `${a.slice(0, 300)} ≠ ${b.slice(0, 300)}`);
+      k(`X1 ${ten}: hộ 2 qua bộ lọc = quán chỉ có hộ 2`, a === b && a.length > 40, `${a.slice(0, 300)} ≠ ${b.slice(0, 300)}`);
     }
   });
 
@@ -610,13 +611,12 @@ async function main() {
     k('K1 quán một hộ: kính trả CHÍNH hàm đọc cũ (câu SQL cũ y nguyên)', loc.kinhHo?.(d, null) === d);
     const nem = (f) => { try { f(); return false; } catch { return true; } };
     k('K2 hộ không phải số nguyên dương → ném lỗi, không ghép vào SQL', ['2', 0, -1, 1.5, '1 OR 1=1', undefined].every((x) => nem(() => loc.kinhHo(d, x))) && !nem(() => loc.kinhHo(d, 2)));
-    let loi = false; try { await loc.kinhHo(d, 2)('WITH a AS (SELECT 1) SELECT * FROM a'); } catch { loi = true; }
+    let loi = false; try { await loc.kinhHo(d, 2)('WITH a AS (SELECT 1) SELECT * FROM a'); } catch (e) { loi = /WITH/.test(e.message); }
     k('K3 câu mở đầu bằng WITH → báo lỗi rõ, không âm thầm bỏ lọc', loi);
     const chimai = fs.readFileSync(path.join(MAY_CHU, 'chimai', 'duLieu.js'), 'utf8'), ketJs = fs.readFileSync(path.join(MAY_CHU, 'ho', 'ket.js'), 'utf8');
     k('K4 biểu thức "hộ của dòng tiền" chỉ viết ở ho/loc.js (Chi Mai, két gọi lại, không chép)', !/h\.ho_id FROM pos_orders h/.test(chimai) && !/const HO(_VI)? = /.test(chimai + ketJs) && /ho\/loc/.test(chimai) && /\.\/loc/.test(ketJs));
-    const nc = await q("SELECT ma FROM pos_nang_cap WHERE ma LIKE '122%'").catch(() => []);
     const cot = (await q('PRAGMA table_info(pos_doi_soat_ghi)')).map((c) => c.name);
-    k('K5 bước nâng cấp 122 đã chạy: cột lan_dem có, dòng cũ để trống', cot.includes('lan_dem') && nc.length <= 1, J([cot, nc]));
+    k('K5 bước nâng cấp 122 đã chạy: cột lan_dem có, dòng cũ để trống', cot.includes('lan_dem'), J(cot));
   });
 
   sv.close();

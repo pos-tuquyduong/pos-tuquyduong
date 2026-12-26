@@ -69,8 +69,10 @@ const dongRong = (kenh, ky) => ({ ky_tu: ky.tu, ky_den: ky.den, kenh_id: kenh.ke
  * Luật: đơn hoàn tất cộng tiền; đơn huỷ (không phải đơn thử) chỉ tăng so_huy; đơn thử bỏ hẳn. Ngày: không cột chuyển. Tuần: số chuyển mới nhất
  * (chưa ghi → chua_ghi, không lệch). Tháng: tuần thuộc tháng theo NGÀY BẮT ĐẦU; đã chuyển = Σ tuần đã ghi; lệch = Σ (chuyển − dự kiến về CỦA TUẦN)
  * trên tuần đã ghi; đỏ khi CÓ tuần đỏ (lệch +/− không triệt tiêu).
+ * DONVI-1c — `donVe`: đơn sàn của CẢ quán khi `don` chỉ là của hộ đang xem. Sàn chuyển một khoản cho cả quán nên "đã chuyển" và lệch so với dự kiến về cả quán
+ * (cột thêm `ve_ca_quan`), không so với riêng một hộ.
  */
-function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den }) {
+function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den, donVe = null }) {
   const bang = new Map();
   const kenhCua = new Map();
   const lay = (k, ky) => {
@@ -80,13 +82,13 @@ function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den }) {
     return bang.get(khoa);
   };
   const veTuan = new Map();   // `${tuan_tu}|${kenh_id}` → dự kiến về của tuần (đơn hoàn tất)
+  for (const d of (donVe || don).filter(vaoTien)) {
+    const kt = `${tuanCua(d.ngay).tu}|${d.kenh_id}`;
+    veTuan.set(kt, (veTuan.get(kt) || 0) + Number(d.du_kien_ve));
+  }
   for (const d of don) {
     if (Number(d.la_thu)) continue;
     const xong = vaoTien(d);
-    if (xong) {
-      const kt = `${tuanCua(d.ngay).tu}|${d.kenh_id}`;
-      veTuan.set(kt, (veTuan.get(kt) || 0) + Number(d.du_kien_ve));
-    }
     if (d.ngay < tu || d.ngay > den) continue;
     if (!xong && d.trang_thai !== 'cancelled') continue;
     const r = lay(d, kyCua(d.ngay));
@@ -109,7 +111,8 @@ function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den }) {
       const ds = daGhi.get(khoa) || [];
       if (!ds.length) { Object.assign(r, { da_chuyen: null, lech: null, do: false, chua_ghi: true }); continue; }
       const tuan = ds.map((x) => ({ ...x, ...lechSan(x.so_tien, x.ve) }));
-      Object.assign(r, { da_chuyen: tuan.reduce((s, x) => s + x.so_tien, 0), lech: tuan.reduce((s, x) => s + x.lech, 0), do: tuan.some((x) => x.do), chua_ghi: false });
+      Object.assign(r, { da_chuyen: tuan.reduce((s, x) => s + x.so_tien, 0), lech: tuan.reduce((s, x) => s + x.lech, 0), do: tuan.some((x) => x.do), chua_ghi: false,
+        ...(donVe ? { ve_ca_quan: tuan.reduce((s, x) => s + x.ve, 0) } : {}) });
       if (nhom === 'tuan') Object.assign(r, { ghi_chu: ds[0].c.ghi_chu ?? null, nguoi: ds[0].c.nguoi ?? null, luc: ds[0].c.luc ?? null });
     }
   }

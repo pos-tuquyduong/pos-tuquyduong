@@ -79,16 +79,22 @@ async function ganThongTinDon(orders, user = null) {
   return orders;
 }
 
-/** Đơn App (đến lấy) chưa 'xong' + đơn có thẻ giao chưa hết việc, tạo TRƯỚC `tuNgay` (YYYY-MM-DD), chưa huỷ / hoàn — để "Hôm nay" không giấu đơn đang chờ. Mới nhất trước. */
+/** Đơn CÒN VIỆC PHẢI LÀM: đơn App (đến lấy) chưa 'xong', hoặc đơn có thẻ giao chưa hết việc; chưa huỷ / hoàn. MỘT vị từ cho "Hôm nay kéo theo đơn hôm trước"
+ *  và "đơn chờ của hộ kia không được biến mất" (GET /orders). `bi` = bí danh bảng pos_orders. */
+const sqlConViec = (bi) => `(${bi}.status NOT IN ('cancelled', 'refunded') AND (
+      ${bi}.id IN (SELECT c.order_id FROM pos_giao_chuyen c WHERE c.trang_thai NOT IN ${TRANG_THAI_GIAO_XONG})
+      OR (${bi}.id NOT IN (SELECT order_id FROM pos_giao_chuyen) AND ${bi}.id IN (SELECT p.order_id FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id
+        WHERE p.trang_thai = 'da_thu' AND a.tien_trinh_quay <> 'xong'))))`;
+/** Bill "mang ra bàn" CHƯA THU — cùng vị từ cho dãy thẻ ở màn Bán hàng (GET /orders/cho-thu) và màn Đơn. */
+const sqlBillChoThu = (bi) => `(${bi}.payment_method = 'cho_thu' AND ${bi}.payment_status != 'paid' AND ${bi}.status = 'completed')`;
+
+/** Đơn còn việc phải làm tạo TRƯỚC `tuNgay` (YYYY-MM-DD), của mọi hộ — để "Hôm nay" không giấu đơn đang chờ. Mới nhất trước. */
 async function donChoTuTruoc(tuNgay) {
   const ds = await query(`SELECT o.*, ${COT_SO_MON('o')}, ${COT_DON_NAP('o')}, ${COT_MON('o')}
-    FROM pos_orders o WHERE DATE(o.created_at) < ? AND o.status NOT IN ('cancelled', 'refunded') AND (
-      o.id IN (SELECT c.order_id FROM pos_giao_chuyen c WHERE c.trang_thai NOT IN ${TRANG_THAI_GIAO_XONG})
-      OR (o.id NOT IN (SELECT order_id FROM pos_giao_chuyen) AND o.id IN (SELECT p.order_id FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id
-        WHERE p.trang_thai = 'da_thu' AND a.tien_trinh_quay <> 'xong')))
+    FROM pos_orders o WHERE DATE(o.created_at) < ? AND ${sqlConViec('o')}
     ORDER BY o.created_at DESC LIMIT ${TRAN_DON_CHO_CU}`, [tuNgay]);
   for (const o of ds) o.tu_truoc = true;
   return ds;
 }
 
-module.exports = { ganThongTinDon, donChoTuTruoc, COT_DON_NAP, COT_MON, COT_MON_THE, COT_SO_MON };
+module.exports = { ganThongTinDon, donChoTuTruoc, sqlConViec, sqlBillChoThu, COT_DON_NAP, COT_MON, COT_MON_THE, COT_SO_MON };

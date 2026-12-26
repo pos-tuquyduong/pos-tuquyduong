@@ -12,6 +12,7 @@
 const express = require("express");
 const { query, queryOne, run, beginTransaction } = require("../database");
 const { hoLuc } = require("../ho/duLieu");   // DONVI-1a: hộ nhận tiền của đơn
+const { hoDong, kinhHo, hoXemDon, ganTenHoKhac } = require("../ho/loc");   // DONVI-1c: danh sách / số đếm của hộ đang bán
 const congHo = require("../ho/cong");   // DONVI-1b: huỷ / xoá đơn của hộ khác
 const { authenticate, checkPermission, coQuyen } = require("../middleware/auth");
 const { xetVoucherConDung, voucherDangGiu, VOUCHER_TOI_DA, layToiDaVoucher } = require("../utils/voucherCode");   // VOUCHER-2: kiểm voucher của đơn ở kiemVoucherDon (dưới taoDon)
@@ -95,7 +96,8 @@ function diemTheoCauHinh(tong, cfg, luc) {
 
 /**
  * GET /api/pos/orders
- * Danh sách đơn hàng
+ * Danh sách đơn hàng. DONVI-1c — đã có hộ thứ hai: chỉ đơn của hộ ĐANG bán, CỘNG bill chưa thu + đơn App / giao còn việc của hộ kia (nhãn ten_ho_khac —
+ * không được biến mất); ?ho=<id> (người có quyền) → đúng hộ đó. Lịch sử của MỘT khách (customer_phone) → mọi hộ.
  */
 router.get("/", authenticate, async (req, res) => {
   try {
@@ -109,6 +111,8 @@ router.get("/", authenticate, async (req, res) => {
       limit = 50,
       cho_cu,
     } = req.query;
+    const xem = await hoXemDon({ query }, req.user, req.query.ho);
+    if (xem?.loi) return res.status(xem.loi[0]).json({ error: xem.loi[2], code: xem.loi[1] });
 
     let sql = `
       SELECT o.*,
@@ -141,13 +145,19 @@ router.get("/", authenticate, async (req, res) => {
       params.push(status);
     }
 
+    if (xem && !customer_phone) {
+      sql += ` AND (${hoDong("o.")} = ?${xem.chat ? "" : ` OR ${donQuay.sqlBillChoThu("o")} OR ${donQuay.sqlConViec("o")}`})`;
+      params.push(xem.id);
+    }
+
     sql += ` ORDER BY o.created_at DESC LIMIT ? OFFSET ?`;
     params.push(parseInt(limit), (page - 1) * limit);
 
     const orders = await query(sql, params);
     // DON-GOP-1: "Hôm nay" không giấu đơn App / giao chưa xong từ ngày trước (client gửi cho_cu=1 khi khoảng ngày chứa hôm nay); mục "Đơn" cần nguồn + bước
     const tuNgay = date || from;
-    if (cho_cu === "1" && tuNgay) orders.push(...(await donQuay.donChoTuTruoc(tuNgay)));
+    if (cho_cu === "1" && tuNgay) orders.push(...(await donQuay.donChoTuTruoc(tuNgay)).filter((o) => !xem?.chat || (Number(o.ho_id) || 1) === xem.id));
+    await ganTenHoKhac({ query }, xem && xem.dangBan, orders);
     await donQuay.ganThongTinDon(orders, req.user);   // HUY-LIEN-2: giao.cach_huy theo vai trò người xem
 
     // Stats theo cùng khoảng thời gian filter
@@ -170,9 +180,9 @@ router.get("/", authenticate, async (req, res) => {
       statsSql += ` AND DATE(created_at) = ?`;   // GIO-VN-1: hôm nay theo giờ VN (máy chủ chạy UTC)
       statsParams.push(getToday());
     }
-    const todayStats = await queryOne(statsSql, statsParams);
+    const [todayStats] = await kinhHo(query, xem && xem.id)(statsSql, statsParams);
 
-    res.json({ orders, todayStats });
+    res.json({ orders, todayStats, ...(xem ? xem.kem : {}) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
