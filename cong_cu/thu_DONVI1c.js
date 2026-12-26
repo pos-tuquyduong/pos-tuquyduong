@@ -214,8 +214,9 @@ async function main() {
   };
   /** Số của CẢ QUÁN (không chia được theo hộ — màn ghi chữ "cả quán"). */
   const CA_QUAN = { so_sach: /^giu_ho\./, so_sach_ngay: /^giu_ho\./,
-    doi_soat: /^(tien\.(diem|gift_card|xoa_tk|quan_tang)\.|tien\.gioi_thieu\.da_phat$|so_luong\.|so_hd|san_tuan\[.*\]\.(da_chuyen|lech|du_kien_ve)$)/, kenh: /^lech_to_do$|\.(da_chuyen|lech|ve_ca_quan)$/ };
-  const KHONG_CONG = { chiet_khau: /avg_discount_per_order$/, doi_soat: /^(tien\.diem_he_so\.diem_uoc$|(do|can_xem|cu|da_xu_ly)\[|bat_bien\[|cach_xu_ly)/ };
+    doi_soat: /^(tien\.(diem|gift_card|xoa_tk|quan_tang)\.|tien\.gioi_thieu\.da_phat$|so_luong\.|so_hd|san_tuan\[.*\]\.(da_chuyen|lech|du_kien_ve)$)/, kenh: /^lech_to_do$|\.(da_chuyen|lech)$/ };
+  const KHONG_CONG = { chiet_khau: /avg_discount_per_order$/, kenh: /\.ve_ca_quan$/,   // cột chỉ có khi hai hộ — mục D6 kiểm
+    doi_soat: /^(tien\.diem_he_so\.diem_uoc$|(do|can_xem|cu|da_xu_ly)\[|bat_bien\[|cach_xu_ly)/ };
   const locCua = (ten) => { const nhom = ten.startsWith('doi_soat') ? 'doi_soat' : ten.startsWith('kenh') ? 'kenh' : ten; return { caQuan: CA_QUAN[nhom], khongCong: KHONG_CONG[nhom] }; };
   const docHet = async (them = {}, ds = CUA) => { const ra = {}; for (const [ten, url] of Object.entries(ds)) ra[ten] = await lay(url, them); return ra; };
 
@@ -375,6 +376,7 @@ async function main() {
     k('D1 dòng lệch của CẢ hai hộ hiện dù đang bán hộ nào; số dòng = quán một hộ', dong(h1, mx).length > 0 && dong(h1, my).length > 0 && bang(h1.so_luong, ca.so_luong) && bang(h2.so_luong, ca.so_luong) && h1.do.length === ca.do.length, `${J(h1.so_luong)} ${J(ca.so_luong)}`);
     k('D2 mỗi dòng lệch của một đơn ghi rõ hộ của đơn đó', dong(h1, mx).every((l) => bang(l.ho, { id: 2, ten: 'Hộ Hai Thử' })) && dong(h1, my).every((l) => bang(l.ho, { id: 1, ten: 'Hộ Một Thử' })) && dong(h1, mx).length > 0, J([...dong(h1, mx), ...dong(h1, my)]));
     k('D3 quán một hộ: dòng lệch không có ô hộ', ca.do.length > 0 && ca.do.every((l) => !('ho' in l)));
+    for (const id of [x, y]) await db.run('UPDATE pos_orders SET cash_amount = total WHERE id = ?', [id]);   // gỡ lệch đã cài
     // số của cả quán (điểm, gift card…) đọc được giống nhau dù đang bán hộ nào, và không báo gift card lệch giả
     k('D4 gift card, điểm: số cả quán y hệt ở hai hộ; đối chiếu gift card không lệch giả', bang(luu.h1.doi_soat_thang.tien.gift_card, luu.ca.doi_soat_thang.tien.gift_card) && bang(luu.h2.doi_soat_thang.tien.gift_card, luu.ca.doi_soat_thang.tien.gift_card)
       && luu.ca.doi_soat_thang.tien.gift_card.doi_chieu.khop_tien === true && luu.h2.doi_soat_thang.tien.gift_card.doi_chieu.khop_tien === true, J(luu.h2.doi_soat_thang?.tien?.gift_card?.doi_chieu));
@@ -484,14 +486,14 @@ async function main() {
     await banHo(2);
     const f3 = await mo('2026-03'), f12 = await mo('2026-12');
     k('T12 tệp tháng 3: 31 dòng ngày + dòng tổng; tên hộ, MST, tháng ở đầu; tải về đúng loại Excel', f3.ngay.length === 31 && /Hộ Hai Thử/.test(f3.dau) && /0202020202/.test(f3.dau) && /03\/2026/.test(f3.dau) && /spreadsheetml/.test(f3.x.dauTra?.get('content-type') || '') && /\.xlsx/.test(f3.x.dauTra?.get('content-disposition') || ''), `${moTa(f3.x)} ${f3.ngay.length} ${f3.dau}`);
-    // cột: Ngày | Số đơn | Tiền mặt | Chuyển khoản | Trừ tài khoản khách | Sàn thu hộ | Còn nợ | Tổng bán | Hoàn trả | Doanh thu tính thuế
-    k('T13 mở lại đọc ra đúng tổng 550.000 và đúng từng cột như tab Thuế', bang(f3.tong.slice(2), [190000, 200000, 50000, 80000, 30000, 550000, 0, 550000]) && f3.tieuDe.length === 10, J([f3.tieuDe, f3.tong]));
+    // cột: Ngày | Tiền mặt | Chuyển khoản | Trừ tài khoản khách | Sàn thu hộ | Còn nợ | Tổng bán | Hoàn trả | Doanh thu tính thuế
+    k('T13 mở lại đọc ra đúng tổng 550.000 và đúng từng cột như tab Thuế', bang(f3.tong.slice(1), [190000, 200000, 50000, 80000, 30000, 550000, 0, 550000]) && f3.tieuDe.length === 9, J([f3.tieuDe, f3.tong]));
     const cong = (f, c) => f.ngay.reduce((s, d) => s + Number(d[c]), 0);
-    k('T14 Σ các dòng ngày = dòng tổng, từng cột (tháng 3 và tháng 12); ngày 3.3 có 250.000', [f3, f12].every((f) => f.ngay.length > 0 && [1, 2, 3, 4, 5, 6, 7, 8, 9].every((c) => cong(f, c) === f.tong[c])) && f3.ngay[2]?.[9] === 250000, J([f12.tong, f3.ngay[2]]));
+    k('T14 Σ các dòng ngày = dòng tổng, từng cột (tháng 3 và tháng 12); ngày 3.3 có 250.000', [f3, f12].every((f) => f.ngay.length > 0 && [1, 2, 3, 4, 5, 6, 7, 8].every((c) => cong(f, c) === f.tong[c])) && f3.ngay[2]?.[8] === 250000, J([f12.tong, f3.ngay[2]]));
     const m12 = th(await thueCua(), '2026-12');
-    k('T15 tháng 12 (tháng đang chạy): dòng ngày chỉ tới hôm nay 26, tổng = tab Thuế', f12.ngay.length === 26 && bang(f12.tong.slice(2), COT.map((c) => m12[c])) && f12.tong[9] !== 0, `${f12.ngay.length} ${J(f12.tong)} ${J(m12)}`);
+    k('T15 tháng 12 (tháng đang chạy): dòng ngày chỉ tới hôm nay 26, tổng = tab Thuế', f12.ngay.length === 26 && bang(f12.tong.slice(1), COT.map((c) => m12[c])) && f12.tong[8] !== 0, `${f12.ngay.length} ${J(f12.tong)} ${J(m12)}`);
     const mot1 = await motHo(async () => [await thueCua(), await mo('2026-03')]);
-    k('T16 quán MỘT hộ vẫn dùng được tab Thuế và tệp Excel (cả quán = hộ 1)', la(mot1[0], 200) && mot1[0].j.ho?.ten === 'Hộ Một Thử' && th(mot1[0], '2026-03').doanh_thu === 550000 + 999000 && mot1[1].tong[9] === 1549000, J([mot1[0].j.ho, mot1[1].tong]));
+    k('T16 quán MỘT hộ vẫn dùng được tab Thuế và tệp Excel (cả quán = hộ 1)', la(mot1[0], 200) && mot1[0].j.ho?.ten === 'Hộ Một Thử' && th(mot1[0], '2026-03').doanh_thu === 550000 + 999000 && mot1[1].tong[8] === 1549000, J([mot1[0].j.ho, mot1[1].tong]));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -558,7 +560,7 @@ async function main() {
     const n0 = await dem('SELECT COUNT(*) AS n FROM pos_doi_soat_ghi'), cu = (await khay()).lich_su[2].id;
     const sai = [await dem1(1, 1, { lan_dem: 'sua', sua_lan: cu }), await dem1(1, 1, { lan_dem: 'sua' }), await goi('POST', '/reports/doi-soat/ghi', { loai: 'ket', ky: N, khay: 2, so_tien: 1, de_lai: 1, lan_dem: 'sua', sua_lan: await idCuoi() }), await dem1(1, 1, { lan_dem: 'gi_do' })];
     k('Q7 sửa lần đếm KHÔNG phải lần mới nhất của khay (người khác vừa đếm), không nói lần nào, khay chưa đếm → 409 LAN_DEM_DA_KHAC; chữ lạ → 400; không ghi gì', sai.slice(0, 3).every((r) => la(r, 409, 'LAN_DEM_DA_KHAC')) && la(sai[3], 400, 'LAN_DEM_SAI') && (await dem('SELECT COUNT(*) AS n FROM pos_doi_soat_ghi')) === n0, sai.map(moTa).join(' | '));
-    const haiNguoi = await Promise.all([dem1(501000, 501000, { lan_dem: 'sua', sua_lan: await idCuoi() }), dem1(502000, 502000, { lan_dem: 'sua', sua_lan: await idCuoi() })].map((p) => p));
+    const chung = await idCuoi(), haiNguoi = await Promise.all([501000, 502000].map((n) => dem1(n, n, { lan_dem: 'sua', sua_lan: chung })));
     k('Q8 hai người cùng bấm "Sửa" một lần đếm → đúng MỘT người ghi được, người kia 409', bang(haiNguoi.map((r) => r.status).sort(), [201, 409]), haiNguoi.map(moTa).join(' | '));
     // dòng cũ (NULL) giữ cách tính 1b: thừa rồi đếm lại không tiền ở giữa → sửa lần trước
     const N2 = '2027-01-06', demCu = (so) => goi('POST', '/reports/doi-soat/ghi', { loai: 'ket', ky: N2, khay: 1, so_tien: so, de_lai: so });
@@ -614,7 +616,7 @@ async function main() {
     let loi = false; try { await loc.kinhHo(d, 2)('WITH a AS (SELECT 1) SELECT * FROM a'); } catch (e) { loi = /WITH/.test(e.message); }
     k('K3 câu mở đầu bằng WITH → báo lỗi rõ, không âm thầm bỏ lọc', loi);
     const chimai = fs.readFileSync(path.join(MAY_CHU, 'chimai', 'duLieu.js'), 'utf8'), ketJs = fs.readFileSync(path.join(MAY_CHU, 'ho', 'ket.js'), 'utf8');
-    k('K4 biểu thức "hộ của dòng tiền" chỉ viết ở ho/loc.js (Chi Mai, két gọi lại, không chép)', !/h\.ho_id FROM pos_orders h/.test(chimai) && !/const HO(_VI)? = /.test(chimai + ketJs) && /ho\/loc/.test(chimai) && /\.\/loc/.test(ketJs));
+    k('K4 biểu thức "hộ của dòng tiền" chỉ viết ở ho/loc.js (Chi Mai, két gọi lại, không chép)', !/h\.ho_id FROM pos_orders h/.test(chimai) && !/COALESCE\((o\.)?ho_id, 1\)/.test(chimai + ketJs) && /ho\/loc/.test(chimai) && /\.\/loc/.test(ketJs));
     const cot = (await q('PRAGMA table_info(pos_doi_soat_ghi)')).map((c) => c.name);
     k('K5 bước nâng cấp 122 đã chạy: cột lan_dem có, dòng cũ để trống', cot.includes('lan_dem'), J(cot));
   });
