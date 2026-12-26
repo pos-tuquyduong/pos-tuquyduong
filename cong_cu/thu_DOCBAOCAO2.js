@@ -144,7 +144,7 @@ async function main() {
     return id;
   };
   const viTho = (sdt, loai, tien, luc, o = {}) => db.run(`INSERT INTO pos_balance_transactions (customer_phone, customer_name, type, amount, thuong, qua, order_id, payment_method, ho_id, created_at)
-    VALUES (?, 'Khách Bí Mật', ?, ?, ?, ?, ?, ?, ?, ?)`, [sdt, loai, tien, o.thuong ?? null, o.qua ?? null, o.don ?? null, o.cach ?? null, o.ho ?? null, luc]);
+    VALUES (?, 'Khách Bí Mật', ?, ?, ?, ?, ?, ?, ?, ?)`, [sdt, loai, tien, o.thuong ?? 0, o.qua ?? 0, o.don ?? null, o.cach ?? null, o.ho ?? null, luc]);
 
   // ═══════════════════════════════ GIEO ═══════════════════════════════
   const id = {};
