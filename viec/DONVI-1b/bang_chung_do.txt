@@ -1,8 +1,8 @@
 DONVI-1b — bằng chứng đỏ (K3): 14 bài mới / sửa, chạy trên code GỐC 8248273 (chép bài vào cây gốc) và trên code đã vá.
 Bài CŨ sửa là bài sửa thường (luật 6.8): hành vi đã duyệt đổi; bản gốc của bài chạy trên code mới cũng đỏ.
 
-SỐ CA cong_cu/thu_DONVI1b.js: 104
-SỐ CA cong_cu/thu_DONVI1bUI.js: 61
+SỐ CA cong_cu/thu_DONVI1b.js: 121
+SỐ CA cong_cu/thu_DONVI1bUI.js: 63
 SỐ CA cong_cu/thu_DONVI1a.js: 70
 SỐ CA cong_cu/thu_LICHHO2.js: 67
 SỐ CA cong_cu/thu_GIAODIEN4.js: 111
@@ -16,7 +16,7 @@ SỐ CA cong_cu/thu_DONHOP1.js: 47
 SỐ CA cong_cu/thu_DOCBAOCAO2.js: 70
 SỐ CA cong_cu/thu_KHOIPHUC1b_dien_tap.js: 8
 
-== thu_DONVI1b.js — trên code GỐC: thoát 1 · DONVI-1b: 19 đạt · 77 hỏng
+== thu_DONVI1b.js — trên code GỐC: thoát 1 · DONVI-1b: 19 đạt · 84 hỏng
   ✗ A1 nhịp ở quán một hộ → 200 { nhieu_ho: false }, không trả hộ / màu nào  — {}
   ✗ A2 … và không ghi trạng thái, không ghi nhật ký đổi hộ  — -1
   ✗ A3 đếm két quán một hộ → ghi như trước, ho_id trống  — HTTP 201 {"id":1,"loai":"ket","ky":"2026-12-25","so_tien":5000,"de_lai":5000,"da_so":null,"ghi_chu":null,"nguoi":"admin","luc":"2026-12-25T09:00:00"}
@@ -78,7 +78,6 @@ SỐ CA cong_cu/thu_KHOIPHUC1b_dien_tap.js: 8
   ✗ B7b nhật ký: 2 → 1, đổi tay, tên người bấm, tiền máy tính khay hộ 2 đúng sổ  — {"loi":"SQLITE_ERROR: no such table: pos_ho_doi"} sổ undefined
   ✗ C14 khay hộ 1 mở lại: sổ = số hiện có lúc trước + 25.000; khay hộ 2 chờ đếm
   ✗ C8 hai người cùng đếm khay hộ 2 → cả hai ghi (sổ chỉ thêm), dòng sau là số dùng, két vẫn KHỚP (không cộng hai lần)  — HTTP 404 HTTP 404 {}
-  ✗ C8b đếm lại khay đã rút (15:20) → sửa số của ĐÚNG lần đếm 15:05: sổ vẫn chốt 15:05, bill cũ thu 15:10 không thành lệch oan
   ✗ C7 đếm két cuối ngày: máy chủ tự gắn hộ ĐANG bán (hộ 1), bỏ qua ho_id gửi kèm; ca chiều hộ 1 khớp, ca sáng vẫn khớp  — HTTP 400 · DOI_SOAT_SO_TIEN_SAI · Số tiền phải là số nguyên đồng từ 0 đến 1.000.000.000 {"loi":"SQLITE_ERROR: no such column: ho_id"} undefined
   ✗ C4 Σ hai khay = cả quán (công thức cũ) — tiền mặt và chuyển khoản, sau đủ: bán, CK, thu bill cũ, huỷ, xoá, hoàn, nạp, đơn cũ chưa có hộ  — {"cash":"chưa có","transfer":"chưa có"}
   ✗ C4c Σ "tiền mặt hôm nay" của các khay trên màn = tiền mặt hôm nay cả quán  — []
@@ -94,7 +93,15 @@ SỐ CA cong_cu/thu_KHOIPHUC1b_dien_tap.js: 8
   ✗ G4 pos_ho_doi có trong sao lưu và trong danh sách không khôi phục đè
   ✗ G3 mã tông ở máy chủ = mã tông trong CSS của quầy (đỏ son là mặc định, không cần khối riêng)  — [] | []
   ✗ G5 "két sẽ lệch" khi dọn đơn thử xét đúng khay: tiền hộ 2 sau mốc → khay 2, tiền trước mốc → khay 1 dù đơn ghi hộ 2
-   trên code ĐÃ VÁ: thoát 0 · DONVI-1b: 104 đạt · 0 hỏng
+  ✗ K1 đếm lúc đang bán: 105.000 / sổ 105.000  — {}
+  ✗ K2 đếm xong rồi mới rút khay, không có tiền ở giữa → KHÔNG đòi đếm lần nữa; trong khay 100.000 (đã cất 5.000)  — {}
+  ✗ K3 thu thêm bill hộ 1 sau lần đếm → lại "chờ đếm", phải có 130.000  — {}
+  ✗ K4 đếm lại 130.000 → KHỚP (sổ 130.000), khay còn đúng 130.000 — khoản 30.000 không bị tính hai lần  — {} {}
+  ✗ K5 trả lại khách 30.000 từ khay sau lần đếm, đếm 100.000 → khớp  — {}
+  ✗ K6 bấm Lưu khay hộ 1 ngay sau khi quầy đổi sang hộ 2 → ghi vào khay HỘ 1 (107.000 khớp), khay hộ 2 không có lần đếm nào thêm  — HTTP 201 {"loi":"SQLITE_ERROR: no such column: ho_id"} {}
+  ✗ K7 không nói khay nào (tab cũ) → 409 KHAY_CHUA_RO · khay hộ khác của ngày cũ → 409 KHAY_DA_DOI · khay lạ → 409 KHAY_KHONG_CHO; không ghi gì  — HTTP 201 | HTTP 201 | HTTP 201
+  ✗ K: bài chạy hết mục  — Cannot read properties of undefined (reading 'length')
+   trên code ĐÃ VÁ: thoát 0 · DONVI-1b: 121 đạt · 0 hỏng
 
 == thu_DONVI1bUI.js — trên code GỐC: thoát 1 · DONVI-1b màn: 3 đạt · 19 hỏng
   ✗ T1 do_son: chữ trắng trên nút / thanh giỏ / nút giữa / dải tên, chữ và giá trên nền thẻ đều ≥ 4,5:1  — [["--nut-tren","#ffffff",0],["--nut-duoi","#ffffff",0],["--gio-tren","#ffffff",0],["--gio-duoi","#ffffff",0],["--giua-tren","#ffffff",0],["--giay",null,0],["--primary-nhat","#991B1B",0]]
@@ -116,7 +123,7 @@ SỐ CA cong_cu/thu_KHOIPHUC1b_dien_tap.js: 8
   ✗ B1 máy chủ gửi dòng hộ → tờ khách và tờ lưu in NGUYÊN câu  — TỨ QUÝ ĐƯỜNGSỐ BILL012GIAO KHÁCH09:30 01/01/2026 · NV: Thu ngânKhách: Chị Hoa1 x Trà dưỡng nhan48.000đ43.200đ— Ít đường1 x Nước ép cam ×1,524.000đ21.600đGiá gốc72.000đGiảm hạng Vàng 10%−7.200đPhí giao
   ✗ B2 dòng dài xuống dòng, không cắt "…"
   ✗ B3 tên quán vẫn đứng trước dòng hộ
-   trên code ĐÃ VÁ: thoát 0 · DONVI-1b màn: 61 đạt · 0 hỏng
+   trên code ĐÃ VÁ: thoát 0 · DONVI-1b màn: 63 đạt · 0 hỏng
 
 == thu_DONVI1a.js — trên code GỐC: thoát 1 · DONVI-1a: 69 đạt · 1 hỏng
   ✗ B14 DONVI-1b: lịch có hộ 2 chưa cài cổng chuyển khoản → 400 HO_CHUA_CO_CONG, lịch không đổi  — HTTP 200
