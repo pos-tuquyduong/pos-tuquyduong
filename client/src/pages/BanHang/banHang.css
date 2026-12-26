@@ -188,7 +188,8 @@
 .bh-ct-hoi b { flex: 1; }
 .bh-ct-hoi .bh-nut { min-height: 44px; padding: 0.4rem 1rem; }
 .bh-ct-hoi .bh-nut-nho { min-height: 44px; }
+@media (max-width: 768px) { .bh-ct-hoi b { flex: 1 0 100%; } }   /* điện thoại: hai nút xuống dòng, nằm bên trái — nút chuông nổi ở mép phải không che "Đã xem" */
 .bh-ct-phan { padding: 0.5rem 0.9rem 0.3rem; font-weight: 700; font-size: 0.9rem; color: var(--bh-tong); background: var(--bh-tong-nhat); }
-.bh-ct-sai { padding: 0 0.9rem 0.5rem; color: var(--bh-do); font-weight: 700; font-size: 0.85rem; }
+.bh-ct-sai { padding: 0.4rem 0.9rem 0.6rem; color: var(--bh-do); font-weight: 700; font-size: 0.85rem; }
 .bh-ct-len { margin: 0.2rem 0.9rem 0.5rem; min-height: 44px; font-weight: 700; }
 .bh-ct-thieu { padding: 0.6rem 0.9rem; }

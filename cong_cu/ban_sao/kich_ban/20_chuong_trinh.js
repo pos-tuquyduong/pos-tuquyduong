@@ -65,6 +65,7 @@ module.exports = {
       await t.moGio();
       await phaiTra(14750, 'phải trả N1');
       t.bang('Học sinh — miễn 1 món|Người đi cùng — giảm 50%', (await trang.locator('.bh-ct-phan').allInnerTexts()).join('|'), 'tiêu đề hai phần');
+      t.bang('38.250đ 0đ|29.500đ 14.750đ', (await trang.locator('.bh-dong .bh-dong-tien').allInnerTexts()).map((x) => x.trim().replace(/\s+/g, ' ')).join('|'), 'giá gốc gạch + giá trả của từng dòng');
       t.bang(0, await trang.getByPlaceholder('Mã khuyến mãi (nếu có)').count(), 'ô mã (chương trình không cho voucher)');
       man1['màn Bán hàng'] = await docGio(tt1);
     });

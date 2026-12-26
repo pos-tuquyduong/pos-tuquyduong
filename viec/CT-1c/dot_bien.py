@@ -24,7 +24,7 @@ DOT_BIEN = [
   # ── mục 8: phiên chờ chốt theo bản chụp (routes/orders.js) ──
   ('BV-CT1C-PHIEN-THEO-CONG-TAC-MOI', [(O, 'if (ct.mon_khong) for (const it of orderItems)', 'if (false) for (const it of orderItems)', 1)], r'✗ D1 ', B),
   ('BV-CT1C-PHIEN-KHOP-TIEN', [(O, 'if (ct.mon_khong) for (const it of orderItems)', 'if (false) for (const it of orderItems)', 1)], r'✗ CT20 ', KT),
-  ('VS-CT1C-PHIEN-CHI-MON-KHONG-TOPPING', [(O, 'if (ct.mon_khong) for (const it of orderItems) it.ct_khong =', 'if (ct.mon_khong) for (const it of orderItems) if (!it.ct_topping) it.ct_khong =', 1)], r'✗ D2 ', B),
+  ('VS-CT1C-PHIEN-CHI-MON-KHONG-TOPPING', [(O, 'if (ct.mon_khong) for (const it of orderItems) it.ct_khong =', 'if (ct.mon_khong) for (const it of orderItems) if (it.cha == null) it.ct_khong =', 1)], r'✗ D2 ', B),
   ('VS-CT1C-PHIEN-CHI-MOT-CHIEU', [(O, 'it.ct_khong = ct.mon_khong.includes(idMon(it));', 'it.ct_khong = it.ct_khong && ct.mon_khong.includes(idMon(it));', 1)], r'✗ D3 ', B),
   ('BV-CT1C-BAN-CHUP-KHONG-GHI-MON', [(O, 'ct = { ...ct, mon_khong: orderItems.filter((it) => it.ct_khong).map(idMon) };', '', 1)], r'✗ (D1|D4) ', B),
   ('VS-CT1C-PHIEN-CU-COI-NHU-RONG', [(O, 'if (ct.mon_khong) for (const it of orderItems) it.ct_khong = ct.mon_khong.includes(idMon(it));',
