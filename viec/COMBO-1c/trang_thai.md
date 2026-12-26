@@ -488,7 +488,7 @@ BÀI THỬ:     bản chưa vá → ĐỎ 107 ca (thu_COMBO1c); sau khi vá → 
              grep "PHIEN_BAN 73" trong cong_cu/ → 6 bài, ghim lại hết. KHÔNG đổi: /menu data[], /chuong-trinh, đơn không combo, thẻ hạng, ví, giuCho.js, đơn sàn, CSDL
 CHƯA KIỂM:   App KH thật vẽ combo (kho khác) · in giấy thật · hãng giao thật · tốc độ trên Turso · xung đột với KHACH-TQ-1 / DONVI-1b (không đọc được nhánh)
              · combo giá cực thấp (Phát hiện 6, chỉ đọc code)
-GIT:         xem `git log --oneline -2` ở câu trả lời cuối
+GIT:         684f564 hồ sơ soát lần 3, vòng sửa 4, báo cáo và bài học · e1b79f2 vòng sửa 4 (sau đó chỉ thêm một commit ghi kết quả cổng)
 BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
 ```
 
@@ -511,3 +511,11 @@ BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài 
 **BỎ**
 1. Phép bắt đột biến nhận nhầm dòng ✓ có chữ "✗" trong tên ca — chỉ một lần, đã sửa ngay trong `dot_bien.py`.
 2. Lệnh bị người gác chặn vì viết ghép (cd … ;, heredoc + chạy) — đã có lời hướng dẫn trong chính câu chặn.
+
+## Kết quả cổng (HEAD 684f564, cây sạch)
+`node tu_chay/cong.js chay . 26189f2 HEAD viec/COMBO-1c` (gốc = đỉnh COMBO-1b, theo phiếu); `--day-du` chạy trong cổng 1069 s:
+- CẢNH BÁO A16: `cong_cu/thu_COMBO1c.js` chạy trên gốc in 126 ca ≠ 140 ca ở head — bài dừng sớm trên gốc (App chưa đặt được combo), đúng như ghi ở `bang_chung_do.txt`.
+
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 684f5646
