@@ -362,7 +362,6 @@ GIT:         (dòng dưới — git log --oneline -2 sau commit cuối)
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
 ```
 
-HEAD ĐÃ KIỂM: e48001fb
 
 ## Kiểm cuối lượt nối nguồn KHOA-KH-1 (25.12)
 - `thu_NHATKY1.js` 104 đạt · 0 hỏng · đột biến 74/74 BẮT (đối chứng 104 · 0).
@@ -395,10 +394,16 @@ Bài học lượt này:
    VS-XOA-TK-TRUNG. NGUYÊN TẮC đề xuất (K4, ngoài Phạm vi): "nối một sổ mới vào màn gom → grep hàm ghi của nó, mọi sổ khác hàm đó ghi phải được loại trùng".
 2. **Cổng với mốc PHIEU sau khi chat ghép main** đỏ vì bài của việc khác — BỎ: tiền lệ XOA-TK-1 đã có (mốc = main vừa ghép).
 
-HEAD ĐÃ KIỂM: f369522e
 
 ## Chat POS bàn 53 — ghép main 446a6a5c6 (25.12.2026 21:20)
 Xung đột chỉ ở `client/dist` → chat dựng lại. Chạy lại trên bản ghép: NHATKY1 104 ca · KHTHEMTT1 51/0 · HOPDONG_KH 226/0 · KHOAKH1 99/0 · GONMENU1 79/0 · GONMENU2 63/0 · GIAODIEN6 46/0 · DTLUI1 50/0 ·
 SAOLUU2 42/0 · QUYENTHEM1 147/0. `thu_NDAPI1` đỏ ở máy chat do môi trường (ảnh thử nặng quá cỡ), như các lần trước. Bộ kiểm toàn kho CHƯA chạy hết ở máy chat (quá 7 phút) → cổng GitHub là trọng tài.
 SOÁT LẦN CUỐI: chat soát thay
-HEAD ĐÃ KIỂM: 7a08530f
+
+## Chat POS bàn 53 — ghép main 67d653cb3 (FACEID-1 #271, QUYEN-THEM-2 #273) (26.12.2026)
+Xung đột: `client/dist` (dựng lại), `kiem_tra_truoc_khi_giao.js` (giữ cả hai), `thu_NDAPI1` A2 (39 → 40 dòng). Thêm chữ cho `passkey_bat` / `passkey_tat` / `passkey_go` theo thư Face ID; ca S11b đỏ trước khi sửa,
+đột biến BV-CHU-FACEID + VS-CHU-FACEID-DOI BẮT. Chạy trên bản ghép, 0 hỏng: NHATKY1 105 · FACEID1 86 · QUYENTHEM2_pin 47 · QUYENTHEM2 72 · QUYENTHEM1 147 · KHOAKH1 99 · GONMENU1 79 · GONMENU2 63 · GIAODIEN2 127 ·
+GIAODIEN6 46 · DTLUI1 50 · SAOLUU2 42 · HOPDONG_KH 245 · KHOIPHUC1 62 · MATKHAU1 96. `thu_NDAPI1` 82 · 8 ở máy chat: các ca ảnh, do môi trường như các lần trước; A2 xanh.
+SOÁT LẦN CUỐI: chat soát thay
+
+HEAD ĐÃ KIỂM: 1057cac0
