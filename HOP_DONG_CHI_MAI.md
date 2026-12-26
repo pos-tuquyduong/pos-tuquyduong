@@ -33,7 +33,7 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
   `/giu-khach` không theo ngày: mỗi ngày kéo ra một dòng của ngày đó, giữ lại dòng các ngày cũ (POS không trả lại số của ngày đã qua).
 - Mỗi lần đọc thành công POS ghi một dòng nhật ký (lúc, cửa, khoảng ngày, trang, số dòng, IP) — chủ quán xem ở thẻ Kết nối Chi Mai. POS không lưu
   bản sao dữ liệu đã trả. Đo 26.12 (bài thử, dữ liệu thử): một lần kéo 7 ngày đủ 13 cửa (trang 1) ≈ 52 KB JSON, trong đó danh mục 500 nguyên liệu ≈ 46 KB; mỗi dòng của bốn
-  cửa bản 3 ≈ 130–170 byte; một dòng nhật ký ≈ 61 byte.
+  cửa bản 3 ≈ 110–150 byte; một dòng nhật ký ≈ 61 byte.
 - Không có dữ liệu cá nhân: không SĐT, không tên khách, không từng đơn, không giá vốn bán. Ngoại lệ chủ quán chốt: `/phieu-nhap` trả giá nhập POS.
 - `ho` = hộ kinh doanh nhận tiền (1, 2…; đơn cũ trước khi có hộ = 1). `ho: null` = kho chung (dòng kho không gắn đơn: pha chế, kiểm kê, hao hụt
   phát sinh, xuất sang Chi Mai).
@@ -102,7 +102,7 @@ BẰNG tồn POS. Ví dụ (số của bài thử, ca M8): 100 − 5 − 25 − 
 - **Cỡ có hệ số cỡ khác 1:** kho trừ số ly × hệ số cỡ, `/ban` đếm ly (2 ly cỡ hệ số 1,5 trừ 3 phần). Lấy `/ban` theo `co` rồi nhân hệ số là khớp.
 - **Bật "Bán không kiểm kho":** đơn bán lúc đó không trừ kho, `/ban` vẫn đếm.
 - **Đơn cũ:** đơn bán trước ngày POS bắt đầu trừ kho có ở `/ban` mà không có phiếu kho; đơn hoàn tiền toàn bộ kiểu cũ không có ở `/ban` mà kho đã trừ.
-- **Món đổi kiểu kho** (pha tại chỗ → làm sẵn): ly bán lúc còn pha tại chỗ có ở `/ban` mà chỉ trừ nguyên liệu, không trừ phần nào.
+- **Món đổi kiểu kho** (pha tại chỗ ↔ làm sẵn): ly bán lúc đang là món pha tại chỗ có ở `/ban` mà chỉ trừ nguyên liệu, không trừ phần nào.
 - **Phiếu pha chế rất cũ** có `so_ra` = null (xem `/pha-che`): không cộng được số làm ra.
 - **Kết quả pha thực ít hơn số đã bán từ lô đó:** lô thành âm, mà tồn POS chỉ cộng các lô còn hàng.
 
@@ -125,11 +125,11 @@ Không phải lệch: kiểm kê thiếu khi phiếu pha chế còn CHỜ duyệ
 - `/vi` bản 2, từ ngày đầu, mọi hộ: POS › Báo cáo › Sổ sách › "Quán đang giữ hộ khách · Tiền nạp" = Σ `vao_that` − Σ `ra_that` + điều chỉnh tay (`adjust`; giảm tay là số âm) − dòng trừ không gắn đơn
   − số dư bỏ khi khách xoá tài khoản − tiền gift card đã bán mà mã chưa nhập (kể cả thẻ hết hạn, thẻ đã huỷ mã). Mọi khoản CHỈ tính phần tiền thật, bỏ thưởng và quà: ví 110.000 (thưởng 10.000)
   bị xoá thì trừ 100.000. Ví dụ (số của bài thử, ca V16): 866.790 + 5.000 − 3.000 − 150.000 − 225.000 = 493.790.
-- `/tieu-hao` + `/phieu-nhap`: với mỗi nguyên liệu, Σ `so_luong` nhận − Σ `luong` tiêu hao (mọi loại, mọi hộ, từ phiếu đầu tiên) BẰNG tồn POS (Kho › Tồn) —
+- `/tieu-hao` + `/phieu-nhap`: với mỗi nguyên liệu, Σ `so_luong` nhận − Σ `luong` tiêu hao (mọi loại, mọi hộ, từ phiếu đầu tiên) BẰNG tồn POS (Kho › Tồn kho) —
   cùng tập phiếu kho đã duyệt.
 
 - `/tien`: Σ mọi hộ của một ngày và một `cach` BẰNG POS › Đối soát từng cột: `ban` + `nap` ở đây = bán + nạp ví ở Đối soát; `thu_no`, `tra_ra`, `rong` bằng nhau.
-- `/san-ve`: bằng số "sàn đã chuyển" quán ghi ở báo cáo Kênh sàn. `/giu-khach`: `tien_nap`, `thuong_nap`, `qua` bằng POS › Báo cáo › Sổ sách › "Quán đang giữ hộ khách" tính tới hôm nay.
+- `/san-ve`: bằng số "Sàn đã chuyển" quán ghi ở POS › Báo cáo › Kênh bán (xem theo tuần). `/giu-khach`: `tien_nap`, `thuong_nap`, `qua` bằng POS › Báo cáo › Sổ sách › "Quán đang giữ hộ khách" tính tới hôm nay.
 - `goi_chua_lay` và `/goi`, từ ngày đầu, mọi hộ: Σ `/goi.gia_tri` (`giao` + `tra_lai` + `het_quyen`) + `goi_chua_lay` = Σ `/doanh-thu.tien_goi`, từng đồng. Lệch duy nhất đã biết: lượt giao kiểu rất cũ
   không biết ngày giao (xem mục Gói trả trước) đã trừ khỏi `goi_chua_lay` mà không có dòng ở `/goi`.
 

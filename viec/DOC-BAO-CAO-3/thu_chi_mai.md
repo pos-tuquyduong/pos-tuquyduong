@@ -54,7 +54,7 @@ Không cần ngày. Luôn đúng MỘT dòng, là số lúc bạn kéo, chung ha
 | `ma`, `ngay` | `gk:<ngày hôm nay>` |
 | `tien_nap` | tiền thật khách nạp còn trong ví |
 | `thuong_nap`, `qua` | tiền thưởng nạp, quà chào mừng chưa dùng (quán tặng) |
-| `gift_chua_nhap` | tiền khách đã trả cho gift card còn hạn, chưa nhập |
+| `gift_chua_nhap` | tiền khách đã trả cho gift card còn hạn, chưa nhập, chưa huỷ mã |
 | `goi_chua_lay` | giá trị các lượt chưa lấy của gói đang dùng |
 
 ```json
@@ -81,7 +81,7 @@ Không cần ngày. Luôn đúng MỘT dòng, là số lúc bạn kéo, chung ha
 ```
 
 - Kiểm từng món: số phần làm ra (`/pha-che.so_ra`, mỗi phiếu × món một lần) − bán − bỏ − dùng làm thành phần = tồn POS. Ví dụ 100 − 5 − 25 − 8 = 62.
-- Có vài lý do lệch đã biết (cỡ có hệ số, lúc bật "Bán không kiểm kho", đơn cũ, món đổi từ pha tại chỗ sang làm sẵn…), ghi trong hợp đồng. POS không nắn số.
+- Có vài lý do lệch đã biết (cỡ có hệ số, lúc bật "Bán không kiểm kho", đơn cũ, món đổi giữa pha tại chỗ và làm sẵn…), ghi trong hợp đồng. POS không nắn số.
 - Phiếu và đơn cũ hơn 7 ngày vẫn sửa / huỷ được → trước khi chạy phép kiểm "từ ngày đầu", kéo lại từ ngày đầu mọi cửa phép đó dùng.
 
 ## 5. Trả lời câu bạn hỏi: món pha tại chỗ có thành phần là món làm sẵn

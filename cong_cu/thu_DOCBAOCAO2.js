@@ -523,7 +523,7 @@ async function main() {
     const vao = vi.reduce((s, x) => s + x.vao_that, 0), ra = vi.reduce((s, x) => s + x.ra_that, 0);
     k('V15 tổng mọi hộ từ đầu: vào 995.085, ra 128.295', vao === 995085 && ra === 128295, `${vao} ${ra}`);
     const giu = (await doiSoat.soSach(TU, DEN)).giu_ho.tien_nap;
-    k('V16 khớp Đối soát "quán đang giữ hộ · tiền nạp": 866.790 + điều chỉnh 7.000 − 2.000 − trừ không gắn đơn 3.000 − số dư tài khoản đã xoá 50.000 + 100.000 − gift đã bán chưa nhập 225.000 = 493.790 (mọi khoản chỉ phần tiền THẬT, bỏ thưởng 200 · 300 · 10.000)',
+    k('V16 khớp Sổ sách "quán đang giữ hộ · tiền nạp": 866.790 + điều chỉnh 7.000 − 2.000 − trừ không gắn đơn 3.000 − số dư tài khoản đã xoá 50.000 + 100.000 − gift đã bán chưa nhập 225.000 = 493.790 (mọi khoản chỉ phần tiền THẬT, bỏ thưởng 200 · 300 · 10.000)',
       giu === 493790 && vao - ra + 5000 - 3000 - 150000 - 225000 === giu, giu);
     const so = (n) => n.toLocaleString('vi-VN');
     const viDu = `${so(vao - ra)} + 5.000 − 3.000 − 150.000 − 225.000 = ${so(giu)}`;   // câu đối soát của hợp đồng kèm ví dụ số THẬT của bài này — viết ngược dấu thì đỏ
