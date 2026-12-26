@@ -45,3 +45,15 @@ Không cửa ghi nên không có ca "hai người cùng bấm".
 
 ## 5. Luồng hợp lệ phải không đổi (K5)
 Chi Mai bản đang chạy đọc chín cửa: không thêm / bớt trường, không đổi `ma`, không đổi số. Router, khoá, trần, nhật ký không đụng.
+
+## 6. Soát kế hoạch (agent chỉ đọc)
+Không ra ngoài Phạm vi, không có cách ngắn hơn rõ rệt. Các điểm bị nhắc và cách xử:
+| Điểm | Xử |
+|---|---|
+| Món pha có thành phần làm sẵn: có dòng, nhưng nguyên liệu bị trừ cả lúc làm sẵn lẫn lúc bán | ghi hợp đồng + thư Chi Mai + Phát hiện 3; ca Q1–Q3 |
+| Đơn đã xoá hẳn còn sổ thu nợ / hoàn → dòng rơi khỏi mọi hộ | `COALESCE` bọc ngoài câu con; ca T9b, đột biến VS-TIEN-DON-XOA-ROI-MAT |
+| `/mon-bo` mà giữ phiếu xuất thì trừ đôi với `/pha-che` | bỏ PX; ca M2, M8, đột biến VS-MON-BO-CA-PHIEU-XUAT |
+| Chia tiền nhiều gói cùng dòng phải đọc cả gói đã xong | ca G5, đột biến VS-GIU-GOI-THIEU-GOI-CUNG-DON |
+| Các lý do lệch tồn; `/san-ve` ghi muộn; đổi tiền tố kênh; đồ pha bỏ nằm ở ngày bán | ghi hợp đồng; ca M9 cho hệ số cỡ + bán không kiểm kho |
+| Hộ lạ (không có trong danh sách hộ) làm mất tiền | không xảy ra: hộ chỉ thêm / sửa, không cửa nào xoá (`server/ho/duong.js`); T10 / N2 canh Σ mọi hộ = Đối soát |
+Tên ca khi viết bài: `/giu-khach` là G0–G7 (bảng mục 3 ghi K), ngẫu nhiên là N1–N2, `/tien` tới T13.
