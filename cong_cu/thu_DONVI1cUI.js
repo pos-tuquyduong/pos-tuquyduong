@@ -16,6 +16,7 @@ const k = (ten, dung, them = '') => { if (dung) { dat++; console.log(`  ✓ ${te
 const muc = (t) => console.log(`\n${t}`);
 const js = (x) => JSON.stringify(x);
 const chay = async (ten, fn) => { try { await fn(); } catch (e) { k(`${ten}: bài chạy hết mục`, false, String(e?.stack || e).split('\n').slice(0, 2).join(' ')); } };
+const cho = () => { let xong, hong_; const p = new Promise((ok, loi) => { xong = ok; hong_ = loi; }); return { p, xong, hong: () => hong_(new Error('LƯỢT CŨ HỎNG')) }; };   // câu trả lời về lúc mình muốn
 const nghi = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0)); };
 
 const G = globalThis.__DV1C = { user: { role: 'owner', username: 'chu' }, quyen: () => true, api: {}, bao: [], tham: '' };
@@ -150,6 +151,21 @@ async function main() {
     k('D8 quầy đổi hộ khi đang gõ ghi chú sao kê → đọc lại số, chữ đang gõ còn nguyên', m.chu().includes(`Số của ${TEN2}`) && m.o('Ghi chú').p.value === 'đang so dở', m.o('Ghi chú').p.value);
     await m.bam('Tháng'); tra = { ...tra, sao_ke: { da_so: 1, ghi_chu: 'đã so xong' } }; await m.bam('Tuần');
     k('D8b … tự bấm sang kỳ khác thì ô nhập vẫn theo số đã lưu của kỳ đó (K5)', m.o('Ghi chú').p.value === 'đã so xong', m.o('Ghi chú').p.value);
+    // ô ngày đã sang tuần khác mà chưa bấm "Đối soát", rồi quầy đổi hộ → màn đọc tuần mới: ô nhập phải theo tuần MỚI, không mang dấu của tuần cũ sang
+    const tuan = (ho, tu, saoKe) => ({ ...kq(ho), kieu: 'tuan', tu, sao_ke: saoKe });
+    const oNgay = () => m.cac((n) => n.the === 'input' && n.p.type === 'date')[0], oTich = () => m.cac((n) => n.the === 'input' && n.p.type === 'checkbox')[0].p.checked;
+    hoNay = HO1; await M.guiNhip(); tra = tuan(HO1, '2026-12-14', { da_so: 1, ghi_chu: 'tuần 14 đã so' }); m = moMan(M.DoiSoat); await m.on(); await m.bam('Tuần'); const t14 = [oTich(), m.o('Ghi chú').p.value];
+    oNgay().p.onChange({ target: { value: '2026-12-22' } }); await m.on(); tra = tuan(HO2, '2026-12-21', null); hoNay = HO2; await M.guiNhip(); await m.on();
+    k('D11 đổi hộ khi ô ngày đã sang tuần khác → ô sao kê theo tuần mới (chưa so), không mang dấu "đã so" của tuần cũ', js([t14, oTich(), m.o('Ghi chú').p.value]) === js([[true, 'tuần 14 đã so'], false, '']) && goi.at(-1).includes('ngay=2026-12-22'), js([t14, oTich(), m.o('Ghi chú').p.value]));
+    // hộ đổi hai lần liền, lượt trước chưa về → chữ đang gõ (cùng kỳ) vẫn còn
+    await m.go('Ghi chú', 'đang so dở'); const h1 = cho(); G.api.api.get = async () => h1.p; hoNay = HO1; await M.guiNhip(); await m.on();
+    G.api.api.get = async () => tuan(HO2, '2026-12-21', null); hoNay = HO2; await M.guiNhip(); await m.on(); h1.xong(tuan(HO1, '2026-12-21', null)); await m.on();
+    k('D12 hộ đổi hai lần liền khi lượt trước chưa về → chữ đang gõ vẫn còn', m.o('Ghi chú').p.value === 'đang so dở', m.o('Ghi chú').p.value);
+    // lượt cũ HỎNG trước, lượt mới còn chạy → không hiện lỗi của lượt cũ, nút chưa mở lại
+    const c1 = cho(), c2 = cho(); G.api.api.get = async () => c1.p; hoNay = HO1; await M.guiNhip(); await m.on(); G.api.api.get = async () => c2.p; hoNay = HO2; await M.guiNhip(); await m.on();
+    c1.hong(); await m.on(); const giua = [m.chu().includes('LƯỢT CŨ HỎNG'), m.nut().includes('Đang đối soát…')]; c2.hong(); await m.on();
+    k('D13 lượt cũ hỏng trước khi lượt mới xong → không báo lỗi cũ, nút còn "Đang đối soát…"; lỗi của lượt mới thì báo, nút mở lại', js(giua) === js([false, true]) && m.chu().includes('LƯỢT CŨ HỎNG') && m.nut().includes('Đối soát'), js(giua));
+    G.api.api.get = async (u) => { goi.push(u); return tra; };
     // lượt hộ cũ còn đang chạy thì quầy đổi hộ; câu trả lời cũ về SAU → không được đè số hộ mới
     const cham = () => { let xong; const p = new Promise((ok) => { xong = ok; }); return [p, xong]; };
     const [p1, xong1] = cham(); hoNay = HO1; await M.guiNhip(); tra = kq(HO1); m = moMan(M.DoiSoat); await m.on();
@@ -172,6 +188,9 @@ async function main() {
     G.api = { kenhApi: { baoCao: async () => (++lanK === 1 ? pk : kb(HO2)), dsBat: async () => ({ data: [] }) }, api: { post: async () => HAI(hoK) } };
     await M.guiNhip(); const mk = moMan(M.Kenh); await mk.on(); hoK = HO2; await M.guiNhip(); await mk.on(); xongK(kb(HO1)); await mk.on();
     k('D10 Kênh bán: câu trả lời của hộ cũ về muộn không đè lên hộ đang bán', lanK === 2 && mk.chu().includes(`Số của ${TEN2}`), `${lanK} ${mk.chu().slice(0, 120)}`);
+    const k1 = cho(), k2 = cho(); G.bao.length = 0; G.api.kenhApi.baoCao = async () => k1.p; hoK = HO1; await M.guiNhip(); await mk.on(); G.api.kenhApi.baoCao = async () => k2.p; hoK = HO2; await M.guiNhip(); await mk.on();
+    k1.hong(); await mk.on(); const kGiua = [mk.chu().includes('LƯỢT CŨ HỎNG'), G.bao.length]; k2.hong(); await mk.on();
+    k('D14 Kênh bán: lượt cũ hỏng → không báo; lượt mới hỏng → báo', js(kGiua) === js([false, 0]) && mk.chu().includes('LƯỢT CŨ HỎNG') && G.bao.length === 1, js([kGiua, G.bao]));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -229,6 +248,15 @@ async function main() {
     k('O5 quầy đổi hộ → danh sách tải lại, ô chọn về "hộ đang bán"', goi.length > n0 && !('ho' in goi.at(-1)) && m.o('Đơn của hộ').p.value === '', js(goi.slice(n0)));
     m = await man({ ho: HO1, orders: [don(1)] });
     k('O6 người không có quyền: không có ô chọn hộ', m.cac((n) => n.the === 'select' && n.p['aria-label'] === 'Đơn của hộ').length === 0);
+    // đổi hộ khi lượt cũ còn chạy: trả lời cũ về muộn / hỏng không đụng danh sách hộ đang bán
+    G.api.api.post = async () => HAI(HO1); await M.guiNhip(); m = await man(HAI_HO); G.api.api.post = async () => HAI(HO1); await M.guiNhip(); await m.on();
+    const l1 = cho(), l2 = cho(); G.bao.length = 0; G.api.ordersApi.list = async () => l1.p; G.api.api.post = async () => HAI(HO2); await M.guiNhip(); await m.on();
+    G.api.ordersApi.list = async () => l2.p; G.api.api.post = async () => HAI(HO1); await M.guiNhip(); await m.on(); const dangTai = () => /Đang tải/.test(m.chu());
+    l1.hong(); await m.on(); const oGiua = [G.bao.length, dangTai()]; l2.xong({ ho: HO1, cac_ho: [HO1, HO2], orders: [don(1)] }); await m.on(); const oSau = [G.bao.length, dangTai(), dong().length];
+    k('O9 lượt cũ hỏng trước khi lượt mới xong → không báo lỗi cũ, vẫn "Đang tải"; lượt mới về thì hiện', js([oGiua, oSau]) === js([[0, true], [0, false, 1]]), js([oGiua, oSau]));
+    const l3 = cho(); G.api.ordersApi.list = async () => l3.p; G.api.api.post = async () => HAI(HO2); await M.guiNhip(); await m.on();
+    G.api.ordersApi.list = async () => ({ ho: HO1, cac_ho: [HO1, HO2], orders: [don(1)] }); G.api.api.post = async () => HAI(HO1); await M.guiNhip(); await m.on(); l3.xong({ ho: HO2, cac_ho: [HO1, HO2], orders: [don(5), don(6)] }); await m.on();
+    k('O9b câu trả lời của hộ cũ về muộn không đè danh sách hộ đang bán', dong().length === 1, js(dong()));
     m = await man({ ho: HO1, orders: [] }, 'code=ORD-20261226-HD0009&ngay=2026-12-26');
     k('O7 mở một đơn từ màn khác mà không thấy → nói đơn có thể của hộ khác', /hộ (kinh doanh )?khác/.test(m.chu()), m.chu().slice(-300));
     m = await man({ orders: [don(1)] });
@@ -259,6 +287,9 @@ async function main() {
     G.api.reportsApi.daily = async () => (++lanN === 1 ? pn : tr); const mn = moMan(M.Reports); await mn.on(); G.api.api.post = async () => HAI(HO2); await M.guiNhip(); await mn.on(); xongN({ ...tr, ho: HO1 }); await mn.on();
     k('B4b Hàng ngày: câu trả lời của hộ cũ về muộn không đè lên hộ đang bán', lanN === 2 && mn.chu().includes(`Số của ${TEN2}`), `${lanN} ${mn.chu().slice(0, 160)}`);
     k('B4 Chiết khấu, Gói SP: câu trả lời của hộ cũ về muộn không đè lên hộ đang bán', [muonCk, muonGoi].every((x) => x.includes(`Số của ${TEN2}`) && !x.includes(`Số của ${TEN1}`)), js([muonCk, muonGoi].map((x) => x.slice(0, 160))));
+    const n1 = cho(), n2 = cho(); G.bao.length = 0; G.api.reportsApi.daily = async () => n1.p; G.api.api.post = async () => HAI(HO1); await M.guiNhip(); await mn.on(); G.api.reportsApi.daily = async () => n2.p; G.api.api.post = async () => HAI(HO2); await M.guiNhip(); await mn.on();
+    n1.hong(); await mn.on(); const nGiua = [G.bao.length, /Đang tải/.test(mn.chu())]; n2.hong(); await mn.on();
+    k('B5 lượt cũ hỏng trước khi lượt mới xong → không báo lỗi cũ, vẫn "Đang tải"; lượt mới hỏng → báo, hết "Đang tải"', js([nGiua, G.bao.length, /Đang tải/.test(mn.chu())]) === js([[0, true], 1, false]), js([nGiua, G.bao]));
     m = await man(null); const b = m.chu(); await m.bam('Chiết khấu'); const c = m.chu(); await m.bam('Gói SP');
     k('B3 quán một hộ: không dòng "Số của" ở tab nào (K5)', ![b, c, m.chu()].some((x) => /Số của/.test(x)));
   });

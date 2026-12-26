@@ -393,14 +393,15 @@ async function main() {
       const viDong = (await mot(`SELECT id FROM pos_balance_transactions WHERE order_id IS NULL AND COALESCE(ho_id, 1) = ${ho} LIMIT 1`)).id;
       const viDon = (await mot(`SELECT t.id FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id WHERE COALESCE(o.ho_id, 1) = ${ho} LIMIT 1`)).id;
       const id = ho === 1 ? y : x, ma = ho === 1 ? my : mx;
-      return [`đơn #${id}, ví: lệch`, `gói #${goi} đã giao quá`, `ví 09: điều chỉnh tay (sổ ví #${viDong})`, `ví 09: điều chỉnh tay (sổ ví #${viDon})`, `phiên #${ph[ho]} (mã 1): ghi tiền 2 lần`, `đơn mua gói ${ma} lấy ngay`, `đơn mua thẻ ${ma}: lệch`];
+      return [`đơn #${id}, ví: lệch`, `gói #${goi} đã giao quá`, `ví 09: điều chỉnh tay (sổ ví #${viDong})`, `ví 09: điều chỉnh tay (sổ ví #${viDon})`, `phiên #${ph[ho]} (mã 1): ghi tiền 2 lần`, `đơn mua gói ${ma} lấy ngay`, `đơn mua thẻ ${ma}: lệch`,
+        `ví 09: điều chỉnh tay +1.000đ "bù đơn ${ho === 1 ? mx : my}" (sổ ví #${viDong})`];   // chữ người gõ nhắc đơn hộ kia → vẫn theo hộ của dòng ví
     };
     const saiMau = [];
     for (const ho of [1, 2]) for (const mo_ta of await mauDong(ho)) { const d = { mo_ta }; await ganHo([d]); if (d.ho?.id !== ho) saiMau.push(`hộ ${ho} · ${mo_ta} → ${J(d.ho)}`); }
     k('D2b mọi kiểu mô tả (đơn #, gói #, sổ ví #, phiên #, đơn mua gói, đơn mua thẻ) đều tra ra đúng hộ', saiMau.length === 0, saiMau.join(' ; '));
-    const bc = [await bao('990002:r1', 990002, 'khong_phien', null), await bao('tingee:ho2:DV1C', null, 'khong_phien', null), await bao('tingee:DV1C', null, 'khong_phien', null), await bao('tingee:DV1CLA', null, 'chua_khop', 'tiền vào tài khoản khác 123'), await bao('sepay:9', null, 'khong_phien', null)];
+    const bc = [await bao('990002:r1', 990002, 'khong_phien', null), await bao('tingee:ho2:DV1C', null, 'khong_phien', null), await bao('tingee:DV1C', null, 'khong_phien', null), await bao('tingee:tin-la:0a1b2c', null, 'khong_phien', 'Tingee: tin không có mã giao dịch'), await bao('sepay:9', null, 'khong_phien', null)];
     const coBao = await doc(), hoBao = bc.map((id) => { const d = [...coBao.do, ...coBao.can_xem].find((l) => l.su_kien === id); return d ? d.ho?.id ?? 'cả quán' : 'không thấy dòng'; });
-    k('D2c báo tiền về: của phiên → hộ của phiên; Tingee không thuộc phiên nào → hộ có tài khoản nhận; tài khoản lạ / cổng không biết hộ → không gán bừa', bang(hoBao, [2, 2, 1, 'cả quán', 'cả quán']), J(hoBao));
+    k('D2c báo tiền về: của phiên → hộ của phiên; Tingee không thuộc phiên nào → hộ có khoá ký tin; tin không có mã giao dịch / cổng không ghi hộ → không gán bừa', bang(hoBao, [2, 2, 1, 'cả quán', 'cả quán']), J(hoBao));
     await db.run(`DELETE FROM pos_payos_su_kien WHERE id IN (${bc.join(',')})`); await db.run('DELETE FROM pos_phien_thanh_toan WHERE ma_payos IN (990001, 990002)');
     k('D3 quán một hộ: dòng lệch không có ô hộ', ca.do.length > 0 && ca.do.every((l) => !('ho' in l)));
     for (const id of [x, y]) await db.run('UPDATE pos_orders SET cash_amount = total WHERE id = ?', [id]);   // gỡ lệch đã cài
