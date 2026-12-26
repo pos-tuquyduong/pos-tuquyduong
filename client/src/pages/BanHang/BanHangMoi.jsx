@@ -262,7 +262,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     return () => clearTimeout(h);
   }, [khoa, lanTinhLai, kenhId]);   // eslint-disable-line react-hooks/exhaustive-deps -- gio / khach / ma / mã báo phí / voucher đã nằm trong `khoa`
 
-  const coSo = coSoMayChu(mayChu, khoa) && !(khach && khach.balance == null);   // KHACH-TQ-1: đang đọc ví khách → chưa thu
+  const coSo = coSoMayChu(mayChu, khoa) && !(khach && khach.balance == null);   // KHACH-TQ-1: đang đọc ví khách → đợi có số dư
   const choPhiGiao = cheDoGiao && !giao && !layDonRieng(gio);                   // GIAO-1: đơn giao chưa gắn phí → khối thu tiền ẩn, không thu
   const tinh = useMemo(() => tinhGio(gio, { flash, hang }), [gio, flash, hang]);   // chỉ để hiện giá dòng khi chưa có số máy chủ
   const tong = coSo ? Math.round(mayChu.total) : tinh.tong;
