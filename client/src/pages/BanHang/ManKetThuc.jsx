@@ -8,7 +8,7 @@ import InvoicePrint from '../../components/InvoicePrint';
 import GiftCardKhach from '../../components/GiftCardKhach';
 import { HoaDonTo } from '../../components/InvoicePreview';
 import { hoaDonApi } from '../../utils/api';
-import { danhSachTo, soToTuCaiDat } from '../../utils/hoaDon';
+import { danhSachTo, gioHetHan, soToTuCaiDat } from '../../utils/hoaDon';
 import { dungBoIn, KHOA_BO_IN } from '../../utils/inPhieu';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
@@ -51,6 +51,13 @@ export default function ManKetThuc({ don, caiDatHoaDon, nhomTheoMa, daIn, onIn, 
       <div>{order.customer_name} · Tổng {vnd(order.total)}</div>
       {successInfo.paymentMethod === 'cash' && (
         <div className="bh-tra-lai">Trả lại khách<b>{vnd(successInfo.change)}</b></div>
+      )}
+      {Number(order.tien_thoi) > 0 && (   // TIEN-THUA-2: đơn bấm "không đủ tiền trả lại" — số + nơi tiền đi, đọc từ đơn máy chủ vừa ghi
+        <div className="bh-ghi-chu-ngu">
+          {order.tien_thoi_trang_thai === 'vao_vi'
+            ? `Khách để lại ${vnd(order.tien_thoi)} tiền trả lại — đã vào tài khoản${!(successInfo.balanceUsed > 0) && successInfo.balanceAfter !== undefined ? ` · còn ${vnd(successInfo.balanceAfter)}` : ''}`
+            : `Khách để lại ${vnd(order.tien_thoi)} tiền trả lại — khách nhập mã bill trong App${gioHetHan(order.tien_thoi_het_han) ? ` trước ${gioHetHan(order.tien_thoi_het_han)}` : ''}`}
+        </div>
       )}
       {successInfo.balanceUsed > 0 && (
         <div className="bh-ghi-chu-ngu">Trừ tài khoản {vnd(successInfo.balanceUsed)}{successInfo.balanceAfter !== undefined ? ` · còn ${vnd(successInfo.balanceAfter)}` : ''}</div>

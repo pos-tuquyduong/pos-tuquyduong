@@ -98,17 +98,21 @@ function NhanDiem({ n }) {
 }
 
 /** "Cảm ơn" sau chốt (máy chủ dựng cam_on): trừ tài khoản (chỉ SAU chốt — Q3), đã nhận (bỏ dòng khi 0đ), khách đưa / trả lại, tiền thừa + giờ hết hạn mã.
- * MANKHACH-3: khách thành viên → điểm ĐÃ cộng thật; khách lẻ không tiền thừa → QR / mã nhận điểm (còn tiền thừa máy chủ không gửi mã). */
+ * MANKHACH-3: khách thành viên → điểm ĐÃ cộng thật; khách lẻ không tiền thừa → QR / mã nhận điểm (còn tiền thừa máy chủ không gửi mã).
+ * TIEN-THUA-2: đơn bấm "không đủ tiền trả lại" → "Tiền trả lại … đã vào tài khoản" (có TK) / "Tiền trả lại … nhập mã" (khách lẻ). */
 export function ManCamOn({ c }) {
+  // TIEN-THUA-2 (Q6 + chủ quán 12:55): khách để lại tiền trả lại (vào tài khoản / nhận bằng mã) → bỏ dòng "Trả lại 0đ", thay bằng dòng tiền trả lại
+  const traLaiDeLai = c.tien_thoi_vao_tk > 0 || c.tien_thua_tra_lai === true;
   return (
     <div className="mk-giua">
       <div className="mk-to">Cảm ơn quý khách</div>
       {c.tru_tai_khoan > 0 && <div className="mk-vua">{`Trừ tài khoản −${vnd(c.tru_tai_khoan)}`}</div>}
       {c.so_tien > 0 && <div className="mk-vua">{`Đã nhận ${vnd(c.so_tien)}`}</div>}
       {c.khach_dua > 0 && <div className="mk-vua">{`Khách đưa ${vnd(c.khach_dua)}`}</div>}
-      {c.khach_dua > 0 && <div className="mk-vua">{`Trả lại ${vnd(c.tra_lai)}`}</div>}
+      {c.khach_dua > 0 && !traLaiDeLai && <div className="mk-vua">{`Trả lại ${vnd(c.tra_lai)}`}</div>}
+      {c.tien_thoi_vao_tk > 0 && <div className="mk-vua">{`Tiền trả lại ${vnd(c.tien_thoi_vao_tk)} đã vào tài khoản`}</div>}
       {c.tien_thua > 0 && (
-        <div className="mk-vua mk-mo">{`Tiền thừa ${vnd(c.tien_thua)} — nhập mã trên bill trong App${c.het_han_chu ? ` trước ${c.het_han_chu}` : ''}`}</div>
+        <div className="mk-vua mk-mo">{`${c.tien_thua_tra_lai ? 'Tiền trả lại' : 'Tiền thừa'} ${vnd(c.tien_thua)} — nhập mã trên bill trong App${c.het_han_chu ? ` trước ${c.het_han_chu}` : ''}`}</div>
       )}
       {c.diem_da_cong > 0 && <div className="mk-diem">{`★ Đã cộng ${dinhDangSo(c.diem_da_cong)} điểm vào tài khoản`}</div>}
       {c.nhan_diem?.ma && <NhanDiem n={c.nhan_diem} />}

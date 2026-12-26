@@ -11,7 +11,7 @@ lấy nhầm tài khoản Tứ Quý Đường.
 
 ## Bước 0 — xem số hộ của Sami
 
-1. Mở POS → **Cài đặt** → **Thông tin quán** → khối **Hộ kinh doanh**.
+1. Mở POS → **Cài đặt** → **PIN chủ quán** → bấm **Vào Cài đặt riêng** (gõ PIN chủ quán) → khối **Hộ kinh doanh**.
 2. Tìm dòng của Sami, dạng `Hộ 2 · Sami 15`. Con số sau chữ "Hộ" là **số hộ** (thường là `2`).
 3. Ghi nhớ số đó. Dưới đây viết `2`; nếu số hộ của Sami khác thì thay `2` bằng số đó ở mọi tên biến.
 
@@ -60,7 +60,7 @@ Dòng này **không hiện số tài khoản nào**, chỉ hiện đã cài hay 
 
 ## Bước 4 — thử một đơn nhỏ (ngoài giờ bán)
 
-1. Ở khối **Hộ kinh doanh**, bấm đổi tay sang **Sami** (gõ PIN chủ quán).
+1. Vào **Cài đặt** → **PIN chủ quán** → **Vào Cài đặt riêng** → khối **Hộ kinh doanh**, bấm đổi tay sang **Sami** (gõ PIN chủ quán).
 2. Ở màn Bán hàng, tạo **một đơn thử 2.000đ**, chọn trả bằng **QR**.
 3. Tự quét bằng app ngân hàng của bạn: kiểm tra tên người nhận là **Sami** (không phải Tứ Quý Đường), rồi chuyển.
 4. Nhìn màn QR:

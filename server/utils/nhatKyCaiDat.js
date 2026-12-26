@@ -16,7 +16,7 @@ const { duocLam, xacNhanPin, CHI_CHU } = require('./quyenThem');   // QUYEN-THEM
 
 const BANG = 'pos_nhat_ky_cai_dat';
 const GIU_THANG = 12;
-const BI_MAT = new Set(['password', 'pin_bam', 'ma_bam', 'khoa_bam', 'khoa_sao_luu_pos', 'zalo_access_token', 'email_smtp_pass']);   // + hai khoá bí mật có sẵn trong pos_settings (database.js mặc định)
+const BI_MAT = new Set(['password', 'pin_bam', 'ma_bam', 'khoa_bam', 'khoa_sao_luu_pos', 'khoa_chi_mai', 'zalo_access_token', 'email_smtp_pass']);   // + hai khoá bí mật có sẵn trong pos_settings (database.js mặc định)
 const ANH = new Set(['phien_ban', 'store_logo', 'am_thanh']);
 const TIEN = new Set(['price', 'gia_ban_rieng', 'gia_rieng', 'khach_tra', 'vao_tk', 'max_discount', 'min_order', 'don_toi_thieu', 'tran', 'kho_han_muc_dat_hang',
   'kho_han_muc_noi_bo']);
@@ -32,6 +32,7 @@ const MAN_THEO_KHOA = [
   [/^store_/, 'Thông tin quán'], [/^danh_gia_/, 'Đánh giá Google'], [/^qua_chao_mung_/, 'Quà chào mừng'], [/^gioi_thieu_/, 'Giới thiệu bạn bè'],
   [/^(nhandiem_|signup_|uudai_)/, 'Điểm & quà'], [/^voucher_/, 'Mẫu voucher'], [/^tb_/, 'Thông báo khách'], [/^(kho_|in_phieu_|topping_)/, 'Kho › Thiết lập'],
   [/^(am_thanh_|chuong_|don_app_chuong_)/, 'Âm thanh'], [/^(the_vi_bat|hoa_don_hien|so_ngay_mon_moi|kh_cho_xoa_tai_khoan|doi_qua_bat)$/, 'App khách hàng'],
+  [/^ma_quay_/, 'App khách hàng'],   // OTP-QUAY-2: giới hạn cấp mã đăng nhập App ở quầy
   [/^(tier_)/, 'Hạng thành viên'], [/^(ct_tuoi_)/, 'Chương trình'], [/^quang_cao_/, 'Quảng cáo trên App'],
 ];
 const manCuaKhoa = (k) => (MAN_THEO_KHOA.find(([re]) => re.test(k)) || [null, 'Cài đặt chung'])[1];
@@ -87,10 +88,12 @@ const TEN_COT = {
   // CT-1b: chương trình đặc biệt (khuôn chung) + công tắc món
   giam_pt: '% giảm các món còn lại', mien_nhom: 'nhóm được miễn', mien_mon: 'món được miễn', ten_nguoi: 'người được miễn', giay_to: 'giấy tờ',
   kenh: 'kênh bán', cong_hang: 'cộng giảm hạng', hang_pt: '% giảm theo hạng', cho_voucher: 'cho dùng voucher tiền', khong_vao_ct: 'không vào chương trình khuyến mãi',
+  // COMBO-1a: chương trình kiểu Combo
+  gia: 'giá combo', o: 'các ô món', mua_kem: 'món mua kèm',
   // khoá pos_settings hay sửa
   flash_enabled: 'bật Giờ vàng', flash_start: 'giờ bắt đầu', flash_end: 'giờ kết thúc', flash_percent: '% giảm Giờ vàng', flash_product_keys: 'món áp dụng', flash_mon_gia: 'mức giảm từng món',
   store_name: 'tên quán', store_address: 'địa chỉ', store_phone: 'số điện thoại', store_slogan: 'khẩu hiệu', store_tax_id: 'mã số thuế', store_logo: 'logo',
-  tier_round_to: 'làm tròn tới', tier_round_mode: 'cách làm tròn', khoa_sao_luu_pos: 'khoá sao lưu tự động', kho_don_vi_ban: 'đơn vị bán quán thêm',
+  tier_round_to: 'làm tròn tới', tier_round_mode: 'cách làm tròn', khoa_sao_luu_pos: 'khoá sao lưu tự động', khoa_chi_mai: 'khoá Chi Mai', kho_don_vi_ban: 'đơn vị bán quán thêm',
   zalo_access_token: 'mã truy cập Zalo', email_smtp_pass: 'mật khẩu email', doi_qua_bat: 'cho khách đổi quà',
   // DONVI-1a: hộ kinh doanh (cửa ho_kd)
   ten_ho_kd: 'tên hộ kinh doanh', nguoi_dai_dien: 'người đại diện', ma_so_thue: 'mã số thuế', dia_chi: 'địa chỉ', so_dkhkd: 'số GCN đăng ký hộ kinh doanh',

@@ -23,6 +23,7 @@ const { bao, loiMayChu } = require('./loi');
 const { khoaTaiKhoan, khoaTaiKhoanSdt, traKhoaApp } = require('../../khoa_khach/duLieu');   // KHOA-KH-1
 const matKhau = require('./matKhau');   // MATKHAU-1: đăng nhập mật khẩu, đổi mật khẩu, đổi PIN
 const { coMatKhau, soMatKhau } = require('../../utils/matKhauKhach');
+const passkey = require('./passkey');   // FACEID-1: đăng nhập bằng Face ID / vân tay (handler ở passkey.js, route khai ở đây)
 const { laBam } = require('../../utils/pinKhach');   // ANH-MON-2 E1: `co_pin` của /toi — cùng vị từ với hồ sơ quầy (boMat)
 const { khaDungVi, chotQuaHetHanVi } = require('../wallets');
 const { quaCuaKhach } = require('../../utils/quaChaoMung');   // VI-QUA-1: quà chào mừng còn hạn của ví
@@ -178,6 +179,9 @@ router.post('/dang-nhap/xac-minh', async (req, res) => {
 
 // MATKHAU-1: SĐT + mật khẩu → như xac-minh (token KHÔNG mang xm). Mọi nhánh sai → MAT_KHAU_SAI; sai 5 lần / SĐT, 20 / IP trong 15 phút → 429.
 router.post('/dang-nhap/mat-khau', matKhau.dangNhap(hoSo));
+// FACEID-1: Face ID / vân tay → token như mật khẩu (không mang xm)
+router.post('/dang-nhap/passkey/bat-dau', passkey.batDauVao);
+router.post('/dang-nhap/passkey/xong', passkey.xongVao(hoSo));
 
 // ── Đọc chung, không cần token (KH-API-2) — đứng TRƯỚC xacThucKhach ────────
 router.get('/hang', async (req, res) => {
@@ -602,6 +606,12 @@ router.put('/pin', matKhau.doiPin);
 // MATKHAU-1: đặt / đổi mật khẩu → token mới, mọi phiên cũ hết hạn.
 router.put('/mat-khau', matKhau.doiMatKhau);
 
+// FACEID-1: bật / xem / tắt Face ID / vân tay của CHÍNH khách
+router.post('/passkey/dang-ky/bat-dau', passkey.batDauBat);
+router.post('/passkey/dang-ky/xong', passkey.xongBat);
+router.get('/passkey', passkey.danhSach);
+router.delete('/passkey/:id', passkey.tat);
+
 // XOA-TK-1 — khách tự xoá tài khoản (Apple 5.1.1). Công tắc tắt → 404 KHONG_TIM_THAY (App ẩn nút). Số xem trước lấy bằng ĐÚNG hàm của /toi
 // (soDuVi, quaCuaKhach, theCuaKhach), /diem (layDiemKhach), /voucher (layVoucherKhach); gói + việc đang làm + phiếu quà chờ nhận (XOA-TB-1) + mã chặn ở utils/xoaTaiKhoan.js (cùng vị từ với câu xoá).
 // KHOA-KH-1: thân xem trước là MỘT hàm — cửa chủ quán (khoa_khach/duong.js GET /:id) gọi cùng hàm → cùng số, cùng vị từ chặn với App.
@@ -632,7 +642,7 @@ router.post('/toi/xoa-tai-khoan', async (req, res) => {
     if (b.xac_nhan !== 'XOA') return bao(res, 'XAC_NHAN_SAI');
     const tt = await xoaTK.tinhTrang(kh);
     if (tt.chan) return bao(res, tt.chan);
-    const xt = coMatKhau(kh) ? await soMatKhau(kh.phone, kh.mat_khau_bam, b.mat_khau, req.ip || '') : await xacMinhMa(kh.phone, String(b.ma ?? ''));
+    const xt = coMatKhau(kh) ? await soMatKhau(kh.phone, kh.mat_khau_bam, b.mat_khau, req.ip || '') : await xacMinhMa(kh.phone, String(b.ma ?? ''), { baoQuay: false });
     if (xt.loi) return bao(res, xt.loi);
     const kq = await xoaTK.xoaTaiKhoan(kh);
     if (kq.loi === 'DA_XOA') return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ — đăng nhập lại', code: 'KH_TOKEN_SAI' });   // lần bấm thứ hai

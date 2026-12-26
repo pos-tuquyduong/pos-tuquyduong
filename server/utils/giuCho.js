@@ -147,9 +147,10 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
     }
     const thieu = await kiemDuHang(tx, don.items, { bayGio: now, theoCongTac: true });   // BAN-THU-1: công tắc bật → không chặn
     if (thieu) return { huy: true, status: thieu.status, body: thieu.body };
-    const ins = await tx.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, giu_vi, phone_me, giu_vi_me, con_lai, cach, het_han, nguoi_tao, tao_luc, ma_gui, ho_id, ct_chup)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${GIO}, ?, ?, ?, ?, ?)`, [thanDon, tong, phone || null, giu, phoneMe, giuMe, conLai, cach, now, `+${HAN_PHUT} minutes`, nguoi, now, maGui, ho,
-      ct ? JSON.stringify(ct) : null]);   // CT-1b (Q8): bản chụp cài đặt chương trình lúc tạo phiên — chốt tính theo bản này
+    const ins = await tx.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, giu_vi, phone_me, giu_vi_me, con_lai, cach, het_han, nguoi_tao, tao_luc, ma_gui, ho_id, ct_chup,
+      combo_chup) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${GIO}, ?, ?, ?, ?, ?, ?)`, [thanDon, tong, phone || null, giu, phoneMe, giuMe, conLai, cach, now, `+${HAN_PHUT} minutes`, nguoi, now, maGui, ho,
+      ct ? JSON.stringify(ct) : null,   // CT-1b (Q8): bản chụp cài đặt chương trình lúc tạo phiên — chốt tính theo bản này
+      tinh.comboChup ? JSON.stringify(tinh.comboChup) : null]);   // COMBO-1a: bản chụp các combo của đơn lúc tạo phiên — chốt + màn khách tính theo bản này
     const id = Number(ins.lastInsertRowid);
     // GIAO-MA-1: phiên GIỮ lượt mã Ahamove của đơn (số tiền phiên đã trừ mã) — hết lượt (người khác vừa giành) thì không tạo phiên, khách tính phí lại.
     if (tinh.chiTiet?.ma_aha_id && !(await giaoHang.giuMaChoPhien(tx, id, tinh.chiTiet.ma_aha_id, tinh.chiTiet.che_do_aha))) {
@@ -205,10 +206,13 @@ async function chotPhien(phien, nguon, them = {}) {
   if (!conChot) return loi(409, 'PHIEN_DA_CHOT', 'Phiên thanh toán đã chốt, đã huỷ hoặc đã hết hạn');
   const cachTra = phien.cach === 'tien_mat' ? 'cash' : phien.cach === 'tai_khoan' ? 'balance' : 'transfer';
   const thu = tienMatThu(phien);   // LAM-TRON-1: khách đưa / trả lại theo số ĐÃ tròn; cash_amount giữ số chưa tròn (taoDonGoc tự làm tròn lại)
-  const khachDua = cachTra === 'cash' ? Number(them.khachDua ?? thu) : 0;
+  // TIEN-THUA-2: cờ "không đủ tiền trả lại" CHỈ từ lệnh chốt của quầy (them.giuTienThoi) — GHI ĐÈ cờ lén trong thân phiên; có cờ mà không gửi tiền
+  // khách đưa → 0 (không lấy số đã tròn làm mặc định — taoDon từ chối TIEN_THOI_KHONG_CO).
+  const giuTienThoi = them.giuTienThoi === true && cachTra === 'cash';
+  const khachDua = cachTra === 'cash' ? Number(them.khachDua ?? (giuTienThoi ? 0 : thu)) : 0;
   const body = { ...JSON.parse(phien.than), payment_method: cachTra, balance_amount: phien.giu_vi, parent_balance_amount: phien.giu_vi_me,
     cash_amount: cachTra === 'cash' ? phien.con_lai : 0, transfer_amount: cachTra === 'transfer' ? phien.con_lai : 0,
-    cash_received: khachDua, change_amount: cachTra === 'cash' ? khachDua - thu : 0 };
+    cash_received: khachDua, change_amount: cachTra === 'cash' ? khachDua - thu : 0, giu_tien_thoi: giuTienThoi };
   // GIAM-DOT-1: kênh của phiên = có dòng đơn App trỏ tới (donApp ghi phien_id TRƯỚC khi chốt) — không theo tên người chốt (nhân viên xác nhận tay đơn App).
   const kenh = (await queryOne('SELECT 1 AS co FROM pos_don_app WHERE phien_id = ?', [phien.id])) ? 'app' : 'quay';
   const r = gomRes();
@@ -218,6 +222,7 @@ async function chotPhien(phien, nguon, them = {}) {
     taoLuc: phien.tao_luc,   // Q16: hạn voucher xét theo ngày tạo phiên (giá phiên đã tính có voucher)
     hoId: hoCuaPhien(phien),   // DONVI-1a: hộ của phiên (lúc tạo), không tính lại theo giờ chốt
     ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null,   // CT-1b (Q8): chương trình theo bản chụp lúc tạo phiên
+    comboChup: phien.combo_chup ? JSON.parse(phien.combo_chup) : null,   // COMBO-1a: combo theo bản chụp lúc tạo phiên
     muon,   // CT-1b (Q14): chốt muộn không chặn lượt (khách đã trả tiền) — kiemDonCt không chặn, câu ghi sổ có điều kiện không ghi được thì ghi lại bỏ điều kiện, đơn ghi nhật ký vượt lượt
     vaoGiaoDich: async (tx, now) => {
       const cong = await tx.run(`UPDATE pos_phien_thanh_toan SET trang_thai = 'da_thu', nguon = ?, ly_do = ?, nguoi_xac_nhan = ?, luc_chot = ?
@@ -238,7 +243,9 @@ async function chotPhien(phien, nguon, them = {}) {
   });
   // Chốt hỏng vì ĐƠN (giá / hàng / mã đổi — 4xx của taoDon, không phải cổng hay kho bận) → phiên 'loi': thôi giữ, không chốt lại được.
   // Chốt muộn hỏng (ví thiếu, giá đổi) KHÔNG khoá phiên: khách nạp thêm rồi xác nhận lại được.
-  if (!muon && r.statusCode >= 400 && r.statusCode < 500 && !['PHIEN_DA_CHOT', 'KHO_BAN'].includes(r.body?.code)) {
+  // TIEN-THUA-2: từ chối giữ tiền trả lại (vượt trần / không có / không áp) là lỗi CÁCH TRẢ, không phải lỗi đơn → phiên vẫn chốt lại được (trả tiền thường).
+  const MA_KHONG_KHOA = ['PHIEN_DA_CHOT', 'KHO_BAN', 'TIEN_THOI_KHONG_CO', 'TIEN_THOI_VUOT_TRAN', 'TIEN_THOI_KHONG_AP'];
+  if (!muon && r.statusCode >= 400 && r.statusCode < 500 && !MA_KHONG_KHOA.includes(r.body?.code)) {
     await run("UPDATE pos_phien_thanh_toan SET trang_thai = 'loi', ly_do = ? WHERE id = ? AND trang_thai = 'cho'",
       [String((r.body?.code || r.body?.error || '') + (r.body?.mon ? `: ${r.body.mon}` : '')).slice(0, 200), phien.id]);   // KHO-3a B3c: lỗi kho nêu tên món
   }

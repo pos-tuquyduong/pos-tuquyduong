@@ -153,6 +153,32 @@ async function guiDon(khachId, tin) {
   console.log(`Thông báo khách ${tin.ma_don}: ${thanhCong}/${so} máy${loi.length ? ' · lỗi ' + loi.join(' ') : ''}`);
 }
 
+// OTP-QUAY-2 (chủ quán duyệt 24.12): mã cấp tại quầy vừa mở tài khoản ĐÃ CÓ → báo chủ tài khoản. Câu MỘT nguồn cho tin đẩy và hộp tin App
+// (thong_bao/duLieu.js hopKhach); theo công tắc tb_bat như tin đơn; máy cho_phep = 1. Không ghi sổ tb_da_gui (sổ đó theo mã đơn).
+const LOAI_DANG_NHAP_QUAY = 'dang_nhap_quay';
+const TIN_DANG_NHAP_QUAY = {
+  tieu_de: 'Đăng nhập bằng mã tại quầy',
+  noiDung: (luc) => `Tài khoản của bạn vừa đăng nhập bằng mã cấp tại quầy lúc ${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}.`,
+};
+/** Xếp tin "đăng nhập bằng mã tại quầy" tới mọi máy cho phép của khách. `luc` = giờ dùng mã (getNow). Không bao giờ ném. */
+async function baoDangNhapQuay(khachId, luc) {
+  try {
+    if (!(await docCaiDat()).bat) return;
+    const tin = { title: TIN_DANG_NHAP_QUAY.tieu_de, body: TIN_DANG_NHAP_QUAY.noiDung(luc) };
+    const than = {
+      apns: { aps: { alert: tin, sound: 'default' }, loai: LOAI_DANG_NHAP_QUAY },
+      webpush: { tieu_de: tin.title, noi_dung: tin.body, loai: LOAI_DANG_NHAP_QUAY },
+    };
+    const gui = async () => {
+      const ds = await query('SELECT id, khach_id, loai, dia_chi, p256dh, auth, cho_phep, uu_dai, nen_tang FROM tb_thiet_bi WHERE khach_id = ? AND cho_phep = 1 ORDER BY id', [khachId]);
+      for (const may of ds) if (coKenh(may)) await guiMay(may, than);
+    };
+    if (!xep(gui)) console.warn(`Thông báo khách ${khachId}: hàng đợi đầy (${TB.TOI_DA_HANG_DOI}) — bỏ tin đăng nhập quầy`);
+  } catch (e) {
+    console.error('Thông báo khách: lỗi xếp tin đăng nhập quầy —', e && e.message);
+  }
+}
+
 /** Quầy vừa bấm "Xong" đơn App id (đổi thật). Không bao giờ ném. */
 async function donXong(id) {
   try {
@@ -173,4 +199,4 @@ async function donXong(id) {
   }
 }
 
-module.exports = { donXong, docCaiDat, guiMay, guiMayTho, goMay, coKenh, chuDon, xep, MAC_DINH, TB, LOAI_TIN };   // guiMayTho + xep: THONG-BAO-POS-1 (tin nhân viên — cùng hàng đợi, cùng nhịp)
+module.exports = { donXong, baoDangNhapQuay, TIN_DANG_NHAP_QUAY, docCaiDat, guiMay, guiMayTho, goMay, coKenh, chuDon, xep, MAC_DINH, TB, LOAI_TIN };   // guiMayTho + xep: THONG-BAO-POS-1 (tin nhân viên — cùng hàng đợi, cùng nhịp)

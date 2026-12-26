@@ -39,8 +39,9 @@ async function goiY(csdl, suCo, luc) {
       mot_phan: tinh.trienKhai({ goc: Number(p.id), bang }, 1).map((d) => { const n = nl.get(d.nguyen_lieu_id) || {};
         return { ...d, ten: n.ten, don_vi: n.don_vi_hien || n.don_vi_luu, he_so_doi: n.he_so_doi }; }) }))] };
   }
-  return { muc: [...ton.nguyen_lieu.filter((n) => n.dang_dung).map((n) => ({ nguyen_lieu_id: n.id, ten: n.ten, nhom_id: n.nhom_id, don_vi: n.don_vi_hien || n.don_vi_luu,
-    he_so_doi: n.he_so_doi, con: n.ton })), ...thanhPham], nhom: ton.nhom_nguyen_lieu };
+  const nguyenLieu = ton.nguyen_lieu.filter((n) => n.dang_dung).map((n) => ({ nguyen_lieu_id: n.id, ten: n.ten, nhom_id: n.nhom_id, don_vi: n.don_vi_hien || n.don_vi_luu,
+    he_so_doi: n.he_so_doi, con: n.ton }));
+  return { muc: suCo === tinh.SU_CO_CHI_MAI ? nguyenLieu : [...nguyenLieu, ...thanhPham], nhom: ton.nhom_nguyen_lieu };   // Xuất sang Chi Mai: chỉ nguyên liệu
 }
 
 /** Mục người chọn → dòng phiếu { nguyen_lieu_id | san_pham_id, lo_id, luong, cho_mon_id, don_gia } hoặc { loi }. */
@@ -111,6 +112,7 @@ async function taoPhatSinh(tx, { suCo, muc, ghiChu, nguoi, quanLy, vaiTro, maGui
   if (!ds.length || ds.some((m) => [m.lo_id, m.nguyen_lieu_id, m.san_pham_id].filter((x) => x > 0).length !== 1 || !(m.luong > 0) || !Number.isFinite(m.luong))) {
     return loi(400, 'DONG_SAI', 'Chọn món và số lượng lớn hơn 0');
   }
+  if (suCo === tinh.SU_CO_CHI_MAI && ds.some((m) => !m.nguyen_lieu_id)) return loi(400, 'DONG_SAI', 'Xuất sang Chi Mai chỉ ghi nguyên liệu');   // không lô chọn sẵn, không thành phẩm
   if (await duLieu.demThieu(tx, 'pos_products', ds.filter((m) => m.san_pham_id).map((m) => m.san_pham_id))) return loi(400, 'KHONG_THAY', 'Món không có');
   const r = await lapDong(tx, ds);
   if (r.loi) return r;
@@ -124,14 +126,16 @@ async function taoPhatSinh(tx, { suCo, muc, ghiChu, nguoi, quanLy, vaiTro, maGui
       VALUES (?, ?, ?, ?, ?, ?, 'phat_sinh', ?, ?, ?)`, [id, d.nguyen_lieu_id ?? null, d.san_pham_id ?? null, d.lo_id ?? null, -d.luong, d.don_gia, d.cho_mon_id ?? null, nguoi, luc]);
   }
   if (tuDuyet) {
-    const g = await ghiKhoPhatSinh(tx, id);
+    const g = await ghiKhoPhatSinh(tx, id, luc);
     if (g.loi) return g;
   }
   return { id };
 }
 
-/** Phiếu VỪA chuyển da_duyet: dòng chưa có lô → chia theo lô FEFO (dòng nhận mảnh đầu, mảnh sau thêm dòng). Thành phẩm thiếu lô → { loi }. */
-async function ghiKhoPhatSinh(tx, id) {
+/** Phiếu VỪA chuyển da_duyet: dòng chưa có lô → chia theo lô FEFO (dòng nhận mảnh đầu, mảnh sau thêm dòng). Thành phẩm thiếu lô → { loi }.
+ *  Xuất sang Chi Mai: chia theo luật lô của phiếu xuất (duLieu.loNguyenLieuXuat — lô còn hạn tại `luc`), phần thiếu ghi không lô như phiếu xuất. */
+async function ghiKhoPhatSinh(tx, id, luc) {
+  const chiMai = (await tx.queryOne('SELECT su_co FROM kho_phieu WHERE id = ?', [id]))?.su_co === tinh.SU_CO_CHI_MAI;
   // Lô chọn sẵn (hết hạn): phiếu này đã da_duyet nên dòng của nó đã tính — lô nào thành âm là đã bị phiếu khác trừ trước
   if (await tx.queryOne(`SELECT 1 AS am FROM kho_lo l WHERE l.id IN (SELECT lo_id FROM kho_phieu_dong WHERE phieu_id = ? AND lo_id IS NOT NULL) AND (SELECT COALESCE(SUM(d.so_luong), 0)
     FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id WHERE d.lo_id = l.id AND ${duLieu.DA_DUYET}) < -${tinh.SAI_SO} LIMIT 1`, [id])) {
@@ -145,7 +149,8 @@ async function ghiKhoPhatSinh(tx, id) {
   for (const [khoa, ds] of nhom) {
     const [cot, ma] = khoa.split(':');
     const daGan = new Set();
-    for (const m of tinh.chiaTheoLo(ds.map((x) => ({ khoa: x, luong: -Number(x.so_luong) })), await loCua(tx, cot, Number(ma)))) {
+    const lo = chiMai ? await duLieu.loNguyenLieuXuat(tx, Number(ma), luc) : await loCua(tx, cot, Number(ma));
+    for (const m of tinh.chiaTheoLo(ds.map((x) => ({ khoa: x, luong: -Number(x.so_luong) })), lo)) {
       if (m.lo_id == null && cot === 'san_pham_id') return khongDuTon();
       const x = m.khoa;
       if (!daGan.has(x.id)) {

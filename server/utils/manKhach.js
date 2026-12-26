@@ -160,7 +160,8 @@ async function tenDongVoucher(v, chu) {
 async function dungHien(phien, nguoi) {
   // phiên đang GIỮ voucher của chính nó (Q16) → tính như lúc chốt (id + ngày tạo), không thì voucher "đang bị giữ" và danh sách món mất
   return (await dungTuThan(JSON.parse(phien.than), nguoi, { tong: phien.tong, id: phien.id, taoLuc: phien.tao_luc,
-    ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null })).hien;   // CT-1b: cùng bản chụp chương trình với lúc chốt (giuCho.chotPhien)
+    ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null,   // CT-1b: cùng bản chụp chương trình với lúc chốt (giuCho.chotPhien)
+    comboChup: phien.combo_chup ? JSON.parse(phien.combo_chup) : null })).hien;   // COMBO-1a: cùng bản chụp combo với lúc chốt
 }
 
 /** MANKHACH-2b: tên dòng gift card / gói nạp (CÙNG hàm tên taoDon ghi vào đơn — dải id ở viKhach.js) / thẻ hạng (chữ như dòng đơn orders.js —
@@ -177,12 +178,12 @@ async function tenDongRieng(id, than) {
 
 /** Bản hiển thị từ thân đơn (phiên hoặc giỏ quầy báo — QUET-2) → { hien, voucherLoi, xet }. tong có → lệch thì bỏ danh sách.
  * xet: vouchers_xet của máy chủ (VOUCHER-3 — voucher ví không dùng được cho giỏ này: mờ + lý do). */
-async function dungTuThan(than, nguoi, { tong = null, id, taoLuc, ctChup } = {}) {
+async function dungTuThan(than, nguoi, { tong = null, id, taoLuc, ctChup, comboChup } = {}) {
   const hien = { mon: null, tam_tinh: null, giam: [], ten_khach_goc: String(than.customer_name || '').trim() || null };
   let voucherLoi = [], xet = [];
   try {
     const r = gomRes();
-    const tinh = await taoDon({ body: { ...than }, user: { username: nguoi } }, r, { chiTinh: true, tinhThu: true, ...(id ? { id, taoLuc, ctChup } : {}) });
+    const tinh = await taoDon({ body: { ...than }, user: { username: nguoi } }, r, { chiTinh: true, tinhThu: true, ...(id ? { id, taoLuc, ctChup, comboChup } : {}) });
     if (r.body !== undefined) return { hien, voucherLoi, xet };
     voucherLoi = tinh.chiTiet.voucher_loi || [];
     xet = tinh.chiTiet.vouchers_xet || [];
@@ -293,13 +294,19 @@ async function dungCamOn(p) {
   const o = p.order_id ? await queryOne('SELECT * FROM pos_orders WHERE id = ?', [p.order_id]) : null;
   if (!o) return c;
   if (o.cash_received > 0) Object.assign(c, { khach_dua: o.cash_received, tra_lai: o.change_amount || 0 });
+  // TIEN-THUA-2: đơn bấm "không đủ tiền trả lại" không làm tròn → số đã nhận là tiền mặt CHÍNH XÁC của đơn; khách có TK → "đã vào tài khoản" (ManThu vẽ
+  // sau MANKHACH-3); khách lẻ → gộp vào tiền thừa chờ nhận (cùng mã, cùng hạn của mã — dungMaNhanDiem), KHÔNG bao giờ mã.
+  if (o.tien_thoi_trang_thai) c.so_tien = Number(o.cash_amount || 0);
+  if (o.tien_thoi_trang_thai === 'vao_vi') c.tien_thoi_vao_tk = Number(o.tien_thoi || 0);
   if (o.customer_phone) {   // MANKHACH-3: điểm ĐÃ cộng thật (dòng earn của đơn) — không tính lại
     const d = await queryOne("SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE order_id = ? AND type = 'earn'", [o.id]);
     if (Number(d?.n) > 0 && await batTrungCaiDat('man_khach_hien_diem')) c.diem_da_cong = Number(d.n);
     return c;
   }
-  const m = await require('../routes/hoaDon').dungMaNhanDiem(o);
-  if (m?.tien_thua) return Object.assign(c, { tien_thua: m.tien_thua, het_han_chu: gioHetChu(m.het_han_luc) });   // C2 a: còn tiền thừa → KHÔNG mã
+  const m = await require('../routes/hoaDon').dungMaNhanDiem(o);   // tự xét trạng thái 'cho' + hạn của tiền thừa / tiền trả lại
+  const thua = (m?.tien_thua || 0) + (m?.tien_thoi || 0);
+  // MANKHACH-3 C2 a: còn tiền chờ nhận → KHÔNG mã. TIEN-THUA-2: đơn bấm nút → cờ tien_thua_tra_lai để màn khách ghi "Tiền trả lại" (chủ quán 12:55)
+  if (thua) return Object.assign(c, { tien_thua: thua, het_han_chu: gioHetChu(m.het_han_luc), ...(m?.tien_thoi > 0 ? { tien_thua_tra_lai: true } : {}) });
   if (m?.ma && (m.diem > 0 || m.uu_dai)) {   // CÙNG điều kiện ô mã trên bill (client/src/utils/hoaDon.js) khi không có tiền thừa
     const diaChi = (await caiDat('man_khach_dia_chi_app') || '').trim().replace(/\/+$/, '');
     c.nhan_diem = { ma: m.ma, het_han_chu: gioHetChu(m.het_han_luc),
@@ -540,5 +547,6 @@ async function noiDung() {
       mon: Object.keys(f.mon_gia).filter((k) => dungDuoc(f.mon_gia[k])).map((k) => ten.get(k)).filter(Boolean) } : { dang_chay: false } };
 }
 
-module.exports = { moQuay, doiMa, ghep, xacThucKhoa, danhSachMay, thuHoiMay, baoPhien, trangThai, noiDung, kiemCaiDat,
-  baoGio, hoiChon, latTuQuay, latTuMan, chotVoucher, boNhoChonVc, baoThu, boNhoThu, chonGoiY };
+module.exports = { dungHien, moQuay, doiMa, ghep, xacThucKhoa, danhSachMay, thuHoiMay, baoPhien, trangThai, noiDung, kiemCaiDat,
+  baoGio, hoiChon, latTuQuay, latTuMan, chotVoucher, boNhoChonVc, baoThu, boNhoThu, chonGoiY,
+  dungCamOn };   // TIEN-THUA-2: bài thử soi thẳng phần "Cảm ơn" (chỉ đọc)

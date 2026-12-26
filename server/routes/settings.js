@@ -29,6 +29,8 @@ const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_BAN_KHONG_KIEM } = require('../kho/banHang');   // BAN-THU-1: công tắc "Bán không kiểm kho" — tên khoá một chỗ
 const { TANG_TAY, KHOA_TRAN_TANG, tranHopLe } = require('../viec/tinh');   // TANG-TAY-1: trần tặng điểm — tên khoá + vị từ một chỗ
+const { hopLeCaiDat: hopLeTienThoi, KHOANG: KHOANG_TIEN_THOI } = require('../utils/tienThoi');   // TIEN-THUA-2: trần + hạn — vị từ một chỗ
+const { GIOI_HAN_MA_QUAY, gioiHanHopLe } = require('../utils/capMaQuay');   // OTP-QUAY-2: trần cấp mã đăng nhập App ở quầy — tên khoá + vị từ một chỗ
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
 const { KHOA_HO, dsHo, tenHo } = require('../ho/duLieu');   // DONVI-1a: khoá hộ chỉ ghi qua /api/pos/ho
 const { KHOA_CONG_TAC: KHOA_XOA_TK } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: công tắc xoá tài khoản — chỉ chủ quán, '0' | '1'
@@ -43,7 +45,7 @@ const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1/2: các ô
 const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: nhật ký Cài đặt — cùng giao dịch với lệnh ghi
 const { docMonGia } = require('../utils/flashState');   // GIOVANG-1: mức Giờ vàng từng món — cùng hàm với đường đọc (chat = true)
 const { KHOA_BAT_LAI: KHOA_TB_BAT_LAI } = require('../thong_bao/hangSo');   // THONG-BAO-KM-1: mốc bật lại công tắc thông báo — máy chủ ghi
-const { duocLam } = require('../utils/quyenThem');   // QUYEN-THEM-1: khoá "chỉ chủ quán" mở cho quản lý được trao đúng mã (kho_*, đồng ý chính sách: vẫn chỉ chủ quán)
+const { duocLam, CHI_CHU } = require('../utils/quyenThem');   // QUYEN-THEM-1: khoá "chỉ chủ quán" mở cho quản lý được trao đúng mã (kho_*, đồng ý chính sách: vẫn chỉ chủ quán)
 const { kiemCaiDatKm } = require('../thong_bao/tinh');   // THONG-BAO-KM-1: trần tin / giờ yên lặng — MỘT vị từ cho lúc lưu và lúc đọc
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
@@ -205,6 +207,25 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     }
     if (khoaTang.some((key) => key !== KHOA_TRAN_TANG || !tranHopLe(settings[key]))) {
       return res.status(400).json({ success: false, error: `Trần tặng điểm mỗi lần là số nguyên 1–${TANG_TAY.TRAN}`, code: 'CAI_DAT_KHONG_HOP_LE' });
+    }
+    // OTP-QUAY-2 (chủ quán duyệt 24.12): trần cấp mã đăng nhập App ở quầy — CHỈ chủ quán (vai trò, không quyền thêm: đây là khoá bảo mật), số nguyên 1–999
+    const khoaMaQuay = Object.keys(settings).filter((key) => key.startsWith('ma_quay_'));
+    if (khoaMaQuay.length && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi giới hạn cấp mã đăng nhập App', code: 'CHI_CHU_QUAN' });
+    }
+    if (khoaMaQuay.some((key) => !(key in GIOI_HAN_MA_QUAY) || !gioiHanHopLe(settings[key]))) {
+      return res.status(400).json({ success: false, error: 'Giới hạn cấp mã mỗi ngày là số nguyên 1–999', code: 'CAI_DAT_KHONG_HOP_LE' });
+    }
+    // TIEN-THUA-2 (chủ quán Q5 24.12): trần + số ngày hạn "không đủ tiền trả lại" — CHỈ chủ quán; chỉ hai khoá đó, đúng khoảng (CÙNG vị từ với chỗ đọc).
+    // Đổi số chỉ áp đơn MỚI: hạn ghi theo đơn lúc bán (pos_orders.tien_thoi_het_han).
+    const khoaTienThoi = Object.keys(settings).filter((key) => key.startsWith('tien_thoi_'));
+    if (khoaTienThoi.length && !duocLam(req.user, CHI_CHU)) {   // QUYEN-THEM-1: MỘT vị từ "chỉ chủ quán" (CHI_CHU không trao được → chỉ owner)
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt tiền trả lại', code: 'CHI_CHU_QUAN' });
+    }
+    if (khoaTienThoi.some((key) => !hopLeTienThoi(key, settings[key]))) {
+      const [a, b] = KHOANG_TIEN_THOI.tran, [c, d] = KHOANG_TIEN_THOI.hanNgay;
+      return res.status(400).json({ success: false, code: 'CAI_DAT_KHONG_HOP_LE',
+        error: `Tiền trả lại giữ tối đa là số nguyên ${a.toLocaleString('vi-VN')}–${b.toLocaleString('vi-VN')}đ; hạn nhận ${c}–${d} ngày` });
     }
     if ('tb_bat' in settings && String(settings.tb_bat) === '1' && (await queryOne("SELECT value FROM pos_settings WHERE key = 'tb_bat'"))?.value !== '1') {
       settings[KHOA_TB_BAT_LAI] = getNow();   // ghi cùng vòng lưu bên dưới — máy chỉ được đẩy tin ưu đãi khi App báo lại sau mốc này

@@ -61,7 +61,7 @@ export default function Viec() {
           </div>
         )}
         {tab === 'giao' && quanLy && <GiaoViec vaiTro={vaiTro} nguoi={user?.username} />}
-        {tab === 'can-duyet' && quanLy && <HopDuyet vaiTro={vaiTro} />}
+        {tab === 'can-duyet' && quanLy && <HopDuyet vaiTro={vaiTro} nguoi={user?.username} />}
         {!quanLy && <GiaoViec vaiTro={vaiTro} nguoi={user?.username} />}   {/* GIAO-VIEC-1 G3: Việc của tôi = việc được giao + việc Kho hôm nay bên dưới */}
         {tab === 'hom-nay' && <ViecHomNay vaiTro={vaiTro} moTab={moTab} doiSoMoi={setSoMoi} moThe={moThe} />}
         {tab === 'cai-dat' && quanLy && <CaiDatViec laChu={hasPermission('qt_giao_viec')} pinDuyet={vaiTro !== 'owner'} />}   {/* QUYEN-THEM-1: quản lý được trao sửa + PIN duyệt */}

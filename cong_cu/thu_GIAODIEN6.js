@@ -85,12 +85,13 @@ async function main() {
   k('B3a tìm "ho kinh doanh" · "ten quan" · "thong tin quan" ra nút mới', ['ho kinh doanh', 'ten quan', 'thong tin quan'].every((q) => tim(q).includes(NHAN)), js(['ho kinh doanh', 'ten quan', 'thong tin quan'].map(tim)));
   k('B3b K5 tìm "gio mo cua" · "gio hoat dong" · "dong cua" vẫn ra nút (từ khoá cũ không mất)', ['gio mo cua', 'gio hoat dong', 'dong cua'].every((q) => tim(q).includes(NHAN)), js(['gio mo cua', 'gio hoat dong', 'dong cua'].map(tim)));
   // B4: mọi nút của lưới ↔ tiêu đề trang nó mở. Đường không phải /settings?the= → tiêu đề đọc ở file màn (TieuDeMan ten="…"); đường lạ = đỏ (thêm nút mới phải thêm dòng ở đây).
-  const FILE_MAN = { '/invoice-settings': ['pages', 'InvoiceSettings.jsx'], '/discount-codes': ['pages', 'DiscountCodes.jsx'], '/thong-bao': ['pages', 'ThongBaoKhach', 'index.jsx'], '/nhat-ky-cai-dat': ['pages', 'NhatKyCaiDat', 'index.jsx'] };
+  const FILE_MAN = { '/invoice-settings': ['pages', 'InvoiceSettings.jsx'], '/discount-codes': ['pages', 'DiscountCodes.jsx'], '/thong-bao': ['pages', 'ThongBaoKhach', 'index.jsx'], '/nhat-ky-cai-dat': ['pages', 'NhatKyCaiDat', 'index.jsx'], '/nhat-ky-hoat-dong': ['pages', 'QuanLy', 'NhatKyHoatDong.jsx'] };   // NHAT-KY-1: + màn Nhật ký hoạt động
   for (const n of luoi.flatMap((g) => g.nut)) {
     const the = /^\/settings\?the=(\w+)$/.exec(n.to);
     const tieuDe = the ? tenThe(the[1]) : (FILE_MAN[n.to] ? (/<TieuDeMan\b[^>]*\bten="([^"]+)"/.exec(SX(...FILE_MAN[n.to])) || [])[1] : undefined);
     k(`B4 nút "${n.ten}" (${n.to}) = tiêu đề trang nó mở`, tieuDe === n.ten, `tiêu đề trang: ${js(tieuDe)}`);
   }
+  k('B4n NHAT-KY-1: lưới có nút "Nhật ký hoạt động" → /nhat-ky-hoat-dong (B4 ở trên so tiêu đề màn của nó)', luoi.flatMap((g) => g.nut).filter((n) => n.to === '/nhat-ky-hoat-dong' && n.ten === 'Nhật ký hoạt động').length === 1);
 
   // ═══ C · bảng nhu cầu — tĩnh ═══════════════════════════════════════════
   muc('C · bảng "Gắn nhu cầu cho món" đứng yên tiêu đề khi kéo cả trang');

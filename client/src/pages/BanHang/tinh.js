@@ -37,8 +37,19 @@ export const tienMatQuay = (phaiTra, { vaoVi = false, khongTron = false } = {}) 
   so(phaiTra) + (khongTron ? 0 : lamTronTienMat(phaiTra, { vaoVi }).lam_tron);
 
 /** Màn kết thúc — "còn" trong tài khoản khi đơn có trừ tài khoản: số dư sau trừ + tiền lẻ vào ví (đọc đơn vừa ghi). Không trừ → undefined (không vẽ). */
-export const soDuSauDon = ({ kh, soDuDung, soDuMeDung, dong }) => (kh && soDuDung + soDuMeDung > 0
-  ? Math.max(0, kh.balance - soDuDung) + (dong.tien_le_trang_thai === 'vao_vi' ? Number(dong.lam_tron || 0) : 0) : undefined);
+// TIEN-THUA-2: + tiền trả lại khách để lại đã vào ví (đơn bấm "không đủ tiền trả lại") — vẽ cả khi đơn không trừ tài khoản (khách cần biết ví vừa tăng).
+export const soDuSauDon = ({ kh, soDuDung, soDuMeDung, dong }) => {
+  const traLaiVaoVi = dong.tien_thoi_trang_thai === 'vao_vi' ? Number(dong.tien_thoi || 0) : 0;
+  return kh && (soDuDung + soDuMeDung > 0 || traLaiVaoVi > 0)
+    ? Math.max(0, kh.balance - soDuDung) + (dong.tien_le_trang_thai === 'vao_vi' ? Number(dong.lam_tron || 0) : 0) + traLaiVaoVi : undefined;
+};
+
+/** TIEN-THUA-2: nút "Không đủ tiền trả lại" — X = khách đưa − số phải trả CHÍNH XÁC (đơn bấm nút không làm tròn; máy chủ tự tính lại). Hiện khi X > 0;
+ *  chạm được khi X ≤ trần (Cài đặt — chưa tải được trần thì mờ, không đoán). */
+export function tienThoiQuay({ dua, phaiTra, tran }) {
+  const x = Math.max(0, so(dua) - so(phaiTra));
+  return { x, hien: x > 0, duoc: x > 0 && so(tran) > 0 && x <= so(tran) };
+}
 
 /** "Đúng tiền" + các tờ LỚN HƠN số phải trả, mỗi nút ghi sẵn trả lại. */
 export function danhSachTo(phaiTra) {

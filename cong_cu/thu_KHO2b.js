@@ -87,7 +87,13 @@ async function main() {
   }
   await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '3650d' })]));
+  // QUYEN-THEM-2 lượt 3 (chủ quán chốt 26.12 — F2A, LUAT §6.8): duyệt phiếu kho phải gửi PIN (chủ quán: PIN chủ quán · quản lý: PIN duyệt 6 số)
+  const PIN_CQ = '2468', PIN_DUYET = '135791', bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  await ghiDb("INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'thu', '2026-01-01T00:00:00')", [bcrypt.hashSync(PIN_CQ, 4)]);
+  await ghiDb("UPDATE pos_users SET pin_duyet_bam = ? WHERE role = 'manager'", [bcrypt.hashSync(PIN_DUYET, 4)]);
+  const kemPin = (ai, url, body) => (body === undefined && /^\/kho\/phieu\/\d+\/duyet$/.test(url) ? (ai === 'chu' ? { pin: PIN_CQ } : { pin_duyet: PIN_DUYET }) : body);
   const goi = async (ai, method, url, body) => {
+    body = kemPin(ai, url, body);
     imLang();
     try {
       const headers = ai ? { Authorization: 'Bearer ' + the[ai] } : {};
@@ -122,7 +128,8 @@ async function main() {
   await luuSP(s3, { kieu: 'pha_tai_cho', cong_thuc: [{ nguyen_lieu_id: n1, luong: 0.01 }, { nguyen_lieu_id: n2, luong: 0.002 }] });
   await luuSP(s4, { kieu: 'lam_san', cong_thuc: [{ nguyen_lieu_id: n3, luong: 0.1 }] });
 
-  const taoDH = (ai, than, maGui) => goi(ai, 'POST', '/kho/phieu-dat', { ...than, ma_gui: maGui });
+  // QUYEN-THEM-2 (chủ quán duyệt 24.12 — LUAT §6.8): phiếu chờ duyệt gửi ĐÍCH DANH một người (không chọn → chủ quán). Nhân viên ở bài này gửi quản lý ql_a
+  const taoDH = (ai, than, maGui) => goi(ai, 'POST', '/kho/phieu-dat', { ...than, ma_gui: maGui, ...(['nv', 'nv2'].includes(ai) ? { nguoi_duyet: 'ql_a' } : {}) });
   const taoPN = (ai, than, maGui) => goi(ai, 'POST', '/kho/phieu-nhan', { ...than, ma_gui: maGui });
   // KHO-GON-2 E1 (chủ quán 27.11): phiếu nhận MỚI cộng kho ngay — phiếu nhận còn CHỜ chỉ còn là dữ liệu cũ trước nâng cấp: chèn thẳng như bản cũ đã ghi (E3)
   let soCu = 0;
@@ -135,7 +142,7 @@ async function main() {
     }
     return { status: 200, phieu: { id, trang_thai: 'cho_duyet', don_id: donId } };
   };
-  const taoPS = (ai, than, maGui) => goi(ai, 'POST', '/kho/phieu-phat-sinh', { ...than, ma_gui: maGui });
+  const taoPS = (ai, than, maGui) => goi(ai, 'POST', '/kho/phieu-phat-sinh', { ...than, ma_gui: maGui, ...(['nv', 'nv2'].includes(ai) ? { nguoi_duyet: 'ql_a' } : {}) });
   const duyet = (ai, id) => goi(ai, 'POST', `/kho/phieu/${id}/duyet`);
   const caiDat = (ai, khoa, v) => goi(ai, 'PUT', '/settings', { settings: { [khoa]: v } });
   // KHO-SUA-LOAT-1 B2 (chủ quán duyệt 02.12): "nhân viên xuất không cần duyệt" = quyền kho_xuat_khong_duyet ("Ai được làm gì"), không còn khoá pos_settings
@@ -199,6 +206,11 @@ async function main() {
   const a6b = await duyet('ql', a6.phieu?.id);
   k('A6 nhân viên tạo → chờ duyệt; quản lý duyệt (≤ hạn mức) → 200', a6.phieu?.trang_thai === 'cho_duyet' && a6b.status === 200 && a6b.phieu?.trang_thai === 'da_duyet',
     `${a6.phieu?.trang_thai || moTa(a6)} | ${moTa(a6b)}`);
+  const a6c = await taoDH('nv', DH_MAU, 'g-a6c');
+  const a6d = await duyet('ql2', a6c.phieu?.id);
+  k('A6c (QUYEN-THEM-2) đơn nhân viên gửi ql_a → quản lý khác ql_b duyệt → 403 NGUOI_DUYET_KHAC, đơn vẫn chờ', a6d.status === 403 && a6d.code === 'NGUOI_DUYET_KHAC'
+    && (await mot('SELECT trang_thai FROM kho_phieu WHERE id = ?', [a6c.phieu?.id || 0]))?.trang_thai === 'cho_duyet', moTa(a6d));
+  await goi('chu', 'POST', `/kho/phieu/${a6c.phieu?.id}/tu-choi`, { ly_do: 'dọn ca A6c' });
   const a8 = await taoDH('ql', { nguyen_lieu: [{ nguyen_lieu_id: n3, luong: 0.1 }] }, 'g-a8');
   k('A8 nguyên liệu chưa có giá → tổng không tính được → coi như TRÊN hạn mức (quản lý không tự duyệt)', a8.phieu?.trang_thai === 'cho_duyet'
     && a8.phieu?.tong_uoc_tinh === null, JSON.stringify(a8.phieu || moTa(a8)));
@@ -341,7 +353,8 @@ async function main() {
     d14a.phieu?.trang_thai === 'cho_duyet' && d14b.phieu?.trang_thai === 'cho_duyet' && d14x.status === 200 && d14y.status === 409 && d14y.code === 'KHONG_DU_TON'
     && (await ttCua(d14b.phieu?.id)) === 'cho_duyet' && gan(await tonTP(s1), 0), `${conS1} · ${moTa(d14x)} | ${moTa(d14y)} · tồn ${await tonTP(s1)}`);
   const f5t = await tonTat();
-  const f5 = [await goi('ql2', 'POST', `/kho/phieu/${d14b.phieu?.id}/tu-choi`, { ly_do: 'Trùng phiếu' }), await goi('ql2', 'POST', `/kho/phieu/${a8.phieu?.id}/tu-choi`, { ly_do: 'Không cần' })];
+  // QUYEN-THEM-2: d14b gửi ql_a, a8 (đơn quản lý tạo trên hạn mức) gửi chủ quán → người từ chối là đúng người được gửi
+  const f5 = [await goi('ql', 'POST', `/kho/phieu/${d14b.phieu?.id}/tu-choi`, { ly_do: 'Trùng phiếu' }), await goi('chu', 'POST', `/kho/phieu/${a8.phieu?.id}/tu-choi`, { ly_do: 'Không cần' })];
   k('F5 từ chối phiếu phát sinh và đơn đặt hàng → huỷ, tồn không đổi', f5.every((r) => r.status === 200 && r.phieu?.trang_thai === 'huy') && bang(await tonTat(), f5t)
     && gan(await tonTP(s1), 0), f5.map(moTa).join(' | '));
   // nội bộ — hạn mức theo người / ngày
@@ -476,11 +489,12 @@ async function main() {
   k('F2 hai quản lý duyệt cùng phiếu nhận song song → một 200, một 409; MỘT lô; tồn cộng MỘT lần', f2.kq.filter((r) => r.status === 200).length === 1 && f2.kq.some(thua)
     && f2.loMoi === 1 && gan(await ton(n2), f2t[n2] + 0.05), `${f2.kq.map(moTa).join(' | ')} · lô +${f2.loMoi}`);
   const f4t = await tonTat();
-  const f4 = await dua(() => taoPS('nv', { su_co: 'hong', muc: [{ nguyen_lieu_id: n4, luong: 0.05 }] }, 'g-f4'), (id) => duyet('ql', id), (id) => duyet('ql2', id));
-  k('F4 hai quản lý duyệt cùng phiếu phát sinh song song → trừ MỘT lần, dòng chia lô một lần', f4.kq.filter((r) => r.status === 200).length === 1 && f4.kq.some(thua)
+  // QUYEN-THEM-2: chỉ người được gửi (ql_a) + chủ quán duyệt được → hai người đua là ql_a và chủ quán
+  const f4 = await dua(() => taoPS('nv', { su_co: 'hong', muc: [{ nguyen_lieu_id: n4, luong: 0.05 }] }, 'g-f4'), (id) => duyet('ql', id), (id) => duyet('chu', id));
+  k('F4 hai người (quản lý được gửi + chủ quán) duyệt cùng phiếu phát sinh song song → trừ MỘT lần, dòng chia lô một lần', f4.kq.filter((r) => r.status === 200).length === 1 && f4.kq.some(thua)
     && gan(await ton(n4), f4t[n4] - 0.05) && f4.dongMoi === 0, `${f4.kq.map(moTa).join(' | ')} · dòng +${f4.dongMoi}`);
-  const f4b = await dua(() => taoDH('nv', { nguyen_lieu: [{ nguyen_lieu_id: n4, luong: 1 }] }, 'g-f4b'), (id) => duyet('ql', id), (id) => duyet('ql2', id));
-  k('F4b hai quản lý duyệt cùng đơn song song → một 200, một 409', f4b.kq.filter((r) => r.status === 200).length === 1 && f4b.kq.some(thua) && f4b.tt === 'da_duyet',
+  const f4b = await dua(() => taoDH('nv', { nguyen_lieu: [{ nguyen_lieu_id: n4, luong: 1 }] }, 'g-f4b'), (id) => duyet('ql', id), (id) => duyet('chu', id));
+  k('F4b hai người (quản lý được gửi + chủ quán) duyệt cùng đơn song song → một 200, một 409', f4b.kq.filter((r) => r.status === 200).length === 1 && f4b.kq.some(thua) && f4b.tt === 'da_duyet',
     f4b.kq.map(moTa).join(' | '));
   await nvKhongDuyet(1);
   datGio('2026-11-09T07:00:00');
@@ -513,7 +527,8 @@ async function main() {
   const truocSL = await chup();
   // SUA-SL-1 (chat 05.11): HANG-1 chặn khôi phục trang "Hạng thành viên" — bỏ trang đó khỏi file trước khi khôi phục.
   // KENH-1a: bước 089 gieo 4 kênh → trang "Kênh bán" luôn có dòng, cũng bị chặn — bỏ cùng chỗ (cả hai trang kênh còn lại).
-  const TRANG_CHAN = ['Hạng thành viên', 'Kênh bán', 'Giá riêng theo kênh', 'Đơn sàn'];
+  // QUYEN-THEM-2 lượt 3: bài đặt PIN chủ quán (duyệt phiếu kho hỏi PIN) → trang "PIN chủ quán" có dòng, cũng bị chặn khôi phục (HANG-1) — bỏ cùng chỗ.
+  const TRANG_CHAN = ['Hạng thành viên', 'Kênh bán', 'Giá riêng theo kênh', 'Đơn sàn', 'PIN chủ quán'];
   k('H4a file sao lưu có trang "Kênh bán" (KENH-1a — trang bị chặn khôi phục, bỏ trước khi khôi phục như "Hạng thành viên")', wb.SheetNames.includes('Kênh bán'),
     wb.SheetNames.slice(-6).join(' | '));
   let tepKP = tep;

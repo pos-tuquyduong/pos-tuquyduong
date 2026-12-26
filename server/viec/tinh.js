@@ -25,11 +25,21 @@ const LOAI = {
   // TANG-TAY-1 (chủ quán 13.12): tặng điểm / voucher tay — chỉ chủ quán DUYỆT (khoá). `quyen` = ô "Ai được làm gì": quản lý có ô làm thẳng bằng PIN duyệt
   tang_tay: { ten: 'Tặng điểm / voucher tay', am: 'duyet_tien', tien: true, quyen: 'tang_tay', khoaAiDuyet: 'chu',
     macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
+  // OTP-QUAY-2 (chủ quán duyệt 24.12): cấp thêm mã đăng nhập App khi người cấp / SĐT đã đủ trần ngày; duyệt = MỘT mã (utils/capMaQuay.js).
+  // Chủ quán 25.12: người duyệt = người được trao ĐÍCH DANH quyền thêm `quyenThem` ("Cấp mã App" — utils/quyenThem.js) + chủ quán; người xin chọn một người
+  // (LOAI_CHON). khoaAiDuyet 'ql' = vai quản lý qua cổng vai (duocDuyet), rồi lọc đích danh (duLieu.coMaThem). Không ai làm thẳng (duLieu.cachLamLoai).
+  // `quyenThem` = QT_CAP_MA_APP của utils/quyenThem.js (file này thuần, không nạp CSDL → viết chuỗi; bài thử Q0 so bằng).
+  vuot_cap_ma: { ten: 'Cấp thêm mã đăng nhập App (quá giới hạn ngày)', am: 'duyet_tien', khoaAiDuyet: 'ql', quyenThem: 'qt_cap_ma_app',
+    macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 30, im_ngoai_gio: 0 } },
   giao_viec: { ten: 'Việc được giao', am: 'viec_moi', khongDuyet: true, macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 15, im_ngoai_gio: 1 } },
 };
-const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift', 'tang_tay'];   // loại có nút làm thẳng / xin qua POST /viec/yeu-cau { loai } (tang_tay: chỉ cửa này)
-// QUYEN-THEM-1 luật 12 (Q11): loại mà người XIN chọn MỘT người duyệt (mặc định chủ quán) — GET /viec/nguoi-duyet, xinIn, xinViec đọc CÙNG danh sách
-const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift'];
+const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift', 'tang_tay', 'vuot_cap_ma'];   // loại có nút làm thẳng / xin qua POST /viec/yeu-cau { loai } (tang_tay, vuot_cap_ma: chỉ cửa này)
+// QUYEN-THEM-1 luật 12 (Q11): loại mà người XIN chọn MỘT người duyệt (mặc định chủ quán) — GET /viec/nguoi-duyet, xinIn, xinViec đọc CÙNG danh sách.
+// QUYEN-THEM-2 (chủ quán duyệt 24.12): + phiếu kho chờ duyệt (người tạo phiếu chọn — cột kho_phieu.nguoi_duyet_chon) + xin huỷ đơn giao khách chưa tài khoản.
+const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift', 'phieu_kho', 'huy_hoan_ngoai_may', 'vuot_cap_ma'];   // OTP-QUAY-2: + cấp mã App quá giới hạn ngày
+/** LAM-LAI-1 — MỘT vị từ SQL "dòng này người xem được thấy / duyệt": không chọn ai (như cũ) · chọn đúng người xem · chủ quán. Hai dấu ? = người, vai trò.
+ *  QUYEN-THEM-2: dời về đây (thuần) để yêu cầu xin (pos_yeu_cau) và phiếu kho (kho_phieu) dùng CÙNG một câu. */
+const CHON = "(nguoi_duyet_chon IS NULL OR nguoi_duyet_chon = ? OR ? = 'owner')";
 const AI_DUYET = ['ql', 'chu'];             // ql = Quản lý hoặc chủ quán · chu = Chỉ chủ quán
 const HET_HAN_PHUT = { min: 5, max: 240 };
 const LY_DO = { mat_phieu: 'Khách yêu cầu in lại (mất phiếu)', may_in_loi: 'Máy in lỗi, phiếu không ra', khac: 'Khác', chu_in_thang: 'Chủ quán in thẳng ở quầy' };
@@ -59,7 +69,7 @@ function kiemCaiDat(than) {
     if (!LOAI[ma] || !cd || typeof cd !== 'object') return { loi: `Loại việc không có: ${ma}` };
     const t = {};
     if ('ai_duyet' in cd) { if (!AI_DUYET.includes(cd.ai_duyet)) return { loi: 'Ai duyệt: "Quản lý hoặc chủ quán" hoặc "Chỉ chủ quán"' }; t.ai_duyet = cd.ai_duyet; }
-    if (LOAI[ma].khoaAiDuyet && 'ai_duyet' in t && t.ai_duyet !== LOAI[ma].khoaAiDuyet) return { loi: `${LOAI[ma].ten}: chỉ chủ quán duyệt (cố định)` };
+    if (LOAI[ma].khoaAiDuyet && 'ai_duyet' in t && t.ai_duyet !== LOAI[ma].khoaAiDuyet) return { loi: `${LOAI[ma].ten}: ${LOAI[ma].quyenThem ? 'người được trao quyền duyệt' : 'chỉ chủ quán duyệt'} (cố định)` };
     for (const o of ['de_biet', 'im_ngoai_gio']) {
       if (o in cd) { if (![0, 1, true, false].includes(cd[o])) return { loi: `Ô ${o} chỉ bật / tắt` }; t[o] = cd[o] === 1 || cd[o] === true ? 1 : 0; }
     }
@@ -96,6 +106,7 @@ function moTa(y) {
   if (y.loai === 'lam_lai') return `Làm lại ${d.so_ly || ''} ly · đơn ${d.ma_don || y.ma_cuoi}`;
   if (y.loai === 'hoan_tien') return `Hoàn ${tien(d.so_tien)} ${TEN_CACH[d.cach] || ''} · đơn ${d.ma_don || y.ma_cuoi}`;
   if (y.loai === 'tang_tay') return `Tặng ${d.kieu === 'voucher' ? `voucher ${d.ten_mau || ''}` : `${d.so_diem} điểm`} cho ${y.khach_sdt}`;
+  if (y.loai === 'vuot_cap_ma') return `Cấp thêm 1 mã đăng nhập App cho ${y.khach_sdt} (người xin: ${y.nguoi_xin})`;
   return `${LOAI[y.loai]?.ten || y.loai} ••••${y.ma_cuoi}`;
 }
 
@@ -206,5 +217,5 @@ function kiemGiao(b, luc, dong) {
     can_anh: b.can_anh ? 1 : 0, can_kiem: b.can_kiem ? 1 : 0, ...han, lap: lap !== 'khong', thu_lap: thuLap };
 }
 
-module.exports = { LOAI, LOAI_LAM, LOAI_CHON, cachLam, tien, moTa, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, conPhut, imLang,
+module.exports = { LOAI, LOAI_LAM, LOAI_CHON, CHON, cachLam, tien, moTa, AI_DUYET, HET_HAN_PHUT, LY_DO, LY_DO_TOI_DA, gopCaiDat, kiemCaiDat, duocDuyet, kiemLyDo, tenLyDo, congPhut, conHan, choPhut, conPhut, imLang,
   AI_XEM, GIAO_NHOM, GIU_ANH_NGAY, GIU_DONG_THANG, laNguoiLam, xemDuoc, quaHan, trangThaiNhac, mocDon, tinhHan, kiemGiao, TANG_TAY, KHOA_TRAN_TANG, tranHopLe, kiemTang };

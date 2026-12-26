@@ -200,8 +200,8 @@ async function main() {
     const k2 = await goi('POST', '/pos/chuong-trinh', { ...HSG, kenh: 'app' });
     const k3 = await goi('POST', '/pos/chuong-trinh', { ...HSG, kieu: 'combo' });
     const k4 = await goi('POST', '/pos/chuong-trinh', { ...HSG, giam_pt: 0, mien_so_mon: 0 });
-    k('I6 (P22) tắt "không thời hạn" mà thiếu ngày kết thúc → CHUONG_TRINH_SAI · (P24) kiểu người bán App → CHUONG_TRINH_SAI · (P25) combo → CT_KIEU_CHUA_LAM · không ưu đãi nào → CHUONG_TRINH_SAI',
-      k1.code === 'CHUONG_TRINH_SAI' && k2.code === 'CHUONG_TRINH_SAI' && k3.code === 'CT_KIEU_CHUA_LAM' && k4.code === 'CHUONG_TRINH_SAI', [k1, k2, k3, k4].map(moTa).join(' | '));
+    k('I6 (P22) tắt "không thời hạn" mà thiếu ngày kết thúc → CHUONG_TRINH_SAI · (P24) kiểu người bán App → CHUONG_TRINH_SAI · (P25 → COMBO-1a) combo thiếu giá / ô → CHUONG_TRINH_SAI · không ưu đãi nào → CHUONG_TRINH_SAI',
+      k1.code === 'CHUONG_TRINH_SAI' && k2.code === 'CHUONG_TRINH_SAI' && k3.code === 'CHUONG_TRINH_SAI' && k4.code === 'CHUONG_TRINH_SAI', [k1, k2, k3, k4].map(moTa).join(' | '));
     const k5 = await goi('POST', '/pos/chuong-trinh', { ...HSG, cong_hang: true, hang_pt: { [VANG]: 91 } });
     k('I7 (P5) % hạng của chương trình > 90 → CHUONG_TRINH_SAI', k5.code === 'CHUONG_TRINH_SAI', moTa(k5));
     sn = await taoCt({ ten: 'Sinh nhật thử', loai: 'sinh_nhat', mien_so_mon: 0, giam_pt: 50, ten_nguoi: 'Người sinh nhật', giay_to: 'căn cước',
@@ -963,7 +963,7 @@ async function main() {
       r.status === 200 && x && J(Object.keys(x).sort()) === J(['anh', 'bat_dau', 'dang_bat', 'kenh', 'ket_thuc', 'kieu', 'loai', 'ma', 'mo_ta', 'ten'])
       && x.ket_thuc === null && x.kenh === 'quay' && /\/anh\//.test(x.anh || ''), J(x));
     const hd = doc('HOP_DONG_API_KH.md');
-    k('J2 HOP_DONG_API_KH.md: PHIEN_BAN 70 (CT-1b v69 ghép sau SUA-TIEN-1 v67, KHOA-KH-1 v68; KH-THEM-TT-1 v70 sau đó), khối JSON có data[].kieu, data[].kenh, data[].anh, data[].ket_thuc', /^PHIEN_BAN: 70$/m.test(hd)
+    k('J2 HOP_DONG_API_KH.md: PHIEN_BAN 73 (CT-1b v69 ghép sau SUA-TIEN-1 v67, KHOA-KH-1 v68; KH-THEM-TT-1 v70 + FACEID-1 v71 + TIEN-THUA-2 v72 + OTP-QUAY-2 v73 sau đó), khối JSON có data[].kieu, data[].kenh, data[].anh, data[].ket_thuc', /^PHIEN_BAN: 73$/m.test(hd)
       && ['"data[].kieu"', '"data[].kenh"', '"data[].anh"', '"data[].ket_thuc"', '"data[].bat_dau"'].every((t) => hd.includes(t)), (hd.match(/^PHIEN_BAN: \d+$/m) || [''])[0]);
   });
 
