@@ -100,7 +100,7 @@ Ví khách dùng chung hai hộ: khách nạp ở hộ này, tiêu ở hộ kia.
   lẻ / tiền thừa khách để vào ví (thu hồi thì âm), tiền mặt và chuyển khoản của đơn huỷ / hoàn / kết thúc gói được trả vào ví, và tiền đền bù.
 - `ra_that` = tiền THẬT khách tiêu từ ví ở đơn của hộ, trừ phần đã hoàn lại ví. Gồm cả ví người thân. Ngày hoàn có thể âm.
 - Cả hai đã BỎ tiền thưởng và tiền quà: đó là phần quán tặng, không hộ nào nhận nên không ai phải trả ai.
-  Hoàn CÓ DUYỆT vào ví cho đơn trả một phần bằng ví có thưởng: sổ ví trả lại cả phần thưởng, nên `vao_that` của lần hoàn nhỏ hơn số tiền hoàn đúng phần thưởng đó.
+  Hoàn CÓ DUYỆT vào ví (và đền bù) cho đơn trả một phần bằng ví có thưởng: sổ ví trả lại cả phần thưởng, nên `vao_that` của lần hoàn nhỏ hơn số tiền hoàn / đền đúng phần thưởng đó.
 - Dòng ví của một đơn tính vào hộ của ĐƠN, dù lúc huỷ / hoàn hộ kia đang mở cửa. Không ghi hộ = hộ 1.
 - **Hộ thiếu = Σ `ra_that` − Σ `vao_that` − số đã chuyển**, cộng dồn từ ngày đầu tiên (không tính riêng từng tháng). Dương = hộ đã bán hàng trừ ví nhiều hơn tiền nhận được → hộ kia chuyển
   cho số đó. Âm = hộ đang giữ dư: phần khách chưa tiêu cộng phần nợ hộ kia. Chỉ chuyển phần hộ kia đang thiếu.

@@ -28,6 +28,7 @@ DOT_BIEN = [
   # ── /doanh-thu ──
   ('VS-PHI-CHUA-CHAY', [(DL, "daChay(c) ? Number(c.phi_that || 0) : 0", "Number(c.phi_that || 0)", 1)], r'✗ G1 '),
   ('BV-PHI-HUY', [(DL, " cong(c, 'phi_huy_giao', Number(c.phi_huy || 0));", '', 1)], r'✗ G1 '),
+  ('VS-PHI-HUY-CHI-CHUYEN-DA-CHAY', [(DL, "cong(c, 'phi_huy_giao', Number(c.phi_huy || 0))", "cong(c, 'phi_huy_giao', daChay(c) ? Number(c.phi_huy || 0) : 0)", 1)], r'✗ G1 '),
   ('VS-PHI-BO-DON-THU', [(DL, 'JOIN pos_orders o ON o.id = c.order_id WHERE DATE(o.created_at)', "JOIN pos_orders o ON o.id = c.order_id WHERE o.status = 'completed' AND DATE(o.created_at)", 1)], r'✗ G2 '),
   ('BV-NGAY-CHI-PHI-GIAO', [(DL, 'for (const [k, g] of moi) if', 'for (const [k, g] of []) if', 1)], r'✗ G2 '),
   ('BV-GIAM-SAN', [(DL, "  for (const s of san) cong(s, 'giam_san', Number(s.n || 0));\n", '', 1)], r'✗ D1 '),

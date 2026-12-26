@@ -342,13 +342,13 @@ async function main() {
     // hình đơn hôm nay (cờ giảm món thường): khoản giảm 3.000 chỉ trên món → gói đủ 300.000 · đơn cũ có ship 15.000 và tròn xuống 550 → gói = 300.000 × (297.000 − 550) / 330.000 = 269.500
     await donTho(`${D(25)}T07:30:00`, 1, [[-goiDon, 1, 300000], [A.id, 1, 30000]], { giam: 3000, ship: 15000, cot: { giam_mon_thuong: 1 } });
     await donTho(`${D(25)}T07:40:00`, 2, [[-goiDon, 1, 300000], [A.id, 1, 30000]], { giam: 33000, ship: 15000, cot: { lam_tron: -550 } });
-    // giao hàng ngày 13 hộ 1: đơn ship 15.000; chuyến đã xong phí 22.000 · chuyến đã lấy hàng 18.000 + phí huỷ 5.000 · chuyến CHƯA chạy có sẵn số 9.000 (không tính)
+    // giao hàng ngày 13 hộ 1: đơn ship 15.000; chuyến đã xong phí 22.000 · chuyến đã lấy hàng 18.000 + phí huỷ 5.000 · chuyến CHƯA chạy có sẵn số 9.000 (không tính) nhưng bị phạt huỷ 2.000 (tính)
     const chuyen = (don, t) => db.run(`INSERT INTO pos_giao_chuyen (order_id, ten_nhan, sdt_nhan, dia_chi, loai_xe, trang_thai, lay_hang_luc, xong_luc, phi_khach, phi_that, phi_huy, tao_luc)
       VALUES (?, 'Khách Bí Mật', '0937888888', 'Địa chỉ Bí Mật', 'xe_may', ?, ?, ?, 15000, ?, ?, '2026-12-13T10:00:00')`, [don, t.tt, t.lay || null, t.xong || null, t.phi, t.huy || 0]);
     const gio = `${D(13)}T10:30:00`;
     await chuyen(await donTho(gio, 1, [[A.id, 1, 30000]], { ship: 15000 }), { tt: 'xong', lay: gio, xong: gio, phi: 22000 });
     await chuyen(await donTho(gio, 1, [[A.id, 1, 30000]], { ship: 15000 }), { tt: 'da_dong', lay: gio, phi: 18000, huy: 5000 });
-    await chuyen(await donTho(gio, 1, [[A.id, 1, 30000]], { ship: 15000 }), { tt: 'tim_xe', phi: 9000 });
+    await chuyen(await donTho(gio, 1, [[A.id, 1, 30000]], { ship: 15000 }), { tt: 'tim_xe', phi: 9000, huy: 2000 });
     // ngày 14 hộ 2: CHỈ một đơn thử có chuyến đã chạy 12.000 + phí huỷ 3.000 (đơn thử không tính doanh thu, phí vẫn là tiền thật)
     await chuyen(await donTho(`${D(14)}T15:00:00`, 2, [[A.id, 1, 30000]], { status: 'cancelled', lyDo: 'don_thu' }), { tt: 'xong', xong: `${D(14)}T15:30:00`, phi: 12000, huy: 3000 });
     // ngày 26: đơn cũ chưa có hộ — chuyến giao 11.000, đơn sàn quán giảm 2.000 · ngày 27 hộ 2: đơn sàn quán giảm 3.000
@@ -430,8 +430,8 @@ async function main() {
 
   muc('[G] /doanh-thu · phí giao thật + phí huỷ chuyến = Đối soát › Giao hàng');
   await doan('G', async () => {
-    k('G1 ngày 13 hộ 1: chuyến xong 22.000 + chuyến đã lấy hàng 18.000 = 40.000; chuyến chưa chạy 9.000 KHÔNG tính; phí huỷ 5.000',
-      bang(cot(tim(dt, `dt:${D(13)}:1`), 'phi_giao_that', 'phi_huy_giao'), [40000, 5000]), J(tim(dt, `dt:${D(13)}:1`)));
+    k('G1 ngày 13 hộ 1: chuyến xong 22.000 + chuyến đã lấy hàng 18.000 = 40.000; chuyến chưa chạy 9.000 KHÔNG tính; phí huỷ 5.000 + 2.000 của chuyến chưa chạy = 7.000',
+      bang(cot(tim(dt, `dt:${D(13)}:1`), 'phi_giao_that', 'phi_huy_giao'), [40000, 7000]), J(tim(dt, `dt:${D(13)}:1`)));
     const d14 = tim(dt, `dt:${D(14)}:2`);
     k('G2 ngày 14 hộ 2 chỉ có đơn thử đã giao: VẪN có dòng, phí 12.000, huỷ 3.000, mọi số khác 0', bang(cot(d14, 'phi_giao_that', 'phi_huy_giao'), [12000, 3000])
       && Object.entries(d14).every(([t, v]) => ['ma', 'ngay', 'ho', 'phi_giao_that', 'phi_huy_giao'].includes(t) || v === 0), J(d14));
