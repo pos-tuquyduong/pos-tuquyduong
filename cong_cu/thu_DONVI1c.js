@@ -415,8 +415,8 @@ async function main() {
     const hang = (kq) => kq.dong.map((d) => `${d.ky_tu}|${d.kenh_id}`).sort();
     const san1 = await don('2026-08-04T09:00:00', 1, [[mon6[0], 1, 50000]], { customer_phone: null });
     const kenh1 = await mot('SELECT id FROM pos_kenh ORDER BY id LIMIT 1');
-    const cot = (await q('PRAGMA table_info(pos_don_kenh)')).map((c) => c.name).filter((c) => !['id', 'order_id', 'kenh_id', 'ma_san'].includes(c));
-    await db.run(`INSERT INTO pos_don_kenh (order_id, kenh_id, ma_san, ${cot.join(', ')}) SELECT ?, ?, 'DV1C-RIENG', ${cot.join(', ')} FROM pos_don_kenh LIMIT 1`, [san1, kenh1.id]);
+    const cot = (await q('PRAGMA table_info(pos_don_kenh)')).map((c) => c.name).filter((c) => !['id', 'order_id', 'kenh_id', 'ma_san', 'ma_san_chuan'].includes(c));
+    await db.run(`INSERT INTO pos_don_kenh (order_id, kenh_id, ma_san, ma_san_chuan, ${cot.join(', ')}) SELECT ?, ?, 'DV1C-RIENG', 'DV1CRIENG', ${cot.join(', ')} FROM pos_don_kenh LIMIT 1`, [san1, kenh1.id]);
     const tuanRieng = CHUNG.replace('reports/', '') + 'kenh/bao-cao?nhom=tuan&tu=2026-08-03&den=2026-08-09';
     await banHo(1); const kr1 = await lay(tuanRieng); await banHo(2); const kr2 = await lay(tuanRieng);
     k('D6b tuần chỉ hộ 1 có đơn sàn: hộ 2 đang bán vẫn có dòng (0 đơn, chưa ghi) để nhập số sàn đã chuyển', hang(kr1).length === 1 && bang(hang(kr2), hang(kr1)) && kr2.dong[0].so_don === 0 && kr2.dong[0].du_kien_ve === 0 && kr2.dong[0].chua_ghi === true && kr1.dong[0].so_don === 1, J([kr1.dong, kr2.dong]));
