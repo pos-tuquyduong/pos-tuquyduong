@@ -500,3 +500,10 @@ BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 2 (đề xuất) · BỎ 3
 | Đo cỡ một lần kéo 7 ngày đủ 9 cửa | 46.771 byte JSON, nhật ký ≈ 58 byte |
 | Soát bảo mật | ĐẠT, 0 lỗi |
 | `npm test -- --day-du`, cổng `chay` | mục dưới |
+
+## Cổng (HEAD 05bec113, cây sạch)
+· A13 bỏ chạy trùng `npm test` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ
+· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 1066 s / trần 1800 s
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 05bec113
