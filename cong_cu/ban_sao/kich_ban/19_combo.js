@@ -91,6 +91,11 @@ module.exports = {
       const chu = (await trang.getByRole('status').filter({ hasText: 'Bộ mặc định' }).innerText()).replace(/\s+/g, ' ');
       const m = /gốc ([\d.]+)đ → combo ([\d.]+)đ/.exec(chu) || [];
       t.dung(m[1], 'form chưa hiện "gốc … → combo …": ' + chu);
+      await trang.getByRole('button', { name: 'Giảm %', exact: true }).click();
+      await trang.getByLabel('Giảm bao nhiêu %').fill('10');
+      await trang.getByRole('button', { name: 'Giảm số tiền', exact: true }).click();
+      t.bang('', await trang.getByLabel('Giảm bao nhiêu đồng').inputValue(), 'đổi cách giảm → ô số trống (10 % không thành 10 đồng)');
+      await trang.getByRole('button', { name: 'Giá combo cố định', exact: true }).click();
       t.bang(GIA.goc, t.soTien(m[1]), 'giá gốc trên form'); t.bang(GIA.combo, t.soTien(m[2]), 'giá combo trên form');
     });
     let id;

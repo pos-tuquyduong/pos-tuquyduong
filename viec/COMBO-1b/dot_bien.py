@@ -76,6 +76,7 @@ DOT_BIEN = [
   ('BV-TRAM-IN', [(IN, ', ...(hoaDon.combo ? { combo: hoaDon.combo } : {})', '', 1)], r'✗ L1b ', B),
   # ── màn khách, Lịch sử đơn ──
   ('BV-LAM-LAI-GHI-CHU', [(IN, 'i.dong_cha_id == null && chuCombo(i) ?', 'false ?', 1)], r'✗ L1c ', B),   # làm lại món thứ hai → tem mất "ít đá"
+  ('BV-NOI-VI-COMBO', [(BH, 'moiNhat.current.vcChon, n, kq?.vi_combo)', 'moiNhat.current.vcChon, n)', 1)], r'✗ V4d ', B),   # chỗ nối trên màn
   ('BV-VI-COMBO', [(MK, "...(S?.viCombo?.length ? { vi_combo: [...S.viCombo] } : {}),", '', 1)], r'✗ V4c ', B),
   ('VS-VI-COMBO-MOI-LY-DO', [(MK, "hong.filter((l) => l.code === 'COMBO_CHI_VOUCHER_TIEN')", 'hong.filter((l) => l.code)', 1), (C, 'viCombo.includes(ma) && ', '', 1)], r'✗ V4b ', B),   # voucher đã dùng mà báo "chưa bị tính là đã dùng"
   ('BV-VOUCHER-CON', [(MV, '{!m.con && <span>{vnd(m.thanh_tien)}</span>}', '<span>{vnd(m.thanh_tien)}</span>', 1)], r'✗ M2b ', B),
@@ -88,10 +89,12 @@ DOT_BIEN = [
   # ── làm lại, đền, báo cáo ──
   ('BV-LAM-LAI-NHAN', [(LL, '...(i.combo_so != null ? { trong_combo: true } : {}),', '', 1)], r'✗ L1 ', B),
   ('BV-DEN-LOC', [(OD, 'i.dong_cha_id == null && i.combo_so == null)', 'i.dong_cha_id == null)', 1)], r'✗ L3 ', B),
+  ('BV-DEN-CAU-DANG-GIAO', [(OD, '${daLayHang\n', '${false\n', 1)], r'✗ L4b ', B),   # đơn đang giao mà bảo "bấm Huỷ đơn" — ngõ cụt
   ('VS-DEN-CHAN-OAN', [(OD, 'ds.length && ds.every((i) => i.combo_so != null)', 'ds.length && ds.some((i) => i.combo_so != null)', 1)], r'✗ L3 ', B),   # đơn có món lẻ cũng bị chặn
   ('VS-BAO-CAO-TOPPING', [(RP, LY, 'SUM(CASE WHEN oi.combo_so IS NOT NULL THEN oi.quantity ELSE 0 END) as so_ly_combo', 2)], r'✗ R1 ', B),
   # ── form Cài đặt ──
   ('VS-FORM-PT-TREN-GIA', [(F, "f.cach === 'pt' ? goc - giamPhanTram(goc, so) : goc - so;", "f.cach === 'pt' ? giamPhanTram(goc, so) : goc - so;", 1)], r'✗ F2 ', B),   # lấy phần giảm làm giá
+  ('BV-FORM-GIAM-QUA', [(F, 'return gia > 0 ? gia : null;', 'return gia;', 1)], r'✗ F2b ', B),
   ('BV-FORM-GIAM-AM', [(F, 'if (!(so >= 0)) return null;', '', 1)], r'✗ F2b ', B),
   ('VS-FORM-THIEU-MON', [(F, 'if (!o.length || o.some((x) => !theoKhoa.has(khoaMon(x.mac_dinh)))) return null;\n  return o.reduce((s, x) => s + theoKhoa.get(khoaMon(x.mac_dinh)).gia, 0);',
     'return o.reduce((s, x) => s + (theoKhoa.get(khoaMon(x.mac_dinh))?.gia || 0), 0);', 1)], r'✗ F3 ', B),   # chưa chọn đủ món mà đã ra giá
@@ -107,6 +110,7 @@ DOT_BIEN = [
   ('VS-MAN-MUA-KEM', [(BH, 'onMuaKem={(p) => chamMon(p)}', 'onMuaKem={() => setKhungCb(null)}', 1)], r'Mua kèm', M),
   ('BV-MAN-HANG', [(KC, 'combo.cong_hang ? combo.hang_pt?.[hang?.tier_id] : 0', '0', 1)], r'X2: khách hạng Vàng', M),
   ('BV-MAN-LUU-COMBO', [(CT, "...(laCombo ? thanLuuCombo(form, gia) : { kieu: 'nguoi', kenh: 'quay' })", "kieu: 'nguoi', kenh: 'quay'", 1)], r'Lưu → chọn ảnh', M),
+  ('BV-MAN-DOI-CACH', [(FC, " sua('so_giam', '');", '', 1)], r'Kiểu Combo', M),   # 10 % thành 10 đồng
   ('BV-MAN-BAO-CAO', [(BCX, '{p.so_ly_combo > 0 && ', '{false && ', 1)], r'Báo cáo: món', M),
   ('BV-MAN-LAM-LAI', [(HL, '{d.trong_combo ? <small> · trong combo</small> : null}', '', 1)], r'↻ Làm lại', M),
 ]

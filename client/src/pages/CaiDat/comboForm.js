@@ -28,7 +28,8 @@ export function giaCombo(f, goc) {
   if (goc == null || f.so_giam === '') return null;
   const so = Number(f.so_giam);
   if (!(so >= 0)) return null;   // giảm số âm = tăng giá
-  return f.cach === 'pt' ? goc - giamPhanTram(goc, so) : goc - so;
+  const gia = f.cach === 'pt' ? goc - giamPhanTram(goc, so) : goc - so;
+  return gia > 0 ? gia : null;   // giảm hết / quá giá gốc = chưa ra giá bán
 }
 
 /** Các trường riêng của kiểu combo gửi máy chủ (POST / PUT). Chênh để trống = 0 (đổi miễn phí). */

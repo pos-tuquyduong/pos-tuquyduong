@@ -239,8 +239,15 @@ export default function Orders() {
   const khoaDen = (i) => `${i?.product_code || ''}|${i?.co_ma || ''}`;   // CO-LY-1: Trà (M) và Trà (L) là hai dòng đền riêng
   const openDamageModal = (order, ghiChu = '') => {   // HUY-LIEN-2: ghiChu = lý do đã gõ ở hộp Huỷ đơn (đơn tài xế đã lấy hàng)
     const ds = order.items || [];
-    // COMBO-1b: hoàn / huỷ chỉ theo CẢ combo → món trong combo không mời chọn riêng ở đây; đơn chỉ có combo → chỉ sang Hoàn tiền / Làm lại (không chỉ về Huỷ đơn: hộp Huỷ đơn của đơn tài xế đã lấy hàng dẫn tới đây)
-    if (ds.length && ds.every((i) => i.combo_so != null)) { baoLoi('Đơn này chỉ có combo — không đền riêng từng món. Cần trả tiền khách: mở đơn, bấm Hoàn tiền. Món pha hỏng: bấm Làm lại.'); return; }
+    // COMBO-1b: hoàn / huỷ chỉ theo CẢ combo → món trong combo không mời chọn riêng ở đây; đơn chỉ có combo → chỉ sang nút ĐANG dùng được. Tài xế đã lấy hàng: hộp Huỷ đơn dẫn tới đây
+    // (không chỉ ngược về đó), Hoàn tiền chỉ mở khi chuyến xong, tiền ví không hoàn được ở đơn này (server/hoan/duLieu.js chanDon, tranHoan).
+    if (ds.length && ds.every((i) => i.combo_so != null)) {
+      const daLayHang = order.giao?.cach_huy?.cach === 'xu_ly_su_co';
+      baoLoi(`Đơn này chỉ có combo — không đền riêng từng món. Món pha hỏng: bấm Làm lại. Trả tiền khách: ${daLayHang
+        ? 'đợi chuyến giao xong rồi bấm Hoàn tiền trong đơn (phần khách trả bằng tài khoản: báo chủ quán).'
+        : 'bấm Hoàn tiền trong đơn; khách trả bằng tài khoản thì bấm Huỷ đơn.'}`);
+      return;
+    }
     const ly = ds.filter((i) => i.dong_cha_id == null && i.combo_so == null).map((i) => ({ ...i, gia_ly: Math.round(giaDaTra(i)
       + ds.filter((c) => c.dong_cha_id != null && Number(c.dong_cha_id) === Number(i.id)).reduce((s, c) => s + giaDaTra(c) * c.quantity / Math.max(1, i.quantity), 0)) }));
     const firstItem = ly[0];
