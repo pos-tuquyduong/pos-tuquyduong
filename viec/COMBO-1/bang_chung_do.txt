@@ -97,5 +97,10 @@ node cong_cu/thu_CT1b.js    → TỔNG: 132 đạt · 0 hỏng · 132 ca
     combo nên bỏ qua khoá lạ — ca hồi quy của HEAD, đỏ ở (1)) + V3 + K5g (ca "phải KHÔNG đổi").
 (3) Trên code ĐÃ VÁ vòng 1: node cong_cu/thu_COMBO1a.js → TỔNG: 76 đạt · 0 hỏng · 76 ca
 
-SỐ CA cong_cu/thu_COMBO1a.js: 76
+== Vòng sửa 2 (soát độc lập lần 2 — chỉ lỗi nhẹ) — thêm C18d (dạng pos_don_combo.thanh_phan), C20b đo thêm tiền hoàn, đổi tên K5g → 77 ca ==
+(1) Trên GỐC (<nháp>/goc, bài 87d7a952): TỔNG: 11 đạt · 66 hỏng · 77 ca (11 ca xanh như vòng 1; C18d đỏ: gốc không có sổ combo)
+(2) Trên code ĐÃ VÁ vòng 2 (HEAD 87d7a952): node cong_cu/thu_COMBO1a.js → TỔNG: 77 đạt · 0 hỏng · 77 ca
+    (vế mới của C20b — tiền 100.000 về tài khoản — đo hành vi CŨ của đường huỷ, xanh cả trên code vòng 1; đỏ trên gốc vì gốc không bán được combo)
+
+SỐ CA cong_cu/thu_COMBO1a.js: 77
 SỐ CA cong_cu/thu_CT1b.js: 132

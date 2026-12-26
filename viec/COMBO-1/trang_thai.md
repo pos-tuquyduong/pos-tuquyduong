@@ -204,3 +204,143 @@ Nghi ngờ của soát KHÔNG sửa trong 1a (ghi lại, đúng luật):
 - Chốt phiên QR khi giá món mặc định đổi mạnh / món ngừng bán sau khi khách đã trả → `COMBO_KHONG_HOP_LE` / `COMBO_MON_NGUNG`, cùng khuôn món thường ngừng bán đang có.
   Chưa có ca — CHƯA KIỂM.
 - Đối soát combo mới có dòng hiện số, chưa có bất biến kiểu I23 (dòng `combo_so` ↔ `pos_don_combo`, Σ giá dòng = (gia + chenh) × số lượng) — Phát hiện, đề xuất việc sau.
+
+Kiểm sau vòng 1 (HEAD 0e3eff1f): `npm test` PASS 253 · FAIL 0 · CẢNH BÁO 2. `--day-du` PASS 259 · FAIL 0 · CẢNH BÁO 3 — cảnh báo thêm
+"bài chạy thật cong_cu/thu_gia_lap.js gần hạn — chạy 99.2 s > 80 % hạn 120 s": lần đo này trùng lúc agent soát lần 2 đang chạy bài thử song song (lần
+`--day-du` trước vòng 1, chạy riêng: chỉ 2 cảnh báo). Không nới hạn (K8) — đo lại chạy riêng sau vòng 2.
+
+## Soát độc lập — lần 2 (agent `/ra-soat`, HEAD 0e3eff1f) — chép nguyên văn
+```
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ: không có lỗi tiền, điểm, ví hay bảo mật)
+
+Tóm tắt: phần vá vòng 1 bịt được lỗ tiền mà lần soát trước tìm ra. Dòng món thường mang `combo_so` / `combo_gia` / `combo_ct` giờ bị máy chủ bỏ ở cửa vào. Mình đã chạy lại và đo được:
+- `node cong_cu/thu_COMBO1a.js`: 76 đạt · 0 hỏng.
+- 6 đột biến của vòng sửa (BV-DAU-NOI, VS-DAU-NOI-CT, VS-DAU-NOI-MOT-KHOA, BV-VOUCHER-VI, VS-VOUCHER-VI-QUEN-COMBO, BV-Q13-HET), có đối chứng 76/76: bắt cả 6.
+- `npm test` trên HEAD 0e3eff1f: PASS 253 · FAIL 0 · CẢNH BÁO 2.
+- `thu_CT1b`: 132/132. `thu_GIOVANG1`: 67/67.
+
+Còn lại là hai chú thích sai, vài bằng chứng nghiệm thu chưa đủ và bước cổng chưa ghi hồ sơ.
+
+LỖI TÌM ĐƯỢC:
+1. `server/nang_cap/130_combo.js:7` — chú thích ghi `thanh_phan JSON [{ o, chenh }] — tên món / cỡ đọc ở dòng đơn (combo_so), không chép hai nơi`. Code thật ghi khác:
+   - `combo.tomTatCombo` (`combo.js:148–157`) trả `{ ten, chenh, topping?: [{ ten, so_phan }] }`.
+   - `orders.js` (INSERT `pos_don_combo`, `JSON.stringify(c.thanh_phan)`) ghi đúng dạng đó.
+   - Tên món ĐÃ chép vào sổ, và hoá đơn đọc tên từ sổ (`hoaDon.js:140–142`, ca C18a/C18c).
+   - Khuôn K1 (TU-CHAY-6: chú thích là khẳng định) — NHẸ.
+2. `server/routes/chuong-trinh.js:48` — chú thích "giữ mã (màn cũ / App có thể còn đọc)" không có căn cứ.
+   - Grep `CT_KIEU_CHUA_LAM` ngoài `viec/` chỉ ra đúng dòng này. `client/src` không đọc, `HOP_DONG_API_KH.md` không có, và đây là cửa `/api/pos`, không phải `/api/kh`.
+   - Mã giờ là code chết (LUAT §3).
+   - K1 — NHẸ.
+3. LUAT §6.3 (bước 3, phải làm TRƯỚC soát ở bước 5) chưa có trong `viec/COMBO-1/trang_thai.md`:
+   - không có kết quả `node tu_chay/cong.js chay`;
+   - `npm test` / `--day-du` chỉ ghi ở HEAD a66b7099, trước vòng 1 (`trang_thai.md:108–109`);
+   - kế hoạch dòng 201 (giả lập quầy kịch bản combo, ngoài Phạm vi → Câu hỏi) không làm, cũng không ghi Câu hỏi hay CHƯA KIỂM;
+   - bài cũ kế hoạch giao (`thu_GIOVANG1` cho K4, `thu_GOI2`) không ghi đã chạy;
+   - báo cáo 7 mục chưa có.
+   - K6 (quy trình) — NHẸ.
+4. `cong_cu/thu_COMBO1a.js:469` — tên ca C20b ghi "trả đủ", nhưng chỉ đo điểm, kho và Đối soát. Tiền hoàn của đơn huỷ (két / ví) không đo, trong khi bản duyệt 4a yêu cầu "huỷ cả đơn → trả đủ".
+   - K3 (tên ca nói một đằng, máy kiểm một nẻo) — NHẸ, vì huỷ đi đường cũ và dòng combo là dòng thường.
+5. `cong_cu/thu_COMBO1a.js:570–573` — ca K5g "gói như cũ" luôn xanh, không đụng tới code combo.
+   - Cửa `taoDon` (`orders.js:225–227`) trả `GOI_TAM_DUNG` trước `taoDonGoc`, nên code combo không bao giờ chạy trong ca này. Trên gốc ca cũng xanh.
+   - K5 của kế hoạch ("gói lấy + combo cùng đơn → huỷ trả đúng lượt") không còn đường nào chạy tới, vì gói đang tạm ngưng.
+   - Phải ghi CHƯA KIỂM, không ghi như một mục nghiệm thu đã đạt. Vế "lượt gói không đổi" của C26 cùng tình trạng.
+   - K3 — NHẸ.
+
+Trả lời 8 mục soát:
+1. K3 — X1–X5, V1–V3, Q13a–b đỏ trên code chưa vá vòng 1 (`bang_chung_do.txt`, mục "Vòng sửa 1" (1)). Các ca đo sự vắng mặt của mẫu nguy hiểm (giá 1đ / 500 / hạng 90 %), không đo marker.
+   - Mỗi ca chặn chỉ vi phạm một phép. Ví dụ X3 giữ `combo_gia` = 30.000, nên chỉ vế hạng đổi.
+   - C25c (27.273) và C25d đúng. Số tay C25d: 20.000 × 65.000 / 70.000 = 18.571,43 → 18.571. Cách "20.000 − làm tròn(5.000 × 20.000 / 70.000)" cũng ra 18.571, và bộ số có đi qua phần lẻ.
+   - C20a đo đủ (kho −1 phiếu làm lại, tổng 100.000, điểm 10 → 10). C20b xem lỗi 4. K5g xem lỗi 5.
+   - C22c gần như không đo gì, nhưng C22d bù (voucher % vừa gỡ vẫn tiêu được ở đơn thường → `used`).
+2. K4 — `boDauNoi` (`combo.js:96–98`) chạy cho mọi dòng tại `orders.js:305`, trước mọi chỗ đọc. `kiemDonCt` nhận `{ ...req.body, items }` (`orders.js:317`).
+   - Các dạng đầu vào: phần tử là mảng thì JSON không mang được khoá tên → để nguyên. `__proto__` từ JSON.parse là thuộc tính riêng, không đổi prototype, nên `it.combo_so` vẫn undefined. Phần tử null thì để nguyên (hành vi cũ). Topping lồng: `dongTopping` dựng dòng mới (`topping.js:74–81`). `chon`: danh sách trắng (`combo.js:131`, `locTopping`).
+   - Đường song song:
+     - `giuCho` (taoPhien :100, chotPhien :211), `manKhach` (:186) và tinh-thu (:1824) đều đi qua `taoDonGoc`;
+     - App dựng lại dòng từ đầu (`donApp.dungItems:233–236`);
+     - sàn từ chối `combo_id` (`kenh/duLieu.js:58`) và không đọc `combo_*`;
+     - `canCuaItems` đọc `chon` thô, nhưng chỉ để giữ kho, không đọc tiền;
+     - `ct_chup` có đúng một chỗ ghi phiên (`giuCho.js:145`), `combo_chup` đi song song ở cả ba chỗ đọc.
+   - `loiVoucherCombo` dùng cho mã chung, voucher đã chọn (`orders.js:958–971`) và voucher ví chưa chọn (`:1806`). Bộ đếm `dem` tính sau khi gỡ (`:1798`).
+   - `/discount-codes/validate` không biết luật combo. Hiện không màn nào gọi (Grep `.validate(` trong `client/src` rỗng) — xem NGHI NGỜ.
+3. K5 — không chặn oan:
+   - `xetVoucherVi(…, combos = [])` với mảng rỗng → `loiVoucherCombo` trả null, như cũ (V3);
+   - chương trình người: X5 khớp đối chứng, `thu_CT1b` 132/132;
+   - `/dang-chay` giữ khoá `data` như cũ (K8);
+   - `kemTen` chỉ chạy cho combo;
+   - App không đổi: không có chỗ nào trải `...chiTiet` vào `/api/kh` (Grep donApp, kh, manKhach rỗng).
+4. K1 — xem lỗi 1, 2. Các số dòng trong Vòng sửa 1 mình đã kiểm lại và đều đúng: `orders.js:305`, `:317`, `:1778–1789`, `:1795`, `combo.js:83–92`. Câu "Rà K4 … chỉ hoaDon.js:140,183 + 130_combo.js" đúng (mình chạy lại grep).
+5. Đường tiền — không còn trường tiền nào lấy từ màn hình:
+   - giá dòng combo chỉ đến từ `moCombo` (`combo.js:136–143`);
+   - C8, C26, X1–X4 khoá;
+   - mức hạng lấy từ bản chụp máy chủ;
+   - `discount_type` / `discount_value` vẫn bị bỏ (`orders.js:817–820`).
+6. P1 — không đổi `client/src` (diff --stat). Đạt.
+7. Nghiệm thu — xem dòng NGHIỆM THU.
+8. Đơn giản (mỗi chỗ một cách gọn hơn):
+   - `orders.js:309–310`: `layCombo` lồng ba nhánh ternary (lần soát trước đã nêu, chưa sửa). Nên thành một hàm có tên trong `combo.js`, như `kiemDonCt` tự chọn bản chụp bên trong.
+   - Vị từ "là dòng combo" viết 3 nơi: `combo.js:21` (`laDongCombo`), `banHang.js:65`, `kenh/duLieu.js:58`. Nên dùng chung `combo.laDongCombo` (một vị từ — K4 BAN-HANG-1).
+   - Dấu nội bộ dùng chung không gian tên với thân yêu cầu, rồi phải xoá ở cửa (`combo.js:96–98`). Dùng khoá Symbol hoặc WeakMap thì khỏi cần `boDauNoi`, kể cả cho đường tạo đơn mới sau này. Tối thiểu: `const { combo_so, combo_gia, combo_ct, ...r } = it`.
+   - `orders.js:866`: hai chú thích `//` nối nhau trên dòng `dotCua`.
+
+NGHI NGỜ:
+- Bản chụp phiên chỉ chụp `gia`, còn tỉ lệ chia `le` lại tra giá món mặc định ĐANG bán lúc chốt (`combo.js:126–128`).
+  - Chủ quán đổi giá món trong lúc phiên chờ, mà combo bật hạng: làm tròn % theo từng dòng có thể lệch 1–2đ so với `phien.tong`. Mức cho phép ở `orders.js:1214` chỉ 1đ.
+  - Phần chia ra 0đ lúc chốt → `COMBO_KHONG_HOP_LE` sau khi khách đã trả. Trang thái đã ghi CHƯA KIỂM. Cùng khuôn với món thường đổi giá, nhưng chụp luôn `le` vào `combo_chup` là đóng được.
+- Báo giá mềm: `kiemVoucherDon` (`orders.js:937`) đếm `VUOT_SO_VOUCHER` trước khi khối combo gỡ voucher % (`:958–971`). Xếp Phát hiện là hợp luật nếu quầy 1b không cho chọn quá N voucher; 1b nên có ca cho chỗ này.
+- Giờ vàng + mã % + giỏ có combo: tinh-thu trả 400 cứng ở `orders.js:925`, trước khối mềm. Luật Giờ vàng có sẵn, nhưng ở tổ hợp này báo giá không mềm như duyệt 4c muốn.
+- Mã Ahamove (`maAha`) không qua luật Q6 / công tắc `cho_voucher`. Chủ quán chưa quyết; mã chỉ giảm phí giao.
+- `kemTen`: `het_hang` chỉ xét ngừng bán (`combo.js:92`). Món mặc định chưa có giá, hoặc phần chia ra 0, thì `/dang-chay` vẫn báo bán được, trong khi mọi đơn bị `COMBO_KHONG_HOP_LE` (`:129–130`, `:137–140`).
+- Đối soát combo chưa có bất biến kiểu I23 (`doiSoat.js:61`, `:414`). Kế hoạch đã duyệt chỉ đòi dòng hiện số (C19), nên xếp Phát hiện là chấp nhận được. LUAT §5 vẫn đòi quy tắc đối soát cho tính năng tiền mới — chat nên mở việc riêng.
+- C30 / C30b dò chuỗi trong file (dạng "kiểm bản vá có mặt", E11), không chạy khôi phục thật.
+
+NGHIỆM THU: 41/47 mục có bằng chứng (3 mục trong đó mới một phần). Cách đếm: 31 ca C1–C32 (bỏ C6 đã thay) + K1–K8 + 8 mục quy trình.
+- Mục thiếu:
+  1. `node tu_chay/cong.js chay` ghi hồ sơ;
+  2. `--day-du` sau vòng 1;
+  3. `npm test` sau vòng 1 ghi hồ sơ (mình chạy ra 253/0/2, hồ sơ chưa có);
+  4. giả lập quầy kịch bản combo (hoặc Câu hỏi / CHƯA KIỂM);
+  5. bài cũ `thu_GIOVANG1` / `thu_GOI2` ghi hồ sơ (mình chạy GIOVANG1 67/67; GOI2 chưa ai chạy);
+  6. báo cáo 7 mục.
+- Một phần: C20b (tiền hoàn), C26 (vế lượt gói), K5 (K5g không đụng combo).
+- Có bằng chứng: đỏ→xanh, đột biến (khai 45/45, mình chạy 6/6), C1–C5, C7–C32 (trừ phần thiếu ở trên), K1, K2, K3, K4, K6, K7, K8. Các ý duyệt 4a, 4c, Q8, Q9 (không gộp: C15), Q14 (C31; giá là tham số `giaCua` — đọc `combo.js:117`, `:136`), `/api/kh` không đổi (C29 + `thu_HOPDONG_KH` trong npm test).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy đủ 45 đột biến (chỉ 6), không chạy `--day-du`, không chạy `node tu_chay/cong.js chay` (có thể ghi file — bản soát chỉ đọc).
+- Không chạy `thu_GOI2`.
+- Không dựng ca cho các mục NGHI NGỜ (lệch tỉ lệ khi chốt phiên, Giờ vàng + mã %).
+- Không đọc các nhánh `viec/*` song song.
+- Không chạy khôi phục sao lưu thật.
+
+BÀI HỌC:
+- KHOÁ:
+  - ca C20b đo luôn tiền hoàn (két / ví) của đơn combo bị huỷ;
+  - ca khoá đúng dạng `pos_don_combo.thanh_phan` (danh sách trắng khoá) để chú thích và dạng ghi không lệch nhau;
+  - một phép tĩnh (hoặc dùng khoá Symbol): mọi khoá mà `taoDonGoc` tự gắn lên dòng phải nằm trong `DAU_NOI`.
+- NGUYÊN TẮC:
+  - (K4) Bản chụp phiên phải chụp MỌI đầu vào của phép chia tiền, không chỉ giá tổng.
+  - (K3) Ca "phải KHÔNG đổi" mà bị một cửa chặn sớm hơn đường mới (vd `GOI_TAM_DUNG`) thì không đo đường mới: ghi CHƯA KIỂM, đừng đặt tên như nghiệm thu đã đạt.
+  - (K1) Chú thích nêu lý do giữ code chết phải chỉ ra được nơi còn đọc nó (grep được).
+- BỎ: không có.
+
+Không có mục nào trong bản này lấy từ bộ nhớ người dùng. Mình không sửa file nào trong kho, không commit, không push.
+```
+
+## Vòng sửa 2 (theo soát lần 2 — chỉ lỗi nhẹ)
+| Lỗi soát | Sửa | Ca / đột biến |
+|---|---|---|
+| 1 — chú thích `130_combo.js` sai dạng `thanh_phan` (K1) | chú thích ghi đúng `[{ ten, chenh, topping?: [{ ten, so_phan }] }]` (`combo.tomTatCombo`) | C18d khoá đúng danh sách khoá (đỏ trên gốc) |
+| 2 — chú thích `CT_KIEU_CHUA_LAM` không căn cứ (K1) | chú thích: giữ theo kế hoạch đã duyệt (mục 3, đoạn Cài đặt), chưa nơi nào đọc, xoá ở việc dọn sau | — |
+| 3 — hồ sơ thiếu kiểm / cổng / báo cáo (K6) | mục "Kiểm sau vòng 1" ở trên; kiểm sau vòng 2, bài cũ, cổng, báo cáo 7 mục ở dưới; giả lập quầy kịch bản combo → CHƯA KIỂM (ngoài Phạm vi) | — |
+| 4 — C20b "trả đủ" không đo tiền (K3) | C20b đo thêm `hoan.tai_khoan === 100000`, `tien_mat === 0` | C20b (qua `VS-DOI-SOAT-HUY`) |
+| 5 — K5g không đụng combo (K3) | đổi tên ca: "cửa gói tạm ngưng chặn TRƯỚC đường combo (đường gói + combo: CHƯA KIỂM)"; báo cáo ghi CHƯA KIỂM, không tính nghiệm thu | K5g |
+| Đơn giản — `layCombo` ternary lồng | hàm có tên `combo.layComboCua(q, phien, ngay, kenh)` | `VS-CHUP-DOC-SONG` neo lại |
+| Đơn giản — vị từ "là dòng combo" 3 nơi | `kenh/duLieu.js` và `kho/banHang.js` gọi `combo.laDongCombo` | `BV-SAN` · `BV-GIU` neo lại |
+| Đơn giản — hai chú thích nối nhau ở `dotCua` | gộp một chú thích | — |
+| Đơn giản — Symbol / WeakMap thay `boDauNoi` | KHÔNG đổi: dấu đang chảy qua `{ ...it }` của `kiemDonCt`, topping, `chiTiet.items`, INSERT, `tomTatCombo`; đổi sang Symbol đụng nhiều chỗ hơn một hàm lọc ở cửa (đã khoá X1–X5 + 3 đột biến) | — |
+
+Nghi ngờ lần 2 KHÔNG sửa trong 1a (ghi Phát hiện / CHƯA KIỂM, LUAT §6.6 — không đụng tiền đơn đã chốt):
+- Bản chụp phiên chỉ chụp `gia`, tỉ lệ chia `le` tra giá món mặc định lúc chốt — cùng khuôn món thường đổi giá lúc phiên chờ (đang có). Đề xuất 1b/việc sau: chụp `le` vào `combo_chup`.
+- Giờ vàng + mã % + giỏ combo: tính thử trả 400 cứng (`VOUCHER_PHAN_TRAM_FLASH`, luật Giờ vàng có sẵn) trước khối mềm combo — báo giá vẫn có lỗi rõ; ghi Phát hiện cho 1b.
+- Mã Ahamove không qua luật Q6 (chỉ giảm phí giao; quầy chưa giao combo) — chủ quán chưa quyết, ghi Phát hiện.
+- `het_hang` chỉ xét ngừng bán; món mặc định chưa có giá / phần chia 0đ → đơn bị `COMBO_KHONG_HOP_LE` (lời "báo chủ quán") mà `/dang-chay` chưa báo hết — ghi Phát hiện cho 1b.
+- `/discount-codes/validate` không biết luật combo — không màn nào gọi; ghi Phát hiện.
