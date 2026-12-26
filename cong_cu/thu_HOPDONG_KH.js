@@ -302,7 +302,10 @@ async function main() {
   const thieuV75 = [...[['/don', 'data[].'], ['/don/:ma', 'don.']].flatMap(([d, t]) => ['hoan_vao_tai_khoan_mot_phan', 'den_bu'].filter((f) => !traCua(d).includes(t + f)).map((f) => `khối máy đọc ${d} ${f}`)),
     ...['GET /don', 'GET /don/:ma'].filter((d) => !['`hoan_vao_tai_khoan_mot_phan`', '`den_bu`', 'Ghi chú v75'].every((c) => dong74(d).includes(c))).map((d) => `dòng bảng ${d}`),
     ...['`hoan_vao_tai_khoan_mot_phan`', '`den_bu`', '`da_tra_sau_hoan`', 'CHƯA huỷ', 'ví mẹ', 'kết thúc gói', '55.000', '10.000', 'không âm'].filter((c) => !ghiV75.includes(c)),
-    ...(/trừ thêm phần đền[^\n]*"Ghi chú v75"/.test(ghiV67) ? [] : ['Ghi chú v70 chưa trỏ sang v75'])];
+    ...(/trừ thêm phần đền[^\n]*"Ghi chú v75"/.test(ghiV67) ? [] : ['Ghi chú v70 chưa trỏ sang v75']),
+    // soát vòng 1 (K4): câu CŨ ở v60 / v70 thành sai từ v75 phải được SỬA, không chỉ nối thêm câu trỏ
+    ...(ghiV67.includes('chưa có khoản hoàn nào → bằng') || !ghiV67.includes('chưa có khoản hoàn nào và chưa được đền → bằng') ? ['Ghi chú v70 còn câu "chưa có khoản hoàn nào → bằng da_tra"'] : []),
+    ...(cat(md, '### Ghi chú v60 —', '\n### ').includes('`hoan_vao_tai_khoan_mot_phan`') ? [] : ['Ghi chú v60 chưa nhắc hoan_vao_tai_khoan_mot_phan'])];
   k('v75: /don + /don/:ma có hoan_vao_tai_khoan_mot_phan, den_bu (khối máy đọc + dòng bảng); "Ghi chú v75" đủ ý + ví dụ số; Ghi chú v70 trỏ v75; nhật ký KH-THEM-TT-2; PHIEN_BAN ≥ 75',
     thieuV75.length === 0 && /^- v75 · [^\n]*KH-THEM-TT-2/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 75, `thiếu: ${thieuV75.join(', ')} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
