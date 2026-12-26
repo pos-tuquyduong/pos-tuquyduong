@@ -184,7 +184,7 @@ export default function DoiSoat() {
                     {kq[nhom].map((l, i) => (
                       <tr key={i}>
                         <td>{l.bat_bien}{l.nhan ? ` · ${l.nhan}` : ''}</td>
-                        <td>{l.mo_ta}{kq.ho && <small className="nhan-ho">{l.ho ? (l.ho.id ? tenDai(l.ho.ten) : l.ho.ten) : 'cả quán'}</small>}
+                        <td>{l.mo_ta}{kq.ho && <small className="nhan-ho">{l.ho ? tenDai(l.ho.ten) : 'cả quán'}</small>}
                           {l.xac_nhan_tay && hasPermission('xac_nhan_ck_tay') && (
                             <button className="btn btn-outline btn-sm" style={{ marginLeft: '0.5rem' }} disabled={dangGhi} onClick={() => xacNhanTay(l.xac_nhan_tay)}>Xác nhận tay → tạo đơn</button>
                           )}

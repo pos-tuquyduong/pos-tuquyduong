@@ -258,14 +258,14 @@ async function main() {
     G.api.ordersApi.list = async () => ({ ho: HO1, cac_ho: [HO1, HO2], orders: [don(1)] }); G.api.api.post = async () => HAI(HO1); await M.guiNhip(); await m.on(); l3.xong({ ho: HO2, cac_ho: [HO1, HO2], orders: [don(5), don(6)] }); await m.on();
     k('O9b câu trả lời của hộ cũ về muộn không đè danh sách hộ đang bán', dong().length === 1, js(dong()));
     // máy chủ TREO: nhịp tải ngầm 15 giây ngắn hơn hạn chờ 20 giây → mỗi lượt hết hạn đều đã có lượt sau chồng lên — vẫn phải báo mất kết nối
-    const datNhip = global.setInterval; let nhip15 = null; global.setInterval = (f, ms) => { if (ms === 15000) nhip15 = f; return 1; };
+    const datNhip = global.setInterval; let cacNhip = []; global.setInterval = (f, ms) => { if (ms === 15000) cacNhip.push(f); return 1; }; const nhip15 = () => cacNhip.forEach((f) => f());   // màn có hai nhịp 15 giây (danh sách, thanh đơn App)
     const dai = () => /Không tải được — đang xem dữ liệu lúc/.test(m.chu());
     m = await man({ orders: [don(1)] }); const coDau = dong().length; const t1 = cho(), t2 = cho();
     G.api.ordersApi.list = async () => t1.p; nhip15(); G.api.ordersApi.list = async () => t2.p; nhip15(); t1.hong(); await m.on(); const matMang = [dai(), dong().length]; t2.xong({ orders: [don(1), don(2)] }); await m.on();
     k('O12 đang mở mà máy chủ treo → dải vàng "Không tải được", danh sách cũ còn; có trả lời lại → hết dải vàng', js([coDau, matMang, dai(), dong().length]) === js([1, [true, 1], false, 2]), js([coDau, matMang, dai(), dong().length]));
-    const t3 = cho(), t4 = cho(); G.bao.length = 0; G.tham = ''; G.api.ordersApi.list = async () => t3.p; m = moMan(M.Orders); await m.on(); G.api.ordersApi.list = async () => t4.p; nhip15(); t3.hong(); await m.on();
+    const t3 = cho(), t4 = cho(); G.bao.length = 0; G.tham = ''; G.api.ordersApi.list = async () => t3.p; cacNhip = []; m = moMan(M.Orders); await m.on(); G.api.ordersApi.list = async () => t4.p; nhip15(); t3.hong(); await m.on();
     k('O12b mở màn lúc máy chủ treo → hết "Đang tải", có dải vàng, báo lỗi đúng một lần', js([dangTai(), dai(), G.bao.length]) === js([false, true, 1]), js([dangTai(), dai(), G.bao]));
-    const t5 = cho(), t6 = cho(); G.api.ordersApi.list = async () => t5.p; m = moMan(M.Orders); await m.on(); G.api.ordersApi.list = async () => t6.p; nhip15(); t5.xong({ orders: [don(1)] }); await m.on();
+    const t5 = cho(), t6 = cho(); G.api.ordersApi.list = async () => t5.p; cacNhip = []; m = moMan(M.Orders); await m.on(); G.api.ordersApi.list = async () => t6.p; nhip15(); t5.xong({ orders: [don(1)] }); await m.on();
     k('O12c máy chủ trả lời chậm hơn 15 giây → danh sách vẫn hiện', !dangTai() && dong().length === 1, js([dangTai(), dong().length]));
     global.setInterval = datNhip;
     m = await man({ ho: HO1, orders: [] }, 'code=ORD-20261226-HD0009&ngay=2026-12-26');

@@ -70,8 +70,11 @@ export default function Orders() {
   // DONVI-1c: danh sách của hộ ĐANG bán (máy chủ quyết); người có quyền chọn xem hộ khác. Quầy đổi hộ → về "hộ đang bán" và tải lại.
   const [xemHo, setXemHo] = useState({ ho: '' });
   const [hoDon, setHoDon] = useState(null);   // { dangBan, cac } — null khi quán một hộ
-  const luotTai = useRef(0);
   const doiHo = useDoiHo();
+  // Câu trả lời chỉ được vẽ khi còn đúng thứ đang xem (ngày + hộ). KHÔNG đếm lượt: nhịp tải ngầm 15 giây ngắn hơn hạn chờ 20 giây — máy chủ treo thì mọi lượt đều thành "lượt cũ", mất dải vàng.
+  const khoaXem = `${dateFrom}|${dateTo}|${xemHo.ho}|${doiHo}`;
+  const dangXem = useRef(khoaXem);
+  dangXem.current = khoaXem;
   useEffect(() => { if (doiHo) setXemHo({ ho: '' }); }, [doiHo]);
   const cachPha = useCachPha();
 
@@ -141,7 +144,7 @@ export default function Orders() {
   };
 
   const loadOrders = async (im = false) => {
-    const luot = ++luotTai.current;   // DONVI-1c: câu trả lời của lượt cũ (hộ / ngày khác) về muộn không đè danh sách đang xem
+    const conXem = () => khoaXem === dangXem.current;   // DONVI-1c: trả lời của hộ / ngày khác về muộn không đè danh sách đang xem
     if (!im) setLoading(true);   // im = tải ngầm (15 giây một lần): không nháy "Đang tải"; lỗi → dải vàng "Không tải được — đang xem dữ liệu lúc …" (CLAUDE §5.8: không giấu mất kết nối)
     try {
       const params = {};
@@ -155,18 +158,18 @@ export default function Orders() {
       if (dateFrom <= today && today <= dateTo) params.cho_cu = 1;   // DON-GOP-1: khoảng có hôm nay → kèm đơn App / giao CHƯA XONG của hôm trước (máy chủ: donChoTuTruoc)
       if (xemHo.ho) params.ho = xemHo.ho;
       const data = await ordersApi.list(params);
-      if (luot !== luotTai.current) return;
+      if (!conXem()) return;
       setOrders(data.orders || []);
       if (!xemHo.ho) setHoDon(data.ho ? { dangBan: data.ho, cac: data.cac_ho } : null);
       gioTaiOk.current = hienGio(new Date(), { hour: '2-digit', minute: '2-digit', hour12: false });
       setLoiTai(null);
     } catch (err) {
       console.error(err);
-      if (luot !== luotTai.current) return;
+      if (!conXem()) return;
       setLoiTai({ luc: gioTaiOk.current || '—' });
       if (!im) baoLoiTu('tải danh sách đơn', err);
     } finally {
-      if (luot === luotTai.current) setLoading(false);
+      if (conXem()) setLoading(false);
     }
   };
 

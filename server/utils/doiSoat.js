@@ -739,32 +739,31 @@ async function donSanCaQuan(ky) {
   return [...theo.values()].sort((a, b) => a.thu_tu - b.thu_tu || a.kenh_id - b.kenh_id);
 }
 
-// DONVI-1c: dòng lệch của đơn nào → hộ của đơn đó. Khoá đọc từ mô tả (và mã báo tiền về `su_kien`), tra theo lô. Dòng nhắc nhiều đơn khác hộ → ghi cả hai tên.
+// DONVI-1c: dòng lệch của đơn nào → hộ của đơn đó. Mỗi dòng MỘT khoá: dòng báo tiền về theo mã báo `su_kien`; dòng khác theo khoá ĐẦU TIÊN trong mô tả
+// (máy ghi) — ghi chú / lý do người gõ nối phía sau có thể nhắc đơn của hộ kia. Sổ ví: khoá máy ghi nằm ở CUỐI, xét trước. Tra theo lô.
 // Dòng về khách / điểm / mã giảm không thuộc đơn nào → không ghi hộ (màn hiện "cả quán").
 const HO_CUA_KHOA = [
-  // sổ ví xét TRƯỚC: mô tả của nó kèm ghi chú người gõ, có thể nhắc mã đơn của hộ kia
-  [(x) => x.mo_ta.matchAll(/sổ ví #(\d+)/g), `SELECT t.id AS k, ${hoVi('t.')} AS d FROM pos_balance_transactions t WHERE t.id`],
-  [(x) => x.mo_ta.matchAll(/đơn (?:mua gói |mua thẻ )?([A-Z][A-Z0-9]*-[\w-]+)/g), 'SELECT code AS k, ho_id AS d FROM pos_orders WHERE code'],
-  [(x) => x.mo_ta.matchAll(/đơn #(\d+)/g), 'SELECT id AS k, ho_id AS d FROM pos_orders WHERE id'],
-  [(x) => x.mo_ta.matchAll(/gói #(\d+)/g), 'SELECT cp.id AS k, o.ho_id AS d FROM pos_customer_packages cp LEFT JOIN pos_orders o ON o.id = cp.order_id WHERE cp.id'],
-  [(x) => x.mo_ta.matchAll(/phiên #(\d+)/g), 'SELECT id AS k, ho_id AS d FROM pos_phien_thanh_toan WHERE id'],
-  [(x) => (x.su_kien ? [[null, String(x.su_kien)]] : []), "SELECT s.id AS k, p.ho_id AS d FROM pos_payos_su_kien s JOIN pos_phien_thanh_toan p ON p.ma_payos = s.ma_payos AND p.cach = 'payos' WHERE s.id"],
+  ['su_kien', "SELECT s.id AS k, p.ho_id AS d FROM pos_payos_su_kien s JOIN pos_phien_thanh_toan p ON p.ma_payos = s.ma_payos AND p.cach = 'payos' WHERE s.id"],
   // Tingee không thuộc phiên nào: khoá báo ghi hộ có khoá ký tin (tingee.docBao); tin không có mã giao dịch ('tin-la') không ghi hộ → không gán
-  [(x) => (x.su_kien ? [[null, String(x.su_kien)]] : []), `SELECT id AS k, CASE WHEN khoa LIKE 'tingee:ho%:%' THEN CAST(SUBSTR(khoa, 10) AS INTEGER) ELSE 1 END AS d
+  ['su_kien', `SELECT id AS k, CASE WHEN khoa LIKE 'tingee:ho%:%' THEN CAST(SUBSTR(khoa, 10) AS INTEGER) ELSE 1 END AS d
     FROM pos_payos_su_kien WHERE khoa LIKE 'tingee:%' AND khoa NOT LIKE 'tingee:tin-la:%' AND id`],
+  [/\(sổ ví #(\d+)\)$/, `SELECT t.id AS k, ${hoVi('t.')} AS d FROM pos_balance_transactions t WHERE t.id`],
+  [/đơn (?:mua gói |mua thẻ )?([A-Z][A-Z0-9]*-[\w-]+)/, 'SELECT code AS k, ho_id AS d FROM pos_orders WHERE code'],
+  [/đơn #(\d+)/, 'SELECT id AS k, ho_id AS d FROM pos_orders WHERE id'],
+  [/gói #(\d+)/, 'SELECT cp.id AS k, o.ho_id AS d FROM pos_customer_packages cp LEFT JOIN pos_orders o ON o.id = cp.order_id WHERE cp.id'],
+  [/phiên #(\d+)/, 'SELECT id AS k, ho_id AS d FROM pos_phien_thanh_toan WHERE id'],
 ];
+const khoaHo = (x, mau) => (mau === 'su_kien' ? x.su_kien : x.su_kien ? null : mau.exec(x.mo_ta)?.[1]);
 async function ganHo(dong) {
   const ds = await hoDuLieu.dsHo({ query: chiDoc });
-  let con = dong.filter((x) => !x.ho);
-  for (const [lay, sql] of HO_CUA_KHOA) {
-    const khoa = new Map(con.map((x) => [x, [...lay(x)].map((m) => m[1])]).filter(([, k]) => k.length));
-    if (!khoa.size) continue;
-    const ho = await lo((ph) => `${sql} IN (${ph})`)([...new Set([...khoa.values()].flat())], chiDoc);
-    for (const [x, k] of khoa) {
-      const id = [...new Set(k.filter((m) => ho.has(m)).map((m) => Number(ho.get(m)) || 1))].sort((a, b) => a - b);
-      if (id.length) x.ho = { id: id.length === 1 ? id[0] : null, ten: id.map((n) => hoDuLieu.tenHo(ds, n)).join(' + ') };
+  for (const [mau, sql] of HO_CUA_KHOA) {
+    const con = dong.filter((x) => !x.ho && khoaHo(x, mau));
+    if (!con.length) continue;
+    const ho = await lo((ph) => `${sql} IN (${ph})`)([...new Set(con.map((x) => String(khoaHo(x, mau))))], chiDoc);
+    for (const x of con) {
+      const k = String(khoaHo(x, mau));
+      if (ho.has(k)) { const id = Number(ho.get(k)) || 1; x.ho = { id, ten: hoDuLieu.tenHo(ds, id) }; }
     }
-    con = con.filter((x) => !x.ho);
   }
 }
 
