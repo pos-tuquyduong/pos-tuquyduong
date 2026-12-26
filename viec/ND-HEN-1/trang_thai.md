@@ -245,3 +245,10 @@ CHƯA KIỂM:   Turso thật (rớt mạng giữa lúc chốt giao dịch, tranh
 GIT:         git log --oneline -2 — xem câu trả lời cuối
 BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
 ```
+
+## Chat POS bàn 54 soát và ghép main (26.12, 22:33)
+Đọc toàn bộ thay đổi trong `server/`: không thấy lỗi. Ghép main 908d6a8d (KHACH-TQ-1): vướng một chỗ là số đếm dòng `index.js` trong `thu_NDAPI1` A2 → 50 = 1 dòng nhịp + 49 của main.
+Chạy lại trên bản ghép 7fd656be: NDAPI1 90/90, NDHEN1 77/77, KHACHTQ1 124/124; dựng lại `client/dist` không đổi. Bộ kiểm đầy đủ do cổng GitHub chạy ở PR.
+
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 7fd656be
