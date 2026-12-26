@@ -358,10 +358,11 @@ async function main() {
     const doc = async (ho) => { await banHo(ho); return [await lay(CUA.ngay26), (await lay(CHUNG + 'doi-soat?kieu=ngay&ngay=2026-12-26')).tien, await lay(CHUNG + 'so-sach?tu=2026-12-26&den=2026-12-26')]; };
     const [d1, s1] = await doc(1), [d2, s2] = await doc(2);
     const r1 = await goi('POST', '/hoan', { order_id: c, so_tien: 9000, cach: 'tien_mat', ly_do: 'khách trả lại', ma_gui: 'dv1c-' + ngauNhien(), pin: PIN });
-    const r2 = await goi('POST', '/damages', { order_id: c, product_code: maMon[mon6[0]], quantity: 1, reason: 'quality', action: 'compensate', refund_amount: 3000, ma_gui: 'dv1c-den-' + ngauNhien(), pin: PIN });
+    const r2 = await goi('POST', '/damages', { order_id: c, product_code: maMon[mon6[0]], quantity: 1, reason: 'quality', action: 'refund', refund_amount: 3000, ma_gui: 'dv1c-den-' + ngauNhien(), pin: PIN });
     const [e2, u2] = await doc(2), [e1, u1] = await doc(1);
-    k('C5 hoàn 9.000 đơn hộ 1 bằng đường thật lúc hộ 2 đang bán → báo cáo + Đối soát HỘ 1 trừ đúng 9.000, hộ 2 không đổi một đồng', la(r1, 200) && e1.hoan_tra.tong - d1.hoan_tra.tong === 9000 && u1.tien_mat.tra_ra - s1.tien_mat.tra_ra === 9000
+    k('C5 hoàn 9.000 đơn hộ 1 bằng đường thật lúc hộ 2 đang bán → báo cáo + Đối soát HỘ 1 trừ đúng 9.000, hộ 2 không đổi một đồng', la(r1, 200) && la(r2, 200) && e1.hoan_tra.tong - d1.hoan_tra.tong === 9000 && u1.tien_mat.tra_ra - s1.tien_mat.tra_ra === 9000
       && e2.hoan_tra.tong === d2.hoan_tra.tong && u2.tien_mat.tra_ra === s2.tien_mat.tra_ra && e2.thuc_thu === d2.thuc_thu, `${moTa(r1)} ${moTa(r2)} ${e1.hoan_tra.tong - d1.hoan_tra.tong} ${u1.tien_mat.tra_ra - s1.tien_mat.tra_ra}`);
+    k('C5b đền 3.000 vào tài khoản khách lúc hộ 2 đang bán → trừ ở ví của HỘ 1 (hộ của bill), hộ 2 không đổi', bang([e1.balance_stats.total_refund - d1.balance_stats.total_refund, e2.balance_stats.total_refund - d2.balance_stats.total_refund], [3000, 0]) && u1.vi.chi !== s1.vi.chi && u2.vi.chi === s2.vi.chi, J([d1.balance_stats, e1.balance_stats, s1.vi, u1.vi, d2.balance_stats, e2.balance_stats]));
     const tongC = soTong(await motHo(() => lay(CUA.ngay26)), e1, e2);
     k('C6 thu / hoàn / đền xong, Σ hai hộ vẫn = cả quán ở ngày đó', tongC.lech.length === 0, tongC.lech.slice(0, 4).join(' ; '));
   });
@@ -379,6 +380,25 @@ async function main() {
     const ca = await motHo(doc);
     k('D1 dòng lệch của CẢ hai hộ hiện dù đang bán hộ nào; số dòng = quán một hộ', dong(h1, mx).length > 0 && dong(h1, my).length > 0 && bang(h1.so_luong, ca.so_luong) && bang(h2.so_luong, ca.so_luong) && h1.do.length === ca.do.length, `${J(h1.so_luong)} ${J(ca.so_luong)}`);
     k('D2 mỗi dòng lệch của một đơn ghi rõ hộ của đơn đó', dong(h1, mx).every((l) => bang(l.ho, { id: 2, ten: 'Hộ Hai Thử' })) && dong(h1, my).every((l) => bang(l.ho, { id: 1, ten: 'Hộ Một Thử' })) && dong(h1, mx).length > 0, J([...dong(h1, mx), ...dong(h1, my)]));
+    // mỗi kiểu mô tả một dòng có thật trong kho: dòng của hộ 2 → hộ 2, của hộ 1 → hộ 1
+    const { ganHo } = require(path.join(MAY_CHU, 'utils', 'doiSoat.js'));
+    const phien = (ho, ma) => ghi("INSERT INTO pos_phien_thanh_toan (than, tong, con_lai, cach, ma_payos, trang_thai, het_han, nguoi_tao, tao_luc, ho_id) VALUES ('{}', 1000, 1000, 'payos', ?, 'huy', ?, 'chu', ?, ?)", [ma, `${N}T10:00:00`, `${N}T10:00:00`, ho]);
+    const bao = (khoa, ma, ketQua, lyDo) => ghi('INSERT INTO pos_payos_su_kien (khoa, ma_payos, so_tien, ket_qua, ly_do, luc) VALUES (?, ?, 77000, ?, ?, ?)', [khoa, ma, ketQua, lyDo, `${N}T10:05:00`]);
+    const ph = { 1: await phien(1, 990001), 2: await phien(2, 990002) };
+    const mauDong = async (ho) => {
+      const goi = (await mot(`SELECT cp.id FROM pos_customer_packages cp JOIN pos_orders o ON o.id = cp.order_id WHERE COALESCE(o.ho_id, 1) = ${ho} LIMIT 1`)).id;
+      const viDong = (await mot(`SELECT id FROM pos_balance_transactions WHERE order_id IS NULL AND COALESCE(ho_id, 1) = ${ho} LIMIT 1`)).id;
+      const viDon = (await mot(`SELECT t.id FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id WHERE COALESCE(o.ho_id, 1) = ${ho} LIMIT 1`)).id;
+      const id = ho === 1 ? y : x, ma = ho === 1 ? my : mx;
+      return [`đơn #${id}, ví: lệch`, `gói #${goi} đã giao quá`, `ví 09: điều chỉnh tay (sổ ví #${viDong})`, `ví 09: điều chỉnh tay (sổ ví #${viDon})`, `phiên #${ph[ho]} (mã 1): ghi tiền 2 lần`, `đơn mua gói ${ma} lấy ngay`, `đơn mua thẻ ${ma}: lệch`];
+    };
+    const saiMau = [];
+    for (const ho of [1, 2]) for (const mo_ta of await mauDong(ho)) { const d = { mo_ta }; await ganHo([d]); if (d.ho?.id !== ho) saiMau.push(`hộ ${ho} · ${mo_ta} → ${J(d.ho)}`); }
+    k('D2b mọi kiểu mô tả (đơn #, gói #, sổ ví #, phiên #, đơn mua gói, đơn mua thẻ) đều tra ra đúng hộ', saiMau.length === 0, saiMau.join(' ; '));
+    const bc = [await bao('990002:r1', 990002, 'khong_phien', null), await bao('tingee:ho2:DV1C', null, 'khong_phien', null), await bao('tingee:DV1C', null, 'khong_phien', null), await bao('tingee:DV1CLA', null, 'chua_khop', 'tiền vào tài khoản khác 123'), await bao('sepay:9', null, 'khong_phien', null)];
+    const coBao = await doc(), hoBao = bc.map((id) => { const d = [...coBao.do, ...coBao.can_xem].find((l) => l.su_kien === id); return d ? d.ho?.id ?? 'cả quán' : 'không thấy dòng'; });
+    k('D2c báo tiền về: của phiên → hộ của phiên; Tingee không thuộc phiên nào → hộ có tài khoản nhận; tài khoản lạ / cổng không biết hộ → không gán bừa', bang(hoBao, [2, 2, 1, 'cả quán', 'cả quán']), J(hoBao));
+    await db.run(`DELETE FROM pos_payos_su_kien WHERE id IN (${bc.join(',')})`); await db.run('DELETE FROM pos_phien_thanh_toan WHERE ma_payos IN (990001, 990002)');
     k('D3 quán một hộ: dòng lệch không có ô hộ', ca.do.length > 0 && ca.do.every((l) => !('ho' in l)));
     for (const id of [x, y]) await db.run('UPDATE pos_orders SET cash_amount = total WHERE id = ?', [id]);   // gỡ lệch đã cài
     // số của cả quán (điểm, gift card…) đọc được giống nhau dù đang bán hộ nào, và không báo gift card lệch giả
@@ -388,6 +408,16 @@ async function main() {
     const lech = (kq) => kq.dong.filter((d) => d.da_chuyen !== null).map((d) => [d.ky_tu, d.kenh_id, d.da_chuyen, d.lech, d.do, d.ve_ca_quan]);
     const mau = lech(luu.ca.kenh_tuan).map((d) => d.slice(0, 5));
     k('D6 Kênh bán tuần: "sàn đã chuyển" và lệch là số cả quán (kèm dự kiến về cả quán), giống quán một hộ', mau.length >= 3 && [luu.h1, luu.h2].every((h) => bang(lech(h.kenh_tuan).map((d) => d.slice(0, 5)), mau) && lech(h.kenh_tuan).every((d) => d[2] - d[5] === d[3])), J([lech(luu.h2.kenh_tuan), mau]));
+    // hộ không có đơn sàn trong tuần vẫn phải có dòng để ghi số sàn đã chuyển (số sàn là của cả quán)
+    const hang = (kq) => kq.dong.map((d) => `${d.ky_tu}|${d.kenh_id}`).sort();
+    const san1 = await don('2026-08-04T09:00:00', 1, [[mon6[0], 1, 50000]], { customer_phone: null });
+    const kenh1 = await mot('SELECT id FROM pos_kenh ORDER BY id LIMIT 1');
+    const cot = (await q('PRAGMA table_info(pos_don_kenh)')).map((c) => c.name).filter((c) => !['id', 'order_id', 'kenh_id', 'ma_san'].includes(c));
+    await db.run(`INSERT INTO pos_don_kenh (order_id, kenh_id, ma_san, ${cot.join(', ')}) SELECT ?, ?, 'DV1C-RIENG', ${cot.join(', ')} FROM pos_don_kenh LIMIT 1`, [san1, kenh1.id]);
+    const tuanRieng = CHUNG.replace('reports/', '') + 'kenh/bao-cao?nhom=tuan&tu=2026-08-03&den=2026-08-09';
+    await banHo(1); const kr1 = await lay(tuanRieng); await banHo(2); const kr2 = await lay(tuanRieng);
+    k('D6b tuần chỉ hộ 1 có đơn sàn: hộ 2 đang bán vẫn có dòng (0 đơn, chưa ghi) để nhập số sàn đã chuyển', hang(kr1).length === 1 && bang(hang(kr2), hang(kr1)) && kr2.dong[0].so_don === 0 && kr2.dong[0].du_kien_ve === 0 && kr2.dong[0].chua_ghi === true && kr1.dong[0].so_don === 1, J([kr1.dong, kr2.dong]));
+    await db.run('DELETE FROM pos_don_kenh WHERE order_id = ?', [san1]); await db.run('DELETE FROM pos_order_items WHERE order_id = ?', [san1]); await db.run('DELETE FROM pos_orders WHERE id = ?', [san1]);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -428,7 +458,7 @@ async function main() {
     const kh = await don(`${N}T18:00:00`, 2, m, { customer_phone: '0937820199' });
     k('O9 lịch sử đơn của MỘT khách (thẻ khách) → đủ đơn cả hai hộ', (await lay('/orders?customer_phone=0937820199')).orders.some((x) => x.id === kh));
     const ct = (await lay('/orders/cho-thu', { tk: tkNv })).data || [];
-    k('O10 dãy bill chờ thu ở màn Bán hàng: bill hộ kia vẫn có, kèm tên hộ', ct.find((x) => x.id === o.choThu)?.ten_ho_khac === 'Hộ Hai Thử', J(ct.map((x) => [x.id, x.ten_ho_khac])));
+    k('O10 cửa bill chờ thu (/orders/cho-thu): bill hộ kia vẫn có, kèm tên hộ', ct.find((x) => x.id === o.choThu)?.ten_ho_khac === 'Hộ Hai Thử', J(ct.map((x) => [x.id, x.ten_ho_khac])));
     const motM = await motHo(async () => [await xem(), await lay('/orders/cho-thu', { tk: tkNv })]);
     k('O11 quán một hộ: đủ mọi đơn, không khoá mới nào (ho, cac_ho, ten_ho_khac)', motM[0].ids.length >= 11 && !('ho' in motM[0].j) && !('cac_ho' in motM[0].j) && ![...motM[0].j.orders, ...motM[1].data].some((x) => 'ten_ho_khac' in x) && Object.keys(motM[0].j).join() === 'orders,todayStats', J(Object.keys(motM[0].j)));
     for (const id of Object.values(o)) await db.run('DELETE FROM pos_giao_chuyen WHERE order_id = ?', [id]);

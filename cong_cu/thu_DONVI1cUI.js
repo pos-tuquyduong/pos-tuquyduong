@@ -144,6 +144,19 @@ async function main() {
     const truoc = goi.length; hoNay = HO2; tra = kq(HO2);
     await M.guiNhip(); await m.on();
     k('D4 hộ đổi khi đang mở Đối soát → tự chạy lại đúng một lần, đúng kỳ đang xem, số ghi hộ mới', goi.length === truoc + 1 && goi.at(-1).includes('kieu=thang') && m.chu().includes(`Số của ${TEN2}`), js([truoc, goi.slice(-2)]));
+    // quầy đổi hộ lúc đang gõ ghi chú sao kê → chữ đang gõ còn nguyên
+    tra = { ...kq(HO1), kieu: 'tuan', sao_ke: null }; hoNay = HO1; await M.guiNhip(); m = moMan(M.DoiSoat); await m.on(); await m.bam('Tuần');
+    await m.go('Ghi chú', 'đang so dở'); hoNay = HO2; tra = { ...kq(HO2), kieu: 'tuan', sao_ke: null }; await M.guiNhip(); await m.on();
+    k('D8 quầy đổi hộ khi đang gõ ghi chú sao kê → đọc lại số, chữ đang gõ còn nguyên', m.chu().includes(`Số của ${TEN2}`) && m.o('Ghi chú').p.value === 'đang so dở', m.o('Ghi chú').p.value);
+    await m.bam('Tháng'); tra = { ...tra, sao_ke: { da_so: 1, ghi_chu: 'đã so xong' } }; await m.bam('Tuần');
+    k('D8b … tự bấm sang kỳ khác thì ô nhập vẫn theo số đã lưu của kỳ đó (K5)', m.o('Ghi chú').p.value === 'đã so xong', m.o('Ghi chú').p.value);
+    // lượt hộ cũ còn đang chạy thì quầy đổi hộ; câu trả lời cũ về SAU → không được đè số hộ mới
+    const cham = () => { let xong; const p = new Promise((ok) => { xong = ok; }); return [p, xong]; };
+    const [p1, xong1] = cham(); hoNay = HO1; await M.guiNhip(); tra = kq(HO1); m = moMan(M.DoiSoat); await m.on();
+    G.api.api.get = async () => p1; await m.bam('Tháng');
+    hoNay = HO2; G.api.api.get = async () => ({ ...kq(HO2), sao_ke: null }); await M.guiNhip(); await m.on(); xong1(kq(HO1)); await m.on();
+    k('D9 Đối soát: câu trả lời của hộ cũ về muộn không đè lên hộ đang bán', m.chu().includes(`Số của ${TEN2}`) && !m.chu().includes(`Số của ${TEN1}`) && m.nut().includes('Đối soát'), js(m.nut()));
+    G.api.api.get = async () => tra;
     tra = kq(null); m = moMan(M.DoiSoat); await m.on(); await m.bam('Tháng');
     k('D5 quán một hộ: không "Số của", không chữ "cả quán" nào (K5)', !/Số của|cả quán/.test(m.chu()) && m.chu().includes('Gift card'), m.chu().slice(0, 300));
 
@@ -154,6 +167,11 @@ async function main() {
     const kenh = async (ho) => { G.api = { kenhApi: { baoCao: async () => kb(ho), dsBat: async () => ({ data: [] }) }, api: { post: async () => HAI(HO2) } }; const x = moMan(M.Kenh); await x.on(); return x.chu(); };
     const k2 = await kenh(HO2), k1 = await kenh(null);
     k('D7 Kênh bán: dự kiến về của hộ; "sàn đã chuyển" và lệch ghi cả quán + dự kiến về cả quán để hiểu phép trừ', k2.includes(`Số của ${TEN2}`) && /Sàn đã chuyển \(cả quán\)/.test(k2) && /Lệch \(cả quán\)/.test(k2) && k2.includes('cả quán: 100.000đ') && !/Số của|cả quán/.test(k1), k2);
+    // Kênh: trả lời của hộ cũ về muộn
+    let xongK; const pk = new Promise((ok) => { xongK = ok; }); let hoK = HO1, lanK = 0;
+    G.api = { kenhApi: { baoCao: async () => (++lanK === 1 ? pk : kb(HO2)), dsBat: async () => ({ data: [] }) }, api: { post: async () => HAI(hoK) } };
+    await M.guiNhip(); const mk = moMan(M.Kenh); await mk.on(); hoK = HO2; await M.guiNhip(); await mk.on(); xongK(kb(HO1)); await mk.on();
+    k('D10 Kênh bán: câu trả lời của hộ cũ về muộn không đè lên hộ đang bán', lanK === 2 && mk.chu().includes(`Số của ${TEN2}`), `${lanK} ${mk.chu().slice(0, 120)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -231,6 +249,16 @@ async function main() {
     G.api.api.post = async () => HAI(HO1); await M.guiNhip();
     m = await man(HO2); await m.bam('Chiết khấu'); const ck = m.chu(); await m.bam('Gói SP');
     k('B2 Chiết khấu, Gói SP cũng ghi hộ', ck.includes(`Số của ${TEN2}`) && m.chu().includes(`Số của ${TEN2}`), ck.slice(0, 200));
+    // hai tab: câu trả lời của hộ cũ về muộn không đè
+    const muon = async (tab, dat1, dat2) => { G.api.api.post = async () => HAI(HO1); await M.guiNhip(); const x = await man(HO2); let xong; const p = new Promise((ok) => { xong = ok; }); dat1(p); await x.bam(tab);
+      dat2(); G.api.api.post = async () => HAI(HO2); await M.guiNhip(); await x.on(); xong({ success: true, data: [], order_stats: {}, orders: [], summary: {}, by_code: [], by_voucher: [], by_date: [], ho: HO1 }); await x.on(); return x.chu(); };
+    const tr = { order_stats: {}, orders: [], summary: {}, by_code: [], by_voucher: [], by_date: [], ho: HO2 };
+    const muonCk = await muon('Chiết khấu', (p) => { G.api.reportsApi.discounts = async () => p; }, () => { G.api.reportsApi.discounts = async () => tr; });
+    const muonGoi = await muon('Gói SP', (p) => { G.api.api.get = async () => p; }, () => { G.api.api.get = async () => ({ success: true, data: [], ho: HO2 }); });
+    G.api.api.post = async () => HAI(HO1); await M.guiNhip(); await man(HO1); let xongN; const pn = new Promise((ok) => { xongN = ok; }); let lanN = 0;
+    G.api.reportsApi.daily = async () => (++lanN === 1 ? pn : tr); const mn = moMan(M.Reports); await mn.on(); G.api.api.post = async () => HAI(HO2); await M.guiNhip(); await mn.on(); xongN({ ...tr, ho: HO1 }); await mn.on();
+    k('B4b Hàng ngày: câu trả lời của hộ cũ về muộn không đè lên hộ đang bán', lanN === 2 && mn.chu().includes(`Số của ${TEN2}`), `${lanN} ${mn.chu().slice(0, 160)}`);
+    k('B4 Chiết khấu, Gói SP: câu trả lời của hộ cũ về muộn không đè lên hộ đang bán', [muonCk, muonGoi].every((x) => x.includes(`Số của ${TEN2}`) && !x.includes(`Số của ${TEN1}`)), js([muonCk, muonGoi].map((x) => x.slice(0, 160))));
     m = await man(null); const b = m.chu(); await m.bam('Chiết khấu'); const c = m.chu(); await m.bam('Gói SP');
     k('B3 quán một hộ: không dòng "Số của" ở tab nào (K5)', ![b, c, m.chu()].some((x) => /Số của/.test(x)));
   });
