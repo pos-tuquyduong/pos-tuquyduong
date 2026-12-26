@@ -1,7 +1,7 @@
 KHACH-TQ-1 — bằng chứng ĐỎ: bài thử của nhánh chạy trên code GỐC (commit 26175ca, git archive + node_modules; NDAPI1 chạy từ kho thật với --goc vì so lịch sử git).
 
 ══ cong_cu/thu_KHACHTQ1.js
-GỐC: thoát 1 · → 12 đạt · 106 hỏng
+GỐC: thoát 1 · → 13 đạt · 111 hỏng
   ✗ T1 tuần này 3 khách (đơn huỷ, đơn thử không tính; hai đơn một ngày tính một), cùng lúc tuần trước 2 → thêm 1, chiều lên  — ném lỗi: KD.tongQuan is not a function
   ✗ T2 sáu cột từ 12.05 tới 16.06; tuần 09.06: 3 khách, 1 mới; tuần 16.06: 3 khách, 2 mới; tuần 12.05: 0  — ném lỗi: KD.tongQuan is not a function
   ✗ T3 tuần sau không ai ghé → bớt 3, chiều xuống  — ném lỗi: KD.tongQuan is not a function
@@ -41,6 +41,7 @@ GỐC: thoát 1 · → 12 đạt · 106 hỏng
   ✗ D7b nhân viên GET /pos/khach/tong-quan → 200, không trường tiền, không con số ví nào  — HTTP 404 · lộ không
   ✗ D7c người duyệt hoàn tiền mà không được xem báo cáo: GET /pos/refunds/pending vẫn thấy yêu cầu, không thấy số dư ví; chủ quán vẫn thấy số dư  — HTTP 200 [{"id":1,"order_id":42,"customer_phone":"0950000042","order_total":45000,"balance_paid":null,"refund_amou
   ✗ D8 nhân viên GET /pos/wallets (mọi ví của quán) → 403, chủ quán → 200  — 200 200 200
+  ✗ D8b nhân viên viết đường khác đi (thêm dấu / ở cuối, chữ hoa) vẫn không lấy được mọi ví, không thấy số dư ở yêu cầu hoàn; chủ quán thì được  — ["/pos/wallets// → HTTP 200 [{\"id\":5,\"phone\":\"0950000041\",\"balance\":7654321,\"total_topup\":8765432,\"total
   ✗ D10 (K5) chủ quán và quản lý (được xem báo cáo) vẫn thấy tiền ở danh sách, tìm kiếm và tab Khách  — [6543219,6543219,null]
   ✗ D11 nhân viên gọi nhóm "Có tiền ví" → 403 (biết ai có tiền cũng là lộ)  — HTTP 404 {"error":"API endpoint not found"}
   ✗ D12 không đăng nhập → 401 ở cửa mới  — 404 404
@@ -74,6 +75,7 @@ GỐC: thoát 1 · → 12 đạt · 106 hỏng
   ✗ N22 tin "Sinh nhật hôm nay" hẹn 20:59 mà nhịp chạy trễ sang giờ yên lặng, hoặc máy chủ ngủ tới sáng hôm sau → "Lỡ giờ — đã qua ngày", không ai nhận; tin một khách thì dời sang 08:00 như cũ  — ném lỗi: Cannot read properties of undefined (reading 'id')
   ✗ N22b tin "Sinh nhật hôm nay" bắt đầu 20:59, mới gửi được một người thì tới giờ yên lặng; 08:00 hôm sau gửi nốt → những người còn lại không nhận; tin một nhóm khác vẫn gửi nốt  — ném lỗi: Cannot read properties of undefined (reading 'id')
   ✗ N23 hôm trước đã hẹn cho hôm nay, hôm nay bấm lại đúng lời đó → báo đã có, không thành hai tin; cùng lời cho ngày khác thì được  — [{"loi":[400,"TIN_KHONG_HOP_LE","Nhóm khách không hợp lệ"]},{"loi":[400,"TIN_KHONG_HOP_LE","Nhóm khách không hợp lệ"]},{"loi":[
+  ✗ N24 (K5) đã huỷ, hoặc tin lỡ giờ (chưa ai nhận) → gửi lại đúng lời đó trong ngày được  — ném lỗi: Cannot read properties of undefined (reading 'id')
   ✗ G1 nhân viên tìm rồi chọn khách ở Bán hàng: gợi ý không có tiền, một chạm là khách vào đơn, ví và ví người thân tự về (bán bằng ví như cũ, không thêm thao tác)  — {"goiY":"Con Giàu Tiền · 0950000042 · TK 6.543.219đ","ngay":"0950000042","vi":6543219}
   ✗ G3 đọc ví hỏng: bỏ khách khỏi đơn, báo chọn lại (không bán với số dư đoán); chọn lại thì được  — ném lỗi: Cannot read properties of undefined (reading 'props')
   ✗ G4b quét thẻ: gắn đúng khách, có ví; đóng hộp quét khi máy chủ còn chậm rồi chọn người khác → thẻ về muộn không đè  — {"a":"0950000041","b":"Mẹ Giàu Tiền"}
@@ -85,6 +87,8 @@ GỐC: thoát 1 · → 12 đạt · 106 hỏng
   ✗ G9 đang đọc ví thì chưa thu được (kể cả khi giá đã về), đọc xong thu được ngay; nút "Trừ tài khoản" nói đang đọc, không nói "chưa có số dư"  — {"dang":[true,6543219],"sau":true}
   ✗ H1 nhân viên: sáu ô, ô cuối là "Tất cả"; danh sách không có một số tiền nào, không nút Nhắn tin  — {"o":[],"c":" Thêm khách💵 Khách đang gửi quán: 14.277.540đTất cảCó số dưCó hạngSinh nhật tháng nàyMẹ Giàu Tiền09500000417.654.321đCon Giàu Tiền09500000426.543
   ✗ H2 nhân viên mở khách: thấy ví, điểm; bấm A (chậm) rồi B → màn là của B với ví của B  —  Thêm khách💵 Khách đang gửi quán: 14.277.540đTất cảCó số dưCó hạngSinh nhật tháng nàyMẹ Giàu Tiền09500000417.654.321đCon Giàu Tiền09500000426.543.219đ      Nạp tiềnTặngS
+  ✗ H1b nhân viên không có quyền gửi: mở ô Sinh nhật có khách hôm nay vẫn không có nút "Nhắn tin cho…"  —  Thêm khách💵 Khách đang gửi quán: 14.277.540đTất cảCó số dưCó hạngSinh nhật tháng nàyCuối Năm0950000032Nguyễn Thị Hà0950000043D'Arc "Lan" <b>0950000044Minh
+  ✗ H2b bấm ô Khách ruột (chậm) rồi ô Tất cả: danh sách về muộn của ô trước không đè lên  — ném lỗi: không thấy nút /Khách ruột/
   ✗ H3 mở thẳng từ link ?phone=: đúng khách, có số lần ghé, xoá tham số; số lạ → báo, không treo "Đang mở"  — {"c":" Thêm khách💵 Khách đang gửi quán: 14.277.540đTất cảCó số dưCó hạngSinh nhật tháng nàyTuần Một0950000001Tuần Hai09500000","bao":[["loi","Không tìm
   ✗ H4 điện thoại: mở khách thì danh sách ẩn mà không mất (bộ lọc còn), có "← Khách hàng"  — {"an":false,"con":false,"url":"khach=0950000001"}
   ✗ H5 sửa ghi chú ngay trên màn: lưu đúng chữ, ví vẫn còn sau khi lưu  — ném lỗi: không thấy nút Thêm ghi chú
@@ -103,13 +107,14 @@ GỐC: thoát 1 · → 12 đạt · 106 hỏng
   ✗ S6 người tắt nhận Ưu đãi: không có nút gửi trong App, nói rõ vì sao  — ném lỗi: không thấy nút /^ ?Nhắn tin$/
   ✗ S7 giờ yên lặng: mời hẹn giờ, đồng ý → tin hẹn đúng giờ gợi ý  — ném lỗi: không thấy nút /^ ?Nhắn tin$/
   ✗ S8 bấm Enter trong ô lời nhắn: thành dấu cách (tin một dòng), gửi được  — ném lỗi: không thấy nút /^ ?Nhắn tin$/
+  ✗ S9 bấm gửi lại đúng lời đã gửi hôm nay: màn nói đã gửi rồi, không báo "Đang gửi"  — ném lỗi: không thấy nút /^ ?Nhắn tin$/
   ✗ C1 dòng tổng quan: tăng, giảm, bằng, chưa đủ số — chữ đúng chiều  — ném lỗi: T.cauTuan is not a function
   ✗ C2 tỉ lệ chưa đủ mẫu → "chưa đủ số", không hiện 0%; 0% thật vẫn hiện 0%  — ném lỗi: T.chuPhanTram is not a function
   ✗ C3 dòng khách: hôm nay, hôm qua, n ngày; sinh nhật hôm nay, ngày mai, còn n ngày (vắt năm)  — ném lỗi: T.dongPhu is not a function
   ✗ C4 đủ 9 tới 11 chữ số mới coi là số điện thoại; 8 và 12 thì không  — ném lỗi: undefined is not a function
   ✗ C5 mọi câu mẫu nằm trong giới hạn lời của máy chủ; mọi ô gửi được đều có câu mẫu  — ném lỗi: Cannot convert undefined or null to object
-ĐÃ VÁ: thoát 0 · → 118 đạt · 0 hỏng
-SỐ CA cong_cu/thu_KHACHTQ1.js: 118
+ĐÃ VÁ: thoát 0 · → 124 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHACHTQ1.js: 124
 
 ══ cong_cu/thu_GIAODIEN1.js
 GỐC: thoát 1 · 66 đạt · 2 hỏng
