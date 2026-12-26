@@ -160,7 +160,7 @@ async function main() {
   k('A5 nền giấy, vạch dưới kem, không backdrop-filter', co(G('.page-header', 'background'), /^var\(--giay\)$/) && co(G('.page-header', 'border-bottom'), /var\(--vien\)/) && G('.page-header', 'backdrop-filter') === undefined, `${G('.page-header', 'background')} | ${G('.page-header', 'border-bottom')}`);
 
   muc('F2 · in không đổi: khối @media print trả đúng phông + màu cũ cho phần Kho in bằng window.print()');
-  const I = (c, t) => L(giaTri(luat, c, t, 'in'));
+  const I = (c, t) => L(V(giaTri(luat, c, t, 'in')));
   k('F2a body: phông cũ \'Inter\', -apple-system + màu #78716c', /^'inter', -apple-system, sans-serif$/.test(I('body', 'font-family')) && I('body', 'color') === '#78716c', `${I('body', 'font-family')} | ${I('body', 'color')}`);
   k('F2b h1–h6 #b91c1c · strong,b #991b1b · td,th #78716c như hôm nay', I('h1', 'color') === '#b91c1c' && I('h6', 'color') === '#b91c1c' && I('strong', 'color') === '#991b1b' && I('b', 'color') === '#991b1b' && I('td', 'color') === '#78716c' && I('th', 'color') === '#78716c');
   k('F2c khối in KHÔNG bật nền: body không có gradient / ảnh mây trong @media print (giấy trắng như cũ)', !/url\(|gradient/.test(I('body', 'background')));

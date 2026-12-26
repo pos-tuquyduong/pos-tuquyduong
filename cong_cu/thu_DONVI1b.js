@@ -456,7 +456,8 @@ async function main() {
     const xin = (them, tk = tkQl) => goi('POST', '/pos/viec/yeu-cau', { loai: 'huy_ho_khac', order_id: don, ...LY_DO, ma_gui: 'dv1b-xin-' + ngauNhien(), ...them }, tk);
     const nd = await goi('GET', '/pos/viec/nguoi-duyet?loai=huy_ho_khac', undefined, tkQl);
     const dsNd = (nd.j.data || []).map((n) => n.username);
-    k('E9a người duyệt xin huỷ đơn hộ khác: có quản lý được trao, KHÔNG có quản lý chưa trao', la(nd, 200) && dsNd.includes('ql_ho') && !dsNd.includes('ql_thuong'), js(nd.j).slice(0, 300));
+    const ndChu = ((await goi('GET', '/pos/viec/nguoi-duyet?loai=huy_ho_khac', undefined, tkChu)).j.data || []).map((n) => n.username);   // chủ quán hỏi: danh sách không tự loại ql_thuong
+    k('E9a người duyệt xin huỷ đơn hộ khác: có quản lý được trao, KHÔNG có quản lý chưa trao', la(nd, 200) && dsNd.includes('ql_ho') && ndChu.includes('ql_ho') && !ndChu.includes('ql_thuong'), `${js(dsNd)} ${js(ndChu)}`);
     const s0 = await xin({ nguoi_duyet: 'nv_dv1b' });
     const s1 = await xin({ nguoi_duyet: 'ql_ho' }, tkNv);
     k('E9b chỉ định người không có quyền → từ chối; nhân viên không có quyền Huỷ đơn → 403', s0.status >= 400 && s1.status === 403 && (await dem('SELECT COUNT(*) AS n FROM pos_yeu_cau WHERE doi_tuong_id = ?', [don])) === 0, `${moTa(s0)} | ${moTa(s1)}`);
@@ -525,6 +526,9 @@ async function main() {
     const [e, f] = await Promise.all([demKhay(2, so2, 200000), demKhay(2, so2, 200000)]);
     const s2 = khayCua(await xemKet(), 2);
     k('C8 hai người cùng đếm khay hộ 2 → cả hai ghi (sổ chỉ thêm), dòng sau là số dùng, két vẫn KHỚP (không cộng hai lần)', la(e, 201) && la(f, 201) && s2.trang_thai === 'khop' && s2.lich_su?.length === 2, `${moTa(e)} ${moTa(f)} ${js(s2)}`);
+    const T = (g) => `${HOM_NAY}T${g}`;
+    const caRut = ket?.xepCa([{ id: 1, loai: 'ket', ky: HOM_NAY, luc: T('15:05:00') }, { id: 2, loai: 'ket', ky: HOM_NAY, luc: T('15:20:00') }], [{ tu_ho: 1, sang_ho: 2, luc: T('12:00:00') }, { tu_ho: 2, sang_ho: 1, luc: T('15:00:00') }], 2);
+    k('C8b đếm lại khay đã rút (15:20) → sửa số của ĐÚNG lần đếm 15:05: sổ vẫn chốt 15:05, bill cũ thu 15:10 không thành lệch oan', caRut?.length === 1 && caRut[0].chot === T('15:05:00') + '~' && caRut[0].dong.id === 2, js(caRut));
     luc('18:00:00');
     const chot = await demKet(so1 + 25000, 80000, { ho_id: 2 });
     const kq3 = await xemKet();
@@ -553,6 +557,9 @@ async function main() {
     const h6 = await doiTay(1);
     k('H6b hộ có cổng → không cảnh báo', la(h6, 200) && h6.j.canh_bao === undefined, js(h6.j));
     await doiTay(2);
+    const dem2 = await demKet(1000, 0);
+    const dong2 = await mot("SELECT ho_id FROM pos_doi_soat_ghi WHERE loai = 'ket' ORDER BY id DESC LIMIT 1");
+    k('C7b đếm két lúc hộ 2 đang bán → máy chủ gắn hộ 2', la(dem2, 201) && Number(dong2?.ho_id) === 2, `${moTa(dem2)} ${js(dong2)}`);
     const tat = await goi('PUT', '/pos/ho/2', { dang_dung: false, pin: PIN });
     k('H7 không tắt được hộ đang bán ở quầy', la(tat, 400, 'HO_DANG_DUNG'), moTa(tat));
     const nk = await goi('GET', '/pos/ho/nhat-ky');
@@ -606,6 +613,11 @@ async function main() {
     k('B10 mọi quầy tắt, khung hộ 2 đã hết mà chưa máy nào nhịp → đơn App tính hộ của lịch (hộ 1), không kẹt hộ 2', (await hoDuLieu.hoLuc(db, getNow())) === 1);
     nhip?.ghi('may-1', true);
     k('B10b còn máy có giỏ dở → vẫn hộ 2 cho tới khi xong', (await hoDuLieu.hoLuc(db, getNow())) === 2);
+    // hai máy cùng thấy "tới giờ đổi": máy B đổi XONG giữa lúc máy A đọc và mở giao dịch → máy A không ghi thêm lần đổi nào
+    lenTuoi();
+    const doiMay = thuTai('ho/doi.js'), { trongGiaoDich } = require(path.join(GOC, 'server', 'routes', 'wallets.js')), d0 = await soDoi();
+    const rA = await doiMay?.nhipQuay(db, async (viec) => { await doiMay.nhipQuay(db, trongGiaoDich, { may: 'may-b', coGio: false }); return trongGiaoDich(viec); }, { may: 'may-a', coGio: false });
+    k('B12 máy B đổi xong đúng lúc máy A sắp đổi → ĐÚNG MỘT dòng nhật ký 2 → 1, không có dòng "1 → 1"; máy A thấy hộ 1', rA?.dang_ban?.ho === 1 && (await soDoi()) === d0 + 1 && (await dem('SELECT COUNT(*) AS n FROM pos_ho_doi WHERE tu_ho = sang_ho')) === 0, `${js(rA)} ${d0} → ${await soDoi()}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
