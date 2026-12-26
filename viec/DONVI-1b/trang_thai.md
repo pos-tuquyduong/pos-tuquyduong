@@ -213,9 +213,9 @@ Thử tay trên điện thoại: (1) Cài đặt riêng › Hộ kinh doanh: ch�
 Ghép main sau PR #281–#285. Ba chỗ phải xử lý khi ghép:
 1. `server/routes/hoaDon.js`: giữ `dongHoBill` của việc này và `docComboDon` của COMBO-1c.
 2. Tab Khách (KHACH-TQ-1) còn 12 chỗ màu đỏ viết cứng → theo tông của hộ (`client/src/pages/Khach/khach.css`), ca T6 đỏ trước, đột biến VS-TONG-TAB-KHACH bắt.
-3. `cong_cu/thu_DOCBAOCAO3.js` huỷ đơn hộ 1 lúc đang bán hộ 2 → nay cần PIN; sửa bài thử, số tiền không đổi.
-Chạy lại trên bản ghép 11676fcc: DONVI1b 132, DONVI1bUI 68, DOCBAOCAO1 101, DOCBAOCAO2 69, DOCBAOCAO3 47, COMBO1a 79, COMBO1b 88, COMBO1c 156, KHACHTQ1 124; 0 hỏng. Bộ kiểm đầy đủ trước khi ghép Chi Mai: 275 đạt, 0 hỏng; bản cuối do cổng GitHub chạy ở PR.
+3. `cong_cu/thu_DOCBAOCAO3.js` huỷ đơn hộ 1 lúc đang bán hộ 2 → nay cần PIN; sửa bài thử, số tiền không đổi; thêm ca T14 (không gõ PIN → 409) vì cổng A11 đòi bài sửa phải đỏ trên gốc.
+Chạy lại trên bản ghép 11676fcc: DONVI1b 132, DONVI1bUI 68, DOCBAOCAO1 101, DOCBAOCAO2 69, DOCBAOCAO3 48, COMBO1a 79, COMBO1b 88, COMBO1c 156, KHACHTQ1 124; 0 hỏng. Bộ kiểm đầy đủ trước khi ghép Chi Mai: 275 đạt, 0 hỏng; bản cuối do cổng GitHub chạy ở PR.
 Bản mẫu giao diện chưa có dòng hộ trên bill (công tắc mặc định TẮT): chat bổ sung sau, không chặn gộp.
 
 SOÁT LẦN CUỐI: chat soát thay
-HEAD ĐÃ KIỂM: 11676fcc
+HEAD ĐÃ KIỂM: aa3e4dcc
