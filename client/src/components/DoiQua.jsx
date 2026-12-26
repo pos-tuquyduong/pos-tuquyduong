@@ -11,8 +11,10 @@ import { dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số điểm "1.
 const LOI_O_MAN_PIN = ['PIN_SAI', 'PIN_DANG_KHOA', 'PIN_KHONG_HOP_LE'];   // lỗi PIN: giữ màn PIN, hiện lời máy chủ
 const taoMaBam = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
-export default function DoiQua({ sdt, onDoi }) {
-  const [mo, setMo] = useState(false);
+/** moNgoai (KHACH-TQ-1): nơi gọi có nút riêng → true / false mở / đóng kho quà, nút ở đây ẩn. Không truyền = tự có nút như trước. */
+export default function DoiQua({ sdt, onDoi, moNgoai }) {
+  const [moTrong, setMo] = useState(false);
+  const mo = moNgoai ?? moTrong;
   const [ds, setDs] = useState(null);                 // { diem, data, da_doi, doi_qua_bat } từ GET /loyalty/qua/:phone
   const [chon, setChon] = useState(null);             // { qua, maBam, kieu: 'nhap' | 'dat', loi }
   const [dangGui, setDangGui] = useState(false);
@@ -31,6 +33,7 @@ export default function DoiQua({ sdt, onDoi }) {
     }
   };
   useEffect(() => { tai(); }, [sdt]);   // mở hồ sơ → tải luôn để "Quà chờ nhận" hiện ngay
+  useEffect(() => { if (moNgoai) { setKetQua(null); tai(); } }, [moNgoai]);
   const moDong = () => {
     if (mo) { setMo(false); return; }
     setMo(true); setKetQua(null); tai();
@@ -99,8 +102,9 @@ export default function DoiQua({ sdt, onDoi }) {
           ))}
         </div>
       )}
-      <button className="btn btn-outline" style={{ marginBottom: 8 }} disabled={tat} onClick={moDong}>{tat ? '🎫 Đổi quà — quán đang tạm dừng đổi quà' : mo ? 'Đóng đổi quà' : '🎫 Đổi quà'}</button>
-      {mo && (
+      {moNgoai === undefined && <button className="btn btn-outline" style={{ marginBottom: 8 }} disabled={tat} onClick={moDong}>{tat ? '🎫 Đổi quà — quán đang tạm dừng đổi quà' : mo ? 'Đóng đổi quà' : '🎫 Đổi quà'}</button>}
+      {moNgoai && tat && <div className="text-gray" style={{ marginBottom: 8 }}>Quán đang tạm dừng đổi quà</div>}
+      {mo && !tat && (
         <div style={{ marginTop: 4, marginBottom: 8, padding: 10, background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: 8 }}>
           {ketQua && (
             <div style={{ padding: 10, background: '#dcfce7', border: '1px solid #86efac', borderRadius: 6, marginBottom: 10 }}>

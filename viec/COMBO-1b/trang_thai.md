@@ -150,4 +150,8 @@ BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 3 · BỎ 2 — mục dưới.
 - `node tu_chay/cong.js chay . 5acd4b6^ HEAD viec/COMBO-1b` ở c680d274:
 ✓ CỔNG CHẠY ĐẠT
 
-HEAD ĐÃ KIỂM: c680d274
+## Chat POS bàn 54 soát và ghép main (27.12)
+Đọc toàn bộ mã: không thấy lỗi. Ghép main 40742e9a (tab Khách, hẹn giờ đăng App): vướng `client/dist`, đã dựng lại; `BanHangMoi.jsx` ghép tự động, đã đọc lại (đọc ví khách, bắt đầu đơn mới, số máy chủ).
+Chạy lại trên bản ghép 9bdf6b5c: COMBO1a 79, COMBO1b 88, KHACHTQ1 124, HOPDONG_KH 245, bản mẫu 502; 0 hỏng. Bộ kiểm đầy đủ do cổng GitHub chạy ở PR.
+
+HEAD ĐÃ KIỂM: 9bdf6b5c

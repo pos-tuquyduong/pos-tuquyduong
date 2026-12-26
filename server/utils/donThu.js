@@ -65,7 +65,7 @@ const BANG_KHONG_DON = ['pos_stock_pending', 'pos_phien_thanh_toan', 'pos_don_ap
   'pos_nhat_ky_hoat_dong',   // NHAT-KY-1: nhật ký hoạt động chỉ-thêm — dọn dữ liệu thử không xoá
   'pos_so_hoa_don',   // CK-NOIDUNG-1: sổ số hoá đơn chỉ-thêm — xoá thì số đã cấp bị cấp lại cho đơn thật (trùng số trên sao kê)
   // ND-API-1: kho nội dung App KH (server/nd/) là nội dung THẬT chủ quán soạn ở /admin — dọn dữ liệu thử không bao giờ xoá
-  'nd_ban', 'nd_nhap', 'nd_anh', 'nd_nhat_ky', 'nd_khoa_sao_luu', 'nd_lan_sai',
+  'nd_ban', 'nd_nhap', 'nd_anh', 'nd_nhat_ky', 'nd_khoa_sao_luu', 'nd_lan_sai', 'nd_hen', 'nd_nhat_ky_hen',
   BANG_GIFT];   // QUA-TANG-1: thẻ gift card = tiền khách đã trả, mã đã phát — không dọn; đơn bán gift giữ lại (chiaGiu)
 const THU_TU_XOA = [...BANG_THEO_DON, 'pos_doi_qua', 'pos_voucher_grants', 'pos_discount_codes', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu',
   'pos_registrations', 'pos_wallets', 'pos_khach_hoa_don', 'pos_customers', 'pos_orders'];
