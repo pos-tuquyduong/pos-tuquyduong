@@ -204,4 +204,10 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 2 · BỎ 2 — chi tiết ở ## Bài 
 Thử tay trên điện thoại (sau khi gộp): (1) Cài đặt › PIN chủ quán › Cài đặt riêng › Hộ kinh doanh: bỏ T7, CN, đọc câu vàng, bấm Lưu lịch + PIN; (2) Thêm ngày cụ thể cho ngày mai, "Cả ngày bán bằng <hộ 1>", Thêm ngày này, Lưu lịch;
 (3) bấm "Đổi ngay sang …" + PIN, xem khối trên cùng đổi tên hộ, rồi bấm đổi về.
 
-HEAD ĐÃ KIỂM: e2d1dd22
+HEAD máy kiểm trước khi chat ghép: e2d1dd22
+
+## Chat POS bàn 53 — soát + ghép main 9f92ca91 (26.12)
+- Chat đọc lại `server/ho/tinh.js`, `duong.js`: một chỗ đổi lịch thành khung của ngày, ngày cụ thể thắng thứ, thứ tính từ chuỗi ngày; lịch cũ chạy như trước; hộ của đơn / phiên đã tạo không đổi. Không thấy lỗi.
+- Ghép main không xung đột, dựng lại dist không đổi. Chạy lại, 0 hỏng: LICHHO2 66 · DONVI1a 69 · CONGHO1 56 · DOCBAOCAO1 92 · DOCBAOCAO2 69 · GIAODIEN2 127.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 00253c9b
