@@ -102,5 +102,9 @@ node cong_cu/thu_CT1b.js    → TỔNG: 132 đạt · 0 hỏng · 132 ca
 (2) Trên code ĐÃ VÁ vòng 2 (HEAD 87d7a952): node cong_cu/thu_COMBO1a.js → TỔNG: 77 đạt · 0 hỏng · 77 ca
     (vế mới của C20b — tiền 100.000 về tài khoản — đo hành vi CŨ của đường huỷ, xanh cả trên code vòng 1; đỏ trên gốc vì gốc không bán được combo)
 
+== Vòng sửa 4 (theo soát lần 3 — chỉ đổi TÊN ca C18d thành "(khoá dạng thanh_phan)", không đổi phép kiểm) ==
+(1) Trên GỐC (<nháp>/goc, bài 8db041b3): TỔNG: 11 đạt · 66 hỏng · 77 ca — C18d ✗ (null: gốc không có sổ combo)
+(2) Trên code đã vá (HEAD 8db041b3): TỔNG: 77 đạt · 0 hỏng · 77 ca
+
 SỐ CA cong_cu/thu_COMBO1a.js: 77
 SỐ CA cong_cu/thu_CT1b.js: 132
