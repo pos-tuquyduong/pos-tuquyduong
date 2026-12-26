@@ -2,7 +2,8 @@
  * DONVI-1a — đường /api/pos/ho: danh sách hộ kinh doanh, lịch khung giờ tự đổi hộ, đổi hộ ngay (chủ quán duyệt kế hoạch 18.12).
  * - GET  /           quyền manage_settings — hộ (hộ 1 = Thông tin quán), lịch, hộ mặc định, đổi tay, hộ đang bán.
  * - POST /           thêm hộ — CHỈ chủ quán + PIN chủ quán (Q5).
- * - PUT  /lich       lưu lịch + hộ mặc định — chủ quán + PIN (Q5). Khung nửa mở [Từ, Đến), nối liền, không qua nửa đêm (Q1).
+ * - PUT  /lich       lưu lịch + hộ mặc định — chủ quán + PIN (Q5). Khung nửa mở [Từ, Đến), nối liền, không qua nửa đêm (Q1); theo thứ / ngày cụ thể
+ *                    (LICH-HO-2). Ngày cụ thể đã qua: GET không trả, lần lưu kế tiếp dọn.
  * - PUT  /:id        sửa / tắt hộ ≥ 2 — chủ quán + PIN. Hộ 1 sửa ở hộp Thông tin quán (cửa PUT /settings có sẵn).
  * - POST /doi-tay    đổi hộ đang bán tới hết khung (Q3) — quyền manage_settings + PIN chủ quán (Q4).
  * Thứ tự kiểm: quyền → dữ liệu (gõ sai không tốn lượt PIN) → có PIN (thiếu → 403 CAN_PIN_CHU_QUAN, không ăn lượt) → đúng PIN → ghi.
@@ -17,7 +18,7 @@ const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { chiChuHoac, xacNhanPin } = require('../utils/quyenThem');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_ho_kenh (PIN duyệt của mình)
 const { KHOA_QUAN, kiemCaiDat } = require('../utils/thongTinQuan');
 const nk = require('../utils/nhatKyCaiDat');
-const { kiemLich, hoTheoGio, hanDoiTay, doiTayConHan } = require('./tinh');
+const { ngayDaQua, kiemLich, hoTheoGio, hanDoiTay, doiTayConHan } = require('./tinh');
 const duLieu = require('./duLieu');
 
 const router = express.Router();
@@ -55,12 +56,13 @@ function kiemO(b, coTen) {
   return { sach };
 }
 
+const homNay = () => getNow().slice(0, 10);
 const hoDangDung = async (q) => new Set([1, ...(await q.query('SELECT id FROM pos_ho_kd WHERE dang_dung = 1')).map((h) => Number(h.id))]);   // hộ 1 luôn dùng
 
 /** Hộ `id` đang được dùng: trong lịch, là hộ mặc định, hoặc đang được đổi tay tới. → câu lỗi | null. */
 async function hoDangDuocDung(q, id) {
   const c = await duLieu.docCauHinh(q);
-  if (c.lich.some((k) => Number(k.ho) === id)) return 'Hộ này đang có trong khung giờ tự đổi hộ — bỏ khỏi lịch trước khi tắt';
+  if (c.lich.some((k) => Number(k.ho) === id && !ngayDaQua(k, homNay()))) return 'Hộ này đang có trong khung giờ tự đổi hộ — bỏ khỏi lịch trước khi tắt';
   if (c.macDinh === id) return 'Hộ này đang là hộ mặc định — đổi hộ mặc định trước khi tắt';
   if (doiTayConHan(c.doiTay, getNow()) && Number(c.doiTay.ho) === id) return 'Hộ này đang được đổi tay để bán — chờ hết hạn đổi tay rồi tắt';
   return null;
@@ -69,7 +71,7 @@ async function hoDangDuocDung(q, id) {
 /** Lịch + hộ mặc định đọc từ thân → { loi } | { lich, macDinh } (hộ phải có và đang dùng). */
 async function kiemLuuLich(q, b) {
   const dung = await hoDangDung(q);
-  const k = kiemLich(b.lich, dung);
+  const k = kiemLich(b.lich, dung, homNay());
   if (k.loi) return k;
   const macDinh = b.mac_dinh === undefined ? (await duLieu.docCauHinh(q)).macDinh : Number(b.mac_dinh);   // không gửi → giữ hộ mặc định đang dùng
   if (!dung.has(macDinh)) return { loi: { code: 'HO_KHONG_DUNG', error: 'Hộ mặc định không có hoặc đang tắt' } };
@@ -79,7 +81,7 @@ async function kiemLuuLich(q, b) {
 router.get('/', authenticate, checkPermission('manage_settings'), async (req, res) => {
   try {
     const c = await duLieu.docCauHinh(csdl);
-    res.json({ success: true, ho: await duLieu.dsHo(csdl), lich: c.lich, mac_dinh: c.macDinh,
+    res.json({ success: true, ho: await duLieu.dsHo(csdl), lich: c.lich.filter((k) => !ngayDaQua(k, homNay())), mac_dinh: c.macDinh,
       doi_tay: doiTayConHan(c.doiTay, getNow()) ? c.doiTay : null, dang_ban: hoTheoGio(c, getNow()) });
   } catch (err) {
     loiGhi(res, err);
