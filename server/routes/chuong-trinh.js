@@ -45,7 +45,7 @@ const LOI_QUAY = {
   CHUONG_TRINH_SAI: [400, 'Chương trình không hợp lệ'],
   CHUONG_TRINH_KHONG_CO: [404, 'Không tìm thấy chương trình'],
   CT_THIEU_ANH: [400, 'Chương trình đang bật phải có ảnh — tải ảnh trước rồi bật; muốn xoá ảnh thì tắt chương trình trước'],
-  CT_KIEU_CHUA_LAM: [400, 'Kiểu combo chưa làm — chọn kiểu theo người'],   // COMBO-1a: đường lưu không còn trả mã này — giữ mã (màn cũ / App có thể còn đọc)
+  CT_KIEU_CHUA_LAM: [400, 'Kiểu combo chưa làm — chọn kiểu theo người'],   // COMBO-1a: đường lưu không còn trả mã này; giữ theo kế hoạch đã duyệt (ke_hoach mục 3, đoạn Cài đặt) — chưa nơi nào đọc, xoá ở việc dọn sau
   SDT_KHONG_HOP_LE: [400, 'SĐT không hợp lệ'],
 };
 /** { status, error, code } của một mã lỗi; `loi` thay lời mặc định bằng lời cụ thể hơn. */
