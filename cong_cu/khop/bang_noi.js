@@ -327,14 +327,14 @@ function luatDonApp(p) {
   return { ...theo(`${p}.`, [['tong', 'tong'], ['con_lai', 'con_lai'], ['giu_vi', 'tru_vi?'], ['da_tra', 'da_tra'], ['giam', 'giam_tong'], ['giao.phi', 'phi_khach?'],
     ['tien_ve_da_cong_vi', 'tien_ve_vi_app'], ['cach_nhan', CHU], ['cach_tra', CHU], ['giao.cap_nhat_luc', GIO], ['giao.dia_chi', CHU], ['giao.tai_xe', CHU],
     ['giao.trang_thai', CHU], ['giao.nguoi_nhan', CHU], ['giao.sdt_nhan_che', CHU], ['hoan_ngoai[].so_tien', cho('2c', 'hoàn tiền')], ['hoan_ngoai[].cach', CHU], ['hoan_ngoai[].luc', GIO],   // KH-THEM-TT-1 (v67): người nhận (SĐT che)
-    ['hoan_vao_tai_khoan', cho('2c', 'hoàn tiền')], ['kenh', CHU], ['ly_do_huy', CHU], ['mon_dau', CHU], ['ngay', GIO], ['qr.chuoi', MA], ['qr.het_han', GIO],
+    ['hoan_vao_tai_khoan', cho('2c', 'hoàn tiền')], ['hoan_vao_tai_khoan_mot_phan', cho('2c', 'hoàn tiền')], ['den_bu', cho('2c', 'hoàn tiền')], ['kenh', CHU], ['ly_do_huy', CHU], ['mon_dau', CHU], ['ngay', GIO], ['qr.chuoi', MA], ['qr.het_han', GIO],
     ['so_hd', MA], ['so_mon', DEM], ['thanh_toan', CHU], ['thong_bao_tien_ve', CHU], ['tien_trinh', CHU], ['tien_ve_cho_doi_soat', CO], ['trang_thai', CHU]]),
   [`#${p} ck`]: tong('chuyen_khoan?', T('chuyen_khoan')), [`#${p} tk`]: tong('tru_vi_tra?', T('tai_khoan')),
   [`#${p} tk me`]: tong('tru_vi_me?', T('tai_khoan_me')), [`#${p} tm`]: tong('tien_mat_thu?', T('tien_mat')) };
 }
 const DS_APP = { phan_biet: { data: 'don:ma', 'data[don].tra': 'cach' }, truong: { ...TRA_LOI, con_nua: CO, trang: DEM, ...luatDonApp('data[don]') } };
 const CT_APP = { phan_biet: { 'don.tra': 'cach' }, truong: { ...TRA_LOI, ...luatDonApp('don'), 'don.ma': MA, 'don.tra_qua_chao_mung': 'qua_dung',
-  'don.da_tra_sau_hoan': SUY,   // KH-THEM-TT-1 (v67): da_tra − khoản hoàn có duyệt (daTraSauHoan) — giá trị khoá ở thu_KHTHEMTT1.js mục [4]
+  'don.da_tra_sau_hoan': SUY,   // KH-THEM-TT-1 (v67): da_tra − khoản hoàn có duyệt (daTraSauHoan) − tiền đền (KH-THEM-TT-2, v75) — giá trị khoá ở thu_KHTHEMTT1.js mục [4], thu_KHTHEMTT2.js
   'don.mon': sang('món trong App'), 'don.hoa_don': sang('bill trong App') } };
 const MON_APP = { goc: 'don.mon', truong: luatMonApp('don.mon', 'tien_mon', 'tien_mon_ly') };
 
