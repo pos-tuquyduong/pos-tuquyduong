@@ -132,3 +132,10 @@ cho dễ quyết". "MAU: Sami xanh thiên thanh".
   → Hạ tầng làm ở việc riêng **CONG-HO-1** (mỗi hộ một bộ Tingee). DONVI-1b KHÔNG tự viết cổng: gọi hàm "hộ này đã có cổng chưa" của CONG-HO-1.
   → Đặt LỊCH đổi sang hộ chưa có cổng: máy chủ **từ chối bật lịch**, báo "Cài tài khoản nhận chuyển khoản cho <hộ> trước". "Đổi hộ ngay" (PIN) vẫn cho, kèm cảnh báo rõ (để thử). Ca thử cho cả hai.
 - **Thứ tự gộp trước khi máy viết code:** DOC-BAO-CAO-1 · QUYEN-THEM-2 · CONG-HO-1.
+
+## Chat ghép main 4d8c9e71 — 26.12.2026 19:25 (mở máy được, đủ các việc phải gộp trước)
+- Đã có trên main: DOC-BAO-CAO-1 / 2, QUYEN-THEM-2, CONG-HO-1 (mỗi hộ một bộ Tingee), LICH-HO-2 (lịch theo thứ + ngày cụ thể; `khungCuaNgay` trong `server/ho/tinh.js` là chỗ DUY NHẤT đổi lịch thành khung giờ của ngày).
+  Màn lịch nay ở `client/src/pages/CaiDat/LichHo.jsx`: không làm lại, chỉ thêm phần còn thiếu. Phần chuyển thẻ Hộ kinh doanh (ke_hoach 3.6) đã làm ở DOC-BAO-CAO-1.
+- Song song: COMBO-1b / 1c (Bán hàng, bill, tem, màn khách, `hoaDon.js`, `/api/kh`), KHACH-TQ-1 (tab Khách). Chúng CHƯA gộp: sửa bill / Bán hàng gọn, đúng chỗ, để ghép dễ; không sắp xếp lại mã của chúng.
+- Chủ quán 26.12 18:58: "Quan trọng nhất là phải check các phép tính, logic. Dữ liệu rất quan trọng." → mọi chỗ cộng tiền theo hộ có ca so tổng hai hộ = tổng cả quán, và ca đơn cũ chưa có hộ.
+- Model: **Opus**. Kế hoạch đã duyệt → chạy thẳng.
