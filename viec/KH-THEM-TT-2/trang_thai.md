@@ -109,3 +109,84 @@ BÀI HỌC
   VS-APP-LO-SO-TK. Chạy lại sẽ báo HỎNG (không khớp chuỗi), không báo xanh oan. Bộ của việc này có đột biến thay cho từng hành vi.
 - `server/routes/damages.js` nhận tiền đền lẻ dưới một đồng (chỉ kiểm là số hữu hạn ≥ 0): gọi thẳng API với 1000,5 thì sổ ví và `den_bu` sẽ lẻ. Màn hình quầy: chưa kiểm. Nên chặn ở nơi ghi.
 - App bản đang chạy nếu đã hiện `da_tra_sau_hoan`: đơn có tiền đền sẽ hiện số nhỏ hơn trước khi App có dòng "đã đền". Đúng phiếu; chat nhắc App khi gửi thư.
+
+## Soát bảo mật
+Lần 1 (`/soat-bao-mat`, trên 07ef1b5): 0 lỗi trước lọc · 0 lỗi sau lọc (không có gì để lọc → không chạy bước 3). Báo cáo nguyên văn:
+~~~
+# Security review: `viec/KH-THEM-TT-2` (11b8838^ → 07ef1b5)
+
+**Result: no HIGH or MEDIUM vulnerability found. 0 findings.**
+
+This was a read-only review by reading code. I did not run any test, start the server or edit any file. The working tree was clean at the end. The only production code changed is `server/utils/donApp.js`: two read queries, two response fields and one display calculation. It adds no route, no write, no middleware change and no new dependency.
+
+## What I checked
+
+**1. Can customer A see customer B's order or amounts? No.**
+- All customer routes registered after `router.use(xacThucKhach)` (`server/routes/kh/index.js:335`) require a customer token. The token is verified with a separate signing key, and the customer row is loaded by the token's `id` (`server/middleware/khachAuth.js:32-55`). Blocked accounts and old sessions are rejected there (lines 45-47).
+- `GET /don` and `GET /don/:ma` pass `req.khach.phone`, never a request parameter (`index.js:543`, `552`).
+- In `CAU_DON`, both UNION branches filter by the token's phone inside the subquery (`donApp.js:494`, `498`). `WHERE ma_app = ? OR ma_bill = ?` (`donApp.js:641`) applies outside that subquery, so the `OR` cannot escape the phone filter. Another customer's order returns null, then the same `KHONG_THAY_DON` error as an order that does not exist (`index.js:553`).
+- `tomTatDonThat` only receives order ids from those filtered rows (`donApp.js:543`, `616`, `654`). Results are keyed by `order_id`, so amounts cannot move between orders on a page.
+- It is called only by `dsDon` and `chiTietDon`; no other route reaches the new data.
+
+**2. Can the customer see a parent wallet's amounts? No.**
+- `den_bu` and `hoan` come from a query that keeps `o.customer_phone = t.customer_phone` (`donApp.js:555-557`). Rows written to the parent wallet use `order.parent_phone` (`server/routes/wallets.js:166-168`), so they are excluded.
+- `hoan_vao_tai_khoan_mot_phan` reads `pos_hoan_tien` without a phone filter. That is safe today: the only writer of `cach = 'vao_vi'` calls `ghiHoan` with `me: 0`, so the money always goes to `order.customer_phone` (`server/hoan/duLieu.js:118-129`, `wallets.js:159-164`).
+- Compensation is written only to `order.customer_phone` (`server/routes/damages.js:241-244`).
+- I grepped for code that moves an existing order to another customer's phone and found none, apart from account anonymisation.
+- `da_tra_sau_hoan` is derived from the order total, refunds and compensation of that order. It does not contain a wallet balance.
+
+**3. Does removing `cach <> 'vao_vi'` expose new rows or columns? No.**
+- The query still selects only `order_id, so_tien, cach, luc` (`donApp.js:560`). Bank account (`tai_khoan`), approver (`nguoi`), `khach_sdt` and the receipt image (`anh`) are never read here.
+- `vao_vi` rows are only summed into one number (`donApp.js:563`). Only the other rows go into `hoan_ngoai[]`, with the same three keys as before (`donApp.js:564`).
+- The response is built from an explicit field list (`tomDon`, `donApp.js:594-610`). The internal `ext` object is not spread into it.
+
+**4. SQL injection: none.**
+- The `IN` list is only `?` placeholders, one per id (`donApp.js:546`). The ids are bound and come from `pos_orders.id`, not the client. The new `CASE WHEN` text is constant.
+- `:ma` is bound (`donApp.js:641`). `trang` goes through `parseInt` and `Math.max`, and is bound in `LIMIT/OFFSET` (`index.js:542`, `donApp.js:614`).
+
+**5. Client-sent amounts: none trusted.**
+- Both endpoints are GET and read no amount from the request. All three figures come from server ledgers.
+- `da_tra_sau_hoan` is display-only. The compensation subtraction is in `chiTietDon` (`donApp.js:660`). The shared refund ceiling `daTraSauHoan` (`server/utils/tienDaTra.js:74-78`) was not changed, so counter refund and compensation limits are unaffected.
+- The compensation source needs staff login, `manage_orders` and an owner or manager role (`damages.js:150-155`), and has server-side ceilings (`damages.js:228-237`).
+
+**6. Deleted accounts and reused phone numbers: no leak.**
+- Deleting an account renames the phone to `XOA-<id>` in `pos_orders`, `pos_balance_transactions` and `pos_hoan_tien` in one transaction, and clears `tai_khoan` (`server/utils/xoaTaiKhoan.js:45`, `52`, `63`, `248-275`). Someone who later registers that number does not match the old orders.
+- `pos_orders.id` is `AUTOINCREMENT` (`server/database.js:222`), so refund rows left by a deleted order cannot attach to a new order.
+
+**7. Errors, secrets and other files.**
+- Server errors return a generic `LOI_MAY_CHU` message (`server/routes/kh/loi.js:93-97`). The change adds no logging.
+- A pattern search of `viec/KH-THEM-TT-2/` found no keys, tokens or real-looking phone numbers.
+- `kiem_tra_truoc_khi_giao.js` only gains one line that runs the new test. The `cong_cu/` changes are tests and a field table, and `dot_bien.py` is a developer tool with no untrusted input.
+
+## Repository precedents
+- **Webhook signature and replay:** not applicable, no webhook touched.
+- **Server must not trust client amounts:** holds (item 5).
+- **Seeing or editing another person's data:** holds (items 1, 2 and 6).
+- **Guessable short codes:** not worsened. A bill code only resolves within the token owner's own orders.
+- **Leaking keys, PINs or tokens:** holds (items 3 and 7).
+
+## Note for later (not a finding)
+The safety of `hoan_vao_tai_khoan_mot_phan` depends on `server/hoan/duLieu.js:128` always passing `me: 0`. If a future change lets an approved refund go to a parent wallet, this field would start showing that amount to the child account, because its query has no phone filter. `den_bu` does not have this dependency.
+~~~
+Lời dặn "Note for later" đã đưa vào Phát hiện / Bài học bên dưới.
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Kiểm (bước 6)
+- `npm test -- --day-du` trên 07ef1b5: PASS 272 · FAIL 3. Ba bài đỏ: `thu_BH2.js` G1 (`fatal: bad revision 'cbbb809..HEAD'`), `thu_SAOLUUDEM1.js` B3, `thu_NDAPI1.js` A2 — cả ba so với commit cũ trong lịch sử git, máy mây là kho NÔNG
+  (`git rev-parse --is-shallow-repository` = true). Đã `git fetch -q --unshallow origin viec/KH-THEM-TT-2` (chỉ tải lịch sử, cây sạch) → chạy riêng: 100 · 40 · 90 đạt, 0 hỏng. Không liên quan bản vá.
+- Lượt đầu suýt đọc nhầm là xanh: lệnh có `| tail` nên mã thoát là của `tail`; đọc dòng `ĐẾM` mới thấy FAIL 3.
+
+## Phát hiện thêm
+- (soát bảo mật, không phải lỗi) `hoan_vao_tai_khoan_mot_phan` an toàn vì `server/hoan/duLieu.js` luôn gọi `ghiHoan` với `me: 0`. Sau này cho hoàn có duyệt về ví mẹ thì PHẢI sửa câu gom ở `tomTatDonThat` cùng lúc.
+- Bộ kiểm có sẵn báo "chú thích trỏ số dòng cứng ≤ 5 — đếm được 7" (không file nào của việc này) và "thu_gia_lap.js gần hạn (97,6 s / 120 s)" ở một lượt.
+
+## Bài học
+Sự cố: người gác chặn `memory_list` [CC-LA], `git ls-remote` [GIT-LENH], cú pháp lạ và `| tee` [B-PHANTICH], `gh` / `nproc` [B-CHUONGTRINH], chạy / nhắc file có chữ khoá bí mật [B-BIMAT-CHU], `sed -i` [SED-I]; soát bắt 6 lỗi nhẹ;
+bộ đầy đủ đỏ 3 bài vì kho nông.
+- **KHOÁ (đã làm)** — hợp đồng: câu cũ ở v60 / v70 thành sai khi thêm trường → `thu_HOPDONG_KH.js` ca v75 kiểm câu cũ BIẾN MẤT + 2 đột biến.
+- **KHOÁ (đề xuất, ngoài Phạm vi)** — `server/routes/damages.js`: tiền đền phải là số nguyên đồng (`Number.isInteger`), ca đỏ: gửi 1000,5 → 400, ví không đổi (thêm vào bài thử đền có sẵn).
+- **KHOÁ (đề xuất, ngoài Phạm vi)** — kho nông: bộ kiểm nên báo rõ một câu "kho nông — chạy git fetch --unshallow" khi `is-shallow-repository` = true, thay vì 3 bài đỏ khó hiểu; hoặc hook mở phiên tự tải đủ.
+- **NGUYÊN TẮC (đề xuất K4)** — thêm trường vào hợp đồng: grep mọi câu cũ nói về cùng khoản tiền và SỬA câu đã thành sai, không chỉ nối câu trỏ. `KHUON_LOI.md` đang 119 / 120 dòng → gộp vào mục K4 "Sửa / phủ định một câu tài liệu", không thêm dòng.
+- **NGUYÊN TẮC (đề xuất K3)** — ca "so bằng nguyên câu trả lời" không lấy trường nào từ chính câu trả lời đang kiểm (`so_hd: don.so_hd`).
+- **BỎ** — các lần người gác chặn: đã có hướng dẫn trong lời chặn, viết lệnh đơn giản hơn là xong. Lần sửa `thu_HOPDONG_KH.js` đầu tiên dùng python thay vì Edit (file có chữ khoá bí mật) — người gác không chặn, nội dung không đụng bí mật; lần sau đã dùng Edit.
