@@ -188,8 +188,8 @@ async function main() {
     G.api = { kenhApi: { baoCao: async () => (++lanK === 1 ? pk : kb(HO2)), dsBat: async () => ({ data: [] }) }, api: { post: async () => HAI(hoK) } };
     await M.guiNhip(); const mk = moMan(M.Kenh); await mk.on(); hoK = HO2; await M.guiNhip(); await mk.on(); xongK(kb(HO1)); await mk.on();
     k('D10 Kênh bán: câu trả lời của hộ cũ về muộn không đè lên hộ đang bán', lanK === 2 && mk.chu().includes(`Số của ${TEN2}`), `${lanK} ${mk.chu().slice(0, 120)}`);
-    const k1 = cho(), k2 = cho(); G.bao.length = 0; G.api.kenhApi.baoCao = async () => k1.p; hoK = HO1; await M.guiNhip(); await mk.on(); G.api.kenhApi.baoCao = async () => k2.p; hoK = HO2; await M.guiNhip(); await mk.on();
-    k1.hong(); await mk.on(); const kGiua = [mk.chu().includes('LƯỢT CŨ HỎNG'), G.bao.length]; k2.hong(); await mk.on();
+    const kA = cho(), kB = cho(); G.bao.length = 0; G.api.kenhApi.baoCao = async () => kA.p; hoK = HO1; await M.guiNhip(); await mk.on(); G.api.kenhApi.baoCao = async () => kB.p; hoK = HO2; await M.guiNhip(); await mk.on();
+    kA.hong(); await mk.on(); const kGiua = [mk.chu().includes('LƯỢT CŨ HỎNG'), G.bao.length]; kB.hong(); await mk.on();
     k('D14 Kênh bán: lượt cũ hỏng → không báo; lượt mới hỏng → báo', js(kGiua) === js([false, 0]) && mk.chu().includes('LƯỢT CŨ HỎNG') && G.bao.length === 1, js([kGiua, G.bao]));
   });
 

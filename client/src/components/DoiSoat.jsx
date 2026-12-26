@@ -72,6 +72,7 @@ export default function DoiSoat() {
   const [xl, setXl] = useState(null);   // hàng nhập "Đã xử lý" / "Mở lại" đang mở: { su_kien, hanh_dong, cach, ghi_chu, pin }
 
   const luot = useRef(0);   // chỉ câu trả lời của lượt MỚI NHẤT được vẽ (đổi kỳ / đổi hộ khi lượt cũ còn chạy)
+  const kyO = useRef('');   // kỳ của số đang nằm trong ô nhập (két, sao kê)
   const chay = async (k = kieu, n = ngay, giuO = false) => {
     const l = ++luot.current;
     setDangChay(true); setLoi('');
@@ -80,7 +81,9 @@ export default function DoiSoat() {
       if (l !== luot.current) return;
       setKq(r);
       if (!n) setNgay(r.hom_nay);
-      if (giuO) return;
+      const ky = `${r.kieu}|${r.tu}`;
+      if (giuO && ky === kyO.current) return;   // cùng kỳ: chữ đang gõ còn nguyên; sang kỳ khác: ô theo số đã lưu của kỳ đó
+      kyO.current = ky;
       setKet({ so_tien: r.ket?.so_dem ?? '', de_lai: r.ket?.de_lai ?? '' });
       setSaoKe({ da_so: r.sao_ke?.da_so === 1, ghi_chu: r.sao_ke?.ghi_chu || '' });
     } catch (e) {
@@ -91,7 +94,7 @@ export default function DoiSoat() {
   };
   useEffect(() => { chay('ngay', ''); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   const doiHo = useDoiHo();
-  useEffect(() => { if (doiHo) chay(kieu, ngay, !!kq && !dangChay); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [doiHo]);   // DONVI-1c: quầy sang hộ khác → đọc lại, giữ ô đang gõ
+  useEffect(() => { if (doiHo) chay(kieu, ngay, true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [doiHo]);   // DONVI-1c: quầy sang hộ khác → đọc lại, giữ ô đang gõ
 
   const ghi = async (body, viec, url = '/reports/doi-soat/ghi') => {
     if (dangGhi) return false;
