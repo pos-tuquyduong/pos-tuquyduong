@@ -421,7 +421,7 @@ async function main() {
     // tiền nạp: k1 +100.000 − 20.000 + 50.000 + 60.000 − 30.000 + 5.000 = 165.000 · k5 700 lẻ + 100.000 gói nạp · k3 30.000 huỷ + 5.000 hoàn · k2 thẻ đã nhập 95.000 → 395.700
     k('G2 tiền nạp 395.700 · thưởng 10.000 (gói nạp) + 5.000 (thẻ khuyến mãi) = 15.000 · quà 20.000', bang(cot(gk[0], 'tien_nap', 'thuong_nap', 'qua'), [395700, 15000, 20000]), J(gk));
     const gh = (await doiSoat.soSach(D(28), D(28))).giu_ho;
-    k('G3 ba số đầu BẰNG Đối soát › "đang giữ hộ khách"', bang(cot(gk[0], 'tien_nap', 'thuong_nap', 'qua'), [gh.tien_nap, gh.thuong_nap, gh.qua_chao_mung]), J([gk, gh]));
+    k('G3 ba số đầu BẰNG Báo cáo › Sổ sách › "Quán đang giữ hộ khách"', bang(cot(gk[0], 'tien_nap', 'thuong_nap', 'qua'), [gh.tien_nap, gh.thuong_nap, gh.qua_chao_mung]), J([gk, gh]));
     k('G4 gift chưa nhập = 95.000: một thẻ còn hạn (tiền khách TRẢ, không phải 100.000 vào ví); thẻ đã nhập, đã huỷ mã, hết hạn không tính', gk[0]?.gift_chua_nhap === 95000, J(gk));
     // gói bảy lượt đã lấy 2: 100.000 − 28.572 = 71.428 · gói hai (50.002, đứng SAU gói một đã xong) đã lấy 1: 50.002 − 25.001 = 25.001
     k('G5 gói chưa lấy = 71.428 + 25.001 = 96.429; gói đã kết thúc, gói của đơn mua đã huỷ, gói lấy đủ không tính', gk[0]?.goi_chua_lay === 96429, J(gk));

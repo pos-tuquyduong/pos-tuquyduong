@@ -63,6 +63,7 @@ Không cần ngày. Luôn đúng MỘT dòng, là số lúc bạn kéo, chung ha
 
 - Khách đã trả thật mà chưa nhận hàng = `tien_nap` + `gift_chua_nhap` + `goi_chua_lay` = 587.129.
 - POS không trả lại số của ngày đã qua. Muốn có lịch sử thì mỗi ngày kéo một lần và giữ dòng cũ.
+- Ba số `tien_nap`, `thuong_nap`, `qua` bằng POS › Báo cáo › Sổ sách › "Quán đang giữ hộ khách".
 - Khớp với `/goi`: từ ngày đầu, Σ `/goi.gia_tri` + `goi_chua_lay` = Σ `/doanh-thu.tien_goi`.
 
 ## 4. `GET /mon-bo?tu&den` — món làm sẵn bỏ đi
@@ -80,7 +81,8 @@ Không cần ngày. Luôn đúng MỘT dòng, là số lúc bạn kéo, chung ha
 ```
 
 - Kiểm từng món: số phần làm ra (`/pha-che.so_ra`, mỗi phiếu × món một lần) − bán − bỏ − dùng làm thành phần = tồn POS. Ví dụ 100 − 5 − 25 − 8 = 62.
-- Có vài lý do lệch đã biết (cỡ có hệ số, lúc bật "Bán không kiểm kho", đơn cũ…), ghi đủ trong hợp đồng. POS không nắn số.
+- Có vài lý do lệch đã biết (cỡ có hệ số, lúc bật "Bán không kiểm kho", đơn cũ, món đổi từ pha tại chỗ sang làm sẵn…), ghi trong hợp đồng. POS không nắn số.
+- Phiếu và đơn cũ hơn 7 ngày vẫn sửa / huỷ được → trước khi chạy phép kiểm "từ ngày đầu", kéo lại từ ngày đầu mọi cửa phép đó dùng.
 
 ## 5. Trả lời câu bạn hỏi: món pha tại chỗ có thành phần là món làm sẵn
 **Có dòng ở cả `/tieu-hao` và `/cong-thuc`**, đã mở ra nguyên liệu thô, nên không cần cửa riêng.

@@ -686,12 +686,21 @@ async function main() {
     const soBangCm = (r) => (r.j?.tables || []).filter((b) => ['pos_chimai_khoa', 'pos_chimai_nhat_ky'].includes(b.name)).length;
     k('H2c Quản lý › Sao lưu (quyền export_data): quản lý KHÔNG thấy tên / số dòng 2 bảng Chi Mai; chủ quán thấy cả 2', infoQl.status === 200 && soBangCm(infoQl) === 0
       && infoChu.status === 200 && soBangCm(infoChu) === 2, `${moTa(infoQl)} ${soBangCm(infoQl)} | ${moTa(infoChu)} ${soBangCm(infoChu)}`);
-    // ĐO (chủ quán Q5): cỡ một lần kéo 7 ngày (đủ 13 cửa, trang 1) và cỡ một dòng nhật ký — byte thật
+    // ĐO (chủ quán Q5): cỡ một lần kéo 7 ngày (đủ 13 cửa, trang 1) và cỡ một dòng nhật ký — byte thật. Đơn gieo ở đầu tháng, phiếu kho ở hôm nay → mỗi cửa đo tuần CÓ dòng
     let co = 0;
-    for (const cua of Object.keys(TRUONG)) co += (await keo(K, cua, CUA_NGAY.includes(cua) ? `?tu=${ngayCong(HOM, -6)}&den=${HOM}` : '')).b.length;
+    const doRong = [], coMoi = [];
+    for (const cua of Object.keys(TRUONG)) {
+      const lan = [];
+      for (const thamSo of CUA_NGAY.includes(cua) ? [`?tu=${N1}&den=${ngayCong(N1, 6)}`, `?tu=${ngayCong(HOM, -6)}&den=${HOM}`] : ['']) lan.push(await keo(K, cua, thamSo));
+      const kq = lan.sort((a, b) => b.b.length - a.b.length)[0], soDong = (kq.j?.data || []).length;
+      co += kq.b.length; coMoi.push(`${cua} ${soDong} dòng ${kq.b.length}`);
+      if (!soDong) doRong.push(cua);
+    }
     const dongNk1 = (await q('SELECT * FROM pos_chimai_nhat_ky ORDER BY id DESC LIMIT 1').catch(() => []))[0];
     const coNk = dongNk1 ? Object.values(dongNk1).reduce((s, v) => s + (v == null ? 1 : Buffer.byteLength(String(v))), 0) : 0;
     console.log(`  · ĐO: một lần kéo 7 ngày (13 cửa, trang 1, gồm 501 nguyên liệu thử) = ${co} byte JSON; một dòng nhật ký ≈ ${coNk} byte dữ liệu cột`);
+    console.log(`  · ĐO từng cửa (byte): ${coMoi.join(' · ')}`);
+    k('H8 phép đo có thật: cả 13 cửa trong lần đo đều có ≥ 1 dòng', Object.keys(TRUONG).length === 13 && !doRong.length, doRong.join(' '));
     k('H9 đo được cỡ một dòng nhật ký (> 0 byte, < 300 byte — không lưu bản sao dữ liệu đã trả)', coNk > 0 && coNk < 300, String(coNk));
   });
 
