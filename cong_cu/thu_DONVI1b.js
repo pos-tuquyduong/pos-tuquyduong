@@ -106,7 +106,9 @@ async function main() {
   for (const [a, b] of [['loyalty_enabled', 'false'], ['flash_enabled', 'false'], ['signup_enabled', '0'], ['thanh_toan_payos_bat_buoc', '0'],
     ['store_ten_ho_kd', TEN1], ['store_ma_so_thue', '0123456789'], ['store_address', 'LK4 - 129 Trương Định']]) await datCaiDat(a, b);
   await db.run("INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'thu_dv1b', ?)", [bcrypt.hashSync(PIN, 4), getNow()]);
-  await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'refund_package', 1) ON CONFLICT(role, permission) DO UPDATE SET allowed = 1").catch(() => {});
+  for (const q of ['refund_package', 'manage_orders', 'approve_refund', 'cancel_order']) {
+    await db.run("INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES ('manager', ?, 1, ?) ON CONFLICT(role, permission) DO UPDATE SET allowed = 1", [q, getNow()]);
+  }
   const sp = await db.queryOne('SELECT * FROM pos_products WHERE is_active = 1 ORDER BY id LIMIT 1');
   await db.run('UPDATE pos_products SET price = 1000, ton_gan_nhat = NULL WHERE id = ?', [sp.id]);   // giá 1.000 → số lượng = số nghìn
   const mon = (sl = 1) => ({ product_id: sp.id, sx_product_type: sp.sx_product_type, sx_product_id: sp.sx_product_id, quantity: sl });
@@ -132,8 +134,15 @@ async function main() {
   /** Đơn `nghin` nghìn đồng. cach: 'cash' | 'transfer'. → id đơn. */
   const ban = async (nghin, cach = 'cash', them = {}) => {
     const t = nghin * 1000;
+    if (cach === 'transfer') {   // chuyển khoản chỉ vào qua phiên (QR / xác nhận tay)
+      const p = (await goi('POST', '/pos/thanh-toan/phien', { don: { items: [mon(nghin)] }, cach: 'ck_tay' })).j.phien || {};
+      const x = await goi('POST', `/pos/thanh-toan/phien/${p.id}/xac-nhan-tay`, { ly_do: 'khách chuyển khoản QR tĩnh' });
+      const id = (await mot('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [p.id]))?.order_id;
+      if (!id) throw new Error('không chốt được phiên chuyển khoản: ' + moTa(x));
+      return id;
+    }
     const r = await goi('POST', '/pos/orders', { items: [mon(nghin)], payment_method: cach, ...(cach === 'cash' ? { cash_amount: t, cash_received: t, change_amount: 0 } : {}),
-      ...(cach === 'transfer' ? { transfer_amount: t } : {}), ...them });
+      ...them });
     if (r.status !== 200 && r.status !== 201) throw new Error('không tạo được đơn: ' + moTa(r));
     return r.j.order?.id;
   };
@@ -297,9 +306,8 @@ async function main() {
   let billCho, donHo1, donHo1b, donHo1c, donVi, donGoi, sdtVi;
   await chay('C', async () => {
     lenTuoi();
-    // buổi sáng (hộ 1) chuẩn bị đơn cho các ca sau: đặt giờ lùi về 11:00 không được (sổ nối tiếp) → tạo trong giờ hộ 2 rồi gắn hộ 1 như bill cũ
     luc('12:40:00');
-    const gan = async (id) => { await db.run('UPDATE pos_orders SET ho_id = 1, created_at = ? WHERE id = ?', [`${HOM_NAY}T10:00:00`, id]); return id; };
+    const gan = async (id) => { await db.run('UPDATE pos_orders SET ho_id = 1 WHERE id = ?', [id]); return id; };   // như đơn của phiên hộ 1 chốt sau lúc đổi
     billCho = await ban(30);   // bill mang ra bàn chưa thu (cửa bán mới không tạo ghi nợ nữa — dựng như dữ liệu đang có)
     await db.run("UPDATE pos_orders SET ho_id = 1, created_at = ?, payment_method = 'cho_thu', payment_status = 'pending', cash_amount = 0, debt_amount = 30000 WHERE id = ?", [`${HOM_NAY}T11:00:00`, billCho]);
     const rut0 = (await xemKet()).khay_rut?.[0] || {};
@@ -332,7 +340,7 @@ async function main() {
 
     // Tiền phát sinh sau đổi: bán, CK, huỷ, hoàn tiền mặt, nạp tay — cả hai hộ
     luc('13:00:00');
-    donHo1 = await gan(await ban(7));           // hộ 1, +7.000 (giờ bán 10:00 — đơn sáng)
+    donHo1 = await gan(await ban(7));           // hộ 1, +7.000
     donHo1b = await gan(await ban(9));
     donHo1c = await gan(await ban(11));
     await ban(40, 'transfer');                  // hộ 2 CK
