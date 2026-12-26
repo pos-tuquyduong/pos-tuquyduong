@@ -4,14 +4,19 @@ Lệnh: node cong_cu/<bài> --goc <cây gốc f02b99f>   (26.12.2026)
 SỐ CA cong_cu/thu_NDHEN1.js: 73
 SỐ CA cong_cu/thu_NDAPI1.js: 90
 
-═══ cong_cu/thu_NDHEN1.js trên gốc: 4 đạt · 20 hỏng (thoát 1) ═══
+═══ cong_cu/thu_NDHEN1.js trên gốc: 4 đạt · 25 hỏng (thoát 1) ═══
 Bốn ca xanh trên gốc là CỐ Ý: P1, P1b (không gửi `luc` → giống từng byte, phải xanh cả hai bên); V1, V2 đọc hợp đồng / bộ kiểm của cây hiện tại.
-"không hẹn được: HTTP 200" = gốc bỏ qua `luc` và ĐĂNG NGAY — đúng điều việc này sửa; đoạn dừng ở đó nên gốc in ít ca hơn (24).
+"không hẹn được: HTTP 200" = gốc bỏ qua `luc` và ĐĂNG NGAY — đúng điều việc này sửa; đoạn dừng ở đó nên gốc in ít ca hơn (29).
   ✗ N1 nd_hen đủ cột theo phiếu
   ✗ N2 nd_nhat_ky của kho MỚI vẫn CHECK đúng 6 việc như máy thật […]; nhật ký hẹn ở bảng riêng cùng cột
   ✗ N — sập  — Error: Cannot find module '<gốc>/server/nang_cap/116_nd_hen.js'
-  ✗ G — sập  — TypeError: T.gioHenDuoc is not a function
-  ✗ H — sập  — RangeError: Only finite numbers (not Infinity or NaN) can be passed as arguments
+  ✗ G1 ngay trước / đúng / ngay sau bây giờ → không / không / được
+  ✗ G2 đúng 366 ngày → được; thêm một giây → không
+  ✗ G3 sai dạng (20 kiểu, kể cả null, ngày không có thật, có múi giờ) → không
+  ✗ G3b (K5) dạng đúng → được: nửa đêm, cuối ngày, 29/02 năm nhuận
+  ✗ G4 cửa thật: có trường `luc` mà sai (kể cả null / rỗng) → 400 GIO_HEN_SAI, KHÔNG lặng lẽ đăng ngay, không tạo lịch  — HTTP 200 | HTTP 400 · KHONG_CO_NHAP […]
+  ✗ Z1 máy chủ chạy múi giờ UTC: 5 phút TRƯỚC giờ Việt Nam → 400; 5 phút SAU → nhận  — HTTP 400 · KHONG_CO_NHAP / HTTP 400 · KHONG_CO_NHAP
+  ✗ H — sập  — LibsqlError: SQLITE_ERROR: no such table: nd_hen
   ✗ T1 — sập  — Error: không hẹn được: HTTP 200
   ✗ T4 — sập  — Error: không hẹn được: HTTP 200
   ✗ T5 — sập  — Error: không hẹn được: HTTP 200
@@ -27,7 +32,7 @@ Bốn ca xanh trên gốc là CỐ Ý: P1, P1b (không gửi `luc` → giống t
   ✗ Q — sập  — Error: không hẹn được: HTTP 200
   ✗ K — sập  — Error: không hẹn được: HTTP 200
   ✗ B — sập  — Error: không hẹn được: HTTP 200
-ND-HEN-1: 4 đạt · 20 hỏng
+ND-HEN-1: 4 đạt · 25 hỏng
 
 ═══ cong_cu/thu_NDAPI1.js (bài cũ, sửa số đếm / danh sách theo LUAT §6.7) trên gốc: 84 đạt · 6 hỏng (thoát 1) ═══
   ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng […]  — cũ 224 khớp 224 · nd 66 · cors 75 · thêm 44

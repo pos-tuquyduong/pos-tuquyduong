@@ -11,7 +11,7 @@
 
 ## Tiến độ
 - Bước 2–3: đọc + `ke_hoach.md`, agent phụ soát kế hoạch (không ra ngoài phạm vi). Phiếu: chạy thẳng, không chờ duyệt.
-- Bước 4: `thu_NDHEN1.js` ĐỎ trên gốc 4 đạt · 20 hỏng; `thu_NDAPI1.js` (sửa số đếm) ĐỎ 84 đạt · 6 hỏng — `bang_chung_do.txt`.
+- Bước 4: `thu_NDHEN1.js` ĐỎ trên gốc 4 đạt · 25 hỏng; `thu_NDAPI1.js` (sửa số đếm) ĐỎ 84 đạt · 6 hỏng — `bang_chung_do.txt`.
 - Bước 5: xanh 73/0 và 90/0.
 
 ## LỆCH CHỮ PHIẾU — chủ quán / chat xem khi soát
