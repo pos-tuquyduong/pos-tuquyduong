@@ -362,7 +362,6 @@ BÀI HỌC:
 **Vòng sửa 4 (LUẬT §6.5 — chỉ lỗi nhẹ, chỉ bài thử và công cụ thử, không đụng `server/`, `client/`; commit e1b79f2):** lỗi 1 đã ghi đủ `SỐ CA` (7eb92d6) · lỗi 2, 3: K8 khoá thêm nơi vẽ nút + đột biến BV-K8-MON, VS-K8-NUT, BV-GIA-CT ·
 CB19 thêm khách đưa dư 200.000đ (trả một phần tài khoản) → 10.270 phép · 0 hỏng · lỗi 4 → Phát hiện 8.
 
-SOÁT LẦN CUỐI: chat soát thay
 
 ## Soát bảo mật
 Lần 1 (HEAD d06e29a) · trước lọc 0 lỗi, sau lọc 0 lỗi. Báo cáo nguyên văn (chỉ hạ bậc tiêu đề):
@@ -533,4 +532,9 @@ BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài 
 
 ✓ CỔNG CHẠY ĐẠT
 
-HEAD ĐÃ KIỂM: 684f5646
+## Chat POS bàn 54 soát và ghép main (27.12)
+Đọc mã `server/` của COMBO-1c, kể cả phần bổ sung trừ điểm + I8: không thấy lỗi. Ghép main sau khi COMBO-1b vào (PR #283): chỉ vướng `client/dist`, đã dựng lại.
+Chạy lại trên bản ghép (cùng cây mã với 2ce40087): COMBO1a 79, COMBO1b 88, COMBO1c 156, KHACHTQ1 124, HOPDONG_KH 246, KHOPTIEN1 106; 0 hỏng. Bộ kiểm đầy đủ do cổng GitHub chạy ở PR.
+
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 2ce40087
