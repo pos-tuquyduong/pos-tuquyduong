@@ -182,7 +182,7 @@ async function main() {
     const ma3 = (await mot('SELECT product_code FROM pos_order_items WHERE order_id = ?', [o3.id])).product_code;
     await phai('đền', goi('POST', '/damages', { order_id: o3.id, product_code: ma3, quantity: 1, reason: 'damaged', action: 'refund', refund_amount: 20000 }));
     datGio(D(5), '17:00:00');
-    await cu('tiêu tiền đền', { customer_phone: k3, items: [mon(B)], payment_method: 'balance', balance_amount: 20000, cash_amount: 5000 });
+    await cu('tiêu tiền đền', { customer_phone: k3, items: [mon(B)], payment_method: 'mixed', balance_amount: 20000, cash_amount: 5000 });
     // phần lẻ 700 vào ví (hộ 1), hôm sau đánh dấu đơn thử → thu hồi −700
     datGio(D(16), '09:00:00');
     const o9 = await ban('đơn lẻ tiền', { customer_phone: k9, items: [mon(L)] });
