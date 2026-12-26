@@ -29,7 +29,7 @@ import { taiDuHoan, coNutHoan } from '../utils/hoanTien.js';
 import { NutDonThu, NhanDonThu, laDonThu } from '../components/DonThu';   // DON-THU-2
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1: in lại phiếu gift card của đơn (khách lẻ mất phiếu)
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../components/thongBaoKho.js';   // BAO-1a
-import { phiGiaoCuaHoaDon, dinhDangTien, gomCombo, tenTrongCombo } from '../utils/hoaDon';   // DON-HOP-1: dòng Phí giao — cùng hàm với tờ in · LOI-NHO-1 C: số tiền một kiểu
+import { phiGiaoCuaHoaDon, dinhDangTien, dongChiTiet } from '../utils/hoaDon';   // DON-HOP-1: dòng Phí giao — cùng hàm với tờ in · LOI-NHO-1 C: số tiền một kiểu
 import { useAuth } from '../contexts/AuthContext';
 import { ngayVN, khoangNgay, hienNgay, hienGio, hienNgayGio } from '../utils/ngayVN';
 
@@ -37,15 +37,6 @@ const ID_NAP_TU = -2000000;   // QUAY-UI-1 D: dòng nạp có product_id ≤ s�
 const laDonNap = (don) => Number(don?.la_don_nap) > 0 || (don?.items || []).some((i) => Number(i.product_id) <= ID_NAP_TU);   // DON-HOP-1: dòng danh sách không có items, chỉ có la_don_nap
 const ID_GIFT_TU = -3000000;   // QUA-TANG-1: dòng gift card có product_id < số này (dải con của dải nạp — utils/viKhach.js)
 const laDonGift = (don) => (don?.items || []).some((i) => Number(i.product_id) < ID_GIFT_TU);
-
-/** COMBO-1b: dòng bảng Sản phẩm của chi tiết đơn — combo MỘT dòng (tiền gồm topping, cùng số với các dòng máy chủ ghi), món bên trong `con` không ghi tiền riêng. */
-const dongChiTiet = (don) => gomCombo(don.items, don.combo).flatMap(({ cb, ds }) => {
-  if (!cb) return ds.map(([x]) => x);
-  const tien = ds.reduce((s, [x]) => s + (x.total_price || x.unit_price * x.quantity), 0), sl = cb.so_luong || 1;
-  let thu = 0;
-  return [{ la_combo: true, product_name: cb.ten, quantity: sl, unit_price: Math.round(tien / sl), total_price: tien },
-    ...ds.map(([x]) => ({ ...x, con: true, ...(x.dong_cha_id == null ? { chu_chenh: tenTrongCombo('', cb, thu++) } : {}) }))];
-});
 
 export default function Orders() {
   const { user, hasPermission } = useAuth();
@@ -248,8 +239,8 @@ export default function Orders() {
   const khoaDen = (i) => `${i?.product_code || ''}|${i?.co_ma || ''}`;   // CO-LY-1: Trà (M) và Trà (L) là hai dòng đền riêng
   const openDamageModal = (order, ghiChu = '') => {   // HUY-LIEN-2: ghiChu = lý do đã gõ ở hộp Huỷ đơn (đơn tài xế đã lấy hàng)
     const ds = order.items || [];
-    // COMBO-1b: hoàn / huỷ chỉ theo CẢ combo → món trong combo không mời chọn riêng ở đây; đơn chỉ có combo → chỉ sang Hoàn / Huỷ đơn
-    if (ds.length && ds.every((i) => i.combo_so != null)) { baoLoi('Đơn này chỉ có combo — combo hoàn hoặc huỷ theo cả đơn. Dùng nút Hoàn tiền / Huỷ đơn; món pha hỏng thì dùng Làm lại.'); return; }
+    // COMBO-1b: hoàn / huỷ chỉ theo CẢ combo → món trong combo không mời chọn riêng ở đây; đơn chỉ có combo → chỉ sang Hoàn tiền / Làm lại (không chỉ về Huỷ đơn: hộp Huỷ đơn của đơn tài xế đã lấy hàng dẫn tới đây)
+    if (ds.length && ds.every((i) => i.combo_so != null)) { baoLoi('Đơn này chỉ có combo — không đền riêng từng món. Cần trả tiền khách: mở đơn, bấm Hoàn tiền. Món pha hỏng: bấm Làm lại.'); return; }
     const ly = ds.filter((i) => i.dong_cha_id == null && i.combo_so == null).map((i) => ({ ...i, gia_ly: Math.round(giaDaTra(i)
       + ds.filter((c) => c.dong_cha_id != null && Number(c.dong_cha_id) === Number(i.id)).reduce((s, c) => s + giaDaTra(c) * c.quantity / Math.max(1, i.quantity), 0)) }));
     const firstItem = ly[0];

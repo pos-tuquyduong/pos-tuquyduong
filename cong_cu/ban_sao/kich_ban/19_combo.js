@@ -116,6 +116,7 @@ module.exports = {
       const khung = await moKhung(t);
       await khung.locator('.bh-o-combo').first().getByRole('button', { name: t.ten('T1'), exact: true }).click();
       await khung.getByRole('status').filter({ hasText: 'Combo 60.000đ + topping 5.000đ → 65.000đ' }).waitFor();
+      await khung.getByPlaceholder('Ghi chú cho combo').fill('ít đá');
       await khung.getByRole('button', { name: /^Thêm vào giỏ/ }).click();
       await trang.locator('.bh-loi', { hasText: `Đã gỡ ${ma}: Đơn có combo chỉ dùng được voucher giảm tiền cho cả đơn` }).first().waitFor();
       await t.choSo(t.dongTien(/^Phải trả/), 94500, 'phải trả 29.500 + 65.000');
@@ -133,6 +134,7 @@ module.exports = {
       await trang.getByRole('button', { name: 'Đã nhận tiền' }).click();
       await t.thay(/Đã thanh toán · đơn #/);
       don1 = await t.donSau(neo);
+      t.bang('ít đá', (await t.q('SELECT note FROM pos_order_items WHERE order_id = ? AND combo_so = 1 ORDER BY id', [don1.id]))[0].note, 'ghi chú combo máy chủ giữ');
       const bill = await billMan();
       t.dung(new RegExp(`1 x ${TEN} ?60\\.000đ`).test(bill), 'bill không có dòng combo 60.000đ: ' + bill.slice(0, 400));
       t.dung(bill.includes('· ' + t.ten('C')) && /\+ .* ?5\.000đ/.test(bill), 'bill thiếu món bên trong / topping: ' + bill.slice(0, 400));
@@ -208,6 +210,10 @@ module.exports = {
       await trang.getByRole('button', { name: '🖨 In phiếu làm lại' }).click();
       for (let i = 0; i < 50 && !(await t.so('SELECT COUNT(*) FROM kho_lam_lai WHERE don_hang_id = ?', [don1.id])); i++) await trang.waitForTimeout(200);
       t.bang(1, await t.so('SELECT COALESCE(SUM(so_ly), 0) FROM kho_lam_lai_dong WHERE lam_lai_id IN (SELECT id FROM kho_lam_lai WHERE don_hang_id = ?)', [don1.id]), 'số ly làm lại');
+    });
+    await t.buoc('Báo cáo: món bán trong combo ghi nhỏ "gồm x ly bán trong combo, tính theo phần chia"', async () => {
+      await trang.goto(t.goc + '/hom-nay');
+      await trang.getByText(/gồm \d+ ly bán trong combo, tính theo phần chia/).first().waitFor();
     });
     const tr3 = await t.doc.chup(kh);
     await t.buoc('X2: Huỷ đơn → tiền về tài khoản khách, báo cáo ngày bỏ cả combo', async () => {

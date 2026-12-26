@@ -243,6 +243,15 @@ export function gomCombo(dong, combo) {
 /** Chữ món bên trong combo: "Trà (L) (+5.000đ)" — chênh theo thứ tự món chính trong sổ combo. */
 export const tenTrongCombo = (ten, cb, thu) => { const chenh = Number(cb?.thanh_phan?.[thu]?.chenh) || 0; return chenh > 0 ? `${ten} (+${dinhDangTien(chenh)})` : ten; };
 
+/** COMBO-1b: dòng bảng Sản phẩm của chi tiết đơn — combo MỘT dòng (tiền gồm topping, cùng số với các dòng máy chủ ghi), món bên trong `con` không ghi tiền riêng. */
+export const dongChiTiet = (don) => gomCombo(don.items, don.combo).flatMap(({ cb, ds }) => {
+  if (!cb) return ds.map(([x]) => x);
+  const tien = ds.reduce((s, [x]) => s + (x.total_price || x.unit_price * x.quantity), 0), sl = cb.so_luong || 1;
+  let thu = 0;
+  return [{ la_combo: true, product_name: cb.ten, quantity: sl, unit_price: Math.round(tien / sl), total_price: tien },
+    ...ds.map(([x]) => ({ ...x, con: true, ...(x.dong_cha_id == null ? { chu_chenh: tenTrongCombo('', cb, thu++) } : {}) }))];
+});
+
 /** COMBO-1b: các dòng `mon` của tờ → combo MỘT dòng (tên, số lượng, tiền — KHÔNG gồm topping), món bên trong + topping thụt vào (`con`), combo tắt điểm
  *  thêm dòng "không tích điểm" ngay dưới. Tiền dòng combo + tiền topping = đúng tổng các dòng máy chủ chụp. */
 function monGomCombo(monGoc, dongTo, combo) {

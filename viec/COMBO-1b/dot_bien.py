@@ -21,6 +21,7 @@ C, T, HD, IP = 'client/src/pages/BanHang/combo.js', 'client/src/pages/BanHang/ti
 F, FC, OD = 'client/src/pages/CaiDat/comboForm.js', 'client/src/pages/CaiDat/FormCombo.jsx', 'client/src/pages/Orders.jsx'
 IPR, IPV, IPH, MT = 'client/src/components/InvoicePrint.jsx', 'client/src/components/InvoicePreview.jsx', 'client/src/components/InPhieu.jsx', 'client/src/pages/ManKhach/ManThu.jsx'
 BH, KC, CT, HL = 'client/src/pages/BanHang/BanHangMoi.jsx', 'client/src/pages/BanHang/KhungCombo.jsx', 'client/src/pages/CaiDat/ChuongTrinh.jsx', 'client/src/components/HopLamLai.jsx'
+MV, BCX = 'client/src/pages/ManKhach/ManChonVoucher.jsx', 'client/src/pages/Reports.jsx'
 B, M = 'thu_COMBO1b.js', '19_combo'
 
 LY = 'SUM(CASE WHEN oi.combo_so IS NOT NULL AND oi.dong_cha_id IS NULL THEN oi.quantity ELSE 0 END) as so_ly_combo'
@@ -49,6 +50,10 @@ DOT_BIEN = [
   ('VS-KHOA-CU', [(T, '...(cb.length ? { cb } : {}), ', 'cb, ', 1)], r'✗ G5c ', B),   # giỏ thường đổi khoá
   ('VS-CAU-HANG-LUON', [(C, 'Number(ptHang) > 0 && r.tier_discount > 0', 'true', 1)], r'✗ G6b ', B),
   ('VS-CAU-TOPPING-TRUOC', [(C, '${hang}${tp > 0 ? ` + topping ${vnd(tp)}` : \'\'}`;', '${hang}`;', 1)], r'✗ G6b ', B),   # quên ghi topping
+  ('BV-KHUNG-CONG-THUC', [(KC, "p.chua_cong_thuc ? CHUA_BAN : con(p)", 'con(p)', 1)], r'✗ G7a ', B),
+  ('VS-MUA-KEM-CHI-XET-TON', [(KC, 'const loi = kiemTraThem(p, tpCanTrongGio(gio, p.id));', 'const loi = con(p) <= 0;', 1)], r'✗ G7a ', B),
+  ('BV-THIEU-CONG-THUC', [(C, 'if (chua) return', 'if (false) return', 1)], r'✗ G7c ', B),
+  ('VS-THIEU-SAT-NGUONG', [(C, 'phanTrongCombo(chon, p.id) * n > con(p)', 'phanTrongCombo(chon, p.id) * n >= con(p)', 1)], r'✗ G7c ', B),
   # ── tự gỡ voucher ──
   ('VS-GO-MOI-LY-DO', [(C, '!!chuMa && r?.ma_loi_code === MA_LOI_VOUCHER_COMBO', '!!chuMa && !!r?.ma_loi_code', 1)], r'✗ V5 ', B),
   ('VS-BAO-THIEU-LY-DO', [(C, '...vc.map((x) => [x.ma, x.error])', "...vc.map((x) => [x.ma, ''])", 1)], r'✗ V3 ', B),
@@ -70,6 +75,11 @@ DOT_BIEN = [
   ('BV-TEM-VE', [(IPH, "{t.combo && <div style={{ fontSize: '6pt' }}>{t.combo}</div>}", '', 1)], r'✗ T3 ', B),
   ('BV-TRAM-IN', [(IN, ', ...(hoaDon.combo ? { combo: hoaDon.combo } : {})', '', 1)], r'✗ L1b ', B),
   # ── màn khách, Lịch sử đơn ──
+  ('BV-LAM-LAI-GHI-CHU', [(IN, 'i.dong_cha_id == null && chuCombo(i) ?', 'false ?', 1)], r'✗ L1c ', B),   # làm lại món thứ hai → tem mất "ít đá"
+  ('BV-VI-COMBO', [(MK, "...(S?.viCombo?.length ? { vi_combo: [...S.viCombo] } : {}),", '', 1)], r'✗ V4c ', B),
+  ('VS-VI-COMBO-MOI-LY-DO', [(MK, "hong.filter((l) => l.code === 'COMBO_CHI_VOUCHER_TIEN')", 'hong.filter((l) => l.code)', 1), (C, 'viCombo.includes(ma) && ', '', 1)], r'✗ V4b ', B),   # voucher đã dùng mà báo "chưa bị tính là đã dùng"
+  ('BV-VOUCHER-CON', [(MV, '{!m.con && <span>{vnd(m.thanh_tien)}</span>}', '<span>{vnd(m.thanh_tien)}</span>', 1)], r'✗ M2b ', B),
+  ('BV-CHI-TIET-DON', [(HD, 'export const dongChiTiet = (don) => gomCombo(don.items, don.combo)', 'export const dongChiTiet = (don) => gomCombo(don.items.map((x) => ({ ...x, combo_so: null })), don.combo)', 1)], r'✗ L6 ', B),
   ('BV-MAN-KHACH', [(MK, "const c = it.combo_so != null ? combo.get(it.combo_so) : null;", 'const c = null;', 1)], r'✗ M1 ', B),
   ('VS-MAN-KHACH-TIEN-CON', [(MK, '...(c ? { con: true } : { thanh_tien: Math.round(it.unit_price * it.quantity) })', 'thanh_tien: Math.round(it.unit_price * it.quantity), ...(c ? { con: true } : {})', 1)], r'✗ M1 ', B),
   ('BV-MAN-THU-CON', [(MT, '{!m.con && <span>{vnd(m.thanh_tien)}</span>}', '<span>{vnd(m.thanh_tien)}</span>', 1)], r'✗ M2 ', B),
@@ -82,6 +92,7 @@ DOT_BIEN = [
   ('VS-BAO-CAO-TOPPING', [(RP, LY, 'SUM(CASE WHEN oi.combo_so IS NOT NULL THEN oi.quantity ELSE 0 END) as so_ly_combo', 2)], r'✗ R1 ', B),
   # ── form Cài đặt ──
   ('VS-FORM-PT-TREN-GIA', [(F, "f.cach === 'pt' ? goc - giamPhanTram(goc, so) : goc - so;", "f.cach === 'pt' ? giamPhanTram(goc, so) : goc - so;", 1)], r'✗ F2 ', B),   # lấy phần giảm làm giá
+  ('BV-FORM-GIAM-AM', [(F, 'if (!(so >= 0)) return null;', '', 1)], r'✗ F2b ', B),
   ('VS-FORM-THIEU-MON', [(F, 'if (!o.length || o.some((x) => !theoKhoa.has(khoaMon(x.mac_dinh)))) return null;\n  return o.reduce((s, x) => s + theoKhoa.get(khoaMon(x.mac_dinh)).gia, 0);',
     'return o.reduce((s, x) => s + (theoKhoa.get(khoaMon(x.mac_dinh))?.gia || 0), 0);', 1)], r'✗ F3 ', B),   # chưa chọn đủ món mà đã ra giá
   ('VS-FORM-GUI-CACH', [(F, "({ kieu: 'combo', kenh: f.kenh, gia,", "({ kieu: 'combo', kenh: f.kenh, cach: f.cach, gia,", 1)], r'✗ F4 ', B),
@@ -96,6 +107,7 @@ DOT_BIEN = [
   ('VS-MAN-MUA-KEM', [(BH, 'onMuaKem={(p) => chamMon(p)}', 'onMuaKem={() => setKhungCb(null)}', 1)], r'Mua kèm', M),
   ('BV-MAN-HANG', [(KC, 'combo.cong_hang ? combo.hang_pt?.[hang?.tier_id] : 0', '0', 1)], r'X2: khách hạng Vàng', M),
   ('BV-MAN-LUU-COMBO', [(CT, "...(laCombo ? thanLuuCombo(form, gia) : { kieu: 'nguoi', kenh: 'quay' })", "kieu: 'nguoi', kenh: 'quay'", 1)], r'Lưu → chọn ảnh', M),
+  ('BV-MAN-BAO-CAO', [(BCX, '{p.so_ly_combo > 0 && ', '{false && ', 1)], r'Báo cáo: món', M),
   ('BV-MAN-LAM-LAI', [(HL, '{d.trong_combo ? <small> · trong combo</small> : null}', '', 1)], r'↻ Làm lại', M),
 ]
 

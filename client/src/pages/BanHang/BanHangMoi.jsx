@@ -192,7 +192,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     const n = nhanTraLoi({ luot, luotHienTai: luotVc.current, lanDaBiet: lanVc.current, kq, ep });
     if (!n) return;
     lanVc.current = Math.max(lanVc.current, n.lan); setVcChon(n.chon); setVcLoi(n.loi);
-    if (moiNhat.current.gio.some(laCombo)) baoGo(goVoucherTuManKhach(moiNhat.current.vcChon, n));   // COMBO-1b: máy chủ bỏ voucher % khỏi giỏ có combo → nói rõ
+    if (moiNhat.current.gio.some(laCombo)) baoGo(goVoucherTuManKhach(moiNhat.current.vcChon, n, kq?.vi_combo));   // COMBO-1b: máy chủ bỏ voucher % khỏi giỏ có combo → nói rõ
   };
   const latVoucher = async (code) => {
     if (!vcChon.includes(code) && xetVc[code]?.dung_duoc === false) return;   // VOUCHER-3: chip mờ — bấm không chọn (máy chủ vẫn chặn khi gửi)

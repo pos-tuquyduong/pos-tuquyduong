@@ -34,6 +34,15 @@ export const soMonCua = (m) => m.quantity * (laCombo(m) ? m.chon.length : 1);
 /** Số phần của món / topping `id` nằm trong MỘT combo (để không bán quá tồn). */
 export const phanTrongCombo = (chon, id) => chon.reduce((s, x) => s + (x.product_id === id ? 1 : 0) + (x.topping.find((t) => t.product_id === id)?.so_phan || 0), 0);
 
+/** Vì sao `n` combo với lựa chọn này chưa bán được → câu báo; bán được → ''. con(p) = số còn dùng được của món / topping. */
+export function thieuMon(chon, n, theoId, con) {
+  const ds = [...new Set(chon.flatMap((x) => [x.product_id, ...x.topping.map((t) => t.product_id)]))].map((id) => theoId.get(id)).filter(Boolean);
+  const chua = ds.find((p) => p.chua_cong_thuc);
+  if (chua) return `${chua.name} chưa có công thức — chưa bán được`;   // cùng câu tinh.js kiemTraThem
+  const het = ds.find((p) => phanTrongCombo(chon, p.id) * n > con(p));
+  return het ? `${het.name} chỉ còn ${Math.max(0, con(het))} — không đủ cho ${n} combo` : '';
+}
+
 /** Thêm / sửa một dòng combo. `boKey` = dòng đang sửa (null = thêm mới). Trùng lựa chọn với dòng khác → cộng số lượng vào dòng đó. */
 export function datCombo(gio, moi, boKey = null) {
   const cu = boKey == null ? null : gio.find((m) => m.key === boKey);
@@ -68,5 +77,5 @@ export function goVoucherTuTinhThu(r, ma, vcChon) {
   const vc = (r?.voucher_loi || []).filter((x) => x.code === MA_LOI_VOUCHER_COMBO && vcChon.includes(x.ma));
   return { goMa, go: [...(goMa ? [[chuMa, r.ma_loi]] : []), ...vc.map((x) => [x.ma, x.error])] };
 }
-/** Màn khách đã ghép: voucher có trong danh sách quầy mà máy chủ bỏ ra KÈM lý do → [[mã, lý do]]. */
-export const goVoucherTuManKhach = (truoc, n) => truoc.filter((ma) => !n.chon.includes(ma) && n.loi?.[ma]).map((ma) => [ma, n.loi[ma]]);
+/** Màn khách đã ghép: voucher có trong danh sách quầy mà máy chủ bỏ ra VÌ COMBO (`viCombo` máy chủ trả) → [[mã, lý do]]. Bỏ vì lý do khác giữ cách báo cũ. */
+export const goVoucherTuManKhach = (truoc, n, viCombo = []) => truoc.filter((ma) => !n.chon.includes(ma) && viCombo.includes(ma) && n.loi?.[ma]).map((ma) => [ma, n.loi[ma]]);

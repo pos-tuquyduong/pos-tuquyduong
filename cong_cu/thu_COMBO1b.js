@@ -228,6 +228,17 @@ async function main() {
       cb0.cauTinhCombo(r2, 0) === '2 × (Combo 50.000đ + topping 5.000đ) → 110.000đ', cb0.cauTinhCombo(r2, 0));
     k('G6c chưa có số máy chủ → không câu nào (màn không tự tính)', cb0.cauTinhCombo(null, 5) === '' && cb0.cauTinhCombo({ total: 1 }, 5) === '');
     k('G6d nhãn từng lựa chọn: mặc định · +5.000đ; chênh 0 → "đổi miễn phí"', J(cb0.luaChonO(cbMau.o[0]).map(cb0.nhanLuaChon)) === J(['mặc định', '+5.000đ']) && cb0.nhanLuaChon({ chenh: 0 }) === 'đổi miễn phí');
+    const spDs = (await goi('GET', '/pos/products')).data;
+    const veKhung = (doi) => dung('default', 'pages', 'BanHang', 'KhungCombo.jsx').ve({ combo: { ...cbMau, mua_kem: [M.id] }, sp: spDs.map((p) => (doi[p.id] ? { ...p, ...doi[p.id] } : p)), gio: [], khach: null, hang: null, giaMon: (p) => p.price, giaTopping: (p) => p.price });
+    const nut = (html, chu) => (html.match(/<button[^>]*>.*?<\/button>/g) || []).find((b) => b.includes(chu)) || '';
+    const CT = { chua_cong_thuc: true, stock_quantity: null, khong_quan_kho: false };
+    const h0 = veKhung({}), h1 = veKhung({ [C.id]: CT, [M.id]: CT });
+    k('G7a món đổi / món mua kèm CHƯA CÓ CÔNG THỨC → nút khoá, ghi "Chưa bán được" (không để tới lúc thu mới báo)', [['Bánh C', h1], ['Nước M', h1]].every(([c, h]) => /disabled/.test(nut(h, c)) && nut(h, c).includes('Chưa bán được')), `${nut(h1, 'Bánh C')} ${nut(h1, 'Nước M')}`);
+    k('G7b (K5) món đủ công thức → nút bấm được, giá như thường', [['Bánh C', '+3.000đ'], ['Nước M', '20.000đ']].every(([c, g]) => nut(h0, c) && !/disabled/.test(nut(h0, c)) && nut(h0, c).includes(g)), `${nut(h0, 'Bánh C')} ${nut(h0, 'Nước M')}`);
+    const theoId = new Map(spDs.map((p) => [p.id, p]));
+    const thieu = (doi, n) => cb0.thieuMon(dongGio().chon, n, new Map([...theoId].map(([i, p]) => [i, doi[i] ? { ...p, ...doi[i] } : p])), (p) => (p.khong_quan_kho ? Infinity : Number(p.stock_quantity ?? Infinity)));
+    k('G7c món ĐANG CHỌN chưa có công thức → không cho vào giỏ; tồn 2: 2 combo được, 3 combo báo thiếu', thieu({ [A.id]: CT }, 1) === `${theoId.get(A.id).name} chưa có công thức — chưa bán được`
+      && thieu({ [A.id]: { stock_quantity: 2, khong_quan_kho: false } }, 2) === '' && /chỉ còn 2/.test(thieu({ [A.id]: { stock_quantity: 2, khong_quan_kho: false } }, 3)), thieu({ [A.id]: CT }, 1));
   });
 
   // ════════════════════════════════════════════════════════════════════════
@@ -246,7 +257,13 @@ async function main() {
     const g2 = cb0.goVoucherTuTinhThu(r2, '', [vTien, vPt]);
     k('V3 voucher % trong ví bị gỡ, voucher TIỀN giữ: 70.000 − 5.000 = 65.000', J(g2.go) === J([[vPt, CAU_PT]]) && !g2.goMa && r2.total === 65000, `${J(g2)} · ${r2.total}`);
     k('V4 đường màn khách đã ghép: máy chủ bỏ voucher kèm lý do → báo; khách tự bỏ chọn (không lý do) → không báo',
-      J(cb0.goVoucherTuManKhach([vTien, vPt], { chon: [vTien], loi: { [vPt]: CAU_PT } })) === J([[vPt, CAU_PT]]) && J(cb0.goVoucherTuManKhach([vTien, vPt], { chon: [vTien], loi: {} })) === '[]');
+      J(cb0.goVoucherTuManKhach([vTien, vPt], { chon: [vTien], loi: { [vPt]: CAU_PT } }, [vPt])) === J([[vPt, CAU_PT]]) && J(cb0.goVoucherTuManKhach([vTien, vPt], { chon: [vTien], loi: {} }, [vPt])) === '[]');
+    k('V4b voucher bị bỏ ở màn khách vì lý do KHÁC combo → không vào câu "gỡ … chưa bị tính là đã dùng"',
+      J(cb0.goVoucherTuManKhach([vPt], { chon: [], loi: { [vPt]: 'Voucher đã được dùng' } }, [])) === '[]' && J(cb0.goVoucherTuManKhach([vPt], { chon: [], loi: { [vPt]: 'Voucher đã được dùng' } })) === '[]');
+    await db.run("INSERT INTO pos_man_khach_quay (id, ma, ma_het_han, tao_luc) VALUES ('q-cb1b', '', '', ?)", [getNow()]);
+    const gK = await im(() => mk.baoGio('q-cb1b', { ...T0.thanTinhThu(gio, { phone: s, name: 'K' }, '', null, [vTien, vPt]) }, chu.username));
+    const gT = await im(() => mk.baoGio('q-cb1b', { ...T0.thanTinhThu([dongMon(M, 20000, { key: 3 })], { phone: s, name: 'K' }, '', null, [vTien]) }, chu.username));
+    k('V4c máy chủ màn khách nói rõ mã nào bị bỏ VÌ COMBO (vi_combo); giỏ không combo không có khoá', J(gK?.vi_combo) === J([vPt]) && J(gK?.chon) === J([vTien]) && !!gT?.ly_do && !(gT.vi_combo || []).length === true, `${J(gK)} · ${J(gT)}`);
     k('V5 lý do khác (hết hạn…) → không vào câu "tự gỡ vì combo" (giữ cách báo cũ)', J(cb0.goVoucherTuTinhThu({ ma_loi_code: 'MA_HET_HAN', ma_loi: 'x', voucher_loi: [{ ma: 'V', code: 'VOUCHER_HET_HAN', error: 'y' }] }, 'abc', ['V']))
       === J({ goMa: false, go: [] }) && cb0.baoGoVoucher([]) === '');
     k('V6 voucher bị gỡ KHÔNG bị tính là đã dùng', (await mot('SELECT status FROM pos_voucher_grants WHERE code = ?', [vPt]))?.status === 'available');
@@ -371,6 +388,8 @@ async function main() {
     k('M1 màn khách: combo một dòng 58.000 (50.000 + 3.000 + topping 5.000), 3 dòng con không tiền, món lẻ M 20.000', J(hien?.mon?.map((m) => [m.ten, m.so_luong, !!m.con, m.thanh_tien ?? null]))
       === J([['Combo Trà Bánh', 1, false, 58000], ['Trà A (M)', 1, true, null], ['+ Trân châu T', 1, true, null], ['Bánh C', 1, true, null], ['Nước M', 1, false, 20000]]), J(hien?.mon));
     const html = chuHtml(dung('default', 'pages', 'ManKhach', 'ManThu.jsx').ve({ thu: { cach: 'tien_mat', phai_tra: 78000, ...hien } }));
+    const htmlV = chuHtml(dung('default', 'pages', 'ManKhach', 'ManChonVoucher.jsx').ve({ cv: { ...hien, the: [], voucher: [] }, onCham: () => {} }));
+    k('M2b màn khách lúc CHƯA thu (giỏ / chọn voucher): cùng cách vẽ — combo một dòng, dòng con không tiền', htmlV.includes('Combo Trà Bánh') && htmlV.includes('Bánh C') && !/\|0đ\|/.test(htmlV), htmlV.slice(0, 300));
     k('M2 màn khách vẽ thật: dòng con không in "0đ"', html.includes('Combo Trà Bánh') && html.includes('Bánh C') && !/\|0đ\|/.test(html), html.slice(0, 300));
     const ds = await goi('GET', '/pos/orders?limit=50');
     const cua = (r) => (ds.orders || ds.data || []).find((o) => o.id === r.order?.id);
@@ -387,6 +406,14 @@ async function main() {
     const temL = IP.dungTem(x1.du?.order, {}, {});
     k('L1b làm lại MỘT ly trong combo → tờ in (dữ liệu của trạm in) còn 1 tem, ghi tên combo + ghi chú; đơn thường không khoá combo', J(temL.map((t) => [t.ten, t.combo ?? null, t.ghiChu])) === J([['Trà A · THƯỜNG', 'Trong Combo Trà Bánh', 'ít đá']])
       && x3.du?.order && !('combo' in x3.du.order), `${moTa(x1.g)} ${J(temL.map((t) => [t.ten, t.combo, t.ghiChu]))}`);
+    const x1b = await ll({ dong: [l1.dong[1]] }, r1.order.id);
+    k('L1c làm lại món THỨ HAI của combo (ghi chú máy chủ ghi ở món đầu) → tem vẫn mang ghi chú "ít đá"', J(IP.dungTem(x1b.du?.order, {}, {}).map((t) => [t.ten, t.combo ?? null, t.ghiChu])) === J([['Bánh C', 'Trong Combo Trà Bánh', 'ít đá']]),
+      `${moTa(x1b.g)} ${J(IP.dungTem(x1b.du?.order, {}, {}).map((t) => [t.ten, t.combo, t.ghiChu]))}`);
+    const ct1 = HD.dongChiTiet(await goi('GET', `/pos/orders/${r1.order.id}`)), ct3 = HD.dongChiTiet(await goi('GET', `/pos/orders/${r3.order.id}`));
+    const goc1 = (await db.query('SELECT combo_so, unit_price, total_price, quantity FROM pos_order_items WHERE order_id = ?', [r1.order.id])).filter((x) => x.combo_so != null);
+    k('L6 bảng chi tiết đơn: combo MỘT dòng SL 2, tiền = tổng các dòng máy chủ ghi; món bên trong là dòng con, món đổi ghi chênh', ct1[0].la_combo === true && ct1[0].product_name === 'Combo Trà Bánh' && ct1[0].quantity === 2
+      && ct1[0].total_price === goc1.reduce((s, x) => s + (x.total_price || x.unit_price * x.quantity), 0) && ct1.filter((x) => x.con).length === 3 && ct1.some((x) => x.con && x.chu_chenh === ' (+3.000đ)') && !ct1[ct1.length - 1].con, J(ct1).slice(0, 400));
+    k('L6b (K5) đơn thường: bảng chi tiết giữ nguyên từng dòng', ct3.length > 1 && ct3.every((x) => !x.la_combo && !x.con));
     k('L2 (K5) đơn thường: không khoá trong_combo', cac(l3).length === 2 && !J(l3).includes('trong_combo'), J(l3).slice(0, 200));
     const src = fs.readFileSync(path.join(SRC, 'pages', 'Orders.jsx'), 'utf8');
     const than = src.slice(src.indexOf('const openDamageModal'), src.indexOf('const moSuCoTuHuy'));
@@ -395,7 +422,7 @@ async function main() {
     const mo = async (r) => { let v = null, b = null; f(await goi('GET', `/pos/orders/${r.order.id}`), (x) => { v = x; }, (x) => { b = x; }); return { v, b }; };
     const e1 = await mo(r1), e3 = await mo(r3), e5 = await mo(await ban([cb(CB1, MD())]));
     k('L3 hộp đền KHÔNG mời món trong combo: đơn combo + ly lẻ → chỉ ly lẻ (31.500 gồm topping)', e1.v?.items?.length === 1 && e1.v.items[0].combo_so == null && e1.v.refund_amount === 31500, J(e1.v?.items?.map((i) => i.product_name)));
-    k('L4 đơn chỉ có combo → không mở hộp đền, chỉ sang Hoàn tiền / Huỷ đơn', e5.v === null && /Hoàn tiền \/ Huỷ đơn/.test(e5.b || ''), `${e5.b}`);
+    k('L4 đơn chỉ có combo → không mở hộp đền, chỉ sang Hoàn tiền + Làm lại; KHÔNG chỉ về Huỷ đơn (hộp Huỷ đơn của đơn tài xế đã lấy hàng dẫn tới đây)', e5.v === null && /Hoàn tiền/.test(e5.b || '') && /Làm lại/.test(e5.b || '') && !/Huỷ đơn/i.test(e5.b || ''), `${e5.b}`);
     k('L5 (K5) đơn thường: hộp đền như cũ — đủ 2 món', e3.v?.items?.length === 2 && e3.b === null);
     const bc = await goi('GET', '/pos/reports/products?limit=100'), ngay = await goi('GET', '/pos/reports/daily');
     const cuaSp = (ds, p) => (ds || []).find((x) => x.product_id === p.id && (x.co_ma || 'thuong') === 'thuong') || {};
@@ -415,6 +442,7 @@ async function main() {
     const g0 = F.giaGocBo(f.o, theo);
     k('F2 bộ mặc định gốc 55.000; giảm 10 % → 49.500; giảm 5.000đ → 50.000; giá cố định 59.000 → 59.000', g0 === 55000 && F.giaCombo({ ...f, cach: 'pt', so_giam: '10' }, g0) === 49500
       && F.giaCombo({ ...f, cach: 'tien', so_giam: '5000' }, g0) === 50000 && F.giaCombo({ ...f, gia: '59000' }, g0) === 59000, String(g0));
+    k('F2b giảm số âm → không ra giá (không thành TĂNG giá), form báo nhập lại; giảm 0 = giá gốc', ['pt', 'tien'].every((cach) => F.giaCombo({ ...f, cach, so_giam: '-10' }, g0) === null && F.giaCombo({ ...f, cach, so_giam: '0' }, g0) === g0) && !!F.thieuGi({ ...f, cach: 'pt', so_giam: '-10' }, null));
     k('F3 chưa đủ món mặc định → không ra gốc, không ra giá giảm %; giá cố định vẫn nhập được', F.giaGocBo([...f.o, F.oMoi(3)], theo) === null && F.giaCombo({ ...f, cach: 'pt', so_giam: '10' }, null) === null && F.giaCombo({ ...f, gia: '59000' }, null) === 59000);
     const than = F.thanLuuCombo({ ...f, kenh: 'quay', mua_kem: [M.id], o: [{ ten: ' Trà ', mac_dinh: { mon: A.id, co: null }, doi: [{ mon: C.id, co: null, chenh: '' }] }] }, 25000);
     k('F4 lưu gửi ĐÚNG kieu, kenh, gia, o, mua_kem (không % / số tiền giảm); chênh trống = 0', J(than) === J({ kieu: 'combo', kenh: 'quay', gia: 25000, o: [{ ten: 'Trà', mac_dinh: { mon: A.id, co: null }, doi: [{ mon: C.id, co: null, chenh: 0 }] }], mua_kem: [M.id] }), J(than));

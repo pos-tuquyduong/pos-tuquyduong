@@ -4,11 +4,12 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { ordersApi } from '../../utils/api';
-import { loiTinhGia, thanTinhThu, toppingMoi, tpCanTrongGio } from './tinh';
-import { cauTinhCombo, chonMacDinh, chonMonO, cungMon, luaChonO, nhanLuaChon, phanTrongCombo } from './combo';
+import { kiemTraThem, loiTinhGia, thanTinhThu, toppingMoi, tpCanTrongGio } from './tinh';
+import { cauTinhCombo, chonMacDinh, chonMonO, cungMon, luaChonO, nhanLuaChon, phanTrongCombo, thieuMon } from './combo';
 import { LuoiTopping, TOPPING_PHAN_MAC_DINH, tonCua, toppingCua } from './KhungChonMon';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
+const CHUA_BAN = 'Chưa bán được';
 const DO_TRE_HOI_MS = 200;   // gom các lần chạm liên tiếp thành một lần hỏi máy chủ
 
 export default function KhungCombo({ combo, dong, sp, gio, khach, hang, giaMon, giaTopping, noi, onLuu, onXoa, onMuaKem, onDong }) {
@@ -36,12 +37,8 @@ export default function KhungCombo({ combo, dong, sp, gio, khach, hang, giaMon, 
 
   // Tồn: món / topping của khung này + các dòng KHÁC trong giỏ không vượt số còn (máy chủ vẫn kiểm lại khi thu).
   const con = (p) => tonCua(p) - tpCanTrongGio(gio, p.id, dong?.key);
-  const hetMon = (id) => { const p = theoId.get(id); return !!p && con(p) <= 0; };
-  const thieu = (ds, n) => {
-    const ids = new Set(ds.flatMap((x) => [x.product_id, ...x.topping.map((t) => t.product_id)]));
-    const id = [...ids].find((i) => { const p = theoId.get(i); return p && phanTrongCombo(ds, i) * n > con(p); });
-    return id == null ? '' : `${theoId.get(id).name} chỉ còn ${Math.max(0, con(theoId.get(id)))} — không đủ cho ${n} combo`;
-  };
+  const khoaMon = (id) => { const p = theoId.get(id); return !p ? '' : p.chua_cong_thuc ? CHUA_BAN : con(p) <= 0 ? 'Hết' : ''; };   // chữ trên nút khoá | ''
+  const thieu = (ds, n) => thieuMon(ds, n, theoId, con);
   // tang = thêm topping / thêm số lượng: vượt tồn thì không nhận; đổi món / bớt: vẫn nhận, chỉ báo thiếu (bấm Thêm vào giỏ mới chặn)
   const dat = (ds, n, tang = false) => { const l = thieu(ds, n); setBao(l); if (!(l && tang)) { setChon(ds); setSl(n); } };
   const thayO = (i, x) => chon.map((c) => (c.o === i ? x : c));
@@ -69,11 +66,11 @@ export default function KhungCombo({ combo, dong, sp, gio, khach, hang, giaMon, 
               <div><b>{o.ten}</b>{!o.doi.length && <span className="bh-ghi-chu-ngu"> (cố định)</span>}</div>
               <div className="bh-chip-hang">
                 {luaChonO(o).map((d) => {
-                  const dangChon = cungMon(x, d), het = !dangChon && hetMon(d.mon);
+                  const dangChon = cungMon(x, d), het = dangChon ? '' : khoaMon(d.mon);
                   return (
-                    <button key={`${d.mon}|${d.co || ''}`} className={`bh-chip bh-chip-combo${dangChon ? ' bh-chon' : ''}`} disabled={het} aria-pressed={dangChon}
+                    <button key={`${d.mon}|${d.co || ''}`} className={`bh-chip bh-chip-combo${dangChon ? ' bh-chon' : ''}`} disabled={!!het} aria-pressed={dangChon}
                       onClick={() => { if (!dangChon) dat(thayO(i, chonMonO(i, d)), sl); }}>
-                      {d.ten}<small>{het ? 'Hết' : nhanLuaChon(d)}</small>
+                      {d.ten}<small>{het || nhanLuaChon(d)}</small>
                     </button>
                   );
                 })}
@@ -90,9 +87,10 @@ export default function KhungCombo({ combo, dong, sp, gio, khach, hang, giaMon, 
             <div className="bh-chip-hang">
               {muaKem.map((p) => {
                 const daCo = gio.filter((m) => m.product_id === p.id).reduce((s, m) => s + m.quantity, 0);
+                const loi = kiemTraThem(p, tpCanTrongGio(gio, p.id));   // cùng phép với chạm món — khoá nút luôn, lời báo của trang nằm dưới khung này
                 return (
-                  <button key={p.id} className="bh-chip bh-chip-combo" disabled={con(p) <= 0} onClick={() => onMuaKem(p)}>
-                    ＋ {p.name}<small>{con(p) <= 0 ? 'Hết' : vnd(giaMon(p))}{daCo > 0 && ` · trong giỏ ${daCo}`}</small>
+                  <button key={p.id} className="bh-chip bh-chip-combo" disabled={!!loi} title={loi || undefined} onClick={() => onMuaKem(p)}>
+                    ＋ {p.name}<small>{loi ? khoaMon(p.id) || CHUA_BAN : vnd(giaMon(p))}{daCo > 0 && ` · trong giỏ ${daCo}`}</small>
                   </button>
                 );
               })}

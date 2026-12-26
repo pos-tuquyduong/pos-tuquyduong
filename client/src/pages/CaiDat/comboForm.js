@@ -27,6 +27,7 @@ export function giaCombo(f, goc) {
   if (f.cach === 'gia') return f.gia === '' || f.gia == null ? null : Number(f.gia);
   if (goc == null || f.so_giam === '') return null;
   const so = Number(f.so_giam);
+  if (!(so >= 0)) return null;   // giảm số âm = tăng giá
   return f.cach === 'pt' ? goc - giamPhanTram(goc, so) : goc - so;
 }
 

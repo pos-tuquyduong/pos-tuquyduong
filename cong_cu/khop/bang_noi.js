@@ -270,7 +270,8 @@ const BC = {
     thuc_thu: 'thuc_thu', doanh_thu_thuan: 'doanh_thu_thuan', 'hoan_tra.tong': 'hoan_tra',
     ...theo('hoan_tra.dong[].', [['so_tien', cho('2c', 'hoàn tiền')], ['cach', CHU], ['luc', GIO], ['ma_don', MA], ['ngay_ban', GIO], ['nguoi', CHU], ['nguoi_ban', CHU]]),
     '#sp': tong('tam_tinh_bc?', 'top_products[].total_revenue'),   // hiệu theo món: Σ thành tiền dòng (giá gốc) của đơn
-    ...theo('top_products[].', [['total_quantity', DEM], ['product_code', MA], ['product_name', CHU], ['co_ma', MA], ['unit', CHU]]),
+    ...theo('top_products[].', [['total_quantity', DEM], ['product_code', MA], ['product_name', CHU], ['co_ma', MA], ['unit', CHU],
+      ['so_ly_combo', DEM]]),   // COMBO-1b: số ly bán trong combo
     'package_stats.pkg_deliveries': cho('2c', 'gói'), 'package_stats.pkg_sold': cho('2c', 'gói'),
     ...theo('balance_stats.', [['topup_count', cho('2c', 'nạp ví')], ['total_refund', cho('2c', 'nạp ví')], ['total_topup', cho('2c', 'nạp ví')]]),
     date: GIO, orders: sang('dòng đơn báo cáo') },

@@ -58,7 +58,7 @@ export default function FormCombo({ form, sua, mon, dsMon, theoKhoa, goc, gia, l
 
       <div style={{ fontWeight: 500, margin: '12px 0 4px' }}>Giảm thế nào (tính trên bộ món mặc định)</div>
       <div className="kho-chip-hang" role="group" aria-label="Cách giảm">
-        {Object.entries(CACH_GIAM).map(([k, t]) => <button key={k} type="button" className="kho-chip" style={{ minHeight: 44 }} aria-pressed={form.cach === k} onClick={() => sua('cach', k)}>{t}</button>)}
+        {Object.entries(CACH_GIAM).map(([k, t]) => <button key={k} type="button" className="kho-chip" style={{ minHeight: 44 }} aria-pressed={form.cach === k} onClick={() => { if (k !== form.cach) { sua('cach', k); sua('so_giam', ''); } }}>{t}</button>)}
       </div>
       {form.cach === 'gia'
         ? <label style={{ display: 'block', marginTop: 6 }}>Giá combo (đồng)<input type="number" className="input" style={{ minHeight: 44 }} min={1} step={1000} value={form.gia ?? ''} onChange={(e) => sua('gia', e.target.value)} /></label>

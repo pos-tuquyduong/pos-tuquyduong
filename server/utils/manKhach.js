@@ -377,6 +377,7 @@ const laySong = (quayId) => { const S = boNhoChonVc.get(quayId); return S && bay
 const choKhachCham = async () => (await caiDat('man_khach_chon_voucher')) !== '0';   // thiếu dòng = BẬT
 // VOUCHER-3: ly_do gồm lý do voucher MỜ (S.mo — không dùng được cho giỏ này, chưa chọn) + lý do voucher vừa bị bỏ ra (S.loi).
 const trangThaiChon = (S) => ({ chon: S ? [...S.chon] : [], ly_do: S ? { ...Object.fromEntries(Object.entries(S.mo || {}).map(([c, m]) => [c, m.ly_do])), ...S.loi } : {},
+  ...(S?.viCombo?.length ? { vi_combo: [...S.viCombo] } : {}),   // COMBO-1b: mã bị bỏ VÌ giỏ có combo — quầy báo "đã gỡ"
   lan: S ? S.lan : 0 });   // không đặt tên `loi` — bao() coi là lỗi
 const maIn = (c) => String(c ?? '').trim().toUpperCase();
 
@@ -391,6 +392,7 @@ async function dungLai(quayId, S) {
   const hong = voucherLoi.filter((l) => S.chon.includes(maIn(l.ma)));
   if (!hong.length) return;
   for (const l of hong) S.loi[maIn(l.ma)] = String(l.error).replace(new RegExp(`Voucher\\s*${maIn(l.ma)}\\s*:?\\s*|${maIn(l.ma)}`, 'gi'), '').trim();   // lời ra màn khách: bỏ mã
+  S.viCombo = hong.filter((l) => l.code === 'COMBO_CHI_VOUCHER_TIEN').map((l) => maIn(l.ma));
   S.chon = S.chon.filter((c) => !hong.some((l) => maIn(l.ma) === c));
   S.lan = ++lanChung;
 }
