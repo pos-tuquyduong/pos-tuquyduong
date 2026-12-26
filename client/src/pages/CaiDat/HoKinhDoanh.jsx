@@ -3,6 +3,8 @@
 // - "Lịch chuyển hộ theo giờ" LUÔN hiện (chủ quán 26.12: "chưa thấy cài đặt lịch chuyển"); chưa đủ 2 hộ đang dùng thì nói cần gì, từ 2 hộ thì đặt được giờ. "Từ" tính, "Đến" không tính: 12:00 đúng là hộ của khung sau (Q1). "Từ" của dòng sau
 //   tự lấy "Đến" của dòng trên (khung nối liền). Ngoài mọi khung → hộ mặc định (Q2).
 // - "Đổi hộ ngay" (Q3, Q4): có hạn tới hết khung đang chạy, tự về lịch — hỏi PIN chủ quán. Không đặt ở màn Bán hàng (bản vẽ đã chốt).
+// - LICH-HO-2: đúng hai hộ đang dùng và lịch gọn được → màn gọn LichHo.jsx (thứ trong tuần + ngày cụ thể). Ba hộ trở lên, hoặc lịch màn gọn không diễn
+//   tả được → màn nhiều khung ở đây; khung kèm thứ và dòng ngày cụ thể được giữ nguyên khi lưu.
 // Máy chủ kiểm mọi giá trị (sai → 400, hiện nguyên lời báo) — màn chỉ gợi ý.
 import { useEffect, useState } from 'react';
 import { Building2, Plus, Save, Pencil, Power, Clock, Repeat, Trash2 } from 'lucide-react';
@@ -12,6 +14,8 @@ import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import HoiPin from '../../components/HoiPin';
 import { O_QUAN } from '../../utils/thongTinQuan';
+import { docLichGon, tenNgan, gomThu, cauNgay, themKhungTuan, suaKhungTuan } from '../../utils/lichHo';
+import LichHo from './LichHo';
 
 const O_HO = [O_QUAN.find((o) => o.truong === 'ten_ho_kd'), { truong: 'dia_chi', nhan: 'Địa chỉ' }, ...O_QUAN.filter((o) => o.phapLy && o.truong !== 'ten_ho_kd')];
 const TRONG = Object.fromEntries(O_HO.map((o) => [o.truong, '']));
@@ -42,7 +46,8 @@ export default function HoKinhDoanh() {
 
   const dangDung = d.ho.filter((h) => h.dang_dung);
   const tenHo = (id) => { const h = d.ho.find((x) => x.id === Number(id)); return h ? `Hộ ${h.id} · ${h.ten_ho_kd || '(chưa đặt tên)'}` : `Hộ ${id}`; };
-  const tenGon = (h) => `Hộ ${h.id} · ${String(h.ten_ho_kd || '(chưa đặt tên)').replace(/^hộ kinh doanh\s+/i, '')}`;   // ô chọn trên điện thoại hẹp: bỏ chữ "Hộ kinh doanh" đứng đầu
+  const gon = docLichGon(d);   // null = giữ màn nhiều khung
+  const tenGon = (h) => `Hộ ${h.id} · ${h.ten_ho_kd ? tenNgan(h) : '(chưa đặt tên)'}`;   // ô chọn trên điện thoại hẹp: bỏ chữ "Hộ kinh doanh" đứng đầu
   const pin = (tieuDe, ten, viec, chiPinChu = false) => setHoiPin({ tieuDe: `${tieuDe} — gõ ${chiPinChu ? 'PIN chủ quán' : tenPin}`, ten, viec, duyet: !laChu && !chiPinChu });
 
   const luuHo = () => pin('Lưu hộ kinh doanh', 'lưu hộ kinh doanh', async (p) => {
@@ -54,20 +59,21 @@ export default function HoKinhDoanh() {
     await hoApi.sua(h.id, { dang_dung: !h.dang_dung, pin: p }); baoXong(`Đã ${h.dang_dung ? 'tắt' : 'bật'} ${tenHo(h.id)}`); await tai();
   });
   // Dòng sau tự lấy "Từ" = "Đến" của dòng trên (khung nối liền — Q1).
-  const suaKhung = (i, truong, v) => setLich((ds) => ds.map((k, j) => (j === i ? { ...k, [truong]: v } : truong === 'den' && j === i + 1 ? { ...k, tu: v } : k)));
-  const themKhung = () => setLich((ds) => [...ds, { tu: ds.length ? ds[ds.length - 1].den : '06:00', den: '', ho: dangDung[0]?.id || 1 }]);
-  const luuLich = () => pin('Lưu lịch chuyển hộ', 'lưu lịch chuyển hộ', async (p) => {
-    await hoApi.luuLich({ lich: lich.map((k) => ({ ...k, ho: Number(k.ho) })), mac_dinh: Number(macDinh), pin: p }); baoXong('Đã lưu lịch chuyển hộ'); await tai();
+  const suaKhung = (i, truong, v) => setLich((ds) => suaKhungTuan(ds, i, truong, v));
+  const themKhung = () => setLich((ds) => themKhungTuan(ds, dangDung[0]?.id || 1));
+  const luuLich = (ds, md) => pin('Lưu lịch chuyển hộ', 'lưu lịch chuyển hộ', async (p) => {
+    await hoApi.luuLich({ lich: ds.map((k) => (k.nghi ? k : { ...k, ho: Number(k.ho) })), mac_dinh: Number(md), pin: p }); baoXong('Đã lưu lịch chuyển hộ'); await tai();
   });
-  const doiNgay = () => pin(`Đổi sang ${tenHo(hoDoi)} ngay`, 'đổi hộ', async (p) => {
-    const r = await hoApi.doiTay({ ho: Number(hoDoi), pin: p });
-    baoXong(`Đang bán bằng ${tenHo(hoDoi)} tới ${gioPhut(r.doi_tay?.het_luc)} — sau đó tự về lịch`); setHoDoi(''); await tai();
+  const doiNgay = (ho) => pin(`Đổi sang ${tenHo(ho)} ngay`, 'đổi hộ', async (p) => {
+    const r = await hoApi.doiTay({ ho: Number(ho), pin: p });
+    baoXong(`Đang bán bằng ${tenHo(ho)} tới ${gioPhut(r.doi_tay?.het_luc)} — sau đó tự về lịch`); setHoDoi(''); await tai();
   }, true);   // "Đổi hộ ngay" (ô manage_settings) vẫn PIN chủ quán — không phải chỗ quyền thêm
 
   return (
     <div className="card" style={{ marginTop: '1rem' }}>
       <div className="card-title" style={{ marginBottom: '0.5rem' }}><Building2 className="ic" size="1em" /> Hộ kinh doanh</div>
-      <div style={{ padding: '0.5rem 0.75rem', background: 'var(--kem)', borderRadius: 8, marginBottom: '0.75rem' }}>
+      {gon ? <LichHo key={JSON.stringify([gon.ho2.id, d.lich])} gon={gon} dangBan={d.dang_ban} duocSua={duocSua} luu={(ds) => luuLich(ds, 1)} doiNgay={doiNgay} />
+        : <div style={{ padding: '0.5rem 0.75rem', background: 'var(--kem)', borderRadius: 8, marginBottom: '0.75rem' }}>
         Đang bán: <b>{tenHo(d.dang_ban?.ho)}</b> ({THEO[d.dang_ban?.theo] || ''}{d.dang_ban?.den ? ` tới ${gioPhut(d.dang_ban.den)}` : ''})
         {dangDung.length > 1 && (
           <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
@@ -75,10 +81,10 @@ export default function HoKinhDoanh() {
               <option value="">— chọn hộ để đổi ngay —</option>
               {dangDung.map((h) => <option key={h.id} value={h.id}>{tenGon(h)}</option>)}
             </select>
-            <button className="btn btn-outline" disabled={!hoDoi} onClick={doiNgay}><Repeat size={14} /> Đổi hộ ngay</button>
+            <button className="btn btn-outline" disabled={!hoDoi} onClick={() => doiNgay(hoDoi)}><Repeat size={14} /> Đổi hộ ngay</button>
           </div>
         )}
-      </div>
+      </div>}
       <LoiO loi={loi} />
       {d.ho.map((h) => (
         <div key={h.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0', borderTop: '1px solid var(--vien)', opacity: h.dang_dung ? 1 : 0.5 }}>
@@ -102,16 +108,22 @@ export default function HoKinhDoanh() {
           </div>
         </div>
       )}
-      <div style={{ marginTop: '1rem' }}>
+      {!gon && <div style={{ marginTop: '1rem' }}>
         <div style={{ fontWeight: 700, marginBottom: 4 }}><Clock className="ic" size="1em" /> Lịch chuyển hộ theo giờ</div>
         <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.5rem' }}>
           {dangDung.length < 2 ? 'Thêm hộ thứ hai ở trên thì đặt được giờ nào bán bằng hộ nào.'
-            : 'Máy tự chuyển hộ đúng giờ, ngày nào cũng như nhau. Ngoài các giờ này bán bằng hộ mặc định.'}
+            : 'Máy tự chuyển hộ đúng giờ. Ngoài các giờ này bán bằng hộ mặc định.'}
         </p>
         {dangDung.length > 1 && (<>
           {!lich.length && <p style={{ margin: '0 0 0.5rem' }}>Chưa đặt giờ chuyển nào.</p>}
-          {lich.map((k, i) => (
+          {lich.map((k, i) => (k.ngay ? (
+            <div key={k.ngay} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 0' }}>
+              <span>{cauNgay(k, (id) => tenNgan(d.ho.find((h) => h.id === Number(id)) || { id }), macDinh)}</span>
+              {duocSua && <button className="btn btn-outline" aria-label={`Bỏ ngày ${k.ngay}`} onClick={() => setLich((ds) => ds.filter((x) => x !== k))}><Trash2 size={14} /></button>}
+            </div>
+          ) : (
             <div key={i} style={{ background: 'var(--kem)', borderRadius: 8, padding: 10, marginBottom: 8, display: 'grid', gap: 8 }}>
+              {k.thu && <b>{gomThu(k.thu)}</b>}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 4, alignItems: 'center' }}>
                 <input className="input" type="time" style={{ minWidth: 0, padding: '0.5rem 0 0.5rem 0.5rem' }} value={k.tu} disabled={!duocSua || i > 0} onChange={(e) => suaKhung(i, 'tu', e.target.value)} aria-label={`Từ (khung ${i + 1})`} />
                 <span>–</span>
@@ -124,7 +136,7 @@ export default function HoKinhDoanh() {
                 {duocSua && <button className="btn btn-outline" aria-label={`Bỏ khung ${i + 1}`} onClick={() => setLich((ds) => ds.filter((_, j) => j !== i))}><Trash2 size={14} /></button>}
               </div>
             </div>
-          ))}
+          )))}
           <label style={{ display: 'block', margin: '0.5rem 0' }}>Hộ mặc định (ngoài các giờ trên){' '}
             <select className="input" style={{ maxWidth: 240 }} value={macDinh} disabled={!duocSua} onChange={(e) => setMacDinh(e.target.value)}>
               {dangDung.map((h) => <option key={h.id} value={h.id}>{tenGon(h)}</option>)}
@@ -133,11 +145,11 @@ export default function HoKinhDoanh() {
           {duocSua && (
             <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn btn-outline" onClick={themKhung}><Plus size={14} /> Thêm giờ chuyển</button>
-              <button className="btn btn-primary" onClick={luuLich}><Save size={16} /> Lưu lịch</button>
+              <button className="btn btn-primary" onClick={() => luuLich(lich, macDinh)}><Save size={16} /> Lưu lịch</button>
             </div>
           )}
         </>)}
-      </div>
+      </div>}
       <HoiPin mo={!!hoiPin} matKhau={!!hoiPin?.duyet} tieuDe={hoiPin?.tieuDe} ten={hoiPin?.ten} chay={(p) => hoiPin.viec(p)}
         loiKhac={(e) => { setLoi(lyDoLoi(e)); baoLoiTu(hoiPin.ten, e); }} dong={() => setHoiPin(null)} />
     </div>
