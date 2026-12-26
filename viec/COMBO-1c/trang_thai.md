@@ -14,7 +14,7 @@ ee35a16 Merge branch 'viec/COMBO-1b' into viec/COMBO-1c
 - Bước 1–3 xong; agent phụ soát kế hoạch → 9 điểm bổ sung (ke_hoach.md mục 7).
 - Đo code CHƯA sửa: `node cong_cu/khop/chay.js` 45 đơn · 15962 phép · 228 chỗ hỏng (có TRƯỚC việc này — ke_hoach.md mục 1); `thu_KHOPTIEN1` 106 đạt · 0 hỏng.
 - Người gác chặn: `[GIT-LENH]` ls-remote và `[GIT-KEO]` fetch nhánh khác → không đọc được nhánh song song KHACH-TQ-1 / DONVI-1b (ghi Phát hiện); `[CC-LA]` công cụ bộ nhớ → làm không cần.
-- Bước 4–5: bài thử đỏ trên gốc (`bang_chung_do.txt`), code xanh; phá thử 48/48 BẮT (sau ba vòng sửa: 53/53).
+- Bước 4–5: bài thử đỏ trên gốc (`bang_chung_do.txt`), code xanh; phá thử 48/48 BẮT (sau bốn vòng sửa: 56/56).
 - Người gác chặn thêm (đều làm theo hướng dẫn, không lách): `[B-MANOI]` lệnh heredoc nhắc tên file được bảo vệ · `[B-PHANTICH]` lệnh chạy script phải đứng một mình ·
   `[SED-I]` sed -i · `[B-BIMAT-CHU]` chạy bài thử chưa commit có cụm bí mật · `[B-CHUONGTRINH]` nproc / sh -c / xargs / env · `[B-CD-VITRI]` cd … ;
 - `[CC-LA]` nhắn tiếp người soát lần 1 (SendMessage) bị chặn → lần 2 giao người soát mới.
@@ -22,7 +22,7 @@ ee35a16 Merge branch 'viec/COMBO-1b' into viec/COMBO-1c
 
 ## Phép tính đã so (C2) — số TÍNH TAY = trọng tài = máy chủ ở mọi nơi, 0 lệch
 Mỗi dòng là một đơn cố định trong `cong_cu/khop/don_co_dinh.js`; cột "tay" viết sẵn trong file (`tay: [...]`), cột "máy chủ" là số ĐỌC LẠI từ đơn đã ghi (điểm: hoá đơn máy chủ). `chay.js` so thêm: giỏ, phiên thu, màn khách, đơn, từng
-dòng hàng, hoá đơn, tờ in, sổ ví, sổ điểm, Báo cáo ngày + sản phẩm, thực thu (Đối soát), báo giá / đặt / danh sách / chi tiết đơn App. Lệnh: `node cong_cu/khop/chay.js --chi CB` → 21 đơn · 10265 phép · 0 hỏng.
+dòng hàng, hoá đơn, tờ in, sổ ví, sổ điểm, Báo cáo ngày + sản phẩm, thực thu (Đối soát), báo giá / đặt / danh sách / chi tiết đơn App. Lệnh: `node cong_cu/khop/chay.js --chi CB` → 21 đơn · 10270 phép · 0 hỏng.
 Combo mẫu: K1 59.000 = 33.310 + 25.690 · K2 59.000 (35.000 / 25.000 / 10.000) = 29.501 + 21.071 + 8.428 · K3 61.000 = 34.440 + 26.560 · K4 75.001 (hai ô bằng giá) = 37.501 + 37.500.
 
 | Đơn | Nơi đặt | Tình huống | Tạm tính: tay | máy chủ | Tổng: tay | máy chủ | Điểm: tay | máy chủ | |
@@ -61,7 +61,7 @@ Combo mẫu: K1 59.000 = 33.310 + 25.690 · K2 59.000 (35.000 / 25.000 / 10.000)
 | CB17 | quầy | đợt 15 % "+ Hạng" món C: món lẻ vào đợt, món C trong combo KHÔNG | 147.500 | 147.500 | 126.009 | 126.009 | 12 | 12 | khớp |
 | CB17 | App | đợt 15 % "+ Hạng" món C: món lẻ vào đợt, món C trong combo KHÔNG | 147.500 | 147.500 | 126.009 | 126.009 | 12 | 12 | khớp |
 | CB18 | App | combo tắt voucher (K4) + voucher tiền: quầy CHẶN, App tự gỡ | 104.501 | 104.501 | 104.501 | 104.501 | 10 | 10 | khớp |
-| CB19 | quầy | bán combo rồi HUỶ (ví + tiền mặt): tiền về tài khoản, điểm thu lại | 147.500 | 147.500 | 147.500 | 147.500 | 14 | 14 | khớp |
+| CB19 | quầy | bán combo rồi HUỶ (ví 30.000đ + tiền mặt, khách đưa dư 200.000đ): tiền về tài khoản, điểm thu lại | 147.500 | 147.500 | 147.500 | 147.500 | 14 | 14 | khớp |
 | CB20 | quầy | bán combo rồi HOÀN 60.000đ vào tài khoản | 118.000 | 118.000 | 118.000 | 118.000 | 11 | 11 | khớp |
 Đơn chỉ có dòng App (CB10, CB18): ở quầy máy chủ CHẶN đúng luật (mã / voucher không dùng được với combo), nên không có đơn quầy để so.
 
@@ -79,7 +79,7 @@ phép cộng của App cũ (B5d) · thẻ hạng, ví, trả một phần + QR (
 **KHÔNG đụng:** cách chia giá, hạng, điểm, voucher, mã của COMBO-1a; `giuCho.js`; đường đơn sàn; cấu trúc CSDL.
 Lệch so với phiếu: `customers-v2.js` có sửa 2 dòng (một câu SELECT + một require) — đường `lich su don` của thẻ khách, ngoài phần tab Khách. Không đọc được nhánh KHACH-TQ-1 để đối chiếu → chat xem khi ghép.
 
-## Chỗ vá → đột biến (`python3 viec/COMBO-1c/dot_bien.py`, đối chứng XANH) — 53 đột biến · BẮT 53 · SỐNG 0 · HỎNG 0 · LẠC 0
+## Chỗ vá → đột biến (`python3 viec/COMBO-1c/dot_bien.py`, đối chứng XANH) — 56 đột biến · BẮT 56 · SỐNG 0 · HỎNG 0 · LẠC 0
 | Chỗ vá | Đột biến |
 |---|---|
 | `chuong-trinh.js` dsComboApp + `/menu` | BV-A-MENU · BV-A-KENH · VS-A-LO-CAU-HINH · VS-A-MAT-CHENH · VS-A-GIA-HANG-GOP · BV-A-HET-HANG · VS-A-NGUNG-GIU · VS-A-DATA-LAN · BV-A-HET-HANG-GIA · BV-A-MUA-KEM |
@@ -93,7 +93,8 @@ Lệch so với phiếu: `customers-v2.js` có sửa 2 dòng (một câu SELECT 
 | `don-mo-rong.js` | BV-B7-CHO-THU · VS-B7-LO-KHOA |
 | `damages.js` | BV-B8-CHAN · VS-B8-CO · BV-B8-MON · BV-B8-TRAN |
 | Lưới tính tiền (code 1a không đổi + trọng tài) | VS-C-TIEN-DU-O-DAU · VS-C-TIEN-LAM-TRON · VS-C-HANG-CHUNG · VS-C-DIEM-TAT · VS-C-TRONG-TAI-CUOI · VS-C-TRONG-TAI-DONG · VS-C-SINH-DUA |
-| `client/src/pages/BanHang/combo.js` tienDong (`gia_ct`) | không thêm đột biến: ca CT1b L4b ĐỎ trên bản gốc chính là "bỏ vá" |
+| `client/src/pages/BanHang/combo.js` tienDong (`gia_ct`) | BV-GIA-CT |
+| `thu_CT1b.js` ca K8 (code form không đổi) | BV-K8-MON · VS-K8-NUT |
 
 ## Phát hiện (ngoài phạm vi — không sửa)
 1. **NẶNG (điểm), CÓ TỪ TRƯỚC — cần một việc nhỏ:** `server/utils/diemThat.js` `tienHoanTinhDiem` gom theo `product_code`, không đọc `combo_so`. Đơn vừa có món X trong combo TẮT điểm vừa có X bán lẻ:
@@ -106,6 +107,9 @@ Lệch so với phiếu: `customers-v2.js` có sửa 2 dòng (một câu SELECT 
 5. Không đọc được nhánh KHACH-TQ-1 / DONVI-1b (người gác chặn) → chat rà xung đột khi ghép.
 6. Combo giá thấp tới mức một ô chia ra 0đ (vd combo 1.000đ gồm món 35.000đ và món 1đ): `/menu` vẫn ghi còn bán, đặt thì bị `COMBO_KHONG_HOP_LE`. Đọc code, chưa chạy; giá thật không chạm tới, không mất tiền.
 7. `thu_COMBO1a.js`, `thu_COMBO1b.js` chưa từng nằm trong `npm test` → đã đưa vào cùng `thu_COMBO1c.js`.
+8. Bộ sinh đơn ngẫu nhiên KHÔNG combo còn báo oan "Trả lại khách" khi tài khoản đủ trả cả đơn mà vẫn nhập tiền khách đưa (3 đơn / 500, hạt 4321) — có từ KHOP-TIEN-1. Sửa sẽ đổi đơn của mọi hạt cũ → để việc riêng, làm cùng Phát hiện 2.
+9. `viec/CT-1b/dot_bien.py` đột biến BV-CT-FORM-MIEN-CO-MON-TAT neo vào chuỗi đã đổi từ COMBO-1b → lạc. Ca K8 nay có BV-K8-MON của việc này canh thay.
+10. `thu_CT1a` K5g chỉ dò chữ trong 3 file; đường đặt đơn App nay đọc bảng chương trình QUA `utils/combo.js` (chỉ để đổi mã combo ra số), không áp giá — K5f vẫn thử bằng đơn thật.
 
 ## Soát độc lập — lần 1 (nguyên văn, chỉ hạ bậc tiêu đề)
 KHÔNG ĐẠT (HEAD b7fb45a)
@@ -286,6 +290,65 @@ BÀI HỌC:
 **Phiên chính xử lý sau lần 2 (commit a3b0a6e, d2eb473):** sửa bộ sinh đơn — đơn combo trừ tài khoản không kèm tiền khách đưa (ca C3c đỏ 12 đơn → xanh, đột biến VS-C-SINH-DUA). Nghi ngờ 1: giữ `thanh_phan` ở danh sách đơn App
 (phiếu mục đọc lại đơn: người pha phải thấy từng món). Nghi ngờ 2 → Phát hiện 6.
 
+## Soát độc lập — lần 3 (phạm vi hẹp: a3b0a6e…0304962; nguyên văn, chỉ hạ bậc tiêu đề)
+**ĐẠT**: không có lỗi NẶNG, không đổi hành vi tiền. Có 4 lỗi NHẸ, trong đó lỗi 1 nhiều khả năng làm cổng ĐỎ. Soát ở HEAD 0304962; tôi không sửa gì trong kho.
+
+#### LỖI TÌM ĐƯỢC
+1. **`viec/COMBO-1c/bang_chung_do.txt:4-7` – NHẸ, cần làm trước khi chạy cổng (K6, LUẬT 6.1).**
+   - Chỉ có `SỐ CA` cho 4 bài: COMBO1c, COMBO1b, HOPDONG_KH, KHOPTIEN2.
+   - Thiếu 6 bài vừa ghim v74: `thu_CT1b`, `thu_DIEMHESO2`, `thu_DIEMHESO3`, `thu_GIOVANG1`, `thu_LOINHO1`, `thu_TANGTAY1`. Bản đang sửa dở trong cây làm việc cũng thiếu.
+   - Gốc là hợp đồng v73 nên cả 6 bài đỏ hợp lệ trên gốc. Phép A16 (`tu_chay/cong.js:345-359`) đòi mỗi bài như vậy một dòng `SỐ CA`. Tôi đọc code cổng, chưa chạy. `thu_CT1b` = 132 ca (tôi vừa chạy); 5 bài kia cần chạy để lấy số.
+   - `trang_thai.md` cũng chưa nhắc K8, L4b, K5g.
+
+2. **`cong_cu/thu_CT1b.js:997` (K8) – NHẸ, K3: mẫu mới xanh oan một phần.**
+   - Vẫn bắt được: bỏ bộ lọc `mon: mon` → đỏ; đảo bộ lọc → đỏ (tôi thử trên chuỗi trong bộ nhớ).
+   - Không bắt được: hàng nút "món được miễn" ở `client/src/pages/CaiDat/ChuongTrinh.jsx:199` đổi `nguon.mon.map` thành `nguon.monCombo.map` → K8 vẫn XANH, trong khi món đã bật công tắc lọt vào danh sách.
+   - Trước COMBO-1b chỉ có một danh sách nên không có lỗ này. Code hiện tại vẫn đúng.
+   - Đề xuất: thêm vế `/\{nguon\.mon\.map\(/.test(fCt) && !/nguon\.monCombo\.map/.test(fCt)`, kèm một đột biến.
+
+3. **`viec/CT-1b/dot_bien.py:126` – NHẸ, K4: neo lạc.**
+   - `BV-CT-FORM-MIEN-CO-MON-TAT` neo `.filter((p) => !p.la_topping && !Number(p.khong_vao_ct))`. Chuỗi này không còn từ COMBO-1b.
+   - `viec/COMBO-1c/dot_bien.py` không có đột biến nào cho K8, nên mẫu K8 mới hiện không có phá thử canh.
+   - Đề xuất: thêm vào bộ COMBO-1c hai đột biến, bỏ lọc `mon` và lỗi 2.
+
+4. **`cong_cu/khop/sinh.js:88-92` – NHẸ, K4: chỉ sửa nhánh `--combo`.**
+   - Đơn KHÔNG combo còn đúng lỗi "đòi tiền thối oan", có từ KHOP-TIEN-1. Tôi chạy lại được với `chay.js --chon` (1 món B, ví 500.000, tiền mặt + trừ ví, `dua` 500.000) → **3 chỗ hỏng "Trả lại khách … trọng tài 500.000đ"**.
+   - `--so 500 --hat 4321` không combo sinh 3 đơn có ví 500.000 kèm `dua`: S149, S243, S306. Tầng cố định không dính.
+   - Sửa `sinh.js` chung sẽ đổi đơn không combo theo hạt cũ, nên ghi Phát hiện là đủ.
+
+#### NGHI NGỜ (không chặn)
+- **Phủ ca bị hẹp, đúng điều bạn hỏi.** Đơn combo + tiền mặt + trừ ví MỘT PHẦN + khách đưa dư không còn ở bộ ngẫu nhiên, cũng không có trong CB01–CB20 (CB19 không có `khach_dua`).
+  - Tôi chạy tay ca đó (K1, ví 20.250, đưa 100.000) → 330 phép · **0 hỏng**, máy chủ đúng.
+  - Vẫn còn 32–35 đơn "tiền mặt + trừ ví" trên 500 đơn combo, và ca không combo ở `don_co_dinh.js:102`.
+  - Rẻ nhất là thêm `khach_dua` vào CB19 hoặc một đơn cố định. Chú thích dòng 88 nói "ví trả hết" nhưng code bỏ `dua` cả khi ví trả một phần, nên sửa lời.
+- **K5g xanh vì dời file.** Phép chỉ dò chữ `pos_chuong_trinh` trong 3 file, còn `donApp.js` nay đọc gián tiếp qua `combo.js`. Tôi không coi là lách: `combo.js` vốn là nơi giữ combo, và K5f vẫn thử tổng tiền bằng đơn thật. Nên ghi một dòng vào `trang_thai.md`.
+- **`tienDong` chỉ giống THỨ TỰ với `giaHang.giaDong`.** Hàm này dùng `??`, còn `giaDong` dùng `||` cho Giờ vàng và hạng, nên khác nhau khi giá bằng 0. Có từ trước, không do đợt này.
+
+#### NGHIỆM THU
+- **Dời câu đọc sang `combo.js`: y nguyên hành vi.**
+  - SQL giống hệt; `Set` bỏ trùng; danh sách rỗng → `Map` rỗng, không truy vấn; khoá là chuỗi mã; `id` là Number; `tich_diem` là boolean; `combo_so` là Number.
+  - Mỗi hàm chỉ có một chỗ gọi (`donApp.js:233`, `:617`), đều truyền `{ query }` đúng thứ tự, cùng `query` như trước. Không thêm `require` vào `combo.js` nên không sinh vòng nạp mới.
+- **`tienDong`: không đổi số.** Hàm chỉ được gọi cho dòng combo (`BanHangMoi.jsx:657`) và topping trong combo (`combo.js:64`). `orders.js:311` chặn combo + chương trình (`COMBO_KHONG_GOP`), `orders.js:1208` trả `gia_ct: null` nên rơi về `unit_price`.
+- **dist khớp src.** Hai bundle chỉ khác đúng đoạn `??s.gia_ct` (+10 ký tự); `index.html` trỏ đúng `index-BOkw1Hnj.js`; CSS không đổi; thư mục chỉ có một file js.
+- **PHIEN_BAN:** không còn bài nào ghim 73. Hợp đồng ghi 74 ở cả đầu file lẫn khối máy đọc; các bài khác dùng `≥`.
+- **Bài đã chạy:** `thu_COMBO1c` 140 đạt · 0 hỏng; `thu_CT1b` 132 đạt · 0 hỏng (J2, K8, L4b xanh); `thu_CT1a` 75 đạt · 0 hỏng (K5g xanh).
+
+#### CHƯA SOÁT ĐƯỢC
+- Không chạy `npm test`, `cong.js`, bộ đột biến (theo lệnh).
+- Không chạy 5 bài ghim v74 còn lại, chỉ đọc diff và grep.
+- Không tự build lại client, chỉ so hai bundle trong git.
+- Không so được với main vì máy không có `origin/main`.
+
+#### BÀI HỌC
+- **K3:** tách một danh sách thành hai thì bài dò chữ phải khoá cả NƠI DÙNG, không chỉ nơi tạo.
+- **K4:** đổi mẫu dò của bài cũ thì grep luôn neo trong `viec/*/dot_bien.py` của việc cũ.
+- **K4:** sửa bộ sinh đơn ở nhánh mới thì thử cùng lỗi ở nhánh cũ.
+
+**Vòng sửa 4 (LUẬT §6.5 — chỉ lỗi nhẹ, chỉ bài thử và công cụ thử, không đụng `server/`, `client/`; commit e1b79f2):** lỗi 1 đã ghi đủ `SỐ CA` (7eb92d6) · lỗi 2, 3: K8 khoá thêm nơi vẽ nút + đột biến BV-K8-MON, VS-K8-NUT, BV-GIA-CT ·
+CB19 thêm khách đưa dư 200.000đ (trả một phần tài khoản) → 10.270 phép · 0 hỏng · lỗi 4 → Phát hiện 8.
+
+SOÁT LẦN CUỐI: chat soát thay
+
 ## Soát bảo mật
 Lần 1 (HEAD d06e29a) · trước lọc 0 lỗi, sau lọc 0 lỗi. Báo cáo nguyên văn (chỉ hạ bậc tiêu đề):
 
@@ -377,3 +440,74 @@ Mình chỉ đọc code, không chạy bài thử, không sửa file. `git diff 
 Chỉ đọc code, không chạy bài thử, không đọc nội dung bundle. Cây làm việc có 3 file chưa commit trong `viec/COMBO-1c/` (`bang_chung_do.txt`, `dot_bien.py`, `trang_thai.md`), nằm ngoài phạm vi soát; không file nào thuộc `server/` hay `client/`.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Kiểm lần cuối
+- `npm test -- --day-du` lần 1 (HEAD d06e29a): 266 đạt · 5 hỏng. Đã truy từng cái: 3 bài (BH2, SAOLUUDEM1, NDAPI1) hỏng vì kho tải về thiếu lịch sử git (`bad revision`) → tải đủ lịch sử là đo được; CT1a K5g bắt ĐÚNG (đường đặt đơn tự đọc
+  bảng chương trình) → dời hai câu đọc về `utils/combo.js`, không sửa bài; TANGTAY1 N5d ghim số hợp đồng 73 → ghim lại 74.
+- Rà thêm 42 bài thử KHÔNG nằm trong bộ kiểm: 5 bài khác cũng ghim số hợp đồng 73 → ghim lại 74. CT1b còn hai ca đỏ từ COMBO-1b (K8 mẫu dò cũ, L4b `tienDong` thiếu `gia_ct`) → sửa cả hai. 37 bài còn lại cho kết quả giống hệt bản gốc
+  từng dòng ✗ (chỉ khác giờ, mã ngẫu nhiên và vài file bản gốc trong nháp không có).
+- Cổng đầy đủ (`cong.js chay`, trong đó có `npm test -- --day-du`): kết quả ở cuối file.
+
+## Đếm nghiệm thu (bài thử `cong_cu/thu_COMBO1c.js` trừ khi ghi khác)
+| Mục phiếu | Bằng chứng |
+|---|---|
+| A1 đọc combo | A1a, A1a2, A1b, A1c–A1c4, A1d–A1d4, A1e, A1f, A1g |
+| A2 App cũ y như trước | A2a (giống từng byte), A2a2, A2a3, A2b |
+| A3 cỡ cố định, trần topping | A3a, A3b, A3c + Ghi chú v74 (`thu_HOPDONG_KH` ca v74) |
+| B1 dòng giỏ, không đọc giá App | B1a–B1a3, B1b, B1b2, B1c, B1c2 |
+| B2 tồn cộng chung | B2a, B2a2, B2b |
+| B3 voucher / mã | B3a, B3b, B3b2, B3c (2 ca), B3c2, B3d, B3e |
+| B4 một dòng `mon[]` | B4a, B4a2, B4b–B4b3, B4c–B4c3 |
+| B5 đọc lại đơn, bill | B5a, B5a2, B5b, B5b2, B5c–B5c5, B5d, B5d2, B5e, B5e2 |
+| B6 phiên giữ giá lúc đặt | B6a0, B6a, B6b |
+| B7 bốn nơi còn ghi từng món | B7a, B7b0, B7b, B7b2, B7e, B7c, B7c2, B7d |
+| B8 chặn đền riêng món trong combo | B8a, B8a2, B8a3, B8b, B8b2 |
+| C1 trọng tài độc lập | C1a–C1e (3.000 bộ giá ngẫu nhiên khớp từng ô; trọng tài không nạp code máy chủ) |
+| C2 đơn cố định mọi nơi | C2a–C2d; 21 đơn CB01…CB20 + CB11b, 10.270 phép, 0 lệch; bảng "Phép tính đã so"; dòng combo ở Đối soát: C4e |
+| C3 ≥ 500 đơn ngẫu nhiên | C3a–C3c; hạt 7 và 8 = 500 đơn, 148.176 phép, 0 lệch do combo |
+| C4 vòng đời | C4a–C4a3, C4b, C4b2, C4c, C4d, C4d2, C4e |
+| C5 dữ liệu | C5a (4 ca), C5b–C5b3, C5c–C5c3 |
+| C6 gửi sai cố ý | C6a–C6i (28 ca), C6z, C6z2, C6l, C6l2 |
+| D hợp đồng v74, sửa chữ v73, thư, gói mẫu | `thu_HOPDONG_KH` 246 đạt · 0 hỏng; `thu_app_kh.md`; C2d (`--xuat`) |
+| Nghiệm thu 1: đỏ → xanh, VS- + BV- | `bang_chung_do.txt`; 56 đột biến, BẮT 56, đối chứng xanh |
+| Nghiệm thu 2: 5 bài + `--day-du` + cổng | COMBO1a 79 · COMBO1b 88 · KHOPTIEN1 106 · KHOPTIEN2 109 · HOPDONG_KH 246, đều 0 hỏng; cổng: mục "Kiểm lần cuối" |
+| Nghiệm thu 3: bảng "Phép tính đã so" | có, 36 dòng |
+
+## Báo cáo 7 mục
+```
+VIỆC:        COMBO-1c — Bán combo trên App khách (hợp đồng v74) + trọng tài tính tiền combo
+ĐÃ SỬA:      server/routes/chuong-trinh.js dsComboApp, kh/index.js — /menu thêm khoá `combo`
+             server/utils/donApp.js — nhận giỏ combo, tồn, gỡ mã / voucher, một dòng combo ở báo giá + đọc lại đơn
+             server/utils/combo.js, dongHoaDon.js, giaoHang.js, donQuay.js, routes/don-mo-rong.js, customers-v2.js — bill, đơn giao, bill chờ thu, thẻ khách
+             server/routes/damages.js — chặn đền riêng món trong combo; orders.js — không trả combo_ct
+             client/src/pages/BanHang/combo.js — tienDong đọc cả gia_ct (dist đã dựng lại)
+             cong_cu/khop/* — trọng tài, đơn mẫu, bộ sinh biết combo; 6 bài cũ ghim lại hợp đồng v74; HOP_DONG_API_KH.md v74
+             Đường tiền COMBO-1a: không đổi dòng công thức nào
+BÀI THỬ:     bản chưa vá → ĐỎ 107 ca (thu_COMBO1c); sau khi vá → 140 đạt · 0 hỏng. Phá thử 56/56 bị bắt
+ĐÃ RÀ K4:    grep "pos_order_items" trong server/ → ~53 chỗ, mọi chỗ đọc món của đơn đã xét combo_so; còn 1 chỗ ngoài Phạm vi (Phát hiện 1)
+             grep "PHIEN_BAN 73" trong cong_cu/ → 6 bài, ghim lại hết. KHÔNG đổi: /menu data[], /chuong-trinh, đơn không combo, thẻ hạng, ví, giuCho.js, đơn sàn, CSDL
+CHƯA KIỂM:   App KH thật vẽ combo (kho khác) · in giấy thật · hãng giao thật · tốc độ trên Turso · xung đột với KHACH-TQ-1 / DONVI-1b (không đọc được nhánh)
+             · combo giá cực thấp (Phát hiện 6, chỉ đọc code)
+GIT:         xem `git log --oneline -2` ở câu trả lời cuối
+BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## Bài học
+**KHOÁ (đã làm trong việc này)**
+1. Cờ "còn bán" và danh sách mua kèm trả cho App phải khớp đúng điều kiện đường đặt đơn sẽ chặn → ca A1f, A1g.
+2. Đơn ngẫu nhiên: trừ tài khoản không kèm tiền khách đưa → ca C3c (hạt lạ của người soát lộ ra, hạt 7 / 8 không thấy).
+3. `thu_COMBO1a`, `1b`, `1c` đưa vào `npm test` (1a, 1b trước đó không nằm trong bộ kiểm nên CT1b, CT1a đỏ mà không ai biết).
+
+4. Tách một danh sách thành hai → bài dò chữ khoá cả nơi TẠO lẫn nơi VẼ → ca K8 + VS-K8-NUT.
+
+**KHOÁ (đề xuất, ngoài Phạm vi)**
+5. `diemThat.js`: ca đền món LẺ trùng mã với món trong combo TẮT điểm, đền hết → điểm về 0 (hôm nay 10 → 4) — Phát hiện 1.
+
+**NGUYÊN TẮC (đề xuất cho KHUON_LOI.md, máy không tự sửa)**
+1. K1 — ghi Phát hiện "hiện chưa chạm tới được" thì phải thử MỌI đường còn mở và kèm số đo. Đã gây: hồ sơ ghi lỗi trừ điểm là chưa chạm tới, người soát chạm được qua đường đền món lẻ.
+2. K4 — tăng `PHIEN_BAN` hợp đồng → grep `PHIEN_BAN` trong MỌI `cong_cu/thu_*.js`, kể cả bài không nằm trong `npm test`. Đã gây: 6 bài ghim số 73, chỉ 1 bài lộ ở bộ kiểm.
+3. K7 — phiên mở từ kho tải thiếu lịch sử: chạy `git fetch -q --unshallow` TRƯỚC `--day-du`, nếu không ba bài so với gốc đỏ oan và mất ~20 phút.
+
+**BỎ**
+1. Phép bắt đột biến nhận nhầm dòng ✓ có chữ "✗" trong tên ca — chỉ một lần, đã sửa ngay trong `dot_bien.py`.
+2. Lệnh bị người gác chặn vì viết ghép (cd … ;, heredoc + chạy) — đã có lời hướng dẫn trong chính câu chặn.
