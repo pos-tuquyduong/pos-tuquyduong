@@ -87,7 +87,7 @@ const choMayChu = async () => {
     await chup('2_lich_tuan');
 
     await nut('Thêm ngày cụ thể').click();
-    const oNgay = trang.getByLabel('Ngày cụ thể');
+    const oNgay = trang.getByLabel('Ngày cụ thể', { exact: true });
     k(`${rong}: ô thêm ngày điền sẵn giờ lịch tuần, nút Lưu lịch khoá tới khi thêm / huỷ`, (await trang.getByLabel('Từ (ngày cụ thể)').inputValue()) === '12:00' && (await trang.getByLabel('Đến (ngày cụ thể)').inputValue()) === '19:00'
       && await nut('Lưu lịch').isDisabled() && (await oNgay.getAttribute('min')) === homNay);
     await nut('Thêm ngày này').click();
