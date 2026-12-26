@@ -103,4 +103,4 @@ async function kiemDonCt(q, body, phien, { getNow, normalizePhone }) {
   return { ct, items: tach };
 }
 
-module.exports = { kiemDonCt, SQL_DANG_CHAY, KIEU, KENH, PT_HANG_TOI_DA, chupCt, SQL_LUOT, thamSoLuot, demLuot, ptHangCt, docJson, kyCua, laSinhNhat };
+module.exports = { kiemDonCt, docChuongTrinhChay, SQL_DANG_CHAY, KIEU, KENH, PT_HANG_TOI_DA, chupCt, SQL_LUOT, thamSoLuot, demLuot, ptHangCt, docJson, kyCua, laSinhNhat };

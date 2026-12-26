@@ -376,7 +376,7 @@ export default function InvoicePreview({ config, size = '80mm', logo = '', order
                   )}
                   {!item.con && hasTier && (
                     <div style={{ fontSize: '0.75em', color: '#5b3ea3', fontWeight: 'bold', marginTop: '0.5mm' }}>
-                      🎖️ Khách hàng {data.customer?.tier || 'hội viên'}
+                      {item.la_ct ? '🎓 Giá chương trình' : <>🎖️ Khách hàng {data.customer?.tier || 'hội viên'}</>}
                     </div>
                   )}
                 </td>
@@ -713,9 +713,12 @@ export function HoaDonTo({ to, size = '80mm', logo = '' }) {
         {dau.giao && <div><b>{dau.giao}</b></div>}
         {dau.giao_ve && <div>{dau.giao_ve}</div>}
         {dau.giao_gc && <div>{dau.giao_gc}</div>}
+        {dau.ct_o && <div style={{ border: '1px solid #000', padding: '1px 4px', margin: '3px 0', textAlign: 'center', fontWeight: 700 }}>{dau.ct_o}</div>}{/* CT-1c */}
+        {dau.ct_da_xem && <div style={{ fontSize: '0.9em' }}>{dau.ct_da_xem}</div>}
       </div>
       {to.mon.map((m, i) => (
         <div key={i} style={{ marginBottom: 3 }}>
+          {m.tieu_de && <div style={{ fontWeight: 700, margin: '4px 0 2px' }}>{m.tieu_de}</div>}{/* CT-1c: đầu mỗi phần của đơn chương trình */}
           <div style={hang}>
             <span style={m.con ? { paddingLeft: m.topping ? 20 : 12, fontWeight: m.khong_diem ? 700 : undefined } : m.topping ? { paddingLeft: 12 } : undefined}>{m.topping || m.khong_diem ? m.ten : m.con ? `· ${m.ten}` : `${m.sl} x ${m.ten}`}</span>{/* TOPPING-1 · COMBO-1b: con = món trong combo, không ghi tiền */}
             <span style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>

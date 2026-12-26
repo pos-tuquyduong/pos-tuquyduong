@@ -5,6 +5,7 @@
  * GIAO-1: "Giao hàng · Ahamove" (KhungGiao) — phí ship máy chủ lấy từ báo phí; chưa gắn phí thì khối thu tiền ẩn. Nút "Giao hàng" mở màn 4 cột.
  * TOPPING-1: topping + ghi chú nhanh theo từng món (KhungChonMon), tab "Topping" bán riêng, dòng topping con trong giỏ. Chưa làm: đổi điểm.
  * COMBO-1b: nhóm Combo (KhungCombo) — giỏ một dòng combo, món bên trong là dòng con; mã / voucher không đi cùng combo tự gỡ và báo rõ.
+ * CT-1c: nút chương trình đặc biệt (NutChuongTrinh) + giỏ hai phần (chuongTrinh.js) — món miễn đứng đầu giỏ, mọi số tiền từ tinh-thu.
  */
 import { datCoGio } from '../../components/hoQuay';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -16,6 +17,8 @@ import ThanhKhach from './ThanhKhach';
 import KhungChonMon from './KhungChonMon';
 import KhungCombo from './KhungCombo';   // COMBO-1b
 import { baoGoVoucher, datCombo, goVoucherTuManKhach, goVoucherTuTinhThu, laCombo, soDongCua, soMonCua, tienDong } from './combo';
+import NutChuongTrinh from './NutChuongTrinh';   // CT-1c
+import { chuPhan, dongTienCt, duaLenDau, duocMien, gopVaoGio, lyDoMoCt, soDongCt, tachPhan, thieuMien, voucherCuaCt } from './chuongTrinh';
 import ThuTien from './ThuTien';
 import ManKetThuc from './ManKetThuc';
 import ManPin from './ManPin';
@@ -29,7 +32,7 @@ import { giaMonKenh, giaTpKenh } from './kenh';   // KENH-1a: giá kênh (chỉ 
 import ChipNhan from './ChipNhan';   // NHAN-MON-1: chip nhãn cạnh tên món
 import AnhMon, { HinhLy, mauNhom, AnhTab, BieuTuongThe, NutTab } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
-import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, dongGioMoi, dongUuDaiDot, khoaGop, monTheoCo, nhanDot, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaLuatB, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift, tienMatQuay, soDuSauDon, NHIP_BAO_THU_MS, BUOC_THU_TRONG, buocThuTheoKhoa, buocConDung, hoiPinMoi } from './tinh';
+import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, dongGioMoi, dongUuDaiDot, monTheoCo, nhanDot, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaLuatB, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift, tienMatQuay, soDuSauDon, NHIP_BAO_THU_MS, BUOC_THU_TRONG, buocThuTheoKhoa, buocConDung, hoiPinMoi } from './tinh';
 import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh mã lượt bấm của Kho
 import { NutThongTin } from '../../components/ThongTinMon';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1: tải MỘT lần khi màn mở, không tải mỗi lần chạm món
@@ -71,6 +74,10 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const [dsGift, setDsGift] = useState([]);                 // QUA-TANG-1: mệnh giá gift card đang bật
   const [dsCombo, setDsCombo] = useState([]);               // COMBO-1b: combo bán ở quầy hôm nay
   const [khungCb, setKhungCb] = useState(null);             // { combo, dong? } — khung chọn combo đang mở
+  const [dsCt, setDsCt] = useState([]);                     // CT-1c: chương trình đặc biệt đang chạy ở quầy
+  const [monKhongCt, setMonKhongCt] = useState([]);         // id món bật "không cho vào chương trình"
+  const [ctBat, setCtBat] = useState(null);                 // chương trình đang bật cho đơn này + da_xem; null = không
+  const ct = useMemo(() => ctBat && { ...ctBat, ...dsCt.find((c) => c.id === ctBat.id) }, [ctBat, dsCt]);   // chủ quán vừa sửa cài đặt → theo bản mới
   const [nhom, setNhom] = useState('all');
   const [gio, setGio] = useState([]);
   const [khach, setKhach] = useState(null);
@@ -143,7 +150,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   }, [napSanPham, napFlash]);
   const napKenh = useCallback(() => kenhApi.dsBat().then((r) => setDsKenh(r.data || [])).catch(() => {}), []);   // KENH-1a: không tải được → không hiện hàng chip, bán quầy như cũ
   useEffect(() => { napKenh(); }, [napKenh]);
-  const napCombo = useCallback(() => chuongTrinhApi.dangChay().then((r) => setDsCombo(r.combo || [])).catch(() => {}), []);   // COMBO-1b: không tải được → chỉ không hiện nhóm Combo
+  const napCombo = useCallback(() => chuongTrinhApi.dangChay().then((r) => { setDsCombo(r.combo || []); setDsCt(r.data || []); setMonKhongCt(r.mon_khong_vao_ct || []); }).catch(() => {}), []);   // COMBO-1b · CT-1c: không tải được → chỉ không hiện nhóm Combo / nút chương trình
   useEffect(() => { napCombo(); }, [napCombo]);
   const lamMoiNgam = useCallback(() => Promise.all([napSanPham(true), napFlash(), napKenh(), napCombo()]), [napSanPham, napFlash, napKenh, napCombo]);   // LAM-MOI-1: MỘT nhịp chung cho món + Flash (+ kênh)
   useLamMoiKhiQuayLai(lamMoiNgam);
@@ -158,6 +165,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   });
   const chonKhach = async (c, hangQuan = dsHang) => {
     if (khach?.phone !== c.phone) setGio((g) => g.filter((m) => !m.the));   // đổi khách: hạng khách mới chưa tra → bán lại thẻ qua kiemTraThe
+    if (khach && khach.phone !== c.phone) setCtBat(null);   // CT-1c: giấy tờ vừa xem là của khách trước; khách lẻ rồi mới chọn khách thì giữ
     const luot = ++luotKhach.current;                      // tra hạng / điểm về muộn của khách trước thì bỏ
     setKhach(c); setLoi(''); datLaiCach(); setHang(null); boVoucher();
     if (c.balance == null) docVi(c, luot);
@@ -191,7 +199,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     }).catch((e) => { if (luotKhach.current === luot) setLoi('Chưa mở được khách vừa chọn: ' + e.message); });
   }, [chonSan]);   // eslint-disable-line react-hooks/exhaustive-deps -- một lần theo khách được gửi sang
   const boKhach = () => {
-    luotKhach.current++; setKhach(null); setHang(null); datLaiCach(); boVoucher();
+    luotKhach.current++; setKhach(null); setHang(null); datLaiCach(); boVoucher(); setCtBat(null);
     setGio((g) => (layGoiNap(g) || layGift(g)?.khuyen_mai ? [] : g.filter((m) => !m.the)));   // NAP-1 / QUAY-UI-1 / QUA-TANG-1: gói nạp, thẻ, gift khuyến mãi cần khách — bỏ khách thì bỏ khỏi giỏ
   };
 
@@ -231,13 +239,15 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       if (viec === 'tai_cho_bao_lai') setLanBaoGio((n) => n + 1);   // máy chủ không còn giỏ (khởi động lại) → báo lại giỏ, kèm voucher vừa lật
     }
   };
-  const khoaGio = useMemo(() => khoaTinh(gio, khach, ma, giao), [gio, khach, ma, giao]);   // không gồm voucher: chạm chip không báo lại giỏ
+  // CT-1c: chương trình không cho voucher → không gửi voucher nào, kể cả khi nhịp hỏi màn khách vừa trả về danh sách cũ
+  const vcGui = useMemo(() => (ct && !ct.cho_voucher ? [] : vcChon), [ct, vcChon]);
+  const khoaGio = useMemo(() => khoaTinh(gio, khach, ma, giao, [], ct), [gio, khach, ma, giao, ct]);   // không gồm voucher: chạm chip không báo lại giỏ
   const [lanBaoGio, setLanBaoGio] = useState(0);            // thu hỏng / huỷ QR → báo lại giỏ = mở khoá màn khách
   useEffect(() => {
     if (!coManKhach) return undefined;
     const luot = luotVc.current;
     const h = setTimeout(async () => {
-      const r = await manKhach.baoGio(thanBaoGio({ gio: kenhId ? [] : gio, khach, ma, giao: giaoThan, vouchers: donRieng ? [] : vcChon, qr }));   // KENH-1a: đơn sàn không lên màn khách (giá kênh)
+      const r = await manKhach.baoGio(thanBaoGio({ gio: kenhId ? [] : gio, khach, ma, giao: giaoThan, vouchers: donRieng ? [] : vcGui, qr, ct }));   // KENH-1a: đơn sàn không lên màn khách (giá kênh)
       if (r.kq) nhanVc(luot, r.kq);
     }, DO_TRE_TINH_MS);
     return () => clearTimeout(h);
@@ -255,14 +265,14 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   }, [canHoiVc]);   // eslint-disable-line react-hooks/exhaustive-deps -- nhanVc chỉ dùng ref + setter
 
   // ── Giá do máy chủ tính ── chỉ hỏi lại khi khoá (khách + tổng số lượng từng món + mã + voucher) đổi; gõ ghi chú không đổi khoá.
-  const khoa = useMemo(() => khoaTinh(gio, khach, ma, giao, vcChon), [gio, khach, ma, giao, vcChon]);
+  const khoa = useMemo(() => khoaTinh(gio, khach, ma, giao, vcGui, ct), [gio, khach, ma, giao, vcGui, ct]);
   const giaoThan = giao ? { ma_bao_phi: giao.ma_bao_phi, ten: giao.ten, sdt: giao.sdt, ghi_chu: giao.ghi_chu } : null;
   useEffect(() => {
     const luot = ++luotTinh.current;                       // câu trả về muộn của giỏ cũ bị bỏ
     if (!gio.length || kenhId) { setMayChu(null); setLoiTinh(''); return undefined; }   // KENH-1a: giỏ sàn không hỏi tinh-thu (giá quầy)
     const h = setTimeout(async () => {
       try {
-        const r = await ordersApi.tinhThu(thanTinhThu(gio, khach, ma, giaoThan, vcChon));
+        const r = await ordersApi.tinhThu(thanTinhThu(gio, khach, ma, giaoThan, vcGui, ct));
         if (luotTinh.current !== luot) return;
         const { goMa, go } = goVoucherTuTinhThu(r, ma, vcChon);   // COMBO-1b (4c): thêm combo vào giỏ đang có mã % → tự gỡ, báo gỡ mã nào, vì sao
         baoGo(go);
@@ -302,13 +312,13 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       if (daBaoThu.current) { daBaoThu.current = false; manKhach.baoThu(null, null); }
       return undefined;
     }
-    const gui = () => manKhach.baoThu(thanTinhThu(gio, khach, ma, giaoThan, donRieng ? [] : vcChon), buocGui);
+    const gui = () => manKhach.baoThu(thanTinhThu(gio, khach, ma, giaoThan, donRieng ? [] : vcGui, ct), buocGui);
     daBaoThu.current = true; gui();
     const h = setInterval(gui, NHIP_BAO_THU_MS);   // giữ sống: máy chủ bỏ bước thu sau SONG_GIAY không nghe quầy
     return () => clearInterval(h);
   }, [JSON.stringify(buocGui), khoaThu]);   // eslint-disable-line react-hooks/exhaustive-deps -- giỏ / khách / mã / voucher nằm trong khoaThu
   const soLy = gio.reduce((s, m) => s + soMonCua(m), 0);
-  const dongMayChu = coSo && mayChu.items?.length === soDongMayChu(gio);   // số từng dòng máy chủ đã về đúng giỏ (thẻ nằm cuối bên máy chủ; topping ngay sau món)
+  const dongMayChu = coSo && mayChu.items?.length === (ct ? soDongCt(gio, ct) : soDongMayChu(gio));   // số từng dòng máy chủ đã về đúng giỏ (thẻ nằm cuối bên máy chủ; topping ngay sau món)
 
   const giaMotLy = (s) => {   // sản phẩm (price) hoặc topping trong ly (unit_price) — chỉ để hiện. GIAM-DOT-1: luật B (đợt + hạng)
     const dacBiet = !!s.is_special_group;
@@ -318,7 +328,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   // ── Giỏ ──
   const batDauDonMoi = () => {
     luotKhach.current++;                                   // KHACH-TQ-1: câu trả về muộn của khách đơn trước không rơi vào đơn mới
-    setXong(null); setDaIn(false); setGio([]); setKhach(null); setHang(null); datLaiCach(); setMa(''); setMaGo(''); boVoucher();
+    setXong(null); setDaIn(false); setGio([]); setKhach(null); setHang(null); datLaiCach(); setMa(''); setMaGo(''); boVoucher(); setCtBat(null);
     setTrang('mon'); setLoi(''); setCheDoGiao(false); setGiao(null);
   };
   // KENH-1a: đổi kênh = bắt đầu đơn mới (MỘT chỗ đặt lại: giỏ, khách, mã, voucher, giao) rồi đặt kênh. Kênh vừa bị tắt → về Tại quầy.
@@ -326,8 +336,21 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const doiKenh = (id) => {
     if (xong && !daIn) return;
     batDauDonMoi(); setKenhId(id);
-    if ([NHOM_NAP, NHOM_GIFT, NHOM_THE, NHOM_COMBO].includes(nhom)) setNhom('all');
+    roiNhomRieng();
   };
+  const roiNhomRieng = () => { if ([NHOM_NAP, NHOM_GIFT, NHOM_THE, NHOM_COMBO].includes(nhom)) setNhom('all'); };
+  // CT-1c: bật chương trình — không cho mã / voucher thì gỡ luôn; các tab đơn riêng (combo, nạp, gift, thẻ) ẩn khi đang bật.
+  const lyDoCt = lyDoMoCt({ coKenh: !!kenh, coGiao: cheDoGiao, gio });
+  const batCt = (c) => {
+    if (xong) { if (!daIn) return; batDauDonMoi(); }
+    setLoi(''); setCtBat(c); roiNhomRieng();
+    if (!c.cho_voucher) { setMa(''); setMaGo(''); }
+    const duoc = voucherCuaCt(viVoucher, c).map((v) => v.code);
+    setVcChon((ds) => ds.filter((x) => duoc.includes(x)));
+  };
+  const conThieuMien = ct ? thieuMien(gio, ct) : 0;
+  const duocMienId = (id) => duocMien(sp.find((p) => p.id === id), ct, monKhongCt);
+  const khongMien = (id) => conThieuMien > 0 && !duocMienId(id);   // chưa đủ món miễn → chỉ bấm được món hợp lệ
   useEffect(() => { if (kenhId && !kenh) { setKenhId(null); setGio([]); } }, [kenhId, kenh]);
   const bang = kenh?.bang_gia || null;
   const giaKenhHien = (s) => (s === khung?.sp ? giaMonKenh(bang, s.id, s.co_chon) : giaTpKenh(bang, s.product_id ?? s.id)) ?? 0;
@@ -344,15 +367,13 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     setLoi('');
     if (layDonRieng(gio)) { setLoi(`Giỏ đang là ${laGift ? 'gift card' : 'gói nạp'} — thu xong hoặc xoá giỏ rồi mới thêm món`); return; }
     if (kenh && giaMonKenh(bang, s.id, s.co_chon) == null) { setLoi(`Món chưa có giá ${kenh.ten}`); return; }
+    if (khongMien(s.id)) return;
     const e = kiemTraThem(s, tpCanTrongGio(gio, s.id), 1);   // TOPPING-1: topping bán riêng tính cả phần đã nằm trong các ly
     if (e) { setLoi(e); return; }
     if (coTuyChon(s)) setKhung({ sp: s }); else themVaoGio(s, { note: '', quantity: 1, topping: [] });   // không tuỳ chọn → chạm là vào giỏ
   };
-  const themVaoGio = (s, { note, quantity, topping }) => setGio((g) => {
-    const moi = dongGioMoi(s, maDong.current++, { note, quantity, topping });   // GIAM-DOT-1: mang đợt · CO-LY-1: mang `co` (khoaGop tách M / L)
-    const trung = g.find((m) => !m.the && khoaGop(m) === khoaGop(moi));   // cùng món + topping + ghi chú → gộp số ly; khác → dòng riêng
-    return trung ? g.map((m) => (m === trung ? { ...m, quantity: m.quantity + quantity } : m)) : [...g, moi];
-  });
+  // GIAM-DOT-1: mang đợt · CO-LY-1: mang `co`. Cùng món + topping + ghi chú → gộp số ly; khác → dòng riêng (CT-1c: không gộp vào món miễn)
+  const themVaoGio = (s, { note, quantity, topping }) => setGio((g) => gopVaoGio(g, dongGioMoi(s, maDong.current++, { note, quantity, topping }), ct));
   const luuKhung = ({ note, quantity, topping }) => {
     const { sp: s, dong } = khung;
     const e = kiemTraThem(s, tpCanTrongGio(gio, s.id, dong?.key), quantity);
@@ -417,7 +438,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
         paymentMethod: cachDon },
       gift: !!anh.gift,   // QUA-TANG-1: màn kết thúc hiện mã + nút in phiếu gift card
     });
-    setDaIn(false); setGio([]); setQr(null); setHoiPin(null); setMa(''); setMaGo(''); boVoucher(); setCheDoGiao(false); setGiao(null); napSanPham(true);
+    setDaIn(false); setGio([]); setQr(null); setHoiPin(null); setMa(''); setMaGo(''); boVoucher(); setCtBat(null); setCheDoGiao(false); setGiao(null); napSanPham(true);
   };
   hoanTatRef.current = hoanTat;
 
@@ -438,14 +459,14 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     try {
       if (canChotVoucher(coManKhach, donRieng)) {   // QUET-2 (chủ quán câu 2): danh sách quầy định gửi phải khớp máy chủ; khớp → màn khách khoá tới khi báo lại giỏ
         const luotThu = luotVc.current;
-        const d = xetChotVoucher(await manKhach.chotVoucher(vcChon));
+        const d = xetChotVoucher(await manKhach.chotVoucher(vcGui));
         if (d) {
           nhanVc(luotThu, { chon: d.chon, ly_do: d.loi, lan: d.lan }, true);   // máy chủ thắng — nhưng vẫn qua cổng lượt khách
           setHoiPin(null); setLoi(d.bao);
           return;
         }
       }
-      const than = thanPhien({ gio, khach, ma, cach: cach === 'chuyen_khoan' ? 'payos' : cach, dungTK: soDuDung > 0, dungMe: soDuMeDung > 0, pin, pinMe, giao: giaoThan, vouchers: donRieng ? [] : vcChon,
+      const than = thanPhien({ gio, khach, ma, cach: cach === 'chuyen_khoan' ? 'payos' : cach, dungTK: soDuDung > 0, dungMe: soDuMeDung > 0, pin, pinMe, giao: giaoThan, vouchers: donRieng ? [] : vcGui, ct,
         maGui: maGuiMoi() });   // KET-NOI-1 B1: MỘT mã cho lần bấm này — api.js gửi lại cùng mã khi rớt mạng
       phien = (await thanhToanApi.taoPhien(than)).phien;
       if (phien.tong !== tong || phien.con_lai !== phaiTra || (cach === 'tien_mat' && phien.con_lai + (phien.lam_tron || 0) !== tmQuay)) {   // giá / số dư đổi giữa lúc hỏi giá và lúc giữ tiền (Flash, quầy khác): không thu theo số cũ
@@ -532,16 +553,17 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       <DaiBanKhongKiem />
       <HangKenh ds={dsKenh} chon={kenhId} coGio={gio.length > 0} onDoi={doiKenh} />
       {!kenh && <ThanhKhach khach={khach} hang={hang} onChon={chonKhach} onBo={boKhach} />}
+      <NutChuongTrinh ds={dsCt} dang={ct} lyDo={lyDoCt} onBat={batCt} onBo={() => setCtBat(null)} />
       <div className="bh-hang-tren">
         {['all', ...dsNhom].map((n) => (
           <button key={n} className={`bh-tab bh-tab-co-ic${nhom === n ? ' bh-chon' : ''}`} onClick={() => setNhom(n)}><i className="bh-tab-ic">{n === 'all' ? <AnhTab anh={anhO.tat_ca}><LayoutGrid size={16} /></AnhTab> : <AnhTab anh={anhNhom[n]}><HinhLy nhom={n} kich={18} /></AnhTab>}</i>{n === 'all' ? 'Tất cả' : tenNhom[n] || n}</button>
         ))}
         {/* ANH-APP-1 (A1): tab Topping không phải tab nhóm (mã NHOM_TOPPING riêng) → vẽ ảnh nhóm theo mã nhóm THẬT của topping bán riêng */}
         {dsRieng.length > 0 && <NutTab chon={nhom === NHOM_TOPPING} anh={anhNhom[dsRieng[0].category]} onClick={() => setNhom(NHOM_TOPPING)}>Topping</NutTab>}
-        {!kenh && dsCombo.length > 0 && <button className={`bh-tab bh-tab-co-ic${nhom === NHOM_COMBO ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_COMBO)}><i className="bh-tab-ic"><UtensilsCrossed size={16} /></i>Combo</button>}
-        {!kenh && dsGoiNap.length > 0 && <NutTab chon={nhom === NHOM_NAP} anh={anhO.nap} onClick={() => setNhom(NHOM_NAP)}>Nạp tiền</NutTab>}
-        {!kenh && dsGift.length > 0 && <button className={`bh-tab${nhom === NHOM_GIFT ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_GIFT)}>Gift card</button>}
-        {!kenh && (dsGoiThe(dsHang).length > 0 || hangChiCap(dsHang).length > 0) && <NutTab chon={nhom === NHOM_THE} anh={anhO.the} onClick={() => setNhom(NHOM_THE)}>Thẻ thành viên</NutTab>}
+        {!kenh && !ct && dsCombo.length > 0 && <button className={`bh-tab bh-tab-co-ic${nhom === NHOM_COMBO ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_COMBO)}><i className="bh-tab-ic"><UtensilsCrossed size={16} /></i>Combo</button>}
+        {!kenh && !ct && dsGoiNap.length > 0 && <NutTab chon={nhom === NHOM_NAP} anh={anhO.nap} onClick={() => setNhom(NHOM_NAP)}>Nạp tiền</NutTab>}
+        {!kenh && !ct && dsGift.length > 0 && <button className={`bh-tab${nhom === NHOM_GIFT ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_GIFT)}>Gift card</button>}
+        {!kenh && !ct && (dsGoiThe(dsHang).length > 0 || hangChiCap(dsHang).length > 0) && <NutTab chon={nhom === NHOM_THE} anh={anhO.the} onClick={() => setNhom(NHOM_THE)}>Thẻ thành viên</NutTab>}
       </div>
       <div className={`bh-luoi${xong && !daIn ? ' bh-khoa' : ''}`}>
         {nhom === NHOM_NAP && dsGoiNap.map((g) => (
@@ -606,7 +628,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
           const gk = kenh ? giaMonKenh(bang, s.id) : null;   // KENH-1a: giá kênh (chỉ hiện; máy chủ tính lại) — món không có giá kênh: chạm báo lỗi (chamMon)
           const g = kenh ? gk ?? 0 : coGia(s) ? giaMotLy(s) : 0;
           const het = !s.khong_quan_kho && s.stock_quantity === 0;
-          const chuaCT = !!s.chua_cong_thuc;   // KHO-3a B3: món chưa có công thức — mờ, không thêm vào giỏ
+          const chuaCT = !!s.chua_cong_thuc || khongMien(s.id);   // KHO-3a B3: món chưa có công thức — mờ, không thêm vào giỏ · CT-1c: chưa đủ món miễn
           return (
             <div key={s.id} className={`bh-mon-bao${s.co ? ' bh-co-bao' : ''}`}>
               <button className="bh-mon" disabled={het || chuaCT || !coGia(s)} onClick={() => chamMon(s)}>
@@ -623,7 +645,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
                       : <span><span className="bh-gia" style={{ color: kenh.mau }}>{vnd(g)}</span> <span className="bh-mon-ton">quầy {nghin(s.price)}</span></span>
                       : <span>{g < s.price && <span className="bh-gia-goc">{vnd(s.price)}</span>}<span className="bh-gia">{vnd(g)}</span></span>
                     : <span className="bh-mon-ton">Chưa có giá</span>}
-                  {chuaCT && <span className="bh-mon-ton">Chưa có công thức</span>}
+                  {s.chua_cong_thuc && <span className="bh-mon-ton">Chưa có công thức</span>}
                 </span>
               </button>
               <NutThongTin mon={s} kieu={{ top: 6, right: 6 }} />
@@ -643,11 +665,54 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     </div>
   );
 
-  const giaDong = (d, i, tp = 0) => {   // tp = 1, 2… → dòng topping thứ tp của dòng giỏ i (máy chủ ghi ngay sau dòng món)
-    const m = dongMayChu ? mayChu.items[viTriMayChu(gio)[i] + tp] : null;
-    const hienTai = m ? (m.flash_unit_price ?? m.tier_unit_price ?? m.unit_price) : d.giaHang;
+  const viTri0 = viTriMayChu(gio);
+  const giaDong = (d, vt, tp = 0) => {   // vt = vị trí dòng máy chủ của món; tp = 1, 2… → dòng topping thứ tp (máy chủ ghi ngay sau dòng món)
+    const m = dongMayChu ? mayChu.items[vt + tp] : null;
+    const hienTai = m ? (m.flash_unit_price ?? m.tier_unit_price ?? m.gia_ct ?? m.unit_price) : d.giaHang;   // cùng thứ tự giaHang.giaDong (0 = món miễn)
     return { goc: m ? m.unit_price : d.unit_price, hienTai };
   };
+  const coGiaDong = !ct || dongMayChu;   // CT-1c: giá chương trình chỉ máy chủ biết — chưa có thì hiện "…", không đoán
+  const veDong = (d, vt, sl) => {   // MỘT cách vẽ dòng món cho giỏ thường và giỏ hai phần (sl = số ly ở phần này)
+    const { goc, hienTai } = giaDong(d, vt);
+    return (
+      <button key={d.key} className="bh-dong" onClick={() => moLaiDong(d)}>
+        <AnhMon anh={anhTheoId.get(d.product_id)} nhom={nhomTheoId.get(d.product_id)} kich={36} />
+        <div className="bh-dong-ten"><b>{sl} x {d.product_name}</b>
+          {d.topping.map((t, k) => <div key={t.product_id} className="bh-dong-tp">+ {t.name}{t.so_phan > 1 ? ` ×${t.so_phan}` : ''} <span>{coGiaDong ? vnd(giaDong(t, vt, k + 1).hienTai * t.so_phan * sl) : '…'}</span></div>)}
+          {d.note && <div className="bh-dong-note">{d.note}</div>}{d.the && <div className="bh-dong-note">Chạm để bỏ thẻ</div>}</div>
+        <div className="bh-dong-tien">
+          {coGiaDong && hienTai < goc && <div className="bh-gia-goc">{vnd(goc * sl + d.topping.reduce((s, t, k) => s + giaDong(t, vt, k + 1).goc * t.so_phan * sl, 0))}</div>}
+          <b>{coGiaDong ? vnd(hienTai * sl + d.topping.reduce((s, t, k) => s + giaDong(t, vt, k + 1).hienTai * t.so_phan * sl, 0)) : '…'}</b>
+        </div>
+      </button>
+    );
+  };
+  const veGioCt = () => {   // CT-1c: giỏ hai phần (bản mẫu gioCt())
+    const khoi = tachPhan(gio, ct), chu = chuPhan(ct);
+    const sai = khoi.some((x) => x.mien && !duocMienId(x.m.product_id));
+    const phan = (mien) => khoi.filter((x) => x.mien === mien).map((x) => {
+      const duoc = duocMienId(x.m.product_id);
+      return (
+        <div key={x.m.key}>
+          {veDong(tinh.dong[gio.indexOf(x.m)], x.vt, x.sl)}
+          {mien && !duoc && <div className="bh-ct-sai">Món này không được miễn</div>}
+          {!mien && sai && duoc && <button className="bh-nut-nho bh-ct-len" onClick={() => setGio((g) => duaLenDau(g, x.m.key))}>{chu.len}</button>}
+        </div>
+      );
+    });
+    return (
+      <>
+        {ct.mien_so_mon > 0 && <div className="bh-ct-phan">{chu.mien}</div>}
+        {phan(true)}
+        {conThieuMien > 0 && <div className="bh-ghi-chu-ngu bh-ct-thieu">Chọn thêm {conThieuMien} món được miễn</div>}
+        {(ct.mien_so_mon === 0 || khoi.some((x) => !x.mien)) && <div className="bh-ct-phan">{chu.giam}</div>}
+        {phan(false)}
+      </>
+    );
+  };
+
+  // CT-1c: chương trình không cho voucher, hoặc giỏ đã 0đ mà chưa chọn gì → không mời mã / voucher (đã chọn rồi thì vẫn hiện để bỏ được)
+  const anVoucher = !!ct && (!ct.cho_voucher || (coSo && tong === 0 && !vcGui.length && !maGo));
 
   const cotGio = xong ? (
     <ManKetThuc don={xong} caiDatHoaDon={caiDatHoaDon} nhomTheoMa={nhomTheoMa} daIn={daIn} onIn={() => setDaIn(true)} onDonMoi={batDauDonMoi} />
@@ -660,9 +725,9 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
         <button className="bh-nut-nho" disabled={!gio.length} onClick={() => setGio([])}>Xoá hết</button>
       </div>
       <div className="bh-gio-ds">
-        {gio.length === 0 && <div className="bh-trong">Chạm món để thêm vào giỏ</div>}
-        {tinh.dong.map((d, i) => {
-          const { goc, hienTai } = giaDong(d, i);
+        {gio.length === 0 && !ct && <div className="bh-trong">Chạm món để thêm vào giỏ</div>}
+        {ct ? veGioCt() : tinh.dong.map((d, i) => {
+          const vt = viTri0[i];
           if (d.gift_id) return (   // QUA-TANG-1: dòng gift — nút − / + số thẻ (1–10), không mở khung món
             <div key={d.key} className="bh-dong bh-dong-gift">
               <div className="bh-dong-ten"><b>{d.product_name}</b>
@@ -672,11 +737,10 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
                 <b>{d.quantity}</b>
                 <button className="bh-nut-nho" aria-label="Thêm một thẻ" onClick={() => setGio((g) => doiSoGift(g, 1))}>+</button>
               </div>
-              <div className="bh-dong-tien"><b>{vnd(hienTai * d.quantity)}</b></div>
+              <div className="bh-dong-tien"><b>{vnd(giaDong(d, vt).hienTai * d.quantity)}</b></div>
             </div>
           );
           if (laCombo(d)) {   // COMBO-1b: MỘT dòng — tên, số lượng, tiền cả combo (cộng các dòng máy chủ trả); dưới là món bên trong, món đã đổi, chênh, topping
-            const vt = viTriMayChu(gio)[i];
             const t = dongMayChu ? tienDong(mayChu.items.slice(vt, vt + soDongCua(d))) : null;
             return (
               <button key={d.key} className="bh-dong bh-dong-combo" onClick={() => moLaiDong(d)}>
@@ -691,18 +755,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
               </button>
             );
           }
-          return (
-            <button key={d.key} className="bh-dong" onClick={() => moLaiDong(d)}>
-              <AnhMon anh={anhTheoId.get(d.product_id)} nhom={nhomTheoId.get(d.product_id)} kich={36} />
-              <div className="bh-dong-ten"><b>{d.quantity} x {d.product_name}</b>
-                {d.topping.map((t, k) => <div key={t.product_id} className="bh-dong-tp">+ {t.name}{t.so_phan > 1 ? ` ×${t.so_phan}` : ''} <span>{vnd(giaDong(t, i, k + 1).hienTai * t.so_phan * d.quantity)}</span></div>)}
-                {d.note && <div className="bh-dong-note">{d.note}</div>}{d.the && <div className="bh-dong-note">Chạm để bỏ thẻ</div>}</div>
-              <div className="bh-dong-tien">
-                {hienTai < goc && <div className="bh-gia-goc">{vnd(goc * d.quantity + d.topping.reduce((s, t, k) => s + giaDong(t, i, k + 1).goc * t.so_phan * d.quantity, 0))}</div>}
-                <b>{vnd(hienTai * d.quantity + d.topping.reduce((s, t, k) => s + giaDong(t, i, k + 1).hienTai * t.so_phan * d.quantity, 0))}</b>
-              </div>
-            </button>
-          );
+          return veDong(d, vt, d.quantity);
         })}
       </div>
       {gio.length > 0 && (
@@ -711,6 +764,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
             {coSo ? (
               <>
                 <div className="bh-tien-dong"><span>Tạm tính</span><span>{vnd(mayChu.subtotal)}</span></div>
+                {ct && dongTienCt(gio, ct, mayChu.chuong_trinh).map(([ten, tien]) => <div key={ten} className="bh-tien-dong"><span>{ten}</span><span>−{vnd(tien)}</span></div>)}
                 {dongUuDaiDot(mayChu).map((d) => <div key={d.ten} className="bh-tien-dong"><span>{d.ten}</span><span>−{vnd(d.tien)}</span></div>)}
                 {mayChu.flash_discount > 0 && <div className="bh-tien-dong"><span>Giảm Giờ vàng</span><span>−{vnd(mayChu.flash_discount)}</span></div>}
                 {mayChu.tier_discount > 0 && <div className="bh-tien-dong"><span>Giảm hạng{mayChu.customer_tier ? ` ${mayChu.customer_tier}` : ''}</span><span>−{vnd(mayChu.tier_discount)}</span></div>}
@@ -725,13 +779,13 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
             ) : (
               <div className="bh-ghi-chu-ngu" style={{ padding: '0 0.9rem' }}>{loiTinh || 'Đang hỏi máy chủ giá…'} {loiTinh && <button className="bh-nut-nho" onClick={() => setLanTinhLai((n) => n + 1)}>Thử lại</button>}</div>
             )}
-            {!donRieng && <div className="bh-tien-dong">
+            {!donRieng && !anVoucher && <div className="bh-tien-dong">
               <input value={maGo} onChange={(e) => setMaGo(e.target.value)} onBlur={() => setMa(maGo)} onKeyDown={(e) => { if (e.key === 'Enter') setMa(maGo); }}
                 placeholder="Mã khuyến mãi (nếu có)" maxLength={40} style={{ flex: 1, minHeight: 40, border: '1px solid var(--bh-vien)', borderRadius: 8, padding: '0 0.6rem' }} />
             </div>}
-            {!donRieng && <ChipVoucher vi={viVoucher} chon={vcChon} loi={vcLoi} xet={xetVc} toiDa={toiDaVoucher} onLat={latVoucher} />}
+            {!donRieng && !anVoucher && <ChipVoucher vi={voucherCuaCt(viVoucher, ct)} chon={vcGui} loi={vcLoi} xet={xetVc} toiDa={toiDaVoucher} onLat={latVoucher} />}
           </div>
-          {!donRieng && <KhungGiao bat={cheDoGiao} onBat={setCheDoGiao} giao={giao} onGiao={setGiao} khach={khach} />}
+          {!donRieng && !ct && <KhungGiao bat={cheDoGiao} onBat={setCheDoGiao} giao={giao} onGiao={setGiao} khach={khach} />}
           {!choPhiGiao && <ThuTien key={`${tong}-${soDuDung}-${soDuMeDung}-${khoa}`} coSo={coSo} tong={tong} phaiTra={phaiTra} khach={chiTienThat && khach ? { ...khach, balance: 0, parent_balance: 0 } : khach} soDuDung={soDuDung} soDuMeDung={soDuMeDung}
             cachTra={cachTra} onCachTra={doiCachTra} cachConLai={cachConLai} onCachConLai={setCachConLai} laNap={laNap} laThe={laThe} laGift={laGift} dungMe={dungMe} onDungMe={setDungMe} dangGui={dangGui} onThu={thu}
             tranTienThoi={Number(caiDatHoaDon.tien_thoi_tran) || 0} hanTienThoi={Number(caiDatHoaDon.tien_thoi_han_ngay) || 0}

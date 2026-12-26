@@ -211,7 +211,7 @@ export function ghepGhiChu(nhan, tuGo) {
 const chuanMa = (ma) => String(ma || '').trim().toUpperCase();
 
 /** Khoá phần giỏ ảnh hưởng tiền: SĐT + tổng số lượng từng món + mã. Ghi chú / tách dòng KHÔNG đổi khoá → không gọi lại máy chủ. */
-export function khoaTinh(gio, khach, ma, giao = null, vouchers = []) {
+export function khoaTinh(gio, khach, ma, giao = null, vouchers = [], ct = null) {
   const soLuong = {};
   for (const m of gio) if (!laCombo(m)) soLuong[m.product_id] = (soLuong[m.product_id] || 0) + m.quantity;
   const mon = Object.keys(soLuong).sort((a, b) => a - b).map((id) => [Number(id), soLuong[id]]);
@@ -220,6 +220,7 @@ export function khoaTinh(gio, khach, ma, giao = null, vouchers = []) {
   const cb = gio.filter(laCombo).map((m) => [khoaChonCombo(m), m.quantity]);   // COMBO-1b: đổi món / topping trong combo = giá khác → hỏi lại
   return JSON.stringify({ sdt: khach?.phone || null, mon, ma: chuanMa(ma), ...(giao ? { giao: giao.ma_bao_phi } : {}), ...(the ? { the: [the.the.tier_id, the.the.so_thang] } : {}),
     ...(cb.length ? { cb } : {}), ...(tp.length ? { tp } : {}),   // chỉ khi có — giỏ không topping giữ khoá cũ
+    ...(ct ? { ct: [ct, gio.map((m) => [m.product_id, m.co || null, m.quantity, m.topping?.length || 0])] } : {}),   // CT-1c: món ĐẦU giỏ là món miễn → đảo thứ tự là đổi tiền; cả bản chương trình: chủ quán vừa đổi mức → hỏi lại
     ...(vouchers.length ? { vc: vouchers } : {}) });   // NAP-1: gói nạp nằm trong `mon` (product_id −2000000 − mã gói). VOUCHER-2: chọn / bỏ voucher → hỏi lại
 }
 /** VOUCHER-2: voucher máy chủ báo không dùng được (tinh-thu voucher_loi[]) → bỏ khỏi danh sách chọn (đơn KHÔNG gửi voucher hỏng — POST sẽ 400)
@@ -290,7 +291,7 @@ export function kiemTraThe(gio, khach, hang, tier) {
 
 /** Thân tinh-thu / phần `don` của phiên: CHỈ khách, món, mã — không trường tiền nào (máy chủ tự tra giá).
  *  GIAO-1: `giao` = { ma_bao_phi, ten, sdt, ghi_chu } — phí ship máy chủ lấy từ báo phí, màn hình không gửi số phí. */
-export function thanTinhThu(gio, khach, ma, giao = null, vouchers = []) {
+export function thanTinhThu(gio, khach, ma, giao = null, vouchers = [], ct = null) {
   const nap = layGoiNap(gio);   // NAP-1: giỏ nạp — đơn riêng, không giao
   if (nap) return { customer_phone: khach?.phone || null, customer_name: khach?.name || 'Khách lẻ', items: [], goi_nap_id: nap.goi_nap_id };
   const gift = layGift(gio);   // QUA-TANG-1: giỏ gift card — đơn riêng; máy chủ tra giá mệnh giá
@@ -314,13 +315,14 @@ export function thanTinhThu(gio, khach, ma, giao = null, vouchers = []) {
     })),
     discount_code: chuanMa(ma) || null,
     ...(vouchers.length ? { vouchers } : {}),   // VOUCHER-2: chỉ khi có chọn — giỏ không voucher gửi thân y cũ
+    ...(ct ? { chuong_trinh_id: ct.id, da_xem_giay_to: ct.da_xem === true } : {}),   // CT-1c: chỉ mã chương trình + đã xem giấy tờ — mức miễn / % máy chủ tự đọc
   };
 }
 
 /** QUET-2: thân báo giỏ cho màn khách — null (máy chủ xoá giỏ / voucher đang chọn) khi giỏ rỗng / giỏ nạp / đang mở QR / không món thường. MANKHACH-3: mọi khách. */
-export function thanBaoGio({ gio, khach, ma, giao = null, vouchers = [], qr = null }) {
+export function thanBaoGio({ gio, khach, ma, giao = null, vouchers = [], qr = null, ct = null }) {
   if (qr || !gio.length || layGoiNap(gio)) return null;   // MANKHACH-3: MỌI khách (khách lẻ cũng thấy giỏ từ món đầu)
-  const than = thanTinhThu(gio, khach, ma, giao, vouchers);
+  const than = thanTinhThu(gio, khach, ma, giao, vouchers, ct);
   return than.items.length ? than : null;   // MỘT vị từ với máy chủ (baoGio: không món thường → xoá) — giỏ chỉ thẻ hạng / gift không báo
 }
 
@@ -434,8 +436,8 @@ export function buocConDung(buoc, { truTK }) { return buoc && (buoc.cach === 'ta
 export const NHIP_BAO_THU_MS = 4000;   // quầy nhắc lại bước thu — phải nhỏ hơn SONG_GIAY (10 giây) của máy chủ
 
 /** Thân POST /thanh-toan/phien. PIN chỉ gửi khi có trừ tài khoản (máy chủ kiểm PIN của CHỦ tài khoản bị trừ). */
-export function thanPhien({ gio, khach, ma, cach, dungTK, dungMe, pin, pinMe, giao = null, vouchers = [], maGui }) {
-  const don = thanTinhThu(gio, khach, ma, giao, vouchers);
+export function thanPhien({ gio, khach, ma, cach, dungTK, dungMe, pin, pinMe, giao = null, vouchers = [], maGui, ct = null }) {
+  const don = thanTinhThu(gio, khach, ma, giao, vouchers, ct);
   if (dungMe && khach?.parent_phone) don.parent_phone = khach.parent_phone;
   const than = { cach, don, tru_tai_khoan: !!dungTK, tru_tai_khoan_me: !!dungMe };
   if (maGui) than.ma_gui = maGui;   // KET-NOI-1 B1: mã lượt bấm — gửi lại cùng mã ra đúng phiên đã tạo

@@ -180,3 +180,15 @@
 .bh-chip-combo:disabled { opacity: 0.45; cursor: not-allowed; }
 .bh-kq-combo { background: #f0fdf4; color: #166534; border-radius: 10px; padding: 0.6rem 0.75rem; font-weight: 600; }
 .bh-combo-mon { font-size: 0.8rem; color: var(--bh-xam); padding-left: 0.6rem; }
+/* CT-1c: hàng nút chương trình đặc biệt, câu hỏi giấy tờ, giỏ hai phần. Màu lấy từ biến tông của hộ; nhãn "không được miễn" = màu cảnh báo chung */
+.bh-ct { display: flex; flex-direction: column; gap: 0.3rem; }
+.bh-ct .bh-tab small { font-size: 0.7rem; opacity: 0.9; }
+.bh .bh-ct .bh-tab:disabled { opacity: 0.5; cursor: not-allowed; }
+.bh-ct-hoi { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; background: var(--bh-tong-nhat); border: 1px solid var(--bh-vien); border-radius: 10px; padding: 0.5rem 0.7rem; }
+.bh-ct-hoi b { flex: 1; }
+.bh-ct-hoi .bh-nut { min-height: 44px; padding: 0.4rem 1rem; }
+.bh-ct-hoi .bh-nut-nho { min-height: 44px; }
+.bh-ct-phan { padding: 0.5rem 0.9rem 0.3rem; font-weight: 700; font-size: 0.9rem; color: var(--bh-tong); background: var(--bh-tong-nhat); }
+.bh-ct-sai { padding: 0 0.9rem 0.5rem; color: var(--bh-do); font-weight: 700; font-size: 0.85rem; }
+.bh-ct-len { margin: 0.2rem 0.9rem 0.5rem; min-height: 44px; font-weight: 700; }
+.bh-ct-thieu { padding: 0.6rem 0.9rem; }

@@ -715,6 +715,11 @@ async function taoDonGoc(req, res, phien = null) {
     // CT-1b: giá từng dòng theo chương trình (hàm thuần tinhChuongTrinh) — giá gốc tra DB ở vòng trên, bản chụp ct; số màn hình gửi không đọc.
     let ketQuaCt = null;
     if (ct) {
+      // CT-1c (mục 8): chốt phiên → danh sách món / topping "không vào chương trình" theo BẢN CHỤP lúc tạo phiên (Q9) — chủ quán bật công tắc món trong lúc khách
+      // đang chuyển tiền thì đơn vẫn chốt đúng số khách đã trả. Phiên tạo trước bản này (bản chụp không có mon_khong) và đơn không qua phiên: công tắc hiện tại.
+      const idMon = (it) => it.ct_mon ?? it.product_id;
+      if (ct.mon_khong) for (const it of orderItems) it.ct_khong = ct.mon_khong.includes(idMon(it));
+      ct = { ...ct, mon_khong: orderItems.filter((it) => it.ct_khong).map(idMon) };
       ketQuaCt = tinhChuongTrinh(orderItems.map((it) => ({ unit_price: it.unit_price, quantity: it.quantity, cha: it.cha ?? null, ten: it.product_name,
         mon_id: it.ct_mon, nhom: it.ct_nhom, gia_goc: it.ct_goc, la_topping: it.ct_topping, khong_vao_ct: it.ct_khong })), ct);
       if (ketQuaCt.loi) return res.status(400).json(ketQuaCt.loi);
