@@ -141,3 +141,6 @@ VÒNG SỬA 1 (soát độc lập vòng Báo cáo — nghi ngờ 2): UI2 siết 
   Bài commit 785ca64e. Gốc 446a6a5c6: 12 đạt · 64 hỏng (UI2 XANH trên gốc — xác nhận đúng chuỗi cũ; ca K5). HEAD 422a33d5: 76 đạt · 0 hỏng. Số ca không đổi.
 SỐ CA cong_cu/thu_TIENTHUA2.js: 76
   Đột biến mới VS-BC-CHU-LA-K5 (ngày không để lại mà màn thêm "· để lại 0" — UI2 cũ để SỐNG) → BẮT ✗ UI2. Nhóm Báo cáo 8/8 BẮT (đối chứng 76 · 0).
+
+════════ Chat POS bàn 53 ghép main 67d653cb3 (FACEID-1 v71 + QUYEN-THEM-2) — 26.12.2026: hợp đồng v71 → v72 ════════
+Sáu bài ghim số phiên bản (CT1b, DIEMHESO2, DIEMHESO3, GIOVANG1, LOINHO1, TANGTAY1) ghim 72 (luật 6.7/6.8); số ca từng bài không đổi (132 · 43 · 93 · 67 · 46 · 57). Main mang PHIEN_BAN 71 nên ca số phiên bản đỏ trên gốc.

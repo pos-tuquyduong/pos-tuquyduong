@@ -24,6 +24,7 @@ import { api, viecApi } from '../../utils/api';
 import PhaChe from './PhaChe';
 import TonKho from './TonKho';
 import DsPhieu from './DsPhieu';
+import { duyetDuocPhieu } from './guiPhieu';   // QUYEN-THEM-2
 import XemPhieu from './XemPhieu';
 import DinhMuc from './DinhMuc';
 import NguyenLieu from './NguyenLieu';
@@ -67,6 +68,7 @@ const laThietLap = (ma) => TAB_THIET_LAP.some((t) => t.ma === ma);
 export default function Kho() {
   const { user, hasPermission } = useAuth();
   const vaiTro = user?.role;
+  const tenMinh = user?.username;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
   const duoc = (t) => !t.quyen || hasPermission(t.quyen);   // tab Thiết lập đòi thêm quyền riêng (Giá bán: sua_mon_gia — QUYEN-RA-1)
   // GON-MENU-1: /kho?muc=<mã tab> mở thẳng tab đó (lối tắt của Quản lý, dấu trang cũ của thẻ Cài đặt đã dời); mã lạ / không đủ quyền → Pha chế
@@ -93,8 +95,9 @@ export default function Kho() {
   const duyetDuoc = vaiTro === 'owner' || (vaiTro === 'manager' && qlDuyet);
   const taiChoDuyet = useCallback(() => {
     if (!duyetDuoc) { setChoDuyet([]); return; }
-    api.get('/kho/phieu?trang_thai=cho_duyet').then((r) => setChoDuyet(r.phieu.filter((p) => vaiTro === 'owner' || !p.can_chu_quan))).catch(() => {});
-  }, [duyetDuoc, vaiTro]);
+    api.get('/kho/phieu?trang_thai=cho_duyet').then((r) => setChoDuyet(r.phieu.filter((p) => (vaiTro === 'owner' || !p.can_chu_quan)
+      && duyetDuocPhieu(p, { username: tenMinh, role: vaiTro })))).catch(() => {});   // QUYEN-THEM-2: chỉ đếm phiếu gửi mình / không gửi ai
+  }, [duyetDuoc, vaiTro, tenMinh]);
   useEffect(() => {
     taiChoDuyet();
     const t = setInterval(taiChoDuyet, HOI_CHO_DUYET_MS);
