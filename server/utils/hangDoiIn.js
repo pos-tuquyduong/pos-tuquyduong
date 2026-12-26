@@ -239,7 +239,8 @@ async function duLieuVe(orderId) {
     .map((p) => [p.code, p.category])) : {};
   const hoaDon = await dungHoaDon(o);
   // KENH-1a: đơn sàn mang khối `kenh` của hoá đơn (tiền tố + mã sàn) — tem / phiếu pha chế in ô số "GF <mã sàn>" như đường in trình duyệt (GET /orders)
-  return { order: { ...o, items, ...(hoaDon.kenh ? { kenh: hoaDon.kenh } : {}) }, hoa_don: hoaDon, settings, nhom };
+  // COMBO-1b: `combo` chỉ có ở đơn có combo — tem ly trong combo ghi thêm tên combo (cùng khoá với GET /orders/:id)
+  return { order: { ...o, items, ...(hoaDon.kenh ? { kenh: hoaDon.kenh } : {}), ...(hoaDon.combo ? { combo: hoaDon.combo } : {}) }, hoa_don: hoaDon, settings, nhom };
 }
 
 const ipNoiBo = (ip) => typeof ip === 'string' && net.isIPv4(ip) && NOI_BO.test(ip);

@@ -192,10 +192,17 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc, ctChup, comboC
     const sp = new Map((await query('SELECT id, name, sx_product_type, sx_product_id FROM pos_products')).map((p) => [p.id, p]));
     const menu = new Map((await layMenu()).map((m) => [m.key, m.ten]));
     hien.mon = [];
+    // COMBO-1b: combo là MỘT dòng (tên, số lượng, tiền cả combo gồm topping); món + topping bên trong đứng ngay dưới, `con: true`, không có thanh_tien
+    const combo = new Map((ct.combo || []).map((c) => [c.so, c]));
+    let soDang = null;
     for (const it of ct.items) {
+      const c = it.combo_so != null ? combo.get(it.combo_so) : null;
+      if (c && soDang !== c.so) hien.mon.push({ ten: c.ten, so_luong: c.so_luong,
+        thanh_tien: Math.round(ct.items.filter((x) => x.combo_so === c.so).reduce((t, x) => t + x.unit_price * x.quantity, 0)) });
+      soDang = c ? c.so : null;
       const p = sp.get(it.product_id);
       const ten = tenCo(menu.get(`${p?.sx_product_type}_${p?.sx_product_id}`) || p?.name || await tenDongRieng(it.product_id, than) || 'Món', it.co_ten_ngan);   // CO-LY-1: "Trà (L)" như bill
-      hien.mon.push({ ten: it.cha != null ? `+ ${ten}` : ten, so_luong: it.quantity, thanh_tien: Math.round(it.unit_price * it.quantity) });   // TOPPING-1: dòng topping ngay dưới ly
+      hien.mon.push({ ten: it.cha != null ? `+ ${ten}` : ten, so_luong: it.quantity, ...(c ? { con: true } : { thanh_tien: Math.round(it.unit_price * it.quantity) }) });   // TOPPING-1: dòng topping ngay dưới ly
     }
     hien.tam_tinh = Math.round(ct.subtotal);
     hien.tong = Math.round(tinh.total);   // QUET-2: "tạm tính sau giảm" — số máy chủ, màn khách không tự trừ
