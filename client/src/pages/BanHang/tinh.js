@@ -1,4 +1,5 @@
 import { giaGioVangQuay, giamPhanTram } from '../../utils/gioVang.js';   // GIOVANG-1: một công thức với màn Cài đặt Giờ vàng · SUA-TIEN-1 C1: làm tròn SỐ GIẢM
+import { khoaChonCombo, khoaCombo, laCombo, phanTrongCombo, soDongCua, thanCombo } from './combo.js';   // COMBO-1b: dòng giỏ combo
 /**
  * BanHang/tinh.js — phép tính THUẦN của màn Bán hàng mới (không React, không gọi máy chủ).
  * Bài thử: cong_cu/thu_BH1.js, cong_cu/thu_BH2.js. Tiền luôn do máy chủ quyết; ở đây chỉ để hiển thị và dựng thân yêu cầu.
@@ -140,7 +141,7 @@ export function tinhGio(gio, ctx = {}) {
   const { flash, hang } = ctx;
   const mucCua = (m) => mucGioVang(flash, khoaMon(m));
   const flashChay = !!(flash && flash.is_flash_now && (flash.mon_gia ? flash.co_giam : flash.percent));
-  const khongGiam = (m) => !!(m.goi_nap_id || m.gift_id || m.the);   // gói nạp (NAP-1) / gift / dòng thẻ (QUAY-UI-1): máy chủ không giảm
+  const khongGiam = (m) => !!(m.goi_nap_id || m.gift_id || m.the || laCombo(m));   // gói nạp (NAP-1) / gift / dòng thẻ (QUAY-UI-1): máy chủ không giảm; combo: % riêng máy chủ tính
   const dotCua = (m) => (khongGiam(m) ? null : m.dot || null);
   const giaGv = (m) => giaGioVangQuay(m.unit_price, mucCua(m));
   const layGv = (m, coHang) => flashChay && giaGv(m) != null
@@ -167,12 +168,13 @@ export const monTheoCo = (s, c) => (c ? { ...s, price: c.gia, name: `${s.name} (
 /** Món có tuỳ chọn (topping hoặc ghi chú nhanh) → mở khung; không có → chạm là vào giỏ (DAC_TA 2410 mục 7). */
 export const coTuyChon = (sp) => !!(sp?.topping?.length || sp?.ghi_chu_nhanh?.length);
 /** Khoá gộp dòng: cùng món + cùng topping (cùng phần) + cùng ghi chú + cùng cỡ (CO-LY-1) → gộp số ly; khác → dòng riêng. */
-export const khoaGop = (m) => `${m.product_id}|${(m.topping || []).map((t) => `${t.product_id}x${t.so_phan}`).sort().join(',')}|${m.note || ''}|${m.co || ''}`;
+export const khoaGop = (m) => (laCombo(m) ? khoaCombo(m) : `${m.product_id}|${(m.topping || []).map((t) => `${t.product_id}x${t.so_phan}`).sort().join(',')}|${m.note || ''}|${m.co || ''}`);
 /** Phần topping `tpId` cả giỏ đang cần (topping trong ly × số ly + dòng bán riêng), bỏ dòng `boKey` (dòng đang sửa). */
 export const tpCanTrongGio = (gio, tpId, boKey) => gio.reduce((s, m) => (m.key === boKey ? s
-  : s + ((m.topping || []).find((t) => t.product_id === tpId)?.so_phan || 0) * m.quantity + (m.product_id === tpId ? m.quantity : 0)), 0);
+  : s + ((m.topping || []).find((t) => t.product_id === tpId)?.so_phan || 0) * m.quantity + (m.product_id === tpId ? m.quantity : 0)
+  + (laCombo(m) ? phanTrongCombo(m.chon, tpId) * m.quantity : 0)), 0);   // COMBO-1b: + món / topping nằm trong combo
 /** Số dòng máy chủ trả cho giỏ (món + topping + thẻ) — so với `items` của tinh-thu để biết số đã về đúng giỏ chưa. */
-export const soDongMayChu = (gio) => gio.reduce((s, m) => s + 1 + (m.the ? 0 : m.topping?.length || 0), 0);
+export const soDongMayChu = (gio) => gio.reduce((s, m) => s + soDongCua(m), 0);
 
 /** Món có giá bán dùng được? 0 / âm / thiếu / chữ → "Chưa có giá", không chạm được. */
 export const coGia = (sp) => typeof sp?.price === 'number' && sp.price > 0;
@@ -211,12 +213,13 @@ const chuanMa = (ma) => String(ma || '').trim().toUpperCase();
 /** Khoá phần giỏ ảnh hưởng tiền: SĐT + tổng số lượng từng món + mã. Ghi chú / tách dòng KHÔNG đổi khoá → không gọi lại máy chủ. */
 export function khoaTinh(gio, khach, ma, giao = null, vouchers = []) {
   const soLuong = {};
-  for (const m of gio) soLuong[m.product_id] = (soLuong[m.product_id] || 0) + m.quantity;
+  for (const m of gio) if (!laCombo(m)) soLuong[m.product_id] = (soLuong[m.product_id] || 0) + m.quantity;
   const mon = Object.keys(soLuong).sort((a, b) => a - b).map((id) => [Number(id), soLuong[id]]);
   const the = layThe(gio);   // QUAY-UI-1: cùng hạng khác số tháng = giá khác → đổi khoá
   const tp = gio.filter((m) => m.topping?.length).map((m) => [m.product_id, m.quantity, (m.topping || []).map((t) => [t.product_id, t.so_phan])]);   // TOPPING-1
+  const cb = gio.filter(laCombo).map((m) => [khoaChonCombo(m), m.quantity]);   // COMBO-1b: đổi món / topping trong combo = giá khác → hỏi lại
   return JSON.stringify({ sdt: khach?.phone || null, mon, ma: chuanMa(ma), ...(giao ? { giao: giao.ma_bao_phi } : {}), ...(the ? { the: [the.the.tier_id, the.the.so_thang] } : {}),
-    ...(tp.length ? { tp } : {}),   // chỉ khi có — giỏ không topping giữ khoá cũ
+    ...(cb.length ? { cb } : {}), ...(tp.length ? { tp } : {}),   // chỉ khi có — giỏ không topping giữ khoá cũ
     ...(vouchers.length ? { vc: vouchers } : {}) });   // NAP-1: gói nạp nằm trong `mon` (product_id −2000000 − mã gói). VOUCHER-2: chọn / bỏ voucher → hỏi lại
 }
 /** VOUCHER-2: voucher máy chủ báo không dùng được (tinh-thu voucher_loi[]) → bỏ khỏi danh sách chọn (đơn KHÔNG gửi voucher hỏng — POST sẽ 400)
@@ -267,7 +270,7 @@ export const hangChiCap = (dsHang) => dsHang.filter((t) => t.cach_co === 'chi_ca
 export function viTriMayChu(gio) {
   const viTriMon = [];
   let vt = 0;
-  for (const m of gio) if (!m.the) { viTriMon.push(vt); vt += 1 + (m.topping?.length || 0); }   // TOPPING-1: dòng topping đứng ngay sau dòng món
+  for (const m of gio) if (!m.the) { viTriMon.push(vt); vt += soDongCua(m); }   // TOPPING-1: dòng topping đứng ngay sau dòng món
   let mon = 0, the = 0;
   return gio.map((m) => (m.the ? vt + the++ : viTriMon[mon++]));
 }
@@ -298,7 +301,7 @@ export function thanTinhThu(gio, khach, ma, giao = null, vouchers = []) {
     ...(the ? { membership_buy: { tier_id: the.the.tier_id, so_thang: the.the.so_thang } } : {}),
     customer_phone: khach?.phone || null,
     customer_name: khach?.name || 'Khách lẻ',
-    items: gio.filter((m) => !m.the).map((m) => ({
+    items: gio.filter((m) => !m.the).map((m) => (laCombo(m) ? thanCombo(m) : {
       product_id: m.product_id,
       sx_product_type: m.sx_product_type,
       sx_product_id: m.sx_product_id,

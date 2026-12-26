@@ -29,7 +29,7 @@ import { taiDuHoan, coNutHoan } from '../utils/hoanTien.js';
 import { NutDonThu, NhanDonThu, laDonThu } from '../components/DonThu';   // DON-THU-2
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1: in lại phiếu gift card của đơn (khách lẻ mất phiếu)
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../components/thongBaoKho.js';   // BAO-1a
-import { phiGiaoCuaHoaDon, dinhDangTien } from '../utils/hoaDon';   // DON-HOP-1: dòng Phí giao — cùng hàm với tờ in · LOI-NHO-1 C: số tiền một kiểu
+import { phiGiaoCuaHoaDon, dinhDangTien, dongChiTiet } from '../utils/hoaDon';   // DON-HOP-1: dòng Phí giao — cùng hàm với tờ in · LOI-NHO-1 C: số tiền một kiểu
 import { useAuth } from '../contexts/AuthContext';
 import { ngayVN, khoangNgay, hienNgay, hienGio, hienNgayGio } from '../utils/ngayVN';
 
@@ -239,7 +239,17 @@ export default function Orders() {
   const khoaDen = (i) => `${i?.product_code || ''}|${i?.co_ma || ''}`;   // CO-LY-1: Trà (M) và Trà (L) là hai dòng đền riêng
   const openDamageModal = (order, ghiChu = '') => {   // HUY-LIEN-2: ghiChu = lý do đã gõ ở hộp Huỷ đơn (đơn tài xế đã lấy hàng)
     const ds = order.items || [];
-    const ly = ds.filter((i) => i.dong_cha_id == null).map((i) => ({ ...i, gia_ly: Math.round(giaDaTra(i)
+    // COMBO-1b: hoàn / huỷ chỉ theo CẢ combo → món trong combo không mời chọn riêng ở đây; đơn chỉ có combo → câu báo chỉ sang nút ĐANG hiện của đơn đó:
+    // còn chuyến Ahamove = Hoàn tiền ẩn (hoan/duLieu.js chanDon); tài xế đã lấy hàng = Huỷ đơn dẫn ngược về đây; tiền tài khoản chỉ trả lại bằng Huỷ đơn.
+    if (ds.length && ds.every((i) => i.combo_so != null)) {
+      const cach = order.giao?.cach_huy?.cach;
+      const traTien = cach === 'huy_chuyen_truoc' ? 'bấm Huỷ đơn (máy huỷ chuyến xe trước)'
+        : order.giao?.buoc === 'dang_giao' ? 'đợi chuyến xe kết thúc rồi mới hoàn được'
+          : `bấm Hoàn tiền trong đơn; khách trả bằng tài khoản thì ${cach === 'xu_ly_su_co' ? 'báo chủ quán' : 'bấm Huỷ đơn'}`;
+      baoLoi(`Đơn này chỉ có combo — không đền riêng từng món. Món pha hỏng: bấm Làm lại. Trả tiền khách: ${traTien}. Không thấy nút thì báo chủ quán.`);
+      return;
+    }
+    const ly = ds.filter((i) => i.dong_cha_id == null && i.combo_so == null).map((i) => ({ ...i, gia_ly: Math.round(giaDaTra(i)
       + ds.filter((c) => c.dong_cha_id != null && Number(c.dong_cha_id) === Number(i.id)).reduce((s, c) => s + giaDaTra(c) * c.quantity / Math.max(1, i.quantity), 0)) }));
     const firstItem = ly[0];
     setDamageForm({
@@ -252,10 +262,10 @@ export default function Orders() {
     setShowDamageModal(true);
   };
 
-  // HUY-LIEN-2 (B2 xu_ly_su_co): từ hộp Huỷ đơn sang hộp Xử lý sự cố CỦA CHÍNH đơn đó, ghi chú điền sẵn lý do (dòng danh sách chưa có món → tải chi tiết)
+  // HUY-LIEN-2 (B2 xu_ly_su_co): từ hộp Huỷ đơn sang hộp Xử lý sự cố CỦA CHÍNH đơn đó, ghi chú điền sẵn lý do. LUÔN tải lại đơn: tài xế vừa lấy hàng thì bản đang mở còn bước cũ (COMBO-1b)
   const moSuCoTuHuy = async (o, ghiChu) => {
     setHuyDon(null);
-    try { openDamageModal(o.items ? o : await ordersApi.get(o.id), ghiChu); } catch (e) { baoLoiTu('tải chi tiết đơn', e); }
+    try { openDamageModal(await ordersApi.get(o.id), ghiChu); } catch (e) { baoLoiTu('tải chi tiết đơn', e); }
   };
   const coQuyenSuCo = (user?.role === 'owner' || user?.role === 'manager') && hasPermission('manage_orders');   // cùng cổng nút Xử lý sự cố / POST /damages
 
@@ -569,18 +579,19 @@ export default function Orders() {
                     </tr>
                   </thead>
                   <tbody>
-                    {(selectedOrder.items || []).map((item, idx) => (
+                    {dongChiTiet(selectedOrder).map((item, idx) => (
                       <tr key={idx} style={{ borderBottom: '1px solid var(--kem)' }}>
                         <td style={{ padding: '8px 4px' }}>
-                          {item.dong_cha_id != null
+                          {item.la_combo ? <div style={{ fontWeight: '500' }}>{item.product_name}</div>
+                            : item.dong_cha_id != null
                             ? <div style={{ paddingLeft: '0.75rem', fontSize: '0.85rem', color: 'var(--phu)' }}>+ {item.product_name}</div>   /* TOPPING-1: topping dưới ly */
-                            : <><div style={{ fontWeight: '500' }}>{item.product_code}</div>
-                              <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>{item.product_name} <NutCachPhaDon don={selectedOrder} ten={item.product_name} cachPha={cachPha} /></div></>}   {/* HUONG-DAN-PHA-1: chỉ đơn App còn chờ pha */}
+                            : <><div style={{ fontWeight: '500', ...(item.con ? { paddingLeft: '0.75rem' } : {}) }}>{item.product_code}</div>
+                              <div style={{ fontSize: '0.8rem', color: 'var(--phu)', ...(item.con ? { paddingLeft: '0.75rem' } : {}) }}>{item.product_name}{item.chu_chenh} <NutCachPhaDon don={selectedOrder} ten={item.product_name} cachPha={cachPha} /></div></>}   {/* HUONG-DAN-PHA-1: chỉ đơn App còn chờ pha */}
                         </td>
                         <td style={{ textAlign: 'center', padding: '8px 4px' }}>{item.quantity}</td>
-                        <td style={{ textAlign: 'right', padding: '8px 4px' }}>{formatPrice(item.unit_price)}</td>
+                        <td style={{ textAlign: 'right', padding: '8px 4px' }}>{!item.con && formatPrice(item.unit_price)}</td>
                         <td style={{ textAlign: 'right', padding: '8px 4px', fontWeight: '500' }}>
-                          {formatPrice(item.total_price || item.unit_price * item.quantity)}
+                          {!item.con && formatPrice(item.total_price || item.unit_price * item.quantity)}
                         </td>
                       </tr>
                     ))}

@@ -239,7 +239,8 @@ async function duLieuVe(orderId) {
     .map((p) => [p.code, p.category])) : {};
   const hoaDon = await dungHoaDon(o);
   // KENH-1a: đơn sàn mang khối `kenh` của hoá đơn (tiền tố + mã sàn) — tem / phiếu pha chế in ô số "GF <mã sàn>" như đường in trình duyệt (GET /orders)
-  return { order: { ...o, items, ...(hoaDon.kenh ? { kenh: hoaDon.kenh } : {}) }, hoa_don: hoaDon, settings, nhom };
+  // COMBO-1b: `combo` chỉ có ở đơn có combo — tem ly trong combo ghi thêm tên combo (cùng khoá với GET /orders/:id)
+  return { order: { ...o, items, ...(hoaDon.kenh ? { kenh: hoaDon.kenh } : {}), ...(hoaDon.combo ? { combo: hoaDon.combo } : {}) }, hoa_don: hoaDon, settings, nhom };
 }
 
 const ipNoiBo = (ip) => typeof ip === 'string' && net.isIPv4(ip) && NOI_BO.test(ip);
@@ -263,7 +264,10 @@ async function duLieuLamLai(id) {
   if (!ve) return null;
   const { LY_DO, lyLamLai } = require('../kho/lamLai');   // nạp muộn: kho/lamLai nạp file này
   const dong = await query('SELECT * FROM kho_lam_lai_dong WHERE lam_lai_id = ? ORDER BY id', [id]);
-  const items = lyLamLai(dong, ve.order.items);   // MỘT công thức với phần trừ kho
+  // COMBO-1b: ghi chú của combo chỉ nằm ở món đầu — làm lại món khác của combo cũng phải mang ghi chú đó ra tem / phiếu
+  const chuCombo = (i) => ve.order.items.find((x) => x.combo_so === i.combo_so && x.notes)?.notes;
+  const items = lyLamLai(dong, ve.order.items)   // MỘT công thức với phần trừ kho
+    .map((i) => (i.combo_so != null && i.dong_cha_id == null && chuCombo(i) ? { ...i, notes: chuCombo(i) } : i));
   const lamLai = { id: Number(l.id), nguoi: l.nguoi, luc: l.duyet_luc || l.luc, dong: dong.map((d) => ({ dong_id: Number(d.dong_id), ten: d.ten_mon,
     so_ly: Number(d.so_ly), ly_do: d.ly_do, ly_do_chu: d.ly_do === 'khac' ? d.ghi_chu : LY_DO[d.ly_do], ghi_chu: d.ghi_chu })) };
   return { ...ve, order: { ...ve.order, items, lam_lai: lamLai } };

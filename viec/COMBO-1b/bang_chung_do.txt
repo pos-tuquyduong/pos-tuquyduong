@@ -1,0 +1,37 @@
+BẰNG CHỨNG ĐỎ — COMBO-1b · bài thử BẢN MỚI chạy trên code CHƯA VÁ (cây git archive 5acd4b6)
+================================================================================================
+
+SỐ CA cong_cu/thu_COMBO1b.js: 88
+SỐ CA cong_cu/thu_COMBO1a.js: 79
+SỐ CA cong_cu/thu_GIAODIEN4.js: 110
+
+1) node cong_cu/thu_COMBO1b.js (bài MỚI)
+   GỐC : TỔNG: 13 đạt · 39 hỏng · 52 ca   (nhóm G, V, F không có hàm để gọi nên cả nhóm đỏ một dòng)
+   VÁ  : TỔNG: 88 đạt · 0 hỏng · 88 ca
+   13 ca xanh trên gốc là ca "phải KHÔNG đổi" (K5) / đối chứng: D1c, D2b, D2c, B7, B1d, B4a, B4b, B4c, T2, T4, M4, L2, L5.
+
+   Dòng đỏ trên gốc (cắt ngắn):
+  ✗ G1 / G2 / G4 / G5 / G6 / V: chạy hết mục — TypeError: cb0.chonMacDinh is not a function
+  ✗ F: chạy hết mục — TypeError: F.luaChonMon is not a function
+  ✗ D2a Giờ vàng + mã % + giỏ có combo → 200, gỡ mã bằng lời combo — HTTP 400 · Đang Giờ vàng — chỉ dùng được voucher/giảm giá kiểu TIỀN, không dùng kiểu %.
+  ✗ D2d Giờ vàng + voucher % + combo — HTTP 200 · code VOUCHER_PHAN_TRAM_FLASH (lời Giờ vàng, không phải lời combo)
+  ✗ D2e hai voucher % + combo — HTTP 200 · code VOUCHER_PHAN_TRAM_HAI
+  ✗ D1a phiên chụp giá lẻ từng ô: le = [30000, 25000] — bản chụp không có `le`
+  ✗ D1b đổi giá Trà 30.000 → 90.000 lúc khách đang quét — chia [39131,10869] thay vì [27273,22727]
+  ✗ D1d món MẶC ĐỊNH bị xoá giá lúc QR đang chờ — HTTP 400 · Combo Trà Bánh: món mặc định của ô "Bánh" chưa có giá (khách ĐÃ TRẢ mà không chốt được đơn)
+  ✗ B1a / B1b / B1c / B1e / B2 / B3a / B3b / B5 bill — bill in từng món có tiền chia 27.273đ…, không dòng combo
+  ✗ T0 GET /orders/:id không có khoá combo · ✗ T1 / T2b / T3 tem, phiếu pha chế không ghi tên combo, ghi chú mất khi món đầu không in tem
+  ✗ M1 / M2 màn khách hiện từng món + tiền chia · ✗ M3 Lịch sử đơn "2× Trà A (M) (ít đá), 2× Bánh C, 1× Trà A (M) · 3"
+  ✗ L1 / L1b Làm lại không nhãn combo · ✗ L3 / L4 / L4b / L4c hộp đền mời chọn món trong combo (đơn chỉ có combo vẫn mở hộp đền, không câu báo)
+  ✗ L1c làm lại món thứ hai của combo — tem không tên combo, không ghi chú · ✗ L6 HD.dongChiTiet is not a function · ✗ M2b màn khách chưa thu hiện từng món
+  ✗ R1 / R2 báo cáo Sản phẩm không có so_ly_combo
+
+2) node cong_cu/thu_COMBO1a.js (bài SỬA thường — LUAT §6.8: ca C32 màn khách đổi theo thiết kế COMBO-1b đã duyệt)
+   GỐC : TỔNG: 78 đạt · 1 hỏng · 79 ca
+   VÁ  : TỔNG: 79 đạt · 0 hỏng · 79 ca
+  ✗ C32 màn khách của phiên combo … vẫn hiện combo MỘT dòng 50.000 + 2 món bên trong (COMBO-1b) — {"mon":[{"ten":"Hồng Tân Sinh (M)","so_luong":1,"thanh_tien":27273},{"ten":"Lục Tân Khí",…
+
+3) node cong_cu/thu_GIAODIEN4.js (bài SỬA thường — LUAT §6.7: ca D5d khoá BẰNG danh sách API của màn Bán hàng, thêm đúng `chuongTrinhApi` mà phiếu B1 cần)
+   GỐC : 109 đạt · 1 hỏng · 110 ca
+   VÁ  : 110 đạt · 0 hỏng · 110 ca
+  ✗ D5d màn Bán hàng KHÔNG thêm lời gọi máy chủ mới … ngoài danh sách cũ (+ kenhApi KENH-1a, chuongTrinhApi COMBO-1b: nhóm Combo)

@@ -17,7 +17,7 @@ function DongMon({ cv }) {
   return (
     <>
       {(cv.mon || []).map((m, i) => (
-        <div key={i} className="mk-dong"><span>{m.so_luong} × {m.ten}</span><span>{vnd(m.thanh_tien)}</span></div>
+        <div key={i} className={`mk-dong${m.con ? ' mk-mo' : ''}`}><span style={m.con ? { paddingLeft: '1rem' } : undefined}>{m.so_luong} × {m.ten}</span>{!m.con && <span>{vnd(m.thanh_tien)}</span>}</div>
       ))}
       {cv.mon && <div className="mk-dong mk-mo"><span>Tạm tính</span><span>{vnd(cv.tam_tinh)}</span></div>}
       {cv.phi_giao > 0 && <div className="mk-dong"><span>Phí giao</span><span>{vnd(cv.phi_giao)}</span></div>}

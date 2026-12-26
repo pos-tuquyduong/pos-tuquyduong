@@ -38,7 +38,7 @@ import { X, Printer } from 'lucide-react';
 import InvoicePreview, { HoaDonTo } from './InvoicePreview';
 import { VungTrang, useNhomTheoMa, taiLieuIn, inQuaIframe } from './InPhieu';
 import { LOAI_IN, NHAN_LOAI, docBoIn, dungBoIn, khoHoaDon } from '../utils/inPhieu';
-import { danhSachTo, sanSangIn, soLanInLai } from '../utils/hoaDon';
+import { danhSachTo, gomCombo, sanSangIn, soLanInLai, tenTrongCombo } from '../utils/hoaDon';
 import { thanGuiTram, lyBoTuChiLy } from '../utils/tramIn';
 import { api, inTramApi, fetchCoHan } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
 import { hienNgayGio } from '../utils/ngayVN';
@@ -67,6 +67,21 @@ export const PAPER_SIZES = {
     productColWidth: '48%'
   }
 };
+
+/** COMBO-1b: các dòng của tờ DỰ PHÒNG — combo một dòng (tên + số lượng + giá một combo), món bên trong là dòng `con` không ghi tiền. Đơn không combo: y dòng gốc. */
+export function dongDuPhong(order) {
+  const laTopping = (x) => x.cha != null || x.dong_cha_id != null;
+  return gomCombo(order.items, order.combo).flatMap(({ cb, ds }) => {
+    if (!cb) return ds.map(([x]) => x);
+    const chinh = ds.map(([x]) => x).filter((x) => !laTopping(x));
+    const sl = cb.so_luong ?? chinh[0].quantity;
+    const mot = (gia) => chinh.reduce((s, x) => s + gia(x) * x.quantity, 0) / sl;
+    const goc = mot((x) => x.unit_price), tra = mot((x) => x.tier_unit_price ?? x.unit_price);
+    let thu = 0;
+    return [{ product_name: cb.ten, quantity: sl, unit_price: goc, tier_unit_price: tra < goc ? tra : null, note: chinh.map((x) => x.note ?? x.notes).filter(Boolean).join(', ') },
+      ...ds.map(([x]) => (laTopping(x) ? x : { ...x, con: true, note: '', notes: '', product_name: `· ${tenTrongCombo(x.product_name, cb, thu++)}` }))];
+  });
+}
 
 /** Tài liệu in của bill: `than` = các tờ (innerHTML), `paper` = một dòng PAPER_SIZES. P17: in qua trình duyệt và trang vẽ của trạm
  *  (pages/TramIn/VeTrang.jsx) cùng gọi hàm này — một mẫu bill, một chỗ. */
@@ -281,8 +296,9 @@ export default function InvoicePrint({
       note: order.customer_note || '',
       tier: order.customer_tier || null,
     },
-    items: (order.items || []).map(item => ({
+    items: dongDuPhong(order).map(item => ({
       code: item.product_code,
+      ...(item.con ? { con: true } : {}),   // COMBO-1b: món trong combo — không ghi tiền
       name: item.cha != null || item.dong_cha_id != null ? `+ ${item.product_name}` : item.product_name,   // TOPPING-1: dòng topping dưới ly (bản in dự phòng)
       unit: item.unit || '',
       qty: item.quantity,

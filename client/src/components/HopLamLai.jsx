@@ -107,7 +107,7 @@ export default function HopLamLai({ order, dong: dongHop }) {
             <div key={d.dong_id} style={{ borderTop: '1px solid #fed7aa', padding: '6px 0' }}>
               <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14, color: con > 0 ? undefined : 'var(--phu)' }}>
                 <input type="checkbox" checked={!!c} disabled={!c && con <= 0} onChange={() => setChon((x) => doiTich(x, d))} />
-                <b>{d.ten}</b> ×{d.so_ly}{d.da_lam_lai ? <small> · đã làm lại {d.da_lam_lai}</small> : null}
+                <b>{d.ten}</b> ×{d.so_ly}{d.trong_combo ? <small> · trong combo</small> : null}{d.da_lam_lai ? <small> · đã làm lại {d.da_lam_lai}</small> : null}
               </label>
               {d.topping.length > 0 && <div style={{ marginLeft: 22, fontSize: 12, color: 'var(--phu)' }}>{d.topping.map((t) => `+ ${t}`).join(' · ')}</div>}
               {c && (
