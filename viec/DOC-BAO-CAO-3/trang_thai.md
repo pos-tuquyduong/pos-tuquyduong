@@ -153,3 +153,59 @@ SOÁT BẢO MẬT: ĐẠT
 Xử (vòng sửa 3): sửa đủ L7–L9 trong hợp đồng và thư, đã đọc lại code từng điểm (`Reports.jsx`, `DoiSoat.jsx`, `server/routes/reports.js`, `utils/tienDaTra.js` `chiaDaTra` chia theo `total`). Lấy danh sách bằng `grep -n "›"` trên hợp đồng và thư:
 12 chỗ, chỗ nào cũng có màn thật. Chỉ đổi chữ, không đổi code hay bài thử. Đã đủ ba vòng sửa, lần soát cuối chỉ còn lỗi nhẹ → theo LUAT 6.5 không gọi agent soát nữa.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Bài học
+**KHOÁ** (đã làm trong bài thử của việc này)
+1. Phép đo cỡ phải có dữ liệu: ca H8 "đủ 13 cửa trong lần đo ≥ 1 dòng". Đã gây: số ≈ 47 KB đo trên bốn cửa rỗng mà bài vẫn xanh.
+2. Ca chia tiền nhiều gói cùng dòng phải chọn số để đồng lẻ LỘ ra sau làm tròn: G5 (100.003). Đã gây: đột biến VS-GIU-GOI-THIEU-GOI-CUNG-DON SỐNG với số 100.001.
+3. Sổ tiền còn mà đơn đã xoá hẳn: ca T9b, tiền phải về hộ 1 chứ không rơi khỏi mọi hộ.
+
+**NGUYÊN TẮC** (đề xuất cho `KHUON_LOI.md`, ngoài Phạm vi, chưa làm)
+1. K1 · Câu "bằng số ở màn Y" kiểm HAI điều: cùng hàm máy chủ, VÀ màn Y có hiện số đó ở đúng kỳ đang nói (kèm file giao diện). Đã gây: chỉ sai màn ba lần (Đối soát / Sổ sách, "Kênh sàn", "Báo cáo › Sản phẩm" không có thật).
+2. K4 · Viết "đã đối chiếu MỌI X" thì lấy danh sách X bằng `grep` rồi đi từng dòng; chỉ sửa chỗ được nêu thì lần soát sau lại ra chỗ khác (đúng việc này: sót qua hai lần soát).
+
+**BỎ**
+- Ba bài đỏ ở bộ kiểm (BH-2, SAOLUU-DEM-1, ND-API-1): kho nông thiếu lịch sử, `git fetch -q --unshallow` là hết. Đã gặp y hệt ở DOC-BAO-CAO-2 → đề xuất: skill bước 1.3 tải đủ lịch sử NGAY khi kho nông, không đợi lệch hai phía.
+- Lệnh bị người gác chặn: `nproc`, `pgrep`, `ps -eo` (cờ e), heredoc có chữ bí mật, `node … >`, SendMessage, công cụ bộ nhớ, `git ls-remote` — đều có lý do rõ, đã đổi cách làm hoặc bỏ qua.
+- Dừng một lượt cổng đang chạy vì soát lần 3 bắt phải sửa hợp đồng: soát xong hẳn rồi mới chạy cổng.
+
+## Báo cáo
+VIỆC:        DOC-BAO-CAO-3 — cửa đọc Chi Mai bản 3 (chỉ đọc)
+ĐÃ SỬA:      `server/chimai/tinh.js` — bốn cửa mới trong `CUA`, hàm thuần `goiChuaLay` (gọi `chiaGoi`)
+             `server/chimai/duLieu.js` — bốn hàm đọc `tien`, `sanVe`, `giuKhach`, `monBo`; vế lọc hộ `locHo` một chỗ; tách `chiaTienGoi` khỏi `goi()` để dùng chung
+             `HOP_DONG_CHI_MAI.md` bản 3, mục "Tiền mặt và tiền tài khoản", trả lời câu hỏi món pha có thành phần làm sẵn; sửa vài tên màn sai có từ bản 1 / 2
+             `cong_cu/thu_DOCBAOCAO3.js` mới; bài 1, bài 2 sửa dòng danh sách + ca H8 + tên ca V16; `kiem_tra_truoc_khi_giao.js` thêm một dòng chạy bài · `thu_chi_mai.md` soạn sẵn
+BÀI THỬ:     thu_DOCBAOCAO3.js trên bản chưa vá → ĐỎ 43 / 47; sau khi vá → 47 đạt · 0 hỏng (thêm `--v2`: 57 · 0) · đột biến 47/47, đối chứng xanh
+             thu_DOCBAOCAO1.js trên bản chưa vá → ĐỎ 8 / 101; sau khi vá → 101 · 0 · thu_DOCBAOCAO2.js trên bản chưa vá → ĐỎ 2 / 69; sau khi vá → 69 · 0
+ĐÃ RÀ K4:    sáu câu con của `cauDongTienSo` đều đi qua `locHo` · `chiaTienGoi` 2 chỗ gọi (`/goi`, `/giu-khach`) · `grep -n "›"` hợp đồng + thư → 12 dòng, đã đối chiếu menu thật
+             KHÔNG đổi: chín cửa bản 2 (so từng dòng), khoá, trần lượt, nhật ký, màn Cài đặt, `client/`, cấu trúc CSDL, `server/utils/`, `server/routes/`, `server/ho/`, mọi đường ghi tiền
+CHƯA KIỂM:   dữ liệu thật và thời gian kéo trên Turso (`/giu-khach` gọi `soSach` nên chạy thêm vài câu két không dùng tới)
+             app Chi Mai đọc bản 3; ghép với DONVI-1b (`locHo`, `cauDongTienSo`) và các nhánh `viec/*` khác — người gác chặn `git ls-remote`
+             phép so chín cửa cũ (`--v2`) cần cây code gốc nên không nằm trong `npm test` — đã chạy tay
+             sau vòng sửa 3 (chỉ đổi chữ hợp đồng, thư) chưa có người soát độc lập đọc lại → chat soát thay
+GIT:         xem `git log --oneline -2` ở câu trả lời
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 2 (đề xuất) · BỎ 3
+
+### Đếm nghiệm thu
+| Mục của phiếu | Bằng chứng |
+|---|---|
+| Bài 3 đỏ trên gốc → xanh | `bang_chung_do.txt` 43 đỏ / 47 |
+| Đột biến VS- + BV- từng vế, có đối chứng | `dot_bien.py` 47/47 |
+| K5 chín cửa bản 2 y nguyên | `--v2` 10 ca, 57/57 |
+| Số tính tay một ngày đủ hình, hai hộ, đơn hộ 1 hoàn lúc hộ 2 bán | T1–T9b, T13 |
+| Σ hai hộ = Đối soát | T10 (56 lần so) |
+| Ngẫu nhiên ≥ 300 đơn, in hạt, sai 0 đồng | N1, N2 (364 đơn, 40 lần so) |
+| Không SĐT, tên khách, từng đơn | C1; B2 của bài 1 |
+| Trần, trang, 366 ngày, nhật ký, 401 / 404 | bài 1: C2, C4, H3, H4, A8, A9 |
+| Đo cỡ một lần kéo 7 ngày đủ mọi cửa | H8: ≈ 52 KB, trong đó danh mục 500 nguyên liệu ≈ 46 KB; nhật ký ≈ 61 byte |
+| Bài 1, bài 2 xanh | 101 · 0 và 69 · 0 |
+| `npm test -- --day-du`, cổng `chay` | mục Cổng dưới |
+| `thu_chi_mai.md` soạn sẵn | có: bốn cửa, nghĩa từng trường, ví dụ số |
+| Soát bảo mật | ĐẠT, 0 lỗi |
+
+## Cổng (HEAD f548b384, cây sạch)
+· A13 bỏ chạy trùng `npm test` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ
+· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 1043 s / trần 1800 s
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: f548b384
