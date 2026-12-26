@@ -949,5 +949,6 @@ module.exports = {
   LOAI_XE, MAC_DINH, kiemCaiDat, docCaiDat, trongGio, goiY, datDiemLay, taoBaoPhi, docBaoPhiDon, ghiChuyenDon, cachHuyDon, docCaiDatHuy, CACH_HOAN_NGOAI_MAY, kiemHuyDonGiao, kiemHoanNgoaiMay, chotHuyGiao, xoaDonGiao,
   donGiaoDangChay, dongChuyenKhiHoan, laQuanLy, goiXe, dongThe, huyChuyenGiao, nhanTinBaoNen, choTinBao, gioGoiTaiXe, danhSach, nhanDon, inTem, giaoTrenHoaDon, doiSoatGiao,
   soMonDon, nguoiNhanHopLe, LOI_BAO_PHI, ghiLoiAhamove, docCanhBao,
+  daChay,   // DOC-BAO-CAO-2: cửa đọc Chi Mai cộng phí thật cùng vị từ với doiSoatGiao
   docKhoMa, tomTatMa, danMa, nhieuLuotMa, maChoDon, giuMaChoPhien,   // GIAO-MA-1
 };

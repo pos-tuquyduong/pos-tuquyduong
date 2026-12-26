@@ -35,4 +35,7 @@ async function dsHo(q) {
   return [ho1, ...khac.map((h) => ({ ...h, dang_dung: Number(h.dang_dung) === 1 }))];
 }
 
-module.exports = { TRUONG_HO, KHOA_HO, KHOA_LICH, KHOA_MAC_DINH, KHOA_DOI_TAY, docCauHinh, hoLuc, dsHo };
+/** CONG-HO-1: tên hộ cho người đọc (câu báo, dòng Cổng QR, lý do Đối soát) — tên hộ kinh doanh, trống → "hộ <id>". ds = kết quả dsHo đã đọc (khỏi đọc lại). */
+const tenHo = (ds, id) => String(ds.find((h) => h.id === id)?.ten_ho_kd || '').trim() || `hộ ${id}`;
+
+module.exports = { TRUONG_HO, KHOA_HO, KHOA_LICH, KHOA_MAC_DINH, KHOA_DOI_TAY, docCauHinh, hoLuc, dsHo, tenHo };

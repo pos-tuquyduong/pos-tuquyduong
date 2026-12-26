@@ -88,3 +88,9 @@ không
 ## Cấm
 - Không tính tiền ở màn hình; không gửi giá / chênh lên máy chủ. Không đổi luật chia tiền, luật voucher của 1a. Không đổi `/api/kh`, không đụng đường đơn sàn (COMBO-1d).
 - Chỉ push `git push -u origin viec/COMBO-1b`. Không đụng `main`, không merge, không tạo PR.
+
+## Chủ quán xem ảnh — 26.12.2026 18:58 (trang "Duyệt 26.12 bản 5")
+- **CB2 (giỏ, hoá đơn, tem): "Được, làm tiếp phần App".** Ghi chú: "Quan trọng nhất là phải check các phép tính, logic. Dữ liệu rất quan trọng."
+- **CB1 (màn cài combo, màn chọn combo): CHƯA CHỌN** → chat hỏi lại; chưa có câu trả lời thì CHƯA gộp.
+- Chat soát phần tiền 26.12 19:0x (đọc `combo.js`, phần đổi của `orders.js`, `hoaDon.js`, `manKhach.js`, `donQuay.js`, `combo.js` màn quầy): không thấy lỗi tính. Phép chia giá thử bằng công thức viết riêng: 300.000 bộ giá, sai 0;
+  mở combo + đổi giá món giữa chừng: 20.000 đơn, sai 0. `thu_COMBO1a` 79 / 79, `thu_COMBO1b` 88 / 88. CÒN: trọng tài `cong_cu/khop` chưa biết combo → làm ở COMBO-1c mục C; chat chưa đọc hết phần màn (`KhungCombo.jsx`, `FormCombo.jsx`, `Orders.jsx`).

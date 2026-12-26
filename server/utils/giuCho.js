@@ -17,14 +17,14 @@ const { ghiNhatKy, tien } = require('./nhatKyDon');
 const { kiemPin } = require('./pinKhach');
 const { loiTienThat, donKhongDungQua } = require('./viKhach');   // KH-NAP-1: đơn chỉ trả tiền thật (nạp / thẻ)
 const { lamTronTienMat, donKhongLamTron } = require('./lamTron');   // LAM-TRON-1
-const { congQr } = require('./congQr');   // SEPAY-1: cổng QR của phiên cach 'payos' (= QR tự xác nhận)
+const { congQr, coCongQr } = require('./congQr');   // SEPAY-1: cổng QR của phiên cach 'payos' (= QR tự xác nhận); CONG-HO-1: hộ nào đã có cổng
 const { noiDungQr } = require('./chuKhach');   // CHU-KHACH-1: mẫu nội dung CK trong QR (khoá đọc ngược ở đó)
 const { voucherDangGiu, CACH_GIU_VOUCHER, voucherDaDung } = require('./voucherCode');   // Q16: phiên chờ chuyển khoản giữ voucher
 const { laTrungKhoa } = require('../kho/tinh');   // KET-NOI-1 B1: đụng khoá UNIQUE ma_gui (khuôn khiTrung của Kho)
 const { MAU_MA_GUI } = require('./chongTrung');   // CHONG-TRUNG-1: MỘT mẫu mã lượt bấm cho phiên thanh toán và lệnh ghi tiền
 const giaoHang = require('./giaoHang');   // GIAO-MA-1: phiên giữ mã giảm phí Ahamove
 const { kiemDuHang } = require('../kho/banHang');   // KHO-3a B3b: giữ hàng = phiên 'cho' còn hạn (như ví, voucher)
-const { hoLuc } = require('../ho/duLieu');   // DONVI-1a: hộ nhận tiền của phiên = hộ lúc TẠO phiên
+const { hoLuc, dsHo, tenHo } = require('../ho/duLieu');   // DONVI-1a: hộ nhận tiền của phiên = hộ lúc TẠO phiên
 const { hoCuaPhien } = require('../ho/tinh');
 const { demLuot } = require('./chuongTrinh');   // CT-1b: phiên giữ lượt chương trình
 
@@ -77,6 +77,8 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
   const maGui = b.ma_gui ?? null;   // KET-NOI-1 B1: mã lượt bấm của quầy — không gửi = như cũ (đơn App tự dựng thân, không mang mã)
   if (maGui !== null && !(typeof maGui === 'string' && MAU_MA_GUI.test(maGui))) return loi(400, 'KHOA_GUI_SAI', 'Mã lượt bấm không hợp lệ');
   const cong = cach === 'payos' ? congQr() : null;
+  // CONG-HO-1 (kế hoạch chủ quán duyệt 26.12): chặn sớm theo cổng của hộ 1 GIỮ NGUYÊN — hộ 1 y cũ, kể cả thứ tự trước kiểm PIN. Hộ 1 chưa cài thì
+  // mọi hộ báo chưa cài (đóng an toàn). Hộ ≥ 2: thêm NT4 coCongQr(ho) bên dưới.
   if (cach === 'payos' && !cong?.daCauHinh()) return loi(503, 'PAYOS_CHUA_CAU_HINH', 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)');
   const goc = b.don && typeof b.don === 'object' ? b.don : {};
   const don = Object.fromEntries(TRUONG_DON.filter((x) => goc[x] !== undefined).map((x) => [x, goc[x]]));
@@ -107,8 +109,11 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
     if (kq.loi) return loi(...kq.loi);
   }
   const ho = await hoLuc({ query }, now);
-  // DONVI-1a (NT4): cổng QR hiện chỉ có tài khoản hộ 1 — hộ khác chưa cài cổng (phần 1c) KHÔNG BAO GIỜ ra QR trỏ vào tài khoản hộ 1. Chặn trước mọi lệnh ghi của phiên / giữ hàng (kiemPin ở trên đã có thể ghi bộ đếm PIN sai của khách — đúng như mọi lỗi sau PIN).
-  if (cach === 'payos' && ho !== 1) return loi(503, 'PAYOS_CHUA_CAU_HINH', 'Hộ kinh doanh đang bán chưa cài tài khoản nhận chuyển khoản — thu tiền mặt hoặc QR tĩnh của hộ (xác nhận tay)');
+  // DONVI-1a (NT4) + CONG-HO-1: hộ chưa có tài khoản nhận chuyển khoản tự động (coCongQr — Tingee có biến riêng của hộ; payOS / SePay chỉ hộ 1) KHÔNG BAO GIỜ
+  // ra QR (không rơi về tài khoản hộ 1). Chặn trước mọi lệnh ghi của phiên / giữ hàng (kiemPin ở trên đã có thể ghi bộ đếm PIN sai của khách — đúng như mọi lỗi sau PIN).
+  if (cach === 'payos' && !coCongQr(ho)) {
+    return loi(503, 'PAYOS_CHUA_CAU_HINH', `Hộ kinh doanh «${tenHo(await dsHo({ query }), ho)}» đang bán chưa cài tài khoản nhận chuyển khoản tự động — thu tiền mặt, hoặc khách quét QR tĩnh của hộ rồi xác nhận tay`);
+  }
   const kq = await trongGiaoDich(async (tx) => {
     // KET-NOI-1 B1: câu ĐẦU của giao dịch ghi (khoá ghi độc quyền), TRƯỚC phép giữ ví / voucher — hai lần gửi cùng lúc: lần sau thấy phiên lần đầu.
     const daCoTx = maGui && await phienCuaMa(tx, maGui, thanDon, cach, nguoi, !!b.tru_tai_khoan);
@@ -172,7 +177,7 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
       // payOS (không NOI_DUNG_SO_HD) giữ TQD<id> — đối soát theo orderCode, mô tả tối đa 9 ký tự.
       // Đọc mẫu lỗi (kho chập chờn) → chuỗi chuẩn: chữ không được làm hỏng việc thu tiền.
       const qrNoiDung = cong.NOI_DUNG_SO_HD && kenh !== 'APP' ? await noiDungQr(phien.noi_dung).catch(() => phien.noi_dung) : phien.noi_dung;
-      const link = await cong.taoQr({ id: phien.ma_payos, soTien: phien.con_lai, noiDung: qrNoiDung, hetGiay });
+      const link = await cong.taoQr({ id: phien.ma_payos, soTien: phien.con_lai, noiDung: qrNoiDung, hetGiay, ho: hoCuaPhien(phien) });   // CONG-HO-1: tài khoản hộ của phiên (payOS / SePay bỏ qua)
       await run('UPDATE pos_phien_thanh_toan SET qr = ?, checkout_url = ? WHERE id = ?', [link.qr, link.checkout_url, phien.id]);
       phien = { ...phien, ...link };
     } catch (e) {

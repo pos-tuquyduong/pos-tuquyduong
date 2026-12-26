@@ -1,5 +1,5 @@
 /**
- * DOC-BAO-CAO-1 — phép THUẦN của cửa đọc Chi Mai (không đọc / ghi CSDL). Bài thử cong_cu/thu_DOCBAOCAO1.js.
+ * DOC-BAO-CAO-1, -2 — phép THUẦN của cửa đọc Chi Mai (không đọc / ghi CSDL). Bài thử cong_cu/thu_DOCBAOCAO1.js, thu_DOCBAOCAO2.js.
  * CUA = MỘT nguồn danh sách cửa + trường mỗi dòng: router (duong.js) chỉ mở đúng các cửa này, thẻ "Kết nối Chi Mai" hiện đúng danh sách này,
  * hợp đồng HOP_DONG_CHI_MAI.md ghi đúng danh sách này (bài thử so BẰNG cả ba).
  */
@@ -8,11 +8,16 @@ const CUA = [
   { cua: '/cong-thuc', ngay: false, ten: 'Công thức món — lượng nguyên liệu cho 1 ly mỗi cỡ', truong: ['ma', 'mon_id', 'mon', 'co', 'ma_nl', 'luong'] },
   { cua: '/tieu-hao', ngay: true, ten: 'Tiêu hao nguyên liệu theo ngày × hộ: bán, pha chế, hao hụt, kiểm kê lệch, xuất sang Chi Mai',
     truong: ['ma', 'ngay', 'ho', 'ma_nl', 'loai', 'luong'] },
+  { cua: '/pha-che', ngay: true, ten: 'Phiếu xuất pha chế: số phần ra và lượng từng thành phần của mỗi món làm sẵn (không giá vốn)',
+    truong: ['ma', 'so_phieu', 'ngay', 'mon_id', 'mon', 'so_ra', 'ma_nl', 'tp_mon_id', 'luong'] },
   { cua: '/ban', ngay: true, ten: 'Bán theo ngày × hộ × món × cỡ × kênh: số ly, doanh thu món', truong: ['ma', 'ngay', 'ho', 'mon_id', 'mon', 'co', 'kenh', 'so_ly', 'doanh_thu'] },
-  { cua: '/doanh-thu', ngay: true, ten: 'Doanh thu theo ngày × hộ: số đơn, giảm, ship, hoàn tiền, chia theo cách trả (bằng Báo cáo › Hàng ngày)',
-    truong: ['ma', 'ngay', 'ho', 'so_don', 'don_huy', 'doanh_thu', 'giam', 'phi_ship', 'hoan', 'tien_mat', 'chuyen_khoan', 'tru_tai_khoan', 'san', 'con_no', 'lam_tron', 'tien_thoi'] },
+  { cua: '/doanh-thu', ngay: true, ten: 'Doanh thu theo ngày × hộ: số đơn, giảm, ship, hoàn tiền, chia theo cách trả (bằng Báo cáo › Hàng ngày); phí giao thật, giảm đơn sàn, tiền bán gói',
+    truong: ['ma', 'ngay', 'ho', 'so_don', 'don_huy', 'doanh_thu', 'giam', 'phi_ship', 'hoan', 'tien_mat', 'chuyen_khoan', 'tru_tai_khoan', 'san', 'con_no', 'lam_tron', 'tien_thoi',
+      'phi_giao_that', 'phi_huy_giao', 'giam_san', 'tien_goi'] },
+  { cua: '/goi', ngay: true, ten: 'Gói trả trước theo ngày × hộ × hộ bán: giá trị lượt đã giao, trả lại, hết quyền', truong: ['ma', 'ngay', 'ho', 'ho_ban', 'loai', 'so_luot', 'gia_tri'] },
   { cua: '/phieu-nhap', ngay: true, ten: 'Phiếu nhận hàng: số phiếu, ngày, nguyên liệu, số lượng, giá nhập POS', truong: ['ma', 'so_phieu', 'ngay', 'ma_nl', 'so_luong', 'don_vi', 'gia'] },
-  { cua: '/vi', ngay: true, ten: 'Ví khách: tổng tiền nạp và tiền tiêu theo ngày × hộ (không theo khách)', truong: ['ma', 'ngay', 'ho', 'nap', 'tieu'] },
+  { cua: '/vi', ngay: true, ten: 'Ví khách theo ngày × hộ (không theo khách): tiền nạp, tiền tiêu, tiền thật vào / ra để hai hộ bù trừ',
+    truong: ['ma', 'ngay', 'ho', 'nap', 'tieu', 'vao_that', 'ra_that'] },
 ];
 const DONG_MOI_TRANG = 500;
 const TRAN_LUOT = 60;   // lần / phút / IP (chủ quán Q5)
@@ -35,4 +40,44 @@ const theoTruong = (cua, dong) => {
 /** Số từ CSDL (có thể là chuỗi / null) → số; null giữ null. */
 const so = (x) => (x == null ? null : Number(x));
 
-module.exports = { CUA, DONG_MOI_TRANG, TRAN_LUOT, docTrang, catTrang, theoTruong, so };
+/**
+ * DOC-BAO-CAO-2 — MỘT chỗ xếp loại dòng ví cho vao_that / ra_that (tiền thật để hai hộ bù trừ). Đủ mọi loại của LOAI_TINH_VAO_VI (routes/wallets.js) —
+ * thêm loại mới mà chưa xếp ở đây thì bài thử đỏ. 'vao' = hộ đã nhận tiền (hoặc tự chịu) mà thành số dư · 'ra' = khách tiêu số dư ở đơn của hộ ·
+ * 'hoan' = theo cách trả (HOAN_LA_VAO) · null = không tính (gift_card: đã tính ở đơn BÁN thẻ).
+ */
+const XEP_LOAI_VI = { topup: 'vao', tien_le: 'vao', tien_thua: 'vao', compensation: 'vao', refund: 'hoan', purchase: 'ra',
+  gift_card: null, adjust: null, xoa_tai_khoan: null, qua_chao_mung: null, qua_het_han: null };
+/** Hoàn các cách này = tiền mặt / CK của đơn thành số dư → vào; cách khác = trả lại phần ví đã trừ → bớt ra (wallets.js ghiHoan). */
+const HOAN_LA_VAO = ['hoan_goi', 'huy_tien_mat', 'huy_ck'];
+
+/** Một nhóm dòng ví { loai, cach, co_don, n: Σ tiền thật có dấu } → { vao, ra }. */
+function tienThatVi({ loai, cach, co_don: coDon, n }) {
+  const xep = XEP_LOAI_VI[loai];
+  if (xep === 'vao' || (xep === 'hoan' && HOAN_LA_VAO.includes(cach))) return { vao: n, ra: 0 };
+  if (xep === 'hoan' || (xep === 'ra' && coDon)) return { vao: 0, ra: -n };
+  return { vao: 0, ra: 0 };
+}
+
+/**
+ * DOC-BAO-CAO-2 — một gói → các khoản { ngay, ho, loai, so_luot, gia_tri }. Giá trị luỹ kế k lượt = làm tròn LÊN (tien × k / tong), cùng chiều soTienHoan
+ * (tienDaTra.js) → phần còn lại làm tròn xuống như soTienHoanGoi, đủ lượt = đúng `tien`: Σ mọi khoản + còn lại = tien, từng đồng.
+ * goi = { tien, tong, da_giao, ho_ban, luot: [{ ngay, ho, sl }] theo thứ tự lấy, het: null | { ngay, co_hoan } }.
+ * Lượt gói đã trừ mà đơn lấy không còn (huỷ sau khi gói kết thúc — gói không nhận lại lượt) vào 'het_quyen' ngày kết thúc.
+ */
+function chiaGoi({ tien, tong, da_giao: daGiao, ho_ban: hoBan, luot, het }) {
+  const moc = (n) => Math.ceil((tien * n) / tong);
+  const ra = [];
+  let k = 0;
+  const them = (den, ngay, ho, loai) => {
+    const m = Math.min(den, tong);
+    if (m > k) { ra.push({ ngay, ho, loai, so_luot: m - k, gia_tri: moc(m) - moc(k) }); k = m; }
+  };
+  for (const l of luot) them(k + l.sl, l.ngay, l.ho, 'giao');
+  if (het) {
+    them(daGiao, het.ngay, hoBan, 'het_quyen');
+    them(tong, het.ngay, hoBan, het.co_hoan ? 'tra_lai' : 'het_quyen');
+  }
+  return ra;
+}
+
+module.exports = { CUA, DONG_MOI_TRANG, TRAN_LUOT, docTrang, catTrang, theoTruong, so, XEP_LOAI_VI, tienThatVi, chiaGoi };
