@@ -145,3 +145,9 @@ BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 3 · BỎ 2 — mục dưới.
 - Người gác chặn vì lệnh ghép / heredoc / `sed -i` (khoảng 20 lần): đã có hướng dẫn trong skill.
 - Cột ghi chú tên `notes` chứ không phải `note`: bài thử bắt ngay lần chạy đầu.
 
+## Kết quả kiểm cuối
+- `npm test -- --day-du`: PASS 265 · FAIL 0 · CẢNH BÁO 3 — `packages.js` route GET có lệnh ghi và 6 chú thích số dòng cứng (đều ở file việc này không sửa); `thu_gia_lap.js` chạy 97,7 s, gần hạn 120 s → báo chủ quán, không nới hạn.
+- `node tu_chay/cong.js chay . 5acd4b6^ HEAD viec/COMBO-1b` ở c680d274:
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: c680d274
