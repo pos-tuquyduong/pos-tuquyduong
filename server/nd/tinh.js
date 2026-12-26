@@ -66,7 +66,7 @@ function khoaVe(khoaPos) {
 
 // ── giờ hẹn: chuỗi giờ VN như getNow(), so chuỗi được; cộng ngày qua UTC nên không phụ thuộc múi giờ máy chủ ──
 const congNgay = (luc, n) => new Date(Date.parse(luc + 'Z') + n * 86400000).toISOString().slice(0, 19);
-const gioHopLe = (x) => typeof x === 'string' && !Number.isNaN(Date.parse(x + 'Z')) && congNgay(x, 0) === x;   // so với dạng chuẩn: sai dạng, 30/02, 24:00, có múi giờ đều lệch
+const gioHopLe = (x) => !Number.isNaN(Date.parse(x + 'Z')) && congNgay(x, 0) === x;   // so BẰNG với dạng chuẩn: không phải chuỗi, sai dạng, 30/02, 24:00, có múi giờ đều lệch
 const gioHenDuoc = (luc, bay) => gioHopLe(luc) && luc > bay && luc <= congNgay(bay, GIOI_HAN.hen_ngay_toi_da);
 
 /** Loại ảnh theo BYTE ĐẦU tệp (không tin tên / loại khai báo). Không phải PNG / JPEG / WebP → null. */
