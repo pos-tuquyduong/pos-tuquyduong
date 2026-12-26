@@ -28,8 +28,8 @@ b605c1f Merge pull request #278 from pos-tuquyduong/viec/CONG-HO-1
 | `lichHo.js` — câu chữ | VS-GOM-THU-HAI-NGAY · VS-CAU-NGAY-LECH-THU |
 | `lichHo.js` `docLichGon` / `ghiLichGon` | BV-GON-MAC-DINH-HO-1 · BV-GON-MOT-KHUNG · VS-GON-DEM-CA-HO-TAT · VS-BAY-THU-GUI-KEM-THU · VS-KHONG-THU-VAN-GUI-KHUNG |
 | `lichHo.js` `loiNgay`, `loiLich`, `themKhungTuan`, `suaKhungTuan` | BV-MAN-NGAY-TRUNG · BV-MAN-NGAY-QUA · BV-LUU-KHI-KHONG-THU · BV-THEM-KHUNG-CUNG-THU · BV-SUA-KHUNG-CHAM-NGAY |
-| `LichHo.jsx` | VS-DOI-NGAY-SAI-HO · BV-HET-NGAY · BV-KHOA-NUT-THU · BV-AN-NUT-LUU · BV-CAU-CHI-NGAY-CU-THE · VS-CAU-CHI-NGAY-NGHI · BV-KHOA-LUU-KHI-THEM-DO · BV-THEM-NGAY-KIEM · BV-THEM-NGAY-XEP · BV-NHAC-CHUA-LUU |
-| `HoKinhDoanh.jsx` dây nối + chọn màn | VS-LUU-LICH-CU · VS-DOI-NGAY-MOT-HO · BV-NGAY-O-MAN-NHIEU-KHUNG · BV-GAN-MAN-GON |
+| `LichHo.jsx` | VS-DOI-NGAY-SAI-HO · BV-HET-NGAY · BV-KHOA-NUT-THU · BV-AN-NUT-LUU · BV-CAU-CHI-NGAY-CU-THE · VS-CAU-CHI-NGAY-NGHI · BV-KHOA-LUU-KHI-THEM-DO · BV-THEM-NGAY-KIEM · BV-THEM-NGAY-XEP · BV-NHAC-CHUA-LUU · VS-O-GIO-TUAN-KHONG-NOI · VS-O-DEN-GHI-VAO-TU · VS-GIO-NGAY-GHI-VAO-TUAN · VS-THEM-THU-MAT-THU-CU |
+| `HoKinhDoanh.jsx` dây nối + chọn màn | VS-LUU-LICH-CU · VS-DOI-NGAY-MOT-HO · BV-NGAY-O-MAN-NHIEU-KHUNG · BV-MAN-DUNG-LAI-SAU-LUU · VS-DOI-NGAY-MAT-PHAN-SUA · BV-CAU-CHUA-DAT-GIO · BV-GAN-MAN-GON |
 | bộ kiểm chạy bài | BV-BO-KIEM-CHAY-BAI |
 
 ## Ảnh để chủ quán chốt
@@ -59,9 +59,10 @@ Chỗ khác bản đã duyệt, xin chủ quán xem:
 2. Lùi về bản code cũ SAU khi đã lưu lịch có thứ / ngày: code cũ không hiểu `thu` / `ngay` nên khung chạy MỌI ngày. Trước khi lùi phải lưu lại lịch đủ bảy thứ, bỏ hết ngày cụ thể.
 3. "Đến" muộn nhất là 23:59 và không tính phút đó (luật có từ DONVI-1a) → ngày cụ thể "bán cả ngày" bằng hộ 2 vẫn còn phút cuối 23:59–24:00 thuộc hộ 1. Quán đóng cửa trước giờ đó nên để nguyên.
 4. Đổi tay giữ hạn tính theo lịch LÚC BẤM: đổi tay trong một ngày cụ thể rồi bỏ ngày đó thì vẫn bán hộ đổi tay tới hạn cũ. Hành vi có từ trước, màn ghi rõ hạn; muốn về sớm thì bấm "Đổi ngay" lần nữa.
-5. Nhật ký Cài đặt ghi lịch dạng dữ liệu thô; lịch nhiều ngày cụ thể thì dòng nhật ký dài.
+5. Thông báo nổi khi "Đổi ngay" ngoài mọi khung ghi "tới 00:00" (có từ trước), còn màn gọn ghi "hết ngày" — cùng nghĩa, hai cách nói.
+6. Nhật ký Cài đặt ghi lịch dạng dữ liệu thô; lịch nhiều ngày cụ thể thì dòng nhật ký dài.
 
-## Soát độc lập — lần 1 (HEAD 46d507a) · chép nguyên báo cáo
+## Soát độc lập — lần 1 (HEAD 46d507a) · chép báo cáo (mục "Kết quả từng mục" bỏ xuống dòng, bảng nghiệm thu gộp một dòng)
 > **ĐẠT**: không có lỗi nặng, không tìm ra tình huống nào ghi tiền sai hộ. Còn 4 lỗi nhẹ. Nên sửa số 1 và số 2 trước khi báo xong; số 3 và 4 là sửa hồ sơ / bài thử.
 >
 > **LỖI TÌM ĐƯỢC**
@@ -117,3 +118,26 @@ Chỗ khác bản đã duyệt, xin chủ quán xem:
 3. C2 thêm đơn Chủ nhật 09:00 → nay ĐỎ trên gốc; `bang_chung_do.txt` ghi tên từng ca xanh sẵn trên gốc và vì sao.
 4. Mục Phát hiện ở trên. Nút "Lưu lịch" rộng hết hàng đúng bản duyệt.
 Kèm: đồng hồ giả của bài thử chạy chậm 20 lần (hết đỏ oan ở ranh giây), ngày 29/02 tính theo năm nhuận kế tiếp, công thức thứ gọn lại, dòng "cả ngày hộ 1" gửi lên không còn kèm `ho` rỗng.
+
+## Soát độc lập — lần 2 (soát vòng sửa 1, HEAD 4baec84) · chép báo cáo
+> **ĐẠT.** Không thấy lỗi tiền, bảo mật hay lỗi hành vi mới trong code. Còn 2 lỗi nhẹ.
+> Đã chạy: `node cong_cu/thu_LICHHO2.js` 63 đạt · 0 hỏng; 11 đột biến tự viết chạy bằng khung `dot_bien.py` trong thư mục tạm: đối chứng XANH, **cả 11 đều SỐNG** khi chỉ chạy `thu_LICHHO2.js`.
+>
+> **LỖI TÌM ĐƯỢC**
+> 1. `cong_cu/thu_LICHHO2.js`, F10–F13: hai thao tác chính của màn chưa có ca nào — K3, nhẹ (code hiện đúng, bài thử hở). Không ca nào gõ ô Từ / Đến, không ca nào bấm THÊM một thứ. Đột biến còn sống: `<HaiGio o={l} sua={() => {}}`
+>    (gõ giờ tuần không ăn) · `sua({ tu: … })` (gõ "Đến" ghi vào "Từ") · `<HaiGio o={them} sua={sua}` (gõ giờ của ngày lại sửa giờ tuần) · `[...l.thu, t]` → `[t]` (bấm thêm T7 mất T2–T6). `chup.js` cũng không gõ giờ tuần, không bấm thêm thứ.
+> 2. `client/src/pages/CaiDat/HoKinhDoanh.jsx:118`: cùng khuôn lỗi 1 lần trước — K4, nhẹ. Quán ba hộ chỉ có ngày cụ thể: màn ghi "Chưa đặt giờ chuyển nào." ngay trên danh sách ngày. Dùng `!lich.length`.
+>
+> **a)** Ba lỗi lần 1 sửa đúng gốc; chỗ còn cùng khuôn là lỗi 2. **b)** F10–F13 không xanh oan ở điều chúng ghi; nhưng máy chủ giả luôn trả dữ liệu cũ nên mọi việc SAU khi lưu chưa thử (bỏ `await tai()`, bỏ `key`, đổi `key`
+> thành `JSON.stringify(d)` đều sống). Ba đột biến ở phần có từ trước cũng sống trong bài này: bỏ PIN chủ quán của Đổi ngay, hộ mặc định cứng 1 ở màn nhiều khung, ô "Đến" của màn nhiều khung ghi vào "Từ" — không bắt buộc sửa.
+> **c)** Đồng hồ giả chạy chậm không làm ca nào mất nghĩa. **d)** Không luồng hợp lệ nào bị chặn; bỏ `ho` ở dòng `nghi` an toàn (`server/ho/tinh.js:52`); `index.html` trỏ đúng bundle mới, khác biệt bundle đúng bằng khác biệt src.
+>
+> **NGHI NGỜ:** thông báo Đổi ngay ghi "tới 00:00" trong khi màn gọn ghi "hết ngày" (có từ trước) · câu "Giờ còn lại bán bằng <hộ 1>" khi có cả thứ lẫn ngày cụ thể: dòng "thay lịch trên" ngay dưới đã bù, câu đã duyệt, để nguyên.
+> **CHƯA SOÁT ĐƯỢC:** so băm `dist`, `npm test`, bộ đột biến chính thức, `cong.js`, `chup.js`; điện thoại thật.
+> **BÀI HỌC:** ca "bấm thật" phải liệt kê MỌI ô và nút của màn, mỗi cái theo cả hai chiều (bỏ và thêm); giá trị điền sẵn che mất việc ô nhập không nối dây · máy chủ giả luôn trả dữ liệu cũ thì mọi việc sau khi lưu là chưa thử.
+
+### Vòng sửa 2 (commit 7faefb3)
+1. F14 (từ lịch trống: gõ giờ tuần, bấm thêm thứ, gõ giờ riêng của ngày) + 4 đột biến người soát nêu.
+2. Máy chủ giả nay NHỚ thứ vừa lưu / vừa đổi; F15 khoá "Đổi ngay giữ phần sửa dở" và "Lưu xong màn hiện đúng lịch máy chủ giữ" + 2 đột biến về `key`.
+3. Màn ba hộ: câu "Chưa đặt giờ chuyển nào." chỉ hiện khi lịch trống hẳn — F13b + 1 đột biến.
+Hai lỗi đều nhẹ, đã sửa đúng cách người soát nêu và có ca đỏ khi bỏ vá; hai lần soát đều ĐẠT nên không gọi lần 3.

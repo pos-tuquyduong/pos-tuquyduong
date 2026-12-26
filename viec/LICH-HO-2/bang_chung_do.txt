@@ -4,8 +4,8 @@ Cây gốc 785a0ab (git archive vào thư mục nháp, chỉ chép đè đúng h
 Dòng dài hơn 300 ký tự được cắt, đánh dấu " …".
 
 == 1. cong_cu/thu_LICHHO2.js (bài MỚI) — lệnh: node cong_cu/thu_LICHHO2.js
-Trên code GỐC: LICH-HO-2: 7 đạt · 57 hỏng. Bảy ca xanh sẵn trên gốc, ghi rõ từng ca:
-  · PHẢI KHÔNG ĐỔI (K5): A6 lịch cũ từng phút cả tuần · B4c lời báo cũ · D1 lịch dạng cũ nằm sẵn trong dữ liệu.
+Trên code GỐC: LICH-HO-2: 8 đạt · 59 hỏng. Tám ca xanh sẵn trên gốc, ghi rõ từng ca:
+  · PHẢI KHÔNG ĐỔI (K5): A6 lịch cũ từng phút cả tuần · B4c lời báo cũ · D1 lịch dạng cũ nằm sẵn trong dữ liệu · F13b câu "Chưa đặt giờ chuyển nào." ở màn ba hộ.
   · Trùng kết quả với gốc, không tự phân biệt bản vá — phần phân biệt nằm ở ca khác: A1 (→ A1b, C1) · A5c, C4 (→ A5b, C4b) · B5 (→ B3, B3b).
   ✗ A1b 13:00 từng ngày T2…CN → 2 2 2 2 2 1 1 (thứ Bảy, Chủ nhật không có trong thu → hộ mặc định)  — [2,2,2,2,2,2,2]
   ✗ A1c kết quả giữ dạng cũ: trong khung { ho, theo: lich, den }, ngoài { ho, theo: mac_dinh }  — [{"ho":2,"theo":"lich","den":"2026-12-28T19:00:00"},{"ho":2,"theo":"lich","den":"2027-01-02T19:00:00"}]
@@ -63,11 +63,13 @@ Trên code GỐC: LICH-HO-2: 7 đạt · 57 hỏng. Bảy ca xanh sẵn trên g�
   ✗ F11 bấm thật thêm ngày: giờ điền sẵn từ lịch tuần, đang thêm dở thì nút Lưu khoá; ngày thêm sau mà sớm hơn đứng trước; thêm trùng ngày bị báo; Bỏ một ngày → máy chủ nhận đúng phần còn lại  — ném: nút "Thêm ngày cụ thể": 0 nút
   ✗ F12 bấm thật "Đổi ngay sang Nắng 9" + PIN → máy chủ nhận đổi sang hộ 2; đang bán hộ 2 thì nút đổi về hộ 1  — ném: nút "Đổi ngay sang Nắng 9": 0 nút
   ✗ F13 quán ba hộ, lịch có thứ + hai ngày: màn nhiều khung chỉ vẽ ô giờ cho khung tuần, hai ngày hiện thành câu; Lưu lại không mất gì, Bỏ một ngày thì chỉ mất ngày đó  — ném: nút "Bỏ ngày 2099-12-29": 0 nút
+  ✗ F14 bấm thật từ lịch trống: gõ Từ 12:00 / Đến 19:00, bấm thêm T3 rồi T2, thêm ngày rồi gõ giờ riêng 08:00–22:00 → máy chủ nhận đúng giờ tuần, đúng hai thứ (đã xếp), đúng giờ của ngày  — ném: ô "Từ": 0
+  ✗ F15 đang sửa dở mà "Đổi ngay" → hộ đang bán đổi, phần sửa dở CÒN NGUYÊN; Lưu xong → hết "chưa lưu", màn hiện đúng lịch máy chủ giữ (ngày máy chủ đã dọn thì mất khỏi màn)  — ném: nút "CN": 0 nút
   ✗ G1 kiem_tra_truoc_khi_giao.js chạy bài này
 
-Trên code ĐÃ VÁ: LICH-HO-2: 63 đạt · 0 hỏng.
-SỐ CA cong_cu/thu_LICHHO2.js: 63
-(Trên gốc tổng là 64 vì E0 "dựng được lichHo.js + LichHo.jsx" chỉ hiện khi dựng hỏng.)
+Trên code ĐÃ VÁ: LICH-HO-2: 66 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_LICHHO2.js: 66
+(Trên gốc tổng là 67 vì E0 "dựng được lichHo.js + LichHo.jsx" chỉ hiện khi dựng hỏng.)
 
 == 2. cong_cu/thu_DOCBAOCAO1.js (bài SỬA thường — LUAT §6.8: màn đổi theo bản chủ quán duyệt 26.12) — lệnh: node cong_cu/thu_DOCBAOCAO1.js
 Trên code GỐC, bản bài thử mới: 87 đạt · 1 hỏng
