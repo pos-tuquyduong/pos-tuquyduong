@@ -232,10 +232,10 @@ async function main() {
   // ════════════════════════════════════════════════════════════════════════
   muc('V — tự gỡ mã / voucher không đi cùng combo (4c) · D2 báo giá mềm');
   const CAU_PT = 'Đơn có combo chỉ dùng được voucher giảm tiền cho cả đơn. Muốn dùng voucher % hoặc giảm theo món thì tách món ngoài combo sang đơn khác';
+  await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, usage_limit, used_count, is_active) VALUES ('CBPT10', 'percent', 10, 0, 0, 1)");
   await chay('V', async () => {
-    await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, usage_limit, used_count, is_active) VALUES ('CBPT10', 'percent', 10, 0, 0, 1)");
-    const s = await khach();
-    const vTien = await phat(s, 'tien', 5000), vPt = await phat(s, 'phan_tram', 10), vPt2 = await phat(s, 'phan_tram', 15);
+        const s = await khach();
+    const vTien = await phat(s, 'tien', 5000), vPt = await phat(s, 'phan_tram', 10);
     const gio = [dongGio(), dongMon(M, 20000, { key: 3 })];
     const r1 = await tinh(T0.thanTinhThu(gio, null, 'cbpt10'));
     const g1 = cb0.goVoucherTuTinhThu(r1, 'cbpt10', []);
@@ -249,24 +249,27 @@ async function main() {
     k('V5 lý do khác (hết hạn…) → không vào câu "tự gỡ vì combo" (giữ cách báo cũ)', J(cb0.goVoucherTuTinhThu({ ma_loi_code: 'MA_HET_HAN', ma_loi: 'x', voucher_loi: [{ ma: 'V', code: 'VOUCHER_HET_HAN', error: 'y' }] }, 'abc', ['V']))
       === J({ goMa: false, go: [] }) && cb0.baoGoVoucher([]) === '');
     k('V6 voucher bị gỡ KHÔNG bị tính là đã dùng', (await mot('SELECT status FROM pos_voucher_grants WHERE code = ?', [vPt]))?.status === 'available');
-
-    // D2 — Giờ vàng đang chạy (cho M) + mã %
+  });
+  // Thân gửi viết THẲNG (không qua client/src) — trên code gốc nhóm này đỏ vì máy chủ, không vì thiếu file màn hình.
+  await chay('D2', async () => {
+    const s = await khach(), kh = { customer_phone: s, customer_name: 'K' };
+    const vPt = await phat(s, 'phan_tram', 10), vPt2 = await phat(s, 'phan_tram', 15);
+    const MV = { ...mon(M), sx_product_type: M.sx_product_type, sx_product_id: M.sx_product_id };
     const gv = Number(getNow().slice(11, 13));
     for (const [key, v] of [['flash_enabled', 'true'], ['flash_start', `${String(gv).padStart(2, '0')}:00`], ['flash_end', `${String((gv + 2) % 24).padStart(2, '0')}:00`], ['flash_percent', 20],
       ['flash_product_keys', J([`${M.sx_product_type}_${M.sx_product_id}`])]]) await datCaiDat(key, v);
-    const d1 = await tinh(T0.thanTinhThu([dongGio(), dongMon(M, 20000, { key: 3, sx_product_type: M.sx_product_type, sx_product_id: M.sx_product_id })], null, 'CBPT10'));
-    const d1c = await tinh({ items: [{ ...mon(M), sx_product_type: M.sx_product_type, sx_product_id: M.sx_product_id }], discount_code: 'CBPT10' });
-    const d1d = await goi('POST', '/pos/orders', { customer_name: 'x', payment_method: 'cash', cash_amount: 66000, discount_code: 'CBPT10',
-      items: [cb(CB1, MD()), { ...mon(M), sx_product_type: M.sx_product_type, sx_product_id: M.sx_product_id }] });
+    const d1 = await tinh({ items: [cb(CB1, MD()), MV], discount_code: 'CBPT10' });
+    const d1c = await tinh({ items: [MV], discount_code: 'CBPT10' });
+    const d1d = await goi('POST', '/pos/orders', { customer_name: 'x', payment_method: 'cash', cash_amount: 66000, discount_code: 'CBPT10', items: [cb(CB1, MD()), MV] });
     k('D2a Giờ vàng + mã % + giỏ có combo → 200, gỡ mã bằng lời combo; tổng 50.000 + 16.000 = 66.000', d1.status === 200 && d1.total === 66000 && d1.ma_loi_code === 'COMBO_CHI_VOUCHER_TIEN' && d1.ma_loi === CAU_PT,
       `${moTa(d1)} · ${d1.total} · ${d1.ma_loi_code}`);
     k('D2b (K5) giỏ KHÔNG combo + Giờ vàng + mã % → vẫn 400 như cũ', d1c.status === 400 && d1c.code !== 'COMBO_CHI_VOUCHER_TIEN', moTa(d1c));
     k('D2c POST thật với mã % vẫn bị từ chối (400), không đơn nào ghi', d1d.status === 400, moTa(d1d));
-    const d3 = await tinh(T0.thanTinhThu([dongGio(), dongMon(M, 20000, { key: 3, sx_product_type: M.sx_product_type, sx_product_id: M.sx_product_id })], { phone: s, name: 'K' }, '', null, [vPt]));
+    const d3 = await tinh({ ...kh, items: [cb(CB1, MD()), MV], vouchers: [vPt] });
     k('D2d Giờ vàng + voucher % + combo → 200, voucher gỡ bằng lời combo (không phải lời Giờ vàng)', d3.status === 200 && d3.voucher_loi?.length === 1 && d3.voucher_loi[0].code === 'COMBO_CHI_VOUCHER_TIEN'
       && d3.voucher_loi[0].error === CAU_PT && d3.voucher_loi[0].ma === vPt, `${moTa(d3)} · ${J(d3.voucher_loi)}`);
     await datCaiDat('flash_enabled', 'false');
-    const d4 = await tinh(T0.thanTinhThu(gio, { phone: s, name: 'K' }, '', null, [vPt, vPt2]));
+    const d4 = await tinh({ ...kh, items: [cb(CB1, MD()), MV], vouchers: [vPt, vPt2] });
     k('D2e hai voucher % + combo → 200, gỡ CẢ HAI bằng lời combo, tổng 70.000', d4.status === 200 && d4.total === 70000 && J((d4.voucher_loi || []).map((x) => [x.ma, x.code]).sort())
       === J([[vPt, 'COMBO_CHI_VOUCHER_TIEN'], [vPt2, 'COMBO_CHI_VOUCHER_TIEN']].sort()), `${moTa(d4)} · ${d4.total} · ${J(d4.voucher_loi)}`);
     const g7 = await goi('POST', '/pos/orders/tinh-thu', { items: [cb(CB1, MD())], chuong_trinh_id: 1 });
