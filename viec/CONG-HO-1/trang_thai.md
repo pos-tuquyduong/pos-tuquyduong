@@ -507,3 +507,38 @@ BÀI HỌC:
 - Nghi ngờ chú thích `congQr.js` "MỘT hàm": thêm một dòng nêu phép chặn sớm hộ 1 ở `giuCho.js` giữ nguyên theo kế hoạch (cùng giá trị với `coCongQr(1)`).
 - Nghi ngờ còn lại (khoá chống trùng khi không nhận ra hộ; bất biến `t.ho ?? 1` dựa vào `tkKhac`; Đối soát theo hộ; số VA ở lý do; câu 503 tới App; chung khoá dán số gốc)
   → đã có ở Phát hiện, hoặc là chủ ý của kế hoạch (§4 `min(hoKy)`); không sửa.
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+`/soat-bao-mat` lần 1, trên HEAD 24101cad (mốc 3a48242^). Một subagent độc lập, chỉ đọc. Số lỗi trước lọc: 0. Sau lọc: 0. Bước lọc báo nhầm không cần chạy, vì không có lỗ hổng nào để lọc.
+Báo cáo nguyên văn:
+```
+# Kết quả soát bảo mật — nhánh `viec/CONG-HO-1` (3a48242^..HEAD)
+
+**No vulnerabilities found.** Không có lỗ hổng nào đạt ngưỡng tin cậy ≥ 0.8.
+
+Mình chỉ đọc: không sửa file, không commit. Mình đã đọc diff code chạy thật (`server/`, `client/src/`; thay đổi ở `kiem_tra_truoc_khi_giao.js` là bộ kiểm, không phải code chạy ở quầy), cùng các chỗ liên quan: `server/ho/tinh.js:63` (`hoCuaPhien`), `server/index.js:79-82,153-161` (gắn `express.raw` và địa chỉ webhook), `server/routes/thanh-toan.js:195-215,333-370`.
+
+## Đã xét và loại (kèm lý do)
+
+1. **Chữ ký webhook Tingee khi nhiều hộ** (`server/utils/tingee.js` `kiemBao`):
+   - Mỗi khoá của mỗi hộ đều được thử bằng HMAC-SHA512 trên `ts:thân`, so bằng `timingSafeEqual`.
+   - Khoá rỗng bị bỏ qua (`if (k)`), nên không có cách nào qua cổng mà không có khoá.
+   - Vẫn trả 401 nếu không khoá nào khớp. Thiếu tiêu đề, sai dạng `ts`, hay thân không phải Buffer thì vẫn trả null như trước.
+2. **Một hộ nhận tiền thay hộ khác** (`docBao`, `khopSo`): hộ của tin chỉ được chọn trong `hoKy`, tức các hộ có khoá vừa ký đúng. Kẻ có khoá của hộ 2 không thể nhận là hộ 1. Khi hai hộ dùng chung khoá thì hộ được chọn theo số tài khoản; hai hộ dán trùng số thì hộ id lớn hơn bị coi là chưa cài (`trungVoi` / `loiCauHinh`). Không nhận ra hộ thì `tkKhac` được đặt → `chua_khop`, không chốt.
+3. **Chống phát lại** (khoá chống trùng `tingee:` / `tingee:ho<n>:<transactionCode>`):
+   - Khoá được tính tất định từ thân tin cùng cấu hình biến môi trường, nên gửi lại đúng tin đã ký vẫn ra cùng khoá và nhận `02`.
+   - Chuyện đổi cấu hình giữa hai lần gửi làm khoá khác đi chỉ rơi vào nhánh `chua_khop` (không chốt, không vào ví), nên không có đường lấy tiền.
+   - Tin không có mã giao dịch vẫn lấy khoá theo băm thân như cũ.
+4. **Vế chặn lẫn hộ trong `xuLyTienVe`** (`thanh-toan.js`): vế này nằm sau `tkKhac`, trước `thatBai` và mọi nhánh chốt / vào ví. Nó chỉ thêm điều kiện chặn, không mở đường mới. payOS / SePay không có `t.ho` nên được tính là hộ 1. Phiên cũ không có `ho_id` cũng được tính là hộ 1 (`hoCuaPhien`). Số tiền vẫn lấy từ tin đã ký, không lấy từ máy khách.
+5. **Tạo QR theo hộ** (`giuCho.js`): QR dùng số tài khoản / BIN lấy từ biến môi trường của hộ của phiên. Hộ chưa cài thì bị chặn bằng 503, không rơi về tài khoản hộ 1. Không có giá trị nào do máy khách gửi đi vào số tài khoản hay số tiền của QR.
+6. **Lộ dữ liệu ở `GET /settings`** (`settings.js`): route vẫn có `authenticate`. `cac_ho` chỉ trả `id`, tên hộ kinh doanh, `da_cai`, `loi` và tên hộ bị trùng. Không trả số tài khoản, khoá hay Client ID.
+7. **Câu báo lỗi 503 có tên hộ** (`giuCho.js`): tên hộ kinh doanh không phải bí mật hay dữ liệu cá nhân của khách.
+8. **Giao diện** (`CongQr.jsx`): React vẽ chữ thường, không có `dangerouslySetInnerHTML`.
+9. **Đọc biến môi trường `TINGEE_HO<n>_*`** (`cacHo`): biến môi trường là nguồn tin cậy (PRECEDENT 3).
+
+## Thông tin cho bộ nhớ
+Không có gì mới đáng lưu. Không có dữ kiện nào trong báo cáo này lấy từ bộ nhớ (thư mục ghi nhớ trống).
+```
+SOÁT BẢO MẬT: ĐẠT
