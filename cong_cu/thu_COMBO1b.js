@@ -54,7 +54,7 @@ function dung(ten, ...p) {
     stdin: { contents: `import * as M from ${J(path.join(SRC, ...p))}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react';
       export const ve = (p) => renderToStaticMarkup(createElement(M[${J(ten)}], p)); export const M_ = M;`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
     bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
-    define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent', loader: { '.css': 'empty', '.png': 'dataurl', '.jpg': 'dataurl', '.svg': 'dataurl', '.webp': 'dataurl' },
+    define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent', loader: { '.css': 'empty', '.png': 'dataurl', '.jpg': 'dataurl', '.svg': 'dataurl', '.webp': 'dataurl' },
   });
   const mo = { exports: {} };
   new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
@@ -274,7 +274,7 @@ async function main() {
 
   // ════════════════════════════════════════════════════════════════════════
   muc('D1 — phiên chụp giá lẻ từng ô, chốt chia theo bản chụp');
-  const chot = async (p) => (p?.body?.phien ? im(async () => giuCho.chotPhien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p.body.phien.id]), 'tien_mat', { khachDua: 50000, nguoi: chu.username })) : { loi: 'không phiên' });
+  const chot = async (p, khachDua = 50000) => (p?.body?.phien ? im(async () => giuCho.chotPhien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p.body.phien.id]), 'tien_mat', { khachDua, nguoi: chu.username })) : { loi: 'không phiên' });
   const giaDon = async (ch) => J((await db.query('SELECT unit_price FROM pos_order_items WHERE order_id = ? ORDER BY id', [ch?.body?.order?.id ?? -1])).map((x) => x.unit_price));
   const phien = () => im(() => giuCho.taoPhien({ cach: 'tien_mat', don: { items: [cb(CB1, MD())] } }, chu.username));
   await chay('D1', async () => {
@@ -292,11 +292,12 @@ async function main() {
     const ch2 = await chot(p2);
     await db.run('UPDATE pos_products SET price = 30000 WHERE id = ?', [A.id]);
     k('D1c (K5) phiên CŨ chưa có `le` → chạy như hôm nay: chia theo giá lúc chốt 75.000 : 25.000 → 37.500 + 12.500', ch2?.body?.order?.total === 50000 && await giaDon(ch2) === '[37500,12500]', `${await giaDon(ch2)} · ${J(ch2).slice(0, 160)}`);
-    const p3 = await phien();
-    await db.run('UPDATE pos_products SET price = 0 WHERE id = ?', [A.id]);
-    const ch3 = await chot(p3);
-    await db.run('UPDATE pos_products SET price = 30000 WHERE id = ?', [A.id]);
-    k('D1d món mặc định bị xoá giá lúc QR đang chờ → đơn khách đã trả VẪN chốt được, chia theo bản chụp', ch3?.body?.order?.total === 50000 && await giaDon(ch3) === '[27273,22727]', `${await giaDon(ch3)} · ${J(ch3).slice(0, 200)}`);
+    const p3 = await im(() => giuCho.taoPhien({ cach: 'tien_mat', don: { items: [cb(CB1, [c(0, A), c(1, C)])] } }, chu.username));   // khách đổi Bánh B → C
+    await db.run('UPDATE pos_products SET price = 0 WHERE id = ?', [B.id]);
+    const ch3 = await chot(p3, 53000);
+    await db.run('UPDATE pos_products SET price = 25000 WHERE id = ?', [B.id]);
+    k('D1d món MẶC ĐỊNH (khách đã đổi sang món khác) bị xoá giá lúc QR đang chờ → đơn khách đã trả VẪN chốt được, chia theo bản chụp 27.273 + (22.727 + 3.000)', ch3?.body?.order?.total === 53000
+      && await giaDon(ch3) === '[27273,25727]', `${await giaDon(ch3)} · ${J(ch3).slice(0, 200)}`);
   });
 
   // ════════════════════════════════════════════════════════════════════════
@@ -313,7 +314,7 @@ async function main() {
     // Vàng 5 %: A 27.273 → 25.909, C 22.727 + 3.000 = 25.727 → 24.441 ⇒ mỗi combo 50.350; gốc 53.000. Topping Vàng 10 %: 4.500.
     k('B1a bill: combo MỘT dòng — tên LÚC BÁN, SL 2, tiền 100.700đ (gốc 106.000đ), ghi chú', J([to.mon[0].combo, to.mon[0].sl, to.mon[0].ten, to.mon[0].tien, to.mon[0].tien_goc, to.mon[0].ghi_chu])
       === J([true, 2, 'Combo Trà Bánh', '100.700đ', '106.000đ', 'ít đá']), J(to.mon[0]));
-    k('B1b món bên trong thụt vào, không ghi tiền; món đổi ghi "(+3.000đ)"; topping con ghi tiền', J(to.mon.slice(1, 4).map((m) => [!!m.con, m.ten, m.tien])) === J([[true, 'Trà A', ''], [true, '+ Trân châu T', '9.000đ'], [true, 'Bánh C (+3.000đ)', '']]), J(to.mon.slice(1, 4)));
+    k('B1b món bên trong thụt vào, không ghi tiền; món đổi ghi "(+3.000đ)"; topping con ghi tiền', J(to.mon.slice(1, 4).map((m) => [!!m.con, m.ten, m.tien])) === J([[true, 'Trà A (M)', ''], [true, '+ Trân châu T', '9.000đ'], [true, 'Bánh C (+3.000đ)', '']]), J(to.mon.slice(1, 4)));
     k('B1c món lẻ cạnh combo vẫn dòng thường có tiền (27.000đ + topping 4.500đ)', to.mon.length === 6 && !to.mon[4].con && to.mon[4].tien === '27.000đ' && to.mon[5].tien === '4.500đ', J(to.mon.slice(4)));
     const tien = to.mon.reduce((s, m) => s + Number(String(m.tien).replace(/\D/g, '') || 0), 0);
     k('B1d cộng mọi dòng có tiền = tổng đơn (100.700 + 9.000 + 27.000 + 4.500 = 141.200)', tien === 141200 && r1.order?.total === 141200, `${tien} · ${r1.order?.total}`);
@@ -321,16 +322,18 @@ async function main() {
     const VeTo = dung('HoaDonTo', 'components', 'InvoicePreview.jsx').ve;
     const html = chuHtml(VeTo({ to }));
     k('B1e tờ vẽ thật: "2 x Combo Trà Bánh", "· Trà A", không có "undefined"', html.includes('2 x Combo Trà Bánh') && html.includes('· Trà A') && html.includes('· Bánh C (+3.000đ)') && !/undefined|NaN/.test(html), html.slice(0, 600));
-    k('B2 in lại: tờ vẫn mang "IN LẠI", vẫn chữ lúc bán (tên combo đã đổi, giá đã đổi)', lai[0].in_lai != null === (lai[0].in_lai !== null) && HD.dungHoaDon(hd, {}, { inLai: true, gom: true }).in_lai && !J(lai).includes('Tên đổi sau'), J(lai[0].in_lai));
+    k('B2 in lại: tờ vẫn mang "IN LẠI", vẫn chữ lúc bán (tên combo đã đổi, giá đã đổi)', /IN LẠI/.test(HD.dungHoaDon(hd, {}, { inLai: true, gom: true }).in_lai || '') && lai.every((t) => t.mon[0].ten === 'Combo Trà Bánh' && t.mon[0].tien === '100.700đ'), J(lai.map((t) => t.mon[0])));
     const h2 = await layHd(r2), t2 = HD.danhSachTo(h2, {}, {})[0];
     k('B3a combo TẮT điểm → dòng "KHÔNG TÍCH ĐIỂM" NGAY DƯỚI dòng combo; combo bật điểm không có', t2.mon[0].combo && t2.mon[1].khong_diem === true && /KHÔNG TÍCH ĐIỂM/.test(t2.mon[1].ten) && !to.mon.some((m) => m.khong_diem), J(t2.mon.slice(0, 2)));
     k('B3b dòng đó vẽ ra tờ, không kèm "undefined x"', /KHÔNG TÍCH ĐIỂM/.test(chuHtml(VeTo({ to: t2 }))) && !/undefined/.test(chuHtml(VeTo({ to: t2 }))));
     const h3 = await layHd(r3);
     k('B4a (K5) đơn KHÔNG combo: danhSachTo giống hệt dungHoaDon từng khoá', J(HD.danhSachTo(h3, {}, {})[0]) === J(HD.dungHoaDon(h3, {}, { lien: 'khach' })) && h3.combo === undefined);
     const thang = HD.dungHoaDon(hd, {}, { lien: 'khach' });
-    k('B4b (K5, /api/kh) dungHoaDon không cờ → vẫn từng dòng hàng (6 dòng, dòng i ↔ mon[i]), không dòng combo', thang.mon.length === hd.mon.length && !thang.mon.some((m) => m.combo || m.con), J(thang.mon.map((m) => m.ten)));
+    k('B4b (K5, /api/kh) dungHoaDon không cờ → vẫn từng dòng hàng (dòng i ↔ mon[i]), không dòng combo', thang.mon.length === hd.mon.length && !thang.mon.some((m) => m.combo || m.con), J(thang.mon.map((m) => m.ten)));
     const dk = await im(async () => dongHoaDonKhach(await mot('SELECT * FROM pos_orders WHERE id = ?', [r1.order.id])));
-    k('B4c (K5) dòng hoá đơn App KH của đơn combo: vẫn 6 dòng món, không dòng tên combo', Array.isArray(dk) && dk.filter((d) => /^(\d+ x |\+ )/.test(d.trai)).length === 6 && !J(dk).includes('Combo Trà Bánh'), J(dk).slice(0, 400));
+    k('B4c (K5) dòng hoá đơn App KH của đơn combo: vẫn từng món có tiền (5 dòng), không dòng tên combo', Array.isArray(dk) && J(dk.filter((d) => d.loai === 'mon').map((d) => [d.trai, d.phai]))
+      === J([['2 x Trà A (M)', '51.818đ'], ['+ Trân châu T', '9.000đ'], ['2 x Bánh C', '48.882đ'], ['1 x Trà A (M)', '27.000đ'], ['+ Trân châu T', '4.500đ']]) && !J(dk).includes('Combo Trà Bánh'),
+    J(Array.isArray(dk) ? dk.filter((d) => d.loai === 'mon').map((d) => [d.trai, d.phai]) : dk));
     // bill dự phòng (cửa hoá đơn lỗi)
     const don = await goi('GET', `/pos/orders/${r1.order.id}`);
     const DP = dung('default', 'components', 'InvoicePrint.jsx').M_.dongDuPhong;
@@ -345,7 +348,7 @@ async function main() {
     const cfg = { khong_pha: ['banh'] };
     const tem = IP.dungTem(don, nhom, cfg);
     k('T1 tem: 2 ly Trà trong combo + 1 ly lẻ = 3 tem; bánh (nhóm không pha) không in; ly trong combo ghi "Trong Combo Trà Bánh"', J(tem.map((t) => [t.ten, t.combo ?? null, t.stt]))
-      === J([['Trà A', 'Trong Combo Trà Bánh', '1/2'], ['Trà A', 'Trong Combo Trà Bánh', '2/2'], ['Trà A', null, '1/1']]), J(tem.map((t) => [t.ten, t.combo, t.stt])));
+      === J([['Trà A · THƯỜNG', 'Trong Combo Trà Bánh', '1/2'], ['Trà A · THƯỜNG', 'Trong Combo Trà Bánh', '2/2'], ['Trà A · THƯỜNG', null, '1/1']]), J(tem.map((t) => [t.ten, t.combo, t.stt])));
     k('T2 mọi ly của combo mang ghi chú của combo + topping của mình', tem[0].ghiChu === 'ít đá' && J(tem[0].topping) === J(['+ Trân châu T']) && tem[2].ghiChu === '', J(tem[0]));
     const don4 = await goi('GET', `/pos/orders/${(await ban([cb(CB1, [c(0, A), c(1, B)], 1, 'mang về')])).order?.id}`);
     k('T2b món đầu của combo là món không in tem (Trà tắt) → ghi chú vẫn tới tem của món sau', IP.dungTem(don4, nhom, { khong_pha: ['tra'] })[0]?.ghiChu === 'mang về', J(IP.dungTem(don4, nhom, { khong_pha: ['tra'] })));
@@ -361,18 +364,18 @@ async function main() {
     const hien = await im(async () => mk.dungHien(await mot('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [p?.body?.phien?.id ?? -1]), chu.username));
     if (p?.body?.phien) await db.run("UPDATE pos_phien_thanh_toan SET trang_thai = 'huy' WHERE id = ?", [p.body.phien.id]);
     k('M1 màn khách: combo một dòng 58.000 (50.000 + 3.000 + topping 5.000), 3 dòng con không tiền, món lẻ M 20.000', J(hien?.mon?.map((m) => [m.ten, m.so_luong, !!m.con, m.thanh_tien ?? null]))
-      === J([['Combo Trà Bánh', 1, false, 58000], ['Trà A', 1, true, null], ['+ Trân châu T', 1, true, null], ['Bánh C', 1, true, null], ['Nước M', 1, false, 20000]]), J(hien?.mon));
+      === J([['Combo Trà Bánh', 1, false, 58000], ['Trà A (M)', 1, true, null], ['+ Trân châu T', 1, true, null], ['Bánh C', 1, true, null], ['Nước M', 1, false, 20000]]), J(hien?.mon));
     const html = chuHtml(dung('default', 'pages', 'ManKhach', 'ManThu.jsx').ve({ thu: { cach: 'tien_mat', phai_tra: 78000, ...hien } }));
     k('M2 màn khách vẽ thật: dòng con không in "0đ"', html.includes('Combo Trà Bánh') && html.includes('Bánh C') && !/\|0đ\|/.test(html), html.slice(0, 300));
     const ds = await goi('GET', '/pos/orders?limit=50');
     const cua = (r) => (ds.orders || ds.data || []).find((o) => o.id === r.order?.id);
-    k('M3 Lịch sử đơn: "2× Combo Trà Bánh (Trà A + Bánh C) (ít đá), 1× Trà A"; số món 2 (combo tính một)', cua(r1)?.mon_tom === '2× Combo Trà Bánh (Trà A + Bánh C) (ít đá), 1× Trà A' && cua(r1)?.item_count === 2, `${cua(r1)?.mon_tom} · ${cua(r1)?.item_count}`);
-    k('M4 (K5) đơn thường: "2× Trà A, 1× Bánh B", số món 2', cua(r3)?.mon_tom === '2× Trà A, 1× Bánh B' && cua(r3)?.item_count === 2, `${cua(r3)?.mon_tom} · ${cua(r3)?.item_count}`);
+    k('M3 Lịch sử đơn: "2× Combo Trà Bánh (Trà A + Bánh C) (ít đá), 1× Trà A"; số món 2 (combo tính một)', cua(r1)?.mon_tom === '2× Combo Trà Bánh (Trà A (M) + Bánh C) (ít đá), 1× Trà A (M)' && cua(r1)?.item_count === 2, `${cua(r1)?.mon_tom} · ${cua(r1)?.item_count}`);
+    k('M4 (K5) đơn thường: "2× Trà A, 1× Bánh B", số món 2', cua(r3)?.mon_tom === '2× Trà A (M), 1× Bánh B' && cua(r3)?.item_count === 2, `${cua(r3)?.mon_tom} · ${cua(r3)?.item_count}`);
   });
   await chay('L', async () => {
-    const l1 = await im(() => lamLai.docDon(db, r1.order.id, { nguoi: chu, luc: getNow() })), l3 = await im(() => lamLai.docDon(db, r3.order.id, { nguoi: chu, luc: getNow() }));
-    const cac = (l) => (l?.dong || l?.data?.dong || l?.mon || []).map((d) => [d.ten, d.trong_combo ?? null]);
-    k('L1 Làm lại hiện từng món, món trong combo có trong_combo; ly lẻ cùng đơn không có', J(cac(l1)) === J([['Trà A', true], ['Bánh C', true], ['Trà A', null]]), `${J(cac(l1))} ${J(l1).slice(0, 200)}`);
+    const l1 = await im(() => lamLai.docDon(db, r1.order.id, { nguoi: chu.username, luc: getNow() })), l3 = await im(() => lamLai.docDon(db, r3.order.id, { nguoi: chu.username, luc: getNow() }));
+    const cac = (l) => (l?.dong || []).map((d) => [d.ten, d.trong_combo ?? null]);
+    k('L1 Làm lại hiện từng món, món trong combo có trong_combo; ly lẻ cùng đơn không có', J(cac(l1)) === J([['Trà A (M)', true], ['Bánh C', true], ['Trà A (M)', null]]), `${J(cac(l1))} ${J(l1).slice(0, 200)}`);
     k('L2 (K5) đơn thường: không khoá trong_combo', cac(l3).length === 2 && !J(l3).includes('trong_combo'), J(l3).slice(0, 200));
     const src = fs.readFileSync(path.join(SRC, 'pages', 'Orders.jsx'), 'utf8');
     const than = src.slice(src.indexOf('const openDamageModal'), src.indexOf('const moSuCoTuHuy'));

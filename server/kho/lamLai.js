@@ -68,7 +68,6 @@ async function docDon(csdl, orderId, { nguoi, luc }) {
     don: { id: Number(o.id), code: o.code, status: o.status, lam_lai_duoc: !DON_HONG.includes(o.status) && !(await appChuaNhan(csdl, orderId)) },
     dong: items.filter((i) => i.dong_cha_id == null && Number(i.product_id) > 0).map((i) => ({ dong_id: Number(i.id), ten: i.product_name, co_ten: i.co_ten || null,
       so_ly: Number(i.quantity), da_lam_lai: da.get(Number(i.id)) || 0, ...(i.combo_so != null ? { trong_combo: true } : {}),   // COMBO-1b: hộp ghi nhãn "trong combo"
-     
       topping: items.filter((c) => Number(c.dong_cha_id) === Number(i.id)).map((c) => c.product_name) })),
     luot: luot.map((l) => ({ ...l, id: Number(l.id), so_ly: Number(l.so_ly || 0), chua_in: !!Number(l.chua_in) })),   // chua_in: chưa lệnh in nào (trạm / trình duyệt)
     nguoi_duyet: await V().nguoiDuyetChon(csdl, LOAI_VIEC, nguoi),
