@@ -11,9 +11,10 @@ b605c1f Merge pull request #278 from pos-tuquyduong/viec/CONG-HO-1
 
 ## Tiến độ
 - Bước 2–3: đọc phiếu, bản duyệt, code; `ke_hoach.md`; một agent chỉ đọc soát kế hoạch (4 câu). Agent bắt được: `GET /refunds/pending` có trả số dư (kế hoạch ghi không) → thêm cổng ở `server/index.js`.
-- Bước 4: `bang_chung_do.txt` (9 bài, đủ `SỐ CA`), `dot_bien.py` (64 đột biến, đối chứng xanh, 64/64 bị bắt). Lần chạy đầu 3 đột biến sống → bổ sung tình huống cho D3, D6 (kho lâu năm còn cột số dư cũ), H10 (danh sách dịch giữa hai trang).
+- Bước 4: `bang_chung_do.txt` (9 bài, đủ `SỐ CA`), `dot_bien.py` (số cuối cùng ở báo cáo 7 mục). Lần chạy đầu 3 đột biến sống → bổ sung tình huống cho D3, D6 (kho lâu năm còn cột số dư cũ), H10 (danh sách dịch giữa hai trang).
 - Bước 5: xong máy chủ + màn + kịch bản bản sao.
-- Bước 8, soát độc lập lần 1 (trên `680c28fa`): KHÔNG ĐẠT → vòng sửa 1 (báo cáo và cách sửa ở `## Soát lần 1`). Bài thử thêm 15 ca, sửa 10 ca; chạy trên bản TRƯỚC vòng sửa: 25 ca đỏ; sau: 114/114 xanh.
+- Bước 8, soát độc lập lần 1 (trên `680c28fa`): KHÔNG ĐẠT → vòng sửa 1 (báo cáo và cách sửa ở `## Soát lần 1`). Bài thử thêm ca mới, chạy trên bản TRƯỚC vòng sửa thì đỏ, sau thì xanh.
+- Soát lần 2 (trên `cc1708a1`): không còn lỗi nặng, 7 lỗi nhẹ + 2 ca thiếu → vòng sửa 2 (`## Soát lần 2`). Chạy trên bản trước vòng sửa 2: 6 ca đỏ; sau: 118/118 xanh.
 
 ## Việc này là gì (lời thường)
 Tab Khách làm lại: ô tìm ở trên cùng, một dòng cho biết quán tuần này đông lên hay vắng đi, sáu ô nhóm khách vừa là số vừa là bộ lọc, màn một khách gọn với bốn nút chính. Nhắn tin nhóm hay một khách đều gọi đúng tên từng người. Nhân viên không còn thấy tiền của khách ở danh sách; mở từng khách vẫn thấy để bán bằng ví.
@@ -48,9 +49,9 @@ Tab Khách làm lại: ô tìm ở trên cùng, một dòng cho biết quán tu�
 | Sáu ô, danh sách từng trang | `VS-RUOT-DEM-DON` `VS-SINH-NHAT-6-NGAY` `BV-SINH-29-02` `VS-THE-SAP-HET-CA-HET` `VS-VI-CA-QUA-HET-HAN` `BV-KHACH-DA-XOA` `VS-TRANG-LECH` `VS-NHOM-LA-TAT-CA` `BV-XEM-THEM-TRUNG` `VS-RUOT-61-NGAY` `BV-NHAN-HET-HAN` |
 | Tìm khách | `BV-TIM-KHONG-DAU` `VS-TIM-CO-DAU-BO-DAU` `BV-TIM-SO-CACH` `BV-TIM-84` `VS-DANG-KY-TRANG-LAP` |
 | Tin mang tên | `BV-GUI-THAY-TEN` `VS-TEN-THAY-CHUOI` `BV-TEN-MAC-DINH` `BV-XUNG-HO-SAN` `BV-TEN-DAI` `BV-CHI-NGUOI-NHAN` `BV-HOP-THAY-TEN` `BV-GUI-HAI-LAN` `VS-CHAN-LAP-TIN-THUONG` `BV-CONG-TAC-TAT` `BV-NHOM-CHI-XEM` `BV-LOI-DAI` |
-| Màn Thông báo mở lại tin một khách / nhóm tiền ví | `VS-MA-KHACH-THAY-CHU` `BV-MUC-MOT-KHACH` `VS-NHOM-VI-GIAU-CHU` `BV-NHOM-VI-LO-O-GUI` `BV-NHOM-VI-LO-MA` |
-| Tin sinh nhật chỉ gửi trong ngày, chống trùng theo ngày gửi | `BV-SINH-NHAT-QUA-DEM` `VS-CHI-CHAN-HEN-NGAY-KHAC` `VS-CHI-CHAN-GIO-YEN` `BV-LO-QUA-NGAY` `VS-QUA-NGAY-CHI-LUC-NHIP` `VS-TRUNG-THEO-NGAY-TAO` |
-| Bán hàng đọc ví sau khi chọn | `BV-CHON-DOC-VI` `BV-VI-NGUOI-THAN` `VS-GAN-SAU-KHI-DOC` `VS-DOC-VI-HONG-GAN-THIEU` `BV-SDT-CU-404` `BV-THU-KHI-CHUA-BIET-VI` `BV-CHU-DANG-DOC` `BV-LAM-MOI-SAI-KHACH` `BV-DOI-KENH-CON-KHACH` `BV-DON-MOI-KHONG-TANG-LUOT` `BV-CHON-SAN-CHEN-NGANG` `BV-QUET-MUON-DE` `VS-QUET-GAN-THANG` `BV-CHON-SAN-KHOA` `BV-CHON-SAN-NHOM` `VS-CHON-SAN-HANG-TRONG` `VS-LAM-MOI-QUA-TIM` |
+| Màn Thông báo mở lại tin một khách / nhóm tiền ví | `VS-MA-KHACH-THAY-CHU` `BV-MUC-MOT-KHACH` `VS-NHOM-VI-GIAU-CHU` `BV-NHOM-VI-LO-O-GUI` `BV-NHOM-VI-LO-MA` `BV-BAO-CAO-LO-MA` `VS-BAO-CAO-CHE-CA-CHU` |
+| Tin sinh nhật chỉ gửi trong ngày, chống trùng theo ngày gửi | `BV-SINH-NHAT-QUA-DEM` `VS-CHI-CHAN-HEN-NGAY-KHAC` `VS-CHI-CHAN-GIO-YEN` `BV-LO-QUA-NGAY` `VS-QUA-NGAY-CHI-LUC-NHIP` `BV-GUI-NOT-QUA-NGAY` `VS-QUA-NGAY-MOI-NHOM` `BV-CAU-TRUNG-DANG-HEN` `BV-CAU-TRUNG` `VS-TRUNG-THEO-NGAY-TAO` |
+| Bán hàng đọc ví sau khi chọn | `BV-CHON-DOC-VI` `BV-VI-NGUOI-THAN` `VS-GAN-SAU-KHI-DOC` `VS-DOC-VI-HONG-GAN-THIEU` `BV-SDT-CU-404` `BV-THU-KHI-CHUA-BIET-VI` `BV-CHU-DANG-DOC` `BV-LAM-MOI-SAI-KHACH` `BV-DOI-KENH-CON-KHACH` `BV-DON-MOI-KHONG-TANG-LUOT` `BV-CHON-SAN-CHEN-NGANG` `BV-QUET-MUON-DE` `BV-DONG-QUET-CON-GAN` `BV-VI-HONG-MUON-BO-KHACH` `BV-CHON-SAN-HONG-MUON` `VS-QUET-GAN-THANG` `BV-CHON-SAN-KHOA` `BV-CHON-SAN-NHOM` `VS-CHON-SAN-HANG-TRONG` `VS-LAM-MOI-QUA-TIM` |
 | Tab Khách | `BV-MO-KHACH-CAU-MUON` `BV-SO-LA-TREO` `VS-SO-GUI-CA-7-NGAY` `BV-GHI-CHU-CHUA-DOC` `VS-GHI-CHU-MO-TRONG` `BV-XUNG-HO-MAN-KHACH` |
 | Ngăn soạn, Zalo, chữ | `BV-HOI-LAI` `VS-ZALO-MO-TRUOC` `VS-ZALO-LOI-KHONG-TEN` `BV-TAT-UU-DAI` `VS-CAU-MAU-DAI` `VS-SO-8-CHU` `BV-LOI-XUONG-DONG` `VS-DANG-KY-CHUA-MUA` |
 
@@ -106,7 +107,7 @@ Thư mục `viec/KHACH-TQ-1/anh/` (tên, số điện thoại, tiền đều b�
 6. **Bài cũ đỏ sẵn trên bản gốc, ngoài bộ kiểm chính (số hỏng y hệt trước và sau việc này):** ANHAPP1 1 · COLY1 1 · DOIQUATAT1 1 · GIAMDOT1 15 · GIAOMA1 12 · QUATANG1 4 · VIECDUYET1 20 · VIQUA1 2 · THONGBAOKM1 1; P15QR trỏ file không còn.
 7. Khách mới chỉ đăng ký trên App (chưa duyệt) chỉ hiện khi tìm, không nằm trong sáu ô. Quán không có gói nạp nào đang bán thì nút "Nạp tiền" mở nhóm Nạp tiền trống.
 8. Màn Thông báo cho khách (ngoài Phạm vi) hiện nguyên chữ "Tên từng khách ơi," ở tin mang tên. Ô "Gửi cho" của màn đó có thêm mục "Một khách: <tên>" cho các tin một khách đang có, để Sửa / Gửi lại vẫn đúng người.
-9. **Khách lưu số điện thoại chưa chuẩn** (có dấu cách hoặc `+84…`, từ dữ liệu cũ): cửa đọc một khách trả "không có", nên đơn gắn khách đó với ví 0. Màn cũ thấy ví ở cửa tìm. Nên đếm trên kho thật xem có dòng nào không rồi sửa dữ liệu; chưa đếm được từ đây.
+9. **Khách lưu số điện thoại chưa chuẩn** (có dấu cách hoặc `+84…`, từ dữ liệu cũ): cửa đọc một khách trả "không có", nên nhân viên thấy ví 0, còn chủ quán vẫn thấy ví thật (cửa tìm trả cho người xem báo cáo). Nên đếm trên kho thật xem có dòng nào không rồi sửa dữ liệu; chưa đếm được từ đây.
 
 ## Soát lần 1 (`/ra-soat`, agent độc lập, trên `680c28fa`): KHÔNG ĐẠT
 Bản rút gọn báo cáo của người soát (đủ mọi lỗi, không đủ nguyên văn: phiên bị nén bộ nhớ trước khi chép), và cách xử lý ở vòng sửa 1:
@@ -128,6 +129,31 @@ Bản rút gọn báo cáo của người soát (đủ mọi lỗi, không đủ
 - **ĐÃ RÀ ỔN:** các cửa GET khác, đường tiền, `dist` giống từng byte, 8 bài cũ không nới, không file ngoài phạm vi.
 - **CHƯA SOÁT ĐƯỢC:** Turso / Render, điện thoại, Zalo thật, COMBO-1b.
 - **BÀI HỌC:** KHOÁ `/refunds/pending` vào ca · KHOÁ ca chọn khách chậm → đơn mới · KHOÁ ca tin hẹn qua nửa đêm · NGUYÊN TẮC K4: đổi thao tác tức thì sang chờ mạng thì rà MỌI chỗ đặt lại trạng thái · NGUYÊN TẮC K4: trường mã mà màn gửi ngược lên thì không thay bằng chữ, thêm trường mới.
+
+10. **Quản lý được gửi tin nhưng không được xem báo cáo** mở "Gửi lại" một tin cũ của nhóm "còn tiền ví": ô "Gửi cho" ở màn Thông báo (ngoài Phạm vi) hiện mục đầu tiên dù chưa chọn gì, nút gửi vẫn khoá nên không gửi nhầm. Nên thêm dòng "Chọn nhóm" ở màn đó.
+11. Từ tab Khách bấm "Bán hàng" lúc mạng chậm: tới khi khách hiện ra, đơn vẫn là khách lẻ. Thu ngân thêm món và thu ngay trong lúc đó thì ra đơn khách lẻ, không gắn nhầm khách.
+
+## Soát lần 2 (`/ra-soat`, agent độc lập, trên `cc1708a1`): KHÔNG ĐẠT, không còn lỗi NẶNG
+| # | Người soát tìm được | Đã sửa ở vòng 2 |
+|---|---|---|
+| 1 | NHẸ · `gui.js:75`: tin "Sinh nhật hôm nay" đang gửi dở lúc tới giờ yên lặng vẫn gửi nốt sáng hôm sau (đúng người, sai ngày) — đã tái hiện | điều kiện "đã qua ngày" vào `lyDoDung`, kiểm trước mỗi khách (N22b) |
+| 2 | NHẸ · màn Thông báo báo "Đã gửi đi" khi máy chủ nhận ra tin trùng và không gửi | máy chủ nói rõ trong `canh_bao`, màn đó vốn hiện sẵn mục này (N6, N23) |
+| 3 | NHẸ · `Khach/SoanTin.jsx:48`: tin mới chỉ hẹn mà nói "hôm nay đã gửi rồi" | "đã hẹn gửi lúc HH:MM" (N23) |
+| 4 | NHẸ · nói "khách đang tắt Ưu đãi" với khách chưa mở lại App từ lúc quán bật lại công tắc — đã tái hiện | "đang không nhận Ưu đãi trong App", đúng cho cả hai (S6) |
+| 5 | NHẸ · `chonSan` hỏng muộn báo lỗi giữa đơn của khách khác | kiểm lượt (G3a) |
+| 6 | NHẸ · báo cáo tin và nút Gửi lại của nhóm tiền ví với người không xem báo cáo | báo cáo che tên nhóm như danh sách (N20); ô "Gửi cho": Phát hiện 10 |
+| 7 | NHẸ · số cũ trong hồ sơ | cập nhật |
+| K3 | 2 đột biến của người soát SỐNG: đọc ví hỏng muộn; đóng hộp quét mà không chọn ai | G3a, G4d + `BV-VI-HONG-MUON-BO-KHACH`, `BV-DONG-QUET-CON-GAN` |
+
+- **NGHI NGỜ:** số điện thoại chưa chuẩn, hai vai thấy khác nhau → Phát hiện 9 · lúc `chonSan` đang đọc mà thu ngay → Phát hiện 11.
+- **NGHIỆM THU:** 17/20 có bằng chứng; thiếu kết quả đủ bộ đột biến, `--day-du`, `cong.js chay` (chưa tới bước). `client/dist` khớp mã nguồn (người soát tự dựng lại và so).
+- **Đơn giản hoá:** `tinTen` nối thừa một bảng con → bỏ.
+- **CHƯA SOÁT ĐƯỢC:** Turso / Render, tin đẩy và Zalo trên điện thoại thật, dữ liệu cũ, COMBO-1b.
+- **BÀI HỌC:** KHOÁ tin "chỉ trong ngày" gửi nốt qua đêm · KHOÁ câu trả về muộn nhánh HỎNG · NGUYÊN TẮC K4: điều kiện dừng một tin đặt ở phép kiểm chung chạy trước MỖI khách · NGUYÊN TẮC K4: máy chủ thêm kiểu trả lời mới trong mã 200 thì grep mọi màn gọi cửa đó · NGUYÊN TẮC K3: ca "về muộn" thử cả nhánh thành công lẫn nhánh hỏng.
+
+## Khối Face ID và mật khẩu App (chat POS nhắn thêm 26.12): đã giữ đủ, không phải sửa
+- `Customers.jsx`: `FaceIdKhach`, nút `XoaMatKhauApp` (có `id`, `khiGo`), biến `lanGoMay` còn nguyên; nay nằm trong "Việc khác › Đăng nhập App". Cửa `xoa-mat-khau` trong `customers.js` (nhận `{ go_may, pin }`) không đổi dòng nào.
+- `cong_cu/thu_FACEID1.js`: 86 đạt · 0 hỏng. `cong_cu/thu_MATKHAU1.js`: 97 đạt · 0 hỏng (thư ghi 96; hai bài thử không đổi trong việc này).
 
 ## Người gác chặn
 - `git ls-remote` [GIT-LENH] và `git fetch origin main` [GIT-KEO]: không xem được nhánh và PR khác đang mở.

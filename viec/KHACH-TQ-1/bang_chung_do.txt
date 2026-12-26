@@ -1,7 +1,7 @@
 KHACH-TQ-1 — bằng chứng ĐỎ: bài thử của nhánh chạy trên code GỐC (commit 26175ca, git archive + node_modules; NDAPI1 chạy từ kho thật với --goc vì so lịch sử git).
 
 ══ cong_cu/thu_KHACHTQ1.js
-GỐC: thoát 1 · → 11 đạt · 104 hỏng
+GỐC: thoát 1 · → 12 đạt · 106 hỏng
   ✗ T1 tuần này 3 khách (đơn huỷ, đơn thử không tính; hai đơn một ngày tính một), cùng lúc tuần trước 2 → thêm 1, chiều lên  — ném lỗi: KD.tongQuan is not a function
   ✗ T2 sáu cột từ 12.05 tới 16.06; tuần 09.06: 3 khách, 1 mới; tuần 16.06: 3 khách, 2 mới; tuần 12.05: 0  — ném lỗi: KD.tongQuan is not a function
   ✗ T3 tuần sau không ai ghé → bớt 3, chiều xuống  — ném lỗi: KD.tongQuan is not a function
@@ -69,13 +69,15 @@ GỐC: thoát 1 · → 11 đạt · 104 hỏng
   ✗ N15 lời quá dài (hơn 89 ký tự) → 400; đúng 89 ký tự → gửi được và tin dài nhất vẫn trong 120  — HTTP 400 · TIN_KHONG_HOP_LE {"error":"Nhóm khách không hợp lệ","code":"TIN_KHONG_HOP_LE"} | HTTP 400 · TIN_KHONG_HOP_LE {"error":"Nhóm khách không hợp lệ","code":
   ✗ N18 tin mang tên gửi Tất cả khách: người chưa đăng nhập App đọc "Bạn ơi,", không thấy dấu chỗ, không thấy tên ai  — HTTP 200 {"success":true,"data":[{"id":"3","nhom":"tin_quan","tieu_de":"QUÁN THỬ","noi_dung":"Tên từng khách ơi, quán nghỉ lễ một ngày.","luc"
   ✗ N19 màn Thông báo mở lại tin cho một khách / nhóm có tiền ví: tên đọc được, mã gửi lại đúng người đó — không rơi về "Tất cả khách"  — {"ma":["tat_ca","hang","lau_chua_ghe","moi_30","sinh_nhat_thang"]}
-  ✗ N20 được gửi thông báo nhưng không được xem tiền: ô "Gửi cho" không có nhóm "còn tiền ví", tin cũ của nhóm đó chỉ hiện tên  — {"nh":["tat_ca","hang","lau_chua_ghe","moi_30","sinh_nhat_thang"],"g":["tat_ca"]}
+  ✗ N20 được gửi thông báo nhưng không được xem tiền: ô "Gửi cho" không có nhóm "còn tiền ví", tin cũ của nhóm đó chỉ hiện tên  — ném lỗi: Cannot read properties of null (reading 'id')
   ✗ N21 "Sinh nhật hôm nay" lúc 21:30 (giờ yên lặng): không mời hẹn sang hôm sau; tự hẹn 08:00 mai hay 22:00 tối nay cũng bị từ chối; hẹn 15:00 và 05:00 dời 08:00 cùng ngày thì được; một khách vẫn được mời hẹn hôm sau  — [{"loi":[400,"TIN_KHONG_HOP_LE","Nhóm khá
   ✗ N22 tin "Sinh nhật hôm nay" hẹn 20:59 mà nhịp chạy trễ sang giờ yên lặng, hoặc máy chủ ngủ tới sáng hôm sau → "Lỡ giờ — đã qua ngày", không ai nhận; tin một khách thì dời sang 08:00 như cũ  — ném lỗi: Cannot read properties of undefined (reading 'id')
+  ✗ N22b tin "Sinh nhật hôm nay" bắt đầu 20:59, mới gửi được một người thì tới giờ yên lặng; 08:00 hôm sau gửi nốt → những người còn lại không nhận; tin một nhóm khác vẫn gửi nốt  — ném lỗi: Cannot read properties of undefined (reading 'id')
   ✗ N23 hôm trước đã hẹn cho hôm nay, hôm nay bấm lại đúng lời đó → báo đã có, không thành hai tin; cùng lời cho ngày khác thì được  — [{"loi":[400,"TIN_KHONG_HOP_LE","Nhóm khách không hợp lệ"]},{"loi":[400,"TIN_KHONG_HOP_LE","Nhóm khách không hợp lệ"]},{"loi":[
   ✗ G1 nhân viên tìm rồi chọn khách ở Bán hàng: gợi ý không có tiền, một chạm là khách vào đơn, ví và ví người thân tự về (bán bằng ví như cũ, không thêm thao tác)  — {"goiY":"Con Giàu Tiền · 0950000042 · TK 6.543.219đ","ngay":"0950000042","vi":6543219}
   ✗ G3 đọc ví hỏng: bỏ khách khỏi đơn, báo chọn lại (không bán với số dư đoán); chọn lại thì được  — ném lỗi: Cannot read properties of undefined (reading 'props')
   ✗ G4b quét thẻ: gắn đúng khách, có ví; đóng hộp quét khi máy chủ còn chậm rồi chọn người khác → thẻ về muộn không đè  — {"a":"0950000041","b":"Mẹ Giàu Tiền"}
+  ✗ G4d đóng hộp quét khi máy chủ còn chậm rồi KHÔNG chọn ai: thẻ về muộn không tự gắn khách  — {"ten":"Mẹ Giàu Tiền"}
   ✗ G5 từ tab Khách bấm "Nạp tiền" (nhân viên): màn Bán hàng mở với đúng khách, có ví, đang ở nhóm Nạp tiền; dùng một lần  — {"tab":"Tất cả","state":{"khach":"0950000042","nhom":"nap"}}
   ✗ G6 từ tab Khách bấm "Bán hàng" với khách có thẻ: ưu đãi hạng hiện ngay (không phải -0%)
   ✗ G7 từ tab Khách với khách bị khoá: không gắn, báo bán như khách lẻ  — Tứ Quý ĐườngGiaoKiểu màn Quét thẻTất cảNước épCT1Hồng Tân SinhChưa có giáChưa có công thứcCT2Lục Tân KhíChưa có giáChưa có công thứcCT3Cam Tân DưỡngChưa có giáChưa có công thứcCT4Công thức
@@ -106,8 +108,8 @@ GỐC: thoát 1 · → 11 đạt · 104 hỏng
   ✗ C3 dòng khách: hôm nay, hôm qua, n ngày; sinh nhật hôm nay, ngày mai, còn n ngày (vắt năm)  — ném lỗi: T.dongPhu is not a function
   ✗ C4 đủ 9 tới 11 chữ số mới coi là số điện thoại; 8 và 12 thì không  — ném lỗi: undefined is not a function
   ✗ C5 mọi câu mẫu nằm trong giới hạn lời của máy chủ; mọi ô gửi được đều có câu mẫu  — ném lỗi: Cannot convert undefined or null to object
-ĐÃ VÁ: thoát 0 · → 115 đạt · 0 hỏng
-SỐ CA cong_cu/thu_KHACHTQ1.js: 115
+ĐÃ VÁ: thoát 0 · → 118 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHACHTQ1.js: 118
 
 ══ cong_cu/thu_GIAODIEN1.js
 GỐC: thoát 1 · 66 đạt · 2 hỏng
