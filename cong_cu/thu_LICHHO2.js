@@ -408,6 +408,11 @@ async function main() {
     k('E3 mở rồi lưu lại không đổi gì → gửi ĐÚNG lịch cũ từng chữ (lịch cũ không tự mọc thu, không sinh nhật ký thừa)', vong.every((x) => x === true), js(vong));
     const bo7 = thu(() => js(L.ghiLichGon({ ...L.docLichGon(D([TUAN, { ngay: T4, nghi: true }])), thu: [] })));
     k('E3b bỏ chọn cả bảy thứ → gửi lịch KHÔNG có khung tuần (máy chủ từ chối thu rỗng), ngày cụ thể vẫn còn', bo7 === js([{ ngay: T4, nghi: true }]), bo7);
+    const nk = [{ tu: '06:00', den: '12:00', ho: 1, thu: [1, 2] }, { ...TUAN, thu: [1, 2] }, { ngay: T4, tu: '08:00', den: '09:00', ho: 3 }, { ngay: T5, nghi: true }];
+    const e7 = thu(() => [L.themKhungTuan(nk, 1), L.themKhungTuan([], 1), L.suaKhungTuan(nk, 0, 'den', '11:00'), L.suaKhungTuan(nk, 1, 'den', '20:00')]);
+    k('E7 màn nhiều khung giữ lịch đã cài: thêm khung nối 19:00 cùng các thứ, đứng trước ngày cụ thể · lịch rỗng → 06:00 · đổi "Đến" khung 1 kéo "Từ" khung 2, đổi khung tuần cuối KHÔNG chạm ngày cụ thể',
+      js(e7) === js([[nk[0], nk[1], { tu: '19:00', den: '', ho: 1, thu: [1, 2] }, nk[2], nk[3]], [{ tu: '06:00', den: '', ho: 1 }],
+        [{ ...nk[0], den: '11:00' }, { ...nk[1], tu: '11:00' }, nk[2], nk[3]], [nk[0], { ...nk[1], den: '20:00' }, nk[2], nk[3]]]), js(e7));
     const ten = (id) => (id === 2 ? 'Nắng 9' : 'Bốn Mùa');
     const cau = thu(() => [{ ngay: '2026-12-30', tu: '08:00', den: '22:00', ho: 2 }, { ngay: '2027-01-03', nghi: true }, { ngay: '2026-12-28', nghi: true }].map((x) => L.cauNgay(x, ten)));
     k('E4 câu một ngày: "T4 30/12: 08:00–22:00 bán bằng Nắng 9" · "CN 03/01: cả ngày bán bằng Bốn Mùa" · "T2 28/12: …"', js(cau) === js(['T4 30/12: 08:00–22:00 bán bằng Nắng 9', 'CN 03/01: cả ngày bán bằng Bốn Mùa', 'T2 28/12: cả ngày bán bằng Bốn Mùa']), js(cau));
