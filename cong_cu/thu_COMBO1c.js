@@ -204,7 +204,7 @@ async function main() {
     k(`A3b topping trong combo theo trần chung topping_toi_da_phan (${tran}): vừa trần được (50.000 + ${tran} × 5.000), hơn trần → TOPPING_SO_PHAN`,
       vua.tong === 50000 + tran * 5000 && qua.status === 400 && qua.code === 'TOPPING_SO_PHAN', `${vua.tong} · ${moTa(qua)}`);
     // Nhóm tắt "hiện trên App": món của nhóm vẫn bán TRONG combo App, đặt lẻ thì không (K5)
-    await db.run("INSERT INTO pos_nhom_mon (ma, ten, thu_tu, hien_quay, hien_app) VALUES ('cb1c_an', 'Nhóm ẩn', 99, 1, 0)");
+    await db.run("INSERT INTO pos_nhom_mon (ma, ten, thu_tu, hien_quay, hien_app, tao_luc) VALUES ('cb1c_an', 'Nhóm ẩn', 99, 1, 0, '2026-01-01T00:00:00')");
     const cu = (await mot('SELECT category FROM pos_products WHERE id = ?', [B.id])).category;
     await db.run("UPDATE pos_products SET category = 'cb1c_an' WHERE id = ?", [B.id]);
     const mn = await goiKh(kh.tk, 'GET', '/menu'), trong = await bao(kh, [cb(CB1)]), rieng = await bao(kh, [le(B)]);
