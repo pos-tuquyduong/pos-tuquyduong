@@ -323,6 +323,8 @@ async function main() {
     k('E5 đơn vãng lai tắt điểm: có mã nhưng KHÔNG mời "ưu đãi khách mới", không ô mã', !!h2.ma_nhan_diem?.ma && h2.ma_nhan_diem.uu_dai === false && m2 === null, J([h2.ma_nhan_diem, m2]));
     const oL = await banGio([g(B), g(F)], ctCua(idHsg)), hL = await hoaDon(oL), mL = HD.dungHoaDon({ ...hL, ma_nhan_diem: { ...hL.ma_nhan_diem, tien_thua: 78 } }, cd).ma_diem;
     k('E5b còn tiền thừa chờ nhận → ô mã TIỀN THỪA vẫn in', /TIỀN THỪA \+78đ/.test(mL?.chu || ''), J([hL.ma_nhan_diem, hL.lam_tron, mL]));
+    const hM = await hoaDon(await banGio([g(B), g(A)], ctCua(idMo)));
+    k('E5c (K5) chương trình BẬT điểm, khách lẻ → vẫn mời ưu đãi khách mới như đơn thường', hM.ma_nhan_diem?.uu_dai === true, J(hM.ma_nhan_diem));
     oT = await banGio([g(B)], null);
     const hT = await hoaDon(oT);
     k('E6 (K5) đơn THƯỜNG vẫn mời ưu đãi khách mới; tờ không có gì của chương trình', hT.ma_nhan_diem?.uu_dai === true && !/ct_|tieu_de"/.test(J(HD.dungHoaDon(hT, cd))), J(hT.ma_nhan_diem));
@@ -362,6 +364,9 @@ async function main() {
   await chay('F', async () => {
     const ct1 = HD.dongChiTiet(dp).map((d) => [d.unit_price, d.total_price]);
     k('F1 chi tiết đơn: giá dòng = số đã trả (0 · 0 · 15.000 · 2.500 · 12.500)', J(ct1) === J([[0, 0], [0, 0], [15000, 15000], [2500, 2500], [12500, 12500]]), J(ct1));
+    const idHang = await taoCt({ ...HSG, ten: 'Cộng hạng thử', cong_hang: true, hang_pt: { [VANG]: 10 } });
+    const dH = HD.dongChiTiet(await goi('GET', `/pos/orders/${(await banGio([g(A), g(B)], { ...ctCua(idHsg), id: idHang }, { khach: { phone: await khachVang(), name: 'Khách' } })).order?.id}`)).map((d) => d.total_price);
+    k('F1b chương trình cộng hạng Vàng 10%: chi tiết đơn 0 · 11.250 (12.500 − 1.250)', J(dH) === J([0, 11250]), J(dH));
     const dT = await goi('GET', `/pos/orders/${oT.order?.id}`);
     k('F2 (K5) đơn thường: dòng chi tiết là chính dòng đơn, không đổi', HD.dongChiTiet(dT).every((d, i) => d === dT.items[i]));
     const { COT_MON, COT_MON_THE } = require(path.join(MAY_CHU, 'utils', 'donQuay.js'));
