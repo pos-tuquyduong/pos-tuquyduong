@@ -162,6 +162,7 @@ async function main() {
 
   // ── gieo thẳng (đủ mọi loại dòng tiền, mọi tháng) ──
   let soDon = 0, soPhu = 0;
+  // top_products của báo cáo ngày cắt ở 10 dòng → giữ ≤ 10 mặt hàng (chỉ món đầu có cỡ L), không thì Σ hai hộ lệch vì bị cắt chứ không vì tiền
   const mon6 = (await q('SELECT id FROM pos_products ORDER BY id LIMIT 6')).map((x) => Number(x.id));
   const SDT = Array.from({ length: 8 }, (_, i) => '093782010' + i);
   for (const s of SDT) { await db.run('INSERT INTO pos_customers (phone, name, created_at) VALUES (?, ?, ?)', [s, 'Khách Giả', '2026-01-01T08:00:00']); await db.run('INSERT OR IGNORE INTO pos_wallets (phone, balance) VALUES (?, 0)', [s]); }
@@ -227,7 +228,7 @@ async function main() {
     const TT = ['completed', 'completed', 'completed', 'completed', 'cancelled', 'refunded'];
     for (let i = 0; i < 260; i++) {
       const ho = [1, 2, 2, 1, null][R(5)], ngay = R(6) ? D(1 + R(26)) : D(1 + R(30), '2026-11'), luc = `${ngay}T${String(7 + R(13)).padStart(2, '0')}:${String(R(60)).padStart(2, '0')}:00`;
-      const kieu = R(16), sdt = R(3) ? SDT[R(8)] : null, m = () => [mon6[R(6)], 1 + R(3), 1000 * (10 + R(40)) + (R(4) ? 0 : 300), R(5) ? {} : { co_ma: 'L' }], dong = [m(), ...(R(2) ? [m()] : [])];
+      const kieu = R(16), sdt = R(3) ? SDT[R(8)] : null, m = () => { const p = mon6[R(6)]; return [p, 1 + R(3), 1000 * (10 + R(40)) + (R(4) ? 0 : 300), p !== mon6[0] || R(3) ? {} : { co_ma: 'L' }]; }, dong = [m(), ...(R(2) ? [m()] : [])];
       const tong = dong.reduce((s, d) => s + d[1] * d[2], 0), status = TT[R(6)];
       const huy = status === 'cancelled' ? { cancelled_at: `${D(20 + R(7))}T1${R(9)}:00:00`, ...(R(2) ? { huy_ly_do_ma: R(4) ? 'khach_doi_y' : 'don_thu' } : {}) } : {};
       let id;
@@ -360,7 +361,8 @@ async function main() {
     const [e2, u2] = await doc(2), [e1, u1] = await doc(1);
     k('C5 hoàn 9.000 đơn hộ 1 bằng đường thật lúc hộ 2 đang bán → báo cáo + Đối soát HỘ 1 trừ đúng 9.000, hộ 2 không đổi một đồng', la(r1, 200) && e1.hoan_tra.tong - d1.hoan_tra.tong === 9000 && u1.tien_mat.tra_ra - s1.tien_mat.tra_ra === 9000
       && e2.hoan_tra.tong === d2.hoan_tra.tong && u2.tien_mat.tra_ra === s2.tien_mat.tra_ra && e2.thuc_thu === d2.thuc_thu, `${moTa(r1)} ${moTa(r2)} ${e1.hoan_tra.tong - d1.hoan_tra.tong} ${u1.tien_mat.tra_ra - s1.tien_mat.tra_ra}`);
-    k('C6 thu / hoàn / đền xong, Σ hai hộ vẫn = cả quán ở ngày đó', soTong(await motHo(() => lay(CUA.ngay26)), e1, e2).lech.length === 0);
+    const tongC = soTong(await motHo(() => lay(CUA.ngay26)), e1, e2);
+    k('C6 thu / hoàn / đền xong, Σ hai hộ vẫn = cả quán ở ngày đó', tongC.lech.length === 0, tongC.lech.slice(0, 4).join(' ; '));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
