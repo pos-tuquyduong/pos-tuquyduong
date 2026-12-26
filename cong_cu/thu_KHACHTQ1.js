@@ -267,6 +267,13 @@ async function main() {
     const a = await goi('GET', '/pos/wallets', undefined, tkNv), b = await goi('GET', '/pos/wallets', undefined, tkChu), c = await goi('GET', '/pos/wallets/?has_balance=true', undefined, tkNv);
     return [a.status === 403 && c.status === 403 && b.status === 200 && Array.isArray(b.j) && b.j.some((x) => Number(x.balance) === 7654321), `${a.status} ${c.status} ${b.status}`];
   });
+  await ca('D8b nhân viên viết đường khác đi (thêm dấu / ở cuối, chữ hoa) vẫn không lấy được mọi ví, không thấy số dư ở yêu cầu hoàn; chủ quán thì được', async () => {
+    const duong = ['/pos/wallets//', '/pos/wallets//?has_balance=true', '/POS/WALLETS//', '/pos//wallets', '/pos/refunds/pending/', '/pos/refunds/pending//', '/POS/refunds/PENDING']; const lo = []; await themDon(Con, '2030-01-01T09:00:00'); const don = await db.queryOne('SELECT id FROM pos_orders WHERE customer_phone = ? ORDER BY id DESC LIMIT 1', [Con.sdt]);
+    await db.run("INSERT INTO pos_refund_requests (order_id, customer_phone, order_total, refund_amount, status, requested_by, requested_at) VALUES (?, ?, 45000, 45000, 'pending', 'thu', ?)", [don.id, Con.sdt, getNow()]); await datQuyen('staff', 'approve_refund', 1);
+    for (const u of duong) { const r = await goi('GET', u, undefined, tkNv); if (SO_LO.test(r.chu) || KHOA_LO.test(r.chu) || /current_balance/.test(r.chu)) lo.push(`${u} → ${moTa(r)}`); }
+    await datQuyen('staff', 'approve_refund', 0); await db.run('DELETE FROM pos_refund_requests'); await db.run('DELETE FROM pos_orders WHERE id = ?', [don.id]); const c = await goi('GET', '/pos/wallets/', undefined, tkChu);
+    return [!lo.length && c.status === 200, lo];
+  });
   await ca('D9 (K5) nhân viên mở MỘT khách: vẫn thấy ví của khách, ví người thân, và ví theo số', async () => {
     const a = await goi('GET', `/pos/v2/customers/${Con.sdt}`, undefined, tkNv), b = await goi('GET', `/pos/v2/customers/${Con.sdt}/full`, undefined, tkNv), c = await goi('GET', `/pos/wallets/${Con.sdt}`, undefined, tkNv);
     return [a.j.balance === 6543219 && a.j.parent_balance === 7654321 && a.j.parent_name === Me.ten && b.j.customer?.balance === 6543219 && Number(c.j.balance) === 6543219, `${moTa(a)} | ${moTa(c)}`];
@@ -447,6 +454,12 @@ async function main() {
     await db.run("UPDATE tb_km_tin SET trang_thai = 'huy' WHERE trang_thai = 'hen'"); return [!a.trung && b.trung === true && b.tin.id === a.tin.id && /đã hẹn gửi lúc 09:30/.test(b.canh_bao[0]?.chu) && !c.trung && c.tin.id !== a.tin.id, [a, b, c]];
   });
 
+  await ca('N24 (K5) đã huỷ, hoặc tin lỡ giờ (chưa ai nhận) → gửi lại đúng lời đó trong ngày được', async () => {
+    const n = { gui_cho: 'khach_' + NGUOI[1].kh.id, noi_dung: 'Tên từng khách ơi, gửi lại sau huỷ.', hen_luc: '2031-06-18T15:00:00' }, ra = [];
+    for (const tt of ['huy', 'lo_gio']) { const a = await taoLuc('2031-06-18T09:00:00', n); await db.run('UPDATE tb_km_tin SET trang_thai = ? WHERE id = ?', [tt, a.tin.id]); const b = await taoLuc('2031-06-18T09:05:00', n); await db.run("UPDATE tb_km_tin SET trang_thai = 'huy' WHERE id = ?", [b.tin.id]); ra.push(!a.trung && !b.trung && b.tin.id !== a.tin.id); }
+    return [ra.every(Boolean), ra];
+  });
+
   // ═══ [G] Màn ═════════════════════════════════════════════════════════════════════════════════════════════════════════
   await manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi, themDon, getNow, caiDat, NGUOI, KhongApp });
 
@@ -505,10 +518,11 @@ function khungMan(cong) {
       : a.path.startsWith('goi:') ? goiRong(a.path.slice(4).split(',').filter(Boolean)) : VO[a.path] }));
   } };
   const fetchGoc = globalThis.fetch;
-  globalThis.fetch = async (u, o) => {   // G.chan(đường): trả { cho: ms } | { hong: true } để dựng mạng chậm / hỏng cho một cửa
+  globalThis.fetch = async (u, o) => {   // G.chan(đường): trả { cho: ms } | { hong: true } | { tra: câu trả giả } để dựng mạng chậm / hỏng cho một cửa
     const q = typeof u === 'string' && u.startsWith('/') && G.chan ? G.chan(u, o) : null;
     if (q?.cho) await nghi(q.cho);
     if (q?.hong) throw new TypeError('mạng hỏng (thử)');
+    if (q?.tra) return new Response(JSON.stringify(q.tra), { status: 200, headers: { 'Content-Type': 'application/json' } });
     return fetchGoc(typeof u === 'string' && u.startsWith('/') ? `http://127.0.0.1:${cong}${u}` : u, o);
   };
   globalThis.window = { innerWidth: 1400, scrollY: 0, scrollTo() {}, addEventListener() {}, removeEventListener() {}, location: { pathname: '/', href: '' }, URL,
@@ -679,6 +693,19 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
     dongKh(m).find((n) => m.chu(n).includes(Me.ten)).props.onClick(); dongKh(m).find((n) => m.chu(n).includes(Con.ten)).props.onClick();
     await m.doi(() => m.chu().includes('6.543.219đ')); await nghi(500); const c = m.chu(); return [c.includes('6.543.219đ') && !c.includes('7.654.321đ') && !m.nut('Nhắn tin'), c.slice(0, 200)];
   });
+  await ca('H1b nhân viên không có quyền gửi: mở ô Sinh nhật có khách hôm nay vẫn không có nút "Nhắn tin cho…"', async () => {
+    await lam(); const m = await mo(nv); m.bam(/Sinh nhật/); await m.doi(() => /Hôm nay: \d+ khách/.test(m.chu())); return [/Hôm nay: [1-9]\d* khách/.test(m.chu()) && !m.nut('Nhắn tin'), m.chu().slice(0, 300)];
+  });
+  await ca('H2b bấm ô Khách ruột (chậm) rồi ô Tất cả: danh sách về muộn của ô trước không đè lên', async () => {
+    await lam(); const m = await mo(nv); G.chan = (u) => (u.includes('nhom=khach_ruot') ? { cho: 400 } : null); m.bam(/Khách ruột/); await nghi(20); m.bam(/Tất cả/); const dau = () => m.tim((n) => n.props.className === 'kq-dau').map((n) => m.chu(n)).join('|'); await m.doi(() => / khách$/.test(dau())); const a = dau(); await nghi(500);
+    return [/^\d+ khách$/.test(a) && dau() === a, [a, dau()]];
+  });
+  await ca('H2c hạng và voucher của khách A về muộn không hiện ở màn khách B', async () => {
+    await lam(); const m = await mo(nv); m.go('Tìm khách', 'giàu tiền'); await m.doi(() => dongKh(m).length === 2); let hoi = 0;
+    G.chan = (u) => { if (!u.includes(Me.sdt) || u.includes('/v2/')) return null; if (u.includes('/loyalty/vouchers/')) { hoi++; return { cho: 400, tra: { success: true, data: [{ code: 'A1' }, { code: 'A2' }, { code: 'A3' }] } }; } if (/tier|membership/.test(u)) { hoi++; return { cho: 400, tra: { success: true, data: { tier_id: 1, tier_name: 'HẠNG CỦA A', status: 'active' } } }; } return null; };
+    dongKh(m).find((n) => m.chu(n).includes(Me.ten)).props.onClick(); await nghi(5); dongKh(m).find((n) => m.chu(n).includes(Con.ten)).props.onClick(); await m.doi(() => m.chu().includes('6.543.219đ')); await nghi(600); const c = m.chu();
+    return [hoi === 2 && !c.includes('HẠNG CỦA A') && !/Voucher3/.test(c), { hoi, c: c.slice(-500) }];
+  });
   await ca('H3 mở thẳng từ link ?phone=: đúng khách, có số lần ghé, xoá tham số; số lạ → báo, không treo "Đang mở"', async () => {
     await lam(); await themDon({ sdt: Con.sdt, ten: Con.ten }, getNow()); G.url = new URLSearchParams({ phone: Con.sdt }); const m = await mo(nv); await m.doi(() => m.chu().includes('6.543.219đ') && m.chu().includes('ghé 1 lần'));
     const c = m.chu(), het = !G.url.get('phone'); G.url = new URLSearchParams({ phone: '0999888777' }); const m2 = await mo(nv); await m2.doi(() => G.bao.length);
@@ -771,6 +798,9 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
 
   await ca('S8 bấm Enter trong ô lời nhắn: thành dấu cách (tin một dòng), gửi được', async () => {
     const m = await moMot(HaApp.sdt); m.go('Lời nhắn', 'màn thử hai\ndòng.'); await nghi(20); await m.bam('Gửi trong App'); const x = await db.queryOne("SELECT noi_dung FROM tb_km_tin WHERE noi_dung LIKE '%màn thử hai%'"); return [x?.noi_dung === 'Tên từng khách ơi, màn thử hai dòng.', { x, bao: G.bao }];
+  });
+  await ca('S9 bấm gửi lại đúng lời đã gửi hôm nay: màn nói đã gửi rồi, không báo "Đang gửi"', async () => {
+    const m = await moMot(HaApp.sdt); m.go('Lời nhắn', 'màn thử hai dòng.'); await nghi(20); await m.bam('Gửi trong App'); return [G.bao.length === 1 && /đã (hẹn gửi|gửi rồi)/.test(G.bao[0][1]) && !/Đang gửi/.test(G.bao[0][1]), G.bao];
   });
 
   muc('[C] chữ trên màn (Khach/tinh.js)');
