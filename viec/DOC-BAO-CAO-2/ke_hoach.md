@@ -30,11 +30,11 @@ Máy chủ thật trong tiến trình, kho tạm, giờ giả; hộ đổi theo 
 | `/pha-che`: dòng, `so_ra`, đúng một mã thành phần, gộp lô, chỉ đã duyệt, ngày duyệt, không giá vốn, khớp `/tieu-hao` | P1–P8 |
 | phí giao = Đối soát; chuyến chưa chạy không tính; đơn thử tính; ngày chỉ có phí giao vẫn có dòng | G1–G4 |
 | Σ ban − giam − giam_san + phi_ship = doanh_thu: thường, combo, chương trình, gói, thẻ, sàn giảm, hoàn; ca lệch đã biết | D1, D2 |
-| `tien_goi` sau giảm, không gồm thẻ hạng, không đơn huỷ | D3–D5 |
-| `/goi`: giao (kể cả ngay lúc mua), hộ lấy ≠ hộ bán, tra_lai = tiền hoàn thật, het_quyen (kết thúc không hoàn, xoá tài khoản), phần dư, mua nhiều gói, huỷ đơn mua, huỷ đơn lấy trước / sau khi kết thúc | L0–L10, L6b |
-| `/vi`: nạp có thưởng, gift bán / nhập / huỷ, tiền lẻ, tiền thừa, thu hồi âm, hoàn ba cách, đền, ví người thân, các loại không tính, hộ NULL | V0–V13, V7b, V12b |
+| `tien_goi` sau giảm, không gồm thẻ hạng, không đơn huỷ | D3–D5, D4b |
+| `/goi`: giao (kể cả ngay lúc mua), hộ lấy ≠ hộ bán, tra_lai = tiền hoàn thật, het_quyen (kết thúc không hoàn, xoá tài khoản), phần dư, mua nhiều gói, huỷ đơn mua, huỷ đơn lấy trước / sau khi kết thúc | L0–L12, L6b, L7b |
+| `/vi`: nạp có thưởng, gift bán / nhập / huỷ, tiền lẻ, tiền thừa, thu hồi âm, hoàn ba cách, đền, ví người thân, các loại không tính, hộ NULL | V0–V13, V4b, V7b, V12b |
 | danh sách trắng = `LOAI_TINH_VAO_VI` | V14 |
-| khớp `giu_ho.tien_nap` | V15, V16 |
+| khớp `giu_ho.tien_nap` | V15, V16, V16b |
 | kịch bản hai hộ: H1 nạp có thưởng → V1–V3 · H2 gift → V4, V5 · H3 đền → V6 · H4 gói → L1, L2 · cộng dồn → V17 | (như cột trái) |
 | không dữ liệu cá nhân, chín cửa, không câu ghi, hợp đồng | C1–C3 |
 | khoá, trần / trang / 366 ngày / nhật ký, cỡ kéo 9 cửa | A–H của `thu_DOCBAOCAO1.js` (chạy đủ 9 cửa) |

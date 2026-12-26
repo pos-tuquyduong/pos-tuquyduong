@@ -35,7 +35,12 @@ DOT_BIEN = [
   ('VS-TIEN-GOI-CA-THE', [(DL, 'product_id < 0 AND product_id > ${ID_THE_TU}', 'product_id < 0', 1), (DL, ' && Number(d.product_id) > ID_THE_TU', '', 1)], r'✗ D3 '),
   ('VS-TIEN-GOI-GIA-NIEM-YET', [(DL, 't + g.da_tra', 't + g.unit_price * g.quantity', 1)], r'✗ D3 '),
   ('VS-TIEN-GOI-DON-HUY', [(DL, 'FROM pos_orders WHERE ${DT} AND ${dk}', 'FROM pos_orders WHERE ${dk}', 1)], r'✗ D4 '),
+  ('VS-TIEN-GOI-THIEU-CO-MON', [(DL, 'shipping_fee, lam_tron, giam_mon_thuong ${loc}', 'shipping_fee, lam_tron ${loc}', 1)], r'✗ D4b '),
+  ('VS-TIEN-GOI-THIEU-SHIP', [(DL, 'shipping_fee, lam_tron, giam_mon_thuong ${loc}', 'lam_tron, giam_mon_thuong ${loc}', 1)], r'✗ D4b '),
+  ('VS-TIEN-GOI-THIEU-LAM-TRON', [(DL, 'shipping_fee, lam_tron, giam_mon_thuong ${loc}', 'shipping_fee, giam_mon_thuong ${loc}', 1)], r'✗ D4b '),
   # ── /goi ──
+  ('VS-GOI-HOAN-KHONG-SO-GIO', [(DL, '`${h.order_id}|${h.created_at}`', '`${h.order_id}`', 1), (DL, '`${g.order_id}|${g.updated_at}`', '`${g.order_id}`', 1)], r'✗ L7b '),
+  ('BV-GOI-KEP-TONG-LUOT', [(TI, 'Math.min(den, tong)', 'den', 1)], r'✗ L11 '),
   ('BV-GOI-CUA', [(DL, "'/goi': goi,", '', 1)], r'✗ L1 '),
   ('VS-GOI-LAM-TRON-XUONG', [(TI, 'Math.ceil((tien * n) / tong)', 'Math.floor((tien * n) / tong)', 1)], r'✗ L1 '),
   ('VS-GOI-TINH-TUNG-LAN', [(TI, 'gia_tri: moc(m) - moc(k)', 'gia_tri: moc(m - k)', 1)], r'✗ L2 '),
@@ -48,6 +53,7 @@ DOT_BIEN = [
   ('VS-GOI-LUY-KE-TU-DAU-KHOANG', [(DL, '(luot.get(Number(g.id)) || []).map(', '(luot.get(Number(g.id)) || []).filter((l) => l.ngay >= tu).map(', 1)], r'✗ L9 '),
   ('BV-GOI-LOC-KHOANG', [(DL, 'khoan.filter((y) => y.ngay >= tu && y.ngay <= den)', 'khoan', 1)], r'✗ L9 '),
   # ── /vi ──
+  ('VS-VI-GIFT-BO-CHUYEN-KHOAN', [(DL, 'COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0)', 'COALESCE(o.cash_amount, 0)', 1)], r'✗ V4b '),
   ('VS-VI-CA-THUONG', [(DL, 't.amount - COALESCE(t.thuong, 0) - COALESCE(t.qua, 0)', 't.amount - COALESCE(t.qua, 0)', 1)], r'✗ V1 '),
   ('VS-VI-CA-QUA', [(DL, 't.amount - COALESCE(t.thuong, 0) - COALESCE(t.qua, 0)', 't.amount - COALESCE(t.thuong, 0)', 1)], r'✗ V10 '),
   ('VS-VI-GIFT-LUC-NHAP', [(TI, 'gift_card: null', "gift_card: 'vao'", 1)], r'✗ V4 '),
@@ -66,6 +72,7 @@ DOT_BIEN = [
   ('BV-VI-XEP-SOT-LOAI', [(TI, ', qua_het_han: null', '', 1)], r'✗ V14 '),
   ('VS-VI-HO-GHI-TREN-DONG', [(DL, '(SELECT o.ho_id FROM pos_orders o WHERE o.id = t.order_id), t.ho_id, 1)', 't.ho_id, 1)', 1)], r'✗ V3 '),
   # ── hợp đồng ──
+  ('VS-HOP-DONG-NGUOC-DAU', [(HD, '631.790 + 7.000 − 3.000', '631.790 − 7.000 − 3.000', 1)], r'✗ V16b '),
   ('BV-HOP-DONG-BU-TRU', [(HD, '## Bù trừ hai hộ', '## Khác', 1)], r'✗ C2 '),
 ]
 BAI = 'thu_DOCBAOCAO2.js'
