@@ -161,8 +161,8 @@ async function main() {
     topping: tp.map(([t, n]) => ({ product_id: t.id, sx_product_type: t.sx_product_type, sx_product_id: t.sx_product_id, name: t.name, unit_price: 5000, so_phan: n })) });
   const thuong = { phone: '0937000001', name: 'Khách giỏ' };
   /** Bán trọn đường quầy thật từ GIỎ: thân phiên màn dựng → tạo phiên → chốt. */
-  const banGio = async (gio, ct, { khach = null, vouchers = [] } = {}) => {
-    const p = await phienTra(T0.thanPhien({ gio, khach, ma: '', cach: 'tien_mat', vouchers, ct }));
+  const banGio = async (gio, ct, { khach = null, vouchers = [], cach = 'tien_mat' } = {}) => {
+    const p = await phienTra(T0.thanPhien({ gio, khach, ma: '', cach, vouchers, ct }));
     return p.phien ? chot(p, 500000) : p;
   };
   const hoaDon = async (r) => (await goi('GET', `/pos/hoa-don/${r.order?.id ?? 0}`)).hoa_don;
@@ -176,7 +176,7 @@ async function main() {
   muc('[A] Nút chương trình');
   await chay('A', async () => {
     const ly = (gio, them = {}) => CT.lyDoMoCt({ coKenh: false, coGiao: false, gio, ...them });
-    const sau = [ly([], { coKenh: true }), ly([], { coGiao: true }), ly([{ goi_nap_id: 1 }]), ly([{ gift_id: 1 }]), ly([{ the: { tier_id: 1 } }]), ly([{ combo: { id: 1, chon: [] } }])];
+    const sau = [ly([], { coKenh: true }), ly([], { coGiao: true }), ly([{ goi_nap_id: 1 }]), ly([{ gift_id: 1 }]), ly([{ the: { tier_id: 1 } }]), ly([{ combo_id: 1 }])];
     k('A1 lý do mờ: đơn sàn · đơn giao · gói nạp · gift card · thẻ · combo — mỗi loại một câu riêng', ['sàn', 'giao', 'nạp', 'gift', 'thẻ', 'combo'].every((x, i) => sau[i].includes(x)) && new Set(sau).size === 6, J(sau));
     k('A2 (K5) giỏ rỗng / giỏ món thường ở kênh Tại quầy → không lý do, bấm được', ly([]) === '' && ly([g(A), g(B, 2)]) === '');
     const V = dung('default', 'pages', 'BanHang', 'NutChuongTrinh.jsx').ve, bo = () => {};
@@ -263,9 +263,10 @@ async function main() {
     k('C5 voucher ở giỏ: không chương trình → đủ 5 · chương trình không cho → không cái nào · cho → chỉ voucher TIỀN cả đơn', J(ma) === J(['T,TT,TM,P,S', '', 'T,TT']), J(ma));
     // Màn Bán hàng: mọi chỗ dựng khoá / thân đều mang `ct` (thiếu một chỗ = màn khách hoặc phiên thu ra số khác giỏ)
     const man = fs.readFileSync(path.join(SRC, 'pages', 'BanHang', 'BanHangMoi.jsx'), 'utf8').split('\n').filter((d) => !d.startsWith('import'));
-    const cho = man.filter((d) => /\b(khoaTinh|thanTinhThu|thanBaoGio|thanPhien)\(/.test(d));
-    const tenBien = /thanPhien\(/;   // thanPhien xuống dòng — `ct` nằm cùng dòng đầu
-    k('C6 (K4) 6 chỗ dựng khoá / thân ở BanHangMoi đều mang ct', cho.length === 6 && cho.filter((d) => tenBien.test(d)).length === 1 && cho.every((d) => /[ ,]ct[ ,)]/.test(d.replace(/\/\/.*/, ''))), J(cho.map((d) => d.trim().slice(0, 90))));
+    // canHoiVc chỉ hỏi "có giỏ để báo không" (thân không gửi đi) → không cần ct
+    const cho = man.filter((d) => /\b(khoaTinh|thanTinhThu|thanBaoGio|thanPhien)\(/.test(d) && !d.includes('const canHoiVc = '));
+    const thieuCt = cho.filter((d) => !/[ ,]ct[ ,)]/.test(d.replace(/\/\/.*/, '').split('), [')[0]));
+    k('C6 (K4) 6 chỗ dựng khoá / thân ở BanHangMoi đều mang ct', cho.length === 6 && thieuCt.length === 0, J([cho.length, thieuCt.map((d) => d.trim().slice(0, 120))]));
     const than = (ten) => { const i = man.findIndex((d) => d.includes(`const ${ten} = `)); return man.slice(i, i + 40).join('\n').split('\n  };')[0]; };
     k('C7 đơn mới / đổi kênh (batDauDonMoi), bỏ khách, đổi khách, chốt xong → bỏ chương trình', ['batDauDonMoi', 'boKhach', 'chonKhach', 'hoanTat'].every((t) => /setCtBat\(null\)/.test(than(t))),
       J(['batDauDonMoi', 'boKhach', 'chonKhach', 'hoanTat'].filter((t) => !/setCtBat\(null\)/.test(than(t)))));
@@ -335,8 +336,8 @@ async function main() {
     const t5 = HD.dungHoaDon(await hoaDon(await banGio([g(A), g(B)], ctCua(id0))), cd);
     k('E9 giảm 0% phần còn lại: tiêu đề "NGƯỜI ĐI CÙNG" (không "GIẢM 0%"), không dòng tiền 0đ, Bánh giá thường không gạch', t5.mon[1].tieu_de === 'NGƯỜI ĐI CÙNG' && !/ 0%/.test(J(t5)) && t5.mon[1].tien_goc === '' && t5.mon[1].tien === '25.000đ',
       J([t5.mon.map((m) => [m.tieu_de, m.tien_goc, m.tien]), t5.tien.map((d) => d.ten)]));
-    const t6 = HD.dungHoaDon(await hoaDon(await banGio([g(A)], ctCua(idHs2))), cd);
-    k('E10 miễn tối đa 2 mà đơn chỉ có 1 món → bill ghi số món THẬT được miễn: "MIỄN 1 MÓN", đơn 0đ', t6.mon[0].tieu_de === 'HỌC SINH — MIỄN 1 MÓN' && t6.tien.some((d) => d.ten === 'Miễn 1 món (Học sinh)' && d.tien === '−30.000đ'), J(t6.mon[0]));
+    const o6 = await banGio([g(A)], ctCua(idHs2), { cach: 'tai_khoan' }), t6 = HD.dungHoaDon(await hoaDon(o6), cd);   // đơn 0đ: màn thu bằng nút "Đơn 0đ" (cách tai_khoan)
+    k('E10 miễn tối đa 2 mà đơn chỉ có 1 món → thu được đơn 0đ, bill ghi số món THẬT được miễn: "MIỄN 1 MÓN"', o6.order?.total === 0 && t6.mon[0].tieu_de === 'HỌC SINH — MIỄN 1 MÓN' && t6.tien.some((d) => d.ten === 'Miễn 1 món (Học sinh)' && d.tien === '−30.000đ'), J(t6.mon[0]));
     const t7 = HD.dungHoaDon(h1, { ...cd, invoice_chu_ct_o: 'ƯU ĐÃI: {ten_ct}', ...Object.fromEntries(['ct_da_xem', 'ct_khong_diem', 'ct_dong_mien', 'ct_o'].map((x) => ['invoice_an_' + x, 'true'])) });
     k('E11 sửa chữ ô chương trình có tác dụng; ẩn được "Đã xem" + "Không tích điểm"; dòng tiền và ô chương trình KHÔNG ẩn được', t7.dau.ct_o === 'ƯU ĐÃI: Học sinh giỏi thử' && t7.dau.ct_da_xem === '' && t7.diem.length === 0
       && t7.tien.some((d) => d.khoa === 'ct_dong_mien'), J([t7.dau.ct_o, t7.dau.ct_da_xem, t7.diem]));
@@ -369,7 +370,7 @@ async function main() {
     k('F3 danh sách đơn: "🎓 Học sinh giỏi thử · 1× Trà…"; đơn thường y cũ', String(m1).startsWith(`🎓 Học sinh giỏi thử · 1× ${A.name}`) && mT === `1× ${B.name}`, J([m1, mT]));
     const t4 = await cot(COT_MON_THE, o4.order?.id), tT = await cot(COT_MON_THE, oT.order?.id);
     k('F4 thẻ khách: cùng nhãn; đơn thường y cũ', String(t4).startsWith('🎓 Mở voucher thử · ') && tT === `${B.name} ×1`, J([t4, tT]));
-    const rong = Number((await db.run("INSERT INTO pos_orders (code, total, status, created_at) VALUES ('CT1C-RONG', 0, 'completed', '2026-01-01T00:00:00')")).lastInsertRowid);
+    const rong = Number((await db.run("INSERT INTO pos_orders (code, total, status, payment_method, created_at) VALUES ('CT1C-RONG', 0, 'completed', 'cash', '2026-01-01T00:00:00')")).lastInsertRowid);
     k('F5 (K5) đơn không dòng món nào → cột vẫn NULL như cũ', await cot(COT_MON_THE, rong) === null && await cot(COT_MON, rong) === null);
   });
 
