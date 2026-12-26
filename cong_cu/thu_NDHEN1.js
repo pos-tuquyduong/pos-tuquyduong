@@ -173,11 +173,12 @@ async function main() {
     const buoc = require(path.join(SV, 'nang_cap', '116_nd_hen.js'));
     await buoc.chay(tx, {});
     await db2.execute("INSERT INTO nd_hen (luc, gia_tri, so_muc, tao_luc) VALUES ('2030-01-01T08:00:00', '{}', 1, '2029-01-01T08:00:00')");
-    await buoc.chay(tx, {});
+    let lan2 = '';
+    try { await buoc.chay(tx, {}); } catch (e) { lan2 = e.message; }
     const d = (await db2.execute('SELECT trang_thai FROM nd_hen')).rows;
     let tuChoi = '';
     try { await db2.execute("UPDATE nd_hen SET trang_thai = 'khac'"); } catch (e) { tuChoi = e.message; }
-    k('N3 bước chạy lại được trên kho chưa có bảng nào khác, dữ liệu còn; trạng thái mặc định "cho", chỉ nhận cho / xong / huy / loi', d.length === 1 && d[0].trang_thai === 'cho' && /CHECK/i.test(tuChoi), s(d) + tuChoi);
+    k('N3 bước chạy lại được trên kho chưa có bảng nào khác, dữ liệu còn; trạng thái mặc định "cho", chỉ nhận cho / xong / huy / loi', lan2 === '' && d.length === 1 && d[0].trang_thai === 'cho' && /CHECK/i.test(tuChoi), lan2 + s(d) + tuChoi);
     k('N4 bước 116 đã ghi sổ nâng cấp, kho không hỏng bước nào', (await so('SELECT COUNT(*) FROM pos_nang_cap WHERE so = 116')) === 1 && !M2.db.layNangCapHong(), M2.db.layNangCapHong());
     const ix = doc(path.join(SV, 'index.js')).split('\n');
     const iG2 = ix.findIndex((d2) => /require\('\.\/thong_bao\/gui'\)\.batNhip\(\);/.test(d2)), iH = ix.findIndex((d2) => /require\('\.\/nd\/hen'\)\.batNhip\(\);/.test(d2));
