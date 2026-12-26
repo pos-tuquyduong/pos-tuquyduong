@@ -2,7 +2,7 @@
 // giảm quán chịu, phí, thuế, DỰ KIẾN VỀ; tuần / tháng thêm "sàn đã chuyển" + lệch (đỏ khi lệch quá 1.000đ — máy chủ quyết `do`).
 // Ô "Sàn đã chuyển" CHỈ ở chế độ tuần, CHỈ ở màn này (một việc một chỗ — Đối soát chỉ hiện). Sổ chỉ thêm: gõ lại = thêm dòng, số mới nhất là số dùng.
 // Ô tiền đọc bằng soDong của đơn sàn (nhận "83.765" / "83,765") — cùng hàm với ô giá / giảm quán của đơn sàn và ô Giá riêng (docGiaRieng).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Store } from 'lucide-react';
 import { kenhApi } from '../../utils/api';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
@@ -30,11 +30,13 @@ export default function BaoCaoKenh() {
   const [dangGhi, setDangGhi] = useState('');
   const doiHo = useDoiHo();
 
+  const luot = useRef(0);   // chỉ câu trả lời của lượt MỚI NHẤT được vẽ (đổi kỳ / đổi hộ khi lượt cũ còn chạy)
   const tai = async () => {
+    const l = ++luot.current;
     try {
-      setKq(await kenhApi.baoCao({ nhom, tu, den, kenh_id: kenhLoc }));
-      setLoi('');
-    } catch (e) { setLoi(lyDoLoi(e)); baoLoiTu('tải báo cáo kênh', e); }
+      const r = await kenhApi.baoCao({ nhom, tu, den, kenh_id: kenhLoc });
+      if (l === luot.current) { setKq(r); setLoi(''); }
+    } catch (e) { if (l === luot.current) { setLoi(lyDoLoi(e)); baoLoiTu('tải báo cáo kênh', e); } }
   };
   useEffect(() => { tai(); }, [nhom, tu, den, kenhLoc, doiHo]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { kenhApi.dsBat().then((r) => setDsKenh(r.data || [])).catch((e) => baoLoiTu('tải danh sách kênh', e)); }, []);   // lỗi không nuốt im lặng — báo cáo vẫn chạy (lọc kênh để trống)

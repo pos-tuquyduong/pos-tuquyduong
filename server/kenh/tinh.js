@@ -86,11 +86,10 @@ function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den, donVe = null })
     const kt = `${tuanCua(d.ngay).tu}|${d.kenh_id}`;
     veTuan.set(kt, (veTuan.get(kt) || 0) + Number(d.du_kien_ve));
   }
-  for (const d of don) {
-    if (Number(d.la_thu)) continue;
+  const coDong = (d) => !Number(d.la_thu) && d.ngay >= tu && d.ngay <= den && (vaoTien(d) || d.trang_thai === 'cancelled');
+  for (const d of (donVe || []).filter(coDong)) lay(d, kyCua(d.ngay));   // hộ đang xem không có đơn trong kỳ vẫn có dòng để ghi số sàn đã chuyển
+  for (const d of don.filter(coDong)) {
     const xong = vaoTien(d);
-    if (d.ngay < tu || d.ngay > den) continue;
-    if (!xong && d.trang_thai !== 'cancelled') continue;
     const r = lay(d, kyCua(d.ngay));
     if (!xong) { r.so_huy += 1; continue; }
     r.so_don += 1;

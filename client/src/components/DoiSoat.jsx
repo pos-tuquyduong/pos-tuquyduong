@@ -5,7 +5,7 @@
 // gọi ĐÚNG cửa xác nhận tay của quầy; máy chủ tự tính lại giá, trừ lại ví, đơn nhận lại số hoá đơn đã giữ. Màn này vẫn không sửa số nào.
 // DOISOAT-XULY-1: dòng tiền về không tạo được đơn (có su_kien) có nút "Đã xử lý" / "Mở lại" cho người có quyền Chỉnh số dư + PIN chủ quán —
 // CHỈ ghi nhận (cách + ghi chú), không đụng tiền; dòng đã xử lý sang nhóm ĐÃ XỬ LÝ (xám). Danh sách cách do máy chủ trả (kq.cach_xu_ly).
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ClipboardList, Gift } from 'lucide-react';
 import KetHo from './KetHo';   // DONVI-1b
 import { SoCuaHo, caQuan } from './NhanHo';   // DONVI-1c: tiền của hộ đang bán; số không chia được ghi "(cả quán)"
@@ -71,23 +71,27 @@ export default function DoiSoat() {
   const [saoKe, setSaoKe] = useState({ da_so: false, ghi_chu: '' });
   const [xl, setXl] = useState(null);   // hàng nhập "Đã xử lý" / "Mở lại" đang mở: { su_kien, hanh_dong, cach, ghi_chu, pin }
 
-  const chay = async (k = kieu, n = ngay) => {
+  const luot = useRef(0);   // chỉ câu trả lời của lượt MỚI NHẤT được vẽ (đổi kỳ / đổi hộ khi lượt cũ còn chạy)
+  const chay = async (k = kieu, n = ngay, giuO = false) => {
+    const l = ++luot.current;
     setDangChay(true); setLoi('');
     try {
       const r = await api.get(`/reports/doi-soat?kieu=${k}${n ? '&ngay=' + n : ''}`, { han: HAN_DOI_SOAT_MS });
+      if (l !== luot.current) return;
       setKq(r);
       if (!n) setNgay(r.hom_nay);
+      if (giuO) return;
       setKet({ so_tien: r.ket?.so_dem ?? '', de_lai: r.ket?.de_lai ?? '' });
       setSaoKe({ da_so: r.sao_ke?.da_so === 1, ghi_chu: r.sao_ke?.ghi_chu || '' });
     } catch (e) {
-      setLoi(e.code === 'QUA_HAN' ? 'Đối soát quá lâu — thử lại hoặc chọn kỳ ngắn hơn' : e.message || 'Không đối soát được');
+      if (l === luot.current) setLoi(e.code === 'QUA_HAN' ? 'Đối soát quá lâu — thử lại hoặc chọn kỳ ngắn hơn' : e.message || 'Không đối soát được');
     } finally {
-      setDangChay(false);
+      if (l === luot.current) setDangChay(false);
     }
   };
   useEffect(() => { chay('ngay', ''); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   const doiHo = useDoiHo();
-  useEffect(() => { if (doiHo) chay(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [doiHo]);   // DONVI-1c: quầy sang hộ khác → đọc lại, giữ ô đang gõ
+  useEffect(() => { if (doiHo) chay(kieu, ngay, !!kq && !dangChay); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [doiHo]);   // DONVI-1c: quầy sang hộ khác → đọc lại, giữ ô đang gõ
 
   const ghi = async (body, viec, url = '/reports/doi-soat/ghi') => {
     if (dangGhi) return false;

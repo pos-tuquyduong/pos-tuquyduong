@@ -79,7 +79,7 @@ export default function BaoCaoThue() {
           </table>
         </div>
         <div className="text-muted" style={{ fontSize: '0.85rem', marginTop: '0.5rem' }}>
-          Doanh thu tính thuế = tiền mặt + chuyển khoản + trừ tài khoản khách + sàn thu hộ + còn nợ − hoàn trả (hoàn trừ ở tháng hoàn). Nạp ví và gift card là tiền nhận trước, chưa phải doanh thu — tính vào tháng khách dùng để mua hàng. Gói trả trước tính vào tháng bán gói.
+          Doanh thu tính thuế = tiền mặt + chuyển khoản + trừ tài khoản khách + sàn thu hộ + còn nợ − hoàn trả (hoàn trừ ở tháng hoàn). Nạp ví và gift card là tiền nhận trước, chưa phải doanh thu — tính vào tháng khách dùng để mua hàng (cột trừ tài khoản khách gồm cả phần trả bằng tiền thưởng nạp, quà chào mừng — tách riêng ở tab Sổ sách). Gói trả trước tính vào tháng bán gói.
         </div>
         <div style={{ marginTop: '0.4rem' }}>Đang giữ trong ví khách (cả quán): <b>{vnd(d.giu_ho_ca_quan)}</b></div>
       </div>

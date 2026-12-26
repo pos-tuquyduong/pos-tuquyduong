@@ -748,6 +748,9 @@ const HO_CUA_KHOA = [
   [(x) => x.mo_ta.matchAll(/sổ ví #(\d+)/g), `SELECT t.id AS k, ${hoVi('t.')} AS d FROM pos_balance_transactions t WHERE t.id`],
   [(x) => x.mo_ta.matchAll(/phiên #(\d+)/g), 'SELECT id AS k, ho_id AS d FROM pos_phien_thanh_toan WHERE id'],
   [(x) => (x.su_kien ? [[null, String(x.su_kien)]] : []), "SELECT s.id AS k, p.ho_id AS d FROM pos_payos_su_kien s JOIN pos_phien_thanh_toan p ON p.ma_payos = s.ma_payos AND p.cach = 'payos' WHERE s.id"],
+  // Tingee không thuộc phiên nào: khoá báo ghi hộ có tài khoản nhận (tingee.docBao); tài khoản lạ → không gán
+  [(x) => (x.su_kien ? [[null, String(x.su_kien)]] : []), `SELECT id AS k, CASE WHEN khoa LIKE 'tingee:ho%:%' THEN CAST(SUBSTR(khoa, 10) AS INTEGER) ELSE 1 END AS d
+    FROM pos_payos_su_kien WHERE khoa LIKE 'tingee:%' AND COALESCE(ly_do, '') NOT LIKE '${LY_DO_TK_KHAC}%' AND id`],
 ];
 async function ganHo(dong) {
   const ds = await hoDuLieu.dsHo({ query: chiDoc });
@@ -815,4 +818,4 @@ async function ghiMoi(b, nguoi) {
 }
 // </ghi-moi>
 
-module.exports = { chayDoiSoat, ghiMoi, ketNgay, HAN, kiemTraGhi, tinhKy, tienTheoSo, cauDongTienSo, tongHop, soSach, tienNap, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };
+module.exports = { chayDoiSoat, ganHo, ghiMoi, ketNgay, HAN, kiemTraGhi, tinhKy, tienTheoSo, cauDongTienSo, tongHop, soSach, tienNap, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };

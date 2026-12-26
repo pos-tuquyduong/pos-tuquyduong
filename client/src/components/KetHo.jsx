@@ -32,7 +32,7 @@ function NhapDem({ nhan, dangGhi, luu, soNguyen, lanTruoc, dong }) {
           <button className="btn btn-outline" disabled={dangGhi} onClick={() => bam(true)}>{dangGhi ? 'Đang lưu…' : 'Sửa số vừa đếm'}</button>
           <button className="btn btn-primary" disabled={dangGhi} onClick={() => bam(false)}>{dangGhi ? 'Đang lưu…' : 'Đếm lần mới'}</button>
           <div style={{ flexBasis: '100%', fontSize: '0.85rem', color: 'var(--phu)' }}>
-            Lần đếm lúc {gio(lanTruoc.luc)} ({dong(lanTruoc.so_tien)}) gõ nhầm → <b>Sửa số vừa đếm</b>. Vừa đếm lại tiền trong khay → <b>Đếm lần mới</b>.
+            Lần đếm lúc {gio(lanTruoc.luc)} ({dong(lanTruoc.so_tien)}) gõ nhầm, gõ lại đúng số của lúc đó → <b>Sửa số vừa đếm</b>. Vừa đếm lại tiền trong khay → <b>Đếm lần mới</b>.
           </div>
         </>
       )}

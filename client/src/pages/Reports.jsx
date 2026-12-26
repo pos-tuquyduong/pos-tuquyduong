@@ -1,5 +1,5 @@
 // Reports.jsx - Phase B: Thêm báo cáo chiết khấu + shipping + Gói SP
-import { useState, useEffect, useMemo, Fragment } from 'react';
+import { useState, useEffect, useMemo, useRef, Fragment } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { api, reportsApi } from '../utils/api';
 import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ" (không theo ngôn ngữ máy)
@@ -88,33 +88,24 @@ export default function Reports() {
     }
   }, [date, dateRange, activeTab, pkgFilter, goiLoc, sdtLoc, doiHo]);
 
-  const loadReport = async () => {
+  // DONVI-1c: chỉ câu trả lời của lượt MỚI NHẤT được vẽ — quầy đổi hộ khi lượt cũ còn chạy thì số hộ cũ không đè lên
+  const luot = useRef(0);
+  const tai = async (viec, doc, ve) => {
+    const l = ++luot.current;
     setLoading(true);
-    try { const data = await reportsApi.daily(date); setReport(data); }
-    catch (err) { console.error(err); baoLoiTu('tải báo cáo ngày', err); }
-    finally { setLoading(false); }
+    try { const data = await doc(); if (l === luot.current) ve(data); }
+    catch (err) { console.error(err); if (l === luot.current) baoLoiTu(viec, err); }
+    finally { if (l === luot.current) setLoading(false); }
   };
+  const loadReport = () => tai('tải báo cáo ngày', () => reportsApi.daily(date), setReport);
 
-  const loadDiscountReport = async () => {
-    setLoading(true);
-    try {
-      const data = await reportsApi.discounts({ from: dateRange.from, to: dateRange.to });
-      setDiscountReport(data);
-    }
-    catch (err) { console.error(err); baoLoiTu('tải báo cáo chiết khấu', err); }
-    finally { setLoading(false); }
-  };
+  const loadDiscountReport = () => tai('tải báo cáo chiết khấu', () => reportsApi.discounts({ from: dateRange.from, to: dateRange.to }), setDiscountReport);
 
-  const loadPackageData = async () => {
-    setLoading(true);
-    try {
-      const qs = new URLSearchParams({ loc: pkgFilter });
-      if (goiLoc) qs.set('goi', goiLoc);
-      if (sdtLoc) qs.set('phone', sdtLoc);
-      const data = await api.get(`/packages/customer-packages/theo-khach?${qs}`);
-      if (data.success) { setPkgData(data.data); setPkgHo(data.ho || null); }
-    } catch (err) { console.error(err); baoLoiTu('tải danh sách gói', err); }
-    finally { setLoading(false); }
+  const loadPackageData = () => {
+    const qs = new URLSearchParams({ loc: pkgFilter });
+    if (goiLoc) qs.set('goi', goiLoc);
+    if (sdtLoc) qs.set('phone', sdtLoc);
+    return tai('tải danh sách gói', () => api.get(`/packages/customer-packages/theo-khach?${qs}`), (data) => { if (data.success) { setPkgData(data.data); setPkgHo(data.ho || null); } });
   };
 
   const loadDeliveries = async (cpId) => {
