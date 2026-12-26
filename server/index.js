@@ -103,6 +103,9 @@ app.use('/api/pos/products', productRoutes);
 // POS-NEN-v1: gắn TRƯỚC orderRoutes — nếu sau, /orders/cho-thu bị /orders/:id hiểu là một mã đơn
 app.use('/api/pos/orders', donMoRongRoutes);
 app.use('/api/pos/orders', orderRoutes);
+// KHACH-TQ-1 (D): hai cửa trả số dư của NHIỀU khách nằm trong file cửa có sẵn — cổng gắn CÙNG tiền tố, ngay trước cửa đó. /refunds/pending: bỏ số dư; /wallets (mọi ví): cần quyền xem báo cáo.
+const { congHoan, congMoiVi } = require('./khach/tien');
+app.use('/api/pos/refunds', congHoan);
 app.use('/api/pos/refunds', refundRoutes);
 // KHO-3a C1: SX đã ngắt — đường chỉ phục vụ SX (tồn kho SX, xuất / nhập CSV khách cho SX, đối chiếu vân tay SX) trả 410, không gọi SX.
 const sxDaNgat = (req, res) => res.status(410).json({ error: 'Đã ngắt kết nối SX', code: 'SX_DA_NGAT' });
@@ -114,9 +117,11 @@ app.use('/api/pos/permissions', userRoutes);
 app.use('/api/pos/backup', backupRoutes);
 app.use('/api/pos/cai-dat-rieng', require('./chimai/caiDat'));   // DOC-BAO-CAO-1: màn Cài đặt riêng (chủ quán + PIN mỗi lần vào)
 // === API MỚI (Phase 2) ===
+app.use('/api/pos/wallets', congMoiVi);
 app.use('/api/pos/wallets', walletsRoutes);
 app.use('/api/pos/registrations', registrationsRoutes);
 app.use('/api/pos/v2/customers', customersV2Routes);
+app.use('/api/pos/khach', require('./khach/duong'));   // KHACH-TQ-1: tab Khách — tổng quan, sáu ô, danh sách từng trang (chỉ đọc)
 // === API MỚI (Phase A) - Hệ thống hóa đơn ===
 app.use('/api/pos/settings', settingsRoutes);
 // === API MỚI (Phase B) - Chiết khấu + Shipping ===

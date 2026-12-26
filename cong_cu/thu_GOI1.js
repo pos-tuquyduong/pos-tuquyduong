@@ -401,12 +401,12 @@ async function main() {
     k('A4c2 Reports.jsx: mở từ "N KH" (có goi) thì lọc "Đang dùng" (C2; GOI-2 Q2: mặc định luôn Đang dùng)',
       /useState\('dang_dung'\)/.test(rp));
     const kh = docTrang('Customers.jsx');
-    const moKh = (kh.match(/useEffect\(\(\) => \{\s*if \(!sdtMo \|\| loading\) return;[\s\S]*?\}, \[sdtMo, loading\]\);/) || [''])[0];
-    k('A4d Customers.jsx: đọc phone từ URL, tải xong danh sách thì mở đúng khách (openDetailModal) MỘT lần — xoá tham số trước khi mở',
-      /const sdtMo = searchParams\.get\('phone'\)/.test(kh) && /const kh = customers\.find\(c => c\.phone === sdtMo\);/.test(moKh)
-        && /if \(kh\) chonKhach\(kh\);/.test(moKh)   // GIAO-DIEN-2: openDetailModal → chonKhach; hẹp thì ghi ?khach= thay ?phone= (Back về danh sách)
-        && /^\s*setSearchParams\(kh && !rong \? \{ khach: sdtMo \} : \{\}, \{ replace: true \}\);\s*$/m.test(moKh)
-        && moKh.search(/^\s*setSearchParams\(/m) < moKh.indexOf('chonKhach(kh)'));
+    // KHACH-TQ-1: danh sách tải từng trang nên không chờ danh sách — mở thẳng theo số (chonKhach đọc riêng khách đó); số lạ → báo (thu_KHACHTQ1 H3 chạy thật)
+    const moKh = (kh.match(/useEffect\(\(\) => \{\s*if \(!sdtMo\) return;[\s\S]*?\}, \[sdtMo\]\);/) || [''])[0];
+    k('A4d Customers.jsx: đọc phone từ URL thì mở đúng khách MỘT lần — xoá tham số trước khi mở',
+      /const sdtMo = searchParams\.get\('phone'\)/.test(kh) && /^\s*chonKhach\(\{ phone: sdtMo \}\);\s*$/m.test(moKh)
+        && /^\s*setSearchParams\(!rong \? \{ khach: sdtMo \} : \{\}, \{ replace: true \}\);\s*$/m.test(moKh)   // hẹp thì ghi ?khach= thay ?phone= (Back về danh sách)
+        && moKh.search(/^\s*setSearchParams\(/m) < moKh.indexOf('chonKhach({ phone'));
   }
 
   // ═════════════════════════════════════════════════════════════════════════

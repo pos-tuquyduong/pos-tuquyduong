@@ -387,6 +387,7 @@ export function lyDoKhongTru({ khach, laNap, laThe = false }) {
   if (laNap) return 'Đơn nạp chỉ trả tiền mặt hoặc chuyển khoản';
   if (laThe) return 'Thẻ hội viên chỉ trả tiền mặt hoặc chuyển khoản';   // KH-NAP-1 (chủ quán 14.11) — máy chủ chặn THE_KHONG_TRA_VI
   if (!khach) return 'Chọn khách để trừ tài khoản';
+  if (khach.balance == null) return 'Đang đọc số dư của khách';   // KHACH-TQ-1: cửa tìm không trả tiền cho nhân viên → đọc riêng khách này
   if (so(khach.balance) + so(khach.parent_balance) <= 0) return 'Khách chưa có số dư';
   return null;
 }
