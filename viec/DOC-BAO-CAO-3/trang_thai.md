@@ -152,7 +152,6 @@ SOÁT BẢO MẬT: ĐẠT
 
 Xử (vòng sửa 3): sửa đủ L7–L9 trong hợp đồng và thư, đã đọc lại code từng điểm (`Reports.jsx`, `DoiSoat.jsx`, `server/routes/reports.js`, `utils/tienDaTra.js` `chiaDaTra` chia theo `total`). Lấy danh sách bằng `grep -n "›"` trên hợp đồng và thư:
 12 chỗ, chỗ nào cũng có màn thật. Chỉ đổi chữ, không đổi code hay bài thử. Đã đủ ba vòng sửa, lần soát cuối chỉ còn lỗi nhẹ → theo LUAT 6.5 không gọi agent soát nữa.
-SOÁT LẦN CUỐI: chat soát thay
 
 ## Bài học
 **KHOÁ** (đã làm trong bài thử của việc này)
@@ -208,4 +207,10 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 2 (đề xuất) · BỎ 3
 · A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 1043 s / trần 1800 s
 ✓ CỔNG CHẠY ĐẠT
 
-HEAD ĐÃ KIỂM: f548b384
+## Chat POS bàn 54 soát và ghép main (27.12)
+Đọc toàn bộ thay đổi `server/chimai/`: không thấy lỗi; số tiền đều gọi hàm có sẵn của Đối soát, gift card, gói. Ghép main sau PR #281–#284 (tab Khách, hẹn giờ, combo): không vướng.
+Chạy lại trên bản ghép 10ee259a: DOCBAOCAO1 101, DOCBAOCAO2 69, DOCBAOCAO3 47; 0 hỏng. Bộ kiểm đầy đủ do cổng GitHub chạy ở PR.
+DONVI-1b gộp sau: `locHo` ở đây đọc hộ của ĐƠN như két theo hộ; két từng hộ (`/ket`) làm ở việc sau.
+
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 10ee259a
