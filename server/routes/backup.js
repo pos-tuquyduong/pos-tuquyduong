@@ -223,7 +223,10 @@ const BACKUP_TABLES = [
   { name: 'tb_km_luat', label: 'App - Tin tự động', key: 'ma' },   // THONG-BAO-KM-2 (bước 085): công tắc + chữ mẫu luật tự động
   // THONG-BAO-POS-1 (bước 077): máy NHÂN VIÊN nhận tin — cùng khuôn tb_thiet_bi (KHÔNG xuất endpoint / khoá); nhãn ≤ 31 ký tự (tên trang Excel)
   { name: 'nv_tb_may', label: 'POS - Máy NV nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] },
-  { name: 'nv_tb_da_gui', label: 'POS - Tin đã báo nhân viên', key: 'su_kien' }
+  { name: 'nv_tb_da_gui', label: 'POS - Tin đã báo nhân viên', key: 'su_kien' },
+  // DOC-BAO-CAO-1 (bước 112): khoá đọc của app Chi Mai — KHÔNG xuất băm khoá; nhật ký mỗi lần Chi Mai đọc
+  { name: 'pos_chimai_khoa', label: 'Chi Mai - Khoá đọc', key: 'id', boCot: ['ma_bam'] },
+  { name: 'pos_chimai_nhat_ky', label: 'Chi Mai - Nhật ký đọc', key: 'id' }
 ];
 // ANH-MON-1 (chủ quán 27.11): bảng CỐ Ý không xuất Excel — ảnh món là base64 ~160.000 ký tự / ảnh, một ô Excel chứa tối đa 32.767 ký tự (xuất sẽ cắt cụt).
 // Phép chốt "đủ bảng" (cong_cu/thu_SAOLUU2.js D2c) miễn ĐÚNG các bảng ở đây; thêm bảng vào danh sách này phải có lý do ghi cạnh và hỏi chủ quán.
@@ -241,7 +244,7 @@ const TRANG_ND = 'Nội dung App (JSON)';
 // Bỏ qua TRANG (không chặn cả tệp như danh sách trang tiền ngay dưới): tb_km_loai luôn có dòng mẫu → chặn thì mọi tệp toàn bộ không khôi phục được.
 const BANG_TIN_KM = ['tb_km_loai', 'tb_km_tin', 'tb_km_nhan', 'tb_km_gui', 'tb_km_mo', 'tb_km_dong_y', 'tb_km_luat'];
 const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
-const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk', 'pos_nhat_ky_hoat_dong'];   // QUYEN-THEM-1 / NHAT-KY-1 (Q6): /backup/info chỉ chủ quán thấy tên + số dòng (người có export_data khác không)
+const BANG_CHI_CHU_XEM = ['pos_quyen_them_nk', 'pos_nhat_ky_hoat_dong', 'pos_chimai_khoa', 'pos_chimai_nhat_ky'];   // QUYEN-THEM-1 / NHAT-KY-1 (Q6) / DOC-BAO-CAO-1: /backup/info chỉ chủ quán thấy tên + số dòng (người có export_data khác không)
 
 // P26d (Q3, chủ quán mở rộng 18.10 + Q7a 19.10): bảng dính tiền — xuất / sao lưu được, KHÔNG khôi phục bằng file vào máy ĐANG BÁN
 // (chặn 400; KHOIPHUC-1: máy TRỐNG + tệp toàn bộ + PIN chủ quán → chế độ sổ tiền chép cả danh sách, trừ LUON_BO_SO_TIEN):
@@ -281,7 +284,8 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_kenh', 'pos_gia_kenh', 'pos_don_kenh', 'pos_kenh_chuyen',   // KENH-1b: sổ tiền sàn chuyển về (chỉ thêm) · KENH-1a: % kênh / giá riêng chỉ chủ quán + PIN sửa (lối đổi tiền, như gói nạp); đơn sàn là sổ tiền sàn trả sau
   'pos_yeu_cau', 'pos_viec_cai_dat',   // VIEC-DUYET-1: file cũ làm sống lại yêu cầu 'cho' (duyệt lại → in mã lần nữa) / mở quyền "Chỉ chủ quán" không qua PIN
   'kho_lam_lai', 'kho_lam_lai_dong',   // LAM-LAI-1: file cũ làm sống lại lượt 'cho_duyet' (duyệt lại → trừ kho + in lần nữa) / xoá dấu hao hụt
-  'pos_ho_kd'];   // DONVI-1a: hộ nhận tiền (pháp lý, MST) chỉ chủ quán + PIN sửa — file cũ không vượt PIN
+  'pos_ho_kd',   // DONVI-1a: hộ nhận tiền (pháp lý, MST) chỉ chủ quán + PIN sửa — file cũ không vượt PIN
+  'pos_chimai_khoa', 'pos_chimai_nhat_ky'];   // DOC-BAO-CAO-1: file cũ không làm sống lại khoá Chi Mai đã thu hồi / không xoá nhật ký đọc
 
 /** Trang _Metadata của mọi file sao lưu — backup_date giờ VN dạng T: khôi phục nhận ra file MỚI (GIO-VN-1), không đổi giờ. */
 function themTrangMeta(wb, bang) {
@@ -290,7 +294,8 @@ function themTrangMeta(wb, bang) {
 
 // KHOIPHUC-1 (chủ quán Q3): chế độ sổ tiền chép MỌI trang tiền, TRỪ trang gắn với máy cũ — bỏ trang (không chặn cả tệp), máy mới giữ của mình:
 // PIN chủ quán (tệp không mang PIN mới), máy nhận thông báo khách / nhân viên (tệp không mang khoá máy), ghép màn khách, trạm in + lệnh in (luật 5).
-const LUON_BO_SO_TIEN = ['pos_pin_chu_quan', 'pos_kh_passkey', 'tb_thiet_bi', 'nv_tb_may', 'pos_man_khach_quay', 'pos_man_khach_may', 'pos_tram_in', 'pos_lenh_in'];
+const LUON_BO_SO_TIEN = ['pos_pin_chu_quan', 'pos_kh_passkey', 'tb_thiet_bi', 'nv_tb_may', 'pos_man_khach_quay', 'pos_man_khach_may', 'pos_tram_in', 'pos_lenh_in',
+  'pos_chimai_khoa'];   // DOC-BAO-CAO-1: máy mới không nhận khoá Chi Mai của máy cũ (tệp cũng không mang băm)
 const BANG_TIEN_CHEP = BANG_KHONG_KHOI_PHUC.filter((b) => !LUON_BO_SO_TIEN.includes(b));
 // KHOIPHUC-1b (chủ quán Q3 a): sau khôi phục sổ tiền, mã khách mới bắt đầu cách mã lớn nhất của tệp chừng này — khách tạo trên máy cũ SAU giờ sao
 // lưu (không có trong tệp) mang mã nằm trong khoảng đó, token App còn trên điện thoại họ không trỏ sang một khách mới của máy này.

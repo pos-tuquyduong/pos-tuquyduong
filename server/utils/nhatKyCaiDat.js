@@ -16,7 +16,7 @@ const { duocLam, xacNhanPin, CHI_CHU } = require('./quyenThem');   // QUYEN-THEM
 
 const BANG = 'pos_nhat_ky_cai_dat';
 const GIU_THANG = 12;
-const BI_MAT = new Set(['password', 'pin_bam', 'ma_bam', 'khoa_bam', 'khoa_sao_luu_pos', 'zalo_access_token', 'email_smtp_pass']);   // + hai khoá bí mật có sẵn trong pos_settings (database.js mặc định)
+const BI_MAT = new Set(['password', 'pin_bam', 'ma_bam', 'khoa_bam', 'khoa_sao_luu_pos', 'khoa_chi_mai', 'zalo_access_token', 'email_smtp_pass']);   // + hai khoá bí mật có sẵn trong pos_settings (database.js mặc định)
 const ANH = new Set(['phien_ban', 'store_logo', 'am_thanh']);
 const TIEN = new Set(['price', 'gia_ban_rieng', 'gia_rieng', 'khach_tra', 'vao_tk', 'max_discount', 'min_order', 'don_toi_thieu', 'tran', 'kho_han_muc_dat_hang',
   'kho_han_muc_noi_bo']);
@@ -92,7 +92,7 @@ const TEN_COT = {
   // khoá pos_settings hay sửa
   flash_enabled: 'bật Giờ vàng', flash_start: 'giờ bắt đầu', flash_end: 'giờ kết thúc', flash_percent: '% giảm Giờ vàng', flash_product_keys: 'món áp dụng', flash_mon_gia: 'mức giảm từng món',
   store_name: 'tên quán', store_address: 'địa chỉ', store_phone: 'số điện thoại', store_slogan: 'khẩu hiệu', store_tax_id: 'mã số thuế', store_logo: 'logo',
-  tier_round_to: 'làm tròn tới', tier_round_mode: 'cách làm tròn', khoa_sao_luu_pos: 'khoá sao lưu tự động', kho_don_vi_ban: 'đơn vị bán quán thêm',
+  tier_round_to: 'làm tròn tới', tier_round_mode: 'cách làm tròn', khoa_sao_luu_pos: 'khoá sao lưu tự động', khoa_chi_mai: 'khoá Chi Mai', kho_don_vi_ban: 'đơn vị bán quán thêm',
   zalo_access_token: 'mã truy cập Zalo', email_smtp_pass: 'mật khẩu email', doi_qua_bat: 'cho khách đổi quà',
   // DONVI-1a: hộ kinh doanh (cửa ho_kd)
   ten_ho_kd: 'tên hộ kinh doanh', nguoi_dai_dien: 'người đại diện', ma_so_thue: 'mã số thuế', dia_chi: 'địa chỉ', so_dkhkd: 'số GCN đăng ký hộ kinh doanh',
