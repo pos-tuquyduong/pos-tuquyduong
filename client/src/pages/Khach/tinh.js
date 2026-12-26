@@ -53,7 +53,7 @@ export function dongPhu(k, homNay = ngayVN()) {
     const [, m, d] = congNgay(homNay, k.con_ngay).split('-');
     return `Sinh nhật ${Number(d)}/${Number(m)}, ${k.con_ngay === 1 ? 'ngày mai' : `còn ${k.con_ngay} ngày`}`;
   }
-  if (k.cho_duyet) return 'Mới đăng ký, chưa mua lần nào';
+  if (k.cho_duyet) return 'Đăng ký App, chưa có trong sổ khách';
   return k.so_ghe ? `Ghé ${k.so_ghe} lần · ${ngayTruoc(k.ghe_cuoi, homNay)}` : 'Chưa ghé lần nào';
 }
 

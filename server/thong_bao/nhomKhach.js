@@ -29,7 +29,8 @@ const dkSinhNhat = (luc, soNgay) => {
   return { sql: `substr(c.ngay_sinh, 6, 5) IN (${ds.map(() => '?').join(', ')})`, ts: ds };
 };
 
-// an: không có trong ô "Gửi cho" của màn Thông báo · chiXem: chỉ lọc danh sách, không gửi tin · canTien: cần quyền xem báo cáo (biết ai có tiền trong ví).
+// chiXem: chỉ lọc danh sách, không gửi tin · canTien: cần quyền xem báo cáo (biết ai có tiền trong ví) · trongNgay: danh sách theo NGÀY gửi → không hẹn sang ngày khác
+// (người đang thấy trên màn sẽ không phải người nhận) · mau: nhóm một khách, mã 'khach_<id>' (không dấu ':' — màn Thông báo mở lại tin bằng nguyên mã này).
 const NHOM = [
   { ma: 'tat_ca', ten: 'Tất cả khách', khongSo: true, thamSo: async () => null, dieuKien: async () => ({ sql: '1 = 1', ts: [] }) },
   {
@@ -62,38 +63,35 @@ const NHOM = [
   { ma: 'sinh_nhat_thang', ten: 'Sinh nhật trong tháng', khongSo: true, thamSo: async () => null,
     dieuKien: async (csdl, so, luc) => ({ sql: 'substr(c.ngay_sinh, 6, 2) = ?', ts: [luc.slice(5, 7)] }) },
   // KHACH-TQ-1 — các ô của tab Khách
-  { ma: 'sinh_nhat_nay', ten: 'Sinh nhật hôm nay', khongSo: true, thamSo: async () => null, dieuKien: async (csdl, so, luc) => dkSinhNhat(luc, 0) },
-  { ma: 'sinh_nhat_7', ten: `Sinh nhật ${H.SINH_NHAT_TOI} ngày tới`, khongSo: true, an: true, chiXem: true, dieuKien: async (csdl, so, luc) => dkSinhNhat(luc) },
+  { ma: 'sinh_nhat_nay', ten: 'Sinh nhật hôm nay', khongSo: true, trongNgay: true, thamSo: async () => null, dieuKien: async (csdl, so, luc) => dkSinhNhat(luc, 0) },
+  { ma: 'sinh_nhat_7', ten: `Sinh nhật ${H.SINH_NHAT_TOI} ngày tới`, khongSo: true, chiXem: true, dieuKien: async (csdl, so, luc) => dkSinhNhat(luc) },
   // hạng đang dùng sắp hết hạn (cùng nhãn của danh sách khách — membershipStatus.tinhHang)
   { ma: 'the_sap_het', ten: 'Thẻ sắp hết hạn', khongSo: true, thamSo: async () => null,
     dieuKien: async (csdl, so, luc) => TRONG_DS(Object.entries(await hangNhieuKhach(csdl.query, () => luc)).filter(([, m]) => m.status === 'expiring_soon').map(([sdt]) => sdt)) },
   { ma: 'khach_ruot', ten: 'Khách ruột', khongSo: true, thamSo: async () => null,
     dieuKien: async (csdl, so, luc) => ({ sql: `c.phone IN (SELECT o.customer_phone FROM pos_orders o WHERE ${DON_GHE('o')} AND substr(o.created_at, 1, 10) >= ?
-      GROUP BY o.customer_phone HAVING COUNT(DISTINCT substr(o.created_at, 1, 10)) >= ?)`, ts: [tinh.congNgay(luc, -H.KHACH_RUOT.trong).slice(0, 10), H.KHACH_RUOT.ngay_ghe] }) },
-  { ma: 'co_tien_vi', ten: 'Khách còn tiền ví', khongSo: true, an: true, canTien: true,
+      GROUP BY o.customer_phone HAVING COUNT(DISTINCT substr(o.created_at, 1, 10)) >= ?)`, ts: [tinh.congNgay(luc, 1 - H.KHACH_RUOT.trong).slice(0, 10), H.KHACH_RUOT.ngay_ghe] }) },
+  { ma: 'co_tien_vi', ten: 'Khách còn tiền ví', khongSo: true, canTien: true, thamSo: async () => null,
     dieuKien: async (csdl, so, luc) => ({ sql: `c.phone IN (SELECT phone FROM pos_wallets WHERE ${SO_DU_DUNG} > 0)`, ts: [luc] }) },
-  { ma: 'khach', ten: 'Một khách', an: true, dieuKien: async (csdl, so) => (/^\d{1,12}$/.test(so || '') ? { sql: 'c.id = ?', ts: [Number(so)] } : null) },
+  { mau: /^khach_(\d{1,12})$/, ten: 'Một khách', dieuKien: async (csdl, so) => ({ sql: 'c.id = ?', ts: [Number(so)] }) },
 ];
-const nhomCua = (guiCho) => NHOM.find((x) => x.ma === String(guiCho).split(':')[0]);
+const nhomCua = (guiCho) => NHOM.find((x) => (x.mau ? x.mau.test(guiCho) : x.ma === String(guiCho).split(':')[0]));
 /** Nhóm chỉ người được xem tiền mới lọc / đếm / gửi được. Chặn ở cửa (route) — nhịp gửi chạy không có người dùng. */
 const canTien = (guiCho) => !!nhomCua(guiCho)?.canTien;
 const guiDuoc = (guiCho) => !nhomCua(guiCho)?.chiXem;
+const trongNgay = (guiCho) => !!nhomCua(guiCho)?.trongNgay;
+const tenNhom = (guiCho) => nhomCua(guiCho)?.ten || guiCho;
 
-/** Danh sách nhóm cho màn: [{ ma, ten, tham_so }]. */
-async function dsNhom(csdl) {
-  return Promise.all(NHOM.filter((n) => !n.an).map(async (n) => ({ ma: n.ma, ten: n.ten, tham_so: await n.thamSo(csdl) })));
+/** Danh sách nhóm cho màn: [{ ma, ten, tham_so }]. xemTien = người gọi được xem báo cáo → có thêm nhóm "còn tiền ví". */
+async function dsNhom(csdl, xemTien = false) {
+  return Promise.all(NHOM.filter((n) => n.ma && !n.chiXem && (xemTien || !n.canTien)).map(async (n) => ({ ma: n.ma, ten: n.ten, tham_so: await n.thamSo(csdl) })));
 }
-/** gui_cho của nhóm KHÔNG có trong dsNhom (màn chỉ biết tên các nhóm nó nhận được) → tên đọc được; nhóm khác giữ nguyên mã. ten = Map id khách → tên. */
-function tenNhomAn(guiCho, ten) {
-  const n = nhomCua(guiCho);
-  if (!n || !n.an) return guiCho;
-  return n.ma === 'khach' ? `${n.ten}: ${ten.get(Number(String(guiCho).split(':')[1])) || 'đã xoá'}` : n.ten;
-}
-/** 'tat_ca' | 'moi_30' | 'sinh_nhat_thang' (khongSo — không kèm số) | 'hang:<id>' | 'lau_chua_ghe:<n>' → { sql, ts } | null (nhóm sai). */
+/** 'tat_ca' | 'moi_30' | 'sinh_nhat_thang' (khongSo — không kèm số) | 'hang:<id>' | 'lau_chua_ghe:<n>' | 'khach_<id>' → { sql, ts } | null (nhóm sai). */
 async function dieuKienNhom(csdl, guiCho, luc) {
   if (typeof guiCho !== 'string') return null;
-  const [ma, so, thua] = guiCho.split(':');
-  const n = NHOM.find((x) => x.ma === ma);
+  const [, so, thua] = guiCho.split(':');
+  const n = nhomCua(guiCho);
+  if (n?.mau) return n.dieuKien(csdl, n.mau.exec(guiCho)[1]);
   if (!n || thua !== undefined || ((so === undefined) !== !!n.khongSo)) return null;
   return n.dieuKien(csdl, so, luc);
 }
@@ -124,4 +122,4 @@ async function daDay(csdl, khachId, luc, boId) {
 /** Trạng thái dòng nhận theo trần ngày: có máy + còn dưới trần → 'cho' (đẩy), còn lại → 'hop' (chỉ hộp tin). */
 const TRANG_THAI_NHAN = "CASE WHEN co_may AND da_day < ? THEN 'cho' ELSE 'hop' END";
 
-module.exports = { DON_GHE, ngaySinhToi, canTien, guiDuoc, tenNhomAn, dsNhom, dieuKienNhom, mayUuDai, cauKhach, daDay, TRANG_THAI_NHAN };
+module.exports = { DON_GHE, ngaySinhToi, canTien, guiDuoc, trongNgay, tenNhom, dsNhom, dieuKienNhom, mayUuDai, cauKhach, daDay, TRANG_THAI_NHAN };

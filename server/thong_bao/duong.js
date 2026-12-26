@@ -54,7 +54,7 @@ router.get('/khoi-tao', boc('khoi-tao', async (req, res) => {
   const cd = await duLieu.docCaiDatKm(csdl);
   res.json({ success: true, gioi_han: H.GIOI_HAN,
     cai_dat: { bat: cd.bat, toi_da_ngay: cd.toi_da_ngay, gio_yen_tu: cd.gio_yen_tu, gio_yen_den: cd.gio_yen_den, bo_gio_yen: cd.bo_gio_yen },
-    tran_ngay: H.TOI_DA_NGAY, loai: await duLieu.dsLoai(csdl), nhom_khach: await nhom.dsNhom(csdl),
+    tran_ngay: H.TOI_DA_NGAY, loai: await duLieu.dsLoai(csdl), nhom_khach: [...await nhom.dsNhom(csdl, await xemTien(req.user)), ...await duLieu.nhomMotKhach(csdl)],
     // QUYEN-THEM-1: la_chu_quan dùng CÙNG vị từ với cổng gửi thử
     la_chu_quan: duocLam(req.user, 'qt_thong_bao'), duoc_sua: H.VAI_SUA_TIN.includes(req.user.role), sdt_quan: await sdtQuan(),
     tu_dong: await luat.dsTuDong(csdl), ma_san_sale: await dsMa(csdl) });
@@ -90,7 +90,7 @@ router.get('/dem', boc('dem', async (req, res) => {
   return res.json({ success: true, ...d });
 }));
 
-router.get('/tin', boc('tin', async (req, res) => res.json({ success: true, ...(await duLieu.dsTin(csdl)) })));
+router.get('/tin', boc('tin', async (req, res) => res.json({ success: true, ...(await duLieu.dsTin(csdl, await xemTien(req.user))) })));
 
 router.post('/tin', boc('tao', async (req, res) => {
   if (await thieuQuyenTien(req, res, req.body?.gui_cho)) return undefined;

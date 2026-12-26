@@ -51,6 +51,7 @@ async function demNhom(csdl, guiCho, luc) {
   return { so_khach: Number(r.n) || 0, so_day: Number(r.day) || 0, so_du_tran: Number(r.du) || 0 };
 }
 
+const cungNgay = (a, b) => a.slice(0, 10) === b.slice(0, 10);
 /** Phép kiểm CHUNG của tạo và sửa tin (một quy tắc — một hàm). b = { loai, tieu_de, noi_dung, mo, gui_cho, het_han?, hen_luc? (thiếu = gửi ngay) }.
  *  Gửi ngay trong giờ yên lặng → 409 GIO_YEN_LANG + goi_y; hẹn vào giờ yên lặng → tự dời tới hết giờ yên lặng.
  *  → { nd, hen, hetHan, hanTuDat (1 = chủ quán tự đặt hạn, 0 = hạn mặc định) } | { loi } */
@@ -67,7 +68,9 @@ async function kiemTin(csdl, b, luc) {
     hen = tinh.chuanLuc(b.hen_luc);
     if (!hen || hen < tinh.congGiay(luc, -H.HEN_QUA_KHU_GIAY)) return loi(400, 'TIN_KHONG_HOP_LE', 'Giờ hẹn không hợp lệ hoặc đã qua');
     if (tinh.trongGioYen(hen, cd)) hen = tinh.hetGioYen(hen, cd);
+    if (nhom.trongNgay(b.gui_cho) && !cungNgay(hen, luc)) return loi(409, 'CHI_TRONG_NGAY', `Nhóm "${nhom.tenNhom(b.gui_cho)}" chỉ gửi trong ngày — hẹn sang ngày khác thì người nhận sẽ khác`);
   } else if (tinh.trongGioYen(luc, cd)) {
+    if (nhom.trongNgay(b.gui_cho) && !cungNgay(tinh.hetGioYen(luc, cd), luc)) return loi(409, 'CHI_TRONG_NGAY', `Đang giờ yên lặng tới ${cd.gio_yen_den} ngày mai, lúc đó đã qua ngày. Mở từng khách để nhắn Zalo`);
     return { ...loi(409, 'GIO_YEN_LANG', `Đang giờ yên lặng (${cd.gio_yen_tu}–${cd.gio_yen_den}) — hẹn sang lúc hết giờ yên lặng?`), goi_y: tinh.hetGioYen(luc, cd) };
   }
   // hạn mặc định suy từ `mo` (gio_vang: giờ kết thúc) tính theo giờ GỬI, không theo giờ soạn (hẹn tin Giờ vàng cho ngày mai)
@@ -81,16 +84,16 @@ async function kiemTin(csdl, b, luc) {
   return { nd, hen, hetHan, hanTuDat };
 }
 
-const TIN_TRUNG = "gui_cho = ? AND noi_dung = ? AND substr(tao_luc, 1, 10) = ? AND trang_thai IN ('hen', 'dang_gui', 'xong')";
+const TIN_TRUNG = "gui_cho = ? AND noi_dung = ? AND substr(hen_luc, 1, 10) = ? AND trang_thai IN ('hen', 'dang_gui', 'xong')";
 const raTin = (id, k) => ({ tin: { id, hen_luc: k.hen, trang_thai: 'hen' }, canh_bao: tinh.canhBaoChu(`${k.nd.tieu_de} ${k.nd.noi_dung}`) });
 
-/** Tạo tin (soạn tay); ai = { nguoi }. KHACH-TQ-1: tin mang tên cùng lời, cùng nhóm trong một NGÀY chỉ gửi một lần (bấm đôi, hai máy cùng bấm) — điều kiện
+/** Tạo tin (soạn tay); ai = { nguoi }. KHACH-TQ-1: tin mang tên cùng lời, cùng nhóm trong một NGÀY GỬI chỉ gửi một lần (bấm đôi, hai máy cùng bấm, đã hẹn từ hôm trước) — điều kiện
  *  nằm trong câu ghi; lần sau → trả tin đã có + trung: true. Tin thường không đổi (gửi lại cùng lời vẫn được). */
 async function taoTin(csdl, b, ai, luc) {
   const k = await kiemTin(csdl, b, luc);
   if (k.loi) return k;
   const nd = k.nd;
-  const tsTrung = [b.gui_cho, nd.noi_dung, luc.slice(0, 10)];
+  const tsTrung = [b.gui_cho, nd.noi_dung, k.hen.slice(0, 10)];
   const r = await csdl.run(`INSERT INTO tb_km_tin (loai, nhom, tieu_de, noi_dung, mo, het_han, han_tu_dat, gui_cho, hen_luc, trang_thai, tao_boi, tao_luc)
     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'hen', ?, ? WHERE ? = 0 OR NOT EXISTS (SELECT 1 FROM tb_km_tin WHERE ${TIN_TRUNG})`,
   [nd.loai, nd.nhom, nd.tieu_de, nd.noi_dung, nd.mo, k.hetHan, k.hanTuDat, b.gui_cho, k.hen, ai.nguoi, luc, goi.coTen(nd.noi_dung) ? 1 : 0, ...tsTrung]);
@@ -122,11 +125,11 @@ async function huyTin(csdl, id, ai, luc) {
   return r.changes === 1 ? {} : khongConHen(csdl, id, 'huỷ');
 }
 
-/** KHACH-TQ-1: tin gửi cho một khách / nhóm không có trong ô "Gửi cho" → màn Thông báo thấy tên đọc được thay vì mã. */
-async function doiTenNhom(csdl, ds) {
-  const id = [...new Set(ds.map((t) => (/^khach:(\d+)$/.exec(t.gui_cho) || [])[1]).filter(Boolean))];
-  const ten = new Map(id.length ? (await csdl.query('SELECT id, name FROM pos_customers WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify(id.map(Number))])).map((c) => [Number(c.id), c.name]) : []);
-  return ds.map((t) => ({ ...t, gui_cho: nhom.tenNhomAn(t.gui_cho, ten) }));
+/** KHACH-TQ-1: các tin gửi MỘT khách đang hiện ở màn Thông báo → mục "Một khách: <tên>" cho ô "Gửi cho" (đọc được tên, Sửa / Gửi lại vẫn đúng người đó). */
+async function nhomMotKhach(csdl) {
+  return (await csdl.query(`SELECT DISTINCT t.gui_cho AS ma, c.name FROM (SELECT gui_cho, trang_thai, id FROM tb_km_tin WHERE trang_thai <> 'thu' ORDER BY trang_thai = 'hen' DESC, id DESC LIMIT 200) t
+    LEFT JOIN pos_customers c ON c.id = CAST(substr(t.gui_cho, 7) AS INTEGER) WHERE substr(t.gui_cho, 1, 6) = 'khach_' AND substr(t.gui_cho, 7) GLOB '[0-9]*'`))
+    .map((x) => ({ ma: x.ma, ten: `Một khách: ${x.name || 'chưa có tên'}`, tham_so: null }));
 }
 
 /** KHACH-TQ-1 — ngăn soạn tin mang tên của tab Khách: ai nhận, ai không, lời gọi của từng người nhận (≤ NGUOI_XEM người đầu, để xem trước đúng tin sẽ tới).
@@ -147,8 +150,9 @@ async function tinTen(csdl, guiCho, luc) {
   };
 }
 
-/** Sắp gửi + Đã gửi (100 tin gần nhất), kèm số máy / tới được / lượt mở TÍNH từ tb_km_gui, tb_km_mo (luật 7). */
-async function dsTin(csdl) {
+/** Sắp gửi + Đã gửi (100 tin gần nhất), kèm số máy / tới được / lượt mở TÍNH từ tb_km_gui, tb_km_mo (luật 7). `gui_cho` là MÃ nhóm — màn gửi lại đúng mã này khi Sửa / Gửi lại. */
+async function dsTin(csdl, xemTien = false) {
+  const che = (t) => (xemTien || !nhom.canTien(t.gui_cho) ? t : { ...t, gui_cho: nhom.tenNhom(t.gui_cho) });   // KHACH-TQ-1: không có quyền thì nhóm này không nằm trong ô "Gửi cho" → chỉ đọc tên
   const cot = `t.id, t.loai, t.nhom, t.tieu_de, t.noi_dung, t.mo, t.het_han, t.han_tu_dat, t.gui_cho, t.hen_luc, t.trang_thai, t.ly_do, t.bat_dau_luc, t.tao_boi, t.sua_boi, t.sua_luc`;
   const sap = await csdl.query(`SELECT ${cot} FROM tb_km_tin t WHERE t.trang_thai = 'hen' ORDER BY t.hen_luc, t.id`);
   const da = await csdl.query(`SELECT ${cot},
@@ -156,7 +160,7 @@ async function dsTin(csdl) {
       (SELECT COUNT(*) FROM tb_km_gui g WHERE g.tin_id = t.id AND g.ket_qua = 'ok') AS so_ok,
       (SELECT COUNT(*) FROM tb_km_mo o WHERE o.tin_id = t.id) AS so_mo
     FROM tb_km_tin t WHERE t.trang_thai IN ('dang_gui', 'xong', 'lo_gio', 'huy') ORDER BY COALESCE(t.bat_dau_luc, t.hen_luc) DESC, t.id DESC LIMIT 100`);
-  return { sap_gui: await doiTenNhom(csdl, sap), da_gui: await doiTenNhom(csdl, da.map((t) => ({ ...t, so_may: Number(t.so_may), so_ok: Number(t.so_ok), so_mo: Number(t.so_mo) }))) };
+  return { sap_gui: sap.map(che), da_gui: da.map((t) => che({ ...t, so_may: Number(t.so_may), so_ok: Number(t.so_ok), so_mo: Number(t.so_mo) })) };
 }
 
 /** THONG-BAO-KM-2 — báo cáo MỘT tin (luật 7: TÍNH từ tb_km_gui, tb_km_mo, tb_km_nhan): máy gửi / tới được / lỗi / gỡ, lượt mở từ màn khoá (day) và từ
@@ -173,7 +177,7 @@ async function baoCao(csdl, id) {
   const may = { tong: tong(g, () => true), ok: tong(g, (r) => r.ket_qua === 'ok'), loi: tong(g, (r) => r.ket_qua === 'loi'), go: tong(g, (r) => r.ket_qua === 'go') };
   const moDay = tong(m, (r) => r.tu === 'day');
   return {
-    tin: (await doiTenNhom(csdl, [tin]))[0], may,
+    tin, may,
     mo: { day: moDay, hop: tong(m, (r) => r.tu === 'hop'), khong_ro: tong(m, (r) => r.tu !== 'day' && r.tu !== 'hop'), phan_tram: tinh.phanTramMo(moDay, may.ok) },
     nen_tang: Object.fromEntries(H.NEN_TANG.map((n) => [n, { may: tong(g, (r) => r.nen_tang === n), ok: tong(g, (r) => r.nen_tang === n && r.ket_qua === 'ok'),
       mo: tong(m, (r) => r.nen_tang === n) }])),
@@ -236,4 +240,4 @@ async function ghiCham(csdl, id, nenTang, tu, luc) {
   return true;
 }
 
-module.exports = { tinTen, docCaiDatKm, dsLoai, kiemNoiDung, kiemTin, demNhom, baoCao, taoTin, suaTin, huyTin, dsTin, nguoiNhan, hopKhach, hopChung, ghiCham };
+module.exports = { tinTen, docCaiDatKm, dsLoai, kiemNoiDung, kiemTin, demNhom, baoCao, taoTin, suaTin, huyTin, dsTin, nhomMotKhach, nguoiNhan, hopKhach, hopChung, ghiCham };

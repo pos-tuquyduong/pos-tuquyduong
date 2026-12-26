@@ -55,7 +55,7 @@ module.exports = {
       const chep = await trang.evaluate(() => navigator.clipboard.readText());
       t.dung(chep.startsWith('Cô Lan Chưa App ơi, '), 'bộ nhớ tạm: ' + chep);
       t.dung((await cua.evaluate(() => location.href).catch(() => '')) !== t.goc, 'cửa Zalo mở nhầm trang quán');
-      t.bang(0, await t.so('SELECT COUNT(*) FROM tb_km_tin WHERE gui_cho = ?', [`khach:${C.id}`]), 'nhắn Zalo không ghi tin nào ở POS');
+      t.bang(0, await t.so('SELECT COUNT(*) FROM tb_km_tin WHERE gui_cho = ?', [`khach_${C.id}`]), 'nhắn Zalo không ghi tin nào ở POS');
       await cua.close();
     });
   },

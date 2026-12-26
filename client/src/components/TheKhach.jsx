@@ -14,15 +14,16 @@ import { baoXong, lyDoLoi } from './thongBaoKho.js';
 import './theKhach.css';
 
 const vnd = (n) => (n == null ? '—' : (Number(n) || 0).toLocaleString('vi-VN') + 'đ');   // chưa biết → "—", không bịa 0đ (CLAUDE.md §5.8)
-const XUNG_HO = { anh: 'Anh', chi: 'Chị', co: 'Cô', chu: 'Chú', bac: 'Bác', em: 'Em', ban: 'Bạn' };
+export const XUNG_HO = { anh: 'Anh', chi: 'Chị', co: 'Cô', chu: 'Chú', bac: 'Bác', em: 'Em', ban: 'Bạn' };
 const GIOI_TINH = { nu: 'Nữ', nam: 'Nam', khac: 'Khác', khong_noi: 'Không muốn nói' };
 export const sdtChe = (p) => { const s = String(p || ''); return s.length >= 8 ? `${s.slice(0, 3)}•••${s.slice(-4)}` : s; };
 const ngayVn = (x) => (x ? String(x).slice(0, 10).split('-').reverse().join('/') : '—');
 const TRONG = { id: 0, ten: 'Nhà', chu: '', phuong: '', ghi_chu: '', co_vi_tri: false };
 const DONG = { dc: false, tt: false, ls: false };   // ba ngăn ▾ ĐÓNG sẵn (tu_lieu mục 4) — lúc dựng và mỗi lần đổi khách
 
-/** chiDiaChi (KHACH-TQ-1): tab Khách đã tự hiện tên, ví, điểm → chỉ vẽ địa chỉ mặc định + sổ địa chỉ mở sẵn. */
-export default function TheKhach({ khach: vao, hang, hangPhu, onDoi, chiDiaChi = false }) {
+/** chiDiaChi (KHACH-TQ-1): tab Khách đã tự hiện tên, ví, điểm → chỉ vẽ địa chỉ mặc định + sổ địa chỉ mở sẵn.
+ *  dangDocVi (KHACH-TQ-1): màn Bán hàng đang đọc ví khách này → thẻ không đọc lần nữa. */
+export default function TheKhach({ khach: vao, hang, hangPhu, onDoi, chiDiaChi = false, dangDocVi = false }) {
   const sdt = vao?.phone || '';
   const [them, setThem] = useState(null);         // màn chỉ có tên + SĐT (📦 Đơn) → tự tải ví / điểm / xưng hô
   let coQuyenSua = false;   // máy chủ kiểm quyền thật (sua_khach); nút Thêm / Sửa chỉ để gọn màn
@@ -37,7 +38,7 @@ export default function TheKhach({ khach: vao, hang, hangPhu, onDoi, chiDiaChi =
   const khach = vao && { ...them, ...Object.fromEntries(Object.entries(vao).filter(([, v]) => v != null)) };
   useEffect(() => {
     setThem(null);
-    if (sdt && vao.balance == null) {
+    if (sdt && vao.balance == null && !dangDocVi) {
       customersV2Api.get(sdt).then((c) => setThem(c || null))
         .catch((e) => { if (e?.status !== 404) setLoi(`Chưa tải được ví / điểm: ${lyDoLoi(e)}`); });   // 404 = SĐT chưa là khách → không báo
     }

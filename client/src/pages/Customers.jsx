@@ -17,7 +17,7 @@ import CapHang from '../components/CapHang';   // HANG-1: cấp hạng (chủ qu
 import MaDangNhapApp from '../components/MaDangNhapApp';
 import XoaMatKhauApp from '../components/XoaMatKhauApp';   // MATKHAU-1: xoá mật khẩu App (chủ quán / quản lý)
 import HoSoKhach from '../components/HoSoKhach';   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (ẩn tới khi chủ quán bật)
-import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: sổ địa chỉ (chỉ phần địa chỉ)
+import TheKhach, { XUNG_HO } from '../components/TheKhach';   // SO-DIA-CHI-1: sổ địa chỉ (chỉ phần địa chỉ)
 import { sdtChe } from '../components/TheKhach';
 import { chuanSdtQuay } from '../utils/maApp';   // QUAY-UI-1 C: cùng cách chuẩn hoá SĐT với quầy
 import ViKhach from '../components/ViKhach';   // GIAO-DIEN-1 C: khu Ví (thay màn Số dư cũ)
@@ -379,7 +379,7 @@ export default function Customers() {
       {!rong && <button type="button" className="btn btn-outline kq-ve" onClick={dongChiTiet}>← Khách hàng</button>}
       <div className="kq-dauk">
         <div>
-          <h2>{kh.name || (du ? 'Chưa có tên' : 'Đang mở…')}{coHang && <i className="kq-hang">{chuHang}{hetHang && ' (hết hạn)'}</i>}{kh.khoa && <i className="kq-khoa">🔒 đang khoá</i>}</h2>
+          <h2>{XUNG_HO[kh.xung_ho] && `${XUNG_HO[kh.xung_ho]} `}{kh.name || (du ? 'Chưa có tên' : 'Đang mở…')}{coHang && <i className="kq-hang">{chuHang}{hetHang && ' (hết hạn)'}</i>}{kh.khoa && <i className="kq-khoa">🔒 đang khoá</i>}</h2>
           <div className="phu">{sdtChe(kh.phone)}{kh.so_ghe > 0 ? ` · ghé ${kh.so_ghe} lần, gần nhất ${ngayTruoc(kh.ghe_cuoi)}` : kh.so_ghe === 0 && ' · chưa ghé lần nào'}</div>
         </div>
         {kh.id && hasPermission('gui_thong_bao_khach') && <button type="button" className="btn btn-outline" onClick={() => setSoan(true)}><MessageCircle size={18} /> Nhắn tin</button>}
@@ -398,7 +398,7 @@ export default function Customers() {
         </div>
       )}
 
-      <button type="button" className="kq-gchu" onClick={() => { setDetailForm({ discount_note: kh.discount_note || '' }); setPanel(panel === 'ghi_chu' ? null : 'ghi_chu'); }}>
+      <button type="button" className="kq-gchu" disabled={!du} onClick={() => { setDetailForm({ discount_note: kh.discount_note || '' }); setPanel(panel === 'ghi_chu' ? null : 'ghi_chu'); }}>
         <span>{kh.discount_note || 'Thêm ghi chú (in trên hoá đơn)'}</span><Pencil size={18} />
       </button>
       {panel === 'ghi_chu' && (
@@ -476,7 +476,7 @@ export default function Customers() {
           {kh ? chiTiet() : rong && <div className="card text-gray" style={{ padding: '2rem', textAlign: 'center' }}>Chọn một khách ở bên trái</div>}
         </div>
       </div>
-      {soan && kh?.id && <SoanTin key={kh.id} ma="mot" guiCho={`khach:${kh.id}`} khach={kh} dong={() => setSoan(false)} />}
+      {soan && kh?.id && <SoanTin key={kh.id} ma="mot" guiCho={`khach_${kh.id}`} khach={kh} dong={() => setSoan(false)} />}
 
       {/* Add Customer Modal */}
       {showModal && (

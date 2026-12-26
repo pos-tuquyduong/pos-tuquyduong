@@ -138,10 +138,18 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   useLamMoiKhiQuayLai(lamMoiNgam);
 
   const datLaiCach = () => { setCachTra(CACH_TRA_MAC_DINH); setCachConLai('tien_mat'); setDungMe(false); };   // MỘT chỗ đặt lại: cách trả, phần còn lại, ví mẹ
+  const ganVi = (moi) => setKhach((k) => (k && k.phone === moi.phone ? { ...k, balance: moi.balance, parent_balance: moi.parent_balance } : k));
+  // KHACH-TQ-1 (D): cửa tìm không trả tiền ví cho nhân viên → đọc ví của MỘT khách vừa chọn. Chưa đọc xong thì chưa cho thu (coSo); hỏng thì bỏ khách, không bán với số dư đoán.
+  const docVi = (c, luot) => customersV2Api.get(c.phone).then((moi) => { if (luotKhach.current === luot) ganVi({ ...moi, phone: c.phone }); }).catch((e) => {
+    if (luotKhach.current !== luot) return;
+    if (e.status === 404) { ganVi({ phone: c.phone, balance: 0, parent_balance: 0 }); return; }   // SĐT chưa có hồ sơ riêng = chưa có ví
+    boKhach(); setLoi(`Chưa đọc được tài khoản của ${c.name || c.phone} — chọn lại khách`);
+  });
   const chonKhach = async (c, hangQuan = dsHang) => {
     if (khach?.phone !== c.phone) setGio((g) => g.filter((m) => !m.the));   // đổi khách: hạng khách mới chưa tra → bán lại thẻ qua kiemTraThe
     const luot = ++luotKhach.current;                      // tra hạng / điểm về muộn của khách trước thì bỏ
     setKhach(c); setLoi(''); datLaiCach(); setHang(null); boVoucher();
+    if (c.balance == null) docVi(c, luot);
     api.get(`/loyalty/vouchers/${encodeURIComponent(c.phone)}`)   // VOUCHER-2: voucher còn dùng được của khách (câu mo_ta máy chủ dựng)
       .then((r) => { if (luotKhach.current === luot && r.success) setViVoucher(r.data || []); })
       .catch(() => {});                                    // không tra được ví voucher: chỉ không hiện chip, vẫn bán được
@@ -254,7 +262,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     return () => clearTimeout(h);
   }, [khoa, lanTinhLai, kenhId]);   // eslint-disable-line react-hooks/exhaustive-deps -- gio / khach / ma / mã báo phí / voucher đã nằm trong `khoa`
 
-  const coSo = coSoMayChu(mayChu, khoa);
+  const coSo = coSoMayChu(mayChu, khoa) && !(khach && khach.balance == null);   // KHACH-TQ-1: đang đọc ví khách → chưa thu
   const choPhiGiao = cheDoGiao && !giao && !layDonRieng(gio);                   // GIAO-1: đơn giao chưa gắn phí → khối thu tiền ẩn, không thu
   const tinh = useMemo(() => tinhGio(gio, { flash, hang }), [gio, flash, hang]);   // chỉ để hiện giá dòng khi chưa có số máy chủ
   const tong = coSo ? Math.round(mayChu.total) : tinh.tong;
@@ -290,6 +298,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
 
   // ── Giỏ ──
   const batDauDonMoi = () => {
+    luotKhach.current++;                                   // KHACH-TQ-1: câu trả về muộn của khách đơn trước không rơi vào đơn mới
     setXong(null); setDaIn(false); setGio([]); setKhach(null); setHang(null); datLaiCach(); setMa(''); setMaGo(''); boVoucher();
     setTrang('mon'); setLoi(''); setCheDoGiao(false); setGiao(null);
   };
@@ -389,8 +398,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const lamMoiSoDu = async () => {
     if (!khach) return;
     try {
-      const moi = await customersV2Api.get(khach.phone);   // KHACH-TQ-1: cửa tìm không trả tiền ví cho nhân viên
-      setKhach((k) => (k && k.phone === moi.phone ? { ...k, balance: moi.balance, parent_balance: moi.parent_balance } : k));
+      ganVi(await customersV2Api.get(khach.phone));   // KHACH-TQ-1: cửa tìm không trả tiền ví cho nhân viên
     } catch { /* không nạp được: lần thu sau báo lệch tiếp, không sai tiền */ }
   };
 

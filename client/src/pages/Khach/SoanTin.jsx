@@ -2,7 +2,7 @@
  * KHACH-TQ-1 — MỘT ngăn soạn cho cả nhóm lẫn một khách. Máy đặt lời gọi đúng tên từng người (máy chủ: thong_bao/loiGoi.js), người gửi chỉ viết phần sau.
  * Gửi trong App đi đúng đường gửi chung POST /thong-bao/tin (công tắc, giờ yên lặng, trần mỗi khách, sổ gửi). Nhắn Zalo: chép lời nhắn rồi mở Zalo của
  * MÁY ĐANG BẤM — POS không gửi gì tới Zalo, không biết tin đã đi hay chưa nên không ghi "đã gửi".
- * props: ma (khoá MAU_TIN) · guiCho (nhóm máy chủ, 'khach:<id>') · khach ({ phone, name }, chỉ khi nhắn một người) · dsGui (chữ sau số) · dong()
+ * props: ma (khoá MAU_TIN) · guiCho (nhóm máy chủ, 'khach_<id>') · khach ({ phone, name }, chỉ khi nhắn một người) · dsGui (chữ sau số) · dong()
  */
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
@@ -84,7 +84,7 @@ export default function SoanTin({ ma, guiCho, khach, dsGui = 'khách', dong }) {
               ))}
             </div>
             <label className="kq-goi"><b>{khach ? goi : tt.dau_cho}</b>
-              <textarea value={chu} maxLength={tt.loi_toi_da} aria-label="Lời nhắn" onChange={(e) => setChu(e.target.value)} /></label>
+              <textarea value={chu} maxLength={tt.loi_toi_da} aria-label="Lời nhắn" onChange={(e) => setChu(e.target.value.replace(/[\r\n]+/g, ' '))} /></label>   {/* tin một dòng: máy chủ không nhận xuống dòng */}
             {(khach || tt.so_nhan > 0) && (
               <div className="kq-tb">
                 <div><span>{goi.replace(/ ơi,$/, '')} sẽ thấy</span>{tt.goi.length > 1 && <button type="button" onClick={() => setXem(xem + 1)}>Xem khách khác</button>}</div>

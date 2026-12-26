@@ -88,7 +88,7 @@ async function dsKhach(csdl, { nhom: ma = 'tat_ca', q, tu = 0 }, luc, xemTien) {
   const soDu = new Map(vi.map((v) => [v.phone, Number(v.du) || 0]));
   const khach = ds.map((c) => ({
     id: Number(c.id), phone: c.phone, name: c.name, discount_note: c.discount_note || null, khoa: khoa.has(Number(c.id)),
-    hang: hang[c.phone] && isTierUsable(hang[c.phone].status) ? hang[c.phone].tier_name : null, so_ghe: Number(c.so_ghe) || 0, ghe_cuoi: c.ghe_cuoi || null,
+    hang: hang[c.phone]?.tier_name ? hang[c.phone].tier_name + (isTierUsable(hang[c.phone].status) ? '' : ' (hết hạn)') : null, so_ghe: Number(c.so_ghe) || 0, ghe_cuoi: c.ghe_cuoi || null,
     ...(sinhNhat ? { con_ngay: Number(c.con_ngay) } : {}), ...(xemTien ? { balance: soDu.get(c.phone) || 0 } : {}),
   }));
   // đăng ký chưa thành khách: chỉ thấy khi tìm, xếp sau khách

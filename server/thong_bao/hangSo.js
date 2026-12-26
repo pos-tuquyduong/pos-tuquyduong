@@ -20,7 +20,8 @@ module.exports = {
   NHIP_CU_GIAY: 120,         // tin đang gửi mà nhịp_luc cũ hơn → làn đó đã chết (máy chủ khởi động lại) → giành lại, gửi nốt
   HEN_QUA_KHU_GIAY: 60,      // hẹn giờ sớm hơn bây giờ quá chừng này → 400
   LAU_CHUA_GHE: { min: 1, max: 365, mac_dinh: 30 },
-  KHACH_RUOT: { ngay_ghe: 4, trong: 60 },   // KHACH-TQ-1: ghé ≥ 4 NGÀY khác nhau trong 60 ngày
+  KHACH_RUOT: { ngay_ghe: 4, trong: 60 },   // KHACH-TQ-1: ghé ≥ 4 NGÀY khác nhau trong 60 ngày (tính cả hôm nay)
+  LO_QUA_NGAY: 'đã qua ngày',   // KHACH-TQ-1: lý do "Lỡ giờ" của nhóm chỉ gửi trong ngày — màn hiện nguyên chữ
   SINH_NHAT_TOI: 7,          // KHACH-TQ-1: "sinh nhật sắp tới" = hôm nay + 7 ngày (mã nhóm sinh_nhat_7)
   KHACH_MOI_NGAY: 30,        // nhóm "Khách mới 30 ngày" (moi_30) — đổi số thì đổi cả mã nhóm (mã nằm trong tin đã lưu)
   MA_MO_TOI_DA: 64,          // ký tự của <mã> trong mo

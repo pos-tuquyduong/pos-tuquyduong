@@ -94,9 +94,10 @@ async function batDau(t, cd, luc, gio) {
   if (t.het_han && t.het_han <= luc) return loGio(t, 'uu_dai_het');
   // tin TỰ ĐỘNG (luat/, vd Giờ vàng) trong giờ yên lặng: không dời (ưu đãi đã chạy) — lập danh sách với trần 0 → mọi khách chỉ vào hộp tin (B10)
   const yen = tinh.trongGioYen(luc, cd);
-  if (yen && !t.tu_dong) {
-    return csdl.run(`UPDATE tb_km_tin SET hen_luc = ? WHERE ${CON_BAN_DOC}`, [tinh.hetGioYen(luc, cd), t.id, t.so_sua]);
-  }
+  const guiLuc = yen && !t.tu_dong ? tinh.hetGioYen(luc, cd) : luc;
+  // KHACH-TQ-1: "Sinh nhật hôm nay" mà giờ gửi đã sang ngày khác (dời hết giờ yên lặng, máy chủ ngủ qua đêm) → người nhận sẽ là người khác → không gửi
+  if (nhom.trongNgay(t.gui_cho) && guiLuc.slice(0, 10) !== t.hen_luc.slice(0, 10)) return loGio(t, H.LO_QUA_NGAY);
+  if (guiLuc !== luc) return csdl.run(`UPDATE tb_km_tin SET hen_luc = ? WHERE ${CON_BAN_DOC}`, [guiLuc, t.id, t.so_sua]);
   if (!(await kiemMo(csdl, t.mo, luc))) return loGio(t, 'cho_mo_khong_con');
   const dk = await nhom.dieuKienNhom(csdl, t.gui_cho, luc);
   if (!dk) return loGio(t, 'nhom_khong_con');
