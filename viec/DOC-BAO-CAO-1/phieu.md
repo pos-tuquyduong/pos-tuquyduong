@@ -39,6 +39,8 @@
 - client/src/pages/Kho/**
 - client/src/pages/QuanLy/**
 - client/src/App.jsx
+- client/src/pages/Settings.jsx
+- cong_cu/ban_sao/kich_ban/17_doi_ho.js
 - client/src/components/**
 - client/src/utils/**
 - client/dist/**
@@ -92,3 +94,10 @@ xem giữ liệu lưu trữ có mất nhiều không? / 6. Ok miễn là đảm 
 - **Q8:** một phiếu.
 - Thêm ca thử: `/doanh-thu` so BẰNG `/reports/daily` từng ngày; danh sách trắng trường; "không lộ"; đơn hoàn ở ngày khác ngày bán. Đột biến tương ứng.
 - **LÀM TIẾP** từ bước 4 tới hết, không dừng hỏi lại các câu trên. Model: **Opus**. Xong: ảnh vào `viec/DOC-BAO-CAO-1/anh/` + mục `## Ảnh để chủ quán chốt`.
+
+
+## Chủ quán xem ảnh — 26.12.2026 12:21 (THẮNG các mục trên)
+"5a: Sửa" — "Tôi nhớ là trong Pin chủ quán còn có thêm phần cài đặt chuyển hộ thì phải. Bạn kiểm tra lại." · "5b: Ngày duyệt, vì lúc đó kho mới trừ".
+- **Chuyển hộ:** đúng là đã chốt 25.12 (nằm trong PIN chủ quán › Cài đặt riêng), code hôm nay còn để ở Cài đặt › Thông tin quán. Chuyển thẻ "Hộ kinh doanh" (DONVI-1a, giữ nguyên hành vi) vào Cài đặt riêng ở việc này,
+  không chờ DONVI-1b. Quản lý được trao `qt_ho_kenh` không vào được màn chỉ-chủ-quán → vẫn dùng thẻ ở Thông tin quán (mỗi người thấy đúng một chỗ). Chủ quán ở Thông tin quán thấy một dòng chỉ đường. Thêm hai file vào Phạm vi.
+- **5b:** giữ ngày duyệt như đã làm.
