@@ -5,7 +5,7 @@
  */
 const path = require('path');
 
-const GIA = { A: 38250, A_L: 49500, B: 45000, C: 29500, T1: 5000, T2: 7000, X: 35000, Y: 25000, Z: 10000 };   // X, Y, Z (COMBO-1c): chỉ dựng khi có đơn combo
+const GIA = { A: 38250, A_L: 49500, B: 45000, C: 29500, T1: 5000, T2: 7000, X: 35000, Y: 25000, Z: 10000, Q: 12345 };   // X, Y, Z (COMBO-1c): chỉ dựng khi có đơn combo · Q (CT-1c, giá lẻ để 50 % ra nửa đồng): chỉ dựng khi có đơn chương trình
 const HANG = { vang: { ten: 'Vàng', pt: 7, pt_db: 10 }, kc: { ten: 'Kim Cương', pt: 15, pt_db: 20 } };
 /** COMBO-1c — combo mẫu (dựng thật qua Cài đặt lúc cần: K.dungCombo). Giá chọn để phép chia KHÔNG hết và lẻ đồng: K1 59.000 cho 38.250 + 29.500, K2 59.000 cho
  *  35.000 + 25.000 + 10.000, K4 hai ô bằng giá (phần lẻ phải vào ô đứng trước). doi: món đổi kèm chênh. hang = % hạng RIÊNG của combo, null = tắt cộng hạng. */
@@ -15,6 +15,13 @@ const COMBO = {
   K2: { ten: 'Combo Ba Món', gia: 59000, hang: null, tich_diem: true, cho_voucher: true, o: [{ ten: 'Một', md: 'X', doi: [] }, { ten: 'Hai', md: 'Y', doi: [{ mon: 'C', chenh: 4000 }] }, { ten: 'Ba', md: 'Z', doi: [] }] },
   K3: { ten: 'Combo Tắt Điểm', gia: 61000, hang: { vang: 3, kc: 11 }, tich_diem: false, cho_voucher: true, o: [{ ten: 'Trà', md: 'A', doi: [] }, { ten: 'Bánh', md: 'C', doi: [] }] },
   K4: { ten: 'Combo Đôi', gia: 75001, hang: { vang: 7, kc: 13 }, tich_diem: true, cho_voucher: false, o: [{ ten: 'Ly 1', md: 'B', doi: [{ mon: 'A', chenh: 0 }] }, { ten: 'Ly 2', md: 'B', doi: [{ mon: 'A', chenh: 0 }] }] },
+};
+/** CT-1c — chương trình đặc biệt mẫu (dựng thật qua Cài đặt lúc cần: K.dungCt). hang = % hạng RIÊNG của chương trình, null = tắt cộng hạng. */
+const CT = {
+  HSG: { ten: 'Học sinh giỏi khớp', mien: 1, toi_da: 40000, pt: 50, hang: null, tich_diem: false, cho_voucher: false },
+  HS2: { ten: 'Miễn hai khớp', mien: 2, toi_da: 40000, pt: 30, hang: null, tich_diem: false, cho_voucher: false },
+  SN: { ten: 'Sinh nhật khớp', mien: 0, toi_da: null, pt: 50, hang: null, tich_diem: false, cho_voucher: false },
+  MO: { ten: 'Mở hết khớp', mien: 1, toi_da: 40000, pt: 50, hang: { vang: 10, kc: 20 }, tich_diem: true, cho_voucher: true },
 };
 const DAC_BIET = new Set(['B']);   // món nhóm đặc biệt — % hạng riêng (special_discount_percent)
 const PIN = '1357';
@@ -126,6 +133,16 @@ async function dung(m) {
     return heSo === 0 ? sua(mon[k], 'tich_diem = 0', []) : sua(mon[k], 'tich_diem = 1, he_so_diem = ?', [heSo]);
   };
   /** COMBO-1c: dựng món X, Y, Z + bốn combo mẫu, MỘT lần, qua đúng cửa Cài đặt › Chương trình (tạo → ảnh → bật). Đơn không combo không gọi — kho như cũ. */
+  const taoVaBat = async (than) => {
+    const anh = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const r = await ctx.goiThang('chu', 'POST', '/chuong-trinh', than);
+    const id = r.chuong_trinh?.id;
+    if (!id) throw new Error(`tạo chương trình mẫu ${than.ten}: HTTP ${r.status} ${r.error || ''}`);
+    await fetch(`${m.goc}/chuong-trinh/${id}/anh`, { method: 'PUT', body: anh, headers: { 'Content-Type': 'image/png', Authorization: 'Bearer ' + ctx.token.chu } });
+    const b = await ctx.goiThang('chu', 'PUT', `/chuong-trinh/${id}`, { dang_bat: true });
+    if (b.status !== 200) throw new Error(`bật chương trình mẫu ${than.ten}: HTTP ${b.status} ${b.error || ''}`);
+    return Number(id);
+  };
   let daDung = null;
   K.dungCombo = () => (daDung ||= (async () => {
     for (const k of ['X', 'Y', 'Z']) {
@@ -135,19 +152,28 @@ async function dung(m) {
       mon[k] = await db.queryOne('SELECT * FROM pos_products WHERE id = ?', [id]);
     }
     await require(path.join(__dirname, '..', 'gia_lap', 'monThu.js')).dungMonThu(db);
-    const anh = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     K.combo = {};
     for (const [k, c] of Object.entries(COMBO)) {
       const than = { ten: c.ten, mo_ta: '', kieu: 'combo', kenh: 'ca_hai', gia: c.gia, mua_kem: [], khong_thoi_han: true, tich_diem: c.tich_diem, cho_voucher: c.cho_voucher,
         cong_hang: !!c.hang, hang_pt: c.hang ? Object.fromEntries(Object.entries(c.hang).map(([h, p]) => [hang[h], p])) : {}, dang_bat: false,
         o: c.o.map((x) => ({ ten: x.ten, mac_dinh: { mon: mon[x.md].id, co: null }, doi: x.doi.map((d) => ({ mon: mon[d.mon].id, co: d.co || null, chenh: d.chenh })) })) };
-      const r = await ctx.goiThang('chu', 'POST', '/chuong-trinh', than);
-      const id = r.chuong_trinh?.id;
-      if (!id) throw new Error(`tạo combo mẫu ${k}: HTTP ${r.status} ${r.error || ''}`);
-      await fetch(`${m.goc}/chuong-trinh/${id}/anh`, { method: 'PUT', body: anh, headers: { 'Content-Type': 'image/png', Authorization: 'Bearer ' + ctx.token.chu } });
-      const b = await ctx.goiThang('chu', 'PUT', `/chuong-trinh/${id}`, { dang_bat: true });
-      if (b.status !== 200) throw new Error(`bật combo mẫu ${k}: HTTP ${b.status} ${b.error || ''}`);
-      K.combo[k] = { id: Number(id), ma: (await db.queryOne('SELECT ma FROM pos_chuong_trinh WHERE id = ?', [id])).ma };
+      const id = await taoVaBat(than);
+      K.combo[k] = { id, ma: (await db.queryOne('SELECT ma FROM pos_chuong_trinh WHERE id = ?', [id])).ma };
+    }
+  })());
+  /** CT-1c: dựng món Q + bốn chương trình mẫu, MỘT lần, qua đúng cửa Cài đặt › Chương trình. Đơn không chương trình không gọi — kho như cũ. */
+  let daDungCt = null;
+  K.dungCt = () => (daDungCt ||= (async () => {
+    const id = Number((await db.run(`INSERT INTO pos_products (code, name, category, price, is_active, la_topping, he_so_diem, topping_cho_mon, created_at, sx_product_type)
+      VALUES ('KHOP_Q', 'Món Q', 'tra', ?, 1, 0, 1, ?, ?, 'pos')`, [GIA.Q, dsTop, LUC_TAO])).lastInsertRowid);
+    await db.run('UPDATE pos_products SET sx_product_id = id WHERE id = ?', [id]);
+    mon.Q = await db.queryOne('SELECT * FROM pos_products WHERE id = ?', [id]);
+    await require(path.join(__dirname, '..', 'gia_lap', 'monThu.js')).dungMonThu(db);
+    K.ct = {};
+    for (const [k, c] of Object.entries(CT)) {
+      K.ct[k] = await taoVaBat({ ten: c.ten, loai: c.mien ? 'hoc_sinh_gioi' : 'sinh_nhat', mien_so_mon: c.mien, mien_gia_toi_da: c.toi_da, giam_pt: c.pt, ten_nguoi: c.mien ? 'Học sinh' : 'Người sinh nhật',
+        giay_to: c.mien ? 'giấy khen' : '', can_xem_giay_to: c.mien > 0, gioi_han_ky: 'nam', gioi_han_so: 9, mien_nhom: [], mien_mon: [], khong_thoi_han: true, tich_diem: c.tich_diem,
+        cho_voucher: c.cho_voucher, cong_hang: !!c.hang, hang_pt: c.hang ? Object.fromEntries(Object.entries(c.hang).map(([h, p]) => [hang[h], p])) : {}, dang_bat: false });
     }
   })());
   return K;
@@ -157,4 +183,4 @@ async function dung(m) {
 const chonCombo = (g) => COMBO[g.combo].o.map((x, k) => { const c = g.chon?.[k] || {}; return { o: k, mon: c.mon || x.md, co: c.co || null, topping: c.topping || null,
   chenh: c.mon ? x.doi.find((d) => d.mon === c.mon && (d.co || null) === (c.co || null))?.chenh ?? 0 : 0 }; });
 
-module.exports = { dung, GIA, HANG, COMBO, chonCombo, DAC_BIET, PIN, PIN_CHU, PER, HE_SO_MA_BILL };
+module.exports = { dung, GIA, HANG, COMBO, CT, chonCombo, DAC_BIET, PIN, PIN_CHU, PER, HE_SO_MA_BILL };

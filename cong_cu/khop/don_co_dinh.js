@@ -6,17 +6,20 @@
  *   quay: { cach: 'tien_mat' | 'thang' | 'ck_tay' | 'payos' | 'tai_khoan', tru_vi, khach_dua, truocChot(K, phien) }
  *   app: { cach_tra: 'qr' | 'vi' | 'vi_qr', truocDat(K) — chạy giữa báo giá và đặt (máy chủ phải trả 409 GIA_DA_DOI) } · giao: true = App giao hàng
  *   gv / dot: mức Giờ vàng / đợt cho TRỌNG TÀI (dựng thật trong truoc) · truoc(K, kh) → { ma, vouchers, tt: { ma, vouchers } } · sau(K) tắt lại
+ *   ct: 'HSG' | … — đơn chương trình (dung.js CT) · tat: món / topping đang bật "không cho vào chương trình" suốt đơn (chay.js bật rồi trả lại)
  *   hau(H) — thao tác SAU bán (huỷ, hoàn, đổi cách trả, nhận mã bill): H = { K, doc, kq, kh, tt, nhan, ngu } → { phep, hong }
  *   dac(K, doc, nhan) — đơn tự chạy trọn (hai người cùng bấm) → { phep, hong }
  *   Câu trả lời của thao tác quét bằng bảng của nó (bang_noi.js — mọi lá phải xếp); số cộng dồn (báo cáo, ví, điểm) sau thao tác còn nhặt tay (2c).
  */
-const { GIA, HANG, COMBO, chonCombo, DAC_BIET, PER, PIN_CHU, HE_SO_MA_BILL } = require('./dung.js');
+const { GIA, HANG, COMBO, CT, chonCombo, DAC_BIET, PER, PIN_CHU, HE_SO_MA_BILL } = require('./dung.js');
 const { tienHuy, diemThuKhiHoan, diemMaBill, tinhDon, tinhDonMem } = require('./trong_tai.js');
 const { dongQuay, dongApp } = require('./dat.js');
 const { donCu } = require('../gia_lap/donCu.js');
 const S = require('./so.js');
 const { docNoi, tronNoi } = require('./doc_noi.js');
 
+/** CT-1c: công tắc "không cho vào chương trình" của món / topping. */
+const tatCt = async (K, ds, v) => { for (const k of ds) await K.db.run('UPDATE pos_products SET khong_vao_ct = ? WHERE id = ?', [v, K.mon[k].id]); };
 const tatHet = async (K) => { await K.gioVang(null); await K.dot(null); };
 const gv = (muc) => ({ gv: muc, truoc: async (K) => { await K.gioVang(muc); return {}; }, sau: tatHet });
 const dot = (muc) => ({ dot: muc, truoc: async (K) => { await K.dot(muc); return {}; }, sau: tatHet });
@@ -175,6 +178,45 @@ const DON = [
   { ma: 'CB19', tay: [147500, 147500, 14], ten: 'bán combo rồi HUỶ (ví 30.000đ + tiền mặt, khách đưa dư 200.000đ): tiền về tài khoản, điểm thu lại', kenh: 'quay', khach: { vi: 30000 }, gio: [{ combo: 'K1', sl: 2 }, { mon: 'C', sl: 1 }],
     quay: { cach: 'tien_mat', tru_vi: true, khach_dua: 200000 }, hau: huy },
   { ma: 'CB20', tay: [118000, 118000, 11], ten: 'bán combo rồi HOÀN 60.000đ vào tài khoản', kenh: 'quay', khach: {}, gio: [{ combo: 'K1', sl: 2 }], quay: { cach: 'tien_mat' }, hau: hoan },
+  // ── CT-1c · đơn chương trình đặc biệt (dung.js CT). `tay` = số TÍNH TAY [tạm tính, tổng, điểm]. HSG: miễn 1 món ≤ 40.000, còn lại −50 %. Giá: A 38.250 (cỡ L 49.500) · B 45.000 ·
+  //    C 29.500 · Q 12.345 · T1 5.000 · T2 7.000. Chỉ quầy — App không đặt đơn chương trình (luật riêng CT_CHI_TAI_QUAN). ──
+  { ma: 'CT01', ct: 'HSG', tay: [38250, 0, 0], ten: 'học sinh 1 món → 0đ (nút "Đơn 0đ")', kenh: 'quay', khach: null, gio: [{ mon: 'A', sl: 1 }], quay: { cach: 'tai_khoan' } },
+  { ma: 'CT02', ct: 'HSG', tay: [67750, 14750, 0], ten: 'học sinh 2 món một mình: 0 + 14.750; tiền mặt vãng lai lẻ 750 → lên, tiền thừa 250 chờ', kenh: 'quay', khach: null,
+    gio: [{ mon: 'A', sl: 1 }, { mon: 'C', sl: 1 }], quay: { cach: 'tien_mat' } },
+  { ma: 'CT03', ct: 'HSG', tay: [121500, 41625, 0], ten: 'học sinh + người đi cùng, hai phần cùng một món (A × 2), QR, khách Vàng không cộng hạng: 0 + 19.125 + 22.500', kenh: 'quay', khach: { hang: 'vang' },
+    gio: [{ mon: 'A', sl: 2 }, { mon: 'B', sl: 1 }], quay: { cach: 'payos' } },
+  { ma: 'CT04', ct: 'HSG', tay: [94500, 32000, 0], ten: 'món miễn cỡ LỚN vượt giá tối đa: 49.500 − 40.000 = 9.500; + 22.500; chuyển khoản tay', kenh: 'quay', khach: {},
+    gio: [{ mon: 'A', sl: 1, co: 'lon' }, { mon: 'B', sl: 1 }], quay: { cach: 'ck_tay' } },
+  { ma: 'CT05', ct: 'HSG', tay: [102250, 32750, 0], ten: 'topping trên món miễn (43.250 − 40.000 = 3.250) và trên món giảm (22.500 + 2 × 3.500); lẻ 750 → lên, 250 vào ví', kenh: 'quay', khach: {},
+    gio: [{ mon: 'A', sl: 1, topping: [{ mon: 'T1', phan: 1 }] }, { mon: 'B', sl: 1, topping: [{ mon: 'T2', phan: 2 }] }], quay: { cach: 'tien_mat', khach_dua: 100000 } },
+  { ma: 'CT05b', ct: 'HSG', tay: [57250, 17250, 0], ten: 'hai loại topping trên ly miễn: phần chịu còn 1.750 trừ vào T1 (còn 3.250), T2 hai phần đủ giá 14.000 … cộng 17.250 = 57.250 − 40.000', kenh: 'quay', khach: null,
+    gio: [{ mon: 'A', sl: 1, topping: [{ mon: 'T1', phan: 1 }, { mon: 'T2', phan: 2 }] }], quay: { cach: 'payos' } },
+  { ma: 'CT06', ct: 'HSG', tay: [112750, 59750, 0], ten: 'món tắt chương trình (B) ở phần người đi cùng giữ 45.000: 0 + 45.000 + 14.750', kenh: 'quay', khach: null, tat: ['B'],
+    gio: [{ mon: 'A', sl: 1 }, { mon: 'B', sl: 1 }, { mon: 'C', sl: 1 }], quay: { cach: 'tien_mat' } },
+  { ma: 'CT07', ct: 'HSG', tay: [77750, 24750, 0], ten: 'topping tự tắt chương trình: giá thường 5.000 cả trên ly miễn lẫn ly giảm', kenh: 'quay', khach: null, tat: ['T1'],
+    gio: [{ mon: 'A', sl: 1, topping: [{ mon: 'T1', phan: 1 }] }, { mon: 'C', sl: 1, topping: [{ mon: 'T1', phan: 1 }] }], quay: { cach: 'payos' } },
+  { ma: 'CT08', ct: 'SN', tay: [176750, 88375, 0], ten: 'Sinh nhật −50 % cả đơn, có topping', kenh: 'quay', khach: {}, gio: [{ mon: 'A', sl: 1 }, { mon: 'B', sl: 1, topping: [{ mon: 'T1', phan: 1 }] }, { mon: 'C', sl: 3 }],
+    quay: { cach: 'tien_mat' } },
+  { ma: 'CT09', ct: 'SN', tay: [37035, 18516, 0], ten: 'giá lẻ −50 %: 12.345 bớt 6.173 (nửa lên) → 6.172 một ly, nhân 3', kenh: 'quay', khach: null, gio: [{ mon: 'Q', sl: 3 }], quay: { cach: 'payos' } },
+  { ma: 'CT10', ct: 'HSG', tay: [50595, 6172, 0], ten: 'làm tròn tiền mặt vãng lai lẻ 172 → xuống 6.000', kenh: 'quay', khach: null, gio: [{ mon: 'A', sl: 1 }, { mon: 'Q', sl: 1 }], quay: { cach: 'tien_mat', khach_dua: 10000 } },
+  { ma: 'CT11', ct: 'HSG', tay: [121500, 41625, 0], ten: 'trả một phần bằng tài khoản (10.000) + QR phần còn', kenh: 'quay', khach: { vi: 10000 }, gio: [{ mon: 'A', sl: 2 }, { mon: 'B', sl: 1 }], quay: { cach: 'payos', tru_vi: true } },
+  { ma: 'CT12', ct: 'MO', tay: [97250, 21550, 2], ten: 'chương trình cộng hạng (Vàng 10 %) + bật điểm + voucher tiền 5.000: 0 + 2 × (14.750 − 1.475) − 5.000', kenh: 'quay', khach: { hang: 'vang' },
+    gio: [{ mon: 'A', sl: 1 }, { mon: 'C', sl: 2 }], quay: { cach: 'tien_mat' }, truoc: voiVoucher([{ loai: 'fixed', gia_tri: 5000 }]) },
+  { ma: 'CT13', ct: 'MO', tay: [94500, 25600, 2], ten: 'cộng hạng Kim Cương 20 % trên phần vượt của ly miễn (9.500 − 1.900) và ly giảm (22.500 − 4.500)', kenh: 'quay', khach: { hang: 'kc' },
+    gio: [{ mon: 'A', sl: 1, co: 'lon' }, { mon: 'B', sl: 1 }], quay: { cach: 'payos' } },
+  { ma: 'CT14', ct: 'HS2', tay: [114750, 26775, 0], ten: 'miễn 2 món, một dòng A × 3: hai ly 0đ, ly thứ ba −30 %', kenh: 'quay', khach: {}, gio: [{ mon: 'A', sl: 3 }], quay: { cach: 'tien_mat' } },
+  { ma: 'CT15', ct: 'HSG', tay: [121500, 41625, 0], ten: 'bán rồi HUỶ (ví 10.000 + tiền mặt): trả đúng số đã trả, lượt chương trình trả lại', kenh: 'quay', khach: { vi: 10000 }, gio: [{ mon: 'A', sl: 2 }, { mon: 'B', sl: 1 }],
+    quay: { cach: 'tien_mat', tru_vi: true, khach_dua: 50000 }, hau: huyCt },
+  { ma: 'CT16', ct: 'HSG', tay: [173250, 67500, 0], ten: 'bán rồi HOÀN 60.000đ vào tài khoản', kenh: 'quay', khach: {}, gio: [{ mon: 'A', sl: 1 }, { mon: 'B', sl: 3 }], quay: { cach: 'tien_mat' }, hau: hoan },
+  { ma: 'CT17', ct: 'HSG', ten: 'chương trình KHÔNG cho voucher + voucher tiền → chặn', kenh: 'quay', khach: {}, gio: [{ mon: 'A', sl: 1 }, { mon: 'C', sl: 1 }], quay: { cach: 'tien_mat' },
+    truoc: voiVoucher([{ loai: 'fixed', gia_tri: 5000 }]) },
+  { ma: 'CT18', ct: 'MO', ten: 'chương trình cho voucher nhưng voucher % → chặn', kenh: 'quay', khach: {}, gio: [{ mon: 'A', sl: 1 }, { mon: 'C', sl: 1 }], quay: { cach: 'tien_mat' },
+    truoc: voiVoucher([{ loai: 'percent', gia_tri: 10 }]) },
+  { ma: 'CT19', ct: 'HSG', ten: 'món đầu cỡ Thường quá giá tối đa (45.000) → chặn', kenh: 'quay', khach: null, gio: [{ mon: 'B', sl: 1 }, { mon: 'A', sl: 1 }], quay: { cach: 'tien_mat' } },
+  { ma: 'CT20', ct: 'HSG', tay: [72750, 17250, 0], ten: 'mục 8: chủ quán tắt món A lẫn topping T1 khỏi chương trình GIỮA tạo phiên và tiền về → chốt đúng số khách đã trả', kenh: 'quay', khach: {},
+    gio: [{ mon: 'A', sl: 1 }, { mon: 'C', sl: 1, topping: [{ mon: 'T1', phan: 1 }] }], quay: { cach: 'payos', truocChot: async (K) => { await tatCt(K, ['A', 'T1'], 1); return true; } }, sau: (K) => tatCt(K, ['A', 'T1'], 0) },
+  { ma: 'CT21', ct: 'SN', tay: [67750, 33875, 0], ten: 'đang Giờ vàng món A + đợt món C: đơn chương trình không vào cả hai', kenh: 'quay', khach: { hang: 'vang' }, gio: [{ mon: 'A', sl: 1 }, { mon: 'C', sl: 1 }],
+    quay: { cach: 'tien_mat' }, truoc: async (K) => { await K.gioVang({ A: { pt: 20 } }); await K.dot({ C: { pt: 15, cong_hang: true } }); return {}; }, sau: tatHet },
 ];
 
 // ── thao tác sau bán ─────────────────────────────────────────────────────────
@@ -189,6 +231,14 @@ async function huy(H) {
     docNoi('trả lời huỷ', r, H.ngu));
   // hoan_ck 0: trọng tài tienHuy (trong_tai.js) không có nhánh hoàn chuyển khoản — vãng lai hoàn tiền mặt, có TK hoàn vào TK; huỷ đơn trả CK cần nhánh trọng tài riêng (2c)
   return { ...S.soMong(`${nhan} huỷ`, noi, { bc_tong: -tt.tong, tien_ve_vi: h.vaoTk, diem_doi: -tt.diem, hoan_tm: h.tienMat, hoan_ck: 0 }), huy: true };
+}
+
+/** CT-1c: huỷ đơn chương trình = huỷ như mọi đơn + lượt của khách trong kỳ về lại như trước khi bán. */
+async function huyCt(H) {
+  const { K, kq, kh, nhan } = H;
+  const luot = async () => Number((await K.db.queryOne("SELECT COUNT(*) AS n FROM pos_don_ct d JOIN pos_orders o ON o.id = d.order_id WHERE d.sdt = ? AND o.status <> 'cancelled'", [kh.sdt])).n);
+  const truoc = await luot(), r = await huy(H), sau = await luot();
+  return { ...r, phep: r.phep + 1, hong: [...r.hong, ...(truoc === 1 && sau === 0 ? [] : [`✗ ${nhan} huỷ · lượt chương trình của khách ${truoc} → ${sau}, phải 1 → 0 (đơn ${kq.id})`])] };
 }
 
 /** D35 — đổi cách trả CK → tiền mặt: số mong CHÉP HÀNH VI MÁY CHỦ (tổng giữ nguyên, tiền mặt = tổng, KHÔNG làm tròn) — sổ QĐ chưa có câu nào; hỏi C3. */
@@ -345,6 +395,11 @@ function dongTrongTai(K, don, kh) {
     if (m.pt) return { pt: m.pt };
     return { tru: GIA[k] - m.gia };   // QĐ 486: cỡ khác giữ chênh lệch với cỡ Thường
   };
+  if (don.ct) {   // CT-1c: topping lồng trong ly; % hạng = % riêng của chương trình
+    const c = CT[don.ct], hct = (kh && kh.hang && c.hang && c.hang[kh.hang]) || 0, tat = (k) => !!don.tat?.includes(k), hsc = (k) => K.heSoMau[k] ?? 1;
+    return don.gio.map((g) => ({ gia: g.co === 'lon' ? GIA[`${g.mon}_L`] : GIA[g.mon], gia_thuong: GIA[g.mon], sl: g.sl, h: hct, he_so: hsc(g.mon), tat: tat(g.mon),
+      topping: (g.topping || []).map((t) => ({ gia: GIA[t.mon], phan: t.phan, he_so: hsc(t.mon), tat: tat(t.mon) })) }));
+  }
   const out = [];
   const hs = (k) => K.heSoMau[k] ?? 1;
   for (const g of don.gio) {
@@ -373,4 +428,4 @@ function traTrongTai(kenh, don) {
   return c === 'vi' ? { cach: 'tai_khoan', tru_vi: true } : { cach: 'ck', tru_vi: c === 'vi_qr' };
 }
 
-module.exports = { DON, dongTrongTai, traTrongTai, tatHet, traChung, voiMa, voiVoucher };
+module.exports = { DON, dongTrongTai, traTrongTai, tatHet, tatCt, traChung, voiMa, voiVoucher };
