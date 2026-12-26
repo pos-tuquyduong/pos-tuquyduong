@@ -382,6 +382,32 @@ async function main() {
     const g16 = await goi('GET', '/pos/settings');
     await db.run('UPDATE pos_ho_kd SET dang_dung = 1 WHERE id = 2');
     k('N16 quán một hộ (hộ 2 tắt) → cong_qr đúng { ten, da_cai } như cũ, không có cac_ho', la(g16, 200) && js(g16.j.cong_qr) === js({ ten: 'Tingee', da_cai: true }), js(g16.j.cong_qr));
+
+    // Khoá NHÁNH VẼ (K3): dựng CongQr.jsx thật bằng esbuild, vẽ phần thuần DongCongQr ra HTML (khuôn thu_ANHMON1.js H7).
+    let ve = null;
+    try {
+      const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+      const nguon = path.join(GOC, 'client', 'src', 'pages', 'CaiDat', 'CongQr.jsx');
+      const kq = esbuild.buildSync({
+        stdin: { contents: `import { DongCongQr as C } from ${js(nguon)}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(C, p));`,
+          resolveDir: path.join(GOC, 'client'), loader: 'js' },
+        bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
+        define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent',
+      });
+      const mo = { exports: {} };
+      new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+      ve = mo.exports.ve;
+    } catch (e) { k('M2 dựng được CongQr.jsx (DongCongQr) để vẽ thử', false, e.message.slice(0, 160)); }
+    if (ve) {
+      const chu = (h) => h.replace(/<svg[\s\S]*?<\/svg>/g, (m) => (/lucide-check/.test(m) ? '✓' : /lucide-x/.test(m) ? '✗' : '?')).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      const hai = chu(ve({ cong: { ten: 'Tingee', da_cai: true, cac_ho: [{ id: 1, ten: 'Tứ Quý Đường', da_cai: true, loi: null }, { id: 2, ten: TEN_HO2, da_cai: false, loi: 'chua_cai' }] } }));
+      k('M2 vẽ hai hộ: "Cổng QR: Tingee — Tứ Quý Đường ✓ · Sami 15: chưa cài ✗"', hai === 'Cổng QR: Tingee — Tứ Quý Đường ✓ · Sami 15: chưa cài ✗', hai);
+      const trung = chu(ve({ cong: { ten: 'Tingee', da_cai: true, cac_ho: [{ id: 1, ten: 'Tứ Quý Đường', da_cai: true, loi: null },
+        { id: 2, ten: TEN_HO2, da_cai: false, loi: 'trung_so', trung_voi: 'Tứ Quý Đường' }] } }));
+      k('M2 vẽ trùng số: "… · Sami 15: trùng số tài khoản với Tứ Quý Đường ✗"', trung === 'Cổng QR: Tingee — Tứ Quý Đường ✓ · Sami 15: trùng số tài khoản với Tứ Quý Đường ✗', trung);
+      const mot = chu(ve({ cong: { ten: 'Tingee', da_cai: true } })), motChua = chu(ve({ cong: { ten: 'Tingee', da_cai: false } }));
+      k('M2 K5 một hộ vẽ y cũ: "Cổng QR: Tingee ✓" / "Cổng QR: Tingee — chưa cài ✗"', mot === 'Cổng QR: Tingee ✓' && motChua === 'Cổng QR: Tingee — chưa cài ✗', `${mot} | ${motChua}`);
+    }
   });
 
   muc('[X·T·F] khoá không lộ; bộ kiểm chạy bài này; hướng dẫn chủ quán');
