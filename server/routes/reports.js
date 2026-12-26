@@ -386,7 +386,7 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
 /**
  * DOI-SOAT-1 — màn Đối soát (logic ở utils/doiSoat.js): chạy bất biến sổ sách trên dữ liệu thật, CHỈ ĐỌC.
  * GET  /api/pos/reports/doi-soat?kieu=ngay|tuan|thang&ngay=YYYY-MM-DD   (không có ngày = hôm nay giờ VN)
- * POST /api/pos/reports/doi-soat/ghi   { loai: 'ket' | 'sao_ke', ky, so_tien, de_lai, da_so, ghi_chu } — chỉ THÊM dòng
+ * POST /api/pos/reports/doi-soat/ghi   { loai: 'ket' | 'sao_ke', ky, so_tien, de_lai, da_so, ghi_chu, khay (hai khay — DONVI-1b) } — chỉ THÊM dòng
  */
 function loiDoiSoat(res, err) {
   if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });

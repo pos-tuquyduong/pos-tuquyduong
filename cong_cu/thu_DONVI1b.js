@@ -162,13 +162,13 @@ async function main() {
   const khayCua = (kq, ho) => (kq.ket_ho || []).find((x) => x.ho === ho) || {};
   const dsHo = () => goi('GET', '/pos/ho');
   /** Σ tiền mặt hai khay trong [tu, den] = tienTheoSo cả quán (công thức cũ, không hộ); cả CK. → { lech, chi tiết }. */
-  const soSanhTong = async (tu, den) => {
+  const soSanhTong = async (tu, den, hetNgay = ngayCach(1)) => {
     const ra = {};
     for (const cach of ['cash', 'transfer']) {
       const caQuan = (await doiSoat.tienTheoSo(tu, den, cach)).rong;
       if (!ket) { ra[cach] = 'chưa có'; continue; }
       const moc = await ket.mocHaiKhay(db.query);
-      const cuoi = `${ngayCach(1)}T00:00:00`;
+      const cuoi = `${hetNgay}T00:00:00`;
       const hai = [];
       for (const ho of [1, 2]) hai.push(await ket.tienKhay(db.query, { ho, tu: `${tu}T00:00:00`, den: cuoi, moc }, cach));
       ra[cach] = { caQuan, hai, dung: hai[0] + hai[1] === caQuan };
@@ -526,11 +526,8 @@ async function main() {
     const [e, f] = await Promise.all([demKhay(2, so2, 200000), demKhay(2, so2, 200000)]);
     const s2 = khayCua(await xemKet(), 2);
     k('C8 hai người cùng đếm khay hộ 2 → cả hai ghi (sổ chỉ thêm), dòng sau là số dùng, két vẫn KHỚP (không cộng hai lần)', la(e, 201) && la(f, 201) && s2.trang_thai === 'khop' && s2.lich_su?.length === 2, `${moTa(e)} ${moTa(f)} ${js(s2)}`);
-    const T = (g) => `${HOM_NAY}T${g}`;
-    const caRut = ket?.xepCa([{ id: 1, loai: 'ket', ky: HOM_NAY, luc: T('15:05:00') }, { id: 2, loai: 'ket', ky: HOM_NAY, luc: T('15:20:00') }], [{ tu_ho: 1, sang_ho: 2, luc: T('12:00:00') }, { tu_ho: 2, sang_ho: 1, luc: T('15:00:00') }], 2);
-    k('C8b đếm lại khay đã rút (15:20) → sửa số của ĐÚNG lần đếm 15:05: sổ vẫn chốt 15:05, bill cũ thu 15:10 không thành lệch oan', caRut?.length === 1 && caRut[0].chot === T('15:05:00') + '~' && caRut[0].dong.id === 2, js(caRut));
     luc('18:00:00');
-    const chot = await demKet(so1 + 25000, 80000, { ho_id: 2 });
+    const chot = await demKet(so1 + 25000, 80000, { ho_id: 2, khay: 1 });
     const kq3 = await xemKet();
     const dong = await mot("SELECT ho_id FROM pos_doi_soat_ghi WHERE loai = 'ket' ORDER BY id DESC LIMIT 1");
     k('C7 đếm két cuối ngày: máy chủ tự gắn hộ ĐANG bán (hộ 1), bỏ qua ho_id gửi kèm; ca chiều hộ 1 khớp, ca sáng vẫn khớp', la(chot, 201) && Number(dong?.ho_id) === 1 && khayCua(kq3, 1).trang_thai === 'khop'
@@ -557,7 +554,7 @@ async function main() {
     const h6 = await doiTay(1);
     k('H6b hộ có cổng → không cảnh báo', la(h6, 200) && h6.j.canh_bao === undefined, js(h6.j));
     await doiTay(2);
-    const dem2 = await demKet(1000, 0);
+    const dem2 = await demKet(1000, 0, { khay: 2 });
     const dong2 = await mot("SELECT ho_id FROM pos_doi_soat_ghi WHERE loai = 'ket' ORDER BY id DESC LIMIT 1");
     k('C7b đếm két lúc hộ 2 đang bán → máy chủ gắn hộ 2', la(dem2, 201) && Number(dong2?.ho_id) === 2, `${moTa(dem2)} ${js(dong2)}`);
     const tat = await goi('PUT', '/pos/ho/2', { dang_dung: false, pin: PIN });
@@ -633,6 +630,108 @@ async function main() {
     const chot = ket?.docChot ? await ket.docChot(db.query) : null;
     k('G5 "két sẽ lệch" khi dọn đơn thử xét đúng khay: tiền hộ 2 sau mốc → khay 2, tiền trước mốc → khay 1 dù đơn ghi hộ 2', !!chot && chot({ ho: 2, luc: `${HOM_NAY}T14:00:00` }).khay === 2 && chot({ ho: 2, luc: `${HOM_NAY}T09:00:00` }).khay === 1
       && chot({ ho: 1, luc: `${HOM_NAY}T14:00:00` }).khay === 1 && chot({ ho: 2, luc: `${HOM_NAY}T14:00:00` }).chot.length >= 2 && !!donThu, js(chot?.({ ho: 2, luc: `${HOM_NAY}T14:00:00` })));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[K] đếm két nối tiếp: mỗi số dưới đây TÍNH TAY theo tiền thật trong khay (ngày mới, khay hộ 1 bắt đầu 100.000)');
+  await chay('K', async () => {
+    const N1 = ngayCach(1), N2 = ngayCach(2);
+    const dem1 = (so, deLai, them = {}) => demKet(so, deLai, { ky: N1, khay: 1, ...them });
+    const khay = async (ho, ngay = N1) => khayCua(await xemKet(ngay), ho);
+    const cuoi = async (ho, ngay = N1) => (await khay(ho, ngay)).cac_ca?.slice(-1)[0] || {};
+    const rut = async (ho) => ((await xemKet(getNow().slice(0, 10))).khay_rut || []).find((x) => x.ho === ho) || {};
+    const banHo = async (ho, nghin) => { const id = await ban(nghin); await db.run('UPDATE pos_orders SET ho_id = ? WHERE id = ?', [ho, id]); return id; };
+    const vua = (c, dem, soSach) => c.so_dem === dem && c.so_theo_so === soSach && c.chenh === dem - soSach;
+    luc('07:00:00', N1); lenTuoi();
+    await doiTay(1);
+    luc('07:01:00', N1); await dem1(100000, 100000);
+    luc('08:00:00', N1); await banHo(1, 5);
+    luc('08:10:00', N1); await dem1(105000, 100000);   // cất 5.000 → khay còn 100.000
+    k('K1 đếm lúc đang bán: 105.000 / sổ 105.000', vua(await cuoi(1), 105000, 105000), js(await cuoi(1)));
+    luc('08:20:00', N1); await doiTay(2);
+    const r0 = await rut(1);
+    k('K2 đếm xong rồi mới rút khay, không có tiền ở giữa → KHÔNG đòi đếm lần nữa; trong khay 100.000 (đã cất 5.000)', r0.cho_dem === false && r0.so_hien_tai === 100000, js(r0));
+    luc('08:30:00', N1); const bill = await banHo(1, 30);   // như bill cũ của hộ 1 thu sau khi rút khay → khay thật 130.000
+    const r1 = await rut(1);
+    k('K3 thu thêm bill hộ 1 sau lần đếm → lại "chờ đếm", phải có 130.000', r1.cho_dem === true && r1.so_hien_tai === 130000, js(r1));
+    luc('08:40:00', N1); const l1 = await demKhay(1, 130000, 130000);
+    k('K4 đếm lại 130.000 → KHỚP (sổ 130.000), khay còn đúng 130.000 — khoản 30.000 không bị tính hai lần', la(l1, 201) && vua(await cuoi(1), 130000, 130000) && (await rut(1)).so_hien_tai === 130000 && (await rut(1)).cho_dem === false,
+      `${js(await cuoi(1))} ${js(await rut(1))}`);
+    luc('08:50:00', N1); await goi('PUT', `/pos/orders/${bill}/cancel`, { ly_do_ma: 'bam_nham', ghi_them: 'thử', pin: PIN });   // khách lẻ: trả lại 30.000 tiền mặt từ khay hộ 1
+    luc('09:00:00', N1); await demKhay(1, 100000, 100000);
+    k('K5 trả lại khách 30.000 từ khay sau lần đếm, đếm 100.000 → khớp', vua(await cuoi(1), 100000, 100000), js(await cuoi(1)));
+    // quầy đổi hộ đúng lúc đang đếm
+    luc('09:10:00', N1); await doiTay(1); await banHo(1, 7);
+    const so2 = (await khay(2)).cac_ca?.length || 0;
+    luc('09:20:00', N1); await doiTay(2);   // màn vẫn hiện khay hộ 1
+    const l2 = await dem1(107000, 20000);
+    const dongCuoi = await mot("SELECT ho_id FROM pos_doi_soat_ghi WHERE loai = 'ket' ORDER BY id DESC LIMIT 1");
+    k('K6 bấm Lưu khay hộ 1 ngay sau khi quầy đổi sang hộ 2 → ghi vào khay HỘ 1 (107.000 khớp), khay hộ 2 không có lần đếm nào thêm', la(l2, 201) && Number(dongCuoi?.ho_id) === 1 && vua(await cuoi(1), 107000, 107000)
+      && ((await khay(2)).cac_ca?.length || 0) === so2, `${moTa(l2)} ${js(dongCuoi)} ${js(await cuoi(1))}`);
+    const soDem = () => dem("SELECT COUNT(*) AS n FROM pos_doi_soat_ghi WHERE loai = 'ket'");
+    const n0 = await soDem();
+    const thieu = [await demKet(1000, 0, { ky: N1 }), await dem1(1000, 0, { ky: HOM_NAY }), await dem1(1000, 0, { khay: 9 })];
+    k('K7 không nói khay nào (tab cũ) → 409 KHAY_CHUA_RO · khay hộ khác của ngày cũ → 409 KHAY_DA_DOI · khay lạ → 409 KHAY_KHONG_CHO; không ghi gì', la(thieu[0], 409, 'KHAY_CHUA_RO') && la(thieu[1], 409, 'KHAY_DA_DOI')
+      && la(thieu[2], 409, 'KHAY_KHONG_CHO') && (await soDem()) === n0, thieu.map(moTa).join(' | '));
+    // sửa số vừa ghi (khay còn 20.000, bán thêm 1.000 → 21.000)
+    const soCa = (await khay(1)).cac_ca.length;
+    luc('09:29:00', N1); await banHo(1, 1);
+    luc('09:30:00', N1); await demKhay(1, 200000, 21000);
+    const nham = await cuoi(1);
+    luc('09:30:30', N1); await demKhay(1, 21000, 0);
+    const k8 = await khay(1);
+    k('K8 gõ nhầm 200.000 (sổ 21.000 → +179.000), đếm lại ngay 21.000 → THAY lần gõ nhầm, khớp; dòng nhầm còn trong lịch sử', vua(nham, 200000, 21000) && k8.cac_ca.length === soCa + 1
+      && vua(k8.cac_ca.slice(-1)[0], 21000, 21000) && k8.lich_su.some((x) => x.so_tien === 200000), `${js(nham)} ${js(k8.cac_ca)}`);
+    luc('09:31:00', N1); await banHo(1, 1);
+    luc('09:32:00', N1); await demKhay(1, 22000, 22000);
+    const k8b = await khay(1);
+    k('K8b khai để lại 0 mà chưa cất, bán thêm 1.000 rồi đếm lại 22.000 → sửa lần trước, khớp (không báo thừa 21.000)', k8b.cac_ca.length === soCa + 1 && vua(k8b.cac_ca.slice(-1)[0], 22000, 22000), js(k8b.cac_ca));
+    luc('09:33:00', N1); await banHo(1, 1);
+    luc('09:33:30', N1); await demKhay(1, 28000, 23000);
+    luc('09:34:00', N1); await banHo(1, 1);
+    luc('09:35:00', N1); await demKhay(1, 24000, 24000);
+    const k8c = await khay(1);
+    k('K8c thừa thật 5.000 (đếm 28.000 / sổ 23.000), cất phần thừa, bán thêm rồi đếm khớp → dòng THỪA 5.000 vẫn còn, ngày vẫn báo lệch', k8c.cac_ca.length === soCa + 3 && k8c.trang_thai === 'lech'
+      && vua(k8c.cac_ca.slice(-2)[0], 28000, 23000) && vua(k8c.cac_ca.slice(-1)[0], 24000, 24000), js(k8c.cac_ca));
+    luc('09:40:00', N1); await demKhay(1, 23500, 10000);
+    const k9 = await khay(1);
+    k('K9 đếm lại không có tiền ở giữa, số khác → sửa lần trước (thiếu 500), không thành lần mới', k9.cac_ca.length === soCa + 3 && vua(k9.cac_ca.slice(-1)[0], 23500, 24000), js(k9.cac_ca));
+    luc('09:45:00', N1); await demKhay(1, 9000, 9000);
+    const k9b = await khay(1);
+    k('K9b đã cất tiền, để lại 10.000, đếm phần còn lại được 9.000 → thiếu 1.000 (không so với sổ trước khi cất: −15.000)', k9b.cac_ca.length === soCa + 4 && vua(k9b.cac_ca.slice(-1)[0], 9000, 10000), js(k9b.cac_ca));
+    // khay đang bán: đếm rồi còn bán tiếp
+    await banHo(2, 60);
+    const b2 = await khay(2);
+    const goc2 = b2.sau_dem ?? b2.so_theo_so;
+    luc('10:00:00', N1); await demKet(goc2, 50000, { ky: N1, khay: 2 });
+    k('K10 đếm khay đang bán xong → khớp, chưa có gì sau lần đếm', (await cuoi(2)).chenh === 0 && (await khay(2)).sau_dem === null, js(await khay(2)));
+    luc('10:05:00', N1); await banHo(2, 3);
+    k('K11 bán thêm 3.000 sau lần đếm → báo trong khay phải có 53.000', (await khay(2)).sau_dem === 53000, js((await khay(2)).sau_dem));
+    luc('19:00:00', N1); await doiTay(1);
+    luc('19:30:00', N1); await demKhay(2, 53000, 53000);
+    const toi = js((await khay(2)).cac_ca);
+    // sáng hôm sau: thu bill cũ của hộ 2 rồi đếm
+    luc('08:00:00', N2); await banHo(2, 50);
+    luc('08:30:00', N2); await demKhay(2, 103000, 53000);
+    k('K12 sáng hôm sau đếm khay hộ 2 → thuộc ngày hôm sau (103.000 khớp); sổ hôm qua giữ nguyên từng số', vua(await cuoi(2, N2), 103000, 103000) && js((await khay(2)).cac_ca) === toi, `${js(await cuoi(2, N2))} | ${toi} → ${js((await khay(2)).cac_ca)}`);
+    luc('08:45:00', N2); await banHo(1, 4);
+    luc('09:00:00', N2); await demKet(9000, 9000, { ky: N1, khay: 1 });
+    k('K13 đếm bù cho hôm qua → tính tới HẾT hôm qua (9.000), 4.000 bán sáng nay không lẫn vào', vua(await cuoi(1), 9000, 9000) && (await khay(1, N2)).so_theo_so === 13000, `${js((await khay(1)).cac_ca)} ${js((await khay(1, N2)).so_theo_so)}`);
+    const tong = await soSanhTong(ngayCach(-1), N2, ngayCach(3));
+    k('K14 Σ hai khay vẫn đúng bằng cả quán', tong.cash?.dung === true && tong.transfer?.dung === true, js(tong));
+    // nhịp ĐẦU TIÊN rơi vào giờ của hộ 2 (đưa bản mới lên giữa buổi) — dựng trong giao dịch rồi bỏ
+    const { trongGiaoDich } = require(path.join(GOC, 'server', 'routes', 'wallets.js')), hamDoi = thuTai('ho/doi.js');
+    const kq = {};
+    await trongGiaoDich(async (tx) => {
+      await tx.run("DELETE FROM pos_settings WHERE key IN ('ho_dang_ban', 'ho_doi_tay')"); await tx.run('DELETE FROM pos_ho_doi'); await tx.run("DELETE FROM pos_doi_soat_ghi WHERE loai = 'ket_mo' OR ho_id = 2");
+      const now = `${N2}T14:00:00`;
+      await hamDoi.batDau(tx, await hoDuLieu.docCauHinh(tx), now);
+      const q = (sql, a) => tx.query(sql, a);
+      kq.ban = (await hoDuLieu.docCauHinh(tx)).dangBan; kq.doi = await tx.query('SELECT tu_ho, sang_ho, theo FROM pos_ho_doi');
+      kq.rut = await ket.khayRut(q, { dangBan: 2, now, moc: await ket.mocHaiKhay(q) });
+      return { huy: true };
+    });
+    k('K15 nhịp đầu tiên đã là giờ hộ 2 → đang bán hộ 2, khay hộ 1 thành khay đã rút (đếm được), một dòng nhật ký 1 → 2', kq.ban?.ho === 2 && js(kq.doi) === js([{ tu_ho: 1, sang_ho: 2, theo: 'lich' }]) && kq.rut?.length === 1 && kq.rut[0].ho === 1, js(kq));
   });
 
   sv.close();

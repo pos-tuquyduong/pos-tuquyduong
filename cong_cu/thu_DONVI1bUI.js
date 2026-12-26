@@ -233,18 +233,18 @@ async function main() {
     const M = await dung("export { default as KetHo } from './components/KetHo.jsx';");
     const dong = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ', soNguyen = (v) => (/^\s*\d+\s*$/.test(String(v)) ? Number(String(v).trim()) : null);
     const ghi = [];
-    const khay = (them) => ({ trang_thai: 'chua_dem', cac_ca: [], lich_su: [], so_theo_so: null, moc: null, tien_mat: 0, dang_ban: false, ...them });
+    const khay = (them) => ({ trang_thai: 'chua_dem', cac_ca: [], lich_su: [], so_theo_so: null, sau_dem: null, moc: null, tien_mat: 0, dang_ban: false, ...them });
     const kq = { tu: '2026-12-26', hom_nay: '2026-12-26', ket_ho: [khay({ ho: 1, ten_ho: 'Tứ Quý Đường', tien_mat: 225000, so_theo_so: 425000, moc: { ky: '2026-12-26', de_lai: 200000, mo_ket: true } }), khay({ ho: 2, ten_ho: 'Sami 15', dang_ban: true, tien_mat: 75000, so_theo_so: 225000, moc: { ky: '2026-12-26', de_lai: 150000, mo_ket: true } })],
-      khay_rut: [{ ho: 1, ten_ho: 'Tứ Quý Đường', tu_luc: '2026-12-26T12:00:05', ket_may: 425000, so_hien_tai: 413000, cho_dem: true, da_dem: null }] };
+      khay_rut: [{ ho: 1, ten_ho: 'Tứ Quý Đường', tu_luc: '2026-12-26T12:00:05', ket_may: 425000, so_hien_tai: 413000, cho_dem: true }] };
     const P = { kq, KET: { chua_dem: ['chưa đếm két'], lech: ['LỆCH', 'red'], khop: ['khớp'] }, dong, soNguyen, duocGhi: true, dangGhi: false, ghi: (than, xong, duong) => ghi.push([than, duong]) };
     G.bao = [];
     let m = moMan(M.KetHo, P); await m.on();
-    k('K1 khay đã rút: chờ đếm + số máy tính lúc rút + số bây giờ', /TỨ QUÝ ĐƯỜNG · 2026-12-26: chờ đếm/.test(m.chu()) && m.chu().includes('Máy tính lúc rút khay 12:00: 425.000đ') && m.chu().includes('bây giờ 413.000đ'), m.chu());
+    k('K1 khay đã rút: chờ đếm + số máy tính lúc rút + số bây giờ', /TỨ QUÝ ĐƯỜNG · 2026-12-26: chờ đếm/.test(m.chu()) && m.chu().includes('Máy tính lúc rút khay 12:00: 425.000đ') && m.chu().includes('Trong khay bây giờ phải có 413.000đ'), m.chu());
     await m.go('Tiền đếm được — Tứ Quý Đường', '412000'); await m.go('Để lại trong khay — Tứ Quý Đường', '200000'); await m.bam('Lưu số két', 0);
     k('K2 đếm khay đã rút → gửi đúng cửa của HỘ 1', js(ghi) === js([[{ so_tien: 412000, de_lai: 200000 }, '/reports/doi-soat/khay/1']]), js(ghi));
     ghi.length = 0;
     await m.go('Tiền đếm được — Sami 15', '225000'); await m.go('Để lại trong khay — Sami 15', '0'); await m.bam('Lưu số két', 1);
-    k('K3 đếm khay đang bán → cửa đếm két như cũ, đúng ngày đang xem', js(ghi[0]?.[0]) === js({ loai: 'ket', ky: '2026-12-26', so_tien: 225000, de_lai: 0 }) && ghi[0][1] === undefined, js(ghi));
+    k('K3 đếm khay đang bán → cửa đếm két như cũ, đúng ngày đang xem', js(ghi[0]?.[0]) === js({ loai: 'ket', ky: '2026-12-26', khay: 2, so_tien: 225000, de_lai: 0 }) && ghi[0][1] === undefined, js(ghi));
     ghi.length = 0; await m.go('Tiền đếm được — Sami 15', '225.000'); await m.bam('Lưu số két', 1);
     k('K4 số có dấu chấm → báo, không gửi', ghi.length === 0 && G.bao.length === 1, js([ghi, G.bao]));
     m = moMan(M.KetHo, { ...P, kq: { ...kq, tu: '2026-12-25' } }); await m.on();
@@ -254,6 +254,11 @@ async function main() {
     const ca = (luc, dem, so) => ({ luc, so_dem: dem, so_theo_so: so, chenh: dem - so, de_lai: 0, nguoi: 'lan', trang_thai: dem === so ? 'khop' : 'lech' });
     m = moMan(M.KetHo, { ...P, kq: { ...kq, khay_rut: [], ket_ho: [khay({ ho: 1, ten_ho: 'A', trang_thai: 'lech', cac_ca: [ca('2026-12-26T12:05:00', 412000, 413000), ca('2026-12-26T20:00:00', 50000, 50000)] })] } }); await m.on();
     k('K7 đếm nhiều ca: mỗi ca một dòng, chênh từng ca', m.chu().includes('12:05 đếm 412.000đ · sổ 413.000đ · chênh -1.000đ') && m.chu().includes('20:00 đếm 50.000đ · sổ 50.000đ · chênh 0đ'), m.chu());
+    const dem = ca('2026-12-26T12:05:00', 412000, 412000);
+    m = moMan(M.KetHo, { ...P, kq: { ...kq, khay_rut: [], ket_ho: [khay({ ho: 2, ten_ho: 'Sami 15', dang_ban: true, trang_thai: 'khop', cac_ca: [dem], sau_dem: 53000 })] } }); await m.on();
+    k('K9 khay đang bán đếm xong mà còn bán tiếp → nói trong khay phải có bao nhiêu', m.chu().includes('trong khay phải có 53.000đ'), m.chu());
+    m = moMan(M.KetHo, { ...P, kq: { ...kq, ket_ho: [khay({ ho: 1, ten_ho: 'A', trang_thai: 'khop', cac_ca: [dem], sau_dem: 130000 })], khay_rut: [{ ho: 1, ten_ho: 'A', tu_luc: '2026-12-26T12:00:05', ket_may: null, so_hien_tai: 130000, cho_dem: true }] } }); await m.on();
+    k('K10 khay đã rút, đếm rồi còn thu thêm → chờ đếm lại, số phải có hiện ĐÚNG một lần, không nhắc số lúc rút đã cũ', /· 2026-12-26: chờ đếm/.test(m.chu()) && m.chu().split('130.000đ').length === 2 && m.chu().includes('sau lần đếm') && !m.chu().includes('Máy tính lúc rút'), m.chu());
     const ds = DOC('components/DoiSoat.jsx');
     k('K8 Đối soát: chỉ hai khay mới dùng thẻ mới, một khay giữ thẻ cũ', /kq\.ket_ho && <KetHo /.test(ds) && /kq\.ket && !kq\.ket_ho && \(/.test(ds));
   });

@@ -15,11 +15,12 @@ const trangThai = (ho, now, theo) => JSON.stringify({ ho, tu_luc: now, theo });
 /** Quán đang dùng từ hai hộ trở lên (một hộ → không giữ trạng thái, không đổi gì — K5). */
 const nhieuHo = async (q) => (await q.query('SELECT 1 AS co FROM pos_ho_kd WHERE dang_dung = 1 LIMIT 1')).length > 0;
 
-/** Lần đầu có trạng thái: ghi hộ đang bán lúc này (không phải một lần đổi). Hai máy cùng tới → một dòng. */
+/** Lần đầu có trạng thái (chưa phải một lần đổi). Lịch lúc này là hộ khác hộ 1 → đổi luôn từ hộ 1 sang: từ đây tiền của hộ ấy vào khay riêng, khay hộ 1 thành
+ *  khay đã rút, chờ đếm. Hai máy cùng tới → một dòng. */
 async function batDau(tx, c, now) {
-  const d = hoTheoGio(c, now);
-  const r = await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO NOTHING', [duLieu.KHOA_DANG_BAN, trangThai(d.ho, now, d.theo), now]);
-  if (r.changes === 1 && d.ho !== 1) await ket.moKet(tx, d.ho, c.dauKet, now);   // từ đây tiền của hộ này vào khay riêng
+  const d = hoTheoGio(c, now), dau = trangThai(1, now, d.theo);
+  const r = await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO NOTHING', [duLieu.KHOA_DANG_BAN, dau, now]);
+  if (r.changes === 1 && d.ho !== 1) await doi(tx, { ...c, dangBan: { ho: 1 }, dangBanTho: dau }, { sang: d.ho, theo: d.theo === 'doi_tay' ? 'doi_tay' : 'lich', nguoi: NGUOI_LICH, now });
   return r.changes === 1;
 }
 

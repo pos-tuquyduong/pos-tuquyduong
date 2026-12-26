@@ -731,25 +731,34 @@ function kiemTraGhi(b = {}) {
 }
 
 // <ghi-moi>
-// DONVI-1b: hộ của lần đếm két do MÁY CHỦ gắn (hộ đang bán, lúc quán đã có hai khay) — không nhận từ thân. `hoRut` = khay đã rút của hộ khác, chỉ
-// demKhayRut truyền. Quán một khay → NULL như trước.
+// DONVI-1b: quán hai khay — `khay` = khay màn ĐANG HIỆN, chỉ để SO, hộ của dòng vẫn do máy chủ gắn: đúng hộ đang bán → ghi khay đó; quầy vừa đổi hộ trong lúc
+// đếm → khay ấy vừa rút, ghi như đếm khay đã rút (không rơi vào khay hộ mới). `hoRut`: chỉ demKhayRut truyền. Quán một khay → NULL như trước.
 async function ghiMoi(b, nguoi, hoRut = null) {
   const d = kiemTraGhi(b);
   const now = getNow();
-  const ho = hoRut ?? (d.loai === 'ket' && await ketHo.mocHaiKhay(db.query) ? await hoDuLieu.hoLuc(db, now) : null);
+  let ho = hoRut;
+  if (ho === null && d.loai === 'ket' && await ketHo.mocHaiKhay(db.query)) {
+    ho = await hoDuLieu.hoLuc(db, now);
+    if (!Number.isInteger(b.khay)) throw loiDS(409, 'KHAY_CHUA_RO', 'Quán đang dùng hai khay két — tải lại màn Đối soát rồi nhập số vào đúng khay');
+    if (b.khay !== ho) {
+      if (d.ky !== now.slice(0, 10)) throw loiDS(409, 'KHAY_DA_DOI', 'Quầy vừa đổi hộ — bấm Đối soát lại rồi nhập số');
+      return demKhayRut(b.khay, b, nguoi);
+    }
+  }
   const kq = await db.run(`INSERT INTO pos_doi_soat_ghi (loai, ky, so_tien, de_lai, da_so, ghi_chu, nguoi, luc, ho_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [d.loai, d.ky, d.so_tien, d.de_lai, d.da_so, d.ghi_chu, nguoi, now, ho]);
   return Number(kq.lastInsertRowid);
 }
 // </ghi-moi>
 
-/** DONVI-1b — đếm khay ĐÃ RÚT của hộ `ho` (không phải hộ đang bán): lần đầu → ngày hôm nay; đếm lại → sửa số của chính lần đó (cùng ngày sổ). */
+/** DONVI-1b — đếm khay ĐÃ RÚT của hộ `ho` (không phải hộ đang bán), ghi vào ngày hôm nay. */
 async function demKhayRut(ho, b, nguoi) {
   const now = getNow();
   const moc = await ketHo.mocHaiKhay(db.query);
-  const k = (await ketHo.khayRut(db.query, { dangBan: await hoDuLieu.hoLuc(db, now), now, moc })).find((x) => x.ho === ho);
-  if (!k) throw loiDS(409, 'KHAY_KHONG_CHO', 'Hộ này không có khay đang chờ đếm (đang bán, hoặc chưa bán lần nào)');
-  return ghiMoi({ loai: 'ket', ky: k.da_dem ? k.da_dem.ky : now.slice(0, 10), so_tien: b?.so_tien, de_lai: b?.de_lai, ghi_chu: b?.ghi_chu }, nguoi, ho);
+  if (!(await ketHo.khayRut(db.query, { dangBan: await hoDuLieu.hoLuc(db, now), now, moc })).some((x) => x.ho === ho)) {
+    throw loiDS(409, 'KHAY_KHONG_CHO', 'Hộ này không có khay đang chờ đếm (đang bán, hoặc chưa bán lần nào)');
+  }
+  return ghiMoi({ loai: 'ket', ky: now.slice(0, 10), so_tien: b?.so_tien, de_lai: b?.de_lai, ghi_chu: b?.ghi_chu }, nguoi, ho);
 }
 
 module.exports = { chayDoiSoat, ghiMoi, demKhayRut, ketNgay, HAN, kiemTraGhi, tinhKy, tienTheoSo, cauDongTienSo, tongHop, soSach, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };

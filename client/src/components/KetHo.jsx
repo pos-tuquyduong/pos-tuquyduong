@@ -39,15 +39,16 @@ export default function KetHo({ kq, KET, dong, soNguyen, duocGhi, dangGhi, ghi }
       <div key={k.ho} className="card mb-1" data-khay={k.ho}>
         <b>Khay {tenDai(k.ten_ho)} · {kq.tu}: <span style={{ color: mau }}>{chu}</span></b>{k.dang_ban && homNay && <span style={{ color: 'var(--phu)' }}> · đang bán</span>}
         <div>Tiền mặt vào − ra trong ngày: <b>{dong(k.tien_mat)}</b></div>
-        {rut?.cho_dem && rut.ket_may !== null && (
-          <div>Máy tính lúc rút khay {gio(rut.tu_luc)}: <b>{dong(rut.ket_may)}</b>
-            {rut.so_hien_tai !== null && rut.so_hien_tai !== rut.ket_may && <> · bây giờ <b>{dong(rut.so_hien_tai)}</b> (có thu / hoàn của hộ này sau lúc rút)</>}</div>
+        {rut?.cho_dem && rut.ket_may !== null && <div>Máy tính lúc rút khay {gio(rut.tu_luc)}: <b>{dong(rut.ket_may)}</b></div>}
+        {rut?.cho_dem && rut.so_hien_tai !== null && rut.so_hien_tai !== rut.ket_may && (
+          <div>Trong khay bây giờ phải có <b>{dong(rut.so_hien_tai)}</b> (có thu / hoàn của hộ này {rut.ket_may !== null ? 'sau lúc rút' : 'sau lần đếm'})</div>
         )}
         {k.cac_ca.map((c) => (
           <div key={c.luc} style={c.trang_thai === 'lech' ? { color: 'var(--do)', fontWeight: 600 } : undefined}>
             {gio(c.luc)} đếm {dong(c.so_dem)}{c.so_theo_so !== null && <> · sổ {dong(c.so_theo_so)} · chênh {dong(c.chenh)}</>} · để lại {dong(c.de_lai)} · {c.nguoi}
           </div>
         ))}
+        {k.sau_dem !== null && !rut && <div>Đếm xong còn tiền vào / ra — trong khay phải có <b>{dong(k.sau_dem)}</b>, cuối buổi đếm lại</div>}
         {!k.cac_ca.length && !rut && k.so_theo_so !== null && (
           <div>Sổ két = {k.moc.mo_ket ? 'tiền đầu két' : `để lại ${k.moc.ky}`} ({dong(k.moc.de_lai)}) + tiền mặt vào / ra đến hết ngày = <b>{dong(k.so_theo_so)}</b></div>
         )}
@@ -57,7 +58,7 @@ export default function KetHo({ kq, KET, dong, soNguyen, duocGhi, dangGhi, ghi }
         )}
         {duocGhi && k.dang_ban && (
           <NhapDem key={`ban${kq.tu}`} dau={{ so_tien: '', de_lai: '' }} nhan={k.ten_ho} dangGhi={dangGhi} soNguyen={soNguyen}
-            luu={(soTien, deLai) => ghi({ loai: 'ket', ky: kq.tu, so_tien: soTien, de_lai: deLai }, DA_GHI)} />
+            luu={(soTien, deLai) => ghi({ loai: 'ket', ky: kq.tu, khay: k.ho, so_tien: soTien, de_lai: deLai }, DA_GHI)} />
         )}
         {k.lich_su.length > k.cac_ca.length && (
           <div style={{ fontSize: '0.85rem', marginTop: '0.5rem' }}>
