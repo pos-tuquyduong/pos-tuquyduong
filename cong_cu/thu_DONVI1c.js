@@ -251,6 +251,7 @@ async function main() {
       if (R(12) === 0) await hoanMat(id, ['tien_mat', 'chuyen_khoan'][R(2)], 2000, `${D(18 + R(9))}T17:00:00`);
       if (R(9) === 0) await vi(SDT[7], R(2) ? 'refund' : 'compensation', 1500, `${D(18 + R(9))}T18:00:00`, { don: id, thuong: 500, qua: 100 });
     }
+    for (const [ho, sdt] of [[1, SDT[1]], [2, SDT[1]], [null, SDT[2]], [2, SDT[2]], [2, SDT[3]]]) await muaGoi(`${D(11)}T08:00:00`, ho, sdt, 1);   // chắc có gói ở cả hai hộ, một khách giữ gói của hai hộ
     for (let i = 0; i < 24; i++) await vi(SDT[R(8)], 'topup', 1000 * (20 + R(80)), `${D(1 + R(26))}T09:3${R(10)}:00`, { cach: [null, 'cash', 'transfer'][R(3)], ho: [1, 2, null][R(3)], thuong: R(2) ? 1000 : 0 });
     await vi(SDT[0], 'xoa_tai_khoan', -500, `${D(11)}T12:00:00`, { ho: 2 });
     for (const [t, i, n] of [['2026-12-07', 0, 480000], ['2026-12-07', 1, 90000], ['2026-11-30', 0, 5000]]) await db.run("INSERT INTO pos_kenh_chuyen (kenh_id, tuan_tu, so_tien, nguoi, luc) VALUES (?, ?, ?, 'chu', ?)", [kenh[i].id, t, n, `${D(15)}T09:00:00`]);
