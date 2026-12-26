@@ -85,7 +85,13 @@ async function main() {
     tenDN[ai] = ten;
   }
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '3650d' })]));
+  // QUYEN-THEM-2 lượt 3 (chủ quán chốt 26.12 — F2A, LUAT §6.8): duyệt phiếu kho phải gửi PIN (chủ quán: PIN chủ quán · quản lý: PIN duyệt 6 số)
+  const PIN_CQ = '2468', PIN_DUYET = '135791', bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  await ghiDb("INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'thu', '2026-01-01T00:00:00')", [bcrypt.hashSync(PIN_CQ, 4)]);
+  await ghiDb("UPDATE pos_users SET pin_duyet_bam = ? WHERE role = 'manager'", [bcrypt.hashSync(PIN_DUYET, 4)]);
+  const kemPin = (ai, url, body) => (body === undefined && /^\/kho\/phieu\/\d+\/duyet$/.test(url) ? (ai === 'chu' ? { pin: PIN_CQ } : { pin_duyet: PIN_DUYET }) : body);
   const goi = async (ai, method, url, body, raw) => {
+    body = kemPin(ai, url, body);
     imLang();
     try {
       const headers = ai ? { Authorization: 'Bearer ' + the[ai] } : {};
@@ -191,7 +197,8 @@ async function main() {
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[A3] máy chủ chặn phiếu xuất pha chế thiếu nguyên liệu (Q1) — lúc tạo và lúc duyệt; chủ quán sửa không chặn');
-  const px = (ai, mon, ma) => goi(ai, 'POST', '/kho/phieu-xuat', { mon, ma_gui: ma });
+  // QUYEN-THEM-2 (chủ quán duyệt 24.12 — LUAT §6.8): phiếu chờ duyệt gửi ĐÍCH DANH một người (không chọn → chủ quán). Nhân viên ở bài này gửi quản lý ql_a
+  const px = (ai, mon, ma) => goi(ai, 'POST', '/kho/phieu-xuat', { mon, ma_gui: ma, ...(['nv', 'nv2'].includes(ai) ? { nguoi_duyet: 'ql_a' } : {}) });
   const demPX = await demPhieu('PX');
   const a3a = await px('ql', [{ san_pham_id: sNC, so_phan: 3 }, { san_pham_id: sCM, so_phan: 2 }], 'a3a');   // 0.6 + 0.6 = 1.2 Cam > 1
   k('A3a hai món mỗi món ≤ tối đa nhưng TỔNG vượt → 409 THIEU_NGUYEN_LIEU, có dòng Cam (cần 1.2, có 1); không phiếu, tồn giữ',
@@ -203,7 +210,10 @@ async function main() {
   k('A3c nhân viên tạo phiếu chờ mà vượt → 409 ngay lúc tạo', a3c.status === 409 && a3c.code === 'THIEU_NGUYEN_LIEU' && (await demPhieu('PX')) === demPX, moTa(a3c));
   const a3d = await px('nv', [{ san_pham_id: sNC, so_phan: 4 }], 'a3d');   // 0.8 ≤ 1 → chờ duyệt
   const a3d2 = await px('ql', [{ san_pham_id: sCM, so_phan: 1 }], 'a3d2');   // ql trừ ngay 0.3 → Cam còn 0.7 < 0.8
-  const a3d3 = await goi('ql2', 'POST', `/kho/phieu/${a3d.phieu?.id}/duyet`);
+  const a3d4 = await goi('ql2', 'POST', `/kho/phieu/${a3d.phieu?.id}/duyet`);
+  k('A3d0 (QUYEN-THEM-2) phiếu chờ gửi ql_a, kho đã thiếu: quản lý khác ql_b duyệt → 403 NGUOI_DUYET_KHAC (TRƯỚC phép thiếu kho — không lộ kho)',
+    a3d4.status === 403 && a3d4.code === 'NGUOI_DUYET_KHAC', moTa(a3d4));
+  const a3d3 = await goi('ql', 'POST', `/kho/phieu/${a3d.phieu?.id}/duyet`);   // QUYEN-THEM-2: người duyệt = người được gửi (ql_a)
   k('A3d phiếu chờ: lúc tạo đủ, tới lúc DUYỆT kho không còn đủ → 409 THIEU_NGUYEN_LIEU, phiếu vẫn chờ, tồn không đổi',
     a3d.phieu?.trang_thai === 'cho_duyet' && a3d2.status === 200 && a3d3.status === 409 && a3d3.code === 'THIEU_NGUYEN_LIEU'
     && (await ttCua(a3d.phieu?.id)) === 'cho_duyet' && gan(await tonNL(nCam), 0.7), `${moTa(a3d)} · ${moTa(a3d2)} · ${moTa(a3d3)} · Cam ${await tonNL(nCam)}`);
@@ -431,12 +441,15 @@ async function main() {
   k('B2c SanPham.jsx + NhanHang.jsx dùng chung thuNhoAnh (không chép hàm)', /import \{[^}]*thuNhoAnh[^}]*\} from '\.\/anh'/.test(doc(path.join(kd, 'SanPham.jsx'))) && /from '\.\/anh'/.test(nh)
     && !/function thuNhoAnh/.test(doc(path.join(kd, 'SanPham.jsx'))));
   const tnl = doc(path.join(kd, 'TheNguyenLieu.jsx'));
-  const postTnl = [...tnl.matchAll(/api\.(post|put|delete)\(\s*[`'"]([^`'"]+)/g)].map((m) => m[2]);
+  // QUYEN-THEM-2 (chủ quán duyệt 24.12 — LUAT §6.8): phiếu phát sinh của thẻ gửi qua guiPhieu (hỏi người duyệt) — đếm cả guiPhieu( như một đường ghi, danh sách vẫn so BẰNG
+  const postTnl = [...tnl.matchAll(/(?:api\.(?:post|put|delete)|guiPhieu)\(\s*[`'"]([^`'"]+)/g)].map((m) => m[1]);
   // KHO-THE-1 (LUAT §6.8 — thẻ thành chỗ thêm / sửa / nhập): "＋ Nhận hàng" thành "+ Nhập" mở NGAY trong thẻ; đường ghi nhập / xuất VẪN là đường có sẵn,
   // thêm / sửa / xoá nguyên liệu là đường /kho/nguyen-lieu sẵn có (danh sách cho phép so BẰNG từng đường)
   k('D2a thẻ: ba nút "+ Nhập" · "− Xuất / hao hụt" · "Chỉnh tồn", nhập / xuất đi đúng đường có sẵn; thêm / sửa / xoá qua /kho/nguyen-lieu',
     /\+ Nhập</.test(tnl) && /− Xuất \/ hao hụt/.test(tnl) && /Chỉnh tồn/.test(tnl) && postTnl.includes('/kho/phieu-nhan') && postTnl.includes('/kho/phieu-phat-sinh')
     && postTnl.every((d) => ['/kho/phieu-nhan', '/kho/phieu-phat-sinh', '/kho/nguyen-lieu', '/kho/nguyen-lieu/${n.id}'].includes(d)) && /ChinhTonTay/.test(tnl), js(postTnl));
+  k('D2a2 (QUYEN-THEM-2) thẻ: phiếu phát sinh "− Xuất / hao hụt" gửi qua guiPhieu (hỏi người duyệt khi phiếu chờ duyệt), không còn api.post trần',
+    /guiPhieu\('\/kho\/phieu-phat-sinh'/.test(tnl) && !/api\.post\('\/kho\/phieu-phat-sinh'/.test(tnl) && /\{hopChon\}/.test(tnl));
   const ct = doc(path.join(kd, 'ChinhTonTay.jsx'));
   k('D2b Chỉnh tồn: MỘT khối dùng chung cho Tồn kho và thẻ (/kho/chinh-tay), chỉ hiện khi duoc_chinh_tay', /\/kho\/chinh-tay/.test(ct) && /ChinhTonTay/.test(doc(path.join(kd, 'TonKho.jsx')))
     && !/\/kho\/chinh-tay/.test(doc(path.join(kd, 'TonKho.jsx'))) && /duoc_chinh_tay/.test(tnl));

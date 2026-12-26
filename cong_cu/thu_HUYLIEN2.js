@@ -61,7 +61,9 @@ async function dungHop(tep = path.join(CLIENT, 'components', 'HopHuyDon.jsx'), t
         get: async (id) => { T.goi.push(['chi_tiet', id]); return T.chiTiet; },
       };
       export const giaoHangApi = { huyChuyen: async (id, lyDo) => { T.goi.push(['chuyen', id, lyDo]); const e = T.loiChuyen.shift(); if (e) throw e; return { ok: true }; } };
-      export const viecApi = { xinHuy: async (than) => { T.goi.push(['xin', than]); const e = (T.loiXin || []).shift(); if (e) throw e; return T.kqXin || { yeu_cau: { id: 41, con_phut: 30 }, moi: true }; } };`,
+      export const viecApi = { xinHuy: async (than) => { T.goi.push(['xin', than]); const e = (T.loiXin || []).shift(); if (e) throw e; return T.kqXin || { yeu_cau: { id: 41, con_phut: 30 }, moi: true }; },
+        // QUYEN-THEM-2: hộp tải danh sách người duyệt (chủ quán đầu) — đếm riêng, không lẫn vào T.goi
+        nguoiDuyet: async (loai) => { (T.ndGoi = T.ndGoi || []).push(loai); return T.dsDuyet || { data: [{ username: 'chu', ten: 'Chủ', role: 'owner' }, { username: 'ql1', ten: 'Quản lý 1', role: 'manager' }] }; } };`,
     'thongBaoKho.js': `const T = globalThis.__HL; export const baoXong = (m) => T.bao.push(['xong', m]); export const baoLoi = (a, b) => T.bao.push(['loi', a + ' ' + (b || '')]);
       export const baoLoiTu = (a, e) => T.bao.push(['loi', a + ' ' + (e && e.message)]); export const lyDoLoi = (e) => (e && e.message) || '';`,
     'ngayVN': 'export const ngayVN = () => "2026-12-08";',
@@ -404,7 +406,7 @@ async function main() {
   let hop = null;
   try { hop = await dungHop(); } catch (e) { k('B0 dựng HopHuyDon.jsx', false, e.message.slice(0, 200)); }
   if (hop) {
-    const { T, mo, lam } = hop;
+    const { T, mo, lam, duyet } = hop;   // QUYEN-THEM-2: duyet — tìm ô chọn người duyệt (E10g / E10h)
     const cach = (c, duoc = true, chonDo = false) => ({ cach: c, duoc, chon_do: chonDo });
     const don = (c) => ({ id: 7, code: 'ORD-HL2', ten_khach: 'Anh A', co_tai_khoan: false, giao: c ? { cach_huy: c } : null });
     const moi = () => { T.goi = []; T.bao = []; T.loiHuy = []; T.loiChuyen = []; T.chiTiet = null; T.kqHuy = { success: true, hoan: { tai_khoan: 0, tien_mat: 0 } }; };
@@ -504,9 +506,11 @@ async function main() {
     {
       const h = await lam({ don: don(cach('hoan_ngoai_may', false, false)), dong: () => {}, xong: () => {} });
       const x = h.xem();
-      // B6 (chủ quán duyệt 10.12): người không tự huỷ được → "Gửi chủ quán duyệt" (mục Việc), KHÔNG có nút huỷ / hoàn trực tiếp
-      k('B6 người không tự huỷ được: lời "chủ quán duyệt huỷ" + nút "Gửi chủ quán duyệt"; không nút "Huỷ đơn" / "Huỷ — đã hoàn tiền ngoài máy"', /chủ quán duyệt huỷ/.test(x.chu)
-        && x.nut.some((n) => /^"?Gửi chủ quán duyệt"?$/.test(J(n.props.children))) && !x.nut.some((n) => /Huỷ đơn|hoàn tiền ngoài máy/.test(J(n.props.children))), x.chu.slice(0, 200));
+      // B6 (chủ quán duyệt 10.12): người không tự huỷ được → gửi duyệt (mục Việc), KHÔNG có nút huỷ / hoàn trực tiếp
+      // QUYEN-THEM-2 (chủ quán duyệt 24.12 câu 2 — LUAT §6.8): chữ "chủ quán" → người được chọn: "cần người duyệt huỷ" + ô "Gửi ai duyệt" + nút "Gửi duyệt"
+      k('B6 người không tự huỷ được: lời "cần người duyệt huỷ" + ô "Gửi ai duyệt" + nút "Gửi duyệt"; không nút "Huỷ đơn" / "Huỷ — đã hoàn tiền ngoài máy"', /cần người duyệt huỷ/.test(x.chu)
+        && /Gửi ai duyệt/.test(x.chu) && x.nut.some((n) => /^"?Gửi duyệt"?$/.test(J(n.props.children))) && !x.nut.some((n) => /Huỷ đơn|hoàn tiền ngoài máy/.test(J(n.props.children)))
+        && !/chủ quán duyệt huỷ|Gửi chủ quán duyệt/.test(x.chu), x.chu.slice(0, 200));
     }
     moi();
     {
@@ -530,22 +534,45 @@ async function main() {
     }
     // ═══ E10 · B6 hộp Huỷ đơn: Gửi chủ quán duyệt · Đã gửi, chờ duyệt · quản lý xác nhận bằng PIN duyệt (QUYEN-THEM-1 luật 8) ═══
     const xinGoi = () => T.goi.filter((g) => g[0] === 'xin');
-    const nutGui = (x) => x.nut.find((n) => /^"?Gửi chủ quán duyệt"?$/.test(J(n.props.children)));
+    const nutGui = (x) => x.nut.find((n) => /^"?Gửi duyệt"?$/.test(J(n.props.children)));
     moi(); T.loiXin = []; T.kqXin = { yeu_cau: { id: 41, con_phut: 29 }, moi: true };
     {
       const h = await lam({ don: don(cach('hoan_ngoai_may', false, true)), dong: () => {}, xong: () => {} });
       await h.bam(/^Khách đổi ý$/);
       await h.go(' hẹn mai ');
       await h.bam(/^Tiền mặt \(từ két\)$/);
-      const chuaChonDo = await h.bam(/^Gửi chủ quán duyệt$/);
+      const chuaChonDo = await h.bam(/^Gửi duyệt$/);
       await h.bam(/^Dùng đồ đã pha cho đơn khác$/);
-      await h.bam(/^Gửi chủ quán duyệt$/);
+      await h.bam(/^Gửi duyệt$/);
       const x = h.xem();
-      k('E10 chưa chọn đồ đã pha → "Gửi chủ quán duyệt" chưa bấm được; đủ → gửi ĐÚNG MỘT lần { order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha } (không số tiền, không PIN)',
-        chuaChonDo === false && xinGoi().length === 1 && J(xinGoi()[0][1]) === J({ order_id: 7, ly_do_ma: 'khach_doi_y', ghi_them: 'hẹn mai', hoan_ngoai_may: 'tien_mat', do_da_pha: 'dung_lai' })
+      k('E10 chưa chọn đồ đã pha → "Gửi duyệt" chưa bấm được; đủ → gửi ĐÚNG MỘT lần { order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha, nguoi_duyet: chủ quán mặc định } (không số tiền, không PIN)',
+        chuaChonDo === false && xinGoi().length === 1 && J(xinGoi()[0][1]) === J({ order_id: 7, ly_do_ma: 'khach_doi_y', ghi_them: 'hẹn mai', hoan_ngoai_may: 'tien_mat', do_da_pha: 'dung_lai',
+          nguoi_duyet: 'chu' })
         && huyGoi().length === 0, J(T.goi));
-      k('E10b gửi xong: "Đã gửi, chờ duyệt (còn 29 phút)", nút gửi biến mất; báo "Đã gửi chủ quán duyệt"', /Đã gửi, chờ duyệt \(còn 29 phút\)/.test(x.chu) && !nutGui(x)
-        && T.bao.some(([l, m]) => l === 'xong' && /Đã gửi chủ quán duyệt/.test(m)), `${x.chu.slice(-120)} · ${J(T.bao)}`);
+      k('E10b gửi xong: "Đã gửi, chờ duyệt (còn 29 phút)", nút gửi + ô chọn biến mất; báo "Đã gửi Chủ (chủ quán) duyệt huỷ đơn"', /Đã gửi, chờ duyệt \(còn 29 phút\)/.test(x.chu) && !nutGui(x)
+        && !/Gửi ai duyệt/.test(x.chu) && T.bao.some(([l, m]) => l === 'xong' && /^Đã gửi Chủ \(chủ quán\) duyệt huỷ đơn /.test(m)), `${x.chu.slice(-120)} · ${J(T.bao)}`);
+    }
+    // E10g (QUYEN-THEM-2): danh sách người duyệt tải ĐÚNG loại huy_hoan_ngoai_may; chọn quản lý ql1 trong ô → gửi kèm nguoi_duyet ql1, báo đúng tên
+    moi(); T.loiXin = []; T.kqXin = { yeu_cau: { id: 43, con_phut: 30 }, moi: true }; T.ndGoi = []; T.dsDuyet = null;
+    {
+      const h = await lam({ don: don(cach('hoan_ngoai_may', false, false)), dong: () => {}, xong: () => {} });
+      await h.bam(/^Khách đổi ý$/);
+      await h.bam(/^Tiền mặt \(từ két\)$/);
+      const o = duyet(h.xem().cay, (e) => e.type === 'select' && e.props['aria-label'] === 'Người duyệt')[0];
+      if (o) { o.props.onChange({ target: { value: 'ql1' } }); await new Promise((r) => setImmediate(r)); }
+      await h.bam(/^Gửi duyệt$/);
+      const g = xinGoi();
+      k('E10g ô "Người duyệt" (tải loai huy_hoan_ngoai_may, mặc định chủ quán) → chọn ql1 → gửi kèm nguoi_duyet "ql1"; báo "Đã gửi Quản lý 1 duyệt huỷ đơn"',
+        J(T.ndGoi.slice(0, 1)) === '["huy_hoan_ngoai_may"]' && !!o && g.length === 1 && g[0][1].nguoi_duyet === 'ql1'
+        && T.bao.some(([l, m]) => l === 'xong' && /^Đã gửi Quản lý 1 duyệt huỷ đơn /.test(m)), `${J(T.ndGoi)} · ${J(g)} · ${J(T.bao)}`);
+    }
+    moi(); T.loiXin = []; T.kqXin = { yeu_cau: { id: 44, con_phut: 30 }, moi: true }; T.ndGoi = []; T.dsDuyet = { data: [{ username: 'chu', ten: 'Chủ', role: 'owner' }] };
+    {
+      const h = await lam({ don: don(cach('hoan_ngoai_may', false, false)), dong: () => {}, xong: () => {} });
+      const x = h.xem();
+      k('E10h chỉ MỘT người duyệt được → dòng "Gửi Chủ (chủ quán) duyệt", KHÔNG ô chọn', /Gửi Chủ \(chủ quán\) duyệt/.test(x.chu)
+        && !duyet(x.cay, (e) => e.type === 'select').length, x.chu.slice(-200));
+      T.dsDuyet = null;
     }
     moi(); T.loiXin = [loi('KHONG_HOAN_NGOAI_MAY', cach('xu_ly_su_co'), 'Máy chủ HL2: đơn vừa đổi bước')]; T.kqXin = null;
     {
@@ -553,17 +580,17 @@ async function main() {
       const truocChon = !!nutGui(h.xem()) && nutGui(h.xem()).props.disabled === true;
       await h.bam(/^Khách đổi ý$/);
       await h.bam(/^Chuyển khoản/);
-      await h.bam(/^Gửi chủ quán duyệt$/);
+      await h.bam(/^Gửi duyệt$/);
       const x = h.xem();
       k('E10c chưa chọn lý do + cách hoàn → nút gửi tắt; máy chủ từ chối kèm cach_huy → hộp sang nhánh mới, lời máy chủ trong hộp, không "Đã gửi"', truocChon
         && xinGoi().length === 1 && /Máy chủ HL2: đơn vừa đổi bước/.test(x.chu) && x.nut.some((n) => /Xử lý sự cố/.test(J(n.props.children))) && !/Đã gửi, chờ duyệt/.test(x.chu), x.chu.slice(0, 200));
     }
-    moi();
+    moi(); T.ndGoi = [];
     {
       const h = await lam({ don: { ...don(null), giao: { cach_huy: { ...cach('hoan_ngoai_may', false, false), yeu_cau: { id: 9, con_phut: 12 } } } }, dong: () => {}, xong: () => {} });
       const x = h.xem();
-      k('E10d mở lại hộp của đơn ĐÃ có yêu cầu chờ (máy chủ gắn cach_huy.yeu_cau) → "Đã gửi, chờ duyệt (còn 12 phút)", không nút gửi', /Đã gửi, chờ duyệt \(còn 12 phút\)/.test(x.chu)
-        && !nutGui(x), x.chu.slice(-160));
+      k('E10d mở lại hộp của đơn ĐÃ có yêu cầu chờ (máy chủ gắn cach_huy.yeu_cau) → "Đã gửi, chờ duyệt (còn 12 phút)", không nút gửi, không ô chọn, không tải danh sách người duyệt',
+        /Đã gửi, chờ duyệt \(còn 12 phút\)/.test(x.chu) && !nutGui(x) && !/Gửi ai duyệt/.test(x.chu) && !(T.ndGoi || []).length, x.chu.slice(-160));
     }
     moi(); T.loiXin = [Object.assign(loi('CHON_DO_DA_PHA', cach('hoan_ngoai_may', false, true), 'Chọn đồ đã pha'), { status: 400 })]; T.kqXin = { yeu_cau: { id: 42, con_phut: 30 }, moi: true };
     {
@@ -571,10 +598,10 @@ async function main() {
       await h.bam(/^Khách đổi ý$/);
       await h.go(' bàn 5 ');
       await h.bam(/^Tiền mặt \(từ két\)$/);
-      await h.bam(/^Gửi chủ quán duyệt$/);
+      await h.bam(/^Gửi duyệt$/);
       const coNut = h.xem().nut.some((n) => /^"?Dùng đồ đã pha cho đơn khác"?$/.test(J(n.props.children)));
       await h.bam(/^Dùng đồ đã pha cho đơn khác$/);
-      await h.bam(/^Gửi chủ quán duyệt$/);
+      await h.bam(/^Gửi duyệt$/);
       const g = xinGoi();
       k('E10f gửi duyệt lúc thẻ vừa sang đang pha: máy chủ 400 CHON_DO_DA_PHA kèm cach_huy → hộp hiện hai nút đồ đã pha, chữ đã gõ giữ; chọn rồi gửi lại → đủ { do_da_pha, ghi_them }',
         coNut && g.length === 2 && g[1][1].do_da_pha === 'dung_lai' && g[1][1].ghi_them === 'bàn 5' && /Đã gửi, chờ duyệt/.test(h.xem().chu), J(g));
@@ -821,8 +848,15 @@ async function main() {
     const ttQ = await goi('GET', '/viec/tom-tat', null, tk.manager);
     k('E9b tóm tắt: chủ quán có id + cho_loai = huy_hoan_ngoai_may + tiếng duyet_huy; quản lý (Chỉ chủ quán) KHÔNG có id', (ttC.cho_ids || []).includes(Number(y1?.id))
       && ttC.cho_loai?.[y1?.id] === HUY && ttC.am?.[HUY] === 'duyet_huy' && !(ttQ.cho_ids || []).includes(Number(y1?.id)), J({ c: ttC.cho_loai, am: ttC.am?.[HUY], q: ttQ.cho_ids }));
+    // QUYEN-THEM-2 (chủ quán duyệt 24.12 — LUAT §6.8): yêu cầu không chọn ai → gửi chủ quán → quản lý 403 NGUOI_DUYET_KHAC (E5a0);
+    // phép Cài đặt "Chỉ chủ quán" (CAN_CHU_QUAN) nay chỉ còn gặp ở yêu cầu CŨ chưa gắn người → E5a dựng đúng dữ liệu cũ đó
+    const q5a0 = await duyetYC(y1?.id, { pin_duyet: PDQ }, tk.manager);
+    k('E5a0 (QUYEN-THEM-2) yêu cầu không chọn người → gửi chủ quán; quản lý duyệt → 403 NGUOI_DUYET_KHAC; đơn completed, yêu cầu còn chờ',
+      y1?.nguoi_duyet_chon === nguoi.owner.username && q5a0.status === 403 && q5a0.code === 'NGUOI_DUYET_KHAC'
+      && (await don(o1.id)).status === 'completed' && (await yc(o1.id))[0]?.trang_thai === 'cho', `${y1?.nguoi_duyet_chon} · ${moTa(q5a0)}`);
+    await db.run('UPDATE pos_yeu_cau SET nguoi_duyet_chon = NULL WHERE id = ?', [y1?.id]);
     const q5 = await duyetYC(y1?.id, { pin_duyet: PDQ }, tk.manager);
-    k('E5a quản lý duyệt khi Cài đặt "Chỉ chủ quán" → 403 CAN_CHU_QUAN; đơn completed, yêu cầu còn chờ', q5.status === 403 && q5.code === 'CAN_CHU_QUAN'
+    k('E5a yêu cầu CŨ (chưa gắn người duyệt): quản lý duyệt khi Cài đặt "Chỉ chủ quán" → 403 CAN_CHU_QUAN; đơn completed, yêu cầu còn chờ', q5.status === 403 && q5.code === 'CAN_CHU_QUAN'
       && (await don(o1.id)).status === 'completed' && (await yc(o1.id))[0]?.trang_thai === 'cho', moTa(q5));
     const pinSai = await duyetYC(y1?.id, { pin: '0000' });
     k('E1d chủ quán duyệt với PIN SAI → 400 PIN_CHU_QUAN_SAI; đơn completed, yêu cầu còn chờ', pinSai.status === 400 && /^PIN_CHU_QUAN_SAI/.test(pinSai.code || '')
@@ -995,7 +1029,7 @@ async function main() {
     k('E6d quản lý (Cài đặt ql) + PIN duyệt ĐÚNG → 200, sổ 1 dòng 75.000 chuyển khoản, người = quản lý', mkDung.status === 200 && s5.length === 1 && s5[0].cach === 'chuyen_khoan'
       && Number(s5[0].so_tien) === 75000 && s5[0].nguoi === 'hl2_manager', `${moTa(mkDung)} ${J(s5)}`);
     const o5b = await donGiao('moi');
-    await xin(o5b, { hoan_ngoai_may: 'chuyen_khoan' });
+    await xin(o5b, { nguoi_duyet: 'hl2_manager', hoan_ngoai_may: 'chuyen_khoan' });   // QUYEN-THEM-2: gửi đích danh quản lý
     const y5b = (await yc(o5b.id))[0];
     const ttQ2 = await goi('GET', '/viec/tom-tat', null, tk.manager);
     const mk5 = await duyetYC(y5b?.id, { pin_duyet: '000000' }, tk.manager);
@@ -1015,7 +1049,7 @@ async function main() {
       && !(ttChu0.de_biet || []).some((d) => d.id === Number(y5b?.id)), J({ biet, tat: ttChu0.de_biet }));
     // E5e người duyệt bị chủ quán tắt quyền "Huỷ đơn" → không huỷ được qua nút Duyệt (cổng quyền đi theo hàm huỷ chung)
     const o5e = await donGiao('moi');
-    await xin(o5e);
+    await xin(o5e, { nguoi_duyet: 'hl2_manager' });   // QUYEN-THEM-2: gửi đích danh quản lý (rồi bị tắt quyền Huỷ đơn)
     const y5e = (await yc(o5e.id))[0];
     await db.run("UPDATE pos_permissions SET allowed = 0 WHERE role = 'manager' AND permission = 'cancel_order'");
     const tt5e = await goi('GET', '/viec/tom-tat', null, tk.manager);
@@ -1039,7 +1073,7 @@ async function main() {
     `${J(tt5e.cho_ids)} ${J(hop5e?.duoc_duyet)} ${moTa(q5e)} ${moTa(q5eDung)}`);
     // E5d lỗi lúc duyệt KHÔNG phải do đơn đổi (quản lý duyệt đơn ngày trước — chỉ chủ quán huỷ được) → lỗi đó, yêu cầu VẪN CHỜ (chủ quán duyệt được)
     const o5d = await donGiao('moi');
-    await xin(o5d);
+    await xin(o5d, { nguoi_duyet: 'hl2_manager' });   // QUYEN-THEM-2: gửi đích danh quản lý
     await db.run('UPDATE pos_orders SET created_at = ? WHERE id = ?', [addDaysToDateString(homNay, -1) + 'T10:00:00', o5d.id]);
     const y5d = (await yc(o5d.id))[0];
     const q5d = await duyetYC(y5d?.id, { pin_duyet: PDQ }, tk.manager);

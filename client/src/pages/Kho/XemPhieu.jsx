@@ -17,6 +17,8 @@ import { themBanDau, chuDaDung, thanSua } from './suaPhieu';   // KHO-2c: hàm t
 import { thuNhoAnh, guiAnhPhieu, ANH_HOA_DON, SO_ANH_HOA_DON, kb } from './anh';
 import { docInPhieuKho, thuTuNutIn } from '../../utils/inPhieu';
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
+import { duyetDuocPhieu } from './guiPhieu';   // QUYEN-THEM-2: phiếu gửi đích danh một người duyệt
+import HoiPinDuyet from './HoiPinDuyet';   // QUYEN-THEM-2 F2A (chủ quán 26.12): Duyệt hỏi PIN — cùng hộp với thẻ Việc › Cần duyệt
 import ThuLai from '../../components/ThuLai';   // HAN-CHO-1
 import { BamXemAnh, NutTaiAnh } from '../../components/XemAnh';   // ANH-XEM-1: xem to + tải về theo khuôn chung (bỏ lớp xem to riêng của Kho)
 import './inPhieuKho.css';   // IN-THU-1: Cài đặt cũng vẽ phiếu này (In thử) — khuôn in nằm ở đây, không chỉ khi mở Kho
@@ -209,9 +211,10 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
   const [nhap, setNhap] = useState({});   // san_pham_id → { so_thuc, ghi_chu } đang sửa
   const [sua, setSua] = useState(null);   // chủ quán sửa: san_pham_id → số phần
   const [them, setThem] = useState(null);   // KHO-2c: sửa phiếu nhận — { ghi_chu, [dòng id]: { gia, han } }
+  const [hoiPin, setHoiPin] = useState(false);   // QUYEN-THEM-2 F2A: đang hỏi PIN duyệt phiếu
 
   const tai = () => (mau ? Promise.resolve(setDl(mau)) : api.get(`/kho/phieu/${id}`).then(setDl).catch((e) => setLoi(e.message)));
-  useEffect(() => { setDl(null); setSua(null); tai(); }, [id]);   // KHO-2c: đổi phiếu (vd "Thay cho phiếu cũ") → đóng ô sửa của phiếu trước
+  useEffect(() => { setDl(null); setSua(null); setHoiPin(false); tai(); }, [id]);   // KHO-2c: đổi phiếu (vd "Thay cho phiếu cũ") → đóng ô sửa + ô PIN của phiếu trước
   useEffect(() => { api.get('/settings').then((r) => setCaiDat(r.data || {})).catch(() => {}); }, []);
   useEffect(() => {
     if (dl?.phieu.trang_thai !== 'cho_duyet') return undefined;
@@ -256,6 +259,7 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
   const p = dl.phieu;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
   const chuQuan = vaiTro === 'owner';
+  const nguoiXem = { username: tenDangNhap, role: vaiTro };
   const daDuyet = p.trang_thai === 'da_duyet';
   const laPX = p.loai === 'PX';
 
@@ -356,12 +360,15 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
         </div>
       )}
       <div className="kho-hang kho-khong-in" style={{ marginTop: '1rem' }}>
-        {p.trang_thai === 'cho_duyet' && !quanLy && <span className="kho-thieu">Chờ quản lý duyệt — màn tự làm mới</span>}
+        {p.trang_thai === 'cho_duyet' && !quanLy && <span className="kho-thieu">Chờ {p.nguoi_duyet_chon || 'quản lý'} duyệt — màn tự làm mới</span>}
         {p.trang_thai === 'cho_duyet' && quanLy && !duyetDuoc && <span className="kho-thieu">Chờ chủ quán duyệt — màn tự làm mới</span>}   {/* VIEC-DUYET-1 A-CQ: Cài đặt việc "Chỉ chủ quán" */}
-        {p.trang_thai === 'cho_duyet' && quanLy && duyetDuoc && p.nguoi_tao !== tenDangNhap && (!p.can_chu_quan || chuQuan) && (
+        {p.trang_thai === 'cho_duyet' && quanLy && duyetDuoc && !duyetDuocPhieu(p, nguoiXem) && (   // QUYEN-THEM-2: gửi người khác → không nút, máy chủ cũng chặn 403
+          <span className="kho-thieu">Chờ {p.nguoi_duyet_chon} duyệt — màn tự làm mới</span>)}
+        {p.trang_thai === 'cho_duyet' && quanLy && duyetDuoc && duyetDuocPhieu(p, nguoiXem) && p.nguoi_tao !== tenDangNhap && (!p.can_chu_quan || chuQuan) && (
           <>
-            <button className="btn btn-primary" disabled={dangGhi} onClick={() => ghi(() => api.post(`/kho/phieu/${id}/duyet`), 'duyệt phiếu', 'Đã duyệt phiếu')}>Duyệt</button>
+            <button className="btn btn-primary" disabled={dangGhi} onClick={() => setHoiPin(true)}>Duyệt</button>
             <button className="btn btn-outline" disabled={dangGhi} onClick={tuChoi}>Từ chối</button>
+            {hoiPin && <HoiPinDuyet phieu={p} laChu={chuQuan} xong={(r) => (r?.phieu ? setDl(r) : tai())} dong={() => setHoiPin(false)} />}
           </>
         )}
         {daDuyet && thuTuNutIn(mac.kho).map((k, i) => (

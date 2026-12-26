@@ -82,7 +82,13 @@ async function main() {
     tenDN[ai] = ten;
   }
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '3650d' })]));
+  // QUYEN-THEM-2 lượt 3 (chủ quán chốt 26.12 — F2A, LUAT §6.8): duyệt phiếu kho phải gửi PIN (chủ quán: PIN chủ quán · quản lý: PIN duyệt 6 số)
+  const PIN_CQ = '2468', PIN_DUYET = '135791', bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  await ghiDb("INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'thu', '2026-01-01T00:00:00')", [bcrypt.hashSync(PIN_CQ, 4)]);
+  await ghiDb("UPDATE pos_users SET pin_duyet_bam = ? WHERE role = 'manager'", [bcrypt.hashSync(PIN_DUYET, 4)]);
+  const kemPin = (ai, url, body) => (body === undefined && /^\/kho\/phieu\/\d+\/duyet$/.test(url) ? (ai === 'chu' ? { pin: PIN_CQ } : { pin_duyet: PIN_DUYET }) : body);
   const goi = async (ai, method, url, body) => {
+    body = kemPin(ai, url, body);
     imLang();
     try {
       const headers = ai ? { Authorization: 'Bearer ' + the[ai] } : {};
@@ -226,7 +232,8 @@ async function main() {
   const demPX = () => so("SELECT COUNT(*) FROM kho_phieu WHERE loai = 'PX'");
   const demLo = () => so('SELECT COUNT(*) FROM kho_lo');
   const tonQL = async () => { const r = await goi('ql', 'GET', '/kho/ton'); return { r, nl: (id) => (r.nguyen_lieu || []).find((x) => x.id === id) || {} }; };
-  const px = (ai, mon, maGui) => goi(ai, 'POST', '/kho/phieu-xuat', { mon, ma_gui: maGui });
+  // QUYEN-THEM-2 (chủ quán duyệt 24.12 — LUAT §6.8): phiếu chờ duyệt gửi ĐÍCH DANH một người (không chọn → chủ quán). Nhân viên ở bài này gửi quản lý ql_a
+  const px = (ai, mon, maGui) => goi(ai, 'POST', '/kho/phieu-xuat', { mon, ma_gui: maGui, ...(ai === 'nv' ? { nguoi_duyet: 'ql_a' } : {}) });
   const pxTruoc = await demPX();
   const c1 = await px('ql', [{ san_pham_id: s1, so_phan: 10 }, { san_pham_id: s2, so_phan: 4 }], 'g-c1');
   const c1id = c1.phieu?.id;
@@ -312,9 +319,16 @@ async function main() {
       tt: (await mot('SELECT trang_thai FROM kho_phieu WHERE id = ?', [id]))?.trang_thai };
   };
   const thua = (r) => r.status === 409 && ['PHIEU_DA_XU_LY', 'KHO_BAN'].includes(r.code);
-  const d5 = await duaDuyet('d5', (id) => goi('ql', 'POST', `/kho/phieu/${id}/duyet`), (id) => goi('ql2', 'POST', `/kho/phieu/${id}/duyet`));
-  k('D5 hai người duyệt song song → một 200, một 409; MỘT lô, dòng ghi một lần', d5.kq.filter((r) => r.status === 200).length === 1 && d5.kq.some(thua)
+  // QUYEN-THEM-2: chỉ người được gửi (ql_a) + chủ quán duyệt được → hai người đua là ql_a và chủ quán (ql_b nay 403 — D5b)
+  const d5 = await duaDuyet('d5', (id) => goi('ql', 'POST', `/kho/phieu/${id}/duyet`), (id) => goi('chu', 'POST', `/kho/phieu/${id}/duyet`));
+  k('D5 hai người duyệt song song (quản lý được gửi + chủ quán) → một 200, một 409; MỘT lô, dòng ghi một lần', d5.kq.filter((r) => r.status === 200).length === 1 && d5.kq.some(thua)
     && d5.loMoi === 1 && d5.tt === 'da_duyet' && d5.dongMoi === 0, `${d5.kq.map(moTa).join(' | ')} · lô +${d5.loMoi} · dòng +${d5.dongMoi}`);
+  const d5b = await px('nv', [{ san_pham_id: s2, so_phan: 1 }], 'g-d5b');
+  const lo5b = await demLo();
+  const d5bq = await goi('ql2', 'POST', `/kho/phieu/${d5b.phieu?.id}/duyet`);
+  k('D5b (QUYEN-THEM-2) phiếu nhân viên gửi ql_a → quản lý khác ql_b duyệt → 403 NGUOI_DUYET_KHAC, phiếu vẫn chờ, không lô', d5bq.status === 403 && d5bq.code === 'NGUOI_DUYET_KHAC'
+    && (await mot('SELECT trang_thai FROM kho_phieu WHERE id = ?', [d5b.phieu?.id || 0]))?.trang_thai === 'cho_duyet' && (await demLo()) === lo5b, moTa(d5bq));
+  await goi('chu', 'POST', `/kho/phieu/${d5b.phieu?.id}/tu-choi`, { ly_do: 'dọn ca D5b' });
   const d6 = await duaDuyet('d6', (id) => goi('ql', 'POST', `/kho/phieu/${id}/duyet`), (id) => goi('ql', 'POST', `/kho/phieu/${id}/duyet`));
   k('D6 cùng người bấm duyệt hai lần → MỘT lô', d6.kq.filter((r) => r.status === 200).length === 1 && d6.loMoi === 1, d6.kq.map(moTa).join(' | '));
   const d7 = await px('nv', [{ san_pham_id: s2, so_phan: 1 }], 'g-d7');
@@ -350,7 +364,7 @@ async function main() {
   const choSQL = (await q("SELECT id FROM kho_phieu WHERE trang_thai = 'cho_duyet' ORDER BY id")).map((r) => Number(r.id));
   k('D9 GET /phieu?trang_thai=cho_duyet = đúng danh sách chờ (nguồn đếm huy hiệu)', choDuyet.status === 200 && choSQL.length >= 3
     && JSON.stringify((choDuyet.phieu || []).map((p) => p.id).sort((a, b) => a - b)) === JSON.stringify(choSQL), JSON.stringify(choSQL));
-  const d11 = await duaDuyet('d11', (id) => goi('ql', 'POST', `/kho/phieu/${id}/duyet`), (id) => goi('ql2', 'POST', `/kho/phieu/${id}/tu-choi`, { ly_do: 'thôi' }));
+  const d11 = await duaDuyet('d11', (id) => goi('ql', 'POST', `/kho/phieu/${id}/duyet`), (id) => goi('chu', 'POST', `/kho/phieu/${id}/tu-choi`, { ly_do: 'thôi' }));   // QUYEN-THEM-2: người từ chối = chủ quán
   k('D11 từ chối song song với duyệt → một bên thắng; từ chối thắng thì không lô', d11.kq.filter((r) => r.status === 200).length === 1 && d11.kq.some(thua)
     && (d11.tt === 'huy' ? d11.loMoi === 0 : d11.tt === 'da_duyet' && d11.loMoi === 1), `${d11.kq.map(moTa).join(' | ')} · ${d11.tt} lô +${d11.loMoi}`);
   await ghiDb("UPDATE kho_phieu SET nguoi_tao = 'ql_a' WHERE id = ?", [d8n.phieu?.id || 0]);
