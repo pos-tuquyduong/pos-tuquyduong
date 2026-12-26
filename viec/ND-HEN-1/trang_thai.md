@@ -37,12 +37,12 @@ MỚI (và bài thử) nhận còn máy thật từ chối — hẹn giờ hỏn
 | `tinh.js` VIEC giữ 6 tên | VS-VIEC-VAO-CHECK-CU (N2) |
 | `index.js` bật nhịp | BV-BAT-NHIP (B1) |
 | `backup.js`, `donThu.js` | BV-SAO-LUU-HEN, BV-SAO-LUU-NK-HEN (K9), BV-DON-THU (K10) |
-| `tinh.js` giờ hẹn | VS-GIO-BANG-BAY-GIO, BV-GIO-DA-QUA (G1), VS-GIO-367, VS-GIO-365 (G2), BV-GIO-DANG-CHUAN (G3), BV-GIO-NAN (G4) |
+| `tinh.js` giờ hẹn | VS-GIO-BANG-BAY-GIO, BV-GIO-DA-QUA (G1), VS-GIO-367, VS-GIO-365 (G2), BV-GIO-DANG-CHUAN, BV-GIO-NAN (G3) |
 | `duong.js` có `luc` là hẹn | BV-KIEM-GIO, VS-GIO-RONG-DANG-NGAY (G4), VS-GIO-UTC (Z1) |
 | `duLieu.js` tạo lịch | BV-TAO-HEN (H1), VS-HEN-BO-BAN-GOC, VS-HEN-BO-KHONG-NHAP (H5), BV-HEN-1MB, VS-HEN-1MB-CHI-NHAP, VS-HEN-1MB-BANG (H6), VS-HEN-21, VS-HEN-19, VS-HEN-DEM-CA-DA-HUY (H7), VS-HEN-XOA-NHAP (H3) |
 | `duLieu.js` nhật ký hai bảng | BV-NK-HEN (H4), VS-NK-BANG-CU (Z1), VS-NK-VIEC-CU-SANG-BANG-MOI (P1b), BV-NK-HUY, VS-NK-HUY-NGUOI-HEN (X3b), BV-NK-LOI (L1b) |
 | `duLieu.js` giành lịch | BV-GIANH-DIEU-KIEN, BV-GIANH-CHANGES (D1b) |
-| `duLieu.js` đăng theo lịch | VS-DANG-DE-CA-BAN (T4), VS-DANG-DE-NGUOC, VS-DANG-GIO-MAY (T2), VS-DANG-NHAP-MOI (T5b), BV-DANG-SO-BAN (T2b), BV-DANG-QUA-LON (L3) |
+| `duLieu.js` đăng theo lịch | VS-DANG-DE-CA-BAN (T4), VS-DANG-DE-NGUOC, VS-DANG-GIO-MAY (T2), VS-DANG-NHAP-MOI (T5b), BV-DANG-SO-BAN (T2b), VS-DANG-QUA-LON-VAN-XONG (L3) |
 | `duLieu.js` xoá nháp giống hệt | BV-XOA-NHAP-GIONG, VS-XOA-NHAP-CUNG-KHOA, VS-XOA-MOI-NHAP (T5) |
 | `duLieu.js` lịch tới giờ | VS-NHIP-SAU-GIO (T2), BV-NHIP-GIO (T1), VS-NHIP-THEO-SO, VS-NHIP-SO-NGUOC (T7) |
 | `hen.js` người hẹn | BV-KIEM-KHOA-TK (L1), BV-KIEM-QUYEN, VS-KIEM-QUYEN-KHAC (L2), BV-KIEM-TK-CON (L2b) |
@@ -57,7 +57,7 @@ MỚI (và bài thử) nhận còn máy thật từ chối — hẹn giờ hỏn
 | luật cũ của ND-API-1 (neo cũ đổi chữ) | VS-CU-KHO-TRONG-CHI-BAN (I2b), BV-CU-NHATKY-VIEC (I3h), VS-CU-XUAT-BO-ANH (C1b / I1) — bài `thu_NDAPI1.js` |
 
 Đột biến lần đầu tìm ra 1 con SỐNG (`BV-GIO-KIEU`): phép `typeof x === 'string'` thừa (so BẰNG với chuỗi dạng chuẩn đã loại mọi kiểu khác) → bỏ phép đó trong code cùng
-đột biến. Trước đó cũng bỏ phép soi mẫu `^\d{4}-…$` vì cùng lý do.
+đột biến. `BV-DANG-QUA-LON` (bỏ dòng thoát sớm) cũng SỐNG: giao dịch vẫn tự huỷ vì hàm trả `loi` — dòng đó chỉ để thoát sớm; thay bằng đột biến gây hại thật (VS-DANG-QUA-LON-VAN-XONG). Trước đó cũng bỏ phép soi mẫu `^\d{4}-…$` vì cùng lý do.
 
 ## Người gác chặn (`.tu_chay_nhat_ky.jsonl`)
 - `CC-LA` công cụ đọc trí nhớ (memory_list) → bỏ qua, làm theo hồ sơ trong kho. · `GIT-LENH` `git ls-remote` → không rà được nhánh `viec/*` đang mở (ghi ở Ảnh hưởng).

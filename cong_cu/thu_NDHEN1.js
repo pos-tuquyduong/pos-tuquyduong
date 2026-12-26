@@ -189,7 +189,7 @@ async function main() {
   muc('[G] Giờ hẹn');
   await doan('G', async () => {
     const B = '2026-12-26T20:55:00';
-    const duoc = (luc) => T.gioHenDuoc(luc, B);
+    const duoc = (luc) => { try { return T.gioHenDuoc(luc, B); } catch (e) { return 'ném: ' + e.message; } };
     k('G1 ngay trước / đúng / ngay sau bây giờ → không / không / được', !duoc('2026-12-26T20:54:59') && !duoc(B) && duoc('2026-12-26T20:55:01') === true);
     k('G2 đúng 366 ngày → được; thêm một giây → không', duoc('2027-12-27T20:55:00') === true && !duoc('2027-12-27T20:55:01'));
     const XAU = [null, '', 0, 1798000000000, true, {}, ['2027-01-01T08:00:00'], 'mai', '2027-01-01', '2027-01-01 08:00:00', '2027-01-01T08:00', '2027-01-01T08:00:00Z', '2027-01-01T08:00:00+07:00',
@@ -214,7 +214,7 @@ async function main() {
     await luu('nen', 'mới'); await luu('them', [1, 2]);
     const nhapTruoc = await nhapNay();
     const r = await capNhat({ luc: MAI, ghi_chu: 'Tết' });
-    const h = await henNay(Number(r.j.hen?.id));
+    const h = await henNay(Number(r.j.hen?.id) || 0);
     k('H1 trả đúng { success, hen: { id, luc, so_muc } }', r.status === 200 && r.chu === `{"success":true,"hen":{"id":${r.j.hen?.id},"luc":"${MAI}","so_muc":2}}`, r.chu);
     k('H2 lịch chụp giá trị nháp lúc hẹn, kèm người / ghi chú / giờ tạo VN, đang chờ', s([h?.luc, h?.gia_tri, h?.so_muc, h?.ghi_chu, h?.nguoi, h?.trang_thai, h?.so_ban, h?.xong_luc, h?.ly_do])
       === s([MAI, '{"nen":"mới","them":[1,2]}', 2, 'Tết', 'admin', 'cho', null, null, null]) && Math.abs(Date.parse(h.tao_luc + 'Z') - Date.parse(gioVn() + 'Z')) < 60000, s(h));
