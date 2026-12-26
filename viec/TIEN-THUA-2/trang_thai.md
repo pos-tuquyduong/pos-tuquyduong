@@ -818,4 +818,9 @@ Ghép: FACEID-1 đã lấy v71 → việc này **v72** (Ghi chú, nhật ký, kh
 GIOVANG1 67 · LOINHO1 46 · TANGTAY1 57 · KHTHEMTT1 51 · FACEID1 86 · QUYENTHEM2 72 · QUYENTHEM2_pin 47 · KHOIPHUC1 62.
 SOÁT LẦN CUỐI: chat soát thay
 
-HEAD ĐÃ KIỂM: 3f6f1d07
+## Chat POS bàn 53 — ghép main 4a0eae988 (NHAT-KY-1 #272) (26.12.2026 12:30)
+Chỉ xung đột `client/dist` → dựng lại. Chạy trên bản ghép, 0 hỏng: TIENTHUA2 76 · NHATKY1 105 · HOPDONG_KH 245 · CT1b 132 · GIOVANG1 67 · LOINHO1 46 · TANGTAY1 57 · DIEMHESO2 43 · DIEMHESO3 93 ·
+KHTHEMTT1 51 · FACEID1 86 · QUYENTHEM2 72 · QUYENTHEM2_pin 47 · KHOIPHUC1 62 · GONMENU1 79 · GIAODIEN2 127. Chủ quán cho gộp 26.12 12:21.
+SOÁT LẦN CUỐI: chat soát thay
+
+HEAD ĐÃ KIỂM: 32f320a8
