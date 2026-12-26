@@ -62,6 +62,7 @@ Xuất gói mẫu `node cong_cu/khop/chay.js --xuat` chạy được với đơn
 - server/routes/hoaDon.js
 - server/routes/orders.js
 - server/utils/combo.js
+- server/utils/diemThat.js
 - server/utils/donApp.js
 - server/utils/dongHoaDon.js
 - server/utils/donQuay.js
@@ -71,6 +72,7 @@ Xuất gói mẫu `node cong_cu/khop/chay.js --xuat` chạy được với đơn
 - client/dist/**
 - cong_cu/thu_*.js
 - cong_cu/khop/**
+- cong_cu/gia_lap/bat_bien.js
 - cong_cu/ban_sao/**
 - kiem_tra_truoc_khi_giao.js
 
@@ -89,3 +91,9 @@ có
 ## Cấm
 - Không công thức tiền mới ở máy chủ hay màn hình. Không đổi luật chia, luật voucher, luật điểm của 1a. Không xoá / đổi tên trường `/api/kh`. Không đụng đường đơn sàn (COMBO-1d).
 - Không ghi số điện thoại, tên khách thật. Chỉ push `git push -u origin viec/COMBO-1c`. Không đụng `main`, không merge, không tạo PR.
+
+## Bổ sung của chat POS (26.12.2026, 22:35)
+Sửa lỗi trừ điểm có từ trước (Phát hiện 1 của `trang_thai.md`): đơn vừa có món X trong combo vừa có X bán lẻ, đền X lẻ thì điểm trừ theo cả món trong combo.
+- `server/utils/diemThat.js` `tienHoanTinhDiem`: đọc thêm `combo_so`, bỏ dòng có `combo_so` khi dựng `theoMa` (món trong combo không đền riêng được).
+- `cong_cu/gia_lap/bat_bien.js` I8: cùng luật đó, để Đối soát không báo oan và tệp sao lưu khôi phục được. CSDL cũ chưa có cột `combo_so` vẫn phải kiểm được.
+- Ca thử + đột biến như máy đã viết ở `4ecda6ea`. Không đổi số của đơn không có combo.
