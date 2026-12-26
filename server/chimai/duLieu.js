@@ -1,9 +1,10 @@
 /**
- * DOC-BAO-CAO-1, -2 — các câu đọc của cửa Chi Mai (chỉ SELECT). Mỗi hàm trả mảng dòng có `ma` ổn định: kéo lại cùng khoảng ra cùng mã → Chi Mai THAY
+ * DOC-BAO-CAO-1, -2, -3 — các câu đọc của cửa Chi Mai (chỉ SELECT). Mỗi hàm trả mảng dòng có `ma` ổn định: kéo lại cùng khoảng ra cùng mã → Chi Mai THAY
  * theo mã, không cộng đôi. Không trả SĐT, tên khách, từng đơn, giá vốn bán (ngoại lệ chủ quán chốt: /phieu-nhap trả giá nhập POS).
  * Số bán / doanh thu dùng CHUNG biểu thức với Báo cáo (utils/doanhThuNgay.js); ví cùng định nghĩa Đối soát (doiSoat.js vi.nap / vi.chi);
  * tiền khách trả cho gói (tienDaTra.chiaDaTra), lượt lấy từ gói (goiKhach.dieuKienLayTuGoi), chuyến đã chạy (giaoHang.daChay) cũng gọi hàm chung;
  * tiêu hao xếp loại bằng hằng của kho (banHang.SU_CO_BAN, lamLai.SQL_DO_PHA_BO, tinh.SU_CO_CHI_MAI) — không viết luật thứ hai.
+ * Bản 3: tiền mặt / CK bọc doiSoat.cauDongTienSo; giữ của khách = doiSoat.soSach + giftCard.soLieu; tiền sàn = kenh/duLieu.chuyenTrongKhoang.
  */
 const { getNow } = require('../utils/helpers');
 const { COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN } = require('../utils/doanhThuNgay');
@@ -11,13 +12,18 @@ const { SQL_HOAN_TRA, sqlTinhDoanhThu } = require('../hoan/tinh');
 const { chiaDaTra, COT_DONG } = require('../utils/tienDaTra');
 const { dieuKienLayTuGoi } = require('../utils/goiKhach');
 const { ID_THE_TU } = require('../utils/diemThat');
-const { sqlDonGift } = require('../utils/viKhach');
+const { sqlDonGift, sqlDonNap } = require('../utils/viKhach');
 const { daChay } = require('../utils/giaoHang');
+const { cauDongTienSo, soSach, tinhKy } = require('../utils/doiSoat');
+const giftCard = require('../utils/giftCard');
+const { DK_GOI_CON_DUNG } = require('../routes/packages');
+const { chuyenTrongKhoang } = require('../kenh/duLieu');
+const { dsHo } = require('../ho/duLieu');
 const banHang = require('../kho/banHang');
 const { DA_DUYET } = require('../kho/duLieu');
 const lamLai = require('../kho/lamLai');
 const khoTinh = require('../kho/tinh');
-const { so, XEP_LOAI_VI, tienThatVi, chiaGoi } = require('./tinh');
+const { so, XEP_LOAI_VI, tienThatVi, chiaGoi, goiChuaLay } = require('./tinh');
 
 const HO = 'COALESCE(o.ho_id, 1)';   // NULL = hộ 1 (bước 099)
 const HO_VI = 'COALESCE((SELECT o.ho_id FROM pos_orders o WHERE o.id = t.order_id), t.ho_id, 1) AS ho';   // dòng ví t: hộ của đơn → hộ ghi trên dòng → hộ 1
@@ -133,9 +139,23 @@ async function doanhThu(csdl, { tu, den }) {
   }));
 }
 
+/** Chia tiền dòng gói của đơn mua cho từng gói khách: ds = MỌI gói của các đơn đó theo id (thiếu gói thì lệch đồng lẻ), don = Map(đơn → donMuaGoi) → [{ g, o, tien }].
+ *  Một dòng mua nhiều gói: chia nguyên đồng, dư vào gói sau. Gói của đơn không còn tính doanh thu → bỏ. */
+function chiaTienGoi(ds, don) {
+  const ra = [], daChia = new Map();   // daChia: dòng gói của đơn mua → số gói cùng dòng đã chia tiền
+  for (const g of ds) {
+    const o = don.get(Number(g.order_id)), dong = o?.goi.find((d) => Number(d.product_id) === -Number(g.package_id));
+    if (!dong || !(Number(g.total_qty) > 0)) continue;
+    const i = daChia.get(dong.id) || 0, moc = (n) => Math.floor((dong.da_tra * n) / Number(dong.quantity));
+    daChia.set(dong.id, i + 1);
+    ra.push({ g, o, tien: moc(i + 1) - moc(i) });
+  }
+  return ra;
+}
+
 /**
  * DOC-BAO-CAO-2 — giá trị gói trả trước theo ngày × hộ × hộ bán × loại (phép chia: tinh.chiaGoi). Chỉ gói mà đơn mua còn tính doanh thu. Chọn đơn mua có gói
- * được lấy hoặc kết thúc trong khoảng, rồi đọc MỌI lượt lấy của các gói đó (luỹ kế tính từ lượt đầu). Một dòng mua nhiều gói: chia nguyên đồng, dư vào gói sau.
+ * được lấy hoặc kết thúc trong khoảng, rồi đọc MỌI lượt lấy của các gói đó (luỹ kế tính từ lượt đầu).
  * Kết thúc = gói 'cancelled' lúc updated_at (packages.js ketThucGoi); có hoàn = dòng ví 'refund' của đơn mua ghi cùng lúc đó.
  */
 async function goi(csdl, { tu, den }) {
@@ -149,13 +169,9 @@ async function goi(csdl, { tu, den }) {
     WHERE ${dieuKienLayTuGoi('g.id')} AND g.order_id ${CUA_DON} GROUP BY g.id, o.id ORDER BY o.created_at, o.id`, thamSo), 'goi');
   const hoan = new Set((await csdl.query(`SELECT order_id, created_at FROM pos_balance_transactions WHERE type = 'refund' AND amount > 0 AND order_id ${CUA_DON}`, thamSo))
     .map((h) => `${h.order_id}|${h.created_at}`));
-  const theo = new Map(), daChia = new Map();   // daChia: đơn mua | gói → số gói cùng dòng đã chia tiền
-  for (const g of ds) {
-    const o = don.get(Number(g.order_id)), dong = o?.goi.find((d) => Number(d.product_id) === -Number(g.package_id));
-    if (!dong || !(Number(g.total_qty) > 0)) continue;
-    const i = daChia.get(dong.id) || 0, moc = (n) => Math.floor((dong.da_tra * n) / Number(dong.quantity));
-    daChia.set(dong.id, i + 1);
-    const khoan = chiaGoi({ tien: moc(i + 1) - moc(i), tong: Number(g.total_qty), da_giao: Number(g.delivered_qty), ho_ban: o.ho,
+  const theo = new Map();
+  for (const { g, o, tien: tienGoi } of chiaTienGoi(ds, don)) {
+    const khoan = chiaGoi({ tien: tienGoi, tong: Number(g.total_qty), da_giao: Number(g.delivered_qty), ho_ban: o.ho,
       luot: (luot.get(Number(g.id)) || []).map((l) => ({ ngay: l.ngay, ho: so(l.ho), sl: Number(l.sl) })),
       het: g.status === 'cancelled' ? { ngay: String(g.updated_at).slice(0, 10), co_hoan: hoan.has(`${g.order_id}|${g.updated_at}`) } : null });
     for (const x of khoan.filter((y) => y.ngay >= tu && y.ngay <= den)) {
@@ -202,8 +218,65 @@ async function vi(csdl, { tu, den }) {
   return [...theo.entries()].map(([k, g]) => ({ ma: `vi:${k}`, ...g }));
 }
 
+/** Vế "tiền của hộ `ho`" chèn vào từng câu con của cauDongTienSo. cotDon có → hộ của ĐƠN (hoàn / huỷ trừ đúng hộ đã nhận tiền, dù hộ kia đang bán); nạp tay →
+ *  hộ ghi trên dòng ví; không ghi / đơn đã xoá → hộ 1. MỘT chỗ — khi gộp với DONVI-1b (két theo hộ) thì thay bằng hàm của việc đó. */
+const locHo = (cotDon, ho) => ({ sql: `COALESCE(${cotDon ? `(SELECT h.ho_id FROM pos_orders h WHERE h.id = ${cotDon})` : 'ho_id'}, 1) = ?`, args: [ho] });
+
+/** DOC-BAO-CAO-3 — tiền mặt / CK vào, ra theo ngày × hộ × cách: bọc công thức két của Đối soát, tách phần nạp (đơn nạp + gift nằm trong `ban` của Đối soát). */
+async function tien(csdl, { tu, den }) {
+  const theo = new Map();
+  for (const { id: ho } of await dsHo(csdl)) {
+    for (const [cachSo, cach] of [['cash', 'tien_mat'], ['transfer', 'chuyen_khoan']]) {
+      const { sql, args } = cauDongTienSo(cachSo, (cotNgay, cotDon) => {
+        const h = locHo(cotDon, ho);
+        return { sql: `${cotNgay} BETWEEN ? AND ? AND ${h.sql}`, args: [tu, den, ...h.args] };
+      });
+      const ds = await csdl.query(`SELECT t.ngay, CASE WHEN t.loai = 'nap_vi' OR (t.loai = 'ban' AND ${sqlDonNap('t')}) THEN 'nap' ELSE t.loai END AS cot, SUM(t.n) AS n
+        FROM (SELECT loai, ngay, n, CAST(substr(khoa, 2) AS INTEGER) AS id FROM (${sql})) t GROUP BY 1, 2`, args);
+      for (const d of ds.filter((x) => so(x.n))) {
+        const ma = `tien:${d.ngay}:${ho}:${cach}`;
+        const g = theo.get(ma) || { ma, ngay: d.ngay, ho: so(ho), cach, ban: 0, thu_no: 0, nap: 0, tra_ra: 0 };
+        g[d.cot] = so(d.n);
+        theo.set(ma, g);
+      }
+    }
+  }
+  return [...theo.values()].map((g) => ({ ...g, rong: g.ban + g.thu_no + g.nap - g.tra_ra }));
+}
+
+/** DOC-BAO-CAO-3 — tiền sàn đã chuyển: số ghi mới nhất mỗi kênh × tuần (thứ Hai … Chủ nhật), lọc theo ngày đầu tuần. */
+async function sanVe(csdl, { tu, den }) {
+  return (await chuyenTrongKhoang(csdl, tu, den)).map((c) => ({ ma: `sv:${c.tien_to}:${c.tuan_tu}`, kenh: c.tien_to, tuan_tu: c.tuan_tu, tuan_den: tinhKy('tuan', c.tuan_tu).den,
+    so_tien: so(c.so_tien), ngay_ghi: String(c.luc).slice(0, 10) }));
+}
+
+/** DOC-BAO-CAO-3 — MỘT dòng tổng tiền quán đang giữ của khách tới hôm nay. Gói: chỉ gói còn dùng được mà đơn mua còn tính doanh thu (như /goi). */
+async function giuKhach(csdl) {
+  const nay = getNow().slice(0, 10), CON = `IN (SELECT cp.order_id FROM pos_customer_packages cp WHERE ${DK_GOI_CON_DUNG('cp')})`;
+  const { giu_ho: giu } = await soSach(nay, nay);
+  const don = new Map((await donMuaGoi(csdl, `id ${CON}`, [])).map((o) => [o.id, o]));
+  const ds = await csdl.query(`SELECT id, package_id, order_id, total_qty, delivered_qty, (${DK_GOI_CON_DUNG()}) AS con_dung FROM pos_customer_packages WHERE order_id ${CON} ORDER BY id`);
+  const goiCon = chiaTienGoi(ds, don).filter(({ g }) => Number(g.con_dung) === 1)
+    .reduce((s, { g, tien: t }) => s + goiChuaLay({ tien: t, tong: Number(g.total_qty), da_giao: Number(g.delivered_qty) }), 0);
+  return [{ ma: `gk:${nay}`, ngay: nay, tien_nap: giu.tien_nap, thuong_nap: giu.thuong_nap, qua: giu.qua_chao_mung,
+    gift_chua_nhap: (await giftCard.soLieu(nay, nay, csdl.query)).chua_nhap.khach_tra, goi_chua_lay: goiCon }];
+}
+
+/** DOC-BAO-CAO-3 — món LÀM SẴN ra khỏi kho mà không bán, theo ngày DUYỆT × món × loại (cùng phiếu đã duyệt như /tieu-hao); dương = mất đi, kiểm kê dư = âm.
+ *  Phiếu xuất (PX) không vào: phần làm thành phần món khác đã ở /pha-che. */
+async function monBo(csdl, { tu, den }) {
+  const ds = await csdl.query(`SELECT substr(p.duyet_luc, 1, 10) AS ngay, d.san_pham_id AS mon_id, (SELECT name FROM pos_products WHERE id = d.san_pham_id) AS mon,
+      CASE WHEN p.loai = 'KK' THEN 'kiem_ke' WHEN p.su_co IN (?, ?) THEN 'lam_lai' WHEN p.su_co IN ('hong', 'do_vo') THEN 'hong'
+        WHEN p.su_co IN ('het_han', 'noi_bo') THEN p.su_co ELSE 'khac' END AS loai, -SUM(d.so_luong) AS n
+    FROM kho_phieu p JOIN kho_phieu_dong d ON d.phieu_id = p.id
+    WHERE ${DA_DUYET} AND p.loai IN ('PS', 'KK') AND d.loai IN ('ban', 'phat_sinh', 'kiem_ke') AND d.san_pham_id IS NOT NULL
+      AND (p.su_co IS NOT ? OR ${lamLai.SQL_DO_PHA_BO}) AND substr(p.duyet_luc, 1, 10) BETWEEN ? AND ?
+    GROUP BY 1, 2, 4`, [banHang.SU_CO_BAN, lamLai.SU_CO, banHang.SU_CO_BAN, tu, den]);   // phiếu bán chỉ còn "đồ đã pha rồi bỏ" của đơn huỷ
+  return ds.map((d) => ({ ma: `mb:${d.ngay}:${d.mon_id}:${d.loai}`, ngay: d.ngay, mon_id: so(d.mon_id), mon: d.mon, loai: d.loai, so_phan: so(d.n) }));
+}
+
 /** Cửa → hàm đọc (một chỗ; danh sách cửa + trường ở tinh.CUA). */
 const DOC = { '/nguyen-lieu': nguyenLieu, '/cong-thuc': congThuc, '/tieu-hao': tieuHao, '/pha-che': phaChe, '/ban': ban, '/doanh-thu': doanhThu, '/goi': goi,
-  '/phieu-nhap': phieuNhap, '/vi': vi };
+  '/phieu-nhap': phieuNhap, '/vi': vi, '/tien': tien, '/san-ve': sanVe, '/giu-khach': giuKhach, '/mon-bo': monBo };
 
 module.exports = { DOC };
