@@ -21,7 +21,8 @@ const { KHOA_BAT: KHOA_THE_VI } = require('../utils/theVi');   // WALLET-1: côn
 const { KHONG_AN_DUOC } = require('./hoaDon');   // HD-1
 const { soHoaDonKeTiep, ghiLogHoaDon } = require('../utils/soHoaDonIn');   // P17: số + nhật ký hoá đơn — một chỗ cho trình duyệt và trạm in
 const { kiemCaiDat } = require('../utils/gioHoatDong');
-const { congQr, tenCongQr, TEN_CONG } = require('../utils/congQr');   // TINGEE-1
+const { congQr, tenCongQr, loiCongQr, TEN_CONG } = require('../utils/congQr');   // TINGEE-1; CONG-HO-1: trạng thái cổng từng hộ
+const { trungVoi } = require('../utils/tingee');   // CONG-HO-1: hộ bị trùng số tài khoản với hộ nào
 const { kiemCaiDat: kiemManKhach } = require('../utils/manKhach');   // MANKHACH-1
 const { VOUCHER_TOI_DA, layToiDaVoucher } = require('../utils/voucherCode');   // VOUCHER-3 (1): số voucher / đơn — một nguồn
 const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
@@ -29,7 +30,7 @@ const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../util
 const { KHOA_BAN_KHONG_KIEM } = require('../kho/banHang');   // BAN-THU-1: công tắc "Bán không kiểm kho" — tên khoá một chỗ
 const { TANG_TAY, KHOA_TRAN_TANG, tranHopLe } = require('../viec/tinh');   // TANG-TAY-1: trần tặng điểm — tên khoá + vị từ một chỗ
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
-const { KHOA_HO } = require('../ho/duLieu');   // DONVI-1a: khoá hộ chỉ ghi qua /api/pos/ho
+const { KHOA_HO, dsHo, tenHo } = require('../ho/duLieu');   // DONVI-1a: khoá hộ chỉ ghi qua /api/pos/ho
 const { KHOA_CONG_TAC: KHOA_XOA_TK } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: công tắc xoá tài khoản — chỉ chủ quán, '0' | '1'
 const danhGia = require('../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google — khoá danh_gia_*
 const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá chuông / tiếng báo của MỌI việc — MỘT chỗ kiểm (gồm 3 khoá cũ don_app_chuong_*)
@@ -117,11 +118,14 @@ router.get('/', authenticate, async (req, res) => {
     settingsObj.voucher_toi_da_tran = VOUCHER_TOI_DA.tran;
 
     // TINGEE-1: cổng QR đang chọn + đã cài đủ biến chưa — CHỈ tên và đúng / sai, không bao giờ trả khoá.
-    res.json({
-      success: true,
-      data: settingsObj,
-      cong_qr: { ten: TEN_CONG[tenCongQr()] || tenCongQr(), da_cai: !!congQr()?.daCauHinh() }
-    });
+    // CONG-HO-1: ≥ 2 hộ đang dùng → thêm cac_ho (từng hộ đã cài chưa, lỗi); KHÔNG bao giờ số tài khoản (kể cả 4 số cuối), khoá, Client ID. Một hộ → y cũ.
+    const cong_qr = { ten: TEN_CONG[tenCongQr()] || tenCongQr(), da_cai: !!congQr()?.daCauHinh() };
+    const ho = await dsHo({ query }), hoDung = ho.filter((h) => h.dang_dung);
+    if (hoDung.length >= 2) {
+      cong_qr.cac_ho = hoDung.map((h) => { const loi = loiCongQr(h.id);
+        return { id: h.id, ten: tenHo(ho, h.id), da_cai: loi === null, loi, ...(loi === 'trung_so' ? { trung_voi: tenHo(ho, trungVoi(h.id)) } : {}) }; });
+    }
+    res.json({ success: true, data: settingsObj, cong_qr });
   } catch (err) {
     console.error('GET settings error:', err);
     res.status(500).json({ success: false, error: err.message });
