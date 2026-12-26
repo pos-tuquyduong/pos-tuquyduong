@@ -1,0 +1,49 @@
+CONG-HO-1 — bằng chứng bài thử đỏ trên code gốc (K3, cổng A12)
+
+Bài: cong_cu/thu_CONGHO1.js (bài MỚI). Chạy trên bản sao cây gốc c834526 (git archive vào thư mục nháp, chỉ thêm đúng file bài thử bản HEAD,
+node_modules nối symlink), lệnh: node cong_cu/thu_CONGHO1.js (cwd = bản sao gốc).
+
+Trên code GỐC (c834526): 12 đạt · 35 hỏng — thoát 1. Các dòng ✗ (rút gọn phần đuôi):
+  ✗ N1 hộ 2 đang bán tạo phiên QR → 200, QR trỏ BIN + số VA của HỘ 2, phiên ho_id = 2  — HTTP 503 PAYOS_CHUA_CAU_HINH
+  ✗ N7 hộ 2 thiếu TINGEE_HO2_CLIENT_ID → 503 …, lời nêu tên hộ "Sami 15" + thu tiền mặt …  — lời cũ không nêu tên hộ
+  ✗ N7 hộ 2 thiếu TINGEE_HO2_SECRET_TOKEN → 503 …  — lời cũ không nêu tên hộ
+  ✗ N7 hộ 2 thiếu TINGEE_HO2_SO_TK → 503 …  — lời cũ không nêu tên hộ
+  ✗ N7 hộ 2 thiếu TINGEE_HO2_BIN → 503 …  — lời cũ không nêu tên hộ
+  ✗ N9 GET /settings cac_ho: hộ 2 da_cai false, loi 'trung_so', trung_voi = tên hộ 1  — {"ten":"Tingee","da_cai":true}
+  ✗ N2 tin ký khoá hộ 2, tiền vào số hộ 2 → "00", phiên da_thu, đơn ho_id = 2  — HTTP 401 {"code":"09"}
+  ✗ N2 dòng báo khoá 'tingee:ho2:<mã>' (khoá chống trùng theo hộ), ket_qua khop  — {}
+  ✗ N6 Tingee gửi lại y hệt tin N2 → "02", không thêm dòng, không thêm đơn  — HTTP 401
+  ✗ N6b hai bản tin hộ 2 GIỐNG HỆT tới CÙNG LÚC → MỘT đơn, MỘT dòng báo  — HTTP 401 / HTTP 401
+  ✗ N3a tin ký khoá hộ 2 vào số hộ 2 mà nội dung là phiên HỘ 1 → "00", KHÔNG chốt, chua_khop "tiền vào tài khoản khác"  — HTTP 401
+  ✗ N3b tin ký khoá hộ 2 nhưng ghi số nhận của hộ 1 … → KHÔNG chốt …, chua_khop tài khoản khác  — HTTP 401
+  ✗ N4 tiền vào số HỘ 1 (khoá hộ 1) cho phiên HỘ 2 → "00", KHÔNG chốt, chua_khop "tiền vào tài khoản khác"  — HTTP 200 "00" · {}
+  ✗ N4 Đối soát xếp dòng đó vào CẦN XEM (không ĐỎ)
+  ✗ N4b sau đó tin đúng hộ 2 cho phiên đó vẫn chốt …, đơn ho_id = 2  — HTTP 401
+  ✗ N5 ký bằng khoá không thuộc hộ nào → 401 {"code":"09"}, không ghi dòng, phiên vẫn cho  — (gốc không tạo được phiên hộ 2)
+  ✗ N8 hai hộ CHUNG khoá khác số: tin vào số hộ 2 → chốt phiên hộ 2, đơn ho_id = 2
+  ✗ N8 chung khoá: tin vào số hộ 1 cho phiên hộ 2 → KHÔNG chốt, tài khoản khác
+  ✗ N10 phiên tạo lúc hộ 2 bán, đổi về hộ 1 rồi mới về tiền (vào số hộ 2) → chốt, đơn VẪN ho_id = 2  — HTTP 401
+  ✗ N13 CÙNG mã giao dịch ở hai tài khoản (hộ 1, hộ 2) → CẢ HAI chốt …  — HTTP 200 / HTTP 401
+  ✗ N18 hộ 2 dùng số gốc: VA rỗng, accountNumber = số hộ 2 → chốt, ho_id = 2  — HTTP 401
+  ✗ N18 hộ 2: VA có giá trị KHÁC số hộ 2 (accountNumber trùng số hộ 2) → KHÔNG chốt (VA thắng)  — HTTP 401
+  ✗ N19 tin ký khoá hộ 2 vào số lạ → khoá tingee:ho2:<mã> …; sau đó tin thật hộ 1 cùng mã → chốt phiên hộ 1  — HTTP 401 · khoá ho2 0
+  ✗ N11 App đặt đơn QR lúc hộ 2 bán → 200, QR trỏ số hộ 2, phiên ho_id = 2  — HTTP 503 PAYOS_CHUA_CAU_HINH
+  ✗ N11 tin hộ 2 về → đơn App chốt, ho_id = 2  — không có phiên
+  ✗ N12 đơn App hộ 2 đã huỷ, tiền hộ 2 về muộn → vao_vi, dòng ví ho_id = 2, đúng số tiền  — không có phiên
+  ✗ N15 phiên Tingee hộ 2, đổi CONG_QR=sepay, tin SePay (vào TK hộ 1) đúng nội dung → KHÔNG chốt, chua_khop tài khoản khác  — {}
+  ✗ N17 coCongQr: Tingee đủ biến → hộ 1 true, hộ 2 true; hộ chưa có biến (5) false  — chưa có
+  ✗ N17 hộ 2 thiếu BIN → false; CONG_QR=sepay → hộ 1 true, hộ 2 false; thêm hộ 3 …  — chưa có
+  ✗ M1 hai hộ đang dùng → cong_qr.cac_ho = […]  — {"ten":"Tingee","da_cai":true}
+  ✗ M1 hộ 2 thiếu số TK → cac_ho hộ 2 da_cai false, loi 'chua_cai'  — {"ten":"Tingee","da_cai":true}
+  ✗ M2 dựng được CongQr.jsx (DongCongQr) để vẽ thử  — No matching export … "DongCongQr"
+  ✗ T1 kiem_tra_truoc_khi_giao.js chạy 'cong_cu/thu_CONGHO1.js' với môi trường sạch (MT_SACH)
+  ✗ F1 HUONG_DAN_CAI.md đủ: …  — chưa có file
+  ✗ F1 HUONG_DAN_CAI.md không chứa dãy ≥ 8 chữ số liền … — chưa có file
+Xanh trên gốc (đúng ý — ca K5 "phải KHÔNG đổi"): N1 hộ 1 · N9 hộ 2 không ra QR (gốc chặn mọi hộ ≠ 1) · K5a câu cũ hộ 1 · N8 hộ 1 khoá cũ · N14 · N18 hộ 1 ·
+N15 sepay hộ 2 503 / hộ 1 · N15 K5 SePay hộ 1 · M1 không lộ số · N16 một hộ y cũ · X1 · X2.
+
+(Bản gốc trên chạy bản bài thử TRƯỚC khi thêm ca N17b — commit f9114c9..b HEAD lúc đó; N17b thêm sau, xem lần chạy lại dưới.)
+
+Trên code ĐÃ VÁ: 50 đạt · 0 hỏng — thoát 0.
+
+SỐ CA cong_cu/thu_CONGHO1.js: 50
