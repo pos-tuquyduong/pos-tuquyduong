@@ -14,11 +14,12 @@ c834526 PHIEU: CONG-HO-1 — chủ quán duyệt kế hoạch 26.12, Tingee hai 
 
 ## Tiến độ
 - Bước 3: chủ quán duyệt kế hoạch 26.12 (mục cuối `phieu.md` thắng `ke_hoach.md`).
-- Bước 4: bài thử `cong_cu/thu_CONGHO1.js` viết trước. Trên gốc: 12 đạt · 36 hỏng. Bằng chứng ở `bang_chung_do.txt`.
-- Bước 5: sửa code xong, bài thử 50 đạt · 0 hỏng.
+- Bước 4: bài thử `cong_cu/thu_CONGHO1.js` viết trước. Trên gốc (bản bài cuối, 55 ca): 13 đạt · 40 hỏng. Bằng chứng ở `bang_chung_do.txt`.
+- Bước 5: sửa code xong, bài thử 50 đạt · 0 hỏng (sau hai vòng sửa: 55 đạt · 0 hỏng).
 - Bước 6: build `client/dist`; `npm test -- --day-du` (kết quả ở mục Kiểm). Ảnh 390 + 1024 px đã chụp.
 - Bước 7: đã commit từng file.
 - Bước 8: `/ra-soat` vòng 1 KHÔNG ĐẠT (báo cáo ở mục Soát độc lập) → vòng sửa 1 (commit 10b9776c), bài thử 53 ca.
+  Vòng 2 KHÔNG ĐẠT, chỉ lỗi NHẸ → vòng sửa 2 (commit a8e13c5e), bài thử 55 ca. Xem mục Vòng sửa 2.
 
 ## Chủ quán đã trả lời (mục cuối phieu.md, 26.12)
 - Câu 1 cũ (xác nhận tay phiên hộ 2): **giữ nguyên**, không sửa `ManQr.jsx`.
@@ -44,10 +45,10 @@ c834526 PHIEU: CONG-HO-1 — chủ quán duyệt kế hoạch 26.12, Tingee hai 
 | `server/routes/settings.js` | GET `/settings`: `cong_qr` giữ `ten`, `da_cai`; quán ≥ 2 hộ đang dùng thì thêm `cac_ho` (id, tên, đã cài, lỗi, trùng với). Không có số tài khoản |
 | `client/src/pages/CaiDat/CongQr.jsx` + `client/dist` | Dòng Cổng QR vẽ từng hộ: "Tứ Quý Đường ✓ · Sami 15: chưa cài ✗" (hoặc "trùng số tài khoản với …"). Một hộ thì vẽ như cũ |
 | `kiem_tra_truoc_khi_giao.js` | THÊM một dòng chạy `cong_cu/thu_CONGHO1.js` (MT_SACH) |
-| `cong_cu/thu_CONGHO1.js` | Bài thử mới, 50 ca |
+| `cong_cu/thu_CONGHO1.js` | Bài thử mới, 55 ca |
 | `viec/CONG-HO-1/HUONG_DAN_CAI.md` | Hướng dẫn chủ quán cài tài khoản hộ 2 trên Render, lời thường, không có số tài khoản |
 
-Số dòng code (không kể bài thử): khoảng 114 dòng thêm, 42 dòng bỏ, 7 file. Ngân sách của phiếu là ~500 dòng.
+Số dòng code (không kể bài thử): 116 dòng thêm, 43 dòng bỏ, 8 file (`git diff --shortstat 3a48242^ HEAD -- server client/src`; thêm `kiem_tra_truoc_khi_giao.js` là 117/43, 9 file). Ngân sách của phiếu là ~500 dòng.
 
 ## Ảnh hưởng (LUAT §9)
 - **ĐỔI:**
@@ -58,7 +59,8 @@ Số dòng code (không kể bài thử): khoảng 114 dòng thêm, 42 dòng b�
   - GET `/settings` có thêm `cac_ho` khi quán có từ 2 hộ đang dùng.
   - Dòng Cổng QR ở Cài đặt hiện từng hộ.
 - **GIỮ NGUYÊN** (mỗi điều một ca "phải KHÔNG đổi"):
-  - Hộ 1: tên biến `TINGEE_*`, khoá chống trùng `tingee:<mã>`, chỉ so VA, câu 503 cũ. Ca N1 hộ 1, K5a, N8 hộ 1, N18 hộ 1.
+  - Hộ 1: tên biến `TINGEE_*`, khoá chống trùng `tingee:<mã>`, chỉ so VA, câu 503 cũ, phép chặn sớm `giuCho.js` (trước kiểm PIN) y nguyên.
+    Ca N1 hộ 1, K5a, N8 hộ 1, N18 hộ 1, N21; đột biến VS-BO-CHAN-SOM.
   - Quán một hộ: `cong_qr` y cũ, không có `cac_ho`. Ca N16, đột biến VS-CAC-HO-MOT-HO.
   - payOS / SePay chạy như cũ, chỉ hộ 1. Ca N15, đột biến BV-SEPAY-HO1.
   - `CONG_QR` giữ nguyên. Không đổi `/api/kh`, không đổi bảng hay cột (`ho_id` của phiên đã có sẵn).
@@ -68,7 +70,8 @@ Số dòng code (không kể bài thử): khoảng 114 dòng thêm, 42 dòng b�
   - SỐ TÀI KHOẢN thì CÓ nằm ở chỗ khác, như từ TINGEE-1 (việc này không đổi): QR và câu trả lời tạo phiên (theo thiết kế), `du_lieu` của dòng báo
     (bản tin gốc Tingee, `thanh-toan.js` ghi `t.duLieu`), lý do `chua_khop` "tiền vào tài khoản khác <số nhận>" (Đối soát hiện ra). Xem Phát hiện.
 - **Nơi đọc cùng thứ, đã rà bằng grep:**
-  - `tingee.` / `congQr` / `coCongQr`: chỉ `giuCho.js`, `thanh-toan.js`, `settings.js`, `congQr.js`.
+  - `tingee.` / `congQr()` / `coCongQr` / `loiCongQr` (hàm đổi hành vi): chỉ `giuCho.js`, `thanh-toan.js`, `settings.js`, `congQr.js`. `doiSoat.js`, `lichSuVi.js`,
+    `danhDauThu.js` cũng nạp `./congQr` nhưng chỉ lấy hằng số (`TEN_CONG`, `LY_DO_*`, `congCuaKhoa`) — không đổi.
   - `hoCuaPhien` có sẵn ở `thanh-toan.js`.
   - Đối soát đọc `ket_qua = 'chua_khop'` có sẵn. Ca N4 "CẦN XEM".
   - Nạp tay ở quầy (`wallets.js`) ngoài luồng phiên QR, không đổi.
@@ -79,10 +82,10 @@ Số dòng code (không kể bài thử): khoảng 114 dòng thêm, 42 dòng b�
 | `thanh-toan.js` vế chặn lẫn hộ | BV-VE-HO · VS-VE-HO-THEO-GIO · BV-SEPAY-HO1 · VS-VE-HO-BO-SDT (soát v1) |
 | `ho/duLieu.js` `tenHo` | VS-TEN-HO |
 | `tingee.js` `kiemBao` khoá mọi hộ | VS-KHOA-MOT · BV-GOP-KHOA-CHUNG · VS-LO-KHOA-NHAT-KY |
-| `tingee.js` `docBao` nhận hộ | BV-HO-KY · VS-HO1-SO-GOC · BV-HO2-SO-GOC · VS-HO2-GOC-THANG-VA · VS-KHOP-BO-DU-BIEN (soát v1) |
+| `tingee.js` `docBao` nhận hộ | BV-HO-KY · VS-HO1-SO-GOC · BV-HO2-SO-GOC · VS-HO2-GOC-THANG-VA · VS-KHOP-BO-DU-BIEN (soát v1) · VS-KHOP-BO-TRUNG (soát v2) |
 | `tingee.js` khoá chống trùng theo hộ | VS-KHOA-TRUNG-CU · VS-KHOA-MAC-DINH-HO1 |
 | `tingee.js` trùng số / quét biến hộ | BV-TRUNG-SO · VS-HO-KHONG-QUET-BIEN |
-| `giuCho.js` QR theo hộ + NT4 (một phép chặn cổng) | BV-QR-HO · BV-NT4 · BV-503-TEN · VS-HAI-PHEP-CONG (soát v1) |
+| `giuCho.js` QR theo hộ + NT4; chặn sớm hộ 1 giữ nguyên | BV-QR-HO · BV-NT4 · BV-503-TEN · VS-BO-CHAN-SOM (soát v2) |
 | `congQr.js` `loiCongQr` | VS-NT4-LO |
 | `settings.js` `cac_ho` | BV-CAC-HO · VS-CAC-HO-MOT-HO · VS-LO-SO-TK |
 | `CongQr.jsx` vẽ từng hộ | BV-VE-JSX · VS-JSX-TRUNG |
@@ -90,7 +93,8 @@ Số dòng code (không kể bài thử): khoảng 114 dòng thêm, 42 dòng b�
 | `HUONG_DAN_CAI.md` | VS-HUONG-DAN-DAN-CHAT |
 
 Kết quả `python3 viec/CONG-HO-1/dot_bien.py` trước soát: đối chứng XANH (50/0) · TỔNG 26 · BẮT 26 · SỐNG 0 · HỎNG 0 · LẠC 0.
-Sau vòng sửa 1: ba đột biến mới chạy riêng, đối chứng XANH (53/0) · TỔNG 3 · BẮT 3 (N22, N20, N21). Cả bộ chạy lại: xem mục Kiểm.
+Sau vòng sửa 1: ba đột biến mới chạy riêng, đối chứng XANH (53/0) · TỔNG 3 · BẮT 3 (N22, N20, N21); cả bộ 29/29.
+Sau vòng sửa 2 (a8e13c5e), cả bộ: đối chứng XANH (55/0) · TỔNG 30 · BẮT 30 · SỐNG 0 · HỎNG 0 · LẠC 0. (VS-HAI-PHEP-CONG bỏ, thay bằng VS-BO-CHAN-SOM.)
 
 ## Ảnh để chủ quán chốt
 `viec/CONG-HO-1/anh/` (chụp màn thật `/quan-ly`, script `chup.js`, 5 đạt · 0 hỏng, không tràn ngang, không lỗi JS):
@@ -116,6 +120,14 @@ Thử tay trên điện thoại, sau khi cài biến cho hộ 2 theo `HUONG_DAN_
 - Đối soát chưa tách tổng tiền Tingee theo hộ (LUAT §5). Dòng hộ 2 có khoá `tingee:ho2:…` vẫn vào phép so Tingee chung (`doiSoat.js` `LIKE 'tingee:%'`); dòng lẫn hộ
   vào CẦN XEM. Muốn có tổng riêng từng hộ thì mở việc sau.
 - `GET /settings` đọc thêm danh sách hộ (`dsHo`) mỗi lần gọi (người soát v1 gợi ý lấy tên hộ 1 từ `settingsObj` cho gọn). Chưa đo trên Turso, chưa đổi.
+- Kế hoạch đã duyệt (`ke_hoach.md` §2) ghi "DONVI-1b, thẻ Hộ kinh doanh gọi hàm này (coCongQr)". `grep -rn "DONVI-1b" server client/src` không ra dòng code nào,
+  và thẻ Hộ kinh doanh (`HoKinhDoanh.jsx`) không hiện trạng thái cổng. Vì vậy không có chỗ nào để nối. Trạng thái cổng từng hộ hiện ở dòng Cổng QR (nghiệm thu của phiếu).
+- Hộ 1 chưa cài Tingee → mọi hộ đều báo "Chưa cài cổng QR…" (đóng an toàn — đúng kế hoạch đã duyệt). Người soát vòng 1 coi đây là lỗi. Vòng sửa 1 đã đổi theo người soát,
+  vòng sửa 2 hoàn lại cho đúng kế hoạch. Nếu bạn muốn hộ 2 vẫn ra QR khi hộ 1 cài thiếu, đó là đổi luật: chỉ cần bỏ một dòng ở `giuCho.js` (phép chặn sớm), kèm đổi ca N21.
+- Câu 503 của hộ ≥ 2 đi thẳng tới App khách (qua `GIU_MA`, `donApp.js`). Câu viết cho nhân viên và có tên hộ (vd «Sami 15»). Câu kiểu nhân viên đã có từ DONVI-1a,
+  việc này chỉ thêm tên hộ; mã lỗi không đổi.
+- `HUONG_DAN_CAI.md` Bước 3, chữ "trùng số": máy luôn đánh dấu hộ số lớn hơn là bị trùng. Nếu thật ra người cài dán nhầm vào biến của hộ 1, hướng dẫn vẫn bảo sửa biến
+  hộ 2. Không lẫn tiền (tiền vào CẦN XEM), chỉ có thể sửa nhầm chỗ.
 - Kho mở dạng nông làm 3 bài (BH2, SAOLUUDEM1, NDAPI1) đỏ oan ở `--day-du` cho tới khi unshallow.
 
 ## Kiểm
@@ -196,7 +208,7 @@ BÀI HỌC:
 ```
 
 ## Vòng sửa 1 — xử lý từng điểm
-1. **Lỗi 1 (giuCho hai phép chặn):** bỏ phép cũ theo hộ 1. `coCongQr(ho)` là phép chặn cổng DUY NHẤT; hộ 1 giữ câu cũ (K5a xanh), hộ khác câu nêu tên hộ. Ca N21 + đột biến
+1. **Lỗi 1 (giuCho hai phép chặn):** [ĐÃ HOÀN LẠI ở vòng sửa 2 — trái kế hoạch đã duyệt] bỏ phép cũ theo hộ 1. `coCongQr(ho)` là phép chặn cổng DUY NHẤT; hộ 1 giữ câu cũ (K5a xanh), hộ khác câu nêu tên hộ. Ca N21 + đột biến
    VS-HAI-PHEP-CONG (đưa phép cũ trở lại → BẮT). Cũng gộp `settings.js` top-level `da_cai` về `coCongQr(1)` (cùng giá trị; một vị từ). Sửa chú thích `congQr.js`: bỏ câu sai
    "DONVI-1b chặn bật lịch" (không có chỗ gọi nào — grep `coCongQr` chỉ ra giuCho.js, settings.js).
    - Đổi thứ tự kèm theo: hộ 1 chưa cài giờ nhận 503 SAU phần tính đơn và kiểm PIN (như NT4 của hộ khác từ DONVI-1a), không còn trước. Bài P3 A3, TINGEE1 A2, SEPAY1 A2/A3 vẫn xanh.
@@ -208,3 +220,150 @@ BÀI HỌC:
 - Nghiệm thu (15) payOS y cũ: bài sẵn `thu_P3.js` (payOS, 102/0) + `thu_SEPAY1.js` chạy lại sau vòng sửa, xanh; `thu_CONGHO1` không đụng payOS.
 - Nghi ngờ (số VA ở Đối soát, chung khoá dán nhầm số gốc, Đối soát theo hộ) → Phát hiện. Khoá chống trùng đổi theo cấu hình lúc tin về: chỉ khi cài thiếu, đã trả "00" thì
   Tingee thôi gửi → ghi CHƯA KIỂM ở báo cáo.
+
+## Soát độc lập — vòng 2 (agent độc lập mới, nguyên văn)
+```
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ. Không có lỗi tiền, điểm, ví hay bảo mật. Không đụng file ngoài Phạm vi.)
+
+Tóm tắt: cả 5 lỗi của vòng 1 đã được xử lý đúng.
+- giuCho.js chỉ còn một phép chặn cổng.
+- Hộ 1 giữ câu 503 cũ.
+- Ba ca mới N20, N21, N22 khoá đúng vế.
+
+Mình tự chạy lại:
+- `thu_CONGHO1` 53/0.
+- Bài cũ, không sửa: TINGEE1 75/0 · DONVI1a 69/0 · P3 102/0 · SEPAY1 78/0.
+- Ba đột biến của vòng sửa: BẮT 3/3.
+- Mình tự dựng thêm 7 đột biến, chạy trong thư mục tạm, không ghi vào kho.
+
+Còn 5 lỗi nhẹ, đều ở hồ sơ, chú thích và độ phủ bài thử:
+- Vòng sửa đổi thứ tự chặn của hộ 1, đi ngược câu chữ của kế hoạch đã duyệt mà không ghi lại.
+- Vế "trùng số" ở webhook chưa có ca khoá.
+- Hồ sơ còn số cũ.
+- Một chú thích cũ ở doiSoat.js.
+- Ca X1 hẹp hơn kế hoạch đã hứa.
+
+LỖI TÌM ĐƯỢC:
+1. `server/utils/giuCho.js:106-115` + `viec/CONG-HO-1/trang_thai.md` (Vòng sửa 1, mục 1) — K1/K6 — NHẸ.
+   - Vòng sửa bỏ phép chặn sớm cũ. Nhưng kế hoạch ĐÃ DUYỆT ghi ngược lại:
+     - `ke_hoach.md:57`: "giuCho.js:79-80 … **giữ nguyên** — hộ 1 y cũ, kể cả thứ tự trước kiểm PIN. Hệ quả ghi rõ: hộ 1 chưa cài Tingee thì mọi hộ báo chưa cài (đóng an toàn)".
+     - `ke_hoach.md:151`: "câu 503 cổng chưa cài (giuCho.js:80) giữ nguyên".
+   - Mục cuối của phiếu (chủ quán duyệt 26.12) không nói gì về điểm này, nên kế hoạch vẫn là căn cứ. trang_thai chỉ ghi "Đổi thứ tự kèm theo", không ghi rằng đây là lệch so với kế hoạch đã duyệt.
+   - Mình rà xem đổi thứ tự có gây hại không:
+     - Hộ 1 chưa cài nay đi qua `taoDon` chiTinh (chỉ tính, không ghi) và `kiemPin` (giuCho.js:100-105) rồi mới 503.
+     - Câu ghi duy nhất mới phát sinh là bộ đếm PIN: `pinKhach.js:56`, PIN sai thì tăng `pin_sai`, PIN đúng thì đặt lại về 0. Thứ tự này đã có sẵn cho NT4 hộ ≠ 1 từ DONVI-1a.
+     - Đơn App: dòng `pos_don_app` vẫn được xoá ở `finally` như cũ (`donApp.js:388-427`). Mã 503 và HTTP vẫn giữ nguyên qua `GIU_MA` (`donApp.js:64, 243`).
+     - Đường nhanh `phienCuaMa` (giuCho.js:91) nay chạy trước 503: trả lại phiên đã có. Vô hại.
+     - Kết luận: không hại tiền. Hành vi mới đúng ý phiếu hơn ("một hàm coCongQr", hộ 2 không bị hộ 1 kéo theo). Nhưng nó đổi hành vi hộ 1 khi chưa cài (luật 6 "hộ 1 y như hôm nay") → phải ghi Phát hiện cho chủ quán biết, không chỉ ghi "kèm theo".
+2. `server/utils/tingee.js:70` — K3 (VI-ME-1: mỗi vế chặn một đột biến) — NHẸ.
+   - `daCauHinh(h)` trong `khopSo` gồm hai vế con: đủ biến (`duBien`) và không trùng số (`trungVoi`, dòng 33-35). N20 chỉ khoá vế đủ biến.
+   - Đột biến tự dựng `daCauHinh(h)` → `duBien(cauHinh(h))` (bỏ vế trùng ở webhook): bài vẫn 53/0, SỐNG. BV-TRUNG-SO chỉ bị N9 bắt, ở bước tạo QR.
+   - Phân tích: gỡ vế này không làm lẫn tiền. Khoá riêng: tin do khoá hộ 2 ký thì tiền nằm ở tài khoản Tingee của hộ 2. Chung khoá: `find` chọn hộ 1 trước. Nên chỉ là thiếu ca khoá cho một hành vi bảo thủ.
+   - Cách sửa gọn: thêm một ca "hai khoá riêng, hộ 2 trùng số với hộ 1, tin ký khoá hộ 2 → chua_khop", hoặc ghi rõ vế này có chủ ý, không khoá.
+3. `viec/CONG-HO-1/trang_thai.md` — K1 (luật 11.11: sau mỗi vòng sửa cập nhật lại MỌI số) — NHẸ.
+   - Dòng 17: "Trên gốc: 12 đạt · 36 hỏng" → nay là 12 · 39.
+   - Dòng 18: "50 đạt" và dòng 47: "Bài thử mới, 50 ca" → nay là 53.
+   - Dòng 50: "114 dòng thêm, 42 dòng bỏ, 7 file" → `git diff --shortstat 3a48242^ HEAD -- server client/src` ra 115/43, 7 file (116/43, 8 file nếu tính `kiem_tra_truoc_khi_giao.js`).
+   - Mục Kiểm chưa có `--day-du` trên HEAD sau vòng sửa (10b9776c/be1d07d3), cũng chưa có `node tu_chay/cong.js chay` (LUAT §6.3). trang_thai hẹn ghi ở bước 11 → báo xong trước khi ghi là thiếu.
+   - Mục Ảnh hưởng ghi "`congQr`: chỉ giuCho.js, thanh-toan.js, settings.js, congQr.js". Thực tế `doiSoat.js:16`, `lichSuVi.js:10`, `danhDauThu.js:8` cũng nạp `./congQr` (lấy hằng số, không đổi hành vi).
+4. `server/utils/doiSoat.js:452` — K4 (đổi dạng khoá thì grep mọi câu tài liệu cùng nghĩa) — NHẸ.
+   - Chú thích vẫn chỉ nói "Tingee 'tingee:<mã giao dịch>'". `congQr.js:18` đã thêm dạng `tingee:ho<n>:<mã>`, còn doiSoat chưa. Dòng này nằm trong Phạm vi `server/**`.
+5. `cong_cu/thu_CONGHO1.js:426` (X1) so với `ke_hoach.md:132` — K1/K4 — NHẸ.
+   - Kế hoạch đã duyệt hứa X1 dò cả "số TK đầy đủ hộ 2" trong log và câu trả (trừ QR). Bài chỉ dò khoá + Client ID. Vòng sửa chỉ sửa câu trong trang_thai cho khớp bài, chưa thêm phần kế hoạch hứa và cũng không ghi là lệch.
+   - Mình dò thử trong thư mục tạm (đột biến bài: thêm hai số TK vào `bi`, bỏ các câu trả có `"qr"`): X1 vẫn xanh → log và câu trả không phải QR KHÔNG chứa số tài khoản. Không có lỗ thật, chỉ là ca đã hứa mà chưa viết.
+
+NGHI NGỜ:
+- Câu 503 của hộ ≥ 2 (`giuCho.js:114`) đi thẳng tới khách App qua `GIU_MA` (`donApp.js:64, 243`). Khách thấy "Hộ kinh doanh «Sami 15» … — thu tiền mặt, hoặc khách quét QR tĩnh của hộ rồi xác nhận tay": lời này viết cho nhân viên, và lộ tên hộ ra App. Câu kiểu nhân viên đã có từ DONVI-1a; việc này chỉ thêm tên hộ. Mã và HTTP giữ nguyên nên hợp đồng `/api/kh` không vỡ (`HOP_DONG_API_KH.md:1184` chỉ khoá mã).
+- `HUONG_DAN_CAI.md` Bước 3 ("trùng số…" → "bạn dán nhầm số của Tứ Quý Đường vào TINGEE_HO2_SO_TK"): khẳng định chắc chắn lỗi nằm ở hộ 2. Nếu thật ra dán nhầm `TINGEE_SO_TK` (hộ 1), máy cũng báo hộ 2 trùng (`trungVoi` chỉ đánh dấu hộ id lớn hơn), và hướng dẫn sẽ bảo sửa một biến đang đúng. Khi đó QR của hộ 1 trỏ sang số của Sami; tiền không tự chốt (CẦN XEM), nên không lẫn tiền.
+- Vẫn còn từ vòng 1 (đã ghi Phát hiện, chưa có phép chặn): chế độ chung khoá mà dán số GỐC của hộ 1 vào `TINGEE_HO2_SO_TK` thì không bị báo trùng (`tingee.js:33` chỉ so chuỗi `SO_TK`, không so BIN). Khoá chống trùng phụ thuộc cấu hình lúc tin về (`tingee.js:72`).
+- `server/routes/settings.js:25` nạp thẳng `trungVoi` từ tingee.js, đi vòng qua lớp `congQr`. Gọn hơn nếu `loiCongQr` trả luôn hộ bị trùng.
+- `settings.js:123`: mỗi lần gọi GET /settings tốn thêm 2 câu đọc qua `dsHo`, chưa đo trên Turso. Nếu `pos_ho_kd` lỗi thì cả GET /settings trả 500.
+
+NGHIỆM THU: 22/22 mục có bằng chứng (bị KHÔNG ĐẠT vì 5 lỗi nhẹ ở trên, không phải vì thiếu mục nghiệm thu). Mục 18 có lưu ý ở lỗi 2.
+1. Đỏ gốc → xanh: `bang_chung_do.txt` 12·39 → 53/0. Mình chạy lại 53/0.
+2. Hộ 2 tạo QR ra số hộ 2: N1 (`thu_CONGHO1.js:176`).
+3. Tiền về đúng → đơn hộ 2 chốt, `ho_id` = 2: N2.
+4. Tin ký khoá hộ 2 cho phiên hộ 1 → không chốt: N3a/N3b.
+5. Tin vào số hộ 1 cho phiên hộ 2 → không chốt, CẦN XEM: N4 (có kiểm Đối soát can_xem).
+6. Sai chữ ký → 401: N5.
+7. Báo lặp → một lần: N6/N6b.
+8. Hộ 2 thiếu một biến → 503: N7 (thử từng biến trong 4 biến).
+9. Chung khoá khác số: N8.
+10. Chung số → báo cấu hình sai: N9.
+11. Phiên tạo ở hộ 2, đổi về hộ 1 mới về tiền → vẫn hộ 2: N10.
+12. Phiên App hộ 2: N11.
+13. Tiền muộn vào ví ghi hộ 2: N12.
+14. K5 hộ 1 và quán một hộ y cũ: `thu_TINGEE1.js` không sửa, 75/0 (mình chạy) + N16 + K5a.
+15. payOS / SePay y cũ: P3 102/0 · SEPAY1 78/0 (mình chạy) + N15.
+16. Tin gửi lại giao dịch cũ (khoá dạng cũ): N14.
+17. Không lộ khoá: X1 + X2 (dò 150 bảng).
+18. Đột biến VS-/BV- cho từng vế khớp hộ: 29/29 theo hồ sơ. Mình chạy lại 3 đột biến của vòng sửa, BẮT 3/3.
+19. Ảnh: 4 file 390/1024 trong `anh/` + mục "## Ảnh để chủ quán chốt".
+20. Dòng Cổng QR từng hộ, không số tài khoản: M1/M2.
+21. Câu báo nêu tên hộ + thu tiền mặt: N7.
+22. `HUONG_DAN_CAI.md`: F1 + mình đọc toàn văn. Không có số ≥ 8 chữ số, có nhắc "không dán vào chat". Câu "Hộ 2 · Sami 15" khớp `HoKinhDoanh.jsx:44`.
+
+Các mục soát theo thứ tự yêu cầu:
+1. K3:
+   - Bài chạy máy chủ thật + HMAC thật, kiểm hành vi chứ không kiểm marker, nên marker suông không làm bài xanh được (T1 và F1 là dò chuỗi, chấp nhận được). Gốc đỏ 39 ca.
+   - N21 (`thu_CONGHO1.js:208-217`): bắt VS-HAI-PHEP-CONG, có kiểm cả việc tin hộ 2 chốt được.
+   - N20 (`:357-366`): bắt VS-KHOP-BO-DU-BIEN.
+   - N22 (`:345-354`): bắt VS-VE-HO-BO-SDT. Mình dựng thêm đột biến dời vế lẫn hộ ra SAU `if (laApp && vaoViDuoc(p) && !muonChot) return vaoVi(p)` → N22 BẮT, tức nhánh vào ví được chạy thật.
+   - Các đột biến tự dựng khác:
+     - `tkKhac` = null khi hộ 1 ký → N18 BẮT.
+     - Hộ 1 dùng câu 503 mới → K5a BẮT.
+     - `da_cai: true` cố định → SỐNG trong CONGHO1 nhưng `thu_TINGEE1.js:205` A5 khoá (mình đọc, không chạy đột biến).
+     - Dời vế lẫn hộ ra sau `thatBai` → SỐNG, vô hại (that_bai không có tiền).
+2. K4:
+   - `grep congQr|daCauHinh|coCongQr|loiCongQr|tingee.` trên `server/`: chỉ ra giuCho.js:20,79,112 · settings.js:24-25,122,125 · thanh-toan.js:56,341,347 · congQr.js. `payos.daCauHinh` của bài cũ thay hàm thẳng trên module (`thu_SUATIEN1:422`, `thu_GIOVANG1:80`) vẫn chạy được qua `congQr()?.daCauHinh()`.
+   - Mọi đường tạo phiên QR đi qua `taoPhien` (`thanh-toan.js:79`, `donApp.js:406`). `INSERT INTO pos_phien_thanh_toan` chỉ ở giuCho.js:149.
+   - `grep "ho !== 1|ho === 1"`: chỉ còn giuCho.js:113 (chọn câu). Khoá `tingee:ho<n>:` vẫn khớp `congCuaKhoa` và `doiSoat.js:472-475`. Không chỗ nào khác tách khoá tingee.
+   - Còn sót: chú thích doiSoat.js:452 (lỗi 4).
+3. K5:
+   - Phép chặn cổng `coCongQr(ho)` cho đi qua đúng các luồng hợp lệ: hộ 1 Tingee/SePay/payOS đủ biến · hộ 2 đủ biến dù hộ 1 thiếu (N21) · App hộ 2 · CONG_QR lạ thì chặn với câu cũ.
+   - Vế lẫn hộ (`thanh-toan.js:216-221`) đứng sau `tkKhac`. Không chặn oan: payOS/SePay hộ 1 (`t.ho ?? 1`), phiên cũ `ho_id` NULL → 1 (`ho/tinh.js:63`), tin đúng hộ sau một dòng lẫn hộ vẫn chốt (N4b). Xác nhận tay không đi qua `xuLyTienVe`.
+   - `docBao`: hộ 1 chỉ so VA như cũ. Chặn oan duy nhất là hộ ≥ 2 cài hỏng biến lúc tiền về (N20, có chủ ý theo kế hoạch §1/§3).
+4. K1: lỗi 1, 3, 5. Các chú thích congQr.js:24-26, giuCho.js:109-111, tingee.js đầu file, :63-66 đúng với code.
+5. Đường tiền: không trường tiền nào lấy từ client. Số tiền so với `p.con_lai` trong CSDL. Hộ lấy từ `ho_id` của phiên và từ khoá ký + số nhận đã ký.
+6. P1: vòng sửa không đụng `client/src`. `dist` dựng lại cùng commit 40c6720b; `index.html` trỏ `index-CYyH3fYC.js`, bundle có chuỗi "trùng số tài khoản với" và `cac_ho`.
+7. Nghiệm thu: như trên.
+8. Đơn giản / đối soát:
+   - Code gọn (~115 dòng). `settings.js` nạp thẳng tingee (xem NGHI NGỜ).
+   - Tiền về tài khoản hộ 2 CHƯA có quy tắc đối soát riêng theo hộ (LUAT §5): dòng hộ 2 vẫn vào phép so Tingee chung `LIKE 'tingee:%'`. Hiện mới ghi ở Phát hiện, cần chủ quán biết.
+
+Bảo mật:
+- Dòng Cổng QR không có số tài khoản, khoá hay Client ID (M1 + `settings.js:122-127`).
+- Khoá không vào CSDL (X2). Client ID bị bỏ khỏi `du_lieu` (`thanh-toan.js:351`).
+- Log không chứa khoá (X1), cũng không chứa số tài khoản (mình dò thêm).
+- HUONG_DAN không có số tài khoản.
+- Số tài khoản vẫn có trong cột `qr`, `du_lieu` và lý do `tkKhac` (có từ TINGEE-1, đã ghi Phát hiện).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy `npm test` / `--day-du` (so băm dist với src) và `node tu_chay/cong.js chay`, theo lệnh.
+- Không chạy lại 26 đột biến cũ của `dot_bien.py`; chỉ chạy 3 đột biến của vòng sửa và 7 đột biến tự dựng.
+- Không xem nhánh / PR song song.
+- Không kiểm giao diện Tingee / Render thật.
+- Không đo GET /settings trên Turso.
+- Không kiểm Turso trả `id` dạng số (bài chạy libsql file).
+
+BÀI HỌC:
+- KHOÁ: ca webhook "hai khoá riêng, hộ 2 trùng số hộ 1 → chua_khop" (vế con `trungVoi` trong khopSo). X1 dò thêm số TK, bỏ các câu trả có QR (như kế hoạch §6 đã hứa).
+- NGUYÊN TẮC (K1, thêm vào KHUON_LOI): "Vòng sửa làm theo lời người soát mà trái câu chữ kế hoạch ĐÃ DUYỆT (vd giữ phép chặn, giữ thứ tự) → ghi rõ 'lệch kế hoạch đã duyệt' + lý do vào Phát hiện cho chủ quán. Lời người soát không thay được duyệt của chủ quán." Thêm vào K3: "vế ghép từ hàm con (daCauHinh = đủ biến ∧ không trùng) → mỗi vế con một đột biến ở MỖI chỗ gọi, không chỉ ở chỗ gọi đã có ca."
+- BỎ: không có.
+
+Từ trí nhớ: không dùng (thư mục trí nhớ của kho trống).
+```
+
+## Vòng sửa 2 — xử lý từng điểm (commit a8e13c5e)
+1. **Lỗi 1 (lệch kế hoạch đã duyệt):** HOÀN LẠI phép chặn sớm theo hộ 1 ở `giuCho.js` (đúng `ke_hoach.md` §2: "giữ nguyên — hộ 1 y cũ, kể cả thứ tự trước kiểm PIN;
+   hộ 1 chưa cài thì mọi hộ báo chưa cài, đóng an toàn"). Lời người soát không thay được duyệt của chủ quán. NT4 `coCongQr(ho)` như bản vá ban đầu (nhánh `ho === 1`
+   ở NT4 bỏ vì không bao giờ tới). Ca N21 đổi thành khoá đúng kế hoạch: hộ 1 cài thiếu → hộ 2 tạo phiên mới 503 câu cũ; phiên hộ 2 đã tạo trước vẫn chốt.
+   Đột biến VS-HAI-PHEP-CONG (giờ là bản code) bỏ, thay VS-BO-CHAN-SOM (gỡ phép chặn sớm → BẮT N21). `settings.js` giữ `da_cai: coCongQr(1)` (cùng giá trị cũ,
+   `thu_TINGEE1` A5 khoá). Ghi Phát hiện để chủ quán biết và quyết nếu muốn đổi luật.
+2. **Lỗi 2 (vế trùng số trong khopSo):** ca N20b (hai khoá riêng; phiên hộ 2 tạo lúc khác số, sau đó số hộ 2 bị đổi trùng hộ 1; tin ký khoá hộ 2 vào số trùng →
+   không chốt) + đột biến VS-KHOP-BO-TRUNG (`daCauHinh(h)` → `duBien(cauHinh(h))`) → BẮT.
+3. **Lỗi 3 (số cũ):** cập nhật số gốc 13 · 40, 55 ca, số dòng code 116/43 (8 file), danh sách nạp `./congQr`. `--day-du` + `cong.js chay` chạy lại trên HEAD cuối (mục Kiểm, Bài học).
+4. **Lỗi 4:** chú thích `doiSoat.js` thêm dạng khoá `tingee:ho<n>:<mã>`.
+5. **Lỗi 5:** ca X1b — log + mọi thân trả về không có QR không chứa số TK đầy đủ hộ 2 (đúng kế hoạch §6 X1).
+- Nghi ngờ (câu 503 tới App có tên hộ; HUONG_DAN "trùng số" chỉ hộ 2; settings nạp thẳng `trungVoi`; GET /settings thêm câu đọc) → Phát hiện, không sửa (nhẹ, không lẫn tiền).
+- Theo LUAT §6.5: vòng soát 2 chỉ còn lỗi NHẸ, đã sửa đúng các lỗi nêu + ca thử + đột biến. Gọi thêm một vòng soát độc lập (vòng 3) cho bản đã hoàn lại.
