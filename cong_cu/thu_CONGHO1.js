@@ -207,15 +207,17 @@ async function main() {
     k('K5a hộ 1 thiếu khoá → 503 với ĐÚNG câu cũ "Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)"', la(r5, 503, 'PAYOS_CHUA_CAU_HINH')
       && r5.j.error === 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)', moTa(r5));
 
-    // Soát v1: phép chặn cũ theo hộ 1 (cong.daCauHinh()) đứng TRƯỚC NT4 → hộ 1 cài thiếu kéo theo hộ 2 đã cài đủ. Một phép duy nhất: coCongQr(hộ của phiên).
-    datHo(1, { ...TG1, soTk: undefined });
+    // Kế hoạch chủ quán duyệt 26.12 (ke_hoach.md §2): chặn sớm theo hộ 1 GIỮ NGUYÊN — hộ 1 chưa cài thì MỌI hộ báo chưa cài (đóng an toàn), câu cũ.
+    // Phiên hộ 2 đã tạo trước đó vẫn nhận tiền (webhook không phụ thuộc biến hộ 1 ngoài khoá ký).
     const p21 = await phienHo(2);
+    datHo(1, { ...TG1, soTk: undefined });
+    await hoBan(2);
     const r21b = await taoPhien();
+    await hoBan(1);
     const r21c = p21.id ? await tinHo(2, p21) : { status: 0, j: {}, tho: 'không có phiên' };
     datHo(1, TG1);
-    const q21 = tkCuaQr(p21.qr);
-    k('N21 hộ 1 cài thiếu (mất TINGEE_SO_TK), hộ 2 đủ → hộ 2 vẫn ra QR trỏ số hộ 2 và tin hộ 2 chốt được; hộ 1 → 503 câu cũ',
-      !!p21.id && q21.soTk === TG2.soTk && la(r21b, 503, 'PAYOS_CHUA_CAU_HINH') && r21b.j.error === 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)'
+    k('N21 hộ 1 cài thiếu (mất TINGEE_SO_TK) → hộ 2 tạo phiên mới cũng 503 câu cũ "Chưa cài cổng QR…" (đóng an toàn, như kế hoạch); phiên hộ 2 tạo trước vẫn chốt',
+      !!p21.id && la(r21b, 503, 'PAYOS_CHUA_CAU_HINH') && r21b.j.error === 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)'
       && nhan(r21c) && (await dongPhien(p21.id))?.trang_thai === 'da_thu', `${js(p21).slice(0, 80)} · ${moTa(r21b)} · ${moTa(r21c)}`);
   });
 
@@ -366,6 +368,15 @@ async function main() {
     datHo(2, TG2);
     k('N20 phiên hộ 2 tạo lúc đủ biến, sau đó mất TINGEE_HO2_BIN, tin ký khoá hộ 2 vào số hộ 2 → "00", KHÔNG chốt, chua_khop tài khoản khác',
       nhan(r) && laTkKhac(sk) && (await dongPhien(p.id))?.trang_thai === 'cho', `${moTa(r)} · ${js(sk).slice(0, 160)}`);
+
+    // Soát v2: vế con "không trùng số" của daCauHinh trong khopSo (khoá riêng mỗi hộ).
+    const pb = await phienHo(2);
+    datHo(2, { ...TG2, soTk: TG1.soTk });
+    const rb = pb.id ? await tinHo(2, pb, { vaAccountNumber: TG1.soTk }) : { status: 0, j: {}, tho: 'không có phiên' };
+    const skb = pb.id ? await suKienCuoi(pb.id) : {};
+    datHo(2, TG2);
+    k('N20b phiên hộ 2 tạo lúc khác số, sau đó TINGEE_HO2_SO_TK bị đổi TRÙNG số hộ 1; tin ký khoá hộ 2 vào số trùng → "00", KHÔNG chốt, chua_khop tài khoản khác',
+      nhan(rb) && laTkKhac(skb) && (await dongPhien(pb.id))?.trang_thai === 'cho', `${moTa(rb)} · ${js(skb).slice(0, 160)}`);
   });
 
   muc('[N15] payOS / SePay chỉ hộ 1 — tin SePay (tài khoản hộ 1) không chốt phiên hộ 2; SePay không ra QR cho hộ 2');
@@ -462,6 +473,9 @@ async function main() {
     const bi = [TG1.khoa, TG1.id, TG2.khoa, TG2.id];
     const lo = [...nhatKy, ...traVe].filter((l) => bi.some((x) => l.includes(x)));
     k('X1 log máy chủ + mọi thân trả về (tạo phiên quầy / App, webhook, /settings, /api/kh) không chứa khoá / Client ID của hai hộ', lo.length === 0, String(lo[0]).slice(0, 120));
+    // Kế hoạch §6 X1: số TK đầy đủ hộ 2 cũng không có trong log / thân trả về — trừ thân có QR (QR mang số TK là bắt buộc).
+    const loSo = [...nhatKy, ...traVe.filter((t) => !/"qr"\s*:/.test(t))].filter((l) => l.includes(TG2.soTk));
+    k('X1b log + thân trả về không có QR → không chứa số TK đầy đủ của hộ 2', traVe.length > 20 && loSo.length === 0, String(loSo[0]).slice(0, 120));
     const bang = (await db.query("SELECT name FROM sqlite_master WHERE type = 'table'").catch(() => [])).map((x) => x.name);
     const loBang = [];
     for (const b of bang) {

@@ -42,8 +42,9 @@ DOT_BIEN = [
   ('BV-TRUNG-SO', 'ch', [(TG, "trungVoi(ho) !== null ? 'trung_so' : null", "false ? 'trung_so' : null", 1)], r'✗ N9 '),
   ('VS-HO-KHONG-QUET-BIEN', 'ch', [(TG, '...Object.keys(process.env).map((k) => Number(MAU_BIEN_HO.exec(k)?.[1])).filter((n) => n >= 2)', '2', 1)], r'✗ N17b '),
   ('VS-KHOP-BO-DU-BIEN', 'ch', [(TG, ': daCauHinh(h) && (va ?', ': (va ?', 1)], r'✗ N20 '),   # soát v1
+  ('VS-KHOP-BO-TRUNG', 'ch', [(TG, ': daCauHinh(h) && (va ?', ': duBien(cauHinh(h)) && (va ?', 1)], r'✗ N20b '),   # soát v2
   # ── tạo phiên / QR (giuCho.js, congQr.js) ──
-  ('VS-HAI-PHEP-CONG', 'ch', [(GC, "  const cong = cach === 'payos' ? congQr() : null;\n", "  const cong = cach === 'payos' ? congQr() : null;\n  if (cach === 'payos' && !cong?.daCauHinh()) return loi(503, 'PAYOS_CHUA_CAU_HINH', 'x');\n", 1)], r'✗ N21 '),   # soát v1
+  ('VS-BO-CHAN-SOM', 'ch', [(GC, "  if (cach === 'payos' && !cong?.daCauHinh()) return loi(503, 'PAYOS_CHUA_CAU_HINH', 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)');\n", '', 1)], r'✗ N21 '),   # soát v2: chặn sớm hộ 1 giữ nguyên (kế hoạch §2)
   ('BV-QR-HO', 'ch', [(GC, 'hetGiay, ho: hoCuaPhien(phien) });', 'hetGiay });', 1)], r'✗ N1 hộ 2 đang bán'),
   ('BV-NT4', 'ch', [(GC, "  if (cach === 'payos' && !coCongQr(ho)) {", '  if (false) {', 1)], r'✗ N7 '),
   ('BV-503-TEN', 'ch', [(GC, '«${tenHo(await dsHo({ query }), ho)}» ', '', 1)], r'✗ N7 '),
