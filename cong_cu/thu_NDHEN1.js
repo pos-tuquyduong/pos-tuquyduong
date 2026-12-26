@@ -356,7 +356,7 @@ async function main() {
     const kt = (r) => r.hen1.trang_thai === 'loi' && r.hen1.xong_luc === cong(MAI, 5) && r.hen1.so_ban === null && r.hen2.trang_thai === 'xong' && s(r.ban) === s(['của chủ quán']);
     const a = await thu(() => doiKhoa(0), () => doiKhoa(1));
     k('L1 người hẹn đã bị khoá → lịch "loi" có lý do lời thường, KHÔNG đăng; lịch của người khác vẫn đăng', kt(a) && /tài khoản/i.test(a.hen1.ly_do), a.l1 + s(a.ban));
-    k('L1b nhật ký "hen_loi" kèm người hẹn; nháp còn nguyên', s(await nk('hen_loi')) === s([{ nguoi: 'qly_hen', luc: cong(MAI, 5), viec: 'hen_loi', so_ban: null, so_khoa: 1 }]), s(await nk('hen_loi')));
+    k('L1b nhật ký "hen_loi" kèm người hẹn', s(await nk('hen_loi')) === s([{ nguoi: 'qly_hen', luc: cong(MAI, 5), viec: 'hen_loi', so_ban: null, so_khoa: 1 }]), s(await nk('hen_loi')));
     await nhip(cong(MAI, 600));
     k('L1c mở khoá lại → lịch đã "loi" không tự đăng', (await soBan()) === 2);
     const b = await thu(() => datQuyen({ nd_cap_nhat: 0 }));
@@ -366,6 +366,10 @@ async function main() {
     await q("DELETE FROM pos_permissions WHERE role = 'owner' AND permission = 'nd_cap_nhat'");
     const d = await thu();
     k('L2c (K5) còn đủ quyền → cả hai đăng; chủ quán không cần dòng quyền', d.hen1.trang_thai === 'xong' && s(d.ban) === s(['của quản lý', 'của chủ quán']), d.l1 + s(d.ban));
+    await dungNen();
+    await luu('nen', 'hẹn'); await luu('khac', 1); const giu = s(await nhapNay()), h5 = await hen(MAI, 'giữ nháp', veQly);
+    await doiKhoa(0); await nhip(MAI); await doiKhoa(1);
+    k('L1d lịch "loi" → nháp y nguyên (còn cái để hẹn lại)', (await henNay(h5)).trang_thai === 'loi' && giu.includes('hẹn') && s(await nhapNay()) === giu, s(await nhapNay()));
   });
   await doan('L3', async () => {
     await dungNen();
@@ -476,9 +480,10 @@ async function main() {
     const lai = await nhapTb(tep);
     k('K3 kho đang có dữ liệu → 409', lai.status === 409);
     await don();
-    const n1 = await nhapTb(tep);
+    const tepK4 = { ...tep, hen: [HEN[0], { ...HEN[1], nguoi: 'qly_hen', tao_luc: '2026-01-02T03:04:05' }] };   // người hẹn ≠ người nhập
+    const n1 = await nhapTb(tepK4);
     const tep2 = await xuat();
-    k('K4 nhập lại vào kho trống: đủ lịch chờ, trả so_hen, nhật ký có việc mới nhập được; xuất ra lại y hệt', n1.status === 200 && n1.j.so_hen === 2 && n1.j.so_nhat_ky === tep.nhat_ky.length && s(tep2.hen) === s(tep.hen) && s(tep2.ban) === s(tep.ban)
+    k('K4 nhập lại vào kho trống: đủ lịch chờ, trả so_hen, nhật ký có việc mới nhập được; xuất ra lại y hệt', n1.status === 200 && n1.j.so_hen === 2 && n1.j.so_nhat_ky === tep.nhat_ky.length && s(tep2.hen) === s(tepK4.hen) && s(tep2.ban) === s(tep.ban)
       && s(tep2.nhat_ky.filter((n) => /hen/.test(n.viec))) === s(tep.nhat_ky.filter((n) => /hen/.test(n.viec))), moTa(n1) + n1.chu.slice(0, 200));
     await nhip(cong(MAI, NGAY));
     k('K4b lịch nhập vào vẫn đăng đúng giờ', (await banNay()).gia_tri.nen === 'chờ 1');

@@ -99,6 +99,7 @@ DOT_BIEN = [
   ('BV-HUY-SO-LA', [(DU, 'return id >= 1 ? tra(', 'return true ? tra(', 1)], 'X4'),
   ('BV-NK-HUY', [(DL, "  await ghiNhatKy(tx, nguoi, 'huy_hen', null, h.so_muc);\n", '', 1)], 'X3b'),
   ('VS-NK-HUY-NGUOI-HEN', [(DL, "ghiNhatKy(tx, nguoi, 'huy_hen'", "ghiNhatKy(tx, h.nguoi, 'huy_hen'", 1)], 'X3b'),
+  ('VS-LOI-XOA-NHAP', [(DL, "  if (h) await ghiNhatKy(tx, h.nguoi, 'hen_loi', null, h.so_muc, luc);\n", "  if (h) await ghiNhatKy(tx, h.nguoi, 'hen_loi', null, h.so_muc, luc);\n  if (h) await tx.run('DELETE FROM nd_nhap');\n", 1)], 'L1d'),
   ('BV-NK-LOI', [(DL, "  if (h) await ghiNhatKy(tx, h.nguoi, 'hen_loi', null, h.so_muc, luc);\n", '', 1)], 'L1b'),
   # ── quyền ──
   ('VS-QUYEN-XEM', [(DU, "router.get('/hen', canQuyen('nd_xem')", "router.get('/hen', canQuyen('nd_cap_nhat')", 1)], 'Q1'),
@@ -119,6 +120,8 @@ DOT_BIEN = [
   ('VS-NHAP-TRE-BANG', [(DL, 'if (h.luc <= bay && (await gianhHen', 'if (h.luc < bay && (await gianhHen', 1)], 'K5b'),
   ('BV-NHAP-TRE-NK', [(DL, "T.LY_DO_HEN.nhap_tre))) await ghiNhatKy(tx, h.nguoi ?? null, 'hen_loi', null, soMuc, bay);", 'T.LY_DO_HEN.nhap_tre))) continue;', 1)], 'K5'),
   ('VS-NHAP-NK-GIO-NAY', [(DL, 'n.so_khoa ?? null, n.luc);', 'n.so_khoa ?? null);', 1)], 'K4'),
+  ('VS-NHAP-HEN-NGUOI-NHAP', [(DL, 'h.ghi_chu ?? null, h.nguoi ?? null, h.tao_luc]', 'h.ghi_chu ?? null, nguoi, h.tao_luc]', 1)], 'K4'),
+  ('VS-NHAP-HEN-TAO-LUC-NAY', [(DL, 'h.ghi_chu ?? null, h.nguoi ?? null, h.tao_luc]', 'h.ghi_chu ?? null, h.nguoi ?? null, bay]', 1)], 'K4'),
   ('BV-NHAP-VIEC-HEN', [(TI, '![...VIEC, ...VIEC_HEN].includes(n.viec)', '!VIEC.includes(n.viec)', 1)], 'K4'),
   ('BV-NHAP-TEP-CU', [(TI, 'nhat_ky = [], hen = [] } = t;', 'nhat_ky = [], hen } = t;', 1)], 'K6'),
   ('BV-NHAP-HEN-MANG', [(TI, '[ban, nhap, anh, nhat_ky, hen].every(Array.isArray)', '[ban, nhap, anh, nhat_ky].every(Array.isArray)', 1)], 'K8'),

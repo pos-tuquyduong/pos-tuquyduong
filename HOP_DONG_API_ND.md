@@ -55,8 +55,9 @@ DOC_TU_CODE: ND-API-1 + ND-HEN-1 (server/nd/duong.js, xacThuc.js, tinh.js, duLie
   - `luc` = giờ Việt Nam `YYYY-MM-DDTHH:mm:ss`, phải SAU bây giờ và không quá 366 ngày; sai → 400 `GIO_HEN_SAI`. CÓ trường `luc` là hẹn giờ — gửi `null` / rỗng cũng 400,
     không lặng lẽ đăng ngay; muốn đăng ngay thì KHÔNG gửi trường này. Các phép kiểm khác như đăng ngay (`ban_goc`, có nháp, ≤ 1 MB). Tối đa 20 lịch đang chờ → 400 `QUA_NHIEU_HEN`.
   - **Nháp đã hẹn vẫn là nháp.** Bấm đăng ngay, hoặc hẹn thêm một lịch khác, thì MỌI nháp đang có đều đi theo — kể cả các mục đang chờ ở lịch trước (đăng ngay = các mục đó ra khách
-    ngay). Muốn đăng riêng thứ khác: bỏ nháp các mục đã hẹn (`DELETE /nhap/:khoa`) rồi mới đăng; lịch đã chụp giá trị nên vẫn đăng đủ, nhưng khi đó huỷ lịch là mất nội dung ấy.
-  - Lịch chụp giá trị mọi nháp LÚC HẸN. Sửa nháp tiếp không đổi lịch; muốn đổi lịch thì huỷ rồi hẹn lại.
+    ngay). Muốn đăng riêng thứ khác: bỏ nháp các mục đã hẹn (`DELETE /nhap/:khoa`) rồi mới đăng; lịch đã chụp giá trị nên vẫn đăng đủ,
+    nhưng khi đó huỷ lịch, hoặc lịch thành `loi`, là mất nội dung ấy (không cửa nào trả lại giá trị trong lịch).
+  - Lịch chụp giá trị mọi nháp LÚC HẸN. Sửa nháp tiếp — kể cả đã đăng ngay bản sửa — không đổi lịch: tới giờ, các khoá trong lịch về đúng giá trị lúc hẹn. Muốn đổi lịch thì huỷ rồi hẹn lại.
   - **Giờ đăng có thể trễ tối đa khoảng một phút** (máy chủ xem lịch mỗi 60 giây). Máy chủ đang ngủ / khởi động lại lúc tới giờ → đăng bù ngay khi thức.
   - Tới giờ: bản mới = bản đang chạy LÚC ĐÓ + các khoá trong lịch (thay đổi khác từ lúc hẹn còn nguyên), `nguoi` / `ghi_chu` của lịch. Nháp giống hệt giá trị vừa đăng thì xoá, nháp đã
     sửa tiếp thì giữ. App đang mở mà lịch vừa đăng → lần Đăng kế tiếp gặp 409 `CO_BAN_MOI_HON` như khi người khác đăng.
