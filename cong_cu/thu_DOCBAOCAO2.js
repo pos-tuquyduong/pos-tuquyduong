@@ -6,7 +6,7 @@
  *  BÀI NÀY PHẢI ĐỎ TRƯỚC KHI VÁ (K3). Chạy ở GỐC kho POS:
  *      node cong_cu/thu_DOCBAOCAO2.js [--may-chu <thư mục server (bản sao đột biến)>] [--v1 <thư mục server bản cũ>]
  *  --v1: so TỪNG DÒNG bảy cửa v1 của bản cũ với bản đang thử trên CÙNG kho (K5) — chỉ khác đúng các trường mới.
- *  Khuôn thu_DONVI1a.js: database.js thật trên kho TẠM, giờ giả; hộ đổi theo lịch: 06:00–12:00 hộ 1 · 12:00–19:00 hộ 2. Đơn / huỷ / đền / hoàn / gift / kết thúc
+ *  Khuôn thu_DONVI1a.js: database.js thật trên kho TẠM, giờ giả; hộ đổi theo lịch giờ: sáng hộ 1, chiều hộ 2. Đơn / huỷ / đền / hoàn / gift / kết thúc
  *  gói đi qua cửa thật; vài loại dữ liệu cũ gieo thẳng. Khoá, trần lượt, trang, 366 ngày, nhật ký của đủ chín cửa: cong_cu/thu_DOCBAOCAO1.js.
  *  Số mong đợi viết TAY (cách tính ghi cạnh ca) — không chép công thức máy chủ.
  * ═══════════════════════════════════════════════════════════════════════════

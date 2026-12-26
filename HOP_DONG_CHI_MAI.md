@@ -1,10 +1,11 @@
 # Hợp đồng cửa `/api/chimai` — POS → máy chủ app Chi Mai (chỉ đọc)
 
-PHIEN_BAN: 1
-NGAY: 2026-12-25
+PHIEN_BAN: 2
+NGAY: 2026-12-26
 DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT nguồn), server/chimai/duong.js (router), server/chimai/duLieu.js (câu đọc),
-  server/chimai/khoa.js (khoá + nhật ký), server/chimai/caiDat.js (màn Cài đặt riêng), server/utils/doanhThuNgay.js (biểu thức chung với Báo cáo)
-  — bài thử cong_cu/thu_DOCBAOCAO1.js so BẰNG khối máy đọc dưới đây với câu trả lời thật và với danh sách thẻ "Kết nối Chi Mai"
+  server/chimai/khoa.js (khoá + nhật ký), server/chimai/caiDat.js (màn Cài đặt riêng), server/utils/doanhThuNgay.js (biểu thức chung với Báo cáo),
+  server/utils/tienDaTra.js (tiền khách trả cho gói), server/utils/giaoHang.js (chuyến đã chạy), server/utils/goiKhach.js (lượt lấy từ gói)
+  — bài thử cong_cu/thu_DOCBAOCAO1.js (và số của bản 2: cong_cu/thu_DOCBAOCAO2.js) so BẰNG khối máy đọc dưới đây với câu trả lời thật và với danh sách thẻ "Kết nối Chi Mai"
 
 <!-- Nguồn DUY NHẤT về cửa /api/chimai. Chủ: POS. Đổi cửa / trường → đổi file này cùng PR, tăng PHIEN_BAN, ghi nhật ký cuối file.
      Không xoá / đổi tên trường đang dùng; buộc phải đổi thì giữ trường cũ song song ít nhất một đợt. -->
@@ -26,7 +27,7 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
   nhất** (`tu` = hôm nay − 6, `den` = hôm nay) ở các cửa theo ngày, rồi **xoá mọi dòng cũ của khoảng đó và ghi lại theo `ma`** — không cộng dồn. `ma`
   ổn định: kéo lại cùng khoảng ra cùng mã; dòng của phiếu bị huỷ / sửa sau đó sẽ biến mất hoặc đổi số, nên phải THAY cả khoảng, không chỉ thêm.
 - Mỗi lần đọc thành công POS ghi một dòng nhật ký (lúc, cửa, khoảng ngày, trang, số dòng, IP) — chủ quán xem ở thẻ Kết nối Chi Mai. POS không lưu
-  bản sao dữ liệu đã trả. Đo 25.12 (bài thử, dữ liệu thử): một lần kéo 7 ngày đủ 7 cửa (trang 1, gồm 501 nguyên liệu) ≈ 46 KB JSON; một dòng nhật ký ≈ 58 byte.
+  bản sao dữ liệu đã trả. Đo 26.12 (bài thử, dữ liệu thử): một lần kéo 7 ngày đủ 9 cửa (trang 1, gồm 501 nguyên liệu) ≈ 47 KB JSON; một dòng nhật ký ≈ 58 byte.
 - Không có dữ liệu cá nhân: không SĐT, không tên khách, không từng đơn, không giá vốn bán. Ngoại lệ chủ quán chốt: `/phieu-nhap` trả giá nhập POS.
 - `ho` = hộ kinh doanh nhận tiền (1, 2…; đơn cũ trước khi có hộ = 1). `ho: null` = kho chung (dòng kho không gắn đơn: pha chế, kiểm kê, hao hụt
   phát sinh, xuất sang Chi Mai).
@@ -37,10 +38,37 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
 | `GET /nguyen-lieu` | `trang?` | `ma, ma_nl` (mã nguyên liệu POS), `ten, don_vi_luu, nhom, dang_dung` (1 / 0) | `nl:<ma_nl>` |
 | `GET /cong-thuc` | `trang?` | `ma, mon_id, mon, co` (mã cỡ; `null` = món một cỡ), `ma_nl, luong` (đơn vị lưu, cho **1 ly**, đã nhân hệ số cỡ) — chỉ món pha tại chỗ; món làm sẵn trừ thành phẩm, không có dòng | `ct:<mon_id>:<co\|->:<ma_nl>` |
 | `GET /tieu-hao` | `tu, den, trang?` | `ma, ngay` (ngày DUYỆT phiếu kho), `ho, ma_nl, loai, luong` (đơn vị lưu; dương = ra khỏi kho; kiểm kê dư = âm) | `th:<ngay>:<ho\|->:<ma_nl>:<loai>` |
+| `GET /pha-che` | `tu, den, trang?` | `ma, so_phieu, ngay` (ngày DUYỆT phiếu xuất), `mon_id, mon` (món làm sẵn được làm), `so_ra` (số phần ra của món đó trong phiếu, đã cộng / trừ kết quả thực), `ma_nl` HOẶC `tp_mon_id` (thành phần là nguyên liệu, hoặc là một món làm sẵn khác — đúng một cái có giá trị, cái kia `null`), `luong` (đơn vị lưu, dương = đã dùng; nhiều lô cộng một dòng) | `pc:<phiếu>:<mon_id>:<nl<ma_nl>\|m<tp_mon_id>>` |
 | `GET /ban` | `tu, den, trang?` | `ma, ngay, ho, mon_id, mon, co, kenh` (`QUAY`, `APP` hoặc tiền tố kênh sàn), `so_ly, doanh_thu` | `ban:<ngay>:<ho>:<mon_id>:<co\|->:<kenh>` |
-| `GET /doanh-thu` | `tu, den, trang?` | `ma, ngay, ho, so_don, don_huy, doanh_thu, giam, phi_ship, hoan, tien_mat, chuyen_khoan, tru_tai_khoan, san, con_no, lam_tron, tien_thoi` | `dt:<ngay>:<ho>` |
+| `GET /doanh-thu` | `tu, den, trang?` | `ma, ngay, ho, so_don, don_huy, doanh_thu, giam, phi_ship, hoan, tien_mat, chuyen_khoan, tru_tai_khoan, san, con_no, lam_tron, tien_thoi, phi_giao_that, phi_huy_giao, giam_san, tien_goi` | `dt:<ngay>:<ho>` |
+| `GET /goi` | `tu, den, trang?` | `ma, ngay, ho` (hộ của đơn lấy; `tra_lai` / `het_quyen` = hộ bán), `ho_ban` (hộ đã bán gói), `loai` (`giao` / `tra_lai` / `het_quyen`), `so_luot, gia_tri` | `goi:<ngay>:<ho>:<ho_ban>:<loai>` |
 | `GET /phieu-nhap` | `tu, den, trang?` | `ma, so_phieu, ngay` (ngày duyệt), `ma_nl, so_luong` (đơn vị lưu), `don_vi, gia` (giá nhập POS / đơn vị lưu) | `pn:<id dòng>` |
-| `GET /vi` | `tu, den, trang?` | `ma, ngay, ho, nap, tieu` | `vi:<ngay>:<ho>` |
+| `GET /vi` | `tu, den, trang?` | `ma, ngay, ho, nap, tieu, vao_that, ra_that` | `vi:<ngay>:<ho>` |
+
+### Phiếu xuất pha chế (`/pha-che`)
+- Chỉ phiếu ĐÃ DUYỆT; phiếu chờ duyệt, đã huỷ, phiếu phát sinh không vào. Không trả giá vốn.
+- `so_ra` lặp lại ở mọi dòng thành phần của cùng phiếu × món → cộng số phần theo phiếu × món, đừng cộng theo dòng. `so_ra` có thể bằng 0 (mẻ hỏng hết) — đừng chia cho 0.
+- Dòng phiếu rất cũ không ghi làm cho món nào: `mon_id`, `mon`, `so_ra` = `null`, chỗ `<mon_id>` trong `ma` là `-`. POS không đoán.
+- Khớp: Σ `luong` của một `ma_nl` trong một ngày BẰNG `/tieu-hao` loại `pha_che` cùng nguyên liệu, cùng ngày. Dòng `tp_mon_id` không có ở `/tieu-hao` (cửa đó chỉ kể nguyên liệu).
+
+### Phí giao, giảm sàn, tiền gói (`/doanh-thu` bản 2)
+- `phi_giao_that` = phí Ahamove thật của các chuyến ĐÃ CHẠY (đã lấy hàng hoặc đã xong); `phi_huy_giao` = phí huỷ chuyến. Theo ngày và hộ của ĐƠN. Gồm cả đơn thử và đơn huỷ,
+  vì tiền thật đã chi. Σ mọi hộ một ngày BẰNG POS › Đối soát › Giao hàng. Ngày chỉ có phí giao vẫn có dòng, các số khác 0.
+- `giam_san` = khoản quán giảm trên đơn sàn còn tính doanh thu (không nằm trong `giam`).
+- **Phép kiểm:** Σ `/ban.doanh_thu` − `giam` − `giam_san` + `phi_ship` = `doanh_thu`, đúng cho mọi ngày × hộ. Lệch duy nhất đã biết: đơn lấy từ gói tổng 0 đồng mà có thêm món tính
+  tiền được giảm hết — Báo cáo › Hàng ngày không đếm đơn này (nên `giam` không có khoản giảm), còn Báo cáo › Sản phẩm vẫn đếm món. Lệch đúng bằng tiền món đó; POS không nắn số.
+- `tien_goi` = phần của `doanh_thu` là tiền khách đã trả cho gói trả trước (sau phần giảm chia về dòng gói). KHÔNG gồm thẻ hạng: thẻ hạng cũng nằm trong `doanh_thu` nhưng không phải gói.
+
+### Gói trả trước (`/goi`)
+- `giao` = lượt khách lấy từ gói, kể cả lấy ngay trong đơn mua. `tra_lai` = phần còn lại khi kết thúc gói CÓ hoàn. `het_quyen` = phần còn lại khi kết thúc KHÔNG hoàn hoặc
+  khách xoá tài khoản.
+- Giá trị một lượt = tiền khách đã trả cho gói ÷ tổng lượt, cộng dồn từng đồng: với mỗi gói, Σ `giao` + `tra_lai` + `het_quyen` + phần chưa lấy = `tien_goi` của gói đó, lượt cuối
+  nhận phần lẻ. Một dòng đơn mua nhiều gói: tiền chia nguyên đồng cho từng gói.
+- `tra_lai` là GIÁ TRỊ phần còn lại. Tiền POS hoàn vào ví có thể ít hơn (đơn đã được đền bù một phần), hoặc lệch 1 đồng khi một đơn mua nhiều gói không chia hết.
+- Đơn mua gói bị huỷ (hoặc xoá): cả gói rời `doanh_thu` và `tien_goi`, nên lượt đã lấy của gói đó cũng không còn ở số nào. Vì vậy phải THAY cả khoảng khi kéo lại.
+- Đơn lấy bị huỷ khi gói còn dùng: lượt về lại gói, dòng `giao` giảm; các lượt sau của gói có thể đổi 1 đồng. Huỷ sau khi gói đã kết thúc: gói không nhận lại lượt, giá trị lượt đó
+  chuyển sang `het_quyen` ngày kết thúc.
+
 
 ### Nghĩa từng loại tiêu hao (`/tieu-hao` · `loai`)
 - `ban` — nguyên liệu trừ khi bán món pha tại chỗ (phiếu bán của đơn; hộ của đơn).
@@ -57,23 +85,41 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
   `tien_thoi` ghi riêng để đối chiếu — `tien_thoi` KHÔNG phải doanh thu, là tiền quán giữ hộ khách). `hoan` = tiền hoàn trả theo **ngày hoàn** (đơn hoàn tiền vẫn ở doanh thu ngày bán; ngày hoàn có thể chỉ có `hoan`, các số khác 0).
 - `/ban`: Σ theo món × cỡ BẰNG POS › Báo cáo › Sản phẩm cùng khoảng (không đơn huỷ, không gói nạp).
 - `/vi`: `nap` = tổng nạp ví (bằng Báo cáo › Hàng ngày "tổng nạp"); `tieu` = trừ tài khoản (ví + ví người thân) của đơn hoàn thành — cùng định nghĩa
-  Đối soát POS (Σ mỗi ngày BẰNG Đối soát › tiền › ví: nạp · chi).
+  Đối soát POS (Σ mỗi ngày BẰNG Đối soát › tiền › ví: nạp · chi). Từ bản 2, ngày × hộ chỉ có `vao_that` / `ra_that` cũng có dòng, `nap` và `tieu` = 0.
+- `/vi` bản 2: Σ `vao_that` − Σ `ra_that` từ đầu, mọi hộ, BẰNG POS › Đối soát › "đang giữ hộ khách · tiền nạp" sau khi: trừ phần điều chỉnh tay (`adjust`) và dòng trừ không gắn đơn, trừ
+  số dư bỏ khi khách xoá tài khoản, cộng tiền gift card đã bán mà mã chưa nhập (kể cả thẻ hết hạn).
 - `/tieu-hao` + `/phieu-nhap`: với mỗi nguyên liệu, Σ `so_luong` nhận − Σ `luong` tiêu hao (mọi loại, mọi hộ, từ phiếu đầu tiên) BẰNG tồn POS (Kho › Tồn) —
   cùng tập phiếu kho đã duyệt.
+
+## Bù trừ hai hộ
+Ví khách dùng chung hai hộ: khách nạp ở hộ này, tiêu ở hộ kia. Hộ nhận tiền lúc nạp đang giữ hộ tiền cho hộ bán hàng.
+- `vao_that` = tiền THẬT hộ đã nhận (hoặc tự chịu) mà thành số dư ví của khách: tiền nạp, tiền bán gift card (tính ở ngày và hộ BÁN thẻ, lúc khách nhập mã không tính lại), phần tiền
+  lẻ / tiền thừa khách để vào ví (thu hồi thì âm), tiền mặt và chuyển khoản của đơn huỷ / hoàn / kết thúc gói được trả vào ví, và tiền đền bù.
+- `ra_that` = tiền THẬT khách tiêu từ ví ở đơn của hộ, trừ phần đã hoàn lại ví. Gồm cả ví người thân. Ngày hoàn có thể âm.
+- Cả hai đã BỎ tiền thưởng và tiền quà: đó là phần quán tặng, không hộ nào nhận nên không ai phải trả ai.
+  Đơn trả một phần bằng ví có thưởng mà được hoàn vào ví: sổ ví trả lại cả phần thưởng, nên `vao_that` của lần hoàn nhỏ hơn số tiền hoàn đúng phần thưởng đó.
+- Dòng ví của một đơn tính vào hộ của ĐƠN, dù lúc huỷ / hoàn hộ kia đang mở cửa. Không ghi hộ = hộ 1.
+- **Hộ thiếu = Σ `ra_that` − Σ `vao_that` − số đã chuyển**, cộng dồn từ ngày đầu tiên (không tính riêng từng tháng). Dương = hộ đã bán hàng trừ ví nhiều hơn tiền nhận được → hộ kia chuyển
+  cho số đó. Âm = hộ đang giữ dư: phần khách chưa tiêu cộng phần nợ hộ kia. Chỉ chuyển phần hộ kia đang thiếu.
+- **Vì sao đền bù nằm trong `vao_that`:** hộ làm hỏng là hộ chịu. Hộ 2 đền 20.000 rồi khách tiêu 20.000 đó ở hộ 2 → vào 20.000, ra 20.000, không đòi hộ 1. Khách tiêu ở hộ 1 thì hộ 2 trả hộ 1.
+- KHÔNG tính: điều chỉnh tay, dòng trừ không gắn đơn, bỏ số dư khi xoá tài khoản, quà chào mừng, quà hết hạn, trả nợ — không có tiền chuyển giữa khách và hộ nào.
+- Đơn đã XOÁ hẳn thì dòng ví của nó không còn tra được hộ của đơn → tính theo hộ ghi trên dòng, không có thì hộ 1.
 
 ## Khối máy đọc
 <!-- HOP_DONG_MAY_DOC:BAT_DAU -->
 ```json
 {
-  "phien_ban": 1,
+  "phien_ban": 2,
   "cua": {
     "/nguyen-lieu": ["ma", "ma_nl", "ten", "don_vi_luu", "nhom", "dang_dung"],
     "/cong-thuc": ["ma", "mon_id", "mon", "co", "ma_nl", "luong"],
     "/tieu-hao": ["ma", "ngay", "ho", "ma_nl", "loai", "luong"],
+    "/pha-che": ["ma", "so_phieu", "ngay", "mon_id", "mon", "so_ra", "ma_nl", "tp_mon_id", "luong"],
     "/ban": ["ma", "ngay", "ho", "mon_id", "mon", "co", "kenh", "so_ly", "doanh_thu"],
-    "/doanh-thu": ["ma", "ngay", "ho", "so_don", "don_huy", "doanh_thu", "giam", "phi_ship", "hoan", "tien_mat", "chuyen_khoan", "tru_tai_khoan", "san", "con_no", "lam_tron", "tien_thoi"],
+    "/doanh-thu": ["ma", "ngay", "ho", "so_don", "don_huy", "doanh_thu", "giam", "phi_ship", "hoan", "tien_mat", "chuyen_khoan", "tru_tai_khoan", "san", "con_no", "lam_tron", "tien_thoi", "phi_giao_that", "phi_huy_giao", "giam_san", "tien_goi"],
+    "/goi": ["ma", "ngay", "ho", "ho_ban", "loai", "so_luot", "gia_tri"],
     "/phieu-nhap": ["ma", "so_phieu", "ngay", "ma_nl", "so_luong", "don_vi", "gia"],
-    "/vi": ["ma", "ngay", "ho", "nap", "tieu"]
+    "/vi": ["ma", "ngay", "ho", "nap", "tieu", "vao_that", "ra_that"]
   }
 }
 ```
@@ -81,3 +127,5 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
 
 ## Nhật ký
 - v1 (25.12.2026, DOC-BAO-CAO-1): bảy cửa chỉ đọc, khoá `cmk_`, trần 60 / phút / IP, 500 dòng / trang, ≤ 366 ngày, nhật ký mỗi lần đọc.
+- v2 (26.12.2026, DOC-BAO-CAO-2): chỉ THÊM, mọi trường bản 1 giữ tên, nghĩa, số. Cửa mới `/pha-che`, `/goi`; `/doanh-thu` thêm `phi_giao_that`, `phi_huy_giao`, `giam_san`, `tien_goi`;
+  `/vi` thêm `vao_that`, `ra_that`. `/doanh-thu` và `/vi` có thể có thêm dòng (ngày × hộ chỉ có số mới), các số bản 1 của dòng đó = 0. Mục "Bù trừ hai hộ".
