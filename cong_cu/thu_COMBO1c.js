@@ -534,6 +534,7 @@ async function main() {
       await ca('C4f5 B lẻ có topping (30.000/cái), B trong combo cũng có topping: +12; đền 1 cái −3, đền nốt 3 → 0', lys, [[1, 30000], [3, 90000]], [12, 9, 0]);
       await voi(T1, 'tich_diem', 0, () => ca('C4f6 topping TẮT điểm: +10; đền 2 cái 60.000 chỉ trừ phần bánh 50.000 (−5), đền nốt 2 → 0', lys, [[2, 60000], [2, 60000]], [10, 5, 0]));
     });
+    await voi(B, 'tich_diem', 0, () => ca('C4f7b (giữ nguyên) như C4f7 nhưng dừng sau khi đền 4 B lẻ: giữ 10 điểm — phép I8 (C4d2) phải đồng ý', [cq(bat.id, AB), banh(4)], [[4, 100000]], [10, 10]));
     await voi(B, 'tich_diem', 0, () => ca('C4f7 (giữ nguyên) combo BẬT điểm + B TẮT điểm: +10 (chỉ phần Trà 109.091); đền cả 4 B lẻ → vẫn 10; hoàn nốt 200.000 → 0', [cq(bat.id, AB), banh(4)], [[4, 100000], 200000], [10, 10, 0]));
     await ca('C4f8 (giữ nguyên) combo BẬT điểm + B lẻ bật: +30; đền cả 4 B lẻ → 20', [cq(bat.id, AB), banh(4)], [[4, 100000]], [30, 20]);
     await ca('C4f9 (giữ nguyên) đơn KHÔNG combo, Bánh C 40.000 + 4 B: +14; đền 1 → 11, đền nốt 3 → 4', [{ product_id: C.id, quantity: 1 }, banh(4)], [[1, 25000], [3, 75000]], [14, 11, 4]);

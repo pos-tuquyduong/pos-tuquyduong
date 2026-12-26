@@ -16,7 +16,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CT, KH, DA, CB = 'server/routes/chuong-trinh.js', 'server/routes/kh/index.js', 'server/utils/donApp.js', 'server/utils/combo.js'
 O, HD, TH, DQ = 'server/routes/orders.js', 'server/utils/dongHoaDon.js', 'server/routes/customers-v2.js', 'server/utils/donQuay.js'
 MR, GH, SC, TT = 'server/routes/don-mo-rong.js', 'server/utils/giaoHang.js', 'server/routes/damages.js', 'cong_cu/khop/trong_tai.js'
-DT = 'server/utils/diemThat.js'
+DT, BB = 'server/utils/diemThat.js', 'cong_cu/gia_lap/bat_bien.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, mục chạy)
 DOT_BIEN = [
@@ -81,6 +81,9 @@ DOT_BIEN = [
   ('VS-DIEM-THIEU-COT', [(DT, 'gia_ct, combo_so', 'gia_ct', 1)], r'✗ C4f2 ', 'C4f'),   # lọc theo cột quên đọc → không lọc gì
   ('VS-DIEM-BO-CA-MA', [(DT, 'x.dong_cha_id == null && x.combo_so == null', 'x.dong_cha_id == null && !dong.some((y) => y.combo_so != null && y.product_code === x.product_code)', 1)], r'✗ C4f7 ', 'C4f'),   # bỏ cả dòng lẻ cùng mã
   ('VS-DIEM-BO-TOPPING', [(DT, 'Number(c.dong_cha_id) === Number(ly.id))]', 'Number(c.dong_cha_id) === Number(ly.id) && !dong.some((y) => y.combo_so != null))]', 1)], r'✗ C4f6 ', 'C4f'),   # đơn có combo thì quên topping của ly lẻ
+  ('BV-I8-DEN-TAT', [(BB, "i.tich_diem = 0${chiLe('i')})", 'i.tich_diem = 0)', 1)], r'✗ C4d2 .*I8', 'C4f,C4d'),
+  ('BV-I8-DEN-THEM', [(BB, "ly.dong_cha_id IS NULL${chiLe('ly')} GROUP BY", 'ly.dong_cha_id IS NULL GROUP BY', 1)], r'✗ C4d2 .*I8', 'C4f,C4d'),
+  ('VS-I8-BO-CA-DEN', [(BB, "WHERE l.action = 'refund' AND EXISTS (SELECT 1", "WHERE l.action = 'refund' AND l.order_id NOT IN (SELECT order_id FROM pos_order_items WHERE combo_so IS NOT NULL) AND EXISTS (SELECT 1", 1)], r'✗ C4d2 .*I8', 'C4f,C4d'),   # đơn có combo thì bỏ luôn đền món tắt
   ('BV-K8-MON', [('client/src/pages/CaiDat/ChuongTrinh.jsx', ' mon: mon.filter((p) => !Number(p.khong_vao_ct)),', ' mon,', 1)], r'✗ K8 ', 'thu_CT1b'),   # bỏ lọc món đã bật công tắc
   ('VS-K8-NUT', [('client/src/pages/CaiDat/ChuongTrinh.jsx', '{nguon.mon.map(', '{nguon.monCombo.map(', 1)], r'✗ K8 ', 'thu_CT1b'),   # vẽ nút từ danh sách của combo
   ('BV-GIA-CT', [('client/src/pages/BanHang/combo.js', 'd.gia_ct ?? ', '', 1)], r'✗ L4b ', 'thu_CT1b'),
