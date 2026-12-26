@@ -129,7 +129,7 @@ async function main() {
   const hoDon = async (id) => (await mot('SELECT ho_id FROM pos_orders WHERE id = ?', [id]))?.ho_id;
   const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.message); } finally { datGio(null); } };
 
-  /** Đơn `nghin` nghìn đồng. cach: 'cash' | 'transfer' | 'cho_thu'. → id đơn. */
+  /** Đơn `nghin` nghìn đồng. cach: 'cash' | 'transfer'. → id đơn. */
   const ban = async (nghin, cach = 'cash', them = {}) => {
     const t = nghin * 1000;
     const r = await goi('POST', '/pos/orders', { items: [mon(nghin)], payment_method: cach, ...(cach === 'cash' ? { cash_amount: t, cash_received: t, change_amount: 0 } : {}),
@@ -148,7 +148,7 @@ async function main() {
   const doiCuoi = () => mot('SELECT * FROM pos_ho_doi ORDER BY id DESC LIMIT 1');
   const xemKet = async (ngay = HOM_NAY) => {
     imLang();
-    try { return doiSoat.ketNgay ? await doiSoat.ketNgay(ngay) : { ket: await doiSoat.soKet(ngay) }; } finally { noiLai(); }
+    try { return doiSoat.ketNgay ? await doiSoat.ketNgay(ngay) : { ket: (await doiSoat.chayDoiSoat({ kieu: 'ngay', ngay })).ket }; } finally { noiLai(); }
   };
   const khayCua = (kq, ho) => (kq.ket_ho || []).find((x) => x.ho === ho) || {};
   const dsHo = () => goi('GET', '/pos/ho');
@@ -156,7 +156,7 @@ async function main() {
   const soSanhTong = async (tu, den) => {
     const ra = {};
     for (const cach of ['cash', 'transfer']) {
-      const caQuan = Number(await doiSoat.tienTheoSo(tu, den, cach));
+      const caQuan = (await doiSoat.tienTheoSo(tu, den, cach)).rong;
       if (!ket) { ra[cach] = 'chưa có'; continue; }
       const moc = await ket.mocHaiKhay(db.query);
       const cuoi = `${ngayCach(1)}T00:00:00`;
@@ -181,7 +181,10 @@ async function main() {
     const dong = await mot("SELECT * FROM pos_doi_soat_ghi WHERE loai = 'ket' ORDER BY id DESC LIMIT 1");
     k('A3 đếm két quán một hộ → ghi như trước, ho_id trống', la(dk, 201) && dong.ho_id === null && dong.de_lai === 5000, `${moTa(dk)} ${js(dong)}`);
     const kq = await xemKet(ngayCach(-1));
-    k('A4 két quán một hộ = soKet cũ, không có khay theo hộ', js(kq.ket) === js(await doiSoat.soKet(ngayCach(-1))) && kq.ket_ho === undefined && kq.khay_rut === undefined && !!doiSoat.ketNgay, js(Object.keys(kq)));
+    k('A4 két quán một hộ: đúng các ô và số như trước (ngày đếm đầu tiên — chưa có mốc), không có khay theo hộ', js(Object.keys(kq.ket).sort()) === js(['ky', 'trang_thai', 'so_dem', 'de_lai', 'nguoi', 'luc', 'moc', 'so_theo_so', 'chenh', 'lich_su'].sort())
+      && kq.ket.trang_thai === 'chua_co_moc' && kq.ket.so_dem === 5000 && kq.ket.so_theo_so === null && kq.ket_ho === undefined && kq.khay_rut === undefined, js(kq.ket));
+    const kqN = await xemKet();
+    k('A4b hôm nay chưa đếm: mốc hôm qua 5.000, sổ 5.000', kqN.ket.trang_thai === 'chua_dem' && kqN.ket.so_theo_so === 5000 && kqN.ket.moc?.ky === ngayCach(-1), js(kqN.ket));
     const hd = await goi('GET', `/pos/hoa-don/${cu}`);
     k('A5 bill khi công tắc TẮT (mặc định): không có dòng hộ', la(hd, 200) && !('dong_ho' in (hd.j.hoa_don?.quan || {})) && !!hd.j.hoa_don?.quan, js(hd.j.hoa_don?.quan));
     const r = await dsHo();
@@ -297,8 +300,8 @@ async function main() {
     // buổi sáng (hộ 1) chuẩn bị đơn cho các ca sau: đặt giờ lùi về 11:00 không được (sổ nối tiếp) → tạo trong giờ hộ 2 rồi gắn hộ 1 như bill cũ
     luc('12:40:00');
     const gan = async (id) => { await db.run('UPDATE pos_orders SET ho_id = 1, created_at = ? WHERE id = ?', [`${HOM_NAY}T10:00:00`, id]); return id; };
-    billCho = await ban(30, 'cho_thu');
-    await db.run('UPDATE pos_orders SET ho_id = 1, created_at = ? WHERE id = ?', [`${HOM_NAY}T11:00:00`, billCho]);
+    billCho = await ban(30);   // bill mang ra bàn chưa thu (cửa bán mới không tạo ghi nợ nữa — dựng như dữ liệu đang có)
+    await db.run("UPDATE pos_orders SET ho_id = 1, created_at = ?, payment_method = 'cho_thu', payment_status = 'pending', cash_amount = 0, debt_amount = 30000 WHERE id = ?", [`${HOM_NAY}T11:00:00`, billCho]);
     const rut0 = (await xemKet()).khay_rut?.[0] || {};
     k('C10 khay hộ 1 đã rút: chờ đếm, máy tính 125.000, tên hộ', rut0.ho === 1 && rut0.cho_dem === true && rut0.ket_may === 125000 && rut0.so_hien_tai === 125000 && rut0.ten_ho === TEN1, js(rut0));
     luc('12:41:00');
@@ -496,10 +499,10 @@ async function main() {
     const tong = await soSanhTong(ngayCach(-1), HOM_NAY);
     k('C4 Σ hai khay = cả quán (công thức cũ) — tiền mặt và chuyển khoản, sau đủ: bán, CK, thu bill cũ, huỷ, xoá, hoàn, nạp, đơn cũ chưa có hộ', tong.cash?.dung === true && tong.transfer?.dung === true
       && tong.cash.hai[0] !== 0 && tong.cash.hai[1] !== 0 && tong.transfer.hai[1] === 40000, js(tong));
-    k('C4c Σ "tiền mặt hôm nay" của các khay trên màn = tiền mặt hôm nay cả quán', (kq3.ket_ho || []).reduce((s, x) => s + x.tien_mat, 0) === Number(await doiSoat.tienTheoSo(HOM_NAY, HOM_NAY, 'cash')) && (kq3.ket_ho || []).length === 2,
+    k('C4c Σ "tiền mặt hôm nay" của các khay trên màn = tiền mặt hôm nay cả quán', (kq3.ket_ho || []).reduce((s, x) => s + x.tien_mat, 0) === (await doiSoat.tienTheoSo(HOM_NAY, HOM_NAY, 'cash')).rong && (kq3.ket_ho || []).length === 2,
       js((kq3.ket_ho || []).map((x) => x.tien_mat)));
     imLang();
-    const ds = await doiSoat.chayDoiSoat({ loai: 'ngay', ky: HOM_NAY }).catch((er) => ({ loi: er.message }));
+    const ds = await doiSoat.chayDoiSoat({ kieu: 'ngay', ngay: HOM_NAY }).catch((er) => ({ loi: er.message }));
     noiLai();
     k('C4d màn Đối soát ngày: có đủ hai khay, không báo KÉT lệch oan', (ds.ket_ho || []).length === 2 && !js(ds).includes('"bat_bien":"KET"'), ds.loi || js(ds.ket_ho).slice(0, 200));
     const hq = await xemKet(ngayCach(-1));
