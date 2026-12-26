@@ -1,0 +1,61 @@
+COMBO-1c — bằng chứng ĐỎ (K3). Bài thử MỚI chạy trên code GỐC = đỉnh COMBO-1b (26189f2 / ee35a16), hợp đồng v73, cong_cu/khop cũ, trong thư mục nháp;
+rồi chạy trên code đã vá (HEAD 69bdb1b). Dòng ✗ cắt ở ~200 ký tự.
+
+SỐ CA cong_cu/thu_COMBO1c.js: 135
+SỐ CA cong_cu/thu_COMBO1b.js: 88
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 246
+SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
+
+═══ 1. node cong_cu/thu_COMBO1c.js — trên GỐC: TỔNG: 17 đạt · 104 hỏng · 121 ca (thoát 1) · trên bản vá: TỔNG: 135 đạt · 0 hỏng · 135 ca ═══
+(gốc ít ca hơn vì vài mục dừng giữa chừng: App chưa đặt được combo nên không có đơn để xem tiếp)
+  ✗ A1a combo của App: ĐÚNG 17 trường, mã món = `ma` của /menu, tên kèm cỡ, chênh, giá lẻ 55.000 — so BẰNG  — undefined
+  ✗ A1b combo App / cả hai có mặt; combo kênh QUẦY, đang TẮT, HẾT HẠN không có  — []
+  ✗ A1c giá hạng Vàng của combo 47.500 (5 % từng món: 25.909 + 21.591) = đúng tổng đơn THẬT của khách Vàng  — [] · đơn undefined
+  ✗ A1c4 giá hạng làm tròn TỪNG MÓN như đơn: combo 50.008 → 47.507 ở cả /menu lẫn báo giá  — undefined · undefined
+  ✗ A1d3 đặt combo đó → máy chủ chặn COMBO_MON_NGUNG, lời nêu tên món  — HTTP 400 · MON_KHONG_BAN · Món này hiện không bán
+  ✗ A2a App cũ: bỏ khoá `combo` ra thì /menu giống từng byte lúc quán chưa có combo nào
+  ✗ A2a2 không combo nào chạy → `combo: []`; các khoá cũ giữ đúng thứ tự  — ["success","data","topping_toi_da_phan","nhu_cau_ds","nhom_ds","o_co_dinh","status"]
+  ✗ A3a cỡ cố định theo lựa chọn: xin cỡ L cho món không có lựa chọn cỡ L → COMBO_MON_KHONG_DOI  — HTTP 400 · MON_KHONG_BAN
+  ✗ A3b topping trong combo theo trần chung topping_toi_da_phan (10) …  — undefined · HTTP 400 · MON_KHONG_BAN
+  ✗ A3c món của nhóm ẩn trên App: không có ở data[], combo có nó vẫn bán 50.000, đặt lẻ → MON_KHONG_BAN  — HTTP 400 · MON_KHONG_BAN
+  ✗ B1a đơn App ghi ĐÚNG từng dòng như quầy bán cùng combo × 2 … tổng 136.000  — [] ≠ [[1,"Trà A (L)","l…
+  ✗ B1a3 câu trả lời chốt đơn ở quầy không mang bản cấu hình combo nội bộ (combo_ct: % hạng từng hạng, giá lẻ)  — {"product_id":1,"product_code":"CT1",…
+  ✗ B1b combo chỉ bán ở QUẦY đặt từ App → 400 COMBO_KHONG_HOP_LE kèm câu  — HTTP 400 · MON_KHONG_BAN
+  ✗ B1c giá App gửi kèm dòng combo không được đọc: tổng vẫn 50.000  — undefined HTTP 400 · MON_KHONG_BAN
+  ✗ B2a kho 3 bánh: 2 combo + 1 bánh lẻ = 3 → được; + 2 bánh lẻ = 4 → HET_HANG nêu đúng mã bánh  — HTTP 400 · MON_KHONG_BAN
+  ✗ B2b topping trong combo cộng dồn với topping ly lẻ …  — HTTP 400 · MON_KHONG_BAN
+  ✗ B3a voucher TIỀN dùng được với combo cho voucher: 50.000 − 10.000 = 40.000 …  — undefined
+  ✗ B3b báo giá mềm: bỏ voucher %, giữ voucher tiền → 43.000 …  — [null,null]
+  ✗ B3c mã % cả đơn bị gỡ: tổng 80.000 đúng, ma_giam_loi COMBO_CHI_VOUCHER_TIEN …  — undefined
+  ✗ B3d một combo tắt voucher → voucher tiền cũng bị gỡ (90.000), lý do nêu tên combo đó  — [null,null]
+  ✗ B4a báo giá: combo MỘT dòng — tên, đơn giá 68.000, thành tiền 136.000 …  — undefined
+  ✗ B4b hai combo khác nhau + hai dòng CÙNG combo khác lựa chọn + món lẻ xen giữa …  — undefined
+  ✗ B5a: chạy hết mục  — TypeError … (reading 'tao_luc') (App không đặt được combo → không có phiên)
+  ✗ B5b combo bán ở QUẦY hiện trong App: một dòng 120.000 … + món lẻ  — [{"ma":"juice_1","ten":"Trà A (L)",…"don_gia":32273,…
+  ✗ B5e2 danh sách: so_mon 3, mon_dau = tên combo  — {"ma":"ORD-…","tong":140000,…
+  ✗ B6a0 phiên App lưu bản chụp combo kèm giá lẻ từng ô [30.000, 25.000]  — null
+  ✗ B7b đơn giao: mỗi combo một dòng "Combo Trà Bánh (Trà A (L) [Trân châu T x2] + Bánh C)" × 2, món lẻ riêng  — undefined
+  ✗ B7c thẻ khách ở quầy: combo một mục, món lẻ như cũ  — Trà A (M) ×2, Bánh B ×2, Nước M ×3
+  ✗ B7d bill chờ thu: combo một dòng, không lòi khoá nội bộ  — [{"order_id":1006,"product_code":"CT1","product_name":"Trà A (M)",…
+  ✗ B8a món chỉ có trong combo: đền tiền lẫn "chỉ ghi nhận" đều bị từ chối, câu chỉ sang "Làm lại"  — HTTP 200 · HTTP 400 · VUOT_SO_LUONG
+  ✗ B8a2 không ghi dòng sự cố, không cộng ví
+  ✗ B8b bánh LẺ cùng mã vẫn đền được, trần chỉ tính bánh lẻ …  — HTTP 200 · HTTP 400 · VUOT_SO_LUONG
+  ✗ B8b2 bánh trong combo chia 90.909 — trần đền + giá trị hàng hỏng của bánh LẺ vẫn 25.000  — HTTP 200
+  ✗ C1a … ✗ C1e trọng tài chia giá combo (chưa có hàm chiaCombo)  — []
+  ✗ C2a 21 đơn combo mẫu CB01…CB20: số tính tay = trọng tài = máy chủ ở MỌI nơi …  — 0 đơn
+  ✗ C3a bộ sinh --combo …  ✗ C3b đủ kiểu trong 40 đơn …
+  ✗ C4a bán 136.000 − voucher 6.000 = 130.000 …  — undefined {"vi":200000,"diem":0} [0,0,0,0]
+  ✗ C5a: chạy hết mục  ✗ C5c: chạy hết mục  (không đặt được combo từ App)
+  ✗ C6b … ✗ C6h 26 thân sai: mã lỗi MON_KHONG_BAN chung chung thay vì đúng lý do; ✗ C6g2 món lẻ kèm chon → HTTP 200
+  ✗ C6z ba lần gửi song song cùng khoá …  ✗ C6z2 cùng khoá nhưng ĐỔI món trong combo …  ✗ C6l lời ngắn cho khách …  — vì đơn không còn hợp lệ
+
+═══ 2. node cong_cu/thu_COMBO1b.js — trên GỐC: TỔNG: 87 đạt · 1 hỏng · 88 ca · trên bản vá: 88 đạt · 0 hỏng · 88 ca ═══
+  ✗ B4c (đổi ở COMBO-1c) dòng hoá đơn App KH của đơn combo: cùng cách gom với bill quầy — combo một dòng có tiền, món bên trong ngay dưới không tiền  — [["2 x Trà A (M)","51.818đ"],["+ Trân châu T","9.000đ"],["2 x B…
+
+═══ 3. node cong_cu/thu_HOPDONG_KH.js — trên GỐC: 245 đạt · 1 hỏng · trên bản vá: 246 đạt · 0 hỏng ═══
+  ✗ v74: /menu có khoá combo, bốn dòng bảng dẫn "Ghi chú v74", 6 mã COMBO_*, ghi chú đủ trường + hai câu trả lời App, nhật ký COMBO-1c; tin đăng nhập tại quầy ghi đúng v73  — thiếu: khối máy đọc /menu combo, …
+
+═══ 4. node cong_cu/thu_KHOPTIEN2.js — trên GỐC: KHOP-TIEN-2: 106 đạt · 3 hỏng · trên bản vá: 109 đạt · 0 hỏng ═══
+  ✗ W15 số phép so / bắt buộc / có điều kiện của từng nơi = số viết tay …  — ra ["giỏ quầy: [16,12,1] ≠ [19,12,1]","đơn đã ghi: [21,19,0] ≠ [24,19,0]",…
+  ✗ W7 chạy D02, D03, D05, D09, D10, D10b, D25, D25b, D34, CB03 → có dòng tổng (10 đơn), thoát 0 hoặc 1 …
+  ✗ W7 câu trả lời thô ghi lại cho W10: 15 lần đặt … — 13 tệp
