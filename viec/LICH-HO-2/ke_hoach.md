@@ -47,3 +47,11 @@
 
 Luồng hợp lệ phải KHÔNG bị chặn (K5): lịch cũ 24 khung; khung T2–T6 và T7 chồng giờ nhau (khác ngày); ngày cụ thể chồng giờ lịch tuần; lịch chỉ có ngày cụ thể; lịch rỗng;
 gửi lại lịch có ngày vừa qua; tắt hộ chỉ còn trong ngày đã qua.
+
+## 7. Bổ sung sau khi agent chỉ đọc soát kế hoạch (4 câu)
+- Ngày sai dạng / không có thật → 400 kể cả khi nằm ở quá khứ; chỉ ngày CÓ THẬT đã qua mới được bỏ (ca B3).
+- `thuCua` trả 2–8 → trừ 1. Ngày có thật: mẫu chuỗi + `addDaysToDateString(ngay, 0) === ngay`.
+- Bỏ cả bảy thứ → màn không gửi khung tuần (E3b). Hộ thứ hai có thể mang số 3 (E2).
+- Màn gọn giữ danh sách hộ có Sửa / Tắt / Bật / Thêm; người không có `qt_ho_kenh` chỉ xem + Đổi ngay (F7).
+- Đổi ngay không làm mất phần lịch đang sửa ở màn gọn (chỉ dựng lại khi lịch trên máy chủ đổi).
+- G3c của `thu_DOCBAOCAO1.js` sửa theo cấu trúc mới (bài sửa thường: đỏ trên gốc).

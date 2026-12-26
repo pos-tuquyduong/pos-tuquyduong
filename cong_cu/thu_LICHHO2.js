@@ -233,8 +233,8 @@ async function main() {
     k('B2 thu rỗng · trùng · 0 · 8 · chữ "1" · 1.5 · không phải mảng · null → 400 LICH_HO_SAI', b2 === '', b2);
     const N = { tu: '08:00', den: '09:00', ho: 2 };
     const b3 = await saiCa([[{ ...N, ngay: '2027-02-30' }], [{ ...N, ngay: '30/12/2027' }], [{ ...N, ngay: '2027-1-5' }], [{ ...N, ngay: 20271230 }], [{ ...N, ngay: null }], [{ ...N, ngay: '' }],
-      [{ ...N, ngay: '2027-13-01' }], [{ ngay: '2027-02-30', nghi: true }]]);
-    k('B3 ngay không có thật (30/02) · sai dạng · số · null · rỗng · tháng 13 · dòng nghi có ngày sai → 400 LICH_HO_SAI', b3 === '', b3);
+      [{ ...N, ngay: '2027-13-01' }], [{ ngay: '2027-02-30', nghi: true }], [{ ngay: '2026-02-30', nghi: true }]]);
+    k('B3 ngay không có thật (30/02) · sai dạng · số · null · rỗng · tháng 13 · dòng nghi có ngày sai · ngày không có thật nằm ở QUÁ KHỨ (không được lặng lẽ bỏ) → 400 LICH_HO_SAI', b3 === '', b3);
     const b3b = await saiCa([[{ ...N, ngay: T4 }, { ngay: T4, tu: '10:00', den: '11:00', ho: 2 }], [{ ...N, ngay: T4 }, { ngay: T4, nghi: true }], [{ ...N, ngay: T4, thu: [1] }], [{ ...N, nghi: true }],
       [{ ngay: T4, nghi: 1 }], [{ ...N, ngay: T4, nghi: 'có' }]]);
     k('B3b một ngày hai dòng (hai khung · khung + nghi) · vừa thu vừa ngay · nghi không ngay · nghi không phải true / false → 400 LICH_HO_SAI', b3b === '', b3b);
@@ -399,13 +399,15 @@ async function main() {
     const g = thu(() => [[1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5], [6, 7], [1, 3, 5, 6, 7], [7]].map(L.gomThu));
     k('E1 đọc thứ: đủ bảy → "Mọi ngày" · T2–T6 → "T2 đến T6" · "T6…" hai ngày liền → "T7, CN" · rời → "T2, T4, T6 đến CN" · "CN"', js(g) === js(['Mọi ngày', 'T2 đến T6', 'T7, CN', 'T2, T4, T6 đến CN', 'CN']), js(g));
     const gon = (d) => thu(() => { const x = L.docLichGon(d); return x && [x.ho1.id, x.ho2.id, x.tu, x.den, x.thu.join(''), x.ngay.length].join(' '); });
-    const e2 = [gon(D([TUAN])), gon(D([{ ...TUAN, thu: [2, 4] }, { ngay: T4, nghi: true }])), gon(D([])), gon(D([{ ngay: T4, tu: '08:00', den: '09:00', ho: 2 }])), gon(D([TUAN], { ho: [H1, H2, { ...H3, dang_dung: false }] }))];
-    k('E2 vào màn gọn: lịch cũ một khung → đủ bảy thứ · khung theo thứ + ngày · chưa có lịch · chỉ có ngày · có hộ thứ ba ĐANG TẮT', js(e2) === js(['1 2 12:00 19:00 1234567 0', '1 2 12:00 19:00 24 1', '1 2    0', '1 2    1', '1 2 12:00 19:00 1234567 0']), js(e2));
+    const e2 = [gon(D([TUAN])), gon(D([{ ...TUAN, thu: [2, 4] }, { ngay: T4, nghi: true }])), gon(D([])), gon(D([{ ngay: T4, tu: '08:00', den: '09:00', ho: 2 }])), gon(D([TUAN], { ho: [H1, H2, { ...H3, dang_dung: false }] })), gon(D([{ ...TUAN, ho: 3 }], { ho: [H1, { ...H2, dang_dung: false }, H3] }))];
+    k('E2 vào màn gọn: lịch cũ một khung → đủ bảy thứ · khung theo thứ + ngày · chưa có lịch · chỉ có ngày · có hộ thứ ba ĐANG TẮT · hộ thứ hai mang số 3 (hộ 2 đã tắt)', js(e2) === js(['1 2 12:00 19:00 1234567 0', '1 2 12:00 19:00 24 1', '1 2    0', '1 2    1', '1 2 12:00 19:00 1234567 0', '1 3 12:00 19:00 1234567 0']), js(e2));
     const giu = [D([TUAN], { ho: [H1, H2, H3] }), D([TUAN], { ho: [H1] }), D([{ tu: '06:00', den: '12:00', ho: 1 }, TUAN]), D([TUAN], { mac_dinh: 2 }), D([{ ...TUAN, ho: 1 }]), D([TUAN, { ngay: T4, tu: '08:00', den: '09:00', ho: 1 }]),
       D([TUAN], { ho: [H1, { ...H2, dang_dung: false }] })].map(gon);
     k('E2b giữ màn đang có: ba hộ · một hộ · hai khung · mặc định hộ 2 · khung của hộ 1 · ngày cụ thể ghi giờ hộ 1 · hộ 2 đang tắt → null', giu.every((x) => x === null), js(giu));
     const vong = [[TUAN], [{ ...TUAN, thu: [2, 4] }, { ngay: T4, tu: '08:00', den: '09:00', ho: 2 }, { ngay: T5, nghi: true }], [], [{ ngay: T5, nghi: true }]].map((l) => thu(() => js(L.ghiLichGon(L.docLichGon(D(l)))) === js(l)));
     k('E3 mở rồi lưu lại không đổi gì → gửi ĐÚNG lịch cũ từng chữ (lịch cũ không tự mọc thu, không sinh nhật ký thừa)', vong.every((x) => x === true), js(vong));
+    const bo7 = thu(() => js(L.ghiLichGon({ ...L.docLichGon(D([TUAN, { ngay: T4, nghi: true }])), thu: [] })));
+    k('E3b bỏ chọn cả bảy thứ → gửi lịch KHÔNG có khung tuần (máy chủ từ chối thu rỗng), ngày cụ thể vẫn còn', bo7 === js([{ ngay: T4, nghi: true }]), bo7);
     const ten = (id) => (id === 2 ? 'Nắng 9' : 'Bốn Mùa');
     const cau = thu(() => [{ ngay: '2026-12-30', tu: '08:00', den: '22:00', ho: 2 }, { ngay: '2027-01-03', nghi: true }, { ngay: '2026-12-28', nghi: true }].map((x) => L.cauNgay(x, ten)));
     k('E4 câu một ngày: "T4 30/12: 08:00–22:00 bán bằng Nắng 9" · "CN 03/01: cả ngày bán bằng Bốn Mùa" · "T2 28/12: …"', js(cau) === js(['T4 30/12: 08:00–22:00 bán bằng Nắng 9', 'CN 03/01: cả ngày bán bằng Bốn Mùa', 'T2 28/12: cả ngày bán bằng Bốn Mùa']), js(cau));
