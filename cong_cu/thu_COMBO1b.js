@@ -435,12 +435,18 @@ async function main() {
     await db.run('UPDATE pos_orders SET balance_amount = total, cash_amount = 0 WHERE id = ?', [r5.order.id]);
     k('L4 đơn chỉ có combo bán ở quầy → không mở hộp đền; câu báo chỉ ĐÚNG nút đang dùng được: tiền mặt → Hoàn tiền (trần > 0), trả bằng tài khoản (trần 0) → Huỷ đơn', e5.v === null && tran5 > 0 && (await hoan(r5)) === 0
       && /bấm Làm lại/.test(e5.b || '') && /bấm Hoàn tiền trong đơn; khách trả bằng tài khoản thì bấm Huỷ đơn/.test(e5.b || ''), `${tran5} · ${e5.b}`);
-    const r6 = await ban([cb(CB1, MD())]);
-    await db.run(`INSERT INTO pos_giao_chuyen (order_id, ten_nhan, sdt_nhan, dia_chi, loai_xe, trang_thai, tao_luc, lay_hang_luc) VALUES (?, 'Khách giao', '0900000001', 'Số 1', 'bike', 'dang_giao', ?, ?)`, [r6.order.id, getNow(), getNow()]);
-    const e6 = await mo(r6), tran6 = await hoan(r6);
-    await db.run("UPDATE pos_giao_chuyen SET trang_thai = 'xong', xong_luc = ? WHERE order_id = ?", [getNow(), r6.order.id]);
-    k('L4b tài xế đã lấy hàng (Huỷ đơn không được, Hoàn tiền chưa mở — trần 0) → câu báo bảo ĐỢI chuyến xong, KHÔNG chỉ về Huỷ đơn; chuyến xong → Hoàn tiền mở thật', e6.v === null && tran6 === 0 && (await hoan(r6)) > 0
-      && /đợi chuyến giao xong rồi bấm Hoàn tiền/.test(e6.b || '') && !/Huỷ đơn/.test(e6.b || ''), `${tran6} · ${e6.b}`);
+    // quét ĐỦ trạng thái thẻ giao: nút Hoàn tiền hiện hay không hỏi máy chủ thật (trần của /hoan/don/:id), cách huỷ lấy từ chi tiết đơn thật
+    const r6 = await ban([cb(CB1, MD())]), sai = [], thay = [];
+    await db.run(`INSERT INTO pos_giao_chuyen (order_id, ten_nhan, sdt_nhan, dia_chi, loai_xe, trang_thai, tao_luc) VALUES (?, 'Khách giao', '0900000001', 'Số 1', 'bike', 'moi', ?)`, [r6.order.id, getNow()]);
+    for (const tt of ['moi', 'dang_pha', 'dang_goi', 'tim_xe', 'doi_tai_xe', 'dang_giao', 'chuyen_huy', 'xong', 'giao_loi', 'da_dong']) {
+      await db.run('UPDATE pos_giao_chuyen SET trang_thai = ? WHERE order_id = ?', [tt, r6.order.id]);
+      const { v, b } = await mo(r6), tran = await hoan(r6), cachHuy = (await goi('GET', `/pos/orders/${r6.order.id}`)).giao?.cach_huy?.cach;
+      const coHoan = /bấm Hoàn tiền/.test(b || ''), coHuy = /bấm Huỷ đơn/.test(b || ''), doi = /đợi chuyến xe kết thúc/.test(b || '');
+      thay.push(`${tt}:${tran > 0 ? 'hoàn' : 'khoá'}/${cachHuy}`);
+      if (v !== null || coHoan !== (tran > 0) || coHuy !== (cachHuy !== 'xu_ly_su_co') || doi !== (tran === 0 && cachHuy === 'xu_ly_su_co')) sai.push(`${tt}: ${b}`);
+    }
+    k('L4b đơn giao chỉ có combo, ĐỦ 10 trạng thái thẻ giao: câu báo nhắc Hoàn tiền ⇔ máy chủ cho hoàn (trần > 0); nhắc Huỷ đơn ⇔ hộp Huỷ đơn không dẫn ngược về đây; cả hai khoá → bảo đợi', sai.length === 0
+      && new Set(thay.map((x) => x.split(':')[1])).size >= 4, `${sai.join(' | ')} · ${thay.join(' ')}`);
     k('L5 (K5) đơn thường: hộp đền như cũ — đủ 2 món', e3.v?.items?.length === 2 && e3.b === null);
     const bc = await goi('GET', '/pos/reports/products?limit=100'), ngay = await goi('GET', '/pos/reports/daily');
     const cuaSp = (ds, p) => (ds || []).find((x) => x.product_id === p.id && (x.co_ma || 'thuong') === 'thuong') || {};

@@ -89,7 +89,10 @@ DOT_BIEN = [
   # ── làm lại, đền, báo cáo ──
   ('BV-LAM-LAI-NHAN', [(LL, '...(i.combo_so != null ? { trong_combo: true } : {}),', '', 1)], r'✗ L1 ', B),
   ('BV-DEN-LOC', [(OD, 'i.dong_cha_id == null && i.combo_so == null)', 'i.dong_cha_id == null)', 1)], r'✗ L3 ', B),
-  ('BV-DEN-CAU-DANG-GIAO', [(OD, '${daLayHang\n', '${false\n', 1)], r'✗ L4b ', B),   # đơn đang giao mà bảo "bấm Huỷ đơn" — ngõ cụt
+  ('BV-DEN-CAU-DANG-GIAO', [(OD, "order.giao?.buoc === 'dang_giao' ?", 'false ?', 1)], r'✗ L4b ', B),   # đơn đang giao mà chỉ sang Hoàn tiền — nút không hiện
+  ('BV-DEN-CAU-DANG-GOI-XE', [(OD, "cach === 'huy_chuyen_truoc' ?", 'false ?', 1)], r'✗ L4b ', B),   # đang gọi xe mà chỉ sang Hoàn tiền
+  ('VS-DEN-CAU-GIAO-LOI', [(OD, "order.giao?.buoc === 'dang_giao' ?", "cach === 'xu_ly_su_co' ?", 1)], r'✗ L4b ', B),   # giao lỗi mà bảo đợi — đúng lỗi soát lần 3
+  ('BV-DEN-CAU-HUY', [(OD, "cach === 'xu_ly_su_co' ? 'báo chủ quán' : 'bấm Huỷ đơn'", "'bấm Huỷ đơn'", 1)], r'✗ L4b ', B),   # tài xế đã lấy hàng mà chỉ về Huỷ đơn
   ('VS-DEN-CHAN-OAN', [(OD, 'ds.length && ds.every((i) => i.combo_so != null)', 'ds.length && ds.some((i) => i.combo_so != null)', 1)], r'✗ L3 ', B),   # đơn có món lẻ cũng bị chặn
   ('VS-BAO-CAO-TOPPING', [(RP, LY, 'SUM(CASE WHEN oi.combo_so IS NOT NULL THEN oi.quantity ELSE 0 END) as so_ly_combo', 2)], r'✗ R1 ', B),
   # ── form Cài đặt ──

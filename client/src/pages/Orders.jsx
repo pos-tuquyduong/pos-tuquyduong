@@ -239,13 +239,14 @@ export default function Orders() {
   const khoaDen = (i) => `${i?.product_code || ''}|${i?.co_ma || ''}`;   // CO-LY-1: Trà (M) và Trà (L) là hai dòng đền riêng
   const openDamageModal = (order, ghiChu = '') => {   // HUY-LIEN-2: ghiChu = lý do đã gõ ở hộp Huỷ đơn (đơn tài xế đã lấy hàng)
     const ds = order.items || [];
-    // COMBO-1b: hoàn / huỷ chỉ theo CẢ combo → món trong combo không mời chọn riêng ở đây; đơn chỉ có combo → chỉ sang nút ĐANG dùng được. Tài xế đã lấy hàng: hộp Huỷ đơn dẫn tới đây
-    // (không chỉ ngược về đó), Hoàn tiền chỉ mở khi chuyến xong, tiền ví không hoàn được ở đơn này (server/hoan/duLieu.js chanDon, tranHoan).
+    // COMBO-1b: hoàn / huỷ chỉ theo CẢ combo → món trong combo không mời chọn riêng ở đây; đơn chỉ có combo → câu báo chỉ sang nút ĐANG hiện của đơn đó:
+    // còn chuyến Ahamove = Hoàn tiền ẩn (hoan/duLieu.js chanDon); tài xế đã lấy hàng = Huỷ đơn dẫn ngược về đây; tiền tài khoản chỉ trả lại bằng Huỷ đơn.
     if (ds.length && ds.every((i) => i.combo_so != null)) {
-      const daLayHang = order.giao?.cach_huy?.cach === 'xu_ly_su_co';
-      baoLoi(`Đơn này chỉ có combo — không đền riêng từng món. Món pha hỏng: bấm Làm lại. Trả tiền khách: ${daLayHang
-        ? 'đợi chuyến giao xong rồi bấm Hoàn tiền trong đơn (phần khách trả bằng tài khoản: báo chủ quán).'
-        : 'bấm Hoàn tiền trong đơn; khách trả bằng tài khoản thì bấm Huỷ đơn.'}`);
+      const cach = order.giao?.cach_huy?.cach;
+      const traTien = cach === 'huy_chuyen_truoc' ? 'bấm Huỷ đơn (máy huỷ chuyến xe trước)'
+        : order.giao?.buoc === 'dang_giao' ? 'đợi chuyến xe kết thúc rồi mới hoàn được'
+          : `bấm Hoàn tiền trong đơn; khách trả bằng tài khoản thì ${cach === 'xu_ly_su_co' ? 'báo chủ quán' : 'bấm Huỷ đơn'}`;
+      baoLoi(`Đơn này chỉ có combo — không đền riêng từng món. Món pha hỏng: bấm Làm lại. Trả tiền khách: ${traTien}. Không thấy nút thì báo chủ quán.`);
       return;
     }
     const ly = ds.filter((i) => i.dong_cha_id == null && i.combo_so == null).map((i) => ({ ...i, gia_ly: Math.round(giaDaTra(i)
