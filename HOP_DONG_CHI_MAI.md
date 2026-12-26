@@ -31,7 +31,7 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
   `/san-ve` lọc theo ngày ĐẦU TUẦN mà quán thường ghi số sau khi tuần đã hết → mỗi lần kéo lùi **ít nhất 5 tuần**.
   `/giu-khach` không theo ngày: mỗi ngày kéo ra một dòng của ngày đó, giữ lại dòng các ngày cũ (POS không trả lại số của ngày đã qua).
 - Mỗi lần đọc thành công POS ghi một dòng nhật ký (lúc, cửa, khoảng ngày, trang, số dòng, IP) — chủ quán xem ở thẻ Kết nối Chi Mai. POS không lưu
-  bản sao dữ liệu đã trả. Đo 26.12 (bài thử, dữ liệu thử): một lần kéo 7 ngày đủ 9 cửa (trang 1, gồm 501 nguyên liệu) ≈ 47 KB JSON; một dòng nhật ký ≈ 58 byte.
+  bản sao dữ liệu đã trả. Đo 26.12 (bài thử, dữ liệu thử): một lần kéo 7 ngày đủ 13 cửa (trang 1, gồm 501 nguyên liệu) ≈ 47 KB JSON; một dòng nhật ký ≈ 61 byte.
 - Không có dữ liệu cá nhân: không SĐT, không tên khách, không từng đơn, không giá vốn bán. Ngoại lệ chủ quán chốt: `/phieu-nhap` trả giá nhập POS.
 - `ho` = hộ kinh doanh nhận tiền (1, 2…; đơn cũ trước khi có hộ = 1). `ho: null` = kho chung (dòng kho không gắn đơn: pha chế, kiểm kê, hao hụt
   phát sinh, xuất sang Chi Mai).
@@ -99,7 +99,7 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
 BẰNG tồn POS. Ví dụ (số của bài thử, ca M8): 100 − 5 − 25 − 8 = 62. Các lý do lệch đã biết, POS không nắn số:
 - **Cỡ có hệ số cỡ khác 1:** kho trừ số ly × hệ số cỡ, `/ban` đếm ly (2 ly cỡ hệ số 1,5 trừ 3 phần). Lấy `/ban` theo `co` rồi nhân hệ số là khớp.
 - **Bật "Bán không kiểm kho":** đơn bán lúc đó không trừ kho, `/ban` vẫn đếm.
-- **Đơn thử:** `/ban` không đếm, kho vẫn trừ (nếu phiếu bán không bị huỷ). Đơn bán trước ngày POS bắt đầu trừ kho: có ở `/ban`, không có phiếu kho.
+- **Đơn cũ:** đơn bán trước ngày POS bắt đầu trừ kho có ở `/ban` mà không có phiếu kho; đơn hoàn tiền toàn bộ kiểu cũ không có ở `/ban` mà kho đã trừ.
 - **Kết quả pha thực ít hơn số đã bán từ lô đó:** lô thành âm, mà tồn POS chỉ cộng các lô còn hàng.
 - **Kiểm kê thiếu khi phiếu pha chế còn CHỜ duyệt:** POS giảm thẳng số phần của phiếu đó → `so_ra` nhỏ đi, không có dòng `kiem_ke`; phép kiểm vẫn khớp.
 

@@ -239,6 +239,7 @@ async function main() {
     await thuNoTho(999999, 'cash', 4000, `${D(9)}T09:00:00`);
     await hoanTho(999999, 'tien_mat', 1500, `${D(9)}T10:00:00`);
     await hoanMatTho(999999, 'tien_mat', 500, `${D(9)}T10:05:00`);
+    await donTho(`${D(16)}T10:00:00`, 2, [[-2000001, 1, 21000]], { status: 'cancelled', cancelled_at: `${D(17)}T10:00:00` });   // đơn NẠP huỷ kiểu cũ: trả tận tay ngày 17
   });
 
   await doan('gieo sàn chuyển', async () => {
@@ -393,6 +394,8 @@ async function main() {
     k('T10 mỗi ngày × cách (28 × 2): Σ hai hộ = Đối soát POS từng cột — bán + nạp = bán + nạp ví, thu nợ, trả ra, ròng', tien.length > 8 && lan === 56 && lech === 0, J(dau));
     k('T11 mỗi dòng: ròng = bán + thu nợ + nạp − trả ra; cách chỉ tien_mat / chuyen_khoan; mã không trùng; ngày trong khoảng', tien.length > 0 && tien.every((d) => d.rong === d.ban + d.thu_no + d.nap - d.tra_ra
       && ['tien_mat', 'chuyen_khoan'].includes(d.cach) && d.ma === `tien:${d.ngay}:${d.ho}:${d.cach}` && d.ngay >= TU && d.ngay <= DEN) && new Set(tien.map((d) => d.ma)).size === tien.length);
+    k('T13 đơn nạp 21.000 huỷ kiểu cũ: ngày bán nằm ở nạp, ngày trả nằm ở trả ra (không trừ lẫn vào nạp)', bang([t(16, 2, 'tien_mat'), t(17, 2, 'tien_mat')], [[0, 0, 21000, 0, 21000], [0, 0, 0, 21000, -21000]]),
+      J([t(16, 2, 'tien_mat'), t(17, 2, 'tien_mat')]));
     const n2 = await keo('/tien', D(2), D(2));
     k('T12 kéo riêng ngày 2 = đúng các dòng ngày 2 của lần kéo rộng (4 dòng)', n2.length === 4 && bang(xepMa(n2), xepMa(tien.filter((d) => d.ngay === D(2)))), J(n2.map((d) => d.ma)));
   });
