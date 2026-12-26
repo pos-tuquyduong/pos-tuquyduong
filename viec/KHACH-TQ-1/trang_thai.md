@@ -334,3 +334,11 @@ BÀI HỌC:     KHOÁ 5 (4 đã làm, 1 đề xuất) · NGUYÊN TẮC 2 · BỎ
 1. Đăng nhập tài khoản nhân viên → tab Khách: gõ tên một khách có tiền ví. Danh sách không hiện số tiền; bấm vào khách thì thấy ví.
 2. Vẫn tài khoản nhân viên → Bán hàng: chọn khách đó, thêm một món, thu "Trừ tài khoản".
 3. Đăng nhập chủ quán → tab Khách → ô Sinh nhật → "Nhắn tin cho … khách này", xem lời mẫu rồi đóng lại (bấm Gửi là tin đi thật).
+
+## Chat POS bàn 54 soát (26.12, 21:35)
+Đọc toàn bộ thay đổi máy chủ (khach/, thong_bao/, docKhach, customers*, cổng ví) và màn (Customers, Khach/, BanHangMoi, ThanhKhach), xem ảnh 390.
+Chạy lại tại chat trên 9ba52190: KHACHTQ1 124/124, FACEID1 86/86, MATKHAU1 97/97. Bộ kiểm đầy đủ 267·0 là máy việc chạy; cổng chạy do GitHub chạy ở PR.
+Không thấy lỗi tiền, ví, quyền. Ghép thử với COMBO-1b / COMBO-1c / DONVI-1b: không vướng ở mã nguồn.
+
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 9ba52190
