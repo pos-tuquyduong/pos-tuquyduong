@@ -8,7 +8,7 @@ import { TEN_THU, tenNgan, gomThu, cauNgay, ghiLichGon, loiLich, loiNgay } from 
 
 const PHU = { color: 'var(--phu)', fontSize: 14.5 };
 const HAI_COT = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 };
-const O_GIO = { display: 'block', width: '100%', minWidth: 0, minHeight: 50, fontSize: 18, marginTop: 4, color: 'var(--chu)' };
+const O_GIO = { display: 'block', width: '100%', minWidth: 0, minHeight: 50, fontSize: 17, marginTop: 4, padding: '10px 8px', color: 'var(--chu)' };
 const nutChon = (bat) => ({ minHeight: 48, minWidth: 0, borderRadius: 10, border: `1.5px solid ${bat ? 'var(--do)' : 'var(--vien)'}`, padding: '0 4px', fontSize: 15, fontWeight: 600,
   background: bat ? 'var(--do)' : 'var(--trang)', color: bat ? 'var(--trang)' : 'var(--chu)' });
 
@@ -106,7 +106,7 @@ export default function LichHo({ gon, dangBan, duocSua, luu, doiNgay }) {
 
       {duocSua && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 18px' }}>
-          <button className="btn btn-primary" disabled={!!loi || !!them} onClick={() => luu(ghiLichGon(l))}><Save size={16} /> Lưu lịch</button>
+          <button className="btn btn-primary" style={{ flexShrink: 0 }} disabled={!!loi || !!them} onClick={() => luu(ghiLichGon(l))}><Save size={16} /> Lưu lịch</button>
           {(them || coDoi) && <span style={PHU}>{them ? 'Thêm hoặc huỷ ngày đang chọn rồi mới lưu.' : 'Có thay đổi chưa lưu.'}</span>}
         </div>
       )}
