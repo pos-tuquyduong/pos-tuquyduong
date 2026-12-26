@@ -21,7 +21,7 @@ tạo / huỷ / thu đơn (`orders.js` chỉ đổi câu đọc danh sách); dò
 **Song song:** KH-THEM-TT-2 chỉ chung `kiem_tra_truoc_khi_giao.js` (thêm hai dòng gọi bài thử). Số bước nâng cấp 122 do phiếu cấp.
 
 ## Chỗ vá → đột biến
-134 đột biến, chạy từng nhóm theo tên, có đối chứng (kết quả ở mục Kết quả kiểm).
+136 đột biến, chạy từng nhóm theo tên, có đối chứng (kết quả ở mục Kết quả kiểm).
 | Chỗ vá | Đột biến |
 |---|---|
 | Kính lọc, luật chia (`server/ho/loc.js`) | BV-LOC-DON BV-LOC-VI BV-LOC-NHAT-KY-DON BV-LOC-HOAN BV-LOC-HOAN-TIEN-MAT BV-LOC-GOI VS-VI-KHONG-DOC-HO-TREN-DONG BV-QUAN-MOT-HO VS-TAT-HO-LA-GOP-TIEN VS-LUON-XEM-HO-1 VS-KINH-BOC-CA-MOT-HO BV-KINH-HO-LA BV-KINH-CAU-WITH |
@@ -29,7 +29,7 @@ tạo / huỷ / thu đơn (`orders.js` chỉ đổi câu đọc danh sách); dò
 | Báo cáo ngày (`doanhThuNgay.js`, `reports.js`) | BV-NGAY-TONG-DON BV-NGAY-GOI BV-NGAY-VI BV-NGAY-MON-BAN-CHAY BV-NGAY-DANH-SACH BV-NGAY-HOAN BV-NGAY-THUC-THU |
 | Báo cáo kỳ, sản phẩm, nhân viên, chiết khấu (`reports.js`) | BV-DOANH-THU-KY BV-SAN-PHAM BV-NHAN-VIEN BV-NHAN-VIEN-HOAN BV-CHIET-KHAU-TONG BV-CHIET-KHAU-MA BV-CHIET-KHAU-VOUCHER BV-CHIET-KHAU-NGAY |
 | Đối soát (`doiSoat.js`) | BV-DOI-SOAT-HO BV-DS-TIEN-MAT BV-DS-CHUYEN-KHOAN BV-DS-NAP-VI BV-DS-CHI-VI BV-DS-GIAO VS-DS-GIFT-THEO-HO VS-DS-SAN-CHUYEN-THEO-HO BV-DS-LECH-GHI-HO VS-DS-LECH-GHI-HO-DANG-BAN VS-DS-HOI-HO-NGOAI-LUOT |
-| Dòng lệch → hộ, mỗi kiểu mô tả (`doiSoat.js` ganHo) | BV-LECH-DON-SO BV-LECH-GOI-SO BV-LECH-SO-VI BV-LECH-PHIEN BV-LECH-MUA-GOI-THE BV-LECH-PAYOS BV-LECH-TINGEE VS-LECH-TINGEE-LUON-HO-1 VS-LECH-TINGEE-TIN-LA VS-LECH-SO-VI-XET-SAU VS-VI-THEO-HO-DANG-BAN |
+| Dòng lệch → hộ, mỗi kiểu mô tả (`doiSoat.js` ganHo) | BV-LECH-DON-SO BV-LECH-GOI-SO BV-LECH-SO-VI BV-LECH-PHIEN BV-LECH-MUA-GOI-THE BV-LECH-PAYOS BV-LECH-TINGEE VS-LECH-TINGEE-LUON-HO-1 VS-LECH-TINGEE-TIN-LA VS-LECH-SO-VI-XET-SAU VS-LECH-MA-DON-CUOI-CAU VS-LECH-BAO-TIEN-THEO-GHI-CHU VS-VI-THEO-HO-DANG-BAN |
 | Sổ sách | BV-SO-SACH-HO BV-SS-NAP BV-SS-BAN BV-SS-THUONG |
 | Kênh bán, Gói | BV-KENH-HO VS-KENH-LECH-THEO-HO BV-KENH-DONG-TRONG BV-GOI-HO VS-GOI-CUA-KHACH-BI-GIAU |
 | Danh sách Đơn (`orders.js`, `don-mo-rong.js`, `donQuay.js`) | BV-DON-LOC-HO VS-DON-GIAU-BILL-CHUA-THU VS-DON-GIAU-DON-CHO-LAM VS-DON-CHON-HO-VAN-LAN BV-DON-SO-DEM VS-DON-LICH-SU-KHACH BV-CHO-THU-NHAN |
@@ -37,7 +37,7 @@ tạo / huỷ / thu đơn (`orders.js` chỉ đổi câu đọc danh sách); dò
 | Đếm két (`server/ho/ket.js`) | VS-KET-DEM-MOI-VAN-DOAN VS-KET-SUA-NHU-DEM-MOI BV-KET-SUA-CHOT-LAN-TRUOC BV-KET-SUA-TRUOC-KHI-RUT BV-KET-SUA-DUNG-LAN BV-KET-CHU-LA VS-KET-DIEN-DONG-CU |
 | Màn: đổi hộ, két | BV-MAN-DOI-HO VS-MAN-TAI-MOI-NHIP VS-MAN-TAI-KHI-VE-MOT-HO BV-HAI-NUT-DEM VS-NUT-SUA-GUI-MOI BV-NUT-SUA-NOI-LAN-NAO VS-HAI-NUT-NGAY-MOT-KHAY |
 | Màn: Đối soát, Sổ sách, Kênh, Báo cáo | BV-MAN-DS-CA-QUAN VS-MAN-CA-QUAN-KHI-MOT-HO BV-MAN-DS-LECH-HO BV-MAN-DS-DOI-HO BV-MAN-SO-SACH-CA-QUAN BV-MAN-KENH-CA-QUAN BV-MAN-BAO-CAO-HO BV-MAN-BAO-CAO-DOI-HO |
-| Màn: trả lời cũ về muộn, giữ ô đang gõ | BV-MAN-DS-VE-MUON VS-MAN-DS-MO-NUT-SOM VS-MAN-DS-BAO-LOI-CU BV-MAN-DS-GIU-O VS-MAN-DS-GIU-O-KY-KHAC VS-MAN-DS-GIU-O-MOI-LUC VS-MAN-DS-GIU-O-THEO-DANG-CHAY VS-MAN-DS-GIU-O-QUEN-NHO-KY BV-MAN-KENH-VE-MUON VS-MAN-KENH-BAO-LOI-CU BV-MAN-BAO-CAO-VE-MUON VS-MAN-BAO-CAO-BAO-LOI-CU VS-MAN-BAO-CAO-HET-TAI-SOM BV-MAN-DON-VE-MUON VS-MAN-DON-BAO-LOI-CU VS-MAN-DON-HET-TAI-SOM |
+| Màn: trả lời cũ về muộn, giữ ô đang gõ | BV-MAN-DS-VE-MUON VS-MAN-DS-MO-NUT-SOM VS-MAN-DS-BAO-LOI-CU BV-MAN-DS-GIU-O VS-MAN-DS-GIU-O-KY-KHAC VS-MAN-DS-GIU-O-MOI-LUC VS-MAN-DS-GIU-O-THEO-DANG-CHAY VS-MAN-DS-GIU-O-QUEN-NHO-KY BV-MAN-KENH-VE-MUON VS-MAN-KENH-BAO-LOI-CU BV-MAN-BAO-CAO-VE-MUON VS-MAN-BAO-CAO-BAO-LOI-CU VS-MAN-BAO-CAO-HET-TAI-SOM BV-MAN-DON-VE-MUON VS-MAN-DON-BAO-LOI-CU VS-MAN-DON-HET-TAI-SOM VS-MAN-DON-DEM-LUOT VS-MAN-DON-KHOA-THIEU-HO |
 | Màn: Thuế | BV-TAB-THUE-LINK VS-THANH-DO-SAI-DAI BV-NHAC-NGUONG BV-XAC-NHAN-KE-TOAN VS-EXCEL-LUON-THANG-NAY |
 | Màn: Đơn | BV-MAN-DON-NHAN-HO VS-MAN-DON-CONG-CA-HO-KIA VS-MAN-DON-CHON-HO-DEM-0 BV-MAN-DON-GUI-HO BV-MAN-DON-DOI-HO BV-MAN-DON-HO-KHAC-CAU |
 
@@ -92,3 +92,22 @@ BÀI HỌC: KHOÁ — giữ ô đang gõ buộc vào KHOÁ dữ liệu (kỳ), k
 ```
 (Rút gọn chữ, giữ mọi lỗi và file:dòng.) **Vòng sửa 2** (`6938ac6f`): sửa cả 4 + nghi ngờ đầu (sổ ví xét trước mã đơn). Lỗi 2b: nhãn = hộ có khoá ký tin, chú thích sửa cho đúng (nơi ghi nằm ở `thanh-toan.js`, ngoài
 Phạm vi). Kèm `Orders.jsx` cùng khuôn (K4): trước đó cũng chưa có ca khoá → O9, O9b.
+
+## Soát lần 3 (agent độc lập, trên bd5b96e1) — KHÔNG ĐẠT
+```
+KHÔNG ĐẠT. Không có lỗi tiền: không thấy đồng nào tính sai. Còn 2 lỗi NHẸ (không đụng tiền / điểm / ví, không lộ thông tin), cả hai trong Phạm vi. Lỗi 1 đáng sửa trước vì nó đụng cả quán MỘT hộ đang chạy.
+LỖI TÌM ĐƯỢC
+1. client/src/pages/Orders.jsx:144 + :158, :165, :169 (kèm nhịp 15 giây ở :116) — K5 + K4 — NHẸ. Mỗi lần tải ngầm 15 giây cũng tăng luotTai; hạn chờ là 20 giây (utils/api.js:98). Máy chủ không trả lời thì lượt nào
+   hết hạn cũng đã là "lượt cũ" → bỏ cả ba vế: mở màn lúc máy chủ treo thì "Đang tải…" mãi, không báo; đang mở thì không dải vàng, danh sách cũ đứng im (trái CLAUDE §5.8, đúng tình huống HAN-CHO-1 đã vá). Đã chạy so với
+   bản gốc. Có từ 6911bd67. Hướng: chặn theo KHOÁ dữ liệu (hộ + ngày đang xem) thay vì số lượt.
+2. server/utils/doiSoat.js:744-755 (HO_CUA_KHOA / ganHo) — K4 — NHẸ (chỉ sai nhãn). Vòng sửa 2 chỉ vá "sổ ví #"; ba dòng khác có chữ người gõ vẫn gán sai hộ: báo tiền "Mở lại" có ghi chú nhắc đơn hộ kia; xác nhận tay (lý do
+   nhắc đơn hộ kia); nhật ký đổi cách trả (lý do gõ). Hướng: dòng có su_kien tra su_kien trước; mã đơn chỉ lấy ở vị trí máy ghi.
+BỐN ĐIỂM VÒNG SỬA 2: đúng cả bốn; riêng cách chặn ở Orders.jsx gây lỗi 1.
+THỨ TỰ SOÁT: K3 110/0, 50/0, 15 đột biến lẻ BẮT 15/15 · đường tiền không đổi công thức · /api/kh, hợp đồng Chi Mai không đổi · két Q1–Q12 xanh · Σ hai hộ = cả quán xanh · dist dựng lại không khác một byte · không code chết.
+NGHI NGỜ: đổi ô ngày chưa bấm "Đối soát" rồi quầy đổi hộ → màn sang kỳ mới, ghi chú đang gõ của kỳ cũ mất (không ghi nhầm sổ) · doiBuoc tải lại theo hộ / ngày lúc bấm (sửa lỗi 1 theo khoá là hết).
+NGHIỆM THU: 7/8; thiếu mục 8 (phiên chính chạy).
+CHƯA SOÁT ĐƯỢC: 119 đột biến còn lại, lượt đỏ trên gốc, S1 với --goc, 9/12 ảnh, trình duyệt thật, Turso thật.
+BÀI HỌC: KHOÁ — màn có nhịp tự tải mà chặn trả lời muộn thì phải có ca "máy chủ treo, nhịp ngắn hơn hạn chờ". NGUYÊN TẮC — "lượt mới nhất" không phải "đúng dữ liệu đang xem"; nhận dạng khoá từ câu mô tả thì neo ở vị trí máy
+  sinh ra, không quét cả câu có chữ người gõ.
+```
+(Rút gọn chữ, giữ mọi lỗi và file:dòng.) **Vòng sửa 3** (`5f9f9d23`): sửa cả hai theo đúng hướng trên.

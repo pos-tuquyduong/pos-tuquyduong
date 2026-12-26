@@ -2,7 +2,7 @@ DONVI-1c — bằng chứng đỏ (K3): 2 bài MỚI, chạy trên code GỐC 25
 Không sửa bài thử cũ nào.
 
 SỐ CA cong_cu/thu_DONVI1c.js: 110
-SỐ CA cong_cu/thu_DONVI1cUI.js: 50
+SỐ CA cong_cu/thu_DONVI1cUI.js: 53
 
 == thu_DONVI1c.js — trên code GỐC: DONVI-1c: 12 đạt · 92 hỏng (trích, mỗi nhóm vài dòng; đủ mã ca đỏ ở dưới)
   ✗ S3 ngay5: Σ hai hộ = cả quán, 257 số  — hai hộ thấy y hệt nhau · 80 lệch: thuc_thu: cả quán 490400, hộ 1 490400, hộ 2 490400
@@ -34,7 +34,7 @@ SỐ CA cong_cu/thu_DONVI1cUI.js: 50
   ✗ B1 Hàng ngày ghi "Số của" hộ; đổi hộ → tải lại đúng một lần
   Mã ca đỏ: H, Q1, Q2, Q, D1–D4, D6–D11, D13, D14, T1–T5, T, O1, O2, O, B1, B2, B4, B4b, B5
 
-== Trên code đã vá: DONVI-1c: 110 đạt · 0 hỏng  ·  DONVI-1c màn: 50 đạt · 0 hỏng
+== Trên code đã vá: DONVI-1c: 110 đạt · 0 hỏng  ·  DONVI-1c màn: 53 đạt · 0 hỏng
 
 == Vòng sửa 1 — ca mới chạy trên bản TRƯỚC vòng sửa (1236e164):
   ✗ D8 quầy đổi hộ khi đang gõ ghi chú sao kê → đọc lại số, chữ đang gõ còn nguyên
@@ -53,3 +53,12 @@ SỐ CA cong_cu/thu_DONVI1cUI.js: 50
   ✗ D12 hộ đổi hai lần liền khi lượt trước chưa về → chữ đang gõ mất
   DONVI-1c màn: 48 đạt · 2 hỏng
   D13, D14, B5, O9, O9b khoá hành vi đã đúng (ba vế: vẽ · báo lỗi · hết "đang tải") — giá trị chứng minh bằng đột biến ở trang_thai.md.
+
+== Vòng sửa 3 — ca mới / ca siết chạy trên bản TRƯỚC vòng sửa (bd5b96e1):
+  ✗ O12 đang mở mà máy chủ treo → không dải vàng — [1,[false,1],false,2]
+  ✗ O12b mở màn lúc máy chủ treo → "Đang tải" mãi, không dải vàng, không báo lỗi — [true,false,[]]
+  ✗ O12c máy chủ trả lời chậm hơn 15 giây → danh sách không bao giờ hiện — [true,0]
+  DONVI-1c màn: 50 đạt · 3 hỏng
+  ✗ D2b … đơn hộ 1, lý do gõ nhắc đơn hộ 2 → "Hộ Một Thử + Hộ Hai Thử"
+  ✗ D2c … [2,2,1,"cả quán","cả quán",1,2]   (báo tiền của hộ 2, ghi chú "Mở lại" nhắc đơn hộ 1 → bị gán hộ 1)
+  DONVI-1c: 108 đạt · 2 hỏng
