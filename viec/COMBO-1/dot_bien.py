@@ -23,7 +23,7 @@ CHIA = 'phan[le.indexOf(Math.max(...le))] += gia - phan.reduce((t, x) => t + x, 
 GIA_DONG = 'const unitPrice = item.combo_so ? item.combo_gia : layTuGoi ? 0 : rieng ? rieng.gia : co.gia;'
 HANG = 'tiLeHang.set(it, it.combo_ct ? chuongTrinh.ptHangCt(it.combo_ct, idHangKhach) : tiLeKhach(it));'
 DIEM = 'tich_diem: batDiem(product) && (!item.combo_so || item.combo_ct.tich_diem) ? heSoMon(product) : 0,'
-MO_GIU = 'const mo = (Array.isArray(items) ? items : []).flatMap((i) => (i?.combo_id != null && Array.isArray(i.chon)'
+MO_GIU = 'const mo = (Array.isArray(items) ? items : []).flatMap((i) => (laDongCombo(i) && Array.isArray(i.chon)'
 GOP = 'if (chuong_trinh_id != null) return res.status(400).json({ error: "Đơn có combo không dùng chung chương trình khác", code: "COMBO_KHONG_GOP" });'
 GO_V = 'else kv.loi.push({ ...l, ma: v.code, ly_do: l.error });\n        dsVoucher.splice(i, 1);'
 
@@ -49,7 +49,7 @@ DOT_BIEN = [
   ('VS-NGUNG-CHI-MON-CHON', [(CB, 'const ngung = [p, md].find(', 'const ngung = [p].find(', 1)], r'✗ C14 ', B),   # mặc định ngừng bán vẫn bán
   ('BV-PHAN-1', [(CB, 'if (phan.some((v) => !(v >= 1))) {', 'if (false) {', 1)], r'✗ C28 ', B),
   ('BV-GOP', [(O, GOP, 'if (false) return res.status(400).json({ error: "x", code: "COMBO_KHONG_GOP" });', 1)], r'✗ C15 ', B),
-  ('BV-SAN', [(KD, 'if (item?.combo_id != null) return { loi:', 'if (false) return { loi:', 1)], r'✗ C31 ', B),
+  ('BV-SAN', [(KD, 'if (laDongCombo(item)) return { loi:', 'if (false) return { loi:', 1)], r'✗ C31 ', B),
   # ── Giờ vàng / đợt / hạng / điểm (routes/orders.js — Q4, Q5, Q7) ──
   ('BV-GIO-VANG', [(O, '(!it.combo_so && it.sx_product_type != null', '(it.sx_product_type != null', 1)], r'✗ C4b ', B),
   ('BV-DOT', [(O, 'const dotCua = (it) => (ct || it.combo_so ? null', 'const dotCua = (it) => (ct ? null', 1)], r'✗ C24 ', B),
@@ -65,8 +65,8 @@ DOT_BIEN = [
   # ── phiên: giữ hàng, bản chụp (giuCho / banHang / manKhach) ──
   ('BV-GIU', [(BH, MO_GIU, 'const mo = (Array.isArray(items) ? items : []).flatMap((i) => (false && Array.isArray(i.chon)', 1)], r'✗ C9 ', B),
   ('BV-CHUP', [(GC, 'comboChup: phien.combo_chup ? JSON.parse(phien.combo_chup) : null,', 'comboChup: null,', 1)], r'✗ C10a ', B),
-  ('VS-CHUP-DOC-SONG', [(O, 'const layCombo = (id) => (phien?.comboChup ?', 'const layCombo = (id) => (false ?', 1),
-    (O, ': phien && !phien.chiTinh ? null : combo.docComboChay(', ': combo.docComboChay(', 1)], r'✗ C10a ', B),   # chốt đọc combo đang chạy
+  ('VS-CHUP-DOC-SONG', [(CB, '  if (phien?.comboChup) return phien.comboChup.find(', '  if (false) return phien.comboChup.find(', 1),
+    (CB, '  if (phien && !phien.chiTinh) return null;\n', '', 1)], r'✗ C10a ', B),   # chốt đọc combo đang chạy (vòng 2: layComboCua dời vào combo.js)
   ('BV-MAN-KHACH', [(MK, 'comboChup: phien.combo_chup ? JSON.parse(phien.combo_chup) : null })).hien;', 'comboChup: null })).hien;', 1)], r'✗ C32 ', B),
   # ── sổ combo, hoá đơn, Đối soát, xoá đơn, sao lưu, dọn đơn thử ──
   ('BV-SO-COMBO', [(O, 'for (const c of combo.tomTatCombo(combos, orderItems)) {', 'for (const c of []) {', 1)], r'✗ C18a ', B),
