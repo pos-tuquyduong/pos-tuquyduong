@@ -265,7 +265,7 @@ async function main() {
     const man = fs.readFileSync(path.join(SRC, 'pages', 'BanHang', 'BanHangMoi.jsx'), 'utf8').split('\n').filter((d) => !d.startsWith('import'));
     // canHoiVc chỉ hỏi "có giỏ để báo không" (thân không gửi đi) → không cần ct
     const cho = man.filter((d) => /\b(khoaTinh|thanTinhThu|thanBaoGio|thanPhien)\(/.test(d) && !d.includes('const canHoiVc = '));
-    const thieuCt = cho.filter((d) => !/[ ,]ct[ ,)]/.test(d.replace(/\/\/.*/, '').split('), [')[0]));
+    const thieuCt = cho.filter((d) => !/, ct( \}|[,)])/.test(d.split('), [gio')[0] + ')'));   // bỏ danh sách phụ thuộc của useMemo: ct nằm ở đó không tính
     k('C6 (K4) 6 chỗ dựng khoá / thân ở BanHangMoi đều mang ct', cho.length === 6 && thieuCt.length === 0, J([cho.length, thieuCt.map((d) => d.trim().slice(0, 120))]));
     const than = (ten) => { const i = man.findIndex((d) => d.includes(`const ${ten} = `)); return man.slice(i, i + 40).join('\n').split('\n  };')[0]; };
     k('C7 đơn mới / đổi kênh (batDauDonMoi), bỏ khách, đổi khách, chốt xong → bỏ chương trình', ['batDauDonMoi', 'boKhach', 'chonKhach', 'hoanTat'].every((t) => /setCtBat\(null\)/.test(than(t))),
