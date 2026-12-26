@@ -87,7 +87,7 @@ function chonNgauNhien(r, coCombo = false) {
   if (c.ma && c.ma.mot_mon && !gio.some((g) => g.mon === 'A')) delete c.ma;   // mã một món cần món đó trong giỏ
   if (coCombo) {   // đơn combo tới hơn 500.000đ: tờ tiền / ví phải đủ trả; ví trả hết thì quầy không nhập tiền khách đưa
     if (c.cachApp === 'vi') c.vi = 2000000;
-    if (c.dua && c.truVi && c.vi === 2000000) delete c.dua;
+    if (c.truVi) delete c.dua;
     else if (c.dua) c.dua = 2000000;
   }
   return c;
