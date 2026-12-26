@@ -141,7 +141,7 @@ function moMan(tep, gia) {
     xong, tim, chu: () => ve().map(chu).join(' '), dem: (the, loc) => phang(ve()).filter((n) => n.the === the && loc(n.p)).length,
     bam: (ten) => { const n = tim('button', ten); if (n.length !== 1 || n[0].p.disabled) throw new Error(`nút "${ten}": ${n.length} nút${n[0]?.p.disabled ? ', đang khoá' : ''}`); n[0].p.onClick(); },
     go: (ten, v) => { const n = tim('input', ten); if (n.length !== 1) throw new Error(`ô "${ten}": ${n.length}`); n[0].p.onChange({ target: { value: v } }); },
-    goPin: async () => { ve(); if (!pin.mo) throw new Error('chưa hỏi PIN'); await pin.chay('2468'); pin.dong(); },
+    goPin: async () => { await new Promise((r) => setTimeout(r, 0)); ve(); if (!pin.mo) throw new Error('chưa hỏi PIN'); await pin.chay('2468'); pin.dong(); },
   };
 }
 
@@ -518,7 +518,7 @@ async function main() {
     L = mod.exports.L; ve = mod.exports.ve;
   } catch (e) { k('E0 dựng được lichHo.js + LichHo.jsx', false, String(e.message).split('\n')[0].slice(0, 200)); }
   const thu = (fn) => { try { return fn(); } catch (e) { return `ném: ${e.message}`; } };
-  const H1 = { id: 1, ten_ho_kd: 'Hộ kinh doanh Bốn Mùa', dang_dung: true }, H2 = { id: 2, ten_ho_kd: 'HỘ KINH DOANH Nắng 9', dang_dung: true }, H3 = { id: 3, ten_ho_kd: 'Ba', dang_dung: true };
+  const H1 = { id: 1, ten_ho_kd: 'Hộ kinh doanh Bốn Mùa', dang_dung: true, co_cong: true }, H2 = { id: 2, ten_ho_kd: 'HỘ KINH DOANH Nắng 9', dang_dung: true, co_cong: true }, H3 = { id: 3, ten_ho_kd: 'Ba', dang_dung: true, co_cong: true };
   const D = (l, them = {}) => ({ ho: [H1, H2], lich: l, mac_dinh: 1, ...them });
   {
     const g = thu(() => [[1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5], [6, 7], [1, 3, 5, 6, 7], [7]].map(L.gomThu));

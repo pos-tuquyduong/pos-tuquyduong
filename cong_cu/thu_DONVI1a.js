@@ -563,6 +563,7 @@ async function main() {
     k('G4 hộ 3 đang được đổi tay để bán → tắt → 400 HO_DANG_DUNG, hộ vẫn bật', la(g4d, 200) && la(g4, 400, 'HO_DANG_DUNG')
       && /đổi tay/.test(g4.j.error || '') && (await dangDung(3)) === true, `${moTa(g4d)} | ${moTa(g4)}`);
     await db.run("DELETE FROM pos_settings WHERE key = 'ho_doi_tay'");
+    await goi('POST', '/pos/ho/nhip', { may: 'quay-thu', co_gio: false });   // DONVI-1b: hết đổi tay → nhịp quầy đưa máy về hộ của lịch
     const g5 = await goi('PUT', '/pos/ho/3', { dang_dung: false, pin: PIN });
     k('G5 hộ 3 hết dùng (không lịch, không mặc định, không đổi tay) → tắt được 200, đọc lại đang tắt (K5)', la(g5, 200) && (await dangDung(3)) === false, moTa(g5));
     const g6a = await doiTay(99);

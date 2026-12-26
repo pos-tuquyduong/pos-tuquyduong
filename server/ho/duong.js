@@ -73,8 +73,8 @@ async function hoDangDuocDung(q, id) {
   const c = await duLieu.docCauHinh(q);
   if (c.lich.some((k) => Number(k.ho) === id && !ngayDaQua(k, homNay()))) return 'Hộ này đang có trong khung giờ tự đổi hộ — bỏ khỏi lịch trước khi tắt';
   if (c.macDinh === id) return 'Hộ này đang là hộ mặc định — đổi hộ mặc định trước khi tắt';
-  if (c.dangBan?.ho === id) return 'Hộ này đang bán ở quầy — đổi sang hộ khác rồi tắt';
   if (doiTayConHan(c.doiTay, getNow()) && Number(c.doiTay.ho) === id) return 'Hộ này đang được đổi tay để bán — chờ hết hạn đổi tay rồi tắt';
+  if (c.dangBan?.ho === id) return 'Hộ này đang bán ở quầy — đổi sang hộ khác rồi tắt';
   return null;
 }
 
