@@ -649,4 +649,12 @@ cổng lần đầu bị dừng vì hạn lệnh nền 10 phút.
   1. C20b đo kho bằng số dòng phiếu (K2) — chỉ một lần, đã đúng khuôn K2 có sẵn ("truy nguyên trước").
   2. Cổng bị dừng vì hạn lệnh nền 10 phút — lỗi đặt hạn của phiên, không phải của kho; lần sau đặt hạn ≥ 30 phút (cổng chạy `--day-du` ~16 phút).
 
-HEAD ĐÃ KIỂM: e1b88f26
+# Chat ghép main + soát thay (26.12)
+Ghép a7085830. Ba chỗ xung đột, giữ hành vi cả hai bên: `hoaDon.js` (mục combo + tiền trả lại), `doiSoat.js` (thêm câu combo trong 19 cặp đầu, rồi tới tham số
+của TIEN-THUA-2), `manKhach.js` (exports `dungHien` + `dungCamOn`). Hai ca khoá chỗ ghép: G1a (hoá đơn đơn combo có tiền trả lại), G1b (Đối soát hai đơn).
+Đột biến thêm: VS-GHEP-THAM-SO, BV-GHEP-HD-TIEN-THOI — tổng 47/47 BẮT, đối chứng 79/79.
+Đã chạy sau ghép: COMBO1a 79, CT1b 132, HOPDONG_KH 245, TIENTHUA2 76, GIOVANG1 67, KHOPTIEN2 109, QUYENTHEM2 72, NHATKY1 105, SAOLUU2 42, DTDINH1 24, LOINHO1 46, SUATIEN1 58 — 0 hỏng.
+Chat soát thay (đọc `combo.js`, phần vá `orders.js`, `giuCho.js`, `chuong-trinh.js`): không thấy lỗi tiền mới. Client không đổi — quầy chưa bán được combo tới 1b.
+Để 1b: chụp giá lẻ `le` vào `combo_chup` (đổi giá món khi khách đang quét QR); báo giá mềm cho giỏ combo + mã % trong Giờ vàng.
+
+HEAD ĐÃ KIỂM: 1343b2ca
