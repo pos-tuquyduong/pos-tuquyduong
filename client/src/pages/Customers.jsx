@@ -17,7 +17,8 @@ import CapHang from '../components/CapHang';   // HANG-1: cấp hạng (chủ qu
 import MaDangNhapApp from '../components/MaDangNhapApp';
 import XoaMatKhauApp from '../components/XoaMatKhauApp';   // MATKHAU-1: xoá mật khẩu App (chủ quán / quản lý)
 import HoSoKhach from '../components/HoSoKhach';   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (ẩn tới khi chủ quán bật)
-import TheKhach, { sdtChe } from '../components/TheKhach';   // SO-DIA-CHI-1: sổ địa chỉ (chỉ phần địa chỉ)
+import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: sổ địa chỉ (chỉ phần địa chỉ)
+import { sdtChe } from '../components/TheKhach';
 import { chuanSdtQuay } from '../utils/maApp';   // QUAY-UI-1 C: cùng cách chuẩn hoá SĐT với quầy
 import ViKhach from '../components/ViKhach';   // GIAO-DIEN-1 C: khu Ví (thay màn Số dư cũ)
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1 · M3: nhập mã gift card + quà đã mua
@@ -134,7 +135,7 @@ export default function Customers() {
       if (dangTai.current === sdt) setSelectedCustomer({ ...du, so_ghe: ghe?.so_ghe, ghe_cuoi: ghe?.ghe_cuoi });
     } catch (e) {
       if (dangTai.current !== sdt) return;
-      if (e.status !== 404) { setLoiDoc(e); return; }
+      if (e.status !== 404) { setLoiDoc(e); baoLoiTu('mở khách', e); return; }
       setSelectedCustomer(null);
       setSearchParams({}, { replace: true });
       baoLoi(`Không tìm thấy khách ${sdt}`, 'Số này chưa có trong danh sách khách.');
@@ -434,7 +435,7 @@ export default function Customers() {
           <summary>Việc khác <ChevronDown size={18} /></summary>
           {mucViec('dia_chi', 'Địa chỉ giao hàng', '', () => <TheKhach key={'the-' + kh.phone} khach={kh} chiDiaChi />)}
           {mucViec('thong_tin', 'Thông tin khách', 'ngày sinh, email', thongTin)}
-          {hasPermission('view_customer_balance') && mucViec('vi', 'Lịch sử ví', 'điều chỉnh ví', () => <ViKhach khach={kh} onDoi={lamMoiKhach} />)}
+          {mucViec('vi', 'Lịch sử ví', 'điều chỉnh ví', () => <ViKhach khach={kh} onDoi={lamMoiKhach} />)}
           {mucViec('gift', 'Gift card', '', () => <GiftCardKhach key={'gift-' + kh.phone} phone={kh.phone} onDaNhap={lamMoiKhach} />)}
           {mucViec('app', 'Đăng nhập App', 'cấp mã, xoá mật khẩu, Face ID', () => (
             <>

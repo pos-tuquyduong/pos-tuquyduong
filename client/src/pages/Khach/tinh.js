@@ -40,8 +40,8 @@ export function cauTuan({ nay, chenh, chieu }) {
 /** Phần trăm máy chủ trả ({ mau, phan_tram|null }) → chữ. Mẫu nhỏ quá → "chưa đủ số", không hiện 0%. */
 export const chuPhanTram = (x) => (x?.phan_tram == null ? 'chưa đủ số' : `${x.phan_tram}%`);
 
-const NGAY_MS = 86400000;
-const soNgay = (tu, den) => Math.round((Date.parse(den) - Date.parse(tu)) / NGAY_MS);
+const thuTuNgay = (ngay) => { const [y, m, d] = ngay.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };   // ngày lịch thuần, không múi giờ (như congNgay)
+const soNgay = (tu, den) => thuTuNgay(den) - thuTuNgay(tu);
 
 /** "YYYY-MM-DD" → "hôm nay" · "hôm qua" · "12 ngày trước". */
 export function ngayTruoc(ngay, homNay = ngayVN()) {

@@ -409,9 +409,11 @@ async function main() {
     k('N8a con dùng ví mẹ đang khoá → 403 TK_BI_KHOA, ví mẹ không đổi', la(r, 403, 'TK_BI_KHOA') && (await vet(M.sdt)) === tMe, moTa(r));
     const le = await donTien(Cc.sdt);
     k('N8b K5: mẹ khoá — con mua bằng tài khoản con (không ví mẹ) → 200', la(le, 200), moTa(le));
-    const dong = (await goi('GET', `/pos/v2/customers/search/${Cc.sdt}`, undefined, { tk: nv })).j.results?.find((c) => c.phone === Cc.sdt);
-    k('N8c quầy đọc dòng con: parent_balance 0 (ví mẹ 40.000 không mời trừ), parent_khoa true, khoa false', dong?.parent_balance === 0 && dong?.parent_khoa === true
-      && dong?.khoa === false, JSON.stringify(dong && { parent_balance: dong.parent_balance, parent_khoa: dong.parent_khoa, khoa: dong.khoa }));
+    // KHACH-TQ-1: quầy chọn khách rồi mới đọc ví (GET một khách); dòng tìm kiếm của nhân viên không còn số tiền nhưng vẫn có nhãn khoá
+    const dong = (await goi('GET', `/pos/v2/customers/${Cc.sdt}`, undefined, { tk: nv })).j;
+    const tim = (await goi('GET', `/pos/v2/customers/search/${Cc.sdt}`, undefined, { tk: nv })).j.results?.find((c) => c.phone === Cc.sdt);
+    k('N8c quầy mở khách con: parent_balance 0 (ví mẹ 40.000 không mời trừ), parent_khoa true, khoa false; dòng tìm kiếm có nhãn khoá, không có số tiền', dong?.parent_balance === 0 && dong?.parent_khoa === true
+      && dong?.khoa === false && tim?.parent_khoa === true && !('parent_balance' in tim), JSON.stringify(dong && { parent_balance: dong.parent_balance, parent_khoa: dong.parent_khoa, khoa: dong.khoa, tim }));
     await khoa(Cc.id);
     const con = await donTien(Cc.sdt);
     k('N8d khoá con → đơn gắn con 403', la(con, 403, 'TK_BI_KHOA'), moTa(con));
