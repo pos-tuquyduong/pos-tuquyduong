@@ -219,6 +219,15 @@ async function main() {
     k('N21 hộ 1 cài thiếu (mất TINGEE_SO_TK) → hộ 2 tạo phiên mới cũng 503 câu cũ "Chưa cài cổng QR…" (đóng an toàn, như kế hoạch); phiên hộ 2 tạo trước vẫn chốt',
       !!p21.id && la(r21b, 503, 'PAYOS_CHUA_CAU_HINH') && r21b.j.error === 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)'
       && nhan(r21c) && (await dongPhien(p21.id))?.trang_thai === 'da_thu', `${js(p21).slice(0, 80)} · ${moTa(r21b)} · ${moTa(r21c)}`);
+
+    // Soát v3: kế hoạch §2 "kể cả thứ tự trước kiểm PIN" — đo DẤU VẾT của kiemPin (bộ đếm pin_sai), không chỉ mã lỗi.
+    const kh23 = await khach();
+    datHo(1, { ...TG1, khoa: undefined });
+    const r23 = await goi('POST', '/pos/thanh-toan/phien', { don: { items: [mon()], customer_phone: kh23.sdt, customer_name: 'K' }, cach: 'payos', tru_tai_khoan: true, pin: '0000' });
+    datHo(1, TG1);
+    const sai23 = await dem('SELECT COALESCE(pin_sai, 0) AS n FROM pos_customers WHERE phone = ?', [kh23.sdt]);
+    k('N23 hộ 1 chưa cài cổng + trừ tài khoản với PIN SAI → 503 câu cũ, bộ đếm PIN sai KHÔNG tăng (chặn sớm đứng trước kiểm PIN, như kế hoạch)',
+      la(r23, 503, 'PAYOS_CHUA_CAU_HINH') && r23.j.error === 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)' && sai23 === 0, `${moTa(r23)} · pin_sai ${sai23}`);
   });
 
   muc('[N2·N6·N3·N4·N5] webhook — tin của hộ nào nhận ra bằng khoá ký + số nhận; lẫn hộ → không chốt, CẦN XEM');

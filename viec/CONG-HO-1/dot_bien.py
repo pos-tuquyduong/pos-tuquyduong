@@ -45,6 +45,7 @@ DOT_BIEN = [
   ('VS-KHOP-BO-TRUNG', 'ch', [(TG, ': daCauHinh(h) && (va ?', ': duBien(cauHinh(h)) && (va ?', 1)], r'✗ N20b '),   # soát v2
   # ── tạo phiên / QR (giuCho.js, congQr.js) ──
   ('VS-BO-CHAN-SOM', 'ch', [(GC, "  if (cach === 'payos' && !cong?.daCauHinh()) return loi(503, 'PAYOS_CHUA_CAU_HINH', 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)');\n", '', 1)], r'✗ N21 '),   # soát v2: chặn sớm hộ 1 giữ nguyên (kế hoạch §2)
+  ('VS-CHAN-SOM-SAU-PIN', 'ch', [(GC, "  if (cach === 'payos' && !cong?.daCauHinh()) return loi(503, 'PAYOS_CHUA_CAU_HINH', 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)');\n", '', 1), (GC, "  const ho = await hoLuc({ query }, now);\n", "  const ho = await hoLuc({ query }, now);\n  if (cach === 'payos' && !cong?.daCauHinh()) return loi(503, 'PAYOS_CHUA_CAU_HINH', 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)');\n", 1)], r'✗ N23 '),   # soát v3: thứ tự trước kiểm PIN (kế hoạch §2)
   ('BV-QR-HO', 'ch', [(GC, 'hetGiay, ho: hoCuaPhien(phien) });', 'hetGiay });', 1)], r'✗ N1 hộ 2 đang bán'),
   ('BV-NT4', 'ch', [(GC, "  if (cach === 'payos' && !coCongQr(ho)) {", '  if (false) {', 1)], r'✗ N7 '),
   ('BV-503-TEN', 'ch', [(GC, '«${tenHo(await dsHo({ query }), ho)}» ', '', 1)], r'✗ N7 '),
