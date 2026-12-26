@@ -84,11 +84,11 @@ export default function DoiSoat() {
   };
   useEffect(() => { chay('ngay', ''); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
-  const ghi = async (body, viec, url = '/reports/doi-soat/ghi') => {
+  const ghi = async (body, viec) => {
     if (dangGhi) return false;
     setDangGhi(true);
     try {
-      await api.post(url, body);
+      await api.post('/reports/doi-soat/ghi', body);
       baoXong(viec);
       await chay(kieu, ngay);
       return true;

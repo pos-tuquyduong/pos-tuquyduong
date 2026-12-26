@@ -241,7 +241,7 @@ async function main() {
     let m = moMan(M.KetHo, P); await m.on();
     k('K1 khay đã rút: chờ đếm + số máy tính lúc rút + số bây giờ', /TỨ QUÝ ĐƯỜNG · 2026-12-26: chờ đếm/.test(m.chu()) && m.chu().includes('Máy tính lúc rút khay 12:00: 425.000đ') && m.chu().includes('Trong khay bây giờ phải có 413.000đ'), m.chu());
     await m.go('Tiền đếm được — Tứ Quý Đường', '412000'); await m.go('Để lại trong khay — Tứ Quý Đường', '200000'); await m.bam('Lưu số két', 0);
-    k('K2 đếm khay đã rút → gửi đúng cửa của HỘ 1', js(ghi) === js([[{ so_tien: 412000, de_lai: 200000 }, '/reports/doi-soat/khay/1']]), js(ghi));
+    k('K2 đếm khay đã rút → gửi đúng khay HỘ 1', ghi.length === 1 && js(ghi[0][0]) === js({ loai: 'ket', ky: '2026-12-26', khay: 1, so_tien: 412000, de_lai: 200000 }), js(ghi));
     ghi.length = 0;
     await m.go('Tiền đếm được — Sami 15', '225000'); await m.go('Để lại trong khay — Sami 15', '0'); await m.bam('Lưu số két', 1);
     k('K3 đếm khay đang bán → cửa đếm két như cũ, đúng ngày đang xem', js(ghi[0]?.[0]) === js({ loai: 'ket', ky: '2026-12-26', khay: 2, so_tien: 225000, de_lai: 0 }) && ghi[0][1] === undefined, js(ghi));
@@ -259,6 +259,13 @@ async function main() {
     k('K9 khay đang bán đếm xong mà còn bán tiếp → nói trong khay phải có bao nhiêu', m.chu().includes('trong khay phải có 53.000đ'), m.chu());
     m = moMan(M.KetHo, { ...P, kq: { ...kq, ket_ho: [khay({ ho: 1, ten_ho: 'A', trang_thai: 'khop', cac_ca: [dem], sau_dem: 130000 })], khay_rut: [{ ho: 1, ten_ho: 'A', tu_luc: '2026-12-26T12:00:05', ket_may: null, so_hien_tai: 130000, cho_dem: true }] } }); await m.on();
     k('K10 khay đã rút, đếm rồi còn thu thêm → chờ đếm lại, số phải có hiện ĐÚNG một lần, không nhắc số lúc rút đã cũ', /· 2026-12-26: chờ đếm/.test(m.chu()) && m.chu().split('130.000đ').length === 2 && m.chu().includes('sau lần đếm') && !m.chu().includes('Máy tính lúc rút'), m.chu());
+    m = moMan(M.KetHo, { ...P, kq: { ...kq, khay_rut: [{ ho: 1, ten_ho: 'A', tu_luc: '2026-12-25T12:00:05', ket_may: null, so_hien_tai: 77000, cho_dem: false }], ket_ho: [khay({ ho: 1, ten_ho: 'A', so_theo_so: 77000, moc: { ky: '2026-12-25', de_lai: 77000 } })] } }); await m.on();
+    k('K11 khay đã đếm hôm trước, không có tiền mới → "đã đếm lần trước" + số trong khay, không báo "chưa đếm"', m.chu().includes('đã đếm lần trước') && m.chu().includes('77.000đ') && !m.chu().includes('chưa đếm'), m.chu());
+    const hq = { ...kq, tu: '2026-12-25' };
+    m = moMan(M.KetHo, { ...P, kq: hq }); await m.on(); ghi.length = 0;
+    await m.go('Tiền đếm được — Tứ Quý Đường', '1000'); await m.go('Để lại trong khay — Tứ Quý Đường', '0'); await m.bam('Lưu số két', 0);
+    k('K12 xem ngày cũ: khay nào cũng đếm bù được, ghi vào ngày đang xem', js(ghi[0]?.[0]) === js({ loai: 'ket', ky: '2026-12-25', khay: 1, so_tien: 1000, de_lai: 0 }), js(ghi));
+    k('K13 lưu xong ô nhập trống lại (bấm lần nữa không ghi lặp)', m.cac((n) => n.the === 'input').every((n) => n.p.value === ''), js(m.cac((n) => n.the === 'input').map((n) => n.p?.value)));
     const ds = DOC('components/DoiSoat.jsx');
     k('K8 Đối soát: chỉ hai khay mới dùng thẻ mới, một khay giữ thẻ cũ', /kq\.ket_ho && <KetHo /.test(ds) && /kq\.ket && !kq\.ket_ho && \(/.test(ds));
   });

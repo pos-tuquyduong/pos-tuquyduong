@@ -441,16 +441,6 @@ router.post('/doi-soat/ghi', authenticate, checkPermission('view_reports'), asyn
   }
 });
 
-/** DONVI-1b — POST /api/pos/reports/doi-soat/khay/:ho { so_tien, de_lai, ghi_chu }: đếm khay đã rút của hộ không đang bán (cùng quyền ghi két). */
-router.post('/doi-soat/khay/:ho', authenticate, checkPermission('view_reports'), async (req, res) => {
-  try {
-    const id = await doiSoat.demKhayRut(Number(req.params.ho), req.body, req.user.username);
-    res.status(201).json({ success: true, data: { id } });
-  } catch (err) {
-    loiDoiSoat(res, err);
-  }
-});
-
 /**
  * DOISOAT-XULY-1 — POST /api/pos/reports/doi-soat/xu-ly { su_kien_id, hanh_dong: 'xu_ly' | 'mo_lai', cach, ghi_chu, pin }: đánh dấu / mở lại một dòng
  * tiền về không tạo được đơn. Quyền Chỉnh số dư + PIN chủ quán (Q1); chỉ ghi nhận (utils/tienVeDaXuLy.js).

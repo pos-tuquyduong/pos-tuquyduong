@@ -386,17 +386,17 @@ async function soKet(ngay) {
   };
 }
 
-// DONVI-1b: két của ngày. Quán chưa có hai khay (chưa hộ ≥ 2 nào mở két) → { ket: soKet } y như trước. Có → `ket` = khay hộ ĐANG bán (ô nhập ghi vào khay này),
+// DONVI-1b: két của ngày. Quán chưa có hai khay (chưa hộ ≥ 2 nào mở két) → { ket: soKet } y như trước. Có → `ket` = khay hộ ĐANG bán,
 // `ket_ho` = mọi khay của ngày (hộ ≥ 2 chỉ từ ngày mở két), `khay_rut` = khay đã rút, chờ đếm.
 async function ketNgay(ngay) {
   const moc = await ketHo.mocHaiKhay(chiDoc);
   if (!moc) return { ket: await soKet(ngay) };
   const now = getNow(), q = { query: chiDoc };
   const ds = await hoDuLieu.dsHo(q), dangBan = await hoDuLieu.hoLuc(q, now);
-  const coKhay = new Set((await chiDoc("SELECT DISTINCT COALESCE(ho_id, 1) AS ho FROM pos_doi_soat_ghi WHERE loai IN ('ket', 'ket_mo') AND ky <= ?", [ngay])).map((r) => Number(r.ho)));
+  const coKhay = await ketHo.hoCoKhay(chiDoc, ngay);
   const cacKhay = [];
   for (const h of ds) {
-    if (h.id !== 1 && !coKhay.has(h.id)) continue;
+    if (!coKhay.has(h.id)) continue;
     cacKhay.push({ ho: h.id, ten_ho: hoDuLieu.tenHo(ds, h.id), dang_ban: h.id === dangBan, ...await ketHo.ketHo(chiDoc, { ho: h.id, ky: ngay, moc }) });
   }
   const rut = (await ketHo.khayRut(chiDoc, { dangBan, now, moc })).map((k) => ({ ...k, ten_ho: hoDuLieu.tenHo(ds, k.ho) }));
@@ -731,34 +731,20 @@ function kiemTraGhi(b = {}) {
 }
 
 // <ghi-moi>
-// DONVI-1b: quán hai khay — `khay` = khay màn ĐANG HIỆN, chỉ để SO, hộ của dòng vẫn do máy chủ gắn: đúng hộ đang bán → ghi khay đó; quầy vừa đổi hộ trong lúc
-// đếm → khay ấy vừa rút, ghi như đếm khay đã rút (không rơi vào khay hộ mới). `hoRut`: chỉ demKhayRut truyền. Quán một khay → NULL như trước.
-async function ghiMoi(b, nguoi, hoRut = null) {
+// DONVI-1b: quán hai khay — số vào ĐÚNG khay màn đang hiện (`khay`), không suy từ hộ đang bán: quầy đổi hộ trong lúc nhân viên đang đếm thì số vẫn của khay đó.
+// Quán một khay → NULL như trước.
+async function ghiMoi(b, nguoi) {
   const d = kiemTraGhi(b);
-  const now = getNow();
-  let ho = hoRut;
-  if (ho === null && d.loai === 'ket' && await ketHo.mocHaiKhay(db.query)) {
-    ho = await hoDuLieu.hoLuc(db, now);
-    if (!Number.isInteger(b.khay)) throw loiDS(409, 'KHAY_CHUA_RO', 'Quán đang dùng hai khay két — tải lại màn Đối soát rồi nhập số vào đúng khay');
-    if (b.khay !== ho) {
-      if (d.ky !== now.slice(0, 10)) throw loiDS(409, 'KHAY_DA_DOI', 'Quầy vừa đổi hộ — bấm Đối soát lại rồi nhập số');
-      return demKhayRut(b.khay, b, nguoi);
-    }
+  let ho = null;
+  if (d.loai === 'ket' && await ketHo.mocHaiKhay(db.query)) {
+    ho = b.khay;
+    if (!Number.isInteger(ho)) throw loiDS(409, 'KHAY_CHUA_RO', 'Quán đang dùng hai khay két — tải lại màn Đối soát rồi nhập số vào đúng khay');
+    if (!(await ketHo.hoCoKhay(db.query, d.ky)).has(ho)) throw loiDS(409, 'KHAY_KHONG_CO', 'Hộ này chưa có khay két trong ngày đó — tải lại màn Đối soát');
   }
   const kq = await db.run(`INSERT INTO pos_doi_soat_ghi (loai, ky, so_tien, de_lai, da_so, ghi_chu, nguoi, luc, ho_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [d.loai, d.ky, d.so_tien, d.de_lai, d.da_so, d.ghi_chu, nguoi, now, ho]);
+    [d.loai, d.ky, d.so_tien, d.de_lai, d.da_so, d.ghi_chu, nguoi, getNow(), ho]);
   return Number(kq.lastInsertRowid);
 }
 // </ghi-moi>
 
-/** DONVI-1b — đếm khay ĐÃ RÚT của hộ `ho` (không phải hộ đang bán), ghi vào ngày hôm nay. */
-async function demKhayRut(ho, b, nguoi) {
-  const now = getNow();
-  const moc = await ketHo.mocHaiKhay(db.query);
-  if (!(await ketHo.khayRut(db.query, { dangBan: await hoDuLieu.hoLuc(db, now), now, moc })).some((x) => x.ho === ho)) {
-    throw loiDS(409, 'KHAY_KHONG_CHO', 'Hộ này không có khay đang chờ đếm (đang bán, hoặc chưa bán lần nào)');
-  }
-  return ghiMoi({ loai: 'ket', ky: now.slice(0, 10), so_tien: b?.so_tien, de_lai: b?.de_lai, ghi_chu: b?.ghi_chu }, nguoi, ho);
-}
-
-module.exports = { chayDoiSoat, ghiMoi, demKhayRut, ketNgay, HAN, kiemTraGhi, tinhKy, tienTheoSo, cauDongTienSo, tongHop, soSach, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };
+module.exports = { chayDoiSoat, ghiMoi, ketNgay, HAN, kiemTraGhi, tinhKy, tienTheoSo, cauDongTienSo, tongHop, soSach, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };

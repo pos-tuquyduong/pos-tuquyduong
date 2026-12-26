@@ -1015,7 +1015,7 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
   .ql-chevron { display: inline; color: #94a3b8; }
 }
 
-/* GIAO-DIEN-4 F2: in không đổi. Kho in bằng window.print() trên chính trang nên thừa hưởng phông + màu của body / h1-h6 / strong / td ở trên; trả lại ĐÚNG giá trị cũ cho giấy in (bill, tem, phiếu pha chế in qua iframe riêng — không chịu ảnh hưởng). */
+/* GIAO-DIEN-4 F2: in không đổi. Kho in bằng window.print() trên chính trang nên thừa hưởng phông + màu của body / h1-h6 / strong / td ở trên; trả lại giá trị cũ cho giấy in, riêng tiêu đề + chữ đậm theo tông của hộ đang bán (DONVI-1b) (bill, tem, phiếu pha chế in qua iframe riêng — không chịu ảnh hưởng). */
 @media print {
   body { font-family: 'Inter', -apple-system, sans-serif; color: #78716C; background: none; }
   h1, h2, h3, h4, h5, h6 { color: var(--primary); }

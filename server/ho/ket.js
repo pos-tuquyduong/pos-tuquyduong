@@ -50,32 +50,34 @@ async function khayLuc(doc, { ho, den, moc }) {
 const soTai = async (doc, loc) => (await khayLuc(doc, loc)).so;
 
 /** Két khay hộ `ho` của ngày `ky` — cùng dạng soKet, thêm `cac_ca` (mỗi lần đếm một dòng) và `sau_dem` (đếm rồi mà còn tiền vào / ra: giờ phải có bao nhiêu).
- *  ĐẾM LẠI = sửa số của lần trước trong ngày. Từ lần trước không có khoản tiền nào: số vừa đếm gần sổ TRƯỚC khi cất tiền hơn → sửa lần trước; gần "để lại" hơn
- *  → đã cất tiền rồi, là lần đếm mới của phần còn lại. Có tiền ở giữa: chỉ sửa khi lần trước KHỚP và số này bằng đúng sổ tính từ trước nó (khai cất tiền mà
- *  chưa cất). Lần trước LỆCH thì giữ nguyên dòng lệch — không để một lần đếm sau che mất tiền thừa / thiếu. */
+ *  ĐẾM LẠI = sửa số của lần đếm trước trong ngày (dòng mới nhất là số dùng, dòng cũ còn trong lịch sử) — khi:
+ *  (a) số vừa đếm bằng ĐÚNG sổ tính từ trước một lần đếm nào đó trong ngày, và không phải sổ nối tiếp: các lần từ đó tới giờ là gõ nhầm / khai cất tiền mà chưa cất;
+ *  (b) từ lần trước không có khoản tiền nào, và lần trước không cất tiền, hoặc số vừa đếm gần sổ trước khi cất hơn là gần "để lại".
+ *  Còn lại là lần đếm mới, nối tiếp "để lại" — lần trước lệch thì dòng lệch giữ nguyên. Ngày của thời một khay: mọi lần là sửa, như soKet. */
 async function ketHo(doc, { ho, ky, moc }) {
-  const hetNgay = dauNgay(addDaysToDateString(ky, 1));
-  const tien = (a, b) => docTien(doc, { ho, tu: a.chot, den: b.chot, moc });
-  const ds = await docDem(doc, ho, ky, moc);
-  const cac = [];   // { truoc, g, soSach, lichSu }
+  const hetNgay = dauNgay(addDaysToDateString(ky, 1)), motKhay = ky < moc.slice(0, 10);
+  const cac = [];   // mỗi lần đếm: { truoc: dòng đếm / mở két ngay trước, vao: tiền vào − ra từ đó, g, lichSu }
+  const soCua = (c) => (c.truoc ? so(c.truoc.de_lai) + c.vao : null);
   let truoc = null;
-  for (const g of ds) {
+  for (const g of await docDem(doc, ho, ky, moc)) {
     if (g.loai !== 'ket_mo' && g.ky === ky) {
-      const t = truoc && await tien(truoc, g);
-      let ca = { truoc, g, soSach: t ? so(truoc.de_lai) + t.n : null, lichSu: [g] };
-      const cu = cac[cac.length - 1];
-      if (cu) {
-        const soGop = cu.truoc ? so(cu.truoc.de_lai) + (await tien(cu.truoc, g)).n : null;
-        const n = so(g.so_tien);
-        const sua = t.dong > 0 ? n === soGop && so(cu.g.so_tien) === cu.soSach
-          : soGop === null ? n !== ca.soSach : Math.abs(n - soGop) <= Math.abs(n - ca.soSach);
-        if (sua) { ca = { truoc: cu.truoc, g, soSach: soGop, lichSu: [g, ...cu.lichSu] }; cac.pop(); }
+      const t = truoc ? await docTien(doc, { ho, tu: truoc.chot, den: g.chot, moc }) : { n: 0, dong: 0 };
+      const ca = { truoc, vao: t.n, g, lichSu: [g] };
+      const lui = (i) => ({ truoc: cac[i].truoc, vao: cac.slice(i).reduce((s, c) => s + c.vao, t.n), g, lichSu: [g, ...cac.slice(i).flatMap((c) => c.lichSu)] });
+      const n = so(g.so_tien), noi = soCua(ca), cuoi = cac.length - 1;
+      let i = motKhay ? Math.min(cuoi, 0) : cuoi;   // sửa từ lần đếm thứ i; −1 = lần đếm mới
+      if (!motKhay) while (i >= 0 && !(n === soCua(lui(i)) && n !== noi)) i--;   // (a)
+      if (i < 0 && cuoi >= 0 && t.dong === 0) {   // (b)
+        const { de_lai: deLai, so_tien: soTien } = cac[cuoi].g, cu = soCua(lui(cuoi));
+        if (so(deLai) === so(soTien) || (cu === null ? n !== noi : Math.abs(n - cu) <= Math.abs(n - noi))) i = cuoi;
       }
-      cac.push(ca);
+      if (i >= 0) cac.splice(i, cac.length, lui(i));
+      else cac.push(ca);
     }
     truoc = g;
   }
-  const cacCa = cac.map(({ g, soSach }) => {
+  const cacCa = cac.map((c) => {
+    const { g } = c, soSach = soCua(c);
     const chenh = soSach === null ? null : so(g.so_tien) - soSach;
     return { so_dem: so(g.so_tien), de_lai: so(g.de_lai), nguoi: g.nguoi, luc: g.luc, so_theo_so: soSach, chenh, trang_thai: chenh === null ? 'chua_co_moc' : chenh === 0 ? 'khop' : 'lech' };
   });
@@ -91,6 +93,9 @@ async function ketHo(doc, { ho, ky, moc }) {
     tien_mat: await tienKhay(doc, { ho, tu: dauNgay(ky), den: hetNgay, moc }),
   };
 }
+
+/** Các hộ đã có khay két tới ngày `ngay` (hộ 1 luôn có). */
+const hoCoKhay = async (doc, ngay) => new Set([1, ...(await doc(`SELECT DISTINCT ${HO} AS ho FROM pos_doi_soat_ghi WHERE loai IN ('ket', 'ket_mo') AND ky <= ?`, [ngay])).map((r) => Number(r.ho))]);
 
 /** Mọi lần chốt két đã đếm, cho "két sẽ lệch" lúc dọn dữ liệu thử (utils/donThu.js): dòng tiền { ho, luc } → { khay, chot: [{ ky, chot }] theo thứ tự }.
  *  Một khay (chưa có mốc) → mọi dòng về một dãy ngày đã đếm như trước. */
@@ -126,4 +131,4 @@ async function moKet(tx, ho, dauKet, now) {
   [now.slice(0, 10), so(dauKet[ho]), so(dauKet[ho]), now, ho, ho]);
 }
 
-module.exports = { HET_GIAY, mocHaiKhay, tienKhay, soTai, ketHo, docChot, khayRut, moKet };
+module.exports = { HET_GIAY, mocHaiKhay, tienKhay, soTai, ketHo, hoCoKhay, docChot, khayRut, moKet };

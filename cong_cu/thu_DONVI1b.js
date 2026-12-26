@@ -152,7 +152,7 @@ async function main() {
   const lich = (l, them = {}) => goi('PUT', '/pos/ho/lich', { lich: l, mac_dinh: 1, pin: PIN, ...them });
   const tuyChinh = (b, tk = tkChu) => goi('PUT', '/pos/ho/tuy-chinh', { pin: PIN, ...b }, tk);
   const demKet = (so, deLai, them = {}) => goi('POST', '/pos/reports/doi-soat/ghi', { loai: 'ket', ky: HOM_NAY, so_tien: so, de_lai: deLai, ...them });
-  const demKhay = (ho, so, deLai, tk = tkChu) => goi('POST', `/pos/reports/doi-soat/khay/${ho}`, { so_tien: so, de_lai: deLai }, tk);
+  const demKhay = (ho, so, deLai, tk = tkChu) => goi('POST', '/pos/reports/doi-soat/ghi', { loai: 'ket', ky: getNow().slice(0, 10), khay: ho, so_tien: so, de_lai: deLai }, tk);
   const soDoi = () => dem('SELECT COUNT(*) AS n FROM pos_ho_doi');
   const doiCuoi = () => mot('SELECT * FROM pos_ho_doi ORDER BY id DESC LIMIT 1');
   const xemKet = async (ngay = HOM_NAY) => {
@@ -333,8 +333,10 @@ async function main() {
     k('C2b đếm lại 156.000 → +1.000; đếm lại 155.000 → khớp; dòng sau đè dòng trước, đủ 3 dòng lịch sử; dòng ghi hộ 1', s1b.chenh === 1000 && s1c.trang_thai === 'khop' && s1c.chenh === 0 && s1c.lich_su?.length === 3
       && Number(dongDem.ho_id) === 1 && dongDem.ky === HOM_NAY, `${js(s1b.chenh)} ${js(s1c)}`);
     k('C10b đếm xong thì khay hộ 1 hết "chờ đếm"', (await xemKet()).khay_rut?.[0]?.cho_dem === false, js((await xemKet()).khay_rut));
-    const saiHo = [await demKhay(2, 1000, 0), await demKhay(7, 1000, 0), await demKhay('abc', 1000, 0)];
-    k('C11 đếm khay của hộ ĐANG bán / hộ chưa từng bán / mã lạ → 409 KHAY_KHONG_CHO, không ghi', saiHo.every((x) => la(x, 409, 'KHAY_KHONG_CHO')), saiHo.map(moTa).join(' | '));
+    const soDong = () => dem("SELECT COUNT(*) AS n FROM pos_doi_soat_ghi WHERE loai = 'ket'");
+    const n0 = await soDong();
+    const saiHo = [await demKhay(7, 1000, 0), await demKhay('abc', 1000, 0), await demKhay('2', 1000, 0), await demKhay(null, 1000, 0)];
+    k('C11 đếm khay của hộ chưa có khay → 409 KHAY_KHONG_CO; mã lạ / chữ / trống → 409 KHAY_CHUA_RO; không ghi', la(saiHo[0], 409, 'KHAY_KHONG_CO') && saiHo.slice(1).every((x) => la(x, 409, 'KHAY_CHUA_RO')) && (await soDong()) === n0, saiHo.map(moTa).join(' | '));
     const khongQuyen = await demKhay(1, 1000, 0, tkNv);
     k('F3 nhân viên không có quyền báo cáo đếm khay → 403', khongQuyen.status === 403, moTa(khongQuyen));
 
@@ -670,9 +672,9 @@ async function main() {
       && ((await khay(2)).cac_ca?.length || 0) === so2, `${moTa(l2)} ${js(dongCuoi)} ${js(await cuoi(1))}`);
     const soDem = () => dem("SELECT COUNT(*) AS n FROM pos_doi_soat_ghi WHERE loai = 'ket'");
     const n0 = await soDem();
-    const thieu = [await demKet(1000, 0, { ky: N1 }), await dem1(1000, 0, { ky: HOM_NAY }), await dem1(1000, 0, { khay: 9 })];
-    k('K7 không nói khay nào (tab cũ) → 409 KHAY_CHUA_RO · khay hộ khác của ngày cũ → 409 KHAY_DA_DOI · khay lạ → 409 KHAY_KHONG_CHO; không ghi gì', la(thieu[0], 409, 'KHAY_CHUA_RO') && la(thieu[1], 409, 'KHAY_DA_DOI')
-      && la(thieu[2], 409, 'KHAY_KHONG_CHO') && (await soDem()) === n0, thieu.map(moTa).join(' | '));
+    const thieu = [await demKet(1000, 0, { ky: N1 }), await demKet(1000, 0, { ky: ngayCach(-1), khay: 2 }), await dem1(1000, 0, { khay: 9 })];
+    k('K7 không nói khay nào (tab cũ) → 409 KHAY_CHUA_RO · khay hộ 2 của ngày quán còn một khay, khay lạ → 409 KHAY_KHONG_CO; không ghi gì', la(thieu[0], 409, 'KHAY_CHUA_RO') && la(thieu[1], 409, 'KHAY_KHONG_CO')
+      && la(thieu[2], 409, 'KHAY_KHONG_CO') && (await soDem()) === n0, thieu.map(moTa).join(' | '));
     // sửa số vừa ghi (khay còn 20.000, bán thêm 1.000 → 21.000)
     const soCa = (await khay(1)).cac_ca.length;
     luc('09:29:00', N1); await banHo(1, 1);
@@ -699,6 +701,23 @@ async function main() {
     luc('09:45:00', N1); await demKhay(1, 9000, 9000);
     const k9b = await khay(1);
     k('K9b đã cất tiền, để lại 10.000, đếm phần còn lại được 9.000 → thiếu 1.000 (không so với sổ trước khi cất: −15.000)', k9b.cac_ca.length === soCa + 4 && vua(k9b.cac_ca.slice(-1)[0], 9000, 10000), js(k9b.cac_ca));
+    // gõ nhầm rồi có khách, gõ nhầm hai lần, hai người đếm (khay thật 10.000 → 11.000)
+    luc('09:46:00', N1); await banHo(1, 1);
+    luc('09:47:00', N1); await demKhay(1, 1000, 1000);
+    luc('09:47:30', N1); await demKhay(1, 1000, 1000);
+    const k9c = await khay(1);
+    k('K9c lưu cùng một số hai lần → MỘT dòng −9.000, không thành dòng "khớp" thứ hai', k9c.cac_ca.length === soCa + 5 && vua(k9c.cac_ca.slice(-1)[0], 1000, 10000), js(k9c.cac_ca));
+    luc('09:48:00', N1); await banHo(1, 1);
+    luc('09:49:00', N1); await demKhay(1, 5000, 5000);
+    const giua = await khay(1);
+    luc('09:50:00', N1); await demKhay(1, 11000, 11000);
+    const k9d = await khay(1);
+    k('K9d gõ nhầm, bán thêm, gõ nhầm nữa, rồi đếm đúng 11.000 → khớp; hai lần nhầm chỉ còn trong lịch sử (không để lại −9.000 và +6.000 oan)', giua.cac_ca.length === soCa + 6 && k9d.cac_ca.length === soCa + 5
+      && vua(k9d.cac_ca.slice(-1)[0], 11000, 11000) && k9d.lich_su.length === giua.lich_su.length + 1, js(k9d.cac_ca));
+    luc('09:51:00', N1); await demKhay(1, 10500, 10500);
+    luc('09:52:00', N1); await demKhay(1, 10800, 10800);
+    const k9e = await khay(1);
+    k('K9e không cất tiền: đếm 10.500 rồi đếm lại 10.800 → một dòng thiếu 200, không phải −500 và +300', k9e.cac_ca.length === soCa + 5 && vua(k9e.cac_ca.slice(-1)[0], 10800, 11000), js(k9e.cac_ca));
     // khay đang bán: đếm rồi còn bán tiếp
     await banHo(2, 60);
     const b2 = await khay(2);
@@ -715,10 +734,19 @@ async function main() {
     luc('08:30:00', N2); await demKhay(2, 103000, 53000);
     k('K12 sáng hôm sau đếm khay hộ 2 → thuộc ngày hôm sau (103.000 khớp); sổ hôm qua giữ nguyên từng số', vua(await cuoi(2, N2), 103000, 103000) && js((await khay(2)).cac_ca) === toi, `${js(await cuoi(2, N2))} | ${toi} → ${js((await khay(2)).cac_ca)}`);
     luc('08:45:00', N2); await banHo(1, 4);
-    luc('09:00:00', N2); await demKet(9000, 9000, { ky: N1, khay: 1 });
-    k('K13 đếm bù cho hôm qua → tính tới HẾT hôm qua (9.000), 4.000 bán sáng nay không lẫn vào', vua(await cuoi(1), 9000, 9000) && (await khay(1, N2)).so_theo_so === 13000, `${js((await khay(1)).cac_ca)} ${js((await khay(1, N2)).so_theo_so)}`);
+    luc('08:50:00', N2); await doiTay(2);
+    luc('09:00:00', N2); const bu = await demKet(10800, 10800, { ky: N1, khay: 1 });
+    k('K13 sáng nay đang bán hộ 2, đếm bù khay hộ 1 cho hôm qua → được, tính tới HẾT hôm qua (sổ 11.000); 4.000 bán sáng nay không lẫn vào', la(bu, 201) && vua(await cuoi(1), 10800, 11000) && (await khay(1, N2)).so_theo_so === 14800,
+      `${moTa(bu)} ${js((await khay(1)).cac_ca)} ${js((await khay(1, N2)).so_theo_so)}`);
     const tong = await soSanhTong(ngayCach(-1), N2, ngayCach(3));
     k('K14 Σ hai khay vẫn đúng bằng cả quán', tong.cash?.dung === true && tong.transfer?.dung === true, js(tong));
+    // ngày của thời MỘT khay đã đếm nhiều lần: số phải y như trước khi quán có hộ 2 (dòng cuối so với sổ hết ngày)
+    const T0 = ngayCach(-3), T1 = ngayCach(-2);
+    for (const [ky, gio, so, deLai] of [[T0, '21:00:00', 1000, 1000], [T1, '12:00:00', 1500, 200], [T1, '21:00:00', 300, 300]]) {
+      await db.run("INSERT INTO pos_doi_soat_ghi (loai, ky, so_tien, de_lai, nguoi, luc) VALUES ('ket', ?, ?, ?, 'cu', ?)", [ky, so, deLai, `${ky}T${gio}`]);
+    }
+    const cu = await khay(1, T1);
+    k('K16 ngày cũ thời một khay đếm hai lần: một dòng, −700 (300 so sổ 1.000) như trước', cu.cac_ca?.length === 1 && vua(cu.cac_ca[0], 300, 1000) && cu.lich_su.length === 2, js(cu.cac_ca));
     // nhịp ĐẦU TIÊN rơi vào giờ của hộ 2 (đưa bản mới lên giữa buổi) — dựng trong giao dịch rồi bỏ
     const { trongGiaoDich } = require(path.join(GOC, 'server', 'routes', 'wallets.js')), hamDoi = thuTai('ho/doi.js');
     const kq = {};
