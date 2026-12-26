@@ -78,7 +78,7 @@ function taoDoc(K) {
     doc('đơn đã ghi', await goi('chu', 'GET', `/orders/${kq.id}`));
     const hd = await goi('chu', 'GET', `/hoa-don/${kq.id}`);
     doc('hoá đơn máy chủ', hd);
-    const to = (await hamQuay()).dungHoaDon(hd.hoa_don || {}, await caiDatHoaDon(K.db), { lien: 'khach' });
+    const to = (await hamQuay()).dungHoaDon(hd.hoa_don || {}, await caiDatHoaDon(K.db), { lien: 'khach', gom: true });   // gom: như danhSachTo của quầy (COMBO-1b) — đơn không combo thì y như cũ
     doc('tờ in quầy', to);
     doc('cây tờ in', to);
     doc('báo cáo ngày', hieu(truoc.tho.bc, sau.tho.bc, NOI['báo cáo ngày'].khoa_mang));

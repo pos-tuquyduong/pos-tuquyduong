@@ -1,9 +1,10 @@
 /**
  * KHOP-TIEN-1 — TẦNG ĐẦY ĐỦ: sinh N đơn ngẫu nhiên có HẠT (cùng hạt → cùng đơn, máy nào cũng vậy), cùng dạng đơn cố định (don_co_dinh.js), tổ hợp
  * ưu đãi + cách trả mà người khó nghĩ ra (vd Giờ vàng + đợt + voucher + ví cùng một đơn). Lệch thì `rutGon` thử bỏ từng phần, giữ bản nhỏ nhất vẫn lệch.
- * Không vào npm test (phiếu): node cong_cu/khop/chay.js --so 500 --hat 7
+ * Không vào npm test (phiếu): node cong_cu/khop/chay.js --so 500 --hat 7   ·   thêm --combo: mọi đơn có ít nhất một combo (COMBO-1c; không cờ → y các đơn cũ)
  */
 const { voiMa, voiVoucher, tatHet, traChung } = require('./don_co_dinh.js');
+const { COMBO } = require('./dung.js');
 
 /** mulberry32 — bộ số giả ngẫu nhiên 32 bit, tất định theo hạt. */
 function boSo(hat) {
@@ -19,7 +20,10 @@ function boSo(hat) {
 
 /** Một đơn từ một "bộ chọn" — các lựa chọn là SỐ (để rút gọn và in lại được). */
 function dungDon(ma, c) {
-  const gio = c.gio.map((g) => ({ mon: g.mon, sl: g.sl, ...(g.co ? { co: 'lon' } : {}), ...(g.tp ? { topping: [{ mon: g.tp, phan: g.phan }] } : {}) }));
+  const tp = (g) => (g.tp ? { topping: [{ mon: g.tp, phan: g.phan }] } : {});
+  // COMBO-1c: { cb: 'K1', sl, chon: [{ d: thứ tự món đổi (0 = mặc định), tp, phan }] }
+  const mon = (k, i, d) => (d ? { mon: COMBO[k].o[i].doi[d - 1].mon, ...(COMBO[k].o[i].doi[d - 1].co ? { co: 'lon' } : {}) } : {});
+  const gio = c.gio.map((g) => (g.cb ? { combo: g.cb, sl: g.sl, chon: (g.chon || []).map((x, i) => ({ ...mon(g.cb, i, x.d), ...tp(x) })) } : { mon: g.mon, sl: g.sl, ...(g.co ? { co: 'lon' } : {}), ...tp(g) }));
   const don = { ma, ten: 'sinh ' + JSON.stringify(c), kenh: c.kenh, gio, chon: c,
     khach: c.khach === 'le' ? null : { ...(c.hang ? { hang: c.hang } : {}), ...(c.vi ? { vi: c.vi } : {}), ...(c.qua ? { qua: c.qua } : {}) } };
   if (c.kenh !== 'app') don.quay = { cach: c.cachQuay, ...(c.truVi ? { tru_vi: true } : {}), ...(c.dua ? { khach_dua: c.dua } : {}) };
@@ -41,7 +45,7 @@ function dungDon(ma, c) {
 }
 
 /** Bộ chọn ngẫu nhiên — xác suất chọn để tổ hợp hiếm vẫn xuất hiện trong vài trăm đơn. */
-function chonNgauNhien(r) {
+function chonNgauNhien(r, coCombo = false) {
   const mot = (ds) => ds[Math.floor(r() * ds.length)];
   const co = (p) => r() < p;
   const soDong = 1 + Math.floor(r() * 3);
@@ -52,6 +56,15 @@ function chonNgauNhien(r) {
     if (mon === 'A' && co(0.3)) g.co = 1;
     if (co(0.3)) { g.tp = mot(['T1', 'T2']); g.phan = 1 + Math.floor(r() * 2); }
     gio.push(g);
+  }
+  if (coCombo) {
+    const them = 1 + Math.floor(r() * 2);
+    for (let i = 0; i < them; i++) {
+      const cb = mot(Object.keys(COMBO));
+      gio.splice(Math.floor(r() * (gio.length + 1)), 0, { cb, sl: 1 + Math.floor(r() * 3),
+        chon: COMBO[cb].o.map((o) => ({ d: Math.floor(r() * (o.doi.length + 1)), ...(co(0.25) ? { tp: mot(['T1', 'T2']), phan: 1 + Math.floor(r() * 2) } : {}) })) });
+    }
+    if (co(0.3)) gio.splice(0, gio.length, ...gio.filter((g) => g.cb));   // có đơn CHỈ combo
   }
   const kenh = mot(['quay', 'quay', 'app', 'ca_hai']);
   const khach = kenh === 'quay' && co(0.25) ? 'le' : 'co';
@@ -72,12 +85,17 @@ function chonNgauNhien(r) {
   if (co(0.25)) { c.ma = mot([{ loai: 'percent', gia_tri: 10, tran: 8000 }, { loai: 'fixed', gia_tri: 15000 }, { loai: 'percent', gia_tri: 20, mot_mon: 'A' }]); if (co(0.3)) c.maChung = false; }
   if (khach === 'co' && co(0.25)) c.vc = mot([[{ loai: 'fixed', gia_tri: 10000 }], [{ loai: 'percent', gia_tri: 10 }], [{ loai: 'fixed', gia_tri: 7000 }, { loai: 'percent', gia_tri: 5 }]]);
   if (c.ma && c.ma.mot_mon && !gio.some((g) => g.mon === 'A')) delete c.ma;   // mã một món cần món đó trong giỏ
+  if (coCombo) {   // đơn combo tới hơn 500.000đ: tờ tiền / ví phải đủ trả; ví trả hết thì quầy không nhập tiền khách đưa
+    if (c.cachApp === 'vi') c.vi = 2000000;
+    if (c.dua && c.truVi && c.vi === 2000000) delete c.dua;
+    else if (c.dua) c.dua = 2000000;
+  }
   return c;
 }
 
-function sinh(n, hat) {
+function sinh(n, hat, coCombo = false) {
   const r = boSo(hat);
-  return Array.from({ length: n }, (_, i) => dungDon(`S${String(i + 1).padStart(3, '0')}`, chonNgauNhien(r)));
+  return Array.from({ length: n }, (_, i) => dungDon(`S${String(i + 1).padStart(3, '0')}`, chonNgauNhien(r, coCombo)));
 }
 
 /** Các bản nhỏ hơn của một bộ chọn (bỏ một dòng, bớt số lượng, bỏ một ưu đãi / cách trả phụ) — dùng cho rút gọn. */
@@ -87,6 +105,7 @@ function nhoHon(c) {
   c.gio.forEach((g, i) => {
     if (g.sl > 1) ra.push({ ...c, gio: c.gio.map((x, j) => (j === i ? { ...x, sl: 1 } : x)) });
     if (g.tp) ra.push({ ...c, gio: c.gio.map((x, j) => (j === i ? { mon: x.mon, sl: x.sl, ...(x.co ? { co: 1 } : {}) } : x)) });
+    if (g.cb) (g.chon || []).forEach((x, k) => { if (x.d || x.tp) ra.push({ ...c, gio: c.gio.map((y, j) => (j === i ? { ...y, chon: y.chon.map((z, t) => (t === k ? { d: 0 } : z)) } : y)) }); });
     if (g.co) ra.push({ ...c, gio: c.gio.map((x, j) => (j === i ? { ...x, co: 0 } : x)) });
   });
   for (const k of ['gv', 'dot', 'ma', 'vc', 'qua', 'hang', 'dua']) if (c[k]) { const x = { ...c }; delete x[k]; ra.push(x); }

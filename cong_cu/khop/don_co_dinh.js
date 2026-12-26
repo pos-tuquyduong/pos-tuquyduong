@@ -1,6 +1,7 @@
 /**
  * KHOP-TIEN-1 — các đơn cố định của tầng nhanh. Mỗi đơn đặt ở quầy VÀ/HOẶC qua App (kenh), mỗi lần đặt một khách MỚI (ví / hạng / điểm như nhau).
  *   gio: [{ mon: 'A' | 'B' | 'C', sl, co: 'lon', topping: [{ mon: 'T1' | 'T2', phan }] }]
+ *        dòng combo (COMBO-1c): { combo: 'K1', sl, chon: [null | { mon, co, topping }] } — null = món mặc định của ô (dung.js COMBO)
  *   khach: null (vãng lai ở quầy; App luôn có khách) | { hang: 'vang' | 'kc', vi, qua }
  *   quay: { cach: 'tien_mat' | 'thang' | 'ck_tay' | 'payos' | 'tai_khoan', tru_vi, khach_dua, truocChot(K, phien) }
  *   app: { cach_tra: 'qr' | 'vi' | 'vi_qr', truocDat(K) — chạy giữa báo giá và đặt (máy chủ phải trả 409 GIA_DA_DOI) } · giao: true = App giao hàng
@@ -9,7 +10,7 @@
  *   dac(K, doc, nhan) — đơn tự chạy trọn (hai người cùng bấm) → { phep, hong }
  *   Câu trả lời của thao tác quét bằng bảng của nó (bang_noi.js — mọi lá phải xếp); số cộng dồn (báo cáo, ví, điểm) sau thao tác còn nhặt tay (2c).
  */
-const { GIA, HANG, DAC_BIET, PER, PIN_CHU, HE_SO_MA_BILL } = require('./dung.js');
+const { GIA, HANG, COMBO, chonCombo, DAC_BIET, PER, PIN_CHU, HE_SO_MA_BILL } = require('./dung.js');
 const { tienHuy, diemThuKhiHoan, diemMaBill, tinhDon, tinhDonMem } = require('./trong_tai.js');
 const { dongQuay, dongApp } = require('./dat.js');
 const { donCu } = require('../gia_lap/donCu.js');
@@ -136,6 +137,44 @@ const DON = [
   { ma: 'D42', ten: 'hai voucher % → luật CHẶN (một voucher % mỗi đơn)', kenh: 'ca_hai', khach: {}, gio: [{ mon: 'B', sl: 2 }],
     quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' }, truoc: voiVoucher([{ loai: 'percent', gia_tri: 10 }, { loai: 'percent', gia_tri: 5 }]) },
   { ma: 'D43', ten: 'dữ liệu cũ: đơn ghi nợ kiểu cũ rồi thu nợ tiền mặt → tổng, đã thu, điểm khớp', kenh: 'quay', dac: donNoCu },
+  // ── COMBO-1c: đơn có combo. tay = [tạm tính, tổng phải trả, điểm] TÍNH TAY trên giấy (không chạy code) — trọng tài phải ra đúng ba số đó rồi mới đem đi so ──
+  { ma: 'CB01', tay: [59000, 59000, 5], ten: 'combo trơn, mọi ô mặc định, khách không hạng', kenh: 'ca_hai', khach: {}, gio: [{ combo: 'K1', sl: 1 }], quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' } },
+  { ma: 'CB02', tay: [177000, 177000, 17], ten: 'combo số lượng 3, vãng lai ở quầy', kenh: 'quay', khach: null, gio: [{ combo: 'K1', sl: 3 }], quay: { cach: 'tien_mat', khach_dua: 200000 } },
+  { ma: 'CB03', tay: [181500, 172024, 17], ten: 'món đổi có chênh (cỡ L, bánh khác) + topping trong combo × 2, hạng Vàng 5 % riêng', kenh: 'ca_hai', khach: { hang: 'vang' },
+    gio: [{ combo: 'K1', sl: 2, chon: [{ mon: 'A', co: 'lon', topping: [{ mon: 'T1', phan: 2 }] }, { mon: 'B' }] }], quay: { cach: 'payos' }, app: { cach_tra: 'qr' } },
+  { ma: 'CB04', tay: [267500, 249204, 24], ten: 'hai combo khác nhau + món lẻ có topping, hạng Kim Cương', kenh: 'ca_hai', khach: { hang: 'kc' },
+    gio: [{ combo: 'K1', sl: 1, chon: [null, { mon: 'X' }] }, { mon: 'A', sl: 2, topping: [{ mon: 'T2', phan: 1 }] }, { combo: 'K2', sl: 2 }], quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' } },
+  { ma: 'CB05', tay: [220500, 209473, 20], ten: 'hai dòng CÙNG combo khác lựa chọn', kenh: 'ca_hai', khach: { hang: 'vang' },
+    gio: [{ combo: 'K1', sl: 1 }, { combo: 'K1', sl: 2, chon: [{ mon: 'A', co: 'lon' }, { mon: 'B' }] }], quay: { cach: 'ck_tay' }, app: { cach_tra: 'qr' } },
+  { ma: 'CB06', tay: [291750, 260376, 26], ten: '% riêng của combo (Kim Cương 8 %) cạnh món lẻ 15 %, làm tròn từng ly', kenh: 'ca_hai', khach: { hang: 'kc' },
+    gio: [{ combo: 'K1', sl: 3 }, { mon: 'A', sl: 3 }], quay: { cach: 'payos' }, app: { cach_tra: 'qr' } },
+  { ma: 'CB07', tay: [93500, 91085, 9], ten: 'combo TẮT cộng hạng: khách Vàng trả đủ giá combo, topping bên trong vẫn 7 %', kenh: 'ca_hai', khach: { hang: 'vang' },
+    gio: [{ combo: 'K2', sl: 1, chon: [{ mon: 'X', topping: [{ mon: 'T1', phan: 1 }] }] }, { mon: 'C', sl: 1 }], quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' } },
+  { ma: 'CB08', tay: [151500, 151500, 16], ten: 'combo tắt điểm lẫn món lẻ có điểm (A × 2)', kenh: 'ca_hai', khach: {}, gio: [{ combo: 'K3', sl: 1, chon: [{ mon: 'A', topping: [{ mon: 'T2', phan: 2 }] }] }, { mon: 'A', sl: 2 }],
+    quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' }, truoc: async (K) => { await K.heSo('A', 2); return {}; }, sau: async (K) => { await K.heSo('A', 1); } },
+  { ma: 'CB09', tay: [88500, 73484, 7], ten: 'voucher tiền 10.000đ trên combo + món lẻ', kenh: 'ca_hai', khach: { hang: 'vang' }, gio: [{ combo: 'K1', sl: 1 }, { mon: 'C', sl: 1 }],
+    quay: { cach: 'payos' }, app: { cach_tra: 'qr' }, truoc: voiVoucher([{ loai: 'fixed', gia_tri: 10000 }]) },
+  { ma: 'CB10', tay: [97250, 97250, 9], ten: 'mã 10 % với combo: quầy CHẶN, App tự gỡ mã và tính đúng tổng', kenh: 'ca_hai', khach: {}, gio: [{ combo: 'K1', sl: 1 }, { mon: 'A', sl: 1 }],
+    quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' }, truoc: voiMa({ loai: 'percent', gia_tri: 10 }) },
+  { ma: 'CB11', tay: [156250, 148600, 0], ten: 'trong Giờ vàng: món lẻ giảm 20 %, combo giữ giá, hạng cả đơn tắt', kenh: 'ca_hai', khach: { hang: 'vang' }, gio: [{ combo: 'K1', sl: 2 }, { mon: 'A', sl: 1 }],
+    quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' }, ...gv({ A: { pt: 20 } }) },
+  { ma: 'CB11b', tay: [59000, 56049, 5], ten: 'món của combo đang Giờ vàng nhưng giỏ CHỈ có combo: không Giờ vàng, hạng riêng vẫn áp', kenh: 'ca_hai', khach: { hang: 'vang' }, gio: [{ combo: 'K1', sl: 1 }],
+    quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' }, ...gv({ A: { pt: 20 } }) },
+  { ma: 'CB12', tay: [142500, 135374, 13], ten: 'trả hết bằng tài khoản', kenh: 'ca_hai', khach: { hang: 'vang', vi: 500000 }, gio: [{ combo: 'K1', sl: 2, chon: [null, { mon: 'B' }] }],
+    quay: { cach: 'tai_khoan', tru_vi: true }, app: { cach_tra: 'vi' } },
+  { ma: 'CB13', tay: [118000, 118000, 11], ten: 'tài khoản một phần + QR phần còn', kenh: 'ca_hai', khach: { vi: 40000 }, gio: [{ combo: 'K2', sl: 1 }, { combo: 'K1', sl: 1 }],
+    quay: { cach: 'payos', tru_vi: true }, app: { cach_tra: 'vi_qr' } },
+  { ma: 'CB14', tay: [64000, 81530, 5], ten: 'App giao hàng có phí 23.000đ', kenh: 'app', khach: { hang: 'kc' }, giao: true, gio: [{ combo: 'K1', sl: 1, chon: [{ mon: 'A', topping: [{ mon: 'T1', phan: 1 }] }] }], app: { cach_tra: 'qr' } },
+  { ma: 'CB15', tay: [122000, 122000, 12], ten: 'giá chia KHÔNG hết: 59.000 cho 35.000 / 25.000 / 10.000, đổi món +4.000', kenh: 'ca_hai', khach: {}, gio: [{ combo: 'K2', sl: 1 }, { combo: 'K2', sl: 1, chon: [null, { mon: 'C' }] }],
+    quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' } },
+  { ma: 'CB16', tay: [225003, 209253, 20], ten: 'hai ô bằng giá lẻ (75.001 cho 45.000 + 45.000): đồng lẻ vào ô đứng trước', kenh: 'ca_hai', khach: { hang: 'vang' }, gio: [{ combo: 'K4', sl: 3 }], quay: { cach: 'payos' }, app: { cach_tra: 'qr' } },
+  { ma: 'CB17', tay: [147500, 126009, 12], ten: 'đợt 15 % "+ Hạng" món C: món lẻ vào đợt, món C trong combo KHÔNG', kenh: 'ca_hai', khach: { hang: 'vang' }, gio: [{ combo: 'K1', sl: 1 }, { mon: 'C', sl: 3 }],
+    quay: { cach: 'payos' }, app: { cach_tra: 'qr' }, ...dot({ C: { pt: 15, cong_hang: true } }) },
+  { ma: 'CB18', tay: [104501, 104501, 10], ten: 'combo tắt voucher (K4) + voucher tiền: quầy CHẶN, App tự gỡ', kenh: 'ca_hai', khach: {}, gio: [{ combo: 'K4', sl: 1 }, { mon: 'C', sl: 1 }],
+    quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' }, truoc: voiVoucher([{ loai: 'fixed', gia_tri: 10000 }]) },
+  { ma: 'CB19', tay: [147500, 147500, 14], ten: 'bán combo rồi HUỶ (ví + tiền mặt): tiền về tài khoản, điểm thu lại', kenh: 'quay', khach: { vi: 30000 }, gio: [{ combo: 'K1', sl: 2 }, { mon: 'C', sl: 1 }],
+    quay: { cach: 'tien_mat', tru_vi: true }, hau: huy },
+  { ma: 'CB20', tay: [118000, 118000, 11], ten: 'bán combo rồi HOÀN 60.000đ vào tài khoản', kenh: 'quay', khach: {}, gio: [{ combo: 'K1', sl: 2 }], quay: { cach: 'tien_mat' }, hau: hoan },
 ];
 
 // ── thao tác sau bán ─────────────────────────────────────────────────────────
@@ -307,7 +346,14 @@ function dongTrongTai(K, don, kh) {
     return { tru: GIA[k] - m.gia };   // QĐ 486: cỡ khác giữ chênh lệch với cỡ Thường
   };
   const out = [];
+  const hs = (k) => K.heSoMau[k] ?? 1;
   for (const g of don.gio) {
+    if (g.combo) {   // COMBO-1c: giá / chênh / % từ hằng số dung.js COMBO; trọng tài tự chia giá vào từng ô (moDong)
+      const c = COMBO[g.combo];
+      out.push({ loai: 'combo', gia: c.gia, sl: g.sl, h: (kh && kh.hang && c.hang && c.hang[kh.hang]) || 0, tich_diem: c.tich_diem, cho_voucher: c.cho_voucher,
+        o: chonCombo(g).map((x) => ({ le: GIA[c.o[x.o].md], chenh: x.chenh, he_so: hs(x.mon), topping: (x.topping || []).map((t) => ({ gia: GIA[t.mon], phan: t.phan, h: h(t.mon), he_so: hs(t.mon) })) })) });
+      continue;
+    }
     const gia = g.co === 'lon' ? GIA[`${g.mon}_L`] : GIA[g.mon];
     out.push({ mon: g.mon, gia, sl: g.sl, loai: 'mon', h: h(g.mon), he_so: K.heSoMau[g.mon] ?? 1, gv: mucGv(g.mon), dot: (don.dot && don.dot[g.mon]) || null });
     for (const t of g.topping || []) out.push({ gia: GIA[t.mon], sl: t.phan * g.sl, loai: 'topping', h: h(t.mon), he_so: K.heSoMau[t.mon] ?? 1, gv: mucGv(t.mon), dot: null });
