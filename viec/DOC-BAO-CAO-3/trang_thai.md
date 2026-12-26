@@ -53,3 +53,91 @@ Báo cáo của agent, rút các phần có kết luận (nguyên câu):
 Xử (vòng sửa 1, commit `a581578` và commit kế): L1 sửa cả hai dòng + tên ca G3 + thư; L2 phép đo nay lấy tuần CÓ dòng của từng cửa, thêm ca H8 "đủ 13 cửa ≥ 1 dòng" (đỏ trên gốc), số mới ≈ 52 KB;
 L3 thêm hai lý do, tách gạch không phải lệch; L4 thêm câu dặn chung cho mọi phép kiểm "từ ngày đầu" + thư. Nghi ngờ (a): đã đọc `server/utils/combo.js` — phần chia nhỏ hơn 1 đồng bị chặn `COMBO_KHONG_HOP_LE`, nên không có dòng 0 đồng.
 (b) giữ: dùng lại một hàm đúng hơn là viết câu thứ hai; ghi ở CHƯA KIỂM.
+
+## Soát độc lập — lần 2: KHÔNG ĐẠT (hai lỗi nhẹ về chữ và số trong hợp đồng; `server/` không đổi từ lần 1)
+- L5 hợp đồng ghi "mỗi dòng của bốn cửa bản 3 ≈ 130–170 byte": trừ 52 byte vỏ thì mỗi dòng ≈ 110–150 byte (K1 / K3).
+- L6 còn sót một tên màn sai: "báo cáo Kênh sàn", menu thật là Báo cáo › Kênh bán (K4).
+- Rất nhỏ: tên ca V16 bài 2 còn ghi "Đối soát"; "Món đổi kiểu kho" lệch cả hai chiều; thư thiếu "chưa huỷ mã" ở gift.
+- L1–L4 đã sửa. H8 đỏ thật khi có cửa rỗng (gốc: 93 đạt · 8 hỏng), H8 và bài 3 không phụ thuộc ngày chạy. Bài 1 101/0, bài 2 69/69, bài 3 47/47 (hạt 4711), `--v2` 57/57 (hạt 20261227). Bốn đột biến chạy lại đều BẮT.
+  Thư khớp ca thử T1, T4, S1, G2, G4, G5, M1, M8. NGHIỆM THU: 11/13 có bằng chứng, 2 chờ (`--day-du`, `cong.js chay`).
+
+Xử (vòng sửa 2, commit `11c9a02`): sửa đủ năm điểm; mở menu thật (`Reports.jsx`, `Kho/index.jsx`) đối chiếu MỌI tên màn trong hợp đồng → sửa thêm "Kho › Tồn" (bản 2) thành "Kho › Tồn kho". Không đổi code, không đổi phép kiểm nào.
+
+## Soát bảo mật
+Một agent độc lập chỉ đọc, theo `/soat-bao-mat`, trên `56d1406^..983ee27` (sau đó chỉ đổi chữ trong hợp đồng, thư và một tên ca). Lỗi trước lọc: 0 · sau lọc: 0. Báo cáo nguyên văn (hạ cấp tiêu đề):
+
+### Security review: `viec/DOC-BAO-CAO-3` (`56d1406^..983ee27`)
+
+**No HIGH or MEDIUM findings. No vulnerabilities to report (0 before filtering).**
+
+This was a read-only review by reading code. I ran no tests and did not check production data. Runtime changes under `server/` and `client/` are only `server/chimai/duLieu.js` and `server/chimai/tinh.js`. The router, key handling and settings files are unchanged.
+
+#### What was traced
+
+##### 1. Authentication, method and path: no bypass
+- `server/index.js:70-71` mounts `/api/chimai` before the shared `cors({origin:'*'})`, so these paths get no CORS headers.
+- `server/chimai/duong.js:31-54` is one generic handler, and the new paths have no route of their own. The order is:
+  - per-IP limit (`:32`)
+  - `GET` and exact match on `T.CUA` (`:33-34`), otherwise 404
+  - Bearer key (`:36-38`), otherwise 401
+  - parameters (`:39-45`)
+  - read (`:46`)
+- The four new `CUA` entries (`tinh.js:21-26`) therefore get the same key check as the existing nine. `DOC[cua.cua]` (`duong.js:46`) is indexed by the allowlisted constant, not by the raw request path.
+- `server/chimai/khoa.js:41-47` requires the `cmk_` prefix, compares SHA-256 hashes with `timingSafeEqual`, and accepts only the non-revoked key. Keys carry 32 random bytes (`:24`).
+- The new functions only issue `SELECT`. The only write is the existing access-log insert, which uses bound values (`khoa.js:50-52`).
+
+##### 2. Request parameters into SQL: no injection
+- **`tu`, `den`**
+  - `khoangNgay` (`server/kho/haoHut.js:131-139`) requires `^\d{4}-\d{2}-\d{2}$`, a strict round trip through `addDaysToDateString(x, 0) !== x`, `tu <= den`, and at most 366 days.
+  - Array or object query values fail the strict comparison. `duong.js:43` passes only `tu` and `den`, so the `so_ngay` branch is unreachable.
+- **`trang`** must match `^[1-9]\d{0,5}$` (`tinh.js:32`). It is used only for in-memory slicing (`:35-38`) and as a bound log value.
+- **`/tien`** (`duLieu.js:226-245`)
+  - `tu`, `den` and the household id are bound with `?` (`:223`, `:232`).
+  - Text interpolated by `cauDongTienSo` (`server/utils/doiSoat.js:150-177`) is `cot`, `cachHoan`, `cach`, table and column names. All come from hard-coded `'cash'`/`'transfer'` and literals. `cotDon` is a literal supplied by that function.
+  - Argument order matches placeholder order: `argsN` first, then the `loc` args (`:156`).
+  - Household ids come from the database (`server/ho/duLieu.js:29-36`), not the request.
+- **`/san-ve`** (`duLieu.js:248-251`) calls `chuyenTrongKhoang` (`server/kenh/duLieu.js:144-148`) with dates bound. `kenhId` is not passed.
+- **`/giu-khach`** (`duLieu.js:254-263`) takes no date input.
+  - `CON` is built from the constant predicate `DK_GOI_CON_DUNG` (`server/routes/packages.js:245`).
+  - `soSach` (`doiSoat.js:330-365`) and `giftCard.soLieu` (`giftCard.js:244-264`) bind the server-generated date.
+- **`/mon-bo`** (`duLieu.js:267-276`) binds the dates and incident codes. Its interpolated text is the constants `DA_DUYET` (`server/kho/duLieu.js:110`) and `SQL_DO_PHA_BO` (`server/kho/lamLai.js:25`).
+- `sqlDonNap` / `sqlDonGift` (`server/utils/viKhach.js:67-69`) interpolate only fixed aliases and numeric constants.
+- The extracted helper `chiaTienGoi` (`duLieu.js:144-154`) runs no SQL and adds no input path.
+
+##### 3. Data leaving the system: matches the contract
+- `theoTruong` (`tinh.js:41-44`, applied at `duong.js:48`) is an output allowlist. Extra columns from SQL cannot reach the response.
+- **`/tien`**
+  - `cauDongTienSo` internally yields `khoa` = `'s' || customer_phone` for manual top-ups.
+  - The wrapper turns `khoa` into an inner `id` used only for the top-up test, and the outer query selects only `ngay, cot, SUM(n)` (`duLieu.js:234-235`). No phone or order id leaves SQL.
+- **`/san-ve`**
+  - The helper also reads `ghi_chu` (free text that could hold a customer name or phone), `nguoi` and `ten`. `sanVe` does not map them (`:249-250`), and the allowlist would drop them anyway.
+  - `kenh` is `tien_to`, limited to 1–4 letters by `kiemTienTo` (`server/kenh/tinh.js:7`, `:39-42`), so it cannot carry personal data.
+- **`/giu-khach`** returns one shop-wide aggregate row: no customer, wallet, package or gift-card identifier, and no gift code.
+- **`/mon-bo`** returns the product id and catalogue name, a fixed category and a quantity. It returns no phiếu note, staff name, cost or order reference. Product names are staff-managed catalogue data already exposed by `/ban` and `/cong-thuc`.
+- `dsHo` also loads household legal details (representative, tax code, address), but `tien` destructures only `id` (`:228`).
+- None of the four new endpoints returns cost data. Shop-wide cash and transfer totals are the purpose of the approved endpoint and need the key.
+
+##### 4. Errors and logs
+- `duong.js:49-53` returns fixed text plus a code. The internal message goes only to the server log, with no key or Authorization header.
+- The new code adds no logging.
+
+##### 5. Secrets and personal data in committed files
+- `cong_cu/thu_DOCBAOCAO3.js` generates its JWT secrets at run time and uses a temporary local database.
+- Its PIN (`2468`), bank number (`0123456789`), names (`Khách Bí Mật`) and phones (`0937…`) look like obvious placeholders. The generated phones are sequential. I could not verify that none of these numbers belongs to a real person.
+- Changes to `thu_DOCBAOCAO1.js`, `thu_DOCBAOCAO2.js`, `HOP_DONG_CHI_MAI.md`, `kiem_tra_truoc_khi_giao.js` and `viec/DOC-BAO-CAO-3/**` contain no key, token, credential or real customer record. The figures in the examples are labelled as test numbers.
+- `dot_bien.py` runs subprocesses with an argument list, not a shell, on local developer input only.
+
+##### 6. Repo-specific precedents (`tu_chay/lenh_soat_bao_mat.md`)
+
+| Precedent | Result |
+|---|---|
+| Inbound webhook signature / replay | Not applicable: no webhook or receiving endpoint added |
+| Trusting client-sent money, price or points | Not applicable: no amount is accepted from the client |
+| Access to another person's order, points, wallet or package | None: no customer or order identifier is accepted or returned |
+| Guessable short codes | None added; the key has 256 bits of entropy |
+| Key, PIN, password or token leaked in responses, errors or logs | None found |
+
+#### Conclusion
+No concrete, exploitable vulnerability introduced by this branch was identified at the required confidence (≥ 0.8). There are no candidates for the filtering step.
+
+SOÁT BẢO MẬT: ĐẠT
