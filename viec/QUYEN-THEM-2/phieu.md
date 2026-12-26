@@ -47,6 +47,9 @@
 - client/src/pages/Viec/**
 - client/dist/**
 - ban_mau_pos/**
+- ban_mau_pos/DAC_TA.md
+- ban_mau_pos/ban_mau_pos.html
+- ban_mau_pos/thu/thu_hd.js
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
 
@@ -101,3 +104,7 @@ Nếu chỗ thấy yêu cầu hiện chưa rõ "ai nhờ" / "nhờ đích danh b
 - Chat đã ghép main 446a6a5c6: bước nâng cấp **106_chon_duyet_phieu** (sửa "104" ở hồ sơ của việc). Chạy lại trên bản ghép: QUYENTHEM2 72 ca · QUYENTHEM1 147/0 · KHOAKH1 99/0 · HOPDONG_KH 226/0.
 - Thêm ca thử + đột biến cho từng đường duyệt (bỏ kiểm PIN ở mỗi cửa → phải BẮT); ca K5: tự duyệt theo quyền không bị hỏi PIN.
 - Làm tới hết: soát độc lập, soát bảo mật, `--day-du`, cổng; push; DỪNG. Model: **Opus**.
+
+## Chat POS bàn 53 ghi rõ Phạm vi — 26.12.2026 (cổng A6)
+Ba file bản mẫu `DAC_TA.md`, `ban_mau_pos.html`, `thu/thu_hd.js` được ghi ĐÚNG TÊN trong Phạm vi. Căn cứ: chủ quán cho sửa bản mẫu 24.12 (mục "Chủ quán đã chốt" câu 3) và duyệt
+`ke_hoach.md` có nêu tên ba file (24.12 21:09). Chat đã đọc diff ba file: chỉ phần huỷ đơn giao khách chưa tài khoản + chọn người duyệt, đúng phần được phép. Không đổi code.
