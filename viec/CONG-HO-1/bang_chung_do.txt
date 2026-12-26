@@ -3,7 +3,7 @@ CONG-HO-1 — bằng chứng bài thử đỏ trên code gốc (K3, cổng A12)
 Bài: cong_cu/thu_CONGHO1.js (bài MỚI). Chạy trên bản sao cây gốc c834526 (git archive vào thư mục nháp, chỉ thêm đúng file bài thử bản HEAD,
 node_modules nối symlink), lệnh: node cong_cu/thu_CONGHO1.js (cwd = bản sao gốc).
 
-Trên code GỐC (c834526): 12 đạt · 35 hỏng — thoát 1. Các dòng ✗ (rút gọn phần đuôi):
+Trên code GỐC (c834526), bản bài thử CUỐI (50 ca, có N17b): 12 đạt · 36 hỏng — thoát 1. Các dòng ✗ (rút gọn phần đuôi):
   ✗ N1 hộ 2 đang bán tạo phiên QR → 200, QR trỏ BIN + số VA của HỘ 2, phiên ho_id = 2  — HTTP 503 PAYOS_CHUA_CAU_HINH
   ✗ N7 hộ 2 thiếu TINGEE_HO2_CLIENT_ID → 503 …, lời nêu tên hộ "Sami 15" + thu tiền mặt …  — lời cũ không nêu tên hộ
   ✗ N7 hộ 2 thiếu TINGEE_HO2_SECRET_TOKEN → 503 …  — lời cũ không nêu tên hộ
@@ -33,6 +33,7 @@ Trên code GỐC (c834526): 12 đạt · 35 hỏng — thoát 1. Các dòng ✗ 
   ✗ N15 phiên Tingee hộ 2, đổi CONG_QR=sepay, tin SePay (vào TK hộ 1) đúng nội dung → KHÔNG chốt, chua_khop tài khoản khác  — {}
   ✗ N17 coCongQr: Tingee đủ biến → hộ 1 true, hộ 2 true; hộ chưa có biến (5) false  — chưa có
   ✗ N17 hộ 2 thiếu BIN → false; CONG_QR=sepay → hộ 1 true, hộ 2 false; thêm hộ 3 …  — chưa có
+  ✗ N17b hộ 3 chỉ thêm biến TINGEE_HO3_*: QR trỏ số hộ 3, tin ký khoá hộ 3 → chốt, đơn ho_id = 3  — {} · HTTP 401
   ✗ M1 hai hộ đang dùng → cong_qr.cac_ho = […]  — {"ten":"Tingee","da_cai":true}
   ✗ M1 hộ 2 thiếu số TK → cac_ho hộ 2 da_cai false, loi 'chua_cai'  — {"ten":"Tingee","da_cai":true}
   ✗ M2 dựng được CongQr.jsx (DongCongQr) để vẽ thử  — No matching export … "DongCongQr"
@@ -42,7 +43,8 @@ Trên code GỐC (c834526): 12 đạt · 35 hỏng — thoát 1. Các dòng ✗ 
 Xanh trên gốc (đúng ý — ca K5 "phải KHÔNG đổi"): N1 hộ 1 · N9 hộ 2 không ra QR (gốc chặn mọi hộ ≠ 1) · K5a câu cũ hộ 1 · N8 hộ 1 khoá cũ · N14 · N18 hộ 1 ·
 N15 sepay hộ 2 503 / hộ 1 · N15 K5 SePay hộ 1 · M1 không lộ số · N16 một hộ y cũ · X1 · X2.
 
-(Bản gốc trên chạy bản bài thử TRƯỚC khi thêm ca N17b — commit f9114c9..b HEAD lúc đó; N17b thêm sau, xem lần chạy lại dưới.)
+(Gốc in 48 dòng ca thay vì 50: vài ca gốc dừng sớm vì không tạo được phiên hộ 2. Lần chạy trước khi thêm N17b ra 12 đạt · 35 hỏng;
+đã chạy lại bản bài cuối từ git archive HEAD — dòng N17b thêm vào danh sách trên.)
 
 Trên code ĐÃ VÁ: 50 đạt · 0 hỏng — thoát 0.
 
