@@ -1,0 +1,154 @@
+KHACH-TQ-1 — bằng chứng ĐỎ: bài thử của nhánh chạy trên code GỐC (commit 26175ca, git archive + node_modules; NDAPI1 chạy từ kho thật với --goc vì so lịch sử git).
+
+══ cong_cu/thu_KHACHTQ1.js
+GỐC: thoát 1 · → 6 đạt · 93 hỏng
+  ✗ T1 tuần này 3 khách (đơn huỷ, đơn thử không tính; hai đơn một ngày tính một), cùng lúc tuần trước 2 → thêm 1, chiều lên  — ném lỗi: KD.tongQuan is not a function
+  ✗ T2 sáu cột từ 12.05 tới 16.06; tuần 09.06: 3 khách, 1 mới; tuần 16.06: 3 khách, 2 mới; tuần 12.05: 0  — ném lỗi: KD.tongQuan is not a function
+  ✗ T3 tuần sau không ai ghé → bớt 3, chiều xuống  — ném lỗi: KD.tongQuan is not a function
+  ✗ T4 hai tuần liền không khác nhau → bằng  — ném lỗi: KD.tongQuan is not a function
+  ✗ T5 quán mới mở (đơn đầu tiên sau đầu tuần trước) → chưa đủ số, không so  — ném lỗi: KD.tongQuan is not a function
+  ✗ T6 khách mới có quay lại: mới 9 khách trong mẫu → chưa đủ số (null), không phải 0%  — ném lỗi: KD.tongQuan is not a function
+  ✗ T7 đủ 10 khách: 3 người quay lại trong 30 ngày, ngày khác lần đầu → 30%  — ném lỗi: KD.tongQuan is not a function
+  ✗ T8 đơn có số điện thoại trong 6 tuần: 10 trên 14 đơn không huỷ → 71%  — ném lỗi: KD.tongQuan is not a function
+  ✗ O1 Khách ruột: 4 ngày ghé trong 60 ngày (kể cả đúng 60); 3 ngày + 2 đơn một ngày, hoặc ngày thứ tư đã 61 ngày → không  — ném lỗi: KD.dsKhach is not a function
+  ✗ O2 Sinh nhật: hôm nay + 7 ngày tới; ngày thứ 8, hôm qua, khách đã xoá → không  — ném lỗi: KD.dsKhach is not a function
+  ✗ O2b ô Sinh nhật ghi riêng số hôm nay; danh sách xếp theo ngày gần nhất và nói còn mấy ngày  — ném lỗi: KD.tongQuan is not a function
+  ✗ O3 Thẻ sắp hết: còn 5 ngày; còn 8 ngày, đã hết → không  — ném lỗi: KD.dsKhach is not a function
+  ✗ O4 Có tiền ví: ví 50.000đ; ví chỉ còn quà đã hết hạn, ví 0 → không  — ném lỗi: KD.dsKhach is not a function
+  ✗ O5 Khách mới: tài khoản tạo trong 30 ngày  — ném lỗi: KD.dsKhach is not a function
+  ✗ O6 Lâu chưa ghé: đơn cuối từ 30 ngày trước trở lên  — ném lỗi: KD.dsKhach is not a function
+  ✗ O7 không xem được tiền: ô thứ sáu là "tất cả", không có ô ví, không có tổng tiền ví; người xem được thấy tổng 50.000đ  — ném lỗi: KD.tongQuan is not a function
+  ✗ O8 sinh nhật vắt qua năm mới: 28.12 thấy 28.12 và 04.01, không thấy 05.01  — ném lỗi: KD.dsKhach is not a function
+  ✗ O9 sinh 29.02: năm không nhuận tính 28.02; năm nhuận đúng 29.02 (28.02 chưa phải hôm nay)  — ném lỗi: KD.dsKhach is not a function
+  ✗ O10 mặc định "Vừa ghé quán": khách ghé gần nhất đứng đầu, khách chưa ghé ở cuối, không có khách đã xoá; đi hết trang không trùng, không sót  — ném lỗi: KD.dsKhach is not a function
+  ✗ O11 mỗi dòng có số lần ghé (theo ngày) và ngày ghé gần nhất  — ném lỗi: KD.dsKhach is not a function
+  ✗ O12 nhóm lạ → null (cửa trả 400), không rơi về tất cả  — ném lỗi: KD.dsKhach is not a function
+  ✗ M1 gõ "ha" ra cả "Hà" lẫn "Hạnh"; gõ "do" ra "Đỗ"  — ném lỗi: KD.dsKhach is not a function
+  ✗ M2 gõ "hà" (có dấu) chỉ ra "Hà"  — ném lỗi: KD.dsKhach is not a function
+  ✗ M3 gõ số có dấu cách vẫn tìm được  — ném lỗi: KD.dsKhach is not a function
+  ✗ M3b gõ +84… hoặc 84… ra đúng số bắt đầu bằng 0  — ném lỗi: KD.dsKhach is not a function
+  ✗ M4 ký tự % và _ là chữ thường, không phải ký tự đại diện  — ném lỗi: KD.dsKhach is not a function
+  ✗ M5 đăng ký chưa thành khách vẫn tìm thấy  — ném lỗi: KD.dsKhach is not a function
+  ✗ D1 nhân viên GET /pos/v2/customers → 200, không trường tiền, không con số ví nào  — HTTP 200 · lộ 7654321
+  ✗ D2 nhân viên GET /pos/v2/customers/search/… → 200, không trường tiền, không con số ví nào  — HTTP 200 · lộ 7654321
+  ✗ D3 nhân viên GET /pos/customers → 200, không trường tiền, không con số ví nào  — HTTP 200 · lộ 7654321
+  ✗ D4 nhân viên GET /pos/customers/search → 200, không trường tiền, không con số ví nào  — HTTP 200 · lộ 6543219
+  ✗ D5 nhân viên GET /pos/customers/stats → 200, không trường tiền, không con số ví nào  — HTTP 200 · lộ "total_balance"
+  ✗ D6 nhân viên GET /pos/customers/:id/children → 200, không trường tiền, không con số ví nào  — HTTP 200 · lộ 7654321
+  ✗ D7 nhân viên GET /pos/khach/ds → 200, không trường tiền, không con số ví nào  — HTTP 404 · lộ không
+  ✗ D7b nhân viên GET /pos/khach/tong-quan → 200, không trường tiền, không con số ví nào  — HTTP 404 · lộ không
+  ✗ D8 nhân viên GET /pos/wallets (mọi ví của quán) → 403, chủ quán → 200  — 200 200 200
+  ✗ D10 (K5) chủ quán và quản lý (được xem báo cáo) vẫn thấy tiền ở danh sách, tìm kiếm và tab Khách  — [6543219,6543219,null]
+  ✗ D11 nhân viên gọi nhóm "Có tiền ví" → 403 (biết ai có tiền cũng là lộ)  — HTTP 404 {"error":"API endpoint not found"}
+  ✗ D12 không đăng nhập → 401 ở cửa mới  — 404 404
+  ✗ D13 nhóm lạ → 400 có mã lỗi  — HTTP 404 {"error":"API endpoint not found"}
+  ✗ D14 (K5) tìm kiếm ở quầy: khách bị khoá vẫn có nhãn khoá, đăng ký chờ vẫn ra, ghi chú khách vẫn có  — {"a":{"id":37,"name":"Chị Hà","phone":"0950000036","notes":null,"parent_phone":null,"parent_name":null,"relationship":null,"balance":0,"total_topup":0,"tota
+  ✗ N1 ngăn soạn: 10 khách, 8 sẽ nhận, 1 chưa có App, 1 đã tắt Ưu đãi; tên quán làm tiêu đề; có lời gọi của từng người nhận  — HTTP 404 {"error":"API endpoint not found"}{"error":"API endpoint not found"}
+  ✗ N2 bấm đôi (hai lệnh cùng lúc) → MỘT tin; lệnh thứ hai báo đã gửi  — 0 tin · HTTP 400 · TIN_KHONG_HOP_LE {"error":"Nhóm khách không hợp lệ","code":"TIN_KHONG_HOP_LE"} | HTTP 400 · TIN_KHONG_HOP_LE {"error":"Nhóm khách không hợp lệ","code":"TIN_KHONG_HOP_LE"}
+  ✗ N3.1 máy của "Nguyễn Thị Hà" nhận đúng một tin: "Chị Nguyễn Thị Hà ơi, …"  — []
+  ✗ N3.2 máy của "D'Arc "Lan" <b>" nhận đúng một tin: "Cô D'Arc "Lan" <b> ơi, …"  — []
+  ✗ N3.3 máy của "Minh" nhận đúng một tin: "Minh ơi, …"  — []
+  ✗ N3.4 máy của "(không tên)" nhận đúng một tin: "Bạn ơi, …"  — []
+  ✗ N3.5 máy của "Khách hàng" nhận đúng một tin: "Bạn ơi, …"  — []
+  ✗ N3.6 máy của "Chị Hoà" nhận đúng một tin: "Chị Hoà ơi, …"  — []
+  ✗ N3.7 máy của "Công Tằng Tôn Nữ Thị Phương Thảo" nhận đúng một tin: "Chị Thảo ơi, …"  — []
+  ✗ N3.8 máy của "Giá $& $1 Đô" nhận đúng một tin: "Giá $& $1 Đô ơi, …"  — []
+  ✗ N4 người tắt Ưu đãi không nhận tin đẩy, không có trong hộp tin; người chưa có App cũng không bị ghi là đã gửi  — {"dong":0,"hop":0}
+  ✗ N5 hộp tin trong App của khách cũng mang đúng tên người đó  — HTTP 200 {"success":true,"data":[]}
+  ✗ N5b xem trước = tin thật: lời gọi ngăn soạn trả ra trùng chữ máy khách đã nhận, từng người  — {"r":[],"that":["","","","","","","",""]}
+  ✗ N6 gửi lại đúng lời cho đúng nhóm trong ngày → báo đã gửi, không ai nhận thêm; đổi lời thì gửi được  — {"truoc":0,"d":[]}
+  ✗ N7 một khách: gui_cho khach:<id> → chỉ người đó nhận, đúng tên  — []
+  ✗ N8 mã khách sai / không có / khách đã xoá → 400 hoặc 0 khách, không gửi cho ai  — 400,400,400,400,400,400 | HTTP 404 {"error":"API endpoint not found"}
+  ✗ N9 trần ngày: khách đã đủ tin hôm nay → ngăn soạn nói rõ, tin chỉ vào hộp tin, không đẩy thêm  — {"d":{"error":"API endpoint not found"},"sau":0,"truoc":0}
+  ✗ N10 giờ yên lặng: gửi ngay → 409 kèm giờ gợi ý, chưa ghi tin; hẹn theo giờ gợi ý → tin chờ, chưa ai nhận  — HTTP 400 · TIN_KHONG_HOP_LE {"error":"Nhóm khách không hợp lệ","code":"TIN_KHONG_HOP_LE"} | HTTP 400 · TIN_KHONG_HOP_LE {"error":"Nhóm khách không hợp
+  ✗ N11 công tắc thông báo của quán đang tắt → ngăn soạn báo tắt, lệnh gửi 409, không ghi tin  — HTTP 400 · TIN_KHONG_HOP_LE {"error":"Nhóm khách không hợp lệ","code":"TIN_KHONG_HOP_LE"}
+  ✗ N13 được gửi thông báo nhưng không được xem tiền: nhóm "Có tiền ví" → 403 ở đếm, ngăn soạn, gửi, sửa; nhóm khác vẫn được  — 400 400,404,400,400 404 404
+  ✗ N15 lời quá dài (hơn 89 ký tự) → 400; đúng 89 ký tự → gửi được và tin dài nhất vẫn trong 120  — HTTP 400 · TIN_KHONG_HOP_LE {"error":"Nhóm khách không hợp lệ","code":"TIN_KHONG_HOP_LE"} | HTTP 400 · TIN_KHONG_HOP_LE {"error":"Nhóm khách không hợp lệ","code":
+  ✗ N18 tin mang tên gửi Tất cả khách: người chưa đăng nhập App đọc "Bạn ơi,", không thấy dấu chỗ, không thấy tên ai  — HTTP 200 {"success":true,"data":[{"id":"3","nhom":"tin_quan","tieu_de":"QUÁN THỬ","noi_dung":"Tên từng khách ơi, quán nghỉ lễ một ngày.","luc"
+  ✗ N19 màn Thông báo: tin cho một khách / nhóm có tiền ví hiện bằng tên đọc được; ô "Gửi cho" có ba nhóm mới, không có nhóm ẩn  — {"g":["tat_ca"],"nh":["tat_ca","hang","lau_chua_ghe","moi_30","sinh_nhat_thang"]}
+  ✗ G1 nhân viên tìm rồi chọn khách ở Bán hàng: gợi ý không có tiền, khách gắn vào đơn CÓ ví và ví người thân (bán bằng ví như cũ, không thêm thao tác)  — {"goiY":" Quét thẻCon Giàu Tiền · 0950000040 · TK 6.543.219đ","chon":6543219}
+  ✗ G2 bấm khách A (máy chủ chậm) rồi chọn khách B: chỉ B được gắn, câu trả muộn của A bị bỏ  — ["Mẹ Giàu Tiền","Con Giàu Tiền"]
+  ✗ G3 đọc ví hỏng: không gắn khách thiếu ví, báo bấm lại; bấm lần nữa thì được  — ném lỗi: không thấy nút /^Con Giàu Tiền/
+  ✗ G5 từ tab Khách bấm "Nạp tiền" (nhân viên): màn Bán hàng mở với đúng khách, có ví, đang ở nhóm Nạp tiền; dùng một lần  — {"tab":"Tất cả","state":{"khach":"0950000040","nhom":"nap"}}
+  ✗ G6 từ tab Khách bấm "Bán hàng" với khách có thẻ: ưu đãi hạng hiện ngay (không phải -0%)
+  ✗ G7 từ tab Khách với khách bị khoá: không gắn, báo bán như khách lẻ  — Tứ Quý ĐườngGiaoKiểu màn Quét thẻTất cảNước épCT1Hồng Tân SinhChưa có giáChưa có công thứcCT2Lục Tân KhíChưa có giáChưa có công thứcCT3Cam Tân DưỡngChưa có giáChưa có công thứcCT4Công thức
+  ✗ G8 số dư đổi lúc đang thu (lamMoiSoDu): đọc lại đúng một khách, không qua cửa tìm (cửa tìm không trả tiền cho nhân viên)  — const lamMoiSoDu = async () => {
+  ✗ H1 nhân viên: sáu ô, ô cuối là "Tất cả"; danh sách không có một số tiền nào, không nút Nhắn tin  — {"o":[],"c":" Thêm khách💵 Khách đang gửi quán: 14.277.540đTất cảCó số dưCó hạngSinh nhật tháng nàyMẹ Giàu Tiền09500000397.654.321đCon Giàu Tiền09500000406.543
+  ✗ H2 nhân viên mở khách: thấy ví, điểm; bấm A (chậm) rồi B → màn là của B với ví của B  —  Thêm khách💵 Khách đang gửi quán: 14.277.540đTất cảCó số dưCó hạngSinh nhật tháng nàyMẹ Giàu Tiền09500000397.654.321đCon Giàu Tiền09500000406.543.219đ      Nạp tiềnTặngS
+  ✗ H3 mở thẳng từ link ?phone=: đúng khách, có số lần ghé, xoá tham số; số lạ → báo, không treo "Đang mở"  — {"c":" Thêm khách💵 Khách đang gửi quán: 14.277.540đTất cảCó số dưCó hạngSinh nhật tháng nàyTuần Một0950000001Tuần Hai09500000","bao":[["loi","Không tìm
+  ✗ H4 điện thoại: mở khách thì danh sách ẩn mà không mất (bộ lọc còn), có "← Khách hàng"  — {"an":false,"con":false,"url":"khach=0950000001"}
+  ✗ H5 sửa ghi chú ngay trên màn: lưu đúng chữ, ví vẫn còn sau khi lưu  — ném lỗi: không thấy nút Thêm ghi chú
+  ✗ H6 bốn nút: Bán hàng, Nạp tiền sang màn Bán hàng mang đúng khách; Tặng, Đổi quà mở tại chỗ  — ném lỗi: không thấy nút Bán hàng
+  ✗ H7 "Việc khác" còn đủ mọi chức năng cũ; mục Khoá tài khoản chỉ chủ quán  — ném lỗi: không thấy nút Địa chỉ giao hàng
+  ✗ H8 tìm một số chưa có: mời thêm khách (điền sẵn số) và cấp mã App; tên không có → chỉ báo  — ném lỗi: không thấy nút Cấp mã đăng nhập App
+  ✗ H9 chủ quán: số trên từng ô = số ở tiêu đề danh sách mở ra; ô có tiền ví hiện tiền từng người  — []
+  ✗ H10 "Xem thêm" nối trang, không trùng  — ném lỗi: Cannot read properties of undefined (reading '0')
+  ✗ S1 nhóm sinh nhật: chỉ mời gửi cho hôm nay; ngăn ghi bao nhiêu người nhận, bao nhiêu chưa có App; bấm "Xem khách khác" ra tên người khác  — ném lỗi: không thấy nút Nhắn tin cho
+  ✗ S2 gửi nhóm: hỏi lại một lần; không đồng ý thì không gửi; bấm hai lần liền → một lệnh, một tin  — ném lỗi: không thấy nút Nhắn tin cho
+  ✗ S3 một khách có App: có cả "Gửi trong App" và "Nhắn Zalo"; gửi không hỏi lại, đúng một người  — ném lỗi: không thấy nút /^ ?Nhắn tin$/
+  ✗ S4 khách chưa có App: chỉ "Nhắn Zalo"; dưới nút ghi tin đi từ Zalo của máy này; bấm → chép lời có tên RỒI mở zalo.me đúng số; báo "Đã chép", không báo đã gửi  — ném lỗi: không thấy nút /^ ?Nhắn tin$/
+  ✗ S5 máy không cho chép: không mở Zalo, hiện nguyên lời có tên để tự chép, kèm đường mở Zalo  — ném lỗi: không thấy nút /^ ?Nhắn tin$/
+  ✗ S6 người tắt nhận Ưu đãi: không có nút gửi trong App, nói rõ vì sao  — ném lỗi: không thấy nút /^ ?Nhắn tin$/
+  ✗ S7 giờ yên lặng: mời hẹn giờ, đồng ý → tin hẹn đúng giờ gợi ý  — ném lỗi: không thấy nút /^ ?Nhắn tin$/
+  ✗ C1 dòng tổng quan: tăng, giảm, bằng, chưa đủ số — chữ đúng chiều  — ném lỗi: T.cauTuan is not a function
+  ✗ C2 tỉ lệ chưa đủ mẫu → "chưa đủ số", không hiện 0%; 0% thật vẫn hiện 0%  — ném lỗi: T.chuPhanTram is not a function
+  ✗ C3 dòng khách: hôm nay, hôm qua, n ngày; sinh nhật hôm nay, ngày mai, còn n ngày (vắt năm)  — ném lỗi: T.dongPhu is not a function
+  ✗ C4 đủ 9 tới 11 chữ số mới coi là số điện thoại; 8 và 12 thì không  — ném lỗi: undefined is not a function
+  ✗ C5 mọi câu mẫu nằm trong giới hạn lời của máy chủ; mọi ô gửi được đều có câu mẫu  — ném lỗi: Cannot convert undefined or null to object
+ĐÃ VÁ: thoát 0 · → 99 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHACHTQ1.js: 99
+
+══ cong_cu/thu_GIAODIEN1.js
+GỐC: thoát 1 · 66 đạt · 2 hỏng
+  ✗ C6 Customers.jsx gắn ViKhach trong màn một khách, có ô Ví; tổng "Tiền khách đang gửi quán" ở dòng tổng quan
+  ✗ C7 tổng gửi quán lấy số máy chủ (so.tong_vi), không có thì không hiện; màn không tự cộng ví từng khách
+ĐÃ VÁ: thoát 0 · 68 đạt · 0 hỏng
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+
+══ cong_cu/thu_GIAODIEN2.js
+GỐC: thoát 1 · 114 đạt · 6 hỏng
+  ✗ D2a không còn QuanLy/locKhach.js, không màn nào tải cả danh sách (customersV2Api.list)
+  ✗ D2b danh sách + sáu ô đọc /khach/ds và /khach/tong-quan, có "Xem thêm" theo trang
+  ✗ D2c bảy nhãn ô: Sinh nhật · Lâu chưa ghé · Thẻ sắp hết · Khách ruột · Khách mới · Có tiền ví · Tất cả
+  ✗ D1a "hôm nay" của tab Khách theo giờ VN (ngayVN) — không new Date() để lấy tháng
+  ✗ D3a ba ô Ví · Điểm · Voucher; hạng cạnh tên + "hết hạn"
+  ✗ D3b bốn nút Bán hàng · Nạp tiền · Tặng · Đổi quà, Đơn gần đây, "Việc khác" gom phần còn lại
+ĐÃ VÁ: thoát 0 · 120 đạt · 0 hỏng
+SỐ CA cong_cu/thu_GIAODIEN2.js: 120
+
+══ cong_cu/thu_GOI1.js
+GỐC: thoát 1 · 114 đạt · 1 hỏng
+  ✗ A4d Customers.jsx: đọc phone từ URL thì mở đúng khách MỘT lần — xoá tham số trước khi mở
+ĐÃ VÁ: thoát 0 · 115 đạt · 0 hỏng
+SỐ CA cong_cu/thu_GOI1.js: 115
+
+══ cong_cu/thu_KHACHCK1.js
+GỐC: thoát 1 · 35 đạt · 1 hỏng
+  ✗ E1c tab Khách hiện ghi chú khi có, ở danh sách và ở màn một khách (không còn điều kiện mức > 0)
+ĐÃ VÁ: thoát 0 · 36 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHACHCK1.js: 36
+
+══ cong_cu/thu_KHOAKH1.js
+GỐC: thoát 1 · KHOA-KH-1: 98 đạt · 1 hỏng · tổng 99 ca
+  ✗ N8c quầy mở khách con: parent_balance 0 (ví mẹ 40.000 không mời trừ), parent_khoa true, khoa false; dòng tìm kiếm có nhãn khoá, không có số tiền  — {"parent_balance":0,"parent_khoa":true,"khoa":false,"tim":{"id":4,"name":"Khách 0963000004","phone":"096300000
+ĐÃ VÁ: thoát 0 · KHOA-KH-1: 99 đạt · 0 hỏng · tổng 99 ca
+SỐ CA cong_cu/thu_KHOAKH1.js: 99
+
+══ cong_cu/thu_KHQUAY2.js
+GỐC: thoát 1 · 53 đạt · 2 hỏng
+  ✗ A2 tab Khách gắn <MaAppSoMoi so=…> cho số chưa có trong danh sách
+  ✗ A2 ô nằm NGOÀI khung chi tiết khách: gắn đúng 1 lần, không ở Customers.jsx
+ĐÃ VÁ: thoát 0 · 55 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHQUAY2.js: 55
+
+══ cong_cu/thu_NDAPI1.js
+GỐC: thoát 1 · 89 đạt · 1 hỏng
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 66 · cors 75 · thêm 44
+ĐÃ VÁ: thoát 0 · 90 đạt · 0 hỏng
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+══ cong_cu/thu_QUYENRA1.js
+GỐC: thoát 1 · TỔNG: 76 đạt · 1 hỏng
+  ✗ T3f Khách: hồ sơ + nút "Lưu ghi chú" gác sua_khach (L4)
+ĐÃ VÁ: thoát 0 · TỔNG: 77 đạt · 0 hỏng
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
