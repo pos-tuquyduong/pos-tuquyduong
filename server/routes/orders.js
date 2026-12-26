@@ -307,9 +307,7 @@ async function taoDonGoc(req, res, phien = null) {
     if (Array.isArray(items) && items.some(combo.laDongCombo)) {
       if (chuong_trinh_id != null) return res.status(400).json({ error: "Đơn có combo không dùng chung chương trình khác", code: "COMBO_KHONG_GOP" });
       const ngayCb = String(phien?.taoLuc || getNow()).slice(0, 10), kenhCb = phien?.kenh === "app" ? "app" : "quay";
-      const layCombo = (id) => (phien?.comboChup ? phien.comboChup.find((c) => Number(c.id) === Number(id)) || null
-        : phien && !phien.chiTinh ? null : combo.docComboChay({ query, queryOne }, id, ngayCb, kenhCb));
-      const kq = await combo.moCombo({ query, queryOne }, items, { layCombo });
+      const kq = await combo.moCombo({ query, queryOne }, items, { layCombo: combo.layComboCua({ query, queryOne }, phien, ngayCb, kenhCb) });
       if (kq.loi) return res.status(400).json(kq.loi);
       ({ items, combos } = kq);
     }
@@ -863,7 +861,7 @@ async function taoDonGoc(req, res, phien = null) {
     // CT-1b (kế hoạch 9.2): đơn chương trình bật tích điểm = như đơn thường → đợt NHÂN ĐIỂM vẫn áp (đơn tắt điểm: tien_hang_diem 0, hệ số không dùng tới).
     for (const it of orderItems) if (Number(it.product_id) > 0) it.tich_diem = heSoBan(it.tich_diem, dotNgay.diem.get(Number(it.product_id))?.he_so);
     // CT-1b (luật a): đơn chương trình không vào đợt GIẢM GIÁ.
-    const dotCua = (it) => (ct || it.combo_so ? null : dotMon.get(Number(it.product_id)) || null);   // COMBO-1a (Q5): món / topping trong combo không vào đợt   // dòng thẻ / gói / nạp mang product_id âm → không bao giờ trong đợt; dòng 0đ, khong_giam: banGia bỏ qua
+    const dotCua = (it) => (ct || it.combo_so ? null : dotMon.get(Number(it.product_id)) || null);   // COMBO-1a (Q5): món / topping trong combo không vào đợt; dòng thẻ / gói / nạp mang product_id âm → không bao giờ trong đợt; dòng 0đ, khong_giam: banGia bỏ qua
 
     // === F2: Giảm FLASH (tầng 1, tự động) — tính trước mọi chiết khấu (phương án A) ===
     // Chỉ giảm món có (type,id) có mức Giờ vàng (GIOVANG-1: % hoặc giá còn lại TỪNG MÓN — flashState.mon_gia), và ĐANG trong giờ VN.

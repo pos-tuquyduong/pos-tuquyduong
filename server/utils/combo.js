@@ -97,6 +97,14 @@ const DAU_NOI = ['combo_so', 'combo_gia', 'combo_ct'];
 const boDauNoi = (it) => (it && typeof it === 'object' && !Array.isArray(it) && DAU_NOI.some((k) => k in it)
   ? Object.fromEntries(Object.entries(it).filter(([k]) => !DAU_NOI.includes(k))) : it);
 
+/** layCombo(id) của một đơn: phiên có bản chụp → đọc bản chụp; phiên chốt / màn khách không chụp → null; còn lại (quầy, tính thử, tạo phiên) →
+ *  combo đang chạy hôm nay ở kênh của đơn. */
+const layComboCua = (q, phien, ngay, kenh) => (id) => {
+  if (phien?.comboChup) return phien.comboChup.find((c) => Number(c.id) === Number(id)) || null;
+  if (phien && !phien.chiTinh) return null;
+  return docComboChay(q, id, ngay, kenh);
+};
+
 const timMon = (q, x) => (x?.sx_product_type && x.sx_product_id !== undefined
   ? q.queryOne('SELECT * FROM pos_products WHERE sx_product_type = ? AND sx_product_id = ?', [x.sx_product_type, x.sx_product_id])
   : q.queryOne('SELECT * FROM pos_products WHERE id = ?', [x?.product_id]));
@@ -161,4 +169,4 @@ function tomTatCombo(combos, orderItems) {
 }
 
 module.exports = { GIOI_HAN, tomTatCombo, chiaGiaCombo, laCombo, chuanO, kiemMon, giaLe, chupCombo, docComboChay, kemTen, moCombo, laDongCombo, chuanCo,
-  boDauNoi };
+  boDauNoi, layComboCua };
