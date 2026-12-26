@@ -23,15 +23,15 @@ export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiC
   const { chu, ghiChu } = chuNutNhan(tt);
   return (
     <>
+      {ho?.cac && (
+        <label className="dg-chon-ho">Đơn của hộ:
+          <select className="input" aria-label="Đơn của hộ" value={xemHo} onChange={(e) => doiXemHo(e.target.value)}>
+            <option value="">{tenDai(ho.dangBan.ten)} (đang bán)</option>
+            {ho.cac.filter((h) => h.id !== ho.dangBan.id).map((h) => <option key={h.id} value={h.id}>{tenDai(h.ten)}</option>)}
+          </select>
+        </label>
+      )}
       <div className="dg-loc">
-        {ho?.cac && (
-          <label className="dg-chon-ho">Đơn của hộ:
-            <select className="input" aria-label="Đơn của hộ" value={xemHo} onChange={(e) => doiXemHo(e.target.value)}>
-              <option value="">{tenDai(ho.dangBan.ten)} (đang bán)</option>
-              {ho.cac.filter((h) => h.id !== ho.dangBan.id).map((h) => <option key={h.id} value={h.id}>{tenDai(h.ten)}</option>)}
-            </select>
-          </label>
-        )}
         {[...NGUON, ...(dem.san > 0 || loc === 'san' ? [['san', '🛍 Sàn']] : [])].map(([k, ten]) => (   // KENH-1a: nút Sàn khi có đơn sàn
           <button key={k} data-loc={k} className={loc === k ? 'dg-nut-loc bat' : 'dg-nut-loc'} onClick={() => doiLoc(k)}>{ten} ({dem[k]})</button>
         ))}
@@ -53,8 +53,7 @@ export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiC
                     <div className="dg-ma" title={o.code}><strong style={{ fontSize: '1.15rem' }}>{soHd(o.code)}</strong>
                       <small>{nhieuNgay || o.tu_truoc ? `${ngay(o.created_at)} ` : ''}{gio(o.created_at)}{o.nguon === 'app' ? ' · 📱 App' : ''}{o.giao ? ' · 🛵' : ''}{laDonThu(o) ? ' · 🧪 Đơn thử' : ''}
                         {o.nguon === 'san' && o.kenh && <> · <span style={{ background: o.kenh.mau, color: '#fff', borderRadius: 6, padding: '0 5px' }}>🛍 {oSoDon(o)}</span></>}</small></div>
-                    {o.ten_ho_khac && <div className="nhan-ho dg-ho">{tenDai(o.ten_ho_khac)}</div>}
-                    <div className="dg-khach">{o.customer_name || 'Khách lẻ'}{o.customer_phone ? <small>{o.customer_phone}</small> : null}
+                    <div className="dg-khach">{!cuaHo(o) && <div className="nhan-ho dg-ho">{tenDai(o.ten_ho_khac)}</div>}{o.customer_name || 'Khách lẻ'}{o.customer_phone ? <small>{o.customer_phone}</small> : null}
                       {o.mon_tom ? <small className="dg-mon">{o.mon_tom}</small> : null}</div>
                     <div className="dg-tien">{tien(o.total)}</div>
                     <ThanhBuoc d={o} />

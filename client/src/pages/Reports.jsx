@@ -172,9 +172,9 @@ export default function Reports() {
 
   return (
     <>
-      <header className="page-header">
+      <header className="page-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>   {/* DONVI-1c: 7 tab — màn 1024 không đủ một hàng thì xuống dòng, không đè tiêu đề */}
         <div className="tieu-de-hang">{pathname === '/reports' && <NutLui den="/hom-nay" ten="màn trước" veTruoc />}<TieuDeMan icon={BarChart3} ten="Báo cáo" /></div>   {/* DT-LUI-1: /hom-nay nằm trên thanh dưới → không ←; /reports (mở từ link thẻ gói ở Cài đặt) có ← */}
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
           <button 
             className={`btn ${activeTab === 'daily' ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => setActiveTab('daily')}

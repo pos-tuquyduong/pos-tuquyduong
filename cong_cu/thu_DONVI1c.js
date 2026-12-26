@@ -415,12 +415,13 @@ async function main() {
     k('O4 số đếm / tổng của trang = đơn hộ 1 thôi (2 đơn, 20.000)', a.j.todayStats?.order_count === 2 && a.j.todayStats?.total_revenue === 20000, J(a.j.todayStats));
     k('O5 nhân viên không có quyền: không nhận danh sách hộ để chọn; xin xem hộ khác → 403', a.j.cac_ho === undefined && bang(a.j.ho, { id: 1, ten: 'Hộ Một Thử' }) && la(await xem('&ho=2'), 403, 'KHONG_DUOC_XEM_HO_KHAC') && la(await xem('&ho=2', tkQl), 403, 'KHONG_DUOC_XEM_HO_KHAC'), J([a.j.ho, a.j.cac_ho]));
     k('O5b … xin đúng hộ đang bán thì không bị chặn (K5)', bang((await xem('&ho=1')).ids, a.ids));
+    o.h1Cho = await don(`${N}T10:00:00`, 1, m, { payment_method: 'cho_thu', payment_status: 'pending', debt_amount: 10000 });   // bill chờ của hộ 1: chọn xem hộ 2 thì KHÔNG lẫn vào
     const c = await xem('&ho=2', tkQlHo), c0 = await xem('', tkQlHo);
-    k('O6 người có quyền "đơn hộ khác": nhận danh sách hộ, chọn hộ 2 → thấy đúng mọi đơn hộ 2, có nhãn hộ', bang(c0.j.cac_ho, [{ id: 1, ten: 'Hộ Một Thử' }, { id: 2, ten: 'Hộ Hai Thử' }]) && ten(c.ids) === ten(Object.keys(o).filter((t) => !['h1', 'cu'].includes(t)).map((t) => o[t])) && c.j.orders.every((x) => x.ten_ho_khac === 'Hộ Hai Thử'), `${J(c0.j.cac_ho)} ${ten(c.ids)}`);
+    k('O6 người có quyền "đơn hộ khác": nhận danh sách hộ, chọn hộ 2 → thấy đúng mọi đơn hộ 2, có nhãn hộ', bang(c0.j.cac_ho, [{ id: 1, ten: 'Hộ Một Thử' }, { id: 2, ten: 'Hộ Hai Thử' }]) && ten(c.ids) === ten(Object.keys(o).filter((t) => !['h1', 'cu', 'h1Cho'].includes(t)).map((t) => o[t])) && c.j.orders.every((x) => x.ten_ho_khac === 'Hộ Hai Thử'), `${J(c0.j.cac_ho)} ${ten(c.ids)}`);
     k('O6b … hộ không có → 400; chữ lạ → 400', la(await xem('&ho=9', tkChu), 400, 'HO_KHONG_CO') && la(await xem('&ho=1%20OR%201', tkChu), 400, 'HO_KHONG_CO'));
     await banHo(2);
     const b = await xem();
-    k('O7 đổi về hộ 2 → thấy lại đủ đơn hộ 2, không thấy đơn hộ 1', ten(b.ids) === ten(c.ids) && b.j.todayStats?.order_count === 9 && b.j.orders.every((x) => x.ten_ho_khac === undefined), `${ten(b.ids)} ${J(b.j.todayStats)}`);
+    k('O7 đổi về hộ 2 → thấy lại đủ đơn hộ 2, không thấy đơn đã xong của hộ 1 (chỉ còn bill chờ của hộ 1, có nhãn)', ten(b.ids) === ten([...c.ids, o.h1Cho]) && b.j.todayStats?.order_count === 9 && b.j.orders.every((x) => x.ten_ho_khac === (x.id === o.h1Cho ? 'Hộ Một Thử' : undefined)), `${ten(b.ids)} ${J(b.j.todayStats)}`);
     await banHo(1);
     const cuTr = (await lay('/orders?date=2026-12-26&limit=200&cho_cu=1', { tk: tkNv })).orders || [];
     k('O8 "Hôm nay" kéo theo đơn App / giao còn dở từ hôm trước của CẢ hai hộ, có nhãn hộ', cuTr.some((x) => x.id === o.appLam && x.ten_ho_khac === 'Hộ Hai Thử' && x.tu_truoc) && cuTr.some((x) => x.id === o.giao));

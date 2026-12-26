@@ -116,7 +116,7 @@ async function main() {
     k('Q5 lưu xong ô nhập trống lại', m.cac((n) => n.the === 'input').every((n) => n.p.value === ''));
     m = await man({ cac_ca: [], lich_su: [], trang_thai: 'chua_dem' }); const mot = m.nut(); await m.bam('Lưu số két');
     k('Q6 khay chưa đếm lần nào trong ngày → MỘT nút "Lưu số két" như cũ, gửi "đếm lần mới"', js(mot) === js(['Lưu số két']) && ghi[0]?.lan_dem === 'moi', js([mot, ghi]));
-    m = await man({ mot_khay: true }); const cu = m.nut(); await m.bam('Lưu số két');
+    m = await man({ mot_khay: true }); const cu = m.nut(); if (cu.includes('Lưu số két')) await m.bam('Lưu số két');
     k('Q7 xem ngày của thời một khay → vẫn một nút, không gửi lựa chọn (K5)', js(cu) === js(['Lưu số két']) && !('lan_dem' in ghi[0]), js([cu, ghi]));
   });
 
@@ -205,7 +205,7 @@ async function main() {
     k('O3 người có quyền thấy ô "Đơn của hộ": hộ đang bán (mặc định) và hộ kia', chon().length === 2 && chon()[0][0] === '' && chon()[0][1].includes(TEN1) && js(chon()[1]) === js([2, TEN2]), js(chon()));
     tra = { ho: HO2, cac_ho: [HO1, HO2], orders: [don(2, { ten_ho_khac: 'Sami 15' }), don(3, { ten_ho_khac: 'Sami 15' })] };
     await m.go('Đơn của hộ', '2');
-    k('O4 chọn hộ kia → hỏi máy chủ đúng hộ, tổng tính cho hộ đó', String(goi.at(-1).ho) === '2' && !('ho' in goi[0]) && /^2 đơn · 20\.000đ/.test(tong()) && !/hộ khác/.test(tong()), `${js(goi)} ${tong()}`);
+    k('O4 chọn hộ kia → hỏi máy chủ đúng hộ, tổng tính cho hộ đó', String(goi.at(-1).ho) === '2' && !('ho' in goi[0]) && /^2 đơn · 20\.000đ/.test(tong()) && !/hộ khác/.test(tong()) && !dong().some((d) => d.includes('HỘ KINH DOANH')), `${js(goi)} ${tong()}`);
     G.api.api.post = async () => HAI(HO1); M.chayNhip(() => {}); await m.on();
     const n0 = goi.length; G.api.api.post = async () => HAI(HO2); await M.guiNhip(); await m.on();
     k('O5 quầy đổi hộ → danh sách tải lại, ô chọn về "hộ đang bán"', goi.length > n0 && !('ho' in goi.at(-1)) && m.o('Đơn của hộ').p.value === '', js(goi.slice(n0)));

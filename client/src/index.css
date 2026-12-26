@@ -1072,9 +1072,9 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .so-cua-ho { margin-bottom: 0.75rem; font-size: 0.9rem; }
 .card .so-cua-ho { margin: 0.5rem 0 0; }
 .nhan-ho { display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--vang-nhat); color: var(--vang-dam); font-size: 0.75rem; font-weight: 700; }
-.dg-ho { grid-column: 1 / -1; justify-self: start; }
-.dg-chon-ho { display: flex; align-items: center; gap: 6px; flex: none; font-size: 0.85rem; font-weight: 600; }
-.dg-chon-ho select { width: auto; min-height: 40px; }
+.dg-ho { display: table; margin-bottom: 2px; }
+.dg-chon-ho { display: flex; align-items: center; gap: 6px; margin-bottom: 0.5rem; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+.dg-chon-ho select { width: auto; min-width: 0; min-height: 44px; }
 .dg-theo { background: #ecfeff; border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 0.85rem; }
 .dg-loi { color: var(--do); font-size: 0.85rem; margin-top: 4px; }
 .dg-loi-tai { border: 1px solid var(--vang); background: var(--vang-nhat); border-radius: 6px; padding: 8px 10px; margin: 0 0 8px; font-size: 0.9rem; }
