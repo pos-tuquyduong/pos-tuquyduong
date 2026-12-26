@@ -489,6 +489,19 @@ async function main() {
     k('E9h lời lý do của yêu cầu đơn sàn hiện "Sàn huỷ", không hiện mã', /^Sàn huỷ/.test(xs.j.yeu_cau?.ly_do || ''), String(xs.j.yeu_cau?.ly_do));
     k('E10 loại xin huỷ dùng đúng mã quyền thêm', require(path.join(GOC, 'server', 'viec', 'tinh.js')).LOAI.huy_ho_khac?.quyenThem === require(path.join(GOC, 'server', 'utils', 'quyenThem.js')).QT_DON_HO_KHAC
       && require(path.join(GOC, 'server', 'utils', 'quyenThem.js')).QUYEN_THEM.some((q) => q.ma === 'qt_don_ho_khac' && q.tien === true));
+    // hai lưới TRONG giao dịch (khe giữa lúc kiểm và lúc ghi): hộ vừa đổi mà người bấm chưa gõ PIN → chặn; trạng thái cũ đã đổi → câu đổi không ghi gì
+    const cong = thuTai('ho/cong.js'), hamDoi = thuTai('ho/doi.js'), { trongGiaoDich } = require(path.join(GOC, 'server', 'routes', 'wallets.js'));
+    const luoi = {};
+    await trongGiaoDich(async (tx) => {
+      const o = { id: donSan, ho_id: 1 }, chu = { role: 'owner', username: 'admin' };
+      luoi.chuaPin = await cong?.kiemHoDon(tx, o, chu, undefined); luoi.daPin = cong ? await cong.kiemHoDon(tx, o, chu, true) : 'chưa có';
+      const c = await hoDuLieu.docCauHinh(tx);
+      luoi.doiCu = await hamDoi?.doi(tx, { ...c, dangBanTho: '{"ho":9}' }, { sang: 1, theo: 'doi_tay', nguoi: 'thu', now: getNow() });
+      luoi.van = (await hoDuLieu.docCauHinh(tx)).dangBan?.ho;
+      return { huy: true };
+    });
+    k('E11 hộ quầy đổi đúng giữa lúc kiểm PIN và lúc ghi → giao dịch chặn 409 DON_HO_KHAC; đã gõ PIN thì qua', luoi.chuaPin?.status === 409 && luoi.chuaPin.body.code === 'DON_HO_KHAC' && luoi.daPin === null, js(luoi));
+    k('B11 máy khác vừa đổi hộ (trạng thái đọc được đã cũ) → câu đổi không ghi gì, hộ đang bán giữ nguyên', luoi.doiCu === false && luoi.van === 2, js(luoi));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
