@@ -353,9 +353,11 @@ async function main() {
     k('B1 IP đã 20 lần → 429', la(ip20, 429, 'QUA_NHIEU_LAN'), moTa(ip20));
     await db.run("UPDATE pos_kh_ma_dang_nhap SET ip = 'ip-cu' WHERE ip = ?", [IP_THU]);
 
-    const q3 = sdtMoi(); let du6 = 0;
-    for (let i = 0; i < 6; i++) if (la(await capMa(q3), 200)) du6++;
-    k('B1 cap-ma quầy 6 lần liền cùng SĐT → 6 lần 200', du6 === 6, `${du6}/6`);
+    // OTP-QUAY-2 (chủ quán duyệt 24.12 — thay "mã quầy không giới hạn" Q7): trần mặc định 5 mã / SĐT / ngày ở quầy
+    const q3 = sdtMoi(); const lan6 = [];
+    for (let i = 0; i < 6; i++) lan6.push(await capMa(q3));
+    k('B1 cap-ma quầy cùng SĐT: lần 1–5 → 200, lần 6 → 429 QUA_GIOI_HAN_CAP_MA (trần SĐT mặc định 5 — OTP-QUAY-2)',
+      lan6.slice(0, 5).every((r) => la(r, 200)) && la(lan6[5], 429, 'QUA_GIOI_HAN_CAP_MA'), lan6.map(moTa).join(' / '));
   });
 
   muc('[B2] xác minh: ≤ 5 lần / mã (A3) · ≤ 10 lần sai / SĐT / giờ — chỉ mã App; mã quầy luôn dùng được (Q7)');
@@ -531,7 +533,7 @@ async function main() {
     const giaMoi = await db.query('SELECT * FROM pos_products WHERE is_active = 1');
     const r = await goi('GET', '/kh/menu', undefined, { tk: A.tk });
     const data = r.j.data || [];
-    const KHOA = ['anh', 'co', 'con_hang', 'cong_dung', 'dot', 'ghi_chu_nhanh', 'gia', 'gia_dot', 'gia_hang', 'gioi_thieu', 'he_so_diem', 'ma', 'mo_ta', 'moi', 'nhan', 'nhan_diem_dot', 'nhom', 'nhom_ten', 'nhom_thu_tu', 'nhu_cau', 'ten', 'thanh_phan', 'the_chat', 'ton_cu', 'ton_luc', 'topping', 'uu_dai', 'uu_dai_gv_sap', 'youtube'];   // DIEM-HESO-3 (LUAT §6.7): nhan_diem_dot · GIOVANG-1 (LUAT §6.7): uu_dai_gv_sap · NHAN-MON-1 (LUAT §6.7): nhan · THONG-TIN-MON-1 (LUAT §6.7): gioi_thieu, youtube · TOPPING-1 (LUAT §6.7): ghi_chu_nhanh, topping · NHOM-MON-1: nhom_ten, nhom_thu_tu · NHU-CAU-1: moi
+    const KHOA = ['anh', 'co', 'con_hang', 'cong_dung', 'dot', 'ghi_chu_nhanh', 'gia', 'gia_dot', 'gia_hang', 'gioi_thieu', 'he_so_diem', 'ma', 'mo_ta', 'moi', 'nhan', 'nhan_diem_dot', 'nhom', 'nhom_ten', 'nhom_thu_tu', 'nhu_cau', 'ten', 'thanh_phan', 'the_chat', 'ton_cu', 'ton_luc', 'topping', 'uu_dai', 'uu_dai_dot', 'uu_dai_gv_sap', 'youtube'];   // KH-THEM-TT-1 (LUAT §6.7): uu_dai_dot · DIEM-HESO-3 (LUAT §6.7): nhan_diem_dot · GIOVANG-1 (LUAT §6.7): uu_dai_gv_sap · NHAN-MON-1 (LUAT §6.7): nhan · THONG-TIN-MON-1 (LUAT §6.7): gioi_thieu, youtube · TOPPING-1 (LUAT §6.7): ghi_chu_nhanh, topping · NHOM-MON-1: nhom_ten, nhom_thu_tu · NHU-CAU-1: moi
     k('E5 mỗi món ĐÚNG bộ khoá danh sách trắng', la(r, 200) && data.length > 0 && data.every((x) => bang(Object.keys(x).sort(), KHOA)), data[0] ? Object.keys(data[0]).join(',') : moTa(r));
     const theo = (id) => { const p = giaMoi.find((x) => x.id === id); return data.find((x) => x.ma === `${p.sx_product_type}_${p.sx_product_id}`); };
     k('E5 menu có món giá > 0, KHÔNG có món giá 0', !!theo(ds[1].id) && !theo(ds[3].id));

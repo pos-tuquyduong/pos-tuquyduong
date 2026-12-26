@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>QUYEN-THEM-2 — ảnh mẫu (không phải màn thật)</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f4f6;margin:0;padding:16px;color:#111827}
+  h1{font-size:15px;margin:0 0 12px}
+  .hang{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .o{width:360px;background:#e5e7eb;border-radius:14px;padding:10px;box-sizing:border-box}
+  .nhan{font-size:12px;font-weight:700;color:#374151;margin-bottom:6px}
+  .man{background:white;border-radius:10px;padding:12px;position:relative;min-height:330px}
+  .mo{position:absolute;inset:0;background:rgba(0,0,0,.45);border-radius:10px;display:flex;align-items:center;justify-content:center;padding:12px}
+  .hop{background:white;border-radius:12px;padding:14px;width:100%;box-sizing:border-box}
+  .btn{border:1px solid #d1d5db;background:white;border-radius:8px;padding:7px 10px;font-size:13px}
+  .chinh{background:#2563eb;color:white;border-color:#2563eb}
+  .do{background:#dc2626;color:white;border-color:#dc2626}
+  .chon{background:#fee2e2;border-color:#dc2626}
+  select{width:100%;padding:7px;border:1px solid #d1d5db;border-radius:8px;margin-top:4px;font-size:13px}
+  .moi{outline:3px dashed #16a34a;outline-offset:3px;border-radius:6px}
+  .moiChu{background:#bbf7d0;border-radius:3px;padding:0 2px}
+  .ghi{font-size:12px;color:#166534;margin-top:8px}
+  .mo-ta{font-size:12px;color:#7f1d1d;margin:8px 0}
+  .xam{color:#6b7280;font-size:12px}
+</style></head><body>
+<h1>QUYEN-THEM-2 — ảnh mẫu để chủ quán xem trước (khung xanh đứt = phần MỚI; mọi phần khác giữ y như hôm nay)</h1>
+<div class="hang">
+
+  <div class="o"><div class="nhan">① Kho › Pha chế (nhân viên) — bấm "Ghi phiếu xuất", phiếu cần duyệt</div>
+    <div class="man">
+      <div style="font-weight:700">Pha chế hôm nay</div>
+      <div class="xam" style="margin:6px 0 10px">Trà sen ×6 · Trà gừng ×4</div>
+      <button class="btn chinh">Ghi phiếu xuất (2 món)</button>
+      <div class="mo"><div class="hop moi">
+        <div style="font-weight:700;margin-bottom:8px">Phiếu xuất cần duyệt — gửi ai duyệt?</div>
+        <label style="font-size:13px">Gửi ai duyệt
+          <select><option>Chủ quán (chủ quán)</option><option>Hà</option><option>Minh</option></select></label>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+          <button class="btn">Huỷ</button><button class="btn chinh">Gửi yêu cầu</button></div>
+        <div class="ghi">Chỉ người được chọn + chủ quán thấy phiếu trong Cần duyệt và được báo. Mặc định: chủ quán.</div>
+      </div></div>
+    </div></div>
+
+  <div class="o"><div class="nhan">② Lịch sử đơn › Huỷ đơn giao khách chưa tài khoản (người không tự huỷ được)</div>
+    <div class="man">
+      <div style="font-weight:800;color:#991b1b;margin-bottom:8px">Huỷ đơn 0123 — lý do (bắt buộc)</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn">Pha nhầm món</button><button class="btn chon">Khách đổi ý</button><button class="btn">Khác</button></div>
+      <input style="width:100%;margin-top:8px;padding:7px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box" placeholder="Ghi thêm (không bắt buộc)">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:13px;align-items:center">Đã hoàn cho khách bằng:
+        <button class="btn chon">Tiền mặt (từ két)</button><button class="btn">Chuyển khoản</button></div>
+      <div class="mo-ta">Đơn giao khách chưa có tài khoản — <span class="moiChu">cần người duyệt huỷ</span>. Chọn cách đã hoàn cho khách<span class="moiChu">, chọn người duyệt</span> rồi bấm "<span class="moiChu">Gửi duyệt</span>"; lúc duyệt máy tự tính số hoàn = toàn bộ khách đã trả.</div>
+      <div class="moi" style="padding:2px"><label style="font-size:13px">Gửi ai duyệt
+        <select><option>Chủ quán (chủ quán)</option><option>Hà</option></select></label></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn" style="flex:1">Không huỷ</button><button class="btn do moi" style="flex:1.4">Gửi duyệt</button></div>
+      <div class="ghi">Cài đặt việc "Chỉ chủ quán" (mặc định của loại này) → chỉ một người: hiện một dòng "Gửi Chủ quán (chủ quán) duyệt", không có ô chọn.</div>
+    </div></div>
+
+  <div class="o"><div class="nhan">③ Quản lý Minh (KHÔNG được chọn) mở phiếu ở Kho › Phiếu</div>
+    <div class="man">
+      <div style="font-weight:700">PX-241224-003 · Phiếu xuất · chờ duyệt</div>
+      <div class="xam" style="margin:6px 0">Lan tạo lúc 09:12 · Trà sen ×6 · Trà gừng ×4</div>
+      <div style="margin-top:14px"><span class="moi" style="color:#b45309;font-size:13px">Chờ Hà duyệt — màn tự làm mới</span></div>
+      <div class="xam" style="margin-top:6px">(không có nút Duyệt / Từ chối; Cần duyệt của Minh không có phiếu này, chuông không kêu)</div>
+      <hr style="margin:16px 0;border:none;border-top:1px solid #e5e7eb">
+      <div style="font-weight:700">Hà (được chọn) / Chủ quán mở cùng phiếu</div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn chinh">Duyệt</button><button class="btn">Từ chối</button></div>
+      <div class="xam" style="margin-top:6px">y như hôm nay</div>
+    </div></div>
+
+</div>
+</body></html>

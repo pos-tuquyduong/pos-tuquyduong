@@ -439,7 +439,7 @@ async function ghiChuyenDon(tx, { orderId, giao, bp, now, ma = null, phienId = n
  *  → { cach: huy | chon_do_da_pha | huy_chuyen_truoc | xu_ly_su_co | hoan_ngoai_may, duoc (vai trò này làm được), chon_do (phải chọn đồ đã pha) }.
  *  hoan_ngoai_may — HUY-1 (Q8, 11.11): đơn giao KHÔNG có tài khoản khách đã trả tiền mặt / CK không hoàn vào ví được, két chỉ trả khách ĐẾN QUẦY;
  *  chủ quán 08.12: chỉ CHỦ QUÁN huỷ, ghi "đã hoàn tiền ngoài máy" (sổ pos_hoan_tien_mat, cột cach). B6 (10.12): `cd` = Cài đặt việc của loại
- *  huy_hoan_ngoai_may — "Quản lý hoặc chủ quán" thì quản lý cũng tự huỷ (xac_nhan pin_duyet — QUYEN-THEM-1); người không tự huỷ được thì "Gửi chủ quán duyệt". */
+ *  huy_hoan_ngoai_may — "Quản lý hoặc chủ quán" thì quản lý cũng tự huỷ (xac_nhan pin_duyet — QUYEN-THEM-1); người không tự huỷ được thì "Gửi duyệt" (QUYEN-THEM-2: chọn đích danh một người duyệt). */
 const CD_HUY_MAC_DINH = viecTinh.LOAI.huy_hoan_ngoai_may.macDinh;
 const docCaiDatHuy = async (csdl) => (await require('../viec/duLieu').docCaiDat(csdl)).huy_hoan_ngoai_may;   // lười: viec/duLieu gọi lại route huỷ
 function cachHuyDon(order, c, user, cd = CD_HUY_MAC_DINH) {
@@ -480,9 +480,9 @@ async function kiemHoanNgoaiMay(orderId, user, body) {
   const cd = await docCaiDatHuy({ query });
   const order = await queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);
   const k = order ? cachHuyDon(order, await docChuyenDon(order.id), user, cd) : null;
-  // lỗi kèm cach_huy hiện tại (Cài đặt việc / đơn vừa đổi) → hộp Huỷ đơn tự sang nhánh đúng (vd. sang "Gửi chủ quán duyệt")
+  // lỗi kèm cach_huy hiện tại (Cài đặt việc / đơn vừa đổi) → hộp Huỷ đơn tự sang nhánh đúng (vd. sang "Gửi duyệt")
   if (!viecTinh.duocDuyet(user?.role, cd)) {
-    return { loi: { status: 403, body: { error: 'Chỉ chủ quán xác nhận "đã hoàn tiền ngoài máy" — nhân viên bấm "Gửi chủ quán duyệt"', code: 'PERMISSION_DENIED', cach_huy: k } } };
+    return { loi: { status: 403, body: { error: 'Bạn không tự xác nhận "đã hoàn tiền ngoài máy" được — bấm "Gửi duyệt"', code: 'PERMISSION_DENIED', cach_huy: k } } };
   }
   if (!CACH_HOAN_NGOAI_MAY.includes(body.hoan_ngoai_may)) return loi(400, 'HOAN_NGOAI_MAY_SAI', 'Chọn đã hoàn bằng Tiền mặt (từ két) hoặc Chuyển khoản');
   if (!order) return null;   // giao dịch trả 404
@@ -949,5 +949,6 @@ module.exports = {
   LOAI_XE, MAC_DINH, kiemCaiDat, docCaiDat, trongGio, goiY, datDiemLay, taoBaoPhi, docBaoPhiDon, ghiChuyenDon, cachHuyDon, docCaiDatHuy, CACH_HOAN_NGOAI_MAY, kiemHuyDonGiao, kiemHoanNgoaiMay, chotHuyGiao, xoaDonGiao,
   donGiaoDangChay, dongChuyenKhiHoan, laQuanLy, goiXe, dongThe, huyChuyenGiao, nhanTinBaoNen, choTinBao, gioGoiTaiXe, danhSach, nhanDon, inTem, giaoTrenHoaDon, doiSoatGiao,
   soMonDon, nguoiNhanHopLe, LOI_BAO_PHI, ghiLoiAhamove, docCanhBao,
+  daChay,   // DOC-BAO-CAO-2: cửa đọc Chi Mai cộng phí thật cùng vị từ với doiSoatGiao
   docKhoMa, tomTatMa, danMa, nhieuLuotMa, maChoDon, giuMaChoPhien,   // GIAO-MA-1
 };

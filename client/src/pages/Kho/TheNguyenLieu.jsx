@@ -14,6 +14,7 @@ import { Pencil } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { so, tien, gio, maGuiMoi, SU_CO, TEN_SU_CO, TRANG_THAI, dongSo, dvMacDinh, luuCua, nhapKhiDoiChip, daDoiChu } from './chung';
+import { useGuiPhieu } from './guiPhieu';   // QUYEN-THEM-2: phiếu chờ duyệt → hỏi gửi ai duyệt
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import ChonCo from './ChonCo';
 import ChinhTonTay from './ChinhTonTay';
@@ -159,6 +160,7 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
   const [nhap, setNhap] = useState(null);   // null = khối nhập đóng; { so, dv, gia, han, ncc }
   const [f, setF] = useState({ so: '', ghi_chu: '', su_co: 'hong', lo_id: '', dv: '' });
   const [maGui, setMaGui] = useState(maGuiMoi);
+  const { guiPhieu, hopChon } = useGuiPhieu();
 
   const taiDl = () => api.get('/kho/nguyen-lieu').then(setDl).catch((e) => setLoi(e.message));
   const taiLai = () => (id === 'moi' ? Promise.resolve() : Promise.all([api.get(`/kho/nguyen-lieu/${id}/the`), api.get('/kho/ton')])
@@ -181,14 +183,15 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
   const gui = async (viec, lam, tin) => {
     if (dang) return;
     setDang(true);
-    try { await lam(); await xong(tin); } catch (e) { baoLoiTu(viec, e); } finally { setDang(false); }
+    try { if ((await lam()) !== null) await xong(tin); } catch (e) { baoLoiTu(viec, e); } finally { setDang(false); }   // null = bấm Huỷ ở hộp gửi ai duyệt
   };
   const luuLo = () => gui('nhập lô', async () => {
     await api.post('/kho/phieu-nhan', { ma_gui: maGui, nha_cung_cap_id: nhap.ncc, dong: [{ nguyen_lieu_id: id, ...dongNhap(nhap, n.don_vi_chon) }] });
     setNhap(null); setMaGui(maGuiMoi());   // chỉ khi máy chủ nhận — lỗi thì giữ ô đã gõ, bấm lại cùng ma_gui không ghi đôi
   }, `Đã nhập ${n.ten} — kho đã cộng`);
-  const xuat = () => gui('ghi xuất / hao hụt', () => api.post('/kho/phieu-phat-sinh', { ma_gui: maGui, su_co: f.su_co, ghi_chu: f.ghi_chu || null,
-    muc: [{ ...(f.su_co === 'het_han' && f.lo_id ? { lo_id: Number(f.lo_id) } : { nguyen_lieu_id: id }), ...dongSo(nDv, f.so, dv, 'luong') }] }), `Đã ghi xuất ${n.ten}`);
+  const xuat = () => gui('ghi xuất / hao hụt', () => guiPhieu('/kho/phieu-phat-sinh', { ma_gui: maGui, su_co: f.su_co, ghi_chu: f.ghi_chu || null,
+    muc: [{ ...(f.su_co === 'het_han' && f.lo_id ? { lo_id: Number(f.lo_id) } : { nguyen_lieu_id: id }), ...dongSo(nDv, f.so, dv, 'luong') }] },
+  `Phiếu xuất ${n.ten} cần duyệt — gửi ai duyệt?`), `Đã ghi xuất ${n.ten}`);
   const soOk = luuCua(nDv, f.so, dv) > 0;   // KHO-DON-VI-2: đọc "1,5kg" — lỗi / rỗng = NaN
   // "+ Thêm" đơn vị (ChonDonVi báo lên): nối vào danh sách của thẻ — không sửa mảng máy chủ gửi; lần tải sau máy chủ gửi kèm
   const themDv = (x) => setThe((t) => ({ ...t, nguyen_lieu: { ...t.nguyen_lieu, don_vi_chon: [...t.nguyen_lieu.don_vi_chon, x] } }));
@@ -196,6 +199,7 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
   if (man === 'xuat') {
     return (
       <div className="kho-the-nl">
+        {hopChon}
         <h3 className="card-title">Xuất / hao hụt · {n.ten}</h3>
         <div className="kho-tabs">{Object.entries(SU_CO).map(([ma, ten]) => <button key={ma} className={`kho-tab ${f.su_co === ma ? 'on' : ''}`} onClick={() => setF({ ...f, su_co: ma })}>{ten}</button>)}</div>
         {f.su_co === 'het_han' && (
@@ -214,7 +218,7 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
         <p className="kho-ghi-chu-so">{ghiChuSo(!!nDv.don_vi_chon?.length)}</p>
         <div className="kho-chan">
           <button className="btn btn-primary kho-nut-lon" disabled={dang || !soOk || (f.su_co === 'khac' && !f.ghi_chu.trim()) || (f.su_co === 'het_han' && !f.lo_id)} onClick={xuat}>
-            {dang ? 'Đang gửi…' : `Ghi ${TEN_SU_CO[f.su_co].toLowerCase()}`}</button>
+            {dang ? 'Đang gửi…' : `Ghi ${TEN_SU_CO[f.su_co].charAt(0).toLowerCase()}${TEN_SU_CO[f.su_co].slice(1)}`}</button>
         </div>
       </div>
     );

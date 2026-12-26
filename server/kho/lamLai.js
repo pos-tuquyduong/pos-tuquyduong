@@ -21,6 +21,8 @@ const { ghiNhatKy } = require('../utils/nhatKyDon');
 const LY_DO = { pha_nham: 'Pha nhầm', lam_do: 'Làm đổ', doi_y: 'Khách đổi ý', khac: 'Khác' };
 const GHI_CHU_TOI_DA = 80;
 const SU_CO = 'lam_lai';
+/** Phiếu bán của đơn huỷ mà đồ đã pha bỏ đi (banHang.huyPhieuBan ghi đuôi ghi chú) — MỘT vị từ cho khối Hao hụt và cửa đọc Chi Mai (bảng phiếu bí danh p). */
+const SQL_DO_PHA_BO = "p.ghi_chu LIKE '%hao hụt: huỷ đơn%'";
 const LOAI_VIEC = 'lam_lai';
 const DON_HONG = ['cancelled', 'refunded'];
 const huy = (status, code, error) => ({ huy: true, status, body: { error, code } });
@@ -173,10 +175,10 @@ async function doiSoat(csdl, { tu, den }) {
     return m.set(d[khoa], g);
   }, new Map()).values()];
   const ps = await csdl.query(`SELECT p.su_co, COUNT(DISTINCT p.id) AS so_phieu, SUM(ABS(d.so_luong) * d.don_gia) AS gia_von, SUM(d.don_gia IS NULL) AS chua_gia
-    FROM kho_phieu p JOIN kho_phieu_dong d ON d.phieu_id = p.id WHERE p.loai = 'PS' AND p.trang_thai = 'da_duyet' AND p.su_co NOT IN (?, ?) AND d.loai = 'phat_sinh'
-    AND substr(p.duyet_luc, 1, 10) BETWEEN ? AND ? GROUP BY p.su_co ORDER BY p.su_co`, [banHang.SU_CO_BAN, SU_CO, tu, den]);
+    FROM kho_phieu p JOIN kho_phieu_dong d ON d.phieu_id = p.id WHERE p.loai = 'PS' AND p.trang_thai = 'da_duyet' AND p.su_co NOT IN (?, ?) AND p.su_co <> ? AND d.loai = 'phat_sinh'
+    AND substr(p.duyet_luc, 1, 10) BETWEEN ? AND ? GROUP BY p.su_co ORDER BY p.su_co`, [banHang.SU_CO_BAN, SU_CO, tinh.SU_CO_CHI_MAI, tu, den]);   // DOC-BAO-CAO-1: Xuất sang Chi Mai không là hao hụt
   const bo = await csdl.queryOne(`SELECT COUNT(DISTINCT p.id) AS so_don, SUM(ABS(d.so_luong) * d.don_gia) AS gia_von, SUM(d.don_gia IS NULL) AS chua_gia
-    FROM kho_phieu p JOIN kho_phieu_dong d ON d.phieu_id = p.id WHERE p.su_co = ? AND p.trang_thai = 'da_duyet' AND p.ghi_chu LIKE '%hao hụt: huỷ đơn%'
+    FROM kho_phieu p JOIN kho_phieu_dong d ON d.phieu_id = p.id WHERE p.su_co = ? AND p.trang_thai = 'da_duyet' AND ${SQL_DO_PHA_BO}
     AND substr(p.tao_luc, 1, 10) BETWEEN ? AND ?`, [banHang.SU_CO_BAN, tu, den]);
   const tong = gom('ly_do');
   return {
@@ -188,4 +190,4 @@ async function doiSoat(csdl, { tu, den }) {
   };
 }
 
-module.exports = { lyLamLai, LY_DO, LOAI_VIEC, kiemThan, docDon, tao, thucHien, doiSoat };
+module.exports = { lyLamLai, LY_DO, LOAI_VIEC, SU_CO, SQL_DO_PHA_BO, kiemThan, docDon, tao, thucHien, doiSoat };

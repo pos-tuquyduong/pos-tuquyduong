@@ -15,11 +15,17 @@ const LY_DO_TK_KHAC = 'tiền vào tài khoản khác';
 // CK-NOIDUNG-1 (Q1b + chủ quán 05.11 lượt 2): tiền về cho phiên App đã huỷ / hết hạn / lỗi vì đơn → ket_qua 'vao_vi' + cụm này + SĐT; tiền đã
 // cộng vào ví khách; Đối soát xếp CẦN XEM.
 const LY_DO_VAO_VI = 'đã cộng vào tài khoản';
-// Cổng của một dòng pos_payos_su_kien suy từ khoá: SePay 'sepay:<id giao dịch>', Tingee 'tingee:<transactionCode>' (docBao từng cổng),
+// Cổng của một dòng pos_payos_su_kien suy từ khoá: SePay 'sepay:<id giao dịch>', Tingee 'tingee:<transactionCode>' / 'tingee:ho<n>:<transactionCode>' (docBao từng cổng),
 // payOS '<orderCode>:<reference>' (orderCode là số — không bao giờ trùng tiền tố chữ).
 const congCuaKhoa = (khoa) => { const t = String(khoa).split(':')[0]; return t === 'sepay' || t === 'tingee' ? t : 'payos'; };
 
 const tenCongQr = () => (process.env.CONG_QR || MAC_DINH).trim().toLowerCase();
 const congQr = () => (Object.hasOwn(CONG, tenCongQr()) ? CONG[tenCongQr()] : null);
+// CONG-HO-1: MỘT hàm cho câu hỏi "hộ này đã nhận được chuyển khoản tự động chưa" (tạo phiên QR — NT4 giuCho.js; dòng Cổng QR ở Cài đặt — settings.js).
+// giuCho.js còn chặn sớm theo cổng hộ 1 (congQr()?.daCauHinh(), trước kiểm PIN) — giữ nguyên theo kế hoạch đã duyệt; với hộ 1 cùng giá trị coCongQr(1).
+// Chỉ Tingee có tài khoản riêng từng hộ (biến TINGEE_HO<n>_…); payOS / SePay chỉ có tài khoản hộ 1 (chủ quán 26.12 luật 5).
+// → null (đã cài) | 'chua_cai' | 'trung_so' (Tingee: trùng số tài khoản với hộ id nhỏ hơn).
+const loiCongQr = (ho = 1) => (tenCongQr() === 'tingee' ? CONG.tingee.loiCauHinh(ho) : ho === 1 && congQr()?.daCauHinh() ? null : 'chua_cai');
+const coCongQr = (ho = 1) => loiCongQr(ho) === null;
 
-module.exports = { congQr, tenCongQr, TEN_CONG, LY_DO_HAI_CONG, LY_DO_TK_KHAC, LY_DO_VAO_VI, congCuaKhoa };
+module.exports = { congQr, tenCongQr, coCongQr, loiCongQr, TEN_CONG, LY_DO_HAI_CONG, LY_DO_TK_KHAC, LY_DO_VAO_VI, congCuaKhoa };

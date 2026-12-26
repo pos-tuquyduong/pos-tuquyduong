@@ -7,8 +7,9 @@ const express = require('express');
 const crypto = require('crypto');
 const { query, queryOne, run } = require('../database');
 const { hoCuaPhien } = require('../ho/tinh');   // DONVI-1a: tiền vào ví thay đơn — hộ của phiên
+const { dsHo, tenHo } = require('../ho/duLieu');   // CONG-HO-1: tên hộ trong lý do "tiền vào tài khoản khác"
 const { authenticate, checkPermission } = require('../middleware/auth');
-const { getNow, chuoiSoHd } = require('../utils/helpers');
+const { getNow, chuoiSoHd, cheSdt } = require('../utils/helpers');   // cheSdt: SĐT trên màn QR quầy che giữa (một hàm chung, KH-THEM-TT-1)
 const { chanKhoa } = require('../khoa_khach/duLieu');   // KHOA-KH-1: khách đang khoá — chặn việc khách đứng ở quầy
 const { loiGhi, ghiVi, trongGiaoDich } = require('./wallets');
 const { taoPhien, chotPhien, tomPhien, tienMatThu } = require('../utils/giuCho');
@@ -18,8 +19,6 @@ const LOI_KHO = ['HET_HANG', 'THIEU_NGUYEN_LIEU', 'CHUA_CO_CONG_THUC'];   // KHO
 // hoặc đường CỔNG (cùng ma_payos). Hỏi "đường KIA đã hoàn chưa": tay hỏi → xét dòng cổng; cổng hỏi → CHỈ xét dòng tay (khách chuyển hai lần thật qua
 // cổng thì cả hai vẫn vào ví — K5; hai CỔNG khác nhau cùng báo do congKiaDaBao chặn, ở cả nhánh có lẫn không SĐT). Đường GHI gọi nó TRONG giao dịch ghi
 // (BEGIN IMMEDIATE xếp hàng hai đường); GET /phien/:id chỉ đọc để hiện màn QR.
-// SĐT trên màn QR quầy: che giữa; không đúng dạng (dữ liệu cũ) thì chỉ để 3 số cuối — không bao giờ trả SĐT đủ.
-const cheSdt = (sdt) => { const s = String(sdt); const m = /^(\d{3})\d+(\d{3})$/.exec(s); return m ? `${m[1]}****${m[2]}` : `****${s.slice(-3)}`; };
 const HOAN_TIEN_TAY = 'HOÀN TIỀN TAY';
 const KHONG_HOAN_LAI = 'đã có yêu cầu hoàn — KHÔNG hoàn lần hai';
 const dongHoanCua = (q, p) => q.query(`SELECT khoa, ket_qua FROM pos_payos_su_kien WHERE (khoa = ? OR (ma_payos IS NOT NULL AND ma_payos = ?))
@@ -109,10 +108,12 @@ router.post('/phien/:id/chot', authenticate, async (req, res) => {
       return loi(res, 400, 'PHIEN_KHONG_CHOT_TAY', 'Phiên chuyển khoản chỉ chốt khi tiền về (hoặc chủ quán / quản lý xác nhận tay)');
     }
     const khachDua = (req.body || {}).cash_received;
-    if (p.cach === 'tien_mat' && khachDua != null && !(Number(khachDua) >= tienMatThu(p))) {   // LAM-TRON-1: đủ theo số đã tròn
+    // TIEN-THUA-2: bấm "không đủ tiền trả lại" → đơn không làm tròn; đủ / dư theo số CHÍNH XÁC do taoDon xét (xetTienThoi) — bỏ cổng số đã tròn
+    const giuTienThoi = (req.body || {}).giu_tien_thoi === true;
+    if (!giuTienThoi && p.cach === 'tien_mat' && khachDua != null && !(Number(khachDua) >= tienMatThu(p))) {   // LAM-TRON-1: đủ theo số đã tròn
       return loi(res, 400, 'TIEN_KHACH_DUA_THIEU', 'Tiền khách đưa chưa đủ');
     }
-    tra(res, await chotPhien(p, p.cach, { khachDua, nguoi: req.user.username, lapLai: true }));   // KET-NOI-1 B2: gửi lại lệnh chốt → đơn đã ghi
+    tra(res, await chotPhien(p, p.cach, { khachDua, giuTienThoi, nguoi: req.user.username, lapLai: true }));   // KET-NOI-1 B2: gửi lại lệnh chốt → đơn đã ghi
   } catch (err) {
     loiGhi(res, err);
   }
@@ -203,7 +204,7 @@ async function congKiaDaBao(tx, t) {
 
 /** t: { khoa, noiDung (nội dung số hoá đơn đã chuẩn hoá — SePay, Tingee) | ma (mã phiên | null), soTien, luc (giờ VN của giao dịch), maGd (mã giao dịch
  *  ngân hàng), duLieu, nguon ('payos' | 'sepay' | 'tingee'), boQua (lý do ghi khong_phien ngay), khongPhien (lý do khi mã không thuộc phiên),
- *  thatBai (lý do ghi that_bai), tkKhac (số tài khoản nhận sai — SePay, Tingee) }. */
+ *  thatBai (lý do ghi that_bai), tkKhac (số tài khoản nhận sai — SePay, Tingee), ho (hộ có tài khoản nhận tiền — Tingee; không có = hộ 1) }. */
 async function xuLyTienVe(res, t) {
   const p = t.boQua ? null
     : t.noiDung ? await queryOne("SELECT * FROM pos_phien_thanh_toan WHERE noi_dung = ? AND cach = 'payos' ORDER BY id DESC LIMIT 1", [t.noiDung])
@@ -213,6 +214,13 @@ async function xuLyTienVe(res, t) {
   const ghi = async (ketQua, lyDo) => { await run(CAU_GHI, thamSo(ketQua, lyDo)); res.json({ success: true }); };
   if (!p) return ghi('khong_phien', t.boQua || t.khongPhien);
   if (t.tkKhac) return ghi('chua_khop', `${LY_DO_TK_KHAC} ${t.tkKhac}`);
+  // CONG-HO-1: tiền vào tài khoản hộ A cho phiên của hộ B → KHÔNG chốt, không vào ví (chủ quán 26.12 luật 4). Một vế cho MỌI cổng, trước mọi nhánh chốt /
+  // chốt muộn / vào ví / hoàn hết hàng. Hộ của tin: Tingee đặt t.ho (docBao); payOS / SePay chỉ có tài khoản hộ 1. Cụm LY_DO_TK_KHAC → Đối soát CẦN XEM.
+  const hoTien = t.ho ?? 1, hoPhien = hoCuaPhien(p);
+  if (hoTien !== hoPhien) {
+    const ds = await dsHo({ query });
+    return ghi('chua_khop', `${LY_DO_TK_KHAC} (tài khoản của ${tenHo(ds, hoTien)}, phiên của ${tenHo(ds, hoPhien)})`);
+  }
   if (t.thatBai) return ghi('that_bai', t.thatBai);
   const luc = DANG_GIO.test(String(t.luc || '')) ? String(t.luc).replace(' ', 'T') : getNow();
   // Q1b + chủ quán 05.11 lượt 2: phiên App đã huỷ / hết hạn, HOẶC 'loi' (không tạo được đơn — vd hết hàng lúc tiền về đúng hạn), tiền về →
@@ -327,18 +335,18 @@ webhookSepay.post('/', async (req, res) => {
 
 // TINGEE-1: thân THÔ (index.js gắn express.raw riêng đường này). Trả lời theo viec/TINGEE-1/tai_lieu_tingee.md mục 3: 200 + {"code":"00"} khi
 // ghi nhận, {"code":"02"} khi báo lặp (khoá đã có dòng), sai chữ ký 401 + {"code":"09"}. Kho bận / lỗi máy chủ: 409 / 500 với code khác "00" /
-// "02" → Tingee gửi lại. Tin không có transactionCode (tài liệu không nói tin "Kiểm tra kết nối" của Portal có mã hay không — có thể là nó, hoặc dạng lạ) → một dòng khong_phien (khoá = băm thân), "00".
+// "02" → Tingee gửi lại. CONG-HO-1: MỘT địa chỉ cho mọi hộ — hộ của tin nhận ra bằng khoá ký + số nhận (tingee.js). Tin không có transactionCode (tài liệu không nói tin "Kiểm tra kết nối" của Portal có mã hay không — có thể là nó, hoặc dạng lạ) → một dòng khong_phien (khoá = băm thân), "00".
 const webhookTingee = express.Router();
 const DA_NHAN_TINGEE = { code: '00', message: 'Success' };
 webhookTingee.post('/', async (req, res) => {
   try {
-    const cach = tingee.kiemBao(req.headers, req.body);
-    if (!cach) return res.status(401).json({ error: 'Chữ ký không hợp lệ', code: '09' });
-    if (cach === 'gon') console.warn('Tingee: chữ ký khớp trên bản JSON gọn, không khớp thân thô');
+    const ky = tingee.kiemBao(req.headers, req.body);   // CONG-HO-1: khoá của MỌI hộ; ky.hoKy = hộ có khoá vừa khớp
+    if (!ky) return res.status(401).json({ error: 'Chữ ký không hợp lệ', code: '09' });
+    if (ky.cach === 'gon') console.warn('Tingee: chữ ký khớp trên bản JSON gọn, không khớp thân thô');
     let b;
     try { b = JSON.parse(req.body.toString('utf8')); } catch { b = null; }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'Thân báo không hợp lệ', code: 'BAO_KHONG_HOP_LE' });
-    const d = tingee.docBao(b);
+    const d = tingee.docBao(b, ky.hoKy);
     if (!d.maGd) d.khoa = 'tingee:tin-la:' + crypto.createHash('sha256').update(req.body).digest('hex').slice(0, 24);
     if (await queryOne('SELECT 1 AS co FROM pos_payos_su_kien WHERE khoa = ?', [d.khoa])) return res.json({ code: '02', message: 'Đã ghi nhận trước đó' });
     const json = res.json.bind(res);

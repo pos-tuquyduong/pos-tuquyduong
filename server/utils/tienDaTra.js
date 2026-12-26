@@ -15,16 +15,24 @@ const { tienDong } = require('./giaHang');
  * (product_id < 0) đã trả ĐỦ giá; phần còn lại của số khách trả chia theo tỉ lệ trên món thường. Đơn cũ (cờ 0) giữ y cách chia cũ.
  */
 async function tienDaTraTheoDong(tx, order, chanTren = false) {
-  const dong = await tx.query(`SELECT id, product_id, product_code, co_ma, quantity, unit_price, flash_unit_price, tier_unit_price, gia_ct, dong_cha_id
-    FROM pos_order_items WHERE order_id = ? ORDER BY id`, [order.id]);   // TOPPING-1: id + dong_cha_id gom topping vào ly · CO-LY-1: co_ma để damages.js đền theo (mã, cỡ)
+  const dong = await tx.query(`SELECT ${COT_DONG} FROM pos_order_items WHERE order_id = ? ORDER BY id`, [order.id]);
+  const ma = chanTren && order.discount_code
+    ? await tx.queryOne('SELECT discount_scope FROM pos_discount_codes WHERE UPPER(code) = UPPER(?)', [order.discount_code]) : null;
+  return chiaDaTra(order, dong, ma);
+}
+
+// TOPPING-1: id + dong_cha_id gom topping vào ly · CO-LY-1: co_ma để damages.js đền theo (mã, cỡ)
+const COT_DONG = 'id, product_id, product_code, co_ma, quantity, unit_price, flash_unit_price, tier_unit_price, gia_ct, dong_cha_id';
+
+/** DOC-BAO-CAO-2: phần THUẦN của tienDaTraTheoDong (luật chia ghi ở trên) — cửa đọc Chi Mai đọc nhiều đơn một lần rồi gọi cùng phép này.
+ *  dong = các dòng của đơn (đủ COT_DONG, theo id); ma = mã giảm khi tính trần đền, còn lại null. */
+function chiaDaTra(order, dong, ma = null) {
   const gia = dong.map(tienDong);   // SUA-TIEN-1: MỘT hàm tiền dòng (giaHang.js) — cùng số với điểm (diemThat.js)
   const du = dong.map((d) => Number(order.giam_mon_thuong) === 1 && Number(d.product_id) < 0);   // dòng không nhận giảm → đã trả đủ giá
   const tong = gia.reduce((a, b) => a + b, 0);
   const tongDu = gia.reduce((a, b, i) => a + (du[i] ? b : 0), 0);
   // LAM-TRON-1: đơn tròn XUỐNG (lam_tron âm — quán bớt) khách trả ít hơn tổng → trần theo tiền thật; tròn LÊN không phải tiền hàng (đã vào ví / chờ nhận)
   const tra = Math.min(tong, Math.max(0, Number(order.total || 0) - Number(order.shipping_fee || 0) + Math.min(0, Number(order.lam_tron || 0)))) - tongDu;
-  const ma = chanTren && order.discount_code
-    ? await tx.queryOne('SELECT discount_scope FROM pos_discount_codes WHERE UPPER(code) = UPPER(?)', [order.discount_code]) : null;
   if (ma?.discount_scope === 'item') {
     const giam = Number(order.discount || 0) - Number(order.flash_discount || 0) - Number(order.tier_discount || 0) - Number(order.giam_dot || 0)   // GIAM-DOT-1: đợt đã nằm trong giá dòng
       - Number(order.giam_ct || 0);   // CT-1b: tiền chương trình đã nằm trong giá dòng (gia_ct)
@@ -43,7 +51,11 @@ async function tienDaTraTheoDong(tx, order, chanTren = false) {
 function tienMatHoan(order) {
   const lt = Number(order.lam_tron || 0);
   const daVaoVi = lt > 0 && ['vao_vi', 'da_nhan'].includes(order.tien_le_trang_thai);
-  return Number(order.cash_amount || 0) + lt - (daVaoVi ? lt : 0);
+  // TIEN-THUA-2: tiền trả lại khách để lại ở két — đã vào ví / đã nhận qua mã thì để nguyên trong ví (như phần lẻ, QĐ 16.12); còn chờ / đã đóng → trả lại
+  // bằng tiền mặt cùng tiền hàng. Đơn không bấm nút (NULL) = 0 — y cũ.
+  const tt = Number(order.tien_thoi || 0);
+  const ttVaoVi = ['vao_vi', 'da_nhan'].includes(order.tien_thoi_trang_thai);
+  return Number(order.cash_amount || 0) + lt - (daVaoVi ? lt : 0) + (tt > 0 && !ttVaoVi ? tt : 0);
 }
 
 /** P26b (Q8): đơn có gói / thẻ hội viên → không hoàn qua yêu cầu (dùng Huỷ đơn). HOAN-TIEN-2: MỘT vị từ cho duyệt hoàn cũ (refunds.js) và hoàn có duyệt
@@ -140,4 +152,4 @@ async function soTienHoanGoi(tx, cp) {
   return { tong, me, vi, tien_mat: tong - me - vi, don };
 }
 
-module.exports = { tienDaTraTheoDong, tienMatHoan, coGoi, hoanNgoaiDaGhi, daTraSauHoan, soTienHoan, soTienHoanGoi, traLuotMa };
+module.exports = { tienDaTraTheoDong, chiaDaTra, COT_DONG, tienMatHoan, coGoi, hoanNgoaiDaGhi, daTraSauHoan, soTienHoan, soTienHoanGoi, traLuotMa };

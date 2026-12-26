@@ -7,7 +7,7 @@ const H = require('./hangSo');
 const tinh = require('./tinh');
 const { kiemMo } = require('./mo');
 const nhom = require('./nhomKhach');
-const { docCaiDat, chuDon } = require('../utils/thongBao');
+const { docCaiDat, chuDon, TIN_DANG_NHAP_QUAY } = require('../utils/thongBao');
 
 const loi = (st, code, chu) => ({ loi: [st, code, chu] });
 
@@ -165,7 +165,8 @@ async function nguoiNhan(csdl, luc) {
 const COT_HOP = 't.id, t.nhom, t.tieu_de, t.noi_dung, t.bat_dau_luc AS luc, t.het_han, t.mo';
 const raHop = (t) => ({ id: String(t.id), nhom: t.nhom, tieu_de: t.tieu_de, noi_dung: t.noi_dung, luc: t.luc, het_han: t.het_han || null, mo: t.mo });
 
-/** Hộp tin của khách: tin ưu đãi / tin quán đã bắt đầu gửi tới nhóm có khách + tin đơn của chính khách (theo SĐT hiện tại) — 30 ngày, ≤ 50, mới trước. */
+/** Hộp tin của khách: tin ưu đãi / tin quán đã bắt đầu gửi tới nhóm có khách + tin đơn của chính khách (theo SĐT hiện tại) + OTP-QUAY-2 tin "đăng nhập
+ *  bằng mã tại quầy" (mã quầy đánh dấu bao_khach — maKhach.xacMinhMa) — 30 ngày, ≤ 50, mới trước. */
 async function hopKhach(csdl, khach, luc) {
   const moc = tinh.congNgay(luc, -H.GIU_HOP_NGAY);
   const km = await csdl.query(`SELECT ${COT_HOP} FROM tb_km_nhan n JOIN tb_km_tin t ON t.id = n.tin_id
@@ -175,7 +176,11 @@ async function hopKhach(csdl, khach, luc) {
       JOIN pos_phien_thanh_toan p ON p.id = a.phien_id JOIN pos_orders o ON o.id = p.order_id
     WHERE a.phone = ? AND g.luc >= ? ORDER BY g.luc DESC, g.id DESC LIMIT ?`, [khach.phone, moc, H.HOP_TOI_DA]))
     .map((d) => ({ id: 'd' + d.id, nhom: 'don_hang', tieu_de: cd.tieu_de, noi_dung: chuDon(cd, { ma: d.ma_don, code: d.code }), luc: d.luc, het_han: null, mo: 'don:' + d.ma_don }));
-  return [...km.map(raHop), ...don].sort((a, b) => (a.luc < b.luc ? 1 : a.luc > b.luc ? -1 : 0)).slice(0, H.HOP_TOI_DA);
+  const quay = (await csdl.query(`SELECT id, dung_luc FROM pos_kh_ma_dang_nhap WHERE sdt = ? AND bao_khach = 1 AND dung_luc >= ?
+    ORDER BY dung_luc DESC, id DESC LIMIT ?`, [khach.phone, moc, H.HOP_TOI_DA]))
+    .map((m) => ({ id: 'q' + m.id, nhom: 'tai_khoan', tieu_de: TIN_DANG_NHAP_QUAY.tieu_de, noi_dung: TIN_DANG_NHAP_QUAY.noiDung(m.dung_luc), luc: m.dung_luc,
+      het_han: null, mo: 'trang_chu' }));
+  return [...km.map(raHop), ...don, ...quay].sort((a, b) => (a.luc < b.luc ? 1 : a.luc > b.luc ? -1 : 0)).slice(0, H.HOP_TOI_DA);
 }
 
 /** Hộp tin chung (khách CHƯA đăng nhập, B12): chỉ tin "Tất cả khách" đã bắt đầu gửi, chưa hết hạn, 30 ngày, ≤ 50, mới trước. */

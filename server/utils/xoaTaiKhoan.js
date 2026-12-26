@@ -59,6 +59,7 @@ const BANG_AN_DANH = [
   { bang: 'pos_don_app', sdt: ['phone'], json: ['than', [['$.giao.dia_chi', '']]] },
   { bang: 'pos_ngay_sinh_sua', sdt: ['phone'], xoa: ['cu', 'ly_do'], rong: ['moi'] },
   { bang: 'pos_nhat_ky_pin', sdt: ['phone'] },
+  { bang: 'pos_nhat_ky_hoat_dong', sdt: ['khach_sdt'] },   // NHAT-KY-1: dòng sửa thông tin khách (chỉ tên ô, không giá trị — Q2)
   { bang: 'pos_hoan_tien', sdt: ['khach_sdt'], xoa: ['tai_khoan'] },   // HOAN-TIEN-2: SĐT + số tài khoản ngân hàng khách nhận hoàn CK
   // HOAN-TIEN-2 (soát vòng 1): yêu cầu (mọi loại) mang SĐT khách; yêu cầu hoàn CK chép số tài khoản vào du_lieu.tai_khoan → null
   { bang: 'pos_yeu_cau', sdt: ['khach_sdt'], json: ['du_lieu', [['$.tai_khoan', null]]] },
@@ -264,7 +265,7 @@ async function xoaTaiKhoan(kh, { nguoi = NGUOI, lyDo = LY_DO } = {}) {
     // XOA-TB-1 (Chính sách riêng tư Điều 7): máy nhận thông báo của khách — bảng thật + bản chép — xoá hẳn, SAU câu chặn, trong giao dịch.
     // THONG-BAO-KM-2 (B11): hộp tin ưu đãi của khách (tb_km_nhan) xoá cùng chỗ. Sổ đồng ý tb_km_dong_y GIỮ (chỉ-thêm, không SĐT / tên — bước 083).
     const chep = await bangChepCua(tx);
-    for (const goc of ['tb_thiet_bi', 'tb_km_nhan']) {
+    for (const goc of ['tb_thiet_bi', 'tb_km_nhan', 'pos_kh_passkey']) {   // FACEID-1: khoá Face ID / vân tay xoá hẳn cùng tài khoản
       for (const ten of [goc, ...chep.filter(([, g]) => g === goc).map(([t]) => t)]) await tx.run(`DELETE FROM ${ten} WHERE khach_id = ?`, [id]);
     }
     const bo = await boGiaTri(tx, id, now, { nguoi, lyDo });

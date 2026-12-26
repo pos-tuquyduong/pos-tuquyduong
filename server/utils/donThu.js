@@ -41,6 +41,7 @@ const BANG_THEO_DON = ['pos_order_items', 'pos_refund_requests', 'pos_damage_log
   'pos_lenh_in',   // P17: lệnh in đi theo đơn
   'pos_don_kenh',   // KENH-1a: dòng đơn sàn đi theo đơn
   'pos_don_ct',   // CT-1b: dòng sổ lượt chương trình đi theo đơn (SĐT trong sổ = SĐT chủ đơn) — dọn đơn thử trả lượt như xoá đơn
+  'pos_don_combo',   // COMBO-1a: sổ combo của đơn (chữ bill + dòng Đối soát) đi theo đơn
   'pos_hoan_tien_mat',   // HUY-1: khoản trả tiền mặt khách lẻ khi huỷ đơn — két của ngày đó đã đếm (tienMatTheoNgay) nên xoá đơn đã đếm két thì giữ đơn
   'pos_hoan_tien'];   // HOAN-TIEN-2: khoản hoàn đã duyệt — cùng khuôn: khoản TIỀN MẶT ra két nằm trong tienMatTheoNgay
 // Theo ngày X: [bảng, cột SĐT, cột giờ, có order_id] — dòng gắn đơn chỉ đi theo đơn.
@@ -61,6 +62,7 @@ const DONG_CON_CO_SDT = [['pos_point_transactions', 'customer_phone'], ['pos_bal
 // Bảng có cột SĐT / order_id mà công cụ KHÔNG BAO GIỜ xoá (chỉ dùng để giữ lại) — bài thử dò PRAGMA canh danh sách này.
 const BANG_KHONG_DON = ['pos_stock_pending', 'pos_phien_thanh_toan', 'pos_don_app', 'pos_nhat_ky_pin', 'kho_nha_cung_cap',
   'pos_ngay_sinh_sua',   // CT-1a: sổ sửa ngày sinh chỉ-thêm-dòng (như nhật ký PIN) — dọn dữ liệu thử không xoá
+  'pos_nhat_ky_hoat_dong',   // NHAT-KY-1: nhật ký hoạt động chỉ-thêm — dọn dữ liệu thử không xoá
   'pos_so_hoa_don',   // CK-NOIDUNG-1: sổ số hoá đơn chỉ-thêm — xoá thì số đã cấp bị cấp lại cho đơn thật (trùng số trên sao kê)
   // ND-API-1: kho nội dung App KH (server/nd/) là nội dung THẬT chủ quán soạn ở /admin — dọn dữ liệu thử không bao giờ xoá
   'nd_ban', 'nd_nhap', 'nd_anh', 'nd_nhat_ky', 'nd_khoa_sao_luu', 'nd_lan_sai',

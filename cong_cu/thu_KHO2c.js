@@ -158,7 +158,13 @@ async function main() {
     nguoi[ai] = Number((await ghiDb("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", [ten, ten, vaiTro])).lastInsertRowid);
   }
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '3650d' })]));
+  // QUYEN-THEM-2 lượt 3 (chủ quán chốt 26.12 — F2A, LUAT §6.8): duyệt phiếu kho phải gửi PIN (chủ quán: PIN chủ quán · quản lý: PIN duyệt 6 số)
+  const PIN_CQ = '2468', PIN_DUYET = '135791', bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
+  await ghiDb("INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'thu', '2026-01-01T00:00:00')", [bcrypt.hashSync(PIN_CQ, 4)]);
+  await ghiDb("UPDATE pos_users SET pin_duyet_bam = ? WHERE role = 'manager'", [bcrypt.hashSync(PIN_DUYET, 4)]);
+  const kemPin = (ai, url, body) => (body === undefined && /^\/kho\/phieu\/\d+\/duyet$/.test(url) ? (ai === 'chu' ? { pin: PIN_CQ } : { pin_duyet: PIN_DUYET }) : body);
   const goi = async (ai, method, url, body) => {
+    body = kemPin(ai, url, body);
     imLang();
     try {
       const headers = { Authorization: 'Bearer ' + the[ai] };
@@ -386,6 +392,11 @@ async function main() {
   };
   const psP = await giu(loP0, gP);
   const sP = await sua(pP.phieu?.id, { dong: [{ nguyen_lieu_id: gP, luong: 1, han_dung: '2026-12-11' }] });
+  // QUYEN-THEM-2 lượt 3 (F2A): quản lý bấm duyệt KHÔNG kèm PIN duyệt → 400 PIN_DUYET_SAI, phiếu vẫn chờ, lô cũ chưa bị trừ
+  const dP0 = await goi('ql', 'POST', `/kho/phieu/${psP}/duyet`, {});
+  const ttP0 = (await mot('SELECT trang_thai FROM kho_phieu WHERE id = ?', [psP]))?.trang_thai;
+  k('C23a quản lý duyệt phiếu chờ mà không gõ PIN duyệt → 400 PIN_DUYET_SAI, phiếu vẫn cho_duyet (lượt 3 F2A)',
+    dP0.status === 400 && dP0.code === 'PIN_DUYET_SAI' && ttP0 === 'cho_duyet', `${moTa(dP0)} · ${ttP0}`);
   const dP = await goi('ql', 'POST', `/kho/phieu/${psP}/duyet`);
   const [loP1] = await loCua(sP.phieu?.id);
   k('C23 phát sinh "hết hạn" chờ duyệt giữ 0,1 kg lô cũ → sửa phiếu nhận (1 kg) → lô mới 0,6; duyệt phiếu chờ → 200, lô cũ 0, tồn 0,6',

@@ -15,24 +15,14 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { getToday } = require('../utils/helpers');
 const doiSoat = require('../utils/doiSoat');
 const { ghiXuLy } = require('../utils/tienVeDaXuLy');   // DOISOAT-XULY-1
-const { sqlDonNap, ID_NAP_TU } = require('../utils/viKhach');   // NAP-1: đơn nạp không là doanh thu — loại khỏi số bán hàng
+const { sqlDonNap } = require('../utils/viKhach');   // NAP-1: đơn nạp không là doanh thu — loại khỏi số bán hàng
 const { sqlKhongThu } = require('../utils/danhDauThu');   // DON-THU-2: đơn thử không tính vào báo cáo (số đơn, đơn huỷ)
 const { sqlTinhDoanhThu, SQL_HOAN_TRA } = require('../hoan/tinh');   // HOAN-TIEN-2 Q13 cách B: đơn hoàn tiền vẫn ở ngày bán, phần hoàn trừ ở NGÀY HOÀN
 const DT = sqlTinhDoanhThu('pos_orders');
 const DT_O = sqlTinhDoanhThu('o');   // cùng vị từ, bảng đơn đặt tên o (top món, sản phẩm, voucher)
 
-// SUA-TIEN-1 P2 (chủ quán duyệt 23.12) — MỘT danh sách cột cách trả cho /daily và /sales: Tiền mặt + Chuyển khoản + Trừ tài khoản + Sàn + Còn nợ − Làm tròn
-// = Doanh thu (total = cash + transfer + balance + parent_balance + debt + san_tra; tiền mặt THẬT = cash_amount + lam_tron — LAM-TRON-1, cùng biểu thức két
-// Đối soát doiSoat.js cauDongTienSo). Trừ tài khoản = ví khách + ví người thân (parent). Đơn cũ NULL = 0.
-const COT_CACH_TRA = [
-  ['cash', 'cash_amount + COALESCE(lam_tron, 0)'],
-  ['transfer', 'transfer_amount'],
-  ['balance', 'balance_amount + COALESCE(parent_balance_amount, 0)'],
-  ['san', 'COALESCE(san_tra, 0)'],
-  ['debt', 'COALESCE(debt_amount, 0)'],
-  ['lam_tron', 'COALESCE(lam_tron, 0)'],
-];
-const cotCachTra = (ten) => COT_CACH_TRA.map(([k, bt]) => `SUM(CASE WHEN ${DT} THEN ${bt} ELSE 0 END) as ${ten(k)}`).join(',\n        ');
+// SUA-TIEN-1 P2 · DOC-BAO-CAO-1 Q7: cột cách trả, tổng đơn ngày, dòng món — MỘT chỗ (utils/doanhThuNgay.js), cửa đọc Chi Mai dùng chung.
+const { COT_CACH_TRA, cotCachTra, COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN } = require('../utils/doanhThuNgay');
 
 const router = express.Router();
 
@@ -45,19 +35,7 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
     const { date = getToday() } = req.query;
 
     // Tổng quan đơn hàng - Không đếm đơn giao từ gói 0đ (nhưng tính đơn mua gói có doanh thu)
-    const orderStats = await queryOne(`
-      SELECT 
-        COUNT(*) as total_orders,
-        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed_orders,
-        SUM(CASE WHEN status = 'cancelled' OR status = 'refunded' THEN 1 ELSE 0 END) as cancelled_orders,
-        SUM(CASE WHEN ${DT} THEN total ELSE 0 END) as total_revenue,
-        ${cotCachTra((k) => `${k}_revenue`)},
-        SUM(CASE WHEN ${DT} THEN discount ELSE 0 END) as total_discount,
-        SUM(CASE WHEN ${DT} THEN COALESCE(shipping_fee, 0) ELSE 0 END) as total_shipping,
-        SUM(CASE WHEN ${DT} AND discount_code IS NOT NULL THEN 1 ELSE 0 END) as orders_with_discount_code
-      FROM pos_orders
-      WHERE DATE(created_at) = ? AND (customer_package_id IS NULL OR total > 0) AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
-    `, [date]);
+    const orderStats = await queryOne(`SELECT ${COT_TONG_DON} FROM pos_orders WHERE DATE(created_at) = ? AND ${DK_TONG_DON}`, [date]);
 
     // Thống kê gói SP hôm nay
     const packageStats = await queryOne(`
@@ -214,7 +192,7 @@ router.get('/products', authenticate, checkPermission('view_reports'), async (re
         COUNT(DISTINCT oi.order_id) as order_count
       FROM pos_order_items oi
       JOIN pos_orders o ON oi.order_id = o.id
-      WHERE ${DT_O} AND oi.product_id > ${ID_NAP_TU}
+      WHERE ${DK_DONG_BAN}
     `;   // NAP-1: gói nạp không phải sản phẩm bán
     const params = [];
 

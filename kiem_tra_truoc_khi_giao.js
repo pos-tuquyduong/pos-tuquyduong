@@ -522,6 +522,10 @@ chac('orders.js chặn sản phẩm chưa có giá',
   chac("kh/nhap-ma-bill: tiền thừa chỉ cộng khi UPDATE ... tien_le_trang_thai = 'cho' đổi đúng 1 dòng",
     /UPDATE pos_orders SET tien_le_trang_thai = 'da_nhan' WHERE id = \? AND tien_le_trang_thai = 'cho'[^"]*"[^)]*\);\s*if\s*\(\s*(\w+)\.changes\s*===\s*1\s*\)\s*\{\s*await\s+ghiVi\(/.test(k),
     'tiền thừa đã vào ví / đã huỷ vẫn cộng lần nữa');
+  // TIEN-THUA-2: cùng khuôn cho tiền trả lại khách để lại (quầy không đủ tiền trả lại) — cộng ví chỉ khi chuyển 'cho' → 'da_nhan' đổi đúng 1 dòng
+  chac("kh/nhap-ma-bill: tiền trả lại chỉ cộng khi UPDATE ... tien_thoi_trang_thai = 'cho' (đơn completed) đổi đúng 1 dòng",
+    /UPDATE pos_orders SET tien_thoi_trang_thai = 'da_nhan' WHERE id = \? AND tien_thoi_trang_thai = 'cho' AND status = 'completed'[^"]*"[^)]*\);\s*if\s*\(\s*(\w+)\.changes\s*===\s*1\s*\)\s*\{\s*await\s+ghiVi\(/.test(k),
+    'tiền trả lại đã vào ví / đã đóng (huỷ, hoàn) vẫn cộng lần nữa');
   const mb = boGhiChu(doc('server/utils/maBill.js'));
   chac('maBill.js: mã bill sinh bằng crypto.randomInt, không Math.random', /crypto\.randomInt\(/.test(mb) && !/Math\.random/.test(mb),
     'mã bill đoán được — người lạ dò mã nhận tiền thừa của khách');
@@ -1163,12 +1167,20 @@ chayBaiThat('cong_cu/thu_LAMLAI1.js', MT_SACH);   // LAM-LAI-1: làm lại ly �
 chayBaiThat('cong_cu/thu_KENH1b.js', MT_SACH);   // KENH-1b: báo cáo từng sàn (ngày / tuần / tháng), sổ "sàn đã chuyển" chỉ thêm + ma_gui, lệch > 1.000đ đỏ, Đối soát tuần; I6 cộng san_tra + I22 trên đơn sàn thật; ô tiền nhận dấu ngàn (soDong / docGiaRieng); tem có số nội bộ; đơn sàn luôn 2 tờ; nhãn Sàn — MT_SACH vì Đối soát nạp bất biến của giả lập
 chayBaiThat('cong_cu/thu_HOANTIEN2.js', MT_SACH);   // HOAN-TIEN-2: hoàn tiền mặt / CK / vào tài khoản có duyệt — trần hoàn, người duyệt được chọn, điểm không âm, trả lượt mã theo id, két + Đối soát, doanh thu theo ngày hoàn (Q13 B), App KH hoan_ngoai, bất biến I8 · I19 · I1
 chayBaiThat('cong_cu/thu_DONVI1a.js', MT_SACH);   // DONVI-1a: nhiều hộ kinh doanh — hộ 1 = Thông tin quán, thêm hộ / lịch / đổi tay chỉ chủ quán + PIN, khung [Từ, Đến), mọi tiền vào gắn hộ (đơn, phiên lúc tạo, sàn, nạp tay, tiền về muộn vào ví), khoá QR hộ chưa có cổng
+chayBaiThat('cong_cu/thu_LICHHO2.js', MT_SACH);   // LICH-HO-2: lịch chuyển hộ theo thứ + ngày cụ thể (ngày thắng thứ, cả ngày hộ mặc định), lịch cũ y như trước từng phút, không theo TZ, đổi tay theo khung của ngày, dọn ngày qua, màn gọn hai hộ
+chayBaiThat('cong_cu/thu_CONGHO1.js', MT_SACH);   // CONG-HO-1: mỗi hộ một tài khoản Tingee (biến TINGEE_HO<n>_…) — QR theo hộ của phiên, tin nhận hộ bằng khoá ký + số nhận, lẫn hộ không chốt (CẦN XEM), khoá chống trùng theo hộ, coCongQr, dòng Cổng QR từng hộ
 chayBaiThat('cong_cu/thu_NHATKYCAIDAT1.js', MT_SACH);   // NHATKY-CAIDAT-1 (đưa vào bộ kiểm ở DONVI-1a): mọi cửa ghi Cài đặt có nhật ký đúng số lần, file cửa tự ghi pos_settings phải có trong bảng cửa, cột bộ chụp có tên — trước đây đỏ (T1j, rồi T1o) mà --day-du vẫn xanh
 chayBaiThat('cong_cu/thu_TANGTAY1.js', MT_SACH);   // TANG-TAY-1: tặng điểm / voucher tay — chủ quán PIN · quản lý có quyền mật khẩu · người khác xin chủ quán duyệt; lý do, trần Cài đặt, chống bấm hai lần, một giao dịch, Đối soát Quán tặng, khách thấy Quán tặng, I8
 chayBaiThat('cong_cu/thu_KHOPTIEN1.js', MT_SACH);   // KHOP-TIEN-1: trọng tài tiền tính tay (mỗi luật một ca, có phân số lẻ) + khung so / in / thoát / an toàn / bộ sinh theo hạt / rút gọn; tầng nhanh 43 đơn và tầng đầy đủ là lệnh riêng (node cong_cu/khop/chay.js) — chưa vào bộ kiểm (Q1 = B)
 chayBaiThat('cong_cu/thu_SUATIEN1.js', MT_SACH);   // SUA-TIEN-1: hạng theo từng ly + làm tròn số giảm (C1), báo cáo ngày Σ cột = doanh thu, két dọn thử = két Đối soát, App don_gia gốc, phiên QR theo giờ tạo, điểm dự kiến trừ quà
 chayBaiThat('cong_cu/thu_QUYENTHEM1.js', MT_SACH);   // QUYEN-THEM-1: quyền thêm đích danh (chỉ chủ quán trao / thấy) · PIN duyệt 6 số của quản lý · mỗi chỗ "chỉ chủ quán" mở đúng một mã · mục 7 luôn chỉ chủ quán · luật 9 (thấy mình + cấp dưới) · luật 12 (xin in gift đích danh)
+chayBaiThat('cong_cu/thu_QUYENTHEM2.js', MT_SACH);   // QUYEN-THEM-2: phiếu kho chờ duyệt + xin huỷ đơn giao khách chưa tài khoản gửi ĐÍCH DANH một người duyệt (mặc định chủ quán) · người khác 403 · không thấy / không được báo
+chayBaiThat('cong_cu/thu_QUYENTHEM2_pin.js', MT_SACH);   // QUYEN-THEM-2 lượt 3: duyệt phiếu kho hỏi PIN (chủ quán PIN chủ quán · quản lý PIN duyệt) ở máy chủ + hai nút Duyệt · thẻ ghi "<Tên> nhờ bạn / <Người> duyệt"
+chayBaiThat('cong_cu/thu_NHATKY1.js', MT_SACH);   // NHAT-KY-1: màn Nhật ký hoạt động — chỉ chủ quán (không trao được) · gom 12 sổ có sẵn + sổ mới (sửa khách 9 cửa, đăng nhập) · chỉ đọc · che bí mật · trang 50 dòng có con trỏ · ẩn danh / sao lưu / dọn thử
+chayBaiThat('cong_cu/thu_OTPQUAY2.js', MT_SACH);   // OTP-QUAY-2: mã đăng nhập App ở quầy — số đã có tài khoản: nhân viên 403 (dòng chặn), quản lý / chủ quán PIN; trần 30 / người cấp · 5 / SĐT mỗi ngày (Cài đặt chỉ chủ quán), chủ quán không trần; vượt → xin chủ quán, một duyệt = một mã; gửi dồn; báo khách hộp tin + tin đẩy
 chayBaiThat('cong_cu/thu_KHOPTIEN2.js', MT_SACH);   // KHOP-TIEN-2a: danh sách trắng — mọi lá câu trả lời ở mọi nơi đọc (W8 khoá danh sách tên) phải xếp (so trọng tài / bỏ có lý do / chờ đợt sau), trường mới chưa xếp = HỎNG; L4; W7 chạy thật 9 đơn (tiến trình con kế thừa MT_SACH) + W10 nhích từng lá đang đọc
+chayBaiThat('cong_cu/thu_DOCBAOCAO1.js', MT_SACH);   // DOC-BAO-CAO-1: cửa chỉ đọc /api/chimai (khoá cmk_ băm, 401 / 404 không cửa ghi / 429, nhật ký) · Xuất sang Chi Mai (lô còn hạn, không vào hao hụt) · số bằng Báo cáo · Cài đặt riêng chỉ chủ quán + PIN
+chayBaiThat('cong_cu/thu_DOCBAOCAO2.js', MT_SACH);   // DOC-BAO-CAO-2: cửa Chi Mai bản 2 — /pha-che, /goi, phí giao · giảm sàn · tiền gói, tiền thật vào / ra ví để hai hộ bù trừ
 chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
 // Trên MỖI DÒNG có chữ chayBaiThat — gọi thẳng, mảng của vòng for cùng dòng, … — bài nằm dưới cong_cu/ · tu_chay/ · viec/ (nháy đơn, kép
