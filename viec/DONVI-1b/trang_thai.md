@@ -113,7 +113,6 @@ két. Đã trả lại; `thu_DOISOATXULY1.js` ca A11i bắt, thêm đột biến
 - **Nói rõ:** L1–L3 người soát xếp VỪA, không phải NHẸ. Phiên chính vẫn sửa ở vòng 4 vì chỉ sai con số "thừa / thiếu" hiện ở Đối soát, không đổi tiền, điểm, ví, bảo mật và nằm trong Phạm vi. Bản sau vòng 4
   CHƯA có người soát độc lập đọc lại → cần chat soát thay.
 
-SOÁT LẦN CUỐI: chat soát thay
 
 ## Soát bảo mật
 Số lỗi trước lọc / sau lọc: lần 1 (HEAD `0d22422f`) 0 / 0 · lần 2 (HEAD `0f24c165`) 0 / 0. Báo cáo cả hai lần: "No vulnerabilities found".
@@ -209,4 +208,14 @@ Thử tay trên điện thoại: (1) Cài đặt riêng › Hộ kinh doanh: ch�
 ## Ghi chú phiên
 - Hook mở phiên nhắc gọi bộ nhớ; người gác chặn công cụ đó nên không dùng.
 
-HEAD ĐÃ KIỂM: 6c94e155
+## Chat POS bàn 54 soát và ghép main (27.12)
+Đọc `server/ho/ket.js` (kể cả vòng sửa 4), `doiSoat.js`, bước 120, xem ảnh các màn: không thấy chỗ làm mất tiền. Phép đoán "sửa số vừa đếm / đếm lần mới" chạy đúng các dãy đã khoá; việc sau (DONVI-1c) thay bằng hai nút cho hết đoán.
+Ghép main sau PR #281–#285. Ba chỗ phải xử lý khi ghép:
+1. `server/routes/hoaDon.js`: giữ `dongHoBill` của việc này và `docComboDon` của COMBO-1c.
+2. Tab Khách (KHACH-TQ-1) còn 12 chỗ màu đỏ viết cứng → theo tông của hộ (`client/src/pages/Khach/khach.css`), ca T6 đỏ trước, đột biến VS-TONG-TAB-KHACH bắt.
+3. `cong_cu/thu_DOCBAOCAO3.js` huỷ đơn hộ 1 lúc đang bán hộ 2 → nay cần PIN; sửa bài thử, số tiền không đổi.
+Chạy lại trên bản ghép 11676fcc: DONVI1b 132, DONVI1bUI 68, DOCBAOCAO1 101, DOCBAOCAO2 69, DOCBAOCAO3 47, COMBO1a 79, COMBO1b 88, COMBO1c 156, KHACHTQ1 124; 0 hỏng. Bộ kiểm đầy đủ trước khi ghép Chi Mai: 275 đạt, 0 hỏng; bản cuối do cổng GitHub chạy ở PR.
+Bản mẫu giao diện chưa có dòng hộ trên bill (công tắc mặc định TẮT): chat bổ sung sau, không chặn gộp.
+
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 11676fcc
