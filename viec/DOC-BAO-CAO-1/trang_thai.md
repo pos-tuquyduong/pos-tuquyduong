@@ -589,4 +589,8 @@ B-MANOI (script nhắc file cấm → dùng Write); đối chứng đột biến
 - Đột biến mới 4/4 BẮT, đối chứng xanh 87 · 0: `BV-TIEN-THOI-CUA` · `BV-TIEN-THOI-TM` · `BV-HO-CAI-DAT-RIENG` · `VS-HO-HAI-CHO`.
 SOÁT LẦN CUỐI: chat soát thay
 
-HEAD ĐÃ KIỂM: c7f3f857
+## Chat POS bàn 53 — ghép main sau DT-DINH-2 #275 (26.12.2026 13:10)
+Không xung đột nguồn, dựng lại `client/dist`. Chạy lại, 0 hỏng: DOCBAOCAO1 87 · DTDINH1 24 · DONVI1a 69 · GIAODIEN2 127.
+SOÁT LẦN CUỐI: chat soát thay
+
+HEAD ĐÃ KIỂM: 30146703
