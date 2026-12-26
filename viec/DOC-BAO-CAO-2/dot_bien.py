@@ -71,8 +71,25 @@ DOT_BIEN = [
   ('BV-VI-TIEN-THUA', [(TI, "tien_thua: 'vao'", 'tien_thua: null', 1)], r'✗ V10 '),
   ('BV-VI-XEP-SOT-LOAI', [(TI, ', qua_het_han: null', '', 1)], r'✗ V14 '),
   ('VS-VI-HO-GHI-TREN-DONG', [(DL, '(SELECT o.ho_id FROM pos_orders o WHERE o.id = t.order_id), t.ho_id, 1)', 't.ho_id, 1)', 1)], r'✗ V3 '),
+  # ── kéo hẹp, hộ NULL, hộ 2 ──
+  ('VS-GIAO-BO-LOC-NGAY', [(DL, 'c.order_id WHERE DATE(o.created_at) BETWEEN ? AND ?', 'c.order_id WHERE ? <= ?', 1)], r'✗ U1 /doanh-thu'),
+  ('VS-SAN-BO-LOC-NGAY', [(DL, 'DATE(created_at) BETWEEN ? AND ? AND ${DT}', '? <= ? AND ${DT}', 1)], r'✗ U1 /doanh-thu'),
+  ('VS-TIEN-GOI-BO-CHAN-DEN', [(DL, "donMuaGoi(csdl, 'DATE(created_at) BETWEEN ? AND ?'", "donMuaGoi(csdl, 'DATE(created_at) >= ? AND ? > 0'", 1)], r'✗ U1 /doanh-thu'),
+  ('VS-PC-BO-CHAN-DEN', [(DL, "d.loai = 'xuat' AND substr(p.duyet_luc, 1, 10) BETWEEN ? AND ?", "d.loai = 'xuat' AND substr(p.duyet_luc, 1, 10) >= ? AND ? > 0", 1)], r'✗ U1 /pha-che'),
+  ('VS-VI-THAT-BO-LOC-NGAY', [(DL, "join(', ')}) AND DATE(t.created_at) BETWEEN ? AND ?", "join(', ')}) AND ? <= ?", 1)], r'✗ U1 /vi'),
+  ('VS-GIFT-BO-LOC-NGAY', [(DL, "${sqlDonGift('o')} AND o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?", "${sqlDonGift('o')} AND o.status = 'completed' AND ? <= ?", 1)], r'✗ U1 /vi'),
+  ('VS-HO-NULL-GIAO', [(DL, '${HO} AS ho, c.lay_hang_luc', 'o.ho_id AS ho, c.lay_hang_luc', 1)], r'✗ U2 '),
+  ('VS-HO-NULL-SAN', [(DL, 'SELECT COALESCE(ho_id, 1) AS ho, DATE(created_at) AS ngay', 'SELECT ho_id AS ho, DATE(created_at) AS ngay', 1)], r'✗ U2 '),
+  ('VS-HO-NULL-GOI-MUA', [(DL, 'COALESCE(ho_id, 1) AS ho, total', 'ho_id AS ho, total', 1)], r'✗ U3 '),
+  ('VS-HO-NULL-LUOT-LAY', [(DL, '${HO} AS ho, SUM(oi.quantity) AS sl', 'o.ho_id AS ho, SUM(oi.quantity) AS sl', 1)], r'✗ U3 '),
+  ('VS-HO-NULL-GIFT', [(DL, '${HO} AS ho, SUM(COALESCE(o.cash_amount', 'o.ho_id AS ho, SUM(COALESCE(o.cash_amount', 1)], r'✗ U4 '),
+  ('VS-HO-MOT-SAN', [(DL, 'SELECT COALESCE(ho_id, 1) AS ho, DATE(created_at) AS ngay', 'SELECT 1 AS ho, DATE(created_at) AS ngay', 1)], r'✗ U5 '),
+  ('VS-HO-MOT-GIFT', [(DL, '${HO} AS ho, SUM(COALESCE(o.cash_amount', '1 AS ho, SUM(COALESCE(o.cash_amount', 1)], r'✗ U6 '),
+  ('VS-HO-MOT-KET-THUC', [(TI, 'them(tong, het.ngay, hoBan', 'them(tong, het.ngay, 1', 1)], r'✗ U7 '),
+  ('VS-HO-MOT-LUOT-MAT', [(TI, 'them(daGiao, het.ngay, hoBan', 'them(daGiao, het.ngay, 1', 1)], r'✗ L12 '),
+  ('VS-PC-MON-NULL-THANH-0', [(DL, "`pc:${d.id}:${d.mon_id ?? '-'}", "`pc:${d.id}:${d.mon_id ?? 0}", 1)], r'✗ U8 '),
   # ── hợp đồng ──
-  ('VS-HOP-DONG-NGUOC-DAU', [(HD, '631.790 + 7.000 − 3.000', '631.790 − 7.000 − 3.000', 1)], r'✗ V16b '),
+  ('VS-HOP-DONG-NGUOC-DAU', [(HD, '866.790 + 5.000 − 3.000', '866.790 − 5.000 − 3.000', 1)], r'✗ V16b '),
   ('BV-HOP-DONG-BU-TRU', [(HD, '## Bù trừ hai hộ', '## Khác', 1)], r'✗ C2 '),
 ]
 BAI = 'thu_DOCBAOCAO2.js'

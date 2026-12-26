@@ -36,6 +36,7 @@ Máy chủ thật trong tiến trình, kho tạm, giờ giả; hộ đổi theo 
 | danh sách trắng = `LOAI_TINH_VAO_VI` | V14 |
 | khớp `giu_ho.tien_nap` | V15, V16, V16b |
 | kịch bản hai hộ: H1 nạp có thưởng → V1–V3 · H2 gift → V4, V5 · H3 đền → V6 · H4 gói → L1, L2 · cộng dồn → V17 | (như cột trái) |
+| kéo hẹp = phần của kéo rộng (từng ngày), đơn cũ chưa có hộ → hộ 1, số của hộ 2, phiếu pha chế rất cũ | U1–U8 |
 | không dữ liệu cá nhân, chín cửa, không câu ghi, hợp đồng | C1–C3 |
 | khoá, trần / trang / 366 ngày / nhật ký, cỡ kéo 9 cửa | A–H của `thu_DOCBAOCAO1.js` (chạy đủ 9 cửa) |
 | K5: bảy cửa v1 không đổi số | `--v1 <server gốc>`: 7 ca so từng dòng trên cùng dữ liệu (chạy tay — cần cây gốc); trong `npm test`: V13 + mọi số tay cũ của `thu_DOCBAOCAO1.js` |
@@ -44,7 +45,7 @@ Máy chủ thật trong tiến trình, kho tạm, giờ giả; hộ đổi theo 
 Không có cửa ghi nên không có ca "hai người cùng bấm".
 
 ## 4. Đường song song (K4)
-- Mọi chỗ gọi `tienDaTraTheoDong`: damages, orders, refunds, hoan, diemThat, doiSoat, packages — chỉ tách phần thuần, chữ ký giữ nguyên.
+- Chỗ gọi `tienDaTraTheoDong` (grep): `soTienHoan`, `soTienHoanGoi` trong `tienDaTra.js` (huỷ, hoàn, kết thúc gói đi qua hai hàm này) và `damages.js` — chỉ tách phần thuần, chữ ký giữ nguyên.
 - `daChay`: `doiSoatGiao` và cửa mới dùng cùng một hàm.
 - Hoàn ví: huỷ, xoá đơn, hoàn có duyệt vào tài khoản, duyệt hoàn cũ, kết thúc gói — đều qua `ghiHoan` / loại `refund`, xếp theo cách trả.
 - Danh sách trường: `tinh.CUA`, hợp đồng (bảng + khối máy đọc), bài thử 1, bài thử 2, thẻ Kết nối Chi Mai (tự theo `CUA`).

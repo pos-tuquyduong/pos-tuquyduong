@@ -70,7 +70,7 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
 - Đơn mua gói bị huỷ (hoặc xoá): cả gói rời `doanh_thu` và `tien_goi`, nên lượt đã lấy của gói đó cũng không còn ở số nào. Vì vậy phải THAY cả khoảng khi kéo lại.
 - Đơn lấy bị huỷ khi gói còn dùng: lượt về lại gói, dòng `giao` giảm; các lượt sau của gói có thể đổi 1 đồng. Huỷ sau khi gói đã kết thúc: gói không nhận lại lượt, giá trị lượt đó
   chuyển sang `het_quyen` ngày kết thúc.
-- Lượt giao kiểu rất cũ (trước khi lượt lấy là một đơn) không biết ngày giao: khi gói còn dùng thì không có dòng nào (tổng của gói thiếu đúng phần đó); khi gói kết thúc thì nằm ở `het_quyen`.
+- Lượt giao kiểu rất cũ (trước khi lượt lấy là một đơn) không biết ngày giao: gói còn dùng hoặc đã lấy hết thì không có dòng nào (tổng của gói thiếu đúng phần đó); gói bị kết thúc thì nằm ở `het_quyen`.
 
 ### Nghĩa từng loại tiêu hao (`/tieu-hao` · `loai`)
 - `ban` — nguyên liệu trừ khi bán món pha tại chỗ (phiếu bán của đơn; hộ của đơn).
@@ -89,8 +89,8 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
 - `/vi`: `nap` = tổng nạp ví (bằng Báo cáo › Hàng ngày "tổng nạp"); `tieu` = trừ tài khoản (ví + ví người thân) của đơn hoàn thành — cùng định nghĩa
   Đối soát POS (Σ mỗi ngày BẰNG Đối soát › tiền › ví: nạp · chi). Từ bản 2, ngày × hộ chỉ có `vao_that` / `ra_that` cũng có dòng, `nap` và `tieu` = 0.
 - `/vi` bản 2, từ ngày đầu, mọi hộ: POS › Đối soát › "đang giữ hộ khách · tiền nạp" = Σ `vao_that` − Σ `ra_that` + điều chỉnh tay (`adjust`; giảm tay là số âm) − dòng trừ không gắn đơn
-  − số dư bỏ khi khách xoá tài khoản − tiền gift card đã bán mà mã chưa nhập (kể cả thẻ hết hạn, thẻ đã huỷ mã).
-  Ví dụ (số của bài thử, ca V16): 631.790 + 7.000 − 3.000 − 50.000 − 150.000 = 435.790.
+  − số dư bỏ khi khách xoá tài khoản − tiền gift card đã bán mà mã chưa nhập (kể cả thẻ hết hạn, thẻ đã huỷ mã). Mọi khoản CHỈ tính phần tiền thật, bỏ thưởng và quà: ví 110.000 (thưởng 10.000)
+  bị xoá thì trừ 100.000. Ví dụ (số của bài thử, ca V16): 866.790 + 5.000 − 3.000 − 150.000 − 225.000 = 493.790.
 - `/tieu-hao` + `/phieu-nhap`: với mỗi nguyên liệu, Σ `so_luong` nhận − Σ `luong` tiêu hao (mọi loại, mọi hộ, từ phiếu đầu tiên) BẰNG tồn POS (Kho › Tồn) —
   cùng tập phiếu kho đã duyệt.
 
@@ -100,7 +100,7 @@ Ví khách dùng chung hai hộ: khách nạp ở hộ này, tiêu ở hộ kia.
   lẻ / tiền thừa khách để vào ví (thu hồi thì âm), tiền mặt và chuyển khoản của đơn huỷ / hoàn / kết thúc gói được trả vào ví, và tiền đền bù.
 - `ra_that` = tiền THẬT khách tiêu từ ví ở đơn của hộ, trừ phần đã hoàn lại ví. Gồm cả ví người thân. Ngày hoàn có thể âm.
 - Cả hai đã BỎ tiền thưởng và tiền quà: đó là phần quán tặng, không hộ nào nhận nên không ai phải trả ai.
-  Đơn trả một phần bằng ví có thưởng mà được hoàn vào ví: sổ ví trả lại cả phần thưởng, nên `vao_that` của lần hoàn nhỏ hơn số tiền hoàn đúng phần thưởng đó.
+  Hoàn CÓ DUYỆT vào ví cho đơn trả một phần bằng ví có thưởng: sổ ví trả lại cả phần thưởng, nên `vao_that` của lần hoàn nhỏ hơn số tiền hoàn đúng phần thưởng đó.
 - Dòng ví của một đơn tính vào hộ của ĐƠN, dù lúc huỷ / hoàn hộ kia đang mở cửa. Không ghi hộ = hộ 1.
 - **Hộ thiếu = Σ `ra_that` − Σ `vao_that` − số đã chuyển**, cộng dồn từ ngày đầu tiên (không tính riêng từng tháng). Dương = hộ đã bán hàng trừ ví nhiều hơn tiền nhận được → hộ kia chuyển
   cho số đó. Âm = hộ đang giữ dư: phần khách chưa tiêu cộng phần nợ hộ kia. Chỉ chuyển phần hộ kia đang thiếu.
