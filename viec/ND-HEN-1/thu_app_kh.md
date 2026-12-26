@@ -9,7 +9,8 @@ Hợp đồng đầy đủ: `HOP_DONG_API_ND.md` (`PHIEN_BAN: 2`). Chỉ THÊM �
    Trả `{ success, hen: { id, luc, so_muc } }`. Chưa tạo bản mới, nháp còn nguyên.
 2. **Danh sách:** `GET /api/nd/hen` (quyền `nd_xem`) → `data[] { id, luc, nguoi, so_muc, khoa[], ghi_chu, trang_thai, ly_do }`. `trang_thai` là `cho` (đang chờ, sớm trước) hoặc `loi` (không
    đăng được, còn hiện 7 ngày). `ly_do` là câu tiếng Việt, hiện nguyên câu cho người dùng.
-3. **Huỷ:** `DELETE /api/nd/hen/:id` (quyền `nd_cap_nhat`). Nháp vẫn còn. Lịch vừa đăng / đã huỷ → 404 `KHONG_TIM_THAY`: tải lại danh sách.
+3. **Huỷ:** `DELETE /api/nd/hen/:id` (quyền `nd_cap_nhat`). Huỷ không đụng tới nháp; nếu nháp đã bị sửa tiếp hoặc bỏ thì nội dung của
+   lịch không lấy lại được. Lịch vừa đăng / đã huỷ → 404 `KHONG_TIM_THAY`: tải lại danh sách.
 
 ## Mã lỗi mới (đều 400)
 - `GIO_HEN_SAI` — sai dạng, đã qua, hoặc xa quá 366 ngày.

@@ -77,6 +77,9 @@ MỚI (và bài thử) nhận còn máy thật từ chối — hẹn giờ hỏn
 7. Lịch gặp lỗi lặp mãi (không phải người hẹn / quá 1 MB) sẽ `cho` mãi và giữ các lịch sau trùng khoá; `GET /hen` không nói lý do. Chưa thấy lỗi thật nào rơi vào đây; App nhận ra được khi `cho`
    mà `luc` đã qua lâu.
 8. Nội dung của lịch `loi` / đã huỷ chỉ còn trong bảng `nd_hen`, chưa có cửa nào cho App xem lại hay hẹn lại từ đó (nháp thường vẫn còn nên không cần). Muốn có thì là việc mới.
+9. (Soát vòng 3, góp ý không bắt buộc — để đợt chạm tới sau) Ca K5 dùng người hẹn trùng người nhập nên không canh `nguoi` của dòng nhật ký `hen_loi` khi nhập lịch quá giờ (code đúng, `duLieu.js` nhapToanBo);
+   hợp đồng mục "Trường `nguoi`" chưa kể `hen[]` / `GET /hen`; câu "không cửa nào trả lại giá trị trong lịch" đúng cho lịch đã huỷ / `loi`, còn lịch đang chờ thì giá trị có trong tệp Xuất.
+10. (Soát bảo mật, không phải lỗ hổng) Lịch nhập từ tệp không giới hạn 366 ngày và chạy theo tên ghi trong tệp; chỉ nhập được vào kho trống nên không thêm quyền gì so với chính việc nhập `ban[]`.
 
 ## Soát độc lập — vòng 1 (26.12, agent general-purpose; phần kết luận chép nguyên văn)
 ```
@@ -120,3 +123,74 @@ BÀI HỌC: NGUYÊN TẮC (K1, tài liệu) viết "chỉ khi X thì mất dữ 
 trong biểu thức · KHOÁ thêm ca "lịch lỗi → nháp y nguyên" kèm đột biến xoá nháp trong henLoi.
 ```
 **Vòng sửa 2** (`c677fb86`): thư + hợp đồng nói đủ (huỷ HOẶC `loi`), khuyên hỏi lại thay vì tự bỏ nháp, thêm câu "lịch đưa về giá trị lúc hẹn"; ca L1d + đột biến; K4 dùng người hẹn ≠ người nhập + 2 đột biến.
+
+## Soát độc lập — vòng 3 (26.12, agent general-purpose mới, ở `a7fa0a62`; phần kết luận chép nguyên văn)
+```
+ĐẠT
+
+LỖI TÌM ĐƯỢC:  không có lỗi nào bắt buộc sửa.
+
+GÓP Ý (không bắt buộc, đều NHẸ, code máy chủ đang đúng)
+1. HOP_DONG_API_ND.md:59 — "(không cửa nào trả lại giá trị trong lịch)" — đúng SAU khi lịch huỷ / `loi`; đọc rời thì trái dòng 41 (lịch còn `cho` thì GET /xuat trả hen[] kèm gia_tri).
+2. HOP_DONG_API_ND.md:36 và thu_app_kh.md:12 — "nháp vẫn còn" khi huỷ nghĩa là huỷ không đụng nháp. Hẹn A = "x", rồi sửa nháp A = "y", rồi huỷ lịch → "x" mất.
+3. cong_cu/thu_NDHEN1.js:491-495 (K5) — người hẹn trong tệp ('admin') trùng người nhập; đột biến đổi người trong nhật ký hen_loi của nhapToanBo → SỐNG. Code đúng, chỉ thiếu ca.
+4. HOP_DONG_API_ND.md:77 — mục "Trường `nguoi`" chưa có hen[] / GET /hen.
+
+Vòng sửa 2: ĐÚNG và ĐỦ. Đọc lại code máy chủ: không thấy lỗi thật. Hồ sơ KHỚP: 77 đạt · 0 hỏng, trên gốc 4 · 25; thu_NDAPI1 90 · 0; 110 đột biến, bảng đủ đúng 110 tên.
+NGHI NGỜ:      không có gì mới ngoài Phát hiện 1–8.
+NGHIỆM THU:    12/12 ca bắt buộc đều có ca trong bài thử, đỏ trên gốc → xanh, đột biến có đối chứng, thu_NDAPI1 xanh. Mục thiếu: không.
+CHƯA SOÁT ĐƯỢC: Turso thật · 100/110 đột biến không chạy lại ở vòng này (vòng 2 đã chạy 107; server không đổi từ đó) · nhánh viec/* song song · màn hình App KH và thư gốc của App.
+BÀI HỌC:       NGUYÊN TẮC (K4) sửa một ca vì "hai vai dùng chung một người" → grep mọi ca cùng khuôn trong bài, không chỉ ca bị nêu.
+```
+Sau vòng 3 chỉ sửa một câu trong `thu_app_kh.md` (góp ý 2); góp ý 1, 3, 4 ghi Phát hiện 9 — không đổi file nào ngoài `viec/ND-HEN-1/`.
+
+## Soát bảo mật
+Lần 1 (26.12, agent general-purpose, ở `a7fa0a62`). Số lỗi trước lọc: 0 · sau lọc: 0 (không có gì để lọc nên không chạy bước 3). Báo cáo chép nguyên văn:
+
+# Security review: `viec/ND-HEN-1` (base `f02b99f^` → HEAD `a7fa0a62`)
+
+**Result: no HIGH or MEDIUM vulnerability met the reporting bar (confidence ≥ 8/10). 0 findings.**
+
+This was a read-only review by code reading. I ran no tests and did not check behaviour against real Turso.
+
+**What I examined**
+- **All changed server code:** `server/nd/{duong,duLieu,hen,tinh}.js`, `server/nang_cap/116_nd_hen.js`, `server/index.js`, `server/routes/backup.js`, `server/utils/donThu.js`, the one-line change in `kiem_tra_truoc_khi_giao.js`, and the `HOP_DONG_API_ND.md` diff.
+- **Changed tests and evidence files:** I only searched `cong_cu/thu_NDHEN1.js` and three `viec/ND-HEN-1` files (`bang_chung_do.txt`, `dot_bien.py`, `thu_app_kh.md`) for secrets. Every hit is a test fixture (random JWT secret, dummy password, dummy key). I did not review the changes to `cong_cu/thu_NDAPI1.js`. Test-only files are excluded from findings anyway.
+- **Surrounding code:** `server/nd/{xacThuc,cauNoi,khoaSaoLuu}.js`, `server/nang_cap/027_noi_dung.js`, the query and transaction helpers in `server/database.js`, account create/update rules in `server/routes/users.js`, and the export paths in `server/routes/backup.js`.
+
+**Candidates considered and rejected**
+
+*Authorization*
+1. **Importer with `nd_xuat_nhap` but not `nd_cap_nhat` plants `hen[]` with `nguoi` set to the owner's name, and the tick later publishes it as the owner** (`tinh.js:141-147`, `duLieu.js:206-210`, `hen.js:17-19`). The mechanism is real, but I rejected it (confidence about 3/10):
+   - It gives no new capability. The same import call already accepts `ban[]` with `dang_chay: 1`, any content and any `nguoi`. That goes live immediately, with no permission check on the named user.
+   - Import works only on an empty store, counted inside the transaction (`duLieu.js:189-191`). No route deletes `nd_ban` or `nd_anh`, and Excel restore and test-data cleanup skip `nd_*`. A live store therefore cannot be brought back to the importable state.
+   - A planted schedule shows in `GET /hen` and can be cancelled.
+   - What remains is that a schedule can publish after the importer is locked out, and import has no 366-day limit on `luc`. That is hardening, not a vulnerability. If the owner wants it closed, store the importer as the authority for imported schedules, or import them as not publishable until confirmed.
+2. **Permission checks on the new routes.** `GET /hen` needs `nd_xem`; `DELETE /hen/:id` and `cap-nhat` with `luc` need `nd_cap_nhat`. All are checked before the body is read, with the user and permission re-read from the DB on every call. No bypass found.
+3. **Backup key (`ndk_…`) reaching the new routes.** `canQuyen` returns 403 unless the route opts in, and only `GET /xuat` does.
+4. **Background publish using stale authority.** The tick re-reads `is_active` and the role's `nd_cap_nhat` right before publishing. An account that is missing, locked or stripped of the permission gets status `loi`. A null `nguoi` matches no user. The gap between that check and the transaction is milliseconds, so it is theoretical only.
+5. **Schedule bound to a username, so a deleted then recreated name inherits it.** Not an escalation. The content was approved by someone who held the permission, and the new account must hold it too. Non-owners cannot create or change owner or admin-role accounts. `PUT /users/:id` has no username rename. The author already lists this as Phát hiện 3.
+6. **One `nd_cap_nhat` user cancelling another's schedule.** This is shared editorial content, and the same permission already allows replacing or rolling back the live version. It is not customer, order, wallet or points data, so the repo's ownership precedent does not apply. The cancel is logged under the canceller's name.
+7. **Publishing drafts written by others.** Same behaviour as the existing immediate publish.
+
+*Injection*
+8. **SQL built by interpolation.** The table name in `ghiNhatKy` (`duLieu.js:32`) is one of two literals chosen by an allow-list check. `COT_HEN`, `COT_NK` and `THEM_HEN` are constants. The `IN (…)` list (`duLieu.js:130`) contains only generated `?` placeholders. The step 116 DDL is static. All user values are bound parameters.
+9. **`:id` handling.** `soDuong` accepts only 1–9 digits, and the value is then bound.
+10. **`__proto__`-style keys.** The new code uses `Object.fromEntries`, object spread, `Object.entries` and a `Map`, so such keys stay own properties and `Object.prototype` is not modified.
+11. **Type confusion on `luc`.** The strict equality with the canonical form rejects arrays, null, numbers, timezone suffixes and impossible dates. An object that breaks string coercion throws inside the async handler and returns a generic 500.
+
+*Import and normal-route parity*
+12. **`hen[]` validation.** Keys, values, date format, count (≤ 20) and size (≤ 1 MB) are all checked, more strictly than `ban[]`, whose keys were never checked. The merged 1 MB limit is enforced again at publish time. The unbounded `ghi_chu` length and the missing 366-day limit have no security impact.
+
+*Data exposure*
+13. **`GET /hen`.** Returns key names, username, note and reason, but no values. `nd_xem` users already see usernames in `/phien-ban` and full draft values in `/nhap`. It is not public.
+14. **`GET /xuat` and Excel backup.** `hen[]` is the same kind of data as the `ban[]` and `nhap[]` already exported. Both new tables are marked `nd: true`, so there is no raw sheet, no single-table export and no Excel restore into them. The hashed backup keys and failed-login counters are still left out.
+15. **Errors and logs.** Clients get fixed messages plus a code. The tick logs only the schedule id and `err.message`. No password, token, key or content value is logged.
+
+*Concurrency*
+16. **Double publish, or cancel racing publish.** The conditional `UPDATE … WHERE trang_thai = 'cho'` with a `changes === 1` check runs in the same write transaction as the publish. Only one side can win, and a failure rolls everything back.
+
+*Repo-specific precedents*
+Not triggered. The change adds no webhook, no money, price or points input, no short code or OTP, and no access to customer data.
+
+SOÁT BẢO MẬT: ĐẠT
