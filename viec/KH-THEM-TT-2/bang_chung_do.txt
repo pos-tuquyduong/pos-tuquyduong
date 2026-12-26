@@ -43,6 +43,8 @@ SỐ CA cong_cu/thu_TANGTAY1.js: 57
 ═══ 2. node cong_cu/thu_HOPDONG_KH.js — GỐC: 246 đạt · 1 hỏng · đã vá: 247 đạt · 0 hỏng ═══
   ✗ v75: /don + /don/:ma có hoan_vao_tai_khoan_mot_phan, den_bu (khối máy đọc + dòng bảng) …  — thiếu: khối máy đọc /don hoan_vao_tai_khoan_mot_phan, …
 
+(vòng sửa 1: thêm vế bắt câu cũ v60 / v70 — ở 25b5498, hợp đồng chưa sửa: 246 đạt · 1 hỏng, ✗ v75 … thiếu: Ghi chú v70 còn câu "chưa có khoản hoàn nào → bằng da_tra", Ghi chú v60 chưa nhắc hoan_vao_tai_khoan_mot_phan)
+
 ═══ 3. Sáu bài ghim số phiên bản hợp đồng (74 → 75) — mỗi bài đỏ ĐÚNG một ca trên gốc, xanh trọn sau vá ═══
   cong_cu/thu_CT1b.js       131 đạt · 1 hỏng · 132 ca   ✗ J2 HOP_DONG_API_KH.md: PHIEN_BAN 75
   cong_cu/thu_DIEMHESO2.js   42 đạt · 1 hỏng            ✗ A4 HOP_DONG_API_KH.md: PHIEN_BAN 75

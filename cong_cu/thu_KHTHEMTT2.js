@@ -102,9 +102,9 @@ async function main() {
   await chay('A1', async () => {
     const kh = await K.khach(), id = await ban(kh);
     const { don, dong } = await kiem('A1 chưa hoàn gì (tiền mặt 55.000)', kh, id, { da_tra: 55000, mp: 0, den: 0, sau: 55000, vi: 0 });
-    const o = await mot('SELECT code, created_at, so_hd FROM pos_orders WHERE id = ?', [id]).catch(() => mot('SELECT code, created_at FROM pos_orders WHERE id = ?', [id]));
+    const o = await mot('SELECT code, created_at FROM pos_orders WHERE id = ?', [id]);
     // Câu trả lời v74 viết tay (số, chữ) — so BẰNG nguyên câu, chỉ thêm hai trường mới; hoa_don khoá riêng ở A1c
-    const CHUNG = { ma: o.code, so_hd: don.so_hd, ngay: o.created_at, tong: 55000, da_tra: 55000, trang_thai: 'completed', thanh_toan: 'paid', tien_trinh: 'xong', qr: null, tien_ve_cho_doi_soat: false,
+    const CHUNG = { ma: o.code, so_hd: /HD\d+$/.exec(o.code)[0], ngay: o.created_at, tong: 55000, da_tra: 55000, trang_thai: 'completed', thanh_toan: 'paid', tien_trinh: 'xong', qr: null, tien_ve_cho_doi_soat: false,
       tien_ve_da_cong_vi: 0, thong_bao_tien_ve: null, hoan_vao_tai_khoan: null, hoan_vao_tai_khoan_mot_phan: 0, den_bu: 0, ly_do_huy: null, hoan_ngoai: [], cach_tra: null, giu_vi: null, con_lai: null,
       kenh: 'quay', cach_nhan: 'tai_quan', tra: [{ cach: 'tien_mat', so_tien: 55000 }], so_mon: 2, mon_dau: 'Trà A (M)', giam: 0, giao: null };
     const xep = (x) => J(Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))));

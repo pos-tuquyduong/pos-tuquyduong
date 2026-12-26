@@ -31,6 +31,8 @@ DOT_BIEN = [
   ('VS-MP-LAN-CUOI', [(DA, 'e.hoanVaoVi = (e.hoanVaoVi || 0) + Number(h.so_tien);', 'e.hoanVaoVi = Number(h.so_tien);', 1)], r'✗ B2 ', 'B1,B2'),
   ('VS-MP-MOI-CACH', [(DA, GOM, 'e.hoanVaoVi = (e.hoanVaoVi || 0) + Number(h.so_tien);\n    if (h.cach !== \'vao_vi\') (e.hoanNgoai', 1)], r'✗ B3 ', 'B1,B3'),  # tiền mặt / CK cũng tính
   ('VS-NGOAI-LAN-VAO-VI', [(DA, GOM, GOM.replace('\n    else (', '\n    ('), 1)], r'✗ B1 ', 'A1,B1'),                              # hoan_ngoai[] lẫn khoản vào tài khoản
+  ('VS-LO-SO-TK', [(DA, 'SELECT order_id, so_tien, cach, luc FROM pos_hoan_tien', 'SELECT order_id, so_tien, cach, luc, tai_khoan FROM pos_hoan_tien', 1),
+    (DA, 'cach: h.cach, luc: h.luc })', 'cach: h.cach, luc: h.luc, tai_khoan: h.tai_khoan })', 1)], r'✗ H31 ', 'thu_HOANTIEN2'),   # thay VS-APP-LO-SO-TK của HOAN-TIEN-2 (neo rữa)
   # ── 2 · den_bu ──
   ('BV-DEN', [(DA, DEN, 'den_bu: 0,', 1)], r'✗ C1 ', 'A1,C1'),
   ('VS-DEN-LAN-VAO-HOAN', [(DA, "CASE WHEN t.type = 'refund' THEN t.amount", 'CASE WHEN 1 THEN t.amount', 1)], r'✗ C4 ', 'B5,C4'),
@@ -50,6 +52,9 @@ DOT_BIEN = [
   ('BV-HD-PHIEN-BAN', [(HK, 'PHIEN_BAN: 75', 'PHIEN_BAN: 74', 1)], r'✗ B11 ', 'thu_LOINHO1'),
   ('BV-HD-MAY-DOC', [(HK, '"don.den_bu", ', '', 1)], r'✗ v75', 'thu_HOPDONG_KH'),
   ('VS-HD-V70-CU', [(HK, 'trừ thêm phần đền (`den_bu`), và', 'có thêm (`den_bu`), và', 1)], r'✗ v75', 'thu_HOPDONG_KH'),
+  ('VS-HD-V70-CAU-SAI', [(HK, 'Đơn chưa có khoản hoàn nào và chưa được đền → bằng', 'Đơn chưa có khoản hoàn nào → bằng', 1)], r'✗ v75', 'thu_HOPDONG_KH'),
+  ('BV-HD-V60', [(HK, '; đơn CHƯA huỷ: từ v75 xem `hoan_vao_tai_khoan_mot_phan`', '', 1)], r'✗ v75', 'thu_HOPDONG_KH'),
+  ('BV-BANG-LA-MP', [(BN, "['hoan_vao_tai_khoan_mot_phan', cho('2c', 'hoàn tiền')], ", '', 1)], r'✗ ', 'thu_KHOPTIEN2'),
   ('BV-BANG-LA', [(BN, "['den_bu', cho('2c', 'hoàn tiền')], ", '', 1)], r'✗ ', 'thu_KHOPTIEN2'),
 ]
 

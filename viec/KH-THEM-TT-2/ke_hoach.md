@@ -29,11 +29,11 @@ chỉ hiện "Bạn đã trả thực" khi đơn CHƯA huỷ (nhắc lại ở G
 Mỗi ca so BA bên: số tính tay = App (`/don` và `/don/:ma`) = cộng từ sổ ví / sổ hoàn; mọi trường mới là số nguyên.
 | Nghiệm thu | Ca |
 |---|---|
-| chưa hoàn gì · so bằng, chỉ khác trường mới | A1 (nguyên câu trả lời viết tay, so BẰNG), A2 (khoá = khoá v74 + 2) |
+| chưa hoàn gì · so bằng, chỉ khác trường mới | A1 (nguyên câu trả lời viết tay, so BẰNG), A2 (mọi đơn một trang đều có hai trường, số nguyên) |
 | hoàn một phần vào tài khoản · hai lần · tiền mặt + CK + tài khoản | B1 · B2 · B3; B4 hoàn hết vào tài khoản → đơn huỷ, một phần về 0 |
 | đền một món · đền rồi hoàn nốt · đền rồi huỷ | C1 · C2 (hoàn thêm một phần), C3 (hoàn nốt) · C4, C5 (đền + hoàn + huỷ) |
-| quà chào mừng · ví mẹ · combo · nợ cũ · App chưa trả | D1 · D2 (ví mẹ: hoàn; đền → huỷ; đền LỚN HƠN phần khách trả → huỷ; trường mới không chứa số ví mẹ) · D3 · D4 · D5 (chưa trả, rồi khách tự huỷ) |
-| thêm | D6 làm tròn tiền mặt · D7 kết thúc gói KHÔNG tính là hoàn có duyệt · D8 không âm · D9 duyệt hoàn ví cũ (`refunds.js`) có / không đền · E1 nhiều đơn một trang không lẫn số |
+| quà chào mừng · ví mẹ · combo · nợ cũ · App chưa trả | D1 · D2 + D3 (ví mẹ: hoàn; đền → huỷ; đền LỚN HƠN phần khách trả → huỷ; trường mới không chứa số ví mẹ) · D4 · D5 · D6 (chưa trả, rồi khách tự huỷ) |
+| thêm | D7 số lẻ từng đồng · D8 kết thúc gói KHÔNG tính là hoàn có duyệt · D10 không âm · D9 duyệt hoàn ví cũ (`refunds.js`) có / không đền · E1 nhiều đơn một trang không lẫn số |
 | khách A đọc đơn khách B | S1 404 + S2 danh sách không có |
 | hợp đồng v75 | `thu_HOPDONG_KH.js` + 6 bài ghim số |
 
