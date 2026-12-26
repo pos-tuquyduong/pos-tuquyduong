@@ -61,7 +61,7 @@ L3 thêm hai lý do, tách gạch không phải lệch; L4 thêm câu dặn chun
 - L1–L4 đã sửa. H8 đỏ thật khi có cửa rỗng (gốc: 93 đạt · 8 hỏng), H8 và bài 3 không phụ thuộc ngày chạy. Bài 1 101/0, bài 2 69/69, bài 3 47/47 (hạt 4711), `--v2` 57/57 (hạt 20261227). Bốn đột biến chạy lại đều BẮT.
   Thư khớp ca thử T1, T4, S1, G2, G4, G5, M1, M8. NGHIỆM THU: 11/13 có bằng chứng, 2 chờ (`--day-du`, `cong.js chay`).
 
-Xử (vòng sửa 2, commit `11c9a02`): sửa đủ năm điểm; mở menu thật (`Reports.jsx`, `Kho/index.jsx`) đối chiếu MỌI tên màn trong hợp đồng → sửa thêm "Kho › Tồn" (bản 2) thành "Kho › Tồn kho". Không đổi code, không đổi phép kiểm nào.
+Xử (vòng sửa 2, commit `11c9a02`): sửa đủ năm điểm; mở menu thật (`Reports.jsx`, `Kho/index.jsx`) đối chiếu tên màn trong hợp đồng (còn sót hai chỗ, lần 3 bắt) → sửa thêm "Kho › Tồn" (bản 2) thành "Kho › Tồn kho". Không đổi code, không đổi phép kiểm nào.
 
 ## Soát bảo mật
 Một agent độc lập chỉ đọc, theo `/soat-bao-mat`, trên `56d1406^..983ee27` (sau đó chỉ đổi chữ trong hợp đồng, thư và một tên ca). Lỗi trước lọc: 0 · sau lọc: 0. Báo cáo nguyên văn (hạ cấp tiêu đề):
@@ -141,3 +141,15 @@ This was a read-only review by reading code. I ran no tests and did not check pr
 No concrete, exploitable vulnerability introduced by this branch was identified at the required confidence (≥ 0.8). There are no candidates for the filtering step.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Soát độc lập — lần 3 (HEAD f5c52dd): KHÔNG ĐẠT, chỉ còn lỗi NHẸ về chữ
+"Không có lỗi tiền, không lộ dữ liệu, không ra ngoài Phạm vi. Code trong `server/` đạt."
+- L7 hợp đồng chỉ tới "Báo cáo › Sản phẩm" (hai chỗ, câu cũ của bản 1 / 2) — POS không có màn này, số chỉ có ở `GET /reports/products` (K1, K4).
+- L8 màn Đối soát kiểu Ngày không hiện chuyển khoản; dòng ví chỉ hiện kiểu Tháng → câu "bằng Đối soát" không nói xem ở kiểu nào (K1).
+- L9 "phần khách đã trả thật" chưa đúng khi gói mua bằng tài khoản có thưởng nạp: `goi_chua_lay` gồm cả phần thưởng đã dùng (K1).
+- Đọc lại bốn hàm `tien`, `sanVe`, `giuKhach`, `monBo`: không thấy lỗi tiền hay hình dữ liệu bị sót. Khối máy đọc BẰNG `tinh.CUA` ở cả 13 cửa. L5, L6 và ba điểm nhỏ đã sửa đúng.
+- NGHIỆM THU: 11/13 có bằng chứng, 2 chờ cổng.
+
+Xử (vòng sửa 3): sửa đủ L7–L9 trong hợp đồng và thư, đã đọc lại code từng điểm (`Reports.jsx`, `DoiSoat.jsx`, `server/routes/reports.js`, `utils/tienDaTra.js` `chiaDaTra` chia theo `total`). Lấy danh sách bằng `grep -n "›"` trên hợp đồng và thư:
+12 chỗ, chỗ nào cũng có màn thật. Chỉ đổi chữ, không đổi code hay bài thử. Đã đủ ba vòng sửa, lần soát cuối chỉ còn lỗi nhẹ → theo LUAT 6.5 không gọi agent soát nữa.
+SOÁT LẦN CUỐI: chat soát thay

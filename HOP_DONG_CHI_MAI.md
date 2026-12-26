@@ -63,10 +63,10 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
 
 ### Phí giao, giảm sàn, tiền gói (`/doanh-thu` bản 2)
 - `phi_giao_that` = phí Ahamove thật của các chuyến ĐÃ CHẠY (đã lấy hàng hoặc đã xong); `phi_huy_giao` = phí huỷ chuyến. Theo ngày và hộ của ĐƠN. Gồm cả đơn thử và đơn huỷ,
-  vì tiền thật đã chi. Σ mọi hộ một ngày BẰNG POS › Đối soát › Giao hàng. Ngày chỉ có phí giao vẫn có dòng, các số khác 0.
+  vì tiền thật đã chi. Σ mọi hộ một ngày BẰNG POS › Báo cáo › Đối soát › Giao hàng. Ngày chỉ có phí giao vẫn có dòng, các số khác 0.
 - `giam_san` = khoản quán giảm trên đơn sàn còn tính doanh thu (không nằm trong `giam`).
 - **Phép kiểm:** Σ `/ban.doanh_thu` − `giam` − `giam_san` + `phi_ship` = `doanh_thu`, đúng cho mọi ngày × hộ. Lệch duy nhất đã biết: đơn lấy từ gói tổng 0 đồng mà có thêm món tính
-  tiền được giảm hết — Báo cáo › Hàng ngày không đếm đơn này (nên `giam` không có khoản giảm), còn Báo cáo › Sản phẩm vẫn đếm món. Lệch đúng bằng tiền món đó; POS không nắn số.
+  tiền được giảm hết — Báo cáo › Hàng ngày không đếm đơn này (nên `giam` không có khoản giảm), còn báo cáo sản phẩm (cửa nhân viên `GET /api/pos/reports/products`) vẫn đếm món. Lệch đúng bằng tiền món đó; POS không nắn số.
 - `tien_goi` = phần của `doanh_thu` là tiền khách đã trả cho gói trả trước (sau phần giảm chia về dòng gói; đơn cũ còn nợ thì gồm cả phần nợ, như `doanh_thu`). KHÔNG gồm thẻ hạng: thẻ hạng cũng nằm trong `doanh_thu` nhưng không phải gói.
 
 ### Gói trả trước (`/goi`)
@@ -119,16 +119,18 @@ Không phải lệch: kiểm kê thiếu khi phiếu pha chế còn CHỜ duyệ
 - `/doanh-thu`: Σ mọi hộ của một ngày BẰNG POS › Báo cáo › Hàng ngày ngày đó ở mọi trường (cùng biểu thức máy chủ): `so_don` = Tổng đơn (gồm đơn huỷ),
   `don_huy` = đơn huỷ + hoàn tiền, `doanh_thu` = Doanh thu, `giam`, `phi_ship`, sáu cách trả (`tien_mat` đã cộng phần làm tròn và tiền trả lại khách để lại; `lam_tron`,
   `tien_thoi` ghi riêng để đối chiếu — `tien_thoi` KHÔNG phải doanh thu, là tiền quán giữ hộ khách). `hoan` = tiền hoàn trả theo **ngày hoàn** (đơn hoàn tiền vẫn ở doanh thu ngày bán; ngày hoàn có thể chỉ có `hoan`, các số khác 0).
-- `/ban`: Σ theo món × cỡ BẰNG POS › Báo cáo › Sản phẩm cùng khoảng (không đơn huỷ, không gói nạp).
+- `/ban`: Σ theo món × cỡ BẰNG báo cáo sản phẩm của máy chủ POS (`GET /api/pos/reports/products`) cùng khoảng (không đơn huỷ, không gói nạp).
+  POS chưa có màn nào hiện đủ số này; thẻ "Sản phẩm bán chạy" ở Báo cáo › Hàng ngày chỉ có năm món đầu và bỏ vài loại đơn, đừng dùng để so.
 - `/vi`: `nap` = tổng nạp ví (bằng Báo cáo › Hàng ngày "tổng nạp"); `tieu` = trừ tài khoản (ví + ví người thân) của đơn hoàn thành — cùng định nghĩa
-  Đối soát POS (Σ mỗi ngày BẰNG Đối soát › tiền › ví: nạp · chi). Từ bản 2, ngày × hộ chỉ có `vao_that` / `ra_that` cũng có dòng, `nap` và `tieu` = 0.
+  Đối soát POS (màn Báo cáo › Đối soát xem theo Tháng, dòng "Ví: nạp · khách dùng mua hàng": Σ các ngày BẰNG nhau). Từ bản 2, ngày × hộ chỉ có `vao_that` / `ra_that` cũng có dòng, `nap` và `tieu` = 0.
 - `/vi` bản 2, từ ngày đầu, mọi hộ: POS › Báo cáo › Sổ sách › "Quán đang giữ hộ khách · Tiền nạp" = Σ `vao_that` − Σ `ra_that` + điều chỉnh tay (`adjust`; giảm tay là số âm) − dòng trừ không gắn đơn
   − số dư bỏ khi khách xoá tài khoản − tiền gift card đã bán mà mã chưa nhập (kể cả thẻ hết hạn, thẻ đã huỷ mã). Mọi khoản CHỈ tính phần tiền thật, bỏ thưởng và quà: ví 110.000 (thưởng 10.000)
   bị xoá thì trừ 100.000. Ví dụ (số của bài thử, ca V16): 866.790 + 5.000 − 3.000 − 150.000 − 225.000 = 493.790.
 - `/tieu-hao` + `/phieu-nhap`: với mỗi nguyên liệu, Σ `so_luong` nhận − Σ `luong` tiêu hao (mọi loại, mọi hộ, từ phiếu đầu tiên) BẰNG tồn POS (Kho › Tồn kho) —
   cùng tập phiếu kho đã duyệt.
 
-- `/tien`: Σ mọi hộ của một ngày và một `cach` BẰNG POS › Đối soát từng cột: `ban` + `nap` ở đây = bán + nạp ví ở Đối soát; `thu_no`, `tra_ra`, `rong` bằng nhau.
+- `/tien`: Σ mọi hộ của một ngày và một `cach` BẰNG Đối soát POS từng cột: `ban` + `nap` ở đây = bán + nạp ví ở Đối soát; `thu_no`, `tra_ra`, `rong` bằng nhau.
+  So trên màn Báo cáo › Đối soát: tiền mặt xem theo Ngày hoặc Tháng; chuyển khoản chỉ hiện theo Tuần hoặc Tháng → cộng các ngày của kỳ đó lại rồi so.
 - `/san-ve`: bằng số "Sàn đã chuyển" quán ghi ở POS › Báo cáo › Kênh bán (xem theo tuần). `/giu-khach`: `tien_nap`, `thuong_nap`, `qua` bằng POS › Báo cáo › Sổ sách › "Quán đang giữ hộ khách" tính tới hôm nay.
 - `goi_chua_lay` và `/goi`, từ ngày đầu, mọi hộ: Σ `/goi.gia_tri` (`giao` + `tra_lai` + `het_quyen`) + `goi_chua_lay` = Σ `/doanh-thu.tien_goi`, từng đồng. Lệch duy nhất đã biết: lượt giao kiểu rất cũ
   không biết ngày giao (xem mục Gói trả trước) đã trừ khỏi `goi_chua_lay` mà không có dòng ở `/goi`.
@@ -148,7 +150,8 @@ Không phải lệch: kiểm kê thiếu khi phiếu pha chế còn CHỜ duyệ
 - **Tiền sàn KHÔNG nằm trong `/tien`.** Sàn thu tiền của khách rồi chuyển gộp cho quán; quán ghi số đó theo TUẦN, POS không biết tiền về ngày nào → đọc ở `/san-ve`. Mỗi kênh × tuần chỉ trả số ghi MỚI NHẤT (ghi sai rồi sửa
   thì số cũ không còn); `so_tien` = 0 nghĩa là đã ghi "tuần đó sàn không chuyển". Tuần chưa ghi thì không có dòng. `/san-ve` không có hộ: POS không ghi sàn chuyển cho hộ nào. Chủ quán đổi tiền tố kênh thì `kenh` và `ma` đổi theo.
 - **`/giu-khach` = tiền quán đang giữ của khách, tính tới lúc kéo**, chung hai hộ: `tien_nap` (tiền thật khách nạp còn trong ví), `thuong_nap` và `qua` (quán tặng, chưa dùng), `gift_chua_nhap` (tiền khách đã trả cho gift card còn
-  hạn, chưa nhập, chưa huỷ mã), `goi_chua_lay` (giá trị các lượt chưa lấy của gói đang dùng; gói không gắn với đơn mua nào thì không có giá trị). Phần khách đã trả thật = `tien_nap` + `gift_chua_nhap` + `goi_chua_lay`.
+  hạn, chưa nhập, chưa huỷ mã), `goi_chua_lay` (giá trị các lượt chưa lấy của gói đang dùng; gói không gắn với đơn mua nào thì không có giá trị). Phần khách đã trả thật = `tien_nap` + `gift_chua_nhap` + `goi_chua_lay`
+  (gói mua bằng tài khoản có thưởng nạp thì `goi_chua_lay` gồm cả phần thưởng đã dùng để mua, như `/doanh-thu.tien_goi`).
 
 Ví dụ một ngày (số của bài thử, ca T1–T4):
 

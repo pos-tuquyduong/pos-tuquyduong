@@ -23,7 +23,7 @@ Mỗi dòng = một ngày × một hộ × một cách trả. Ngày không có �
 { "ma": "tien:2026-12-02:2:chuyen_khoan", "ngay": "2026-12-02", "ho": 2, "cach": "chuyen_khoan", "ban": 0, "thu_no": 15000, "nap": 90000, "tra_ra": 0, "rong": 105000 }
 ```
 
-- Cộng hai hộ lại bằng đúng Đối soát của POS, từng đồng.
+- Cộng hai hộ lại bằng đúng Đối soát của POS, từng đồng (trên màn Đối soát: tiền mặt xem theo Ngày hoặc Tháng, chuyển khoản xem theo Tuần hoặc Tháng).
 - Đây KHÔNG phải số dư ngân hàng hay tiền đang có trong két. Tiền quán chi ngoài POS (nhập hàng, lương, thuê nhà, rút tiền) không có ở đây, bạn tự ghi.
 - Quán huỷ mã gift card rồi trả tiền lại khách thì POS không ghi vào sổ két, nên cũng không có ở `tra_ra`.
 - `ban` + `thu_no` không bằng `/doanh-thu`: đơn trả bằng ví và đơn sàn không có tiền mặt / chuyển khoản. Đừng cộng hai cửa này với nhau.
@@ -61,7 +61,7 @@ Không cần ngày. Luôn đúng MỘT dòng, là số lúc bạn kéo, chung ha
 { "ma": "gk:2026-12-28", "ngay": "2026-12-28", "tien_nap": 395700, "thuong_nap": 15000, "qua": 20000, "gift_chua_nhap": 95000, "goi_chua_lay": 96429 }
 ```
 
-- Khách đã trả thật mà chưa nhận hàng = `tien_nap` + `gift_chua_nhap` + `goi_chua_lay` = 587.129.
+- Khách đã trả thật mà chưa nhận hàng = `tien_nap` + `gift_chua_nhap` + `goi_chua_lay` = 587.129 (gói mua bằng tài khoản có thưởng nạp thì gồm cả phần thưởng đã dùng để mua).
 - POS không trả lại số của ngày đã qua. Muốn có lịch sử thì mỗi ngày kéo một lần và giữ dòng cũ.
 - Ba số `tien_nap`, `thuong_nap`, `qua` bằng POS › Báo cáo › Sổ sách › "Quán đang giữ hộ khách".
 - Khớp với `/goi`: từ ngày đầu, Σ `/goi.gia_tri` + `goi_chua_lay` = Σ `/doanh-thu.tien_goi`.
