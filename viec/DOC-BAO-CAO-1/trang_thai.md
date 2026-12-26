@@ -586,6 +586,7 @@ B-MANOI (script nhắc file cấm → dùng Write); đối chứng đột biến
 - Chuyển thẻ Hộ kinh doanh vào Cài đặt riêng (chủ quán 26.12); hành vi thẻ không đổi. Bản sao toàn hệ, kịch bản 17_doi_ho trên trình duyệt: 5/5.
 - Chạy trên bản ghép, 0 hỏng: DOCBAOCAO1 87 · TIENTHUA2 76 · NHATKY1 105 · DONVI1a 69 · SAOLUU2 42 · KHOIPHUC1 62 · CT1b 132 · FACEID1 86 · QUYENTHEM1 147 · QUYENTHEM2 72 · GONMENU1 79 · GONMENU2 63 · GIAODIEN2 127 ·
   QUANTT1 191 · KHOPTIEN2 109 · SUATIEN1 58 · HOPDONG_KH 245.
+- Đột biến mới 4/4 BẮT, đối chứng xanh 87 · 0: `BV-TIEN-THOI-CUA` · `BV-TIEN-THOI-TM` · `BV-HO-CAI-DAT-RIENG` · `VS-HO-HAI-CHO`.
 SOÁT LẦN CUỐI: chat soát thay
 
 HEAD ĐÃ KIỂM: c7f3f857
