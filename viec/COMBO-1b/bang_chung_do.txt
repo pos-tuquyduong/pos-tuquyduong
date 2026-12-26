@@ -3,6 +3,7 @@ BẰNG CHỨNG ĐỎ — COMBO-1b · bài thử BẢN MỚI chạy trên code CH
 
 SỐ CA cong_cu/thu_COMBO1b.js: 88
 SỐ CA cong_cu/thu_COMBO1a.js: 79
+SỐ CA cong_cu/thu_GIAODIEN4.js: 110
 
 1) node cong_cu/thu_COMBO1b.js (bài MỚI)
    GỐC : TỔNG: 13 đạt · 39 hỏng · 52 ca   (nhóm G, V, F không có hàm để gọi nên cả nhóm đỏ một dòng)
@@ -29,3 +30,8 @@ SỐ CA cong_cu/thu_COMBO1a.js: 79
    GỐC : TỔNG: 78 đạt · 1 hỏng · 79 ca
    VÁ  : TỔNG: 79 đạt · 0 hỏng · 79 ca
   ✗ C32 màn khách của phiên combo … vẫn hiện combo MỘT dòng 50.000 + 2 món bên trong (COMBO-1b) — {"mon":[{"ten":"Hồng Tân Sinh (M)","so_luong":1,"thanh_tien":27273},{"ten":"Lục Tân Khí",…
+
+3) node cong_cu/thu_GIAODIEN4.js (bài SỬA thường — LUAT §6.7: ca D5d khoá BẰNG danh sách API của màn Bán hàng, thêm đúng `chuongTrinhApi` mà phiếu B1 cần)
+   GỐC : 109 đạt · 1 hỏng · 110 ca
+   VÁ  : 110 đạt · 0 hỏng · 110 ca
+  ✗ D5d màn Bán hàng KHÔNG thêm lời gọi máy chủ mới … ngoài danh sách cũ (+ kenhApi KENH-1a, chuongTrinhApi COMBO-1b: nhóm Combo)

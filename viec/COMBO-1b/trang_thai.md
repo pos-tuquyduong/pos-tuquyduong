@@ -67,7 +67,8 @@ Báo cáo của người soát (rút gọn, giữ đủ 7 lỗi) → việc đã
 7. Thiếu ca cho bảng chi tiết đơn, dòng báo cáo, màn khách lúc chưa thu → L6, L6b, M2b, một bước ở kịch bản 19 + 3 đột biến.
 Người soát thêm: "thông báo sau thu" vẽ bằng đúng tờ bill (`HoaDonTo`) nên theo ca B1; quầy chưa có chỗ mở đơn chương trình theo người nên B7 chỉ thử được ở máy chủ.
 
-Cùng lúc `--day-du` lần 1 đỏ 6 mục: báo cáo có trường mới `so_ly_combo` mà bộ khớp tiền chưa khai → khai ở `cong_cu/khop/bang_noi.js` (loại "đếm", không so tiền). Phép kiểm đúng, không nới.
+`--day-du` lần 1 đỏ 6 mục, cả 6 do code việc này, phép kiểm đúng, không nới: KHOPTIEN1 + KHOPTIEN2 (trường mới `so_ly_combo` chưa khai → khai ở `cong_cu/khop/bang_noi.js`, loại "đếm"); GIAODIEN5 E1b (ký hiệu ✕ → icon);
+ANHTHE1 A4g/A4h (đổi cách viết điều kiện nhóm món → trả lại); UUDAI1 S10 (khoá giỏ nhắc tới ghi chú → tách `khoaChonCombo`); GIAODIEN4 D5d (danh sách API → thêm `chuongTrinhApi`, vẫn so BẰNG).
 
 ### Lần 2 (HEAD d7ab95bc) — KHÔNG ĐẠT · 3 lỗi NHẸ, không tiền / điểm / ví / bảo mật · 25 / 25 mục nghiệm thu
 1. `Orders.jsx`: câu báo đơn chỉ có combo bảo "bấm Hoàn tiền" cả khi nút đó không hiện (đang giao; trả bằng tài khoản) — K5, K3.
@@ -80,3 +81,67 @@ Câu báo ở mục 1 còn sai ở `dang_goi` / `tim_xe` / `doi_tai_xe` (nút đ
 `moSuCoTuHuy`: từ chi tiết đơn đang mở, tài xế vừa lấy hàng → câu báo dùng bản đơn CŨ, bảo bấm lại Huỷ đơn vừa bị từ chối (K4). Quét lại D1, D2, tiền từ màn hình, đơn không combo, màn khách, trạm in: không thấy lỗi.
 **Vòng sửa 4** (LUAT §6.5 — chỉ đúng lỗi này): luôn tải lại đơn; ca L4c, BV-SU-CO-TAI-LAI; `thu_HUYLIEN2` 156 / 156 vẫn xanh.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Nghiệm thu — đếm từng mục
+| Mục | Bằng chứng |
+|---|---|
+| A1 danh sách chung, nhãn | F10 · ảnh `1_danh_sach` |
+| A2 chọn Kiểu | F10 · kịch bản 19 bước 1 |
+| A3 ô món, món đổi, chênh | F8, F9 · kịch bản 19 bước 1 |
+| A4 ba cách giảm → một giá | F2, F2b, F3, F4, F8 · BV-FORM-GIAM-AM, BV-FORM-GIAM-QUA, BV-MAN-DOI-CACH |
+| A5 mua kèm ≤ 10, công tắc | F8 |
+| A6 lỗi máy chủ đúng chỗ | F6, F7 |
+| B1 nhóm Combo | kịch bản 19 (bán, hết hàng, tắt combo) · BV-MAN-HET-HANG, VS-MAN-NHOM-LUON |
+| B2 khung chọn | G6d, G7a–c · ảnh `4_khung_chon` |
+| B3 dòng nền xanh từ máy chủ | G6a–c · kịch bản 19 (66.500đ) |
+| B4 mua kèm = món lẻ | G7a, G7b · kịch bản 19 bước "Mua kèm" |
+| B5 giỏ một dòng, sửa, gộp | G2a–d, G4a–d · kịch bản 19 bước mở lại dòng |
+| B6 tự gỡ voucher, báo rõ | V1–V6 (V4b–V4d) · kịch bản 19 bước X1 |
+| B7 `COMBO_KHONG_GOP` | B7 — chỉ ở máy chủ (quầy chưa có chỗ mở đơn chương trình theo người) |
+| C1 bill một dòng | B1a–e, B3a–b, B5 · ảnh `7_bill` |
+| C2 in lại | B2 · kịch bản 19 bước "IN LẠI · LẦN 2" |
+| C3 tem | T1–T4 · ảnh `8_tem` |
+| C4 màn khách, Lịch sử đơn, sau thu | M1–M4, M2b, L6 (màn sau thu dùng đúng tờ `HoaDonTo` của C1) |
+| C5 Làm lại, đền | L1–L5, L1b, L1c, L4b, L4c · kịch bản 19 |
+| C6 Báo cáo | R1, R2 · kịch bản 19 bước Báo cáo |
+| D1 chụp giá lẻ | D1a–d |
+| D2 báo giá mềm | D2a–e |
+| Bản mẫu trước, không giảm phép | commit 35d96f9c trước mã thật · 460 → 502 đạt · 0 hỏng |
+| Bài thử, đột biến, ca bắt buộc | `bang_chung_do.txt` · 88 / 88 · 78 / 78 BẮT · thân giỏ G1, gỡ voucher V1–V6, bill B1, tem T1, K5: B1d, B4a–c, T2, T4, M4, L2, L5, L6b |
+| Kịch bản trình duyệt | kịch bản 19: 14 / 14 |
+| Ảnh 390 + 1024 | 16 file ở `viec/COMBO-1b/anh/` |
+| `--day-du`, `cong.js chay` | mục "Kết quả kiểm cuối" bên dưới |
+
+## Báo cáo
+VIỆC:        COMBO-1b — quầy bán combo
+ĐÃ SỬA:      Cài đặt › Chương trình (`ChuongTrinh.jsx`, `FormCombo.jsx`, `comboForm.js`) — form combo · Bán hàng (`BanHangMoi.jsx`, `KhungCombo.jsx`, `combo.js`, `tinh.js`) — nhóm Combo, khung chọn, giỏ một dòng, tự gỡ voucher ·
+             bill / tem / phiếu pha chế / màn khách / Đơn / Làm lại / Báo cáo (`hoaDon.js`, `inPhieu.js`, `Orders.jsx`, `HopLamLai.jsx`, `Reports.jsx`, `ManKhach/*`) ·
+             máy chủ: `combo.js` + `orders.js` (D1 chụp giá lẻ, D2 báo giá mềm), `manKhach.js` (`vi_combo`), `hangDoiIn.js`, `donQuay.js`, `lamLai.js`, `reports.js`, `hoaDon.js`.
+BÀI THỬ:     `thu_COMBO1b` bản chưa vá → ĐỎ 39 / 52 ca (bill in từng món có tiền chia, đổi giá món lúc khách quét làm lệch tiền chia, tem không tên combo…); sau vá → XANH 88 / 88.
+             `thu_COMBO1a` 78 / 79 → 79 / 79 (C32) · `thu_GIAODIEN4` 109 / 110 → 110 / 110 (D5d) · đột biến 78 / 78 BẮT, hai đối chứng xanh · kịch bản trình duyệt 14 / 14 · bản mẫu 502 / 502.
+ĐÃ RÀ K4:    `openDamageModal` 3 lối vào (chi tiết, danh sách, hộp Huỷ đơn); `gomCombo` mọi chỗ vẽ dòng món (bill, bill dự phòng, in lại, màn khách ×2, bảng chi tiết, tem, pha chế); `goVoucher…` 2 đường (tinh-thu, màn khách); `kiemTraThem` 2 chỗ (chạm món, mua kèm).
+             Vùng ảnh hưởng và những gì KHÔNG đổi: mục "Ảnh hưởng" ở trên. `/api/kh`, hợp đồng, luật chia tiền, luật voucher, DB, đơn không combo: không đổi.
+CHƯA KIỂM:   máy in bill / tem thật; điện thoại, máy tính bảng thật; Turso thật; hai máy thật ghép màn khách cùng lúc có combo (chỉ thử ở máy chủ + hàm); `COMBO_KHONG_GOP` trên màn quầy; đơn sàn có combo (COMBO-1d).
+             Vòng sửa 4 và lần dọn 4 mục của bộ kiểm chưa có người soát độc lập — chat soát thay (LUAT §6.5).
+GIT:         xem `git log --oneline -2` ở câu trả lời cuối phiên.
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 3 · BỎ 2 — mục dưới.
+
+**Chủ quán thử tay (điện thoại):**
+1. Cài đặt › Chương trình → Thêm → Kiểu Combo: 2 ô, giá cố định → Lưu, chọn ảnh, Bật.
+2. Bán hàng → nhóm Combo → đổi một món, thêm topping → Thêm vào giỏ → thu tiền mặt → xem bill một dòng combo, tem mỗi ly có tên combo.
+3. Gõ mã giảm % trước rồi thêm combo → màn báo rõ mã nào bị gỡ, vì sao.
+
+## Bài học
+**KHOÁ (đã làm trong việc này)**
+1. Dữ liệu cả nhóm chỉ ghi ở dòng ĐẦU (ghi chú combo) → ca phải chọn dòng KHÔNG đầu: L1c.
+2. Câu báo "bấm nút X" → ca quét đủ trạng thái, hỏi chính cửa quyết định nút: L4b (10 trạng thái × `/hoan/don/:id`).
+3. Màn giữ bản đơn cũ trong khi máy chủ đã đổi bước: L4c.
+4. Hàm thuần đúng mà chỗ nối trên màn bỏ tham số → ca chạy chính đoạn mã nối: V4d.
+**NGUYÊN TẮC (đề xuất cho `KHUON_LOI.md`, ngoài Phạm vi — chat duyệt)**
+1. K5 — Câu chỉ người dùng sang nút khác phải rẽ theo ĐÚNG điều kiện hiện nút đó, và rà mọi lối vào câu báo. Đã gây: soát lần 1, 2, 3, 4 cùng một câu báo, mỗi lần vá một trạng thái.
+2. K7 — Trước lần soát đầu phải chạy XONG `--day-du` và đọc đủ mọi dòng ✗. Đã gây: chỉ đọc 40 dòng cuối, 4 / 6 mục đỏ lộ ra sau vòng sửa 4.
+3. K6 — Đổi cách viết một điều kiện sẵn có trong `BanHangMoi.jsx` (dù cùng nghĩa) làm mất mốc của bài thử cũ → thêm vế vào biểu thức cũ, đừng viết lại.
+**BỎ**
+- Người gác chặn vì lệnh ghép / heredoc / `sed -i` (khoảng 20 lần): đã có hướng dẫn trong skill.
+- Cột ghi chú tên `notes` chứ không phải `note`: bài thử bắt ngay lần chạy đầu.
+
