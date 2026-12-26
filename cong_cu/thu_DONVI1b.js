@@ -474,6 +474,19 @@ async function main() {
     const cungHo = await ban(3);
     const s3 = await goi('POST', '/pos/viec/yeu-cau', { loai: 'huy_ho_khac', order_id: cungHo, ...LY_DO, nguoi_duyet: 'ql_ho', ma_gui: 'dv1b-xin-' + ngauNhien() }, tkQl);
     k('E9f xin huỷ đơn CÙNG hộ (tự huỷ được) → từ chối', s3.status >= 400 && s3.status < 500, moTa(s3));
+    // đơn SÀN của hộ khác: "Sàn huỷ" + "đã pha — bỏ đi" phải còn nguyên tới lúc duyệt (mất chữ bỏ đi = nguyên liệu đã dùng lại cộng về kho)
+    await db.run("UPDATE pos_kenh SET bat = 1 WHERE tien_to = 'GF'");
+    const gfE = await mot("SELECT id FROM pos_kenh WHERE tien_to = 'GF'");
+    const rs = await goi('POST', '/pos/kenh/don', { kenh_id: gfE.id, ma_san: 'GF0901', items: [mon(2)], ma_gui: 'dv1b-sanE-' + ngauNhien() });
+    const donSan = rs.j.order?.id ?? rs.j.data?.order?.id;
+    await db.run('UPDATE pos_orders SET ho_id = 1 WHERE id = ?', [donSan]);
+    const xs = await goi('POST', '/pos/viec/yeu-cau', { loai: 'huy_ho_khac', order_id: donSan, ly_do_ma: 'san_huy', do_da_pha: 'bo_di', nguoi_duyet: 'ql_ho', ma_gui: 'dv1b-xsan-' + ngauNhien() }, tkQl);
+    const ys = await mot("SELECT id, do_da_pha FROM pos_yeu_cau WHERE doi_tuong_id = ? AND loai = 'huy_ho_khac'", [donSan]);
+    const dsan = await goi('POST', `/pos/viec/yeu-cau/${ys?.id}/duyet`, { pin_duyet: PIN_QL, ma_gui: 'dv1b-dsan-' + ngauNhien() }, tkQlHo);
+    const ph = await mot('SELECT trang_thai, ghi_chu FROM kho_phieu WHERE don_hang_id = ?', [donSan]);
+    k('E9g đơn sàn hộ khác xin huỷ "Sàn huỷ · đã pha bỏ đi" → duyệt xong ghi hao hụt, KHÔNG cộng lại kho', xs.status < 300 && la(dsan, 200) && ys?.do_da_pha === 'bo_di' && ph?.trang_thai === 'da_duyet'
+      && /hao hụt/.test(ph.ghi_chu || '') && (await mot('SELECT status FROM pos_orders WHERE id = ?', [donSan])).status === 'cancelled', `${moTa(xs)} | ${moTa(dsan)} | ${js(ys)} ${js(ph)}`);
+    k('E9h lời lý do của yêu cầu đơn sàn hiện "Sàn huỷ", không hiện mã', /^Sàn huỷ/.test(xs.j.yeu_cau?.ly_do || ''), String(xs.j.yeu_cau?.ly_do));
     k('E10 loại xin huỷ dùng đúng mã quyền thêm', require(path.join(GOC, 'server', 'viec', 'tinh.js')).LOAI.huy_ho_khac?.quyenThem === require(path.join(GOC, 'server', 'utils', 'quyenThem.js')).QT_DON_HO_KHAC
       && require(path.join(GOC, 'server', 'utils', 'quyenThem.js')).QUYEN_THEM.some((q) => q.ma === 'qt_don_ho_khac' && q.tien === true));
   });
@@ -589,7 +602,7 @@ async function main() {
     k('G4 pos_ho_doi có trong sao lưu và trong danh sách không khôi phục đè', /name: 'pos_ho_doi'/.test(bk) && /'pos_ho_doi',\s+\/\//.test(bk.slice(bk.indexOf('BANG_KHONG_KHOI_PHUC'))));
     const css = ['client/src/index.css', 'client/src/tong.css'].map((f) => path.join(GOC, f)).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
     const maMay = (hoTinh.TONG || []).map((t) => t.ma).filter((m) => m !== 'do_son').sort();
-    const maCss = [...new Set([...css.matchAll(/\[data-tong=["']([a-z_]+)["']\]/g)].map((m) => m[1]))].sort();
+    const maCss = [...new Set([...css.matchAll(/\[data-tong=["']([a-z_]+)["']\]/g)].map((m) => m[1]).filter((m) => m !== 'do_son'))].sort();
     k('G3 mã tông ở máy chủ = mã tông trong CSS của quầy (đỏ son là mặc định, không cần khối riêng)', maMay.length === 3 && js(maMay) === js(maCss), `${js(maMay)} | ${js(maCss)}`);
     const donThu = require(path.join(GOC, 'server', 'utils', 'donThu.js'));
     const chot = ket?.docChot ? await ket.docChot(db.query) : null;
