@@ -208,6 +208,8 @@ const BACKUP_TABLES = [
   { name: 'nd_anh', label: 'Nội dung App - Ảnh', key: 'ma', nd: true },
   { name: 'nd_nhat_ky', label: 'Nội dung App - Nhật ký', key: 'id', nd: true },
   { name: 'nd_khoa_sao_luu', label: 'Nội dung App - Khoá sao lưu', key: 'id', nd: true },   // chỉ băm khoá — không ra file
+  { name: 'nd_hen', label: 'Nội dung App - Lịch hẹn', key: 'id', nd: true },   // ND-HEN-1 (bước 116): lịch đang chờ nằm trong tệp Xuất (hen[])
+  { name: 'nd_nhat_ky_hen', label: 'Nội dung App - Nhật ký hẹn', key: 'id', nd: true },
   { name: 'nd_lan_sai', label: 'Nội dung App - Lần sai', key: 'khoa', nd: true },
   // THONG-BAO-1 (bước 047): máy nhận thông báo — KHÔNG xuất token / endpoint / khoá máy (App tự đăng ký lại); tin đã gửi = khoá chống trùng + nhật ký
   { name: 'tb_thiet_bi', label: 'App - Máy nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] },

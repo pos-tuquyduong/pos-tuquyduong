@@ -13,9 +13,21 @@ const GIOI_HAN = {
   khoa_phut: 15,
   ve_gio: 12,                             // hạn vé /api/nd
   ghi_chu_toi_da: 500,                    // ký tự ghi chú của cap-nhat / quay-lai
+  hen_toi_da: 20,                         // số lịch đang chờ cùng lúc (ND-HEN-1)
+  hen_ngay_toi_da: 366,                   // hẹn xa nhất, tính từ bây giờ
+  hen_loi_ngay: 7,                        // GET /hen còn hiện lịch lỗi trong chừng này ngày
 };
 const QUYEN = ['nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap'];
+// VIEC dựng CHECK của bảng nd_nhat_ky (bước 027) — máy thật đã khoá đúng 6 tên này, KHÔNG thêm vào đây (kho mới nhận mà máy thật từ chối).
+// Việc hẹn giờ ở VIEC_HEN, ghi bảng nd_nhat_ky_hen (bước 116).
 const VIEC = ['luu', 'bo_nhap', 'cap_nhat', 'quay_lai', 'xuat', 'nhap'];
+const VIEC_HEN = ['hen', 'huy_hen', 'dang_hen', 'hen_loi'];
+// Lý do lịch không đăng được — App hiện nguyên câu này.
+const LY_DO_HEN = {
+  nguoi_hen: 'Tài khoản người hẹn đã bị khoá, bị xoá hoặc không còn quyền Cập nhật — chưa đăng, hẹn lại bằng tài khoản khác',
+  qua_lon: 'Nội dung gộp lại quá 1 MB — chưa đăng, bớt nội dung rồi hẹn lại',
+  nhap_tre: 'Giờ hẹn đã qua lúc nhập tệp chuyển máy chủ — chưa đăng, hẹn lại nếu còn cần',
+};
 // Mã lỗi /api/nd → [status, lời cho người dùng]. Cùng tình huống → cùng mã ở mọi cửa (LUAT §2).
 const LOI = {
   CHUA_DANG_NHAP: [401, 'Chưa đăng nhập hoặc phiên đã hết — đăng nhập lại'],
@@ -29,6 +41,8 @@ const LOI = {
   GIA_TRI_KHONG_HOP_LE: [400, 'Giá trị phải là chữ, số, đúng / sai, danh sách hoặc nhóm (không để trống)'],
   DU_LIEU_KHONG_HOP_LE: [400, 'Dữ liệu gửi lên không hợp lệ'],
   KHONG_CO_NHAP: [400, 'Chưa có thay đổi nào đã lưu để cập nhật'],
+  GIO_HEN_SAI: [400, `Giờ hẹn phải là giờ Việt Nam đúng dạng, sau bây giờ và không quá ${GIOI_HAN.hen_ngay_toi_da} ngày`],
+  QUA_NHIEU_HEN: [400, `Tối đa ${GIOI_HAN.hen_toi_da} lịch đang chờ đăng — huỷ bớt rồi hẹn tiếp`],
   ANH_KHONG_HOP_LE: [400, 'Ảnh phải là WebP, JPEG hoặc PNG thật'],
   QUA_LON: [413, 'Quá lớn: một bản tối đa 1 MB, một ảnh tối đa 500 KB, tệp nhập tối đa 50 MB'],
   QUA_NHIEU_LAN: [429, `Sai quá nhiều lần — thử lại sau ${GIOI_HAN.khoa_phut} phút`],
@@ -49,6 +63,11 @@ function khoaVe(khoaPos) {
   if (!khoaPos) throw new Error('thiếu khoá ký vé POS');
   return crypto.createHmac('sha256', String(khoaPos)).update('nd-v1').digest('hex');
 }
+
+// ── giờ hẹn: chuỗi giờ VN như getNow(), so chuỗi được; cộng ngày qua UTC nên không phụ thuộc múi giờ máy chủ ──
+const congNgay = (luc, n) => new Date(Date.parse(luc + 'Z') + n * 86400000).toISOString().slice(0, 19);
+const gioHopLe = (x) => typeof x === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(x) && !Number.isNaN(Date.parse(x + 'Z')) && congNgay(x, 0) === x;
+const gioHenDuoc = (luc, bay) => gioHopLe(luc) && luc > bay && luc <= congNgay(bay, GIOI_HAN.hen_ngay_toi_da);
 
 /** Loại ảnh theo BYTE ĐẦU tệp (không tin tên / loại khai báo). Không phải PNG / JPEG / WebP → null. */
 function loaiAnh(buf) {
@@ -77,8 +96,8 @@ function banChayDung(ban) {
 function kiemTepNhap(t) {
   const sai = (code, chu) => ({ loi: [code, chu] });
   if (!laObject(t) || t.dinh_dang !== 1) return sai('DU_LIEU_KHONG_HOP_LE', 'Tệp không phải tệp Xuất nội dung App (dinh_dang 1)');
-  const { ban = [], nhap = [], anh = [], nhat_ky = [] } = t;
-  if (![ban, nhap, anh, nhat_ky].every(Array.isArray)) return sai('DU_LIEU_KHONG_HOP_LE', 'Tệp thiếu danh sách ban / nhap / anh / nhat_ky');
+  const { ban = [], nhap = [], anh = [], nhat_ky = [], hen = [] } = t;   // tệp trước ND-HEN-1 không có hen
+  if (![ban, nhap, anh, nhat_ky, hen].every(Array.isArray)) return sai('DU_LIEU_KHONG_HOP_LE', 'Tệp thiếu danh sách ban / nhap / anh / nhat_ky / hen');
   const soBan = new Set();
   for (const b of ban) {
     if (!laObject(b) || !Number.isInteger(b.so_ban) || b.so_ban < 1 || soBan.has(b.so_ban) || !laObject(b.gia_tri) || typeof b.luc !== 'string'
@@ -115,10 +134,19 @@ function kiemTepNhap(t) {
     anhRa.push({ ma: a.ma, loai, buf, luc: a.luc });
   }
   for (const n of nhat_ky) {
-    if (!laObject(n) || !VIEC.includes(n.viec) || typeof n.luc !== 'string' || !chuHoacTrong(n.nguoi)
+    if (!laObject(n) || ![...VIEC, ...VIEC_HEN].includes(n.viec) || typeof n.luc !== 'string' || !chuHoacTrong(n.nguoi)
       || ![n.so_ban, n.so_khoa].every((x) => x == null || Number.isInteger(x))) return sai('DU_LIEU_KHONG_HOP_LE', 'Nhật ký trong tệp không hợp lệ');
   }
-  return { du_lieu: { ban, nhap, anh: anhRa, nhat_ky } };
+  if (hen.length > GIOI_HAN.hen_toi_da) return sai('QUA_NHIEU_HEN', `Tệp có hơn ${GIOI_HAN.hen_toi_da} lịch hẹn`);
+  for (const h of hen) {
+    if (!laObject(h) || !gioHopLe(h.luc) || typeof h.tao_luc !== 'string' || ![h.nguoi, h.ghi_chu].every(chuHoacTrong) || !laObject(h.gia_tri)
+      || !Object.keys(h.gia_tri).length || !Object.entries(h.gia_tri).every(([kh, v]) => khoaHopLe(kh) && giaTriHopLe(v))) {
+      return sai('DU_LIEU_KHONG_HOP_LE', 'Lịch hẹn trong tệp không hợp lệ');
+    }
+    if (soByte(h.gia_tri) > GIOI_HAN.ban_toi_da_byte) return sai('QUA_LON', `Lịch hẹn ${h.luc} quá 1 MB`);
+  }
+  return { du_lieu: { ban, nhap, anh: anhRa, nhat_ky, hen } };
 }
 
-module.exports = { GIOI_HAN, QUYEN, VIEC, LOI, khoaHopLe, giaTriHopLe, laSoKhongAm, soByte, bam, khoaVe, loaiAnh, tomTat, banChayDung, kiemTepNhap };
+module.exports = { GIOI_HAN, QUYEN, VIEC, VIEC_HEN, LY_DO_HEN, LOI, khoaHopLe, giaTriHopLe, laSoKhongAm, soByte, bam, khoaVe, congNgay, gioHenDuoc, loaiAnh, tomTat, banChayDung,
+  kiemTepNhap };

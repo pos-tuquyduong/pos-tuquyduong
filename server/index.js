@@ -245,6 +245,7 @@ async function startServer() {
     await initDatabase(dbPath);
     console.log('✅ Database initialized');
     require('./thong_bao/gui').batNhip();   // THONG-BAO-KM-1: nhịp tin hẹn — chạy ngay (gửi bù sau khi ngủ) rồi mỗi phút
+    require('./nd/hen').batNhip();   // ND-HEN-1: nhịp đăng nội dung App đã hẹn giờ — cùng khuôn
 
     app.listen(PORT, () => {
       console.log('══════════════════════════════════════════════════');
