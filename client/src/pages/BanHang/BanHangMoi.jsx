@@ -138,7 +138,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   useLamMoiKhiQuayLai(lamMoiNgam);
 
   const datLaiCach = () => { setCachTra(CACH_TRA_MAC_DINH); setCachConLai('tien_mat'); setDungMe(false); };   // MỘT chỗ đặt lại: cách trả, phần còn lại, ví mẹ
-  const chonKhach = async (c) => {
+  const chonKhach = async (c, hangQuan = dsHang) => {
     if (khach?.phone !== c.phone) setGio((g) => g.filter((m) => !m.the));   // đổi khách: hạng khách mới chưa tra → bán lại thẻ qua kiemTraThe
     const luot = ++luotKhach.current;                      // tra hạng / điểm về muộn của khách trước thì bỏ
     setKhach(c); setLoi(''); datLaiCach(); setHang(null); boVoucher();
@@ -153,11 +153,24 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       if (luotKhach.current !== luot) return;
       if (r.success) {
         const dung = r.data.status === 'active' || r.data.status === 'expiring_soon';
-        const t = dung ? dsHang.find((x) => x.id === r.data.tier_id) : null;
+        const t = dung ? hangQuan.find((x) => x.id === r.data.tier_id) : null;
         setHang({ ...r.data, usable: dung, discount_percent: t?.discount_percent || 0, special_discount_percent: t?.special_discount_percent || 0 });
       }
     } catch { /* không tra được hạng: lưới chỉ không gạch giá; máy chủ vẫn tự tính hạng khi hỏi giá */ }
   };
+  // KHACH-TQ-1: tab Khách › "Bán hàng" / "Nạp tiền" → mở màn này với khách đó đã chọn. Dùng một lần như moManKhach; quầy chọn khách khác trước khi đọc xong thì thôi.
+  const chonSan = viTri.state?.khach;
+  useEffect(() => {
+    if (!chonSan) return;
+    const luot = luotKhach.current, nhomMo = viTri.state.nhom;
+    diDen('/', { replace: true, state: null });
+    Promise.all([customersV2Api.get(chonSan), api.get('/tiers').then((r) => r.data?.tiers || [], () => [])]).then(([c, hangQuan]) => {
+      if (luotKhach.current !== luot) return;
+      if (c.khoa) { setLoi(`${c.name || c.phone}: Tài khoản đang khoá — bán như khách lẻ`); return; }
+      chonKhach(c, hangQuan);
+      if (nhomMo) setNhom(nhomMo);
+    }).catch((e) => setLoi('Chưa mở được khách vừa chọn: ' + e.message));
+  }, [chonSan]);   // eslint-disable-line react-hooks/exhaustive-deps -- một lần theo khách được gửi sang
   const boKhach = () => {
     luotKhach.current++; setKhach(null); setHang(null); datLaiCach(); boVoucher();
     setGio((g) => (layGoiNap(g) || layGift(g)?.khuyen_mai ? [] : g.filter((m) => !m.the)));   // NAP-1 / QUAY-UI-1 / QUA-TANG-1: gói nạp, thẻ, gift khuyến mãi cần khách — bỏ khách thì bỏ khỏi giỏ
@@ -376,9 +389,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const lamMoiSoDu = async () => {
     if (!khach) return;
     try {
-      const ds = (await customersV2Api.search(khach.phone)).results || [];
-      const moi = ds.find((c) => c.phone === khach.phone);
-      if (moi) setKhach((k) => (k && k.phone === moi.phone ? { ...k, balance: moi.balance, parent_balance: moi.parent_balance } : k));
+      const moi = await customersV2Api.get(khach.phone);   // KHACH-TQ-1: cửa tìm không trả tiền ví cho nhân viên
+      setKhach((k) => (k && k.phone === moi.phone ? { ...k, balance: moi.balance, parent_balance: moi.parent_balance } : k));
     } catch { /* không nạp được: lần thu sau báo lệch tiếp, không sai tiền */ }
   };
 

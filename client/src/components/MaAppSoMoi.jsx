@@ -1,5 +1,6 @@
 /**
- * KH-QUAY-2 — ô "Mã đăng nhập App cho số mới" ở màn Khách hàng: SĐT chưa là khách vẫn lấy được mã để tự đăng ký trên App.
+ * KH-QUAY-2 — ô "Mã đăng nhập App cho số mới" ở tab Khách: SĐT chưa là khách vẫn lấy được mã để tự đăng ký trên App.
+ * KHACH-TQ-1: ô hiện khi tìm một số chưa có trong danh sách rồi bấm "Cấp mã đăng nhập App"; `so` = số vừa tìm, đúng dạng thì lấy mã luôn.
  * Chỉ kiểm SĐT rồi giao cho MaDangNhapApp (gọi POST /kh/cap-ma). Không tạo khách, không giữ mã ở đâu ngoài state thành phần đó.
  * OTP-QUAY-2: MaDangNhapApp nằm NGOÀI <form> của ô — nó mở hộp có <form> riêng (HoiPin, HopGuiDuyet); form lồng form thì bấm Xác nhận / Gửi làm trình duyệt
  * gửi form ngoài (trang tải lại) và yêu cầu không đi (chup.js bắt được 25.12).
@@ -8,9 +9,9 @@ import { useState } from 'react';
 import MaDangNhapApp from './MaDangNhapApp';
 import { chuanSdtQuay } from '../utils/maApp';
 
-export default function MaAppSoMoi() {
-  const [go, setGo] = useState('');
-  const [sdt, setSdt] = useState('');     // số đã qua kiểm — chỉ khi có số này mới hiện MaDangNhapApp (và mới gọi máy chủ)
+export default function MaAppSoMoi({ so = '' }) {
+  const [go, setGo] = useState(so);
+  const [sdt, setSdt] = useState(() => chuanSdtQuay(so) || '');     // số đã qua kiểm — chỉ khi có số này mới hiện MaDangNhapApp (và mới gọi máy chủ)
   const [loi, setLoi] = useState('');
 
   const capMa = (e) => {

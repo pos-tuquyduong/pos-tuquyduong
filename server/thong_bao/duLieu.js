@@ -143,7 +143,7 @@ async function tinTen(csdl, guiCho, luc) {
   return {
     bat: cd.bat, tieu_de: tinh.kiemChu(ten, H.GIOI_HAN.tieu_de) || H.TEN_QUAN_MAC_DINH, dau_cho: H.LOI_GOI.dau, loi_toi_da: H.LOI_GOI.loi_toi_da,
     so_khach: ds.length, so_nhan: nhan.length, chua_app: ds.filter((x) => !x.co_app).length, tat_uu_dai: ds.filter((x) => x.co_app && !x.co_may).length,
-    du_tran: ds.filter((x) => x.co_may && x.da_day >= cd.toi_da_ngay).length, goi: nhan.slice(0, NGUOI_XEM).map(goi.goiKhach),
+    du_tran: ds.filter((x) => x.co_may && x.da_day >= cd.toi_da_ngay).length, goi: (nhan.length ? nhan : ds).slice(0, NGUOI_XEM).map(goi.goiKhach),   // không ai nhận trong App (nhắn Zalo một khách) → vẫn có lời gọi
   };
 }
 

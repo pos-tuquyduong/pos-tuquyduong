@@ -21,7 +21,8 @@ const ngayVn = (x) => (x ? String(x).slice(0, 10).split('-').reverse().join('/')
 const TRONG = { id: 0, ten: 'Nhà', chu: '', phuong: '', ghi_chu: '', co_vi_tri: false };
 const DONG = { dc: false, tt: false, ls: false };   // ba ngăn ▾ ĐÓNG sẵn (tu_lieu mục 4) — lúc dựng và mỗi lần đổi khách
 
-export default function TheKhach({ khach: vao, hang, hangPhu, onDoi }) {
+/** chiDiaChi (KHACH-TQ-1): tab Khách đã tự hiện tên, ví, điểm → chỉ vẽ địa chỉ mặc định + sổ địa chỉ mở sẵn. */
+export default function TheKhach({ khach: vao, hang, hangPhu, onDoi, chiDiaChi = false }) {
   const sdt = vao?.phone || '';
   const [them, setThem] = useState(null);         // màn chỉ có tên + SĐT (📦 Đơn) → tự tải ví / điểm / xưng hô
   let coQuyenSua = false;   // máy chủ kiểm quyền thật (sua_khach); nút Thêm / Sửa chỉ để gọn màn
@@ -90,6 +91,40 @@ export default function TheKhach({ khach: vao, hang, hangPhu, onDoi }) {
   // màn không truyền hạng (📦 Đơn) → lấy membership của câu trả lời khách (docKhach); màn truyền null = không hiện (Bán hàng: hạng không dùng được)
   const m = khach.membership;
   const chipHang = hang !== undefined ? hang : m?.tier_name && m.status !== 'none' ? `${m.tier_name}${m.status === 'expired' ? ' · hết hạn' : ''}` : null;
+  const macDinh = <div className="the-md">{md ? dongDiaChi(md) : <span className="the-phu">{so ? 'Chưa có địa chỉ giao' : 'Đang tải địa chỉ…'}</span>}</div>;
+  const baoLoiThe = loi && <div className="bh-loi-nho">{loi}</div>;
+  const soDiaChi = (
+    <>
+      {(so || []).map((d) => (
+        <div key={d.id} className="dc-mot">
+          <b>{BIEU_TUONG[d.ten] || '📍'} {d.ten}</b>
+          {d.mac_dinh && <span className="chip-nho">mặc định</span>}
+          {d.co_vi_tri && <span className="chip-nho xanh">đã xác định vị trí</span>}
+          <div>{chuCuaSo(d)}</div>
+          {d.ghi_chu && <div className="dc-gc">Shipper: {d.ghi_chu}</div>}
+          {d.ban_do && <a className="dc-bd" href={d.ban_do} target="_blank" rel="noreferrer">{XEM_BAN_DO}</a>}
+          {coQuyenSua && <button type="button" className="bh-nut-nho" onClick={() => setSua({ ...TRONG, ...d, chu: d.chu || '', phuong: d.phuong || '', ghi_chu: d.ghi_chu || '' })}>Sửa</button>}
+        </div>
+      ))}
+      {so && !so.length && <div className="the-phu">Chưa có địa chỉ.</div>}
+      {coQuyenSua && !sua && so && so.length < SO_TOI_DA && <button type="button" className="bh-nut-nho" onClick={() => setSua({ ...TRONG, ten: so.length ? 'Khác' : 'Nhà' })}>＋ Thêm địa chỉ</button>}
+      {sua && (
+        <div className="dc-form">
+          {o('ten', 'Tên địa chỉ', { maxLength: 30, list: 'the-kh-ten' })}
+          <datalist id="the-kh-ten"><option value="Nhà" /><option value="Cơ quan" /><option value="Khác" /></datalist>
+          {sua.co_vi_tri && <div className="dc-khoa">📍 {VI_TRI_CHU}</div>}
+          {o('chu', 'Số nhà, ngõ / ngách, tên đường', { maxLength: 200 })}
+          {!sua.co_vi_tri && o('phuong', 'Phường / Xã', { maxLength: 60 })}
+          {o('ghi_chu', 'Ghi chú cho shipper', { maxLength: 200, placeholder: 'VD: Toà B tầng 5, gọi trước khi tới' })}
+          <div className="bh-to">
+            <button type="button" className="bh-nut bh-xanh" onClick={luu}>Lưu</button>
+            <button type="button" className="bh-nut bh-phu" onClick={() => setSua(null)}>Huỷ</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+  if (chiDiaChi) return <div className="the-kh">{macDinh}{baoLoiThe}<div className="the-than">{soDiaChi}</div></div>;
 
   return (
     <div className="the-kh">
@@ -106,39 +141,9 @@ export default function TheKhach({ khach: vao, hang, hangPhu, onDoi }) {
         <div><small>Ví</small><b>{vnd(khach.balance)}</b></div>
         <div><small>Điểm</small><b>{khach.points != null ? (Number(khach.points) || 0).toLocaleString('vi-VN') : '—'}</b></div>
       </div>
-      <div className="the-md">{md ? dongDiaChi(md) : <span className="the-phu">{so ? 'Chưa có địa chỉ giao' : 'Đang tải địa chỉ…'}</span>}</div>
-      {loi && <div className="bh-loi-nho">{loi}</div>}
-      {nut('dc', `Địa chỉ (${so ? so.length : '…'})`, (
-        <>
-          {(so || []).map((d) => (
-            <div key={d.id} className="dc-mot">
-              <b>{BIEU_TUONG[d.ten] || '📍'} {d.ten}</b>
-              {d.mac_dinh && <span className="chip-nho">mặc định</span>}
-              {d.co_vi_tri && <span className="chip-nho xanh">đã xác định vị trí</span>}
-              <div>{chuCuaSo(d)}</div>
-              {d.ghi_chu && <div className="dc-gc">Shipper: {d.ghi_chu}</div>}
-              {d.ban_do && <a className="dc-bd" href={d.ban_do} target="_blank" rel="noreferrer">{XEM_BAN_DO}</a>}
-              {coQuyenSua && <button type="button" className="bh-nut-nho" onClick={() => setSua({ ...TRONG, ...d, chu: d.chu || '', phuong: d.phuong || '', ghi_chu: d.ghi_chu || '' })}>Sửa</button>}
-            </div>
-          ))}
-          {so && !so.length && <div className="the-phu">Chưa có địa chỉ.</div>}
-          {coQuyenSua && !sua && so && so.length < SO_TOI_DA && <button type="button" className="bh-nut-nho" onClick={() => setSua({ ...TRONG, ten: so.length ? 'Khác' : 'Nhà' })}>＋ Thêm địa chỉ</button>}
-          {sua && (
-            <div className="dc-form">
-              {o('ten', 'Tên địa chỉ', { maxLength: 30, list: 'the-kh-ten' })}
-              <datalist id="the-kh-ten"><option value="Nhà" /><option value="Cơ quan" /><option value="Khác" /></datalist>
-              {sua.co_vi_tri && <div className="dc-khoa">📍 {VI_TRI_CHU}</div>}
-              {o('chu', 'Số nhà, ngõ / ngách, tên đường', { maxLength: 200 })}
-              {!sua.co_vi_tri && o('phuong', 'Phường / Xã', { maxLength: 60 })}
-              {o('ghi_chu', 'Ghi chú cho shipper', { maxLength: 200, placeholder: 'VD: Toà B tầng 5, gọi trước khi tới' })}
-              <div className="bh-to">
-                <button type="button" className="bh-nut bh-xanh" onClick={luu}>Lưu</button>
-                <button type="button" className="bh-nut bh-phu" onClick={() => setSua(null)}>Huỷ</button>
-              </div>
-            </div>
-          )}
-        </>
-      ))}
+      {macDinh}
+      {baoLoiThe}
+      {nut('dc', `Địa chỉ (${so ? so.length : '…'})`, soDiaChi)}
       {nut('tt', 'Thông tin khách', (
         <>
           <div>Ngày sinh: {ngayVn(tt?.ngay_sinh ?? khach.ngay_sinh)}</div>

@@ -385,13 +385,301 @@ async function main() {
   });
 
   // ═══ [G] Màn ═════════════════════════════════════════════════════════════════════════════════════════════════════════
-  await require('url') && await manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, GUI, KT, LG, NK, TB });
+  await manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi, themDon, getNow, caiDat, NGUOI, KhongApp });
 
   logGoc(`\n${hong ? C.do : C.xanh}→ ${dat} đạt · ${hong} hỏng${C.het}`);
   try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
   process.exit(hong ? 1 : 0);
 }
 
-async function manHinh() { /* phần màn: viết cùng giao diện */ }
+/** Khung chạy màn THẬT: esbuild gói đúng file .jsx + utils/api.js thật gọi máy chủ thử, React thay bằng bộ hook tối giản (khuôn thu_VOUCHER2.js).
+ *  Giả: AuthContext, thongBaoKho (ghi lại câu báo), react-router-dom (ghi lại nơi đi, đường dẫn đặt được), mã ghép màn khách, logo. */
+function khungMan(cong) {
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const FRAG = Symbol.for('khtq.frag');
+  const G = globalThis.__TQ = { bao: [], di: [], url: new URLSearchParams(), state: null, quyen: () => true, vai: 'owner', chan: null, hoi: 0, tra: true, mo: [], chep: null };
+  let hien = null, hen = () => {};
+  const khac = (a, b) => !a || !b || a.length !== b.length || a.some((x, i) => !Object.is(x, b[i]));
+  const slot = (dau) => { const i = hien.i++; if (!(i in hien.s)) hien.s[i] = dau(); return hien.s[i]; };
+  const tao = (type, props, key) => ({ type, props: props || {}, key });
+  const R = {
+    Fragment: FRAG, jsx: tao, jsxs: tao,
+    useState(dau) {
+      const s = slot(() => ({ v: typeof dau === 'function' ? dau() : dau }));
+      s.set = s.set || ((x) => { const v = typeof x === 'function' ? x(s.v) : x; if (!Object.is(v, s.v)) { s.v = v; hen(); } });
+      return [s.v, s.set];
+    },
+    useRef: (dau) => slot(() => ({ current: dau })),
+    useMemo(fn, deps) { const s = slot(() => ({})); if (!('v' in s) || khac(s.deps, deps)) { s.v = fn(); s.deps = deps; } return s.v; },
+    useCallback: (fn, deps) => R.useMemo(() => fn, deps),
+    useEffect(fn, deps) { const s = slot(() => ({})); if (!s.da || khac(s.deps, deps)) { s.da = true; s.deps = deps; s.fn = fn; hien.fx.push(s); } },
+  };
+  R.default = R; G.R = R; G.ve = () => hen();
+  const VO = { AuthContext: 'module.exports = { useAuth: () => ({ hasPermission: (q) => globalThis.__TQ.quyen(q), user: { role: globalThis.__TQ.vai } }) };',
+    MaGhep: 'module.exports = { __esModule: true, default: function MaGhepManKhach() { return null; }, useQuayManKhach: () => ({ baoPhien: () => {}, q: null, lamMoi: () => {} }) };',
+    logoCache: 'module.exports = { getLogo: async () => null };',
+    thongBaoKho: 'const b = (k) => (...a) => { globalThis.__TQ.bao.push([k, a.map((x) => (x && x.message) || String(x)).join(" · ")]); };'
+      + ' module.exports = { baoXong: b("xong"), baoLoi: b("loi"), baoLoiTu: b("loi"), baoGoc: b("goc"), lyDoLoi: (e) => (e && e.message) || "", dangKy: () => () => {}, laySnapshot: () => [], bo: () => {} };',
+    'react-router-dom': 'const T = globalThis.__TQ; const di = (d, o) => { T.di.push([d, o && o.state]); if (o && "state" in o && !o.state) T.state = null; T.ve(); };'
+      + ' module.exports = { __esModule: true, useNavigate: () => di, useLocation: () => ({ pathname: "/", state: T.state }), Link: function Link() { return null; },'
+      + ' useSearchParams: () => [T.url, (p) => { T.url = new URLSearchParams(p); T.ve(); }] };' };
+  const tenNhap = (file, goi) => {
+    const s = docTep(file), e = goi.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), ds = new Set();
+    for (const m of s.matchAll(new RegExp(`import\\s+([^;]*?)\\s+from\\s+['"]${e}['"]`, 'g'))) {
+      const nhom = m[1].match(/\{([^}]*)\}/);
+      if (nhom) nhom[1].split(',').map((x) => x.trim().split(/\s+as\s+/)[0]).filter(Boolean).forEach((x) => ds.add(x));
+    }
+    return [...ds];
+  };
+  const goiRong = (ten) => 'const vo = (k) => Object.defineProperty(function () { return null; }, "name", { value: "Goi_" + k });'
+    + ` module.exports = { __esModule: true, default: vo("default"), ${ten.map((t) => `${JSON.stringify(t)}: vo(${JSON.stringify(t)})`).join(', ')} };`;
+  const vo = { name: 'khtq', setup(b) {
+    b.onResolve({ filter: /\.(css|png|jpe?g|svg|gif|webp)$/ }, () => ({ path: 'css', namespace: 'khtq' }));
+    b.onResolve({ filter: /^react(\/jsx-runtime|\/jsx-dev-runtime)?$/ }, () => ({ path: 'react', namespace: 'khtq' }));
+    b.onResolve({ filter: /(AuthContext|ManKhach\/MaGhep|logoCache|thongBaoKho(\.js)?|^react-router-dom)$/ }, (a) => ({ path: Object.keys(VO).find((x) => a.path.includes(x)), namespace: 'khtq' }));
+    b.onResolve({ filter: /^[^./]/ }, (a) => ({ path: 'goi:' + tenNhap(a.importer, a.path).join(','), namespace: 'khtq' }));
+    b.onLoad({ filter: /.*/, namespace: 'khtq' }, (a) => ({ loader: 'js', contents: a.path === 'css' ? '' : a.path === 'react' ? 'module.exports = globalThis.__TQ.R;'
+      : a.path.startsWith('goi:') ? goiRong(a.path.slice(4).split(',').filter(Boolean)) : VO[a.path] }));
+  } };
+  const fetchGoc = globalThis.fetch;
+  globalThis.fetch = async (u, o) => {   // G.chan(đường): trả { cho: ms } | { hong: true } để dựng mạng chậm / hỏng cho một cửa
+    const q = typeof u === 'string' && u.startsWith('/') && G.chan ? G.chan(u, o) : null;
+    if (q?.cho) await nghi(q.cho);
+    if (q?.hong) throw new TypeError('mạng hỏng (thử)');
+    return fetchGoc(typeof u === 'string' && u.startsWith('/') ? `http://127.0.0.1:${cong}${u}` : u, o);
+  };
+  globalThis.window = { innerWidth: 1400, scrollY: 0, scrollTo() {}, addEventListener() {}, removeEventListener() {}, location: { pathname: '/', href: '' }, URL,
+    matchMedia: () => ({ matches: G.rong !== false, addEventListener() {}, removeEventListener() {} }), confirm: () => { G.hoi++; return G.tra; }, open: (d) => { G.mo.push(d); return {}; } };
+  globalThis.requestAnimationFrame = (f) => setTimeout(f, 0);
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { onLine: true, clipboard: { writeText: async (c) => { if (G.hongChep) throw new Error('không cho chép'); G.chep = c; } } } });
+  let token = '';
+  globalThis.localStorage = { getItem: (key) => (key === 'pos_token' ? token : null), setItem() {}, removeItem() {} };
+
+  const nap = async (rel) => {
+    const kq = await esbuild.build({ entryPoints: [path.join(SRC, ...rel)], bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', keepNames: true, logLevel: 'silent',
+      define: { 'import.meta.env': '{}' }, plugins: [vo] }).catch((e) => { throw new Error('gói ' + rel.join('/') + ': ' + (e.errors || []).map((x) => x.text).join(' | ')); });
+    const m = { exports: {} };
+    new Function('module', 'exports', 'require', kq.outputFiles[0].text)(m, m.exports, require);
+    return m.exports.default;
+  };
+  /** Dựng thành phần gốc; `mo` = tên các thành phần con được chạy thật (còn lại chỉ giữ tên + props). */
+  const dung = (Goc, props, mo) => {
+    const ds = new Map();
+    let cay = null, dangVe = false, lai = false;
+    const veNut = (el, duong, gap) => {
+      if (el == null || typeof el === 'boolean') return [];
+      if (Array.isArray(el)) return el.flatMap((c, i) => veNut(c, `${duong}.${c?.key ?? i}`, gap));
+      if (typeof el !== 'object') return [String(el)];
+      const { type, props: p } = el;
+      if (type === FRAG) return veNut(p.children, duong + '~', gap);
+      if (typeof type === 'function' && mo.includes(type.name)) {
+        const kh = `${duong}/${type.name}${el.key ?? ''}`;
+        if (!ds.has(kh)) ds.set(kh, { s: [], fx: [] });
+        const x = ds.get(kh); gap.add(kh);
+        const truoc = hien; hien = x; x.i = 0;
+        let ra; try { ra = type(p); } finally { hien = truoc; }
+        return [{ type, props: p, con: veNut(ra, kh, gap) }];
+      }
+      if (typeof type === 'function') return [{ type, props: p, con: [] }];
+      return [{ type, props: p, con: veNut(p.children, `${duong}>${type}`, gap) }];
+    };
+    const ve = () => {
+      dangVe = true;
+      try {
+        for (let n = 0; n < 60; n++) {
+          lai = false;
+          const gap = new Set();
+          cay = veNut(tao(Goc, props), '', gap)[0];
+          for (const [kh, x] of ds) {
+            const fx = x.fx; x.fx = [];
+            if (!gap.has(kh)) { for (const s of x.s) if (s && s.don) s.don(); ds.delete(kh); continue; }
+            for (const s of fx) { if (s.don) s.don(); const d = s.fn(); s.don = typeof d === 'function' ? d : null; }
+          }
+          if (!lai) break;
+        }
+      } finally { dangVe = false; }
+    };
+    hen = () => { lai = true; if (!dangVe) queueMicrotask(() => { if (lai && !dangVe) ve(); }); };
+    ve();
+    const tat = (n, kq = []) => { if (n && typeof n === 'object') { kq.push(n); n.con.forEach((c) => tat(c, kq)); } return kq; };
+    const chu = (n = cay) => (typeof n === 'string' ? n : n ? n.con.map(chu).join('') : '');
+    const m = {
+      chu, tim: (dk) => tat(cay).filter(dk), tp: (ten) => tat(cay).filter((n) => typeof n.type === 'function' && n.type.name === ten),
+      nut: (c) => tat(cay).filter((n) => n.type === 'button' && (c instanceof RegExp ? c.test(chu(n)) : chu(n).includes(c)))[0],
+      go: (nhan, value) => tat(cay).filter((n) => ['input', 'textarea'].includes(n.type) && String(n.props['aria-label'] || n.props.placeholder || '').startsWith(nhan))[0].props.onChange({ target: { value } }),
+      doi: async (dk, ms = 4000) => { const het = Date.now() + ms; while (Date.now() < het) { if (dk()) return true; await nghi(20); } return !!dk(); },
+    };
+    m.bam = (c) => { const n = m.nut(c); if (!n) throw new Error('không thấy nút ' + c); return n.props.onClick({ stopPropagation() {}, preventDefault() {} }); };
+    return m;
+  };
+  return { G, nap, dung, vai: (tk, vai, quyen) => { token = tk; G.vai = vai; G.quyen = quyen; } };
+}
+
+async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi, themDon, getNow, caiDat, NGUOI, KhongApp }) {
+  muc('[G] màn thật: bán hàng bằng ví qua tài khoản nhân viên (chọn khách → mới đọc ví)');
+  const M = khungMan(CONG), { G } = M;
+  const nv = () => M.vai(tkNv, 'staff', (q) => ['view_customer_balance', 'create_order'].includes(q)), chu = () => M.vai(tkChu, 'owner', () => true);
+  const lam = async () => { G.chan = null; G.bao.length = 0; G.di.length = 0; G.mo.length = 0; G.state = null; G.url = new URLSearchParams(); G.hoi = 0; G.tra = true; G.hongChep = false; G.chep = null; G.rong = true; };
+  const napCo = async (rel) => { try { return await M.nap(rel); } catch (e) { const loi = e; return () => { throw loi; }; } };
+  nv(); const TK = await napCo(['pages', 'BanHang', 'ThanhKhach.jsx']), BH = await napCo(['pages', 'BanHang', 'BanHangMoi.jsx']);
+  const thanhKhach = async (q) => {
+    const chon = []; const m = M.dung(TK, { khach: null, hang: null, onChon: (c) => chon.push(c), onBo() {} }, ['ThanhKhach']);
+    if (q) { m.go('Tìm khách', q); await m.doi(() => m.tim((n) => n.props.className === 'bh-goi-y').length > 0); }
+    return { m, chon };
+  };
+  await ca('G1 nhân viên tìm rồi chọn khách ở Bán hàng: gợi ý không có tiền, khách gắn vào đơn CÓ ví và ví người thân (bán bằng ví như cũ, không thêm thao tác)', async () => {
+    await lam(); nv(); const { m, chon } = await thanhKhach(Con.sdt); const goiY = m.chu(); m.bam(Con.ten); await m.doi(() => chon.length);
+    return [chon.length === 1 && chon[0].balance === 6543219 && chon[0].parent_balance === 7654321 && !/TK|6\.543\.219/.test(goiY) && goiY.includes(Con.sdt), { goiY, chon: chon[0]?.balance }];
+  });
+  await ca('G2 bấm khách A (máy chủ chậm) rồi chọn khách B: chỉ B được gắn, câu trả muộn của A bị bỏ', async () => {
+    await lam(); nv(); const { m, chon } = await thanhKhach('giàu tiền');
+    G.chan = (u) => (u.endsWith('/v2/customers/' + Me.sdt) ? { cho: 400 } : null);
+    m.bam(Me.ten); m.bam(Con.ten); await m.doi(() => chon.length); await nghi(600);
+    return [chon.length === 1 && chon[0].phone === Con.sdt, chon.map((c) => c.name)];
+  });
+  await ca('G3 đọc ví hỏng: không gắn khách thiếu ví, báo bấm lại; bấm lần nữa thì được', async () => {
+    await lam(); nv(); const { m, chon } = await thanhKhach(Con.sdt); G.chan = (u) => (/\/v2\/customers\/\d+$/.test(u) ? { hong: true } : null);
+    m.bam(Con.ten); await m.doi(() => m.chu().includes('Chưa đọc được'), 20000); const bao = m.chu(), truoc = chon.length; G.chan = null; m.bam(new RegExp('^' + Con.ten)); await m.doi(() => chon.length);
+    return [truoc === 0 && bao.includes('Chưa đọc được tài khoản của ' + Con.ten) && chon[0]?.balance === 6543219, bao];
+  });
+  await ca('G4 (K5) khách đang bị khoá: vẫn không gắn vào đơn, vẫn báo bán như khách lẻ', async () => {
+    await lam(); nv(); const { m, chon } = await thanhKhach(Ha.sdt); m.bam(Ha.ten); await m.doi(() => m.chu().includes('đang khoá — bán')); return [chon.length === 0 && m.chu().includes('bán như khách lẻ'), m.chu()];
+  });
+  const theo = (m) => m.tp('TheKhach')[0]?.props.khach;
+  await ca('G5 từ tab Khách bấm "Nạp tiền" (nhân viên): màn Bán hàng mở với đúng khách, có ví, đang ở nhóm Nạp tiền; dùng một lần', async () => {
+    await lam(); nv(); await goi('POST', '/pos/goi-nap', { ten: 'Nạp thử', khach_tra: 100000, vao_tk: 110000, pin: '0000' }, tkChu);
+    try { await db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, bat, thu_tu) VALUES ('Nạp thử', 100000, 110000, 1, 1)"); } catch { /* đã tạo qua cửa */ }
+    G.state = { khach: Con.sdt, nhom: 'nap' }; const m = M.dung(BH, {}, ['BanHangMoi', 'ThanhKhach', 'NutTab']);
+    await m.doi(() => theo(m)); await m.doi(() => m.tim((n) => String(n.props.className || '').includes('bh-tab') && n.props.className.includes('bh-chon') && m.chu(n).includes('Nạp tiền')).length > 0, 2000);
+    const tab = m.tim((n) => String(n.props.className || '').includes('bh-tab') && n.props.className.includes('bh-chon')).map((n) => m.chu(n)).join();
+    return [theo(m)?.phone === Con.sdt && theo(m).balance === 6543219 && tab.includes('Nạp tiền') && G.state === null, { ten: theo(m)?.name, tab, state: G.state }];
+  });
+  await ca('G6 từ tab Khách bấm "Bán hàng" với khách có thẻ: ưu đãi hạng hiện ngay (không phải -0%)', async () => {
+    await lam(); nv(); const the = await themKhach('Khách Có Thẻ'), h = await db.queryOne('SELECT id, name, discount_percent FROM pos_membership_tiers ORDER BY sort_order LIMIT 1');
+    await db.run("INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, purchased_at, expires_at, loai) VALUES (?, ?, ?, ?, '2099-01-01T00:00:00', 'ban')", [the.sdt, h.id, h.name, getNow()]);
+    await db.run('UPDATE pos_membership_tiers SET discount_percent = 12 WHERE id = ?', [h.id]);
+    G.state = { khach: the.sdt }; const m = M.dung(BH, {}, ['BanHangMoi', 'ThanhKhach']); await m.doi(() => m.tp('TheKhach')[0]?.props.hang);
+    await db.run('UPDATE pos_membership_tiers SET discount_percent = ? WHERE id = ?', [h.discount_percent, h.id]);
+    return [m.tp('TheKhach')[0]?.props.hang === `${h.name} · -12%`, m.tp('TheKhach')[0]?.props.hang];
+  });
+  await ca('G7 từ tab Khách với khách bị khoá: không gắn, báo bán như khách lẻ', async () => {
+    await lam(); nv(); G.state = { khach: Ha.sdt }; const m = M.dung(BH, {}, ['BanHangMoi', 'ThanhKhach']); await m.doi(() => m.chu().includes('đang khoá')); return [!theo(m) && m.chu().includes('bán như khách lẻ'), m.chu().slice(0, 200)];
+  });
+  await ca('G8 số dư đổi lúc đang thu (lamMoiSoDu): đọc lại đúng một khách, không qua cửa tìm (cửa tìm không trả tiền cho nhân viên)', async () => {
+    const s = docTep(path.join(SRC, 'pages', 'BanHang', 'BanHangMoi.jsx')), i = s.indexOf('const lamMoiSoDu'), than = s.slice(i, s.indexOf('\n  };', i));
+    return [i > 0 && /customersV2Api\.get\(khach\.phone\)/.test(than) && !/search\(/.test(than), than.slice(0, 200)];
+  });
+
+  muc('[H] màn thật: tab Khách');
+  const KH = await napCo(['pages', 'Customers.jsx']); const DU = ['Customers', 'DanhSach', 'TongQuan', 'SoanTin'];
+  const mo = async (vai) => { vai(); const m = M.dung(KH, {}, DU); await m.doi(() => m.tim((n) => n.props.className === 'kq-o6').length && m.tim((n) => /^kh-dong/.test(n.props.className || '')).length); return m; };
+  const oNut = (m) => (m.tim((n) => n.props.className === 'kq-o6')[0]?.con || []).map((n) => m.chu(n));
+  const dongKh = (m) => m.tim((n) => /^kh-dong/.test(n.props.className || ''));
+  await ca('H1 nhân viên: sáu ô, ô cuối là "Tất cả"; danh sách không có một số tiền nào, không nút Nhắn tin', async () => {
+    await lam(); const m = await mo(nv); m.go('Tìm khách', 'giàu tiền'); await m.doi(() => m.chu().includes('Tìm thấy')); const c = m.chu();
+    m.go('Tìm khách', ''); await m.doi(() => m.chu().includes('Vừa ghé quán')); const o = oNut(m); m.bam(/Tất cả/); await m.doi(() => /\d+ kháchC?/.test(m.chu()));
+    return [o.length === 6 && o[5].includes('Tất cả') && !o.join().includes('tiền ví') && dongKh(m).length > 0 && !/\d\.\d{3}đ/.test(c + m.chu()) && !m.nut('Nhắn tin'), { o, c: c.slice(0, 160) }];
+  });
+  await ca('H2 nhân viên mở khách: thấy ví, điểm; bấm A (chậm) rồi B → màn là của B với ví của B', async () => {
+    await lam(); const m = await mo(nv); m.go('Tìm khách', 'giàu tiền'); await m.doi(() => dongKh(m).length === 2); G.chan = (u) => (u.endsWith('/v2/customers/' + Me.sdt) ? { cho: 400 } : null);
+    dongKh(m).find((n) => m.chu(n).includes(Me.ten)).props.onClick(); dongKh(m).find((n) => m.chu(n).includes(Con.ten)).props.onClick();
+    await m.doi(() => m.chu().includes('6.543.219đ')); await nghi(500); const c = m.chu(); return [c.includes('6.543.219đ') && !c.includes('7.654.321đ') && !m.nut('Nhắn tin'), c.slice(0, 200)];
+  });
+  await ca('H3 mở thẳng từ link ?phone=: đúng khách, có số lần ghé, xoá tham số; số lạ → báo, không treo "Đang mở"', async () => {
+    await lam(); await themDon({ sdt: Con.sdt, ten: Con.ten }, getNow()); G.url = new URLSearchParams({ phone: Con.sdt }); const m = await mo(nv); await m.doi(() => m.chu().includes('6.543.219đ') && m.chu().includes('ghé 1 lần'));
+    const c = m.chu(), het = !G.url.get('phone'); G.url = new URLSearchParams({ phone: '0999888777' }); const m2 = await mo(nv); await m2.doi(() => G.bao.length);
+    return [c.includes('6.543.219đ') && c.includes('ghé 1 lần') && het && G.bao.some(([l, x]) => l === 'loi' && x.includes('0999888777')) && !m2.chu().includes('Đang mở'), { c: c.slice(0, 120), bao: G.bao }];
+  });
+  await ca('H4 điện thoại: mở khách thì danh sách ẩn mà không mất (bộ lọc còn), có "← Khách hàng"', async () => {
+    await lam(); G.rong = false; const m = await mo(nv); m.bam(/Tất cả/); await m.doi(() => m.chu().includes(' khách')); dongKh(m)[0].props.onClick(); await m.doi(() => m.nut('← Khách hàng'));
+    const an = m.tim((n) => n.props.hidden === true).length === 1, con = m.tim((n) => n.props['aria-pressed'] === true).length === 1; return [an && con && !!G.url.get('khach'), { an, con, url: String(G.url) }];
+  });
+  await ca('H5 sửa ghi chú ngay trên màn: lưu đúng chữ, ví vẫn còn sau khi lưu', async () => {
+    await lam(); G.url = new URLSearchParams({ phone: Con.sdt }); const m = await mo(chu); await m.doi(() => m.chu().includes('6.543.219đ')); m.bam('Thêm ghi chú'); await m.doi(() => m.nut('Lưu ghi chú')); m.go('Ghi chú khách', 'Không đường'); await nghi(20);
+    m.bam('Lưu ghi chú'); await m.doi(() => G.bao.length && m.chu().includes('Không đường')); const d = (await db.queryOne('SELECT discount_note AS g FROM pos_customers WHERE phone = ?', [Con.sdt])).g;
+    return [d === 'Không đường' && m.chu().includes('6.543.219đ') && !!m.nut('Không đường'), { d }];
+  });
+  await ca('H6 bốn nút: Bán hàng, Nạp tiền sang màn Bán hàng mang đúng khách; Tặng, Đổi quà mở tại chỗ', async () => {
+    await lam(); G.url = new URLSearchParams({ phone: Con.sdt }); const m = await mo(chu); await m.doi(() => m.chu().includes('6.543.219đ')); G.di.length = 0; m.bam('Bán hàng'); m.bam('Nạp tiền');
+    m.bam('Tặng'); await nghi(20); const tang = m.tp('TangKhach').length; m.bam('Đổi quà'); await nghi(20); const qua = m.tp('DoiQua')[0]?.props.moNgoai;
+    return [JSON.stringify(G.di) === JSON.stringify([['/', { khach: Con.sdt }], ['/', { khach: Con.sdt, nhom: 'nap' }]]) && tang === 1 && qua === true && m.tp('TangKhach').length === 0, { di: G.di, tang, qua }];
+  });
+  const MUC = [['Địa chỉ giao hàng', ['TheKhach']], ['Thông tin khách', ['HoSoKhach']], ['Lịch sử ví', ['ViKhach']], ['Gift card', ['GiftCardKhach']], ['Đăng nhập App', ['MaDangNhapApp', 'XoaMatKhauApp', 'FaceIdKhach']], ['Hạng thành viên', ['CapHang']], ['Khoá tài khoản', ['KhoaKhach']]];
+  await ca('H7 "Việc khác" còn đủ mọi chức năng cũ; mục Khoá tài khoản chỉ chủ quán', async () => {
+    await lam(); G.url = new URLSearchParams({ phone: Con.sdt }); const m = await mo(chu); await m.doi(() => m.nut('Địa chỉ giao hàng')); const thieu = [];
+    for (const [ten, tp] of MUC) { m.bam(ten); await nghi(20); for (const x of tp) if (!m.tp(x).length) thieu.push(`${ten}: ${x}`); if (ten === 'Thông tin khách' && !m.chu().includes('Ngày sinh')) thieu.push('ngày sinh'); }
+    const dc = m.tim((n) => n.props.chiDiaChi !== undefined).length; await lam(); G.url = new URLSearchParams({ phone: Con.sdt }); const m2 = await mo(nv); await m2.doi(() => m2.nut('Địa chỉ giao hàng'));
+    return [!thieu.length && dc === 0 && !m2.nut('Khoá tài khoản') && !!m2.nut('Hạng thành viên'), thieu];
+  });
+  await ca('H8 tìm một số chưa có: mời thêm khách (điền sẵn số) và cấp mã App; tên không có → chỉ báo', async () => {
+    await lam(); const m = await mo(nv); m.go('Tìm khách', '0912 000 999'); await m.doi(() => m.nut('Thêm khách này')); const c = m.chu(); m.bam('Cấp mã đăng nhập App'); await nghi(20); const ma = m.tp('MaAppSoMoi')[0]?.props.so; m.bam('Thêm khách này'); await nghi(20);
+    const o = m.tim((n) => n.type === 'input' && n.props.placeholder === '0901234567')[0]?.props.value; m.go('Tìm khách', 'zzz khong co'); await m.doi(() => m.chu().includes('Không có khách tên'));
+    return [c.includes('Số 0912000999 chưa có trong danh sách') && ma === '0912000999' && o === '0912000999' && !m.nut('Thêm khách này'), { ma, o }];
+  });
+  await ca('H9 chủ quán: số trên từng ô = số ở tiêu đề danh sách mở ra; ô có tiền ví hiện tiền từng người', async () => {
+    await lam(); const m = await mo(chu); const lech = [], xem = [];
+    for (const n of oNut(m)) {
+      const so = Number(n.match(/^\d+/)[0]), ten = n.replace(/^\d+/, '').replace(/\d+ hôm nay$/, ''); m.bam(new RegExp(`^${so}${ten}`)); await m.doi(() => dongKh(m).length === Math.min(so, 20) && !m.chu().includes('Đang tải'), 2000);
+      const dau = m.tim((x) => /^kq-dau/.test(x.props.className || '')).map((x) => Number(m.chu(x).match(/\d+/)?.[0])); const tong = dau.reduce((a, b) => a + b, 0); xem.push([ten, so, tong]); if (tong !== so || dongKh(m).length !== Math.min(so, 20)) lech.push([ten, so, tong, dongKh(m).length]);
+      if (ten === 'Có tiền ví' && !m.chu(dongKh(m)[0]).includes('đ')) lech.push('không có tiền');
+    }
+    return [xem.length === 6 && !lech.length && xem[0][1] > 0 && xem[5][1] > 0, lech.length ? lech : xem];
+  });
+  await ca('H10 "Xem thêm" nối trang, không trùng', async () => {
+    await lam(); const m = await mo(chu); const n1 = dongKh(m).length; m.bam('Xem thêm'); await m.doi(() => dongKh(m).length > n1); const s = dongKh(m).map((n) => m.chu(n)); return [n1 === 20 && s.length > 20 && s.length <= 40, [n1, s.length]];
+  });
+
+  muc('[S] ngăn soạn: nhóm, một khách, Zalo');
+  const moNhom = async (o) => { const m = await mo(chu); m.bam(new RegExp(o)); await m.doi(() => m.nut('Nhắn tin cho')); const nut = m.chu(m.nut('Nhắn tin cho')); m.bam('Nhắn tin cho'); await m.doi(() => m.chu().includes('sẽ thấy')); return { m, nut }; };
+  const dongTin = async (loi) => Number((await db.queryOne('SELECT COUNT(*) AS n FROM tb_km_tin WHERE noi_dung LIKE ?', [`%${loi}%`])).n);
+  await caiDat('tbkm_toi_da_ngay', '50');
+  await ca('S1 nhóm sinh nhật: chỉ mời gửi cho hôm nay; ngăn ghi bao nhiêu người nhận, bao nhiêu chưa có App; bấm "Xem khách khác" ra tên người khác', async () => {
+    await lam(); const { m, nut } = await moNhom('Sinh nhật'); const c = m.chu(), dau = c.match(/([^.]+) sẽ thấy/)?.[1]; m.bam('Xem khách khác'); await nghi(20); const sau = m.chu().match(/([^.]+) sẽ thấy/)?.[1];
+    return [nut === 'Nhắn tin cho 10 khách này' && c.includes('Nhắn 10 khách sinh nhật hôm nay') && c.includes('8 khách có App sẽ nhận') && c.includes('1 khách chưa có App') && c.includes('Tên từng khách ơi,') && dau && sau && dau !== sau, { nut, dau, sau, c: c.slice(-400) }];
+  });
+  await ca('S2 gửi nhóm: hỏi lại một lần; không đồng ý thì không gửi; bấm hai lần liền → một lệnh, một tin', async () => {
+    await lam(); const { m } = await moNhom('Sinh nhật'); m.go('Lời nhắn', 'màn thử gửi nhóm nhé.'); await nghi(20); G.tra = false; await m.bam(/^Gửi \d+ tin/); const khong = await dongTin('màn thử gửi nhóm'), hoi1 = G.hoi; G.tra = true; let lenh = 0; G.chan = (u, o) => { if (o?.method === 'POST' && u.endsWith('/thong-bao/tin')) lenh++; return null; };
+    const n = m.nut(/^Gửi \d+ tin/).props.onClick; await Promise.all([n(), n()]); const co = await dongTin('màn thử gửi nhóm');
+    return [khong === 0 && hoi1 === 1 && G.hoi === 2 && lenh === 1 && co === 1 && G.bao.some(([l, x]) => l === 'xong' && x.includes('8 tin')) && !m.chu().includes('sẽ thấy'), { khong, hoi: G.hoi, lenh, co, bao: G.bao }];
+  });
+  const moMot = async (sdt) => { await lam(); G.url = new URLSearchParams({ phone: sdt }); const m = await mo(chu); await m.doi(() => m.nut('Nhắn tin')); await nghi(50); m.bam(/^ ?Nhắn tin$/); await m.doi(() => m.chu().includes('sẽ thấy')); return m; };
+  const HaApp = NGUOI[0].kh, LOI_ZALO = 'Tin đi từ Zalo đang đăng nhập trên máy này.';
+  await ca('S3 một khách có App: có cả "Gửi trong App" và "Nhắn Zalo"; gửi không hỏi lại, đúng một người', async () => {
+    const m = await moMot(HaApp.sdt); m.go('Lời nhắn', 'màn thử một người.'); await nghi(20); const c = m.chu(), hai = !!m.nut('Gửi trong App') && !!m.nut('Nhắn Zalo'); await m.bam('Gửi trong App');
+    const t = await db.queryOne("SELECT gui_cho, noi_dung FROM tb_km_tin WHERE noi_dung LIKE '%màn thử một người%'"); return [hai && c.includes('Chị Nguyễn Thị Hà ơi, màn thử một người.') && c.includes('Tin trong App là một chiều') && G.hoi === 0 && t?.gui_cho === `khach:${HaApp.id}` && t.noi_dung === 'Tên từng khách ơi, màn thử một người.', { t, bao: G.bao }];
+  });
+  await ca('S4 khách chưa có App: chỉ "Nhắn Zalo"; dưới nút ghi tin đi từ Zalo của máy này; bấm → chép lời có tên RỒI mở zalo.me đúng số; báo "Đã chép", không báo đã gửi', async () => {
+    const m = await moMot(KhongApp.sdt); const c = m.chu(), nutApp = !!m.nut('Gửi trong App'); await m.bam('Nhắn Zalo'); const loi = G.bao.map((b) => b[1]).join();
+    return [!nutApp && c.indexOf('Nhắn Zalo') < c.indexOf(LOI_ZALO) && c.includes('chưa có App nên nhắn qua Zalo') && /^Không Có App ơi, .{20,}/.test(G.chep || '') && G.mo.join() === `https://zalo.me/${KhongApp.sdt}` && loi === 'Đã chép lời nhắn, dán vào Zalo' && !/đã gửi/i.test(loi + c), { c: c.slice(-200), chep: G.chep, mo: G.mo, loi }];
+  });
+  await ca('S5 máy không cho chép: không mở Zalo, hiện nguyên lời có tên để tự chép, kèm đường mở Zalo', async () => {
+    const m = await moMot(KhongApp.sdt); G.hongChep = true; await m.bam('Nhắn Zalo'); await nghi(20); const o = m.tim((n) => n.type === 'textarea' && n.props.readOnly)[0]?.props.value, a = m.tim((n) => n.type === 'a')[0]?.props.href;
+    return [G.mo.length === 0 && /^Không Có App ơi, /.test(o || '') && a === `https://zalo.me/${KhongApp.sdt}` && !G.bao.length, { o, a, mo: G.mo, bao: G.bao }];
+  });
+  await ca('S6 người tắt nhận Ưu đãi: không có nút gửi trong App, nói rõ vì sao', async () => {
+    const x = await db.queryOne("SELECT phone FROM pos_customers WHERE name = 'Tắt Ưu Đãi'"); const m = await moMot(x.phone); return [!m.nut('Gửi trong App') && !!m.nut('Nhắn Zalo') && m.chu().includes('tắt nhận Ưu đãi'), m.chu().slice(-200)];
+  });
+  await ca('S7 giờ yên lặng: mời hẹn giờ, đồng ý → tin hẹn đúng giờ gợi ý', async () => {
+    const h = Number(getNow().slice(11, 13)), hm = (x) => String((x + 24) % 24).padStart(2, '0') + ':00'; const m = await moMot(HaApp.sdt); m.go('Lời nhắn', 'màn thử giờ yên.'); await nghi(20);
+    await caiDat('tbkm_bo_gio_yen', '0'); await caiDat('tbkm_gio_yen_tu', hm(h - 1)); await caiDat('tbkm_gio_yen_den', hm(h + 2)); await m.bam('Gửi trong App'); await caiDat('tbkm_bo_gio_yen', '1');
+    const t = await db.queryOne("SELECT trang_thai, hen_luc FROM tb_km_tin WHERE noi_dung LIKE '%màn thử giờ yên%'"); return [G.hoi === 1 && t?.trang_thai === 'hen' && t.hen_luc > getNow() && G.bao.some(([l, x]) => l === 'xong' && x.startsWith('Đã hẹn gửi')), { t, bao: G.bao }];
+  });
+
+  muc('[C] chữ trên màn (Khach/tinh.js)');
+  const { pathToFileURL } = require('url'); let T = {}; try { T = await import(pathToFileURL(path.join(SRC, 'pages', 'Khach', 'tinh.js')).href); } catch { /* gốc chưa có → các ca đỏ */ }
+  await ca('C1 dòng tổng quan: tăng, giảm, bằng, chưa đủ số — chữ đúng chiều', () => {
+    const c = ['len', 'xuong', 'bang', 'chua_du'].map((chieu, i) => T.cauTuan({ nay: 9, truoc: 0, chenh: [3, -4, 0, 0][i], chieu }).join('|'));
+    return [/đang lên\|.*9 khách, thêm 3 /.test(c[0]) && /vắng hơn\|.*9 khách, bớt 4 /.test(c[1]) && /đều như/.test(c[2]) && !/thêm|bớt/.test(c[2] + c[3]) && /Chưa đủ số/.test(c[3]), c];
+  });
+  await ca('C2 tỉ lệ chưa đủ mẫu → "chưa đủ số", không hiện 0%; 0% thật vẫn hiện 0%', () => { const a = [T.chuPhanTram({ mau: 3, phan_tram: null }), T.chuPhanTram({ mau: 20, phan_tram: 0 })]; return [a[0] === 'chưa đủ số' && a[1] === '0%', a]; });
+  await ca('C3 dòng khách: hôm nay, hôm qua, n ngày; sinh nhật hôm nay, ngày mai, còn n ngày (vắt năm)', () => {
+    const h = '2026-12-28', d = (x) => T.dongPhu(x, h); const a = [d({ so_ghe: 3, ghe_cuoi: h }), d({ so_ghe: 1, ghe_cuoi: '2026-12-27' }), d({ so_ghe: 2, ghe_cuoi: '2026-11-28' }), d({ con_ngay: 0 }), d({ con_ngay: 1 }), d({ con_ngay: 7 }), d({ so_ghe: 0 })];
+    return [a.join('|') === 'Ghé 3 lần · hôm nay|Ghé 1 lần · hôm qua|Ghé 2 lần · 30 ngày trước|Sinh nhật hôm nay|Sinh nhật 29/12, ngày mai|Sinh nhật 4/1, còn 7 ngày|Chưa ghé lần nào', a];
+  });
+  await ca('C4 đủ 9 tới 11 chữ số mới coi là số điện thoại; 8 và 12 thì không', () => { const a = ['12345678', '123456789', '09120009991', '091200099912', 'Hà 912'].map(T.soDangGo); return [a.join() === ',123456789,09120009991,,', a]; });
+  await ca('C5 mọi câu mẫu nằm trong giới hạn lời của máy chủ; mọi ô gửi được đều có câu mẫu', () => {
+    const H = require(path.join(MAY_CHU, 'thong_bao', 'hangSo.js')).LOI_GOI; const dai = Object.values(T.MAU_TIN).flat().filter((x) => x[1].length > H.loi_toi_da); const thieu = Object.entries(T.O_KHACH).filter(([m, o]) => o.gui && !T.MAU_TIN[m]?.length); return [!dai.length && !thieu.length && T.MAU_TIN.mot.length > 0, { dai, thieu }];
+  });
+}
 
 main().catch((e) => { logGoc(`${C.do}SẬP: ${e && e.stack}${C.het}`); process.exit(2); });
