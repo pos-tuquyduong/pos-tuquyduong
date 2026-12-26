@@ -79,7 +79,7 @@ phép cộng của App cũ (B5d) · thẻ hạng, ví, trả một phần + QR (
 **KHÔNG đụng:** cách chia giá, hạng, điểm, voucher, mã của COMBO-1a; `giuCho.js`; đường đơn sàn; cấu trúc CSDL.
 Lệch so với phiếu: `customers-v2.js` có sửa 2 dòng (một câu SELECT + một require) — đường `lich su don` của thẻ khách, ngoài phần tab Khách. Không đọc được nhánh KHACH-TQ-1 để đối chiếu → chat xem khi ghép.
 
-- **Bổ sung 26.12 (chờ mở khoá):** ĐỔI: số điểm trừ khi ĐỀN món lẻ trùng mã với món trong combo của cùng đơn, và phép tự kiểm I8 cho đúng các đơn đó. GIỮ NGUYÊN (có ca): đơn không combo (C4f9), combo bật điểm + món lẻ bật
+- **Bổ sung 26.12:** ĐỔI: số điểm trừ khi ĐỀN món lẻ trùng mã với món trong combo của cùng đơn; phép tự kiểm I8 cho các đơn đó và cho ly có topping khác cờ điểm (hết báo oan). GIỮ NGUYÊN (có ca): đơn không combo (C4f9), combo bật điểm + món lẻ bật
   (C4f8) / tắt (C4f7, C4f7b), hoàn cả đơn (C4b). Năm nơi gọi `truDiemHoan`: damages.js, hoan/duLieu.js, refunds.js, packages.js, signup-codes.js — không đổi lời gọi. Điểm ĐÃ trừ thiếu ở đơn cũ không tự sửa lại.
 
 ## Chỗ vá → đột biến (`python3 viec/COMBO-1c/dot_bien.py`, đối chứng XANH) — 56 đột biến · BẮT 56 · SỐNG 0 · HỎNG 0 · LẠC 0
@@ -99,37 +99,22 @@ Lệch so với phiếu: `customers-v2.js` có sửa 2 dòng (một câu SELECT 
 | `client/src/pages/BanHang/combo.js` tienDong (`gia_ct`) | BV-GIA-CT |
 | `thu_CT1b.js` ca K8 (code form không đổi) | BV-K8-MON · VS-K8-NUT |
 
-Bổ sung 26.12 — 7 đột biến, chạy trên bản sao đã sửa: BẮT 7 (chưa chạy được trong kho vì code chưa sửa). Tổng danh sách nay 63.
+Bổ sung 26.12 — 9 đột biến mới, BẮT 9 / 9 tại c252030e (56 cái trước không chạy lại). Tổng danh sách nay 65.
 - `diemThat.js` bỏ dòng combo khi gom theo mã → `BV-DIEM-COMBO` (bỏ lọc), `VS-DIEM-THIEU-COT` (lọc mà quên đọc cột), `VS-DIEM-BO-CA-MA` (bỏ cả dòng lẻ cùng mã), `VS-DIEM-BO-TOPPING` (quên topping của ly lẻ).
-- `bat_bien.js` I8 → `BV-I8-DEN-TAT`, `BV-I8-DEN-THEM`, `VS-I8-BO-CA-DEN`.
+- `bat_bien.js` I8 → `BV-I8-COMBO` (bỏ lọc combo), `BV-I8-TOPPING` (lỗi cũ: cả ly theo cờ dòng ly), `VS-I8-CA-LY-TAT` (topping nào cũng là tắt), `VS-I8-QUEN-CHIA` (có dòng tắt là bỏ cả tiền đền), `VS-I8-KHO-CU` (đòi cột kho cũ chưa có).
 
-## Câu hỏi — bổ sung 26.12 (sửa trừ điểm): CHỜ PHIẾU GHI THÊM 2 FILE
-Chủ quán dán bổ sung phạm vi: `server/utils/diemThat.js` (sửa Phát hiện 1). Ca thử + đột biến đã xong và đã đẩy; CODE CHƯA SỬA ĐƯỢC trong kho vì hai điều:
-1. Người gác không cho máy sửa file phiếu (G1) và chỉ mở khoá file nằm trong danh sách ngay dưới tiêu đề `## Phạm vi` (G5) — ghi ở cuối phiếu không mở được.
-2. Cần thêm một file nữa: `cong_cu/gia_lap/bat_bien.js`. Phép I8 trong đó tự tính lại điểm mỗi đơn và có CÙNG lỗi (gom món lẻ với món trong combo theo mã; K4). Màn Đối soát và phép kiểm
-   khi khôi phục sao lưu dùng chính phép này. Chỉ sửa `diemThat.js` → điểm đúng (0) nhưng I8 đòi 10 → Đối soát đỏ, và khôi phục sao lưu bị từ chối `KHOI_PHUC_SO_LECH` (đo được ở C4d2 / C4e / C5a).
-   Code hiện tại cũng đã bị như vậy: chỉ cần một đơn dạng này là C5a đỏ (4 điểm ≠ 10).
-**Cần:** thêm hai dòng `- server/utils/diemThat.js` và `- cong_cu/gia_lap/bat_bien.js` vào danh sách `## Phạm vi`.
-
-Bản sửa đã thử trên BẢN SAO ở thư mục nháp (không phải trong kho):
-```
-diemThat.js  tienHoanTinhDiem: SELECT … gia_ct, combo_so
-             for (const ly of dong.filter((x) => x.dong_cha_id == null && x.combo_so == null)) {
-bat_bien.js  I8, câu ctMon: + SUM(name = 'pos_order_items' AND sql LIKE '%combo_so%') AS cb
-             const chiLe = (b) => (so(ctMon.cb) ? ` AND ${b}.combo_so IS NULL` : '');
-             den_tat:  … AND i.tich_diem = 0${chiLe('i')})
-             den_them: WHERE ly.dong_cha_id IS NULL${chiLe('ly')} GROUP BY …
-```
-Kết quả trên bản sao: thu_COMBO1c 150 · 0 (trong kho, chưa sửa: 138 · 12) · 7 / 7 đột biến mới BẮT · khớp `--chi CB` 21 đơn, 10270 phép, 0 hỏng (chạy khi mới sửa diemThat.js) · giả lập quầy 35 kịch bản ĐẠT.
-Xanh trên bản sao có CẢ HAI chỗ sửa: COMBO1a, COMBO1b, KHOPTIEN2, gia_lap, DOISOAT1, DOISOATNHANH, DOISOATXULY1, KHOIPHUC1, KHOIPHUC1b, DIEMMON1, DIEMTHAT1, DIEMHESO2, DIEMHESO3, TOPPING1, HOANTIEN2, NAP1, GOI1, HUY1,
-P24, P2223, KENH1b, LAMTRON1b, DONTHU2, VOUCHER2, CT1b, DOIDIEM1, GIOVN1, TANGTAY1, KHTHE1, HANG1, CHONGTRUNG1. Xanh khi mới sửa diemThat.js: KHOPTIEN1, P20, P21, P26a, P26b, P26c, SUATIEN1, VIQUA2, GIOITHIEU1, KHNAP1, GIAO1,
-BH2, KENH1a, KHO3a, TIENTHUA2, UUDAI1, QUAYUI1. Đỏ SẴN, cùng số ca hỏng với bản chưa sửa: COLY1 (1), QUATANG1 (4), GIAMDOT1 (15), HOANTIEN2b (13), VIQUA1 (2). SEPAY1: 78 · 0 trong kho; trên bản sao đỏ 4 ca chỉ vì thiếu file hướng dẫn.
-Cổng lần trước (`HEAD ĐÃ KIỂM` cuối file) đã CŨ: bài thử đổi sau SHA đó. Chat ghép main rồi chạy lại cổng.
+## Bổ sung 26.12 (sửa trừ điểm) — ĐÃ SỬA (phiếu mở phạm vi ở 3e7a7942; ca thử fa71c3f2, code c252030e)
+1. `server/utils/diemThat.js` `tienHoanTinhDiem`: đọc thêm `combo_so`, bỏ dòng có `combo_so` khi gom theo mã. Đơn mẫu (combo TẮT điểm 200.000 + 4 B lẻ): đền cả 4 → 0 điểm (trước: 4); đền 1 → còn 7 (trước: 8).
+2. `cong_cu/gia_lap/bat_bien.js` I8 (Đối soát + kiểm sổ khi khôi phục sao lưu): cùng luật bỏ món trong combo; kho chưa có cột `combo_so` vẫn kiểm được (C4g6).
+3. NGHI NGỜ topping là THẬT, đã sửa cùng chỗ: I8 cũ coi cả ly theo cờ của dòng ly. Đơn KHÔNG combo, 4 B kèm topping TẮT điểm, đền 2 cái: máy chủ còn 5 (đúng số tay), I8 cũ đòi 4; ngược lại B TẮT, topping BẬT: máy chủ 1, I8 cũ đòi 2.
+   → Đối soát đỏ oan và khôi phục sao lưu bị từ chối dù sổ đúng. I8 nay chia tiền đền theo giá từng dòng ly / topping như `diemThat.js` (gộp luôn hai câu con thành một). Máy chủ không đổi số nào ở đơn không combo.
+Kiểm (trong kho, tại c252030e): thu_COMBO1c 156 · 0; khớp `--chi CB` 21 đơn · 10270 phép · 0 hỏng; giả lập quầy 35 kịch bản · 22 bất biến ĐẠT; các bài liên quan ghi ở `bang_chung_do.txt` mục 8. KHÔNG chạy cổng đầy đủ (chủ quán dặn — chat ghép main
+rồi chạy). `HEAD ĐÃ KIỂM` cuối file là của lần trước, đã CŨ. Soát bảo mật chưa chạy lại cho phần này (không thêm cửa, không nhận dữ liệu mới từ ngoài).
 
 ## Phát hiện (ngoài phạm vi — không sửa)
-1. **NẶNG (điểm), CÓ TỪ TRƯỚC — cần một việc nhỏ:** `server/utils/diemThat.js` `tienHoanTinhDiem` gom theo `product_code`, không đọc `combo_so`. Đơn vừa có món X trong combo TẮT điểm vừa có X bán lẻ:
+1. **ĐÃ SỬA 26.12 (xem trên).** NẶNG (điểm), có từ trước: `server/utils/diemThat.js` `tienHoanTinhDiem` gom theo `product_code`, không đọc `combo_so`. Đơn vừa có món X trong combo TẮT điểm vừa có X bán lẻ:
    đền X lẻ thì trừ THIẾU điểm. Số đo (người soát chạy, bản gốc cũng y hệt): combo tắt điểm 200.000 (Trà A + Bánh B) + 4 Bánh B lẻ × 25.000 → +10 điểm; đền cả 4 bánh lẻ 100.000 → khách còn 4 điểm, đúng phải 0.
-   **26.12: chủ quán cho sửa — ca C4f… + 7 đột biến đã có, code chờ phiếu mở khoá (`## Câu hỏi` ở trên).** Cách sửa: câu SELECT thêm `combo_so`, bỏ dòng có `combo_so` khi dựng `theoMa` (món trong combo không đền riêng được); ca thử = đơn trên + đối chứng đơn chỉ có 4 bánh lẻ. File ngoài Phạm vi nên chưa sửa.
+   Cách sửa: câu SELECT thêm `combo_so`, bỏ dòng có `combo_so` khi dựng `theoMa` (món trong combo không đền riêng được); ca thử = đơn trên + đối chứng đơn chỉ có 4 bánh lẻ. File ngoài Phạm vi nên chưa sửa.
 2. 228 dòng lệch có sẵn của bộ khớp tiền ở đơn KHÔNG combo: trọng tài còn làm tròn hạng theo dòng (luật mới: từng ly — SUA-TIEN-1 Q4), món App còn chờ giá sau giảm (v67 trả giá gốc), bill Giờ vàng (P16). Đơn combo đã theo luật mới;
    đề xuất một việc nhỏ bật luật mới cho mọi đơn của trọng tài.
 3. Bất biến I20 (`cong_cu/gia_lap/bat_bien.js`) không trừ giảm của đợt ưu đãi → báo oan khi đơn có đợt + voucher.
@@ -140,9 +125,6 @@ Cổng lần trước (`HEAD ĐÃ KIỂM` cuối file) đã CŨ: bài thử đ�
 8. Bộ sinh đơn ngẫu nhiên KHÔNG combo còn báo oan "Trả lại khách" khi tài khoản đủ trả cả đơn mà vẫn nhập tiền khách đưa (3 đơn / 500, hạt 4321) — có từ KHOP-TIEN-1. Sửa sẽ đổi đơn của mọi hạt cũ → để việc riêng, làm cùng Phát hiện 2.
 9. `viec/CT-1b/dot_bien.py` đột biến BV-CT-FORM-MIEN-CO-MON-TAT neo vào chuỗi đã đổi từ COMBO-1b → lạc. Ca K8 nay có BV-K8-MON của việc này canh thay.
 10. `thu_CT1a` K5g chỉ dò chữ trong 3 file; đường đặt đơn App nay đọc bảng chương trình QUA `utils/combo.js` (chỉ để đổi mã combo ra số), không áp giá — K5f vẫn thử bằng đơn thật.
-
-- **NGHI NGỜ (đọc code 26.12, CHƯA chạy ca nào):** I8 trong `bat_bien.js` tính `den_tat` theo mã của dòng LY nên không trừ phần topping TẮT điểm; `diemThat.js` thì có. Đơn thường (không combo) có ly kèm topping tắt điểm, đền MỘT PHẦN
-  → hai bên có thể lệch vài điểm → Đối soát đỏ oan. Có từ trước, không thuộc bổ sung này.
 
 ## Soát độc lập — lần 1 (nguyên văn, chỉ hạ bậc tiêu đề)
 KHÔNG ĐẠT (HEAD b7fb45a)

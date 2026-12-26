@@ -1,7 +1,7 @@
 COMBO-1c — bằng chứng ĐỎ (K3). Bài thử MỚI chạy trên code GỐC = đỉnh COMBO-1b (26189f2 / ee35a16), hợp đồng v73, cong_cu/khop cũ, trong thư mục nháp;
 rồi chạy trên code đã vá (HEAD 0304962, sau vòng sửa 3). Dòng ✗ cắt ở ~200 ký tự.
 
-SỐ CA cong_cu/thu_COMBO1c.js: 150
+SỐ CA cong_cu/thu_COMBO1c.js: 156
 SỐ CA cong_cu/thu_COMBO1b.js: 88
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 246
 SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
@@ -92,13 +92,19 @@ thu_LOINHO1.js   GỐC: 45 đạt · 1 hỏng · bản vá: 46 đạt · 0 hỏn
 thu_TANGTAY1.js  GỐC: 56 đạt · 1 hỏng · bản vá: 57 đạt · 0 hỏng
   ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 74 …
 
-═══ 8. Bổ sung 26.12 — nhóm C4f (đền món lẻ trùng mã món trong combo), commit 768abd1c. Code trong kho CHƯA sửa diemThat.js / bat_bien.js: 138 đạt · 12 hỏng · 150 ca; bản sao đã sửa cả hai: 150 đạt · 0 hỏng · 150 ca ═══
+═══ 8. Bổ sung 26.12 — nhóm C4f + C4g. Code CHƯA sửa (fa71c3f2) --chi C4f: 7 đạt · 9 hỏng · 16 ca. Đã sửa (c252030e): 16 · 0; cả bài 156 đạt · 0 hỏng · 156 ca ═══
   ✗ C4f combo TẮT điểm 200.000 (A + B) + 4 B lẻ: +10 điểm; đền cả 4 B lẻ 100.000 → 0  — [10,4] ≠ [10,0]
   ✗ C4f2 đền từng B lẻ 25.000: 10 → 7 → 5 → 2 → 0  — [10,8,7,6,4] ≠ [10,7,5,2,0]
   ✗ C4f3 đền 1 B lẻ rồi hoàn nửa phần còn lại, rồi hoàn nốt  — [10,8,4,0] ≠ [10,7,3,0]
   ✗ C4f4 B lẻ nhân đôi điểm  — [20,17,9] ≠ [20,15,0]
   ✗ C4f5 B lẻ có topping  — [12,10,5] ≠ [12,9,0]
   ✗ C4f6 topping TẮT điểm  — [10,7,4] ≠ [10,5,0]
-  ✗ C4d2 I8: 4 điểm, đúng luật là 10 · ✗ C4e Đối soát có dòng đỏ · ✗ C5a (4 ca) khôi phục sao lưu bị từ chối KHOI_PHUC_SO_LECH
-  Xanh cả trước lẫn sau (phải KHÔNG đổi): C4f7, C4f7b, C4f8, C4f9.
-  Dòng "SỐ CA 150" và mục 1 (gốc 19 · 107 · 126) : mục 1 đo trước khi có nhóm C4f.
+  ✗ C4g2 kèm combo TẮT điểm, topping TẮT, đền 2 cái  — [10,7] ≠ [10,5]
+  ✗ C4g5 I8 báo lệch cả đơn combo lẫn đơn KHÔNG combo (HD0012: 5 điểm, đúng luật là 4 · HD0014: 6 / 5 · HD0015: 1 / 2)
+  ✗ C4g6 kho chưa có combo_so: ba đơn không combo trên bị báo oan
+  Xanh cả trước lẫn sau (phải KHÔNG đổi): C4f7, C4f7b, C4f8, C4f9, C4g, C4g3, C4g4.
+  Cả bài khi chỉ có nhóm C4f, code chưa sửa: 138 · 12 · 150 (thêm C4d2, C4e, C5a × 4: khôi phục sao lưu bị từ chối KHOI_PHUC_SO_LECH).
+  Bài liên quan tại c252030e — XANH: COMBO1a, COMBO1b, KHOPTIEN1, KHOPTIEN2, DOISOAT1, DOISOATNHANH, DOISOATXULY1, KHOIPHUC1, KHOIPHUC1b, DIEMMON1, DIEMTHAT1, DIEMHESO2, DIEMHESO3, TOPPING1, HOANTIEN2, NAP1, GOI1, HUY1, P24, P2223,
+  P20, P21, P26a, P26b, P26c, SUATIEN1, VIQUA2, CT1a, gia_lap, CT1b, VOUCHER2, KENH1a, KENH1b, LAMTRON1b, DONTHU2, DOIDIEM1, GIOVN1, TANGTAY1, KHTHE1, HANG1, CHONGTRUNG1, GIOITHIEU1, KHNAP1, GIAO1, BH2,
+  KHO3a, TIENTHUA2, UUDAI1, QUAYUI1, SEPAY1, TINGEE1, CKNOIDUNG1, KHSDT1, DONVI1a, TIENKHOA2, P3.
+  Đỏ SẴN, cùng số ca hỏng như trước khi sửa: VIQUA1 (2), COLY1 (1), QUATANG1 (4), GIAMDOT1 (15), HOANTIEN2b (13).
