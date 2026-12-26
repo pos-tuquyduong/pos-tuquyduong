@@ -17,6 +17,7 @@ const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth
 const { getNow } = require('../utils/helpers');
 const anhThe = require('../utils/anhThe');   // CT-1b: ảnh chương trình — luật ảnh MỘT chỗ
 const ctLuat = require('../utils/chuongTrinh');   // CT-1b: vị từ "đang chạy", bản chụp, kiểu / kênh, trần % hạng
+const combo = require('../utils/combo');   // COMBO-1a: kiểu Combo — dạng cấu hình, món có thật, giá lẻ, tên món cho quầy
 
 const GIOI_HAN = {
   TEN_TOI_DA: 80, MO_TA_TOI_DA: 200, LY_DO_TOI_DA: 200,
@@ -44,7 +45,7 @@ const LOI_QUAY = {
   CHUONG_TRINH_SAI: [400, 'Chương trình không hợp lệ'],
   CHUONG_TRINH_KHONG_CO: [404, 'Không tìm thấy chương trình'],
   CT_THIEU_ANH: [400, 'Chương trình đang bật phải có ảnh — tải ảnh trước rồi bật; muốn xoá ảnh thì tắt chương trình trước'],
-  CT_KIEU_CHUA_LAM: [400, 'Kiểu combo chưa làm — chọn kiểu theo người'],
+  CT_KIEU_CHUA_LAM: [400, 'Kiểu combo chưa làm — chọn kiểu theo người'],   // COMBO-1a: đường lưu không còn trả mã này; giữ theo kế hoạch đã duyệt (ke_hoach mục 3, đoạn Cài đặt) — chưa nơi nào đọc, xoá ở việc dọn sau
   SDT_KHONG_HOP_LE: [400, 'SĐT không hợp lệ'],
 };
 /** { status, error, code } của một mã lỗi; `loi` thay lời mặc định bằng lời cụ thể hơn. */
@@ -125,7 +126,8 @@ const ngayHoacTrong = (v) => (v === undefined || v === null || v === '' ? null :
 const MAC_DINH = { mo_ta: '', loai: 'khac', mien_so_mon: 0, mien_gia_toi_da: null, giam_ca_don_pt: 0, giam_con_lai_pt: 0, chi_tai_quan: true, can_xem_giay_to: false,
   gioi_han_ky: 'nam', gioi_han_so: 1, bat_dau: null, ket_thuc: null, dang_bat: false,
   // CT-1b: giam_pt = ô gộp "giảm % các món còn lại" (thay hai ô cũ — giữ cột cũ để đọc dữ liệu cũ); ba công tắc mặc định tắt; kiểu người chỉ tại quầy.
-  giam_pt: 0, mien_nhom: [], mien_mon: [], ten_nguoi: '', giay_to: '', kieu: 'nguoi', kenh: 'quay', cong_hang: false, hang_pt: {}, tich_diem: false, cho_voucher: false };
+  giam_pt: 0, mien_nhom: [], mien_mon: [], ten_nguoi: '', giay_to: '', kieu: 'nguoi', kenh: 'quay', cong_hang: false, hang_pt: {}, tich_diem: false, cho_voucher: false,
+  gia: null, o: [], mua_kem: [] };   // COMBO-1a: giá combo, các ô món, món mua kèm — chỉ kiểu combo (kiểu người: null / [] / [])
 // CT-1b (kế hoạch §3.5): thân KHÔNG còn nhận hai ô % cũ — máy chủ chỉ ghi ô gộp giam_pt, hai cột cũ giữ nguyên giá trị đang có (đọc dữ liệu cũ)
 const TRUONG = ['ten', ...Object.keys(MAC_DINH).filter((t) => !['giam_ca_don_pt', 'giam_con_lai_pt'].includes(t))];
 
@@ -139,7 +141,10 @@ const dangApi = (r) => ({
   giam_pt: Number(r.giam_pt) || 0, mien_nhom: ctLuat.docJson(r.mien_nhom, []), mien_mon: ctLuat.docJson(r.mien_mon, []), ten_nguoi: r.ten_nguoi || '',
   giay_to: r.giay_to || '', kieu: r.kieu || 'nguoi', kenh: r.kenh || 'quay', cong_hang: !!r.cong_hang, hang_pt: ctLuat.docJson(r.hang_pt, {}),
   tich_diem: !!r.tich_diem, cho_voucher: !!r.cho_voucher, khong_thoi_han: !r.ket_thuc,
+  gia: r.gia == null ? null : Number(r.gia), o: ctLuat.docJson(r.o, []), mua_kem: ctLuat.docJson(r.mua_kem, []).map(Number),   // COMBO-1a
 });
+/** COMBO-1a: combo kèm giá lẻ cộng lại của các món mặc định (để thấy lợi) — chỉ hiển thị. Kiểu người giữ y bố cục. */
+const kemGiaLe = (ds) => Promise.all(ds.map(async (r) => (r.kieu === 'combo' ? { ...r, gia_le: await combo.giaLe({ query, queryOne }, r.o) } : r)));
 const chuNgan = (v) => typeof v === 'string' && [...v.trim()].length <= GIOI_HAN.CHU_NGAN_TOI_DA;
 const laDsNhom = (v) => Array.isArray(v) && v.length <= GIOI_HAN.DS_NHOM_TOI_DA && v.every((x) => typeof x === 'string' && x.trim() && x.length <= GIOI_HAN.CHU_NGAN_TOI_DA);
 const laDsMon = (v) => Array.isArray(v) && v.length <= GIOI_HAN.DS_MON_TOI_DA && v.every((x) => so(x, 1, Number.MAX_SAFE_INTEGER));
@@ -153,7 +158,6 @@ const laPtHang = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Obj
 function kiemChuongTrinh(goc, than) {
   const g = { ...MAC_DINH, ...goc };
   for (const t of TRUONG) if (than && t in than && than[t] !== undefined) g[t] = than[t];
-  if (g.kieu === 'combo') return { loi: thanLoi('CT_KIEU_CHUA_LAM') };
   // CT-1b: "Không thời hạn" bật → ngày kết thúc trống; tắt → bắt buộc ngày kết thúc. Không gửi → theo ket_thuc như cũ.
   const khongHan = than?.khong_thoi_han;
   if (khongHan === true) g.ket_thuc = null;
@@ -167,7 +171,8 @@ function kiemChuongTrinh(goc, than) {
     so(g.mien_so_mon, 0, GIOI_HAN.MIEN_MON_TOI_DA),
     g.mien_gia_toi_da === null || so(g.mien_gia_toi_da, 1, GIOI_HAN.GIA_MIEN_TOI_DA),
     so(g.giam_ca_don_pt, 0, 100), so(g.giam_con_lai_pt, 0, 100), so(g.giam_pt, 0, 100),
-    g.mien_so_mon > 0 || g.giam_pt > 0,   // ít nhất một ưu đãi (CT-1b: ô gộp giam_pt thay hai ô cũ)
+    g.kieu !== 'nguoi' || g.mien_so_mon > 0 || g.giam_pt > 0,   // ít nhất một ưu đãi (CT-1b: ô gộp giam_pt thay hai ô cũ); COMBO-1a: combo — ưu đãi là giá combo
+    g.kieu !== 'combo' || combo.laCombo(g),   // COMBO-1a: giá, ô, mua kèm đúng dạng (món có thật kiểm ở route — cần đọc CSDL)
     khongHan === undefined || laBool(khongHan), khongHan !== false || ngayHoacTrong(g.ket_thuc) !== null,
     laDsNhom(g.mien_nhom), laDsMon(g.mien_mon), chuNgan(g.ten_nguoi), chuNgan(g.giay_to),
     ctLuat.KIEU.includes(g.kieu), ctLuat.KENH.includes(g.kenh), g.kieu !== 'nguoi' || g.kenh === 'quay',   // P24: kiểu người chỉ tại quầy
@@ -185,6 +190,7 @@ function kiemChuongTrinh(goc, than) {
     giam_pt: g.giam_pt, mien_nhom: JSON.stringify(g.mien_nhom.map((x) => x.trim())), mien_mon: JSON.stringify(g.mien_mon), ten_nguoi: g.ten_nguoi.trim(),
     giay_to: g.giay_to.trim(), kieu: g.kieu, kenh: g.kenh, cong_hang: g.cong_hang ? 1 : 0, hang_pt: JSON.stringify(g.hang_pt), tich_diem: g.tich_diem ? 1 : 0,
     cho_voucher: g.cho_voucher ? 1 : 0,
+    ...(g.kieu === 'combo' ? { gia: g.gia, o: JSON.stringify(combo.chuanO(g.o)), mua_kem: JSON.stringify([...new Set(g.mua_kem)]) } : { gia: null, o: '[]', mua_kem: '[]' }),
   } };
 }
 
@@ -195,13 +201,15 @@ function kiemChuongTrinh(goc, than) {
  */
 async function dsCongKhai() {
   const nay = homNay();
-  const dong = await query(`SELECT id, ma, ten, mo_ta, loai, kieu, kenh, bat_dau, ket_thuc FROM pos_chuong_trinh WHERE ${ctLuat.SQL_DANG_CHAY} ORDER BY id`, [nay, nay]);
+  // COMBO-1a: combo chưa vào App (COMBO-1c) — danh sách công khai giữ y như trước combo (hợp đồng /api/kh không đổi).
+  const dong = await query(`SELECT id, ma, ten, mo_ta, loai, kieu, kenh, bat_dau, ket_thuc FROM pos_chuong_trinh WHERE kieu <> 'combo' AND ${ctLuat.SQL_DANG_CHAY} ORDER BY id`, [nay, nay]);
   return (await anhThe.kemAnh({ query }, 'ct', dong)).map((r) => ({ ma: r.ma, ten: r.ten, mo_ta: r.mo_ta || '', loai: r.loai, dang_bat: true,
     kieu: r.kieu, kenh: r.kenh, anh: r.anh, bat_dau: r.bat_dau || null, ket_thuc: r.ket_thuc || null }));
 }
 
 const CAC_COT = ['ten', 'mo_ta', 'loai', 'mien_so_mon', 'mien_gia_toi_da', 'giam_ca_don_pt', 'giam_con_lai_pt', 'chi_tai_quan', 'can_xem_giay_to', 'gioi_han_ky', 'gioi_han_so', 'bat_dau', 'ket_thuc', 'dang_bat',
-  'giam_pt', 'mien_nhom', 'mien_mon', 'ten_nguoi', 'giay_to', 'kieu', 'kenh', 'cong_hang', 'hang_pt', 'tich_diem', 'cho_voucher'];   // CT-1b
+  'giam_pt', 'mien_nhom', 'mien_mon', 'ten_nguoi', 'giay_to', 'kieu', 'kenh', 'cong_hang', 'hang_pt', 'tich_diem', 'cho_voucher',   // CT-1b
+  'gia', 'o', 'mua_kem'];   // COMBO-1a
 
 const router = express.Router();
 const quyen = [authenticate, checkPermission('manage_promotions')];
@@ -219,11 +227,17 @@ const bao = (fn) => async (req, res) => {
 const docDong = async (id) => (/^\d+$/.test(String(id)) ? queryOne('SELECT * FROM pos_chuong_trinh WHERE id = ?', [Number(id)]) : null);
 // CT-1b: ảnh bắt buộc khi BẬT (P16–P18). Tạo mới chưa có id nên chưa thể có ảnh — tạo tắt, tải ảnh, rồi bật.
 const coAnh = async (id) => !!(id && await queryOne("SELECT 1 AS co FROM pos_anh_the_them WHERE loai = 'ct' AND ma = ?", [Number(id)]));
-const traCt = async (id) => (await anhThe.kemAnh({ query }, 'ct', [dangApi(await queryOne('SELECT * FROM pos_chuong_trinh WHERE id = ?', [Number(id)]))]))[0];
+const traCt = async (id) => (await anhThe.kemAnh({ query }, 'ct', await kemGiaLe([dangApi(await queryOne('SELECT * FROM pos_chuong_trinh WHERE id = ?', [Number(id)]))])))[0];
+/** COMBO-1a: món của combo có thật (đang bán, có giá, không topping, đúng cỡ) — lúc thêm, lúc đổi ô / mua kèm, lúc bật. Tắt / đổi chữ không chặn (combo có món
+ * vừa ngừng bán vẫn tắt được). → null | lỗi CHUONG_TRINH_SAI có lời cụ thể. */
+const kiemMonCombo = async (g) => {
+  const l = await combo.kiemMon({ query, queryOne }, JSON.parse(g.o), JSON.parse(g.mua_kem));
+  return l ? thanLoi('CHUONG_TRINH_SAI', l) : null;
+};
 
 router.get('/', ...quyen, bao(async (req, res) => {
   const ds = await query('SELECT * FROM pos_chuong_trinh ORDER BY id');
-  res.json({ success: true, data: await anhThe.kemAnh({ query }, 'ct', ds.map(dangApi)), khoang_tuoi: await docKhoangTuoi() });
+  res.json({ success: true, data: await anhThe.kemAnh({ query }, 'ct', await kemGiaLe(ds.map(dangApi))), khoang_tuoi: await docKhoangTuoi() });
 }));
 
 // CT-1b: chương trình bán được ở quầy hôm nay (kiểu người — luôn kênh quầy, đang chạy; CÙNG vị từ với đường đơn chuongTrinh.docChuongTrinhChay) + món bật "không vào chương trình" — MỌI nhân viên đăng nhập đọc được (màn Bán
@@ -232,7 +246,12 @@ router.get('/dang-chay', authenticate, bao(async (req, res) => {
   const nay = homNay();
   const ds = await query(`SELECT * FROM pos_chuong_trinh WHERE kieu = 'nguoi' AND ${ctLuat.SQL_DANG_CHAY} ORDER BY id`, [nay, nay]);
   const mon = await query('SELECT id FROM pos_products WHERE khong_vao_ct = 1 ORDER BY id');
-  res.json({ success: true, data: await anhThe.kemAnh({ query }, 'ct', ds.map((r) => ctLuat.chupCt(r, nay))), mon_khong_vao_ct: mon.map((m) => Number(m.id)) });
+  // COMBO-1a: combo bán ở quầy hôm nay (kênh quầy / cả hai, CÙNG vị từ với đường đơn combo.docComboChay) — khoá riêng, `data` giữ y như cũ.
+  const cb = await query(`SELECT * FROM pos_chuong_trinh WHERE kieu = 'combo' AND kenh IN ('quay', 'ca_hai') AND ${ctLuat.SQL_DANG_CHAY} ORDER BY id`, [nay, nay]);
+  const dsCb = [];
+  for (const r of cb) dsCb.push(await combo.kemTen({ query, queryOne }, combo.chupCombo(r)));
+  res.json({ success: true, data: await anhThe.kemAnh({ query }, 'ct', ds.map((r) => ctLuat.chupCt(r, nay))), mon_khong_vao_ct: mon.map((m) => Number(m.id)),
+    combo: await anhThe.kemAnh({ query }, 'ct', dsCb) });
 }));
 
 // Khoảng tuổi cho ngày sinh (hai khoá cài đặt, ghi CÙNG LÚC trong một giao dịch). Đứng TRƯỚC /:id.
@@ -251,6 +270,8 @@ router.post('/', ...quyen, bao(async (req, res) => {
   const kq = kiemChuongTrinh({}, req.body);
   if (kq.loi) return traLoi(res, kq.loi);
   const g = kq.gt;
+  const loiMon = g.kieu === 'combo' ? await kiemMonCombo(g) : null;
+  if (loiMon) return traLoi(res, loiMon);
   if (g.dang_bat) return traLoi(res, thanLoi('CT_THIEU_ANH'));
   const ma = 'ct_' + crypto.randomBytes(4).toString('hex');
   const ghi = await nk.ghi(req, nkCt(), (tx) => tx.run(`INSERT INTO pos_chuong_trinh (ma, ${CAC_COT.join(', ')}, tao_luc, sua_boi) VALUES (?, ${CAC_COT.map(() => '?').join(', ')}, ?, ?)`,
@@ -264,6 +285,9 @@ router.put('/:id', ...quyen, bao(async (req, res) => {
   const kq = kiemChuongTrinh(dangApi(dong), req.body);
   if (kq.loi) return traLoi(res, kq.loi);
   const g = kq.gt;
+  const doiMon = 'o' in (req.body || {}) || 'mua_kem' in (req.body || {}) || g.kieu !== dong.kieu || (g.dang_bat && !Number(dong.dang_bat));
+  const loiMon = g.kieu === 'combo' && doiMon ? await kiemMonCombo(g) : null;
+  if (loiMon) return traLoi(res, loiMon);
   if (g.dang_bat && !(await coAnh(dong.id))) return traLoi(res, thanLoi('CT_THIEU_ANH'));   // P1: chương trình cũ chưa ảnh vẫn chạy tới lần lưu kế tiếp
   await nk.ghi(req, nkCt(dong.id), (tx) => tx.run(`UPDATE pos_chuong_trinh SET ${CAC_COT.map((c) => `${c} = ?`).join(', ')}, sua_luc = ?, sua_boi = ? WHERE id = ?`,
     [...CAC_COT.map((c) => g[c]), getNow(), req.user.username, dong.id]));

@@ -94,7 +94,8 @@ function luatMon(p, coDong = true) {
       ['co_ten', CHU], ['co_ten_ngan', CHU], ['ten_dot', CHU], ['dot_id', MA], ['cha', MA], ['so_phan', DEM], ['tich_diem', SUY], ['is_special_group', CO],
       ['from_package', CO], ['note', CHU], ['notes', CHU], ['signup_unit_price', Q3], ['dot_unit_price', Q3], ['id', MA], ['order_id', MA], ['dong_cha_id', MA],
       ['gia_kenh', cho('2c', 'giá kênh sàn')], ['sua_gia_boi', CHU], ['sx_finished_product_id', MA],
-      ['gia_ct', CT_TIEN], ['ct_phan', CHU], ['ct_khong', CO]]),   // CT-1b: giá chương trình / phần (nhãn) / công tắc của chính topping
+      ['gia_ct', CT_TIEN], ['ct_phan', CHU], ['ct_khong', CO],   // CT-1b: giá chương trình / phần (nhãn) / công tắc của chính topping
+      ['combo_so', MA]]),   // COMBO-1a: dòng thuộc combo số mấy trong đơn (nhãn gom dòng — tiền dòng vẫn ở unit_price)
   };
 }
 

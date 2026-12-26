@@ -87,6 +87,8 @@ const TEN_COT = {
   // CT-1b: chương trình đặc biệt (khuôn chung) + công tắc món
   giam_pt: '% giảm các món còn lại', mien_nhom: 'nhóm được miễn', mien_mon: 'món được miễn', ten_nguoi: 'người được miễn', giay_to: 'giấy tờ',
   kenh: 'kênh bán', cong_hang: 'cộng giảm hạng', hang_pt: '% giảm theo hạng', cho_voucher: 'cho dùng voucher tiền', khong_vao_ct: 'không vào chương trình khuyến mãi',
+  // COMBO-1a: chương trình kiểu Combo
+  gia: 'giá combo', o: 'các ô món', mua_kem: 'món mua kèm',
   // khoá pos_settings hay sửa
   flash_enabled: 'bật Giờ vàng', flash_start: 'giờ bắt đầu', flash_end: 'giờ kết thúc', flash_percent: '% giảm Giờ vàng', flash_product_keys: 'món áp dụng', flash_mon_gia: 'mức giảm từng món',
   store_name: 'tên quán', store_address: 'địa chỉ', store_phone: 'số điện thoại', store_slogan: 'khẩu hiệu', store_tax_id: 'mã số thuế', store_logo: 'logo',
