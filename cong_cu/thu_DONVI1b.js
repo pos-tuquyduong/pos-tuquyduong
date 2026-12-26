@@ -762,6 +762,56 @@ async function main() {
     k('K15 nhịp đầu tiên đã là giờ hộ 2 → đang bán hộ 2, khay hộ 1 thành khay đã rút (đếm được), một dòng nhật ký 1 → 2', kq.ban?.ho === 2 && js(kq.doi) === js([{ tu_ho: 1, sang_ho: 2, theo: 'lich' }]) && kq.rut?.length === 1 && kq.rut[0].ho === 1, js(kq));
   });
 
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[M] két: giả lập tiền THẬT trong khay — hàm thật ketHo, sổ trong bộ nhớ, dãy ngẫu nhiên cố định (cùng hạt giống → cùng dãy)');
+  await chay('M', async () => {
+    const D = '2026-12-26', gio = (m) => `${D}T${String(7 + Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00`, MOC = '2026-12-20T12:00:00';
+    let tien, dong;
+    const doc = async (sql, a) => {
+      if (sql.startsWith('SELECT * FROM pos_doi_soat_ghi')) return dong.map((g) => ({ ...g })).reverse();
+      const [tu, den] = a.slice(-3), x = tien.filter((y) => y.luc >= tu && y.luc < den);
+      return [{ n: x.reduce((s, y) => s + y.n, 0), dong: x.length }];
+    };
+    const dau = (so) => { tien = []; dong = [{ id: 1, loai: 'ket', ky: '2026-12-25', luc: '2026-12-25T21:00:00', so_tien: so, de_lai: so }]; };
+    const ghi = (m, so, deLai) => dong.push({ id: dong.length + 1, loai: 'ket', ky: D, luc: gio(m), so_tien: so, de_lai: deLai });
+    const xem = () => ket.ketHo(doc, { ho: 1, ky: D, moc: MOC });
+    const gon = (kq) => kq.cac_ca.map((c) => [c.so_dem, c.so_theo_so]);
+    // số tính tay: 5 triệu, cất 4 triệu, gõ dư số 0, đếm đúng 1 triệu
+    const day = [];
+    for (const them of [0, 50000]) {
+      dau(5000000); ghi(1, 5000000, 1000000); ghi(2, 10000000, 10000000);
+      if (them) tien.push({ luc: gio(3), n: them });
+      ghi(4, 1000000 + them, 1000000 + them); day.push(gon(await xem()));
+      ghi(5, 1000000 + them, 1000000 + them); day.push(gon(await xem()));
+    }
+    const dung = (them) => [[5000000, 5000000], [1000000 + them, 1000000 + them]];
+    k('M1 cất tiền rồi gõ dư số 0, đếm lại đúng (có / không có khách ở giữa, lưu một / hai lần) → khớp, không báo thiếu 4.000.000 oan', js(day) === js([dung(0), dung(0), dung(50000), dung(50000)]), js(day));
+    let hat = 20261226;
+    const R = (n) => { hat = (hat * 1103515245 + 12345) % 2147483648; return Math.floor((hat / 2147483648) * n); };
+    const dem1 = { khongMat: 0, oan: 0, mat: 0, giau: 0, saiTong: 0 }, vd = [];
+    for (let v = 0; v < 12000; v++) {
+      dau(1000);
+      let that = 1000, m = 0, mat = 0, nham = false, coNham = false;
+      for (let b = 2 + R(5); b > 0; b--) {
+        m += 1 + R(20);
+        const viec = R(10);
+        if (viec < 4) { const x = (1 + R(40)) * 5 * (R(5) ? 1 : -1); that += x; tien.push({ luc: gio(m), n: x }); }
+        else if (viec === 4) { const x = (1 + R(6)) * 5; that -= x; mat += x; }
+        else if (viec < 7) { const x = [Math.floor(that / 10), that * 10, that + 90, Math.max(0, that - 180)][R(4)]; ghi(m, x, x); nham = coNham = true; }
+        else { const deLai = nham || R(2) ? that : R(Math.max(1, that)); ghi(m, that, deLai); that = deLai; nham = false; }
+      }
+      if (that <= 0) continue;
+      ghi(m + 5, that, that);
+      const kq = await xem(), tong = kq.cac_ca.reduce((s, c) => s + c.chenh, 0);
+      if (mat) dem1.mat++; else dem1.khongMat++;
+      if (!mat && kq.trang_thai !== 'khop') { dem1.oan++; vd.push(js(gon(kq))); }
+      if (mat && kq.trang_thai !== 'lech') { dem1.giau++; vd.push(`mất ${mat}: ${js(gon(kq))}`); }
+      if (!coNham && tong !== -mat) { dem1.saiTong++; vd.push(`mất ${mat}: ${js(gon(kq))}`); }
+    }
+    k('M2 12.000 ngày giả lập có gõ nhầm, cất tiền, thu / hoàn: không mất tiền thì KHÔNG ngày nào báo lệch', dem1.khongMat > 5000 && dem1.oan === 0, `${js(dem1)} ${vd.slice(0, 3).join(' ; ')}`);
+    k('M3 … có mất tiền thật thì KHÔNG ngày nào hiện khớp; không gõ nhầm thì tổng chênh = đúng số mất', dem1.mat > 2000 && dem1.giau === 0 && dem1.saiTong === 0, `${js(dem1)} ${vd.slice(0, 3).join(' ; ')}`);
+  });
+
   sv.close();
 }
 

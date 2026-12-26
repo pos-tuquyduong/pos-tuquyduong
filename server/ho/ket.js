@@ -50,46 +50,52 @@ async function khayLuc(doc, { ho, den, moc }) {
 const soTai = async (doc, loc) => (await khayLuc(doc, loc)).so;
 
 /** Két khay hộ `ho` của ngày `ky` — cùng dạng soKet, thêm `cac_ca` (mỗi lần đếm một dòng) và `sau_dem` (đếm rồi mà còn tiền vào / ra: giờ phải có bao nhiêu).
- *  ĐẾM LẠI = sửa số của lần đếm trước trong ngày (dòng mới nhất là số dùng, dòng cũ còn trong lịch sử) — khi:
- *  (a) số vừa đếm bằng ĐÚNG sổ tính từ trước một lần đếm nào đó trong ngày, và không phải sổ nối tiếp: các lần từ đó tới giờ là gõ nhầm / khai cất tiền mà chưa cất;
- *  (b) từ lần trước không có khoản tiền nào, và lần trước không cất tiền, hoặc số vừa đếm gần sổ trước khi cất hơn là gần "để lại".
- *  Còn lại là lần đếm mới, nối tiếp "để lại" — lần trước lệch thì dòng lệch giữ nguyên. Ngày của thời một khay: mọi lần là sửa, như soKet. */
+ *  Mỗi lần đếm NỐI TỪ một mốc (`goc`: mở két / lần đếm trước nào đó): sổ = "để lại" của mốc + tiền từ mốc tới nay; các lần đếm nằm giữa là gõ nhầm, chỉ còn trong
+ *  lịch sử. Chọn mốc:
+ *  (a) số vừa đếm không bằng sổ nối từ lần gần nhất mà bằng ĐÚNG sổ nối từ một mốc cũ hơn → mốc ấy (mốc đang dùng trước, rồi tới mốc
+ *  đã bị (b) thay; gần nhất trước);
+ *  (b) từ lần trước không có khoản tiền nào, và lần trước không cất tiền, hoặc số vừa đếm gần sổ trước khi cất hơn là gần "để lại" → sửa số lần trước: mốc của nó;
+ *  còn lại → lần gần nhất (lần đếm mới; lần trước lệch thì dòng lệch giữ nguyên). Ngày của thời một khay: luôn là mốc đầu ngày, như soKet.
+ *  Đếm KHỚP rồi thì bỏ hẳn các mốc đã bị thay — số về sau trùng tình cờ với chúng không được xoá dòng thừa / thiếu thật. */
 async function ketHo(doc, { ho, ky, moc }) {
   const hetNgay = dauNgay(addDaysToDateString(ky, 1)), motKhay = ky < moc.slice(0, 10);
-  const cac = [];   // mỗi lần đếm: { truoc: dòng đếm / mở két ngay trước, vao: tiền vào − ra từ đó, g, lichSu }
-  const soCua = (c) => (c.truoc ? so(c.truoc.de_lai) + c.vao : null);
-  let truoc = null;
-  for (const g of await docDem(doc, ho, ky, moc)) {
-    if (g.loai !== 'ket_mo' && g.ky === ky) {
-      const t = truoc ? await docTien(doc, { ho, tu: truoc.chot, den: g.chot, moc }) : { n: 0, dong: 0 };
-      const ca = { truoc, vao: t.n, g, lichSu: [g] };
-      const lui = (i) => ({ truoc: cac[i].truoc, vao: cac.slice(i).reduce((s, c) => s + c.vao, t.n), g, lichSu: [g, ...cac.slice(i).flatMap((c) => c.lichSu)] });
-      const n = so(g.so_tien), noi = soCua(ca), cuoi = cac.length - 1;
-      let i = motKhay ? Math.min(cuoi, 0) : cuoi;   // sửa từ lần đếm thứ i; −1 = lần đếm mới
-      if (!motKhay) while (i >= 0 && !(n === soCua(lui(i)) && n !== noi)) i--;   // (a)
-      if (i < 0 && cuoi >= 0 && t.dong === 0) {   // (b)
-        const { de_lai: deLai, so_tien: soTien } = cac[cuoi].g, cu = soCua(lui(cuoi));
-        if (so(deLai) === so(soTien) || (cu === null ? n !== noi : Math.abs(n - cu) <= Math.abs(n - noi))) i = cuoi;
-      }
-      if (i >= 0) cac.splice(i, cac.length, lui(i));
-      else cac.push(ca);
+  const ds = await docDem(doc, ho, ky, moc), trongNgay = ds.filter((g) => g.loai !== 'ket_mo' && g.ky === ky);
+  let truoc = ds.filter((g) => !trongNgay.includes(g)).pop() || null;
+  let goc = [{ g: truoc, tong: 0, cac: [] }];   // tong: tiền vào − ra từ đầu dãy tới mốc; cac: các lần đếm tính tới mốc, mỗi lần { o: mốc nối, vao, g }
+  const soCua = ({ o, vao }) => (o.g ? so(o.g.de_lai) + vao : null);
+  let tong = 0;
+  for (const g of trongNgay) {
+    const t = truoc ? await docTien(doc, { ho, tu: truoc.chot, den: g.chot, moc }) : { n: 0, dong: 0 };
+    tong += t.n;
+    const n = so(g.so_tien), ganNhat = goc[goc.length - 1], lanTruoc = ganNhat.cac[ganNhat.cac.length - 1];
+    const noi = (o) => soCua({ o, vao: tong - o.tong });
+    let o = ganNhat;
+    if (motKhay) [o] = goc;
+    else if (lanTruoc) {
+      const cu = noi(lanTruoc.o), khongCat = so(ganNhat.g.de_lai) === so(ganNhat.g.so_tien);
+      const sua = t.dong === 0 && (khongCat || (cu === null ? n !== noi(ganNhat) : Math.abs(n - cu) <= Math.abs(n - noi(ganNhat))));   // (b)
+      const bang = (cacMoc) => cacMoc.findLast((x) => noi(x) === n);
+      o = (n !== noi(ganNhat) && (bang(ganNhat.cac.map((c) => c.o)) || bang(goc))) || (sua ? lanTruoc.o : ganNhat);   // (a) trước
     }
+    const cac = [...o.cac, { o, vao: tong - o.tong, g }];
+    goc = [...(n === noi(o) ? cac.map((c) => c.o) : goc), { g, tong, cac }];
     truoc = g;
   }
+  const { cac } = goc[goc.length - 1];
   const cacCa = cac.map((c) => {
     const { g } = c, soSach = soCua(c);
     const chenh = soSach === null ? null : so(g.so_tien) - soSach;
     return { so_dem: so(g.so_tien), de_lai: so(g.de_lai), nguoi: g.nguoi, luc: g.luc, so_theo_so: soSach, chenh, trang_thai: chenh === null ? 'chua_co_moc' : chenh === 0 ? 'khop' : 'lech' };
   });
   const cuoi = cacCa[cacCa.length - 1] || null;
-  const moc0 = cuoi ? cac[cac.length - 1].truoc : truoc;
+  const moc0 = cuoi ? cac[cac.length - 1].o.g : truoc;
   const het = truoc && await docTien(doc, { ho, tu: truoc.chot, den: hetNgay, moc });
   const soHet = het ? so(truoc.de_lai) + het.n : null;
   return {
     ky, trang_thai: !cuoi ? 'chua_dem' : cacCa.some((c) => c.trang_thai === 'lech') ? 'lech' : cuoi.trang_thai, so_dem: cuoi?.so_dem ?? null, de_lai: cuoi?.de_lai ?? null,
     nguoi: cuoi?.nguoi || null, luc: cuoi?.luc || null, moc: moc0 ? { ky: moc0.ky, de_lai: so(moc0.de_lai), mo_ket: moc0.loai === 'ket_mo' } : null,
     so_theo_so: cuoi ? cuoi.so_theo_so : soHet, chenh: cuoi?.chenh ?? null, sau_dem: cuoi && het.dong > 0 ? soHet : null,
-    lich_su: cac.flatMap((c) => c.lichSu).sort((a, b) => Number(b.id) - Number(a.id)), cac_ca: cacCa,
+    lich_su: trongNgay.sort((a, b) => Number(b.id) - Number(a.id)), cac_ca: cacCa,
     tien_mat: await tienKhay(doc, { ho, tu: dauNgay(ky), den: hetNgay, moc }),
   };
 }
