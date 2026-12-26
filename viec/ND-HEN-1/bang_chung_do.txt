@@ -1,0 +1,39 @@
+ND-HEN-1 — bằng chứng ĐỎ: hai bài HIỆN TẠI chạy trên server/ + client/src/ của GỐC f02b99f (PHIEU: ND-HEN-1), kho tạm, máy chủ thật.
+Lệnh: node cong_cu/<bài> --goc <cây gốc f02b99f>   (26.12.2026)
+
+SỐ CA cong_cu/thu_NDHEN1.js: 73
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+═══ cong_cu/thu_NDHEN1.js trên gốc: 4 đạt · 20 hỏng (thoát 1) ═══
+Bốn ca xanh trên gốc là CỐ Ý: P1, P1b (không gửi `luc` → giống từng byte, phải xanh cả hai bên); V1, V2 đọc hợp đồng / bộ kiểm của cây hiện tại.
+"không hẹn được: HTTP 200" = gốc bỏ qua `luc` và ĐĂNG NGAY — đúng điều việc này sửa; đoạn dừng ở đó nên gốc in ít ca hơn (24).
+  ✗ N1 nd_hen đủ cột theo phiếu
+  ✗ N2 nd_nhat_ky của kho MỚI vẫn CHECK đúng 6 việc như máy thật […]; nhật ký hẹn ở bảng riêng cùng cột
+  ✗ N — sập  — Error: Cannot find module '<gốc>/server/nang_cap/116_nd_hen.js'
+  ✗ G — sập  — TypeError: T.gioHenDuoc is not a function
+  ✗ H — sập  — RangeError: Only finite numbers (not Infinity or NaN) can be passed as arguments
+  ✗ T1 — sập  — Error: không hẹn được: HTTP 200
+  ✗ T4 — sập  — Error: không hẹn được: HTTP 200
+  ✗ T5 — sập  — Error: không hẹn được: HTTP 200
+  ✗ T6 — sập  — Error: không hẹn được: HTTP 200
+  ✗ T7 — sập  — Error: không hẹn được: HTTP 200
+  ✗ T8 — sập  — Error: không hẹn được: HTTP 200
+  ✗ D1 — sập  — Error: không hẹn được: HTTP 200
+  ✗ D2 — sập  — Error: không hẹn được: HTTP 200
+  ✗ L1 — sập  — Error: không hẹn được: HTTP 200
+  ✗ L3 — sập  — Error: không hẹn được: HTTP 200
+  ✗ L4 — sập  — Error: không hẹn được: HTTP 200
+  ✗ X — sập  — Error: không hẹn được: HTTP 200
+  ✗ Q — sập  — Error: không hẹn được: HTTP 200
+  ✗ K — sập  — Error: không hẹn được: HTTP 200
+  ✗ B — sập  — Error: không hẹn được: HTTP 200
+ND-HEN-1: 4 đạt · 20 hỏng
+
+═══ cong_cu/thu_NDAPI1.js (bài cũ, sửa số đếm / danh sách theo LUAT §6.7) trên gốc: 84 đạt · 6 hỏng (thoát 1) ═══
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng […]  — cũ 224 khớp 224 · nd 66 · cors 75 · thêm 44
+  ✗ F5 mỗi cửa cần quyền […] (12 cửa × 4 quyền)  — nd_xem: GET /hen → 404 · nd_cap_nhat: DELETE /hen/1 → 404
+  ✗ K1 export-all có trang "Nội dung App (JSON)" […] không trang thô nào của bảng nd_*  — nhãn 6
+  ✗ K3 donThu.js: 8 bảng nd_* đăng ký "không bao giờ dọn" […]
+  ✗ L1 PHIEN_BAN: 2; khối máy đọc liệt kê ĐÚNG tập cửa của router nd (so bằng, hai chiều; 15 cửa)
+  ✗ L2 giới hạn trong hợp đồng = hằng của server/nd/tinh.js = số viết tay
+84 đạt · 6 hỏng
