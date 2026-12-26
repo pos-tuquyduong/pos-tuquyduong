@@ -1,4 +1,9 @@
-# DONVI-1b — kế hoạch (CHỜ DUYỆT)
+# DONVI-1b — kế hoạch (ĐÃ DUYỆT 25–26.12.2026)
+
+> **Đọc kèm phần chủ quán duyệt ở cuối `phieu.md` — phần đó THẮNG.** Khác bản dưới: (Q6) đơn hộ khác KHÔNG chặn cứng mà cần quyền `qt_don_ho_khac` + PIN, không quyền thì xin đích
+> danh ở mục Việc; (Q7) đơn App / sàn tính cho hộ ĐANG BÁN, không có `HO_ONLINE`; (Q10) tiền đầu két cài sẵn từng hộ, máy tự mở két; (Q2) dải nhắc màu vàng; (Q13) thêm tông
+> Xanh thiên thanh cho Sami; lịch sang hộ chưa có cổng chuyển khoản bị từ chối. Đã làm: két chia theo CA KHAY (đổi A → B → A trong ngày vẫn đúng từng khay) thay vì chỉ theo ngày;
+> bản mẫu giao diện chưa sửa được (xem `## Câu hỏi` của `trang_thai.md`).
 
 **Lời thường trước:** đổi hộ ở quầy sẽ giống như mở một phần mềm khác: màu đổi theo hộ, trên cùng mọi màn có dải "Đang bán: <tên hộ>", tới giờ đổi mà
 quầy còn giỏ dở thì **máy chủ tự chờ** giỏ in xong / trống rồi mới đổi, két hộ cũ tự chuyển sang "Chờ đếm" (không bắt dừng bán). Việc lớn (ước ~1.500
