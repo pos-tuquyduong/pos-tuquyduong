@@ -273,8 +273,8 @@ function monGomCombo(monGoc, dongTo, combo) {
 
 /**
  * Một tờ hoá đơn. `lien`: 'khach' | 'luu'. `inLai`: true → thêm dòng "IN LẠI · LẦN n" (n = số lần đã in + 1, tối thiểu 2).
- * `gom` (COMBO-1b): true → combo thành MỘT dòng có món bên trong (mọi tờ quầy, qua danhSachTo); mặc định false = từng dòng hàng như trước
- * (server/utils/dongHoaDon.js của App KH đọc hàm này — hợp đồng /api/kh không đổi).
+ * `gom` (COMBO-1b): true → combo thành MỘT dòng có món bên trong (mọi tờ quầy, qua danhSachTo; COMBO-1c: cả bill App KH — server/utils/dongHoaDon.js);
+ * mặc định false = từng dòng hàng như trước.
  * Trả { lien, nhan, dau, mon, tien[], thanh_toan[], diem[], ma_diem, chan[], in_lai, canh_bao }.
  * Mỗi dòng tiền / thanh toán / điểm: { khoa, ten, tien, dam }.
  */

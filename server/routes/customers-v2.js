@@ -20,6 +20,7 @@ const gioiThieu = require("../utils/gioiThieu");   // GIOI-THIEU-1
 const { thanLoi: thanLoiKh } = require("./kh/loi");   // HO-SO-2: cùng mã + lời với App (EMAIL_SAI, GIOI_TINH_SAI, HOA_DON_*)
 const soDiaChi = require("../utils/soDiaChi");   // SO-DIA-CHI-1: sổ địa chỉ (cùng hàm với App)
 const { chuanDiaChi } = require("../utils/maKhach");
+const { COT_MON_THE } = require("../utils/donQuay");   // COMBO-1c: chữ món của "Lịch sử đơn", combo một mục
 const nhatKy = require("../nhat_ky/duLieu");   // NHAT-KY-1: dòng "Sửa thông tin khách" trong giao dịch của cửa
 
 const router = express.Router();
@@ -307,7 +308,7 @@ router.get("/:phone/full", authenticate, async (req, res) => {
     const orders = await query(
       `SELECT o.*, (SELECT c.giao_ve FROM pos_giao_chuyen c WHERE c.order_id = o.id) AS giao_ve,
         EXISTS (SELECT 1 FROM pos_giao_chuyen c WHERE c.order_id = o.id) AS co_giao,
-        (SELECT group_concat(i.product_name || ' ×' || i.quantity, ', ') FROM pos_order_items i WHERE i.order_id = o.id) AS mon_tom_tat
+        ${COT_MON_THE('o')}
        FROM pos_orders o WHERE o.customer_phone = ? ORDER BY o.created_at DESC LIMIT 20`,
       [phone],
     );

@@ -1696,7 +1696,7 @@ async function taoDonGoc(req, res, phien = null) {
         giam_aha: giamAha,
         vouchers: dongVoucher,
         total,
-        items: orderItems,
+        items: orderItems.map(({ combo_ct: _, ...d }) => d),   // COMBO-1c: bản chụp combo là dữ liệu nội bộ của lúc tính, không trả ra màn hình
         balance_after: balanceAfter,
         nap: goiNap ? { vao_tk: goiNap.vao_tk, thuong: goiNap.vao_tk - goiNap.khach_tra } : null,
         so_gift_card: soGift,

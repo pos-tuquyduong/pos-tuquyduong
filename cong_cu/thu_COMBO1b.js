@@ -359,8 +359,8 @@ async function main() {
     const thang = HD.dungHoaDon(hd, {}, { lien: 'khach' });
     k('B4b (K5, /api/kh) dungHoaDon không cờ → vẫn từng dòng hàng (dòng i ↔ mon[i]), không dòng combo', thang.mon.length === hd.mon.length && !thang.mon.some((m) => m.combo || m.con), J(thang.mon.map((m) => m.ten)));
     const dk = await im(async () => dongHoaDonKhach(await mot('SELECT * FROM pos_orders WHERE id = ?', [r1.order.id])));
-    k('B4c (K5) dòng hoá đơn App KH của đơn combo: vẫn từng món có tiền (5 dòng), không dòng tên combo', Array.isArray(dk) && J(dk.filter((d) => d.loai === 'mon').map((d) => [d.trai, d.phai]))
-      === J([['2 x Trà A (M)', '51.818đ'], ['+ Trân châu T', '9.000đ'], ['2 x Bánh C', '48.882đ'], ['1 x Trà A (M)', '27.000đ'], ['+ Trân châu T', '4.500đ']]) && !J(dk).includes('Combo Trà Bánh'),
+    k('B4c (đổi ở COMBO-1c) dòng hoá đơn App KH của đơn combo: cùng cách gom với bill quầy — combo một dòng có tiền, món bên trong ngay dưới không tiền', Array.isArray(dk) && J(dk.filter((d) => d.loai === 'mon').map((d) => [d.trai, d.phai]))
+      === J([['2 x Combo Trà Bánh', '100.700đ'], ['· Trà A (M)', ''], ['+ Trân châu T', '9.000đ'], ['· Bánh C (+3.000đ)', ''], ['1 x Trà A (M)', '27.000đ'], ['+ Trân châu T', '4.500đ']]),
     J(Array.isArray(dk) ? dk.filter((d) => d.loai === 'mon').map((d) => [d.trai, d.phai]) : dk));
     // bill dự phòng (cửa hoá đơn lỗi)
     const don = await goi('GET', `/pos/orders/${r1.order.id}`);

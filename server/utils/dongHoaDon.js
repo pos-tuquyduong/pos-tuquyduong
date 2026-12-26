@@ -62,8 +62,8 @@ async function diemThuHoiCua(o) {
 }
 
 /** Dẹt một tờ (kết quả dungHoaDon của quầy) thành danh sách dòng, đúng thứ tự vẽ của HoaDonTo. the[i] ≠ null → dòng hàng i là thẻ hạng;
- *  nhan[i] → khoá `nhan_uu_dai` của dòng món i (KH-THEM-TT-1 — chỉ khi có). */
-function detTo(to, the = [], nhan = []) {
+ *  nhan[i] → khoá `nhan_uu_dai` của dòng món i (KH-THEM-TT-1 — chỉ khi có); nhanCombo(m) → nhãn của dòng tên combo. */
+function detTo(to, the = [], nhan = [], nhanCombo = () => null) {
   const { dau } = to;
   const ds = [];
   if (to.canh_bao) ds.push(dong('canh_bao', to.canh_bao, '', { dam: true }));
@@ -73,8 +73,16 @@ function detTo(to, the = [], nhan = []) {
   if (to.nhan) ds.push(dong('nhan', to.nhan, '', { dam: true }));
   ds.push(dong('gio', dau.gio, dau.nhan_vien ? `${dau.nhan_nv ? dau.nhan_nv + ': ' : ''}${dau.nhan_vien}` : ''));
   ds.push(dong('khach', dau.nhan_khach, dau.khach, { dam: true }));
-  to.mon.forEach((m, i) => ds.push(dong(the[i] != null ? 'the' : 'mon', m.topping ? m.ten : `${m.sl} x ${m.ten}`, m.tien, { gach: m.tien_goc, ghi_chu: the[i] || m.ghi_chu,
-    ...(the[i] == null && nhan[i] ? { nhan_uu_dai: nhan[i] } : {}) })));   // TOPPING-1: dòng "+ topping x<phần>" như tờ quầy
+  // COMBO-1c: tờ GOM combo — dòng tên combo và dòng "không tích điểm" là dòng thêm, mọi dòng khác ↔ dòng hàng thứ i (the / nhan theo vị trí dòng hàng).
+  let i = -1;
+  for (const m of to.mon) {
+    const them = m.combo || m.khong_diem;
+    if (!them) i++;
+    const laThe = !them && the[i] != null;
+    const nhanDong = m.combo ? nhanCombo(m) : m.khong_diem || (m.con && !m.topping) ? null : nhan[i];   // món trong combo: ưu đãi nằm ở dòng combo
+    ds.push(dong(laThe ? 'the' : 'mon', m.topping || m.khong_diem ? m.ten : m.con ? `· ${m.ten}` : `${m.sl} x ${m.ten}`, m.tien, { gach: m.tien_goc, ghi_chu: (laThe && the[i]) || m.ghi_chu,
+      ...(!laThe && nhanDong ? { nhan_uu_dai: nhanDong } : {}) }));   // TOPPING-1: dòng "+ topping x<phần>" như tờ quầy
+  }
   for (const d of to.tien) ds.push(dong(d.khoa, d.ten, d.tien, { dam: d.dam }));
   for (const d of [...to.thanh_toan, ...to.diem]) ds.push(d.khoa.startsWith('tieu_de') ? dong('tieu_de', d.ten) : dong(d.khoa, d.ten, d.tien, { dam: d.dam }));
   for (const c of to.chan) ds.push(dong('chan', c.chu));
@@ -88,7 +96,9 @@ async function dongHoaDonKhach(o, { anNhanVien = false } = {}) {
   const [{ dungHoaDon: dungTo, dinhDangSo }, hd, caiDat, the, thuHoi] = await Promise.all([hamQuay(), hoaDonQuay.dungHoaDon(o), docCaiDat(), dongTheCua(o.id, dongHang),
     diemThuHoiCua(o)]);
   if (anNhanVien) hd.don.nhan_vien = '';
-  const ds = detTo(dungTo(hd, caiDat, { lien: 'khach', inLai: false }), the, dongHang.map((d) => nhanUuDai(d, o.customer_tier)));
+  // COMBO-1c: gom = cùng tờ với bill quầy — combo một dòng, món bên trong ngay dưới. Đơn không combo: tờ y như không gom.
+  const ds = detTo(dungTo(hd, caiDat, { lien: 'khach', inLai: false, gom: true }), the, dongHang.map((d) => nhanUuDai(d, o.customer_tier)),
+    (m) => nhanUuDai({ unit_price: m.gia_goc, tier_unit_price: m.gia_hang }, o.customer_tier));
   // KH-THEM-TT-1 (v67): dòng giải thích điểm thu lại — ngay trước "Điểm hiện có" (không có thì sau dòng điểm cuối); quán ẩn mục điểm (không dòng diem_*) → không thêm
   const viTri = ds.findIndex((d) => d.loai === 'diem_co');
   const cuoi = ds.map((d) => d.loai.startsWith('diem_')).lastIndexOf(true);

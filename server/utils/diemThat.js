@@ -124,13 +124,14 @@ async function tienHoanTinhDiem(tx, d, tienDiem) {
   // HOAN-TIEN-2: khoản hoàn tiền mặt / CK có duyệt (sổ pos_hoan_tien — 'vao_vi' đã nằm ở sổ ví) cộng vào phần hoàn không gắn dòng
   const ngoai = Number((await tx.queryOne("SELECT COALESCE(SUM(so_tien), 0) AS n FROM pos_hoan_tien WHERE order_id = ? AND cach <> 'vao_vi'", [d.id]))?.n || 0);
   const hoan = Number(so?.hoan || 0) + ngoai, den = Number(so?.n || 0) - Number(so?.hoan || 0);
-  const dong = await tx.query(`SELECT id, product_id, product_code, tich_diem, dong_cha_id, quantity, unit_price, flash_unit_price, tier_unit_price, gia_ct
+  const dong = await tx.query(`SELECT id, product_id, product_code, tich_diem, dong_cha_id, quantity, unit_price, flash_unit_price, tier_unit_price, gia_ct, combo_so
     FROM pos_order_items WHERE order_id = ?`, [d.id]);
   // TOPPING-1 (chat Q7): lần đền gắn theo mã của dòng LY; ly có topping → tiền đền chia theo giá dòng ly / topping, mỗi phần theo cờ điểm của chính
   // dòng đó. Mã không topping (mọi đơn cũ): mọi dòng cùng mã một cờ → phần tắt = cả hoặc không, y như trước.
   const gia = tienDong;
   const theoMa = new Map();   // mã → { tat, tong, coTat, them } — them: phần nhân thêm của dòng bật (giá × (hệ số − 1), DIEM-HESO-2)
-  for (const ly of dong.filter((x) => x.dong_cha_id == null)) {
+  // COMBO-1c: món trong combo không đền riêng (damages.js COMBO_LAM_LAI) → lần đền luôn là của dòng LẺ cùng mã; topping trong combo bỏ theo dòng ly của nó.
+  for (const ly of dong.filter((x) => x.dong_cha_id == null && x.combo_so == null)) {
     const m = theoMa.get(ly.product_code) || { tat: 0, tong: 0, coTat: false, them: 0 };
     for (const x of [ly, ...dong.filter((c) => c.dong_cha_id != null && Number(c.dong_cha_id) === Number(ly.id))]) {
       m.tong += gia(x);
