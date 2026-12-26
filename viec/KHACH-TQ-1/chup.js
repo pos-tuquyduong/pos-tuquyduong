@@ -49,8 +49,13 @@ const TEN = ['Nguyễn Thị Hà', 'Trần Minh', 'Lê Thu Hương', 'Phạm Lan
   const truoc = (n, gio = '09:20:00') => new Date(Date.parse(nay.slice(0, 10) + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 11) + gio;
   const kh = [];
   let soDon = 0;
-  const don = (k, n, tien = 45000, x = 'completed') => db.run('INSERT INTO pos_orders (code, customer_phone, customer_name, subtotal, total, payment_method, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [`DH${String(++soDon).padStart(4, '0')}`, k?.sdt || null, k?.ten || null, tien, tien, 'cash', x, truoc(n, `${String(8 + (soDon % 9)).padStart(2, '0')}:${String((soDon * 7) % 60).padStart(2, '0')}:00`)]);
+  const MON = [['Trà Tứ Quý', 2], ['Lục Tân Khí', 1], ['Cam Tân Dưỡng', 1], ['Trà Sen Vàng', 1]];
+  const don = async (k, n, tien = 45000, x = 'completed') => {
+    const id = Number((await db.run('INSERT INTO pos_orders (code, customer_phone, customer_name, subtotal, total, payment_method, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [`DH${String(++soDon).padStart(4, '0')}`, k?.sdt || null, k?.ten || null, tien, tien, 'cash', x, truoc(n, `${String(8 + (soDon % 9)).padStart(2, '0')}:${String((soDon * 7) % 60).padStart(2, '0')}:00`)])).lastInsertRowid);
+    const [mon, sl] = MON[soDon % MON.length];
+    await db.run('INSERT INTO pos_order_items (order_id, product_name, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?)', [id, mon, sl, tien / sl, tien]);
+  };
   for (const [i, ten] of TEN.entries()) {
     const sdt = '09000000' + String(i + 1).padStart(2, '0');
     const sinh = i === 0 || i === 3 || i === 5 ? '1990' + truoc(0).slice(4, 10) : i === 7 ? '1988' + truoc(-2).slice(4, 10) : i === 9 ? '1995' + truoc(-5).slice(4, 10) : null;

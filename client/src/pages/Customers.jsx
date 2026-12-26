@@ -424,7 +424,7 @@ export default function Customers() {
         : donGan.ds.length === 0 ? <div className="text-gray">Chưa có đơn nào.</div>
         : donGan.ds.slice(0, hetDon ? undefined : SO_DON_DAU).map((d) => (
           <div key={d.id} className="kq-dg">
-            <span>{d.mon_tom || d.code}<small>{hienNgayGio(d.created_at, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · {d.code}{nhanDon[d.status] ? ` · ${nhanDon[d.status]}` : ''}</small></span>
+            <span>{d.mon_tom || d.code}<small>{hienNgayGio(d.created_at, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}{d.mon_tom ? ` · ${d.code}` : ''}{nhanDon[d.status] ? ` · ${nhanDon[d.status]}` : ''}</small></span>
             <b>{formatMoney(d.total)}</b>
           </div>
         ))}
@@ -466,7 +466,7 @@ export default function Customers() {
           <div hidden={dangMo}>   {/* hẹp: đang mở khách thì ẩn, không gỡ — quay lại còn nguyên ô đang chọn và chỗ đang xem */}
             <div className="kq-tim">
               <label><Search size={18} />
-                <input type="text" className="input" placeholder="Tên hoặc số điện thoại" aria-label="Tìm khách" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <input type="text" className="input" placeholder="Tên hoặc SĐT" aria-label="Tìm khách" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} />
               </label>
               <button className="btn btn-primary" onClick={() => setShowModal(true)}><Plus size={18} /> Thêm khách</button>
             </div>
