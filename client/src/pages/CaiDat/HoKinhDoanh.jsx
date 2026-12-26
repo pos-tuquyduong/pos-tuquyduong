@@ -115,7 +115,7 @@ export default function HoKinhDoanh() {
             : 'Máy tự chuyển hộ đúng giờ. Ngoài các giờ này bán bằng hộ mặc định.'}
         </p>
         {dangDung.length > 1 && (<>
-          {!lich.some((k) => !k.ngay) && <p style={{ margin: '0 0 0.5rem' }}>Chưa đặt giờ chuyển nào.</p>}
+          {!lich.length && <p style={{ margin: '0 0 0.5rem' }}>Chưa đặt giờ chuyển nào.</p>}
           {lich.map((k, i) => (k.ngay ? (
             <div key={k.ngay} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 0' }}>
               <span>{cauNgay(k, (id) => tenNgan(d.ho.find((h) => h.id === Number(id)) || { id }), macDinh)}</span>

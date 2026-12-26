@@ -82,6 +82,13 @@ DOT_BIEN = [
   ('VS-LUU-LICH-CU', [(HK, 'luuLich(ds, 1)', 'luuLich(lich, macDinh)', 1)], r'✗ F10 '),
   ('VS-DOI-NGAY-MOT-HO', [(HK, 'doiNgay={doiNgay}', 'doiNgay={() => doiNgay(1)}', 1)], r'✗ F12 '),
   ('BV-NGAY-O-MAN-NHIEU-KHUNG', [(HK, '(k.ngay ? (', '(false ? (', 1)], r'✗ F13 '),
+  ('VS-O-GIO-TUAN-KHONG-NOI', [(LH, '<HaiGio o={l} sua={sua}', '<HaiGio o={l} sua={() => {}}', 1)], r'✗ F14 '),
+  ('VS-O-DEN-GHI-VAO-TU', [(LH, 'sua({ [t]: e.target.value })', 'sua({ tu: e.target.value })', 1)], r'✗ F14 '),
+  ('VS-GIO-NGAY-GHI-VAO-TUAN', [(LH, '<HaiGio o={them} sua={suaThem}', '<HaiGio o={them} sua={sua}', 1)], r'✗ F14 '),
+  ('VS-THEM-THU-MAT-THU-CU', [(LH, '[...l.thu, t].sort()', '[t]', 1)], r'✗ F14 '),
+  ('BV-MAN-DUNG-LAI-SAU-LUU', [(HK, 'key={JSON.stringify([gon.ho2.id, d.lich])} ', '', 1)], r'✗ F15 '),
+  ('VS-DOI-NGAY-MAT-PHAN-SUA', [(HK, 'JSON.stringify([gon.ho2.id, d.lich])', 'JSON.stringify(d)', 1)], r'✗ F15 '),
+  ('BV-CAU-CHUA-DAT-GIO', [(HK, '{!lich.length && <p', '{!lich.some((k) => !k.ngay) && <p', 1)], r'✗ F13b '),
   ('BV-GAN-MAN-GON', [(HK, '{gon ? <LichHo', '{false ? <LichGon', 1)], r'✗ F8 '),
   ('BV-BO-KIEM-CHAY-BAI', [(KT, "chayBaiThat('cong_cu/thu_LICHHO2.js', MT_SACH);", "// chayBaiThat('cong_cu/thu_LICHHO2.js', MT_SACH);", 1)], r'✗ G1 '),
 ]

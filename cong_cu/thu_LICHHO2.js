@@ -137,12 +137,14 @@ function moMan(tep, gia) {
   };
 }
 
-/** F10–F13: bấm thật màn Hộ kinh doanh, soi đúng thứ gửi lên máy chủ (gửi nhầm lịch cũ = tiền đi sai hộ mà màn vẫn báo "Đã lưu"). */
+/** F10–F15: bấm thật màn Hộ kinh doanh, soi đúng thứ gửi lên máy chủ (gửi nhầm lịch cũ = tiền đi sai hộ mà màn vẫn báo "Đã lưu"). */
 async function bamThu(k, TUAN, { H1, H2, H3 }) {
   const tep = path.join(GOC, 'client', 'src', 'pages', 'CaiDat', 'HoKinhDoanh.jsx');
-  const mo = async (d) => {
-    const gui = [], doi = [];
-    const m = moMan(tep, { tai: async () => ({ mac_dinh: 1, dang_ban: { ho: 1, theo: 'mac_dinh' }, ...d }), luuLich: async (b) => { gui.push(b); }, doiTay: async (b) => { doi.push(b); return {}; } });
+  // Máy chủ giả NHỚ thứ vừa lưu / vừa đổi (`doc` = máy chủ dọn lịch trước khi ghi) → soi được cả màn SAU khi lưu.
+  const mo = async (d, doc = (l) => l) => {
+    const gui = [], doi = [], sv = { mac_dinh: 1, dang_ban: { ho: 1, theo: 'mac_dinh' }, ...d };
+    const m = moMan(tep, { tai: async () => ({ ...sv }), luuLich: async (b) => { gui.push(b); sv.lich = doc(b.lich); },
+      doiTay: async (b) => { doi.push(b); sv.dang_ban = { ho: b.ho, theo: 'doi_tay', den: '2099-12-30T19:00:00' }; return {}; } });
     m.xem = m.chu; m.chu(); await m.xong();
     return Object.assign(m, { gui, doi });
   };
@@ -185,6 +187,25 @@ async function bamThu(k, TUAN, { H1, H2, H3 }) {
     m.bam('Lưu lịch'); await m.goPin();
     m.bam(`Bỏ ngày ${N29.ngay}`); m.bam('Lưu lịch'); await m.goPin();
     return (o === 2 && c.includes('30/12: 12:00–19:00 bán bằng Nắng 9') && c.includes('29/12: cả ngày bán bằng Bốn Mùa') && c.includes('T2, T3') && js(m.gui.map((x) => x.lich)) === js([lich, [lich[0], N30]])) || `${o} ${js(m.gui)} ${c.slice(0, 200)}`;
+  });
+  await ca('F13b quán ba hộ: chưa có lịch → "Chưa đặt giờ chuyển nào."; chỉ có ngày cụ thể → không nói câu đó', async () => {
+    const [a, b] = [await mo({ ho: [H1, H2, H3], lich: [] }), await mo({ ho: [H1, H2, H3], lich: [N30] })].map((m) => m.xem().includes('Chưa đặt giờ chuyển nào.'));
+    return (a && !b) || js([a, b]);
+  });
+  await ca('F14 bấm thật từ lịch trống: gõ Từ 12:00 / Đến 19:00, bấm thêm T3 rồi T2, thêm ngày rồi gõ giờ riêng 08:00–22:00 → máy chủ nhận đúng giờ tuần, đúng hai thứ (đã xếp), đúng giờ của ngày', async () => {
+    const m = await mo({ ho: [H1, H2], lich: [] });
+    m.go('Từ', '12:00'); m.go('Đến', '19:00'); m.bam('T3'); m.bam('T2');
+    m.bam('Thêm ngày cụ thể'); m.go('Ngày cụ thể', N30.ngay); m.go('Từ (ngày cụ thể)', '08:00'); m.go('Đến (ngày cụ thể)', '22:00'); m.bam('Thêm ngày này');
+    m.bam('Lưu lịch'); await m.goPin();
+    return js(m.gui.map((x) => x.lich)) === js([[{ ...TUAN, thu: [1, 2] }, { ...N30, tu: '08:00', den: '22:00' }]]) || js(m.gui);
+  });
+  await ca('F15 đang sửa dở mà "Đổi ngay" → hộ đang bán đổi, phần sửa dở CÒN NGUYÊN; Lưu xong → hết "chưa lưu", màn hiện đúng lịch máy chủ giữ (ngày máy chủ đã dọn thì mất khỏi màn)', async () => {
+    const m = await mo({ ho: [H1, H2], lich: [TUAN, N29] }, (l) => l.filter((x) => x.ngay !== N29.ngay));
+    m.bam('CN'); m.bam('Đổi ngay sang Nắng 9'); await m.goPin();
+    const giua = [m.tim('button', 'Đổi ngay sang Bốn Mùa').length === 1, m.tim('button', 'CN')[0].p['aria-pressed'] === false, m.xem().includes('Có thay đổi chưa lưu.')];
+    m.bam('Lưu lịch'); await m.goPin();
+    const sau = [!m.xem().includes('chưa lưu'), m.tim('button', 'CN')[0].p['aria-pressed'] === false, m.tim('button', `Bỏ ngày ${N29.ngay}`).length === 0];
+    return [...giua, ...sau].every((x) => x === true) || js([giua, sau]);
   });
 }
 
