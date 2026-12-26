@@ -108,7 +108,7 @@ export default function HoKinhDoanh() {
           {duocSua && h.id !== 1 && <button className="btn btn-outline" onClick={() => setForm({ ...TRONG, ...h })}><Pencil size={14} /> Sửa</button>}
           {duocSua && h.id !== 1 && <button className="btn btn-outline" onClick={() => batTat(h)}><Power size={14} /> {h.dang_dung ? 'Tắt' : 'Bật'}</button>}
         </div>
-        {dangDung.length > 1 && h.dang_dung && <MauVaKet key={`${h.tong}${h.tien_dau_ket}`} h={h} cacTong={d.cac_tong} duocSua={duocSua} pin={pin} tai={tai} />}
+        {dangDung.length > 1 && h.dang_dung && <MauVaKet key={`${h.tong}${h.tien_dau_ket}`} h={h} cacTong={d.cac_tong || []} duocSua={duocSua} pin={pin} tai={tai} />}
       </div>))}
       <CongTacBill d={d} duocSua={duocSua} pin={pin} tai={tai} />
       {dangDung.length > 1 && <NhatKyDoiHo ds={d.ho} />}

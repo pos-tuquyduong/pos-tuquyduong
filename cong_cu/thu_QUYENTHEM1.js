@@ -40,7 +40,7 @@ const doc = (f) => { try { return fs.readFileSync(path.join(GOC, f), 'utf8'); } 
 const thu = async (f) => { try { return await f(); } catch (e) { return { loi: String(e && e.message || e).slice(0, 160) }; } };
 
 const MA = ['qt_thong_bao', 'qt_may_in', 'qt_giao_viec', 'qt_khoi_phuc', 'qt_tai_khoan', 'qt_hoa_don', 'qt_lam_lai', 'qt_hoan_tien', 'qt_giam_gia',
-  'qt_qua', 'qt_goi_nap', 'qt_ban_khong_kiem', 'qt_ho_kenh', 'qt_xoa_tk_khach', 'qt_cap_ma_app', 'qt_don_ho_khac'];   // OTP-QUAY-2 (chủ quán 25.12): + Cấp mã App · DONVI-1b (chủ quán 26.12): + Huỷ / hoàn / đền đơn của hộ khác
+  'qt_qua', 'qt_goi_nap', 'qt_ban_khong_kiem', 'qt_ho_kenh', 'qt_don_ho_khac', 'qt_xoa_tk_khach', 'qt_cap_ma_app'];   // OTP-QUAY-2 (chủ quán 25.12): + Cấp mã App · DONVI-1b (chủ quán 26.12): + Huỷ / hoàn / đền đơn của hộ khác
 const CONG = ['CHI_CHU_QUAN', 'KHONG_CO_QUYEN', 'PERMISSION_DENIED', 'ROLE_NOT_ALLOWED'];   // 403 của cổng vai / quyền
 const LOI_PIN = ['PIN_CHU_QUAN_SAI', 'CHUA_CO_PIN_CHU_QUAN', 'PIN_DUYET_SAI', 'CAN_DAT_PIN_DUYET', 'CAN_PIN_CHU_QUAN', 'PIN_CHU_QUAN_KHOA', 'QUA_NHIEU_LAN', 'MAT_KHAU_SAI'];
 const biCong = (r) => r.status === 403 && CONG.includes(r.j.code);

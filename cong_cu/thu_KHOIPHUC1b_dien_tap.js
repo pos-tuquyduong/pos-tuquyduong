@@ -43,14 +43,14 @@ const LOAI = {
   // DONVI-1a: hộ kinh doanh 2 + khung giờ tự đổi hộ; tiền vào sau khi đặt lịch gắn hộ 2
   ho_kd: ['hộ kinh doanh 2', 'SELECT COUNT(*) AS n FROM pos_ho_kd WHERE id = 2'],
   lich_ho: ['lịch hộ', "SELECT COUNT(*) AS n FROM pos_settings WHERE key = 'ho_lich' AND value LIKE '%\"ho\":2%'"],
-  tong_ho: ['tông + tiền đầu két hộ 2 (DONVI-1b)', "SELECT COUNT(*) AS n FROM pos_ho_kd WHERE id = 2 AND tong = 'xanh_ngoc' AND tien_dau_ket = 300000"],
+  tong_ho: ['tông + tiền đầu két hộ 2 (DONVI-1b)', "SELECT COUNT(*) AS n FROM pos_settings WHERE (key = 'ho_tong_mau' AND value LIKE '%xanh_ngoc%') OR (key = 'ho_tien_dau_ket' AND value LIKE '%300000%')"],
   don_ho: ['đơn hộ 2', 'SELECT COUNT(*) AS n FROM pos_orders WHERE ho_id = 2'],
   phien_ho: ['phiên hộ 2', 'SELECT COUNT(*) AS n FROM pos_phien_thanh_toan WHERE ho_id = 2'],
   vi_ho: ['dòng ví hộ 2', 'SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE ho_id = 2'],
 };
 const demLoai = async (db) => {
   const t = {};
-  for (const [x, [, sql]] of Object.entries(LOAI)) t[x] = Number((await db.queryOne(sql).catch(() => ({ n: 0 }))).n);   // thiếu cột / bảng = 0 → ca đỏ (A phải > 0)
+  for (const [x, [, sql]] of Object.entries(LOAI)) t[x] = Number((await db.queryOne(sql)).n);
   return t;
 };
 // Màn Đối soát rút gọn để so A = B: mọi dòng (nhóm, phép, mô tả) — so từng chữ.

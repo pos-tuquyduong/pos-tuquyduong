@@ -231,7 +231,7 @@ async function main() {
     const mua = (sdt, layNgay = 0) => cu('mua gói', { customer_phone: sdt, package_buy: { package_id: P7 }, cash_amount: 100000, items: layNgay ? [mon(A, layNgay, { from_package: true })] : [] });
     const goiCua = async (o) => (await mot('SELECT id FROM pos_customer_packages WHERE order_id = ?', [o.id])).id;
     const lay = (sdt, cp, sl) => cu('lấy gói', { customer_phone: sdt, customer_package_id: cp, items: [mon(A, sl, { from_package: true })], cash_amount: 0 });
-    const ketThuc = (cp, hoan) => phai('kết thúc gói', goi('PUT', `/packages/customer-packages/${cp}/cancel`, { reason: 'thử DOC-BAO-CAO-2', hoan }));
+    const ketThuc = (cp, hoan) => phai('kết thúc gói', goi('PUT', `/packages/customer-packages/${cp}/cancel`, { reason: 'thử DOC-BAO-CAO-2', hoan, pin: PIN }));
     const [g1, g2, g3, g4, g5, g6] = [await khach(), await khach(), await khach(), await khach(), await khach(), await khach()];
     // H4 — mua hộ 1 lấy ngay 1; lấy 2 (hộ 2), hôm sau 1 (hộ 2); kết thúc CÓ hoàn 3 lượt còn
     datGio(D(6), '09:00:00');

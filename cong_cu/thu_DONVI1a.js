@@ -99,6 +99,7 @@ async function main() {
   // Cửa mới của việc: trên code chưa vá chưa có tệp → không mount, mọi ca gọi /pos/ho nhận 404 (đỏ đúng chỗ, bài không sập).
   let tinh = null;
   try { app.use('/api/pos/ho', require(path.join(GOC, 'server', 'ho', 'duong.js'))); tinh = require(path.join(GOC, 'server', 'ho', 'tinh.js')); } catch (e) { /* code chưa vá */ }
+  try { require(path.join(GOC, 'server', 'ho', 'nhip.js')).khoiDong(0); } catch (e) { /* trước DONVI-1b */ }   // máy chủ đã chạy lâu, không quầy nào có giỏ dở → hộ đang bán theo đúng lịch (giờ trong bài nhảy lùi)
   const { kyTokenKhach } = require(path.join(GOC, 'server', 'middleware', 'khachAuth.js'));
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
   const goc = `http://127.0.0.1:${sv.address().port}/api`;
