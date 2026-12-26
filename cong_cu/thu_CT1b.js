@@ -963,7 +963,7 @@ async function main() {
       r.status === 200 && x && J(Object.keys(x).sort()) === J(['anh', 'bat_dau', 'dang_bat', 'kenh', 'ket_thuc', 'kieu', 'loai', 'ma', 'mo_ta', 'ten'])
       && x.ket_thuc === null && x.kenh === 'quay' && /\/anh\//.test(x.anh || ''), J(x));
     const hd = doc('HOP_DONG_API_KH.md');
-    k('J2 HOP_DONG_API_KH.md: PHIEN_BAN 71 (FACEID-1 v71 ghép sau; CT-1b v69 ghép sau SUA-TIEN-1 v67, KHOA-KH-1 v68; KH-THEM-TT-1 v70 sau đó), khối JSON có data[].kieu, data[].kenh, data[].anh, data[].ket_thuc', /^PHIEN_BAN: 71$/m.test(hd)
+    k('J2 HOP_DONG_API_KH.md: PHIEN_BAN 72 (CT-1b v69 ghép sau SUA-TIEN-1 v67, KHOA-KH-1 v68; KH-THEM-TT-1 v70 + FACEID-1 v71 + TIEN-THUA-2 v72 sau đó), khối JSON có data[].kieu, data[].kenh, data[].anh, data[].ket_thuc', /^PHIEN_BAN: 72$/m.test(hd)
       && ['"data[].kieu"', '"data[].kenh"', '"data[].anh"', '"data[].ket_thuc"', '"data[].bat_dau"'].every((t) => hd.includes(t)), (hd.match(/^PHIEN_BAN: \d+$/m) || [''])[0]);
   });
 

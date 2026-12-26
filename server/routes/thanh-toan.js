@@ -107,10 +107,12 @@ router.post('/phien/:id/chot', authenticate, async (req, res) => {
       return loi(res, 400, 'PHIEN_KHONG_CHOT_TAY', 'Phiên chuyển khoản chỉ chốt khi tiền về (hoặc chủ quán / quản lý xác nhận tay)');
     }
     const khachDua = (req.body || {}).cash_received;
-    if (p.cach === 'tien_mat' && khachDua != null && !(Number(khachDua) >= tienMatThu(p))) {   // LAM-TRON-1: đủ theo số đã tròn
+    // TIEN-THUA-2: bấm "không đủ tiền trả lại" → đơn không làm tròn; đủ / dư theo số CHÍNH XÁC do taoDon xét (xetTienThoi) — bỏ cổng số đã tròn
+    const giuTienThoi = (req.body || {}).giu_tien_thoi === true;
+    if (!giuTienThoi && p.cach === 'tien_mat' && khachDua != null && !(Number(khachDua) >= tienMatThu(p))) {   // LAM-TRON-1: đủ theo số đã tròn
       return loi(res, 400, 'TIEN_KHACH_DUA_THIEU', 'Tiền khách đưa chưa đủ');
     }
-    tra(res, await chotPhien(p, p.cach, { khachDua, nguoi: req.user.username, lapLai: true }));   // KET-NOI-1 B2: gửi lại lệnh chốt → đơn đã ghi
+    tra(res, await chotPhien(p, p.cach, { khachDua, giuTienThoi, nguoi: req.user.username, lapLai: true }));   // KET-NOI-1 B2: gửi lại lệnh chốt → đơn đã ghi
   } catch (err) {
     loiGhi(res, err);
   }

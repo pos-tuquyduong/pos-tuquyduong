@@ -28,6 +28,7 @@ import KhoaSaoLuuPos from './CaiDat/KhoaSaoLuuPos';   // SAOLUU-DEM-1: khoá sao
 import MauVoucher from './CaiDat/MauVoucher';   // VOUCHER-2: mẫu voucher + số voucher tối đa mỗi đơn
 import GioiThieu from './CaiDat/GioiThieu';   // GIOI-THIEU-1: giới thiệu bạn bè qua App (chỉ chủ quán sửa)
 import QuaChaoMung from './CaiDat/QuaChaoMung';   // VI-QUA-1: quà chào mừng trong ví (chỉ chủ quán sửa)
+import TienThoi from './CaiDat/TienThoi';   // TIEN-THUA-2: không đủ tiền trả lại — trần + hạn (chỉ chủ quán sửa)
 import CoLy from './CaiDat/CoLy';   // CO-LY-1
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
 import HoiPin from '../components/HoiPin';   // KHOIPHUC-1: hỏi PIN chủ quán lúc khôi phục sổ tiền
@@ -1289,6 +1290,7 @@ export default function Settings() {
           ) : tab === 'signup' ? (
             /* TAB ƯU ĐÃI KHÁCH MỚI (Bước 4) */
             <>
+              <TienThoi />   {/* TIEN-THUA-2: trần + hạn "không đủ tiền trả lại" — cùng thẻ mã bill (khách lẻ nhận qua mã); chỉ chủ quán sửa */}
               {/* ═══ POS-NHANDIEM-UI-v1 · Nhân điểm từ mã bill ═══════════════════
                   Đặt TRƯỚC khối voucher vì đây là chương trình chính từ 18.09.
                   Hai chương trình dùng CHUNG một mã in trên bill nhưng độc lập

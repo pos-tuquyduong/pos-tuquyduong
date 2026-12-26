@@ -7,7 +7,7 @@
  * với React tối giản chỉ có useState).
  */
 import { useState } from 'react';
-import { KHONG_TRU_GIFT, buocThuManKhach, conThieu, danhSachTo, duDuoc, lyDoKhongTru, nhanhNutThu, nutThuSang, phimTien, tienMatQuay, traLai } from './tinh';
+import { KHONG_TRU_GIFT, buocThuManKhach, conThieu, danhSachTo, duDuoc, lyDoKhongTru, nhanhNutThu, nutThuSang, phimTien, tienMatQuay, tienThoiQuay, traLai } from './tinh';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const PHIM = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '⌫'];
@@ -17,9 +17,11 @@ const Ic = ({ children }) => <svg width="18" height="18" viewBox="0 0 24 24" fil
 const IconTien = () => <Ic><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /></Ic>;
 const IconQr = () => <Ic><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5" /><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5" /><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5" /><path d="M14 14h2.5v2.5M20.5 14v6.5H14v-3" /></Ic>;
 
-export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDung, cachTra, onCachTra, cachConLai, onCachConLai, laNap, laThe, laGift, dungMe, onDungMe, dangGui, onThu, onBuocThu }) {
+export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDung, cachTra, onCachTra, cachConLai, onCachConLai, laNap, laThe, laGift, dungMe, onDungMe, dangGui, onThu, onBuocThu,
+  tranTienThoi = 0, hanTienThoi = 0 }) {
   const [dua, setDua] = useState(0);
   const [moPhim, setMoPhim] = useState(false);
+  const [xacNhanDua, setXacNhanDua] = useState(0);   // TIEN-THUA-2: chạm lần 1 ghi số khách đưa đang xác nhận; đổi số khách đưa → phải hỏi lại khách
 
   const lyDoMo = laGift ? KHONG_TRU_GIFT : lyDoKhongTru({ khach, laNap, laThe });
   const trongTK = cachTra === 'tai_khoan' && !lyDoMo;          // đang ở chế độ trừ tài khoản
@@ -33,6 +35,18 @@ export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDu
   const nhanh = nhanhNutThu({ coSo, phaiTra });   // KET-NOI-1 E1: chưa có số máy chủ → không vẽ nút thu (kể cả "Đơn 0đ")
   const chonCach = (c) => { setDua(0); setMoPhim(false); onCachTra(c); bao({ trongTK: c === 'tai_khoan' && !lyDoMo, cach: c, dua: 0, moPhim: false }); };
   const chonConLai = (c) => { setDua(0); setMoPhim(false); onCachConLai(c); bao({ cach: c, dua: 0, moPhim: false }); };
+  // TIEN-THUA-2: quầy không đủ tiền trả lại — khách để lại X (≤ trần) vào tài khoản / nhận bằng mã bill. X theo số phải trả CHÍNH XÁC (đơn này không làm tròn);
+  // không áp đơn nạp / gift card. Máy chủ tự tính lại và từ chối nếu sai.
+  const thoi = tienThoiQuay({ dua, phaiTra, tran: tranTienThoi });
+  const hienThoi = thoi.hien && !laNap && !laGift;
+  const sangThoi = hienThoi && thoi.duoc && !dangGui && nutThuSang({ coSo, dangGui, cach: 'tien_mat', phaiTra, dua });
+  const choXacNhan = xacNhanDua > 0 && xacNhanDua === dua;
+  const chamThoi = () => {
+    if (!sangThoi) return;
+    if (!choXacNhan) { setXacNhanDua(dua); return; }
+    setXacNhanDua(0);   // lần gửi này bị máy chủ từ chối (vd trần vừa đổi) thì lần chạm sau phải hỏi lại khách
+    onThu({ cach: 'tien_mat', khachDua: dua, giuTienThoi: true });
+  };
 
   return (
     <div className="bh-chan-gio">
@@ -93,6 +107,14 @@ export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDu
                 <div className={`bh-bao ${duDuoc(tm, dua) ? 'bh-du' : 'bh-thieu'}`}>
                   {duDuoc(tm, dua) ? `Trả lại ${vnd(traLai(tm, dua))}` : `Còn thiếu ${vnd(conThieu(tm, dua))}`}
                 </div>
+              )}
+              {hienThoi && (
+                <button className={`bh-nut ${choXacNhan ? 'bh-chon' : 'bh-phu'}`} disabled={!sangThoi} onClick={chamThoi}>
+                  {choXacNhan ? 'Khách đồng ý? Chạm lần nữa' : `Không đủ tiền trả lại · khách để lại ${vnd(thoi.x)}`}
+                  <small>{!thoi.duoc
+                    ? (tranTienThoi > 0 ? `quá ${vnd(tranTienThoi)} — trả bằng tiền mặt` : 'chưa tải được cài đặt')
+                    : khach?.phone ? 'vào tài khoản khách' : `khách nhận bằng mã bill trong App${hanTienThoi > 0 ? ` (${hanTienThoi} ngày)` : ''}`}</small>
+                </button>
               )}
               <button className="bh-nut bh-xanh bh-lon" disabled={dangGui || !duDuoc(tm, dua) || !sang('tien_mat', dua)} onClick={() => onThu({ cach: 'tien_mat', khachDua: dua })}>Đã nhận tiền</button>
             </>

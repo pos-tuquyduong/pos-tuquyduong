@@ -12,7 +12,7 @@ const { getNow, soHdCuaMa } = require('../utils/helpers');   // số in to trên
 const { tienTinhDiem, heSoDong, loaiDonTichDiem, tienMoiDiem } = require('../utils/diemThat');
 const { docDuLieuNhanDiem, tinhDiemNhanMa } = require('../utils/nhanDiem');
 const { docCauHinhNhanDiem, heSoNhapMa } = require('./signup-codes');
-const { hetHanMa, conHanMa } = require('../utils/maBill');   // LAM-TRON-1b
+const { conHanMa, hetHanMaDon, conHanMaDon } = require('../utils/maBill');   // LAM-TRON-1b · TIEN-THUA-2 (hạn theo đơn)
 const { giaoTrenHoaDon } = require('../utils/giaoHang');   // GIAO-1
 const { demLanIn } = require('../utils/soHoaDonIn');        // P17: một chỗ đếm số lần in (trạm chốt số này vào lệnh in lại)
 const { tongTheoDot } = require('../utils/dotGiam');         // GIAM-DOT-1: dòng "Ưu đãi <tên đợt>"
@@ -77,12 +77,15 @@ async function dungMaNhanDiem(o) {
   const cfg = {};
   for (const r of await query("SELECT key, value FROM pos_settings WHERE key IN ('signup_enabled')")) cfg[r.key] = r.value;
   const uuDai = cfg.signup_enabled === 'true' || cfg.signup_enabled === '1';
-  const conHan = conHanMa(m.issued_at, ch.hanGio, getNow());   // LAM-TRON-1b: MỘT vị từ hạn với cửa nhập mã
+  // LAM-TRON-1b: MỘT vị từ hạn với cửa nhập mã. TIEN-THUA-2: đơn bấm "không đủ tiền trả lại" → hạn theo đơn (N ngày) cho điểm + tiền; ưu đãi khách mới
+  // (/claim — cửa riêng, không đổi) giữ hạn giờ in + hanGio.
+  const conHan = conHanMaDon(o, m.issued_at, ch.hanGio, getNow());
+  const conHanUuDai = conHanMa(m.issued_at, ch.hanGio, getNow());
   // Đơn phải hoàn tất + đã thu (cùng danh sách trắng với signup-codes.js kiemDonCuaMa). Mỗi loại ưu đãi có cột "đã dùng" và hạn RIÊNG,
   // đúng như đường dùng nó: điểm = diem_nhan_luc / nhap_luc (cửa nhập mã App) + hạn cấu hình; ưu đãi khách mới (/claim) = claimed_at + CÙNG hạn.
   const donHopLe = o.status === 'completed' && o.payment_status === 'paid';
   const dungDuocDiem = donHopLe && !m.diem_nhan_luc && !m.nhap_luc && conHan;
-  const dungDuocUuDai = donHopLe && !m.claimed_at && conHan;
+  const dungDuocUuDai = donHopLe && !m.claimed_at && conHanUuDai;
   let diem = 0;
   if (dungDuocDiem) {
     // S6: CÙNG hệ số cửa nhập mã (nhân điểm tắt → ×1). Bill không biết ai sẽ nhập → hứa như người nhận lần đầu.
@@ -92,8 +95,10 @@ async function dungMaNhanDiem(o) {
   }
   // LAM-TRON-1: tiền thừa chờ nhận (vãng lai tròn lên) còn hạn → ô mã LUÔN in (kể cả nhân điểm tắt); cùng hạn mã bill
   const tienThua = o.tien_le_trang_thai === 'cho' && o.status === 'completed' && conHan ? so(o.lam_tron) : 0;
-  return { ma: m.code, diem, uu_dai: uuDai && dungDuocUuDai, han_gio: ch.hanGio, han_gio_uu_dai: ch.hanGio, het_han_luc: hetHanMa(m.issued_at, ch.hanGio),
-    ...(tienThua > 0 ? { tien_thua: tienThua } : {}) };
+  // TIEN-THUA-2: tiền trả lại khách để lại, còn chờ + còn hạn → ô mã LUÔN in (như tiền thừa làm tròn)
+  const tienThoi = o.tien_thoi_trang_thai === 'cho' && o.status === 'completed' && conHan ? so(o.tien_thoi) : 0;
+  return { ma: m.code, diem, uu_dai: uuDai && dungDuocUuDai, han_gio: ch.hanGio, han_gio_uu_dai: ch.hanGio, het_han_luc: hetHanMaDon(o, m.issued_at, ch.hanGio),
+    ...(tienThua > 0 ? { tien_thua: tienThua } : {}), ...(tienThoi > 0 ? { tien_thoi: tienThoi } : {}) };
 }
 
 /** LAM-TRON-1: khối làm tròn tiền mặt của đơn (chỉ khi lam_tron ≠ 0 — đơn khác giữ y bố cục cũ). thanh_toan = tổng + làm tròn (số khách thật trả);
@@ -105,6 +110,17 @@ async function dungLamTron(o) {
     "SELECT balance_after FROM pos_balance_transactions WHERE order_id = ? AND type = 'tien_le' AND amount > 0 ORDER BY id LIMIT 1", [o.id]) : null;
   return { so_tien: lt, thanh_toan: so(o.total) + lt, trang_thai: o.tien_le_trang_thai || null, ...(vi ? { so_du_vi_sau: so(vi.balance_after) } : {}),
     ...(o.tien_le_trang_thai === 'cho' ? { han_gio: (await docCauHinhNhanDiem()).hanGio } : {}) };
+}
+
+/** TIEN-THUA-2: khối tiền trả lại khách để lại (CHỈ đơn bấm nút — đơn khác giữ y bố cục cũ). vao_vi → so_du_vi_sau = số dư sau dòng ví 'tien_thua' của
+ *  đơn (in lại không đổi theo số dư lúc in); cho → het_han (giờ VN, ghi theo đơn). */
+async function dungTienThoi(o) {
+  const x = so(o.tien_thoi);
+  if (!x || !o.tien_thoi_trang_thai) return null;
+  const vi = o.tien_thoi_trang_thai === 'vao_vi' && o.customer_phone ? await queryOne(
+    "SELECT balance_after FROM pos_balance_transactions WHERE order_id = ? AND type = 'tien_thua' AND amount > 0 ORDER BY id LIMIT 1", [o.id]) : null;
+  return { so_tien: x, trang_thai: o.tien_thoi_trang_thai, ...(vi ? { so_du_vi_sau: so(vi.balance_after) } : {}),
+    ...(o.tien_thoi_trang_thai === 'cho' && o.tien_thoi_het_han ? { het_han: o.tien_thoi_het_han } : {}) };
 }
 
 /** Các khoản giảm của MỘT đơn (dòng pos_orders): hoá đơn và tóm tắt đơn của App KH (utils/donApp.js) cùng gọi hàm này.
@@ -148,6 +164,7 @@ async function dungHoaDon(o) {
   const dot = tongTheoDot(items);
   const dk = await laDonKenh({ queryOne }, o.id);   // KENH-1a: khối `kenh` CHỈ có ở đơn sàn — đơn khác (và App KH) giữ y bố cục cũ
   const lamTron = await dungLamTron(o);   // LAM-TRON-1: khối `lam_tron` CHỈ khi đơn có làm tròn tiền mặt
+  const tienThoi = await dungTienThoi(o);   // TIEN-THUA-2: khối `tien_thoi` CHỈ khi đơn bấm "không đủ tiền trả lại"
   // DIEM-HESO-3 (5B): nhãn ×k cạnh tên món CHỈ khi đơn có tích điểm — công tắc đọc CÙNG hàm với lúc bán (tienMoiDiem) + CÙNG vị từ
   // loaiDonTichDiem (không Giờ vàng / Flash). Đơn không SĐT vẫn in (điểm nhận qua mã bill). Đơn nạp / gift / sàn: dòng không mang hệ số > 1
   // (tich_diem NULL / 0) nên không cần cờ riêng.
@@ -189,6 +206,7 @@ async function dungHoaDon(o) {
     giao: await giaoTrenHoaDon(o.id),   // GIAO-1: đơn giao → dòng "GIAO HÀNG: <địa chỉ>"; không giao → null
     ...(dk ? { kenh: khoiKenh(dk, items) } : {}),
     ...(lamTron ? { lam_tron: lamTron } : {}),
+    ...(tienThoi ? { tien_thoi: tienThoi } : {}),
     ...(dct ? { chuong_trinh: { ten: dct.ten_ct, ten_nguoi: dct.ten_nguoi, giay_to: dct.giay_to, nv: dct.nv, so_mien: so(dct.mien_so_mon), pt: so(dct.giam_pt),
       tien_mien: so(dct.tien_mien), tien_giam: so(dct.tien_giam), giam: giamCt, tich_diem: !!so(dct.tich_diem) } } : {}),   // tich_diem: tờ in chọn khối điểm / "không tích điểm"
   };

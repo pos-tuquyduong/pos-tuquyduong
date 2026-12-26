@@ -15,6 +15,7 @@ const { hoLuc } = require("../ho/duLieu");   // DONVI-1a: hộ nhận tiền c�
 const { authenticate, checkPermission, coQuyen } = require("../middleware/auth");
 const { xetVoucherConDung, voucherDangGiu, VOUCHER_TOI_DA, layToiDaVoucher } = require("../utils/voucherCode");   // VOUCHER-2: kiểm voucher của đơn ở kiemVoucherDon (dưới taoDon)
 const { lamTronTienMat, donKhongLamTron } = require("../utils/lamTron");   // LAM-TRON-1: làm tròn phần tiền mặt
+const { docCauHinhTienThoi, xetTienThoi, hetHanTienThoi } = require("../utils/tienThoi");   // TIEN-THUA-2: không đủ tiền trả lại
 const { findEligibleItemForGroup } = require("../utils/itemScopeDiscount");
 const {
   generateOrderCode,
@@ -277,6 +278,7 @@ async function taoDonGoc(req, res, phien = null) {
       // === Tiền khách đưa / tiền thối ===
       cash_received = 0, // Tiền khách đưa (TM)
       change_amount = 0, // Tiền thối
+      giu_tien_thoi = false, // TIEN-THUA-2: quầy không đủ tiền trả lại, khách đồng ý để lại (≤ trần) — số do máy chủ tự tính
       // === Gói sản phẩm ===
       customer_package_id = null, // Giao từ gói → ID của customer_package
       package_buy = null, // Mua gói → { package_id, total_qty }
@@ -1187,13 +1189,24 @@ async function taoDonGoc(req, res, phien = null) {
     }
     // LAM-TRON-1: làm tròn PHẦN tiền mặt (một hàm — utils/lamTron.js, phiên tính cùng hàm). cash_amount giữ số chưa tròn; tiền mặt thật thu =
     // cash_amount + lam_tron. Khách có SĐT → lẻ vào ví (cùng giao dịch, dưới); nạp / gift không tròn; đơn không tiền mặt → NULL.
-    const tron = Number(cash_amount) > 0 && !donKhongLamTron({ goi_nap_id, gift_card }) ? lamTronTienMat(Number(cash_amount), { vaoVi: !!phone }) : null;
+    // TIEN-THUA-2: bấm "không đủ tiền trả lại" → đơn KHÔNG làm tròn (chủ quán Q2 24.12 — một số): X = khách đưa − tiền mặt chính xác, ≤ trần (Cài đặt).
+    // Máy chủ tự tính X (không tin change_amount quầy gửi); có SĐT → vào ví cùng giao dịch, khách lẻ → chờ nhận qua mã bill tới hạn ghi theo đơn.
+    const coTienThoi = giu_tien_thoi === true;
+    let tienThoi = null;
+    if (coTienThoi) {
+      const { tran, hanNgay } = await docCauHinhTienThoi({ query });
+      const kq = xetTienThoi({ cashAmount: cash_amount, cashReceived: cash_received, tran,
+        khongAp: donKhongLamTron({ goi_nap_id, gift_card }) || Number(transfer_amount) > 0 });
+      if (kq.loi) return res.status(kq.loi.status).json({ error: kq.loi.error, code: kq.loi.code });
+      tienThoi = { soTien: kq.soTien, trangThai: phone ? 'vao_vi' : 'cho', hanNgay };
+    }
+    const tron = !coTienThoi && Number(cash_amount) > 0 && !donKhongLamTron({ goi_nap_id, gift_card }) ? lamTronTienMat(Number(cash_amount), { vaoVi: !!phone }) : null;
     // Cùng cổng chốt phiên (thanh-toan.js TIEN_KHACH_DUA_THIEU): có ghi tiền khách đưa thì phải đủ số ĐÃ TRÒN — không ghi trả lại âm.
     const coKiemDua = tron && tron.lam_tron !== 0 && Number(cash_received) > 0;   // MỘT vị từ cho cổng và tiền trả lại
     if (coKiemDua && Number(cash_received) < Number(cash_amount) + tron.lam_tron) {
       return res.status(400).json({ error: 'Tiền khách đưa chưa đủ', code: 'TIEN_KHACH_DUA_THIEU' });
     }
-    const tienTraLai = coKiemDua
+    const tienTraLai = coTienThoi ? 0 : coKiemDua   // TIEN-THUA-2: khách để lại cả phần thừa — két không trả ra đồng nào
       ? Number(cash_received) - (Number(cash_amount) + tron.lam_tron) : change_amount;   // đường thẳng: trả lại theo số đã tròn (phiên đã tính sẵn)
     let soDuViSau = null;
 
@@ -1293,8 +1306,9 @@ async function taoDonGoc(req, res, phien = null) {
           payment_status, due_date,
           customer_package_id, tien_hang_diem, giam_ship, giam_mon_thuong, qua_amount, giam_dot,
           lam_tron, tien_le_trang_thai, discount_code_id, ho_id, giam_ct,
+          tien_thoi, tien_thoi_trang_thai, tien_thoi_het_han,
           status, notes, created_by, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?)`,
         [
           orderCode, phone || null, customer_name || "Khách lẻ",
           subtotal, totalDiscountAmount, discount_reason || null, total,
@@ -1310,6 +1324,8 @@ async function taoDonGoc(req, res, phien = null) {
           customer_package_id || null, tienHangDiemDon, giamShip, quaDon, giamDot,
           tron ? tron.lam_tron : null, tron?.trang_thai ?? null, discountCodeId || null,   // MA-GIAM-2: id mã đã tiêu (traLuotMa trả theo id)
           hoDon, ct ? giamCt : null,
+          // TIEN-THUA-2: hạn ghi THEO ĐƠN lúc bán (đổi Cài đặt sau không đổi bill đã in); chỉ khách lẻ có hạn
+          tienThoi ? tienThoi.soTien : null, tienThoi?.trangThai ?? null, tienThoi?.trangThai === 'cho' ? hetHanTienThoi(now, tienThoi.hanNgay) : null,
           notes || null, req.user.username, now,
         ],
       );
@@ -1325,6 +1341,15 @@ async function taoDonGoc(req, res, phien = null) {
         balanceAfter = soDuViSau = r.sau;
       }
       if (tron?.trang_thai === 'cho') signupCode = await ghiMaBill(tx, orderId, phone, now);   // LAM-TRON-1: mã là chìa khoá nhận tiền thừa — sinh TRONG giao dịch
+      if (tienThoi?.trangThai === 'vao_vi') {   // TIEN-THUA-2: tiền trả lại khách để lại vào ví — cùng giao dịch (lỗi → rollback cả đơn)
+        const r = await ghiVi(tx, { phone, ten: customer_name || null, loai: "tien_thua", soTien: tienThoi.soTien, orderId, cachTra: "cash",
+          ghiChu: `Tiền trả lại đơn ${orderCode}`, nguoi: req.user.username, luc: now });
+        balanceAfter = soDuViSau = r.sau;
+      }
+      if (tienThoi?.trangThai === 'cho') {   // TIEN-THUA-2: mã là chìa khoá nhận tiền của khách — không có mã thì KHÔNG ghi đơn (rollback)
+        signupCode = await ghiMaBill(tx, orderId, phone, now);
+        if (!signupCode) throw new Error('TIEN-THUA-2: không sinh được mã bill cho tiền trả lại chờ nhận');
+      }
       if (phien) await phien.sauGhiDon(tx, orderId, orderCode);   // P3: gắn đơn vào phiên (+ nhật ký xác nhận tay) cùng giao dịch
       // VOUCHER-2: chuyến ghi phí KHÁCH TRẢ (sau voucher ship) — chênh lệch đối soát tự gồm phần quán bù.
       const ghiGiao = baoPhiGiao ? await giaoHang.ghiChuyenDon(tx, { orderId, giao, bp: { ...baoPhiGiao, phi: phiKhachTra }, now, ma: maAha, phienId: phien?.id || null, phiGoc: finalShippingFee }) : true;
@@ -1639,6 +1664,8 @@ async function taoDonGoc(req, res, phien = null) {
         signup_code: phone ? null : signupCode,   // LAM-TRON-1b (S7): đơn có tài khoản đã tích điểm lúc bán — tờ dự phòng không in ô mã (bill chính cũng không)
         lam_tron: tron ? tron.lam_tron : null,   // LAM-TRON-1: ± làm tròn phần tiền mặt; quầy in "Làm tròn (tiền mặt)"
         tien_le_trang_thai: tron?.trang_thai ?? null,
+        tien_thoi: tienThoi ? tienThoi.soTien : null,   // TIEN-THUA-2: tiền trả lại khách để lại (quầy in / màn kết thúc)
+        tien_thoi_trang_thai: tienThoi?.trangThai ?? null,
         so_du_vi_sau: soDuViSau,
         // POS-NHANDIEM-UI-v1 → LAM-TRON-1b: chữ ô mã của tờ dự phòng dựng sẵn ở máy chủ — khách vãng lai nhập mã 8 số trong App trước giờ hết hạn để
         // nhận điểm (× hệ số, hoặc ×1 khi nhân điểm tắt) + tiền thừa. Ưu đãi khách mới qua mã bill đã tắt (bước 095).
@@ -1650,9 +1677,10 @@ async function taoDonGoc(req, res, phien = null) {
             const m = don && await dungMaNhanDiem(don);
             if (!m) return {};
             const thua = m.tien_thua || 0;
-            if (!m.diem && !thua) return { ma_bill_het_han: m.het_han_luc };   // không có gì để nhận → không chữ ô mã → tờ không in ô (như bill chính)
+            const traLai = m.tien_thoi || 0;   // TIEN-THUA-2: tiền trả lại chờ nhận (đơn bấm nút) — hạn của mã đã theo đơn (het_han_luc)
+            if (!m.diem && !thua && !traLai) return { ma_bill_het_han: m.het_han_luc };   // không có gì để nhận → không chữ ô mã → tờ không in ô (như bill chính)
             return { signup_nhan: m.diem ? 'MÃ NHẬN ĐIỂM' : 'MÃ NHẬN TIỀN THỪA', ma_bill_het_han: m.het_han_luc,
-              signup_loi: `Nhập mã trong App trước ${gioHetChu(m.het_han_luc)}` + (thua ? ` · Tiền thừa +${thua}đ` : '') };
+              signup_loi: `Nhập mã trong App trước ${gioHetChu(m.het_han_luc)}` + (thua ? ` · Tiền thừa +${thua}đ` : '') + (traLai ? ` · Tiền trả lại +${traLai}đ` : '') };
           } catch (e) {
             return {};   // lỗi đọc cấu hình KHÔNG được làm hỏng việc tạo đơn
           }
@@ -1973,33 +2001,42 @@ async function hoanVi(tx, order, nguoi, luc, viec, huy = null) {
 /** LAM-TRON-1 — phần lẻ của đơn khi huỷ / đánh dấu thử (sau cổng trạng thái đơn — một lần). 'cho' → 'huy' (cổng `= 'cho'` + changes: lần nhận qua mã
  *  chen trước thì giữ 'da_nhan'); đơn thử có phần đã vào ví → dòng 'tien_le' âm (X6: đơn thử coi như chưa từng thu — ví có thể âm), → 'huy'.
  *  Ghi lại trạng thái vào `order` để chiaHoan (hoanVi) tính tiền mặt trả lại theo đúng trạng thái sau câu ghi. */
-async function huyTienLe(tx, order, { thu, nguoi, now }) {
-  const lt = Number(order.lam_tron || 0);
+// TIEN-THUA-2: tiền trả lại khách để lại (đơn bấm "không đủ tiền trả lại") đi CÙNG luật với phần lẻ (QĐ 16.12) — một hàm, hai phần. Một đơn không bao
+// giờ có cả hai (đơn bấm nút không làm tròn). Cột trạng thái là tên cố định trong danh sách này (không nội suy từ đầu vào).
+const PHAN_TIEN_DON = [
+  { cot: 'lam_tron', tt: 'tien_le_trang_thai', loaiVi: 'tien_le', chu: 'tiền lẻ' },
+  { cot: 'tien_thoi', tt: 'tien_thoi_trang_thai', loaiVi: 'tien_thua', chu: 'tiền trả lại' },
+];
+async function huyTienLe(tx, order, opts) {
+  for (const p of PHAN_TIEN_DON) await huyPhanTien(tx, order, p, opts);
+}
+async function huyPhanTien(tx, order, { cot, tt, loaiVi, chu }, { thu, nguoi, now }) {
+  const lt = Number(order[cot] || 0);
   if (!(lt > 0)) return;
-  if (order.tien_le_trang_thai === 'cho') {
-    const r = await tx.run("UPDATE pos_orders SET tien_le_trang_thai = 'huy' WHERE id = ? AND tien_le_trang_thai = 'cho'", [order.id]);
-    if (r.changes === 1) { order.tien_le_trang_thai = 'huy'; return; }
+  if (order[tt] === 'cho') {
+    const r = await tx.run(`UPDATE pos_orders SET ${tt} = 'huy' WHERE id = ? AND ${tt} = 'cho'`, [order.id]);
+    if (r.changes === 1) { order[tt] = 'huy'; return; }
     // phòng thủ, không thể tới: `order` đọc trong cùng giao dịch ghi (huyDonTrongGiaoDich, BEGIN IMMEDIATE) nên không lần nhập mã nào chen được
     // giữa lúc đọc và câu UPDATE trên; vẫn đọc lại để chiaHoan không hoàn tiền mặt theo trạng thái cũ
-    order.tien_le_trang_thai = (await tx.queryOne('SELECT tien_le_trang_thai FROM pos_orders WHERE id = ?', [order.id]))?.tien_le_trang_thai ?? null;
+    order[tt] = (await tx.queryOne(`SELECT ${tt} AS t FROM pos_orders WHERE id = ?`, [order.id]))?.t ?? null;
   }
   // LAM-TRON-1b: đơn thử có tiền thừa khách vãng lai ĐÃ nhận qua mã bill → dòng 'tien_thua' âm vào ví NGƯỜI đã nhận (SĐT của dòng ví) — cùng luật X6
-  if (thu && order.tien_le_trang_thai === 'da_nhan') {
+  if (thu && order[tt] === 'da_nhan') {
     const nhan = await tx.queryOne("SELECT customer_phone FROM pos_balance_transactions WHERE order_id = ? AND type = 'tien_thua' AND amount > 0 ORDER BY id LIMIT 1", [order.id]);
     if (!nhan) return;
-    const r = await tx.run("UPDATE pos_orders SET tien_le_trang_thai = 'huy' WHERE id = ? AND tien_le_trang_thai = 'da_nhan'", [order.id]);
+    const r = await tx.run(`UPDATE pos_orders SET ${tt} = 'huy' WHERE id = ? AND ${tt} = 'da_nhan'`, [order.id]);
     if (r.changes !== 1) return;
     await ghiVi(tx, { phone: nhan.customer_phone, ten: null, loai: "tien_thua", soTien: -lt, orderId: order.id, cachTra: "cash",
-      ghiChu: `Thu hồi tiền thừa đơn thử ${order.code}`, nguoi, luc: now });
-    order.tien_le_trang_thai = 'huy';
+      ghiChu: `Thu hồi ${cot === 'lam_tron' ? 'tiền thừa' : chu} đơn thử ${order.code}`, nguoi, luc: now });
+    order[tt] = 'huy';
     return;
   }
-  if (thu && order.tien_le_trang_thai === 'vao_vi' && order.customer_phone) {
-    const r = await tx.run("UPDATE pos_orders SET tien_le_trang_thai = 'huy' WHERE id = ? AND tien_le_trang_thai = 'vao_vi'", [order.id]);
+  if (thu && order[tt] === 'vao_vi' && order.customer_phone) {
+    const r = await tx.run(`UPDATE pos_orders SET ${tt} = 'huy' WHERE id = ? AND ${tt} = 'vao_vi'`, [order.id]);
     if (r.changes !== 1) return;
-    await ghiVi(tx, { phone: order.customer_phone, ten: order.customer_name || null, loai: "tien_le", soTien: -lt, orderId: order.id, cachTra: "cash",
-      ghiChu: `Thu hồi tiền lẻ đơn thử ${order.code}`, nguoi, luc: now });
-    order.tien_le_trang_thai = 'huy';
+    await ghiVi(tx, { phone: order.customer_phone, ten: order.customer_name || null, loai: loaiVi, soTien: -lt, orderId: order.id, cachTra: "cash",
+      ghiChu: `Thu hồi ${chu} đơn thử ${order.code}`, nguoi, luc: now });
+    order[tt] = 'huy';
   }
 }
 
