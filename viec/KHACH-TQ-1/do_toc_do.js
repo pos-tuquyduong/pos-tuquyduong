@@ -39,7 +39,7 @@ const SO_KHACH = 2000, SO_DON = 20000, NGUONG_MS = 1000, SO_LAN = 5;
   await db.run(`INSERT INTO pos_wallets (phone, balance, total_topup, total_spent, qua) SELECT phone, (id % 7) * 10000, 0, 0, 0 FROM pos_customers`);
   await db.run(`INSERT INTO pos_orders (code, customer_phone, customer_name, subtotal, total, payment_method, status, created_at) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${SO_DON})
     SELECT 'DO' || i, CASE WHEN i % 5 = 0 THEN NULL ELSE '09' || printf('%08d', 1 + (i * 37) % (CASE WHEN i % 2 = 0 THEN 300 ELSE ${SO_KHACH} END)) END, NULL, 45000, 45000, 'cash', CASE WHEN i % 50 = 0 THEN 'cancelled' ELSE 'completed' END,
-      replace(datetime('${nay}', '-' || (i % 300) || ' days', '-' || (i % 600) || ' minutes'), ' ', 'T') FROM n`);
+      replace(datetime('${nay}', '-' || ((i * 7 + i / 300 * 5) % 300) || ' days', '-' || (i % 600) || ' minutes'), ' ', 'T') FROM n`);
   const dem = async (b) => Number((await db.queryOne(`SELECT COUNT(*) AS n FROM ${b}`)).n);
   logGoc(`Kho thử: ${await dem('pos_customers')} khách · ${await dem('pos_orders')} đơn · ${nay.slice(0, 10)}`);
   const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
