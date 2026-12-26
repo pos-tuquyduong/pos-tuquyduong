@@ -50,8 +50,8 @@ export function BangGioVang({ st, setSt, mon, trangThai, loi, dangLuu, luu }) {
     <>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
         <div className="card-title" style={{ margin: 0 }}><Zap className="ic" size="1em" /> Giờ vàng</div>
-        <span style={{ fontSize: 12, padding: '4px 10px', borderRadius: 12, background: st.enabled && trangThai.dang ? 'var(--do-nhat)' : 'var(--kem)',
-          color: st.enabled && trangThai.dang ? 'var(--do)' : 'var(--phu)' }}>
+        <span style={{ fontSize: 12, padding: '4px 10px', borderRadius: 12, background: st.enabled && trangThai.dang ? 'var(--primary-nhat)' : 'var(--kem)',
+          color: st.enabled && trangThai.dang ? 'var(--primary)' : 'var(--phu)' }}>
           {!st.enabled ? 'Đang tắt' : trangThai.dang ? `ĐANG CHẠY (VN ${trangThai.gio})` : `Ngoài giờ (VN ${trangThai.gio})`}
         </span>
       </div>
@@ -109,7 +109,7 @@ export function BangGioVang({ st, setSt, mon, trangThai, loi, dangLuu, luu }) {
                   <span style={{ width: 16 }}>{o.kieu === 'pt' ? '%' : 'đ'}</span>
                 </>}
                 <span style={{ fontSize: 13, minWidth: 150, textAlign: 'right' }}>
-                  {o && sau != null ? <><s style={{ color: 'var(--phu)' }}>{tien(p.price)}</s> <b style={{ color: 'var(--do)' }}>{tien(sau)}</b></>
+                  {o && sau != null ? <><s style={{ color: 'var(--phu)' }}>{tien(p.price)}</s> <b style={{ color: 'var(--primary)' }}>{tien(sau)}</b></>
                     : o && o.kieu === 'gia' && Number(o.so) >= p.price ? <span style={{ color: 'var(--do)' }}>không thấp hơn giá bán {tien(p.price)}</span>
                       : <span style={{ color: 'var(--phu)' }}>{tien(p.price)}</span>}
                 </span>

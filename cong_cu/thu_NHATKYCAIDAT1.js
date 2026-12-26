@@ -76,7 +76,8 @@ const CUA = {
     L: ['PUT /:id/quyen-them', 'DELETE /:id/pin-duyet', 'POST /toi/pin-duyet'] },
   'routes/auth.js': { ghi: ['PUT /password'], L: ['POST /login', 'POST /logout'] },
   'routes/packages.js': { ghi: ['POST /', 'PUT /:id', 'DELETE /:id'], L: ['PUT /customer-packages/:id/cancel'] },
-  'ho/duong.js': { ghi: ['POST /', 'PUT /lich', 'PUT /:id', 'POST /doi-tay'] },   // DONVI-1a: hộ kinh doanh · lịch · đổi tay (cửa ho_kd)
+  'ho/duong.js': { ghi: ['POST /', 'PUT /lich', 'PUT /:id', 'POST /doi-tay', 'PUT /tuy-chinh'],   // DONVI-1a: hộ kinh doanh · lịch · đổi tay (cửa ho_kd) · DONVI-1b: tông, tiền đầu két, dòng hộ trên bill
+    L: ['POST /nhip'] },   // DONVI-1b: nhịp quầy (giỏ trống / có món) — không phải Cài đặt; đổi hộ có sổ riêng pos_ho_doi
   'routes/products.js': { ghi: ['POST /', 'PUT /:id', 'POST /:id/chep-nhom', 'PUT /price', 'PUT /batch/prices', 'PUT /thong-tin', 'POST /nhom', 'PUT /nhom-thu-tu',
     'PUT /nhom/:ma/thu-tu-mon', 'PUT /nhom/:ma', 'DELETE /nhom/:ma', 'PUT /:id/anh', 'DELETE /:id/anh'],
   L: ['POST /:id/xoa', 'POST /:id/khoi-phuc', 'POST /sync-from-sx', 'PUT /nhu-cau', 'PUT /nhu-cau/bang', 'DELETE /nhu-cau/:ma', 'PUT /nhu-cau/:ma/anh', 'DELETE /nhu-cau/:ma/anh',

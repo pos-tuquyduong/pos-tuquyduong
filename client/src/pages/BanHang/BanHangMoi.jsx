@@ -6,6 +6,7 @@
  * TOPPING-1: topping + ghi chú nhanh theo từng món (KhungChonMon), tab "Topping" bán riêng, dòng topping con trong giỏ. Chưa làm: đổi điểm.
  * COMBO-1b: nhóm Combo (KhungCombo) — giỏ một dòng combo, món bên trong là dòng con; mã / voucher không đi cùng combo tự gỡ và báo rõ.
  */
+import { datCoGio } from '../../components/hoQuay';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Settings as IconCaiDat, ShoppingCart, ArrowLeft, Bike, LayoutGrid, Gift, UtensilsCrossed } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -119,6 +120,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const manKhach = useQuayManKhach();                       // MANKHACH-1: mã ghép màn khách + báo phiên QR (chỉ hiển thị, lỗi nuốt im)
   const baoManKhach = manKhach.baoPhien;
   useEffect(() => { if (qr?.id) baoManKhach(qr.id); }, [qr?.id, baoManKhach]);
+  useEffect(() => { datCoGio(gio.length > 0); }, [gio.length]);   // DONVI-1b: máy chủ chờ giỏ dở rồi mới đổi hộ
+  useEffect(() => () => datCoGio(false), []);                     // rời màn: giỏ không còn
 
   const boNapSp = useRef(null);                             // LAM-MOI-1: bộ nạp món — chỉ setSp khi nội dung đổi, lượt cũ về muộn bỏ, lỗi ngầm không báo
   if (!boNapSp.current) boNapSp.current = taoBoNap({ lay: () => productsApi.list({ with_stock: 'true' }), datDs: setSp,

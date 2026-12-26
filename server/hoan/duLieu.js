@@ -21,6 +21,8 @@ const { coTaiKhoan } = require('../utils/helpers');
 const O = () => require('../routes/orders');
 const V = () => require('../viec/duLieu');
 
+const congHo = require('../ho/cong');   // DONVI-1b
+const { duocLam, QT_DON_HO_KHAC } = require('../utils/quyenThem');
 const LOAI = 'hoan_tien';
 const NHAT_KY = 'hoan_tien';
 const loi = (http, code, error) => ({ loi: [http, code, error] });
@@ -54,9 +56,10 @@ async function docDon(csdl, orderId, user) {
   const o = await csdl.queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);
   if (!o) return loi(404, 'KHONG_THAY_DON', 'Không thấy đơn');
   const chan = await chanDon(csdl, o);
+  const hoKhac = await congHo.hoKhac(csdl, o);   // DONVI-1b: đơn của hộ khác → người duyệt phải có quyền làm đơn hộ khác
   const da = await csdl.query(`SELECT id, so_tien, cach, nguoi, luc, lan_in, anh IS NOT NULL AS co_anh FROM pos_hoan_tien WHERE order_id = ? ORDER BY id`, [o.id]);
   return { ma_don: o.code, tran: chan ? 0 : (await tranHoan(csdl, o)).tran, khong_hoan: chan ? { code: chan.loi[1], error: chan.loi[2] } : null, cach: cachCua(o),
-    nguoi_duyet: await V().nguoiDuyetChon(csdl, LOAI, user.username),
+    nguoi_duyet: await V().nguoiDuyetChon(csdl, LOAI, user.username, hoKhac ? QT_DON_HO_KHAC : null), ho_khac: hoKhac && { ho: hoKhac.ho, ten: hoKhac.ten, duoc_lam: duocLam(user, QT_DON_HO_KHAC) },
     da_hoan: da.map((h) => ({ ...h, id: Number(h.id), so_tien: Number(h.so_tien), lan_in: Number(h.lan_in), co_anh: Number(h.co_anh) === 1, duoc_anh: duocAnh(user, h) })) };
 }
 
@@ -68,6 +71,10 @@ async function xin(tx, { orderId, k, nguoiDuyet, user, luc, lamThang }) {
   const o = await tx.queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);
   const chan = await chanDon(tx, o);
   if (chan) return chan;
+  // DONVI-1b: làm thẳng đơn hộ khác cần quyền (PIN đã kiểm ở route); không quyền → chỉ gửi xin, người duyệt phải có quyền đó
+  const chanHo = lamThang ? await congHo.kiemHoDon(tx, o, user, true) : null;
+  if (chanHo) return loi(chanHo.status, chanHo.body.code, chanHo.body.error);
+  const hoKhac = !lamThang && await congHo.hoKhac(tx, o);
   if (!cachCua(o).includes(k.cach)) return loi(400, 'VAO_VI_KHONG_DUOC', 'Khách không có tài khoản — chọn Tiền mặt hoặc Chuyển khoản');
   const { tran } = await tranHoan(tx, o);
   if (tran <= 0) {   // chưa hoàn đồng nào mà trần 0 = khách trả bằng ví / quà — tiền đó chỉ về ví qua Huỷ đơn
@@ -75,7 +82,7 @@ async function xin(tx, { orderId, k, nguoiDuyet, user, luc, lamThang }) {
       : loi(409, 'DON_TRA_BANG_VI', 'Đơn không có tiền mặt / chuyển khoản để hoàn — trả lại ví bằng Huỷ đơn');
   }
   if (k.soTien > tran) return loi(400, 'VUOT_TRAN', `Chỉ hoàn được tối đa ${tinh.tien(tran)}`);
-  const chon = lamThang ? null : await V().timNguoiDuyetChon(tx, LOAI, user.username, nguoiDuyet);
+  const chon = lamThang ? null : await V().timNguoiDuyetChon(tx, LOAI, user.username, nguoiDuyet, hoKhac ? QT_DON_HO_KHAC : null);
   if (!lamThang && !chon) return loi(400, 'NGUOI_DUYET_SAI', 'Chọn người duyệt trong danh sách (không chọn chính mình)');
   // soát vòng 3 (C4): làm thẳng → người duyệt = chính chủ quán (KHÔNG để trống: trống = "ai cũng thấy" của CHON → lộ số TK khách ở "Đã xử lý hôm nay")
   const duyetBoi = lamThang ? user.username : chon.username;

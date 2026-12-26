@@ -691,6 +691,7 @@ export function HoaDonTo({ to, size = '80mm', logo = '' }) {
         {logo && <img src={logo} alt="" style={{ maxWidth: 70, maxHeight: 70, display: 'block', margin: '0 auto 4px' }} />}
         <div style={{ fontSize: '1.3em', fontWeight: 700 }}>{dau.ten_quan}</div>
         {dau.dia_chi && <div style={{ fontSize: '0.9em' }}>{dau.dia_chi}</div>}
+        {dau.dong_ho && <div style={{ fontSize: '0.9em', overflowWrap: 'anywhere' }}>{dau.dong_ho}</div>}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, margin: '6px 0' }}>
         <div>

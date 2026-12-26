@@ -9,12 +9,13 @@ import { Wallet, Gift, CreditCard } from 'lucide-react';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { BamXemAnh, NutTaiAnh } from '../../components/XemAnh';   // ANH-XEM-1
 
+// DONVI-1b: nền ô ảnh theo tông của hộ (--mon-nen ở tong.css); tông đỏ son không đặt → màu của nhóm như cũ. Màu nước là màu đồ uống, không đổi.
 const MAU_NHOM = {
-  tea: { nuoc: '#d68a2f', nen: '#f6e7c8' },      // hổ phách
-  coffee: { nuoc: '#3d2418', nen: '#ead9cb' },   // nâu cà phê
-  juice: { nuoc: '#e2733a', nen: '#fde2cf' },    // cam
+  tea: { nuoc: '#d68a2f', nen: 'var(--mon-nen, #f6e7c8)' },      // hổ phách
+  coffee: { nuoc: '#3d2418', nen: 'var(--mon-nen, #ead9cb)' },   // nâu cà phê
+  juice: { nuoc: '#e2733a', nen: 'var(--mon-nen, #fde2cf)' },    // cam
 };
-const MAU_MAC_DINH = { nuoc: '#c4573b', nen: '#f3e3cf' };
+const MAU_MAC_DINH = { nuoc: '#c4573b', nen: 'var(--mon-nen, #f3e3cf)' };
 
 /** Màu nước + màu nền của một nhóm món. Nhóm lạ / rỗng / không truyền → màu mặc định. */
 export const mauNhom = (nhom) => (typeof nhom === 'string' && Object.prototype.hasOwnProperty.call(MAU_NHOM, nhom) ? MAU_NHOM[nhom] : MAU_MAC_DINH);
