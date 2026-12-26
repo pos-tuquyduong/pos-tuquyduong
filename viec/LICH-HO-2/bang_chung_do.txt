@@ -76,4 +76,4 @@ Trên code GỐC, bản bài thử mới: 87 đạt · 1 hỏng
   ✗ G3c (chủ quán 26.12 "chưa thấy cài đặt lịch chuyển") mục lịch luôn thấy: màn gọn (hai hộ) HOẶC "Lịch chuyển hộ theo giờ", không theo điều kiện nào khác; dưới 2 hộ có câu nói cần gì  — false
 
 Trên code ĐÃ VÁ: 88 đạt · 0 hỏng.
-SỐ CA cong_cu/thu_DOCBAOCAO1.js: 88
+SỐ CA cong_cu/thu_DOCBAOCAO1.js: 92

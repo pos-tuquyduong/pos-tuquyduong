@@ -209,5 +209,7 @@ HEAD máy kiểm trước khi chat ghép: e2d1dd22
 ## Chat POS bàn 53 — soát + ghép main 9f92ca91 (26.12)
 - Chat đọc lại `server/ho/tinh.js`, `duong.js`: một chỗ đổi lịch thành khung của ngày, ngày cụ thể thắng thứ, thứ tính từ chuỗi ngày; lịch cũ chạy như trước; hộ của đơn / phiên đã tạo không đổi. Không thấy lỗi.
 - Ghép main không xung đột, dựng lại dist không đổi. Chạy lại, 0 hỏng: LICHHO2 66 · DONVI1a 69 · CONGHO1 56 · DOCBAOCAO1 92 · DOCBAOCAO2 69 · GIAODIEN2 127.
+- Cổng GitHub lần 1 đỏ vì SỐ CA của thu_DOCBAOCAO1.js còn ghi 88 (trước khi ghép main); chạy lại 26.12 19:0x trên bản ghép ra 92 đạt, 0 hỏng → sửa số trong bang_chung_do.txt. Không đổi code.
+- Chủ quán xem ảnh, trả lời 26.12 18:58: "LH: Được, đưa lên quầy".
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: 00253c9b
