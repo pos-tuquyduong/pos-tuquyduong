@@ -1,0 +1,24 @@
+DOC-BAO-CAO-2 — bằng chứng ĐỎ trên code GỐC (cây f8d77c7 bung ra thư mục nháp), bài thử bản cuối.
+
+SỐ CA cong_cu/thu_DOCBAOCAO1.js: 92
+SỐ CA cong_cu/thu_DOCBAOCAO2.js: 52
+
+== node cong_cu/thu_DOCBAOCAO1.js --goc <cây f8d77c7> == 85 đạt · 7 hỏng
+  ✗ F5 loại dữ liệu cửa trả (một nguồn với cửa) = ĐÚNG 9 cửa, trường mỗi cửa BẰNG danh sách tay
+  ✗ A8 khoá đúng → cả 9 cửa 200 — /pha-che: HTTP 404 · KHONG_CO_CUA · /goi: HTTP 404 · KHONG_CO_CUA
+  ✗ B1a HOP_DONG_CHI_MAI.md có khối máy đọc bản 2 — {"phien_ban":1,…
+  ✗ B1 /pha-che: ≥ 1 dòng … — HTTP 404 · KHONG_CO_CUA
+  ✗ B1 /doanh-thu … ĐÚNG 20 trường — thiếu 4 trường mới
+  ✗ B1 /goi: ≥ 1 dòng … — HTTP 404 · KHONG_CO_CUA
+  ✗ B1 /vi … ĐÚNG 7 trường — thiếu vao_that, ra_that
+Trên code đã vá: 92 đạt · 0 hỏng.
+
+== node cong_cu/thu_DOCBAOCAO2.js --may-chu <cây f8d77c7>/server == TỔNG: 2 đạt · 50 hỏng · 52 ca
+  ✗ P1 P2 P3 P4 P5 P6 P7 P8 — chưa có cửa /pha-che ([])
+  ✗ G1 G2 G3 G4 — chưa có phi_giao_that, phi_huy_giao (undefined / NaN)
+  ✗ D1 D2 D3 D4 D5 — chưa có giam_san, tien_goi (undefined / NaN)
+  ✗ L0 L1 L2 L3 L4 L5 L6 L6b L7 L8 L9 L10 — chưa có cửa /goi ([])
+  ✗ V0 V1 V2 V3 V4 V5 V6 V7 V7b V8 V9 V10 V11 V12 V12b V14 V15 V16 V17 — chưa có vao_that, ra_that, bảng xếp loại ([null,null] / NaN)
+  ✗ C1 (7 cửa) C2 (hợp đồng bản 1)
+  ✓ V13 (nap, tieu bản 1 không đổi) · C3 (không câu ghi) — hai ca phải xanh ở cả hai bản
+Trên code đã vá: TỔNG: 52 đạt · 0 hỏng · 52 ca. Thêm --v1 <cây f8d77c7>/server (K5): 59 đạt · 0 hỏng · 59 ca.

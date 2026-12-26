@@ -27,3 +27,18 @@ Chưa rà được nhánh `viec/*` khác (người gác chặn `git ls-remote`) 
 4. Huỷ MÃ gift card: tiền trả tay cho khách không ghi trong POS → `vao_that` vẫn tính tiền bán thẻ đó.
 5. Lượt giao kiểu rất cũ (đường `/deliver`, đã bỏ) không có đơn → không suy được ngày giao, `/goi` không trả dòng `giao` cho lượt đó.
 6. Quầy hiện đang tạm ngưng gói (`GOI_TAM_DUNG`): `tien_goi` và `/goi` chỉ có số của gói bán từ trước.
+7. Neo đột biến của hai việc cũ không còn khớp vì đoạn code được tách / thêm trường (ngoài Phạm vi, không sửa): `viec/DOC-BAO-CAO-1/dot_bien.py` VS-TRUONG-THUA (dòng trường `/vi`),
+   `viec/CO-LY-1/dot_bien.py` chuỗi `SELECT id, product_id, product_code, co_ma, quantity,` (nay là hằng `COT_DONG`).
+8. Công cụ bộ nhớ của phiên bị người gác chặn ([CC-LA]) → không đọc / ghi ghi nhớ nào.
+
+## Đột biến — chỗ vá → tên (46/46 bị bắt, đối chứng xanh 52 · 0)
+| Chỗ vá | Đột biến |
+|---|---|
+| `duLieu.js` `phaChe` | BV-PC-CUA · VS-PC-CHUA-DUYET · VS-PC-NGAY-LAM · VS-PC-MOI-LO-MOT-DONG · VS-PC-SO-RA-CA-PHIEU · BV-PC-KET-QUA · VS-PC-CA-DONG-RA · VS-PC-BO-MON-LAM-SAN |
+| `duLieu.js` `doanhThu` — phí giao | VS-PHI-CHUA-CHAY · BV-PHI-HUY · VS-PHI-BO-DON-THU · BV-NGAY-CHI-PHI-GIAO |
+| `duLieu.js` `doanhThu` — giảm sàn | BV-GIAM-SAN · VS-GIAM-SAN-DON-HUY |
+| `duLieu.js` `donMuaGoi` + `tienDaTra.js` `chiaDaTra` — `tien_goi` | VS-TIEN-GOI-CA-THE · VS-TIEN-GOI-GIA-NIEM-YET · VS-TIEN-GOI-DON-HUY |
+| `tinh.js` `chiaGoi`, `duLieu.js` `goi` | BV-GOI-CUA · VS-GOI-LAM-TRON-XUONG · VS-GOI-TINH-TUNG-LAN · VS-GOI-HO-BAN · BV-GOI-TRA-LAI · VS-GOI-LUON-TRA-LAI · BV-GOI-LUOT-MAT · VS-GOI-DEM-DON-LAY-HUY · VS-GOI-CHIA-DEU-LAM-TRON · VS-GOI-LUY-KE-TU-DAU-KHOANG · BV-GOI-LOC-KHOANG |
+| `duLieu.js` `vi` — tiền thật, gift, hộ | VS-VI-CA-THUONG · VS-VI-CA-QUA · BV-VI-GIFT-BAN · VS-VI-GIFT-DON-HUY · VS-VI-HO-GHI-TREN-DONG |
+| `tinh.js` `XEP_LOAI_VI`, `HOAN_LA_VAO`, `tienThatVi` | VS-VI-GIFT-LUC-NHAP · BV-VI-HOAN-GOI · BV-VI-HUY-TIEN-MAT · BV-VI-HUY-CK · VS-VI-HOAN-LA-VAO · VS-VI-TRU-KHONG-DON · VS-VI-DIEU-CHINH · VS-VI-XOA-TAI-KHOAN · BV-VI-DEN-BU · BV-VI-TIEN-LE · BV-VI-TIEN-THUA · BV-VI-XEP-SOT-LOAI |
+| `HOP_DONG_CHI_MAI.md` | BV-HOP-DONG-BU-TRU |

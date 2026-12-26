@@ -16,7 +16,7 @@ File đổi: 4 file `server/`, hợp đồng, 1 bài mới + 1 bài sửa, 1 dò
 
 ## 2. Luật tính (viết một lần)
 - **Lượt gói:** gói thứ i của dòng mua nhiều gói có tiền P = phần nguyên chia đều, phần dư vào gói sau. Luỹ kế k lượt = làm tròn LÊN (P × k ÷ N) — cùng chiều `soTienHoan` — nên phần
-  còn lại = làm tròn XUỐNG (P × còn ÷ N) = đúng số `soTienHoanGoi` trả. `giao` = hiệu hai mốc luỹ kế; đủ N lượt = P.
+  còn lại = làm tròn XUỐNG (P × còn ÷ N) = đúng số `soTienHoanGoi` trả (dòng mua một gói; mua nhiều gói không chia hết thì lệch tới 1 đồng — ghi hợp đồng). `giao` = hiệu hai mốc luỹ kế; đủ N lượt = P.
 - **Kết thúc:** gói `cancelled` mà đơn mua còn tính doanh thu. Có dòng sổ ví `refund` của đơn mua ghi cùng lúc kết thúc → `tra_lai`, không có → `het_quyen`. Lượt đã trừ mà đơn lấy
   không còn (huỷ sau khi gói kết thúc: gói không nhận lại lượt) → `het_quyen` ngày kết thúc, để tổng luôn đủ `tien_goi`.
 - **Tiền thật một dòng ví** = amount − thuong − qua. `vao`: topup, tien_le, tien_thua, compensation, refund cách `hoan_goi` / `huy_tien_mat` / `huy_ck`; cộng tiền đơn bán gift card.
@@ -27,17 +27,19 @@ File đổi: 4 file `server/`, hợp đồng, 1 bài mới + 1 bài sửa, 1 dò
 Máy chủ thật trong tiến trình, kho tạm, giờ giả; hộ đổi theo lịch giờ (sáng hộ 1, chiều hộ 2); tạo đơn / huỷ / đền / hoàn / gift / kết thúc gói qua cửa thật; số viết TAY.
 | Nghiệm thu | Ca |
 |---|---|
-| `/pha-che`: dòng, `so_ra`, đúng một mã thành phần, gộp lô, chỉ đã duyệt, ngày duyệt, không giá vốn, khớp `/tieu-hao` | P1–P7 |
+| `/pha-che`: dòng, `so_ra`, đúng một mã thành phần, gộp lô, chỉ đã duyệt, ngày duyệt, không giá vốn, khớp `/tieu-hao` | P1–P8 |
 | phí giao = Đối soát; chuyến chưa chạy không tính; đơn thử tính; ngày chỉ có phí giao vẫn có dòng | G1–G4 |
-| Σ ban − giam − giam_san + phi_ship = doanh_thu: thường, combo, chương trình, gói, thẻ, sàn giảm, hoàn; ca lệch đã biết | D1–D3 |
-| `tien_goi` sau giảm, không gồm thẻ hạng, không đơn huỷ | D4–D6 |
-| `/goi`: giao (kể cả ngay lúc mua), hộ lấy ≠ hộ bán, tra_lai = tiền hoàn thật, het_quyen (kết thúc không hoàn, xoá tài khoản), phần dư, mua nhiều gói, huỷ đơn mua, huỷ đơn lấy | L1–L9 |
-| `/vi`: nạp có thưởng, gift bán / nhập, tiền lẻ, tiền thừa, thu hồi âm, hoàn ba cách, đền, ví người thân, các loại không tính, hộ NULL | V1–V9 |
-| danh sách trắng = `LOAI_TINH_VAO_VI` | V10 |
-| khớp `giu_ho.tien_nap` | V11 |
-| kịch bản hai hộ | H1–H4 |
-| không dữ liệu cá nhân, trần / trang / 366 ngày / nhật ký, cỡ kéo 9 cửa | C1–C5 (và A–H của `thu_DOCBAOCAO1.js` nay chạy đủ 9 cửa) |
-| K5: bảy cửa v1 không đổi số | `--v1 <server gốc>`: so từng dòng trên cùng dữ liệu; `thu_DOCBAOCAO1.js` giữ mọi số tay cũ |
+| Σ ban − giam − giam_san + phi_ship = doanh_thu: thường, combo, chương trình, gói, thẻ, sàn giảm, hoàn; ca lệch đã biết | D1, D2 |
+| `tien_goi` sau giảm, không gồm thẻ hạng, không đơn huỷ | D3–D5 |
+| `/goi`: giao (kể cả ngay lúc mua), hộ lấy ≠ hộ bán, tra_lai = tiền hoàn thật, het_quyen (kết thúc không hoàn, xoá tài khoản), phần dư, mua nhiều gói, huỷ đơn mua, huỷ đơn lấy trước / sau khi kết thúc | L0–L10, L6b |
+| `/vi`: nạp có thưởng, gift bán / nhập / huỷ, tiền lẻ, tiền thừa, thu hồi âm, hoàn ba cách, đền, ví người thân, các loại không tính, hộ NULL | V0–V13, V7b, V12b |
+| danh sách trắng = `LOAI_TINH_VAO_VI` | V14 |
+| khớp `giu_ho.tien_nap` | V15, V16 |
+| kịch bản hai hộ: H1 nạp có thưởng → V1–V3 · H2 gift → V4, V5 · H3 đền → V6 · H4 gói → L1, L2 · cộng dồn → V17 | (như cột trái) |
+| không dữ liệu cá nhân, chín cửa, không câu ghi, hợp đồng | C1–C3 |
+| khoá, trần / trang / 366 ngày / nhật ký, cỡ kéo 9 cửa | A–H của `thu_DOCBAOCAO1.js` (chạy đủ 9 cửa) |
+| K5: bảy cửa v1 không đổi số | `--v1 <server gốc>`: 7 ca so từng dòng trên cùng dữ liệu (chạy tay — cần cây gốc); trong `npm test`: V13 + mọi số tay cũ của `thu_DOCBAOCAO1.js` |
+| đột biến VS- / BV- có đối chứng | `viec/DOC-BAO-CAO-2/dot_bien.py` |
 
 Không có cửa ghi nên không có ca "hai người cùng bấm".
 
@@ -49,3 +51,8 @@ Không có cửa ghi nên không có ca "hai người cùng bấm".
 
 ## 5. Luồng hợp lệ phải không đổi (K5)
 Chi Mai bản cũ đọc bảy cửa v1: thêm trường không đổi trường cũ, `ma` cũ không đổi. `/doanh-thu` và `/vi` có thể có THÊM dòng (ngày × hộ chỉ có phí giao / chỉ có vào–ra), mọi số v1 của dòng đó = 0.
+
+## 6. Soát kế hoạch (agent chỉ đọc, 26.12)
+Không ra ngoài phạm vi. Đã làm theo: ca huỷ đơn lấy sau khi kết thúc (L6, L6b), gift huỷ (V12b), ca hoàn làm giảm `ra_that` (V3), lệch 1 đồng khi mua nhiều gói, `so_ra` = 0, `/vi` có thêm dòng → hợp đồng.
+Không theo: nhận `tra_lai` bằng lời ghi chú dòng ví. So theo giờ ghi (`created_at` = `updated_at`, cùng một lệnh) không phụ thuộc câu chữ; chỉ lẫn khi hai gói của cùng một đơn
+kết thúc trong cùng một giây, một có hoàn một không.
