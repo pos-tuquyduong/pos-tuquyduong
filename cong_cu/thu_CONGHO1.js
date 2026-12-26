@@ -395,6 +395,7 @@ async function main() {
         define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent',   // utils/api.js đọc import.meta.env của Vite
       });
       const mo = { exports: {} };
+      global.localStorage ??= { getItem: () => null, setItem: () => {}, removeItem: () => {} };   // utils/api.js đọc localStorage lúc nạp
       new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
       ve = mo.exports.ve;
     } catch (e) { k('M2 dựng được CongQr.jsx (DongCongQr) để vẽ thử', false, e.message.slice(0, 160)); }
