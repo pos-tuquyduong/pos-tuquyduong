@@ -508,6 +508,37 @@ async function main() {
     const r2 = await goi('POST', '/hoan', { ma_gui: `combo1choanlai${oid}`, order_id: oid, so_tien: 1000, cach: 'vao_vi', ly_do: 'hoàn thêm', pin: PIN_CHU });
     k('C4b2 không hoàn được quá số đã trả', r2.status >= 400 && (await so2(kh)).vi === 136000, moTa(r2));
   });
+  // Bổ sung phạm vi 27.12 (Phát hiện 1): đền món LẺ trùng mã với món trong combo → điểm trừ theo dòng LẺ, không trộn dòng trong combo. 10.000đ = 1 điểm.
+  await chay('C4f', async () => {
+    const tat = await taoCt(COMBO({ ten: 'Combo Tắt điểm', gia: 200000, tich_diem: false, mua_kem: [] })), bat = await taoCt(COMBO({ ten: 'Combo Bật điểm', gia: 200000, mua_kem: [] }));
+    const banh = (n, them = {}) => ({ product_id: B.id, quantity: n, ...them }), AB = [xq(0, A), xq(1, B)];
+    /** Bán tiền mặt rồi lần lượt từng bước: [số bánh lẻ đền, tiền] hoặc số tiền hoàn vào tài khoản. → [điểm lúc bán, điểm sau từng bước…] */
+    const chuoi = async (items, buoc) => {
+      const kh = await K.khach({}), oid = (await banQuay(items, { customer_phone: kh.sdt })).order?.id, ra = [(await so2(kh)).diem];
+      for (const [i, b] of buoc.entries()) {
+        const r = Array.isArray(b) ? await goi('POST', '/damages', { order_id: oid, product_code: B.code, quantity: b[0], reason: 'damaged', action: 'refund', refund_amount: b[1] })
+          : await goi('POST', '/hoan', { ma_gui: `combo1cdiem${oid}x${i}`, order_id: oid, so_tien: b, cach: 'vao_vi', ly_do: 'hoàn sau đền', pin: PIN_CHU });
+        ra.push(r.status === 200 ? (await so2(kh)).diem : moTa(r));
+      }
+      return J(ra);
+    };
+    const ca = async (ten, items, buoc, mong) => { const ra = await chuoi(items, buoc); k(ten, ra === J(mong), `${ra} ≠ ${J(mong)}`); };
+    const voi = async (p_, cot, gt, fn) => { const cu = await mot(`SELECT ${cot} AS v FROM pos_products WHERE id = ?`, [p_.id]); await db.run(`UPDATE pos_products SET ${cot} = ? WHERE id = ?`, [gt, p_.id]);
+      try { await fn(); } finally { await db.run(`UPDATE pos_products SET ${cot} = ? WHERE id = ?`, [cu.v, p_.id]); } };
+    await ca('C4f combo TẮT điểm 200.000 (A + B) + 4 B lẻ: +10 điểm; đền cả 4 B lẻ 100.000 → 0', [cq(tat.id, AB), banh(4)], [[4, 100000]], [10, 0]);
+    await ca('C4f2 cùng đơn, đền từng B lẻ 25.000: 10 → 7 → 5 → 2 → 0 (mỗi lần 2,5 điểm, làm tròn lên trên tổng)', [cq(tat.id, AB), banh(4)], [[1, 25000], [1, 25000], [1, 25000], [1, 25000]], [10, 7, 5, 2, 0]);
+    await ca('C4f3 đền 1 B lẻ rồi hoàn nửa phần còn lại 137.500, rồi hoàn nốt: 10 → 7 → 3 → 0', [cq(tat.id, AB), banh(4)], [[1, 25000], 137500, 137500], [10, 7, 3, 0]);
+    await voi(B, 'he_so_diem', 2, () => ca('C4f4 B lẻ nhân đôi điểm: +20; đền 1 B lẻ −5, đền nốt 3 → 0', [cq(tat.id, AB), banh(4)], [[1, 25000], [3, 75000]], [20, 15, 0]));
+    await voi(B, 'topping_cho_mon', J([T1.id]), async () => {
+      const lys = [cq(tat.id, [xq(0, A), xq(1, B, null, [[T1, 1]])]), banh(4, { topping: [{ product_id: T1.id, so_phan: 1 }] })];
+      await ca('C4f5 B lẻ có topping (30.000/cái), B trong combo cũng có topping: +12; đền 1 cái −3, đền nốt 3 → 0', lys, [[1, 30000], [3, 90000]], [12, 9, 0]);
+      await voi(T1, 'tich_diem', 0, () => ca('C4f6 topping TẮT điểm: +10; đền 1 cái 30.000 chỉ trừ phần bánh 25.000 (−3), đền nốt → 0', lys, [[1, 30000], [3, 90000]], [10, 7, 0]));
+    });
+    await voi(B, 'tich_diem', 0, () => ca('C4f7 (giữ nguyên) combo BẬT điểm + B TẮT điểm: +10 (chỉ phần Trà 109.091); đền cả 4 B lẻ → vẫn 10; hoàn nốt 200.000 → 0', [cq(bat.id, AB), banh(4)], [[4, 100000], 200000], [10, 10, 0]));
+    await ca('C4f8 (giữ nguyên) combo BẬT điểm + B lẻ bật: +30; đền cả 4 B lẻ → 20', [cq(bat.id, AB), banh(4)], [[4, 100000]], [30, 20]);
+    await ca('C4f9 (giữ nguyên) đơn KHÔNG combo, Bánh C 40.000 + 4 B: +14; đền 1 → 11, đền nốt 3 → 4', [{ product_id: C.id, quantity: 1 }, banh(4)], [[1, 25000], [3, 75000]], [14, 11, 4]);
+    for (const c of [tat, bat]) await goi('PUT', `/chuong-trinh/${c.id}`, { dang_bat: false });
+  });
   await chay('C4c', async () => {
     const { kh, t0, d, oid } = await banVi(200000);
     const s1 = await so2(kh), dong = (await dongGhi(oid)).find((r) => r.product_id === C.id);
