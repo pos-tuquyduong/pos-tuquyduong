@@ -7,7 +7,7 @@
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_DTDINH1.js [--goc <thư mục gốc bản sao>]      (in "SỐ CA" và "n đạt · m hỏng")
  *  CÁCH KIỂM (nói thẳng): (1) đọc CSS ĐÃ BUILD (file css mà client/dist/index.html trỏ tới) bằng bộ đọc tự viết — hiểu @media / @supports / @layer, khai trùng,
  *  !important, luật lồng, nhưng KHÔNG mô phỏng cascade đầy đủ (selector so NGUYÊN VĂN); (2) phần C dựng CSS đó trong Chromium headless (Playwright) và đọc
- *  getComputedStyle. SỐ CA = 23 ca A + B (tất định, cổng A16); 3 ca C in ✓ / ✗ RIÊNG ngoài dòng tổng, ca C đỏ vẫn làm bài thoát 1 (khuôn thu_KHODONVI1 ĐO390).
+ *  getComputedStyle. SỐ CA = 24 ca A + B (tất định, cổng A16); 3 ca C in ✓ / ✗ RIÊNG ngoài dòng tổng, ca C đỏ vẫn làm bài thoát 1 (khuôn thu_KHODONVI1 ĐO390).
  *  KHÔNG có playwright / Chromium (hay trình duyệt hỏng giữa chừng) thì phần C in "CHƯA KIỂM", không đỏ. KHÔNG đo trên iPhone thật — chủ quán thử tay A4.
  *  Dải KHÔNG đòi cao > 0 ở máy tính / Android (env() = 0). Chủ ý khoá chặt: dải có ĐÚNG 9 khai báo, đúng HAI luật nhắm ::before của body; việc sau cần thêm
  *  `body::before` khác phải sửa bài này cùng lúc.
@@ -102,6 +102,9 @@ async function main() {
   k('A1j gốc trang (html · body · :root · *) không có luật con (CSS lồng) và không transform / filter / contain / will-change — những thứ này làm `fixed` bám theo body thay vì khung nhìn', goc.length > 0 && lam.length === 0, lam.map((r) => r.chon.join()).join(' | '));
   const vp = (/name="viewport"\s+content="([^"]*)"/i.exec(html) || [])[1] || '';
   k('A1k dist/index.html còn viewport-fit=cover (thiếu thì env() = 0 trên iPhone, dải cao 0, không ai biết)', /viewport-fit\s*=\s*cover/i.test(vp), vp);
+  // DT-DINH-2 (chủ quán 26.12 12:32): iOS 26+ phủ hiệu ứng mờ ~40–105 điểm lên đầu trang khi khai black-translucent — dải đặc của DT-DINH-1 không ngăn được. "default" = trang nằm DƯỚI thanh giờ.
+  const ttTren = ['client/index.html', 'client/dist/index.html'].map((t) => (/<meta[^>]*name="apple-mobile-web-app-status-bar-style"[^>]*content="([^"]*)"/i.exec(DOC(...t.split('/'))) || [])[1]);
+  k('A1l status-bar-style = default ở index.html nguồn và bản build (black-translucent làm iOS 26+ mờ đầu trang)', ttTren.every((x) => x === 'default'), ttTren.join(' | '));
 
   muc('A2 · thứ tự lớp: trên nội dung + giỏ hàng, dưới hộp thoại / lớp phủ');
   const zNum = (r) => (/^-?\d+$/.test(String(r.khai.get('z-index') ?? '').trim()) ? Number(r.khai.get('z-index')) : NaN);   // chỉ số nguyên thật: `40.0`, `4e1`, `calc()` → NaN
