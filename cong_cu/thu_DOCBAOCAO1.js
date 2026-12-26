@@ -301,9 +301,10 @@ async function main() {
     await q(`INSERT INTO pos_don_kenh (order_id, kenh_id, ma_san, ma_san_chuan, ten_khach, tong_gia_kenh, phi_pn, thue_pn, phi, thue, du_kien_ve, luc) VALUES (?, ?, 'S1', 'S1', ?, 25000, 0, 0, 0, 0, 25000, ?)`,
       [id.o5, kenh.id, TEN_KHACH, `${N1}T14:00:00`]);
     // DOC-BAO-CAO-2: gói mua ngày 20.11 (ngoài mọi khoảng có số tay), kết thúc N1 → /goi có một dòng
-    const oGoi = await don('2026-11-20T10:00:00', 1, 'completed', [[-7, null, 1, 70000]], { tm: 70000 });
+    const goiSp = await ghi("INSERT INTO pos_packages (code, name, price, total_qty) VALUES ('DBCG', 'Gói DBC', 70000, 7)");
+    const oGoi = await don('2026-11-20T10:00:00', 1, 'completed', [[-goiSp, null, 1, 70000]], { tm: 70000 });
     await q(`INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty, delivered_qty, status, created_at, updated_at)
-      VALUES (?, 7, ?, 7, 0, 'cancelled', '2026-11-20T10:00:00', ?)`, [SDT, oGoi, `${N1}T10:00:00`]);
+      VALUES (?, ?, ?, 7, 0, 'cancelled', '2026-11-20T10:00:00', ?)`, [SDT, goiSp, oGoi, `${N1}T10:00:00`]);
     // phiếu kho gieo thẳng (đã duyệt): bán · đồ pha bỏ của đơn huỷ · pha chế · kiểm kê · nhận hàng (kèm lô) · làm lại qua 0 giờ · phiếu huỷ
     let soP = 0;
     const phieu = async (loai, tt, taoLuc, duyetLuc, o = {}) => ghi(`INSERT INTO kho_phieu (loai, so_phieu, trang_thai, nguoi_tao, tao_luc, nguoi_duyet, duyet_luc, su_co, don_hang_id, ghi_chu)

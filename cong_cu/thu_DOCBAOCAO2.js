@@ -333,7 +333,8 @@ async function main() {
     await dong(ps, 'nguyen_lieu_id', id.N1, -5, 'phat_sinh', id.S);
     const pn = await phieu('da_duyet', `${D(22)}T06:00:00`, `${D(22)}T06:00:00`, 'PN');   // có dòng nhận hàng cho phép so K5
     await dong(pn, 'nguyen_lieu_id', id.N1, 500, 'nhap');
-    await db.run("INSERT INTO kho_san_pham (pos_product_id, kieu) SELECT ?, 'pha_tai_cho' WHERE NOT EXISTS (SELECT 1 FROM kho_san_pham WHERE pos_product_id = ?)", [id.S3, id.S3]).catch(() => null);
+    await db.run("INSERT INTO kho_san_pham (pos_product_id, kieu) VALUES (?, 'pha_tai_cho')", [id.S3]);   // món có công thức pha tại chỗ cho phép so K5
+    await db.run('INSERT INTO kho_cong_thuc (san_pham_id, nguyen_lieu_id, luong) VALUES (?, ?, 20)', [id.S3, id.N1]);
   });
 
   // ═══════════════════════════════ ĐỌC ═══════════════════════════════
@@ -485,7 +486,7 @@ async function main() {
         const khac = a.filter((d) => { const m = theo.get(d.ma); return !m || c.truong.some((t) => J(m[t]) !== J(d[t])); });
         const them = b.filter((d) => !a.some((x) => x.ma === d.ma));
         const themSai = them.filter((d) => c.truong.some((t) => !['ma', 'ngay', 'ho'].includes(t) && d[t] !== 0));
-        k(`K5 ${c.cua}: ${a.length} dòng cũ còn đủ, đúng từng trường; dòng thêm (${them.length}) mọi số v1 = 0`, (a.length > 0 || c.cua === '/cong-thuc') && !khac.length && !themSai.length
+        k(`K5 ${c.cua}: ${a.length} dòng cũ còn đủ, đúng từng trường; dòng thêm (${them.length}) mọi số v1 = 0`, a.length > 0 && !khac.length && !themSai.length
           && (them.length === 0 || ['/doanh-thu', '/vi'].includes(c.cua)), J([khac.slice(0, 2), themSai.slice(0, 2)]));
       }
     });
