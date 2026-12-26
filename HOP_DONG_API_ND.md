@@ -33,7 +33,7 @@ DOC_TU_CODE: ND-API-1 + ND-HEN-1 (server/nd/duong.js, xacThuc.js, tinh.js, duLie
 | `POST /cap-nhat` | `nd_cap_nhat` | `{ ban_goc, ghi_chu? }` (`ghi_chu` ≤ 500 ký tự) | `so_ban, tu_ban (null), so_khoa` — bản mới = bản đang chạy + mọi nháp; xoá nháp |
 | `POST /cap-nhat` **có `luc`** | `nd_cap_nhat` | `{ ban_goc, ghi_chu?, luc }` — `luc` = giờ đăng | `hen { id, luc, so_muc }` — HẸN GIỜ: chưa tạo bản, nháp GIỮ NGUYÊN (xem Quy tắc › Hẹn giờ) |
 | `GET /hen` | `nd_xem` | — | `data[] { id, luc, nguoi, so_muc, khoa[], ghi_chu, trang_thai, ly_do }` — lịch đang chờ (`trang_thai: "cho"`, sớm trước) rồi lịch không đăng được trong 7 ngày (`"loi"`, `ly_do` = câu hiện cho người dùng). KHÔNG kèm giá trị |
-| `DELETE /hen/:id` | `nd_cap_nhat` | — | `id` — huỷ lịch đang chờ, nháp vẫn còn; lịch đã đăng / đã huỷ / lỗi / không có → 404 |
+| `DELETE /hen/:id` | `nd_cap_nhat` | — | `id` — huỷ lịch đang chờ, không đụng nháp; lịch đã đăng / đã huỷ / lỗi / không có → 404 |
 | `GET /phien-ban` | `nd_xem` | — | `data[] { so_ban, ghi_chu, tom_tat, nguoi, luc, tu_ban, dang_chay }` (mới trước, KHÔNG kèm `gia_tri`) |
 | `GET /phien-ban/:so` | `nd_xem` | — | `ban { so_ban, gia_tri, ghi_chu, tom_tat, nguoi, luc, tu_ban, dang_chay }` |
 | `POST /quay-lai` | `nd_cap_nhat` | `{ so, ban_goc, ghi_chu? }` (`ghi_chu` ≤ 500 ký tự) | `so_ban, tu_ban` — tạo bản MỚI cùng nội dung bản `so`, không xoá gì, nháp giữ nguyên |
@@ -56,7 +56,7 @@ DOC_TU_CODE: ND-API-1 + ND-HEN-1 (server/nd/duong.js, xacThuc.js, tinh.js, duLie
     không lặng lẽ đăng ngay; muốn đăng ngay thì KHÔNG gửi trường này. Các phép kiểm khác như đăng ngay (`ban_goc`, có nháp, ≤ 1 MB). Tối đa 20 lịch đang chờ → 400 `QUA_NHIEU_HEN`.
   - **Nháp đã hẹn vẫn là nháp.** Bấm đăng ngay, hoặc hẹn thêm một lịch khác, thì MỌI nháp đang có đều đi theo — kể cả các mục đang chờ ở lịch trước (đăng ngay = các mục đó ra khách
     ngay). Muốn đăng riêng thứ khác: bỏ nháp các mục đã hẹn (`DELETE /nhap/:khoa`) rồi mới đăng; lịch đã chụp giá trị nên vẫn đăng đủ,
-    nhưng khi đó huỷ lịch, hoặc lịch thành `loi`, là mất nội dung ấy (không cửa nào trả lại giá trị trong lịch).
+    nhưng khi đó huỷ lịch, hoặc lịch thành `loi`, là mất nội dung ấy (sau đó không cửa nào trả lại; lúc lịch còn chờ thì giá trị chỉ có trong tệp Xuất).
   - Lịch chụp giá trị mọi nháp LÚC HẸN. Sửa nháp tiếp — kể cả đã đăng ngay bản sửa — không đổi lịch: tới giờ, các khoá trong lịch về đúng giá trị lúc hẹn. Muốn đổi lịch thì huỷ rồi hẹn lại.
   - **Giờ đăng có thể trễ tối đa khoảng một phút** (máy chủ xem lịch mỗi 60 giây). Máy chủ đang ngủ / khởi động lại lúc tới giờ → đăng bù ngay khi thức.
   - Tới giờ: bản mới = bản đang chạy LÚC ĐÓ + các khoá trong lịch (thay đổi khác từ lúc hẹn còn nguyên), `nguoi` / `ghi_chu` của lịch. Nháp giống hệt giá trị vừa đăng thì xoá, nháp đã
@@ -74,7 +74,7 @@ DOC_TU_CODE: ND-API-1 + ND-HEN-1 (server/nd/duong.js, xacThuc.js, tinh.js, duLie
   gộp vào · quay_lai số khoá của bản đem về · nhap số nháp trong tệp · xuat null.
 - **Sao lưu ở POS:** sao lưu Excel của POS có trang `Nội dung App (JSON)` = tệp Xuất (cắt ô ≤ 30.000 ký tự); khôi phục Excel BỎ QUA trang đó — dựng lại
   nội dung App bằng /admin › Nhập toàn bộ vào kho trống.
-- **Trường `nguoi`** (`nhap[]`, bản, `nhat_ky[]`): CHUỖI hoặc `null` — KHÔNG phải object. Tài khoản POS làm việc đó → tên đăng nhập POS (`ten_dang_nhap`);
+- **Trường `nguoi`** (`nhap[]`, bản, `nhat_ky[]`, `hen[]`, `GET /hen`): CHUỖI hoặc `null` — KHÔNG phải object. Tài khoản POS làm việc đó → tên đăng nhập POS (`ten_dang_nhap`);
   khoá sao lưu (`GET /xuat` bằng khoá) → `"khoa:<tên khoá>"`; dòng cũ / dòng nhập từ tệp không có → `null`. Tên hiển thị chỉ có ở `POST /dang-nhap`
   (`nguoi { ten_dang_nhap, ten_hien }`). (Ghi rõ 16.11 theo thư App KH-ADMIN-1 — đúng code từ v1, không đổi hành vi.)
 

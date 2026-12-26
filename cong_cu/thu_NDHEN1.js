@@ -26,7 +26,6 @@ const SV = path.join(iG > 0 ? path.resolve(process.argv[iG + 1]) : GOC, 'server'
 const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_ndhen1_'));
 const FILE_KHO = path.join(THU_MUC, 'kho.db');
 process.env.JWT_SECRET = 'thu_ndhen1_' + crypto.randomBytes(8).toString('hex');
-process.env.TURSO_DATABASE_URL = 'file:' + FILE_KHO;
 const nm = (m) => require(path.join(GOC, 'node_modules', m));
 const jwt = nm('jsonwebtoken');
 const XLSX = nm('xlsx');
@@ -78,7 +77,7 @@ process.on('exit', () => { for (const c of dangMo) try { c.kill('SIGKILL'); } ca
 async function moMay(tz) {
   const may = { cong: await congTrong(), log: '' };
   const env = { PATH: process.env.PATH, HOME: process.env.HOME, PORT: String(may.cong), JWT_SECRET: process.env.JWT_SECRET,
-    TURSO_DATABASE_URL: process.env.TURSO_DATABASE_URL, NODE_ENV: 'production', TZ: tz };
+    TURSO_DATABASE_URL: 'file:' + FILE_KHO, NODE_ENV: 'production', TZ: tz };
   may.con = spawn(process.execPath, [path.join(SV, 'index.js')], { cwd: THU_MUC, env, stdio: ['ignore', 'pipe', 'pipe'] });
   dangMo.add(may.con);
   for (const l of [may.con.stdout, may.con.stderr]) l.on('data', (d) => { may.log = (may.log + d).slice(-4000); });
@@ -95,6 +94,8 @@ const tatMay = (may) => new Promise((ok) => { may.con.on('exit', () => { dangMo.
 /** Một "máy chủ thứ hai" trong tiến trình này: bản nạp riêng của database.js + server/nd (kết nối riêng tới cùng tệp kho). */
 async function napMay() {
   for (const f of Object.keys(require.cache)) if (f.startsWith(SV + path.sep)) delete require.cache[f];
+  const kn = require.resolve(path.join(SV, 'ketNoiKho.js'));   // P8: thay ketNoiKho — tiến trình này LUÔN vào kho tạm, kể cả trên Replit
+  require.cache[kn] = { id: kn, filename: kn, loaded: true, exports: { laMayThu: () => false, cauHinhTurso: () => ({ laMayThu: false, cauHinh: { url: 'file:' + FILE_KHO } }) } };
   const db = require(path.join(SV, 'database.js'));
   console.log = console.warn = () => {};
   try { await db.initDatabase(); } finally { console.log = logGoc; }
@@ -488,11 +489,11 @@ async function main() {
     await nhip(cong(MAI, NGAY));
     k('K4b lịch nhập vào vẫn đăng đúng giờ', (await banNay()).gia_tri.nen === 'chờ 1');
     await don();
-    const n2 = await nhapTb({ ...tep, hen: [{ ...HEN[0], luc: gioVn(-5) }, HEN[1]] });
+    const n2 = await nhapTb({ ...tep, hen: [{ ...HEN[0], nguoi: 'qly_hen', luc: gioVn(-5) }, HEN[1]] });
     const h2 = await q('SELECT * FROM nd_hen ORDER BY id');
     await nhip(gioVn(60));
     k('K5 lịch trong tệp đã qua giờ → "loi" có lý do + giờ, KHÔNG tự đăng; lịch còn hạn vẫn chờ', n2.status === 200 && s(h2.map((h) => h.trang_thai)) === s(['loi', 'cho']) && /tệp/.test(h2[0].ly_do) && !!h2[0].xong_luc && h2[1].ly_do === null && h2[1].xong_luc === null
-      && (await soBan()) === tep.ban.length && s((await nk('hen_loi')).slice(-1).map(({ luc, ...x }) => x)) === s([{ nguoi: 'admin', viec: 'hen_loi', so_ban: null, so_khoa: 2 }]), s(h2.map((h) => [h.trang_thai, h.ly_do, h.xong_luc])));
+      && (await soBan()) === tep.ban.length && s((await nk('hen_loi')).slice(-1).map(({ luc, ...x }) => x)) === s([{ nguoi: 'qly_hen', viec: 'hen_loi', so_ban: null, so_khoa: 2 }]), s(h2.map((h) => [h.trang_thai, h.ly_do, h.xong_luc])));
     // giờ hẹn ĐÚNG BẰNG lúc nhập: nhập thẳng trong tiến trình này, chỉ nhận lượt mà đồng hồ không sang giây giữa chừng
     let bang = null;
     for (let i = 0; i < 20 && !bang; i++) {

@@ -117,6 +117,7 @@ DOT_BIEN = [
   ('VS-NHAP-DEM-CA-DA-HUY', [(DL, "+ (SELECT COUNT(*) FROM nd_hen WHERE trang_thai = 'cho') AS n`", '+ (SELECT COUNT(*) FROM nd_hen) AS n`', 1)], 'K7'),
   ('BV-NHAP-TRE', [(DL, 'if (h.luc <= bay && (await gianhHen', 'if (false && (await gianhHen', 1)], 'K5'),
   ('VS-NHAP-TRE-HET', [(DL, 'if (h.luc <= bay && (await gianhHen', 'if ((await gianhHen', 1)], 'K5'),
+  ('VS-NHAP-TRE-NK-NGUOI-NHAP', [(DL, "ghiNhatKy(tx, h.nguoi ?? null, 'hen_loi', null, soMuc, bay)", "ghiNhatKy(tx, nguoi, 'hen_loi', null, soMuc, bay)", 1)], 'K5'),
   ('VS-NHAP-TRE-BANG', [(DL, 'if (h.luc <= bay && (await gianhHen', 'if (h.luc < bay && (await gianhHen', 1)], 'K5b'),
   ('BV-NHAP-TRE-NK', [(DL, "T.LY_DO_HEN.nhap_tre))) await ghiNhatKy(tx, h.nguoi ?? null, 'hen_loi', null, soMuc, bay);", 'T.LY_DO_HEN.nhap_tre))) continue;', 1)], 'K5'),
   ('VS-NHAP-NK-GIO-NAY', [(DL, 'n.so_khoa ?? null, n.luc);', 'n.so_khoa ?? null);', 1)], 'K4'),
