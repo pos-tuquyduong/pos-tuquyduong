@@ -13,6 +13,7 @@
  */
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
+const { laDongCombo } = require('../utils/combo');   // COMBO-1a: MỘT vị từ "là dòng combo" với orders / kênh
 const { docCoMon } = require('../utils/coLy');   // CO-LY-1: cần kho = công thức × hệ số cỡ (một vị từ với tra giá)
 
 const SU_CO_BAN = 'ban_hang';
@@ -62,7 +63,7 @@ function canCuaItems(items, { mon, bang, heSo = new Map() }) {
   // (truKhoDon chỉ chép product_id / quantity) nên không đếm hai lần. Cùng topping ở nhiều ly cộng dồn ở `cong` bên dưới.
   // CO-LY-1: dòng món × hệ số cỡ của dòng (làm sẵn: phần lô × hệ số — chat duyệt 11.12); topping KHÔNG nhân (món topping không có dòng cỡ — coLy.ghiCoMon).
   // COMBO-1a: dòng combo thô (thân phiên) → mỗi món đã chọn × số combo, kèm topping của nó; orderItems đã mở sẵn (không còn combo_id) nên không đếm hai lần.
-  const mo = (Array.isArray(items) ? items : []).flatMap((i) => (i?.combo_id != null && Array.isArray(i.chon)
+  const mo = (Array.isArray(items) ? items : []).flatMap((i) => (laDongCombo(i) && Array.isArray(i.chon)
     ? i.chon.map((x) => ({ ...x, quantity: i.quantity })) : [i]));
   const det = mo.flatMap((i) => [i, ...(Array.isArray(i?.topping) ? i.topping : [])
     .map((t) => ({ ...t, quantity: Number.isInteger(t?.so_phan) && t.so_phan > 0 ? t.so_phan * Number(i.quantity) : 0 }))]);
