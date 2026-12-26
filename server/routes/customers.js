@@ -3,7 +3,7 @@
  */
 
 const express = require('express');
-const { query, queryOne, run } = require('../database');
+const { query, queryOne } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { 
   QR_TIEN_TO,
@@ -14,7 +14,8 @@ const { boMat } = require('../utils/pinKhach'); // P3
 const { xoaMatKhau } = require('../utils/matKhauKhach'); // MATKHAU-1
 const { kiemPinChuQuan } = require('../utils/pinChuQuan'); // FACEID-1
 const { taoKhach } = require('../utils/khachMoi'); // KHACH-APP-1 (C)
-const { loiGhi } = require('./wallets');
+const { loiGhi, trongGiaoDich } = require('./wallets');
+const nhatKy = require('../nhat_ky/duLieu');   // NHAT-KY-1
 
 const router = express.Router();
 
@@ -410,7 +411,8 @@ router.put('/:id', authenticate, async (req, res) => {
       return res.status(404).json({ error: 'Không tìm thấy khách hàng' });
     }
 
-    await run(`
+    // NHAT-KY-1: cùng giao dịch với dòng "Sửa thông tin khách · <tên ô đổi>" (không đổi gì → không ghi)
+    await nhatKy.suaKhach(req, { id: req.params.id }, (tx) => tx.run(`
       UPDATE pos_customers SET
         name = COALESCE(?, name),
         notes = ?,
@@ -431,7 +433,7 @@ router.put('/:id', authenticate, async (req, res) => {
       requested_cycles,
       getNow(),
       req.params.id
-    ]);
+    ]));
 
     const updated = await queryOne(
       'SELECT * FROM pos_customers WHERE id = ?',
@@ -466,7 +468,7 @@ router.put('/:id/discount', authenticate, checkPermission('manage_settings'), as
       return res.status(404).json({ error: 'Không tìm thấy khách hàng' });
     }
 
-    await run(`
+    await nhatKy.suaKhach(req, { id: req.params.id }, (tx) => tx.run(`
       UPDATE pos_customers SET
         discount_type = 'percent',
         discount_value = 0,
@@ -477,7 +479,7 @@ router.put('/:id/discount', authenticate, checkPermission('manage_settings'), as
       discount_note || null,
       getNow(),
       req.params.id
-    ]);
+    ]));
 
     const updated = await queryOne(
       'SELECT * FROM pos_customers WHERE id = ?',
@@ -542,8 +544,13 @@ router.post('/:id/children', authenticate, async (req, res) => {
     }
 
     // KHACH-APP-1 (C): cùng hàm tạo khách; người nhận theo loại của khách chính. Không SĐT → 400 (trước: 500 vì phone NOT NULL)
-    const kq = await taoKhach({ phone: phone || '', name, parent_phone: parent.phone, relationship,
-      customer_type: parent.customer_type, sync_status: parent.sync_status, created_by: req.user.username });
+    // NHAT-KY-1: tạo người nhận + dòng "Sửa thông tin khách · thêm người nhận" (SĐT khách chính) trong MỘT giao dịch
+    const kq = await trongGiaoDich(async (tx) => {
+      const k = await taoKhach({ phone: phone || '', name, parent_phone: parent.phone, relationship,
+        customer_type: parent.customer_type, sync_status: parent.sync_status, created_by: req.user.username }, tx);
+      if (k.khach && !k.trung) await nhatKy.ghi(tx, req.user, { loai: 'sua_khach', khach_sdt: parent.phone, chi_tiet: 'thêm người nhận' });
+      return k;
+    });
     if (kq.loi === 'SDT_KHONG_HOP_LE') return res.status(400).json({ error: 'Người nhận cần số điện thoại hợp lệ', code: kq.loi });
     if (kq.loi) return res.status(400).json({ error: 'Vui lòng nhập tên người nhận', code: kq.loi });
     if (kq.trung) return res.status(400).json({ error: 'Số điện thoại đã tồn tại trong hệ thống', code: 'SDT_DA_CO' });
