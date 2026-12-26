@@ -101,6 +101,7 @@ async function main() {
   const giuCho = require(path.join(MAY_CHU, 'utils', 'giuCho.js'));
   const vc = require(path.join(MAY_CHU, 'utils', 'voucherCode.js'));
   const mk = require(path.join(MAY_CHU, 'utils', 'manKhach.js'));
+  const hangDoi = require(path.join(MAY_CHU, 'utils', 'hangDoiIn.js'));
   const lamLai = require(path.join(MAY_CHU, 'kho', 'lamLai.js'));
   const { dongHoaDonKhach } = require(path.join(MAY_CHU, 'utils', 'dongHoaDon.js'));
   noiLai();
@@ -360,6 +361,8 @@ async function main() {
     k('T3 tem vẽ thật có chữ tên combo; phiếu pha chế ghi "(Trong Combo Trà Bánh)"', chuHtml(Ve({ viec: { loai: 'tem', trang: [tem[0]] } })).includes('Trong Combo Trà Bánh')
       && chuHtml(Ve({ viec: { loai: 'pha_che', kho: '80mm', trang: [].concat(IP.dungPhieuPhaChe(don, nhom, cfg)) } })).includes('(Trong Combo Trà Bánh)'), J(IP.dungPhieuPhaChe(don, nhom, cfg)));
     const d3 = await goi('GET', `/pos/orders/${r3.order?.id}`);
+    const ve1 = await im(() => hangDoi.duLieuVe(r1.order.id)), ve3 = await im(() => hangDoi.duLieuVe(r3.order.id));
+    k('T5 trạm in nhận cùng khoá combo → tem của trạm cũng ghi tên combo; đơn thường không có khoá', IP.dungTem(ve1?.order, nhom, cfg)[0]?.combo === 'Trong Combo Trà Bánh' && ve3?.order && !('combo' in ve3.order), J(ve1?.order?.combo));
     k('T4 (K5) tem đơn thường: không khoá combo nào', IP.dungTem(d3, nhom, cfg).length === 2 && !J(IP.dungTem(d3, nhom, cfg)).includes('combo'));
   });
   await chay('M', async () => {

@@ -83,6 +83,9 @@ module.exports = {
 
     await t.buoc('chủ quán → Cài đặt › Chương trình → Thêm → Kiểu Combo: 2 ô, món đổi + chênh, giá 60.000, mua kèm, 3 công tắc', async () => {
       await t.dangNhap('owner');
+      await trang.locator('.bh-mon-bao', { hasText: t.ten('A') }).first().waitFor();
+      await trang.waitForTimeout(500);
+      t.bang(0, await trang.locator('button.bh-tab', { hasText: 'Combo' }).count(), 'nhóm Combo khi quán chưa có combo');
       await trang.goto(t.goc + '/settings?the=chuongTrinh');
       await dienForm(t);
       const chu = (await trang.getByRole('status').filter({ hasText: 'Bộ mặc định' }).innerText()).replace(/\s+/g, ' ');
@@ -218,5 +221,33 @@ module.exports = {
     const s3 = await t.doc.chup(kh), ds1 = await doiSoat();
     t.ghiSo(soKhac('X2 huỷ + X1 làm lại', { 'báo cáo ngày': { bc_tong: s3.bc.tong - tr3.bc.tong }, 'sổ điểm': { diem: s3.diem - tr3.diem }, 'sổ ví': { tong: s3.vi - tr3.vi },
       'Đối soát ngày': { do_them: ds0.co && ds1.co ? ds1.do - ds0.do : 'không đọc được' } }, { bc_tong: -66500, diem: -6, tong: 66500, do_them: 0 }, NHAN));
+
+    // ── mua kèm · hết hàng · tắt combo (không ghi đơn nào) ──
+    await t.buoc('Mua kèm: bấm trong khung chọn → món LẺ giá thường vào giỏ, khung combo vẫn mở', async () => {
+      await trang.goto(t.goc + '/');
+      await trang.getByPlaceholder('Tìm khách: SĐT hoặc tên').waitFor();
+      const khung = await moKhung(t);
+      await khung.locator('button', { hasText: '＋ ' + t.ten('B') }).filter({ hasText: '45.000đ' }).click();
+      await trang.locator('.bh-khung:not(.bh-khung-combo)').getByRole('button', { name: /^Thêm vào giỏ/ }).click();
+      await khung.locator('button', { hasText: 'trong giỏ 1' }).waitFor();
+      await khung.getByRole('button', { name: 'Đóng' }).click();
+      t.bang(0, await trang.locator('.bh-dong-combo').count(), 'số dòng combo (chưa thêm combo)');
+      await t.choSo(t.dongTien(/^Phải trả/), 45000, 'phải trả món mua kèm');
+      await trang.getByRole('button', { name: 'Xoá hết' }).click();
+    });
+    await t.buoc('Món mặc định ngừng bán → ô combo mờ, "Hết hàng", không bấm được; chủ quán tắt combo → nhóm Combo biến mất', async () => {
+      await t.m.db.run('UPDATE pos_products SET is_active = 0 WHERE id = ?', [t.K.mon.C.id]);
+      await trang.goto(t.goc + '/');
+      await trang.locator('button.bh-tab', { hasText: 'Combo' }).click();
+      const o = trang.locator('.bh-mon-bao', { hasText: TEN });
+      await o.getByText('Hết hàng').waitFor();
+      t.bang(true, await o.locator('button.bh-mon').isDisabled(), 'ô combo khoá');
+      await t.m.db.run('UPDATE pos_products SET is_active = 1 WHERE id = ?', [t.K.mon.C.id]);
+      t.bang(200, (await t.ctx.goi('chu', 'PUT', `/chuong-trinh/${id}`, { dang_bat: false })).status, 'tắt combo');
+      await trang.goto(t.goc + '/');
+      await trang.locator('.bh-mon-bao', { hasText: t.ten('A') }).first().waitFor();
+      await trang.waitForTimeout(500);
+      t.bang(0, await trang.locator('button.bh-tab', { hasText: 'Combo' }).count(), 'nhóm Combo sau khi tắt');
+    });
   },
 };
