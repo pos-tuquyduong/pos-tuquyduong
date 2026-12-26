@@ -75,6 +75,7 @@ DOT_BIEN = [
   ('VS-C-TIEN-LAM-TRON', [(CB, 'Math.floor((gia * x) / tong)', 'Math.round((gia * x) / tong)', 1)], r'✗ C1e ', 'C1'),
   ('VS-C-HANG-CHUNG', [(O, 'it.combo_ct ? chuongTrinh.ptHangCt(it.combo_ct, idHangKhach) : tiLeKhach(it)', 'tiLeKhach(it)', 1)], r'✗ C2a ', 'C2'),   # món combo lấy % hạng thường
   ('VS-C-DIEM-TAT', [(O, '(!item.combo_so || item.combo_ct.tich_diem)', 'true', 1)], r'✗ C2a ', 'C2'),   # combo tắt điểm vẫn tích
+  ('VS-C-SINH-DUA', [('cong_cu/khop/sinh.js', 'if (c.truVi) delete c.dua;', 'if (c.truVi && c.vi === 2000000) delete c.dua;', 1)], r'✗ C3c ', 'C3'),   # đúng lỗi cũ: ví 500.000 trả hết vẫn "khách đưa"
   ('VS-C-TRONG-TAI-CUOI', [(TT, 'if (le[i] > le[cao]) cao = i;', 'if (le[i] >= le[cao]) cao = i;', 1)], r'✗ C1b ', 'C1'),   # trọng tài sai: ô bằng giá lấy ô sau
   ('VS-C-TRONG-TAI-DONG', [(TT, '(tungLy ? pt(gia, h) * sl : pt(gia * sl, h))', 'pt(gia * sl, h)', 1)], r'✗ C2a ', 'C2'),   # trọng tài làm tròn theo dòng → lệch số tính tay
 ]

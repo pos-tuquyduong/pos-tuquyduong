@@ -1,18 +1,26 @@
 COMBO-1c — bằng chứng ĐỎ (K3). Bài thử MỚI chạy trên code GỐC = đỉnh COMBO-1b (26189f2 / ee35a16), hợp đồng v73, cong_cu/khop cũ, trong thư mục nháp;
-rồi chạy trên code đã vá (HEAD 69bdb1b). Dòng ✗ cắt ở ~200 ký tự.
+rồi chạy trên code đã vá (HEAD 0304962, sau vòng sửa 3). Dòng ✗ cắt ở ~200 ký tự.
 
-SỐ CA cong_cu/thu_COMBO1c.js: 135
+SỐ CA cong_cu/thu_COMBO1c.js: 140
 SỐ CA cong_cu/thu_COMBO1b.js: 88
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 246
 SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
+SỐ CA cong_cu/thu_CT1b.js: 132
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+SỐ CA cong_cu/thu_LOINHO1.js: 46
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
 
-═══ 1. node cong_cu/thu_COMBO1c.js — trên GỐC: TỔNG: 17 đạt · 104 hỏng · 121 ca (thoát 1) · trên bản vá: TỔNG: 135 đạt · 0 hỏng · 135 ca ═══
+═══ 1. node cong_cu/thu_COMBO1c.js — trên GỐC: TỔNG: 19 đạt · 107 hỏng · 126 ca (thoát 1) · trên bản vá: TỔNG: 140 đạt · 0 hỏng · 140 ca ═══
 (gốc ít ca hơn vì vài mục dừng giữa chừng: App chưa đặt được combo nên không có đơn để xem tiếp)
   ✗ A1a combo của App: ĐÚNG 17 trường, mã món = `ma` của /menu, tên kèm cỡ, chênh, giá lẻ 55.000 — so BẰNG  — undefined
   ✗ A1b combo App / cả hai có mặt; combo kênh QUẦY, đang TẮT, HẾT HẠN không có  — []
   ✗ A1c giá hạng Vàng của combo 47.500 (5 % từng món: 25.909 + 21.591) = đúng tổng đơn THẬT của khách Vàng  — [] · đơn undefined
   ✗ A1c4 giá hạng làm tròn TỪNG MÓN như đơn: combo 50.008 → 47.507 ở cả /menu lẫn báo giá  — undefined · undefined
   ✗ A1d3 đặt combo đó → máy chủ chặn COMBO_MON_NGUNG, lời nêu tên món  — HTTP 400 · MON_KHONG_BAN · Món này hiện không bán
+  ✗ A1f mua kèm chỉ gồm món App THẤY ở data[] …  — undefined
+  ✗ A1g món mặc định mất cỡ đã chọn: gia_le null và het_hang = true …  — undefined
   ✗ A2a App cũ: bỏ khoá `combo` ra thì /menu giống từng byte lúc quán chưa có combo nào
   ✗ A2a2 không combo nào chạy → `combo: []`; các khoá cũ giữ đúng thứ tự  — ["success","data","topping_toi_da_phan","nhu_cau_ds","nhom_ds","o_co_dinh","status"]
   ✗ A3a cỡ cố định theo lựa chọn: xin cỡ L cho món không có lựa chọn cỡ L → COMBO_MON_KHONG_DOI  — HTTP 400 · MON_KHONG_BAN
@@ -43,7 +51,7 @@ SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
   ✗ B8b2 bánh trong combo chia 90.909 — trần đền + giá trị hàng hỏng của bánh LẺ vẫn 25.000  — HTTP 200
   ✗ C1a … ✗ C1e trọng tài chia giá combo (chưa có hàm chiaCombo)  — []
   ✗ C2a 21 đơn combo mẫu CB01…CB20: số tính tay = trọng tài = máy chủ ở MỌI nơi …  — 0 đơn
-  ✗ C3a bộ sinh --combo …  ✗ C3b đủ kiểu trong 40 đơn …
+  ✗ C3a bộ sinh --combo …  ✗ C3b đủ kiểu trong 40 đơn …  ✗ C3c 500 đơn --combo …
   ✗ C4a bán 136.000 − voucher 6.000 = 130.000 …  — undefined {"vi":200000,"diem":0} [0,0,0,0]
   ✗ C5a: chạy hết mục  ✗ C5c: chạy hết mục  (không đặt được combo từ App)
   ✗ C6b … ✗ C6h 26 thân sai: mã lỗi MON_KHONG_BAN chung chung thay vì đúng lý do; ✗ C6g2 món lẻ kèm chon → HTTP 200
@@ -59,3 +67,27 @@ SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
   ✗ W15 số phép so / bắt buộc / có điều kiện của từng nơi = số viết tay …  — ra ["giỏ quầy: [16,12,1] ≠ [19,12,1]","đơn đã ghi: [21,19,0] ≠ [24,19,0]",…
   ✗ W7 chạy D02, D03, D05, D09, D10, D10b, D25, D25b, D34, CB03 → có dòng tổng (10 đơn), thoát 0 hoặc 1 …
   ✗ W7 câu trả lời thô ghi lại cho W10: 15 lần đặt … — 13 tệp
+
+═══ 5. Ca thêm ở vòng sửa 1 — trên bản vá TRƯỚC khi sửa (commit ad4a8ff): node cong_cu/thu_COMBO1c.js --chi A1d,B8,C6l → TỔNG: 9 đạt · 4 hỏng · 13 ca ═══
+  ✗ A1f mua kèm chỉ gồm món App THẤY ở data[]: topping không bán riêng tự rời, món thường còn  — ["juice_4","pos_10"]
+  ✗ A1g món mặc định mất cỡ đã chọn: gia_le null và het_hang = true, đúng như đường đặt (chọn món đổi cũng 400) …
+  ✗ B8a3 hỏi cỡ mà đơn không có (đơn có cỡ M trong combo) → CO_KHONG_HOP_LE như món thường  — HTTP 400 · COMBO_LAM_LAI
+  ✗ C6l2 món LẺ / mã giảm có chữ "combo" trong TÊN không bị nhận nhầm là lỗi combo (K5)  — vì combo trong đơn không còn bán như lúc đặt
+
+═══ 6. Ca thêm ở vòng sửa 2 — trước khi sửa bộ sinh (commit a3b0a6e): node cong_cu/thu_COMBO1c.js --chi C3 → TỔNG: 2 đạt · 1 hỏng · 3 ca ═══
+  ✗ C3c 500 đơn --combo: đơn trừ tài khoản không kèm "tiền khách đưa" …  — 12 đơn
+
+═══ 7. Sáu bài ghim số phiên bản hợp đồng 73 → 74 — bản mới trên GỐC (v73) đỏ, trên bản vá xanh ═══
+thu_CT1b.js      GỐC: 130 đạt · 2 hỏng · 132 ca · bản vá: 132 đạt · 0 hỏng
+  ✗ J2 HOP_DONG_API_KH.md: PHIEN_BAN 74 …
+  ✗ L4b (K4) client/src: không dòng nào đọc giá dòng `flash … tier …` mà thiếu gia_ct …  — ["pages/BanHang/combo.js:57"]   (đỏ từ COMBO-1b, sửa ở việc này)
+thu_DIEMHESO2.js GỐC: 42 đạt · 1 hỏng · bản vá: 43 đạt · 0 hỏng
+  ✗ A4 HOP_DONG_API_KH.md: PHIEN_BAN 74 …
+thu_DIEMHESO3.js GỐC: 92 đạt · 1 hỏng · bản vá: 93 đạt · 0 hỏng
+  ✗ A2 HOP_DONG_API_KH.md: PHIEN_BAN 74 …
+thu_GIOVANG1.js  GỐC: 66 đạt · 1 hỏng · bản vá: 67 đạt · 0 hỏng
+  ✗ C24 HOP_DONG_API_KH.md: PHIEN_BAN 74 …
+thu_LOINHO1.js   GỐC: 45 đạt · 1 hỏng · bản vá: 46 đạt · 0 hỏng
+  ✗ B11 hợp đồng /api/kh: PHIEN_BAN 74 …
+thu_TANGTAY1.js  GỐC: 56 đạt · 1 hỏng · bản vá: 57 đạt · 0 hỏng
+  ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 74 …
