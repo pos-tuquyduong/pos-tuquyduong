@@ -1,0 +1,174 @@
+DONVI-1b — bằng chứng đỏ (K3): 14 bài mới / sửa, chạy trên code GỐC 8248273 (chép bài vào cây gốc) và trên code đã vá.
+Bài CŨ sửa là bài sửa thường (luật 6.8): hành vi đã duyệt đổi; bản gốc của bài chạy trên code mới cũng đỏ.
+
+SỐ CA cong_cu/thu_DONVI1b.js: 104
+SỐ CA cong_cu/thu_DONVI1bUI.js: 61
+SỐ CA cong_cu/thu_DONVI1a.js: 70
+SỐ CA cong_cu/thu_LICHHO2.js: 67
+SỐ CA cong_cu/thu_GIAODIEN4.js: 111
+SỐ CA cong_cu/thu_GIAODIEN5.js: 81
+SỐ CA cong_cu/thu_DTDINH1.js: 25
+SỐ CA cong_cu/thu_CANDUYET2.js: 90
+SỐ CA cong_cu/thu_QUYENTHEM1.js: 147
+SỐ CA cong_cu/thu_QUYENTHEM2.js: 72
+SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 83
+SỐ CA cong_cu/thu_DONHOP1.js: 47
+SỐ CA cong_cu/thu_DOCBAOCAO2.js: 70
+SỐ CA cong_cu/thu_KHOIPHUC1b_dien_tap.js: 8
+
+== thu_DONVI1b.js — trên code GỐC: thoát 1 · DONVI-1b: 19 đạt · 77 hỏng
+  ✗ A1 nhịp ở quán một hộ → 200 { nhieu_ho: false }, không trả hộ / màu nào  — {}
+  ✗ A2 … và không ghi trạng thái, không ghi nhật ký đổi hộ  — -1
+  ✗ A3 đếm két quán một hộ → ghi như trước, ho_id trống  — HTTP 201 {"id":1,"loai":"ket","ky":"2026-12-25","so_tien":5000,"de_lai":5000,"da_so":null,"ghi_chu":null,"nguoi":"admin","luc":"2026-12-25T09:00:00"}
+  ✗ A6 GET /pos/ho: hộ 1 tông đỏ son, tiền đầu két 0, dòng bill tắt, đủ bốn tông  — {"success":true,"ho":[{"id":1,"ten_ho_kd":"HỘ KINH DOANH TỨ QUÝ ĐƯỜNG","nguoi_dai_dien":"","ma_so_thue":"0123456789","dia_chi":"LK4 - 129 Trương Định","so_dkhkd":"","ngay_cap_dkhkd":"","noi_cap_dkhkd":"","dang_dung":true}],"lich":[],"mac_dinh":1,"d
+  ✗ H1 hộ 2 chưa có cổng: lưu lịch có hộ 2 → 400 HO_CHUA_CO_CONG, câu nêu tên hộ  — HTTP 200
+  ✗ H1b … đặt hộ 2 làm hộ mặc định cũng bị từ chối, lịch và mặc định giữ nguyên  — HTTP 200
+  ✗ H4 chủ quán + PIN đặt tiền đầu két 300.000 và tông cho hộ 2 → đọc lại đúng, hộ 1 không đổi, có nhật ký Cài đặt  — HTTP 404 · KHONG_THAY_HO · Không có hộ kinh doanh này {"id":2,"ten_ho_kd":"HỘ KINH DOANH SAMI 15","nguoi_dai_dien":"Trần B","ma_so_thue":"012345678912","dia_chi":"12 Phố Huế","so_dkhkd":"","ngay_cap_dkhkd":"","noi_
+  ✗ H5 tông lạ · tiền âm · tiền lẻ · hộ không có · công tắc không phải bật/tắt · thân trống → 400 TUY_CHINH_HO_SAI  — HTTP 404 · KHONG_THAY_HO · Không có hộ kinh doanh này | HTTP 404 · KHONG_THAY_HO · Không có hộ kinh doanh này | HTTP 404 · KHONG_THAY_HO · Không có hộ kinh doanh này | HTTP 404 · KHONG_THAY_HO · Không có hộ kinh do
+  ✗ F2 tuỳ chỉnh: nhân viên 403 · quản lý 403 · thiếu PIN 403 CAN_PIN_CHU_QUAN · sai PIN 400 — công tắc vẫn tắt  — HTTP 403 · CHI_CHU_QUAN · Chỉ chủ quán thêm / sửa hộ kinh doanh và khung giờ | HTTP 403 · CHI_CHU_QUAN · Chỉ chủ quán thêm / sửa hộ kinh doanh và khung giờ | HTTP 404 · KHONG_THAY_HO · Không có hộ kinh doanh này | HTT
+  ✗ B0 nhịp đầu tiên khi quán có hai hộ: trạng thái = hộ của lịch (hộ 1) + tên + tông; KHÔNG tính là một lần đổi, chưa mở két  — {}
+  ✗ B1 12:00:05 máy 1 còn giỏ dở → chưa đổi: máy 2 vẫn thấy hộ 1, có cho_doi hộ 2 (chưa quá hạn)  — {}
+  ✗ B1b đơn bán lúc giỏ còn dở (sau 12:00) vẫn tính hộ 1  — 2
+  ✗ B2 chờ 14 phút 59 → chưa quá hạn; 15 phút 01 → quá hạn (hiện dải nhắc) nhưng KHÔNG tự ép đổi  — undefined undefined
+  ✗ B3 máy có giỏ dở im 74 giây → vẫn chặn  — {}
+  ✗ B4 im 76 giây → máy đó coi như tắt: đổi sang hộ 2. Hai máy nhịp cùng lúc → ĐÚNG MỘT lần đổi  — {} {} · -1 lần
+  ✗ G1 nhật ký đổi hộ: 1 → 2, "Lịch tự đổi", đúng giờ  — {"loi":"SQLITE_ERROR: no such table: pos_ho_doi"}
+  ✗ C1 máy tính tiền khay hộ 1 lúc rút = để lại hôm qua 5.000 + bán sáng 100.000 + 20.000 = 125.000  — {"loi":"SQLITE_ERROR: no such table: pos_ho_doi"}
+  ✗ C9 mở két hộ 2: máy tự ghi MỘT dòng "mở két" = tiền đầu két 300.000 (không hỏi nhân viên); hộ 1 có mốc rồi nên không ghi  — []
+  ✗ F4 tên máy dài 5.000 ký tự vẫn 200 (máy chủ cắt); không đăng nhập → 401  — HTTP 404 | HTTP 404
+  ✗ F4b gửi 260 tên máy lạ → trần số máy giữ được, máy ĐANG có giỏ không bị đẩy ra  — undefined
+  ✗ B8 vừa khởi động (< 75 giây) mà hôm nay đã bán → chưa đổi; 76 giây → đổi được
+  ✗ B3b ngưỡng nhịp: 75 giây còn tính, 75,001 giây thì không
+  ✗ C10 khay hộ 1 đã rút: chờ đếm, máy tính 125.000, tên hộ  — {}
+  ✗ C5 thu bill hộ 1 lúc quầy đang bán hộ 2 → tiền vào khay HỘ 1 (155.000), khay hộ 2 không đổi (300.000 + 50.000)  — HTTP 200 undefined · hộ 2 undefined
+  ✗ C2 đếm khay hộ 1 được 150.000 → lệch −5.000 (sổ 155.000)  — HTTP 404 {}
+  ✗ C2b đếm lại 156.000 → +1.000; đếm lại 155.000 → khớp; dòng sau đè dòng trước, đủ 3 dòng lịch sử; dòng ghi hộ 1  — undefined {}
+  ✗ C10b đếm xong thì khay hộ 1 hết "chờ đếm"
+  ✗ C11 đếm khay của hộ ĐANG bán / hộ chưa từng bán / mã lạ → 409 KHAY_KHONG_CHO, không ghi  — HTTP 404 | HTTP 404 | HTTP 404
+  ✗ F3 nhân viên không có quyền báo cáo đếm khay → 403  — HTTP 404
+  ✗ C13 sổ khay hộ 2 lúc này = 300.000 + 50.000 + (8.000 − 8.000) + nạp 60.000 = 410.000  — {}
+  ✗ E1-huỷ: quản lý chưa được trao (dù gõ đúng PIN) → 409 DON_HO_KHAC duoc_lam=false · được trao mà chưa gõ PIN → 409 duoc_lam=true · PIN sai → từ chối · chủ quán chưa gõ PIN → 409; KHÔNG ghi gì  — HTTP 200 | HTTP 400 · DON_KHONG_HUY_DUOC · Đơn hàng đã được hủy trước đó | HTTP 400 · DON_KHONG_HUY_DUOC · Đơn hàng đã được hủy trước 
+  ✗ E1b quản lý được trao + PIN đúng → huỷ được; 7.000 trừ vào khay HỘ 1 (hộ của bill), khay hộ 2 không đổi  — HTTP 400 · DON_KHONG_HUY_DUOC · Đơn hàng đã được hủy trước đó khay 1: undefined → undefined · khay 2 undefined → undefined
+  ✗ E1c nhật ký đơn: hộ của đơn, hộ đang bán, người duyệt  — null
+  ✗ E2-xoá: chủ quán chưa gõ PIN → 409 DON_HO_KHAC; PIN sai → 400; đơn còn nguyên  — HTTP 200 | HTTP 404 · KHONG_TIM_THAY_DON · Không tìm thấy đơn hàng
+  ✗ E2b chủ quán gõ đúng PIN → xoá được  — HTTP 404 · KHONG_TIM_THAY_DON · Không tìm thấy đơn hàng
+  ✗ E3-đền: quản lý chưa được trao (dù gõ đúng PIN) → 409 DON_HO_KHAC duoc_lam=false · được trao mà chưa gõ PIN → 409 duoc_lam=true · PIN sai → từ chối · chủ quán chưa gõ PIN → 409; KHÔNG ghi gì  — HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200 · [{"status":"completed","cash_amount":11000,"balance_amount":0},0,0,0,0,0] → [{"status":"co
+  ✗ E3b được trao + PIN → ghi sự cố được  — HTTP 200
+  ✗ E4-hoàn: quản lý có quyền hoàn thẳng nhưng CHƯA có quyền hộ khác → 409 DON_HO_KHAC, không ghi  — HTTP 200
+  ✗ E4a hộp hoàn: báo đơn của hộ nào, người duyệt chỉ gồm người có quyền hộ khác  — {"success":true,"ma_don":"ORD-20261226-HD0007","tran":7000,"khong_hoan":null,"cach":["tien_mat","chuyen_khoan"],"nguoi_duyet":[{"username":"admin","ten":"Owner","role":"owner"},{"username":"ql_ho","ten":"ql_ho","role":"manager"}],"da_hoan":[{"id":1
+  ✗ E4a2 nhân viên mở hộp hoàn: quản lý chưa được trao không có trong danh sách người duyệt  — [{"username":"admin","ten":"Owner","role":"owner"},{"username":"ql_ho","ten":"ql_ho","role":"manager"},{"username":"ql_thuong","ten":"ql_thuong","role":"manager"}]
+  ✗ E4b xin hoàn chỉ định người chưa được trao → từ chối  — HTTP 200
+  ✗ E4c xin đích danh → duyệt từ xa → hoàn 4.000 trừ khay HỘ 1; nhật ký đơn ghi người duyệt  — HTTP 409 · DANG_CHO_DUYET · Đơn này đang có yêu cầu hoàn chờ duyệt — chờ người duyệt, không gửi lại HTTP 403 · NGUOI_DUYET_KHAC · Yêu cầu này gửi ql_thuong duyệt undefined → undefined
+  ✗ E7-hoàn ví (gửi): quản lý chưa được trao (dù gõ đúng PIN) → 409 DON_HO_KHAC duoc_lam=false · được trao mà chưa gõ PIN → 409 duoc_lam=true · PIN sai → từ chối · chủ quán chưa gõ PIN → 409; KHÔNG ghi gì  — HTTP 200 | HTTP 400 · Đã có yêu cầu hoàn tiền đang chờ duyệt | HTTP 400 · Đã có yêu cầu hoàn tiền đang chờ duyệt | HTTP 400 
+  ✗ E7b được trao + PIN → gửi được yêu cầu hoàn ví  — HTTP 400 · Đã có yêu cầu hoàn tiền đang chờ duyệt
+  ✗ E7c-hoàn ví (duyệt): quản lý chưa được trao (dù gõ đúng PIN) → 409 DON_HO_KHAC duoc_lam=false · được trao mà chưa gõ PIN → 409 duoc_lam=true · PIN sai → từ chối · chủ quán chưa gõ PIN → 409; KHÔNG ghi gì  — HTTP 200 | HTTP 400 · YEU_CAU_DA_XU_LY · Yêu cầu này đã được xử lý | HTTP 400 · YEU_CAU_DA_XU_LY · Yêu cầu này đã được xử
+  ✗ E7d chủ quán + PIN → duyệt được  — HTTP 400 · YEU_CAU_DA_XU_LY · Yêu cầu này đã được xử lý
+  ✗ E8-kết thúc gói: quản lý chưa được trao (dù gõ đúng PIN) → 409 DON_HO_KHAC duoc_lam=false · được trao mà chưa gõ PIN → 409 duoc_lam=true · PIN sai → từ chối · chủ quán chưa gõ PIN → 409; KHÔNG ghi gì  — HTTP 200 | HTTP 400 · GOI_KHONG_DUNG_DUOC · Gói không còn đang dùng — không kết thúc được | HTTP 400 · GOI_KHONG_DUNG_DUOC · 
+  ✗ E8b được trao + PIN → kết thúc gói được  — HTTP 400 · GOI_KHONG_DUNG_DUOC · Gói không còn đang dùng — không kết thúc được
+  ✗ E9a người duyệt xin huỷ đơn hộ khác: có quản lý được trao, KHÔNG có quản lý chưa trao  — [] []
+  ✗ E9b chỉ định người không có quyền → từ chối; nhân viên không có quyền Huỷ đơn → 403  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có
+  ✗ E9c gửi xin đích danh → một yêu cầu chờ, đơn chưa đổi  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có null
+  ✗ E9e duyệt từ xa đúng người đúng PIN → đơn huỷ, 12.000 trừ khay HỘ 1  — HTTP 404 · KHONG_THAY · Không thấy yêu cầu undefined → undefined
+  ✗ E9g đơn sàn hộ khác xin huỷ "Sàn huỷ · đã pha bỏ đi" → duyệt xong ghi hao hụt, KHÔNG cộng lại kho  — HTTP 400 · YEU_CAU_KHONG_HOP_LE · Loại yêu cầu không có | HTTP 404 · KHONG_THAY · Không thấy yêu cầu | null {"trang_thai":"da_duyet","ghi_chu":"Đơn #15"}
+  ✗ E9h lời lý do của yêu cầu đơn sàn hiện "Sàn huỷ", không hiện mã  — undefined
+  ✗ E10 loại xin huỷ dùng đúng mã quyền thêm
+  ✗ E11 hộ quầy đổi đúng giữa lúc kiểm PIN và lúc ghi → giao dịch chặn 409 DON_HO_KHAC; đã gõ PIN thì qua  — {"daPin":"chưa có"}
+  ✗ B11 máy khác vừa đổi hộ (trạng thái đọc được đã cũ) → câu đổi không ghi gì, hộ đang bán giữ nguyên  — {"daPin":"chưa có"}
+  ✗ B7 "Đổi hộ ngay" khi quầy đang có giỏ → đổi luôn, báo có giỏ dở; hai người bấm cùng lúc chỉ MỘT lần đổi  — HTTP 200 | HTTP 200 · -1 lần · {"success":true,"doi_tay":{"ho":1,"het_luc":"2026-12-26T19:00:00","nguoi":"admin","luc":"2026-12-26T15:00:00"},"dang_ban":{"ho":1,"theo":"doi_tay","den":"2026-12-26T19:00:00"}}
+  ✗ B7b nhật ký: 2 → 1, đổi tay, tên người bấm, tiền máy tính khay hộ 2 đúng sổ  — {"loi":"SQLITE_ERROR: no such table: pos_ho_doi"} sổ undefined
+  ✗ C14 khay hộ 1 mở lại: sổ = số hiện có lúc trước + 25.000; khay hộ 2 chờ đếm
+  ✗ C8 hai người cùng đếm khay hộ 2 → cả hai ghi (sổ chỉ thêm), dòng sau là số dùng, két vẫn KHỚP (không cộng hai lần)  — HTTP 404 HTTP 404 {}
+  ✗ C8b đếm lại khay đã rút (15:20) → sửa số của ĐÚNG lần đếm 15:05: sổ vẫn chốt 15:05, bill cũ thu 15:10 không thành lệch oan
+  ✗ C7 đếm két cuối ngày: máy chủ tự gắn hộ ĐANG bán (hộ 1), bỏ qua ho_id gửi kèm; ca chiều hộ 1 khớp, ca sáng vẫn khớp  — HTTP 400 · DOI_SOAT_SO_TIEN_SAI · Số tiền phải là số nguyên đồng từ 0 đến 1.000.000.000 {"loi":"SQLITE_ERROR: no such column: ho_id"} undefined
+  ✗ C4 Σ hai khay = cả quán (công thức cũ) — tiền mặt và chuyển khoản, sau đủ: bán, CK, thu bill cũ, huỷ, xoá, hoàn, nạp, đơn cũ chưa có hộ  — {"cash":"chưa có","transfer":"chưa có"}
+  ✗ C4c Σ "tiền mặt hôm nay" của các khay trên màn = tiền mặt hôm nay cả quán  — []
+  ✗ C2: bài chạy hết mục  — Cannot read properties of undefined (reading 'slice')
+  ✗ D2 bật → đủ tên hộ · MST · địa chỉ của hộ 2  — {"ten":"","dia_chi":"LK4 - 129 Trương Định","sdt":""}
+  ✗ D4 in lại bill hộ 1 lúc đang bán hộ 2 → dòng của HỘ 1  — {"ten":"","dia_chi":"LK4 - 129 Trương Định","sdt":""}
+  ✗ D4b lệnh in của trạm in cũng mang dòng hộ của đơn  — {}
+  ✗ C6 thân đơn gửi kèm ho_id → bỏ qua, tính hộ đang bán  — 1
+  ✗ B9 đơn sàn = hộ đang bán lúc ghi: trước đổi hộ 2, sau đổi hộ 1 (cùng giờ lịch hộ 2)  — 1 1
+  ✗ C16 phiên thanh toán tạo trước lúc đổi, chốt sau → vẫn hộ của phiên (hộ 2)  — HTTP 200 {"ho_id":1}
+  ✗ B10b còn máy có giỏ dở → vẫn hộ 2 cho tới khi xong
+  ✗ B12 máy B đổi xong đúng lúc máy A sắp đổi → ĐÚNG MỘT dòng nhật ký 2 → 1, không có dòng "1 → 1"; máy A thấy hộ 1  — undefined -1 → -1
+  ✗ G4 pos_ho_doi có trong sao lưu và trong danh sách không khôi phục đè
+  ✗ G3 mã tông ở máy chủ = mã tông trong CSS của quầy (đỏ son là mặc định, không cần khối riêng)  — [] | []
+  ✗ G5 "két sẽ lệch" khi dọn đơn thử xét đúng khay: tiền hộ 2 sau mốc → khay 2, tiền trước mốc → khay 1 dù đơn ghi hộ 2
+   trên code ĐÃ VÁ: thoát 0 · DONVI-1b: 104 đạt · 0 hỏng
+
+== thu_DONVI1bUI.js — trên code GỐC: thoát 1 · DONVI-1b màn: 3 đạt · 19 hỏng
+  ✗ T1 do_son: chữ trắng trên nút / thanh giỏ / nút giữa / dải tên, chữ và giá trên nền thẻ đều ≥ 4,5:1  — [["--nut-tren","#ffffff",0],["--nut-duoi","#ffffff",0],["--gio-tren","#ffffff",0],["--gio-duoi","#ffffff",0],["--giua-tren","#ffffff",0],["--giay",null,0],["--primary-nhat","#991B1B",0]]
+  ✗ T1 hong_pastel: chữ trắng trên nút / thanh giỏ / nút giữa / dải tên, chữ và giá trên nền thẻ đều ≥ 4,5:1  — chưa có khối tông
+  ✗ T2 hong_pastel: màu cảnh báo --do giữ đỏ  — #b91c1c
+  ✗ T1 xanh_ngoc: chữ trắng trên nút / thanh giỏ / nút giữa / dải tên, chữ và giá trên nền thẻ đều ≥ 4,5:1  — chưa có khối tông
+  ✗ T2 xanh_ngoc: màu cảnh báo --do giữ đỏ  — #b91c1c
+  ✗ T1 xanh_thien_thanh: chữ trắng trên nút / thanh giỏ / nút giữa / dải tên, chữ và giá trên nền thẻ đều ≥ 4,5:1  — chưa có khối tông
+  ✗ T2 xanh_thien_thanh: màu cảnh báo --do giữ đỏ  — #b91c1c
+  ✗ T3 chữ dải nhắc chờ đổi (#7a4b00 / #fff7e0) và nhãn "Mới" (#a33a62 / #fde3ea) ≥ 4,5:1, có trong tong.css
+  ✗ T3b tông đỏ son (hộ 1) giữ nhãn như hôm nay — màu chủ quán đặt ở Cài đặt
+  ✗ T4 nút chính, thanh bên, thanh đáy, thẻ món không còn mã đỏ viết cứng  — ["/^\\.btn-primary\\b/","/^\\.bottom-nav/","/^\\.product-/"]
+  ✗ T5 màn Bán hàng: màu thương hiệu (--bh-tong) lấy từ --primary  — không có
+  ✗ N: bài chạy hết mục  — Build failed with 2 errors:
+  ✗ P: bài chạy hết mục  — Build failed with 1 error:
+  ✗ K: bài chạy hết mục  — Build failed with 1 error:
+  ✗ S1 hộ chưa có cổng chuyển khoản → cảnh báo ngay tại hộ đó (chỉ hộ 2)  —  Hộ kinh doanhĐang bán bằngHỘ KINH DOANH TỨ QUÝ ĐƯỜNGNgoài giờ của SAMI 15 Đổi ngay sang SAMI 15Lịch bán bằng SAMI 15TừĐếnNhững ngàyT2T3T4T5T6T7CNChưa chọn ngày nào: lúc nào cũng bán bằng TỨ QUÝ ĐƯỜNG.Ngày cụ thể (thay lịch trên) Thêm ngày cụ thể Lưu lịchH
+  ✗ S: bài chạy hết mục  — không thấy nút "Hồng pastel" — đang có: ["Đổi ngay sang SAMI 15","T2","T3","T4","T5","T6","T7","CN","Thêm ngày cụ thể","Lưu lịch","Sửa","Tắt","Thêm hộ kinh doanh"]
+  ✗ B1 máy chủ gửi dòng hộ → tờ khách và tờ lưu in NGUYÊN câu  — TỨ QUÝ ĐƯỜNGSỐ BILL012GIAO KHÁCH09:30 01/01/2026 · NV: Thu ngânKhách: Chị Hoa1 x Trà dưỡng nhan48.000đ43.200đ— Ít đường1 x Nước ép cam ×1,524.000đ21.600đGiá gốc72.000đGiảm hạng Vàng 10%−7.200đPhí giao
+  ✗ B2 dòng dài xuống dòng, không cắt "…"
+  ✗ B3 tên quán vẫn đứng trước dòng hộ
+   trên code ĐÃ VÁ: thoát 0 · DONVI-1b màn: 61 đạt · 0 hỏng
+
+== thu_DONVI1a.js — trên code GỐC: thoát 1 · DONVI-1a: 69 đạt · 1 hỏng
+  ✗ B14 DONVI-1b: lịch có hộ 2 chưa cài cổng chuyển khoản → 400 HO_CHUA_CO_CONG, lịch không đổi  — HTTP 200
+   trên code ĐÃ VÁ: thoát 0 · DONVI-1a: 70 đạt · 0 hỏng
+
+== thu_LICHHO2.js — trên code GỐC: thoát 1 · LICH-HO-2: 66 đạt · 1 hỏng
+  ✗ B10 DONVI-1b: ngày cụ thể / khung theo thứ của hộ 2 chưa cài cổng chuyển khoản → 400 HO_CHUA_CO_CONG; ngày nghỉ (hộ mặc định) vẫn lưu được  — HTTP 200 | HTTP 200 | HTTP 200
+   trên code ĐÃ VÁ: thoát 0 · LICH-HO-2: 67 đạt · 0 hỏng
+
+== thu_GIAODIEN4.js — trên code GỐC: thoát 1 · 110 đạt · 1 hỏng
+  ✗ A4e DONVI-1b: màu thương hiệu đi qua biến tông (nút chính, mục đang chọn, số tiền, chip, thanh giỏ, thẻ nhóm) — không còn mã đỏ viết cứng, không mượn --do (đỏ cảnh báo)
+   trên code ĐÃ VÁ: thoát 0 · 111 đạt · 0 hỏng
+
+== thu_GIAODIEN5.js — trên code GỐC: thoát 1 · 79 đạt · 2 hỏng
+  ✗ D2a hàng trên: tên quán "Tứ Quý Đường" bên trái (lớp bh-ten-quan, chữ có chân — Playfair) + MỘT hàng 3 nút biểu tượng (bh-nut-bd) Giao · Màn khách · Kiểu màn  — var(--font-chu-dep)
+  ✗ B2h ô tick / nút chọn / thanh trượt theo màu của quán (DONVI-1b: theo tông của hộ — accent-color: var(--primary)), không còn xanh dương mặc định của trình duyệt
+   trên code ĐÃ VÁ: thoát 0 · 81 đạt · 0 hỏng
+
+== thu_DTDINH1.js — trên code GỐC: thoát 1 · 24 đạt · 1 hỏng
+  ✗ A1e DONVI-1b: mỗi tông ngoài đỏ son đặt --kem riêng, màu đặc → dải tai thỏ cùng màu nền của tông
+   trên code ĐÃ VÁ: thoát 0 · 25 đạt · 0 hỏng
+
+== thu_CANDUYET2.js — trên code GỐC: thoát 1 · CAN-DUYET-2: 89 đạt · 1 hỏng · tổng 90 ca
+  ✗ C1a LOAI đúng 12 loại theo thứ tự (danh sách trắng; huy_ho_khac từ DONVI-1b, huy_hoan_ngoai_may từ HUY-LIEN-2, giao_viec từ GIAO-VIEC-1 — ghép 11.12, lam_lai từ LAM-LAI-1, hoan_tien từ HOAN-TIEN-2, tang_tay từ TANG-TAY-1, vuot_cap_ma từ OTP-QUAY-2)  — ["in_gift","phieu_kho","chinh_vi","kim_cuong","huy_gift","huy_hoan_ngoai_may
+   trên code ĐÃ VÁ: thoát 0 · CAN-DUYET-2: 90 đạt · 0 hỏng · tổng 90 ca
+
+== thu_QUYENTHEM1.js — trên code GỐC: thoát 1 · 143 đạt · 4 hỏng
+  ✗ A6 chủ quán đọc danh sách trao được → đúng 16 mã theo thứ tự bảng, mỗi mã có tên  — "200 "
+  ✗ G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may, vuot_cap_ma, huy_ho_khac (DONVI-1b) (K5: kim_cuong / tang_tay không đổi)  — ["in_gift","chinh_vi","huy_gift","phieu_kho","huy_hoan_ngoai_may","vuot_cap_ma"]
+  ✗ S1 loại việc có tiền = ĐÚNG 8 loại (in lại gift card, chỉnh ví, Kim Cương, huỷ gift card, huỷ đơn hoàn ngoài máy, huỷ đơn hộ khác (DONVI-1b), hoàn tiền, tặng tay)  — ["in_gift","chinh_vi","kim_cuong","huy_gift","huy_hoan_ngoai_may","hoan_tien","tang_tay"]
+  ✗ S3 quản lý gửi BẤT KỲ ô nào của loại có tiền (kể cả kèm loại không tiền) → 403, không ghi gì  — [[["in_gift",403],["kim_cuong",403],["huy_gift",403],["huy_hoan_ngoai_may",403],["huy_ho_khac",400],["hoan_tien",403],["tang_tay",403]],"403 CHI_CHU_QUAN",15]
+   trên code ĐÃ VÁ: thoát 0 · 147 đạt · 0 hỏng
+
+== thu_QUYENTHEM2.js — trên code GỐC: thoát 1 · 71 đạt · 1 hỏng
+  ✗ N1a LOAI_CHON đúng 7 loại (so BẰNG): in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may, vuot_cap_ma (OTP-QUAY-2 ghép sau), huy_ho_khac (DONVI-1b)  — ["in_gift","chinh_vi","huy_gift","phieu_kho","huy_hoan_ngoai_may","vuot_cap_ma"]
+   trên code ĐÃ VÁ: thoát 0 · 72 đạt · 0 hỏng
+
+== thu_NHATKYCAIDAT1.js — trên code GỐC: thoát 1 · NHATKY-CAIDAT-1: 82 đạt · 1 hỏng · tổng 83 ca
+  ✗ T1c bảng không trỏ cửa ma (mọi dòng bảng có thật trong file)  — ho/duong.js PUT /tuy-chinh · ho/duong.js POST /nhip
+   trên code ĐÃ VÁ: thoát 0 · NHATKY-CAIDAT-1: 83 đạt · 0 hỏng · tổng 83 ca
+
+== thu_DONHOP1.js — trên code GỐC: thoát 1 · ✗ 46 đạt · 1 hỏng
+  ✗ B4c DONVI-1b: Xoá hẳn đơn của hộ kinh doanh khác hỏi PIN rồi gửi lại kèm PIN (chayHoKhac)
+  ✗ 46 đạt · 1 hỏng
+   trên code ĐÃ VÁ: thoát 0 · ✓ 47 đạt · 0 hỏng
+
+== thu_DOCBAOCAO2.js — trên code GỐC: thoát 1 · TỔNG: 69 đạt · 1 hỏng · 70 ca
+  ✗ V3b DONVI-1b: huỷ đơn hộ 2 lúc hộ 1 đang bán mà không gõ PIN → 409 DON_HO_KHAC, chưa huỷ  — {"success":true,"message":"Đã hủy đơn hàng","hoan":{"tai_khoan":30000,"tien_mat":0},"status":200}
+   trên code ĐÃ VÁ: thoát 0 · TỔNG: 70 đạt · 0 hỏng · 70 ca
+
+== thu_KHOIPHUC1b_dien_tap.js — trên code GỐC: thoát 1 · 6 đạt · 3 hỏng
+  ✗ A tuỳ chỉnh hộ: HTTP 404 · KHONG_THAY_HO · Không có hộ kinh doanh này
+  ✗ A mọi bước hộ kinh doanh / bán / hoàn / App / tặng / Giờ vàng / đổi cách trả qua route thật đều 200
+  ✗ B đủ loại dữ liệu mới, B = A: đơn sàn 1 · tiền sàn chuyển về 2 · hoàn tiền mặt 1 · hoàn CK 1 · mã bill nhập qua App 1 · tiền thừa vào ví 1 · đơn App KH 1 · phiên trả bằng tài khoản 1 · chuyến giao (chèn SQL) 1 · quán tặng điểm 1 · món hệ số điểm 2 1 · món bán Giờ vàng 1 · đổi cách trả 1 · hộ kinh doanh 2 1 · lịch hộ 1 · tông +
+   trên code ĐÃ VÁ: thoát 0 · 8 đạt · 0 hỏng

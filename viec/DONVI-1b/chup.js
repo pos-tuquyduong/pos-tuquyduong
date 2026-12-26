@@ -139,6 +139,7 @@ const PIN = '2468';
     await trang.getByText('Tông màu').first().waitFor();
     await trang.getByRole('button', { name: 'Xem', exact: true }).last().click();
     await trang.waitForTimeout(500);
+    await trang.addStyleTag({ content: '.bottom-nav { display: none !important; }' });
     const the = trang.locator('.card', { hasText: 'Tông màu' }).last();
     await the.screenshot({ path: path.join(ANH, `4_ho_kinh_doanh_${rong}.png`) });
     ds.push(`viec/DONVI-1b/anh/4_ho_kinh_doanh_${rong}.png`);
