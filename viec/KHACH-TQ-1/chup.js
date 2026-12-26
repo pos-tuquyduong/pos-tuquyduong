@@ -104,12 +104,14 @@ const TEN = ['Nguyễn Thị Hà', 'Trần Minh', 'Lê Thu Hương', 'Phạm Lan
     for (const vai of ['chu', 'nv']) {
       const { ctx, trang, chup } = await mo(rong, vai);
       await chup('1_danh_sach');
+      await trang.locator('.kq-tq').click(); await chup('2_tong_quan'); await trang.locator('.kq-tq').click();
       if (vai === 'chu') {
-        await trang.locator('.kq-tq').click(); await chup('2_tong_quan'); await trang.locator('.kq-tq').click();
         await trang.locator('.kq-o6 button', { hasText: 'Có tiền ví' }).click(); await trang.locator('.kq-dau', { hasText: 'khách còn tiền' }).waitFor(); await chup('3_co_tien_vi');
         await trang.locator('.kq-o6 button', { hasText: 'Sinh nhật' }).click(); await trang.getByRole('button', { name: /^Nhắn tin cho/ }).waitFor(); await chup('4_sinh_nhat');
         await trang.getByRole('button', { name: /^Nhắn tin cho/ }).click(); await trang.getByRole('button', { name: /^Gửi \d+ tin/ }).waitFor(); await chup('5_nhan_nhom');
         await trang.locator('.kq-hd button').click();
+      } else {
+        await trang.locator('.kq-o6 button', { hasText: 'Sinh nhật' }).click(); await trang.locator('.kq-dau', { hasText: 'Hôm nay:' }).waitFor(); await chup('4_sinh_nhat');
       }
       await trang.getByLabel('Tìm khách').fill('ha'); await trang.locator('.kq-dau', { hasText: 'Tìm thấy' }).waitFor(); await chup('6_tim');
       await trang.locator('.kh-dong', { hasText: TEN[0] }).click(); await trang.locator('summary', { hasText: 'Việc khác' }).waitFor(); await chup('7_mot_khach');

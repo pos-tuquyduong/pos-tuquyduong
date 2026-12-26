@@ -79,7 +79,7 @@ DOT_BIEN = [
   ('BV-NHOM-CHI-XEM', [(TBDL, '!nhom.guiDuoc(b.gui_cho) || ', '', 1)], r'✗ N14 '),
   ('BV-LOI-DAI', [(TBDL, 'if (goi.coTen(noiDung) && !tinh.kiemChu(goi.loiViet(noiDung), H.LOI_GOI.loi_toi_da))', 'if (false)', 1)], r'✗ N1[56] '),
   # mở lại tin một khách / nhóm tiền ví ở màn Thông báo (lỗi soát 1.3)
-  ('VS-MA-KHACH-THAY-CHU', [(TBDL, "const che = (t) => (xemTien ||", "const che = (t) => ((xemTien && !String(t.gui_cho).startsWith('khach_')) ||", 1)], r'✗ N19 '),
+  ('VS-MA-KHACH-THAY-CHU', [(TBDL, "const che = (t) => (xemTien || !nhom.canTien(t.gui_cho) ?", "const che = (t) => (!/^(khach_|co_tien_vi)/.test(t.gui_cho) ?", 1)], r'✗ N19 '),
   ('BV-MUC-MOT-KHACH', [(TBDG, ', ...await duLieu.nhomMotKhach(csdl)]', ']', 1)], r'✗ N19 '),
   ('VS-NHOM-VI-GIAU-CHU', [(TBDG, 'nhom.dsNhom(csdl, await xemTien(req.user))', 'nhom.dsNhom(csdl)', 1)], r'✗ N19 '),
   ('BV-NHOM-VI-LO-O-GUI', [(NHOM, '&& (xemTien || !n.canTien)', '', 1)], r'✗ N20 '),
@@ -104,7 +104,7 @@ DOT_BIEN = [
   ('BV-THU-KHI-CHUA-BIET-VI', [(BH, ' && !(khach && khach.balance == null);', ';', 1)], r'✗ G9 '),
   ('BV-CHU-DANG-DOC', [(BHT, "  if (khach.balance == null) return 'Đang đọc số dư của khách';", '  ', 1)], r'✗ G9 '),
   ('BV-QUET-MUON-DE', [(TK, '      if (lan.current !== luot) return undefined;\n', '', 1)], r'✗ G4b '),
-  ('VS-QUET-GAN-THANG', [(TK, '      chon(dong);', '      chon(kh);', 1)], r'✗ G4b '),
+  ('VS-QUET-GAN-THANG', [(TK, '      chon(dong);', '      chon(kh);', 1)], r'✗ G4c '),
   ('BV-CHON-SAN-KHOA', [(BH, '      if (c.khoa) { setLoi(`${c.name || c.phone}: Tài khoản đang khoá — bán như khách lẻ`); return; }\n      chonKhach(c, hangQuan);', '      chonKhach(c, hangQuan);', 1)], r'✗ G7 '),
   ('BV-CHON-SAN-NHOM', [(BH, '      if (nhomMo) setNhom(nhomMo);\n', '', 1)], r'✗ G5 '),
   ('VS-CHON-SAN-HANG-TRONG', [(BH, 'chonKhach(c, hangQuan);', 'chonKhach(c, []);', 1)], r'✗ G6 '),

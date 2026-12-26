@@ -68,7 +68,7 @@ Bài chính `cong_cu/thu_KHACHTQ1.js`.
 | < 1 giây với 2.000 khách, 20.000 đơn | `viec/KHACH-TQ-1/do_toc_do.js` |
 | Zalo | S4, S5 |
 
-**Đường hợp lệ phải KHÔNG bị chặn (K5):** tin "Tất cả khách" không tên gửi y như cũ (kể cả khách không máy vẫn vào hộp tin); sửa / huỷ tin hẹn; gửi lại tin cũ cùng lời trong ngày ở màn Thông báo (chỉ tin mang tên mới chặn trùng); nhân viên bán bằng ví và ví người thân; `?phone=` và `?khach=` mở đúng khách; tìm số chưa có → Thêm khách; đăng ký chờ vẫn tìm thấy.
+**Đường hợp lệ phải KHÔNG bị chặn (K5):** tin "Tất cả khách" không tên gửi y như cũ (kể cả khách không máy vẫn vào hộp tin); sửa / huỷ tin hẹn (ca N10, N19; nhóm sinh nhật chỉ hẹn trong ngày — N21); gửi lại tin cũ cùng lời trong ngày ở màn Thông báo (chỉ tin mang tên mới chặn trùng); nhân viên bán bằng ví và ví người thân; `?phone=` và `?khach=` mở đúng khách; tìm số chưa có → Thêm khách; đăng ký chờ vẫn tìm thấy.
 
 ## 4. Đường song song phải canh (K4)
 - Ba chỗ hiện lời tin: tin đẩy, `hopKhach`, `hopChung`. Gửi thử cũng qua `thanTin`.

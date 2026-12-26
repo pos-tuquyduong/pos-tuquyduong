@@ -611,6 +611,9 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
     const m2 = await banHang(); G.chan = (u) => (u.includes('/customers/qr/') ? { cho: 700 } : null); m2.bam('Quét thẻ'); await nghi(5); const cho = hopQuet(m2).onResult('TQD-THU01'); hopQuet(m2).onClose(); await nghi(5);
     await goKhach(m2, Con.sdt); m2.bam(Con.ten); await coVi(m2, 6543219); await cho; await nghi(100); return [a === Me.sdt && theo(m2)?.phone === Con.sdt, { a, b: theo(m2)?.name }];
   });
+  await ca('G4c (K5) quét thẻ của khách đang bị khoá: không gắn vào đơn, báo bán như khách lẻ', async () => {
+    await db.run("UPDATE pos_customers SET qr_code = 'TQD-THU02' WHERE id = ?", [Ha.id]); await lam(); nv(); const m = await banHang(); m.bam('Quét thẻ'); await nghi(5); const r = await hopQuet(m).onResult('TQD-THU02'); await nghi(20); return [r === undefined && !theo(m) && m.chu().includes('đang khoá — bán như khách lẻ'), { r, chu: m.chu().slice(0, 200) }];
+  });
   await ca('G5 từ tab Khách bấm "Nạp tiền" (nhân viên): màn Bán hàng mở với đúng khách, có ví, đang ở nhóm Nạp tiền; dùng một lần', async () => {
     await lam(); nv(); await db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, created_at, updated_at) VALUES ('Nạp thử', 100000, 110000, ?, ?)", [getNow(), getNow()]);
     G.state = { khach: Con.sdt, nhom: 'nap' }; const m = M.dung(BH, {}, ['BanHangMoi', 'ThanhKhach', 'NutTab']);
