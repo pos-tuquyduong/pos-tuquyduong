@@ -95,6 +95,7 @@ app.use('/api/pos', mocLoiKho);
 // API Routes
 app.use('/api/pos/auth', authRoutes);
 app.use('/api/pos/customers', customerRoutes);
+app.use('/api/pos/customers', require('./passkey/duong'));   // FACEID-1: máy khách đang bật Face ID / vân tay + Gỡ (PIN chủ quán)
 app.use('/api/pos/products', productRoutes);
 // POS-NEN-v1: gắn TRƯỚC orderRoutes — nếu sau, /orders/cho-thu bị /orders/:id hiểu là một mã đơn
 app.use('/api/pos/orders', donMoRongRoutes);

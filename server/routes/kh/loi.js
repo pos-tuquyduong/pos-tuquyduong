@@ -8,6 +8,7 @@ const { MAT_KHAU } = require('../../utils/matKhauKhach');
 const { TOI_DA } = require('../../utils/hoSoKhach');
 const giftCard = require('../../utils/giftCard');
 const { LOI_DIA_CHI } = require('../../utils/soDiaChi');   // SO-DIA-CHI-1: cùng mã + lời với quầy (customers-v2.js)
+const { PASSKEY } = require('../../passkey/tinh');
 const { CAU_APP: CAU_KHOA } = require('../../khoa_khach/duLieu');   // KHOA-KH-1: MỘT câu với middleware khachAuth
 
 const LOI = {
@@ -31,6 +32,12 @@ const LOI = {
   MAT_KHAU_TRUNG_SDT: [400, 'Mật khẩu không được trùng số điện thoại'],
   CAN_MAT_KHAU_CU: [400, `Nhập mật khẩu cũ — quên mật khẩu thì đăng nhập bằng mã rồi đặt lại trong ${MAT_KHAU.XAC_MINH_PHUT} phút`],
   CAN_PIN_CU: [400, `Nhập PIN cũ — quên PIN thì đăng nhập bằng mã rồi đặt PIN mới trong ${MAT_KHAU.XAC_MINH_PHUT} phút`],
+  // FACEID-1 — Face ID / vân tay (400, không 401: 401 là "hết phiên" với App)
+  PASSKEY_HET_HAN: [400, 'Lượt xác nhận đã hết hạn — thử lại'],
+  PASSKEY_SAI: [400, 'Chưa xác nhận được Face ID / vân tay — thử lại hoặc dùng mật khẩu'],
+  PASSKEY_KHONG_CON: [400, 'Face ID / vân tay trên máy này đã tắt — đăng nhập bằng mật khẩu rồi bật lại'],
+  PASSKEY_KHONG_CO: [404, 'Máy này đã tắt Face ID / vân tay'],
+  PASSKEY_QUA_SO: [409, `Tối đa ${PASSKEY.MAY_TOI_DA} máy — tắt bớt một máy rồi bật lại`],
   // KH-MUA-1 — đặt đơn App
   NGOAI_GIO: [400, 'Quán đang ngoài giờ mở cửa — chưa nhận đơn'],
   QUA_GIO_NHAN_DON: [400, 'Quán sắp đóng cửa — đã ngừng nhận đơn qua App'],

@@ -332,7 +332,10 @@ async function main() {
   }
   const pinB0 = (await B.db.queryOne('SELECT pin_bam FROM pos_pin_chu_quan WHERE id = 1')).pin_bam;
   const ganB0 = await ganMay();
+  // FACEID-1: máy B "trống" theo sổ tiền nhưng đã có khách bật Face ID (khách id 1) — tệp thay danh sách khách → khoá cũ không được mở nhầm sang khách cùng id
+  const cam = await B.db.run("INSERT INTO pos_kh_passkey (khach_id, ma_khoa, khoa_cong_khai, dem, truyen, ten_may, bat_luc) VALUES (1, 'khoa-cu-may-b', 'x', 0, '[]', 'iPhone', '2026-12-25T10:00:00')").catch(() => null);
   const x1 = await B.gui(TEP, { ten: 'POS-backup-2026-12-10.xlsx' });
+  k('T13f (FACEID-1) khôi phục sổ tiền → không còn khoá Face ID cũ nào trên máy', x1.status === 200 && !!cam && Number((await B.db.queryOne('SELECT COUNT(*) AS n FROM pos_kh_passkey').catch(() => ({ n: -1 }))).n) === 0, moTa(x1));
   k('T1 máy trống + tệp đủ + PIN → 200', x1.status === 200 && x1.success === true, moTa(x1));
   k('T1b kiểm sổ: 0 dòng ĐỎ (so_sach.do = 0)', x1.so_sach && x1.so_sach.do === 0, JSON.stringify(x1.so_sach));
   {
