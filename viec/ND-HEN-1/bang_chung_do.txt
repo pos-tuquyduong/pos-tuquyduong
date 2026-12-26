@@ -1,7 +1,7 @@
 ND-HEN-1 — bằng chứng ĐỎ: hai bài HIỆN TẠI chạy trên server/ + client/src/ của GỐC f02b99f (PHIEU: ND-HEN-1), kho tạm, máy chủ thật.
 Lệnh: node cong_cu/<bài> --goc <cây gốc f02b99f>   (26.12.2026)
 
-SỐ CA cong_cu/thu_NDHEN1.js: 76
+SỐ CA cong_cu/thu_NDHEN1.js: 77
 SỐ CA cong_cu/thu_NDAPI1.js: 90
 
 ═══ cong_cu/thu_NDHEN1.js trên gốc: 4 đạt · 25 hỏng (thoát 1) ═══
