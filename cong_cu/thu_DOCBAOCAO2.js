@@ -53,8 +53,8 @@ const datGio = (ngay, gio) => {
     static now() { return DateGoc.now() + lech; }
   };
 };
-const D = (n) => `2026-12-${String(n).padStart(2, '0')}`;   // ngày thử: 01…25 tháng 12
-const TU = D(1), DEN = D(25);
+const D = (n) => `2026-12-${String(n).padStart(2, '0')}`;   // ngày thử: 01…28 tháng 12
+const TU = D(1), DEN = D(28);
 
 async function main() {
   imLang();
@@ -203,7 +203,8 @@ async function main() {
     await viTho('0937899999', 'purchase', -40000, `${D(20)}T15:00:00`, { don: oT, thuong: -4000, qua: -6000 });   // ví NGƯỜI THÂN: tiền thật 30.000
     await viTho(k9, 'tien_thua', 800, `${D(20)}T16:00:00`, { don: oT });
     await viTho(k9, 'adjust', 7000, `${D(20)}T09:00:00`);
-    await viTho(k9, 'purchase', -3000, `${D(20)}T09:10:00`);
+    await viTho(k9, 'adjust', -2200, `${D(20)}T09:05:00`, { thuong: -200 });   // giảm tay trên ví có thưởng: tiền thật −2.000
+    await viTho(k9, 'purchase', -3300, `${D(20)}T09:10:00`, { thuong: -300 });   // tiền thật −3.000
     await viTho(k9, 'qua_chao_mung', 20000, `${D(20)}T09:20:00`, { qua: 20000 });
     await viTho(k9, 'qua_het_han', -20000, `${D(20)}T09:30:00`, { qua: -20000 });
     await viTho(k9, 'debt_payment', 9000, `${D(20)}T09:40:00`);
@@ -211,6 +212,16 @@ async function main() {
     await donTho(`${D(22)}T09:00:00`, 1, [[-3000001, 1, 50000]], { cot: { payment_method: 'mixed', cash_amount: 20000, transfer_amount: 30000 } });   // gift trả nửa tiền mặt nửa chuyển khoản, chưa nhập
     const oN = await donTho(`${D(21)}T10:00:00`, null, [[A.id, 1, 30000]], { sdt: k1 });
     await viTho(k1, 'topup', 5000, `${D(21)}T10:00:00`, { don: oN });
+    await donTho(`${D(26)}T09:00:00`, null, [[-3000001, 1, 40000]]);   // gift của đơn cũ chưa có hộ
+    await donTho(`${D(27)}T15:00:00`, 2, [[-3000001, 1, 35000]]);   // gift bán ở hộ 2
+    // ví có thưởng (trả 100.000 được 110.000) rồi khách xoá tài khoản: bỏ số dư 110.000, trong đó tiền thật 100.000
+    datGio(D(27), '09:00:00');
+    const k12 = await khach();
+    await phai('nạp', goi('POST', '/orders', { customer_name: 'K', items: [], payment_method: 'cash', customer_phone: k12, goi_nap_id: G1, cash_amount: 100000 }));
+    datGio(D(27), '09:30:00');
+    imLang();
+    await xoaTK.xoaTaiKhoan(await mot('SELECT * FROM pos_customers WHERE phone = ?', [k12]));
+    noiLai();
   });
 
   await doan('gieo gói', async () => {
@@ -281,6 +292,19 @@ async function main() {
     await ketThuc(c8a, true);
     datGio(D(25), '08:30:00');
     await ketThuc(c8b, false);
+    // đơn CŨ chưa có hộ: mua một gói hai lượt 60.000, lấy một lượt bằng đơn cũng chưa có hộ
+    const cpMoi = (sdt, don, da, luc) => ghi(`INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty, delivered_qty, status, created_at, updated_at)
+      VALUES (?, ?, ?, 2, ?, 'active', ?, ?)`, [sdt, P2, don, da, luc, luc]);
+    const g9 = await khach(), g10 = await khach(), l26 = `${D(26)}T09:00:00`, l27 = `${D(27)}T15:00:00`;
+    const c9 = await cpMoi(g9, await donTho(l26, null, [[-P2, 1, 60000]], { sdt: g9 }), 1, l26);
+    await donTho(`${D(26)}T10:00:00`, null, [[A.id, 1, 0]], { sdt: g9, goi: c9 });
+    // hai gói bán ở HỘ 2, kết thúc hôm sau lúc hộ 1 đang mở: một có hoàn, một không
+    const o10 = await donTho(l27, 2, [[-P2, 2, 60000]], { sdt: g10 });
+    const c10a = await cpMoi(g10, o10, 0, l27), c10b = await cpMoi(g10, o10, 0, l27);
+    datGio(D(28), '09:00:00');
+    await ketThuc(c10a, true);
+    datGio(D(28), '09:30:00');
+    await ketThuc(c10b, false);
   });
 
   await doan('gieo doanh thu', async () => {
@@ -327,6 +351,13 @@ async function main() {
     await chuyen(await donTho(gio, 1, [[A.id, 1, 30000]], { ship: 15000 }), { tt: 'tim_xe', phi: 9000 });
     // ngày 14 hộ 2: CHỈ một đơn thử có chuyến đã chạy 12.000 + phí huỷ 3.000 (đơn thử không tính doanh thu, phí vẫn là tiền thật)
     await chuyen(await donTho(`${D(14)}T15:00:00`, 2, [[A.id, 1, 30000]], { status: 'cancelled', lyDo: 'don_thu' }), { tt: 'xong', xong: `${D(14)}T15:30:00`, phi: 12000, huy: 3000 });
+    // ngày 26: đơn cũ chưa có hộ — chuyến giao 11.000, đơn sàn quán giảm 2.000 · ngày 27 hộ 2: đơn sàn quán giảm 3.000
+    await chuyen(await donTho(`${D(26)}T09:00:00`, null, [[A.id, 1, 30000]]), { tt: 'xong', xong: `${D(26)}T09:30:00`, phi: 11000 });
+    datGio(D(26), '09:00:00');
+    const s3 = (await san('DBC2S3', 2000)).order;
+    await db.run('UPDATE pos_orders SET ho_id = NULL WHERE id = ?', [s3.id]);
+    datGio(D(27), '15:00:00');
+    await san('DBC2S4', 3000);
     // ngày 15 hộ 1: ca LỆCH đã biết — đơn lấy từ gói (tổng 0 đồng) có món tính tiền được giảm hết 30.000: Báo cáo › Hàng ngày không đếm đơn này, Báo cáo › Sản phẩm vẫn đếm món
     if (id.c6b) await donTho(`${D(15)}T09:00:00`, 1, [[A.id, 1, 30000]], { giam: 30000, goi: id.c6b });
   });
@@ -352,6 +383,8 @@ async function main() {
       const p = await phieu(tt, `${D(22)}T09:00:00`, `${D(22)}T09:00:00`);
       await dong(p, 'san_pham_id', id.S, 10, 'thanh_pham'); await dong(p, 'nguyen_lieu_id', id.N1, -999, 'xuat', id.S);
     }
+    id.PXcu = await phieu('da_duyet', `${D(26)}T09:00:00`, `${D(26)}T09:00:00`);   // phiếu rất cũ: dòng nguyên liệu không ghi làm cho món nào
+    await dong(id.PXcu, 'nguyen_lieu_id', id.N2, -6, 'xuat');
     const ps = await phieu('da_duyet', `${D(22)}T10:00:00`, `${D(22)}T10:00:00`, 'PS');   // phát sinh: có dòng nguyên liệu nhưng không phải pha chế
     await dong(ps, 'nguyen_lieu_id', id.N1, -5, 'phat_sinh', id.S);
     const pn = await phieu('da_duyet', `${D(22)}T06:00:00`, `${D(22)}T06:00:00`, 'PN');   // có dòng nhận hàng cho phép so K5
@@ -361,7 +394,7 @@ async function main() {
   });
 
   // ═══════════════════════════════ ĐỌC ═══════════════════════════════
-  datGio(D(25), '09:00:00');
+  datGio(D(28), '12:00:00');
   const keo = async (cua, tu = TU, den = DEN) => {   // đúng đường cửa thật: câu đọc → danh sách trắng (duong.js)
     if (!DOC[cua] || !T.CUA.some((c) => c.cua === cua)) return [];
     const ds = await DOC[cua](db, { tu, den });
@@ -386,7 +419,7 @@ async function main() {
       bang(cot(m(id.S, `nl${id.N1}`), 'so_phieu', 'ngay', 'mon_id', 'mon', 'so_ra', 'ma_nl', 'tp_mon_id', 'luong'), ['DBC2-1', D(22), id.S, 'Nước cam sẵn', 9, id.N1, null, 50]), J(pc));
     k('P3 thành phần là món làm sẵn khác → tp_mon_id có, ma_nl null, lượng 4', bang(cot(m(id.S, `m${id.S2}`), 'so_ra', 'ma_nl', 'tp_mon_id', 'luong'), [9, null, id.S2, 4]), J(m(id.S, `m${id.S2}`)));
     k('P4 món thứ hai của CÙNG phiếu: số ra 5 của riêng nó, Cam 7, Đường 3', bang(cot(m(id.S3, `nl${id.N1}`), 'so_ra', 'luong'), [5, 7]) && bang(cot(m(id.S3, `nl${id.N2}`), 'so_ra', 'luong'), [5, 3]), J(pc));
-    k('P5 đúng 4 dòng trong tháng 12: phiếu chờ duyệt, đã huỷ, phát sinh, nhận hàng không vào; mỗi dòng đúng MỘT trong ma_nl / tp_mon_id', pc.length === 4 && pc.every((d) => (d.ma_nl == null) !== (d.tp_mon_id == null)), pc.length);
+    k('P5 đúng 5 dòng trong tháng 12 (bốn của phiếu DBC2-1, một của phiếu rất cũ): phiếu chờ duyệt, đã huỷ, phát sinh, nhận hàng không vào; mỗi dòng đúng MỘT trong ma_nl / tp_mon_id', pc.length === 5 && pc.every((d) => (d.ma_nl == null) !== (d.tp_mon_id == null)), pc.length);
     const t = tim(th, `th:${D(22)}:-:${id.N1}:pha_che`);
     k('P6 khớp /tieu-hao: Cam ngày 22 = 50 + 7 = 57 ở cả hai cửa', t?.luong === 57 && pc.filter((d) => d.ma_nl === id.N1).reduce((s, d) => s + d.luong, 0) === 57, J(t));
     const that = await keo('/pha-che', '2026-11-30', '2026-11-30');   // phiếu dựng bằng ĐÚNG đường pha chế thật (taoPhieuXuat): mỗi món 100.000 phần × 0,001 kg
@@ -403,12 +436,12 @@ async function main() {
     k('G2 ngày 14 hộ 2 chỉ có đơn thử đã giao: VẪN có dòng, phí 12.000, huỷ 3.000, mọi số khác 0', bang(cot(d14, 'phi_giao_that', 'phi_huy_giao'), [12000, 3000])
       && Object.entries(d14).every(([t, v]) => ['ma', 'ngay', 'ho', 'phi_giao_that', 'phi_huy_giao'].includes(t) || v === 0), J(d14));
     const lech = [];
-    for (let i = 1; i <= 25; i++) {
+    for (let i = 1; i <= 28; i++) {
       const ds = await giaoHang.doiSoatGiao((s, a) => db.query(s, a), D(i), D(i)), cua = dt.filter((d) => d.ngay === D(i));
       const t = (c) => cua.reduce((s, d) => s + d[c], 0);
       if (t('phi_giao_that') !== ds.phi_that || t('phi_huy_giao') !== ds.phi_huy) lech.push(`${D(i)}: ${t('phi_giao_that')}/${ds.phi_that} ${t('phi_huy_giao')}/${ds.phi_huy}`);
     }
-    k('G3 Σ mọi hộ từng ngày (25 ngày) BẰNG Đối soát › Giao hàng', lech.length === 0, lech.join(' | '));
+    k('G3 Σ mọi hộ từng ngày (28 ngày) BẰNG Đối soát › Giao hàng', lech.length === 0, lech.join(' | '));
     k('G4 ngày không giao hàng: hai số = 0 (không null)', bang(cot(tim(dt, `dt:${D(5)}:2`), 'phi_giao_that', 'phi_huy_giao'), [0, 0]));
   });
 
@@ -450,16 +483,16 @@ async function main() {
       bang(g(24, 1, 1, 'tra_lai'), [6, 85714]) && bang(g(24, 1, 1, 'het_quyen'), [1, 14286]) && g(24, 1, 1, 'giao') === null, J(gg.filter((x) => x.ngay === D(24))));
     k('L7 đơn mua HAI gói 100.001 (50.000 + 50.001), hai lượt mỗi gói: gói một 2 lượt 50.000 + gói hai 1 lượt 25.001 = 3 lượt 75.001; hộ lấy 1, hộ bán 2', bang(g(12, 1, 2, 'giao'), [3, 75001]), J(g(12, 1, 2, 'giao')));
     const tong = gg.reduce((s, x) => s + x.gia_tri, 0), tienGoi = dt.reduce((s, x) => s + x.tien_goi, 0);
-    k('L8 đủ từng đồng: Σ giao + trả lại + hết quyền + còn lại (25.000 của gói hai lượt; 270.000 + 300.000 + 269.500 gói không có sổ gói) = Σ tien_goi = 1.559.501', tong + 25000 + 839500 === tienGoi && tienGoi === 1559501, `${tong} ${tienGoi}`);
+    k('L8 đủ từng đồng: Σ giao + trả lại + hết quyền + còn lại (25.000 + 30.000 của hai gói đang dùng; 270.000 + 300.000 + 269.500 gói không có sổ gói) = Σ tien_goi = 1.739.501', tong + 55000 + 839500 === tienGoi && tienGoi === 1739501, `${tong} ${tienGoi}`);
     const n7 = await keo('/goi', D(7), D(7));
     k('L9 kéo riêng ngày 7 ra đúng dòng của ngày 7 (luỹ kế tính từ lần lấy đầu, không từ đầu khoảng)', n7.length === 1 && bang(n7, gg.filter((x) => x.ngay === D(7))), J(n7));
     k('L7b một đơn mua hai gói, gói một kết thúc CÓ hoàn, gói hai KHÔNG hoàn (ngày 25): trả lại 2 lượt 60.000, hết quyền 2 lượt 60.000 — không lẫn', bang(g(25, 1, 1, 'tra_lai'), [2, 60000]) && bang(g(25, 1, 1, 'het_quyen'), [2, 60000]),
       `${J(g(25, 1, 1, 'tra_lai'))} ${J(g(25, 1, 1, 'het_quyen'))}`);
-    const chia = (t) => (T.chiaGoi ? T.chiaGoi({ ho_ban: 1, luot: [{ ngay: D(1), ho: 2, sl: t.sl }], ...t }).map((x) => [x.loai, x.so_luot, x.gia_tri]) : null);
-    k('L11 sổ ghi 3 lượt lấy của gói HAI lượt (dữ liệu cũ sai): không quá 2 lượt, không quá 100.001 đồng', bang(chia({ tien: 100001, tong: 2, da_giao: 3, sl: 3, het: null }), [['giao', 2, 100001]]), J(chia({ tien: 100001, tong: 2, da_giao: 3, sl: 3, het: null })));
+    const chia = (t) => (T.chiaGoi ? T.chiaGoi({ ho_ban: 3, luot: [{ ngay: D(1), ho: 2, sl: t.sl }], ...t }).map((x) => [x.loai, x.so_luot, x.gia_tri, x.ho]) : null);
+    k('L11 sổ ghi 3 lượt lấy của gói HAI lượt (dữ liệu cũ sai): không quá 2 lượt, không quá 100.001 đồng', bang(chia({ tien: 100001, tong: 2, da_giao: 3, sl: 3, het: null }), [['giao', 2, 100001, 2]]), J(chia({ tien: 100001, tong: 2, da_giao: 3, sl: 3, het: null })));
     const cuGiao = chia({ tien: 100000, tong: 7, da_giao: 3, sl: 1, het: { ngay: D(2), co_hoan: true } });
-    k('L12 lượt giao kiểu cũ không có đơn (gói đã trừ 3, sổ đơn có 1) khi kết thúc có hoàn: giao 14.286 · hết quyền 2 lượt 28.572 · trả lại 4 lượt 57.142', bang(cuGiao, [['giao', 1, 14286], ['het_quyen', 2, 28572], ['tra_lai', 4, 57142]]), J(cuGiao));
-    k('L10 đúng 12 dòng, loại chỉ trong giao / tra_lai / het_quyen', gg.length === 12 && gg.every((x) => ['giao', 'tra_lai', 'het_quyen'].includes(x.loai)), gg.length);
+    k('L12 lượt giao kiểu cũ không có đơn (gói đã trừ 3, sổ đơn có 1) khi kết thúc có hoàn: giao 14.286 · hết quyền 2 lượt 28.572 · trả lại 4 lượt 57.142; giao ở hộ lấy (2), hai khoản kia ở hộ bán (3)', bang(cuGiao, [['giao', 1, 14286, 2], ['het_quyen', 2, 28572, 3], ['tra_lai', 4, 57142, 3]]), J(cuGiao));
+    k('L10 đúng 15 dòng, loại chỉ trong giao / tra_lai / het_quyen', gg.length === 15 && gg.every((x) => ['giao', 'tra_lai', 'het_quyen'].includes(x.loai)), gg.length);
   });
 
   muc('[V] /vi — vao_that, ra_that (tiền thật, bỏ thưởng + quà)');
@@ -486,18 +519,38 @@ async function main() {
     const LOAI = R('routes', 'wallets.js').LOAI_TINH_VAO_VI;
     k('V14 bảng xếp loại (tinh.XEP_LOAI_VI) kể ĐÚNG mọi loại của LOAI_TINH_VAO_VI — thêm loại dòng ví mới mà chưa xếp thì ca này đỏ', !!T.XEP_LOAI_VI && bang(Object.keys(T.XEP_LOAI_VI).sort(), [...LOAI].sort()),
       `${J(Object.keys(T.XEP_LOAI_VI || {}))} ≠ ${J(LOAI)}`);
-    // V15 số tay: vào 100.000 + 195.000 + 20.000 + 85.714 + 92.857 + 700 − 700 + 65.000 + 800 + 5.000 + 85.714 (hoàn gói ngày 24) + 50.000 (gift ngày 22) + 60.000 (hoàn gói ngày 25) = 760.085 · ra 81.818 − 27.273 + 23.750 + 20.000 + 30.000 = 128.295 → 631.790
+    // V15 số tay: vào 100.000 + 195.000 + 20.000 + 85.714 + 92.857 + 700 − 700 + 65.000 + 800 + 5.000 + 85.714 (hoàn gói ngày 24) + 50.000 (gift ngày 22) + 60.000 (hoàn gói ngày 25) + 40.000 + 35.000 (gift ngày 26, 27) + 100.000 (nạp ngày 27) + 60.000 (hoàn gói ngày 28) = 995.085 · ra 81.818 − 27.273 + 23.750 + 20.000 + 30.000 = 128.295 → 866.790
     const vao = vi.reduce((s, x) => s + x.vao_that, 0), ra = vi.reduce((s, x) => s + x.ra_that, 0);
-    k('V15 tổng mọi hộ từ đầu: vào 760.085, ra 128.295', vao === 760085 && ra === 128295, `${vao} ${ra}`);
+    k('V15 tổng mọi hộ từ đầu: vào 995.085, ra 128.295', vao === 995085 && ra === 128295, `${vao} ${ra}`);
     const giu = (await doiSoat.soSach(TU, DEN)).giu_ho.tien_nap;
-    k('V16 khớp Đối soát "quán đang giữ hộ · tiền nạp": 631.790 + điều chỉnh 7.000 − trừ không gắn đơn 3.000 − số dư tài khoản đã xoá 50.000 − gift đã bán chưa nhập 150.000 = 435.790',
-      giu === 435790 && vao - ra + 7000 - 3000 - 50000 - 150000 === giu, giu);
+    k('V16 khớp Đối soát "quán đang giữ hộ · tiền nạp": 866.790 + điều chỉnh 7.000 − 2.000 − trừ không gắn đơn 3.000 − số dư tài khoản đã xoá 50.000 + 100.000 − gift đã bán chưa nhập 225.000 = 493.790 (mọi khoản chỉ phần tiền THẬT, bỏ thưởng 200 · 300 · 10.000)',
+      giu === 493790 && vao - ra + 5000 - 3000 - 150000 - 225000 === giu, giu);
     const so = (n) => n.toLocaleString('vi-VN');
-    const viDu = `${so(vao - ra)} + 7.000 − 3.000 − 50.000 − 150.000 = ${so(giu)}`;   // câu đối soát của hợp đồng kèm ví dụ số THẬT của bài này — viết ngược dấu thì đỏ
+    const viDu = `${so(vao - ra)} + 5.000 − 3.000 − 150.000 − 225.000 = ${so(giu)}`;   // câu đối soát của hợp đồng kèm ví dụ số THẬT của bài này — viết ngược dấu thì đỏ
     k('V16b hợp đồng ghi đúng phép tính trên bằng số', (doc(path.join(MAY_CHU, '..', 'HOP_DONG_CHI_MAI.md')) || doc(path.join(GOC, 'HOP_DONG_CHI_MAI.md'))).includes(viDu), viDu);
     // hộ thiếu = Σ ra − Σ vào của hộ đó · hộ 2: ra 128.295, vào 20.000 + 65.000 + 800 = 85.800
-    const ho = (h) => vi.filter((x) => x.ho === h).reduce((s, x) => s + x.ra_that - x.vao_that, 0);
-    k('V17 bù trừ hai hộ: hộ 2 thiếu 128.295 − 85.800 = 42.495; hộ 1 đang giữ dư 674.285', ho(2) === 42495 && ho(1) === -674285, `${ho(2)} ${ho(1)}`);
+    const ho = (h) => vi.filter((x) => x.ho === h && x.ngay <= D(25)).reduce((s, x) => s + x.ra_that - x.vao_that, 0);
+    k('V17 bù trừ hai hộ tới hết ngày 25: hộ 2 thiếu 128.295 − 85.800 = 42.495; hộ 1 đang giữ dư 674.285', ho(2) === 42495 && ho(1) === -674285, `${ho(2)} ${ho(1)}`);
+  });
+
+  muc('[U] Kéo hẹp = đúng phần của kéo rộng · đơn cũ chưa có hộ = hộ 1 · hộ 2');
+  await doan('U', async () => {
+    const xep = (ds) => J([...ds].sort((a, b) => (a.ma < b.ma ? -1 : 1)));
+    for (const [cua, rong] of [['/pha-che', pc], ['/doanh-thu', dt], ['/goi', gg], ['/vi', vi]]) {
+      const lech = [];
+      for (const [a, b] of [[6, 12], ...Array.from({ length: 28 }, (_, i) => [i + 1, i + 1])]) {
+        if (xep(await keo(cua, D(a), D(b))) !== xep(rong.filter((x) => x.ngay >= D(a) && x.ngay <= D(b)))) lech.push(`${a}-${b}`);
+      }
+      k(`U1 ${cua}: kéo từng ngày (28 lần) và kéo ngày 6–12 ra ĐÚNG các dòng của ngày đó trong lần kéo cả tháng`, rong.length > 0 && !lech.length && 'vao_that' in vi[0], lech.join(' '));
+    }
+    k('U2 đơn cũ chưa có hộ → hộ 1: ngày 26 phí giao 11.000, quán giảm đơn sàn 2.000, tiền gói 60.000', bang(cot(tim(dt, `dt:${D(26)}:1`), 'phi_giao_that', 'giam_san', 'tien_goi'), [11000, 2000, 60000]), J(dt.filter((x) => x.ngay === D(26))));
+    k('U3 gói mua và lấy bằng đơn chưa có hộ → hộ 1, hộ bán 1: 1 lượt 30.000', bang(cot(tim(gg, `goi:${D(26)}:1:1:giao`), 'ho', 'ho_ban', 'so_luot', 'gia_tri'), [1, 1, 1, 30000]), J(gg.filter((x) => x.ngay === D(26))));
+    k('U4 gift bán bằng đơn chưa có hộ → hộ 1: vào 40.000', bang(cot(tim(vi, `vi:${D(26)}:1`), 'vao_that', 'ra_that'), [40000, 0]), J(vi.filter((x) => x.ngay === D(26))));
+    k('U5 hộ 2 ngày 27: quán giảm đơn sàn 3.000, tiền gói 120.000', bang(cot(tim(dt, `dt:${D(27)}:2`), 'giam_san', 'tien_goi'), [3000, 120000]), J(dt.filter((x) => x.ngay === D(27))));
+    k('U6 gift bán ở hộ 2 ngày 27: vào 35.000', bang(cot(tim(vi, `vi:${D(27)}:2`), 'vao_that', 'ra_that'), [35000, 0]), J(vi.filter((x) => x.ngay === D(27))));
+    k('U7 gói hộ 2 bán, kết thúc lúc hộ 1 mở (ngày 28): trả lại 2 lượt 60.000 và hết quyền 2 lượt 60.000 đều ở hộ 2', bang(cot(tim(gg, `goi:${D(28)}:2:2:tra_lai`), 'so_luot', 'gia_tri'), [2, 60000])
+      && bang(cot(tim(gg, `goi:${D(28)}:2:2:het_quyen`), 'so_luot', 'gia_tri'), [2, 60000]), J(gg.filter((x) => x.ngay === D(28))));
+    k('U8 phiếu pha chế rất cũ không ghi làm món nào: mã có "-", món và số ra null (không đoán), lượng 6', bang(cot(tim(pc, `pc:${id.PXcu}:-:nl${id.N2}`), 'mon_id', 'mon', 'so_ra', 'luong'), [null, null, null, 6]), J(pc.filter((x) => x.ngay === D(26))));
   });
 
   muc('[C] Không dữ liệu cá nhân · chỉ đọc · hợp đồng');
