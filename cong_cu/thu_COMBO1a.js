@@ -443,7 +443,7 @@ async function main() {
     k('C18c in lại sau khi đổi tên combo: hoá đơn giữ chữ LÚC BÁN', hd2?.combo?.[0]?.ten === 'Combo Trà Bánh', J(hd2?.combo));
     const so18 = await thu(() => mot('SELECT thanh_phan FROM pos_don_combo WHERE order_id = ?', [o?.id ?? -1]));   // gốc chưa có bảng → không sập khung
     let tp18 = null; try { tp18 = JSON.parse(so18?.thanh_phan); } catch { tp18 = null; }
-    k('C18d (soát 2) sổ pos_don_combo.thanh_phan đúng danh sách khoá: [{ ten, chenh, topping: [{ ten, so_phan }] }, { ten, chenh }] (chú thích 130_combo.js khớp)',
+    k('C18d (soát 2) sổ pos_don_combo.thanh_phan đúng danh sách khoá: [{ ten, chenh, topping: [{ ten, so_phan }] }, { ten, chenh }] (khoá dạng thanh_phan)',
       J((tp18 || []).map((x) => Object.keys(x).sort())) === J([['chenh', 'ten', 'topping'], ['chenh', 'ten']])
       && J(Object.keys(tp18?.[0]?.topping?.[0] || {}).sort()) === J(['so_phan', 'ten']), J(tp18));
     const ds0 = await thu(() => doiSoat.tongHop(HOM_NAY, HOM_NAY));
