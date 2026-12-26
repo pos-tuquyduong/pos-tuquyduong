@@ -81,9 +81,11 @@ DOT_BIEN = [
   ('VS-DIEM-THIEU-COT', [(DT, 'gia_ct, combo_so', 'gia_ct', 1)], r'✗ C4f2 ', 'C4f'),   # lọc theo cột quên đọc → không lọc gì
   ('VS-DIEM-BO-CA-MA', [(DT, 'x.dong_cha_id == null && x.combo_so == null', 'x.dong_cha_id == null && !dong.some((y) => y.combo_so != null && y.product_code === x.product_code)', 1)], r'✗ C4f7 ', 'C4f'),   # bỏ cả dòng lẻ cùng mã
   ('VS-DIEM-BO-TOPPING', [(DT, 'Number(c.dong_cha_id) === Number(ly.id))]', 'Number(c.dong_cha_id) === Number(ly.id) && !dong.some((y) => y.combo_so != null))]', 1)], r'✗ C4f6 ', 'C4f'),   # đơn có combo thì quên topping của ly lẻ
-  ('BV-I8-DEN-TAT', [(BB, "i.tich_diem = 0${chiLe('i')})", 'i.tich_diem = 0)', 1)], r'✗ C4d2 .*I8', 'C4f,C4d'),
-  ('BV-I8-DEN-THEM', [(BB, "ly.dong_cha_id IS NULL${chiLe('ly')} GROUP BY", 'ly.dong_cha_id IS NULL GROUP BY', 1)], r'✗ C4d2 .*I8', 'C4f,C4d'),
-  ('VS-I8-BO-CA-DEN', [(BB, "WHERE l.action = 'refund' AND EXISTS (SELECT 1", "WHERE l.action = 'refund' AND l.order_id NOT IN (SELECT order_id FROM pos_order_items WHERE combo_so IS NOT NULL) AND EXISTS (SELECT 1", 1)], r'✗ C4d2 .*I8', 'C4f,C4d'),   # đơn có combo thì bỏ luôn đền món tắt
+  ('BV-I8-COMBO', [(BB, "${so(ctMon.cb) ? ' AND ly.combo_so IS NULL' : ''}", '', 1)], r'✗ C4g5 ', 'C4f'),
+  ('BV-I8-TOPPING', [(BB, 'CASE WHEN i.tich_diem = 0 THEN', 'CASE WHEN ly.tich_diem = 0 THEN', 1)], r'✗ C4g5 ', 'C4f'),   # lỗi cũ: cả ly theo cờ của dòng ly
+  ('VS-I8-CA-LY-TAT', [(BB, 'CASE WHEN i.tich_diem = 0 THEN', 'CASE WHEN ly.tich_diem = 0 OR i.dong_cha_id IS NOT NULL THEN', 1)], r'✗ C4g5 ', 'C4f'),   # topping nào cũng coi là tắt
+  ('VS-I8-QUEN-CHIA', [(BB, 'ROUND(1.0 * l.n * m.tat / m.tong)', 'l.n * (m.tat > 0)', 1)], r'✗ C4g5 ', 'C4f'),   # có dòng tắt là bỏ cả tiền đền
+  ('VS-I8-KHO-CU', [(BB, "${so(ctMon.cb) ? ' AND ly.combo_so IS NULL' : ''}", ' AND ly.combo_so IS NULL', 1)], r'✗ C4f: chạy hết mục', 'C4f'),   # đòi cột kho cũ chưa có
   ('BV-K8-MON', [('client/src/pages/CaiDat/ChuongTrinh.jsx', ' mon: mon.filter((p) => !Number(p.khong_vao_ct)),', ' mon,', 1)], r'✗ K8 ', 'thu_CT1b'),   # bỏ lọc món đã bật công tắc
   ('VS-K8-NUT', [('client/src/pages/CaiDat/ChuongTrinh.jsx', '{nguon.mon.map(', '{nguon.monCombo.map(', 1)], r'✗ K8 ', 'thu_CT1b'),   # vẽ nút từ danh sách của combo
   ('BV-GIA-CT', [('client/src/pages/BanHang/combo.js', 'd.gia_ct ?? ', '', 1)], r'✗ L4b ', 'thu_CT1b'),
