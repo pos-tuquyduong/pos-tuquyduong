@@ -6,7 +6,7 @@
  */
 
 const express = require("express");
-const { query, queryOne, run } = require("../database");
+const { query, queryOne } = require("../database");
 const { authenticate, checkPermission } = require("../middleware/auth");
 const { duocLam } = require("../utils/quyenThem");   // QUYEN-THEM-1
 const { normalizePhone, isValidPhone, getNow } = require("../utils/helpers");
@@ -19,6 +19,7 @@ const gioiThieu = require("../utils/gioiThieu");   // GIOI-THIEU-1
 const { thanLoi: thanLoiKh } = require("./kh/loi");   // HO-SO-2: cùng mã + lời với App (EMAIL_SAI, GIOI_TINH_SAI, HOA_DON_*)
 const soDiaChi = require("../utils/soDiaChi");   // SO-DIA-CHI-1: sổ địa chỉ (cùng hàm với App)
 const { chuanDiaChi } = require("../utils/maKhach");
+const nhatKy = require("../nhat_ky/duLieu");   // NHAT-KY-1: dòng "Sửa thông tin khách" trong giao dịch của cửa
 
 const router = express.Router();
 
@@ -104,7 +105,7 @@ router.put("/:phone/address", authenticate, checkPermission('sua_khach'), async 
     if (kt.giu) return res.json({ success: true, phone, address: cu.address });   // gửi lại nguyên địa chỉ đang có → không đổi gì (soát lần 1)
     if (await chacCoKhach(phone, req.user.username)) return res.status(400).json({ error: "SĐT không hợp lệ", code: "SDT_KHONG_HOP_LE" });
     const kh = await queryOne("SELECT id FROM pos_customers WHERE phone = ?", [phone]);
-    const kq = await soDiaChi.datTuChuoiCu(kh.id, address, req.user.username);
+    const kq = await soDiaChi.datTuChuoiCu(kh.id, address, req.user.username, { sauKhi: nhatKy.sauKhiSuaKhach(req, phone, 'địa chỉ') });
     if (kq.loi) { const t = thanLoiKh(kq.loi.code); return res.status(t.status).json(t.body); }
 
     res.json({ success: true, phone, address: kq.address });
@@ -131,8 +132,8 @@ router.put("/:phone/discount", authenticate, checkPermission('sua_khach'), async
     }
 
     if (await chacCoKhach(phone, req.user.username)) return res.status(400).json({ error: "SĐT không hợp lệ", code: "SDT_KHONG_HOP_LE" });
-    await run(`UPDATE pos_customers SET discount_type = 'percent', discount_value = 0, discount_note = ?, updated_at = ?
-      WHERE phone = ?`, [discount_note || null, getNow(), phone]);
+    await nhatKy.suaKhach(req, { phone }, (tx) => tx.run(`UPDATE pos_customers SET discount_type = 'percent', discount_value = 0, discount_note = ?, updated_at = ?
+      WHERE phone = ?`, [discount_note || null, getNow(), phone]));
 
     res.json({ 
       success: true, 
@@ -207,10 +208,13 @@ router.put("/:phone/ho-so", authenticate, checkPermission('sua_khach'), async (r
     const hs = await hoSoKhach.docThanHoSo(req.body || {});
     if (hs.loi) { const t = thanLoiKh(hs.loi); return res.status(t.status).json(t.body); }
     const cot = Object.keys(hs.cot);
-    if (cot.length) {
-      await run(`UPDATE pos_customers SET ${cot.map((c) => `${c} = ?`).join(", ")}, updated_at = ? WHERE phone = ?`, [...cot.map((c) => hs.cot[c]), getNow(), phone]);
-    }
-    if (hs.hoaDon !== undefined) await hoSoKhach.ghiHoaDon(phone, hs.hoaDon, req.user.username);
+    // NHAT-KY-1: email / giới tính / hoá đơn + dòng nhật ký trong MỘT giao dịch (trước: hai câu trần riêng)
+    await nhatKy.suaKhach(req, { phone }, async (tx) => {
+      if (cot.length) {
+        await tx.run(`UPDATE pos_customers SET ${cot.map((c) => `${c} = ?`).join(", ")}, updated_at = ? WHERE phone = ?`, [...cot.map((c) => hs.cot[c]), getNow(), phone]);
+      }
+      if (hs.hoaDon !== undefined) await hoSoKhach.ghiHoaDon(phone, hs.hoaDon, req.user.username, tx);
+    }, { hoaDon: hs.hoaDon !== undefined });
     await traHoSo(res, phone);
   } catch (err) {
     loiGhi(res, err);
@@ -239,7 +243,8 @@ router.post("/:phone/dia-chi", authenticate, checkPermission('sua_khach'), async
   try {
     const id = await idKhach(req);
     if (!id) return res.status(404).json(KHONG_KHACH);
-    await traSo(res, id, await soDiaChi.them(id, req.body, req.user.username), 201);
+    await traSo(res, id, await soDiaChi.them(id, req.body, req.user.username,
+      { sauKhi: nhatKy.sauKhiSuaKhach(req, normalizePhone(req.params.phone), 'thêm địa chỉ') }), 201);
   } catch (err) {
     loiGhi(res, err);
   }
@@ -249,7 +254,8 @@ router.put("/:phone/dia-chi/:id", authenticate, checkPermission('sua_khach'), as
     const id = await idKhach(req);
     if (!id) return res.status(404).json(KHONG_KHACH);
     const dc = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
-    await traSo(res, id, await soDiaChi.sua(id, dc, req.body, req.user.username));
+    await traSo(res, id, await soDiaChi.sua(id, dc, req.body, req.user.username,
+      { sauKhi: nhatKy.sauKhiSuaKhach(req, normalizePhone(req.params.phone), 'sửa địa chỉ') }));
   } catch (err) {
     loiGhi(res, err);
   }

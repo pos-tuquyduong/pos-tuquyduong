@@ -71,6 +71,7 @@ const NHOM_QUAN_LY = [
     { ten: 'Tài khoản nhân viên', to: '/settings?the=users', quyen: 'manage_users', tuKhoa: ['nguoi dung', 'mat khau', 'tai khoan'] },
     { ten: 'Ai được làm gì', to: '/settings?the=permissions', quyen: 'chi_chu_quan', tuKhoa: ['phan quyen', 'quyen han'] },
     { ten: 'Nhật ký Cài đặt', to: '/nhat-ky-cai-dat', quyen: 'xem_nhat_ky_cai_dat', tuKhoa: ['nhat ky', 'lich su cai dat', 'khoi phuc', 'ai doi'] },   // NHATKY-CAIDAT-1
+    { ten: 'Nhật ký hoạt động', to: '/nhat-ky-hoat-dong', quyen: 'chi_chu_quan', tuKhoa: ['nhat ky hoat dong', 'ai lam gi', 'lich su', 'dang nhap', 'sua khach', 'huy don', 'hoan tien'] },   // NHAT-KY-1: chỉ chủ quán (không trao được)
   ] },
   { ten: 'Cài đặt quán', icon: 'Store', mau: 'vang', nut: [
     { ten: 'Thông tin quán & giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['thong tin quan', 'ten quan', 'ho kinh doanh', 'dang ky kinh doanh', 'ma so thue', 'gio hoat dong', 'dong cua'] },   // GIAO-DIEN-6: chữ nút = tiêu đề trang (Settings.jsx TEN_THE.gioHoatDong); "giờ mở cửa" nằm trong tên nên ô tìm vẫn ra

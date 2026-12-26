@@ -1,7 +1,8 @@
 /**
  * QUYEN-THEM-1 — "quyền thêm" chủ quán trao đích danh cho từng quản lý (người được trao vẫn là `manager`, không thêm cấp).
  * MỘT nguồn danh sách trao được (QUYEN_THEM — màn ★ Quyền thêm vẽ theo đây, chỉ chủ quán đọc) và MỘT vị từ duocLam cho mọi chỗ hôm nay "chỉ chủ quán"
- * thuộc danh sách (ke_hoach.md bảng 2.1). Việc mục 7 của phiếu (PIN chủ quán, trao quyền, "Ai được làm gì", sao lưu, Đơn thử, Kim Cương, nạp / chỉnh ví tay)
+ * thuộc danh sách (ke_hoach.md bảng 2.1). Việc mục 7 của phiếu (PIN chủ quán, trao quyền, "Ai được làm gì", sao lưu, Đơn thử, Kim Cương, nạp / chỉnh ví tay,
+ * màn Nhật ký hoạt động — NHAT-KY-1)
  * KHÔNG có mã → không đường nào cho qua ngoài owner.
  * Lưu ở cột pos_users.quyen_them (mã cách nhau dấu phẩy — bước 103); middleware/auth.js đọc dòng người dùng MỖI lần → trao / thu có hiệu lực ngay.
  * PIN duyệt 6 số của quản lý (pos_users.pin_duyet_bam, bcrypt): thay mật khẩu đăng nhập khi duyệt, và thay PIN chủ quán ở việc được trao (Q3).

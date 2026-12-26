@@ -45,10 +45,10 @@ async function docHoaDon(phone) {
   return (await queryOne('SELECT ten_don_vi, ma_so_thue, dia_chi, email_nhan FROM pos_khach_hoa_don WHERE phone = ?', [phone])) || null;
 }
 
-/** hd đã qua chuanHoaDon: null → xoá dòng; có → UPSERT (hai lượt cùng lúc không đụng khoá trùng). */
-async function ghiHoaDon(phone, hd, nguoi) {
-  if (hd === null) return run('DELETE FROM pos_khach_hoa_don WHERE phone = ?', [phone]);
-  return run(`INSERT INTO pos_khach_hoa_don (phone, ten_don_vi, ma_so_thue, dia_chi, email_nhan, sua_luc, sua_boi) VALUES (?, ?, ?, ?, ?, ?, ?)
+/** hd đã qua chuanHoaDon: null → xoá dòng; có → UPSERT (hai lượt cùng lúc không đụng khoá trùng). `csdl` (NHAT-KY-1): giao dịch của cửa quầy — mặc định module. */
+async function ghiHoaDon(phone, hd, nguoi, csdl = { run }) {
+  if (hd === null) return csdl.run('DELETE FROM pos_khach_hoa_don WHERE phone = ?', [phone]);
+  return csdl.run(`INSERT INTO pos_khach_hoa_don (phone, ten_don_vi, ma_so_thue, dia_chi, email_nhan, sua_luc, sua_boi) VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(phone) DO UPDATE SET ten_don_vi = excluded.ten_don_vi, ma_so_thue = excluded.ma_so_thue, dia_chi = excluded.dia_chi,
       email_nhan = excluded.email_nhan, sua_luc = excluded.sua_luc, sua_boi = excluded.sua_boi`,
   [phone, hd.ten_don_vi, hd.ma_so_thue, hd.dia_chi, hd.email_nhan, getNow(), nguoi]);
