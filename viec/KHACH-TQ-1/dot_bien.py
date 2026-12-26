@@ -18,7 +18,7 @@ IDX, TIEN, TINH, DL, DUONG = 'server/index.js', 'server/khach/tien.js', 'server/
 V2, V1, DOC = 'server/routes/customers-v2.js', 'server/routes/customers.js', 'server/utils/docKhach.js'
 GOI, NHOM, TBDL, TBDG, GUI = 'server/thong_bao/loiGoi.js', 'server/thong_bao/nhomKhach.js', 'server/thong_bao/duLieu.js', 'server/thong_bao/duong.js', 'server/thong_bao/gui.js'
 KT, KD, KS, KC = 'client/src/pages/Khach/tinh.js', 'client/src/pages/Khach/DanhSach.jsx', 'client/src/pages/Khach/SoanTin.jsx', 'client/src/pages/Customers.jsx'
-BH, TK = 'client/src/pages/BanHang/BanHangMoi.jsx', 'client/src/pages/BanHang/ThanhKhach.jsx'
+BH, TK, BHT = 'client/src/pages/BanHang/BanHangMoi.jsx', 'client/src/pages/BanHang/ThanhKhach.jsx', 'client/src/pages/BanHang/tinh.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -37,6 +37,8 @@ DOT_BIEN = [
   ('VS-TIEN-AN-CA-CHU', [(TIEN, '((await xemTien(user)) ? ds : boTien(ds))', 'boTien(ds)', 1)], r'✗ D10 '),
   ('BV-NHOM-VI-CAN-QUYEN', [(DUONG, 'if (canTien(nhom) && !xem)', 'if (false)', 1)], r'✗ D11 '),
   ('BV-CUA-MOI-DANG-NHAP', [(DUONG, 'router.use(authenticate);', 'router.use((req, res, next) => { req.user = { role: "staff" }; next(); });', 1)], r'✗ D12 '),
+  ('BV-HOAN-TIEN-LO-VI', [(IDX, "app.get('/api/pos/refunds/pending', locTien);", '', 1)], r'✗ D7c '),
+  ('VS-TONG-VI-TRU-AM', [(DL, '})) WHERE du > 0`, [luc])', '}))`, [luc])', 1)], r'✗ O'),
   # ── T · tổng quan ──
   ('VS-TUAN-SO-CA-TUAN', [(DL, 'nay, truoc, congNgay(luc, -7), tuan[0]]', 'nay, truoc, nay, tuan[0]]', 1)], r'✗ T1 '),
   ('VS-GHE-DEM-DON-HUY', [(NHOM, "const DON_GHE = (a) => `${a}.status <> 'cancelled'`;", "const DON_GHE = (a) => `${a}.status <> ''`;", 1)], r'✗ T1 '),
@@ -47,6 +49,9 @@ DOT_BIEN = [
   ('VS-QUAY-LAI-CUNG-NGAY', [(DL, 'AND substr(o.created_at, 1, 10) > d.dau', 'AND substr(o.created_at, 1, 10) >= d.dau', 1)], r'✗ T7 '),
   # ── O · sáu ô ──
   ('VS-RUOT-DEM-DON', [(NHOM, 'HAVING COUNT(DISTINCT substr(o.created_at, 1, 10)) >= ?', 'HAVING COUNT(*) >= ?', 1)], r'✗ O1 '),
+  ('VS-RUOT-61-NGAY', [(NHOM, 'tinh.congNgay(luc, 1 - H.KHACH_RUOT.trong)', 'tinh.congNgay(luc, -H.KHACH_RUOT.trong)', 1)], r'✗ O1 '),
+  ('BV-NHAN-HET-HAN', [(DL, "(isTierUsable(hang[c.phone].status) ? '' : ' (hết hạn)')", "''", 1)], r'✗ O3b '),
+  ('VS-DANG-KY-TRANG-LAP', [(DL, 'dkCho.slice(Math.max(0, tu - tongKhach), Math.max(0, tu + tinh.TRANG - tongKhach))', 'dkCho.slice(0, tinh.TRANG)', 1)], r'✗ M6 '),
   ('VS-SINH-NHAT-6-NGAY', [(NHOM, 'con <= soNgay; con++', 'con < soNgay || con === 0; con++', 1)], r'✗ O2 '),
   ('BV-SINH-29-02', [(NHOM, "    if (md === '02-28' && tinh.congNgay(luc, con + 1).slice(5, 10) !== '02-29') ra.push({ md: '02-29', con });\n", '', 1)], r'✗ O9 '),
   ('VS-THE-SAP-HET-CA-HET', [(NHOM, "m.status === 'expiring_soon'", "m.status !== 'active'", 1)], r'✗ O3 '),
@@ -73,16 +78,42 @@ DOT_BIEN = [
   ('BV-NHOM-VI-GUI', [(TBDG, "router.post('/tin', boc('tao', async (req, res) => {\n  if (await thieuQuyenTien(req, res, req.body?.gui_cho)) return undefined;", "router.post('/tin', boc('tao', async (req, res) => {", 1)], r'✗ N13 '),
   ('BV-NHOM-CHI-XEM', [(TBDL, '!nhom.guiDuoc(b.gui_cho) || ', '', 1)], r'✗ N14 '),
   ('BV-LOI-DAI', [(TBDL, 'if (goi.coTen(noiDung) && !tinh.kiemChu(goi.loiViet(noiDung), H.LOI_GOI.loi_toi_da))', 'if (false)', 1)], r'✗ N1[56] '),
-  ('BV-TEN-NHOM-AN', [(NHOM, '  if (!n || !n.an) return guiCho;', '  return guiCho;', 1)], r'✗ N19 '),
+  # mở lại tin một khách / nhóm tiền ví ở màn Thông báo (lỗi soát 1.3)
+  ('VS-MA-KHACH-THAY-CHU', [(TBDL, "const che = (t) => (xemTien ||", "const che = (t) => ((xemTien && !String(t.gui_cho).startsWith('khach_')) ||", 1)], r'✗ N19 '),
+  ('BV-MUC-MOT-KHACH', [(TBDG, ', ...await duLieu.nhomMotKhach(csdl)]', ']', 1)], r'✗ N19 '),
+  ('VS-NHOM-VI-GIAU-CHU', [(TBDG, 'nhom.dsNhom(csdl, await xemTien(req.user))', 'nhom.dsNhom(csdl)', 1)], r'✗ N19 '),
+  ('BV-NHOM-VI-LO-O-GUI', [(NHOM, '&& (xemTien || !n.canTien)', '', 1)], r'✗ N20 '),
+  ('BV-NHOM-VI-LO-MA', [(TBDL, '!nhom.canTien(t.gui_cho) ? t :', 'true ? t :', 1)], r'✗ N20 '),
+  # nhóm chỉ gửi trong ngày (lỗi soát 1.2)
+  ('BV-SINH-NHAT-QUA-DEM', [(NHOM, "khongSo: true, trongNgay: true,", 'khongSo: true,', 1)], r'✗ N21 '),
+  ('VS-CHI-CHAN-HEN-NGAY-KHAC', [(TBDL, 'if (nhom.trongNgay(b.gui_cho) && !cungNgay(tinh.hetGioYen(luc, cd), luc))', 'if (false)', 1)], r'✗ N21 '),
+  ('VS-CHI-CHAN-GIO-YEN', [(TBDL, 'if (nhom.trongNgay(b.gui_cho) && !cungNgay(hen, luc))', 'if (false)', 1)], r'✗ N21 '),
+  ('BV-LO-QUA-NGAY', [(GUI, 'if (nhom.trongNgay(t.gui_cho) && ', 'if (false && ', 1)], r'✗ N22 '),
+  ('VS-QUA-NGAY-CHI-LUC-NHIP', [(GUI, 'guiLuc.slice(0, 10) !== t.hen_luc.slice(0, 10)', 'luc.slice(0, 10) !== t.hen_luc.slice(0, 10)', 1)], r'✗ N22 '),
+  ('VS-TRUNG-THEO-NGAY-TAO', [(TBDL, 'substr(hen_luc, 1, 10) = ? AND trang_thai IN', 'substr(tao_luc, 1, 10) = ? AND trang_thai IN', 1)], r'✗ N23 '),
   # ── G · bán hàng bằng ví ──
-  ('BV-CHON-DOC-VI', [(TK, 'const du = await customersV2Api.get(c.phone);', 'const du = c;', 1)], r'✗ G1 '),
-  ('BV-CHON-CAU-MUON', [(TK, 'if (lan.current === luot) nhan(du);', 'nhan(du);', 1)], r'✗ G2 '),
-  ('VS-DOC-VI-HONG-GAN-THIEU', [(TK, '} catch { if (lan.current === luot) setKhoa(', '} catch { nhan(c); if (lan.current === luot) setKhoa(', 1)], r'✗ G3 '),
+  ('BV-CHON-DOC-VI', [(BH, '    if (c.balance == null) docVi(c, luot);\n', '', 1)], r'✗ G1 '),
+  ('BV-VI-NGUOI-THAN', [(BH, 'balance: moi.balance, parent_balance: moi.parent_balance } : k', 'balance: moi.balance } : k', 1)], r'✗ G1 '),
+  ('BV-DOI-KENH-CON-KHACH', [(BH, '    luotKhach.current++;                                   // KHACH-TQ-1', '    // KHACH-TQ-1', 1), (BH, 'if (luotKhach.current !== luot) return;\n      if (c.khoa)', 'if (c.khoa)', 1)], r'✗ G2c '),
+  ('BV-DON-MOI-KHONG-TANG-LUOT', [(BH, '    luotKhach.current++;                                   // KHACH-TQ-1', '    // KHACH-TQ-1', 1)], r'✗ G2c '),
+  ('BV-CHON-SAN-CHEN-NGANG', [(BH, 'if (luotKhach.current !== luot) return;\n      if (c.khoa)', 'if (c.khoa)', 1)], r'✗ G2c '),
+  # lỗi soát 1.1 đưa trở lại: đọc ví xong mới gắn, gắn vào bất cứ đơn nào đang mở
+  ('VS-GAN-SAU-KHI-DOC', [(BH, 'if (luotKhach.current === luot) ganVi({ ...moi, phone: c.phone });', 'setKhach({ ...c, ...moi });', 1)], r'✗ G2b? '),
+  ('VS-DOC-VI-HONG-GAN-THIEU', [(BH, '    boKhach(); setLoi(`Chưa đọc được tài khoản', '    ganVi({ phone: c.phone, balance: 0, parent_balance: 0 }); setLoi(`Chưa đọc được tài khoản', 1)], r'✗ G3 '),
+  ('BV-SDT-CU-404', [(BH, 'if (e.status === 404) {', 'if (false) {', 1)], r'✗ G3b '),
+  ('BV-THU-KHI-CHUA-BIET-VI', [(BH, ' && !(khach && khach.balance == null);', ';', 1)], r'✗ G9 '),
+  ('BV-CHU-DANG-DOC', [(BHT, "  if (khach.balance == null) return 'Đang đọc số dư của khách';", '  ', 1)], r'✗ G9 '),
+  ('BV-QUET-MUON-DE', [(TK, '      if (lan.current !== luot) return undefined;\n', '', 1)], r'✗ G4b '),
+  ('VS-QUET-GAN-THANG', [(TK, '      chon(dong);', '      chon(kh);', 1)], r'✗ G4b '),
   ('BV-CHON-SAN-KHOA', [(BH, '      if (c.khoa) { setLoi(`${c.name || c.phone}: Tài khoản đang khoá — bán như khách lẻ`); return; }\n      chonKhach(c, hangQuan);', '      chonKhach(c, hangQuan);', 1)], r'✗ G7 '),
   ('BV-CHON-SAN-NHOM', [(BH, '      if (nhomMo) setNhom(nhomMo);\n', '', 1)], r'✗ G5 '),
   ('VS-CHON-SAN-HANG-TRONG', [(BH, 'chonKhach(c, hangQuan);', 'chonKhach(c, []);', 1)], r'✗ G6 '),
-  ('VS-LAM-MOI-QUA-TIM', [(BH, 'const moi = await customersV2Api.get(khach.phone);', 'const moi = ((await customersV2Api.search(khach.phone)).results || [])[0];', 1)], r'✗ G8 '),
+  ('VS-LAM-MOI-QUA-TIM', [(BH, 'ganVi(await customersV2Api.get(khach.phone));', 'ganVi(((await customersV2Api.search(khach.phone)).results || [])[0]);', 1)], r'✗ G8 '),
+  ('BV-LAM-MOI-SAI-KHACH', [(BH, 'k && k.phone === moi.phone ? {', 'k ? {', 1)], r'✗ G8 '),
   # ── H · tab Khách ──
+  ('BV-GHI-CHU-CHUA-DOC', [(KC, 'className="kq-gchu" disabled={!du}', 'className="kq-gchu"', 1)], r'✗ H5b '),
+  ('VS-GHI-CHU-MO-TRONG', [(KC, "setDetailForm({ discount_note: kh.discount_note || '' }); setPanel(", "setDetailForm({ discount_note: '' }); setPanel(", 1)], r'✗ H5b '),
+  ('BV-XUNG-HO-MAN-KHACH', [(KC, '{XUNG_HO[kh.xung_ho] && `${XUNG_HO[kh.xung_ho]} `}', '', 1)], r'✗ H5c '),
   ('BV-MO-KHACH-CAU-MUON', [(KC, 'if (dangTai.current === sdt) setSelectedCustomer({ ...du, so_ghe', 'setSelectedCustomer({ ...du, so_ghe', 1)], r'✗ H2 '),
   ('BV-SO-LA-TREO', [(KC, 'if (e.status !== 404) {', 'if (true) {', 1)], r'✗ H3 '),
   ('BV-XEM-THEM-TRUNG', [(KD, 'r.khach.filter((k) => !co.has(k.phone))', 'r.khach', 1)], r'✗ H10 '),
@@ -92,7 +123,9 @@ DOT_BIEN = [
   ('VS-ZALO-MO-TRUOC', [(KT, '  try { await chep(loi); } catch { return { chep: false, duong }; }\n  mo(duong);', '  mo(duong);\n  try { await chep(loi); } catch { return { chep: false, duong }; }', 1)], r'✗ S[45] '),
   ('VS-ZALO-LOI-KHONG-TEN', [(KS, 'nhanZalo({ loi: loiNhan,', 'nhanZalo({ loi: chu,', 1)], r'✗ S4 '),
   ('BV-TAT-UU-DAI', [(KS, 'const trongApp = tt && !van;', 'const trongApp = !!tt;', 1)], r'✗ S[46] '),
+  ('BV-LOI-XUONG-DONG', [(KS, "e.target.value.replace(/[\\r\\n]+/g, ' ')", 'e.target.value', 1)], r'✗ S8 '),
   # ── C · chữ ──
+  ('VS-DANG-KY-CHUA-MUA', [(KT, "  if (k.cho_duyet) return 'Đăng ký App, chưa có trong sổ khách';\n", '', 1)], r'✗ C3 '),
   ('VS-CAU-MAU-DAI', [(KT, 'nhiều sức khoẻ và niềm vui.', 'nhiều sức khoẻ và niềm vui, gia đình bình an, công việc hanh thông, vạn sự như ý.', 1)], r'✗ C5 '),
   ('VS-SO-8-CHU', [(KT, '/^\\d{9,11}$/', '/^\\d{8,11}$/', 1)], r'✗ C4 '),
 ]

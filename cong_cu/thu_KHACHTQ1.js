@@ -607,8 +607,8 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
   });
   const hopQuet = (m) => m.tp('QrScanModal')[0]?.props;
   await ca('G4b quét thẻ: gắn đúng khách, có ví; đóng hộp quét khi máy chủ còn chậm rồi chọn người khác → thẻ về muộn không đè', async () => {
-    await db.run("UPDATE pos_customers SET qr_code = 'TQDTHU01' WHERE id = ?", [Me.id]); await lam(); nv(); const m = await banHang(); m.bam('Quét thẻ'); await nghi(5); await hopQuet(m).onResult('TQDTHU01'); await coVi(m, 7654321); const a = theo(m)?.phone;
-    const m2 = await banHang(); G.chan = (u) => (u.includes('/customers/qr/') ? { cho: 700 } : null); m2.bam('Quét thẻ'); await nghi(5); const cho = hopQuet(m2).onResult('TQDTHU01'); hopQuet(m2).onClose(); await nghi(5);
+    await db.run("UPDATE pos_customers SET qr_code = 'TQD-THU01' WHERE id = ?", [Me.id]); await lam(); nv(); const m = await banHang(); m.bam('Quét thẻ'); await nghi(5); await hopQuet(m).onResult('TQD-THU01'); await coVi(m, 7654321); const a = theo(m)?.phone;
+    const m2 = await banHang(); G.chan = (u) => (u.includes('/customers/qr/') ? { cho: 700 } : null); m2.bam('Quét thẻ'); await nghi(5); const cho = hopQuet(m2).onResult('TQD-THU01'); hopQuet(m2).onClose(); await nghi(5);
     await goKhach(m2, Con.sdt); m2.bam(Con.ten); await coVi(m2, 6543219); await cho; await nghi(100); return [a === Me.sdt && theo(m2)?.phone === Con.sdt, { a, b: theo(m2)?.name }];
   });
   await ca('G5 từ tab Khách bấm "Nạp tiền" (nhân viên): màn Bán hàng mở với đúng khách, có ví, đang ở nhóm Nạp tiền; dùng một lần', async () => {
@@ -671,7 +671,7 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
   });
   await ca('H5b mạng chậm: chưa đọc xong khách thì nút ghi chú khoá (không mở ô trống đè mất ghi chú cũ); đọc xong mở ra đúng ghi chú đang có', async () => {
     await lam(); G.chan = (u) => (u.endsWith('/v2/customers/' + Con.sdt) ? { cho: 400 } : null); G.url = new URLSearchParams({ phone: Con.sdt }); const m = await mo(chu); const n = m.tim((x) => x.props.className === 'kq-gchu')[0], khoa = n?.props.disabled === true && m.chu().includes('Đang mở');
-    await m.doi(() => m.nut('Không đường')); m.bam('Không đường'); await nghi(20); const o = m.tim((x) => x.type === 'input' && x.props['aria-label'] === 'Ghi chú khách')[0]?.props.value; return [khoa && o === 'Không đường', { khoa, o }];
+    const nutGc = () => m.tim((x) => x.props.className === 'kq-gchu')[0]; await m.doi(() => nutGc() && !nutGc().props.disabled); nutGc().props.onClick(); await nghi(20); const o = m.tim((x) => x.type === 'input' && x.props['aria-label'] === 'Ghi chú khách')[0]?.props.value; return [khoa && o === 'Không đường', { khoa, o }];
   });
   await ca('H5c đầu màn một khách gọi kèm xưng hô như thẻ khách', async () => {
     await lam(); G.url = new URLSearchParams({ phone: NGUOI[0].kh.sdt }); const m = await mo(nv); await m.doi(() => m.nut('Địa chỉ giao hàng')); const h = m.tim((x) => x.type === 'h2').map((x) => m.chu(x)); return [h.some((x) => x.startsWith('Chị Nguyễn Thị Hà')), h];
