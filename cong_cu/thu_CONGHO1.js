@@ -241,7 +241,8 @@ async function main() {
     const p4 = await phienHo(2);
     const r4 = await tinHo(1, p4);
     const sk4 = await suKienCuoi(p4.id);
-    const ds = await chayDoiSoat({ kieu: 'ngay' });
+    imLang();
+    const ds = await chayDoiSoat({ kieu: 'ngay' }).finally(noiLai);
     k('N4 tiền vào số HỘ 1 (khoá hộ 1) cho phiên HỘ 2 → "00", KHÔNG chốt, chua_khop "tiền vào tài khoản khác"', nhan(r4) && laTkKhac(sk4)
       && (await dongPhien(p4.id))?.trang_thai === 'cho', `${moTa(r4)} · ${js(sk4).slice(0, 200)}`);
     k('N4 Đối soát xếp dòng đó vào CẦN XEM (không ĐỎ)', ds.can_xem.some((l) => l.mo_ta.includes(`(báo #${sk4.id})`)) && !ds.do.some((l) => l.mo_ta.includes(`(báo #${sk4.id})`)),
