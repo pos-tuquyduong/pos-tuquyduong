@@ -435,15 +435,16 @@ async function main() {
     const v1 = await goi('POST', '/pos/refunds', { order_id: donVi, reason: 'thử', pin_duyet: PIN_QL }, tkQlHo);
     const yc = await mot("SELECT id FROM pos_refund_requests WHERE order_id = ? AND status = 'pending'", [donVi]);
     k('E7b được trao + PIN → gửi được yêu cầu hoàn ví', v1.status < 300 && !!yc?.id, moTa(v1));
-    await chanDu('E7c-hoàn ví (duyệt)', donVi, (tk, them) => goi('PUT', `/pos/refunds/${yc?.id}/approve`, them, tk));
-    const v2 = await goi('PUT', `/pos/refunds/${yc?.id}/approve`, { pin: PIN }, tkChu);
+    await chanDu('E7c-hoàn ví (duyệt)', donVi, (tk, them) => goi('POST', `/pos/refunds/${yc?.id}/approve`, them, tk));
+    const v2 = await goi('POST', `/pos/refunds/${yc?.id}/approve`, { pin: PIN }, tkChu);
     k('E7d chủ quán + PIN → duyệt được', la(v2, 200) && (await mot('SELECT status FROM pos_refund_requests WHERE id = ?', [yc?.id])).status === 'approved', moTa(v2));
 
     // kết thúc gói bán ở hộ 1
     donGoi = await ban(6);
     await db.run('UPDATE pos_orders SET ho_id = 1, customer_phone = ? WHERE id = ?', [sdtVi, donGoi]);
-    const goiId = Number((await db.run("INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty, delivered_qty, status, created_at, updated_at) VALUES (?, 1, ?, 6, 1, 'active', ?, ?)",
-      [sdtVi, donGoi, getNow(), getNow()])).lastInsertRowid);
+    const mauGoi = Number((await db.run("INSERT INTO pos_packages (code, name, price, unit, total_qty, is_active) VALUES ('GOI-DV1B', 'Gói thử', 6000, 'ly', 6, 1)")).lastInsertRowid);
+    const goiId = Number((await db.run("INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty, delivered_qty, status, created_at, updated_at) VALUES (?, ?, ?, 6, 1, 'active', ?, ?)",
+      [sdtVi, mauGoi, donGoi, getNow(), getNow()])).lastInsertRowid);
     const ketThuc = (tk, them) => goi('PUT', `/pos/packages/customer-packages/${goiId}/cancel`, { reason: 'thử', hoan: false, ...them }, tk);
     await chanDu('E8-kết thúc gói', donGoi, ketThuc);
     const g1 = await ketThuc(tkQlHo, { pin_duyet: PIN_QL });
