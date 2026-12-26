@@ -5,7 +5,7 @@ Cách chạy bản gốc: `git archive a7c24d19 server client/src cong_cu/gia_la
   node cong_cu/thu_NDAPI1.js --goc <nháp>
 (bài thử là bản CUỐI đã commit; `--goc` chỉ đổi chỗ đọc server/ + client/src/ + HOP_DONG_CHI_MAI.md — gốc chưa có hợp đồng.)
 
-SỐ CA cong_cu/thu_DOCBAOCAO1.js: 85
+SỐ CA cong_cu/thu_DOCBAOCAO1.js: 87
 SỐ CA cong_cu/thu_NDAPI1.js: 90
 
 Trên code ĐÃ VÁ: thu_DOCBAOCAO1.js 85 đạt · 0 hỏng · thu_NDAPI1.js 90 đạt · 0 hỏng.
@@ -122,3 +122,8 @@ E2 đơn huỷ / nạp không vào số bán — cửa chưa có thì trống) +
 ════════ cong_cu/thu_NDAPI1.js (bản cuối 12b1b321 — A2 37 → 41) trên GỐC a7c24d19 → ĐỎ ở A2: 89 đạt · 1 hỏng · tổng 90 ca ════════
   ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 66 · cors 72 · thêm 37
 89 đạt · 1 hỏng
+
+════════ Chat POS bàn 53 ghép main 48564c711 — 26.12.2026 ════════
++2 ca: E9b (chỗ ghép TIEN-THUA-2: tien_thoi 12.000, tiền mặt 97.000, doanh thu giữ 110.000) · G3b (chuyển hộ trong Cài đặt riêng). G3b chạy TRƯỚC khi chuyển thẻ → ĐỎ (84 đạt · 3 hỏng: G3b + D1b, D1c).
+D1b / D1c đỏ vì QUYEN-THEM-2 đã gộp (phiếu gửi đích danh chủ quán, duyệt hỏi PIN) → bài duyệt bằng chủ quán + PIN. Sau sửa: 87 đạt · 0 hỏng. thu_NDAPI1 A2: 41 → 44 dòng (40 của main + 4).
+Đột biến mới 4/4 BẮT: BV-TIEN-THOI-CUA (E8) · BV-TIEN-THOI-TM (E9b) · BV-HO-CAI-DAT-RIENG (G3b) · VS-HO-HAI-CHO (G3b); đối chứng xanh 87 · 0.
