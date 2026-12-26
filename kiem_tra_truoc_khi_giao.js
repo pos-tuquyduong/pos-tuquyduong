@@ -1186,6 +1186,7 @@ chayBaiThat('cong_cu/thu_COMBO1b.js', MT_SACH);   // COMBO-1b (đưa vào bộ k
 chayBaiThat('cong_cu/thu_COMBO1c.js', MT_SACH);   // COMBO-1c: combo trên App (/menu combo[], báo giá, đặt đơn, đọc lại, bill) = đơn quầy từng dòng · trọng tài + số tính tay ở mọi nơi · vòng đời, sao lưu, gửi sai
 chayBaiThat('cong_cu/thu_DOCBAOCAO1.js', MT_SACH);   // DOC-BAO-CAO-1: cửa chỉ đọc /api/chimai (khoá cmk_ băm, 401 / 404 không cửa ghi / 429, nhật ký) · Xuất sang Chi Mai (lô còn hạn, không vào hao hụt) · số bằng Báo cáo · Cài đặt riêng chỉ chủ quán + PIN
 chayBaiThat('cong_cu/thu_DOCBAOCAO2.js', MT_SACH);   // DOC-BAO-CAO-2: cửa Chi Mai bản 2 — /pha-che, /goi, phí giao · giảm sàn · tiền gói, tiền thật vào / ra ví để hai hộ bù trừ
+chayBaiThat('cong_cu/thu_DOCBAOCAO3.js', MT_SACH);   // DOC-BAO-CAO-3: cửa Chi Mai bản 3 — /tien theo hộ (bằng Đối soát từng đồng, 300+ đơn ngẫu nhiên), /san-ve, /giu-khach, /mon-bo
 chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
 // Trên MỖI DÒNG có chữ chayBaiThat — gọi thẳng, mảng của vòng for cùng dòng, … — bài nằm dưới cong_cu/ · tu_chay/ · viec/ (nháy đơn, kép

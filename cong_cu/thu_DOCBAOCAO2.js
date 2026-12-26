@@ -523,7 +523,7 @@ async function main() {
     const vao = vi.reduce((s, x) => s + x.vao_that, 0), ra = vi.reduce((s, x) => s + x.ra_that, 0);
     k('V15 tổng mọi hộ từ đầu: vào 995.085, ra 128.295', vao === 995085 && ra === 128295, `${vao} ${ra}`);
     const giu = (await doiSoat.soSach(TU, DEN)).giu_ho.tien_nap;
-    k('V16 khớp Đối soát "quán đang giữ hộ · tiền nạp": 866.790 + điều chỉnh 7.000 − 2.000 − trừ không gắn đơn 3.000 − số dư tài khoản đã xoá 50.000 + 100.000 − gift đã bán chưa nhập 225.000 = 493.790 (mọi khoản chỉ phần tiền THẬT, bỏ thưởng 200 · 300 · 10.000)',
+    k('V16 khớp Sổ sách "quán đang giữ hộ · tiền nạp": 866.790 + điều chỉnh 7.000 − 2.000 − trừ không gắn đơn 3.000 − số dư tài khoản đã xoá 50.000 + 100.000 − gift đã bán chưa nhập 225.000 = 493.790 (mọi khoản chỉ phần tiền THẬT, bỏ thưởng 200 · 300 · 10.000)',
       giu === 493790 && vao - ra + 5000 - 3000 - 150000 - 225000 === giu, giu);
     const so = (n) => n.toLocaleString('vi-VN');
     const viDu = `${so(vao - ra)} + 5.000 − 3.000 − 150.000 − 225.000 = ${so(giu)}`;   // câu đối soát của hợp đồng kèm ví dụ số THẬT của bài này — viết ngược dấu thì đỏ
@@ -558,9 +558,9 @@ async function main() {
     const het = [];
     for (const c of T.CUA) het.push(...await keo(c.cua, '2026-11-30', DEN));
     const chuoi = J(het);
-    k('C1 đủ chín cửa, không SĐT / tên khách / địa chỉ nào', T.CUA.length === 9 && !/Bí Mật|0937\d{6}/.test(chuoi) && !SDT.some((s) => chuoi.includes(s)), T.CUA.length);
+    k('C1 đủ mười ba cửa (bản 3), không SĐT / tên khách / địa chỉ nào', T.CUA.length === 13 && !/Bí Mật|0937\d{6}/.test(chuoi) && !SDT.some((s) => chuoi.includes(s)), T.CUA.length);
     const md = doc(path.join(MAY_CHU, '..', 'HOP_DONG_CHI_MAI.md')) || doc(path.join(GOC, 'HOP_DONG_CHI_MAI.md'));
-    k('C2 hợp đồng bản 2 có mục "Bù trừ hai hộ", nói tien_goi không gồm thẻ hạng, ghi ca lệch của phép kiểm và nghĩa huỷ đơn mua gói', /^PHIEN_BAN: 2$/m.test(md) && /## Bù trừ hai hộ/.test(md)
+    k('C2 hợp đồng (nay bản 3) có mục "Bù trừ hai hộ", nói tien_goi không gồm thẻ hạng, ghi ca lệch của phép kiểm và nghĩa huỷ đơn mua gói', /^PHIEN_BAN: 3$/m.test(md) && /## Bù trừ hai hộ/.test(md)
       && /không gồm thẻ hạng/i.test(md) && /giảm hết/.test(md) && /đơn mua gói bị huỷ/i.test(md));
     const ma = ['duLieu.js', 'tinh.js'].map((f) => doc(path.join(MAY_CHU, 'chimai', f))).join('\n').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
     k('C3 hai file đọc không có câu ghi nào', ma.length > 0 && !/\b(INSERT|UPDATE|DELETE|REPLACE)\s/.test(ma));

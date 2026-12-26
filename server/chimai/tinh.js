@@ -1,5 +1,5 @@
 /**
- * DOC-BAO-CAO-1, -2 — phép THUẦN của cửa đọc Chi Mai (không đọc / ghi CSDL). Bài thử cong_cu/thu_DOCBAOCAO1.js, thu_DOCBAOCAO2.js.
+ * DOC-BAO-CAO-1, -2, -3 — phép THUẦN của cửa đọc Chi Mai (không đọc / ghi CSDL). Bài thử cong_cu/thu_DOCBAOCAO1.js, thu_DOCBAOCAO2.js, thu_DOCBAOCAO3.js.
  * CUA = MỘT nguồn danh sách cửa + trường mỗi dòng: router (duong.js) chỉ mở đúng các cửa này, thẻ "Kết nối Chi Mai" hiện đúng danh sách này,
  * hợp đồng HOP_DONG_CHI_MAI.md ghi đúng danh sách này (bài thử so BẰNG cả ba).
  */
@@ -18,6 +18,12 @@ const CUA = [
   { cua: '/phieu-nhap', ngay: true, ten: 'Phiếu nhận hàng: số phiếu, ngày, nguyên liệu, số lượng, giá nhập POS', truong: ['ma', 'so_phieu', 'ngay', 'ma_nl', 'so_luong', 'don_vi', 'gia'] },
   { cua: '/vi', ngay: true, ten: 'Ví khách theo ngày × hộ (không theo khách): tiền nạp, tiền tiêu, tiền thật vào / ra để hai hộ bù trừ',
     truong: ['ma', 'ngay', 'ho', 'nap', 'tieu', 'vao_that', 'ra_that'] },
+  { cua: '/tien', ngay: true, ten: 'Tiền mặt / chuyển khoản vào và ra theo ngày × hộ (bằng Đối soát): bán, thu nợ, nạp, trả ra',
+    truong: ['ma', 'ngay', 'ho', 'cach', 'ban', 'thu_no', 'nap', 'tra_ra', 'rong'] },
+  { cua: '/san-ve', ngay: true, ten: 'Tiền sàn đã chuyển về theo kênh × tuần (số mới nhất đã ghi)', truong: ['ma', 'kenh', 'tuan_tu', 'tuan_den', 'so_tien', 'ngay_ghi'] },
+  { cua: '/giu-khach', ngay: false, ten: 'Tổng tiền quán đang giữ của khách hôm nay (không theo khách): ví, gift card chưa nhập, gói chưa lấy',
+    truong: ['ma', 'ngay', 'tien_nap', 'thuong_nap', 'qua', 'gift_chua_nhap', 'goi_chua_lay'] },
+  { cua: '/mon-bo', ngay: true, ten: 'Món làm sẵn bỏ đi theo ngày × món: hỏng, hết hạn, nội bộ, làm lại, kiểm kê lệch', truong: ['ma', 'ngay', 'mon_id', 'mon', 'loai', 'so_phan'] },
 ];
 const DONG_MOI_TRANG = 500;
 const TRAN_LUOT = 60;   // lần / phút / IP (chủ quán Q5)
@@ -80,4 +86,7 @@ function chiaGoi({ tien, tong, da_giao: daGiao, ho_ban: hoBan, luot, het }) {
   return ra;
 }
 
-module.exports = { CUA, DONG_MOI_TRANG, TRAN_LUOT, docTrang, catTrang, theoTruong, so, XEP_LOAI_VI, tienThatVi, chiaGoi };
+/** DOC-BAO-CAO-3 — tiền của phần CHƯA lấy trong một gói đang dùng = tiền gói − giá trị các lượt đã giao, CÙNG phép chia chiaGoi. */
+const goiChuaLay = ({ tien, tong, da_giao: daGiao }) => tien - chiaGoi({ tien, tong, luot: [{ sl: daGiao }], het: null }).reduce((s, x) => s + x.gia_tri, 0);
+
+module.exports = { CUA, DONG_MOI_TRANG, TRAN_LUOT, docTrang, catTrang, theoTruong, so, XEP_LOAI_VI, tienThatVi, chiaGoi, goiChuaLay };

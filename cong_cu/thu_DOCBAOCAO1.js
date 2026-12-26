@@ -42,8 +42,12 @@ const TRUONG = {
   '/goi': ['ma', 'ngay', 'ho', 'ho_ban', 'loai', 'so_luot', 'gia_tri'],
   '/phieu-nhap': ['ma', 'so_phieu', 'ngay', 'ma_nl', 'so_luong', 'don_vi', 'gia'],
   '/vi': ['ma', 'ngay', 'ho', 'nap', 'tieu', 'vao_that', 'ra_that'],
+  '/tien': ['ma', 'ngay', 'ho', 'cach', 'ban', 'thu_no', 'nap', 'tra_ra', 'rong'],   // DOC-BAO-CAO-3: mười ba cửa (số của bốn cửa mới: thu_DOCBAOCAO3.js)
+  '/san-ve': ['ma', 'kenh', 'tuan_tu', 'tuan_den', 'so_tien', 'ngay_ghi'],
+  '/giu-khach': ['ma', 'ngay', 'tien_nap', 'thuong_nap', 'qua', 'gift_chua_nhap', 'goi_chua_lay'],
+  '/mon-bo': ['ma', 'ngay', 'mon_id', 'mon', 'loai', 'so_phan'],
 };
-const CUA_NGAY = ['/tieu-hao', '/pha-che', '/ban', '/doanh-thu', '/goi', '/phieu-nhap', '/vi'];
+const CUA_NGAY = ['/tieu-hao', '/pha-che', '/ban', '/doanh-thu', '/goi', '/phieu-nhap', '/vi', '/tien', '/san-ve', '/mon-bo'];
 const LOAI_TH = ['ban', 'hao_hut', 'kiem_ke', 'pha_che', 'xuat_chi_mai'];
 const NGOAI = ['con_nua', 'data', 'success', 'trang'];
 const N1 = '2026-12-01', N2 = '2026-12-02', N3 = '2026-12-03';   // N3: dữ liệu cũ (đơn chưa có hộ), ngày chỉ có hoàn — vòng sửa 4
@@ -166,7 +170,7 @@ async function main() {
       vaoDung.status === 200 && vaoDung.j.success === true && cm?.trang_thai?.co_khoa === false && Array.isArray(cm?.nhat_ky) && Array.isArray(cm?.loai_du_lieu)
       && (await sai()) === 0, `${moTa(vaoDung)} ${JSON.stringify(vaoDung.j).slice(0, 200)}`);
     const ds = cm?.loai_du_lieu || [];
-    k('F5 loại dữ liệu cửa trả (một nguồn với cửa) = ĐÚNG 9 cửa, trường mỗi cửa BẰNG danh sách tay, mỗi cửa có tên lời thường',
+    k('F5 loại dữ liệu cửa trả (một nguồn với cửa) = ĐÚNG 13 cửa, trường mỗi cửa BẰNG danh sách tay, mỗi cửa có tên lời thường',
       xep(ds.map((d) => d.cua)) === xep(Object.keys(TRUONG)) && ds.every((d) => JSON.stringify(d.truong) === JSON.stringify(TRUONG[d.cua]) && typeof d.ten === 'string' && d.ten.length > 3),
       JSON.stringify(ds).slice(0, 300));
     const ketQua = [];
@@ -205,7 +209,7 @@ async function main() {
       a.map(([t, r]) => `${t}: ${moTa(r)}`).join(' | '));
     const a8 = [];
     for (const cua of Object.keys(TRUONG)) a8.push([cua, await keo(k1, cua, CUA_NGAY.includes(cua) ? KHOANG : '')]);
-    k('A8 khoá đúng → cả 9 cửa 200 success: true, data là mảng', a8.every(([, r]) => r.status === 200 && r.j.success === true && Array.isArray(r.j.data)),
+    k('A8 khoá đúng → cả 13 cửa 200 success: true, data là mảng', a8.every(([, r]) => r.status === 200 && r.j.success === true && Array.isArray(r.j.data)),
       a8.map(([c, r]) => `${c}: ${moTa(r)}`).join(' | '));
     const t2 = await taoKhoa();
     const k2 = t2.j.khoa;
@@ -300,6 +304,7 @@ async function main() {
     id.tienTo = kenh.tien_to;
     await q(`INSERT INTO pos_don_kenh (order_id, kenh_id, ma_san, ma_san_chuan, ten_khach, tong_gia_kenh, phi_pn, thue_pn, phi, thue, du_kien_ve, luc) VALUES (?, ?, 'S1', 'S1', ?, 25000, 0, 0, 0, 0, 25000, ?)`,
       [id.o5, kenh.id, TEN_KHACH, `${N1}T14:00:00`]);
+    await q("INSERT INTO pos_kenh_chuyen (kenh_id, tuan_tu, so_tien, ghi_chu, nguoi, luc) VALUES (?, '2026-12-07', 20000, ?, 'admin', '2026-12-14T09:00:00')", [kenh.id, `${TEN_KHACH} ${SDT}`]);   // DOC-BAO-CAO-3: /san-ve
     // DOC-BAO-CAO-2: gói mua ngày 20.11 (ngoài mọi khoảng có số tay), kết thúc N1 → /goi có một dòng
     const goiSp = await ghi("INSERT INTO pos_packages (code, name, price, total_qty) VALUES ('DBCG', 'Gói DBC', 70000, 7)");
     const oGoi = await don('2026-11-20T10:00:00', 1, 'completed', [[-goiSp, null, 1, 70000]], { tm: 70000 });
@@ -549,7 +554,7 @@ async function main() {
   muc('[B] Danh sách trắng (so BẰNG) · không lộ dữ liệu cá nhân');
   await doan('B', async () => {
     const hd = khoiMayDoc();
-    k('B1a HOP_DONG_CHI_MAI.md có khối máy đọc bản 2; trường mỗi cửa BẰNG danh sách tay', hd && hd.phien_ban === 2 && xep(Object.keys(hd.cua || {})) === xep(Object.keys(TRUONG))
+    k('B1a HOP_DONG_CHI_MAI.md có khối máy đọc bản 3; trường mỗi cửa BẰNG danh sách tay', hd && hd.phien_ban === 3 && xep(Object.keys(hd.cua || {})) === xep(Object.keys(TRUONG))
       && Object.entries(TRUONG).every(([c, t]) => JSON.stringify(hd.cua[c]) === JSON.stringify(t)), JSON.stringify(hd).slice(0, 200));
     const loaiCo = new Set();
     for (const cua of Object.keys(TRUONG)) {
@@ -681,12 +686,21 @@ async function main() {
     const soBangCm = (r) => (r.j?.tables || []).filter((b) => ['pos_chimai_khoa', 'pos_chimai_nhat_ky'].includes(b.name)).length;
     k('H2c Quản lý › Sao lưu (quyền export_data): quản lý KHÔNG thấy tên / số dòng 2 bảng Chi Mai; chủ quán thấy cả 2', infoQl.status === 200 && soBangCm(infoQl) === 0
       && infoChu.status === 200 && soBangCm(infoChu) === 2, `${moTa(infoQl)} ${soBangCm(infoQl)} | ${moTa(infoChu)} ${soBangCm(infoChu)}`);
-    // ĐO (chủ quán Q5): cỡ một lần kéo 7 ngày (đủ 9 cửa, trang 1) và cỡ một dòng nhật ký — byte thật
+    // ĐO (chủ quán Q5): cỡ một lần kéo 7 ngày (đủ 13 cửa, trang 1) và cỡ một dòng nhật ký — byte thật. Đơn gieo ở đầu tháng, phiếu kho ở hôm nay → mỗi cửa đo tuần CÓ dòng
     let co = 0;
-    for (const cua of Object.keys(TRUONG)) co += (await keo(K, cua, CUA_NGAY.includes(cua) ? `?tu=${ngayCong(HOM, -6)}&den=${HOM}` : '')).b.length;
+    const doRong = [], coMoi = [];
+    for (const cua of Object.keys(TRUONG)) {
+      const lan = [];
+      for (const thamSo of CUA_NGAY.includes(cua) ? [`?tu=${N1}&den=${ngayCong(N1, 6)}`, `?tu=${ngayCong(HOM, -6)}&den=${HOM}`] : ['']) lan.push(await keo(K, cua, thamSo));
+      const kq = lan.sort((a, b) => b.b.length - a.b.length)[0], soDong = (kq.j?.data || []).length;
+      co += kq.b.length; coMoi.push(`${cua} ${soDong} dòng ${kq.b.length}`);
+      if (!soDong) doRong.push(cua);
+    }
     const dongNk1 = (await q('SELECT * FROM pos_chimai_nhat_ky ORDER BY id DESC LIMIT 1').catch(() => []))[0];
     const coNk = dongNk1 ? Object.values(dongNk1).reduce((s, v) => s + (v == null ? 1 : Buffer.byteLength(String(v))), 0) : 0;
-    console.log(`  · ĐO: một lần kéo 7 ngày (9 cửa, trang 1, gồm 501 nguyên liệu thử) = ${co} byte JSON; một dòng nhật ký ≈ ${coNk} byte dữ liệu cột`);
+    console.log(`  · ĐO: một lần kéo 7 ngày (13 cửa, trang 1, gồm 501 nguyên liệu thử) = ${co} byte JSON; một dòng nhật ký ≈ ${coNk} byte dữ liệu cột`);
+    console.log(`  · ĐO từng cửa (byte): ${coMoi.join(' · ')}`);
+    k('H8 phép đo có thật: cả 13 cửa trong lần đo đều có ≥ 1 dòng', Object.keys(TRUONG).length === 13 && !doRong.length, doRong.join(' '));
     k('H9 đo được cỡ một dòng nhật ký (> 0 byte, < 300 byte — không lưu bản sao dữ liệu đã trả)', coNk > 0 && coNk < 300, String(coNk));
   });
 
