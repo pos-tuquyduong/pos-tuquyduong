@@ -19,3 +19,13 @@
 - **PHẢI GIỮ NGUYÊN:** `daTraSauHoan`, `soTienHoan` (trần hoàn ở quầy), `damages.js`, `server/hoan/` — không sửa. `hoan_vao_tai_khoan` (chưa huỷ → `null`, đã huỷ → số hoàn, không gồm đền),
   `hoan_ngoai[]` (không có khoản vào tài khoản), `da_tra`, 404 khi đọc đơn người khác.
 - **CSDL:** không đổi cấu trúc, không ghi gì.
+
+## Chỗ vá → đột biến (`viec/KH-THEM-TT-2/dot_bien.py`, 25 đột biến — BẮT 25 · SỐNG 0 · HỎNG 0 · LẠC 0)
+| Chỗ vá | Đột biến |
+|---|---|
+| `tomDon` `hoan_vao_tai_khoan_mot_phan` | BV-MP · BV-MP-SO-KHONG · VS-MP-CA-DON-HUY · VS-MP-LAY-SO-VI · VS-MP-NULL |
+| `tomTatDonThat` câu sổ hoàn (tách vào tài khoản / ngoài) | VS-MP-LAN-CUOI · VS-MP-MOI-CACH · VS-NGOAI-LAN-VAO-VI |
+| `tomDon` `den_bu` | BV-DEN · VS-DEN-BO-DON-HUY · VS-DEN-NULL |
+| `tomTatDonThat` câu sổ ví (tách hoàn / đền, chỉ ví chính khách) | VS-DEN-LAN-VAO-HOAN · VS-HOAN-LAN-VAO-DEN · VS-DEN-CA-VI-ME |
+| `chiTietDon` `da_tra_sau_hoan` | BV-SAU · VS-SAU-CHI-KHI-CO-HOAN · VS-SAU-CHI-KHI-KHONG-HOAN · VS-SAU-BO-HOAN · VS-SAU-AM · VS-SAU-TRU-HAI-LAN · VS-SAU-TRU-MOT-PHAN-LAN-HAI |
+| Hợp đồng v75 · bảng xếp trường | BV-HD-PHIEN-BAN · BV-HD-MAY-DOC · VS-HD-V70-CU · BV-BANG-LA |
