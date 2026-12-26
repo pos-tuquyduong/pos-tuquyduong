@@ -57,7 +57,7 @@ DOT_BIEN = [
   # ── tự gỡ voucher ──
   ('VS-GO-MOI-LY-DO', [(C, '!!chuMa && r?.ma_loi_code === MA_LOI_VOUCHER_COMBO', '!!chuMa && !!r?.ma_loi_code', 1)], r'✗ V5 ', B),
   ('VS-BAO-THIEU-LY-DO', [(C, '...vc.map((x) => [x.ma, x.error])', "...vc.map((x) => [x.ma, ''])", 1)], r'✗ V3 ', B),
-  ('VS-MAN-KHACH-BAO-OAN', [(C, '!n.chon.includes(ma) && n.loi?.[ma])', '!n.chon.includes(ma))', 1)], r'✗ V4 ', B),   # khách tự bỏ chọn mà vẫn báo
+  ('VS-MAN-KHACH-BAO-OAN', [(C, 'viCombo.includes(ma) && n.loi?.[ma])', 'viCombo.includes(ma))', 1)], r'✗ V4 ', B),   # khách tự bỏ chọn mà vẫn báo
   # ── bill ──
   ('BV-BILL-GOM', [(HD, '{ lien, inLai, gom: true }', '{ lien, inLai }', 1)], r'✗ B1a ', B),
   ('VS-BILL-MAC-DINH-GOM', [(HD, 'inLai = false, gom = false }', 'inLai = false, gom = true }', 1)], r'✗ (B4b|B4c) ', B),   # App KH đổi theo

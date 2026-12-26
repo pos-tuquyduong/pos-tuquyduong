@@ -409,11 +409,13 @@ async function main() {
     const x1b = await ll({ dong: [l1.dong[1]] }, r1.order.id);
     k('L1c làm lại món THỨ HAI của combo (ghi chú máy chủ ghi ở món đầu) → tem vẫn mang ghi chú "ít đá"', J(IP.dungTem(x1b.du?.order, {}, {}).map((t) => [t.ten, t.combo ?? null, t.ghiChu])) === J([['Bánh C', 'Trong Combo Trà Bánh', 'ít đá']]),
       `${moTa(x1b.g)} ${J(IP.dungTem(x1b.du?.order, {}, {}).map((t) => [t.ten, t.combo, t.ghiChu]))}`);
+    await chay('L6', async () => {   // mục riêng: trên gốc hàm chưa có, không kéo sập các ca L sau
     const ct1 = HD.dongChiTiet(await goi('GET', `/pos/orders/${r1.order.id}`)), ct3 = HD.dongChiTiet(await goi('GET', `/pos/orders/${r3.order.id}`));
     const goc1 = (await db.query('SELECT combo_so, unit_price, total_price, quantity FROM pos_order_items WHERE order_id = ?', [r1.order.id])).filter((x) => x.combo_so != null);
     k('L6 bảng chi tiết đơn: combo MỘT dòng SL 2, tiền = tổng các dòng máy chủ ghi; món bên trong là dòng con, món đổi ghi chênh', ct1[0].la_combo === true && ct1[0].product_name === 'Combo Trà Bánh' && ct1[0].quantity === 2
       && ct1[0].total_price === goc1.reduce((s, x) => s + (x.total_price || x.unit_price * x.quantity), 0) && ct1.filter((x) => x.con).length === 3 && ct1.some((x) => x.con && x.chu_chenh === ' (+3.000đ)') && !ct1[ct1.length - 1].con, J(ct1).slice(0, 400));
     k('L6b (K5) đơn thường: bảng chi tiết giữ nguyên từng dòng', ct3.length > 1 && ct3.every((x) => !x.la_combo && !x.con));
+    });
     k('L2 (K5) đơn thường: không khoá trong_combo', cac(l3).length === 2 && !J(l3).includes('trong_combo'), J(l3).slice(0, 200));
     const src = fs.readFileSync(path.join(SRC, 'pages', 'Orders.jsx'), 'utf8');
     const than = src.slice(src.indexOf('const openDamageModal'), src.indexOf('const moSuCoTuHuy'));
