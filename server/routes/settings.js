@@ -21,7 +21,7 @@ const { KHOA_BAT: KHOA_THE_VI } = require('../utils/theVi');   // WALLET-1: côn
 const { KHONG_AN_DUOC } = require('./hoaDon');   // HD-1
 const { soHoaDonKeTiep, ghiLogHoaDon } = require('../utils/soHoaDonIn');   // P17: số + nhật ký hoá đơn — một chỗ cho trình duyệt và trạm in
 const { kiemCaiDat } = require('../utils/gioHoatDong');
-const { congQr, tenCongQr, loiCongQr, TEN_CONG } = require('../utils/congQr');   // TINGEE-1; CONG-HO-1: trạng thái cổng từng hộ
+const { tenCongQr, coCongQr, loiCongQr, TEN_CONG } = require('../utils/congQr');   // TINGEE-1; CONG-HO-1: trạng thái cổng từng hộ
 const { trungVoi } = require('../utils/tingee');   // CONG-HO-1: hộ bị trùng số tài khoản với hộ nào
 const { kiemCaiDat: kiemManKhach } = require('../utils/manKhach');   // MANKHACH-1
 const { VOUCHER_TOI_DA, layToiDaVoucher } = require('../utils/voucherCode');   // VOUCHER-3 (1): số voucher / đơn — một nguồn
@@ -119,7 +119,7 @@ router.get('/', authenticate, async (req, res) => {
 
     // TINGEE-1: cổng QR đang chọn + đã cài đủ biến chưa — CHỈ tên và đúng / sai, không bao giờ trả khoá.
     // CONG-HO-1: ≥ 2 hộ đang dùng → thêm cac_ho (từng hộ đã cài chưa, lỗi); KHÔNG bao giờ số tài khoản (kể cả 4 số cuối), khoá, Client ID. Một hộ → y cũ.
-    const cong_qr = { ten: TEN_CONG[tenCongQr()] || tenCongQr(), da_cai: !!congQr()?.daCauHinh() };
+    const cong_qr = { ten: TEN_CONG[tenCongQr()] || tenCongQr(), da_cai: coCongQr(1) };
     const ho = await dsHo({ query }), hoDung = ho.filter((h) => h.dang_dung);
     if (hoDung.length >= 2) {
       cong_qr.cac_ho = hoDung.map((h) => { const loi = loiCongQr(h.id);

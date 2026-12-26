@@ -206,6 +206,17 @@ async function main() {
     datHo(1, TG1);
     k('K5a hộ 1 thiếu khoá → 503 với ĐÚNG câu cũ "Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)"', la(r5, 503, 'PAYOS_CHUA_CAU_HINH')
       && r5.j.error === 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)', moTa(r5));
+
+    // Soát v1: phép chặn cũ theo hộ 1 (cong.daCauHinh()) đứng TRƯỚC NT4 → hộ 1 cài thiếu kéo theo hộ 2 đã cài đủ. Một phép duy nhất: coCongQr(hộ của phiên).
+    datHo(1, { ...TG1, soTk: undefined });
+    const p21 = await phienHo(2);
+    const r21b = await taoPhien();
+    const r21c = p21.id ? await tinHo(2, p21) : { status: 0, j: {}, tho: 'không có phiên' };
+    datHo(1, TG1);
+    const q21 = tkCuaQr(p21.qr);
+    k('N21 hộ 1 cài thiếu (mất TINGEE_SO_TK), hộ 2 đủ → hộ 2 vẫn ra QR trỏ số hộ 2 và tin hộ 2 chốt được; hộ 1 → 503 câu cũ',
+      !!p21.id && q21.soTk === TG2.soTk && la(r21b, 503, 'PAYOS_CHUA_CAU_HINH') && r21b.j.error === 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)'
+      && nhan(r21c) && (await dongPhien(p21.id))?.trang_thai === 'da_thu', `${js(p21).slice(0, 80)} · ${moTa(r21b)} · ${moTa(r21c)}`);
   });
 
   muc('[N2·N6·N3·N4·N5] webhook — tin của hộ nào nhận ra bằng khoá ký + số nhận; lẫn hộ → không chốt, CẦN XEM');
@@ -330,6 +341,31 @@ async function main() {
     const gd = await db.queryOne("SELECT ho_id, amount FROM pos_balance_transactions WHERE customer_phone = ? AND type = 'topup' ORDER BY id DESC LIMIT 1", [kh2.sdt]).catch(() => null);
     k('N12 đơn App hộ 2 đã huỷ, tiền hộ 2 về muộn → vao_vi, dòng ví ho_id = 2, đúng số tiền', nhan(r12) && p2 && (await suKienCuoi(p2.id)).ket_qua === 'vao_vi'
       && Number(gd?.ho_id) === 2 && Number(gd?.amount) === p2.con_lai, `${moTa(r12)} · ${js(gd)}`);
+
+    // Soát v1: vế chặn lẫn hộ phải đứng trước nhánh vào ví (phiên có SĐT) — N4 chỉ dùng phiên không SĐT.
+    const kh3 = await khach();
+    await hoBan(2);
+    const r3 = await datApp(kh3);
+    await hoBan(1);
+    const p3 = await phienCuaDonApp(r3.j.ma_don);
+    await goi('POST', `/kh/don/${r3.j.ma_don}/huy`, {}, kh3.tk);
+    const vi0 = await dem('SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE customer_phone = ?', [kh3.sdt]);
+    const r22 = p3 ? await tinHo(1, p3) : { status: 0, j: {}, tho: 'không có phiên' };
+    const sk22 = p3 ? await suKienCuoi(p3.id) : {};
+    const vi1 = await dem('SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE customer_phone = ?', [kh3.sdt]);
+    k('N22 đơn App hộ 2 đã huỷ, tiền vào tài khoản HỘ 1 → "00", chua_khop tài khoản khác, KHÔNG cộng ví', nhan(r22) && !!p3 && laTkKhac(sk22) && vi0 >= 0 && vi1 === vi0,
+      `${moTa(r22)} · ${js(sk22).slice(0, 160)} · ví ${vi0}→${vi1}`);
+  });
+
+  muc('[N20] hộ 2 cài thiếu biến lúc tiền về — không nhận tiền tự động cho hộ đó (CẦN XEM), như khi tạo QR');
+  await chay('N20', async () => {
+    const p = await phienHo(2);
+    datHo(2, { ...TG2, bin: undefined });
+    const r = p.id ? await tinHo(2, p) : { status: 0, j: {}, tho: 'không có phiên' };
+    const sk = p.id ? await suKienCuoi(p.id) : {};
+    datHo(2, TG2);
+    k('N20 phiên hộ 2 tạo lúc đủ biến, sau đó mất TINGEE_HO2_BIN, tin ký khoá hộ 2 vào số hộ 2 → "00", KHÔNG chốt, chua_khop tài khoản khác',
+      nhan(r) && laTkKhac(sk) && (await dongPhien(p.id))?.trang_thai === 'cho', `${moTa(r)} · ${js(sk).slice(0, 160)}`);
   });
 
   muc('[N15] payOS / SePay chỉ hộ 1 — tin SePay (tài khoản hộ 1) không chốt phiên hộ 2; SePay không ra QR cho hộ 2');

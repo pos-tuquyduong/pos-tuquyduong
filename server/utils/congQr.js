@@ -21,7 +21,7 @@ const congCuaKhoa = (khoa) => { const t = String(khoa).split(':')[0]; return t =
 
 const tenCongQr = () => (process.env.CONG_QR || MAC_DINH).trim().toLowerCase();
 const congQr = () => (Object.hasOwn(CONG, tenCongQr()) ? CONG[tenCongQr()] : null);
-// CONG-HO-1: MỘT hàm cho câu hỏi "hộ này đã nhận được chuyển khoản tự động chưa" (tạo phiên QR, dòng Cổng QR ở Cài đặt, DONVI-1b chặn bật lịch).
+// CONG-HO-1: MỘT hàm cho câu hỏi "hộ này đã nhận được chuyển khoản tự động chưa" (tạo phiên QR — giuCho.js; dòng Cổng QR ở Cài đặt — settings.js).
 // Chỉ Tingee có tài khoản riêng từng hộ (biến TINGEE_HO<n>_…); payOS / SePay chỉ có tài khoản hộ 1 (chủ quán 26.12 luật 5).
 // → null (đã cài) | 'chua_cai' | 'trung_so' (Tingee: trùng số tài khoản với hộ id nhỏ hơn).
 const loiCongQr = (ho = 1) => (tenCongQr() === 'tingee' ? CONG.tingee.loiCauHinh(ho) : ho === 1 && congQr()?.daCauHinh() ? null : 'chua_cai');

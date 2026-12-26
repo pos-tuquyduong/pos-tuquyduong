@@ -37,10 +37,13 @@ DOT_BIEN = [
   ('VS-KHOA-TRUNG-CU', 'ch', [(TG, "khoa: `tingee:${hoKhoa === 1 ? '' : `ho${hoKhoa}:`}${b.transactionCode}`", 'khoa: `tingee:${b.transactionCode}`', 1)], r'✗ (N2 dòng báo|N13) '),
   ('VS-KHOA-MAC-DINH-HO1', 'ch', [(TG, 'const hoKhoa = ho ?? Math.min(...hoKy);', 'const hoKhoa = ho ?? 1;', 1)], r'✗ N19 '),
   ('VS-LO-KHOA-NHAT-KY', 'ch', [(TG, "if (khop(than)) return { cach: 'tho', hoKy };", "if (khop(than)) { console.warn('khoa', khoa); return { cach: 'tho', hoKy }; }", 1)], r'✗ X1 '),
+  ('VS-VE-HO-BO-SDT', 'ch', [(TT, '  if (hoTien !== hoPhien) {', '  if (hoTien !== hoPhien && !p.phone) {', 1)], r'✗ N22 '),   # soát v1
   # ── cấu hình theo hộ (tingee.js) ──
   ('BV-TRUNG-SO', 'ch', [(TG, "trungVoi(ho) !== null ? 'trung_so' : null", "false ? 'trung_so' : null", 1)], r'✗ N9 '),
   ('VS-HO-KHONG-QUET-BIEN', 'ch', [(TG, '...Object.keys(process.env).map((k) => Number(MAU_BIEN_HO.exec(k)?.[1])).filter((n) => n >= 2)', '2', 1)], r'✗ N17b '),
+  ('VS-KHOP-BO-DU-BIEN', 'ch', [(TG, ': daCauHinh(h) && (va ?', ': (va ?', 1)], r'✗ N20 '),   # soát v1
   # ── tạo phiên / QR (giuCho.js, congQr.js) ──
+  ('VS-HAI-PHEP-CONG', 'ch', [(GC, "  const cong = cach === 'payos' ? congQr() : null;\n", "  const cong = cach === 'payos' ? congQr() : null;\n  if (cach === 'payos' && !cong?.daCauHinh()) return loi(503, 'PAYOS_CHUA_CAU_HINH', 'x');\n", 1)], r'✗ N21 '),   # soát v1
   ('BV-QR-HO', 'ch', [(GC, 'hetGiay, ho: hoCuaPhien(phien) });', 'hetGiay });', 1)], r'✗ N1 hộ 2 đang bán'),
   ('BV-NT4', 'ch', [(GC, "  if (cach === 'payos' && !coCongQr(ho)) {", '  if (false) {', 1)], r'✗ N7 '),
   ('BV-503-TEN', 'ch', [(GC, '«${tenHo(await dsHo({ query }), ho)}» ', '', 1)], r'✗ N7 '),

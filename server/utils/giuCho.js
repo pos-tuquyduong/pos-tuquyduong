@@ -77,7 +77,6 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
   const maGui = b.ma_gui ?? null;   // KET-NOI-1 B1: mã lượt bấm của quầy — không gửi = như cũ (đơn App tự dựng thân, không mang mã)
   if (maGui !== null && !(typeof maGui === 'string' && MAU_MA_GUI.test(maGui))) return loi(400, 'KHOA_GUI_SAI', 'Mã lượt bấm không hợp lệ');
   const cong = cach === 'payos' ? congQr() : null;
-  if (cach === 'payos' && !cong?.daCauHinh()) return loi(503, 'PAYOS_CHUA_CAU_HINH', 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)');
   const goc = b.don && typeof b.don === 'object' ? b.don : {};
   const don = Object.fromEntries(TRUONG_DON.filter((x) => goc[x] !== undefined).map((x) => [x, goc[x]]));
   // NAP-1 + KH-NAP-1: gói nạp / thẻ hạng chỉ tiền mặt / QR — chặn ngay lúc giữ (không để phiên giữ ví rồi hỏng lúc chốt); taoDon chặn lần nữa khi chốt.
@@ -108,9 +107,11 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
   }
   const ho = await hoLuc({ query }, now);
   // DONVI-1a (NT4) + CONG-HO-1: hộ chưa có tài khoản nhận chuyển khoản tự động (coCongQr — Tingee có biến riêng của hộ; payOS / SePay chỉ hộ 1) KHÔNG BAO GIỜ
-  // ra QR (không rơi về tài khoản hộ 1). Chặn trước mọi lệnh ghi của phiên / giữ hàng (kiemPin ở trên đã có thể ghi bộ đếm PIN sai của khách — đúng như mọi lỗi sau PIN).
+  // ra QR (không rơi về tài khoản hộ 1). Phép chặn cổng DUY NHẤT của phiên QR (soát v1: phép cũ theo hộ 1 đứng trước từng chặn oan hộ 2 đã cài đủ); hộ 1 giữ câu cũ.
+  // Chặn trước mọi lệnh ghi của phiên / giữ hàng (kiemPin ở trên đã có thể ghi bộ đếm PIN sai của khách — đúng như mọi lỗi sau PIN).
   if (cach === 'payos' && !coCongQr(ho)) {
-    return loi(503, 'PAYOS_CHUA_CAU_HINH', `Hộ kinh doanh «${tenHo(await dsHo({ query }), ho)}» đang bán chưa cài tài khoản nhận chuyển khoản tự động — thu tiền mặt, hoặc khách quét QR tĩnh của hộ rồi xác nhận tay`);
+    return loi(503, 'PAYOS_CHUA_CAU_HINH', ho === 1 ? 'Chưa cài cổng QR chuyển khoản — dùng QR tĩnh của quán (xác nhận tay)'
+      : `Hộ kinh doanh «${tenHo(await dsHo({ query }), ho)}» đang bán chưa cài tài khoản nhận chuyển khoản tự động — thu tiền mặt, hoặc khách quét QR tĩnh của hộ rồi xác nhận tay`);
   }
   const kq = await trongGiaoDich(async (tx) => {
     // KET-NOI-1 B1: câu ĐẦU của giao dịch ghi (khoá ghi độc quyền), TRƯỚC phép giữ ví / voucher — hai lần gửi cùng lúc: lần sau thấy phiên lần đầu.
