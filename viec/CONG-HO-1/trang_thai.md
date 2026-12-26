@@ -516,7 +516,7 @@ BÀI HỌC:
 - Nghi ngờ còn lại (khoá chống trùng khi không nhận ra hộ; bất biến `t.ho ?? 1` dựa vào `tkKhac`; Đối soát theo hộ; số VA ở lý do; câu 503 tới App; chung khoá dán số gốc)
   → đã có ở Phát hiện, hoặc là chủ ý của kế hoạch (§4 `min(hoKy)`); không sửa.
 
-SOÁT LẦN CUỐI: chat soát thay
+Soát lần cuối (máy): chat soát thay
 
 ## Soát bảo mật
 `/soat-bao-mat` lần 1, trên HEAD 24101cad (mốc 3a48242^). Một subagent độc lập, chỉ đọc. Số lỗi trước lọc: 0. Sau lọc: 0. Bước lọc báo nhầm không cần chạy, vì không có lỗ hổng nào để lọc.
@@ -641,4 +641,11 @@ Nghiệm thu — đếm từng mục của phiếu:
 22. (Mục chủ quán duyệt) HUONG_DAN không số TK, lời thường, khoá chỉ dán Render: F1 (không dãy ≥ 8 chữ số; có "không dán vào chat"), đột biến VS-HUONG-DAN-DAN-CHAT.
 → 22/22 mục có bằng chứng.
 
-HEAD ĐÃ KIỂM: d414a621
+HEAD máy kiểm trước khi chat ghép: d414a621
+
+## Chat POS bàn 53 — soát + ghép main 7a2ecb64 (26.12)
+- Chat đọc lại toàn bộ thay đổi máy chủ (tingee.js, congQr.js, giuCho.js, thanh-toan.js, settings.js) + CongQr.jsx: tiền vào tài khoản hộ nào chỉ chốt được đơn của hộ đó; lẫn hộ → chua_khop, CẦN XEM; không thấy lỗi tiền.
+- Ghép: chỉ xung đột client/dist → dựng lại. HUONG_DAN_CAI.md: thẻ Hộ kinh doanh nay ở Cài đặt › PIN chủ quán › Cài đặt riêng (DOC-BAO-CAO-1) — sửa bước 0 và bước 4.
+- Chạy lại trên bản ghép, 0 hỏng: CONGHO1 56 · TINGEE1 75 · P3 102 · SEPAY1 78 · DONVI1a 69 · COMBO1a 79 · TIENTHUA2 76 · DOCBAOCAO1 88 · GIAODIEN2 127 · HOPDONG_KH 245 · GIOVANG1 67. Đột biến 31/31 BẮT. --day-du để cổng GitHub chạy.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 08454df5
