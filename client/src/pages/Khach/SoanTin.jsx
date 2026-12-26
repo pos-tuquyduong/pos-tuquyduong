@@ -19,7 +19,7 @@ const TIN_MOT_CHIEU = 'Tin trong App là một chiều. Muốn khách trả lờ
 function vanMot(tt) {
   if (!tt.bat) return 'Quán đang tắt Thông báo cho khách nên nhắn qua Zalo.';
   if (tt.so_nhan) return null;
-  if (tt.tat_uu_dai) return 'Khách đang tắt nhận Ưu đãi trong App nên nhắn qua Zalo.';
+  if (tt.tat_uu_dai) return 'Khách đang không nhận Ưu đãi trong App nên nhắn qua Zalo.';   // khách tự tắt, hoặc chưa mở lại App từ lúc quán bật lại công tắc
   if (tt.du_tran) return 'Hôm nay khách đã nhận đủ tin của quán nên nhắn qua Zalo.';
   return 'Khách này chưa có App nên nhắn qua Zalo.';
 }
@@ -45,7 +45,7 @@ export default function SoanTin({ ma, guiCho, khach, dsGui = 'khách', dong }) {
     setLoi('');
     try {
       const r = await api.post('/thong-bao/tin', { loai: 'tin_quan', tieu_de: tt.tieu_de, noi_dung: `${tt.dau_cho} ${chu.trim()}`, mo: 'trang_chu', gui_cho: guiCho, ...(henLuc ? { hen_luc: henLuc } : {}) });
-      baoXong(r.trung ? 'Lời này hôm nay đã gửi rồi, máy không gửi thêm lần nữa'
+      baoXong(r.trung ? r.canh_bao[0].chu
         : henLuc ? `Đã hẹn gửi lúc ${hienNgayGio(r.tin.hen_luc)}` : khach ? `Đang gửi vào App của ${khach.name || khach.phone}` : `Đang gửi ${tt.so_nhan} tin, mỗi khách một tin mang tên mình`);
       dong();
     } catch (e) {
@@ -112,7 +112,7 @@ export default function SoanTin({ ma, guiCho, khach, dsGui = 'khách', dong }) {
               <>
                 <p>{tt.so_nhan} khách có App sẽ nhận, mỗi người một tin mang tên mình.
                   {tt.chua_app > 0 && ` ${tt.chua_app} khách chưa có App: mở từng khách để nhắn Zalo.`}
-                  {tt.tat_uu_dai > 0 && ` ${tt.tat_uu_dai} khách đang tắt nhận Ưu đãi nên không gửi.`}
+                  {tt.tat_uu_dai > 0 && ` ${tt.tat_uu_dai} khách đang không nhận Ưu đãi trong App nên không gửi.`}
                   {tt.du_tran > 0 && ` ${tt.du_tran} khách hôm nay đã nhận đủ tin.`}</p>
                 <button type="button" className="btn btn-primary" disabled={!du || !tt.so_nhan} onClick={bamGui}>{dang ? 'Đang gửi…' : `Gửi ${tt.so_nhan} tin`}</button>
               </>

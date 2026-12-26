@@ -69,7 +69,7 @@ router.put('/luat/:ma', boc('luat', async (req, res) => {
 }));
 
 router.get('/tin/:id/bao-cao', boc('bao-cao', async (req, res) => {
-  const bc = await duLieu.baoCao(csdl, idCua(req));
+  const bc = await duLieu.baoCao(csdl, idCua(req), await xemTien(req.user));
   if (!bc) return res.status(404).json({ error: 'Không có tin này', code: 'KHONG_TIM_THAY' });
   return res.json({ success: true, ...bc });
 }));

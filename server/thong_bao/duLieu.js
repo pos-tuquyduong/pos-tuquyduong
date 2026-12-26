@@ -99,7 +99,9 @@ async function taoTin(csdl, b, ai, luc) {
   [nd.loai, nd.nhom, nd.tieu_de, nd.noi_dung, nd.mo, k.hetHan, k.hanTuDat, b.gui_cho, k.hen, ai.nguoi, luc, goi.coTen(nd.noi_dung) ? 1 : 0, ...tsTrung]);
   if (r.changes !== 1) {
     const cu = await csdl.queryOne(`SELECT id, hen_luc, trang_thai FROM tb_km_tin WHERE ${TIN_TRUNG} ORDER BY id LIMIT 1`, tsTrung);
-    return { ...raTin(Number(cu.id), k), tin: { ...cu, id: Number(cu.id) }, trung: true };
+    // câu nằm trong canh_bao để MỌI màn gửi đều nói ra (màn Thông báo chỉ hiện canh_bao)
+    const chu = cu.trang_thai === 'hen' ? `Lời này đã hẹn gửi lúc ${cu.hen_luc.slice(11, 16)}, máy không hẹn thêm lần nữa` : 'Lời này hôm nay đã gửi rồi, máy không gửi thêm lần nữa';
+    return { tin: { ...cu, id: Number(cu.id) }, trung: true, canh_bao: [{ ma: 'trung', chu }] };
   }
   return raTin(Number(r.lastInsertRowid), k);
 }
@@ -139,8 +141,7 @@ async function tinTen(csdl, guiCho, luc) {
   if (!dk) return null;
   const cd = await docCaiDatKm(csdl);
   const c = nhom.cauKhach(dk, cd, luc);
-  const ds = await csdl.query(`SELECT k.*, co_app, x.name, x.xung_ho FROM (${c.sql}) k JOIN pos_customers x ON x.id = k.khach_id
-    JOIN (SELECT id, EXISTS (SELECT 1 FROM tb_thiet_bi t WHERE t.khach_id = pos_customers.id) AS co_app FROM pos_customers) a ON a.id = k.khach_id ORDER BY k.khach_id`, c.ts);
+  const ds = await csdl.query(`SELECT k.*, EXISTS (SELECT 1 FROM tb_thiet_bi t WHERE t.khach_id = k.khach_id) AS co_app, x.name, x.xung_ho FROM (${c.sql}) k JOIN pos_customers x ON x.id = k.khach_id ORDER BY k.khach_id`, c.ts);
   const nhan = ds.filter((x) => x.co_may && x.da_day < cd.toi_da_ngay);
   const ten = String((await csdl.queryOne("SELECT value FROM pos_settings WHERE key = 'store_name'"))?.value || '');
   return {
@@ -150,9 +151,12 @@ async function tinTen(csdl, guiCho, luc) {
   };
 }
 
+/** KHACH-TQ-1: người gọi không được xem báo cáo → nhóm "còn tiền ví" chỉ đọc được tên (nhóm đó không nằm trong ô "Gửi cho" của họ). */
+const cheNhom = (xemTien) => (t) => (xemTien || !nhom.canTien(t.gui_cho) ? t : { ...t, gui_cho: nhom.tenNhom(t.gui_cho) });
+
 /** Sắp gửi + Đã gửi (100 tin gần nhất), kèm số máy / tới được / lượt mở TÍNH từ tb_km_gui, tb_km_mo (luật 7). `gui_cho` là MÃ nhóm — màn gửi lại đúng mã này khi Sửa / Gửi lại. */
 async function dsTin(csdl, xemTien = false) {
-  const che = (t) => (xemTien || !nhom.canTien(t.gui_cho) ? t : { ...t, gui_cho: nhom.tenNhom(t.gui_cho) });   // KHACH-TQ-1: không có quyền thì nhóm này không nằm trong ô "Gửi cho" → chỉ đọc tên
+  const che = cheNhom(xemTien);
   const cot = `t.id, t.loai, t.nhom, t.tieu_de, t.noi_dung, t.mo, t.het_han, t.han_tu_dat, t.gui_cho, t.hen_luc, t.trang_thai, t.ly_do, t.bat_dau_luc, t.tao_boi, t.sua_boi, t.sua_luc`;
   const sap = await csdl.query(`SELECT ${cot} FROM tb_km_tin t WHERE t.trang_thai = 'hen' ORDER BY t.hen_luc, t.id`);
   const da = await csdl.query(`SELECT ${cot},
@@ -165,7 +169,7 @@ async function dsTin(csdl, xemTien = false) {
 
 /** THONG-BAO-KM-2 — báo cáo MỘT tin (luật 7: TÍNH từ tb_km_gui, tb_km_mo, tb_km_nhan): máy gửi / tới được / lỗi / gỡ, lượt mở từ màn khoá (day) và từ
  *  hộp tin (hop), % mở = mở từ màn khoá / máy tới được (trần 100), tách nền tảng, số khách nhận đẩy / chỉ vào hộp. Tin gửi thử / không có → null (404). */
-async function baoCao(csdl, id) {
+async function baoCao(csdl, id, xemTien = false) {
   const tin = await csdl.queryOne(`SELECT id, loai, nhom, tieu_de, noi_dung, mo, het_han, gui_cho, hen_luc, trang_thai, ly_do, bat_dau_luc, xong_luc, tao_boi, tao_luc
     FROM tb_km_tin WHERE id = ? AND trang_thai <> 'thu'`, [id]);
   if (!tin) return null;
@@ -177,7 +181,7 @@ async function baoCao(csdl, id) {
   const may = { tong: tong(g, () => true), ok: tong(g, (r) => r.ket_qua === 'ok'), loi: tong(g, (r) => r.ket_qua === 'loi'), go: tong(g, (r) => r.ket_qua === 'go') };
   const moDay = tong(m, (r) => r.tu === 'day');
   return {
-    tin, may,
+    tin: cheNhom(xemTien)(tin), may,
     mo: { day: moDay, hop: tong(m, (r) => r.tu === 'hop'), khong_ro: tong(m, (r) => r.tu !== 'day' && r.tu !== 'hop'), phan_tram: tinh.phanTramMo(moDay, may.ok) },
     nen_tang: Object.fromEntries(H.NEN_TANG.map((n) => [n, { may: tong(g, (r) => r.nen_tang === n), ok: tong(g, (r) => r.nen_tang === n && r.ket_qua === 'ok'),
       mo: tong(m, (r) => r.nen_tang === n) }])),

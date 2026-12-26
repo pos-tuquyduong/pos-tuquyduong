@@ -50,8 +50,10 @@ async function guiCacMay(t, dsMay, nhanId, luc) {
 const CON_BAN_DOC = "id = ? AND trang_thai = 'hen' AND so_sua = ?";
 const loGio = (t, lyDo) => csdl.run(`UPDATE tb_km_tin SET trang_thai = 'lo_gio', ly_do = ? WHERE ${CON_BAN_DOC}`, [lyDo, t.id, t.so_sua]);
 
-/** Lý do DỪNG HẲN tin đang gửi (dòng còn lại lo_gio): công tắc quán tắt (Q5) · ưu đãi hết hạn (Q3). Kiểm trước MỖI khách — cả lúc gửi nốt. */
-const lyDoDung = (t, cd, bay) => (!cd.bat ? 'cong_tac_tat' : t.het_han && t.het_han <= bay ? 'uu_dai_het' : null);
+// KHACH-TQ-1: nhóm "trong ngày" (Sinh nhật hôm nay) mà lúc gửi đã sang ngày khác với ngày hẹn (dời hết giờ yên lặng, máy chủ ngủ qua đêm, gửi nốt sáng hôm sau)
+const quaNgay = (t, bay) => nhom.trongNgay(t.gui_cho) && bay.slice(0, 10) !== t.hen_luc.slice(0, 10);
+/** Lý do DỪNG HẲN tin đang gửi (dòng còn lại lo_gio): công tắc quán tắt (Q5) · ưu đãi hết hạn (Q3) · đã qua ngày. Kiểm trước MỖI khách — cả lúc gửi nốt. */
+const lyDoDung = (t, cd, bay) => (!cd.bat ? 'cong_tac_tat' : t.het_han && t.het_han <= bay ? 'uu_dai_het' : quaNgay(t, bay) ? H.LO_QUA_NGAY : null);
 
 /** Vòng gửi của một tin đã giành. gio() = đồng hồ (gọi MỘT lần mỗi khách). Cài đặt đọc lại mỗi khách (chủ quán tắt công tắc giữa chừng → dừng ngay). */
 async function guiTin(id, gio) {
@@ -95,8 +97,7 @@ async function batDau(t, cd, luc, gio) {
   // tin TỰ ĐỘNG (luat/, vd Giờ vàng) trong giờ yên lặng: không dời (ưu đãi đã chạy) — lập danh sách với trần 0 → mọi khách chỉ vào hộp tin (B10)
   const yen = tinh.trongGioYen(luc, cd);
   const guiLuc = yen && !t.tu_dong ? tinh.hetGioYen(luc, cd) : luc;
-  // KHACH-TQ-1: "Sinh nhật hôm nay" mà giờ gửi đã sang ngày khác (dời hết giờ yên lặng, máy chủ ngủ qua đêm) → người nhận sẽ là người khác → không gửi
-  if (nhom.trongNgay(t.gui_cho) && guiLuc.slice(0, 10) !== t.hen_luc.slice(0, 10)) return loGio(t, H.LO_QUA_NGAY);
+  if (quaNgay(t, guiLuc)) return loGio(t, H.LO_QUA_NGAY);
   if (guiLuc !== luc) return csdl.run(`UPDATE tb_km_tin SET hen_luc = ? WHERE ${CON_BAN_DOC}`, [guiLuc, t.id, t.so_sua]);
   if (!(await kiemMo(csdl, t.mo, luc))) return loGio(t, 'cho_mo_khong_con');
   const dk = await nhom.dieuKienNhom(csdl, t.gui_cho, luc);

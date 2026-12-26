@@ -335,7 +335,7 @@ async function main() {
   await ca('N6 gửi lại đúng lời cho đúng nhóm trong ngày → báo đã gửi, không ai nhận thêm; đổi lời thì gửi được', async () => {
     const a = await goi('POST', '/pos/thong-bao/tin', than(), tkChu); await nghi(200); const truoc = chuDay(NGUOI[0].may).length;
     const b = await goi('POST', '/pos/thong-bao/tin', than({ noi_dung: 'Tên từng khách ơi, mời mình ghé quán.' }), tkChu); await xong(b.j.tin?.id);
-    return [a.j.trung === true && truoc === 1 && b.status === 200 && !b.j.trung && chuDay(NGUOI[0].may)[1] === 'Chị Nguyễn Thị Hà ơi, mời mình ghé quán.', { truoc, d: chuDay(NGUOI[0].may) }];
+    return [a.j.trung === true && /hôm nay đã gửi rồi/.test(a.j.canh_bao[0]?.chu) && truoc === 1 && b.status === 200 && !b.j.trung && chuDay(NGUOI[0].may)[1] === 'Chị Nguyễn Thị Hà ơi, mời mình ghé quán.', { truoc, d: chuDay(NGUOI[0].may) }];
   });
   await ca('N7 một khách: gui_cho khach_<id> → chỉ người đó nhận, đúng tên', async () => {
     const x = NGUOI[2]; const r = await goi('POST', '/pos/thong-bao/tin', than({ gui_cho: 'khach_' + x.kh.id, noi_dung: 'Tên từng khách ơi, dạo này khoẻ không?' }), tkChu); await xong(r.j.tin?.id);
@@ -408,8 +408,9 @@ async function main() {
   await ca('N20 được gửi thông báo nhưng không được xem tiền: ô "Gửi cho" không có nhóm "còn tiền ví", tin cũ của nhóm đó chỉ hiện tên', async () => {
     await datQuyen('manager', 'gui_thong_bao_khach', 1); await datQuyen('manager', 'view_reports', 0);
     const nh = ((await goi('GET', '/pos/thong-bao/khoi-tao', undefined, tkQl)).j.nhom_khach || []).map((n) => n.ma), g = ((await goi('GET', '/pos/thong-bao/tin', undefined, tkQl)).j.da_gui || []).map((y) => y.gui_cho);
+    const u = `/pos/thong-bao/tin/${(await db.queryOne("SELECT id FROM tb_km_tin WHERE gui_cho = 'co_tien_vi' ORDER BY id DESC LIMIT 1")).id}/bao-cao`, bc = (await goi('GET', u, undefined, tkQl)).j.tin?.gui_cho, bcChu = (await goi('GET', u, undefined, tkChu)).j.tin?.gui_cho;
     await datQuyen('manager', 'gui_thong_bao_khach', 0); await datQuyen('manager', 'view_reports', 1);
-    return [nh.includes('khach_ruot') && !nh.includes('co_tien_vi') && g.includes('Khách còn tiền ví') && !g.includes('co_tien_vi') && g.includes('khach_' + NGUOI[2].kh.id), { nh, g: [...new Set(g)] }];
+    return [nh.includes('khach_ruot') && !nh.includes('co_tien_vi') && g.includes('Khách còn tiền ví') && !g.includes('co_tien_vi') && g.includes('khach_' + NGUOI[2].kh.id) && bc === 'Khách còn tiền ví' && bcChu === 'co_tien_vi', { bc, bcChu, nh, g: [...new Set(g)] }];
   });
   // Nhóm theo NGÀY: danh sách nhận tính lúc GỬI — hẹn sang ngày khác thì người nhận không còn là người đang thấy trên màn
   const taoLuc = (luc, b) => TB.taoTin(db, than(b), { nguoi: 'thu' }, luc), maLoi = (r) => JSON.stringify(r).match(/CHI_TRONG_NGAY|GIO_YEN_LANG/)?.[0] || 'được';
@@ -429,10 +430,21 @@ async function main() {
     await db.run("UPDATE tb_km_tin SET trang_thai = 'huy' WHERE trang_thai = 'hen'"); await caiDat('tbkm_bo_gio_yen', '1');
     return [ra.slice(0, 2).every((x) => x.trang_thai === 'lo_gio' && x.ly_do === 'đã qua ngày' && Number(x.nhan) === 0) && ra[2].trang_thai === 'hen' && ra[2].hen_luc === '2031-06-19T08:00:00', ra];
   });
+  await ca('N22b tin "Sinh nhật hôm nay" bắt đầu 20:59, mới gửi được một người thì tới giờ yên lặng; 08:00 hôm sau gửi nốt → những người còn lại không nhận; tin một nhóm khác vẫn gửi nốt', async () => {
+    const D = '2031-06-18T', ra = []; await caiDat('tbkm_bo_gio_yen', '0');
+    const A = await themKhach('Nốt Một', { ngay_sinh: '1990-06-18' }), B = await themKhach('Nốt Hai', { ngay_sinh: '1990-06-18' }); await themMay(A); await themMay(B); await db.run("UPDATE tb_thiet_bi SET luc_dung = '2031-06-01T00:00:00'");
+    for (const g of ['sinh_nhat_nay', 'tat_ca']) {
+      const r = await taoLuc(D + '20:58:00', { gui_cho: g, noi_dung: 'Tên từng khách ơi, gửi nốt.', hen_luc: D + '20:59:00' }), cd = await TB.docCaiDatKm(db), dem = async (tt) => Number((await db.queryOne('SELECT COUNT(*) AS n FROM tb_km_nhan WHERE tin_id = ? AND trang_thai = ?', [r.tin.id, tt])).n);
+      let lan = 0; await GUI.batDau(await db.queryOne('SELECT * FROM tb_km_tin WHERE id = ?', [r.tin.id]), cd, D + '20:59:00', () => (lan++ ? D + '21:00:00' : D + '20:59:30')); const truoc = [await dem('da'), await dem('cho')];
+      await GUI.guiTin(r.tin.id, () => '2031-06-19T08:00:30'); ra.push({ truoc, sau: [await dem('da'), await dem('cho'), await dem('lo_gio')], ly: (await db.queryOne('SELECT ly_do FROM tb_km_tin WHERE id = ?', [r.tin.id])).ly_do });
+    }
+    await caiDat('tbkm_bo_gio_yen', '1'); const [a, b] = ra;
+    return [a.truoc[0] === 1 && a.truoc[1] >= 1 && a.sau[0] === 1 && a.sau[1] === 0 && a.sau[2] === a.truoc[1] && a.ly === 'đã qua ngày' && b.truoc[1] >= 1 && b.sau[0] > 1 && b.sau[2] === 0, ra];
+  });
   await ca('N23 hôm trước đã hẹn cho hôm nay, hôm nay bấm lại đúng lời đó → báo đã có, không thành hai tin; cùng lời cho ngày khác thì được', async () => {
     const n = { gui_cho: 'khach_' + NGUOI[1].kh.id, noi_dung: 'Tên từng khách ơi, hẹn hai lần.' };
     const a = await taoLuc('2031-06-17T15:00:00', { ...n, hen_luc: '2031-06-18T09:30:00' }), b = await taoLuc('2031-06-18T09:00:00', n), c = await taoLuc('2031-06-18T09:00:00', { ...n, hen_luc: '2031-06-19T09:00:00' });
-    await db.run("UPDATE tb_km_tin SET trang_thai = 'huy' WHERE trang_thai = 'hen'"); return [!a.trung && b.trung === true && b.tin.id === a.tin.id && !c.trung && c.tin.id !== a.tin.id, [a, b, c]];
+    await db.run("UPDATE tb_km_tin SET trang_thai = 'huy' WHERE trang_thai = 'hen'"); return [!a.trung && b.trung === true && b.tin.id === a.tin.id && /đã hẹn gửi lúc 09:30/.test(b.canh_bao[0]?.chu) && !c.trung && c.tin.id !== a.tin.id, [a, b, c]];
   });
 
   // ═══ [G] Màn ═════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -599,6 +611,12 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
     m.bam(Con.ten); await m.doi(() => m.chu().includes('Chưa đọc được'), 20000); const bao = m.chu(), truoc = theo(m); G.chan = null; await goKhach(m, Con.sdt); m.bam(Con.ten); await coVi(m, 6543219);
     return [!truoc && bao.includes('Chưa đọc được tài khoản của ' + Con.ten) && theo(m)?.balance === 6543219, bao.slice(0, 200)];
   });
+  await ca('G3a đọc ví của A chậm rồi HỎNG khi đã đổi sang B: B vẫn ở trong đơn, không báo lỗi của A; khách gửi từ tab Khách mở hỏng cũng vậy', async () => {
+    await lam(); nv(); const m = await banHang('giàu tiền'); G.chan = (u) => (u.endsWith('/v2/customers/' + Me.sdt) ? { cho: 500, hong: true } : null); m.bam(Me.ten); await nghi(5); m.tp('TheKhach')[0].props.onDoi(); await nghi(5);
+    await goKhach(m, 'giàu tiền'); m.bam(Con.ten); await coVi(m, 6543219); await nghi(4000); const a = [theo(m)?.phone, m.chu().includes('Chưa đọc được')];
+    await lam(); nv(); G.chan = (u) => (u.endsWith('/v2/customers/' + Me.sdt) ? { cho: 900, hong: true } : null); G.state = { khach: Me.sdt }; const m2 = await banHang(Con.sdt); m2.bam(Con.ten); await coVi(m2, 6543219); await nghi(5000);
+    return [a[0] === Con.sdt && !a[1] && theo(m2)?.phone === Con.sdt && !m2.chu().includes('Chưa mở được khách'), { a, b: theo(m2)?.name, chu: m2.chu().includes('Chưa mở được khách') }];
+  });
   await ca('G3b (K5) khách cũ lưu số có dấu cách (cửa đọc một khách trả 404): vẫn gắn được vào đơn, ví 0', async () => {
     await lam(); nv(); await themKhach('Số Viết Cách', { sdt: '0966 123 456' }); const m = await banHang('Số Viết Cách'); m.bam('Số Viết Cách'); await coVi(m, 0); return [theo(m)?.phone === '0966 123 456' && theo(m).balance === 0, { kh: theo(m)?.phone, vi: theo(m)?.balance }];
   });
@@ -610,6 +628,9 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
     await db.run("UPDATE pos_customers SET qr_code = 'TQD-THU01' WHERE id = ?", [Me.id]); await lam(); nv(); const m = await banHang(); m.bam('Quét thẻ'); await nghi(5); await hopQuet(m).onResult('TQD-THU01'); await coVi(m, 7654321); const a = theo(m)?.phone;
     const m2 = await banHang(); G.chan = (u) => (u.includes('/customers/qr/') ? { cho: 700 } : null); m2.bam('Quét thẻ'); await nghi(5); const cho = hopQuet(m2).onResult('TQD-THU01'); hopQuet(m2).onClose(); await nghi(5);
     await goKhach(m2, Con.sdt); m2.bam(Con.ten); await coVi(m2, 6543219); await cho; await nghi(100); return [a === Me.sdt && theo(m2)?.phone === Con.sdt, { a, b: theo(m2)?.name }];
+  });
+  await ca('G4d đóng hộp quét khi máy chủ còn chậm rồi KHÔNG chọn ai: thẻ về muộn không tự gắn khách', async () => {
+    await lam(); nv(); const m = await banHang(); G.chan = (u) => (u.includes('/customers/qr/') ? { cho: 200 } : null); m.bam('Quét thẻ'); await nghi(5); const cho = hopQuet(m).onResult('TQD-THU01'); hopQuet(m).onClose(); await cho; await nghi(300); return [!theo(m), { ten: theo(m)?.name }];
   });
   await ca('G4c (K5) quét thẻ của khách đang bị khoá: không gắn vào đơn, báo bán như khách lẻ', async () => {
     await db.run("UPDATE pos_customers SET qr_code = 'TQD-THU02' WHERE id = ?", [Ha.id]); await lam(); nv(); const m = await banHang(); m.bam('Quét thẻ'); await nghi(5); const r = await hopQuet(m).onResult('TQD-THU02'); await nghi(20); return [r === undefined && !theo(m) && m.chu().includes('đang khoá — bán như khách lẻ'), { r, chu: m.chu().slice(0, 200) }];
@@ -740,7 +761,7 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
     return [G.mo.length === 0 && /^Không Có App ơi, /.test(o || '') && a === `https://zalo.me/${KhongApp.sdt}` && !G.bao.length, { o, a, mo: G.mo, bao: G.bao }];
   });
   await ca('S6 người tắt nhận Ưu đãi: không có nút gửi trong App, nói rõ vì sao', async () => {
-    const x = await db.queryOne("SELECT phone FROM pos_customers WHERE name = 'Tắt Ưu Đãi'"); const m = await moMot(x.phone); return [!m.nut('Gửi trong App') && !!m.nut('Nhắn Zalo') && m.chu().includes('tắt nhận Ưu đãi'), m.chu().slice(-200)];
+    const x = await db.queryOne("SELECT phone FROM pos_customers WHERE name = 'Tắt Ưu Đãi'"); const m = await moMot(x.phone); return [!m.nut('Gửi trong App') && !!m.nut('Nhắn Zalo') && m.chu().includes('không nhận Ưu đãi'), m.chu().slice(-200)];
   });
   await ca('S7 giờ yên lặng: mời hẹn giờ, đồng ý → tin hẹn đúng giờ gợi ý', async () => {
     const h = Number(getNow().slice(11, 13)), hm = (x) => String((x + 24) % 24).padStart(2, '0') + ':00'; const m = await moMot(HaApp.sdt); m.go('Lời nhắn', 'màn thử giờ yên.'); await nghi(20);

@@ -177,7 +177,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       if (c.khoa) { setLoi(`${c.name || c.phone}: Tài khoản đang khoá — bán như khách lẻ`); return; }
       chonKhach(c, hangQuan);
       if (nhomMo) setNhom(nhomMo);
-    }).catch((e) => setLoi('Chưa mở được khách vừa chọn: ' + e.message));
+    }).catch((e) => { if (luotKhach.current === luot) setLoi('Chưa mở được khách vừa chọn: ' + e.message); });
   }, [chonSan]);   // eslint-disable-line react-hooks/exhaustive-deps -- một lần theo khách được gửi sang
   const boKhach = () => {
     luotKhach.current++; setKhach(null); setHang(null); datLaiCach(); boVoucher();
