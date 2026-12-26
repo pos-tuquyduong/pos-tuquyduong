@@ -50,6 +50,7 @@ function Tem({ t }) {
       </div>
       {t.soNoiBo && <div className="so-noi-bo" style={{ fontSize: '7pt' }}>{t.soNoiBo}</div>}{/* KENH-1b: đơn sàn — số nội bộ nhỏ dưới ô số sàn */}
       <div style={{ fontSize: '9.5pt', fontWeight: 'bold' }}>{t.ten}</div>
+      {t.combo && <div style={{ fontSize: '6pt' }}>{t.combo}</div>}{/* COMBO-1b: chữ nhỏ tên combo */}
       {(t.topping || []).map((x) => <div key={x} style={{ fontWeight: 'bold' }}>{x}</div>)}{/* TOPPING-1: "+ Nếp cẩm x2" */}
       {t.ghiChu &&<div style={{ fontWeight: 'bold', whiteSpace: 'pre-line' }}>{t.ghiChu}</div>}
       <div>{[t.khach, t.gio].filter(Boolean).join(' · ')}{t.inLai && nhanInLai(t.chuInLai)}</div>
@@ -67,7 +68,7 @@ function PhieuPhaChe({ p, kho }) {
         {p.soNoiBo && <div className="so-noi-bo" style={{ fontSize: '8pt' }}>{p.soNoiBo}</div>}</div>
       {p.dong.map((d, i) => (
         <div key={i} style={{ marginBottom: '1mm' }}>
-          <b>{d.sl} × {d.ten}</b>{(d.topping || []).map((x) => <div key={x} style={{ paddingLeft: '4mm' }}>{x}</div>)}{d.ghiChu &&<div style={{ paddingLeft: '4mm', whiteSpace: 'pre-line' }}>— {d.ghiChu}</div>}
+          <b>{d.sl} × {d.ten}</b>{d.combo && <small> ({d.combo})</small>}{(d.topping || []).map((x) => <div key={x} style={{ paddingLeft: '4mm' }}>{x}</div>)}{d.ghiChu &&<div style={{ paddingLeft: '4mm', whiteSpace: 'pre-line' }}>— {d.ghiChu}</div>}
         </div>
       ))}
       {p.chan && <div style={{ textAlign: 'center', borderTop: '1px dashed #000', paddingTop: '1.5mm', marginTop: '1.5mm' }}>{p.chan}</div>}

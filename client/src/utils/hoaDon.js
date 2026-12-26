@@ -227,11 +227,49 @@ export function phiGiaoCuaHoaDon(hd) {
 }
 
 /**
+ * COMBO-1b — gom các dòng LIỀN NHAU cùng `combo_so` thành một nhóm: [{ cb, ds: [[dòng, vị trí gốc]] }]; dòng thường → nhóm một dòng, cb = null.
+ * `combo` = khối combo lúc bán của đơn (GET /orders/:id, /hoa-don/:id: [{ so, ten, so_luong, gia, chenh, tich_diem, … }]) — tên + giá KHÔNG đọc combo hôm nay.
+ * Thiếu sổ (dữ liệu hỏng) → tên "Combo". MỘT hàm cho bill, bill dự phòng, chi tiết đơn.
+ */
+export function gomCombo(dong, combo) {
+  const ra = [];
+  (dong || []).forEach((x, i) => {
+    const so = x.combo_so ?? null, cuoi = ra[ra.length - 1];
+    if (so != null && cuoi?.cb && cuoi.cb.so === so) { cuoi.ds.push([x, i]); return; }
+    ra.push({ cb: so == null ? null : (combo || []).find((c) => c.so === so) || { so, ten: 'Combo', thanh_phan: [], tich_diem: true }, ds: [[x, i]] });
+  });
+  return ra;
+}
+/** Chữ món bên trong combo: "Trà (L) (+5.000đ)" — chênh theo thứ tự món chính trong sổ combo. */
+export const tenTrongCombo = (ten, cb, thu) => { const chenh = Number(cb?.thanh_phan?.[thu]?.chenh) || 0; return chenh > 0 ? `${ten} (+${dinhDangTien(chenh)})` : ten; };
+
+/** COMBO-1b: các dòng `mon` của tờ → combo MỘT dòng (tên, số lượng, tiền — KHÔNG gồm topping), món bên trong + topping thụt vào (`con`), combo tắt điểm
+ *  thêm dòng "không tích điểm" ngay dưới. Tiền dòng combo + tiền topping = đúng tổng các dòng máy chủ chụp. */
+function monGomCombo(monGoc, dongTo, combo) {
+  return gomCombo(monGoc, combo).flatMap(({ cb, ds }) => {
+    if (!cb) return ds.map(([, i]) => dongTo[i]);
+    const chinh = ds.filter(([x]) => x.topping_cua == null);
+    const cong = (ten) => chinh.reduce((s, [x]) => s + Number(x[ten] || 0), 0);
+    const tien = cong('thanh_tien'), goc = cong('thanh_tien_goc');
+    let thu = 0;
+    return [
+      { combo: true, sl: cb.so_luong ?? chinh[0][0].so_luong, ten: cb.ten, nhan_he_so: '', ghi_chu: chinh.map(([x]) => x.ghi_chu).filter(Boolean).join(', '),
+        gia_goc: goc, gia_hang: tien < goc ? tien : null, tien: dinhDangTien(tien), tien_goc: tien < goc ? dinhDangTien(goc) : '', chu_giam: tien < goc ? chuGiaGoc(goc, tien) : '' },
+      ...(cb.tich_diem ? [] : [{ con: true, khong_diem: true, ten: CHU_CT.khong_diem, ghi_chu: '', tien: '', tien_goc: '', chu_giam: '' }]),
+      ...ds.map(([x, i]) => (x.topping_cua != null ? { ...dongTo[i], con: true }
+        : { ...dongTo[i], con: true, ten: tenTrongCombo(dongTo[i].ten, cb, thu++), ghi_chu: '', tien: '', tien_goc: '', chu_giam: '' })),
+    ];
+  });
+}
+
+/**
  * Một tờ hoá đơn. `lien`: 'khach' | 'luu'. `inLai`: true → thêm dòng "IN LẠI · LẦN n" (n = số lần đã in + 1, tối thiểu 2).
+ * `gom` (COMBO-1b): true → combo thành MỘT dòng có món bên trong (mọi tờ quầy, qua danhSachTo); mặc định false = từng dòng hàng như trước
+ * (server/utils/dongHoaDon.js của App KH đọc hàm này — hợp đồng /api/kh không đổi).
  * Trả { lien, nhan, dau, mon, tien[], thanh_toan[], diem[], ma_diem, chan[], in_lai, canh_bao }.
  * Mỗi dòng tiền / thanh toán / điểm: { khoa, ten, tien, dam }.
  */
-export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {}) {
+export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false, gom = false } = {}) {
   const { chu, an } = docChu(settings);
   const khach = hd?.khach || {};
   const lan = soLanInLai(hd);
@@ -337,7 +375,7 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   const trangThai = hd?.don?.trang_thai;
   const canhBao = trangThai === 'cancelled' && hien('da_huy') ? d('da_huy') : trangThai === 'refunded' && hien('da_hoan') ? d('da_hoan') : null;
 
-  return {
+  const to = {
     lien,
     nhan: kenh && !laKhach ? NHAN_NOI_BO : hien(laKhach ? 'lien_khach' : 'lien_luu') ? d(laKhach ? 'lien_khach' : 'lien_luu') : '',
     dau: {
@@ -364,6 +402,7 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
     canh_bao: canhBao,
     ...(kenh ? { kenh: { ten: kenh.ten, o_so: kenh.o_so, mau: kenh.mau, noi_bo: laKhach ? null : dongNoiBo(kenh) } } : {}),
   };
+  return gom && hd?.combo?.length ? { ...to, mon: monGomCombo(hd.mon, to.mon, hd.combo) } : to;
 }
 
 /** KENH-1a — tờ lưu của đơn sàn = bill nội bộ: dòng sửa giá (kèm người sửa) rồi tổng giá kênh, giảm quán chịu, phí, thuế, DỰ KIẾN VỀ (số chụp lúc bán). */
@@ -388,7 +427,7 @@ function dongNoiBo(k) {
  *  khi GET /hoa-don lỗi (InvoicePrint, bố cục cũ) KHÔNG qua đây — vẫn 1 tờ như trước KENH-1b. */
 export function danhSachTo(hd, settings, { inLai = false, soTo } = {}) {
   const n = hd?.kenh ? 2 : soTo === 1 || soTo === 2 ? soTo : soToTuCaiDat(settings);
-  return ['khach', 'luu'].slice(0, n).map((lien) => dungHoaDon(hd, settings, { lien, inLai }));
+  return ['khach', 'luu'].slice(0, n).map((lien) => dungHoaDon(hd, settings, { lien, inLai, gom: true }));
 }
 
 /** Chữ tem (cắt GIOI_HAN_TEM): rỗng / ẩn → ''. Điền {ten_khach} từ tên khách của đơn. */

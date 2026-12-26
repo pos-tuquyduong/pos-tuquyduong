@@ -287,7 +287,7 @@ export default function Reports() {
                     <div className="card-title"><Trophy className="ic" size="1em" /> Sản phẩm bán chạy</div>
                     {report?.top_products?.slice(0, 5).map(p => (
                       <div key={`${p.product_code}|${p.co_ma || ''}`} className="flex flex-between" style={{ padding: '0.25rem 0' }}>
-                        <span>{p.product_name}</span>
+                        <span>{p.product_name}{p.so_ly_combo > 0 && <small style={{ display: 'block', color: 'var(--phu)' }}>gồm {p.so_ly_combo} ly bán trong combo, tính theo phần chia</small>}</span>
                         <span className="font-bold">{p.total_quantity} {p.unit || 'phần'}</span>
                       </div>
                     ))}
