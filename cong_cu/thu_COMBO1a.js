@@ -441,7 +441,7 @@ async function main() {
     const hd2 = o ? await thu(() => dungHoaDon(o)) : null;
     await goi('PUT', `/pos/chuong-trinh/${CB1}`, { ten: 'Combo Trà Bánh' });
     k('C18c in lại sau khi đổi tên combo: hoá đơn giữ chữ LÚC BÁN', hd2?.combo?.[0]?.ten === 'Combo Trà Bánh', J(hd2?.combo));
-    const so18 = await mot('SELECT thanh_phan FROM pos_don_combo WHERE order_id = ?', [o?.id ?? -1]);
+    const so18 = await thu(() => mot('SELECT thanh_phan FROM pos_don_combo WHERE order_id = ?', [o?.id ?? -1]));   // gốc chưa có bảng → không sập khung
     let tp18 = null; try { tp18 = JSON.parse(so18?.thanh_phan); } catch { tp18 = null; }
     k('C18d (soát 2) sổ pos_don_combo.thanh_phan đúng danh sách khoá: [{ ten, chenh, topping: [{ ten, so_phan }] }, { ten, chenh }] (chú thích 130_combo.js khớp)',
       J((tp18 || []).map((x) => Object.keys(x).sort())) === J([['chenh', 'ten', 'topping'], ['chenh', 'ten']])
