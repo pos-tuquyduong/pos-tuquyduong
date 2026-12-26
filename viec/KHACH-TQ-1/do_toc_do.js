@@ -38,7 +38,7 @@ const SO_KHACH = 2000, SO_DON = 20000, NGUONG_MS = 1000, SO_LAN = 5;
     SELECT '09' || printf('%08d', i), 'Khách số ' || i, date('1990-01-01', '+' || (i % 365) || ' days'), datetime('${nay}', '-' || (i % 400) || ' days'), '${nay}' FROM n`);
   await db.run(`INSERT INTO pos_wallets (phone, balance, total_topup, total_spent, qua) SELECT phone, (id % 7) * 10000, 0, 0, 0 FROM pos_customers`);
   await db.run(`INSERT INTO pos_orders (code, customer_phone, customer_name, subtotal, total, payment_method, status, created_at) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${SO_DON})
-    SELECT 'DO' || i, CASE WHEN i % 5 = 0 THEN NULL ELSE '09' || printf('%08d', 1 + (i * 37) % ${SO_KHACH}) END, NULL, 45000, 45000, 'cash', CASE WHEN i % 50 = 0 THEN 'cancelled' ELSE 'completed' END,
+    SELECT 'DO' || i, CASE WHEN i % 5 = 0 THEN NULL ELSE '09' || printf('%08d', 1 + (i * 37) % (CASE WHEN i % 2 = 0 THEN 300 ELSE ${SO_KHACH} END)) END, NULL, 45000, 45000, 'cash', CASE WHEN i % 50 = 0 THEN 'cancelled' ELSE 'completed' END,
       replace(datetime('${nay}', '-' || (i % 300) || ' days', '-' || (i % 600) || ' minutes'), ' ', 'T') FROM n`);
   const dem = async (b) => Number((await db.queryOne(`SELECT COUNT(*) AS n FROM ${b}`)).n);
   logGoc(`Kho thử: ${await dem('pos_customers')} khách · ${await dem('pos_orders')} đơn · ${nay.slice(0, 10)}`);
@@ -66,9 +66,9 @@ const SO_KHACH = 2000, SO_DON = 20000, NGUONG_MS = 1000, SO_LAN = 5;
   await ctx.route('**/*', (r) => (r.request().url().startsWith(goc) ? r.continue() : r.abort()));
   await ctx.addInitScript((t) => localStorage.setItem('pos_token', t), the);
   const p = await ctx.newPage();
-  await p.goto(goc + '/orders'); await p.locator('nav, .bottom-nav, a[href="/customers"]').first().waitFor();
+  await p.goto(goc + '/orders'); await p.locator('a[href="/customers"]:visible').first().waitFor();
   const dem2 = async (ten, bam, thay) => { const t = performance.now(); await bam(); await thay(); ghi('màn: ' + ten, performance.now() - t); };
-  await dem2('mở tab Khách tới khi thấy sáu ô + danh sách', () => p.locator('a[href="/customers"]').first().click(), async () => { await p.locator('.kq-o6 button').first().waitFor(); await p.locator('.kh-dong').first().waitFor(); });
+  await dem2('mở tab Khách tới khi thấy sáu ô + danh sách', () => p.locator('a[href="/customers"]:visible').first().click(), async () => { await p.locator('.kq-o6 button').first().waitFor(); await p.locator('.kh-dong').first().waitFor(); });
   for (const [ten, dau] of [['Khách ruột', 'khách ruột'], ['Lâu chưa ghé', '30 ngày chưa ghé'], ['Có tiền ví', 'còn tiền trong ví']]) {
     await dem2(`bấm ô ${ten}`, () => p.locator('.kq-o6 button', { hasText: ten }).click(), async () => { await p.locator('.kq-dau', { hasText: dau }).waitFor(); await p.locator('.kh-dong').first().waitFor(); });
   }

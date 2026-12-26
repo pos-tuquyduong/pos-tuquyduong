@@ -225,6 +225,7 @@ async function main() {
   await ca('M1 gõ "ha" ra cả "Hà" lẫn "Hạnh"; gõ "do" ra "Đỗ"', async () => { const a = await tim('ha'), b = await tim('do'); return [a.includes(Ha.ten) && a.includes(Hanh.ten) && b.includes(Hanh.ten), { a, b }]; });
   await ca('M2 gõ "hà" (có dấu) chỉ ra "Hà"', async () => { const a = await tim('hà'); return [a === Ha.ten, a]; });
   await ca('M3 gõ số có dấu cách vẫn tìm được', async () => { const a = await tim(`${Ha.sdt.slice(0, 4)} ${Ha.sdt.slice(4, 7)} ${Ha.sdt.slice(7)}`); return [a === Ha.ten, a]; });
+  await ca('M3b gõ +84… hoặc 84… ra đúng số bắt đầu bằng 0', async () => { const a = await tim(`+84 ${Ha.sdt.slice(1)}`), b = await tim(`84${Ha.sdt.slice(1)}`); return [a === Ha.ten && b === Ha.ten, { a, b }]; });
   await ca('M4 ký tự % và _ là chữ thường, không phải ký tự đại diện', async () => { const a = await tim('100%_'); return [a === Pc.ten, a]; });
   await ca('M5 đăng ký chưa thành khách vẫn tìm thấy', async () => { const a = await tim('dang ky cho'); return [a === 'Đăng Ký Chờ', a]; });
 
