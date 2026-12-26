@@ -14,6 +14,7 @@ SỐ CA cong_cu/thu_QUYENTHEM2.js: 72
 SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 83
 SỐ CA cong_cu/thu_DONHOP1.js: 47
 SỐ CA cong_cu/thu_DOCBAOCAO2.js: 70
+SỐ CA cong_cu/thu_DOCBAOCAO3.js: 48
 SỐ CA cong_cu/thu_KHOIPHUC1b_dien_tap.js: 8
 SỐ CA cong_cu/thu_GOI1.js: 115
 
@@ -186,3 +187,5 @@ SỐ CA cong_cu/thu_GOI1.js: 115
    trên code ĐÃ VÁ: thoát 0 · 115 đạt · 0 hỏng
 
 == Chat ghép 27.12: ca T6 (tab Khách theo tông của hộ) — trước khi sửa khach.css: 67 đạt · 1 hỏng (T6: 12 chỗ); sau: 68 đạt · 0 hỏng. Đột biến VS-TONG-TAB-KHACH: BẮT.
+
+== Chat ghép 27.12: thu_DOCBAOCAO3.js — huỷ đơn hộ khác theo PIN + ca T14. Trên main 5869e665 (chưa có DONVI-1b): 39 đạt · 10 hỏng (T14: huỷ không PIN vẫn được). Trên bản ghép: 48 đạt · 0 hỏng.

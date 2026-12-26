@@ -215,6 +215,7 @@ async function main() {
     await donTho(`${D(2)}T15:30:00`, 2, [[-3000001, 1, 50000]], { cash_amount: 20000, transfer_amount: 30000 });   // hộ 2 bán gift nửa tiền mặt nửa CK
     await viTho(k1, 'topup', 60000, `${D(2)}T15:40:00`, { cach: 'transfer', ho: 2 });   // hộ 2 nạp tay bằng CK (đường cũ)
     await phai('thu nợ', goi('POST', `/orders/${xNo.id}/pay-debt`, { payment_method: 'cash' }));
+    id.khongPin = await goi('PUT', `/orders/${xLe.id}/cancel`, { ly_do_ma: 'khach_doi_y' });   // DONVI-1b: ca T14
     await phai('huỷ khách lẻ', huy(xLe));
     await phai('huỷ có tài khoản', huy(xSdt));
     await hoan(x1, 12000, 'tien_mat');
@@ -394,6 +395,7 @@ async function main() {
     k('T10 mỗi ngày × cách (28 × 2): Σ hai hộ = Đối soát POS từng cột — bán + nạp = bán + nạp ví, thu nợ, trả ra, ròng', tien.length > 8 && lan === 56 && lech === 0, J(dau));
     k('T11 mỗi dòng: ròng = bán + thu nợ + nạp − trả ra; cách chỉ tien_mat / chuyen_khoan; mã không trùng; ngày trong khoảng', tien.length > 0 && tien.every((d) => d.rong === d.ban + d.thu_no + d.nap - d.tra_ra
       && ['tien_mat', 'chuyen_khoan'].includes(d.cach) && d.ma === `tien:${d.ngay}:${d.ho}:${d.cach}` && d.ngay >= TU && d.ngay <= DEN) && new Set(tien.map((d) => d.ma)).size === tien.length);
+    k('T14 huỷ đơn hộ 1 lúc hộ 2 đang bán mà không gõ PIN → 409 DON_HO_KHAC, chưa ghi gì (số T1 vẫn đủ một lần huỷ)', id.khongPin?.status === 409 && id.khongPin?.code === 'DON_HO_KHAC', J(id.khongPin));
     k('T13 đơn nạp 21.000 huỷ kiểu cũ: ngày bán nằm ở nạp, ngày trả nằm ở trả ra (không trừ lẫn vào nạp)', bang([t(16, 2, 'tien_mat'), t(17, 2, 'tien_mat')], [[0, 0, 21000, 0, 21000], [0, 0, 0, 21000, -21000]]),
       J([t(16, 2, 'tien_mat'), t(17, 2, 'tien_mat')]));
     const n2 = await keo('/tien', D(2), D(2));
