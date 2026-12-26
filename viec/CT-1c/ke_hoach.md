@@ -12,7 +12,8 @@ Luật tiền không đổi. Máy chủ chỉ đổi cách chạy ở MỘT ch�
 | Tiền dòng bill | Máy chủ thêm `thanh_tien_ct` = (giá hạng ?? `gia_ct`) × SL ở dòng đơn chương trình; `thanh_tien` giữ nguyên | Đổi nghĩa `thanh_tien` | **A** — bill App đang đọc `thanh_tien`; màn không tự nhân |
 | Phiên đang chờ (mục 8) | `ct_chup` thêm `mon_khong` = mã món / topping của ĐƠN đang bật công tắc lúc tạo phiên; chốt đọc bản chụp. Phiên cũ không có khoá → như cũ | Thêm cột | **A** — phiếu: không đổi CSDL |
 | Nhãn ở màn Đơn + thẻ khách | Tên chương trình đứng đầu chuỗi món (`COT_MON`, `COT_MON_THE` ở `donQuay.js`) | Cột riêng + sửa `DanhSachDon.jsx`, `Customers.jsx` (NGOÀI phạm vi) | **A** — 1 chỗ, ra đủ 3 màn, không đụng câu đọc danh sách DONVI-1c đang sửa |
-| Giá dòng ở chi tiết đơn | `dongChiTiet` (hoaDon.js) gắn `gia_tra` cho dòng có `gia_ct`; `Orders.jsx` gạch giá gốc | Tính tại `Orders.jsx` | **A** |
+| Giá dòng ở chi tiết đơn | Dùng lại `giaDaTra` đã có trong `Orders.jsx` (flash → hạng → `gia_ct`) | Thêm trường `gia_tra` ở `dongChiTiet` | **A** — không có hai phép tính giá đã trả |
+| Voucher ở màn khách | `manKhach.baoGio`: giỏ mang chương trình không cho voucher → danh sách rỗng, bỏ mã đã chọn; cho voucher → chỉ voucher tiền cả đơn | Để nguyên (khách bấm được voucher mà quầy không dùng → hai màn khác số) | **A** — phiếu mục 5 "chỉ nối nếu thiếu"; không đụng đường ghi tiền |
 
 Ước lượng: client ~260 dòng, máy chủ ~20 dòng, bản mẫu ~110 dòng, bài thử ~600 dòng.
 
@@ -65,3 +66,15 @@ hai món · đơn 0đ thu được · đơn chương trình trừ tài khoản /
 
 **Đường song song (K4):** `tinh-thu` · phiên · báo giỏ · báo thu (màn khách) — bốn chỗ dựng thân đều qua `thanTinhThu`; `KHONG_AN` hai bản; `COT_MON` + `COT_MON_THE`; bill quầy qua `danhSachTo`,
 xem trước ở Cài đặt gọi thẳng `dungHoaDon`; bill App.
+
+## 5. Bổ sung sau khi agent chỉ đọc soát kế hoạch (4 câu)
+
+- `khoaTinh` hiện cộng theo món rồi sắp theo id → đảo món không đổi khoá, giỏ giữ số cũ. Có chương trình thì khoá thêm id chương trình, "đã xem giấy" và THỨ TỰ dòng.
+- Máy chủ tách SL > 1 ở phần miễn thành nhiều dòng → so số dòng (`dongMayChu`) và vị trí dòng phải tính theo khối, không theo dòng giỏ.
+- Voucher tiền THEO MÓN máy chủ cũng từ chối → loại như voucher %.
+- Bill dự phòng (`InvoicePrint` khi không tải được `/hoa-don`) phải chép `gia_ct`, `giam_ct`; `CHU_CT.khong_diem` của combo tắt điểm giữ nguyên chữ dù chủ quán sửa / ẩn `ct_khong_diem`.
+- Đơn tắt điểm: `uu_dai = false` ngay ở `dungMaNhanDiem` → bill và màn khách "Cảm ơn" cùng theo.
+- `dienChu` / `MAU_DEM` thêm 6 biến; `cong_cu/khop/bang_noi.js` khai mọi trường mới.
+- Dòng "tên hộ · MST · địa chỉ" (DONVI-1b) trên bản mẫu + `thu_hoquay.js`. Bỏ ngoại lệ L4b của `thu_CT1b.js`. Ca hết lượt SĐT. Nhãn ở chi tiết đơn (lấy từ `GET /hoa-don/:id` đang gọi sẵn).
+  Ca đền (báo sự cố) đơn chương trình. Màu theo tông hộ: chỉ biến, không mã màu đỏ.
+- Phiếu viết `da_xem_giay`; máy chủ (CT-1b) đọc `da_xem_giay_to === true` → gửi đúng tên máy chủ đọc.

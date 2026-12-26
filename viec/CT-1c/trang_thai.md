@@ -14,3 +14,12 @@ Xem `ke_hoach.md` mục 3.
 
 ## Sự cố trong phiên
 - Người gác chặn công cụ bộ nhớ (`CC-LA`), `git ls-remote` (`GIT-LENH`), `cd` giữa lệnh (`B-CD-VITRI`), `ps -e` (`B-BIMAT-CHU`), `$(( ))` (`B-PHANTICH`) — không lách, làm cách khác hoặc bỏ.
+
+## Bước 3 — agent soát kế hoạch
+
+2 lỗi nặng (voucher ở màn khách; khoá giỏ không theo thứ tự món) + các chỗ thiếu — đã đưa hết vào mục 5 của `ke_hoach.md`.
+
+## Bước 4a — bản mẫu
+
+`bash ban_mau_pos/chay_thu.sh`: gốc 502 đạt · 0 hỏng → 554 đạt · 0 hỏng (thêm `thu_chuongtrinh` 48, `thu_hoquay` 4). Lần chạy đầu của bài mới 47/48: ca tiền thừa chọn sai số
+(26.250đ làm tròn XUỐNG nên không có tiền thừa) → sửa số trong ca, không sửa bản mẫu.
