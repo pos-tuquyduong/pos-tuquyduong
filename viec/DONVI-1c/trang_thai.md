@@ -21,7 +21,7 @@ tạo / huỷ / thu đơn (`orders.js` chỉ đổi câu đọc danh sách); dò
 **Song song:** KH-THEM-TT-2 chỉ chung `kiem_tra_truoc_khi_giao.js` (thêm hai dòng gọi bài thử). Số bước nâng cấp 122 do phiếu cấp.
 
 ## Chỗ vá → đột biến
-121 đột biến, chạy từng nhóm theo tên, có đối chứng (kết quả ở mục Kết quả kiểm).
+134 đột biến, chạy từng nhóm theo tên, có đối chứng (kết quả ở mục Kết quả kiểm).
 | Chỗ vá | Đột biến |
 |---|---|
 | Kính lọc, luật chia (`server/ho/loc.js`) | BV-LOC-DON BV-LOC-VI BV-LOC-NHAT-KY-DON BV-LOC-HOAN BV-LOC-HOAN-TIEN-MAT BV-LOC-GOI VS-VI-KHONG-DOC-HO-TREN-DONG BV-QUAN-MOT-HO VS-TAT-HO-LA-GOP-TIEN VS-LUON-XEM-HO-1 VS-KINH-BOC-CA-MOT-HO BV-KINH-HO-LA BV-KINH-CAU-WITH |
@@ -29,7 +29,7 @@ tạo / huỷ / thu đơn (`orders.js` chỉ đổi câu đọc danh sách); dò
 | Báo cáo ngày (`doanhThuNgay.js`, `reports.js`) | BV-NGAY-TONG-DON BV-NGAY-GOI BV-NGAY-VI BV-NGAY-MON-BAN-CHAY BV-NGAY-DANH-SACH BV-NGAY-HOAN BV-NGAY-THUC-THU |
 | Báo cáo kỳ, sản phẩm, nhân viên, chiết khấu (`reports.js`) | BV-DOANH-THU-KY BV-SAN-PHAM BV-NHAN-VIEN BV-NHAN-VIEN-HOAN BV-CHIET-KHAU-TONG BV-CHIET-KHAU-MA BV-CHIET-KHAU-VOUCHER BV-CHIET-KHAU-NGAY |
 | Đối soát (`doiSoat.js`) | BV-DOI-SOAT-HO BV-DS-TIEN-MAT BV-DS-CHUYEN-KHOAN BV-DS-NAP-VI BV-DS-CHI-VI BV-DS-GIAO VS-DS-GIFT-THEO-HO VS-DS-SAN-CHUYEN-THEO-HO BV-DS-LECH-GHI-HO VS-DS-LECH-GHI-HO-DANG-BAN VS-DS-HOI-HO-NGOAI-LUOT |
-| Dòng lệch → hộ, mỗi kiểu mô tả (`doiSoat.js` ganHo) | BV-LECH-DON-SO BV-LECH-GOI-SO BV-LECH-SO-VI BV-LECH-PHIEN BV-LECH-MUA-GOI-THE BV-LECH-PAYOS BV-LECH-TINGEE VS-LECH-TINGEE-LUON-HO-1 VS-LECH-TINGEE-TK-LA VS-VI-THEO-HO-DANG-BAN |
+| Dòng lệch → hộ, mỗi kiểu mô tả (`doiSoat.js` ganHo) | BV-LECH-DON-SO BV-LECH-GOI-SO BV-LECH-SO-VI BV-LECH-PHIEN BV-LECH-MUA-GOI-THE BV-LECH-PAYOS BV-LECH-TINGEE VS-LECH-TINGEE-LUON-HO-1 VS-LECH-TINGEE-TIN-LA VS-LECH-SO-VI-XET-SAU VS-VI-THEO-HO-DANG-BAN |
 | Sổ sách | BV-SO-SACH-HO BV-SS-NAP BV-SS-BAN BV-SS-THUONG |
 | Kênh bán, Gói | BV-KENH-HO VS-KENH-LECH-THEO-HO BV-KENH-DONG-TRONG BV-GOI-HO VS-GOI-CUA-KHACH-BI-GIAU |
 | Danh sách Đơn (`orders.js`, `don-mo-rong.js`, `donQuay.js`) | BV-DON-LOC-HO VS-DON-GIAU-BILL-CHUA-THU VS-DON-GIAU-DON-CHO-LAM VS-DON-CHON-HO-VAN-LAN BV-DON-SO-DEM VS-DON-LICH-SU-KHACH BV-CHO-THU-NHAN |
@@ -37,7 +37,7 @@ tạo / huỷ / thu đơn (`orders.js` chỉ đổi câu đọc danh sách); dò
 | Đếm két (`server/ho/ket.js`) | VS-KET-DEM-MOI-VAN-DOAN VS-KET-SUA-NHU-DEM-MOI BV-KET-SUA-CHOT-LAN-TRUOC BV-KET-SUA-TRUOC-KHI-RUT BV-KET-SUA-DUNG-LAN BV-KET-CHU-LA VS-KET-DIEN-DONG-CU |
 | Màn: đổi hộ, két | BV-MAN-DOI-HO VS-MAN-TAI-MOI-NHIP VS-MAN-TAI-KHI-VE-MOT-HO BV-HAI-NUT-DEM VS-NUT-SUA-GUI-MOI BV-NUT-SUA-NOI-LAN-NAO VS-HAI-NUT-NGAY-MOT-KHAY |
 | Màn: Đối soát, Sổ sách, Kênh, Báo cáo | BV-MAN-DS-CA-QUAN VS-MAN-CA-QUAN-KHI-MOT-HO BV-MAN-DS-LECH-HO BV-MAN-DS-DOI-HO BV-MAN-SO-SACH-CA-QUAN BV-MAN-KENH-CA-QUAN BV-MAN-BAO-CAO-HO BV-MAN-BAO-CAO-DOI-HO |
-| Màn: trả lời cũ về muộn, giữ ô đang gõ | BV-MAN-DS-VE-MUON VS-MAN-DS-MO-NUT-SOM BV-MAN-DS-GIU-O VS-MAN-DS-GIU-O-MOI-LUC BV-MAN-KENH-VE-MUON BV-MAN-BAO-CAO-VE-MUON |
+| Màn: trả lời cũ về muộn, giữ ô đang gõ | BV-MAN-DS-VE-MUON VS-MAN-DS-MO-NUT-SOM VS-MAN-DS-BAO-LOI-CU BV-MAN-DS-GIU-O VS-MAN-DS-GIU-O-KY-KHAC VS-MAN-DS-GIU-O-MOI-LUC VS-MAN-DS-GIU-O-THEO-DANG-CHAY VS-MAN-DS-GIU-O-QUEN-NHO-KY BV-MAN-KENH-VE-MUON VS-MAN-KENH-BAO-LOI-CU BV-MAN-BAO-CAO-VE-MUON VS-MAN-BAO-CAO-BAO-LOI-CU VS-MAN-BAO-CAO-HET-TAI-SOM BV-MAN-DON-VE-MUON VS-MAN-DON-BAO-LOI-CU VS-MAN-DON-HET-TAI-SOM |
 | Màn: Thuế | BV-TAB-THUE-LINK VS-THANH-DO-SAI-DAI BV-NHAC-NGUONG BV-XAC-NHAN-KE-TOAN VS-EXCEL-LUON-THANG-NAY |
 | Màn: Đơn | BV-MAN-DON-NHAN-HO VS-MAN-DON-CONG-CA-HO-KIA VS-MAN-DON-CHON-HO-DEM-0 BV-MAN-DON-GUI-HO BV-MAN-DON-DOI-HO BV-MAN-DON-HO-KHAC-CAU |
 
@@ -71,3 +71,24 @@ BÀI HỌC: KHOÁ — mọi lệnh ghi trong ca phải khẳng định mã trả
   thì mọi màn phải chặn câu trả lời cũ về muộn.
 ```
 (Rút gọn chữ, giữ nguyên mọi lỗi, số và file:dòng.) **Vòng sửa 1** (`9c7c87ce`): sửa 2–7 và ba điểm nghi ngờ đầu (kênh: D6b). Điểm 1 → Phát hiện (đường xoá đơn ngoài phạm vi, phiếu cấm đụng).
+
+## Soát lần 2 (agent độc lập, trên 5a4a9578) — KHÔNG ĐẠT
+```
+KHÔNG ĐẠT. Không có lỗi NẶNG, không thấy đồng nào tính sai. Còn 4 lỗi NHẸ, trong đó lỗi 1 do vòng sửa 1 sinh ra. Cả 4 sửa được trong Phạm vi.
+LỖI TÌM ĐƯỢC
+1. client/src/components/DoiSoat.jsx:83 + :94 — `giuO` giữ ô nhập của KỲ KHÁC — K5/K4 — NHẸ. Mở tuần 14–20.12 (đã so + ghi chú), đổi ô ngày sang 22.12 chưa bấm "Đối soát", quầy tự đổi hộ → màn tải tuần 21–27.12
+   nhưng ô vẫn tích và mang ghi chú tuần 14; bấm Lưu thì tuần chưa so bị ghi là đã so. Chiều ngược: hộ đổi hai lần khi lượt trước chưa về thì chữ đang gõ vẫn mất. Đã chạy cả hai.
+2. server/utils/doiSoat.js:752-753 (ganHo, nhánh Tingee) — gán nhầm hộ — K4 + K1 — NHẸ (chỉ sai nhãn). a) tin không có mã giao dịch: khoá tingee:tin-la:<băm> mất dấu ho2 → bị gán hộ 1. b) tiền vào tài khoản LẠ không
+   thuộc phiên: thanh-toan.js:215 ghi khong_phien trước dòng gắn cụm "tiền vào tài khoản khác" → vẫn gán cho hộ ký khoá; chú thích "tài khoản lạ → không gán" sai.
+3. cong_cu/thu_DONVI1c.js ca D2c + đột biến VS-LECH-TINGEE-TK-LA — K3 — NHẸ. Dữ liệu ca "tài khoản lạ" không đường thật nào sinh ra.
+4. cong_cu/thu_DONVI1cUI.js D9 / D10 / B4 / B4b + dot_bien.py — K3 — NHẸ. 7 đột biến gỡ vế `luot` ở catch / finally và vế giữ ô đều SỐNG; VS-MAN-DS-MO-NUT-SOM không làm đúng tên.
+7 ĐIỂM CỦA LẦN SOÁT 1: 1 ghi Phát hiện · 2 còn lỗi 2 · 3, 4, 7 đúng · 5 sai khi khác kỳ · 6 hành vi đúng, thiếu khoá · dòng kênh trống đúng.
+NGHI NGỜ: ghi chú tay ở sổ ví nhắc mã đơn hộ kia → gán theo mã đơn · payOS / SePay không thuộc phiên hiện "cả quán" dù hai cổng chỉ có tài khoản hộ 1 · Orders.jsx tải ngầm 15 giây cũng tăng luotTai, máy chủ luôn chậm
+  quá 15 giây thì mọi câu trả lời bị bỏ (chỉ suy từ code) · dòng kênh trống chưa hiện "dự kiến về cả quán".
+NGHIỆM THU: 6/8; mục 7 ảnh 1 và 4 cần chụp lại; mục 8 phiên chính chạy. dist dựng lại không khác một byte.
+CHƯA SOÁT ĐƯỢC: không chạy lại 121 đột biến, lượt đỏ trên gốc, S1g; xem 2/12 ảnh; không thử trình duyệt thật / Turso; lỗi 2 chứng minh ở mức hàm.
+BÀI HỌC: KHOÁ — giữ ô đang gõ buộc vào KHOÁ dữ liệu (kỳ), không buộc vào trạng thái đang chạy; chặn trả lời muộn có ba vế, mỗi vế một đột biến, thử cả hai thứ tự về. NGUYÊN TẮC — dữ liệu ca thử phải là thứ đường ghi
+  thật sinh ra được.
+```
+(Rút gọn chữ, giữ mọi lỗi và file:dòng.) **Vòng sửa 2** (`6938ac6f`): sửa cả 4 + nghi ngờ đầu (sổ ví xét trước mã đơn). Lỗi 2b: nhãn = hộ có khoá ký tin, chú thích sửa cho đúng (nơi ghi nằm ở `thanh-toan.js`, ngoài
+Phạm vi). Kèm `Orders.jsx` cùng khuôn (K4): trước đó cũng chưa có ca khoá → O9, O9b.
