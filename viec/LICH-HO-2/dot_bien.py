@@ -72,7 +72,7 @@ DOT_BIEN = [
   ('VS-DOI-NGAY-SAI-HO', [(LH, '? [ho2, ho1] : [ho1, ho2]', '? [ho2, ho2] : [ho1, ho1]', 1)], r'✗ F1 '),
   ('BV-HET-NGAY', [(LH, "gio === '00:00' ? 'hết ngày' : `tới ${gio}`", '`tới ${gio}`', 1)], r'✗ F6 '),
   ('BV-KHOA-NUT-THU', [(LH, 'type="button" disabled={!duocSua} aria-pressed', 'type="button" aria-pressed', 1)], r'✗ F7 '),
-  ('BV-AN-NUT-LUU', [(LH, '{duocSua && (\n        <div style={{ marginTop: 14 }}>', '{(\n        <div style={{ marginTop: 14 }}>', 1)], r'✗ F7 '),
+  ('BV-AN-NUT-LUU', [(LH, "{duocSua && (\n        <div style={{ display: 'flex'", "{(\n        <div style={{ display: 'flex'", 1)], r'✗ F7 '),
   ('BV-GAN-MAN-GON', [(HK, '{gon ? <LichHo', '{false ? <LichGon', 1)], r'✗ F8 '),
   ('BV-BO-KIEM-CHAY-BAI', [(KT, "chayBaiThat('cong_cu/thu_LICHHO2.js', MT_SACH);", "// chayBaiThat('cong_cu/thu_LICHHO2.js', MT_SACH);", 1)], r'✗ G1 '),
 ]

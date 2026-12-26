@@ -7,7 +7,7 @@ import { ngayVN } from '../../utils/ngayVN';
 import { TEN_THU, tenNgan, gomThu, cauNgay, ghiLichGon, loiLich, loiNgay } from '../../utils/lichHo';
 
 const PHU = { color: 'var(--phu)', fontSize: 14.5 };
-const HAI_COT = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 };
+const HAI_COT = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 };
 const O_GIO = { display: 'block', width: '100%', minWidth: 0, minHeight: 50, fontSize: 18, marginTop: 4, color: 'var(--chu)' };
 const nutChon = (bat) => ({ minHeight: 48, minWidth: 0, borderRadius: 10, border: `1.5px solid ${bat ? 'var(--do)' : 'var(--vien)'}`, padding: '0 4px', fontSize: 15, fontWeight: 600,
   background: bat ? 'var(--do)' : 'var(--trang)', color: bat ? 'var(--trang)' : 'var(--chu)' });
@@ -58,13 +58,13 @@ export default function LichHo({ gon, dangBan, duocSua, luu, doiNgay }) {
         <small style={{ color: 'var(--phu)', fontSize: 14 }}>Đang bán bằng</small>
         <b style={{ fontSize: 19, color: 'var(--do-dam)' }}>{dang.ten_ho_kd || tenNgan(dang)}</b>
         <span style={{ color: 'var(--phu)', fontSize: 14 }}>{cauDangBan(dangBan, t1, t2)}</span>
-        <button className="btn btn-outline" style={{ marginTop: 8 }} onClick={() => doiNgay(kia.id)}><Repeat size={14} /> Đổi ngay sang {tenNgan(kia)}</button>
+        <button className="btn btn-outline" style={{ marginTop: 8, justifyContent: 'center' }} onClick={() => doiNgay(kia.id)}><Repeat size={14} /> Đổi ngay sang {tenNgan(kia)}</button>
       </div>
 
       <h3 style={{ margin: '18px 0 10px', fontSize: 17 }}>Lịch bán bằng {t2}</h3>
       <HaiGio o={l} sua={sua} khoa={!duocSua} />
       <div style={{ ...PHU, margin: '14px 0 6px' }}>Những ngày</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 5 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5 }}>
         {TEN_THU.map((ten, i) => (
           <button key={ten} type="button" disabled={!duocSua} aria-pressed={l.thu.includes(i + 1)} style={nutChon(l.thu.includes(i + 1))} onClick={() => bamThu(i + 1)}>{ten}</button>
         ))}
@@ -75,7 +75,7 @@ export default function LichHo({ gon, dangBan, duocSua, luu, doiNgay }) {
           : <>Chưa chọn ngày nào: lúc nào cũng bán bằng <b>{t1}</b>.</>)}
       </p>
 
-      {(l.ngay.length > 0 || duocSua) && <div style={{ ...PHU, margin: '14px 0 6px' }}>Ngày cụ thể (thay lịch trên trong ngày đó)</div>}
+      {(l.ngay.length > 0 || duocSua) && <div style={{ ...PHU, margin: '14px 0 6px' }}>Ngày cụ thể (thay lịch trên)</div>}
       {l.ngay.map((k) => (
         <div key={k.ngay} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderBottom: '1px solid var(--vien)' }}>
           <span>{cauNgay(k, (id) => (id === ho2.id ? t2 : t1))}</span>
@@ -86,7 +86,7 @@ export default function LichHo({ gon, dangBan, duocSua, luu, doiNgay }) {
         <button className="btn btn-outline" style={{ marginTop: 8 }} onClick={() => { setThem({ ngay: '', nghi: false, tu: l.tu, den: l.den }); setLoiThem(''); }}><Plus size={14} /> Thêm ngày cụ thể</button>
       )}
       {them && (
-        <div style={{ marginTop: 8, padding: 12, border: '1px solid var(--vien)', borderRadius: 10, display: 'grid', gap: 10 }}>
+        <div style={{ marginTop: 8, padding: 12, border: '1px solid var(--vien)', borderRadius: 10, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10 }}>
           <label style={PHU}>Ngày
             <input className="input" type="date" style={O_GIO} value={them.ngay} min={ngayVN()} aria-label="Ngày cụ thể" onChange={(e) => suaThem({ ngay: e.target.value })} />
           </label>
@@ -105,9 +105,9 @@ export default function LichHo({ gon, dangBan, duocSua, luu, doiNgay }) {
       )}
 
       {duocSua && (
-        <div style={{ marginTop: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 18px' }}>
           <button className="btn btn-primary" disabled={!!loi || !!them} onClick={() => luu(ghiLichGon(l))}><Save size={16} /> Lưu lịch</button>
-          {(them || coDoi) && <span style={{ ...PHU, marginLeft: 10 }}>{them ? 'Thêm hoặc huỷ ngày đang chọn rồi mới lưu.' : 'Có thay đổi chưa lưu.'}</span>}
+          {(them || coDoi) && <span style={PHU}>{them ? 'Thêm hoặc huỷ ngày đang chọn rồi mới lưu.' : 'Có thay đổi chưa lưu.'}</span>}
         </div>
       )}
     </div>

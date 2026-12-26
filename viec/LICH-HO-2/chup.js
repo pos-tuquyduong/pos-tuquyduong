@@ -57,7 +57,7 @@ const choMayChu = async () => {
   const trinhDuyet = await chromium.launch();
   const loiJs = [];
   const motCo = async (rong) => {
-    const ctx = await trinhDuyet.newContext({ viewport: { width: rong, height: rong < 500 ? 844 : 900 }, deviceScaleFactor: 2, timezoneId: 'America/New_York' });   // máy đặt sai múi giờ: màn vẫn theo giờ VN
+    const ctx = await trinhDuyet.newContext({ viewport: { width: rong, height: 1500 }, deviceScaleFactor: 2, timezoneId: 'America/New_York' });   // máy đặt sai múi giờ: màn vẫn theo giờ VN
     await ctx.addInitScript((t) => { try { localStorage.setItem('pos_token', t); } catch { /* bỏ */ } }, the);
     const trang = await ctx.newPage();
     trang.setDefaultTimeout(15000);
@@ -68,7 +68,14 @@ const choMayChu = async () => {
     const the1 = trang.locator('.card').filter({ has: trang.getByText('Hộ kinh doanh', { exact: true }) }).last();
     const chup = async (ten) => {
       const sw = await trang.evaluate(() => document.documentElement.scrollWidth);
-      k(`${ten} ${rong} px không tràn ngang (${sw})`, sw <= rong);
+      const loi = await the1.evaluate((t) => {   // ô / nút lòi khỏi mép trong của khối chứa nó (thẻ cắt mất nên scrollWidth không thấy)
+        const xau = [];
+        for (const o of t.querySelectorAll('input, select, button, p, span, b')) {
+          for (let c = o.parentElement; c && t.contains(c); c = c.parentElement) if (o.getBoundingClientRect().right > c.getBoundingClientRect().right + 0.5) { xau.push(o.getAttribute('aria-label') || o.textContent.slice(0, 30)); break; }
+        }
+        return xau;
+      });
+      k(`${ten} ${rong} px không tràn ngang (${sw}), không ô / nút nào lòi khỏi khối`, sw <= rong && loi.length === 0, loi.join(' | '));
       await the1.screenshot({ path: path.join(ANH, `${ten}_${rong}.png`) });
     };
 
