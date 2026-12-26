@@ -271,3 +271,66 @@ SOÁT BẢO MẬT: ĐẠT
 - `git add client/dist` [GIT-ADD]: ghi tên từng file.
 - Chạy bài thử có cụm khoá khi chưa commit [B-BIMAT-CHU]: commit rồi chạy.
 - Đọc nhật ký phiên bằng Python [B-MANOI]: soạn lại file.
+
+## Bài học
+Sự cố của việc: 3 lần soát độc lập + 2 lần soát bảo mật bắt lỗi mà bài của mình không thấy; 34 lệnh bị người gác chặn (đa số do cú pháp lệnh gộp, xem `## Người gác chặn`); hai lần `--day-du` chạy dở phải bỏ vì đổi code giữa chừng; bộ đột biến chạy lại một lần vì NDAPI1 khoá "index.js chỉ thêm dòng".
+
+- **KHOÁ (đã làm trong việc này)**
+  1. Cổng phân quyền đặt ngoài cửa thật phải gắn CÙNG tiền tố, cùng kiểu router với cửa đó. Ca D8b (viết `//`, chữ hoa) + đột biến `VS-CONG-KHOP-DUONG-KHAC`.
+  2. Đọc dữ liệu SAU khi chọn khách thì mọi đường đổi đơn phải huỷ lượt đọc cũ: G3a, G4b, H2, H2b, H2c + các đột biến "về muộn".
+  3. Tin mang nghĩa "hôm nay" không được gửi sang ngày khác, kể cả tin gửi nốt: N21, N22, N22b.
+  4. Chống trùng phải có ca "phải KHÔNG bị chặn" (huỷ, lỡ giờ): N24.
+- **KHOÁ (đề xuất, ngoài Phạm vi)**
+  5. `kiem_tra_truoc_khi_giao.js`: phép tĩnh báo đỏ khi `server/index.js` có `app.get|post('/api/…', <kiểm quyền>)` trùng tiền tố của một `app.use` (mẫu nguy hiểm của lỗ `//`). Ca đỏ: `server/index.js` ở `171f2b08`.
+- **NGUYÊN TẮC (đề xuất cho `KHUON_LOI.md`, ngoài Phạm vi)**
+  6. K4: hai chỗ cùng khớp một thứ (đường dẫn, mã nhóm, ngày) phải dùng CHUNG một phép khớp. Đã gây: cổng `/wallets` khớp đúng đường, cửa thật khớp tiền tố → `/wallets//` lọt.
+  7. K3: lỗi hiện ở MÀN thì ca phải đọc chữ trên màn, không chỉ câu trả của máy chủ (câu "đã gửi rồi" có ở máy chủ mà màn vẫn có thể báo "Đang gửi").
+- **BỎ**
+  8. Hai ca G4b, H5b đỏ lúc đầu là lỗi bài thử (thiếu tiền tố mã thẻ, bấm nhầm dòng): chỉ xảy ra một lần, đã sửa.
+
+Dọn: không có lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` thừa đi vì việc này.
+
+## Đếm nghiệm thu (10/10 có bằng chứng, cổng chạy ở dòng cuối)
+| # | Mục của phiếu | Bằng chứng |
+|---|---|---|
+| 1 | Đỏ trên gốc → xanh | `bang_chung_do.txt`: KHACHTQ1 gốc 111 đỏ → 124/124; 8 bài cũ đỏ trên gốc → xanh |
+| 2 | Đột biến VS- + BV- có đối chứng | `dot_bien.py`: đối chứng xanh 124, 111/111 bị bắt |
+| 3 | Nhân viên gọi thẳng mọi cửa danh sách không thấy tiền | D1–D8b (gồm `/refunds/pending`, `/wallets//`), H1; D9 = mở một khách vẫn thấy |
+| 4 | Số trên ô = số dòng mở ra | nhóm O (máy chủ), H9 (màn, đủ 6 ô) |
+| 5 | Tin đúng tên từng người (dấu nháy, thiếu tên, thiếu xưng hô) | nhóm N, S1, S3, S4 |
+| 6 | Người tắt Ưu đãi không nhận | nhóm N, S6 |
+| 7 | Bán bằng ví qua tài khoản nhân viên | nhóm G; kịch bản 19 trên máy tính và điện thoại, đủ 7 bước thao tác đạt |
+| 8 | Kịch bản bản sao toàn hệ | 20 (nhắn sinh nhật): 4/4. 19: thao tác đạt, công cụ ghi KHÔNG ĐẠT vì 8 dòng so khớp "Điểm hứa ở ô mã bill", đỏ y hệt trên bản gốc với kịch bản 10 (Phát hiện 5) |
+| 9 | 2.000 khách, 20.000 đơn dưới 1 giây | `do_toc_do.js` trên code cuối: mở tab 227 ms, bấm ô 88–105 ms, tổng quan 97 ms |
+| 10 | `--day-du`, ảnh 390 + 1024 hai vai | PASS 267 · FAIL 0 · 3 cảnh báo có sẵn; 34 ảnh ở `anh/`, `## Ảnh để chủ quán chốt` |
+
+Hồi quy thêm trên code cuối: `ban_mau_pos/chay_thu.sh` 460 đạt · 0 hỏng; FACEID1 86/86; MATKHAU1 97/97.
+
+## Báo cáo 7 mục
+```
+VIỆC:        KHACH-TQ-1 — làm lại tab Khách: tìm nhanh, tổng quan một dòng, sáu ô, màn một khách, nhắn tin gọi đúng tên; nhân viên không
+             thấy tiền của khách ở mọi danh sách.
+ĐÃ SỬA:      Máy chủ: server/khach/{duong,duLieu,tinh,tien}.js (mới: tổng quan, sáu ô, danh sách từng trang, một phép bỏ tiền);
+             server/routes/customers-v2.js, customers.js, server/index.js (bỏ tiền ở mọi cửa danh sách, cổng /refunds/pending và /wallets);
+             server/thong_bao/{loiGoi,nhomKhach,duLieu,duong,gui,hangSo}.js (tin mang tên, nhóm mới, chống gửi trùng, không gửi trễ ngày);
+             server/utils/docKhach.js (tìm không dấu, số có dấu cách, +84).
+             Màn: client/src/pages/Customers.jsx + Khach/* (mới); BanHang/{BanHangMoi,ThanhKhach,tinh} (chọn khách rồi mới đọc ví);
+             components/{TheKhach,DoiQua,MaAppSoMoi}; utils/ngayVN.js; bỏ QuanLy/locKhach.js; client/dist dựng lại.
+             Thử: thu_KHACHTQ1.js (124 ca, đã gắn vào bộ kiểm), kịch bản bản sao 19 và 20.
+BÀI THỬ:     chạy trên bản chưa vá → ĐỎ ở 111/124 ca; sau khi vá → XANH 124/124. 8 bài cũ sửa theo hành vi mới: đỏ trên gốc, xanh trên
+             code mới. Đột biến 111/111 bị bắt. Bộ kiểm đầy đủ PASS 267 · FAIL 0.
+ĐÃ RÀ K4:    grep "pos_wallets|balance" trong server/ → mọi cửa trả NHIỀU khách đã qua một phép bỏ tiền hoặc cần quyền riêng (bảng mục D);
+             hai cửa còn trả số dư theo quyền riêng ghi ở Phát hiện 3. Mọi chỗ gắn khách vào đơn ở màn Bán hàng đều kiểm lượt.
+             KHÔNG đổi: luật tiền, điểm, ví, trần tin; dạng câu trả /api/kh; cấu trúc DB; mở một khách vẫn thấy ví; khối FaceIdKhach,
+             nút XoaMatKhauApp (id, khiGo), lanGoMay, cửa xoa-mat-khau { go_may, pin }.
+CHƯA KIỂM:   điện thoại và Zalo thật; tin đẩy thật tới iPhone / Android; tốc độ trên Render + Turso thật (mới đo ở kho thử cùng máy); trên kho
+             thật có khách nào lưu số điện thoại chưa chuẩn không (Phát hiện 9); nhánh và PR khác đang mở (người gác không cho xem), nhất là
+             ghép với COMBO-1b. Mạng hỏng lúc đọc ví thì màn báo lỗi và bỏ khách khỏi đơn: thu ngân cần chọn lại khách, không thì đơn là khách lẻ.
+GIT:         nhánh viec/KHACH-TQ-1, code cuối e18a5d8e; các commit sau chỉ là hồ sơ.
+BÀI HỌC:     KHOÁ 5 (4 đã làm, 1 đề xuất) · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài học.
+```
+
+**Chủ quán thử tay trên điện thoại:**
+1. Đăng nhập tài khoản nhân viên → tab Khách: gõ tên một khách có tiền ví. Danh sách không hiện số tiền; bấm vào khách thì thấy ví.
+2. Vẫn tài khoản nhân viên → Bán hàng: chọn khách đó, thêm một món, thu "Trừ tài khoản".
+3. Đăng nhập chủ quán → tab Khách → ô Sinh nhật → "Nhắn tin cho … khách này", xem lời mẫu rồi đóng lại (bấm Gửi là tin đi thật).
