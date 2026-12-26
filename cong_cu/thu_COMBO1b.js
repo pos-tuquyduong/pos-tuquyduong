@@ -361,8 +361,6 @@ async function main() {
     k('T3 tem vẽ thật có chữ tên combo; phiếu pha chế ghi "(Trong Combo Trà Bánh)"', chuHtml(Ve({ viec: { loai: 'tem', trang: [tem[0]] } })).includes('Trong Combo Trà Bánh')
       && chuHtml(Ve({ viec: { loai: 'pha_che', kho: '80mm', trang: [].concat(IP.dungPhieuPhaChe(don, nhom, cfg)) } })).includes('(Trong Combo Trà Bánh)'), J(IP.dungPhieuPhaChe(don, nhom, cfg)));
     const d3 = await goi('GET', `/pos/orders/${r3.order?.id}`);
-    const ve1 = await im(() => hangDoi.duLieuVe(r1.order.id)), ve3 = await im(() => hangDoi.duLieuVe(r3.order.id));
-    k('T5 trạm in nhận cùng khoá combo → tem của trạm cũng ghi tên combo; đơn thường không có khoá', IP.dungTem(ve1?.order, nhom, cfg)[0]?.combo === 'Trong Combo Trà Bánh' && ve3?.order && !('combo' in ve3.order), J(ve1?.order?.combo));
     k('T4 (K5) tem đơn thường: không khoá combo nào', IP.dungTem(d3, nhom, cfg).length === 2 && !J(IP.dungTem(d3, nhom, cfg)).includes('combo'));
   });
   await chay('M', async () => {
@@ -383,6 +381,12 @@ async function main() {
     const l1 = await im(() => lamLai.docDon(db, r1.order.id, { nguoi: chu.username, luc: getNow() })), l3 = await im(() => lamLai.docDon(db, r3.order.id, { nguoi: chu.username, luc: getNow() }));
     const cac = (l) => (l?.dong || []).map((d) => [d.ten, d.trong_combo ?? null]);
     k('L1 Làm lại hiện từng món, món trong combo có trong_combo; ly lẻ cùng đơn không có', J(cac(l1)) === J([['Trà A (M)', true], ['Bánh C', true], ['Trà A (M)', null]]), `${J(cac(l1))} ${J(l1).slice(0, 200)}`);
+    const ll = async (l, orderId) => { const g = await goi('POST', '/pos/kho/lam-lai', { order_id: orderId, dong: [{ dong_id: l.dong[0].dong_id, so_ly: 1, ly_do: 'pha_nham' }], ma_gui: crypto.randomUUID() });
+      return { g, du: await im(() => hangDoi.duLieuLamLai(g.lam_lai?.id)) }; };
+    const x1 = await ll(l1, r1.order.id), x3 = await ll(l3, r3.order.id);
+    const temL = IP.dungTem(x1.du?.order, {}, {});
+    k('L1b làm lại MỘT ly trong combo → tờ in (dữ liệu của trạm in) còn 1 tem, ghi tên combo + ghi chú; đơn thường không khoá combo', J(temL.map((t) => [t.ten, t.combo ?? null, t.ghiChu])) === J([['Trà A · THƯỜNG', 'Trong Combo Trà Bánh', 'ít đá']])
+      && x3.du?.order && !('combo' in x3.du.order), `${moTa(x1.g)} ${J(temL.map((t) => [t.ten, t.combo, t.ghiChu]))}`);
     k('L2 (K5) đơn thường: không khoá trong_combo', cac(l3).length === 2 && !J(l3).includes('trong_combo'), J(l3).slice(0, 200));
     const src = fs.readFileSync(path.join(SRC, 'pages', 'Orders.jsx'), 'utf8');
     const than = src.slice(src.indexOf('const openDamageModal'), src.indexOf('const moSuCoTuHuy'));
