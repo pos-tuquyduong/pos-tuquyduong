@@ -606,7 +606,6 @@ NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, chat duyệt)
 
 BỎ: 0.
 
-HEAD ĐÃ KIỂM: 4f632b8d
 
 
 ## Chat ghép main 13891941b + HEAD ĐÃ KIỂM: 872f4b9e4 (25.12.2026) — chủ quán chốt ảnh J (25.12 08:19 "các ý khác ok")
@@ -620,7 +619,6 @@ Ghép main 13891941b (SUA-TIEN-1, KHOA-KH-1, CT-1b, BAN-SAO-1, KHO-IN-2). Xung �
 Sau ghép: TIENTHUA2 68/0 · CT1b 132/0 · SUATIEN1 58/0 · KHOPTIEN1 106/0 · KHOPTIEN2 109/0 · KHOAKH1 99/0 · HOPDONG_KH 225/0 · MANKHACH3 72/0 · DIEMHESO2 43 · DIEMHESO3 93 ·
 GIOVANG1 67 · LOINHO1 46 · TANGTAY1 57. `npm test` trên 872f4b9e4: PASS 250 · FAIL 2 — thu_NDAPI1 (môi trường máy chat) + thu_DONHOP1 D5 (vẽ 800px khi máy nặng; chạy riêng
 3/3 lần 46/0 — chập chờn theo tải, không do ghép; CHƯA KIỂM nguyên nhân). Soát độc lập phần ghép: đang chạy (chat ghi kết quả khi về).
-HEAD ĐÃ KIỂM: 872f4b9e4
 
 ### Đột biến sau ghép (chat chạy thật, 25.12) — `python3 viec/TIEN-THUA-2/dot_bien.py` trên HEAD bản ghép
 Đối chứng xanh (68 · 0). Lần chạy trọn: 54 đột biến · BẮT 53 · HỎNG 1 (BV-KET: neo cũ không khớp vì két nay ở cauDongTienSo) → chat sửa neo BV-KET theo công thức
@@ -754,7 +752,6 @@ Mình đã đọc /tmp/claude-0/s/163502772210/scratchpad/diff_bm.txt, `git diff
 
 SOÁT BẢO MẬT: ĐẠT
 
-HEAD ĐÃ KIỂM: 9b8fded1
 
 ### Nghiệm thu vòng này — đếm từng điểm của mục cuối phiếu ("BC: A+B" 25.12)
 1. Ô Tiền mặt = cash_amount + lam_tron + tien_thoi, dùng chung `/daily` + `/sales`; thêm MỘT cột `tien_thoi` — `server/routes/reports.js:31,37`; BC1 (so BẰNG két), BC3 (/sales); BV-BC-CASH, BV-BC-COT BẮT.
@@ -815,4 +812,10 @@ phải commit trước; B-PHANTICH: nối lệnh script với lệnh khác; B-CH
 A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 972 s / trần 1800 s (kho đủ lịch sử — BH2 / SAOLUUDEM1 / NDAPI1 xanh)
 ✓ CỔNG CHẠY ĐẠT
 
-HEAD ĐÃ KIỂM: cacf7bb4
+## Chat POS bàn 53 — soát lần cuối vòng Báo cáo + ghép main 67d653cb3 (26.12.2026)
+Đã đọc diff vòng Báo cáo: ô Tiền mặt cộng `tien_thoi` ở MỘT danh sách cột cho hai cửa, doanh thu không đổi, ngày không có đơn để lại thì màn y cũ. Đạt.
+Ghép: FACEID-1 đã lấy v71 → việc này **v72** (Ghi chú, nhật ký, khối máy đọc, 6 bài ghim, thư App KH). Chạy trên bản ghép, 0 hỏng: TIENTHUA2 76 · HOPDONG_KH 245 · CT1b 132 · DIEMHESO2 43 · DIEMHESO3 93 ·
+GIOVANG1 67 · LOINHO1 46 · TANGTAY1 57 · KHTHEMTT1 51 · FACEID1 86 · QUYENTHEM2 72 · QUYENTHEM2_pin 47 · KHOIPHUC1 62.
+SOÁT LẦN CUỐI: chat soát thay
+
+HEAD ĐÃ KIỂM: 3f6f1d07
