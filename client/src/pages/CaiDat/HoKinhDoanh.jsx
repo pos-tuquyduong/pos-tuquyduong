@@ -62,7 +62,7 @@ export default function HoKinhDoanh() {
   const suaKhung = (i, truong, v) => setLich((ds) => suaKhungTuan(ds, i, truong, v));
   const themKhung = () => setLich((ds) => themKhungTuan(ds, dangDung[0]?.id || 1));
   const luuLich = (ds, md) => pin('Lưu lịch chuyển hộ', 'lưu lịch chuyển hộ', async (p) => {
-    await hoApi.luuLich({ lich: ds.map((k) => ({ ...k, ho: Number(k.ho) })), mac_dinh: Number(md), pin: p }); baoXong('Đã lưu lịch chuyển hộ'); await tai();
+    await hoApi.luuLich({ lich: ds.map((k) => (k.nghi ? k : { ...k, ho: Number(k.ho) })), mac_dinh: Number(md), pin: p }); baoXong('Đã lưu lịch chuyển hộ'); await tai();
   });
   const doiNgay = (ho) => pin(`Đổi sang ${tenHo(ho)} ngay`, 'đổi hộ', async (p) => {
     const r = await hoApi.doiTay({ ho: Number(ho), pin: p });

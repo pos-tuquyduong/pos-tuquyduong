@@ -70,10 +70,11 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 const DateGoc = Date;
 const datGio = (ms) => {
   if (ms == null) { global.Date = DateGoc; return; }
-  const lech = ms - DateGoc.now();
+  // Đồng hồ giả chạy CHẬM 20 lần: ca đặt đúng 11:59:59 / 23:59:59 không trôi qua ranh khi máy chậm.
+  const dau = DateGoc.now(), nay = () => ms + Math.floor((DateGoc.now() - dau) / 20);
   global.Date = class extends DateGoc {
-    constructor(...a) { super(...(a.length ? a : [DateGoc.now() + lech])); }
-    static now() { return DateGoc.now() + lech; }
+    constructor(...a) { super(...(a.length ? a : [nay()])); }
+    static now() { return nay(); }
   };
 };
 const luc = (ngay, gio) => datGio(DateGoc.parse(`${ngay}T${gio}+07:00`));
@@ -81,6 +82,7 @@ const cong = (ngay, n) => new DateGoc(DateGoc.parse(ngay + 'T00:00:00Z') + n * 8
 const HOM_NAY = new DateGoc().toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 10);
 // Tuần thử của đơn thật: Thứ Hai đầu tiên SAU hôm nay ít nhất hai ngày (để T7, CN liền trước cũng chưa qua).
 const T2 = (() => { let d = cong(HOM_NAY, 2); while (new DateGoc(d + 'T00:00:00Z').getUTCDay() !== 1) d = cong(d, 1); return d; })();
+const NHUAN = (() => { let n = Number(HOM_NAY.slice(0, 4)) + 1; while (n % 4 || n % 100 === 0) n++; return `${n}-02-29`; })();   // 29/02 của năm nhuận kế tiếp
 const [T7, CN, T3, T4, T5] = [cong(T2, -2), cong(T2, -1), cong(T2, 1), cong(T2, 2), cong(T2, 3)];
 
 // Hàm CŨ (server/ho/tinh.js trước LICH-HO-2) — chép nguyên để so lịch cũ từng phút.
@@ -95,6 +97,96 @@ const hanCu = (lich, now) => {
   const ke = lich.filter((x) => x.tu > gio).sort((a, b) => (a.tu < b.tu ? -1 : 1))[0];
   return ke ? `${ngay}T${ke.tu}:00` : `${cong(ngay, 1)}T00:00:00`;
 };
+
+/** Dựng một màn bằng React rút gọn (useState / useEffect nhớ theo đường dẫn phần tử) để BẤM THẬT: đọc phần tử, gọi onClick / onChange của nó.
+ *  Máy chủ (hoApi), quyền, ô PIN, biểu tượng là đồ giả — cái được thử là dây nối của HoKinhDoanh.jsx + LichHo.jsx. */
+function moMan(tep, gia) {
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const kq = esbuild.buildSync({ entryPoints: [tep], bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}' },
+    external: ['react', 'react/jsx-runtime', 'lucide-react', '*/AuthContext', '*/utils/api', '*/HoiPin', '*/LoiO', '*/thongBaoKho.js'] });
+  const o = new Map(), hen = [];
+  let duong = '', i = 0;
+  const react = {
+    useState(dau) { const kh = `${duong}#${i++}`; if (!o.has(kh)) o.set(kh, typeof dau === 'function' ? dau() : dau); return [o.get(kh), (v) => o.set(kh, typeof v === 'function' ? v(o.get(kh)) : v)]; },
+    useEffect(viec) { const kh = `${duong}#${i++}`; if (!o.has(kh)) { o.set(kh, 1); hen.push(viec); } },
+  };
+  const jsx = (type, p, key) => ({ type, p, key });
+  const rong = () => null, pin = {};
+  const mac = (fn) => Object.assign(fn, { __esModule: true, default: fn });
+  const NHA = { react, 'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: '' }, 'lucide-react': new Proxy({}, { get: () => rong }), AuthContext: { useAuth: () => ({ user: { role: 'owner' }, hasPermission: () => true }) },
+    api: { hoApi: gia }, HoiPin: mac((p) => { Object.assign(pin, p); return null; }), LoiO: mac(rong), 'thongBaoKho.js': { baoXong: rong, baoLoiTu: rong, lyDoLoi: String } };
+  const mod = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mod, mod.exports, (t) => NHA[t] || NHA[t.split('/').pop()]);
+  const mo = (e, d) => {
+    if (Array.isArray(e)) return e.flatMap((x, j) => mo(x, `${d}/${x?.key ?? j}`));
+    if (e == null || typeof e === 'boolean') return [];
+    if (typeof e !== 'object') return [String(e)];
+    if (typeof e.type === 'function') { duong = `${d}/${e.type.name}:${e.key ?? ''}`; i = 0; const d2 = duong; return mo(e.type(e.p), d2); }
+    return e.type === '' ? mo(e.p.children, d) : [{ the: e.type, p: e.p, con: mo(e.p.children, `${d}/${e.key ?? ''}`) }];
+  };
+  const ve = () => mo(jsx(mod.exports.default, {}), '');
+  const phang = (ds) => ds.flatMap((n) => (n.the ? [n, ...phang(n.con)] : []));
+  const chu = (n) => (n.the ? n.con.map(chu).join('') : n).replace(/\s+/g, ' ');
+  const tim = (the, ten) => phang(ve()).filter((n) => n.the === the && (chu(n).trim() === ten || n.p['aria-label'] === ten));
+  const xong = async () => { while (hen.length) await hen.shift()(); await new Promise((r) => setTimeout(r, 0)); };
+  return {
+    xong, tim, chu: () => ve().map(chu).join(' '), dem: (the, loc) => phang(ve()).filter((n) => n.the === the && loc(n.p)).length,
+    bam: (ten) => { const n = tim('button', ten); if (n.length !== 1 || n[0].p.disabled) throw new Error(`nút "${ten}": ${n.length} nút${n[0]?.p.disabled ? ', đang khoá' : ''}`); n[0].p.onClick(); },
+    go: (ten, v) => { const n = tim('input', ten); if (n.length !== 1) throw new Error(`ô "${ten}": ${n.length}`); n[0].p.onChange({ target: { value: v } }); },
+    goPin: async () => { ve(); if (!pin.mo) throw new Error('chưa hỏi PIN'); await pin.chay('2468'); pin.dong(); },
+  };
+}
+
+/** F10–F13: bấm thật màn Hộ kinh doanh, soi đúng thứ gửi lên máy chủ (gửi nhầm lịch cũ = tiền đi sai hộ mà màn vẫn báo "Đã lưu"). */
+async function bamThu(k, TUAN, { H1, H2, H3 }) {
+  const tep = path.join(GOC, 'client', 'src', 'pages', 'CaiDat', 'HoKinhDoanh.jsx');
+  const mo = async (d) => {
+    const gui = [], doi = [];
+    const m = moMan(tep, { tai: async () => ({ mac_dinh: 1, dang_ban: { ho: 1, theo: 'mac_dinh' }, ...d }), luuLich: async (b) => { gui.push(b); }, doiTay: async (b) => { doi.push(b); return {}; } });
+    m.xem = m.chu; m.chu(); await m.xong();
+    return Object.assign(m, { gui, doi });
+  };
+  const ca = async (ten, fn) => { let r; try { r = await fn(); } catch (e) { r = `ném: ${e.message}`; } k(ten, r === true, typeof r === 'string' ? r.slice(0, 400) : js(r)); };
+  const N30 = { ngay: '2099-12-30', tu: '12:00', den: '19:00', ho: 2 }, N29 = { ngay: '2099-12-29', nghi: true };
+
+  await ca('F10 bấm thật: bỏ T7, CN → "Có thay đổi chưa lưu." → Lưu lịch + PIN → máy chủ nhận ĐÚNG lịch vừa sửa (không phải lịch cũ), mặc định hộ 1', async () => {
+    const m = await mo({ ho: [H1, H2], lich: [TUAN] });
+    const truoc = m.xem().includes('chưa lưu');
+    m.bam('T7'); m.bam('CN');
+    const sau = m.xem().includes('Có thay đổi chưa lưu.');
+    m.bam('Lưu lịch'); await m.goPin();
+    return (!truoc && sau && js(m.gui) === js([{ lich: [{ ...TUAN, thu: [1, 2, 3, 4, 5] }], mac_dinh: 1, pin: '2468' }])) || `${truoc} ${sau} ${js(m.gui)}`;
+  });
+  await ca('F11 bấm thật thêm ngày: giờ điền sẵn từ lịch tuần, đang thêm dở thì nút Lưu khoá; ngày thêm sau mà sớm hơn đứng trước; thêm trùng ngày bị báo; Bỏ một ngày → máy chủ nhận đúng phần còn lại', async () => {
+    const m = await mo({ ho: [H1, H2], lich: [TUAN] });
+    const buoc = [];
+    m.bam('Thêm ngày cụ thể');
+    buoc.push(m.tim('button', 'Lưu lịch')[0].p.disabled === true, m.tim('input', 'Từ (ngày cụ thể)')[0].p.value === '12:00', m.tim('input', 'Đến (ngày cụ thể)')[0].p.value === '19:00');
+    m.go('Ngày cụ thể', N30.ngay); m.bam('Thêm ngày này');
+    m.bam('Thêm ngày cụ thể'); m.go('Ngày cụ thể', N29.ngay); m.bam('Cả ngày bán bằng Bốn Mùa'); m.bam('Thêm ngày này');
+    m.bam('Lưu lịch'); await m.goPin();
+    buoc.push(js(m.gui[0].lich) === js([TUAN, N29, N30]));
+    m.bam('Thêm ngày cụ thể'); m.go('Ngày cụ thể', N30.ngay); m.bam('Thêm ngày này');
+    buoc.push(m.dem('div', (p) => p.role === 'alert') === 1, m.tim('button', 'Thêm ngày này').length === 1);
+    m.bam('Huỷ'); m.bam(`Bỏ ngày ${N30.ngay}`);
+    m.bam('Lưu lịch'); await m.goPin();
+    buoc.push(js(m.gui[1].lich) === js([TUAN, N29]));
+    return buoc.every((x) => x === true) || `${js(buoc)} ${js(m.gui)}`;
+  });
+  await ca('F12 bấm thật "Đổi ngay sang Nắng 9" + PIN → máy chủ nhận đổi sang hộ 2; đang bán hộ 2 thì nút đổi về hộ 1', async () => {
+    const m = await mo({ ho: [H1, H2], lich: [TUAN] }), m2 = await mo({ ho: [H1, H2], lich: [TUAN], dang_ban: { ho: 2, theo: 'lich', den: '2099-12-30T19:00:00' } });
+    m.bam('Đổi ngay sang Nắng 9'); await m.goPin(); m2.bam('Đổi ngay sang Bốn Mùa'); await m2.goPin();
+    return js([m.doi, m2.doi]) === js([[{ ho: 2, pin: '2468' }], [{ ho: 1, pin: '2468' }]]) || js([m.doi, m2.doi]);
+  });
+  await ca('F13 quán ba hộ, lịch có thứ + hai ngày: màn nhiều khung chỉ vẽ ô giờ cho khung tuần, hai ngày hiện thành câu; Lưu lại không mất gì, Bỏ một ngày thì chỉ mất ngày đó', async () => {
+    const lich = [{ ...TUAN, thu: [1, 2] }, N29, N30];
+    const m = await mo({ ho: [H1, H2, H3], lich });
+    const o = m.dem('input', (p) => p.type === 'time'), c = m.xem();
+    m.bam('Lưu lịch'); await m.goPin();
+    m.bam(`Bỏ ngày ${N29.ngay}`); m.bam('Lưu lịch'); await m.goPin();
+    return (o === 2 && c.includes('30/12: 12:00–19:00 bán bằng Nắng 9') && c.includes('29/12: cả ngày bán bằng Bốn Mùa') && c.includes('T2, T3') && js(m.gui.map((x) => x.lich)) === js([lich, [lich[0], N30]])) || `${o} ${js(m.gui)} ${c.slice(0, 200)}`;
+  });
+}
 
 async function main() {
   // ═════════════════════════════════════════════════════════════════════════
@@ -238,13 +330,13 @@ async function main() {
     const b3b = await saiCa([[{ ...N, ngay: T4 }, { ngay: T4, tu: '10:00', den: '11:00', ho: 2 }], [{ ...N, ngay: T4 }, { ngay: T4, nghi: true }], [{ ...N, ngay: T4, thu: [1] }], [{ ...N, nghi: true }],
       [{ ngay: T4, nghi: 1 }], [{ ...N, ngay: T4, nghi: 'có' }]]);
     k('B3b một ngày hai dòng (hai khung · khung + nghi) · vừa thu vừa ngay · nghi không ngay · nghi không phải true / false → 400 LICH_HO_SAI', b3b === '', b3b);
-    const trung = await lich([{ ...N, ngay: '2028-02-29' }, { ngay: '2028-02-29', nghi: true }]);
-    k('B3c lời báo ngày trùng nêu đúng ngày kiểu Việt Nam (29/02/2028)', la(trung, 400, 'LICH_HO_SAI') && /29\/02\/2028/.test(trung.j.error), moTa(trung));
+    const trung = await lich([{ ...N, ngay: NHUAN }, { ngay: NHUAN, nghi: true }]);
+    k('B3c lời báo ngày trùng nêu đúng ngày kiểu Việt Nam (29/02 của năm nhuận kế tiếp)', la(trung, 400, 'LICH_HO_SAI') && trung.j.error.includes(`29/02/${NHUAN.slice(0, 4)}`), moTa(trung));
     k('B3d sau mọi lần bị từ chối, lịch đã lưu KHÔNG đổi', js(await luuTho()) === js(mong), js(await luuTho()));
 
     const dung = async (l) => { const r = await lich(l); return la(r, 200) ? '' : `${js(l)} → ${moTa(r)}`; };
     const b4 = [await dung([{ ...TUAN, thu: [1, 2, 3, 4, 5] }, { tu: '08:00', den: '14:00', ho: 2, thu: [6] }]), await dung([{ tu: '06:00', den: '12:00', ho: 1 }, { ...TUAN, thu: [1] }]),
-      await dung([{ ...TUAN }, { ngay: T4, tu: '18:00', den: '22:00', ho: 2 }]), await dung([{ ngay: T4, tu: '18:00', den: '22:00', ho: 2 }]), await dung([{ ngay: '2028-02-29', ...N }]),
+      await dung([{ ...TUAN }, { ngay: T4, tu: '18:00', den: '22:00', ho: 2 }]), await dung([{ ngay: T4, tu: '18:00', den: '22:00', ho: 2 }]), await dung([{ ngay: NHUAN, ...N }]),
       await dung([{ ...TUAN, thu: [1, 2, 3, 4, 5, 6, 7] }]), await dung([{ ngay: T4, ...N, nghi: false }]), await dung([])].filter(Boolean);
     k('B4 (K5 — không chặn oan) khung chồng giờ nhưng KHÁC ngày · khung mọi ngày + khung một thứ nối liền · ngày cụ thể chồng giờ lịch tuần · chỉ ngày cụ thể · 29/02 năm nhuận · đủ bảy thứ · nghi: false · lịch rỗng → 200',
       b4.length === 0, b4.join(' | '));
@@ -350,8 +442,8 @@ async function main() {
       && (await dem("SELECT COUNT(*) AS n FROM pos_nhat_ky_cai_dat WHERE khoa = 'ho_lich'")) === nk0 + 2, `${moTa(m)} ${moTa(n)} ${cuoi}`);
     luc(T7, '10:00:00');
     await lich([{ tu: '00:00', den: '12:00', ho: 2, thu: [1] }]);
-    const c2 = await banLuc([[CN, '23:59:59'], [T2, '00:00:00']]);
-    k('C2 đơn Chủ nhật 23:59:59 → hộ 1; thứ Hai 00:00:00 → hộ 2 (khung thứ Hai 00:00–12:00)', js(c2) === '[1,2]', js(c2));
+    const c2 = await banLuc([[CN, '09:00:00'], [CN, '23:59:59'], [T2, '00:00:00']]);
+    k('C2 đơn Chủ nhật 09:00 (đúng giờ của khung nhưng khác thứ) và 23:59:59 → hộ 1; thứ Hai 00:00:00 → hộ 2 (khung thứ Hai 00:00–12:00)', js(c2) === '[1,1,2]', js(c2));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -441,6 +533,9 @@ async function main() {
       && c.includes('Thêm ngày cụ thể') && (c.match(/Lưu lịch/g) || []).length === 1, c.slice(400));
     const t0 = chu(vong([], { ho: 1, theo: 'mac_dinh' }));
     k('F5 chưa có lịch: "Ngoài giờ của Nắng 9", "Chưa chọn ngày nào: lúc nào cũng bán bằng Bốn Mùa.", nút đổi sang Nắng 9', ['Ngoài giờ của Nắng 9', 'Đổi ngay sang Nắng 9'].every((x) => t0.includes(x)) && t0.replace(/ ([,.])/g, '$1').includes('Chưa chọn ngày nào: lúc nào cũng bán bằng Bốn Mùa.'), t0.slice(0, 400));
+    const tn = [[{ ngay: '2099-12-30', tu: '08:00', den: '22:00', ho: 2 }], [{ ngay: '2099-12-30', nghi: true }]].map((l) => chu(vong(l, { ho: 1, theo: 'mac_dinh' })).replace(/ ([,.])/g, '$1'));
+    k('F5b chưa chọn thứ nào mà có ngày cụ thể của hộ 2 → câu đọc lại nói đúng "chỉ bán bằng Nắng 9 vào ngày cụ thể ghi dưới đây", không nói "lúc nào cũng"; chỉ có ngày nghỉ → vẫn "lúc nào cũng bán bằng Bốn Mùa"',
+      tn[0].includes('Chưa chọn thứ nào: chỉ bán bằng Nắng 9 vào ngày cụ thể ghi dưới đây. Giờ còn lại bán bằng Bốn Mùa.') && !tn[0].includes('lúc nào cũng') && tn[1].includes('lúc nào cũng bán bằng Bốn Mùa.'), tn[0].slice(200, 460));
     const t1 = chu(vong([TUAN], { ho: 1, theo: 'doi_tay', den: `${T2}T19:00:00` })), t2 = chu(vong([TUAN], { ho: 2, theo: 'doi_tay', den: `${T3}T00:00:00` }));
     k('F6 đổi tay: nói rõ lúc tự về lịch — "tới 19:00 tự về lịch" / hạn 00:00 → "hết ngày tự về lịch"', t1.includes('Bạn vừa đổi tay, tới 19:00 tự về lịch') && t2.includes('Bạn vừa đổi tay, hết ngày tự về lịch'), `${t1.slice(0, 130)} ‖ ${t2.slice(0, 130)}`);
     const xem2 = vong([{ ...TUAN, thu: [1] }, { ngay: '2099-12-30', nghi: true }], { ho: 1, theo: 'mac_dinh' }, { duocSua: false });
@@ -450,6 +545,7 @@ async function main() {
     const hk = doc('client', 'src', 'pages', 'CaiDat', 'HoKinhDoanh.jsx'), lh = doc('client', 'src', 'pages', 'CaiDat', 'LichHo.jsx') + doc('client', 'src', 'utils', 'lichHo.js');
     k('F8 HoKinhDoanh.jsx chọn màn bằng docLichGon, vẽ <LichHo khi có, KHÔNG thì giữ màn đang có (Thêm giờ chuyển, Hộ mặc định, Đổi hộ ngay còn đó)', /docLichGon\(d\)/.test(hk) && /<LichHo\b/.test(hk) && ['Thêm giờ chuyển', 'Hộ mặc định (ngoài các giờ trên)', 'Đổi hộ ngay'].every((x) => hk.includes(x)));
     k('F9 tên hộ không viết cứng trong màn mới, không fetch trần / localStorage', lh.length > 500 && !/sami|tứ quý/i.test(lh.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')) && !/\bfetch\(|localStorage/.test(lh));
+    await bamThu(k, TUAN, { H1, H2, H3 });
     k("G1 kiem_tra_truoc_khi_giao.js chạy bài này", /^chayBaiThat\('cong_cu\/thu_LICHHO2\.js'/m.test(doc('kiem_tra_truoc_khi_giao.js')));
   }
 

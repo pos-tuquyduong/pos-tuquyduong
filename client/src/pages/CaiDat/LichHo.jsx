@@ -72,7 +72,8 @@ export default function LichHo({ gon, dangBan, duocSua, luu, doiNgay }) {
       <p role="status" style={{ background: 'var(--vang-nhat)', borderRadius: 10, padding: '11px 12px', margin: '14px 0 12px', fontSize: 15.5, lineHeight: 1.5 }}>
         {loi || (l.thu.length
           ? <><b>{gomThu(l.thu)}</b>, từ <b>{l.tu}</b> đến <b>{l.den}</b> bán bằng <b>{t2}</b>. Giờ còn lại bán bằng <b>{t1}</b>.</>
-          : <>Chưa chọn ngày nào: lúc nào cũng bán bằng <b>{t1}</b>.</>)}
+          : l.ngay.some((k) => !k.nghi) ? <>Chưa chọn thứ nào: chỉ bán bằng <b>{t2}</b> vào ngày cụ thể ghi dưới đây. Giờ còn lại bán bằng <b>{t1}</b>.</>
+            : <>Chưa chọn ngày nào: lúc nào cũng bán bằng <b>{t1}</b>.</>)}
       </p>
 
       {(l.ngay.length > 0 || duocSua) && <div style={{ ...PHU, margin: '14px 0 6px' }}>Ngày cụ thể (thay lịch trên)</div>}
@@ -105,8 +106,8 @@ export default function LichHo({ gon, dangBan, duocSua, luu, doiNgay }) {
       )}
 
       {duocSua && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '14px 0 18px' }}>
-          <button className="btn btn-primary" style={{ flexShrink: 0 }} disabled={!!loi || !!them} onClick={() => luu(ghiLichGon(l))}><Save size={16} /> Lưu lịch</button>
+        <div style={{ display: 'grid', gap: 6, margin: '14px 0 18px', textAlign: 'center' }}>
+          <button className="btn btn-primary" style={{ justifyContent: 'center' }} disabled={!!loi || !!them} onClick={() => luu(ghiLichGon(l))}><Save size={16} /> Lưu lịch</button>
           {(them || coDoi) && <span style={PHU}>{them ? 'Thêm hoặc huỷ ngày đang chọn rồi mới lưu.' : 'Có thay đổi chưa lưu.'}</span>}
         </div>
       )}

@@ -19,7 +19,7 @@ export function gomThu(thu) {
 }
 
 /** Thứ 1–7 của ngày "YYYY-MM-DD": đếm ngày từ 01/01/1970 (thứ Năm) theo giờ VN, không theo múi giờ của máy. */
-const thuCua = (ngay) => ((Math.floor(docGioVN(ngay).getTime() / 36e5 + 7) / 24 + 3) % 7) + 1;
+const thuCua = (ngay) => (((docGioVN(ngay).getTime() + 7 * 36e5) / 864e5 + 3) % 7) + 1;
 
 /** "T4 30/12: 08:00–22:00 bán bằng …" · "T5 31/12: cả ngày bán bằng <hộ mặc định>". `ten(id)` → tên hộ. */
 export function cauNgay(k, ten, macDinh = 1) {
