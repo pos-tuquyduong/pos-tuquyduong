@@ -994,7 +994,7 @@ async function main() {
       /<small>Giờ vàng, đợt giảm giá và giá hạng vẫn áp bình thường<\/small>/.test(nhanCt), nhanCt.replace(/\s+/g, ' ').slice(-200));
     const fCt = doc('client', 'src', 'pages', 'CaiDat', 'ChuongTrinh.jsx').replace(/\/\/.*$/gm, '');
     k('K8 (Q7) form Cài đặt › Chương trình: danh sách "món được miễn" bỏ món đã bật công tắc (lọc khong_vao_ct cùng chỗ lọc topping)',
-      /mon: \([^\n]*\)\.filter\(\(p\) => !p\.la_topping && !Number\(p\.khong_vao_ct\)\)/.test(fCt));
+      /const mon = \([^\n]*\)\.filter\(\(p\) => !p\.la_topping\);/.test(fCt) && /[ {]mon: mon\.filter\(\(p\) => !Number\(p\.khong_vao_ct\)\)/.test(fCt));   // COMBO-1b: danh sách của combo (monCombo) giữ cả món đã bật
   });
 
   // ═════════════════════════════════════════════════════════════════════════

@@ -54,7 +54,7 @@ export function datCombo(gio, moi, boKey = null) {
 
 /** Cộng các dòng MÁY CHỦ trả của một dòng giỏ → { goc, tien } (giá chưa giảm / phải trả). */
 export const tienDong = (ds) => ds.reduce((s, d) => ({ goc: s.goc + d.unit_price * d.quantity,
-  tien: s.tien + (d.flash_unit_price ?? d.tier_unit_price ?? d.unit_price) * d.quantity }), { goc: 0, tien: 0 });
+  tien: s.tien + (d.flash_unit_price ?? d.tier_unit_price ?? d.gia_ct ?? d.unit_price) * d.quantity }), { goc: 0, tien: 0 });
 
 /** Dòng nền xanh của khung chọn: "Combo 59.000đ + chênh 10.000đ − hạng Vàng 5% → 65.550đ" — mọi số từ một lần tinh-thu của RIÊNG combo này (`r`).
  *  Topping ghi giá khách trả (hạng thường đã trừ) nên đứng SAU phần hạng của combo. `ptHang` = % riêng của combo theo hạng khách (cài ở Chương trình). */
