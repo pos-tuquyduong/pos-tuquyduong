@@ -68,3 +68,18 @@ Hai người cùng bấm: việc không ghi tiền; ghi két là sổ chỉ thê
 khác. Song song: KH-THEM-TT-2 chỉ chung `kiem_tra_truoc_khi_giao.js`. Bước 122 còn trống.
 
 Ước: máy chủ ~330 dòng, màn ~260, bài thử ~900.
+
+
+## 9. Sửa sau lượt soát kế hoạch (thắng các mục trên khi khác nhau)
+1. **Tắt hộ 2 giữa năm:** nếu "quán hai hộ" chỉ xét hộ đang dùng thì tắt hộ 2 là số của hộ 2 nhập vào hộ 1 (sai luỹ kế thuế). → `hoDangXem` lọc khi quán ĐÃ TỪNG có hộ thứ hai (có dòng
+   ở `pos_ho_kd`). `nhieuHo` giữ nguyên ở `ho/doi.js`, không dời.
+2. **Gift card:** `giftCard.soLieu` nhận hàm đọc GỐC (không qua kính), không thì đối chiếu thẻ báo lệch giả. Tiền bán gift theo hộ vẫn có ở Sổ sách (`trong_do_gift`) và tab Thuế.
+3. **`donChoTuTruoc` giữ đúng hai nhánh cũ** (App, giao). Bill chưa thu chỉ thêm vào điều kiện "không được giấu" của danh sách.
+4. **"Sửa số vừa đếm" gửi kèm `sua_lan`** = id lần đang sửa; không phải lần đếm mới nhất của khay trong ngày (người khác vừa đếm, hoặc chưa đếm lần nào) → 409 `LAN_DEM_DA_KHAC`, không ghi.
+5. **Chốt của dòng `sua` tính ở `xepChot`** (dùng chung ketHo, khayLuc, docChot); khay đã rút so bằng chốt đó. Ngày của thời một khay vẫn nối từ mốc đầu ngày, màn giữ một nút.
+6. `?goi=` (mở từ Cài đặt) có lọc hộ; chỉ `?phone=` (xem một khách) không lọc.
+7. Thuế: thêm "Trong đó: bán gói trả trước" và "Đang giữ trong ví khách (cả quán)". Luật 8 phiếu 1b nói gói như tiền nhận trước, còn Báo cáo đang tính gói vào ngày bán; phiếu 1c cấm đổi luật doanh thu và
+   phiếu 1b đòi tab Thuế KHỚP Báo cáo → giữ số của Báo cáo, tách số gói ra cho kế toán thấy, ghi Phát hiện.
+8. `todayStats` theo hộ. Link mở một đơn của hộ kia từ Gói SP / Nhật ký → màn Đơn nói rõ đơn có thể của hộ khác.
+9. Ngoài phạm vi, ghi Phát hiện: tab Sự cố (`damages.js`), Yêu cầu hoàn (`refunds.js`) chưa lọc hộ.
+Thêm bằng chứng mạnh cho Σ: XOÁ hẳn dữ liệu hộ 1 khỏi kho thử rồi đọc cả quán → phải bằng đúng những gì hộ 2 đã thấy qua kính.
