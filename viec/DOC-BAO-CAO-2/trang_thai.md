@@ -32,11 +32,11 @@ Chưa rà được nhánh `viec/*` khác (người gác chặn `git ls-remote`) 
    `viec/CO-LY-1/dot_bien.py` chuỗi `SELECT id, product_id, product_code, co_ma, quantity,` (nay là hằng `COT_DONG`).
 8. Công cụ bộ nhớ của phiên bị người gác chặn ([CC-LA]) → không đọc / ghi ghi nhớ nào.
 
-## Đột biến — chỗ vá → tên (69/69 bị bắt, đối chứng xanh 69 · 0)
+## Đột biến — chỗ vá → tên (70/70 bị bắt, đối chứng xanh 69 · 0)
 | Chỗ vá | Đột biến |
 |---|---|
 | `duLieu.js` `phaChe` | BV-PC-CUA · VS-PC-CHUA-DUYET · VS-PC-NGAY-LAM · VS-PC-MOI-LO-MOT-DONG · VS-PC-SO-RA-CA-PHIEU · BV-PC-KET-QUA · VS-PC-CA-DONG-RA · VS-PC-BO-MON-LAM-SAN |
-| `duLieu.js` `doanhThu` — phí giao | VS-PHI-CHUA-CHAY · BV-PHI-HUY · VS-PHI-BO-DON-THU · BV-NGAY-CHI-PHI-GIAO |
+| `duLieu.js` `doanhThu` — phí giao | VS-PHI-CHUA-CHAY · BV-PHI-HUY · VS-PHI-HUY-CHI-CHUYEN-DA-CHAY · VS-PHI-BO-DON-THU · BV-NGAY-CHI-PHI-GIAO |
 | `duLieu.js` `doanhThu` — giảm sàn | BV-GIAM-SAN · VS-GIAM-SAN-DON-HUY |
 | `duLieu.js` `donMuaGoi` + `tienDaTra.js` `chiaDaTra` — `tien_goi` | VS-TIEN-GOI-CA-THE · VS-TIEN-GOI-GIA-NIEM-YET · VS-TIEN-GOI-DON-HUY · VS-TIEN-GOI-THIEU-CO-MON · VS-TIEN-GOI-THIEU-SHIP · VS-TIEN-GOI-THIEU-LAM-TRON |
 | `tinh.js` `chiaGoi`, `duLieu.js` `goi` | BV-GOI-CUA · VS-GOI-LAM-TRON-XUONG · VS-GOI-TINH-TUNG-LAN · VS-GOI-HO-BAN · BV-GOI-TRA-LAI · VS-GOI-LUON-TRA-LAI · BV-GOI-LUOT-MAT · VS-GOI-DEM-DON-LAY-HUY · VS-GOI-CHIA-DEU-LAM-TRON · VS-GOI-LUY-KE-TU-DAU-KHOANG · BV-GOI-LOC-KHOANG · VS-GOI-HOAN-KHONG-SO-GIO · BV-GOI-KEP-TONG-LUOT |
@@ -366,3 +366,137 @@ Cách soát: chỉ đọc code. Tôi không chạy bài thử, đột biến hay
 **Giới hạn:** chưa kiểm bằng yêu cầu HTTP thật. Các ca khoá, trần lượt và không lộ dữ liệu cá nhân (A8, B1, B2, C1) có trong bài thử, nhưng tôi chỉ đọc chúng, không tự chạy lại.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Soát độc lập — lần 3 (HEAD 4d049072) — nguyên văn
+ĐẠT
+
+(Soát trên HEAD 4d049072, cây sạch, đã push. Còn 2 bước của phiên chính: `--day-du` và cổng.)
+
+LỖI TÌM ĐƯỢC: không còn lỗi phải sửa. Không thấy sai số tiền, lộ thông tin hay ra ngoài phạm vi. Từ 9200eb99 tới HEAD, `server/` và `client/` không đổi.
+
+**1. Bốn lỗi + hai nghi ngờ của lần 2: hết cả**
+
+| Mục lần 2 | Bằng chứng |
+|---|---|
+| Lỗi 1: "phần tiền thật" | HOP_DONG_CHI_MAI.md:90-93 đã ghi "mọi khoản CHỈ tính phần tiền thật". Dữ liệu V16 giờ có giảm tay, trừ không gắn đơn và xoá tài khoản trên ví có thưởng. |
+| Lỗi 2: các vế SỐNG | 15 đột biến mới đều BẮT. Tôi chạy trọn bộ: 69/69, đối chứng 69 · 0. |
+| Lỗi 3: gói đã lấy hết | Dòng 73 đúng code: `chiaGoi` chỉ thêm `het_quyen` khi có `het`. |
+| Lỗi 4: nơi gọi `tienDaTraTheoDong` | grep ra đúng `tienDaTra.js:91`, `:139`, `damages.js:216`, khớp kế hoạch và trang_thai. |
+| Nghi ngờ: hoàn có duyệt | Dòng 103, đúng `viKhach.js` `phanKhiHoan`. |
+| Nghi ngờ: `mon_id` NULL | Ca U8 + VS-PC-MON-NULL-THANH-0. |
+
+**2. Số tay, tôi cộng lại từ dữ liệu gieo**
+- V15: vào 995.085, ra 128.295 → 866.790.
+- Điều chỉnh tay: 7.000 − 2.000 = 5.000. Trừ không gắn đơn: 3.300 bỏ thưởng 300 = 3.000.
+- Xoá tài khoản: 50.000 + 100.000 = 150.000.
+- Gift chưa nhập: 100.000 + 50.000 + 40.000 + 35.000 = 225.000.
+- Kết quả 493.790, bằng `giu_ho.tien_nap` máy tính.
+- L8 = 1.739.501 và V17 (42.495 / −674.285) cũng đúng, khớp lý do ghi cạnh ca.
+
+**3. K5:** `--v1` đạt 7/7. Dòng cũ còn đủ, đúng từng trường. Dòng thêm: `/doanh-thu` 1, `/vi` 13, mọi số v1 của chúng = 0.
+
+**4. K1:** không thấy câu nào sai code trong các phần đã đối chiếu (hợp đồng, trang_thai, ke_hoach, chú thích `server/chimai`). Bảng đột biến trong trang_thai khớp đúng 69 tên của script.
+
+**5. Số ca khớp bang_chung_do.txt**
+
+| Bài | Trên gốc | Trên HEAD |
+|---|---|---|
+| thu_DOCBAOCAO2 | 2 đạt · 67 hỏng · 69 ca | 69 · 0; thêm `--v1` là 76 · 0 |
+| thu_DOCBAOCAO1 | 85 · 7 | 92 · 0 |
+
+Danh sách ca đỏ cũng khớp. Cỡ một lần kéo đo lại: 46.777 byte (hợp đồng ghi ≈ 47 KB).
+
+NGHI NGỜ (gợi ý, không bắt buộc):
+- **cong_cu/thu_DOCBAOCAO2.js:350-353 — K3, NHẸ.** Chưa có ca "chuyến CHƯA chạy mà có phí huỷ".
+  - Phí huỷ chỉ được gieo trên chuyến đã chạy. Tôi đổi `duLieu.js` thành chỉ cộng `phi_huy` khi `daChay` thì cả bài vẫn xanh.
+  - Code hiện đúng, cùng phép với `giaoHang.js:940`. Nhưng huỷ trước khi lấy hàng có lẽ là ca hay gặp nhất của phí huỷ.
+  - Khoá rẻ: thêm `huy: …` vào chuyến `tim_xe` dòng 351, sửa số G1, thêm một đột biến.
+- **HOP_DONG_CHI_MAI.md:103** chỉ nói hoàn có duyệt. Đền bù trên đơn trả bằng ví có thưởng cũng làm `vao_that` nhỏ hơn số đền (`wallets.js:128-133` chia thưởng cho cả `compensation`). Câu "cả hai đã BỎ tiền thưởng" ngay trên vẫn đúng; thêm mấy chữ "và đền bù" thì rõ hơn.
+- Trong 14 đột biến tôi tự viết, 11 bị bắt. Ngoài vế phí huỷ, hai vế nữa sống ở bài 2 nhưng không phải lỗ:
+  - Bỏ `t.ho_id` trong `HO_VI`: bộ DOC-BAO-CAO-1 đã có `BV-NAP-TAY-HO` nhắm ca E6c (tôi không chạy lại bộ đó).
+  - Bỏ `DK_TONG_DON` ở `giam_san`: tương đương, vì đơn thử luôn là `cancelled` nên đã bị vế tính doanh thu loại.
+
+NGHIỆM THU: 16/18 mục có bằng chứng · 2 mục chờ phiên chính
+
+| Mục | Bằng chứng |
+|---|---|
+| 1. `/pha-che` | P1–P8, U1, U8 |
+| 2. Phí giao = Đối soát | G1–G4 (28 ngày), U1, U2 |
+| 3. `giam_san` + phép kiểm Σ | D1, D2, U2, U5 |
+| 4. `tien_goi` | D3, D4, D4b, D5, U2, U5 |
+| 5. `/goi` | L0–L12, L6b, L7b, U1, U3, U7 |
+| 6. `/vi` + danh sách trắng | V0–V14, V4b, V7b, V12b, U1, U4, U6 |
+| 7. Khớp `giu_ho.tien_nap` | V15, V16, V16b |
+| 8. Mục "Bù trừ hai hộ" | hợp đồng mục Bù trừ, C2, V17 |
+| 9. PHIEN_BAN 2, nhật ký, khối máy đọc, `tinh.CUA` | F5, B1a, C2 |
+| 10. Đỏ trên gốc → xanh | tôi chạy lại, khớp |
+| 11. Đột biến VS- / BV- có đối chứng | 69/69, đối chứng xanh |
+| 12. K5 bảy cửa v1 | `--v1` 7/7 |
+| 13. Kịch bản hai hộ, số tay | V1–V6, V17, L1, L2 |
+| 14. Không dữ liệu cá nhân, giá vốn, cửa ghi | C1, C3, P8 |
+| 15. Trần, trang, 366 ngày, nhật ký, đo 9 cửa | thu_1 92 · 0; 46.777 byte |
+| 16. Soát bảo mật | trang_thai: ĐẠT ở 9200eb99; `server/` không đổi từ đó |
+| 17. `npm test -- --day-du` | chờ phiên chính |
+| 18. `tu_chay/cong.js chay` | chờ phiên chính |
+
+CHƯA SOÁT ĐƯỢC:
+- `--day-du`, giả lập quầy và cổng.
+- Dữ liệu thật trên Turso: đơn gói chưa có hộ, lượt `/deliver` cũ, gift đã huỷ mã, thời gian kéo 366 ngày.
+- Các nhánh `viec/*` đang mở song song.
+
+BÀI HỌC:
+- **KHOÁ:** hai số cạnh nhau mà điều kiện khác nhau (phí thật cần "đã chạy", phí huỷ thì không) phải có một dòng dữ liệu tách được hai điều kiện: chuyến chưa chạy nhưng có phí huỷ.
+- **NGUYÊN TẮC:** ví dụ số trong hợp đồng lấy từ dữ liệu có đủ mọi ngăn (thưởng, quà) và được bài thử so trực tiếp (V16b). Cách này đã bịt được lỗi của cả hai lần soát trước.
+
+Sau lần 3 (không đổi `server/`, không đổi số ca): làm hai gợi ý — chuyến chưa chạy bị phạt huỷ 2.000 (ca G1, đột biến VS-PHI-HUY-CHI-CHUYEN-DA-CHAY, bộ đột biến nay 70/70) và hợp đồng thêm "và đền bù".
+
+## Bài học
+**KHOÁ** (đã làm trong bài thử của việc này)
+1. Mỗi câu đọc có `tu` / `den` cần ca kéo HẸP so bằng phần tương ứng của lần kéo rộng — U1. Đã gây: bỏ lọc ngày ở bốn câu mà bài vẫn xanh.
+2. "Chưa ghi hộ = hộ 1" cần một ca cho TỪNG câu đọc; số theo hộ cần một ca ở hộ 2 — U2–U7.
+3. Hàm thuần nhận một "đơn" mà chỗ gọi tự kê cột SELECT: mỗi cột tiền một ca + một đột biến gỡ cột — D4b, V4b.
+4. Câu đối soát trong hợp đồng kèm ví dụ số, bài thử so ví dụ với số máy tính ra — V16b.
+5. Hai số cạnh nhau có điều kiện khác nhau: cần dòng dữ liệu tách được hai điều kiện — G1.
+
+**NGUYÊN TẮC** (đề xuất cho `KHUON_LOI.md`, ngoài Phạm vi, chưa làm)
+1. K3 · Cửa / báo cáo đọc theo khoảng ngày: bài thử chỉ kéo một khoảng rộng thì vế lọc ngày, hộ NULL, hộ 2 không được canh. Chặn: kéo từng ngày so với kéo rộng; mỗi câu đọc một dòng hộ NULL và một dòng hộ 2.
+2. K1 · Câu "A = B trừ X cộng Y" trong hợp đồng: đã gây ngược dấu (soát lần 1), rồi thiếu chữ "phần tiền thật" (lần 2) vì số ví dụ không có thưởng. Chặn: viết thành phép tính kèm số thật, dữ liệu có đủ mọi ngăn, bài thử so chuỗi.
+
+**BỎ**
+- 3 bài đỏ ở `npm test` lần đầu (BH-2, SAOLUU-DEM-1, ND-API-1): kho nông thiếu lịch sử; `git fetch -q --unshallow origin viec/DOC-BAO-CAO-2` là hết. Đã có cách trong skill bước 1.3.
+- Lệnh bị người gác chặn: heredoc sửa file, `sed -i`, lệnh ghép, `pgrep`, chạy bài thử có chữ bí mật khi chưa commit, script đọc nhật ký phiên, SendMessage — đều có lý do rõ, đã đổi cách làm.
+- Dừng ba lượt bộ kiểm đang chạy vì phải sửa bài thử giữa chừng: chạy cổng sau khi soát xong thì đỡ chờ.
+
+## Báo cáo
+VIỆC:        DOC-BAO-CAO-2 — cửa đọc Chi Mai bản 2 (chỉ đọc)
+ĐÃ SỬA:      `server/chimai/tinh.js` — danh sách cửa + trường, bảng xếp loại dòng ví `XEP_LOAI_VI`, `tienThatVi`, phép chia gói `chiaGoi`
+             `server/chimai/duLieu.js` — cửa `phaChe`, `goi`; `doanhThu` thêm bốn số; `vi` thêm `vao_that`, `ra_that`
+             `server/utils/tienDaTra.js` — tách `chiaDaTra` (kết quả không đổi) · `server/utils/giaoHang.js` — xuất `daChay`
+             `HOP_DONG_CHI_MAI.md` bản 2, mục "Bù trừ hai hộ" · `kiem_tra_truoc_khi_giao.js` thêm một dòng chạy bài
+BÀI THỬ:     thu_DOCBAOCAO2.js trên bản chưa vá → ĐỎ 67 / 69; sau khi vá → 69 đạt · 0 hỏng (thêm `--v1`: 76 · 0)
+             thu_DOCBAOCAO1.js trên bản chưa vá → ĐỎ 7 / 92; sau khi vá → 92 đạt · 0 hỏng · đột biến 70/70, đối chứng xanh
+ĐÃ RÀ K4:    `grep "tienDaTraTheoDong("` trong `server/` → 3 chỗ gọi, chữ ký giữ nguyên · nơi ghi `pos_balance_transactions` → 2 chỗ INSERT, 11 loại dòng đều đã xếp
+             KHÔNG đổi: bảy cửa bản 1 (so từng dòng), khoá, trần lượt, nhật ký, màn Cài đặt, `client/`, cấu trúc CSDL, mọi đường ghi tiền
+CHƯA KIỂM:   dữ liệu thật trên Turso (đơn gói chưa có hộ, lượt giao kiểu cũ, gift đã huỷ mã) và thời gian kéo 366 ngày trên máy thật
+             app Chi Mai đọc bản 2; các nhánh `viec/*` đang mở song song (người gác chặn `git ls-remote`)
+             phép so bảy cửa cũ (`--v1`) cần cây code gốc nên không nằm trong `npm test` — đã chạy tay
+             đột biến gỡ `t.ho_id` nằm ở bộ của DOC-BAO-CAO-1, không chạy lại
+GIT:         xem `git log --oneline -2` ở câu trả lời
+BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 2 (đề xuất) · BỎ 3
+
+### Đếm nghiệm thu
+| Mục của phiếu | Bằng chứng |
+|---|---|
+| Đỏ trên gốc → xanh | `bang_chung_do.txt` |
+| Đột biến VS- + BV- từng vế, có đối chứng | `dot_bien.py` 70/70 |
+| K5 bảy cửa v1 y nguyên | `--v1` 7/7; V13; số tay cũ của thu_DOCBAOCAO1.js |
+| Kịch bản hai hộ, số tay | V1–V6, L1, L2, V17 |
+| `/pha-che` khớp `/tieu-hao`, không giá vốn | P1–P8, U1, U8 |
+| `/doanh-thu` bốn số mới, phép kiểm | G1–G4, D1–D5, D4b, U2, U5 |
+| `/goi` đủ từng đồng, đơn mua huỷ | L0–L12, L6b, L7b, U3, U7 |
+| `/vi`, danh sách trắng, khớp giữ hộ | V0–V16b, U4, U6 |
+| Không SĐT, tên khách, từng đơn | C1, C3 |
+| Trần, trang, 366 ngày, nhật ký | thu_DOCBAOCAO1.js A–H |
+| Đo cỡ một lần kéo 7 ngày đủ 9 cửa | 46.771 byte JSON, nhật ký ≈ 58 byte |
+| Soát bảo mật | ĐẠT, 0 lỗi |
+| `npm test -- --day-du`, cổng `chay` | mục dưới |
