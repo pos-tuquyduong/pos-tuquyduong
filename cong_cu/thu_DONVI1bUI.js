@@ -263,6 +263,7 @@ async function main() {
     k('K11 khay đã đếm hôm trước, không có tiền mới → "đã đếm lần trước" + số trong khay, không báo "chưa đếm"', m.chu().includes('đã đếm lần trước') && m.chu().includes('77.000đ') && !m.chu().includes('chưa đếm'), m.chu());
     const hq = { ...kq, tu: '2026-12-25' };
     m = moMan(M.KetHo, { ...P, kq: hq }); await m.on(); ghi.length = 0;
+    k('K14 xem ngày cũ: mỗi khay một cặp ô nhập', m.cac((n) => n.the === 'input').length === 4, String(m.cac((n) => n.the === 'input').length));
     await m.go('Tiền đếm được — Tứ Quý Đường', '1000'); await m.go('Để lại trong khay — Tứ Quý Đường', '0'); await m.bam('Lưu số két', 0);
     k('K12 xem ngày cũ: khay nào cũng đếm bù được, ghi vào ngày đang xem', js(ghi[0]?.[0]) === js({ loai: 'ket', ky: '2026-12-25', khay: 1, so_tien: 1000, de_lai: 0 }), js(ghi));
     k('K13 lưu xong ô nhập trống lại (bấm lần nữa không ghi lặp)', m.cac((n) => n.the === 'input').every((n) => n.p.value === ''), js(m.cac((n) => n.the === 'input').map((n) => n.p?.value)));
