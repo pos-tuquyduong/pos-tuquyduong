@@ -692,6 +692,9 @@ async function main() {
     k('C3a bộ sinh --combo: đơn nào cũng có combo, cùng hạt → cùng đơn; không cờ → không đơn nào có combo', a.every(co) && J(a.map((d) => d.chon)) === J(b.map((d) => d.chon)) && !cu.some(co));
     k('C3b đủ kiểu trong 40 đơn: đổi món, topping trong combo, số suất > 1, hai combo khác nhau, combo chung món lẻ', a.some((d) => d.gio.some((g) => g.chon?.some((x) => x.mon))) && a.some((d) => d.gio.some((g) => g.chon?.some((x) => x.topping)))
       && a.some((d) => d.gio.some((g) => g.combo && g.sl > 1)) && a.some((d) => new Set(d.gio.filter((g) => g.combo).map((g) => g.combo)).size > 1) && a.some((d) => d.gio.some((g) => !g.combo)));
+    const nhieu = sinh(500, 4321, true).map((d) => d.quay || {});
+    k('C3c 500 đơn --combo: đơn trừ tài khoản không kèm "tiền khách đưa" (ví trả đủ thì quầy không nhập tiền — trọng tài đòi tiền thối oan); vẫn có đơn trừ tài khoản và đơn khách đưa tiền',
+      nhieu.every((q) => !(q.tru_vi && q.khach_dua)) && nhieu.some((q) => q.tru_vi) && nhieu.some((q) => q.khach_dua), `${nhieu.filter((q) => q.tru_vi && q.khach_dua).length} đơn`);
   });
 
   viet(`\nTỔNG: ${dat} đạt · ${hong} hỏng · ${dat + hong} ca`);
