@@ -116,8 +116,10 @@ async function capMaQuay(sdt, nguoiCap, ip, soCu = null) {
 /**
  * B1 — App xin mã: ba giới hạn + chèn trong MỘT câu (không đua; lần bị từ chối không chèn nên không tự tính thêm).
  * Chế độ không gửi (quay) → trả ngay: không sinh mã, không ghi, không đếm (chủ quán Q10). → { loi } | { layMaTaiQuay }.
+ * KHOA-KH-1: `khongGui` (khách đang khoá) → cùng câu ghi, cùng trần, cùng câu trả lời, nhưng KHÔNG gửi mã (không ai biết mã) — người lạ không
+ * phân biệt được SĐT bị khoá qua câu trả lời hay trần 429.
  */
-async function xinMaGui(sdt, ip) {
+async function xinMaGui(sdt, ip, { khongGui = false } = {}) {
   if (!coKenhGui()) return { layMaTaiQuay: true };
   const ma = sinhMa(), now = bayGio();
   const kq = await run(`INSERT INTO pos_kh_ma_dang_nhap (sdt, ma_bam, nguon, ip, tao_luc, het_han)
@@ -130,7 +132,7 @@ async function xinMaGui(sdt, ip) {
     sdt, now, '-1 hour', GIOI_HAN.SDT_GIO,
     ip, now, '-1 hour', GIOI_HAN.IP_GIO]);
   if (kq.changes !== 1) return { loi: 'QUA_NHIEU_LAN' };
-  await guiMaKhach(sdt, ma);
+  if (!khongGui) await guiMaKhach(sdt, ma);
   return { layMaTaiQuay: false };
 }
 

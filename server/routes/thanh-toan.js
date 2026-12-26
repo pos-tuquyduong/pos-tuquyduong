@@ -8,7 +8,8 @@ const crypto = require('crypto');
 const { query, queryOne, run } = require('../database');
 const { hoCuaPhien } = require('../ho/tinh');   // DONVI-1a: tiền vào ví thay đơn — hộ của phiên
 const { authenticate, checkPermission } = require('../middleware/auth');
-const { getNow, chuoiSoHd } = require('../utils/helpers');
+const { getNow, chuoiSoHd, cheSdt } = require('../utils/helpers');   // cheSdt: SĐT trên màn QR quầy che giữa (một hàm chung, KH-THEM-TT-1)
+const { chanKhoa } = require('../khoa_khach/duLieu');   // KHOA-KH-1: khách đang khoá — chặn việc khách đứng ở quầy
 const { loiGhi, ghiVi, trongGiaoDich } = require('./wallets');
 const { taoPhien, chotPhien, tomPhien, tienMatThu } = require('../utils/giuCho');
 const LOI_KHO = ['HET_HANG', 'THIEU_NGUYEN_LIEU', 'CHUA_CO_CONG_THUC'];   // KHO-3a: mã chặn bán theo kho (kho/banHang.js)
@@ -17,8 +18,6 @@ const LOI_KHO = ['HET_HANG', 'THIEU_NGUYEN_LIEU', 'CHUA_CO_CONG_THUC'];   // KHO
 // hoặc đường CỔNG (cùng ma_payos). Hỏi "đường KIA đã hoàn chưa": tay hỏi → xét dòng cổng; cổng hỏi → CHỈ xét dòng tay (khách chuyển hai lần thật qua
 // cổng thì cả hai vẫn vào ví — K5; hai CỔNG khác nhau cùng báo do congKiaDaBao chặn, ở cả nhánh có lẫn không SĐT). Đường GHI gọi nó TRONG giao dịch ghi
 // (BEGIN IMMEDIATE xếp hàng hai đường); GET /phien/:id chỉ đọc để hiện màn QR.
-// SĐT trên màn QR quầy: che giữa; không đúng dạng (dữ liệu cũ) thì chỉ để 3 số cuối — không bao giờ trả SĐT đủ.
-const cheSdt = (sdt) => { const s = String(sdt); const m = /^(\d{3})\d+(\d{3})$/.exec(s); return m ? `${m[1]}****${m[2]}` : `****${s.slice(-3)}`; };
 const HOAN_TIEN_TAY = 'HOÀN TIỀN TAY';
 const KHONG_HOAN_LAI = 'đã có yêu cầu hoàn — KHÔNG hoàn lần hai';
 const dongHoanCua = (q, p) => q.query(`SELECT khoa, ket_qua FROM pos_payos_su_kien WHERE (khoa = ? OR (ma_payos IS NOT NULL AND ma_payos = ?))
@@ -108,10 +107,12 @@ router.post('/phien/:id/chot', authenticate, async (req, res) => {
       return loi(res, 400, 'PHIEN_KHONG_CHOT_TAY', 'Phiên chuyển khoản chỉ chốt khi tiền về (hoặc chủ quán / quản lý xác nhận tay)');
     }
     const khachDua = (req.body || {}).cash_received;
-    if (p.cach === 'tien_mat' && khachDua != null && !(Number(khachDua) >= tienMatThu(p))) {   // LAM-TRON-1: đủ theo số đã tròn
+    // TIEN-THUA-2: bấm "không đủ tiền trả lại" → đơn không làm tròn; đủ / dư theo số CHÍNH XÁC do taoDon xét (xetTienThoi) — bỏ cổng số đã tròn
+    const giuTienThoi = (req.body || {}).giu_tien_thoi === true;
+    if (!giuTienThoi && p.cach === 'tien_mat' && khachDua != null && !(Number(khachDua) >= tienMatThu(p))) {   // LAM-TRON-1: đủ theo số đã tròn
       return loi(res, 400, 'TIEN_KHACH_DUA_THIEU', 'Tiền khách đưa chưa đủ');
     }
-    tra(res, await chotPhien(p, p.cach, { khachDua, nguoi: req.user.username, lapLai: true }));   // KET-NOI-1 B2: gửi lại lệnh chốt → đơn đã ghi
+    tra(res, await chotPhien(p, p.cach, { khachDua, giuTienThoi, nguoi: req.user.username, lapLai: true }));   // KET-NOI-1 B2: gửi lại lệnh chốt → đơn đã ghi
   } catch (err) {
     loiGhi(res, err);
   }
@@ -160,6 +161,7 @@ router.post('/phien/:id/xac-nhan-tay', authenticate, checkPermission('xac_nhan_c
 router.post('/pin', authenticate, async (req, res) => {
   try {
     const b = req.body || {};
+    if (await chanKhoa(res, b.phone)) return;
     const kq = await datPin(b.phone, b.pin, b.pin_lai, { lanDau: true, viec: 'dat_quay', nguoi: req.user.username });
     if (kq.loi) return loi(res, ...kq.loi);
     res.json({ success: true });

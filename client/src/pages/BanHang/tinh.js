@@ -1,4 +1,4 @@
-import { giaGioVangQuay } from '../../utils/gioVang.js';   // GIOVANG-1: một công thức với màn Cài đặt Giờ vàng
+import { giaGioVangQuay, giamPhanTram } from '../../utils/gioVang.js';   // GIOVANG-1: một công thức với màn Cài đặt Giờ vàng · SUA-TIEN-1 C1: làm tròn SỐ GIẢM
 /**
  * BanHang/tinh.js — phép tính THUẦN của màn Bán hàng mới (không React, không gọi máy chủ).
  * Bài thử: cong_cu/thu_BH1.js, cong_cu/thu_BH2.js. Tiền luôn do máy chủ quyết; ở đây chỉ để hiển thị và dựng thân yêu cầu.
@@ -37,8 +37,19 @@ export const tienMatQuay = (phaiTra, { vaoVi = false, khongTron = false } = {}) 
   so(phaiTra) + (khongTron ? 0 : lamTronTienMat(phaiTra, { vaoVi }).lam_tron);
 
 /** Màn kết thúc — "còn" trong tài khoản khi đơn có trừ tài khoản: số dư sau trừ + tiền lẻ vào ví (đọc đơn vừa ghi). Không trừ → undefined (không vẽ). */
-export const soDuSauDon = ({ kh, soDuDung, soDuMeDung, dong }) => (kh && soDuDung + soDuMeDung > 0
-  ? Math.max(0, kh.balance - soDuDung) + (dong.tien_le_trang_thai === 'vao_vi' ? Number(dong.lam_tron || 0) : 0) : undefined);
+// TIEN-THUA-2: + tiền trả lại khách để lại đã vào ví (đơn bấm "không đủ tiền trả lại") — vẽ cả khi đơn không trừ tài khoản (khách cần biết ví vừa tăng).
+export const soDuSauDon = ({ kh, soDuDung, soDuMeDung, dong }) => {
+  const traLaiVaoVi = dong.tien_thoi_trang_thai === 'vao_vi' ? Number(dong.tien_thoi || 0) : 0;
+  return kh && (soDuDung + soDuMeDung > 0 || traLaiVaoVi > 0)
+    ? Math.max(0, kh.balance - soDuDung) + (dong.tien_le_trang_thai === 'vao_vi' ? Number(dong.lam_tron || 0) : 0) + traLaiVaoVi : undefined;
+};
+
+/** TIEN-THUA-2: nút "Không đủ tiền trả lại" — X = khách đưa − số phải trả CHÍNH XÁC (đơn bấm nút không làm tròn; máy chủ tự tính lại). Hiện khi X > 0;
+ *  chạm được khi X ≤ trần (Cài đặt — chưa tải được trần thì mờ, không đoán). */
+export function tienThoiQuay({ dua, phaiTra, tran }) {
+  const x = Math.max(0, so(dua) - so(phaiTra));
+  return { x, hien: x > 0, duoc: x > 0 && so(tran) > 0 && x <= so(tran) };
+}
 
 /** "Đúng tiền" + các tờ LỚN HƠN số phải trả, mỗi nút ghi sẵn trả lại. */
 export function danhSachTo(phaiTra) {
@@ -83,7 +94,7 @@ export function phanTramHang(hang, laNhomDacBiet) {
 export function giaHang(giaGoc, phanTram) {
   const goc = so(giaGoc);
   const pt = Math.min(HANG_TOI_DA, Math.max(0, so(phanTram)));
-  const hang = pt ? Math.round(goc * (1 - pt / 100)) : goc;
+  const hang = pt ? goc - giamPhanTram(goc, pt) : goc;
   return { goc, hang, coGiam: hang < goc };
 }
 
@@ -93,11 +104,11 @@ const khoaMon = (m) => `${m.sx_product_type}_${m.sx_product_id}`;
  *  Tích "+ Hạng thẻ" → hạng tính trên giá đợt; không tích → giá thấp hơn giữa đợt và hạng (bằng → đợt). */
 export function giaLuatB(gia, ptHang, dot) {
   const g = so(gia), h = Math.min(HANG_TOI_DA, Math.max(0, so(ptHang)));
-  const gd = dot && so(dot.pt) > 0 ? Math.round(g * (1 - so(dot.pt) / 100)) : null;
-  const gh = h ? Math.round(g * (1 - h / 100)) : g;
+  const gd = dot && so(dot.pt) > 0 ? g - giamPhanTram(g, so(dot.pt)) : null;
+  const gh = h ? g - giamPhanTram(g, h) : g;
   if (gd == null) return gh;
   if (!h) return gd;
-  return dot.cong_hang ? Math.round(gd * (1 - h / 100)) : gh < gd ? gh : gd;
+  return dot.cong_hang ? gd - giamPhanTram(gd, h) : gh < gd ? gh : gd;
 }
 
 /** GIAM-DOT-1 — dòng giỏ mới từ món vừa chọn: mang đợt của món (xem trước theo luật B; máy chủ tự tra lại đợt, không đọc trường này). */
@@ -303,10 +314,11 @@ export function thanTinhThu(gio, khach, ma, giao = null, vouchers = []) {
   };
 }
 
-/** QUET-2: thân báo giỏ cho màn khách — null (máy chủ xoá voucher đang chọn) khi không khách có SĐT / giỏ rỗng / giỏ nạp / đang mở QR. */
+/** QUET-2: thân báo giỏ cho màn khách — null (máy chủ xoá giỏ / voucher đang chọn) khi giỏ rỗng / giỏ nạp / đang mở QR / không món thường. MANKHACH-3: mọi khách. */
 export function thanBaoGio({ gio, khach, ma, giao = null, vouchers = [], qr = null }) {
-  if (qr || !khach?.phone || !gio.length || layGoiNap(gio)) return null;
-  return thanTinhThu(gio, khach, ma, giao, vouchers);
+  if (qr || !gio.length || layGoiNap(gio)) return null;   // MANKHACH-3: MỌI khách (khách lẻ cũng thấy giỏ từ món đầu)
+  const than = thanTinhThu(gio, khach, ma, giao, vouchers);
+  return than.items.length ? than : null;   // MỘT vị từ với máy chủ (baoGio: không món thường → xoá) — giỏ chỉ thẻ hạng / gift không báo
 }
 
 /** QUET-2: trả lời của máy chủ ({ chon, ly_do, lan }) → { chon, loi, lan } khi MỚI hơn lần quầy đã biết; cũ / rỗng → null (bản về muộn không ghi đè). */

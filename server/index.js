@@ -95,6 +95,7 @@ app.use('/api/pos', mocLoiKho);
 // API Routes
 app.use('/api/pos/auth', authRoutes);
 app.use('/api/pos/customers', customerRoutes);
+app.use('/api/pos/customers', require('./passkey/duong'));   // FACEID-1: máy khách đang bật Face ID / vân tay + Gỡ (PIN chủ quán)
 app.use('/api/pos/products', productRoutes);
 // POS-NEN-v1: gắn TRƯỚC orderRoutes — nếu sau, /orders/cho-thu bị /orders/:id hiểu là một mã đơn
 app.use('/api/pos/orders', donMoRongRoutes);
@@ -139,6 +140,7 @@ app.use('/api/pos/goi-nap', require('./routes/goi-nap'));   // NAP-1: gói nạp
 app.use('/api/pos/gift-card', require('./routes/gift-card'));   // QUA-TANG-1: gift card (mệnh giá, nhập mã, huỷ, in; bán qua POST /orders gift_card)
 app.use('/api/pos/viec', require('./viec/duong'));   // VIEC-DUYET-1: mục Việc — hộp Cần duyệt, Cài đặt việc, sổ in
 app.use('/api/pos/hoan', require('./hoan/duong'));   // HOAN-TIEN-2: hoàn tiền mặt / CK / vào tài khoản có duyệt
+app.use('/api/pos/khoa-khach', require('./khoa_khach/duong'));   // KHOA-KH-1: chủ quán khoá / đình chỉ / mở / xoá tài khoản khách (chỉ chủ quán + PIN)
 app.use('/api/pos/ho', require('./ho/duong'));   // DONVI-1a: hộ kinh doanh, khung giờ tự đổi hộ, đổi hộ ngay (chủ quán + PIN)
 app.use('/api/pos/thong-bao', require('./thong_bao/duong'));   // THONG-BAO-KM-1: bảng gửi tin ưu đãi / tin quán cho khách
 app.use('/api/pos/thong-bao-nv', require('./thong_bao_nv/duong').router);   // THONG-BAO-POS-1: "Báo về điện thoại này" — máy của chính người đăng nhập
@@ -156,6 +158,7 @@ app.use('/api/sepay/webhook', require('./routes/thanh-toan').webhookSepay);   //
 // GIAO-1: giao hàng Ahamove (JWT quầy) + Ahamove báo về (công khai, chỉ tin header apikey = AHAMOVE_KHOA_BAO)
 app.use('/api/pos/giao-hang', require('./routes/giao-hang'));
 app.use('/api/pos/nhat-ky-cai-dat', require('./routes/nhat-ky-cai-dat'));   // NHATKY-CAIDAT-1: xem sổ thay đổi Cài đặt
+app.use('/api/pos/nhat-ky-hoat-dong', require('./nhat_ky/duong'));   // NHAT-KY-1: ai làm gì — chỉ chủ quán, chỉ đọc
 app.use('/api/giao-hang/ahamove-bao', require('./routes/giao-hang').webhook);
 app.use('/api/tingee/webhook', require('./routes/thanh-toan').webhookTingee);   // TINGEE-1
 

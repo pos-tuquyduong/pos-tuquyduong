@@ -12,6 +12,7 @@ const { getNow, normalizePhone } = require('../utils/helpers');
 const { RELATIONSHIP_VALUES } = require('../constants/relationships');
 const { taoKhach } = require('../utils/khachMoi');   // KHACH-APP-1
 const { loiGhi, trongGiaoDich } = require('./wallets');
+const nhatKy = require('../nhat_ky/duLieu');   // NHAT-KY-1
 
 const router = express.Router();
 
@@ -182,8 +183,10 @@ router.put('/:id', authenticate, async (req, res) => {
       );
       if (r.changes !== 1) return { huy: true };
       // QUAY-UI-1 E: chỉ sửa khách do CHÍNH đăng ký này tạo (cùng điều kiện với xoá) — khách App / khách có trước giữ nguyên
+      const truoc = await nhatKy.chupKhach(tx, { phone: existing.phone });   // NHAT-KY-1: khách đổi → dòng "Sửa thông tin khách" cùng giao dịch
       await tx.run('UPDATE pos_customers SET name = ?, notes = ?, parent_phone = ?, relationship = ?, updated_at = ? WHERE phone = ? AND created_by = ? AND created_at >= ?',
         [ten, ghiChu, sdtMe, validRelationship, getNow(), existing.phone, existing.created_by, existing.created_at]);
+      await nhatKy.ghiSuaKhach(tx, req.user, truoc, await nhatKy.chupKhach(tx, { phone: existing.phone }));
       return {};
     });
     if (kq.huy) return res.status(400).json({ error: 'Không thể sửa đăng ký đã export' });

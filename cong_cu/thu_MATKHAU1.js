@@ -420,6 +420,8 @@ async function main() {
     const c2 = await goi('GET', '/kh/toi', undefined, { tk: x.tk });
     k('Q2a (C2) token App của khách trước khi xoá → 401', la(c2, 401, 'KH_TOKEN_SAI'), moTa(c2));
     const y = await khachCoMK();
+    const gm = await goi('POST', `/pos/customers/phone/${y.sdt}/xoa-mat-khau`, { go_may: true }, { tk: ql.tk });
+    k('Q1h FACEID-1: xoá mật khẩu KÈM gỡ máy Face ID mà không có PIN chủ quán → từ chối, mật khẩu còn nguyên', gm.status >= 400 && gm.status < 500 && !!(await khach(y.sdt)).mat_khau_bam, moTa(gm));
     const c = await xoa(y.sdt, chu.tk);
     k('Q1c chủ quán → 200 da_xoa true', la(c, 200) && c.j.da_xoa === true && !(await khach(y.sdt)).mat_khau_bam, moTa(c));
     const z = await dangKy();
@@ -533,7 +535,7 @@ async function main() {
       platform: 'node', jsx: 'automatic', plugins: [vo], logLevel: 'silent' });
     const m = { exports: {} };
     new Function('module', 'exports', goi.outputFiles[0].text)(m, m.exports);
-    const nut = m.exports.default({ sdt: '0912345678' });
+    const khoi = m.exports.default({ sdt: '0912345678' }), nut = khoi?.type === 'button' ? khoi : [].concat(khoi?.props?.children || []).find((x) => x?.type === 'button');
     let xacNhan = false;
     globalThis.window = { confirm: () => { xacNhan = xacNhan === false ? 'hoi' : xacNhan; return globalThis.__MK_DONG_Y; } };
     const bam = async (dongY, tra) => {

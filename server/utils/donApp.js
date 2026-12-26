@@ -24,7 +24,7 @@
  */
 const crypto = require('crypto');
 const { query, queryOne, run } = require('../database');
-const { getNow, truGiay, soHdCuaMa, chuoiSoHd } = require('./helpers');
+const { getNow, truGiay, soHdCuaMa, chuoiSoHd, cheSdt } = require('./helpers');   // cheSdt — KH-THEM-TT-1 (v67): SĐT người nhận che giữa, không bao giờ ra số đủ
 const { taoDon, LY_DO_HUY } = require('../routes/orders');
 const { menuApp } = require('../routes/products');
 const { docCaiDat, dangMo } = require('./gioHoatDong');
@@ -36,13 +36,13 @@ const { tenCo, MA_CO_TOI_DA } = require('./coLy');   // CO-LY-1
 const { dungThanhToan, tinhGiam } = require('../routes/hoaDon');
 const { tien } = require('./nhatKyDon');
 const { laDongThe } = require('./membershipStatus');
-const { ID_NAP_TU, ID_GIFT_TU, tenDongNap, quaKhiTru, donKhongDungQua } = require('./viKhach');
+const { ID_NAP_TU, ID_GIFT_TU, tenDongNap, donKhongDungQua } = require('./viKhach');
 const giftCard = require('./giftCard');   // QUA-TANG-1: dòng gift của App — tên dòng, mệnh giá, số thẻ tối đa
-const { khaDungVi } = require('../routes/wallets');
-const { quaCuaKhach } = require('./quaChaoMung');
+const { quaSeTru } = require('./quaChaoMung');   // VI-QUA-2 / SUA-TIEN-1 C5: phần quà — MỘT hàm với điểm dự kiến
 const { gomTopping } = require('./topping');   // TOPPING-1
 const { VOUCHER_TOI_DA } = require('./voucherCode');   // VOUCHER-3 (1): trần số voucher một nguồn
 const giaoHang = require('./giaoHang');   // KH-MUA-2: "Nhận đơn" của thẻ giao = "Đang làm" của đơn App (một hàm nhanDon)
+const { daTraSauHoan } = require('./tienDaTra');   // KH-THEM-TT-1 (v67): CÙNG trần hoàn của huỷ / duyệt hoàn / đền bù
 const maDong = (d) => (d.sx_product_type != null ? `${d.sx_product_type}_${d.sx_product_id}` : null);
 const laDongNap = (productId) => Number(productId) <= ID_NAP_TU;   // KH-NAP-1: dải dòng nạp của taoDon (viKhach.js) — gồm dải gift
 const laDongGift = (productId) => Number(productId) <= ID_GIFT_TU;   // QUA-TANG-1: dải con của dải nạp
@@ -261,14 +261,9 @@ async function chiTinh(khach, items, maGiam, the, vouchers, nap, giao) {
   return r.body !== undefined ? { status: r.statusCode, body: r.body } : kq.chiTiet;
 }
 
-/** VI-QUA-2 — phần quà SẼ trừ nếu khách trả bằng tài khoản (vi / vi_qr): phần ví giữ = min(khả dụng, tổng) như giuCho.taoPhien, quà trừ trước
- *  bằng CÙNG hàm ghiVi (quaKhiTru). Chỉ đọc: không chốt hết hạn, không giữ. Đơn thẻ / nạp → 0 (donKhongDungQua). Một `luc` cho phép xét HẠN quà ở cả hai lần đọc
- *  (quaCuaKhach, khaDungVi); phần đang giữ (dangGiu) tự lấy giờ như giuCho.taoPhien. */
-async function quaDungDuoc(khach, gio, tong) {
-  if (donKhongDungQua(thanDon(khach, [], null, gio.the, [], gio.nap))) return 0;
-  const luc = getNow(), qua = await quaCuaKhach(khach.phone, luc);
-  return qua ? quaKhiTru(qua.so_tien, Math.min(Math.max(0, await khaDungVi({ queryOne }, khach.phone, { luc })), tong)) : 0;
-}
+/** VI-QUA-2 — phần quà SẼ trừ nếu khách trả bằng tài khoản (vi / vi_qr): phần ví giữ = min(khả dụng, tổng) như giuCho.taoPhien, quà trừ trước.
+ *  SUA-TIEN-1 C5: thân ở quaChaoMung.js quaSeTru — CÙNG hàm với điểm dự kiến (orders.js). Đơn thẻ / nạp → 0 (donKhongDungQua). */
+const quaDungDuoc = (khach, gio, tong) => quaSeTru(khach.phone, tong, { khongQua: donKhongDungQua(thanDon(khach, [], null, gio.the, [], gio.nap)) });
 
 /** Báo giá dạng App. Mã làm cả giỏ hỏng (mã % lúc Giờ vàng, MA_KHONG_CO_MON — quầy báo lỗi cả đơn) → tính lại KHÔNG mã + ma_giam_loi (Q10). */
 async function baoGia(khach, gio, d) {
@@ -525,11 +520,13 @@ const CO_TAI_XE = ['doi_tai_xe', 'dang_giao', 'xong', 'giao_loi', 'da_dong'];
 function giaoChoApp(r, tt, c, o) {
   if (!r.loai) {
     const g = r.than ? JSON.parse(r.than).giao : null;
-    return g ? { trang_thai: tt === 'cho_tra' ? 'cho_tra' : 'da_huy', dia_chi: g.dia_chi, phi: g.phi, tai_xe: null, cap_nhat_luc: r.ngay } : null;
+    return g ? { trang_thai: tt === 'cho_tra' ? 'cho_tra' : 'da_huy', dia_chi: g.dia_chi, phi: g.phi, tai_xe: null, cap_nhat_luc: r.ngay,
+      nguoi_nhan: null, sdt_nhan_che: null } : null;   // KH-THEM-TT-1 (v67): chưa có chuyến giao → chưa có người nhận
   }
   if (!c) return null;
   const coTx = CO_TAI_XE.includes(c.trang_thai) && !!(c.tai_xe_ten || c.tai_xe_sdt);
   return { trang_thai: GIAO_APP[c.trang_thai] ?? null, dia_chi: c.dia_chi, phi: Number(o?.shipping_fee ?? c.phi_khach),
+    nguoi_nhan: c.ten_nhan || null, sdt_nhan_che: c.sdt_nhan ? cheSdt(c.sdt_nhan) : null,   // KH-THEM-TT-1 (v67): SĐT người nhận chỉ ra dạng che
     tai_xe: coTx ? { ten: c.tai_xe_ten, sdt: c.tai_xe_sdt, bien_so: c.tai_xe_bien_so } : null,
     cap_nhat_luc: [c.tao_luc, c.nhan_luc, c.goi_luc, c.co_xe_luc, c.lay_hang_luc, c.xong_luc, c.huy_luc].filter(Boolean).sort().pop() };
 }
@@ -565,18 +562,23 @@ async function chiTietDon(phone, ma) {
   const r = await queryOne(`${CAU_DON} WHERE ma_app = ? OR ma_bill = ? LIMIT 1`, [phone, phone, ma, ma]);
   if (!r) return null;
   const mon = r.loai
-    ? gomTopping(await query(`SELECT oi.id, oi.dong_cha_id, oi.product_id, oi.product_name, oi.quantity, oi.unit_price, oi.flash_unit_price, oi.tier_unit_price, oi.total_price, oi.notes, oi.co_ma,
+    ? gomTopping(await query(`SELECT oi.id, oi.dong_cha_id, oi.product_id, oi.product_name, oi.quantity, oi.unit_price, oi.total_price, oi.notes, oi.co_ma,
         pp.sx_product_type, pp.sx_product_id FROM pos_order_items oi LEFT JOIN pos_products pp ON pp.id = oi.product_id
         WHERE oi.order_id = ? ORDER BY oi.id`, [r.oid])).map((d) => ({
       ma: maDong(d), ten: d.product_name, co: d.co_ma ?? null, so_luong: d.quantity,   // KH-CO-2: cỡ của dòng (một cỡ / đơn cũ → null); topping con không có
-      don_gia: d.flash_unit_price || d.tier_unit_price || d.unit_price, thanh_tien: d.total_price, ghi_chu: d.notes, ...(laDongThe(d.product_id) ? { loai: 'the' } : laDongGift(d.product_id) ? { loai: 'gift' } : laDongNap(d.product_id) ? { loai: 'nap' } : {}),
+      // SUA-TIEN-1 P3 (v67): đơn giá GỐC mọi trạng thái (dòng + topping) — don_gia × so_luong = thanh_tien; giảm nằm ở `giam` như đơn chưa trả
+      don_gia: d.unit_price, thanh_tien: d.total_price, ghi_chu: d.notes, ...(laDongThe(d.product_id) ? { loai: 'the' } : laDongGift(d.product_id) ? { loai: 'gift' } : laDongNap(d.product_id) ? { loai: 'nap' } : {}),
       ...(d.topping.length ? { topping: d.topping.map(({ dong: t, so_phan }) => ({ ma: maDong(t), ten: t.product_name, so_phan,   // TOPPING-1: dòng con gom vào ly
-        don_gia: t.flash_unit_price || t.tier_unit_price || t.unit_price, thanh_tien: t.total_price })) } : {}) }))
+        don_gia: t.unit_price, thanh_tien: t.total_price })) } : {}) }))
     : JSON.parse(r.than).dong.map((d) => ({ ma: d.ma, ten: d.ten, co: d.co ?? null, so_luong: d.so_luong, don_gia: d.don_gia, thanh_tien: d.thanh_tien, ghi_chu: d.ghi_chu,
       ...(d.loai ? { loai: d.loai } : {}), ...(d.topping ? { topping: d.topping } : {}) }));
   const ext = (await tomTatDonThat([r])).get(r.oid);
+  const tom = tomDon(r, ext);
+  // KH-THEM-TT-1 (v67): số khách đã trả còn lại sau các khoản hoàn có duyệt — CÙNG hàm trần hoàn daTraSauHoan; chưa có khoản nào → da_tra; không âm
+  const sauHoan = ext?.o ? await daTraSauHoan({ queryOne }, ext.o) : null;
   // VI-QUA-2: phần đơn trả bằng quà = cột lúc tạo đơn (huỷ / hoàn không đổi); đơn App chưa có đơn thật → 0
-  return { ...tomDon(r, ext), tra_qua_chao_mung: Number(ext?.o?.qua_amount || 0), mon, hoa_don: r.loai ? await hoaDonCua(r.oid, !!r.ma_app) : [] };
+  return { ...tom, tra_qua_chao_mung: Number(ext?.o?.qua_amount || 0), da_tra_sau_hoan: Math.max(0, sauHoan ?? tom.da_tra), mon,
+    hoa_don: r.loai ? await hoaDonCua(r.oid, !!r.ma_app) : [] };
 }
 
 /** Tờ hoá đơn giao khách của đơn thật. Không dựng được thì [] (App tự vẽ từ mon[]) — không làm hỏng việc xem đơn. */

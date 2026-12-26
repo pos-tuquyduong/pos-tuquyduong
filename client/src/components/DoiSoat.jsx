@@ -10,7 +10,7 @@ import { ClipboardList, Gift } from 'lucide-react';
 import { api, thanhToanApi, viecApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
-import { dongDot, dongDiemHeSo } from './doiSoatDot.js';   // GIAM-DOT-1 · DIEM-HESO-3
+import { dongDot, dongDiemHeSo, dongCt } from './doiSoatDot.js';   // GIAM-DOT-1 · DIEM-HESO-3 · CT-1b
 import { dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số điểm "1.250"
 import { dongDonSan, dongSanTuan } from './doiSoatSan.js';   // KENH-1a: dòng "Đơn sàn" (sàn trả sau, không vào két)
 import KhoiHaoHut from './KhoiHaoHut.jsx';   // LAM-LAI-1: khối Hao hụt (làm lại ly · phát sinh · kiểm kê)
@@ -312,6 +312,15 @@ export default function DoiSoat() {
             </div>
           ) : null}
 
+          {t?.tien_thoi && (t.tien_thoi.vao_vi || t.tien_thoi.cho || t.tien_thoi.da_nhan || t.tien_thoi.het_han || t.tien_thoi.da_dong) ? (
+            <div className="card mb-1">   {/* TIEN-THUA-2: số máy chủ tính (doiSoat.tongHop) — tiền khách để lại đã nằm trong "bán" tiền mặt ở trên (két = tiền khách đưa) */}
+              <b>Không đủ tiền trả lại</b>
+              <div>Khách để lại, đã vào tài khoản khách: <b>{dong(t.tien_thoi.vao_vi)}</b> · khách lẻ đã nhận qua mã bill: {dong(t.tien_thoi.da_nhan)}</div>
+              <div>Khách lẻ chờ nhận: <b>{dong(t.tien_thoi.cho)}</b> · hết hạn (thành của quán): {dong(t.tien_thoi.het_han)}</div>
+              <div>Đã đóng do huỷ / hoàn / đơn thử (mã thôi nhận — tiền đi theo dòng huỷ / hoàn tiền): {dong(t.tien_thoi.da_dong || 0)}</div>
+            </div>
+          ) : null}
+
           {t?.quan_tang?.so_lan > 0 && (
             <div className="card mb-1">   {/* TANG-TAY-1 (Q7): số máy chủ tính từ nhật ký tặng đã duyệt — KHÔNG vào két / Thực thu (không có tiền) */}
               <b>Quán tặng</b>
@@ -330,6 +339,13 @@ export default function DoiSoat() {
             <div className="card mb-1">   {/* GIAM-DOT-1: tiền giảm theo từng đợt — đơn còn hoàn tất của kỳ, tên đợt lúc bán */}
               <b>Giảm theo đợt</b>
               {dongDot(t.dot).map((s) => <div key={s}>{s}</div>)}
+            </div>
+          )}
+
+          {dongCt(t?.ct).length > 0 && (
+            <div className="card mb-1">   {/* CT-1b: mỗi chương trình đặc biệt một dòng — đơn còn hoàn tất của kỳ, tên lúc bán */}
+              <b>Chương trình đặc biệt</b>
+              {dongCt(t.ct).map((s) => <div key={s}>{s}</div>)}
             </div>
           )}
 

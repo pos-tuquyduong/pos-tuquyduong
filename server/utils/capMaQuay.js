@@ -8,7 +8,7 @@
  *      QUA_GIOI_HAN_CAP_MA, trừ khi có lượt vượt đã duyệt (người xin chọn đích danh người có quyền — Cần duyệt `vuot_cap_ma`: đúng người xin · đúng SĐT · duyệt hôm nay ·
  *      chưa có mã nào dùng nó). Lượt vượt KHÔNG mở chặn ở bước 1.
  *   3. Chèn mã: trần + lượt vượt nằm TRONG câu INSERT … SELECT (một câu — gửi dồn cùng lúc chỉ qua đúng số lượt).
- * Bảng mã: pos_kh_ma_dang_nhap (so_cu, vuot_yc_id — nang_cap/104). Mã chỉ lưu băm (maKhach.bamMa); log / dòng chặn không chứa mã.
+ * Bảng mã: pos_kh_ma_dang_nhap (so_cu, vuot_yc_id — nang_cap/114). Mã chỉ lưu băm (maKhach.bamMa); log / dòng chặn không chứa mã.
  */
 const { queryOne, run } = require('../database');
 const { getNow } = require('./helpers');
@@ -51,7 +51,7 @@ const CAU_SO_CU = `SELECT CASE WHEN
   THEN 1 ELSE 0 END AS co`;
 const daCoTaiKhoan = async (sdt, q = { queryOne }) => Number((await q.queryOne(CAU_SO_CU, [sdt, sdt, sdt, sdt, ...DAU_VET_KHAC.map(() => sdt)])).co) === 1;
 
-// Đếm trong ngày CHỈ mã quầy thật (nguon 'quay' — dòng cũ trước bước 104 cũng tính); dòng "bị chặn" ('quay_chan') và mã App ('gui') không tính.
+// Đếm trong ngày CHỈ mã quầy thật (nguon 'quay' — dòng cũ trước bước 114 cũng tính); dòng "bị chặn" ('quay_chan') và mã App ('gui') không tính.
 const DEM_NGUOI = "(SELECT COUNT(*) FROM pos_kh_ma_dang_nhap WHERE nguon = 'quay' AND cap_boi = ? AND tao_luc >= ?)";
 const DEM_SDT = "(SELECT COUNT(*) FROM pos_kh_ma_dang_nhap WHERE nguon = 'quay' AND sdt = ? AND tao_luc >= ?)";
 // Lượt vượt còn dùng được: MỘT vị từ cho kiểm trước PIN và câu chèn. "Đã dùng" = đã có mã mang vuot_yc_id = id đó (ux_kh_ma_vuot giữ một-một).

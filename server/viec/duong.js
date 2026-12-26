@@ -3,7 +3,8 @@
  * Route chỉ nhận yêu cầu, kiểm quyền / PIN, gọi duLieu.js. Mọi route đã đăng nhập; quyền DUYỆT kiểm theo cài đặt của loại MỖI lần (trong duLieu.kiemDuyet).
  *   POST /yeu-cau                 mọi nhân viên — xin in / in lại gift card { gift_id, ly_do_ma, ly_do }
  *                                 HUY-LIEN-2 B6: { loai: 'huy_hoan_ngoai_may', order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha? } — người có quyền
- *                                 Huỷ đơn (cancel_order) xin chủ quán duyệt huỷ đơn giao khách chưa tài khoản (duyệt = huỷ bằng hàm huỷ của quầy)
+ *                                 Huỷ đơn (cancel_order) xin duyệt huỷ đơn giao khách chưa tài khoản (duyệt = huỷ bằng hàm huỷ của quầy);
+ *                                 QUYEN-THEM-2: kèm `nguoi_duyet` (một người trong GET /nguoi-duyet?loai=huy_hoan_ngoai_may; không gửi → chủ quán)
  *                                 CAN-DUYET-2: { loai: chinh_vi | kim_cuong | huy_gift, …dữ liệu như route cũ } — người không làm thẳng được xin duyệt;
  *                                 quản lý khi loại cài "Quản lý hoặc chủ quán" gửi kèm `pin_duyet` (QUYEN-THEM-1) → làm thẳng (ghi dòng đã duyệt + việc, một giao dịch;
  *                                 `ma_gui` BẮT BUỘC — gửi lại cùng mã trả kết quả lần đầu, tra trước mọi phép kiểm — CHONG-TRUNG-1)
@@ -28,7 +29,7 @@
  */
 const express = require('express');
 const csdl = require('../database');
-const { authenticate, checkRole, checkPermission } = require('../middleware/auth');
+const { authenticate, checkRole, checkPermission, coQuyen } = require('../middleware/auth');
 const { loiGhi, trongGiaoDich } = require('../routes/wallets');
 const { getNow, normalizePhone } = require('../utils/helpers');
 const { chiChuHoac, xacNhanPin, duocLam, CHI_CHU } = require('../utils/quyenThem');   // QUYEN-THEM-1
@@ -139,8 +140,10 @@ router.post('/yeu-cau', async (req, res) => {
 });
 
 // QUYEN-THEM-1 luật 12: người gửi chọn MỘT người duyệt (chủ quán đứng đầu) — chỉ tên + vai, CÙNG hàm với cổng xin (nguoiDuyetChon), CÙNG danh sách loại
+// QUYEN-THEM-2: danh sách người duyệt huỷ đơn chỉ cho người XIN được (cùng quyền "Huỷ đơn" của cửa xin) — vai khác không thấy ai duyệt được gì.
 router.get('/nguoi-duyet', doc(async (req) => {
   if (!tinh.LOAI_CHON.includes(req.query?.loai)) return { data: [] };
+  if (req.query.loai === 'huy_hoan_ngoai_may' && !(await coQuyen(csdl, req.user.role, 'cancel_order'))) return { data: [] };
   return { data: (await duLieu.nguoiDuyetChon(csdl, req.query.loai, req.user.username)).map(({ username, ten, role }) => ({ username, ten, role })) };
 }));
 

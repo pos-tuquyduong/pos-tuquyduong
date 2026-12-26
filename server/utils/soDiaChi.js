@@ -106,8 +106,9 @@ const CAU_THEM = `INSERT INTO pos_khach_dia_chi (khach_id, ten, ma_vi_tri, chu, 
 const themDong = (tx, khachId, d, nguoi, now) => tx.run(CAU_THEM,
   [khachId, d.ten, d.ma_vi_tri ?? null, d.chu ?? null, d.phuong ?? null, d.ghi_chu ?? null, khachId, now, now, nguoi, khachId]);
 
-/** Thêm địa chỉ → { id } | { loi }. Địa chỉ đầu tự thành mặc định; mac_dinh: true (App) → thành mặc định. */
-async function them(khachId, b, nguoi, { choViTri = false } = {}) {
+/** Thêm địa chỉ → { id } | { loi }. Địa chỉ đầu tự thành mặc định; mac_dinh: true (App) → thành mặc định.
+ *  `sauKhi(tx)` (NHAT-KY-1, chỉ cửa quầy truyền): chạy trong CÙNG giao dịch khi ghi thành công — dòng Nhật ký hoạt động; App không truyền → như cũ. */
+async function them(khachId, b, nguoi, { choViTri = false, sauKhi = null } = {}) {
   const k = kiemDiaChi(b, { choViTri, them: true });
   if (k.loi) return k;
   if (!coViTriHoacChu(k.cot)) return loi('DIA_CHI_CAN_CHU');
@@ -117,12 +118,13 @@ async function them(khachId, b, nguoi, { choViTri = false } = {}) {
     const id = Number(kq.lastInsertRowid);
     if (k.macDinh) await datMacDinh(tx, khachId, id);
     await dongBoAddress(tx, khachId);
+    if (sauKhi) await sauKhi(tx);
     return { id };
   });
 }
 
 /** Sửa từng phần địa chỉ CỦA khachId → { id } | { loi }. Kiểm "vị trí hoặc chữ" trên dòng SAU khi sửa. */
-async function sua(khachId, id, b, nguoi, { choViTri = false } = {}) {
+async function sua(khachId, id, b, nguoi, { choViTri = false, sauKhi = null } = {}) {
   const k = kiemDiaChi(b, { choViTri });
   if (k.loi) return k;
   const cot = Object.keys(k.cot);
@@ -135,6 +137,7 @@ async function sua(khachId, id, b, nguoi, { choViTri = false } = {}) {
       [...cot.map((c) => k.cot[c]), getNow(), nguoi, cu.id]);
     if (k.macDinh) await datMacDinh(tx, khachId, cu.id);
     await dongBoAddress(tx, khachId);
+    if (sauKhi) await sauKhi(tx);
     return { id: cu.id };
   });
 }
@@ -164,7 +167,7 @@ function chuoiCuHopLe(chuoi, hienTai) {
   return coViTriHoacChu({ ma_vi_tri: t.ma, chu: t.chu }) ? { ma: t.ma, chu: t.chu } : loi('DIA_CHI_CAN_CHU');
 }
 /** Có chữ → sửa địa chỉ mặc định (sổ trống → tạo "Nhà" mặc định); null → xoá địa chỉ mặc định (câu 5). → { address } | { loi }. */
-async function datTuChuoiCu(khachId, chuoi, nguoi) {
+async function datTuChuoiCu(khachId, chuoi, nguoi, { sauKhi = null } = {}) {   // sauKhi: như them (không chạy khi { giu } / lỗi)
   return trongGiaoDich(async (tx) => {
     const hienTai = (await tx.queryOne('SELECT address FROM pos_customers WHERE id = ?', [khachId]))?.address ?? null;
     const t = chuoiCuHopLe(chuoi, hienTai);
@@ -183,6 +186,7 @@ async function datTuChuoiCu(khachId, chuoi, nguoi) {
       return loi('QUA_SO_DIA_CHI');
     }
     await dongBoAddress(tx, khachId);
+    if (sauKhi) await sauKhi(tx);
     return { address: (await tx.queryOne('SELECT address FROM pos_customers WHERE id = ?', [khachId]))?.address ?? null };
   });
 }

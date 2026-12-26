@@ -42,6 +42,7 @@ const anhNguyenLieu = require('./anhNguyenLieu');   // KHO-THE-1
 const quyenKho = require('./quyenKho');   // KHO-SUA-LOAT-1
 const viecTinh = require('../viec/tinh');   // VIEC-DUYET-1: ai duyệt phiếu kho theo Cài đặt việc
 const viecDuLieu = require('../viec/duLieu');
+const { xacNhanNguoiDuyet } = require('../utils/xacNhanDuyet');   // QUYEN-THEM-2 F2A: CÙNG hàm PIN của /viec/yeu-cau/:id/duyet
 
 const router = express.Router();
 const QUAN_LY = checkRole('owner', 'manager');
@@ -224,7 +225,10 @@ const soPhanSai = (res) => res.status(400).json(LOI_SO_PHAN);
 async function traPhieu(req, res, id, them = {}) {
   const p = await duLieu.docPhieu(csdl, id, getNow().slice(0, 10));
   if (!p) return res.status(404).json({ error: 'Không thấy phiếu', code: 'KHONG_THAY' });
-  if (p.dong) await loNguyenLieu.ganSoLo(csdl, p.dong);   // KHO-THE-1 A5: "Lô số" trên phiếu xem / in
+  await loNguyenLieu.ganSoLo(csdl, [...(p.dong || []), ...(p.tong || []).flatMap((t) => t.lo || [])]);   // KHO-THE-1 A5: "Lô số" trên phiếu xem / in · KHO-IN-2: lô đã trừ của phiếu xuất
+  // KHO-IN-2: người duyệt là chủ / quản lý? — tờ in chỉ in tên vào ô Quản lý khi đúng vậy (nhân viên tự duyệt phiếu nhận → ô trống ký tay)
+  const vaiDuyet = p.phieu.nguoi_duyet && (await csdl.queryOne('SELECT role FROM pos_users WHERE username = ?', [p.phieu.nguoi_duyet]))?.role;
+  p.phieu.duyet_quan_ly = VAI_QUAN_LY.includes(vaiDuyet);
   traVe(req, res, { ...p, anh: await anhPhieu.dsAnh(csdl, id), phan_da_dung: await loDaDung.tomTat(csdl, id), ...them });   // KHO-GON-2 B4: ảnh (không byte) · KHO-2c: phần lô đã dùng (rỗng = lô chưa ai dùng)
 }
 
@@ -280,8 +284,35 @@ router.put('/dinh-muc', QUAN_LY, async (req, res) => {
 // Nhân viên tạo → chờ duyệt (trừ khi có quyền kho_xuat_khong_duyet — "Ai được làm gì"); chủ quán → tự duyệt; quản lý → tự duyệt, riêng PS / ĐH theo Cài đặt việc (A-CQ, xem nguoiCua). Cùng ma_gui (bấm hai lần) → trả phiếu đã tạo.
 const maGuiCua = (req) => (req.body?.ma_gui ? String(req.body.ma_gui).slice(0, 80) : null);
 const timMaGui = async (req) => (maGuiCua(req) ? Number((await csdl.queryOne('SELECT id FROM kho_phieu WHERE ma_gui = ?', [maGuiCua(req)]))?.id) || null : null);
-/** KHO-GON-1: tạo phiếu xong (không lỗi) → diễn biến + tự xong việc, cùng giao dịch (bấm hai lần: lần sau rollback, không ghi đôi). */
-const kemDienBien = async (req, tx, luc, r) => { if (!r.loi) await viec.sauTaoPhieu(tx, r.id, req.user.username, luc); return r; };
+/**
+ * QUYEN-THEM-2 (chủ quán duyệt 24.12) — phiếu vừa tạo mà CHỜ DUYỆT → gắn ĐÚNG MỘT người duyệt (kho_phieu.nguoi_duyet_chon), cùng giao dịch tạo, bằng
+ * viecDuLieu.chonNguoiDuyet(phieu_kho) — CÙNG hàm của xin in / xin việc / xin huỷ (danh sách chủ quán đầu, trừ người tạo, theo Cài đặt việc; không gửi →
+ * chủ quán; chọn sai → 400 NGUOI_DUYET_SAI). Thêm riêng của phiếu kho: đơn đặt hàng vượt hạn mức → chỉ chủ quán (chọn quản lý = 400); màn mới gửi
+ * `hoi_nguoi_duyet: 1`: chưa chọn mà có hơn một người duyệt được → 409 CAN_CHON_NGUOI_DUYET (giao dịch rollback, chưa ghi gì) để màn hỏi rồi gửi lại cùng
+ * ma_gui. Phiếu tự duyệt / sửa phiếu không qua đây.
+ */
+async function ganNguoiDuyet(req, tx, id) {
+  const p = await tx.queryOne('SELECT loai, trang_thai FROM kho_phieu WHERE id = ?', [id]);
+  if (p?.trang_thai !== 'cho_duyet') return null;
+  const chiChu = p.loai === 'DH' && await duLieu.dhCanChuQuan(tx, id);
+  const muon = req.body?.nguoi_duyet;
+  const nd = await viecDuLieu.chonNguoiDuyet(tx, 'phieu_kho', req.user.username, muon);
+  if (nd.loi) return { loi: [nd.loi[0], { error: nd.loi[2], code: nd.loi[1] }] };   // khuôn lỗi viec → khuôn lỗi kho
+  if (muon == null && req.body?.hoi_nguoi_duyet && !chiChu && nd.ds.length > 1) {
+    return { loi: [409, { error: 'Chọn người duyệt phiếu này', code: 'CAN_CHON_NGUOI_DUYET' }] };
+  }
+  if (chiChu && nd.chon.role !== 'owner') return { loi: [400, { error: 'Đơn vượt hạn mức đặt hàng — chỉ chủ quán duyệt', code: 'NGUOI_DUYET_SAI' }] };
+  await tx.run('UPDATE kho_phieu SET nguoi_duyet_chon = ? WHERE id = ?', [nd.chon.username, id]);
+  return null;
+}
+/** KHO-GON-1: tạo phiếu xong (không lỗi) → diễn biến + tự xong việc, cùng giao dịch (bấm hai lần: lần sau rollback, không ghi đôi). QUYEN-THEM-2: + người duyệt. */
+const kemDienBien = async (req, tx, luc, r) => {
+  if (r.loi) return r;
+  const l = await ganNguoiDuyet(req, tx, r.id);
+  if (l) return l;
+  await viec.sauTaoPhieu(tx, r.id, req.user.username, luc);
+  return r;
+};
 router.post('/phieu-xuat', NHAN_VIEN, (req, res, next) => (monHopLe(req.body?.mon) ? next() : soPhanSai(res)), ghiPhieu(async (req, tx, luc) => kemDienBien(req, tx, luc,
   await duLieu.taoPhieuXuat(tx, { mon: monHopLe(req.body.mon), nguoi: req.user.username, maGui: maGuiCua(req), luc, lucLam: luc,
     tuDuyet: VAI_QUAN_LY.includes(req.user.role) || await quyenKho.co(tx, req.user.role, quyenKho.XUAT_KHONG_DUYET), chanThieu: true })), timMaGui));   // KHO-GON-2 Q1 · KHO-SUA-LOAT-1 B2
@@ -334,13 +365,26 @@ const theoCaiDatViec = async (req, res, next) => {
   } catch (e) { return loiGhi(res, e); }
 };
 
-router.post('/phieu/:id/duyet', QUAN_LY, theoCaiDatViec, ghiPhieu(async (req, tx, luc) => {
+// QUYEN-THEM-2 F2A (chủ quán chốt 26.12): duyệt phiếu kho hỏi PIN như duyệt huỷ đơn — chủ quán `pin` (PIN chủ quán), quản lý `pin_duyet` (PIN duyệt 6 số):
+// CÙNG hàm xacNhanNguoiDuyet + bộ đếm sai của /viec/yeu-cau/:id/duyet (ghi NGOÀI giao dịch). Kiểm phiếu TRƯỚC PIN (không tốn lượt gõ); duyetPhieu kiểm lại
+// trong giao dịch (CÙNG hàm). Thẻ Việc › Cần duyệt và nút Duyệt trong phiếu đều gọi cửa này. Tạo phiếu tự duyệt, từ chối: không hỏi PIN. Riêng chủ quán SỬA phiếu
+// xuất đang chờ (/phieu/:id/sua: huỷ + phiếu thay thế tự duyệt) không qua cửa này — không hỏi PIN như mọi lần sửa (Phát hiện lượt 3, chờ chủ quán quyết).
+const pinDuyet = async (req, res, next) => {
+  try {
+    const truoc = await duLieu.kiemTruocDuyet(csdl, Number(req.params.id), req.user.username, req.user.role);
+    if (truoc) return res.status(truoc.loi[0]).json(truoc.loi[1]);
+    const sai = await xacNhanNguoiDuyet(req.user, req.body);
+    return sai ? res.status(sai[0]).json({ error: sai[2], code: sai[1] }) : next();
+  } catch (e) { return loiGhi(res, e); }
+};
+
+router.post('/phieu/:id/duyet', QUAN_LY, theoCaiDatViec, pinDuyet, ghiPhieu(async (req, tx, luc) => {
   const r = await duLieu.duyetPhieu(tx, Number(req.params.id), req.user.username, luc, req.user.role);
   return r.loi ? r : { id: Number(req.params.id) };
 }));
 
 router.post('/phieu/:id/tu-choi', QUAN_LY, theoCaiDatViec, (req, res, next) => (lyDoCua(req) ? next() : thieuLyDo(res)), ghiPhieu(async (req, tx, luc) => {
-  const r = await duLieu.tuChoiPhieu(tx, Number(req.params.id), req.user.username, lyDoCua(req), luc);
+  const r = await duLieu.tuChoiPhieu(tx, Number(req.params.id), req.user.username, lyDoCua(req), luc, req.user.role);
   if (!r.loi) await viec.canhBaoSauChot(tx, Number(req.params.id), req.user.username, luc);   // KHO-GON-1 Q4
   return r.loi ? r : { id: Number(req.params.id) };
 }));

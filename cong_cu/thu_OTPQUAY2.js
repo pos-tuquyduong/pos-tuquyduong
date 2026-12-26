@@ -84,6 +84,7 @@ async function main() {
   app.use('/api/pos/kh', require(R('routes/kh/quay.js')));
   app.use('/api/pos/viec', require(R('viec/duong.js')));
   app.use('/api/pos/settings', require(R('routes/settings.js')));
+  try { app.use('/api/pos/nhat-ky-hoat-dong', require(R('nhat_ky/duong.js'))); } catch { /* bản chưa có NHAT-KY-1 */ }
   app.use('/api/kh', require(R('routes/kh')));
   app.use('/api/kh', require(R('routes/kh/loi.js')).loiTangKh);
   const guiMa = require(R('utils/guiMaKhach.js'));
@@ -730,6 +731,34 @@ async function main() {
     const c = await cap('nvN', sdtMoi());
     k('G2b dòng mã kiểu cũ hôm nay vẫn đếm vào trần người cấp (trần 1 → 429)', la(c, 429, 'QUA_GIOI_HAN_CAP_MA'), tt(c));
     await datCaiDat('ma_quay_nguoi_ngay', '999');
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[GM] Chỗ ghép với KHOA-KH-1 + NHAT-KY-1 (chat ghép 26.12)');
+  await chay('GM', async () => {
+    const K = require(R('khoa_khach/duLieu.js'));
+    const nhatKy = async (sdt) => ((await goi('GET', '/pos/nhat-ky-hoat-dong?nhom=ma_app', undefined, tk.chu)).j.data || []).filter((d) => d.nguon === 'cap_ma' && d.doi?.sdt === sdt);
+    const cu = sdtMoi(); await khachTrang(cu); await coVi(cu);
+    const c1 = await cap('nv', cu);
+    const n1 = await nhatKy(cu);
+    k('GM1 nhân viên bị chặn (số đã có tài khoản) → nhật ký hoạt động có đúng MỘT dòng "Bị chặn: …", ghi tên người bấm', la(c1, 403, 'SO_DA_CO_TAI_KHOAN') && n1.length === 1
+      && /^Bị chặn: xin mã App/.test(n1[0].viec) && n1[0].ai === 'nv', `${tt(c1)} ${JSON.stringify(n1)}`);
+    const c2 = await cap('chu', cu, { pin: PIN_CHU });
+    const n2 = await nhatKy(cu);
+    k('GM2 chủ quán + PIN cấp được → thêm một dòng "Cấp mã đăng nhập App ở quầy" (không phải "Bị chặn"), không lộ mã', la(c2, 200) && n2.length === 2
+      && n2.filter((d) => d.viec === 'Cấp mã đăng nhập App ở quầy' && d.ai === 'chu' && d.chi_tiet === null).length === 1 && !JSON.stringify(n2).includes(String(c2.j.ma)), `${tt(c2)} ${JSON.stringify(n2)}`);
+    await datCaiDat('ma_quay_sdt_ngay', '1');
+    const v = sdtMoi(); await cap('nvC', v); await choVuot('nvC', v);
+    const c3 = await cap('nvC', v);
+    const n3 = await nhatKy(v);
+    await datCaiDat('ma_quay_sdt_ngay', '999');
+    k('GM3 mã cấp nhờ lượt vượt đã duyệt → dòng nhật ký ghi "Quá giới hạn ngày, đã được duyệt cấp thêm"; mã trong giới hạn không ghi', la(c3, 200) && n3.length === 2
+      && n3.filter((d) => /Quá giới hạn ngày/.test(d.chi_tiet || '')).length === 1, `${tt(c3)} ${JSON.stringify(n3)}`);
+    const kh = await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [cu]);
+    await K.ghiKhoa({ id: kh.id, den: null, lyDo: 'thử', nguoi: 'chu' });
+    const truoc = await maSong(cu);
+    const c4 = await cap('chu', cu, { pin: PIN_CHU });
+    k('GM4 khách đang bị KHOÁ: chủ quán gõ đúng PIN vẫn 403 TK_BI_KHOA, không mã nào được tạo (luật KHOA-KH-1 còn sau khi ghép)', la(c4, 403, 'TK_BI_KHOA') && await maSong(cu) === truoc, tt(c4));
   });
 
   sv.close();

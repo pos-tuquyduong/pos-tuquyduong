@@ -234,7 +234,7 @@ export default function Orders() {
 
   // P26c (Q2): gợi ý số đền theo giá khách ĐÃ TRẢ một ly (flash / hạng); đơn có giảm cấp đơn thì máy chủ báo số tối đa.
   // TOPPING-1 (Q7): báo sự cố theo LY — `gia_ly` = giá một ly gồm topping của ly đó; dòng topping trong ly không chọn riêng (máy chủ chặn TOPPING_BAO_THEO_LY).
-  const giaDaTra = (it) => it?.gia_ly ?? (it?.flash_unit_price || it?.tier_unit_price || it?.unit_price || 0);
+  const giaDaTra = (it) => it?.gia_ly ?? (it?.flash_unit_price || it?.tier_unit_price || (it?.gia_ct ?? it?.unit_price) || 0);   // CT-1b: cùng thứ tự giaHang.giaDong (0 = món miễn)
 
   const khoaDen = (i) => `${i?.product_code || ''}|${i?.co_ma || ''}`;   // CO-LY-1: Trà (M) và Trà (L) là hai dòng đền riêng
   const openDamageModal = (order, ghiChu = '') => {   // HUY-LIEN-2: ghiChu = lý do đã gõ ở hộp Huỷ đơn (đơn tài xế đã lấy hàng)

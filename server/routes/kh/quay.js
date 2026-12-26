@@ -14,6 +14,7 @@ const { canCauHinhKhach } = require('../../middleware/khachAuth');
 const { chuanSdt } = require('../../utils/maKhach');
 const { capMaCoKiem, docGioiHan } = require('../../utils/capMaQuay');
 const { bao, loiMayChu } = require('./loi');
+const { chanKhoa } = require('../../khoa_khach/duLieu');   // KHOA-KH-1
 const { dsQuay, doiTienTrinh } = require('../../utils/donApp');
 const theVi = require('../../utils/theVi');
 const danhGia = require('../../utils/danhGia');
@@ -24,7 +25,9 @@ const router = express.Router();
 
 router.post('/cap-ma', authenticate, canCauHinhKhach, async (req, res) => {
   try {
-    if (!chuanSdt((req.body || {}).sdt)) return bao(res, 'SDT_KHONG_HOP_LE');
+    const sdt = chuanSdt((req.body || {}).sdt);
+    if (!sdt) return bao(res, 'SDT_KHONG_HOP_LE');
+    if (await chanKhoa(res, sdt)) return;   // KHOA-KH-1: khách đang khoá không được cấp mã đăng nhập App (kể cả chủ quán, kể cả lượt vượt đã duyệt)
     const kq = await capMaCoKiem(req.user, req.body, req.ip || '');
     if (kq.loi) return res.status(kq.loi.status).json(kq.loi.body);
     res.json({ success: true, ...kq });

@@ -150,12 +150,22 @@ Sau vá (HEAD nhánh viec/OTP-QUAY-2): mọi bài trên 0 hỏng — tổng ca =
 Bài cũ sửa vì luật mới (LUAT §6.9): bản GỐC của QUYENTHEM1 (A6, G8 — 25.12) / KH1 / KHAPI3 / SODIACHI1 / MATKHAU1 / DONGY1 / CANDUYET2 / TANGTAY1 chạy trên code mới đều ĐỎ
 (npm test 24.12: KH1 B1, KHAPI3 B8, SODIACHI1 M9, MATKHAU1 M3e, DONGY1 T3a, CANDUYET2 C4, TANGTAY1 N5d) → bài sửa thường, mỗi bài có ca ĐỎ trên gốc ở trên.
 
-SỐ CA cong_cu/thu_OTPQUAY2.js: 91
+== Chat ghép main f4bebd32 (26.12) ==
+Thêm GM1–GM4 (khoá chỗ ghép KHOA-KH-1 + NHAT-KY-1). Trên main chưa có việc này: cấp mã cho số đã có tài khoản không bị chặn → GM1, GM3 đỏ. Trên bản ghép: OTPQUAY2 95 đạt · 0 hỏng; đột biến 83/83 BẮT.
+Bài chỉ đổi số hợp đồng / danh sách loại (LUAT §6.7): QUYENTHEM2, DIEMHESO2, DIEMHESO3, GIOVANG1, CT1b, LOINHO1.
+
+SỐ CA cong_cu/thu_OTPQUAY2.js: 95
 SỐ CA cong_cu/thu_QUYENTHEM1.js: 147
 SỐ CA cong_cu/thu_CANDUYET2.js: 90
 SỐ CA cong_cu/thu_TANGTAY1.js: 57
 SỐ CA cong_cu/thu_KH1.js: 158
 SỐ CA cong_cu/thu_KHAPI3.js: 68
 SỐ CA cong_cu/thu_SODIACHI1.js: 123
-SỐ CA cong_cu/thu_MATKHAU1.js: 96
+SỐ CA cong_cu/thu_MATKHAU1.js: 97
 SỐ CA cong_cu/thu_DONGY1.js: 41
+SỐ CA cong_cu/thu_QUYENTHEM2.js: 72
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+SỐ CA cong_cu/thu_CT1b.js: 132
+SỐ CA cong_cu/thu_LOINHO1.js: 46

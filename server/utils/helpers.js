@@ -242,6 +242,10 @@ function addMonthsSafe(date, months) {
 const TIEN_TO_XOA_TK = 'XOA-';
 const coTaiKhoan = (sdt) => !!sdt && !String(sdt).startsWith(TIEN_TO_XOA_TK);
 
+// SĐT che giữa (màn QR quầy — thanh-toan.js; người nhận đơn giao trong App — donApp.js, KH-THEM-TT-1): 3 số đầu + **** + 3 số cuối;
+// không đúng dạng (dữ liệu cũ) thì chỉ để 3 số cuối — không bao giờ trả SĐT đủ.
+const cheSdt = (sdt) => { const s = String(sdt); const m = /^(\d{3})\d+(\d{3})$/.exec(s); return m ? `${m[1]}****${m[2]}` : `****${s.slice(-3)}`; };
+
 module.exports = {
   generateOrderCode,
   taoMaDonTheoSo, // POS-MADON-v1 → CK-NOIDUNG-1
@@ -268,5 +272,6 @@ module.exports = {
   generateCSV,
   addMonthsSafe,
   TIEN_TO_XOA_TK,
-  coTaiKhoan
+  coTaiKhoan,
+  cheSdt
 };

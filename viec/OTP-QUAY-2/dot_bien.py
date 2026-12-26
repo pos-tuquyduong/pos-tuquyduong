@@ -15,7 +15,7 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CQ, QR, MK, TB = 'server/utils/capMaQuay.js', 'server/routes/kh/quay.js', 'server/utils/maKhach.js', 'server/utils/thongBao.js'
 HD, ST, DV = 'server/thong_bao/duLieu.js', 'server/routes/settings.js', 'server/utils/dauVetKhach.js'
-VT, VD, VC, NC = 'server/viec/tinh.js', 'server/viec/duLieu.js', 'server/viec/vuotCapMa.js', 'server/nang_cap/104_otp_quay.js'
+VT, VD, VC, NC = 'server/viec/tinh.js', 'server/viec/duLieu.js', 'server/viec/vuotCapMa.js', 'server/nang_cap/114_otp_quay.js'
 B = 'thu_OTPQUAY2.js'
 
 CHAN = "if (soCu && !duocLam(user, QT_CAP_MA_APP)) {"   # chủ quán 25.12: cổng theo quyền đích danh "Cấp mã App"
@@ -31,6 +31,11 @@ MAY = "[khachId]);\n      for (const may of ds) if (coKenh(may))"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
+  # ── chat ghép main 26.12: KHOA-KH-1 + NHAT-KY-1 ──
+  ('BV-GHEP-KHOA', [(QR, "    if (await chanKhoa(res, sdt)) return;", "", 1)], r'✗ GM4 ', B),
+  ('BV-GHEP-NK-CHAN', [('server/nhat_ky/duLieu.js', "nguon IN ('quay', 'quay_chan')", "nguon = 'quay'", 1)], r'✗ GM1 ', B),
+  ('VS-GHEP-NK-GOP', [('server/nhat_ky/tinh.js', "r.nguon === 'quay_chan' ? 'Bị chặn: xin mã App cho số đã có tài khoản' : ", '', 1)], r'✗ GM1 ', B),
+  ('BV-GHEP-NK-VUOT', [('server/nhat_ky/tinh.js', "r.vuot_yc_id ? 'Quá giới hạn ngày, đã được duyệt cấp thêm' : null", 'null', 1)], r'✗ GM3 ', B),
   # ── chặn vai: nhân viên + số đã có tài khoản ──
   ('BV-QUYEN', [(CQ, CHAN, 'if (false) {', 1)], r'✗ A3 ', B),
   ('VS-QUYEN-VAI', [(CQ, CHAN, 'if (soCu && !chu) {', 1)], r'✗ A7 ', B),
@@ -118,7 +123,7 @@ DOT_BIEN = [
   ('VS-QT-LOAI-MA', [(VT, "quyenThem: 'qt_cap_ma_app',", "quyenThem: 'qt_cap_ma',", 1)], r'✗ Q0 ', B),
   ('BV-QT-DS', [(VD, "return ds.filter((n) => duoc[n.role] && coMaThem(n, loai))", "return ds.filter((n) => duoc[n.role])", 1)], r'✗ Q4 ', B),
   ('BV-QT-DS-CHU', [(VD, "return !ma || duocLamDong(dong, ma);", "return !ma || (dong?.role !== 'owner' && duocLamDong(dong, ma));", 1)], r'✗ Q4 ', B),
-  ('BV-QT-CHON', [(VT, "const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift', 'vuot_cap_ma'];", "const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift'];", 1)], r'✗ Q5 ', B),
+  ('BV-QT-CHON', [(VT, "'huy_hoan_ngoai_may', 'vuot_cap_ma'];", "'huy_hoan_ngoai_may'];", 1)], r'✗ Q5 ', B),
   ('BV-QT-DUYET', [(VD, "  if (!(await nguoiCoMaThem(csdl, nguoi, y.loai))) return loi(403, 'KHONG_CO_QUYEN',",
                     "  if (false) return loi(403, 'KHONG_CO_QUYEN',", 1)], r'✗ Q8 ', B),
   ('BV-QT-HOP', [(VD, "duocLoai[l] = await duocDuyetLoai(csdl, vaiTro, cd, l) && await nguoiCoMaThem(csdl, nguoi, l);",
