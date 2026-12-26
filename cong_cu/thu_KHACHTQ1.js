@@ -620,7 +620,7 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
     await lam(); const m = await mo(chu); const lech = [], xem = [];
     for (const n of oNut(m)) {
       const so = Number(n.match(/^\d+/)[0]), ten = n.replace(/^\d+/, '').replace(/\d+ hôm nay$/, ''); m.bam(new RegExp(`^${so}${ten}`)); await nghi(30); await m.doi(() => dongKh(m).length === Math.min(so, 20) && !m.chu().includes('Đang tải'), 2000);
-      const dau = m.tim((x) => /^kq-dau/.test(x.props.className || '')).map((x) => Number(m.chu(x).match(/: (\d+) khách$|^(\d+)/)?.slice(1).find(Boolean))); const tong = dau.reduce((a, b) => a + b, 0); xem.push([ten, so, tong]); if (tong !== so || dongKh(m).length !== Math.min(so, 20)) lech.push([ten, so, tong, dongKh(m).length]);
+      const dau = m.tim((x) => /^kq-dau/.test(x.props.className || '')).map((x) => Number((m.chu(x).match(/: (\d+) khách$/) || m.chu(x).match(/^(\d+)/))?.[1])); const tong = dau.reduce((a, b) => a + b, 0); xem.push([ten, so, tong]); if (tong !== so || dongKh(m).length !== Math.min(so, 20)) lech.push([ten, so, tong, dongKh(m).length]);
       if (ten === 'Có tiền ví' && !m.chu(dongKh(m)[0]).includes('đ')) lech.push('không có tiền');
     }
     return [xem.length === 6 && !lech.length && xem[0][1] > 0 && xem[5][1] > 0, lech.length ? lech : xem];
@@ -632,7 +632,7 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
   muc('[S] ngăn soạn: nhóm, một khách, Zalo');
   const moNhom = async (o) => { const m = await mo(chu); m.bam(new RegExp(o)); await m.doi(() => m.nut('Nhắn tin cho')); const nut = m.chu(m.nut('Nhắn tin cho')); m.bam('Nhắn tin cho'); await m.doi(() => m.chu().includes('sẽ thấy')); return { m, nut }; };
   const dongTin = async (loi) => Number((await db.queryOne('SELECT COUNT(*) AS n FROM tb_km_tin WHERE noi_dung LIKE ?', [`%${loi}%`])).n);
-  await caiDat('tbkm_toi_da_ngay', '50');
+  await db.run("UPDATE tb_km_nhan SET luc = '2030-01-01T09:00:00'");   // các ca [N] đã đẩy đủ trần hôm nay → coi như tin của ngày khác
   await ca('S1 nhóm sinh nhật: chỉ mời gửi cho hôm nay; ngăn ghi bao nhiêu người nhận, bao nhiêu chưa có App; bấm "Xem khách khác" ra tên người khác', async () => {
     await lam(); const { m, nut } = await moNhom('Sinh nhật'); const c = m.chu(), dau = c.match(/([^.]+) sẽ thấy/)?.[1]; m.bam('Xem khách khác'); await nghi(20); const sau = m.chu().match(/([^.]+) sẽ thấy/)?.[1];
     return [nut === 'Nhắn tin cho 10 khách này' && c.includes('Nhắn 10 khách sinh nhật hôm nay') && c.includes('8 khách có App sẽ nhận') && c.includes('1 khách chưa có App') && c.includes('Tên từng khách ơi,') && dau && sau && dau !== sau, { nut, dau, sau, c: c.slice(-400) }];
