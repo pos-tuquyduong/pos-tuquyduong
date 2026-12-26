@@ -31,13 +31,14 @@ DOT_BIEN = [
   ('BV-TIEN-V1-CON', [(V1, 'res.json(await theoQuyen(req.user, children));', 'res.json(children);', 1)], r'✗ D6 '),
   ('BV-TIEN-DS-MOI', [(DUONG, '? Number(req.query.tu) : 0 }, getNow(), xem);', '? Number(req.query.tu) : 0 }, getNow(), true);', 1)], r'✗ D7 '),
   ('BV-TIEN-TONG-QUAN', [(DUONG, 'getNow(), await xemTien(req.user)))', 'getNow(), true))', 1)], r'✗ D7b '),
-  ('BV-TIEN-MOI-VI', [(IDX, "app.get('/api/pos/wallets', canXemTien);", '', 1)], r'✗ D8 '),
+  ('BV-TIEN-MOI-VI', [(IDX, "congMoiVi, walletsRoutes", 'walletsRoutes', 1)], r'✗ D8 '),
+  ('VS-CONG-KHOP-DUONG-KHAC', [(IDX, "app.use('/api/pos/wallets', congMoiVi, walletsRoutes);", "const _a = require('./middleware/auth'); app.get('/api/pos/wallets', _a.authenticate, _a.checkPermission('view_reports')); app.use('/api/pos/wallets', walletsRoutes);", 1)], r'✗ D8b '),
   ('VS-TIEN-CHI-BO-BALANCE', [(TIEN, "['balance', 'total_topup', 'total_spent', 'parent_balance', 'total_balance', 'total_debt', 'current_balance']", "['balance']", 1)], r'✗ D[1-7]b? '),
   ('VS-TIEN-CHAN-CA-MOT-KHACH', [(V2, 'sdt: [phone] }))[0] || null;', "sdt: [phone] })).map((c) => ({ ...c, balance: undefined }))[0] || null;", 1)], r'✗ D9 '),
   ('VS-TIEN-AN-CA-CHU', [(TIEN, '((await xemTien(user)) ? ds : boTien(ds))', 'boTien(ds)', 1)], r'✗ D10 '),
   ('BV-NHOM-VI-CAN-QUYEN', [(DUONG, 'if (canTien(nhom) && !xem)', 'if (false)', 1)], r'✗ D11 '),
   ('BV-CUA-MOI-DANG-NHAP', [(DUONG, 'router.use(authenticate);', 'router.use((req, res, next) => { req.user = { role: "staff" }; next(); });', 1)], r'✗ D12 '),
-  ('BV-HOAN-TIEN-LO-VI', [(IDX, "app.get('/api/pos/refunds/pending', locTien);", '', 1)], r'✗ D7c '),
+  ('BV-HOAN-TIEN-LO-VI', [(IDX, "congHoan, refundRoutes", 'refundRoutes', 1)], r'✗ D7c '),
   ('VS-TONG-VI-TRU-AM', [(DL, '})) WHERE du > 0`, [luc])', '}))`, [luc])', 1)], r'✗ O'),
   # ── T · tổng quan ──
   ('VS-TUAN-SO-CA-TUAN', [(DL, 'nay, truoc, congNgay(luc, -7), tuan[0]]', 'nay, truoc, nay, tuan[0]]', 1)], r'✗ T1 '),
@@ -136,6 +137,14 @@ DOT_BIEN = [
   # ── C · chữ ──
   ('VS-DANG-KY-CHUA-MUA', [(KT, "  if (k.cho_duyet) return 'Đăng ký App, chưa có trong sổ khách';\n", '', 1)], r'✗ C3 '),
   ('VS-CAU-MAU-DAI', [(KT, 'nhiều sức khoẻ và niềm vui.', 'nhiều sức khoẻ và niềm vui, gia đình bình an, công việc hanh thông, vạn sự như ý.', 1)], r'✗ C5 '),
+  # ── ca thêm theo soát lần 3 ──
+  ('VS-TRUNG-BAO-DANG-GUI', [(KS, 'baoXong(r.trung ? r.canh_bao[0].chu\n        : henLuc', 'baoXong(henLuc', 1)], r'✗ S9 '),
+  ('VS-TIN-HUY-VAN-CHAN', [(TBDL, "('hen', 'dang_gui', 'xong')\";", "('hen', 'dang_gui', 'xong', 'huy')\";", 1)], r'✗ N24 '),
+  ('VS-TIN-LO-GIO-VAN-CHAN', [(TBDL, "('hen', 'dang_gui', 'xong')\";", "('hen', 'dang_gui', 'xong', 'lo_gio')\";", 1)], r'✗ N24 '),
+  ('BV-NUT-NHAN-QUYEN', [(KD, "&& hasPermission('gui_thong_bao_khach')", '', 1)], r'✗ H1b '),
+  ('BV-O-VE-MUON', [(KD, 'if (luot.current !== l) return;', '', 1)], r'✗ H2b '),
+  ('BV-HANG-VE-MUON', [(KC, 'result.success && dangTai.current === phone', 'result.success', 1)], r'✗ H2c '),
+  ('BV-VOUCHER-VE-MUON', [(KC, 'if (dangTai.current === sdt) setVouchers', 'setVouchers', 1)], r'✗ H2c '),
   ('VS-SO-8-CHU', [(KT, '/^\\d{9,11}$/', '/^\\d{8,11}$/', 1)], r'✗ C4 '),
 ]
 BAI = 'thu_KHACHTQ1.js'
