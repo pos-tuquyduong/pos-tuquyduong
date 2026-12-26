@@ -21,12 +21,14 @@
  * - KH-MUA-2 (giao Ahamove): giỏ `cach_nhan: 'giao'` mang `giao { ma_bao_phi, ten, sdt, ghi_chu? }` → `giao` của CHÍNH đường quầy (orders.js:
  *   phí ship = phí báo của máy chủ, giành báo phí trong giao dịch tạo đơn). Báo phí phải của CHÍNH khách token (khach_id, kiemBaoPhi — chung cho
  *   báo giá và đặt đơn); dòng đơn App giữ ma_bao_phi (UNIQUE) từ lúc giữ khoá → hai đơn cùng báo phí: một đơn, trước khi khách trả tiền.
+ * - COMBO-1c: dòng combo `{ ma, so_luong, ghi_chu, chon: [{ o, ma, co, topping }] }` → dòng `combo_id` của CHÍNH đường quầy (utils/combo.js moCombo chia
+ *   tiền). Ở đây chỉ dịch mã và gom các dòng máy chủ tính thành MỘT dòng có `thanh_phan` (monCombo) — tiền dòng = tổng các dòng đó, không tính lại.
  */
 const crypto = require('crypto');
 const { query, queryOne, run } = require('../database');
 const { getNow, truGiay, soHdCuaMa, chuoiSoHd, cheSdt } = require('./helpers');   // cheSdt — KH-THEM-TT-1 (v67): SĐT người nhận che giữa, không bao giờ ra số đủ
 const { taoDon, LY_DO_HUY } = require('../routes/orders');
-const { menuApp } = require('../routes/products');
+const { layMenuQuay } = require('../routes/products');
 const { docCaiDat, dangMo } = require('./gioHoatDong');
 const { taoPhien, chotPhien, gomRes } = require('./giuCho');
 const { laTrungKhoa } = require('../kho/tinh');
@@ -40,6 +42,7 @@ const { ID_NAP_TU, ID_GIFT_TU, tenDongNap, donKhongDungQua } = require('./viKhac
 const giftCard = require('./giftCard');   // QUA-TANG-1: dòng gift của App — tên dòng, mệnh giá, số thẻ tối đa
 const { quaSeTru } = require('./quaChaoMung');   // VI-QUA-2 / SUA-TIEN-1 C5: phần quà — MỘT hàm với điểm dự kiến
 const { gomTopping } = require('./topping');   // TOPPING-1
+const { docComboDon, GIOI_HAN: GIOI_COMBO } = require('./combo');   // COMBO-1c
 const { VOUCHER_TOI_DA } = require('./voucherCode');   // VOUCHER-3 (1): trần số voucher một nguồn
 const giaoHang = require('./giaoHang');   // KH-MUA-2: "Nhận đơn" của thẻ giao = "Đang làm" của đơn App (một hàm nhanDon)
 const { daTraSauHoan } = require('./tienDaTra');   // KH-THEM-TT-1 (v67): CÙNG trần hoàn của huỷ / duyệt hoàn / đền bù
@@ -67,10 +70,12 @@ const GIU_MA = ['CACH_KHONG_KHOP', 'CHUA_CO_PIN', 'PIN_SAI', 'PIN_DANG_KHOA', 'P
   'GIFT_KHONG_GOP', 'GIFT_KHONG_BAN', 'GIFT_TRA_TIEN_THAT', 'GIFT_KM_HET_LUOT',   // QUA-TANG-1: mã gift của quầy (orders.js, viKhach.js, giftCard.js)
   'TOPPING_KHONG_CHO_MON', 'TOPPING_SO_PHAN', 'TOPPING_KHONG_BAN_RIENG',   // TOPPING-1: mã chặn topping của quầy (utils/topping.js), lời giữ nguyên
   'CO_KHONG_BAN',   // CO-LY-1: món không bán cỡ App gửi (utils/coLy.js traCo)
+  'COMBO_KHONG_HOP_LE', 'COMBO_THIEU_O', 'COMBO_MON_KHONG_DOI', 'COMBO_MON_NGUNG', 'COMBO_KHONG_GOP', 'COMBO_CHI_VOUCHER_TIEN',   // COMBO-1c: mã của quầy (combo.js, orders.js)
   'BAO_PHI_KHONG_HOP_LE', 'BAO_PHI_DA_DUNG', 'BAO_PHI_HET_HAN', 'GIAO_THIEU_NGUOI_NHAN', 'VOUCHER_SHIP_CAN_GIAO', 'MA_AHA_DA_HET'];   // KH-MUA-2: mã giao của quầy (orders.js, giaoHang.js)
 const TRUONG_THE = ['hang_id', 'loai', 'so_luong', 'so_thang'];   // dòng thẻ chỉ nhận đúng các khoá này (không giá, không ghi chú)
 const TRUONG_NAP = ['loai', 'ma_goi', 'so_luong'];   // KH-NAP-1: dòng nạp — cùng khuôn danh sách trắng
 const TRUONG_GIFT = ['loai', 'ma_menh_gia', 'so_luong'];   // QUA-TANG-1: dòng gift — cùng khuôn
+const TRUONG_CHON = ['o', 'ma', 'co', 'topping'];   // COMBO-1c: lựa chọn một ô của combo — cùng khuôn (gửi giá / chênh → từ chối)
 const TRUONG_TOPPING = ['ma', 'so_phan'];   // TOPPING-1: topping trong dòng món — cùng khuôn danh sách trắng
 const GIAO_TOI_DA = { MA: 64, TEN: 100, GHI_CHU: 300 };   // KH-MUA-2: khối giao của thân App (ten / ghi_chu cùng trần cắt của ghiChuyenDon)
 const CHU_MA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -83,7 +88,7 @@ const bamGio = (b) => crypto.createHash('sha256').update(JSON.stringify([
     : m?.loai === 'nap' ? ['nap', m.ma_goi ?? null, m.so_luong ?? 1]   // KH-NAP-1: dòng nạp băm riêng một dạng
     : m?.loai === 'gift' ? ['gift', m.ma_menh_gia ?? null, m.so_luong ?? 1]   // QUA-TANG-1
       : [m?.ma ?? null, m?.so_luong ?? null, m?.ghi_chu || null, ...(m?.topping !== undefined ? [m.topping] : []),   // TOPPING-1: chỉ thêm KHI CÓ
-        ...(m?.co !== undefined ? [{ co: m.co }] : [])])) : null,   // CO-LY-1: chỉ thêm KHI CÓ — khoá gửi App cũ không lệch
+        ...(m?.co !== undefined ? [{ co: m.co }] : []), ...(m?.chon !== undefined ? [{ chon: m.chon }] : [])])) : null,   // CO-LY-1 · COMBO-1c: chỉ thêm KHI CÓ — khoá gửi App cũ không lệch
   b.ma_giam || null, b.cach_nhan ?? null, b.cach_tra ?? null,
   ...(Array.isArray(b.vouchers) && b.vouchers.length ? [b.vouchers] : []),   // VOUCHER-2: chỉ thêm KHI CÓ — khoá gửi App cũ không lệch
   ...(b.cach_nhan === 'giao' ? [b.giao ?? null] : [])])).digest('hex');   // KH-MUA-2: khối giao (mã báo phí, người nhận) — chỉ giỏ giao
@@ -100,6 +105,7 @@ const qrCua = (p, tt) => (tt === 'cho_tra' ? { chuoi: p.qr, het_han: p.het_han }
 const LY_DO_NGAN = [[/GOI_NAP_KHONG_CO|NAP_CHI_TIEN_MAT_QR|NAP_KHONG_GOP/, 'vì gói nạp không còn bán'],   // KH-NAP-1
   [/GIFT_/, 'vì gift card không còn mua được'],   // QUA-TANG-1
   [/HANG_CHI_CAP|GOI_HANG_KHONG_BAN|DA_CO_HANG_CAO_HON|Hạng thành viên/, 'vì thẻ hạng không còn mua được'],   // KH-THE-1: TRƯỚC "không tồn tại" của dòng hết hàng
+  [/combo/i, 'vì combo trong đơn không còn bán như lúc đặt'],   // COMBO-1c: TRƯỚC dòng hết hàng ("đã ngừng bán") và dòng mã giảm ("voucher")
   [/HET_HANG|THIEU_NGUYEN_LIEU|CHUA_CO_CONG_THUC|hết hàng|không đủ hàng|ngừng bán|không tồn tại/i, 'vì món đã hết hàng'], [/SO_DU|số dư/i, 'vì số dư tài khoản không đủ'],
   [/^MA_|DISCOUNT|mã giảm|voucher/i, 'vì mã giảm giá không còn dùng được'], [/GIA_DA_DOI|giá .*đổi|không khớp tổng/i, 'vì giá món đã đổi']];
 const lyDoNgan = (s) => (LY_DO_NGAN.find(([m]) => m.test(String(s || ''))) || [null, 'vì đơn không còn hợp lệ'])[1];
@@ -126,6 +132,14 @@ function giuLuotDat(khachId, luc = Date.now()) {
 }
 
 const soDuong = (n) => Number.isInteger(n) && n >= 1;
+// TOPPING-1: topping [{ ma, so_phan }] (danh sách trắng khoá); số phần / danh sách của món do taoDon kiểm (cùng hàm với quầy — utils/topping.js).
+const toppingHopLe = (ds) => ds === undefined || (Array.isArray(ds) && ds.length <= GIOI.TOPPING_TOI_DA
+  && ds.every((t) => t && typeof t.ma === 'string' && t.ma && Object.keys(t).every((x) => TRUONG_TOPPING.includes(x))));
+const coHopLe = (co) => co == null || (typeof co === 'string' && !!co && co.length <= MA_CO_TOI_DA);   // CO-LY-1: mã cỡ (bỏ trống = cỡ Thường)
+const phanMon = (m) => ({ ...(m.topping?.length ? { topping: m.topping.map((t) => ({ ma: t.ma, so_phan: t.so_phan })) } : {}), ...(m.co != null ? { co: m.co } : {}) });
+/** COMBO-1c: `chon` đúng DẠNG (đủ ô / đúng món do moCombo của quầy kiểm). Cỡ + topping nằm ở từng ô, không ở dòng combo. */
+const chonHopLe = (m) => m.topping === undefined && m.co == null && Array.isArray(m.chon) && m.chon.length <= GIOI_COMBO.O_TOI_DA
+  && m.chon.every((x) => x && Object.keys(x).every((y) => TRUONG_CHON.includes(y)) && Number.isInteger(x.o) && typeof x.ma === 'string' && x.ma && toppingHopLe(x.topping) && coHopLe(x.co));
 /** Thân giỏ → { dong[] (thứ tự App gửi), mon[] (dòng món), the (dòng thẻ | null), maGiam } | lỗi { status, body }. */
 function docGio(b) {
   const sai = thanLoi('YEU_CAU_KHONG_HOP_LE');
@@ -157,12 +171,14 @@ function docGio(b) {
     }
     if (!m || typeof m.ma !== 'string' || !m.ma || !Number.isInteger(m.so_luong) || m.so_luong < 1 || m.so_luong > GIOI.SL_TOI_DA) return sai;
     if (m.ghi_chu != null && (typeof m.ghi_chu !== 'string' || m.ghi_chu.length > GIOI.GHI_CHU_TOI_DA)) return sai;
-    // TOPPING-1: topping [{ ma, so_phan }] (danh sách trắng khoá); số phần / danh sách của món do taoDon kiểm (cùng hàm với quầy — utils/topping.js).
-    if (m.topping !== undefined && !(Array.isArray(m.topping) && m.topping.length <= GIOI.TOPPING_TOI_DA
-      && m.topping.every((t) => t && typeof t.ma === 'string' && t.ma && Object.keys(t).every((x) => TRUONG_TOPPING.includes(x))))) return sai;
-    if (m.co != null && !(typeof m.co === 'string' && m.co && m.co.length <= MA_CO_TOI_DA)) return sai;   // CO-LY-1: mã cỡ (bỏ trống = cỡ Thường)
-    dong.push({ ma: m.ma, so_luong: m.so_luong, ghi_chu: (m.ghi_chu || '').trim() || null,
-      ...(m.topping?.length ? { topping: m.topping.map((t) => ({ ma: t.ma, so_phan: t.so_phan })) } : {}), ...(m.co != null ? { co: m.co } : {}) });
+    const chung = { ma: m.ma, so_luong: m.so_luong, ghi_chu: (m.ghi_chu || '').trim() || null };
+    if (m.chon !== undefined) {   // COMBO-1c: có `chon` = dòng combo (kể cả null → sai dạng)
+      if (!chonHopLe(m)) return sai;
+      dong.push({ ...chung, chon: m.chon.map((x) => ({ o: x.o, ma: x.ma, ...phanMon(x) })).sort((a, b) => a.o - b.o) });
+      continue;
+    }
+    if (!toppingHopLe(m.topping) || !coHopLe(m.co)) return sai;
+    dong.push({ ...chung, ...phanMon(m) });
   }
   const the = dong.filter((d) => d.loai === 'the');
   if (the.length > 1) return thanLoi('NHIEU_THE');
@@ -209,32 +225,68 @@ async function kiemGio() {
   return !m.dang_mo ? thanLoi('NGOAI_GIO') : !m.nhan_don ? thanLoi('QUA_GIO_NHAN_DON') : null;
 }
 
-/** Món App → items của taoDon, theo ĐÚNG danh sách /menu thấy (menuApp — món của nhóm tắt "hiện trên App" → MON_KHONG_BAN). Tồn chưa rõ (null) không chặn (Q7). */
+/** Combo của giỏ (mã App → { id, tich_diem }); mã lạ / không phải combo → không có trong Map. */
+async function docMaCombo(mon) {
+  const ma = [...new Set(mon.filter((m) => m.chon).map((m) => m.ma))];
+  if (!ma.length) return new Map();
+  return new Map((await query(`SELECT id, ma, tich_diem FROM pos_chuong_trinh WHERE kieu = 'combo' AND ma IN (${ma.map(() => '?').join(',')})`, ma))
+    .map((c) => [c.ma, { id: Number(c.id), tich_diem: !!Number(c.tich_diem) }]));
+}
+
+/** Món App → items của taoDon, theo ĐÚNG danh sách /menu thấy (món của nhóm tắt "hiện trên App" → MON_KHONG_BAN). Tồn chưa rõ (null) không chặn (Q7).
+ *  COMBO-1c: món TRONG combo bán được cả khi nhóm của nó tắt trên App (chủ quán đã cho vào combo App); topping thì không. Món / topping trong combo cộng
+ *  vào CÙNG bảng cần với món lẻ. Món ngừng bán, món lạ trong combo: để moCombo của quầy báo đúng mã COMBO_…. */
 async function dungItems(mon) {
-  const theoMa = new Map((await menuApp()).map((p) => [p.unique_id, p]));
+  const theoMa = new Map((await layMenuQuay()).map((p) => [p.unique_id, p]));
+  const maCombo = await docMaCombo(mon);
+  const tim = (ma) => { const p = theoMa.get(ma); return p && Number(p.nhom_hien_app) === 1 ? p : null; };
   const can = new Map();
+  const them = (ma, sl) => can.set(ma, (can.get(ma) || 0) + sl);
+  const themTopping = (ds, sl) => {   // TOPPING-1: topping cộng vào cùng bảng cần (cùng topping ở nhiều ly cộng dồn)
+    for (const t of ds || []) {
+      if (!tim(t.ma)?.sellable) return thanLoi('MON_KHONG_BAN', { ma: t.ma });
+      if (Number.isInteger(t.so_phan) && t.so_phan > 0) them(t.ma, t.so_phan * sl);
+    }
+    return null;
+  };
   for (const m of mon) {
-    const p = theoMa.get(m.ma);
-    if (!p || !p.sellable || (p.la_topping && !(p.gia_ban_rieng > 0))) return thanLoi('MON_KHONG_BAN', { ma: m.ma });   // TOPPING-1: topping không bán riêng
-    can.set(m.ma, (can.get(m.ma) || 0) + m.so_luong);
-    for (const t of m.topping || []) {   // TOPPING-1: topping cộng vào cùng bảng cần (cùng topping ở nhiều ly cộng dồn)
-      const pt = theoMa.get(t.ma);
-      if (!pt || !pt.sellable) return thanLoi('MON_KHONG_BAN', { ma: t.ma });
-      if (Number.isInteger(t.so_phan) && t.so_phan > 0) can.set(t.ma, (can.get(t.ma) || 0) + t.so_phan * m.so_luong);
+    for (const x of m.chon || [m]) {
+      const p = m.chon ? theoMa.get(x.ma) : tim(x.ma);
+      if (m.chon ? p && !p.sellable : !p || !p.sellable || (p.la_topping && !(p.gia_ban_rieng > 0))) return thanLoi('MON_KHONG_BAN', { ma: x.ma });   // TOPPING-1: topping không bán riêng
+      if (p) them(x.ma, m.so_luong);
+      const loiTp = themTopping(x.topping, m.so_luong);
+      if (loiTp) return loiTp;
     }
   }
   for (const [ma, sl] of can) {
     const p = theoMa.get(ma);
     if (!p.khong_quan_kho && typeof p.stock_quantity === 'number' && sl > p.stock_quantity) return thanLoi('HET_HANG', { ma });
   }
+  const khoaSx = (ma) => { const p = theoMa.get(ma), i = ma.lastIndexOf('_');   // món đã ngừng bán / lạ: tách mã App (product_id 0 — mã không tách được thì không trúng món nào)
+    return p ? { sx_product_type: p.sx_product_type, sx_product_id: p.sx_product_id } : { product_id: 0, sx_product_type: ma.slice(0, Math.max(0, i)), sx_product_id: ma.slice(i + 1) }; };
+  const phan = (m) => ({ ...(m.co != null ? { co: m.co } : {}),   // CO-LY-1: taoDon tự tra giá theo cỡ
+    ...(m.topping ? { topping: m.topping.map((t) => ({ ...khoaSx(t.ma), so_phan: t.so_phan })) } : {}) });
   return {
-    items: mon.map((m) => { const p = theoMa.get(m.ma); return { sx_product_type: p.sx_product_type, sx_product_id: p.sx_product_id, quantity: m.so_luong, note: m.ghi_chu,
-      ...(m.co != null ? { co: m.co } : {}),   // CO-LY-1: taoDon tự tra giá theo cỡ
-      ...(m.topping ? { topping: m.topping.map((t) => { const pt = theoMa.get(t.ma); return { sx_product_type: pt.sx_product_type, sx_product_id: pt.sx_product_id, so_phan: t.so_phan }; }) } : {}) }; }),
-    ten: mon.map((m) => theoMa.get(m.ma).name),
+    maCombo,
+    items: mon.map((m) => (m.chon
+      ? { combo_id: maCombo.get(m.ma)?.id ?? 0, quantity: m.so_luong, note: m.ghi_chu, chon: m.chon.map((x) => ({ o: x.o, ...khoaSx(x.ma), ...phan(x) })) }   // 0 → COMBO_KHONG_HOP_LE
+      : { ...khoaSx(m.ma), quantity: m.so_luong, note: m.ghi_chu, ...phan(m) })),
+    ten: mon.map((m) => theoMa.get(m.ma)?.name),
     tenTopping: mon.map((m) => (m.topping || []).map((t) => theoMa.get(t.ma).name)),   // TOPPING-1: tên topping theo thứ tự gửi (taoDon giữ thứ tự)
   };
 }
+
+/** COMBO-1c: MỘT dòng combo cho App (báo giá, đơn chưa trả, đơn thật — cùng hình). `mon` = các món bên trong [{ …trường ra App, topping[], tien }] theo ô;
+ *  tiền = Σ các dòng máy chủ ghi (món + topping) — `don_gia` chia hết vì mọi dòng đều là đơn giá × số suất. KHÔNG có `topping` ở dòng: App cũ cộng
+ *  thanh_tien + topping[] vẫn đúng. */
+function monCombo({ ma, ten, so_luong, tich_diem }, mon) {
+  const thanh_tien = mon.reduce((s, d) => s + d.tien + d.topping.reduce((t, x) => t + x.thanh_tien, 0), 0);
+  return { ma, ten, co: null, so_luong, don_gia: thanh_tien / so_luong, thanh_tien, tich_diem, thanh_phan: mon.map(({ tien: _, ...d }) => d) };
+}
+/** Dòng combo của báo giá: `cb` = chiTiet.combo của combo này, `ds` = các dòng món (kèm vị trí) + `tpCua` = topping của một dòng, đều do taoDon tính. */
+const comboBaoGia = (g, cb, ds, tpCua, tich_diem) => monCombo({ ma: g.ma, ten: cb.ten, so_luong: cb.so_luong, tich_diem }, ds.map((it, k) => ({
+  ma: g.chon[k].ma, ten: cb.thanh_phan[k].ten, co: it.co_ma, co_ten: it.co_ten_ngan, chenh: cb.thanh_phan[k].chenh, tien: it.unit_price * it.quantity,
+  topping: tpCua(it).map((x, i) => ({ ma: g.chon[k].topping[i].ma, ten: cb.thanh_phan[k].topping[i].ten, so_phan: x.so_phan, don_gia: x.unit_price, thanh_tien: x.unit_price * x.quantity })) })));
 
 /** Lỗi của taoDon / taoPhien / chotPhien → lỗi App (mọi mã có trong hợp đồng; không lộ lời máy). */
 function chuanLoi({ status, body }) {
@@ -277,6 +329,7 @@ async function baoGia(khach, gio, d) {
   }
   if (ct.status) return chuanLoi(ct);
   if (!maLoi && ct.ma_loi_code) maLoi = { code: ct.ma_loi_code, error: ct.ma_loi };
+  if (ct.ma_loi_code === 'COMBO_CHI_VOUCHER_TIEN') maDung = null;   // COMBO-1c: báo giá đã bỏ mã — tạo phiên cũng không gửi mã (quầy chặn cả đơn)
   if (!maLoi && maDung && !ct.discount_code && ct.cach === 'hang') maLoi = { code: 'MA_KHONG_LOI_HON', error: ct.cau_ghi };   // Q4
   const giam = (ct.dot || []).map((d) => ({ loai: 'dot', so_tien: d.so_tien, ten: d.ten }))   // GIAM-DOT-1: mỗi đợt một dòng, có tên đợt
     .concat([['ma_giam', ct.discount_amount], ['hang', ct.tier_discount], ['gio_vang', ct.flash_discount]]
@@ -285,16 +338,19 @@ async function baoGia(khach, gio, d) {
     .concat(ct.vouchers.map((v) => ({ loai: v.ship ? 'voucher_ship' : 'voucher', so_tien: v.so_tien, ma: v.ma })));   // VOUCHER-2; VOUCHER-3: voucher 0đ đã bị bỏ ra (voucher_loi), không bị tiêu
   // Ghép dòng giỏ ↔ dòng taoDon: dòng thẻ theo dải product_id (taoDon đẩy thẻ SAU món), dòng món theo thứ tự — `j` = chỉ số trong gio.mon / d.ten.
   // TOPPING-1: dòng topping (cha ≠ null) không phải dòng giỏ — ghép vào `topping` của dòng món cha, theo thứ tự App gửi.
-  const monCt = ct.items.filter((x) => !laDongThe(x.product_id) && !laDongNap(x.product_id) && x.cha == null), theCt = ct.items.find((x) => laDongThe(x.product_id));
+  // COMBO-1c: combo thứ k của giỏ = các dòng combo_so k; các dòng đó không ghép vào món lẻ.
+  const monCt = ct.items.filter((x) => !laDongThe(x.product_id) && !laDongNap(x.product_id) && x.cha == null && x.combo_so == null), theCt = ct.items.find((x) => laDongThe(x.product_id));
   const tpCua = (it) => ct.items.filter((x) => x.cha != null && x.cha === ct.items.indexOf(it));
   const napCt = ct.items.find((x) => laDongNap(x.product_id));   // KH-NAP-1: dòng nạp theo dải product_id như dòng thẻ
-  let j = 0;
-  const ghep = gio.dong.map((g) => (g.loai === 'the' ? { g, it: theCt } : g.loai === 'nap' || g.loai === 'gift' ? { g, it: napCt } : { g, it: monCt[j], j: j++ }));
+  let j = 0, soCb = 0, soLe = 0;
+  const ghep = gio.dong.map((g) => (g.loai === 'the' ? { g, it: theCt } : g.loai === 'nap' || g.loai === 'gift' ? { g, it: napCt }
+    : g.chon ? { g, cb: ct.combo[soCb++], j: j++ } : { g, it: monCt[soLe++], j: j++ }));
   return {
     maDung, ghep, vouchersDung: ct.vouchers.map((v) => v.ma),   // VOUCHER-2: tạo phiên chỉ gửi voucher báo giá đã nhận (voucher hỏng đã báo ở voucher_loi)
     phiKhach: ct.shipping_fee,   // KH-MUA-2: phần phí giao khách trả (sau voucher ship)
     bao: {
-      dong: ghep.map(({ g, it, j }) => (g.loai === 'the'
+      dong: ghep.map(({ g, it, cb, j }) => (cb ? comboBaoGia(g, cb, ct.items.filter((x) => x.combo_so === cb.so && x.cha == null), tpCua, d.maCombo.get(g.ma).tich_diem)
+        : g.loai === 'the'
         ? { loai: 'the', hang_id: g.hang_id, so_thang: g.so_thang, ma: null, so_luong: 1, don_gia: it.unit_price, thanh_tien: it.unit_price }
         : g.loai === 'nap' ? { loai: 'nap', ma_goi: g.ma_goi, ma: null, so_luong: 1, don_gia: it.unit_price, thanh_tien: it.unit_price }
         : g.loai === 'gift' ? { loai: 'gift', ma_menh_gia: g.ma_menh_gia, ma: null, so_luong: it.quantity, don_gia: it.unit_price, thanh_tien: it.unit_price * it.quantity }
@@ -382,6 +438,7 @@ async function datDon(khach, b) {
     return g.loai === 'the' ? { ...x, ten: `🎟️ Thẻ hội viên ${the.name} · ${g.so_thang} tháng`, ghi_chu: null }
       : g.loai === 'nap' ? { ...x, ten: tenDongNap(goiNap), ghi_chu: null }   // KH-NAP-1: CÙNG hàm tên với dòng hàng taoDon ghi
         : g.loai === 'gift' ? { ...x, ten: giftCard.tenDong(menhGia), ghi_chu: null }   // QUA-TANG-1: cùng hàm tên với taoDon
+        : g.chon ? { ...x, ghi_chu: g.ghi_chu }   // COMBO-1c: tên + thành phần đã đủ từ báo giá
         : { ...x, ten: tenCo(kq.d.ten[j], kq.ghep[i].it.co_ten_ngan), ghi_chu: g.ghi_chu }; });   // CO-LY-1: "Trà (L)" — cùng hàm tên với dòng taoDon ghi
   const than = JSON.stringify({ dong: [...dongThan.filter((x) => !x.loai), ...dongThan.filter((x) => x.loai)], tong: kq.bao.tong,
     ...(kq.gio.giao ? { giao: { dia_chi: kq.bp.dia_chi, phi: kq.phiKhach } } : {}) });   // KH-MUA-2: đơn chưa trả vẫn hiện cách nhận + địa chỉ + phí
@@ -496,7 +553,10 @@ async function tomTatDonThat(rows) {
   if (!ids.length) return kq;
   const cho = ids.map(() => '?').join(',');
   for (const o of await query(`SELECT * FROM pos_orders WHERE id IN (${cho})`, ids)) kq.set(o.id, { o });
-  for (const m of await query(`SELECT order_id, SUM(quantity) AS n, (SELECT product_name FROM pos_order_items i WHERE i.order_id = g.order_id ORDER BY i.id LIMIT 1) AS ten
+  // COMBO-1c: combo đếm theo số suất, tên đầu = tên combo lúc bán (sổ pos_don_combo) — không đếm từng món bên trong
+  for (const m of await query(`SELECT order_id, SUM(CASE WHEN combo_so IS NULL THEN quantity ELSE 0 END) + COALESCE((SELECT SUM(so_luong) FROM pos_don_combo c WHERE c.order_id = g.order_id), 0) AS n,
+      (SELECT COALESCE(c.ten, i.product_name) FROM pos_order_items i LEFT JOIN pos_don_combo c ON c.order_id = i.order_id AND c.combo_so = i.combo_so
+        WHERE i.order_id = g.order_id ORDER BY i.id LIMIT 1) AS ten
       FROM pos_order_items g WHERE order_id IN (${cho}) AND dong_cha_id IS NULL GROUP BY order_id`, ids)) Object.assign(kq.get(m.order_id) || {}, { n: Number(m.n), ten: m.ten });   // TOPPING-1: số ly, không đếm topping
   // HUY-1 (H): tiền đã hoàn vào tài khoản CHÍNH khách của đơn (SĐT đơn = SĐT token; ví mẹ không tính)
   for (const h of await query(`SELECT t.order_id, SUM(t.amount) AS n FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id AND o.customer_phone = t.customer_phone
@@ -557,21 +617,41 @@ async function dsDon(phone, trang, moiTrang) {
   return { trang, con_nua: ds.length > moiTrang, data: trangDs.map((r) => tomDon(r, ext.get(r.oid))) };
 }
 
+/** COMBO-1c: các dòng của MỘT đơn thật (đã gom topping, có combo_so) → món cho App: dòng lẻ qua `raMon`, mỗi combo MỘT dòng ở chỗ món đầu của nó. Tên, chênh,
+ *  tích điểm đọc từ sổ lúc bán (docComboDon); `ma` = mã chương trình còn tồn tại, đã xoá → null. */
+async function gomMonDon(orderId, ds, raMon) {
+  if (!ds.some((d) => d.combo_so != null)) return ds.map(raMon);
+  const soBan = new Map((await docComboDon({ query }, orderId)).map((c) => [c.so, c]));
+  const ma = new Map((await query('SELECT d.combo_so, c.ma FROM pos_don_combo d JOIN pos_chuong_trinh c ON c.id = d.chuong_trinh_id WHERE d.order_id = ?', [orderId]))
+    .map((r) => [Number(r.combo_so), r.ma]));
+  const xong = new Set();
+  return ds.flatMap((d) => {
+    if (d.combo_so == null) return [raMon(d)];
+    if (xong.has(d.combo_so)) return [];
+    xong.add(d.combo_so);
+    const cua = ds.filter((x) => x.combo_so === d.combo_so), c = soBan.get(Number(d.combo_so));
+    const { ghi_chu, topping, tich_diem, thanh_phan, ...dong } = { ...monCombo({ ma: ma.get(Number(d.combo_so)) ?? null, ten: c?.ten || 'Combo', so_luong: d.quantity, tich_diem: c?.tich_diem ?? true },
+      cua.map((x, k) => { const m = raMon(x); return { ma: m.ma, ten: m.ten, co: m.co, co_ten: (m.co && / \(([^()]*)\)$/.exec(m.ten)?.[1]) || null, chenh: Number(c?.thanh_phan[k]?.chenh) || 0,
+        tien: m.thanh_tien, topping: m.topping || [] }; })), ghi_chu: cua.map((x) => x.notes).filter(Boolean).join(', ') || null };
+    return [{ ...dong, ghi_chu, tich_diem, thanh_phan }];
+  });
+}
+
 /** Đơn theo mã App hoặc mã bill — LUÔN trong phạm vi SĐT token; không có → null (route trả 404 như không có). */
 async function chiTietDon(phone, ma) {
   const r = await queryOne(`${CAU_DON} WHERE ma_app = ? OR ma_bill = ? LIMIT 1`, [phone, phone, ma, ma]);
   if (!r) return null;
   const mon = r.loai
-    ? gomTopping(await query(`SELECT oi.id, oi.dong_cha_id, oi.product_id, oi.product_name, oi.quantity, oi.unit_price, oi.total_price, oi.notes, oi.co_ma,
+    ? await gomMonDon(r.oid, gomTopping(await query(`SELECT oi.id, oi.dong_cha_id, oi.product_id, oi.product_name, oi.quantity, oi.unit_price, oi.total_price, oi.notes, oi.co_ma, oi.combo_so,
         pp.sx_product_type, pp.sx_product_id FROM pos_order_items oi LEFT JOIN pos_products pp ON pp.id = oi.product_id
-        WHERE oi.order_id = ? ORDER BY oi.id`, [r.oid])).map((d) => ({
+        WHERE oi.order_id = ? ORDER BY oi.id`, [r.oid])), (d) => ({
       ma: maDong(d), ten: d.product_name, co: d.co_ma ?? null, so_luong: d.quantity,   // KH-CO-2: cỡ của dòng (một cỡ / đơn cũ → null); topping con không có
       // SUA-TIEN-1 P3 (v67): đơn giá GỐC mọi trạng thái (dòng + topping) — don_gia × so_luong = thanh_tien; giảm nằm ở `giam` như đơn chưa trả
       don_gia: d.unit_price, thanh_tien: d.total_price, ghi_chu: d.notes, ...(laDongThe(d.product_id) ? { loai: 'the' } : laDongGift(d.product_id) ? { loai: 'gift' } : laDongNap(d.product_id) ? { loai: 'nap' } : {}),
       ...(d.topping.length ? { topping: d.topping.map(({ dong: t, so_phan }) => ({ ma: maDong(t), ten: t.product_name, so_phan,   // TOPPING-1: dòng con gom vào ly
         don_gia: t.unit_price, thanh_tien: t.total_price })) } : {}) }))
     : JSON.parse(r.than).dong.map((d) => ({ ma: d.ma, ten: d.ten, co: d.co ?? null, so_luong: d.so_luong, don_gia: d.don_gia, thanh_tien: d.thanh_tien, ghi_chu: d.ghi_chu,
-      ...(d.loai ? { loai: d.loai } : {}), ...(d.topping ? { topping: d.topping } : {}) }));
+      ...(d.loai ? { loai: d.loai } : {}), ...(d.topping ? { topping: d.topping } : {}), ...(d.thanh_phan ? { tich_diem: d.tich_diem, thanh_phan: d.thanh_phan } : {}) }));
   const ext = (await tomTatDonThat([r])).get(r.oid);
   const tom = tomDon(r, ext);
   // KH-THEM-TT-1 (v67): số khách đã trả còn lại sau các khoản hoàn có duyệt — CÙNG hàm trần hoàn daTraSauHoan; chưa có khoản nào → da_tra; không âm
@@ -619,7 +699,8 @@ async function dsQuay() {
     co_nap: dong.find((d) => d.loai === 'nap')?.ten ?? null,   // KH-NAP-1: dòng nạp cũng không pha
     co_gift: dong.find((d) => d.loai === 'gift')?.ten ?? null,   // QUA-TANG-1: dòng gift cũng không pha
     mon: dong.filter((d) => !d.loai).map((d) => ({ ten: d.ten, so_luong: d.so_luong, ghi_chu: d.ghi_chu,
-      ...(d.topping ? { topping: d.topping.map((t) => ({ ten: t.ten, so_phan: t.so_phan })) } : {}) })),   // TOPPING-1: người pha thấy topping
+      ...(d.topping ? { topping: d.topping.map((t) => ({ ten: t.ten, so_phan: t.so_phan })) } : {}),   // TOPPING-1: người pha thấy topping
+      ...(d.thanh_phan ? { thanh_phan: d.thanh_phan.map((x) => ({ ten: x.ten, topping: x.topping.map((t) => ({ ten: t.ten, so_phan: t.so_phan })) })) } : {}) })),   // COMBO-1c: và từng món trong combo
     da_tra: r.giu_vi + r.con_lai, tra_vi: r.giu_vi, tra_qr: r.con_lai,
     tien_trinh: tienTrinh({ trang_thai: r.p_tt, het_han: r.het_han }, { status: r.status }, r.tien_trinh_quay),
     nguoi_lam: r.nguoi_lam, luc_lam: r.luc_lam, nguoi_xong: r.nguoi_xong, luc_xong: r.luc_xong,

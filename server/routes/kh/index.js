@@ -237,8 +237,8 @@ router.get('/gio-hoat-dong', async (req, res) => {
 router.get('/menu', tuyChonKhach, async (req, res) => {
   try {
     if (!req.khach && !giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
-    const [mon, dsHang, the, toiDaPhan, nc, nhom, oCoDinh, gvKh] = await Promise.all([menuApp(), hangDangBat(), req.khach && theCuaKhach(req.khach.phone), docToiDaPhan(queryOne),
-      nhuCau.choApp({ query, queryOne }), dsNhomAnh(), anhThe.anhOCoDinh({ query }), docGioVang()]);   // ANH-APP-1: nhóm + ảnh đọc CÙNG lượt (không nối tiếp)
+    const [mon, dsHang, the, toiDaPhan, nc, nhom, oCoDinh, gvKh, combo] = await Promise.all([menuApp(), hangDangBat(), req.khach && theCuaKhach(req.khach.phone), docToiDaPhan(queryOne),
+      nhuCau.choApp({ query, queryOne }), dsNhomAnh(), anhThe.anhOCoDinh({ query }), docGioVang(), chuongTrinh.dsComboApp()]);   // ANH-APP-1: nhóm + ảnh đọc CÙNG lượt (không nối tiếp)
     // Hạng đã tắt mà khách còn thẻ: quầy vẫn giảm (orders.js không lọc is_active) → giá hạng đó cũng hiện cho chính khách này.
     if (the && !dsHang.some((h) => h.id === the.h.id)) dsHang.push(the.h);
     const gv = gvKh.bat && gvKh.f.is_flash_now ? { mon_gia: gvKh.f.mon_gia } : null;   // GIAM-DOT-1: uu_dai gồm Giờ vàng đang chạy
@@ -247,7 +247,8 @@ router.get('/menu', tuyChonKhach, async (req, res) => {
     const data = menuKhach(mon, dsHang, nc, gv, sap);
     const coMon = new Set(data.map((d) => d.nhom));   // ANH-APP-1: chỉ nhóm có ít nhất một món trong data[] — thêm / ẩn / hết món ở POS là App tự theo
     res.json({ success: true, data, topping_toi_da_phan: toiDaPhan, nhu_cau_ds: nc.ds,   // NHU-CAU-1
-      nhom_ds: nhom.filter((g) => coMon.has(g.ma)), o_co_dinh: oCoDinh });   // ANH-APP-1
+      nhom_ds: nhom.filter((g) => coMon.has(g.ma)), o_co_dinh: oCoDinh,   // ANH-APP-1
+      combo: combo(dsHang) });   // COMBO-1c (v74): khoá RIÊNG — App cũ bỏ qua; data[] không lẫn combo
   } catch (err) {
     loiMayChu(res, err, 'kh menu');
   }

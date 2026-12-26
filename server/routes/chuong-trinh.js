@@ -17,6 +17,8 @@ const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth
 const { getNow } = require('../utils/helpers');
 const anhThe = require('../utils/anhThe');   // CT-1b: ảnh chương trình — luật ảnh MỘT chỗ
 const ctLuat = require('../utils/chuongTrinh');   // CT-1b: vị từ "đang chạy", bản chụp, kiểu / kênh, trần % hạng
+const { giaHangMon } = require('../utils/giaHang');   // COMBO-1c
+const { traCo, tenCo } = require('../utils/coLy');   // COMBO-1c
 const combo = require('../utils/combo');   // COMBO-1a: kiểu Combo — dạng cấu hình, món có thật, giá lẻ, tên món cho quầy
 
 const GIOI_HAN = {
@@ -201,10 +203,51 @@ function kiemChuongTrinh(goc, than) {
  */
 async function dsCongKhai() {
   const nay = homNay();
-  // COMBO-1a: combo chưa vào App (COMBO-1c) — danh sách công khai giữ y như trước combo (hợp đồng /api/kh không đổi).
+  // COMBO-1c: combo ra App ở khoá riêng `combo` của /menu (dsComboApp) — danh sách này không bao giờ có combo (App cũ không biết kiểu đó).
   const dong = await query(`SELECT id, ma, ten, mo_ta, loai, kieu, kenh, bat_dau, ket_thuc FROM pos_chuong_trinh WHERE kieu <> 'combo' AND ${ctLuat.SQL_DANG_CHAY} ORDER BY id`, [nay, nay]);
   return (await anhThe.kemAnh({ query }, 'ct', dong)).map((r) => ({ ma: r.ma, ten: r.ten, mo_ta: r.mo_ta || '', loai: r.loai, dang_bat: true,
     kieu: r.kieu, kenh: r.kenh, anh: r.anh, bat_dau: r.bat_dau || null, ket_thuc: r.ket_thuc || null }));
+}
+
+/**
+ * COMBO-1c — combo bán ở App hôm nay (kênh App / cả hai, CÙNG vị từ "đang chạy" với đường đơn combo.docComboChay) cho khoá `combo` của /api/kh/menu. Chỉ HIỂN
+ * THỊ: tiền luôn do đường đơn tính lại. Danh sách TRẮNG: món theo mã App (unique_id), không id nội bộ, không % hạng. Tên / giá / tồn đọc từ MỘT lần đọc menu
+ * (gồm món của nhóm tắt trên App — vẫn bán trong combo). Trả hàm (dsHang) → danh sách: /menu đọc cùng lượt với các phần khác rồi mới biết đủ hạng.
+ */
+async function dsComboApp() {
+  const nay = homNay(), q = { query, queryOne };
+  const dong = await query(`SELECT * FROM pos_chuong_trinh WHERE kieu = 'combo' AND kenh IN ('app', 'ca_hai') AND ${ctLuat.SQL_DANG_CHAY} ORDER BY id`, [nay, nay]);
+  if (!dong.length) return () => [];
+  const { layMenuQuay } = require('./products');   // nạp muộn: chỉ cần khi có combo
+  const menu = new Map((await layMenuQuay()).map((p) => [Number(p.id), p]));
+  /** Giá lẻ + tên ngắn của cỡ: món đang bán lấy từ menu vừa đọc; món đã ngừng bán (chỉ món mặc định cần) tra riêng. */
+  const giaCo = async (p, co) => {
+    if (!menu.has(Number(p.id))) { const g = await traCo(q, p, co); return { gia: g.gia, ten_ngan: co ? g.co_ten_ngan : null }; }
+    return co ? p.co?.find((c) => c.ma === co) || {} : { gia: p.price };
+  };
+  /** Một lựa chọn → { ma, co, ten, con_hang, gia (lẻ | null), ngung }. con_hang như món của /menu: kho chưa rõ → null (không chặn, như đặt đơn). */
+  const tra = async (d) => {
+    const p = menu.get(d.mon) || await queryOne('SELECT * FROM pos_products WHERE id = ?', [d.mon]);
+    if (!p) return { ma: null, co: d.co, ten: '', con_hang: false, gia: null, ngung: true };
+    const { gia, ten_ngan } = await giaCo(p, d.co), ngung = !menu.has(d.mon);
+    const ton = p.khong_quan_kho ? true : typeof p.stock_quantity === 'number' ? p.stock_quantity > 0 : null;
+    return { ma: `${p.sx_product_type}_${p.sx_product_id}`, co: d.co, ten: tenCo(p.name, ten_ngan), con_hang: !ngung && p.sellable && gia > 0 ? ton : false, gia: gia > 0 ? gia : null, ngung };
+  };
+  const raMon = ({ ma, co, ten, con_hang }, them = {}) => ({ ma, co, ten, ...them, con_hang });
+  const ra = [];
+  for (const r of await anhThe.kemAnh({ query }, 'ct', dong)) {
+    const c = combo.chupCombo(r), o = [];
+    for (const x of c.o) o.push({ ten: x.ten, md: await tra(x.mac_dinh), doi: (await Promise.all(x.doi.map(async (d) => ({ ...await tra(d), chenh: d.chenh })))).filter((d) => !d.ngung) });
+    const le = o.map((x) => x.md.gia), du = le.every((g) => g > 0);
+    ra.push({ ma: r.ma, ten: c.ten, loai: 'combo', anh: r.anh, mo_ta: r.mo_ta || '', gia: c.gia, ct: c, phan: du ? combo.chiaGiaCombo(c.gia, le) : null,   // CÙNG hàm chia với đơn
+      gia_le: du ? le.reduce((t, g) => t + g, 0) : null, o: o.map((x) => ({ ten: x.ten, mac_dinh: raMon(x.md), doi: x.doi.map((d) => raMon(d, { chenh: d.chenh })) })),
+      mua_kem: c.mua_kem.map((id) => menu.get(id)).filter((p) => p?.sellable && Number(p.nhom_hien_app) === 1).map((p) => p.unique_id),
+      cong_giam_hang: c.cong_hang, tich_diem: c.tich_diem, cho_voucher: c.cho_voucher, kenh: c.kenh, han_tu: r.bat_dau || null, han_den: r.ket_thuc || null,
+      het_hang: o.some((x) => x.md.ngung || [x.md, ...x.doi].every((d) => d.con_hang === false)) });
+  }
+  // Giá hạng = giảm từng món (% riêng của combo, giaHangMon — CÙNG hàm với đơn) rồi cộng
+  const giaHang = (ct, phan, h) => phan.reduce((t, g) => t + giaHangMon(g, ctLuat.ptHangCt(ct, h.id)), 0);
+  return (dsHang) => ra.map(({ ct, phan, ...x }) => ({ ...x, gia_hang: phan ? dsHang.map((h) => ({ hang_id: h.id, gia: giaHang(ct, phan, h) })) : [] }));
 }
 
 const CAC_COT = ['ten', 'mo_ta', 'loai', 'mien_so_mon', 'mien_gia_toi_da', 'giam_ca_don_pt', 'giam_con_lai_pt', 'chi_tai_quan', 'can_xem_giay_to', 'gioi_han_ky', 'gioi_han_so', 'bat_dau', 'ket_thuc', 'dang_bat',
@@ -313,4 +356,5 @@ anhThe.gan(router, 'ct', { db: { queryOne, run }, loiGhi: (res, err) => loiMayCh
 module.exports = router;
 module.exports.datNgaySinh = datNgaySinh;
 module.exports.dsCongKhai = dsCongKhai;
+module.exports.dsComboApp = dsComboApp;   // COMBO-1c
 module.exports.thanLoi = thanLoi;

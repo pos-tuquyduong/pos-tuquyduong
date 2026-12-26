@@ -8,7 +8,7 @@
  */
 const { SQL_DANG_CHAY, docJson } = require('./chuongTrinh');
 const { traCo, tenCo, CO_GOC } = require('./coLy');
-const { laTopping } = require('./topping');
+const { laTopping, gomTopping } = require('./topping');
 
 const GIOI_HAN = { O_TOI_DA: 8, DOI_TOI_DA: 20, MUA_KEM_TOI_DA: 10, CHENH_TOI_DA: 1000000, GIA_TOI_DA: 10000000, TEN_O_TOI_DA: 40 };
 const ID_TOI_DA = Number.MAX_SAFE_INTEGER;
@@ -171,13 +171,39 @@ function tomTatCombo(combos, orderItems) {
   });
 }
 
-/** Combo của MỘT đơn đã ghi — chữ + giá LÚC BÁN từ sổ pos_don_combo (đổi tên / giá combo sau không đổi bill, tem, chi tiết đơn). Đơn không combo → []. */
-async function docComboDon(q, orderId) {
+/** Combo của NHIỀU đơn (một câu cho cả trang) → Map order_id → các combo — chữ + giá LÚC BÁN từ sổ pos_don_combo (đổi tên / giá combo sau không đổi
+ *  bill, tem, chi tiết đơn). Đơn không combo không có trong Map. */
+async function docComboNhieu(q, ids) {
   const so = (v) => Number(v) || 0;
-  return (await q.query('SELECT combo_so, ten, so_luong, gia, chenh, gia_le, tich_diem, thanh_phan FROM pos_don_combo WHERE order_id = ? ORDER BY combo_so', [orderId]))
-    .map((c) => ({ so: so(c.combo_so), ten: c.ten, so_luong: so(c.so_luong), gia: so(c.gia), chenh: so(c.chenh), gia_le: so(c.gia_le), tich_diem: !!so(c.tich_diem),
-      thanh_phan: docJson(c.thanh_phan, []) }));
+  const ra = new Map();
+  if (!ids.length) return ra;
+  for (const c of await q.query(`SELECT order_id, combo_so, ten, so_luong, gia, chenh, gia_le, tich_diem, thanh_phan FROM pos_don_combo
+      WHERE order_id IN (${ids.map(() => '?').join(',')}) ORDER BY combo_so`, ids)) {
+    const id = Number(c.order_id);
+    if (!ra.has(id)) ra.set(id, []);
+    ra.get(id).push({ so: so(c.combo_so), ten: c.ten, so_luong: so(c.so_luong), gia: so(c.gia), chenh: so(c.chenh), gia_le: so(c.gia_le), tich_diem: !!so(c.tich_diem),
+      thanh_phan: docJson(c.thanh_phan, []) });
+  }
+  return ra;
+}
+/** Combo của MỘT đơn. Đơn không combo → []. */
+const docComboDon = async (q, orderId) => (await docComboNhieu(q, [orderId])).get(Number(orderId)) || [];
+
+/** COMBO-1c: nơi chỉ liệt kê "tên · số lượng · ghi chú" (đơn giao, bill chờ thu) → mỗi combo MỘT dòng "Combo Sáng (Trà (L) [Trân châu x2] + Bánh)".
+ *  `dong` = dòng pos_order_items của MỘT đơn theo id (cần id, product_name, quantity, notes, combo_so, dong_cha_id); dòng món lẻ giữ nguyên, đúng chỗ. */
+function gomDongCombo(dong, combo = []) {
+  const theoSo = new Map();
+  for (const d of gomTopping(dong.filter((x) => x.combo_so != null))) theoSo.set(d.combo_so, [...(theoSo.get(d.combo_so) || []), d]);
+  const tenMon = (d) => d.product_name + (d.topping.length ? ` [${d.topping.map((t) => `${t.dong.product_name}${t.so_phan > 1 ? ` x${t.so_phan}` : ''}`).join(', ')}]` : '');
+  return dong.flatMap((d) => {
+    if (d.combo_so == null) return [d];
+    const ds = theoSo.get(d.combo_so);
+    if (!ds) return [];   // dòng sau của combo đã gom
+    theoSo.delete(d.combo_so);
+    const c = combo.find((x) => x.so === Number(d.combo_so));
+    return [{ ...d, product_name: `${c?.ten || 'Combo'} (${ds.map(tenMon).join(' + ')})`, quantity: c?.so_luong || d.quantity, notes: ds.map((x) => x.notes).filter(Boolean).join(', ') || null }];
+  });
 }
 
-module.exports = { GIOI_HAN, docComboDon, tomTatCombo, chiaGiaCombo, laCombo, chuanO, kiemMon, giaLe, chupCombo, docComboChay, kemTen, moCombo, laDongCombo, chuanCo,
+module.exports = { GIOI_HAN, docComboDon, docComboNhieu, gomDongCombo, tomTatCombo, chiaGiaCombo, laCombo, chuanO, kiemMon, giaLe, chupCombo, docComboChay, kemTen, moCombo, laDongCombo, chuanCo,
   boDauNoi, layComboCua };
