@@ -65,6 +65,7 @@ const PIN = '2468';
   await goi('PUT', '/ho/tuy-chinh', { dong_bill: true, pin: PIN });
   const doiSang = (ho) => goi('POST', '/ho/doi-tay', { ho, pin: PIN });
   await goi('POST', '/ho/nhip', { may: 'dung', co_gio: false });
+  await db.run('UPDATE pos_products SET price = 25000 WHERE COALESCE(price, 0) = 0');
   const sp = await db.query('SELECT * FROM pos_products WHERE is_active = 1 ORDER BY id LIMIT 3');
   const ban = async (soLy) => {
     const mon = sp.map((p) => ({ product_id: p.id, sx_product_type: p.sx_product_type, sx_product_id: p.sx_product_id, quantity: soLy }));
