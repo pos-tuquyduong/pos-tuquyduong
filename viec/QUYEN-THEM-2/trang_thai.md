@@ -662,7 +662,6 @@ BÀI HỌC:     KHOÁ 4 (2 đã làm · 2 đề xuất) · NGUYÊN TẮC 4 · B�
 · CẢNH BÁO A16: `thu_QUYENTHEM2.js` trên gốc in 65 ca ≠ 72 ở head — bài DỪNG SỚM trên gốc: chưa có `guiPhieu.jsx` → UI1 đỏ rồi `return` (thu_QUYENTHEM2.js:437),
   bỏ 7 ca giao diện sau nó. Đúng loại lời cảnh báo cho bỏ qua; bằng chứng đỏ không sai.
 
-HEAD ĐÃ KIỂM: c1d8a66
 
 ## Lượt 3 (`tiep`, 26.12.2026) — chủ quán chốt F2A (duyệt phiếu kho hỏi PIN) · F2B (thẻ ghi ai nhờ duyệt) · cho gộp
 Bước 1: nhánh `viec/QUYEN-THEM-2`, cây sạch, `git fetch origin viec/QUYEN-THEM-2` → HEAD = FETCH_HEAD = **a40b32b** (không cần kéo). Ba dòng log lúc mở phiên:
@@ -1257,4 +1256,9 @@ eee5eca QUYEN-THEM-2: trang_thai — soát bảo mật lượt 3 (0 lỗ, chép 
 8239c42 QUYEN-THEM-2: trang_thai — soát độc lập lượt 3 vòng 3 (chép nguyên văn) + vòng sửa 4 (LUAT §6.5), bằng chứng 47 ca
 ```
 
-HEAD ĐÃ KIỂM: eee5eca
+### Chat POS bàn 53 ghép main 6eb47c27b (FACEID-1 #271) — 26.12.2026
+Không file nguồn nào trùng giữa hai việc; chỉ dựng lại client/dist. Chạy trên bản ghép: QUYENTHEM2_pin 47 · QUYENTHEM2 72 · QUYENTHEM1 147 · FACEID1 86 · KHO2b 81 · HOPDONG_KH 245 ·
+MATKHAU1 96 · KHOIPHUC1 62 · KHOAKH1 99 — 0 hỏng. Bước 106 gộp sau bước 110 vẫn chạy (chay.js bỏ qua theo số đã ghi, không theo số lớn nhất).
+SOÁT LẦN CUỐI: chat soát thay
+
+HEAD ĐÃ KIỂM: 3403ff38
