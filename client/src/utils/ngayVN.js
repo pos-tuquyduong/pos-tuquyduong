@@ -34,6 +34,12 @@ export function congNgay(ngay, n) {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
+/** Số ngày từ `tu` tới `den` (hai ngày lịch "YYYY-MM-DD"), phép trên lịch thuần như congNgay; den trước tu → số âm. */
+export function soNgay(tu, den) {
+  const so = (ngay) => { const [y, m, d] = ngay.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
+  return so(den) - so(tu);
+}
+
 /** [từ ngày, tới ngày] của nút lọc nhanh Lịch sử đơn, tính từ hôm nay giờ VN: today · yesterday · 7days · thisMonth · lastMonth. */
 export function khoangNgay(loai, homNay = ngayVN()) {
   const dauThang = homNay.slice(0, 8) + '01';

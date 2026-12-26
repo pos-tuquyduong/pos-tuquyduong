@@ -144,8 +144,10 @@ async function phanThuan() {
   k('C3 "Điều chỉnh" chỉ khi hasPermission(\'adjust_balance\') (quyền như cũ)', /hasPermission\('adjust_balance'\)/.test(vi));
   k('C4 "Nạp tay (thử)" CHỈ chủ quán: gắn vào user.role === \'owner\'; số dư chỉ khi view_customer_balance', /role\s*===\s*'owner'/.test(vi) && /hasPermission\('view_customer_balance'\)/.test(vi));
   k('C5 khu Ví dùng đúng ba lệnh cũ: walletsApi.topup / adjust / transactions', ['topup', 'adjust', 'transactions'].every((x) => new RegExp('walletsApi\\.' + x).test(vi)));
-  k('C6 Customers.jsx gắn ViKhach trong ô chi tiết khách và có ô tổng "Khách đang gửi quán" + cột Số dư', /<ViKhach/.test(kh) && /Khách đang gửi quán/.test(kh) && />Số dư</.test(kh));
-  k('C7 Customers.jsx: tổng gửi quán = tổng balance (cộng số dư), không số cứng', /reduce\(\(\w+, \w+\) => \w+ \+ \(?\w+\.balance/.test(kh) || /totalBalance|tongGui/.test(kh));
+  // KHACH-TQ-1: tổng tiền khách gửi do máy chủ tính và chỉ trả cho người xem báo cáo (Khach/TongQuan.jsx); số dư từng khách ở ô "Ví" màn một khách
+  const tqKh = SX('pages', 'Khach', 'TongQuan.jsx');
+  k('C6 Customers.jsx gắn ViKhach trong màn một khách, có ô Ví; tổng "Tiền khách đang gửi quán" ở dòng tổng quan', /<ViKhach/.test(kh) && />Ví</.test(kh) && /Tiền khách đang gửi quán/.test(tqKh));
+  k('C7 tổng gửi quán lấy số máy chủ (so.tong_vi), không có thì không hiện; màn không tự cộng ví từng khách', /so\.tong_vi !== undefined && [^\n]*dinhDangTien\(so\.tong_vi\)/.test(tqKh) && !/reduce\([^\n]*balance/.test(kh + tqKh));
   k('C8 menu.js: bỏ lối "Số dư →" (LOI_THEM.customers không còn /balance)', !/['"]\/balance['"]/.test(sach(DOC('client', 'src', 'pages', 'QuanLy', 'menu.js'))));
   k('C9 /balance chuyển về /customers (link cũ không gãy), không còn nhập Balance', /path="balance"\s+element=\{<Navigate to="\/customers" replace \/>\}/.test(app) && !/import Balance/.test(app));
   k('C10 màn Số dư cũ đã gỡ (Balance.jsx không còn — một chỗ làm một việc)', !CO('client', 'src', 'pages', 'Balance.jsx'));
