@@ -75,3 +75,14 @@ có — chữ ký webhook, tách khoá giữa hộ, không lộ khoá
 ## Cấm
 - Không đổi `/api/kh` (`HOP_DONG_API_KH.md`). Không ghi khoá thật vào bất cứ đâu; bài thử dùng khoá giả. Không đổi `CONG_QR` hay cách hộ 1 đang chạy.
 - Chỉ push `git push -u origin viec/CONG-HO-1`. Không đụng `main`, không merge, không tạo PR.
+
+
+## Chủ quán duyệt kế hoạch — 26.12.2026 12:21 (THẮNG các mục trên + ke_hoach.md khi lệch)
+Nguyên văn: "Tôi đã nói là có tài khoản riêng rồi mà nhỉ? Và chuẩn bị sẵn để kết nối tingee. Tingee sẽ dùng 2 tài khoản" · "tại sao vào nhầm được nhỉ?" · "Nhân viên tự xác nhận khi nào?
+Tất cả đều qua hệ thống sao phải có nhân viên xác nhận?"
+- **Duyệt ke_hoach.md.** Tingee dùng HAI tài khoản nhận (Tứ Quý Đường, Sami 15): giữ cả hai kiểu — hai khoá riêng, hoặc cùng khoá khác số.
+- **Câu hỏi 1 (xác nhận tay):** KHÔNG thêm dòng nhắc, KHÔNG sửa `ManQr.jsx`. Mọi khoản chuyển khoản đi qua Tingee tự động; "Xác nhận tay" giữ nguyên như hôm nay, chỉ là lối dự phòng khi Tingee không báo.
+- **Tiền vào nhầm tài khoản:** bình thường không xảy ra (QR đã mang sẵn số tài khoản của hộ). Phép chặn giữ nguyên làm lớp an toàn (khách dùng lại ảnh QR cũ rồi sửa nội dung, tự gõ tay, hoặc dán nhầm biến).
+- **HUONG_DAN_CAI.md:** dòng trạng thái KHÔNG hiện số tài khoản nào, kể cả 4 số cuối (theo mục 5 ke_hoach, không theo mục 7 (3)). Viết cho người không rành kỹ thuật: mỗi bước một thao tác; nhắc khoá chỉ dán vào Render, không dán vào chat.
+- Main đã đổi: NHAT-KY-1 (#272), QUYEN-THEM-2 (#273), FACEID-1 (#271) đã gộp; TIEN-THUA-2 (#269) sắp gộp. Chat ghép main lúc mở PR, máy không cần ghép.
+- **LÀM TIẾP** từ bước 4 tới hết, không dừng hỏi lại. Model: **Opus**.
