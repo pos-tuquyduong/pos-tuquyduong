@@ -100,7 +100,7 @@ Combo = một món bán theo giá cố định, gồm nhiều ô; mỗi ô có m
 ```
 - `gia` = giá một suất khi giữ món mặc định; `gia_le` = tổng giá lẻ các món mặc định (`null` khi một món không còn giá). `gia_hang[]` như của món (giá một suất, món mặc định, theo từng hạng).
 - `anh` = đường ảnh như `/chuong-trinh`, `null` khi chưa có. `han_tu` / `han_den` = `YYYY-MM-DD` hoặc `null`. `con_hang` như món của `/menu` (`null` = kho chưa rõ, không chặn).
-- `het_hang: true` → làm mờ cả combo (món mặc định ngừng bán, hoặc một ô không còn món nào). `doi[]` tự bỏ món ngừng bán. `mua_kem[]` = mã món gợi ý mua thêm, không có ưu đãi riêng.
+- `het_hang: true` → làm mờ cả combo (món mặc định ngừng bán hoặc chưa có giá, hoặc một ô không còn món nào). `doi[]` tự bỏ món ngừng bán. `mua_kem[]` = mã món gợi ý mua thêm (luôn có trong `data[]`), không có ưu đãi riêng.
 - `cong_giam_hang: false` → khách hạng vẫn trả đủ giá combo. `tich_diem: false` → món trong combo 0 điểm (topping và món lẻ khác vẫn tích). `cho_voucher: false` → đơn có combo này không nhận mã / voucher.
 - **Trả lời câu (a) — đổi cỡ:** cỡ CỐ ĐỊNH theo từng lựa chọn (`co` của `mac_dinh` / `doi[]`). Khách không tự đổi cỡ; muốn cho lên cỡ L thì quán tạo một món đổi riêng (như ví dụ, chênh 9.500đ).
 - **Trả lời câu (b) — topping:** món trong combo nhận topping như món lẻ (`data[].topping` của món đó), giá thường, trần theo `topping_toi_da_phan` chung. Món thuộc nhóm đang tắt "hiện trên App"
@@ -119,7 +119,7 @@ Combo = một món bán theo giá cố định, gồm nhiều ô; mỗi ô có m
 **3. Đọc lại — báo giá `dong[]`, `GET /don/:ma` → `mon[]`** (chưa trả và đã trả như nhau, cả đơn mua ở quầy): MỘT phần tử mỗi dòng combo —
 `{ ma, ten, co: null, so_luong, don_gia, thanh_tien, ghi_chu, tich_diem, thanh_phan[] { ma, ten, co, co_ten, chenh, topping[] { ma, ten, so_phan, don_gia, thanh_tien } } }`
 - `thanh_tien` = tiền CẢ dòng: giá combo + chênh + topping, × số suất (trước giảm giá). `don_gia` = một suất. Dòng combo KHÔNG có `topping` ở ngoài → phép cộng của App cũ (Σ `thanh_tien` + topping) vẫn đúng.
-- Nhận ra dòng combo bằng `thanh_phan` (không có `loai`). `ma` = `null` khi quán đã xoá combo. Tên, giá, chênh là của LÚC BÁN. `co` = mã cỡ, `co_ten` = chữ cỡ ngắn (`null` = cỡ thường).
+- Nhận ra dòng combo bằng `thanh_phan` (không có `loai`). `ma` = `null` khi quán đã xoá combo. Tên, giá, chênh là của LÚC BÁN. `co` = mã cỡ, `co_ten` = chữ cỡ ngắn ("M", "L"); cả hai `null` khi món chỉ có MỘT cỡ. Món nhiều cỡ mà lựa chọn ở `/menu` ghi `co: null` là cỡ thường: ở báo giá, đơn và bill món đó trả `co: "thuong"`, tên kèm cỡ ("Trà A (M)").
 - `so_mon` đếm một suất combo là một món; `mon_dau` = tên combo.
 - `hoa_don[]`: combo in như bill giấy — một dòng `loai: "mon"` có tiền (giá combo + chênh), ngay dưới là từng món bên trong (`loai: "mon"`, `phai` rỗng — món có chênh ghi "(+9.500đ)"), topping có tiền riêng;
   combo tắt điểm có thêm một dòng "không tích điểm" (`phai` rỗng). App vẽ như mọi dòng bill.

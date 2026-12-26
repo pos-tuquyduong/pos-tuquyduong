@@ -218,7 +218,7 @@ async function dsComboApp() {
   const nay = homNay(), q = { query, queryOne };
   const dong = await query(`SELECT * FROM pos_chuong_trinh WHERE kieu = 'combo' AND kenh IN ('app', 'ca_hai') AND ${ctLuat.SQL_DANG_CHAY} ORDER BY id`, [nay, nay]);
   if (!dong.length) return () => [];
-  const { layMenuQuay } = require('./products');   // nạp muộn: chỉ cần khi có combo
+  const { layMenuQuay } = require('./products'), { hienTrenApp } = require('./kh');   // nạp muộn: chỉ cần khi có combo
   const menu = new Map((await layMenuQuay()).map((p) => [Number(p.id), p]));
   /** Giá lẻ + tên ngắn của cỡ: món đang bán lấy từ menu vừa đọc; món đã ngừng bán (chỉ món mặc định cần) tra riêng. */
   const giaCo = async (p, co) => {
@@ -241,9 +241,9 @@ async function dsComboApp() {
     const le = o.map((x) => x.md.gia), du = le.every((g) => g > 0);
     ra.push({ ma: r.ma, ten: c.ten, loai: 'combo', anh: r.anh, mo_ta: r.mo_ta || '', gia: c.gia, ct: c, phan: du ? combo.chiaGiaCombo(c.gia, le) : null,   // CÙNG hàm chia với đơn
       gia_le: du ? le.reduce((t, g) => t + g, 0) : null, o: o.map((x) => ({ ten: x.ten, mac_dinh: raMon(x.md), doi: x.doi.map((d) => raMon(d, { chenh: d.chenh })) })),
-      mua_kem: c.mua_kem.map((id) => menu.get(id)).filter((p) => p?.sellable && Number(p.nhom_hien_app) === 1).map((p) => p.unique_id),
+      mua_kem: c.mua_kem.map((id) => menu.get(id)).filter((p) => p && hienTrenApp(p) && Number(p.nhom_hien_app) === 1).map((p) => p.unique_id),
       cong_giam_hang: c.cong_hang, tich_diem: c.tich_diem, cho_voucher: c.cho_voucher, kenh: c.kenh, han_tu: r.bat_dau || null, han_den: r.ket_thuc || null,
-      het_hang: o.some((x) => x.md.ngung || [x.md, ...x.doi].every((d) => d.con_hang === false)) });
+      het_hang: !du || o.some((x) => x.md.ngung || [x.md, ...x.doi].every((d) => d.con_hang === false)) });
   }
   // Giá hạng = giảm từng món (% riêng của combo, giaHangMon — CÙNG hàm với đơn) rồi cộng
   const giaHang = (ct, phan, h) => phan.reduce((t, g) => t + giaHangMon(g, ctLuat.ptHangCt(ct, h.id)), 0);

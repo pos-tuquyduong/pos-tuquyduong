@@ -50,7 +50,7 @@ Phiếu cho CHẠY THẲNG. Đọc code ở HEAD `ee35a16` ngày 26.12.2026. G�
 | B6 phiên QR | B6a đổi giá món · B6b sửa / tắt combo lúc khách đang quét |
 | B7 nơi liệt kê | B7a dsQuay · B7b đơn giao · B7c thẻ khách · B7d chờ thu |
 | B8 sự cố | B8a chặn món trong combo, chỉ sang "Làm lại" · B8b món lẻ cùng mã vẫn đền, trần không cộng món combo |
-| C1–C2 | T: luật chia số tính tay + 16 đơn cố định `CB01…CB16`, so mọi nơi |
+| C1–C2 | T: luật chia số tính tay + 21 đơn cố định `CB01…CB20` + `CB11b`, so mọi nơi |
 | C3 | T: `--combo --so 500 --hat 7`, in hạt; hạt cũ không combo sinh y như trước |
 | C4 sổ | C4a huỷ · C4b hoàn cả đơn · C4c làm lại một món · C4d `pos_don_combo` khớp dòng |
 | C5 dữ liệu | C5a sao lưu → khôi phục · C5b đơn trước combo · C5c sửa / xoá combo không đổi bill cũ |

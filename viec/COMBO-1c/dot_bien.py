@@ -28,6 +28,8 @@ DOT_BIEN = [
   ('BV-A-HET-HANG', [(CT, 'x.md.ngung || ', '', 1), (CT, '.every((d) => d.con_hang === false)', '.every((d) => d.con_hang === null)', 1)], r'✗ A1d2 ', 'A1d'),
   ('VS-A-NGUNG-GIU', [(CT, '.filter((d) => !d.ngung)', '', 1)], r'✗ A1d ', 'A1d'),
   ('VS-A-DATA-LAN', [(CT, "WHERE kieu <> 'combo' AND ${ctLuat.SQL_DANG_CHAY}", 'WHERE ${ctLuat.SQL_DANG_CHAY}', 1)], r'✗ A2b ', 'A2'),   # combo lọt vào /chuong-trinh
+  ('BV-A-HET-HANG-GIA', [(CT, 'het_hang: !du || o.some(', 'het_hang: o.some(', 1)], r'✗ A1g ', 'A1d'),
+  ('BV-A-MUA-KEM', [(CT, 'filter((p) => p && hienTrenApp(p) &&', 'filter((p) => p?.sellable &&', 1)], r'✗ A1f ', 'A1d'),
   # ── B: báo giá, đặt đơn ──
   ('VS-B-MON-NHOM-AN', [(DA, 'const p = m.chon ? theoMa.get(x.ma) : tim(x.ma);', 'const p = tim(x.ma);', 1), (DA, 'if (m.chon ? p && !p.sellable : !p ||', 'if (!p ||', 1)], r'✗ A3c ', 'A3'),   # chặn oan món nhóm ẩn
   ('VS-B-LE-NHOM-AN', [(DA, 'const p = m.chon ? theoMa.get(x.ma) : tim(x.ma);', 'const p = theoMa.get(x.ma);', 1)], r'✗ A3c ', 'A3'),   # nới cả món lẻ
@@ -42,7 +44,8 @@ DOT_BIEN = [
   ('BV-B-LE-LAN', [(DA, 'x.cha == null && x.combo_so == null), theCt', 'x.cha == null), theCt', 1)], r'✗ B4b', 'B4b'),   # món trong combo tràn sang dòng món lẻ
   ('BV-B-BAM', [(DA, '...(m?.chon !== undefined ? [{ chon: m.chon }] : [])', '', 1)], r'✗ C6z2 ', 'C6z'),
   ('VS-B-BAM-LUON', [(DA, '...(m?.chon !== undefined ? [{ chon: m.chon }] : [])', '{ chon: m?.chon ?? null }', 1)], r'✗ C5b3 ', 'C5b'),   # khoá gửi App cũ lệch
-  ('BV-B-LY-DO', [(DA, "  [/combo/i, 'vì combo trong đơn không còn bán như lúc đặt'],", '', 1)], r'✗ C6l ', 'C6l'),
+  ('BV-B-LY-DO', [(DA, "  [/^COMBO_[A-Z_]+/, 'vì combo trong đơn không còn bán như lúc đặt'],", '', 1)], r'✗ C6l ', 'C6l'),
+  ('VS-B-LY-DO-TEN', [(DA, '[/^COMBO_[A-Z_]+/,', '[/combo/i,', 1)], r'✗ C6l2 ', 'C6l'),   # nhận theo chữ trong tên món
   ('VS-B-GIU-MA', [(DA, "'COMBO_MON_NGUNG', ", '', 1)], r'✗ A1d3 ', 'A1d'),   # mã lỗi bị đổi thành DON_KHONG_HOP_LE
   # ── B5: đọc lại đơn ──
   ('BV-B5-DOC-DON', [(DA, 'if (!ds.some((d) => d.combo_so != null)) return ds.map(raMon);', 'return ds.map(raMon);', 1)], r'✗ B5a ', 'B5a'),
@@ -63,7 +66,8 @@ DOT_BIEN = [
   ('BV-B7-CHO-THU', [(MR, 'gomDongCombo(dong, combo.get(Number(oid)))', 'dong', 1)], r'✗ B7d ', 'B7d'),
   ('VS-B7-LO-KHOA', [(MR, '.map(({ id, combo_so, dong_cha_id, ...m }) => m)', '', 1)], r'✗ B7d ', 'B7d'),
   # ── B8: báo sự cố ──
-  ('BV-B8-CHAN', [(SC, "if (await tx.queryOne('SELECT 1 AS co FROM pos_order_items", "if (false && await tx.queryOne('SELECT 1 AS co FROM pos_order_items", 1)], r'✗ B8a ', 'B8'),
+  ('BV-B8-CHAN', [(SC, "if (await tx.queryOne(`SELECT 1 AS co FROM pos_order_items", "if (false && await tx.queryOne(`SELECT 1 AS co FROM pos_order_items", 1)], r'✗ B8a ', 'B8'),
+  ('VS-B8-CO', [(SC, "AND COALESCE(co_ma, '') = COALESCE(?, '') AND combo_so IS NOT NULL LIMIT 1`, [order_id, product_code, coMa]", 'AND combo_so IS NOT NULL LIMIT 1`, [order_id, product_code]', 1)], r'✗ B8a3 ', 'B8'),
   ('BV-B8-MON', [(SC, "COALESCE(co_ma, '') = COALESCE(?, '') AND combo_so IS NULL`", "COALESCE(co_ma, '') = COALESCE(?, '')`", 1)], r'✗ B8', 'B8'),
   ('BV-B8-TRAN', [(SC, ' && !trongCombo.has(Number(d.id))', '', 1)], r'✗ B8b', 'B8'),
   # ── C: phép tính — trọng tài + số tính tay phải bắt được lỗi ở đường tiền COMBO-1a (code 1a KHÔNG đổi ở việc này; đột biến để biết lưới có bắt) ──

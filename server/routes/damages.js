@@ -193,7 +193,7 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
         FROM pos_order_items WHERE order_id = ? AND product_code = ? AND dong_cha_id IS NULL AND COALESCE(co_ma, '') = COALESCE(?, '') AND combo_so IS NULL`, [order_id, product_code, coMa]);
       if (!Number(dong.n)) {
         // COMBO-1c (B8, chủ quán 4a): món CHỈ có trong combo → không báo riêng (tiền của nó là phần chia của giá combo). Món đó còn bán lẻ trong cùng đơn → báo phần lẻ.
-        if (await tx.queryOne('SELECT 1 AS co FROM pos_order_items WHERE order_id = ? AND product_code = ? AND combo_so IS NOT NULL LIMIT 1', [order_id, product_code])) {
+        if (await tx.queryOne(`SELECT 1 AS co FROM pos_order_items WHERE order_id = ? AND product_code = ? AND COALESCE(co_ma, '') = COALESCE(?, '') AND combo_so IS NOT NULL LIMIT 1`, [order_id, product_code, coMa])) {
           return loi(400, 'Món trong combo không đền riêng — bấm "Làm lại" để pha lại món đó, hoặc hoàn / huỷ cả đơn', 'COMBO_LAM_LAI');
         }
         // con = 0: món có trong đơn ở cỡ KHÁC (CO-LY-1) · con = 1: chỉ có dạng topping trong ly · không dòng nào: không có trong đơn

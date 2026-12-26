@@ -294,7 +294,7 @@ async function main() {
   const ghiV74 = cat(md, '### Ghi chú v74 —', '\n### '), dong74 = (d) => md.split('\n').find((l) => l.startsWith(`| \`${d}\` `)) || '';
   const thieuCb = [...(traCua('/menu').includes('combo') ? [] : ['khối máy đọc /menu combo']), ...['GET /menu', 'GET /don', 'GET /don/:ma', 'POST /gio/bao-gia'].filter((d) => !dong74(d).includes('Ghi chú v74')),
     ...['COMBO_KHONG_HOP_LE', 'COMBO_THIEU_O', 'COMBO_MON_KHONG_DOI', 'COMBO_MON_NGUNG', 'COMBO_KHONG_GOP', 'COMBO_CHI_VOUCHER_TIEN'].filter((m) => !MA.has(m)),
-    ...['`GET /menu` → `combo[]`', 'gia_le', 'mac_dinh', 'chenh', 'gia_hang', 'het_hang', 'mua_kem', '"chon"', 'thanh_phan[]', 'co_ten', 'tich_diem', 'cỡ CỐ ĐỊNH', 'topping_toi_da_phan', 'COMBO_CHI_VOUCHER_TIEN', 'KHÔNG bao giờ có combo'].filter((c) => !ghiV74.includes(c))];
+    ...['`GET /menu` → `combo[]`', 'gia_le', 'mac_dinh', 'chenh', 'gia_hang', 'het_hang', 'mua_kem', '"chon"', 'thanh_phan[]', 'co_ten', 'tich_diem', 'cỡ CỐ ĐỊNH', 'topping_toi_da_phan', 'COMBO_CHI_VOUCHER_TIEN', 'KHÔNG bao giờ có combo', 'món đó trả `co: "thuong"`', '(luôn có trong `data[]`)'].filter((c) => !ghiV74.includes(c))];
   k('v74: /menu có khoá combo, bốn dòng bảng dẫn "Ghi chú v74", 6 mã COMBO_*, ghi chú đủ trường + hai câu trả lời App, nhật ký COMBO-1c; tin đăng nhập tại quầy ghi đúng v73',
     thieuCb.length === 0 && /^- v74 · [^\n]*COMBO-1c/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 74 && /"tai_khoan"` —\n\s+v73, xem "Ghi chú v73"/.test(md), `thiếu: ${thieuCb.join(', ')} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,

@@ -105,7 +105,7 @@ const qrCua = (p, tt) => (tt === 'cho_tra' ? { chuoi: p.qr, het_han: p.het_han }
 const LY_DO_NGAN = [[/GOI_NAP_KHONG_CO|NAP_CHI_TIEN_MAT_QR|NAP_KHONG_GOP/, 'vì gói nạp không còn bán'],   // KH-NAP-1
   [/GIFT_/, 'vì gift card không còn mua được'],   // QUA-TANG-1
   [/HANG_CHI_CAP|GOI_HANG_KHONG_BAN|DA_CO_HANG_CAO_HON|Hạng thành viên/, 'vì thẻ hạng không còn mua được'],   // KH-THE-1: TRƯỚC "không tồn tại" của dòng hết hàng
-  [/combo/i, 'vì combo trong đơn không còn bán như lúc đặt'],   // COMBO-1c: TRƯỚC dòng hết hàng ("đã ngừng bán") và dòng mã giảm ("voucher")
+  [/^COMBO_[A-Z_]+/, 'vì combo trong đơn không còn bán như lúc đặt'],   // COMBO-1c: theo MÃ LỖI (tên món / mã giảm có chữ "combo" không tính), TRƯỚC dòng hết hàng ("đã ngừng bán")
   [/HET_HANG|THIEU_NGUYEN_LIEU|CHUA_CO_CONG_THUC|hết hàng|không đủ hàng|ngừng bán|không tồn tại/i, 'vì món đã hết hàng'], [/SO_DU|số dư/i, 'vì số dư tài khoản không đủ'],
   [/^MA_|DISCOUNT|mã giảm|voucher/i, 'vì mã giảm giá không còn dùng được'], [/GIA_DA_DOI|giá .*đổi|không khớp tổng/i, 'vì giá món đã đổi']];
 const lyDoNgan = (s) => (LY_DO_NGAN.find(([m]) => m.test(String(s || ''))) || [null, 'vì đơn không còn hợp lệ'])[1];
@@ -631,7 +631,7 @@ async function gomMonDon(orderId, ds, raMon) {
     xong.add(d.combo_so);
     const cua = ds.filter((x) => x.combo_so === d.combo_so), c = soBan.get(Number(d.combo_so));
     const { ghi_chu, topping, tich_diem, thanh_phan, ...dong } = { ...monCombo({ ma: ma.get(Number(d.combo_so)) ?? null, ten: c?.ten || 'Combo', so_luong: d.quantity, tich_diem: c?.tich_diem ?? true },
-      cua.map((x, k) => { const m = raMon(x); return { ma: m.ma, ten: m.ten, co: m.co, co_ten: (m.co && / \(([^()]*)\)$/.exec(m.ten)?.[1]) || null, chenh: Number(c?.thanh_phan[k]?.chenh) || 0,
+      cua.map((x, k) => { const m = raMon(x); return { ma: m.ma, ten: m.ten, co: m.co, co_ten: x.co_ten_ngan ?? null, chenh: Number(c?.thanh_phan[k]?.chenh) || 0,
         tien: m.thanh_tien, topping: m.topping || [] }; })), ghi_chu: cua.map((x) => x.notes).filter(Boolean).join(', ') || null };
     return [{ ...dong, ghi_chu, tich_diem, thanh_phan }];
   });
@@ -642,7 +642,7 @@ async function chiTietDon(phone, ma) {
   const r = await queryOne(`${CAU_DON} WHERE ma_app = ? OR ma_bill = ? LIMIT 1`, [phone, phone, ma, ma]);
   if (!r) return null;
   const mon = r.loai
-    ? await gomMonDon(r.oid, gomTopping(await query(`SELECT oi.id, oi.dong_cha_id, oi.product_id, oi.product_name, oi.quantity, oi.unit_price, oi.total_price, oi.notes, oi.co_ma, oi.combo_so,
+    ? await gomMonDon(r.oid, gomTopping(await query(`SELECT oi.id, oi.dong_cha_id, oi.product_id, oi.product_name, oi.quantity, oi.unit_price, oi.total_price, oi.notes, oi.co_ma, oi.co_ten_ngan, oi.combo_so,
         pp.sx_product_type, pp.sx_product_id FROM pos_order_items oi LEFT JOIN pos_products pp ON pp.id = oi.product_id
         WHERE oi.order_id = ? ORDER BY oi.id`, [r.oid])), (d) => ({
       ma: maDong(d), ten: d.product_name, co: d.co_ma ?? null, so_luong: d.quantity,   // KH-CO-2: cỡ của dòng (một cỡ / đơn cũ → null); topping con không có
