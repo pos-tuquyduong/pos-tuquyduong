@@ -388,7 +388,7 @@ export default function Customers() {
 
       <div className="kq-b3">
         <div><div style={nhanO}>Ví</div><b>{du ? formatMoney(kh.balance) : '…'}</b></div>
-        <div><div style={nhanO}>Điểm</div><b>{du ? dinhDangSo(kh.points) : '…'}</b></div>
+        <div><div style={nhanO}>Điểm</div>{du ? <b>{dinhDangSo(kh.points)}</b> : <b>…</b>}</div>
         <button type="button" className={panel === 'voucher' ? 'on' : undefined} onClick={() => setPanel(panel === 'voucher' ? null : 'voucher')}><div style={nhanO}>Voucher</div><b>{vouchers.length}</b></button>
       </div>
       {panel === 'voucher' && (

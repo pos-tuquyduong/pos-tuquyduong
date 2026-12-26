@@ -3,7 +3,7 @@
  * Mã ô = mã nhóm của máy chủ (server/thong_bao/nhomKhach.js); số và danh sách đều do máy chủ trả — màn không tự đếm, tự lọc.
  * Bài thử: cong_cu/thu_KHACHTQ1.js.
  */
-import { congNgay, ngayVN } from '../../utils/ngayVN.js';
+import { ngayVN, congNgay, soNgay } from '../../utils/ngayVN.js';
 
 /** Ô trên tab: tên, chữ sau số ở tiêu đề danh sách, `nhac` = việc nên làm (số màu cam), `gui` = nhóm nhận tin (không có = không mời gửi). */
 export const O_KHACH = {
@@ -39,9 +39,6 @@ export function cauTuan({ nay, chenh, chieu }) {
 
 /** Phần trăm máy chủ trả ({ mau, phan_tram|null }) → chữ. Mẫu nhỏ quá → "chưa đủ số", không hiện 0%. */
 export const chuPhanTram = (x) => (x?.phan_tram == null ? 'chưa đủ số' : `${x.phan_tram}%`);
-
-const thuTuNgay = (ngay) => { const [y, m, d] = ngay.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };   // ngày lịch thuần, không múi giờ (như congNgay)
-const soNgay = (tu, den) => thuTuNgay(den) - thuTuNgay(tu);
 
 /** "YYYY-MM-DD" → "hôm nay" · "hôm qua" · "12 ngày trước". */
 export function ngayTruoc(ngay, homNay = ngayVN()) {
