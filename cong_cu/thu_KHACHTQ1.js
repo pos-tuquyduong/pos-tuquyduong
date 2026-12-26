@@ -459,6 +459,7 @@ function khungMan(cong) {
     const kq = await esbuild.build({ entryPoints: [path.join(SRC, ...rel)], bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', keepNames: true, logLevel: 'silent',
       define: { 'import.meta.env': '{}' }, plugins: [vo] }).catch((e) => { throw new Error('gói ' + rel.join('/') + ': ' + (e.errors || []).map((x) => x.text).join(' | ')); });
     const m = { exports: {} };
+    token = '';   // utils/api.js giữ token đọc được lúc nạp; để trống thì mỗi lệnh đọc lại → một gói chạy được cả hai vai
     new Function('module', 'exports', 'require', kq.outputFiles[0].text)(m, m.exports, require);
     return m.exports.default;
   };
@@ -521,7 +522,7 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
   const nv = () => M.vai(tkNv, 'staff', (q) => ['view_customer_balance', 'create_order'].includes(q)), chu = () => M.vai(tkChu, 'owner', () => true);
   const lam = async () => { G.chan = null; G.bao.length = 0; G.di.length = 0; G.mo.length = 0; G.state = null; G.url = new URLSearchParams(); G.hoi = 0; G.tra = true; G.hongChep = false; G.chep = null; G.rong = true; };
   const napCo = async (rel) => { try { return await M.nap(rel); } catch (e) { const loi = e; return () => { throw loi; }; } };
-  nv(); const TK = await napCo(['pages', 'BanHang', 'ThanhKhach.jsx']), BH = await napCo(['pages', 'BanHang', 'BanHangMoi.jsx']);
+  const TK = await napCo(['pages', 'BanHang', 'ThanhKhach.jsx']), BH = await napCo(['pages', 'BanHang', 'BanHangMoi.jsx']);
   const thanhKhach = async (q) => {
     const chon = []; const m = M.dung(TK, { khach: null, hang: null, onChon: (c) => chon.push(c), onBo() {} }, ['ThanhKhach']);
     if (q) { m.go('Tìm khách', q); await m.doi(() => m.tim((n) => n.props.className === 'bh-goi-y').length > 0); }
@@ -547,8 +548,7 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
   });
   const theo = (m) => m.tp('TheKhach')[0]?.props.khach;
   await ca('G5 từ tab Khách bấm "Nạp tiền" (nhân viên): màn Bán hàng mở với đúng khách, có ví, đang ở nhóm Nạp tiền; dùng một lần', async () => {
-    await lam(); nv(); await goi('POST', '/pos/goi-nap', { ten: 'Nạp thử', khach_tra: 100000, vao_tk: 110000, pin: '0000' }, tkChu);
-    try { await db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, bat, thu_tu) VALUES ('Nạp thử', 100000, 110000, 1, 1)"); } catch { /* đã tạo qua cửa */ }
+    await lam(); nv(); await db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, created_at, updated_at) VALUES ('Nạp thử', 100000, 110000, ?, ?)", [getNow(), getNow()]);
     G.state = { khach: Con.sdt, nhom: 'nap' }; const m = M.dung(BH, {}, ['BanHangMoi', 'ThanhKhach', 'NutTab']);
     await m.doi(() => theo(m)); await m.doi(() => m.tim((n) => String(n.props.className || '').includes('bh-tab') && n.props.className.includes('bh-chon') && m.chu(n).includes('Nạp tiền')).length > 0, 2000);
     const tab = m.tim((n) => String(n.props.className || '').includes('bh-tab') && n.props.className.includes('bh-chon')).map((n) => m.chu(n)).join();
@@ -577,7 +577,7 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
   const dongKh = (m) => m.tim((n) => /^kh-dong/.test(n.props.className || ''));
   await ca('H1 nhân viên: sáu ô, ô cuối là "Tất cả"; danh sách không có một số tiền nào, không nút Nhắn tin', async () => {
     await lam(); const m = await mo(nv); m.go('Tìm khách', 'giàu tiền'); await m.doi(() => m.chu().includes('Tìm thấy')); const c = m.chu();
-    m.go('Tìm khách', ''); await m.doi(() => m.chu().includes('Vừa ghé quán')); const o = oNut(m); m.bam(/Tất cả/); await m.doi(() => /\d+ kháchC?/.test(m.chu()));
+    m.go('Tìm khách', ''); await m.doi(() => m.chu().includes('Vừa ghé quán')); const o = oNut(m); m.bam(/Tất cả/); await nghi(30); await m.doi(() => dongKh(m).length > 0);
     return [o.length === 6 && o[5].includes('Tất cả') && !o.join().includes('tiền ví') && dongKh(m).length > 0 && !/\d\.\d{3}đ/.test(c + m.chu()) && !m.nut('Nhắn tin'), { o, c: c.slice(0, 160) }];
   });
   await ca('H2 nhân viên mở khách: thấy ví, điểm; bấm A (chậm) rồi B → màn là của B với ví của B', async () => {
@@ -591,7 +591,7 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
     return [c.includes('6.543.219đ') && c.includes('ghé 1 lần') && het && G.bao.some(([l, x]) => l === 'loi' && x.includes('0999888777')) && !m2.chu().includes('Đang mở'), { c: c.slice(0, 120), bao: G.bao }];
   });
   await ca('H4 điện thoại: mở khách thì danh sách ẩn mà không mất (bộ lọc còn), có "← Khách hàng"', async () => {
-    await lam(); G.rong = false; const m = await mo(nv); m.bam(/Tất cả/); await m.doi(() => m.chu().includes(' khách')); dongKh(m)[0].props.onClick(); await m.doi(() => m.nut('← Khách hàng'));
+    await lam(); G.rong = false; const m = await mo(nv); m.bam(/Tất cả/); await nghi(30); await m.doi(() => dongKh(m).length > 0); dongKh(m)[0].props.onClick(); await m.doi(() => m.nut('← Khách hàng'));
     const an = m.tim((n) => n.props.hidden === true).length === 1, con = m.tim((n) => n.props['aria-pressed'] === true).length === 1; return [an && con && !!G.url.get('khach'), { an, con, url: String(G.url) }];
   });
   await ca('H5 sửa ghi chú ngay trên màn: lưu đúng chữ, ví vẫn còn sau khi lưu', async () => {
@@ -619,8 +619,8 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
   await ca('H9 chủ quán: số trên từng ô = số ở tiêu đề danh sách mở ra; ô có tiền ví hiện tiền từng người', async () => {
     await lam(); const m = await mo(chu); const lech = [], xem = [];
     for (const n of oNut(m)) {
-      const so = Number(n.match(/^\d+/)[0]), ten = n.replace(/^\d+/, '').replace(/\d+ hôm nay$/, ''); m.bam(new RegExp(`^${so}${ten}`)); await m.doi(() => dongKh(m).length === Math.min(so, 20) && !m.chu().includes('Đang tải'), 2000);
-      const dau = m.tim((x) => /^kq-dau/.test(x.props.className || '')).map((x) => Number(m.chu(x).match(/\d+/)?.[0])); const tong = dau.reduce((a, b) => a + b, 0); xem.push([ten, so, tong]); if (tong !== so || dongKh(m).length !== Math.min(so, 20)) lech.push([ten, so, tong, dongKh(m).length]);
+      const so = Number(n.match(/^\d+/)[0]), ten = n.replace(/^\d+/, '').replace(/\d+ hôm nay$/, ''); m.bam(new RegExp(`^${so}${ten}`)); await nghi(30); await m.doi(() => dongKh(m).length === Math.min(so, 20) && !m.chu().includes('Đang tải'), 2000);
+      const dau = m.tim((x) => /^kq-dau/.test(x.props.className || '')).map((x) => Number(m.chu(x).match(/: (\d+) khách$|^(\d+)/)?.slice(1).find(Boolean))); const tong = dau.reduce((a, b) => a + b, 0); xem.push([ten, so, tong]); if (tong !== so || dongKh(m).length !== Math.min(so, 20)) lech.push([ten, so, tong, dongKh(m).length]);
       if (ten === 'Có tiền ví' && !m.chu(dongKh(m)[0]).includes('đ')) lech.push('không có tiền');
     }
     return [xem.length === 6 && !lech.length && xem[0][1] > 0 && xem[5][1] > 0, lech.length ? lech : xem];
