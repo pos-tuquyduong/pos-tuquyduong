@@ -32,7 +32,8 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
   `/san-ve` lọc theo ngày ĐẦU TUẦN mà quán thường ghi số sau khi tuần đã hết → mỗi lần kéo lùi **ít nhất 5 tuần**.
   `/giu-khach` không theo ngày: mỗi ngày kéo ra một dòng của ngày đó, giữ lại dòng các ngày cũ (POS không trả lại số của ngày đã qua).
 - Mỗi lần đọc thành công POS ghi một dòng nhật ký (lúc, cửa, khoảng ngày, trang, số dòng, IP) — chủ quán xem ở thẻ Kết nối Chi Mai. POS không lưu
-  bản sao dữ liệu đã trả. Đo 26.12 (bài thử, dữ liệu thử): một lần kéo 7 ngày đủ 13 cửa (trang 1, gồm 501 nguyên liệu) ≈ 47 KB JSON; một dòng nhật ký ≈ 61 byte.
+  bản sao dữ liệu đã trả. Đo 26.12 (bài thử, dữ liệu thử): một lần kéo 7 ngày đủ 13 cửa (trang 1) ≈ 52 KB JSON, trong đó danh mục 500 nguyên liệu ≈ 46 KB; mỗi dòng của bốn
+  cửa bản 3 ≈ 130–170 byte; một dòng nhật ký ≈ 61 byte.
 - Không có dữ liệu cá nhân: không SĐT, không tên khách, không từng đơn, không giá vốn bán. Ngoại lệ chủ quán chốt: `/phieu-nhap` trả giá nhập POS.
 - `ho` = hộ kinh doanh nhận tiền (1, 2…; đơn cũ trước khi có hộ = 1). `ho: null` = kho chung (dòng kho không gắn đơn: pha chế, kiểm kê, hao hụt
   phát sinh, xuất sang Chi Mai).

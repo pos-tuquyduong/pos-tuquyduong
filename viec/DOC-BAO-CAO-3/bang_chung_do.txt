@@ -1,6 +1,6 @@
 DOC-BAO-CAO-3 — bằng chứng ĐỎ trên code GỐC (cây 56d1406 bung ra thư mục nháp), bài thử bản cuối.
 
-SỐ CA cong_cu/thu_DOCBAOCAO1.js: 100
+SỐ CA cong_cu/thu_DOCBAOCAO1.js: 101
 SỐ CA cong_cu/thu_DOCBAOCAO2.js: 69
 SỐ CA cong_cu/thu_DOCBAOCAO3.js: 47
 
@@ -14,12 +14,13 @@ SỐ CA cong_cu/thu_DOCBAOCAO3.js: 47
   ✓ M9 · Q1 · Q2 · Q3 — bốn ca khẳng định hành vi SẴN CÓ (hệ số cỡ, bán không kiểm kho, món pha có thành phần làm sẵn): phải xanh ở cả hai bản
 Trên code đã vá: TỔNG: 47 đạt · 0 hỏng · 47 ca. Thêm --v2 <cây 56d1406>/server (K5 — chín cửa bản 2 y hệt từng dòng): 57 đạt · 0 hỏng · 57 ca.
 
-== node cong_cu/thu_DOCBAOCAO1.js --goc <cây 56d1406> == 93 đạt · 7 hỏng
+== node cong_cu/thu_DOCBAOCAO1.js --goc <cây 56d1406> == 93 đạt · 8 hỏng
   ✗ F5 loại dữ liệu cửa trả (một nguồn với cửa) = ĐÚNG 13 cửa, trường mỗi cửa BẰNG danh sách tay
   ✗ A8 khoá đúng → cả 13 cửa 200 — bốn cửa mới: HTTP 404 · KHONG_CO_CUA
   ✗ B1a HOP_DONG_CHI_MAI.md có khối máy đọc bản 3 — {"phien_ban":2,…
   ✗ B1 /tien · B1 /san-ve · B1 /giu-khach · B1 /mon-bo: ≥ 1 dòng … — HTTP 404 · KHONG_CO_CUA
-Trên code đã vá: 100 đạt · 0 hỏng.
+  ✗ H8 phép đo có thật: cả 13 cửa trong lần đo đều có ≥ 1 dòng — /tien /san-ve /giu-khach /mon-bo
+Trên code đã vá: 101 đạt · 0 hỏng.
 
 == node cong_cu/thu_DOCBAOCAO2.js --may-chu <cây 56d1406>/server == TỔNG: 67 đạt · 2 hỏng · 69 ca
   ✗ C1 đủ mười ba cửa (bản 3), không SĐT / tên khách / địa chỉ nào — 9
