@@ -78,6 +78,8 @@ const PIN = '2468';
   const donHo2 = await ban(1);
   await doiSang(1);
 
+  const maNgan = (d) => String(d.invoice_number || d.code).match(/HD\d+/)?.[0] || String(d.invoice_number || d.code);
+
   // ── chụp ──
   const { chromium } = require('playwright');
   fs.mkdirSync(ANH, { recursive: true });
@@ -144,16 +146,29 @@ const PIN = '2468';
     await trang.goto(goc + '/reports?tab=doisoat');
     await trang.getByRole('button', { name: /Đối soát|Chạy|Xem/ }).last().click().catch(() => {});
     await trang.locator('[data-khay]').first().waitFor();
+    await trang.addStyleTag({ content: '.bottom-nav { display: none !important; }' });   // ảnh dài cả trang: thanh đáy cố định đè lên nội dung
     await chup('5_doi_soat_ket', true);
 
     // huỷ đơn hộ 2 khi đang bán hộ 1 → ô PIN ghi rõ hộ
     await trang.goto(goc + '/orders');
-    await trang.waitForTimeout(1200);
-    await trang.getByText(`#${donHo2.invoice_number || donHo2.code}`).first().click().catch(() => {});
-    await trang.waitForTimeout(600);
-    await chup('7_lich_su_don');
+    await trang.getByText(maNgan(donHo2)).filter({ visible: true }).first().click();
+    await trang.getByRole('button', { name: 'Huỷ đơn' }).click();
+    await trang.getByRole('button', { name: 'Bấm nhầm' }).or(trang.getByRole('button', { name: 'Khách đổi ý' })).first().click();
+    await trang.getByRole('button', { name: 'Huỷ đơn', exact: true }).last().click();
+    await trang.getByText(/gõ PIN chủ quán để huỷ đơn/).waitFor();
+    await chup('7_huy_don_ho_khac');
     await ngu.close();
   }
+  // 6: tờ khách THẬT (dungHoaDon + HoaDonTo của client) với câu trả lời thật của GET /hoa-don/:id — in lại bill hộ 2 trong lúc quầy đang bán hộ 1
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const bo = await esbuild.build({ stdin: { contents: "import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; import { HoaDonTo } from './components/InvoicePreview.jsx'; import { dungHoaDon } from './utils/hoaDon.js'; export const ve = (hd) => renderToStaticMarkup(createElement(HoaDonTo, { to: dungHoaDon(hd, {}, { lien: 'khach' }), size: '80mm' }));",
+    resolveDir: path.join(GOC, 'client', 'src'), loader: 'js' }, bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent', define: { 'import.meta.env': '{}' }, loader: { '.png': 'dataurl', '.css': 'empty' } });
+  const m = { exports: {} };
+  new Function('module', 'exports', 'require', bo.outputFiles[0].text)(m, m.exports, require);
+  const to = await trinh.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await to.setContent(`<body style="margin:0;padding:12px;background:#ddd"><div id="to" style="width:302px;background:#fff;padding:8px">${m.exports.ve((await goi('GET', '/hoa-don/' + donHo2.id)).hoa_don)}</div></body>`);
+  await to.locator('#to').screenshot({ path: path.join(ANH, '6_bill_dong_ho_sami.png') });
+  ds.push('viec/DONVI-1b/anh/6_bill_dong_ho_sami.png');
   await trinh.close();
   console.log = logGoc;
   console.log(`đơn hộ 1: ${donHo1.id} · đơn hộ 2: ${donHo2.id}\n` + ds.join('\n'));

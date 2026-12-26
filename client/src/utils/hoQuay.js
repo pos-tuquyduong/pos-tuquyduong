@@ -4,6 +4,7 @@
  * Mã máy sống theo lần mở trang (không lưu: hai tab nhân đôi mà chung mã thì giỏ của tab này bị tab kia báo "trống").
  */
 import { hoApi } from './api';
+import { tenDai } from './tenHo';
 
 const NHIP_HO_MS = 30000;
 const maMay = `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
@@ -38,9 +39,6 @@ export function chayNhip(f) {
   const h = setInterval(guiNhip, NHIP_HO_MS);
   return () => { clearInterval(h); nghe.delete(f); if (!nghe.size) giu = CHUA_BIET; };
 }
-
-/** Tên trên dải: luôn đủ chữ "HỘ KINH DOANH …" (chủ quán 25.12), dù ô tên chỉ gõ "Sami 15". */
-export const tenDai = (ten) => { const t = String(ten || '').trim(); return (/^hộ kinh doanh(\s|$)/i.test(t) ? t : `Hộ kinh doanh ${t}`).toUpperCase(); };
 
 /** Đang chờ đổi quá lâu vì còn giỏ dở → câu nhắc; chưa tới mức nhắc → ''. */
 export const cauChoDoi = (r) => (r?.cho_doi?.qua_tran

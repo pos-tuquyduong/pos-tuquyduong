@@ -16,7 +16,7 @@ import { baoXong, lyDoLoi } from './thongBaoKho.js';
 import { ngayVN } from '../utils/ngayVN';
 import HoiPin from './HoiPin';
 import { useDonHoKhac, laHoKhac, nhacKhay } from './DonHoKhac';
-import { tenDai } from '../utils/hoQuay';
+import { tenDai } from '../utils/tenHo';
 import { useNguoiDuyet, oChonNguoiDuyet, tenNguoi } from './chonNguoiDuyet';
 
 const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';

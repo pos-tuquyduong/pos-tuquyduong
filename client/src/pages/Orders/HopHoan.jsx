@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { hoanApi, khoMaGhi, cauDaGhi } from '../../utils/api';
 import { TEN_CACH, tien, formMoi, thieuGi, taoGui, soMaTreo, bamGui } from '../../utils/hoanTien.js';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
-import { tenDai } from '../../utils/hoQuay';   // DONVI-1b
+import { tenDai } from '../../utils/tenHo';   // DONVI-1b
 import HoiPin from '../../components/HoiPin';   // QUYEN-THEM-1 luật 8: chưa có PIN duyệt → đặt ngay trong hộp chung
 
 const o = { width: '100%', boxSizing: 'border-box', marginTop: 6 };

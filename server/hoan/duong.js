@@ -55,7 +55,7 @@ router.post('/', async (req, res) => {
   try { hoKhac = await congHo.hoKhac(csdl, await csdl.queryOne('SELECT ho_id FROM pos_orders WHERE id = ?', [orderId])); } catch (e) { return loiGhi(res, e); }
   const lamHo = !hoKhac || duocLam(req.user, QT_DON_HO_KHAC);
   if (!lamHo && !b.nguoi_duyet) {
-    const c = congHo.loiHoKhac(hoKhac, false);
+    const c = congHo.loiHoKhac(hoKhac, false, req.user);
     return res.status(c.status).json(c.body);
   }
   const lamThang = lamHo && duocLam(req.user, 'qt_hoan_tien');   // chủ quán (PIN chủ quán) hoặc quản lý được trao (PIN duyệt) — thu lại thì lần gọi sau thành yêu cầu chờ duyệt

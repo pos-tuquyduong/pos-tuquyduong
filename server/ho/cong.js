@@ -29,7 +29,8 @@ async function ghiDuyetTuXa(tx, orderId, nguoi) {
   if (k) await ghiHoKhac(tx, orderId, k, nguoi);
 }
 
-const loiHoKhac = (k, duoc) => ({ status: 409, body: { code: 'DON_HO_KHAC', ho_khac: { ho: k.ho, ten: k.ten, duoc_lam: duoc },
+/** `xac_nhan` = màn hỏi ô nào: 'pin' (chủ quán — PIN chủ quán) | 'mat_khau' (quản lý — PIN duyệt), cùng chữ với cachHuyDon của utils/giaoHang.js. */
+const loiHoKhac = (k, duoc, user) => ({ status: 409, body: { code: 'DON_HO_KHAC', ho_khac: { ho: k.ho, ten: k.ten, duoc_lam: duoc, xac_nhan: user?.role === 'owner' ? 'pin' : 'mat_khau' },
   error: `Đơn của ${k.ten} — ${duoc ? 'gõ PIN của bạn để làm' : 'cần người được trao quyền làm đơn của hộ kinh doanh khác'}` } });
 
 /** NGOÀI giao dịch (PIN ghi bộ đếm riêng): đơn hộ khác → kiểm quyền rồi PIN người bấm; thiếu PIN không ăn lượt gõ. `daCoPin` = route đã kiểm PIN của
@@ -39,7 +40,7 @@ async function xacNhanHoDon(q, orderId, user, body, daCoPin = false) {
   if (!k) return { daXacNhan: daCoPin };
   const duoc = duocLam(user, QT_DON_HO_KHAC);
   const pin = user?.role === 'owner' ? body?.pin : body?.pin_duyet;
-  if (!duoc || (!daCoPin && String(pin ?? '').trim() === '')) return { chan: loiHoKhac(k, duoc) };
+  if (!duoc || (!daCoPin && String(pin ?? '').trim() === '')) return { chan: loiHoKhac(k, duoc, user) };
   const sai = daCoPin ? null : await xacNhanNguoiDuyet(user, body);
   return sai ? { chan: { status: sai[0], body: { error: sai[2], code: sai[1] } } } : { daXacNhan: true };
 }
@@ -49,7 +50,7 @@ async function kiemHoDon(tx, order, user, daXacNhan) {
   const k = await hoKhac(tx, order);
   if (!k) return null;
   const duoc = duocLam(user, QT_DON_HO_KHAC);
-  if (!duoc || daXacNhan !== true) return loiHoKhac(k, duoc);
+  if (!duoc || daXacNhan !== true) return loiHoKhac(k, duoc, user);
   await ghiHoKhac(tx, order.id, k, user.username);
   return null;
 }

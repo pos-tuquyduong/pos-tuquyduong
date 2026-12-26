@@ -369,8 +369,8 @@ async function main() {
     const c = await lam(tkQlHo, { pin_duyet: '000000' });
     const d = await lam(tkChu, {});
     k(`${ten}: quản lý chưa được trao (dù gõ đúng PIN) → 409 DON_HO_KHAC duoc_lam=false · được trao mà chưa gõ PIN → 409 duoc_lam=true · PIN sai → từ chối · chủ quán chưa gõ PIN → 409; KHÔNG ghi gì`,
-      la(a, 409, 'DON_HO_KHAC') && a.j.ho_khac?.duoc_lam === false && a.j.ho_khac.ten === TEN1 && la(b, 409, 'DON_HO_KHAC') && b.j.ho_khac?.duoc_lam === true && c.status >= 400 && c.j.code !== 'DON_HO_KHAC'
-      && la(d, 409, 'DON_HO_KHAC') && d.j.ho_khac?.duoc_lam === true && (await anh(id)) === truoc, `${moTa(a)} | ${moTa(b)} | ${moTa(c)} | ${moTa(d)} · ${truoc} → ${await anh(id)}`);
+      la(a, 409, 'DON_HO_KHAC') && a.j.ho_khac?.duoc_lam === false && a.j.ho_khac.ten === TEN1 && la(b, 409, 'DON_HO_KHAC') && b.j.ho_khac?.duoc_lam === true && b.j.ho_khac.xac_nhan === 'mat_khau' && c.status >= 400 && c.j.code !== 'DON_HO_KHAC'
+      && la(d, 409, 'DON_HO_KHAC') && d.j.ho_khac?.duoc_lam === true && d.j.ho_khac.xac_nhan === 'pin' && (await anh(id)) === truoc, `${moTa(a)} | ${moTa(b)} | ${moTa(c)} | ${moTa(d)} · ${truoc} → ${await anh(id)}`);
   };
   await chay('E', async () => {
     lenTuoi();

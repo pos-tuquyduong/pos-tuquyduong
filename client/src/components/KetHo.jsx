@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { baoLoi } from './thongBaoKho.js';
-import { tenDai } from '../utils/hoQuay';
+import { tenDai } from '../utils/tenHo';
 
 const KHONG_SO = 'Nhập số nguyên đồng, không dấu chấm / phẩy.';
 const gio = (luc) => String(luc || '').slice(11, 16);

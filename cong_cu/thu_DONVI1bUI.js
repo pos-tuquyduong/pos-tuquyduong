@@ -85,7 +85,7 @@ function moMan(TP, p = {}) {
   };
 }
 const nem = (them) => { throw Object.assign(new Error(them.message || 'lỗi'), them); };
-const HO_KHAC = (duoc_lam) => ({ code: 'DON_HO_KHAC', message: 'Đơn của hộ khác', ho_khac: { ho: 2, ten: 'Sami 15', duoc_lam } });
+const HO_KHAC = (duoc_lam) => ({ code: 'DON_HO_KHAC', message: 'Đơn của hộ khác', ho_khac: { ho: 2, ten: 'Sami 15', duoc_lam, xac_nhan: G.user.role === 'owner' ? 'pin' : 'mat_khau' } });
 const TEN2 = 'HỘ KINH DOANH SAMI 15';
 
 async function main() {

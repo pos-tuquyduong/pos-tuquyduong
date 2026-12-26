@@ -3,7 +3,8 @@
  * chờ đổi quá lâu vì còn giỏ dở. Quán MỘT hộ: không dải, không đặt tông (K5).
  */
 import { useState, useEffect } from 'react';
-import { chayNhip, tenDai, cauChoDoi } from '../utils/hoQuay';
+import { chayNhip, cauChoDoi } from '../utils/hoQuay';
+import { tenDai } from '../utils/tenHo';
 
 export default function DaiHo() {
   const [ho, setHo] = useState({ nhieu_ho: false });
