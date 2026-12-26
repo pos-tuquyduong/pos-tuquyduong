@@ -1031,5 +1031,12 @@ BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 7 · BỎ 0 — chi tiết ở ## Bài 
   7. (25.12) K1 — phiếu ghi "thành phần X của việc Y" thì `git log --grep=Y -- <file X>` trước khi viết "Y đã có trên nhánh" (HopGuiDuyet là QUYEN-THEM-1, không phải -2).
 - **BỎ:** không.
 
-HEAD ĐÃ KIỂM: 527d9c2 (24.12)
-HEAD ĐÃ KIỂM: a543c1c
+## Chat POS bàn 53 — ghép main f4bebd32 + soát thay (26.12.2026)
+Bước nâng cấp 104 → **114**; hợp đồng `/api/kh` v67 tạm → **v73**. Giữ cả hai bên ở mọi chỗ xung đột: `quay.js` (chặn khách đang khoá TRƯỚC mọi phép của việc này), `settings.js`, `quyenThem.js` (chữ mới của KHOA-KH-1
++ quyền "Cấp mã App"), `viec/tinh.js` (LOAI_CHON 6 loại, vị từ CHON của QUYEN-THEM-2).
+Thêm: màn Nhật ký hoạt động hiện cả lần BỊ CHẶN ("Bị chặn: xin mã App cho số đã có tài khoản") và mã cấp nhờ lượt vượt. Ca GM1–GM4; đột biến `BV-GHEP-KHOA`, `BV-GHEP-NK-CHAN`, `VS-GHEP-NK-GOP`, `BV-GHEP-NK-VUOT`.
+Tổng 83/83 BẮT, đối chứng 95 · 0. Chạy sau ghép, 0 hỏng: NHATKY1 105 · QUYENTHEM1 147 · QUYENTHEM2 72 + 47 · KHOAKH1 99 · HOPDONG_KH 245 · TANGTAY1 57 · KH1 158 · KHAPI3 68 · KHQUAY2 55 · FACEID1 86 · SAOLUU2 42 · CANDUYET2 90 ·
+THONGBAO1 138 · XOATK1 111 · TIENTHUA2 76 · SODIACHI1 123 · MATKHAU1 97 · DONGY1 41.
+SOÁT LẦN CUỐI: chat soát thay
+
+HEAD ĐÃ KIỂM: 8de92486
