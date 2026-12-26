@@ -233,7 +233,9 @@ async function main() {
   muc('[D] nhân viên không nhận số tiền ví ở mọi cửa trả nhiều khách; mở một khách thì có');
   const Me = await themKhach('Mẹ Giàu Tiền'), Con = await themKhach('Con Giàu Tiền', { me: Me.sdt });
   await vi(Me.sdt, 7654321, { nap: 8765432, tieu: 1111111 }); await vi(Con.sdt, 6543219, { nap: 9876543, tieu: 3333324 });
-  try { await db.run('UPDATE pos_customers SET balance = 7654321 WHERE id = ?', [Me.id]); } catch { /* kho không có cột cũ balance */ }
+  // kho lâu năm còn cột số dư cũ ngay trong bảng khách (kho mới thì không) — hai cửa cũ trả nguyên dòng nên phải thử với cột đó
+  try { await db.run('ALTER TABLE pos_customers ADD COLUMN balance REAL DEFAULT 0'); } catch { /* đã có cột */ }
+  await db.run('UPDATE pos_customers SET balance = 7654321 WHERE id IN (?, ?)', [Me.id, Con.id]);
   const SO_LO = /7654321|8765432|6543219|9876543|3333324|1111111/, KHOA_LO = /"(balance|total_topup|total_spent|parent_balance|total_balance|total_debt|tong_vi)"/;
   const CUA = [['D1', '/pos/v2/customers'], ['D2', '/pos/v2/customers/search/' + encodeURIComponent('giàu tiền')], ['D3', '/pos/customers?search=' + encodeURIComponent('Giàu')],
     ['D4', '/pos/customers/search?q=' + encodeURIComponent('Con Gi')], ['D5', '/pos/customers/stats'], ['D6', `/pos/customers/${Me.id}/children`],
@@ -627,7 +629,10 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
     return [xem.length === 6 && !lech.length && xem[0][1] > 0 && xem[5][1] > 0, lech.length ? lech : xem];
   });
   await ca('H10 "Xem thêm" nối trang, không trùng', async () => {
-    await lam(); const m = await mo(chu); const n1 = dongKh(m).length; m.bam('Xem thêm'); await m.doi(() => dongKh(m).length > n1); const s = dongKh(m).map((n) => m.chu(n)); return [n1 === 20 && s.length > 20 && s.length <= 40, [n1, s.length]];
+    await lam(); const m = await mo(chu); const n1 = dongKh(m).length;
+    // giữa hai trang, một khách chưa hiện vừa mua → cả danh sách dịch một dòng, người cuối trang 1 lại đứng đầu trang 2
+    const sau = (await goi('GET', '/pos/khach/ds?tu=21', undefined, tkChu)).j.khach[0]; await themDon({ sdt: sau.phone, ten: sau.name }, getNow());
+    m.bam('Xem thêm'); await m.doi(() => dongKh(m).length > n1); const s = dongKh(m).map((n) => m.chu(n)); return [n1 === 20 && s.length === 39 && new Set(s).size === s.length, [n1, s.length, new Set(s).size]];
   });
 
   muc('[S] ngăn soạn: nhóm, một khách, Zalo');

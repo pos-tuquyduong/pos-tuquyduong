@@ -45,9 +45,10 @@ Màn Thông báo thấy thêm `sinh_nhat_nay`, `the_sap_het`, `khach_ruot` trong
 | `GET /wallets` | mọi ví của quán | cần `view_reports` (gắn ở `server/index.js`; `wallets.js` ngoài Phạm vi) |
 | `GET /khach/*` (mới) | — | bỏ tiền; nhóm `co_tien_vi` → 403 |
 | một khách: `/v2/customers/:phone`, `/full`, `/customers/:id`, `/phone/:p`, `/qr/:c`, `/wallets/:phone` | có tiền | GIỮ NGUYÊN |
-| `GET /refunds`, `/packages/customer-packages/*`, `/registrations` | không có số dư ví | không đổi |
+| `GET /refunds/pending` | có `current_balance` từng khách | bỏ tiền (cổng ở `server/index.js`; `refunds.js` ngoài Phạm vi) |
+| `GET /packages/customer-packages/*`, `/registrations` | không có số dư ví | không đổi |
 
-**Bán hàng:** chọn khách (gõ hoặc quét) → `customersV2Api.get(sđt)` rồi mới gắn vào đơn; `lamMoiSoDu` cũng đọc `get`. Từ tab Khách: `navigate('/', { state: { chonKhach, napTien } })`, dùng một lần như `moManKhach`.
+**Bán hàng:** chọn khách (gõ hoặc quét) → `customersV2Api.get(sđt)` rồi mới gắn vào đơn; `lamMoiSoDu` cũng đọc `get`. Từ tab Khách: `navigate('/', { state: { khach: <SĐT>, nhom? } })`, dùng một lần như `moManKhach`.
 
 ## 3. Ca thử ↔ Nghiệm thu
 
@@ -55,17 +56,17 @@ Bài chính `cong_cu/thu_KHACHTQ1.js`.
 
 | Nghiệm thu | Ca |
 |---|---|
-| Nhân viên không thấy tiền ở mọi cửa danh sách | D1–D7: gọi từng cửa bằng nhân viên, dò cả thân trả lời không có khoá tiền và không có con số ví; D8: chủ quán vẫn thấy; D9: một khách vẫn có số dư |
-| Số trên ô = số dòng mở ra | O1–O7: từng nhóm, đếm so với số tính tay, đi hết các trang; O8 vắt năm; O9 29/02 |
-| Tổng quan | T1–T7: tăng, giảm, bằng, chưa đủ số, đơn huỷ / đơn thử / hai đơn một ngày |
-| Tin đúng tên | N1–N6: dấu nháy, thiếu tên, thiếu xưng hô, tên dài, tên có sẵn xưng hô; đọc từ APNs giả + hộp tin |
-| Tắt Ưu đãi không nhận; đếm nhận / chưa có App | N7, N8 |
-| Trần ngày, giờ yên lặng, công tắc, bấm đôi (cả song song) | N9–N12 |
-| Quyền | N13 không có quyền → 403; N14 `co_tien_vi` cần `view_reports` |
-| Bán bằng ví bằng tài khoản nhân viên | B1 vẽ `ThanhKhach` thật; kịch bản bản sao `19_khach_ban_vi.js` |
-| Nhắn nhóm sinh nhật | kịch bản `20_khach_nhan_tin.js` |
-| < 1 giây với 2.000 khách, 20.000 đơn | `viec/KHACH-TQ-1/do_toc_do.js`, ghi số vào `trang_thai.md` |
-| Zalo | Z1–Z3: chép đúng lời, mở đúng số, không gọi máy chủ, chép hỏng thì hiện chữ |
+| Nhân viên không thấy tiền ở mọi cửa danh sách | D1–D8, D11–D13; D9, D10, D14 = phải KHÔNG đổi (một khách vẫn có ví, chủ quán vẫn thấy) |
+| Số trên ô = số dòng mở ra | O1–O7 (đi hết các trang), H9 trên màn; O8 vắt năm, O9 29/02 |
+| Tổng quan | T1–T8, C1–C2 |
+| Tin đúng tên | N3.1–N3.8, N5, N5b, N18 |
+| Tắt Ưu đãi không nhận; đếm nhận / chưa có App | N1, N4, S1, S6 |
+| Trần ngày, giờ yên lặng, công tắc, bấm đôi | N2, N6, N9–N11, S2, S7 |
+| Quyền | N12, N13 |
+| Bán bằng ví bằng tài khoản nhân viên | G1–G8; kịch bản `19_khach_ban_vi.js` |
+| Nhắn nhóm sinh nhật | S1, S2; kịch bản `20_khach_nhan_tin.js` |
+| < 1 giây với 2.000 khách, 20.000 đơn | `viec/KHACH-TQ-1/do_toc_do.js` |
+| Zalo | S4, S5 |
 
 **Đường hợp lệ phải KHÔNG bị chặn (K5):** tin "Tất cả khách" không tên gửi y như cũ (kể cả khách không máy vẫn vào hộp tin); sửa / huỷ tin hẹn; gửi lại tin cũ cùng lời trong ngày ở màn Thông báo (chỉ tin mang tên mới chặn trùng); nhân viên bán bằng ví và ví người thân; `?phone=` và `?khach=` mở đúng khách; tìm số chưa có → Thêm khách; đăng ký chờ vẫn tìm thấy.
 
