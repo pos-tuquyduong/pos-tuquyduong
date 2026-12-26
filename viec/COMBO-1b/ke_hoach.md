@@ -70,4 +70,9 @@ chương trình theo người cũ (lưu lại không mất gì).
 
 ## 7. Soát kế hoạch (agent phụ, 4 câu)
 
-(ghi sau khi có kết quả)
+1. **Ra ngoài phạm vi?** Không. `damages.js` ngoài Phạm vi nên máy chủ vẫn nhận lệnh đền một món trong combo — chỉ màn không mời; ghi Phát hiện. D2 chỉ mềm ở
+   `tinh-thu`, POST thật giữ như cũ.
+2. **Cách ngắn hơn?** Một hàm `soDongCua` cho mọi chỗ đếm dòng giỏ; một hằng `COT_SO_MON` cho hai chỗ đếm món — đã làm.
+3. **Ca còn thiếu (đã thêm):** khoá hỏi giá đổi khi đổi món / topping (G5) · nhóm Combo chỉ hiện khi có, `het_hang`, mua kèm, mở lại sửa (kịch bản 19) · màn báo nguyên câu
+   `COMBO_KHONG_GOP` (B7) · D1 khi món mặc định mất giá (D1d) · form đổi Kiểu, lưu lại chương trình theo người (F) · hai đường tự gỡ (V4).
+4. **Đường song song sót (đã xử lý ở client):** bill dự phòng `InvoicePrint`, phiếu pha chế, bảng chi tiết đơn, màn chọn voucher của khách. Ngoài Phạm vi: xem Phát hiện trong `trang_thai.md`.
