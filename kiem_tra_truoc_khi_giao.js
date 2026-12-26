@@ -599,6 +599,7 @@ chayBaiThat('cong_cu/thu_BOMANCU1.js');   // BO-MAN-CU-1: một màn Bán hàng;
 chayBaiThat('cong_cu/thu_TIENKHOA2.js');   // TIEN-KHOA-2: bỏ trừ tay ví; điều chỉnh ví cần PIN chủ quán; chặn đổi tiền mặt → CK; thu nợ chỉ tiền mặt
 chayBaiThat('cong_cu/thu_SAOLUUDEM1.js');   // SAOLUU-DEM-1: cửa sao lưu tự động /api/pos/backup/tu-dong — khoá posk_ chỉ đọc, không lộ ở Cài đặt / tệp xuất, khôi phục giữ nguyên khoá
 chayBaiThat('cong_cu/thu_NDAPI1.js');   // ND-API-1: kho nội dung App KH /api/nd (nhà riêng server/nd/, vé riêng, CORS riêng, 409, xuất / nhập, khoá sao lưu)
+chayBaiThat('cong_cu/thu_NDHEN1.js');   // ND-HEN-1: hẹn giờ đăng nội dung App — cap-nhat có luc, /hen, nhịp đăng bù, tranh nhau, xuất / nhập lịch
 chayBaiThat('cong_cu/thu_HUY1.js');   // HUY-1: huỷ đơn hoàn toàn bộ vào tài khoản (khách lẻ: tiền mặt từ két), lý do có mã, quyền theo ngày, Đối soát, App v14
 chayBaiThat('cong_cu/thu_HUYLIEN2.js');   // HUY-LIEN-2: một hàm cachHuyDon cho hộp Huỷ đơn lẫn cổng huỷ (thẻ giao theo trạng thái) · hoàn ngoài máy chỉ chủ quán + PIN, sổ ghi cách tiền mặt / CK · Đối soát + két tách theo cách · chuỗi huỷ chuyến → huỷ đơn · Xử lý sự cố
 chayBaiThat('cong_cu/thu_DONTHU2.js');   // DON-THU-2: đánh dấu đơn thử (chủ quán + PIN) đi đường huỷ — ví / điểm / gói / kho như huỷ, tiền mặt / CK coi như chưa bán, ra khỏi Đối soát + báo cáo, phí Ahamove giữ, chặn tiền qua cổng
