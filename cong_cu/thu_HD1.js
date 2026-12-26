@@ -143,7 +143,8 @@ async function phanG() {
 
   // chữ tuỳ chỉnh (E)
   k('G33 KHÔNG ẩn được các mục bắt buộc: cài đặt ghi ẩn vẫn hiện', KHONG_AN.every((kh) => docChu({ [`invoice_an_${kh}`]: 'true' }).an[kh] === false));
-  const BAT_BUOC = ['ten_quan', 'so_bill', 'lien_khach', 'lien_luu', 'in_lai', 'da_huy', 'da_hoan', 'gia_goc', 'giam_hang', 'giam_flash', 'giam_ma', 'phi_giao', 'tong', 'tieu_de_tt', 'tu_tk', 'tu_tk_me', 'ck', 'tm', 'ghi_no', 'dua_tra', 'tem_in_lai'];
+  const BAT_BUOC = ['ten_quan', 'so_bill', 'lien_khach', 'lien_luu', 'in_lai', 'da_huy', 'da_hoan', 'gia_goc', 'giam_hang', 'giam_flash', 'giam_ma', 'phi_giao', 'tong', 'tieu_de_tt', 'tu_tk', 'tu_tk_me', 'ck', 'tm', 'ghi_no', 'dua_tra', 'tem_in_lai',
+    'ct_o', 'ct_tieu_de_mien', 'ct_tieu_de_giam', 'ct_tieu_de_ca_don', 'ct_dong_mien', 'ct_dong_giam'];   // CT-1c Q12: chỉ ct_da_xem, ct_khong_diem ẩn được
   k('G34 không ẩn được: tên quán, số bill, MỌI dòng tiền (gốc, 3 loại giảm, phí giao, tổng) và thanh toán (kể cả tài khoản mẹ, ghi nợ, khách đưa), dòng IN LẠI, huỷ / hoàn',
     bang([...KHONG_AN].sort(), [...BAT_BUOC].sort()), KHONG_AN.join());
   const anPhi = dungHoaDon({ ...HD_LE, tien: { ...HD_LE.tien, giam_flash: 5000, tong: 90000 }, thanh_toan: [{ loai: 'ghi_no', so_tien: 90000 }] },
@@ -183,11 +184,13 @@ async function phanG() {
     if (to.dau.ten_quan) hien.add('ten_quan'); if (to.dau.chu_so_bill) hien.add('so_bill'); if (to.dau.chu_qr) hien.add('chu_qr');
     if (to.dau.nhan_khach) hien.add('nhan_khach'); if (to.dau.nhan_nv) hien.add('nhan_nv');
     for (const m of to.mon) if (m.nhan_he_so) hien.add('nhan_he_so');   // DIEM-HESO-3: nhãn ×1,5 cạnh tên món
+    if (to.dau.ct_o) hien.add('ct_o'); if (to.dau.ct_da_xem) hien.add('ct_da_xem');   // CT-1c: chữ đơn chương trình
+    for (const m of to.mon) if (m.tieu_de) hien.add(/MIỄN/.test(m.tieu_de) ? 'ct_tieu_de_mien' : /CẢ ĐƠN/.test(m.tieu_de) ? 'ct_tieu_de_ca_don' : 'ct_tieu_de_giam');
   }
   const KHONG_CAN = ['dia_chi', 'ghi_chu', 'tem_dau', 'tem_chan', 'tem_in_lai',   // mặc định rỗng (gõ chữ vào là hiện) / có ô xem trước tem riêng (F9)
     'ma_uu_dai'];   // LAM-TRON-1b (X4 chủ quán duyệt): ưu đãi khách mới qua mã bill đã tắt, không chỗ bật lại — bill thật không còn ô này
   const thieuXem = Object.keys(CHU_MAC_DINH).filter((kh) => !KHONG_CAN.includes(kh) && !hien.has(kh));
-  k('G80 PHỦ KHOÁ: mọi khoá chữ của bill hiện ở ít nhất một trong 7 mẫu xem trước (kể cả Giảm mã / quà, Chuyển khoản, Đổi quà)', thieuXem.length === 0, 'không hiện ở mẫu nào: ' + thieuXem.join());
+  k('G80 PHỦ KHOÁ: mọi khoá chữ của bill hiện ở ít nhất một trong 9 mẫu xem trước (kể cả Giảm mã / quà, Chuyển khoản, Đổi quà)', thieuXem.length === 0, 'không hiện ở mẫu nào: ' + thieuXem.join());
   const ssi = P.sanSangIn || (() => true);
   k('G81 điều kiện in dùng chung (nút In + tự mở in): chưa có bảng nhóm → chưa; có đơn mà chưa có dữ liệu hoá đơn (hd null, chưa lỗi) → chưa; hd về → in; cửa lỗi → in (bố cục cũ); đơn chưa lưu (không id) → in',
     ssi({ sanSang: true, coId: true, hd: null, hdLoi: false }) === false && ssi({ sanSang: false, coId: true, hd: {}, hdLoi: false }) === false
@@ -222,7 +225,7 @@ async function phanG() {
   k('G79 ô ưu đãi khách mới dùng hạn của ưu đãi (24), không dùng hạn điểm (72)', udGio === 'MÃ ƯU ĐÃI KHÁCH MỚI (nhập trong 24 giờ)', udGio);
   const tinhTong = (ds) => ds.reduce((s, d) => s + (d.khoa === 'tong' || d.khoa === 'dua_tra' ? 0 : tien(d.tien)), 0);
   const mauXem = P.MAU_XEM_TRUOC || [];
-  k('G74 xem trước đủ 7 mẫu: quen · lẻ · Flash · tài khoản mẹ · huỷ · hoàn · in lại', bang(mauXem.map((x) => x.khoa), ['quen', 'le', 'flash', 'me', 'huy', 'hoan', 'in_lai']), mauXem.map((x) => x.khoa).join());
+  k('G74 xem trước đủ 9 mẫu: quen · lẻ · Flash · tài khoản mẹ · huỷ · hoàn · in lại · chương trình hai phần · chương trình cả đơn', bang(mauXem.map((x) => x.khoa), ['quen', 'le', 'flash', 'me', 'huy', 'hoan', 'in_lai', 'ct_hsg', 'ct_sn']), mauXem.map((x) => x.khoa).join());
   const dung = mauXem.map((x) => ({ x, to: dungHoaDon(x.hd, CD, { inLai: x.inLai }) }));
   const tt = (m) => dung.find((d) => d.x.khoa === m)?.to || { tien: [], thanh_toan: [], ma_diem: null, canh_bao: null, in_lai: null };   // thiếu mẫu → ca đỏ, không sập
   k('G75 mẫu Flash có dòng Giảm Flash, không hứa điểm và không ô ưu đãi (LAM-TRON-1b đã tắt); mẫu tài khoản mẹ có dòng Từ tài khoản mẹ + Ghi nợ; huỷ / hoàn có chữ trạng thái; in lại có dòng IN LẠI',
@@ -680,8 +683,11 @@ async function phanA(P) {
     // giam_flash 'Giảm Flash sale' ở database.js ngoài Phạm vi). Không so qua docChu: docChu tự lấp chữ rỗng của mục bắt buộc → che seed ''.
     const cu = P.CHU_MAC_DINH_CU || {};
     const lech = Object.keys(P.CHU_MAC_DINH).filter((kh) => !['ten_quan', 'dia_chi'].includes(kh) && seed[kh] !== P.CHU_MAC_DINH[kh] && !(kh in cu && seed[kh] === cu[kh]));
+    // CT-1c: 8 chữ chương trình KHÔNG có seed (phiếu không cho đổi CSDL) — quán chưa sửa thì đọc thẳng CHU_MAC_DINH. Lệch phải đúng 8 khoá này, và không khoá nào có seed dở.
+    const CHU_CT = ['ct_da_xem', 'ct_dong_giam', 'ct_dong_mien', 'ct_khong_diem', 'ct_o', 'ct_tieu_de_ca_don', 'ct_tieu_de_giam', 'ct_tieu_de_mien'];
+    const lechCt = JSON.stringify([...lech].sort()) === JSON.stringify(CHU_CT) && CHU_CT.every((kh) => !(kh in seed) && P.docChu({}).chu[kh] === P.CHU_MAC_DINH[kh]);
     const hien = (kh) => P.docChu({ [`invoice_chu_${kh}`]: seed[kh] }).chu[kh];
-    k('E6 khoá seed invoice_chu_* ở database.js khớp CHU_MAC_DINH của client (trừ ten_quan, dia_chi theo store_*; chữ cũ CHU_MAC_DINH_CU)', lech.length === 0 && !('ten_quan' in seed) && /\['invoice_so_to', '2'\]/.test(nguon) && /\['invoice_kh_url', ''\]/.test(nguon), 'lệch: ' + lech.join());
+    k('E6 khoá seed invoice_chu_* ở database.js khớp CHU_MAC_DINH của client (trừ ten_quan, dia_chi theo store_*; chữ cũ CHU_MAC_DINH_CU; 8 chữ chương trình không seed)', lechCt &&!('ten_quan' in seed) && /\['invoice_so_to', '2'\]/.test(nguon) && /\['invoice_kh_url', ''\]/.test(nguon), 'lệch: ' + lech.join());
     k('E6b (LOI-NHO-1 B) seed dòng giảm giờ vàng hiện "Giảm Giờ vàng" trên bill, không còn chữ Flash', hien('giam_flash') === 'Giảm Giờ vàng', `seed ${seed.giam_flash} → ${hien('giam_flash')}`);
   }
 
