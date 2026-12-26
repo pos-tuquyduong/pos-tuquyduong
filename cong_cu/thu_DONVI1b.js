@@ -786,8 +786,19 @@ async function main() {
     }
     const dung = (them) => [[5000000, 5000000], [1000000 + them, 1000000 + them]];
     k('M1 cất tiền rồi gõ dư số 0, đếm lại đúng (có / không có khách ở giữa, lưu một / hai lần) → khớp, không báo thiếu 4.000.000 oan', js(day) === js([dung(0), dung(0), dung(50000), dung(50000)]), js(day));
+    // L1, L2 (soát lần 4) — số tính tay, đơn vị nghìn: [đếm, để lại] sau sổ đầu ngày 5.000
+    const chenh = async (ds) => { dau(5000); let m = 0; for (const [a, c] of ds) { m += 2; if (c === undefined) tien.push({ luc: gio(m), n: a }); else ghi(m, a, c); } return (await xem()).cac_ca.map((c) => c.chenh); };
+    const nhe = [];
+    for (const ds of [[[5000, 1000], [10000, 10000], [950, 950]], [[5000, 1000], [10000, 10000], [950, 950], [950, 950]], [[5000, 1000], [10000, 10000], [1020, 1020]],
+      [[5000, 1000], [3000], [4000, 1000], [10000, 10000], [950, 950]], [[4950, 1000], [10000, 10000], [980, 980]]]) nhe.push(await chenh(ds));
+    k('M1b cất tiền, gõ dư số 0, đếm lại mà thiếu / thừa nhẹ THẬT → chênh đúng −50 / +20, không phải −4.050; dòng −50 của lần trước còn nguyên',
+      js(nhe) === js([[0, -50], [0, -50], [0, 20], [0, 0, -50], [-50, -20]]), js(nhe));
+    const tron = [];
+    for (const ds of [[[5000, 500], [5000, 5000], [500, 500]], [[5000, 500], [5000, 5000], [-60], [440, 440]], [[5000, 500], [5000, 5000], [60], [560, 560]]]) tron.push(await chenh(ds));
+    k('M1c cất tiền, gõ dư số 0 trúng đúng sổ trước khi cất, rồi đếm đúng → khớp, không báo thiếu cả khoản đã cất', js(tron) === js([[0, 0], [0, 0], [0, 0]]), js(tron));
     let hat = 20261226;
-    const R = (n) => { hat = (hat * 1103515245 + 12345) % 2147483648; return Math.floor((hat / 2147483648) * n); };
+    const R = (n) => { hat = (hat + 0x6D2B79F5) | 0; let t = Math.imul(hat ^ (hat >>> 15), 1 | hat); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n); };
+    const khac = new Set(), hopLe = () => dong.every((g) => g.so_tien >= 0 && g.de_lai <= g.so_tien);   // máy chủ không nhận số khác (soat loại két)
     const dem1 = { khongMat: 0, oan: 0, mat: 0, giau: 0, saiTong: 0 }, vd = [];
     for (let v = 0; v < 12000; v++) {
       dau(1000);
@@ -802,14 +813,36 @@ async function main() {
       }
       if (that <= 0) continue;
       ghi(m + 5, that, that);
+      if (!hopLe()) continue;
+      khac.add(js([dong, tien]));
       const kq = await xem(), tong = kq.cac_ca.reduce((s, c) => s + c.chenh, 0);
       if (mat) dem1.mat++; else dem1.khongMat++;
       if (!mat && kq.trang_thai !== 'khop') { dem1.oan++; vd.push(js(gon(kq))); }
       if (mat && kq.trang_thai !== 'lech') { dem1.giau++; vd.push(`mất ${mat}: ${js(gon(kq))}`); }
       if (!coNham && tong !== -mat) { dem1.saiTong++; vd.push(`mất ${mat}: ${js(gon(kq))}`); }
     }
+    k('M0 bộ sinh số thật sự ra ngày KHÁC nhau (bản đầu lặp vòng: 12.000 lượt chỉ có 894 ngày)', khac.size > 10000, `${khac.size} ngày khác nhau`);
     k('M2 12.000 ngày giả lập có gõ nhầm, cất tiền, thu / hoàn: không mất tiền thì KHÔNG ngày nào báo lệch', dem1.khongMat > 5000 && dem1.oan === 0, `${js(dem1)} ${vd.slice(0, 3).join(' ; ')}`);
     k('M3 … có mất tiền thật thì KHÔNG ngày nào hiện khớp; không gõ nhầm thì tổng chênh = đúng số mất', dem1.mat > 2000 && dem1.giau === 0 && dem1.saiTong === 0, `${js(dem1)} ${vd.slice(0, 3).join(' ; ')}`);
+    // số tiền kiểu quán (nghìn): ba ca, bán 25–400, lệch 5–50, cất gần hết; gõ nhầm = dư số 0 / thiếu số 0 / đảo hai chữ số — đòi TỔNG đúng cả khi có gõ nhầm
+    const nhamSo = (x) => { const s = String(x).split(''), i = R(s.length - 1); [s[i], s[i + 1]] = [s[i + 1], s[i]]; return [x * 10, Math.floor(x / 10), Number(s.join(''))][R(3)]; };
+    const quan = { ngay: 0, coNham: 0, mat: 0, sai: 0 }, vd2 = [];
+    for (let v = 0; v < 12000; v++) {
+      let that = 500 + 50 * R(20), m = 0, mat = 0, nham = false;
+      dau(that);
+      const caMat = R(6);   // 0–2: ca ấy mất tiền; 3–5: ngày không mất
+      for (let ca = 0; ca < 3; ca++) {
+        for (let i = R(5); i > 0; i--) { const x = 5 * (5 + R(76)) * (R(12) ? 1 : -1); if (that + x >= 100) { that += x; m += 1 + R(9); tien.push({ luc: gio(m), n: x }); } }
+        if (ca === caMat) { const x = 5 * (1 + R(10)); that -= x; mat += x; }
+        if (!R(3)) { const x = nhamSo(that); m += 1; ghi(m, x, x); nham = true; }
+        const deLai = that > 1500 && R(4) ? 500 + 50 * R(11) : that;
+        m += 1; ghi(m, that, deLai); that = deLai;
+      }
+      const kq = await xem(), tong = kq.cac_ca.reduce((s, c) => s + c.chenh, 0);
+      quan.ngay++; if (nham) quan.coNham++; if (mat) quan.mat++;
+      if (tong !== -mat || (kq.trang_thai === 'khop') !== !mat) { quan.sai++; vd2.push(`mất ${mat}: ${js(dong.slice(1).map((g) => [g.so_tien, g.de_lai]))} → ${js(gon(kq))}`); }
+    }
+    k('M4 12.000 ngày số tiền kiểu quán, 2/3 có gõ nhầm: tổng chênh ĐÚNG BẰNG số mất thật, không ngày nào báo oan hay hiện khớp khi mất', quan.coNham > 6000 && quan.mat > 4000 && quan.sai === 0, `${js(quan)} ${vd2.slice(0, 2).join(' ; ')}`);
   });
 
   sv.close();

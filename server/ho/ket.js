@@ -54,9 +54,10 @@ const soTai = async (doc, loc) => (await khayLuc(doc, loc)).so;
  *  lịch sử. Chọn mốc:
  *  (a) số vừa đếm không bằng sổ nối từ lần gần nhất mà bằng ĐÚNG sổ nối từ một mốc cũ hơn → mốc ấy (gần nhất trước, kể cả
  *  mốc đã bị (b) thay);
- *  (b) từ lần trước không có khoản tiền nào, và lần trước không cất tiền, hoặc số vừa đếm gần sổ trước khi cất hơn là gần "để lại" → sửa số lần trước: mốc của nó;
+ *  (b) từ lần trước không có khoản tiền nào, và lần trước không cất tiền, hoặc số vừa đếm gần sổ trước khi cất hơn là gần "để lại" → sửa số lần trước: mốc của nó, hoặc
+ *  lần đếm liền trước nó nếu số vừa đếm gần hơn (vừa cất tiền rồi gõ dư số 0);
  *  còn lại → lần gần nhất (lần đếm mới; lần trước lệch thì dòng lệch giữ nguyên). Ngày của thời một khay: luôn là mốc đầu ngày, như soKet.
- *  Đếm KHỚP rồi thì bỏ hẳn các mốc đã bị thay — số về sau trùng tình cờ với chúng không được xoá dòng thừa / thiếu thật. */
+ *  Đếm KHỚP rồi thì bỏ các mốc đã bị thay mà chuỗi của nó có dòng lệch — số về sau trùng tình cờ với chúng không được xoá dòng thừa / thiếu thật. */
 async function ketHo(doc, { ho, ky, moc }) {
   const hetNgay = dauNgay(addDaysToDateString(ky, 1)), motKhay = ky < moc.slice(0, 10);
   const ds = await docDem(doc, ho, ky, moc), trongNgay = ds.filter((g) => g.loai !== 'ket_mo' && g.ky === ky);
@@ -72,12 +73,15 @@ async function ketHo(doc, { ho, ky, moc }) {
     let o = ganNhat;
     if (motKhay) [o] = goc;
     else if (lanTruoc) {
-      const cu = noi(lanTruoc.o), khongCat = so(ganNhat.g.de_lai) === so(ganNhat.g.so_tien);
-      const sua = t.dong === 0 && (khongCat || (cu === null ? n !== noi(ganNhat) : Math.abs(n - cu) <= Math.abs(n - noi(ganNhat))));   // (b)
-      o = (n !== noi(ganNhat) && goc.findLast((x) => noi(x) === n)) || (sua ? lanTruoc.o : ganNhat);   // (a) trước
+      const khongCat = so(ganNhat.g.de_lai) === so(ganNhat.g.so_tien), lienTruoc = goc[goc.length - 2];
+      const xa = (x) => (noi(x) === null ? Infinity : Math.abs(n - noi(x)));
+      const mocCu = xa(lienTruoc) < xa(lanTruoc.o) ? lienTruoc : lanTruoc.o;
+      const sua = t.dong === 0 && (khongCat || xa(lanTruoc.o) <= xa(ganNhat));   // (b)
+      o = (n !== noi(ganNhat) && goc.findLast((x) => noi(x) === n)) || (sua ? mocCu : ganNhat);   // (a) trước
     }
     const cac = [...o.cac, { o, vao: tong - o.tong, g }];
-    goc = [...(n === noi(o) ? cac.map((c) => c.o) : goc), { g, tong, cac }];
+    if (n === noi(o)) goc = goc.filter((x) => cac.some((c) => c.o === x) || x.cac.every((c) => soCua(c) === so(c.g.so_tien)));
+    goc.push({ g, tong, cac });
     truoc = g;
   }
   const { cac } = goc[goc.length - 1];

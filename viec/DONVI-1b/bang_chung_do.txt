@@ -1,7 +1,7 @@
 DONVI-1b — bằng chứng đỏ (K3): 15 bài mới / sửa, chạy trên code GỐC 8248273 (chép bài vào cây gốc) và trên code đã vá.
 Bài CŨ sửa là bài sửa thường (luật 6.8): hành vi đã duyệt đổi; bản gốc của bài chạy trên code mới cũng đỏ.
 
-SỐ CA cong_cu/thu_DONVI1b.js: 128
+SỐ CA cong_cu/thu_DONVI1b.js: 132
 SỐ CA cong_cu/thu_DONVI1bUI.js: 67
 SỐ CA cong_cu/thu_DONVI1a.js: 70
 SỐ CA cong_cu/thu_LICHHO2.js: 67
@@ -102,7 +102,7 @@ SỐ CA cong_cu/thu_GOI1.js: 115
   ✗ K7 không nói khay nào (tab cũ) → 409 KHAY_CHUA_RO · khay hộ 2 của ngày quán còn một khay, khay lạ → 409 KHAY_KHONG_CO; không ghi gì  — HTTP 201 | HTTP 201 | HTTP 201
   ✗ K: bài chạy hết mục  — Cannot read properties of undefined (reading 'length')
   ✗ M: bài chạy hết mục  — Cannot read properties of null (reading 'ketHo')
-   trên code ĐÃ VÁ: thoát 0 · DONVI-1b: 128 đạt · 0 hỏng
+   trên code ĐÃ VÁ: thoát 0 · DONVI-1b: 132 đạt · 0 hỏng
 
 == thu_DONVI1bUI.js — trên code GỐC: thoát 1 · DONVI-1b màn: 3 đạt · 19 hỏng
   ✗ T1 do_son: chữ trắng trên nút / thanh giỏ / nút giữa / dải tên, chữ và giá trên nền thẻ đều ≥ 4,5:1  — [["--nut-tren","#ffffff",0],["--nut-duoi","#ffffff",0],["--gio-tren","#ffffff",0],["--gio-duoi","#ffffff",0],["--giua-tren","#ffffff",0],["--giay",null,0],["--primary-nhat","#991B1B",0]]
