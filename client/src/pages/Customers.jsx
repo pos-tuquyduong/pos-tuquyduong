@@ -27,6 +27,7 @@ import { Plus, X, RefreshCw, Users } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import DoiQua from '../components/DoiQua';   // DOI-DIEM-1: đổi quà ở quầy (khách nhập PIN) + quà chờ nhận
 import TangKhach from '../components/TangKhach';   // TANG-TAY-1: tặng điểm / voucher tay (có lý do)
+import FaceIdKhach from '../components/FaceIdKhach';   // FACEID-1: máy khách đang bật Face ID / vân tay + Gỡ (PIN chủ quán)
 import KhoaKhach from '../components/KhoaKhach';   // KHOA-KH-1: khoá / đình chỉ / mở / xoá tài khoản khách (chỉ chủ quán + PIN)
 
 // Màn rộng (≥ 1024px) vẽ hai cột; hẹp thì danh sách → chi tiết toàn màn.
@@ -90,6 +91,7 @@ export default function Customers() {
   const rong = useRong('(min-width: 1024px)');
   const dieuHuong = useNavigate();
   const daDayUrl = useRef(false);   // đã đẩy ?khach= vào lịch sử → nút "← Khách hàng" lùi một bước thay vì thêm mục mới
+  const [lanGoMay, setLanGoMay] = useState(0);   // FACEID-1: vừa gỡ máy ở nút Xoá mật khẩu → khối Face ID tải lại
   const [panel, setPanel] = useState(null);   // null | 'nap' | 'tang' | 'sua' | 'them'
   const [tab, setTab] = useState('don');   // 'don' | 'voucher'
   const [donGan, setDonGan] = useState({ dang: false, ds: [], loi: '' });
@@ -460,7 +462,7 @@ export default function Customers() {
       {panel === 'them' && (
         <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 8, marginBottom: '0.75rem' }}>
           {kh.phone && <MaDangNhapApp key={selectedCustomer.phone} sdt={selectedCustomer.phone} />}
-          {kh.phone && hasPermission('xoa_pin_khach') && <XoaMatKhauApp key={'mk-' + selectedCustomer.phone} sdt={selectedCustomer.phone} />}
+          {kh.phone && hasPermission('xoa_pin_khach') && <XoaMatKhauApp key={'mk-' + selectedCustomer.phone} sdt={selectedCustomer.phone} id={kh.id} khiGo={() => setLanGoMay((n) => n + 1)} />}
           <CapHang sdt={kh.phone} coQuyen={hasPermission('cap_hang')} onDoi={() => loadMembershipStatus(kh.phone)} />
           {kh.id && kh.phone && <KhoaKhach key={'khoa-' + kh.id} id={kh.id} onDoi={(daXoa) => { loadCustomers(); if (daXoa) dongChiTiet(); }} />}
           {kh.relationship && kh.parent_name && (
@@ -503,6 +505,7 @@ export default function Customers() {
             </div>
           ))
       )}
+      {kh.id && kh.phone && <FaceIdKhach key={`fd-${kh.id}-${lanGoMay}`} id={kh.id} />}
     </div>
   );
 

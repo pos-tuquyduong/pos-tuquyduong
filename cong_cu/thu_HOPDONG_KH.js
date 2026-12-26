@@ -50,6 +50,7 @@ delete process.env.AHAMOVE_MOI_TRUONG; delete process.env.AHAMOVE_DIA_CHI_URL; d
 // Câu luật 4xx chủ quán duyệt 31.10 — hợp đồng phải ghi NGUYÊN câu.
 const CAU_LUAT_4XX = 'Trả lời 4xx của POST /don không giữ khoá gửi — gửi lại cùng khoa_gui được xử lý như lần đầu.';
 
+const { mayGia } = require('./may_passkey_gia');   // v71 (FACEID-1)
 const C = { do: '\x1b[31m', xanh: '\x1b[32m', dam: '\x1b[1m', het: '\x1b[0m' };
 let dat = 0, hong = 0;
 const k = (ten, dung, them = '') => {
@@ -283,6 +284,12 @@ async function main() {
     ...(dongMenuV67.includes('`uu_dai_dot`') ? [] : ['dòng bảng /menu']), ...(['da_tra_sau_hoan', 'nguoi_nhan', 'sdt_nhan_che', 'nhan_uu_dai'].every((f) => dongDonMaV67.includes(f)) ? [] : ['dòng bảng /don/:ma'])];
   k('v70: khối máy đọc /menu uu_dai_dot, /voucher nguon, /don/:ma da_tra_sau_hoan; dòng bảng /menu + /don/:ma có trường mới; "Ghi chú v70" đủ ý; nhật ký v70 KH-THEM-TT-1; PHIEN_BAN ≥ 70',
     thieuV67.length === 0 && /^- v70 · [^\n]*KH-THEM-TT-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 70, `thiếu: ${thieuV67.join(', ')} · v${HD.phien_ban}`);
+  // v71 (FACEID-1): 6 cửa Face ID / vân tay đúng token, 5 mã lỗi, "Ghi chú v71" nói dùng một lần + giữ khi đổi mật khẩu + TK_BI_KHOA; nhật ký. ĐỎ trên hợp đồng gốc.
+  const cuaPk = { 'POST /dang-nhap/passkey/bat-dau': false, 'POST /dang-nhap/passkey/xong': false, 'POST /passkey/dang-ky/bat-dau': true, 'POST /passkey/dang-ky/xong': true, 'GET /passkey': true, 'DELETE /passkey/:id': true };
+  const thieuPk = [...Object.entries(cuaPk).filter(([t, tk0]) => HD.cua.find((c) => ten(c) === t)?.token !== tk0).map(([t]) => t),
+    ...['PASSKEY_HET_HAN', 'PASSKEY_SAI', 'PASSKEY_KHONG_CON', 'PASSKEY_KHONG_CO', 'PASSKEY_QUA_SO'].filter((m) => !MA.has(m)),
+    ...['MỘT lần', 'GIỮ nguyên', '`TK_BI_KHOA`', 'https://tuquyduong.com'].filter((x) => !cat(md, '### Ghi chú v71', '\n### ').includes(x))];
+  k('v71: 6 cửa Face ID / vân tay đúng token, 5 mã PASSKEY_*, "Ghi chú v71" đủ ý, nhật ký FACEID-1', thieuPk.length === 0 && /· FACEID-1/.test(cat(md, '## Nhật ký')), thieuPk.join(', '));
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
@@ -503,7 +510,7 @@ async function main() {
   // Khách mẫu: đăng nhập thật qua hai cửa đầu (lấy ở vòng gọi), rồi có hạng + ví + điểm + đơn + mã bill.
   const SDT = '0936123456';
   const MAT_KHAU_MAU = 'mat-khau-mau-hop-dong';
-  let tk = null, maBill = null, maDiem = null, maNhap = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null, maGift = null, idThietBi = null, idDiaChi = null, idTinKm = null;
+  let tk = null, maBill = null, maDiem = null, maNhap = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null, maGift = null, idThietBi = null, idDiaChi = null, idTinKm = null, idPasskey = null;
   // v5: giỏ mẫu của báo giá / đặt đơn (món sp, mã = `ma` của /menu); POST /don lấy tong_da_xem từ báo giá ngay trước, cách qr → cho_tra (huỷ được).
   const gioMau = () => ({ mon: [{ ma: `${sp.sx_product_type}_${sp.sx_product_id}`, so_luong: 1, ghi_chu: 'ít đá' }], cach_nhan: 'tai_quan' });
   const datMau = async () => ({ ...gioMau(), cach_tra: 'qr', khoa_gui: 'khoa-hop-dong-' + Date.now(),
@@ -531,6 +538,13 @@ async function main() {
     // v22 (MATKHAU-1): khách mẫu đặt mật khẩu lần đầu (cửa đứng SAU mọi cửa token — đặt xong token cũ hết hạn), rồi đăng nhập bằng chính mật khẩu đó.
     'PUT /mat-khau': () => ({ mat_khau_moi: MAT_KHAU_MAU }),
     'POST /dang-nhap/mat-khau': () => ({ sdt: SDT, mat_khau: MAT_KHAU_MAU }),
+    // v71 (FACEID-1): máy giả ký thật — cửa đăng nhập cần một máy đã bật; cửa bật dùng máy thứ hai
+    'POST /dang-nhap/passkey/xong': async () => {
+      const may = mayGia();
+      idPasskey = (await goi('POST', '/kh/passkey/dang-ky/xong', { tra_loi: may.tao((await goi('POST', '/kh/passkey/dang-ky/bat-dau', {}, tk)).j.tuy_chon || {}) }, tk)).j.passkey?.id || null;
+      return { tra_loi: may.vao((await goi('POST', '/kh/dang-nhap/passkey/bat-dau', {})).j.tuy_chon || {}) };
+    },
+    'POST /passkey/dang-ky/xong': async () => ({ tra_loi: mayGia().tao((await goi('POST', '/kh/passkey/dang-ky/bat-dau', {}, tk)).j.tuy_chon || {}) }),
     'POST /toi/xoa-tai-khoan': () => ({ xac_nhan: 'XOA', mat_khau: MAT_KHAU_MAU }),   // v40 (XOA-TK-1): xoá khách RIÊNG (khachXoa) — khách mẫu còn cho [I3]
   };
   // v40: khách bỏ đi cho cửa xoá — đăng ký bằng mã App (gửi giả), đặt cùng mật khẩu mẫu → token mới
@@ -600,7 +614,7 @@ async function main() {
   muc('[I2] gọi TỪNG cửa: 200 + đủ trường `tra`; token: true thiếu token → 401 KH_TOKEN_SAI');
   for (const c of HD.cua) {
     if (c.token && !tk) { k('khách mẫu đăng nhập được qua hai cửa đăng nhập (có token)', false); break; }
-    const url = '/kh' + c.duong.replace(':ma', encodeURIComponent((c.duong.endsWith('/huy') ? maDonApp : maDon) || 'x')).replace(':id', String(c.duong.startsWith('/thiet-bi/') ? idThietBi || 'x' : c.duong.startsWith('/toi/dia-chi/') ? idDiaChi || 'x' : c.duong.startsWith('/thong-bao/') ? idTinKm || 0 : idQua || 0));
+    const url = '/kh' + c.duong.replace(':ma', encodeURIComponent((c.duong.endsWith('/huy') ? maDonApp : maDon) || 'x')).replace(':id', String(c.duong.startsWith('/passkey/') ? idPasskey || 'x' : c.duong.startsWith('/thiet-bi/') ? idThietBi || 'x' : c.duong.startsWith('/toi/dia-chi/') ? idDiaChi || 'x' : c.duong.startsWith('/thong-bao/') ? idTinKm || 0 : idQua || 0));
     const than = THAN[ten(c)] ? await THAN[ten(c)]() : undefined;
     const tkCua = ten(c) === 'POST /toi/xoa-tai-khoan' ? await khachXoa() : tk;   // v27: cửa xoá dùng khách RIÊNG
     const r = await goi(c.pt, url, than, c.token ? tkCua : null);
