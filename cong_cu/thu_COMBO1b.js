@@ -96,6 +96,7 @@ async function main() {
     app.use('/api/pos/' + url, require(path.join(MAY_CHU, 'routes', r + '.js')));
   }
   app.use('/api/pos/kho', require(path.join(MAY_CHU, 'kho', 'duong.js')));
+  app.use('/api/pos/hoan', require(path.join(MAY_CHU, 'hoan', 'duong.js')));   // L4: nút Hoàn tiền hiện hay không do cửa này trả trần
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
   const goc = `http://127.0.0.1:${sv.address().port}/api`;
   const giuCho = require(path.join(MAY_CHU, 'utils', 'giuCho.js'));
