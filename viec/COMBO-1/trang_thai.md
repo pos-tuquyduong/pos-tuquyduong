@@ -546,3 +546,107 @@ Sau lần soát này chỉ có một đổi ngoài `viec/`: dòng CHÚ THÍCH `s
 ```
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Kiểm sau vòng 4 (HEAD 8db041b3 code · e1b88f26 hồ sơ)
+- `thu_COMBO1a.js`: 77 đạt · 0 hỏng · 77 ca (trên gốc 11 · 66 · 77). Đột biến: đối chứng 77/77, **45/45 BẮT** (SỐNG 0 · HỎNG 0 · LẠC 0).
+- `node kiem_tra_truoc_khi_giao.js --day-du` (chạy riêng, gồm cả phần `npm test`): **PASS 259 · FAIL 0 · CẢNH BÁO 2** (2 cảnh báo cũ, có từ trước việc này).
+- `node tu_chay/cong.js chay . 4e260935^ HEAD viec/COMBO-1` trên HEAD e1b88f26 (cây sạch): **✓ CỔNG CHẠY ĐẠT** (A13 `--day-du` 965 s / trần 1800 s).
+  Lần chạy đầu bị máy dừng vì hạn chờ 10 phút của lệnh nền mình đặt (không phải cổng đỏ) → chạy lại với hạn 60 phút, ra ĐẠT.
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Phát hiện của lượt 1a (ngoài 1a hoặc chờ chủ quán — không sửa)
+- Bản chụp phiên chỉ chụp `gia`, tỉ lệ chia `le` tra giá món mặc định lúc chốt → giá món đổi khi phiên QR đang chờ có thể lệch 1–2đ (mức cho phép 1đ) hoặc
+  `COMBO_KHONG_HOP_LE` sau khi khách đã trả. Cùng khuôn món thường đổi giá. Đề xuất: chụp `le` vào `combo_chup` (1b hoặc việc sau).
+- Báo giá mềm gỡ voucher % SAU bộ đếm `VUOT_SO_VOUCHER` / `VOUCHER_PHAN_TRAM_HAI`; Giờ vàng + mã % + giỏ combo → tính thử trả 400 cứng (`VOUCHER_PHAN_TRAM_FLASH`).
+  Quầy 1b nên có ca cho hai chỗ này.
+- Voucher giao hàng kiểu % trên đơn combo bị coi là "không phải tiền" → bị chặn; mã Ahamove không qua luật Q6. Chủ quán chưa chốt (quầy chưa giao combo).
+- `/dang-chay` báo `het_hang` chỉ khi món mặc định ngừng bán; món chưa có giá / phần chia 0đ thì đơn bị `COMBO_KHONG_HOP_LE` mà màn chưa báo trước.
+- `moCombo` không kiểm lại "món đã thành topping" lúc bán (cấu hình sai không bị chặn, không mất tiền).
+- `/discount-codes/validate` không biết luật combo (không màn nào gọi).
+- Đối soát combo mới có dòng hiện số (C19), chưa có bất biến kiểu I23 — LUAT §5 đòi quy tắc đối soát cho tính năng tiền mới → đề xuất chat mở việc riêng.
+- `thu_COMBO1a.js` / `thu_CT1b.js` không nằm trong danh sách bài của `kiem_tra_truoc_khi_giao.js` (chỉ cổng PR canh) — cùng cách CT-1b.
+- `ke_hoach.md` mục 6 ghi `thu_GOI2.js` và `thu_3_1` — không có file trong kho.
+
+## Báo cáo 7 mục
+```
+VIỆC:        COMBO-1 — chương trình kiểu Combo · lượt này CHỈ phần COMBO-1a (máy chủ), theo duyệt chủ quán 26.12 (mục cuối phieu.md thắng ke_hoach.md)
+ĐÃ SỬA:      server/utils/combo.js (mới) — chia giá combo vào từng món (phần lẻ vào món giá lẻ lớn nhất, mỗi phần ≥ 1đ), kiểm ô / món / cỡ / ngừng bán,
+               bản chụp combo, bỏ dấu nội bộ ở cửa (boDauNoi), layComboCua, laDongCombo, kemTen (/dang-chay), tomTatCombo
+             server/routes/orders.js — taoDonGoc: bỏ dấu ở cửa (:305), mở combo (:309), không gộp chương trình người (:308, COMBO_KHONG_GOP),
+               giá dòng = phần chia + chênh, combo không vào Giờ vàng / đợt (:864, :875), hạng theo % riêng combo (:902), tắt điểm, luật voucher Q6
+               (loiVoucherCombo :1779 + laVoucherTien :1776, cả vouchers_xet :1793), ghi sổ pos_don_combo, xoá đơn xoá sổ combo
+             server/nang_cap/130_combo.js — cột gia / o / mua_kem, combo_so, combo_chup, bảng pos_don_combo
+             server/routes/chuong-trinh.js — lưu / đọc kiểu combo (manage_promotions), /dang-chay có khoá combo, App không thấy combo
+             server/utils/giuCho.js, manKhach.js — phiên QR và màn khách dùng cùng bản chụp combo
+             server/routes/hoaDon.js — hoá đơn một mục combo, tên lúc bán · server/utils/doiSoat.js — dòng combo trong Đối soát
+             server/routes/backup.js, server/utils/donThu.js — sao lưu / dọn đơn thử có pos_don_combo · server/utils/nhatKyCaiDat.js — nhãn cột mới
+             server/kho/banHang.js — giữ hàng mở dòng combo · server/kenh/duLieu.js — đơn sàn gửi combo → COMBO_KHONG_HOP_LE (tới COMBO-1d)
+             cong_cu/khop/bang_noi.js — xếp trường mới items[].combo_so
+BÀI THỬ:     cong_cu/thu_COMBO1a.js (77 ca) chạy trên GỐC → ĐỎ 66 ca (11 xanh là ca đối chứng / "phải KHÔNG đổi"); sau vá → XANH 77/77.
+             Vòng 1: X1–X5, V1, V2, Q13a, Q13b ĐỎ trên code trước vòng 1 (dòng thường đặt được giá 1đ / âm / 500 — lỗi tiền soát 1 tìm ra).
+             cong_cu/thu_CT1b.js (132 ca) — I6 đổi theo hành vi đã duyệt, đỏ trên gốc, xanh sau vá.
+             Đột biến: 45/45 BẮT, có đối chứng (viec/COMBO-1/dot_bien.py). Chi tiết: bang_chung_do.txt.
+ĐÃ RÀ K4:    grep "combo_so\|combo_gia\|combo_ct" server → chỉ orders.js (sau cửa :305) + hoaDon.js / 130_combo.js đọc cột CSDL — đã xử lý hết;
+             mọi đường tạo đơn (POST, tính thử, tạo phiên, chốt phiên, màn khách, App) qua cùng taoDonGoc → bỏ dấu một chỗ; sàn từ chối combo;
+             luật voucher combo một hàm cho mã, voucher đã chọn và voucher ví chưa chọn.
+             Vùng ảnh hưởng KHÔNG đổi (đã chạy): đơn thường (K1), chương trình người (thu_CT1b 132/132), Giờ vàng (thu_GIOVANG1 67/67),
+             gói (thu_GOI1 115/115, thu_P26c 162/162), App bản cũ (thu_KHMUA1 122/122, thu_TOPPING2 98/98), ví (thu_WALLET1 84, thu_WALLET2 35,
+             thu_VIQUA2 34 — 0 hỏng), sao lưu (thu_SAOLUU2 42/42), /api/kh (thu_HOPDONG_KH 225/225, C29). client/src không đổi.
+CHƯA KIỂM:   - Gói + combo cùng đơn (K5, vế lượt gói của C26): cửa GOI_TAM_DUNG (orders.js:225) chặn trước — không đường nào chạy tới; ca K5g chỉ
+               khoá rằng cửa đó vẫn chặn, KHÔNG phải nghiệm thu đạt.
+             - Giả lập quầy kịch bản combo: cong_cu/gia_lap ngoài Phạm vi — chưa có kịch bản.
+             - Số dư ví thật sau huỷ đơn combo: C20b đo số route huỷ trả về (hoan.tai_khoan 100.000), không đọc sổ ví.
+             - Topping trong combo gặp Giờ vàng / đợt: chưa có ca.
+             - Chốt phiên QR khi giá món đổi giữa chừng (bản chụp không có tỉ lệ chia) — xem Phát hiện.
+             - Khôi phục sao lưu thật (C30 / C30b chỉ dò danh sách bảng); Turso thật; tốc độ trên Render.
+             - Bill / tem ly / in lại "IN LẠI · LẦN n", màn quầy, khớp số quầy ↔ App với combo, hợp đồng / thư App / ảnh màn: thuộc 1b / 1c (Q16).
+             - thu_GOI2.js và thu_3_1 kế hoạch ghi: KHÔNG có file — không chạy được.
+             - Các nhánh viec/* song song: người gác chặn git ls-remote — chưa đọc được (LUAT §9.3).
+GIT:         e1b88f26 COMBO-1: soat 3 nguyen van, vong sua 4, soat bao mat DAT, bai cu
+             8db041b3 COMBO-1 vong sua 4: ten ca C18d noi dung dieu may kiem
+             (thêm một commit hồ sơ chứa báo cáo này; đã push origin/viec/COMBO-1)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 5 · BỎ 2 — chi tiết ở ## Bài học dưới
+```
+
+Đếm nghiệm thu phiếu (phần giao 1a — mỗi mục một dòng):
+1. Bài thử đỏ trên gốc → xanh: CÓ — `bang_chung_do.txt` (gốc 11/66/77 → 77/0/77; `thu_CT1b` 132).
+2. Tiền tính tay (giá combo + chênh + topping, hạng khi bật, voucher khi cho phép, điểm khi bật): CÓ — C1–C5, C7, C21–C25 (gồm C25c 27.273, C25d 18.571).
+   Mua kèm (dòng thường, giá lẻ): CÓ — C4a–c (giá lẻ, Giờ vàng như món lẻ, tắt hạng cả đơn), C5a–b (hạng thường), C7a–b (điểm), C23 (tổ hợp); lưu cấu hình C16a.
+3. Đột biến VS- + BV- mỗi chỗ tính, có đối chứng: CÓ — 45/45 BẮT, đối chứng 77/77.
+4. Máy chủ không tin giá / chênh màn hình gửi: CÓ — C8, C26, X1–X5.
+5. K5 "phải KHÔNG đổi": đơn thường CÓ (K1) · chương trình người CÓ (K2 `thu_CT1b`, X5, K7, K8) · App bản cũ CÓ (K3 `thu_KHMUA1`, `thu_TOPPING2`) ·
+   Giờ vàng CÓ (K4 `thu_GIOVANG1`) · ví CÓ (K6 `thu_WALLET1/2`, `thu_VIQUA2`) · gói: đường máy chủ gói CÓ (`thu_GOI1`, `thu_P26c`), gói + combo CHƯA KIỂM (trên).
+6. Kho trừ đúng món đã chọn: CÓ — C17. Dữ liệu bill một mục combo + thành phần: CÓ — C18a–d. Tem / in lại / khớp quầy ↔ App: 1b / 1c.
+7. Hợp đồng `/api/kh`: 1a KHÔNG đổi (duyệt) — CÓ C29 + `thu_HOPDONG_KH`. Thư App, ảnh màn, bản mẫu: 1b / 1c (Q16).
+8. Duyệt 26.12: 4a làm lại một món — kho đúng món, tiền + điểm không đổi (C20a), huỷ cả đơn trả đủ (C20b); dữ liệu doanh thu theo món đọc được qua
+   `combo_so` trên dòng (C18b) — dòng chú "gồm x ly bán trong combo" là việc 1b · 4d Q5 combo không vào Giờ vàng / đợt (C4b, C4c, C24) · 4b / 4g theo
+   đúng đề xuất kế hoạch (ca C bảng mục 6 của `ke_hoach.md`, 77 ca xanh) · 4c lời lỗi nói vì sao + làm gì, báo giá mềm, POST 400, voucher gỡ không tính đã dùng
+   (C21, C22a–d, V1–V3) ·
+   Q8 / Q9 không gộp người (C15) · Q13 (Q13a–b) · Q14 sàn từ chối + giá là tham số (C31, `combo.giaCua`) · bước nâng cấp 130 (C16, C30).
+
+## Bài học
+Sự cố của lượt này: lỗi TIỀN soát lần 1 bắt (dấu nội bộ trên dòng thường đặt được giá); `vouchers_xet` sót luật combo; bài C20b đo kho sai cách
+(K2 — huỷ đơn đánh dấu phiếu `huy`, không thêm dòng); C18d sập khung trên gốc; hồ sơ ghi số dòng / lý do / tên bài sai (soát 2, 3); người gác chặn
+`sed -i` ([SED-I]), lệnh ghép `node -e … && node --check` ([B-PHANTICH]), `git archive` + `cd` cùng chuỗi ([B-CD-VITRI]), công cụ bộ nhớ ([CC-LA]);
+cổng lần đầu bị dừng vì hạn lệnh nền 10 phút.
+
+- **KHOÁ** (đã làm trong Phạm vi):
+  1. Ca dòng THƯỜNG mang dấu nội bộ (X1–X5) + 3 đột biến — đỏ trên code trước vòng 1. Lý do: lỗi tiền thật, phải có phép máy canh.
+  2. Ca khoá dạng `pos_don_combo.thanh_phan` theo danh sách trắng khoá (C18d) — đỏ trên gốc.
+  3. C20b đo cả tiền hoàn của đơn combo bị huỷ (`hoan.tai_khoan`, `tien_mat`).
+  Đề xuất KHOÁ ngoài Phạm vi (chat duyệt): (a) phép tự kiểm cuối phiên đối chiếu mọi `file:dòng` trong `trang_thai.md` của file đang sửa với HEAD
+  (`tu_chay/`, E15 mới canh chú thích code) — ca đỏ: bảng Vòng sửa 1 ghi `orders.js:317` khi HEAD là `:315`; (b) cổng đỏ khi `ke_hoach.md` liệt kê
+  `cong_cu/thu_*.js` không có file — ca đỏ: `thu_GOI2.js`; (c) phép tĩnh: mọi khoá `taoDonGoc` tự gắn lên dòng nằm trong `combo.DAU_NOI`.
+- **NGUYÊN TẮC** (đề xuất cho `KHUON_LOI.md` — ngoài Phạm vi, chat duyệt):
+  1. K4 — Đã gây: COMBO-1a dấu `combo_gia` gắn lên dòng, dòng thường gửi cùng tên khoá → giá 1đ. Dấu hiệu: hàm nội bộ gắn khoá lên đối tượng thân yêu
+     cầu. Chặn: dấu nội bộ ở không gian tên client không gửi được, hoặc bỏ ở cửa vào cho MỌI dòng + ca dòng thường mang dấu.
+  2. K4 — Bản chụp phiên phải chụp MỌI đầu vào của phép chia tiền (COMBO-1a chụp `gia` mà không chụp `le`).
+  3. K3 — Ca "phải KHÔNG đổi" bị một cửa chặn sớm hơn đường mới (`GOI_TAM_DUNG`) không đo đường mới → ghi CHƯA KIỂM, không đặt tên như nghiệm thu.
+  4. K1 — Chú thích giữ code chết phải chỉ ra nơi còn đọc (grep được); lý do từ chối một đề xuất đơn giản hoá cũng là khẳng định phải đúng code.
+  5. K3 — Ca khoá dạng dữ liệu đặt tên theo điều máy kiểm (C18d từng ghi "chú thích khớp" mà không đọc chú thích).
+- **BỎ**:
+  1. C20b đo kho bằng số dòng phiếu (K2) — chỉ một lần, đã đúng khuôn K2 có sẵn ("truy nguyên trước").
+  2. Cổng bị dừng vì hạn lệnh nền 10 phút — lỗi đặt hạn của phiên, không phải của kho; lần sau đặt hạn ≥ 30 phút (cổng chạy `--day-du` ~16 phút).
+
+HEAD ĐÃ KIỂM: e1b88f26
