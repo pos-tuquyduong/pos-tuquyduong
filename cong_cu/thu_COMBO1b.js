@@ -447,6 +447,14 @@ async function main() {
     }
     k('L4b đơn giao chỉ có combo, ĐỦ 10 trạng thái thẻ giao: câu báo nhắc Hoàn tiền ⇔ máy chủ cho hoàn (trần > 0); nhắc Huỷ đơn ⇔ hộp Huỷ đơn không dẫn ngược về đây; cả hai khoá → bảo đợi', sai.length === 0
       && new Set(thay.map((x) => x.split(':')[1])).size >= 4, `${sai.join(' | ')} · ${thay.join(' ')}`);
+    // lối vào từ hộp Huỷ đơn: màn còn giữ đơn lúc đợi tài xế, máy chủ đã sang đang giao
+    const suCo = new Function('dat', 'baoLoi', 'ordersApi', `const setDamageForm = dat, setDaGhiDen = () => {}, setShowDamageModal = () => {}, setHuyDon = () => {}, baoLoiTu = (v, e) => baoLoi(String(e));
+      const giaDaTra = () => 0;\n${src.slice(src.indexOf('const openDamageModal'), src.indexOf('const coQuyenSuCo'))}\nreturn moSuCoTuHuy;`);
+    const datBuoc = (tt) => db.run('UPDATE pos_giao_chuyen SET trang_thai = ? WHERE order_id = ?', [tt, r6.order.id]);
+    await datBuoc('doi_tai_xe'); const cu = await goi('GET', `/pos/orders/${r6.order.id}`); await datBuoc('dang_giao');
+    let b7 = ''; await suCo(() => {}, (x) => { b7 = x; }, { get: (id) => goi('GET', `/pos/orders/${id}`) })(cu, '');
+    k('L4c chi tiết đơn mở từ lúc ĐỢI TÀI XẾ, tài xế vừa lấy hàng, từ hộp Huỷ đơn bấm Xử lý sự cố → câu theo bước MỚI (đợi), không bảo bấm lại Huỷ đơn', cu.giao?.cach_huy?.cach === 'huy_chuyen_truoc' && cu.items?.length > 0
+      && /đợi chuyến xe kết thúc/.test(b7) && !/bấm Huỷ đơn/.test(b7), b7);
     k('L5 (K5) đơn thường: hộp đền như cũ — đủ 2 món', e3.v?.items?.length === 2 && e3.b === null);
     const bc = await goi('GET', '/pos/reports/products?limit=100'), ngay = await goi('GET', '/pos/reports/daily');
     const cuaSp = (ds, p) => (ds || []).find((x) => x.product_id === p.id && (x.co_ma || 'thuong') === 'thuong') || {};

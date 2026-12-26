@@ -262,10 +262,10 @@ export default function Orders() {
     setShowDamageModal(true);
   };
 
-  // HUY-LIEN-2 (B2 xu_ly_su_co): từ hộp Huỷ đơn sang hộp Xử lý sự cố CỦA CHÍNH đơn đó, ghi chú điền sẵn lý do (dòng danh sách chưa có món → tải chi tiết)
+  // HUY-LIEN-2 (B2 xu_ly_su_co): từ hộp Huỷ đơn sang hộp Xử lý sự cố CỦA CHÍNH đơn đó, ghi chú điền sẵn lý do. LUÔN tải lại đơn: tài xế vừa lấy hàng thì bản đang mở còn bước cũ (COMBO-1b)
   const moSuCoTuHuy = async (o, ghiChu) => {
     setHuyDon(null);
-    try { openDamageModal(o.items ? o : await ordersApi.get(o.id), ghiChu); } catch (e) { baoLoiTu('tải chi tiết đơn', e); }
+    try { openDamageModal(await ordersApi.get(o.id), ghiChu); } catch (e) { baoLoiTu('tải chi tiết đơn', e); }
   };
   const coQuyenSuCo = (user?.role === 'owner' || user?.role === 'manager') && hasPermission('manage_orders');   // cùng cổng nút Xử lý sự cố / POST /damages
 

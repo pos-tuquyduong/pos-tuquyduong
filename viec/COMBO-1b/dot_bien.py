@@ -92,6 +92,7 @@ DOT_BIEN = [
   ('BV-DEN-CAU-DANG-GIAO', [(OD, "order.giao?.buoc === 'dang_giao' ?", 'false ?', 1)], r'✗ L4b ', B),   # đơn đang giao mà chỉ sang Hoàn tiền — nút không hiện
   ('BV-DEN-CAU-DANG-GOI-XE', [(OD, "cach === 'huy_chuyen_truoc' ?", 'false ?', 1)], r'✗ L4b ', B),   # đang gọi xe mà chỉ sang Hoàn tiền
   ('VS-DEN-CAU-GIAO-LOI', [(OD, "order.giao?.buoc === 'dang_giao' ?", "cach === 'xu_ly_su_co' ?", 1)], r'✗ L4b ', B),   # giao lỗi mà bảo đợi — đúng lỗi soát lần 3
+  ('BV-SU-CO-TAI-LAI', [(OD, 'openDamageModal(await ordersApi.get(o.id), ghiChu)', 'openDamageModal(o.items ? o : await ordersApi.get(o.id), ghiChu)', 1)], r'✗ L4c ', B),   # đúng lỗi soát lần 4
   ('BV-DEN-CAU-HUY', [(OD, "cach === 'xu_ly_su_co' ? 'báo chủ quán' : 'bấm Huỷ đơn'", "'bấm Huỷ đơn'", 1)], r'✗ L4b ', B),   # tài xế đã lấy hàng mà chỉ về Huỷ đơn
   ('VS-DEN-CHAN-OAN', [(OD, 'ds.length && ds.every((i) => i.combo_so != null)', 'ds.length && ds.some((i) => i.combo_so != null)', 1)], r'✗ L3 ', B),   # đơn có món lẻ cũng bị chặn
   ('VS-BAO-CAO-TOPPING', [(RP, LY, 'SUM(CASE WHEN oi.combo_so IS NOT NULL THEN oi.quantity ELSE 0 END) as so_ly_combo', 2)], r'✗ R1 ', B),
