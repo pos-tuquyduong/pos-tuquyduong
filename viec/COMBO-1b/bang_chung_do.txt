@@ -1,12 +1,12 @@
 BẰNG CHỨNG ĐỎ — COMBO-1b · bài thử BẢN MỚI chạy trên code CHƯA VÁ (cây git archive 5acd4b6)
 ================================================================================================
 
-SỐ CA cong_cu/thu_COMBO1b.js: 75
+SỐ CA cong_cu/thu_COMBO1b.js: 85
 SỐ CA cong_cu/thu_COMBO1a.js: 79
 
 1) node cong_cu/thu_COMBO1b.js (bài MỚI)
-   GỐC : TỔNG: 13 đạt · 34 hỏng · 47 ca   (nhóm G, V, F không có hàm để gọi nên cả nhóm đỏ một dòng)
-   VÁ  : TỔNG: 75 đạt · 0 hỏng · 75 ca
+   GỐC : TỔNG: 13 đạt · 37 hỏng · 50 ca   (nhóm G, V, F không có hàm để gọi nên cả nhóm đỏ một dòng)
+   VÁ  : TỔNG: 85 đạt · 0 hỏng · 85 ca
    13 ca xanh trên gốc là ca "phải KHÔNG đổi" (K5) / đối chứng: D1c, D2b, D2c, B7, B1d, B4a, B4b, B4c, T2, T4, M4, L2, L5.
 
    Dòng đỏ trên gốc (cắt ngắn):
@@ -22,6 +22,7 @@ SỐ CA cong_cu/thu_COMBO1a.js: 79
   ✗ T0 GET /orders/:id không có khoá combo · ✗ T1 / T2b / T3 tem, phiếu pha chế không ghi tên combo, ghi chú mất khi món đầu không in tem
   ✗ M1 / M2 màn khách hiện từng món + tiền chia · ✗ M3 Lịch sử đơn "2× Trà A (M) (ít đá), 2× Bánh C, 1× Trà A (M) · 3"
   ✗ L1 / L1b Làm lại không nhãn combo · ✗ L3 / L4 hộp đền mời chọn món trong combo
+  ✗ L1c làm lại món thứ hai của combo — tem không tên combo, không ghi chú · ✗ L6 HD.dongChiTiet is not a function · ✗ M2b màn khách chưa thu hiện từng món
   ✗ R1 / R2 báo cáo Sản phẩm không có so_ly_combo
 
 2) node cong_cu/thu_COMBO1a.js (bài SỬA thường — LUAT §6.8: ca C32 màn khách đổi theo thiết kế COMBO-1b đã duyệt)
