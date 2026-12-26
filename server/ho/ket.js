@@ -52,8 +52,8 @@ const soTai = async (doc, loc) => (await khayLuc(doc, loc)).so;
 /** Két khay hộ `ho` của ngày `ky` — cùng dạng soKet, thêm `cac_ca` (mỗi lần đếm một dòng) và `sau_dem` (đếm rồi mà còn tiền vào / ra: giờ phải có bao nhiêu).
  *  Mỗi lần đếm NỐI TỪ một mốc (`goc`: mở két / lần đếm trước nào đó): sổ = "để lại" của mốc + tiền từ mốc tới nay; các lần đếm nằm giữa là gõ nhầm, chỉ còn trong
  *  lịch sử. Chọn mốc:
- *  (a) số vừa đếm không bằng sổ nối từ lần gần nhất mà bằng ĐÚNG sổ nối từ một mốc cũ hơn → mốc ấy (mốc đang dùng trước, rồi tới mốc
- *  đã bị (b) thay; gần nhất trước);
+ *  (a) số vừa đếm không bằng sổ nối từ lần gần nhất mà bằng ĐÚNG sổ nối từ một mốc cũ hơn → mốc ấy (gần nhất trước, kể cả
+ *  mốc đã bị (b) thay);
  *  (b) từ lần trước không có khoản tiền nào, và lần trước không cất tiền, hoặc số vừa đếm gần sổ trước khi cất hơn là gần "để lại" → sửa số lần trước: mốc của nó;
  *  còn lại → lần gần nhất (lần đếm mới; lần trước lệch thì dòng lệch giữ nguyên). Ngày của thời một khay: luôn là mốc đầu ngày, như soKet.
  *  Đếm KHỚP rồi thì bỏ hẳn các mốc đã bị thay — số về sau trùng tình cờ với chúng không được xoá dòng thừa / thiếu thật. */
@@ -74,8 +74,7 @@ async function ketHo(doc, { ho, ky, moc }) {
     else if (lanTruoc) {
       const cu = noi(lanTruoc.o), khongCat = so(ganNhat.g.de_lai) === so(ganNhat.g.so_tien);
       const sua = t.dong === 0 && (khongCat || (cu === null ? n !== noi(ganNhat) : Math.abs(n - cu) <= Math.abs(n - noi(ganNhat))));   // (b)
-      const bang = (cacMoc) => cacMoc.findLast((x) => noi(x) === n);
-      o = (n !== noi(ganNhat) && (bang(ganNhat.cac.map((c) => c.o)) || bang(goc))) || (sua ? lanTruoc.o : ganNhat);   // (a) trước
+      o = (n !== noi(ganNhat) && goc.findLast((x) => noi(x) === n)) || (sua ? lanTruoc.o : ganNhat);   // (a) trước
     }
     const cac = [...o.cac, { o, vao: tong - o.tong, g }];
     goc = [...(n === noi(o) ? cac.map((c) => c.o) : goc), { g, tong, cac }];

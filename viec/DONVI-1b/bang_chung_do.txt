@@ -1,7 +1,7 @@
-DONVI-1b — bằng chứng đỏ (K3): 14 bài mới / sửa, chạy trên code GỐC 8248273 (chép bài vào cây gốc) và trên code đã vá.
+DONVI-1b — bằng chứng đỏ (K3): 15 bài mới / sửa, chạy trên code GỐC 8248273 (chép bài vào cây gốc) và trên code đã vá.
 Bài CŨ sửa là bài sửa thường (luật 6.8): hành vi đã duyệt đổi; bản gốc của bài chạy trên code mới cũng đỏ.
 
-SỐ CA cong_cu/thu_DONVI1b.js: 125
+SỐ CA cong_cu/thu_DONVI1b.js: 128
 SỐ CA cong_cu/thu_DONVI1bUI.js: 67
 SỐ CA cong_cu/thu_DONVI1a.js: 70
 SỐ CA cong_cu/thu_LICHHO2.js: 67
@@ -15,8 +15,9 @@ SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 83
 SỐ CA cong_cu/thu_DONHOP1.js: 47
 SỐ CA cong_cu/thu_DOCBAOCAO2.js: 70
 SỐ CA cong_cu/thu_KHOIPHUC1b_dien_tap.js: 8
+SỐ CA cong_cu/thu_GOI1.js: 115
 
-== thu_DONVI1b.js — trên code GỐC: thoát 1 · DONVI-1b: 20 đạt · 83 hỏng
+== thu_DONVI1b.js — trên code GỐC: thoát 1 · DONVI-1b: 20 đạt · 84 hỏng
   ✗ A1 nhịp ở quán một hộ → 200 { nhieu_ho: false }, không trả hộ / màu nào  — {}
   ✗ A2 … và không ghi trạng thái, không ghi nhật ký đổi hộ  — -1
   ✗ A3 đếm két quán một hộ → ghi như trước, ho_id trống  — HTTP 201 {"id":1,"loai":"ket","ky":"2026-12-25","so_tien":5000,"de_lai":5000,"da_so":null,"ghi_chu":null,"nguoi":"admin","luc":"2026-12-25T09:00:00"}
@@ -100,7 +101,8 @@ SỐ CA cong_cu/thu_KHOIPHUC1b_dien_tap.js: 8
   ✗ K6 bấm Lưu khay hộ 1 ngay sau khi quầy đổi sang hộ 2 → ghi vào khay HỘ 1 (107.000 khớp), khay hộ 2 không có lần đếm nào thêm  — HTTP 201 {"loi":"SQLITE_ERROR: no such column: ho_id"} {}
   ✗ K7 không nói khay nào (tab cũ) → 409 KHAY_CHUA_RO · khay hộ 2 của ngày quán còn một khay, khay lạ → 409 KHAY_KHONG_CO; không ghi gì  — HTTP 201 | HTTP 201 | HTTP 201
   ✗ K: bài chạy hết mục  — Cannot read properties of undefined (reading 'length')
-   trên code ĐÃ VÁ: thoát 0 · DONVI-1b: 125 đạt · 0 hỏng
+  ✗ M: bài chạy hết mục  — Cannot read properties of null (reading 'ketHo')
+   trên code ĐÃ VÁ: thoát 0 · DONVI-1b: 128 đạt · 0 hỏng
 
 == thu_DONVI1bUI.js — trên code GỐC: thoát 1 · DONVI-1b màn: 3 đạt · 19 hỏng
   ✗ T1 do_son: chữ trắng trên nút / thanh giỏ / nút giữa / dải tên, chữ và giá trên nền thẻ đều ≥ 4,5:1  — [["--nut-tren","#ffffff",0],["--nut-duoi","#ffffff",0],["--gio-tren","#ffffff",0],["--gio-duoi","#ffffff",0],["--giua-tren","#ffffff",0],["--giay",null,0],["--primary-nhat","#991B1B",0]]
@@ -178,3 +180,7 @@ SỐ CA cong_cu/thu_KHOIPHUC1b_dien_tap.js: 8
   ✗ A mọi bước hộ kinh doanh / bán / hoàn / App / tặng / Giờ vàng / đổi cách trả qua route thật đều 200
   ✗ B đủ loại dữ liệu mới, B = A: đơn sàn 1 · tiền sàn chuyển về 2 · hoàn tiền mặt 1 · hoàn CK 1 · mã bill nhập qua App 1 · tiền thừa vào ví 1 · đơn App KH 1 · phiên trả bằng tài khoản 1 · chuyến giao (chèn SQL) 1 · quán tặng điểm 1 · món hệ số điểm 2 1 · món bán Giờ vàng 1 · đổi cách trả 1 · hộ kinh doanh 2 1 · lịch hộ 1 · tông +
    trên code ĐÃ VÁ: thoát 0 · 8 đạt · 0 hỏng
+
+== thu_GOI1.js — trên code GỐC: thoát 1 · 114 đạt · 1 hỏng
+  ✗ B5c Reports.jsx xacNhanKetThuc: chưa chọn / chưa lý do → ghi lỗi tại chỗ (setKetThuc loi) + return TRƯỚC api.put; lỗi hiện trong hộp; gửi so_tien đã xem + PIN khi gói của hộ khác (DONVI-1b)
+   trên code ĐÃ VÁ: thoát 0 · 115 đạt · 0 hỏng

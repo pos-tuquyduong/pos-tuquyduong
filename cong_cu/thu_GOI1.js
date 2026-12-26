@@ -858,9 +858,9 @@ async function main() {
         && /Hoàn phần còn lại vào ví khách: <strong>\{ketThuc\.duKien \? formatPrice\(ketThuc\.duKien\.tong\)/.test(hop) && !/window\.prompt|Dừng gói/.test(rp),
       hop ? '' : 'không thấy hộp xác nhận');
     const xn = (rp.match(/const xacNhanKetThuc = async \(\) => \{[\s\S]*?\n  \};/) || [''])[0];
-    k('B5c Reports.jsx xacNhanKetThuc: chưa chọn / chưa lý do → ghi lỗi tại chỗ (setKetThuc loi) + return TRƯỚC api.put; lỗi hiện trong hộp; gửi so_tien đã xem',
+    k('B5c Reports.jsx xacNhanKetThuc: chưa chọn / chưa lý do → ghi lỗi tại chỗ (setKetThuc loi) + return TRƯỚC api.put; lỗi hiện trong hộp; gửi so_tien đã xem + PIN khi gói của hộ khác (DONVI-1b)',
       /if \(kt\.hoan === null\) return setKetThuc\(\{ \.\.\.kt, loi: '[^']+' \}\);/.test(xn) && /if \(!kt\.lyDo\.trim\(\)\) return setKetThuc\(\{ \.\.\.kt, loi: '[^']+' \}\);/.test(xn)
-        && xn.indexOf('kt.hoan === null') < xn.indexOf('api.put') && /api\.put\(`\/packages\/customer-packages\/\$\{kt\.cp\}\/cancel`, \{ reason: kt\.lyDo\.trim\(\), hoan: kt\.hoan, so_tien: kt\.hoan \? kt\.duKien\?\.tong : undefined \}\)/.test(xn)
+        && xn.indexOf('kt.hoan === null') < xn.indexOf('api.put') && /api\.put\(`\/packages\/customer-packages\/\$\{kt\.cp\}\/cancel`, \{ reason: kt\.lyDo\.trim\(\), hoan: kt\.hoan, so_tien: kt\.hoan \? kt\.duKien\?\.tong : undefined, \.\.\.pin \}\)/.test(xn)
         && /\{ketThuc\.loi && <div/.test(hop), xn ? '' : 'không thấy xacNhanKetThuc');
   }
 

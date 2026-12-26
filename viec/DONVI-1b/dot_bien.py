@@ -18,7 +18,8 @@ DS, HD, HR, VD, VT = 'server/utils/doiSoat.js', 'server/hoan/duLieu.js', 'server
 HQ, DH, DK, KM = 'client/src/components/hoQuay.js', 'client/src/components/DaiHo.jsx', 'client/src/components/DonHoKhac.jsx', 'client/src/components/KetHo.jsx'
 TC, HH, HK, TG = 'client/src/pages/CaiDat/TuyChinhHo.jsx', 'client/src/components/HopHuyDon.jsx', 'client/src/pages/CaiDat/HoKinhDoanh.jsx', 'client/src/tong.css'
 M, U = 'cong_cu/thu_DONVI1b.js', 'cong_cu/thu_DONVI1bUI.js'
-CHEP = [M, U]
+X, GO = 'cong_cu/thu_DOISOATXULY1.js', 'cong_cu/thu_GOI1.js'   # hai bài CŨ bắt được lỗi của vòng sửa 2
+CHEP = [M, U, X, GO]
 
 # (tên, bài thử, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -39,6 +40,8 @@ DOT_BIEN = [
   ('BV-TIEN-DAU-KET-SO-NGUYEN', M, [(DU, 'Number.isInteger(tien) && ', '', 1)], r'✗ H5 '),
   # ── két theo hộ (ket.js, doiSoat.js) ──
   ('VS-KET-HO-THEO-DANG-BAN', M, [(DS, "COALESCE((SELECT h.ho_id FROM pos_orders h WHERE h.id = ${cotDon}), 1)", "COALESCE((SELECT d.sang_ho FROM pos_ho_doi d WHERE d.luc <= ${ngay.slice('DATE('.length, -1)} ORDER BY d.id DESC LIMIT 1), 1)", 1)], r'✗ C5 '),
+  ('VS-DOI-SOAT-MOT-DUONG-GHI', X, [('client/src/components/DoiSoat.jsx', 'await api.post(url, body);', "await api.post('/reports/doi-soat/ghi', body);", 1)], r'✗ A11i '),
+  ('BV-KET-THUC-GOI-PIN', GO, [('client/src/pages/Reports.jsx', ' : undefined, ...pin }', ' : undefined }', 1)], r'✗ B5c '),
   ('BV-KET-LOC-HO', M, [(KE, "['luc >= ? AND ho = ?', [moc, ho]]", "['luc >= ?', [moc]]", 1)], r'✗ C4 '),
   ('BV-KET-LOC-HO-1', M, [(KE, "['(luc < ? OR ho = 1)', [moc]]", "['luc > ?', ['']]", 1)], r'✗ C4 '),
   ('VS-SOKET-MAC-DINH-HO1', M, [(DS, 'nguoi, getNow(), ho]);', 'nguoi, getNow(), ho && 1]);', 1)], r'✗ C7b '),
@@ -48,16 +51,15 @@ DOT_BIEN = [
   ('VS-MO-KET-SO-0', M, [(KE, 'so(dauKet[ho]), so(dauKet[ho])', '0, 0', 1)], r'✗ C9 '),
   ('BV-KHAY-CHUA-CO', M, [(DS, 'if (!(await ketHo.hoCoKhay(db.query, d.ky)).has(ho)) throw', 'if (false) throw', 1)], r'✗ C11 '),
   ('BV-KET-SUA-SO-GO-NHAM', M, [(KE, 'Math.abs(n - cu) <= Math.abs(n - noi(ganNhat))', 'false', 1)], r'✗ (C2b|K8) '),
-  ('BV-KET-CHUA-CAT-TIEN', M, [(KE, '(n !== noi(ganNhat) && (bang(ganNhat.cac.map((c) => c.o)) || bang(goc))) || ', '', 1)], r'✗ K8b '),
-  ('VS-KET-LUI-MOT-LAN', M, [(KE, 'cacMoc.findLast(', 'cacMoc.slice(-1).findLast(', 1)], r'✗ K9d '),
-  ('VS-KET-DUNG-LAI-SO-NHAM', M, [(KE, 'bang(ganNhat.cac.map((c) => c.o)) || bang(goc)', 'bang(goc)', 1)], r'✗ K8b '),
+  ('BV-KET-CHUA-CAT-TIEN', M, [(KE, '(n !== noi(ganNhat) && goc.findLast((x) => noi(x) === n)) || ', '', 1)], r'✗ K8b '),
+  ('VS-KET-LUI-MOT-LAN', M, [(KE, 'goc.findLast(', 'goc.slice(-2).findLast(', 1)], r'✗ K9d '),
   ('BV-KET-BO-MOC-DA-THAY', M, [(KE, 'n === noi(o) ? cac.map((c) => c.o) : goc', 'goc', 1)], r'✗ K9d '),
-  ('VS-KET-CHI-SO-DAY-DA-GOP', M, [(KE, ' || bang(goc)', '', 1)], r'✗ M1 '),
+  ('VS-KET-CHI-SO-DAY-DA-GOP', M, [(KE, 'goc.findLast(', 'ganNhat.cac.map((c) => c.o).findLast(', 1)], r'✗ M1 '),
   ('BV-KET-LUU-HAI-LAN', M, [(KE, 'khongCat || ', '', 1)], r'✗ K9c '),
   ('BV-KET-NGAY-CU-MOT-KHAY', M, [(KE, 'motKhay = ky < moc.slice(0, 10)', 'motKhay = false', 1)], r'✗ K16 '),
-  ('VS-KET-CHE-DONG-LECH', M, [(KE, 'n !== noi(ganNhat) && (bang(', '(bang(', 1), (KE, '|| bang(goc))) ||', '|| bang(goc.slice(0, -1)))) ||', 1)], r'✗ K8c '),
+  ('VS-KET-CHE-DONG-LECH', M, [(KE, 'n !== noi(ganNhat) && goc.findLast(', 'goc.slice(0, -1).findLast(', 1)], r'✗ K8c '),
   ('BV-KET-SUA-KHI-KHONG-CO-TIEN', M, [(KE, 'const sua = t.dong === 0 && (', 'const sua = false && (', 1)], r'✗ (C2b|K8|K9) '),
-  ('VS-KET-SUA-KHI-CO-TIEN', M, [(KE, 'const sua = t.dong === 0 && (', 'const sua = true && (', 1)], r'✗ (K4|M3) '),
+  ('VS-KET-SUA-KHI-CO-TIEN', M, [(KE, 'const sua = t.dong === 0 && (', 'const sua = true && (', 1)], r'✗ (K1|K8c) '),
   ('VS-KET-SO-VOI-SO-TRUOC-KHI-CAT', M, [(KE, 'Math.abs(n - cu) <= Math.abs(n - noi(ganNhat))', 'true', 1)], r'✗ K9b '),
   ('VS-KET-DEM-BU-CHOT-LUC-GO', M, [(KE, 'String(g.luc).slice(0, 10) === g.ky && ', '', 1)], r'✗ K13 '),
   ('BV-KET-CHO-DEM-KHI-CO-TIEN', M, [(KE, "|| k.dong > 0, so_hien_tai", ', so_hien_tai', 1)], r'✗ K3 '),
