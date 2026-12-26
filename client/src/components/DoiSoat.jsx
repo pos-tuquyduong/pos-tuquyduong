@@ -312,6 +312,15 @@ export default function DoiSoat() {
             </div>
           ) : null}
 
+          {t?.tien_thoi && (t.tien_thoi.vao_vi || t.tien_thoi.cho || t.tien_thoi.da_nhan || t.tien_thoi.het_han || t.tien_thoi.da_dong) ? (
+            <div className="card mb-1">   {/* TIEN-THUA-2: số máy chủ tính (doiSoat.tongHop) — tiền khách để lại đã nằm trong "bán" tiền mặt ở trên (két = tiền khách đưa) */}
+              <b>Không đủ tiền trả lại</b>
+              <div>Khách để lại, đã vào tài khoản khách: <b>{dong(t.tien_thoi.vao_vi)}</b> · khách lẻ đã nhận qua mã bill: {dong(t.tien_thoi.da_nhan)}</div>
+              <div>Khách lẻ chờ nhận: <b>{dong(t.tien_thoi.cho)}</b> · hết hạn (thành của quán): {dong(t.tien_thoi.het_han)}</div>
+              <div>Đã đóng do huỷ / hoàn / đơn thử (mã thôi nhận — tiền đi theo dòng huỷ / hoàn tiền): {dong(t.tien_thoi.da_dong || 0)}</div>
+            </div>
+          ) : null}
+
           {t?.quan_tang?.so_lan > 0 && (
             <div className="card mb-1">   {/* TANG-TAY-1 (Q7): số máy chủ tính từ nhật ký tặng đã duyệt — KHÔNG vào két / Thực thu (không có tiền) */}
               <b>Quán tặng</b>

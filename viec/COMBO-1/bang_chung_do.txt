@@ -106,5 +106,8 @@ node cong_cu/thu_CT1b.js    → TỔNG: 132 đạt · 0 hỏng · 132 ca
 (1) Trên GỐC (<nháp>/goc, bài 8db041b3): TỔNG: 11 đạt · 66 hỏng · 77 ca — C18d ✗ (null: gốc không có sổ combo)
 (2) Trên code đã vá (HEAD 8db041b3): TỔNG: 77 đạt · 0 hỏng · 77 ca
 
-SỐ CA cong_cu/thu_COMBO1a.js: 77
+== Chat ghép main a7085830 (26.12) — thêm G1a, G1b khoá chỗ ghép với TIEN-THUA-2 ==
+Code ghép: node cong_cu/thu_COMBO1a.js → TỔNG: 79 đạt · 0 hỏng · 79 ca; đột biến 47/47 BẮT, đối chứng 79/79.
+
+SỐ CA cong_cu/thu_COMBO1a.js: 79
 SỐ CA cong_cu/thu_CT1b.js: 132

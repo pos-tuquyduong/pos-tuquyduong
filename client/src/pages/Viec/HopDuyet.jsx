@@ -9,16 +9,19 @@
  * yêu cầu vẫn chờ: bấm Từ chối rồi nhân viên xin lại).
  * HOAN-TIEN-2b: loại hoan_tien — thẻ TheHoan (số TK khách CHỈ khi máy chủ gửi, chỉ ở thẻ chờ); duyệt xong máy chủ trả `hoan` → thanh "vừa duyệt" có nút
  * In phiếu chi (tiền mặt) / Gắn ảnh biên lai (chuyển khoản) của chính khoản đó (components/KhoanHoan.jsx).
+ * QUYEN-THEM-2 (chủ quán chốt 26.12): Duyệt phiếu kho mở hộp PIN dùng chung (Kho/HoiPinDuyet — như duyệt huỷ đơn); thẻ phiếu kho + xin huỷ đơn gửi đích danh
+ * ghi "<người gửi> nhờ bạn duyệt" (hoặc "… nhờ <người được chọn> duyệt" khi chủ quán xem) — tên hiển thị máy chủ trả (ten_gui / ten_chon).
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, X, FileText } from 'lucide-react';
-import { api, viecApi } from '../../utils/api';
+import { viecApi } from '../../utils/api';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import HoiPin from '../../components/HoiPin';
 import { XemAnh, kiemViec } from './GiaoViec';
 import { NutKhoan } from '../../components/KhoanHoan';   // HOAN-TIEN-2b
+import HoiPinDuyet from '../Kho/HoiPinDuyet';   // QUYEN-THEM-2 F2A
 
 const NHIP_MS = 20000;
 const gio = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}` : '');
@@ -32,6 +35,10 @@ const CACH_HOAN = { tien_mat: 'tiền mặt (từ két)', chuyen_khoan: 'chuyể
 const tenDoiTuong = (y) => (y.loai === HUY ? `huỷ đơn ${y.ma_cuoi}` : `gift card ••••${y.ma_cuoi}`);
 /** Tên ngắn của một yêu cầu: gift in → "in lại gift card ••••4821"; loại khác → lời máy chủ (mo_ta: "Chỉnh ví 09… (An): +10.000đ"). */
 const tenYc = (y) => (y.loai === HUY ? `huỷ đơn ${y.ma_cuoi}` : y.loai === 'in_gift' ? `${y.ten_loai.toLowerCase()} ••••${y.ma_cuoi}` : y.mo_ta || y.ten_loai);
+
+/** QUYEN-THEM-2 F2B: dòng "ai nhờ ai duyệt" của yêu cầu / phiếu GỬI ĐÍCH DANH (`nguoi_duyet_chon`) — gửi người xem → "<gửi> nhờ bạn duyệt", gửi người khác
+ *  (chủ quán xem) → "<gửi> nhờ <người được chọn> duyệt"; không chọn ai (dữ liệu cũ) → null (thẻ giữ dòng cũ). Thuần — bài thử gọi thẳng. */
+export const dongNho = (x, nguoi) => (x.nguoi_duyet_chon ? `${x.ten_gui} nhờ ${x.nguoi_duyet_chon === nguoi ? 'bạn' : x.ten_chon} duyệt` : null);
 
 /** Thẻ chờ của yêu cầu hoàn tiền: số tiền · cách · đơn (mo_ta máy chủ) · người xin · lý do · số TK khách (chuyển khoản — chỉ khi máy chủ gửi). */
 export function TheHoan({ y }) {
@@ -63,11 +70,12 @@ function HoiXacNhan({ y, laChu, xong, dong, daHoan }) {
 /** Lệnh trạm của lượt duyệt — lệnh gift lỗi KHÔNG hiện ở Trạm in (tờ mang mã), người duyệt thấy ở đây. */
 const LENH = { cho: '· chờ máy in', loi: '· máy in lỗi — nhân viên xin in lại', da_in: '· đã in' };
 
-export default function HopDuyet({ vaiTro }) {
+export default function HopDuyet({ vaiTro, nguoi }) {
   const navigate = useNavigate();
   const [hop, setHop] = useState(null);
   const [loiTai, setLoiTai] = useState('');
   const [hoi, setHoi] = useState(null);   // yêu cầu đang hỏi PIN chủ quán / PIN duyệt
+  const [hoiPhieu, setHoiPhieu] = useState(null);   // QUYEN-THEM-2 F2A: phiếu kho đang hỏi PIN
   const [dang, setDang] = useState(false);
   const [xemAnh, setXemAnh] = useState(null);   // GIAO-VIEC-1: ảnh việc chờ kiểm
   const [vuaHoan, setVuaHoan] = useState(null);   // HOAN-TIEN-2b: khoản hoàn vừa duyệt (r.hoan) — người duyệt được gắn ảnh (cùng vị từ máy chủ)
@@ -90,7 +98,6 @@ export default function HopDuyet({ vaiTro }) {
     const lyDo = (window.prompt(`Lý do từ chối ${tenYc(y)}?`) || '').trim();
     if (lyDo) lam(() => viecApi.tuChoi(y.id, lyDo), 'Đã từ chối', 'từ chối');
   };
-  const duyetPhieu = (p) => lam(() => api.post(`/kho/phieu/${p.id}/duyet`), `Đã duyệt phiếu ${p.so_phieu}`, 'duyệt phiếu');
 
   if (!hop) return <div><LoiO loi={loiTai && `Chưa tải được hộp Cần duyệt: ${loiTai}`} />{!loiTai && <div className="viec-phu">Đang tải…</div>}</div>;
   const viecKiem = hop.viec_kiem || [];
@@ -113,7 +120,7 @@ export default function HopDuyet({ vaiTro }) {
           {y.loai === HOAN ? <TheHoan y={y} /> : y.loai === HUY ? <>
             <div className="viec-the-dau"><b>Huỷ đơn {y.ma_cuoi}</b><span className="viec-phu">{y.ten_khach || 'khách'} · chưa có tài khoản</span></div>
             <div>Đã hoàn cho khách: <b>{tien(y.so_tien)}</b> {CACH_HOAN[y.cach_hoan] || ''}{y.do_da_pha ? ` · đồ đã pha: ${y.do_da_pha === 'bo_di' ? 'bỏ đi' : 'dùng cho đơn khác'}` : ''}</div>
-            <div className="viec-phu">{y.nguoi_xin} xin lúc {gio(y.xin_luc)} · chờ {y.cho_phut} phút · còn {y.con_phut} phút</div>
+            <div className="viec-phu">{dongNho(y, nguoi) ? <><b>{dongNho(y, nguoi)}</b> · xin</> : `${y.nguoi_xin} xin`} lúc {gio(y.xin_luc)} · chờ {y.cho_phut} phút · còn {y.con_phut} phút</div>
           </> : <>
             <div className="viec-the-dau">
               {y.loai === 'in_gift' ? <b>{y.the_lan_in > 0 ? 'In lại' : 'In'} phiếu gift card ••••{y.ma_cuoi}</b> : <b>{y.mo_ta}</b>}
@@ -134,10 +141,10 @@ export default function HopDuyet({ vaiTro }) {
       {hop.phieu_kho.map((p) => (
         <div key={'p' + p.id} className="viec-the">
           <div className="viec-the-dau"><b>{TEN_PHIEU[p.loai] || `Phiếu ${p.loai}`} {p.so_phieu}</b>{p.can_chu_quan && <span className="viec-phu">vượt hạn mức — chủ quán duyệt</span>}</div>
-          <div className="viec-phu">{p.nguoi_tao} tạo lúc {gio(p.tao_luc)} · chờ {p.cho_phut} phút{p.ghi_chu ? ` · ${p.ghi_chu}` : ''}</div>
+          <div className="viec-phu">{dongNho(p, nguoi) ? <><b>{dongNho(p, nguoi)}</b> · tạo</> : `${p.nguoi_tao} tạo`} lúc {gio(p.tao_luc)} · chờ {p.cho_phut} phút{p.ghi_chu ? ` · ${p.ghi_chu}` : ''}</div>
           <div className="viec-the-nut">
             <button className="btn btn-outline" onClick={() => navigate(`/kho?muc=phieu&phieu=${p.id}`)}><FileText size={16} /> Mở phiếu</button>
-            {p.duoc_duyet && <button className="btn btn-primary" disabled={dang} onClick={() => duyetPhieu(p)}><Check size={16} /> Duyệt</button>}
+            {p.duoc_duyet && <button className="btn btn-primary" disabled={dang} onClick={() => setHoiPhieu(p)}><Check size={16} /> Duyệt</button>}
           </div>
         </div>
       ))}
@@ -168,6 +175,7 @@ export default function HopDuyet({ vaiTro }) {
       })}
       {hoi && <HoiXacNhan y={hoi} laChu={vaiTro === 'owner'} xong={tai} dong={() => setHoi(null)}
         daHoan={(h) => setVuaHoan({ ...h, duoc_anh: true, co_anh: false })} />}
+      {hoiPhieu && <HoiPinDuyet phieu={hoiPhieu} laChu={vaiTro === 'owner'} xong={tai} dong={() => setHoiPhieu(null)} />}
     </div>
   );
 }

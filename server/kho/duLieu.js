@@ -255,12 +255,21 @@ async function ghiKho(tx, phieuId, lucLam, luc) {
   return null;
 }
 
-/** Câu khoá không đổi được dòng → vì sao: không có (404) · chính người tạo (403 TU_DUYET) · đã xử lý (409). */
-async function viSaoKhongDoi(tx, id, nguoi) {
+// QUYEN-THEM-2: CÙNG câu SQL vị từ "người xem được thấy / duyệt" với yêu cầu xin (viec/tinh.js CHON — thuần, không vòng nạp). Hai dấu ? = người, vai trò.
+const { CHON } = require('../viec/tinh');
+/** QUYEN-THEM-2: phiếu CHỜ DUYỆT mà vị từ CHON không đúng với người bấm → 403 NGUOI_DUYET_KHAC (cùng mã yêu cầu xin). Dạng KHẲNG ĐỊNH như
+ *  viec/duLieu.js kiemDuyet: CHON ra NULL (thiếu người / vai trò) → `duoc` không phải 1 → CHẶN (soát vòng 2: `NOT ${CHON}` gặp NULL lại mở). */
+async function guiNguoiKhac(tx, id, nguoi, vaiTro) {
+  const p = await tx.queryOne(`SELECT nguoi_duyet_chon, ${CHON} AS duoc FROM kho_phieu WHERE id = ? AND trang_thai = 'cho_duyet'`, [nguoi, vaiTro, id]);
+  return p && Number(p.duoc) !== 1 ? { loi: [403, { error: `Phiếu này gửi ${p.nguoi_duyet_chon} duyệt`, code: 'NGUOI_DUYET_KHAC' }] } : null;
+}
+
+/** Câu khoá không đổi được dòng → vì sao: không có (404) · chính người tạo (403 TU_DUYET) · gửi người khác (403 NGUOI_DUYET_KHAC) · đã xử lý (409). */
+async function viSaoKhongDoi(tx, id, nguoi, vaiTro) {
   const p = await tx.queryOne('SELECT trang_thai, nguoi_tao FROM kho_phieu WHERE id = ?', [id]);
   if (!p) return { loi: [404, { error: 'Không thấy phiếu', code: 'KHONG_THAY' }] };
   if (p.trang_thai === 'cho_duyet' && p.nguoi_tao === nguoi) return { loi: [403, { error: 'Người tạo phiếu không tự duyệt / từ chối được — nhờ người khác', code: 'TU_DUYET' }] };
-  return { loi: [409, { error: 'Phiếu đã được xử lý — tải lại để xem', code: 'PHIEU_DA_XU_LY' }] };
+  return (await guiNguoiKhac(tx, id, nguoi, vaiTro)) || { loi: [409, { error: 'Phiếu đã được xử lý — tải lại để xem', code: 'PHIEU_DA_XU_LY' }] };
 }
 
 /** KHO-2b: đơn đặt hàng vượt hạn mức đặt hàng ĐANG cài (hoặc thiếu giá) → chỉ chủ quán duyệt. */
@@ -274,13 +283,28 @@ const ghiKhoTheoLoai = (tx, loai, id, luc) => ({
   PS: () => require('./phatSinh').ghiKhoPhatSinh(tx, id, luc),
 }[loai] || (() => ({})))();
 
-/** Duyệt / từ chối: CÙNG điều kiện khoá trong câu ghi (chờ duyệt + người duyệt khác người tạo) — hai người bấm cùng lúc chỉ một lần ghi. */
-async function duyetPhieu(tx, id, nguoi, luc, vaiTro) {
+/** QUYEN-THEM-2 F2A (chủ quán 26.12) — MỘT vị từ "vì sao không duyệt được" cho CẢ lớp trước PIN (kho/duong.js pinDuyet: đọc ngoài giao dịch — sai quyền /
+ *  đã xử lý không tốn lượt gõ PIN) LẪN duyetPhieu (đọc lại trong giao dịch): ĐH chờ vượt hạn mức mà người bấm không phải chủ quán → 403 CAN_CHU_QUAN ·
+ *  không có / không còn chờ / người tạo → viSaoKhongDoi · gửi người khác → 403 NGUOI_DUYET_KHAC. Thiếu kho để duyetPhieu báo (đọc tồn lúc ghi).
+ *  `tx` = csdl hoặc giao dịch. → { loi } | null. */
+async function kiemTruocDuyet(tx, id, nguoi, vaiTro) {
   const p = await tx.queryOne('SELECT loai, trang_thai, nguoi_tao FROM kho_phieu WHERE id = ?', [id]);
   if (p?.loai === 'DH' && p.trang_thai === 'cho_duyet' && vaiTro !== 'owner' && await dhCanChuQuan(tx, id)) {
     return { loi: [403, { error: 'Đơn vượt hạn mức đặt hàng — chỉ chủ quán duyệt', code: 'CAN_CHU_QUAN' }] };
   }
-  if (p?.loai === 'PX' && p.trang_thai === 'cho_duyet' && p.nguoi_tao !== nguoi) {   // KHO-GON-2 Q1 (người tạo tự duyệt → 403 TU_DUYET như cũ, ở câu khoá): duyệt lúc kho đã không còn đủ → chặn (đọc TRƯỚC câu khoá: sau nó dòng phiếu đã vào tồn)
+  if (p?.trang_thai !== 'cho_duyet' || p.nguoi_tao === nguoi) return viSaoKhongDoi(tx, id, nguoi, vaiTro);
+  return guiNguoiKhac(tx, id, nguoi, vaiTro);
+}
+
+/** Duyệt / từ chối: CÙNG điều kiện khoá trong câu ghi (chờ duyệt + người duyệt khác người tạo) — hai người bấm cùng lúc chỉ một lần ghi. */
+async function duyetPhieu(tx, id, nguoi, luc, vaiTro) {
+  // QUYEN-THEM-2: CÙNG vị từ với lớp trước PIN (kiemTruocDuyet), đọc lại trong giao dịch — gửi người khác 403 đứng TRƯỚC phép thiếu kho (người không được gửi
+  // không thấy 409 thiếu). Cột người được chọn chỉ ghi lúc tạo phiếu (kho/duong.js ganNguoiDuyet) → câu ghi không lặp CHON. Từ chối không có bước đọc trước →
+  // CHON nằm trong câu ghi của tuChoiPhieu.
+  const l = await kiemTruocDuyet(tx, id, nguoi, vaiTro);
+  if (l) return l;
+  const p = await tx.queryOne('SELECT loai, trang_thai, nguoi_tao FROM kho_phieu WHERE id = ?', [id]);
+  if (p?.loai === 'PX') {   // KHO-GON-2 Q1: duyệt lúc kho đã không còn đủ → chặn (đọc TRƯỚC câu khoá: sau nó dòng phiếu đã vào tồn). Người tạo / phiếu đã xử lý: kiemTruocDuyet đã chặn ở trên
     const can = (await tx.query("SELECT nguyen_lieu_id, san_pham_id, so_luong FROM kho_phieu_dong WHERE phieu_id = ? AND loai = 'xuat'", [id]))
       .map((d) => ({ nguyen_lieu_id: d.nguyen_lieu_id == null ? null : Number(d.nguyen_lieu_id), san_pham_id: Number(d.san_pham_id), luong: -Number(d.so_luong) }));
     const thieu = await require('./phaChe').kiemDuKho(tx, can, luc);
@@ -288,14 +312,14 @@ async function duyetPhieu(tx, id, nguoi, luc, vaiTro) {
   }
   const kq = await tx.run(`UPDATE kho_phieu SET trang_thai = 'da_duyet', nguoi_duyet = ?, duyet_luc = ? WHERE id = ?
     AND trang_thai = 'cho_duyet' AND nguoi_tao <> ?`, [nguoi, luc, id, nguoi]);
-  if (!kq.changes) return viSaoKhongDoi(tx, id, nguoi);
+  if (!kq.changes) return viSaoKhongDoi(tx, id, nguoi, vaiTro);
   return (await ghiKhoTheoLoai(tx, p.loai, id, luc)) || {};
 }
 
-async function tuChoiPhieu(tx, id, nguoi, lyDo, luc) {
+async function tuChoiPhieu(tx, id, nguoi, lyDo, luc, vaiTro) {
   const kq = await tx.run(`UPDATE kho_phieu SET trang_thai = 'huy', ly_do = ?, nguoi_huy = ?, huy_luc = ? WHERE id = ?
-    AND trang_thai = 'cho_duyet' AND nguoi_tao <> ?`, [lyDo, nguoi, luc, id, nguoi]);
-  return kq.changes ? {} : viSaoKhongDoi(tx, id, nguoi);
+    AND trang_thai = 'cho_duyet' AND nguoi_tao <> ? AND ${CHON}`, [lyDo, nguoi, luc, id, nguoi, nguoi, vaiTro]);
+  return kq.changes ? {} : viSaoKhongDoi(tx, id, nguoi, vaiTro);
 }
 
 /** Chủ quán huỷ (cũng là bước đầu của sửa). GIỮ mọi dòng — phiếu huy rơi khỏi tồn. Ghi người / giờ huỷ, giữ người đã duyệt.
@@ -498,9 +522,11 @@ async function dsPhieu(csdl, loc, homNay) {
   return { phieu: ra };
 }
 
-/** VIEC-DUYET-1: phiếu chờ duyệt GỌN cho hộp Cần duyệt (server/viec/duLieu.js) — cờ DH cần chủ quán cùng hàm nút Duyệt của Kho dùng (dhCanChuQuan). */
-async function dsChoDuyet(csdl) {
-  const ds = await csdl.query("SELECT id, loai, so_phieu, nguoi_tao, tao_luc, ghi_chu FROM kho_phieu WHERE trang_thai = 'cho_duyet' ORDER BY id");
+/** VIEC-DUYET-1: phiếu chờ duyệt GỌN cho hộp Cần duyệt (server/viec/duLieu.js) — cờ DH cần chủ quán cùng hàm nút Duyệt của Kho dùng (dhCanChuQuan).
+ *  QUYEN-THEM-2: chỉ phiếu người xem thấy được (CHON — gửi người xem, không gửi ai, hoặc người xem là chủ quán). */
+async function dsChoDuyet(csdl, { nguoi, vaiTro }) {
+  const ds = await csdl.query(`SELECT id, loai, so_phieu, nguoi_tao, tao_luc, ghi_chu, nguoi_duyet_chon FROM kho_phieu WHERE trang_thai = 'cho_duyet' AND ${CHON}
+    ORDER BY id`, [nguoi, vaiTro]);
   for (const p of ds) p.can_chu_quan = p.loai === 'DH' && await dhCanChuQuan(csdl, p.id);
   return ds;
 }
@@ -532,6 +558,6 @@ async function docTon(csdl, bayGio) {
 
 module.exports = {
   LAM_LAI_CON_GIU, docNguyenLieu, cotNguyenLieu, themNguyenLieu, xoaNguyenLieu, docBangCongThuc, docSanPham, luuSanPham,
-  demThieu, tenSanPham, hanLo, docDinhMuc, luuDinhMuc, taoPhieuXuat, duyetPhieu, tuChoiPhieu, huyPhieu,
+  demThieu, tenSanPham, hanLo, docDinhMuc, luuDinhMuc, taoPhieuXuat, duyetPhieu, kiemTruocDuyet, tuChoiPhieu, huyPhieu, dhCanChuQuan,
   suaPhieu, ghiKetQua, docPhieu, dsPhieu, dsChoDuyet, docTon, chotCham, COT_TON_NL, docMonLamSan,
   KHOA_HAN_MUC_DAT_HANG, KHOA_HAN_MUC_NOI_BO, DA_DUYET, theoId, dauHoi, conLaiTheoLo, docHanMuc, soPhieuMoi, themPhieu, docConLaiDon, chuoiDon };

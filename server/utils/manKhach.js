@@ -294,13 +294,19 @@ async function dungCamOn(p) {
   const o = p.order_id ? await queryOne('SELECT * FROM pos_orders WHERE id = ?', [p.order_id]) : null;
   if (!o) return c;
   if (o.cash_received > 0) Object.assign(c, { khach_dua: o.cash_received, tra_lai: o.change_amount || 0 });
+  // TIEN-THUA-2: đơn bấm "không đủ tiền trả lại" không làm tròn → số đã nhận là tiền mặt CHÍNH XÁC của đơn; khách có TK → "đã vào tài khoản" (ManThu vẽ
+  // sau MANKHACH-3); khách lẻ → gộp vào tiền thừa chờ nhận (cùng mã, cùng hạn của mã — dungMaNhanDiem), KHÔNG bao giờ mã.
+  if (o.tien_thoi_trang_thai) c.so_tien = Number(o.cash_amount || 0);
+  if (o.tien_thoi_trang_thai === 'vao_vi') c.tien_thoi_vao_tk = Number(o.tien_thoi || 0);
   if (o.customer_phone) {   // MANKHACH-3: điểm ĐÃ cộng thật (dòng earn của đơn) — không tính lại
     const d = await queryOne("SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE order_id = ? AND type = 'earn'", [o.id]);
     if (Number(d?.n) > 0 && await batTrungCaiDat('man_khach_hien_diem')) c.diem_da_cong = Number(d.n);
     return c;
   }
-  const m = await require('../routes/hoaDon').dungMaNhanDiem(o);
-  if (m?.tien_thua) return Object.assign(c, { tien_thua: m.tien_thua, het_han_chu: gioHetChu(m.het_han_luc) });   // C2 a: còn tiền thừa → KHÔNG mã
+  const m = await require('../routes/hoaDon').dungMaNhanDiem(o);   // tự xét trạng thái 'cho' + hạn của tiền thừa / tiền trả lại
+  const thua = (m?.tien_thua || 0) + (m?.tien_thoi || 0);
+  // MANKHACH-3 C2 a: còn tiền chờ nhận → KHÔNG mã. TIEN-THUA-2: đơn bấm nút → cờ tien_thua_tra_lai để màn khách ghi "Tiền trả lại" (chủ quán 12:55)
+  if (thua) return Object.assign(c, { tien_thua: thua, het_han_chu: gioHetChu(m.het_han_luc), ...(m?.tien_thoi > 0 ? { tien_thua_tra_lai: true } : {}) });
   if (m?.ma && (m.diem > 0 || m.uu_dai)) {   // CÙNG điều kiện ô mã trên bill (client/src/utils/hoaDon.js) khi không có tiền thừa
     const diaChi = (await caiDat('man_khach_dia_chi_app') || '').trim().replace(/\/+$/, '');
     c.nhan_diem = { ma: m.ma, het_han_chu: gioHetChu(m.het_han_luc),
@@ -542,4 +548,5 @@ async function noiDung() {
 }
 
 module.exports = { dungHien, moQuay, doiMa, ghep, xacThucKhoa, danhSachMay, thuHoiMay, baoPhien, trangThai, noiDung, kiemCaiDat,
-  baoGio, hoiChon, latTuQuay, latTuMan, chotVoucher, boNhoChonVc, baoThu, boNhoThu, chonGoiY };
+  baoGio, hoiChon, latTuQuay, latTuMan, chotVoucher, boNhoChonVc, baoThu, boNhoThu, chonGoiY,
+  dungCamOn };   // TIEN-THUA-2: bài thử soi thẳng phần "Cảm ơn" (chỉ đọc)

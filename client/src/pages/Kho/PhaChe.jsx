@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { so, maGuiMoi, raHien, THU } from './chung';
+import { useGuiPhieu } from './guiPhieu';   // QUYEN-THEM-2: phiếu chờ duyệt → hỏi gửi ai duyệt
 import { HopCachPha } from '../../components/CachPha';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1
 import { SAI_SO, soDang, donVi, soGuiCua, tuDien, chiaNhom, monGui, tenThieu, bangNhan, locSo } from './phaCheGon';
@@ -27,6 +28,7 @@ export default function PhaChe({ moPhieu, moTab = () => {}, quanLy = false }) {
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
   const [maGui, setMaGui] = useState(maGuiMoi);
+  const { guiPhieu, hopChon } = useGuiPhieu();
   const cachPha = useCachPha();
 
   useEffect(() => {
@@ -53,7 +55,9 @@ export default function PhaChe({ moPhieu, moTab = () => {}, quanLy = false }) {
   const xuat = async () => {
     setDangGui(true);
     try {
-      const r = await api.post('/kho/phieu-xuat', { mon: gui.map((x) => ({ san_pham_id: x.m.san_pham_id, so_phan: x.so_phan })), ma_gui: maGui });
+      const r = await guiPhieu('/kho/phieu-xuat', { mon: gui.map((x) => ({ san_pham_id: x.m.san_pham_id, so_phan: x.so_phan })), ma_gui: maGui },
+        'Phiếu xuất pha chế cần duyệt — gửi ai duyệt?');
+      if (!r) { setDangGui(false); return; }   // bấm Huỷ ở hộp chọn — chưa ghi gì
       baoXong('Đã ghi phiếu xuất pha chế');
       moPhieu(r.phieu.id);
     } catch (e) { baoLoiTu('ghi phiếu xuất pha chế', e); setDangGui(false); }
@@ -117,6 +121,7 @@ export default function PhaChe({ moPhieu, moTab = () => {}, quanLy = false }) {
 
   return (
     <div className="kho-pha-che">
+      {hopChon}
       <div className="kho-hang">
         <button className={`btn ${!soMo && ngay === 'hom_nay' ? 'btn-primary' : 'btn-outline'}`} onClick={() => { setSoMo(false); setNgay('hom_nay'); }}>Cho hôm nay</button>
         <button className={`btn ${!soMo && ngay === 'ngay_mai' ? 'btn-primary' : 'btn-outline'}`} onClick={() => { setSoMo(false); setNgay('ngay_mai'); }}>Cho ngày mai</button>

@@ -5,13 +5,15 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { query, queryOne, run } = require('../database');
+const { query, queryOne } = require('../database');
 const { authenticate, loiMayChu } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { giuLuot, dangNhapDung } = require('../utils/gioiHanDangNhap');
 const { soMatKhauNhanVien, kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
 const nk = require('../utils/nhatKyCaiDat');
 const { docQuyenThem, tenQuyenThem, MO_O } = require('../utils/quyenThem');
+const nhatKy = require('../nhat_ky/duLieu');   // NHAT-KY-1
+const { trongGiaoDich } = require('./wallets');
 
 /** Ô theo vai + quyền thêm của CHÍNH người này (QUYEN-THEM-1) → { quyền: bool } — quầy dùng hasPermission('<mã>') như mọi ô.
  *  Mã mở ô (MO_O, Q4) bật luôn ô đó — CÙNG bảng với cổng middleware/auth.js, để menu / route quầy hiện đúng màn máy chủ đã cho. */
@@ -77,11 +79,11 @@ router.post('/login', async (req, res) => {
 
     dangNhapDung(req.ip, username);
 
-    // Cập nhật last_login
-    await run(
-      'UPDATE pos_users SET last_login = ? WHERE id = ?',
-      [getNow(), user.id]
-    );
+    // Cập nhật last_login + NHAT-KY-1 (chủ quán Q1): một dòng "Đăng nhập" mỗi lần ĐÚNG — cùng giao dịch (sai mật khẩu / tài khoản tắt đã trả ở trên)
+    await trongGiaoDich(async (tx) => {
+      await tx.run('UPDATE pos_users SET last_login = ? WHERE id = ?', [getNow(), user.id]);
+      await nhatKy.ghi(tx, user, { loai: 'dang_nhap' });
+    });
 
     // Tạo token
     const token = kyVe(user);

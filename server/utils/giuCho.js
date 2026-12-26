@@ -201,10 +201,13 @@ async function chotPhien(phien, nguon, them = {}) {
   if (!conChot) return loi(409, 'PHIEN_DA_CHOT', 'Phiên thanh toán đã chốt, đã huỷ hoặc đã hết hạn');
   const cachTra = phien.cach === 'tien_mat' ? 'cash' : phien.cach === 'tai_khoan' ? 'balance' : 'transfer';
   const thu = tienMatThu(phien);   // LAM-TRON-1: khách đưa / trả lại theo số ĐÃ tròn; cash_amount giữ số chưa tròn (taoDonGoc tự làm tròn lại)
-  const khachDua = cachTra === 'cash' ? Number(them.khachDua ?? thu) : 0;
+  // TIEN-THUA-2: cờ "không đủ tiền trả lại" CHỈ từ lệnh chốt của quầy (them.giuTienThoi) — GHI ĐÈ cờ lén trong thân phiên; có cờ mà không gửi tiền
+  // khách đưa → 0 (không lấy số đã tròn làm mặc định — taoDon từ chối TIEN_THOI_KHONG_CO).
+  const giuTienThoi = them.giuTienThoi === true && cachTra === 'cash';
+  const khachDua = cachTra === 'cash' ? Number(them.khachDua ?? (giuTienThoi ? 0 : thu)) : 0;
   const body = { ...JSON.parse(phien.than), payment_method: cachTra, balance_amount: phien.giu_vi, parent_balance_amount: phien.giu_vi_me,
     cash_amount: cachTra === 'cash' ? phien.con_lai : 0, transfer_amount: cachTra === 'transfer' ? phien.con_lai : 0,
-    cash_received: khachDua, change_amount: cachTra === 'cash' ? khachDua - thu : 0 };
+    cash_received: khachDua, change_amount: cachTra === 'cash' ? khachDua - thu : 0, giu_tien_thoi: giuTienThoi };
   // GIAM-DOT-1: kênh của phiên = có dòng đơn App trỏ tới (donApp ghi phien_id TRƯỚC khi chốt) — không theo tên người chốt (nhân viên xác nhận tay đơn App).
   const kenh = (await queryOne('SELECT 1 AS co FROM pos_don_app WHERE phien_id = ?', [phien.id])) ? 'app' : 'quay';
   const r = gomRes();
@@ -235,7 +238,9 @@ async function chotPhien(phien, nguon, them = {}) {
   });
   // Chốt hỏng vì ĐƠN (giá / hàng / mã đổi — 4xx của taoDon, không phải cổng hay kho bận) → phiên 'loi': thôi giữ, không chốt lại được.
   // Chốt muộn hỏng (ví thiếu, giá đổi) KHÔNG khoá phiên: khách nạp thêm rồi xác nhận lại được.
-  if (!muon && r.statusCode >= 400 && r.statusCode < 500 && !['PHIEN_DA_CHOT', 'KHO_BAN'].includes(r.body?.code)) {
+  // TIEN-THUA-2: từ chối giữ tiền trả lại (vượt trần / không có / không áp) là lỗi CÁCH TRẢ, không phải lỗi đơn → phiên vẫn chốt lại được (trả tiền thường).
+  const MA_KHONG_KHOA = ['PHIEN_DA_CHOT', 'KHO_BAN', 'TIEN_THOI_KHONG_CO', 'TIEN_THOI_VUOT_TRAN', 'TIEN_THOI_KHONG_AP'];
+  if (!muon && r.statusCode >= 400 && r.statusCode < 500 && !MA_KHONG_KHOA.includes(r.body?.code)) {
     await run("UPDATE pos_phien_thanh_toan SET trang_thai = 'loi', ly_do = ? WHERE id = ? AND trang_thai = 'cho'",
       [String((r.body?.code || r.body?.error || '') + (r.body?.mon ? `: ${r.body.mon}` : '')).slice(0, 200), phien.id]);   // KHO-3a B3c: lỗi kho nêu tên món
   }

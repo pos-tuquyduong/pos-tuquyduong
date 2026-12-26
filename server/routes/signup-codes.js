@@ -27,7 +27,7 @@ const { tienTinhDiem, truDiemHoan } = require('../utils/diemThat'); // DIEM-THAT
 const { docDuLieuNhanDiem, tinhDiemNhanMa } = require('../utils/nhanDiem'); // HD-1: cùng hàm với hoá đơn
 const { phatVoucher, moTaVoucher, laPhanTram, laShip } = require('../utils/voucherCode'); // VOUCHER-2 (Q2): mã bill → voucher theo mẫu
 const { coDonChuaHuy } = require('../utils/khachMoi');   // VI-QUA-1 (Q1): luật "SĐT đã từng mua" chung với quà chào mừng
-const { conHanMa, chuanMa } = require('../utils/maBill');   // LAM-TRON-1b: MỘT vị từ hạn mã bill + MỘT hàm chuẩn hoá mã
+const { conHanMa, conHanMaDon, gioHetChu, chuanMa } = require('../utils/maBill');   // LAM-TRON-1b: MỘT vị từ hạn mã bill + MỘT hàm chuẩn hoá mã
 
 const router = express.Router();
 
@@ -220,10 +220,12 @@ async function nhanDiemMaBill(req, res) {
     }
 
     // Hạn tính bằng GIỜ kể từ lúc in bill — LAM-TRON-1b: MỘT vị từ hạn với cửa nhập mã, bill, đối soát (conHanMa).
-    if (!conHanMa(dong.issued_at, ch.hanGio, getNow())) {
+    // TIEN-THUA-2: đơn bấm "không đủ tiền trả lại" → điểm nhận tới hạn ghi theo đơn (N ngày) — CÙNG hàm với cửa nhập mã App
+    const donHan = dong.order_id ? await queryOne('SELECT tien_thoi_het_han FROM pos_orders WHERE id = ?', [dong.order_id]) : null;
+    if (!conHanMaDon(donHan, dong.issued_at, ch.hanGio, getNow())) {
       return res.status(400).json({
         success: false,
-        error: `Mã đã hết hạn (quá ${ch.hanGio} giờ kể từ lúc in bill).`,
+        error: donHan?.tien_thoi_het_han ? `Mã đã hết hạn lúc ${gioHetChu(donHan.tien_thoi_het_han)}.` : `Mã đã hết hạn (quá ${ch.hanGio} giờ kể từ lúc in bill).`,
         code: 'MA_HET_HAN',
       });
     }

@@ -1,0 +1,193 @@
+QUYEN-THEM-2 — bằng chứng đỏ (24.12.2026)
+Cách chạy: mỗi bài thử bản HEAD chép vào cây gốc `git archive 2a58ef9^` (mốc cổng = cha của commit PHIEU 2a58ef9; 2a58ef9 chỉ thêm phiếu),
+node_modules gốc + client nối vào (như cổng A11), chạy `node cong_cu/<bài>` trong cây đó; rồi chạy cùng bài trên cây đã vá → SỐ CA.
+thu_QUYENTHEM2 chạy lại sau vòng sửa 4 (vòng 1 thêm N3g, K5-7b, K5-9; vòng 2 thêm N4i; vòng 4 gắn nhãn [K5] cho N4i). Dòng "GỐC" in ✗ đầu tiên (tối đa 12 dòng mỗi bài). Không bài nào sập; mọi bài in dòng tổng trên cả hai cây.
+
+=== thu_QUYENTHEM2.js
+GỐC 2a58ef9^: thoát 1 · 13 đạt · 52 hỏng
+    ✗ N1a LOAI_CHON đúng 5 loại (so BẰNG): in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may  — ["in_gift","chinh_vi","huy_gift"]
+    ✗ N1b GET /viec/nguoi-duyet?loai=phieu_kho (nhân viên lan): chủ quán ĐẦU, rồi các quản lý đang làm; không nhân viên, không chính mình  — []
+    ✗ N1b2 quản lý ha xem danh sách phiếu kho: không có chính ha  — []
+    ✗ N1c loai=huy_hoan_ngoai_may (nhân viên có quyền Huỷ đơn, Cài đặt "Quản lý hoặc chủ quán"): chủ quán đầu + quản lý  — []
+    ✗ N1c2 quản lý bị tắt quyền "Huỷ đơn" → danh sách người duyệt huỷ chỉ còn chủ quán  — []
+    ✗ [K5] N1e Cài đặt huỷ "Chỉ chủ quán" → danh sách chỉ chủ quán (một người — màn không hỏi)  — []
+    ✗ N2-PS nhân viên tạo phiếu PS không gửi nguoi_duyet → 200, chờ duyệt, nguoi_duyet_chon = chủ quán  — HTTP 200 · cho_duyet · undefined
+    ✗ N2-PSb quản lý ha duyệt phiếu gửi chủ quán → 403 NGUOI_DUYET_KHAC, phiếu vẫn chờ duyệt  — HTTP 200 · da_duyet
+    ✗ N2-PSc chủ quán duyệt → 200, da_duyet, người duyệt = chủ quán  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
+    ✗ N2-PX nhân viên tạo phiếu PX không gửi nguoi_duyet → 200, chờ duyệt, nguoi_duyet_chon = chủ quán  — HTTP 200 · cho_duyet · undefined
+    ✗ N2-PXb quản lý ha duyệt phiếu gửi chủ quán → 403 NGUOI_DUYET_KHAC, phiếu vẫn chờ duyệt  — HTTP 200 · da_duyet
+    ✗ N2-PXc chủ quán duyệt → 200, da_duyet, người duyệt = chủ quán  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
+    … còn 40 dòng ✗
+HEAD: thoát 0 · 72 đạt · 0 hỏng
+SỐ CA cong_cu/thu_QUYENTHEM2.js: 72
+=== thu_QUYENTHEM1.js
+GỐC 2a58ef9^: thoát 1 · 146 đạt · 1 hỏng
+    ✗ G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may (K5: kim_cuong / tang_tay không đổi)  — ["in_gift","chinh_vi","huy_gift"]
+HEAD: thoát 0 · 147 đạt · 0 hỏng
+SỐ CA cong_cu/thu_QUYENTHEM1.js: 147
+=== thu_HUYLIEN2.js
+GỐC 2a58ef9^: thoát 1 · 148 đạt · 8 hỏng
+    ✗ B6 người không tự huỷ được: lời "cần người duyệt huỷ" + ô "Gửi ai duyệt" + nút "Gửi duyệt"; không nút "Huỷ đơn" / "Huỷ — đã hoàn tiền ngoài máy"  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýKhácĐã hoàn cho khách b
+    ✗ E10 chưa chọn đồ đã pha → "Gửi duyệt" chưa bấm được; đủ → gửi ĐÚNG MỘT lần { order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha, nguoi_duyet: chủ quán mặc định } (không số tiền, không PIN)  — []
+    ✗ E10b gửi xong: "Đã gửi, chờ duyệt (còn 29 phút)", nút gửi + ô chọn biến mất; báo "Đã gửi Chủ (chủ quán) duyệt huỷ đơn"  — cho khách rồi bấm "Gửi chủ quán duyệt"; lúc duyệt máy tự tính số hoàn = toàn bộ khách đã trả.Không huỷGửi 
+    ✗ E10g ô "Người duyệt" (tải loai huy_hoan_ngoai_may, mặc định chủ quán) → chọn ql1 → gửi kèm nguoi_duyet "ql1"; báo "Đã gửi Quản lý 1 duyệt huỷ đơn"  — [] · [] · []
+    ✗ E10h chỉ MỘT người duyệt được → dòng "Gửi Chủ (chủ quán) duyệt", KHÔNG ô chọn  — n quán)Đơn giao khách chưa có tài khoản — chủ quán duyệt huỷ. Chọn cách đã hoàn cho khách rồi bấm "Gửi chủ quán duyệt"; lúc duyệt máy tự tính số ho
+    ✗ E10c chưa chọn lý do + cách hoàn → nút gửi tắt; máy chủ từ chối kèm cach_huy → hộp sang nhánh mới, lời máy chủ trong hộp, không "Đã gửi"  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýKhácĐã hoàn cho khách bằng:Tiền
+    ✗ E10f gửi duyệt lúc thẻ vừa sang đang pha: máy chủ 400 CHON_DO_DA_PHA kèm cach_huy → hộp hiện hai nút đồ đã pha, chữ đã gõ giữ; chọn rồi gửi lại → đủ { do_da_pha, ghi_them }  — []
+    ✗ E5a0 (QUYEN-THEM-2) yêu cầu không chọn người → gửi chủ quán; quản lý duyệt → 403 NGUOI_DUYET_KHAC; đơn completed, yêu cầu còn chờ  — null · HTTP 403 · CAN_CHU_QUAN · Loại này chỉ chủ quán duyệt (Cài đặt việc)
+HEAD: thoát 0 · 156 đạt · 0 hỏng
+SỐ CA cong_cu/thu_HUYLIEN2.js: 156
+=== thu_KHO2a.js
+GỐC 2a58ef9^: thoát 1 · 86 đạt · 1 hỏng
+    ✗ D5b (QUYEN-THEM-2) phiếu nhân viên gửi ql_a → quản lý khác ql_b duyệt → 403 NGUOI_DUYET_KHAC, phiếu vẫn chờ, không lô  — HTTP 200
+HEAD: thoát 0 · 87 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHO2a.js: 87
+=== thu_KHO2b.js
+GỐC 2a58ef9^: thoát 1 · 80 đạt · 1 hỏng
+    ✗ A6c (QUYEN-THEM-2) đơn nhân viên gửi ql_a → quản lý khác ql_b duyệt → 403 NGUOI_DUYET_KHAC, đơn vẫn chờ  — HTTP 200
+HEAD: thoát 0 · 81 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHO2b.js: 81
+=== thu_KHOGON1.js
+GỐC 2a58ef9^: thoát 1 · 145 đạt · 1 hỏng
+    ✗ C0 (QUYEN-THEM-2) phiếu nhân viên gửi ql_a → quản lý khác ql_b duyệt → 403 NGUOI_DUYET_KHAC (phiếu vẫn chờ)  — HTTP 200
+HEAD: thoát 0 · 146 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHOGON1.js: 146
+=== thu_KHOGON2.js
+GỐC 2a58ef9^: thoát 1 · 95 đạt · 2 hỏng
+    ✗ A3d0 (QUYEN-THEM-2) phiếu chờ gửi ql_a, kho đã thiếu: quản lý khác ql_b duyệt → 403 NGUOI_DUYET_KHAC (TRƯỚC phép thiếu kho — không lộ kho)  — HTTP 409 · THIEU_NGUYEN_LIEU · Thiếu nguyên liệu: Cam (cần 0.8, có 0.7)
+    ✗ D2a2 (QUYEN-THEM-2) thẻ: phiếu phát sinh "− Xuất / hao hụt" gửi qua guiPhieu (hỏi người duyệt khi phiếu chờ duyệt), không còn api.post trần
+HEAD: thoát 0 · 97 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHOGON2.js: 97
+=== thu_PHACHEGON1.js
+GỐC 2a58ef9^: thoát 1 · 77 đạt · 1 hỏng
+    ✗ B0b (QUYEN-THEM-2) Pha chế gửi phiếu qua useGuiPhieu (./guiPhieu — hỏi người duyệt khi phiếu chờ duyệt), vẽ {hopChon}
+HEAD: thoát 0 · 78 đạt · 0 hỏng
+SỐ CA cong_cu/thu_PHACHEGON1.js: 78
+=== thu_HUONGDANPHA1.js
+GỐC 2a58ef9^: thoát 1 · 80 đạt · 1 hỏng
+    ✗ B0b (QUYEN-THEM-2) Pha chế gửi phiếu qua useGuiPhieu (./guiPhieu — hỏi người duyệt khi phiếu chờ duyệt), vẽ {hopChon}
+HEAD: thoát 0 · 81 đạt · 0 hỏng
+SỐ CA cong_cu/thu_HUONGDANPHA1.js: 81
+=== thu_KHODONVI2.js
+GỐC 2a58ef9^: thoát 1 · 128 đạt · 1 hỏng
+    ✗ P0 (QUYEN-THEM-2) Phát sinh gửi phiếu qua useGuiPhieu (./guiPhieu — hỏi người duyệt khi phiếu chờ duyệt), vẽ {hopChon}
+HEAD: thoát 0 · 129 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHODONVI2.js: 129
+
+════════ LƯỢT 3 (26.12.2026 — chủ quán chốt F2A duyệt phiếu kho hỏi PIN · F2B thẻ ghi "<Tên> nhờ bạn / <Người> duyệt") ════════
+Mốc cổng mới: 446a6a5c6 (main chat đã ghép vào nhánh; merge-base = 446a6a5). Cách chạy như cổng A11: MỖI bài bản HEAD chép vào một cây
+`git archive 446a6a5c6` riêng, node_modules gốc + client nối vào, chạy `node cong_cu/<bài>` trong cây đó; rồi chạy cùng bài trên cây làm việc
+(HEAD efcc031) → SỐ CA. Đủ 12 bài thử của nhánh đổi so với 446a6a5 (bài mới thu_QUYENTHEM2_pin + 11 bài của lượt 1–2 / bài kho cũ gửi PIN).
+Các dòng SỐ CA dưới đây THAY các dòng cùng tên ở trên (cổng đọc dòng cuối). Không bài nào sập; mọi bài in dòng tổng trên cả hai cây.
+Bài kho cũ sửa theo LUAT §6.8 (hành vi chủ quán duyệt đổi): KHO2a/KHO2b/KHOGON1/KHOGON2 đã có ca QUYEN-THEM-2 đỏ trên gốc; KHO2c thêm C23a
+(quản lý duyệt không PIN → 400) đỏ trên gốc.
+
+(Bài pin chạy lại sau khi thêm F9e + mục [T] — 5 đột biến sống ở lần chạy đột biến đầu; 38 → 43 ca. Gốc và HEAD đều in đủ 43 ca.)
+=== thu_QUYENTHEM2_pin.js
+GỐC 446a6a5: thoát 1 · 14 đạt · 29 hỏng
+    ✗ F1 quản lý ha (được chọn) duyệt KHÔNG gửi PIN → 400 PIN_DUYET_SAI; phiếu vẫn chờ, không người duyệt, tồn không đổi  — HTTP 200
+    ✗ F2 ha gõ SAI PIN duyệt → 400 PIN_DUYET_SAI; phiếu không đổi, tồn không đổi  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
+    ✗ F2b ha gửi PIN CHỦ QUÁN (trường pin) thay PIN duyệt → 400 PIN_DUYET_SAI (quản lý chỉ PIN duyệt của mình); phiếu không đổi  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
+    ✗ F3 ha gõ ĐÚNG PIN duyệt → 200, đã duyệt bởi ha, tồn trừ đúng 1 g  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem · da_duyet · tồn 1000 → 999
+    ✗ F4 chủ quán duyệt KHÔNG PIN / SAI PIN chủ quán → 400 PIN_CHU_QUAN_* cả hai; phiếu không đổi, kho không trừ  — HTTP 200 / HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
+    ✗ F4c chủ quán gửi pin_duyet thay pin → bị từ chối (chủ quán chỉ PIN chủ quán); phiếu không đổi  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
+    ✗ F5 chủ quán gõ ĐÚNG PIN chủ quán → 200, đã duyệt bởi chủ quán, tồn trừ  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
+    ✗ F6 quản lý tuan CHƯA đặt PIN duyệt → 403 CAN_DAT_PIN_DUYET, lời nói cách đặt (không lỗi trống); phiếu không đổi  — undefined · HTTP 200
+    ✗ F8 minh (KHÔNG được chọn) gõ sai PIN 7 lần → cả 7 lần 403 NGUOI_DUYET_KHAC (báo trước PIN); minh duyệt phiếu gửi minh bằng PIN đúng → 200 (không bị khoá)  — HTTP 200 | HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem | HTT
+    ✗ F7 khoa gõ sai 5 lần (400 PIN_DUYET_SAI) → lần 6 dù PIN đúng → 429 QUA_NHIEU_LAN; phiếu không đổi  — ,PHIEU_DA_XU_LY,PHIEU_DA_XU_LY,PHIEU_DA_XU_LY,PHIEU_DA_XU_LY · HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
+    ✗ [K5] F7b phiếu gửi khoa (đang bị khoá thử) → chủ quán duyệt bằng PIN chủ quán được (200)  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
+    ✗ K4 phiếu CŨ (không người được chọn): minh bấm không PIN → 400 PIN_DUYET_SAI, phiếu không đổi; có PIN → 200 (duyệt được như hôm nay)  — HTTP 200 / HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
+    … còn 17 dòng ✗
+HEAD: thoát 0 · 43 đạt · 0 hỏng
+SỐ CA cong_cu/thu_QUYENTHEM2_pin.js: 43
+=== thu_QUYENTHEM2.js
+GỐC 446a6a5: thoát 1 · 13 đạt · 52 hỏng
+    ✗ N1a LOAI_CHON đúng 5 loại (so BẰNG): in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may  — ["in_gift","chinh_vi","huy_gift"]
+    ✗ N1b GET /viec/nguoi-duyet?loai=phieu_kho (nhân viên lan): chủ quán ĐẦU, rồi các quản lý đang làm; không nhân viên, không chính mình  — []
+    ✗ N1b2 quản lý ha xem danh sách phiếu kho: không có chính ha  — []
+    ✗ N1c loai=huy_hoan_ngoai_may (nhân viên có quyền Huỷ đơn, Cài đặt "Quản lý hoặc chủ quán"): chủ quán đầu + quản lý  — []
+    ✗ N1c2 quản lý bị tắt quyền "Huỷ đơn" → danh sách người duyệt huỷ chỉ còn chủ quán  — []
+    ✗ [K5] N1e Cài đặt huỷ "Chỉ chủ quán" → danh sách chỉ chủ quán (một người — màn không hỏi)  — []
+    ✗ N2-PS nhân viên tạo phiếu PS không gửi nguoi_duyet → 200, chờ duyệt, nguoi_duyet_chon = chủ quán  — HTTP 200 · cho_duyet · undefined
+    ✗ N2-PSb quản lý ha duyệt phiếu gửi chủ quán → 403 NGUOI_DUYET_KHAC, phiếu vẫn chờ duyệt  — HTTP 200 · da_duyet
+    ✗ N2-PSc chủ quán duyệt → 200, da_duyet, người duyệt = chủ quán  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
+    ✗ N2-PX nhân viên tạo phiếu PX không gửi nguoi_duyet → 200, chờ duyệt, nguoi_duyet_chon = chủ quán  — HTTP 200 · cho_duyet · undefined
+    ✗ N2-PXb quản lý ha duyệt phiếu gửi chủ quán → 403 NGUOI_DUYET_KHAC, phiếu vẫn chờ duyệt  — HTTP 200 · da_duyet
+    ✗ N2-PXc chủ quán duyệt → 200, da_duyet, người duyệt = chủ quán  — HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem
+    … còn 40 dòng ✗
+HEAD: thoát 0 · 72 đạt · 0 hỏng
+SỐ CA cong_cu/thu_QUYENTHEM2.js: 72
+=== thu_QUYENTHEM1.js
+GỐC 446a6a5: thoát 1 · 146 đạt · 1 hỏng
+    ✗ G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may (K5: kim_cuong / tang_tay không đổi)  — ["in_gift","chinh_vi","huy_gift"]
+HEAD: thoát 0 · 147 đạt · 0 hỏng
+SỐ CA cong_cu/thu_QUYENTHEM1.js: 147
+=== thu_HUYLIEN2.js
+GỐC 446a6a5: thoát 1 · 148 đạt · 8 hỏng
+    ✗ B6 người không tự huỷ được: lời "cần người duyệt huỷ" + ô "Gửi ai duyệt" + nút "Gửi duyệt"; không nút "Huỷ đơn" / "Huỷ — đã hoàn tiền ngoài máy"  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýKhácĐã hoàn cho khách bằng:Tiền m
+    ✗ E10 chưa chọn đồ đã pha → "Gửi duyệt" chưa bấm được; đủ → gửi ĐÚNG MỘT lần { order_id, ly_do_ma, ghi_them, hoan_ngoai_may, do_da_pha, nguoi_duyet: chủ quán mặc định } (không số tiền, không PIN)  — []
+    ✗ E10b gửi xong: "Đã gửi, chờ duyệt (còn 29 phút)", nút gửi + ô chọn biến mất; báo "Đã gửi Chủ (chủ quán) duyệt huỷ đơn"  — cho khách rồi bấm "Gửi chủ quán duyệt"; lúc duyệt máy tự tính số hoàn = toàn bộ khách đã trả.Không huỷGửi chủ quán d
+    ✗ E10g ô "Người duyệt" (tải loai huy_hoan_ngoai_may, mặc định chủ quán) → chọn ql1 → gửi kèm nguoi_duyet "ql1"; báo "Đã gửi Quản lý 1 duyệt huỷ đơn"  — [] · [] · []
+    ✗ E10h chỉ MỘT người duyệt được → dòng "Gửi Chủ (chủ quán) duyệt", KHÔNG ô chọn  — n quán)Đơn giao khách chưa có tài khoản — chủ quán duyệt huỷ. Chọn cách đã hoàn cho khách rồi bấm "Gửi chủ quán duyệt"; lúc duyệt máy tự tính số hoàn = toàn 
+    ✗ E10c chưa chọn lý do + cách hoàn → nút gửi tắt; máy chủ từ chối kèm cach_huy → hộp sang nhánh mới, lời máy chủ trong hộp, không "Đã gửi"  — Huỷ đơn ORD-HL2 — lý do (bắt buộc)Pha nhầm mónKhách đổi ýKhácĐã hoàn cho khách bằng:Tiền mặt (từ k
+    ✗ E10f gửi duyệt lúc thẻ vừa sang đang pha: máy chủ 400 CHON_DO_DA_PHA kèm cach_huy → hộp hiện hai nút đồ đã pha, chữ đã gõ giữ; chọn rồi gửi lại → đủ { do_da_pha, ghi_them }  — []
+    ✗ E5a0 (QUYEN-THEM-2) yêu cầu không chọn người → gửi chủ quán; quản lý duyệt → 403 NGUOI_DUYET_KHAC; đơn completed, yêu cầu còn chờ  — null · HTTP 403 · CAN_CHU_QUAN · Loại này chỉ chủ quán duyệt (Cài đặt việc)
+HEAD: thoát 0 · 156 đạt · 0 hỏng
+SỐ CA cong_cu/thu_HUYLIEN2.js: 156
+=== thu_KHO2a.js
+GỐC 446a6a5: thoát 1 · 86 đạt · 1 hỏng
+    ✗ D5b (QUYEN-THEM-2) phiếu nhân viên gửi ql_a → quản lý khác ql_b duyệt → 403 NGUOI_DUYET_KHAC, phiếu vẫn chờ, không lô  — HTTP 200
+HEAD: thoát 0 · 87 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHO2a.js: 87
+=== thu_KHO2b.js
+GỐC 446a6a5: thoát 1 · 80 đạt · 1 hỏng
+    ✗ A6c (QUYEN-THEM-2) đơn nhân viên gửi ql_a → quản lý khác ql_b duyệt → 403 NGUOI_DUYET_KHAC, đơn vẫn chờ  — HTTP 200
+HEAD: thoát 0 · 81 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHO2b.js: 81
+=== thu_KHO2c.js
+GỐC 446a6a5: thoát 1 · 47 đạt · 2 hỏng
+    ✗ C23a quản lý duyệt phiếu chờ mà không gõ PIN duyệt → 400 PIN_DUYET_SAI, phiếu vẫn cho_duyet (lượt 3 F2A)  — HTTP 200 · da_duyet
+    ✗ C23 phát sinh "hết hạn" chờ duyệt giữ 0,1 kg lô cũ → sửa phiếu nhận (1 kg) → lô mới 0,6; duyệt phiếu chờ → 200, lô cũ 0, tồn 0,6  — HTTP 200 | duyệt HTTP 409 · PHIEU_DA_XU_LY · Phiếu đã được xử lý — tải lại để xem · lô mới 0.6 lô cũ -2.77
+HEAD: thoát 0 · 49 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHO2c.js: 49
+=== thu_KHOGON1.js
+GỐC 446a6a5: thoát 1 · 145 đạt · 1 hỏng
+    ✗ C0 (QUYEN-THEM-2) phiếu nhân viên gửi ql_a → quản lý khác ql_b duyệt → 403 NGUOI_DUYET_KHAC (phiếu vẫn chờ)  — HTTP 200
+HEAD: thoát 0 · 146 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHOGON1.js: 146
+=== thu_KHOGON2.js
+GỐC 446a6a5: thoát 1 · 95 đạt · 2 hỏng
+    ✗ A3d0 (QUYEN-THEM-2) phiếu chờ gửi ql_a, kho đã thiếu: quản lý khác ql_b duyệt → 403 NGUOI_DUYET_KHAC (TRƯỚC phép thiếu kho — không lộ kho)  — HTTP 409 · THIEU_NGUYEN_LIEU · Thiếu nguyên liệu: Cam (cần 0.8, có 0.7)
+    ✗ D2a2 (QUYEN-THEM-2) thẻ: phiếu phát sinh "− Xuất / hao hụt" gửi qua guiPhieu (hỏi người duyệt khi phiếu chờ duyệt), không còn api.post trần
+HEAD: thoát 0 · 97 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHOGON2.js: 97
+=== thu_PHACHEGON1.js
+GỐC 446a6a5: thoát 1 · 77 đạt · 1 hỏng
+    ✗ B0b (QUYEN-THEM-2) Pha chế gửi phiếu qua useGuiPhieu (./guiPhieu — hỏi người duyệt khi phiếu chờ duyệt), vẽ {hopChon}
+HEAD: thoát 0 · 78 đạt · 0 hỏng
+SỐ CA cong_cu/thu_PHACHEGON1.js: 78
+=== thu_HUONGDANPHA1.js
+GỐC 446a6a5: thoát 1 · 80 đạt · 1 hỏng
+    ✗ B0b (QUYEN-THEM-2) Pha chế gửi phiếu qua useGuiPhieu (./guiPhieu — hỏi người duyệt khi phiếu chờ duyệt), vẽ {hopChon}
+HEAD: thoát 0 · 81 đạt · 0 hỏng
+SỐ CA cong_cu/thu_HUONGDANPHA1.js: 81
+=== thu_KHODONVI2.js
+GỐC 446a6a5: thoát 1 · 128 đạt · 1 hỏng
+    ✗ P0 (QUYEN-THEM-2) Phát sinh gửi phiếu qua useGuiPhieu (./guiPhieu — hỏi người duyệt khi phiếu chờ duyệt), vẽ {hopChon}
+HEAD: thoát 0 · 129 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHODONVI2.js: 129
+
+######## LƯỢT 3 — vòng sửa 1 (26.12.2026) — bài pin thêm UI7b + UI8c; chạy lại trên cây `git archive <mốc>` + bài bản HEAD (như cổng A11)
+=== thu_QUYENTHEM2_pin.js
+GỐC 446a6a5: thoát 1 · 14 đạt · 31 hỏng   (29 ca đỏ cũ + UI7b, UI8c — gốc không có HoiPinDuyet)
+GỐC a40b32b (đầu lượt 3, có trên nhánh): thoát 1 · 17 đạt · 28 hỏng
+TRƯỚC VÁ UI8c (HEAD 2c9d3f2 — bài mới, mã cũ): thoát 1 · 44 đạt · 1 hỏng
+    ✗ UI8c ô PIN đang mở ở PS-0041 → màn đổi sang phiếu PS-0042 (chờ duyệt, gửi ha) → ô PIN ĐÓNG, nút Duyệt còn đó (chưa bấm thì không hỏi PIN)  — trước 1 · sau 1
+HEAD ba67940: thoát 0 · 45 đạt · 0 hỏng
+SỐ CA cong_cu/thu_QUYENTHEM2_pin.js: 45
+
+######## LƯỢT 3 — vòng sửa 4 (LUAT §6.5, 26.12.2026) — bài pin thêm UI7c + UI8d; cây `git archive 446a6a5c6` + bài bản HEAD (như cổng A11)
+=== thu_QUYENTHEM2_pin.js
+GỐC 446a6a5: thoát 1 · 14 đạt · 33 hỏng   (31 ca đỏ trước + UI7c, UI8d — gốc không có HoiPinDuyet)
+HEAD: thoát 0 · 47 đạt · 0 hỏng   (mã đã đúng → hai ca xanh ngay; khoá bằng 4 đột biến VS-UI-HOP-XONG-RONG, VS-UI-HOP-DONG-RONG, VS-UI-XEM-XONG-RONG, VS-UI-XEM-DONG-RONG: 4/4 BẮT)
+SỐ CA cong_cu/thu_QUYENTHEM2_pin.js: 47

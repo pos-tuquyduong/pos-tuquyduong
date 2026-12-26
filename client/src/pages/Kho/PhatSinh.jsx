@@ -7,6 +7,7 @@ import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ChonNguyenLieu from './ChonNguyenLieu';
 import { so, gio, maGuiMoi, raHien, SU_CO, dongSo, dvMacDinh } from './chung';
+import { useGuiPhieu } from './guiPhieu';   // QUYEN-THEM-2: phiếu chờ duyệt → hỏi gửi ai duyệt
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2
 import { docSoLuong, soViet, chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
@@ -24,6 +25,7 @@ export default function PhatSinh({ moPhieu, quanLy = false }) {
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
   const [maGui, setMaGui] = useState(maGuiMoi);
+  const { guiPhieu, hopChon } = useGuiPhieu();
 
   const chonSuCo = async (ma) => {
     setLoi('');
@@ -43,12 +45,17 @@ export default function PhatSinh({ moPhieu, quanLy = false }) {
     ...dongSo(m, chon[k], dvCua(k), 'luong') }; });
   const gui = async () => {
     setDangGui(true);
-    try { const r = await api.post('/kho/phieu-phat-sinh', { su_co: suCo, ghi_chu: ghiChu, muc, ma_gui: maGui }); baoXong('Đã ghi phiếu phát sinh'); moPhieu(r.phieu.id); } catch (e) { baoLoiTu('ghi phiếu phát sinh', e); setDangGui(false); }
+    try {
+      const r = await guiPhieu('/kho/phieu-phat-sinh', { su_co: suCo, ghi_chu: ghiChu, muc, ma_gui: maGui }, 'Phiếu phát sinh cần duyệt — gửi ai duyệt?');
+      if (!r) { setDangGui(false); return; }   // bấm Huỷ ở hộp chọn — chưa ghi gì
+      baoXong('Đã ghi phiếu phát sinh'); moPhieu(r.phieu.id);
+    } catch (e) { baoLoiTu('ghi phiếu phát sinh', e); setDangGui(false); }
   };
   const ten = (m) => `${m.ten}${m.lo_id && m.han_dung ? ` (lô hạn ${gio(m.han_dung)})` : ''}`;
 
   return (
     <div>
+      {hopChon}
       {buoc > 1 && <div className="kho-hang"><button className="btn btn-outline" onClick={() => setBuoc(buoc - 1)}>← Quay lại</button><b>{SU_CO[suCo]} · bước {buoc}/4</b></div>}
       {buoc === 1 && (
         <>

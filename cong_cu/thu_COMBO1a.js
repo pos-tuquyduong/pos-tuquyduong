@@ -446,6 +446,21 @@ async function main() {
     k('C18d (soát 2) sổ pos_don_combo.thanh_phan đúng danh sách khoá: [{ ten, chenh, topping: [{ ten, so_phan }] }, { ten, chenh }] (khoá dạng thanh_phan)',
       J((tp18 || []).map((x) => Object.keys(x).sort())) === J([['chenh', 'ten', 'topping'], ['chenh', 'ten']])
       && J(Object.keys(tp18?.[0]?.topping?.[0] || {}).sort()) === J(['so_phan', 'ten']), J(tp18));
+    // G1 — chỗ GHÉP với TIEN-THUA-2 (chat ghép 26.12): đơn combo + quầy không đủ tiền trả lại. Đối soát thêm một câu con mỗi việc → lệch thứ tự tham số thì số sai.
+    const sG = await khach();
+    const gA = await thu(() => doiSoat.tongHop(HOM_NAY, HOM_NAY));
+    const rG = await goi('POST', '/pos/orders', { customer_name: 'Khách COMBO-1a', customer_phone: sG, items: [cb(CB1, MD())], payment_method: 'cash', cash_amount: 50000, cash_received: 60000, giu_tien_thoi: true });
+    const rGc = await goi('POST', '/pos/orders', { customer_name: 'Khách lẻ', items: [cb(CB1, MD())], payment_method: 'cash', cash_amount: 50000, cash_received: 57000, giu_tien_thoi: true });
+    const gB = await thu(() => doiSoat.tongHop(HOM_NAY, HOM_NAY));
+    const oG = await mot('SELECT * FROM pos_orders WHERE id = ?', [rG.order?.id ?? -1]);
+    const hdG = oG ? await thu(() => dungHoaDon(oG)) : null;
+    const cbG = (th) => (th?.combo || []).find((d) => d.chuong_trinh_id === CB1) || { so_combo: 0, tien: 0 };
+    k('G1a đơn combo 50.000, khách đưa 60.000, để lại 10.000: tổng đơn 50.000, tien_thoi 10.000 vào ví khách; hoá đơn có CẢ mục combo lẫn tiền trả lại', rG.status === 200 && oG?.total === 50000
+      && oG?.tien_thoi === 10000 && await so('SELECT balance FROM pos_wallets WHERE phone = ?', [sG]) === 10000 && hdG?.combo?.length === 1 && !!hdG?.tien_thoi, `${moTa(rG)} · ${J(hdG?.tien_thoi)}`);
+    k('G1b Đối soát hai đơn đó (đơn sau khách lẻ để lại 7.000 chờ nhận): combo +2 · 100.000; tiền trả lại vào ví +10.000 · chờ nhận +7.000; đã nhận / hết hạn / đã đóng + các dòng làm tròn không đổi',
+      rGc.status === 200 && cbG(gB).so_combo - cbG(gA).so_combo === 2 && cbG(gB).tien - cbG(gA).tien === 100000
+      && gB?.tien_thoi?.vao_vi - gA?.tien_thoi?.vao_vi === 10000 && gB?.tien_thoi?.cho - gA?.tien_thoi?.cho === 7000
+      && ['da_nhan', 'het_han', 'da_dong'].every((x) => gB?.tien_thoi?.[x] === gA?.tien_thoi?.[x]) && J(gB?.lam_tron) === J(gA?.lam_tron), `${moTa(rGc)} · ${J(gA?.tien_thoi)} → ${J(gB?.tien_thoi)}`);
     const ds0 = await thu(() => doiSoat.tongHop(HOM_NAY, HOM_NAY));
     const dongCb = (th) => (th?.combo || []).find((d) => d.chuong_trinh_id === CB1) || { so_combo: 0, tien: 0 };
     const s19 = await khach();

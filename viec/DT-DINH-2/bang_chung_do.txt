@@ -1,0 +1,5 @@
+DT-DINH-2 — cong_cu/thu_DTDINH1.js trên main 48564c711 (chưa sửa index.html):
+  ✗ A1l status-bar-style = default ở index.html nguồn và bản build — black-translucent | black-translucent
+  23 đạt · 1 hỏng
+Sau sửa + build: 24 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_DTDINH1.js: 24

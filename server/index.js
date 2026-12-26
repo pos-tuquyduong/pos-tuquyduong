@@ -95,6 +95,7 @@ app.use('/api/pos', mocLoiKho);
 // API Routes
 app.use('/api/pos/auth', authRoutes);
 app.use('/api/pos/customers', customerRoutes);
+app.use('/api/pos/customers', require('./passkey/duong'));   // FACEID-1: máy khách đang bật Face ID / vân tay + Gỡ (PIN chủ quán)
 app.use('/api/pos/products', productRoutes);
 // POS-NEN-v1: gắn TRƯỚC orderRoutes — nếu sau, /orders/cho-thu bị /orders/:id hiểu là một mã đơn
 app.use('/api/pos/orders', donMoRongRoutes);
@@ -157,6 +158,7 @@ app.use('/api/sepay/webhook', require('./routes/thanh-toan').webhookSepay);   //
 // GIAO-1: giao hàng Ahamove (JWT quầy) + Ahamove báo về (công khai, chỉ tin header apikey = AHAMOVE_KHOA_BAO)
 app.use('/api/pos/giao-hang', require('./routes/giao-hang'));
 app.use('/api/pos/nhat-ky-cai-dat', require('./routes/nhat-ky-cai-dat'));   // NHATKY-CAIDAT-1: xem sổ thay đổi Cài đặt
+app.use('/api/pos/nhat-ky-hoat-dong', require('./nhat_ky/duong'));   // NHAT-KY-1: ai làm gì — chỉ chủ quán, chỉ đọc
 app.use('/api/giao-hang/ahamove-bao', require('./routes/giao-hang').webhook);
 app.use('/api/tingee/webhook', require('./routes/thanh-toan').webhookTingee);   // TINGEE-1
 

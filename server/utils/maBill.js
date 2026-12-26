@@ -29,6 +29,14 @@ function conHanMa(issuedAt, hanGio, bayGio) {
   return !!het && msGio(bayGio) <= msGio(het);
 }
 
+/** TIEN-THUA-2 (chủ quán 24.12 12:55): đơn bấm "không đủ tiền trả lại" có hạn GHI THEO ĐƠN (tien_thoi_het_han, N ngày lúc bán) — mã nhận CẢ điểm và
+ *  tiền tới đúng hạn đó; đơn khác giờ in + hanGio như cũ. MỘT hàm cho cửa nhập mã, bill, tờ dự phòng, màn khách. don thiếu / cột NULL → luật cũ. */
+const hetHanMaDon = (don, issuedAt, hanGio) => don?.tien_thoi_het_han || hetHanMa(issuedAt, hanGio);
+function conHanMaDon(don, issuedAt, hanGio, bayGio) {
+  const het = hetHanMaDon(don, issuedAt, hanGio);
+  return !!het && msGio(bayGio) <= msGio(het);
+}
+
 /** Ghi mã bill của đơn. q: tx (trong giao dịch đơn) hoặc { queryOne, run }. Không trùng mã bill nào, cũng không trùng mã giảm giá chủ quán đặt
  *  bằng số. Thử tối đa SO_LAN_THU lần → mã hoặc null. */
 async function ghiMaBill(q, orderId, phone, now) {
@@ -42,4 +50,4 @@ async function ghiMaBill(q, orderId, phone, now) {
   return null;
 }
 
-module.exports = { MA_BILL, sinhMaBill, chuanMa, dangMa, hetHanMa, gioHetChu, conHanMa, ghiMaBill };
+module.exports = { MA_BILL, sinhMaBill, chuanMa, dangMa, hetHanMa, gioHetChu, conHanMa, hetHanMaDon, conHanMaDon, ghiMaBill };

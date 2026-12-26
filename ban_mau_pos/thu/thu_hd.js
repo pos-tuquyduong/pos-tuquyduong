@@ -10,7 +10,7 @@ global.setInterval=()=>0; global.clearInterval=()=>{};
 global.window={AudioContext:function(){ this.currentTime=0; this.destination={};
   this.createOscillator=()=>({frequency:{},connect(){},start(){},stop(){}});
   this.createGain=()=>({gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}); }};
-eval(js+';global.VE=ve;global.A={S,them,xemTruoc,inVaGhi,donApp,moHuyDon,xacNhanHuyDon,huyDuoc};global.GO=function(s,v){return (function(){return eval(s)}).call({value:v})};');
+eval(js+';global.VE=ve;global.A={S,them,xemTruoc,inVaGhi,donApp,moHuyDon,xacNhanHuyDon,huyDuoc,donGiao,donGiaoLe,guiDuyetHuy};global.GO=function(s,v){return (function(){return eval(s)}).call({value:v})};');
 const app=()=>nut['app'].innerHTML, ng=()=>nut['ngan'].innerHTML;
 let d=0,x=0; const k=(t,c)=>{console.log(`  [${c?'ĐẠT':'HỎNG'}] ${t}`); c?d++:x++;};
 
@@ -72,5 +72,49 @@ A.moHuyDon(c.so); A.S.lyDoHuy='bam_nham'; VE(); go('khách gọi lại');
 k('đã chọn "Bấm nhầm" rồi gõ → vẫn "Bấm nhầm" (chỉ ghi thêm)', A.S.lyDoHuy==='bam_nham' && !sangKhac() && !nutTat());
 A.xacNhanHuyDon();
 k('huỷ → lý do "Bấm nhầm · khách gọi lại"', c.tt==='huy' && c.lyDo==='Bấm nhầm · khách gọi lại');
+
+console.log('\n── HUY-LIEN-2 B6 + QUYEN-THEM-2: đơn giao khách CHƯA tài khoản — nhân viên gửi duyệt ĐÍCH DANH ──');
+const soGui=(d)=>(JSON.stringify(d.nk).match(/Gửi duyệt huỷ/g)||[]).length;
+A.S.vaiHuy='nv'; A.S.man='ls'; A.donGiaoLe(); const g=A.S.don[0]; A.S.chon=g.so;
+k('đơn giả lập: giao, khách chưa tài khoản, đã trả, tài xế chưa lấy', !!g.ship && !g.khach && g.tt==='da' && g.ship.b==='pha');
+A.moHuyDon(g.so); VE();
+k('nhân viên: có "Đã hoàn cho khách bằng" + ô "Gửi ai duyệt" đủ 2 người, mặc định chủ quán',
+  ng().includes('id="cach-hoan-nm"') && /id="nguoi-duyet-huy"/.test(ng()) && A.S.duyetHuy==='Chủ quán (chủ quán)' && ng().includes('<option selected>Chủ quán (chủ quán)</option><option >Quản lý Hà</option>'));
+k('nút "Gửi duyệt" (chữ "Gửi chủ quán duyệt" đã bỏ), khoá khi chưa đủ', ng().includes('>Gửi duyệt</button>') && !ng().includes('Gửi chủ quán duyệt') && nutTat());
+A.S.lyDoHuy='khach_doi_y'; VE();
+k('có lý do mà CHƯA chọn cách đã hoàn → vẫn khoá', nutTat());
+A.guiDuyetHuy();
+k('bấm khi chưa đủ → không gửi', !g.choHuy && soGui(g)===0);
+A.S.cachHoanHuy='tien_mat'; VE();
+k('đủ lý do + cách đã hoàn → nút sáng', !nutTat());
+const oc=ng().match(/id="nguoi-duyet-huy" onchange="([^"]*)"/); GO(oc[1],'Quản lý Hà');   // chọn bằng ĐÚNG onchange đang vẽ
+A.xacNhanHuyDon();
+k('nhân viên không tự huỷ thẳng được (máy chủ chặn) → đơn chưa huỷ', g.tt==='da');
+A.guiDuyetHuy(); VE();
+k('gửi → yêu cầu ghi ĐÚNG người được chọn (Quản lý Hà), đơn CHƯA huỷ', !!g.choHuy && g.choHuy.ai==='Quản lý Hà' && g.choHuy.cach==='tien_mat' && g.tt==='da');
+k('báo "Đã gửi Quản lý Hà duyệt huỷ đơn …"', !!A.S.bao && A.S.bao.chu.startsWith('Đã gửi Quản lý Hà duyệt huỷ đơn'));
+k('hộp hiện "Đã gửi, chờ duyệt (còn 30 phút)", hết ô chọn, hết nút gửi',
+  ng().includes('Đã gửi, chờ duyệt (còn 30 phút)') && !ng().includes('nguoi-duyet-huy') && !ng().includes('>Gửi duyệt</button>'));
+A.guiDuyetHuy();
+k('bấm lại → không gửi thêm (một đơn một yêu cầu)', soGui(g)===1);
+
+console.log('\n── chỉ MỘT người duyệt được (Cài đặt việc "Chỉ chủ quán") → một dòng chữ, không ô chọn ──');
+A.S.dsDuyetHuy=['Chủ quán (chủ quán)']; A.donGiaoLe(); const g1=A.S.don[0]; A.S.chon=g1.so; A.moHuyDon(g1.so);
+A.S.lyDoHuy='bam_nham'; A.S.cachHoanHuy='chuyen_khoan'; VE();
+k('hiện "Gửi Chủ quán (chủ quán) duyệt", KHÔNG có ô chọn', ng().includes('Gửi Chủ quán (chủ quán) duyệt') && !ng().includes('nguoi-duyet-huy'));
+A.guiDuyetHuy();
+k('gửi → người duyệt = chủ quán', !!g1.choHuy && g1.choHuy.ai==='Chủ quán (chủ quán)');
+A.S.dsDuyetHuy=['Chủ quán (chủ quán)','Quản lý Hà'];
+
+console.log('\n── chủ quán: tự huỷ "đã hoàn tiền ngoài máy" như cũ — không có ô chọn ──');
+A.S.vaiHuy='chu'; A.donGiaoLe(); const g2=A.S.don[0]; A.S.chon=g2.so; A.moHuyDon(g2.so); VE();
+k('chủ quán: nút "Huỷ — đã hoàn tiền ngoài máy", không ô "Gửi ai duyệt"', ng().includes('Huỷ — đã hoàn tiền ngoài máy') && !ng().includes('Gửi ai duyệt') && !ng().includes('>Gửi duyệt</button>'));
+A.S.lyDoHuy='khach_doi_y'; A.S.cachHoanHuy='chuyen_khoan'; VE(); A.xacNhanHuyDon();
+k('huỷ ngay, báo "đã ghi hoàn … chuyển khoản ngoài máy"', g2.tt==='huy' && !!A.S.bao && A.S.bao.chu.includes('chuyển khoản ngoài máy'));
+A.S.vaiHuy='nv';
+
+console.log('\n── đơn giao CÓ tài khoản: hộp như cũ (không hoàn ngoài máy, không chọn người) ──');
+A.donGiao(false); const g3=A.S.don[0]; A.S.chon=g3.so; A.moHuyDon(g3.so); VE();
+k('không có "Đã hoàn cho khách bằng" / "Gửi ai duyệt", nút "Huỷ đơn"', !ng().includes('cach-hoan-nm') && !ng().includes('Gửi ai duyệt') && ng().includes('>Huỷ đơn</button>'));
 
 console.log(`\n  ${d} đạt · ${x} hỏng`); process.exit(x?1:0);

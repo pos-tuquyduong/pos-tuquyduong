@@ -29,6 +29,9 @@ GO_V = 'else kv.loi.push({ ...l, ma: v.code, ly_do: l.error });\n        dsVouch
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
+  # ── chat ghép main 26.12: chỗ ghép TIEN-THUA-2 ──
+  ('VS-GHEP-THAM-SO', [(DS, 'Array.from({ length: 19 }', 'Array.from({ length: 18 }', 1)], r'✗ G1b |✗ C19a ', B),   # quên thêm tham số của câu combo
+  ('BV-GHEP-HD-TIEN-THOI', [(HD, "    ...(tienThoi ? { tien_thoi: tienThoi } : {}),\n", '', 1)], r'✗ G1a ', B),
   # ── chia giá combo (utils/combo.js chiaGiaCombo — Q3) ──
   ('VS-CHIA-DU-CUOI', [(CB, CHIA, 'phan[phan.length - 1] += gia - phan.reduce((t, x) => t + x, 0);', 1)], r'✗ C1a ', B),   # phần lẻ vào ô cuối
   ('VS-CHIA-HOA-CUOI', [(CB, CHIA, 'phan[le.lastIndexOf(Math.max(...le))] += gia - phan.reduce((t, x) => t + x, 0);', 1)], r'✗ C1b ', B),   # bằng nhau → ô sau

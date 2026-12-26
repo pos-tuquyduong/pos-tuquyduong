@@ -44,6 +44,7 @@ const BANG = [
   ['Nhân viên', 'Tài khoản nhân viên', '/settings?the=users', 'manage_users'],
   ['Nhân viên', 'Ai được làm gì', '/settings?the=permissions', 'chi_chu_quan'],   // QUYEN-THEM-1 luật 4: chỉ chủ quán
   ['Nhân viên', 'Nhật ký Cài đặt', '/nhat-ky-cai-dat', 'xem_nhat_ky_cai_dat'],   // NHATKY-CAIDAT-1: cùng cổng máy chủ GET /nhat-ky-cai-dat
+  ['Nhân viên', 'Nhật ký hoạt động', '/nhat-ky-hoat-dong', 'chi_chu_quan'],   // NHAT-KY-1: chỉ chủ quán (máy chủ GET /nhat-ky-hoat-dong cùng chặn, không trao được)
   ['Cài đặt quán', 'Thông tin quán & giờ mở cửa', '/settings?the=gioHoatDong', 'manage_settings'],
   ['Cài đặt quán', 'Âm thanh', '/settings?the=amThanh', 'manage_settings'],   // AM-THANH-1
   ['Cài đặt quán', 'Giao hàng', '/settings?the=giaoHang', 'manage_settings'],

@@ -109,7 +109,8 @@ async function thucHien(tx, y, { nguoi, luc }) {
   const chan = await chanDon(tx, o);
   if (chan) return chan;
   // LAM-TRON-1: tiền thừa còn chờ nhận đi theo khoản hoàn (trần đã gồm) — đóng lại để khỏi nhận lần hai qua mã bill
-  if (o.tien_le_trang_thai === 'cho') await O().huyTienLe(tx, o, { thu: false, nguoi, now: luc });
+  // TIEN-THUA-2: tiền trả lại khách để lại còn chờ nhận — cùng luật, cùng hàm (trần tienMatHoan đã gồm)
+  if (o.tien_le_trang_thai === 'cho' || o.tien_thoi_trang_thai === 'cho') await O().huyTienLe(tx, o, { thu: false, nguoi, now: luc });
   const daHoan = await hoanNgoaiDaGhi(tx, o.id);
   const { tran, conLai } = await tranHoan(tx, o);
   if (!(d.so_tien > 0) || d.so_tien > tran) return loi(400, 'VUOT_TRAN', `Đơn đã đổi — chỉ còn hoàn được ${tinh.tien(tran)}`);
