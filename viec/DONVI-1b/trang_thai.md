@@ -172,7 +172,11 @@ Tab Thuế làm ở DONVI-1c nên chưa có ảnh.
 - 15 bài đỏ trên gốc, xanh trên bản mới: `bang_chung_do.txt`.
 - `bash ban_mau_pos/chay_thu.sh`: 460 đạt · 0 hỏng (không giảm phép).
 - `npm test -- --day-du`: trên code của `30e124df` — PASS 270 · FAIL 0 · CẢNH BÁO 3 (lần trước ở `52295346`: FAIL 2 — đã sửa, xem Soát lần 3).
-- Cổng `node tu_chay/cong.js chay`: @@CONG@@
+- Cổng `node tu_chay/cong.js chay`: chạy ở `6c94e155`, mốc so `4d8c9e7` (main đã ghép vào nhánh; mốc `f1d92b0^` đứng trước lần ghép nên A6 kể cả file của việc khác).
+```
+✓ CỔNG CHẠY ĐẠT
+```
+  Phần tĩnh: chỉ còn A19 đòi dòng cuối file này. Cảnh báo A16 ở ba bài: trên gốc bài dừng sớm hoặc thiếu nhóm ca, đúng như `bang_chung_do.txt`.
 
 ## Đếm nghiệm thu
 | Mục của phiếu | Kết quả | Bằng chứng |
@@ -204,3 +208,5 @@ Thử tay trên điện thoại: (1) Cài đặt riêng › Hộ kinh doanh: ch�
 
 ## Ghi chú phiên
 - Hook mở phiên nhắc gọi bộ nhớ; người gác chặn công cụ đó nên không dùng.
+
+HEAD ĐÃ KIỂM: 6c94e155
