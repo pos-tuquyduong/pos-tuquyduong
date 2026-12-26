@@ -26,6 +26,7 @@ const { getNow, getToday } = require('./helpers');
 const { traLuotMa } = require('./tienDaTra');
 const { ID_GIFT_TU } = require('./viKhach');   // QUA-TANG-1: dòng bán gift card
 const { BANG_THE: BANG_GIFT } = require('./giftCard');
+const { docChot } = require('../ho/ket');   // DONVI-1b: két theo hộ
 const { cauDongTienSo } = require('./doiSoat');   // SUA-TIEN-1 P1: MỘT công thức dòng tiền với két Đối soát
 
 const CHU_XAC_NHAN = 'DON DU LIEU THU';
@@ -90,19 +91,22 @@ function chiaPhan(chuoi) {
 // Đối soát (doiSoat.js cauDongTienSo, tienTheoSo('cash')), lọc theo đơn / SĐT thay vì theo ngày; trả ra (tra_ra) mang dấu âm.
 const tienMatTheoNgay = (q, idDon, sdt) => {
   const { sql, args } = cauDongTienSo('cash', (cotNgay, cotDon, cotSdt) => (cotDon ? { sql: `${cotDon} IN ${trong(idDon)}`, args: [] }
-    : { sql: `${cotSdt} IN (${dau(sdt)})`, args: sdt }));
-  return q.query(`SELECT khoa, ngay, CASE WHEN loai = 'tra_ra' THEN -n ELSE n END AS n FROM (${sql})`, args);
+    : { sql: `${cotSdt} IN (${dau(sdt)})`, args: sdt }), { kemHo: true });
+  return q.query(`SELECT khoa, ngay, ho, luc, CASE WHEN loai = 'tra_ra' THEN -n ELSE n END AS n FROM (${sql})`, args);
 };
 
-/** Dòng tiền → các khoá (gom theo `khoa(dòng, két)`) có tổng khác 0 trong một két đã đếm. Tiền ngày e thuộc lần đếm ĐẦU TIÊN từ e,
- *  nếu trước e đã có lần đếm (két chưa có mốc thì không có số theo sổ để lệch). */
-function ketBiDoi(dong, ngayKet, khoa) {
+/** Dòng tiền → các khoá (gom theo `khoa(dòng, ngày két)`) có tổng khác 0 trong một két đã đếm. Tiền lúc e thuộc lần chốt ĐẦU TIÊN sau e, nếu trước đó
+ *  đã có lần chốt (két chưa có mốc thì không có số theo sổ để lệch). DONVI-1b: mỗi hộ một khay — chỉ xét các lần chốt của khay nhận dòng tiền (ho/ket.js docChot). */
+function ketBiDoi(dong, chotCua, khoa) {
   const tong = new Map();
   for (const r of dong) {
-    const i = ngayKet.findIndex((k) => k >= r.ngay);
-    if (i > 0 && r.n) tong.set(khoa(r, ngayKet[i]), (tong.get(khoa(r, ngayKet[i])) || 0) + Number(r.n));
+    const { khay, chot } = chotCua(r);
+    const i = chot.findIndex((k) => r.luc < k.chot);
+    if (!(i > 0 && r.n)) continue;
+    const o = `${khoa(r, chot[i].ky)}\n${khay}\n${i}`;
+    tong.set(o, (tong.get(o) || 0) + Number(r.n));
   }
-  return [...tong].filter(([, n]) => Math.round(n) !== 0).map(([k]) => k);
+  return [...new Set([...tong].filter(([, n]) => Math.round(n) !== 0).map(([o]) => o.split('\n')[0]))];
 }
 
 function chuanSdt(v) {
@@ -134,7 +138,7 @@ function docTieuChi(than, homNay) {
 }
 
 /** Đơn ứng viên → { giu: Map(id → lý do), P: SĐT xoá sạch }. Lặp tới khi đứng yên: giữ một đơn có thể kéo theo giữ cả số / gói. */
-async function chiaGiu(q, ung, L, coVi, homNay, X, ngayKet) {
+async function chiaGiu(q, ung, L, coVi, homNay, X, chotCua) {
   const id = trong(ung.map((o) => o.id));
   const tap = async (sql) => new Set((await q.query(sql)).map((r) => Number(r.order_id)));
   const coPhien = await tap(`SELECT DISTINCT order_id FROM pos_phien_thanh_toan WHERE order_id IN ${id}`);
@@ -161,7 +165,7 @@ async function chiaGiu(q, ung, L, coVi, homNay, X, ngayKet) {
   const hdNam = await q.query('SELECT DISTINCT order_id FROM pos_invoice_logs WHERE invoice_number LIKE ?', [`%/${homNay.slice(0, 4)}`]);
   // Két không được đổi (từ ngày X; không chọn ngày → mọi két): khoá → ngày két đầu tiên bị đổi.
   const ketGiu = new Map();
-  for (const [kh, ky] of ketBiDoi(await tienMatTheoNgay(q, ung.map((o) => o.id), L), ngayKet, (r, ky) => `${r.khoa}|${ky}`)
+  for (const [kh, ky] of ketBiDoi(await tienMatTheoNgay(q, ung.map((o) => o.id), L), chotCua, (r, ky) => `${r.khoa}|${ky}`)
     .map((k) => k.split('|')).filter(([, ky]) => !X || ky >= X).sort((a, b) => (a[1] < b[1] ? -1 : 1))) if (!ketGiu.has(kh)) ketGiu.set(kh, ky);
   const veKet = (ky) => `rơi vào két ngày ${ky} đã đếm (két ${X ? 'từ ngày X' : 'đã đếm'} không được đổi)`;
   const laUng = new Set(ung.map((o) => Number(o.id)));
@@ -219,8 +223,8 @@ async function chonDong(q, { truoc_ngay: X, sdt: L }, homNay, now) {
   const ung = await q.query(`SELECT id, code, created_at, customer_phone, parent_phone, total, status, customer_package_id,
       (${theoNgay}) AS theo_ngay FROM pos_orders WHERE ${theoNgay}${L.length ? ` OR customer_phone IN (${dau(L)})` : ''} ORDER BY id`,
     [...(X ? [X, X] : []), ...L]);
-  const ngayKet = (await q.query("SELECT DISTINCT ky FROM pos_doi_soat_ghi WHERE loai = 'ket' ORDER BY ky")).map((r) => r.ky);
-  const { giu, P, lyDoSdt } = await chiaGiu(q, ung, L, coVi, homNay, X, ngayKet);
+  const chotCua = await docChot((sql, args) => q.query(sql, args));
+  const { giu, P, lyDoSdt } = await chiaGiu(q, ung, L, coVi, homNay, X, chotCua);
   const don = ung.filter((o) => !giu.has(Number(o.id)));
   const O = trong(don.map((o) => o.id));
   const ids = new Map(THU_TU_XOA.map((t) => [t, new Set()]));
@@ -253,7 +257,7 @@ async function chonDong(q, { truoc_ngay: X, sdt: L }, homNay, now) {
     GROUP BY customer_phone`, [now]);
 
   // Két sẽ lệch sau khi dọn: tổng tiền mặt của mọi đơn + nạp ví bị dọn trong khoảng của từng két (chỉ còn két < X — chiaGiu đã giữ phần còn lại).
-  const ketLech = ketBiDoi(await tienMatTheoNgay(q, don.map((o) => o.id), P), ngayKet, (r, ky) => ky).sort();
+  const ketLech = ketBiDoi(await tienMatTheoNgay(q, don.map((o) => o.id), P), chotCua, (r, ky) => ky).sort();
   const tieuChi = { truoc_ngay: X, sdt: P };
   const idTheoBang = Object.fromEntries(THU_TU_XOA.map((t) => [t, [...ids.get(t)].sort((a, b) => a - b)]).filter(([, a]) => a.length));
   const viLienQuan = new Set([...L, ...ung.flatMap((o) => [o.customer_phone, o.parent_phone])]);

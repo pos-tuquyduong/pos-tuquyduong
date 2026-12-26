@@ -21,6 +21,8 @@ const { sqlTinhDoanhThu, SQL_HOAN_TRA } = require('../hoan/tinh');   // HOAN-TIE
 const kenhDuLieu = require('../kenh/duLieu');   // KENH-1b: sổ "sàn đã chuyển" (đọc — một hàm với báo cáo kênh)
 const kenhTinh = require('../kenh/tinh');
 const { CACH_XU_LY, LOAI_BAO, SQL_MOI_NHAT } = require('./tienVeDaXuLy');   // DOISOAT-XULY-1: sổ "đã xử lý" dòng tiền về (chỉ đọc ở đây)
+const ketHo = require('../ho/ket');   // DONVI-1b: két theo hộ (mỗi hộ một khay)
+const hoDuLieu = require('../ho/duLieu');
 const { sqlKhongThu } = require('./danhDauThu');   // DON-THU-2: đơn thử coi như chưa từng bán — ra khỏi két, sổ CK, "huỷ — hoàn vào tài khoản"
 // Nạp LƯỜI (lúc chạy đối soát, không phải lúc khởi động máy chủ): thiếu cong_cu/ thì chỉ màn Đối soát báo lỗi, máy chủ vẫn lên
 // (lỗi downstream không cascade); và bản sao đột biến của thu_gia_lap.js chỉ chép server/ nên nạp lúc khởi động sẽ làm sập chúng.
@@ -147,13 +149,17 @@ function tinhKy(kieu, ngay) {
 // nên đếm hai lần dòng nạp của gói nạp và vẫn tính đơn thử. Mỗi dòng: loai (ban / thu_no / nap_vi / tra_ra — tra_ra số dương), khoa ('d<id đơn>' hoặc
 // 's<sđt>' cho nạp tay), ngay (ngày của dòng tiền), n. loc(cotNgay, cotDon, cotSdt) → { sql, args }: điều kiện chèn vào TỪNG câu con (Đối soát lọc
 // theo ngày; dọn thử lọc theo đơn, riêng nạp tay theo SĐT) — không bọc bảng tạm nên Đối soát vẫn dùng chỉ mục ngày như cũ.
-function cauDongTienSo(cach, loc) {
+// DONVI-1b: `kemHo` → mỗi dòng thêm `ho` (hộ của ĐƠN; nạp tay: hộ của dòng ví; NULL = hộ 1) + `luc` (giờ của dòng tiền) cho két theo hộ (ho/ket.js). Không
+// truyền → câu y nguyên.
+function cauDongTienSo(cach, loc, { kemHo = false } = {}) {
   const cot = cach === 'cash' ? 'o.cash_amount + COALESCE(o.lam_tron, 0) + COALESCE(o.tien_thoi, 0)' : 'o.transfer_amount';   // TIEN-THUA-2: + tiền trả lại khách để lại ở két (chat ghép 25.12)
   const cachHoan = cach === 'cash' ? 'tien_mat' : 'chuyen_khoan';
   const jTien = `CASE WHEN json_valid(l.chi_tiet) THEN (CASE WHEN json_extract(l.chi_tiet, '$.cach') = ? THEN json_extract(l.chi_tiet, '$.so_tien') END) END`;
   const cau = (loai, khoa, ngay, n, tu, dk, cotDon, cotSdt, argsN = []) => {
     const l = loc(ngay, cotDon, cotSdt);
-    return { sql: `SELECT '${loai}' AS loai, ${khoa} AS khoa, ${ngay} AS ngay, ${n} AS n FROM ${tu} WHERE ${dk} AND ${l.sql}`, args: [...argsN, ...l.args] };
+    const them = kemHo ? `, ${cotDon ? `COALESCE((SELECT h.ho_id FROM pos_orders h WHERE h.id = ${cotDon}), 1)` : 'COALESCE(ho_id, 1)'} AS ho`
+      + `, REPLACE(substr(${ngay.slice('DATE('.length, -1)}, 1, 19), ' ', 'T') AS luc` : '';
+    return { sql: `SELECT '${loai}' AS loai, ${khoa} AS khoa, ${ngay} AS ngay, ${n} AS n${them} FROM ${tu} WHERE ${dk} AND ${l.sql}`, args: [...argsN, ...l.args] };
   };
   const phan = [
     cau('ban', `'d' || o.id`, 'DATE(o.created_at)', `${cot} - (SELECT COALESCE(SUM(${jTien}), 0) FROM pos_order_log l WHERE l.order_id = o.id AND l.loai = 'thu')`,
@@ -378,6 +384,23 @@ async function soKet(ngay) {
     nguoi: dem?.nguoi || null, luc: dem?.luc || null, moc: moc ? { ky: moc.ky, de_lai: so(moc.de_lai) } : null,
     so_theo_so: soTheoSo, chenh, lich_su: lichSu,
   };
+}
+
+// DONVI-1b: két của ngày. Quán chưa có hai khay (chưa hộ ≥ 2 nào mở két) → { ket: soKet } y như trước. Có → `ket` = khay hộ ĐANG bán (ô nhập ghi vào khay này),
+// `ket_ho` = mọi khay của ngày (hộ ≥ 2 chỉ từ ngày mở két), `khay_rut` = khay đã rút, chờ đếm.
+async function ketNgay(ngay) {
+  const moc = await ketHo.mocHaiKhay(chiDoc);
+  if (!moc) return { ket: await soKet(ngay) };
+  const now = getNow(), q = { query: chiDoc };
+  const ds = await hoDuLieu.dsHo(q), dangBan = await hoDuLieu.hoLuc(q, now);
+  const coKhay = new Set((await chiDoc("SELECT DISTINCT COALESCE(ho_id, 1) AS ho FROM pos_doi_soat_ghi WHERE loai IN ('ket', 'ket_mo') AND ky <= ?", [ngay])).map((r) => Number(r.ho)));
+  const cacKhay = [];
+  for (const h of ds) {
+    if (h.id !== 1 && !coKhay.has(h.id)) continue;
+    cacKhay.push({ ho: h.id, ten_ho: hoDuLieu.tenHo(ds, h.id), dang_ban: h.id === dangBan, ...await ketHo.ketHo(chiDoc, { ho: h.id, ky: ngay, moc }) });
+  }
+  const rut = (await ketHo.khayRut(chiDoc, { dangBan, now, moc })).map((k) => ({ ...k, ten_ho: hoDuLieu.tenHo(ds, k.ho) }));
+  return { ket: cacKhay.find((k) => k.dang_ban) || cacKhay[0], ket_ho: cacKhay, khay_rut: rut };
 }
 
 // ─── Ngày của dòng lệch: bảng KHOA theo từng bất biến: [mẫu chữ mô tả, phạm vi, hàm tra ngày THEO LÔ | null] ───
@@ -652,12 +675,12 @@ async function chayLuot(l, kieu, ky, boBatBien) {
   const kq = { ket_qua: 'XANH', kieu, ...ky, hom_nay: getToday(), bat_bien: bangBB, tien: await buoc(l, 'tongHop', () => tongHop(ky.tu, ky.den)) };
   if (kieu === 'ngay') {
     kq.so_hd = await buoc(l, 'soHoaDonNgay', () => soHoaDonNgay(ky.tu, chiDoc));
-    kq.ket = await buoc(l, 'soKet', () => soKet(ky.tu));
-    if (kq.ket.trang_thai === 'lech') {
-      const c = kq.ket.chenh;
-      them('do', { bat_bien: 'KET', ngay: ky.tu, pham_vi: 'ky',
-        mo_ta: `Két ${ky.tu}: đếm ${tien(kq.ket.so_dem)}, sổ ${tien(kq.ket.so_theo_so)}, lệch ${c > 0 ? '+' : '-'}${tien(Math.abs(c))}` });
-    }
+    Object.assign(kq, await buoc(l, 'soKet', () => ketNgay(ky.tu)));
+    // DONVI-1b: mỗi khay, mỗi ca đếm lệch một dòng (khay một hộ: một dòng như trước, không tên hộ)
+    const lech = (k, ten) => them('do', { bat_bien: 'KET', ngay: ky.tu, pham_vi: 'ky',
+      mo_ta: `Két ${ten}${ky.tu}: đếm ${tien(k.so_dem)}, sổ ${tien(k.so_theo_so)}, lệch ${k.chenh > 0 ? '+' : '-'}${tien(Math.abs(k.chenh))}` });
+    if (kq.ket_ho) for (const h of kq.ket_ho) for (const c of h.cac_ca.filter((x) => x.trang_thai === 'lech')) lech(c, `${h.ten_ho} ${c.luc.slice(11, 16)} `);
+    else if (kq.ket.trang_thai === 'lech') lech(kq.ket, '');
   }
   if (kieu === 'tuan') {
     // KENH-1b: tiền sàn chuyển về của tuần — đọc CHUNG bước sao_ke (danh sách bước của tuần không đổi). Một câu đọc dòng mới nhất mỗi kênh (cùng hàm
@@ -708,12 +731,25 @@ function kiemTraGhi(b = {}) {
 }
 
 // <ghi-moi>
-async function ghiMoi(b, nguoi) {
+// DONVI-1b: hộ của lần đếm két do MÁY CHỦ gắn (hộ đang bán, lúc quán đã có hai khay) — không nhận từ thân. `hoRut` = khay đã rút của hộ khác, chỉ
+// demKhayRut truyền. Quán một khay → NULL như trước.
+async function ghiMoi(b, nguoi, hoRut = null) {
   const d = kiemTraGhi(b);
-  const kq = await db.run(`INSERT INTO pos_doi_soat_ghi (loai, ky, so_tien, de_lai, da_so, ghi_chu, nguoi, luc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [d.loai, d.ky, d.so_tien, d.de_lai, d.da_so, d.ghi_chu, nguoi, getNow()]);
+  const now = getNow();
+  const ho = hoRut ?? (d.loai === 'ket' && await ketHo.mocHaiKhay(db.query) ? await hoDuLieu.hoLuc(db, now) : null);
+  const kq = await db.run(`INSERT INTO pos_doi_soat_ghi (loai, ky, so_tien, de_lai, da_so, ghi_chu, nguoi, luc, ho_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [d.loai, d.ky, d.so_tien, d.de_lai, d.da_so, d.ghi_chu, nguoi, now, ho]);
   return Number(kq.lastInsertRowid);
 }
 // </ghi-moi>
 
-module.exports = { chayDoiSoat, ghiMoi, HAN, kiemTraGhi, tinhKy, tienTheoSo, cauDongTienSo, tongHop, soSach, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };
+/** DONVI-1b — đếm khay ĐÃ RÚT của hộ `ho` (không phải hộ đang bán): lần đầu → ngày hôm nay; đếm lại → sửa số của chính lần đó (cùng ngày sổ). */
+async function demKhayRut(ho, b, nguoi) {
+  const now = getNow();
+  const moc = await ketHo.mocHaiKhay(db.query);
+  const k = (await ketHo.khayRut(db.query, { dangBan: await hoDuLieu.hoLuc(db, now), now, moc })).find((x) => x.ho === ho);
+  if (!k) throw loiDS(409, 'KHAY_KHONG_CHO', 'Hộ này không có khay đang chờ đếm (đang bán, hoặc chưa bán lần nào)');
+  return ghiMoi({ loai: 'ket', ky: k.da_dem ? k.da_dem.ky : now.slice(0, 10), so_tien: b?.so_tien, de_lai: b?.de_lai, ghi_chu: b?.ghi_chu }, nguoi, ho);
+}
+
+module.exports = { chayDoiSoat, ghiMoi, demKhayRut, ketNgay, HAN, kiemTraGhi, tinhKy, tienTheoSo, cauDongTienSo, tongHop, soSach, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };

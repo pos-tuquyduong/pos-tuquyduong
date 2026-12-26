@@ -134,6 +134,7 @@ const BACKUP_TABLES = [
   { name: 'pos_membership_purchases', label: 'Lịch sử mua thẻ', key: 'id' },
   { name: 'pos_pin_chu_quan', label: 'PIN chủ quán', key: 'id', boCot: ['pin_bam'] },   // HANG-1 (câu 4): KHÔNG xuất băm PIN — bảng không khôi phục được
   { name: 'pos_ho_kd', label: 'Hộ kinh doanh', key: 'id' },   // DONVI-1a: hộ 2…n (hộ 1 = Thông tin quán trong pos_settings) — không khôi phục vào máy đang bán
+  { name: 'pos_ho_doi', label: 'Nhật ký đổi hộ đang bán', key: 'id' },   // DONVI-1b (bước 120): chỉ thêm
 
   // Sổ nợ kho — việc chưa gửi được sang SX. Mất là mất luôn dấu vết hàng
   // đã bán mà kho chưa trừ.
@@ -285,6 +286,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_yeu_cau', 'pos_viec_cai_dat',   // VIEC-DUYET-1: file cũ làm sống lại yêu cầu 'cho' (duyệt lại → in mã lần nữa) / mở quyền "Chỉ chủ quán" không qua PIN
   'kho_lam_lai', 'kho_lam_lai_dong',   // LAM-LAI-1: file cũ làm sống lại lượt 'cho_duyet' (duyệt lại → trừ kho + in lần nữa) / xoá dấu hao hụt
   'pos_ho_kd',   // DONVI-1a: hộ nhận tiền (pháp lý, MST) chỉ chủ quán + PIN sửa — file cũ không vượt PIN
+  'pos_ho_doi',   // DONVI-1b: nhật ký đổi hộ + tiền máy tính lúc rút khay — két theo hộ đọc, file cũ không ghi đè
   'pos_chimai_khoa', 'pos_chimai_nhat_ky'];   // DOC-BAO-CAO-1: file cũ không làm sống lại khoá Chi Mai đã thu hồi / không xoá nhật ký đọc
 
 /** Trang _Metadata của mọi file sao lưu — backup_date giờ VN dạng T: khôi phục nhận ra file MỚI (GIO-VN-1), không đổi giờ. */

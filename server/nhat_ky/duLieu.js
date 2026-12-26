@@ -61,7 +61,7 @@ const NGUON = [
   { ma: 'yeu_cau', bang: 'pos_yeu_cau', cot: 'id, loai, khach_sdt, nguoi_xin, trang_thai, nguoi_xu_ly, xu_ly_luc, ly_do_tu_choi', luc: 'xu_ly_luc',
     ai: 'nguoi_xu_ly', sdt: 'khach_sdt', timThem: ['nguoi_xin'],
     // chỉ duyet / tu_choi (het_han không người; het_hieu_luc = người huỷ đơn, đã hiện); lần DUYỆT chỉnh ví / hoàn tiền / huỷ hoàn ngoài máy đã hiện ở sổ của việc đó
-    dk: "trang_thai IN ('duyet', 'tu_choi') AND loai NOT IN ('giao_viec', 'phieu_kho') AND NOT (trang_thai = 'duyet' AND loai IN ('chinh_vi', 'hoan_tien', 'huy_hoan_ngoai_may'))",
+    dk: "trang_thai IN ('duyet', 'tu_choi') AND loai NOT IN ('giao_viec', 'phieu_kho') AND NOT (trang_thai = 'duyet' AND loai IN ('chinh_vi', 'hoan_tien', 'huy_hoan_ngoai_may', 'huy_ho_khac'))",
     nhom: { vi_diem: "loai = 'tang_tay' AND trang_thai = 'duyet'", duyet: "NOT (loai = 'tang_tay' AND trang_thai = 'duyet')" }, ra: tinh.raYeuCau },
   { ma: 'pin', bang: 'pos_nhat_ky_pin', cot: 'id, phone, viec, ly_do, nguoi, luc', ai: 'nguoi', sdt: 'phone', nhom: { sua_khach: null }, ra: tinh.raPin },
   { ma: 'ngay_sinh', bang: 'pos_ngay_sinh_sua', cot: 'id, phone, boi, luc', ai: 'boi', sdt: 'phone', nhom: { sua_khach: null }, ra: tinh.raNgaySinh },   // KHÔNG chọn cu / moi

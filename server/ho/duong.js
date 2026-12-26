@@ -6,20 +6,29 @@
  *                    (LICH-HO-2). Ngày cụ thể đã qua: GET không trả, lần lưu kế tiếp dọn.
  * - PUT  /:id        sửa / tắt hộ ≥ 2 — chủ quán + PIN. Hộ 1 sửa ở hộp Thông tin quán (cửa PUT /settings có sẵn).
  * - POST /doi-tay    đổi hộ đang bán tới hết khung (Q3) — quyền manage_settings + PIN chủ quán (Q4).
+ * DONVI-1b:
+ * - POST /nhip       mọi nhân viên đăng nhập — quầy báo { may, co_gio }; máy chủ trả hộ đang bán + tông màu, và ĐỔI hộ khi tới giờ mà không còn giỏ dở.
+ * - PUT  /tuy-chinh  { ho, tong?, tien_dau_ket? } hoặc { dong_bill } — chủ quán + PIN: tông màu, tiền đầu két của hộ, công tắc dòng hộ trên bill.
+ * - GET  /nhat-ky    quyền manage_settings — các lần đổi hộ.
+ * - PUT  /lich từ chối hộ ≥ 2 chưa có cổng nhận chuyển khoản; "Đổi hộ ngay" vẫn cho, kèm cảnh báo.
  * Thứ tự kiểm: quyền → dữ liệu (gõ sai không tốn lượt PIN) → có PIN (thiếu → 403 CAN_PIN_CHU_QUAN, không ăn lượt) → đúng PIN → ghi.
  * Mọi lần ghi qua nhật ký Cài đặt (nk.ghi — ai · lúc · cũ → mới, cùng giao dịch). Không cột / khoá bí mật nào (khoá cổng thanh toán chỉ ở biến môi trường).
  */
 const express = require('express');
 const csdl = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
-const { loiGhi } = require('../routes/wallets');
+const { loiGhi, trongGiaoDich } = require('../routes/wallets');
 const { getNow } = require('../utils/helpers');
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { chiChuHoac, xacNhanPin } = require('../utils/quyenThem');   // QUYEN-THEM-1: chủ quán hoặc quản lý được trao qt_ho_kenh (PIN duyệt của mình)
 const { KHOA_QUAN, kiemCaiDat } = require('../utils/thongTinQuan');
 const nk = require('../utils/nhatKyCaiDat');
-const { ngayDaQua, kiemLich, hoTheoGio, hanDoiTay, doiTayConHan } = require('./tinh');
+const { coCongQr } = require('../utils/congQr');
+const { TRAN_KET } = require('../utils/doiSoat');
+const { TONG, ngayDaQua, kiemLich, hoTheoGio, hanDoiTay, doiTayConHan } = require('./tinh');
 const duLieu = require('./duLieu');
+const nhip = require('./nhip');
+const { nhieuHo, batDau, doi, nhipQuay, nhatKy } = require('./doi');
 
 const router = express.Router();
 const MAN = 'Thông tin quán › Hộ kinh doanh';
@@ -64,6 +73,7 @@ async function hoDangDuocDung(q, id) {
   const c = await duLieu.docCauHinh(q);
   if (c.lich.some((k) => Number(k.ho) === id && !ngayDaQua(k, homNay()))) return 'Hộ này đang có trong khung giờ tự đổi hộ — bỏ khỏi lịch trước khi tắt';
   if (c.macDinh === id) return 'Hộ này đang là hộ mặc định — đổi hộ mặc định trước khi tắt';
+  if (c.dangBan?.ho === id) return 'Hộ này đang bán ở quầy — đổi sang hộ khác rồi tắt';
   if (doiTayConHan(c.doiTay, getNow()) && Number(c.doiTay.ho) === id) return 'Hộ này đang được đổi tay để bán — chờ hết hạn đổi tay rồi tắt';
   return null;
 }
@@ -75,14 +85,18 @@ async function kiemLuuLich(q, b) {
   if (k.loi) return k;
   const macDinh = b.mac_dinh === undefined ? (await duLieu.docCauHinh(q)).macDinh : Number(b.mac_dinh);   // không gửi → giữ hộ mặc định đang dùng
   if (!dung.has(macDinh)) return { loi: { code: 'HO_KHONG_DUNG', error: 'Hộ mặc định không có hoặc đang tắt' } };
+  // DONVI-1b (chủ quán 26.12): lịch tự đổi sang hộ chưa có cổng thì cả khung giờ đó khách App không chuyển khoản được mà không ai hay → từ chối, cài trước
+  const thieu = [...k.sach.filter((x) => !x.nghi).map((x) => x.ho), macDinh].find((ho) => ho !== 1 && !coCongQr(ho));
+  if (thieu) return { loi: { code: 'HO_CHUA_CO_CONG', error: `Cài tài khoản nhận chuyển khoản cho ${duLieu.tenHo(await duLieu.dsHo(q), thieu)} trước` } };
   return { lich: k.sach, macDinh };
 }
 
 router.get('/', authenticate, checkPermission('manage_settings'), async (req, res) => {
   try {
     const c = await duLieu.docCauHinh(csdl);
-    res.json({ success: true, ho: await duLieu.dsHo(csdl), lich: c.lich.filter((k) => !ngayDaQua(k, homNay())), mac_dinh: c.macDinh,
-      doi_tay: doiTayConHan(c.doiTay, getNow()) ? c.doiTay : null, dang_ban: hoTheoGio(c, getNow()) });
+    const ho = (await duLieu.dsHo(csdl)).map((h) => ({ ...h, tong: duLieu.tongCua(c, h.id), tien_dau_ket: Number(c.dauKet[h.id]) || 0, co_cong: coCongQr(h.id) }));
+    res.json({ success: true, ho, cac_tong: TONG, dong_bill: c.dongBill, co_gio_do: nhip.coGioDo(), lich: c.lich.filter((k) => !ngayDaQua(k, homNay())), mac_dinh: c.macDinh,
+      doi_tay: doiTayConHan(c.doiTay, getNow()) ? c.doiTay : null, dang_ban: await duLieu.hoDangBan(csdl, getNow(), c) });
   } catch (err) {
     loiGhi(res, err);
   }
@@ -127,6 +141,54 @@ router.put('/lich', authenticate, chiChuQuan, async (req, res) => {
   }
 });
 
+router.post('/nhip', authenticate, async (req, res) => {
+  try {
+    res.json({ success: true, ...await nhipQuay(csdl, trongGiaoDich, { may: req.body?.may, coGio: req.body?.co_gio === true }) });
+  } catch (err) {
+    loiGhi(res, err);
+  }
+});
+
+router.get('/nhat-ky', authenticate, checkPermission('manage_settings'), async (req, res) => {
+  try {
+    res.json({ success: true, data: await nhatKy(csdl) });
+  } catch (err) {
+    loiGhi(res, err);
+  }
+});
+
+/** Thân tuỳ chỉnh → { loi } | { khoa: [khoá sẽ đổi], doi: (cấu hình) => { khoá: giá trị } }. */
+async function kiemTuyChinh(b) {
+  const sai = (error) => ({ loi: { code: 'TUY_CHINH_HO_SAI', error } });
+  if (b.dong_bill !== undefined) {
+    return typeof b.dong_bill === 'boolean' ? { khoa: [duLieu.KHOA_DONG_BILL], doi: () => ({ [duLieu.KHOA_DONG_BILL]: b.dong_bill ? '1' : '0' }) } : sai('Công tắc chỉ nhận bật hoặc tắt');
+  }
+  const ho = Number(b.ho);
+  if (!(await duLieu.dsHo(csdl)).some((h) => h.id === ho)) return sai('Không có hộ kinh doanh này');
+  if (b.tong === undefined && b.tien_dau_ket === undefined) return sai('Chọn tông màu hoặc nhập tiền đầu két');
+  if (b.tong !== undefined && !TONG.some((t) => t.ma === b.tong)) return sai('Tông màu không có trong danh sách');
+  const tien = b.tien_dau_ket;
+  if (tien !== undefined && !(Number.isInteger(tien) && tien >= 0 && tien <= TRAN_KET)) return sai(`Tiền đầu két phải là số nguyên đồng từ 0 đến ${TRAN_KET.toLocaleString('vi-VN')}`);
+  return { khoa: [...(b.tong !== undefined ? [duLieu.KHOA_TONG] : []), ...(tien !== undefined ? [duLieu.KHOA_DAU_KET] : [])],
+    doi: (c) => ({ ...(b.tong !== undefined ? { [duLieu.KHOA_TONG]: JSON.stringify({ ...c.tong, [ho]: b.tong }) } : {}),
+      ...(tien !== undefined ? { [duLieu.KHOA_DAU_KET]: JSON.stringify({ ...c.dauKet, [ho]: tien }) } : {}) }) };
+}
+
+router.put('/tuy-chinh', authenticate, chiChuQuan, async (req, res) => {
+  try {
+    const k = await kiemTuyChinh(req.body || {});
+    if (k.loi) return loi(res, 400, k.loi.code, k.loi.error);
+    if (!(await quaPin(req, res, true))) return undefined;
+    await nk.ghi(req, nkKhoa(k.khoa), async (tx) => {
+      for (const [khoa, gt] of Object.entries(k.doi(await duLieu.docCauHinh(tx)))) await ghiKhoa(tx, khoa, gt);
+      return {};
+    });
+    res.json({ success: true });
+  } catch (err) {
+    loiGhi(res, err);
+  }
+});
+
 router.put('/:id', authenticate, chiChuQuan, async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -166,13 +228,23 @@ router.post('/doi-tay', authenticate, checkPermission('manage_settings'), async 
     const kq = await nk.ghi(req, nkKhoa([duLieu.KHOA_DOI_TAY]), async (tx) => {
       if (!(await hoDangDung(tx)).has(ho)) return { loi: { code: 'HO_KHONG_DUNG', error: 'Hộ kinh doanh không có hoặc đang tắt' } };
       const now = getNow();
-      const c = await duLieu.docCauHinh(tx);
+      let c = await duLieu.docCauHinh(tx);
+      const coNhieuHo = await nhieuHo(tx);
+      if (coNhieuHo && !c.dangBan) {   // chưa quầy nào mở: có trạng thái trước (theo lịch) rồi mới đổi
+        await batDau(tx, c, now);
+        c = await duLieu.docCauHinh(tx);
+      }
       const doiTay = { ho, het_luc: hanDoiTay(c.lich, now), nguoi: req.user.username, luc: now };
       await ghiKhoa(tx, duLieu.KHOA_DOI_TAY, JSON.stringify(doiTay));
+      // DONVI-1b (Q3): đổi NGAY, không chờ giỏ — trạng thái đang bán, két, nhật ký đổi hộ cùng giao dịch
+      if (c.dangBan && c.dangBan.ho !== ho && !(await doi(tx, c, { sang: ho, theo: 'doi_tay', nguoi: req.user.username, now }))) {
+        return { huy: true, loi: { code: 'HO_VUA_DOI', error: 'Hộ đang bán vừa được đổi ở máy khác — tải lại rồi bấm lại' } };
+      }
       return { doiTay, dangBan: hoTheoGio({ ...c, doiTay }, now) };
     });
     if (kq.loi) return loi(res, 400, kq.loi.code, kq.loi.error);
-    res.json({ success: true, doi_tay: kq.doiTay, dang_ban: kq.dangBan });
+    res.json({ success: true, doi_tay: kq.doiTay, dang_ban: kq.dangBan, gio_do: nhip.coGioDo(), ...(coCongQr(ho) ? {} : { canh_bao:
+      'Hộ này chưa có cổng nhận chuyển khoản — trong giờ hộ này khách App không chuyển khoản được' }) });
   } catch (err) {
     loiGhi(res, err);
   }

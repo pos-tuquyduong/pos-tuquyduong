@@ -18,6 +18,7 @@ const { demLanIn } = require('../utils/soHoaDonIn');        // P17: một chỗ 
 const { tongTheoDot } = require('../utils/dotGiam');         // GIAM-DOT-1: dòng "Ưu đãi <tên đợt>"
 const { laDonKenh } = require('../kenh/duLieu');            // KENH-1a: đơn sàn — một vị từ (dòng pos_don_kenh, không đọc payment_method)
 const { docJson } = require('../utils/chuongTrinh');        // COMBO-1a: đọc thành phần combo (JSON) — một hàm đọc chung
+const { dongHoBill } = require('../ho/duLieu');             // DONVI-1b
 
 const router = express.Router();
 
@@ -230,12 +231,21 @@ function khoiKenh(dk, items) {
   };
 }
 
+/** DONVI-1b: bill của QUẦY (màn, in, in lại, trạm in) = dungHoaDon + dòng hộ kinh doanh theo hộ của ĐƠN khi chủ quán bật công tắc. Bill trong App KH gọi
+ *  thẳng dungHoaDon — không có dòng này. */
+async function hoaDonCuaQuay(o) {
+  const hd = await dungHoaDon(o);
+  const dongHo = await dongHoBill({ query }, o.ho_id);
+  if (dongHo) hd.quan.dong_ho = dongHo;
+  return hd;
+}
+
 router.get('/:id', authenticate, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const o = /^[1-9]\d{0,14}$/.test(req.params.id) && Number.isSafeInteger(id) ? await queryOne('SELECT * FROM pos_orders WHERE id = ?', [id]) : null;
     if (!o) return res.status(404).json({ error: 'Không tìm thấy đơn hàng', code: 'KHONG_THAY_DON' });
-    res.json({ success: true, hoa_don: await dungHoaDon(o) });
+    res.json({ success: true, hoa_don: await hoaDonCuaQuay(o) });
   } catch (err) {
     console.error('hoa-don error:', err.message);
     res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
@@ -245,6 +255,7 @@ router.get('/:id', authenticate, async (req, res) => {
 module.exports = router;
 module.exports.KHONG_AN_DUOC = KHONG_AN_DUOC;
 module.exports.dungHoaDon = dungHoaDon;
+module.exports.hoaDonCuaQuay = hoaDonCuaQuay;
 module.exports.dungMaNhanDiem = dungMaNhanDiem;   // LAM-TRON-1b: tờ dự phòng (POST /orders) dùng CÙNG vị từ ô mã
 module.exports.dungThanhToan = dungThanhToan;
 module.exports.tinhGiam = tinhGiam;

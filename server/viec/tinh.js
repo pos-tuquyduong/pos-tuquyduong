@@ -17,6 +17,10 @@ const LOAI = {
   huy_gift: { ten: 'Huỷ gift card', am: 'duyet_tien', tien: true, macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 240, im_ngoai_gio: 0 } },
   // HUY-LIEN-2 B6 (chủ quán 08.12): ai tự huỷ đơn giao khách chưa tài khoản "đã hoàn tiền ngoài máy" = ai duyệt loại này (utils/giaoHang.js cachHuyDon)
   huy_hoan_ngoai_may: { ten: 'Huỷ đơn giao khách chưa tài khoản', am: 'duyet_huy', tien: true, macDinh: { ai_duyet: 'chu', de_biet: 1, het_han_phut: 30, im_ngoai_gio: 0 } },
+  // DONVI-1b (chủ quán Q6 26.12): huỷ đơn của hộ kinh doanh KHÁC hộ đang bán — người không có quyền thêm `quyenThem` gửi đích danh một người có quyền (khuôn
+  // vuot_cap_ma; `quyenThem` = QT_DON_HO_KHAC của utils/quyenThem.js — bài thử so bằng); duyệt = CHÍNH hàm huỷ của quầy (duLieu.duyetHuy)
+  huy_ho_khac: { ten: 'Huỷ đơn của hộ kinh doanh khác', am: 'duyet_huy', tien: true, khoaAiDuyet: 'ql', quyenThem: 'qt_don_ho_khac',
+    macDinh: { ai_duyet: 'ql', de_biet: 1, het_han_phut: 30, im_ngoai_gio: 0 } },
   // GIAO-VIEC-1: việc được giao — không ai duyệt loại này; het_han_phut = số phút NHẮC trước hạn (chủ quán chốt 15), im_ngoai_gio = im ngoài giờ mở cửa
   // LAM-LAI-1: làm lại ly vượt hạn mức dùng nội bộ — người gửi CHỌN người duyệt (pos_yeu_cau.nguoi_duyet_chon); duyệt = kho/lamLai.thucHien
   lam_lai: { ten: 'Làm lại ly (vượt hạn mức nội bộ)', am: 'duyet_kho', macDinh: { ai_duyet: 'ql', de_biet: 0, het_han_phut: 30, im_ngoai_gio: 0 } },
@@ -36,7 +40,7 @@ const LOAI = {
 const LOAI_LAM = ['chinh_vi', 'kim_cuong', 'huy_gift', 'tang_tay', 'vuot_cap_ma'];   // loại có nút làm thẳng / xin qua POST /viec/yeu-cau { loai } (tang_tay, vuot_cap_ma: chỉ cửa này)
 // QUYEN-THEM-1 luật 12 (Q11): loại mà người XIN chọn MỘT người duyệt (mặc định chủ quán) — GET /viec/nguoi-duyet, xinIn, xinViec đọc CÙNG danh sách.
 // QUYEN-THEM-2 (chủ quán duyệt 24.12): + phiếu kho chờ duyệt (người tạo phiếu chọn — cột kho_phieu.nguoi_duyet_chon) + xin huỷ đơn giao khách chưa tài khoản.
-const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift', 'phieu_kho', 'huy_hoan_ngoai_may', 'vuot_cap_ma'];   // OTP-QUAY-2: + cấp mã App quá giới hạn ngày
+const LOAI_CHON = ['in_gift', 'chinh_vi', 'huy_gift', 'phieu_kho', 'huy_hoan_ngoai_may', 'vuot_cap_ma', 'huy_ho_khac'];   // OTP-QUAY-2: + cấp mã App quá giới hạn ngày
 /** LAM-LAI-1 — MỘT vị từ SQL "dòng này người xem được thấy / duyệt": không chọn ai (như cũ) · chọn đúng người xem · chủ quán. Hai dấu ? = người, vai trò.
  *  QUYEN-THEM-2: dời về đây (thuần) để yêu cầu xin (pos_yeu_cau) và phiếu kho (kho_phieu) dùng CÙNG một câu. */
 const CHON = "(nguoi_duyet_chon IS NULL OR nguoi_duyet_chon = ? OR ? = 'owner')";
@@ -102,6 +106,7 @@ function moTa(y) {
   if (y.loai === 'kim_cuong') {
     return d.viec === 'cap' ? `Cấp hạng ${d.ten_hang} ${d.so_thang ? `${d.so_thang} tháng` : 'không thời hạn'} cho ${y.khach_sdt}` : `Thu hồi hạng ${d.ten_hang} của ${y.khach_sdt}`;
   }
+  if (y.loai === 'huy_ho_khac') return `Huỷ đơn ${y.ma_cuoi} của ${d.ten_ho || 'hộ khác'} · ${tien(d.tong)}`;
   if (y.loai === 'huy_gift') return `Huỷ gift card ••••${y.ma_cuoi}`;
   if (y.loai === 'lam_lai') return `Làm lại ${d.so_ly || ''} ly · đơn ${d.ma_don || y.ma_cuoi}`;
   if (y.loai === 'hoan_tien') return `Hoàn ${tien(d.so_tien)} ${TEN_CACH[d.cach] || ''} · đơn ${d.ma_don || y.ma_cuoi}`;

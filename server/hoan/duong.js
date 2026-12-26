@@ -13,7 +13,8 @@ const { authenticate, checkRole } = require('../middleware/auth');
 const { loiGhi, trongGiaoDich } = require('../routes/wallets');
 const { getNow } = require('../utils/helpers');
 const { xacNhanNguoiDuyet } = require('../utils/xacNhanDuyet');
-const { duocLam } = require('../utils/quyenThem');   // QUYEN-THEM-1: quản lý được trao "Hoàn tiền làm thẳng"
+const congHo = require('../ho/cong');   // DONVI-1b
+const { duocLam, QT_DON_HO_KHAC } = require('../utils/quyenThem');   // QUYEN-THEM-1: quản lý được trao "Hoàn tiền làm thẳng"
 const { motLan, daGhi, MAU_MA_GUI } = require('../utils/chongTrung');
 const { GIOI_HAN_ANH, loaiAnh } = require('../utils/anhMon');
 const tinh = require('./tinh');
@@ -50,7 +51,14 @@ router.post('/', async (req, res) => {
   if (!orderId) return traLoi(res, [400, 'DON_KHONG_HOP_LE', 'Chọn đơn để hoàn']);
   const k = tinh.kiemThan(b);
   if (k.loi) return traLoi(res, k.loi);
-  const lamThang = duocLam(req.user, 'qt_hoan_tien');   // chủ quán (PIN chủ quán) hoặc quản lý được trao (PIN duyệt) — thu lại thì lần gọi sau thành yêu cầu chờ duyệt
+  let hoKhac;   // DONVI-1b: đơn của hộ khác mà không có quyền đó → không làm thẳng, gửi xin người có quyền
+  try { hoKhac = await congHo.hoKhac(csdl, await csdl.queryOne('SELECT ho_id FROM pos_orders WHERE id = ?', [orderId])); } catch (e) { return loiGhi(res, e); }
+  const lamHo = !hoKhac || duocLam(req.user, QT_DON_HO_KHAC);
+  if (!lamHo && !b.nguoi_duyet) {
+    const c = congHo.loiHoKhac(hoKhac, false);
+    return res.status(c.status).json(c.body);
+  }
+  const lamThang = lamHo && duocLam(req.user, 'qt_hoan_tien');   // chủ quán (PIN chủ quán) hoặc quản lý được trao (PIN duyệt) — thu lại thì lần gọi sau thành yêu cầu chờ duyệt
   const nguoiDuyet = typeof b.nguoi_duyet === 'string' && b.nguoi_duyet ? b.nguoi_duyet : null;
   // thân băm (không PIN): gửi lại cùng mã + cùng thân → kết quả lần đầu; khác thân → 409 KHOA_GUI_DA_DUNG
   const theo = { ma: b.ma_gui, duong: 'hoan', nguoi: req.user.username,

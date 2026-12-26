@@ -108,4 +108,13 @@ function hanDoiTay(lich, now) {
 /** Hộ của một phiên thanh toán: phiên tạo trước nâng cấp 099 (ho_id NULL) = quán một hộ = hộ 1. */
 const hoCuaPhien = (p) => Number(p?.ho_id) || 1;
 
-module.exports = { MAU_GIO, ngayDaQua, kiemLich, hoTheoGio, hanDoiTay, doiTayConHan, hoCuaPhien };
+/** DONVI-1b — tông màu của quầy theo hộ (chủ quán Q13 + MAU 26.12). `ma` = thuộc tính data-tong của màn (client/src/index.css — bài thử so bằng). */
+const TONG = [
+  { ma: 'do_son', ten: 'Đỏ son' },
+  { ma: 'hong_pastel', ten: 'Hồng pastel' },
+  { ma: 'xanh_ngoc', ten: 'Xanh ngọc phỉ thuý' },
+  { ma: 'xanh_thien_thanh', ten: 'Xanh thiên thanh' },
+];
+const tongMacDinh = (ho) => (Number(ho) === 1 ? 'do_son' : 'xanh_thien_thanh');
+
+module.exports = { TONG, tongMacDinh, MAU_GIO, ngayDaQua, kiemLich, hoTheoGio, hanDoiTay, doiTayConHan, hoCuaPhien };

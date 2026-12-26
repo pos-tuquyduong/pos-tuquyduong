@@ -18,6 +18,8 @@ const { soTienHoan, traLuotMa, coGoi, hoanNgoaiDaGhi } = require('../utils/tienD
 const { truDiemHoan } = require('../utils/diemThat');   // NAP-1 (chủ quán 06.11 (a)): duyệt hoàn trừ điểm phần tài khoản
 const { donGiaoDangChay, dongChuyenKhiHoan } = require('../utils/giaoHang');   // GIAO-1 (Q5)
 
+const congHo = require('../ho/cong');   // DONVI-1b: đơn của hộ khác — cả tạo lẫn duyệt
+
 const router = express.Router();
 
 // P26b (chủ quán chốt Q8 03.10.2026): đơn mua gói / thẻ hội viên KHÔNG hoàn qua yêu cầu — duyệt hoàn không huỷ gói, thẻ,
@@ -114,11 +116,15 @@ router.get('/pending', authenticate, checkPermission('approve_refund'), async (r
 router.post('/', authenticate, async (req, res) => {
   try {
     const { order_id, reason } = req.body;
+    const ho = await congHo.xacNhanHoDon({ query }, order_id, req.user, req.body);
+    if (ho.chan) return res.status(ho.chan.status).json(ho.chan.body);
 
     // P26b: đọc đơn + kiểm trùng TRONG giao dịch ghi — hai người bấm cùng lúc không đẻ được hai yêu cầu chờ duyệt.
     const kq = await trongGiaoDich(async (tx) => {
       const order = await tx.queryOne('SELECT * FROM pos_orders WHERE id = ?', [order_id]);
       if (!order) return loi(404, 'Không tìm thấy đơn hàng');
+      const chanHo = await congHo.kiemHoDon(tx, order, req.user, ho.daXacNhan);
+      if (chanHo) return { huy: true, ...chanHo };
       if (order.status === 'cancelled' || order.status === 'refunded') return loi(400, 'Đơn hàng đã được hủy/hoàn tiền');
       if (await laDonNap(tx, order.id)) return { huy: true, status: 400, body: LOI_NAP_KHONG_HOAN };   // NAP-1 (D): theo đối tượng, cùng mã với huỷ / xoá
       if (!order.balance_amount || order.balance_amount <= 0) return loi(400, 'Đơn hàng không thanh toán bằng số dư');
@@ -156,9 +162,14 @@ router.post('/:id/approve', authenticate, checkPermission('approve_refund'), asy
     // P26b: mọi thứ TRONG một giao dịch ghi; chiếm yêu cầu và đổi trạng thái đơn bằng UPDATE có điều kiện + kiểm số dòng
     // đổi — duyệt hai lần, duyệt đơn đã huỷ/đã hoàn đều thua 400, ví không đổi.
     const now = getNow();
+    const [yc] = await query('SELECT order_id FROM pos_refund_requests WHERE id = ?', [req.params.id]);
+    const ho = await congHo.xacNhanHoDon({ query }, yc?.order_id ?? null, req.user, req.body);
+    if (ho.chan) return res.status(ho.chan.status).json(ho.chan.body);
     const kq = await trongGiaoDich(async (tx) => {
       const refund = await tx.queryOne('SELECT * FROM pos_refund_requests WHERE id = ?', [req.params.id]);
       if (!refund) return loi(404, 'Không tìm thấy yêu cầu hoàn tiền');
+      const chanHo = await congHo.kiemHoDon(tx, await tx.queryOne('SELECT id, ho_id FROM pos_orders WHERE id = ?', [refund.order_id]), req.user, ho.daXacNhan);
+      if (chanHo) return { huy: true, ...chanHo };
       if (!refund.customer_phone) return loi(400, 'Không có SĐT khách hàng');
       const chiem = await tx.run(`UPDATE pos_refund_requests SET status = 'approved', processed_by = ?, processed_at = ?
         WHERE id = ? AND status = 'pending'`, [req.user.username, now, refund.id]);

@@ -12,6 +12,7 @@
 const express = require("express");
 const { query, queryOne, run, beginTransaction } = require("../database");
 const { hoLuc } = require("../ho/duLieu");   // DONVI-1a: hộ nhận tiền của đơn
+const congHo = require("../ho/cong");   // DONVI-1b: huỷ / xoá đơn của hộ khác
 const { authenticate, checkPermission, coQuyen } = require("../middleware/auth");
 const { xetVoucherConDung, voucherDangGiu, VOUCHER_TOI_DA, layToiDaVoucher } = require("../utils/voucherCode");   // VOUCHER-2: kiểm voucher của đơn ở kiemVoucherDon (dưới taoDon)
 const { lamTronTienMat, donKhongLamTron } = require("../utils/lamTron");   // LAM-TRON-1: làm tròn phần tiền mặt
@@ -2115,11 +2116,12 @@ const coQuyenHuy = (csdl, role) => coQuyen(csdl, role, "cancel_order");
  * Huỷ một đơn — thân giao dịch của PUT /:id/cancel, CHỖ DUY NHẤT huỷ đơn (HUY-LIEN-2 B6: duyệt "huỷ đơn giao khách chưa tài khoản" ở mục Việc gọi CHÍNH
  * hàm này trong giao dịch của nó — server/viec/duLieu.js). Nơi gọi mở / chốt giao dịch; kiểm trước giao dịch (PIN, quyền hoàn ngoài máy) là việc của nơi gọi.
  * body = thân huỷ ({ ly_do_ma, ghi_them, do_da_pha, hoan_ngoai_may }) — mục Việc ghép "xin: <người xin>" vào ghi_them.
+ * DONVI-1b: đơn của hộ khác qua cổng ho/cong.js — `hoXacNhan` = route đã kiểm PIN người bấm; `hoDaQua` = duyệt ở mục Việc (đã qua cổng lúc xin).
  * → { loi: { status, body } } (nơi gọi rollback) | { order, hoan }.
  * P26b: đọc đơn TRONG giao dịch; cổng DUY NHẤT là UPDATE có điều kiện `AND status = 'completed'` + kiểm số dòng đổi — đơn đã hoàn / đã huỷ / hai người
  * bấm huỷ cùng lúc: lệnh thua 400, ví không đổi, kho KHÔNG được trả lần hai (huyPhieuBan nằm sau cổng).
  */
-async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }) {
+async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false, hoXacNhan = false, hoDaQua = false }) {
   // Cổng quyền "Huỷ đơn" của route đi THEO hàm (soát vòng 1): đường duyệt ở mục Việc không qua middleware checkPermission của route
   if (!(await coQuyenHuy(tx, user.role))) {
     return { loi: { status: 403, body: { error: "Bạn không có quyền thực hiện thao tác này", code: "PERMISSION_DENIED", required_permission: "cancel_order" } } };
@@ -2129,6 +2131,8 @@ async function huyDonTrongGiaoDich(tx, { orderId, user, body, now, thu = false }
   if (!order) {
     return { loi: { status: 404, body: { error: "Không tìm thấy đơn hàng", code: "KHONG_TIM_THAY_DON" } } };
   }
+  const chanHo = thu || hoDaQua ? null : await congHo.kiemHoDon(tx, order, user, hoXacNhan);   // DONVI-1b
+  if (chanHo) return { loi: chanHo };
   if (await laDonNap(tx, order.id)) {   // NAP-1 (D): tiền nạp không hoàn — trước mọi câu đổi trạng thái / ví
     return { loi: { status: 400, body: LOI_NAP_KHONG_HOAN } };
   }
@@ -2277,12 +2281,14 @@ router.put(
         const chan = await giaoHang.kiemHoanNgoaiMay(req.params.id, req.user, req.body);
         if (chan) return res.status(chan.loi.status).json(chan.loi.body);
       }
+      const ho = await congHo.xacNhanHoDon({ query }, req.params.id, req.user, req.body, req.body?.hoan_ngoai_may != null);   // DONVI-1b: nhánh trên đã kiểm PIN
+      if (ho.chan) return res.status(ho.chan.status).json(ho.chan.body);
 
       // ========== ATOMIC TRANSACTION: Hoàn tiền + hủy đơn (huyDonTrongGiaoDich) ==========
       const tx = await beginTransaction();
       let order, hoan;
       try {
-        const kq = await huyDonTrongGiaoDich(tx, { orderId: req.params.id, user: req.user, body: req.body, now });
+        const kq = await huyDonTrongGiaoDich(tx, { orderId: req.params.id, user: req.user, body: req.body, now, hoXacNhan: ho.daXacNhan });
         if (kq.loi) {
           await tx.rollback();
           return res.status(kq.loi.status).json(kq.loi.body);
@@ -2354,6 +2360,8 @@ router.delete("/:id", authenticate, async (req, res) => {
     }
 
     const now = getNow();
+    const ho = await congHo.xacNhanHoDon({ query }, req.params.id, req.user, req.body);   // DONVI-1b
+    if (ho.chan) return res.status(ho.chan.status).json(ho.chan.body);
 
     // ========== ATOMIC TRANSACTION: Hoàn tiền + xóa đơn ==========
     // P26b: đọc đơn + món TRONG giao dịch ghi (cổng duy nhất). Hoàn ví CHỈ khi đơn còn 'completed' — đơn đã hoàn / đã huỷ
@@ -2365,6 +2373,11 @@ router.delete("/:id", authenticate, async (req, res) => {
       if (!order) {
         await tx.rollback();
         return res.status(404).json({ error: "Không tìm thấy đơn hàng", code: "KHONG_TIM_THAY_DON" });
+      }
+      const chanHo = await congHo.kiemHoDon(tx, order, req.user, ho.daXacNhan);   // DONVI-1b
+      if (chanHo) {
+        await tx.rollback();
+        return res.status(chanHo.status).json(chanHo.body);
       }
       if (await laDonNap(tx, order.id)) {   // NAP-1 (D): đơn nạp không xoá — xoá là hoàn tiền nạp + mất dấu tiền vào két
         await tx.rollback();

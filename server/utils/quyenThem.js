@@ -18,6 +18,9 @@ const { giuLuot, dangNhapDung } = require('./gioiHanDangNhap');
  *  bài thử Q0 so bằng). */
 const QT_CAP_MA_APP = 'qt_cap_ma_app';
 
+/** DONVI-1b (chủ quán Q6 26.12) — quyền làm đơn của hộ kinh doanh không đang bán: cổng server/ho/cong.js + người duyệt loại huy_ho_khac (viec/tinh.js). */
+const QT_DON_HO_KHAC = 'qt_don_ho_khac';
+
 const QUYEN_THEM = [
   { ma: 'qt_thong_bao', ten: 'Gửi thông báo cho khách (và gửi thử)' },
   { ma: 'qt_may_in', ten: 'Cài đặt máy in, trạm in' },
@@ -32,6 +35,7 @@ const QUYEN_THEM = [
   { ma: 'qt_goi_nap', ten: 'Gói nạp tiền, gift card (cài + in lại phiếu)', tien: true },
   { ma: 'qt_ban_khong_kiem', ten: 'Cài đặt "bán không kiểm kho", đổi quà, thẻ & ví', tien: true },
   { ma: 'qt_ho_kenh', ten: 'Hộ kinh doanh, kênh bán sàn', tien: true },
+  { ma: QT_DON_HO_KHAC, ten: 'Huỷ / hoàn / đền đơn của hộ kinh doanh khác', tien: true },
   { ma: 'qt_xoa_tk_khach', ten: 'Xem khách đã tự xoá + công tắc cho khách tự xoá trên App' },   // KHOA-KH-1 Q6: đổi chữ (mã, quyền giữ) — xoá tài khoản khách là việc CHỈ chủ quán (khoa_khach/duong.js)
   { ma: QT_CAP_MA_APP, ten: 'Cấp mã App cho số đã có tài khoản; duyệt cấp thêm mã khi nhân viên quá giới hạn ngày' },
 ];
@@ -98,4 +102,4 @@ async function datPinDuyet(user, { mat_khau: matKhau, pin, pin_lai: pinLai } = {
   return null;
 }
 
-module.exports = { QUYEN_THEM, QT_CAP_MA_APP, MO_O, CHI_CHU, docQuyenThem, tenQuyenThem, duocLam, duocLamDong, chiChuHoac, kiemPinDuyet, xacNhanPin, datPinDuyet, ghiNkQuyenThem };
+module.exports = { QUYEN_THEM, QT_CAP_MA_APP, QT_DON_HO_KHAC, MO_O, CHI_CHU, docQuyenThem, tenQuyenThem, duocLam, duocLamDong, chiChuHoac, kiemPinDuyet, xacNhanPin, datPinDuyet, ghiNkQuyenThem };

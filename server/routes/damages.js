@@ -6,6 +6,7 @@
  */
 
 const express = require('express');
+const congHo = require('../ho/cong');   // DONVI-1b
 const router = express.Router();
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { query, queryOne } = require('../database');
@@ -181,10 +182,14 @@ router.post('/', authenticate, checkPermission('manage_orders'), async (req, res
     // cộng dồn ≤ tổng số đã trả các dòng (P26c Q2; món lấy từ gói giá 0 → không đền tiền). P26c Q3: "Hoàn tiền" phải > 0;
     // H3: chỉ đơn đã thu đủ. Đọc + ghi ví + sổ + log trong CÙNG một giao dịch ghi.
     const loi = (status, error, code) => ({ huy: true, status, body: { error, code } });
+    const ho = await congHo.xacNhanHoDon({ query }, order_id, req.user, req.body);   // DONVI-1b: đơn của hộ khác — quyền + PIN, trước giao dịch
+    if (ho.chan) return res.status(ho.chan.status).json(ho.chan.body);
     const than = { order_id, product_code, coMa, soLuong, reason, reason_note: reason_note || null, action, soGui };
     const kq = await motLan({ ma: req.body.ma_gui, duong: 'damages', nguoi: req.user.username, than }, async (tx) => {
       const order = await tx.queryOne(`SELECT * FROM pos_orders WHERE id = ?`, [order_id]);
       if (!order) return loi(404, 'Không tìm thấy đơn hàng');
+      const chanHo = await congHo.kiemHoDon(tx, order, req.user, ho.daXacNhan);
+      if (chanHo) return { huy: true, ...chanHo };
       // QUAY-UI-1 D: đơn có dòng nạp (product_id ≤ ID_NAP_TU) không xử lý sự cố — MỌI hành động (kể cả "chỉ ghi nhận" / hoàn kho)
       if (await laDonNap(tx, order.id)) return loi(400, LOI_DON_NAP, 'DON_NAP_KHONG_SU_CO');
       // TOPPING-1 (chat Q7): báo theo LY (dòng không cha — gồm topping của ly đó) hoặc topping bán riêng; dòng topping trong ly không chọn riêng.

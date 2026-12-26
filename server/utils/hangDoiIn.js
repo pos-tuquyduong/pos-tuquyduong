@@ -229,7 +229,7 @@ async function duLieuThu() {
 /** Dữ liệu để trạm VẼ đúng một lệnh — chỉ đơn của lệnh đó (khoá trạm không đọc được gì khác). Lệnh thử → đơn mẫu. */
 async function duLieuVe(orderId) {
   if (orderId === ID_THU) return duLieuThu();
-  const { dungHoaDon } = require('../routes/hoaDon');   // nạp muộn: routes/hoaDon nạp signup-codes → tránh vòng nạp lúc khởi động
+  const { hoaDonCuaQuay } = require('../routes/hoaDon');   // nạp muộn: routes/hoaDon nạp signup-codes → tránh vòng nạp lúc khởi động
   const o = await queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);
   if (!o) return null;
   const items = await query('SELECT * FROM pos_order_items WHERE order_id = ? ORDER BY id', [orderId]);
@@ -237,7 +237,7 @@ async function duLieuVe(orderId) {
   const ma = [...new Set(items.map((m) => m.product_code).filter(Boolean))];
   const nhom = ma.length ? Object.fromEntries((await query(`SELECT code, category FROM pos_products WHERE code IN (${ma.map(() => '?').join(',')})`, ma))
     .map((p) => [p.code, p.category])) : {};
-  const hoaDon = await dungHoaDon(o);
+  const hoaDon = await hoaDonCuaQuay(o);
   // KENH-1a: đơn sàn mang khối `kenh` của hoá đơn (tiền tố + mã sàn) — tem / phiếu pha chế in ô số "GF <mã sàn>" như đường in trình duyệt (GET /orders)
   return { order: { ...o, items, ...(hoaDon.kenh ? { kenh: hoaDon.kenh } : {}) }, hoa_don: hoaDon, settings, nhom };
 }
@@ -489,5 +489,5 @@ async function danhSach() {
   return [...mo, ...xong].map((l) => ({ ...l, so_bill: soHdCuaMa(l.code), in_lai: so(l.in_lai) === 1, co_lenh_sau: so(l.co_lenh_sau) === 1 }));
 }
 
-module.exports = { LOAI, CHE_DO, MAY_CUA, TT_MAY, NHIP_BAO_GIAY, TRAM_TAT_GIAY, DANG_IN_TOI_DA_GIAY, SO_LIEN_TOI_DA,
+module.exports = { duLieuVe, LOAI, CHE_DO, MAY_CUA, TT_MAY, NHIP_BAO_GIAY, TRAM_TAT_GIAY, DANG_IN_TOI_DA_GIAY, SO_LIEN_TOI_DA,
   docTram, mayCuaTo, luuCauHinh, quayGuiIn, quayGuiThu, tramNhan, tramXong, inLaiLenh, inTay, datTamDungApp, tomTat, danhSach, themLenhGift, themLenhLamLai, xepLenhLamLaiChuaIn, duLieuLamLai, inTrinhDuyetLamLai, loaiLamLai };

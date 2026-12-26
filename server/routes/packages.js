@@ -3,6 +3,7 @@
  * CRUD gói template (với lock) + customer packages + per-item delivery tracking
  */
 const express = require('express');
+const congHo = require('../ho/cong');   // DONVI-1b
 const router = express.Router();
 const { query, queryOne, run } = require('../database');
 const { getNow } = require('../utils/helpers');
@@ -261,9 +262,14 @@ router.put('/customer-packages/:id/cancel', authenticate, checkPermission('refun
     const hoan = req.body.hoan === true;
     if (!lyDo) return res.status(400).json({ success: false, code: 'GOI_THIEU_LY_DO', error: 'Phải nhập lý do kết thúc gói' });
     const now = getNow();
+    const [goi] = await query('SELECT order_id FROM pos_customer_packages WHERE id = ?', [id]);
+    const ho = await congHo.xacNhanHoDon({ query }, goi?.order_id ?? null, req.user, req.body);   // DONVI-1b: gói bán ở hộ khác
+    if (ho.chan) return res.status(ho.chan.status).json({ success: false, ...ho.chan.body });
     const kq = await trongGiaoDich(async (tx) => {
       const cp = await tx.queryOne('SELECT * FROM pos_customer_packages WHERE id = ?', [id]);
       if (!cp) return { huy: true, status: 404, body: { success: false, error: 'Không tìm thấy gói KH' } };
+      const chanHo = await congHo.kiemHoDon(tx, cp.order_id == null ? null : await tx.queryOne('SELECT id, ho_id FROM pos_orders WHERE id = ?', [cp.order_id]), req.user, ho.daXacNhan);
+      if (chanHo) return { huy: true, status: chanHo.status, body: { success: false, ...chanHo.body } };
       let tien = { tong: 0 };
       if (hoan) {
         tien = await soTienHoanGoi(tx, cp);

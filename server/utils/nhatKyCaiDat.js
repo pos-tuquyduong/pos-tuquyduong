@@ -98,6 +98,7 @@ const TEN_COT = {
   // DONVI-1a: hộ kinh doanh (cửa ho_kd)
   ten_ho_kd: 'tên hộ kinh doanh', nguoi_dai_dien: 'người đại diện', ma_so_thue: 'mã số thuế', dia_chi: 'địa chỉ', so_dkhkd: 'số GCN đăng ký hộ kinh doanh',
   ngay_cap_dkhkd: 'ngày cấp', noi_cap_dkhkd: 'nơi cấp', ho_lich: 'khung giờ tự đổi hộ', ho_mac_dinh: 'hộ mặc định (ngoài khung giờ)', ho_doi_tay: 'đổi hộ ngay',
+  ho_tong_mau: 'tông màu theo hộ', ho_dong_bill: 'dòng hộ kinh doanh trên bill', ho_tien_dau_ket: 'tiền đầu két theo hộ',
 };
 const tenMuc = (ten, khoa) => { const t = TEN_COT[khoa] || khoa; return ten === khoa ? t : `${ten} · ${t}`; };
 const giauGiaTri = (k, moi) => (kieuCua(k) === 'bi_mat' || kieuCua(k) === 'anh' ? [null, moi === null ? 'đã xoá' : 'đã đổi'] : null);

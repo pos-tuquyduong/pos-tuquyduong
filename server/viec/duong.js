@@ -77,7 +77,7 @@ const xacNhan = (req) => xacNhanNguoiDuyet(req.user, req.body);
 
 const QUYEN_HUY = checkPermission('cancel_order');   // B6: cùng quyền nút Huỷ đơn ở quầy (chủ quán chốt 10.12 câu 1)
 router.post('/yeu-cau', (req, res, next) => {
-  if (req.body?.loai !== 'huy_hoan_ngoai_may') return next();
+  if (!duLieu.laHuy(req.body?.loai)) return next();   // DONVI-1b: huỷ đơn hộ khác đi cùng cửa — loại do máy chủ chọn theo đơn (xinHuy)
   return QUYEN_HUY(req, res, () => {
     const orderId = Number(req.body?.order_id);
     if (!Number.isInteger(orderId) || orderId <= 0) return traLoi(res, [400, 'DON_KHONG_HOP_LE', 'Chọn đơn để xin huỷ']);
@@ -143,7 +143,7 @@ router.post('/yeu-cau', async (req, res) => {
 // QUYEN-THEM-2: danh sách người duyệt huỷ đơn chỉ cho người XIN được (cùng quyền "Huỷ đơn" của cửa xin) — vai khác không thấy ai duyệt được gì.
 router.get('/nguoi-duyet', doc(async (req) => {
   if (!tinh.LOAI_CHON.includes(req.query?.loai)) return { data: [] };
-  if (req.query.loai === 'huy_hoan_ngoai_may' && !(await coQuyen(csdl, req.user.role, 'cancel_order'))) return { data: [] };
+  if (duLieu.laHuy(req.query.loai) && !(await coQuyen(csdl, req.user.role, 'cancel_order'))) return { data: [] };
   return { data: (await duLieu.nguoiDuyetChon(csdl, req.query.loai, req.user.username)).map(({ username, ten, role }) => ({ username, ten, role })) };
 }));
 

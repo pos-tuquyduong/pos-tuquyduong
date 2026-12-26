@@ -14,7 +14,7 @@ const V = require('../routes/wallets');      // CAN-DUYET-2: kiemChinhVi / chinh
 const M = require('../routes/membership');   // CAN-DUYET-2: kiemHang / ghiDongThe — luật hạng MỘT chỗ
 const { ghiNhatKy } = require('../utils/nhatKyDon');
 const { coQuyen } = require('../middleware/auth');   // HOAN-TIEN-2 C2: MỘT vị từ quyền với checkPermission
-const { duocLamDong } = require('../utils/quyenThem');   // OTP-QUAY-2: quyền đích danh của loại có `quyenThem` — CÙNG vị từ với cửa cấp mã (duocLam)
+const { duocLam, duocLamDong, QT_DON_HO_KHAC } = require('../utils/quyenThem');   // OTP-QUAY-2: quyền đích danh của loại có `quyenThem` — CÙNG vị từ với cửa cấp mã (duocLam)
 const { tien: tienHoan, TEN_CACH } = require('../hoan/tinh');   // HOAN-TIEN-2: lời nhật ký đơn của yêu cầu hoàn
 const tangTay = require('./tangTay');   // TANG-TAY-1: kiểm + MỘT hàm ghi của việc tặng điểm / voucher tay
 const vuotCapMa = require('./vuotCapMa');   // OTP-QUAY-2: xin cấp thêm mã đăng nhập App quá trần ngày
@@ -27,6 +27,9 @@ const COT = `id, loai, doi_tuong_id, khach_sdt, ma_cuoi, ly_do_ma, ly_do, nguoi_
   ly_do_tu_choi, lan_in, lenh_in_id, cach_hoan, do_da_pha, du_lieu, nguoi_duyet_chon`;
 const { CHON } = tinh;   // LAM-LAI-1 — MỘT vị từ "người xem được thấy / duyệt" (QUYEN-THEM-2: cùng câu với phiếu kho — viec/tinh.js)
 const HUY = 'huy_hoan_ngoai_may';
+const HUY_HO = 'huy_ho_khac';   // DONVI-1b: huỷ đơn của hộ kinh doanh khác — cùng đường xin huỷ, cùng hàm huỷ
+const LOAI_HUY = [HUY, HUY_HO];
+const laHuy = (loai) => LOAI_HUY.includes(loai);
 const LY_DO_TOI_DA = 240;   // lý do xin huỷ: docLyDoHuy cắt lý do đơn ở 300 — chừa chỗ cho "· xin: <người xin>" lúc duyệt
 // Lỗi của hàm huỷ lúc duyệt mà nghĩa là ĐƠN ĐÃ ĐỔI (không phải người duyệt sai) → yêu cầu "hết hiệu lực", đơn giữ nguyên (chủ quán chốt 10.12 câu 2).
 const DON_DA_DOI = ['DANG_GIAO_KHONG_HUY', 'HUY_CHUYEN_TRUOC', 'CHON_DO_DA_PHA', 'DON_KHONG_HUY_DUOC', 'KHONG_HOAN_NGOAI_MAY'];
@@ -38,14 +41,14 @@ const thanHuy = (y) => ({ ly_do_ma: y.ly_do_ma, ghi_them: y.ly_do || '', hoan_ng
 
 /** LAM-LAI-1 (chat duyệt Q3 — MỘT hàm cho mọi loại "người gửi chọn người duyệt", HOAN-TIEN-2 gọi lại): chủ quán + quản lý đang làm, trừ người gửi —
  *  chỉ người DUYỆT ĐƯỢC `loai` (CÙNG vị từ duocDuyetLoai của thẻ / chuông / cổng duyệt: Cài đặt việc "Chỉ chủ quán" → không liệt kê quản lý;
- *  HOAN-TIEN-2 C2: quản lý bị tắt quyền "Duyệt hoàn tiền" → không liệt kê). */
-async function nguoiDuyetChon(csdl, loai, nguoi) {
+ *  HOAN-TIEN-2 C2: quản lý bị tắt quyền "Duyệt hoàn tiền" → không liệt kê). DONVI-1b: `maThem` = quyền thêm người duyệt còn phải có (đơn của hộ khác). */
+async function nguoiDuyetChon(csdl, loai, nguoi, maThem = null) {
   const cd = await docCaiDat(csdl);
   const ds = await csdl.query(`SELECT username, display_name AS ten, role, quyen_them FROM pos_users WHERE is_active = 1 AND role IN ('owner', 'manager')
     AND username <> ? ORDER BY role = 'owner' DESC, display_name`, [nguoi]);
   const duoc = {};   // quyền theo VAI TRÒ → mỗi vai trò đọc một lần (soát vòng 3: không một câu mỗi người, trong giao dịch ghi)
   for (const vt of new Set(ds.map((n) => n.role))) duoc[vt] = await duocDuyetLoai(csdl, vt, cd, loai);
-  return ds.filter((n) => duoc[n.role] && coMaThem(n, loai)).map(({ quyen_them: _q, ...n }) => n);   // OTP-QUAY-2: + quyền đích danh (cột không ra ngoài)
+  return ds.filter((n) => duoc[n.role] && coMaThem(n, loai) && (!maThem || duocLamDong(n, maThem))).map(({ quyen_them: _q, ...n }) => n);   // OTP-QUAY-2: + quyền đích danh (cột không ra ngoài)
 }
 /** OTP-QUAY-2 (chủ quán 25.12) — loại có `quyenThem` (vuot_cap_ma: "Cấp mã App") chỉ người được trao ĐÍCH DANH duyệt: chủ quán luôn; quản lý khi được trao đúng
  *  mã (duocLamDong — MỘT vị từ với cửa cấp mã). Loại khác: true. `dong` = dòng pos_users (role, quyen_them). */
@@ -54,12 +57,12 @@ const coMaThem = (dong, loai) => { const ma = tinh.LOAI[loai]?.quyenThem; return
 const nguoiCoMaThem = async (csdl, nguoi, loai) => !tinh.LOAI[loai]?.quyenThem
   || coMaThem(await csdl.queryOne('SELECT role, quyen_them FROM pos_users WHERE username = ? AND is_active = 1', [nguoi]), loai);
 /** Người gửi chọn `chon` → đúng người trong nguoiDuyetChon | null (chọn sai / không được duyệt loại này). */
-const timNguoiDuyetChon = async (csdl, loai, nguoi, chon) => (await nguoiDuyetChon(csdl, loai, nguoi)).find((n) => n.username === chon) || null;
+const timNguoiDuyetChon = async (csdl, loai, nguoi, chon, maThem = null) => (await nguoiDuyetChon(csdl, loai, nguoi, maThem)).find((n) => n.username === chon) || null;
 /** QUYEN-THEM-1 luật 12 — người duyệt của một yêu cầu XIN (loại trong tinh.LOAI_CHON): `nguoiDuyet` phải nằm trong nguoiDuyetChon; không gửi (tab quầy cũ)
  *  → người đầu danh sách (chủ quán). MỘT chỗ cho xinIn, xinViec, xinHuy và phiếu kho (kho/duong.js ganNguoiDuyet).
  *  → { chon, ds (cả danh sách — phiếu kho xét có cần hỏi không) } | loi 400 NGUOI_DUYET_SAI (cả khi danh sách rỗng). */
-async function chonNguoiDuyet(tx, loai, nguoi, nguoiDuyet) {
-  const ds = await nguoiDuyetChon(tx, loai, nguoi);
+async function chonNguoiDuyet(tx, loai, nguoi, nguoiDuyet, maThem = null) {
+  const ds = await nguoiDuyetChon(tx, loai, nguoi, maThem);
   const chon = nguoiDuyet === undefined || nguoiDuyet === null ? ds[0] : ds.find((n) => n.username === nguoiDuyet);
   return chon ? { chon, ds } : loi(400, 'NGUOI_DUYET_SAI', 'Chọn người duyệt trong danh sách (không chọn chính mình)');
 }
@@ -111,7 +114,7 @@ const docYeuCau = (csdl, id, luc) => csdl.queryOne(`SELECT ${COT} FROM pos_yeu_c
 const docJson = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
 const choMan = (y, luc) => {
   const x = { ...y, du_lieu: docJson(y.du_lieu) };
-  return { ...x, ly_do: y.loai === HUY ? require('../routes/orders').docLyDoHuy(thanHuy(y))?.chu || y.ly_do_ma : tinh.tenLyDo(y),
+  return { ...x, ly_do: laHuy(y.loai) ? require('../routes/orders').docLyDoHuy(thanHuy(y))?.chu || y.ly_do_ma : tinh.tenLyDo(y),
     ly_do_ghi: y.ly_do, ten_loai: tinh.LOAI[y.loai]?.ten || y.loai, mo_ta: tinh.moTa(x),
     cho_phut: tinh.choPhut(y.xin_luc, luc), con_phut: y.trang_thai === 'cho' ? tinh.conPhut(y.het_han, luc) : null, lan_in: y.lan_in == null ? null : Number(y.lan_in) };
 };
@@ -213,7 +216,9 @@ async function lamViec(tx, y, nguoi, luc) {
   if (y.loai === HOAN) {   // HOAN-TIEN-2: khoản hoàn cùng giao dịch câu chốt; đơn đã đổi (hoàn / huỷ / đền / chuyến giao) → hết hiệu lực
     const r = await require('../hoan/duLieu').thucHien(tx, y, { nguoi, luc });
     if (HOAN_DA_DOI.includes(r.loi?.[1])) return { ...loi(409, 'HET_HIEU_LUC', r.loi[2]), het_hieu_luc: r.loi[2] };
-    return r.loi ? r : { hoan: r.hoan };   // HOAN-TIEN-2b: người duyệt in phiếu chi / gắn ảnh ngay bằng hoan.id
+    if (r.loi) return r;
+    await require('../ho/cong').ghiDuyetTuXa(tx, y.doi_tuong_id, nguoi);   // DONVI-1b
+    return { hoan: r.hoan };   // HOAN-TIEN-2b: người duyệt in phiếu chi / gắn ảnh ngay bằng hoan.id
   }
   return loi(400, 'YEU_CAU_KHONG_HOP_LE', 'Loại yêu cầu không có — không làm gì');   // loại lạ (dòng cũ / việc khác chưa gộp): KHÔNG có nhánh mặc định làm việc thật
 }
@@ -288,7 +293,7 @@ async function kiemDuyet(csdl, { id, nguoi, vaiTro, luc }) {
 
 /** Quyền riêng của loại (ngoài Cài đặt việc) — CÙNG vị từ coQuyen của checkPermission (chủ quán luôn có): duyệt huỷ đơn = huỷ đơn → "Huỷ đơn" (cùng cổng
  *  trong hàm huỷ); HOAN-TIEN-2 C2 (chủ quán 17.12): duyệt hoàn tiền → "Duyệt hoàn tiền" (approve_refund, cùng quyền duyệt hoàn cũ). */
-const QUYEN_LOAI = { [HUY]: ['cancel_order', 'Huỷ đơn'], [HOAN]: ['approve_refund', 'Duyệt hoàn tiền'] };
+const QUYEN_LOAI = { [HUY]: ['cancel_order', 'Huỷ đơn'], [HUY_HO]: ['cancel_order', 'Huỷ đơn'], [HOAN]: ['approve_refund', 'Duyệt hoàn tiền'] };
 const coQuyenLoai = (csdl, vaiTro, loai) => (QUYEN_LOAI[loai] ? coQuyen(csdl, vaiTro, QUYEN_LOAI[loai][0]) : true);
 /** TANG-TAY-1 — cách làm của vai trò với loại (tinh.cachLam): loại có `quyen` (tang_tay) theo ô "Ai được làm gì" — CÙNG coQuyen của checkPermission;
  *  loại khác theo Cài đặt việc như cũ. MỘT vị từ cho cổng route (trước PIN), xinViec (trong giao dịch) và nút ở màn (tomTat.cach_lam). `cd` = cài đặt của loại. */
@@ -319,7 +324,7 @@ async function duyet(tx, ai) {
   if (k.loi) return k;
   const l = await chot(tx, ai, "trang_thai = 'duyet'");
   if (l) return l;
-  if (k.y.loai === HUY) return duyetHuy(tx, ai, k.y);
+  if (laHuy(k.y.loai)) return duyetHuy(tx, ai, k.y);
   if (k.y.loai !== 'in_gift') {   // CAN-DUYET-2: ba loại mới — việc thật của route cũ, cùng giao dịch với câu chốt
     const v = await lamViec(tx, k.y, ai.nguoi, ai.luc);
     return v.loi ? v : { yeu_cau: choMan(await docYeuCau(tx, ai.id, ai.luc), ai.luc), ...(v.hoan ? { hoan: v.hoan } : {}) };
@@ -346,14 +351,17 @@ async function xinHuy(tx, { orderId, body, user, luc }) {
   if (!order) return loi(404, 'KHONG_THAY', 'Không thấy đơn');
   const cd = (await docCaiDat(tx))[HUY];
   const k = order.status === 'completed' ? gh.cachHuyDon(order, await tx.queryOne('SELECT * FROM pos_giao_chuyen WHERE order_id = ?', [order.id]), user, cd) : null;
+  // DONVI-1b: đơn của hộ khác mà người xin không có quyền → xin được cả đơn thường (loại huy_ho_khac), người duyệt phải có quyền đó
+  const hoKhac = duocLam(user, QT_DON_HO_KHAC) ? null : await require('../ho/cong').hoKhac(tx, order);
+  if (hoKhac && k?.cach !== 'hoan_ngoai_may') return xinHuyHoKhac(tx, { order, k, hoKhac, body, user, luc });
   // lỗi kèm cach_huy hiện tại (cùng thân lỗi route huỷ) → hộp Huỷ đơn tự sang nhánh đúng, chữ đã gõ giữ nguyên
   if (k?.cach !== 'hoan_ngoai_may') return { loi: [409, 'KHONG_HOAN_NGOAI_MAY', 'Đơn này không còn xin huỷ "đã hoàn tiền ngoài máy" — làm theo hộp', { cach_huy: k }] };
-  if (k.duoc) return { loi: [409, 'TU_HUY_DUOC', 'Bạn tự huỷ được đơn này — bấm "Huỷ — đã hoàn tiền ngoài máy"', { cach_huy: k }] };
+  if (k.duoc && !hoKhac) return { loi: [409, 'TU_HUY_DUOC', 'Bạn tự huỷ được đơn này — bấm "Huỷ — đã hoàn tiền ngoài máy"', { cach_huy: k }] };
   const lyDo = body?.ly_do_ma != null ? docLyDoHuy(body) : null;
   if (!lyDo) return loi(400, 'LY_DO_BAT_BUOC', 'Chọn lý do huỷ (chọn "Khác" thì ghi thêm)');
   if (!gh.CACH_HOAN_NGOAI_MAY.includes(body.hoan_ngoai_may)) return loi(400, 'HOAN_NGOAI_MAY_SAI', 'Chọn đã hoàn bằng Tiền mặt (từ két) hoặc Chuyển khoản');
   if (k.chon_do && !['dung_lai', 'bo_di'].includes(body.do_da_pha)) return { loi: [400, 'CHON_DO_DA_PHA', 'Chọn đồ đã pha: "Dùng cho đơn khác" hoặc "Bỏ đi"', { cach_huy: k }] };
-  const nd = await chonNguoiDuyet(tx, HUY, user.username, body.nguoi_duyet);   // QUYEN-THEM-2: ĐÚNG MỘT người duyệt (không gửi → chủ quán)
+  const nd = await chonNguoiDuyet(tx, HUY, user.username, body.nguoi_duyet, hoKhac ? QT_DON_HO_KHAC : null);   // QUYEN-THEM-2: ĐÚNG MỘT người duyệt (không gửi → chủ quán)
   if (nd.loi) return nd;
   await ghiHetHan(tx, luc);
   const them = String(body.ghi_them ?? '').trim().slice(0, LY_DO_TOI_DA) || null;   // người duyệt đọc đúng chữ sẽ ghi vào đơn
@@ -365,16 +373,38 @@ async function xinHuy(tx, { orderId, body, user, luc }) {
   return { yeu_cau: choMan(y, luc), moi: r.changes === 1 };
 }
 
+/** DONVI-1b — xin huỷ đơn của hộ khác (đơn không thuộc nhánh "đã hoàn tiền ngoài máy"). Đơn phải còn huỷ được theo đúng luật huỷ của quầy (kiểm lại lúc
+ *  duyệt bằng chính hàm huỷ). Người duyệt chọn ĐÍCH DANH, không chọn → chủ quán. */
+async function xinHuyHoKhac(tx, { order, k, hoKhac, body, user, luc }) {
+  const { docLyDoHuy } = require('../routes/orders');
+  if (order.status !== 'completed') return loi(409, 'DON_KHONG_HUY_DUOC', 'Đơn không còn huỷ được — tải lại');
+  if (k && !['huy', 'chon_do_da_pha'].includes(k.cach)) return { loi: [409, 'DON_GIAO_KHONG_HUY', 'Đơn đang giao — huỷ chuyến hoặc xử lý sự cố trước', { cach_huy: k }] };
+  const lyDo = body?.ly_do_ma != null ? docLyDoHuy(body) : null;
+  if (!lyDo) return loi(400, 'LY_DO_BAT_BUOC', 'Chọn lý do huỷ (chọn "Khác" thì ghi thêm)');
+  if (k?.chon_do && !['dung_lai', 'bo_di'].includes(body.do_da_pha)) return { loi: [400, 'CHON_DO_DA_PHA', 'Chọn đồ đã pha: "Dùng cho đơn khác" hoặc "Bỏ đi"', { cach_huy: k }] };
+  const nd = await chonNguoiDuyet(tx, HUY_HO, user.username, body.nguoi_duyet);
+  if (nd.loi) return nd;
+  await ghiHetHan(tx, luc);
+  const them = String(body.ghi_them ?? '').trim().slice(0, LY_DO_TOI_DA) || null;
+  const r = await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han, do_da_pha, nguoi_duyet_chon, du_lieu)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+  [HUY_HO, order.id, order.code, lyDo.ma, them, user.username, luc, tinh.congPhut(luc, (await docCaiDat(tx))[HUY_HO].het_han_phut), k?.chon_do ? body.do_da_pha : null,
+    nd.chon.username, JSON.stringify({ ho: hoKhac.ho, ten_ho: hoKhac.ten, tong: Number(order.total) || 0 })]);
+  const y = await tx.queryOne(`SELECT ${COT} FROM pos_yeu_cau WHERE loai = ? AND doi_tuong_id = ? AND trang_thai = 'cho'`, [luc, HUY_HO, order.id]);
+  return { yeu_cau: choMan(y, luc), moi: r.changes === 1 };
+}
+
 /** Duyệt xin huỷ — trong giao dịch của duyet (đã chốt yêu cầu): huỷ bằng CHÍNH hàm huỷ của quầy, người huỷ = người duyệt, cách hoàn = cách đã xin.
  *  Hàm huỷ kiểm lại cachHuyDon LÚC DUYỆT; đơn đã đổi → { loi, het_hieu_luc } (nơi gọi rollback rồi ghiHetHieuLuc). */
 async function duyetHuy(tx, ai, y) {
-  const kq = await require('../routes/orders').huyDonTrongGiaoDich(tx, { orderId: y.doi_tuong_id, user: ai.user, now: ai.luc,
+  const kq = await require('../routes/orders').huyDonTrongGiaoDich(tx, { orderId: y.doi_tuong_id, user: ai.user, now: ai.luc, hoDaQua: true,   // DONVI-1b: đã qua cổng hộ lúc xin + người duyệt gõ PIN
     body: { ...thanHuy(y), ghi_them: [y.ly_do, `xin: ${y.nguoi_xin}`].filter(Boolean).join(' · ') } });   // lý do đơn "<lý do> · xin: <người xin>" (lý do đã cắt LY_DO_TOI_DA lúc xin)
   if (kq.loi) {
     const { status, body } = kq.loi;
     if (status === 404 || DON_DA_DOI.includes(body?.code)) return { ...loi(409, 'HET_HIEU_LUC', `Đơn đã đổi — không huỷ được: ${body?.error}`), het_hieu_luc: body?.error || 'đơn đã đổi' };
     return loi(status, body?.code || 'KHONG_HUY_DUOC', body?.error || 'Không huỷ được đơn');
   }
+  await require('../ho/cong').ghiDuyetTuXa(tx, y.doi_tuong_id, ai.nguoi);
   return { yeu_cau: choMan(await docYeuCau(tx, ai.id, ai.luc), ai.luc), hoan: kq.hoan };
 }
 
@@ -393,7 +423,7 @@ async function ghiHetHieuLuc(csdl, ai, lyDo) {
 async function dongYeuCauHuy(tx, orderId, nguoi, luc, lyDo) {
   const gt = [lyDo, nguoi, luc];
   await roiChoHoan(tx, { dk: 'doi_tuong_id = ? AND het_han > ?', thamSo: [orderId, luc], dat: DAT_HHL, datThamSo: gt, viec: `— hết hiệu lực: ${lyDo}`, nguoi });
-  return tx.run(`UPDATE pos_yeu_cau SET ${DAT_HHL} WHERE loai = ? AND doi_tuong_id = ? AND trang_thai = 'cho' AND het_han > ?`, [...gt, HUY, orderId, luc]);
+  return tx.run(`UPDATE pos_yeu_cau SET ${DAT_HHL} WHERE loai IN (?, ?) AND doi_tuong_id = ? AND trang_thai = 'cho' AND het_han > ?`, [...gt, ...LOAI_HUY, orderId, luc]);
 }
 
 async function tuChoi(tx, ai, lyDo) {
@@ -481,8 +511,8 @@ async function tomTat(csdl, { nguoi, vaiTro, luc, dangMo }) {
   // (quá hạn mà chưa ai ghi: đọc bằng TT, lúc = het_han — nhịp hỏi không ghi CSDL)
   const ketQua = (await csdl.query(`SELECT id, ma_cuoi, ${TT} AS trang_thai, nguoi_xu_ly, COALESCE(xu_ly_luc, het_han) AS xu_ly_luc, cach_hoan, ly_do_tu_choi,
       (SELECT h.so_tien FROM pos_hoan_tien_mat h WHERE h.order_id = pos_yeu_cau.doi_tuong_id) AS so_tien
-    FROM pos_yeu_cau WHERE loai = ? AND nguoi_xin = ? AND ${TT} IN ('duyet', 'tu_choi', 'het_hieu_luc', 'het_han') AND COALESCE(xu_ly_luc, het_han) >= ? ORDER BY id`,
-  [luc, HUY, nguoi, luc, luc.slice(0, 10) + 'T00:00:00'])).map((d) => ({ ...d, id: Number(d.id), so_tien: d.so_tien == null ? null : Number(d.so_tien) }));
+    FROM pos_yeu_cau WHERE loai IN (?, ?) AND nguoi_xin = ? AND ${TT} IN ('duyet', 'tu_choi', 'het_hieu_luc', 'het_han') AND COALESCE(xu_ly_luc, het_han) >= ? ORDER BY id`,
+  [luc, ...LOAI_HUY, nguoi, luc, luc.slice(0, 10) + 'T00:00:00'])).map((d) => ({ ...d, id: Number(d.id), so_tien: d.so_tien == null ? null : Number(d.so_tien) }));
   const cachLam = {};   // CAN-DUYET-2: nút cũ hiện gì (cả nhân viên); TANG-TAY-1: CÙNG cachLamLoai với cổng
   for (const ma of tinh.LOAI_LAM) cachLam[ma] = await cachLamLoai(csdl, vaiTro, cd[ma], ma);
   if (vaiTro !== 'owner' && vaiTro !== 'manager') return { so: 0, cho_ids: [], cho_loai: {}, phieu_ids: [], de_biet: [], ket_qua: ketQua, am, im, cach_lam: cachLam };
@@ -498,7 +528,7 @@ async function tomTat(csdl, { nguoi, vaiTro, luc, dangMo }) {
   const deBiet = biet.length
     ? await csdl.query(`SELECT id, loai, ma_cuoi, khach_sdt, du_lieu, nguoi_xu_ly, xu_ly_luc, lan_in, cach_hoan,
         CASE WHEN loai = '${HOAN}' THEN (SELECT h.so_tien FROM pos_hoan_tien h WHERE h.yeu_cau_id = pos_yeu_cau.id)
-          ELSE (SELECT h.so_tien FROM pos_hoan_tien_mat h WHERE pos_yeu_cau.loai = '${HUY}' AND h.order_id = pos_yeu_cau.doi_tuong_id) END AS so_tien
+          ELSE (SELECT h.so_tien FROM pos_hoan_tien_mat h WHERE pos_yeu_cau.loai IN ('${HUY}', '${HUY_HO}') AND h.order_id = pos_yeu_cau.doi_tuong_id) END AS so_tien
       FROM pos_yeu_cau WHERE ${dsLoai(biet)} AND trang_thai = 'duyet' AND ly_do_ma <> 'chu_in_thang' AND nguoi_xu_ly <> ? AND xu_ly_luc >= ? ORDER BY id`,
     [...biet, nguoi, luc.slice(0, 10) + 'T00:00:00'])
     : [];
@@ -530,4 +560,4 @@ async function choThe(csdl, ids, luc) {
   return kq;
 }
 
-module.exports = { nguoiDuyetChon, timNguoiDuyetChon, chonNguoiDuyet, ghiHetHan, docCaiDat, luuCaiDat, xinIn, xinHuy, kiemThan, kiemViec, xinViec, cachLamLoai, kiemDuyet, duyet, ghiHetHieuLuc, dongYeuCauHuy, tuChoi, ghiInThang, hop, tomTat, soIn, choThe };
+module.exports = { laHuy, nguoiDuyetChon, timNguoiDuyetChon, chonNguoiDuyet, ghiHetHan, docCaiDat, luuCaiDat, xinIn, xinHuy, kiemThan, kiemViec, xinViec, cachLamLoai, kiemDuyet, duyet, ghiHetHieuLuc, dongYeuCauHuy, tuChoi, ghiInThang, hop, tomTat, soIn, choThe };
