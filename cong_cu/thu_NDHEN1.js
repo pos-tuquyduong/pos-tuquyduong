@@ -395,6 +395,19 @@ async function main() {
     await nhip(cong(MAI, 65));
     const g = (await banNay()).gia_tri;
     k('L4c nhịp sau thử lại đúng thứ tự: giá trị cuối là của lịch muộn nhất', (await tt()) === 'xong,xong,xong,xong' && g.x === 'muộn' && g.y === 'muộn hơn' && g.z === 1 && (await soBan()) === 5, `${await tt()} ${s(g)}`);
+    // rớt mạng ở câu ĐỌC đầu tiên của lịch (người hẹn, quyền) — không được hiểu nhầm là "tài khoản bị khoá"
+    const cn = require(path.join(SV, 'nd', 'cauNoi.js')), kqDoc = [];
+    for (const ham of ['timNguoiDung', 'coQuyen']) {
+      await dungNen(); await datQuyen({ nd_xem: 1, nd_sua: 1, nd_cap_nhat: 1 });
+      await luu('nen', ham); const id = await hen(MAI, ham, veQly);
+      const that = cn[ham];
+      cn[ham] = async () => { throw new Error('rot mang gia'); };
+      try { await nhip(MAI); } finally { cn[ham] = that; }
+      const giua = (await henNay(id)).trang_thai;
+      await nhip(cong(MAI, 60));
+      kqDoc.push(`${ham} ${giua} ${(await henNay(id)).trang_thai} ${await soBan()}`);
+    }
+    k('L6 lỗi kho lúc ĐỌC người hẹn / quyền → lịch vẫn "cho", không thành "loi"; nhịp sau đăng', s(kqDoc) === s(['timNguoiDung cho xong 2', 'coQuyen cho xong 2']), s(kqDoc));
     let nem = '';
     try { await M2.H.chayNhip.call(null, () => { throw new Error('đồng hồ hỏng'); }); } catch (e) { nem = e.message; }
     k('L5 cả nhịp hỏng → không ném ra ngoài (máy chủ quầy không sập)', nem === '', nem);
@@ -475,6 +488,15 @@ async function main() {
     await nhip(gioVn(60));
     k('K5 lịch trong tệp đã qua giờ → "loi" có lý do + giờ, KHÔNG tự đăng; lịch còn hạn vẫn chờ', n2.status === 200 && s(h2.map((h) => h.trang_thai)) === s(['loi', 'cho']) && /tệp/.test(h2[0].ly_do) && !!h2[0].xong_luc && h2[1].ly_do === null && h2[1].xong_luc === null
       && (await soBan()) === tep.ban.length && s((await nk('hen_loi')).slice(-1).map(({ luc, ...x }) => x)) === s([{ nguoi: 'admin', viec: 'hen_loi', so_ban: null, so_khoa: 2 }]), s(h2.map((h) => [h.trang_thai, h.ly_do, h.xong_luc])));
+    // giờ hẹn ĐÚNG BẰNG lúc nhập: nhập thẳng trong tiến trình này, chỉ nhận lượt mà đồng hồ không sang giây giữa chừng
+    let bang = null;
+    for (let i = 0; i < 20 && !bang; i++) {
+      await don();
+      const luc = gioVn();
+      await D.nhapToanBo('admin', T.kiemTepNhap({ ...tep, hen: [{ ...HEN[0], luc }] }).du_lieu);
+      if (gioVn() === luc) bang = (await q('SELECT trang_thai FROM nd_hen'))[0];
+    }
+    k('K5b lịch trong tệp có giờ ĐÚNG BẰNG lúc nhập → "loi", không tự đăng', bang?.trang_thai === 'loi', s(bang));
     await don();
     const { hen: _bo, ...tepCu } = tep;   // eslint-disable-line no-unused-vars
     const n3 = await nhapTb({ ...tepCu, nhat_ky: tep.nhat_ky.filter((n) => !/hen/.test(n.viec)) });
@@ -496,6 +518,10 @@ async function main() {
       && (await so('SELECT COUNT(*) FROM nd_hen')) === 0, kq.join(' · ') + ` / ${moTa(to)} / ${moTa(n21)}`);
     const n20 = await nhapTb({ ...tep, hen: Array(20).fill(m) });
     k('K8b (K5) đúng 20 lịch → nhập được', n20.status === 200 && n20.j.so_hen === 20, moTa(n20));
+    await don();
+    const vua1 = await nhapTb({ ...tep, hen: [{ ...m, gia_tri: { a: 'a'.repeat(1048576 - 8) } }] });   // {"a":""} = 8 byte
+    k('K8c (K5) lịch trong tệp đúng 1.048.576 byte → nhập được', vua1.status === 200 && vua1.j.so_hen === 1, moTa(vua1));
+    await don(); await nhapTb({ ...tep, hen: Array(20).fill(m) });
     const ex = await goi(A, 'GET', '/api/pos/backup/export-all', { ve: vePos });
     const wb = XLSX.read(ex.b, { type: 'buffer' });
     let tepEx = {};

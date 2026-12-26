@@ -39,7 +39,7 @@ DOC_TU_CODE: ND-API-1 + ND-HEN-1 (server/nd/duong.js, xacThuc.js, tinh.js, duLie
 | `POST /quay-lai` | `nd_cap_nhat` | `{ so, ban_goc, ghi_chu? }` (`ghi_chu` ≤ 500 ký tự) | `so_ban, tu_ban` — tạo bản MỚI cùng nội dung bản `so`, không xoá gì, nháp giữ nguyên |
 | `POST /anh` | `nd_sua` | multipart, MỘT tệp ở trường `anh` | `ma, url, loai, kich_thuoc, moi` — `url` = `/api/nd/anh/<ma>`; trùng mã → ảnh cũ, `moi: false` |
 | `GET /xuat` | `nd_xuat_nhap` hoặc khoá sao lưu | — | tệp JSON (tải về): `{ dinh_dang: 1, xuat_luc, ban[], nhap[], anh[] { ma, loai, kich_thuoc, luc, du_lieu_base64 }, nhat_ky[] { nguoi, luc, viec, so_ban, so_khoa }, hen[] { luc, gia_tri, ghi_chu, nguoi, tao_luc } }` — `hen[]` chỉ gồm lịch đang chờ |
-| `POST /nhap-toan-bo` | `nd_xuat_nhap` | nguyên tệp của `GET /xuat` (JSON, ≤ 50 MB) | `so_luong_ban, so_nhap, so_anh, so_nhat_ky, so_hen` (số LƯỢNG đã nhập) — CHỈ khi kho trống (không bản, không nháp, không ảnh, không lịch đang chờ); tệp cũ không có `hen` vẫn nhập được; lịch đã qua giờ lúc nhập → `loi`, KHÔNG tự đăng; tệp phải có đúng một bản đang chạy và đó là bản số lớn nhất; bản đang chạy + mọi nháp trong tệp ≤ 1 MB (như `PUT /nhap`) |
+| `POST /nhap-toan-bo` | `nd_xuat_nhap` | nguyên tệp của `GET /xuat` (JSON, ≤ 50 MB) | `so_luong_ban, so_nhap, so_anh, so_nhat_ky, so_hen` (số LƯỢNG đã nhập) — CHỈ khi kho trống (không bản, không nháp, không ảnh, không lịch đang chờ); tệp cũ không có `hen` vẫn nhập được; tệp có hơn 20 lịch → 400 `QUA_NHIEU_HEN`; lịch đã qua giờ lúc nhập → `loi`, KHÔNG tự đăng; tệp phải có đúng một bản đang chạy và đó là bản số lớn nhất; bản đang chạy + mọi nháp trong tệp ≤ 1 MB (như `PUT /nhap`) |
 
 ## Quy tắc
 - **Khoá** `[a-zA-Z0-9._-]`, 1–80 ký tự. **Giá trị**: chuỗi / số / đúng-sai / mảng / object (không `null`).
@@ -54,6 +54,8 @@ DOC_TU_CODE: ND-API-1 + ND-HEN-1 (server/nd/duong.js, xacThuc.js, tinh.js, duLie
 - **Hẹn giờ** (`cap-nhat` có `luc`, từ v2):
   - `luc` = giờ Việt Nam `YYYY-MM-DDTHH:mm:ss`, phải SAU bây giờ và không quá 366 ngày; sai → 400 `GIO_HEN_SAI`. CÓ trường `luc` là hẹn giờ — gửi `null` / rỗng cũng 400,
     không lặng lẽ đăng ngay; muốn đăng ngay thì KHÔNG gửi trường này. Các phép kiểm khác như đăng ngay (`ban_goc`, có nháp, ≤ 1 MB). Tối đa 20 lịch đang chờ → 400 `QUA_NHIEU_HEN`.
+  - **Nháp đã hẹn vẫn là nháp.** Bấm đăng ngay, hoặc hẹn thêm một lịch khác, thì MỌI nháp đang có đều đi theo — kể cả các mục đang chờ ở lịch trước (đăng ngay = các mục đó ra khách
+    ngay). Muốn đăng riêng thứ khác: bỏ nháp các mục đã hẹn (`DELETE /nhap/:khoa`) rồi mới đăng; lịch đã chụp giá trị nên vẫn đăng đủ, nhưng khi đó huỷ lịch là mất nội dung ấy.
   - Lịch chụp giá trị mọi nháp LÚC HẸN. Sửa nháp tiếp không đổi lịch; muốn đổi lịch thì huỷ rồi hẹn lại.
   - **Giờ đăng có thể trễ tối đa khoảng một phút** (máy chủ xem lịch mỗi 60 giây). Máy chủ đang ngủ / khởi động lại lúc tới giờ → đăng bù ngay khi thức.
   - Tới giờ: bản mới = bản đang chạy LÚC ĐÓ + các khoá trong lịch (thay đổi khác từ lúc hẹn còn nguyên), `nguoi` / `ghi_chu` của lịch. Nháp giống hệt giá trị vừa đăng thì xoá, nháp đã

@@ -1,6 +1,6 @@
 /**
  * ND-API-1 — mọi câu đọc / ghi bảng nd_* (bước nâng cấp 027; hẹn giờ: 116). Không chạm bảng nào khác.
- * Đường ghi bản (cập nhật, quay lại, nhập toàn bộ) chạy trong MỘT giao dịch ghi: đọc bản đang chạy TRONG giao dịch rồi mới so ban_goc —
+ * Đường ghi bản (cập nhật, quay lại, đăng theo giờ hẹn, nhập toàn bộ) chạy trong MỘT giao dịch ghi: đọc bản đang chạy TRONG giao dịch rồi mới so ban_goc —
  * hai người bấm cùng lúc thì người sau thấy bản mới → 409 CO_BAN_MOI_HON. Chỉ mục nd_ban_mot_dang_chay giữ "đúng MỘT bản đang chạy".
  * Q-C: câu đọc nặng chỉ lấy MỘT dòng (xuất đọc từng bản, từng ảnh; danh sách phiên bản không kèm gia_tri).
  */

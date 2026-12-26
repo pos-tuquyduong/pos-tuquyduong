@@ -19,6 +19,10 @@ Hợp đồng đầy đủ: `HOP_DONG_API_ND.md` (`PHIEN_BAN: 2`). Chỉ THÊM �
 ## App cần để ý
 - **"Đăng ngay" thì ĐỪNG gửi trường `luc`.** Gửi `luc: null` hay `""` sẽ bị 400 — cố ý, để không lỡ đăng ngay khi người dùng định hẹn.
 - **Giờ đăng có thể trễ tối đa khoảng một phút** (máy chủ ngủ lúc tới giờ thì đăng bù khi thức). Nên ghi "khoảng 08:00", đừng đếm ngược tới giây.
+- **QUAN TRỌNG — nháp đã hẹn vẫn nằm trong nháp.** Hẹn nội dung Tết cho tuần sau, rồi hôm nay sửa giờ mở cửa và bấm Đăng ngay → nội dung Tết cũng ra khách NGAY (Đăng ngay gộp mọi nháp).
+  Hẹn thêm một lịch khác cũng vậy: lịch mới chụp cả các mục của lịch trước. App nên: khi bấm Đăng / hẹn mà có mục đang chờ ở lịch khác (so `khoa[]` của `GET /hen` với danh sách nháp) thì hỏi
+  lại, hoặc sau khi hẹn xong gợi ý bỏ nháp các mục đó (`DELETE /nhap/:khoa`) — lịch đã chụp giá trị nên vẫn đăng
+  đủ; chỉ khi HUỶ lịch thì nội dung ấy mất (không còn nháp), nên câu hỏi lúc huỷ cần nói rõ.
 - Lịch chụp nội dung **lúc bấm hẹn**. Sửa nháp sau đó không đổi lịch; muốn đổi thì huỷ rồi hẹn lại. Nên nói rõ câu này trên màn hẹn giờ.
 - Sau khi lịch đăng: nháp giống hệt thì tự hết, nháp đã sửa tiếp thì còn. App đang mở sẵn mà bấm Đăng sẽ gặp 409 `CO_BAN_MOI_HON` như khi có người khác đăng → tải lại rồi làm tiếp.
 - Hai lịch cùng một mục, khác giờ: cả hai đều chạy, giờ sau đè giờ trước. "Quay lại bản cũ" không huỷ lịch.
