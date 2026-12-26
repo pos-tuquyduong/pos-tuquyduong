@@ -366,6 +366,16 @@ async function main() {
     datHo(3, undefined);
     k('N17 hộ 2 thiếu BIN → false; CONG_QR=sepay → hộ 1 true, hộ 2 false; thêm hộ 3 chỉ bằng biến TINGEE_HO3_* → true (không sửa code)',
       thieu === false && s1 === true && s2 === false && h3 === true, `${thieu} ${s1} ${s2} ${h3}`);
+    // Hộ 3 trọn đường: QR + webhook ký khoá hộ 3 → đơn ho_id 3 (tên biến quét từ môi trường, không danh sách viết cứng).
+    const TG3 = { id: 'h3_' + ngauNhien(), khoa: 'h3k_' + ngauNhien(), soTk: 'VQRHOBA0003', bin: '970415' };
+    await db.run("INSERT INTO pos_ho_kd (id, ten_ho_kd, dang_dung, tao_luc) VALUES (3, 'Hộ ba', 1, ?)", [getNow()]);
+    datHo(3, TG3);
+    const p3 = await phienHo(3);
+    const r3 = await guiT(baoT(p3, { clientId: TG3.id, vaAccountNumber: TG3.soTk }), TG3.khoa);
+    datHo(3, undefined);
+    await db.run('UPDATE pos_ho_kd SET dang_dung = 0 WHERE id = 3');
+    k('N17b hộ 3 chỉ thêm biến TINGEE_HO3_*: QR trỏ số hộ 3, tin ký khoá hộ 3 → chốt, đơn ho_id = 3', tkCuaQr(p3.qr).soTk === TG3.soTk && nhan(r3)
+      && await hoDonPhien(p3.id) === 3, `${js(tkCuaQr(p3.qr))} · ${moTa(r3)}`);
 
     const g = await goi('GET', '/pos/settings');
     const cac = g.j.cong_qr?.cac_ho;
