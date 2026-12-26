@@ -118,6 +118,10 @@ async function main() {
     k('T4 nút chính, thanh bên, thanh đáy, thẻ món không còn mã đỏ viết cứng', /var\(--nut-tren\)/.test(luat(/^\.btn-primary\b/)) && cung.length === 0, js(cung));
     const bh = DOC('pages/BanHang/banHang.css');
     k('T5 màn Bán hàng: màu thương hiệu (--bh-tong) lấy từ --primary', /--bh-tong:\s*var\(--primary\)/.test(bh), (bh.match(/--bh-tong:[^;]*/) || ['không có'])[0]);
+    // Chat ghép 27.12: tab Khách (KHACH-TQ-1) viết sau tông màu — chỗ thương hiệu của nó cũng đổi theo hộ; --do chỉ dành cho nhãn "đang khoá"
+    const kq = DOC('pages/Khach/khach.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const cungKq = [...kq.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /#(8d1f1f|c42020|a51b1b|b91c1c|fff0ea|f3e9dc)/i.test(m[2]) || (/var\(--do\)/.test(m[2]) && !/kq-khoa/.test(m[1]))).map((m) => m[1].trim());
+    k('T6 tab Khách: dải tổng quan, nút chính, ô đang chọn, cột biểu đồ theo tông của hộ', /\.kq-v4 \.chinh \{[^}]*var\(--nut-tren\)/.test(kq) && cungKq.length === 0, js(cungKq));
   });
 
   // ═════════════════════════════════════════════════════════════════════════

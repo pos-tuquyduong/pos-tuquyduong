@@ -2,7 +2,7 @@ DONVI-1b — bằng chứng đỏ (K3): 15 bài mới / sửa, chạy trên code
 Bài CŨ sửa là bài sửa thường (luật 6.8): hành vi đã duyệt đổi; bản gốc của bài chạy trên code mới cũng đỏ.
 
 SỐ CA cong_cu/thu_DONVI1b.js: 132
-SỐ CA cong_cu/thu_DONVI1bUI.js: 67
+SỐ CA cong_cu/thu_DONVI1bUI.js: 68
 SỐ CA cong_cu/thu_DONVI1a.js: 70
 SỐ CA cong_cu/thu_LICHHO2.js: 67
 SỐ CA cong_cu/thu_GIAODIEN4.js: 111
@@ -184,3 +184,5 @@ SỐ CA cong_cu/thu_GOI1.js: 115
 == thu_GOI1.js — trên code GỐC: thoát 1 · 114 đạt · 1 hỏng
   ✗ B5c Reports.jsx xacNhanKetThuc: chưa chọn / chưa lý do → ghi lỗi tại chỗ (setKetThuc loi) + return TRƯỚC api.put; lỗi hiện trong hộp; gửi so_tien đã xem + PIN khi gói của hộ khác (DONVI-1b)
    trên code ĐÃ VÁ: thoát 0 · 115 đạt · 0 hỏng
+
+== Chat ghép 27.12: ca T6 (tab Khách theo tông của hộ) — trước khi sửa khach.css: 67 đạt · 1 hỏng (T6: 12 chỗ); sau: 68 đạt · 0 hỏng. Đột biến VS-TONG-TAB-KHACH: BẮT.

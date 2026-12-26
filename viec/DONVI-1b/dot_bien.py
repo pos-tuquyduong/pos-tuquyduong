@@ -100,6 +100,7 @@ DOT_BIEN = [
   # ── màn ──
   ('VS-TONG-CHU-MO', U, [(TG, '--nut-tren: #2f76bd;', '--nut-tren: #7fb0dd;', 1)], r'✗ T1 xanh_thien_thanh'),
   ('VS-TONG-DOI-MAU-CANH-BAO', U, [(TG, '--ton-chu: #065a3c;', '--ton-chu: #065a3c; --do: #065a3c;', 1)], r'✗ T2 xanh_ngoc'),
+  ('VS-TONG-TAB-KHACH', U, [('client/src/pages/Khach/khach.css', 'linear-gradient(180deg, var(--nut-tren), var(--nut-duoi))', 'linear-gradient(180deg, #c42020, #a51b1b)', 1)], r'✗ T6 '),
   ('BV-DAI-QUAN-MOT-HO', U, [(DH, '  if (!ho.nhieu_ho) return null;\n', '', 1), (DH, 'tenDai(ho.dang_ban.ten)', 'tenDai(ho.dang_ban?.ten)', 1)], r'✗ N1 '),
   ('BV-GO-TONG', U, [(DH, '    return () => { delete document.documentElement.dataset.tong; };\n', '', 1)], r'✗ N6 '),
   ('VS-DAI-VANG-LUON-HIEN', U, [(HQ, 'r?.cho_doi?.qua_tran', 'r?.cho_doi', 1)], r'✗ N3 '),
