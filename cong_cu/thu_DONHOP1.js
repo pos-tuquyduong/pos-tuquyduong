@@ -144,7 +144,8 @@ async function main() {
   // đấu dây: MỖI nút "Mở Huỷ đơn" phải có onClick={moHuyTuHopXoa} (nút chết thì B3 / B3b vẫn xanh — soát độc lập vòng 1)
   const nutNoi = (hopXoa.match(/<button[^>]*onClick=\{moHuyTuHopXoa\}[^>]*>Mở Huỷ đơn<\/button>/g) || []).length;
   k('B3c MỖI nút "Mở Huỷ đơn" (khung Xoá hẳn + khung lời lỗi) gắn onClick={moHuyTuHopXoa} — nút không gắn thì bấm không ra gì', nutTong >= 2 && nutNoi === nutTong, `số nút: ${nutTong} · gắn moHuyTuHopXoa: ${nutNoi}`);
-  const catchXoa = (cam.split('await ordersApi.delete(deleteOrder.id)')[1] || '').slice(0, 700);
+  const catchXoa = (cam.split('ordersApi.delete(deleteOrder.id')[1] || '').slice(0, 700);
+  k('B4c DONVI-1b: Xoá hẳn đơn của hộ kinh doanh khác hỏi PIN rồi gửi lại kèm PIN (chayHoKhac)', /chayHoKhac\(\(pin\) => ordersApi\.delete\(deleteOrder\.id, pin\)\)/.test(cam), '');
   k('B4 lỗi DON_GIAO_DA_GOI_XE khi Xoá hẳn → giữ lời lỗi trong hộp (setLoiXoa), các lỗi khác vẫn báo như cũ (baoLoiTu)', /DON_GIAO_DA_GOI_XE/.test(catchXoa) && /setLoiXoa\(/.test(catchXoa) && /baoLoiTu\('xóa đơn'/.test(catchXoa), catchXoa.slice(0, 120).replace(/\s+/g, ' '));
 
   // phía GHI của đấu dây (soát độc lập vòng 2): đối số của lời gọi, reset state đầu hộp, đơn đích của từng nút, id truyền vào

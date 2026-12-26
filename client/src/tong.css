@@ -4,7 +4,7 @@
 
 /* Xanh thiên thanh — Sami 15: "Nút sáng, thanh bên đậm" */
 [data-tong="xanh_thien_thanh"] {
-  --primary: #2a6fb6; --primary-light: #2f76bd; --primary-dark: #225d9a; --primary-darker: #1a4a7c;
+  --primary: #2a6fb6; --primary-light: #2f76bd; --primary-dark: #225d9a; --primary-darker: #1a4a7c; --do-dam: #1a4a7c;
   --primary-rgb: 42, 111, 182; --primary-bong: 26, 74, 124; --primary-nhat: #e4f0fb;
   --nut-tren: #2f76bd; --nut-duoi: #225d9a; --gio-tren: #2f76bd; --gio-duoi: #1f5f9e; --giua-tren: #2f76bd; --giua-duoi: #1f5f9e; --giua-vien: #e3c27a;
   --sidebar-bg: radial-gradient(90% 40% at 0% 0%, rgba(243, 201, 212, 0.35) 0%, transparent 70%), linear-gradient(180deg, #2668ad, #225d9a 55%, #173f6b);
@@ -17,7 +17,7 @@
 
 /* Hồng pastel */
 [data-tong="hong_pastel"] {
-  --primary: #b84a76; --primary-light: #b84a76; --primary-dark: #9c3a62; --primary-darker: #7c2b4c;
+  --primary: #b84a76; --primary-light: #b84a76; --primary-dark: #9c3a62; --primary-darker: #7c2b4c; --do-dam: #7c2b4c;
   --primary-rgb: 184, 74, 118; --primary-bong: 124, 43, 76; --primary-nhat: #fce7ef;
   --nut-tren: #b84a76; --nut-duoi: #9c3a62; --gio-tren: #b84a76; --gio-duoi: #9c3a62; --giua-tren: #b84a76; --giua-duoi: #7c2b4c; --giua-vien: #e3c27a;
   --sidebar-bg: linear-gradient(180deg, #d5809f, #b65d86);
@@ -30,7 +30,7 @@
 
 /* Xanh ngọc phỉ thuý */
 [data-tong="xanh_ngoc"] {
-  --primary: #0a7d55; --primary-light: #0a7d55; --primary-dark: #086746; --primary-darker: #065a3c;
+  --primary: #0a7d55; --primary-light: #0a7d55; --primary-dark: #086746; --primary-darker: #065a3c; --do-dam: #065a3c;
   --primary-rgb: 10, 125, 85; --primary-bong: 6, 90, 60; --primary-nhat: #dff3ea;
   --nut-tren: #0a7d55; --nut-duoi: #086746; --gio-tren: #0a7d55; --gio-duoi: #065a3c; --giua-tren: #0a7d55; --giua-duoi: #065a3c; --giua-vien: #e3c27a;
   --sidebar-bg: linear-gradient(180deg, #1f9468, #065a3c);
@@ -48,11 +48,11 @@
 .dai-ho::before, .dai-ho::after { content: '✿'; flex: none; color: var(--dai-hoa, #f6c9d6); font-weight: 400; }
 @media (max-width: 768px) { .khu-dai > .dai-ho { padding-left: 56px; font-size: min(13px, 3.4vw); letter-spacing: 0.02em; } }   /* chừa bên trái bằng chỗ nút chuông bên phải → tên nằm giữa màn */
 /* Nhãn "Mới" ở mọi tông ngoài đỏ son (nhãn khác giữ màu chủ quán đặt ở Cài đặt; App không đổi). */
-[data-tong] .bh-chip-nhan[data-ma="moi"] { background: #fde3ea !important; color: #a33a62 !important; }
+[data-tong]:not([data-tong="do_son"]) .bh-chip-nhan[data-ma="moi"] { background: #fde3ea !important; color: #a33a62 !important; }
 /* Quá CHO_DOI_HO_PHUT còn giỏ dở: dải nhắc vàng (Q2) — giống nhau ở mọi tông. */
 .dai-cho-doi { padding: 6px 12px; background: #fff7e0; color: #7a4b00; font-size: 13px; font-weight: 700; text-align: center; line-height: 1.35; border-bottom: 1px solid #ecd9a8; }
 /* Nút chọn tông ở thẻ Hộ kinh doanh: vẽ bằng chính tông của nó (data-tong trên nút; đỏ son phải ghi rõ — nút nằm trong trang đang ở tông khác). */
-.nut-tong { min-height: 44px; padding: 0 12px; border: 2px solid transparent; border-radius: 10px; background: linear-gradient(180deg, var(--nut-tren), var(--nut-duoi)); color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.nut-tong { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border: 2px solid transparent; border-radius: 10px; background: linear-gradient(180deg, var(--nut-tren), var(--nut-duoi)); color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer; }
 .nut-tong[data-tong="do_son"] { --nut-tren: #c42020; --nut-duoi: #a51b1b; }
 .nut-tong[aria-pressed="true"] { border-color: var(--chu); }
 .nut-tong:disabled { cursor: default; }

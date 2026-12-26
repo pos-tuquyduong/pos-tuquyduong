@@ -16,7 +16,6 @@
   --gio-duoi: #7f1d1d;
   --giua-tren: #c23030;            /* nút tròn giữa thanh đáy */
   --giua-duoi: var(--primary-darker);
-  --giua-vien: #f59e0b;
   --ben-chu: #f6dfc9;              /* chữ thanh bên */
   --nut-tat-nen: #cbd5e1;
   --nut-tat-chu: #64748b;
@@ -57,7 +56,7 @@
 
   /* GIAO-DIEN-4: bảng màu MỘT chỗ (đỏ · vàng · kem) — JSX / CSS khác chỉ dùng biến, không rải mã màu */
   --do: #b91c1c;           /* DONVI-1b: đỏ CẢNH BÁO / huỷ — giữ đỏ ở MỌI tông (chủ quán Q8). Màu thương hiệu = --primary… */
-  --do-dam: var(--primary-darker);
+  --do-dam: #7f1d1d;       /* đỏ đậm của tiêu đề, số — mỗi tông đặt lại ở tong.css */
   --vang: #f59e0b;
   --dat: #c8962e;
   --dat-nhat: #ecd9a8;
@@ -856,7 +855,7 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   .bottom-nav-item svg { width: 22px; height: 22px; }
   /* GIAO-DIEN-5 D1: "Bán hàng" ở GIỮA là nút tròn đỏ viền vàng nhô lên khỏi thanh (đúng --nho-nut-giua), chữ nằm dưới nút */
   .bottom-nav-giua { justify-content: flex-end; padding-bottom: 6px; }
-  .bottom-nav-giua .tron { position: absolute; top: calc(-1 * var(--nho-nut-giua)); left: 50%; transform: translateX(-50%); width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 35% 30%, var(--giua-tren), var(--giua-duoi)); border: 3px solid var(--giua-vien); box-shadow: 0 6px 14px -4px rgba(var(--primary-bong), 0.67); }
+  .bottom-nav-giua .tron { position: absolute; top: calc(-1 * var(--nho-nut-giua)); left: 50%; transform: translateX(-50%); width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 35% 30%, var(--giua-tren), var(--giua-duoi)); border: 3px solid var(--giua-vien, var(--vang)); box-shadow: 0 6px 14px -4px rgba(var(--primary-bong), 0.67); }
   .bottom-nav-giua .tron svg { width: 26px; height: 26px; }
   .bottom-nav-giua.active::after { display: none; }
 }
@@ -1019,11 +1018,11 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 /* GIAO-DIEN-4 F2: in không đổi. Kho in bằng window.print() trên chính trang nên thừa hưởng phông + màu của body / h1-h6 / strong / td ở trên; trả lại ĐÚNG giá trị cũ cho giấy in (bill, tem, phiếu pha chế in qua iframe riêng — không chịu ảnh hưởng). */
 @media print {
   body { font-family: 'Inter', -apple-system, sans-serif; color: #78716C; background: none; }
-  h1, h2, h3, h4, h5, h6 { color: var(--primary); }
-  strong, b { color: var(--primary-dark); }
+  h1, h2, h3, h4, h5, h6 { color: #B91C1C; }
+  strong, b { color: #991B1B; }
   td, th { color: #78716C; }
-  .card-title { font-family: inherit; font-size: 1rem; font-weight: 600; color: var(--primary); }
-  .table th { color: var(--primary); }
+  .card-title { font-family: inherit; font-size: 1rem; font-weight: 600; color: #B91C1C; }
+  .table th { color: #B91C1C; }
 }
 
 /* VIEC-DUYET-1: số vàng ở mục "Việc" (việc / yêu cầu chờ mình) + số trên nút "Thêm" của điện thoại; dải "Cần duyệt" / "đã duyệt để biết" ở đầu trang */

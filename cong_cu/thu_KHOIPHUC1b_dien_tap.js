@@ -43,13 +43,14 @@ const LOAI = {
   // DONVI-1a: hộ kinh doanh 2 + khung giờ tự đổi hộ; tiền vào sau khi đặt lịch gắn hộ 2
   ho_kd: ['hộ kinh doanh 2', 'SELECT COUNT(*) AS n FROM pos_ho_kd WHERE id = 2'],
   lich_ho: ['lịch hộ', "SELECT COUNT(*) AS n FROM pos_settings WHERE key = 'ho_lich' AND value LIKE '%\"ho\":2%'"],
+  tong_ho: ['tông + tiền đầu két hộ 2 (DONVI-1b)', "SELECT COUNT(*) AS n FROM pos_ho_kd WHERE id = 2 AND tong = 'xanh_ngoc' AND tien_dau_ket = 300000"],
   don_ho: ['đơn hộ 2', 'SELECT COUNT(*) AS n FROM pos_orders WHERE ho_id = 2'],
   phien_ho: ['phiên hộ 2', 'SELECT COUNT(*) AS n FROM pos_phien_thanh_toan WHERE ho_id = 2'],
   vi_ho: ['dòng ví hộ 2', 'SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE ho_id = 2'],
 };
 const demLoai = async (db) => {
   const t = {};
-  for (const [x, [, sql]] of Object.entries(LOAI)) t[x] = Number((await db.queryOne(sql)).n);
+  for (const [x, [, sql]] of Object.entries(LOAI)) t[x] = Number((await db.queryOne(sql).catch(() => ({ n: 0 }))).n);   // thiếu cột / bảng = 0 → ca đỏ (A phải > 0)
   return t;
 };
 // Màn Đối soát rút gọn để so A = B: mọi dòng (nhóm, phép, mô tả) — so từng chữ.
@@ -75,7 +76,14 @@ async function conA(d) {
   for (const p of c.sp) GIA.push(Number((await db.queryOne('SELECT price FROM pos_products WHERE id = ?', [p.id])).price));
   // 0. DONVI-1a: hộ kinh doanh 2 (chủ + PIN) + khung giờ cả ngày cho hộ 2 → mọi đơn / phiên / nạp ví dưới đây gắn ho_id = 2 (dữ liệu mẫu trước đó: hộ 1)
   const ho2 = hong('tạo hộ 2', await c.goiThang('chu', 'POST', '/ho', { ten_ho_kd: 'HỘ KINH DOANH DIỄN TẬP', ma_so_thue: '0123456780', pin: PIN }));
+  // DONVI-1b: tông màu + tiền đầu két của hộ 2 (phải theo tệp sang máy mới); lịch chỉ nhận hộ đã có cổng chuyển khoản → riêng lúc lưu lịch, hộ 2 coi như đã cài Tingee
+  hong('tuỳ chỉnh hộ', await c.goiThang('chu', 'PUT', '/ho/tuy-chinh', { ho: Number(ho2.ho?.id), tong: 'xanh_ngoc', tien_dau_ket: 300000, pin: PIN }));
+  const congCu = process.env.CONG_QR, bienHo2 = { CLIENT_ID: 'c-dien-tap', SECRET_TOKEN: crypto.randomBytes(8).toString('hex'), SO_TK: '9990001220', BIN: '970002' };
+  for (const [d, v] of Object.entries(bienHo2)) process.env[`TINGEE_HO2_${d}`] = v;
+  process.env.CONG_QR = 'tingee';
   hong('lịch hộ', await c.goiThang('chu', 'PUT', '/ho/lich', { lich: [{ tu: '00:00', den: '23:59', ho: Number(ho2.ho?.id) }], mac_dinh: 1, pin: PIN }));
+  for (const d of Object.keys(bienHo2)) delete process.env[`TINGEE_HO2_${d}`];
+  if (congCu === undefined) delete process.env.CONG_QR; else process.env.CONG_QR = congCu;
   const mon = (i, sl = 1) => { const { from_package, ...m } = c.mon(i, sl); return m; };   // KENH: thân đơn sàn không nhận from_package
   const khGoc = A.goc.replace(/\/pos$/, '') + '/kh';
   const app = async (tk, url, body) => {

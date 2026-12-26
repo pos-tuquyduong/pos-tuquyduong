@@ -17,7 +17,7 @@ import { O_QUAN } from '../../utils/thongTinQuan';
 import { docLichGon, tenNgan, gomThu, cauNgay, themKhungTuan, suaKhungTuan } from '../../utils/lichHo';
 import LichHo from './LichHo';
 import { MauVaKet, CongTacBill, NhatKyDoiHo } from './TuyChinhHo';   // DONVI-1b
-import { guiNhip } from '../../utils/hoQuay';
+import { guiNhip } from '../../components/hoQuay';
 import { tenDai } from '../../utils/tenHo';
 
 const O_HO = [O_QUAN.find((o) => o.truong === 'ten_ho_kd'), { truong: 'dia_chi', nhan: 'Địa chỉ' }, ...O_QUAN.filter((o) => o.phapLy && o.truong !== 'ten_ho_kd')];

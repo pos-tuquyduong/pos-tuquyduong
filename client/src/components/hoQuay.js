@@ -3,8 +3,8 @@
  * đang bán + tông màu + đang chờ đổi. Máy chủ quyết đổi hộ (server/ho/doi.js) — màn chỉ hiện. Hỏi không được → giữ hộ / màu nhận được lần cuối.
  * Mã máy sống theo lần mở trang (không lưu: hai tab nhân đôi mà chung mã thì giỏ của tab này bị tab kia báo "trống").
  */
-import { hoApi } from './api';
-import { tenDai } from './tenHo';
+import { api } from '../utils/api';
+import { tenDai } from '../utils/tenHo';
 
 const NHIP_HO_MS = 30000;
 const maMay = `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
@@ -20,7 +20,7 @@ const dat = (r) => { giu = r; nghe.forEach((f) => f(r)); };
 /** Gửi một nhịp. Nối đuôi nhau: nhịp "giỏ trống" gửi trước không được tới máy chủ SAU nhịp "có món". */
 export function guiNhip() {
   chuoi = chuoi.then(async () => {
-    try { dat(await hoApi.nhip({ may: maMay, co_gio: coGio })); } catch { /* mất mạng / máy chủ bận: giữ như cũ, nhịp sau hỏi lại — dải mất kết nối đã có chỗ khác báo */ }
+    try { dat(await api.post('/ho/nhip', { may: maMay, co_gio: coGio })); } catch { /* mất mạng / máy chủ bận: giữ như cũ, nhịp sau hỏi lại — dải mất kết nối đã có chỗ khác báo */ }
   });
   return chuoi;
 }

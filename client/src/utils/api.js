@@ -433,8 +433,7 @@ export const hoApi = {
   luuLich: (d) => api.put('/ho/lich', d),
   doiTay: (d) => api.post('/ho/doi-tay', d),
   tuyChinh: (d) => api.put('/ho/tuy-chinh', d),   // DONVI-1b: { ho, tong } | { ho, tien_dau_ket } | { dong_bill } + PIN
-  nhatKy: () => api.get('/ho/nhat-ky'),
-  nhip: (d) => api.post('/ho/nhip', d)   // DONVI-1b: nhịp quầy { may, co_gio } → hộ đang bán, tông, đang chờ đổi (utils/hoQuay.js)
+  nhatKy: () => api.get('/ho/nhat-ky')
 };
 
 // NAP-1: gói nạp tiền — quầy đọc gói đang bật; Cài đặt (quyền manage_products) đọc tất cả, thêm, sửa / bật / tắt

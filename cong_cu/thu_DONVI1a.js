@@ -33,6 +33,14 @@ process.env.KH_JWT_SECRET = 'thu_dv1a_kh_' + ngauNhien();
 const SP = { bin: '970000', soTk: '9990001234', khoa: 'sp_' + ngauNhien() };
 process.env.SEPAY_BIN = SP.bin; process.env.SEPAY_SO_TK = SP.soTk; process.env.SEPAY_KHOA_WEBHOOK = SP.khoa;
 process.env.CONG_QR = 'sepay';
+// DONVI-1b: lịch chỉ nhận hộ đã có cổng chuyển khoản riêng → RIÊNG lúc lưu lịch, hộ 2 + 3 coi như đã cài Tingee; QR trong bài vẫn qua SePay của hộ 1.
+let hoCoCong = true, dangLuuLich = 0;
+for (const ho of [2, 3]) for (const [d, v] of [['CLIENT_ID', 'c' + ngauNhien()], ['SECRET_TOKEN', 's' + ngauNhien()], ['SO_TK', `99900012${ho}0`], ['BIN', `97000${ho}`]]) process.env[`TINGEE_HO${ho}_${d}`] = v;
+const coCong = async (viec) => {
+  if (!hoCoCong) return viec();
+  dangLuuLich++; process.env.CONG_QR = 'tingee';
+  try { return await viec(); } finally { if (!--dangLuuLich) process.env.CONG_QR = 'sepay'; }
+};
 const PIN = '2468';
 
 const C = { do: '\x1b[31m', xanh: '\x1b[32m', dam: '\x1b[1m', het: '\x1b[0m' };
@@ -155,7 +163,7 @@ async function main() {
     return goi('POST', '/kh/don', { ...gio, khoa_gui: `khoa-dv1a-${++soKhoa}-${ngauNhien().slice(0, 8)}`, tong_da_xem: tong, cach_tra: 'qr' }, kh.tk);
   };
   const donAppMoi = () => mot('SELECT ma, phien_id FROM pos_don_app ORDER BY id DESC LIMIT 1');
-  const lich = (l, them = {}) => goi('PUT', '/pos/ho/lich', { lich: l, mac_dinh: 1, pin: PIN, ...them });
+  const lich = (l, them = {}) => coCong(() => goi('PUT', '/pos/ho/lich', { lich: l, mac_dinh: 1, pin: PIN, ...them }));
   const doiTay = (ho, them = {}, tk = tkChu) => goi('POST', '/pos/ho/doi-tay', { ho, pin: PIN, ...them }, tk);
   const dsHo = () => goi('GET', '/pos/ho');
   const soNhatKy = (khoa) => dem('SELECT COUNT(*) AS n FROM pos_nhat_ky_cai_dat WHERE khoa = ?', [khoa]);
@@ -222,6 +230,10 @@ async function main() {
     k('B4 05:59:59 → hộ mặc định; 06:00:00 → hộ 1; mặc định đổi thành 2 thì 05:59:59 → 2', ch('05:59:59') === 1 && ch('06:00:00') === 1
       && ch('05:59:59', { lich: LICH, macDinh: 2 }) === 2, `${ch('05:59:59')} ${ch('06:00:00')}`);
 
+    hoCoCong = false;
+    const b14 = await lich(LICH);
+    hoCoCong = true;
+    k('B14 DONVI-1b: lịch có hộ 2 chưa cài cổng chuyển khoản → 400 HO_CHUA_CO_CONG, lịch không đổi', la(b14, 400, 'HO_CHUA_CO_CONG') && js((await dsHo()).j.lich) === '[]', moTa(b14));
     const b0 = await lich(LICH, { pin: undefined });
     const b0nv = await goi('PUT', '/pos/ho/lich', { lich: LICH, mac_dinh: 1, pin: PIN }, tkNv);
     k('B11 lưu lịch không PIN → 403 CAN_PIN_CHU_QUAN; nhân viên → 403 CHI_CHU_QUAN', la(b0, 403, 'CAN_PIN_CHU_QUAN') && la(b0nv, 403, 'CHI_CHU_QUAN'),
@@ -578,7 +590,7 @@ async function main() {
     const g8m = await lich(LICH, { mac_dinh: 2 });
     const nkMd2 = await soNhatKy('ho_mac_dinh');
     k('G8a đổi hộ mặc định 1 → 2 qua PUT /lich → 200, nhật ký Cài đặt có ĐÚNG một dòng ho_mac_dinh mới', la(g8m, 200) && nkMd2 === nkMd + 1, `${moTa(g8m)} · nhật ký ${nkMd} → ${nkMd2}`);
-    const g8 = await goi('PUT', '/pos/ho/lich', { lich: LICH, pin: PIN });
+    const g8 = await coCong(() => goi('PUT', '/pos/ho/lich', { lich: LICH, pin: PIN }));
     const md = (await dsHo()).j.mac_dinh;
     k('G8 lưu lịch KHÔNG gửi mac_dinh → giữ hộ mặc định đang dùng (2), không tự về 1', la(g8, 200) && md === 2, `${moTa(g8)} · mặc định ${md}`);
 

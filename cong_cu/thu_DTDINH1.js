@@ -80,10 +80,13 @@ async function main() {
   k('A1b top / left / right đều 0', !!d && ['top', 'left', 'right'].every((p) => /^0(px)?$/.test(chuan(d.khai.get(p)))), d && ['top', 'left', 'right'].map((p) => `${p}=${d.khai.get(p)}`).join(' '));
   k('A1c không đổi theo @media — mọi bề rộng cùng một luật (máy tính / Android env() = 0 → cao 0)', !!d && dai.every((r) => r.dk === ''), dai.map((r) => r.dk).join('|'));
   const nen = d ? (d.khai.get('background') ?? d.khai.get('background-color') ?? '') : '';
-  const khaiKem = luat.filter((r) => r.khai.has('--kem'));   // --kem phải được định nghĩa ĐÚNG MỘT chỗ (:root) — không luật nào đổi lại ở body / *
+  const laTong = (r) => r.chon.every((c) => /^\[data-tong="?[a-z_]+"?\]$/.test(c));   // DONVI-1b: tông của từng hộ (tong.css) được đặt nền kem riêng — dải ăn theo qua var(--kem)
+  const kemTong = luat.filter((r) => r.khai.has('--kem') && laTong(r));
+  const khaiKem = luat.filter((r) => r.khai.has('--kem') && !laTong(r));   // --kem phải được định nghĩa ĐÚNG MỘT chỗ (:root) — không luật nào đổi lại ở body / *
   const kem = khaiKem.length === 1 && khaiKem[0].chon.join() === ':root' ? khaiKem[0].khai.get('--kem') : '';
   const meta = ((/name="theme-color"\s+content="([^"]+)"/i.exec(DOC('client', 'index.html')) || [])[1] || '').toLowerCase();
   k('A1d nền = màu nền của quán: var(--kem), --kem = theme-color của index.html', !!d && chuan(nen) === 'var(--kem)' && kem === meta && /^#[0-9a-f]{6}$/.test(kem), `nền: ${nen} · --kem: ${kem} · theme-color: ${meta}`);
+  k('A1e DONVI-1b: mỗi tông ngoài đỏ son đặt --kem riêng, màu đặc → dải tai thỏ cùng màu nền của tông', kemTong.length === 3 && kemTong.every((r) => r.dk === '' && /^#[0-9a-f]{6}$/i.test(r.khai.get('--kem'))), kemTong.map((r) => `${r.chon}: ${r.khai.get('--kem')}`).join(' · '));
   const dacHai = ['transparent', 'rgba(', 'hsla(', '/'];
   k('A1e nền ĐẶC: không transparent / rgba / hsla / alpha; không opacity < 1, filter, backdrop-filter', !!d && !dacHai.some((x) => nen.includes(x)) && !d.khai.has('backdrop-filter') && !d.khai.has('-webkit-backdrop-filter') && !d.khai.has('filter') && !(d.khai.has('opacity') && Number(d.khai.get('opacity')) < 1), d && [...d.khai.keys()].join(','));
   k('A1f pointer-events: none (bấm xuyên dải)', !!d && d.khai.get('pointer-events') === 'none');

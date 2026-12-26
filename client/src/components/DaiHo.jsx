@@ -1,9 +1,9 @@
 /**
- * DONVI-1b — trong khu dải trên cùng (Layout): nghe nhịp quầy (utils/hoQuay.js) → đặt tông của hộ đang bán lên <html> (tong.css), dải tên hộ, dải vàng khi
+ * DONVI-1b — trong khu dải trên cùng (Layout): nghe nhịp quầy (components/hoQuay.js) → đặt tông của hộ đang bán lên <html> (tong.css), dải tên hộ, dải vàng khi
  * chờ đổi quá lâu vì còn giỏ dở. Quán MỘT hộ: không dải, không đặt tông (K5).
  */
 import { useState, useEffect } from 'react';
-import { chayNhip, cauChoDoi } from '../utils/hoQuay';
+import { chayNhip, cauChoDoi } from './hoQuay';
 import { tenDai } from '../utils/tenHo';
 
 export default function DaiHo() {

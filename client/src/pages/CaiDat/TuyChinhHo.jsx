@@ -3,11 +3,12 @@
  * PIN (hộp PIN của màn cha — `pin`); máy chủ kiểm mọi giá trị. Danh sách tông do máy chủ trả (server/ho/tinh.js TONG), màu ở tong.css.
  */
 import { useState } from 'react';
+import { Check } from 'lucide-react';
 import { hoApi } from '../../utils/api';
 import { baoXong, lyDoLoi } from '../../components/thongBaoKho.js';
 import { dinhDangTien } from '../../utils/hoaDon';
 import { tenNgan } from '../../utils/lichHo';
-import { guiNhip } from '../../utils/hoQuay';
+import { guiNhip } from '../../components/hoQuay';
 
 const PHU = { fontSize: 13, color: 'var(--phu)' };
 const O_BILL = [['ten_ho_kd', 'tên hộ'], ['ma_so_thue', 'mã số thuế'], ['dia_chi', 'địa chỉ']];
@@ -26,7 +27,7 @@ export function MauVaKet({ h, cacTong, duocSua, pin, tai }) {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {cacTong.map((t) => (
             <button key={t.ma} type="button" data-tong={t.ma} className="nut-tong" aria-pressed={h.tong === t.ma} disabled={!duocSua || h.tong === t.ma}
-              onClick={() => luu({ tong: t.ma }, 'Đổi tông màu', `${tenNgan(h)}: tông ${t.ten}`)}>{h.tong === t.ma ? '✓ ' : ''}{t.ten}</button>
+              onClick={() => luu({ tong: t.ma }, 'Đổi tông màu', `${tenNgan(h)}: tông ${t.ten}`)}>{h.tong === t.ma && <Check size={15} />}{t.ten}</button>
           ))}
         </div>
       </div>

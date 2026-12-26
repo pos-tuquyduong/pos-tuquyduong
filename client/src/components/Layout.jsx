@@ -250,8 +250,8 @@ export default function Layout() {
       {/* Main Content */}
       <main className="main-content">
         <div ref={khuDai} className="khu-dai">
-          <DaiHo />
           <DaiMang />
+          <DaiHo />
           <ThanhTramIn />
           {coThanhAha && <ThanhLoiAhamove canhBao={canhBaoAha} />}
         </div>

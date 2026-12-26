@@ -5,7 +5,7 @@
  * GIAO-1: "Giao hàng · Ahamove" (KhungGiao) — phí ship máy chủ lấy từ báo phí; chưa gắn phí thì khối thu tiền ẩn. Nút "Giao hàng" mở màn 4 cột.
  * TOPPING-1: topping + ghi chú nhanh theo từng món (KhungChonMon), tab "Topping" bán riêng, dòng topping con trong giỏ. Chưa làm: đổi điểm, combo.
  */
-import { datCoGio } from '../../utils/hoQuay';
+import { datCoGio } from '../../components/hoQuay';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Settings as IconCaiDat, ShoppingCart, ArrowLeft, Bike, LayoutGrid, Gift } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';

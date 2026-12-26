@@ -55,6 +55,14 @@ process.env.KH_JWT_SECRET = 'thu_lh2_kh_' + ngauNhien();
 const SP = { bin: '970000', soTk: '9990001234', khoa: 'sp_' + ngauNhien() };
 process.env.SEPAY_BIN = SP.bin; process.env.SEPAY_SO_TK = SP.soTk; process.env.SEPAY_KHOA_WEBHOOK = SP.khoa;
 process.env.CONG_QR = 'sepay';
+// DONVI-1b: lịch chỉ nhận hộ đã có cổng chuyển khoản riêng → RIÊNG lúc lưu lịch, hộ 2 + 3 coi như đã cài Tingee; QR trong bài vẫn qua SePay của hộ 1.
+let hoCoCong = true, dangLuuLich = 0;
+for (const ho of [2, 3]) for (const [d, v] of [['CLIENT_ID', 'c' + ngauNhien()], ['SECRET_TOKEN', 's' + ngauNhien()], ['SO_TK', `99900012${ho}0`], ['BIN', `97000${ho}`]]) process.env[`TINGEE_HO${ho}_${d}`] = v;
+const coCong = async (viec) => {
+  if (!hoCoCong) return viec();
+  dangLuuLich++; process.env.CONG_QR = 'tingee';
+  try { return await viec(); } finally { if (!--dangLuuLich) process.env.CONG_QR = 'sepay'; }
+};
 const PIN = '2468';
 
 const C = { do: '\x1b[31m', xanh: '\x1b[32m', dam: '\x1b[1m', het: '\x1b[0m' };
@@ -315,7 +323,7 @@ async function main() {
   const la = (r, status, code) => r.status === status && (code === undefined || r.j.code === code);
   const mot = (sql, p = []) => db.queryOne(sql, p).catch((e) => ({ loi: e.message }));
   const dem = async (sql, p = []) => Number((await db.queryOne(sql, p).catch(() => null))?.n ?? -1);
-  const lich = (l, them = {}) => goi('PUT', '/pos/ho/lich', { lich: l, mac_dinh: 1, pin: PIN, ...them });
+  const lich = (l, them = {}) => coCong(() => goi('PUT', '/pos/ho/lich', { lich: l, mac_dinh: 1, pin: PIN, ...them }));
   const xem = () => goi('GET', '/pos/ho');
   const luuTho = async () => JSON.parse((await mot("SELECT value FROM pos_settings WHERE key = 'ho_lich'"))?.value || 'null');
   const hoDon = async (id) => (await mot('SELECT ho_id FROM pos_orders WHERE id = ?', [id]))?.ho_id;
@@ -333,6 +341,10 @@ async function main() {
   muc('[B] cửa PUT /ho/lich — nhận thu / ngay / nghi, từ chối lịch sai bằng lời dễ hiểu, dọn ngày đã qua');
   await chay('B', async () => {
     luc(T7, '10:00:00');
+    hoCoCong = false;
+    const b10 = [await lich([{ ngay: T4, tu: '08:00', den: '22:00', ho: 2 }]), await lich([{ ...TUAN, thu: [1] }]), await lich([{ ngay: T5, nghi: true }])];
+    hoCoCong = true;
+    k('B10 DONVI-1b: ngày cụ thể / khung theo thứ của hộ 2 chưa cài cổng chuyển khoản → 400 HO_CHUA_CO_CONG; ngày nghỉ (hộ mặc định) vẫn lưu được', la(b10[0], 400, 'HO_CHUA_CO_CONG') && la(b10[1], 400, 'HO_CHUA_CO_CONG') && la(b10[2], 200), b10.map(moTa).join(' | '));
     const b1 = await lich([{ ngay: T5, nghi: true, tu: '08:00', den: '09:00', ho: 2 }, { ngay: T4, tu: '08:00', den: '22:00', ho: 2 }, { ...TUAN, thu: [5, 1, 3] }]);
     const mong = [{ ...TUAN, thu: [1, 3, 5] }, { ngay: T4, tu: '08:00', den: '22:00', ho: 2 }, { ngay: T5, nghi: true }];
     k('B1 lưu lịch tuần thu [5,1,3] + hai ngày cụ thể (gửi ngược thứ tự) → 200; đọc lại: thu xếp tăng, ngày xếp theo ngày, dòng nghi chỉ còn ngày', la(b1, 200)

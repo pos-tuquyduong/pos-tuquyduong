@@ -40,7 +40,7 @@ const doc = (f) => { try { return fs.readFileSync(path.join(GOC, f), 'utf8'); } 
 const thu = async (f) => { try { return await f(); } catch (e) { return { loi: String(e && e.message || e).slice(0, 160) }; } };
 
 const MA = ['qt_thong_bao', 'qt_may_in', 'qt_giao_viec', 'qt_khoi_phuc', 'qt_tai_khoan', 'qt_hoa_don', 'qt_lam_lai', 'qt_hoan_tien', 'qt_giam_gia',
-  'qt_qua', 'qt_goi_nap', 'qt_ban_khong_kiem', 'qt_ho_kenh', 'qt_xoa_tk_khach', 'qt_cap_ma_app'];   // OTP-QUAY-2 (chủ quán 25.12): + Cấp mã App
+  'qt_qua', 'qt_goi_nap', 'qt_ban_khong_kiem', 'qt_ho_kenh', 'qt_xoa_tk_khach', 'qt_cap_ma_app', 'qt_don_ho_khac'];   // OTP-QUAY-2 (chủ quán 25.12): + Cấp mã App · DONVI-1b (chủ quán 26.12): + Huỷ / hoàn / đền đơn của hộ khác
 const CONG = ['CHI_CHU_QUAN', 'KHONG_CO_QUYEN', 'PERMISSION_DENIED', 'ROLE_NOT_ALLOWED'];   // 403 của cổng vai / quyền
 const LOI_PIN = ['PIN_CHU_QUAN_SAI', 'CHUA_CO_PIN_CHU_QUAN', 'PIN_DUYET_SAI', 'CAN_DAT_PIN_DUYET', 'CAN_PIN_CHU_QUAN', 'PIN_CHU_QUAN_KHOA', 'QUA_NHIEU_LAN', 'MAT_KHAU_SAI'];
 const biCong = (r) => r.status === 403 && CONG.includes(r.j.code);
@@ -212,7 +212,7 @@ async function main() {
     ca('A4b trao cho quản lý đang TẮT → 400 TK_DANG_TAT (mã riêng — vòng sửa 2), cột không đổi · THU quyền của người đó → 200, cột rỗng',
       t1.status === 400 && t1.j.code === 'TK_DANG_TAT' && t2.status === 200 && (await nd(qtat)).quyen_them === '', [tt(t1), tt(t2), (await nd(qtat)).quyen_them]);
     const r5 = await goi('GET', '/api/pos/users/quyen-them', await ve(id.chu));
-    ca('A6 chủ quán đọc danh sách trao được → đúng 15 mã theo thứ tự bảng, mỗi mã có tên', r5.status === 200 && Array.isArray(r5.j.data)
+    ca('A6 chủ quán đọc danh sách trao được → đúng 16 mã theo thứ tự bảng, mỗi mã có tên', r5.status === 200 && Array.isArray(r5.j.data)
       && JSON.stringify(r5.j.data.map((x) => x.ma)) === JSON.stringify(MA) && r5.j.data.every((x) => typeof x.ten === 'string' && x.ten), tt(r5));
   }
   {
@@ -644,8 +644,8 @@ async function main() {
     // vòng sửa 2 (soát vòng 2 lỗi 1, Q11): luật 12 cho Chỉnh ví tay + Huỷ gift card — màn ViKhach / GiftCardKhach (components, không thuộc bản mẫu)
     const T = R('viec/tinh.js');
     // QUYEN-THEM-2 + OTP-QUAY-2 (chủ quán duyệt 24.12 — LUAT §6.7: thêm đúng loại phiếu ghi, vẫn so BẰNG): + phieu_kho, huy_hoan_ngoai_may, vuot_cap_ma
-    ca('G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may, vuot_cap_ma (K5: kim_cuong / tang_tay không đổi)',
-      JSON.stringify(T.LOAI_CHON) === '["in_gift","chinh_vi","huy_gift","phieu_kho","huy_hoan_ngoai_may","vuot_cap_ma"]', T.LOAI_CHON);
+    ca('G8 loại người gửi chọn người duyệt = ĐÚNG in_gift, chinh_vi, huy_gift, phieu_kho, huy_hoan_ngoai_may, vuot_cap_ma, huy_ho_khac (DONVI-1b) (K5: kim_cuong / tang_tay không đổi)',
+      JSON.stringify(T.LOAI_CHON) === '["in_gift","chinh_vi","huy_gift","phieu_kho","huy_hoan_ngoai_may","vuot_cap_ma","huy_ho_khac"]', T.LOAI_CHON);
     for (const loai of ['chinh_vi', 'huy_gift']) {
       await db.run(`INSERT INTO pos_viec_cai_dat (loai, ai_duyet, de_biet, het_han_phut, im_ngoai_gio, sua_boi, sua_luc) VALUES (?, 'ql', 1, 240, 0, 'thu', ?)
         ON CONFLICT(loai) DO UPDATE SET ai_duyet = 'ql'`, [loai, luc]);
@@ -689,8 +689,8 @@ async function main() {
       g15.status === 200 && g15a.status === 403 && g15a.j.code === 'CAN_CHU_QUAN' && g15b.status === 200, [tt(g15), tt(g15a), tt(g15b)]);
     // vòng sửa 5 (soát bảo mật lần 1, lỗ giữ 8/10): "Cài đặt giao việc" KHÔNG mở loại việc có tiền — quản lý đặt chinh_vi "Quản lý hoặc chủ quán" rồi tự
     // chỉnh ví bằng PIN duyệt của mình (phiếu mục 7: chỉnh số dư ví tay chỉ chủ quán; mục 6: hoàn tiền, gift card là quyền tiền riêng)
-    const LOAI_TIEN = ['in_gift', 'chinh_vi', 'kim_cuong', 'huy_gift', 'huy_hoan_ngoai_may', 'hoan_tien', 'tang_tay'];
-    ca('S1 loại việc có tiền = ĐÚNG 7 loại (in lại gift card, chỉnh ví, Kim Cương, huỷ gift card, huỷ đơn hoàn ngoài máy, hoàn tiền, tặng tay)',
+    const LOAI_TIEN = ['in_gift', 'chinh_vi', 'kim_cuong', 'huy_gift', 'huy_hoan_ngoai_may', 'huy_ho_khac', 'hoan_tien', 'tang_tay'];
+    ca('S1 loại việc có tiền = ĐÚNG 8 loại (in lại gift card, chỉnh ví, Kim Cương, huỷ gift card, huỷ đơn hoàn ngoài máy, huỷ đơn hộ khác (DONVI-1b), hoàn tiền, tặng tay)',
       JSON.stringify(Object.keys(T.LOAI).filter((m) => T.LOAI[m].tien)) === JSON.stringify(LOAI_TIEN), Object.keys(T.LOAI).filter((m) => T.LOAI[m].tien));
     await datQ(id.qa, ['qt_giao_viec']);
     const cdv = async (uid, cai, pin) => goi('PUT', '/api/pos/viec/cai-dat', await ve(uid), { cai_dat: cai, pin });

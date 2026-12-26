@@ -107,6 +107,8 @@ const dongTieuDe = (src) => src.split('\n').filter((d) => /className="page-title
 async function main() {
   const css = DOCCL('index.css'), luat = phanTich(css), G = (c, t, w) => giaTri(luat, c, t, w);
   const bh = DOCCL('pages', 'BanHang', 'banHang.css'), lb = phanTich(bh), GB = (c, t, w) => giaTri(lb, c, t, w);
+  // DONVI-1b: màu thương hiệu đi qua biến tông → giải var(--…) về mã ở :root (đỏ son — tông của hộ 1, phải Y NGUYÊN màu hôm nay)
+  const V = (v) => { let x = String(v ?? ''); for (let i = 0; i < 5 && x.includes('var(--'); i++) x = x.replace(/var\((--[a-z0-9-]+)(?:,[^()]*)?\)/gi, (m, b) => (m === 'var(--kem)' || m === 'var(--dat)' ? m : GB('.bh', b) || G(':root', b) || m)); return x; };
 
   // ═══ 0 · bộ đọc tự thử — ca ĐỎ từng quy tắc cũ (K3: bài thử không xanh oan) ═══
   muc('0 · bộ bắt "đỏ toàn cục" tự thử trên CSS giả');
@@ -133,7 +135,7 @@ async function main() {
     `${G('.input', 'color')} / ${G('.login-field input', 'color')} / ${G('.input::placeholder', 'color')}`);
   k('A2d .page-title = đỏ đậm (var(--do-dam)) + phông Playfair Display có dự phòng Georgia', co(G('.page-title', 'color'), /^var\(--do-dam\)$|^#7f1d1d$/) && co(G('.page-title', 'font-family'), /playfair display.*georgia/), `${G('.page-title', 'color')} / ${G('.page-title', 'font-family')}`);
   k('A2e chỗ CỐ Ý đỏ có lớp riêng: .text-danger, .alert-danger, .loi-o, .bh-gia, .stat-value, .product-price vẫn đỏ',
-    co(G('.text-danger', 'color'), /danger|#dc2626|#b91c1c/) && co(G('.alert-danger', 'color'), /#991b1b|#b91c1c/) && co(G('.loi-o', 'color'), /#b91c1c|#dc2626/) && co(GB('.bh-gia', 'color'), /bh-do|#b91c1c|var\(--do\)/) && co(G('.stat-value', 'color'), /#b91c1c|var\(--do\)|primary/) && co(G('.product-price', 'color'), /#b91c1c|var\(--do\)|primary/));
+    co(G('.text-danger', 'color'), /danger|#dc2626|#b91c1c/) && co(G('.alert-danger', 'color'), /#991b1b|#b91c1c/) && co(G('.loi-o', 'color'), /#b91c1c|#dc2626/) && co(V(GB('.bh-gia', 'color')), /^#b91c1c$/i) && co(V(G('.stat-value', 'color')), /^#b91c1c$/i) && co(V(G('.product-price', 'color')), /^#b91c1c$/i));
 
   muc('A3 · phông chữ');
   const html = DOC('client', 'index.html');
@@ -143,12 +145,16 @@ async function main() {
   k('A3c tên quán / tổng tiền dùng Playfair (hằng --font-chu-dep có Georgia)', co(G(':root', '--font-chu-dep'), /playfair display.*georgia/), String(G(':root', '--font-chu-dep')));
 
   muc('A4 · nền kem phẳng + mây chìm; thẻ giấy; nút');
-  const nen = L(G('body', 'background'));
+  const nen = L(V(G('body', 'background')));
   k('A4a body: nền kem + họa tiết mây (SVG data URI), KHÔNG gradient hồng', /var\(--kem\)/.test(nen) && /url\("data:image\/svg\+xml/.test(nen) && !/gradient/.test(nen), nen.slice(0, 120));
   k('A4b .card: nền giấy, viền kem, bo 16px, KHÔNG backdrop-filter', co(G('.card', 'background'), /^var\(--giay\)$/) && co(G('.card', 'border'), /var\(--vien\)/) && co(G('.card', 'border-radius'), /^(16px|1rem)$/) && G('.card', 'backdrop-filter') === undefined && G('.card', '-webkit-backdrop-filter') === undefined,
     `${G('.card', 'background')} | ${G('.card', 'border')} | ${G('.card', 'border-radius')} | ${G('.card', 'backdrop-filter')}`);
-  k('A4c .btn-primary đỏ gradient nhẹ (đỏ → đỏ đậm), chữ trắng', co(G('.btn-primary', 'background'), /linear-gradient.*(#c42020|#dc2626|var\(--do\)).*(#a51b1b|#b91c1c|var\(--do\))/) && co(G('.btn-primary', 'color'), /^(white|#fff|#ffffff)$/), String(G('.btn-primary', 'background')));
+  k('A4c .btn-primary đỏ gradient nhẹ (đỏ → đỏ đậm), chữ trắng', co(V(G('.btn-primary', 'background')), /linear-gradient.*(#c42020|#dc2626|var\(--do\)).*(#a51b1b|#b91c1c|var\(--do\))/) && co(G('.btn-primary', 'color'), /^(white|#fff|#ffffff)$/), String(G('.btn-primary', 'background')));
   k('A4d .btn-outline nút phụ trắng viền kem, không backdrop-filter', co(G('.btn-outline', 'background'), /^(#fff|white|#ffffff|var\(--giay\))$/) && co(G('.btn-outline', 'border'), /var\(--vien\)/) && G('.btn-outline', 'backdrop-filter') === undefined, `${G('.btn-outline', 'background')} | ${G('.btn-outline', 'border')}`);
+
+  k('A4e DONVI-1b: màu thương hiệu đi qua biến tông (nút chính, mục đang chọn, số tiền, chip, thanh giỏ, thẻ nhóm) — không còn mã đỏ viết cứng, không mượn --do (đỏ cảnh báo)',
+    [G('.btn-primary', 'background'), G('.bottom-nav-item.active', 'color', 390), G('.stat-value', 'color'), G('.product-price', 'color'), GB('.bh-gia', 'color'), GB('.bh-tab.bh-chon', 'background'), GB('.bh-thanh-gio .bh-nut', 'background'), G('.ql-mau-do', '--mau')]
+      .every((v) => /var\(--(primary|nut-|gio-|bh-tong)/.test(L(v)) && !/#[0-9a-f]{3,6}|var\(--(bh-)?do\)/.test(L(v))));
 
   muc('A5 · .page-header');
   k('A5 nền giấy, vạch dưới kem, không backdrop-filter', co(G('.page-header', 'background'), /^var\(--giay\)$/) && co(G('.page-header', 'border-bottom'), /var\(--vien\)/) && G('.page-header', 'backdrop-filter') === undefined, `${G('.page-header', 'background')} | ${G('.page-header', 'border-bottom')}`);
@@ -196,7 +202,7 @@ async function main() {
   k('C1g .sidebar là cột flex để chân thanh nằm đáy', co(G('.sidebar', 'display'), /^flex$/) && co(G('.sidebar', 'flex-direction'), /^column$/));
   muc('C2/C3 · thanh dưới điện thoại + số đỏ');
   k('C2a .bottom-nav nền giấy (≤ 768px)', co(G('.bottom-nav', 'background', 390), /^var\(--giay\)$/), String(G('.bottom-nav', 'background', 390)));
-  k('C2b mục đang chọn đỏ + chấm vàng nhỏ dưới (.bottom-nav-item.active::after)', co(G('.bottom-nav-item.active', 'color', 390), /^var\(--do\)$|^#b91c1c$/) && co(G('.bottom-nav-item.active::after', 'background', 390), /^var\(--dat\)$|^#c8962e$/) && co(G('.bottom-nav-item.active::after', 'border-radius', 390), /50%/), String(G('.bottom-nav-item.active::after', 'background', 390)));
+  k('C2b mục đang chọn đỏ + chấm vàng nhỏ dưới (.bottom-nav-item.active::after)', co(V(G('.bottom-nav-item.active', 'color', 390)), /^#b91c1c$/i) && co(G('.bottom-nav-item.active::after', 'background', 390), /^var\(--dat\)$|^#c8962e$/) && co(G('.bottom-nav-item.active::after', 'border-radius', 390), /50%/), String(G('.bottom-nav-item.active::after', 'background', 390)));
   k('C3 số đỏ cạnh menu (.nav-badge) + dải báo việc kho kẹt (⏳ … Bấm để gửi lại ngay) còn nguyên', /\.nav-badge\s*\{/.test(css) && /soDo\(item\.to/.test(lay) && /Bấm để gửi lại ngay/.test(lay) && /soNo\.cho > 0/.test(lay));
 
   // ═══ D · màn Bán hàng ═══
@@ -245,16 +251,16 @@ async function main() {
 
   muc('D3 · chip nhóm');
   k('D3a hàng nhóm có ô icon ly nhỏ theo màu nhóm (<HinhLy trong BanHangMoi.jsx), chữ nhóm giữ nguyên', /<HinhLy\b/.test(bhm) && /tenNhom\[n\] \|\| n/.test(bhm) && /'Tất cả'/.test(bhm));
-  k('D3b CSS chip: bo tròn; đang chọn đỏ (nền var(--do), chữ trắng)', co(GB('.bh-tab', 'border-radius'), /^999px$/) && co(GB('.bh-tab.bh-chon', 'background'), /^var\(--bh-do\)$|^var\(--do\)$/) && co(GB('.bh .bh-tab.bh-chon', 'color'), /^#fff$|^white$/));
+  k('D3b CSS chip: bo tròn; đang chọn đỏ (nền var(--do), chữ trắng)', co(GB('.bh-tab', 'border-radius'), /^999px$/) && co(V(GB('.bh-tab.bh-chon', 'background')), /^#b91c1c$/i) && co(GB('.bh .bh-tab.bh-chon', 'color'), /^#fff$|^white$/));
 
   muc('D4 · giỏ hàng như tờ bill giấy');
   k('D4a .bh-cot-gio nền giấy + mép dưới răng cưa (mask)', co(GB('.bh-cot-gio', 'background'), /^var\(--giay\)$/) && /(gradient)/.test(L(GB('.bh-cot-gio', '-webkit-mask') || GB('.bh-cot-gio', 'mask'))), `${GB('.bh-cot-gio', 'background')} | ${GB('.bh-cot-gio', 'mask')}`);
   k('D4b mỗi dòng giỏ ngăn bằng nét đứt', co(GB('.bh-dong', 'border-bottom'), /dashed/));
-  k('D4c dòng Tổng: vạch đậm phía trên + số Playfair đỏ to (.bh-tien-dong.bh-tong)', co(GB('.bh-tien-dong.bh-tong', 'border-top'), /^2px solid/) && co(GB('.bh-tien-dong.bh-tong span:last-child', 'font-family'), /playfair|font-chu-dep/) && co(GB('.bh-tien-dong.bh-tong span:last-child', 'color'), /bh-do|var\(--do\)|#b91c1c/), `${GB('.bh-tien-dong.bh-tong', 'border-top')} | ${GB('.bh-tien-dong.bh-tong span:last-child', 'font-family')}`);
+  k('D4c dòng Tổng: vạch đậm phía trên + số Playfair đỏ to (.bh-tien-dong.bh-tong)', co(GB('.bh-tien-dong.bh-tong', 'border-top'), /^2px solid/) && co(GB('.bh-tien-dong.bh-tong span:last-child', 'font-family'), /playfair|font-chu-dep/) && co(V(GB('.bh-tien-dong.bh-tong span:last-child', 'color')), /^#b91c1c$/i), `${GB('.bh-tien-dong.bh-tong', 'border-top')} | ${GB('.bh-tien-dong.bh-tong span:last-child', 'font-family')}`);
   { const tt = DOCCL('pages', 'BanHang', 'ThuTien.jsx').replace(/\s+/g, ' ');
     k('D4d ThuTien.jsx: nút Tiền mặt có icon <IconTien />, Chuyển khoản có icon <IconQr /> — chữ nút NGUYÊN (liền sau icon, không đổi `>Tiền mặt</button>`); KHÔNG import thư viện icon vào file này (bài KET-NOI-1 dựng nó với React tối giản)', /<IconTien \/>Tiền mặt<\/button>/.test(tt) && /<IconQr \/>Chuyển khoản<\/button>/.test(tt) && !/from 'lucide-react'/.test(tt));
     k('D5a ThuTien.jsx: chữ + thứ tự nút không đổi (Tiền mặt → Chuyển khoản → Trừ tài khoản; Đã nhận tiền; Hiện mã QR · …)', /Tiền mặt<\/button>.*Chuyển khoản<\/button>.*Trừ tài khoản<\/button>/.test(tt) && />Đã nhận tiền<\/button>/.test(tt) && /Hiện mã QR · \{vnd\(phaiTra\)\}<\/button>/.test(tt)); }
-  k('D4e điện thoại: thanh giỏ (.bh-thanh-gio .bh-nut) đỏ đậm như mẫu — gradient #931c1b → #7f1d1d', co(GB('.bh-thanh-gio .bh-nut', 'background'), /linear-gradient.*#931c1b.*(#7f1d1d|var\(--do-dam\))/), String(GB('.bh-thanh-gio .bh-nut', 'background')));
+  k('D4e điện thoại: thanh giỏ (.bh-thanh-gio .bh-nut) đỏ đậm như mẫu — gradient #931c1b → #7f1d1d', co(V(GB('.bh-thanh-gio .bh-nut', 'background')), /linear-gradient.*#931c1b.*#7f1d1d/), String(GB('.bh-thanh-gio .bh-nut', 'background')));
   k('D5b cột / bố cục màn Bán hàng không đổi: 2 cột (.bh-than flex), giỏ rộng 380px, 4 chỗ gọi onThu/onCachTra… còn trong BanHangMoi', co(GB('.bh-cot-gio', 'width'), /^380px$/) && co(GB('.bh-than', 'display'), /^flex$/) && /onThu=\{thu\}/.test(bhm) && /onCachTra=\{doiCachTra\}/.test(bhm));
   k('D5c màn Bán hàng KHÔNG thêm lời chào / ô "Đã bán · Doanh thu" (phiếu D5)', !/Chào buổi|Đã bán|Doanh thu/.test(bhm));
   k('D5d màn Bán hàng KHÔNG thêm lời gọi máy chủ mới: BanHangMoi.jsx không có `fetch(` và không import thêm API ngoài danh sách cũ (+ kenhApi KENH-1a)', !/\bfetch\s*\(/.test(bhm) && /import \{ api, customersV2Api, goiNapApi, kenhApi, ordersApi, productsApi, thanhToanApi \} from '\.\.\/\.\.\/utils\/api'/.test(bhm));
@@ -274,7 +280,7 @@ async function main() {
     }
   }
   k('E1d CSS: bốn lớp màu thẻ (--mau): vàng #c8962e · lam #29406b · đỏ #b91c1c · lục #3f7a45',
-    [['vang', '#c8962e'], ['lam', '#29406b'], ['do', '#b91c1c'], ['luc', '#3f7a45']].every(([m, v]) => L(G(`.ql-mau-${m}`, '--mau')) === v), ['vang', 'lam', 'do', 'luc'].map((m) => G(`.ql-mau-${m}`, '--mau')).join(' '));
+    [['vang', '#c8962e'], ['lam', '#29406b'], ['do', '#b91c1c'], ['luc', '#3f7a45']].every(([m, v]) => L(V(G(`.ql-mau-${m}`, '--mau'))) === v), ['vang', 'lam', 'do', 'luc'].map((m) => G(`.ql-mau-${m}`, '--mau')).join(' '));
   k('E1e tên nhóm Playfair; mỗi dòng có "›" (.ql-nut::after hoặc .ql-chevron); máy tính vẫn lưới 3 cột', co(G('.ql-the-ten', 'font-family'), /playfair|font-chu-dep/) && /ql-chevron/.test(ql) && co(G('.ql-luoi', 'grid-template-columns', 1280), /repeat\(3/));
   k('E1f dòng danh sách ở điện thoại giữ GIAO-DIEN-2: cao ≥ 52px, 1 cột (≤ 768px)', /^(5[2-9]|[6-9]\d)px$/.test(L(G('.ql-nut', 'min-height', 390))) && co(G('.ql-luoi', 'grid-template-columns', 390), /^1fr$/));
 

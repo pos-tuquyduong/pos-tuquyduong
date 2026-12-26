@@ -4,7 +4,7 @@
  *  THỬ DONVI-1b (màn) — dải tên hộ + tông màu, nhịp quầy, ô PIN đơn hộ khác, hộp Huỷ đơn gửi duyệt đích danh, két hai khay, thẻ Hộ kinh doanh, dòng hộ
  *  trên bill, độ tương phản từng tông.
  * ═══════════════════════════════════════════════════════════════════════════
- *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có utils/hoQuay.js, DaiHo.jsx, DonHoKhac.jsx, KetHo.jsx, TuyChinhHo.jsx, tong.css). Xanh ngay = vô giá trị (K3).
+ *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có components/hoQuay.js, DaiHo.jsx, DonHoKhac.jsx, KetHo.jsx, TuyChinhHo.jsx, tong.css). Xanh ngay = vô giá trị (K3).
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_DONVI1bUI.js      (không máy chủ, không CSDL, không trình duyệt)
  *
  *  Thành phần THẬT dựng bằng esbuild; React = bộ hook tối giản nhớ theo đường dẫn phần tử (khuôn thu_LICHHO2.js moMan) → bấm / gõ thật vào onClick,
@@ -111,6 +111,7 @@ async function main() {
       k(`T2 ${ma}: màu cảnh báo --do giữ đỏ`, giai(t, '--do') === '#b91c1c' && rieng && !/--do:|--do-nhat:|--danger:/.test(khoi(tong, `[data-tong="${ma}"] {`)), giai(t, '--do'));
     }
     k('T3 chữ dải nhắc chờ đổi (#7a4b00 / #fff7e0) và nhãn "Mới" (#a33a62 / #fde3ea) ≥ 4,5:1, có trong tong.css', tp('#7a4b00', '#fff7e0') >= 4.5 && tp('#a33a62', '#fde3ea') >= 4.5 && /\.dai-cho-doi \{[^}]*#fff7e0[^}]*#7a4b00/.test(tong) && /data-ma="moi"\] \{[^}]*#fde3ea[^}]*#a33a62/.test(tong));
+    k('T3b tông đỏ son (hộ 1) giữ nhãn như hôm nay — màu chủ quán đặt ở Cài đặt', /\[data-tong\]:not\(\[data-tong="do_son"\]\) \.bh-chip-nhan\[data-ma="moi"\]/.test(tong) && !/^\[data-tong="do_son"\] /m.test(tong));
     const sauRoot = goc.slice(goc.indexOf('\n}', goc.indexOf(':root {')));
     const luat = (chon) => [...sauRoot.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => chon.test(x.trim()))).map((m) => m[2]).join(' ');
     const cung = [/^\.btn-primary\b/, /^\.sidebar\b/, /^\.nav-item\b/, /^\.bottom-nav/, /^\.product-/].filter((c) => /#(b91c1c|c42020|a51b1b|931c1b|7f1d1d|991b1b|dc2626)|rgba\(\s*(127, ?29, ?29|185, ?28, ?28)/i.test(luat(c))).map(String);
@@ -122,7 +123,7 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[N] nhịp quầy và dải tên hộ');
   await chay('N', async () => {
-    const M = await dung("export * from './utils/hoQuay.js'; export { default as DaiHo } from './components/DaiHo.jsx';");
+    const M = await dung("export * from './components/hoQuay.js'; export { default as DaiHo } from './components/DaiHo.jsx';");
     const setIntervalGoc = global.setInterval, clearGoc = global.clearInterval;
     let nhipDinhKy = null, goLan = 0;
     global.setInterval = (f, ms) => { nhipDinhKy = [f, ms]; return 7; };
@@ -130,7 +131,7 @@ async function main() {
     global.document = { documentElement: { dataset: {} } };
     const html = global.document.documentElement.dataset;
     const gui = []; let tra = { nhieu_ho: false }, cho = [];
-    G.api = { hoApi: { nhip: (d) => { gui.push(d); return tra instanceof Error ? Promise.reject(tra) : new Promise((r) => { cho.push(() => r(tra)); if (!G.giu) cho.shift()(); }); } } };
+    G.api = { api: { post: (cua, d) => { if (cua !== '/ho/nhip') throw new Error(cua); gui.push(d); return tra instanceof Error ? Promise.reject(tra) : new Promise((r) => { cho.push(() => r(tra)); if (!G.giu) cho.shift()(); }); } } };
     let m = moMan(M.DaiHo); await m.on();
     k('N1 quán MỘT hộ: không dải, không đặt tông', m.chu().trim() === '' && !('tong' in html) && gui.length === 1, `${m.chu()} ${js(html)} ${gui.length}`);
     k('N1b nhịp định kỳ 30 giây, mang mã máy + giỏ trống', nhipDinhKy?.[1] === 30000 && gui[0].co_gio === false && /^q[a-z0-9]{12,40}$/.test(gui[0].may), js([nhipDinhKy?.[1], gui[0]]));
@@ -160,7 +161,7 @@ async function main() {
     global.setInterval = setIntervalGoc; global.clearInterval = clearGoc;
     const bhm = DOC('pages/BanHang/BanHangMoi.jsx');
     k('N8 màn Bán hàng báo giỏ theo số món và báo trống khi rời màn', /datCoGio\(gio\.length > 0\)/.test(bhm) && /=> \(\) => datCoGio\(false\)/.test(bhm));
-    k('N9 Layout đặt dải trong khu đo chiều cao (--cao-dai)', /className="khu-dai">\s*<DaiHo \/>/.test(DOC('components/Layout.jsx')));
+    k('N9 Layout đặt dải trong khu đo chiều cao (--cao-dai)', /className="khu-dai">\s*<DaiMang \/>\s*<DaiHo \/>/.test(DOC('components/Layout.jsx')));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -266,7 +267,7 @@ async function main() {
     const H1 = { id: 1, ten_ho_kd: 'HỘ KINH DOANH TỨ QUÝ ĐƯỜNG', dang_dung: true, ma_so_thue: '01', dia_chi: 'LK4', tong: 'do_son', tien_dau_ket: 0, co_cong: true };
     const H2 = { id: 2, ten_ho_kd: TEN2, dang_dung: true, ma_so_thue: '', dia_chi: 'LK5', tong: 'xanh_thien_thanh', tien_dau_ket: 0, co_cong: false };
     const sv = { ho: [H1, H2], cac_tong: [{ ma: 'do_son', ten: 'Đỏ son' }, { ma: 'hong_pastel', ten: 'Hồng pastel' }, { ma: 'xanh_thien_thanh', ten: 'Xanh thiên thanh' }], dong_bill: false, co_gio_do: false, lich: [], mac_dinh: 1, doi_tay: null, dang_ban: { ho: 1, theo: 'mac_dinh' } };
-    G.api = { hoApi: { tai: async () => ({ ...sv }), tuyChinh: async (b) => { put.push(b); }, nhip: async () => ({ nhieu_ho: false }), nhatKy: async () => ({ data: [{ id: 1, tu_ho: 1, sang_ho: 2, luc: '2026-12-26T12:00:05', theo: 'lich', nguoi: 'Lịch tự đổi', ket_may: 425000 }] }),
+    G.api = { hoApi: { tai: async () => ({ ...sv }), tuyChinh: async (b) => { put.push(b); }, nhatKy: async () => ({ data: [{ id: 1, tu_ho: 1, sang_ho: 2, luc: '2026-12-26T12:00:05', theo: 'lich', nguoi: 'Lịch tự đổi', ket_may: 425000 }] }),
       doiTay: async (b) => { doi.push(b); return { canh_bao: 'Khách App không chuyển khoản được' }; } } };
     global.window = { confirm: (c) => { hoi.push(c); return dongY; } };
     let m = moMan(M.The); await m.on();

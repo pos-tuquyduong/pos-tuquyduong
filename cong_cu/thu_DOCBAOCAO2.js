@@ -128,7 +128,7 @@ async function main() {
     await db.run('INSERT INTO pos_customers (phone, name, created_at) VALUES (?, ?, ?)', [s, 'Khách Bí Mật ' + s, getNow()]);
     return s;
   };
-  const huy = (o) => goi('PUT', `/orders/${o.id}/cancel`, { ly_do_ma: 'khach_doi_y' });
+  const huy = (o) => goi('PUT', `/orders/${o.id}/cancel`, { ly_do_ma: 'khach_doi_y', pin: PIN });   // DONVI-1b: đơn của hộ khác hộ đang bán cần PIN
   const maGui = () => 'dbc2-' + ngauNhien().slice(0, 16);
   const doan = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten} — chạy hết mục`, false, e.stack?.split('\n').slice(0, 2).join(' ')); } };
   // đơn gieo thẳng (dữ liệu cũ / hình quầy hôm nay không tạo): dòng [[product_id, sl, giá]]
@@ -161,7 +161,8 @@ async function main() {
     datGio(D(1), '15:00:00');
     const o2 = await cu('tiêu 30.000', { customer_phone: k1, items: [mon(A)], payment_method: 'balance', balance_amount: 30000 });
     datGio(D(2), '10:00:00');
-    await phai('huỷ đơn ví', huy(o2));
+    id.huyKhongPin = await goi('PUT', `/orders/${o2.id}/cancel`, { ly_do_ma: 'khach_doi_y' });   // đơn hộ 2, đang bán hộ 1
+    if (id.huyKhongPin.status !== 200) await phai('huỷ đơn ví', huy(o2));
     // H2 — gift card bán hộ 1 (95.000 → 100.000), nhập, tiêu 25.000 ở hộ 2; thẻ thứ hai 100.000 bán hộ 1 CHƯA nhập
     datGio(D(3), '09:00:00');
     await phai('trần thẻ KM', goi('PUT', '/gift-card/cai-dat', { pin: PIN, han_thang: 12, km_toi_da_thang: 10 }));
@@ -502,6 +503,7 @@ async function main() {
     k('V0 trường /vi BẰNG danh sách tay', bang(cotV, ['ma', 'ngay', 'ho', 'nap', 'tieu', 'vao_that', 'ra_that']), J(cotV));
     k('V1 (H1) nạp ở hộ 1: khách trả 100.000, ví được 110.000 → vào 100.000, ra 0', bang(v(1, 1), [100000, 0]), J(vi));
     k('V2 (H1) tiêu ở hộ 2: 60.000 (thưởng 5.455) + 30.000 (thưởng 2.727) → ra 54.545 + 27.273 = 81.818', bang(v(1, 2), [0, 81818]), J(v(1, 2)));
+    k('V3b DONVI-1b: huỷ đơn hộ 2 lúc hộ 1 đang bán mà không gõ PIN → 409 DON_HO_KHAC, chưa huỷ', id.huyKhongPin?.status === 409 && id.huyKhongPin.code === 'DON_HO_KHAC', J(id.huyKhongPin));
     k('V3 (H1) huỷ đơn 30.000 hôm sau: ra −27.273 ở hộ 2 của ĐƠN (dù huỷ lúc hộ 1 mở), vào 0', bang(v(2, 2), [0, -27273]) && v(2, 1) === null, `${J(v(2, 2))} ${J(v(2, 1))}`);
     k('V4 (H2) gift bán ở hộ 1: vào 95.000 + 100.000 (cả thẻ chưa nhập) ngày BÁN; nhập mã ở hộ 2 không tính thêm', bang(v(3, 1), [195000, 0]) && v(3, 2) === null, `${J(v(3, 1))} ${J(v(3, 2))}`);
     k('V4b gift trả 20.000 tiền mặt + 30.000 chuyển khoản → vào 50.000 (đủ cả hai cách trả)', bang(v(22, 1), [50000, 0]), J(v(22, 1)));
