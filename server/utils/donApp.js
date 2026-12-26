@@ -42,7 +42,7 @@ const { ID_NAP_TU, ID_GIFT_TU, tenDongNap, donKhongDungQua } = require('./viKhac
 const giftCard = require('./giftCard');   // QUA-TANG-1: dòng gift của App — tên dòng, mệnh giá, số thẻ tối đa
 const { quaSeTru } = require('./quaChaoMung');   // VI-QUA-2 / SUA-TIEN-1 C5: phần quà — MỘT hàm với điểm dự kiến
 const { gomTopping } = require('./topping');   // TOPPING-1
-const { docComboDon, GIOI_HAN: GIOI_COMBO } = require('./combo');   // COMBO-1c
+const { docComboDon, docMaCombo, docMaComboDon, GIOI_HAN: GIOI_COMBO } = require('./combo');   // COMBO-1c
 const { VOUCHER_TOI_DA } = require('./voucherCode');   // VOUCHER-3 (1): trần số voucher một nguồn
 const giaoHang = require('./giaoHang');   // KH-MUA-2: "Nhận đơn" của thẻ giao = "Đang làm" của đơn App (một hàm nhanDon)
 const { daTraSauHoan } = require('./tienDaTra');   // KH-THEM-TT-1 (v67): CÙNG trần hoàn của huỷ / duyệt hoàn / đền bù
@@ -225,20 +225,12 @@ async function kiemGio() {
   return !m.dang_mo ? thanLoi('NGOAI_GIO') : !m.nhan_don ? thanLoi('QUA_GIO_NHAN_DON') : null;
 }
 
-/** Combo của giỏ (mã App → { id, tich_diem }); mã lạ / không phải combo → không có trong Map. */
-async function docMaCombo(mon) {
-  const ma = [...new Set(mon.filter((m) => m.chon).map((m) => m.ma))];
-  if (!ma.length) return new Map();
-  return new Map((await query(`SELECT id, ma, tich_diem FROM pos_chuong_trinh WHERE kieu = 'combo' AND ma IN (${ma.map(() => '?').join(',')})`, ma))
-    .map((c) => [c.ma, { id: Number(c.id), tich_diem: !!Number(c.tich_diem) }]));
-}
-
 /** Món App → items của taoDon, theo ĐÚNG danh sách /menu thấy (món của nhóm tắt "hiện trên App" → MON_KHONG_BAN). Tồn chưa rõ (null) không chặn (Q7).
  *  COMBO-1c: món TRONG combo bán được cả khi nhóm của nó tắt trên App (chủ quán đã cho vào combo App); topping thì không. Món / topping trong combo cộng
  *  vào CÙNG bảng cần với món lẻ. Món ngừng bán, món lạ trong combo: để moCombo của quầy báo đúng mã COMBO_…. */
 async function dungItems(mon) {
   const theoMa = new Map((await layMenuQuay()).map((p) => [p.unique_id, p]));
-  const maCombo = await docMaCombo(mon);
+  const maCombo = await docMaCombo({ query }, mon.filter((m) => m.chon).map((m) => m.ma));
   const tim = (ma) => { const p = theoMa.get(ma); return p && Number(p.nhom_hien_app) === 1 ? p : null; };
   const can = new Map();
   const them = (ma, sl) => can.set(ma, (can.get(ma) || 0) + sl);
@@ -622,8 +614,7 @@ async function dsDon(phone, trang, moiTrang) {
 async function gomMonDon(orderId, ds, raMon) {
   if (!ds.some((d) => d.combo_so != null)) return ds.map(raMon);
   const soBan = new Map((await docComboDon({ query }, orderId)).map((c) => [c.so, c]));
-  const ma = new Map((await query('SELECT d.combo_so, c.ma FROM pos_don_combo d JOIN pos_chuong_trinh c ON c.id = d.chuong_trinh_id WHERE d.order_id = ?', [orderId]))
-    .map((r) => [Number(r.combo_so), r.ma]));
+  const ma = await docMaComboDon({ query }, orderId);
   const xong = new Set();
   return ds.flatMap((d) => {
     if (d.combo_so == null) return [raMon(d)];

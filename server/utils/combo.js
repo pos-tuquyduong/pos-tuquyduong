@@ -189,6 +189,17 @@ async function docComboNhieu(q, ids) {
 /** Combo của MỘT đơn. Đơn không combo → []. */
 const docComboDon = async (q, orderId) => (await docComboNhieu(q, [orderId])).get(Number(orderId)) || [];
 
+/** COMBO-1c — App gọi combo bằng MÃ chương trình: mã → { id, tich_diem }; mã lạ / không phải combo → không có trong Map (moCombo báo lỗi). */
+async function docMaCombo(q, dsMa) {
+  const ma = [...new Set(dsMa)];
+  if (!ma.length) return new Map();
+  return new Map((await q.query(`SELECT id, ma, tich_diem FROM pos_chuong_trinh WHERE kieu = 'combo' AND ma IN (${ma.map(() => '?').join(',')})`, ma))
+    .map((c) => [c.ma, { id: Number(c.id), tich_diem: !!Number(c.tich_diem) }]));
+}
+/** Mã chương trình của từng combo trong MỘT đơn: combo_so → mã; chương trình đã xoá → không có trong Map. */
+const docMaComboDon = async (q, orderId) => new Map((await q.query(
+  'SELECT d.combo_so, c.ma FROM pos_don_combo d JOIN pos_chuong_trinh c ON c.id = d.chuong_trinh_id WHERE d.order_id = ?', [orderId])).map((r) => [Number(r.combo_so), r.ma]));
+
 /** COMBO-1c: nơi chỉ liệt kê "tên · số lượng · ghi chú" (đơn giao, bill chờ thu) → mỗi combo MỘT dòng "Combo Sáng (Trà (L) [Trân châu x2] + Bánh)".
  *  `dong` = dòng pos_order_items của MỘT đơn theo id (cần id, product_name, quantity, notes, combo_so, dong_cha_id); dòng món lẻ giữ nguyên, đúng chỗ. */
 function gomDongCombo(dong, combo = []) {
@@ -205,5 +216,5 @@ function gomDongCombo(dong, combo = []) {
   });
 }
 
-module.exports = { GIOI_HAN, docComboDon, docComboNhieu, gomDongCombo, tomTatCombo, chiaGiaCombo, laCombo, chuanO, kiemMon, giaLe, chupCombo, docComboChay, kemTen, moCombo, laDongCombo, chuanCo,
+module.exports = { GIOI_HAN, docComboDon, docComboNhieu, docMaCombo, docMaComboDon, gomDongCombo, tomTatCombo, chiaGiaCombo, laCombo, chuanO, kiemMon, giaLe, chupCombo, docComboChay, kemTen, moCombo, laDongCombo, chuanCo,
   boDauNoi, layComboCua };
