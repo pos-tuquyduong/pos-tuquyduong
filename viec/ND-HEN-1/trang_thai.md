@@ -12,7 +12,7 @@
 ## Tiến độ
 - Bước 2–3: đọc + `ke_hoach.md`, agent phụ soát kế hoạch (không ra ngoài phạm vi). Phiếu: chạy thẳng, không chờ duyệt.
 - Bước 4: `thu_NDHEN1.js` ĐỎ trên gốc 4 đạt · 25 hỏng; `thu_NDAPI1.js` (sửa số đếm) ĐỎ 84 đạt · 6 hỏng — `bang_chung_do.txt`.
-- Bước 5: xanh 73/0 và 90/0. Sau vòng sửa 1: 76/0 (thêm L6, K5b, K8c) và 90/0; đột biến 107, BẮT hết (đối chứng xanh; người soát vòng 2 chạy lại cả 107). Sau vòng sửa 2: 77/0 (thêm L1d, siết K4), đột biến 110, BẮT hết.
+- Bước 5: xanh 73/0 và 90/0. Sau vòng sửa 1: 76/0 (thêm L6, K5b, K8c) và 90/0; đột biến 107, BẮT hết (đối chứng xanh; người soát vòng 2 chạy lại cả 107). Sau vòng sửa 2: 77/0 (thêm L1d, siết K4), đột biến 110, BẮT hết. Sau vòng sửa 3: 77/0, đột biến 111, chạy lại CẢ 111 → BẮT 111 (đối chứng xanh).
 
 ## LỆCH CHỮ PHIẾU — chủ quán / chat xem khi soát
 Phiếu ghi "chỉ THÊM bảng `nd_hen`" và "cập nhật danh sách `VIEC`". Làm đúng chữ thì HỎNG trên máy thật: bảng `nd_nhat_ky` (bước 027) dựng câu CHECK từ `VIEC`
@@ -52,7 +52,7 @@ MỚI (và bài thử) nhận còn máy thật từ chối — hẹn giờ hỏn
 | `DELETE /hen/:id` | VS-HUY-NHU-DA-DANG (X3), BV-HUY-404, BV-HUY-SO-LA (X4) |
 | `duong.js` quyền | VS-QUYEN-XEM, BV-QUYEN-XEM, VS-QUYEN-HUY, BV-QUYEN-HUY (Q1) |
 | `duLieu.js` xuất | VS-XUAT-MOI-LICH, BV-XUAT-HEN (K1), BV-XUAT-NK-HEN (K2), VS-XUAT-HEN-SAU-BAN (K11) |
-| `duLieu.js` nhập | BV-NHAP-DEM-HEN, VS-NHAP-DEM-CA-DA-HUY (K7), BV-NHAP-TRE, VS-NHAP-TRE-HET, BV-NHAP-TRE-NK (K5), VS-NHAP-TRE-BANG (K5b), VS-NHAP-NK-GIO-NAY, VS-NHAP-HEN-NGUOI-NHAP, VS-NHAP-HEN-TAO-LUC-NAY (K4) |
+| `duLieu.js` nhập | BV-NHAP-DEM-HEN, VS-NHAP-DEM-CA-DA-HUY (K7), BV-NHAP-TRE, VS-NHAP-TRE-HET, BV-NHAP-TRE-NK (K5), VS-NHAP-TRE-NK-NGUOI-NHAP (K5), VS-NHAP-TRE-BANG (K5b), VS-NHAP-NK-GIO-NAY, VS-NHAP-HEN-NGUOI-NHAP, VS-NHAP-HEN-TAO-LUC-NAY (K4) |
 | `tinh.js` kiểm tệp nhập | BV-NHAP-VIEC-HEN (K4), BV-NHAP-TEP-CU (K6), BV-NHAP-HEN-MANG, BV-NHAP-HEN-DONG, BV-NHAP-HEN-GIO, BV-NHAP-HEN-TAO-LUC, VS-NHAP-HEN-BO-NGUOI, VS-NHAP-HEN-BO-GHI-CHU, BV-NHAP-HEN-GIA-TRI-MANG, BV-NHAP-HEN-RONG, BV-NHAP-HEN-KHOA, BV-NHAP-HEN-GIA-TRI, BV-NHAP-HEN-1MB, BV-NHAP-HEN-21 (K8), VS-NHAP-HEN-19 (K8b), VS-NHAP-HEN-1MB-BANG (K8c) |
 | luật cũ của ND-API-1 (neo cũ đổi chữ) | VS-CU-KHO-TRONG-CHI-BAN (I2b), BV-CU-NHATKY-VIEC (I3h), VS-CU-XUAT-BO-ANH (C1b / I1) — bài `thu_NDAPI1.js` |
 
@@ -77,8 +77,7 @@ MỚI (và bài thử) nhận còn máy thật từ chối — hẹn giờ hỏn
 7. Lịch gặp lỗi lặp mãi (không phải người hẹn / quá 1 MB) sẽ `cho` mãi và giữ các lịch sau trùng khoá; `GET /hen` không nói lý do. Chưa thấy lỗi thật nào rơi vào đây; App nhận ra được khi `cho`
    mà `luc` đã qua lâu.
 8. Nội dung của lịch `loi` / đã huỷ chỉ còn trong bảng `nd_hen`, chưa có cửa nào cho App xem lại hay hẹn lại từ đó (nháp thường vẫn còn nên không cần). Muốn có thì là việc mới.
-9. (Soát vòng 3, góp ý không bắt buộc — để đợt chạm tới sau) Ca K5 dùng người hẹn trùng người nhập nên không canh `nguoi` của dòng nhật ký `hen_loi` khi nhập lịch quá giờ (code đúng, `duLieu.js` nhapToanBo);
-   hợp đồng mục "Trường `nguoi`" chưa kể `hen[]` / `GET /hen`; câu "không cửa nào trả lại giá trị trong lịch" đúng cho lịch đã huỷ / `loi`, còn lịch đang chờ thì giá trị có trong tệp Xuất.
+9. (Góp ý soát vòng 3 — đã làm ở vòng sửa 3.)
 10. (Soát bảo mật, không phải lỗ hổng) Lịch nhập từ tệp không giới hạn 366 ngày và chạy theo tên ghi trong tệp; chỉ nhập được vào kho trống nên không thêm quyền gì so với chính việc nhập `ban[]`.
 
 ## Soát độc lập — vòng 1 (26.12, agent general-purpose; phần kết luận chép nguyên văn)
@@ -142,7 +141,9 @@ NGHIỆM THU:    12/12 ca bắt buộc đều có ca trong bài thử, đỏ tr�
 CHƯA SOÁT ĐƯỢC: Turso thật · 100/110 đột biến không chạy lại ở vòng này (vòng 2 đã chạy 107; server không đổi từ đó) · nhánh viec/* song song · màn hình App KH và thư gốc của App.
 BÀI HỌC:       NGUYÊN TẮC (K4) sửa một ca vì "hai vai dùng chung một người" → grep mọi ca cùng khuôn trong bài, không chỉ ca bị nêu.
 ```
-Sau vòng 3 chỉ sửa một câu trong `thu_app_kh.md` (góp ý 2); góp ý 1, 3, 4 ghi Phát hiện 9 — không đổi file nào ngoài `viec/ND-HEN-1/`.
+**Vòng sửa 3** (`6d8d827e`) — `npm test -- --day-du` đầu tiên chạy trọn: PASS 268 · FAIL 1, phép K "chỉ server/ketNoiKho.js đọc biến kết nối kho thật" chỉ vào `cong_cu/thu_NDHEN1.js`. Phép đúng (K8), có lỗ
+thật: phần bài thử chạy trong tiến trình nạp `ketNoiKho.js` thật, trên Replit (`REPL_ID`) nó sẽ nối `data/pos_thu.db` thay vì kho tạm. Sửa bài thử theo khuôn chung (thay `ketNoiKho` trong `require.cache`), KHÔNG
+đụng bộ kiểm. Làm luôn 4 góp ý vòng 3: K5 dùng người hẹn ≠ người nhập + đột biến, ba chỗ chữ trong hợp đồng, một câu trong thư. `server/` không đổi từ lúc soát bảo mật (`a7fa0a62`).
 
 ## Soát bảo mật
 Lần 1 (26.12, agent general-purpose, ở `a7fa0a62`). Số lỗi trước lọc: 0 · sau lọc: 0 (không có gì để lọc nên không chạy bước 3). Báo cáo chép nguyên văn:
@@ -194,3 +195,53 @@ This was a read-only review by code reading. I ran no tests and did not check be
 Not triggered. The change adds no webhook, no money, price or points input, no short code or OTP, and no access to customer data.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Nghiệm thu — đếm từng mục
+| Mục phiếu | Bằng chứng |
+|---|---|
+| Bài thử máy chủ thật, kho tạm, đỏ gốc → xanh | `thu_NDHEN1.js`: gốc 4 đạt · 25 hỏng → 77 đạt · 0 hỏng (`bang_chung_do.txt`) |
+| Đột biến VS- + BV- từng vế, có đối chứng | `dot_bien.py`: 111/111 BẮT đúng ca |
+| Giờ giả lập, không ngủ chờ thật | `chayNhip(gio)` — mọi ca T, D, L, K; B1 chờ máy chủ thật khởi động |
+| hẹn → tới giờ đúng một bản mới | T1, T2, T2b, T3 |
+| hai nhịp cùng lúc chỉ một bản | D1, D1b |
+| máy tắt qua giờ, bật lại đăng bù một lần | B1, B1b |
+| bản đang chạy đổi sau lúc hẹn còn nguyên | T4 |
+| nháp sửa tiếp còn nguyên | T5, T5b |
+| huỷ đúng lúc tới giờ, một bên thắng | D2, D2b |
+| người hẹn bị khoá (và mất quyền, bị xoá) | L1, L1b, L1c, L1d, L2, L2b |
+| giờ ngay trước / đúng / sau bây giờ | G1 (và G2 đúng 366 ngày ± 1 giây) |
+| múi giờ máy chủ UTC | Z1 (và Z2 Los Angeles) |
+| không `luc` giống từng byte | P1, P1b (xanh cả trên gốc) |
+| thiếu quyền 403 | Q1, Q2; `thu_NDAPI1` F5 |
+| quay lại bản cũ không đụng lịch | T8, T8b |
+| `thu_NDAPI1` xanh, sửa đúng số đếm | 90 đạt · 0 hỏng; index.js 45 dòng, 15 cửa, 8 bảng (vẫn so BẰNG) |
+| `npm test -- --day-du`, `cong.js chay` | xem `## Cổng` |
+
+## Bài học
+- KHOÁ (đã làm, trong Phạm vi): L6 lỗi kho ở câu ĐỌC đầu tiên của lịch · L1d lịch lỗi giữ nháp · K5b / K8c đúng ngưỡng · N2 kho mới phải giữ CHECK như máy thật · K4 / K5 người hẹn ≠ người nhập.
+- NGUYÊN TẮC (đề xuất cho `KHUON_LOI.md`, ngoài Phạm vi — máy không tự sửa):
+  1. K1 · Hằng số dùng để DỰNG câu CHECK / DEFAULT của bảng: thêm giá trị vào hằng chỉ đổi kho MỚI, máy thật vẫn khoá bản cũ — bài thử trên kho mới xanh oan. Trước khi thêm, grep hằng đó trong `server/nang_cap/`.
+  2. K3 · Hứa "lỗi mạng → giữ nguyên, thử lại" thì có ca lỗi ở TỪNG loại câu kho trên đường đó, nhất là câu đọc đầu tiên; lỗi đọc bị nuốt thành `null` / `false` biến "tạm hỏng" thành "từ chối vĩnh viễn".
+  3. K3 · Mỗi vế trong TÊN ca có một vế trong biểu thức; hai vai (người hẹn / người nhập) không dùng chung một người.
+  4. K4 · Tính năng để lại dữ liệu chờ → tài liệu ghi các nút KHÁC làm gì với dữ liệu đó, và mất dữ liệu ở MỌI trạng thái kết thúc (huỷ, lỗi, quá giờ).
+- BỎ: đổi danh sách đột biến giữa lúc đang chia phần làm lệch cách chia (`--phan` lấy theo vị trí) — chạy lại đủ bốn phần là xong · container khởi động lại làm mất `--day-du` đang chạy nền · kho nông làm
+  `thu_NDAPI1` A2 đỏ (đã biết từ ND-API-1).
+
+## Báo cáo
+```
+VIỆC:        ND-HEN-1 — Hẹn giờ đăng nội dung App (`/api/nd` bản 2)
+ĐÃ SỬA:      server/nang_cap/116_nd_hen.js (mới) — bảng nd_hen + nd_nhat_ky_hen, chỉ THÊM
+             server/nd/hen.js (mới, 47 dòng) — nhịp chạy ngay lúc khởi động rồi mỗi 60 giây; kiểm lại người hẹn; lỗi mạng giữ "cho"
+             server/nd/duLieu.js — capNhat có luc → taoHen; gianhHen / dangHen / huyHen / henLoi / dsHen; xuất – nhập hen[]
+             server/nd/duong.js — cap-nhat nhận luc; GET /hen; DELETE /hen/:id · server/nd/tinh.js — giờ hẹn, giới hạn, mã lỗi, kiểm tệp nhập
+             server/index.js (+1 dòng) · server/routes/backup.js (+2) · server/utils/donThu.js · HOP_DONG_API_ND.md v2 · kiem_tra_truoc_khi_giao.js (+1 dòng)
+             viec/ND-HEN-1/thu_app_kh.md — thư nháp, chat gửi
+BÀI THỬ:     cong_cu/thu_NDHEN1.js: bản chưa vá → ĐỎ 4 đạt · 25 hỏng (gốc bỏ qua `luc` và ĐĂNG NGAY); sau vá → XANH 77 · 0. thu_NDAPI1.js: gốc 84 · 6 → 90 · 0.
+             Đột biến 111/111 BẮT. Soát độc lập 3 vòng (vòng 3 ĐẠT) + soát bảo mật 0 lỗ hổng.
+ĐÃ RÀ K4:    chỗ ghi nd_ban: 2 hàm (doiBan — 3 nơi gọi; nhapToanBo), chỗ đổi trạng thái lịch: chỉ qua gianhHen (4 nơi gọi), nơi nhắc tên bảng nd_* ngoài server/nd: backup.js, donThu.js (đã khai đủ).
+             KHÔNG đổi (có ca): cap-nhat không gửi luc giống từng byte, quay lại, tệp xuất cũ, sao lưu Excel, CORS, quyền, bảng nd_nhat_ky của máy thật.
+CHƯA KIỂM:   Turso thật (rớt mạng giữa lúc chốt giao dịch, tranh khoá với đơn quầy khi đăng bù nhiều lịch lớn) · màn hình App KH (chưa có) · nhánh viec/* song song (lệnh rà bị người gác chặn): số đếm 45 dòng
+             index.js trong thu_NDAPI1.js cần chat ghép với KHACH-TQ-1.
+GIT:         git log --oneline -2 — xem câu trả lời cuối
+BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
+```
