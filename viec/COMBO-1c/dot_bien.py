@@ -76,6 +76,9 @@ DOT_BIEN = [
   ('VS-C-HANG-CHUNG', [(O, 'it.combo_ct ? chuongTrinh.ptHangCt(it.combo_ct, idHangKhach) : tiLeKhach(it)', 'tiLeKhach(it)', 1)], r'✗ C2a ', 'C2'),   # món combo lấy % hạng thường
   ('VS-C-DIEM-TAT', [(O, '(!item.combo_so || item.combo_ct.tich_diem)', 'true', 1)], r'✗ C2a ', 'C2'),   # combo tắt điểm vẫn tích
   ('VS-C-SINH-DUA', [('cong_cu/khop/sinh.js', 'if (c.truVi) delete c.dua;', 'if (c.truVi && c.vi === 2000000) delete c.dua;', 1)], r'✗ C3c ', 'C3'),   # đúng lỗi cũ: ví 500.000 trả hết vẫn "khách đưa"
+  ('BV-K8-MON', [('client/src/pages/CaiDat/ChuongTrinh.jsx', ' mon: mon.filter((p) => !Number(p.khong_vao_ct)),', ' mon,', 1)], r'✗ K8 ', 'thu_CT1b'),   # bỏ lọc món đã bật công tắc
+  ('VS-K8-NUT', [('client/src/pages/CaiDat/ChuongTrinh.jsx', '{nguon.mon.map(', '{nguon.monCombo.map(', 1)], r'✗ K8 ', 'thu_CT1b'),   # vẽ nút từ danh sách của combo
+  ('BV-GIA-CT', [('client/src/pages/BanHang/combo.js', 'd.gia_ct ?? ', '', 1)], r'✗ L4b ', 'thu_CT1b'),
   ('VS-C-TRONG-TAI-CUOI', [(TT, 'if (le[i] > le[cao]) cao = i;', 'if (le[i] >= le[cao]) cao = i;', 1)], r'✗ C1b ', 'C1'),   # trọng tài sai: ô bằng giá lấy ô sau
   ('VS-C-TRONG-TAI-DONG', [(TT, '(tungLy ? pt(gia, h) * sl : pt(gia * sl, h))', 'pt(gia * sl, h)', 1)], r'✗ C2a ', 'C2'),   # trọng tài làm tròn theo dòng → lệch số tính tay
 ]
@@ -88,6 +91,7 @@ def ban_sao(thay):
   for d in ('server', 'cong_cu', 'client'):
     shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), ignore=bo)
   os.mkdir(os.path.join(tmp, 'tu_chay'))
+  shutil.copy(os.path.join(GOC, 'HOP_DONG_API_KH.md'), tmp)   # thu_CT1b J2 đọc hợp đồng
   shutil.copy(os.path.join(GOC, 'tu_chay', 'cau_hinh.json'), os.path.join(tmp, 'tu_chay'))   # giả lập đọc tên miền thật ở đây để TỪ CHỐI chạy trên máy thật
   for d in ('node_modules', 'client/node_modules'):
     os.symlink(os.path.join(GOC, d), os.path.join(tmp, d))
@@ -104,7 +108,8 @@ def ban_sao(thay):
 
 def chay_bai(tmp, muc):
   """→ (mã thoát, dòng đỏ [..], dòng tổng | None). Dòng đỏ = MỞ ĐẦU bằng ✗ (tên ca C2c có chữ ✗ ở giữa)."""
-  r = subprocess.run(['node', os.path.join(tmp, 'cong_cu', 'thu_COMBO1c.js')] + (['--chi', muc] if muc else []), cwd=tmp, capture_output=True, text=True, timeout=300)
+  bai = [f'{muc}.js'] if muc.startswith('thu_') else ['thu_COMBO1c.js', '--chi', muc]   # mục tên 'thu_…' = chạy TRỌN bài khác
+  r = subprocess.run(['node', os.path.join(tmp, 'cong_cu', bai[0]), *bai[1:]], cwd=tmp, capture_output=True, text=True, timeout=300)
   ra = re.sub(r'\x1b\[\d+m', '', (r.stdout or '') + (r.stderr or ''))
   m = re.search(r'\d+ đạt · \d+ hỏng', ra)
   return r.returncode, [l.strip() for l in ra.splitlines() if l.strip().startswith('✗')], m and m.group(0)
@@ -153,11 +158,13 @@ if __name__ == '__main__':
     if len(ds) != len(doi):
       sys.exit('tên không có trong danh sách: ' + ', '.join(set(doi) - {d[0] for d in ds}))
   # ĐỐI CHỨNG: bản chưa đột biến phải xanh ở ĐÚNG các mục sắp chạy
-  muc = ','.join(sorted({d[3] for d in ds}))
-  ok, dong = doi_chung(muc)
-  print(f'ĐỐI CHỨNG thu_COMBO1c.js --chi {muc} (bản chưa đột biến): {"XANH" if ok else "ĐỎ"} · {dong}', flush=True)
-  if not ok:
-    sys.exit('đối chứng đỏ — không chạy đột biến (K3)')
+  muc = {d[3] for d in ds}
+  for m in [','.join(sorted(x for x in muc if not x.startswith('thu_'))), *sorted(x for x in muc if x.startswith('thu_'))]:
+    if not m: continue
+    ok, dong = doi_chung(m)
+    print(f'ĐỐI CHỨNG {m if m.startswith("thu_") else "thu_COMBO1c --chi " + m} (bản chưa đột biến): {"XANH" if ok else "ĐỎ"} · {dong}', flush=True)
+    if not ok:
+      sys.exit('đối chứng đỏ — không chạy đột biến (K3)')
   with ThreadPoolExecutor(max_workers=2) as ex:
     kq = list(ex.map(lambda d: chay(*d), ds))
   for ten, tt, ghi in kq: print(f'{tt:5} {ten} — {ghi}')

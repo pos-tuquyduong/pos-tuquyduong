@@ -172,8 +172,8 @@ const DON = [
     quay: { cach: 'payos' }, app: { cach_tra: 'qr' }, ...dot({ C: { pt: 15, cong_hang: true } }) },
   { ma: 'CB18', tay: [104501, 104501, 10], ten: 'combo tắt voucher (K4) + voucher tiền: quầy CHẶN, App tự gỡ', kenh: 'ca_hai', khach: {}, gio: [{ combo: 'K4', sl: 1 }, { mon: 'C', sl: 1 }],
     quay: { cach: 'tien_mat' }, app: { cach_tra: 'qr' }, truoc: voiVoucher([{ loai: 'fixed', gia_tri: 10000 }]) },
-  { ma: 'CB19', tay: [147500, 147500, 14], ten: 'bán combo rồi HUỶ (ví + tiền mặt): tiền về tài khoản, điểm thu lại', kenh: 'quay', khach: { vi: 30000 }, gio: [{ combo: 'K1', sl: 2 }, { mon: 'C', sl: 1 }],
-    quay: { cach: 'tien_mat', tru_vi: true }, hau: huy },
+  { ma: 'CB19', tay: [147500, 147500, 14], ten: 'bán combo rồi HUỶ (ví 30.000đ + tiền mặt, khách đưa dư 200.000đ): tiền về tài khoản, điểm thu lại', kenh: 'quay', khach: { vi: 30000 }, gio: [{ combo: 'K1', sl: 2 }, { mon: 'C', sl: 1 }],
+    quay: { cach: 'tien_mat', tru_vi: true, khach_dua: 200000 }, hau: huy },
   { ma: 'CB20', tay: [118000, 118000, 11], ten: 'bán combo rồi HOÀN 60.000đ vào tài khoản', kenh: 'quay', khach: {}, gio: [{ combo: 'K1', sl: 2 }], quay: { cach: 'tien_mat' }, hau: hoan },
 ];
 
