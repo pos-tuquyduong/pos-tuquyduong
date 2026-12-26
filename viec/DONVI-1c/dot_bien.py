@@ -132,7 +132,7 @@ DOT_BIEN = [
   ('VS-MAN-CA-QUAN-KHI-MOT-HO', U, [('client/src/components/NhanHo.jsx', "(ho ? ' (cả quán)' : '')", "' (cả quán)'", 1)], r'✗ D5 '),
   ('BV-MAN-DS-LECH-HO', U, [(MD, "{kq.ho && <small", '{false && <small', 1)], r'✗ D3 '),
   ('BV-MAN-DS-VE-MUON', U, [(MD, 'if (l !== luot.current) return;', '', 1)], r'✗ D9 '),
-  ('VS-MAN-DS-MO-NUT-SOM', U, [(MD, 'if (l === luot.current) setDangChay(false);', 'setDangChay(false);', 1)], r'✗ D13 '),
+  ('VS-MAN-DS-MO-NUT-SOM', U, [(MD, 'if (l === luot.current) datDangChay(v);', 'datDangChay(v);', 1)], r'✗ D13 '),
   ('VS-MAN-DS-BAO-LOI-CU', U, [(MD, "if (l === luot.current) setLoi(e.code", "setLoi(e.code", 1)], r'✗ D13 '),
   ('BV-MAN-DS-GIU-O', U, [(MD, 'if (giuO && ky === kyO.current) return;', '', 1)], r'✗ D8 '),
   ('VS-MAN-DS-GIU-O-KY-KHAC', U, [(MD, 'if (giuO && ky === kyO.current) return;', 'if (giuO) return;', 1)], r'✗ D11 '),

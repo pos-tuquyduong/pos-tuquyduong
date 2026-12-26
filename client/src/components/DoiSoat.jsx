@@ -64,7 +64,7 @@ export default function DoiSoat() {
   const [kieu, setKieu] = useState('ngay');
   const [ngay, setNgay] = useState('');
   const [kq, setKq] = useState(null);
-  const [dangChay, setDangChay] = useState(false);
+  const [dangChay, datDangChay] = useState(false);
   const [dangGhi, setDangGhi] = useState(false);   // đang ghi sổ: khoá 3 nút ghi, tránh bấm đúp ra hai dòng
   const [loi, setLoi] = useState('');
   const [ket, setKet] = useState({ so_tien: '', de_lai: '' });
@@ -75,6 +75,7 @@ export default function DoiSoat() {
   const kyO = useRef('');   // kỳ của số đang nằm trong ô nhập (két, sao kê)
   const chay = async (k = kieu, n = ngay, giuO = false) => {
     const l = ++luot.current;
+    const setDangChay = (v) => { if (l === luot.current) datDangChay(v); };   // lượt cũ xong / hỏng không mở lại nút của lượt mới
     setDangChay(true); setLoi('');
     try {
       const r = await api.get(`/reports/doi-soat?kieu=${k}${n ? '&ngay=' + n : ''}`, { han: HAN_DOI_SOAT_MS });
@@ -89,7 +90,7 @@ export default function DoiSoat() {
     } catch (e) {
       if (l === luot.current) setLoi(e.code === 'QUA_HAN' ? 'Đối soát quá lâu — thử lại hoặc chọn kỳ ngắn hơn' : e.message || 'Không đối soát được');
     } finally {
-      if (l === luot.current) setDangChay(false);
+      setDangChay(false);
     }
   };
   useEffect(() => { chay('ngay', ''); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
