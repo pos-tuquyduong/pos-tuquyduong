@@ -12,7 +12,7 @@
 ## Tiến độ
 - Bước 2–3: đọc + `ke_hoach.md`, agent phụ soát kế hoạch (không ra ngoài phạm vi). Phiếu: chạy thẳng, không chờ duyệt.
 - Bước 4: `thu_NDHEN1.js` ĐỎ trên gốc 4 đạt · 25 hỏng; `thu_NDAPI1.js` (sửa số đếm) ĐỎ 84 đạt · 6 hỏng — `bang_chung_do.txt`.
-- Bước 5: xanh 73/0 và 90/0.
+- Bước 5: xanh 73/0 và 90/0. Sau vòng sửa 1: 76/0 (thêm L6, K5b, K8c) và 90/0; đột biến 107, BẮT hết (đối chứng xanh).
 
 ## LỆCH CHỮ PHIẾU — chủ quán / chat xem khi soát
 Phiếu ghi "chỉ THÊM bảng `nd_hen`" và "cập nhật danh sách `VIEC`". Làm đúng chữ thì HỎNG trên máy thật: bảng `nd_nhat_ky` (bước 027) dựng câu CHECK từ `VIEC`
@@ -46,14 +46,14 @@ MỚI (và bài thử) nhận còn máy thật từ chối — hẹn giờ hỏn
 | `duLieu.js` xoá nháp giống hệt | BV-XOA-NHAP-GIONG, VS-XOA-NHAP-CUNG-KHOA, VS-XOA-MOI-NHAP (T5) |
 | `duLieu.js` lịch tới giờ | VS-NHIP-SAU-GIO (T2), BV-NHIP-GIO (T1), VS-NHIP-THEO-SO, VS-NHIP-SO-NGUOC (T7) |
 | `hen.js` người hẹn | BV-KIEM-KHOA-TK (L1), BV-KIEM-QUYEN, VS-KIEM-QUYEN-KHAC (L2), BV-KIEM-TK-CON (L2b) |
-| `hen.js` lỗi | VS-QUA-LON-CHO-MAI (L3), VS-LOI-MANG-THANH-LOI, BV-MOT-LICH-LOI-CHAN-HET (L4), BV-KHOA-CHO, VS-KHOA-CHO-KHONG-BAC-CAU (L4b), BV-NHIP-NEM (L5) |
+| `hen.js` lỗi | VS-DOC-NGUOI-HONG-THANH-KHOA, VS-DOC-QUYEN-HONG-THANH-MAT (L6), VS-QUA-LON-CHO-MAI (L3), VS-LOI-MANG-THANH-LOI, BV-MOT-LICH-LOI-CHAN-HET (L4), BV-KHOA-CHO, VS-KHOA-CHO-KHONG-BAC-CAU (L4b), BV-NHIP-NEM (L5) |
 | `hen.js` nhịp | VS-NHIP-GIO-UTC (B1), BV-NHIP-CHAY-NGAY, BV-NHIP-HAI-LAN, VS-NHIP-10-PHUT (B2) |
 | `GET /hen` | VS-DS-8-NGAY, VS-DS-6-NGAY, VS-DS-CA-DA-XONG, VS-DS-THEO-SO, VS-DS-LOI-TRUOC (X1), BV-DS-KHOA, VS-DS-LO-GIA-TRI (X2) |
 | `DELETE /hen/:id` | VS-HUY-NHU-DA-DANG (X3), BV-HUY-404, BV-HUY-SO-LA (X4) |
 | `duong.js` quyền | VS-QUYEN-XEM, BV-QUYEN-XEM, VS-QUYEN-HUY, BV-QUYEN-HUY (Q1) |
 | `duLieu.js` xuất | VS-XUAT-MOI-LICH, BV-XUAT-HEN (K1), BV-XUAT-NK-HEN (K2), VS-XUAT-HEN-SAU-BAN (K11) |
-| `duLieu.js` nhập | BV-NHAP-DEM-HEN, VS-NHAP-DEM-CA-DA-HUY (K7), BV-NHAP-TRE, VS-NHAP-TRE-HET, BV-NHAP-TRE-NK (K5), VS-NHAP-NK-GIO-NAY (K4) |
-| `tinh.js` kiểm tệp nhập | BV-NHAP-VIEC-HEN (K4), BV-NHAP-TEP-CU (K6), BV-NHAP-HEN-MANG, BV-NHAP-HEN-DONG, BV-NHAP-HEN-GIO, BV-NHAP-HEN-TAO-LUC, VS-NHAP-HEN-BO-NGUOI, VS-NHAP-HEN-BO-GHI-CHU, BV-NHAP-HEN-GIA-TRI-MANG, BV-NHAP-HEN-RONG, BV-NHAP-HEN-KHOA, BV-NHAP-HEN-GIA-TRI, BV-NHAP-HEN-1MB, BV-NHAP-HEN-21 (K8), VS-NHAP-HEN-19 (K8b) |
+| `duLieu.js` nhập | BV-NHAP-DEM-HEN, VS-NHAP-DEM-CA-DA-HUY (K7), BV-NHAP-TRE, VS-NHAP-TRE-HET, BV-NHAP-TRE-NK (K5), VS-NHAP-TRE-BANG (K5b), VS-NHAP-NK-GIO-NAY (K4) |
+| `tinh.js` kiểm tệp nhập | BV-NHAP-VIEC-HEN (K4), BV-NHAP-TEP-CU (K6), BV-NHAP-HEN-MANG, BV-NHAP-HEN-DONG, BV-NHAP-HEN-GIO, BV-NHAP-HEN-TAO-LUC, VS-NHAP-HEN-BO-NGUOI, VS-NHAP-HEN-BO-GHI-CHU, BV-NHAP-HEN-GIA-TRI-MANG, BV-NHAP-HEN-RONG, BV-NHAP-HEN-KHOA, BV-NHAP-HEN-GIA-TRI, BV-NHAP-HEN-1MB, BV-NHAP-HEN-21 (K8), VS-NHAP-HEN-19 (K8b), VS-NHAP-HEN-1MB-BANG (K8c) |
 | luật cũ của ND-API-1 (neo cũ đổi chữ) | VS-CU-KHO-TRONG-CHI-BAN (I2b), BV-CU-NHATKY-VIEC (I3h), VS-CU-XUAT-BO-ANH (C1b / I1) — bài `thu_NDAPI1.js` |
 
 Đột biến lần đầu tìm ra 1 con SỐNG (`BV-GIO-KIEU`): phép `typeof x === 'string'` thừa (so BẰNG với chuỗi dạng chuẩn đã loại mọi kiểu khác) → bỏ phép đó trong code cùng
@@ -72,4 +72,29 @@ MỚI (và bài thử) nhận còn máy thật từ chối — hẹn giờ hỏn
 4. Tệp Xuất có thể thêm tối đa ~20 MB (20 lịch × 1 MB) trong khi trần nhập là 50 MB. Thực tế nội dung chữ vài chục KB nên còn xa.
 5. Ba neo đột biến của `viec/ND-API-1/dot_bien.py` (VS-KHO-TRONG-CHI-BAN, BV-NHATKY-VIEC, VS-SAO-LUU-BO-ANH) không còn khớp chữ vì ba câu đó nay có thêm phần lịch hẹn; luật vẫn được canh bằng ba đột biến
    `…-CU-…` ở đây.
+6. **Chủ quán nên biết — nháp đã hẹn vẫn là nháp** (đúng phiếu: "Nháp GIỮ NGUYÊN sau khi hẹn"): hẹn nội dung Tết cho tuần sau rồi hôm nay sửa thứ khác và bấm Đăng ngay → nội dung Tết ra
+   khách NGAY, vì Đăng ngay gộp mọi nháp; hẹn lịch khác cũng chụp cả các mục đó. Không sửa máy chủ; đã ghi cảnh báo + cách hỏi lại vào hợp đồng và thư App KH (màn hình do App làm).
+7. Lịch gặp lỗi lặp mãi (không phải người hẹn / quá 1 MB) sẽ `cho` mãi và giữ các lịch sau trùng khoá; `GET /hen` không nói lý do. Chưa thấy lỗi thật nào rơi vào đây; App nhận ra được khi `cho`
+   mà `luc` đã qua lâu.
 
+## Soát độc lập — vòng 1 (26.12, agent general-purpose; phần kết luận chép nguyên văn)
+```
+KHÔNG ĐẠT — chỉ vì 3 lỗi NHẸ, sửa gọn trong một vòng. Không thấy lỗi nặng: đường chạy của code đúng phiếu, không thấy đăng hai lần, mất nháp hay lệch giờ.
+
+LỖI TÌM ĐƯỢC
+1. cong_cu/thu_NDHEN1.js:380-387 (L4) — không ca nào canh lỗi mạng lúc ĐỌC người hẹn / quyền — K3 — NHẸ (nên sửa trước)
+   Hai đột biến ở server/nd/hen.js:17-18 đều SỐNG: timNguoiDung(...).catch(() => null) và coQuyen(...).catch(() => false). Code hiện tại đúng, nhưng đây là câu kho ĐẦU TIÊN của mỗi lịch.
+2. thu_app_kh.md:22-23 và HOP_DONG_API_ND.md:54-62 — thiếu cảnh báo quan trọng nhất cho người làm màn hình — K4 / K5, tài liệu — NHẸ về code, đáng kể với người dùng
+   Nháp giữ nguyên sau khi hẹn, còn "Đăng ngay" gộp MỌI nháp rồi xoá hết. Hành vi phiếu đã chốt nên KHÔNG sửa code.
+3. cong_cu/thu_NDHEN1.js:473 (K5) và :494 (K8) — thiếu ca ngay tại ngưỡng — K3 — NHẸ
+   duLieu.js:209 đổi `h.luc <= bay` thành `<` → SỐNG; tinh.js:146 đổi `>` thành `>=` → SỐNG.
+4. Vặt, không chặn: hợp đồng dòng nhap-toan-bo không ghi tệp hơn 20 lịch → 400 QUA_NHIEU_HEN; chú thích đầu duLieu.js:3 thiếu "đăng theo giờ hẹn".
+
+NGHI NGỜ: lịch gặp lỗi không phải mạng lặp mãi sẽ giữ `cho` vô hạn và chặn lịch sau trùng khoá · máy ngủ dậy với nhiều lịch lớn (20 × 1 MB): giao dịch ghi nối nhau có thể khiến đơn ở quầy gặp
+KHO_BAN, rất hiếm, chưa đo trên Turso · nhịp chồng trong cùng tiến trình khi kho rất chậm: an toàn về dữ liệu, cùng khuôn gui.js · lúc vừa thức dậy người mở App đầu tiên có thể còn thấy bản cũ.
+NGHIỆM THU: 21/22 có bằng chứng đủ · 1 thiếu một phần (mục 4, vế "lỗi mạng → giữ cho" mới phủ câu ghi)
+CHƯA SOÁT ĐƯỢC: Turso thật · 5/6 phần còn lại của dot_bien.py · npm test --day-du · cong.js chay · nhánh song song · thư gốc của App KH không có trong kho
+BÀI HỌC: NGUYÊN TẮC (K3) hứa "lỗi mạng → giữ nguyên, thử lại" thì phải có ca lỗi ở TỪNG loại câu kho trên đường đó, nhất là câu ĐỌC đầu tiên · NGUYÊN TẮC (tài liệu) tính năng để lại dữ liệu chờ
+→ hợp đồng phải ghi các nút KHÁC sẽ làm gì với dữ liệu đó · KHOÁ thêm hai ca ngưỡng kèm đột biến < / >=
+```
+**Vòng sửa 1** (`6f860f08`): L6 + 2 đột biến; K5b, K8c + 2 đột biến; cảnh báo ở hợp đồng + thư; hai điểm vặt.
