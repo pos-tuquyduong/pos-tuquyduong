@@ -57,7 +57,8 @@ function dung(ten, ...p) {
     define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent', loader: { '.css': 'empty', '.png': 'dataurl', '.jpg': 'dataurl', '.svg': 'dataurl', '.webp': 'dataurl' },
   });
   const mo = { exports: {} };
-  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+  const kho = { getItem: () => null, setItem() {}, removeItem() {} };   // vài file client đọc localStorage lúc nạp
+  new Function('module', 'exports', 'require', 'localStorage', kq.outputFiles[0].text)(mo, mo.exports, require, kho);
   return mo.exports;
 }
 const chuHtml = (h) => String(h).replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
@@ -389,8 +390,9 @@ async function main() {
     const bc = await goi('GET', '/pos/reports/products?limit=100'), ngay = await goi('GET', '/pos/reports/daily');
     const cuaSp = (ds, p) => (ds || []).find((x) => x.product_id === p.id && !x.co_ma) || {};
     const trong = Number((await mot(`SELECT SUM(i.quantity) AS n FROM pos_order_items i JOIN pos_orders o ON o.id = i.order_id WHERE o.status = 'completed' AND i.product_id = ? AND i.combo_so IS NOT NULL AND i.dong_cha_id IS NULL`, [C.id])).n);
-    k('R1 báo cáo Sản phẩm: Bánh C bán 2 ly đều trong combo → so_ly_combo 2; topping T không tính', trong === 2 && Number(cuaSp(bc.data, C).so_ly_combo) === 2 && Number(cuaSp(bc.data, T).so_ly_combo) === 0, `${J(cuaSp(bc.data, C))} ${J(cuaSp(bc.data, T))}`);
-    k('R2 báo cáo ngày cùng số', J((ngay.top_products || []).filter((x) => x.product_id === C.id).map((x) => Number(x.so_ly_combo))) === '[2]' || !(ngay.top_products || []).some((x) => x.product_id === C.id), J(ngay.top_products));
+    k('R1 báo cáo Sản phẩm: Bánh C bán 3 phần đều trong combo (đơn 1: 2, đơn D1d: 1) → so_ly_combo 3 = tổng số bán; topping T không tính', trong === 3 && Number(cuaSp(bc.data, C).so_ly_combo) === 3
+      && Number(cuaSp(bc.data, C).total_quantity) === 3 && Number(cuaSp(bc.data, A).so_ly_combo) < Number(cuaSp(bc.data, A).total_quantity) && Number(cuaSp(bc.data, T).so_ly_combo) === 0, `${J(cuaSp(bc.data, C))} ${J(cuaSp(bc.data, T))}`);
+    k('R2 báo cáo ngày cùng số', J((ngay.top_products || []).filter((x) => x.product_id === C.id).map((x) => Number(x.so_ly_combo))) === '[3]', J(ngay.top_products));
   });
 
   // ════════════════════════════════════════════════════════════════════════
