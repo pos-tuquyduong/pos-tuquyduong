@@ -247,6 +247,12 @@ async function tongHop(tu, den) {
         SELECT d.chuong_trinh_id, d.ten_ct AS ten, COUNT(*) AS so_don, SUM(d.tien_mien) AS tien_mien, SUM(d.tien_giam) AS tien_giam FROM pos_don_ct d
         JOIN pos_orders o ON o.id = d.order_id WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?
         GROUP BY d.chuong_trinh_id, d.ten_ct ORDER BY MIN(d.id))) AS ct,
+      -- COMBO-1a: mỗi combo một dòng — đơn còn completed tạo trong kỳ: số combo bán, tiền combo (giá bán + chênh, trước MỌI giảm: hạng, mã, voucher) theo sổ pos_don_combo (tên
+      -- lúc bán); đơn huỷ không tính. Cùng câu (H2 khoá số câu).
+      (SELECT json_group_array(json_object('chuong_trinh_id', chuong_trinh_id, 'ten', ten, 'so_combo', so_combo, 'tien', tien)) FROM (
+        SELECT c.chuong_trinh_id, c.ten, SUM(c.so_luong) AS so_combo, SUM((c.gia + c.chenh) * c.so_luong) AS tien FROM pos_don_combo c
+        JOIN pos_orders o ON o.id = c.order_id WHERE o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?
+        GROUP BY c.chuong_trinh_id, c.ten ORDER BY MIN(c.id))) AS combo,
       -- KENH-1a: "Đơn sàn (sàn trả sau)" — đơn sàn còn completed tạo trong kỳ, theo kênh: số đơn, tổng (khách trả sàn), dự kiến về. KHÔNG vào két (cột tiền
       -- mặt / CK của đơn sàn = 0). Cùng câu với voucher (H2 khoá số câu).
       (SELECT json_group_array(json_object('kenh_id', kenh_id, 'ten', ten, 'so_don', so_don, 'tong', tong, 'du_kien_ve', ve)) FROM (
@@ -291,7 +297,7 @@ async function tongHop(tu, den) {
       (SELECT json_group_array(json_object('luc', xu_ly_luc, 'khach', khach_sdt, 'kieu', json_extract(du_lieu, '$.kieu'), 'so_diem', json_extract(du_lieu, '$.so_diem'),
         'ten_mau', json_extract(du_lieu, '$.ten_mau'), 'nguoi_lam', nguoi_xin, 'nguoi_duyet', nguoi_xu_ly, 'ly_do', ly_do)) FROM (SELECT * FROM pos_yeu_cau
         WHERE loai = 'tang_tay' AND trang_thai = 'duyet' AND DATE(xu_ly_luc) BETWEEN ? AND ? ORDER BY xu_ly_luc, id LIMIT ${TRAN_DONG})) AS qt_ds`,
-    [...Array.from({ length: 18 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio,
+    [...Array.from({ length: 19 }, () => [tu, den]).flat(), tu, den, hanLe, bayGio, tu, den, hanLe, bayGio,
       tu, den, tu, den, tu, den, bayGio, tu, den, bayGio, tu, den,   // TIEN-THUA-2: tt_vi · tt_nhan · tt_cho · tt_het · tt_dong
       tu, den, tu, den]),
   ]);
@@ -305,6 +311,7 @@ async function tongHop(tu, den) {
     dot: JSON.parse(vc[0].dot || '[]').map((d) => ({ dot_id: d.dot_id, ten: d.ten, so_tien: so(d.so_tien), so_dong: so(d.so_dong) })),   // GIAM-DOT-1
     ct: JSON.parse(vc[0].ct || '[]').map((d) => ({ chuong_trinh_id: d.chuong_trinh_id, ten: d.ten, so_don: so(d.so_don), tien_mien: so(d.tien_mien),
       tien_giam: so(d.tien_giam) })),   // CT-1b
+    combo: JSON.parse(vc[0].combo || '[]').map((d) => ({ chuong_trinh_id: d.chuong_trinh_id, ten: d.ten, so_combo: so(d.so_combo), tien: so(d.tien) })),   // COMBO-1a
     don_san: JSON.parse(vc[0].san || '[]').map((d) => ({ kenh_id: d.kenh_id, ten: d.ten, so_don: so(d.so_don), tong: so(d.tong), du_kien_ve: so(d.du_kien_ve) })),   // KENH-1a
     diem_he_so: (({ so_don: a, tien_them: b, moi_diem: c }) => ({ so_don: so(a), tien_them: Math.round(so(b)),   // DIEM-HESO-3
       diem_uoc: so(c) > 0 ? Math.floor(Math.round(so(b)) / so(c)) : 0 }))(JSON.parse(vc[0].diem_he_so)),

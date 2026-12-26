@@ -72,6 +72,7 @@ const BACKUP_TABLES = [
   { name: 'pos_orders', label: 'Đơn hàng', key: 'id' },
   { name: 'pos_order_items', label: 'Chi tiết đơn', key: 'id' },
   { name: 'pos_don_ct', label: 'Sổ đơn chương trình', key: 'id' },   // CT-1b: sổ lượt + chữ bill + dòng Đối soát
+  { name: 'pos_don_combo', label: 'Sổ combo của đơn', key: 'id' },   // COMBO-1a: chữ bill lúc bán + dòng Đối soát combo
   { name: 'pos_balance_transactions', label: 'Giao dịch số dư', key: 'id' },
   { name: 'pos_qua_da_nhan', label: 'Dấu đã nhận quà chào mừng', key: 'bam' },   // VI-QUA-1: băm SĐT, không SĐT
   { name: 'pos_gioi_thieu', label: 'Giới thiệu bạn bè', key: 'id' },   // GIOI-THIEU-1: ai mời ai + đã chốt thưởng (bước 055)
@@ -276,6 +277,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_goi_nap',   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
   'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card',   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
   'pos_don_ct',   // CT-1b: file cũ xoá dòng sổ = trả lượt chương trình lần hai (miễn món thêm lần nữa)
+  'pos_don_combo',   // COMBO-1a: sổ combo đi cùng đơn — file cũ chép đè làm lệch chữ bill / Đối soát với dòng đơn đang có
   'pos_kenh', 'pos_gia_kenh', 'pos_don_kenh', 'pos_kenh_chuyen',   // KENH-1b: sổ tiền sàn chuyển về (chỉ thêm) · KENH-1a: % kênh / giá riêng chỉ chủ quán + PIN sửa (lối đổi tiền, như gói nạp); đơn sàn là sổ tiền sàn trả sau
   'pos_yeu_cau', 'pos_viec_cai_dat',   // VIEC-DUYET-1: file cũ làm sống lại yêu cầu 'cho' (duyệt lại → in mã lần nữa) / mở quyền "Chỉ chủ quán" không qua PIN
   'kho_lam_lai', 'kho_lam_lai_dong',   // LAM-LAI-1: file cũ làm sống lại lượt 'cho_duyet' (duyệt lại → trừ kho + in lần nữa) / xoá dấu hao hụt

@@ -160,7 +160,8 @@ async function tenDongVoucher(v, chu) {
 async function dungHien(phien, nguoi) {
   // phiên đang GIỮ voucher của chính nó (Q16) → tính như lúc chốt (id + ngày tạo), không thì voucher "đang bị giữ" và danh sách món mất
   return (await dungTuThan(JSON.parse(phien.than), nguoi, { tong: phien.tong, id: phien.id, taoLuc: phien.tao_luc,
-    ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null })).hien;   // CT-1b: cùng bản chụp chương trình với lúc chốt (giuCho.chotPhien)
+    ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null,   // CT-1b: cùng bản chụp chương trình với lúc chốt (giuCho.chotPhien)
+    comboChup: phien.combo_chup ? JSON.parse(phien.combo_chup) : null })).hien;   // COMBO-1a: cùng bản chụp combo với lúc chốt
 }
 
 /** MANKHACH-2b: tên dòng gift card / gói nạp (CÙNG hàm tên taoDon ghi vào đơn — dải id ở viKhach.js) / thẻ hạng (chữ như dòng đơn orders.js —
@@ -177,12 +178,12 @@ async function tenDongRieng(id, than) {
 
 /** Bản hiển thị từ thân đơn (phiên hoặc giỏ quầy báo — QUET-2) → { hien, voucherLoi, xet }. tong có → lệch thì bỏ danh sách.
  * xet: vouchers_xet của máy chủ (VOUCHER-3 — voucher ví không dùng được cho giỏ này: mờ + lý do). */
-async function dungTuThan(than, nguoi, { tong = null, id, taoLuc, ctChup } = {}) {
+async function dungTuThan(than, nguoi, { tong = null, id, taoLuc, ctChup, comboChup } = {}) {
   const hien = { mon: null, tam_tinh: null, giam: [], ten_khach_goc: String(than.customer_name || '').trim() || null };
   let voucherLoi = [], xet = [];
   try {
     const r = gomRes();
-    const tinh = await taoDon({ body: { ...than }, user: { username: nguoi } }, r, { chiTinh: true, tinhThu: true, ...(id ? { id, taoLuc, ctChup } : {}) });
+    const tinh = await taoDon({ body: { ...than }, user: { username: nguoi } }, r, { chiTinh: true, tinhThu: true, ...(id ? { id, taoLuc, ctChup, comboChup } : {}) });
     if (r.body !== undefined) return { hien, voucherLoi, xet };
     voucherLoi = tinh.chiTiet.voucher_loi || [];
     xet = tinh.chiTiet.vouchers_xet || [];
@@ -546,6 +547,6 @@ async function noiDung() {
       mon: Object.keys(f.mon_gia).filter((k) => dungDuoc(f.mon_gia[k])).map((k) => ten.get(k)).filter(Boolean) } : { dang_chay: false } };
 }
 
-module.exports = { moQuay, doiMa, ghep, xacThucKhoa, danhSachMay, thuHoiMay, baoPhien, trangThai, noiDung, kiemCaiDat,
+module.exports = { dungHien, moQuay, doiMa, ghep, xacThucKhoa, danhSachMay, thuHoiMay, baoPhien, trangThai, noiDung, kiemCaiDat,
   baoGio, hoiChon, latTuQuay, latTuMan, chotVoucher, boNhoChonVc, baoThu, boNhoThu, chonGoiY,
   dungCamOn };   // TIEN-THUA-2: bài thử soi thẳng phần "Cảm ơn" (chỉ đọc)

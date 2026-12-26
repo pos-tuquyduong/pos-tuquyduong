@@ -142,9 +142,10 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
     }
     const thieu = await kiemDuHang(tx, don.items, { bayGio: now, theoCongTac: true });   // BAN-THU-1: công tắc bật → không chặn
     if (thieu) return { huy: true, status: thieu.status, body: thieu.body };
-    const ins = await tx.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, giu_vi, phone_me, giu_vi_me, con_lai, cach, het_han, nguoi_tao, tao_luc, ma_gui, ho_id, ct_chup)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${GIO}, ?, ?, ?, ?, ?)`, [thanDon, tong, phone || null, giu, phoneMe, giuMe, conLai, cach, now, `+${HAN_PHUT} minutes`, nguoi, now, maGui, ho,
-      ct ? JSON.stringify(ct) : null]);   // CT-1b (Q8): bản chụp cài đặt chương trình lúc tạo phiên — chốt tính theo bản này
+    const ins = await tx.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, giu_vi, phone_me, giu_vi_me, con_lai, cach, het_han, nguoi_tao, tao_luc, ma_gui, ho_id, ct_chup,
+      combo_chup) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${GIO}, ?, ?, ?, ?, ?, ?)`, [thanDon, tong, phone || null, giu, phoneMe, giuMe, conLai, cach, now, `+${HAN_PHUT} minutes`, nguoi, now, maGui, ho,
+      ct ? JSON.stringify(ct) : null,   // CT-1b (Q8): bản chụp cài đặt chương trình lúc tạo phiên — chốt tính theo bản này
+      tinh.comboChup ? JSON.stringify(tinh.comboChup) : null]);   // COMBO-1a: bản chụp các combo của đơn lúc tạo phiên — chốt + màn khách tính theo bản này
     const id = Number(ins.lastInsertRowid);
     // GIAO-MA-1: phiên GIỮ lượt mã Ahamove của đơn (số tiền phiên đã trừ mã) — hết lượt (người khác vừa giành) thì không tạo phiên, khách tính phí lại.
     if (tinh.chiTiet?.ma_aha_id && !(await giaoHang.giuMaChoPhien(tx, id, tinh.chiTiet.ma_aha_id, tinh.chiTiet.che_do_aha))) {
@@ -216,6 +217,7 @@ async function chotPhien(phien, nguon, them = {}) {
     taoLuc: phien.tao_luc,   // Q16: hạn voucher xét theo ngày tạo phiên (giá phiên đã tính có voucher)
     hoId: hoCuaPhien(phien),   // DONVI-1a: hộ của phiên (lúc tạo), không tính lại theo giờ chốt
     ctChup: phien.ct_chup ? JSON.parse(phien.ct_chup) : null,   // CT-1b (Q8): chương trình theo bản chụp lúc tạo phiên
+    comboChup: phien.combo_chup ? JSON.parse(phien.combo_chup) : null,   // COMBO-1a: combo theo bản chụp lúc tạo phiên
     muon,   // CT-1b (Q14): chốt muộn không chặn lượt (khách đã trả tiền) — kiemDonCt không chặn, câu ghi sổ có điều kiện không ghi được thì ghi lại bỏ điều kiện, đơn ghi nhật ký vượt lượt
     vaoGiaoDich: async (tx, now) => {
       const cong = await tx.run(`UPDATE pos_phien_thanh_toan SET trang_thai = 'da_thu', nguon = ?, ly_do = ?, nguoi_xac_nhan = ?, luc_chot = ?

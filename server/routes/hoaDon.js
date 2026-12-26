@@ -17,6 +17,7 @@ const { giaoTrenHoaDon } = require('../utils/giaoHang');   // GIAO-1
 const { demLanIn } = require('../utils/soHoaDonIn');        // P17: một chỗ đếm số lần in (trạm chốt số này vào lệnh in lại)
 const { tongTheoDot } = require('../utils/dotGiam');         // GIAM-DOT-1: dòng "Ưu đãi <tên đợt>"
 const { laDonKenh } = require('../kenh/duLieu');            // KENH-1a: đơn sàn — một vị từ (dòng pos_don_kenh, không đọc payment_method)
+const { docJson } = require('../utils/chuongTrinh');        // COMBO-1a: đọc thành phần combo (JSON) — một hàm đọc chung
 
 const router = express.Router();
 
@@ -151,6 +152,10 @@ async function dungHoaDon(o) {
   const { giamHang, giamFlash, giamMa, giamCt } = tinhGiam(o);
   // CT-1b: đơn chương trình — chữ LÚC BÁN đọc từ sổ pos_don_ct (đổi tên / xoá chương trình sau không đổi bill in lại). Đơn thường: không có khối này.
   const dct = await queryOne('SELECT ten_ct, ten_nguoi, giay_to, mien_so_mon, giam_pt, nv, tien_mien, tien_giam, tich_diem FROM pos_don_ct WHERE order_id = ?', [o.id]);
+  // COMBO-1a: mỗi combo một mục — chữ + giá LÚC BÁN từ sổ pos_don_combo (đổi tên / giá combo sau không đổi bill in lại). Đơn không combo: không có khối này.
+  const combo = (await query('SELECT combo_so, ten, so_luong, gia, chenh, gia_le, tich_diem, thanh_phan FROM pos_don_combo WHERE order_id = ? ORDER BY combo_so', [o.id]))
+    .map((c) => ({ so: so(c.combo_so), ten: c.ten, so_luong: so(c.so_luong), gia: so(c.gia), chenh: so(c.chenh), gia_le: so(c.gia_le), tich_diem: !!so(c.tich_diem),
+      thanh_phan: docJson(c.thanh_phan, []) }));
   // VOUCHER-2: từng voucher món của đơn (grant đã tiêu) + giảm phí giao (giam_ship; cột shipping_fee là phần khách trả) — CHỈ THÊM để xem.
   // giam_ma / phi_giao GIỮ nghĩa cũ (giam_ma gồm voucher, phi_giao = phần khách trả); tờ (client/src/utils/hoaDon.js) tách dòng voucher + phí giao gốc (Q14).
   // Voucher ở ô mã (discount_code — đơn kiểu cũ) giữ nguyên trong giảm mã như trước, không tách dòng.
@@ -192,6 +197,7 @@ async function dungHoaDon(o) {
         // DIEM-HESO-3: hệ số áp dụng (đã gồm đợt) — đúng số ghi ở tich_diem; dòng 0đ (lấy từ gói — cột from_package không lưu) không sinh điểm → không nhãn
         ...(inHeSo && goc > 0 && heSoDong(m) > 1 ? { he_so_diem: heSoDong(m) } : {}),
         ...(m.gia_ct != null ? { gia_ct: so(m.gia_ct), ct_phan: m.ct_phan } : {}),   // CT-1b: giá + phần chương trình của dòng (vẽ ở CT-1b2)
+        ...(m.combo_so != null ? { combo_so: so(m.combo_so) } : {}),   // COMBO-1a: dòng thuộc combo số mấy (bill / tem gom ở 1b)
       };
     }),
     tien: { gia_goc: gocTong, ...(dot.length ? { dot } : {}), giam_hang: giamHang, giam_flash: giamFlash, giam_ma: giamMa, ma_giam: o.discount_code || null,   // GIAM-DOT-1: dot[] chỉ khi có
@@ -206,6 +212,7 @@ async function dungHoaDon(o) {
     giao: await giaoTrenHoaDon(o.id),   // GIAO-1: đơn giao → dòng "GIAO HÀNG: <địa chỉ>"; không giao → null
     ...(dk ? { kenh: khoiKenh(dk, items) } : {}),
     ...(lamTron ? { lam_tron: lamTron } : {}),
+    ...(combo.length ? { combo } : {}),
     ...(tienThoi ? { tien_thoi: tienThoi } : {}),
     ...(dct ? { chuong_trinh: { ten: dct.ten_ct, ten_nguoi: dct.ten_nguoi, giay_to: dct.giay_to, nv: dct.nv, so_mien: so(dct.mien_so_mon), pt: so(dct.giam_pt),
       tien_mien: so(dct.tien_mien), tien_giam: so(dct.tien_giam), giam: giamCt, tich_diem: !!so(dct.tich_diem) } } : {}),   // tich_diem: tờ in chọn khối điểm / "không tích điểm"
