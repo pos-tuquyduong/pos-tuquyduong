@@ -141,3 +141,67 @@ Kèm: đồng hồ giả của bài thử chạy chậm 20 lần (hết đỏ oa
 2. Máy chủ giả nay NHỚ thứ vừa lưu / vừa đổi; F15 khoá "Đổi ngay giữ phần sửa dở" và "Lưu xong màn hiện đúng lịch máy chủ giữ" + 2 đột biến về `key`.
 3. Màn ba hộ: câu "Chưa đặt giờ chuyển nào." chỉ hiện khi lịch trống hẳn — F13b + 1 đột biến.
 Hai lỗi đều nhẹ, đã sửa đúng cách người soát nêu và có ca đỏ khi bỏ vá; hai lần soát đều ĐẠT nên không gọi lần 3.
+
+## Kiểm (trên HEAD e2d1dd22, cây sạch)
+- `node cong_cu/thu_LICHHO2.js`: 66 đạt · 0 hỏng (trên gốc: 8 đạt · 59 hỏng). `thu_DOCBAOCAO1.js`: 88 · 0 (gốc 87 · 1). `thu_DONVI1a.js` (không sửa): 69 · 0.
+- `python3 viec/LICH-HO-2/dot_bien.py`: đối chứng XANH · 67 đột biến · BẮT 67 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `node viec/LICH-HO-2/chup.js` (Chromium, máy chủ thật + kho tạm, cỡ 390 và 1024): 29 đạt · 0 hỏng.
+- `node tu_chay/cong.js chay . 785a0ab^ HEAD viec/LICH-HO-2` — phép A13 trong đó chạy NGUYÊN `npm test -- --day-du` (cả so băm `dist`, giả lập quầy):
+```
+· A13 bỏ chạy trùng `npm test` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ
+· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 1407 s / trần 1800 s
+· CẢNH BÁO A16: `cong_cu/thu_LICHHO2.js` chạy trên gốc in 67 ca ≠ 66 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+  Cảnh báo A16 không phải lỗi: ca E0 "dựng được lichHo.js + LichHo.jsx" chỉ in khi dựng hỏng, nên trên gốc thừa đúng một ca (67 so với 66). A13 chạy 1407 s, gần trần 1800 s hơn lần đo 22.12 (1064 s) — ghi để chat biết.
+- Kho máy mây là kho nông → đã `git fetch -q --unshallow origin viec/LICH-HO-2` (chỉ tải thêm lịch sử) vì vài bài thử cũ cần commit cũ.
+
+## Nghiệm thu — đếm từng mục
+| # | Mục | Bằng chứng |
+|---|---|---|
+| 1 | Đúng ranh "Từ" và "Đến" | A1, A1b (phép) · C1 (đơn thật 11:59:59 / 12:00:00 / 18:59:59 / 19:00:00) |
+| 2 | Chủ nhật 23:59 → thứ Hai 00:00 | A2 · C2 (đơn thật CN 09:00, CN 23:59:59, T2 00:00:00) |
+| 3 | Ngày cụ thể thắng thứ | A3, A3b · C3 (đơn thật) |
+| 4 | Ngày `nghi` | A4 · C3 |
+| 5 | Đổi tay trong / ngoài khung, ngày thường / ngày cụ thể | A5, A5b, A5c · C4, C4b |
+| 6 | QR tạo trước giờ chuyển, tiền về sau → giữ hộ của phiên | C5, C5b |
+| 7 | Lịch cũ ra cùng kết quả từng phút cả tuần | A6 (4 lịch, 40.320 phút, so hàm cũ) |
+| 8 | TZ=UTC và TZ=Asia/Ho_Chi_Minh như nhau | A7 (thêm America/Los_Angeles) |
+| 9 | Đỏ trên gốc → xanh | `bang_chung_do.txt` |
+| 10 | Đột biến VS- + BV- có đối chứng | 67 / 67 BẮT |
+| 11 | `npm test -- --day-du`, `cong.js chay` ĐẠT | mục Kiểm ở trên |
+| 12 | Ảnh 390 + 1024 | `anh/` (10 ảnh) + mục "Ảnh để chủ quán chốt" |
+
+Sáu mục `## Việc`: 1 → F1–F7, F10 · 2 → B3, B6, B7, B7b, B7c, E4, E5, F11, F14 · 3 → B1–B6, A7 · 4 → E2, E2b, E7, F13, F13b · 5 → C4, C4b, F12, B9 · 6 → D1–D3.
+
+## Bài học
+- **KHOÁ (đã làm):** màn có nút GHI dữ liệu thì bài thử phải BẤM THẬT và soi đúng thứ gửi lên máy chủ, mỗi ô và mỗi nút theo cả hai chiều — F10–F15 của `thu_LICHHO2.js`. Dò chuỗi để lọt lỗi "báo Đã lưu mà gửi lịch cũ" (soát lần 1, lần 2).
+- **KHOÁ (đề xuất, ngoài Phạm vi):** đưa hàm `moMan` (dựng màn bằng React rút gọn, ~40 dòng, không thư viện mới) từ `cong_cu/thu_LICHHO2.js` ra `cong_cu/gia_lap/bam_man.js` cho bài thử màn khác dùng chung. Ca đỏ: đột biến VS-LUU-LICH-CU.
+- **KHOÁ (đề xuất, ngoài Phạm vi):** kịch bản bản sao 17 bấm theo màn gọn mới (Phát hiện 1).
+- **NGUYÊN TẮC (đề xuất cho KHUON_LOI.md, K4):** thêm một nguồn luật mới (ở đây: ngày cụ thể) → rà lại mọi câu trên màn mang nghĩa tuyệt đối ("lúc nào cũng", "chưa đặt … nào", "mọi ngày"), kể cả câu chép từ bản duyệt.
+  Đã gây: LICH-HO-2 hai câu nói sai, một ở màn gọn, một ở màn ba hộ.
+- **NGUYÊN TẮC (đề xuất cho KHUON_LOI.md, K3):** ca xanh sẵn trên gốc phải ghi TÊN từng ca và vì sao. Câu gộp "đều là phải không đổi" đã che ca C2 không phân biệt được thứ.
+- **BỎ:** ảnh 390 px lòi mép vì ô lưới CSS không co (`1fr` thay `minmax(0, 1fr)`) — `chup.js` đã thêm phép đo mép; bài thử giờ `:59` trôi qua ranh khi máy chậm — đã cho đồng hồ giả chạy chậm. Mỗi việc xảy ra một lần.
+- Dọn: không có lời dặn cũ nào được phép máy mới thay trọn.
+
+## Báo cáo 7 mục
+```
+VIỆC:        LICH-HO-2 — Lịch chuyển hộ gọn: giờ + thứ trong tuần, thêm ngày cụ thể
+ĐÃ SỬA:      server/ho/tinh.js:39 kiemLich (nhận thu / ngay / nghi, kiểm trong từng ngày, dọn ngày qua) · :78 khungCuaNgay (chỗ duy nhất đổi lịch thành khung của ngày) · :91 hoTheoGio, :99 hanDoiTay dùng nó
+             server/ho/duong.js:65,74,84 — ngày đã qua không giữ hộ, dọn khi lưu, ẩn khi đọc
+             client/src/pages/CaiDat/LichHo.jsx (mới) màn gọn · client/src/utils/lichHo.js (mới) phép thuần của màn
+             client/src/pages/CaiDat/HoKinhDoanh.jsx:49,75 chọn màn gọn / màn nhiều khung; màn nhiều khung giữ thứ + ngày
+             kiem_tra_truoc_khi_giao.js:1170 thêm bài thử · cong_cu/thu_DOCBAOCAO1.js:707 (G3c theo màn mới) · client/dist dựng lại
+BÀI THỬ:     thu_LICHHO2.js trên bản chưa vá → ĐỎ 59 ca; sau khi vá → XANH 66 / 66. thu_DOCBAOCAO1.js gốc ĐỎ G3c → XANH 88 / 88. Đột biến 67 / 67 BẮT.
+ĐÃ RÀ K4:    grep "hoLuc|hoTheoGio|hanDoiTay|ho_lich" trong server/ + client/src → 4 nơi ghi tiền (orders.js, wallets.js, kenh/duLieu.js, giuCho.js) và duong.js đều đi qua khungCuaNgay; backup.js, settings.js, nhatKyCaiDat.js
+             chỉ chép nguyên giá trị. Khẳng định KHÔNG đổi: lịch cũ (A6), PIN / quyền (B9), hộ của phiên đã tạo (C5, C5b), sao lưu / khôi phục (D3), /api/kh, cổng thanh toán, CSDL.
+CHƯA KIỂM:   Điện thoại thật (ô chọn giờ / ngày của iPhone và Android) · dữ liệu lịch thật trên máy đang bán · nhánh viec/* khác đang mở có đụng file không (người gác không cho hỏi GitHub; theo phiếu thì không) ·
+             đổi tay còn hạn rồi sửa lịch (hành vi có từ trước, không có ca riêng) · ba thao tác cũ của màn nhiều khung không có ca bấm thật: PIN chủ quán của "Đổi hộ ngay", chọn hộ mặc định, gõ "Đến".
+GIT:         xem git log --oneline -2 trong câu trả lời
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 2 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+Thử tay trên điện thoại (sau khi gộp): (1) Cài đặt › PIN chủ quán › Cài đặt riêng › Hộ kinh doanh: bỏ T7, CN, đọc câu vàng, bấm Lưu lịch + PIN; (2) Thêm ngày cụ thể cho ngày mai, "Cả ngày bán bằng <hộ 1>", Thêm ngày này, Lưu lịch;
+(3) bấm "Đổi ngay sang …" + PIN, xem khối trên cùng đổi tên hộ, rồi bấm đổi về.
+
+HEAD ĐÃ KIỂM: e2d1dd22
