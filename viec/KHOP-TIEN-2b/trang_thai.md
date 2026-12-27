@@ -34,6 +34,7 @@ SOÁT LẦN CUỐI: chat soát thay
 
 ## Kiểm cuối
 - `node kiem_tra_truoc_khi_giao.js --day-du` trên `161d4d58`: PASS 281 · FAIL 0 · CẢNH BÁO 3. Commit sau đó chỉ thêm hồ sơ trong `viec/KHOP-TIEN-2b/`.
+- Sau khi ghép main có COMBO-1d (bảng điều khiển sàn) tại `772ba5df`: 109 đơn mẫu, 47.492 phép, 0 chỗ lệch; thu_KHOPTIEN1 106 · 0, KHOPTIEN2 121 · 0, KHOPTIEN2B 20 · 0. `--day-du` cho bản ghép: cổng cong-chay của GitHub.
 
 ## Báo cáo
 ```
@@ -49,4 +50,4 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 0 · BỎ 0
 ## Bài học
 - KHOÁ: bộ khớp không được có "lệch đã biết" — `thu_KHOPTIEN2B` C1 đòi đúng 0. 228 dòng giả để lâu thì lỗi thật lẫn vào không ai thấy.
 
-HEAD ĐÃ KIỂM: 8a0c8c09
+HEAD ĐÃ KIỂM: 772ba5df
