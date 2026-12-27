@@ -41,15 +41,26 @@ export const bangGiaIn = (kenh, mon) => `<div class="trang" style="padding:10mm;
 /** COMBO-1d — giá sàn máy tự tính cho ô gợi ý ở mục Bán trên sàn: chép công thức giaKenh máy chủ (server/kenh/tinh.js — bài thử so từng số). Máy chủ tính lại. */
 export const giaSanTuTinh = (giaQuay, congPn) => (Number(giaQuay) > 0 ? Math.round((Number(giaQuay) * (1000 + Number(congPn))) / 1000000) * 1000 : null);
 
-/** COMBO-1d — mục "Bán trên sàn": danh sách món + combo để chọn. ds = GET /kenh/tat-ca, mon = GET /products (món đang bán, có giá quầy; topping chỉ khi bán riêng).
- *  → [{ khoa: 'mon:7', loai, id, ten, quay (giá quầy), co (món nhiều cỡ), san: [{ kenh_id, ten, mau, cong_pn, ban, gia_rieng }] }]. Chỉ sàn đang bật. */
+/** % của kênh: máy chủ lưu PHẦN NGHÌN số nguyên, màn gõ phần trăm. 45 → "4,5"; "4,5" → 45; quá một chữ số sau dấu phẩy ("4,55") → null (báo lỗi, KHÔNG làm tròn im lặng). */
+export const veChu = (pn) => String(Number(pn) / 10).replace('.', ',');
+export const raPn = (v) => { const s = String(v ?? '').trim().replace(',', '.'); if (s === '') return null; const x = Number(s) * 10; return Number.isFinite(x) && Math.abs(x - Math.round(x)) < 1e-9 ? Math.round(x) : null; };
+
+/** COMBO-1d — bảng điều khiển sàn: danh sách món + combo để chọn. ds = GET /kenh/tat-ca (cả sàn đang tắt — chọn món, đặt giá TRƯỚC rồi mới bật), mon = GET /products
+ *  (món có giá quầy, nhóm hiện ở quầy; topping chỉ khi bán riêng) → [{ khoa: 'mon:7', loai, id, ten, quay (giá quầy), co (món nhiều cỡ), nhom, san: [{ kenh_id, ten, cong_pn, ban, gia_rieng }] }]. */
 export function dsBanSan(ds, mon) {
-  const bat = (ds || []).filter((k) => k.bat);
-  const san = (lay) => bat.map((k) => ({ kenh_id: k.id, ten: k.ten, mau: k.mau, cong_pn: k.cong_pn, ...lay(k.bang_gia || {}) }));
-  const cb = (bat[0]?.bang_gia?.combo || []).map((c) => ({ khoa: `combo:${c.id}`, loai: 'combo', id: c.id, ten: c.ten, quay: c.gia_quay, tat: !c.dang_chay,
+  const san = (lay) => (ds || []).map((k) => ({ kenh_id: k.id, ten: k.ten, cong_pn: k.cong_pn, ...lay(k.bang_gia || {}) }));
+  const cb = (ds?.[0]?.bang_gia?.combo || []).map((c) => ({ khoa: `combo:${c.id}`, loai: 'combo', id: c.id, ten: c.ten, quay: c.gia_quay, tat: !c.dang_chay, nhom: { ma: 'combo', ten: 'Combo', tt: -1 },
     san: san((b) => { const x = b.combo.find((y) => y.id === c.id); return { ban: x.ban, gia_rieng: x.gia_rieng }; }) }));
-  return [...cb, ...(mon || []).map((p) => ({ p, quay: Number(p.la_topping ? p.gia_ban_rieng : p.price) })).filter(({ quay }) => quay > 0).map(({ p, quay }) => ({ khoa: `mon:${p.id}`, loai: 'mon', id: p.id, ten: p.name, quay,
-    co: (p.co || []).length > 1, san: san((b) => ({ ban: !(b.ngung || []).includes(p.id), gia_rieng: b.rieng?.[p.id] ?? null })) }))];
+  return [...cb, ...(mon || []).filter((p) => p.la_topping || p.nhom_hien_quay !== 0).map((p) => ({ p, quay: Number(p.la_topping ? p.gia_ban_rieng : p.price) })).filter(({ quay }) => quay > 0)
+    .map(({ p, quay }) => ({ khoa: `mon:${p.id}`, loai: 'mon', id: p.id, ten: p.name, quay, co: (p.co || []).length > 1,
+      nhom: { ma: `n:${p.category || ''}`, ten: p.nhom_ten || p.category || 'Khác', tt: p.nhom_thu_tu ?? 9999 },
+      san: san((b) => ({ ban: !(b.ngung || []).includes(p.id), gia_rieng: b.rieng?.[p.id] ?? null })) }))];
+}
+/** Gom theo nhóm như tab màn Bán hàng (combo đứng đầu, rồi thứ tự nhóm) → [{ ma, ten, mon: [dòng dsBanSan] }]. */
+export function gomNhomSan(ds) {
+  const m = new Map();
+  for (const d of ds) { if (!m.has(d.nhom.ma)) m.set(d.nhom.ma, { ...d.nhom, mon: [] }); m.get(d.nhom.ma).mon.push(d); }
+  return [...m.values()].sort((a, b) => a.tt - b.tt).map(({ ma, ten, mon }) => ({ ma, ten, mon }));
 }
 
 /** Giá kênh một ly của món ở cỡ `co` (mã cỡ; cỡ gốc / không cỡ → giá dòng mon, đã gồm giá riêng). Món không có trong bảng → null (không bán ở kênh). */

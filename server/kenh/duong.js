@@ -3,8 +3,8 @@
  * - GET  /             kênh ĐANG BẬT + bảng giá kênh (quầy — chỉ để hiển thị; máy chủ tính lại lúc ghi đơn). Mọi nhân viên đăng nhập.
  * - GET  /tat-ca       mọi kênh + giá riêng (Cài đặt › Kênh bán) — manage_products.
  * - POST /  · PUT /:id · PUT /:id/gia-rieng   CHỈ chủ quán + PIN chủ quán (% kênh / giá riêng là lối đổi tiền — khuôn goi-nap.js), nhật ký Cài đặt.
- * - POST /ban-san     COMBO-1d: mục "Bán trên sàn" — tick bán + giá riêng của nhiều món / combo ở mọi sàn, MỘT lần lưu; cùng cổng chủ quán + PIN + nhật ký với giá
- *                      riêng món. /:id/gia-rieng giữ cho máy quầy còn mở bản màn cũ.
+ * - POST /ban-san     COMBO-1d: bảng điều khiển sàn — tick bán + giá riêng của nhiều món / combo, % cộng giá và bật / tắt của các sàn, MỘT lần lưu, MỘT giao dịch;
+ *                      cùng cổng chủ quán + PIN + nhật ký với giá riêng món. /:id/gia-rieng giữ cho máy quầy còn mở bản màn cũ.
  * - POST /don          tạo đơn sàn — mọi nhân viên đăng nhập (chủ quán 01.11: ai nhập cũng được). Thân / dòng chỉ nhận DANH SÁCH TRẮNG khoá: không
  *                      SĐT, ví, điểm, voucher, mã, gói, nạp, gift, giao… (khoá lạ → 400 KENH_KHONG_NHAN — tự chặn cả khoá thêm sau này).
  *                      MỘT giao dịch qua chongTrung.motLan — `ma_gui` BẮT BUỘC (bấm hai lần / mạng chập gửi lại → kết quả lần đầu, không đơn thứ hai).
@@ -60,8 +60,9 @@ const SQL_BAN_SAN = {
   mon: `SELECT k.id || ':mon:' || p.id AS _id, k.ten || ' › ' || p.name AS _ten, CASE WHEN n.product_id IS NULL THEN 1 ELSE 0 END AS ban_san, g.gia AS gia_rieng FROM pos_kenh k JOIN pos_products p ON p.id = ?
      LEFT JOIN pos_mon_ngung_kenh n ON n.kenh_id = k.id AND n.product_id = p.id LEFT JOIN pos_gia_kenh g ON g.kenh_id = k.id AND g.product_id = p.id`,
 };
-const nkBanSan = (ds) => ({ cua: 'kenh', man: 'Bán trên sàn', chup: async (tx) => {
+const nkBanSan = (ds, kenh) => ({ cua: 'kenh', man: 'Bán trên sàn', chup: async (tx) => {
   const ra = {};
+  for (const k of kenh) Object.assign(ra, await nk.chupDong(tx, 'SELECT id AS _id, ten AS _ten, bat, cong_pn FROM pos_kenh WHERE id = ?', [k.id]));
   for (const d of ds) Object.assign(ra, await nk.chupDong(tx, SQL_BAN_SAN[d.loai], [d.id]));
   return ra;
 } });
@@ -168,13 +169,22 @@ function kiemSan(ds, soO, coKenh) {
   return ds.some((x) => x.gia !== null && !(Number.isInteger(x.gia) && x.gia >= soO && x.gia <= GIOI_HAN_COMBO.GIA_TOI_DA))
     ? `Giá trên sàn là số đồng nguyên từ ${soO} tới ${GIOI_HAN_COMBO.GIA_TOI_DA.toLocaleString('vi-VN')} (để trống = máy tự tính)` : null;
 }
-/** POST { ds: [{ loai: 'mon' | 'combo', id, san: [{ kenh_id, ban, gia }] }], pin } — cả danh sách trong một giao dịch; sai một món thì không ghi món nào. */
+/** Phần `kenh` của lần lưu: [{ id, cong_pn?, bat? }] — chỉ % cộng giá và bật / tắt (tên, màu, phí, thuế sửa ở PUT /:id). → câu lỗi | null */
+function kiemKenhSan(ds, coKenh) {
+  if (!ds.every(laDoiTuong) || ds.some((k) => khoaLa(k, ['id', 'cong_pn', 'bat']).length || (k.cong_pn === undefined && k.bat === undefined))) return 'Phần sàn không hợp lệ';
+  if (ds.some((k) => !coKenh.has(k.id)) || new Set(ds.map((k) => k.id)).size !== ds.length) return 'Không có sàn này';
+  if (ds.some((k) => k.cong_pn !== undefined && !(Number.isInteger(k.cong_pn) && k.cong_pn >= 0 && k.cong_pn <= PN_TOI_DA))) return 'Phần trăm cộng giá từ 0 tới 100, tối đa một chữ số sau dấu phẩy';
+  return ds.some((k) => k.bat !== undefined && k.bat !== 0 && k.bat !== 1) ? 'Bật / tắt không hợp lệ' : null;
+}
+/** POST { ds: [{ loai: 'mon' | 'combo', id, san: [{ kenh_id, ban, gia }] }], kenh: [{ id, cong_pn?, bat? }], pin } — cả lần lưu trong một giao dịch; sai một chỗ thì không ghi gì. */
 router.post('/ban-san', authenticate, chiChuQuan, async (req, res) => {
   try {
-    const b = laDoiTuong(req.body) ? req.body : {}, ds = b.ds;
-    if (!Array.isArray(ds) || !ds.length || ds.length > BAN_SAN_TOI_DA || !ds.every(laDoiTuong)) return loi(res, 400, 'BAN_SAN_SAI', 'Chưa có món nào để lưu');
+    const b = laDoiTuong(req.body) ? req.body : {}, { ds, kenh = [] } = b;
+    if (!Array.isArray(ds) || !Array.isArray(kenh) || !(ds.length + kenh.length) || ds.length > BAN_SAN_TOI_DA || !ds.every(laDoiTuong)) return loi(res, 400, 'BAN_SAN_SAI', 'Chưa có món nào để lưu');
     if (new Set(ds.map((d) => `${d.loai}:${d.id}`)).size !== ds.length) return loi(res, 400, 'BAN_SAN_SAI', 'Một món gửi hai lần');
     const coKenh = new Set((await duLieu.dsKenh(csdl, false)).map((k) => Number(k.id)));
+    const saiKenh = kiemKenhSan(kenh, coKenh);
+    if (saiKenh) return loi(res, 400, 'BAN_SAN_SAI', saiKenh);
     for (const d of ds) {
       const sql = Object.prototype.hasOwnProperty.call(SQL_DOI_TUONG, d.loai) ? SQL_DOI_TUONG[d.loai] : null;
       const co = sql && Number.isInteger(d.id) ? await csdl.queryOne(sql, [d.id]) : null;
@@ -183,7 +193,10 @@ router.post('/ban-san', authenticate, chiChuQuan, async (req, res) => {
       if (sai) return loi(res, 400, 'BAN_SAN_SAI', sai);
     }
     if (!(await quaPin(req, res))) return undefined;
-    await nk.ghi(req, nkBanSan(ds), async (tx) => { for (const d of ds) await duLieu.ghiBanSan(tx, d.loai, d.id, d.san); });
+    await nk.ghi(req, nkBanSan(ds, kenh), async (tx) => {
+      for (const k of kenh) await tx.run('UPDATE pos_kenh SET cong_pn = COALESCE(?, cong_pn), bat = COALESCE(?, bat), luc_sua = ? WHERE id = ?', [k.cong_pn ?? null, k.bat ?? null, getNow(), k.id]);
+      for (const d of ds) await duLieu.ghiBanSan(tx, d.loai, d.id, d.san);
+    });
     return res.json({ success: true });
   } catch (err) {
     return loiGhi(res, err);
