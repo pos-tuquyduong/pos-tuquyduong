@@ -1,7 +1,7 @@
 // KENH-1a — Cài đặt › Kênh bán (bản mẫu manKenh): danh sách kênh (bật / tắt, tên, màu, tiền tố, + giá % / phí sàn % / thuế %), thêm kênh,
-// bảng giá kênh theo từng món (giá quầy · giá kênh tự tính · ô Giá riêng — trống = theo %), nút In bảng giá (in qua trình duyệt).
-// Thêm / sửa / giá riêng CHỈ chủ quán + PIN chủ quán (máy chủ chặn — % kênh / giá riêng là lối đổi tiền); người khác chỉ xem. Mọi lần sửa vào Nhật ký Cài đặt.
-// COMBO-1d: dưới bảng giá món là bảng combo của kênh (ComboKenh.jsx), cùng PIN.
+// bảng giá kênh CHỈ XEM (món + combo), nút In bảng giá (in qua trình duyệt). COMBO-1d (chủ quán 27.12 "càng ít chỗ càng tốt"): bán / không bán và giá trên sàn
+// chỉ sửa ở MỘT chỗ — phần "Bán trên sàn" trong form món và form combo (BanTrenSan.jsx).
+// Thêm / sửa kênh CHỈ chủ quán + PIN chủ quán (máy chủ chặn — % kênh là lối đổi tiền); người khác chỉ xem. Mọi lần sửa vào Nhật ký Cài đặt.
 // % gõ theo phần trăm (4,5) — máy chủ lưu PHẦN NGHÌN số nguyên (45).
 import { useEffect, useState } from 'react';
 import { Plus, Save, Pencil, Power, Printer, Store } from 'lucide-react';
@@ -10,8 +10,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import HoiPin from '../../components/HoiPin';
-import { bangGiaIn, phanTram, docGiaRieng } from '../BanHang/kenh';
-import ComboKenh from './ComboKenh';   // COMBO-1d
+import { bangGiaIn, phanTram } from '../BanHang/kenh';
 import { taiLieuIn, inQuaIframe } from '../../components/InPhieu';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
@@ -31,7 +30,6 @@ export default function CaiDatKenh() {
   const [form, setForm] = useState(null);
   const [loiForm, setLoiForm] = useState('');
   const [chon, setChon] = useState(null);          // kênh đang xem bảng giá
-  const [rieng, setRieng] = useState({});          // product_id → chữ đang gõ ở ô Giá riêng
   const [hoiPin, setHoiPin] = useState(null);
   const [loiLuu, setLoiLuu] = useState('');
 
@@ -60,32 +58,12 @@ export default function CaiDatKenh() {
   };
   const batTat = (k) => setHoiPin({ tieuDe: `${k.bat ? 'Tắt' : 'Bật'} kênh ${k.ten} — gõ ${tenPin}`, ten: `${k.bat ? 'tắt' : 'bật'} kênh`,
     viec: async (pin) => { await kenhApi.sua(k.id, { bat: k.bat ? 0 : 1, pin }); baoXong(`Đã ${k.bat ? 'tắt' : 'bật'} kênh ${k.ten}`); await tai(); } });
-  const luuRieng = (p) => {
-    const { gia, loi } = docGiaRieng(rieng[p.id]);   // KENH-1b: "28.000" → 28000 (trước: Number → 28đ)
-    if (loi) { setLoiLuu(loi); return; }
-    setLoiLuu('');
-    setHoiPin({ tieuDe: `Giá riêng ${p.name} ở ${kenh.ten} — gõ ${tenPin}`, ten: 'lưu giá riêng',
-      viec: async (pin) => {
-        await kenhApi.giaRieng(kenh.id, { product_id: p.id, gia, pin });
-        baoXong(gia === null ? `${p.name}: bỏ giá riêng, về giá theo %` : `${p.name}: giá ${kenh.ten} ${vnd(gia)}`);
-        setRieng((r) => { const n = { ...r }; delete n[p.id]; return n; }); await tai();
-      } });
-  };
-
-  // COMBO-1d: bật / tắt bán hoặc đổi giá riêng một combo ở kênh đang xem
-  const luuCombo = (c, { ban, gia }, xong) => setHoiPin({ tieuDe: `${ban === c.ban ? 'Giá riêng' : ban ? 'Bán' : 'Ngừng bán'} ${c.ten} ở ${kenh.ten} — gõ ${tenPin}`, ten: 'lưu combo trên sàn',
-    viec: async (pin) => {
-      await kenhApi.combo(kenh.id, { chuong_trinh_id: c.id, ban, gia, pin });
-      baoXong(ban ? `${c.ten}: bán trên ${kenh.ten}, ${gia === null ? 'giá theo %' : `giá ${vnd(gia)}`}` : `${c.ten}: không bán trên ${kenh.ten}`);
-      xong(); await tai();
-    } });
-
   return (
     <div>
       <div className="card-title" style={{ marginBottom: '0.5rem' }}><Store className="ic" size="1em" /> Kênh bán</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
-        Kênh BẬT hiện thành chip trên ô "Tìm khách" ở màn Bán hàng. Giá kênh = giá quầy + % (làm tròn nghìn) hoặc Giá riêng; phí / thuế sàn tính trên tổng giá kênh.
-        {duocSua ? ` Bấm Lưu / Bật / Tắt / Lưu giá thì máy hỏi ${tenPin}.` : ''}
+        Kênh BẬT hiện thành chip trên ô "Tìm khách" ở màn Bán hàng. Giá kênh = giá quầy + % (làm tròn nghìn) hoặc giá riêng; phí / thuế sàn tính trên tổng giá kênh.
+        {duocSua ? ` Bấm Lưu / Bật / Tắt thì máy hỏi ${tenPin}.` : ''}
       </p>
       <LoiO loi={taiLoi && `Chưa tải được danh sách kênh: ${taiLoi}`} />
       {ds.map((k) => (
@@ -123,30 +101,19 @@ export default function CaiDatKenh() {
             <button className="btn btn-outline" onClick={() => inQuaIframe(taiLieuIn('Bảng giá kênh', bangGiaIn(kenh, mon), 'a4')).catch((e) => baoLoiTu('in bảng giá', e))}><Printer size={14} /> In bảng giá</button>
           </div>
           <LoiO loi={loiLuu} />
+          <p style={{ color: 'var(--phu)', fontSize: 13, margin: '8px 0 0' }}>Đổi giá hay bỏ bán: mở món ở Kho › Món & công thức, hoặc combo ở Cài đặt › Chương trình, phần "Bán trên sàn".</p>
           <table style={{ width: '100%', marginTop: 8, borderCollapse: 'collapse', fontSize: 14 }}>
-            <thead><tr><th style={{ textAlign: 'left' }}>Món</th><th>Quầy</th><th>{kenh.ten}</th>{duocSua && <th>Giá riêng</th>}</tr></thead>
+            <thead><tr><th style={{ textAlign: 'left' }}>Món</th><th style={{ textAlign: 'right' }}>Quầy</th><th style={{ textAlign: 'right' }}>{kenh.ten}</th></tr></thead>
             <tbody>
-              {mon.map((p) => {
-                const gk = kenh.bang_gia?.mon?.[p.id];
-                const coRieng = kenh.bang_gia?.rieng?.[p.id] != null;
-                return (
-                  <tr key={p.id} style={{ borderTop: '1px solid var(--vien)' }}>
-                    <td>{p.name}</td>
-                    <td style={{ textAlign: 'right' }}>{vnd(p.la_topping ? p.gia_ban_rieng : p.price)}</td>
-                    <td style={{ textAlign: 'right', fontWeight: 700 }}>{gk == null ? '—' : vnd(gk)}{coRieng && <small> (riêng)</small>}</td>
-                    {duocSua && (
-                      <td style={{ textAlign: 'right' }}>
-                        <input inputMode="numeric" style={{ width: 90 }} placeholder="theo %" value={rieng[p.id] ?? (coRieng ? String(kenh.bang_gia.rieng[p.id]) : '')}
-                          onChange={(e) => setRieng((r) => ({ ...r, [p.id]: e.target.value }))} />
-                        {rieng[p.id] !== undefined && <button className="btn btn-outline" style={{ marginLeft: 4 }} onClick={() => luuRieng(p)}>Lưu</button>}
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
+              {[...mon.map((p) => ({ khoa: `m${p.id}`, ten: p.name, quay: p.la_topping ? p.gia_ban_rieng : p.price, gia: kenh.bang_gia?.mon?.[p.id], rieng: kenh.bang_gia?.rieng?.[p.id] != null, ngung: kenh.bang_gia?.ngung?.includes(p.id) })),
+                ...(kenh.bang_gia?.combo || []).map((c) => ({ khoa: `c${c.id}`, ten: `Combo · ${c.ten}`, quay: c.gia_quay, gia: c.gia, rieng: c.gia_rieng != null, ngung: !c.ban }))].map((d) => (
+                <tr key={d.khoa} style={{ borderTop: '1px solid var(--vien)' }}>
+                  <td>{d.ten}</td>
+                  <td style={{ textAlign: 'right' }}>{vnd(d.quay)}</td>
+                  <td style={{ textAlign: 'right', fontWeight: 700 }}>{d.ngung ? <span style={{ color: 'var(--phu)', fontWeight: 400 }}>không bán</span> : d.gia == null ? '—' : <>{vnd(d.gia)}{d.rieng && <small> (riêng)</small>}</>}</td>
+                </tr>))}
             </tbody>
           </table>
-          <ComboKenh key={kenh.id} kenh={kenh} duocSua={duocSua} onLuu={luuCombo} onLoi={setLoiLuu} />
         </div>
       )}
       <HoiPin mo={!!hoiPin} matKhau={!laChu} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => { setLoiLuu(lyDoLoi(e)); baoLoiTu(hoiPin.ten, e); }} dong={() => setHoiPin(null)} />

@@ -233,18 +233,18 @@ async function main() {
       ['Q14d', '', { gia: null }], ['Q14e', '   ', { gia: null }], ['Q14f', '0', LOI_GR], ['Q14g', '1,5', LOI_GR], ['Q14h', 'abc', LOI_GR], ['Q14i', '28.00', LOI_GR]]) {
       k(`${ten} docGiaRieng(${js(v)}) → ${js(mong)}`, js(gr(v)) === js(mong), KQ.loiNap || js(gr(v)));
     }
-    const cdk = fs.readFileSync(path.join(QUAY, 'src', 'pages', 'Kenh', 'CaiDatKenh.jsx'), 'utf8');
-    const thanLuu = (cdk.match(/const luuRieng = \(p\) => \{([\s\S]*?)\n  \};/) || [])[1] || '';
-    // Q15 khoá GIÁ TRỊ GỬI ĐI (soát vòng 2): `gia` gửi máy chủ đúng là `gia` của docGiaRieng — một lần gán, lời gọi API nguyên dạng, không ép số nào khác trên ô.
-    k('Q15 CaiDatKenh luuRieng: gia = docGiaRieng(rieng[p.id]) (gán một lần) và gửi nguyên { product_id: p.id, gia, pin }; không Number( / parseInt / parseFloat / + một ngôi; lỗi → setLoiLuu, không hỏi PIN',
-      /const \{ gia, loi \} = docGiaRieng\(rieng\[p\.id\]\);/.test(thanLuu) && /kenhApi\.giaRieng\(kenh\.id, \{ product_id: p\.id, gia, pin \}\)/.test(thanLuu)
-      && !/\bgia\s*=[^=]|\bgia\s*:/.test(thanLuu) && !/Number\(|parseInt|parseFloat|[=(,:]\s*\+\s*\w/.test(thanLuu)
-      && /if \(loi\) \{ setLoiLuu\(loi\); return; \}/.test(thanLuu), thanLuu.slice(0, 300) || 'không thấy luuRieng');
-    // soát vòng 3 lỗi 2: khoá NGUỒN của docGiaRieng (dòng import từ '../BanHang/kenh' — hàm Q14 vừa thử) và SỐ lời gọi kenhApi.giaRieng trong file.
-    const dongImport = (cdk.match(/^import \{([^}]*)\} from '\.\.\/BanHang\/kenh';$/m) || [])[1] || '';
-    k('Q15b CaiDatKenh: docGiaRieng lấy từ import \'../BanHang/kenh\' (không hàm cùng tên trong file — đúng 2 lần: import + gọi); kenhApi.giaRieng( đúng 1 lần',
-      /(^|,)\s*docGiaRieng\s*(,|$)/.test(dongImport) && (cdk.match(/\bdocGiaRieng\b/g) || []).length === 2 && (cdk.match(/kenhApi\.giaRieng\(/g) || []).length === 1,
-      `import {${dongImport}} · docGiaRieng ×${(cdk.match(/\bdocGiaRieng\b/g) || []).length} · giaRieng( ×${(cdk.match(/kenhApi\.giaRieng\(/g) || []).length}`);
+    // COMBO-1d (chủ quán 27.12): ô giá riêng dời từ trang Kênh bán sang form món / combo (Kenh/BanTrenSan.jsx, hook useBanSan) — cùng luật khoá như Q15 cũ.
+    const bts = fs.existsSync(path.join(QUAY, 'src', 'pages', 'Kenh', 'BanTrenSan.jsx')) ? fs.readFileSync(path.join(QUAY, 'src', 'pages', 'Kenh', 'BanTrenSan.jsx'), 'utf8') : '';
+    const thanLuu = (bts.match(/const luu = async \(idLuu, pin\) => \{(.*)\};\n/) || [])[1] || '', thanKiem = (bts.match(/const kiem = \(\) => \{(.*)\};\n/) || [])[1] || '';
+    // Q15 khoá GIÁ TRỊ GỬI ĐI (soát vòng 2 KENH-1b): `gia` gửi máy chủ đúng là `gia` của docGiaRieng trên chữ đang gõ — không ép số nào khác trên ô.
+    k('Q15 useBanSan luu: gửi gia = docGiaRieng(x.go).gia, không Number( / parseInt / parseFloat / + một ngôi; ô sai → kiem() trả câu lỗi (form không hỏi PIN, không lưu)',
+      /gia: docGiaRieng\(x\.go\)\.gia/.test(thanLuu) && (thanLuu.match(/\bgia\s*:/g) || []).length === 1 && !/Number\(|parseInt|parseFloat|[=(,:]\s*\+\s*\w/.test(thanLuu)
+      && /docGiaRieng\(x\.go\)/.test(thanKiem) && /\.r\.loi/.test(thanKiem) && /return c;/.test(thanKiem), `${thanLuu.slice(0, 200)} || ${thanKiem.slice(0, 200)}`);
+    const dongImport = (bts.match(/^import \{([^}]*)\} from '\.\.\/BanHang\/kenh';$/m) || [])[1] || '';
+    k('Q15b BanTrenSan: docGiaRieng lấy từ import \'../BanHang/kenh\' (không hàm cùng tên trong file — đúng 3 lần: import + kiem + luu); kenhApi.luuBanSan( đúng 1 lần; trang Kênh bán không còn lối sửa giá thứ hai',
+      /(^|,)\s*docGiaRieng\s*(,|$)/.test(dongImport) && (bts.match(/\bdocGiaRieng\b/g) || []).length === 3 && (bts.match(/kenhApi\.luuBanSan\(/g) || []).length === 1
+      && !/giaRieng\(|luuBanSan/.test(fs.readFileSync(path.join(QUAY, 'src', 'pages', 'Kenh', 'CaiDatKenh.jsx'), 'utf8')),
+      `import {${dongImport}} · docGiaRieng ×${(bts.match(/\bdocGiaRieng\b/g) || []).length}`);
   }
 
   // ═══ P · tem / phiếu pha chế đơn sàn có số nội bộ ═══

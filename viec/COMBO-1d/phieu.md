@@ -4,8 +4,10 @@
      giá khác trên các nền tảng"), bảo làm 27.12 13:34. Chat tự làm. Màn mới: chủ quán xem ảnh rồi mới gộp. -->
 
 ## Hành vi
-1. **Cài đặt › Kênh bán:** dưới bảng giá món của mỗi sàn có bảng **Combo trên <sàn>**: tên combo · giá quầy · giá sàn · ô Giá riêng (trống = giá quầy + % của sàn, làm tròn nghìn như món lẻ) · nút
-   Bán / Không bán. Mặc định KHÔNG bán. Chỉ chủ quán (hoặc quản lý được trao `qt_ho_kenh`) + PIN; vào Nhật ký Cài đặt.
+1. **Bán trên sàn — một chỗ sửa** (chủ quán 27.12 17:35, xem ảnh lần một: "khi tạo món hoặc combo nên có lựa chọn cho bán ở sàn hay không, tick vào rồi có phần của từng sàn để chỉnh giá … thao tác tập trung càng ít
+   chỗ càng tốt tránh man trải, tận dụng hạ tầng có sẵn"): phần **Bán trên sàn** nằm ngay trong form món (Kho › Món & công thức) và form combo (Cài đặt › Chương trình). Mỗi sàn ĐANG BẬT một dòng: ô tick + MỘT ô giá
+   (trống = giá quầy + % của sàn, tròn nghìn, hiện mờ trong ô). Món tick sẵn (như trước tới nay); combo để trống. Một nút Lưu cho cả form; phần sàn có đổi thì hỏi PIN như cũ, vào Nhật ký Cài đặt.
+   Món bỏ tick: không hiện ở lưới của sàn đó, máy chủ từ chối `MON_KHONG_BAN_KENH`; món nằm trong combo vẫn bán theo công tắc của combo. Trang Kênh bán: bảng giá món + combo CHỈ XEM và in.
 2. **Bán hàng, đang chọn sàn:** sàn có combo đang bán thì có ô nhóm Combo, giá là giá sàn. Khung chọn như ở quầy: tiền chênh và topping theo giá sàn. Màn chỉ hiện, máy chủ tính lại.
 3. Combo tắt, hết hạn, chưa bật ở sàn, hoặc món mặc định ngừng bán → máy chủ từ chối, không bán lẻ ngầm từng món. Combo cài "bán ở quầy" hay "App" không ảnh hưởng: công tắc của sàn quyết.
 4. **✎ sửa giá:** sửa giá CẢ combo (đã gồm chênh, chưa gồm topping). Máy chủ chia giá mới vào từng món theo tỉ lệ giá lẻ, ghi người sửa; bill nội bộ ghi MỘT dòng cho combo.
@@ -32,10 +34,17 @@
 - server/nang_cap/132_combo_kenh.js
 - client/src/pages/BanHang/**
 - client/src/pages/Kenh/**
+- client/src/pages/Kho/SanPham.jsx
+- client/src/pages/CaiDat/ChuongTrinh.jsx
+- client/src/index.css
 - client/src/utils/hoaDon.js
 - client/src/utils/api.js
 - client/dist/**
-- ban_mau_pos/**
+- ban_mau_pos/DAC_TA.md
+- ban_mau_pos/ban_mau_pos.html
+- ban_mau_pos/thu/thu_combo.js
+- ban_mau_pos/thu/thu_combosan.js
+- ban_mau_pos/thu/thu_kenh.js
 - cong_cu/**
 - kiem_tra_truoc_khi_giao.js
 
@@ -44,7 +53,7 @@
 **Phương án đơn giản nhất đã xét:** máy chủ quy combo về giá sàn TRƯỚC rồi gọi đúng `moCombo` của quầy, nên không có cách chia giá thứ hai; màn dùng lại `KhungCombo`.
 
 ## Đổi cấu trúc DB
-Bước 132: bảng mới `pos_combo_kenh (kenh_id, chuong_trinh_id, ban_san, gia_rieng)`. Chỉ thêm.
+Bước 132: hai bảng mới `pos_combo_kenh (kenh_id, chuong_trinh_id, ban_san, gia_rieng)`, `pos_mon_ngung_kenh (kenh_id, product_id)`. Chỉ thêm.
 
 ## Thư viện mới
 không

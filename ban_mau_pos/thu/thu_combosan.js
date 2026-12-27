@@ -4,7 +4,7 @@ const fs=require('fs'); const _h=fs.readFileSync(require('path').join(__dirname,
 const nut={}; const el=id=>nut[id]||(nut[id]={innerHTML:'',textContent:'',style:{},className:''});
 global.document={getElementById:el,addEventListener(){}};
 global.setTimeout=()=>1; global.clearTimeout=()=>{}; global.setInterval=()=>0; global.clearInterval=()=>{};
-eval(js+';global.VE=ve;global.A={S,KENH,moCb,cbDoi,cbTp,luuKhungCb,suaCb,tongGio,datGiaSua,goMaSan,xemTruoc,inVaGhiSan,billGiay,temCua,doiKenh,datCbKenh};');
+eval(js+';global.VE=ve;global.A={S,KENH,moCb,cbDoi,cbTp,luuKhungCb,suaCb,tongGio,datGiaSua,goMaSan,xemTruoc,inVaGhiSan,billGiay,temCua,doiKenh,datCbKenh,datNgung,them};');
 const app=()=>nut['app'].innerHTML; let d=0,x=0; const k=(t,c,them)=>{console.log(`  [${c?'ĐẠT':'HỎNG'}] ${t}${!c&&them!==undefined?'  — '+String(them).slice(0,300):''}`); c?d++:x++;};
 const S=A.S, G=i=>S.gio[i]; S.man='ban';
 A.doiKenh(1); VE();
@@ -26,10 +26,14 @@ k('bill túi: combo một dòng 80.000đ, món bên trong thụt vào không ghi
 k('bill túi: không dòng "không tích điểm" (đơn sàn vốn không tích)', !B.includes('KHÔNG TÍCH ĐIỂM'));
 k('bill nội bộ: MỘT dòng sửa giá của combo', (N.match(/sửa:/g)||[]).length===1 && N.includes('Giá GrabFood 87.000đ → 80.000đ'));
 k('tem: 2 ly (bánh không in tem), ghi tên combo + ô số sàn', A.temCua(D).length===2 && A.temCua(D).every(z=>z.cb==='Combo Sáng An Lành' && z.san==='GF GF-CB1'));
-S.man='kenh'; S.kenhCai=2; VE();
-k('Kênh bán: bảng combo của ShopeeFood, mặc định chưa bán', app().includes('id="bang-combo-kenh"') && /id="cb-ban-1"\s+onchange/.test(app()));
+S.man='kenh'; S.kenhCai=2; S.bsChon='cb:1'; VE();
+k('form combo: phần "Bán trên sàn" — Grab đã tick, ô giá mờ 74000; Shopee chưa tick thì không có ô giá', /id="bs-ban-1" checked/.test(app()) && /id="bs-gia-1"[^>]*placeholder="74000" value=""/.test(app()) && /id="bs-ban-2"\s+onchange/.test(app()) && !app().includes('id="bs-gia-2"'));
+k('bảng giá ShopeeFood chỉ xem: combo "không bán", không còn ô sửa giá trong bảng', /id="cb-dong-1"[^]*?không bán<\/td>/.test(app()) && !/id="rieng-|id="cb-rieng-/.test(app()));
 A.datCbKenh(2,1,{gia:'69000'}); A.datCbKenh(2,1,{ban:true}); A.datCbKenh(2,1,{gia:'1'});
 k('giá riêng 69.000 nhận; giá 1đ (ít hơn số món) bị từ chối, giữ số cũ', A.KENH[1].cb[1].gia===69000 && A.KENH[1].cb[1].ban===true);
 S.man='ban'; A.doiKenh(2); A.moCb(1); VE(); k('ShopeeFood bán theo giá riêng 69.000đ', app().includes('Combo 69.000đ → <b>69.000đ</b>'));
 A.luuKhungCb(); A.doiKenh(null); S.kenh=null; A.moCb(1); VE(); k('về Tại quầy: giá quầy 59.000đ như cũ', app().includes('Combo 59.000đ → <b>59.000đ</b>'));
+S.man='kenh'; S.bsChon='mon:DNL'; VE(); k('form món: món tick sẵn ở mọi sàn đang bật', /id="bs-ban-1" checked/.test(app()) && /id="bs-ban-2" checked/.test(app()) && !app().includes('id="bs-ban-3"'));
+A.datNgung(1,'DNL',false); S.man='ban'; S.tab='all'; S.gio=[]; A.doiKenh(1); VE(); const n0=S.gio.length; A.them('DNL');
+k('bỏ tick GrabFood: món biến mất khỏi lưới GrabFood, không thêm được; ShopeeFood + quầy vẫn có', !app().includes("them('DNL')") && S.gio.length===n0 && (A.doiKenh(2),VE(),app().includes("them('DNL')")) && (A.doiKenh(null),S.kenh=null,VE(),app().includes("them('DNL')")));
 console.log(`\n  → ${d} đạt · ${x} hỏng`); process.exit(x?1:0);

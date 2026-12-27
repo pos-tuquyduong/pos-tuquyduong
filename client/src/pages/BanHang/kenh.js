@@ -38,6 +38,9 @@ export const bangGiaIn = (kenh, mon) => `<div class="trang" style="padding:10mm;
     .map((p) => `<tr style="border-top:1px solid #ccc"><td style="padding:2mm 0">${thoat(p.name)}</td><td style="text-align:right;font-weight:700">${dong(p.gia)}</td></tr>`)
     .join('')}</table></div>`;
 
+/** COMBO-1d — giá sàn máy tự tính cho ô gợi ý ở form món / combo lúc CHƯA lưu: chép công thức giaKenh máy chủ (server/kenh/tinh.js — bài thử so từng số). Máy chủ tính lại. */
+export const giaSanTuTinh = (giaQuay, congPn) => (Number(giaQuay) > 0 ? Math.round((Number(giaQuay) * (1000 + Number(congPn))) / 1000000) * 1000 : null);
+
 /** Giá kênh một ly của món ở cỡ `co` (mã cỡ; cỡ gốc / không cỡ → giá dòng mon, đã gồm giá riêng). Món không có trong bảng → null (không bán ở kênh). */
 export const giaMonKenh = (bang, id, co) => (bang ? bang.co?.[`${id}:${co}`] ?? bang.mon?.[id] ?? null : null);
 /** Giá kênh một phần topping trong ly. */
