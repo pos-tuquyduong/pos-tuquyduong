@@ -753,7 +753,7 @@ const HO_CUA_KHOA = [
   [/^gói #(\d+)/, 'SELECT cp.id AS k, o.ho_id AS d FROM pos_customer_packages cp LEFT JOIN pos_orders o ON o.id = cp.order_id WHERE cp.id'],
   [/(?:^phiên #|\(phiên #(?=\d+\)$))(\d+)/, 'SELECT id AS k, ho_id AS d FROM pos_phien_thanh_toan WHERE id'],
 ];
-const khoaHo = (x, mau) => (mau === 'su_kien' ? x.su_kien : x.su_kien ? null : mau.exec(x.mo_ta)?.[1]);
+const khoaHo = (x, mau) => (mau === 'su_kien' ? x.su_kien : mau.exec(x.mo_ta)?.[1]);
 async function ganHo(dong) {
   const ds = await hoDuLieu.dsHo({ query: chiDoc });
   for (const [mau, sql] of HO_CUA_KHOA) {
