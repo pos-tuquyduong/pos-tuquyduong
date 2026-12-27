@@ -4,10 +4,10 @@
      giá khác trên các nền tảng"), bảo làm 27.12 13:34. Chat tự làm. Màn mới: chủ quán xem ảnh rồi mới gộp. -->
 
 ## Hành vi
-1. **Bán trên sàn — một chỗ sửa** (chủ quán 27.12 17:35, xem ảnh lần một: "khi tạo món hoặc combo nên có lựa chọn cho bán ở sàn hay không, tick vào rồi có phần của từng sàn để chỉnh giá … thao tác tập trung càng ít
-   chỗ càng tốt tránh man trải, tận dụng hạ tầng có sẵn"): phần **Bán trên sàn** nằm ngay trong form món (Kho › Món & công thức) và form combo (Cài đặt › Chương trình). Mỗi sàn ĐANG BẬT một dòng: ô tick + MỘT ô giá
-   (trống = giá quầy + % của sàn, tròn nghìn, hiện mờ trong ô). Món tick sẵn (như trước tới nay); combo để trống. Một nút Lưu cho cả form; phần sàn có đổi thì hỏi PIN như cũ, vào Nhật ký Cài đặt.
-   Món bỏ tick: không hiện ở lưới của sàn đó, máy chủ từ chối `MON_KHONG_BAN_KENH`; món nằm trong combo vẫn bán theo công tắc của combo. Trang Kênh bán: bảng giá món + combo CHỈ XEM và in.
+1. **Mục "Bán trên sàn"** (Cài đặt, thay tên thẻ "Kênh bán") — chỗ DUY NHẤT sửa. Chủ quán 27.12 17:35: "thao tác tập trung càng ít chỗ càng tốt tránh man trải, tận dụng hạ tầng có sẵn"; 18:28, sau khi xem bản đặt
+   trong form món: "Hay chúng ta có 1 phần quản lý riêng cho sàn vào mục đó rồi chọn món rồi set các giá cho sàn". Danh sách món + combo kèm giá đang bán ở từng sàn; chạm một dòng → mỗi sàn ĐANG BẬT một dòng: ô tick +
+   MỘT ô giá (trống = giá quầy + % của sàn, tròn nghìn, hiện mờ trong ô). Sửa nhiều món, một nút Lưu, một lần PIN, cả danh sách trong một giao dịch, vào Nhật ký Cài đặt. Món tick sẵn (như trước tới nay); combo để
+   trống. Món bỏ tick: không hiện ở lưới của sàn đó, máy chủ từ chối `MON_KHONG_BAN_KENH`; món nằm trong combo vẫn bán theo công tắc của combo. % / phí / bật tắt sàn nằm ở khối gập "Sàn và phí" cùng trang.
 2. **Bán hàng, đang chọn sàn:** sàn có combo đang bán thì có ô nhóm Combo, giá là giá sàn. Khung chọn như ở quầy: tiền chênh và topping theo giá sàn. Màn chỉ hiện, máy chủ tính lại.
 3. Combo tắt, hết hạn, chưa bật ở sàn, hoặc món mặc định ngừng bán → máy chủ từ chối, không bán lẻ ngầm từng món. Combo cài "bán ở quầy" hay "App" không ảnh hưởng: công tắc của sàn quyết.
 4. **✎ sửa giá:** sửa giá CẢ combo (đã gồm chênh, chưa gồm topping). Máy chủ chia giá mới vào từng món theo tỉ lệ giá lẻ, ghi người sửa; bill nội bộ ghi MỘT dòng cho combo.
@@ -34,8 +34,8 @@
 - server/nang_cap/132_combo_kenh.js
 - client/src/pages/BanHang/**
 - client/src/pages/Kenh/**
-- client/src/pages/Kho/SanPham.jsx
-- client/src/pages/CaiDat/ChuongTrinh.jsx
+- client/src/pages/Settings.jsx
+- client/src/pages/QuanLy/menu.js
 - client/src/index.css
 - client/src/utils/hoaDon.js
 - client/src/utils/api.js
