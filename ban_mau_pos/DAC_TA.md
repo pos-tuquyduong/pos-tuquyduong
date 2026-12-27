@@ -31,6 +31,8 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 | Nút **↻ Làm lại** ở đầu ngăn đơn + hộp làm lại + phiếu pha chế / tem "LÀM LẠI" | **LAM-LAI-1** | Làm lại ly hỏng, không thu tiền, trừ kho như bán; chat duyệt kế hoạch 12.2026 |
 | Nút **↩ Hoàn tiền** ở chân ngăn đơn + hộp hoàn + khoản đã hoàn + phiếu chi | **HOAN-TIEN-2b** | Hoàn tiền có duyệt (máy chủ HOAN-TIEN-2); chat duyệt kế hoạch 18.12 |
 | Ô nhóm **🍱 Combo** + khung chọn combo + một dòng combo ở giỏ / bill / màn khách + tên combo trên tem | **COMBO-1b** | Combo bán ở quầy; chủ quán chốt bản chạy thử 3.1 + 26.12 |
+| Nút **chương trình đặc biệt** (Học sinh giỏi, Sinh nhật…) + giỏ hai phần + bill chương trình | **CT-1c** | Miễn / giảm theo người đang đứng ở quầy; chủ quán chốt bill ở CT-1b (Q12) |
+| Dòng **tên hộ · MST · địa chỉ** dưới tên quán trên bill | **DONVI-1b** | Công tắc mặc định TẮT; vẽ vào bản mẫu ở CT-1c |
 
 ## 2 · API THẬT ĐÃ CÓ (P19 xong) — bản mẫu mô phỏng đúng những đường này
 
@@ -218,6 +220,21 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Bill: một dòng combo + món bên trong (không ghi tiền; món đổi ghi chênh; topping có tiền). Combo tắt tích điểm: dòng "KHÔNG TÍCH ĐIỂM" ngay dưới dòng combo.
   Tem: mỗi ly bên trong một tem, chữ nhỏ tên combo; món không cần tem thì không in. Làm lại: từng món, nhãn "trong combo"; hoàn / huỷ chỉ theo cả đơn.
 
+**Chương trình đặc biệt ở quầy (CT-1c, chủ quán chốt Q1–Q14 ở CT-1b)** — `thu/thu_chuongtrinh.js`
+- `[CHẮC]` Mỗi chương trình đang chạy = một nút ảnh + tên trên thực đơn. Không có chương trình → không vẽ gì. Chỉ đơn Tại quầy: đơn sàn, đơn giao, giỏ có combo / gói nạp / thẻ /
+  gift card → nút mờ kèm một câu lý do.
+- `[CHẮC]` Bấm → hỏi "Đã xem <giấy tờ>?" (chương trình không cần giấy thì bật ngay). Bấm lại = bỏ, về giá thường. Bỏ khách, đổi sang khách khác, đổi kênh, đơn mới → tự bỏ.
+  Bật rồi mới chọn khách thì giữ.
+- `[CHẮC]` Giỏ hai phần: "Học sinh — miễn 1 món" (món đầu giỏ) và "Người đi cùng — giảm 50%". Chương trình không miễn món nào (Sinh nhật): một phần "Giảm 50% cả đơn".
+  Chưa đủ món miễn thì thực đơn chỉ bấm được món hợp lệ. Xoá món miễn → món kế lên thay.
+- `[CHẮC]` Món đầu không hợp lệ → nhãn đỏ "Món này không được miễn", khoá nút thu, món hợp lệ có nút "↑ Món học sinh" để đưa lên đầu.
+- `[CHẮC]` Chương trình không cho mã / voucher → bật là gỡ, ô mã và chip ẩn. **Mọi số tiền do máy chủ tính** (`tinh-thu`); màn khách cùng số, cùng tên chương trình.
+- `[CHẮC]` Bill: "CHƯƠNG TRÌNH: …" + "Đã xem … · NV …" dưới tên khách; tiêu đề hai phần; giá gạch → giá trả; Giá gốc → Miễn → Giảm → TỔNG. Tắt tích điểm: "ĐƠN CHƯƠNG TRÌNH —
+  KHÔNG TÍCH ĐIỂM", không khối điểm, không ô mã nhận điểm — ô mã TIỀN THỪA vẫn in. Màn Đơn ghi 🎓 tên chương trình trước danh sách món.
+
+**Dòng hộ kinh doanh trên bill (DONVI-1b)** — `thu/thu_hoquay.js`
+- `[CHẮC]` Công tắc ở Cài đặt, mặc định TẮT. Bật → "tên hộ · MST · địa chỉ" ngay dưới tên quán, chỉ bill khách; phần nào trống thì bỏ, không để dấu thừa.
+
 ## 5 · ĐÃ LOẠI — đừng dựng lại
 
 - `[CHẮC]` **Chọn bàn · gọi thêm vào bàn · thu gộp nhiều bill** — quán không đánh số bàn, khách trả ngay khi cầm bill. Thu gộp còn kéo theo một **đường tiền mới** ở máy chủ.
@@ -232,7 +249,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 7 · KIỂM BẢN MẪU CÒN NGUYÊN
 
 ```bash
-bash chay_thu.sh          # phải: TỔNG: 502 đạt · 0 hỏng (DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326; LAM-LAI-1: +25 → 351; LAM-TRON-1: +19 → 370; KENH-1b: +11 → 381 — chat đo lúc ghép 17.12; LAM-TRON-1b: +1 → 382 — chat đo lúc ghép 18.12; HOAN-TIEN-2b: +26 → 408; MANKHACH-2b: +13 → 421 — chat đo lúc ghép 18.12; MANKHACH-2c: +11 → 432; MANKHACH-3: +12 → 444; đo lại trước COMBO-1b: 460; COMBO-1b: +42 → 502)
+bash chay_thu.sh          # phải: TỔNG: 554 đạt · 0 hỏng (CT-1c: +48 chương trình, +4 dòng hộ, 502 → 554; DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326; LAM-LAI-1: +25 → 351; LAM-TRON-1: +19 → 370; KENH-1b: +11 → 381 — chat đo lúc ghép 17.12; LAM-TRON-1b: +1 → 382 — chat đo lúc ghép 18.12; HOAN-TIEN-2b: +26 → 408; MANKHACH-2b: +13 → 421 — chat đo lúc ghép 18.12; MANKHACH-2c: +11 → 432; MANKHACH-3: +12 → 444; đo lại trước COMBO-1b: 460; COMBO-1b: +42 → 502)
 ```
 - `[CHẮC]` Bài nào **không in ra được kết quả** bị tính là **SẬP = hỏng** — bộ chạy không bao giờ im lặng bỏ qua.
 - `[CHẮC]` Sửa bản mẫu xong mà số phép thử **giảm**, hoặc có bài sập, là đã làm hỏng một hành vi đã chốt.

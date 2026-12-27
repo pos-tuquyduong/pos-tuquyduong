@@ -74,9 +74,6 @@ const MA = bo('mã / khoá'), CHU = bo('chữ'), GIO = bo('giờ / hạn'), CO =
 /** % hạng, hệ số điểm từng món: máy chủ SUY ra (hoaDon.js phanTramHang làm tròn theo dòng; orders.js tich_diem nhân đợt) và in cho khách — chưa có số mong
  *  độc lập ở 2a → ghi CHƯA KIỂM (soát lần 1: xếp nhầm "đầu vào bộ kiểm"). */
 const SUY = bo('máy chủ suy, chưa so (CHƯA KIỂM)');
-/** CT-1b (chat ghép main 25.12, LUAT §6.7): tiền chương trình đặc biệt — trọng tài chưa tính đơn chương trình, bộ đơn KHOP-TIEN không có đơn chương trình nên lá luôn
- *  null; có số = đơn chương trình lọt vào mà chưa có số mong → HỎNG (khuôn gia_kenh). Tiền đơn chương trình khoá ở thu_CT1b.js + bất biến I23. */
-const CT_TIEN = cho('2c', 'chương trình đặc biệt (CT-1b)');
 const tong = (dl, p) => ham(dl, [p], (g) => cong(g(p)));
 const theo = (p, ds) => Object.fromEntries(ds.map(([k, v]) => [`${p}${k}`, v]));
 
@@ -85,16 +82,17 @@ const theo = (p, ds) => Object.fromEntries(ds.map(([k, v]) => [`${p}${k}`, v]));
  *  Máy chủ ghi giá đợt vào CẢ tier_unit_price (kể cả khách vãng lai) — dot_unit_price không bao giờ là giá dùng → nội bộ (Q3), W10 bắt khi khai đọc nó. */
 function luatMon(p, coDong = true) {
   const k = (c) => `${p}[].${c}`;
-  const d = ['unit_price', 'flash_unit_price', 'tier_unit_price', 'quantity'].map(k);
+  const d = ['unit_price', 'flash_unit_price', 'tier_unit_price', 'quantity', 'gia_ct'].map(k);   // gia_ct = 0 (món miễn) là giá thật, không phải vắng
   return {
-    [`#${p} tien_mon`]: ham('tien_mon', d, (g) => cong(phanTu(g, { u: d[0], f: d[1], t: d[2], q: d[3] }).map((x) => Number(x.f || x.t || x.u) * x.q))),
+    [`#${p} tien_mon`]: ham('tien_mon', d, (g) => cong(phanTu(g, { u: d[0], f: d[1], t: d[2], q: d[3], c: d[4] }).map((x) => Number(x.f || x.t || (x.c ?? x.u)) * x.q))),
+    [`#${p} giam_ct`]: ham('giam_ct_dong?', [d[0], d[3], d[4]], (g) => cong(phanTu(g, { u: d[0], q: d[3], c: d[4] }).map((x) => (x.c == null ? 0 : (x.u - x.c) * x.q)))),   // CT-1c
     [`#${p} tam_tinh_ly`]: ham('tam_tinh_ly', [k('unit_price'), k('quantity')], (g) => cong(phanTu(g, { u: k('unit_price'), q: k('quantity') }).map((x) => x.u * x.q))),
     ...(coDong ? { [`#${p} tam_tinh_dong`]: tong('tam_tinh_dong', k('total_price')) } : {}),
     ...theo(`${p}[].`, [['product_id', MA], ['sx_product_id', MA], ['sx_product_type', CHU], ['product_code', MA], ['product_name', CHU], ['unit', CHU], ['co_ma', MA],
       ['co_ten', CHU], ['co_ten_ngan', CHU], ['ten_dot', CHU], ['dot_id', MA], ['cha', MA], ['so_phan', DEM], ['tich_diem', SUY], ['is_special_group', CO],
       ['from_package', CO], ['note', CHU], ['notes', CHU], ['signup_unit_price', Q3], ['dot_unit_price', Q3], ['id', MA], ['order_id', MA], ['dong_cha_id', MA],
       ['gia_kenh', cho('2c', 'giá kênh sàn')], ['sua_gia_boi', CHU], ['sx_finished_product_id', MA],
-      ['gia_ct', CT_TIEN], ['ct_phan', CHU], ['ct_khong', CO],   // CT-1b: giá chương trình / phần (nhãn) / công tắc của chính topping
+      ['ct_phan', CHU], ['ct_khong', CO], ['ct_mon', MA], ['ct_nhom', CHU], ['ct_goc', Q3], ['ct_topping', CO],   // CT-1b: phần (nhãn) / công tắc của chính topping
       ['combo_so', MA]]),   // COMBO-1a: dòng thuộc combo số mấy trong đơn (nhãn gom dòng — tiền dòng vẫn ở unit_price)
   };
 }
@@ -157,7 +155,7 @@ const GIO_QUAY = {
     '#dot': tong('giam_dot_dong?', 'dot[].so_tien'), 'dot[].ten': CHU,
     '#vc': tong('giam_voucher_dong?', 'vouchers[ship=false].so_tien'), '#vc ship': tong('giam_ship_dong?', 'vouchers[ship=true].so_tien'), 'vouchers[*].ma': MA,
     ...luatMon('items', false),   // tính thử không có thành tiền dòng
-    ...theo('chuong_trinh.', [['id', MA], ['ten', CHU], ['ten_nguoi', CHU], ['giay_to', CHU], ['giam_ct', CT_TIEN], ['tien_mien', CT_TIEN], ['tien_giam', CT_TIEN]]),   // CT-1b
+    ...theo('chuong_trinh.', [['id', MA], ['ten', CHU], ['ten_nguoi', CHU], ['giay_to', CHU], ['giam_ct', 'giam_ct?'], ['tien_mien', 'ct_mien?'], ['tien_giam', 'ct_giam?']]),   // CT-1c
     ...luatKhoiCombo('combo'),
     cach: CHU, cau_ghi: CHU, che_do_aha: CHU, customer_tier: CHU, discount_code: MA, ma_aha_id: MA, ma_loi: CHU, ma_loi_code: MA,
     ...theo('voucher_loi[].', [['code', MA], ['error', CHU], ['ly_do', CHU], ['ma', MA]]),
@@ -191,7 +189,7 @@ const COT_DON = {
   transfer_amount: 'chuyen_khoan', debt_amount: 'no', discount_value: 'ma_gia_tri',
   '#tm': ham('tien_mat_thu', ['cash_amount', 'lam_tron'], (g) => Number(mot(g('cash_amount'))) + Number(mot(g('lam_tron')) || 0)),
   change_amount: 'tra_lai?', cash_received: VAO,   // khách đưa = tờ tiền bộ kiểm tự đưa (dat.js khach_dua)
-  tien_hang_diem: Q3, giam_mon_thuong: CO, san_tra: cho('2c', 'đơn sàn'), giam_ct: CT_TIEN, refund_amount: cho('2c', 'hoàn tiền'), ho_id: MA,
+  tien_hang_diem: Q3, giam_mon_thuong: CO, san_tra: cho('2c', 'đơn sàn'), giam_ct: 'giam_ct?', refund_amount: cho('2c', 'hoàn tiền'), ho_id: MA,
   id: MA, code: MA, app_id: MA, ma_app: MA, ma_gd: MA, discount_code: MA, discount_code_id: MA, discount_type: MA, promotion_id: MA, invoice_number: MA,
   customer_package_id: MA, customer_phone: MA, parent_phone: MA, huy_ly_do_ma: MA, customer_name: CHU, customer_tier: CHU, payment_method: CHU, payment_status: CHU,
   tien_thoi: SUY, tien_thoi_trang_thai: CHU, tien_thoi_het_han: GIO,   // TIEN-THUA-2 C1 (chat ghép): tiền trả lại khách để lại — máy chủ suy, CHƯA KIỂM
@@ -224,10 +222,15 @@ const HOA_DON = {
     ...theo('hoa_don.ma_nhan_diem.', [['diem', 'diem_ma?'], ['tien_thua', 'tien_thua?'], ['han_gio', GIO], ['han_gio_uu_dai', GIO], ['het_han_luc', GIO], ['ma', MA],
       ['uu_dai', CO]]),
     ...theo('hoa_don.giao.', [['giam_aha', 'giam_aha?'], ['dia_chi', CHU], ['ghi_chu', CHU], ['giao_ve', CHU], ['nguoi_nhan', CHU], ['sdt', MA]]),
-    '#mon': tong('tien_mon', HM('thanh_tien')), '#mon goc': tong('tam_tinh_dong', HM('thanh_tien_goc')),
+    // CT-1c: dòng đơn chương trình in thanh_tien_ct (thanh_tien giữ giá thường — bill App đọc)
+    '#mon': ham('tien_mon', [HM('thanh_tien'), HM('thanh_tien_ct')], (g) => cong(phanTu(g, { t: HM('thanh_tien'), c: HM('thanh_tien_ct') }).map((x) => x.c ?? x.t))),
+    '#mon ct': ham('giam_ct_dong?', [HM('gia_goc'), HM('gia_ct'), HM('so_luong')], (g) => cong(phanTu(g, { gg: HM('gia_goc'), c: HM('gia_ct'), sl: HM('so_luong') }).map((x) => (x.c == null ? 0 : (x.gg - x.c) * x.sl)))),
+    'hoa_don.tien.giam_ct': 'giam_ct?', ...theo('hoa_don.chuong_trinh.', [['tien_mien', 'ct_mien?'], ['tien_giam', 'ct_giam?'], ['giam', Q3], ['ten', CHU], ['ten_nguoi', CHU], ['giay_to', CHU], ['nv', CHU],
+      ['da_xem', CO], ['so_mien', DEM], ['pt', VAO], ['tich_diem', CO]]), [HM('ct_phan')]: CHU,
+    '#mon goc': tong('tam_tinh_dong', HM('thanh_tien_goc')),
     '#mon ly': ham('tam_tinh_ly', [HM('gia_goc'), HM('so_luong')], (g) => cong(phanTu(g, { gg: HM('gia_goc'), sl: HM('so_luong') }).map((x) => x.gg * x.sl))),
-    '#mon hang': ham('tien_mon_ly', [HM('gia_hang'), HM('gia_goc'), HM('so_luong')],
-      (g) => cong(phanTu(g, { gh: HM('gia_hang'), gg: HM('gia_goc'), sl: HM('so_luong') }).map((x) => (x.gh ?? x.gg) * x.sl))),
+    '#mon hang': ham('tien_mon_ly', [HM('gia_hang'), HM('gia_ct'), HM('gia_goc'), HM('so_luong')],
+      (g) => cong(phanTu(g, { gh: HM('gia_hang'), c: HM('gia_ct'), gg: HM('gia_goc'), sl: HM('so_luong') }).map((x) => (x.gh ?? x.c ?? x.gg) * x.sl))),
     ...theo('hoa_don.mon[].', [['ghi_chu', CHU], ['he_so_diem', SUY], ['so_phan', DEM], ['ten', CHU], ['topping_cua', MA]]),
     [HM('combo_so')]: MA, ...luatKhoiCombo('hoa_don.combo'),   // COMBO-1c
     ...theo('hoa_don.don.', [['code', MA], ['id', MA], ['so_bill', MA], ['ma_gd', MA], ['gio', GIO], ['nhan_vien', CHU], ['thanh_toan_trang_thai', CHU], ['trang_thai', CHU]]),
@@ -252,6 +255,7 @@ const CAY_TO = {
     '#hang': ham('tien_mon_ly', cotCay('gia_hang', 'gia_goc', 'sl'), (g) => congCay(g, { gh: M('gia_hang'), gg: M('gia_goc'), sl: M('sl') }, (x) => (x.gh ?? x.gg) * x.sl)),
     '#chu': ham('tien_mon_chu', cotCay('chu_giam', 'tien'),
       (g) => congCay(g, { c: M('chu_giam'), t: M('tien') }, (x) => { const m = /→\s*([\d.]+)/.exec(x.c || ''); return m ? soTien(m[1]) : soTien(x.t); })),
+    [M('tieu_de')]: CHU,   // CT-1c: tiêu đề phần (chữ khoá ở thu_CT1c.js E)
     [M('ghi_chu')]: CHU, [M('nhan_he_so')]: CHU, [M('ten')]: CHU, [M('khong_diem')]: CO },
 };
 
@@ -259,16 +263,19 @@ const TT_TO = ['tm', 'ck', 'tu_tk', 'tu_tk_me', 'tien_le_vi', 'dua_tra', 'tien_t
 const TO = {
   phan_biet: { tien: 'khoa', thanh_toan: 'khoa', diem: 'khoa', chan: 'khoa' },
   truong: { mon: sang('cây tờ in'), ...luatTien((k, cot) => `${TT_TO.includes(k) ? 'thanh_toan' : 'tien'}[khoa=${k}].${cot}`, 'tien', 'ten'),
+    // CT-1c: dòng tiền chương trình — hai phần (miễn / giảm) hoặc một dòng cả đơn
+    '#ct mien': ham('ct_mien?', ['tien[khoa=ct_dong_mien].tien'], (g) => Math.abs(cong(g('tien[khoa=ct_dong_mien].tien').map(soTien)))), '#ct giam': ham('ct_giam?', ['tien[khoa=ct_dong_giam].tien', 'tien[khoa=ct_tieu_de_ca_don].tien'], (g) => Math.abs(cong([...g('tien[khoa=ct_dong_giam].tien'), ...g('tien[khoa=ct_tieu_de_ca_don].tien')].map(soTien)))),
     'tien[khoa=giam_quan].tien': cho('2c', 'giảm quán kênh sàn'), 'tien[*].ten': CHU, 'tien[*].dam': CO,
     'thanh_toan[khoa=so_du_vi].tien': 'vi_sau_le?tien_le_vi', 'thanh_toan[khoa=ghi_no].tien': 'no?', 'thanh_toan[khoa=san].tien': cho('2c', 'đơn sàn'),
     'thanh_toan[khoa=ma_gd].tien': MA, 'thanh_toan[khoa=tieu_de_tt].tien': CHU, 'thanh_toan[*].ten': CHU, 'thanh_toan[*].dam': CO,
-    '#diem': ham('diem?co_kh', ['diem[khoa=diem_cong].tien'], (g) => diemTo({ diem: [...(g.co('diem[khoa=tieu_de_diem]') ? [{ khoa: 'tieu_de_diem' }] : []),
+    'diem[khoa=ct_khong_diem].tien': CHU,   // CT-1c: dòng chữ "KHÔNG TÍCH ĐIỂM", cột tiền rỗng
+    '#diem': ham('diem?in_diem', ['diem[khoa=diem_cong].tien'], (g) => diemTo({ diem: [...(g.co('diem[khoa=tieu_de_diem]') ? [{ khoa: 'tieu_de_diem' }] : []),
       ...g('diem[khoa=diem_cong].tien').map((tien) => ({ khoa: 'diem_cong', tien }))] }, true), true),
-    'diem[khoa=diem_truoc].tien': 'diem_truoc?co_kh', 'diem[khoa=diem_co].tien': 'diem_co?co_kh', 'diem[khoa=diem_doi].tien': 'diem_doi_qua?',
+    'diem[khoa=diem_truoc].tien': 'diem_truoc?in_diem', 'diem[khoa=diem_co].tien': 'diem_co?in_diem', 'diem[khoa=diem_doi].tien': 'diem_doi_qua?',
     'diem[khoa=tieu_de_diem].tien': CHU, 'diem[*].ten': CHU, 'diem[*].dam': CO,
     '#ma diem': ham('diem_ma?', ['ma_diem.chu'], (g) => diemTo({ ma_diem: { chu: mot(g('ma_diem.chu')) } }, false)),
     'ma_diem.han': GIO, 'ma_diem.ma': MA, 'chan[*].chu': CHU, canh_bao: CHU, in_lai: cho('2b', 'in lại'), lien: CHU, nhan: CHU, kenh: CHU,
-    ...theo('dau.', [['chu_qr', CHU], ['chu_so_bill', CHU], ['dia_chi', CHU], ['giao', CHU], ['giao_gc', CHU], ['giao_ve', CHU], ['gio', GIO], ['khach', CHU],
+    ...theo('dau.', [['ct_o', CHU], ['ct_da_xem', CHU], ['chu_qr', CHU], ['chu_so_bill', CHU], ['dia_chi', CHU], ['giao', CHU], ['giao_gc', CHU], ['giao_ve', CHU], ['gio', GIO], ['khach', CHU],
       ['nhan_khach', CHU], ['nhan_nv', CHU], ['nhan_vien', CHU], ['qr', MA], ['so_bill', MA], ['ten_quan', CHU], ['dong_ho', CHU]]) },
 };
 
@@ -327,14 +334,14 @@ function luatDonApp(p) {
   return { ...theo(`${p}.`, [['tong', 'tong'], ['con_lai', 'con_lai'], ['giu_vi', 'tru_vi?'], ['da_tra', 'da_tra'], ['giam', 'giam_tong'], ['giao.phi', 'phi_khach?'],
     ['tien_ve_da_cong_vi', 'tien_ve_vi_app'], ['cach_nhan', CHU], ['cach_tra', CHU], ['giao.cap_nhat_luc', GIO], ['giao.dia_chi', CHU], ['giao.tai_xe', CHU],
     ['giao.trang_thai', CHU], ['giao.nguoi_nhan', CHU], ['giao.sdt_nhan_che', CHU], ['hoan_ngoai[].so_tien', cho('2c', 'hoàn tiền')], ['hoan_ngoai[].cach', CHU], ['hoan_ngoai[].luc', GIO],   // KH-THEM-TT-1 (v67): người nhận (SĐT che)
-    ['hoan_vao_tai_khoan', cho('2c', 'hoàn tiền')], ['kenh', CHU], ['ly_do_huy', CHU], ['mon_dau', CHU], ['ngay', GIO], ['qr.chuoi', MA], ['qr.het_han', GIO],
+    ['hoan_vao_tai_khoan', cho('2c', 'hoàn tiền')], ['hoan_vao_tai_khoan_mot_phan', cho('2c', 'hoàn tiền')], ['den_bu', cho('2c', 'hoàn tiền')], ['kenh', CHU], ['ly_do_huy', CHU], ['mon_dau', CHU], ['ngay', GIO], ['qr.chuoi', MA], ['qr.het_han', GIO],
     ['so_hd', MA], ['so_mon', DEM], ['thanh_toan', CHU], ['thong_bao_tien_ve', CHU], ['tien_trinh', CHU], ['tien_ve_cho_doi_soat', CO], ['trang_thai', CHU]]),
   [`#${p} ck`]: tong('chuyen_khoan?', T('chuyen_khoan')), [`#${p} tk`]: tong('tru_vi_tra?', T('tai_khoan')),
   [`#${p} tk me`]: tong('tru_vi_me?', T('tai_khoan_me')), [`#${p} tm`]: tong('tien_mat_thu?', T('tien_mat')) };
 }
 const DS_APP = { phan_biet: { data: 'don:ma', 'data[don].tra': 'cach' }, truong: { ...TRA_LOI, con_nua: CO, trang: DEM, ...luatDonApp('data[don]') } };
 const CT_APP = { phan_biet: { 'don.tra': 'cach' }, truong: { ...TRA_LOI, ...luatDonApp('don'), 'don.ma': MA, 'don.tra_qua_chao_mung': 'qua_dung',
-  'don.da_tra_sau_hoan': SUY,   // KH-THEM-TT-1 (v67): da_tra − khoản hoàn có duyệt (daTraSauHoan) — giá trị khoá ở thu_KHTHEMTT1.js mục [4]
+  'don.da_tra_sau_hoan': SUY,   // KH-THEM-TT-1 (v67): da_tra − khoản hoàn có duyệt (daTraSauHoan) − tiền đền (KH-THEM-TT-2, v75) — giá trị khoá ở thu_KHTHEMTT1.js mục [4], thu_KHTHEMTT2.js
   'don.mon': sang('món trong App'), 'don.hoa_don': sang('bill trong App') } };
 const MON_APP = { goc: 'don.mon', truong: luatMonApp('don.mon', 'tien_mon', 'tien_mon_ly') };
 

@@ -5,7 +5,7 @@
  * tài + bộ so + 19 nơi đọc của khop. Thêm: mật khẩu nhân viên như tự thử, các hàm "đơn trên màn" so trọng tài.
  */
 const { dungMay } = require('../khop/chay.js');
-const { dung, PER, PIN } = require('../khop/dung.js');
+const { dung, CT, PER, PIN } = require('../khop/dung.js');
 const { taoDoc } = require('../khop/doc_noi.js');
 const { tinhDon } = require('../khop/trong_tai.js');
 const { dongTrongTai, traTrongTai } = require('../khop/don_co_dinh.js');
@@ -32,7 +32,7 @@ function moBo({ ban, trang, kq, ra, loiTrang }) {
     /** Trọng tài cho đơn quầy (cùng cách chayMot của khop gọi). don = { gio, quay: { cach, khach_dua?, tru_vi? } }. */
     tt(don, kh) {
       const tra = traTrongTai('quay', don);
-      const tt = tinhDon({ dong: dongTrongTai(K, don, kh), ma: null, vouchers: [], giao: null,
+      const tt = tinhDon({ dong: dongTrongTai(K, don, kh), ct: CT[don.ct] || null, ma: null, vouchers: [], giao: null,
         khach: kh ? { tk: true, kha_dung: kh.vi, qua: kh.qua || 0, kha_dung_me: 0 } : null, tra, diem: { per: PER } });
       if (tra.cach === 'tien_mat' && tra.khach_dua == null) tt.tra_lai = 0;   // "Đúng tiền": khách đưa = tiền mặt thu
       return tt;

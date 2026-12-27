@@ -1,0 +1,78 @@
+CT-1c — bằng chứng ĐỎ (K3). Bài thử của HEAD chạy trên code GỐC (cây ở b6ce34e: chưa đổi server/, client/src/, cong_cu/khop/), thư mục nháp;
+rồi chạy trên code đã vá: xanh trọn, số ca dưới đây. Dòng ✗ cắt ở ~230 ký tự.
+
+SỐ CA cong_cu/thu_CT1c.js: 66
+SỐ CA cong_cu/thu_HD1.js: 161
+SỐ CA cong_cu/thu_CT1b.js: 132
+SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
+SỐ CA cong_cu/thu_DONHOP1.js: 47
+SỐ CA cong_cu/thu_UUDAI1.js: 89
+SỐ CA cong_cu/thu_MANKHACH2b.js: 82
+SỐ CA cong_cu/thu_QUET2b.js: 41
+
+═══ node cong_cu/thu_CT1c.js — trên GỐC: TỔNG: 9 đạt · 36 hỏng · 45 ca · trên bản vá: 66 đạt · 0 hỏng ═══
+  ✗ A: bài chạy hết mục  — TypeError: CT.lyDoMoCt is not a function |     at ly (/tmp/claude-0/s/441161896672/scratchpad/goc/cong_cu/thu_CT1c.js:178:39)
+  ✗ B: bài chạy hết mục  — TypeError: CT.tachPhan is not a function |     at soGio (/tmp/claude-0/s/441161896672/scratchpad/goc/cong_cu/thu_CT1c.js:200:23)
+  ✗ C1 bật chương trình → tinh-thu, màn khách, phiên đều gửi chuong_trinh_id + da_xem_giay_to true; không gửi giá / %  — {"customer_phone":"0937000001","customer_name":"Khách giỏ","items":[{"product_id":1,"sx_product_type":"juice"
+  ✗ C2 chưa xác nhận giấy tờ → gửi false, máy chủ trả CT_CHUA_XEM_GIAY_TO  — HTTP 200
+  ✗ C4 đảo món, đổi chương trình, đổi mức (chủ quán vừa sửa), bấm "Đã xem" → khoá đổi (hỏi lại giá); không chương trình: đảo món KHÔNG đổi khoá
+  ✗ C: bài chạy hết mục  — TypeError: CT.voucherCuaCt is not a function |     at /tmp/claude-0/s/441161896672/scratchpad/goc/cong_cu/thu_CT1c.js:262:64
+  ✗ D1 bật công tắc cho MÓN MIỄN lúc phiên chờ → chốt được 12.500 theo bản chụp (không kẹt); đơn mới sau đó → CT_MON_DAU_KHONG_HOP_LE  — HTTP 200 · HTTP 400 · TIEN_KHACH_DUA_THIEU · Tiền khách đưa chưa đủ · HTTP 200
+  ✗ D2 bật công tắc cho TOPPING của ly miễn lúc phiên chờ → chốt 12.500; đơn mới → topping tính 5.000 (17.500)  — HTTP 400 · TIEN_KHACH_DUA_THIEU · Tiền khách đưa chưa đủ · undefined · mới 60000
+  ✗ D3 chiều ngược: TẮT công tắc của món đang giữ giá 20.000 lúc phiên chờ → chốt vẫn 20.000  — HTTP 400 · TIEN_KHACH_DUA_THIEU · Tiền khách đưa chưa đủ · undefined
+  ✗ D4 bản chụp ghi đúng món đang tắt của đơn
+  ✗ D5 (K5) phiên tạo TRƯỚC bản này (bản chụp chưa có danh sách) → chốt theo công tắc hiện tại như cũ: 20.000  — HTTP 400 · TIEN_KHACH_DUA_THIEU · Tiền khách đưa chưa đủ
+  ✗ E1 hai tiêu đề + giá gạch → giá trả, topping theo ly: A 30.000→0, T 5.000→0, A →15.000, T →2.500, B 25.000→12.500  — [["","A","","60.000đ"],["","+ T","","10.000đ"],["","B","","25.000đ"]]
+  ✗ E2 ô chương trình + dòng đã xem ở CẢ hai liên  — {"ten_quan":"TỨ QUÝ ĐƯỜNG","dia_chi":"","chu_so_bill":"SỐ BILL","so_bill":"HD0001","nhan_khach":"Khách","nhan_nv":"NV","qr":"https://tuquyduong.com/tai","chu_qr":"Quét để tải Ap
+  ✗ E3 phần tiền: Giá gốc 95.000 → Miễn 1 món −35.000 → Giảm 50% −30.000 → TỔNG 30.000; Σ dòng món = tổng đơn máy chủ  — [["Giá gốc","95.000đ"],["TỔNG HÓA ĐƠN","95.000đ"]]
+  ✗ E4 tắt điểm → dòng "KHÔNG TÍCH ĐIỂM", không khối điểm, không ô mã  — [[],{"chu":"MÃ NHẬN ĐIỂM +9 điểm","ma":"4846 4949","han":"Nhập mã trong App trước 07:49 28/12"}]
+  ✗ E5 đơn vãng lai tắt điểm: có mã nhưng KHÔNG mời "ưu đãi khách mới", không ô mã  — [{"ma":"24082619","diem":5,"uu_dai":true,"han_gio":24,"han_gio_uu_dai":24,"het_han_luc":"2026-12-28T07:49:30"},{"chu":"MÃ NHẬN ĐIỂM +5 điểm","ma
+  ✗ E5b còn tiền thừa chờ nhận → ô mã TIỀN THỪA vẫn in  — [{"ma":"89445700","diem":3,"uu_dai":true,"han_gio":24,"han_gio_uu_dai":24,"het_han_luc":"2026-12-28T07:49:30"},{"so_tien":-345,"thanh_toan":37000,"trang_thai":null},{"chu":
+  ✗ E7 Sinh nhật: một tiêu đề "GIẢM 50% CẢ ĐƠN", dòng tiền cùng chữ −36.173, không dòng "Đã xem" (không cần giấy); Σ dòng 36.172  — [[[null,"60.000đ"],[null,"12.345đ"]],[["Giá gốc","72.345đ"],["TỔNG HÓA ĐƠN","72.345đ"],["Làm tròn
+  ✗ E9 giảm 0% phần còn lại: tiêu đề "NGƯỜI ĐI CÙNG" (không "GIẢM 0%"), không dòng tiền 0đ, Bánh giá thường không gạch  — [[[null,"","30.000đ"],[null,"","25.000đ"]],["Giá gốc","TỔNG HÓA ĐƠN"]]
+  ✗ E10 miễn tối đa 2 mà đơn chỉ có 1 món → thu được đơn 0đ, bill ghi số món THẬT được miễn: "MIỄN 1 MÓN"
+  ✗ E11 sửa chữ ô chương trình có tác dụng; ẩn được "Đã xem" + "Không tích điểm"; dòng tiền và ô chương trình KHÔNG ẩn được  — [null,null,[]]
+  ✗ E12 máy chủ từ chối ẩn dòng tiền chương trình (400 KHOA_KHONG_AN_DUOC), cho ẩn dòng "Không tích điểm"  — HTTP 200 · HTTP 200
+  ✗ E13 (K5) bill trong App giữ nguyên bố cục cũ: dòng món giá gốc, MỘT dòng "Chương trình … −65.000", "KHÔNG TÍCH ĐIỂM"  — [["2 x A","60.000đ",""],["+ T","10.000đ",""],["1 x B","25.000đ",""],["Giá gốc","95.000đ",""],["TỔNG HÓA ĐƠ
+  ✗ E14 tờ vẽ ra (in lại) đủ chữ, đúng thứ tự  — [1,-1,-1,-1,-1,202,-1,218,-1]
+  ✗ E15 bill dự phòng (không tải được hoá đơn): tiền hàng 30.000, không dòng chiết khấu  — {"tienHang":95000,"chietKhau":0}
+  ✗ E16 bill dự phòng: cả 5 dòng in giá gốc → giá đã trả → thành tiền, nhãn "🎓 Giá chương trình" (món miễn 0; Bánh 25.000 → 12.500)  — []
+  ✗ E17 bill dự phòng vẽ ra: "Tiền hàng: 30.000" → "TỔNG CỘNG: 30.000", không dòng Chiết khấu  — Tiềnhàng:|95.000|TỔNGCỘNG:|95.000|Thanhtoán:|💵Tiềnmặt|Tiềnkháchđưa:|500.000|Tiềnthối:|405.000|XácnhậnTT:|TM|CK|NVBánhàng|(Ký,ghirõhọt
+  ✗ F1 chi tiết đơn: giá dòng = số đã trả (0 · 0 · 15.000 · 2.500 · 12.500)  — [[30000,60000],[5000,10000],[25000,25000]]
+  ✗ F1b chương trình cộng hạng Vàng 10%: chi tiết đơn 0 · 11.250 (12.500 − 1.250)  — [30000,25000]
+  ✗ F3 danh sách đơn: "🎓 Học sinh giỏi thử · 1× Trà…"; đơn thường y cũ  — ["2× Hồng Tân Sinh, 1× Lục Tân Khí","1× Lục Tân Khí"]
+  ✗ F4 thẻ khách: cùng nhãn; đơn thường y cũ  — ["Hồng Tân Sinh ×1, Lục Tân Khí ×1","Lục Tân Khí ×1"]
+  ✗ G2 bật chương trình KHÔNG cho voucher → voucher đang chọn được gỡ, chạm voucher bị từ chối  — {"success":true,"chon":["XM6YQV"],"ly_do":{},"lan":1798332570292,"status":200} HTTP 200
+  ✗ G3 màn khách: tên chương trình −42.500, tổng 12.500 = giỏ  — {"success":true,"che_do":"chon_voucher","gio_vn":"2026-12-27T07:49:31","chon_voucher":{"mon":[{"ten":"Hồng Tân Sinh","so_luong":1,"thanh_tien":30000},{"ten":"Lục Tân
+  ✗ G4 chương trình CHO voucher → chỉ voucher tiền cả đơn chạm được (%, theo món → 403); tổng 7.500  — HTTP 200 · HTTP 200 · HTTP 200{"success":true,"che_do":"chon_voucher","gio_vn":"2026-12-27T07:49:31","chon_voucher":{"mon":[{"t
+  ✗ G4b (K5) giỏ 0đ: voucher đang chọn được gỡ, chạm lại cũng không vào danh sách — khách không mất voucher cho đơn 0đ  — {"success":true,"chon":["6UDDTX","XM6YQV"],"ly_do":{"WAHXAR":"Đơn chưa có món được áp voucher này"},"lan":17
+  ✗ G6 bán thật chương trình + voucher tiền: 12.500 − 5.000 = 7.500  — HTTP 200 50000
+
+═══ node cong_cu/thu_HD1.js — trên GỐC: 158 đạt · 3 hỏng · trên bản vá: 161 đạt · 0 hỏng ═══
+  ✗ G34 không ẩn được: tên quán, số bill, MỌI dòng tiền (gốc, 3 loại giảm, phí giao, tổng) và thanh toán (kể cả tài khoản mẹ, ghi nợ, khách đưa), dòng IN LẠI, huỷ / hoàn  — ten_quan,so_bill,lien_khach,lien_luu,in_lai,da_huy,da_hoa
+  ✗ G74 xem trước đủ 9 mẫu: quen · lẻ · Flash · tài khoản mẹ · huỷ · hoàn · in lại · chương trình hai phần · chương trình cả đơn  — quen,le,flash,me,huy,hoan,in_lai
+  ✗ E6 khoá seed invoice_chu_* ở database.js khớp CHU_MAC_DINH của client (trừ ten_quan, dia_chi theo store_*; chữ cũ CHU_MAC_DINH_CU; 8 chữ chương trình không seed)  — lệch:
+
+═══ node cong_cu/thu_CT1b.js — trên GỐC: TỔNG: 131 đạt · 1 hỏng · 132 ca · trên bản vá: 132 đạt · 0 hỏng ═══
+  ✗ L4b (K4) client/src: không dòng nào đọc giá dòng `flash … tier …` mà thiếu gia_ct (Orders.jsx giá đã trả = cùng thứ tự giaHang.giaDong)  — ["pages/BanHang/BanHangMoi.jsx:648"]
+
+═══ node cong_cu/thu_KHOPTIEN2.js — trên GỐC: KHOP-TIEN-2: 107 đạt · 2 hỏng · trên bản vá: 109 đạt · 0 hỏng ═══
+  ✗ W15 số phép so / bắt buộc / có điều kiện của từng nơi = số viết tay (đổi "đọc → bỏ" hay "bắt buộc → ?" phải có chủ ý) — ra ["giỏ quầy: [19,12,1] ≠ [23,12,1]","trả lời chốt: [22,16,1] ≠ [23,16,1]","trả lời tạo đơn thẳng: [22,16
+  ✗ W15b điều kiện "?x" của từng lá = danh sách viết tay (đổi điều kiện phải có chủ ý) — ra ["tờ in quầy: [\"vi_sau_le?tien_le_vi\",\"diem?co_kh\",\"diem_truoc?co_kh\",\"diem_co?co_kh\"]"], mong []
+
+═══ node cong_cu/thu_DONHOP1.js — trên GỐC: ✗ 46 đạt · 1 hỏng · trên bản vá: 47 đạt · 0 hỏng ═══
+  ✗ C5c bỏ kết quả của đơn khác: người dùng mở đơn mới trong lúc đơn cũ chưa tải xong thì dòng phí giao + tên chương trình (CT-1c) của đơn cũ không hiện (so id)  — ba dòng phí giao + nhãn chương trình đều so id
+✗ 46 đạt · 1 hỏng
+
+═══ node cong_cu/thu_UUDAI1.js — trên GỐC: 87 đạt · 2 hỏng · trên bản vá: 89 đạt · 0 hỏng ═══
+  ✗ S2 thân tinh-thu và phần `don` của phiên thu dựng từ CÙNG một hàm thanTinhThu (món, khách, mã, phí giao, thẻ, voucher, chương trình) — không hai bản lệch nhau
+  ✗ S7 tinh-thu hỏi lại khi NỘI DUNG tính tiền đổi (khoá chuỗi khoaTinh: khách, món, mã, giao, voucher, chương trình)
+
+═══ node cong_cu/thu_MANKHACH2b.js — trên GỐC: 81 đạt · 1 hỏng · trên bản vá: 82 đạt · 0 hỏng ═══
+  ✗ E4 BanHangMoi: báo bước thu bằng thanTinhThu (cùng thân phiên) + nhắc lại theo nhịp; không bước → báo null
+
+═══ node cong_cu/thu_QUET2b.js — trên GỐC: 40 đạt · 1 hỏng · trên bản vá: 41 đạt · 0 hỏng ═══
+  ✗ N3 BanHangMoi chayPhien: canChotVoucher → xetChotVoucher(chotVoucher) TRƯỚC taoPhien; có kết quả → báo + return (quyết định: T15e–T15g)  — chotVoucher(vcChon));
+
+Ghi chú: ở thu_CT1c.js trên gốc, mục A · B dừng giữa chừng (màn chưa có hàm của giỏ hai phần) nên ít ca hơn; 9 ca xanh trên gốc đều là ca "phải KHÔNG đổi" (K5).
+Lỗi mục 8 (phiên chờ bị kẹt khi đổi công tắc món) trên gốc bị che vì màn chưa gửi chương trình — đột biến BV-CT1C-PHIEN-THEO-CONG-TAC-MOI đưa đúng lỗi đó trở lại: D1, D2, D3 đỏ.

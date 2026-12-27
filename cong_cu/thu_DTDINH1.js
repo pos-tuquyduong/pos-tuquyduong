@@ -7,7 +7,7 @@
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_DTDINH1.js [--goc <thư mục gốc bản sao>]      (in "SỐ CA" và "n đạt · m hỏng")
  *  CÁCH KIỂM (nói thẳng): (1) đọc CSS ĐÃ BUILD (file css mà client/dist/index.html trỏ tới) bằng bộ đọc tự viết — hiểu @media / @supports / @layer, khai trùng,
  *  !important, luật lồng, nhưng KHÔNG mô phỏng cascade đầy đủ (selector so NGUYÊN VĂN); (2) phần C dựng CSS đó trong Chromium headless (Playwright) và đọc
- *  getComputedStyle. SỐ CA = 24 ca A + B (tất định, cổng A16); 3 ca C in ✓ / ✗ RIÊNG ngoài dòng tổng, ca C đỏ vẫn làm bài thoát 1 (khuôn thu_KHODONVI1 ĐO390).
+ *  getComputedStyle. SỐ CA = 32 ca A + D + B (tất định, cổng A16); 7 ca C in ✓ / ✗ RIÊNG ngoài dòng tổng, ca C đỏ vẫn làm bài thoát 1 (khuôn thu_KHODONVI1 ĐO390).
  *  KHÔNG có playwright / Chromium (hay trình duyệt hỏng giữa chừng) thì phần C in "CHƯA KIỂM", không đỏ. KHÔNG đo trên iPhone thật — chủ quán thử tay A4.
  *  Dải KHÔNG đòi cao > 0 ở máy tính / Android (env() = 0). Chủ ý khoá chặt: dải có ĐÚNG 9 khai báo, đúng HAI luật nhắm ::before của body; việc sau cần thêm
  *  `body::before` khác phải sửa bài này cùng lúc.
@@ -137,7 +137,7 @@ async function main() {
       && ds.every((r) => ['overflow', 'overflow-y'].every((p) => !r.khai.has(p) || cuon(r.khai.get(p))) && String(r.khai.get('max-height') ?? '').trim() !== 'none');
   };
   const mien = (r) => r.chon.every((c) => TRONG_KHUNG[c] && laKhungCuon(TRONG_KHUNG[c]));
-  const chanDinh = luat.filter((r) => r !== d && ['fixed', 'sticky'].includes(r.khai.get('position')) && khong0(r.khai.get('top')) && !toanMan(r) && !mien(r)).map((r) => r.chon[0]);
+  const chanDinh = luat.filter((r) => r !== d && ['fixed', 'sticky'].includes(r.khai.get('position')) && khong0(r.khai.get('top')) && !toanMan(r) && !mien(r) && r.chon.join() !== '#dinh-trang').map((r) => r.chon[0]);
   k('A2f không thanh nào khác dính ở top: 0 (fixed / sticky) — sẽ đè dải hay bị dải che; thanh ở đỉnh phải chừa env(safe-area-inset-top) như .sidebar', chanDinh.length === 0, chanDinh.join(', '));
   const saiMien = Object.entries(TRONG_KHUNG).filter(([c, khung]) => !luat.some((r) => r.chon.includes(c) && r.khai.get('position') === 'sticky' && khong0(r.khai.get('top'))) || !laKhungCuon(khung)).map(([c]) => c);
   k('A2g miễn A2f chỉ cho đầu cột dính TRONG khung cuộn riêng: bộ chọn miễn có sticky top 0; khung có luật chung overflow auto / scroll + max-height, không luật nào (cả @media, cả luật sau) bỏ cuộn', saiMien.length === 0, saiMien.join(', '));
@@ -152,6 +152,23 @@ async function main() {
   k('A3a body { padding-top: env(safe-area-inset-top) } còn, và không luật body / html body nào đặt lại padding-top khác', !!bodyPad && chuan(bodyPad.khai.get('padding-top')) === THANH_GIO && datPad.length === 0, `${bodyPad && bodyPad.khai.get('padding-top')} · đặt lại: ${datPad}`);
   const sb = luat.filter((r) => r.chon.includes('.sidebar') && r.khai.has('top')).at(-1);
   k('A3b .sidebar (thanh trái) vẫn chừa env(safe-area-inset-top) — không chồng lên dải', !!sb && chuan(sb.khai.get('top')) === THANH_GIO, sb && sb.khai.get('top'));
+
+  // DT-DINH-3 (chủ quán 27.12: dải tên hộ vẫn mờ). Luật iOS 26+: giữa mép trên phải có phần tử THẬT, fixed, kín bề ngang, cao > 10px, background-color đặc thì mới thôi phủ mờ; phần tử giả không được tính.
+  muc('D · DT-DINH-3: dải thật ở đầu trang để iOS 26+ thôi phủ mờ; biểu tượng cài kiểu cũ thì khu dải lùi khỏi vùng mờ');
+  const dauThan = (h) => /<body>\s*(?:<!--[\s\S]*?-->\s*)*<div id="dinh-trang" aria-hidden="true"><\/div>/.test(h);
+  k('D1 index.html nguồn + bản build: phần tử ĐẦU TIÊN trong body là <div id="dinh-trang" aria-hidden="true"> (đứng trước #root)', ['client/index.html', 'client/dist/index.html'].every((f) => dauThan(DOC(...f.split('/')))));
+  const dt = luat.filter((r) => r.chon.join() === '#dinh-trang');
+  const dtHien = dt.find((r) => r.khai.get('position') === 'fixed'), caoDt = dtHien ? /^(\d+)px$/.exec(dtHien.khai.get('height') || '') : null;
+  k('D2 dải: fixed, top / left / right 0, background-color: var(--kem), cao HƠN 10px, bấm xuyên, z-index 40; không opacity / visibility / transform / width', !!dtHien && dtHien.khai.get('display') === 'block' && ['top', 'left', 'right'].every((p) => /^0(px)?$/.test(dtHien.khai.get(p) || ''))
+    && chuan(dtHien.khai.get('background-color')) === 'var(--kem)' && !!caoDt && Number(caoDt[1]) > 10 && dtHien.khai.get('pointer-events') === 'none' && dtHien.khai.get('z-index') === '40'
+    && !['opacity', 'visibility', 'transform', 'width', 'filter', 'backdrop-filter'].some((p) => dtHien.khai.has(p)), dtHien && [...dtHien.khai].map((x) => x.join(':')).join(';'));
+  const coTrong = (r) => r && r.dk.startsWith('@supports') && chuan(r.dk).includes('-webkit-touch-callout:none');
+  k('D3 K5: ngoài iPhone / iPad dải ẩn hẳn — luật gốc display: none, luật hiện nằm trong @supports (-webkit-touch-callout: none)', dt.length === 3 && dt[0].dk === '' && [...dt[0].khai].join() === 'display,none' && dt.slice(1).every(coTrong), dt.map((r) => r.dk || 'gốc').join(' | '));
+  const khoi = [...css.matchAll(/@media ?([^{]+)\{@supports ?\(-webkit-touch-callout: ?none\) ?\{((?:[^{}]*\{[^{}]*\})*)\}\}/g)].map((m) => ({ dk: chuan(m[1]), than: chuan(m[2]) })).filter((x) => x.than.includes('#dinh-trang{'));
+  k('D4 K5: cả hai khối chỉ chạy khi mở TỪ BIỂU TƯỢNG (display-mode: standalone) — Safari thường không đổi; khối thứ hai chỉ cho điện thoại ≤ 768 px', khoi.length === 2 && khoi.every((x) => x.dk.includes('(display-mode:standalone)')) && !khoi[0].dk.includes('768px') && /max-width:768px|width<=768px/.test(khoi[1].dk), khoi.map((x) => x.dk).join(' | '));
+  k('D5 khu dải trên cùng lùi 28px khỏi vùng mờ khi biểu tượng cài kiểu cũ (env() > 0); điện thoại cài kiểu mới lùi đúng chiều cao dải', khoi.length === 2 && khoi[0].than.includes('.khu-dai{padding-top:min(env(safe-area-inset-top),28px)}') && khoi[1].than.includes(`.khu-dai{padding-top:max(${caoDt ? caoDt[0] : '?'},min(env(safe-area-inset-top),28px))}`), khoi.map((x) => x.than).join(' | '));
+  k('D6 màn khách (nền tối) ẩn dải', luat.some((r) => r.chon.join() === 'body:has(.mk) #dinh-trang' && r.dk === '' && r.khai.get('display') === 'none'));
+  k('D7 không luật nào khác nhắm #dinh-trang', luat.filter((r) => r.chon.some((c) => c.includes('dinh-trang'))).length === 4);
 
   muc('C · trình duyệt thật (Chromium headless): dựng CSS đã build, đọc getComputedStyle — không đoán từ chữ (env() thay bằng 20px)');
   let pw = null;
@@ -182,6 +199,22 @@ async function main() {
       kC('C2 cuộn xuống 1500 px: hộp fixed vẫn dính khung nhìn (không bị body / tổ tiên kéo đi theo)', y === 0, `top của hộp dò = ${y}`);
       const m = await doc('<div class="mk"></div>');
       kC('C3 màn khách (có .mk): ::before của body bị ẩn (display none)', m.display === 'none', `display = ${m.display}`);
+      // DT-DINH-3: ép hai điều kiện (mở từ biểu tượng · iPhone) thành đúng, đo hộp thật
+      const doIos = async (tren, rong, them = '') => {
+        await trang.setViewportSize({ width: rong, height: 800 });
+        const c = css.split(THANH_GIO).join(`${tren}px`).replace(/\(display-mode: ?standalone\)/g, '(min-width: 1px)').replace(/\(-webkit-touch-callout: ?none\)/g, '(display: block)');
+        await trang.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${c}</style></head><body><div id="dinh-trang" aria-hidden="true"></div><div id="root"><div class="khu-dai"><div class="dai-ho"><span>HỘ</span></div></div>${them}<div style="height:3000px"></div></div></body></html>`, { waitUntil: 'domcontentloaded' });
+        return trang.evaluate(() => {
+          window.scrollTo(0, 0);   // cùng trang với C2 (đã cuộn 1500px)
+          const e = document.getElementById('dinh-trang'), b = e.getBoundingClientRect(), c = getComputedStyle(e), h = document.querySelector('.dai-ho').getBoundingClientRect();
+          return { hien: c.display, tren: b.top, rong: b.width, cao: b.height, nen: c.backgroundColor, cat: c.webkitBackgroundClip || c.backgroundClip, daiHo: h.top };
+        });
+      };
+      const m1 = await doIos(0, 390), m2 = await doIos(62, 440), m3 = await doIos(0, 1180), m4 = await doIos(0, 390, '<div class="mk"></div>');
+      kC('C4 biểu tượng kiểu mới (env = 0), 390 px: dải 390 × 12 px ở đỉnh, nền kem đặc; dải tên hộ nằm NGAY DƯỚI nó (không bị che)', m1.hien === 'block' && m1.tren === 0 && m1.rong === 390 && m1.cao === 12 && m1.nen === 'rgb(254, 247, 237)' && m1.cat === 'border-box' && m1.daiHo === 12, JSON.stringify(m1));
+      kC('C5 biểu tượng kiểu cũ (env = 62), 440 px: dải tên hộ bắt đầu ở 62 + 28 = 90 px, dưới vùng mờ', m2.daiHo === 90, JSON.stringify(m2));
+      kC('C6 iPad ngang 1180 px kiểu mới: dải không tô lên thanh bên, khu dải không lùi', m3.hien === 'block' && m3.cat === 'text' && m3.daiHo === 0, JSON.stringify(m3));
+      kC('C7 màn khách: dải ẩn', m4.hien === 'none', JSON.stringify(m4));
     } catch (e) { console.log(`  ⚠ CHƯA KIỂM: trình duyệt hỏng giữa chừng (${String(e.message).split('\n')[0].slice(0, 100)}) — phần C bỏ dở, KHÔNG tính là phép`); } finally { await br.close().catch(() => {}); }
   }
 

@@ -27,12 +27,14 @@ const TEN = {
   tien_ve_vi_app: 'Tiền về đã cộng ví (App)', no: 'Còn nợ', doanh_thu_thuan: 'Báo cáo: doanh thu thuần', so_don_xong: 'Báo cáo: số đơn xong',
   so_don_tat: 'Báo cáo: tổng số đơn', so_don_huy: 'Báo cáo: số đơn huỷ', kha_dung_doi: 'Ví khả dụng đổi', qua_doi: 'Quà chào mừng trong ví đổi',
   thuong_doi: 'Ví thưởng đổi', giu_doi: 'Ví đang giữ đổi', chi_vi_doi: 'Ví: tổng chi đổi', nap_doi: 'Ví: tổng nạp đổi', hoan_tm: 'Hoàn tiền mặt', hoan_ck: 'Hoàn chuyển khoản',
+  // CT-1c — đơn chương trình đặc biệt
+  giam_ct: 'Giảm chương trình', giam_ct_dong: 'Giảm chương trình (Σ từng dòng món)', ct_mien: 'Chương trình: tiền miễn', ct_giam: 'Chương trình: tiền giảm phần còn lại',
   // COMBO-1c — phần combo của đơn (cộng mọi combo × số suất)
   combo_gia: 'Combo: giá bán (giá + chênh)', combo_le: 'Combo: giá lẻ cộng lại', combo_chenh: 'Combo: tiền chênh', combo_topping: 'Combo: topping bên trong', combo_mon: 'Combo: số món bán trong combo',
 };
 /** Điều kiện "k?x" ngoài tên đại lượng (mong 1 / 0): co_kh = đơn có tài khoản khách · tra_tm / tra_ck = cách trả bộ kiểm tự chọn ở quầy là tiền mặt / trả
- *  tài khoản, hay chuyển khoản (tay / QR) — vắng (đơn App, thao tác sau bán) thì cả hai 0. */
-const DK = ['co_kh', 'tra_tm', 'tra_ck'];
+ *  tài khoản, hay chuyển khoản (tay / QR) — vắng (đơn App, thao tác sau bán) thì cả hai 0. *  in_diem (CT-1c) = tờ in có khối điểm: có tài khoản khách VÀ không phải đơn chương trình tắt điểm. */
+const DK = ['co_kh', 'tra_tm', 'tra_ck', 'in_diem'];
 /** MỘT chỗ cho "cách trả nào là tiền mặt" (màn cảm ơn ghi số tiền là tiền mặt thu) — bang_noi.js (màn cảm ơn) và doc_noi.js (CACH_CO_CHOT) gọi lại, không viết lại. */
 const CACH_TM = ['tien_mat', 'tai_khoan'];
 const laTraTm = (cach) => CACH_TM.includes(cach);
@@ -50,15 +52,18 @@ function mong(tt, giao, ngu = {}) {
   m.diem_ma = diemMaBill(tt.diem, HE_SO_MA_BILL);   // bill vãng lai hứa "như người nhận lần đầu" (hoaDon.js dungMaNhanDiem)
   m.thuc_thu = tt.tien_mat_thu + tt.chuyen_khoan;   // tiền thật quán nhận (reports.js thuc_thu = doiSoat.soSach: tiền mặt ròng + chuyển khoản ròng)
   m.phi_goc = giao ? giao.phi : 0;
-  m.giam_tong = tt.giam_gv + tt.giam_dot + tt.giam_hang + tt.giam_ma + tt.giam_voucher;   // cột giảm của đơn (orders.js totalDiscountAmount)
+  for (const k of ['giam_ct', 'ct_mien', 'ct_giam']) m[k] = tt[k] ?? 0;   // CT-1c: đơn không chương trình → mọi nơi phải 0 / vắng
+  m.giam_ct_dong = m.giam_ct;
+  m.giam_tong = tt.giam_gv + tt.giam_dot + tt.giam_hang + m.giam_ct + tt.giam_ma + tt.giam_voucher;   // cột giảm của đơn (orders.js totalDiscountAmount)
   m.tien_le_vi = tt.tien_le === 'vao_vi' ? tt.lam_tron : 0;   // QĐ LAM-TRON-1: khách có tài khoản — phần làm tròn lên vào ví
   m.tien_thua = tt.tien_le === 'cho' ? tt.lam_tron : 0;   // vãng lai tròn lên — chờ nhận bằng mã bill
   // KHOP-TIEN-2a
   m.co_kh = ngu.co_kh ? 1 : 0;
+  m.in_diem = m.co_kh && !tt.ct_khong_diem ? 1 : 0;
   m.tra_tm = laTraTm(ngu.cach_man) ? 1 : 0;   // cách trả bộ kiểm tự chọn ở quầy (màn cảm ơn)
   m.tra_ck = ngu.cach_man && !m.tra_tm ? 1 : 0;
   if (ngu.co_kh === false) m.diem = 0;   // vãng lai: không tài khoản nào được cộng (giỏ quầy diem_du_kien = 0 khi không SĐT)
-  if (ngu.co_kh === true) m.diem_ma = 0;   // có tài khoản: không in ô mã nhận điểm
+  if (ngu.co_kh === true || tt.ct_khong_diem) m.diem_ma = 0;   // có tài khoản: không in ô mã nhận điểm
   Object.assign(m, { giam_tong_cu: m.giam_tong, giam_voucher_dong: tt.giam_voucher, giam_dot_dong: tt.giam_dot, giam_ship_dong: tt.giam_ship,
     giam_ma_voucher: tt.giam_ma + tt.giam_voucher, giam_man: m.giam_tong + tt.giam_ship,   // màn khách: mọi voucher (cả phí giao), không mã Ahamove (manKhach.js)
     tam_tinh_dong: tt.tam_tinh, tam_tinh_ly: tt.tam_tinh, tam_tinh_bc: tt.tam_tinh, tien_mon_ly: m.tien_mon, tien_mon_chu: m.tien_mon,
@@ -149,7 +154,7 @@ function soMong(nhan, noi, m) {
 /** Luật CHẶN của trọng tài → mã lỗi máy chủ phải trả (4xx). Chuỗi = `code`; biểu thức = lỗi cũ CHƯA có `code` (orders.js F2 "Giờ vàng … kiểu %" — Phát hiện)
  *  → so câu lỗi. null = chưa có đơn nào của phiếu này đi tới (thẻ / nạp / gift) → gặp là báo, không đoán mã. */
 const MA_CHAN = { ma_khong_co_mon: 'MA_KHONG_CO_MON', ma_phan_tram_trong_gio_vang: /Giờ vàng.*kiểu %/, voucher_phan_tram_trong_gio_vang: 'VOUCHER_PHAN_TRAM_FLASH',
-  hai_voucher_phan_tram: 'VOUCHER_PHAN_TRAM_HAI', combo_chi_voucher_tien: 'COMBO_CHI_VOUCHER_TIEN', don_chi_tien_that: null };
+  hai_voucher_phan_tram: 'VOUCHER_PHAN_TRAM_HAI', combo_chi_voucher_tien: 'COMBO_CHI_VOUCHER_TIEN', ct_mot_uu_dai: 'CT_MOT_UU_DAI', ct_khong_voucher_pt: 'CT_KHONG_VOUCHER_PT', ct_mon_dau: 'CT_MON_DAU_KHONG_HOP_LE', don_chi_tien_that: null };
 const chanDung = (m, loi) => (typeof m === 'string' ? loi?.code === m : m instanceof RegExp && !loi?.code && m.test(String(loi?.error || '')));
 
 /** Dòng tổng — kiem_tra_truoc_khi_giao.js đọc mẫu `<n> phép · <k> chỗ hỏng`. */

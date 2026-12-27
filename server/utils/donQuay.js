@@ -18,14 +18,16 @@ const TEN_COMBO = "COALESCE(MIN(c.ten), 'Combo') || ' (' || GROUP_CONCAT(i.produ
 const SL_COMBO = 'COALESCE(MIN(c.so_luong), MIN(i.quantity))';
 const TU_COMBO = (bi) => `FROM pos_order_items i LEFT JOIN pos_don_combo c ON c.order_id = i.order_id AND c.combo_so = i.combo_so
     WHERE i.order_id = ${bi}.id AND i.dong_cha_id IS NULL AND i.combo_so IS NOT NULL GROUP BY i.combo_so`;
+/** CT-1c: nhãn đơn chương trình đứng trước tên món ("🎓 Học sinh giỏi · 1× Trà") ở màn Đơn + thẻ khách — tên LÚC BÁN; đơn thường: chuỗi rỗng, cột y như cũ. */
+const NHAN_CT = (bi) => `COALESCE((SELECT '🎓 ' || ten_ct || ' · ' FROM pos_don_ct WHERE order_id = ${bi}.id), '')`;
 /** Cột "món + ghi chú ly" của một đơn ("2× Cà phê sữa (ít đá), 1× Bạc xỉu"): chỉ dòng món cha (topping con xem ở chi tiết). `bi` = bí danh bảng pos_orders. */
 // COMBO-1b: các dòng cùng combo_so gom thành MỘT mục "2× Combo Sáng An Lành (Trà + Bánh)" — tên lúc bán ở pos_don_combo.
-const COT_MON = (bi) => `(SELECT GROUP_CONCAT(mon, ', ') FROM (SELECT id AS vt, quantity || '× ' || COALESCE(NULLIF(product_name, ''), product_code, '')
+const COT_MON = (bi) => `${NHAN_CT(bi)} || (SELECT GROUP_CONCAT(mon, ', ') FROM (SELECT id AS vt, quantity || '× ' || COALESCE(NULLIF(product_name, ''), product_code, '')
     || CASE WHEN COALESCE(notes, '') <> '' THEN ' (' || notes || ')' ELSE '' END AS mon FROM pos_order_items WHERE order_id = ${bi}.id AND dong_cha_id IS NULL AND combo_so IS NULL
     UNION ALL SELECT MIN(i.id), ${SL_COMBO} || '× ' || ${TEN_COMBO}
     || CASE WHEN COALESCE(MAX(i.notes), '') <> '' THEN ' (' || MAX(i.notes) || ')' ELSE '' END ${TU_COMBO(bi)} ORDER BY vt)) AS mon_tom`;
 /** COMBO-1c — cột "Lịch sử đơn" của thẻ khách ("Trà A ×2, Combo Sáng (Trà + Bánh) ×1"): dòng món lẻ y như trước combo (cả topping), mỗi combo một mục. */
-const COT_MON_THE = (bi) => `(SELECT GROUP_CONCAT(mon, ', ') FROM (SELECT id AS vt, product_name || ' ×' || quantity AS mon FROM pos_order_items
+const COT_MON_THE = (bi) => `${NHAN_CT(bi)} || (SELECT GROUP_CONCAT(mon, ', ') FROM (SELECT id AS vt, product_name || ' ×' || quantity AS mon FROM pos_order_items
     WHERE order_id = ${bi}.id AND combo_so IS NULL
     UNION ALL SELECT MIN(i.id), ${TEN_COMBO} || ' ×' || ${SL_COMBO} ${TU_COMBO(bi)} ORDER BY vt)) AS mon_tom_tat`;
 /** Cột "số món" của một đơn: dòng món cha, một combo tính là MỘT món (topping không tính). Dùng chung GET /orders và donChoTuTruoc. */

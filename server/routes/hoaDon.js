@@ -30,6 +30,7 @@ const KHONG_AN_DUOC = [
   'gia_goc', 'giam_hang', 'giam_flash', 'giam_ma', 'phi_giao', 'tong',
   'tieu_de_tt', 'tu_tk', 'tu_tk_me', 'ck', 'tm', 'ghi_no', 'dua_tra',
   'tem_in_lai',
+  'ct_o', 'ct_tieu_de_mien', 'ct_tieu_de_giam', 'ct_tieu_de_ca_don', 'ct_dong_mien', 'ct_dong_giam',   // CT-1c: chỉ ct_da_xem, ct_khong_diem ẩn được
 ];
 
 const so = (v) => Math.round(Number(v) || 0);
@@ -78,7 +79,9 @@ async function dungMaNhanDiem(o) {
   const ch = await docCauHinhNhanDiem();
   const cfg = {};
   for (const r of await query("SELECT key, value FROM pos_settings WHERE key IN ('signup_enabled')")) cfg[r.key] = r.value;
-  const uuDai = cfg.signup_enabled === 'true' || cfg.signup_enabled === '1';
+  // CT-1c: đơn chương trình tắt điểm → không mời "ưu đãi khách mới" (mã vẫn in khi có tiền thừa / tiền trả lại chờ nhận)
+  const ctTatDiem = await queryOne('SELECT 1 AS co FROM pos_don_ct WHERE order_id = ? AND COALESCE(tich_diem, 0) = 0', [o.id]);
+  const uuDai = !ctTatDiem && (cfg.signup_enabled === 'true' || cfg.signup_enabled === '1');
   // LAM-TRON-1b: MỘT vị từ hạn với cửa nhập mã. TIEN-THUA-2: đơn bấm "không đủ tiền trả lại" → hạn theo đơn (N ngày) cho điểm + tiền; ưu đãi khách mới
   // (/claim — cửa riêng, không đổi) giữ hạn giờ in + hanGio.
   const conHan = conHanMaDon(o, m.issued_at, ch.hanGio, getNow());
@@ -152,7 +155,7 @@ async function dungHoaDon(o) {
   const phanTramHang = phanTramDong.length && phanTramDong.every((p) => p === phanTramDong[0]) ? phanTramDong[0] : null;
   const { giamHang, giamFlash, giamMa, giamCt } = tinhGiam(o);
   // CT-1b: đơn chương trình — chữ LÚC BÁN đọc từ sổ pos_don_ct (đổi tên / xoá chương trình sau không đổi bill in lại). Đơn thường: không có khối này.
-  const dct = await queryOne('SELECT ten_ct, ten_nguoi, giay_to, mien_so_mon, giam_pt, nv, tien_mien, tien_giam, tich_diem FROM pos_don_ct WHERE order_id = ?', [o.id]);
+  const dct = await queryOne('SELECT ten_ct, ten_nguoi, giay_to, giam_pt, nv, tien_mien, tien_giam, tich_diem, da_xem_giay_to FROM pos_don_ct WHERE order_id = ?', [o.id]);
   // COMBO-1a: mỗi combo một mục — chữ + giá LÚC BÁN từ sổ pos_don_combo (đổi tên / giá combo sau không đổi bill in lại). Đơn không combo: không có khối này.
   const combo = await docComboDon({ query }, o.id);
   // VOUCHER-2: từng voucher món của đơn (grant đã tiêu) + giảm phí giao (giam_ship; cột shipping_fee là phần khách trả) — CHỈ THÊM để xem.
@@ -195,7 +198,8 @@ async function dungHoaDon(o) {
         ...(cha >= 0 ? { topping_cua: cha, so_phan: Math.round(sl / Math.max(1, so(items[cha].quantity))) } : {}),
         // DIEM-HESO-3: hệ số áp dụng (đã gồm đợt) — đúng số ghi ở tich_diem; dòng 0đ (lấy từ gói — cột from_package không lưu) không sinh điểm → không nhãn
         ...(inHeSo && goc > 0 && heSoDong(m) > 1 ? { he_so_diem: heSoDong(m) } : {}),
-        ...(m.gia_ct != null ? { gia_ct: so(m.gia_ct), ct_phan: m.ct_phan } : {}),   // CT-1b: giá + phần chương trình của dòng (vẽ ở CT-1b2)
+        // CT-1b: giá + phần chương trình của dòng. CT-1c: thanh_tien_ct = số dòng in trên bill quầy (thanh_tien giữ nghĩa cũ — bill trong App đọc nó)
+        ...(m.gia_ct != null ? { gia_ct: so(m.gia_ct), ct_phan: m.ct_phan, thanh_tien_ct: (hang ?? so(m.gia_ct)) * sl } : {}),
         ...(m.combo_so != null ? { combo_so: so(m.combo_so) } : {}),   // COMBO-1a: dòng thuộc combo số mấy (bill / tem gom ở 1b)
       };
     }),
@@ -213,7 +217,8 @@ async function dungHoaDon(o) {
     ...(lamTron ? { lam_tron: lamTron } : {}),
     ...(combo.length ? { combo } : {}),
     ...(tienThoi ? { tien_thoi: tienThoi } : {}),
-    ...(dct ? { chuong_trinh: { ten: dct.ten_ct, ten_nguoi: dct.ten_nguoi, giay_to: dct.giay_to, nv: dct.nv, so_mien: so(dct.mien_so_mon), pt: so(dct.giam_pt),
+    ...(dct ? { chuong_trinh: { ten: dct.ten_ct, ten_nguoi: dct.ten_nguoi, giay_to: dct.giay_to, nv: dct.nv, da_xem: !!so(dct.da_xem_giay_to),
+      so_mien: items.filter((m) => m.ct_phan === 'mien' && m.dong_cha_id == null).reduce((t, m) => t + so(m.quantity), 0), pt: so(dct.giam_pt),   // so_mien: số món THẬT được miễn của đơn
       tien_mien: so(dct.tien_mien), tien_giam: so(dct.tien_giam), giam: giamCt, tich_diem: !!so(dct.tich_diem) } } : {}),   // tich_diem: tờ in chọn khối điểm / "không tích điểm"
   };
 }

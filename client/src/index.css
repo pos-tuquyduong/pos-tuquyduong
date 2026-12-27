@@ -101,6 +101,24 @@ body {
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--kem); pointer-events: none; z-index: 40; }
 body:has(.mk)::before { display: none; }
 
+/* DT-DINH-3 (chủ quán 27.12: dải tên hộ vẫn mờ). iOS 26+ phủ mờ ~105 điểm đầu màn của app mở từ biểu tượng, TRỪ KHI giữa mép trên có phần tử THẬT, fixed, kín bề ngang, cao > 10px, có background-color đặc
+   (phần tử giả không được tính; dải ::before ở trên cao 0 khi cài kiểu "default") → #dinh-trang ở index.html. Biểu tượng cài kiểu cũ (env() > 0) thì iOS luôn phủ mờ → khu dải lùi 28px khỏi vùng đó.
+   Chỉ iPhone / iPad mở từ biểu tượng; Safari thường, Android, máy tính: không đổi gì. Màn rộng có thanh bên đỏ son: dải không tô (background-clip: text), iOS vẫn đọc được màu. */
+#dinh-trang { display: none; }
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    #dinh-trang { display: block; position: fixed; top: 0; left: 0; right: 0; height: 12px; background-color: var(--kem); -webkit-background-clip: text; background-clip: text; pointer-events: none; z-index: 40; }
+    .khu-dai { padding-top: min(env(safe-area-inset-top), 28px); }
+  }
+}
+@media (display-mode: standalone) and (max-width: 768px) {
+  @supports (-webkit-touch-callout: none) {
+    #dinh-trang { -webkit-background-clip: border-box; background-clip: border-box; }
+    .khu-dai { padding-top: max(12px, min(env(safe-area-inset-top), 28px)); }
+  }
+}
+body:has(.mk) #dinh-trang { display: none; }
+
 /* GIAO-DIEN-4: chữ thường = chữ than; ĐỎ chỉ ở tiêu đề màn, giá, nút chính và lỗi (đã có lớp riêng). Trước đây h1–h6 / strong / td / ô nhập
    đều bị ép đỏ bằng quy tắc toàn cục — gỡ rồi. Liên kết giữ đỏ. */
 a { color: var(--primary-light); }

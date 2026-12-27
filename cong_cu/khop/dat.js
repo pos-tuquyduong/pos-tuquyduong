@@ -34,10 +34,10 @@ const xemMan = async (K) => (await fetch(K.m.goc + '/man-khach/trang-thai', { he
 
 /** Đơn quầy. kh = khách (hoặc null = vãng lai), ma / vouchers = mã đã dựng, tra = { cach: 'tien_mat' | 'ck_tay' | 'payos' | 'tai_khoan' | 'thang',
  *  tru_vi, khach_dua (null = vừa đủ) }. Trả { ok, id, tinh, phien, chot, thang, khach_dua, man, tra_loi, loi } — loi = câu trả lời bị từ chối (status + code). */
-async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra }) {
+async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra, ct = null }) {
   const goi = K.ctx.goiThang;
   const don = { items: gio.map((g) => dongQuay(K, g)), ...(kh ? { customer_phone: kh.sdt } : {}), ...(ma ? { discount_code: ma } : {}),
-    ...(vouchers.length ? { vouchers } : {}) };
+    ...(vouchers.length ? { vouchers } : {}), ...(ct ? { chuong_trinh_id: K.ct[ct], da_xem_giay_to: true } : {}) };   // CT-1c: đúng hai trường màn Bán hàng gửi
   const tinh = await goi('chu', 'POST', '/orders/tinh-thu', don);
   if (tinh.status !== 200) return { ok: false, loi: tinh, tinh };
   if (tra.cach === 'thang') {   // POST /orders thẳng — chỉ tiền mặt (cổng taoDon chặn ví / CK)

@@ -1188,9 +1188,12 @@ chayBaiThat('cong_cu/thu_KHOPTIEN2.js', MT_SACH);   // KHOP-TIEN-2a: danh sách 
 chayBaiThat('cong_cu/thu_COMBO1a.js', MT_SACH);   // COMBO-1a (đưa vào bộ kiểm ở COMBO-1c): cấu hình combo, chia giá vào từng ô, hạng / điểm / mã / voucher, phiên giữ bản chụp, sổ pos_don_combo
 chayBaiThat('cong_cu/thu_COMBO1b.js', MT_SACH);   // COMBO-1b (đưa vào bộ kiểm ở COMBO-1c): khung chọn combo, giỏ, bill / tem gom một dòng, báo cáo, form Chương trình — chạy hàm thật của màn
 chayBaiThat('cong_cu/thu_COMBO1c.js', MT_SACH);   // COMBO-1c: combo trên App (/menu combo[], báo giá, đặt đơn, đọc lại, bill) = đơn quầy từng dòng · trọng tài + số tính tay ở mọi nơi · vòng đời, sao lưu, gửi sai
+chayBaiThat('cong_cu/thu_KHTHEMTT2.js', MT_SACH);   // KH-THEM-TT-2: App thấy hoàn một phần vào tài khoản, tiền đền, đã trả thực — số tính tay = App = sổ, đủ loại đơn
 chayBaiThat('cong_cu/thu_DOCBAOCAO1.js', MT_SACH);   // DOC-BAO-CAO-1: cửa chỉ đọc /api/chimai (khoá cmk_ băm, 401 / 404 không cửa ghi / 429, nhật ký) · Xuất sang Chi Mai (lô còn hạn, không vào hao hụt) · số bằng Báo cáo · Cài đặt riêng chỉ chủ quán + PIN
 chayBaiThat('cong_cu/thu_DOCBAOCAO2.js', MT_SACH);   // DOC-BAO-CAO-2: cửa Chi Mai bản 2 — /pha-che, /goi, phí giao · giảm sàn · tiền gói, tiền thật vào / ra ví để hai hộ bù trừ
 chayBaiThat('cong_cu/thu_DOCBAOCAO3.js', MT_SACH);   // DOC-BAO-CAO-3: cửa Chi Mai bản 3 — /tien theo hộ (bằng Đối soát từng đồng, 300+ đơn ngẫu nhiên), /san-ve, /giu-khach, /mon-bo
+chayBaiThat('cong_cu/thu_CT1b.js', MT_SACH);   // CT-1b: máy chủ đơn chương trình — phép tính, lượt SĐT, phiên thu, in, huỷ / hoàn / đền, Đối soát (CT-1c đăng ký — trước đó bài có mà bộ kiểm không chạy)
+chayBaiThat('cong_cu/thu_CT1c.js', MT_SACH);   // CT-1c: nút chương trình đặc biệt, giỏ hai phần (vị trí dòng = máy chủ thật), thân gửi, voucher, bill 8 dòng Q12, chi tiết đơn, màn khách; phiên chờ chốt theo bản chụp
 chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
 // Trên MỖI DÒNG có chữ chayBaiThat — gọi thẳng, mảng của vòng for cùng dòng, … — bài nằm dưới cong_cu/ · tu_chay/ · viec/ (nháy đơn, kép

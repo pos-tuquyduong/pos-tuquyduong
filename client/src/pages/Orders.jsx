@@ -96,7 +96,7 @@ export default function Orders() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteOrder, setDeleteOrder] = useState(null);
   const [loiXoa, setLoiXoa] = useState('');   // DON-HOP-1: lời máy chủ khi Xoá hẳn đơn đã gọi xe Ahamove — hiện NGAY TRONG hộp, kèm nút Mở Huỷ đơn
-  const [phiGiao, setPhiGiao] = useState(null);   // DON-HOP-1: { id, goc, giamAha, giamShip } của đơn đang xem (từ GET /hoa-don/:id)
+  const [phiGiao, setPhiGiao] = useState(null);   // DON-HOP-1: { id, goc, giamAha, giamShip, ct (CT-1c: chương trình của đơn) } của đơn đang xem (từ GET /hoa-don/:id)
   const huyDuoc = (o) => o?.status === 'completed' && !laDonNap(o) && hienNutHuy(user, hasPermission, o.created_at);   // HUY-1 + DON-HOP-1: MỘT vị từ cho nút Huỷ của chi tiết và nút Mở Huỷ đơn ở hộp Xoá hẳn
   const [lamLai, setLamLai] = useState(null);   // LAM-LAI-1: đơn đang mở hộp Làm lại
   const [duHoan, setDuHoan] = useState(null);   // HOAN-TIEN-2b: GET /hoan/don/:id của đơn đang xem (có id đơn — taiDuHoan)
@@ -368,7 +368,7 @@ export default function Orders() {
       setSelectedOrder({ ...order, ...data });   // DON-GOP-1: giữ nguon / bước / giao của dòng danh sách (chi tiết đơn không mang các trường này)
       setShowDetailModal(true);
       setPhiGiao(null);
-      hoaDonApi.lay(order.id).then((r) => setPhiGiao({ id: order.id, ...phiGiaoCuaHoaDon(r.hoa_don) }))   // DON-HOP-1: cùng nguồn với bill in
+      hoaDonApi.lay(order.id).then((r) => setPhiGiao({ id: order.id, ...phiGiaoCuaHoaDon(r.hoa_don), ct: r.hoa_don.chuong_trinh || null }))   // DON-HOP-1: cùng nguồn với bill in
         .catch((e) => baoLoiTu('tải phí giao của đơn', e));
     } catch (err) {
       console.error('Load order detail error:', err);
@@ -590,7 +590,7 @@ export default function Orders() {
 
               {/* Sản phẩm */}
               <div style={{ marginBottom: '1rem' }}>
-                <h3 style={{ fontSize: '1rem', marginBottom: '0.5rem', marginTop: 0 }}><ShoppingCart className="ic" size="1em" /> Sản phẩm</h3>
+                <h3 style={{ fontSize: '1rem', marginBottom: '0.5rem', marginTop: 0 }}><ShoppingCart className="ic" size="1em" /> Sản phẩm{phiGiao?.id === selectedOrder.id && phiGiao.ct && <> · <Gift className="ic" size="1em" /> {phiGiao.ct.ten}</>}</h3>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                   <thead>
                     <tr style={{ borderBottom: '2px solid var(--vien)' }}>
