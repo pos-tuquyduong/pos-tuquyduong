@@ -291,6 +291,10 @@ module.exports = {
       t.bang('1|0|0', `${await chip.count()}|${await chip.filter({ hasText: '%' }).count()}|${await trang.locator('.bh-chip-voucher.bh-chon').count()}`, 'chip | chip % | chip đang chọn');
     });
     await t.K.dungCombo();
+    const LUC = '2026-01-01T08:00:00';
+    await t.m.db.run("INSERT OR IGNORE INTO pos_membership_tiers (name, discount_percent, special_discount_percent, sort_order, is_active, cach_co, goi, quyen_loi, created_at, updated_at) VALUES ('Hạng chỉ cấp', 0, 0, 1, 1, 'chi_cap', '[]', '', ?, ?)", [LUC, LUC]);
+    await t.m.db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at, updated_by) VALUES ('Nạp khớp', 100000, 110000, 1, 0, ?, ?, 'thu')", [LUC, LUC]);
+    await t.m.db.run("INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at, updated_by) VALUES ('Gift khớp', 100000, 110000, 1, 0, ?, ?, 'thu')", [LUC, LUC]);
     await t.buoc('giỏ có combo → nút chương trình mờ kèm lý do; bật chương trình → tab Combo, Nạp, Gift, Thẻ ẩn', async () => {
       const tab = trang.locator('button.bh-tab', { hasText: /^(Combo|Nạp tiền|Gift card|Thẻ thành viên)$/ });
       await moBan();
@@ -302,7 +306,7 @@ module.exports = {
       await trang.locator('.bh-ct', { hasText: 'Đơn có combo — bỏ combo trước' }).waitFor();
       t.bang(true, await nut('HSG').isDisabled() && await nut('SN').isDisabled(), 'hai nút khoá');
       await moBan();
-      t.dung(await tab.count() > 1, `các tab đơn riêng khi chưa bật: ${await tab.count()}`);
+      await tab.nth(3).waitFor();   // đủ 4 tab đơn riêng khi chưa bật
       await batCt('HSG');
       t.bang(0, await tab.count(), 'tab Combo / Nạp / Gift / Thẻ khi đang bật');
     });
