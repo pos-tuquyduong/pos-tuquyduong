@@ -39,6 +39,8 @@ const blob = (cwd, sha, p) => {
   return r.status === 0 ? r.stdout : null;
 };
 const duoi = (s, n = 20) => String(s).trim().split('\n').slice(-n).join('\n');
+// CONG-IN-LOI-1: bộ kiểm in phép đỏ ở ĐẦU, phần đuôi chỉ có dòng ĐẾM → cổng đỏ mà không biết phép nào. Thêm các dòng ✗ nằm trước phần đuôi (≤ 30 dòng, ≤ 600 chữ một dòng).
+const duoiKemDo = (s, n = 20) => { const d = String(s).trim().split('\n'); return [...d.slice(0, -n).filter((l) => /[✗✖]/.test(l)).slice(0, 30).map((l) => l.slice(0, 600)), ...d.slice(-n)].join('\n'); };
 // Bài thử (chủ quán chốt Q1): file thu_*.js trong thu_muc_bai_thu hoặc tu_chay/
 const laBaiThu = (p) => /^thu_[^/]*\.js$/.test(path.posix.basename(p))
   && (path.posix.dirname(p) === 'tu_chay' || CH.thu_muc_bai_thu.some((d) => p.startsWith(d)));
@@ -333,7 +335,7 @@ function cong({ cheDo, thuMuc, base, head, nhanh, tat = new Set(), tranA13 = TRA
       const r = chayLenh('bash', ['-c', l], { cwd: thuMuc, timeout: tranA13 * 1000 });
       ghi.push(`A13 \`${l}\`: ${Math.round((Date.now() - t0) / 1000)} s / trần ${tranA13} s`);
       if (r.error && r.error.code === 'ETIMEDOUT') doLy('A13', `\`${l}\` quá trần ${tranA13} s — bị dừng giữa chừng, bộ kiểm chưa kịp in kết quả`);
-      else if (r.status !== 0) doLy('A13', `\`${l}\` đỏ:\n${duoi(r.stdout + r.stderr)}`);
+      else if (r.status !== 0) doLy('A13', `\`${l}\` đỏ:\n${duoiKemDo(r.stdout + r.stderr)}`);
     }
     // A11 — bài thử mới / sửa phải XANH trên code PR (vòng soát 1: file thu_*.js luôn đỏ không được làm cổng xanh).
     // Chạy SAU A13: bài thử ghi ra cây làm việc không làm đổi kết quả lệnh kiểm A13.
