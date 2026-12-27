@@ -216,6 +216,7 @@ module.exports = {
       await t.moGio();
       await phaiTra(67750, 'phải trả sau khi bỏ khách');
     });
+    await t.m.db.run("UPDATE pos_man_khach_may SET thu_hoi_luc = '2026-01-01T00:00:00' WHERE thu_hoi_luc IS NULL");   // bỏ ghép: đang ghép thì MÁY CHỦ gỡ voucher hộ (thu_CT1c G2) — ở đây thử phần của màn quầy
     await t.buoc('voucher đang chọn + bật chương trình không cho voucher → gỡ; bỏ chương trình → voucher không tự chọn lại', async () => {
       await moBan();
       await t.chonKhach(kv.sdt);
@@ -255,7 +256,8 @@ module.exports = {
         await phaiTra(14750, 'phải trả sau khi tắt (đang chọn voucher)');
         await datChoVoucher(1);
         await oMa.waitFor();
-        if (await trang.locator('.bh-chip-voucher.bh-chon').count()) await chip.first().click();   // đã ghép màn khách: máy chủ gỡ hẳn voucher; chưa ghép: còn nhớ — hai cách đều đúng
+        await phaiTra(9750, 'phải trả khi mở lại');
+        await chip.first().click();
         await oMa.fill('MA-KHONG-CO');
         await oMa.press('Enter');
         await phaiTra(14750, 'phải trả khi gõ mã không có');
