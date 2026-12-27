@@ -40,6 +40,7 @@ const viet = (c) => process.stdout.write(c + '\n');
       await khoi.getByText('● đang bán').waitFor().catch(async () => { await trang.screenshot({ path: path.join(RA, 'loi.png') }); throw new Error('chưa bật được: ' + (await trang.locator('body').innerText()).slice(-400)); });
     }
     await trang.locator('.thong-bao-xong button').first().click({ timeout: 1500 }).catch(() => {}); await trang.waitForTimeout(600);
+    await trang.waitForTimeout(8000);   // đợi thanh báo "đã lưu" tự tắt
     await chup('1_kenh_ban_combo', khoi);
     await trang.goto(t.goc + '/');
     await trang.getByRole('button', { name: 'GrabFood' }).click();
