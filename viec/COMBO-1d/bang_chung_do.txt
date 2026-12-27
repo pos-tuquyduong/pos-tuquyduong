@@ -1,0 +1,12 @@
+BẰNG CHỨNG ĐỎ — COMBO-1d · bài thử BẢN MỚI chạy trên code CHƯA VÁ (cây git archive 00d5a52b)
+SỐ CA cong_cu/thu_COMBO1d.js: 80
+
+1) node cong_cu/thu_COMBO1d.js --goc <cây gốc>
+   GỐC : TỔNG: 0 đạt · 13 hỏng · 13 ca   (đơn sàn không nhận combo_id nên cả nhóm B–F đỏ một dòng)
+   VÁ  : TỔNG: 80 đạt · 0 hỏng · 80 ca
+  ✗ A1 bước 132: có bảng pos_combo_kenh …
+  ✗ A2 combo chưa bật ở sàn → 400 COMBO_KHONG_HOP_LE — HTTP 400 · KENH_KHONG_NHAN · Đơn sàn không nhận: combo_id, chon
+  ✗ A3 nhân viên thường không cài được → 403 — HTTP 404
+  ✗ B1 bán combo mặc định → 200 — HTTP 400 · KENH_KHONG_NHAN · Đơn sàn không nhận: combo_id, chon
+2) Bản mẫu: ban_mau_pos/thu/thu_combosan.js (16 phép mới) SẬP trên bản mẫu gốc (chưa có datCbKenh, KENH[].cb); bản mới 16 đạt · 0 hỏng, cả bộ 570 · 0 (trước 554).
+   thu_combo.js: hai phép "đơn sàn không có combo" đổi sang "sàn CHƯA BẬT combo" — hành vi chủ quán đổi 26.12.
