@@ -142,3 +142,55 @@ SOÁT LẦN CUỐI: chat soát thay
 5. Lọc hộ ở màn Đơn là cách trình bày, không phải bức tường bí mật: xem lịch sử của một khách vẫn thấy đơn cả hai hộ (cố ý).
 6. Tiền Tingee vào tài khoản lạ, không thuộc phiên nào: nhãn hộ = hộ có khoá ký tin (`thanh-toan.js` chưa ghi số tài khoản lạ vào lý do ở nhánh này).
 7. Đổi ô ngày ở Đối soát mà chưa bấm "Đối soát", rồi quầy đổi hộ → màn sang kỳ mới, ghi chú đang gõ dở của kỳ cũ mất (không ghi nhầm sổ).
+
+## Soát bảo mật
+**Lần 1** (trên `bd5b96e1`): 0 lỗ hổng HIGH / MEDIUM trước lọc, 0 sau lọc. Còn treo: chưa kiểm hai bài thử có khoá thật không → lần 2 đọc trọn. Sau lần 1 code đổi (vòng sửa 3, 4) nên soát lại cả nhánh.
+**Lần 2** (trên `ff57fe2e`; sau đó chỉ bỏ một vế thừa của `khoaHo` ở `2c35ffc4`): 0 trước lọc, 0 sau lọc. Báo cáo nguyên văn:
+
+> **Kết luận: KHÔNG tìm được lỗ hổng HIGH hay MEDIUM nào do nhánh này thêm vào.** Số lỗ hổng trước lọc: 0, nên không cần bước 3.
+> - Bản đã soát: `259d5a6^..ff57fe2e`. Cách làm: chỉ đọc code, không chạy bài thử hay máy chủ. Các bảng "đạt / hỏng" trong hồ sơ là số của phiên chính, tôi không kiểm lại.
+>
+> **Hai bài thử có khoá thật không?** Đã đọc trọn hai file. Không thấy bí mật thật nào.
+> - `cong_cu/thu_DONVI1c.js`: mọi giá trị là giả. Hai khoá ký phiên sinh ngẫu nhiên mỗi lần chạy; PIN là số mẫu, chỉ băm vào kho tạm; các biến Tingee là chuỗi giữ chỗ; mật khẩu người dùng thử là một ký tự; tên khách, mã số
+>   thuế, số điện thoại đều là dữ liệu dựng. Kho là file tạm, địa chỉ SX rỗng, không nối ra kho thật.
+> - `cong_cu/thu_DONVI1cUI.js`: không có khoá, token hay PIN nào. `viec/DONVI-1c/chup.js`: khoá phiên ngẫu nhiên; khoá dịch vụ, mật khẩu, PIN là chữ mẫu, dùng với kho tạm.
+>
+> **Phần mới sau lần 1**
+> - `server/utils/doiSoat.js:742-768`: câu mô tả có chữ người gõ, nhưng khoá rút ra luôn đi vào câu đọc qua tham số `?`; phần SQL ghép chuỗi chỉ là hằng. Mọi câu đi qua `chiDoc`. Kết quả chỉ là nhãn hộ, không dùng để phân quyền hay tính tiền.
+> - `client/src/pages/Orders.jsx`: chỉ đổi lúc nào thì vẽ câu trả lời, không đổi quyền. Máy chủ vẫn kiểm `?ho=`. `DoiSoat.jsx:187`: chữ do React tự thoát ký tự.
+>
+> **Phần máy chủ của cả nhánh (đọc lại)**
+> - `server/ho/loc.js`: `kinhHo` ghép số hộ vào SQL nhưng bắt buộc là số nguyên ≥ 1, lấy từ máy chủ, không từ người gọi; tên bảng là hằng; câu mở đầu bằng `WITH` thì báo lỗi, không âm thầm bỏ lọc. `hoXemDon`: `?ho=` phải khớp
+>   danh sách hộ có thật; hộ khác cần quyền `qt_don_ho_khac`, không có thì 403.
+> - `server/routes/orders.js` (GET `/`): hộ là tham số `?`; vế `OR` nằm trong ngoặc. Đường tạo / huỷ / thu đơn không đổi. `don-mo-rong.js` (`/cho-thu`): vẫn cần đăng nhập; chỉ thêm nhãn hộ.
+> - `server/routes/reports.js`: các cửa cũ và hai cửa mới đều có `authenticate` + `checkPermission('view_reports')`; mẫu ngày chọn từ ba hằng; lỗi lạ ở cửa thuế trả câu chung.
+> - `server/ho/thue.js`: năm, tháng kiểm bằng mẫu + khoảng; tên tệp không chèn được header; tên hộ vào Excel dạng chữ, không phải công thức.
+> - `ghiMoi`: `lan_dem` chỉ nhận `sua` / `moi`; số tiền nguyên trong trần; khay có thật; điều kiện "còn là lần đếm mới nhất" nằm ngay trong câu ghi và có kiểm `changes`; tên người ghi lấy từ phiên đăng nhập.
+> - Các file khác: phần đổi chỉ ghép hằng vào SQL, giá trị người dùng đi qua tham số, không bỏ cổng quyền nào. `server/routes/kh`, `server/middleware`, `HOP_DONG_API_KH.md` không đổi dòng nào. Không `dangerouslySetInnerHTML`.
+>   `kiem_tra_truoc_khi_giao.js` chỉ thêm hai dòng gọi bài thử.
+>
+> **Ghi chú (không phải lỗ hổng):** lọc hộ ở màn Đơn là cách trình bày, không phải tường bí mật (Phát hiện 5); trước nhánh này họ đã thấy hết, nên không phải quyền mới bị lộ.
+> **Chưa soát được:** chưa chạy gì (máy chủ, trình duyệt, Turso thật); `client/dist` bỏ qua; ảnh không mở.
+
+SOÁT BẢO MẬT: ĐẠT
+
+## CHƯA KIỂM
+- **Turso thật:** kính lọc (`WITH … AS NOT MATERIALIZED`, `main.<bảng>`) mới chạy trên libsql cục bộ; tốc độ và cú pháp trên Turso chưa thử. Quán một hộ KHÔNG đi qua kính lọc nên không ảnh hưởng; khi bật hộ thứ hai thì mở
+  từng báo cáo một lần.
+- **Điện thoại / máy quầy thật:** màn hình thử bằng Chromium máy mây (ảnh) và khung React giả (bài thử).
+- **Mở tệp Excel bằng Excel / Google Trang tính:** mới đọc lại bằng thư viện `xlsx`.
+- **Cách tính thuế:** ngưỡng, gói trả trước, phần trả bằng thưởng nạp — chủ quán xác nhận với kế toán.
+- Lỗi xoá đơn đã hoàn (Phát hiện 1) đo trên dữ liệu dựng, chưa chạy qua cửa thật.
+
+## Bài học
+**KHOÁ (đã thành ca + đột biến trong việc này)**
+- Mọi lệnh ghi trong một ca phải khẳng định mã trả về (C5: lệnh đền không tạo ra tiền đền mà ca vẫn xanh).
+- Bảng nhiều mẫu nhận dạng → mỗi mẫu một ca + một đột biến (D2b, D2c); khoá nhiều phần → mỗi phần một ca "bỏ phần đó" (O9b, O13, O13b).
+- Màn có nhịp tự tải mà chặn trả lời muộn → phải có ca "máy chủ treo, nhịp ngắn hơn hạn chờ" (O12) và ca "lệnh ghi về sau khi đã đổi thứ đang xem" (O14).
+- Giữ ô đang gõ thì buộc theo khoá dữ liệu (kỳ), không theo "đang chạy" (D11, D12).
+**NGUYÊN TẮC (đề xuất thêm vào KHUON_LOI.md — ngoài Phạm vi, chưa làm)**
+- K4 · "Lượt mới nhất" không phải "đúng dữ liệu đang xem": chặn trả lời muộn theo KHOÁ dữ liệu (ngày + hộ + kỳ). Đã gây: vòng sửa đếm lượt làm mất dải vàng khi máy chủ treo, cả quán một hộ.
+- K1 · Nhận khoá từ câu mô tả thì neo ở đúng chỗ máy ghi; câu có chữ người gõ, và cả dòng gốc đã bị xoá ("đơn null"), đều phải thử.
+- K3 · Dữ liệu ca thử phải là thứ đường ghi thật sinh ra được — đọc hàm ghi trước khi INSERT tay.
+- K4 · Suy hộ của một dòng qua bảng khác → hỏi "dòng gốc bị xoá thì sao" (Phát hiện 1).
+**BỎ:** `sed -i`, `cd` ghép `;` bị người gác chặn — đã có câu hướng dẫn trong lời chặn. Bài cũ `thu_DOISOATNHANH` đỏ vì canh nguyên chuỗi mã, hành vi không đổi → viết lại phía code cho đúng khuôn, không sửa bài.
