@@ -18,7 +18,8 @@ const coChot = (kq) => !!kq.thang || CACH_CO_CHOT.includes(kq.man?.cach);
 function batBuoc(kq, kh) {
   const ds = [...(kq.tinh ? ['giỏ quầy'] : []), ...(kq.phien ? ['phiên thu', 'màn khách cảm ơn'] : []), ...(kq.man?.cach === 'payos' ? ['màn khách đang thu'] : []),
     ...(coChot(kq) ? [kq.thang ? 'trả lời tạo đơn thẳng' : 'trả lời chốt'] : []),
-    'đơn đã ghi', 'hoá đơn máy chủ', 'tờ in quầy', 'cây tờ in', 'báo cáo ngày', 'dòng đơn báo cáo', ...(kh ? ['sổ ví', 'sổ điểm'] : []),
+    'đơn đã ghi', 'hoá đơn máy chủ', 'tờ in quầy', 'cây tờ in', 'báo cáo ngày', 'dòng đơn báo cáo', 'dòng đơn màn Đơn', 'tờ lưu quầy', 'cây tờ lưu',   // ba nơi cuối: KHOP-TIEN-2b
+    ...(kh ? ['sổ ví', 'sổ điểm', 'tài khoản App', 'sổ ví App', 'sổ điểm App'] : []),
     ...(kq.ma ? ['báo giá App', 'đặt đơn App', 'danh sách đơn App', 'chi tiết đơn App', 'món trong App', 'bill trong App'] : [])];   // đơn App luôn có khách
   return Object.fromEntries(ds.map((t) => [t, khai(t)]));
 }
@@ -58,11 +59,12 @@ function taoDoc(K) {
     // cửa màn hình đọc (quầy: /wallets/:phone — số dư; /loyalty/points/:phone)
     const vi = kh ? await goi('chu', 'GET', `/wallets/${kh.sdt}`) : null;
     const diem = kh ? await goi('chu', 'GET', `/loyalty/points/${kh.sdt}`) : null;
+    const app = kh ? { vi: await K.m.goiKh(kh.tk, 'GET', '/vi'), diem: await K.m.goiKh(kh.tk, 'GET', '/diem') } : null;   // KHOP-TIEN-2b: hai sổ khách tự xem
     const so = (x) => (x === null ? 0 : Number(x));   // null = SUM trên 0 dòng (ngày chưa có đơn loại đó)
     // ví chưa có dòng (khách chưa nạp) trả dạng ngắn không có qua / thuong (wallets.js) → không có quà
     return { vi: kh ? Number(vi?.balance) : 0, diem: kh ? Number(diem?.points) : 0, qua: kh ? Number(vi?.qua ?? 0) : 0, kha_dung: kh ? Number(vi?.kha_dung) : 0,
       bc: { tong: so(s.total_revenue), tien_mat: so(s.cash_revenue), ck: so(s.transfer_revenue), tk: so(s.balance_revenue), thuc_thu: so(bc.thuc_thu) },
-      tho: { bc, vi, diem } };
+      tho: { bc, vi, diem, app } };
   }
 
   /** Mọi nơi của đơn quầy / App đã ghi (id), kèm câu trả lời lúc đặt (kq của dat.js) và hai ảnh chụp. ngu = đầu vào bộ kiểm (so.js mong). */
@@ -81,11 +83,18 @@ function taoDoc(K) {
     const to = (await hamQuay()).dungHoaDon(hd.hoa_don || {}, await caiDatHoaDon(K.db), { lien: 'khach', gom: true });   // gom: như danhSachTo của quầy (COMBO-1b) — đơn không combo thì y như cũ
     doc('tờ in quầy', to);
     doc('cây tờ in', to);
+    const luu = (await hamQuay()).dungHoaDon(hd.hoa_don || {}, await caiDatHoaDon(K.db), { lien: 'luu', gom: true });   // KHOP-TIEN-2b: tờ quán giữ
+    doc('tờ lưu quầy', luu);
+    doc('cây tờ lưu', luu);
+    doc('dòng đơn màn Đơn', ((await goi('chu', 'GET', '/orders?limit=20')).orders || []).find((x) => x.id === kq.id));
     doc('báo cáo ngày', hieu(truoc.tho.bc, sau.tho.bc, NOI['báo cáo ngày'].khoa_mang));
     doc('dòng đơn báo cáo', (sau.tho.bc.orders || []).find((x) => x.id === kq.id));
     if (kh) {
       doc('sổ ví', hieu(truoc.tho.vi, sau.tho.vi));
       doc('sổ điểm', hieu(truoc.tho.diem, sau.tho.diem));
+      doc('tài khoản App', await K.m.goiKh(kh.tk, 'GET', '/toi'));
+      doc('sổ ví App', { dong: sau.tho.app.vi.data.slice(0, sau.tho.app.vi.data.length - truoc.tho.app.vi.data.length) });   // sổ mới nhất đứng đầu → các dòng thêm sau đơn
+      doc('sổ điểm App', hieu(truoc.tho.app.diem, sau.tho.app.diem));
     }
     let khApp = null;
     if (kq.ma) {   // nơi phía App: báo giá, đặt, danh sách đơn, chi tiết đơn (món + bill)
