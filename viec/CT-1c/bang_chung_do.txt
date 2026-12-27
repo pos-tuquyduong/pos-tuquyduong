@@ -5,6 +5,9 @@ SỐ CA cong_cu/thu_CT1c.js: 66
 SỐ CA cong_cu/thu_HD1.js: 161
 SỐ CA cong_cu/thu_CT1b.js: 132
 SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
+SỐ CA cong_cu/thu_DONHOP1.js: 47
+SỐ CA cong_cu/thu_UUDAI1.js: 89
+SỐ CA cong_cu/thu_MANKHACH2b.js: 82
 
 ═══ node cong_cu/thu_CT1c.js — trên GỐC: TỔNG: 9 đạt · 36 hỏng · 45 ca · trên bản vá: 66 đạt · 0 hỏng ═══
   ✗ A: bài chạy hết mục  — TypeError: CT.lyDoMoCt is not a function |     at ly (/tmp/claude-0/s/441161896672/scratchpad/goc/cong_cu/thu_CT1c.js:178:39)
@@ -55,6 +58,17 @@ SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
 ═══ node cong_cu/thu_KHOPTIEN2.js — trên GỐC: KHOP-TIEN-2: 107 đạt · 2 hỏng · trên bản vá: 109 đạt · 0 hỏng ═══
   ✗ W15 số phép so / bắt buộc / có điều kiện của từng nơi = số viết tay (đổi "đọc → bỏ" hay "bắt buộc → ?" phải có chủ ý) — ra ["giỏ quầy: [19,12,1] ≠ [23,12,1]","trả lời chốt: [22,16,1] ≠ [23,16,1]","trả lời tạo đơn thẳng: [22,16
   ✗ W15b điều kiện "?x" của từng lá = danh sách viết tay (đổi điều kiện phải có chủ ý) — ra ["tờ in quầy: [\"vi_sau_le?tien_le_vi\",\"diem?co_kh\",\"diem_truoc?co_kh\",\"diem_co?co_kh\"]"], mong []
+
+═══ node cong_cu/thu_DONHOP1.js — trên GỐC: ✗ 46 đạt · 1 hỏng · trên bản vá: 47 đạt · 0 hỏng ═══
+  ✗ C5c bỏ kết quả của đơn khác: người dùng mở đơn mới trong lúc đơn cũ chưa tải xong thì dòng phí giao + tên chương trình (CT-1c) của đơn cũ không hiện (so id)  — ba dòng phí giao + nhãn chương trình đều so id
+✗ 46 đạt · 1 hỏng
+
+═══ node cong_cu/thu_UUDAI1.js — trên GỐC: 87 đạt · 2 hỏng · trên bản vá: 89 đạt · 0 hỏng ═══
+  ✗ S2 thân tinh-thu và phần `don` của phiên thu dựng từ CÙNG một hàm thanTinhThu (món, khách, mã, phí giao, thẻ, voucher, chương trình) — không hai bản lệch nhau
+  ✗ S7 tinh-thu hỏi lại khi NỘI DUNG tính tiền đổi (khoá chuỗi khoaTinh: khách, món, mã, giao, voucher, chương trình)
+
+═══ node cong_cu/thu_MANKHACH2b.js — trên GỐC: 81 đạt · 1 hỏng · trên bản vá: 82 đạt · 0 hỏng ═══
+  ✗ E4 BanHangMoi: báo bước thu bằng thanTinhThu (cùng thân phiên) + nhắc lại theo nhịp; không bước → báo null
 
 Ghi chú: ở thu_CT1c.js trên gốc, mục A · B dừng giữa chừng (màn chưa có hàm của giỏ hai phần) nên ít ca hơn; 9 ca xanh trên gốc đều là ca "phải KHÔNG đổi" (K5).
 Lỗi mục 8 (phiên chờ bị kẹt khi đổi công tắc món) trên gốc bị che vì màn chưa gửi chương trình — đột biến BV-CT1C-PHIEN-THEO-CONG-TAC-MOI đưa đúng lỗi đó trở lại: D1, D2, D3 đỏ.
