@@ -1,4 +1,4 @@
-# TẠM — chat POS bàn 54, 27.12.2026: tìm phép đỏ thất thường của --day-du trên máy GitHub. Nhánh này xoá ngay sau khi đo, không gộp.
+# TẠM — chat POS bàn 54, 27.12.2026: tìm phép đỏ thất thường của cổng (đúng cách cổng chạy, in tên phép đỏ). Không gộp.
 name: Do cong tam
 on:
   push:
@@ -8,17 +8,16 @@ permissions:
 jobs:
   do:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        lan: [1, 2, 3, 4, 5, 6]
+        lan: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with: { fetch-depth: 0, persist-credentials: false }
+        with: { path: goc, persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { path: pr, ref: 6f98e6ee8fc9f312f417de8968701715f87c5ac2, fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with: { node-version: 22, package-manager-cache: false }
-      - run: npm ci --no-audit --no-fund
-      - run: npm ci --no-audit --no-fund
-        working-directory: client
-      - run: node kiem_tra_truoc_khi_giao.js --day-du
+      - run: node goc/tu_chay/cong.js chay pr 00d5a52bf882adfac91469574551d72ae4e547f6 6f98e6ee8fc9f312f417de8968701715f87c5ac2 viec/DONVI-1c

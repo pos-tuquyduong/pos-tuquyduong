@@ -38,7 +38,7 @@ const blob = (cwd, sha, p) => {
   if (r.status === null || r.error) throw new Error(`git cat-file hỏng (${String(sha).slice(0, 7)}:${p}): ${r.error ? r.error.message : r.signal || String(r.stderr).trim()}`);
   return r.status === 0 ? r.stdout : null;
 };
-const duoi = (s, n = 20) => String(s).trim().split('\n').slice(-n).join('\n');
+const duoi = (s, n = 20) => { const d = String(s).trim().split('\n'); return [...d.slice(0, -n).filter((l) => /[✗✖]/.test(l)), ...d.slice(-n)].join('\n'); };
 // Bài thử (chủ quán chốt Q1): file thu_*.js trong thu_muc_bai_thu hoặc tu_chay/
 const laBaiThu = (p) => /^thu_[^/]*\.js$/.test(path.posix.basename(p))
   && (path.posix.dirname(p) === 'tu_chay' || CH.thu_muc_bai_thu.some((d) => p.startsWith(d)));
