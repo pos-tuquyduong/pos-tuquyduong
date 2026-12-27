@@ -8,6 +8,7 @@ SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
 SỐ CA cong_cu/thu_DONHOP1.js: 47
 SỐ CA cong_cu/thu_UUDAI1.js: 89
 SỐ CA cong_cu/thu_MANKHACH2b.js: 82
+SỐ CA cong_cu/thu_QUET2b.js: 41
 
 ═══ node cong_cu/thu_CT1c.js — trên GỐC: TỔNG: 9 đạt · 36 hỏng · 45 ca · trên bản vá: 66 đạt · 0 hỏng ═══
   ✗ A: bài chạy hết mục  — TypeError: CT.lyDoMoCt is not a function |     at ly (/tmp/claude-0/s/441161896672/scratchpad/goc/cong_cu/thu_CT1c.js:178:39)
@@ -69,6 +70,9 @@ SỐ CA cong_cu/thu_MANKHACH2b.js: 82
 
 ═══ node cong_cu/thu_MANKHACH2b.js — trên GỐC: 81 đạt · 1 hỏng · trên bản vá: 82 đạt · 0 hỏng ═══
   ✗ E4 BanHangMoi: báo bước thu bằng thanTinhThu (cùng thân phiên) + nhắc lại theo nhịp; không bước → báo null
+
+═══ node cong_cu/thu_QUET2b.js — trên GỐC: 40 đạt · 1 hỏng · trên bản vá: 41 đạt · 0 hỏng ═══
+  ✗ N3 BanHangMoi chayPhien: canChotVoucher → xetChotVoucher(chotVoucher) TRƯỚC taoPhien; có kết quả → báo + return (quyết định: T15e–T15g)  — chotVoucher(vcChon));
 
 Ghi chú: ở thu_CT1c.js trên gốc, mục A · B dừng giữa chừng (màn chưa có hàm của giỏ hai phần) nên ít ca hơn; 9 ca xanh trên gốc đều là ca "phải KHÔNG đổi" (K5).
 Lỗi mục 8 (phiên chờ bị kẹt khi đổi công tắc món) trên gốc bị che vì màn chưa gửi chương trình — đột biến BV-CT1C-PHIEN-THEO-CONG-TAC-MOI đưa đúng lỗi đó trở lại: D1, D2, D3 đỏ.

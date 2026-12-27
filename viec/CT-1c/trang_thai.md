@@ -186,6 +186,11 @@ Lượt đầu (71 cái) bắt 69: `VS-CT1C-GIA-0-THANH-GIA-GOC` sống vì kị
 - Món đầu không được miễn: giỏ có nhãn đỏ và câu của máy chủ, nhưng dòng "Phải trả" vẫn ghi "Đang tính…" (cách màn cũ xử lý mọi giỏ máy chủ từ chối). Không thu được nên không sai tiền.
 - Đang hỏi "Đã xem giấy khen?" mà bấm Đơn mới thì câu hỏi còn mở; chưa bấm "Đã xem" thì chưa bật gì.
 - Trọng tài khớp tiền chưa có đơn topping NHIỀU phần trên món miễn mà tiền phải làm tròn lẻ.
+- Neo đột biến của việc cũ không còn khớp code sau việc này (ngoài 2 cái CT-1b ở trên): `BV-Q2-GD-CHOT` (`viec/QUET-2`), `VS-THAN-KHAC-PHIEN` (`viec/MANKHACH-2b`), `BV-GIO-GOI` (`viec/GIAM-DOT-1`) — chạy lại các bộ đó sẽ báo HỎNG, không phải code sai.
+- `cong_cu/thu_GIAMDOT1.js` (chưa đăng ký trong bộ kiểm) đỏ sẵn 15 ca trên gốc (đơn thử trả thiếu tiền theo luật làm tròn mới); việc này làm đỏ thêm ca E4c vì nó dò chữ `const moi = dongGioMoi(s,`. Cần một việc riêng sửa cả bài.
+- Khoảng 40 bài `cong_cu/thu_*.js` chưa đăng ký trong `kiem_tra_truoc_khi_giao.js`, nhiều bài đỏ sẵn (COLY1, QUATANG1, GIAOMA1, VIECDUYET1, HOANTIEN2b, ANHAPP1, THONGBAOKM1, GIAMDOT1).
+- Danh sách đơn dùng chữ 🎓 (máy chủ ghép vào tên món), chi tiết đơn dùng icon quà vì kho cấm biểu tượng cảm xúc trong mã màn hình.
+- `thu_gia_lap.js` chạy sát hạn 120 giây khi máy bận (đo 106 giây lúc chạy cùng việc khác).
 - LUAT §9.3 (việc song song): không xem được nhánh khác vì người gác chặn `git ls-remote`; phiếu dặn DONVI-1c gộp TRƯỚC.
 
 ## Bước 8 — soát độc lập lần 1 (HEAD d1419df) — chép nguyên báo cáo
@@ -515,3 +520,94 @@ Không có lỗ hổng HIGH hay MEDIUM nào đạt độ tin cậy ≥ 0,8 do nh
 - **Đã đọc:** toàn bộ diff `server/` và `client/src/`, kèm code quanh đó ở các chỗ dẫn trên.
 - **Đọc một phần:** `cong_cu/ban_sao/dung.js` và `kiem_tra_truoc_khi_giao.js`. Đoạn diff của bộ kiểm chỉ thêm hai dòng đăng ký bài thử.
 - **Chưa đọc:** `ban_mau_pos/`, `viec/CT-1c/`, phần còn lại của `cong_cu/` (tài liệu, bản mẫu, bài thử — loại trừ 11 và 16) · `client/dist/` (bản build, không có trong diff được giao; chưa kiểm khớp `src`) · thân các route `/claim` và khôi phục sao lưu (không đổi trong nhánh).
+
+### Soát bảo mật lần 2 (HEAD c7b7642a — sau vòng sửa 3)
+
+0 lỗi trước lọc · 0 lỗi sau lọc. Chép nguyên báo cáo:
+
+Soát bảo mật CT-1c lần 2 (HEAD c7b7642a, mốc `4da9bb3^`): No findings
+
+Không có lỗ hổng HIGH / MEDIUM nào đạt độ tin cậy ≥ 0,8. Chỉ đọc code, không chạy bộ kiểm, không thử thật.
+
+1. Vòng sửa 3 (`4a3aa77..HEAD`)
+- `server/`: không đổi dòng nào.
+- `client/src`: đúng MỘT dòng, `pages/Orders.jsx:573`. Emoji được thay bằng icon `<Gift>`. `{phiGiao.ct.ten}` vẫn là nút chữ JSX (React tự thoát ký tự), không mở XSS.
+- 10 file đổi. Ngoài `Orders.jsx` chỉ có: dist (`index.html` đổi tên bundle, và 1 file bundle JS) · 4 file bài thử / kịch bản trong `cong_cu/` · 3 file hồ sơ `viec/CT-1c/`.
+
+2. Đọc lại độc lập phần rủi ro của cả nhánh
+- **Bản chụp `ct_chup` / `mon_khong`:** Máy chủ tự dựng từ cờ món trong DB (`orders.js:594-595`, `717-726`) và ghi cột riêng (`giuCho.js:150-154`). Danh sách trắng `TRUONG_DON` (`giuCho.js:34-36`) không nhận hai khoá này. `POST /orders` gọi `taoDon` không kèm `phien` (`orders.js:1743`), nên thân yêu cầu không chèn được. Lúc chốt dùng `than` đã lưu, và id bản chụp phải trùng (`chuongTrinh.js:75`), nên không ghép được bản chụp với giỏ khác.
+- **`chuong_trinh_id`, `da_xem_giay_to`:** Id kiểm số nguyên dương, truy vấn có tham số (`chuongTrinh.js:28-32`). Mức miễn, %, giá đều từ DB. Đơn App bị chặn (`:74`). `da_xem_giay_to` phải `=== true` (`:78`), là lời xác nhận của nhân viên đã đăng nhập và lưu kèm tên (`orders.js:1437-1440`). Lượt được kiểm lại ngay trong câu ghi.
+- **Voucher màn khách** (`manKhach.js:403-466`): Luật mới chỉ thu hẹp danh sách. Chương trình lạ / tắt → danh sách rỗng. Khách chỉ lật được voucher có trong danh sách; quầy lấy từ khoá màn (`man-khach.js:70`). `trangThai` (`:271-295`) không lộ mã, SĐT hay `luatVc`. Máy chủ vẫn chặn riêng mã % và mã theo món (`orders.js:958-963`).
+- **Hoá đơn quầy / App:** Trường mới ở `hoaDon.js:202`, `220-222` nằm sau `authenticate` (`:246`). App chỉ nhận dòng đã dẹt qua `detTo` (`dongHoaDon.js:68-91`, `111`) với `ctGon`. `da_xem`, `giay_to`, `thanh_tien_ct` không ra App thành trường.
+- **SQL nhãn** (`donQuay.js:87-99`): `bi` là bí danh viết cứng ở chỗ gọi (`'o'`), không nối dữ liệu người dùng.
+- **HTML thô:** quét dòng thêm trong `client/src`: không có `innerHTML`, `dangerouslySetInnerHTML`, `document.write`, `eval`, `fetch`, `localStorage`. Chữ mới ở `InvoicePreview.jsx:716-721` là nút chữ JSX.
+
+Chưa đọc / chưa kiểm
+- Bundle dist đã nén: không đọc nội dung, chưa so băm với `src`.
+- `BanHangMoi.jsx`, `NutChuongTrinh.jsx`, `BanHang/chuongTrinh.js`: chỉ quét mẫu nguy hiểm, không đọc từng dòng.
+- `tinhChuongTrinh` (`uuDai.js`), `dongTopping`: nhánh không sửa, không đọc lại thân hàm.
+- Nội dung bài thử và hồ sơ: chỉ xem danh sách file.
+
+Sau lần này chỉ đổi thêm một dòng bài thử (`cong_cu/thu_QUET2b.js`), không đổi code chạy thật.
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Bước 8 — soát độc lập lần 4 (HEAD c7b7642a) — chép nguyên báo cáo
+
+**KHÔNG ĐẠT: chỉ còn 1 lỗi NHẸ trong bài thử và 1 chỗ thiếu trong hồ sơ. Code chạy thật không thấy lỗi.** Không có lỗi tiền, điểm, ví, bảo mật, chặn nhầm hay ngoài Phạm vi. Soát trên HEAD c7b7642a, `git status` rỗng.
+
+**LỖI TÌM ĐƯỢC**
+
+1. **NHẸ, K2/K4: còn 2 bài cũ bị nhánh này làm đỏ thêm.** Cùng dạng lỗi 3 của lần 3. Cả hai KHÔNG đăng ký trong `kiem_tra_truoc_khi_giao.js` nên `--day-du` không báo.
+   - `cong_cu/thu_QUET2b.js:153`, ca N3: dò nguyên văn `manKhach.chotVoucher(vcChon)`. Code nay là `vcGui` (`BanHangMoi.jsx:462`). Gốc 41/0, HEAD 40 đạt · 1 hỏng.
+   - `cong_cu/thu_GIAMDOT1.js:585`, ca E4c: dò `const moi = dongGioMoi(s,`. Code nay là `gopVaoGio(g, dongGioMoi(s, …), ct)` (`BanHangMoi.jsx:376`). Gốc 76/15, HEAD 75/16. 15 ca đỏ kia có sẵn, chỉ E4c là mới.
+   - Đọc code: hành vi vẫn đúng (chốt đúng danh sách voucher sẽ gửi; dòng giỏ vẫn dựng bằng `dongGioMoi`).
+   - Cách sửa: đổi mẫu dò theo chữ mới, giữ nguyên cả câu, ghi `SỐ CA` + bằng chứng đỏ (LUAT §6.8). Hai file nằm trong Phạm vi `cong_cu/thu_*.js`.
+
+2. **NHẸ, hồ sơ: `trang_thai.md:173` kể thiếu đột biến cũ bị hỏng neo.** Mới ghi 2 cái của CT-1b. Đọc mẫu neo thấy thêm 3 cái không còn khớp code (không chạy các bộ đó):
+   - `viec/QUET-2/dot_bien.py:70` `BV-Q2-GD-CHOT`
+   - `viec/MANKHACH-2b/dot_bien.py:36, 69` `VS-THAN-KHAC-PHIEN`
+   - `viec/GIAM-DOT-1/dot_bien.py:127` `BV-GIO-GOI`
+   - Chỉ cần thêm một dòng Phát hiện.
+
+**A. Lỗi lần 3: ĐÃ HẾT**
+- **`Orders.jsx:573`:** `Gift` đã nạp ở dòng 20, trùng biểu tượng nút chương trình (`AnhMon.jsx:56`). Vẫn so id. Đơn thường không vẽ gì thêm. GIAODIEN4b 61/0, GIAODIEN5 81/0.
+- **C5c, S2, S7, E4:** so từng câu cũ / mới, KHÔNG nới. C5c vẫn so BẰNG (3 → 4) và thêm vế đòi nhãn chương trình. S2, S7, E4 vẫn dò trọn câu, chỉ thay `vcGui, ct`.
+- Tự chạy ba bài này (giống hệt nhau ở hai cây): HEAD 47/0, 89/0, 82/0. Gốc 46/1, 87/2, 81/1, khớp `bang_chung_do.txt`.
+- **Kịch bản 20, bước combo / tab:** đọc code, đúng. Mẫu `^…$` không dính nút chương trình; đòi đủ 4 tab trước, rồi 0 tab sau khi bật. Log `dotbien3.txt` của phiên chính ghi 3 đột biến tab mới BẮT, đối chứng xanh. Mình không tự chạy.
+
+**B. Đường song song**
+- Mình grep `vcChon`, `vcGui` và chữ ký ba hàm trong `cong_cu`, rồi chạy trên HEAD mọi bài chưa đăng ký có nhắc tới file bị đổi.
+- Ngoài lỗi 1, các bài đỏ khác (COLY1, QUATANG1, GIAOMA1, VIECDUYET1, HOANTIEN2b, ANHAPP1, THONGBAOKM1) đỏ cùng số ca trên gốc, tức có sẵn.
+- Không thấy bài nào XANH OAN vì chữ cũ.
+
+**C. dist, Phạm vi, code chết**
+- Bản dist có đúng đoạn icon mới, không còn chuỗi emoji cũ. Commit cuối của `src` và `dist` cùng là 7ecabf16. So băm: chờ phiên chính.
+- Mọi file đổi đều nằm trong Phạm vi. Bộ kiểm chỉ thêm 2 dòng đăng ký.
+- Không thấy code chết trong phần đổi từ lần 3.
+
+**D. Hồ sơ**
+- 93 tên đột biến trong `dot_bien.py` và trong bảng `trang_thai.md` trùng khít. 71 + 12 + 7 + 3 = 93.
+- `SỐ CA` của CT1c 66, DONHOP1 47, UUDAI1 89, MANKHACH2b 82 đúng với số mình chạy. HD1, CT1b, KHOPTIEN2 không chạy lại.
+- Ngoài lỗi 2, không thấy câu sai.
+
+**NGHI NGỜ / GỢI Ý** (không tính lỗi)
+- Danh sách đơn vẫn hiện 🎓 (`donQuay.js:22`), còn chi tiết đơn dùng icon. `DAC_TA.md:233` có ghi 🎓 nên không sai bản vẽ, chỉ hơi lệch nhau.
+- 40 bài `thu_*` chưa đăng ký bộ kiểm, nhiều bài đang đỏ sẵn. Nên ghi Phát hiện để chủ quán quyết.
+
+**NGHIỆM THU: 6/7** · mục thiếu: mục 7 (`--day-du`, `cong.js chay`) chờ phiên chính. Mục 2–6 dựa vào bằng chứng lần 1–3, lần này không chạy lại.
+
+**CHƯA SOÁT ĐƯỢC**
+- Kịch bản 20 sau vòng sửa 3 (kể cả khổ 390), đột biến, khớp tiền, bản mẫu: tránh làm nhiễu phiên chính.
+- Dựng lại dist. In giấy thật, điện thoại thật.
+
+**BÀI HỌC**
+- K4: đổi tên biến thì grep tên cũ trong TẤT CẢ `cong_cu/thu_*.js` và `viec/*/dot_bien.py`, rồi chạy cả bài chưa đăng ký. `--day-du` xanh không có nghĩa là mọi bài xanh.
+
+### Vòng sửa 4 (LUAT §6.5 — chỉ còn lỗi nhẹ, không gọi agent soát nữa)
+
+1. `thu_QUET2b` N3: đổi `vcChon` → `vcGui` trong mẫu dò, vẫn nguyên cả câu. Vá 41/0, gốc 40 đạt · 1 hỏng (`bang_chung_do.txt`).
+   `thu_GIAMDOT1` E4c: KHÔNG sửa. Bài này đã đỏ 15 ca từ trước (đơn thử trả thiếu tiền theo luật làm tròn mới); sửa một mẫu dò thì cổng A11 bắt cả bài phải xanh → thành việc sửa 15 ca của việc khác. Ghi Phát hiện.
+2. Thêm dòng Phát hiện về neo đột biến cũ và các bài chưa đăng ký.
+
+SOÁT LẦN CUỐI: chat soát thay
