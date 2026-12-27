@@ -210,7 +210,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
   (một lần) rồi **Xem ảnh** — CHỈ người duyệt khoản / quản lý / chủ quán thấy nút (cờ máy chủ). Duyệt xong ở Cần duyệt cũng hiện ngay nút phiếu chi / ảnh.
 
 **Combo ở quầy (COMBO-1b, chủ quán chốt bản chạy thử 3.1 + 26.12)** — `thu/thu_combo.js`
-- `[CHẮC]` Ô nhóm **Combo** chỉ hiện khi có combo đang chạy ở quầy và KHÔNG bán đơn sàn. Mỗi combo: ảnh, tên, món mặc định nối " + ", giá lẻ gạch ngang (khi cao hơn),
+- `[CHẮC]` Ô nhóm **Combo** chỉ hiện khi có combo đang chạy ở quầy; đang bán đơn sàn thì chỉ hiện combo chủ quán đã bật ở sàn đó (COMBO-1d). Mỗi combo: ảnh, tên, món mặc định nối " + ", giá lẻ gạch ngang (khi cao hơn),
   giá combo. Món mặc định ngừng bán → mờ, "Hết hàng", không bấm được.
 - `[CHẮC]` Bấm combo → khung chọn: mỗi ô một hàng nút, món mặc định chọn sẵn ("mặc định"), món đổi ghi "+10.000đ" hoặc "đổi miễn phí"; ô không có món đổi ghi "(cố định)".
   Dưới món đang chọn là topping của CHÍNH món đó (giá topping thường, cùng giới hạn phần); đổi món thì topping món cũ bỏ. Có ghi chú và số lượng cho cả combo.
@@ -219,6 +219,8 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Đã chọn mã / voucher % rồi mới thêm combo → **tự gỡ** và báo "Đã gỡ …: <lý do máy chủ>. Mã chưa bị tính là đã dùng."; voucher tiền giữ.
 - `[CHẮC]` Bill: một dòng combo + món bên trong (không ghi tiền; món đổi ghi chênh; topping có tiền). Combo tắt tích điểm: dòng "KHÔNG TÍCH ĐIỂM" ngay dưới dòng combo.
   Tem: mỗi ly bên trong một tem, chữ nhỏ tên combo; món không cần tem thì không in. Làm lại: từng món, nhãn "trong combo"; hoàn / huỷ chỉ theo cả đơn.
+- `[CHẮC]` **Combo trên sàn (COMBO-1d, chủ quán 26.12)** — `thu/thu_combosan.js`. Cài đặt › Kênh bán: mỗi sàn bật / tắt từng combo (mặc định tắt) + giá riêng cả combo; trống = giá quầy + % sàn,
+  tròn 1.000đ. Tiền chênh và topping cũng + % sàn. Giỏ đơn sàn: combo một dòng, ✎ sửa giá CẢ combo (gồm chênh, chưa gồm topping). Bill túi: một dòng + món bên trong, không dòng "không tích điểm".
 
 **Chương trình đặc biệt ở quầy (CT-1c, chủ quán chốt Q1–Q14 ở CT-1b)** — `thu/thu_chuongtrinh.js`
 - `[CHẮC]` Mỗi chương trình đang chạy = một nút ảnh + tên trên thực đơn. Không có chương trình → không vẽ gì. Chỉ đơn Tại quầy: đơn sàn, đơn giao, giỏ có combo / gói nạp / thẻ /
@@ -249,7 +251,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 7 · KIỂM BẢN MẪU CÒN NGUYÊN
 
 ```bash
-bash chay_thu.sh          # phải: TỔNG: 554 đạt · 0 hỏng (CT-1c: +48 chương trình, +4 dòng hộ, 502 → 554; DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326; LAM-LAI-1: +25 → 351; LAM-TRON-1: +19 → 370; KENH-1b: +11 → 381 — chat đo lúc ghép 17.12; LAM-TRON-1b: +1 → 382 — chat đo lúc ghép 18.12; HOAN-TIEN-2b: +26 → 408; MANKHACH-2b: +13 → 421 — chat đo lúc ghép 18.12; MANKHACH-2c: +11 → 432; MANKHACH-3: +12 → 444; đo lại trước COMBO-1b: 460; COMBO-1b: +42 → 502)
+bash chay_thu.sh          # phải: TỔNG: 570 đạt · 0 hỏng (COMBO-1d: +16 combo trên sàn, 554 → 570; CT-1c: +48 chương trình, +4 dòng hộ, 502 → 554; DON-GOP-1: 190 → 224; HUY-LIEN-1: 224 → 235; TAM-DUNG-BH-1: +25 → 260; NHAN-MON-1: +6 → 266; … → 273 (đo 13.12); KENH-1: +53 → 326; LAM-LAI-1: +25 → 351; LAM-TRON-1: +19 → 370; KENH-1b: +11 → 381 — chat đo lúc ghép 17.12; LAM-TRON-1b: +1 → 382 — chat đo lúc ghép 18.12; HOAN-TIEN-2b: +26 → 408; MANKHACH-2b: +13 → 421 — chat đo lúc ghép 18.12; MANKHACH-2c: +11 → 432; MANKHACH-3: +12 → 444; đo lại trước COMBO-1b: 460; COMBO-1b: +42 → 502)
 ```
 - `[CHẮC]` Bài nào **không in ra được kết quả** bị tính là **SẬP = hỏng** — bộ chạy không bao giờ im lặng bỏ qua.
 - `[CHẮC]` Sửa bản mẫu xong mà số phép thử **giảm**, hoặc có bài sập, là đã làm hỏng một hành vi đã chốt.

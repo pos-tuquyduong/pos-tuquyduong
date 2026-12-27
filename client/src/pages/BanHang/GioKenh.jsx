@@ -11,7 +11,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { HoaDonTo } from '../../components/InvoicePreview';
 import { danhSachTo } from '../../utils/hoaDon';
 import { oSoDon } from '../../utils/inPhieu';
-import { MA_SAN_TOI_DA, chuanMaSan, dongKenh, ghiDuocKenh, giaTpKenh, loiGiam, phanTram, soDong, thanDonKenh, tienKenh } from './kenh';
+import { laCombo, soMonCua } from './combo';   // COMBO-1d
+import { MA_SAN_TOI_DA, chuanMaSan, dongKenh, ghiDuocKenh, loiGiam, monXemTruoc, phanTram, soDong, thanDonKenh, tienKenh } from './kenh';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const TEN_KHACH_TOI_DA = 60;
@@ -48,12 +49,7 @@ export default function GioKenh({ kenh, bang, gio, setGio, onMoDong, caiDatHoaDo
   const hdXem = useMemo(() => (!xem ? null : {
     don: { so_bill: '', gio: null, nhan_vien: user?.username || '' },
     khach: { la_khach_le: true },
-    mon: gio.flatMap((d) => {
-      const k = dongKenh(bang, d);
-      return [{ so_luong: d.quantity, ten: d.product_name, ghi_chu: d.note || '', thanh_tien: k.giaDung * d.quantity },
-        ...(d.topping || []).map((t) => ({ topping_cua: d.key, so_luong: t.so_phan * d.quantity, so_phan: t.so_phan, ten: t.name,
-          thanh_tien: (giaTpKenh(bang, t.product_id) || 0) * t.so_phan * d.quantity }))];
-    }),
+    ...monXemTruoc(bang, gio),   // COMBO-1d: món lẻ + combo (một dòng, món bên trong thụt vào)
     tien: { tong: x.tong },
     thanh_toan: x.tong > 0 ? [{ loai: 'san', so_tien: x.tong, ten: kenh.ten }] : [],
     ma_nhan_diem: null,
@@ -93,7 +89,7 @@ export default function GioKenh({ kenh, bang, gio, setGio, onMoDong, caiDatHoaDo
   return (
     <div className="bh-cot-gio">
       <div className="bh-gio-dau">
-        <span>{haiTrang && <button className="bh-nut-nho" onClick={onThemMon}><ArrowLeft size={14} /> Thêm món</button>} Giỏ {kenh.ten} · {gio.reduce((s, m) => s + m.quantity, 0)} ly</span>
+        <span>{haiTrang && <button className="bh-nut-nho" onClick={onThemMon}><ArrowLeft size={14} /> Thêm món</button>} Giỏ {kenh.ten} · {gio.reduce((s, m) => s + soMonCua(m), 0)} ly</span>
         <button className="bh-nut-nho" disabled={!gio.length} onClick={() => setGio([])}>Xoá hết</button>
       </div>
       <div className="bh-gio-ds">
@@ -105,14 +101,15 @@ export default function GioKenh({ kenh, bang, gio, setGio, onMoDong, caiDatHoaDo
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="bh-dong-ten" style={{ flex: 1, textAlign: 'left', background: 'none', border: 0, padding: 0 }} onClick={() => onMoDong(d)}>
                   <b>{d.quantity} x {d.product_name}</b>
+                  {laCombo(d) && d.chon.map((x) => <div key={x.o} className="bh-combo-mon">· {x.ten}{x.chenh > 0 && d.gia_sua == null ? ` (+${vnd(x.chenh)})` : x.doi ? ' (đổi)' : ''}{x.topping.map((t) => ` + ${t.name}${t.so_phan > 1 ? ` ×${t.so_phan}` : ''}`).join('')}</div>)}
                   {(d.topping || []).map((t) => <div key={t.product_id} className="bh-dong-tp">+ {t.name}{t.so_phan > 1 ? ` ×${t.so_phan}` : ''}</div>)}
                   {d.note && <div className="bh-dong-note">{d.note}</div>}
-                  {k.gia == null && <div className="bh-dong-note" style={{ color: 'var(--bh-do)' }}>Món chưa có giá {kenh.ten} — bỏ khỏi giỏ</div>}
+                  {k.gia == null && <div className="bh-dong-note" style={{ color: 'var(--bh-do)' }}>{laCombo(d) ? `Combo không còn bán trên ${kenh.ten}` : `Món chưa có giá ${kenh.ten}`} — bỏ khỏi giỏ</div>}
                 </button>
                 <div className="bh-dong-tien"><b>{vnd(k.tien)}</b></div>
               </div>
               {suaKey === d.key ? (
-                <input autoFocus inputMode="numeric" placeholder={`Giá ${kenh.ten} mới cho 1 ly (đồng)`} defaultValue={d.gia_sua ?? ''}
+                <input autoFocus inputMode="numeric" placeholder={laCombo(d) ? `Giá ${kenh.ten} mới cho 1 combo, chưa tính topping (đồng)` : `Giá ${kenh.ten} mới cho 1 ly (đồng)`} defaultValue={d.gia_sua ?? ''}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} onBlur={(e) => datGiaSua(d.key, e.target.value)}
                   style={{ width: '100%', minHeight: 36, border: '1px solid #fed7aa', borderRadius: 8, padding: '0 0.5rem', marginTop: 4 }} />
               ) : (

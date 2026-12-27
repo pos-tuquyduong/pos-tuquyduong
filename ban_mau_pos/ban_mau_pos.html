@@ -326,18 +326,24 @@ const COMBO=[
   {id:2,ten:'Combo Chiều',gia:60000,hang:{},diem:false,o:[{ten:'Trà',md:'DNL',doi:[]},{ten:'Trà thứ hai',md:'NTL',doi:[]}],kem:[]},
   {id:3,ten:'Combo Nước Ép',gia:90000,hang:{},diem:true,het:true,o:[{ten:'Ly 1',md:'CT1',doi:[]},{ten:'Ly 2',md:'CT2',doi:[]}],kem:[]},
 ];
+// COMBO-1d (chủ quán 26.12): combo bán trên sàn — công tắc + giá riêng cả combo ở từng kênh (KENH[].cb). Giá riêng trống = giá quầy + % kênh, tròn 1.000đ; chênh + topping cũng + %.
+const cbTai=(id,kid)=>{ const c=cbCua(id); if(!kid) return c; const k=kenhCua(kid), x=k.cb[id]||{};
+  return {...c,gia:x.gia!=null?x.gia:giaKenh(c.gia,k),o:c.o.map(o=>({...o,doi:o.doi.map(d=>({...d,chenh:giaKenh(d.chenh,k)}))}))}; };
+const cbBanO=(id,kid)=>!kid||!!(kenhCua(kid).cb[id]||{}).ban;
+const dsCbO=()=>COMBO.filter(c=>cbBanO(c.id,S.kenh));
 const cbCua=id=>COMBO.find(c=>c.id===id), monCb=ma=>SP.find(x=>x.ma===ma)||SP_AN.find(x=>x.ma===ma), canTem=ma=>SP.some(x=>x.ma===ma);
 const giaLeCb=c=>c.o.reduce((s,o)=>s+monCb(o.md).gia,0);
 const chenhO=(c,i,ma)=>((c.o[i].doi.find(x=>x.ma===ma)||{}).chenh)||0;
 const chenhCb=(c,chon)=>chon.reduce((s,x,i)=>s+chenhO(c,i,x.ma),0);
 const hangCb=c=>S.khach?(c.hang[S.khach.hang]||0):0;                 // % riêng của combo theo hạng khách đang chọn
 const tienCb=(c,chon)=>Math.round((c.gia+chenhCb(c,chon))*(100-hangCb(c))/100);
-const tpCb=chon=>chon.reduce((s,x)=>s+(x.tps||[]).reduce((a,y)=>a+tpCua(y.ma).gia*y.so,0),0);
+const tpCb=(chon,kid)=>chon.reduce((s,x)=>s+(x.tps||[]).reduce((a,y)=>a+giaTpDong({kenh:kid},y.ma)*y.so,0),0);
 const khoaCb=(id,chon,note)=>[id,...chon.map(x=>x.ma+':'+khoaTp(x.tps)),note||''].join('|');
 const coCb=()=>S.gio.some(g=>g.cb);
 // Tách một dòng combo thành từng món thật (tem, phiếu pha chế, làm lại). Dòng thường giữ nguyên. Ghi chú của combo đi theo món đầu.
 const traiCb=mon=>mon.flatMap(g=>g.cb?g.cb.chon.map((x,i)=>({ma:x.ma,ten:monCb(x.ma).ten,gia:monCb(x.ma).gia,sl:g.sl,chon:[],rieng:i?'':g.rieng,tps:x.tps||[],cbTen:g.ten})):[g]);
-const conCb=g=>g.cb?g.cb.chon.map((x,i)=>{ const p=chenhO(cbCua(g.cb.id),i,x.ma); return {ten:monCb(x.ma).ten,doi:x.ma!==cbCua(g.cb.id).o[i].md,chenh:p,tps:x.tps||[]}; }):[];
+const conCb=g=>g.cb?g.cb.chon.map((x,i)=>{ const p=g.giaSua!=null?0:chenhO(cbTai(g.cb.id,g.kenh),i,x.ma);   // đã ✎ sửa giá cả combo → không ghi chênh riêng
+  return {ten:monCb(x.ma).ten,doi:x.ma!==cbCua(g.cb.id).o[i].md,chenh:p,tps:x.tps||[]}; }):[];
 const conChu=g=>conCb(g).map(x=>x.ten).join(' + ');
 const monGio=()=>S.gio.map(g=>g.cb?{...g,gia:tienCb(cbCua(g.cb.id),g.cb.chon)}:{...g});   // ghi đơn: chụp giá lúc bán
 const khongDiem=()=>S.gio.reduce((s,g)=>s+(g.cb&&!cbCua(g.cb.id).diem?giaLy(g)*g.sl:0),0);   // combo tắt "Tích điểm"
@@ -386,7 +392,7 @@ const TOPPING_TOI_DA_PHAN=3;   // máy chủ trả ở menu (utils/topping.js) �
 const tpCua=ma=>TP.find(x=>x.ma===ma);
 const gcCua=ma=>{ const s=SP.find(x=>x.ma===ma); return s&&s.gc?s.gc:s?GHICHU:[]; };
 // Giá một ly = món + Σ topping × phần. Máy chủ tự tra lại (POST /orders/tinh-thu) — số này chỉ để hiện.
-const giaLy=g=>g.cb?tienCb(cbCua(g.cb.id),g.cb.chon)+tpCb(g.cb.chon):(g.giaSua!=null?g.giaSua:g.gia)+(g.tps||[]).reduce((s,x)=>s+giaTpDong(g,x.ma)*x.so,0);   // KENH-1: dòng sàn đã ✎ sửa giá thì dùng giá sửa
+const giaLy=g=>g.cb?(g.giaSua!=null?g.giaSua:tienCb(cbTai(g.cb.id,g.kenh),g.cb.chon))+tpCb(g.cb.chon,g.kenh):(g.giaSua!=null?g.giaSua:g.gia)+(g.tps||[]).reduce((s,x)=>s+giaTpDong(g,x.ma)*x.so,0);   // KENH-1: dòng sàn đã ✎ sửa giá thì dùng giá sửa
 // Phần topping cả giỏ đang cần (cả dòng bán riêng), bỏ dòng `boK` (dòng đang sửa) — MỘT hàm cho lúc chọn và lúc thêm.
 const tpCan=(ma,boK)=>S.gio.reduce((s,g)=>s+(g.k===boK?0:(((g.tps||[]).find(x=>x.ma===ma)||{}).so||0)*g.sl+(g.tpRieng===ma?g.sl:0)+(g.cb?g.cb.chon.reduce((a,x)=>a+(((x.tps||[]).find(y=>y.ma===ma)||{}).so||0),0)*g.sl:0)),0);
 const khoaTp=tps=>(tps||[]).map(x=>x.ma+'x'+x.so).sort().join(',');
@@ -394,10 +400,10 @@ const TEM_TOI_DA=40;
 // ─── KENH-1 (chủ quán 01–02.11 + 13.12): kênh bán do chủ quán cài ở Cài đặt › Kênh bán — tên, màu, tiền tố số bill, % (PHẦN NGHÌN: 250 = 25%,
 // số nguyên). Máy thật: 4 kênh làm sẵn, mặc định TẮT; bản mẫu bật sẵn GrabFood + ShopeeFood để xem. Máy chủ TỰ TÍNH lại giá lúc ghi — màn chỉ hiện.
 const KENH=[
-  {id:1,ten:'GrabFood',tt:'GF',mau:'#00a64f',bat:true,cong:250,phi:250,thue:45,rieng:{TDN:55000}},
-  {id:2,ten:'ShopeeFood',tt:'SF',mau:'#ee4d2d',bat:true,cong:250,phi:230,thue:45,rieng:{}},
-  {id:3,ten:'beFood',tt:'BE',mau:'#ca8a04',bat:false,cong:200,phi:180,thue:45,rieng:{}},
-  {id:4,ten:'Xanh SM Ngon',tt:'XS',mau:'#0891b2',bat:false,cong:200,phi:200,thue:45,rieng:{}},
+  {id:1,ten:'GrabFood',tt:'GF',mau:'#00a64f',bat:true,cong:250,phi:250,thue:45,rieng:{TDN:55000},cb:{1:{ban:true}}},
+  {id:2,ten:'ShopeeFood',tt:'SF',mau:'#ee4d2d',bat:true,cong:250,phi:230,thue:45,rieng:{},cb:{}},
+  {id:3,ten:'beFood',tt:'BE',mau:'#ca8a04',bat:false,cong:200,phi:180,thue:45,rieng:{},cb:{}},
+  {id:4,ten:'Xanh SM Ngon',tt:'XS',mau:'#0891b2',bat:false,cong:200,phi:200,thue:45,rieng:{},cb:{}},
 ];
 const NV='Hoa';                                   // người đang đăng nhập (giả) — máy thật lấy từ phiên
 const kenhCua=id=>KENH.find(k=>k.id===id);
@@ -580,7 +586,7 @@ function khungTopping(){ const K=S.khungTp; if(!K) return ''; const s=SP.find(x=
       <button class="nut" style="flex:1" onclick="luuKhungTp()">${K.sua!=null?'Lưu':'Thêm vào giỏ'} · ${t(giaLy({gia:S.kenh?giaKenhMon(s,kenhCua(S.kenh)):s.gia,tps:K.tps,kenh:S.kenh})*K.sl)}</button>
       ${K.sua!=null?'<button class="nut xam" onclick="xoaDongTp()">Xoá</button>':''}</div></div></div>`; }
 // ─── COMBO-1b: khung chọn combo — mỗi ô một hàng nút, mặc định chọn sẵn; dưới món đã chọn là topping của CHÍNH món đó ───
-function moCb(id){ if(S.buoc!=='chon'||S.ve!=='moi'||S.kenh||S.ct) return; const c=cbCua(id); if(!c||c.het) return;
+function moCb(id){ if(S.buoc!=='chon'||S.ve!=='moi'||S.ct||!cbBanO(id,S.kenh)) return; const c=cbCua(id); if(!c||c.het) return;
   S.khungCb={id,chon:c.o.map(o=>({ma:o.md,tps:[]})),sl:1,note:'',sua:null}; ve(); }
 function suaCb(k){ const g=S.gio.find(x=>x.k===k); if(!g||!g.cb) return; S.khungCb={id:g.cb.id,chon:g.cb.chon.map(x=>({ma:x.ma,tps:x.tps.map(y=>({...y}))})),sl:g.sl,note:g.rieng,sua:k}; ve(); }
 function cbDoi(i,ma){ const K=S.khungCb; if(!K||K.chon[i].ma===ma) return; const o=cbCua(K.id).o[i]; if(o.md!==ma&&!o.doi.some(x=>x.ma===ma)) return;
@@ -594,26 +600,26 @@ function cbTp(i,ma,d){ const K=S.khungCb; if(!K) return; const tps=K.chon[i].tps
   x?x.so++:tps.push({ma,so:1}); ve(); }
 function cbSl(d){ const K=S.khungCb, n=Math.max(1,K.sl+d), vuot=TP.find(x=>cbDung(x.ma)*n>cbCon(x.ma)&&cbDung(x.ma)); if(vuot) return thongBao(`${vuot.ten} không đủ cho ${n} combo`); K.sl=n; ve(); }
 function luuKhungCb(){ const K=S.khungCb; if(!K) return; const c=cbCua(K.id), khoa=khoaCb(K.id,K.chon,K.note.trim());
-  const cu=S.gio.find(g=>g.k===K.sua), trung=S.gio.find(g=>g.cb&&g!==cu&&khoaCb(g.cb.id,g.cb.chon,g.rieng)===khoa);   // cùng combo cùng lựa chọn → cộng số lượng
+  const cu=S.gio.find(g=>g.k===K.sua), trung=S.gio.find(g=>g.cb&&g!==cu&&g.giaSua==null&&khoaCb(g.cb.id,g.cb.chon,g.rieng)===khoa);   // cùng combo cùng lựa chọn → cộng số lượng
   if(trung){ trung.sl+=K.sl; if(cu) S.gio=S.gio.filter(g=>g!==cu); }
-  else { const g={k:cu?cu.k:++S.khoa,ma:'COMBO',ten:c.ten,gia:c.gia,kenh:null,sl:K.sl,chon:[],rieng:K.note.trim(),tps:[],cb:{id:K.id,chon:K.chon}}; if(cu) S.gio[S.gio.indexOf(cu)]=g; else S.gio.push(g); }
+  else { const g={k:cu?cu.k:++S.khoa,ma:'COMBO',ten:c.ten,gia:S.kenh?tienCb(cbTai(K.id,S.kenh),K.chon):c.gia,kenh:S.kenh,sl:K.sl,chon:[],rieng:K.note.trim(),tps:[],cb:{id:K.id,chon:K.chon}}; if(cu) S.gio[S.gio.indexOf(cu)]=g; else S.gio.push(g); }
   S.khungCb=null; ve(); }
 function xoaCb(){ const K=S.khungCb; if(K&&K.sua!=null) S.gio=S.gio.filter(g=>g.k!==K.sua); S.khungCb=null; ve(); }
-function khungCombo(){ const K=S.khungCb; if(!K) return ''; const c=cbCua(K.id), ch=chenhCb(c,K.chon), pt=hangCb(c), tp=tpCb(K.chon);
+function khungCombo(){ const K=S.khungCb; if(!K) return ''; const c=cbTai(K.id,S.kenh), ch=chenhCb(c,K.chon), pt=hangCb(c), tp=tpCb(K.chon,S.kenh);
   return `<div class="lop-tp" id="khung-cb"><div class="khung-tp khung-cb"><div style="display:flex;justify-content:space-between"><b>${c.ten}</b><button onclick="S.khungCb=null;ve()">✕</button></div>
     ${c.o.map((o,i)=>`<div class="o-cb"><b>${o.ten}</b>${o.doi.length?'':' <small style="color:var(--mo)">(cố định)</small>'}
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${[{ma:o.md},...o.doi].map(x=>`<button class="chip-cb${K.chon[i].ma===x.ma?' on':''}" onclick="cbDoi(${i},'${x.ma}')">${monCb(x.ma).ten}<small>${x.ma===o.md?'mặc định':x.chenh?'+'+t(x.chenh):'đổi miễn phí'}</small></button>`).join('')}</div>
       ${(monCb(K.chon[i].ma).tp||[]).length?`<div class="muc-tp">Topping · ${monCb(K.chon[i].ma).ten}</div><div class="luoi-tp">${monCb(K.chon[i].ma).tp.map(ma=>{ const x=tpCua(ma), so=(K.chon[i].tps.find(y=>y.ma===ma)||{}).so||0, het=x.ton<=0;
-        return `<button class="o-tp${so?' on':''}" ${het?'disabled':''} onclick="cbTp(${i},'${ma}',1)">${so?`<b class="so-tp">${so}</b>`:''}<span>${x.ten}</span><small>${het?'Hết':'+'+t(x.gia)}</small></button>${so?`<button class="bot-tp" onclick="cbTp(${i},'${ma}',-1)">−</button>`:''}`; }).join('')}</div>`:''}</div>`).join('')}
+        return `<button class="o-tp${so?' on':''}" ${het?'disabled':''} onclick="cbTp(${i},'${ma}',1)">${so?`<b class="so-tp">${so}</b>`:''}<span>${x.ten}</span><small>${het?'Hết':'+'+t(giaTpDong({kenh:S.kenh},ma))}</small></button>${so?`<button class="bot-tp" onclick="cbTp(${i},'${ma}',-1)">−</button>`:''}`; }).join('')}</div>`:''}</div>`).join('')}
     <div class="kq-cb" id="kq-cb">Combo ${t(c.gia)}${ch?` + chênh ${t(ch)}`:''}${tp?` + topping ${t(tp)}`:''}${pt?` − hạng ${S.khach.hang} ${pt}%`:''} → <b>${t(tienCb(c,K.chon)+tp)}</b></div>
-    ${c.kem.length?`<div class="muc-tp">Mua kèm · giá thường như món lẻ</div><div style="display:flex;gap:6px;flex-wrap:wrap">${c.kem.map(ma=>`<button class="chip-cb" onclick="them('${ma}')">＋ ${monCb(ma).ten}<small>${t(giaMon(monCb(ma)))}</small></button>`).join('')}</div>`:''}
+    ${c.kem.length?`<div class="muc-tp">Mua kèm · giá ${S.kenh?kenhCua(S.kenh).ten:'thường'} như món lẻ</div><div style="display:flex;gap:6px;flex-wrap:wrap">${c.kem.map(ma=>`<button class="chip-cb" onclick="them('${ma}')">＋ ${monCb(ma).ten}<small>${t(giaMon(monCb(ma)))}</small></button>`).join('')}</div>`:''}
     <input id="cb-note" maxlength="200" placeholder="✎ Ghi chú cho combo" value="${K.note.replace(/"/g,'&quot;')}" oninput="S.khungCb.note=this.value" style="width:100%;box-sizing:border-box;margin-top:8px;padding:7px;border:1px solid var(--vien);border-radius:8px">
     <div style="display:flex;gap:6px;align-items:center;margin-top:8px"><button onclick="cbSl(-1)">−</button><b>${K.sl}</b><button onclick="cbSl(1)">＋</button>
       <button class="nut" style="flex:1" onclick="luuKhungCb()">${K.sua!=null?'Lưu':'Thêm vào giỏ'}</button>${K.sua!=null?'<button class="nut xam" onclick="xoaCb()">Xoá</button>':''}</div></div></div>`; }
-const luoiCb=()=>COMBO.map(c=>`<div class="sp cb ${c.het?'het':''}" onclick="moCb(${c.id})"><span class="bg ${c.het?'b0':'bs'}">${c.het?'Hết hàng':'Combo'}</span><div class="ic">🍱</div><div class="tn">${c.ten}</div>
-  <div style="font-size:.68rem;color:var(--mo)">${c.o.map(o=>monCb(o.md).ten).join(' + ')}</div><div class="gi">${giaLeCb(c)>c.gia?`<span class="gia-gach">${t(giaLeCb(c))}</span>`:''}${t(c.gia)}</div></div>`).join('');
+const luoiCb=()=>dsCbO().map(c=>({...cbTai(c.id,S.kenh),le:S.kenh?c.o.reduce((s,o)=>s+giaKenhMon(monCb(o.md),kenhCua(S.kenh)),0):giaLeCb(c)})).map(c=>`<div class="sp cb ${c.het?'het':''}" onclick="moCb(${c.id})"><span class="bg ${c.het?'b0':'bs'}">${c.het?'Hết hàng':'Combo'}</span><div class="ic">🍱</div><div class="tn">${c.ten}</div>
+  <div style="font-size:.68rem;color:var(--mo)">${c.o.map(o=>monCb(o.md).ten).join(' + ')}</div><div class="gi">${c.le>c.gia?`<span class="gia-gach">${t(c.le)}</span>`:''}${t(c.gia)}${S.kenh?` <span class="gia-goc-kenh">quầy ${t(cbCua(c.id).gia)}</span>`:''}</div></div>`).join('');
 // Món bên trong một dòng combo — MỘT cách vẽ cho giỏ, bill chờ thu, ngăn đơn (tiền của món không hiện; chênh và topping có hiện).
-const dongConCb=(g,lop='dong-cb')=>conCb(g).map(x=>`<div class="${lop}">· ${x.ten}${x.chenh?` (+${t(x.chenh)})`:x.doi?' (đổi)':''}${x.tps.map(y=>` + ${tpCua(y.ma).ten}${y.so>1?' ×'+y.so:''} ${t(tpCua(y.ma).gia*y.so)}`).join('')}</div>`).join('');
+const dongConCb=(g,lop='dong-cb')=>conCb(g).map(x=>`<div class="${lop}">· ${x.ten}${x.chenh?` (+${t(x.chenh)})`:x.doi?' (đổi)':''}${x.tps.map(y=>` + ${tpCua(y.ma).ten}${y.so>1?' ×'+y.so:''} ${t(giaTpDong(g,y.ma)*y.so)}`).join('')}</div>`).join('');
 const dongTpGio=g=>(g.tps||[]).map(x=>`<div class="dong-tp">+ ${tpCua(x.ma).ten}${x.so>1?' ×'+x.so:''} <span>${t(giaTpDong(g,x.ma)*x.so*g.sl)}</span></div>`).join('');
 function doi(k,d){ const c=S.gio.find(g=>g.k===k); c.sl+=d; if(c.sl<1) S.gio=S.gio.filter(g=>g!==c); ve(); }
 function lat(k,gc){ const c=S.gio.find(g=>g.k===k); const i=c.chon.indexOf(gc); i>=0?c.chon.splice(i,1):c.chon.push(gc); ve(); }
@@ -906,7 +912,7 @@ function hangKenh(){ const ds=kenhBat(); if(!ds.length) return '';
   return `<div class="hang-kenh" id="hang-kenh">${chip(0,'🏪 Tại quầy','#475569')}${ds.map(k=>chip(k.id,k.ten,k.mau)).join('')}</div>${S.hoiKenh!=null?`<div class="hoi-kenh" id="hoi-kenh">Đổi sang <b>${S.hoiKenh?kenhCua(S.hoiKenh).ten:'Tại quầy'}</b> sẽ làm trống giỏ (giá quầy và giá kênh khác nhau).
     <button class="nv" id="kenh-dong-y" onclick="doiKenh(${S.hoiKenh})">Đổi</button> <button class="nv" id="kenh-thoi" onclick="S.hoiKenh=null;ve()">Thôi</button></div>`:''}`; }
 function chonKenh(id){ if((S.kenh||0)===id){ S.hoiKenh=null; ve(); return; } if(S.gio.length){ S.hoiKenh=id; ve(); return; } doiKenh(id); }
-function doiKenh(id){ boCt(); Object.assign(S,{kenh:id||null,hoiKenh:null,gio:[],maSan:'',tenSan:'',giamQuan:'',suaGia:null,loiSan:null,khach:null,timKH:'',giao:null,maKM:'',maGo:'',moTM:false});
+function doiKenh(id){ boCt(); if(S.tab==='cb') S.tab='tatca'; Object.assign(S,{kenh:id||null,hoiKenh:null,gio:[],maSan:'',tenSan:'',giamQuan:'',suaGia:null,loiSan:null,khach:null,timKH:'',giao:null,maKM:'',maGo:'',moTM:false});
   boVoucher(); ve(); }
 // Giảm quán chịu: số nguyên 0 ≤ giảm ≤ tổng giá kênh (máy chủ: GIAM_QUAN_SAI). Trống = 0.
 // KENH-1b: ô tiền của đơn sàn nhận dấu ngàn đúng mẫu ("28.000", "28,000", "1.500.000" → 28000…); "1,5" / "28.00" → NaN (báo lỗi, không đoán). Trống = 0.
@@ -936,7 +942,7 @@ function khungKenh(){ const k=kenhCua(S.kenh), co=S.gio.length>0, loi=giamLoi(),
     <button class="nutto" id="xem-san" style="background:${k.mau}" ${kenhSan()?'':'disabled'} onclick="xemTruoc('san')">🖨 Xem trước &amp; In<small>${S.maSan.trim()?'bấm In mới ghi đơn':'gõ mã đơn sàn để in'}</small></button></div>`; }
 // ✎ sửa giá từng dòng — CHỈ dòng của đơn sàn (đơn quầy không có nút này; máy chủ đường quầy không nhận giá). Ghi người sửa + giá kênh gốc.
 const oSuaGia=g=>{ const k=kenhCua(g.kenh);
-  return S.suaGia===g.k?`<div class="o-rieng" style="background:#fff7ed;border-color:#fed7aa"><span style="color:#b45309">✎</span><input id="sua-gia-${g.k}" inputmode="numeric" placeholder="Giá ${k.ten} mới cho 1 ly (đồng)" value="${g.giaSua!=null?g.giaSua:''}" onkeydown="if(event.key==='Enter')this.blur()" onblur="datGiaSua(${g.k},this.value)"></div>`
+  return S.suaGia===g.k?`<div class="o-rieng" style="background:#fff7ed;border-color:#fed7aa"><span style="color:#b45309">✎</span><input id="sua-gia-${g.k}" inputmode="numeric" placeholder="Giá ${k.ten} mới cho 1 ${g.cb?'combo, chưa tính topping':'ly'} (đồng)" value="${g.giaSua!=null?g.giaSua:''}" onkeydown="if(event.key==='Enter')this.blur()" onblur="datGiaSua(${g.k},this.value)"></div>`
     :`<button class="sua-gia" id="nut-sua-gia-${g.k}" onclick="S.suaGia=${g.k};ve()">✎ giá</button>${g.giaSua!=null?` <span class="da-sua" id="da-sua-${g.k}">đã sửa · giá ${k.ten} <s>${t(g.gia)}</s> → ${t(g.giaSua)} (${g.suaBoi})</span>`:''}`; };
 function datGiaSua(k,v){ const c=S.gio.find(g=>g.k===k); S.suaGia=null; if(!c||!c.kenh){ ve(); return; } v=String(v).trim();
   if(v===''||soDongGo(v)===c.gia){ delete c.giaSua; delete c.suaBoi; ve(); return; }
@@ -978,7 +984,7 @@ function inVaGhiSan(){ if(!kenhSan()) return; const k=kenhCua(S.kenh), ma=chuanM
   setTimeout(()=>{ S.den={}; ve(); },1400);
   S.buoc='chon'; S.kieu=null; doiKenh(null);                   // in xong về "Tại quầy" — đơn kế tiếp mặc định là đơn quầy
   thongBao(`🛍 ${k.ten} ${oSoSan(d)} đã ghi · đang in · không tích điểm, không vào két`); }
-const dongSan=d=>d.mon.map(g=>`<div class="d"><span>${g.ten} ×${g.sl}</span><span>${t((g.giaSua!=null?g.giaSua:g.gia)*g.sl)}</span></div>${(g.tps||[]).map(x=>`<div class="d tp-in"><span>+ ${tpCua(x.ma).ten}${x.so>1?' x'+x.so:''}</span><span>${t(giaTpDong(g,x.ma)*x.so*g.sl)}</span></div>`).join('')}${chonCua(g)?`<div class="gc">${chonCua(g)}</div>`:''}${g.rieng?`<div class="gc">✎ ${g.rieng}</div>`:''}`).join('');
+const dongSan=d=>d.mon.map(g=>`<div class="d"><span>${g.ten} ×${g.sl}</span><span>${t((g.giaSua!=null?g.giaSua:g.gia)*g.sl)}</span></div>${conCb(g).map(x=>`<div class="d cb-in"><span>· ${x.ten}${x.chenh?` (+${t(x.chenh)})`:''}</span></div>${x.tps.map(y=>`<div class="d tp-in"><span>+ ${tpCua(y.ma).ten}${y.so>1?' x'+y.so:''}</span><span>${t(giaTpDong(g,y.ma)*y.so*g.sl)}</span></div>`).join('')}`).join('')}${(g.tps||[]).map(x=>`<div class="d tp-in"><span>+ ${tpCua(x.ma).ten}${x.so>1?' x'+x.so:''}</span><span>${t(giaTpDong(g,x.ma)*x.so*g.sl)}</span></div>`).join('')}${chonCua(g)?`<div class="gc">${chonCua(g)}</div>`:''}${g.rieng?`<div class="gc">✎ ${g.rieng}</div>`:''}`).join('');
 // Bill gắn túi (mẫu hoá đơn chung, liên khách): ô số tiền tố kênh đóng khung góc phải · tổng theo giá kênh · "Đã thanh toán qua …" ·
 // QR trang App + câu quà chào mừng, KHÔNG mã nhận điểm (Q4 — mã đó cho nhận điểm của đơn; đơn sàn không tích điểm). Không phí / thuế.
 function billTui(d,lan){ return `<div class="bill tui">${dauInLai(lan)}
@@ -1009,6 +1015,9 @@ function billNoiBo(d,lan){ const k=d.kenh; return `<div class="bill nb">${dauInL
 function batKenh(id,on){ const k=kenhCua(id); if(!k) return; k.bat=!!on; if(!on&&S.kenh===id) doiKenh(null); ve(); }
 function datRieng(id,ma,v){ const k=kenhCua(id); v=String(v).trim(); if(v===''){ delete k.rieng[ma]; ve(); return; }
   const n=Number(v); if(!Number.isInteger(n)||n<0) return thongBao('Giá riêng phải là số nguyên ≥ 0 (đồng)'); k.rieng[ma]=n; ve(); }
+// COMBO-1d: bật / tắt combo ở một kênh, đặt giá riêng cả combo (ít nhất 1đ mỗi món) — máy thật: PIN + nhật ký như giá riêng món
+function datCbKenh(id,cb,{ban,gia}){ const k=kenhCua(id), x=k.cb[cb]={...(k.cb[cb]||{})}; if(ban!==undefined) x.ban=!!ban;
+  if(gia!==undefined){ const v=String(gia).trim(), n=Number(v); if(v==='') delete x.gia; else if(!Number.isInteger(n)||n<cbCua(cb).o.length) return thongBao('Giá riêng phải là số nguyên đồng, ít nhất 1đ mỗi món'); else x.gia=n; } ve(); }
 function manKenh(){ const k=kenhCua(S.kenhCai)||KENH[0];
   return `
   <div class="dau"><h1>🛍 Kênh bán</h1><span style="font-size:.8rem;color:var(--mo)">chỉ chủ quán sửa · hỏi PIN · ghi Nhật ký Cài đặt</span></div>
@@ -1025,7 +1034,13 @@ function manKenh(){ const k=kenhCua(S.kenhCai)||KENH[0];
       <tr><th>Món</th><th>Giá quầy</th><th>Giá ${k.ten}<br><small>tự tính +${pct(k.cong)}, tròn 1.000đ</small></th><th>Giá riêng<br><small>trống = theo %</small></th></tr>
       ${SP.map(s=>`<tr><td>${s.ten}</td><td>${t(s.gia)}</td><td>${t(giaKenh(s.gia,k))}</td>
         <td><input id="rieng-${s.ma}" type="number" min="0" step="1000" value="${k.rieng[s.ma]!=null?k.rieng[s.ma]:''}" style="width:96px" onchange="datRieng(${k.id},'${s.ma}',this.value)"></td></tr>`).join('')}</table></div>
-    <button class="nv" id="in-bang-gia" style="margin-top:8px" onclick="thongBao('Đã gửi in bảng giá ${k.ten} (khổ A4, qua trình duyệt)')">🖨 In bảng giá kênh</button></div>`; }
+    <button class="nv" id="in-bang-gia" style="margin-top:8px" onclick="thongBao('Đã gửi in bảng giá ${k.ten} (khổ A4, qua trình duyệt)')">🖨 In bảng giá kênh</button>
+    <div class="tieu" style="margin-top:14px">Combo trên ${k.ten}</div>
+    <div style="overflow-x:auto"><table class="bangcai" id="bang-combo-kenh">
+      <tr><th>Combo</th><th>Giá quầy</th><th>Giá ${k.ten}</th><th>Giá riêng<br><small>trống = theo %</small></th><th>Bán</th></tr>
+      ${COMBO.map(c=>{ const x=k.cb[c.id]||{}; return `<tr><td>${c.ten}</td><td>${t(c.gia)}</td><td>${t(cbTai(c.id,k.id).gia)}</td>
+        <td><input id="cb-rieng-${c.id}" type="number" min="${c.o.length}" value="${x.gia!=null?x.gia:''}" style="width:96px" onchange="datCbKenh(${k.id},${c.id},{gia:this.value})"></td>
+        <td><input type="checkbox" id="cb-ban-${c.id}" ${x.ban?'checked':''} onchange="datCbKenh(${k.id},${c.id},{ban:this.checked})"></td></tr>`; }).join('')}</table></div></div>`; }
 // ─── vẽ ───
 function goiTien(T){ return [T,Math.ceil(T/10000)*10000,Math.ceil(T/50000)*50000,Math.ceil(T/100000)*100000,200000,500000]
   .filter((v,i,a)=>v>=T&&a.indexOf(v)===i).slice(0,4); }
@@ -1126,7 +1141,7 @@ function khungChon(){
       <div class="t1"><span style="cursor:pointer" onclick="suaCb(${g.k})"><b style="color:#b45309">🍱</b> ${g.ten}</span>
         <span style="display:flex;gap:6px;align-items:center"><button onclick="doi(${g.k},-1)">−</button><b>${g.sl}</b>
         <button onclick="doi(${g.k},1)">＋</button><b style="min-width:62px;text-align:right">${t(giaLy(g)*g.sl)}</b></span></div>
-      ${dongConCb(g)}${g.rieng?`<div class="dong-cb" style="color:#b91c1c;font-weight:700">✎ ${g.rieng}</div>`:''}<button class="sua-tp" onclick="suaCb(${g.k})">✎ sửa combo</button></div>`:dongGio(g)).join('')}
+      ${dongConCb(g)}${g.rieng?`<div class="dong-cb" style="color:#b91c1c;font-weight:700">✎ ${g.rieng}</div>`:''}<button class="sua-tp" onclick="suaCb(${g.k})">✎ sửa combo</button>${g.kenh?` ${oSuaGia(g)}`:''}</div>`:dongGio(g)).join('')}
     ${S.kenh?khungKenh():`${co&&(!ctDang()||ctDang().vc)?oMaVoucher():''}
     ${co?`<div class="tongcong"><span>Tổng · ${soLy(S.gio)} ly</span><b>${t(T)}</b></div>`:''}
     <div class="nhan">Khách trả ngay tại quầy</div>
@@ -1541,8 +1556,8 @@ function ve(){
     <div class="dau"><h1>🛒 Bán hàng</h1>${nutTD()}<span style="color:#b45309;font-size:.85rem">Thứ Hai, 21/9/2026</span></div>
     <div class="cot">
       <div class="trai">
-        <div class="tabs"><div class="${S.tab==='tatca'?'on':''}" style="cursor:pointer" onclick="S.tab='tatca';ve()">Tất cả</div><div>🍵 Trà · 28</div><div>☕ Cà phê</div><div>🥤 Nước ép · hết</div>${COMBO.length&&!S.kenh&&!S.ct?`<div class="${S.tab==='cb'?'on':''}" id="tab-combo" style="cursor:pointer" onclick="S.tab='cb';ve()">🍱 Combo</div>`:''}${TP.some(x=>x.rieng)?`<div class="${S.tab==='tp'?'on':''}" style="cursor:pointer" onclick="S.tab='tp';ve()">Topping</div>`:''}</div>
-        <div class="luoi">${S.tab==='cb'&&!S.kenh?luoiCb():S.tab==='tp'?TP.filter(x=>x.rieng).map(x=>{ const het=tpCan(x.ma)>=x.ton;
+        <div class="tabs"><div class="${S.tab==='tatca'?'on':''}" style="cursor:pointer" onclick="S.tab='tatca';ve()">Tất cả</div><div>🍵 Trà · 28</div><div>☕ Cà phê</div><div>🥤 Nước ép · hết</div>${dsCbO().length&&!S.ct?`<div class="${S.tab==='cb'?'on':''}" id="tab-combo" style="cursor:pointer" onclick="S.tab='cb';ve()">🍱 Combo</div>`:''}${TP.some(x=>x.rieng)?`<div class="${S.tab==='tp'?'on':''}" style="cursor:pointer" onclick="S.tab='tp';ve()">Topping</div>`:''}</div>
+        <div class="luoi">${S.tab==='cb'?luoiCb():S.tab==='tp'?TP.filter(x=>x.rieng).map(x=>{ const het=tpCan(x.ma)>=x.ton;
           return `<div class="sp tp-rieng ${het||ctChan('TP-'+x.ma)?'het':''}" onclick="themRieng('${x.ma}')"><span class="bg ${het?'b0':'bc'}">${het?'Hết':x.ton-tpCan(x.ma)}</span><div class="ic">🍡</div>
             <div class="tn">${x.ten} (phần riêng)</div><div class="gi">${t(S.kenh?giaKenh(x.rieng,kenhCua(S.kenh)):x.rieng)}</div></div>`; }).join(''):SP.map(s=>{const bg=s.ton===null?'<span class="bg bs">Có sẵn</span>':s.ton>0?`<span class="bg bc">${s.ton}</span>`:'<span class="bg b0">Hết</span>';
           return `<div class="sp ${s.ton===0||ctChan(s.ma)?'het':''}" onclick="them('${s.ma}')">${bg}<div class="ic">${s.ic}</div>

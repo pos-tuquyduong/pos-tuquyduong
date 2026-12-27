@@ -47,7 +47,7 @@ export function thieuMon(chon, n, theoId, con) {
 /** Thêm / sửa một dòng combo. `boKey` = dòng đang sửa (null = thêm mới). Trùng lựa chọn với dòng khác → cộng số lượng vào dòng đó. */
 export function datCombo(gio, moi, boKey = null) {
   const cu = boKey == null ? null : gio.find((m) => m.key === boKey);
-  const trung = gio.find((m) => laCombo(m) && m !== cu && khoaCombo(m) === khoaCombo(moi));
+  const trung = gio.find((m) => laCombo(m) && m !== cu && khoaCombo(m) === khoaCombo(moi) && (m.gia_sua ?? null) === (moi.gia_sua ?? null));   // COMBO-1d: dòng sàn đã ✎ sửa giá không gộp với dòng khác giá
   if (trung) return gio.filter((m) => m !== cu).map((m) => (m === trung ? { ...m, quantity: m.quantity + moi.quantity } : m));
   return cu ? gio.map((m) => (m === cu ? { ...moi, key: cu.key } : m)) : [...gio, moi];
 }

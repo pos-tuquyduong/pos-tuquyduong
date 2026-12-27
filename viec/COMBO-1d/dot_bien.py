@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""COMBO-1d — đột biến cho MỖI chỗ vá: BV- (bỏ vá) và VS- (vá sai cách). Chạy ở GỐC kho:
+    python3 viec/COMBO-1d/dot_bien.py [tên...]     (không tên = chạy hết, có ĐỐI CHỨNG trước) · --liet-ke
+Khuôn viec/COMBO-1b/dot_bien.py: chép thật server/ + cong_cu/ + client/src ra thư mục tạm (node_modules nối symlink), thay chuỗi (khớp ĐÚNG 1 lần), chạy
+cong_cu/thu_COMBO1d.js trong bản sao. BẮT = thoát 1, có dòng tổng, có ✗ khớp mẫu. Bài sập / đỏ ca khác = LẠC. Xanh trọn = SỐNG."""
+import os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+sys.dont_write_bytecode = True
+GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+DL, D, T, CB, HD = 'server/kenh/duLieu.js', 'server/kenh/duong.js', 'server/kenh/tinh.js', 'server/utils/combo.js', 'server/routes/hoaDon.js'
+KN, CM, KC, CH, BH, CK = ('client/src/pages/BanHang/kenh.js', 'client/src/pages/BanHang/combo.js', 'client/src/utils/hoaDon.js', 'client/src/pages/BanHang/KhungCombo.jsx',
+  'client/src/pages/BanHang/BanHangMoi.jsx', 'client/src/pages/Kenh/ComboKenh.jsx')
+DOT_BIEN = [
+  # giá sàn
+  ('BV-GIA-SAN', T, 'gia: giaRieng != null ? Number(giaRieng) : giaKenh(ct.gia, congPn),', 'gia: ct.gia,', r'B2|A6'),
+  ('BV-CHENH-SAN', T, 'chenh: giaKenh(d.chenh, congPn)', 'chenh: d.chenh', r'B7'),
+  ('VS-GIA-RIENG-CONG-PT', T, 'gia: giaRieng != null ? Number(giaRieng) :', 'gia: giaRieng != null ? giaKenh(giaRieng, congPn) :', r'B10'),
+  ('BV-GIA-RIENG', DL, 'tinh.comboGiaKenh(chupCombo(r), r.gia_san, kenh.cong_pn)', 'tinh.comboGiaKenh(chupCombo(r), null, kenh.cong_pn)', r'B10'),
+  ('VS-TOPPING-GIA-QUAY', DL, 'const g = tinh.giaKenh(d.unit_price, kenh.cong_pn);', 'const g = item.combo_so ? d.unit_price : tinh.giaKenh(d.unit_price, kenh.cong_pn);', r'B7'),
+  # điều kiện bán
+  ('BV-CONG-TAC', DL, 'AND k.kenh_id = ? AND k.ban_san = 1', 'AND k.kenh_id = ?', r'C2'),
+  ('VS-CONG-TAC-SAN-KHAC', DL, 'k.chuong_trinh_id = c.id AND k.kenh_id = ? AND', 'k.chuong_trinh_id = c.id AND k.kenh_id >= ? AND', r'C1b'),
+  ('BV-DANG-CHAY', DL, "WHERE c.id = ? AND c.kieu = 'combo' AND ${SQL_DANG_CHAY}`, [kenh.id, id, nay, nay]", "WHERE c.id = ? AND c.kieu = 'combo'`, [kenh.id, id]", r'C1'),
+  ('VS-XET-KENH-QUAY', DL, "AND c.kieu = 'combo' AND ${SQL_DANG_CHAY}`", "AND c.kieu = 'combo' AND c.kenh <> 'app' AND ${SQL_DANG_CHAY}`", r'C10'),
+  # sửa giá
+  ('BV-SUA-GIA', DL, "item.combo_so ? suaCb.get(item.combo_so)?.shift() : item.gia_sua", 'item.gia_sua', r'D2'),
+  ('VS-SUA-GIA-SAI-COMBO', DL, 'const c = mo.combos[i], phan', 'const c = mo.combos[0], phan', r'D6'),
+  ('VS-SUA-CHIA-CONG-CHENH', DL, 'chiaGiaCombo(it.gia_sua, c.le)', 'chiaGiaCombo(it.gia_sua + c.chenh, c.le)', r'D2'),
+  ('BV-SUA-SAN-DUOI', DL, 'phan.some((v) => !(v >= 1)) || ', '', r'D5'),
+  ('BV-SUA-TRAN', DL, ' || it.gia_sua > GIOI_HAN.GIA_TOI_DA', '', r'D5'),
+  ('BV-SUA-SO-COMBO', DL, 'Object.assign(c, { gia: it.gia_sua, chenh: 0, thanh_phan: c.thanh_phan.map((t) => ({ ...t, chenh: 0 })) });', '', r'D4|E7'),
+  # ghi
+  ('BV-COMBO-SO', DL, 'd.sua_gia_boi, d.combo_so ?? null]);', 'd.sua_gia_boi, null]);', r'B2'),
+  ('BV-COMBO-SO-TOPPING', DL, "tich_diem: 0, ...(item.combo_so ? { combo_so: item.combo_so } : {}) });", 'tich_diem: 0 });', r'B7'),
+  ('BV-SO-COMBO', DL, '  await ghiSoCombo(tx, orderId, combo, now);\n', '', r'B5'),
+  ('VS-SO-TICH-DIEM', DL, '({ ...c, tich_diem: false })', '({ ...c, tich_diem: true })', r'B5'),
+  ('VS-SO-CHENH-DOI', CB, 'c.so_luong, c.gia, c.chenh, c.gia_le', 'c.so_luong, c.gia + c.chenh, c.chenh, c.gia_le', r'B9|E7'),
+  ('BV-DEM-SUA', DL, "COUNT(DISTINCT COALESCE('c' || i.combo_so, i.id))", 'COUNT(*)', r'E5'),
+  # danh sách trắng
+  ('BV-KHOA-DONG', D, 'laDongCombo(d) ? KHOA_DONG_COMBO : KHOA_DONG', '[...KHOA_DONG, ...KHOA_DONG_COMBO]', r'C5|C6'),
+  ('VS-KHOA-GIA', D, "['combo_id', 'quantity', 'note', 'chon', 'gia_sua']", "['combo_id', 'quantity', 'note', 'chon', 'gia_sua', 'unit_price']", r'C5'),
+  # cài đặt
+  ('BV-CAI-QUYEN', D, "router.put('/:id/combo', authenticate, chiChuQuan,", "router.put('/:id/combo', authenticate,", r'A3'),
+  ('BV-CAI-PIN', D, "    if (!(await quaPin(req, res))) return undefined;\n    await nk.ghi(req, nkCombo", "    await nk.ghi(req, nkCombo", r'A4'),
+  ('BV-CAI-SAN-DUOI', D, 'b.gia >= soO', 'b.gia >= 1', r'A5 '),
+  ('VS-CAI-SAN-DUOI', D, 'b.gia >= soO', 'b.gia > soO', r'A5b'),
+  ('BV-CAI-TRAN', D, ' && b.gia <= GIOI_HAN_COMBO.GIA_TOI_DA', '', r'A5 '),
+  ('VS-QUAY-THAY-HET', D, 'chiBat ? { ...bang, combo: bang.combo.filter((c) => c.ban) } : bang', 'bang', r'C1b'),
+  # hoá đơn
+  ('BV-DONG-SUA-GOM', HD, "const khoa = m.combo_so != null ? `c${m.combo_so}` : m.id;", 'const khoa = m.id;', r'E2'),
+  ('BV-KHONG-DIEM-SAN', KC, 'hd.combo, !kenh)', 'hd.combo)', r'E3'),
+  # màn
+  ('BV-MAN-CHENH', KN, '(cb ? cb.gia + cb.chenh : null)', '(cb ? cb.gia : null)', r'F1'),
+  ('BV-MAN-TOPPING', KN, "(laCombo(d) ? d.chon.flatMap((x) => x.topping) : d.topping || [])", '(d.topping || [])', r'F1'),
+  ('VS-MAN-GUI-GIA', KN, '{ ...thanCombo(d), ', '{ ...thanCombo(d), unit_price: 1, ', r'F3'),
+  ('BV-MAN-GUI-SUA', KN, "...thanCombo(d), ...(d.gia_sua != null ? { gia_sua: d.gia_sua } : {})", '...thanCombo(d)', r'F5'),
+  ('BV-MAN-TAT-KHOA', KN, "[laCombo(d) ? 'gia' : 'giaDung']", "['giaDung']", r'F7'),
+  ('BV-MAN-GOP-SUA', CM, ' && (m.gia_sua ?? null) === (moi.gia_sua ?? null)', '', r'F8'),
+  ('BV-IN-BANG-GIA', KN, '.filter((c) => c.ban && c.dang_chay)', '', r'F9'),
+  ('VS-XEM-TIEN-LAP', KN, 'thanh_tien: i === 0 ? giaDung * d.quantity : 0', 'thanh_tien: giaDung * d.quantity', r'F6'),
+  ('BV-KHUNG-SAN', CH, 'const cau = kenh ? cauComboKenh(kenh.bang, dongMoi) : dungKhoa ?', 'const cau = dungKhoa ?', r'F10'),
+  ('BV-LUOI-SAN', BH, 'const comboHien = kenh ? bang.combo || [] : dsCombo;', 'const comboHien = dsCombo;', r'F13'),
+  ('VS-CAI-AI-CUNG-SUA', CK, '{duocSua && (', '{true && (', r'F12'),
+]
+def ban_sao(thay):
+  tmp = tempfile.mkdtemp(prefix='dotbien_combo1d_')
+  for d in ('server', 'cong_cu', 'client'):
+    shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), ignore=shutil.ignore_patterns('node_modules', 'dist'))
+  for d in ('node_modules', 'client/node_modules'): os.symlink(os.path.realpath(os.path.join(GOC, d)), os.path.join(tmp, d))
+  if thay:
+    f, cu, moi = thay; p = os.path.join(tmp, f)
+    if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep): return tmp, 'đích nằm ngoài thư mục tạm'
+    s = open(p, encoding='utf-8').read()
+    if s.count(cu) != 1: return tmp, f'{f}: khớp {s.count(cu)} lần, cần 1'
+    open(p, 'w', encoding='utf-8').write(s.replace(cu, moi))
+  return tmp, None
+def chay(ten, thay=None, mau=None):
+  tmp, loi = ban_sao(thay)
+  try:
+    if loi: return ten, 'HỎNG', loi
+    r = subprocess.run(['node', 'cong_cu/thu_COMBO1d.js'], cwd=tmp, capture_output=True, text=True, timeout=400)
+    do = [l.strip() for l in r.stdout.splitlines() if l.strip().startswith('✗')]; tong = re.search(r'\d+ đạt · \d+ hỏng', r.stdout)
+    if not tong: return ten, 'LẠC', 'bài sập: ' + ' '.join(do)[-160:]
+    if thay is None: return ten, 'XANH' if r.returncode == 0 and not do else 'ĐỎ', tong.group(0)
+    if r.returncode == 0: return ten, 'SỐNG', 'bài xanh trọn'
+    khop = [l for l in do if re.search(f'^✗ ({mau})', l)]
+    return (ten, 'BẮT', khop[0][:100]) if khop else (ten, 'LẠC', ' | '.join(x[:80] for x in do[:3]))
+  finally: shutil.rmtree(tmp, ignore_errors=True)
+if __name__ == '__main__':
+  if '--liet-ke' in sys.argv: print('\n'.join(t[0] for t in DOT_BIEN)); sys.exit(0)
+  ds = [t for t in DOT_BIEN if not sys.argv[1:] or t[0] in sys.argv[1:]]
+  dc = chay('ĐỐI CHỨNG'); print(*dc, sep=' · ', flush=True)
+  if dc[1] != 'XANH': sys.exit(2)
+  hong = 0
+  with ThreadPoolExecutor(2) as ex:
+    for t, kq, ct in ex.map(lambda x: chay(x[0], x[1:4], x[4]), ds):
+      print(f'{kq:5} {t} · {ct}', flush=True); hong += kq != 'BẮT'
+  print(f'TỔNG: {len(ds)} đột biến · BẮT {len(ds) - hong} · KHÔNG BẮT {hong}'); sys.exit(1 if hong else 0)

@@ -1,0 +1,35 @@
+// COMBO-1d (chủ quán 26.12) — combo bán trên sàn: chỉ combo đã bật ở sàn, giá sàn (combo, chênh, topping + % sàn), ✎ sửa giá cả combo, bill túi / nội bộ, cài ở Kênh bán.
+// Số mong đợi viết TAY. GrabFood +25%, phí 25%, thuế 4,5%: combo 59.000 → 73.750 → 74.000 · chênh 10.000 → 12.500 → 13.000 · Nếp cẩm 10.000 → 13.000 (tròn nửa lên).
+const fs=require('fs'); const _h=fs.readFileSync(require('path').join(__dirname,'..','ban_mau_pos.html'),'utf8'); const js=_h.split('<script>')[1].split('</script>')[0];
+const nut={}; const el=id=>nut[id]||(nut[id]={innerHTML:'',textContent:'',style:{},className:''});
+global.document={getElementById:el,addEventListener(){}};
+global.setTimeout=()=>1; global.clearTimeout=()=>{}; global.setInterval=()=>0; global.clearInterval=()=>{};
+eval(js+';global.VE=ve;global.A={S,KENH,moCb,cbDoi,cbTp,luuKhungCb,suaCb,tongGio,datGiaSua,goMaSan,xemTruoc,inVaGhiSan,billGiay,temCua,doiKenh,datCbKenh};');
+const app=()=>nut['app'].innerHTML; let d=0,x=0; const k=(t,c,them)=>{console.log(`  [${c?'ĐẠT':'HỎNG'}] ${t}${!c&&them!==undefined?'  — '+String(them).slice(0,300):''}`); c?d++:x++;};
+const S=A.S, G=i=>S.gio[i]; S.man='ban';
+A.doiKenh(1); VE();
+k('GrabFood có combo đang bật → có ô Combo', app().includes('id="tab-combo"'));
+S.tab='cb'; VE();
+k('chỉ combo đã bật ở sàn; giá 74.000đ kèm "quầy 59.000đ"', app().includes('Combo Sáng An Lành') && !app().includes('Combo Chiều') && app().includes('74.000đ <span class="gia-goc-kenh">quầy 59.000đ</span>'));
+A.moCb(2); k('combo chưa bật ở sàn → không mở được', !S.khungCb);
+A.moCb(1); A.cbDoi(0,'NTL'); VE();
+k('khung chọn: chênh theo giá sàn +13.000đ; dòng xanh 74.000 + 13.000 → 87.000đ', app().includes('Ngọc Thanh Lộ<small>+13.000đ') && app().includes('Combo 74.000đ + chênh 13.000đ → <b>87.000đ</b>'));
+A.luuKhungCb(); A.moCb(1); A.cbTp(0,'NC',1); A.luuKhungCb(); VE();
+k('giỏ: 87.000 + (74.000 + topping 13.000) = 174.000đ', A.tongGio()===174000 && S.gio.length===2, A.tongGio());
+k('dòng combo có nút ✎ giá', app().includes('id="nut-sua-gia-'+G(0).k+'"'));
+A.datGiaSua(G(0).k,'80000'); VE();
+k('sửa giá cả combo 87.000 → 80.000, ghi người sửa; tổng 167.000đ', G(0).giaSua===80000 && !!G(0).suaBoi && A.tongGio()===167000);
+A.goMaSan('GF-CB1'); VE(); A.xemTruoc('san'); A.inVaGhiSan(); const D=S.don[0];
+k('đơn: tổng giá sàn 167.000 · phí 41.750 · thuế 7.515 · dự kiến về 117.735', D.tongKenh===167000 && D.phi===41750 && D.thue===7515 && D.ve===117735, JSON.stringify([D.tongKenh,D.phi,D.thue,D.ve]));
+const B=A.billGiay(D,'khach'), N=A.billGiay(D,'nb');
+k('bill túi: combo một dòng 80.000đ, món bên trong thụt vào không ghi tiền, topping có tiền sàn', B.includes('<span>Combo Sáng An Lành ×1</span><span>80.000đ</span>') && B.includes('<div class="d cb-in"><span>· Ngọc Thanh Lộ</span></div>') && B.includes('<span>+ Nếp cẩm</span><span>13.000đ</span>'), B);
+k('bill túi: không dòng "không tích điểm" (đơn sàn vốn không tích)', !B.includes('KHÔNG TÍCH ĐIỂM'));
+k('bill nội bộ: MỘT dòng sửa giá của combo', (N.match(/sửa:/g)||[]).length===1 && N.includes('Giá GrabFood 87.000đ → 80.000đ'));
+k('tem: 2 ly (bánh không in tem), ghi tên combo + ô số sàn', A.temCua(D).length===2 && A.temCua(D).every(z=>z.cb==='Combo Sáng An Lành' && z.san==='GF GF-CB1'));
+S.man='kenh'; S.kenhCai=2; VE();
+k('Kênh bán: bảng combo của ShopeeFood, mặc định chưa bán', app().includes('id="bang-combo-kenh"') && /id="cb-ban-1"\s+onchange/.test(app()));
+A.datCbKenh(2,1,{gia:'69000'}); A.datCbKenh(2,1,{ban:true}); A.datCbKenh(2,1,{gia:'1'});
+k('giá riêng 69.000 nhận; giá 1đ (ít hơn số món) bị từ chối, giữ số cũ', A.KENH[1].cb[1].gia===69000 && A.KENH[1].cb[1].ban===true);
+S.man='ban'; A.doiKenh(2); A.moCb(1); VE(); k('ShopeeFood bán theo giá riêng 69.000đ', app().includes('Combo 69.000đ → <b>69.000đ</b>'));
+A.luuKhungCb(); A.doiKenh(null); S.kenh=null; A.moCb(1); VE(); k('về Tại quầy: giá quầy 59.000đ như cũ', app().includes('Combo 59.000đ → <b>59.000đ</b>'));
+console.log(`\n  → ${d} đạt · ${x} hỏng`); process.exit(x?1:0);

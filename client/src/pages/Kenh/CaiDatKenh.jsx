@@ -1,6 +1,7 @@
 // KENH-1a — Cài đặt › Kênh bán (bản mẫu manKenh): danh sách kênh (bật / tắt, tên, màu, tiền tố, + giá % / phí sàn % / thuế %), thêm kênh,
 // bảng giá kênh theo từng món (giá quầy · giá kênh tự tính · ô Giá riêng — trống = theo %), nút In bảng giá (in qua trình duyệt).
 // Thêm / sửa / giá riêng CHỈ chủ quán + PIN chủ quán (máy chủ chặn — % kênh / giá riêng là lối đổi tiền); người khác chỉ xem. Mọi lần sửa vào Nhật ký Cài đặt.
+// COMBO-1d: dưới bảng giá món là bảng combo của kênh (ComboKenh.jsx), cùng PIN.
 // % gõ theo phần trăm (4,5) — máy chủ lưu PHẦN NGHÌN số nguyên (45).
 import { useEffect, useState } from 'react';
 import { Plus, Save, Pencil, Power, Printer, Store } from 'lucide-react';
@@ -10,6 +11,7 @@ import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import HoiPin from '../../components/HoiPin';
 import { bangGiaIn, phanTram, docGiaRieng } from '../BanHang/kenh';
+import ComboKenh from './ComboKenh';   // COMBO-1d
 import { taiLieuIn, inQuaIframe } from '../../components/InPhieu';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
@@ -69,6 +71,14 @@ export default function CaiDatKenh() {
         setRieng((r) => { const n = { ...r }; delete n[p.id]; return n; }); await tai();
       } });
   };
+
+  // COMBO-1d: bật / tắt bán hoặc đổi giá riêng một combo ở kênh đang xem
+  const luuCombo = (c, { ban, gia }, xong) => setHoiPin({ tieuDe: `${ban === c.ban ? 'Giá riêng' : ban ? 'Bán' : 'Ngừng bán'} ${c.ten} ở ${kenh.ten} — gõ ${tenPin}`, ten: 'lưu combo trên sàn',
+    viec: async (pin) => {
+      await kenhApi.combo(kenh.id, { chuong_trinh_id: c.id, ban, gia, pin });
+      baoXong(ban ? `${c.ten}: bán trên ${kenh.ten}, ${gia === null ? 'giá theo %' : `giá ${vnd(gia)}`}` : `${c.ten}: không bán trên ${kenh.ten}`);
+      xong(); await tai();
+    } });
 
   return (
     <div>
@@ -136,6 +146,7 @@ export default function CaiDatKenh() {
               })}
             </tbody>
           </table>
+          <ComboKenh key={kenh.id} kenh={kenh} duocSua={duocSua} onLuu={luuCombo} onLoi={setLoiLuu} />
         </div>
       )}
       <HoiPin mo={!!hoiPin} matKhau={!laChu} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => { setLoiLuu(lyDoLoi(e)); baoLoiTu(hoiPin.ten, e); }} dong={() => setHoiPin(null)} />

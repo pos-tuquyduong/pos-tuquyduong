@@ -13,6 +13,11 @@ const giaKenh = (giaQuay, congPn) => Math.round((Number(giaQuay) * (1000 + Numbe
 /** Giá kênh một dòng: "Giá riêng" chỉ cho cỡ Thường (món một cỡ / cỡ gốc — Q5); cỡ khác và topping theo %. */
 const giaKenhDong = ({ giaQuay, coGoc, giaRieng, congPn }) => (coGoc && giaRieng != null ? Number(giaRieng) : giaKenh(giaQuay, congPn));
 
+/** COMBO-1d — bản chụp combo (utils/combo.chupCombo) → CÙNG combo ở giá kênh: giá = giá riêng của kênh hoặc giá quầy + %; tiền chênh từng món đổi + %.
+ *  Quy giá TRƯỚC rồi đi qua đúng moCombo của quầy nên luật chia giá chỉ có một chỗ. */
+const comboGiaKenh = (ct, giaRieng, congPn) => ({ ...ct, gia: giaRieng != null ? Number(giaRieng) : giaKenh(ct.gia, congPn),
+  o: ct.o.map((x) => ({ ...x, doi: x.doi.map((d) => ({ ...d, chenh: giaKenh(d.chenh, congPn) })) })) });
+
 /** Phần nghìn của một số tiền, làm tròn tới đồng. */
 const phanNghin = (tien, pn) => Math.round((Number(tien) * Number(pn)) / 1000);
 
@@ -118,4 +123,4 @@ function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den }) {
     || thuTu(a.kenh_id)[0] - thuTu(b.kenh_id)[0] || thuTu(a.kenh_id)[1] - thuTu(b.kenh_id)[1]);
 }
 
-module.exports = { DON_VI_LAM_TRON, giaKenh, giaKenhDong, phanNghin, tienDon, chuanMaSan, kiemTienTo, soNguyenKhongAm, LECH_TO_DO, lechSan, vaoTien, gomBaoCao };
+module.exports = { DON_VI_LAM_TRON, giaKenh, giaKenhDong, comboGiaKenh, phanNghin, tienDon, chuanMaSan, kiemTienTo, soNguyenKhongAm, LECH_TO_DO, lechSan, vaoTien, gomBaoCao };

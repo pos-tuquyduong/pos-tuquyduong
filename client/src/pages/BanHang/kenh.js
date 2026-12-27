@@ -2,6 +2,8 @@
  * KENH-1a — phép tính HIỂN THỊ của đơn sàn ở quầy (máy chủ server/kenh/ tự tính lại lúc ghi đơn; màn hình không gửi số tiền nào ngoài
  * giá sửa tay từng dòng + giảm quán chịu do nhân viên gõ). Bảng giá kênh do máy chủ dựng (GET /kenh → bang_gia: mon · co · tp · rieng).
  */
+import { cungMon, laCombo, luaChonO, thanCombo } from './combo.js';   // COMBO-1d
+
 export const MA_SAN_TOI_DA = 30;
 export const MAU_MA_SAN = /^[A-Z0-9#-]{1,30}$/;   // cùng mẫu chuanMaSan máy chủ (server/kenh/tinh.js)
 
@@ -31,8 +33,9 @@ const thoat = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;',
 const dong = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 /** Tờ "In bảng giá" (A4) của một kênh: món có giá kênh trong bang_gia.mon (đã gồm giá riêng), theo thứ tự `mon`. Chữ thoát HTML. */
 export const bangGiaIn = (kenh, mon) => `<div class="trang" style="padding:10mm;font-family:sans-serif"><h2 style="margin-bottom:6mm">Bảng giá ${thoat(kenh.ten)}</h2>`
-  + `<table style="width:100%;border-collapse:collapse;font-size:15px">${(mon || []).filter((p) => kenh.bang_gia?.mon?.[p.id] != null)
-    .map((p) => `<tr style="border-top:1px solid #ccc"><td style="padding:2mm 0">${thoat(p.name)}</td><td style="text-align:right;font-weight:700">${dong(kenh.bang_gia.mon[p.id])}</td></tr>`)
+  + `<table style="width:100%;border-collapse:collapse;font-size:15px">${[...(mon || []).filter((p) => kenh.bang_gia?.mon?.[p.id] != null).map((p) => ({ name: p.name, gia: kenh.bang_gia.mon[p.id] })),
+    ...(kenh.bang_gia?.combo || []).filter((c) => c.ban && c.dang_chay).map((c) => ({ name: c.ten, gia: c.gia }))]   // COMBO-1d: combo đang bán ở kênh in sau các món
+    .map((p) => `<tr style="border-top:1px solid #ccc"><td style="padding:2mm 0">${thoat(p.name)}</td><td style="text-align:right;font-weight:700">${dong(p.gia)}</td></tr>`)
     .join('')}</table></div>`;
 
 /** Giá kênh một ly của món ở cỡ `co` (mã cỡ; cỡ gốc / không cỡ → giá dòng mon, đã gồm giá riêng). Món không có trong bảng → null (không bán ở kênh). */
@@ -40,12 +43,52 @@ export const giaMonKenh = (bang, id, co) => (bang ? bang.co?.[`${id}:${co}`] ?? 
 /** Giá kênh một phần topping trong ly. */
 export const giaTpKenh = (bang, id) => (bang ? bang.tp?.[id] ?? null : null);
 
+/** COMBO-1d: combo của dòng giỏ ở giá kênh → { gia, chenh } một combo (chưa topping); combo / món đã chọn không còn bán ở kênh → null. */
+export function giaComboKenh(bang, d) {
+  const cb = (bang?.combo || []).find((c) => c.id === d.combo_id);
+  if (!cb || cb.het_hang || cb.o.length !== d.chon.length) return null;
+  const chon = d.chon.map((x) => luaChonO(cb.o[x.o]).find((y) => cungMon(x, y)));
+  return chon.every(Boolean) ? { gia: cb.gia, chenh: chon.reduce((s, y) => s + Number(y.chenh), 0) } : null;
+}
+const dsTopping = (d) => (laCombo(d) ? d.chon.flatMap((x) => x.topping) : d.topping || []);
+
 /** Một dòng giỏ ở kênh: { gia (giá kênh 1 ly), giaDung (giá sửa ?? giá kênh), tien (cả dòng gồm topping) }. Thiếu giá → gia null, tien 0. */
 export function dongKenh(bang, d) {
-  const gia = giaMonKenh(bang, d.product_id, d.co);
+  const cb = laCombo(d) ? giaComboKenh(bang, d) : null;
+  const gia = laCombo(d) ? (cb ? cb.gia + cb.chenh : null) : giaMonKenh(bang, d.product_id, d.co);   // combo: giá CẢ combo gồm chênh
   const giaDung = d.gia_sua != null ? d.gia_sua : gia;
-  const tp = (d.topping || []).reduce((s, t) => s + (giaTpKenh(bang, t.product_id) || 0) * t.so_phan * d.quantity, 0);
+  const tp = dsTopping(d).reduce((s, t) => s + (giaTpKenh(bang, t.product_id) || 0) * t.so_phan * d.quantity, 0);
   return { gia, giaDung, tien: (giaDung || 0) * d.quantity + tp };
+}
+
+/** COMBO-1d: dòng nền xanh của khung chọn combo ở kênh (cộng từ bảng giá máy chủ dựng): "Combo 74.000đ + chênh 13.000đ + topping 6.000đ → 93.000đ". */
+export function cauComboKenh(bang, d) {
+  const g = giaComboKenh(bang, d);
+  if (!g) return '';
+  const tp = dsTopping(d).reduce((s, t) => s + (giaTpKenh(bang, t.product_id) || 0) * t.so_phan, 0);
+  const trong = `Combo ${dong(g.gia)}${g.chenh > 0 ? ` + chênh ${dong(g.chenh)}` : ''}${tp > 0 ? ` + topping ${dong(tp)}` : ''}`;
+  return `${d.quantity > 1 ? `${d.quantity} × (${trong})` : trong} → ${dong((g.gia + g.chenh + tp) * d.quantity)}`;
+}
+
+/** Một đơn vị `mon` của hoá đơn xem trước: combo → các món bên trong cùng `combo_so` (tiền cả combo đặt ở món đầu — tờ gộp combo một dòng), món lẻ → một dòng;
+ *  topping theo sau. → { mon, combo } cùng khuôn GET /hoa-don. */
+export function monXemTruoc(bang, gio) {
+  const mon = [], combo = [];
+  const themTp = (cua, tps, sl, them) => tps.forEach((t) => mon.push({ topping_cua: cua, so_luong: t.so_phan * sl, so_phan: t.so_phan, ten: t.name,
+    thanh_tien: (giaTpKenh(bang, t.product_id) || 0) * t.so_phan * sl, ...them }));
+  for (const d of gio) {
+    const { giaDung } = dongKenh(bang, d);
+    if (!laCombo(d)) { mon.push({ so_luong: d.quantity, ten: d.product_name, ghi_chu: d.note || '', thanh_tien: giaDung * d.quantity }); themTp(mon.length - 1, d.topping || [], d.quantity, {}); continue; }
+    const so = combo.length + 1;
+    const cb = (bang?.combo || []).find((c) => c.id === d.combo_id);
+    combo.push({ so, ten: d.product_name, so_luong: d.quantity, tich_diem: false,
+      thanh_phan: d.chon.map((x) => ({ chenh: d.gia_sua != null ? 0 : Number(cb && luaChonO(cb.o[x.o]).find((y) => cungMon(x, y))?.chenh) || 0 })) });
+    d.chon.forEach((x, i) => {
+      mon.push({ combo_so: so, so_luong: d.quantity, ten: x.ten, ghi_chu: i === 0 ? d.note || '' : '', thanh_tien: i === 0 ? giaDung * d.quantity : 0 });
+      themTp(mon.length - 1, x.topping, d.quantity, { combo_so: so });
+    });
+  }
+  return { mon, ...(combo.length ? { combo } : {}) };
 }
 
 /** Tiền đơn sàn để HIỂN THỊ — cùng luật máy chủ tienDon: phí / thuế trên tổng giá kênh TRƯỚC giảm, làm tròn tới đồng. */
@@ -65,13 +108,14 @@ export function loiGiam(v, tongKenh) {
 }
 
 /** Có ghi được đơn sàn không (nút "Xem trước & In" sáng): có món, mọi món có giá kênh, mã sàn đúng mẫu, giảm hợp lệ. */
-export const ghiDuocKenh = (bang, gio, maSan, giamGo) => gio.length > 0 && gio.every((d) => dongKenh(bang, d).giaDung != null)
+export const ghiDuocKenh = (bang, gio, maSan, giamGo) => gio.length > 0 && gio.every((d) => dongKenh(bang, d)[laCombo(d) ? 'gia' : 'giaDung'] != null)   // combo đã tắt ở sàn: dù đã sửa giá cũng không ghi được
+ 
   && !!chuanMaSan(maSan) && !loiGiam(giamGo, tienKenh(bang, gio, 0).tongKenh);
 
 /** Thân POST /kenh/don — danh sách trắng khoá (máy chủ KHOA_THAN / KHOA_DONG): không khách, ví, mã, voucher, giá. `ma_gui` do api.ghiTien gắn. */
 export const thanDonKenh = ({ kenh, gio, maSan, tenKhach, giamGo }) => ({
   kenh_id: kenh.id, ma_san: String(maSan).trim(), ten_khach: String(tenKhach || '').trim() || null, giam_quan: soDong(giamGo) || 0,
-  items: gio.map((d) => ({
+  items: gio.map((d) => (laCombo(d) ? { ...thanCombo(d), ...(d.gia_sua != null ? { gia_sua: d.gia_sua } : {}) } : {
     product_id: d.product_id, sx_product_type: d.sx_product_type, sx_product_id: d.sx_product_id, quantity: d.quantity,
     note: d.note ? String(d.note).trim() : null,
     ...(d.co ? { co: d.co } : {}),

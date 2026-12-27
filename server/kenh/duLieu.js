@@ -10,7 +10,10 @@ const { capSoHoaDon } = require('../utils/helpers');
 const banHang = require('../kho/banHang');
 const { laTrungKhoa } = require('../kho/tinh');
 const tinh = require('./tinh');
-const { laDongCombo } = require('../utils/combo');   // COMBO-1a: MỘT vị từ "là dòng combo"
+const { laDongCombo, moCombo, chiaGiaCombo, tomTatCombo, ghiSoCombo, chupCombo, kemTen, GIOI_HAN } = require('../utils/combo');   // COMBO-1d: combo trên sàn đi đúng hàm của quầy
+const { SQL_DANG_CHAY } = require('../utils/chuongTrinh');
+const { kemAnh } = require('../utils/anhThe');
+const { getToday } = require('../utils/helpers');
 const { hoLuc } = require('../ho/duLieu');   // DONVI-1a
 const { sqlKhongThu } = require('../utils/danhDauThu');   // KENH-1b: đơn thử không vào báo cáo kênh
 
@@ -25,11 +28,32 @@ const dsKenh = (q, chiBat) => q.query(`SELECT ${COT_KENH} FROM pos_kenh ${chiBat
 const docGiaRieng = async (q, kenhId) => new Map((await q.query('SELECT product_id, gia FROM pos_gia_kenh WHERE kenh_id = ?', [kenhId]))
   .map((d) => [Number(d.product_id), Number(d.gia)]));
 
+// ─── COMBO-1d — combo bán trên sàn (pos_combo_kenh: công tắc + giá riêng từng kênh; không có dòng = không bán) ───
+/** Mọi combo để HIỂN THỊ (tên món, ảnh, `dang_chay`) — đọc một lần cho mọi kênh. chiBan: chỉ combo đang chạy và đang bán ở ít nhất một kênh (màn Bán hàng). */
+async function comboChung(q, chiBan) {
+  const nay = getToday();
+  const ds = await q.query(`SELECT *, CASE WHEN ${SQL_DANG_CHAY} THEN 1 ELSE 0 END AS dang_chay FROM pos_chuong_trinh WHERE kieu = 'combo'
+    ${chiBan ? `AND ${SQL_DANG_CHAY} AND id IN (SELECT chuong_trinh_id FROM pos_combo_kenh WHERE ban_san = 1)` : ''} ORDER BY id`, chiBan ? [nay, nay, nay, nay] : [nay, nay]);
+  const ra = [];
+  for (const r of ds) ra.push({ ...await kemTen(q, chupCombo(r)), dang_chay: !!Number(r.dang_chay) });
+  return kemAnh(q, 'ct', ra);
+}
+const docComboKenh = async (q, kenhId) => new Map((await q.query('SELECT chuong_trinh_id, ban_san, gia_rieng FROM pos_combo_kenh WHERE kenh_id = ?', [kenhId]))
+  .map((d) => [Number(d.chuong_trinh_id), { ban: Number(d.ban_san) === 1, gia_rieng: d.gia_rieng == null ? null : Number(d.gia_rieng) }]));
+/** Combo `id` đang chạy hôm nay VÀ đang bán ở kênh → bản chụp ở GIÁ KÊNH | null. "Bán ở đâu" (quầy / App) của chương trình không xét: công tắc của kênh quyết. */
+async function layComboKenh(q, kenh, id) {
+  if (!Number.isInteger(id)) return null;
+  const nay = getToday();
+  const r = await q.queryOne(`SELECT c.*, k.gia_rieng AS gia_san FROM pos_chuong_trinh c JOIN pos_combo_kenh k ON k.chuong_trinh_id = c.id AND k.kenh_id = ? AND k.ban_san = 1
+    WHERE c.id = ? AND c.kieu = 'combo' AND ${SQL_DANG_CHAY}`, [kenh.id, id, nay, nay]);
+  return r ? tinh.comboGiaKenh(chupCombo(r), r.gia_san, kenh.cong_pn) : null;
+}
+
 /**
  * Bảng giá kênh để HIỂN THỊ (máy chủ tính lại lúc ghi đơn): { mon: { id: giá dòng cỡ Thường / bán riêng }, co: { 'id:cỡ': giá }, tp: { id: giá topping trong ly },
- * rieng: { id: giá riêng } }. Món chưa có giá (giá ≤ 0, topping không bán riêng) không có trong `mon` — quầy cũng không bán được.
+ * rieng: { id: giá riêng }, combo: [combo ở giá kênh + ban, gia_rieng, gia_quay, gia_le (giá kênh các món mặc định cộng lại)] }. Món chưa có giá (giá ≤ 0, topping không bán riêng) không có trong `mon` — quầy cũng không bán được.
  */
-async function bangGia(q, kenh) {
+async function bangGia(q, kenh, dsCombo) {
   const rieng = await docGiaRieng(q, kenh.id);
   const mon = await q.query('SELECT * FROM pos_products WHERE is_active = 1');
   const coMon = await coLy.docCoMon(q, mon);
@@ -43,20 +67,36 @@ async function bangGia(q, kenh) {
       if (c.ma !== coLy.CO_GOC) ra.co[`${p.id}:${c.ma}`] = tinh.giaKenh(c.gia, kenh.cong_pn);
     }
   }
+  const cai = await docComboKenh(q, kenh.id);
+  ra.combo = (dsCombo || await comboChung(q, false)).map((c) => {
+    const x = cai.get(c.id) || { ban: false, gia_rieng: null };
+    const le = c.o.map((o) => ra.co[`${o.mac_dinh.mon}:${o.mac_dinh.co}`] ?? ra.mon[o.mac_dinh.mon]);
+    return { ...tinh.comboGiaKenh(c, x.gia_rieng, kenh.cong_pn), ...x, gia_quay: c.gia, gia_le: le.every((g) => g > 0) ? le.reduce((t, g) => t + g, 0) : null };
+  });
   return ra;
 }
 
 /**
  * Dòng hàng của đơn sàn: giá quầy tra như đơn quầy (traCo / giaBanRieng / dongTopping) → giá kênh; `gia_sua` (đã kiểm) thay giá dòng, ghi người sửa.
- * → { dong } | { loi: { status, body } }. Dòng topping con giữ `cha` (chỉ số dòng cha) như đường quầy.
+ * → { dong, combo } | { loi: { status, body } }. Dòng topping con giữ `cha` (chỉ số dòng cha) như đường quầy.
+ * COMBO-1d: combo quy về giá kênh rồi mở bằng moCombo (chia giá, kiểm món đổi, món ngừng bán — như quầy). `gia_sua` của combo = giá mới CẢ combo (gồm
+ * chênh, chưa topping), chia lại theo giá lẻ; sổ ghi giá đã sửa, chênh 0. combo = tomTatCombo cho sổ pos_don_combo.
  */
 async function dungDong(q, { kenh, items, nguoi }) {
   const rieng = await docGiaRieng(q, kenh.id);
   const dong = [];
   const sua = (d, giaSua) => (giaSua === undefined ? d : { ...d, unit_price: giaSua, total_price: giaSua * d.quantity, sua_gia_boi: nguoi });
-  for (const item of items) {
-    // COMBO-1a (Q14, chủ quán 26.12): combo bán trên sàn ở việc COMBO-1d — tới đó đơn sàn gửi combo bị từ chối rõ, không bán lẻ ngầm từng món.
-    if (laDongCombo(item)) return { loi: { status: 400, body: { error: 'Combo chưa bán được trên sàn — nhập từng món', code: 'COMBO_KHONG_HOP_LE' } } };
+  const mo = await moCombo(q, items, { layCombo: (id) => layComboKenh(q, kenh, id) });
+  if (mo.loi) return { loi: { status: 400, body: mo.loi.code === 'COMBO_KHONG_HOP_LE' ? { ...mo.loi, error: `${mo.loi.error} (${kenh.ten})` } : mo.loi } };
+  const suaCb = new Map();   // combo_so → phần chia của giá sửa
+  for (const [i, it] of items.filter(laDongCombo).entries()) {
+    if (it.gia_sua === undefined) continue;
+    const c = mo.combos[i], phan = chiaGiaCombo(it.gia_sua, c.le);
+    if (phan.some((v) => !(v >= 1)) || it.gia_sua > GIOI_HAN.GIA_TOI_DA) return { loi: { status: 400, body: { error: `Giá sửa của ${c.ct.ten} quá thấp hoặc quá cao`, code: 'GIA_SUA_SAI' } } };
+    suaCb.set(c.so, phan);
+    Object.assign(c, { gia: it.gia_sua, chenh: 0, thanh_phan: c.thanh_phan.map((t) => ({ ...t, chenh: 0 })) });
+  }
+  for (const item of mo.items) {
     const product = item.sx_product_type && item.sx_product_id !== undefined
       ? await q.queryOne('SELECT * FROM pos_products WHERE sx_product_type = ? AND sx_product_id = ? AND is_active = 1', [item.sx_product_type, item.sx_product_id])
       : await q.queryOne('SELECT * FROM pos_products WHERE id = ? AND is_active = 1', [item.product_id]);
@@ -64,33 +104,34 @@ async function dungDong(q, { kenh, items, nguoi }) {
     if (Number(product.price) <= 0) return { loi: { status: 400, body: { error: `Sản phẩm ${product.name} chưa có giá bán` } } };
     const sl = Number(item.quantity);
     if (!Number.isInteger(sl) || sl < 1) return { loi: { status: 400, body: { error: `Số lượng của ${product.name} phải là số nguyên từ 1`, code: 'SL_KHONG_HOP_LE' } } };
-    const r = giaBanRieng(product);
+    const r = item.combo_so ? null : giaBanRieng(product);
     if (r?.loi) return { loi: r.loi };
     const co = await coLy.traCo(q, product, item.co);
     if (co.loi) return { loi: co.loi };
-    const giaKenh = tinh.giaKenhDong({ giaQuay: r ? r.gia : co.gia, coGoc: !co.co_ma || co.co_ma === coLy.CO_GOC,
+    const giaKenh = item.combo_so ? item.combo_gia : tinh.giaKenhDong({ giaQuay: r ? r.gia : co.gia, coGoc: !co.co_ma || co.co_ma === coLy.CO_GOC,
       giaRieng: rieng.get(Number(product.id)), congPn: kenh.cong_pn });
     dong.push(sua({
       product_id: product.id, product_code: product.code, product_name: coLy.tenCo(product.name, co.co_ten_ngan),
       co_ma: co.co_ma, co_ten: co.co_ten, co_ten_ngan: co.co_ten_ngan, unit: product.unit || 'túi', quantity: sl,
       unit_price: giaKenh, total_price: giaKenh * sl, gia_kenh: giaKenh, sua_gia_boi: null,
       note: item.note ? String(item.note).trim().slice(0, 200) : null, tich_diem: 0,
-    }, item.gia_sua));
+      ...(item.combo_so ? { combo_so: item.combo_so, combo_ct: item.combo_ct } : {}),
+    }, item.combo_so ? suaCb.get(item.combo_so)?.shift() : item.gia_sua));   // moCombo trả món của combo theo đúng thứ tự ô → lấy lần lượt phần chia
     const tp = await dongTopping((sql, a) => q.queryOne(sql, a), { cha: product, ds: item.topping, sl, viTri: dong.length - 1, batDiem: () => false });
     if (tp.loi) return { loi: tp.loi };
     for (const d of tp.dong) {
       const g = tinh.giaKenh(d.unit_price, kenh.cong_pn);
-      dong.push({ ...d, unit_price: g, total_price: g * d.quantity, gia_kenh: g, sua_gia_boi: null, tich_diem: 0 });
+      dong.push({ ...d, unit_price: g, total_price: g * d.quantity, gia_kenh: g, sua_gia_boi: null, tich_diem: 0, ...(item.combo_so ? { combo_so: item.combo_so } : {}) });
     }
   }
-  return { dong };
+  return { dong, combo: tomTatCombo(mo.combos, dong).map((c) => ({ ...c, tich_diem: false })) };   // đơn sàn không tích điểm
 }
 
 /**
- * Ghi một đơn sàn TRONG giao dịch `tx` (nơi gọi mở / chốt). don = { kenh, maSan, maSanChuan, tenKhach, giam, dong, tien }.
+ * Ghi một đơn sàn TRONG giao dịch `tx` (nơi gọi mở / chốt). don = { kenh, maSan, maSanChuan, tenKhach, giam, dong, combo, tien }.
  * → { order: { id, code, so_bill } } | { loi: { status, body } } | { trung: true } (mã sàn đã có — câu INSERT pos_don_kenh đụng UNIQUE). Hai nhánh sau: nơi gọi rollback.
  */
-async function ghiDonSan(tx, { kenh, maSan, maSanChuan, tenKhach, giam, dong, tien }, { nguoi, now }) {
+async function ghiDonSan(tx, { kenh, maSan, maSanChuan, tenKhach, giam, dong, combo = [], tien }, { nguoi, now }) {
   const s = await capSoHoaDon(tx, { kenh: kenh.tien_to, now });
   const soBill = s.kenh + String(s.so).padStart(4, '0');
   const code = `ORD-${s.ngay.replace(/-/g, '')}-${soBill}`;
@@ -106,11 +147,12 @@ async function ghiDonSan(tx, { kenh, maSan, maSanChuan, tenKhach, giam, dong, ti
   const idDong = [];
   for (const d of dong) {
     const g = await tx.run(`INSERT INTO pos_order_items (order_id, product_id, product_code, product_name, quantity, unit_price, total_price, unit, notes,
-      tich_diem, dong_cha_id, co_ma, co_ten, co_ten_ngan, gia_kenh, sua_gia_boi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`,
+      tich_diem, dong_cha_id, co_ma, co_ten, co_ten_ngan, gia_kenh, sua_gia_boi, combo_so) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)`,
     [orderId, d.product_id, d.product_code, d.product_name, d.quantity, d.unit_price, d.total_price, d.unit || 'túi', d.note || null,
-      d.cha != null ? idDong[d.cha] : null, d.co_ma ?? null, d.co_ten ?? null, d.co_ten_ngan ?? null, d.gia_kenh, d.sua_gia_boi]);
+      d.cha != null ? idDong[d.cha] : null, d.co_ma ?? null, d.co_ten ?? null, d.co_ten_ngan ?? null, d.gia_kenh, d.sua_gia_boi, d.combo_so ?? null]);
     idDong.push(Number(g.lastInsertRowid));
   }
+  await ghiSoCombo(tx, orderId, combo, now);
   try {   // UNIQUE (kenh_id, ma_san_chuan) — chốt chặn trùng mã sàn (hai quầy cùng gõ một mã: giao dịch sau đụng khoá)
     await tx.run(`INSERT INTO pos_don_kenh (order_id, kenh_id, ma_san, ma_san_chuan, ten_khach, tong_gia_kenh, giam_quan, phi_pn, thue_pn, phi, thue,
       du_kien_ve, nguoi, luc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -135,7 +177,7 @@ const COT_KENH_BC = 'k.id AS kenh_id, k.ten, k.tien_to, k.mau, k.thu_tu';
  *  `la_thu` = đơn thử (danhDauThu.sqlKhongThu — một vị từ, không viết cứng mã lý do). `kenhId` null = mọi kênh. */
 const donBaoCao = (q, tu, den, kenhId) => q.query(`SELECT ${COT_KENH_BC}, DATE(o.created_at) AS ngay, o.status AS trang_thai,
     CASE WHEN ${sqlKhongThu('o')} THEN 0 ELSE 1 END AS la_thu, o.total AS tong, dk.tong_gia_kenh, dk.giam_quan, dk.phi, dk.thue, dk.du_kien_ve,
-    (SELECT COUNT(*) FROM pos_order_items i WHERE i.order_id = o.id AND i.sua_gia_boi IS NOT NULL) AS sua_dong,
+    (SELECT COUNT(DISTINCT COALESCE('c' || i.combo_so, i.id)) FROM pos_order_items i WHERE i.order_id = o.id AND i.sua_gia_boi IS NOT NULL) AS sua_dong,
     (SELECT COALESCE(SUM((i.gia_kenh - i.unit_price) * i.quantity), 0) FROM pos_order_items i WHERE i.order_id = o.id AND i.sua_gia_boi IS NOT NULL) AS sua_chenh
   FROM pos_don_kenh dk JOIN pos_orders o ON o.id = dk.order_id JOIN pos_kenh k ON k.id = dk.kenh_id
   WHERE DATE(o.created_at) BETWEEN ? AND ?${kenhId == null ? '' : ' AND dk.kenh_id = ?'} ORDER BY o.created_at, o.id`, kenhId == null ? [tu, den] : [tu, den, kenhId]);
@@ -156,4 +198,4 @@ async function ghiChuyen(q, { kenhId, tuanTu, soTien, ghiChu, nguoi, luc }) {
   return { id: Number(kq.lastInsertRowid), kenh_id: kenhId, tuan_tu: tuanTu, so_tien: soTien, ghi_chu: ghiChu, nguoi, luc };
 }
 
-module.exports = { COT_KENH, laDonKenh, docKenh, dsKenh, docGiaRieng, bangGia, dungDong, ghiDonSan, donCuaMaSan, donBaoCao, chuyenTrongKhoang, ghiChuyen };
+module.exports = { COT_KENH, laDonKenh, docKenh, dsKenh, docGiaRieng, comboChung, bangGia, dungDong, ghiDonSan, donCuaMaSan, donBaoCao, chuyenTrongKhoang, ghiChuyen };
