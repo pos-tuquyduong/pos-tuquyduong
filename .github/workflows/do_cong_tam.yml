@@ -1,0 +1,22 @@
+# TẠM — chat POS bàn 54, 27.12.2026: tìm phép đỏ thất thường của --day-du trên máy GitHub. Nhánh này xoá ngay sau khi đo, không gộp.
+name: Do cong tam
+on:
+  push:
+    branches: [tam/do-cong]
+permissions:
+  contents: read
+jobs:
+  do:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        lan: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with: { node-version: 22, package-manager-cache: false }
+      - run: npm ci --no-audit --no-fund
+      - run: node kiem_tra_truoc_khi_giao.js --day-du
