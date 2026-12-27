@@ -25,10 +25,10 @@ DOT_BIEN = [
   ('BV-CT1C-PHIEN-THEO-CONG-TAC-MOI', [(O, 'if (ct.mon_khong) for (const it of orderItems)', 'if (false) for (const it of orderItems)', 1)], r'✗ D1 ', B),
   ('BV-CT1C-PHIEN-KHOP-TIEN', [(O, 'if (ct.mon_khong) for (const it of orderItems)', 'if (false) for (const it of orderItems)', 1)], r'✗ CT20 ', KT),
   ('VS-CT1C-PHIEN-CHI-MON-KHONG-TOPPING', [(O, 'if (ct.mon_khong) for (const it of orderItems) it.ct_khong =', 'if (ct.mon_khong) for (const it of orderItems) if (it.cha == null) it.ct_khong =', 1)], r'✗ D2 ', B),
-  ('VS-CT1C-PHIEN-CHI-MOT-CHIEU', [(O, 'it.ct_khong = ct.mon_khong.includes(idMon(it));', 'it.ct_khong = it.ct_khong && ct.mon_khong.includes(idMon(it));', 1)], r'✗ D3 ', B),
-  ('BV-CT1C-BAN-CHUP-KHONG-GHI-MON', [(O, 'ct = { ...ct, mon_khong: orderItems.filter((it) => it.ct_khong).map(idMon) };', '', 1)], r'✗ (D1|D4) ', B),
-  ('VS-CT1C-PHIEN-CU-COI-NHU-RONG', [(O, 'if (ct.mon_khong) for (const it of orderItems) it.ct_khong = ct.mon_khong.includes(idMon(it));',
-    'if (phien?.ctChup) for (const it of orderItems) it.ct_khong = (ct.mon_khong || []).includes(idMon(it));', 1)], r'✗ D5 ', B),
+  ('VS-CT1C-PHIEN-CHI-MOT-CHIEU', [(O, 'it.ct_khong = ct.mon_khong.includes(it.product_id);', 'it.ct_khong = it.ct_khong && ct.mon_khong.includes(it.product_id);', 1)], r'✗ D3 ', B),
+  ('BV-CT1C-BAN-CHUP-KHONG-GHI-MON', [(O, 'ct = { ...ct, mon_khong: orderItems.filter((it) => it.ct_khong).map((it) => it.product_id) };', '', 1)], r'✗ (D1|D4) ', B),
+  ('VS-CT1C-PHIEN-CU-COI-NHU-RONG', [(O, 'if (ct.mon_khong) for (const it of orderItems) it.ct_khong = ct.mon_khong.includes(it.product_id);',
+    'if (phien?.ctChup) for (const it of orderItems) it.ct_khong = (ct.mon_khong || []).includes(it.product_id);', 1)], r'✗ D5 ', B),
   # ── hoá đơn máy chủ (routes/hoaDon.js, utils/dongHoaDon.js) ──
   ('BV-CT1C-VAN-MOI-KHACH-MOI', [(RH, 'const uuDai = !ctTatDiem && (', 'const uuDai = (', 1)], r'✗ E5 ', B),
   ('VS-CT1C-MOI-CT-KHONG-MOI-KHACH', [(RH, 'WHERE order_id = ? AND COALESCE(tich_diem, 0) = 0', 'WHERE order_id = ?', 1)], r'✗ E5c ', B),
@@ -88,6 +88,17 @@ DOT_BIEN = [
   ('BV-CT1C-VAN-MOI-O-MA', [(BH, 'const anVoucher = !!ct && (', 'const anVoucher = false && (', 1)], r'✗ N1: giỏ hai phần', KB),
   ('BV-CT1C-BO-NHAN-DO', [(BH, '{mien && !duoc && <div className="bh-ct-sai">', '{false && <div className="bh-ct-sai">', 1)], r'✗ N1: xoá món miễn', KB),
   ('BV-CT1C-BAM-LAI-KHONG-BO', [(BH, 'onBo={() => setCtBat(null)}', 'onBo={() => {}}', 1)], r'✗ bật rồi bấm lại', KB),
+  # — soát lần 1: các vế người soát phá mà bài vẫn xanh → thêm bước bấm thật —
+  ('BV-CT1C-BO-KHACH-GIU-CT', [(BH, 'setKhach(null); setHang(null); datLaiCach(); boVoucher(); setCtBat(null);   // CT-1c: giấy tờ', 'setKhach(null); setHang(null); datLaiCach(); boVoucher();   // CT-1c: giấy tờ', 1)], r'✗ khách lẻ bật chương trình', KB),
+  ('VS-CT1C-CHON-KHACH-BO-CT', [(BH, "setKhach(c); setLoi(''); datLaiCach(); setHang(null); boVoucher();", "setKhach(c); setCtBat(null); setLoi(''); datLaiCach(); setHang(null); boVoucher();", 1)], r'✗ khách lẻ bật chương trình', KB),
+  ('BV-CT1C-DOI-KENH-GIU-CT', [(BH, 'batDauDonMoi(); setKenhId(id);', 'const giu = ctBat; batDauDonMoi(); setCtBat(giu); setKenhId(id);', 1)], r'✗ đổi sang kênh sàn', KB),
+  ('BV-CT1C-BAT-KHONG-GO-MA', [(BH, "    if (!c.cho_voucher) { setMa(''); setMaGo(''); }\n", '', 1)], r'✗ bật rồi bấm lại', KB),
+  ('BV-CT1C-BAT-KHONG-GO-VOUCHER', [(BH, '    setVcChon((ds) => ds.filter((x) => duoc.includes(x)));\n', '', 1)], r'✗ voucher đang chọn', KB),
+  ('BV-CT1C-CAM-MA-GIUA-CHUNG', [(BH, "const ma = ct && !ct.cho_voucher ? '' : maNhap;", 'const ma = maNhap;', 1)], r'✗ chủ quán tắt "cho voucher"', KB),
+  ('BV-CT1C-CAM-VOUCHER-GIUA-CHUNG', [(BH, '(ct && !ct.cho_voucher ? [] : vcChon)', 'vcChon', 1)], r'✗ chủ quán tắt "cho voucher"', KB),
+  ('BV-CT1C-DON-0D-VAN-MOI-MA', [(BH, '(!ct.cho_voucher || (coSo && tong === 0 && !vcGui.length && !maGo))', '(!ct.cho_voucher)', 1)], r'✗ tổng 0đ', KB),
+  ('BV-CT1C-DOAN-GIA-DONG', [(BH, 'const coGiaDong = !ct || dongMayChu;', 'const coGiaDong = true;', 1)], r'✗ N1: xoá món miễn', KB),
+  ('BV-CT1C-VAN-MOI-GIAO', [(BH, '{!donRieng && !ct && <KhungGiao', '{!donRieng && <KhungGiao', 1)], r'✗ N1: giỏ hai phần', KB),
   # ── tờ bill (utils/hoaDon.js) ──
   ('BV-CT1C-BILL-MOT-PHAN', [(HD, 'if (ct && !ctGon) to.mon = monHaiPhan(hd.mon, to.mon, ct, chu);', '', 1)], r'✗ E1 ', B),
   ('VS-CT1C-TOPPING-RA-PHAN-KHAC', [(HD, "(x.topping_cua == null ? x : monGoc[x.topping_cua]).ct_phan === 'mien'", "x.ct_phan === 'mien' && x.topping_cua == null", 1)], r'✗ E1 ', B),
@@ -101,6 +112,8 @@ DOT_BIEN = [
   ('BV-CT1C-BILL-KHONG-AN-DUOC-DIEM', [(HD, "if (ctGon || hien('ct_khong_diem')) dg.push(", 'if (true) dg.push(', 1)], r'✗ E11 ', B),
   ('BV-CT1C-CHI-TIET-DON-GIA-GOC', [(HD, "(x.gia_ct == null ? x : {", "(true ? x : {", 1)], r'✗ F1 ', B),
   ('VS-CT1C-CHI-TIET-BO-GIAM-HANG', [(HD, 'const giaCtDong = (x) => x.tier_unit_price ?? x.gia_ct;', 'const giaCtDong = (x) => x.gia_ct;', 1)], r'✗ F1b ', B),
+  ('BV-CT1C-BILL-DU-PHONG-GIA-DONG', [('client/src/components/InvoicePrint.jsx', 'item.tier_unit_price ?? item.gia_ct ?? null', 'item.tier_unit_price ?? null', 1)], r'✗ E16 ', B),
+  ('VS-CT1C-BILL-DU-PHONG-NHAN-HANG', [('client/src/components/InvoicePreview.jsx', "item.la_ct ? '🎓 Giá chương trình' : <>", 'false ? null : <>', 1)], r'✗ E16 ', B),
   ('BV-CT1C-BILL-DU-PHONG', [(HD, ' + so(d?.giam_ct);   // CT-1c', ';   // CT-1c', 1)], r'✗ E15 ', B),
 ]
 

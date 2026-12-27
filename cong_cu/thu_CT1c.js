@@ -359,8 +359,8 @@ async function main() {
     dp = await goi('GET', `/pos/orders/${o1.order?.id}`);
     k('E15 bill dự phòng (không tải được hoá đơn): tiền hàng 30.000, không dòng chiết khấu', J(HD.tienDuPhong(dp)) === J({ tienHang: 30000, chietKhau: 0 }), J(HD.tienDuPhong(dp)));
     const veDp = chuHtml(dung('default', 'components', 'InvoicePrint.jsx').ve({ order: dp, settings: cd, epTrinhDuyet: true, onClose() {} })).replace(/\s/g, '');
-    const dongDp = [[A.name, '30.000|0|0'], [B.name, '25.000|12.500|12.500']].map(([ten, gia]) => { const i = veDp.lastIndexOf(ten.replace(/\s/g, '')); return veDp.slice(i, i + 90).includes(`|🎓Giáchươngtrình|1|${gia}`); });
-    k('E16 bill dự phòng: từng dòng in giá gốc → giá đã trả kèm "🎓 Giá chương trình" (món miễn 0; Bánh 25.000 → 12.500)', dongDp.every(Boolean), veDp.slice(veDp.indexOf(A.name.replace(/\s/g, '')), veDp.indexOf(A.name.replace(/\s/g, '')) + 400));
+    const giaDp = [...veDp.matchAll(/\|🎓Giáchươngtrình\|1\|([\d.]+\|[\d.]+\|[\d.]+)/g)].map((x) => x[1]);
+    k('E16 bill dự phòng: cả 5 dòng in giá gốc → giá đã trả → thành tiền, nhãn "🎓 Giá chương trình" (món miễn 0; Bánh 25.000 → 12.500)', J(giaDp) === J(['30.000|0|0', '5.000|0|0', '30.000|15.000|15.000', '5.000|2.500|2.500', '25.000|12.500|12.500']), J(giaDp));
   });
 
   // ═════════════════════════════════════════════════════════════════════════

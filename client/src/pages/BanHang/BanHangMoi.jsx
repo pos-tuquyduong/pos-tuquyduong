@@ -91,7 +91,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const [cachTra, setCachTra] = useState(CACH_TRA_MAC_DINH);   // QUAY-UI-1: tiền mặt · chuyển khoản · trừ tài khoản — KHÔNG tự trừ
   const [cachConLai, setCachConLai] = useState('tien_mat');     // phần còn lại sau khi trừ tài khoản
   const [dungMe, setDungMe] = useState(false);
-  const [ma, setMa] = useState('');                          // mã giảm giá đã áp (máy chủ quyết dùng hay không)
+  const [maNhap, setMa] = useState('');
+  const ma = ct && !ct.cho_voucher ? '' : maNhap;            // mã giảm giá đã áp (máy chủ quyết dùng hay không); CT-1c: chương trình không cho → không gửi, cùng luật với vcGui
   const [maGo, setMaGo] = useState('');
   // VOUCHER-2 (chủ quán Q14): ví voucher của khách đang chọn, mã đã chọn (tối đa N — Cài đặt voucher_toi_da), lý do máy chủ báo theo mã (chip viền đỏ).
   const [viVoucher, setViVoucher] = useState([]);
@@ -165,7 +166,6 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   });
   const chonKhach = async (c, hangQuan = dsHang) => {
     if (khach?.phone !== c.phone) setGio((g) => g.filter((m) => !m.the));   // đổi khách: hạng khách mới chưa tra → bán lại thẻ qua kiemTraThe
-    if (khach && khach.phone !== c.phone) setCtBat(null);   // CT-1c: giấy tờ vừa xem là của khách trước; khách lẻ rồi mới chọn khách thì giữ
     const luot = ++luotKhach.current;                      // tra hạng / điểm về muộn của khách trước thì bỏ
     setKhach(c); setLoi(''); datLaiCach(); setHang(null); boVoucher();
     if (c.balance == null) docVi(c, luot);
@@ -199,7 +199,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     }).catch((e) => { if (luotKhach.current === luot) setLoi('Chưa mở được khách vừa chọn: ' + e.message); });
   }, [chonSan]);   // eslint-disable-line react-hooks/exhaustive-deps -- một lần theo khách được gửi sang
   const boKhach = () => {
-    luotKhach.current++; setKhach(null); setHang(null); datLaiCach(); boVoucher(); setCtBat(null);
+    luotKhach.current++; setKhach(null); setHang(null); datLaiCach(); boVoucher(); setCtBat(null);   // CT-1c: giấy tờ vừa xem là của khách này (đổi khách cũng đi qua đây); khách lẻ rồi mới chọn khách thì giữ
     setGio((g) => (layGoiNap(g) || layGift(g)?.khuyen_mai ? [] : g.filter((m) => !m.the)));   // NAP-1 / QUAY-UI-1 / QUA-TANG-1: gói nạp, thẻ, gift khuyến mãi cần khách — bỏ khách thì bỏ khỏi giỏ
   };
 

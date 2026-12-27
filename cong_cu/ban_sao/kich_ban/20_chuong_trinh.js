@@ -1,6 +1,6 @@
 /** CT-1c — chương trình đặc biệt ở màn Bán hàng, bấm thật: chưa có chương trình → không nút nào; Học sinh giỏi: hỏi giấy khen → chọn món miễn (thực đơn mờ món
- *  không hợp lệ) → giỏ hai phần → đảo món (nhãn đỏ, khoá thu, "↑ Món học sinh") → tiền mặt → in; Sinh nhật cả đơn bằng QR, màn khách cùng số; bỏ chương trình →
- *  giá thường; kênh / giao / combo → nút mờ kèm lý do. Số trên màn + mọi nơi phía máy chủ so trọng tài khop (dung.js CT, trong_tai.js tinhDonCt). */
+ *  không hợp lệ) → giỏ hai phần → đảo món (nhãn đỏ, khoá thu, "↑ Món học sinh") → tiền mặt → in; Sinh nhật cả đơn bằng QR, màn khách cùng số; bỏ chương trình /
+ *  bỏ khách / đổi kênh → giá thường; mã, voucher gỡ theo cài đặt chương trình; kênh / giao → nút mờ kèm lý do. Số trên màn + mọi nơi phía máy chủ so trọng tài khop (dung.js CT, trong_tai.js tinhDonCt). */
 const { docSo, soKhac } = require('../quay.js');
 const { CT } = require('../../khop/dung.js');
 
@@ -29,7 +29,7 @@ module.exports = {
       if (tt.ct_giam) g.ct_giam = -(await docSo(t, t.dongTien(/^Giảm \d+% (các món còn lại|cả đơn)/)));
       return g;
     };
-    const batHsg = async () => { await nut('HSG').click(); await trang.locator('.bh-ct-hoi').getByRole('button', { name: 'Đã xem', exact: true }).click(); };
+    const batCt = async (k) => { await nut(k).click(); await trang.locator('.bh-ct-hoi').getByRole('button', { name: 'Đã xem', exact: true }).click(); };
 
     await t.buoc('chưa có chương trình nào chạy → màn Bán hàng không có hàng nút', async () => {
       await t.dangNhap('staff');
@@ -49,7 +49,7 @@ module.exports = {
       await nut('HSG').click();
       await trang.locator('.bh-ct-hoi', { hasText: 'Đã xem giấy khen?' }).getByRole('button', { name: 'Chưa' }).click();
       t.bang('false', await nut('HSG').getAttribute('aria-pressed'), 'nút sau khi bấm Chưa');
-      await batHsg();
+      await batCt('HSG');
       t.bang('true', await nut('HSG').getAttribute('aria-pressed'), 'nút sau khi bấm Đã xem');
     });
     await t.buoc('N1: chưa đủ món miễn → món quá 40.000đ mờ, không bấm được; món hợp lệ bấm được', async () => {
@@ -66,6 +66,7 @@ module.exports = {
       await phaiTra(14750, 'phải trả N1');
       t.bang('Học sinh — miễn 1 món|Người đi cùng — giảm 50%', (await trang.locator('.bh-ct-phan').allInnerTexts()).join('|'), 'tiêu đề hai phần');
       t.bang('38.250đ 0đ|29.500đ 14.750đ', (await trang.locator('.bh-dong .bh-dong-tien').allInnerTexts()).map((x) => x.trim().replace(/\s+/g, ' ')).join('|'), 'giá gốc gạch + giá trả của từng dòng');
+      t.bang(0, await trang.getByRole('button', { name: 'Giao hàng · Ahamove' }).count(), 'nút Giao hàng khi đang bật chương trình');
       t.bang(0, await trang.getByPlaceholder('Mã khuyến mãi (nếu có)').count(), 'ô mã (chương trình không cho voucher)');
       man1['màn Bán hàng'] = await docGio(tt1);
     });
@@ -82,6 +83,7 @@ module.exports = {
       await trang.locator('.bh-ghi-chu-ngu', { hasText: 'Thử lại' }).waitFor();   // máy chủ đã trả lời từ chối (không phải đang chờ giá)
       const nutThu = trang.locator('.bh-to button', { hasText: 'Đúng tiền' }).or(trang.getByRole('button', { name: /^Đã nhận tiền|^Hiện mã QR|^Đơn 0đ/ }));
       t.bang(0, await nutThu.count(), 'nút thu còn bấm được (tờ tiền · Đã nhận tiền · Đơn 0đ)');
+      t.bang('…', (await trang.locator('.bh-dong .bh-dong-tien').allInnerTexts()).map((x) => x.trim()).join('|'), 'máy chủ chưa trả giá → không đoán giá dòng');
       await trang.getByRole('button', { name: 'Chuyển khoản', exact: true }).click();
       t.bang(0, await nutThu.count(), 'nút thu còn bấm được sau khi chọn Chuyển khoản');
       await trang.getByRole('button', { name: 'Tiền mặt', exact: true }).click();
@@ -174,18 +176,109 @@ module.exports = {
     } finally { await man.close(); }
 
     // ── bỏ chương trình · nút mờ ──
-    await t.buoc('bật rồi bấm lại nút → giỏ về giá thường 67.750; bỏ khách → chương trình tự bỏ', async () => {
+    const dangBat = async (k) => (await nut(k).getAttribute('aria-pressed')) === 'true';
+    const oMa = trang.getByPlaceholder('Mã khuyến mãi (nếu có)');
+    const gioN1 = async () => { for (const g of DON.N1.gio) await t.themDong(g); await t.moGio(); };
+    const chip = trang.locator('.bh-chip-voucher');
+    /** Chủ quán đổi cài đặt trong lúc giỏ đang mở → màn nạp lại khi quay lại cửa sổ (LAM-MOI-1). */
+    const datChoVoucher = async (v) => { await t.m.db.run('UPDATE pos_chuong_trinh SET cho_voucher = ? WHERE id = ?', [v, t.K.ct.MO]); await trang.evaluate(() => window.dispatchEvent(new Event('focus'))); };
+
+    await t.buoc('bật rồi bấm lại nút → giỏ về giá thường 67.750; mã 10.000đ gõ trước khi bật đã gỡ hẳn', async () => {
+      const ma = await t.K.ma({ loai: 'fixed', gia_tri: 10000 });
       await moBan();
-      await batHsg();
-      for (const g of DON.N1.gio) await t.themDong(g);
+      await gioN1();
+      await oMa.fill(ma);
+      await oMa.press('Enter');
+      await phaiTra(57750, 'phải trả khi có mã');
+      await veMon();
+      await batCt('HSG');
       await t.moGio();
       await phaiTra(14750, 'phải trả khi bật');
+      t.bang(0, await oMa.count(), 'ô mã khi chương trình không cho');
       await veMon();
       await nut('HSG').click();
       await t.moGio();
       await phaiTra(67750, 'phải trả sau khi bỏ chương trình');
       t.bang(0, await trang.locator('.bh-ct-phan').count(), 'tiêu đề hai phần');
-      t.bang(1, await trang.getByPlaceholder('Mã khuyến mãi (nếu có)').count(), 'ô mã hiện lại');
+      t.bang('', await oMa.inputValue(), 'ô mã hiện lại, trống');
+    });
+    const kv = await t.K.khach({}), vc = await t.K.voucher(kv.sdt, { loai: 'fixed', gia_tri: 5000 });
+    await t.buoc('khách lẻ bật chương trình rồi mới chọn khách → GIỮ; bấm Đổi khách → chương trình tự bỏ', async () => {
+      await moBan();
+      await batCt('HSG');
+      await t.chonKhach(kv.sdt);
+      t.bang(true, await dangBat('HSG'), 'nút sau khi chọn khách');
+      await gioN1();
+      await phaiTra(14750, 'phải trả sau khi chọn khách');
+      await veMon();
+      await trang.locator('.bh-khach').getByRole('button', { name: 'Đổi' }).click();
+      t.bang(false, await dangBat('HSG'), 'nút sau khi bỏ khách');
+      await t.moGio();
+      await phaiTra(67750, 'phải trả sau khi bỏ khách');
+    });
+    await t.buoc('voucher đang chọn + bật chương trình không cho voucher → gỡ; bỏ chương trình → voucher không tự chọn lại', async () => {
+      await moBan();
+      await t.chonKhach(kv.sdt);
+      await gioN1();
+      await chip.first().click();
+      await phaiTra(62750, 'phải trả khi có voucher 5.000đ');
+      await veMon();
+      await batCt('HSG');
+      await t.moGio();
+      await phaiTra(14750, 'phải trả khi bật');
+      t.bang(0, await chip.count(), 'chip voucher');
+      await veMon();
+      await nut('HSG').click();
+      await t.moGio();
+      await phaiTra(67750, 'phải trả sau khi bỏ chương trình');
+    });
+    await t.buoc('tổng 0đ → không mời mã / voucher; thêm món → mời lại', async () => {
+      await moBan();
+      await t.chonKhach(kv.sdt);
+      await batCt('MO');
+      await t.themDong({ mon: 'A', sl: 1 });
+      await t.moGio();
+      await phaiTra(0, 'phải trả một món miễn');
+      t.bang('0|0', `${await oMa.count()}|${await chip.count()}`, 'ô mã | chip voucher khi 0đ');
+      await veMon();
+      await t.themDong({ mon: 'C', sl: 1 });
+      await t.moGio();
+      await phaiTra(14750, 'phải trả hai món');
+      t.bang('1|1', `${await oMa.count()}|${await chip.count()}`, 'ô mã | chip voucher khi có tiền');
+    });
+    await t.buoc('chủ quán tắt "cho voucher" giữa chừng → mã và voucher thôi gửi, giỏ vẫn tính được tiền', async () => {
+      try {
+        await chip.first().click();
+        await phaiTra(9750, 'phải trả khi có voucher');
+        await datChoVoucher(0);
+        await chip.first().waitFor({ state: 'detached' });
+        await phaiTra(14750, 'phải trả sau khi tắt (đang chọn voucher)');
+        await datChoVoucher(1);
+        await oMa.waitFor();
+        if (await trang.locator('.bh-chip-voucher.bh-chon').count()) await chip.first().click();   // đã ghép màn khách: máy chủ gỡ hẳn voucher; chưa ghép: còn nhớ — hai cách đều đúng
+        await oMa.fill('MA-KHONG-CO');
+        await oMa.press('Enter');
+        await phaiTra(14750, 'phải trả khi gõ mã không có');
+        await datChoVoucher(0);
+        await oMa.waitFor({ state: 'detached' });
+        await phaiTra(14750, 'phải trả sau khi tắt (đang gõ mã)');
+      } finally { await datChoVoucher(1); }
+    });
+    await t.buoc('đổi sang kênh sàn → chương trình tự bỏ, nút mờ kèm lý do; về Tại quầy → nút bấm lại được', async () => {
+      await t.m.db.run("INSERT OR IGNORE INTO pos_kenh (ten, tien_to, mau, bat) VALUES ('Sàn khớp', 'SKH', '#0a7d33', 1)");
+      await t.m.db.run("UPDATE pos_kenh SET bat = 1 WHERE tien_to = 'SKH'");
+      try {
+        await moBan();
+        await batCt('HSG');
+        await trang.getByRole('button', { name: 'Sàn khớp', exact: true }).click();
+        await trang.locator('.bh-ct', { hasText: 'Đơn sàn không dùng chương trình' }).waitFor();
+        t.bang('false|true', `${await dangBat('HSG')}|${await nut('HSG').isDisabled()}`, 'đang bật | mờ ở kênh sàn');
+        await trang.getByRole('button', { name: '🏪 Tại quầy' }).click();
+        await trang.getByPlaceholder('Tìm khách: SĐT hoặc tên').waitFor();
+        t.bang('false|false', `${await dangBat('HSG')}|${await nut('HSG').isDisabled()}`, 'đang bật | mờ khi về Tại quầy');
+      } finally { await t.m.db.run("UPDATE pos_kenh SET bat = 0 WHERE tien_to = 'SKH'"); }
+      await moBan();
+      await gioN1();
     });
     await t.buoc('bật giao hàng → các nút chương trình mờ, một câu lý do', async () => {
       await trang.getByRole('button', { name: 'Giao hàng · Ahamove' }).click();
