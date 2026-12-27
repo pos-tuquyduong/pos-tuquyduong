@@ -3,6 +3,7 @@ Không sửa bài thử cũ nào.
 
 SỐ CA cong_cu/thu_DONVI1c.js: 110
 SỐ CA cong_cu/thu_DONVI1cUI.js: 57
+SỐ CA cong_cu/thu_DONHOP1.js: 47
 
 == thu_DONVI1c.js — trên code GỐC: DONVI-1c: 12 đạt · 92 hỏng (trích, mỗi nhóm vài dòng; đủ mã ca đỏ ở dưới)
   ✗ S3 ngay5: Σ hai hộ = cả quán, 257 số  — hai hộ thấy y hệt nhau · 80 lệch: thuc_thu: cả quán 490400, hộ 1 490400, hộ 2 490400
@@ -70,3 +71,14 @@ SỐ CA cong_cu/thu_DONVI1cUI.js: 57
   ✗ D2b … "đơn null" (đơn đã xoá hẳn) + lý do gõ nhắc đơn hộ kia → gán hộ kia
   DONVI-1c: 109 đạt · 1 hỏng
   O13, O13b khoá hành vi đã đúng (khoá "đang xem" đủ ngày + hộ đang chọn) — giá trị chứng minh bằng đột biến VS-MAN-DON-KHOA-THIEU-NGAY, VS-MAN-DON-KHOA-THIEU-HO-CHON.
+
+== thu_DONHOP1.js (bài CŨ, chat POS nhờ sửa — PR 287): D3, D5 đọc dòng "Phí giao" trước khi hoá đơn về. Công cụ: node viec/DONVI-1c/lap_donhop.js <cây> <bài> <cửa hoá đơn> <lần> <tải>
+  Máy bận (4 nhân + 4 tiến trình ăn máy, tải 4,4–7,5), hoá đơn về trễ ngẫu nhiên 0–400 ms:
+    bài cũ : SẠCH 0/5   · đỏ theo ca: D3 14, D5 19 (đọc ra "-1 -1 -1 35000" — đúng dạng đỏ ở cổng PR 287)
+    bài mới: SẠCH 10/10 · đỏ theo ca: không
+  Máy bận, không làm trễ: bài mới 6/6 sạch, bài cũ cũng 6/6 sạch → số này KHÔNG phải bằng chứng, chỉ ghi cho đủ.
+  Trễ cố định 1,5 giây (tất định): bài cũ đỏ D3 ×4, D5 ×4 · bài mới xanh trọn.
+  Chiều ngược — bài mới không được dễ dãi hơn:
+    đơn không giao mà màn hiện dòng phí 16.000 → bài mới đỏ D4 ×4; bài cũ D4 vẫn XANH (đếm trước khi hoá đơn về — xanh oan có từ đầu)
+    cửa hoá đơn luôn lỗi 500 → bài mới đỏ D3 ×4, D4 ×4 (hết hạn chờ vẫn đỏ)
+  Bài mới trên code GỐC (259d5a6^): XANH trọn → cần mục "## Bài thử cũ sửa" của phiếu. Bài cũ trên code mới: xanh (6/6 ở trên).

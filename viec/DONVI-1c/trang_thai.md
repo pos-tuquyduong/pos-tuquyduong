@@ -194,3 +194,17 @@ SOÁT BẢO MẬT: ĐẠT
 - K3 · Dữ liệu ca thử phải là thứ đường ghi thật sinh ra được — đọc hàm ghi trước khi INSERT tay.
 - K4 · Suy hộ của một dòng qua bảng khác → hỏi "dòng gốc bị xoá thì sao" (Phát hiện 1).
 **BỎ:** `sed -i`, `cd` ghép `;` bị người gác chặn — đã có câu hướng dẫn trong lời chặn. Bài cũ `thu_DOISOATNHANH` đỏ vì canh nguyên chuỗi mã, hành vi không đổi → viết lại phía code cho đúng khuôn, không sửa bài.
+
+## Bài thử cũ thu_DONHOP1.js (chat POS nhờ trong phiên, 27.12)
+D3, D5: chờ dòng "Phí giao:" hiện rồi mới đọc, hết hạn thì vẫn đọc như cũ và đỏ. D4: chờ hoá đơn của đúng đơn đó về và trang vẽ lại rồi mới đếm 0; hoá đơn không về = đỏ. Không đổi số mong, không bớt ca. Màn không sửa gì.
+Đo bằng `viec/DONVI-1c/lap_donhop.js` (số đầy đủ ở `bang_chung_do.txt`): cùng khung máy bận + hoá đơn trễ ngẫu nhiên, bài cũ đỏ 5/5 lần, bài mới sạch 10/10.
+Thấy thêm: D4 cũ xanh oan — màn hiện dòng phí thừa ở đơn không giao thì bài cũ không bắt, bài mới bắt.
+
+## Câu hỏi
+1. **Cần thêm một mục vào phiếu** của việc này, bằng commit có tên bắt đầu `PHIEU: DONVI-1c`. Bài mới xanh trên code gốc nên cổng `cong-chay` sẽ đỏ A11 cho tới khi có mục này. Máy đã thử ghi theo lời nhờ nhưng người gác giữ
+   file phiếu nên không ghi được. Nguyên văn cần dán, đặt ngay trên dòng `## Việc song song`:
+```
+## Bài thử cũ sửa
+- cong_cu/thu_DONHOP1.js — D3, D5 chờ dòng "Phí giao:" hiện rồi mới đọc, D4 chờ hoá đơn về rồi mới đếm 0: hết đỏ oan khi máy chậm (cổng PR 287); không đổi số mong, không bớt ca
+```
+   Lưu ý: có mục này thì cổng chạy thêm BẢN CŨ của bài trên code mới, mà bản cũ vẫn thất thường → máy của cổng chậm thì còn có thể đỏ oan một lần nữa; chạy lại job là được. Gộp xong thì hết hẳn.
