@@ -1,0 +1,5 @@
+DT-DINH-3 — cong_cu/thu_DTDINH1.js trên main eb66aba9 (chưa có #dinh-trang):
+  ✗ D1 phần tử ĐẦU TIÊN trong body là #dinh-trang · ✗ D2 · ✗ D3 · ✗ D4 · ✗ D5 · ✗ D6 · ✗ D7
+  25 đạt · 7 hỏng   (phần C trong Chromium: C4 · C5 · C6 · C7 cũng đỏ)
+Sau sửa + build: 32 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_DTDINH1.js: 32
