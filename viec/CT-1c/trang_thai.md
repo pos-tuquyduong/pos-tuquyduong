@@ -611,3 +611,78 @@ SOÁT BẢO MẬT: ĐẠT
 2. Thêm dòng Phát hiện về neo đột biến cũ và các bài chưa đăng ký.
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Kiểm cuối (đứng ở cây đã commit)
+
+- `npm test -- --day-du`: PASS 278 · FAIL 0 · CẢNH BÁO 3 (có sẵn: GET có lệnh ghi ở packages.js, 8 chú thích trỏ số dòng, `thu_gia_lap.js` 102 giây gần hạn 120 giây). "dist đã commit KHỚP với src hiện tại".
+- `bash ban_mau_pos/chay_thu.sh`: 554 đạt · 0 hỏng.
+- `node cong_cu/khop/chay.js --chi CT`: 22 đơn · 5194 phép · 0 chỗ hỏng.
+- `node cong_cu/ban_sao/chay.js --chi 20_chuong_trinh --day-du`: 2 tình huống (1024 + 390) · 0 đỏ · ĐẠT.
+- `node tu_chay/cong.js chay . 4da9bb3^ HEAD viec/CT-1c` tại 1271cc85, cây sạch:
+
+✓ CỔNG CHẠY ĐẠT
+
+(Cảnh báo A16: thu_CT1c trên gốc in 45 ca ≠ 66 — bài dừng sớm trên gốc vì màn chưa có hàm của giỏ hai phần, đã ghi ở `bang_chung_do.txt`.)
+
+## Báo cáo
+
+VIỆC:        CT-1c — Nút chương trình đặc biệt ở màn Bán hàng, giỏ hai phần, bill chương trình
+
+ĐÃ SỬA:
+- `ban_mau_pos/` (bản mẫu, `DAC_TA.md`, 2 bài thử) — vẽ hành vi mới trước khi viết mã.
+- `client/src/pages/BanHang/NutChuongTrinh.jsx`, `chuongTrinh.js` (mới), `BanHangMoi.jsx`, `tinh.js`, `banHang.css` — nút chương trình, câu hỏi giấy tờ, giỏ hai phần, món miễn / nhãn đỏ / "↑ Món …", gửi `chuong_trinh_id` + `da_xem_giay_to` ở mọi thân gửi; mã và voucher theo cài đặt chương trình. Mọi số tiền lấy từ máy chủ.
+- `client/src/utils/hoaDon.js`, `components/InvoicePreview.jsx`, `InvoicePrint.jsx` — bill 8 dòng chữ Q12, hai phần, bill dự phòng đúng giá đã trả.
+- `client/src/pages/Orders.jsx` — nhãn chương trình + giá đã trả ở chi tiết đơn.
+- `server/routes/orders.js` — phiên thu lưu cả danh sách món tắt chương trình (`mon_khong` trong `ct_chup`), chốt theo bản chụp (mục 8).
+- `server/utils/manKhach.js` — voucher trên màn khách theo luật chương trình (chỗ máy chủ thứ hai, cần cho mục 5). `server/routes/hoaDon.js`, `utils/{dongHoaDon,donQuay,chuongTrinh}.js` — dữ liệu và nhãn cho bill, màn Đơn, thẻ khách.
+- `client/dist/` dựng lại.
+
+BÀI THỬ:     8 bài đổi, chạy trên bản chưa vá → ĐỎ cả 8; sau khi vá → XANH cả 8 (`bang_chung_do.txt`): thu_CT1c 66 · thu_HD1 161 · thu_CT1b 132 · thu_KHOPTIEN2 109 · thu_DONHOP1 47 · thu_UUDAI1 89 · thu_MANKHACH2b 82 · thu_QUET2b 41. Đột biến 93, BẮT 93, đối chứng 4 bộ xanh. Kịch bản bấm thật `20_chuong_trinh`: 390 và 1024 đạt.
+
+ĐÃ RÀ K4:
+- Giá từng dòng: grep `tier_unit_price ??` / `gia_ct` trong `client/src`, `server` — mọi chỗ đọc giá dòng đều có `gia_ct` (phần combo của `InvoicePrint.jsx` không cần: combo không đi cùng chương trình).
+- Thân gửi: 4 lệnh gửi + 2 khoá ở `BanHangMoi.jsx` đều mang chương trình. Bỏ chương trình: `batDauDonMoi`, `boKhach`, `hoanTat`, bấm lại nút.
+- Bill: quầy, trạm in, xem trước, Cài đặt đi chung `dungHoaDon`; App truyền `ctGon` nên giữ hình cũ.
+- KHÔNG đổi (có ca khoá): không chương trình → thân gửi y từng byte (C3), 42 tờ bill mẫu y gốc, không có hàng nút (A3); phiên tạo trước nâng cấp vẫn chốt được (D5); đơn thường, combo, sàn: khớp tiền lệch bằng đúng số trên gốc.
+
+NGHIỆM THU (đếm đủ 7/7):
+1. Đỏ → xanh, đột biến từng vế có đối chứng: 8 bài ở `bang_chung_do.txt`; 93 đột biến.
+2. Số tính tay = máy chủ = giỏ = màn khách = bill = Đối soát: `node cong_cu/khop/chay.js --chi CT` — CT01–CT21, 22 đơn, 5194 phép, 0 hỏng; kịch bản 20 so số trên màn và màn khách.
+3. Hoàn / đền / huỷ, trả lượt, hai hộ: CT15, CT16, thu_CT1b P10, thu_CT1c G7, kịch bản 20 bước "huỷ N1".
+4. Phải KHÔNG đổi: C3, A3, E6, F2, F5, G1, D5 + 42 tờ bill so gốc.
+5. Bấm thật 390 và 1024: `node cong_cu/ban_sao/chay.js --chi 20_chuong_trinh --day-du` — bật, chọn, đảo món, thu, in, bỏ.
+6. Màu từ biến tông + ảnh: 14 ảnh ở `viec/CT-1c/anh/`, mục "Ảnh để chủ quán chốt".
+7. `--day-du`, bản mẫu, cổng: mục "Kiểm cuối".
+
+CHƯA KIỂM:
+- In ra giấy thật (K80 và in nhiệt); bấm trên điện thoại / máy tính bảng thật của quán.
+- Hai máy quầy cùng lấy lượt CUỐI của một chương trình trong cùng giây: phép chặn nằm trong giao dịch (đọc code), chưa chạy ca đua thật.
+- Bill dự phòng chỉ thử bằng cách vẽ ra, chưa in thật.
+- `thu_GIAMDOT1` (không nằm trong bộ kiểm, đỏ sẵn 15 ca) có thêm ca E4c đỏ vì dò chữ cũ — xem Phát hiện.
+- 14 ảnh chụp trước vòng sửa 1, không chụp lại: các vòng sửa sau chỉ đổi cách gửi mã giảm và biểu tượng ở chi tiết đơn (không nằm trong ảnh).
+
+GIT:         nhánh `viec/CT-1c`, commit cuối ghi ở dòng HEAD ĐÃ KIỂM; không PR, không gộp. DONVI-1c gộp TRƯỚC (cùng đụng `Orders.jsx`, `orders.js`).
+
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 3 — chi tiết dưới đây
+
+CHỦ QUÁN THỬ TAY (điện thoại, sau khi gộp):
+1. Bán hàng → bấm "Học sinh giỏi" → "Đã xem" → chọn 2 ly: ly đầu 0đ, ly sau giảm theo %.
+2. Bấm In → bill có "CHƯƠNG TRÌNH: …" và hai phần.
+3. Cài đặt › In bill & tem › Hoá đơn → nhóm "Chương trình đặc biệt": sửa một dòng chữ, xem trước đổi theo.
+
+## Bài học
+
+**KHOÁ**
+- Tên bước kịch bản nói gì thì thân bước bấm đúng điều đó; mỗi chỗ màn GỌI hàm có một đột biến "truyền rỗng" → đã làm trong việc này (`20_chuong_trinh.js`, 22 đột biến thêm ở 3 vòng sửa).
+- Đề xuất (ngoài Phạm vi): bộ kiểm báo các bài `cong_cu/thu_*.js` CHƯA đăng ký (khoảng 40 bài, nhiều bài đỏ sẵn) — đếm và khoá số lượng không được tăng. Ca đỏ: thêm một bài mà quên đăng ký. File `kiem_tra_truoc_khi_giao.js`.
+
+**NGUYÊN TẮC** (đề xuất cho `KHUON_LOI.md`)
+- K6 · Chạy trọn `--day-du` TRƯỚC khi gọi soát. Đã gây: CT-1c để "chờ phiên chính" qua hai lần soát, che 5 bài cũ đỏ từ vòng đầu.
+- K4 · Đổi tên biến / thêm tham số ở màn có bài dò chữ → grep tên cũ trong TẤT CẢ `cong_cu/thu_*.js` và `viec/*/dot_bien.py`, chạy cả bài chưa đăng ký. Đã gây: `vcChon` → `vcGui` làm đỏ 3 bài, hỏng neo đột biến của việc cũ.
+
+**BỎ**
+- Kịch bản quên bấm "Đã xem", gõ sai câu lý do: lỗi gõ một lần, bài tự đỏ ngay.
+- Kho tải cạn làm 3 bài đo `git log` đỏ: đã có lệnh tải đủ lịch sử, ghi ở Vòng sửa 3.
+- Người gác chặn các lệnh gộp: nối lệnh chạy script, `$(( ))`, `cd` giữa lệnh — viết tách là qua.
+
+HEAD ĐÃ KIỂM: 1271cc85
