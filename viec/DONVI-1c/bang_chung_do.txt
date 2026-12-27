@@ -3,7 +3,6 @@ Không sửa bài thử cũ nào.
 
 SỐ CA cong_cu/thu_DONVI1c.js: 110
 SỐ CA cong_cu/thu_DONVI1cUI.js: 57
-SỐ CA cong_cu/thu_DONHOP1.js: 47
 
 == thu_DONVI1c.js — trên code GỐC: DONVI-1c: 12 đạt · 92 hỏng (trích, mỗi nhóm vài dòng; đủ mã ca đỏ ở dưới)
   ✗ S3 ngay5: Σ hai hộ = cả quán, 257 số  — hai hộ thấy y hệt nhau · 80 lệch: thuc_thu: cả quán 490400, hộ 1 490400, hộ 2 490400

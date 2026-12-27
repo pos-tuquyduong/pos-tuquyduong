@@ -254,4 +254,11 @@ BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 5 · BỎ 2 — mục "Bài học"
 ```
 Thử tay trên điện thoại: (1) Báo cáo › Thuế: xem số tháng này, bấm Xuất sổ doanh thu, mở tệp Excel. (2) Hôm nay › Đối soát › khay đã đếm một lần: thấy hai nút "Sửa số vừa đếm" / "Đếm lần mới". (3) Đơn: đổi ô "Đơn của hộ" (khi quán có hai hộ), danh sách đổi theo.
 
-HEAD ĐÃ KIỂM: 9ac45f2f
+## Chat POS bàn 54 soát thay + ghép (27.12.2026)
+- Đọc `server/ho/{loc,thue,ket}.js`, `doanhThuNgay`, `orders.js`, `chimai/duLieu.js`: lọc hộ đặt trước công thức cũ, không viết lại công thức; hai hộ không bù trừ; không thấy lỗi. Cộng tay 12 tháng trong ảnh tab Thuế = 458.885.000đ, khớp.
+- Ghép CT-1c + main 00d5a52b: chỉ vướng `client/dist` → dựng lại. `thu_DONHOP1.js` nay giống main (CT-1c đã mang bản sửa) → câu hỏi "Bài thử cũ sửa" hết hiệu lực.
+- Trên bản ghép: DONVI1c 110, DONVI1cUI 57, DONVI1b 132, DONVI1a 70, DONHOP1 47, CT1c 66, CT1b 132, HD1 161, DOCBAOCAO1 101, DOCBAOCAO3 48, LICHHO2 67, NDAPI1 90, DOISOATNHANH 39, KHACHTQ1 124, KENH1b 109,
+  HOPDONG_KH 247, COMBO1c 156, 0 hỏng; khớp tiền chương trình 5194 phép · 0 hỏng. `--day-du` trên bản ghép: để cổng `cong-chay` của PR chạy.
+- Phát hiện 1 (xoá hẳn đơn đã hoàn tiền) → mở việc riêng, hỏi chủ quán.
+
+HEAD ĐÃ KIỂM: a9de2bf6
