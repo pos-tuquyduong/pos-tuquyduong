@@ -685,4 +685,10 @@ CHỦ QUÁN THỬ TAY (điện thoại, sau khi gộp):
 - Kho tải cạn làm 3 bài đo `git log` đỏ: đã có lệnh tải đủ lịch sử, ghi ở Vòng sửa 3.
 - Người gác chặn các lệnh gộp: nối lệnh chạy script, `$(( ))`, `cd` giữa lệnh — viết tách là qua.
 
-HEAD ĐÃ KIỂM: 1271cc85
+## Chat POS bàn 54 soát thay + ghép (27.12.2026)
+- Đọc trọn phần đổi ở `server/`, `utils/hoaDon.js`, `BanHang/`: máy chủ tự tính, màn chỉ gửi mã chương trình + đã xem giấy tờ; bill App giữ một dòng (ctGon); không thấy lỗi. Cộng tay giỏ và hai bill trong ảnh: khớp.
+- Thứ tự gộp đổi: CT-1c TRƯỚC DONVI-1c (DONVI-1c còn chờ chủ quán duyệt ảnh).
+- Ghép main 61fa8a9d (KH-THEM-TT-2, DT-DINH-3): chỉ vướng `client/dist` → dựng lại. `thu_DONHOP1.js` lấy thêm bản sửa của DONVI-1c (chờ hoá đơn về rồi mới đọc): trước đó D5 đỏ oan ở máy chat, sau đó 10/10 xanh khi máy bận.
+- Trên bản ghép: `--day-du` 279 · 0; khớp tiền chương trình 22 đơn · 5194 phép · 0 hỏng; CT1c 66, CT1b 132, HD1 161, COMBO1c 156, HOPDONG_KH 247, DTDINH1 32, 0 hỏng.
+
+HEAD ĐÃ KIỂM: 46fb4961
