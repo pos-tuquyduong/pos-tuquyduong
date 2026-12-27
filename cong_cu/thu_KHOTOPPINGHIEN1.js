@@ -41,7 +41,6 @@ const GIA = {
   '/KhoiCachPha': 'export default function KhoiCachPha() { return globalThis.__THU.R.jsx("section", { "data-khoi": "cach-pha" }); }',
   '/ThanhLui': 'export default function ThanhLui() { return null; }',
   '/ThongTinKhach': 'export default function ThongTinKhach(p) { globalThis.__THU.cap.ThongTinKhach = p; return null; }',   // THONG-TIN-MON-1 (bài cũ sửa — bộ giả chưa biết khối mới)
-  '/Kenh/BanTrenSan': 'export const useBanSan = (loai, id) => ({ loai, id, san: [], loi: "", coDoi: false, kiem: () => "", luu: async () => {}, bo() {}, doi() {} }); export const PinBanSan = () => null; export default function BanTrenSan(p) { globalThis.__THU.cap.BanTrenSan = p; return null; }',   // COMBO-1d
   '/HopHoi': 'export default function HopHoi() { return null; }',
   '/AnhMon': 'export default function AnhMon() { return null; }',
   components_ThanhLuu: '',
@@ -273,15 +272,6 @@ async function main() {
     mo(MOI()).chu();
     const t = globalThis.__THU.cap.ThongTinKhach;
     k('T7c "Thêm món" (chưa lưu) → sp null (khối báo lưu món trước)', !!t && t.sp === null, js(t && t.sp));
-  });
-
-  muc('A8 · COMBO-1d — phần "Bán trên sàn" trong màn sửa món');
-  await chay('A8', async () => {
-    const cap = (p) => { mo(p).chu(); return globalThis.__THU.cap.BanTrenSan; };
-    const a = cap({ ...mon(TRA), hasPermission: (q) => q === 'qt_ho_kenh' });
-    k('T8a món đã lưu: đúng món, giá quầy đang gõ, được sửa khi có quyền kênh', !!a && a.bs.loai === 'mon' && a.bs.id === 7 && Number(a.giaQuay) === Number(TRA.price) && a.duocSua === true, js(a && [a.bs.id, a.giaQuay, a.duocSua]));
-    k('T8b không có quyền kênh → chỉ xem', cap(mon(TRA))?.duocSua === false);
-    k('T8c "Thêm món" → id 0 (món mới tick sẵn)', cap(MOI())?.bs.id === 0);
   });
 
   console.log(`\n${dat} đạt · ${hong} hỏng`);

@@ -452,8 +452,7 @@ export const kenhApi = {
   tatCa: () => api.get('/kenh/tat-ca'),
   them: (d) => api.post('/kenh', d),
   sua: (id, d) => api.put(`/kenh/${id}`, d),
-  banSan: (loai, id) => api.get(`/kenh/ban-san/${loai}/${id}`),   // COMBO-1d: phần "Bán trên sàn" của một món / combo (id 0 = đang tạo mới)
-  luuBanSan: (loai, id, d) => api.put(`/kenh/ban-san/${loai}/${id}`, d),
+  luuBanSan: (d) => api.post('/kenh/ban-san', d),   // COMBO-1d: { ds: [{ loai, id, san }], pin } — nhiều món / combo một lần lưu
   taoDon: (d) => api.ghiTien('/kenh/don', d),
   baoCao: ({ nhom, tu, den, kenh_id }) => api.get(`/kenh/bao-cao?${new URLSearchParams({ nhom, tu, den, ...(kenh_id ? { kenh_id } : {}) })}`),   // KENH-1b
   ghiChuyen: (d) => api.ghiTien('/kenh/doi-soat', d),   // KENH-1b: số sàn chuyển (sổ chỉ thêm) — mã lượt bấm

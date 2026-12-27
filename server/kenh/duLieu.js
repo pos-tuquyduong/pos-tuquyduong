@@ -52,19 +52,7 @@ async function layComboKenh(q, kenh, id) {
   return r ? tinh.comboGiaKenh(chupCombo(r), r.gia_san, kenh.cong_pn) : null;
 }
 
-/**
- * COMBO-1d — phần "Bán trên sàn" của MỘT món / combo (form món, form combo): mỗi kênh ĐANG BẬT một dòng { kenh_id, ten, mau, cong_pn, ban, gia_rieng }.
- * Chưa cài gì (hoặc id null = đang tạo mới): món bán mọi kênh theo %, combo không bán.
- */
-async function docBanSan(q, loai, id) {
-  const ra = [];
-  for (const k of await dsKenh(q, true)) {
-    const cai = loai === 'combo' ? (await docComboKenh(q, k.id)).get(id) : { ban: !(await docMonNgung(q, k.id)).has(id), gia_rieng: (await docGiaRieng(q, k.id)).get(id) ?? null };
-    ra.push({ kenh_id: Number(k.id), ten: k.ten, mau: k.mau, cong_pn: Number(k.cong_pn), ...(cai || { ban: false, gia_rieng: null }) });
-  }
-  return ra;
-}
-/** Ghi trong giao dịch của nơi gọi; ds đã kiểm (duong.js kiemBanSan): [{ kenh_id, ban, gia }]. Kênh không gửi giữ nguyên. */
+/** COMBO-1d — ghi phần "Bán trên sàn" của MỘT món / combo trong giao dịch của nơi gọi; ds đã kiểm (duong.js kiemSan): [{ kenh_id, ban, gia }]. Kênh không gửi giữ nguyên. */
 async function ghiBanSan(tx, loai, id, ds) {
   for (const { kenh_id: k, ban, gia } of ds) {
     if (loai === 'combo') {
@@ -231,4 +219,4 @@ async function ghiChuyen(q, { kenhId, tuanTu, soTien, ghiChu, nguoi, luc }) {
   return { id: Number(kq.lastInsertRowid), kenh_id: kenhId, tuan_tu: tuanTu, so_tien: soTien, ghi_chu: ghiChu, nguoi, luc };
 }
 
-module.exports = { COT_KENH, laDonKenh, docKenh, dsKenh, docGiaRieng, comboChung, bangGia, docBanSan, ghiBanSan, dungDong, ghiDonSan, donCuaMaSan, donBaoCao, chuyenTrongKhoang, ghiChuyen };
+module.exports = { COT_KENH, laDonKenh, docKenh, dsKenh, docGiaRieng, comboChung, bangGia, ghiBanSan, dungDong, ghiDonSan, donCuaMaSan, donBaoCao, chuyenTrongKhoang, ghiChuyen };

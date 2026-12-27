@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** COMBO-1d — bấm THẬT: tạo MÓN mới và COMBO mới kèm phần "Bán trên sàn", gõ SAI PIN một lần rồi gõ đúng → chỉ MỘT món / MỘT combo, phần sàn lưu đủ. node viec/COMBO-1d/thu_pin_sai.js (ở GỐC kho). */
+/** COMBO-1d — bấm THẬT: mục "Bán trên sàn": sửa hai món, gõ giá sai, gõ SAI PIN, rồi gõ đúng → ghi đủ cả hai trong một lần lưu. node viec/COMBO-1d/thu_pin_sai.js (ở GỐC kho). */
 require('../../cong_cu/ban_sao/khoa.js');
 const path = require('path'), os = require('os');
 const { dungBanSao, moBo } = require(path.join(__dirname, '..', '..', 'cong_cu', 'ban_sao', 'dung.js'));
@@ -18,30 +18,20 @@ const viet = (c) => process.stdout.write(c + '\n');
   const luu = () => trang.locator('.thanh-luu').getByRole('button', { name: 'Lưu' }).click();
   const dem = async (sql) => Number((await db.queryOne(sql)).n);
   await t.dangNhap('owner');
-  // món mới
-  await trang.goto(t.goc + '/kho?muc=sp'); await trang.getByRole('button', { name: /Thêm món/ }).first().click();
-  await trang.getByLabel('Tên món').fill('Món thử PIN'); await trang.locator('#kho-o-nhom').selectOption({ index: 1 }); await trang.locator('#kho-o-gia').fill('30000');
-  await trang.locator('.ban-san').getByLabel('GrabFood', { exact: true }).uncheck(); await trang.getByLabel('Giá trên ShopeeFood').fill('41.000');
+  const [M1, M2] = await db.query('SELECT id, name FROM pos_products WHERE is_active = 1 AND price > 0 AND COALESCE(la_topping, 0) = 0 AND sx_product_id IS NOT NULL ORDER BY id LIMIT 2');
+  await trang.goto(t.goc + '/settings?the=kenh');
+  const dong = (m) => trang.locator('.ban-san-mon', { hasText: m.name }), mo = async (m) => { await dong(m).locator('button').first().click(); await dong(m).locator('.ban-san-khoi').waitFor(); };
+  await dong(M1).waitFor(); k('chưa sửa gì → không có thanh Lưu', !(await trang.locator('.thanh-luu').count()), 'có thanh Lưu');
+  await mo(M1); await dong(M1).getByLabel('GrabFood', { exact: true }).uncheck(); await mo(M2); await dong(M2).getByLabel(`Giá ${M2.name} trên ShopeeFood`).fill('41,5');
+  await luu(); await trang.getByText(/Giá riêng là số đồng nguyên/).first().waitFor();
+  k('ô giá gõ sai → báo lỗi, chưa hỏi PIN', !(await trang.getByPlaceholder('PIN chủ quán').count()), 'đã hỏi PIN');
+  await dong(M2).getByLabel(`Giá ${M2.name} trên ShopeeFood`).fill('41.000');
   await luu(); await go('0000'); await trang.waitForTimeout(1200);
-  k('món: sai PIN → ô PIN vẫn mở', await trang.getByPlaceholder('PIN chủ quán').isVisible(), 'ô PIN đã đóng');
-  await go(t.PIN_CHU); await trang.getByPlaceholder('PIN chủ quán').waitFor({ state: 'detached' }); await trang.waitForTimeout(1000);
-  const n = await dem("SELECT COUNT(*) AS n FROM pos_products WHERE name = 'Món thử PIN'"), id = (await db.queryOne("SELECT id FROM pos_products WHERE name = 'Món thử PIN'"))?.id;
-  k('món: đúng MỘT món được tạo', n === 1, `có ${n}`);
-  k('món: Grab bỏ bán, Shopee 41.000', await dem(`SELECT COUNT(*) AS n FROM pos_mon_ngung_kenh WHERE product_id = ${id}`) === 1 && await dem(`SELECT COALESCE(SUM(gia), 0) AS n FROM pos_gia_kenh WHERE product_id = ${id}`) === 41000, JSON.stringify(await db.query('SELECT * FROM pos_gia_kenh')));
-  k('món: màn đang mở đúng món vừa tạo, hết "chưa lưu"', await trang.getByLabel('Giá trên ShopeeFood').inputValue() === '41.000' && !(await trang.locator('.thanh-luu').count()), 'thanh Lưu còn');
-  // combo mới
-  await trang.goto(t.goc + '/settings?the=chuongTrinh'); await trang.getByRole('button', { name: /Thêm chương trình/ }).click(); await trang.getByRole('button', { name: 'Combo', exact: true }).click();
-  await trang.getByLabel('Tên', { exact: true }).fill('Combo thử PIN');
-  const oMon = trang.getByLabel(/^Món mặc định của ô/); for (let i = 0; i < await oMon.count(); i++) await oMon.nth(i).selectOption({ index: i + 2 });
-  await trang.getByRole('button', { name: /[Gg]iá/ }).filter({ hasNotText: 'Giảm' }).first().click().catch(() => {});
-  await trang.getByLabel('Giá combo (đồng)').fill('50000');
-  const kt = trang.getByText('Không thời hạn').last(); await kt.click().catch(() => {});
-  await trang.locator('.ban-san').getByLabel('GrabFood', { exact: true }).check();
-  await luu(); await go('0000'); await trang.waitForTimeout(1200);
-  k('combo: sai PIN → ô PIN vẫn mở', await trang.getByPlaceholder('PIN chủ quán').isVisible(), (await trang.locator('body').innerText()).slice(-300));
-  await go(t.PIN_CHU); await trang.getByPlaceholder('PIN chủ quán').waitFor({ state: 'detached' }); await trang.waitForTimeout(1000);
-  const nC = await dem("SELECT COUNT(*) AS n FROM pos_chuong_trinh WHERE ten = 'Combo thử PIN'");
-  k('combo: đúng MỘT combo, bật bán trên Grab', nC === 1 && await dem('SELECT COUNT(*) AS n FROM pos_combo_kenh WHERE ban_san = 1') === 1, `có ${nC}`);
+  k('sai PIN → ô PIN vẫn mở, chưa ghi gì', await trang.getByPlaceholder('PIN chủ quán').isVisible() && await dem('SELECT COUNT(*) AS n FROM pos_mon_ngung_kenh') === 0, 'ô PIN đã đóng hoặc đã ghi');
+  await go(t.PIN_CHU); await trang.getByPlaceholder('PIN chủ quán').waitFor({ state: 'detached' }); await trang.locator('.thanh-luu').waitFor({ state: 'detached' });
+  k('đúng PIN → ghi đủ cả hai món trong một lần', await dem(`SELECT COUNT(*) AS n FROM pos_mon_ngung_kenh WHERE product_id = ${M1.id}`) === 1 && await dem(`SELECT COALESCE(SUM(gia), 0) AS n FROM pos_gia_kenh WHERE product_id = ${M2.id}`) === 41000, 'thiếu');
+  k('danh sách hiện số mới ngay', /GrabFood không bán/.test(await dong(M1).innerText()) && /ShopeeFood 41\.000/.test(await dong(M2).innerText()), await dong(M2).innerText());
+  await trang.getByLabel('Tìm món, combo').fill('khong co mon nay'); k('tìm không thấy → câu báo', await trang.getByText('Không thấy món nào tên như vậy').isVisible(), '');
   k('không lỗi JS trên trang', !loi.length, loi.join(' · '));
   viet(`${hong ? 'HỎNG' : 'ĐẠT'} (${hong} hỏng)`); await trinh.close(); process.exit(hong ? 1 : 0);
 })().catch((e) => { viet('SẬP: ' + e.stack); process.exit(2); });
