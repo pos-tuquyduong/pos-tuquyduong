@@ -166,7 +166,7 @@ export default function SanPham({ vaiTro, hasPermission }) {
 function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, hasPermission = () => false }) {   // hasPermission: index.jsx truyền xuống (ghép XOA-MON-1 — màn không tự gọi useAuth)
   const goc = useMemo(() => oCua(sp, dl), [sp, dl]);
   const [f, setF] = useState(goc);
-  const [coDoi, chup] = useThayDoi(f);
+  const [doiMon, chup] = useThayDoi(f);
   const [dang, setDang] = useState(false);
   const [hoi, setHoi] = useState(null);
   const [donViKhac, setDonViKhac] = useState(null);   // null | chuỗi đang gõ "+ Khác"
@@ -174,16 +174,17 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
   const [anhMoi, setAnhMoi] = useState(null);   // C4: ảnh giữ khi thêm món
   const [moChiTiet, setMoChiTiet] = useState(false);   // C3
   const bs = useBanSan('mon', sp?.id ?? 0);   // COMBO-1d
+  const coDoi = doiMon || bs.coDoi;   // món hoặc phần "Bán trên sàn" có thay đổi chưa lưu
   const [hoiPin, setHoiPin] = useState(false);
   const daTao = useRef(null);   // món mới đã tạo xong mà PIN sai → gõ lại PIN không tạo món lần hai
   const duocXoa = hasPermission('manage_settings');   // XOA-MON-1: cùng quyền máy chủ kiểm ở POST /products/:id/xoa (ghép QUYEN-RA-1: giữ manage_settings)
   useEffect(() => { chup(goc); }, [goc]);
   useEffect(() => {   // Q4: đóng / tải lại trang khi chưa lưu → trình duyệt hỏi (không vẽ được hộp riêng)
-    if (!coDoi && !bs.coDoi) return undefined;
+    if (!coDoi) return undefined;
     const chan = (e) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', chan);
     return () => window.removeEventListener('beforeunload', chan);
-  }, [coDoi, bs.coDoi]);
+  }, [coDoi]);
 
   const nlTheo = useMemo(() => new Map(nl.map((n) => [n.id, n])), [nl]);
   const laTp = laNhomTopping(dl, f.category);
@@ -194,7 +195,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
     || (f.unit !== DON_VI_MON_MOI && f.unit !== DON_VI_TOPPING);
   const tenNhom = dl.nhom_mon.find((n) => n.ma === f.category)?.ten;
   const donVi = [...new Set([...dl.don_vi_ban, f.unit].filter(Boolean))];
-  const lui = () => ((coDoi || bs.coDoi || coChuaLuu())   // QUAN-TT-1: coChuaLuu — khối "Mô tả hiển thị trên web" có nút Lưu riêng, ghi sổ chưa lưu
+  const lui = () => ((coDoi || coChuaLuu())   // QUAN-TT-1: coChuaLuu — khối "Mô tả hiển thị trên web" có nút Lưu riêng, ghi sổ chưa lưu
     ? setHoi({ tieuDe: 'Chưa lưu thay đổi', loi: 'Bạn đã sửa món này mà chưa bấm Lưu. Quay lại thì các thay đổi sẽ mất.', dongY: 'Bỏ thay đổi, quay lại', onDongY: dong })
     : dong());
 
@@ -235,7 +236,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
     setDang(true);
     try {
       const b = { ...than(), ...(xacNhan && { xac_nhan_go: true }) };
-      const r = sp ? (coDoi ? await api.put(`/kho/mon/${sp.id}`, b) : { id: sp.id }) : daTao.current || (daTao.current = await luuMonKemAnh(api, b, anhMoi));
+      const r = sp ? (doiMon || !pin ? await api.put(`/kho/mon/${sp.id}`, b) : { id: sp.id }) : daTao.current || (daTao.current = await luuMonKemAnh(api, b, anhMoi));
       if (pin) await bs.luu(sp ? sp.id : r.id, pin);
       baoXong(sp ? `Đã lưu ${f.name}` : `Đã thêm món ${f.name}`);
       if (r.loiAnh) baoLoiTu('lưu ảnh', new Error('Món đã thêm nhưng chưa lưu được ảnh — chọn lại ảnh trong món'));
@@ -327,7 +328,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
         dsTopping={dl.san_pham.filter((p) => p.la_topping && p.id !== sp?.id && (p.is_active || goc.topping.includes(p.id)))}
         dsMonThuong={dl.san_pham.filter((p) => !p.la_topping && p.is_active)} />
       {sp && duocXoa && <XoaMon sp={sp} xong={async () => { await tai(); dong(); }} />}
-      {duocSua && <ThanhLuu id="kho-mon" coDoi={coDoi || bs.coDoi} dangLuu={dang} onLuu={bamLuu} onBo={() => (sp ? (setF(goc), bs.bo()) : dong())} />}
+      {duocSua && <ThanhLuu id="kho-mon" coDoi={coDoi} dangLuu={dang} onLuu={bamLuu} onBo={() => (sp ? (setF(goc), bs.bo()) : dong())} />}
       <PinBanSan laChu={chuQuan} mo={hoiPin} chay={(pin) => luu(false, pin)} dong={() => { setHoiPin(false); if (daTao.current) { tai(); moMon(daTao.current.id); } }} />
       <HopHoi hoi={hoi} onO={() => setHoi(null)} />
     </div>

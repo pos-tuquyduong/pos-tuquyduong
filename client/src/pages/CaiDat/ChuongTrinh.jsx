@@ -90,7 +90,7 @@ export default function CaiDatChuongTrinh() {
   const goc = laCombo ? giaGocBo(form.o, theoKhoa) : null, gia = laCombo ? giaCombo(form, goc) : null;
   const doiAnh = (id, a) => { setDs((d) => d.map((c) => (c.id === id ? { ...c, anh: a } : c))); };
 
-  const luu = async (pin = null) => {   // pin: phần "Bán trên sàn" có đổi → lưu combo rồi lưu luôn phần đó
+  const luuCung = async (pin = null) => {   // pin: phần "Bán trên sàn" có đổi → lưu combo rồi lưu luôn phần đó
     const so = (v) => (v === '' || v === null ? null : Number(v));
     if (!String(form.ten || '').trim()) { setLoiO((l) => ({ ...l, ten: 'Nhập tên chương trình' })); baoLoi('Chưa lưu chương trình được', 'Nhập tên chương trình rồi bấm Lưu lại.'); return; }
     const thieu = laCombo ? thieuGi(form, gia) : null;
@@ -118,6 +118,7 @@ export default function CaiDatChuongTrinh() {
     }
     setDangLuu(false);
   };
+  const luu = () => luuCung();
   const batTat = async (c) => {
     setDangLuu(true);
     try { await chuongTrinhApi.sua(c.id, { dang_bat: !c.dang_bat }); baoXong(`Đã ${c.dang_bat ? 'tắt' : 'bật'} chương trình ${c.ten}`); await tai(); } catch (e) { baoLoiTu(`${c.dang_bat ? 'tắt' : 'bật'} chương trình`, e); }
@@ -237,7 +238,7 @@ export default function CaiDatChuongTrinh() {
           <label style={{ display: 'block', marginTop: 8 }}><input type="checkbox" checked={!!form.dang_bat} onChange={(e) => sua('dang_bat', e.target.checked)} /> Bật ngay
             {!form.anh && <span style={{ fontSize: 12, color: 'var(--phu)' }}> — cần có ảnh: lưu (đang tắt), thêm ảnh ở danh sách rồi bật</span>}</label>
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            <button className="btn btn-primary" onClick={() => luu()} disabled={dangLuu}><Save size={14} /> {dangLuu ? 'Đang lưu…' : 'Lưu'}</button>
+            <button className="btn btn-primary" onClick={luu} disabled={dangLuu}><Save size={14} /> {dangLuu ? 'Đang lưu…' : 'Lưu'}</button>
             <button className="btn btn-outline" disabled={dangLuu} onClick={() => moForm(null)}>Bỏ</button>
           </div>
           <LoiO loi={loiO.form} />
@@ -256,8 +257,8 @@ export default function CaiDatChuongTrinh() {
         </div>
         <LoiO loi={loiO.tuoi} />
       </div>
-      <ThanhLuu id="chuong-trinh" coDoi={coDoi || bs.coDoi} dangLuu={dangLuu} onLuu={() => luu()} onBo={() => moForm(null)} />
-      <PinBanSan laChu={user?.role === 'owner'} mo={hoiPin} chay={(pin) => luu(pin)} dong={() => { setHoiPin(false); if (daTao.current) { moForm(null); tai(); } }} />
+      <ThanhLuu id="chuong-trinh" coDoi={coDoi || bs.coDoi} dangLuu={dangLuu} onLuu={luu} onBo={() => moForm(null)} />
+      <PinBanSan laChu={user?.role === 'owner'} mo={hoiPin} chay={(pin) => luuCung(pin)} dong={() => { setHoiPin(false); if (daTao.current) { moForm(null); tai(); } }} />
     </>
   );
 }
