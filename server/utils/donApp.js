@@ -551,12 +551,17 @@ async function tomTatDonThat(rows) {
         WHERE i.order_id = g.order_id ORDER BY i.id LIMIT 1) AS ten
       FROM pos_order_items g WHERE order_id IN (${cho}) AND dong_cha_id IS NULL GROUP BY order_id`, ids)) Object.assign(kq.get(m.order_id) || {}, { n: Number(m.n), ten: m.ten });   // TOPPING-1: số ly, không đếm topping
   // HUY-1 (H): tiền đã hoàn vào tài khoản CHÍNH khách của đơn (SĐT đơn = SĐT token; ví mẹ không tính)
-  for (const h of await query(`SELECT t.order_id, SUM(t.amount) AS n FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id AND o.customer_phone = t.customer_phone
-      WHERE t.type = 'refund' AND t.order_id IN (${cho}) GROUP BY t.order_id`, ids)) Object.assign(kq.get(h.order_id) || {}, { hoan: Number(h.n) });
+  // KH-THEM-TT-2: cùng câu đọc, tách riêng tiền quán ĐỀN (loại compensation) — không lẫn vào tiền hoàn
+  for (const h of await query(`SELECT t.order_id, SUM(CASE WHEN t.type = 'refund' THEN t.amount ELSE 0 END) AS hoan, SUM(CASE WHEN t.type = 'compensation' THEN t.amount ELSE 0 END) AS den
+      FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id AND o.customer_phone = t.customer_phone
+      WHERE t.type IN ('refund', 'compensation') AND t.order_id IN (${cho}) GROUP BY t.order_id`, ids)) Object.assign(kq.get(h.order_id) || {}, { hoan: Number(h.hoan), den: Number(h.den) });
   // HOAN-TIEN-2 (Q12): khoản hoàn đã duyệt trả NGOÀI tài khoản (tiền mặt / chuyển khoản) — danh sách trắng: không số tài khoản, không người duyệt
-  for (const h of await query(`SELECT order_id, so_tien, cach, luc FROM pos_hoan_tien WHERE cach <> 'vao_vi' AND order_id IN (${cho}) ORDER BY id`, ids)) {
+  // KH-THEM-TT-2: khoản duyệt VÀO tài khoản (vao_vi) cộng riêng thành một số
+  for (const h of await query(`SELECT order_id, so_tien, cach, luc FROM pos_hoan_tien WHERE order_id IN (${cho}) ORDER BY id`, ids)) {
     const e = kq.get(h.order_id);
-    if (e) (e.hoanNgoai ||= []).push({ so_tien: Number(h.so_tien), cach: h.cach, luc: h.luc });
+    if (!e) continue;
+    if (h.cach === 'vao_vi') e.hoanVaoVi = (e.hoanVaoVi || 0) + Number(h.so_tien);
+    else (e.hoanNgoai ||= []).push({ so_tien: Number(h.so_tien), cach: h.cach, luc: h.luc });
   }
   // KH-MUA-2: chuyến giao của các đơn (một câu cho cả trang) — giaoChoApp chỉ lấy danh sách trắng
   for (const c of await query(`SELECT * FROM pos_giao_chuyen WHERE order_id IN (${cho})`, ids)) Object.assign(kq.get(c.order_id) || {}, { c });
@@ -594,6 +599,9 @@ function tomDon(r, ext) {
     thong_bao_tien_ve: thongBaoTienVe(r),
     // HUY-1 (H): đơn đã huỷ → số đã hoàn vào tài khoản khách + CHỈ nhãn lý do (không "ghi thêm" của nhân viên); đơn khác → null
     hoan_vao_tai_khoan: tt === 'da_huy' ? (ext?.hoan ?? 0) : null,
+    // KH-THEM-TT-2 (v75): đơn CHƯA huỷ → số đã hoàn có duyệt vào tài khoản khách; đã huỷ → 0 (số nằm ở hoan_vao_tai_khoan). den_bu: tiền đền, mọi trạng thái
+    hoan_vao_tai_khoan_mot_phan: tt === 'da_huy' ? 0 : (ext?.hoanVaoVi ?? 0),
+    den_bu: ext?.den ?? 0,
     ly_do_huy: tt === 'da_huy' ? (LY_DO_HUY[ext?.o?.huy_ly_do_ma] ?? null) : null,
     hoan_ngoai: ext?.hoanNgoai ?? [],   // HOAN-TIEN-2 (Q12, v60): khoản hoàn tiền mặt / CK đã duyệt — mọi trạng thái đơn, chưa có → []
     ...cachTraCua(r),
@@ -646,9 +654,10 @@ async function chiTietDon(phone, ma) {
   const ext = (await tomTatDonThat([r])).get(r.oid);
   const tom = tomDon(r, ext);
   // KH-THEM-TT-1 (v67): số khách đã trả còn lại sau các khoản hoàn có duyệt — CÙNG hàm trần hoàn daTraSauHoan; chưa có khoản nào → da_tra; không âm
+  // KH-THEM-TT-2 (v75): trừ thêm phần quán đã đền Ở ĐÂY — daTraSauHoan là trần hoàn của quầy, không trừ phần đền
   const sauHoan = ext?.o ? await daTraSauHoan({ queryOne }, ext.o) : null;
   // VI-QUA-2: phần đơn trả bằng quà = cột lúc tạo đơn (huỷ / hoàn không đổi); đơn App chưa có đơn thật → 0
-  return { ...tom, tra_qua_chao_mung: Number(ext?.o?.qua_amount || 0), da_tra_sau_hoan: Math.max(0, sauHoan ?? tom.da_tra), mon,
+  return { ...tom, tra_qua_chao_mung: Number(ext?.o?.qua_amount || 0), da_tra_sau_hoan: Math.max(0, (sauHoan ?? tom.da_tra) - tom.den_bu), mon,
     hoa_don: r.loai ? await hoaDonCua(r.oid, !!r.ma_app) : [] };
 }
 

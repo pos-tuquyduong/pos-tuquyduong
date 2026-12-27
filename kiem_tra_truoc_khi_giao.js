@@ -1186,6 +1186,7 @@ chayBaiThat('cong_cu/thu_KHOPTIEN2.js', MT_SACH);   // KHOP-TIEN-2a: danh sách 
 chayBaiThat('cong_cu/thu_COMBO1a.js', MT_SACH);   // COMBO-1a (đưa vào bộ kiểm ở COMBO-1c): cấu hình combo, chia giá vào từng ô, hạng / điểm / mã / voucher, phiên giữ bản chụp, sổ pos_don_combo
 chayBaiThat('cong_cu/thu_COMBO1b.js', MT_SACH);   // COMBO-1b (đưa vào bộ kiểm ở COMBO-1c): khung chọn combo, giỏ, bill / tem gom một dòng, báo cáo, form Chương trình — chạy hàm thật của màn
 chayBaiThat('cong_cu/thu_COMBO1c.js', MT_SACH);   // COMBO-1c: combo trên App (/menu combo[], báo giá, đặt đơn, đọc lại, bill) = đơn quầy từng dòng · trọng tài + số tính tay ở mọi nơi · vòng đời, sao lưu, gửi sai
+chayBaiThat('cong_cu/thu_KHTHEMTT2.js', MT_SACH);   // KH-THEM-TT-2: App thấy hoàn một phần vào tài khoản, tiền đền, đã trả thực — số tính tay = App = sổ, đủ loại đơn
 chayBaiThat('cong_cu/thu_DOCBAOCAO1.js', MT_SACH);   // DOC-BAO-CAO-1: cửa chỉ đọc /api/chimai (khoá cmk_ băm, 401 / 404 không cửa ghi / 429, nhật ký) · Xuất sang Chi Mai (lô còn hạn, không vào hao hụt) · số bằng Báo cáo · Cài đặt riêng chỉ chủ quán + PIN
 chayBaiThat('cong_cu/thu_DOCBAOCAO2.js', MT_SACH);   // DOC-BAO-CAO-2: cửa Chi Mai bản 2 — /pha-che, /goi, phí giao · giảm sàn · tiền gói, tiền thật vào / ra ví để hai hộ bù trừ
 chayBaiThat('cong_cu/thu_DOCBAOCAO3.js', MT_SACH);   // DOC-BAO-CAO-3: cửa Chi Mai bản 3 — /tien theo hộ (bằng Đối soát từng đồng, 300+ đơn ngẫu nhiên), /san-ve, /giu-khach, /mon-bo
