@@ -1,12 +1,12 @@
 CT-1c — bằng chứng ĐỎ (K3). Bài thử của HEAD chạy trên code GỐC (cây ở b6ce34e: chưa đổi server/, client/src/, cong_cu/khop/), thư mục nháp;
 rồi chạy trên code đã vá: xanh trọn, số ca dưới đây. Dòng ✗ cắt ở ~230 ký tự.
 
-SỐ CA cong_cu/thu_CT1c.js: 65
+SỐ CA cong_cu/thu_CT1c.js: 66
 SỐ CA cong_cu/thu_HD1.js: 161
 SỐ CA cong_cu/thu_CT1b.js: 132
 SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
 
-═══ node cong_cu/thu_CT1c.js — trên GỐC: TỔNG: 9 đạt · 35 hỏng · 44 ca · trên bản vá: 65 đạt · 0 hỏng ═══
+═══ node cong_cu/thu_CT1c.js — trên GỐC: TỔNG: 9 đạt · 36 hỏng · 45 ca · trên bản vá: 66 đạt · 0 hỏng ═══
   ✗ A: bài chạy hết mục  — TypeError: CT.lyDoMoCt is not a function |     at ly (/tmp/claude-0/s/441161896672/scratchpad/goc/cong_cu/thu_CT1c.js:178:39)
   ✗ B: bài chạy hết mục  — TypeError: CT.tachPhan is not a function |     at soGio (/tmp/claude-0/s/441161896672/scratchpad/goc/cong_cu/thu_CT1c.js:200:23)
   ✗ C1 bật chương trình → tinh-thu, màn khách, phiên đều gửi chuong_trinh_id + da_xem_giay_to true; không gửi giá / %  — {"customer_phone":"0937000001","customer_name":"Khách giỏ","items":[{"product_id":1,"sx_product_type":"juice"
@@ -21,9 +21,9 @@ SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
   ✗ E1 hai tiêu đề + giá gạch → giá trả, topping theo ly: A 30.000→0, T 5.000→0, A →15.000, T →2.500, B 25.000→12.500  — [["","A","","60.000đ"],["","+ T","","10.000đ"],["","B","","25.000đ"]]
   ✗ E2 ô chương trình + dòng đã xem ở CẢ hai liên  — {"ten_quan":"TỨ QUÝ ĐƯỜNG","dia_chi":"","chu_so_bill":"SỐ BILL","so_bill":"HD0001","nhan_khach":"Khách","nhan_nv":"NV","qr":"https://tuquyduong.com/tai","chu_qr":"Quét để tải Ap
   ✗ E3 phần tiền: Giá gốc 95.000 → Miễn 1 món −35.000 → Giảm 50% −30.000 → TỔNG 30.000; Σ dòng món = tổng đơn máy chủ  — [["Giá gốc","95.000đ"],["TỔNG HÓA ĐƠN","95.000đ"]]
-  ✗ E4 tắt điểm → dòng "KHÔNG TÍCH ĐIỂM", không khối điểm, không ô mã  — [[],{"chu":"MÃ NHẬN ĐIỂM +9 điểm","ma":"6442 8666","han":"Nhập mã trong App trước 07:31 28/12"}]
-  ✗ E5 đơn vãng lai tắt điểm: có mã nhưng KHÔNG mời "ưu đãi khách mới", không ô mã  — [{"ma":"16574726","diem":5,"uu_dai":true,"han_gio":24,"han_gio_uu_dai":24,"het_han_luc":"2026-12-28T07:31:12"},{"chu":"MÃ NHẬN ĐIỂM +5 điểm","ma
-  ✗ E5b còn tiền thừa chờ nhận → ô mã TIỀN THỪA vẫn in  — [{"ma":"17277812","diem":3,"uu_dai":true,"han_gio":24,"han_gio_uu_dai":24,"het_han_luc":"2026-12-28T07:31:12"},{"so_tien":-345,"thanh_toan":37000,"trang_thai":null},{"chu":
+  ✗ E4 tắt điểm → dòng "KHÔNG TÍCH ĐIỂM", không khối điểm, không ô mã  — [[],{"chu":"MÃ NHẬN ĐIỂM +9 điểm","ma":"4846 4949","han":"Nhập mã trong App trước 07:49 28/12"}]
+  ✗ E5 đơn vãng lai tắt điểm: có mã nhưng KHÔNG mời "ưu đãi khách mới", không ô mã  — [{"ma":"24082619","diem":5,"uu_dai":true,"han_gio":24,"han_gio_uu_dai":24,"het_han_luc":"2026-12-28T07:49:30"},{"chu":"MÃ NHẬN ĐIỂM +5 điểm","ma
+  ✗ E5b còn tiền thừa chờ nhận → ô mã TIỀN THỪA vẫn in  — [{"ma":"89445700","diem":3,"uu_dai":true,"han_gio":24,"han_gio_uu_dai":24,"het_han_luc":"2026-12-28T07:49:30"},{"so_tien":-345,"thanh_toan":37000,"trang_thai":null},{"chu":
   ✗ E7 Sinh nhật: một tiêu đề "GIẢM 50% CẢ ĐƠN", dòng tiền cùng chữ −36.173, không dòng "Đã xem" (không cần giấy); Σ dòng 36.172  — [[[null,"60.000đ"],[null,"12.345đ"]],[["Giá gốc","72.345đ"],["TỔNG HÓA ĐƠN","72.345đ"],["Làm tròn
   ✗ E9 giảm 0% phần còn lại: tiêu đề "NGƯỜI ĐI CÙNG" (không "GIẢM 0%"), không dòng tiền 0đ, Bánh giá thường không gạch  — [[[null,"","30.000đ"],[null,"","25.000đ"]],["Giá gốc","TỔNG HÓA ĐƠN"]]
   ✗ E10 miễn tối đa 2 mà đơn chỉ có 1 món → thu được đơn 0đ, bill ghi số món THẬT được miễn: "MIỄN 1 MÓN"
@@ -33,14 +33,15 @@ SỐ CA cong_cu/thu_KHOPTIEN2.js: 109
   ✗ E14 tờ vẽ ra (in lại) đủ chữ, đúng thứ tự  — [1,-1,-1,-1,-1,202,-1,218,-1]
   ✗ E15 bill dự phòng (không tải được hoá đơn): tiền hàng 30.000, không dòng chiết khấu  — {"tienHang":95000,"chietKhau":0}
   ✗ E16 bill dự phòng: cả 5 dòng in giá gốc → giá đã trả → thành tiền, nhãn "🎓 Giá chương trình" (món miễn 0; Bánh 25.000 → 12.500)  — []
+  ✗ E17 bill dự phòng vẽ ra: "Tiền hàng: 30.000" → "TỔNG CỘNG: 30.000", không dòng Chiết khấu  — Tiềnhàng:|95.000|TỔNGCỘNG:|95.000|Thanhtoán:|💵Tiềnmặt|Tiềnkháchđưa:|500.000|Tiềnthối:|405.000|XácnhậnTT:|TM|CK|NVBánhàng|(Ký,ghirõhọt
   ✗ F1 chi tiết đơn: giá dòng = số đã trả (0 · 0 · 15.000 · 2.500 · 12.500)  — [[30000,60000],[5000,10000],[25000,25000]]
   ✗ F1b chương trình cộng hạng Vàng 10%: chi tiết đơn 0 · 11.250 (12.500 − 1.250)  — [30000,25000]
   ✗ F3 danh sách đơn: "🎓 Học sinh giỏi thử · 1× Trà…"; đơn thường y cũ  — ["2× Hồng Tân Sinh, 1× Lục Tân Khí","1× Lục Tân Khí"]
   ✗ F4 thẻ khách: cùng nhãn; đơn thường y cũ  — ["Hồng Tân Sinh ×1, Lục Tân Khí ×1","Lục Tân Khí ×1"]
-  ✗ G2 bật chương trình KHÔNG cho voucher → voucher đang chọn được gỡ, chạm voucher bị từ chối  — {"success":true,"chon":["EJR5H2"],"ly_do":{},"lan":1798331472244,"status":200} HTTP 200
-  ✗ G3 màn khách: tên chương trình −42.500, tổng 12.500 = giỏ  — {"success":true,"che_do":"chon_voucher","gio_vn":"2026-12-27T07:31:13","chon_voucher":{"mon":[{"ten":"Hồng Tân Sinh","so_luong":1,"thanh_tien":30000},{"ten":"Lục Tân
-  ✗ G4 chương trình CHO voucher → chỉ voucher tiền cả đơn chạm được (%, theo món → 403); tổng 7.500  — HTTP 200 · HTTP 200 · HTTP 200{"success":true,"che_do":"chon_voucher","gio_vn":"2026-12-27T07:31:13","chon_voucher":{"mon":[{"t
-  ✗ G4b (K5) giỏ 0đ: voucher đang chọn được gỡ, chạm lại cũng không vào danh sách — khách không mất voucher cho đơn 0đ  — {"success":true,"chon":["JNH9KX","EJR5H2"],"ly_do":{"K4CCM7":"Đơn chưa có món được áp voucher này"},"lan":17
+  ✗ G2 bật chương trình KHÔNG cho voucher → voucher đang chọn được gỡ, chạm voucher bị từ chối  — {"success":true,"chon":["XM6YQV"],"ly_do":{},"lan":1798332570292,"status":200} HTTP 200
+  ✗ G3 màn khách: tên chương trình −42.500, tổng 12.500 = giỏ  — {"success":true,"che_do":"chon_voucher","gio_vn":"2026-12-27T07:49:31","chon_voucher":{"mon":[{"ten":"Hồng Tân Sinh","so_luong":1,"thanh_tien":30000},{"ten":"Lục Tân
+  ✗ G4 chương trình CHO voucher → chỉ voucher tiền cả đơn chạm được (%, theo món → 403); tổng 7.500  — HTTP 200 · HTTP 200 · HTTP 200{"success":true,"che_do":"chon_voucher","gio_vn":"2026-12-27T07:49:31","chon_voucher":{"mon":[{"t
+  ✗ G4b (K5) giỏ 0đ: voucher đang chọn được gỡ, chạm lại cũng không vào danh sách — khách không mất voucher cho đơn 0đ  — {"success":true,"chon":["6UDDTX","XM6YQV"],"ly_do":{"WAHXAR":"Đơn chưa có món được áp voucher này"},"lan":17
   ✗ G6 bán thật chương trình + voucher tiền: 12.500 − 5.000 = 7.500  — HTTP 200 50000
 
 ═══ node cong_cu/thu_HD1.js — trên GỐC: 158 đạt · 3 hỏng · trên bản vá: 161 đạt · 0 hỏng ═══

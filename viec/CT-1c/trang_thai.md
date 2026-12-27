@@ -26,8 +26,8 @@ Xem `ke_hoach.md` mục 3.
 
 ## Chỗ vá → đột biến
 
-`python3 viec/CT-1c/dot_bien.py` (có ĐỐI CHỨNG 4 bộ: thu_CT1c · thu_CT1b · khớp tiền 22 đơn CT · kịch bản trình duyệt): **83 đột biến — BẮT 83, SỐNG 0, HỎNG 0, LẠC 0.**
-Lượt đầu (71 cái) bắt 69: `VS-CT1C-GIA-0-THANH-GIA-GOC` sống vì kịch bản chưa đọc giá từng dòng giỏ → thêm phép đọc "38.250đ 0đ | 29.500đ 14.750đ"; `VS-CT1C-PHIEN-CHI-MON-KHONG-TOPPING` sống vì đột biến lọc sai trường (vô tác dụng) → sửa đột biến. Chạy lại hai cái: BẮT. Sau soát lần 1 thêm 12 cái: `BV-CT1C-BAT-KHONG-GO-VOUCHER`, `BV-CT1C-CAM-VOUCHER-GIUA-CHUNG` lúc đầu sống vì máy quầy đang ghép màn khách nên máy chủ gỡ voucher hộ → kịch bản bỏ ghép trước các bước đó, chạy lại: BẮT.
+`python3 viec/CT-1c/dot_bien.py` (có ĐỐI CHỨNG 4 bộ: thu_CT1c · thu_CT1b · khớp tiền 22 đơn CT · kịch bản trình duyệt): **90 đột biến — BẮT 90, SỐNG 0, HỎNG 0, LẠC 0.**
+Lượt đầu (71 cái) bắt 69: `VS-CT1C-GIA-0-THANH-GIA-GOC` sống vì kịch bản chưa đọc giá từng dòng giỏ → thêm phép đọc "38.250đ 0đ | 29.500đ 14.750đ"; `VS-CT1C-PHIEN-CHI-MON-KHONG-TOPPING` sống vì đột biến lọc sai trường (vô tác dụng) → sửa đột biến. Chạy lại hai cái: BẮT. Sau soát lần 1 thêm 12 cái: `BV-CT1C-BAT-KHONG-GO-VOUCHER`, `BV-CT1C-CAM-VOUCHER-GIUA-CHUNG` lúc đầu sống vì máy quầy đang ghép màn khách nên máy chủ gỡ voucher hộ → kịch bản bỏ ghép trước các bước đó, chạy lại: BẮT. Sau soát lần 2 thêm 7 cái (6 chỗ màn gọi hàm + phần tổng bill dự phòng): BẮT 7/7.
 
 **mục 8: phiên chờ chốt theo bản chụp (routes/orders.js)**
 
@@ -126,6 +126,12 @@ Lượt đầu (71 cái) bắt 69: `VS-CT1C-GIA-0-THANH-GIA-GOC` sống vì kị
 | `BV-CT1C-DON-0D-VAN-MOI-MA` | tổng 0đ | kịch bản trình duyệt |
 | `BV-CT1C-DOAN-GIA-DONG` | N1: xoá món miễn | kịch bản trình duyệt |
 | `BV-CT1C-VAN-MOI-GIAO` | N1: giỏ hai phần | kịch bản trình duyệt |
+| `BV-CT1C-MO-NUT-QUEN-GIO` | giỏ có combo | kịch bản trình duyệt |
+| `BV-CT1C-THUC-DON-QUEN-MON-TAT` | món chủ quán tắt | kịch bản trình duyệt |
+| `BV-CT1C-MOI-VOUCHER-PHAN-TRAM` | voucher 10 % | kịch bản trình duyệt |
+| `VS-CT1C-CHO-VOUCHER-GIU-PHAN-TRAM` | voucher 10 % | kịch bản trình duyệt |
+| `BV-CT1C-DANG-BAT-CON-TAB-COMBO` | giỏ có combo | kịch bản trình duyệt |
+| `BV-CT1C-CHI-TIET-DON-THIEU-NHAN` | 📦 Đơn | kịch bản trình duyệt |
 
 **tờ bill (utils/hoaDon.js)**
 
@@ -144,6 +150,7 @@ Lượt đầu (71 cái) bắt 69: `VS-CT1C-GIA-0-THANH-GIA-GOC` sống vì kị
 | `BV-CT1C-CHI-TIET-DON-GIA-GOC` | F1 | thu_CT1c |
 | `VS-CT1C-CHI-TIET-BO-GIAM-HANG` | F1b | thu_CT1c |
 | `BV-CT1C-BILL-DU-PHONG-GIA-DONG` | E16 | thu_CT1c |
+| `BV-CT1C-BILL-DU-PHONG-CHEP-THIEU` | E17 | thu_CT1c |
 | `VS-CT1C-BILL-DU-PHONG-NHAN-HANG` | E16 | thu_CT1c |
 | `BV-CT1C-BILL-DU-PHONG` | E15 | thu_CT1c |
 
@@ -173,6 +180,9 @@ Lượt đầu (71 cái) bắt 69: `VS-CT1C-GIA-0-THANH-GIA-GOC` sống vì kị
 - Phiên chuyển khoản đang chờ vẫn có thể chốt hỏng khi chủ quán đổi GIÁ / NHÓM món hoặc ngày sinh khách giữa chừng (có từ trước; mục 8 của phiếu chỉ nói công tắc "không cho vào chương trình"). Khách đã trả thì phiên vào danh sách lỗi để chủ quán xử lý, tiền không mất. Muốn chốt cả các trường hợp này theo bản chụp → việc riêng.
 - Màn khách, giỏ 0đ: voucher mờ đúng, nhưng câu lý do là câu chung "chỉ áp cho món thường — không áp lên thẻ hạng…" (câu cũ của máy chủ khi tiền hàng = 0).
 - Chủ quán sửa chữ `ct_tieu_de_giam` mà bỏ dấu "—" thì chương trình giảm 0% in cả chữ "GIẢM 0%".
+- Món đầu không được miễn: giỏ có nhãn đỏ và câu của máy chủ, nhưng dòng "Phải trả" vẫn ghi "Đang tính…" (cách màn cũ xử lý mọi giỏ máy chủ từ chối). Không thu được nên không sai tiền.
+- Đang hỏi "Đã xem giấy khen?" mà bấm Đơn mới thì câu hỏi còn mở; chưa bấm "Đã xem" thì chưa bật gì.
+- Trọng tài khớp tiền chưa có đơn topping NHIỀU phần trên món miễn mà tiền phải làm tròn lẻ.
 - LUAT §9.3 (việc song song): không xem được nhánh khác vì người gác chặn `git ls-remote`; phiếu dặn DONVI-1c gộp TRƯỚC.
 
 ## Bước 8 — soát độc lập lần 1 (HEAD d1419df) — chép nguyên báo cáo
@@ -270,3 +280,93 @@ Soát trên HEAD d1419df. Kho không bị sửa: `git status --short` rỗng ở
 5. `ma` gửi đi suy ra từ MỘT chỗ, cùng luật với `vcGui`: chương trình không cho → rỗng. Bước "chủ quán tắt cho voucher giữa chừng" bấm thật.
 6. Chuông nổi có từ trước, nằm ở mép phải và che cả giá dòng của giỏ thường; nhân viên kéo được sang chỗ khác (CHUONG-KEO-1). Không sửa ở đây → Phát hiện.
 Đơn giản: bỏ `ct_mon ??`, dùng `product_id`.
+
+## Bước 8 — soát độc lập lần 2 (HEAD 5f55993) — chép nguyên báo cáo
+
+**KHÔNG ĐẠT: chỉ còn lỗi NHẸ, đều là bài thử thiếu ca.** Không tìm thấy lỗi nào trong code chạy thật. Không có lỗi tiền, điểm, ví, chặn nhầm hay ngoài Phạm vi.
+Soát trên HEAD 5f55993. `git status --short` rỗng lúc nộp.
+
+**Tự chạy lần này**
+- `thu_CT1c.js`: 65 đạt · 0 hỏng. `thu_CT1b.js`: 132/0.
+- `khop --chi CT`: 22 đơn · 5194 phép · 0 hỏng.
+- Kịch bản `20_chuong_trinh` với `--day-du`: 1024 đạt 20/20, 390 đạt 20/20.
+- 9 đột biến của tác giả (7 cái thuộc vòng sửa 1): BẮT 9/9, đối chứng xanh.
+- Đột biến của mình ở `/tmp/claude-0/s/441161896672/scratchpad/dbsoat3.py` và `dbsoat4.py`, mỗi bộ có đối chứng xanh.
+
+**A. Sáu lỗi của lần 1**
+
+| Lỗi | Kết quả |
+|---|---|
+| 1 + 2 | HẾT. Kịch bản bấm thật bỏ khách, đổi kênh, và ca "khách lẻ chọn khách → giữ". Đột biến cả hai chiều đều BẮT. |
+| 3 | HẾT 6 vế đã nêu; mình chạy lại 3, đều BẮT. Còn vế khác cùng dạng, xem lỗi 1 bên dưới. |
+| 4 | HẾT phần giá dòng (E16 BẮT). Còn phần tổng, xem lỗi 2 bên dưới. |
+| 5 | HẾT. `ma` suy ra một chỗ (`BanHangMoi.jsx:95`), 4 lệnh gửi và 2 khoá đều dùng nó. Đột biến BẮT. |
+| 6 | Không sửa, đã ghi Phát hiện. Chấp nhận được. |
+
+Vòng sửa 1 không thấy đẻ lỗi mới:
+- `maNhap` còn giữ, nên chủ quán bật lại "cho voucher" thì mã trở lại nhất quán.
+- Dòng bỏ ở `chonKhach` đúng là không chạy tới trong luồng bấm.
+- `product_id` chính là `ct_mon`, và dòng topping cũng có trường này.
+
+**LỖI TÌM ĐƯỢC**
+
+1. `client/src/pages/BanHang/BanHangMoi.jsx` và `Orders.jsx:573` — K3 — NHẸ. `thu_CT1c` chỉ thử hàm thuần, không thử chỗ màn GỌI hàm. Phá từng vế dưới đây thì bài vẫn xanh. Phiếu đòi đột biến từng vế.
+
+| Vế bị phá (code hiện đúng) | Chỗ | Vẫn xanh ở |
+|---|---|---|
+| Giỏ có combo / nạp / thẻ / gift → nút chương trình mờ (truyền `gio: []`) | `:343` | trình duyệt |
+| Thực đơn khoá món "không cho vào chương trình" (truyền `[]` thay `monKhongCt`) | `:352` | thu_CT1c + trình duyệt |
+| Chỉ hiện voucher TIỀN (`vi={viVoucher}`) | `:786` | thu_CT1c + trình duyệt |
+| Bật chương trình CÓ cho voucher → gỡ voucher % đang chọn | `:348–349` | trình duyệt |
+| Đang bật → ẩn tab Combo và Nạp tiền | `:563–564` | thu_CT1c + trình duyệt |
+| Nhãn chương trình ở chi tiết đơn (việc 9) | `Orders.jsx:573` | thu_CT1c + trình duyệt |
+
+   Ví dụ: ai đó làm rơi `gio` ở dòng 343 thì nhân viên bật được chương trình trên giỏ có combo, chỉ biết sai khi máy chủ từ chối, và không bài nào đỏ.
+   Cách sửa: thêm vài bước vào `20_chuong_trinh.js`: giỏ combo → nút mờ; món tắt → ô khoá; voucher % ẩn và bị gỡ; tab ẩn; mở chi tiết đơn thấy nhãn.
+
+2. `client/src/components/InvoicePrint.jsx:317` — K3 — NHẸ. Xoá dòng `giam_ct: order.giam_ct || 0` thì thu_CT1c, thu_CT1b và khớp tiền đều xanh.
+   - Khi đó bill dự phòng in các dòng đã giảm, nhưng "Tiền hàng" là giá gốc và có thêm dòng "Chiết khấu" bằng cả tiền chương trình.
+   - E15 gọi thẳng `tienDuPhong(dp)` trên đơn, bỏ qua chỗ chép trường. E16 chỉ đọc dòng món.
+   - Trường song sinh `giam_dot` đã có ca khoá (`thu_GIAMDOT1.js` C12b).
+   - Cách sửa: E16 đọc thêm hai dòng tổng trong tờ vừa vẽ.
+
+**NGHI NGỜ**
+- Món đầu sai: khung thu ghi "Phải trả: Đang tính…" mãi, dù máy chủ đã từ chối (ảnh `3_nhan_do_390.png`). Nút "Tiền mặt" vẫn đỏ sáng, nhưng nút thu thật không vẽ ra. Không thu nhầm được, chỉ dễ gây hiểu lầm.
+- Câu "Đã xem giấy khen?" đang mở mà bấm Đơn mới thì câu hỏi không tự đóng (đọc code, chưa dựng lại). Tự nó không ghi gì.
+- Phiếu ghi "Soát bảo mật: có" nhưng `trang_thai.md` chưa có mục nào về việc này.
+- `trang_thai.md` vẫn chưa có báo cáo 7 mục và "CHƯA KIỂM".
+
+**B. Điểm còn lại**
+- **K4:** trạm in (`hangDoiIn.js`, `TramIn/VeTrang.jsx`) dùng chung `danhSachTo` + `HoaDonTo` với quầy. Không thấy đường bill thứ hai.
+- **Trọng tài khớp tiền:** viết độc lập, không chép `uuDai.js`, có số tính tay cho CT01–CT16, CT20, CT21. Lỗ nhỏ: chưa có ca topping nhiều phần được miễn một phần mà lẻ phải làm tròn.
+- **K5:** đơn không chương trình gửi thân y từng byte (C3). Phiên tạo trước nâng cấp chốt được (D5). Phiên chờ khi chủ quán đổi công tắc chốt theo bản chụp (D1–D3).
+- **Tiền:** máy chủ chỉ nhận `chuong_trinh_id` và `da_xem_giay_to`, tự tra giá. Màn không tự tính.
+- **P1:** commit cuối của `client/src` và `client/dist` cùng là fad8af7. So băm: chờ phiên chính.
+- **Phạm vi:** 39 file đều nằm trong danh sách. `kiem_tra_truoc_khi_giao.js` chỉ thêm 2 dòng đăng ký. Không có mã đỏ viết cứng.
+- **`chup_anh.js`, diff bản mẫu, `DAC_TA.md`:** đã đọc, không thấy lỗi.
+
+**NGHIỆM THU: 13/16 mục có bằng chứng** (9 việc + 7 nghiệm thu)
+- Việc 1, 3, 4, 5, 6, 7, 8: CÓ. Ở việc 3 và 4, code đúng nhưng còn vế chưa khoá (lỗi 1).
+- Mục thiếu một phần:
+  - Việc 2: lý do mờ do giỏ chỉ thử ở hàm, chưa thử trên màn.
+  - Nghiệm thu 1: đột biến chưa đủ từng vế (lỗi 1, 2).
+  - Nghiệm thu 7: `--day-du` và `cong.js chay` chờ phiên chính.
+- Việc 9: nhãn ở màn Đơn và thẻ khách, giá dòng đã trả: CÓ (F1–F5). Nhãn chi tiết đơn chỉ xác nhận bằng đọc code.
+- Nghiệm thu 2–6: CÓ. Mình mở 3 ảnh. Bản mẫu 554/0, 42 tờ bill y gốc và "đỏ trên gốc" lấy từ lần 1, không chạy lại.
+
+**CHƯA SOÁT ĐƯỢC**
+- Chưa dựng lại dist.
+- Chưa chạy lại 74 đột biến còn lại của tác giả, và chưa chạy khớp tiền cả bộ.
+- Chưa thử in giấy thật, điện thoại thật, và ca hai máy cùng lấy lượt cuối (chỉ đọc code).
+- CHECKLIST P4, H.1 chỉ xem tiêu đề.
+
+**BÀI HỌC**
+- K3: thử hàm thuần xanh chưa đủ. Mỗi chỗ màn GỌI hàm cần một ca hoặc đột biến riêng, thử bằng cách truyền rỗng hoặc bỏ đối số ở chỗ gọi.
+- K3 / K4: thêm trường vào đường chép dữ liệu (InvoicePrint) thì ca phải đi qua chính đường chép đó, không gọi thẳng hàm cuối.
+- K3 (mình tự bỏ): hai đột biến `SOMIEN-DEM-DONG` và `DA-XEM-LAY-GIAY` SỐNG vì tương đương. Dòng miễn luôn có số lượng 1; máy chủ đã chặn đơn chưa xem giấy. Không tính là lỗi.
+
+### Vòng sửa 2 (đáp từng lỗi) — chỉ đổi bài thử, KHÔNG đổi code chạy thật
+
+1. Kịch bản `20_chuong_trinh` thêm 3 bước bấm thật (món chủ quán tắt → ô mờ; voucher 10 % đang chọn + bật chương trình cho voucher → gỡ, chỉ mời voucher tiền; giỏ có combo → nút mờ kèm lý do, đang bật → tab Combo ẩn) và bước màn Đơn đòi nhãn 🎓 trong chi tiết đơn. 6 đột biến, đúng 6 vế trong bảng. Tab Nạp tiền / Gift / Thẻ dùng cùng điều kiện `!kenh && !ct` ngay cạnh, chưa có bước bấm riêng.
+2. Ca E17: đọc phần tổng trong tờ dự phòng VẼ RA. 1 đột biến.
+Chạy riêng 7 đột biến mới: BẮT 7/7, đối chứng xanh.
