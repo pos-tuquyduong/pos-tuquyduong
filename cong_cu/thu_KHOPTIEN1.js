@@ -43,10 +43,10 @@ function trongTai() {
   bang('T2 Giờ vàng trừ hết giá (≤ 0) → không có Giờ vàng', T.giaGioVang(30000, { tru: 30000 }), null);
   bang('T2 không mức → không có Giờ vàng', T.giaGioVang(38250, null), null);
 
-  // T3 · luật B (đợt + hạng), giảm hạng làm tròn theo DÒNG
-  bang('T3 hạng 15% trên DÒNG 3 × 38.250 = 17.212,5 → 17.213 (từng ly sẽ ra 17.214)', T.giaLuatB(38250, 3, 15, null), { nen: 38250, dungDot: false, giamHang: 17213 });
-  bang('T3 đợt 15% "+ Hạng" 7%: 29.500 → 25.075; hạng trên 2 × 25.075 = 3.510,5 → 3.511', T.giaLuatB(29500, 2, 7, { pt: 15, cong_hang: true }),
-    { nen: 25075, dungDot: true, giamHang: 3511 });
+  // T3 · luật B (đợt + hạng), giảm hạng làm tròn TỪNG LY rồi nhân số lượng (SUA-TIEN-1 Q4, chủ quán 23.12 — KHOP-TIEN-2b đổi từ theo dòng)
+  bang('T3 hạng 15% từng ly 38.250: 5.737,5 → 5.738 × 3 = 17.214 (theo dòng sẽ ra 17.213)', T.giaLuatB(38250, 3, 15, null), { nen: 38250, dungDot: false, giamHang: 17214 });
+  bang('T3 đợt 15% "+ Hạng" 7%: 29.500 → 25.075; hạng từng ly 1.755,25 → 1.755 × 2 = 3.510', T.giaLuatB(29500, 2, 7, { pt: 15, cong_hang: true }),
+    { nen: 25075, dungDot: true, giamHang: 3510 });
   bang('T3 không tích "+ Hạng", đợt 30% (31.500) lợi hơn hạng 15% (38.250) → đợt', T.giaLuatB(45000, 1, 15, { pt: 30, cong_hang: false }), { nen: 31500, dungDot: true, giamHang: 0 });
   bang('T3 không tích "+ Hạng", hạng 15% (38.250) lợi hơn đợt 5% (42.750) → hạng', T.giaLuatB(45000, 1, 15, { pt: 5, cong_hang: false }), { nen: 45000, dungDot: false, giamHang: 6750 });
   bang('T3 không tích "+ Hạng", bằng nhau 38.250 = 38.250 → đợt', T.giaLuatB(45000, 1, 15, { pt: 15, cong_hang: false }), { nen: 38250, dungDot: true, giamHang: 0 });
@@ -65,8 +65,8 @@ function trongTai() {
   bang('T5 mã 10% (7.650) kém hạng (11.475) → giữ hạng, mã 0', chon(T.chonMaHayHang(hai, { loai: 'percent', gia_tri: 10 }), ['coHang', 'giamMa']), { coHang: true, giamMa: 0 });
   bang('T5 mã 20.000đ hơn hạng 11.475 → bỏ hạng, mã 20.000', chon(T.chonMaHayHang(hai, { loai: 'fixed', gia_tri: 20000 }), ['coHang', 'giamMa']), { coHang: false, giamMa: 20000 });
   bang('T5 mã 11.475đ bằng hạng → giữ hạng', chon(T.chonMaHayHang(hai, { loai: 'fixed', gia_tri: 11475 }), ['coHang', 'giamMa']), { coHang: true, giamMa: 0 });
-  bang('T5 mã 10% dùng chung: trên 76.500 − 11.475 = 65.025 → 6.502,5 → 6.503', chon(T.chonMaHayHang(hai, { loai: 'percent', gia_tri: 10, dung_chung: true }), ['coHang', 'giamMa']),
-    { coHang: true, giamMa: 6503 });
+  bang('T5 mã 10% dùng chung: trên 76.500 − 5.738 × 2 = 65.024 → 6.502,4 → 6.502', chon(T.chonMaHayHang(hai, { loai: 'percent', gia_tri: 10, dung_chung: true }), ['coHang', 'giamMa']),
+    { coHang: true, giamMa: 6502 });
   bang('T5 mã 10% trần 5.000 (không hạng): 7.650 → 5.000', T.chonMaHayHang([mon(38250, 2)], { loai: 'percent', gia_tri: 10, tran: 5000 }).giamMa, 5000);
 
   // T6 · mã một món: ly giá cao nhất trong các dòng đủ điều kiện, trên giá MỘT ly đã giảm
@@ -115,8 +115,8 @@ function trongTai() {
   bang('T11 vãng lai 38.250 tiền mặt, đưa 50.000 → tròn xuống −250, thu 38.000, trả lại 12.000',
     chon(t11a, ['tong', 'lam_tron', 'tien_le', 'tien_mat_thu', 'tra_lai', 'diem']), { tong: 38250, lam_tron: -250, tien_le: null, tien_mat_thu: 38000, tra_lai: 12000, diem: 0 });
   const t11b = T.tinhDon({ dong: [mon(38250, 3, { h: 15 })], khach: { tk: true, kha_dung: 0 }, tra: { cach: 'tien_mat' }, diem: { per: 10000 } });
-  bang('T11 Kim Cương 3 × 38.250: giảm 17.213 → 97.537, tròn lên 463 vào ví, thu 98.000, 9 điểm',
-    chon(t11b, ['giam_hang', 'tong', 'lam_tron', 'tien_le', 'tien_mat_thu', 'diem']), { giam_hang: 17213, tong: 97537, lam_tron: 463, tien_le: 'vao_vi', tien_mat_thu: 98000, diem: 9 });
+  bang('T11 Kim Cương 3 × 38.250: giảm 17.214 → 97.536, tròn lên 464 vào ví, thu 98.000, 9 điểm',
+    chon(t11b, ['giam_hang', 'tong', 'lam_tron', 'tien_le', 'tien_mat_thu', 'diem']), { giam_hang: 17214, tong: 97536, lam_tron: 464, tien_le: 'vao_vi', tien_mat_thu: 98000, diem: 9 });
   const t11c = T.tinhDon({ dong: [mon(45000, 1)], giao: { phi: 20000, giam_aha: 5000 }, vouchers: [{ loai: 'fixed', gia_tri: 10000, ship: true }], tra: { cach: 'ck' }, diem: { per: 10000 } });
   bang('T11 giao: phí 20.000 − Ahamove 5.000 − voucher ship 10.000 → khách trả phí 5.000, tổng 50.000 CK, 4 điểm (không tính phí)',
     chon(t11c, ['phi_khach', 'giam_ship', 'tong', 'chuyen_khoan', 'lam_tron', 'diem']), { phi_khach: 5000, giam_ship: 10000, tong: 50000, chuyen_khoan: 50000, lam_tron: 0, diem: 4 });

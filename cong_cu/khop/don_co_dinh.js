@@ -421,11 +421,11 @@ function traTrongTai(kenh, don) {
   if (kenh === 'quay') {
     const q = don.quay;
     if (q.cach === 'tai_khoan') return { cach: 'tai_khoan', tru_vi: true };
-    if (q.cach === 'ck_tay' || q.cach === 'payos') return { cach: 'ck', tru_vi: !!q.tru_vi };
-    return { cach: 'tien_mat', tru_vi: !!q.tru_vi, khach_dua: q.khach_dua ?? null };
+    if (q.cach === 'ck_tay' || q.cach === 'payos') return { cach: 'ck', tru_vi: !!q.tru_vi, tru_vi_me: !!q.tru_vi_me };
+    return { cach: 'tien_mat', tru_vi: !!q.tru_vi, tru_vi_me: !!q.tru_vi_me, khach_dua: q.khach_dua ?? null };
   }
   const c = don.app.cach_tra;
   return c === 'vi' ? { cach: 'tai_khoan', tru_vi: true } : { cach: 'ck', tru_vi: c === 'vi_qr' };
 }
 
-module.exports = { DON, dongTrongTai, traTrongTai, tatHet, tatCt, traChung, voiMa, voiVoucher };
+module.exports = { DON, dongTrongTai, traTrongTai, tatHet, tatCt, traChung, voiMa, voiVoucher, huy, gv, dot };

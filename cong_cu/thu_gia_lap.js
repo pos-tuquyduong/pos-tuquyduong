@@ -702,6 +702,11 @@ async function duLieuTay() {
       /^đơn D2: voucher món 10\.000đ > giảm 9\.999đ − flash 0đ − hạng 0đ \(có mã chung KM\)$/, {}],
     ['I20 có mã chung: phần mã chung đúng 0 (giảm 10.000) — sạch', 'I20', 'I20', ['UPDATE pos_orders SET discount = 10000 WHERE id = 2'], null, {}],
     ['I20 ô mã cũ là voucher của đơn → so BẰNG (7.001 lệch)', 'I20', 'I20', ['UPDATE pos_orders SET discount = 7001 WHERE id = 3'], /^đơn D3: giảm 7\.001đ .*≠ voucher món 7\.000đ/, {}],
+    // KHOP-TIEN-2b: tiền đợt giảm giá nằm trong cột discount — đơn đợt + voucher không được báo lệch oan, và vẫn bắt khi cột giảm sai
+    ['I20 đợt 2.000 + hạng 5.000 + voucher 25.000 = giảm 32.000 — sạch', 'I20', 'I20',
+      ['ALTER TABLE pos_orders ADD COLUMN giam_dot REAL', 'UPDATE pos_orders SET giam_dot = 2000, discount = 32000 WHERE id = 1'], null, {}],
+    ['I20 đợt 2.000 mà cột giảm thiếu phần đợt → lệch', 'I20', 'I20', ['ALTER TABLE pos_orders ADD COLUMN giam_dot REAL', 'UPDATE pos_orders SET giam_dot = 2000 WHERE id = 1'],
+      /^đơn D1: giảm 30\.000đ − flash 0đ − hạng 5\.000đ − đợt 2\.000đ ≠ voucher món 25\.000đ \(không mã chung\)$/, {}],
     ['I20 giảm phí giao không có voucher ship', 'I20', 'I20', ['UPDATE pos_orders SET giam_ship = 3000 WHERE id = 6'], /^đơn D6: giảm phí giao 3\.000đ không có voucher ship$/, {}],
     ['I20 số voucher âm (tổng không đổi: −5 và +5)', 'I20', 'I20', ["INSERT INTO pos_voucher_grants (code, used_order_id, so_tien_giam) VALUES ('V1', 2, -5), ('V2', 2, 5)"],
       /^đơn D2: 1 voucher ghi số giảm âm \/ lẻ$/, {}],
