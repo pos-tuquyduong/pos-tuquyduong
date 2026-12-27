@@ -2,7 +2,8 @@
  * Chạy lặp cong_cu/thu_DONHOP1.js trên BẢN CHÉP (git archive ra thư mục tạm), lúc máy bận — chứng minh D3 / D4 / D5 hết thất thường.
  *   node viec/DONVI-1c/lap_donhop.js <cây: goc|moi> <bài: cu|moi> <cửa hoá đơn: thuong|cham|sai|hong> <số lần> <số tiến trình ăn máy>
  * goc = 259d5a6^ · moi = HEAD. Cửa hoá đơn (sửa server/routes/hoaDon.js của bản chép): cham = trả lời trễ 1,5 giây · sai = trễ + đơn không
- * giao mà mang phí 16.000 (màn sẽ hiện dòng thừa) · hong = luôn lỗi 500. Chỉ dừng tiến trình do chính nó mở.
+ * giao mà mang phí 16.000 (màn sẽ hiện dòng thừa) · hong = luôn lỗi 500. Chỉ dừng tiến trình do chính nó mở;
+ * tiến trình ăn máy tự hết sau 10 phút (bị dừng ngang cũng không sót).
  */
 const { spawn, spawnSync, execFileSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -27,7 +28,7 @@ if (cua === 'sai') doi('phi_giao: phiGiao,', 'phi_giao: phiGiao || 16000,');
 if (cua === 'hong') doi(CUA, `${CUA} return res.status(500).json({ error: 'thử' });`);
 fs.writeFileSync(duong, ma);
 
-for (let i = 0; i < Number(tai); i++) an.push(spawn(process.execPath, ['-e', 'for(;;);'], { stdio: 'ignore' }));
+for (let i = 0; i < Number(tai); i++) an.push(spawn(process.execPath, ['-e', 'const t = Date.now(); while (Date.now() - t < 600000);'], { stdio: 'ignore' }));
 console.log(`cây ${cay} · bài ${bai} · cửa hoá đơn ${cua} · máy ${os.cpus().length} nhân, thêm ${an.length} tiến trình ăn máy`);
 const dem = {}; let sach = 0;
 for (let i = 1; i <= Number(n); i++) {
