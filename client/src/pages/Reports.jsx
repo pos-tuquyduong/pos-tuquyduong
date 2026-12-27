@@ -90,22 +90,23 @@ export default function Reports() {
 
   // DONVI-1c: chỉ câu trả lời của lượt MỚI NHẤT được vẽ — quầy đổi hộ khi lượt cũ còn chạy thì số hộ cũ không đè lên
   const luot = useRef(0);
-  const tai = async (viec, doc, ve) => {
+  const tai = async (doc, ve, baoHong) => {
     const l = ++luot.current;
     setLoading(true);
     try { const data = await doc(); if (l === luot.current) ve(data); }
-    catch (err) { console.error(err); if (l === luot.current) baoLoiTu(viec, err); }
+    catch (err) { console.error(err); if (l === luot.current) baoHong(err); }
     finally { if (l === luot.current) setLoading(false); }
   };
-  const loadReport = () => tai('tải báo cáo ngày', () => reportsApi.daily(date), setReport);
+  const loadReport = () => tai(() => reportsApi.daily(date), setReport, (e) => baoLoiTu('tải báo cáo ngày', e));
 
-  const loadDiscountReport = () => tai('tải báo cáo chiết khấu', () => reportsApi.discounts({ from: dateRange.from, to: dateRange.to }), setDiscountReport);
+  const loadDiscountReport = () => tai(() => reportsApi.discounts({ from: dateRange.from, to: dateRange.to }), setDiscountReport, (e) => baoLoiTu('tải báo cáo chiết khấu', e));
 
   const loadPackageData = () => {
     const qs = new URLSearchParams({ loc: pkgFilter });
     if (goiLoc) qs.set('goi', goiLoc);
     if (sdtLoc) qs.set('phone', sdtLoc);
-    return tai('tải danh sách gói', () => api.get(`/packages/customer-packages/theo-khach?${qs}`), (data) => { if (data.success) { setPkgData(data.data); setPkgHo(data.ho || null); } });
+    return tai(() => api.get(`/packages/customer-packages/theo-khach?${qs}`), (data) => { if (data.success) { setPkgData(data.data); setPkgHo(data.ho || null); } },
+      (e) => baoLoiTu('tải danh sách gói', e));
   };
 
   const loadDeliveries = async (cpId) => {

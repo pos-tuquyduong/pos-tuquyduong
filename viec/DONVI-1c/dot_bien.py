@@ -147,7 +147,7 @@ DOT_BIEN = [
   ('VS-MAN-DS-GIU-O-THEO-DANG-CHAY', U, [(MD, 'chay(kieu, ngay, true);', 'chay(kieu, ngay, !dangChay);', 1)], r'✗ D12 '),
   ('VS-MAN-DS-GIU-O-QUEN-NHO-KY', U, [(MD, 'kyO.current = ky;', '', 1)], r'✗ D8 '),
   ('VS-MAN-KENH-BAO-LOI-CU', U, [(BK, 'catch (e) { if (l === luot.current) {', 'catch (e) { {', 1)], r'✗ D14 '),
-  ('VS-MAN-BAO-CAO-BAO-LOI-CU', U, [(MR2, 'if (l === luot.current) baoLoiTu(viec, err);', 'baoLoiTu(viec, err);', 1)], r'✗ B5 '),
+  ('VS-MAN-BAO-CAO-BAO-LOI-CU', U, [(MR2, 'if (l === luot.current) baoHong(err);', 'baoHong(err);', 1)], r'✗ B5 '),
   ('VS-MAN-BAO-CAO-HET-TAI-SOM', U, [(MR2, 'if (l === luot.current) setLoading(false);', 'setLoading(false);', 1)], r'✗ B5 '),
   ('BV-MAN-DON-VE-MUON', U, [(MO, "if (!conXem()) return;\n      setOrders", 'setOrders', 1)], r'✗ O9b '),
   ('VS-MAN-DON-BAO-LOI-CU', U, [(MO, "if (!conXem()) return;\n      setLoiTai", 'setLoiTai', 1)], r'✗ O9 '),
