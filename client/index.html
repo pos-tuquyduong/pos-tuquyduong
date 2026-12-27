@@ -17,7 +17,7 @@
     
     <!-- iOS -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <!-- DT-DINH-2: "default", KHÔNG black-translucent — iOS 26+ phủ hiệu ứng mờ lên đầu trang khi nội dung nằm dưới thanh giờ. Biểu tượng đã cài phải gỡ, thêm lại mới nhận. -->
+    <!-- DT-DINH-2: "default", KHÔNG black-translucent — iOS 26+ phủ hiệu ứng mờ lên đầu trang khi nội dung nằm dưới thanh giờ. Một mình thẻ này CHƯA đủ — xem #dinh-trang (DT-DINH-3). -->
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="POS TQĐ" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -37,6 +37,7 @@
     <title>POS Tứ Quý Đường</title>
   </head>
   <body>
+    <div id="dinh-trang" aria-hidden="true"></div>   <!-- DT-DINH-3: iOS 26+ thấy dải này thì thôi phủ mờ đầu màn (index.css) — phải là phần tử thật, đứng trước #root -->
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
     
