@@ -361,6 +361,8 @@ async function main() {
     const veDp = chuHtml(dung('default', 'components', 'InvoicePrint.jsx').ve({ order: dp, settings: cd, epTrinhDuyet: true, onClose() {} })).replace(/\s/g, '');
     const giaDp = [...veDp.matchAll(/\|🎓Giáchươngtrình\|1\|([\d.]+\|[\d.]+\|[\d.]+)/g)].map((x) => x[1]);
     k('E16 bill dự phòng: cả 5 dòng in giá gốc → giá đã trả → thành tiền, nhãn "🎓 Giá chương trình" (món miễn 0; Bánh 25.000 → 12.500)', J(giaDp) === J(['30.000|0|0', '5.000|0|0', '30.000|15.000|15.000', '5.000|2.500|2.500', '25.000|12.500|12.500']), J(giaDp));
+    const chanDp = veDp.slice(veDp.indexOf('Tiềnhàng:'));
+    k('E17 bill dự phòng vẽ ra: "Tiền hàng: 30.000" → "TỔNG CỘNG: 30.000", không dòng Chiết khấu', chanDp.startsWith('Tiềnhàng:|30.000|TỔNGCỘNG:|30.000|') && !chanDp.includes('Chiếtkhấu'), chanDp.slice(0, 200));
   });
 
   // ═════════════════════════════════════════════════════════════════════════

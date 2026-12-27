@@ -99,6 +99,13 @@ DOT_BIEN = [
   ('BV-CT1C-DON-0D-VAN-MOI-MA', [(BH, '(!ct.cho_voucher || (coSo && tong === 0 && !vcGui.length && !maGo))', '(!ct.cho_voucher)', 1)], r'✗ tổng 0đ', KB),
   ('BV-CT1C-DOAN-GIA-DONG', [(BH, 'const coGiaDong = !ct || dongMayChu;', 'const coGiaDong = true;', 1)], r'✗ N1: xoá món miễn', KB),
   ('BV-CT1C-VAN-MOI-GIAO', [(BH, '{!donRieng && !ct && <KhungGiao', '{!donRieng && <KhungGiao', 1)], r'✗ N1: giỏ hai phần', KB),
+  # — soát lần 2: chỗ màn GỌI hàm (hàm thuần đã có ca) —
+  ('BV-CT1C-MO-NUT-QUEN-GIO', [(BH, 'lyDoMoCt({ coKenh: !!kenh, coGiao: cheDoGiao, gio })', 'lyDoMoCt({ coKenh: !!kenh, coGiao: cheDoGiao, gio: [] })', 1)], r'✗ giỏ có combo', KB),
+  ('BV-CT1C-THUC-DON-QUEN-MON-TAT', [(BH, 'duocMien(sp.find((p) => p.id === id), ct, monKhongCt)', 'duocMien(sp.find((p) => p.id === id), ct, [])', 1)], r'✗ món chủ quán tắt', KB),
+  ('BV-CT1C-MOI-VOUCHER-PHAN-TRAM', [(BH, 'vi={voucherCuaCt(viVoucher, ct)}', 'vi={viVoucher}', 1)], r'✗ voucher 10 %', KB),
+  ('VS-CT1C-CHO-VOUCHER-GIU-PHAN-TRAM', [(BH, '    setVcChon((ds) => ds.filter((x) => duoc.includes(x)));\n', '    if (!c.cho_voucher) setVcChon((ds) => ds.filter((x) => duoc.includes(x)));\n', 1)], r'✗ voucher 10 %', KB),
+  ('BV-CT1C-DANG-BAT-CON-TAB-COMBO', [(BH, '{!kenh && !ct && dsCombo.length > 0', '{!kenh && dsCombo.length > 0', 1)], r'✗ giỏ có combo', KB),
+  ('BV-CT1C-CHI-TIET-DON-THIEU-NHAN', [('client/src/pages/Orders.jsx', '{phiGiao?.id === selectedOrder.id && phiGiao.ct && ` · 🎓 ${phiGiao.ct.ten}`}', '', 1)], r'✗ 📦 Đơn', KB),
   # ── tờ bill (utils/hoaDon.js) ──
   ('BV-CT1C-BILL-MOT-PHAN', [(HD, 'if (ct && !ctGon) to.mon = monHaiPhan(hd.mon, to.mon, ct, chu);', '', 1)], r'✗ E1 ', B),
   ('VS-CT1C-TOPPING-RA-PHAN-KHAC', [(HD, "(x.topping_cua == null ? x : monGoc[x.topping_cua]).ct_phan === 'mien'", "x.ct_phan === 'mien' && x.topping_cua == null", 1)], r'✗ E1 ', B),
@@ -113,6 +120,7 @@ DOT_BIEN = [
   ('BV-CT1C-CHI-TIET-DON-GIA-GOC', [(HD, "(x.gia_ct == null ? x : {", "(true ? x : {", 1)], r'✗ F1 ', B),
   ('VS-CT1C-CHI-TIET-BO-GIAM-HANG', [(HD, 'const giaCtDong = (x) => x.tier_unit_price ?? x.gia_ct;', 'const giaCtDong = (x) => x.gia_ct;', 1)], r'✗ F1b ', B),
   ('BV-CT1C-BILL-DU-PHONG-GIA-DONG', [('client/src/components/InvoicePrint.jsx', 'item.tier_unit_price ?? item.gia_ct ?? null', 'item.tier_unit_price ?? null', 1)], r'✗ E16 ', B),
+  ('BV-CT1C-BILL-DU-PHONG-CHEP-THIEU', [('client/src/components/InvoicePrint.jsx', '    giam_ct: order.giam_ct || 0,   // CT-1c\n', '', 1)], r'✗ E17 ', B),
   ('VS-CT1C-BILL-DU-PHONG-NHAN-HANG', [('client/src/components/InvoicePreview.jsx', "item.la_ct ? '🎓 Giá chương trình' : <>", 'false ? null : <>', 1)], r'✗ E16 ', B),
   ('BV-CT1C-BILL-DU-PHONG', [(HD, ' + so(d?.giam_ct);   // CT-1c', ';   // CT-1c', 1)], r'✗ E15 ', B),
 ]

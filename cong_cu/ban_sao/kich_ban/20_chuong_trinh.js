@@ -2,7 +2,7 @@
  *  không hợp lệ) → giỏ hai phần → đảo món (nhãn đỏ, khoá thu, "↑ Món học sinh") → tiền mặt → in; Sinh nhật cả đơn bằng QR, màn khách cùng số; bỏ chương trình /
  *  bỏ khách / đổi kênh → giá thường; mã, voucher gỡ theo cài đặt chương trình; kênh / giao → nút mờ kèm lý do. Số trên màn + mọi nơi phía máy chủ so trọng tài khop (dung.js CT, trong_tai.js tinhDonCt). */
 const { docSo, soKhac } = require('../quay.js');
-const { CT } = require('../../khop/dung.js');
+const { CT, COMBO } = require('../../khop/dung.js');
 
 const DON = {
   N1: { ma: 'N1', ct: 'HSG', gio: [{ mon: 'A', sl: 1 }, { mon: 'C', sl: 1 }], quay: { cach: 'tien_mat' } },                          // 0 + 14.750
@@ -266,6 +266,46 @@ module.exports = {
         await phaiTra(14750, 'phải trả sau khi tắt (đang gõ mã)');
       } finally { await datChoVoucher(1); }
     });
+    await t.buoc('món chủ quán tắt "cho vào chương trình" → ô thực đơn mờ khi chưa đủ món miễn', async () => {
+      const tat = (v) => t.m.db.run('UPDATE pos_products SET khong_vao_ct = ? WHERE id = ?', [v, t.K.mon.A.id]);
+      await tat(1);
+      try {
+        await moBan();
+        await batCt('HSG');
+        await oMon('A').locator('button.bh-mon[disabled]').waitFor();
+        t.bang(false, await oMon('C').locator('button.bh-mon').isDisabled(), 'món C không tắt → bấm được');
+      } finally { await tat(0); }
+    });
+    await t.buoc('voucher 10 % đang chọn + bật chương trình CHO voucher → gỡ voucher %, chỉ còn mời voucher tiền', async () => {
+      await t.K.voucher(kv.sdt, { loai: 'percent', gia_tri: 10 });
+      await moBan();
+      await t.chonKhach(kv.sdt);
+      await gioN1();
+      t.bang(2, await chip.count(), 'số voucher mời khi chưa bật');
+      await chip.filter({ hasText: '%' }).click();
+      await phaiTra(60975, 'phải trả khi có voucher 10 %');
+      await veMon();
+      await batCt('MO');
+      await t.moGio();
+      await phaiTra(14750, 'phải trả khi bật');
+      t.bang('1|0|0', `${await chip.count()}|${await chip.filter({ hasText: '%' }).count()}|${await trang.locator('.bh-chip-voucher.bh-chon').count()}`, 'chip | chip % | chip đang chọn');
+    });
+    await t.K.dungCombo();
+    await t.buoc('giỏ có combo → nút chương trình mờ kèm lý do; bật chương trình → tab Combo ẩn', async () => {
+      const tab = trang.locator('button.bh-tab', { hasText: /^Combo$/ });
+      await moBan();
+      await tab.click();
+      await trang.locator('.bh-mon-bao', { hasText: COMBO.K1.ten }).locator('button.bh-mon').click();
+      const khung = trang.locator('.bh-khung-combo');
+      await khung.getByRole('button', { name: /^Thêm vào giỏ/ }).click();
+      await khung.waitFor({ state: 'detached' });
+      await trang.locator('.bh-ct', { hasText: 'Đơn có combo — bỏ combo trước' }).waitFor();
+      t.bang(true, await nut('HSG').isDisabled() && await nut('SN').isDisabled(), 'hai nút khoá');
+      await moBan();
+      t.bang(1, await tab.count(), 'tab Combo khi chưa bật');
+      await batCt('HSG');
+      t.bang(0, await tab.count(), 'tab Combo khi đang bật');
+    });
     await t.buoc('đổi sang kênh sàn → chương trình tự bỏ, nút mờ kèm lý do; về Tại quầy → nút bấm lại được', async () => {
       await t.m.db.run("INSERT OR IGNORE INTO pos_kenh (ten, tien_to, mau, bat) VALUES ('Sàn khớp', 'SKH', '#0a7d33', 1)");
       await t.m.db.run("UPDATE pos_kenh SET bat = 1 WHERE tien_to = 'SKH'");
@@ -300,6 +340,7 @@ module.exports = {
       const hop = trang.locator('div[style*="position: fixed"]').filter({ hasText: 'Tổng cộng:' });
       await hop.getByText(d1.code).first().waitFor();
       await hop.getByText('14.750đ').first().waitFor();
+      await hop.locator('h3', { hasText: `Sản phẩm · 🎓 ${CT.HSG.ten}` }).waitFor();
     });
     const tr3 = await t.doc.chup(null);
     await t.buoc('huỷ N1 → báo cáo ngày trừ đúng 14.750', async () => {
