@@ -12,7 +12,7 @@
 const express = require('express');
 const { query, queryOne } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
-const { getToday } = require('../utils/helpers');
+const { getToday, addDaysToDateString } = require('../utils/helpers');
 const doiSoat = require('../utils/doiSoat');
 const { ghiXuLy } = require('../utils/tienVeDaXuLy');   // DOISOAT-XULY-1
 const { sqlDonNap } = require('../utils/viKhach');   // NAP-1: đơn nạp không là doanh thu — loại khỏi số bán hàng
@@ -25,24 +25,30 @@ const DT_O = sqlTinhDoanhThu('o');   // cùng vị từ, bảng đơn đặt tê
 const { COT_CACH_TRA, cotCachTra, COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN } = require('../utils/doanhThuNgay');
 
 const router = express.Router();
+const BAO_CAO_TOI_DA_NGAY = 366;   // khoảng dài nhất một lần xem (ngày) — chặn một yêu cầu đọc cả sổ (như báo cáo kênh)
 
 /**
- * GET /api/pos/reports/daily
+ * GET /api/pos/reports/daily?date=… (một ngày, như trước) | ?tu=…&den=… (BAOCAO-KHOANG-1: cả khoảng, cộng mọi ngày)
  * Báo cáo ngày
  */
 router.get('/daily', authenticate, checkPermission('view_reports'), async (req, res) => {
   try {
-    const { date = getToday() } = req.query;
+    const { date = getToday(), tu = date, den = tu } = req.query;
+    // GIAO-3 G1: "Thực thu" = tiền thật quán nhận trong khoảng xem — ĐÚNG hàm soSach của Đối soát (tiền mặt ròng + chuyển khoản ròng); màn chỉ hiện.
+    // Gọi TRƯỚC: soSach kiểm ngày (sai dạng / từ quá đến → 400 DOI_SOAT_KY_SAI) — một chỗ kiểm.
+    const { tien_vao: vao } = await doiSoat.soSach(tu, den);
+    if (den > addDaysToDateString(tu, BAO_CAO_TOI_DA_NGAY - 1)) return res.status(400).json({ error: `Báo cáo xem tối đa ${BAO_CAO_TOI_DA_NGAY} ngày một lần`, code: 'BAO_CAO_SAI' });
+    const khoang = [tu, den], motNgay = tu === den;
 
     // Tổng quan đơn hàng - Không đếm đơn giao từ gói 0đ (nhưng tính đơn mua gói có doanh thu)
-    const orderStats = await queryOne(`SELECT ${COT_TONG_DON} FROM pos_orders WHERE DATE(created_at) = ? AND ${DK_TONG_DON}`, [date]);
+    const orderStats = await queryOne(`SELECT ${COT_TONG_DON} FROM pos_orders WHERE DATE(created_at) BETWEEN ? AND ? AND ${DK_TONG_DON}`, khoang);
 
     // Thống kê gói SP hôm nay
     const packageStats = await queryOne(`
       SELECT 
-        (SELECT COUNT(*) FROM pos_orders WHERE DATE(created_at) = ? AND status = 'completed' AND customer_package_id IS NOT NULL) as pkg_deliveries,
-        (SELECT COUNT(*) FROM pos_customer_packages WHERE DATE(created_at) = ?) as pkg_sold
-    `, [date, date]);
+        (SELECT COUNT(*) FROM pos_orders WHERE DATE(created_at) BETWEEN ? AND ? AND status = 'completed' AND customer_package_id IS NOT NULL) as pkg_deliveries,
+        (SELECT COUNT(*) FROM pos_customer_packages WHERE DATE(created_at) BETWEEN ? AND ?) as pkg_sold
+    `, [...khoang, ...khoang]);
 
     // Tổng quan số dư
     const balanceStats = await queryOne(`
@@ -51,8 +57,8 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
         SUM(CASE WHEN type = 'refund' THEN amount ELSE 0 END) as total_refund,
         COUNT(CASE WHEN type = 'topup' THEN 1 END) as topup_count
       FROM pos_balance_transactions
-      WHERE DATE(created_at) = ?
-    `, [date]);
+      WHERE DATE(created_at) BETWEEN ? AND ?
+    `, khoang);
 
     // Sản phẩm bán chạy (không tính đơn giao từ gói 0đ)
     const topProducts = await query(`
@@ -66,30 +72,29 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
         SUM(oi.total_price) as total_revenue
       FROM pos_order_items oi
       JOIN pos_orders o ON oi.order_id = o.id
-      WHERE DATE(o.created_at) = ? AND ${DT_O} AND (o.customer_package_id IS NULL OR o.total > 0) AND oi.product_id > 0
+      WHERE DATE(o.created_at) BETWEEN ? AND ? AND ${DT_O} AND (o.customer_package_id IS NULL OR o.total > 0) AND oi.product_id > 0
       GROUP BY oi.product_id, COALESCE(oi.co_ma, '')
       ORDER BY total_quantity DESC
       LIMIT 10
-    `, [date]);
+    `, khoang);
 
-    // Danh sách đơn hàng
-    const orders = await query(`
+    // Danh sách đơn hàng — chỉ khi xem MỘT ngày (cả khoảng thì xem ở màn Đơn; màn Báo cáo không vẽ danh sách này)
+    const orders = !motNgay ? undefined : await query(`
       SELECT o.*, 
         (SELECT COUNT(*) FROM pos_order_items WHERE order_id = o.id) as item_count
       FROM pos_orders o
-      WHERE DATE(o.created_at) = ?
+      WHERE DATE(o.created_at) BETWEEN ? AND ?
       ORDER BY o.created_at DESC
-    `, [date]);
+    `, khoang);
 
     // HOAN-TIEN-2 Q13 cách B: "Hoàn trả" theo NGÀY HOÀN (đơn #, ngày bán) → "Doanh thu thuần" = tiền bán − hoàn trả
-    const hoanTra = await query(`SELECT h.ma_don, h.ngay_ban, h.so_tien, h.cach, h.nguoi, h.luc, h.nguoi_ban FROM ${SQL_HOAN_TRA} AND DATE(h.luc) = ? ORDER BY h.id`, [date]);
+    const hoanTra = await query(`SELECT h.ma_don, h.ngay_ban, h.so_tien, h.cach, h.nguoi, h.luc, h.nguoi_ban FROM ${SQL_HOAN_TRA} AND DATE(h.luc) BETWEEN ? AND ? ORDER BY h.id`, khoang);
     const tongHoan = hoanTra.reduce((t, h) => t + Number(h.so_tien), 0);
 
-    // GIAO-3 G1: "Thực thu" = tiền thật quán nhận trong ngày — ĐÚNG hàm soSach của Đối soát (tiền mặt ròng + chuyển khoản ròng); màn chỉ hiện.
-    const { tien_vao: vao } = await doiSoat.soSach(date, date);
-
     res.json({
-      date,
+      date: tu,
+      tu,
+      den,
       thuc_thu: vao.tien_mat + vao.chuyen_khoan,
       order_stats: orderStats,
       hoan_tra: { tong: tongHoan, dong: hoanTra.map((h) => ({ ...h, so_tien: Number(h.so_tien) })) },

@@ -1162,3 +1162,12 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 }
 /* BAN-THU-1: dải nhắc một dòng khi đang "Bán không kiểm kho" (màn Bán hàng, Kho) */
 .dai-ban-khong-kiem { background: var(--vang-nhat); color: var(--vang-dam); border: 1px solid var(--vang); border-radius: 8px; padding: 0.4rem 0.75rem; font-weight: 600; font-size: 14px; margin-bottom: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* BAOCAO-KHOANG-1 — hàng nút chọn khoảng ngày ở Báo cáo */
+.chon-ky { padding: 0.75rem; }
+.chon-ky-nut { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chon-ky-nut .btn { min-height: 44px; padding: 0.4rem 0.75rem; }
+.chon-ky-o { display: grid; grid-template-columns: repeat(2, minmax(0, 13rem)); gap: 0.6rem; margin-top: 0.6rem; }
+.chon-ky-o label { font-size: 0.85rem; color: var(--phu); min-width: 0; }
+.chon-ky-o .input { width: 100%; min-width: 0; }
+.chon-ky-chu { margin-top: 0.6rem; font-size: 0.9rem; }
