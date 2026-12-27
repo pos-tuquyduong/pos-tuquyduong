@@ -396,10 +396,13 @@ async function main() {
       return [`đơn #${id}, ví: lệch`, `gói #${goi} đã giao quá`, `ví 09: điều chỉnh tay (sổ ví #${viDong})`, `ví 09: điều chỉnh tay (sổ ví #${viDon})`, `phiên #${ph[ho]} (mã 1): ghi tiền 2 lần`, `đơn mua gói ${ma} lấy ngay`, `đơn mua thẻ ${ma}: lệch`,
         `ví 09: điều chỉnh tay +1.000đ "bù đơn ${ho === 1 ? mx : my}" (sổ ví #${viDong})`,   // chữ người gõ nhắc đơn hộ kia → vẫn theo hộ của dòng ví / đơn / phiên của chính dòng đó
         `đơn ${ma}: xác nhận tay chuyển khoản 1.000đ bởi chu — gộp với đơn ${ho === 1 ? mx : my} (phiên #${ph[ho]})`, `đơn ${ma}: Đổi tiền mặt → CK · giống đơn ${ho === 1 ? mx : my} — bởi chu (nhật ký #1)`,
+        `đơn null: xác nhận tay chuyển khoản 1.000đ bởi chu — gộp với đơn ${ho === 1 ? mx : my} (phiên #${ph[ho]})`,   // đơn đã xoá hẳn: còn phiên biết hộ
+        `dòng mua thẻ #1 của đơn #${id} đã huỷ`, `yêu cầu hoàn #1 (đơn #${id}): gắn dòng sổ (không có), hoàn 1`, `sổ chương trình #1: đơn #${id} không còn`,
         `phiếu bán #1 của đơn #${id} không còn`, `mã ABC đã dùng trên đơn ${ma} (completed)`];
     };
     const saiMau = [];
     for (const ho of [1, 2]) for (const mo_ta of await mauDong(ho)) { const d = { mo_ta }; await ganHo([d]); if (d.ho?.id !== ho) saiMau.push(`hộ ${ho} · ${mo_ta} → ${J(d.ho)}`); }
+    for (const mo_ta of [`đơn null: Đổi tiền mặt → CK · giống đơn ${mx} — bởi chu (nhật ký #1)`, `đơn null: Đổi · giống đơn #${x}, gói #1, phiên #1 — bởi chu (nhật ký #1)`]) { const d = { mo_ta }; await ganHo([d]); if (d.ho) saiMau.push(`đơn đã xoá · ${mo_ta} → ${J(d.ho)}`); }
     k('D2b mọi kiểu mô tả (đơn #, gói #, sổ ví #, phiên #, đơn mua gói, đơn mua thẻ) đều tra ra đúng hộ', saiMau.length === 0, saiMau.join(' ; '));
     const bc = [await bao('990002:r1', 990002, 'khong_phien', null), await bao('tingee:ho2:DV1C', null, 'khong_phien', null), await bao('tingee:DV1C', null, 'khong_phien', null), await bao('tingee:tin-la:0a1b2c', null, 'khong_phien', 'Tingee: tin không có mã giao dịch'), await bao('sepay:9', null, 'khong_phien', null)];
     // chủ quán "Mở lại", ghi chú nhắc đơn của hộ kia → vẫn theo tài khoản nhận tiền

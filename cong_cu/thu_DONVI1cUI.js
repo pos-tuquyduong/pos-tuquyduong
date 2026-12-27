@@ -267,6 +267,24 @@ async function main() {
     k('O12b mở màn lúc máy chủ treo → hết "Đang tải", có dải vàng, báo lỗi đúng một lần', js([dangTai(), dai(), G.bao.length]) === js([false, true, 1]), js([dangTai(), dai(), G.bao]));
     const t5 = cho(), t6 = cho(); G.api.ordersApi.list = async () => t5.p; cacNhip = []; m = moMan(M.Orders); await m.on(); G.api.ordersApi.list = async () => t6.p; nhip15(); t5.xong({ orders: [don(1)] }); await m.on();
     k('O12c máy chủ trả lời chậm hơn 15 giây → danh sách vẫn hiện', !dangTai() && dong().length === 1, js([dangTai(), dong().length]));
+    // khoá "đang xem" có đủ ngày + hộ đang chọn: đổi một thứ khi lượt cũ còn chạy → trả lời cũ về muộn không đè
+    const muonVe = async (dau, doi, moi) => { const c = cho(); m = await man(dau); G.api.ordersApi.list = async () => c.p; await m.bam('Tháng này'); G.api.ordersApi.list = async () => moi; await doi(); c.xong({ ...dau, orders: [don(5), don(6), don(7)] }); await m.on(); return [dangTai(), dong().length]; };
+    const veNgay = await muonVe({ orders: [don(1)] }, () => m.bam('Hôm qua'), { orders: [don(8)] });
+    k('O13 đổi ngày khi lượt cũ còn chạy → trả lời của ngày cũ về muộn không đè (cả quán một hộ)', js(veNgay) === js([false, 1]), js(veNgay));
+    const veHo = await muonVe({ ho: HO1, cac_ho: [HO1, HO2], orders: [don(1)] }, () => m.go('Đơn của hộ', '2'), { ho: HO2, cac_ho: [HO1, HO2], orders: [don(8), don(9)] });
+    k('O13b chọn xem hộ kia khi lượt cũ còn chạy → trả lời của hộ đang bán về muộn không đè', js(veHo) === js([false, 2]), js(veHo));
+    // lệnh huỷ về SAU khi đã đổi ngày / quầy đổi hộ → tải lại đúng danh sách ĐANG xem, không kẹt "Đang tải"
+    const huyMuon = async (dau, doi) => { const gio = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19), c = cho(), d1 = don(1, { items: [], created_at: gio });
+      m = await man({ ...dau, orders: [d1] }); Object.assign(G.api.ordersApi, { get: async () => d1, lyDoHuy: async () => ({ data: [{ ma: 'khach_doi', nhan: 'Khách đổi ý' }] }), cancel: async () => c.p }); G.api.hoaDonApi = { layHoaDon: async () => ({}), get: async () => ({}) }; G.api.hoanApi = { docDon: async () => ({}) };
+      const nutHuy = () => m.cac((n) => n.the === 'button' && /^Hu[ỷy] đơn|^Hủy đơn/.test(gon(chuCua(n))));
+      m.cac((n) => n.the === 'button' && n.p.title === 'Xem chi tiết')[0].p.onClick({ stopPropagation() {} }); await m.on(); nutHuy()[0].p.onClick({ stopPropagation() {} }); await m.on(); await m.bam('Khách đổi ý'); nutHuy().at(-1).p.onClick({}); await m.on();
+      m.cac((n) => n.p.style?.zIndex === 1100)[0].p.onClick({}); await m.on();   // chạm nền tối đóng hộp khi lệnh còn chạy
+      tra = { ...dau, orders: [don(7), don(8)] }; await doi(); const [n, p] = [goi.length, goi.at(-1)]; c.xong({ hoan: {} }); await m.on(); return [dangTai(), dong().length, goi.length - n, js(goi.at(-1)) === js(p)]; };
+    const hNgay = await huyMuon({}, () => m.bam('Hôm qua'));
+    k('O14 huỷ xong SAU khi đã sang "Hôm qua" → tải lại đúng ngày đang xem một lần, không kẹt "Đang tải"', js(hNgay) === js([false, 2, 1, true]), js(hNgay));
+    G.api.api.post = async () => HAI(HO1); await M.guiNhip();
+    const hHo = await huyMuon({ ho: HO1, cac_ho: [HO1, HO2] }, async () => { G.api.api.post = async () => HAI(HO2); await M.guiNhip(); await m.on(); });
+    k('O14b huỷ xong SAU khi quầy đổi hộ → như trên', js(hHo) === js([false, 2, 1, true]), js(hHo));
     global.setInterval = datNhip;
     m = await man({ ho: HO1, orders: [] }, 'code=ORD-20261226-HD0009&ngay=2026-12-26');
     k('O7 mở một đơn từ màn khác mà không thấy → nói đơn có thể của hộ khác', /hộ (kinh doanh )?khác/.test(m.chu()), m.chu().slice(-300));
