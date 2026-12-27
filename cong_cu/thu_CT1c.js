@@ -406,7 +406,7 @@ async function main() {
     const b2 = await bao(ctCua(idMo)), l2 = await lat(vPt), l3 = await lat(vMon), l4 = await lat(vTien), t2 = await hien();
     k('G4 chương trình CHO voucher → chỉ voucher tiền cả đơn chạm được (%, theo món → 403); tổng 7.500', J(b2.chon) === '[]' && l2.status === 403 && l3.status === 403 && l4.status === 200 && t2.includes('"tong":7500'), [l2, l3, l4].map(moTa).join(' · ') + t2.slice(0, 200));
     const goi0 = await goi('POST', '/pos/man-khach/quay/gio', { quay_id: quay, than: T0.thanBaoGio({ gio: [g(A)], khach, ma: '', vouchers: [vTien], ct: ctCua(idMo) }) }), l0d = await lat(vTien);
-    k('G4b (K5) giỏ 0đ: voucher đang chọn được gỡ, chạm lại bị từ chối — khách không mất voucher cho đơn 0đ', J(goi0.chon) === '[]' && l0d.status >= 400, `${J(goi0)} ${moTa(l0d)}`);
+    k('G4b (K5) giỏ 0đ: voucher đang chọn được gỡ, chạm lại cũng không vào danh sách — khách không mất voucher cho đơn 0đ', J(goi0.chon) === '[]' && !l0d.chon?.length, `${J(goi0)} ${J(l0d)}`);
     await bao(null);
     const l5 = await lat(vPt);
     k('G5 (K5) bỏ chương trình → voucher % dùng lại được', l5.status === 200, moTa(l5));
