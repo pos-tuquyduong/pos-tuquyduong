@@ -1,20 +1,23 @@
 BẰNG CHỨNG ĐỎ — COMBO-1d · bài thử BẢN MỚI chạy trên code CHƯA VÁ (cây git archive 00d5a52b)
-SỐ CA cong_cu/thu_COMBO1d.js: 105
+SỐ CA cong_cu/thu_COMBO1d.js: 115
 SỐ CA cong_cu/thu_KENH1b.js: 109
-SỐ CA cong_cu/thu_KHOTOPPINGHIEN1.js: 50
+SỐ CA cong_cu/thu_GIAODIEN2.js: 120
+SỐ CA cong_cu/thu_GONMENU1.js: 79
 
 1) node cong_cu/thu_COMBO1d.js --goc <cây gốc>
-   GỐC : TỔNG: 0 đạt · 21 hỏng · 21 ca   (đơn sàn không nhận combo_id nên cả nhóm B–F đỏ một dòng)
-   VÁ  : TỔNG: 105 đạt · 0 hỏng · 105 ca
+   GỐC : TỔNG: 0 đạt · 14 hỏng · 14 ca   (đơn sàn không nhận combo_id nên cả nhóm B–F đỏ một dòng)
+   VÁ  : TỔNG: 115 đạt · 0 hỏng · 115 ca
   ✗ A1 bước 132: có bảng pos_combo_kenh …
   ✗ A2 combo chưa bật ở sàn → 400 COMBO_KHONG_HOP_LE — HTTP 400 · KENH_KHONG_NHAN · Đơn sàn không nhận: combo_id, chon
   ✗ A3 nhân viên thường không cài được → 403 — HTTP 404
   ✗ B1 bán combo mặc định → 200 — HTTP 400 · KENH_KHONG_NHAN · Đơn sàn không nhận: combo_id, chon
-2) Bản mẫu: ban_mau_pos/thu/thu_combosan.js (19 phép mới) SẬP trên bản mẫu gốc (chưa có datCbKenh, KENH[].cb); bản mới 19 đạt · 0 hỏng, cả bộ 573 · 0 (trước 554).
+2) Bản mẫu: ban_mau_pos/thu/thu_combosan.js (20 phép mới) SẬP trên bản mẫu gốc (chưa có datCbKenh, KENH[].cb); bản mới 20 đạt · 0 hỏng, cả bộ 574 · 0 (trước 554).
    thu_combo.js: hai phép "đơn sàn không có combo" đổi sang "sàn CHƯA BẬT combo" — hành vi chủ quán đổi 26.12.
 3) cong_cu/thu_KENH1b.js   GỐC: 107 đạt · 2 hỏng   VÁ: 109 đạt · 0 hỏng
-  ✗ Q15 useBanSan luu: gửi gia = docGiaRieng(x.go).gia … (gốc chưa có BanTrenSan.jsx)
-  ✗ Q15b BanTrenSan: docGiaRieng lấy từ import '../BanHang/kenh' … trang Kênh bán không còn lối sửa giá thứ hai
-4) ban_mau_pos/thu/thu_kenh.js: K18b đổi chỗ đọc ô giá riêng (từ bảng Kênh bán sang phần "Bán trên sàn") — chủ quán đổi 27.12.
-5) cong_cu/thu_KHOTOPPINGHIEN1.js   GỐC: 47 đạt · 3 hỏng (T8a, T8b, T8c: màn sửa món chưa có phần "Bán trên sàn")   VÁ: 50 đạt · 0 hỏng
-   Bản GỐC của bài chạy trên code mới thì sập (bộ giả chưa biết khối mới) → là bài sửa thường, có ca đỏ trên gốc như trên.
+  ✗ Q15 thanLuu: { gia, loi } = docGiaRieng(go) … (gốc chưa có BanTrenSan.jsx)
+  ✗ Q15b BanTrenSan: docGiaRieng lấy từ import '../BanHang/kenh' … trang chứa nó không có lối sửa giá thứ hai
+4) ban_mau_pos/thu/thu_kenh.js: K18b đổi chỗ đọc ô giá riêng (từ bảng Kênh bán sang chỗ chạm món ở mục "Bán trên sàn") — chủ quán đổi 27.12.
+5) cong_cu/thu_GIAODIEN2.js   GỐC: 118 đạt · 2 hỏng   VÁ: 120 đạt · 0 hỏng
+  ✗ A1c đúng số nút, đúng tên + thứ tự từng nhóm
+  ✗ B1 nút "Bán trên sàn" → /settings?the=kenh · quyền manage_products
+6) cong_cu/thu_GONMENU1.js   GỐC: 77 đạt · 2 hỏng   VÁ: 79 đạt · 0 hỏng   (A3c, A3f: tên nút "Bán trên sàn")

@@ -133,9 +133,9 @@ const sf=S.don.find(o=>o.nguon==='san'&&o.tt==='da'); S.chon=sf.so; A.moHuyDon(s
 k('K17c đơn sàn huỷ "Bấm nhầm" + Đã pha → "đồ đã pha bỏ đi (hao hụt)", KHÔNG trả kho', sf.tt==='huy' && sf.nk.some(n=>n.viec.includes('đồ đã pha bỏ đi (hao hụt)')) && !sf.nk.some(n=>n.viec.includes('trả hàng về kho')));
 
 console.log('\n── Cài đặt › Kênh bán ──');
-S.man='kenh'; S.chon=null; VE();
+S.man='kenh'; S.chon=null; S.bsChon='mon:TDN'; VE();
 k('K18 bảng kênh: 4 kênh, tiền tố GF / SF / BE / XS; beFood + Xanh SM Ngon chưa bật', ['GF','SF','BE','XS'].every(t=>app().includes(`<td>${t}</td>`)) && /id="bat-1" checked/.test(app()) && !/id="bat-3" checked/.test(app()) && !/id="bat-4" checked/.test(app()));
-k('K18b bảng giá GrabFood: DNL 30.000 → 38.000đ; phần "Bán trên sàn" của TDN: ô giá GrabFood = 55000; có nút "🖨 In bảng giá kênh"', /Dưỡng Nhan Lộ<\/td><td>30\.000đ<\/td><td>38\.000đ/.test(app()) && /id="bs-gia-1"[^>]*value="55000"/.test(app()) && app().includes('id="in-bang-gia"'));
+k('K18b bảng giá GrabFood: DNL 30.000 → 38.000đ; chạm TDN: ô giá GrabFood = 55000; có nút "🖨 In bảng giá kênh"', /Dưỡng Nhan Lộ<\/td><td>30\.000đ<\/td><td>38\.000đ/.test(app()) && /id="bs-gia-1"[^>]*value="55000"/.test(app()) && app().includes('id="in-bang-gia"'));
 A.datRieng(1,'DNL','33000'); S.man='ban'; VE(); bam('kenh-1');
 k('K18c đặt Giá riêng DNL 33.000 → lưới GrabFood hiện 33.000đ', oMon('DNL').includes('33.000đ'), oMon('DNL'));
 A.batKenh(1,false); VE();

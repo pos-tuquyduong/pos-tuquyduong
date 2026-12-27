@@ -3,7 +3,7 @@
 // CT-1b: máy chủ áp ưu đãi vào đơn tại quầy (khuôn chung: món miễn + % các món còn lại, ba công tắc, % theo hạng, ảnh bắt buộc khi bật).
 // COMBO-1b: đầu form chọn Kiểu — Ưu đãi theo người | Combo (FormCombo.jsx: món trong combo, cách giảm, mua kèm); phần chung giữ một chỗ.
 // Máy chủ kiểm mọi giá trị (sai → 400, hiện nguyên lời báo); màn này chỉ gửi cấu hình — không tính tiền.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Save, Pencil, Trash2, Power, Gift } from 'lucide-react';
 import { api, chuongTrinhApi, anhTheApi, hangApi, productsApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
@@ -14,8 +14,6 @@ import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
 import { hienNgay } from '../../utils/ngayVN';
 import FormCombo from './FormCombo';
-import BanTrenSan, { PinBanSan, useBanSan } from '../Kenh/BanTrenSan';   // COMBO-1d
-import { laLoiPin, laLoiPinDuyet } from '../../components/loiPin.js';
 import { COMBO_TRONG, KENH, giaCombo, giaGocBo, luaChonMon, oCuaLoi, thanLuuCombo, thieuGi } from './comboForm.js';
 
 const LOAI = { sinh_nhat: 'Sinh nhật', hoc_sinh_gioi: 'Học sinh giỏi', khac: 'Khác' };
@@ -44,7 +42,7 @@ const tomTat = (c) => {
 const chon = (ds, x) => (ds.includes(x) ? ds.filter((y) => y !== x) : [...ds, x]);   // bật / tắt một phần tử trong danh sách chọn
 
 export default function CaiDatChuongTrinh() {
-  const { user, hasPermission } = useAuth();
+  const { user } = useAuth();
   const [ds, setDs] = useState([]);
   const [nguon, setNguon] = useState({ hang: [], nhom: [], mon: [], monCombo: [] });   // hạng thẻ, nhóm món, món đang bán — cho các ô chọn
   const [tuoi, setTuoi] = useState({ toi_thieu: 5, toi_da: 100 });
@@ -78,11 +76,8 @@ export default function CaiDatChuongTrinh() {
     return () => clearTimeout(h);
   }, [choXoa]);
 
-  const bs = useBanSan('combo', form?.kieu === 'combo' ? form.id || 0 : null);   // COMBO-1d: combo bán ở sàn nào, giá bao nhiêu
-  const [hoiPin, setHoiPin] = useState(false);
-  const daTao = useRef(null);   // combo mới đã tạo xong mà PIN sai → gõ lại PIN không tạo lần hai
   const sua = (truong, v) => setForm((cu) => ({ ...cu, [truong]: v }));
-  const moForm = (f) => { daTao.current = null; setForm(f); chup(f); setLoiO((l) => ({ ...l, ten: '', form: '', combo: null })); };
+  const moForm = (f) => { setForm(f); chup(f); setLoiO((l) => ({ ...l, ten: '', form: '', combo: null })); };
   const mo = (c) => moForm(c ? { ...TRONG, ...c, ...(c.kieu === 'combo' ? {} : COMBO_TRONG), mien_gia_toi_da: c.mien_gia_toi_da ?? '', bat_dau: c.bat_dau || '', ket_thuc: c.ket_thuc || '' } : { ...TRONG });
   const laCombo = form?.kieu === 'combo';
   const chonCombo = useMemo(() => luaChonMon(nguon.monCombo), [nguon.monCombo]);
@@ -90,12 +85,11 @@ export default function CaiDatChuongTrinh() {
   const goc = laCombo ? giaGocBo(form.o, theoKhoa) : null, gia = laCombo ? giaCombo(form, goc) : null;
   const doiAnh = (id, a) => { setDs((d) => d.map((c) => (c.id === id ? { ...c, anh: a } : c))); };
 
-  const luuCung = async (pin = null) => {   // pin: phần "Bán trên sàn" có đổi → lưu combo rồi lưu luôn phần đó
+  const luu = async () => {
     const so = (v) => (v === '' || v === null ? null : Number(v));
     if (!String(form.ten || '').trim()) { setLoiO((l) => ({ ...l, ten: 'Nhập tên chương trình' })); baoLoi('Chưa lưu chương trình được', 'Nhập tên chương trình rồi bấm Lưu lại.'); return; }
     const thieu = laCombo ? thieuGi(form, gia) : null;
     if (thieu) { setLoiO((l) => ({ ...l, ten: '', form: thieu.o == null ? thieu.loi : '', combo: thieu })); baoLoi('Chưa lưu chương trình được', thieu.loi); return; }
-    if (laCombo && bs.coDoi && !pin) { if (!bs.kiem()) setHoiPin(true); return; }
     setDangLuu(true); setLoiO((l) => ({ ...l, ten: '', form: '', combo: null }));
     const hangPt = Object.fromEntries(Object.entries(form.hang_pt || {}).filter(([, v]) => v !== '' && v != null).map(([k, v]) => [k, Number(v)]));
     const du = { ten: form.ten, mo_ta: form.mo_ta, loai: form.loai, mien_so_mon: so(form.mien_so_mon), mien_gia_toi_da: so(form.mien_gia_toi_da),
@@ -105,20 +99,15 @@ export default function CaiDatChuongTrinh() {
       gioi_han_ky: form.gioi_han_ky, gioi_han_so: so(form.gioi_han_so), bat_dau: form.bat_dau || null, ket_thuc: form.khong_thoi_han ? null : form.ket_thuc || null,
       dang_bat: !!form.dang_bat, ...(laCombo ? thanLuuCombo(form, gia) : { kieu: 'nguoi', kenh: 'quay' }) };
     try {
-      const id = form.id || daTao.current;
-      if (id) await chuongTrinhApi.sua(id, du); else daTao.current = (await chuongTrinhApi.them(du)).chuong_trinh.id;
-      if (pin) await bs.luu(id || daTao.current, pin);
+      if (form.id) await chuongTrinhApi.sua(form.id, du); else await chuongTrinhApi.them(du);
       baoXong(`Đã lưu chương trình ${form.ten}`);
       moForm(null); await tai();
-    } catch (e) {
-      if (pin && (laLoiPin(e) || laLoiPinDuyet(e) || e?.code === 'CAN_DAT_PIN_DUYET')) { setDangLuu(false); throw e; }   // PIN sai → ô PIN vẫn mở
-      // lời máy chủ nói về một ô ("Ô "Trà": …") → hiện ngay ở ô đó, không thì cuối form
+    } catch (e) {   // lời máy chủ nói về một ô ("Ô "Trà": …") → hiện ngay ở ô đó, không thì cuối form
       const loi = lyDoLoi(e), i = laCombo ? oCuaLoi(form.o, loi) : -1;
       setLoiO((l) => ({ ...l, form: i < 0 ? loi : '', combo: i < 0 ? null : { o: i, loi } })); baoLoiTu('lưu chương trình', e);
     }
     setDangLuu(false);
   };
-  const luu = () => luuCung();
   const batTat = async (c) => {
     setDangLuu(true);
     try { await chuongTrinhApi.sua(c.id, { dang_bat: !c.dang_bat }); baoXong(`Đã ${c.dang_bat ? 'tắt' : 'bật'} chương trình ${c.ten}`); await tai(); } catch (e) { baoLoiTu(`${c.dang_bat ? 'tắt' : 'bật'} chương trình`, e); }
@@ -186,7 +175,6 @@ export default function CaiDatChuongTrinh() {
             <div className="kho-chip-hang" role="group" aria-label="Bán ở đâu">
               {Object.entries(KENH).map(([k, ten]) => <button key={k} type="button" className="kho-chip" style={{ minHeight: 44 }} aria-pressed={form.kenh === k} onClick={() => sua('kenh', k)}>{ten}</button>)}
             </div>
-            <BanTrenSan bs={bs} giaQuay={gia} duocSua={hasPermission('qt_ho_kenh')} />
             <FormCombo form={form} sua={sua} mon={chonCombo} dsMon={nguon.monCombo} theoKhoa={theoKhoa} goc={goc} gia={gia} loiO={loiO.combo} />
           </>}
           {!laCombo && <>
@@ -257,8 +245,7 @@ export default function CaiDatChuongTrinh() {
         </div>
         <LoiO loi={loiO.tuoi} />
       </div>
-      <ThanhLuu id="chuong-trinh" coDoi={coDoi || bs.coDoi} dangLuu={dangLuu} onLuu={luu} onBo={() => moForm(null)} />
-      <PinBanSan laChu={user?.role === 'owner'} mo={hoiPin} chay={(pin) => luuCung(pin)} dong={() => { setHoiPin(false); if (daTao.current) { moForm(null); tai(); } }} />
+      <ThanhLuu id="chuong-trinh" coDoi={coDoi} dangLuu={dangLuu} onLuu={luu} onBo={() => moForm(null)} />
     </>
   );
 }

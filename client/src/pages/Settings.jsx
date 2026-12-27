@@ -136,7 +136,7 @@ export default function Settings() {
     packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản nhân viên', permissions: 'Ai được làm gì',
     backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', dotGiam: 'Đợt giảm giá', tiers: 'Hạng thành viên', gioHoatDong: 'Thông tin quán & giờ mở cửa', amThanh: 'Âm thanh',
     manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán', danhGia: 'Đánh giá Google',
-    chuKhach: 'Chữ gửi khách', coLy: 'Cỡ ly', kenh: 'Kênh bán',
+    chuKhach: 'Chữ gửi khách', coLy: 'Cỡ ly', kenh: 'Bán trên sàn',
     nhanMon: 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', nhuCau: 'Nhu cầu món',   // ANH-O-2: chữ = chữ nút ở QuanLy/menu.js
   };
   const [timKiem, datTimKiem] = useSearchParams();

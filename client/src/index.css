@@ -1163,12 +1163,23 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 /* BAN-THU-1: dải nhắc một dòng khi đang "Bán không kiểm kho" (màn Bán hàng, Kho) */
 .dai-ban-khong-kiem { background: var(--vang-nhat); color: var(--vang-dam); border: 1px solid var(--vang); border-radius: 8px; padding: 0.4rem 0.75rem; font-weight: 600; font-size: 14px; margin-bottom: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* COMBO-1d — phần "Bán trên sàn" trong form món / form combo: mỗi sàn một dòng, ô tick to bằng ngón tay + một ô giá */
-.ban-san { grid-column: 1 / -1; border: 1px solid var(--vien); border-radius: 10px; padding: 0.6rem 0.75rem; margin: 0.6rem 0; }
-.ban-san .kho-nho { font-size: 0.8rem; color: var(--phu); }
-.ban-san-dong { display: flex; align-items: center; gap: 0.5rem 0.75rem; flex-wrap: wrap; border-top: 1px solid var(--vien); padding: 0.4rem 0; margin-top: 0.35rem; }
-.ban-san .ban-san-tick { display: flex; flex-direction: row; align-items: center; font-size: 1rem; color: inherit; gap: 0.6rem; min-height: 44px; flex: 1 1 6rem; margin: 0; cursor: pointer; }
+/* COMBO-1d — mục "Bán trên sàn": danh sách món, chạm mở các sàn; ô tick to bằng ngón tay + một ô giá */
+.ban-san small, .ban-san-goi { font-size: 0.8rem; color: var(--phu); }
+.ban-san-goi { margin: 0 0 0.6rem; }
+.ban-san-mon { border-top: 1px solid var(--vien); }
+.ban-san-mon > button { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 56px; padding: 0.4rem 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.ban-san-mon > button svg { flex: none; color: var(--phu); }
+.ban-san-ten { flex: 1 1 8rem; min-width: 0; }
+.ban-san-ten small { display: block; }
+.ban-san-tom { display: flex; flex-direction: column; align-items: flex-end; flex: none; font-variant-numeric: tabular-nums; }
+.ban-san-khoi { padding: 0 0 0.7rem 1.6rem; }
+.ban-san-dong { display: flex; align-items: center; gap: 0.5rem 0.75rem; flex-wrap: wrap; border-top: 1px solid var(--vien); padding: 0.4rem 0; }
+.ban-san-tick { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; flex: 1 1 6rem; margin: 0; cursor: pointer; }
 .ban-san-tick input { width: 1.35rem; height: 1.35rem; flex: none; }
 .ban-san-gia { display: flex; align-items: center; gap: 0 0.4rem; flex-wrap: wrap; flex: 0 1 8.5rem; justify-content: flex-end; }
 .ban-san-gia small { flex: 1 0 100%; text-align: right; }
 .ban-san-gia .input { width: 6.75rem; min-height: 44px; text-align: right; }
+.ban-san-in { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; margin: 0.9rem 0; }
+.ban-san-phi { border: 1px solid var(--vien); border-radius: 10px; padding: 0 0.75rem; }
+.ban-san-phi summary { min-height: 48px; padding: 0.7rem 0; font-weight: 600; cursor: pointer; }
+.ban-san-phi summary small { font-weight: 400; color: var(--phu); }

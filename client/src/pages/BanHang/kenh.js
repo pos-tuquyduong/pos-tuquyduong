@@ -19,7 +19,7 @@ export const soDong = (v) => {
   const n = /^\d+$/.test(b) ? Number(b) : NaN;
   return Number.isSafeInteger(n) ? n : null;
 };
-/** KENH-1b (soát vòng 1): ô "Giá riêng" ở Cài đặt › Kênh bán — đọc bằng soDong ("28.000" → 28000). Trống → { gia: null } (bỏ giá riêng, về giá theo %);
+/** KENH-1b (soát vòng 1): ô "Giá riêng" ở Cài đặt › Bán trên sàn — đọc bằng soDong ("28.000" → 28000). Trống → { gia: null } (bỏ giá riêng, về giá theo %);
  *  số đồng nguyên > 0 → { gia }; sai / 0 → { loi } (KHÔNG coi ô sai là "bỏ giá riêng"). */
 export const docGiaRieng = (v) => {
   if (String(v ?? '').trim() === '') return { gia: null };
@@ -38,8 +38,19 @@ export const bangGiaIn = (kenh, mon) => `<div class="trang" style="padding:10mm;
     .map((p) => `<tr style="border-top:1px solid #ccc"><td style="padding:2mm 0">${thoat(p.name)}</td><td style="text-align:right;font-weight:700">${dong(p.gia)}</td></tr>`)
     .join('')}</table></div>`;
 
-/** COMBO-1d — giá sàn máy tự tính cho ô gợi ý ở form món / combo lúc CHƯA lưu: chép công thức giaKenh máy chủ (server/kenh/tinh.js — bài thử so từng số). Máy chủ tính lại. */
+/** COMBO-1d — giá sàn máy tự tính cho ô gợi ý ở mục Bán trên sàn: chép công thức giaKenh máy chủ (server/kenh/tinh.js — bài thử so từng số). Máy chủ tính lại. */
 export const giaSanTuTinh = (giaQuay, congPn) => (Number(giaQuay) > 0 ? Math.round((Number(giaQuay) * (1000 + Number(congPn))) / 1000000) * 1000 : null);
+
+/** COMBO-1d — mục "Bán trên sàn": danh sách món + combo để chọn. ds = GET /kenh/tat-ca, mon = GET /products (món đang bán, có giá quầy; topping chỉ khi bán riêng).
+ *  → [{ khoa: 'mon:7', loai, id, ten, quay (giá quầy), co (món nhiều cỡ), san: [{ kenh_id, ten, mau, cong_pn, ban, gia_rieng }] }]. Chỉ sàn đang bật. */
+export function dsBanSan(ds, mon) {
+  const bat = (ds || []).filter((k) => k.bat);
+  const san = (lay) => bat.map((k) => ({ kenh_id: k.id, ten: k.ten, mau: k.mau, cong_pn: k.cong_pn, ...lay(k.bang_gia || {}) }));
+  const cb = (bat[0]?.bang_gia?.combo || []).map((c) => ({ khoa: `combo:${c.id}`, loai: 'combo', id: c.id, ten: c.ten, quay: c.gia_quay, tat: !c.dang_chay,
+    san: san((b) => { const x = b.combo.find((y) => y.id === c.id); return { ban: x.ban, gia_rieng: x.gia_rieng }; }) }));
+  return [...cb, ...(mon || []).map((p) => ({ p, quay: Number(p.la_topping ? p.gia_ban_rieng : p.price) })).filter(({ quay }) => quay > 0).map(({ p, quay }) => ({ khoa: `mon:${p.id}`, loai: 'mon', id: p.id, ten: p.name, quay,
+    co: (p.co || []).length > 1, san: san((b) => ({ ban: !(b.ngung || []).includes(p.id), gia_rieng: b.rieng?.[p.id] ?? null })) }))];
+}
 
 /** Giá kênh một ly của món ở cỡ `co` (mã cỡ; cỡ gốc / không cỡ → giá dòng mon, đã gồm giá riêng). Món không có trong bảng → null (không bán ở kênh). */
 export const giaMonKenh = (bang, id, co) => (bang ? bang.co?.[`${id}:${co}`] ?? bang.mon?.[id] ?? null : null);

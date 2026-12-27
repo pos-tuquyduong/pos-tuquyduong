@@ -40,7 +40,7 @@ DOT_BIEN = [
   ('BV-KHOA-DONG', D, 'laDongCombo(d) ? KHOA_DONG_COMBO : KHOA_DONG', '[...KHOA_DONG, ...KHOA_DONG_COMBO]', r'C5|C6'),
   ('VS-KHOA-GIA', D, "['combo_id', 'quantity', 'note', 'chon', 'gia_sua']", "['combo_id', 'quantity', 'note', 'chon', 'gia_sua', 'unit_price']", r'C5'),
   # cài đặt
-  ('BV-CAI-QUYEN', D, "router.put('/ban-san/:loai/:id', authenticate, chiChuQuan,", "router.put('/ban-san/:loai/:id', authenticate,", r'A3'),
+  ('BV-CAI-QUYEN', D, "router.post('/ban-san', authenticate, chiChuQuan,", "router.post('/ban-san', authenticate,", r'A3'),
   ('BV-CAI-PIN', D, "    if (!(await quaPin(req, res))) return undefined;\n    await nk.ghi(req, nkBanSan", "    await nk.ghi(req, nkBanSan", r'A4'),
   ('BV-CAI-SAN-DUOI', D, 'x.gia >= soO', 'x.gia >= 1', r'A5 '),
   ('VS-CAI-SAN-DUOI', D, 'x.gia >= soO', 'x.gia > soO', r'A5b'),
@@ -60,20 +60,27 @@ DOT_BIEN = [
   ('VS-XEM-TIEN-LAP', KN, 'thanh_tien: i === 0 ? giaDung * d.quantity : 0', 'thanh_tien: giaDung * d.quantity', r'F6'),
   ('BV-KHUNG-SAN', CH, 'const cau = kenh ? cauComboKenh(kenh.bang, dongMoi) : dungKhoa ?', 'const cau = dungKhoa ?', r'F10'),
   ('BV-LUOI-SAN', BH, 'const comboHien = kenh ? bang.combo || [] : dsCombo;', 'const comboHien = dsCombo;', r'F13'),
-  ('VS-CAI-AI-CUNG-SUA', CK, 'checked={x.ban} disabled={!duocSua}', 'checked={x.ban}', r'F12b'),
+  ('VS-CAI-AI-CUNG-SUA', CK, 'checked={ban} disabled={!duocSua}', 'checked={ban}', r'F12h'),
   # món: tick bán từng sàn
   ('BV-MON-NGUNG', DL, 'if (!item.combo_so && ngung.has(Number(product.id)))', 'if (false)', r'H3'),
   ('VS-MON-NGUNG-CHAN-COMBO', DL, 'if (!item.combo_so && ngung.has(Number(product.id)))', 'if (ngung.has(Number(product.id)))', r'H6'),
   ('BV-BANG-GIA-NGUNG', DL, 'delete ra.mon[id]; ', '', r'H5'),
   ('BV-BANG-GIA-NGUNG-CO', DL, 'if (k.startsWith(`${id}:`)) delete ra.co[k];', 'if (k === id) delete ra.co[k];', r'H5'),
-  ('VS-MON-MAC-DINH-TAT', DL, 'ban: !(await docMonNgung(q, k.id)).has(id)', 'ban: (await docMonNgung(q, k.id)).has(id)', r'H1'),
-  ('VS-COMBO-MOI-TICK-SAN', DL, "...(cai || { ban: false, gia_rieng: null })", "...(cai || { ban: true, gia_rieng: null })", r'H1b'),
   ('BV-TICK-LAI', DL, "if (ban) await tx.run('DELETE FROM pos_mon_ngung_kenh WHERE kenh_id = ? AND product_id = ?', [k, id]);\n    else ", "if (!ban) ", r'H8'),
   ('BV-BO-GIA-RIENG', DL, "if (gia === null) await tx.run('DELETE FROM pos_gia_kenh WHERE kenh_id = ? AND product_id = ?', [k, id]);\n    else ", "if (gia !== null) ", r'H8'),
   ('BV-SAN-TRUNG', D, ' || new Set(ds.map((x) => x.kenh_id)).size !== ds.length', '', r'H9'),
   ('BV-SAN-LA', D, "ds.some((x) => !coKenh.has(x.kenh_id)) || ", '', r'H9'),
-  ('VS-SAN-ID-0', D, 'if (choMoi && Number(p.id) === 0)', 'if (Number(p.id) === 0)', r'H9'),
-  ('VS-GIA-TU-TINH-MAN', KN, '(1000 + Number(congPn))) / 1000000) * 1000', '(1000 + Number(congPn))) / 1000)', r'F12'),
+  ('BV-MON-TRUNG', D, "if (new Set(ds.map((d) => `${d.loai}:${d.id}`)).size !== ds.length)", 'if (false)', r'H9 một món hai lần'),
+  ('BV-LOAI-LA', D, "Object.prototype.hasOwnProperty.call(SQL_DOI_TUONG, d.loai) ? SQL_DOI_TUONG[d.loai] : null", "SQL_DOI_TUONG[d.loai] || SQL_DOI_TUONG.mon", r'H9 loại'),
+  ('VS-LUU-MOT-MON', D, 'for (const d of ds) await duLieu.ghiBanSan(tx, d.loai, d.id, d.san);', 'await duLieu.ghiBanSan(tx, ds[0].loai, ds[0].id, ds[0].san);', r'H11'),
+  ('VS-NHAT-KY-MOT-MON', D, 'for (const d of ds) Object.assign(ra, await nk.chupDong', 'for (const d of ds.slice(0, 1)) Object.assign(ra, await nk.chupDong', r'H11b'),
+  # màn "Bán trên sàn"
+  ('VS-DS-SAN-TAT', KN, 'const bat = (ds || []).filter((k) => k.bat);', 'const bat = ds || [];', r'F12 '),
+  ('VS-DS-MON-NGUNG', KN, '!(b.ngung || []).includes(p.id)', 'true', r'F12c3'),
+  ('VS-LUU-CA-KHONG-DOI', CK, 'if (ban !== x.ban || gia !== x.gia_rieng) san.push', 'san.push', r'F12c2'),
+  ('VS-LUU-BO-LOI', CK, "if (loi) return { loi: `${d.ten}, ${x.ten}: ${loi}` };", 'if (loi) continue;', r'F12d'),
+  ('VS-O-GIA-LUC-TAT', CK, '            {ban\n', '            {true\n', r'F12g'),
+  ('VS-GIA-TU-TINH-MAN', KN, '(1000 + Number(congPn))) / 1000000) * 1000', '(1000 + Number(congPn))) / 1000)', r'F12f|F12b'),
 ]
 def ban_sao(thay):
   tmp = tempfile.mkdtemp(prefix='dotbien_combo1d_')
