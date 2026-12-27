@@ -306,13 +306,15 @@ export default function InvoicePrint({
       total: (item.unit_price || 0) * (item.quantity || 0),
       note: item.note ?? item.notes ?? '',
       flash_price: item.flash_unit_price ?? null,
-      tier_price: item.tier_unit_price ?? null,
+      tier_price: item.tier_unit_price ?? item.gia_ct ?? null,   // CT-1c: đơn chương trình — giá đã trả (0 = món miễn)
+      la_ct: item.gia_ct != null && item.tier_unit_price == null,
       signup_price: item.signup_unit_price ?? null,
     })),
     subtotal: order.subtotal || 0,
     discount: order.discount || 0,
     flash_discount: order.flash_discount || 0,
     tier_discount: order.tier_discount || 0,
+    giam_ct: order.giam_ct || 0,   // CT-1c
     giam_dot: order.giam_dot || 0,   // GIAM-DOT-1: giá dòng (tier_price) đã gồm đợt — tiền hàng / chiết khấu trừ phần này
     discount_type: order.discount_type,
     discount_value: order.discount_value,

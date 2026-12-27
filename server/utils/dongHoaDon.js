@@ -96,8 +96,9 @@ async function dongHoaDonKhach(o, { anNhanVien = false } = {}) {
   const [{ dungHoaDon: dungTo, dinhDangSo }, hd, caiDat, the, thuHoi] = await Promise.all([hamQuay(), hoaDonQuay.dungHoaDon(o), docCaiDat(), dongTheCua(o.id, dongHang),
     diemThuHoiCua(o)]);
   if (anNhanVien) hd.don.nhan_vien = '';
+  // CT-1c: ctGon = đơn chương trình giữ bố cục một dòng "Chương trình <tên>" như App đang hiện (hợp đồng /api/kh không đổi trong đợt này).
   // COMBO-1c: gom = cùng tờ với bill quầy — combo một dòng, món bên trong ngay dưới. Đơn không combo: tờ y như không gom.
-  const ds = detTo(dungTo(hd, caiDat, { lien: 'khach', inLai: false, gom: true }), the, dongHang.map((d) => nhanUuDai(d, o.customer_tier)),
+  const ds = detTo(dungTo(hd, caiDat, { lien: 'khach', inLai: false, gom: true, ctGon: true }), the, dongHang.map((d) => nhanUuDai(d, o.customer_tier)),
     (m) => nhanUuDai({ unit_price: m.gia_goc, tier_unit_price: m.gia_hang }, o.customer_tier));
   // KH-THEM-TT-1 (v67): dòng giải thích điểm thu lại — ngay trước "Điểm hiện có" (không có thì sau dòng điểm cuối); quán ẩn mục điểm (không dòng diem_*) → không thêm
   const viTri = ds.findIndex((d) => d.loai === 'diem_co');

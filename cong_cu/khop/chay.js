@@ -33,8 +33,8 @@ const { datKhoaKhach } = require('./khoa_gia.js');
 const { datQuay, datApp } = require('./dat.js');
 const { tinhDon, tinhDonMem } = require('./trong_tai.js');
 const { soDon, soMong, mong, dongTong, daiLuong, MA_CHAN, chanDung } = require('./so.js');
-const { DON, dongTrongTai, traTrongTai } = require('./don_co_dinh.js');
-const { PER, dung } = require('./dung.js');
+const { DON, dongTrongTai, traTrongTai, tatCt } = require('./don_co_dinh.js');
+const { PER, CT, dung } = require('./dung.js');
 const { taoDoc } = require('./doc_noi.js');
 const sinh = require('./sinh.js');
 const xuatMau = require('./xuat_mau_app.js');
@@ -86,13 +86,23 @@ async function soDongCombo(nhan, K, id, tt) {
   return { phep: tt.dong.length * 4 + so.length + 2, hong };
 }
 
+/** CT-1c — sổ máy chủ của đơn chương trình so TỪNG DÒNG với trọng tài (tổng đúng mà miễn nhầm món thì chỉ thấy ở đây): gốc, giá chương trình, sau giảm, phần. */
+async function soDongCt(nhan, K, id, tt) {
+  const dong = await K.db.query('SELECT quantity, unit_price, tier_unit_price, gia_ct, ct_phan FROM pos_order_items WHERE order_id = ? ORDER BY id', [id]);
+  const a = dong.map((d) => [Number(d.unit_price) * Number(d.quantity), Number(d.gia_ct), Number(d.tier_unit_price ?? d.gia_ct) * Number(d.quantity), d.ct_phan].join());
+  const b = tt.dong.map((t) => [t.goc, t.ct, t.cuoi, t.phan].join());
+  return { phep: b.length + 1, hong: a.join(' | ') === b.join(' | ') ? [] : [`✗ ${nhan} · Dòng chương trình [gốc, giá, sau giảm, phần] ${a.join(' | ')} · trọng tài ${b.join(' | ')}`] };
+}
+
 /** Đặt + đọc + so MỘT lần đặt (một đơn, một kênh). Trả { phep, hong }. */
 async function chayMot(K, doc, don, kenh) {
   const nhan = `${don.ma} ${kenh === 'quay' ? 'quầy' : 'App'}`;
   if (don.dac) return don.dac(K, doc, nhan);
   if (coCombo(don)) await K.dungCombo();
+  if (don.ct) await K.dungCt();
   const kh = don.khach === null && kenh === 'quay' ? null : await K.khach(don.khach || {});
   const u = (don.truoc && await don.truoc(K, kh)) || {};
+  if (don.tat) await tatCt(K, don.tat, 1);
   if (don.giao) {   // App giao hàng: báo phí qua Ahamove GIẢ — trọng tài lấy phí của chính máy giả (K.m.aha.phi), POS báo sai phí thì lệch
     const bp = await K.m.goiKh(kh.tk, 'POST', '/giao/bao-phi', { dia_chi: 'Số 2 Đường khớp tiền, Ba Đình, Hà Nội' });
     if (bp.status !== 200) return { phep: 1, hong: [`✗ ${nhan} · báo phí giao hỏng: HTTP ${bp.status} ${bp.code || ''} ${bp.error || ''}`] };
@@ -103,10 +113,10 @@ async function chayMot(K, doc, don, kenh) {
     const dongTT = dongTrongTai(K, don, kh);
     const maTT = u.tt?.ma && typeof u.tt.ma.mot_mon === 'string'   // mã một món: mọi dòng ly của món đó là ứng viên
       ? { ...u.tt.ma, mot_mon: dongTT.map((d, i) => (d.mon === u.tt.ma.mot_mon ? i : -1)).filter((i) => i >= 0) } : u.tt?.ma || null;
-    const tt = (kenh === 'app' ? tinhDonMem : tinhDon)({ dong: dongTT, ma: maTT, vouchers: u.tt?.vouchers || [], giao: u.giao || null,
+    const tt = (kenh === 'app' ? tinhDonMem : tinhDon)({ dong: dongTT, ct: CT[don.ct] || null, ma: maTT, vouchers: u.tt?.vouchers || [], giao: u.giao || null,
       khach: kh ? { tk: true, kha_dung: kh.vi, qua: kh.qua || 0, kha_dung_me: 0 } : null, tra, diem: { per: PER } });
     const truoc = await doc.chup(kh);
-    const kq = kenh === 'quay' ? await datQuay(K, don.gio, kh, { ma: u.ma, vouchers: u.vouchers || [], tra: don.quay })
+    const kq = kenh === 'quay' ? await datQuay(K, don.gio, kh, { ma: u.ma, vouchers: u.vouchers || [], tra: don.quay, ct: don.ct || null })
       : await datApp(K, don.gio, kh, { ma: u.ma, vouchers: u.vouchers || [], tra: don.app, giao: u.giao || null });
     if (kq.boQua) return { phep: 0, hong: [], boQua: `${nhan}: bỏ ca — ${don.ten} (không dựng được lúc này)` };
     const hongDau = don.app?.truocDat && kenh === 'app' && !(kq.lanDau?.status === 409 && kq.lanDau?.code === 'GIA_DA_DOI')
@@ -127,6 +137,7 @@ async function chayMot(K, doc, don, kenh) {
     const r = soDon(nhan, noi, tt, u.giao || null, ngu);
     if (THO) fs.writeFileSync(path.join(THO, `${nhan.replace(/\W+/g, '_')}.json`), JSON.stringify({ nhan, noi: noi._tho }));   // --tho: câu trả lời thô (W10)
     r.hong.unshift(...hongDau);
+    if (don.ct) { const d = await soDongCt(nhan, K, kq.id, tt); r.phep += d.phep; r.hong.push(...d.hong); }
     if (coCombo(don)) { const d = await soDongCombo(nhan, K, kq.id, tt); r.phep += d.phep; r.hong.push(...d.hong); }
     if (don.tay) {   // số tính tay của đơn mẫu: trọng tài sai cùng kiểu với máy chủ thì chỉ thấy ở đây
       const ra = [tt.tam_tinh, tt.tong - THU_LECH, tt.diem];
@@ -134,12 +145,13 @@ async function chayMot(K, doc, don, kenh) {
       if (ra.join() !== don.tay.join()) r.hong.push(`✗ ${nhan} · Số tính tay [tạm tính, tổng, điểm] ${don.tay.join(' · ')} · trọng tài ${ra.join(' · ')}`);
     }
     if (don.app?.truocDat && kenh === 'app') r.phep += 1;
+    if (don.ct) r.ct = { ten: CT[don.ct].ten, tien_mien: tt.ct_mien, tien_giam: tt.ct_giam };   // dòng chương trình ở Đối soát (cuối lượt)
     Object.assign(r, { tong_giu: tt.tong, so_giu: 1 });   // cho phép so tổng ngày (cuối lượt chạy)
     if (don.hau) {
       const h = await don.hau({ K, doc, kq, kh, tt, nhan, ngu });
       r.phep += h.phep;
       r.hong.push(...h.hong);
-      if (h.huy) Object.assign(r, { tong_giu: 0, so_giu: 0 });
+      if (h.huy) Object.assign(r, { tong_giu: 0, so_giu: 0, ct: null });
       r.hoan = h.hoan || 0;
     }
     if (process.argv.includes('--soi')) viet(`SOI ${nhan} ${JSON.stringify({ trong_tai: tt, noi, to: noi._to })}`);   // người tra lệch đọc
@@ -147,6 +159,7 @@ async function chayMot(K, doc, don, kenh) {
     return r;
   } finally {
     if (don.sau) await don.sau(K);
+    if (don.tat) await tatCt(K, don.tat, 0);
   }
 }
 
@@ -157,6 +170,15 @@ async function tongNgay(K, ngay) {
   // đơn hoàn tiền (HOAN-TIEN-2) vẫn ở ngày bán, phần hoàn trừ ở ngày hoàn (QĐ 17.12) → số đơn còn 'completed' bớt đơn đã hoàn hết — ở đây chỉ hoàn một phần
   const r = soMong('D45 cả ngày', { 'báo cáo ngày': { bc_tong: Number(b.total_revenue) - Number(a.total_revenue), so_don: Number(b.completed_orders) - Number(a.completed_orders),
     hoan_tra: Number(bc.hoan_tra?.tong) - Number(ngay.truoc.hoan_tra?.tong) } }, { bc_tong: ngay.tong, so_don: ngay.so, hoan_tra: ngay.hoan });
+  if (ngay.ct.length) {   // CT-1c: Đối soát ngày — mỗi chương trình một dòng = Σ các đơn còn giữ của chương trình đó
+    const ds = {};
+    for (const c of ngay.ct) { const d = (ds[c.ten] ||= [0, 0, 0]); d[0]++; d[1] += c.tien_mien; d[2] += c.tien_giam; }
+    const may = Object.fromEntries(((await K.ctx.goi('chu', 'GET', '/reports/doi-soat?kieu=ngay')).tien?.ct || []).map((c) => [c.ten, [c.so_don, c.tien_mien, c.tien_giam]]));
+    for (const ten of new Set([...Object.keys(ds), ...Object.keys(may)])) {
+      r.phep += 3;
+      if (String(ds[ten]) !== String(may[ten])) r.hong.push(`✗ D45 cả ngày · Đối soát chương trình "${ten}" [số đơn, miễn, giảm] ${may[ten]} · trọng tài ${ds[ten]}`);
+    }
+  }
   for (const ten of Object.keys(BAT_BIEN)) {
     r.phep++;
     for (const l of await BAT_BIEN[ten](K.ctx.q, K.ctx)) r.hong.push(`✗ bất biến ${ten} · ${l}`);
@@ -180,7 +202,7 @@ async function chay() {
     const ds = chon ? [sinh.dungDon('RG', JSON.parse(chon))]
       : soNgauNhien ? sinh.sinh(Number(soNgauNhien), Number(thamSo('--hat', '1')), process.argv.includes('--combo')) : DON;
     let soDon = 0;
-    const ngay = { truoc: await K.ctx.goi('chu', 'GET', '/reports/daily'), tong: 0, so: 0, hoan: 0 };
+    const ngay = { truoc: await K.ctx.goi('chu', 'GET', '/reports/daily'), tong: 0, so: 0, hoan: 0, ct: [] };
     const daRut = new Set();
     const canRut = [];   // rút gọn chạy SAU phép tổng ngày — đơn thử của rút gọn không lẫn vào D45
     for (const don of ds) {
@@ -194,6 +216,7 @@ async function chay() {
         ngay.tong += r.tong_giu || 0;
         ngay.so += r.so_giu || 0;
         ngay.hoan += r.hoan || 0;
+        if (r.ct) ngay.ct.push(r.ct);
         phep += r.phep;
         hong.push(...r.hong);
         for (const h of r.hong) viet(h);

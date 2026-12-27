@@ -20,6 +20,7 @@ const { gomRes, tienMatThu } = require('./giuCho');
 const { readFlashState, dungDuoc, tomTatPt } = require('./flashState');
 const { menuQuay } = require('../routes/products');
 const { taoDon } = require('../routes/orders');
+const { docChuongTrinhChay } = require('./chuongTrinh');   // CT-1c: chương trình đang bật có cho voucher không
 const { tenCo } = require('./coLy');   // CO-LY-1
 const { gioHetChu } = require('./maBill');   // MANKHACH-2b: giờ hết hạn mã bill — cùng chữ tờ bill
 const giftCard = require('./giftCard');
@@ -406,14 +407,19 @@ async function baoGio(quayId, than, nguoi) {
   let S = boNhoChonVc.get(quayId);
   const thanGio = { ...than };
   delete thanGio.vouchers;
-  if (!S || S.phone !== phone) {
-    const ds = phone ? (await layVoucherKhach(phone, false)).map((v) => ({ id: v.id, code: maIn(v.code), mo_ta: v.mo_ta })) : [];
+  // CT-1c: đang bật chương trình → danh sách voucher khách chạm được đổi theo (không cho voucher → rỗng; cho → chỉ voucher TIỀN cả đơn, cùng luật orders.js);
+  // bật / bỏ / đổi chương trình = lập lại danh sách. Đọc chương trình từ DB, không tin thân quầy gửi.
+  const ct = than.chuong_trinh_id == null ? null : await docChuongTrinhChay({ queryOne }, than.chuong_trinh_id, getNow().slice(0, 10));
+  const luatVc = than.chuong_trinh_id == null ? 'thuong' : ct?.cho_voucher ? 'chi_tien' : 'khong';
+  if (!S || S.phone !== phone || S.luatVc !== luatVc) {
+    const vi = phone && luatVc !== 'khong' ? await layVoucherKhach(phone, false) : [];
+    const ds = vi.filter((v) => luatVc === 'thuong' || (v.kieu === 'tien' && (!v.ap_dung || v.ap_dung === 'tat_ca'))).map((v) => ({ id: v.id, code: maIn(v.code), mo_ta: v.mo_ta }));
     if (boNhoChonVc.size >= TOI_DA_QUAY_NHO) {
       for (const [id] of boNhoChonVc) if (!laySong(id)) boNhoChonVc.delete(id);
       if (boNhoChonVc.size >= TOI_DA_QUAY_NHO) boNhoChonVc.delete(boNhoChonVc.keys().next().value);
     }
     const gieo = (Array.isArray(than.vouchers) ? than.vouchers : []).map(maIn).filter((c) => ds.some((v) => v.code === c));
-    S = { phone, ds, chon: [...new Set(gieo)], loi: {}, lan: ++lanChung, hien: { mon: null, tam_tinh: null, tong: null, giam: [] } };
+    S = { phone, luatVc, ds, chon: [...new Set(gieo)], loi: {}, lan: ++lanChung, hien: { mon: null, tam_tinh: null, tong: null, giam: [] } };
     boNhoChonVc.set(quayId, S);
   }
   Object.assign(S, { than: thanGio, nguoi, luc: bayMs(), khoa: false });   // báo lại giỏ = mở khoá (thu hỏng / huỷ QR)

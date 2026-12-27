@@ -186,9 +186,10 @@ function tinh() {
   //       bỏ bắt buộc cũng là gỡ). Mỗi nơi viết tay [số phép so, số bắt buộc (không "?"), số bắt buộc có điều kiện "?x"], so BẰNG.
   //       Đổi bảng có chủ ý thì sửa đúng số của nơi đó ở đây trong cùng commit — bài đỏ là để buộc việc đó có chủ ý.
   //       COMBO-1c: + khối combo[] (giá bán, giá lẻ, chênh) ở giỏ / đơn / hoá đơn, + chênh và topping trong combo ở App, + số ly combo ở báo cáo — đều "?" (chỉ đơn combo có).
-  const SO_PHEP = { 'giỏ quầy': [19, 12, 1], 'phiên thu': [5, 5, 0], 'trả lời chốt': [22, 16, 1], 'trả lời tạo đơn thẳng': [22, 16, 1],
-    'màn khách đang thu': [7, 6, 0], 'màn khách cảm ơn': [5, 1, 2], 'đơn đã ghi': [24, 19, 0], 'đơn sau đổi cách trả': [24, 19, 0], 'hoá đơn máy chủ': [32, 10, 5],
-    'cây tờ in': [5, 5, 0], 'tờ in quầy': [26, 3, 4], 'báo cáo ngày': [17, 14, 0], 'dòng đơn báo cáo': [18, 16, 0], 'sổ ví': [7, 5, 0], 'sổ điểm': [2, 1, 0],
+  //       CT-1c: + tiền chương trình (giảm chung, tiền miễn, tiền giảm, Σ từng dòng) ở giỏ / đơn / hoá đơn / tờ in / báo cáo — đều "?" (chỉ đơn chương trình có).
+  const SO_PHEP = { 'giỏ quầy': [23, 12, 1], 'phiên thu': [5, 5, 0], 'trả lời chốt': [23, 16, 1], 'trả lời tạo đơn thẳng': [23, 16, 1],
+    'màn khách đang thu': [7, 6, 0], 'màn khách cảm ơn': [5, 1, 2], 'đơn đã ghi': [26, 19, 0], 'đơn sau đổi cách trả': [26, 19, 0], 'hoá đơn máy chủ': [36, 10, 5],
+    'cây tờ in': [5, 5, 0], 'tờ in quầy': [28, 3, 4], 'báo cáo ngày': [17, 14, 0], 'dòng đơn báo cáo': [19, 16, 0], 'sổ ví': [7, 5, 0], 'sổ điểm': [2, 1, 0],
     'báo giá App': [16, 6, 0], 'đặt đơn App': [4, 2, 0], 'danh sách đơn App': [11, 5, 0], 'chi tiết đơn App': [12, 6, 0], 'món trong App': [4, 2, 0],
     'bill trong App': [27, 8, 1], 'trả lời huỷ': [3, 2, 0], 'trả lời hoàn': [1, 1, 0], 'trả lời đổi cách trả': [1, 1, 0], 'trả lời nhập mã bill': [5, 5, 0],
     'trả lời thu nợ': [2, 2, 0], 'trả lời bị từ chối': [0, 0, 0], 'trả lời chốt lặp lại': [0, 0, 0], 'đặt đơn App (gửi lại)': [4, 2, 0] };
@@ -199,7 +200,7 @@ function tinh() {
   const DK15 = { 'giỏ quầy': ['diem?co_kh'], 'trả lời chốt': ['vi_sau_le?tien_le_vi'], 'trả lời tạo đơn thẳng': ['vi_sau_le?tien_le_vi'],
     'màn khách cảm ơn': ['tien_mat_thu?tra_tm', 'chuyen_khoan?tra_ck'],
     'hoá đơn máy chủ': ['thanh_toan?lam_tron', 'vi_sau_le?tien_le_vi', 'diem?co_kh', 'diem_truoc?co_kh', 'diem_co?co_kh'],
-    'tờ in quầy': ['vi_sau_le?tien_le_vi', 'diem?co_kh', 'diem_truoc?co_kh', 'diem_co?co_kh'], 'bill trong App': ['vi_sau_le?tien_le_vi'] };
+    'tờ in quầy': ['vi_sau_le?tien_le_vi', 'diem?in_diem', 'diem_truoc?in_diem', 'diem_co?in_diem'], 'bill trong App': ['vi_sau_le?tien_le_vi'] };
   const lech15b = TEN_NOI.filter((t) => JSON.stringify(D.khai(t).filter((x) => /\?./.test(x))) !== JSON.stringify(DK15[t] || []))
     .map((t) => `${t}: ${JSON.stringify(D.khai(t).filter((x) => /\?./.test(x)))}`);
   bang('W15b điều kiện "?x" của từng lá = danh sách viết tay (đổi điều kiện phải có chủ ý)', lech15b, []);

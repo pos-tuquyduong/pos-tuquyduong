@@ -17,6 +17,7 @@
  * Mọi số là SỐ NGUYÊN ĐỒNG. Mỗi phép % làm tròn tới 1đ, nửa lên (Math.round) — chủ quán duyệt 22.12 (phiếu, Q2). Giảm hạng làm tròn theo DÒNG.
  *
  * Đầu vào một đơn (đã quy về số — người dựng đơn tra giá / % từ dữ liệu mẫu, không hỏi máy chủ):
+ *   ct = { mien, toi_da, pt, tich_diem, cho_voucher } | vắng — đơn chương trình (CT-1c): dong mang topping lồng, xem moDongCt
  *   dong[i] = { gia (giá MỘT đơn vị theo cỡ), sl, loai: 'mon' | 'topping' | 'the' | 'nap' | 'gift', h (% hạng áp cho dòng, 0 = không),
  *               he_so (hệ số điểm lúc bán, 0 = tắt), gv: { pt } | { tru } | null, dot: { pt, cong_hang } | null }
  *   dòng combo (COMBO-1c) = { loai: 'combo', gia (giá combo), sl, h (% hạng RIÊNG của combo), tich_diem, cho_voucher,
@@ -224,8 +225,68 @@ const soCombo = (dsCombo, dong) => {
     combo_topping: dong.reduce((s, d) => s + (d.combo && d.loai === 'topping' ? d.gia * d.sl : 0), 0), dong_con: dsCombo.reduce((s, c) => s + c.o.length + (c.tich_diem ? 0 : 1), 0) };
 };
 
+/** CT-1c — đơn chương trình đặc biệt, tính theo sổ quyết định 149 · 567–569 và phiếu CT-1b / CT-1c (Q1, Q2, 24.12), KHÔNG chép uuDai.js:
+ *  · N ly đầu giỏ = phần miễn. Một ly miễn: giá ly + topping của ly gộp chung, quán chịu tới `toi_da`, khách trả phần VƯỢT (toi_da null = chịu hết). Phần chịu trả ly trước,
+ *    còn lại mới tới topping theo thứ tự; một topping nhiều phần thì chia đều, lẻ dưới 1đ bỏ cho khách. Topping tự tắt chương trình: luôn giá thường, không ăn vào phần chịu.
+ *  · Ly sau đó và topping của nó: bớt pt % từng ly. Món tắt chương trình: ly giá thường (topping của nó cũng giá thường).
+ *  · Ly miễn đầu phải có giá niêm yết cỡ THƯỜNG ≤ toi_da và không tắt chương trình (Q2). Không Giờ vàng, không đợt. Hạng: chỉ % riêng của chương trình, trên giá sau chương trình.
+ *  dong[i] = { gia, gia_thuong, sl, h, he_so, tat, topping: [{ gia, phan, he_so, tat }] }. Trả từng dòng đã mở: { goc, cuoi, giamCt, giamHang, phan, … } hoặc { chan }. */
+function moDongCt(dong, ct) {
+  const ra = [];
+  let conMien = ct.mien;
+  const day = (gia, sl, sau, phan, h, he_so, loai) => {
+    const hang = h > 0 ? pt(sau, h) : 0;
+    ra.push({ gia, sl, loai, he_so, phan, ct: sau, giamCt: (gia - sau) * sl, giamHang: hang * sl, goc: gia * sl, cuoi: (sau - hang) * sl });
+  };
+  for (const d of dong) {
+    let sl = d.sl;
+    while (sl > 0) {
+      const mien = conMien > 0;
+      if (mien && (d.tat || !(d.gia > 0) || (ct.toi_da != null && d.gia_thuong > ct.toi_da))) return { chan: 'ct_mon_dau' };
+      const n = mien ? 1 : sl;
+      sl -= n;
+      if (mien) conMien--;
+      const phan = mien ? 'mien' : d.tat ? 'thuong' : 'giam';
+      let quanChiu = ct.toi_da == null ? Infinity : ct.toi_da;
+      const chiu = (tien) => { const x = Math.min(quanChiu, tien); quanChiu -= x; return tien - x; };
+      const bot = (g) => g - pt(g, ct.pt);
+      day(d.gia, n, phan === 'mien' ? chiu(d.gia) : phan === 'giam' ? bot(d.gia) : d.gia, phan, d.h, d.he_so, 'mon');
+      for (const t of d.topping || []) {
+        const p = t.tat ? 'thuong' : phan;
+        day(t.gia, t.phan * n, p === 'mien' ? Math.floor(chiu(t.gia * t.phan) / t.phan) : p === 'giam' ? bot(t.gia) : t.gia, p, d.h, t.he_so, 'topping');
+      }
+    }
+  }
+  return { dong: ra };
+}
+function tinhDonCt(don) {
+  const { ct, ma = null, vouchers = [], khach = null, tra = { cach: 'tien_mat' }, diem = {} } = don;
+  if ((ma || vouchers.length) && !ct.cho_voucher) return { chan: 'ct_mot_uu_dai' };
+  const mo = moDongCt(don.dong, ct);
+  if (mo.chan) return mo;
+  if ([ma, ...vouchers].some((v) => v && v.loai === 'percent')) return { chan: 'ct_khong_voucher_pt' };
+  const cac = mo.dong, tong_ = (f) => cac.reduce((s, r) => s + f(r), 0);
+  const tamTinh = tong_((r) => r.goc), giamHang = tong_((r) => r.giamHang), con = tong_((r) => r.cuoi);
+  const giamMa = ma ? Math.min(ma.gia_tri, con) : 0;
+  const v = apVoucher(vouchers, con - giamMa, cac.map((r) => r.cuoi), 0);
+  const tong = con - giamMa - v.giamMon;
+  const c = chiaTra(tong, khach, tra, false);
+  const lt = tra.cach === 'tien_mat' ? lamTron(c.conLai, !!(khach && khach.tk)) : { lamTron: 0, tienLe: null };
+  const tienMatThu = tra.cach === 'tien_mat' ? c.conLai + lt.lamTron : 0;
+  const phan = (p) => tong_((r) => (r.phan === p ? r.giamCt : 0));
+  return {
+    tam_tinh: tamTinh, giam_gv: 0, giam_dot: 0, giam_hang: giamHang, giam_ma: giamMa, giam_voucher: v.giamMon, giam_ship: 0, giam_aha: 0, voucher_tung: v.tung, phi_khach: 0, tong,
+    flash: false, co_hang: giamHang > 0, tru_vi: c.truVi, tru_vi_me: c.truViMe, qua_dung: c.quaDung, con_lai: c.conLai, lam_tron: lt.lamTron, tien_le: lt.tienLe,
+    tien_mat_thu: tienMatThu, chuyen_khoan: tra.cach === 'tien_mat' ? 0 : c.conLai, tra_lai: tra.cach === 'tien_mat' && tra.khach_dua != null ? tra.khach_dua - tienMatThu : 0,
+    diem: ct.tich_diem ? diemDon({ cac, dong: cac, tong, phiKhach: 0, quaDung: c.quaDung, per: diem.per, flash: false }) : 0,
+    dong: cac.map((r) => ({ goc: r.goc, gv: null, dot: null, giam_hang: r.giamHang, cuoi: r.cuoi, ct: r.ct, phan: r.phan })),
+    giam_ct: phan('mien') + phan('giam'), ct_mien: phan('mien'), ct_giam: phan('giam'), ct_khong_diem: !ct.tich_diem,
+  };
+}
+
 /** Cả đơn. Trả mọi số mà các nơi hiện phải khớp, hoặc { chan: '<lý do>' } khi luật CHẶN đơn (vd voucher % trong Giờ vàng). */
 function tinhDon(don) {
+  if (don.ct) return tinhDonCt(don);   // CT-1c
   const { ma = null, vouchers = [], giao = null, khach = null, tra = { cach: 'tien_mat' }, diem = {} } = don;
   const dsCombo = don.dong.filter((d) => d.loai === 'combo'), tungLy = dsCombo.length > 0;
   const dong = moDong(don.dong);
@@ -307,4 +368,4 @@ function tienHuy({ truVi, truViMe, tienMatThu, lamTron: lt, tienLe, chuyenKhoan,
   return coTk ? { vaoTk: truVi + truViMe + thatTra, tienMat: 0 } : { vaoTk: 0, tienMat: thatTra };
 }
 
-module.exports = { pt, chiaCombo, moDong, giaGioVang, giaLuatB, giaCacDong, chonMaHayHang, apVoucher, lamTron, chiaTra, diemDon, tinhDon, tinhDonMem, diemMaBill, diemThuKhiHoan, tienHuy };
+module.exports = { pt, chiaCombo, moDong, giaGioVang, giaLuatB, giaCacDong, chonMaHayHang, apVoucher, lamTron, chiaTra, diemDon, moDongCt, tinhDon, tinhDonMem, diemMaBill, diemThuKhiHoan, tienHuy };

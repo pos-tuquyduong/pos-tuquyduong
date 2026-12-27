@@ -187,7 +187,7 @@ async function main() {
   k('C4 một quy tắc — một hàm: dungHoaDon GỌI phiGiaoCuaHoaDon và không còn tự đọc giam_aha / tien.giam_ship', /phiGiaoCuaHoaDon\(/.test(thanDung) && !/giao\?\.giam_aha/.test(thanDung) && !/tien\.giam_ship/.test(thanDung), `gọi hàm: ${/phiGiaoCuaHoaDon\(/.test(thanDung)} · tự đọc giam_aha: ${/giao\?\.giam_aha/.test(thanDung)} · tự đọc tien.giam_ship: ${/tien\.giam_ship/.test(thanDung)}`);
   k('C5 chi tiết đơn lấy số từ MỘT nguồn với bill in: hoaDonApi.lay (GET /hoa-don/:id) + phiGiaoCuaHoaDon; không tự cộng shipping_fee / giam_ship', /hoaDonApi\.lay\(/.test(cam) && /phiGiaoCuaHoaDon\(/.test(cam) && !/\bshipping_fee\b/.test(cam) && !/\bgiam_ship\b/.test(cam) && !/\bgiam_aha\b/.test(cam), `hoaDonApi.lay: ${/hoaDonApi\.lay\(/.test(cam)} · shipping_fee/giam_ship/giam_aha trong Orders.jsx: ${/\bshipping_fee\b|\bgiam_ship\b|\bgiam_aha\b/.test(cam)}`);
   k('C5b dòng "Phí giao" chỉ hiện khi gốc > 0, và có nhãn Mã Ahamove / Giảm phí giao chỉ khi > 0 (đơn không giao: không dòng mới)', /goc > 0/.test(cam) && /giamAha > 0/.test(cam) && /giamShip > 0/.test(cam), '');
-  k('C5c bỏ kết quả của đơn khác: người dùng mở đơn mới trong lúc đơn cũ chưa tải xong thì dòng phí giao của đơn cũ không hiện (so id)', (cam.match(/phiGiao\?\.id === selectedOrder\.id/g) || []).length === 3, 'mỗi dòng trong ba dòng phí giao đều so id');
+  k('C5c bỏ kết quả của đơn khác: người dùng mở đơn mới trong lúc đơn cũ chưa tải xong thì dòng phí giao + tên chương trình (CT-1c) của đơn cũ không hiện (so id)', (cam.match(/phiGiao\?\.id === selectedOrder\.id/g) || []).length === 4 && /phiGiao\?\.id === selectedOrder\.id && phiGiao\.ct &&/.test(cam), 'ba dòng phí giao + nhãn chương trình đều so id');
 
   // đấu dây hiển thị: mỗi nhãn đi với ĐÚNG trường và ĐÚNG dấu (đổi `phiGiao.goc` thành `phiGiao.giamAha` thì dòng Phí giao hiện sai số mà các ca trên vẫn xanh)
   const dongPhi = (nhan, dau, truong) => new RegExp(`<span>${nhan}</span>\\s*<span>${dau}\\{formatPrice\\(phiGiao\\.${truong}\\)\\}</span>`).test(cam);
@@ -296,17 +296,26 @@ async function doThat() {
         const huy = hop.getByRole('button', { name: 'Huỷ đơn' });
         const ch = await chamDay(huy);
         ghi(ch.bao && !ch.duoiNav, `D2 ${nhan} nút "Huỷ đơn" (chủ quán, đơn hoàn tất) thấy được, không bị che`, JSON.stringify(ch));
+        // Hộp mở TRƯỚC, dòng phí vẽ sau khi GET /hoa-don/:id về (Orders.jsx handleViewDetail): đọc ngay thì máy chậm ra -1. Hết hạn chờ → đọc như thường, ca đỏ.
         const dongPhi = hop.locator('div:has(> span:text-is("Phí giao:")) > span').last();
+        const choPhi = () => dongPhi.waitFor().catch(() => {});
+        await choPhi();
         ghi((await dongPhi.count()) === 1 && tien(await dongPhi.innerText()) === ship, `D3 ${nhan} đơn giao 19.000 + 16.000: có dòng "Phí giao" 16.000đ`, `số dòng: ${await dongPhi.count()}`);
         const tong = hop.locator('div:has(> span:text-is("Tổng cộng:")) > span').last();
         ghi(tien(await tong.innerText()) === gia + ship, `D3b ${nhan} Tổng cộng 35.000đ = 19.000 + 16.000`, await tong.innerText());
         if (THU_MUC_ANH) { fs.mkdirSync(THU_MUC_ANH, { recursive: true }); await tr.screenshot({ path: path.join(THU_MUC_ANH, `chi_tiet_${w}.png`) }); }
 
+        // đếm 0 chỉ có nghĩa khi hộp đã tải xong: hoá đơn của ĐÚNG đơn đã về và trang đã vẽ lại; không về = chưa đo được = đỏ
+        const hoaDonVe = tr.waitForResponse((r) => new URL(r.url()).pathname.endsWith(`/hoa-don/${dLe.id}`)).then(async (r) => { await r.finished(); return r.ok(); }).catch(() => false);
         await moDon(dLe);
-        ghi((await hop.locator('span:text-is("Phí giao:")').count()) === 0, `D4 ${nhan} đơn không giao: KHÔNG có dòng "Phí giao"`, '');
+        const daVe = await hoaDonVe;
+        await tr.evaluate(() => new Promise((xong) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(xong)), 100)));
+        const soDong = await hop.locator('span:text-is("Phí giao:")').count();
+        ghi(daVe && soDong === 0, `D4 ${nhan} đơn không giao: KHÔNG có dòng "Phí giao"`, `hoá đơn đã về: ${daVe} · số dòng: ${soDong}`);
         await tr.getByRole('button', { name: 'Đóng', exact: true }).first().click();
 
         await moDon(dAha);
+        await choPhi();
         const gia3 = async (nhanDong) => { const o = hop.locator(`div:has(> span:text-is("${nhanDong}")) > span`).last(); return (await o.count()) ? tien(await o.innerText()) : -1; };
         const [p3, a3, s3, t3] = [await gia3('Phí giao:'), await gia3('Mã Ahamove:'), await gia3('Giảm phí giao:'), await gia3('Tổng cộng:')];
         ghi(p3 === 24000 && a3 === 3000 && s3 === 5000 && t3 === gia + ship && gia + p3 - a3 - s3 === t3, `D5 ${nhan} đơn mã Ahamove: Phí giao 24.000 · Mã Ahamove −3.000 · Giảm phí giao −5.000 · cộng đúng Tổng 35.000`, `${p3} ${a3} ${s3} ${t3}`);

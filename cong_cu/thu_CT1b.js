@@ -1020,11 +1020,10 @@ async function main() {
       .filter((d) => /flash_unit_price \|\| [a-z.]*tier_unit_price/.test(d)).length]);   // hàm chung ở giaHang.js (không quét)
     k('L4 (K4) không còn chỗ đọc giá dòng kiểu `flash || tier || unit` ở tienDaTra / diemThat / donApp (dùng giaHang.giaDong / tienDong — chat ghép 25.12)', tho.every(([, n]) => n === 0), J(tho));
     // L4b (soát phần chat ghép 25.12, lỗi 2): màn quầy (client/src) — mọi dòng đọc giá dòng đơn đã lưu (flash + hạng) phải có gia_ct như giaHang.giaDong.
-    // Ngoại lệ ghi rõ: BanHang/BanHangMoi.jsx (giá hiện ở giỏ màn Bán hàng — vùng CT-1b2, Phát hiện) — đổi tên / thêm file → ca này tự quét.
-    const NGOAI_LE_L4B = ['pages/BanHang/BanHangMoi.jsx'];
+    // Không còn ngoại lệ nào (CT-1c: giỏ màn Bán hàng đọc cả gia_ct) — đổi tên / thêm file → ca này tự quét.
     const quetSrc = (thu) => fs.readdirSync(path.join(KHO_GOC, 'client', 'src', thu), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? quetSrc(path.join(thu, e.name))
       : /\.(jsx?|tsx?)$/.test(e.name) ? [path.join(thu, e.name).split(path.sep).join('/')] : []));
-    const thieuCt = quetSrc('').filter((f) => !NGOAI_LE_L4B.includes(f)).flatMap((f) => doc('client', 'src', ...f.split('/')).split('\n')
+    const thieuCt = quetSrc('').flatMap((f) => doc('client', 'src', ...f.split('/')).split('\n')
       .map((d, i) => [f, i + 1, d]).filter(([, , d]) => /flash_unit_price/.test(d) && /tier_unit_price/.test(d) && !/gia_ct/.test(d)).map(([f2, n]) => `${f2}:${n}`));
     k('L4b (K4) client/src: không dòng nào đọc giá dòng `flash … tier …` mà thiếu gia_ct (Orders.jsx giá đã trả = cùng thứ tự giaHang.giaDong)', thieuCt.length === 0, J(thieuCt));
     // L7 (trọng tài đọc giá chương trình) — soát vòng 2: thay ca dò chữ bằng ca chạy thật D7 (I8 trên đơn đền)
