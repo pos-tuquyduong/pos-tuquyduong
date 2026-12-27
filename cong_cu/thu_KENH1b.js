@@ -239,7 +239,7 @@ async function main() {
     // Q15 khoá GIÁ TRỊ GỬI ĐI (soát vòng 2 KENH-1b): `gia` gửi máy chủ đúng là `gia` của docGiaRieng trên chữ đang gõ — không ép số nào khác trên ô.
     k('Q15 thanLuu: { gia, loi } = docGiaRieng(go) (gán một lần), ô sai → trả loi (màn không hỏi PIN, không lưu), gửi nguyên { kenh_id, ban, gia }; không Number( / parseInt / parseFloat',
       /const \{ gia, loi \} = docGiaRieng\(go\);/.test(thanBs) && /if \(loi\) return \{ loi:/.test(thanBs) && /san\.push\(\{ kenh_id: x\.kenh_id, ban, gia \}\)/.test(thanBs)
-      && !/\bgia\s*=[^=]|\bgia\s*:/.test(thanBs) && !/Number\(|parseInt|parseFloat/.test(thanBs) && /if \(!than\.loi\) setHoiPin\(than\.ds\)/.test(bts), thanBs.slice(0, 400));
+      && !/\bgia\s*=[^=]|\bgia\s*:/.test(thanBs) && !/Number\(|parseInt|parseFloat/.test(thanBs) && /if \(!than\.loi\) setHoiPin\(\{[^\n]*, than \}\)/.test(bts), thanBs.slice(0, 400));
     const dongImport = (bts.match(/^import \{([^}]*)\} from '\.\.\/BanHang\/kenh';$/m) || [])[1] || '';
     k('Q15b BanTrenSan: docGiaRieng lấy từ import \'../BanHang/kenh\' (không hàm cùng tên trong file — đúng 3 lần: import + dangGo + thanLuu); kenhApi.luuBanSan( đúng 1 lần; trang chứa nó không có lối sửa giá thứ hai',
       /(^|,)\s*docGiaRieng\s*(,|$)/.test(dongImport) && (bts.match(/\bdocGiaRieng\b/g) || []).length === 3 && (bts.match(/kenhApi\.luuBanSan\(/g) || []).length === 1

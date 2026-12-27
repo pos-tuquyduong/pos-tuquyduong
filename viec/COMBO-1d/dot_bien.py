@@ -10,6 +10,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DL, D, T, CB, HD = 'server/kenh/duLieu.js', 'server/kenh/duong.js', 'server/kenh/tinh.js', 'server/utils/combo.js', 'server/routes/hoaDon.js'
 KN, CM, KC, CH, BH, CK = ('client/src/pages/BanHang/kenh.js', 'client/src/pages/BanHang/combo.js', 'client/src/utils/hoaDon.js', 'client/src/pages/BanHang/KhungCombo.jsx',
   'client/src/pages/BanHang/BanHangMoi.jsx', 'client/src/pages/Kenh/BanTrenSan.jsx')
+BC, CD = 'client/src/pages/Kenh/BaoCaoSan.jsx', 'client/src/pages/Kenh/CaiDatKenh.jsx'
 DOT_BIEN = [
   # giá sàn
   ('BV-GIA-SAN', T, 'gia: giaRieng != null ? Number(giaRieng) : giaKenh(ct.gia, congPn),', 'gia: ct.gia,', r'B2|A6'),
@@ -60,7 +61,7 @@ DOT_BIEN = [
   ('VS-XEM-TIEN-LAP', KN, 'thanh_tien: i === 0 ? giaDung * d.quantity : 0', 'thanh_tien: giaDung * d.quantity', r'F6'),
   ('BV-KHUNG-SAN', CH, 'const cau = kenh ? cauComboKenh(kenh.bang, dongMoi) : dungKhoa ?', 'const cau = dungKhoa ?', r'F10'),
   ('BV-LUOI-SAN', BH, 'const comboHien = kenh ? bang.combo || [] : dsCombo;', 'const comboHien = dsCombo;', r'F13'),
-  ('VS-CAI-AI-CUNG-SUA', CK, 'checked={ban} disabled={!duocSua}', 'checked={ban}', r'F12h'),
+  ('VS-CAI-AI-CUNG-SUA', CK, 'checked={xem(d).ban} disabled={!duocSua}', 'checked={xem(d).ban}', r'F12h'),
   # món: tick bán từng sàn
   ('BV-MON-NGUNG', DL, 'if (!item.combo_so && ngung.has(Number(product.id)))', 'if (false)', r'H3'),
   ('VS-MON-NGUNG-CHAN-COMBO', DL, 'if (!item.combo_so && ngung.has(Number(product.id)))', 'if (ngung.has(Number(product.id)))', r'H6'),
@@ -75,11 +76,40 @@ DOT_BIEN = [
   ('VS-LUU-MOT-MON', D, 'for (const d of ds) await duLieu.ghiBanSan(tx, d.loai, d.id, d.san);', 'await duLieu.ghiBanSan(tx, ds[0].loai, ds[0].id, ds[0].san);', r'H11'),
   ('VS-NHAT-KY-MOT-MON', D, 'for (const d of ds) Object.assign(ra, await nk.chupDong', 'for (const d of ds.slice(0, 1)) Object.assign(ra, await nk.chupDong', r'H11b'),
   # màn "Bán trên sàn"
-  ('VS-DS-SAN-TAT', KN, 'const bat = (ds || []).filter((k) => k.bat);', 'const bat = ds || [];', r'F12 '),
+  ('VS-DS-CHI-SAN-BAT', KN, 'const san = (lay) => (ds || []).map(', 'const san = (lay) => (ds || []).filter((k) => k.bat).map(', r'F12 '),
+  ('BV-DS-NHOM-AN', KN, '.filter((p) => p.la_topping || p.nhom_hien_quay !== 0)', '', r'F12a'),
+  ('VS-NHOM-LON-THU-TU', KN, '.sort((a, b) => a.tt - b.tt)', '', r'F12d5'),
+  ('VS-PT-LAM-TRON', KN, 'Math.abs(x - Math.round(x)) < 1e-9', 'true', r'F12d1'),
+  ('BV-PT-TRAN', CK, 'pn != null && pn >= 0 && pn <= PT_TOI_DA ? pn : null', 'pn', r'F12d1'),
+  ('VS-PT-GUI-KHONG-DOI', CK, 'if (pn !== k.cong_pn) ra.push', 'ra.push', r'F12d2'),
+  ('BV-PT-BAO-LOI', CK, 'if (pn == null) return { loi:', 'if (false) return { loi:', r'F12d2'),
+  ('VS-DOI-PT-DOI-GIA-GO', CK, 'r.gia ?? (pn == null ? null : giaSanTuTinh(d.quay, pn))', '(pn == null ? null : giaSanTuTinh(d.quay, pn))', r'F12d3'),
+  ('VS-GIA-THEO-PT-CU', CK, 'giaSanTuTinh(d.quay, pn))', 'giaSanTuTinh(d.quay, x.cong_pn))', r'F12d3'),
+  ('VS-CHEP-SO-DA-LUU', CK, 'd.san.find((x) => x.kenh_id === tu), sua[d.khoa]?.[tu])', 'd.san.find((x) => x.kenh_id === tu))', r'F12d4'),
+  ('VS-CHEP-MAT-SAN-KIA', CK, 'ra[d.khoa] = { ...sua[d.khoa], [sang]:', 'ra[d.khoa] = { [sang]:', r'F12d4'),
+  ('BV-O-GIA-THEO-PT-TRONG', CK, "trong === d.khoa ? '' : chuGia(g.gia)", "''", r'F12g2'),
+  ('BV-GAT-AI-CUNG-BAM', CK, 'aria-label={`Bật tắt ${k.ten}`} disabled={!duocSua}', 'aria-label={`Bật tắt ${k.ten}`}', r'F12h'),
+  ('VS-BC-AI-CUNG-XEM', CK, "...(xemBaoCao ? [['bc', '3. Báo cáo']] : [])", "['bc', '3. Báo cáo']", r'F12e2'),
+  ('BV-FORM-SUA-PT', CD, '...(form.id ? {} : { cong_pn: raPn(form.cong) })', 'cong_pn: raPn(form.cong)', r'F12k'),
+  ('VS-BC-TUAN-TRUOC', BC, "'tuan', -7]", "'tuan', 0]", r'F14 '),
+  ('VS-BC-TU-CONG', BC, '<b>{vnd(d.du_kien_ve)}</b>', '<b>{vnd(d.tong_gia_kenh - d.giam_quan - d.phi - d.thue)}</b>', r'F14b'),
+  ('VS-BC-LECH-NGUOC', BC, "d.lech > 0 ? 'thừa' : 'thiếu'", "d.lech < 0 ? 'thừa' : 'thiếu'", r'F14c'),
+  # bảng điều khiển: % + bật / tắt đi cùng lần lưu (máy chủ)
+  ('BV-SAN-GHI-PT', D, 'SET cong_pn = COALESCE(?, cong_pn), bat = COALESCE(?, bat), luc_sua = ? WHERE id = ?\', [k.cong_pn ?? null, k.bat ?? null,', 'SET cong_pn = COALESCE(cong_pn, ?), bat = COALESCE(?, bat), luc_sua = ? WHERE id = ?\', [k.cong_pn ?? null, k.bat ?? null,', r'H12'),
+  ('VS-SAN-PT-KHONG', D, '[k.cong_pn ?? null, k.bat ?? null,', '[k.cong_pn || null, k.bat || null,', r'H12c'),
+  ('VS-SAN-GHI-HET', D, 'luc_sua = ? WHERE id = ?\', [k.cong_pn ?? null, k.bat ?? null, getNow(), k.id]', 'luc_sua = ? WHERE id >= ?\', [k.cong_pn ?? null, k.bat ?? null, getNow(), 0]', r'H12'),
+  ('BV-SAN-NHAT-KY', D, 'for (const k of kenh) Object.assign(ra, await nk.chupDong', 'for (const k of []) Object.assign(ra, await nk.chupDong', r'H12b'),
+  ('BV-SAN-TRAN', D, 'Number.isInteger(k.cong_pn) && k.cong_pn >= 0 && k.cong_pn <= PN_TOI_DA', 'Number.isInteger(k.cong_pn) && k.cong_pn >= 0', r'H13'),
+  ('BV-SAN-AM', D, 'Number.isInteger(k.cong_pn) && k.cong_pn >= 0 && ', 'Number.isInteger(k.cong_pn) && ', r'H13'),
+  ('BV-SAN-NGUYEN', D, 'Number.isInteger(k.cong_pn) && k.cong_pn >= 0', 'k.cong_pn >= 0', r'H13'),
+  ('BV-SAN-BAT-LA', D, 'k.bat !== undefined && k.bat !== 0 && k.bat !== 1', 'false', r'H13'),
+  ('BV-SAN-KHOA-LA', D, "khoaLa(k, ['id', 'cong_pn', 'bat']).length || ", '', r'H13'),
+  ('BV-SAN-RONG', D, ' || (k.cong_pn === undefined && k.bat === undefined)', '', r'H13'),
+  ('BV-KENH-LA', D, 'ds.some((k) => !coKenh.has(k.id)) || ', '', r'H13'),
+  ('BV-KENH-TRUNG', D, ' || new Set(ds.map((k) => k.id)).size !== ds.length', '', r'H13'),
   ('VS-DS-MON-NGUNG', KN, '!(b.ngung || []).includes(p.id)', 'true', r'F12c3'),
   ('VS-LUU-CA-KHONG-DOI', CK, 'if (ban !== x.ban || gia !== x.gia_rieng) san.push', 'san.push', r'F12c2'),
   ('VS-LUU-BO-LOI', CK, "if (loi) return { loi: `${d.ten}, ${x.ten}: ${loi}` };", 'if (loi) continue;', r'F12d'),
-  ('VS-O-GIA-LUC-TAT', CK, '            {ban\n', '            {true\n', r'F12g'),
   ('VS-GIA-TU-TINH-MAN', KN, '(1000 + Number(congPn))) / 1000000) * 1000', '(1000 + Number(congPn))) / 1000)', r'F12f|F12b'),
 ]
 def ban_sao(thay):

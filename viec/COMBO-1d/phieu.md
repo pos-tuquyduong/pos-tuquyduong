@@ -4,10 +4,11 @@
      giá khác trên các nền tảng"), bảo làm 27.12 13:34. Chat tự làm. Màn mới: chủ quán xem ảnh rồi mới gộp. -->
 
 ## Hành vi
-1. **Mục "Bán trên sàn"** (Cài đặt, thay tên thẻ "Kênh bán") — chỗ DUY NHẤT sửa. Chủ quán 27.12 17:35: "thao tác tập trung càng ít chỗ càng tốt tránh man trải, tận dụng hạ tầng có sẵn"; 18:28, sau khi xem bản đặt
-   trong form món: "Hay chúng ta có 1 phần quản lý riêng cho sàn vào mục đó rồi chọn món rồi set các giá cho sàn". Danh sách món + combo kèm giá đang bán ở từng sàn; chạm một dòng → mỗi sàn ĐANG BẬT một dòng: ô tick +
-   MỘT ô giá (trống = giá quầy + % của sàn, tròn nghìn, hiện mờ trong ô). Sửa nhiều món, một nút Lưu, một lần PIN, cả danh sách trong một giao dịch, vào Nhật ký Cài đặt. Món tick sẵn (như trước tới nay); combo để
-   trống. Món bỏ tick: không hiện ở lưới của sàn đó, máy chủ từ chối `MON_KHONG_BAN_KENH`; món nằm trong combo vẫn bán theo công tắc của combo. % / phí / bật tắt sàn nằm ở khối gập "Sàn và phí" cùng trang.
+1. **Mục "Bán trên sàn" = bảng điều khiển sàn** (Cài đặt, thay tên thẻ "Kênh bán") — chỗ DUY NHẤT sửa. Chủ quán duyệt bản bấm thử 27.12 20:40 (C1 Được, C2 A giữ PIN). Chọn sàn → công tắc bật / tắt (bật là hiện
+   ở màn Bán hàng, lưu luôn phần đang sửa; không món nào thì không bật) + ba phần: **1 Món** (nhóm mở ra, đánh dấu từng món / cả nhóm; món tick sẵn như trước tới nay, combo để trống) · **2 Mức giá** (một % cho cả sàn, tròn
+   nghìn; hoặc gõ thẳng vào ô giá của món: giá tự gõ không đổi theo %, xoá trống là về theo %) · **3 Báo cáo** (số đơn, tổng, giảm, phí, thuế, dự kiến về; ghi số sàn đã chuyển theo tuần — cùng cửa, cùng sổ với Báo cáo ›
+   Kênh bán). Sửa nhiều sàn, nhiều món: một nút Lưu, một lần PIN, một giao dịch, vào Nhật ký Cài đặt. Sàn đang tắt vẫn chọn món, đặt giá trước được; có nút chép món và giá giống sàn đang bật. Món bỏ tick: không hiện ở
+   lưới của sàn đó, máy chủ từ chối `MON_KHONG_BAN_KENH`; món nằm trong combo vẫn bán theo công tắc của combo. Phí, thuế, tên, màu ở khối gập cùng trang.
 2. **Bán hàng, đang chọn sàn:** sàn có combo đang bán thì có ô nhóm Combo, giá là giá sàn. Khung chọn như ở quầy: tiền chênh và topping theo giá sàn. Màn chỉ hiện, máy chủ tính lại.
 3. Combo tắt, hết hạn, chưa bật ở sàn, hoặc món mặc định ngừng bán → máy chủ từ chối, không bán lẻ ngầm từng món. Combo cài "bán ở quầy" hay "App" không ảnh hưởng: công tắc của sàn quyết.
 4. **✎ sửa giá:** sửa giá CẢ combo (đã gồm chênh, chưa gồm topping). Máy chủ chia giá mới vào từng món theo tỉ lệ giá lẻ, ghi người sửa; bill nội bộ ghi MỘT dòng cho combo.

@@ -30,24 +30,19 @@ const viet = (c) => process.stdout.write(c + '\n');
     const chup = async (ten, loc) => { await trang.waitForTimeout(500); const p = path.join(RA, `${ten}_${rong}.png`); await (loc ? loc.screenshot({ path: p }) : trang.screenshot({ path: p }));
       const tran = await trang.evaluate(() => document.documentElement.scrollWidth - innerWidth); viet(`  ✓ ${ten}_${rong}.png${tran > 0 ? ` · TRÀN NGANG ${tran}px` : ''}`); };
     await t.dangNhap('owner');
-    // B1 — mục "Bán trên sàn": chạm món → tick / gõ giá từng sàn; sửa hai món, Lưu MỘT lần, PIN MỘT lần
+    // B1 — bảng điều khiển sàn: chọn món theo nhóm, mức giá, bật / tắt; sửa hai sàn, Lưu MỘT lần, PIN MỘT lần
     await trang.goto(t.goc + '/settings?the=kenh');
-    const dong = (ten) => trang.locator('.ban-san-mon', { hasText: ten });
-    await dong('Combo Sáng An Lành').waitFor(); await chup('1_danh_sach');
-    const mo = async (ten) => { await dong(ten).locator('button').first().click(); await dong(ten).locator('.ban-san-khoi').waitFor(); };
-    await mo('Combo Sáng An Lành');
+    const phan = (ten) => trang.getByRole('tab', { name: ten }).click(), sanNut = (ten) => trang.locator('.ban-san-ds button', { hasText: ten }).click(), nhomNut = (ten) => trang.locator('.ban-san-nhom-dau > button', { hasText: ten }).click();
+    const dong = (ten) => trang.locator('.ban-san-mon', { hasText: ten }).locator('input'), gia = (ten, san) => trang.getByLabel(`Giá ${ten} trên ${san}`);
+    await phan(/^1\. Món/); await nhomNut('Combo'); await dong('Combo Sáng An Lành').waitFor();
     if (rong === 390) {
-      const cb = dong('Combo Sáng An Lành');
-      await cb.getByLabel('GrabFood', { exact: true }).check(); await cb.getByLabel('ShopeeFood', { exact: true }).check(); await cb.getByLabel('Giá Combo Sáng An Lành trên ShopeeFood').fill('69.000');
-      await chup('2_cham_combo');
-      await mo('Trà Dưỡng Nhan'); await dong('Trà Dưỡng Nhan').getByLabel('ShopeeFood', { exact: true }).uncheck();
-      await chup('3_cham_mon');
-      await trang.locator('.thanh-luu').getByRole('button', { name: 'Lưu' }).click(); await trang.getByPlaceholder('PIN chủ quán').fill(t.PIN_CHU); await trang.waitForTimeout(300); await chup('4_mot_pin');
+      await dong('Combo Sáng An Lành').check(); await sanNut('ShopeeFood'); await dong('Combo Sáng An Lành').check(); await phan('2. Mức giá'); await gia('Combo Sáng An Lành', 'ShopeeFood').fill('69000'); await sanNut('GrabFood'); await phan(/^1\. Món/);
+      await chup('1_mon'); await sanNut('ShopeeFood'); await phan('2. Mức giá'); await chup('2_muc_gia');
+      await trang.locator('.thanh-luu').getByRole('button', { name: 'Lưu' }).click(); await trang.getByPlaceholder('PIN chủ quán').fill(t.PIN_CHU); await trang.waitForTimeout(300); await chup('3_mot_lan_pin');
       await trang.getByRole('button', { name: 'Xác nhận' }).click(); await trang.locator('.thanh-luu').waitFor({ state: 'detached' });
-      viet('  ✓ lưu ' + JSON.stringify([await db.query('SELECT ban_san, gia_rieng FROM pos_combo_kenh ORDER BY kenh_id'), await db.query('SELECT * FROM pos_mon_ngung_kenh')]));
-      await trang.waitForTimeout(7000); await trang.locator('.ban-san-mon button[aria-expanded=true]').click(); await chup('5_da_luu');
-      await trang.locator('.ban-san-phi summary').click(); await trang.locator('.ban-san-phi').scrollIntoViewIfNeeded(); await chup('6_san_va_phi', trang.locator('.ban-san-phi'));
-    } else await chup('2_cham_combo');
+      viet('  ✓ lưu ' + JSON.stringify(await db.query('SELECT ban_san, gia_rieng FROM pos_combo_kenh ORDER BY kenh_id')));
+      await trang.waitForTimeout(7000); await sanNut('beFood'); await chup('4_san_dang_tat');
+    } else { await chup('1_mon'); await phan('2. Mức giá'); await chup('2_muc_gia'); }
     await trang.goto(t.goc + '/');
     await trang.getByRole('button', { name: 'GrabFood' }).click();
     await trang.locator('button.bh-tab', { hasText: 'Combo' }).click();
@@ -76,6 +71,12 @@ const viet = (c) => process.stdout.write(c + '\n');
     const d = await t.donSau(truoc); const k = await db.queryOne('SELECT tong_gia_kenh, phi, thue, du_kien_ve FROM pos_don_kenh WHERE order_id = ?', [d.id]);
     if (Number(k.tong_gia_kenh) !== 80000) throw new Error('đơn ghi sai tổng: ' + JSON.stringify(k));
     viet(`  ✓ đơn ghi ${JSON.stringify(k)}`);
+    await trang.goto(t.goc + '/settings?the=kenh'); await trang.getByRole('tab', { name: '3. Báo cáo' }).click(); await trang.getByText('Dự kiến sàn trả về').waitFor(); await trang.locator('.ban-san-khung').scrollIntoViewIfNeeded();
+    if (rong === 390) { await trang.locator('#so-san-chuyen').fill('56.000'); await trang.getByRole('button', { name: 'Ghi', exact: true }).click(); await trang.getByText(/Lệch thiếu 400đ/).waitFor(); await trang.waitForTimeout(6000); }
+    await chup('5_bao_cao');
+    const tv = await db.queryOne("SELECT COUNT(*) AS so, SUM(du_kien_ve) AS ve FROM pos_don_kenh"), man = (await trang.locator('.ban-san-khung').innerText()).replace(/\s+/g, ' ');
+    if (!man.includes(`Dự kiến sàn trả về ${Number(tv.ve).toLocaleString('vi-VN')}đ`) || !man.includes(`Số đơn ${tv.so} `)) throw new Error('báo cáo lệch kho: ' + JSON.stringify(tv) + man);
+    viet('  ✓ báo cáo sàn khớp kho ' + JSON.stringify(tv));
     if (loi.length) throw new Error('lỗi JS trên trang: ' + loi.join(' · '));
     await nc.close();
   }

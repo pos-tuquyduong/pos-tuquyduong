@@ -175,7 +175,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
   riêng — 🏪 Quầy không đếm đơn sàn), dòng có chip màu kênh + mã, cột Bước "🛍 Qua <sàn>", dòng "Đơn sàn (sàn trả sau): n đơn · tiền · dự kiến về".
 - `[CHẮC]` Ngăn đơn sàn: không ⇄ Đổi cách trả, không ↩ Hoàn tiền. **✕ Huỷ đơn** thêm lý do **"Sàn huỷ"** (CHỈ đơn sàn — đơn quầy / App không có) và hỏi
   **"Đã pha chưa?"**: chưa pha → trả hàng về kho; đã pha → đồ bỏ đi (hao hụt). Không hoàn tiền (sàn giữ tiền), không tính doanh thu.
-- `[CHẮC]` Mục **🛍 Bán trên sàn** (Cài đặt, trước là "Kênh bán"): danh sách món + combo (giá quầy · giá từng sàn hoặc "không bán"), chạm một dòng để sửa + khối "Sàn và phí" (bật / tắt, tiền tố, màu, %) + nút
+- `[CHẮC]` Mục **🛍 Bán trên sàn** (Cài đặt, trước là "Kênh bán"): bảng điều khiển sàn — chọn sàn, nút bật / tắt, ba phần **1 Món · 2 Mức giá · 3 Báo cáo** + khối gập "Phí, thuế, tên sàn" (tiền tố, màu, phí, thuế) + nút
   **🖨 In bảng giá kênh**. Máy thật: chỉ chủ quán sửa, hỏi PIN, ghi Nhật ký Cài đặt; đổi % không làm đổi đơn đã bán. Tắt kênh đang chọn → về Tại quầy.
 
 **Làm lại ly hỏng (LAM-LAI-1, chat duyệt kế hoạch — phiếu mục "Chat duyệt kế hoạch")** — `thu/thu_lamlai.js`
@@ -219,8 +219,8 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Đã chọn mã / voucher % rồi mới thêm combo → **tự gỡ** và báo "Đã gỡ …: <lý do máy chủ>. Mã chưa bị tính là đã dùng."; voucher tiền giữ.
 - `[CHẮC]` Bill: một dòng combo + món bên trong (không ghi tiền; món đổi ghi chênh; topping có tiền). Combo tắt tích điểm: dòng "KHÔNG TÍCH ĐIỂM" ngay dưới dòng combo.
   Tem: mỗi ly bên trong một tem, chữ nhỏ tên combo; món không cần tem thì không in. Làm lại: từng món, nhãn "trong combo"; hoàn / huỷ chỉ theo cả đơn.
-- `[CHẮC]` **Combo trên sàn (COMBO-1d, chủ quán 26.12)** — `thu/thu_combosan.js`. **Một chỗ sửa** (chủ quán 27.12: "một phần quản lý riêng cho sàn, vào mục đó rồi chọn món rồi set các giá"): mục **Bán trên sàn**, chạm món / combo thì mở ra, mỗi sàn đang bật một dòng: ô tick + MỘT ô giá; trống = giá quầy + % sàn,
-  tròn 1.000đ. Món: tick sẵn, bỏ tick thì biến mất khỏi lưới của sàn đó. Combo: để trống, tick sàn nào bán sàn đó. Sửa nhiều món rồi bấm Lưu một lần, PIN một lần. Form món và form combo không có phần này. Tiền chênh và topping cũng + % sàn. Giỏ đơn sàn: combo một dòng, ✎ sửa giá CẢ combo (gồm chênh, chưa gồm topping). Bill túi: một dòng + món bên trong, không dòng "không tích điểm".
+- `[CHẮC]` **Combo trên sàn (COMBO-1d, chủ quán 26.12)** — `thu/thu_combosan.js`. **Một chỗ sửa** (bản bấm thử chủ quán duyệt 27.12 20:40): mục **Bán trên sàn** là bảng điều khiển. *Món*: nhóm mở ra, đánh dấu từng món hoặc cả nhóm; món tick sẵn, combo để trống; bỏ tick thì biến mất khỏi lưới của sàn đó.
+  *Mức giá*: một % cho cả sàn (tròn 1.000đ), hoặc gõ thẳng vào ô giá của món — ô nào cũng gõ được, gõ rồi thì đổi % không đổi giá đó, xoá trống là về theo %. *Báo cáo*: số đơn, tổng, phí, thuế, dự kiến về của sàn. Bật sàn là hiện ngay ở màn Bán hàng và lưu luôn phần đang sửa. Lưu một lần, PIN một lần. Form món và form combo không có phần này. Tiền chênh và topping cũng + % sàn. Giỏ đơn sàn: combo một dòng, ✎ sửa giá CẢ combo (gồm chênh, chưa gồm topping). Bill túi: một dòng + món bên trong, không dòng "không tích điểm".
 
 **Chương trình đặc biệt ở quầy (CT-1c, chủ quán chốt Q1–Q14 ở CT-1b)** — `thu/thu_chuongtrinh.js`
 - `[CHẮC]` Mỗi chương trình đang chạy = một nút ảnh + tên trên thực đơn. Không có chương trình → không vẽ gì. Chỉ đơn Tại quầy: đơn sàn, đơn giao, giỏ có combo / gói nạp / thẻ /

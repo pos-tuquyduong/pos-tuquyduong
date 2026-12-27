@@ -35,7 +35,7 @@ function dung(...p) {
   const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
   const kq = esbuild.buildSync({ stdin: { contents: `import C from ${J(path.join(SRC, ...p))}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react';
       export * from ${J(path.join(SRC, ...p))}; import * as TAT from ${J(path.join(SRC, ...p))};
-      export const ve = (p) => renderToStaticMarkup(createElement(C, p)); export const khoi = (p) => renderToStaticMarkup(createElement(TAT.KhoiSan, p));`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
+      export const ve = (p) => renderToStaticMarkup(createElement(C, p)); export const veTp = (ten, p) => renderToStaticMarkup(createElement(TAT[ten], p));`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
     bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
     define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent', loader: { '.css': 'empty', '.png': 'dataurl', '.jpg': 'dataurl', '.svg': 'dataurl', '.webp': 'dataurl' } });
   const mo = { exports: {} };
@@ -265,25 +265,44 @@ async function main() {
     const BS = dung('pages', 'Kenh', 'BanTrenSan.jsx');
     const monMan = [[A, 30000, 'Trà A', [{ ma: 'thuong' }, { ma: 'lon' }]], [B, 25000, 'Bánh B'], [M, 0, 'Món M'], [T, 5000, 'Topping T']].map(([p, g, ten, co]) => ({ id: Number(p.id), name: ten, price: g, co, la_topping: p === T ? 1 : 0, gia_ban_rieng: null }));
     const dsKn = (await goi('GET', '/kenh/tat-ca')).data, dsM = KN.dsBanSan(dsKn, monMan);
-    k('F12 danh sách: combo trước rồi món có giá (món chưa có giá, topping không bán riêng không hiện); chỉ sàn đang bật', J(dsM.map((x) => x.khoa)) === J([CB, CB2, CB_TAT, CB_HET].map((x) => `combo:${x}`).concat([`mon:${A.id}`, `mon:${B.id}`]))
-      && dsM.every((x) => J(x.san.map((y) => y.kenh_id)) === J([GF.id, SF.id])), J(dsM.map((x) => x.khoa)));
-    const mA = dsM.find((x) => x.khoa === `mon:${A.id}`), mCb = dsM.find((x) => x.khoa === `combo:${CB}`);
-    k('F12b số đang bán đúng máy chủ: combo Shopee giá riêng 59.000; món tick sẵn, giá tự tính 38.000', mCb.san[1].ban === true && mCb.san[1].gia_rieng === 59000 && J(mA.san.map((x) => [x.ban, x.gia_rieng])) === J([[true, null], [true, null]]) && BS.dangGo(mA, mA.san[0]).gia === 38000, J([mCb.san, mA.san]));
-    const sa = { [mA.khoa]: { [GF.id]: { go: '41.000' }, [SF.id]: { ban: false } }, [mCb.khoa]: { [SF.id]: { go: '59.000' }, [GF.id]: { ban: mCb.san[0].ban } } };
+    k('F12 danh sách: combo trước rồi món có giá (món chưa có giá, topping không bán riêng không hiện); đủ MỌI sàn, cả sàn đang tắt (chọn món, đặt giá trước rồi mới bật)', J(dsM.map((x) => x.khoa)) === J([CB, CB2, CB_TAT, CB_HET].map((x) => `combo:${x}`).concat([`mon:${A.id}`, `mon:${B.id}`]))
+      && dsKn.length === 4 && dsM.every((x) => J(x.san.map((y) => y.kenh_id)) === J(dsKn.map((y) => y.id))), J(dsM.map((x) => x.khoa)));
+    k('F12a món ở nhóm ẩn khỏi quầy không vào danh sách (màn Bán hàng cũng không có)', !KN.dsBanSan(dsKn, monMan.map((m) => ({ ...m, nhom_hien_quay: m.id === Number(B.id) ? 0 : 1 }))).some((x) => x.id === Number(B.id) && x.loai === 'mon'));
+    const mA = dsM.find((x) => x.khoa === `mon:${A.id}`), mB = dsM.find((x) => x.khoa === `mon:${B.id}`), mCb = dsM.find((x) => x.khoa === `combo:${CB}`), o = (d, kenh2) => d.san.find((x) => x.kenh_id === kenh2.id);
+    k('F12b số đang bán đúng máy chủ: combo Shopee giá riêng 59.000; món tick sẵn, giá tự tính 38.000', o(mCb, SF).ban === true && o(mCb, SF).gia_rieng === 59000 && mA.san.every((x) => x.ban && x.gia_rieng === null) && BS.dangGo(mA, o(mA, GF)).gia === 38000, J([mCb.san, mA.san]));
+    const sa = { [mA.khoa]: { [GF.id]: { go: '41.000' }, [SF.id]: { ban: false } }, [mCb.khoa]: { [SF.id]: { go: '59.000' }, [GF.id]: { ban: o(mCb, GF).ban } } };
     k('F12c thân lưu: chỉ gửi món + sàn CÓ đổi (gõ lại đúng số cũ = không đổi), "41.000" → 41000', J(BS.thanLuu(dsM, sa)) === J({ ds: [{ loai: 'mon', id: Number(A.id), san: [{ kenh_id: GF.id, ban: true, gia: 41000 }, { kenh_id: SF.id, ban: false, gia: null }] }] }), J(BS.thanLuu(dsM, sa)));
     k('F12c2 gõ lại cùng số nhưng khác cách viết ("59000" thay "59.000") → không coi là đổi', J(BS.thanLuu(dsM, { [mCb.khoa]: { [SF.id]: { go: '59000' } } })) === J({ ds: [] }), J(BS.thanLuu(dsM, { [mCb.khoa]: { [SF.id]: { go: '59000' } } })));
     const dsNg = KN.dsBanSan(dsKn.map((x) => (x.id === GF.id ? { ...x, bang_gia: { ...x.bang_gia, ngung: [Number(A.id)] } } : x)), monMan).find((x) => x.khoa === mA.khoa);
-    k('F12c3 món đã bỏ bán ở Grab → danh sách mở ra không tick ở Grab, vẫn tick ở Shopee', J(dsNg.san.map((x) => x.ban)) === J([false, true]), J(dsNg.san));
+    k('F12c3 món đã bỏ bán ở Grab → không tick ở Grab, vẫn tick ở Shopee', o(dsNg, GF).ban === false && o(dsNg, SF).ban === true, J(dsNg.san));
     k('F12d ô giá gõ sai → câu lỗi có tên món + sàn, không gửi gì', BS.thanLuu(dsM, { [mA.khoa]: { [GF.id]: { go: '41,5' } } }).loi?.startsWith('Trà A, GrabFood: Giá riêng là số đồng nguyên') && !BS.thanLuu(dsM, { [mA.khoa]: { [GF.id]: { go: '41,5' } } }).ds);
-    const xemBs = (them) => BS.ve({ kenh: dsKn, mon: monMan, duocSua: true, laChu: true, tai() {}, ...them }), v1 = xemBs();
+    const kG = dsKn.find((x) => x.id === GF.id);
+    bang('F12d1 % đang gõ: chưa gõ = 25; "26,5" → 265; "4,55" / "101" / "" → sai; "100" → 1000', [undefined, '26,5', '4,55', '101', '', '100'].map((v) => BS.ptDang(kG, v).pn), [250, 265, null, null, null, 1000]);
+    k('F12d2 đổi % → chỉ gửi sàn có đổi; gõ lại đúng số cũ = không đổi; gõ sai → câu lỗi có tên sàn', J(BS.kenhLuu(dsKn, { [GF.id]: '26,5', [SF.id]: '25' })) === J({ kenh: [{ id: GF.id, cong_pn: 265 }] }) && BS.kenhLuu(dsKn, { [SF.id]: '101' }).loi?.startsWith('ShopeeFood: phần trăm từ 0 tới 100'), J(BS.kenhLuu(dsKn, { [GF.id]: '26,5', [SF.id]: '25' })));
+    bang('F12d3 đổi % (chưa lưu): món theo % đổi giá ngay 30.000 +30% → 39.000; món giá tự gõ 41.000 giữ nguyên; xoá trống → về theo %', [BS.dangGo(mA, o(mA, GF), {}, 300), BS.dangGo(mA, o(mA, GF), { go: '41.000' }, 300), BS.dangGo(mCb, o(mCb, SF), { go: '' }, 250)].map((x) => [x.gia, x.rieng]), [[39000, false], [41000, true], [63000, false]]);
+    const chep = BS.chepSan(dsM, { [mA.khoa]: { [GF.id]: { go: '41.000' } }, [mB.khoa]: { [GF.id]: { ban: false } } }, GF.id, dsKn[2].id);
+    k('F12d4 "Chọn món và giá giống GrabFood": chép tick + giá tự gõ ĐANG THẤY (cả phần chưa lưu), không đụng GrabFood', J([chep[mA.khoa][dsKn[2].id], chep[mB.khoa][dsKn[2].id]]) === J([{ ban: true, go: '41.000' }, { ban: false, go: '' }]) && chep[mA.khoa][GF.id]?.go === '41.000', J(chep));
+    const nhom = KN.gomNhomSan([...dsM.filter((x) => x.loai === 'mon').map((x, i) => ({ ...x, nhom: { ma: `n${i}`, ten: `Nhóm ${i}`, tt: 9 - i } })), ...dsM.filter((x) => x.loai === 'combo')]);
+    bang('F12d5 gom nhóm: Combo đứng đầu rồi theo thứ tự nhóm của quán', nhom.map((x) => [x.ten, x.mon.length]), [['Combo', 4], ['Nhóm 1', 1], ['Nhóm 0', 1]]);
+    const xemBs = (them) => BS.ve({ kenh: dsKn, mon: monMan, duocSua: true, laChu: true, xemBaoCao: true, tai() {}, ...them }), v1 = xemBs();
     const cV = chu(v1).replace(/\|/g, '');
-    k('F12e màn: mỗi món một dòng có giá từng sàn (38.000, giá riêng 59.000); combo chưa bán ghi "không bán"; chưa sửa gì thì không có thanh Lưu', cV.includes('Trà Aquầy 30.000đGrabFood 38.000ShopeeFood 38.000') && cV.includes('ShopeeFood 59.000') && cV.includes('Combo Hết Hạnquầy 50.000đGrabFood 63.000ShopeeFood không bán') && !cV.includes('Có thay đổi'), cV.slice(0, 700));
-    const kh = (them) => BS.khoi({ d: mA, sua: { [GF.id]: { go: '41.000' }, [SF.id]: { ban: false } }, doi() {}, duocSua: true, ...them });
-    k('F12g phần mở ra: ô tick + một ô giá mỗi sàn; sàn bỏ tick không có ô giá; món nhiều cỡ có câu giải thích', kh().includes('value="41.000"') && kh().includes('giá riêng (tự tính 38.000đ)') && (kh().match(/type="checkbox"/g) || []).length === 2 && (kh().match(/inputMode="numeric"/g) || []).length === 1 && kh().includes('cỡ khác máy tự tính'), kh());
-    k('F12h không có quyền: ô khoá hết', (kh({ duocSua: false }).match(/disabled=""/g) || []).length === 3 && xemBs({ duocSua: false }).includes('Chủ quán mới đổi được'));
-    k('F12i chưa bật sàn nào → chỉ đường bật', xemBs({ kenh: dsKn.map((x) => ({ ...x, bat: 0 })) }).includes('Chưa bật sàn nào'));
+    k('F12e màn mở ra: bốn sàn, GrabFood đang bật, ba phần, đếm món đã chọn; chưa sửa gì thì không có thanh Lưu', cV.includes('GrabFoodđang bánShopeeFoodđang bán') && cV.includes('đang tắt') && cV.includes('GrabFood đang bật') && cV.includes('1. Món (') && cV.includes('2. Mức giá3. Báo cáo') && /role="switch" aria-checked="true"/.test(v1) && !cV.includes('Có thay đổi'), cV.slice(0, 700));
+    k('F12e2 không có quyền xem báo cáo → không có phần 3', !xemBs({ xemBaoCao: false }).includes('3. Báo cáo'));
+    const xemSan = (sua, pn) => (d) => BS.dangGo(d, o(d, GF), sua[d.khoa]?.[GF.id], pn), nMon = KN.gomNhomSan(dsM.filter((x) => x.loai === 'mon'));
+    const vMon = (them) => BS.veTp('ChonMon', { nhom: nMon, xem: xemSan({ [mB.khoa]: { [GF.id]: { ban: false } } }, 250), mo: { [nMon[0].ma]: true }, setMo() {}, doi() {}, duocSua: true, ...them });
+    k('F12g phần Món: nhóm mở ra có ô tick từng món, đếm đúng 1/2, món bỏ tick không đánh dấu', chu(vMon()).replace(/\|/g, '').includes('1/2 món') && (vMon().match(/type="checkbox"/g) || []).length === 3 && (vMon().match(/checked=""/g) || []).length === 1 && !vMon({ mo: {} }).includes('Trà A'), vMon());
+    const vGia = (them) => BS.veTp('MucGia', { ten: 'GrabFood', ds: [mA, mB], xem: xemSan({ [mA.khoa]: { [GF.id]: { go: '41.000' } } }, 300), pt: { chu: '30', pn: 300 }, doiPt() {}, doi() {}, duocSua: true, ...them }), cG = chu(vGia()).replace(/\|/g, '');
+    k('F12g2 phần Mức giá: MÓN NÀO cũng có ô giá gõ được — tự gõ 41.000 (có nút trả về), theo % 25.000 +30% → 33.000 (có sẵn số, không phải ô trống)', (vGia().match(/inputMode="numeric"/g) || []).length === 2 && vGia().includes('value="41.000"') && vGia().includes('value="33.000"') && cG.includes('giá tự gõ · cỡ thường') && (cG.match(/Trả về giá nhân 30%/g) || []).length === 1 && cG.includes('quầy 25.000đ · nhân 30%'), vGia());
+    k('F12h không có quyền: ô, nút, công tắc khoá hết', (vMon({ duocSua: false }).match(/disabled=""/g) || []).length === 3 && (vGia({ duocSua: false }).match(/disabled=""/g) || []).length === 5 && !vGia({ duocSua: false }).includes('Trả về') && /class="ban-san-gat"[^>]*disabled=""/.test(xemBs({ duocSua: false })) && xemBs({ duocSua: false }).includes('Chủ quán mới đổi được'));
+    k('F12i mọi sàn đang tắt → vẫn vào chọn món được, công tắc ở nấc tắt', /aria-checked="false"/.test(xemBs({ kenh: dsKn.map((x) => ({ ...x, bat: 0 })) })) && xemBs({ kenh: dsKn.map((x) => ({ ...x, bat: 0 })) }).includes('Bật là hiện ở màn Bán hàng ngay'));
+    const BC = dung('pages', 'Kenh', 'BaoCaoSan.jsx');
+    bang('F14 kỳ báo cáo: hôm nay · tuần này · tuần trước (lùi 7 ngày, vắt năm) · tháng này', ['ngay', 'tuan', 'tuan_truoc', 'thang'].map((x) => BC.thamSoKy(x, '2027-01-03')), [['ngay', '2027-01-03'], ['tuan', '2027-01-03'], ['tuan', '2026-12-27'], ['thang', '2027-01-03']].map(([n, d]) => ({ nhom: n, tu: d, den: d })));
+    const dBc = { so_don: 23, so_huy: 1, tong_gia_kenh: 1610000, giam_quan: 40000, phi: 402500, thue: 72450, du_kien_ve: 1095050 };
+    k('F14b số hiện đúng số máy chủ (không tự cộng trừ); không giảm giá thì không có dòng giảm', chu(BC.veTp('SoSan', { d: { ...dBc, du_kien_ve: 7 } })).replace(/\|/g, '') === 'Số đơn23 (huỷ 1)Tổng bán theo giá sàn1.610.000đGiảm quán chịu−40.000đPhí sàn−402.500đThuế sàn trừ−72.450đDự kiến sàn trả về7đ' && !BC.veTp('SoSan', { d: { ...dBc, giam_quan: 0 } }).includes('Giảm quán'), chu(BC.veTp('SoSan', { d: dBc })));
+    bang('F14c câu khớp / lệch', [{ chua_ghi: true }, { da_chuyen: 1095050, lech: 0 }, { da_chuyen: 1000000, lech: -95050 }, { da_chuyen: 1100000, lech: 4950 }].map(BC.cauLech), ['Chưa ghi số sàn chuyển.', 'Đã ghi 1.095.050đ. Khớp, không lệch đồng nào.', 'Đã ghi 1.000.000đ. Lệch thiếu 95.050đ.', 'Đã ghi 1.100.000đ. Lệch thừa 4.950đ.']);
     const doc = (...p) => fs.readFileSync(path.join(SRC, ...p), 'utf8');
-    k('F12k một chỗ sửa: chỉ BanTrenSan.jsx gọi cửa lưu giá sàn', ['pages/Kho/SanPham.jsx', 'pages/CaiDat/ChuongTrinh.jsx', 'pages/Kenh/CaiDatKenh.jsx'].every((f) => !/luuBanSan|gia-rieng|giaRieng\(/.test(doc(...f.split('/')))) && (doc('pages', 'Kenh', 'BanTrenSan.jsx').match(/luuBanSan\(/g) || []).length === 1);
+    k('F12k một chỗ sửa: chỉ BanTrenSan.jsx gọi cửa lưu giá sàn; trang chứa nó không gửi % / bật tắt của sàn có sẵn', ['pages/Kho/SanPham.jsx', 'pages/CaiDat/ChuongTrinh.jsx', 'pages/Kenh/CaiDatKenh.jsx'].every((f) => !/luuBanSan|gia-rieng|giaRieng\(/.test(doc(...f.split('/')))) && (doc('pages', 'Kenh', 'BanTrenSan.jsx').match(/luuBanSan\(/g) || []).length === 1
+      && /\.\.\.\(form\.id \? \{\} : \{ cong_pn: raPn\(form\.cong\) \}\)/.test(doc('pages', 'Kenh', 'CaiDatKenh.jsx')) && (doc('pages', 'Kenh', 'CaiDatKenh.jsx').match(/cong_pn/g) || []).length === 1 && (doc('pages', 'Kenh', 'CaiDatKenh.jsx').match(/\bbat:/g) || []).length === 1);
     let lechTt = 0; const tinhMc = require(path.join(MAY_CHU, 'kenh', 'tinh.js'));
     for (let g = 1; g <= 60000; g += 7) for (const pn of [0, 45, 230, 250, 335]) if (KN.giaSanTuTinh(g, pn) !== tinhMc.giaKenh(g, pn)) lechTt++;
     k('F12f giá tự tính hiện ở form = giá máy chủ trên 42.860 bộ số; chưa có giá → không hiện số', lechTt === 0 && KN.giaSanTuTinh('', 250) === null && KN.giaSanTuTinh(0, 250) === null, `lệch ${lechTt}`);
@@ -327,6 +346,24 @@ async function main() {
     k('H11b nhật ký: đúng ba dòng, mỗi món một dòng, có tên sàn + tên món', nkS.length === 3 && ['GrabFood › Bánh B', 'GrabFood › Bánh C', 'ShopeeFood › Combo Mới'].every((x) => J(nkS).includes(x)), J(nkS).slice(0, 500));
     await luuNhieu([{ loai: 'mon', id: B.id, san: [D1] }, { loai: 'mon', id: C.id, san: [D1] }, { loai: 'combo', id: CBM, san: [{ kenh_id: s0, ban: false, gia: null }] }]);
     const nvP = await luuSan('mon', A.id, [{ kenh_id: g0, ban: false, gia: null }], {}, the(nv.id)), pin = await luuSan('mon', A.id, [{ kenh_id: g0, ban: false, gia: null }], { pin: '000000' });
+    // bảng điều khiển sàn (chủ quán 27.12 20:40): % + bật / tắt đi cùng lần lưu món
+    const dKe = async (id) => { const x = await mot('SELECT ten, tien_to, mau, bat, cong_pn, phi_pn, thue_pn, thu_tu FROM pos_kenh WHERE id = ?', [id]); return { ...x }; };
+    const BE = Number((await mot("SELECT id FROM pos_kenh WHERE bat = 0 ORDER BY id LIMIT 1")).id), beCu = await dKe(BE), gfCu = await dKe(g0);
+    const nkB = Number((await mot('SELECT COALESCE(MAX(id), 0) AS n FROM pos_nhat_ky_cai_dat')).n);
+    const batBe = await luuNhieu([{ loai: 'mon', id: B.id, san: [{ kenh_id: BE, ban: false, gia: null }] }], { kenh: [{ id: BE, bat: 1, cong_pn: 300 }] });
+    k('H12 bật sàn đang tắt + % 30 + món, MỘT lần lưu: đúng hai cột đổi, tên / phí / thuế giữ nguyên; món A bán ngay giá 39.000', batBe.status === 200 && J(await dKe(BE)) === J({ ...beCu, bat: 1, cong_pn: 300 }) && (await bangSan({ id: BE })).mon[A.id] === 39000 && (await bangSan({ id: BE })).ngung.includes(B.id) && J(await dKe(g0)) === J(gfCu), moTa(batBe) + J(await dKe(BE)));
+    const nkBe = await db.query('SELECT khoa, cu, moi FROM pos_nhat_ky_cai_dat WHERE id > ? ORDER BY id', [nkB]);
+    k('H12b nhật ký: bật, % và món bỏ bán — ba dòng', J(nkBe.map((x) => x.khoa).sort()) === J(['ban_san', 'bat', 'cong_pn']), J(nkBe));
+    const chiPt = await luuNhieu([], { kenh: [{ id: BE, cong_pn: 0 }] }), tat = await luuNhieu([], { kenh: [{ id: BE, bat: 0 }] });
+    k('H12c chỉ đổi % (về 0 — số 0 vẫn ghi) rồi chỉ tắt: không cần kèm món; tắt giữ nguyên % và món đã chọn', chiPt.status === 200 && tat.status === 200 && J(await dKe(BE)) === J({ ...beCu, bat: 0, cong_pn: 0 }) && (await goi('GET', '/kenh/tat-ca')).data.find((x) => x.id === BE).bang_gia.ngung.includes(B.id), J(await dKe(BE)));
+    for (const [ten, kenh2] of [['% âm', [{ id: g0, cong_pn: -1 }]], ['% quá 100', [{ id: g0, cong_pn: 1001 }]], ['% lẻ', [{ id: g0, cong_pn: 25.5 }]], ['% là chữ', [{ id: g0, cong_pn: '250' }]], ['bật = 2', [{ id: g0, bat: 2 }]], ['sàn lạ', [{ id: 999, bat: 1 }]],
+      ['sàn hai lần', [{ id: g0, bat: 1 }, { id: g0, bat: 0 }]], ['khoá lạ (phí)', [{ id: g0, bat: 1, phi_pn: 0 }]], ['không có gì để đổi', [{ id: g0 }]], ['không phải danh sách', { id: g0, bat: 0 }]]) {
+      const x = await luuNhieu([{ loai: 'mon', id: A.id, san: [{ kenh_id: g0, ban: false, gia: null }] }], { kenh: kenh2 });
+      k(`H13 phần sàn sai (${ten}) → 400, không ghi cả món đi kèm`, x.status === 400 && x.code === 'BAN_SAN_SAI' && (await san('mon', A.id))[0][1] === true && J(await dKe(g0)) === J(gfCu), moTa(x));
+    }
+    const bien = await luuNhieu([], { kenh: [{ id: BE, cong_pn: 1000 }] }); k('H13b đúng 100% → nhận', bien.status === 200 && Number((await dKe(BE)).cong_pn) === 1000, moTa(bien));
+    const nvK = await luuNhieu([], { kenh: [{ id: g0, bat: 0 }] }, the(nv.id)), pinK = await luuNhieu([], { kenh: [{ id: g0, bat: 0 }], pin: '000000' });
+    k('H14 nhân viên / sai PIN không đổi được sàn', nvK.status === 403 && pinK.status >= 400 && J(await dKe(g0)) === J(gfCu), moTa(nvK) + moTa(pinK));
     k('H10 nhân viên không sửa được (403); sai PIN không ghi', nvP.status === 403 && pin.status >= 400 && (await san('mon', A.id))[0][1] === true, moTa(nvP) + moTa(pin));
   });
 
