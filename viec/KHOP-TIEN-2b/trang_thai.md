@@ -49,4 +49,4 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 0 · BỎ 0
 ## Bài học
 - KHOÁ: bộ khớp không được có "lệch đã biết" — `thu_KHOPTIEN2B` C1 đòi đúng 0. 228 dòng giả để lâu thì lỗi thật lẫn vào không ai thấy.
 
-HEAD ĐÃ KIỂM: 161d4d58
+HEAD ĐÃ KIỂM: 8a0c8c09
