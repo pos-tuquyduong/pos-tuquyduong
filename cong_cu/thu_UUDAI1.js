@@ -513,15 +513,15 @@ async function main() {
     const ti = docNguon(CLIENT, path.join('BanHang', 'tinh.js'));
     k('S1 BanHangMoi.jsx nạp ordersApi có sẵn và hỏi POST /orders/tinh-thu (không fetch trần)', /import \{[^}]*\bordersApi\b[^}]*\} from '\.\.\/\.\.\/utils\/api'/.test(sa)
       && /ordersApi\.tinhThu\(thanTinhThu\(/.test(sa) && !/\bfetch\s*\(/.test(sa));
-    k('S2 thân tinh-thu và phần `don` của phiên thu dựng từ CÙNG một hàm thanTinhThu (món, khách, mã, phí giao, thẻ, voucher) — không hai bản lệch nhau',
-      /export function thanPhien\([^)]*\) \{\s*const don = thanTinhThu\(gio, khach, ma, giao, vouchers\);/.test(ti) && /thanPhien\(\{ gio, khach, ma, /.test(sa));
+    k('S2 thân tinh-thu và phần `don` của phiên thu dựng từ CÙNG một hàm thanTinhThu (món, khách, mã, phí giao, thẻ, voucher, chương trình) — không hai bản lệch nhau',
+      /export function thanPhien\([^)]*\) \{\s*const don = thanTinhThu\(gio, khach, ma, giao, vouchers, ct\);/.test(ti) && /thanPhien\(\{ gio, khach, ma, /.test(sa));
     k('S3 có số máy chủ → tổng lấy từ kết quả tinh-thu', /const tong = coSo \? Math\.round\(mayChu\.total\) :/.test(sa));
     k('S4 chưa có số máy chủ (hoặc số của giỏ cũ) → không thu', /if \(dangGuiRef\.current \|\| !coSo\) return;/.test(sa)
       && /export const coSoMayChu = \(mayChu, khoa\) => !!mayChu && mayChu\.khoa === khoa && Number\.isFinite\(mayChu\.total\);/.test(ti));
     k('S5 giỏ hiện câu máy chủ ghi (cau_ghi)', /\{mayChu\.cau_ghi && /.test(sa));
     k('S6 tinh-thu lỗi → giữ lý do máy chủ (loiTinh), hiện đúng lý do thay cho "đang hỏi"', /setLoiTinh\(loiTinhGia\(e\)\)/.test(sa)
       && /\{loiTinh \|\| 'Đang hỏi máy chủ giá…'\}/.test(sa));
-    k('S7 tinh-thu hỏi lại khi NỘI DUNG tính tiền đổi (khoá chuỗi khoaTinh: khách, món, mã, giao, voucher)', /const khoa = useMemo\(\(\) => khoaTinh\(gio, khach, ma, giao, vcChon\), \[gio, khach, ma, giao, vcChon\]\);/.test(sa));
+    k('S7 tinh-thu hỏi lại khi NỘI DUNG tính tiền đổi (khoá chuỗi khoaTinh: khách, món, mã, giao, voucher, chương trình)', /const khoa = useMemo\(\(\) => khoaTinh\(gio, khach, ma, giao, vcGui, ct\), \[gio, khach, ma, giao, vcGui, ct\]\);/.test(sa));
     const khoaGio = (ti.match(/export function khoaTinh\([\s\S]*?\n\}/) || [''])[0];
     k('S10 khoá tính tiền theo món + số lượng, KHÔNG theo ghi chú — gõ ghi chú không xoá số máy chủ (vòng soát 3)',
       /soLuong\[m\.product_id\] = \(soLuong\[m\.product_id\] \|\| 0\) \+ m\.quantity/.test(khoaGio) && !/note/.test(khoaGio), khoaGio.slice(0, 80));

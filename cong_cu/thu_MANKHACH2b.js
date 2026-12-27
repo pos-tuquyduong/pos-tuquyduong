@@ -470,7 +470,7 @@ async function main() {
   k('E3 chayPhien: báo phiên cho màn khách SAU phép so giá (nhánh lệch giá không báo) và TRƯỚC chotPhien', iBao > iSo && iSo > 0 && iBao < iChot, `bao=${iBao} so=${iSo} chot=${iChot}`);
   k('E3b chayPhien: CHỈ báo phiên tiền mặt / tài khoản khi quầy có ghép màn khách (không thêm việc cho máy chủ ở quầy không màn)', /if \(coManKhach\) baoManKhach\(phien\.id\);/.test(chay));
   k('E4 BanHangMoi: báo bước thu bằng thanTinhThu (cùng thân phiên) + nhắc lại theo nhịp; không bước → báo null',
-    /manKhach\.baoThu\(thanTinhThu\(gio, khach, ma, giaoThan, donRieng \? \[\] : vcChon\), buocGui\)/.test(bh) && /setInterval\(gui, NHIP_BAO_THU_MS\)/.test(bh) && /manKhach\.baoThu\(null, null\)/.test(bh), '');
+    /manKhach\.baoThu\(thanTinhThu\(gio, khach, ma, giaoThan, donRieng \? \[\] : vcGui, ct\), buocGui\)/.test(bh) && /setInterval\(gui, NHIP_BAO_THU_MS\)/.test(bh) && /manKhach\.baoThu\(null, null\)/.test(bh), '');
   k('E5 BanHangMoi: bước thu gắn KHÓA của ThuTien (dựng lại theo giỏ → bước cũ bỏ) và truyền onBuocThu', /&& buocThu\.khoa === khoaThu \? /.test((bh.match(/const buocGui = [^\n]*/) || [''])[0]) && /onBuocThu=\{/.test(bh));
   k('E6 ManChay.jsx: "Cảm ơn" vẽ bằng <ManCamOn> (một chỗ với bài [D])', /<ManCamOn c=\{tt\.cam_on\} \/>/.test(mc));
   const iChinh = bh.search(/if \(buocThu\.khoa !== khoaThu\) setBuocThu\(buocThuTheoKhoa\(buocThu, khoaThu\)\);/), iGui = bh.indexOf('const buocGui =');

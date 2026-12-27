@@ -291,10 +291,10 @@ module.exports = {
       t.bang('1|0|0', `${await chip.count()}|${await chip.filter({ hasText: '%' }).count()}|${await trang.locator('.bh-chip-voucher.bh-chon').count()}`, 'chip | chip % | chip đang chọn');
     });
     await t.K.dungCombo();
-    await t.buoc('giỏ có combo → nút chương trình mờ kèm lý do; bật chương trình → tab Combo ẩn', async () => {
-      const tab = trang.locator('button.bh-tab', { hasText: /^Combo$/ });
+    await t.buoc('giỏ có combo → nút chương trình mờ kèm lý do; bật chương trình → tab Combo, Nạp, Gift, Thẻ ẩn', async () => {
+      const tab = trang.locator('button.bh-tab', { hasText: /^(Combo|Nạp tiền|Gift card|Thẻ thành viên)$/ });
       await moBan();
-      await tab.click();
+      await tab.filter({ hasText: 'Combo' }).click();
       await trang.locator('.bh-mon-bao', { hasText: COMBO.K1.ten }).locator('button.bh-mon').click();
       const khung = trang.locator('.bh-khung-combo');
       await khung.getByRole('button', { name: /^Thêm vào giỏ/ }).click();
@@ -302,9 +302,9 @@ module.exports = {
       await trang.locator('.bh-ct', { hasText: 'Đơn có combo — bỏ combo trước' }).waitFor();
       t.bang(true, await nut('HSG').isDisabled() && await nut('SN').isDisabled(), 'hai nút khoá');
       await moBan();
-      t.bang(1, await tab.count(), 'tab Combo khi chưa bật');
+      t.dung(await tab.count() > 1, `các tab đơn riêng khi chưa bật: ${await tab.count()}`);
       await batCt('HSG');
-      t.bang(0, await tab.count(), 'tab Combo khi đang bật');
+      t.bang(0, await tab.count(), 'tab Combo / Nạp / Gift / Thẻ khi đang bật');
     });
     await t.buoc('đổi sang kênh sàn → chương trình tự bỏ, nút mờ kèm lý do; về Tại quầy → nút bấm lại được', async () => {
       await t.m.db.run("INSERT OR IGNORE INTO pos_kenh (ten, tien_to, mau, bat) VALUES ('Sàn khớp', 'SKH', '#0a7d33', 1)");
@@ -340,7 +340,7 @@ module.exports = {
       const hop = trang.locator('div[style*="position: fixed"]').filter({ hasText: 'Tổng cộng:' });
       await hop.getByText(d1.code).first().waitFor();
       await hop.getByText('14.750đ').first().waitFor();
-      await hop.locator('h3', { hasText: `Sản phẩm · 🎓 ${CT.HSG.ten}` }).waitFor();
+      await hop.locator('h3', { hasText: new RegExp(`Sản phẩm\\s*·\\s*${CT.HSG.ten}`) }).waitFor();
     });
     const tr3 = await t.doc.chup(null);
     await t.buoc('huỷ N1 → báo cáo ngày trừ đúng 14.750', async () => {

@@ -570,7 +570,7 @@ export default function Orders() {
 
               {/* Sản phẩm */}
               <div style={{ marginBottom: '1rem' }}>
-                <h3 style={{ fontSize: '1rem', marginBottom: '0.5rem', marginTop: 0 }}><ShoppingCart className="ic" size="1em" /> Sản phẩm{phiGiao?.id === selectedOrder.id && phiGiao.ct && ` · 🎓 ${phiGiao.ct.ten}`}</h3>
+                <h3 style={{ fontSize: '1rem', marginBottom: '0.5rem', marginTop: 0 }}><ShoppingCart className="ic" size="1em" /> Sản phẩm{phiGiao?.id === selectedOrder.id && phiGiao.ct && <> · <Gift className="ic" size="1em" /> {phiGiao.ct.ten}</>}</h3>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                   <thead>
                     <tr style={{ borderBottom: '2px solid var(--vien)' }}>

@@ -105,7 +105,7 @@ DOT_BIEN = [
   ('BV-CT1C-MOI-VOUCHER-PHAN-TRAM', [(BH, 'vi={voucherCuaCt(viVoucher, ct)}', 'vi={viVoucher}', 1)], r'✗ voucher 10 %', KB),
   ('VS-CT1C-CHO-VOUCHER-GIU-PHAN-TRAM', [(BH, '    setVcChon((ds) => ds.filter((x) => duoc.includes(x)));\n', '    if (!c.cho_voucher) setVcChon((ds) => ds.filter((x) => duoc.includes(x)));\n', 1)], r'✗ voucher 10 %', KB),
   ('BV-CT1C-DANG-BAT-CON-TAB-COMBO', [(BH, '{!kenh && !ct && dsCombo.length > 0', '{!kenh && dsCombo.length > 0', 1)], r'✗ giỏ có combo', KB),
-  ('BV-CT1C-CHI-TIET-DON-THIEU-NHAN', [('client/src/pages/Orders.jsx', '{phiGiao?.id === selectedOrder.id && phiGiao.ct && ` · 🎓 ${phiGiao.ct.ten}`}', '', 1)], r'✗ 📦 Đơn', KB),
+  ('BV-CT1C-CHI-TIET-DON-THIEU-NHAN', [('client/src/pages/Orders.jsx', '{phiGiao?.id === selectedOrder.id && phiGiao.ct && <> · <Gift className="ic" size="1em" /> {phiGiao.ct.ten}</>}', '', 1)], r'✗ 📦 Đơn', KB),
   # ── tờ bill (utils/hoaDon.js) ──
   ('BV-CT1C-BILL-MOT-PHAN', [(HD, 'if (ct && !ctGon) to.mon = monHaiPhan(hd.mon, to.mon, ct, chu);', '', 1)], r'✗ E1 ', B),
   ('VS-CT1C-TOPPING-RA-PHAN-KHAC', [(HD, "(x.topping_cua == null ? x : monGoc[x.topping_cua]).ct_phan === 'mien'", "x.ct_phan === 'mien' && x.topping_cua == null", 1)], r'✗ E1 ', B),
