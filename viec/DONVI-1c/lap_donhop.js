@@ -1,7 +1,7 @@
 /**
  * Chạy lặp cong_cu/thu_DONHOP1.js trên BẢN CHÉP (git archive ra thư mục tạm), lúc máy bận — chứng minh D3 / D4 / D5 hết thất thường.
- *   node viec/DONVI-1c/lap_donhop.js <cây: goc|moi> <bài: cu|moi> <cửa hoá đơn: thuong|cham|sai|hong> <số lần> <số tiến trình ăn máy>
- * goc = 259d5a6^ · moi = HEAD. Cửa hoá đơn (sửa server/routes/hoaDon.js của bản chép): cham = trả lời trễ 1,5 giây · sai = trễ + đơn không
+ *   node viec/DONVI-1c/lap_donhop.js <cây: goc|moi> <bài: cu|moi> <cửa hoá đơn: thuong|rung|cham|sai|hong> <số lần> <số tiến trình ăn máy>
+ * goc = 259d5a6^ · moi = HEAD. Cửa hoá đơn (sửa server/routes/hoaDon.js của bản chép): rung = trễ ngẫu nhiên 0–400 ms · cham = trễ 1,5 giây · sai = trễ + đơn không
  * giao mà mang phí 16.000 (màn sẽ hiện dòng thừa) · hong = luôn lỗi 500. Chỉ dừng tiến trình do chính nó mở;
  * tiến trình ăn máy tự hết sau 10 phút (bị dừng ngang cũng không sót).
  */
@@ -24,6 +24,7 @@ let ma = fs.readFileSync(duong, 'utf8');
 const doi = (a, b) => { if (ma.split(a).length !== 2) throw new Error(`neo khớp ${ma.split(a).length - 1} lần: ${a}`); ma = ma.replace(a, () => b); };
 const CUA = "router.get('/:id', authenticate, async (req, res) => {";
 if (cua === 'cham' || cua === 'sai') doi(CUA, `${CUA} await new Promise((r) => setTimeout(r, 1500));`);
+if (cua === 'rung') doi(CUA, `${CUA} await new Promise((r) => setTimeout(r, Math.random() * 400));`);
 if (cua === 'sai') doi('phi_giao: phiGiao,', 'phi_giao: phiGiao || 16000,');
 if (cua === 'hong') doi(CUA, `${CUA} return res.status(500).json({ error: 'thử' });`);
 fs.writeFileSync(duong, ma);
@@ -41,3 +42,4 @@ for (let i = 1; i <= Number(n); i++) {
   console.log(`lần ${i}: thoát ${r.status} · ca D xanh ${xanhD} · đỏ ${hong.length} · ${Math.round((Date.now() - t) / 1000)} giây · tải máy ${os.loadavg()[0].toFixed(1)}${hong.length ? ' · ' + hong.slice(0, 2).map(cat).join(' | ') : ''}${chua.length ? ' · ' + chua[0].trim().slice(0, 160) : ''}`);
 }
 console.log(`SẠCH ${sach}/${n} · đỏ theo ca: ${JSON.stringify(dem)}`);
+process.exit(0);   // còn tiến trình ăn máy đang mở thì Node không tự thoát
