@@ -271,6 +271,9 @@ async function main() {
     k('F12b số đang bán đúng máy chủ: combo Shopee giá riêng 59.000; món tick sẵn, giá tự tính 38.000', mCb.san[1].ban === true && mCb.san[1].gia_rieng === 59000 && J(mA.san.map((x) => [x.ban, x.gia_rieng])) === J([[true, null], [true, null]]) && BS.dangGo(mA, mA.san[0]).gia === 38000, J([mCb.san, mA.san]));
     const sa = { [mA.khoa]: { [GF.id]: { go: '41.000' }, [SF.id]: { ban: false } }, [mCb.khoa]: { [SF.id]: { go: '59.000' }, [GF.id]: { ban: mCb.san[0].ban } } };
     k('F12c thân lưu: chỉ gửi món + sàn CÓ đổi (gõ lại đúng số cũ = không đổi), "41.000" → 41000', J(BS.thanLuu(dsM, sa)) === J({ ds: [{ loai: 'mon', id: Number(A.id), san: [{ kenh_id: GF.id, ban: true, gia: 41000 }, { kenh_id: SF.id, ban: false, gia: null }] }] }), J(BS.thanLuu(dsM, sa)));
+    k('F12c2 gõ lại cùng số nhưng khác cách viết ("59000" thay "59.000") → không coi là đổi', J(BS.thanLuu(dsM, { [mCb.khoa]: { [SF.id]: { go: '59000' } } })) === J({ ds: [] }), J(BS.thanLuu(dsM, { [mCb.khoa]: { [SF.id]: { go: '59000' } } })));
+    const dsNg = KN.dsBanSan(dsKn.map((x) => (x.id === GF.id ? { ...x, bang_gia: { ...x.bang_gia, ngung: [Number(A.id)] } } : x)), monMan).find((x) => x.khoa === mA.khoa);
+    k('F12c3 món đã bỏ bán ở Grab → danh sách mở ra không tick ở Grab, vẫn tick ở Shopee', J(dsNg.san.map((x) => x.ban)) === J([false, true]), J(dsNg.san));
     k('F12d ô giá gõ sai → câu lỗi có tên món + sàn, không gửi gì', BS.thanLuu(dsM, { [mA.khoa]: { [GF.id]: { go: '41,5' } } }).loi?.startsWith('Trà A, GrabFood: Giá riêng là số đồng nguyên') && !BS.thanLuu(dsM, { [mA.khoa]: { [GF.id]: { go: '41,5' } } }).ds);
     const xemBs = (them) => BS.ve({ kenh: dsKn, mon: monMan, duocSua: true, laChu: true, tai() {}, ...them }), v1 = xemBs();
     const cV = chu(v1).replace(/\|/g, '');

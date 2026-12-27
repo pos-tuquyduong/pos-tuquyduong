@@ -76,8 +76,8 @@ DOT_BIEN = [
   ('VS-NHAT-KY-MOT-MON', D, 'for (const d of ds) Object.assign(ra, await nk.chupDong', 'for (const d of ds.slice(0, 1)) Object.assign(ra, await nk.chupDong', r'H11b'),
   # màn "Bán trên sàn"
   ('VS-DS-SAN-TAT', KN, 'const bat = (ds || []).filter((k) => k.bat);', 'const bat = ds || [];', r'F12 '),
-  ('VS-DS-MON-NGUNG', KN, '!(b.ngung || []).includes(p.id)', 'true', r'F12|H'),
-  ('VS-LUU-CA-KHONG-DOI', CK, 'if (ban !== x.ban || gia !== x.gia_rieng) san.push', 'san.push', r'F12c'),
+  ('VS-DS-MON-NGUNG', KN, '!(b.ngung || []).includes(p.id)', 'true', r'F12c3'),
+  ('VS-LUU-CA-KHONG-DOI', CK, 'if (ban !== x.ban || gia !== x.gia_rieng) san.push', 'san.push', r'F12c2'),
   ('VS-LUU-BO-LOI', CK, "if (loi) return { loi: `${d.ten}, ${x.ten}: ${loi}` };", 'if (loi) continue;', r'F12d'),
   ('VS-O-GIA-LUC-TAT', CK, '            {ban\n', '            {true\n', r'F12g'),
   ('VS-GIA-TU-TINH-MAN', KN, '(1000 + Number(congPn))) / 1000000) * 1000', '(1000 + Number(congPn))) / 1000)', r'F12f|F12b'),
