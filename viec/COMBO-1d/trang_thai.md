@@ -43,7 +43,7 @@ PHẢI GIỮ NGUYÊN:
 SOÁT LẦN CUỐI: chat soát thay
 
 ## Kiểm cuối
-KIEM_CUOI
+- `node kiem_tra_truoc_khi_giao.js --day-du` trên `7330e89c`: PASS 280 · FAIL 0 · CẢNH BÁO 3. Commit sau đó chỉ thêm hồ sơ này.
 - Bản mẫu 573 đạt · 0 hỏng (trước 554).
 
 ## Báo cáo
@@ -60,4 +60,4 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 0 · BỎ 0
 ## Bài học
 - KHOÁ: combo bật ở sàn A phải bị từ chối ở sàn B — ca C1b (đột biến VS-CONG-TAC-SAN-KHAC từng sống).
 
-HEAD ĐÃ KIỂM: SHA_KIEM
+HEAD ĐÃ KIỂM: 7330e89c
