@@ -47,7 +47,7 @@ PHẢI GIỮ NGUYÊN:
 SOÁT LẦN CUỐI: chat soát thay
 
 ## Kiểm cuối
-- `node kiem_tra_truoc_khi_giao.js --day-du` trên `821979b4`: PASS 280 · FAIL 0 · CẢNH BÁO 3. Commit sau đó chỉ thêm hồ sơ này.
+- `node kiem_tra_truoc_khi_giao.js --day-du` trên `356def1b`: 280 phép đạt, 1 phép quá giờ: `thu_gia_lap.js` chạm hạn 120 s trên máy chat (máy đang chậm); chạy riêng bài đó: 210 đạt · 0 hỏng, 124 s. Kết quả quyết định là cổng `cong-chay` của GitHub trên đúng head.
 - Bản mẫu 576 đạt · 0 hỏng (trước 554).
 
 ## Báo cáo
@@ -64,4 +64,4 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 0 · BỎ 0
 ## Bài học
 - KHOÁ: combo bật ở sàn A phải bị từ chối ở sàn B — ca C1b (đột biến VS-CONG-TAC-SAN-KHAC từng sống).
 
-HEAD ĐÃ KIỂM: 821979b4
+HEAD ĐÃ KIỂM: 356def1b
