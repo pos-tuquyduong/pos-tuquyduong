@@ -1,0 +1,54 @@
+KH-THEM-TT-2 — bằng chứng ĐỎ (K3). Bài thử chạy ở commit aa8ae57 (chỉ có bài thử, code + hợp đồng còn là GỐC v74), rồi chạy lại ở 725578f (đã vá). Dòng ✗ cắt ngắn.
+
+SỐ CA cong_cu/thu_KHTHEMTT2.js: 62
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 247
+SỐ CA cong_cu/thu_CT1b.js: 132
+SỐ CA cong_cu/thu_DIEMHESO2.js: 43
+SỐ CA cong_cu/thu_DIEMHESO3.js: 93
+SỐ CA cong_cu/thu_GIOVANG1.js: 67
+SỐ CA cong_cu/thu_LOINHO1.js: 46
+SỐ CA cong_cu/thu_TANGTAY1.js: 57
+
+═══ 1. node cong_cu/thu_KHTHEMTT2.js — GỐC: TỔNG: 30 đạt · 32 hỏng · 62 ca (thoát 1) · đã vá: TỔNG: 62 đạt · 0 hỏng · 62 ca ═══
+(30 ca xanh trên gốc = phần sổ / ví cộng tay và các ca "phải KHÔNG đổi" — chúng chứng minh số tính tay đúng với sổ, không phụ thuộc bản vá)
+  ✗ A1 chưa hoàn gì — App: … tay {"mp":0,"den":0,…} · chi tiết {"da_tra":55000,"vao":null,"ngoai":[],"sau":55000}   (thiếu hai trường)
+  ✗ A1a danh sách: nguyên câu trả lời của một đơn thường = bản v74 viết tay + hai trường mới (so bằng)
+  ✗ A1b chi tiết: nguyên câu trả lời (trừ tờ hoá đơn) = bản v74 viết tay + hai trường mới (so bằng)
+  ✗ A2 mọi đơn đều CÓ hai trường …  — [[null,null],[null,null],[null,null]]
+  ✗ B1 hoàn một phần 15.000 vào tài khoản — tay mp 15000 · App không có số
+  ✗ B2 hoàn hai lần 15.000 + 7.000 (đơn trả QR)
+  ✗ B3 tiền mặt 7.000 + tài khoản 5.000 + chuyển khoản 4.000
+  ✗ B4 hoàn HẾT 55.000 vào tài khoản
+  ✗ B5 hoàn một phần 15.000 rồi huỷ
+  ✗ B6 huỷ không đền, không hoàn trước
+  ✗ C1 đền một món 10.000 — tay sau 45000 · App 55000
+  ✗ C1b đền thêm món thứ hai 4.000 — tay sau 41000 · App 55000
+  ✗ C2 đền 10.000 rồi hoàn một phần 15.000 — tay sau 30000
+  ✗ C3 đền 10.000 rồi hoàn nốt 45.000 — tay sau 0 · App 10000
+  ✗ C4 đền 10.000 rồi huỷ — tay sau 45000
+  ✗ C5 đền 10.000 + hoàn TK 5.000 + tiền mặt 3.000 rồi huỷ — tay sau 37000
+  ✗ D1 đơn App: quà chào mừng 20.000 + QR 35.000; hoàn 10.000, đền 5.000
+  ✗ D2 / D2b / D2d ví mẹ 20.000 + tiền mặt 35.000 …
+  ✗ D3 ví mẹ 40.000 + tiền mặt 15.000, đền 30.000 rồi huỷ
+  ✗ D4 combo 59.000 + món lẻ 40.000
+  ✗ D5 đơn nợ cũ: trả 25.000, nợ 30.000
+  ✗ D6 / D6b đơn App chưa trả · khách tự huỷ
+  ✗ D7 đơn số lẻ 38.250
+  ✗ D8 kết thúc gói trả 200.000 vào ví
+  ✗ D9 / D9b duyệt hoàn ví cũ
+  ✗ D10 đền 60.000 trên đơn 55.000 (dữ liệu lệch)  — 55000 · undefined
+  ✗ E1 bốn đơn một trang: số về ĐÚNG đơn
+  ✗ S3 chính khách A thấy đủ
+
+═══ 2. node cong_cu/thu_HOPDONG_KH.js — GỐC: 246 đạt · 1 hỏng · đã vá: 247 đạt · 0 hỏng ═══
+  ✗ v75: /don + /don/:ma có hoan_vao_tai_khoan_mot_phan, den_bu (khối máy đọc + dòng bảng) …  — thiếu: khối máy đọc /don hoan_vao_tai_khoan_mot_phan, …
+
+(vòng sửa 1: thêm vế bắt câu cũ v60 / v70 — ở 25b5498, hợp đồng chưa sửa: 246 đạt · 1 hỏng, ✗ v75 … thiếu: Ghi chú v70 còn câu "chưa có khoản hoàn nào → bằng da_tra", Ghi chú v60 chưa nhắc hoan_vao_tai_khoan_mot_phan)
+
+═══ 3. Sáu bài ghim số phiên bản hợp đồng (74 → 75) — mỗi bài đỏ ĐÚNG một ca trên gốc, xanh trọn sau vá ═══
+  cong_cu/thu_CT1b.js       131 đạt · 1 hỏng · 132 ca   ✗ J2 HOP_DONG_API_KH.md: PHIEN_BAN 75
+  cong_cu/thu_DIEMHESO2.js   42 đạt · 1 hỏng            ✗ A4 HOP_DONG_API_KH.md: PHIEN_BAN 75
+  cong_cu/thu_DIEMHESO3.js   92 đạt · 1 hỏng            ✗ A2 HOP_DONG_API_KH.md: PHIEN_BAN 75
+  cong_cu/thu_GIOVANG1.js    66 đạt · 1 hỏng            ✗ C24 HOP_DONG_API_KH.md: PHIEN_BAN 75
+  cong_cu/thu_LOINHO1.js     45 đạt · 1 hỏng            ✗ B11 hợp đồng /api/kh: PHIEN_BAN 75
+  cong_cu/thu_TANGTAY1.js    56 đạt · 1 hỏng            ✗ N5d HOP_DONG_API_KH.md: PHIEN_BAN 75

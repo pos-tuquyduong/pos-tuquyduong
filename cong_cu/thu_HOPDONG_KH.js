@@ -297,6 +297,17 @@ async function main() {
     ...['`GET /menu` → `combo[]`', 'gia_le', 'mac_dinh', 'chenh', 'gia_hang', 'het_hang', 'mua_kem', '"chon"', 'thanh_phan[]', 'co_ten', 'tich_diem', 'cỡ CỐ ĐỊNH', 'topping_toi_da_phan', 'COMBO_CHI_VOUCHER_TIEN', 'KHÔNG bao giờ có combo', 'món đó trả `co: "thuong"`', '(luôn có trong `data[]`)'].filter((c) => !ghiV74.includes(c))];
   k('v74: /menu có khoá combo, bốn dòng bảng dẫn "Ghi chú v74", 6 mã COMBO_*, ghi chú đủ trường + hai câu trả lời App, nhật ký COMBO-1c; tin đăng nhập tại quầy ghi đúng v73',
     thieuCb.length === 0 && /^- v74 · [^\n]*COMBO-1c/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 74 && /"tai_khoan"` —\n\s+v73, xem "Ghi chú v73"/.test(md), `thiếu: ${thieuCb.join(', ')} · v${HD.phien_ban}`);
+  // v75 (KH-THEM-TT-2): hai trường số ở /don + /don/:ma, da_tra_sau_hoan trừ thêm phần đền; ghi chú có ví dụ số, nói rõ đơn huỷ / ví mẹ / kết thúc gói. ĐỎ trên hợp đồng gốc (v74).
+  const ghiV75 = cat(md, '### Ghi chú v75 —', '\n### ');
+  const thieuV75 = [...[['/don', 'data[].'], ['/don/:ma', 'don.']].flatMap(([d, t]) => ['hoan_vao_tai_khoan_mot_phan', 'den_bu'].filter((f) => !traCua(d).includes(t + f)).map((f) => `khối máy đọc ${d} ${f}`)),
+    ...['GET /don', 'GET /don/:ma'].filter((d) => !['`hoan_vao_tai_khoan_mot_phan`', '`den_bu`', 'Ghi chú v75'].every((c) => dong74(d).includes(c))).map((d) => `dòng bảng ${d}`),
+    ...['`hoan_vao_tai_khoan_mot_phan`', '`den_bu`', '`da_tra_sau_hoan`', 'CHƯA huỷ', 'ví mẹ', 'kết thúc gói', '55.000', '10.000', 'không âm'].filter((c) => !ghiV75.includes(c)),
+    ...(/trừ thêm phần đền[^\n]*"Ghi chú v75"/.test(ghiV67) ? [] : ['Ghi chú v70 chưa trỏ sang v75']),
+    // soát vòng 1 (K4): câu CŨ ở v60 / v70 thành sai từ v75 phải được SỬA, không chỉ nối thêm câu trỏ
+    ...(ghiV67.includes('chưa có khoản hoàn nào → bằng') || !ghiV67.includes('chưa có khoản hoàn nào và chưa được đền → bằng') ? ['Ghi chú v70 còn câu "chưa có khoản hoàn nào → bằng da_tra"'] : []),
+    ...(cat(md, '### Ghi chú v60 —', '\n### ').includes('`hoan_vao_tai_khoan_mot_phan`') ? [] : ['Ghi chú v60 chưa nhắc hoan_vao_tai_khoan_mot_phan'])];
+  k('v75: /don + /don/:ma có hoan_vao_tai_khoan_mot_phan, den_bu (khối máy đọc + dòng bảng); "Ghi chú v75" đủ ý + ví dụ số; Ghi chú v70 trỏ v75; nhật ký KH-THEM-TT-2; PHIEN_BAN ≥ 75',
+    thieuV75.length === 0 && /^- v75 · [^\n]*KH-THEM-TT-2/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 75, `thiếu: ${thieuV75.join(', ')} · v${HD.phien_ban}`);
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
