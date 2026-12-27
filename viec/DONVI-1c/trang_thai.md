@@ -172,6 +172,8 @@ SOÁT LẦN CUỐI: chat soát thay
 > **Ghi chú (không phải lỗ hổng):** lọc hộ ở màn Đơn là cách trình bày, không phải tường bí mật (Phát hiện 5); trước nhánh này họ đã thấy hết, nên không phải quyền mới bị lộ.
 > **Chưa soát được:** chưa chạy gì (máy chủ, trình duyệt, Turso thật); `client/dist` bỏ qua; ảnh không mở.
 
+Sau lần 2 còn đổi: `2c35ffc4` (bỏ một vế thừa ở nhận hộ của dòng lệch) và `9ac45f2f` (Reports.jsx: cách truyền lời báo lỗi). Không đụng cửa, quyền, câu ghi hay SQL nên không soát lần 3 (tối đa 2 lần) — nói rõ để chat soát xem.
+
 SOÁT BẢO MẬT: ĐẠT
 
 ## CHƯA KIỂM
@@ -188,11 +190,13 @@ SOÁT BẢO MẬT: ĐẠT
 - Bảng nhiều mẫu nhận dạng → mỗi mẫu một ca + một đột biến (D2b, D2c); khoá nhiều phần → mỗi phần một ca "bỏ phần đó" (O9b, O13, O13b).
 - Màn có nhịp tự tải mà chặn trả lời muộn → phải có ca "máy chủ treo, nhịp ngắn hơn hạn chờ" (O12) và ca "lệnh ghi về sau khi đã đổi thứ đang xem" (O14).
 - Giữ ô đang gõ thì buộc theo khoá dữ liệu (kỳ), không theo "đang chạy" (D11, D12).
+- Ca đọc màn: thứ hiện ra sau một lần gọi máy chủ thì phải chờ nó; ca "KHÔNG có dòng X" phải chờ tải xong rồi mới đếm 0 (thu_DONHOP1 D3–D5; `lap_donhop.js` dựng lại).
 **NGUYÊN TẮC (đề xuất thêm vào KHUON_LOI.md — ngoài Phạm vi, chưa làm)**
 - K4 · "Lượt mới nhất" không phải "đúng dữ liệu đang xem": chặn trả lời muộn theo KHOÁ dữ liệu (ngày + hộ + kỳ). Đã gây: vòng sửa đếm lượt làm mất dải vàng khi máy chủ treo, cả quán một hộ.
 - K1 · Nhận khoá từ câu mô tả thì neo ở đúng chỗ máy ghi; câu có chữ người gõ, và cả dòng gốc đã bị xoá ("đơn null"), đều phải thử.
 - K3 · Dữ liệu ca thử phải là thứ đường ghi thật sinh ra được — đọc hàm ghi trước khi INSERT tay.
 - K4 · Suy hộ của một dòng qua bảng khác → hỏi "dòng gốc bị xoá thì sao" (Phát hiện 1).
+- K3 · "N lần sạch lúc máy bận" chưa là bằng chứng nếu bài CŨ cũng sạch trong cùng khung — phải làm chậm đúng chỗ đua cho bài cũ đỏ trước (đã có trong luật; ở đây suýt báo 6/6 mà bài cũ cũng 6/6).
 **BỎ:** `sed -i`, `cd` ghép `;` bị người gác chặn — đã có câu hướng dẫn trong lời chặn. Bài cũ `thu_DOISOATNHANH` đỏ vì canh nguyên chuỗi mã, hành vi không đổi → viết lại phía code cho đúng khuôn, không sửa bài.
 
 ## Bài thử cũ thu_DONHOP1.js (chat POS nhờ trong phiên, 27.12)
@@ -208,3 +212,46 @@ Thấy thêm: D4 cũ xanh oan — màn hiện dòng phí thừa ở đơn không
 - cong_cu/thu_DONHOP1.js — D3, D5 chờ dòng "Phí giao:" hiện rồi mới đọc, D4 chờ hoá đơn về rồi mới đếm 0: hết đỏ oan khi máy chậm (cổng PR 287); không đổi số mong, không bớt ca
 ```
    Lưu ý: có mục này thì cổng chạy thêm BẢN CŨ của bài trên code mới, mà bản cũ vẫn thất thường → máy của cổng chậm thì còn có thể đỏ oan một lần nữa; chạy lại job là được. Gộp xong thì hết hẳn.
+
+## Kết quả kiểm
+- `thu_DONVI1c.js` 110/0 · `thu_DONVI1cUI.js` 57/0 · trên code gốc: 12 đạt 92 hỏng · 4 đạt 30 hỏng. Bài cũ `thu_DOISOATNHANH` 39/0, `thu_BAO1a` 110/0, `thu_DONHOP1` 47/0.
+- Đột biến: lượt trọn ở `2c35ffc4` 144/144 BẮT, đối chứng xanh cả ba bài. Sau đó `9ac45f2f` chỉ đổi Reports.jsx → chạy lại đúng 5 đột biến của file đó: 5/5 BẮT.
+- `bash ban_mau_pos/chay_thu.sh`: 502 đạt · 0 hỏng.
+- `--day-du` chạy trọn lần đầu ra 1 lỗi: `thu_BAO1a` D2 đếm lời báo lỗi ở Reports.jsx (mình đã gom về một hàm; hành vi không đổi) → sửa code về đúng khuôn, không sửa bài. Một lượt trước đó `thu_gia_lap` quá 120 giây vì mình đang bơm tải cho phép chạy lặp; lượt máy rảnh xanh.
+- Cổng `node tu_chay/cong.js chay . 259d5a6^ HEAD viec/DONVI-1c` (ở `9ac45f2f`):
+```
+· A13 bỏ chạy trùng `npm test` — bản --day-du của nó (lenh_kiem_day_du) chạy lại toàn bộ
+· A13 `node kiem_tra_truoc_khi_giao.js --day-du`: 1336 s / trần 1800 s
+· CẢNH BÁO A16: `cong_cu/thu_DONVI1c.js` chạy trên gốc in 104 ca ≠ 110 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+· CẢNH BÁO A16: `cong_cu/thu_DONVI1cUI.js` chạy trên gốc in 34 ca ≠ 57 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✗ [A11] bài thử `cong_cu/thu_DONHOP1.js` XANH trên code gốc — bài thử vô giá trị (K3), phải đỏ trước khi vá
+✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+```
+
+## Đếm nghiệm thu
+| # | Mục của phiếu | Bằng chứng |
+|---|---|---|
+| 1 | Đỏ trên gốc → xanh; đột biến từng cửa, có đối chứng | `bang_chung_do.txt`; `dot_bien.py` 144/144 |
+| 2 | Tổng hai hộ = cả quán từng đồng; so với Chi Mai | S3 (từng cửa báo cáo), T6, T14; so với Chi Mai: S8 (8 ngày × 2 hộ) |
+| 3 | Quán một hộ giống từng byte; đơn cũ → hộ 1 | S1, S1g, S2, K1, Q0, T16 |
+| 4 | Đơn hộ kia không lẫn; bill chờ có nhãn; hoàn / đền trừ ở hộ của bill gốc | O1–O11; C5, C5b |
+| 5 | Ngưỡng dưới / đúng / trên 80 %; Excel mở lại đúng tổng | T8, T8b; T12–T15; mở bằng thư viện `xlsx`, chưa mở bằng Excel thật |
+| 6 | Két hai nút; "thừa rồi mất đúng số thừa" phải báo lệch khi đếm lần mới | Q1–Q12 (Q1 = dãy thừa rồi mất) |
+| 7 | Ảnh 390 + 1024 | `anh/`, mục Ảnh để chủ quán chốt |
+| 8 | `--day-du`, bản mẫu, cổng | bản mẫu và `--day-du` xanh; cổng CHƯA đạt — còn đúng một lý do A11 của `thu_DONHOP1.js`, hết khi phiếu có mục ở `## Câu hỏi` |
+
+## Báo cáo
+```
+VIỆC:        DONVI-1c — báo cáo, màn Đơn theo hộ đang bán, tab Thuế, hai nút đếm két
+ĐÃ SỬA:      server/ho/{loc,thue,ket}.js, server/routes/{reports,orders,packages,don-mo-rong}.js, server/kenh/{duong,tinh}.js, server/chimai/duLieu.js, server/utils/{doanhThuNgay,doiSoat,donQuay}.js, server/nang_cap/122_ket_lan_dem.js;
+             client: BaoCaoThue, NhanHo, KetHo, DoiSoat, SoSach, BaoCaoKenh, Orders, DanhSachDon, Reports + dựng lại client/dist; bài cũ cong_cu/thu_DONHOP1.js (D3, D4, D5 chờ hoá đơn về)
+BÀI THỬ:     chạy trên bản chưa vá → ĐỎ (92 ca máy chủ, 30 ca màn); sau khi vá → XANH 110 + 57. Đột biến 144/144 bị bắt. thu_DONHOP1: cùng khung máy bận, bài cũ đỏ 5/5 lần, bài mới sạch 10/10
+ĐÃ RÀ K4:    mọi câu đọc tiền ở báo cáo / đối soát / sổ sách / kênh / gói qua một kính lọc (server/ho/loc.js); mọi chỗ gọi loadOrders sau lệnh ghi (6 chỗ); mọi kiểu mô tả dòng lệch.
+             KHÔNG đổi: quán một hộ, công thức tiền, đường tạo / huỷ / thu đơn, /api/kh, hợp đồng Chi Mai, dòng đếm két cũ (mục "Ảnh hưởng")
+CHƯA KIỂM:   xem mục "CHƯA KIỂM" — Turso thật khi bật hộ thứ hai, điện thoại thật, Excel thật, cách tính thuế với kế toán
+GIT:         xem dòng HEAD ĐÃ KIỂM ở cuối file
+BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 5 · BỎ 2 — mục "Bài học"
+```
+Thử tay trên điện thoại: (1) Báo cáo › Thuế: xem số tháng này, bấm Xuất sổ doanh thu, mở tệp Excel. (2) Hôm nay › Đối soát › khay đã đếm một lần: thấy hai nút "Sửa số vừa đếm" / "Đếm lần mới". (3) Đơn: đổi ô "Đơn của hộ" (khi quán có hai hộ), danh sách đổi theo.
+
+HEAD ĐÃ KIỂM: 9ac45f2f
