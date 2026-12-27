@@ -75,7 +75,7 @@ async function phanClient() {
     k('A3b "Khách & thẻ" = Hạng thành viên · Điểm & quà · Gói nạp tiền (Gói nạp tiền CUỐI — A1)',
       js(tenNut(luoi).find(([t]) => t === 'Khách & thẻ')?.[1]) === js(['Hạng thành viên', 'Điểm & quà', 'Gói nạp tiền']), js(tenNut(luoi)));
     k('A3c "Cài đặt quán" = Thông tin quán & giờ mở cửa · Âm thanh · Giao hàng · Kênh bán · In bill & tem · Màn khách · Cỡ ly · PIN chủ quán · Sao lưu · Nhãn món · Nhu cầu món · App khách hàng · Đánh giá Google (AM-THANH-1 thêm Âm thanh; DANH-GIA-1 thêm Đánh giá Google; CO-LY-1 thêm Cỡ ly; ANH-O-2 thêm Nhãn món + Nhu cầu món; KENH-1a thêm Kênh bán)',
-      js(tenNut(luoi).find(([t]) => t === 'Cài đặt quán')?.[1]) === js(['Thông tin quán & giờ mở cửa', 'Âm thanh', 'Giao hàng', 'Kênh bán', 'In bill & tem', 'Màn khách', 'Cỡ ly', 'PIN chủ quán', 'Sao lưu', 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', 'Nhu cầu món', 'App khách hàng', 'Đánh giá Google']));
+      js(tenNut(luoi).find(([t]) => t === 'Cài đặt quán')?.[1]) === js(['Thông tin quán & giờ mở cửa', 'Âm thanh', 'Giao hàng', 'Bán trên sàn', 'In bill & tem', 'Màn khách', 'Cỡ ly', 'PIN chủ quán', 'Sao lưu', 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', 'Nhu cầu món', 'App khách hàng', 'Đánh giá Google']));
     k('A3d "Khuyến mãi" 6 nút (THONG-BAO-KM-1: + Thông báo cho khách; GIAM-DOT-1: + Đợt giảm giá) · "Nhân viên" 4 nút (+ Nhật ký Cài đặt — NHATKY-CAIDAT-1; + Nhật ký hoạt động — NHAT-KY-1)',
       js(luoi.filter((g) => ['Khuyến mãi', 'Nhân viên'].includes(g.ten)).map((g) => g.nut.length)) === js([6, 4]));
     const goiNap = luoi.flatMap((g) => g.nut).find((n) => n.ten === 'Gói nạp tiền');
@@ -85,7 +85,7 @@ async function phanClient() {
     const nv = f(menu, 'luoiQuanLy')(chiCo('view_reports'));
     k('A3e nhân viên chỉ có view_reports: lưới trống (Báo cáo / Đối soát mở từ "Hôm nay")', js(tenNut(nv)) === js([]), js(tenNut(nv)));
     k('A3f chỉ có manage_products: thấy "Gói nạp tiền" (K5 — quyền cũ giữ) + "Kênh bán" (KENH-1a: xem bảng giá kênh — GET /kenh/tat-ca cùng quyền)',
-      js(tenNut(f(menu, 'luoiQuanLy')(chiCo('manage_products')))) === js([['Khách & thẻ', ['Gói nạp tiền']], ['Cài đặt quán', ['Kênh bán']]]));
+      js(tenNut(f(menu, 'luoiQuanLy')(chiCo('manage_products')))) === js([['Khách & thẻ', ['Gói nạp tiền']], ['Cài đặt quán', ['Bán trên sàn']]]));
     k('A3g chuỗi tìm rỗng → vẫn đúng 4 khối, KHÔNG nhóm phụ', f(menu, 'timMuc')('', chuQuan).length === 4);
   });
   thu('A4', () => {

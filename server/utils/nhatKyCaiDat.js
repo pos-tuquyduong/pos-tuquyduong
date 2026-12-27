@@ -64,7 +64,7 @@ async function chupDong(tx, sql, thamSo = []) {
 // (bài thử T15a dò mọi chupDong + mọi dòng sinh ra); khoá pos_settings (hàng trăm khoá, ~20 màn) chỉ có tên cho khoá hay sửa — còn lại giữ tên máy.
 const TEN_COT = {
   // KENH-1a: Kênh bán — % lưu PHẦN NGHÌN (25% = 250)
-  tien_to: 'tiền tố', mau: 'màu', cong_pn: 'cộng giá (phần nghìn)', phi_pn: 'phí sàn (phần nghìn)', thue_pn: 'thuế (phần nghìn)', gia_rieng: 'giá riêng',
+  tien_to: 'tiền tố', mau: 'màu', cong_pn: 'cộng giá (phần nghìn)', phi_pn: 'phí sàn (phần nghìn)', thue_pn: 'thuế (phần nghìn)', gia_rieng: 'giá riêng', ban_san: 'bán trên sàn',
   ai_duyet: 'người duyệt', allowed: 'cho phép', ap_dung: 'áp dụng cho', ap_dung_ids: 'món / nhóm áp dụng', bat: 'bật', bat_dau: 'bắt đầu',
   can_xem_giay_to: 'cần xem giấy tờ', cac_thu: 'các thứ trong tuần', cach_co: 'cách có hạng', category: 'nhóm', che_do: 'chế độ',
   chi_tai_quan: 'chỉ tại quán', chinh_chu: 'chính chủ', cho_ban_thieu: 'cho bán khi thiếu', chu: 'chữ', chu_dai: 'chữ dài', chu_nut: 'chữ nút', code: 'mã', con: 'còn lại',

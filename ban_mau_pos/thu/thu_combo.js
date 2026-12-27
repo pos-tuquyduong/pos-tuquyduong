@@ -17,8 +17,8 @@ A.S.tab='cb'; VE();
 k('ô combo: tên, món mặc định nối " + ", giá lẻ gạch 70.000đ, giá combo 59.000đ', app().includes('Combo Sáng An Lành') && app().includes('Trà Dưỡng Nhan + Bánh hạt sen') && app().includes('<span class="gia-gach">70.000đ</span>59.000đ'));
 k('combo hết hàng: mờ, ghi "Hết hàng"', /class="sp cb het" onclick="moCb\(3\)"><span class="bg b0">Hết hàng/.test(app()));
 A.moCb(3); k('chạm combo hết hàng → không mở khung', !K());
-A.S.kenh=1; VE(); k('đang bán đơn sàn → không có ô Combo', !app().includes('id="tab-combo"'));
-A.moCb(1); k('đơn sàn → không mở được combo', !K());
+A.S.kenh=2; VE(); k('COMBO-1d: sàn chưa bật combo nào (ShopeeFood) → không có ô Combo', !app().includes('id="tab-combo"'));
+A.moCb(1); k('sàn chưa bật combo → không mở được combo', !K());
 
 console.log('\n── khung chọn ──');
 batDau(); A.moCb(1); VE();

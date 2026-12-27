@@ -3,6 +3,8 @@
  * - GET  /             kênh ĐANG BẬT + bảng giá kênh (quầy — chỉ để hiển thị; máy chủ tính lại lúc ghi đơn). Mọi nhân viên đăng nhập.
  * - GET  /tat-ca       mọi kênh + giá riêng (Cài đặt › Kênh bán) — manage_products.
  * - POST /  · PUT /:id · PUT /:id/gia-rieng   CHỈ chủ quán + PIN chủ quán (% kênh / giá riêng là lối đổi tiền — khuôn goi-nap.js), nhật ký Cài đặt.
+ * - POST /ban-san     COMBO-1d: bảng điều khiển sàn — tick bán + giá riêng của nhiều món / combo, % cộng giá và bật / tắt của các sàn, MỘT lần lưu, MỘT giao dịch;
+ *                      cùng cổng chủ quán + PIN + nhật ký với giá riêng món. /:id/gia-rieng giữ cho máy quầy còn mở bản màn cũ.
  * - POST /don          tạo đơn sàn — mọi nhân viên đăng nhập (chủ quán 01.11: ai nhập cũng được). Thân / dòng chỉ nhận DANH SÁCH TRẮNG khoá: không
  *                      SĐT, ví, điểm, voucher, mã, gói, nạp, gift, giao… (khoá lạ → 400 KENH_KHONG_NHAN — tự chặn cả khoá thêm sau này).
  *                      MỘT giao dịch qua chongTrung.motLan — `ma_gui` BẮT BUỘC (bấm hai lần / mạng chập gửi lại → kết quả lần đầu, không đơn thứ hai).
@@ -22,10 +24,12 @@ const { laTrungKhoa } = require('../kho/tinh');
 const nk = require('../utils/nhatKyCaiDat');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
+const { laDongCombo, GIOI_HAN: GIOI_HAN_COMBO } = require('../utils/combo');   // COMBO-1d
 
 const router = express.Router();
 const KHOA_THAN = ['kenh_id', 'ma_san', 'ten_khach', 'giam_quan', 'items', 'ma_gui'];
 const KHOA_DONG = ['product_id', 'sx_product_type', 'sx_product_id', 'quantity', 'co', 'topping', 'note', 'gia_sua'];
+const KHOA_DONG_COMBO = ['combo_id', 'quantity', 'note', 'chon', 'gia_sua'];   // COMBO-1d: dòng combo (chọn món từng ô; không giá, không chênh)
 const KHOA_KENH = ['ten', 'tien_to', 'mau', 'bat', 'cong_pn', 'phi_pn', 'thue_pn', 'thu_tu'];
 const PN_TOI_DA = 1000;   // % phần nghìn: 0–100%
 const TEN_TOI_DA = 40;
@@ -49,6 +53,20 @@ const nkGiaRieng = (kenhId, spId) => ({ cua: 'kenh', man: 'Kênh bán', chup: (t
   (SELECT ten FROM pos_kenh WHERE id = ?) || ' › ' || p.name AS _ten, (SELECT gia FROM pos_gia_kenh WHERE kenh_id = ? AND product_id = p.id) AS gia_rieng
   FROM pos_products p WHERE p.id = ?`, [kenhId, kenhId, spId]) });
 
+/** COMBO-1d: nhật ký mục "Bán trên sàn" — mỗi (kênh, món / combo) vừa lưu một dòng "GrabFood › <tên>" (bán trên sàn, giá riêng). */
+const SQL_BAN_SAN = {
+  combo: `SELECT k.id || ':combo:' || c.id AS _id, k.ten || ' › ' || c.ten AS _ten, COALESCE(x.ban_san, 0) AS ban_san, x.gia_rieng FROM pos_kenh k JOIN pos_chuong_trinh c ON c.id = ?
+     LEFT JOIN pos_combo_kenh x ON x.kenh_id = k.id AND x.chuong_trinh_id = c.id`,
+  mon: `SELECT k.id || ':mon:' || p.id AS _id, k.ten || ' › ' || p.name AS _ten, CASE WHEN n.product_id IS NULL THEN 1 ELSE 0 END AS ban_san, g.gia AS gia_rieng FROM pos_kenh k JOIN pos_products p ON p.id = ?
+     LEFT JOIN pos_mon_ngung_kenh n ON n.kenh_id = k.id AND n.product_id = p.id LEFT JOIN pos_gia_kenh g ON g.kenh_id = k.id AND g.product_id = p.id`,
+};
+const nkBanSan = (ds, kenh) => ({ cua: 'kenh', man: 'Bán trên sàn', chup: async (tx) => {
+  const ra = {};
+  for (const k of kenh) Object.assign(ra, await nk.chupDong(tx, 'SELECT id AS _id, ten AS _ten, bat, cong_pn FROM pos_kenh WHERE id = ?', [k.id]));
+  for (const d of ds) Object.assign(ra, await nk.chupDong(tx, SQL_BAN_SAN[d.loai], [d.id]));
+  return ra;
+} });
+
 /** Kênh đủ trường (sau khi gộp phần sửa vào kênh cũ) → { kenh } chuẩn hoá | { sai: lời }. */
 function kiemKenh(g) {
   const ten = typeof g.ten === 'string' ? g.ten.trim() : '';
@@ -68,7 +86,12 @@ function kiemKenh(g) {
 const traKenh = (chiBat) => async (req, res) => {
   try {
     const ds = await duLieu.dsKenh(csdl, chiBat);
-    res.json({ data: await Promise.all(ds.map(async (k) => ({ ...k, bang_gia: await duLieu.bangGia(csdl, k) }))) });
+    const cb = ds.length ? await duLieu.comboChung(csdl, chiBat) : [];
+    const kem = async (k) => {
+      const bang = await duLieu.bangGia(csdl, k, cb);
+      return { ...k, bang_gia: chiBat ? { ...bang, combo: bang.combo.filter((c) => c.ban) } : bang };   // quầy chỉ thấy combo đang bán ở kênh đó
+    };
+    res.json({ data: await Promise.all(ds.map(kem)) });
   } catch (err) {
     loiMayChu(res, err, 'đọc kênh bán');
   }
@@ -132,6 +155,54 @@ router.put('/:id/gia-rieng', authenticate, chiChuQuan, async (req, res) => {
   }
 });
 
+// ─── COMBO-1d (chủ quán 27.12 18:28: "một phần quản lý riêng cho sàn, vào mục đó rồi chọn món rồi set các giá") — mục "Bán trên sàn": sửa nhiều món / combo, lưu MỘT lần ───
+const BAN_SAN_TOI_DA = 500;   // món + combo trong một lần lưu
+const SQL_DOI_TUONG = {
+  mon: 'SELECT id, 1 AS so_o FROM pos_products WHERE id = ? AND COALESCE(da_xoa, 0) = 0',
+  combo: "SELECT id, json_array_length(o) AS so_o FROM pos_chuong_trinh WHERE id = ? AND kieu = 'combo'",
+};
+/** Danh sách sàn của một món / combo → câu lỗi | null. giá: số nguyên, ít nhất 1đ mỗi món (combo) — hoặc null = máy tự tính theo %. */
+function kiemSan(ds, soO, coKenh) {
+  if (!Array.isArray(ds) || !ds.length || !ds.every(laDoiTuong)) return 'Chưa có sàn nào để lưu';
+  if (ds.some((x) => khoaLa(x, ['kenh_id', 'ban', 'gia']).length || typeof x.ban !== 'boolean')) return 'Bán / không bán không hợp lệ';
+  if (ds.some((x) => !coKenh.has(x.kenh_id)) || new Set(ds.map((x) => x.kenh_id)).size !== ds.length) return 'Không có sàn này';
+  return ds.some((x) => x.gia !== null && !(Number.isInteger(x.gia) && x.gia >= soO && x.gia <= GIOI_HAN_COMBO.GIA_TOI_DA))
+    ? `Giá trên sàn là số đồng nguyên từ ${soO} tới ${GIOI_HAN_COMBO.GIA_TOI_DA.toLocaleString('vi-VN')} (để trống = máy tự tính)` : null;
+}
+/** Phần `kenh` của lần lưu: [{ id, cong_pn?, bat? }] — chỉ % cộng giá và bật / tắt (tên, màu, phí, thuế sửa ở PUT /:id). → câu lỗi | null */
+function kiemKenhSan(ds, coKenh) {
+  if (!ds.every(laDoiTuong) || ds.some((k) => khoaLa(k, ['id', 'cong_pn', 'bat']).length || (k.cong_pn === undefined && k.bat === undefined))) return 'Phần sàn không hợp lệ';
+  if (ds.some((k) => !coKenh.has(k.id)) || new Set(ds.map((k) => k.id)).size !== ds.length) return 'Không có sàn này';
+  if (ds.some((k) => k.cong_pn !== undefined && !(Number.isInteger(k.cong_pn) && k.cong_pn >= 0 && k.cong_pn <= PN_TOI_DA))) return 'Phần trăm cộng giá từ 0 tới 100, tối đa một chữ số sau dấu phẩy';
+  return ds.some((k) => k.bat !== undefined && k.bat !== 0 && k.bat !== 1) ? 'Bật / tắt không hợp lệ' : null;
+}
+/** POST { ds: [{ loai: 'mon' | 'combo', id, san: [{ kenh_id, ban, gia }] }], kenh: [{ id, cong_pn?, bat? }], pin } — cả lần lưu trong một giao dịch; sai một chỗ thì không ghi gì. */
+router.post('/ban-san', authenticate, chiChuQuan, async (req, res) => {
+  try {
+    const b = laDoiTuong(req.body) ? req.body : {}, { ds, kenh = [] } = b;
+    if (!Array.isArray(ds) || !Array.isArray(kenh) || !(ds.length + kenh.length) || ds.length > BAN_SAN_TOI_DA || !ds.every(laDoiTuong)) return loi(res, 400, 'BAN_SAN_SAI', 'Chưa có món nào để lưu');
+    if (new Set(ds.map((d) => `${d.loai}:${d.id}`)).size !== ds.length) return loi(res, 400, 'BAN_SAN_SAI', 'Một món gửi hai lần');
+    const coKenh = new Set((await duLieu.dsKenh(csdl, false)).map((k) => Number(k.id)));
+    const saiKenh = kiemKenhSan(kenh, coKenh);
+    if (saiKenh) return loi(res, 400, 'BAN_SAN_SAI', saiKenh);
+    for (const d of ds) {
+      const sql = Object.prototype.hasOwnProperty.call(SQL_DOI_TUONG, d.loai) ? SQL_DOI_TUONG[d.loai] : null;
+      const co = sql && Number.isInteger(d.id) ? await csdl.queryOne(sql, [d.id]) : null;
+      if (!co) return loi(res, 400, 'BAN_SAN_SAI', 'Không thấy món / combo này');
+      const sai = kiemSan(d.san, Number(co.so_o), coKenh);
+      if (sai) return loi(res, 400, 'BAN_SAN_SAI', sai);
+    }
+    if (!(await quaPin(req, res))) return undefined;
+    await nk.ghi(req, nkBanSan(ds, kenh), async (tx) => {
+      for (const k of kenh) await tx.run('UPDATE pos_kenh SET cong_pn = COALESCE(?, cong_pn), bat = COALESCE(?, bat), luc_sua = ? WHERE id = ?', [k.cong_pn ?? null, k.bat ?? null, getNow(), k.id]);
+      for (const d of ds) await duLieu.ghiBanSan(tx, d.loai, d.id, d.san);
+    });
+    return res.json({ success: true });
+  } catch (err) {
+    return loiGhi(res, err);
+  }
+});
+
 /** Lỗi thân đơn sàn trước giao dịch → [status, code, lời] | null. */
 function kiemThanDon(b) {
   if (!laDoiTuong(b)) return [400, 'KENH_KHONG_NHAN', 'Đơn sàn không hợp lệ'];
@@ -140,7 +211,7 @@ function kiemThanDon(b) {
   if (!Array.isArray(b.items) || !b.items.length) return [400, 'GIO_TRONG', 'Đơn chưa có món'];
   for (const d of b.items) {
     if (!laDoiTuong(d)) return [400, 'KENH_KHONG_NHAN', 'Dòng món không hợp lệ'];
-    const laDong = khoaLa(d, KHOA_DONG);
+    const laDong = khoaLa(d, laDongCombo(d) ? KHOA_DONG_COMBO : KHOA_DONG);
     if (laDong.length) return [400, 'KENH_KHONG_NHAN', `Đơn sàn không nhận: ${laDong.join(', ')}`];
     if (d.gia_sua !== undefined && !tinh.soNguyenKhongAm(d.gia_sua)) return [400, 'GIA_SUA_SAI', 'Giá sửa là số đồng nguyên từ 0'];
   }
@@ -167,7 +238,7 @@ router.post('/don', authenticate, async (req, res) => {
     const kq = await motLan({ ma: b.ma_gui, duong: 'kenh/don', nguoi, than: { kenh_id: b.kenh_id, ma_san: maSanChuan, ten_khach: tenKhach, giam, items: b.items } },
       async (tx) => {
         const kenh = await duLieu.docKenh(tx, b.kenh_id);
-        if (!kenh || Number(kenh.bat) !== 1) return { huy: true, status: 400, body: { error: 'Kênh này đang tắt — bật ở Cài đặt › Kênh bán', code: 'KENH_TAT' } };
+        if (!kenh || Number(kenh.bat) !== 1) return { huy: true, status: 400, body: { error: 'Kênh này đang tắt — bật ở Cài đặt › Bán trên sàn', code: 'KENH_TAT' } };
         const d = await duLieu.dungDong(tx, { kenh, items: b.items, nguoi });
         if (d.loi) return { huy: true, ...d.loi };
         const tien = tinh.tienDon(d.dong, giam, kenh.phi_pn, kenh.thue_pn);
@@ -175,7 +246,7 @@ router.post('/don', authenticate, async (req, res) => {
           return { huy: true, status: 400, body: { error: 'Giảm quán chịu không lớn hơn tổng giá kênh', code: 'GIAM_QUAN_SAI' } };
         }
         const now = getNow();
-        const r = await duLieu.ghiDonSan(tx, { kenh, maSan, maSanChuan, tenKhach, giam, dong: d.dong, tien }, { nguoi, now });
+        const r = await duLieu.ghiDonSan(tx, { kenh, maSan, maSanChuan, tenKhach, giam, dong: d.dong, combo: d.combo, tien }, { nguoi, now });
         if (r.trung) {
           const cu = await duLieu.donCuaMaSan(tx, kenh.id, maSanChuan);
           return { huy: true, status: 409, body: { code: 'MA_SAN_TRUNG',

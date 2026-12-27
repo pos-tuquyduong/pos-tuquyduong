@@ -264,7 +264,7 @@ export const dongChiTiet = (don) => gomCombo(don.items, don.combo).flatMap(({ cb
 
 /** COMBO-1b: các dòng `mon` của tờ → combo MỘT dòng (tên, số lượng, tiền — KHÔNG gồm topping), món bên trong + topping thụt vào (`con`), combo tắt điểm
  *  thêm dòng "không tích điểm" ngay dưới. Tiền dòng combo + tiền topping = đúng tổng các dòng máy chủ chụp. */
-function monGomCombo(monGoc, dongTo, combo) {
+function monGomCombo(monGoc, dongTo, combo, coDiem = true) {
   return gomCombo(monGoc, combo).flatMap(({ cb, ds }) => {
     if (!cb) return ds.map(([, i]) => dongTo[i]);
     const chinh = ds.filter(([x]) => x.topping_cua == null);
@@ -274,7 +274,7 @@ function monGomCombo(monGoc, dongTo, combo) {
     return [
       { combo: true, sl: cb.so_luong ?? chinh[0][0].so_luong, ten: cb.ten, nhan_he_so: '', ghi_chu: chinh.map(([x]) => x.ghi_chu).filter(Boolean).join(', '),
         gia_goc: goc, gia_hang: tien < goc ? tien : null, tien: dinhDangTien(tien), tien_goc: tien < goc ? dinhDangTien(goc) : '', chu_giam: tien < goc ? chuGiaGoc(goc, tien) : '' },
-      ...(cb.tich_diem ? [] : [{ con: true, khong_diem: true, ten: CHU_CT.khong_diem, ghi_chu: '', tien: '', tien_goc: '', chu_giam: '' }]),
+      ...(cb.tich_diem || !coDiem ? [] : [{ con: true, khong_diem: true, ten: CHU_CT.khong_diem, ghi_chu: '', tien: '', tien_goc: '', chu_giam: '' }]),
       ...ds.map(([x, i]) => (x.topping_cua != null ? { ...dongTo[i], con: true }
         : { ...dongTo[i], con: true, ten: tenTrongCombo(dongTo[i].ten, cb, thu++), ghi_chu: '', tien: '', tien_goc: '', chu_giam: '' })),
     ];
@@ -453,7 +453,7 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false, gom = 
     ...(kenh ? { kenh: { ten: kenh.ten, o_so: kenh.o_so, mau: kenh.mau, noi_bo: laKhach ? null : dongNoiBo(kenh) } } : {}),
   };
   if (ct && !ctGon) to.mon = monHaiPhan(hd.mon, to.mon, ct, chu);
-  return gom && hd?.combo?.length ? { ...to, mon: monGomCombo(hd.mon, to.mon, hd.combo) } : to;
+  return gom && hd?.combo?.length ? { ...to, mon: monGomCombo(hd.mon, to.mon, hd.combo, !kenh) } : to;   // COMBO-1d: đơn sàn vốn không tích điểm → không in dòng "không tích điểm"
 }
 
 /** KENH-1a — tờ lưu của đơn sàn = bill nội bộ: dòng sửa giá (kèm người sửa) rồi tổng giá kênh, giảm quán chịu, phí, thuế, DỰ KIẾN VỀ (số chụp lúc bán). */
