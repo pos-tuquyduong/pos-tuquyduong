@@ -14,7 +14,7 @@ VIỆC:        BAOCAO-KHOANG-1 — Báo cáo › Hàng ngày chọn được kho
 BÀI THỬ:     thu_BAOCAOKHOANG1 (mới, số tính tay) trên bản chưa vá ĐỎ (3 đạt · 20 hỏng) → XANH 23 · 0; thu_GIAO3 mục BK trên gốc ĐỎ (47 · 2) → XANH 58 · 0
 ĐÃ RÀ K4:    grep "DATE(" trong /daily → 7 chỗ, đổi hết; grep "reports/daily" client + cong_cu → 1 chỗ màn, 6 chỗ công cụ (không đổi). Chạy lại 18 bài liên quan xanh. COLY1, HOANTIEN2b đỏ sẵn trên main (cùng số ca), không trong bộ kiểm
 CHƯA KIỂM:   iPhone thật; Turso thật với khoảng dài (bấm "Tháng trước" trên quầy sau khi gộp)
-GIT:         116e9925
+GIT:         315193f4
 BÀI HỌC:     KHOÁ 1 (câu trả lời về muộn không đè số khoảng mới) · NGUYÊN TẮC 0 · BỎ 0
 ```
 Đột biến 29/29 BẮT, đối chứng xanh: BV-TONG-DON�VS-SOT-NGAY-DAU�VS-SO-GIO-THO�BV-GIAO-GOI�BV-GOI-BAN�BV-NAP�BV-BAN-CHAY�BV-HOAN�VS-HOAN-NGAY-BAN�BV-THUC-THU�BV-TRAN-NGAY�VS-TRAN-LECH�VS-TRAN-LECH-TREN�BV-DATE-CU�VS-DEN-HOM-NAY�VS-BO-DS-DON�VS-TRA-DS-DON-KHOANG�BV-MAN-GUI-KHOANG�VS-MAN-KHONG-TAI-LAI�VS-MAC-DINH�VS-CK-MAC-DINH�BV-LUOT-VE�BV-HONG-GIU-SO-CU�VS-LOI-KHONG-TAT�BV-KHOANG-NGUOC�BV-O-TRONG�VS-CHON-NGAY-MAT-KHOANG�VS-NUT-SAI-CHON�BV-DANG-XEM.
@@ -25,4 +25,4 @@ BÀI HỌC:     KHOÁ 1 (câu trả lời về muộn không đè số khoảng 
 
 SOÁT LẦN CUỐI: chat soát thay
 
-HEAD ĐÃ KIỂM: 116e9925
+HEAD ĐÃ KIỂM: 315193f4
