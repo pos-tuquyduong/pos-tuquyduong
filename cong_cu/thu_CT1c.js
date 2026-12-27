@@ -268,8 +268,9 @@ async function main() {
     const thieuCt = cho.filter((d) => !/, ct( \}|[,)])/.test(d.split('), [gio')[0] + ')'));   // bỏ danh sách phụ thuộc của useMemo: ct nằm ở đó không tính
     k('C6 (K4) 6 chỗ dựng khoá / thân ở BanHangMoi đều mang ct', cho.length === 6 && thieuCt.length === 0, J([cho.length, thieuCt.map((d) => d.trim().slice(0, 120))]));
     const than = (ten) => { const i = man.findIndex((d) => d.includes(`const ${ten} = `)); return man.slice(i, i + 40).join('\n').split('\n  };')[0]; };
-    k('C7 đơn mới / đổi kênh (batDauDonMoi), bỏ khách, đổi khách, chốt xong → bỏ chương trình', ['batDauDonMoi', 'boKhach', 'chonKhach', 'hoanTat'].every((t) => /setCtBat\(null\)/.test(than(t))),
-      J(['batDauDonMoi', 'boKhach', 'chonKhach', 'hoanTat'].filter((t) => !/setCtBat\(null\)/.test(than(t)))));
+    // Dò mã nguồn thôi — hành vi (bỏ khách, đổi kênh, đơn mới, phải GIỮ khi khách lẻ chọn khách) bấm thật ở ban_sao/kich_ban/20_chuong_trinh.js.
+    k('C7 đơn mới / đổi kênh (batDauDonMoi), bỏ / đổi khách (boKhach), chốt xong → bỏ chương trình', ['batDauDonMoi', 'boKhach', 'hoanTat'].every((t) => /setCtBat\(null\)/.test(than(t))),
+      J(['batDauDonMoi', 'boKhach', 'hoanTat'].filter((t) => !/setCtBat\(null\)/.test(than(t)))));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -357,6 +358,9 @@ async function main() {
     k('E14 tờ vẽ ra (in lại) đủ chữ, đúng thứ tự', viTri.every((v, i) => v >= 0 && (i === 0 || v > viTri[i - 1])), J(viTri));
     dp = await goi('GET', `/pos/orders/${o1.order?.id}`);
     k('E15 bill dự phòng (không tải được hoá đơn): tiền hàng 30.000, không dòng chiết khấu', J(HD.tienDuPhong(dp)) === J({ tienHang: 30000, chietKhau: 0 }), J(HD.tienDuPhong(dp)));
+    const veDp = chuHtml(dung('default', 'components', 'InvoicePrint.jsx').ve({ order: dp, settings: cd, epTrinhDuyet: true, onClose() {} })).replace(/\s/g, '');
+    const dongDp = [[A.name, '30.000|0|0'], [B.name, '25.000|12.500|12.500']].map(([ten, gia]) => { const i = veDp.lastIndexOf(ten.replace(/\s/g, '')); return veDp.slice(i, i + 90).includes(`|🎓Giáchươngtrình|1|${gia}`); });
+    k('E16 bill dự phòng: từng dòng in giá gốc → giá đã trả kèm "🎓 Giá chương trình" (món miễn 0; Bánh 25.000 → 12.500)', dongDp.every(Boolean), veDp.slice(veDp.indexOf(A.name.replace(/\s/g, '')), veDp.indexOf(A.name.replace(/\s/g, '')) + 400));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
