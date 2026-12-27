@@ -35,7 +35,10 @@
 - client/src/utils/hoaDon.js
 - client/src/utils/api.js
 - client/dist/**
-- ban_mau_pos/**
+- ban_mau_pos/DAC_TA.md
+- ban_mau_pos/ban_mau_pos.html
+- ban_mau_pos/thu/thu_combo.js
+- ban_mau_pos/thu/thu_combosan.js
 - cong_cu/**
 - kiem_tra_truoc_khi_giao.js
 
