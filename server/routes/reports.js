@@ -93,8 +93,7 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
 
     res.json({
       date: tu,
-      tu,
-      den,
+      ...(req.query.tu !== undefined ? { tu, den } : {}),   // gọi kiểu cũ (?date=) → câu trả lời y như trước, không thêm trường
       thuc_thu: vao.tien_mat + vao.chuyen_khoan,
       order_stats: orderStats,
       hoan_tra: { tong: tongHoan, dong: hoanTra.map((h) => ({ ...h, so_tien: Number(h.so_tien) })) },

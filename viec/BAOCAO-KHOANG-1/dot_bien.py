@@ -23,6 +23,7 @@ DOT_BIEN = [
   ('VS-TRAN-LECH-TREN', S, RP, 'BAO_CAO_TOI_DA_NGAY - 1))', 'BAO_CAO_TOI_DA_NGAY))', r'D3'),
   ('BV-DATE-CU', S, RP, 'tu = date, den = tu', 'tu = getToday(), den = tu', r'C1'),
   ('VS-DEN-HOM-NAY', S, RP, 'tu = date, den = tu', 'tu = date, den = getToday()', r'C1'),
+  ('VS-THEM-TRUONG-CU', S, RP, '...(req.query.tu !== undefined ? { tu, den } : {}),', 'tu, den,', r'C1b?'),
   ('VS-BO-DS-DON', S, RP, '!motNgay ? undefined : await', 'motNgay ? undefined : await', r'A11|C2'),
   ('VS-TRA-DS-DON-KHOANG', S, RP, '!motNgay ? undefined : await', 'false ? undefined : await', r'A11'),
   ('BV-MAN-GUI-KHOANG', G, AP, 'daily?tu=${tu}&den=${den}`', 'daily?tu=${den}&den=${den}`', r'BK2'),

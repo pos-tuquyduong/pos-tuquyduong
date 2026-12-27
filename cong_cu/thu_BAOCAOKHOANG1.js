@@ -83,7 +83,9 @@ async function main() {
   k('B3 khoản hoàn nằm ở NGÀY HOÀN: riêng N1 (ngày bán) hoàn 0, riêng N2 hoàn 30.000', ngay[N1].hoan === 0 && ngay[N2].hoan === 30000, J([ngay[N1].hoan, ngay[N2].hoan]));
   ra('\n[C] Cách gọi cũ y nguyên');
   const cu = (await bc(`?date=${N2}`)).j, moi = (await bc(`?tu=${N2}&den=${N2}`)).j;
-  k('C1 ?date=… = một ngày: ba cách gọi (date · tu = den · chỉ tu) ra cùng số', cu.tu === N2 && J(cu) === J(moi) && J((await bc(`?tu=${N2}`)).j) === J(cu), J([cu.tu, cu.thuc_thu, moi.thuc_thu]));
+  const { tu: t1, den: d1, ...so1 } = moi, { tu: t2, den: d2, ...so2 } = (await bc(`?tu=${N2}`)).j;
+  k('C1 ?date=… = một ngày: ba cách gọi (date · tu = den · chỉ tu) ra cùng số', [t1, d1, t2, d2].every((x) => x === N2) && J(cu) === J(so1) && J(cu) === J(so2) && cu.order_stats.total_revenue === 115000, J([t1, d1, t2, d2, cu.thuc_thu, moi.thuc_thu]));
+  k('C1b cách gọi cũ không thêm trường nào (cong_cu/khop xếp loại TỪNG trường)', J(Object.keys(cu)) === J(['date', 'thuc_thu', 'order_stats', 'hoan_tra', 'doanh_thu_thuan', 'package_stats', 'balance_stats', 'top_products', 'orders']), J(Object.keys(cu)));
   k('C2 một ngày vẫn kèm danh sách đơn của đúng ngày (3 đơn), trường date giữ nguyên', cu.date === N2 && cu.orders?.length === 3 && cu.orders.every((o) => o.created_at.startsWith(N2)), J([cu.date, cu.orders?.length]));
   const hn = (await bc()).j;
   k('C3 không gửi gì = hôm nay (giờ VN)', hn.date === getToday() && hn.order_stats.total_revenue === 11000, J([hn.date, hn.order_stats?.total_revenue]));
