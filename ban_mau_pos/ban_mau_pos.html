@@ -400,10 +400,10 @@ const TEM_TOI_DA=40;
 // ─── KENH-1 (chủ quán 01–02.11 + 13.12): kênh bán do chủ quán cài ở Cài đặt › Kênh bán — tên, màu, tiền tố số bill, % (PHẦN NGHÌN: 250 = 25%,
 // số nguyên). Máy thật: 4 kênh làm sẵn, mặc định TẮT; bản mẫu bật sẵn GrabFood + ShopeeFood để xem. Máy chủ TỰ TÍNH lại giá lúc ghi — màn chỉ hiện.
 const KENH=[
-  {id:1,ten:'GrabFood',tt:'GF',mau:'#00a64f',bat:true,cong:250,phi:250,thue:45,rieng:{TDN:55000},cb:{1:{ban:true}}},
-  {id:2,ten:'ShopeeFood',tt:'SF',mau:'#ee4d2d',bat:true,cong:250,phi:230,thue:45,rieng:{},cb:{}},
-  {id:3,ten:'beFood',tt:'BE',mau:'#ca8a04',bat:false,cong:200,phi:180,thue:45,rieng:{},cb:{}},
-  {id:4,ten:'Xanh SM Ngon',tt:'XS',mau:'#0891b2',bat:false,cong:200,phi:200,thue:45,rieng:{},cb:{}},
+  {id:1,ten:'GrabFood',tt:'GF',mau:'#00a64f',bat:true,cong:250,phi:250,thue:45,rieng:{TDN:55000},ngung:{},cb:{1:{ban:true}}},
+  {id:2,ten:'ShopeeFood',tt:'SF',mau:'#ee4d2d',bat:true,cong:250,phi:230,thue:45,rieng:{},ngung:{},cb:{}},
+  {id:3,ten:'beFood',tt:'BE',mau:'#ca8a04',bat:false,cong:200,phi:180,thue:45,rieng:{},ngung:{},cb:{}},
+  {id:4,ten:'Xanh SM Ngon',tt:'XS',mau:'#0891b2',bat:false,cong:200,phi:200,thue:45,rieng:{},ngung:{},cb:{}},
 ];
 const NV='Hoa';                                   // người đang đăng nhập (giả) — máy thật lấy từ phiên
 const kenhCua=id=>KENH.find(k=>k.id===id);
@@ -411,6 +411,7 @@ const kenhBat=()=>KENH.filter(k=>k.bat);
 // Giá kênh = giá quầy (giá niêm yết — không đợt giảm, không hạng) × (1 + % cộng), làm tròn 1.000đ, tính số nguyên; món có "Giá riêng" (cỡ Thường) thì dùng giá riêng.
 const giaKenh=(gia,k)=>Math.round(gia*(1000+k.cong)/1e6)*1000;
 const giaKenhMon=(s,k)=>k.rieng[s.ma]!=null?k.rieng[s.ma]:giaKenh(s.gia,k);
+const banKenh=s=>!S.kenh||!kenhCua(S.kenh).ngung[s.ma];   // COMBO-1d: món bỏ tick ở sàn đang chọn không hiện, không thêm được
 const giaMon=s=>S.kenh?giaKenhMon(s,kenhCua(S.kenh)):giaBan(s);
 const giaTpDong=(g,ma)=>g.kenh?giaKenh(tpCua(ma).gia,kenhCua(g.kenh)):tpCua(ma).gia;   // topping ở kênh: theo % (Q5)
 const pct=pn=>(pn/10).toLocaleString('vi-VN')+'%';
@@ -479,7 +480,7 @@ const t=n=>n.toLocaleString('vi-VN')+'đ';
 const so3=n=>'#'+String(n).padStart(3,'0');
 const gio=ms=>new Date(ms).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
 
-const S={man:'ban',ct:null,hoiCt:null,hoTrenBill:false,mkPin:null,kenh:null,hoiKenh:null,maSan:'',tenSan:'',giamQuan:'',suaGia:null,loiSan:null,inNB:true,kenhCai:1,daPha:false,khach:null,timKH:'',quet:null,amThanh:true,loc:'tatca',nguon:'tatca',chiCho:false,tim:'',tamDungApp:false,giuApp:[],hoiTD:false,chon:null,doi:null,lyDoi:null,huy:null,lyDo:null,huyDon:null,lyDoHuy:null,ghiThemHuy:'',
+const S={man:'ban',ct:null,hoiCt:null,hoTrenBill:false,mkPin:null,kenh:null,hoiKenh:null,maSan:'',tenSan:'',giamQuan:'',suaGia:null,loiSan:null,inNB:true,kenhCai:1,bsChon:'mon:TDN',daPha:false,khach:null,timKH:'',quet:null,amThanh:true,loc:'tatca',nguon:'tatca',chiCho:false,tim:'',tamDungApp:false,giuApp:[],hoiTD:false,chon:null,doi:null,lyDoi:null,huy:null,lyDo:null,huyDon:null,lyDoHuy:null,ghiThemHuy:'',
   cai:{ may:{khach:'quay',tem:'tem',pc:'quay'}, ban:{khach:1,tem:1,pc:1},
         quay:{khach:true,tem:true,pc:false}, ngoai:{khach:true,tem:true,pc:false}, app:{khach:false,tem:true,pc:true} },
   bat:{quay:true,tem:true,pc:true}, hetGiay:{quay:false,tem:false,pc:false}, lenh:[], idLenh:0, inLai:null, chonLai:{},
@@ -555,7 +556,7 @@ const ctChan=ma=>{ const c=ctDang(); return !!c&&ctThieu(c)>0&&!ctHopLe(c,ma); }
 const ctGop=g=>{ const c=ctDang(); return !c||!ctKhoi(c).some(x=>x.mien&&x.g===g); };
 
 // ─── giỏ: mỗi dòng có khoá riêng, nên cùng một món tách được nhiều dòng với ghi chú khác nhau ───
-function them(m){ if(S.buoc!=='chon'||S.ve!=='moi') return; const s=SP.find(x=>x.ma===m); if(s.ton===0||ctChan(m)) return;
+function them(m){ if(S.buoc!=='chon'||S.ve!=='moi') return; const s=SP.find(x=>x.ma===m); if(s.ton===0||ctChan(m)||!banKenh(s)) return;
   if((s.tp||[]).length){ S.khungTp={ma:m,tps:[],sl:1,sua:null}; ve(); return; }   // TOPPING-1: món có topping → khung chọn
   const c=S.gio.find(g=>g.ma===m&&ctGop(g)&&!coGhiChu(g)&&!(g.tps||[]).length&&g.giaSua==null); c?c.sl++:S.gio.push({k:++S.khoa,ma:s.ma,ten:s.ten,gia:giaMon(s),kenh:S.kenh,sl:1,chon:[],rieng:'',tps:[]}); ve(); }
 // ─── TOPPING-1: khung chọn topping — chạm = +1 phần (tối đa TOPPING_TOI_DA_PHAN), − bớt, hết mờ, còn < 5 hiện "còn n" ───
@@ -1015,7 +1016,15 @@ function billNoiBo(d,lan){ const k=d.kenh; return `<div class="bill nb">${dauInL
 function batKenh(id,on){ const k=kenhCua(id); if(!k) return; k.bat=!!on; if(!on&&S.kenh===id) doiKenh(null); ve(); }
 function datRieng(id,ma,v){ const k=kenhCua(id); v=String(v).trim(); if(v===''){ delete k.rieng[ma]; ve(); return; }
   const n=Number(v); if(!Number.isInteger(n)||n<0) return thongBao('Giá riêng phải là số nguyên ≥ 0 (đồng)'); k.rieng[ma]=n; ve(); }
-// COMBO-1d: bật / tắt combo ở một kênh, đặt giá riêng cả combo (ít nhất 1đ mỗi món) — máy thật: PIN + nhật ký như giá riêng món
+// COMBO-1d (chủ quán 27.12): bán / không bán + giá trên sàn sửa ở MỘT chỗ — phần "Bán trên sàn" trong form món và form combo; Kênh bán chỉ xem. Máy thật: một nút Lưu, PIN + nhật ký.
+function datNgung(id,ma,ban){ const k=kenhCua(id); if(ban) delete k.ngung[ma]; else k.ngung[ma]=true; ve(); }
+function khoiBanSan(loai,ma){ const cb=loai==='cb'; const gia=cb?cbCua(+ma).gia:monCb(ma).gia;
+  return `<div id="ban-san" style="border:1px solid #ead6b8;border-radius:10px;padding:8px 12px;margin-top:8px;max-width:380px"><b>Bán trên sàn</b>
+    ${KENH.filter(k=>k.bat).map(k=>{ const x=cb?(k.cb[ma]||{}):{ban:!k.ngung[ma],gia:k.rieng[ma]}, tu=giaKenh(gia,k), dat=cb?'datCbKenh('+k.id+','+ma+',':'';
+      return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #ead6b8;padding:6px 0;margin-top:6px">
+        <label style="flex:1;display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="bs-ban-${k.id}" ${x.ban?'checked':''} onchange="${cb?dat+'{ban:this.checked})':'datNgung('+k.id+',\''+ma+'\',this.checked)'}"><b style="color:${k.mau}">${k.ten}</b></label>
+        ${x.ban?`<span><input id="bs-gia-${k.id}" type="number" placeholder="${tu}" value="${x.gia!=null?x.gia:''}" style="width:96px;text-align:right" onchange="${cb?dat+'{gia:this.value})':'datRieng('+k.id+',\''+ma+'\',this.value)'}">đ<br><small>${x.gia!=null?'giá riêng · xoá ô để về tự tính '+t(tu):'tự tính +'+pct(k.cong)}</small></span>`:'<small>không bán</small>'}</div>`; }).join('')}
+    <small>Để trống ô giá thì máy tự tính.</small></div>`; }
 function datCbKenh(id,cb,{ban,gia}){ const k=kenhCua(id), x=k.cb[cb]={...(k.cb[cb]||{})}; if(ban!==undefined) x.ban=!!ban;
   if(gia!==undefined){ const v=String(gia).trim(), n=Number(v); if(v==='') delete x.gia; else if(!Number.isInteger(n)||n<cbCua(cb).o.length) return thongBao('Giá riêng phải là số nguyên đồng, ít nhất 1đ mỗi món'); else x.gia=n; } ve(); }
 function manKenh(){ const k=kenhCua(S.kenhCai)||KENH[0];
@@ -1031,16 +1040,14 @@ function manKenh(){ const k=kenhCua(S.kenhCai)||KENH[0];
   <div class="the-cai"><div class="tieu">2 · Bảng giá kênh</div>
     <div class="tabs">${KENH.map(x=>`<div class="${x.id===k.id?'on':''}" style="cursor:pointer" onclick="S.kenhCai=${x.id};ve()">${x.ten}</div>`).join('')}</div>
     <div style="overflow-x:auto"><table class="bangcai" id="bang-gia-kenh">
-      <tr><th>Món</th><th>Giá quầy</th><th>Giá ${k.ten}<br><small>tự tính +${pct(k.cong)}, tròn 1.000đ</small></th><th>Giá riêng<br><small>trống = theo %</small></th></tr>
-      ${SP.map(s=>`<tr><td>${s.ten}</td><td>${t(s.gia)}</td><td>${t(giaKenh(s.gia,k))}</td>
-        <td><input id="rieng-${s.ma}" type="number" min="0" step="1000" value="${k.rieng[s.ma]!=null?k.rieng[s.ma]:''}" style="width:96px" onchange="datRieng(${k.id},'${s.ma}',this.value)"></td></tr>`).join('')}</table></div>
-    <button class="nv" id="in-bang-gia" style="margin-top:8px" onclick="thongBao('Đã gửi in bảng giá ${k.ten} (khổ A4, qua trình duyệt)')">🖨 In bảng giá kênh</button>
-    <div class="tieu" style="margin-top:14px">Combo trên ${k.ten}</div>
-    <div style="overflow-x:auto"><table class="bangcai" id="bang-combo-kenh">
-      <tr><th>Combo</th><th>Giá quầy</th><th>Giá ${k.ten}</th><th>Giá riêng<br><small>trống = theo %</small></th><th>Bán</th></tr>
-      ${COMBO.map(c=>{ const x=k.cb[c.id]||{}; return `<tr><td>${c.ten}</td><td>${t(c.gia)}</td><td>${t(cbTai(c.id,k.id).gia)}</td>
-        <td><input id="cb-rieng-${c.id}" type="number" min="${c.o.length}" value="${x.gia!=null?x.gia:''}" style="width:96px" onchange="datCbKenh(${k.id},${c.id},{gia:this.value})"></td>
-        <td><input type="checkbox" id="cb-ban-${c.id}" ${x.ban?'checked':''} onchange="datCbKenh(${k.id},${c.id},{ban:this.checked})"></td></tr>`; }).join('')}</table></div></div>`; }
+      <tr><th>Món</th><th>Giá quầy</th><th>Giá ${k.ten}<br><small>trống giá riêng = +${pct(k.cong)}, tròn 1.000đ</small></th></tr>
+      ${SP.map(s=>`<tr><td>${s.ten}</td><td>${t(s.gia)}</td><td>${k.ngung[s.ma]?'không bán':t(giaKenhMon(s,k))+(k.rieng[s.ma]!=null?' <small>(riêng)</small>':'')}</td></tr>`).join('')}
+      ${COMBO.map(c=>{ const x=k.cb[c.id]||{}; return `<tr id="cb-dong-${c.id}"><td>Combo · ${c.ten}</td><td>${t(c.gia)}</td><td>${x.ban?t(cbTai(c.id,k.id).gia)+(x.gia!=null?' <small>(riêng)</small>':''):'không bán'}</td></tr>`; }).join('')}</table></div>
+    <div style="font-size:.74rem;color:var(--mo);margin-top:6px">Bảng này chỉ để xem và in. Sửa ở form món (Kho › Món & công thức) và form combo (Cài đặt › Chương trình).</div>
+    <button class="nv" id="in-bang-gia" style="margin-top:8px" onclick="thongBao('Đã gửi in bảng giá ${k.ten} (khổ A4, qua trình duyệt)')">🖨 In bảng giá kênh</button></div>
+  <div class="the-cai"><div class="tieu">3 · Phần "Bán trên sàn" nằm trong form món và form combo — một nút Lưu cho cả form</div>
+    <select id="bs-chon" onchange="S.bsChon=this.value;ve()">${[...SP.map(x=>['mon:'+x.ma,x.ten]),...COMBO.map(c=>['cb:'+c.id,'Combo · '+c.ten])].map(([v,n])=>`<option value="${v}" ${v===S.bsChon?'selected':''}>${n}</option>`).join('')}</select>
+    ${khoiBanSan(...S.bsChon.split(':'))}</div>`; }
 // ─── vẽ ───
 function goiTien(T){ return [T,Math.ceil(T/10000)*10000,Math.ceil(T/50000)*50000,Math.ceil(T/100000)*100000,200000,500000]
   .filter((v,i,a)=>v>=T&&a.indexOf(v)===i).slice(0,4); }
@@ -1559,7 +1566,7 @@ function ve(){
         <div class="tabs"><div class="${S.tab==='tatca'?'on':''}" style="cursor:pointer" onclick="S.tab='tatca';ve()">Tất cả</div><div>🍵 Trà · 28</div><div>☕ Cà phê</div><div>🥤 Nước ép · hết</div>${dsCbO().length&&!S.ct?`<div class="${S.tab==='cb'?'on':''}" id="tab-combo" style="cursor:pointer" onclick="S.tab='cb';ve()">🍱 Combo</div>`:''}${TP.some(x=>x.rieng)?`<div class="${S.tab==='tp'?'on':''}" style="cursor:pointer" onclick="S.tab='tp';ve()">Topping</div>`:''}</div>
         <div class="luoi">${S.tab==='cb'?luoiCb():S.tab==='tp'?TP.filter(x=>x.rieng).map(x=>{ const het=tpCan(x.ma)>=x.ton;
           return `<div class="sp tp-rieng ${het||ctChan('TP-'+x.ma)?'het':''}" onclick="themRieng('${x.ma}')"><span class="bg ${het?'b0':'bc'}">${het?'Hết':x.ton-tpCan(x.ma)}</span><div class="ic">🍡</div>
-            <div class="tn">${x.ten} (phần riêng)</div><div class="gi">${t(S.kenh?giaKenh(x.rieng,kenhCua(S.kenh)):x.rieng)}</div></div>`; }).join(''):SP.map(s=>{const bg=s.ton===null?'<span class="bg bs">Có sẵn</span>':s.ton>0?`<span class="bg bc">${s.ton}</span>`:'<span class="bg b0">Hết</span>';
+            <div class="tn">${x.ten} (phần riêng)</div><div class="gi">${t(S.kenh?giaKenh(x.rieng,kenhCua(S.kenh)):x.rieng)}</div></div>`; }).join(''):SP.filter(banKenh).map(s=>{const bg=s.ton===null?'<span class="bg bs">Có sẵn</span>':s.ton>0?`<span class="bg bc">${s.ton}</span>`:'<span class="bg b0">Hết</span>';
           return `<div class="sp ${s.ton===0||ctChan(s.ma)?'het':''}" onclick="them('${s.ma}')">${bg}<div class="ic">${s.ic}</div>
             ${(s.tp||[]).length?'<span class="nhan-tp">+ topping</span>':''}${s.dot&&!S.kenh?`<span class="nhan-dot">−${s.dot.pt}%</span>`:''}<div class="ma" style="color:${s.m}">${s.ma}</div><div class="tn">${s.ten}${chipNhan(s.nhan)}</div><div class="gi">${S.kenh?`${t(giaMon(s))}<div class="gia-goc-kenh">quầy ${t(s.gia)}</div>`:`${s.dot?`<s class="goc">${t(s.gia)}</s> `:''}${t(giaBan(s))}`}</div></div>`;}).join('')}</div>
       </div>

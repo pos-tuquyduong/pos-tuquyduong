@@ -541,7 +541,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const tenNhom = useMemo(() => Object.fromEntries(spBan.map((p) => [p.category, p.nhom_ten || p.category])), [spBan]);
   const dsNhom = useMemo(() => [...new Set(spBan.map((p) => p.category).filter(Boolean))]
     .sort((a, b) => (spBan.find((p) => p.category === a).nhom_thu_tu ?? 9999) - (spBan.find((p) => p.category === b).nhom_thu_tu ?? 9999)), [spBan]);
-  const dsMon = nhom === NHOM_TOPPING ? dsRieng.map((p) => ({ ...p, price: p.gia_ban_rieng })) : nhom === 'all' ? spBan : spBan.filter((p) => p.category === nhom);
+  const banKenh = (p) => !kenh || !bang.ngung?.includes(p.id);   // COMBO-1d: món bỏ tick ở sàn này không hiện
+  const dsMon = (nhom === NHOM_TOPPING ? dsRieng.map((p) => ({ ...p, price: p.gia_ban_rieng })) : nhom === 'all' ? spBan : spBan.filter((p) => p.category === nhom)).filter(banKenh);
   const nhomTheoId = useMemo(() => new Map(sp.map((p) => [p.id, p.category])), [sp]);   // GIAO-DIEN-4: dòng giỏ vẽ ly đúng màu nhóm
   const anhTheoId = useMemo(() => new Map(sp.map((p) => [p.id, p.anh])), [sp]);   // ANH-MON-1: dòng giỏ tìm ảnh theo món
   const nhomTheoMa = useMemo(() => Object.fromEntries(sp.filter((p) => p.code && p.category).map((p) => [p.code, p.category])), [sp]);

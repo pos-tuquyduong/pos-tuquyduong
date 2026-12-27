@@ -9,7 +9,7 @@
  *    hết hàng là dòng vàng riêng), bấm lý do → cuộn tới ô. C3 khối ít dùng gập dưới "Thêm chi tiết ▸" (chỉ gập — thân gửi đi không đổi; có giá trị → mở sẵn). KHO-TOPPING-HIEN-1: khối Topping KHÔNG gập nữa (luôn hiện sau Cách pha).
  *    C4 ô ảnh hiện cả khi "+ Thêm món": giữ ảnh, Lưu = tạo món MỘT lần rồi tải ảnh (luuMonKemAnh — ảnh lỗi không tạo món hai lần).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ThanhLuu from '../../components/ThanhLuu';
@@ -25,6 +25,8 @@ import { coChuaLuu } from '../../components/thayDoiKho.js';
 import XoaMon from './XoaMon';   // XOA-MON-1
 import ThongTinKhach from './ThongTinKhach';   // THONG-TIN-MON-1: mô tả hiển thị trên web — MỘT chỗ sửa
 import BangCo from './BangCo';   // CO-LY-1
+import BanTrenSan, { PinBanSan, useBanSan } from '../Kenh/BanTrenSan';   // COMBO-1d: bán trên sàn nào, giá bao nhiêu — ngay trong form món
+import { laLoiPin, laLoiPinDuyet } from '../../components/loiPin.js';
 import { oCua, HE_SO_DIEM, chuHeSo, dongTinhDiem, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 import { BamXemAnh, NutTaiAnh } from '../../components/XemAnh';   // ANH-XEM-1: bấm ảnh = xem to
@@ -171,14 +173,17 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
   const [nhomMoi, setNhomMoi] = useState(null);   // null | tên nhóm đang gõ "+ Tạo nhóm mới…"
   const [anhMoi, setAnhMoi] = useState(null);   // C4: ảnh giữ khi thêm món
   const [moChiTiet, setMoChiTiet] = useState(false);   // C3
+  const bs = useBanSan('mon', sp?.id ?? 0);   // COMBO-1d
+  const [hoiPin, setHoiPin] = useState(false);
+  const daTao = useRef(null);   // món mới đã tạo xong mà PIN sai → gõ lại PIN không tạo món lần hai
   const duocXoa = hasPermission('manage_settings');   // XOA-MON-1: cùng quyền máy chủ kiểm ở POST /products/:id/xoa (ghép QUYEN-RA-1: giữ manage_settings)
   useEffect(() => { chup(goc); }, [goc]);
   useEffect(() => {   // Q4: đóng / tải lại trang khi chưa lưu → trình duyệt hỏi (không vẽ được hộp riêng)
-    if (!coDoi) return undefined;
+    if (!coDoi && !bs.coDoi) return undefined;
     const chan = (e) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', chan);
     return () => window.removeEventListener('beforeunload', chan);
-  }, [coDoi]);
+  }, [coDoi, bs.coDoi]);
 
   const nlTheo = useMemo(() => new Map(nl.map((n) => [n.id, n])), [nl]);
   const laTp = laNhomTopping(dl, f.category);
@@ -189,7 +194,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
     || (f.unit !== DON_VI_MON_MOI && f.unit !== DON_VI_TOPPING);
   const tenNhom = dl.nhom_mon.find((n) => n.ma === f.category)?.ten;
   const donVi = [...new Set([...dl.don_vi_ban, f.unit].filter(Boolean))];
-  const lui = () => ((coDoi || coChuaLuu())   // QUAN-TT-1: coChuaLuu — khối "Mô tả hiển thị trên web" có nút Lưu riêng, ghi sổ chưa lưu
+  const lui = () => ((coDoi || bs.coDoi || coChuaLuu())   // QUAN-TT-1: coChuaLuu — khối "Mô tả hiển thị trên web" có nút Lưu riêng, ghi sổ chưa lưu
     ? setHoi({ tieuDe: 'Chưa lưu thay đổi', loi: 'Bạn đã sửa món này mà chưa bấm Lưu. Quay lại thì các thay đổi sẽ mất.', dongY: 'Bỏ thay đổi, quay lại', onDongY: dong })
     : dong());
 
@@ -223,14 +228,15 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
     }
     return b;
   };
-  const luu = async (xacNhan = false) => {
+  const luu = async (xacNhan = false, pin = null) => {   // pin: phần "Bán trên sàn" có đổi → lưu món rồi lưu luôn phần đó
     if (dang) return;
     // KHO-DON-VI-2 B2: dòng công thức gõ sai (chữ đỏ) → không lưu (dongGui sẽ bỏ dòng đó — mất nguyên liệu khỏi công thức)
     if (chuQuan && coLoiCongThuc(f.dong, nlTheo)) { baoLoiTu('lưu món', new Error('Còn dòng công thức gõ chưa đúng (chữ đỏ) — sửa rồi lưu')); return; }
     setDang(true);
     try {
       const b = { ...than(), ...(xacNhan && { xac_nhan_go: true }) };
-      const r = sp ? await api.put(`/kho/mon/${sp.id}`, b) : await luuMonKemAnh(api, b, anhMoi);
+      const r = sp ? (coDoi ? await api.put(`/kho/mon/${sp.id}`, b) : { id: sp.id }) : daTao.current || (daTao.current = await luuMonKemAnh(api, b, anhMoi));
+      if (pin) await bs.luu(sp ? sp.id : r.id, pin);
       baoXong(sp ? `Đã lưu ${f.name}` : `Đã thêm món ${f.name}`);
       if (r.loiAnh) baoLoiTu('lưu ảnh', new Error('Món đã thêm nhưng chưa lưu được ảnh — chọn lại ảnh trong món'));
       const moi = await tai();
@@ -238,11 +244,13 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
       else if (moi) setF(oCua(moi.san_pham.find((p) => p.id === sp.id), moi));   // ô = số máy chủ giữ → thanh Lưu tắt
       else { chup(f); baoLoiTu('tải lại món sau khi lưu', new Error('Đã lưu — chưa tải lại được số mới, bấm ← rồi mở lại món')); }   // soát lần 3
     } catch (e) {
+      if (pin && (laLoiPin(e) || laLoiPinDuyet(e) || e?.code === 'CAN_DAT_PIN_DUYET')) throw e;   // PIN sai → ô PIN vẫn mở
       if (e.code === 'CAN_XAC_NHAN') {
-        setHoi({ tieuDe: 'Vẫn chuyển nhóm?', loi: `${e.message}${e.ten?.length ? `: ${e.ten.join(', ')}` : ''}.`, dongY: 'Vẫn chuyển', onDongY: () => luu(true) });
+        setHoi({ tieuDe: 'Vẫn chuyển nhóm?', loi: `${e.message}${e.ten?.length ? `: ${e.ten.join(', ')}` : ''}.`, dongY: 'Vẫn chuyển', onDongY: () => luu(true, pin).catch((x) => baoLoiTu('lưu giá trên sàn', x)) });
       } else baoLoiTu(sp ? 'lưu món' : 'thêm món', e);
     } finally { setDang(false); }
   };
+  const bamLuu = () => { if (!bs.coDoi) return luu(false); if (!bs.kiem()) setHoiPin(true); return undefined; };
   const taoNhom = async () => {
     try { const r = await api.post('/products/nhom', { ten: nhomMoi }); setNhomMoi(null); await tai(); doiNhom(r.nhom.ma); baoXong(`Đã tạo nhóm ${r.nhom.ten}`); }
     catch (e) { baoLoiTu('tạo nhóm', e); }
@@ -275,6 +283,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
           )}
           <label>{laTp ? 'Giá thêm vào ly (đồng / phần)' : 'Giá bán (đồng)'}
             <input className="input" id="kho-o-gia" type="number" min="0" step="1000" inputMode="numeric" value={f.price} onChange={(e) => doi({ price: e.target.value })} /></label>
+          {(!laTp || f.ban_rieng) && <BanTrenSan bs={bs} duocSua={duocSua && hasPermission('qt_ho_kenh')} giaQuay={laTp ? f.gia_ban_rieng : f.price} coKhac={f.co_nhieu && !laTp ? 'Ô giá là của cỡ thường, cỡ khác máy tự tính theo %.' : ''} />}
           {sp && <GiaTheoHang spId={sp.id} dl={dl} coDoi={khac('price') || khac('co_nhieu') || khac('co')} />}
           <label>Hệ số điểm (khách mua món này được điểm gấp mấy lần)
             <select className="input" id="kho-o-he-so-diem" value={f.he_so_diem} onChange={(e) => doi({ he_so_diem: Number(e.target.value) })}>
@@ -318,7 +327,8 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
         dsTopping={dl.san_pham.filter((p) => p.la_topping && p.id !== sp?.id && (p.is_active || goc.topping.includes(p.id)))}
         dsMonThuong={dl.san_pham.filter((p) => !p.la_topping && p.is_active)} />
       {sp && duocXoa && <XoaMon sp={sp} xong={async () => { await tai(); dong(); }} />}
-      {duocSua && <ThanhLuu id="kho-mon" coDoi={coDoi} dangLuu={dang} onLuu={() => luu(false)} onBo={() => (sp ? setF(goc) : dong())} />}
+      {duocSua && <ThanhLuu id="kho-mon" coDoi={coDoi || bs.coDoi} dangLuu={dang} onLuu={bamLuu} onBo={() => (sp ? (setF(goc), bs.bo()) : dong())} />}
+      <PinBanSan laChu={chuQuan} mo={hoiPin} chay={(pin) => luu(false, pin)} dong={() => { setHoiPin(false); if (daTao.current) { tai(); moMon(daTao.current.id); } }} />
       <HopHoi hoi={hoi} onO={() => setHoi(null)} />
     </div>
   );
