@@ -143,7 +143,7 @@ export default function Orders() {
     finally { setLoadingDamages(false); }
   };
 
-  const loadOrders = async (im = false) => {
+  const taiDon = async (im = false) => {
     const conXem = () => khoaXem === dangXem.current;   // DONVI-1c: trả lời của hộ / ngày khác về muộn không đè danh sách đang xem
     if (!im) setLoading(true);   // im = tải ngầm (15 giây một lần): không nháy "Đang tải"; lỗi → dải vàng "Không tải được — đang xem dữ liệu lúc …" (CLAUDE §5.8: không giấu mất kết nối)
     try {
@@ -172,6 +172,10 @@ export default function Orders() {
       if (conXem()) setLoading(false);
     }
   };
+  // Gọi sau một lệnh chờ lâu (huỷ, xoá, nhận đơn…) thì tải thứ ĐANG xem, không phải ngày / hộ của lúc bấm
+  const banTai = useRef(taiDon);
+  banTai.current = taiDon;
+  const loadOrders = (im) => banTai.current(im);
 
   // DON-GOP-1: Nhận / Xong đơn App đi ĐÚNG hai route cũ của màn Đơn App (máy chủ ghi người + giờ; bấm trùng → 409 DA_DOI_TIEN_TRINH, đơn App giao đi qua giaoHang.nhanDon)
   const doiBuoc = async (o, buoc) => {
