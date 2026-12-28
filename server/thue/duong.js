@@ -2,6 +2,7 @@
  * THUE-MAU-1 — /api/pos/thue: thuế của hộ ĐANG bán (máy chủ quyết hộ, màn không gửi; hai hộ khác chủ không bao giờ đứng chung một số).
  *   GET    /?nam=YYYY        view_reports — các tháng, tổng, số gõ eTax, mốc, đã nộp
  *   GET    /so?thang=YYYY-MM view_reports — một sổ doanh thu (đã chốt: đúng bản đã chốt)
+ *   GET    /so/pdf, /so/excel?thang=   view_reports — tệp tờ S1a-HKD một trang A4 / Excel (cùng các dòng với màn)
  *   GET    /loai-hinh        view_reports — loại hình của hộ + nhóm món, món, luật theo năm
  *   PUT    /loai-hinh        { loai, khoa?, nghe | null, pin }
  *   PUT    /luat             { tu_nam, moc, nghe: [{ ma?, ten?, goi, gtgt, tncn }], pin } — chung cho mọi hộ
@@ -19,6 +20,7 @@ const { chiChuHoac, CHI_CHU } = require('../utils/quyenThem');
 const nk = require('../utils/nhatKyCaiDat');
 const { hoDangXem } = require('../ho/loc');
 const S = require('./soThue');
+const To = require('./to');
 
 const router = express.Router();
 const MAN = 'Báo cáo › Thuế';
@@ -46,9 +48,9 @@ async function quaPin(req, res) {
 const pt = (v) => `${String(v / 100).replace('.', ',')}%`;
 const tenLoai = async (q) => new Map((await S.docLuat(q)).flatMap((l) => l.nghe.map((n) => [n.ma, n.goi])));
 const chupNghe = (hoId) => async (tx) => {
-  const goi = await tenLoai(tx), ds = await tx.query(`SELECT n.loai, n.khoa, n.nghe, CASE n.loai WHEN 'mon' THEN (SELECT name FROM pos_products WHERE id = CAST(n.khoa AS INTEGER)) ELSE n.khoa END AS ten
+  const goi = await tenLoai(tx), ds = await tx.query(`SELECT n.loai, n.khoa, n.nghe, CASE n.loai WHEN 'mon' THEN (SELECT name FROM pos_products WHERE id = CAST(n.khoa AS INTEGER)) ELSE n.khoa END AS ten, (SELECT ten FROM pos_nhom_mon g WHERE g.ma = n.khoa) AS ten_nhom
     FROM pos_thue_nghe n WHERE n.ho_id = ?`, [hoId]);
-  const cu = Object.fromEntries(ds.map((r) => [`thue:${hoId}:${r.loai}:${r.khoa}`, { ten: r.loai === 'quan' ? 'Cả quán' : r.loai === 'nhom' ? `Nhóm ${r.ten}` : String(r.ten ?? r.khoa), cot: { loai_hinh: goi.get(r.nghe) ?? r.nghe } }]));
+  const cu = Object.fromEntries(ds.map((r) => [`thue:${hoId}:${r.loai}:${r.khoa}`, { ten: r.loai === 'quan' ? 'Cả quán' : r.loai === 'nhom' ? `Nhóm ${r.ten_nhom ?? r.khoa}` : String(r.ten ?? r.khoa), cot: { loai_hinh: goi.get(r.nghe) ?? r.nghe } }]));
   return cu;
 };
 const chupLuat = async (tx) => Object.fromEntries((await S.docLuat(tx)).map((l) => [`luat:${l.tu_nam}`, { ten: `Luật từ năm ${l.tu_nam}`,
@@ -56,10 +58,18 @@ const chupLuat = async (tx) => Object.fromEntries((await S.docLuat(tx)).map((l) 
 const chupNop = (hoId) => (tx) => nk.chupDong(tx, "SELECT 'nop:' || ho_id || ':' || nam AS _id, 'Năm ' || nam AS _ten, tong || 'đ, ngày ' || ngay_nop AS da_nop FROM pos_thue_nop WHERE ho_id = ? AND huy_luc IS NULL", [hoId]);
 
 router.get('/', authenticate, xem, cua(async (req, res) => { await S.chotBu(csdl); res.json(await S.namThue(csdl, await hoNay(), req.query.nam)); }));
-router.get('/so', authenticate, xem, cua(async (req, res) => { await S.chotBu(csdl); res.json(await S.motSo(csdl, await hoNay(), req.query.thang)); }));
+const laySo = async (req) => { await S.chotBu(csdl); return S.motSo(csdl, await hoNay(), req.query.thang); };
+const guiTep = (res, { buffer, ten }, kieu) => res.set({ 'Content-Type': kieu, 'Content-Disposition': `attachment; filename="${ten}"`, 'Cache-Control': 'no-store' }).send(buffer);
+router.get('/so', authenticate, xem, cua(async (req, res) => {
+  const so = await laySo(req);
+  res.json({ ...so, dong: To.dongTo(so), chan: To.chanTo(so), ten_tep: To.tenTep(so), mau: { so: To.MAU_SO, kem_theo: To.KEM_THEO, ten: To.TEN_SO } });
+}));
+router.get('/so/pdf', authenticate, xem, cua(async (req, res) => guiTep(res, await To.tepPdf(await laySo(req)), 'application/pdf')));
+router.get('/so/excel', authenticate, xem, cua(async (req, res) => guiTep(res, To.tepExcel(await laySo(req)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')));
 router.get('/loai-hinh', authenticate, xem, cua(async (req, res) => {
-  const ho = await hoNay(), mon = await csdl.query('SELECT id, name, category FROM pos_products WHERE is_active = 1 ORDER BY category, name');
-  res.json({ ho: { id: ho.id, ten: ho.ten }, dat: await S.docNghe(csdl, ho.id), luat: await S.docLuat(csdl), mon: mon.map((m) => ({ id: Number(m.id), ten: m.name, nhom: String(m.category || '') })) });
+  const ho = await hoNay(), mon = await csdl.query('SELECT id, name, category FROM pos_products WHERE is_active = 1 ORDER BY name'), ten = new Map((await csdl.query('SELECT ma, ten FROM pos_nhom_mon ORDER BY thu_tu, id')).map((g) => [g.ma, g.ten]));
+  const ma = [...ten.keys(), ...mon.map((m) => String(m.category || '')).filter((x) => !ten.has(x))].filter((x, i, a) => a.indexOf(x) === i && mon.some((m) => String(m.category || '') === x));
+  res.json({ ho: { id: ho.id, ten: ho.ten }, dat: await S.docNghe(csdl, ho.id), luat: await S.docLuat(csdl), nhom: ma.map((x) => ({ ma: x, ten: ten.get(x) || x || 'Chưa xếp nhóm' })), mon: mon.map((m) => ({ id: Number(m.id), ten: m.name, nhom: String(m.category || '') })) });
 }));
 
 router.put('/loai-hinh', authenticate, chiChu, cua(async (req, res) => {

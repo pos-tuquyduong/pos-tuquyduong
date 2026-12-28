@@ -47,6 +47,7 @@ async function main() {
     bang('A7 số gõ eTax: tại chỗ trước, tiền lớn trước, dòng 0 bỏ', T.bangEtax(kh, nh, cd), [{ san: 0, nghe: 'n4', tien: 505 }, { san: 0, nghe: 'n1', tien: 250 }, { san: 0, nghe: 'n2', tien: 100 }, { san: 1, nghe: 'n4', tien: 40 }]);
     bang('A8 đổi loại hình chỉ chia lại, tổng không đổi', T.bangEtax(kh, nh, { quan: 'n1' }).reduce((s, x) => s + x.tien, 0), 895);
     bang('A9 tỷ lệ bốn loại hình (GTGT / TNCN, phần vạn)', Object.fromEntries((T.LUAT_GOC?.nghe || []).map((x) => [x.ma, [x.gtgt, x.tncn]])), { n4: [300, 150], n1: [100, 50], n2: [500, 200], nk: [200, 100] });
+    bang('A10 hạn nộp: 31/01 năm sau; cuối tuần thì dời sang thứ Hai', [2026, 2027, 2028, 2030].map((n) => T.hanNop(n)), ['2027-02-01', '2028-01-31', '2029-01-31', '2031-01-31']);
   });
 
   const im = [console.log, console.error, console.warn]; console.log = console.error = console.warn = () => {};

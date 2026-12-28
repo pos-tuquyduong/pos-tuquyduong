@@ -90,8 +90,8 @@ async function thangDangMo(q, ho, now) {
 
 /** Các luật theo năm áp dụng: luật ban đầu + dòng chủ quán đặt (cùng năm thì dòng đặt thắng). */
 async function docLuat(q) {
-  const ds = (await q.query('SELECT tu_nam, moc, nghe FROM pos_thue_luat ORDER BY tu_nam')).map((l) => ({ tu_nam: so(l.tu_nam), moc: so(l.moc), nghe: JSON.parse(l.nghe) }));
-  return ds.some((l) => l.tu_nam === T.LUAT_GOC.tu_nam) ? ds : [T.LUAT_GOC, ...ds];
+  const ds = (await q.query('SELECT tu_nam, moc, nghe FROM pos_thue_luat ORDER BY tu_nam')).map((l) => ({ tu_nam: so(l.tu_nam), moc: so(l.moc), nghe: JSON.parse(l.nghe), tu_dat: true }));
+  return ds.some((l) => l.tu_nam === T.LUAT_GOC.tu_nam) ? ds : [{ ...T.LUAT_GOC, tu_dat: false }, ...ds];
 }
 /** Loại hình hộ đã cài: { quan, nhom: {}, mon: {} }. */
 async function docNghe(q, hoId) {
@@ -122,8 +122,14 @@ async function namThue(q, ho, namGo, now = getNow()) {
   const tong = ds.reduce((t, s) => t + s.tong, 0), du = ds.every((s) => s.trang_thai === 'chot') && (!ds.length || ds.at(-1).thang === `${nam}-12`);
   const etax = nop ? nop.etax : T.bangEtax(phan.map(([san, mon, tien]) => ({ san, mon, tien })), await nhomCuaMon(q), await docNghe(q, ho.id), luat).map((d) => ({ ...d, ...ten(luat, d.nghe) }));
   return { nam, ho: { id: ho.id, ten: ho.ten, ma_so_thue: ho.ma_so_thue }, thang: ds.map(({ thang, trang_thai, tong: t, ma, chot_luc }) => ({ thang, trang_thai, tong: t, ma, chot_luc })),
-    tong: nop ? nop.tong : tong, tong_so: tong, etax, moc: luat.moc, phan_tram: Math.floor((Math.max(0, tong) * 1000) / luat.moc) / 10, vuot: tong > luat.moc, nop_duoc: du && !nop,
+    tong: nop ? nop.tong : tong, tong_so: tong, etax, moc: luat.moc, phan_tram: Math.floor((Math.max(0, tong) * 1000) / luat.moc) / 10, vuot: tong > luat.moc, nop_duoc: du && !nop, han_nop: T.hanNop(nam), den: nam === so(now.slice(0, 4)) ? now.slice(0, 10) : `${nam}-12-31`, con_no: await namConNo(q, ho, nam, now),
     nop: nop && { id: nop.id, ngay_nop: nop.ngay_nop, nguoi: nop.nguoi } };
+}
+/** Năm liền trước của năm nay đã bán mà chưa đánh dấu nộp → màn nhắc ngay cả khi đang xem năm nay; đang xem chính năm đó → null. */
+async function namConNo(q, ho, dangXem, now) {
+  const nam = so(now.slice(0, 4)) - 1;
+  if (nam < NAM_DAU || nam === dangXem || await docNop(q, ho.id, nam)) return null;
+  return (await q.query('SELECT 1 AS co FROM pos_thue_so WHERE ho_id = ? AND thang LIKE ? LIMIT 1', [ho.id, `${nam}-%`])).length ? { nam, han_nop: T.hanNop(nam) } : null;
 }
 const ten = (luat, ma) => { const n = luat.nghe.find((x) => x.ma === ma); return { ten: n.ten, goi: n.goi }; };
 

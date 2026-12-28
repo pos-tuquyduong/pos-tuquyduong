@@ -4,7 +4,7 @@ import os, re, shutil, subprocess, sys, tempfile
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = ['cong_cu/thu_THUEMAU1.js', 'cong_cu/thu_SOTHUE1.js']   # đột biến từ BV-GIO-CHOT trở đi chạy bài sổ
 T, L, C, CT = 'server/thue/tinh.js', 'server/thue/duLieu.js', 'server/chimai/duLieu.js', 'server/chimai/tinh.js'
-S, D, BK = 'server/thue/soThue.js', 'server/thue/duong.js', 'server/routes/backup.js'
+S, D, BK, TO = 'server/thue/soThue.js', 'server/thue/duong.js', 'server/routes/backup.js', 'server/thue/to.js'
 DB = [
   ('BV-CHIA-GIU-TONG', T, 'Math.floor((n * luy) / w), phan = m - truoc', 'Math.floor((n * x) / w), phan = m', r'✗ A1 '),
   ('BV-HOAN-DAU-AM', T, 'return dau * phan;', 'return phan;', r'✗ (A2|B2) '),
@@ -13,6 +13,7 @@ DB = [
   ('BV-HOAN-THEO-MON', T, 'return chia ? co.map', 'return false ? co.map', r'✗ B2 '),
   ('BV-MON-THANG-NHOM', T, '(dung(cd.mon?.[mon]) || dung(cd.nhom?.[nhom]))', '(dung(cd.nhom?.[nhom]) || dung(cd.mon?.[mon]))', r'✗ A4 '),
   ('BV-CHUNG-THEO-QUAN', T, 'mon !== CHUNG && ', 'true && ', r'✗ A5 '),
+  ('BV-HAN-NOP', T, '[0, 6].includes(d.getUTCDay())', 'false', r'✗ A10 '),
   ('BV-ETAX-BO-DONG-0', T, '.filter((d) => d.tien !== 0).sort((a, b) => a.san - b.san', '.sort((a, b) => a.san - b.san', r'✗ A7 '),
   ('VS-NGHE-MAC-DINH', T, "NGHE_MAC_DINH = 'n4'", "NGHE_MAC_DINH = 'n1'", r'✗ A6 '),
   ('BV-HOAN-NGAY-HOAN', L, "SELECT h.order_id, DATE(h.luc) AS ngay", "SELECT h.order_id, DATE(o.created_at) AS ngay", r'✗ (B2|C1) '),
@@ -58,6 +59,13 @@ DB_SO = [
   ('BV-CUA-XEM', D, "router.get('/', authenticate, xem,", "router.get('/', authenticate,", r'✗ C1 '),
   ('BV-CUA-PIN', D, '  return !sai;', '  return true;', r'✗ C3 '),
   ('BV-KIEM-TRUOC-PIN', D, '  await S.kiemNghe(csdl, b);\n', '', r'✗ C6 '),
+  ('BV-TO-MOT-TRANG', TO, 'Math.min(HANG, (DAY_BANG - DAU_BANG) / (ds.length + 3))', 'HANG', r'✗ T4 '),
+  ('BV-TO-DIEU-CHINH', TO, '...so.dieu_chinh.map(', '...[].map(', r'✗ T1 '),
+  ('BV-TO-CHI-HOAN', TO, 'if (!don && hoan && so === -hoan)', 'if (false)', r'✗ T2 '),
+  ('BV-TO-BAN-TAM', TO, "so.trang_thai === 'chot' ? '' : '_TAM'", "''", r'✗ T3 '),
+  ('BV-EXCEL-TONG', TO, "['', 'Tổng cộng', so.tong]", "['', 'Tổng cộng', String(so.tong)]", r'✗ T7 '),
+  ('BV-PDF-QUYEN', D, "router.get('/so/pdf', authenticate, xem,", "router.get('/so/pdf', authenticate,", r'✗ T6 '),
+  ('BV-CON-NO', S, 'nam === dangXem || await docNop(q, ho.id, nam)', 'await docNop(q, ho.id, nam)', r'✗ T8 '),
   ('BV-KHONG-DE-MAY-BAN', BK, "'pos_thue_so', 'pos_thue_nop',   // THUE", "// THUE", r'✗ K2 '),
 ]
 def chay(ten=None, tep=None, a=None, b=None, bai=0):

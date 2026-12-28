@@ -61,6 +61,13 @@ function bangEtax(khoan, nhomCua, cd, luat = LUAT_GOC) {
   return [...theo.values()].filter((d) => d.tien !== 0).sort((a, b) => a.san - b.san || b.tien - a.tien || (a.nghe < b.nghe ? -1 : 1));
 }
 
+/** Hạn nộp tờ khai doanh thu năm: 31/01 năm sau, rơi vào thứ Bảy / Chủ nhật thì ngày làm việc kế tiếp (nghỉ Tết máy không biết — màn nhắc sớm). */
+function hanNop(nam) {
+  const d = new Date(Date.UTC(nam + 1, 0, 31));
+  while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 /** Cộng nhiều danh sách phần [[san, mon, tien]] (nhân `dau`) → danh sách mới đã gộp, bỏ dòng 0, xếp cố định. */
 function gopPhan(...ds) {
   const theo = new Map();
@@ -89,4 +96,4 @@ function maDoiChieu({ ho, thang, tong, noi_dung: n }) {
   return crypto.createHash('sha256').update(chu).digest('hex').slice(0, 8).toUpperCase().replace(/(.{4})/, '$1-');
 }
 
-module.exports = { LUAT_GOC, NGHE_MAC_DINH, CHUNG, chiaNguyen, phanDon, phanHoan, ngheCuaMon, luatCua, bangEtax, gopPhan, tongPhan, chenhSauChot, maDoiChieu };
+module.exports = { LUAT_GOC, NGHE_MAC_DINH, CHUNG, chiaNguyen, phanDon, phanHoan, ngheCuaMon, luatCua, hanNop, bangEtax, gopPhan, tongPhan, chenhSauChot, maDoiChieu };

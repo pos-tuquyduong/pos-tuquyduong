@@ -210,6 +210,32 @@ async function main() {
     k('N4 cửa trả số của hộ ĐANG bán, hộ kia không lẫn; Σ số eTax = tổng', h2.ho.id === 2 && h1.ho.id === 1 && h2.tong !== h1.tong && [h1, h2].every((h) => cong(h.etax.map((d) => d.tien)) === h.tong && cong(h.thang.map((x) => x.tong)) === h.tong), J([h2.ho, h1.ho, h2.tong, h1.tong]));
     k('N5 loại hình hộ 1 cài không dính sang hộ 2', h1.etax.every((d) => d.nghe === 'n1') && h2.etax.every((d) => d.nghe === 'n4'), J([h1.etax, h2.etax]));
   });
+  muc('[T] tờ S1a-HKD: dòng trên tờ, PDF, Excel');
+  await chay('T', async () => {
+    const To = thuTai('thue/to.js'), XLSX = nm('xlsx'), PDF = require(require.resolve('pdfkit', { paths: [MAY_CHU] }));
+    const s1 = (await goi('GET', '/so?thang=2026-11')).b;
+    bang('T1 cửa trả sẵn các dòng của tờ, có dòng điều chỉnh, chân tờ có ngày chốt + mã', [s1.dong, s1.chan, s1.ten_tep],
+      [[{ ngay: '05/11/2026', dien_giai: 'Bán hàng trong ngày, 1 đơn', tien: 40000 }, { ngay: '', dien_giai: 'Điều chỉnh tháng 10/2026 (đơn đổi sau khi chốt sổ)', tien: -80000 }], `Sổ chốt 02/01/2027 · Mã đối chiếu ${s1.ma} · Trang 1/1`, 'SoDoanhThu_HoMotThu_2026-11']);
+    const mau = (o) => ({ thang: '2026-10', trang_thai: 'mo', ma: null, chot_luc: null, tong: 0, ho: { ten: 'Hộ Kinh Doanh Đường Phố', dia_chi: '', ma_so_thue: '' }, ngay: [], dieu_chinh: [], ...o });
+    bang('T2 diễn giải: sàn + hoàn · ngày chỉ hoàn · ngày chỉ có gói', To.dongTo(mau({ ngay: [['2026-10-01', 3, 1234567, 200000, 35000], ['2026-10-02', 0, -8000, 0, 8000], ['2026-10-03', 0, 60000, 0, 0]] })).map((d) => d.dien_giai),
+      ['Bán hàng trong ngày, 3 đơn (trên sàn 200.000), đã trừ hoàn 35.000', 'Hoàn tiền cho khách 8.000', 'Doanh thu gói trả trước']);
+    bang('T3 sổ chưa chốt: tên tệp có TAM, chân tờ ghi bản tạm', [To.tenTep(mau()), To.chanTo(mau())], ['SoDoanhThu_DuongPho_2026-10_TAM', 'BẢN TẠM, CHƯA CHỐT SỔ · Trang 1/1']);
+    const goc = PDF.prototype.text, ve = []; PDF.prototype.text = function (c, x, y, ...r) { ve.push([String(c), y]); return goc.call(this, c, x, y, ...r); };
+    const day = Array.from({ length: 31 }, (_, i) => [`2026-10-${String(i + 1).padStart(2, '0')}`, 999, 99999999, 9999999, 9999999]), dc = Array.from({ length: 24 }, (_, i) => ({ thang: S.congThang('2026-09', -i), tien: -1 }));
+    const lon = mau({ ngay: day, dieu_chinh: dc, tong: 31 * 99999999 - 24, ho: { ten: 'Hộ Kinh Doanh Tên Rất Dài Của Một Quán Trà Thảo Mộc', dia_chi: 'Nhà liền kề 4, ngõ 129D Trương Định, Phường Tương Mai, Thành phố Hà Nội, Việt Nam', ma_so_thue: '0101010101' } });
+    let p; try { p = await To.tepPdf(lon); } finally { PDF.prototype.text = goc; }
+    const trang = (p.buffer.toString('latin1').match(/\/Type \/Page\b/g) || []).length, y = ve.filter((v) => typeof v[1] === 'number').map((v) => v[1]);
+    k('T4 PDF: tháng 31 ngày + 24 dòng điều chỉnh vẫn MỘT trang, không chữ nào rơi khỏi tờ, đủ mọi dòng và tổng', p.buffer.slice(0, 5).toString() === '%PDF-' && trang === 1 && Math.max(...y) < 825 && To.dongTo(lon).every((d) => ve.some((v) => v[0] === d.dien_giai)) && ve.some((v) => v[0] === '3.099.999.945'), J([trang, Math.max(...y)]));
+    const viTri = (c) => ve.find((v) => v[0] === c)?.[1]; k('T5 chỗ ký nằm dưới dòng tổng, trên chân tờ', viTri('Tổng cộng') < viTri('CÁ NHÂN KINH DOANH') && viTri('CÁ NHÂN KINH DOANH') < viTri('BẢN TẠM, CHƯA CHỐT SỔ · Trang 1/1'));
+    const tai = async (u, tk = tkChu) => { im(); try { const r = await fetch(`http://127.0.0.1:${sv.address().port}/thue${u}`, { headers: { Authorization: 'Bearer ' + tk } }); return { ma: r.status, kieu: r.headers.get('content-type'), ten: r.headers.get('content-disposition'), b: Buffer.from(await r.arrayBuffer()) }; } finally { noi(); } };
+    const f1 = await tai('/so/pdf?thang=2026-11'), f2 = await tai('/so/excel?thang=2026-11'), f3 = await tai('/so/pdf?thang=2026-11', tkNv), f4 = await tai('/so/excel?thang=2031-01');
+    bang('T6 tải PDF / Excel đúng loại, đúng tên; nhân viên không tải được; tháng sai bị từ chối', [f1.ma, f1.kieu, f1.ten, f1.b.slice(0, 4).toString(), f2.ma, f2.ten, f3.ma, f4.ma], [200, 'application/pdf', 'attachment; filename="SoDoanhThu_HoMotThu_2026-11.pdf"', '%PDF', 200, 'attachment; filename="SoDoanhThu_HoMotThu_2026-11.xlsx"', 403, 400]);
+    const o = XLSX.utils.sheet_to_json(XLSX.read(f2.b).Sheets['S1a-HKD'], { header: 1, defval: '' }), tu = o.findIndex((r) => r[0] === 'Ngày tháng') + 1, den = o.findIndex((r) => r[1] === 'Tổng cộng');
+    bang('T7 mở lại Excel: Σ các dòng = tổng = tổng của sổ, là số chứ không phải chữ', [cong(o.slice(tu, den).map((r) => r[2])), o[den][2], den - tu], [s1.tong, s1.tong, 2]);
+    const n27 = (await goi('GET', '/?nam=2027')).b, n26 = (await goi('GET', '/?nam=2026')).b;
+    bang('T8 hạn nộp + nhắc năm trước chưa nộp: 2027 vừa qua chưa nộp thì xem năm nay vẫn thấy nhắc, xem chính 2027 thì không', [n26.han_nop, n26.den, n27.con_no, n26.con_no?.nam], ['2027-02-01', '2026-12-31', null, 2027]);
+  });
+
   muc('[K] sao lưu → khôi phục');
   await chay('K', async () => {
     const XLSX = nm('xlsx'), KP = require(path.join(MAY_CHU, 'utils', 'khoiPhuc.js')), BANG = ['pos_thue_luat', 'pos_thue_nghe', 'pos_thue_so', 'pos_thue_nop'];
