@@ -1,6 +1,6 @@
 # THUE-MAU-1 — Thuế: số gõ vào eTax, sổ doanh thu S1a-HKD, chọn loại hình kinh doanh
 
-<!-- Chat POS bàn 54 soạn 28.12.2026. Chủ quán duyệt 28.12 08:38: S1 Được (thêm phần chọn loại hình), S2 A, S3 đồng ý cả bốn, S4 hai hộ khác chủ. Tab "Loại hình" CHỜ câu S5. Dựng trên DONVI-1c
+<!-- Chat POS bàn 54 soạn 28.12.2026. Chủ quán duyệt 28.12 08:38: S1 Được (thêm phần chọn loại hình), S2 A, S3 đồng ý cả bốn, S4 hai hộ khác chủ. 28.12 12:21: S5 "Đúng ý". Dựng trên DONVI-1c
      (PR #290) → gộp SAU việc đó. Bản bấm thử: trang "Sổ doanh thu và số eTax". -->
 
 ## Hành vi
@@ -9,7 +9,7 @@ Báo cáo › Thuế, theo hộ ĐANG bán (kính lọc của DONVI-1c). Hai h�
    khớp. Nộp rồi thì máy giữ đúng các số đã khai. Tờ khai không in (nộp online).
 2. **Sổ doanh thu:** 12 tháng, tìm theo ngày / tháng, xem từng ngày, tờ S1a-HKD một trang A4: In, Lưu PDF, Excel. Máy chốt sổ tháng trước lúc đầu tháng mới (máy chủ ngủ thì chốt bù khi thức); chốt rồi số không
    đổi, có mã đối chiếu. Mỗi tháng gửi PDF vào Google Drive (S2 = A).
-3. **Loại hình (chờ S5):** loại hình chính của hộ; nhóm món / món khác loại; mốc và tỷ lệ theo năm áp dụng. Chủ quán + PIN, vào Nhật ký Cài đặt. Đổi loại hình chỉ chia lại kỳ CHƯA nộp, tổng và sổ không đổi.
+3. **Loại hình (S5 "Đúng ý"):** mặc định MỌI món, kể cả món thêm sau, là đồ uống, món làm tại quán; thêm loại hình mới được, mỗi hộ cài riêng; nhóm món / món khác loại; mốc và tỷ lệ theo năm áp dụng. Chủ quán + PIN, vào Nhật ký Cài đặt. Đổi loại hình chỉ chia lại kỳ CHƯA nộp, tổng và sổ không đổi.
 
 ## Phép tính (một chỗ: `server/thue/`)
 - Doanh thu tính thuế một ngày = doanh thu thuần của Báo cáo (`doanhThuKy`) − tiền bán gói trong ngày + giá trị lượt gói đã giao + phần gói hết quyền khi kết thúc không hoàn (phép chia `chiaGoi` của cửa Chi Mai — dùng lại).
@@ -50,7 +50,7 @@ Báo cáo › Thuế, theo hộ ĐANG bán (kính lọc của DONVI-1c). Hai h�
 **Phương án đơn giản nhất đã xét:** không viết công thức tiền mới — doanh thu lấy từ `doanhThuKy`, gói từ `chiaGoi`, chia dòng từ `chiaDaTra`; phần mới chỉ là gom theo loại hình và chốt sổ.
 
 ## Đổi cấu trúc DB
-Bước 134, chỉ thêm: `pos_thue_nghe` (loại hình theo hộ / nhóm / món), `pos_thue_muc` (mốc, tỷ lệ theo năm), `pos_thue_so` (sổ đã chốt), `pos_thue_nop` (số đã khai).
+Bước 134, chỉ thêm: `pos_thue_nghe` (loại hình theo hộ / nhóm / món), `pos_thue_luat` (mốc, danh sách loại hình + tỷ lệ theo năm áp dụng; rỗng = luật ban đầu trong mã), `pos_thue_so` (sổ đã chốt), `pos_thue_nop` (số đã khai).
 
 ## Thư viện mới
 `pdfkit` (dựng PDF phía máy chủ; tự viết PDF có chữ tiếng Việt dài hơn nhiều).
