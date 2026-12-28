@@ -5,6 +5,7 @@
  * Món do máy chủ gửi đã bỏ topping và món hết hàng; `nhom` là TÊN nhóm (rỗng nếu món chưa thuộc nhóm nào).
  * MANKHACH-2a: trang `anh` (đường dẫn ảnh của kho màn khách) và `video` (mã YouTube 11 ký tự) xen kẽ đúng thứ tự cài; thiếu đường dẫn / mã, hoặc không
  * đúng dạng (phòng thủ chiều sâu — máy chủ đã kiểm) thì BỎ QUA như Giờ vàng chưa chạy.
+ * AO-MANKHACH-1: hôm nay có áo (`nd.ao`, theo bảng "Áo App") → thêm trang `chao` ở ĐẦU vòng; hết áo thì trang tự mất.
  */
 const DUONG_ANH = /^\/api\/pos\/man-khach\/muc\/anh\/\d+\/[0-9a-f]+$/;
 const MA_VIDEO = /^(?!videoseries$)[A-Za-z0-9_-]{11}$/;   // 'videoseries' = chỗ giữ của danh sách phát YouTube, không phải mã một video
@@ -12,8 +13,10 @@ const MA_VIDEO = /^(?!videoseries$)[A-Za-z0-9_-]{11}$/;   // 'videoseries' = ch�
 export const chuCaiDau = (ten) => Array.from(String(ten).trim())[0]?.toLocaleUpperCase('vi') || '';
 export const MON_MOI_TRANG = 8;   // khớp lưới 4 × 2 (ngang) / 2 × 4 (dọc) trong manKhach.css
 
+export const GIAY_CHAO = 10;   // trang chào dịp lễ
+
 export function dungDanhSach(nd) {
-  const ra = [];
+  const ra = nd?.ao?.trang_chao ? [{ loai: 'chao', giay: GIAY_CHAO, ao: nd.ao }] : [];
   for (const t of nd?.trang || []) {
     if (t.loai === 'menu') {
       const theoNhom = new Map();
