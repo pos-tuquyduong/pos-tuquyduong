@@ -18,4 +18,4 @@ BÀI HỌC:     KHOÁ 0 · NGUYÊN TẮC 1 · BỎ 0
 ## Bài học
 - NGUYÊN TẮC: bài gieo dữ liệu theo ngày thật thì phải chạy thử ở đúng các ngày nó gieo cố định.
 
-HEAD ĐÃ KIỂM: @@
+HEAD ĐÃ KIỂM: 3c8f4f50
