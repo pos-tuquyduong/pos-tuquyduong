@@ -267,8 +267,11 @@ Thử tay trên điện thoại: (1) Báo cáo › Thuế: xem số tháng này,
 - K4: `BaoCaoSan.jsx` (mới ở COMBO-1d) đọc cùng cửa với Kênh bán mà chưa biết hộ → thêm "Số của …", tải lại khi đổi hộ, dự kiến về cả quán. Quán một hộ như cũ (D16).
 - Ca mới: S3 / X1 `ngay_khoang`, D15, D16, B6 (+B6r). Bằng chứng đỏ ở cuối `bang_chung_do.txt`; Đột biến chỗ ghép (BẮT hết): BV-KHOANG-THUC-THU BV-KHOANG-TONG-DON BV-KHOANG-HOAN BV-SAN-GHI-HO BV-SAN-DOI-HO
   BV-SAN-CA-QUAN VS-SAN-CA-QUAN-MOT-HO BV-GOI-HONG-SAP, và VS-MAN-BAO-CAO-BAO-LOI-CU đổi neo theo code mới.
+  Lượt trọn 28.12: 152/152 BẮT (BV-NGAY-DANH-SACH, BV-NGAY-THUC-THU đổi neo rồi chạy lại riêng), đối chứng xanh cả ba bài.
 - Trên bản ghép: DONVI1c 112, DONVI1cUI 60, DONVI1b 132, BAOCAOKHOANG1 24, COMBO1d 141, COMBO1b 88, KENH1a 97, KENH1b 109, DOISOATNHANH 39, DOCBAOCAO1 101, DOCBAOCAO3 48, SUATIEN1 58, HOANTIEN2 142, BAO1a 110,
   GIAO3 58, NAP1 91, LOINHO1 46, TIENTHUA2 76, DONTHU2 144, TRAMGON1 43, INTHU1 53: 0 hỏng.
 - Phát hiện: `cong_cu/thu_COLY1.js` H1b ĐỎ SẴN trên main (danh sách trắng thiếu `uu_dai_gv_sap` của GIOVANG-1, `uu_dai_dot`); bài không nằm trong bộ kiểm. Không do việc này, chưa sửa.
+- Phát hiện: `cong_cu/thu_KHACHTQ1.js` N1, S1 đỏ đúng NGÀY 28/12 (bài gieo khách sinh 28/12 ở ca cuối năm), đỏ cả trên main 3fe99aea → `--day-du` và cổng `cong-chay` ngày 28.12 đỏ vì nó,
+  283/284 phép còn lại xanh. Sửa ở việc THU-NGAY-1; cổng của việc này chạy lại từ 29.12.
 
 HEAD ĐÃ KIỂM: fa84c722
