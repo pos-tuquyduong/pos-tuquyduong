@@ -261,4 +261,13 @@ Thử tay trên điện thoại: (1) Báo cáo › Thuế: xem số tháng này,
   HOPDONG_KH 247, COMBO1c 156, 0 hỏng; khớp tiền chương trình 5194 phép · 0 hỏng. `--day-du` trên bản ghép: để cổng `cong-chay` của PR chạy.
 - Phát hiện 1 (xoá hẳn đơn đã hoàn tiền) → mở việc riêng, hỏi chủ quán.
 
-HEAD ĐÃ KIỂM: a9de2bf6
+## Ghép lại với main 3fe99aea (chat POS bàn 54, 28.12.2026)
+- Main có thêm BAOCAO-KHOANG-1 (báo cáo cả khoảng ngày), COMBO-1d (bảng điều khiển sàn), KHOP-TIEN-2b. Ghép theo Ý NGHĨA: `/reports/daily` cả khoảng cũng đọc qua kính lọc hộ, Thực thu theo hộ;
+  `Reports.jsx` giữ chọn kỳ + tự tải lại khi đổi hộ; tải hỏng ở tab Gói SP không làm sập màn.
+- K4: `BaoCaoSan.jsx` (mới ở COMBO-1d) đọc cùng cửa với Kênh bán mà chưa biết hộ → thêm "Số của …", tải lại khi đổi hộ, dự kiến về cả quán. Quán một hộ như cũ (D16).
+- Ca mới: S3 / X1 `ngay_khoang`, D15, D16, B6 (+B6r). Bằng chứng đỏ ở cuối `bang_chung_do.txt`; 9 đột biến chỗ ghép BẮT 9/9.
+- Trên bản ghép: DONVI1c 112, DONVI1cUI 60, DONVI1b 132, BAOCAOKHOANG1 24, COMBO1d 141, COMBO1b 88, KENH1a 97, KENH1b 109, DOISOATNHANH 39, DOCBAOCAO1 101, DOCBAOCAO3 48, SUATIEN1 58, HOANTIEN2 142, BAO1a 110,
+  GIAO3 58, NAP1 91, LOINHO1 46, TIENTHUA2 76, DONTHU2 144, TRAMGON1 43, INTHU1 53: 0 hỏng.
+- Phát hiện: `cong_cu/thu_COLY1.js` H1b ĐỎ SẴN trên main (danh sách trắng thiếu `uu_dai_gv_sap` của GIOVANG-1, `uu_dai_dot`); bài không nằm trong bộ kiểm. Không do việc này, chưa sửa.
+
+HEAD ĐÃ KIỂM: fa84c722

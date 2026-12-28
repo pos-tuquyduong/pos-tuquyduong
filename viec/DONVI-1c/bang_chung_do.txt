@@ -1,8 +1,8 @@
 DONVI-1c — bằng chứng đỏ (K3): 2 bài MỚI, chạy trên code GỐC 259d5a6 (chép bài vào cây gốc trong nháp) và trên code đã vá.
 Không sửa bài thử cũ nào.
 
-SỐ CA cong_cu/thu_DONVI1c.js: 110
-SỐ CA cong_cu/thu_DONVI1cUI.js: 57
+SỐ CA cong_cu/thu_DONVI1c.js: 112
+SỐ CA cong_cu/thu_DONVI1cUI.js: 60
 
 == thu_DONVI1c.js — trên code GỐC: DONVI-1c: 12 đạt · 92 hỏng (trích, mỗi nhóm vài dòng; đủ mã ca đỏ ở dưới)
   ✗ S3 ngay5: Σ hai hộ = cả quán, 257 số  — hai hộ thấy y hệt nhau · 80 lệch: thuc_thu: cả quán 490400, hộ 1 490400, hộ 2 490400
@@ -81,3 +81,10 @@ SỐ CA cong_cu/thu_DONVI1cUI.js: 57
     đơn không giao mà màn hiện dòng phí 16.000 → bài mới đỏ D4 ×4; bài cũ D4 vẫn XANH (đếm trước khi hoá đơn về — xanh oan có từ đầu)
     cửa hoá đơn luôn lỗi 500 → bài mới đỏ D3 ×4, D4 ×4 (hết hạn chờ vẫn đỏ)
   Bài mới trên code GỐC (259d5a6^): XANH trọn → cần mục "## Bài thử cũ sửa" của phiếu. Bài cũ trên code mới: xanh (6/6 ở trên).
+
+== Ghép main 3fe99aea (28.12) — ca khoá chỗ ghép chạy trên BẢN GHÉP TỰ ĐỘNG (giữ nguyên BaoCaoSan.jsx của main, Thực thu không theo hộ, danh sách gói hỏng thì đọc null):
+  ✗ D15 Bán trên sàn › Báo cáo: ghi hộ, đổi hộ thì tải lại — màn mới của COMBO-1d chưa biết hộ
+  ✗ B6r / ✗ B6 Gói SP tải hỏng → màn sập (Cannot read properties of null)
+  DONVI-1c màn: 58 đạt · 3 hỏng → sau vá 60 đạt · 0 hỏng
+  ✗ S3 ngay_khoang: thuc_thu cả quán = hộ 1 = hộ 2 (và 12 ca khác)
+  DONVI-1c: 99 đạt · 13 hỏng → sau vá 112 đạt · 0 hỏng
