@@ -241,14 +241,16 @@ async function main() {
     const HAI_HO = { ho: HO1, cac_ho: [HO1, HO2], orders: [don(1), don(2, { ten_ho_khac: 'Sami 15', payment_status: 'pending', payment_method: 'cho_thu' })] };
     let m = await man(HAI_HO);
     const dong = () => m.cac((n) => /(^| )dg-dong/.test(n.p.className || '')).map((n) => gon(chuCua(n)));
-    k('O1 đơn chờ của hộ kia hiện kèm nhãn tên hộ; đơn hộ đang bán không nhãn', dong().length === 2 && !dong()[0].includes('HỘ KINH DOANH') && dong()[1].includes(TEN2), js(dong()));
+    const khu = () => m.cac((n) => /(^| )dg-ho-kia( |$)/.test(n.p.className || '')).map((n) => gon(chuCua(n)));
+    k('O1 đơn chờ của hộ kia đứng ở khu RIÊNG phía trên, có tên hộ + nói tiền tính cho hộ nào; đơn hộ đang bán không lẫn vào', dong().length === 2 && khu().length === 1 && khu()[0].includes(TEN2) && khu()[0].includes(dong()[0]) && !khu()[0].includes(dong()[1])
+      && /còn 1 đơn chưa xong/.test(khu()[0]) && khu()[0].includes(`không vào số của ${TEN1}`), js([khu(), dong()]));
     const tong = () => gon(chuCua(m.cac((n) => n.p.id === 'tong-don')[0]));
-    k('O2 tổng + số trên nút chỉ của hộ đang bán, đơn chờ hộ kia đếm riêng', /^1 đơn · 10\.000đ/.test(tong()) && /1 đơn chờ của hộ khác/.test(tong()) && m.nut().includes('Tất cả (1)'), `${tong()} ${js(m.nut().slice(0, 8))}`);
+    k('O2 tổng + số trên nút chỉ của hộ đang bán', /^1 đơn · 10\.000đ \(không tính đơn huỷ\)$/.test(tong()) && m.nut().includes('Tất cả (1)'), `${tong()} ${js(m.nut().slice(0, 8))}`);
     const chon = () => m.o('Đơn của hộ').con.map((n) => [n.p.value, gon(chuCua(n))]);
     k('O3 người có quyền thấy ô "Đơn của hộ": hộ đang bán (mặc định) và hộ kia', chon().length === 2 && chon()[0][0] === '' && chon()[0][1].includes(TEN1) && js(chon()[1]) === js([2, TEN2]), js(chon()));
     tra = { ho: HO2, cac_ho: [HO1, HO2], orders: [don(2, { ten_ho_khac: 'Sami 15' }), don(3, { ten_ho_khac: 'Sami 15' })] };
     await m.go('Đơn của hộ', '2');
-    k('O4 chọn hộ kia → hỏi máy chủ đúng hộ, tổng tính cho hộ đó', String(goi.at(-1).ho) === '2' && !('ho' in goi[0]) && /^2 đơn · 20\.000đ/.test(tong()) && !/hộ khác/.test(tong()) && !dong().some((d) => d.includes('HỘ KINH DOANH')), `${js(goi)} ${tong()}`);
+    k('O4 chọn hộ kia → hỏi máy chủ đúng hộ, tổng tính cho hộ đó', String(goi.at(-1).ho) === '2' && !('ho' in goi[0]) && /^2 đơn · 20\.000đ/.test(tong()) && khu().length === 0, `${js(goi)} ${tong()}`);
     G.api.api.post = async () => HAI(HO1); M.chayNhip(() => {}); await m.on();
     const n0 = goi.length; G.api.api.post = async () => HAI(HO2); await M.guiNhip(); await m.on();
     k('O5 quầy đổi hộ → danh sách tải lại, ô chọn về "hộ đang bán"', goi.length > n0 && !('ho' in goi.at(-1)) && m.o('Đơn của hộ').p.value === '', js(goi.slice(n0)));
@@ -294,8 +296,10 @@ async function main() {
     global.setInterval = datNhip;
     m = await man({ ho: HO1, orders: [] }, 'code=ORD-20261226-HD0009&ngay=2026-12-26');
     k('O7 mở một đơn từ màn khác mà không thấy → nói đơn có thể của hộ khác', /hộ (kinh doanh )?khác/.test(m.chu()), m.chu().slice(-300));
+    m = await man({ ho: HO1, orders: [don(2, { ten_ho_khac: 'Sami 15', payment_status: 'pending', payment_method: 'cho_thu' })] }, 'code=ORD-20261226-HD0002&ngay=2026-12-26');
+    k('O7b chỉ còn đơn của hộ kia: khu riêng vẫn hiện, tổng 0 đồng; không nói "có thể của hộ khác" khi đơn đang nằm ngay trên', khu().length === 1 && /^0 đơn · 0đ/.test(tong()) && !/có thể của hộ/.test(m.chu()), m.chu().slice(-400));
     m = await man({ orders: [don(1)] });
-    k('O8 quán một hộ: không ô chọn, không nhãn, tổng như cũ (K5)', !/hộ khác|HỘ KINH DOANH|Đơn của hộ/i.test(m.chu()) && /^1 đơn · 10\.000đ \(không tính đơn huỷ\)$/.test(tong()) && !('ho' in goi[0]), `${tong()} ${m.chu().slice(0, 200)}`);
+    k('O8 quán một hộ: không ô chọn, không nhãn, tổng như cũ (K5)', khu().length === 0 && !/hộ khác|HỘ KINH DOANH|Đơn của hộ/i.test(m.chu()) && /^1 đơn · 10\.000đ \(không tính đơn huỷ\)$/.test(tong()) && !('ho' in goi[0]), `${tong()} ${m.chu().slice(0, 200)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
