@@ -15,6 +15,7 @@ let dat = 0, hong = 0;
 const k = (ten, dung, them = '') => { if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + String(them).slice(0, 700) : ''}`); } };
 const muc = (t) => console.log(`\n${t}`);
 const js = (x) => JSON.stringify(x);
+process.on('unhandledRejection', (e) => k('B6r không lỗi nào rơi ra ngoài màn', false, e?.message));
 const chay = async (ten, fn) => { try { await fn(); } catch (e) { k(`${ten}: bài chạy hết mục`, false, String(e?.stack || e).split('\n').slice(0, 2).join(' ')); } };
 const cho = () => { let xong, hong_; const p = new Promise((ok, loi) => { xong = ok; hong_ = loi; }); p.catch(() => {}); return { p, xong, hong: () => hong_(new Error('LƯỢT CŨ HỎNG')) }; };   // câu trả lời về lúc mình muốn
 const nghi = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0)); };

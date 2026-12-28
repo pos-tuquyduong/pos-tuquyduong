@@ -171,7 +171,7 @@ DOT_BIEN = [
   ('BV-SAN-DOI-HO', U, [(BS, '[ky, kenh.id, doiHo]', '[ky, kenh.id]', 1)], r'✗ D15 '),
   ('BV-SAN-CA-QUAN', U, [(BS, 'd.ve_ca_quan !== undefined &&', 'false &&', 1)], r'✗ D15 '),
   ('VS-SAN-CA-QUAN-MOT-HO', U, [(BS, '{caQuan(kq.ho)}', ' (cả quán)', 1)], r'✗ D16 '),
-  ('BV-GOI-HONG-SAP', U, [(MR2, 'if (data?.success)', 'if (data.success)', 1)], r'✗ B(6|: bài)'),
+  ('BV-GOI-HONG-SAP', U, [(MR2, 'if (data?.success)', 'if (data.success)', 1)], r'✗ B6r '),
   ('BV-TAB-THUE-LINK', U, [(MR2, "'kenh', 'thue'].includes", "'kenh'].includes", 1)], r'✗ T1 '),
   ('VS-THANH-DO-SAI-DAI', U, [(BT, 'Math.min(100, d.phan_tram)', 'Math.min(100, d.phan_tram / 2)', 1)], r'✗ T2 '),
   ('BV-NHAC-NGUONG', U, [(BT, '{nhac && <div role="alert"', '{false && <div role="alert"', 1)], r'✗ T8 '),
