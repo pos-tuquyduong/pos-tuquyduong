@@ -12,13 +12,14 @@ const gio = (luc) => String(luc || '').slice(11, 16);
 
 const TRONG = { so_tien: '', de_lai: '' };
 
-/** Hai ô "đếm được" + "để lại" của MỘT khay. `luu(so_tien, de_lai)` → true khi ghi được (ô trống lại — bấm Lưu lần nữa không ghi lặp). */
-function NhapDem({ nhan, dangGhi, luu, soNguyen }) {
+/** Hai ô "đếm được" + "để lại" của MỘT khay. `luu(so_tien, de_lai, sua)` → true khi ghi được (ô trống lại — bấm Lưu lần nữa không ghi lặp).
+ *  DONVI-1c: khay đã có lần đếm trong ngày (`lanTruoc`) → người đếm nói rõ đang sửa số gõ nhầm hay vừa đếm lại; máy không đoán. */
+function NhapDem({ nhan, dangGhi, luu, soNguyen, lanTruoc, dong }) {
   const [o, setO] = useState(TRONG);
-  const bam = async () => {
+  const bam = async (sua) => {
     const soTien = soNguyen(o.so_tien), deLai = soNguyen(o.de_lai);
     if (soTien === null || deLai === null) { baoLoi('Chưa ghi số két được', KHONG_SO); return; }
-    if (await luu(soTien, deLai)) setO(TRONG);
+    if (await luu(soTien, deLai, sua)) setO(TRONG);
   };
   const oSo = (truong, chu) => (
     <input className="input" style={{ width: '12rem' }} inputMode="numeric" placeholder={chu} aria-label={`${chu} — ${nhan}`} value={o[truong]} onChange={(e) => setO({ ...o, [truong]: e.target.value })} />
@@ -26,7 +27,15 @@ function NhapDem({ nhan, dangGhi, luu, soNguyen }) {
   return (
     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
       {oSo('so_tien', 'Tiền đếm được')}{oSo('de_lai', 'Để lại trong khay')}
-      <button className="btn btn-primary" disabled={dangGhi} onClick={bam}>{dangGhi ? 'Đang lưu…' : 'Lưu số két'}</button>
+      {!lanTruoc ? <button className="btn btn-primary" disabled={dangGhi} onClick={() => bam(false)}>{dangGhi ? 'Đang lưu…' : 'Lưu số két'}</button> : (
+        <>
+          <button className="btn btn-outline" disabled={dangGhi} onClick={() => bam(true)}>{dangGhi ? 'Đang lưu…' : 'Sửa số vừa đếm'}</button>
+          <button className="btn btn-primary" disabled={dangGhi} onClick={() => bam(false)}>{dangGhi ? 'Đang lưu…' : 'Đếm lần mới'}</button>
+          <div style={{ flexBasis: '100%', fontSize: '0.85rem', color: 'var(--phu)' }}>
+            Lần đếm lúc {gio(lanTruoc.luc)} ({dong(lanTruoc.so_tien)}) gõ nhầm, gõ lại đúng số của lúc đó → <b>Sửa số vừa đếm</b>. Vừa đếm lại tiền trong khay → <b>Đếm lần mới</b>.
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -57,8 +66,9 @@ export default function KetHo({ kq, KET, dong, soNguyen, duocGhi, dangGhi, ghi }
           <div>Sổ két = {k.moc.mo_ket ? 'tiền đầu két' : `để lại ${k.moc.ky}`} ({dong(k.moc.de_lai)}) + tiền mặt vào / ra đến hết ngày = <b>{dong(k.so_theo_so)}</b></div>
         )}
         {duocGhi && (k.dang_ban || rut || !homNay) && (
-          <NhapDem key={kq.tu} nhan={k.ten_ho} dangGhi={dangGhi} soNguyen={soNguyen}
-            luu={(soTien, deLai) => ghi({ loai: 'ket', ky: kq.tu, khay: k.ho, so_tien: soTien, de_lai: deLai }, DA_GHI)} />
+          <NhapDem key={kq.tu} nhan={k.ten_ho} dangGhi={dangGhi} soNguyen={soNguyen} dong={dong} lanTruoc={k.mot_khay === false ? k.lich_su[0] : null}
+            luu={(soTien, deLai, sua) => ghi({ loai: 'ket', ky: kq.tu, khay: k.ho, so_tien: soTien, de_lai: deLai,
+              ...(k.mot_khay === false ? (sua ? { lan_dem: 'sua', sua_lan: k.lich_su[0].id } : { lan_dem: 'moi' }) : {}) }, DA_GHI)} />
         )}
         {k.lich_su.length > k.cac_ca.length && (
           <div style={{ fontSize: '0.85rem', marginTop: '0.5rem' }}>

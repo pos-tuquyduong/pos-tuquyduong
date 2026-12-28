@@ -684,7 +684,7 @@ async function main() {
     await huyDon(d3);
     const lo3 = await conLo(loH);
     const xoa3 = await goi('chu', 'DELETE', `/pos/orders/${d3}`);
-    k('B5 xoá đơn ĐÃ huỷ → không trả thêm', la(xoa3, 200) && (await conLo(loH)) === lo3 && lo3 === 4, `lô ${await conLo(loH)}`);
+    k('B5 xoá đơn ĐÃ huỷ, đã trả tiền (XOA-HOAN-1) → 409, không trả kho thêm', la(xoa3, 409, 'DON_DA_HOAN_TIEN') && (await conLo(loH)) === lo3 && lo3 === 4, `lô ${await conLo(loH)}`);
     // K4 (giả lập I7 bắt): xoá đơn trạng thái KHÁC completed mà chưa huỷ (vd đã hoàn tiền) → vẫn trả kho, như đường SX cũ (status !== 'cancelled')
     const d5 = (await banTM([mon(spH, 1)])).j.order?.id;
     await ghiDb("UPDATE pos_orders SET status = 'refunded' WHERE id = ?", [d5]);

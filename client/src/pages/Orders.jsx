@@ -21,6 +21,7 @@ import { Printer, X, Banknote, Trash2, AlertTriangle, Package, Landmark, Wallet,
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
 import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn dùng chung
+import { useDoiHo } from '../components/hoQuay';   // DONVI-1c
 import { useDonHoKhac, nhacKhay } from '../components/DonHoKhac';   // DONVI-1b
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
 import HopLamLai from '../components/HopLamLai';   // LAM-LAI-1
@@ -66,6 +67,15 @@ export default function Orders() {
   const [dangBam, setDangBam] = useState(null);
   const [loiTai, setLoiTai] = useState(null);   // tải lại hỏng (mất mạng): { luc } = giờ lần tải ổn gần nhất → dải vàng, danh sách cũ vẫn hiện
   const gioTaiOk = useRef('');
+  // DONVI-1c: danh sách của hộ ĐANG bán (máy chủ quyết); người có quyền chọn xem hộ khác. Quầy đổi hộ → về "hộ đang bán" và tải lại.
+  const [xemHo, setXemHo] = useState({ ho: '' });
+  const [hoDon, setHoDon] = useState(null);   // { dangBan, cac } — null khi quán một hộ
+  const doiHo = useDoiHo();
+  // Câu trả lời chỉ được vẽ khi còn đúng thứ đang xem (ngày + hộ). KHÔNG đếm lượt: nhịp tải ngầm 15 giây ngắn hơn hạn chờ 20 giây — máy chủ treo thì mọi lượt đều thành "lượt cũ", mất dải vàng.
+  const khoaXem = `${dateFrom}|${dateTo}|${xemHo.ho}|${doiHo}`;
+  const dangXem = useRef(khoaXem);
+  dangXem.current = khoaXem;
+  useEffect(() => { if (doiHo) setXemHo({ ho: '' }); }, [doiHo]);
   const cachPha = useCachPha();
 
   // State cho tab sự cố
@@ -108,7 +118,7 @@ export default function Orders() {
     loadOrders();
     const h = setInterval(() => loadOrders(true), 15000);
     return () => clearInterval(h);
-  }, [dateFrom, dateTo]);
+  }, [dateFrom, dateTo, xemHo]);
   useEffect(() => { loadInvoiceSettings(); }, []);
   useEffect(() => {   // /don-app → /orders?loc=app khi màn Đơn đã mở sẵn (bấm chuông / thông báo)
     const p = searchParams.get('loc');
@@ -133,7 +143,8 @@ export default function Orders() {
     finally { setLoadingDamages(false); }
   };
 
-  const loadOrders = async (im = false) => {
+  const taiDon = async (im = false) => {
+    const conXem = () => khoaXem === dangXem.current;   // DONVI-1c: trả lời của hộ / ngày khác về muộn không đè danh sách đang xem
     if (!im) setLoading(true);   // im = tải ngầm (15 giây một lần): không nháy "Đang tải"; lỗi → dải vàng "Không tải được — đang xem dữ liệu lúc …" (CLAUDE §5.8: không giấu mất kết nối)
     try {
       const params = {};
@@ -145,18 +156,26 @@ export default function Orders() {
       }
       params.limit = 500; // Cho phép load nhiều hơn khi xem khoảng thời gian
       if (dateFrom <= today && today <= dateTo) params.cho_cu = 1;   // DON-GOP-1: khoảng có hôm nay → kèm đơn App / giao CHƯA XONG của hôm trước (máy chủ: donChoTuTruoc)
+      if (xemHo.ho) params.ho = xemHo.ho;
       const data = await ordersApi.list(params);
+      if (!conXem()) return;
       setOrders(data.orders || []);
+      if (!xemHo.ho) setHoDon(data.ho ? { dangBan: data.ho, cac: data.cac_ho } : null);
       gioTaiOk.current = hienGio(new Date(), { hour: '2-digit', minute: '2-digit', hour12: false });
       setLoiTai(null);
     } catch (err) {
       console.error(err);
+      if (!conXem()) return;
       setLoiTai({ luc: gioTaiOk.current || '—' });
       if (!im) baoLoiTu('tải danh sách đơn', err);
     } finally {
-      setLoading(false);
+      if (conXem()) setLoading(false);
     }
   };
+  // Gọi sau một lệnh chờ lâu (huỷ, xoá, nhận đơn…) thì tải thứ ĐANG xem, không phải ngày / hộ của lúc bấm
+  const banTai = useRef(taiDon);
+  banTai.current = taiDon;
+  const loadOrders = (im) => banTai.current(im);
 
   // DON-GOP-1: Nhận / Xong đơn App đi ĐÚNG hai route cũ của màn Đơn App (máy chủ ghi người + giờ; bấm trùng → 409 DA_DOI_TIEN_TRINH, đơn App giao đi qua giaoHang.nhanDon)
   const doiBuoc = async (o, buoc) => {
@@ -215,7 +234,7 @@ export default function Orders() {
       setDeleteOrder(null);
       loadOrders(); // Reload
     } catch (err) {
-      if (err?.code === 'DON_GIAO_DA_GOI_XE') setLoiXoa(lyDoLoi(err));   // DON-HOP-1: lời lỗi + nút Mở Huỷ đơn nằm trong hộp (thông báo nổi bị hộp tối che)
+      if (['DON_GIAO_DA_GOI_XE', 'DON_DA_HOAN_TIEN', 'DON_GOI_DA_LAY'].includes(err?.code)) setLoiXoa(lyDoLoi(err));   // DON-HOP-1: lời lỗi + nút Mở Huỷ đơn nằm trong hộp (thông báo nổi bị hộp tối che)
       else baoLoiTu('xóa đơn', err);
     } finally {
       setDeleting(false);
@@ -440,7 +459,8 @@ export default function Orders() {
         <DanhSachDon orders={orders} loading={loading} loc={loc} doiLoc={setLoc} chiCho={chiCho} doiChiCho={setChiCho}
           tim={searchCode} doiTim={setSearchCode} nhieuNgay={isMultiDay} tt={tt} loiTai={loiTai} dangBam={dangBam}
           nhan={(o) => doiBuoc(o, 'dang-lam')} xong={(o) => doiBuoc(o, 'xong')} moBanHang={() => navigate('/')}
-          mo={handleViewDetail} xoa={user?.role === 'owner' ? handleOpenDeleteModal : null} />
+          mo={handleViewDetail} xoa={user?.role === 'owner' ? handleOpenDeleteModal : null}
+          ho={hoDon} xemHo={xemHo.ho} doiXemHo={(h) => setXemHo({ ho: h })} />
       </div>
       )}
 
@@ -849,7 +869,7 @@ export default function Orders() {
                 {huyDuoc(deleteOrder) && !loiXoa && <button style={nutMoHuy} onClick={moHuyTuHopXoa}>Mở Huỷ đơn</button>}
               </div>
 
-              {/* DON-HOP-1: máy chủ không cho xoá đơn đã gọi xe Ahamove (giữ sổ phí giao) → lời lỗi ở ĐÂY, kèm lối đi: Huỷ đơn */}
+              {/* DON-HOP-1: máy chủ không cho xoá đơn đã gọi xe Ahamove (giữ sổ phí giao), XOA-HOAN-1: đơn đã hoàn tiền → lời lỗi ở ĐÂY, kèm lối đi: Huỷ đơn */}
               {loiXoa && (
                 <div style={{ marginBottom: '1rem', padding: '0.75rem', border: '1px solid var(--do)', borderRadius: '8px', background: 'var(--do-nhat)', color: 'var(--do)' }}>
                   <div style={{ fontWeight: '600' }}>Chưa xóa đơn được</div>

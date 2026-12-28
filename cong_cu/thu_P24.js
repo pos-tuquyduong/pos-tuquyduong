@@ -338,7 +338,7 @@ async function main() {
     const d2 = await tienMat(sdtMoi());
     const h2 = await huy(d2.id);
     const x2 = await xoa(d2.id);
-    k('G2 huỷ rồi xoá → 200 + 200, đúng 1 dòng adjust, điểm đơn 0', h2.status === 200 && x2.status === 200
+    k('G2 huỷ rồi xoá (XOA-HOAN-1) → 200 + 409, đúng 1 dòng adjust, điểm đơn 0', h2.status === 200 && x2.status === 409 && x2.code === 'DON_DA_HOAN_TIEN'
       && await soDong(d2.id, 'adjust') === 1 && await diemDon(d2.id) === 0, `${moTa(h2)} / ${moTa(x2)} · adjust ${await soDong(d2.id, 'adjust')}`);
     const d3 = await tienMat(null);
     const x3 = await xoa(d3.id);

@@ -1,0 +1,12 @@
+AO-MANKHACH-1 — bằng chứng đỏ (K3): bài chép vào cây GỐC (main 3fe99aea) và chạy. 28.12.2026
+
+SỐ CA cong_cu/thu_AOMANKHACH1.js: 30
+== GỐC · ĐÃ VÁ: 30 đạt · 0 hỏng
+  ✗ A: bài chạy hết mục  — Error: ENOENT: no such file or directory, open '/tmp/k3/m/server/ao/aoApp.gen.js'     at Object.readFileSync (node:fs:440:20)
+  ✗ B: bài chạy hết mục  — TypeError: aoTheo is not a function     at ma (/tmp/k3/m/cong_cu/thu_AOMANKHACH1.js:29:41)
+  ✗ C1 chưa ai đăng gì: áo mặc định đúng ngày 30/12  — [200,null,true] ≠ [200,"duongLich",true]
+  ✗ C2 đăng chữ mới · tắt áo · quay lại bản trước: lần hỏi kế là theo ngay, không cần chạm quầy  — [null,null,null] ≠ ["Năm mới bình an",null,"Năm mới bình an"]
+  ✗ C3 hẹn giờ đăng: trước giờ còn chữ cũ, tới giờ thì đổi  — [true,null,null] ≠ [true,"Năm mới bình an","Đăng theo giờ hẹn"]
+  ✗ C4 qua ngày cuối: tự cởi áo lúc 0 giờ  — undefined ≠ null
+  ✗ D: bài chạy hết mục  — Error: Build failed with 1 error: <stdin>:1:158: ERROR: Could not resolve "./src/pages/ManKhach/AoDip.jsx"
+AO-MANKHACH-1: 2 đạt · 7 hỏng

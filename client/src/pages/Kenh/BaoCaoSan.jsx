@@ -7,6 +7,8 @@ import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import { congNgay, hienNgay, ngayVN } from '../../utils/ngayVN';
 import { soDong } from '../BanHang/kenh';
+import { SoCuaHo, caQuan } from '../../components/NhanHo';   // DONVI-1c: đơn sàn của hộ đang bán; tiền sàn chuyển là của cả quán (như Báo cáo › Kênh bán)
+import { useDoiHo } from '../../components/hoQuay';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const KY = [['ngay', 'Hôm nay', 'ngay', 0], ['tuan', 'Tuần này', 'tuan', 0], ['tuan_truoc', 'Tuần trước', 'tuan', -7], ['thang', 'Tháng này', 'thang', 0]];
@@ -18,11 +20,12 @@ export const cauLech = (d) => (d.chua_ghi ? 'Chưa ghi số sàn chuyển.' : `�
 export function SoSan({ d }) {
   const dong = [['Số đơn', `${d.so_don}${d.so_huy > 0 ? ` (huỷ ${d.so_huy})` : ''}`], ['Tổng bán theo giá sàn', vnd(d.tong_gia_kenh)], ...(d.giam_quan > 0 ? [['Giảm quán chịu', `−${vnd(d.giam_quan)}`]] : []),
     ['Phí sàn', `−${vnd(d.phi)}`], ['Thuế sàn trừ', `−${vnd(d.thue)}`]];
-  return <>{dong.map(([t, n]) => <div key={t} className="ban-san-so"><span>{t}</span><b>{n}</b></div>)}<div className="ban-san-so tong"><span>Dự kiến sàn trả về</span><b>{vnd(d.du_kien_ve)}</b></div></>;
+  return <>{dong.map(([t, n]) => <div key={t} className="ban-san-so"><span>{t}</span><b>{n}</b></div>)}<div className="ban-san-so tong"><span>Dự kiến sàn trả về</span><b>{vnd(d.du_kien_ve)}</b></div>{d.ve_ca_quan !== undefined && <div className="ban-san-so"><span>Dự kiến sàn trả về, cả quán</span><b>{vnd(d.ve_ca_quan)}</b></div>}</>;
 }
 
 export default function BaoCaoSan({ kenh }) {
   const [ky, setKy] = useState('tuan');
+  const doiHo = useDoiHo();
   const [kq, setKq] = useState(null);
   const [loi, setLoi] = useState('');
   const [go, setGo] = useState('');
@@ -34,7 +37,7 @@ export default function BaoCaoSan({ kenh }) {
     setLoi('');
     try { const r = await kenhApi.baoCao({ ...thamSoKy(ky), kenh_id: kenh.id }); if (l === luot.current) setKq(r); } catch (e) { if (l === luot.current) { setKq(null); setLoi(lyDoLoi(e)); baoLoiTu('tải báo cáo sàn', e); } }
   };
-  useEffect(() => { setKq(null); setGo(''); setLoiO(''); tai(); }, [ky, kenh.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setKq(null); setGo(''); setLoiO(''); tai(); }, [ky, kenh.id, doiHo]);   // eslint-disable-line react-hooks/exhaustive-deps
   const d = kq?.dong?.[0];
   const ghi = async () => {
     const so = go.trim() === '' ? null : soDong(go);
@@ -48,9 +51,10 @@ export default function BaoCaoSan({ kenh }) {
       {loi && <p className="ban-san-trong">Chưa tải được báo cáo: {loi}. <button type="button" className="ban-san-link" onClick={tai}>Tải lại</button></p>}
       {!loi && !kq && <p className="ban-san-trong">Đang tải…</p>}
       {kq && !d && <p className="ban-san-trong">{kenh.ten} chưa có đơn nào trong kỳ này.</p>}
+      <SoCuaHo ho={kq?.ho} />
       {d && <SoSan d={d} />}
       {d && kq.nhom === 'tuan' && <div className="ban-san-chuyen">
-        <label htmlFor="so-san-chuyen">Sàn đã chuyển cho tuần {hienNgay(d.ky_tu)} – {hienNgay(d.ky_den)}</label>
+        <label htmlFor="so-san-chuyen">Sàn đã chuyển cho tuần {hienNgay(d.ky_tu)} – {hienNgay(d.ky_den)}{caQuan(kq.ho)}</label>
         <div><input id="so-san-chuyen" className="input" inputMode="numeric" placeholder="Gõ số tiền" value={go} onChange={(e) => setGo(e.target.value)} /><button type="button" className="btn btn-primary" disabled={dang} onClick={ghi}>Ghi</button></div>
         <LoiO loi={loiO} /><small className={d.do ? 'kenh-lech-do' : undefined} style={d.do ? { color: '#b91c1c', fontWeight: 700 } : undefined}>{cauLech(d)}</small></div>}
       <p className="ban-san-goi" style={{ padding: '0.75rem', margin: 0 }}>Xem kỳ khác: <Link to="/reports?tab=kenh">Báo cáo › Kênh bán</Link></p>

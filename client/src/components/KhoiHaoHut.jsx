@@ -12,7 +12,7 @@ const dong = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const TEN_LY_DO = Object.fromEntries(LY_DO_LAM_LAI);
 const tien = (g, chua) => `${dong(g)}${chua ? ` · ${chua} dòng chưa có giá` : ''}`;
 
-export default function KhoiHaoHut({ tu, den }) {
+export default function KhoiHaoHut({ tu, den, phu = '' }) {   // phu = chữ " (cả quán)" khi hai hộ (DONVI-1c)
   const [d, setD] = useState(null);
   const tai = async (ev) => {
     if (!ev.currentTarget.open || d) return;
@@ -21,7 +21,7 @@ export default function KhoiHaoHut({ tu, den }) {
   const ll = d?.lam_lai;
   return (
     <details className="card mb-1" onToggle={tai}>
-      <summary>Hao hụt trong kỳ{ll ? ` — làm lại ${ll.so_ly} ly · ${dong(ll.gia_von)}` : ''}</summary>
+      <summary>Hao hụt trong kỳ{phu}{ll ? ` — làm lại ${ll.so_ly} ly · ${dong(ll.gia_von)}` : ''}</summary>
       {d && (
         <div style={{ fontSize: '0.85rem' }}>
           <b>Làm lại ly (không thu tiền): {ll.so_ly} ly · giá vốn {tien(ll.gia_von, ll.chua_gia)}</b>

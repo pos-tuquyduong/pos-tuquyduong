@@ -1,6 +1,6 @@
 /**
  * SAOLUU-DEM-1 — khoá sao lưu tự động của POS: MỘT khoá chỉ đọc `posk_…` cho Google Apps Script mỗi đêm lấy đúng tệp "Sao lưu toàn bộ"
- * (GET /api/pos/backup/tu-dong). Khoá chỉ mở đúng cửa đó (vé POS thường, khoá `ndk_` của nội dung App đều không mở được).
+ * (GET /api/pos/backup/tu-dong) và PDF sổ doanh thu đã chốt (GET /api/pos/thue/tu-dong, THUE-MAU-1; đếm lượt riêng). Khoá chỉ mở đúng hai cửa đó (vé POS thường, khoá `ndk_` của nội dung App đều không mở được).
  * Lưu MỘT dòng trong pos_settings (không bảng): chỉ băm SHA-256 + lúc tạo + người tạo + lần lấy gần nhất + cỡ tệp lần đó.
  * Dòng này không bao giờ ra ngoài qua cửa Cài đặt / tệp xuất / khôi phục (settings.js, backup.js dùng KHOA_CAI_DAT để lọc).
  * Trần lượt: TRAN_LUOT lần / giờ / IP (đúng lẫn sai), đếm trong bộ nhớ như utils/gioiHanDangNhap.js.

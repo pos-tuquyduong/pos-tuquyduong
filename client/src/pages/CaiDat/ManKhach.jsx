@@ -189,6 +189,7 @@ export default function CaiDatManKhach() {
       <section id="mkcd-3" style={the}>
         <h3 style={{ margin: '0 0 0.5rem' }}>{MUC[2]}</h3>
         <div style={{ fontWeight: 600 }}>Các trang lúc rảnh (chạy từ trên xuống, hết vòng quay lại đầu)</div>
+        <div style={{ color: 'var(--phu)', fontSize: '0.9rem', margin: '0.25rem 0 0.5rem' }}>Áo dịp lễ: đổi ở App khách hàng (trang quản trị › Áo App). Màn khách tự mặc theo trong khoảng một phút.</div>
         {trang.map((t, i) => (
           <div key={i} style={hang}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 90, minHeight: 44 }}>

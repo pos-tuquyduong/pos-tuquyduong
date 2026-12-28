@@ -1,0 +1,94 @@
+DONVI-1c — bằng chứng đỏ (K3): 2 bài MỚI, chạy trên code GỐC 259d5a6 (chép bài vào cây gốc trong nháp) và trên code đã vá.
+Không sửa bài thử cũ nào.
+
+SỐ CA cong_cu/thu_DONVI1c.js: 112
+SỐ CA cong_cu/thu_DONVI1cUI.js: 61
+
+== thu_DONVI1c.js — trên code GỐC: DONVI-1c: 12 đạt · 92 hỏng (trích, mỗi nhóm vài dòng; đủ mã ca đỏ ở dưới)
+  ✗ S3 ngay5: Σ hai hộ = cả quán, 257 số  — hai hộ thấy y hệt nhau · 80 lệch: thuc_thu: cả quán 490400, hộ 1 490400, hộ 2 490400
+  ✗ S3 so_sach: Σ hai hộ = cả quán, 14 số  — hai hộ thấy y hệt nhau · 10 lệch: tien_vao.tien_mat: cả quán 17272735, hộ 1 17272735, hộ 2 17272735
+  ✗ S5 Gói SP (mọi gói): hộ 1 và hộ 2 thấy đúng gói bán ở đơn của mình  — 18 18
+  ✗ S8 bằng cửa Chi Mai /tien và /doanh-thu cùng ngày, cùng hộ (8 ngày × 2 hộ)
+  ✗ C2 hộ 2: 2 đơn, bán 100.000, KHÔNG dính khoản hoàn của bill hộ 1, thực thu 140.300  — [4,240000,12000,228000,273300]
+  ✗ C5 hoàn 9.000 đơn hộ 1 bằng đường thật lúc hộ 2 đang bán → báo cáo + Đối soát HỘ 1 trừ đúng 9.000, hộ 2 không đổi một đồng
+  ✗ D2 mỗi dòng lệch của một đơn ghi rõ hộ của đơn đó
+  ✗ O1 đang bán hộ 1: thấy đơn hộ 1 (cả đơn cũ chưa ghi hộ); KHÔNG thấy đơn đã xong của hộ 2  — appLam,appXong,choThu,choThuHuy,choThuXong,cu,giao,giaoHuy,giaoXong,h1,h2
+  ✗ O4 số đếm / tổng của trang = đơn hộ 1 thôi (2 đơn, 20.000)  — {"order_count":11,"total_revenue":110000,"cancelled_count":2}
+  ✗ T8 ngưỡng 1.000.000.000: 799.999.999 · 800.000.000 · 1.000.000.000 · 1.000.000.001  — [[null,null],[null,null],[null,null],[null,null]]
+  ✗ T13 mở lại đọc ra đúng tổng 550.000 và đúng từng cột như tab Thuế  — [[],[]]
+  ✗ Q1 thừa 50.000 rồi mất đúng 50.000, chọn "Đếm lần mới" → HAI dòng lệch +50.000 và −50.000 cùng còn, ngày báo lệch  — [0,0]
+  ✗ Q2 "Sửa số vừa đếm": số mới THAY số gõ nhầm, tính tới đúng lúc đã đếm
+  ✗ Q8 hai người cùng bấm "Sửa" một lần đếm → đúng MỘT người ghi được, người kia 409  — HTTP 201 | HTTP 201
+  Mã ca đỏ: S3 (17 cửa), S4, S5, S6, S8, S9 · C1–C6, C5b · D2, D (dừng ở D2b: bản gốc chưa có hàm gán hộ; D2c, D3–D6b chưa chạy tới) · O1, O3, O4, O5, O6, O6b, O7, O8, O10 · T1–T7, T8, T8b, T9–T16 ·
+  X1 (18 cửa) · Q1–Q8, Q9b, Q10–Q12 · K1–K5
+  Các ca xanh sẵn trên gốc là ca "phải KHÔNG đổi" (K5).
+
+== thu_DONVI1cUI.js — trên code GỐC: DONVI-1c màn: 4 đạt · 30 hỏng (nhóm H, Q, T, O dừng sớm vì màn cũ không có nút / ô / tab cần bấm)
+  ✗ Q1 đã đếm lần trước → đúng hai nút "Sửa số vừa đếm" và "Đếm lần mới", không nút "Lưu số két"  — ["Lưu số két"]
+  ✗ D1 hai hộ: ghi "Số của" + tên hộ đang bán
+  ✗ D3 dòng lệch của đơn → ghi hộ; dòng không thuộc đơn nào → "cả quán"
+  ✗ D6 Sổ sách: "đang giữ hộ khách" là cả quán, hai ô kia của hộ
+  ✗ T1 tab "Thuế" có trong Báo cáo, mở được bằng đường dẫn; ghi tên hộ + mã số thuế
+  ✗ T4 bảng chỉ tới tháng này, tháng mới nhất trên cùng, đủ các cách trả + hoàn + doanh thu tính thuế  — []
+  ✗ O1 đơn chờ của hộ kia hiện kèm nhãn tên hộ; đơn hộ đang bán không nhãn
+  ✗ B1 Hàng ngày ghi "Số của" hộ; đổi hộ → tải lại đúng một lần
+  Mã ca đỏ: H, Q1, Q2, Q, D1–D4, D6–D11, D13, D14, T1–T5, T, O1, O2, O, B1, B2, B4, B4b, B5
+
+== Trên code đã vá: DONVI-1c: 110 đạt · 0 hỏng  ·  DONVI-1c màn: 57 đạt · 0 hỏng
+
+== Vòng sửa 1 — ca mới chạy trên bản TRƯỚC vòng sửa (1236e164):
+  ✗ D8 quầy đổi hộ khi đang gõ ghi chú sao kê → đọc lại số, chữ đang gõ còn nguyên
+  ✗ D9 Đối soát: câu trả lời của hộ cũ về muộn không đè lên hộ đang bán
+  ✗ D10 Kênh bán: câu trả lời của hộ cũ về muộn không đè lên hộ đang bán
+  ✗ B4b Hàng ngày: câu trả lời của hộ cũ về muộn không đè lên hộ đang bán
+  ✗ B4 Chiết khấu, Gói SP: câu trả lời của hộ cũ về muộn không đè lên hộ đang bán
+  DONVI-1c màn: 38 đạt · 5 hỏng
+  D2c (báo Tingee) và D6b (dòng kênh trống) đỏ trước: xem đột biến BV-LECH-TINGEE, BV-KENH-DONG-TRONG — đưa đúng lỗi cũ trở lại thì ca đỏ.
+
+== Vòng sửa 2 — ca mới / ca siết chạy trên bản TRƯỚC vòng sửa (5a4a9578):
+  ✗ D2b … ví 09: điều chỉnh tay "bù đơn <mã hộ 2>" (sổ ví # của hộ 1) → hộ 2
+  ✗ D2c … [2,2,1,1,"cả quán"]   (tin Tingee không mã giao dịch bị gán hộ 1)
+  DONVI-1c: 108 đạt · 2 hỏng
+  ✗ D11 đổi hộ khi ô ngày đã sang tuần khác → ô sao kê mang dấu "đã so" của tuần cũ — [[true,"tuần 14 đã so"],true,"tuần 14 đã so"]
+  ✗ D12 hộ đổi hai lần liền khi lượt trước chưa về → chữ đang gõ mất
+  DONVI-1c màn: 48 đạt · 2 hỏng
+  D13, D14, B5, O9, O9b khoá hành vi đã đúng (ba vế: vẽ · báo lỗi · hết "đang tải") — giá trị chứng minh bằng đột biến ở trang_thai.md.
+
+== Vòng sửa 3 — ca mới / ca siết chạy trên bản TRƯỚC vòng sửa (bd5b96e1):
+  ✗ O12 đang mở mà máy chủ treo → không dải vàng — [1,[false,1],false,2]
+  ✗ O12b mở màn lúc máy chủ treo → "Đang tải" mãi, không dải vàng, không báo lỗi — [true,false,[]]
+  ✗ O12c máy chủ trả lời chậm hơn 15 giây → danh sách không bao giờ hiện — [true,0]
+  DONVI-1c màn: 50 đạt · 3 hỏng
+  ✗ D2b … đơn hộ 1, lý do gõ nhắc đơn hộ 2 → "Hộ Một Thử + Hộ Hai Thử"
+  ✗ D2c … [2,2,1,"cả quán","cả quán",1,2]   (báo tiền của hộ 2, ghi chú "Mở lại" nhắc đơn hộ 1 → bị gán hộ 1)
+  DONVI-1c: 108 đạt · 2 hỏng
+
+== Vòng sửa 4 — ca mới / ca siết chạy trên bản TRƯỚC vòng sửa (5f9f9d23):
+  ✗ O14 huỷ xong SAU khi đã sang "Hôm qua" → kẹt "Đang tải", danh sách trống — [true,0,1,false]
+  ✗ O14b huỷ xong SAU khi quầy đổi hộ → như trên — [true,0,1,true]
+  DONVI-1c màn: 55 đạt · 2 hỏng
+  ✗ D2b … "đơn null" (đơn đã xoá hẳn) + lý do gõ nhắc đơn hộ kia → gán hộ kia
+  DONVI-1c: 109 đạt · 1 hỏng
+  O13, O13b khoá hành vi đã đúng (khoá "đang xem" đủ ngày + hộ đang chọn) — giá trị chứng minh bằng đột biến VS-MAN-DON-KHOA-THIEU-NGAY, VS-MAN-DON-KHOA-THIEU-HO-CHON.
+
+== thu_DONHOP1.js (bài CŨ, chat POS nhờ sửa — PR 287): D3, D5 đọc dòng "Phí giao" trước khi hoá đơn về. Công cụ: node viec/DONVI-1c/lap_donhop.js <cây> <bài> <cửa hoá đơn> <lần> <tải>
+  Máy bận (4 nhân + 4 tiến trình ăn máy, tải 4,4–7,5), hoá đơn về trễ ngẫu nhiên 0–400 ms:
+    bài cũ : SẠCH 0/5   · đỏ theo ca: D3 14, D5 19 (đọc ra "-1 -1 -1 35000" — đúng dạng đỏ ở cổng PR 287)
+    bài mới: SẠCH 10/10 · đỏ theo ca: không
+  Máy bận, không làm trễ: bài mới 6/6 sạch, bài cũ cũng 6/6 sạch → số này KHÔNG phải bằng chứng, chỉ ghi cho đủ.
+  Trễ cố định 1,5 giây (tất định): bài cũ đỏ D3 ×4, D5 ×4 · bài mới xanh trọn.
+  Chiều ngược — bài mới không được dễ dãi hơn:
+    đơn không giao mà màn hiện dòng phí 16.000 → bài mới đỏ D4 ×4; bài cũ D4 vẫn XANH (đếm trước khi hoá đơn về — xanh oan có từ đầu)
+    cửa hoá đơn luôn lỗi 500 → bài mới đỏ D3 ×4, D4 ×4 (hết hạn chờ vẫn đỏ)
+  Bài mới trên code GỐC (259d5a6^): XANH trọn → cần mục "## Bài thử cũ sửa" của phiếu. Bài cũ trên code mới: xanh (6/6 ở trên).
+
+== Ghép main 3fe99aea (28.12) — ca khoá chỗ ghép chạy trên BẢN GHÉP TỰ ĐỘNG (giữ nguyên BaoCaoSan.jsx của main, Thực thu không theo hộ, danh sách gói hỏng thì đọc null):
+  ✗ D15 Bán trên sàn › Báo cáo: ghi hộ, đổi hộ thì tải lại — màn mới của COMBO-1d chưa biết hộ
+  ✗ B6r / ✗ B6 Gói SP tải hỏng → màn sập (Cannot read properties of null)
+  DONVI-1c màn: 58 đạt · 3 hỏng → sau vá 60 đạt · 0 hỏng
+  ✗ S3 ngay_khoang: thuc_thu cả quán = hộ 1 = hộ 2 (và 12 ca khác)
+  DONVI-1c: 99 đạt · 13 hỏng → sau vá 112 đạt · 0 hỏng
+
+== T9 (28.12, chủ quán hỏi vì sao có đơn hộ kia) — đơn chờ của hộ kia ra khu riêng; bài mới trên màn CŨ (637ebaf8):
+  ✗ O1 đứng ở khu riêng phía trên · ✗ O2 tổng chỉ của hộ đang bán · ✗ O7b chỉ còn đơn hộ kia
+  DONVI-1c màn: 58 đạt · 3 hỏng → sau vá 61 đạt · 0 hỏng

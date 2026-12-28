@@ -10,7 +10,8 @@
  */
 
 const express = require('express');
-const { query, queryOne } = require('../database');
+const csdl = require('../database');
+const { query, queryOne } = csdl;
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getToday, addDaysToDateString } = require('../utils/helpers');
 const doiSoat = require('../utils/doiSoat');
@@ -22,7 +23,9 @@ const DT = sqlTinhDoanhThu('pos_orders');
 const DT_O = sqlTinhDoanhThu('o');   // cùng vị từ, bảng đơn đặt tên o (top món, sản phẩm, voucher)
 
 // SUA-TIEN-1 P2 · DOC-BAO-CAO-1 Q7: cột cách trả, tổng đơn ngày, dòng món — MỘT chỗ (utils/doanhThuNgay.js), cửa đọc Chi Mai dùng chung.
-const { COT_CACH_TRA, cotCachTra, COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN } = require('../utils/doanhThuNgay');
+const { COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN, doanhThuKy } = require('../utils/doanhThuNgay');
+// DONVI-1c: mọi cửa báo cáo đọc qua `doc` của xemTheoHo — hai hộ thì chỉ thấy hộ đang bán, quán một hộ thì đúng hàm `query` cũ. /balance, hao hụt: số cả quán.
+const { xemTheoHo, hoDangXem } = require('../ho/loc');
 
 const router = express.Router();
 const BAO_CAO_TOI_DA_NGAY = 366;   // khoảng dài nhất một lần xem (ngày) — chặn một yêu cầu đọc cả sổ (như báo cáo kênh)
@@ -34,24 +37,25 @@ const BAO_CAO_TOI_DA_NGAY = 366;   // khoảng dài nhất một lần xem (ngà
 router.get('/daily', authenticate, checkPermission('view_reports'), async (req, res) => {
   try {
     const { date = getToday(), tu = date, den = tu } = req.query;
+    const { ho, doc, kem } = await xemTheoHo(csdl);
     // GIAO-3 G1: "Thực thu" = tiền thật quán nhận trong khoảng xem — ĐÚNG hàm soSach của Đối soát (tiền mặt ròng + chuyển khoản ròng); màn chỉ hiện.
     // Gọi TRƯỚC: soSach kiểm ngày (sai dạng / từ quá đến → 400 DOI_SOAT_KY_SAI) — một chỗ kiểm.
-    const { tien_vao: vao } = await doiSoat.soSach(tu, den);
+    const { tien_vao: vao } = await doiSoat.soSach(tu, den, ho && ho.id);
     if (den > addDaysToDateString(tu, BAO_CAO_TOI_DA_NGAY - 1)) return res.status(400).json({ error: `Báo cáo xem tối đa ${BAO_CAO_TOI_DA_NGAY} ngày một lần`, code: 'BAO_CAO_SAI' });
     const khoang = [tu, den], motNgay = tu === den;
 
     // Tổng quan đơn hàng - Không đếm đơn giao từ gói 0đ (nhưng tính đơn mua gói có doanh thu)
-    const orderStats = await queryOne(`SELECT ${COT_TONG_DON} FROM pos_orders WHERE DATE(created_at) BETWEEN ? AND ? AND ${DK_TONG_DON}`, khoang);
+    const [orderStats] = await doc(`SELECT ${COT_TONG_DON} FROM pos_orders WHERE DATE(created_at) BETWEEN ? AND ? AND ${DK_TONG_DON}`, khoang);
 
     // Thống kê gói SP hôm nay
-    const packageStats = await queryOne(`
+    const [packageStats] = await doc(`
       SELECT 
         (SELECT COUNT(*) FROM pos_orders WHERE DATE(created_at) BETWEEN ? AND ? AND status = 'completed' AND customer_package_id IS NOT NULL) as pkg_deliveries,
         (SELECT COUNT(*) FROM pos_customer_packages WHERE DATE(created_at) BETWEEN ? AND ?) as pkg_sold
     `, [...khoang, ...khoang]);
 
     // Tổng quan số dư
-    const balanceStats = await queryOne(`
+    const [balanceStats] = await doc(`
       SELECT 
         SUM(CASE WHEN type = 'topup' THEN amount ELSE 0 END) as total_topup,
         SUM(CASE WHEN type = 'refund' THEN amount ELSE 0 END) as total_refund,
@@ -61,7 +65,7 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
     `, khoang);
 
     // Sản phẩm bán chạy (không tính đơn giao từ gói 0đ)
-    const topProducts = await query(`
+    const topProducts = await doc(`
       SELECT 
         oi.product_code,
         oi.co_ma,
@@ -79,7 +83,7 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
     `, khoang);
 
     // Danh sách đơn hàng — chỉ khi xem MỘT ngày (cả khoảng thì xem ở màn Đơn; màn Báo cáo không vẽ danh sách này)
-    const orders = !motNgay ? undefined : await query(`
+    const orders = !motNgay ? undefined : await doc(`
       SELECT o.*, 
         (SELECT COUNT(*) FROM pos_order_items WHERE order_id = o.id) as item_count
       FROM pos_orders o
@@ -88,7 +92,7 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
     `, khoang);
 
     // HOAN-TIEN-2 Q13 cách B: "Hoàn trả" theo NGÀY HOÀN (đơn #, ngày bán) → "Doanh thu thuần" = tiền bán − hoàn trả
-    const hoanTra = await query(`SELECT h.ma_don, h.ngay_ban, h.so_tien, h.cach, h.nguoi, h.luc, h.nguoi_ban FROM ${SQL_HOAN_TRA} AND DATE(h.luc) BETWEEN ? AND ? ORDER BY h.id`, khoang);
+    const hoanTra = await doc(`SELECT h.ma_don, h.ngay_ban, h.so_tien, h.cach, h.nguoi, h.luc, h.nguoi_ban FROM ${SQL_HOAN_TRA} AND DATE(h.luc) BETWEEN ? AND ? ORDER BY h.id`, khoang);
     const tongHoan = hoanTra.reduce((t, h) => t + Number(h.so_tien), 0);
 
     res.json({
@@ -101,7 +105,8 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
       package_stats: packageStats,
       balance_stats: balanceStats,
       top_products: topProducts,
-      orders
+      orders,
+      ...kem
     });
   } catch (err) {
     if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });   // soSach: ngày sai dạng → 400 DOI_SOAT_KY_SAI
@@ -133,45 +138,16 @@ router.get('/sales', authenticate, checkPermission('view_reports'), async (req, 
         dateFormat = '%Y-%m-%d';
     }
 
-    const sales = await query(`
-      SELECT 
-        strftime('${dateFormat}', created_at) as period,
-        COUNT(*) as order_count,
-        SUM(CASE WHEN ${DT} THEN total ELSE 0 END) as revenue,
-        ${cotCachTra((k) => k)},
-        SUM(CASE WHEN ${DT} THEN discount ELSE 0 END) as discount
-      FROM pos_orders
-      WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
-      GROUP BY period
-      ORDER BY period
-    `, [from, to]);
-
-    // Tổng cộng
-    const totals = await queryOne(`
-      SELECT 
-        COUNT(*) as total_orders,
-        SUM(CASE WHEN ${DT} THEN total ELSE 0 END) as total_revenue,
-        ${cotCachTra((k) => `total_${k}`)}
-      FROM pos_orders
-      WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
-    `, [from, to]);
-
-    // HOAN-TIEN-2 Q13: hoàn trả theo kỳ của NGÀY HOÀN; kỳ chỉ có hoàn (không bán) vẫn có dòng
-    const hoan = await query(`SELECT strftime('${dateFormat}', h.luc) AS period, SUM(h.so_tien) AS n FROM ${SQL_HOAN_TRA}
-      AND DATE(h.luc) >= ? AND DATE(h.luc) <= ? GROUP BY period`, [from, to]);
-    const theoKy = new Map(sales.map((r) => [r.period, r]));
-    for (const h of hoan) if (!theoKy.has(h.period)) theoKy.set(h.period, { period: h.period, order_count: 0, revenue: 0, discount: 0, ...Object.fromEntries(COT_CACH_TRA.map(([k]) => [k, 0])) });
-    const hoanKy = new Map(hoan.map((h) => [h.period, Number(h.n)]));
-    const dsKy = [...theoKy.values()].sort((a, b) => String(a.period).localeCompare(String(b.period)))
-      .map((r) => ({ ...r, hoan_tra: hoanKy.get(r.period) || 0, doanh_thu_thuan: Number(r.revenue || 0) - (hoanKy.get(r.period) || 0) }));
-    const tongHoan = hoan.reduce((t, h) => t + Number(h.n), 0);
+    const { doc, kem } = await xemTheoHo(csdl);
+    const { sales, totals } = await doanhThuKy(doc, { tu: from, den: to, dang: dateFormat });
 
     res.json({
       from,
       to,
       group_by,
-      sales: dsKy,
-      totals: { ...totals, total_hoan_tra: tongHoan, total_doanh_thu_thuan: Number(totals?.total_revenue || 0) - tongHoan }
+      sales,
+      totals,
+      ...kem
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -186,6 +162,7 @@ router.get('/products', authenticate, checkPermission('view_reports'), async (re
   try {
     const { from, to, limit = 20 } = req.query;
 
+    const { doc } = await xemTheoHo(csdl);
     let sql = `
       SELECT 
         oi.product_id,
@@ -218,7 +195,7 @@ router.get('/products', authenticate, checkPermission('view_reports'), async (re
     `;
     params.push(parseInt(limit));
 
-    const products = await query(sql, params);
+    const products = await doc(sql, params);
 
     res.json(products);
   } catch (err) {
@@ -280,6 +257,7 @@ router.get('/staff', authenticate, checkPermission('view_reports'), async (req, 
   try {
     const { from, to } = req.query;
 
+    const { doc } = await xemTheoHo(csdl);
     let sql = `
       SELECT 
         created_by as staff,
@@ -302,9 +280,9 @@ router.get('/staff', authenticate, checkPermission('view_reports'), async (req, 
 
     sql += ` GROUP BY created_by ORDER BY revenue DESC`;
 
-    const staffStats = await query(sql, params);
+    const staffStats = await doc(sql, params);
     // HOAN-TIEN-2 Q13: hoàn trả của đơn người đó bán, theo NGÀY HOÀN trong kỳ
-    const hoan = await query(`SELECT o.created_by AS staff, SUM(h.so_tien) AS n FROM ${SQL_HOAN_TRA}${from ? ' AND DATE(h.luc) >= ?' : ''}${to ? ' AND DATE(h.luc) <= ?' : ''}
+    const hoan = await doc(`SELECT o.created_by AS staff, SUM(h.so_tien) AS n FROM ${SQL_HOAN_TRA}${from ? ' AND DATE(h.luc) >= ?' : ''}${to ? ' AND DATE(h.luc) <= ?' : ''}
       GROUP BY o.created_by`, params);
     const hoanNguoi = new Map(hoan.map((h) => [h.staff, Number(h.n)]));
     for (const h of hoan) if (!staffStats.some((r) => r.staff === h.staff)) staffStats.push({ staff: h.staff, order_count: 0, revenue: 0, cancelled_count: 0 });
@@ -327,8 +305,9 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
       return res.status(400).json({ error: 'Vui lòng chọn khoảng thời gian' });
     }
 
+    const { doc, kem } = await xemTheoHo(csdl);
     // Tổng quan
-    const summary = await queryOne(`
+    const [summary] = await doc(`
       SELECT 
         COUNT(CASE WHEN discount > 0 THEN 1 END) as total_orders_with_discount,
         SUM(CASE WHEN ${DT} THEN discount ELSE 0 END) as total_discount_amount,
@@ -340,7 +319,7 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
     `, [from, to]);
 
     // Thống kê theo mã chiết khấu
-    const byCode = await query(`
+    const byCode = await doc(`
       SELECT 
         discount_code,
         COUNT(*) as usage_count,
@@ -354,7 +333,7 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
     `, [from, to]);
 
     // VOUCHER-2: theo voucher (ví khách) — mỗi voucher một đơn; tiền giảm = số ghi lúc tiêu (voucher ship: phần phí giao quán bù).
-    const byVoucher = await query(`
+    const byVoucher = await doc(`
       SELECT g.code, g.nguon, COUNT(*) as usage_count, SUM(COALESCE(g.so_tien_giam, 0)) as total_discount
       FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id
       WHERE DATE(o.created_at) >= ? AND DATE(o.created_at) <= ? AND ${DT_O}
@@ -364,7 +343,7 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
     `, [from, to]);
 
     // Thống kê theo ngày
-    const byDate = await query(`
+    const byDate = await doc(`
       SELECT 
         DATE(created_at) as date,
         COUNT(*) as order_count,
@@ -382,7 +361,8 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
       summary,
       by_code: byCode,
       by_voucher: byVoucher,
-      by_date: byDate
+      by_date: byDate,
+      ...kem
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -392,7 +372,8 @@ router.get('/discounts', authenticate, checkPermission('view_reports'), async (r
 /**
  * DOI-SOAT-1 — màn Đối soát (logic ở utils/doiSoat.js): chạy bất biến sổ sách trên dữ liệu thật, CHỈ ĐỌC.
  * GET  /api/pos/reports/doi-soat?kieu=ngay|tuan|thang&ngay=YYYY-MM-DD   (không có ngày = hôm nay giờ VN)
- * POST /api/pos/reports/doi-soat/ghi   { loai: 'ket' | 'sao_ke', ky, so_tien, de_lai, da_so, ghi_chu, khay (hai khay — DONVI-1b) } — chỉ THÊM dòng
+ * POST /api/pos/reports/doi-soat/ghi   { loai: 'ket' | 'sao_ke', ky, so_tien, de_lai, da_so, ghi_chu, khay (hai khay — DONVI-1b),
+ *      lan_dem: 'sua' (kèm sua_lan = id lần đang sửa) | 'moi' (DONVI-1c) } — chỉ THÊM dòng
  */
 function loiDoiSoat(res, err) {
   if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });
@@ -405,7 +386,7 @@ router.get('/doi-soat', authenticate, checkPermission('view_reports'), async (re
     // DOISOAT-NHANH B3: khách bỏ đi trước khi có trả lời → lượt dừng ở bước kế tiếp ('close' bắn cả sau khi trả lời xong — lượt đã xong, không sao)
     const bo = new AbortController();
     res.on('close', () => bo.abort());
-    res.json(await doiSoat.chayDoiSoat({ kieu: req.query.kieu || 'ngay', ngay: req.query.ngay, tinHieu: bo.signal }));
+    res.json(await doiSoat.chayDoiSoat({ kieu: req.query.kieu || 'ngay', ngay: req.query.ngay, tinHieu: bo.signal, theoHo: true }));
   } catch (err) {
     loiDoiSoat(res, err);
   }
@@ -432,7 +413,8 @@ router.get('/doi-soat/hao-hut', authenticate, checkPermission('view_reports'), a
 router.get('/so-sach', authenticate, checkPermission('view_reports'), async (req, res) => {
   try {
     const tu = req.query.tu || getToday();
-    res.json(await doiSoat.soSach(tu, req.query.den || tu));
+    const ho = await hoDangXem(csdl);
+    res.json({ ...await doiSoat.soSach(tu, req.query.den || tu, ho && ho.id), ...(ho ? { ho } : {}) });
   } catch (err) {
     loiDoiSoat(res, err);
   }

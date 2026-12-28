@@ -600,6 +600,7 @@ chayBaiThat('cong_cu/thu_TIENKHOA2.js');   // TIEN-KHOA-2: bỏ trừ tay ví; �
 chayBaiThat('cong_cu/thu_SAOLUUDEM1.js');   // SAOLUU-DEM-1: cửa sao lưu tự động /api/pos/backup/tu-dong — khoá posk_ chỉ đọc, không lộ ở Cài đặt / tệp xuất, khôi phục giữ nguyên khoá
 chayBaiThat('cong_cu/thu_NDAPI1.js');   // ND-API-1: kho nội dung App KH /api/nd (nhà riêng server/nd/, vé riêng, CORS riêng, 409, xuất / nhập, khoá sao lưu)
 chayBaiThat('cong_cu/thu_NDHEN1.js');   // ND-HEN-1: hẹn giờ đăng nội dung App — cap-nhat có luc, /hen, nhịp đăng bù, tranh nhau, xuất / nhập lịch
+chayBaiThat('cong_cu/thu_XOAHOAN1.js');   // XOA-HOAN-1: đơn đã hoàn tiền không xoá hẳn (chủ quán T10)
 chayBaiThat('cong_cu/thu_HUY1.js');   // HUY-1: huỷ đơn hoàn toàn bộ vào tài khoản (khách lẻ: tiền mặt từ két), lý do có mã, quyền theo ngày, Đối soát, App v14
 chayBaiThat('cong_cu/thu_HUYLIEN2.js');   // HUY-LIEN-2: một hàm cachHuyDon cho hộp Huỷ đơn lẫn cổng huỷ (thẻ giao theo trạng thái) · hoàn ngoài máy chỉ chủ quán + PIN, sổ ghi cách tiền mặt / CK · Đối soát + két tách theo cách · chuỗi huỷ chuyến → huỷ đơn · Xử lý sự cố
 chayBaiThat('cong_cu/thu_DONTHU2.js');   // DON-THU-2: đánh dấu đơn thử (chủ quán + PIN) đi đường huỷ — ví / điểm / gói / kho như huỷ, tiền mặt / CK coi như chưa bán, ra khỏi Đối soát + báo cáo, phí Ahamove giữ, chặn tiền qua cổng
@@ -996,6 +997,7 @@ chayBaiThat('cong_cu/thu_MANKHACH2a.js');   // MANKHACH-2a: màn khách lúc r�
 chayBaiThat('cong_cu/thu_MANKHACH2b.js');   // MANKHACH-2b: màn khách lúc thu — tiền mặt theo số máy chủ làm tròn, trả lại, tiền thừa (không mã), tài khoản chỉ "mời nhập PIN", Cảm ơn
 chayBaiThat('cong_cu/thu_MANKHACH2c.js');   // MANKHACH-2c: khách gõ PIN trên màn khách — máy chủ giữ một lần (≤ 60 s, đúng quầy / lượt / người), quầy lấy rồi gửi kèm phiên như cũ
 chayBaiThat('cong_cu/thu_MANKHACH3.js');   // MANKHACH-3: màn khách demo bản 4 — giỏ từ món đầu, chào tên + hạng, điểm chính xác, gợi ý ăn kèm, cảm ơn QR khách lẻ, Cài đặt 5 mục
+chayBaiThat('cong_cu/thu_AOMANKHACH1.js');   // AO-MANKHACH-1: đổi áo ở App → màn khách cùng áo, cùng ngày; áo hỏng thì màn khách như ngày thường
 chayBaiThat('cong_cu/thu_KHSDT1.js');   // KH-SDT-1: công cụ dọn dữ liệu thử (chỉ chủ quán, một giao dịch, giữ ví ≠ 0 / phiên / đơn hôm nay)
 chayBaiThat('cong_cu/thu_KHTOMTAT1.js');   // KH-TOMTAT-1: tóm tắt cho App KH
 chayBaiThat('cong_cu/thu_GIAMCHO1.js');   // GIAM-CHO-1: đơn App chưa trả (và huỷ trước khi trả) có `giam` = số đã giảm của báo giá — món + topping + phí giao khách trả − tong; mã Ahamove / voucher ship không tính; thiếu số → null
@@ -1171,6 +1173,11 @@ chayBaiThat('cong_cu/thu_DONVI1a.js', MT_SACH);   // DONVI-1a: nhiều hộ kinh
 chayBaiThat('cong_cu/thu_LICHHO2.js', MT_SACH);   // LICH-HO-2: lịch chuyển hộ theo thứ + ngày cụ thể (ngày thắng thứ, cả ngày hộ mặc định), lịch cũ y như trước từng phút, không theo TZ, đổi tay theo khung của ngày, dọn ngày qua, màn gọn hai hộ
 chayBaiThat('cong_cu/thu_DONVI1b.js', MT_SACH);   // DONVI-1b: tới giờ đổi hộ nhưng chờ giỏ dở, hai khay két theo hộ của bill (Σ = cả quán), huỷ / xoá / hoàn / đền / kết thúc gói đơn hộ khác cần quyền + PIN, dòng hộ trên bill theo đơn
 chayBaiThat('cong_cu/thu_DONVI1bUI.js', MT_SACH);   // DONVI-1b (màn): tông màu đủ tương phản, dải tên hộ, nhịp giỏ, ô PIN đơn hộ khác, gửi duyệt đích danh, két hai khay, thẻ hộ, bill
+chayBaiThat('cong_cu/thu_DONVI1c.js', MT_SACH);   // DONVI-1c: báo cáo / Đơn / Đối soát theo hộ đang bán, Σ hai hộ = cả quán, tab Thuế + Excel, đếm két hai nút
+chayBaiThat('cong_cu/thu_DONVI1cUI.js', MT_SACH);   // DONVI-1c (màn): "Số của" / "cả quán", ô chọn hộ, tab Thuế, hai nút đếm két
+chayBaiThat('cong_cu/thu_THUEMAU1.js', MT_SACH);   // THUE-MAU-1: doanh thu tính thuế theo ngày × tại chỗ / sàn × món, gói tính khi khách lấy; so từng ngày với Báo cáo
+chayBaiThat('cong_cu/thu_SOTHUE1.js', MT_SACH);   // THUE-MAU-1: chốt sổ tháng, điều chỉnh sau chốt (Σ sổ = Σ đơn), mã đối chiếu, loại hình, luật theo năm, đánh dấu nộp
+chayBaiThat('cong_cu/thu_SOTHUE1UI.js', MT_SACH);   // THUE-MAU-1 (màn): gõ vào eTax, sổ doanh thu, loại hình; PIN, tìm ngày, in / lưu
 chayBaiThat('cong_cu/thu_CONGHO1.js', MT_SACH);   // CONG-HO-1: mỗi hộ một tài khoản Tingee (biến TINGEE_HO<n>_…) — QR theo hộ của phiên, tin nhận hộ bằng khoá ký + số nhận, lẫn hộ không chốt (CẦN XEM), khoá chống trùng theo hộ, coCongQr, dòng Cổng QR từng hộ
 chayBaiThat('cong_cu/thu_KHACHTQ1.js', MT_SACH);   // KHACH-TQ-1: tab Khách — cửa danh sách không trả tiền cho người không xem báo cáo, số trên ô = số dòng, tin mang tên từng người, chọn khách rồi mới đọc ví, nhắn Zalo chỉ mở máy đang bấm
 chayBaiThat('cong_cu/thu_NHATKYCAIDAT1.js', MT_SACH);   // NHATKY-CAIDAT-1 (đưa vào bộ kiểm ở DONVI-1a): mọi cửa ghi Cài đặt có nhật ký đúng số lần, file cửa tự ghi pos_settings phải có trong bảng cửa, cột bộ chụp có tên — trước đây đỏ (T1j, rồi T1o) mà --day-du vẫn xanh
