@@ -274,4 +274,10 @@ Thử tay trên điện thoại: (1) Báo cáo › Thuế: xem số tháng này,
 - Phát hiện: `cong_cu/thu_KHACHTQ1.js` N1, S1 đỏ đúng NGÀY 28/12 (bài gieo khách sinh 28/12 ở ca cuối năm), đỏ cả trên main 3fe99aea → `--day-du` và cổng `cong-chay` ngày 28.12 đỏ vì nó,
   283/284 phép còn lại xanh. Sửa ở việc THU-NGAY-1; cổng của việc này chạy lại từ 29.12.
 
-HEAD ĐÃ KIỂM: fa84c722
+## T8, T9 (chủ quán 28.12 11:56)
+- T8 hai nút đếm két: Được. T9: hỏi vì sao có đơn hộ Tứ Quý Đường khi đang bán Sami 15 → bill chưa thu của hộ kia trước đứng LẪN trong danh sách, chỉ có nhãn. Sửa `DanhSachDon.jsx`: khu riêng phía trên, ghi tên hộ, số đơn
+  chưa xong, "Thu tiền thì vẫn tính cho hộ này". Máy chủ, tiền, quyền không đổi. Quán một hộ như cũ (O8).
+- Đột biến: BV-MAN-DON-NHAN-HO, BV-MAN-DON-HO-KHAC-CAU đổi neo; mới BV-MAN-DON-TACH-KHU, BV-MAN-DON-TIEN-HO-NAO, VS-MAN-DON-NOI-THUA. Nhóm MAN-DON 17/17 BẮT.
+- CHỜ chủ quán duyệt lại T9.
+
+HEAD ĐÃ KIỂM: 30e0da1f
