@@ -10,8 +10,7 @@ Dựng trên DONVI-1c (`4da22e21`). Gộp SAU PR #290.
 - Đường xoá đơn duy nhất: orders.js (`grep "DELETE FROM pos_orders"` → 1 chỗ).
 
 ## Phát hiện (không sửa ở đây)
-1. Xoá đơn tiền mặt CHƯA hoàn của khách có số điện thoại: hàm hoanVi cộng tiền vào ví rồi xoá dòng thu → két cũng báo thừa. Luật cũ, chủ quán chưa hỏi tới.
-2. `cong_cu/thu_GIAOMA1.js` (12 ca), `thu_QUATANG1.js` (4 ca), `thu_COLY1.js` (1 ca) đỏ sẵn trên main, không nằm trong bộ kiểm: bài cũ lệch luật mới.
+1. `cong_cu/thu_GIAOMA1.js` (12 ca), `thu_QUATANG1.js` (4 ca), `thu_COLY1.js` (1 ca) đỏ sẵn trên main, không nằm trong bộ kiểm: bài cũ lệch luật mới.
 
 ## Đột biến (đối chứng xanh, 9/9 BẮT)
 BV-SO-DUYET BV-SO-TIEN-MAT BV-VAO-VI VS-DON-KHAC VS-DON-THU VS-MOI-DONG-VI BV-LOI-DON-HOAN-HET BV-GO-PHEP BV-MAN-TRONG-HOP
