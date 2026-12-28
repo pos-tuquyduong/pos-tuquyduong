@@ -29,6 +29,7 @@ const { getMembershipStatus, isTierUsable } = require('./membershipStatus');   /
 const { ID_THE_TU } = require('./diemThat');   // dòng thẻ hạng = ID_THE_TU − mã hạng (orders.js membership_buy)
 const { LOAI_PHAT, TOI_DA_MUC_PHAT, maYoutube, kiemMuc } = require('./danhSachPhat');   // MANKHACH-2a: mục ảnh / video của danh sách trang
 const { kemAnh } = require('./anhThe');
+const { aoHomNay } = require('../ao/aoHomNay');   // AO-MANKHACH-1: áo theo bản nội dung App đang chạy
 const { trangThaiPin } = require('./pinManKhach');   // MANKHACH-2c: lượt PIN khách gõ trên màn khách
 
 const SO_CHU_SO_MA = 6;
@@ -554,7 +555,7 @@ async function noiDung() {
   const thucDon = menu.filter((m) => !m.la_topping && !m.het).map(({ ten: t, gia, nhom, anh }) => ({ ten: t, gia, nhom, anh }));
   // MANKHACH-3: gợi ý ăn kèm — mã món → menu lúc vẽ; món tắt bán (không còn trong menu) / hết hàng tự ẩn; mã lạ bỏ qua
   const goiY = chonGoiY(docJson(cai.man_khach_goi_y), menu);
-  return { success: true, trang, menu: thucDon, dia_chi_app: (cai.man_khach_dia_chi_app || '').trim(),
+  return { success: true, ao: await aoHomNay(), trang, menu: thucDon, dia_chi_app: (cai.man_khach_dia_chi_app || '').trim(),
     ten_quan: (cai.store_name || '').trim(),   // MANKHACH-3: đầu màn giỏ — "Tên quán" ở Thông tin quán (thongTinQuan.js KHOA_QUAN.ten); tờ bill ưu tiên chữ riêng invoice_chu_ten_quan nếu có
     goi_y: goiY, tieu_de_goi_y: (cai.man_khach_goi_y_tieu_de || '').trim() || TIEU_DE_GOI_Y_MAC_DINH, thong_diep: (cai.man_khach_thong_diep || '').trim(),
     // GIOVANG-1 Q1: phan_tram = % cao nhất, cung_muc = mọi món cùng một % (TrangRanh.jsx: khác → "giảm đến X%"); chỉ món giảm được
