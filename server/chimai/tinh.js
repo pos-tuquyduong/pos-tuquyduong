@@ -74,11 +74,11 @@ function chiaGoi({ tien, tong, da_giao: daGiao, ho_ban: hoBan, luot, het }) {
   const moc = (n) => Math.ceil((tien * n) / tong);
   const ra = [];
   let k = 0;
-  const them = (den, ngay, ho, loai) => {
+  const them = (den, ngay, ho, loai, kem) => {
     const m = Math.min(den, tong);
-    if (m > k) { ra.push({ ngay, ho, loai, so_luot: m - k, gia_tri: moc(m) - moc(k) }); k = m; }
+    if (m > k) { ra.push({ ngay, ho, loai, so_luot: m - k, gia_tri: moc(m) - moc(k), ...kem }); k = m; }
   };
-  for (const l of luot) them(k + l.sl, l.ngay, l.ho, 'giao');
+  for (const l of luot) them(k + l.sl, l.ngay, l.ho, 'giao', l.mon === undefined ? undefined : { mon: l.mon });   // mon: THUE-MAU-1
   if (het) {
     them(daGiao, het.ngay, hoBan, 'het_quyen');
     them(tong, het.ngay, hoBan, het.co_hoan ? 'tra_lai' : 'het_quyen');

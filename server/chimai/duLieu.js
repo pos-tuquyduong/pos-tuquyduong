@@ -13,6 +13,7 @@ const { chiaDaTra, COT_DONG } = require('../utils/tienDaTra');
 const { dieuKienLayTuGoi } = require('../utils/goiKhach');
 const { ID_THE_TU } = require('../utils/diemThat');
 const { sqlDonGift, sqlDonNap } = require('../utils/viKhach');
+const { sqlKhongThu } = require('../utils/danhDauThu');
 const { daChay } = require('../utils/giaoHang');
 const { cauDongTienSo, soSach, tinhKy } = require('../utils/doiSoat');
 const giftCard = require('../utils/giftCard');
@@ -97,12 +98,13 @@ async function ban(csdl, { tu, den }) {
     kenh: d.kenh, so_ly: so(d.so_ly), doanh_thu: so(d.doanh_thu) }));
 }
 
-/** Đơn MUA GÓI còn tính doanh thu, thoả `dk` (điều kiện trên pos_orders) → { id, ngay, ho, goi: các dòng gói kèm da_tra }. Dòng thẻ hạng không phải gói. */
-async function donMuaGoi(csdl, dk, thamSo) {
-  const loc = `FROM pos_orders WHERE ${DT} AND ${dk} AND id IN (SELECT order_id FROM pos_order_items WHERE product_id < 0 AND product_id > ${ID_THE_TU})`;
-  const don = await csdl.query(`SELECT id, DATE(created_at) AS ngay, ${hoDong()} AS ho, total, shipping_fee, lam_tron, giam_mon_thuong ${loc}`, thamSo);
+/** Đơn MUA GÓI còn tính doanh thu, thoả `dk` (điều kiện trên pos_orders) → { id, ngay, ho, goi: các dòng gói kèm da_tra }. Dòng thẻ hạng không phải gói.
+ *  `caHuy` (THUE-MAU-1): thêm đơn mua gói đã HUỶ (không phải đơn thử) — quán vẫn giữ tiền phần khách đã lấy; dòng ra kèm `huy`. */
+async function donMuaGoi(csdl, dk, thamSo, caHuy = false) {
+  const loc = `FROM pos_orders WHERE ${caHuy ? `(${DT} OR (status = 'cancelled' AND ${sqlKhongThu('pos_orders')}))` : DT} AND ${dk} AND id IN (SELECT order_id FROM pos_order_items WHERE product_id < 0 AND product_id > ${ID_THE_TU})`;
+  const don = await csdl.query(`SELECT id, DATE(created_at) AS ngay, ${hoDong()} AS ho, total, shipping_fee, lam_tron, giam_mon_thuong${caHuy ? `, ${DT} AS con_tinh` : ''} ${loc}`, thamSo);
   const dong = gom(await csdl.query(`SELECT order_id, ${COT_DONG} FROM pos_order_items WHERE order_id IN (SELECT id ${loc}) ORDER BY id`, thamSo), 'order_id');
-  return don.map((o) => ({ id: Number(o.id), ngay: o.ngay, ho: so(o.ho),
+  return don.map((o) => ({ id: Number(o.id), ngay: o.ngay, ho: so(o.ho), ...(caHuy ? { huy: !Number(o.con_tinh) } : {}),
     goi: chiaDaTra(o, dong.get(Number(o.id))).filter((d) => Number(d.product_id) < 0 && Number(d.product_id) > ID_THE_TU) }));
 }
 
@@ -154,32 +156,36 @@ function chiaTienGoi(ds, don) {
 }
 
 /**
- * DOC-BAO-CAO-2 — giá trị gói trả trước theo ngày × hộ × hộ bán × loại (phép chia: tinh.chiaGoi). Chỉ gói mà đơn mua còn tính doanh thu. Chọn đơn mua có gói
- * được lấy hoặc kết thúc trong khoảng, rồi đọc MỌI lượt lấy của các gói đó (luỹ kế tính từ lượt đầu).
- * Kết thúc = gói 'cancelled' lúc updated_at (packages.js ketThucGoi); có hoàn = dòng ví 'refund' của đơn mua ghi cùng lúc đó.
+ * DOC-BAO-CAO-2 — các khoản giá trị gói trả trước (phép chia: tinh.chiaGoi) → [{ g, o, ngay, ho, loai, so_luot, gia_tri, mon? }], ngày bất kỳ (nơi gọi lọc
+ * khoảng). Chỉ gói mà đơn mua còn tính doanh thu. Chọn đơn mua có gói được lấy hoặc kết thúc trong khoảng, rồi đọc MỌI lượt lấy của các gói đó (luỹ kế tính
+ * từ lượt đầu). Kết thúc = gói 'cancelled' lúc updated_at (packages.js ketThucGoi); có hoàn = dòng ví 'refund' của đơn mua ghi cùng lúc đó.
+ * THUE-MAU-1 (sổ thuế, server/thue/): `choThue` → mỗi lượt tách theo món (`mon`), thêm gói của đơn mua đã huỷ: phần đã lấy vẫn là doanh thu, phần còn lại
+ * đã hoàn (orders.js huỷ đơn: giữ gói có delivered_qty > 0, hoàn theo soTienHoan = tiền − phần đã lấy).
  */
-async function goi(csdl, { tu, den }) {
+async function khoanGoi(csdl, { tu, den, choThue = false }) {
   const CUA_DON = `IN (SELECT cp.order_id FROM pos_customer_packages cp WHERE (cp.status = 'cancelled' AND DATE(cp.updated_at) BETWEEN ? AND ?)
     OR cp.id IN (SELECT l.customer_package_id FROM pos_orders l WHERE l.customer_package_id IS NOT NULL AND DATE(l.created_at) BETWEEN ? AND ?))`;
   const thamSo = [tu, den, tu, den];
-  const don = new Map((await donMuaGoi(csdl, `id ${CUA_DON}`, thamSo)).map((o) => [o.id, o]));
+  const don = new Map((await donMuaGoi(csdl, `id ${CUA_DON}`, thamSo, choThue)).map((o) => [o.id, o]));
   const ds = await csdl.query(`SELECT id, package_id, order_id, total_qty, delivered_qty, status, updated_at FROM pos_customer_packages WHERE order_id ${CUA_DON} ORDER BY id`, thamSo);
-  const luot = gom(await csdl.query(`SELECT g.id AS goi, DATE(o.created_at) AS ngay, ${HO} AS ho, SUM(oi.quantity) AS sl
+  const luot = gom(await csdl.query(`SELECT g.id AS goi, DATE(o.created_at) AS ngay, ${HO} AS ho, SUM(oi.quantity) AS sl${choThue ? ', oi.product_id AS mon' : ''}
     FROM pos_customer_packages g JOIN pos_orders o ON o.customer_package_id = g.id JOIN pos_order_items oi ON oi.order_id = o.id
-    WHERE ${dieuKienLayTuGoi('g.id')} AND g.order_id ${CUA_DON} GROUP BY g.id, o.id ORDER BY o.created_at, o.id`, thamSo), 'goi');
+    WHERE ${dieuKienLayTuGoi('g.id')} AND g.order_id ${CUA_DON} GROUP BY g.id, o.id${choThue ? ', oi.product_id' : ''} ORDER BY o.created_at, o.id${choThue ? ', oi.product_id' : ''}`, thamSo), 'goi');
   const hoan = new Set((await csdl.query(`SELECT order_id, created_at FROM pos_balance_transactions WHERE type = 'refund' AND amount > 0 AND order_id ${CUA_DON}`, thamSo))
     .map((h) => `${h.order_id}|${h.created_at}`));
+  return chiaTienGoi(ds, don).flatMap(({ g, o, tien: tienGoi }) => chiaGoi({ tien: tienGoi, tong: Number(g.total_qty), da_giao: Number(g.delivered_qty), ho_ban: o.ho,
+    luot: (luot.get(Number(g.id)) || []).map((l) => ({ ngay: l.ngay, ho: so(l.ho), sl: Number(l.sl), ...(choThue ? { mon: Number(l.mon) } : {}) })),
+    het: g.status === 'cancelled' ? { ngay: String(g.updated_at).slice(0, 10), co_hoan: !!o.huy || hoan.has(`${g.order_id}|${g.updated_at}`) } : null }).map((x) => ({ g, o, ...x })));
+}
+
+/** DOC-BAO-CAO-2 — giá trị gói trả trước theo ngày × hộ × hộ bán × loại (khoanGoi gom lại). */
+async function goi(csdl, { tu, den }) {
   const theo = new Map();
-  for (const { g, o, tien: tienGoi } of chiaTienGoi(ds, don)) {
-    const khoan = chiaGoi({ tien: tienGoi, tong: Number(g.total_qty), da_giao: Number(g.delivered_qty), ho_ban: o.ho,
-      luot: (luot.get(Number(g.id)) || []).map((l) => ({ ngay: l.ngay, ho: so(l.ho), sl: Number(l.sl) })),
-      het: g.status === 'cancelled' ? { ngay: String(g.updated_at).slice(0, 10), co_hoan: hoan.has(`${g.order_id}|${g.updated_at}`) } : null });
-    for (const x of khoan.filter((y) => y.ngay >= tu && y.ngay <= den)) {
-      const ma = `goi:${x.ngay}:${x.ho}:${o.ho}:${x.loai}`;
-      const m = theo.get(ma) || { ma, ngay: x.ngay, ho: x.ho, ho_ban: o.ho, loai: x.loai, so_luot: 0, gia_tri: 0 };
-      m.so_luot += x.so_luot; m.gia_tri += x.gia_tri;
-      theo.set(ma, m);
-    }
+  for (const x of (await khoanGoi(csdl, { tu, den })).filter((y) => y.ngay >= tu && y.ngay <= den)) {
+    const ma = `goi:${x.ngay}:${x.ho}:${x.o.ho}:${x.loai}`;
+    const m = theo.get(ma) || { ma, ngay: x.ngay, ho: x.ho, ho_ban: x.o.ho, loai: x.loai, so_luot: 0, gia_tri: 0 };
+    m.so_luot += x.so_luot; m.gia_tri += x.gia_tri;
+    theo.set(ma, m);
   }
   return [...theo.values()];
 }
@@ -278,4 +284,4 @@ async function monBo(csdl, { tu, den }) {
 const DOC = { '/nguyen-lieu': nguyenLieu, '/cong-thuc': congThuc, '/tieu-hao': tieuHao, '/pha-che': phaChe, '/ban': ban, '/doanh-thu': doanhThu, '/goi': goi,
   '/phieu-nhap': phieuNhap, '/vi': vi, '/tien': tien, '/san-ve': sanVe, '/giu-khach': giuKhach, '/mon-bo': monBo };
 
-module.exports = { DOC, donMuaGoi };
+module.exports = { DOC, donMuaGoi, khoanGoi };
