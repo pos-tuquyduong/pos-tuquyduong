@@ -8,7 +8,7 @@ Báo cáo › Thuế, theo hộ ĐANG bán (kính lọc của DONVI-1c). Hai h�
 1. **Gõ vào eTax:** từng số theo (tại chỗ / trên sàn) × nhóm nghề, nút Chép, đánh dấu đã gõ (số đổi thì dấu tự mất), gõ tổng eTax để máy so khớp / lệch, "Đánh dấu đã nộp" chỉ mở khi năm đã hết, đủ dấu, tổng
    khớp. Nộp rồi thì máy giữ đúng các số đã khai. Tờ khai không in (nộp online).
 2. **Sổ doanh thu:** 12 tháng, tìm theo ngày / tháng, xem từng ngày, tờ S1a-HKD một trang A4: In, Lưu PDF, Excel. Máy chốt sổ tháng trước lúc đầu tháng mới (máy chủ ngủ thì chốt bù khi thức); chốt rồi số không
-   đổi, có mã đối chiếu. Mỗi tháng gửi PDF vào Google Drive (S2 = A).
+   đổi, có mã đối chiếu. Mỗi tháng gửi PDF vào Google Drive (S2 = A): cửa `/api/pos/thue/tu-dong` đọc bằng khoá sao lưu đang có; mã Google do chat App KH giữ, nhờ bằng thư.
 3. **Loại hình (S5 "Đúng ý"):** mặc định MỌI món, kể cả món thêm sau, là đồ uống, món làm tại quán; thêm loại hình mới được, mỗi hộ cài riêng; nhóm món / món khác loại; mốc và tỷ lệ theo năm áp dụng. Chủ quán + PIN, vào Nhật ký Cài đặt. Đổi loại hình chỉ chia lại kỳ CHƯA nộp, tổng và sổ không đổi.
 
 ## Phép tính (một chỗ: `server/thue/`)
@@ -17,6 +17,8 @@ Báo cáo › Thuế, theo hộ ĐANG bán (kính lọc của DONVI-1c). Hai h�
 - Trả bằng tiền thưởng nạp, quà tặng vẫn là doanh thu. Nạp ví, gift card: tiền nhận trước, chưa tính. App / web = tại chỗ; chỉ đơn có dòng ở `pos_don_kenh` là trên sàn.
 - Chia theo món bằng số khách trả của từng dòng (`chiaDaTra`); phí giao, thẻ hạng, đồng lẻ → loại hình chính. Khoản hoàn trừ vào đúng các món của đơn đó, ở ngày hoàn. Σ các phần = doanh thu tính thuế, từng đồng.
 - Sổ đã chốt không đổi: đơn cũ bị huỷ / xoá / sửa sau khi chốt → phần chênh vào dòng "Điều chỉnh tháng …" của tháng đang mở. Σ các sổ = Σ doanh thu hiện hành, từng đồng.
+
+- Tab Thuế cũ của DONVI-1c (`server/ho/thue.js`, `/reports/thue`, `BaoCaoThue.jsx`) BỎ: một con số doanh thu tính thuế, một chỗ tính.
 
 ## Nghiệm thu
 - Bài thử đỏ trên gốc → xanh; đột biến từng vế có đối chứng; so với phép viết riêng trên nhiều đơn ngẫu nhiên; ca số tính tay (K3).
@@ -30,6 +32,8 @@ Báo cáo › Thuế, theo hộ ĐANG bán (kính lọc của DONVI-1c). Hai h�
 - server/chimai/duLieu.js
 - server/chimai/tinh.js
 - server/routes/reports.js
+- server/utils/doanhThuNgay.js
+- client/src/pages/Reports.jsx
 - server/routes/backup.js
 - server/utils/nhatKyCaiDat.js
 - server/utils/khoaSaoLuuPos.js
