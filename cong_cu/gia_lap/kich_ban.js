@@ -298,14 +298,21 @@ const KICH_BAN = [
     const dy = await c.duyet(yc.refund_id);
     const truoc = await c.vi(KH.moi);
     const x = await c.goi('chu', 'DELETE', `/orders/${d.id}`);
-    c.mong('xoá đơn đã hoàn → 200, ví không đổi', yc.status === 200 && dy.status === 200 && x.status === 200 && await c.vi(KH.moi) === truoc,
+    c.mong('xoá đơn đã hoàn → 409 DON_DA_HOAN_TIEN (XOA-HOAN-1), ví không đổi', yc.status === 200 && dy.status === 200 && x.status === 409 && x.code === 'DON_DA_HOAN_TIEN' && await c.vi(KH.moi) === truoc,
       `${c.ma(yc)} / ${c.ma(dy)} / ${c.ma(x)} · ví ${truoc} → ${await c.vi(KH.moi)}`);
     const d2 = await c.taoDon('KB14b', body);
     const truoc2 = await c.vi(KH.moi);
     const [chen, x2] = await c.chong(() => c.huy(d2.id), () => c.goi('chu', 'DELETE', `/orders/${d2.id}`));
-    c.mong('xoá chồng lên huỷ → huỷ 200, xoá 200, ví +10.000 đúng một lần', chen?.status === 200 && x2.status === 200
+    c.mong('xoá chồng lên huỷ → huỷ 200, xoá 409 (vừa hoàn xong), ví +10.000 đúng một lần', chen?.status === 200 && x2.status === 409 && x2.code === 'DON_DA_HOAN_TIEN'
       && await c.vi(KH.moi) === truoc2 + 10000 && await c.dongHoan(d2.id) === 1,
     `${chen ? c.ma(chen) : 'móc không chạy'} / ${c.ma(x2)} · ví ${truoc2} → ${await c.vi(KH.moi)} · ${await c.dongHoan(d2.id)} dòng hoàn`);
+    // XOA-HOAN-1: đơn THỬ (két không tính) vẫn xoá được dù đã có dòng trả ví → đường duy nhất còn xoá một đơn đã trả ví: không được trả lần hai (M12)
+    await c.db.run("INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'gia_lap', '2026-01-01T00:00:00')",
+      [require('bcryptjs').hashSync(PIN, 4)]);
+    const d3 = await c.taoDon('KB14c', body), thu = await c.goi('chu', 'PUT', `/orders/${d3.id}/don-thu`, { pin: PIN }), truoc3 = await c.vi(KH.moi);
+    const x3 = await c.goi('chu', 'DELETE', `/orders/${d3.id}`);
+    c.mong('đánh dấu đơn thử (trả lại ví 10.000) rồi xoá → 200, 200, ví không cộng lần hai', thu.status === 200 && x3.status === 200
+      && await c.vi(KH.moi) === truoc3, `${c.ma(thu)} / ${c.ma(x3)} · ví ${truoc3} → ${await c.vi(KH.moi)}`);
   } },
   { ten: 'bấm trùng huỷ đơn / tạo yêu cầu hoàn', chay: async (c) => {
     const d = await c.taoDon('KB15a', { customer_phone: KH.quen, customer_name: 'Khách quen', items: [c.mon(0)], payment_method: 'balance', balance_amount: 25000 });

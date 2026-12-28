@@ -17,6 +17,7 @@ const { donGiaoDangChay, dongChuyenKhiHoan } = require('../utils/giaoHang');
 const { ghiNhatKy } = require('../utils/nhatKyDon');
 const viecTinh = require('../viec/tinh');
 const { coTaiKhoan } = require('../utils/helpers');
+const { MA_THU } = require('../utils/danhDauThu');
 // require lười (vòng): viec/duLieu nạp file này (thucHien); routes/orders nạp viec/duLieu
 const O = () => require('../routes/orders');
 const V = () => require('../viec/duLieu');
@@ -190,4 +191,15 @@ async function docAnh(csdl, id, user) {
   return { anh: `data:${h.anh_kieu};base64,${Buffer.from(h.anh).toString('base64')}` };
 }
 
-module.exports = { LOAI, chanDon, tranHoan, docDon, xin, thucHien, inPhieuChi, ganAnh, docAnh };
+/** XOA-HOAN-1 (chủ quán T10 28.12) — đơn đã trả lại khách đồng nào chưa: hoàn có duyệt, tiền mặt / chuyển khoản lúc huỷ đơn khách lẻ, hoặc đã cộng vào ví.
+ *  Có thì không xoá hẳn được: dòng thu mất theo đơn mà dòng trả còn nguyên → két, đối soát lệch oan. Đơn THỬ không tính vào két → không chặn. → loi | null */
+async function chanXoa(tx, o) {
+  if (o.huy_ly_do_ma === MA_THU) return null;
+  const { co } = await tx.queryOne(`SELECT EXISTS (SELECT 1 FROM pos_hoan_tien WHERE order_id = ?) OR EXISTS (SELECT 1 FROM pos_hoan_tien_mat WHERE order_id = ?)
+    OR EXISTS (SELECT 1 FROM pos_balance_transactions WHERE order_id = ? AND type = 'refund' AND amount > 0) AS co`, [o.id, o.id, o.id]);
+  if (!Number(co)) return null;
+  return loi(409, 'DON_DA_HOAN_TIEN', `Đơn này đã hoàn tiền cho khách nên không xoá hẳn được, xoá thì két báo lệch oan. ${
+    o.status === 'completed' ? 'Muốn bỏ đơn thì dùng Huỷ đơn.' : 'Cứ để lại trong lịch sử.'}`);
+}
+
+module.exports = { LOAI, chanXoa, chanDon, tranHoan, docDon, xin, thucHien, inPhieuChi, ganAnh, docAnh };

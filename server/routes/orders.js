@@ -2420,11 +2420,16 @@ router.delete("/:id", authenticate, async (req, res) => {
         [order.id],
       );
 
+      if (order.status === "completed" && await goiDaKetThuc(tx, order.id)) {   // GOI-2 (A4): như huỷ — gói đã kết thúc thì không xoá đơn mua
+        await tx.rollback();
+        return res.status(400).json(LOI_GOI_DA_KET_THUC);
+      }
+      const chanHoan = await require("../hoan/duLieu").chanXoa(tx, order);   // XOA-HOAN-1 (require lười: hoan/duLieu gọi lại file này)
+      if (chanHoan) {
+        await tx.rollback();
+        return res.status(chanHoan.loi[0]).json({ error: chanHoan.loi[2], code: chanHoan.loi[1] });
+      }
       if (order.status === "completed") {
-        if (await goiDaKetThuc(tx, order.id)) {   // GOI-2 (A4): như huỷ — gói đã kết thúc thì không xoá đơn mua
-          await tx.rollback();
-          return res.status(400).json(LOI_GOI_DA_KET_THUC);
-        }
         await hoanVi(tx, order, req.user.username, now, "xóa");
         await traLuotMa(tx, order);
         await truDiemDon(tx, order, req.user.username, now, "Xoá");

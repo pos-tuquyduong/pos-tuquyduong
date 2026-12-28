@@ -1,0 +1,45 @@
+BẰNG CHỨNG ĐỎ — XOA-HOAN-1 · bài BẢN MỚI chạy trên code gốc (DONVI-1c 4da22e21)
+SỐ CA cong_cu/thu_XOAHOAN1.js: 16
+SỐ CA cong_cu/thu_GOI1.js: 115
+SỐ CA cong_cu/thu_KHO3a.js: 146
+SỐ CA cong_cu/thu_P24.js: 36
+SỐ CA cong_cu/thu_P26b.js: 104
+SỐ CA cong_cu/thu_P26c.js: 162
+SỐ CA cong_cu/thu_gia_lap.js: 212
+
+GỐC XOAHOAN1
+  ✗ A1 đơn 50.000 đã hoàn một phần 10.000 tiền mặt → chặn, chỉ sang Huỷ đơn  — HTTP 200 · DỮ LIỆU ĐÃ ĐỔI
+  ✗ A2 đơn khách lẻ đã huỷ, đã trả tiền mặt → chặn, nói để lại trong lịch sử (không chỉ sang Huỷ)  — HTTP 200 
+  ✗ A3 đơn đã huỷ, tiền đã cộng vào ví → chặn, ví khách giữ nguyên  — HTTP 200 · DỮ LIỆU ĐÃ ĐỔI
+  ✗ A5 đơn đã hoàn HẾT (không huỷ được nữa) → chặn, không chỉ sang Huỷ đơn  — HTTP 200 · DỮ LIỆU ĐÃ ĐỔI
+  ✗ C1 hai mã DON_GIAO_DA_GOI_XE, DON_DA_HOAN_TIEN → lời hiện trong hộp, kèm lối Huỷ đơn
+XOA-HOAN-1: 11 đạt · 5 hỏng
+GỐC GOI1
+  ✗ B7c xoá đơn mua ĐÃ HUỶ, đã hoàn vào ví (XOA-HOAN-1) → 409 DON_DA_HOAN_TIEN, ví không cộng thêm  — HTTP 200 · ví 900000
+  114 đạt · 1 hỏng
+GỐC KHO3a
+  ✗ B5 xoá đơn ĐÃ huỷ, đã trả tiền (XOA-HOAN-1) → 409, không trả kho thêm  — lô 4
+KHO-3a: 145 đạt · 1 hỏng · tổng 146 ca
+GỐC P24
+  ✗ G2 huỷ rồi xoá (XOA-HOAN-1) → 200 + 409, đúng 1 dòng adjust, điểm đơn 0  — HTTP 200 / HTTP 200 · adjust 1
+  35 đạt · 1 hỏng
+GỐC P26b
+  ✗ A3a xoá đơn đã hoàn (XOA-HOAN-1) → 409, ví không đổi  — HTTP 200 · ví 475000 → 475000
+  ✗ A3b xoá đơn đã huỷ, đã hoàn vào ví (XOA-HOAN-1) → 409, ví không đổi  — HTTP 200 · ví 475000 → 475000
+  ✗ M4 xoá đơn trả ví mẹ ĐÃ HUỶ (XOA-HOAN-1) → 409, ví mẹ không đổi  — HTTP 200 · ví mẹ 100000 → 100000
+  ✗ M6 đơn có ví mẹ đã duyệt hoàn → huỷ 400, xoá 409 (XOA-HOAN-1), ví mẹ KHÔNG được hoàn thêm (hoàn mẹ đúng 1 dòng) 
+  100 đạt · 4 hỏng
+GỐC P26c
+  ✗ A1c đơn giao từ gói đã duyệt hoàn → xoá 409 (XOA-HOAN-1), gói giữ 4 ly đã giao  — HTTP 200 / HTTP 200 · 3
+  ✗ C2e bán + huỷ → xoá (409): kho POS ròng 0 (huỷ trả kho, lệnh xoá bị chặn không trả lần hai)  — HTTP 200 / HTTP 200 · k
+  ✗ C2f bán → huỷ → xoá (409, SX giả sống): kho POS ròng 0, không lệnh SX  — HTTP 200 / HTTP 200 · kho 99997 → 99997 · lệnh 
+  ✗ C2h bán → huỷ → xoá (409, SX giả hết giờ / lỗi): kho POS ròng 0  — HTTP 200 / HTTP 200 · kho 99997 → 99997 · lệnh SX 0 
+  158 đạt · 4 hỏng
+
+VÁ XOAHOAN1 XOA-HOAN-1: 16 đạt · 0 hỏng
+VÁ GOI1   115 đạt · 0 hỏng
+VÁ KHO3a KHO-3a: 146 đạt · 0 hỏng · tổng 146 ca
+VÁ P24   36 đạt · 0 hỏng
+VÁ P26b   104 đạt · 0 hỏng
+VÁ P26c   162 đạt · 0 hỏng
+VÁ gia_lap 212 đạt · 0 hỏng
