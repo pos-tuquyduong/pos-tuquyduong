@@ -5,6 +5,7 @@
 ## Hành vi
 Xoá hẳn một đơn đã hoàn tiền là xoá khoản thu mà dòng tiền ra (hoặc tiền đã vào ví khách) còn nguyên → két, đối soát, sổ thuế lệch oan.
 - `DELETE /orders/:id`: đơn đã có khoản hoàn (sổ `pos_hoan_tien`, sổ `pos_hoan_tien_mat`, hoặc dòng ví 'refund' > 0 của đơn) → 409 `DON_DA_HOAN_TIEN`, KHÔNG đổi gì. Kiểm trong giao dịch ghi.
+- T12 (chủ quán đồng ý 28.12 17:05): đơn MUA GÓI mà khách đã lấy một phần (`pos_customer_packages.delivered_qty > 0`) → 409 `DON_GOI_DA_LAY`, KHÔNG đổi gì; dùng Huỷ thì khách vẫn được trả đúng phần chưa lấy. Chưa lấy lượt nào thì xoá như cũ.
 - Hộp Xoá hẳn hiện lời đó ngay trong hộp; còn huỷ được thì có nút "Mở Huỷ đơn" (khung DON-HOP-1 đang có).
 - Phải KHÔNG đổi: đơn chưa hoàn đồng nào xoá như cũ; đơn huỷ không có khoản hoàn (bill chưa thu) xoá như cũ; đơn đánh dấu THỬ (không tính vào két) xoá như cũ; người không phải chủ quán vẫn 403.
 
