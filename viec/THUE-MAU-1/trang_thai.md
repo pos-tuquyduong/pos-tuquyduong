@@ -1,6 +1,6 @@
-# THUE-MAU-1 — trạng thái (chat POS bàn 54, 28.12.2026) — MÃ XONG, chưa mở PR
+# THUE-MAU-1 — trạng thái (chat POS bàn 54, 28.12.2026) — MÃ XONG
 
-Dựng trên DONVI-1c (`755de2f4`) + XOA-HOAN-1. Gộp SAU hai việc đó.
+Dựng trên DONVI-1c (`755de2f4`) + XOA-HOAN-1. Hai việc đó đã gộp 29.12 (PR #290, #296), nhánh đã ghép main `56543d72`.
 ## Xong: phần phép tính (chưa nối vào cửa / màn nào)
 - `server/thue/tinh.js` (loại hình, chia nguyên đồng, số gõ eTax), `server/thue/duLieu.js` (`khoanThue`: ngày × tại chỗ / sàn × món).
 - `server/chimai/duLieu.js`: tách `khoanGoi` ra khỏi `goi` để sổ thuế dùng CHUNG phép chia gói; cửa Chi Mai không đổi (DOCBAOCAO1 101 · 2 70 · 3 48, 0 hỏng).
@@ -45,4 +45,8 @@ Bài cũ sửa số: `thu_NDAPI1.js` A2 đếm dòng thêm ở `server/index.js`
 - Hộ vượt mốc phải kê khai theo quý: phần "đánh dấu nộp" hiện theo NĂM.
 - Chưa thử: tốc độ chốt trên Turso thật, bản Node trên Render, in từ iPhone / máy in A4 thật, chữ từng mục trên eTax Mobile thật.
 ## Còn
-Ghép main sau khi DONVI-1c, XOA-HOAN-1 gộp · mở PR.
+Gộp PR · báo App KH đưa script Google Drive cho chủ quán.
+
+Bộ kiểm `--day-du` 29.12 03:58: PASS 289 · FAIL 0.
+
+HEAD ĐÃ KIỂM: 44adfda3
