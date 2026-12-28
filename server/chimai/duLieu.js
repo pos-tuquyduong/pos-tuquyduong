@@ -19,14 +19,14 @@ const giftCard = require('../utils/giftCard');
 const { DK_GOI_CON_DUNG } = require('../routes/packages');
 const { chuyenTrongKhoang } = require('../kenh/duLieu');
 const { dsHo } = require('../ho/duLieu');
+const { hoDong, hoCuaDon, hoVi } = require('../ho/loc');   // DONVI-1c: MỘT chỗ viết "dòng này của hộ nào"
 const banHang = require('../kho/banHang');
 const { DA_DUYET } = require('../kho/duLieu');
 const lamLai = require('../kho/lamLai');
 const khoTinh = require('../kho/tinh');
 const { so, XEP_LOAI_VI, tienThatVi, chiaGoi, goiChuaLay } = require('./tinh');
 
-const HO = 'COALESCE(o.ho_id, 1)';   // NULL = hộ 1 (bước 099)
-const HO_VI = 'COALESCE((SELECT o.ho_id FROM pos_orders o WHERE o.id = t.order_id), t.ho_id, 1) AS ho';   // dòng ví t: hộ của đơn → hộ ghi trên dòng → hộ 1
+const [HO, HO_VI] = [hoDong('o.'), `${hoVi('t.')} AS ho`];
 const DT = sqlTinhDoanhThu('pos_orders');
 
 /** Gom dòng theo khoá số → Map(khoá → [dòng]), giữ thứ tự câu đọc. */
@@ -59,7 +59,7 @@ async function congThuc(csdl) {
 /** Tiêu hao theo ngày DUYỆT × hộ × nguyên liệu × loại; luong dương = ra khỏi kho (kiểm kê dư = âm). Hộ: phiếu gắn đơn / làm lại → hộ của đơn; còn lại null. */
 async function tieuHao(csdl, { tu, den }) {
   const ds = await csdl.query(`SELECT substr(p.duyet_luc, 1, 10) AS ngay,
-      (SELECT COALESCE(o.ho_id, 1) FROM pos_orders o WHERE o.id = COALESCE(p.don_hang_id, (SELECT l.don_hang_id FROM kho_lam_lai l WHERE l.phieu_id = p.id LIMIT 1))) AS ho,
+      (SELECT ${HO} FROM pos_orders o WHERE o.id = COALESCE(p.don_hang_id, (SELECT l.don_hang_id FROM kho_lam_lai l WHERE l.phieu_id = p.id LIMIT 1))) AS ho,
       d.nguyen_lieu_id AS nl,
       CASE WHEN p.loai = 'KK' THEN 'kiem_ke' WHEN p.loai = 'PX' THEN 'pha_che' WHEN p.su_co = ? THEN 'xuat_chi_mai'
         WHEN p.su_co = ? AND ${lamLai.SQL_DO_PHA_BO} THEN 'hao_hut' WHEN p.su_co = ? THEN 'ban' ELSE 'hao_hut' END AS loai,
@@ -100,7 +100,7 @@ async function ban(csdl, { tu, den }) {
 /** Đơn MUA GÓI còn tính doanh thu, thoả `dk` (điều kiện trên pos_orders) → { id, ngay, ho, goi: các dòng gói kèm da_tra }. Dòng thẻ hạng không phải gói. */
 async function donMuaGoi(csdl, dk, thamSo) {
   const loc = `FROM pos_orders WHERE ${DT} AND ${dk} AND id IN (SELECT order_id FROM pos_order_items WHERE product_id < 0 AND product_id > ${ID_THE_TU})`;
-  const don = await csdl.query(`SELECT id, DATE(created_at) AS ngay, COALESCE(ho_id, 1) AS ho, total, shipping_fee, lam_tron, giam_mon_thuong ${loc}`, thamSo);
+  const don = await csdl.query(`SELECT id, DATE(created_at) AS ngay, ${hoDong()} AS ho, total, shipping_fee, lam_tron, giam_mon_thuong ${loc}`, thamSo);
   const dong = gom(await csdl.query(`SELECT order_id, ${COT_DONG} FROM pos_order_items WHERE order_id IN (SELECT id ${loc}) ORDER BY id`, thamSo), 'order_id');
   return don.map((o) => ({ id: Number(o.id), ngay: o.ngay, ho: so(o.ho),
     goi: chiaDaTra(o, dong.get(Number(o.id))).filter((d) => Number(d.product_id) < 0 && Number(d.product_id) > ID_THE_TU) }));
@@ -109,12 +109,12 @@ async function donMuaGoi(csdl, dk, thamSo) {
 /** Doanh thu theo ngày × hộ — CÙNG cột + điều kiện với Báo cáo › Hàng ngày (COT_TONG_DON, DK_TONG_DON); hoàn tiền theo NGÀY HOÀN (SQL_HOAN_TRA).
  *  DOC-BAO-CAO-2: phí giao thật / phí huỷ chuyến gồm cả đơn thử, đơn huỷ như Đối soát › Giao hàng (doiSoatGiao) → ngày chỉ có phí giao vẫn có dòng. */
 async function doanhThu(csdl, { tu, den }) {
-  const ds = await csdl.query(`SELECT DATE(created_at) AS ngay, COALESCE(ho_id, 1) AS ho, ${COT_TONG_DON}
+  const ds = await csdl.query(`SELECT DATE(created_at) AS ngay, ${hoDong()} AS ho, ${COT_TONG_DON}
     FROM pos_orders WHERE DATE(created_at) BETWEEN ? AND ? AND ${DK_TONG_DON} GROUP BY 1, 2`, [tu, den]);
   const hoan = await csdl.query(`SELECT DATE(h.luc) AS ngay, ${HO} AS ho, SUM(h.so_tien) AS n FROM ${SQL_HOAN_TRA} AND DATE(h.luc) BETWEEN ? AND ? GROUP BY 1, 2`, [tu, den]);
   const giao = await csdl.query(`SELECT DATE(o.created_at) AS ngay, ${HO} AS ho, c.lay_hang_luc, c.xong_luc, c.phi_that, c.phi_huy
     FROM pos_giao_chuyen c JOIN pos_orders o ON o.id = c.order_id WHERE DATE(o.created_at) BETWEEN ? AND ?`, [tu, den]);
-  const san = await csdl.query(`SELECT COALESCE(ho_id, 1) AS ho, DATE(created_at) AS ngay, SUM((SELECT dk.giam_quan FROM pos_don_kenh dk WHERE dk.order_id = pos_orders.id)) AS n
+  const san = await csdl.query(`SELECT ${hoDong()} AS ho, DATE(created_at) AS ngay, SUM((SELECT dk.giam_quan FROM pos_don_kenh dk WHERE dk.order_id = pos_orders.id)) AS n
     FROM pos_orders WHERE DATE(created_at) BETWEEN ? AND ? AND ${DT} AND ${DK_TONG_DON} GROUP BY 1, 2`, [tu, den]);
   const moi = new Map();   // các số của bản 2 theo `${ngay}:${ho}` — chỉ khoá có số khác 0
   const cong = (d, cot, n) => {
@@ -218,9 +218,8 @@ async function vi(csdl, { tu, den }) {
   return [...theo.entries()].map(([k, g]) => ({ ma: `vi:${k}`, ...g }));
 }
 
-/** Vế "tiền của hộ `ho`" chèn vào từng câu con của cauDongTienSo. cotDon có → hộ của ĐƠN (hoàn / huỷ trừ đúng hộ đã nhận tiền, dù hộ kia đang bán); nạp tay →
- *  hộ ghi trên dòng ví; không ghi / đơn đã xoá → hộ 1. MỘT chỗ — khi gộp với DONVI-1b (két theo hộ) thì thay bằng hàm của việc đó. */
-const locHo = (cotDon, ho) => ({ sql: `COALESCE(${cotDon ? `(SELECT h.ho_id FROM pos_orders h WHERE h.id = ${cotDon})` : 'ho_id'}, 1) = ?`, args: [ho] });
+/** Vế "tiền của hộ `ho`" chèn vào từng câu con của cauDongTienSo: có cotDon → hộ của ĐƠN; nạp tay → hộ ghi trên dòng ví. */
+const locHo = (cotDon, ho) => ({ sql: `${cotDon ? hoCuaDon(cotDon) : hoDong()} = ?`, args: [ho] });
 
 /** DOC-BAO-CAO-3 — tiền mặt / CK vào, ra theo ngày × hộ × cách: bọc công thức két của Đối soát, tách phần nạp (đơn nạp + gift nằm trong `ban` của Đối soát). */
 async function tien(csdl, { tu, den }) {
@@ -279,4 +278,4 @@ async function monBo(csdl, { tu, den }) {
 const DOC = { '/nguyen-lieu': nguyenLieu, '/cong-thuc': congThuc, '/tieu-hao': tieuHao, '/pha-che': phaChe, '/ban': ban, '/doanh-thu': doanhThu, '/goi': goi,
   '/phieu-nhap': phieuNhap, '/vi': vi, '/tien': tien, '/san-ve': sanVe, '/giu-khach': giuKhach, '/mon-bo': monBo };
 
-module.exports = { DOC };
+module.exports = { DOC, donMuaGoi };

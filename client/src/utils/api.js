@@ -747,6 +747,9 @@ export const reportsApi = {
   },
   // NAP-1: sổ sách tiền nạp (tiền thật vào quán · bán hàng trừ thưởng nạp đã dùng · quán đang giữ hộ khách)
   soSach: (tu, den) => api.get(`/reports/so-sach?tu=${tu}&den=${den}`, DAI),
+  // DONVI-1c: tab Thuế của hộ đang bán + sổ doanh thu tháng (tệp Excel — tên hộ nằm trong tệp)
+  thue: (nam) => api.get(`/reports/thue?nam=${nam}`, DAI),
+  xuatThue: (thang) => api.download(`/reports/thue/xuat?thang=${thang}`, `so-doanh-thu-${thang}.xlsx`),
   // LAM-LAI-1: khối Hao hụt của Đối soát (làm lại ly · phát sinh khác · đồ đã pha bỏ đi · kiểm kê)
   haoHut: (tu, den) => api.get(`/reports/doi-soat/hao-hut?tu=${tu}&den=${den}`, DAI),
 };

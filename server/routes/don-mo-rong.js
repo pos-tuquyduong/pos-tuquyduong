@@ -14,6 +14,8 @@ const { authenticate } = require('../middleware/auth');
 const { getToday } = require('../utils/helpers');
 const { ghiNhatKy, tenCach, tien } = require('../utils/nhatKyDon');
 const { docComboNhieu, gomDongCombo } = require('../utils/combo');   // COMBO-1c
+const { sqlBillChoThu } = require('../utils/donQuay');
+const { hoDangXem, ganTenHoKhac } = require('../ho/loc');   // DONVI-1c: bill chờ thu của CẢ hai hộ vẫn hiện, bill hộ kia có nhãn
 
 // Số bill in to = số ở cuối mã đơn: CK-NOIDUNG-1 ORD-20261105-HD0016 → "HD0016" (APP0016 cho đơn App); mã cũ ORD-20260922-014 → "014".
 // Mã dạng khác → null: thẻ hiện mã đầy đủ.
@@ -22,16 +24,16 @@ const soBill = (code) => { const m = /^ORD-\d{8}-((?:HD|APP)\d{4}|\d{3,})$/.exec
 // ─────────────────────────────────────────────────────────────────────────────
 router.get('/cho-thu', authenticate, async (req, res) => {
   try {
+    const dangBan = await hoDangXem({ query });
     const ds = await query(
       `SELECT id, code, customer_name, customer_phone, total, debt_amount, payment_status,
-              created_at, created_by
+              created_at, created_by${dangBan ? ', ho_id' : ''}
          FROM pos_orders
-        WHERE payment_method = 'cho_thu'
-          AND payment_status != 'paid'
-          AND status = 'completed'
+        WHERE ${sqlBillChoThu('pos_orders')}
         ORDER BY created_at ASC, id ASC
         LIMIT 200`,
     );
+    await ganTenHoKhac({ query }, dangBan, ds);
     // Whitelist 'completed' chứ không loại trừ 'cancelled': đơn còn có 'refunded',
     // và trạng thái mới thêm sau này sẽ tự động NẰM NGOÀI thay vì lọt vào.
     // LIMIT 200: bill chờ thu thực tế chỉ vài cái; chặn để câu lấy món bên dưới

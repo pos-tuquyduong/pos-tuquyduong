@@ -2,13 +2,15 @@
 // giảm quán chịu, phí, thuế, DỰ KIẾN VỀ; tuần / tháng thêm "sàn đã chuyển" + lệch (đỏ khi lệch quá 1.000đ — máy chủ quyết `do`).
 // Ô "Sàn đã chuyển" CHỈ ở chế độ tuần, CHỈ ở màn này (một việc một chỗ — Đối soát chỉ hiện). Sổ chỉ thêm: gõ lại = thêm dòng, số mới nhất là số dùng.
 // Ô tiền đọc bằng soDong của đơn sàn (nhận "83.765" / "83,765") — cùng hàm với ô giá / giảm quán của đơn sàn và ô Giá riêng (docGiaRieng).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Store } from 'lucide-react';
 import { kenhApi } from '../../utils/api';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import { ngayVN } from '../../utils/ngayVN';
 import { soDong } from '../BanHang/kenh';
+import { SoCuaHo, caQuan } from '../../components/NhanHo';   // DONVI-1c: đơn sàn của hộ đang bán; tiền sàn chuyển là của cả quán
+import { useDoiHo } from '../../components/hoQuay';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const coDau = (n) => `${n > 0 ? '+' : n < 0 ? '-' : ''}${vnd(Math.abs(n))}`;
@@ -26,14 +28,17 @@ export default function BaoCaoKenh() {
   const [go, setGo] = useState({});        // `${ky_tu}|${kenh_id}` → { so, ghiChu }
   const [loiO, setLoiO] = useState({});
   const [dangGhi, setDangGhi] = useState('');
+  const doiHo = useDoiHo();
 
+  const luot = useRef(0);   // chỉ câu trả lời của lượt MỚI NHẤT được vẽ (đổi kỳ / đổi hộ khi lượt cũ còn chạy)
   const tai = async () => {
+    const l = ++luot.current;
     try {
-      setKq(await kenhApi.baoCao({ nhom, tu, den, kenh_id: kenhLoc }));
-      setLoi('');
-    } catch (e) { setLoi(lyDoLoi(e)); baoLoiTu('tải báo cáo kênh', e); }
+      const r = await kenhApi.baoCao({ nhom, tu, den, kenh_id: kenhLoc });
+      if (l === luot.current) { setKq(r); setLoi(''); }
+    } catch (e) { if (l === luot.current) { setLoi(lyDoLoi(e)); baoLoiTu('tải báo cáo kênh', e); } }
   };
-  useEffect(() => { tai(); }, [nhom, tu, den, kenhLoc]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { tai(); }, [nhom, tu, den, kenhLoc, doiHo]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { kenhApi.dsBat().then((r) => setDsKenh(r.data || [])).catch((e) => baoLoiTu('tải danh sách kênh', e)); }, []);   // lỗi không nuốt im lặng — báo cáo vẫn chạy (lọc kênh để trống)
 
   const homNay = ngayVN();
@@ -61,6 +66,7 @@ export default function BaoCaoKenh() {
   return (
     <div className="card">
       <div className="card-title"><Store className="ic" size="1em" /> Báo cáo kênh bán</div>
+      <SoCuaHo ho={kq?.ho} />
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.75rem' }}>
         {NHOM.map(([ma, ten]) => (
           <button key={ma} className={`btn ${nhom === ma ? 'btn-primary' : 'btn-outline'}`} onClick={() => setNhom(ma)}>{ten}</button>
@@ -81,7 +87,7 @@ export default function BaoCaoKenh() {
             <thead>
               <tr>
                 <th>Kỳ</th><th>Kênh</th><th>Số đơn</th><th>Đơn huỷ</th><th>Tổng giá kênh</th><th>Giảm quán chịu</th><th>Phí</th><th>Thuế</th><th>Dự kiến về</th>
-                {coChuyen && <><th>Sàn đã chuyển</th><th>Lệch</th></>}
+                {coChuyen && <><th>Sàn đã chuyển{caQuan(kq.ho)}</th><th>Lệch{caQuan(kq.ho)}</th></>}
                 <th>Sửa giá</th>
                 {nhomKq === 'tuan' && <th>Ghi số sàn chuyển</th>}
               </tr>
@@ -103,7 +109,7 @@ export default function BaoCaoKenh() {
                     <td><b>{vnd(d.du_kien_ve)}</b></td>
                     {coChuyen && (d.chua_ghi
                       ? <><td className="text-muted">chưa ghi</td><td className="text-muted">—</td></>
-                      : <><td>{vnd(d.da_chuyen)}</td>
+                      : <><td>{vnd(d.da_chuyen)}{d.ve_ca_quan !== undefined && <small className="text-muted" style={{ display: 'block' }}>dự kiến về cả quán: {vnd(d.ve_ca_quan)}</small>}</td>
                         <td className={d.do ? 'kenh-lech-do' : undefined} style={d.do ? { color: '#b91c1c', fontWeight: 700 } : undefined}>{coDau(d.lech)}</td></>)}
                     <td>{d.sua_gia?.so_dong > 0 ? `Đã sửa giá: ${d.sua_gia.so_dong} dòng · chênh ${vnd(d.sua_gia.chenh)}` : '—'}</td>
                     {nhomKq === 'tuan' && (

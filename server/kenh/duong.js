@@ -24,6 +24,7 @@ const { laTrungKhoa } = require('../kho/tinh');
 const nk = require('../utils/nhatKyCaiDat');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
+const { xemTheoHo } = require('../ho/loc');
 const { laDongCombo, GIOI_HAN: GIOI_HAN_COMBO } = require('../utils/combo');   // COMBO-1d
 
 const router = express.Router();
@@ -281,11 +282,13 @@ router.get('/bao-cao', authenticate, checkPermission('view_reports'), async (req
     const kyTu = tinhKy(nhom, tu).tu, kyDen = tinhKy(nhom, den).den;
     // tháng: tuần cuối bắt đầu trong tháng vắt sang tháng sau — đọc đơn tới hết tuần đó để tính dự kiến về của tuần
     const docDen = nhom === 'thang' ? addDaysToDateString(kyDen, 6) : kyDen;
-    const don = await duLieu.donBaoCao(csdl, kyTu, docDen, kenhId);
+    const { ho, doc, kem } = await xemTheoHo(csdl);   // DONVI-1c: đơn sàn của hộ đang bán; tiền sàn đã chuyển là của cả quán
+    const don = await duLieu.donBaoCao({ query: doc }, kyTu, docDen, kenhId);
+    const donVe = ho && nhom !== 'ngay' ? await duLieu.donBaoCao(csdl, kyTu, docDen, kenhId) : null;
     const chuyen = nhom === 'ngay' ? [] : await duLieu.chuyenTrongKhoang(csdl, kyTu, kyDen, kenhId);
-    const dong = tinh.gomBaoCao(don, chuyen, { nhom, tu: kyTu, den: kyDen, kyCua: (n) => tinhKy(nhom, n), tuanCua: (n) => tinhKy('tuan', n) });
+    const dong = tinh.gomBaoCao(don, chuyen, { donVe, nhom, tu: kyTu, den: kyDen, kyCua: (n) => tinhKy(nhom, n), tuanCua: (n) => tinhKy('tuan', n) });
     if (nhom === 'ngay') for (const d of dong) for (const x of ['da_chuyen', 'lech', 'do', 'chua_ghi']) delete d[x];
-    return res.json({ nhom, tu: kyTu, den: kyDen, lech_to_do: tinh.LECH_TO_DO, dong });
+    return res.json({ nhom, tu: kyTu, den: kyDen, lech_to_do: tinh.LECH_TO_DO, dong, ...kem });
   } catch (err) {
     return loiMayChu(res, err, 'đọc báo cáo kênh');
   }
