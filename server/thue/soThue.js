@@ -32,7 +32,7 @@ async function docSong(q, ho, tu, den) {
   const theo = new Map(), doc = kinhHo(q.query, ho.loc);
   const o = (thang) => { if (!theo.has(thang)) theo.set(thang, { ngay: new Map(), khoan: [] }); return theo.get(thang); };
   const n = (ngay) => { const m = o(ngay.slice(0, 7)).ngay; if (!m.has(ngay)) m.set(ngay, [ngay, 0, 0, 0, 0]); return m.get(ngay); };
-  for (let t = tu; `${t}-01` <= den; t = congThang(t, 1)) {   // từng tháng một: không câu nào đọc đơn của nhiều tháng, quầy xen vào được giữa các tháng
+  for (let t = tu; `${t}-01` <= den; t = congThang(t, 1)) {   // từng tháng một: mỗi câu chỉ TRẢ đơn của một tháng (vẫn dò cả bảng vì lọc theo DATE(created_at)), quầy xen vào được giữa các tháng
     const cuoi = cuoiThang(t), kh = await khoanThue(q, doc, ho.loc, { tu: `${t}-01`, den: cuoi < den ? cuoi : den });
     for (const [ngay, sl] of kh.soDon) n(ngay)[1] = sl;
     for (const x of kh) { const d = n(x.ngay); d[2] += x.tien; if (x.san) d[3] += x.tien; if (x.loai === 'hoan') d[4] -= x.tien; o(x.ngay.slice(0, 7)).khoan.push([x.san, x.mon, x.tien]); }

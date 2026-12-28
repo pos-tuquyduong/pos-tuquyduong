@@ -5,6 +5,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = ['cong_cu/thu_THUEMAU1.js', 'cong_cu/thu_SOTHUE1.js', 'cong_cu/thu_SOTHUE1UI.js']   # đột biến từ BV-GIO-CHOT trở đi chạy bài sổ
 T, L, C, CT = 'server/thue/tinh.js', 'server/thue/duLieu.js', 'server/chimai/duLieu.js', 'server/chimai/tinh.js'
 S, D, BK, TO = 'server/thue/soThue.js', 'server/thue/duong.js', 'server/routes/backup.js', 'server/thue/to.js'
+HEN = 'server/thue/hen.js'
 DB = [
   ('BV-CHIA-GIU-TONG', T, 'Math.floor((n * luy) / w), phan = m - truoc', 'Math.floor((n * x) / w), phan = m', r'✗ A1 '),
   ('BV-HOAN-DAU-AM', T, 'return dau * phan;', 'return phan;', r'✗ (A2|B2) '),
@@ -26,8 +27,31 @@ DB = [
   ('BV-GOI-THU', C, " AND ${sqlKhongThu('pos_orders')}))` : DT}", "))` : DT}", r'✗ B9 '),
   ('BV-GOI-LAY-NGAY-DON-HUY', C, '${choThue ? layTuGoiKeCaDonMuaHuy : dieuKienLayTuGoi(\'g.id\')} AND', "${dieuKienLayTuGoi('g.id')} AND", r'✗ B8a '),
   ('BV-GOI-THEO-MON', CT, "l.mon === undefined ? undefined : { mon: l.mon }", 'undefined', r'✗ B(4|5) '),
+  # soát lần 2 (28.12): các vế người soát thấy SỐNG
+  ('BV2-HOAN-SAN', L, "them(h.ngay, o.san, x.mon, 'hoan'", "them(h.ngay, 0, x.mon, 'hoan'", r'✗ B3b '),
 ]
 DB_SO = [
+  ('BV2-CUA-SO', D, "router.get('/so', authenticate, xem,", "router.get('/so', authenticate,", r'✗ C1b '),
+  ('BV2-CUA-EXCEL', D, "router.get('/so/excel', authenticate, xem,", "router.get('/so/excel', authenticate,", r'✗ C1b '),
+  ('BV2-CUA-LOAI-HINH', D, "router.get('/loai-hinh', authenticate, xem,", "router.get('/loai-hinh', authenticate,", r'✗ C1b '),
+  ('BV2-NOP-GIU-ETAX', S, 'JSON.stringify({ etax: x.etax })', 'JSON.stringify({ etax: [] })', r'✗ C14 '),
+  ('BV2-DOC-NOP-HO', S, 'FROM pos_thue_nop WHERE ho_id = ? AND nam', 'FROM pos_thue_nop WHERE ho_id >= ? * 0 AND nam', r'✗ H3b '),
+  ('BV2-BO-NOP-HO', S, "huy_nguoi = ? WHERE ho_id = ? AND nam", "huy_nguoi = ? WHERE ho_id >= ? * 0 AND nam", r'✗ H3b '),
+  ('BV2-NHIP-MO-MAY', HEN, "  chayNhip();\n  henNhip", '  henNhip', r'✗ L2 '),
+  ('BV2-NHIP-DEU', HEN, 'setInterval(() => { chayNhip(); }', 'setInterval(() => { }', r'✗ L2 '),
+  ('BV2-CHOT-MO-MAN', D, "xem, cua(async (req, res) => { await S.chotBu(csdl);", 'xem, cua(async (req, res) => {', r'✗ L3 '),
+  ('BV2-CHOT-MO-SO', D, 'const laySo = async (req) => { await S.chotBu(csdl);', 'const laySo = async (req) => {', r'✗ L3 '),
+  ('BV2-CHOT-NOP', D, "  await S.chotBu(csdl);\n  await S.kiemNop", '  await S.kiemNop', r'✗ L3 '),
+  ('BV2-CHOT-DRIVE', D, "  await S.chotBu(csdl);\n  const { ds, con_nua }", '  const { ds, con_nua }', r'✗ L3 '),
+  ('BV2-GHI-DO-DANG', S, 'catch (e) { await tx.rollback(); throw e; }', 'catch (e) { await tx.commit(); throw e; }', r'✗ L1 '),
+  ('BV2-COT-HOAN', S, 'd[4] -= x.tien', 'd[4] += x.tien', r'✗ N3b '),
+  ('BV2-DOI-MON-0-DONG', T, '}).filter((d) => d.phan.length);', '}).filter((d) => d.tien !== 0);', r'✗ S12b '),
+  ('BV2-DAU-TRU-PDF', TO, "n < 0 ? '-' : ''", "''", r'✗ T4b '),
+  ('BV2-DUNG-GIO-CHOT', S, 'now.slice(11) < GIO_CHOT', 'now.slice(11) <= GIO_CHOT', r'✗ S3b '),
+  ('BV2-DAU-TO-DAI', TO, 'while (cDau > 6 &&', 'while (false &&', r'✗ T4c '),
+  ('BV2-XEM-HO-KHAC', D, 'if (id !== dangBan && !xemKhac)', 'if (false)', r'✗ H6 '),
+  ('VS2-XEM-HO-DANG-BAN', D, 'if (id !== dangBan && !xemKhac)', 'if (!xemKhac)', r'✗ (C1|H6) '),
+  ('BV2-DUONG-SANG-HO-TAT', D, '(h) => xemKhac && !h.dang_dung', '(h) => !h.dang_dung', r'✗ H6 '),
   ('BV-GIO-CHOT', S, " && now.slice(11) < GIO_CHOT ? -2 : -1", ' ? -2 : -1', r'✗ S3 '),
   ('VS-GIO-CHOT-SOM', S, "now.slice(8, 10) === '01' && now.slice(11) < GIO_CHOT ? -2 : -1", '-1', r'✗ S2 '),
   ('BV-CHENH-TRU-SO', T, '[k.noi_dung.phan, -1]', '[k.noi_dung.phan, 0]', r'✗ (S3|S7|S10) '),

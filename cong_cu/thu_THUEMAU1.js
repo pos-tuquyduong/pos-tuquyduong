@@ -83,6 +83,8 @@ async function main() {
     const o3 = await don(`${D(3)}T09:00:00`, [[A, 1, 50000]], { payment_method: 'san', cash_amount: 0, san_tra: 50000 }); await lenSan(o3, 50000);
     await don(`${D(3)}T09:30:00`, [[A, 1, 40000]], { cash_amount: 0, balance_amount: 40000 });
     bang('B3 đơn sàn đứng riêng; trả bằng số dư (cả thưởng nạp, quà) vẫn là doanh thu', gon(await doc(D(3))), [['03', 0, 'A', 'ban', 40000], ['03', 1, 'A', 'ban', 50000]]);
+    await hoan(o3, 5000, `${D(14)}T10:00:00`);
+    bang('B3b hoàn đơn sàn: trừ vào phần TRÊN SÀN, không trừ tại chỗ', gon(await doc(D(14))), [['14', 1, 'A', 'hoan', -5000]]);
     // gói 90.000 / 9 lượt + một ly B 20.000, lấy luôn 1 lượt A
     const o4 = await don(`${D(4)}T09:00:00`, [[-G9, 1, 90000], [B, 1, 20000], [A, 1, 0]]), g4 = await goiKhach(o4, G9, 9, 3, `${D(4)}T09:00:00`);
     await db.run('UPDATE pos_orders SET customer_package_id = ? WHERE id = ?', [g4, o4]);

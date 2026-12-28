@@ -1,6 +1,7 @@
 /**
  * THUE-MAU-1 — /api/pos/thue: thuế của MỘT hộ; hai hộ khác chủ không bao giờ đứng chung một số. Không gửi `ho` → hộ ĐANG bán. Màn đã hiện hộ nào thì gửi kèm
- * `ho` đó ở mọi lời gọi sau (quầy tự đổi hộ giữa chừng cũng không ghi nhầm); hộ đã TẮT vẫn xem, khai được cho phần đã bán.
+ * `ho` đó ở mọi lời gọi sau (quầy tự đổi hộ giữa chừng cũng không ghi nhầm); hộ đã TẮT vẫn xem, khai được cho phần đã bán. Hộ KHÁC hộ đang bán: chỉ người có
+ * quyền "đơn của hộ khác" (cùng luật màn Đơn, ho/loc.js hoXemDon), không có → 403 KHONG_DUOC_XEM_HO_KHAC.
  *   GET    /?nam=YYYY        view_reports — các tháng, tổng, số gõ eTax, mốc, đã nộp
  *   GET    /so?thang=YYYY-MM view_reports — một sổ doanh thu (đã chốt: đúng bản đã chốt)
  *   GET    /so/pdf, /so/excel?thang=   view_reports — tệp tờ S1a-HKD một trang A4 / Excel (cùng các dòng với màn)
@@ -19,7 +20,7 @@ const csdl = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { loiGhi } = require('../routes/wallets');
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
-const { chiChuHoac, CHI_CHU } = require('../utils/quyenThem');
+const { chiChuHoac, CHI_CHU, duocLam, QT_DON_HO_KHAC } = require('../utils/quyenThem');
 const nk = require('../utils/nhatKyCaiDat');
 const { hoDangXem } = require('../ho/loc');
 const khoaTuDong = require('../utils/khoaSaoLuuPos');
@@ -38,11 +39,13 @@ const chiChu = chiChuHoac(CHI_CHU, 'Chỉ chủ quán đổi được phần thu
 const cua = (lam) => async (req, res) => {
   try { await lam(req, res); } catch (e) { if (e.code && e.status) loi(res, e.status, e.code, e.message); else loiGhi(res, e); }
 };
-/** Hộ của lời gọi: `ho` màn gửi (query hoặc thân) → đúng hộ đó, kể cả đã tắt; không gửi → hộ đang bán. Kèm danh sách hộ đã tắt khác. */
+/** Hộ của lời gọi: `ho` màn gửi (query hoặc thân) → đúng hộ đó, kể cả đã tắt; không gửi → hộ đang bán. Kèm danh sách hộ đã tắt khác (người được xem hộ khác). */
 async function hoCua(req) {
-  const gui = req.query.ho ?? req.body?.ho, ds = await S.cacHo(csdl), id = gui === undefined || gui === null ? (await hoDangXem(csdl))?.id ?? 1 : Number(gui), ho = ds.find((h) => h.id === id);
+  const gui = req.query.ho ?? req.body?.ho, ds = await S.cacHo(csdl), dangBan = (await hoDangXem(csdl))?.id ?? 1, id = gui === undefined || gui === null ? dangBan : Number(gui), ho = ds.find((h) => h.id === id);
+  const xemKhac = duocLam(req.user, QT_DON_HO_KHAC);
   if (!ho) throw Object.assign(new Error('Không thấy hộ kinh doanh này'), { status: 404, code: 'HO_KHONG_CO' });
-  return { ...ho, da_tat: ds.filter((h) => !h.dang_dung && h.id !== id).map((h) => ({ id: h.id, ten: h.ten })) };
+  if (id !== dangBan && !xemKhac) throw Object.assign(new Error('Bạn chưa được trao quyền xem số thuế của hộ kinh doanh khác'), { status: 403, code: 'KHONG_DUOC_XEM_HO_KHAC' });
+  return { ...ho, da_tat: ds.filter((h) => xemKhac && !h.dang_dung && h.id !== id).map((h) => ({ id: h.id, ten: h.ten })) };
 }
 /** Câu trả lời của màn Thuế: số của năm + các hộ đã tắt (để mở xem). */
 const traNam = async (ho, nam) => ({ ...(await S.namThue(csdl, ho, nam)), ho_da_tat: ho.da_tat });

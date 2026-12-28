@@ -40,7 +40,7 @@ function tepExcel(so) {
 }
 
 const mm = (x) => (x * 72) / 25.4;
-const LE = 20, RONG = 175, DAU_BANG = 57, DAY_BANG = 241, HANG = 5.45;   // mm: lề trái, bề rộng chữ, khung bảng; dưới DAY_BANG là chỗ ký + chân tờ
+const LE = 20, RONG = 175, DAU_BANG = 57, DAY_BANG = 241, HANG = 5.45, DAY_DAU = 34;   // mm: lề trái, bề rộng chữ, khung bảng, đáy phần đầu tờ (tên sổ ở 35); dưới DAY_BANG là chỗ ký + chân tờ
 
 /** Tờ S1a-HKD → Promise({ buffer, ten }). Luôn MỘT trang A4: tháng 31 ngày vừa khung; thêm dòng điều chỉnh thì hàng thấp lại cho vừa. */
 function tepPdf(so) {
@@ -60,10 +60,11 @@ function tepPdf(so) {
     const nhieuDong = (s, x, y, w, { f = 't', c = 10.5, a = 'left' } = {}) => { d.font(f).fontSize(c).text(String(s), x, y, { width: w, align: a }); return d.y; };
     // đầu tờ: bên trái hộ, bên phải mẫu số
     let y = mm(13);
-    for (const [nhan, v] of [['HỘ, CÁ NHÂN KINH DOANH: ', so.ho.ten], ['Địa chỉ: ', so.ho.dia_chi], ['Mã số thuế: ', so.ho.ma_so_thue]]) {
-      d.font('b').fontSize(10).text(nhan, X0, y, { continued: true, width: mm(106) }).font('t').text(String(v || '..............................'));
-      y = d.y + 1;
-    }
+    const dau = [['HỘ, CÁ NHÂN KINH DOANH: ', so.ho.ten], ['Địa chỉ: ', so.ho.dia_chi], ['Mã số thuế: ', so.ho.ma_so_thue]].map(([nhan, v]) => [nhan, String(v || '..............................')]);
+    let cDau = 10;   // tên + địa chỉ dài: cả ba dòng nhỏ dần cho hết trên tên sổ (đo bằng chữ đậm = rộng nhất)
+    const caoDau = () => { d.font('b').fontSize(cDau); return dau.reduce((t, [nhan, v]) => t + d.heightOfString(nhan + v, { width: mm(106) }) + 1, 0); };
+    while (cDau > 6 && y + caoDau() > mm(DAY_DAU)) cDau -= 0.5;
+    for (const [nhan, v] of dau) { d.font('b').fontSize(cDau).text(nhan, X0, y, { continued: true, width: mm(106) }).font('t').text(v); y = d.y + 1; }
     nhieuDong(MAU_SO, X0 + mm(112), mm(13), mm(63), { f: 'b', c: 10, a: 'center' });
     nhieuDong(KEM_THEO, X0 + mm(112), mm(17.5), mm(63), { f: 'i', c: 8.5, a: 'center' });
     motDong(TEN_SO, X0, mm(35), W, { f: 'b', c: 14, a: 'center' });
