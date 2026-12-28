@@ -29,6 +29,7 @@ Báo cáo › Thuế, theo hộ ĐANG bán (kính lọc của DONVI-1c). Hai h�
 - viec/THUE-MAU-1/**
 - server/thue/**
 - server/ho/thue.js
+- server/ho/loc.js
 - server/chimai/duLieu.js
 - server/chimai/tinh.js
 - server/routes/reports.js
