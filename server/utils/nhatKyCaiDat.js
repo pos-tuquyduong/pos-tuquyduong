@@ -18,7 +18,7 @@ const BANG = 'pos_nhat_ky_cai_dat';
 const GIU_THANG = 12;
 const BI_MAT = new Set(['password', 'pin_bam', 'ma_bam', 'khoa_bam', 'khoa_sao_luu_pos', 'khoa_chi_mai', 'zalo_access_token', 'email_smtp_pass']);   // + hai khoá bí mật có sẵn trong pos_settings (database.js mặc định)
 const ANH = new Set(['phien_ban', 'store_logo', 'am_thanh']);
-const TIEN = new Set(['price', 'gia_ban_rieng', 'gia_rieng', 'khach_tra', 'vao_tk', 'max_discount', 'min_order', 'don_toi_thieu', 'tran', 'kho_han_muc_dat_hang',
+const TIEN = new Set(['moc', 'price', 'gia_ban_rieng', 'gia_rieng', 'khach_tra', 'vao_tk', 'max_discount', 'min_order', 'don_toi_thieu', 'tran', 'kho_han_muc_dat_hang',
   'kho_han_muc_noi_bo']);
 // Cửa có "Khôi phục" (chủ quán duyệt 10.12, Q2 + Q3: Giờ vàng từng khoá) → mục nào khôi phục được.
 const KHOI_PHUC_DUOC = {
@@ -98,6 +98,7 @@ const TEN_COT = {
   // DONVI-1a: hộ kinh doanh (cửa ho_kd)
   ten_ho_kd: 'tên hộ kinh doanh', nguoi_dai_dien: 'người đại diện', ma_so_thue: 'mã số thuế', dia_chi: 'địa chỉ', so_dkhkd: 'số GCN đăng ký hộ kinh doanh',
   ngay_cap_dkhkd: 'ngày cấp', noi_cap_dkhkd: 'nơi cấp', ho_lich: 'khung giờ tự đổi hộ', ho_mac_dinh: 'hộ mặc định (ngoài khung giờ)', ho_doi_tay: 'đổi hộ ngay',
+  loai_hinh: 'loại hình tính thuế', moc: 'mốc doanh thu năm', cac_loai: 'các loại hình và tỷ lệ', da_nop: 'đã nộp thuế',   // THUE-MAU-1
   ho_tong_mau: 'tông màu theo hộ', ho_dong_bill: 'dòng hộ kinh doanh trên bill', ho_tien_dau_ket: 'tiền đầu két theo hộ',
 };
 const tenMuc = (ten, khoa) => { const t = TEN_COT[khoa] || khoa; return ten === khoa ? t : `${ten} · ${t}`; };

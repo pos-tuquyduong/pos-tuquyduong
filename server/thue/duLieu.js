@@ -28,6 +28,7 @@ async function docDon(doc, dk, thamSo) {
 
 /**
  * Khoản tính thuế trong [tu, den] của hộ `ho` (null = quán một hộ) → [{ ngay, san, mon, loai: 'ban' | 'hoan' | 'goi', tien }], gộp theo khoá, bỏ dòng 0.
+ * Mảng trả ra kèm `soDon` = Map(ngày → số đơn tính doanh thu, gồm đơn 0 đồng lấy từ gói) cho cột diễn giải của sổ.
  * `csdl` = { query } gốc (cả quán), `doc` = hàm đọc của hộ.
  */
 async function khoanThue(csdl, doc, ho, { tu, den }) {
@@ -36,7 +37,8 @@ async function khoanThue(csdl, doc, ho, { tu, den }) {
   const hoan = await doc(`SELECT h.order_id, DATE(h.luc) AS ngay, h.so_tien FROM ${SQL_HOAN_TRA} AND DATE(h.luc) BETWEEN ? AND ? ORDER BY h.id`, [tu, den]);
   const donHoan = hoan.length ? await docDon(doc, `id IN (SELECT hh.order_id FROM pos_hoan_tien hh WHERE DATE(hh.luc) BETWEEN ? AND ?)`, [tu, den]) : new Map();
   const goi = (await khoanGoi(csdl, { tu, den, choThue: true })).filter((x) => x.ngay >= tu && x.ngay <= den && x.loai !== 'tra_lai' && (ho === null || x.ho === ho));
-  const theo = new Map();
+  const theo = new Map(), soDon = new Map();
+  for (const o of ban.values()) soDon.set(o.ngay, (soDon.get(o.ngay) || 0) + 1);
   const them = (ngay, san, mon, loai, tien) => {
     const k = `${ngay}|${san}|${mon}|${loai}`, d = theo.get(k) || { ngay, san, mon, loai, tien: 0 };
     d.tien += tien;
@@ -45,7 +47,8 @@ async function khoanThue(csdl, doc, ho, { tu, den }) {
   for (const o of ban.values()) for (const x of o.phan) them(o.ngay, o.san, x.mon, 'ban', x.tien);
   for (const h of hoan) { const o = donHoan.get(Number(h.order_id)); for (const x of phanHoan(h.so_tien, o.phan)) them(h.ngay, o.san, x.mon, 'hoan', x.tien); }
   for (const x of goi) them(x.ngay, 0, x.mon ?? CHUNG, 'goi', x.gia_tri);
-  return [...theo.values()].filter((d) => d.tien !== 0).sort((a, b) => (a.ngay < b.ngay ? -1 : a.ngay > b.ngay ? 1 : a.san - b.san || a.mon - b.mon || (a.loai < b.loai ? -1 : 1)));
+  const ra = [...theo.values()].filter((d) => d.tien !== 0).sort((a, b) => (a.ngay < b.ngay ? -1 : a.ngay > b.ngay ? 1 : a.san - b.san || a.mon - b.mon || (a.loai < b.loai ? -1 : 1)));
+  return Object.assign(ra, { soDon });
 }
 
 /** Nhóm món của từng món: Map(product_id → mã nhóm) — để tra loại hình đặt theo nhóm. */

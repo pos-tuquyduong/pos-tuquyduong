@@ -46,7 +46,7 @@ async function main() {
     const kh = [{ san: 0, mon: 7, tien: 100 }, { san: 0, mon: 8, tien: 250 }, { san: 1, mon: 9, tien: 40 }, { san: 0, mon: 9, tien: 500 }, { san: 0, mon: 0, tien: 5 }, { san: 1, mon: 8, tien: 0 }], nh = new Map([[7, 'tra'], [8, 'mang_ve'], [9, 'tra']]);
     bang('A7 số gõ eTax: tại chỗ trước, tiền lớn trước, dòng 0 bỏ', T.bangEtax(kh, nh, cd), [{ san: 0, nghe: 'n4', tien: 505 }, { san: 0, nghe: 'n1', tien: 250 }, { san: 0, nghe: 'n2', tien: 100 }, { san: 1, nghe: 'n4', tien: 40 }]);
     bang('A8 đổi loại hình chỉ chia lại, tổng không đổi', T.bangEtax(kh, nh, { quan: 'n1' }).reduce((s, x) => s + x.tien, 0), 895);
-    bang('A9 tỷ lệ bốn loại hình (GTGT / TNCN, phần nghìn)', Object.fromEntries(Object.entries(T.NGHE || {}).map(([m, x]) => [m, [x.gtgt_pn, x.tncn_pn]])), { n1: [10, 5], n2: [50, 20], n4: [30, 15], nk: [20, 10] });
+    bang('A9 tỷ lệ bốn loại hình (GTGT / TNCN, phần vạn)', Object.fromEntries((T.LUAT_GOC?.nghe || []).map((x) => [x.ma, [x.gtgt, x.tncn]])), { n4: [300, 150], n1: [100, 50], n2: [500, 200], nk: [200, 100] });
   });
 
   const im = [console.log, console.error, console.warn]; console.log = console.error = console.warn = () => {};
@@ -141,6 +141,8 @@ async function main() {
         if (mong !== co) sai.push(`${ngay}: mong ${mong}, có ${co}`);
       }
       k(`C${ho} hộ ${ho}: 30 ngày khớp từng đồng, có đủ bán, hoàn, gói, sàn`, !sai.length && ['ban', 'hoan', 'goi'].every((l) => kh.some((x) => x.loai === l)) && kh.some((x) => x.san === 1) && kh.every((x) => Number.isInteger(x.tien)), sai.slice(0, 4).join(' · '));
+      const g = (ds) => { const m = new Map(); for (const x of ds) { const h = `${x.ngay}|${x.san}|${x.mon}|${x.loai}`; m.set(h, (m.get(h) || 0) + x.tien); } return J([...m]); };
+      k(`C${ho}b đọc hai nửa tháng rồi ghép = đọc cả tháng (gói chia không phụ thuộc khoảng đọc)`, g([...await doc(D(1, '11'), D(15, '11')), ...await doc(D(16, '11'), D(30, '11'))]) === g(kh));
       if (ho === 2) { const nhom = await L.nhomCuaMon(db), t = (cd) => T.bangEtax(kh, nhom, cd).reduce((s, x) => s + x.tien, 0), ca = kh.reduce((s, x) => s + x.tien, 0); bang('C3 số gõ eTax cộng lại = doanh thu tính thuế, dù chọn loại hình nào', [t({}), t({ quan: 'n1', mon: { [A]: 'n4' } })], [ca, ca]); }
     }
   });

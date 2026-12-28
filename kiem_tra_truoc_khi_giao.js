@@ -1173,6 +1173,8 @@ chayBaiThat('cong_cu/thu_DONVI1b.js', MT_SACH);   // DONVI-1b: tới giờ đổ
 chayBaiThat('cong_cu/thu_DONVI1bUI.js', MT_SACH);   // DONVI-1b (màn): tông màu đủ tương phản, dải tên hộ, nhịp giỏ, ô PIN đơn hộ khác, gửi duyệt đích danh, két hai khay, thẻ hộ, bill
 chayBaiThat('cong_cu/thu_DONVI1c.js', MT_SACH);   // DONVI-1c: báo cáo / Đơn / Đối soát theo hộ đang bán, Σ hai hộ = cả quán, tab Thuế + Excel, đếm két hai nút
 chayBaiThat('cong_cu/thu_DONVI1cUI.js', MT_SACH);   // DONVI-1c (màn): "Số của" / "cả quán", ô chọn hộ, tab Thuế, hai nút đếm két
+chayBaiThat('cong_cu/thu_THUEMAU1.js', MT_SACH);   // THUE-MAU-1: doanh thu tính thuế theo ngày × tại chỗ / sàn × món, gói tính khi khách lấy; so từng ngày với Báo cáo
+chayBaiThat('cong_cu/thu_SOTHUE1.js', MT_SACH);   // THUE-MAU-1: chốt sổ tháng, điều chỉnh sau chốt (Σ sổ = Σ đơn), mã đối chiếu, loại hình, luật theo năm, đánh dấu nộp
 chayBaiThat('cong_cu/thu_CONGHO1.js', MT_SACH);   // CONG-HO-1: mỗi hộ một tài khoản Tingee (biến TINGEE_HO<n>_…) — QR theo hộ của phiên, tin nhận hộ bằng khoá ký + số nhận, lẫn hộ không chốt (CẦN XEM), khoá chống trùng theo hộ, coCongQr, dòng Cổng QR từng hộ
 chayBaiThat('cong_cu/thu_KHACHTQ1.js', MT_SACH);   // KHACH-TQ-1: tab Khách — cửa danh sách không trả tiền cho người không xem báo cáo, số trên ô = số dòng, tin mang tên từng người, chọn khách rồi mới đọc ví, nhắn Zalo chỉ mở máy đang bấm
 chayBaiThat('cong_cu/thu_NHATKYCAIDAT1.js', MT_SACH);   // NHATKY-CAIDAT-1 (đưa vào bộ kiểm ở DONVI-1a): mọi cửa ghi Cài đặt có nhật ký đúng số lần, file cửa tự ghi pos_settings phải có trong bảng cửa, cột bộ chụp có tên — trước đây đỏ (T1j, rồi T1o) mà --day-du vẫn xanh

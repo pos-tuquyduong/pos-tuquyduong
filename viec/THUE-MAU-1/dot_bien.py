@@ -2,8 +2,9 @@
 """THUE-MAU-1 — đột biến phần phép tính (có đối chứng). Chạy ở gốc kho: python3 viec/THUE-MAU-1/dot_bien.py [TÊN…]. Bài sập (không in dòng tổng) = LẠC, không tính là BẮT."""
 import os, re, shutil, subprocess, sys, tempfile
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-BAI = 'cong_cu/thu_THUEMAU1.js'
+BAI = ['cong_cu/thu_THUEMAU1.js', 'cong_cu/thu_SOTHUE1.js']   # đột biến từ BV-GIO-CHOT trở đi chạy bài sổ
 T, L, C, CT = 'server/thue/tinh.js', 'server/thue/duLieu.js', 'server/chimai/duLieu.js', 'server/chimai/tinh.js'
+S, D, BK = 'server/thue/soThue.js', 'server/thue/duong.js', 'server/routes/backup.js'
 DB = [
   ('BV-CHIA-GIU-TONG', T, 'Math.floor((n * luy) / w), phan = m - truoc', 'Math.floor((n * x) / w), phan = m', r'✗ A1 '),
   ('BV-HOAN-DAU-AM', T, 'return dau * phan;', 'return phan;', r'✗ (A2|B2) '),
@@ -24,7 +25,42 @@ DB = [
   ('BV-GOI-THU', C, " AND ${sqlKhongThu('pos_orders')}))` : DT}", "))` : DT}", r'✗ B9 '),
   ('BV-GOI-THEO-MON', CT, "l.mon === undefined ? undefined : { mon: l.mon }", 'undefined', r'✗ B(4|5) '),
 ]
-def chay(ten=None, tep=None, a=None, b=None):
+DB_SO = [
+  ('BV-GIO-CHOT', S, " && now.slice(11) < GIO_CHOT ? -2 : -1", ' ? -2 : -1', r'✗ S3 '),
+  ('VS-GIO-CHOT-SOM', S, "now.slice(8, 10) === '01' && now.slice(11) < GIO_CHOT ? -2 : -1", '-1', r'✗ S2 '),
+  ('BV-CHENH-TRU-SO', T, '[k.noi_dung.phan, -1]', '[k.noi_dung.phan, 0]', r'✗ (S3|S7|S10) '),
+  ('BV-CHENH-TRU-DA-GHI', T, '.map((d) => [d.phan, -1]))]', '.map((d) => [d.phan, 0]))]', r'✗ (S10|S11|N1) '),
+  ('BV-CHENH-VAO-TONG', S, 'tong: s.tong + dieu_chinh.reduce((t, d) => t + d.tien, 0)', 'tong: s.tong', r'✗ S7 '),
+  ('BV-CHOT-BU-NHIEU-THANG', S, 't <= cuoi; t = congThang(t, 1)', 't <= dau; t = congThang(t, 1)', r'✗ S10 '),
+  ('BV-CHOT-GHI-VAO-MANG', S, '      so0.push({ thang: t, noi_dung: x.noi_dung });\n', '', r'✗ S(10|11) '),
+  ('BV-CHOT-MOT-LAN', S, "ON CONFLICT(ho_id, thang) DO NOTHING'", "ON CONFLICT(ho_id, thang) DO UPDATE SET tong = excluded.tong'", r'✗ S14 '),
+  ('BV-CHOT-XET-MOI-SO', S, 'const so0 = await docSo(csdl, ho.id), song', 'const so0 = await docSo(csdl, ho.id, congThang(dau, -12)), song', r'✗ N6 '),
+  ('BV-DOC-TUNG-DOAN', S, 't = congThang(t, SO_THANG_MOT_LAN)) {', "t = '9999-01') {", r'✗ N'),
+  ('BV-DONG-0-TREN-TO', S, '.filter((d) => d.tien !== 0).map((d) => ({ thang', '.map((d) => ({ thang', r'✗ S12 '),
+  ('BV-SO-CUA-HO', S, "WHERE ho_id = ? AND thang >= ? ORDER BY thang', [hoId, tu]", "WHERE ho_id >= ? * 0 AND thang >= ? ORDER BY thang', [hoId, tu]", r'✗ N'),
+  ('BV-LOC-HO', S, 'loc: ds.length > 1 ? h.id : null', 'loc: null', r'✗ N'),
+  ('BV-MA-CO-NGAY', T, '[ho, thang, tong, n.ngay,', '[ho, thang, tong, 0,', r'✗ S6 '),
+  ('BV-O-TRONG-LAY-NAY', S, '[c, v || ho[c]]', '[c, v]', r'✗ S6b '),
+  ('BV-TEN-GIU-LUC-CHOT', S, '[c, v || ho[c]]', '[c, ho[c] || v]', r'✗ S6b '),
+  ('BV-MA-CO-DIEU-CHINH', T, 'n.dieu_chinh.map((d) => [d.thang, d.tien])', '0', r'✗ S6 '),
+  ('BV-LUAT-THEO-NAM', T, 'l.tu_nam <= nam', 'true', r'✗ C8 '),
+  ('BV-MOC-QUA', S, 'vuot: tong > luat.moc', 'vuot: tong >= luat.moc', r'✗ C10b '),
+  ('BV-NGHE-THEO-HO', S, "SELECT loai, khoa, nghe FROM pos_thue_nghe WHERE ho_id = ?'", "SELECT loai, khoa, nghe FROM pos_thue_nghe WHERE ho_id >= ? * 0'", r'✗ N5 '),
+  ('BV-NOP-GIU-SO', S, 'const etax = nop ? nop.etax : ', 'const etax = ', r'✗ C14 '),
+  ('BV-NOP-TONG-KHOP', S, '!Number.isSafeInteger(tong) || tong !== x.tong', '!Number.isSafeInteger(tong)', r'✗ C13 '),
+  ('BV-NOP-DA-CHOT', S, "du = ds.every((s) => s.trang_thai === 'chot') && ", 'du = ', r'✗ S10b '),
+  ('BV-NOP-DU-THANG-12', S, " && (!ds.length || ds.at(-1).thang === `${nam}-12`)", '', r'✗ S10b '),
+  ('BV-NOP-NGAY', S, " || ngay_nop > now.slice(0, 10)", '', r'✗ C13 '),
+  ('BV-NOP-LUAT-KHOA', S, 'tuNam <= so(x.nam)', 'tuNam < so(x.nam)', r'✗ C15 '),
+  ('BV-NOP-BO-GIU-VET', S, 'AND nam = ? AND huy_luc IS NULL\', [hoId, nam]', "AND nam = ?', [hoId, nam]", r'✗ C16 '),
+  ('BV-MA-LOAI-MOI', S, 'ma: n.ma ?? `m${++m}`', "ma: n.ma ?? 'n2'", r'✗ C8 '),
+  ('BV-CUA-CHU', D, "router.put('/loai-hinh', authenticate, chiChu,", "router.put('/loai-hinh', authenticate,", r'✗ C1 '),
+  ('BV-CUA-XEM', D, "router.get('/', authenticate, xem,", "router.get('/', authenticate,", r'✗ C1 '),
+  ('BV-CUA-PIN', D, '  return !sai;', '  return true;', r'✗ C3 '),
+  ('BV-KIEM-TRUOC-PIN', D, '  await S.kiemNghe(csdl, b);\n', '', r'✗ C6 '),
+  ('BV-KHONG-DE-MAY-BAN', BK, "'pos_thue_so', 'pos_thue_nop',   // THUE", "// THUE", r'✗ K2 '),
+]
+def chay(ten=None, tep=None, a=None, b=None, bai=0):
   tmp = tempfile.mkdtemp(prefix='db_thue_')
   try:
     for d in ('server', 'cong_cu'): shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), symlinks=False)
@@ -34,17 +70,18 @@ def chay(ten=None, tep=None, a=None, b=None):
       s = open(p, encoding='utf8').read()
       if s.count(a) != 1: return 'HỎNG', f'neo khớp {s.count(a)} lần'
       open(p, 'w', encoding='utf8').write(s.replace(a, b))
-    r = subprocess.run(['node', BAI, '--hat', '20261228'], cwd=tmp, capture_output=True, text=True, timeout=200)
+    r = subprocess.run(['node', BAI[bai], '--hat', '20261228'], cwd=tmp, capture_output=True, text=True, timeout=200)
     ra = r.stdout
     if not re.search(r'\d+ đạt · \d+ hỏng', ra): return 'LẠC', 'bài sập'
     return ('XANH' if r.returncode == 0 else 'ĐỎ'), ra
   finally: shutil.rmtree(tmp, ignore_errors=True)
 if __name__ == '__main__':
-  tt, _ = chay(); print('ĐỐI CHỨNG', tt)
-  if tt != 'XANH': sys.exit(1)
+  for i in (0, 1):
+    tt, _ = chay(bai=i); print('ĐỐI CHỨNG', BAI[i], tt)
+    if tt != 'XANH': sys.exit(1)
   chon, xau = sys.argv[1:], 0
-  for ten, tep, a, b, mau in DB:
+  for ten, tep, a, b, mau, bai in [(*x, 0) for x in DB] + [(*x, 1) for x in DB_SO]:
     if chon and ten not in chon: continue
-    tt, ra = chay(ten, tep, a, b); bat = tt == 'ĐỎ' and any(re.search(mau, l) for l in ra.splitlines())
+    tt, ra = chay(ten, tep, a, b, bai); bat = tt == 'ĐỎ' and any(re.search(mau, l) for l in ra.splitlines())
     xau += not bat; print('BẮT ' if bat else tt if tt != 'XANH' else 'SỐNG', ten, '' if bat else ra[:80] if tt in ('HỎNG', 'LẠC') else [l[:60] for l in ra.splitlines() if '✗' in l][:3])
   print('TỔNG', 'BẮT HẾT' if not xau else f'{xau} chưa bắt'); sys.exit(1 if xau else 0)
