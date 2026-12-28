@@ -9,6 +9,8 @@
  *   DELETE /luat/:nam        { pin }
  *   POST   /nop              { nam, tong, ngay_nop, pin } — tong = số tổng chủ quán đọc trên eTax, phải bằng số máy
  *   DELETE /nop/:nam         { pin } — bấm nhầm; dòng cũ còn trong bảng
+ *   GET    /tu-dong?sau=<id>  khoá sao lưu tự động `posk_…` (Authorization: Bearer), không vé đăng nhập — tối đa SO_MOI_LAN sổ ĐÃ CHỐT có id > sau, MỌI hộ,
+ *                       mỗi sổ một tệp PDF riêng: { so: [{ id, ho_id, thang, ma, ten_tep, pdf (base64) }], con_nua }. Script Google Drive nhớ id cuối đã lưu.
  * Cửa ghi: CHỈ chủ quán + PIN chủ quán (S5), vào Nhật ký Cài đặt cùng giao dịch. Mọi cửa đọc chốt bù trước khi trả số.
  */
 const express = require('express');
@@ -19,6 +21,7 @@ const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { chiChuHoac, CHI_CHU } = require('../utils/quyenThem');
 const nk = require('../utils/nhatKyCaiDat');
 const { hoDangXem } = require('../ho/loc');
+const khoaTuDong = require('../utils/khoaSaoLuuPos');
 const S = require('./soThue');
 const { NGHE_MAC_DINH } = require('./tinh');
 const To = require('./to');
@@ -105,6 +108,19 @@ router.delete('/nop/:nam', authenticate, chiChu, cua(async (req, res) => {
   if (!(await quaPin(req, res))) return;
   await nk.ghi(req, { cua: 'thue_nop', man: MAN, chup: chupNop(ho.id) }, (tx) => S.boNop(tx, ho.id, req.params.nam, req.user.username));
   res.json(await S.namThue(csdl, ho, req.params.nam));
+}));
+
+const SO_MOI_LAN = 6;
+router.get('/tu-dong', cua(async (req, res) => {
+  if (khoaTuDong.chanLuot(req.ip)) return loi(res, 429, 'QUA_NHIEU_LAN', 'Gọi quá nhiều lần — thử lại sau ít phút');
+  const m = /^Bearer (\S+)$/.exec(req.headers.authorization || '');
+  if (!m || !(await khoaTuDong.khoaDung(m[1]))) return loi(res, 401, 'CHUA_DANG_NHAP', 'Chưa đăng nhập hoặc phiên đã hết — đăng nhập lại');
+  const sau = req.query.sau === undefined ? 0 : /^\d{1,9}$/.test(String(req.query.sau)) ? Number(req.query.sau) : NaN;
+  if (Number.isNaN(sau)) return loi(res, 400, 'SAU_SAI', 'Tham số sau phải là số');
+  await S.chotBu(csdl);
+  const { ds, con_nua } = await S.soChotSau(csdl, sau, SO_MOI_LAN), so = [];
+  for (const x of ds) { const p = await To.tepPdf(x); so.push({ id: x.id, ho_id: x.ho_id, thang: x.thang, ma: x.ma, ten_tep: p.ten, pdf: p.buffer.toString('base64') }); }
+  return res.set('Cache-Control', 'no-store').json({ so, con_nua });
 }));
 
 module.exports = router;

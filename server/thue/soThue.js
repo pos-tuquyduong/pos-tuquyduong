@@ -138,8 +138,18 @@ async function motSo(q, ho, thang, now = getNow()) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(thang ?? ''))) throw loi(400, 'THANG_SAI', 'Chọn tháng dạng YYYY-MM');
   const s = (await soCuaNam(q, ho, kiemNam(thang.slice(0, 4), now), now)).find((x) => x.thang === thang);
   if (!s) throw loi(404, 'CHUA_CO_SO', 'Tháng này chưa có sổ');
-  return { thang, trang_thai: s.trang_thai, ma: s.ma, chot_luc: s.chot_luc, tong: s.tong, ho: Object.fromEntries(Object.entries(s.noi_dung.ho).map(([c, v]) => [c, v || ho[c]])), ngay: s.noi_dung.ngay,
+  return raTo(s, ho);
+}
+/** Dòng sổ → dữ liệu của tờ. */
+function raTo(s, ho) {
+  return { thang: s.thang, trang_thai: s.trang_thai, ma: s.ma, chot_luc: s.chot_luc, tong: s.tong, ho: Object.fromEntries(Object.entries(s.noi_dung.ho).map(([c, v]) => [c, v || ho[c]])), ngay: s.noi_dung.ngay,
     dieu_chinh: s.noi_dung.dieu_chinh.filter((d) => d.tien !== 0).map((d) => ({ thang: d.thang, tien: d.tien })) };
+}
+
+/** Các sổ đã chốt có id > `sau`, mọi hộ, cũ trước, tối đa `n` — cho việc gửi Drive. → { ds: [{ id, ho_id, …tờ }], con_nua } */
+async function soChotSau(q, sau, n) {
+  const ho = new Map((await cacHo(q)).map((h) => [h.id, h])), r = (await q.query('SELECT * FROM pos_thue_so WHERE id > ? ORDER BY id LIMIT ?', [sau, n + 1])).map(docDong);
+  return { ds: r.slice(0, n).map((x) => ({ id: x.id, ho_id: x.ho_id, ...raTo({ ...x, trang_thai: 'chot' }, ho.get(x.ho_id) || {}) })), con_nua: r.length > n };
 }
 
 /** Kiểm việc đánh dấu nộp (cửa gọi trước khi hỏi PIN, giao dịch ghi kiểm lại): `tong` = số chủ quán đọc trên eTax, phải bằng tổng máy tính lúc này. → namThue */
@@ -212,4 +222,4 @@ async function boLuat(tx, tuNam) {
   if ((await tx.run('DELETE FROM pos_thue_luat WHERE tu_nam = ?', [so(tuNam)])).changes !== 1) throw loi(404, 'LUAT_KHONG_CO', 'Không có luật áp dụng từ năm này');
 }
 
-module.exports = { cacHo, chotBu, namThue, motSo, kiemNop, danhDauNop, boNop, kiemNghe, datNghe, kiemLuat, docNghe, datLuat, boLuat, docLuat, congThang, thangChotDuoc };
+module.exports = { cacHo, chotBu, namThue, motSo, kiemNop, danhDauNop, boNop, kiemNghe, datNghe, kiemLuat, docNghe, datLuat, boLuat, docLuat, soChotSau, congThang, thangChotDuoc };

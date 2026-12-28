@@ -236,6 +236,20 @@ async function main() {
     bang('T8 hạn nộp + nhắc năm trước chưa nộp: 2027 vừa qua chưa nộp thì xem năm nay vẫn thấy nhắc, xem chính 2027 thì không', [n26.han_nop, n26.den, n27.con_no, n26.con_no?.nam], ['2027-02-01', '2026-12-31', null, 2027]);
   });
 
+  muc('[D] gửi sổ vào Google Drive bằng khoá sao lưu');
+  await chay('D', async () => {
+    const K = require(path.join(MAY_CHU, 'utils', 'khoaSaoLuuPos.js')), khoa = await K.taoKhoa('chu');
+    const lay = (u, k_ = khoa) => goi('GET', u, null, k_);
+    const mongDoi = (await db.query('SELECT id, ho_id, thang, ma FROM pos_thue_so ORDER BY id')).map((x) => [Number(x.id), Number(x.ho_id), x.thang, x.ma]);
+    const s1 = await lay('/tu-dong?sau=' + (mongDoi.at(-8)[0])), cuoi = s1.b.so?.at(-1)?.id, s2 = await lay('/tu-dong?sau=' + cuoi), s3 = await lay('/tu-dong?sau=' + mongDoi.at(-1)[0]);
+    bang('D1 còn 7 sổ: lần đầu 6 sổ + báo còn nữa, lần sau 1 sổ, hết thì rỗng — không sót, không trùng', [[...(s1.b.so || []), ...(s2.b.so || [])].map((x) => [x.id, x.ho_id, x.thang, x.ma]), s1.b.con_nua, s2.b.con_nua, s3.b.so], [mongDoi.slice(-7), true, false, []]);
+    const ca = [...(s1.b.so || []), ...(s2.b.so || [])];
+    k('D2 mỗi sổ một tệp PDF của đúng hộ, tên tệp không trùng nhau, có cả hai hộ', ca.length === 7 && ca.every((x) => Buffer.from(x.pdf, 'base64').slice(0, 5).toString() === '%PDF-' && x.ten_tep === `SoDoanhThu_${x.ho_id === 2 ? 'HoHaiThu' : 'HoMotThu'}_${x.thang}.pdf`) && new Set(ca.map((x) => x.ten_tep)).size === 7 && new Set(ca.map((x) => x.ho_id)).size === 2, J(ca.map((x) => x.ten_tep)));
+    const sai = await lay('/tu-dong', 'posk_sai'), ve = await lay('/tu-dong', tkChu), chu = await lay('/tu-dong?sau=1%20OR%201=1');
+    bang('D3 khoá sai, vé đăng nhập của quầy: 401; tham số lạ: 400', [sai.ma, ve.ma, chu.ma], [401, 401, 400]);
+    bang('D4 gọi quá 6 lần một giờ: 429', (await lay('/tu-dong')).ma, 429);
+  });
+
   muc('[K] sao lưu → khôi phục');
   await chay('K', async () => {
     const XLSX = nm('xlsx'), KP = require(path.join(MAY_CHU, 'utils', 'khoiPhuc.js')), BANG = ['pos_thue_luat', 'pos_thue_nghe', 'pos_thue_so', 'pos_thue_nop'];

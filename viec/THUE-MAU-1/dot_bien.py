@@ -66,6 +66,9 @@ DB_SO = [
   ('BV-EXCEL-TONG', TO, "['', 'Tổng cộng', so.tong]", "['', 'Tổng cộng', String(so.tong)]", r'✗ T7 '),
   ('BV-PDF-QUYEN', D, "router.get('/so/pdf', authenticate, xem,", "router.get('/so/pdf', authenticate,", r'✗ T6 '),
   ('BV-CON-NO', S, 'nam === dangXem || await docNop(q, ho.id, nam)', 'await docNop(q, ho.id, nam)', r'✗ T8 '),
+  ('BV-DRIVE-KHOA', D, '!m || !(await khoaTuDong.khoaDung(m[1]))', '!m', r'✗ D3 '),
+  ('BV-DRIVE-CON-NUA', S, 'con_nua: r.length > n', 'con_nua: false', r'✗ D1 '),
+  ('BV-DRIVE-TRAN', D, 'if (khoaTuDong.chanLuot(req.ip)) return', 'if (false) return', r'✗ D4 '),
   ('BV-KHONG-DE-MAY-BAN', BK, "'pos_thue_so', 'pos_thue_nop',   // THUE", "// THUE", r'✗ K2 '),
 ]
 CH, ET, SD, LH = ('client/src/pages/Thue/' + x for x in ('chung.js', 'Etax.jsx', 'SoDoanhThu.jsx', 'LoaiHinh.jsx'))
