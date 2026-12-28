@@ -859,6 +859,7 @@ const KICH_BAN = [
 // ngắn nhất trừ khi dựa vào KB khác; đổi LUOT thì chạy lại thu_gia_lap (E2) — thử trước bằng viec/TACH-GL/do_chia_e2.js. Bảng + số đo:
 // viec/TACH-GL/ke_hoach.md mục 2–3.
 // UUDAI-1: KB33 đổi 3 khoá cài đặt "dùng chung với giá hạng" của kho lượt 1 rồi trả về '1' ở finally — KB thêm vào lượt 1 sau này chạy sau nó.
-const LUOT = [[2, 15, 17, 28, 30, 31, 33], [3, 10, 16, 18, 21, 32, 34, 35], [1, 4, 5, 6, 7, 8, 14, 23, 24, 25, 26, 27], [9, 11, 12, 13, 19, 20, 22, 29]];
+// XOA-HOAN-1 (28.12): 95 % thời gian là trễ mô phỏng (TRE_MS mỗi câu kho), không phải CPU → 4 lượt đã lên 74–77 s, sát hạn; chia 5 lượt, mỗi lượt 50–59 s.
+const LUOT = [[2, 17, 28, 30, 31, 33], [3, 10, 18, 21, 32, 34, 35], [1, 7, 14, 23, 24, 25, 27], [9, 11, 12, 13, 19, 20, 22, 29], [4, 5, 6, 8, 15, 16, 26]];
 
 module.exports = { KICH_BAN, dungDuLieu, KH, LUOT };
