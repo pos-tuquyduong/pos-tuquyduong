@@ -220,10 +220,10 @@ async function main() {
   {
     const d = await donVi(s1); await hoan(d); const v = await vi(s1);
     const r = await xoa(d);
-    k('A3a xoá đơn đã hoàn → 200, ví không đổi', r.status === 200 && await vi(s1) === v, `${moTa(r)} · ví ${v} → ${await vi(s1)}`);
+    k('A3a xoá đơn đã hoàn (XOA-HOAN-1) → 409, ví không đổi', r.status === 409 && r.code === 'DON_DA_HOAN_TIEN' && await vi(s1) === v, `${moTa(r)} · ví ${v} → ${await vi(s1)}`);
     const d2 = await donVi(s1); await huy(d2); const v2 = await vi(s1);
     const r2 = await xoa(d2);
-    k('A3b xoá đơn đã huỷ → 200, ví không đổi', r2.status === 200 && await vi(s1) === v2, `${moTa(r2)} · ví ${v2} → ${await vi(s1)}`);
+    k('A3b xoá đơn đã huỷ, đã hoàn vào ví (XOA-HOAN-1) → 409, ví không đổi', r2.status === 409 && r2.code === 'DON_DA_HOAN_TIEN' && await vi(s1) === v2, `${moTa(r2)} · ví ${v2} → ${await vi(s1)}`);
     const d3 = await donVi(s1); const v3 = await vi(s1);
     const r3 = await xoa(d3);
     k('A3c xoá đơn ví completed → 200, ví +25.000, đúng 1 dòng hoàn (K5)', r3.status === 200 && await vi(s1) === v3 + 25000 && await dongHoan(d3) === 1,
@@ -360,7 +360,7 @@ async function main() {
     const v3 = await vi(me); const d3 = await donMe(); const x3 = await xoa(d3);
     k('M3 xoá đơn trả ví mẹ completed → 200, ví mẹ về như trước đơn (K5)', x3.status === 200 && await vi(me) === v3, `${moTa(x3)} · ví mẹ ${v3} → ${await vi(me)}`);
     const d4 = await donMe(); await huy(d4); const v4 = await vi(me); const x4 = await xoa(d4);
-    k('M4 xoá đơn trả ví mẹ ĐÃ HUỶ → ví mẹ không đổi', x4.status === 200 && await vi(me) === v4, `${moTa(x4)} · ví mẹ ${v4} → ${await vi(me)}`);
+    k('M4 xoá đơn trả ví mẹ ĐÃ HUỶ (XOA-HOAN-1) → 409, ví mẹ không đổi', x4.status === 409 && x4.code === 'DON_DA_HOAN_TIEN' && await vi(me) === v4, `${moTa(x4)} · ví mẹ ${v4} → ${await vi(me)}`);
     // Q9 = (a) (chủ quán chốt sau soát vòng 4): duyệt hoàn trả CẢ phần ví mẹ, cùng giao dịch, sau cổng đơn; yêu cầu vẫn
     // chỉ ghi phần ví con. Mỗi ca tự đỏ trên gốc, không nhờ trạng thái ca trước (K3).
     const dongHoanVi = (id, sdt) => so("SELECT COUNT(*) FROM pos_balance_transactions WHERE order_id = ? AND type = 'refund' AND customer_phone = ?", [id, sdt]);
@@ -375,8 +375,8 @@ async function main() {
     const d6 = await donMe(5000); await hoan(d6);
     const v6 = await vi(me);
     const h6 = await huy(d6); const x6 = await xoa(d6);
-    k('M6 đơn có ví mẹ đã duyệt hoàn → huỷ 400, xoá 200, ví mẹ KHÔNG được hoàn thêm (hoàn mẹ đúng 1 dòng)',
-      h6.status === 400 && x6.status === 200 && await vi(me) === v6 && await dongHoanVi(d6, me) === 1,
+    k('M6 đơn có ví mẹ đã duyệt hoàn → huỷ 400, xoá 409 (XOA-HOAN-1), ví mẹ KHÔNG được hoàn thêm (hoàn mẹ đúng 1 dòng)',
+      h6.status === 400 && x6.status === 409 && x6.code === 'DON_DA_HOAN_TIEN' && !/Huỷ đơn/.test(x6.error) && await vi(me) === v6 && await dongHoanVi(d6, me) === 1,
       `${moTa(h6)} / ${moTa(x6)} · ví mẹ ${v6} → ${await vi(me)} · ${await dongHoanVi(d6, me)} dòng hoàn mẹ`);
     const d8 = await donMe(5000); const y8 = await yeuCau(d8);
     await db.run("UPDATE pos_orders SET status = 'cancelled' WHERE id = ?", [d8]);   // dữ liệu cũ: đơn huỷ, yêu cầu còn chờ

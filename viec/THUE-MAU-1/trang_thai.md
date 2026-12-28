@@ -1,6 +1,6 @@
 # THUE-MAU-1 — trạng thái (chat POS bàn 54, 28.12.2026) — MÃ XONG, chưa mở PR
 
-Dựng trên DONVI-1c (`755de2f4`). Gộp SAU PR #290.
+Dựng trên DONVI-1c (`755de2f4`) + XOA-HOAN-1. Gộp SAU hai việc đó.
 ## Xong: phần phép tính (chưa nối vào cửa / màn nào)
 - `server/thue/tinh.js` (loại hình, chia nguyên đồng, số gõ eTax), `server/thue/duLieu.js` (`khoanThue`: ngày × tại chỗ / sàn × món).
 - `server/chimai/duLieu.js`: tách `khoanGoi` ra khỏi `goi` để sổ thuế dùng CHUNG phép chia gói; cửa Chi Mai không đổi (DOCBAOCAO1 101 · 2 70 · 3 48, 0 hỏng).
@@ -20,7 +20,7 @@ Khác bản bấm thử: thêm chọn năm, nhắc khi năm trước chưa đán
 - `thu_DONVI1c.js` 95, `thu_DONVI1cUI.js` 54: bỏ các ca của tab Thuế cũ, thêm ca "cửa cũ 404" / "đọc cửa mới" (đỏ trên DONVI-1c).
 ## Soát độc lập lần 1 (28.12, KHÔNG ĐẠT) — đã sửa
 Phép thử chéo riêng của người soát: 224 lần so lệch 0 đồng. Lỗi nêu và cách xử lý:
-1. Xoá hẳn đơn mua gói mà khách đã lấy một phần → mất phần tiền quán giữ khỏi doanh thu thuế. CHƯA SỬA, chờ chủ quán trả lời T12 (đề xuất: chỉ cho huỷ, như XOA-HOAN-1). Huỷ rồi xoá: XOA-HOAN-1 đã chặn.
+1. Xoá hẳn đơn mua gói mà khách đã lấy một phần → mất phần tiền quán giữ khỏi doanh thu thuế. ĐÃ CHẶN: chủ quán đồng ý T12 28.12 17:05, `chanXoaGoi` ở `server/hoan/duLieu.js` (XOA-HOAN-1, đã ghép vào nhánh này) → 409 `DON_GOI_DA_LAY`, chỉ còn Huỷ (sổ thuế giữ đúng phần khách đã lấy: BV-GOI-HUY, BV-GOI-HUY-DA-HOAN).
 2. Không ca nào có gói trong sổ → mục N viết lại: gói mua hộ này lấy hộ kia, kết thúc, huỷ, xoá hẳn đơn, hoàn; trọng tài cộng tay lúc gieo.
 3. Bốn khoá quyền / PIN không ca nào canh → C5b thử cả năm cửa ghi, mỗi khoá một đột biến.
 4. Hộ đã tắt không khai được → màn gửi `ho`, có nút "Xem hộ đã tắt". 7. Quầy tự đổi hộ lúc màn mở → mọi lời gọi gửi đúng hộ đang hiện; nhật ký ghi tên hộ.
@@ -36,4 +36,4 @@ Bài cũ sửa số: `thu_NDAPI1.js` A2 đếm dòng thêm ở `server/index.js`
 - Hộ vượt mốc phải kê khai theo quý: phần "đánh dấu nộp" hiện theo NĂM.
 - Chưa thử: tốc độ chốt trên Turso thật, bản Node trên Render, in từ iPhone / máy in A4 thật, chữ từng mục trên eTax Mobile thật.
 ## Còn
-Chủ quán trả lời T12 · ghép main sau khi DONVI-1c, XOA-HOAN-1 gộp · soát lần 2 · mở PR.
+Ghép main sau khi DONVI-1c, XOA-HOAN-1 gộp · soát lần 2 · mở PR.
