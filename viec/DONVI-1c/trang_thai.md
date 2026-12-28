@@ -280,4 +280,8 @@ Thử tay trên điện thoại: (1) Báo cáo › Thuế: xem số tháng này,
 - Đột biến: BV-MAN-DON-NHAN-HO, BV-MAN-DON-HO-KHAC-CAU đổi neo; mới BV-MAN-DON-TACH-KHU, BV-MAN-DON-TIEN-HO-NAO, VS-MAN-DON-NOI-THUA. Nhóm MAN-DON 17/17 BẮT.
 - CHỜ chủ quán duyệt lại T9.
 
-HEAD ĐÃ KIỂM: 30e0da1f
+- 12:21 chủ quán hỏi "bấm lại hiện ra màn Tứ Quý Đường hay sao": đo trên màn thật (chup.js, ảnh `3c_bam_xem_don_ho_kia`): bấm xem / Xong đơn hộ kia → vẫn hộ Sami 15, đơn vẫn của hộ 1. Thêm câu "Bấm vào không làm đổi hộ".
+- Ảnh cũ gieo "bill chưa thu" là SAI thực tế (quyết định 29.10: không có bill chưa trả tiền) → đổi sang đơn App làm dở. Phát hiện: nút "Mở ở Bán hàng" (bill nợ cũ) chỉ mở màn Bán hàng, ở đó không có chỗ thu
+  (`grep payDebt client/src` → chỉ định nghĩa); chỉ dính dữ liệu cũ nếu còn, chưa sửa.
+
+HEAD ĐÃ KIỂM: @@HEAD@@

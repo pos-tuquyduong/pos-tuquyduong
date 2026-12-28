@@ -66,7 +66,7 @@ export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiC
       {!loading && hoKia.map((h) => (
         <div key={h.ten} className="card dg-ho-kia">
           <div className="dg-ho-kia-dau"><span className="nhan-ho">{tenDai(h.ten)}</span> còn {h.ds.length} đơn chưa xong
-            <small>Bán trước khi đổi hộ. Thu tiền thì vẫn tính cho hộ này, không vào số của {tenDai(ho?.dangBan?.ten)}.</small></div>
+            <small>Khách đặt trước khi đổi hộ, quán làm nốt. Tiền vẫn của hộ này, không vào số của {tenDai(ho?.dangBan?.ten)}. Bấm vào không làm đổi hộ.</small></div>
           <div className="dg-ds">{h.ds.map(veDong)}</div>
         </div>
       ))}
