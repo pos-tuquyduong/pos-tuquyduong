@@ -1,5 +1,6 @@
 /**
- * DONVI-1c — MỘT chỗ quyết "đang xem số của hộ nào" và MỘT chỗ lọc theo hộ, cho mọi cửa báo cáo, Đối soát, Gói, Kênh, Đơn. Màn hình không gửi hộ.
+ * DONVI-1c — MỘT chỗ quyết "đang xem số của hộ nào" và MỘT chỗ lọc theo hộ, cho mọi cửa báo cáo, Đối soát, Gói, Kênh, Đơn. Các cửa đó không nhận hộ từ màn hình; ngoại lệ có kiểm quyền: màn Đơn
+ * (hoXemDon) và màn Thuế (thue/duong.js hoCua).
  *
  * - Quán MỘT hộ (pos_ho_kd rỗng) → không lọc gì: hàm đọc và câu SQL y nguyên như trước.
  * - Đã có hộ thứ hai (kể cả sau này tắt đi — tiền hộ đó không được nhập vào hộ 1) → hộ ĐANG bán (duLieu.hoLuc).

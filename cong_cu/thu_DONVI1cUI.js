@@ -200,32 +200,12 @@ async function main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════
-  muc('[T] tab Thuế');
+  muc('[T] tab Thuế (nội dung ba màn: bài thu_SOTHUE1UI.js)');
   await chay('T', async () => {
-    const M = await dung("export { default as Reports } from './pages/Reports.jsx';");
-    const T = (thang, x = {}) => ({ thang, tien_mat: 0, chuyen_khoan: 0, tru_tai_khoan: 0, san: 0, con_no: 0, tong_ban: 0, hoan_tra: 0, doanh_thu: 0, trong_do_goi: 0, nhan_truoc: { nap: 0, gift: 0 }, ...x });
-    const t12 = { tien_mat: 1000, chuyen_khoan: 2000, tru_tai_khoan: 300, san: 400, con_no: 50, tong_ban: 3750, hoan_tra: 750, doanh_thu: 3000, trong_do_goi: 900, nhan_truoc: { nap: 55000, gift: 66000 } };
-    const nay = new Date(Date.now() + 7 * 3600e3).toISOString(), nam = Number(nay.slice(0, 4)), thangNay = Number(nay.slice(5, 7));
-    const tra = (them = {}) => ({ nam, ho: { ...HO2, ma_so_thue: '0202' }, nguong: 1000000000, nhac_tu: 80, can_cu: 'NĐ 141/2026', muc: 'binh_thuong', phan_tram: 45.3, giu_ho_ca_quan: 777000,
-      thang: Array.from({ length: 12 }, (_, j) => T(`${nam}-${String(j + 1).padStart(2, '0')}`, j + 1 === thangNay ? t12 : {})), tong: T('', { ...t12, doanh_thu: 453000000 }), ...them });
-    const goi = [], tai = [];
-    const man = async (d, tham = 'tab=thue') => { G.tham = tham; goi.length = 0; G.api = { reportsApi: { thue: async (n) => { goi.push(n); return d; }, xuatThue: async (...a) => { tai.push(a); }, daily: async () => ({}) }, api: { get: async () => ({}), post: async () => HAI(HO2) } }; const m = moMan(M.Reports); await m.on(); return m; };
-    let m = await man(tra());
-    const c = m.chu();
-    k('T1 tab "Thuế" có trong Báo cáo, mở được bằng đường dẫn; ghi tên hộ + mã số thuế', m.nut().includes('Thuế') && c.includes(TEN2) && c.includes('0202'), c.slice(0, 300));
-    k('T2 luỹ kế năm so ngưỡng: số, phần trăm, thanh đo đúng độ dài', c.includes('453.000.000đ') && c.includes('1.000.000.000đ') && /45,3 ?%/.test(c) && m.cac((n) => n.p.role === 'progressbar').length === 1 && m.cac((n) => n.p.role === 'progressbar')[0].p['aria-valuenow'] === 45.3 && m.cac((n) => n.p.role === 'progressbar')[0].con[0].p.style.width === '45.3%', c.slice(0, 600));
-    k('T3 ghi "chủ quán xác nhận với kế toán", căn cứ, "Hoá đơn điện tử: chưa dùng", hai hộ không bù trừ', /xác nhận với kế toán/.test(c) && c.includes('NĐ 141/2026') && c.includes('Hoá đơn điện tử: chưa dùng') && /không bù trừ/.test(c));
-    k('T4 bảng chỉ tới tháng này, tháng mới nhất trên cùng, đủ các cách trả + hoàn + doanh thu tính thuế', m.cac((n) => n.the === 'tr').length === thangNay + 2 && ['1.000đ', '2.000đ', '300đ', '400đ', '50đ', '−750đ', '3.000đ'].every((x) => gon(chuCua(m.cac((n) => n.the === 'tr')[1])).includes(x)), js(m.cac((n) => n.the === 'tr').map((n) => gon(chuCua(n))).slice(0, 3)));
-    k('T5 tiền nhận trước (nạp ví, gift card) ghi riêng "chưa phải doanh thu"; đang giữ trong ví khách ghi cả quán', c.includes('55.000đ') && c.includes('66.000đ') && /chưa phải doanh thu/.test(c) && /777\.000đ \(cả quán\)|\(cả quán\)[^.]*777\.000đ/.test(c), c.slice(-500));
-    await m.bam('Xuất sổ doanh thu (Excel)');
-    k('T6 nút Excel tải đúng tháng đang chọn (mặc định tháng này)', tai.length === 1 && tai[0][0] === `${nam}-${String(thangNay).padStart(2, '0')}`, js(tai));
-    await m.go('Tháng xuất sổ', `${nam}-01`); await m.bam('Xuất sổ doanh thu (Excel)');
-    k('T7 chọn tháng khác → tải tháng đó', tai.at(-1)[0] === `${nam}-01`, js(tai));
-    const nhac = async (mu, pt) => { const x = await man(tra({ muc: mu, phan_tram: pt })); return x.cac((n) => n.p.role === 'alert').map((n) => gon(chuCua(n))).join('|'); };
-    const [a, b, d] = [await nhac('binh_thuong', 79.9), await nhac('sap_toi', 80), await nhac('vuot', 100)];
-    k('T8 dưới 80 % không nhắc · từ 80 % nhắc sắp tới · quá ngưỡng báo đã vượt (mức do máy chủ quyết)', a === '' && /80 ?%/.test(b) && /đã vượt/i.test(d), js([a, b, d]));
-    m = await man(tra(), '');
-    k('T9 mở Báo cáo bình thường → vẫn vào tab Hàng ngày, không gọi cửa thuế (K5)', goi.length === 0 && m.nut().includes('Thuế'));
+    const M = await dung("export { default as Reports } from './pages/Reports.jsx';"), goi = [];
+    const man = async (tham) => { G.tham = tham; goi.length = 0; G.api = { thueApi: { nam: async (n) => { goi.push(n); throw new Error('đồ giả'); } }, reportsApi: { daily: async () => ({}) }, api: { get: async () => ({}), post: async () => HAI(HO2) } }; const m = moMan(M.Reports); await m.on(); return m; };
+    let m = await man('tab=thue'); k('T1 tab "Thuế" có trong Báo cáo, mở được bằng đường dẫn, đọc cửa thuế mới', m.nut().includes('Thuế') && goi.length === 1, js(goi));
+    m = await man(''); k('T9 mở Báo cáo bình thường → vẫn vào tab Hàng ngày, không gọi cửa thuế (K5)', goi.length === 0 && m.nut().includes('Thuế'));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
