@@ -14,6 +14,7 @@ Dựng trên DONVI-1c (`755de2f4`). Gộp SAU PR #290.
 - `dot_bien.py` 51/51 BẮT, hai bài đối chứng xanh.
 ## Ảnh hưởng
 ĐỔI: thêm cửa `/api/pos/thue`, một nhịp nền, bốn bảng + bốn trang sao lưu. GIỮ NGUYÊN: cửa Chi Mai, báo cáo, tab Thuế cũ (`/reports/thue`, thay khi có màn mới), đường tạo / huỷ / thu đơn.
+Bài cũ sửa số: `thu_NDAPI1.js` A2 đếm dòng thêm ở `server/index.js` 50 → 52 (vẫn so bằng).
 ## CHƯA KIỂM / Phát hiện
 - Đơn năm cũ bị huỷ sau khi sổ tháng 12 đã chốt → điều chỉnh rơi vào tháng 1 năm sau (tức vào số năm sau). Cần kế toán xác nhận cách khai.
 - Hộ vượt mốc phải kê khai theo quý: phần "đánh dấu nộp" hiện theo NĂM.
