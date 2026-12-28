@@ -31,4 +31,4 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 0 · BỎ 0
 ## Bài học
 - KHOÁ: thêm phép chặn thì xem đột biến cũ nào mất đường tới — giả lập M12 báo SỐNG ngay sau khi chặn, phải thêm kịch bản còn đi được đường đó.
 
-HEAD ĐÃ KIỂM: @@
+HEAD ĐÃ KIỂM: 45123e09
