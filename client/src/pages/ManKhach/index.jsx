@@ -7,6 +7,7 @@ import { manKhachApi } from '../../utils/api';
 import ManChay from './ManChay';
 import { docKhoaMan, ghiKhoaMan } from './luu';
 import './manKhach.css';
+import './aoDip.css';
 
 const SO_CHU_SO = 6;   // khớp máy chủ (utils/manKhach.js)
 
