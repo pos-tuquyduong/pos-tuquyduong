@@ -284,4 +284,4 @@ Thử tay trên điện thoại: (1) Báo cáo › Thuế: xem số tháng này,
 - Ảnh cũ gieo "bill chưa thu" là SAI thực tế (quyết định 29.10: không có bill chưa trả tiền) → đổi sang đơn App làm dở. Phát hiện: nút "Mở ở Bán hàng" (bill nợ cũ) chỉ mở màn Bán hàng, ở đó không có chỗ thu
   (`grep payDebt client/src` → chỉ định nghĩa); chỉ dính dữ liệu cũ nếu còn, chưa sửa.
 
-HEAD ĐÃ KIỂM: 31debb74
+HEAD ĐÃ KIỂM: 62ef3b61
