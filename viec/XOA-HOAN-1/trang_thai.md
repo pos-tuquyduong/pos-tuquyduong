@@ -1,6 +1,6 @@
 # XOA-HOAN-1 — trạng thái (chat POS bàn 54, 28.12.2026)
 
-Dựng trên DONVI-1c (`755de2f4`). Gộp SAU PR #290.
+Dựng trên DONVI-1c (`755de2f4`). PR #290 đã gộp 29.12, nhánh đã ghép main `b4d22d27`.
 
 ## Ảnh hưởng
 - ĐỔI: `DELETE /orders/:id` — đơn có khoản hoàn (hai sổ hoàn, hoặc dòng ví 'refund') → 409 `DON_DA_HOAN_TIEN`. Gồm cả đơn đã huỷ mà đã trả tiền: trước đây xoá được (GOI-1 B7c, P24 G2, P26b A3a / A3b / M4 / M6,
@@ -26,10 +26,14 @@ VIỆC:        XOA-HOAN-1 — đơn đã hoàn tiền, đơn mua gói đã lấy
 ĐÃ SỬA:      server/hoan/duLieu.js chanXoa · server/routes/orders.js DELETE · client/src/pages/Orders.jsx lời chặn trong hộp
 BÀI THỬ:     thu_XOAHOAN1 trên gốc 15 đạt · 9 hỏng → sau vá 24 · 0; năm bài cũ đổi theo luật mới đều đỏ trên gốc; gia_lap 212 · 0
 ĐÃ RÀ K4:    ba nguồn tiền trả khách, một đường xoá đơn, mọi bài thử có gọi DELETE chạy lại (các bài còn đỏ đều đỏ sẵn trên DONVI-1c, ngoài bộ kiểm)
-CHƯA KIỂM:   bấm trên iPhone thật; bộ kiểm --day-du hôm nay đỏ vì bài theo ngày (THU-NGAY-1), chạy lại từ 29.12
+CHƯA KIỂM:   bấm trên iPhone thật; máy quầy thật
 GIT:         git log --oneline -3
 BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 0 · BỎ 0
 ```
 ## Bài học
 - KHOÁ: thêm phép chặn thì xem đột biến cũ nào mất đường tới — giả lập M12 báo SỐNG ngay sau khi chặn, phải thêm kịch bản còn đi được đường đó.
 
+
+Bộ kiểm `--day-du` 29.12 03:36: PASS 286 · FAIL 0.
+
+HEAD ĐÃ KIỂM: ae048ffa
