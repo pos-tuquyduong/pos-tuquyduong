@@ -3,7 +3,7 @@
 Gốc main `3fe99aea`. Không chung tệp mã với DONVI-1c, XOA-HOAN-1, THUE-MAU-1 (chỉ chung `kiem_tra_truoc_khi_giao.js` và `client/dist`).
 
 ## Cách làm
-- `server/ao/aoApp.gen.js` (265 kB, sinh tự động): đóng CHÍNH hàm `dipHienTai` của App + kho nội dung của App (APP-KH main `2f3caef1`) bằng `cong_cu/chep_ao_app.js`; dòng đầu có mã băm. Nhờ vậy ngày, mẫu hình, công tắc, giá trị sai về mặc định đều giống App mà POS không viết lại luật nào.
+- `server/ao/aoApp.gen.js` (86 kB, sinh tự động): đóng CHÍNH hàm `dipHienTai` của App + phần mục áo (dip, splash, brand) trong kho nội dung của App (APP-KH main `2f3caef1`) bằng `cong_cu/chep_ao_app.js`; dòng đầu có mã băm. Nhờ vậy ngày, mẫu hình, công tắc, giá trị sai về mặc định đều giống App mà POS không viết lại luật nào.
 - `server/ao/aoHomNay.js`: đọc bản nội dung App đang chạy (chỉ đọc lại khi số bản đổi) → gọi hàm đó → thêm hình riêng của màn khách, dòng nhỏ, địa chỉ ảnh đầy đủ.
 - `/man-khach/noi-dung` thêm trường `ao` (null = không áo). Ảnh có sẵn tải thẳng từ tuquyduong.com, ảnh chủ quán tải lên lấy ở `/api/nd/anh/…`; địa chỉ lạ bị bỏ.
 - `AoDip.jsx`, `aoDip.css`: trang chào + hình góc. Ảnh nào hỏng bỏ đúng ảnh đó; nền hỏng thì chữ đổi sang màu đọc được (đã chạy thật với mọi ảnh 404: còn tên quán + lời chúc trên nền kem).
