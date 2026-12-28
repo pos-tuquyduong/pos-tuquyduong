@@ -13,7 +13,6 @@ import { vnd, ngayVNi, cauMoc } from './chung';
 import Etax from './Etax';
 import SoDoanhThu from './SoDoanhThu';
 import LoaiHinh from './LoaiHinh';
-import './thue.css';
 
 const NAM_DAU = 2026;
 const TAB = [['etax', 'Gõ vào eTax'], ['so', 'Sổ doanh thu'], ['loai', 'Loại hình']];
