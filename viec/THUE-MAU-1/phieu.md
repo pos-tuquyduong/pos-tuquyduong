@@ -54,7 +54,7 @@ Báo cáo › Thuế, theo hộ ĐANG bán (kính lọc của DONVI-1c). Hai h�
 **Phương án đơn giản nhất đã xét:** không viết công thức tiền mới — doanh thu lấy từ `doanhThuKy`, gói từ `chiaGoi`, chia dòng từ `chiaDaTra`; phần mới chỉ là gom theo loại hình và chốt sổ.
 
 ## Đổi cấu trúc DB
-Bước 134, chỉ thêm: `pos_thue_nghe` (loại hình theo hộ / nhóm / món), `pos_thue_luat` (mốc, danh sách loại hình + tỷ lệ theo năm áp dụng; rỗng = luật ban đầu trong mã), `pos_thue_so` (sổ đã chốt), `pos_thue_nop` (số đã khai).
+Bước 134, chỉ thêm: `pos_thue_nghe` (loại hình theo hộ / nhóm / món), `pos_thue_luat` (mốc, danh sách loại hình + tỷ lệ theo năm áp dụng; rỗng = luật ban đầu trong mã), `pos_thue_so` (sổ đã chốt), `pos_thue_so_dc` (điều chỉnh kèm sổ), `pos_thue_nop` (số đã khai).
 
 ## Thư viện mới
 `pdfkit` (dựng PDF phía máy chủ; tự viết PDF có chữ tiếng Việt dài hơn nhiều).
