@@ -171,6 +171,14 @@ function tomTatCombo(combos, orderItems) {
   });
 }
 
+/** Ghi sổ combo của đơn (chữ + giá BÁN THẬT) TRONG giao dịch ghi đơn — đơn quầy / App (orders.js) và đơn sàn (kenh/duLieu.js) cùng gọi. ds = tomTatCombo. */
+async function ghiSoCombo(tx, orderId, ds, luc) {
+  for (const c of ds) {
+    await tx.run(`INSERT INTO pos_don_combo (order_id, combo_so, chuong_trinh_id, ten, so_luong, gia, chenh, gia_le, tich_diem, thanh_phan, luc)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [orderId, c.so, c.id, c.ten, c.so_luong, c.gia, c.chenh, c.gia_le, c.tich_diem ? 1 : 0, JSON.stringify(c.thanh_phan), luc]);
+  }
+}
+
 /** Combo của NHIỀU đơn (một câu cho cả trang) → Map order_id → các combo — chữ + giá LÚC BÁN từ sổ pos_don_combo (đổi tên / giá combo sau không đổi
  *  bill, tem, chi tiết đơn). Đơn không combo không có trong Map. */
 async function docComboNhieu(q, ids) {
@@ -216,5 +224,5 @@ function gomDongCombo(dong, combo = []) {
   });
 }
 
-module.exports = { GIOI_HAN, docComboDon, docComboNhieu, docMaCombo, docMaComboDon, gomDongCombo, tomTatCombo, chiaGiaCombo, laCombo, chuanO, kiemMon, giaLe, chupCombo, docComboChay, kemTen, moCombo, laDongCombo, chuanCo,
+module.exports = { GIOI_HAN, docComboDon, docComboNhieu, docMaCombo, docMaComboDon, gomDongCombo, tomTatCombo, ghiSoCombo, chiaGiaCombo, laCombo, chuanO, kiemMon, giaLe, chupCombo, docComboChay, kemTen, moCombo, laDongCombo, chuanCo,
   boDauNoi, layComboCua };

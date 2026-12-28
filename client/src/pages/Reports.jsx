@@ -11,11 +11,12 @@ import { useDoiHo } from '../components/hoQuay';
 import { TheHoanTra } from '../components/BaoCaoHoan';   // HOAN-TIEN-2b
 import BaoCaoKenh from './Kenh/BaoCaoKenh';   // KENH-1b: báo cáo từng sàn + ghi tiền sàn chuyển
 import { useAuth } from '../contexts/AuthContext';
-import { ngayVN, hienNgay } from '../utils/ngayVN';
-import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
+import { hienNgay } from '../utils/ngayVN';
+import { baoXong, baoLoiTu, lyDoLoi } from '../components/thongBaoKho.js';   // BAO-1a
 import { Calendar, TrendingUp, TrendingDown, Truck, Percent, Tag, BarChart3, Package, ClipboardCheck, CreditCard, Wallet, Trophy, Ticket, Users, ShoppingBag, Clock, RefreshCw, Check, Ban, X } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import { useDonHoKhac } from '../components/DonHoKhac';   // DONVI-1b
+import ChonKy, { kyCua } from '../components/ChonKy';   // BAOCAO-KHOANG-1
 import NutLui from '../components/NutLui';   // DT-LUI-1
 
 /** SUA-TIEN-1 P2 (chủ quán duyệt 23.12) — các ô cách trả của báo cáo ngày, số máy chủ (reports.js COT_CACH_TRA); màn chỉ hiện. Tiền mặt = tiền mặt thật
@@ -52,11 +53,8 @@ export function TheCachTra({ s, formatPrice }) {
 export default function Reports() {
   const [report, setReport] = useState(null);
   const [discountReport, setDiscountReport] = useState(null);
-  const [date, setDate] = useState(ngayVN());
-  const [dateRange, setDateRange] = useState({
-    from: ngayVN().slice(0, 8) + '01', // Đầu tháng
-    to: ngayVN()
-  });
+  const [kyNgay, setKyNgay] = useState(() => kyCua('today'));      // BAOCAO-KHOANG-1: khoảng ngày của tab Hàng ngày / tab Chiết khấu — { nut, tu, den }
+  const [kyCK, setKyCK] = useState(() => kyCua('thisMonth'));
   const [loading, setLoading] = useState(true);
   // GOI-1 (Q3): /reports?tab=packages&goi=<mã gói> mở thẳng tab Gói SP, lọc sẵn gói đó + "Đang giao" (khớp "🔒 N KH" ở Cài đặt).
   const [searchParams, setSearchParams] = useSearchParams();
@@ -86,26 +84,27 @@ export default function Reports() {
     } else if (activeTab === 'packages') {
       loadPackageData();
     }
-  }, [date, dateRange, activeTab, pkgFilter, goiLoc, sdtLoc, doiHo]);
+  }, [kyNgay.tu, kyNgay.den, kyCK.tu, kyCK.den, activeTab, pkgFilter, goiLoc, sdtLoc, doiHo]);
 
-  // DONVI-1c: chỉ câu trả lời của lượt MỚI NHẤT được vẽ — quầy đổi hộ khi lượt cũ còn chạy thì số hộ cũ không đè lên
+  // BAOCAO-KHOANG-1 · DONVI-1c: bấm nhanh hai nút, quầy đổi hộ khi lượt cũ còn chạy → chỉ câu trả lời của lượt MỚI NHẤT được vẽ (số khoảng / hộ cũ không nằm dưới tên mới); tải hỏng → bỏ số cũ, báo rõ
   const luot = useRef(0);
+  const [loiTai, setLoiTai] = useState('');
   const tai = async (doc, ve, baoHong) => {
     const l = ++luot.current;
-    setLoading(true);
+    setLoading(true); setLoiTai('');
     try { const data = await doc(); if (l === luot.current) ve(data); }
-    catch (err) { console.error(err); if (l === luot.current) baoHong(err); }
+    catch (err) { console.error(err); if (l === luot.current) { ve(null); setLoiTai(lyDoLoi(err)); baoHong(err); } }
     finally { if (l === luot.current) setLoading(false); }
   };
-  const loadReport = () => tai(() => reportsApi.daily(date), setReport, (e) => baoLoiTu('tải báo cáo ngày', e));
+  const loadReport = () => tai(() => reportsApi.daily(kyNgay), setReport, (err) => baoLoiTu('tải báo cáo ngày', err));
 
-  const loadDiscountReport = () => tai(() => reportsApi.discounts({ from: dateRange.from, to: dateRange.to }), setDiscountReport, (e) => baoLoiTu('tải báo cáo chiết khấu', e));
+  const loadDiscountReport = () => tai(() => reportsApi.discounts({ from: kyCK.tu, to: kyCK.den }), setDiscountReport, (err) => baoLoiTu('tải báo cáo chiết khấu', err));
 
   const loadPackageData = () => {
     const qs = new URLSearchParams({ loc: pkgFilter });
     if (goiLoc) qs.set('goi', goiLoc);
     if (sdtLoc) qs.set('phone', sdtLoc);
-    return tai(() => api.get(`/packages/customer-packages/theo-khach?${qs}`), (data) => { if (data.success) { setPkgData(data.data); setPkgHo(data.ho || null); } },
+    return tai(() => api.get(`/packages/customer-packages/theo-khach?${qs}`), (data) => { if (data?.success) { setPkgData(data.data); setPkgHo(data.ho || null); } },
       (e) => baoLoiTu('tải danh sách gói', e));
   };
 
@@ -217,21 +216,12 @@ export default function Reports() {
         {/* Tab: Báo cáo hàng ngày */}
         {activeTab === 'daily' && (
           <>
-            <div className="card mb-1">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <Calendar size={18} />
-                <input 
-                  type="date" 
-                  className="input" 
-                  style={{ width: 'auto' }} 
-                  value={date} 
-                  onChange={e => setDate(e.target.value)} 
-                />
-              </div>
-            </div>
+            <ChonKy ky={kyNgay} doi={setKyNgay} />
 
             {loading ? (
               <div className="loading">Đang tải...</div>
+            ) : loiTai ? (
+              <div className="card">Chưa tải được số của khoảng này: {loiTai}. <button className="btn btn-outline" onClick={loadReport}>Tải lại</button></div>
             ) : (
               <>
                 <div className="grid grid-4 mb-2">
@@ -303,29 +293,12 @@ export default function Reports() {
         {/* Tab: Báo cáo chiết khấu */}
         {activeTab === 'discount' && (
           <>
-            <div className="card mb-1">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <Calendar size={18} />
-                <input 
-                  type="date" 
-                  className="input" 
-                  style={{ width: 'auto' }} 
-                  value={dateRange.from} 
-                  onChange={e => setDateRange({ ...dateRange, from: e.target.value })} 
-                />
-                <span>đến</span>
-                <input 
-                  type="date" 
-                  className="input" 
-                  style={{ width: 'auto' }} 
-                  value={dateRange.to} 
-                  onChange={e => setDateRange({ ...dateRange, to: e.target.value })} 
-                />
-              </div>
-            </div>
+            <ChonKy ky={kyCK} doi={setKyCK} />
 
             {loading ? (
               <div className="loading">Đang tải...</div>
+            ) : loiTai ? (
+              <div className="card">Chưa tải được số của khoảng này: {loiTai}. <button className="btn btn-outline" onClick={loadDiscountReport}>Tải lại</button></div>
             ) : (
               <>
                 {/* Tổng quan */}

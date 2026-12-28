@@ -1169,3 +1169,63 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 }
 /* BAN-THU-1: dải nhắc một dòng khi đang "Bán không kiểm kho" (màn Bán hàng, Kho) */
 .dai-ban-khong-kiem { background: var(--vang-nhat); color: var(--vang-dam); border: 1px solid var(--vang); border-radius: 8px; padding: 0.4rem 0.75rem; font-weight: 600; font-size: 14px; margin-bottom: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* COMBO-1d — mục "Bán trên sàn": danh sách món, chạm mở các sàn; ô tick to bằng ngón tay + một ô giá */
+.ban-san small, .ban-san-goi { font-size: 0.85rem; color: var(--phu); }
+.ban-san-goi { margin: 0 0 0.6rem; }
+.ban-san-khung { border: 1px solid var(--vien); border-radius: 14px; background: var(--giay); max-width: 640px; }
+.ban-san-dau { padding: 0.75rem; }
+.ban-san-ds { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; }
+.ban-san-ds > button { min-height: 58px; border: 2px solid var(--vien); border-radius: 12px; background: #fff; text-align: left; padding: 0.35rem 0.75rem; font: inherit; line-height: 1.3; cursor: pointer; }
+.ban-san-ds > button[aria-pressed="true"] { border-color: var(--mau-san); }
+.ban-san-ds b { display: block; color: var(--mau-san); }
+.ban-san-bat { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.75rem; }
+.ban-san-bat b, .ban-san-bat small { display: block; }
+.ban-san-gat { flex: none; width: 64px; height: 36px; border: 0; border-radius: 18px; background: #a89b8f; position: relative; cursor: pointer; }
+.ban-san-gat::after { content: ""; position: absolute; left: 4px; top: 4px; width: 28px; height: 28px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.ban-san-gat[aria-checked="true"] { background: #0b7a3b; }
+.ban-san-gat[aria-checked="true"]::after { transform: translateX(28px); }
+.ban-san-gat:disabled { opacity: 0.55; cursor: default; }
+.ban-san-tab { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--vien); border-bottom: 1px solid var(--vien); }
+.ban-san-tab button { min-height: 50px; border: 0; border-bottom: 3px solid transparent; background: none; font: inherit; font-weight: 600; color: var(--phu); cursor: pointer; }
+.ban-san-tab button[aria-selected="true"] { color: var(--primary); border-color: var(--primary); }
+.ban-san-nhom + .ban-san-nhom { border-top: 1px solid var(--vien); }
+.ban-san-nhom-dau { display: flex; align-items: center; padding-left: 0.75rem; }
+.ban-san-nhom-dau > button { flex: 1; display: flex; align-items: center; gap: 0.5rem; min-height: 54px; border: 0; background: none; font: inherit; color: inherit; text-align: left; padding: 0 0.75rem 0 0.25rem; cursor: pointer; }
+.ban-san-nhom-dau b { flex: 1; min-width: 0; }
+.ban-san-o { display: grid; place-items: center; width: 40px; height: 48px; flex: none; margin: 0; cursor: pointer; }
+.ban-san-khung input[type="checkbox"] { width: 1.5rem; height: 1.5rem; margin: 0; flex: none; accent-color: var(--primary); }
+.ban-san-mon { display: flex; align-items: center; gap: 0.6rem; min-height: 48px; margin: 0; padding: 0.25rem 0.75rem 0.25rem 2.1rem; background: #fff; border-top: 1px solid var(--vien); cursor: pointer; }
+.ban-san-mon span { flex: 1; min-width: 0; }
+.ban-san-mon small { font-variant-numeric: tabular-nums; }
+.ban-san-pt { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; padding: 0.75rem; background: var(--cream); }
+.ban-san-pt b, .ban-san-pt small { display: block; }
+.ban-san-buoc { display: flex; align-items: center; gap: 0.4rem; }
+.ban-san-buoc button { width: 44px; height: 44px; border: 1px solid var(--vien); border-radius: 10px; background: #fff; font-size: 1.35rem; line-height: 1; cursor: pointer; }
+.ban-san-buoc .input { width: 4.5rem; min-height: 44px; text-align: center; font-weight: 700; }
+.ban-san-gia { display: grid; grid-template-columns: minmax(0, 1fr) 8.5rem; gap: 0 0.75rem; align-items: center; padding: 0.55rem 0.75rem; border-top: 1px solid var(--vien); }
+.ban-san-gia small { display: block; }
+.ban-san-gia .tu-go { color: var(--primary); font-weight: 700; }
+.ban-san-tien { display: flex; align-items: center; gap: 0.3rem; margin: 0; }
+.ban-san-tien .input { width: 100%; min-width: 0; min-height: 48px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ban-san-tien.tu-go .input { border: 2px solid var(--primary); }
+.ban-san-link { border: 0; background: none; min-height: 44px; padding: 0; font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ban-san-gia .ban-san-link { grid-column: 2; justify-self: end; white-space: nowrap; }
+.ban-san-trong { padding: 1.4rem 1rem; text-align: center; color: var(--phu); }
+.ban-san-ky { display: flex; gap: 0.4rem; flex-wrap: wrap; padding: 0.75rem; }
+.ban-san-so { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 0.75rem; border-top: 1px solid var(--vien); font-variant-numeric: tabular-nums; }
+.ban-san-so.tong { background: var(--cream); color: #0b7a3b; font-weight: 700; font-size: 1.1rem; }
+.ban-san-chuyen { padding: 0.75rem; border-top: 1px solid var(--vien); }
+.ban-san-chuyen > div { display: flex; gap: 0.5rem; margin: 0.35rem 0; }
+.ban-san-in { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; margin: 0.9rem 0; }
+.ban-san-phi { border: 1px solid var(--vien); border-radius: 10px; padding: 0 0.75rem; }
+.ban-san-phi summary { min-height: 48px; padding: 0.7rem 0; font-weight: 600; cursor: pointer; }
+.ban-san-phi summary small { font-weight: 400; color: var(--phu); }
+/* BAOCAO-KHOANG-1 — hàng nút chọn khoảng ngày ở Báo cáo */
+.chon-ky { padding: 0.75rem; }
+.chon-ky-nut { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chon-ky-nut .btn { min-height: 44px; padding: 0.4rem 0.75rem; }
+.chon-ky-o { display: grid; grid-template-columns: repeat(2, minmax(0, 13rem)); gap: 0.6rem; margin-top: 0.6rem; }
+.chon-ky-o label { font-size: 0.85rem; color: var(--phu); min-width: 0; }
+.chon-ky-o .input { width: 100%; min-width: 0; }
+.chon-ky-chu { margin-top: 0.6rem; font-size: 0.9rem; }

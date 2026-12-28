@@ -16,6 +16,7 @@ LO, TH, KE, CM = 'server/ho/loc.js', 'server/ho/thue.js', 'server/ho/ket.js', 's
 RP, OR, MR, PK = 'server/routes/reports.js', 'server/routes/orders.js', 'server/routes/don-mo-rong.js', 'server/routes/packages.js'
 DS, KT, KD = 'server/utils/doiSoat.js', 'server/kenh/tinh.js', 'server/kenh/duong.js'
 HQ, KM, MD, SS = 'client/src/components/hoQuay.js', 'client/src/components/KetHo.jsx', 'client/src/components/DoiSoat.jsx', 'client/src/components/SoSach.jsx'
+BS = 'client/src/pages/Kenh/BaoCaoSan.jsx'
 BK, BT, MR2, MO, DD = 'client/src/pages/Kenh/BaoCaoKenh.jsx', 'client/src/components/BaoCaoThue.jsx', 'client/src/pages/Reports.jsx', 'client/src/pages/Orders.jsx', 'client/src/pages/Orders/DanhSachDon.jsx'
 M, U = 'cong_cu/thu_DONVI1c.js', 'cong_cu/thu_DONVI1cUI.js'
 N = 'cong_cu/thu_DOISOATNHANH.js'   # bài CŨ bắt được: câu hỏi hộ nằm ngoài hạn giờ của lượt Đối soát
@@ -147,7 +148,7 @@ DOT_BIEN = [
   ('VS-MAN-DS-GIU-O-THEO-DANG-CHAY', U, [(MD, 'chay(kieu, ngay, true);', 'chay(kieu, ngay, !dangChay);', 1)], r'✗ D12 '),
   ('VS-MAN-DS-GIU-O-QUEN-NHO-KY', U, [(MD, 'kyO.current = ky;', '', 1)], r'✗ D8 '),
   ('VS-MAN-KENH-BAO-LOI-CU', U, [(BK, 'catch (e) { if (l === luot.current) {', 'catch (e) { {', 1)], r'✗ D14 '),
-  ('VS-MAN-BAO-CAO-BAO-LOI-CU', U, [(MR2, 'if (l === luot.current) baoHong(err);', 'baoHong(err);', 1)], r'✗ B5 '),
+  ('VS-MAN-BAO-CAO-BAO-LOI-CU', U, [(MR2, 'if (l === luot.current) { ve(null);', '{ ve(null);', 1)], r'✗ B5 '),
   ('VS-MAN-BAO-CAO-HET-TAI-SOM', U, [(MR2, 'if (l === luot.current) setLoading(false);', 'setLoading(false);', 1)], r'✗ B5 '),
   ('BV-MAN-DON-VE-MUON', U, [(MO, "if (!conXem()) return;\n      setOrders", 'setOrders', 1)], r'✗ O9b '),
   ('VS-MAN-DON-BAO-LOI-CU', U, [(MO, "if (!conXem()) return;\n      setLoiTai", 'setLoiTai', 1)], r'✗ O9 '),
@@ -162,6 +163,15 @@ DOT_BIEN = [
   ('BV-MAN-DS-DOI-HO', U, [(MD, 'if (doiHo) chay(kieu, ngay, true);', 'void doiHo;', 1)], r'✗ D4 '),
   ('BV-MAN-SO-SACH-CA-QUAN', U, [(SS, '{caQuan(kq.ho)}', '', 1)], r'✗ D6 '),
   ('BV-MAN-KENH-CA-QUAN', U, [(BK, 'd.ve_ca_quan !== undefined &&', 'false &&', 1)], r'✗ D7 '),
+  # ── ghép main 28.12 (BAOCAO-KHOANG-1 + COMBO-1d) ──
+  ('BV-KHOANG-THUC-THU', M, [(RP, 'doiSoat.soSach(tu, den, ho && ho.id)', 'doiSoat.soSach(tu, den, tu === den ? ho && ho.id : null)', 1)], r'✗ S3 .*ngay_khoang'),
+  ('BV-KHOANG-TONG-DON', M, [(RP, 'const [orderStats] = await doc(', 'const [orderStats] = await (motNgay ? doc : query)(', 1)], r'✗ S3 .*ngay_khoang'),
+  ('BV-KHOANG-HOAN', M, [(RP, 'const hoanTra = await doc(', 'const hoanTra = await (motNgay ? doc : query)(', 1)], r'✗ S3 .*ngay_khoang'),
+  ('BV-SAN-GHI-HO', U, [(BS, '<SoCuaHo ho={kq?.ho} />', '', 1)], r'✗ D15 '),
+  ('BV-SAN-DOI-HO', U, [(BS, '[ky, kenh.id, doiHo]', '[ky, kenh.id]', 1)], r'✗ D15 '),
+  ('BV-SAN-CA-QUAN', U, [(BS, 'd.ve_ca_quan !== undefined &&', 'false &&', 1)], r'✗ D15 '),
+  ('VS-SAN-CA-QUAN-MOT-HO', U, [(BS, '{caQuan(kq.ho)}', ' (cả quán)', 1)], r'✗ D16 '),
+  ('BV-GOI-HONG-SAP', U, [(MR2, 'if (data?.success)', 'if (data.success)', 1)], r'✗ B(6|: bài)'),
   ('BV-TAB-THUE-LINK', U, [(MR2, "'kenh', 'thue'].includes", "'kenh'].includes", 1)], r'✗ T1 '),
   ('VS-THANH-DO-SAI-DAI', U, [(BT, 'Math.min(100, d.phan_tram)', 'Math.min(100, d.phan_tram / 2)', 1)], r'✗ T2 '),
   ('BV-NHAC-NGUONG', U, [(BT, '{nhac && <div role="alert"', '{false && <div role="alert"', 1)], r'✗ T8 '),

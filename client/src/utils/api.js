@@ -452,7 +452,7 @@ export const kenhApi = {
   tatCa: () => api.get('/kenh/tat-ca'),
   them: (d) => api.post('/kenh', d),
   sua: (id, d) => api.put(`/kenh/${id}`, d),
-  giaRieng: (id, d) => api.put(`/kenh/${id}/gia-rieng`, d),
+  luuBanSan: (d) => api.post('/kenh/ban-san', d),   // COMBO-1d: { ds: [{ loai, id, san }], pin } — nhiều món / combo một lần lưu
   taoDon: (d) => api.ghiTien('/kenh/don', d),
   baoCao: ({ nhom, tu, den, kenh_id }) => api.get(`/kenh/bao-cao?${new URLSearchParams({ nhom, tu, den, ...(kenh_id ? { kenh_id } : {}) })}`),   // KENH-1b
   ghiChuyen: (d) => api.ghiTien('/kenh/doi-soat', d),   // KENH-1b: số sàn chuyển (sổ chỉ thêm) — mã lượt bấm
@@ -728,7 +728,7 @@ export const syncApi = {
 
 // Reports API
 export const reportsApi = {
-  daily: (date) => api.get(`/reports/daily${date ? '?date=' + date : ''}`, DAI),
+  daily: ({ tu, den }) => api.get(`/reports/daily?tu=${tu}&den=${den}`, DAI),   // BAOCAO-KHOANG-1: một ngày thì tu = den
   sales: (from, to, group_by = 'day') => 
     api.get(`/reports/sales?from=${from}&to=${to}&group_by=${group_by}`, DAI),
   products: (params = {}) => {

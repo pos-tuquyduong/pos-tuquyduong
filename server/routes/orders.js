@@ -1434,10 +1434,7 @@ async function taoDonGoc(req, res, phien = null) {
         idDong.push(Number(ghi.lastInsertRowid));
       }
       // COMBO-1a: sổ combo của đơn — giá BÁN THẬT (gia: giá đã chia, 1d giá sàn), chênh, giá lẻ, thành phần + chữ lúc bán; CÙNG giao dịch ghi đơn.
-      for (const c of combo.tomTatCombo(combos, orderItems)) {
-        await tx.run(`INSERT INTO pos_don_combo (order_id, combo_so, chuong_trinh_id, ten, so_luong, gia, chenh, gia_le, tich_diem, thanh_phan, luc)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [orderId, c.so, c.id, c.ten, c.so_luong, c.gia, c.chenh, c.gia_le, c.tich_diem ? 1 : 0, JSON.stringify(c.thanh_phan), now]);
-      }
+      await combo.ghiSoCombo(tx, orderId, combo.tomTatCombo(combos, orderItems), now);
 
       // CT-1b (NT3): sổ lượt — ghi CÓ ĐIỀU KIỆN trong giao dịch ghi đơn (đơn chưa huỷ + phiên chờ khác < giới hạn); hai quầy cùng bấm lượt cuối → một đơn.
       // Không SĐT → không đếm. Chốt muộn (Q14 — phiên đã hết hạn / huỷ, khách đã chuyển tiền): kiemDonCt không chặn lượt; câu ghi CÓ điều kiện không ghi được

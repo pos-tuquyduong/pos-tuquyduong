@@ -208,6 +208,7 @@ async function main() {
   const KY = 'from=2026-11-01&to=2026-12-31';
   const CUA = {
     ngay5: CHUNG + 'daily?date=2026-12-05', ngay11: CHUNG + 'daily?date=2026-12-11', ngay26: CHUNG + 'daily?date=2026-12-26',
+    ngay_khoang: CHUNG + 'daily?tu=2026-12-01&den=2026-12-26',   // ghép BAOCAO-KHOANG-1: cả khoảng cũng theo hộ
     ban_ngay: CHUNG + `sales?${KY}`, ban_tuan: CHUNG + `sales?${KY}&group_by=week`, ban_thang: CHUNG + `sales?${KY}&group_by=month`,
     san_pham: CHUNG + `products?${KY}&limit=1000`, nhan_vien: CHUNG + `staff?${KY}`, chiet_khau: CHUNG + `discounts?${KY}`,
     so_sach: CHUNG + 'so-sach?tu=2026-11-01&den=2026-12-26', so_sach_ngay: CHUNG + 'so-sach?tu=2026-12-11&den=2026-12-11',

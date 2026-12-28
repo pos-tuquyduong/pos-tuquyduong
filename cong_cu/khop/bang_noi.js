@@ -151,7 +151,7 @@ const TRA_LOI = { status: VAO, success: CO };   // status = mã HTTP do hàm g�
 const GIO_QUAY = {
   phan_biet: { vouchers: 'ship' },
   truong: { ...TRA_LOI, subtotal: 'tam_tinh', total: 'tong', flash_discount: 'giam_gv', tier_discount: 'giam_hang', giam_dot: 'giam_dot', discount_amount: 'giam_ma',
-    giam_voucher: 'giam_voucher', giam_ship: 'giam_ship', giam_aha: 'giam_aha', shipping_fee: 'phi_khach', diem_du_kien: 'diem?co_kh',
+    giam_voucher: 'giam_voucher', giam_ship: 'giam_ship', giam_aha: 'giam_aha', shipping_fee: 'phi_khach', diem_du_kien: 'diem_du_kien?co_kh',
     '#dot': tong('giam_dot_dong?', 'dot[].so_tien'), 'dot[].ten': CHU,
     '#vc': tong('giam_voucher_dong?', 'vouchers[ship=false].so_tien'), '#vc ship': tong('giam_ship_dong?', 'vouchers[ship=true].so_tien'), 'vouchers[*].ma': MA,
     ...luatMon('items', false),   // tính thử không có thành tiền dòng
@@ -162,9 +162,20 @@ const GIO_QUAY = {
     ...theo('vouchers_xet[].', [['code', MA], ['dung_duoc', CO], ['ly_do', CHU], ['ma', MA]]) },
 };
 
-// chuỗi QR: so số tiền trong QR với còn phải trả là việc 2b (H3) — CHƯA KIỂM
-const PHIEN = { truong: { ...TRA_LOI, ...theo('phien.', [['tong', 'tong'], ['con_lai', 'con_lai'], ['lam_tron', 'lam_tron'], ['giu_vi', 'tru_vi'], ['giu_vi_me', 'tru_vi_me'],
-  ['cach', CHU], ['checkout_url', MA], ['het_han', GIO], ['het_hang', CHU], ['id', MA], ['noi_dung', MA], ['order', MA], ['qr', MA], ['trang_thai', CHU]]) } };
+/** KHOP-TIEN-2b: số tiền NẰM TRONG chuỗi QR (chuẩn EMVCo / VietQR: từng mục <2 số thẻ><2 số độ dài><nội dung>, thẻ 54 = số tiền). null / rỗng → 0; chuỗi hỏng → NaN. */
+function tienTrongQr(chuoi) {
+  if (chuoi == null || chuoi === '') return 0;
+  for (let i = 0, s = String(chuoi); i + 4 <= s.length;) {
+    const dai = Number(s.slice(i + 2, i + 4));
+    if (!Number.isInteger(dai)) return NaN;
+    if (s.slice(i, i + 2) === '54') return Number(s.slice(i + 4, i + 4 + dai));
+    i += 4 + dai;
+  }
+  return NaN;   // QR không ghi số tiền = khách phải tự gõ — quán không dùng QR kiểu đó
+}
+const qrTien = (p) => ham('qr_tien?', [p], (g) => tienTrongQr(mot(g(p))));
+const PHIEN = { truong: { ...TRA_LOI, '#qr': qrTien('phien.qr'), ...theo('phien.', [['tong', 'tong'], ['con_lai', 'con_lai'], ['lam_tron', 'lam_tron'], ['giu_vi', 'tru_vi'], ['giu_vi_me', 'tru_vi_me'],
+  ['cach', CHU], ['checkout_url', MA], ['het_han', GIO], ['het_hang', CHU], ['id', MA], ['noi_dung', MA], ['order', MA], ['trang_thai', CHU]]) } };
 
 /** Trả lời chốt / tạo đơn thẳng (orders.js khối trả về): discount = tổng giảm, discount_amount = giảm MÃ (+ ô mã) — khác nghĩa cột cùng tên của đơn đã ghi. */
 const CHOT = {
@@ -197,12 +208,15 @@ const COT_DON = {
   nguoi_xong: CHU, refund_approved_by: CHU, refund_rejected_by: CHU, refund_rejected_reason: CHU, refund_requested_by: CHU,
   created_at: GIO, due_date: GIO, cancelled_at: GIO, luc_lam: GIO, luc_xong: GIO, refund_approved_at: GIO, refund_rejected_at: GIO, refund_requested_at: GIO,
 };
+const GIAO_DON = theo('giao.', [['buoc', CHU], ['cach_huy.cach', CHU], ['cach_huy.chon_do', CO], ['cach_huy.duoc', CO], ['dia_chi', CHU], ['dong', CO], ['giao_ve', CHU], ['loi', CHU],
+    ['moc.co_xe_luc', GIO], ['moc.goi_luc', GIO], ['moc.huy_luc', GIO], ['moc.lay_hang_luc', GIO], ['moc.nhan_luc', GIO], ['moc.xong_luc', GIO], ['sdt_nhan', MA],
+    ['tai_xe', CHU], ['ten_nhan', CHU]]);
 const DON_GHI = { truong: { ...COT_DON, status: VAO,   // gia_lap ctx.goi ghi status HTTP ĐÈ lên cột status của đơn (cột thật đọc ở dòng đơn báo cáo)
   ...luatMon('items'), ...luatKhoiCombo('combo'),
-  ...theo('giao.', [['buoc', CHU], ['cach_huy.cach', CHU], ['cach_huy.chon_do', CO], ['cach_huy.duoc', CO], ['dia_chi', CHU], ['dong', CO], ['giao_ve', CHU], ['loi', CHU],
-    ['moc.co_xe_luc', GIO], ['moc.goi_luc', GIO], ['moc.huy_luc', GIO], ['moc.lay_hang_luc', GIO], ['moc.nhan_luc', GIO], ['moc.xong_luc', GIO], ['sdt_nhan', MA],
-    ['tai_xe', CHU], ['ten_nhan', CHU]]) } };
+  ...GIAO_DON } };
 const DONG_BC = { truong: { ...COT_DON, status: CHU, item_count: DEM } };
+/** KHOP-TIEN-2b — dòng của GET /orders (màn Đơn): cột đơn + chữ tóm tắt món. */
+const DONG_MAN = { truong: { ...DONG_BC.truong, la_don_nap: CO, mon_tom: CHU, giao: CHU, ...GIAO_DON } };
 
 /** Hoá đơn máy chủ (routes/hoaDon.js dungHoaDon). tien.giam_ma GỒM voucher món; phi_giao = phần khách trả. */
 const HD = (t) => `hoa_don.thanh_toan[loai=${t}].so_tien`, HM = (c) => `hoa_don.mon[].${c}`;
@@ -281,11 +295,11 @@ const TO = {
 
 const MAN = { che_do: CHU, gio_vn: GIO, success: CO };
 /** Màn khách (server/utils/manKhach.js): dòng giảm = đợt + Giờ vàng + hạng + mã + MỌI voucher (cả voucher phí giao), không có mã Ahamove; món = giá gốc. */
-const MAN_THU = { truong: { ...MAN, ...theo('thu.', [['tong', 'tong'], ['con_lai', 'con_lai'], ['tru_tai_khoan', 'tru_vi'], ['tam_tinh', 'tam_tinh'], ['phi_giao', 'phi_goc'],
-  ['giam[].ten', CHU], ['mon[].so_luong', DEM], ['mon[].ten', CHU], ['mon[].con', CO], ['con_giay', GIO], ['noi_dung', MA], ['phien_id', MA], ['qr', MA], ['ten_khach', CHU]]),
+const MAN_THU = { truong: { ...MAN, ...theo('thu.', [['tong', 'tong'], ['con_lai', 'con_lai'], ['tru_tai_khoan', 'tru_vi_ca'], ['tam_tinh', 'tam_tinh'], ['phi_giao', 'phi_goc'],
+  ['giam[].ten', CHU], ['mon[].so_luong', DEM], ['mon[].ten', CHU], ['mon[].con', CO], ['con_giay', GIO], ['noi_dung', MA], ['phien_id', MA], ['ten_khach', CHU]]), '#qr': qrTien('thu.qr'),
   '#giam': tong('giam_man?', 'thu.giam[].tien'), '#mon': tong('tam_tinh_dong', 'thu.mon[].thanh_tien') } };
 const C = (k) => `cam_on.${k}`, laTm = (n) => laTraTm(n.cach_man);
-const MAN_CAM_ON = { truong: { ...MAN, [C('tru_tai_khoan')]: 'tru_vi', [C('tien_thua')]: 'tien_thua?', [C('het_han_chu')]: GIO,
+const MAN_CAM_ON = { truong: { ...MAN, [C('tru_tai_khoan')]: 'tru_vi_ca', [C('tien_thua')]: 'tien_thua?', [C('het_han_chu')]: GIO,
   // MANKHACH-3 (ghép main 24.12): mã nhận điểm khách lẻ + điểm ĐÃ cộng của khách thành viên — điểm do máy chủ suy, chưa so (CHƯA KIỂM)
   [C('tien_thoi_vao_tk')]: SUY, [C('tien_thua_tra_lai')]: CO, [C('nhan_diem.ma')]: MA, [C('nhan_diem.het_han_chu')]: GIO, [C('nhan_diem.url')]: MA, [C('diem_da_cong')]: SUY,
   // số tiền màn cảm ơn BẮT BUỘC theo cách trả bộ kiểm tự chọn (như KHOP-TIEN-1 cachCamOn) — kể cả khi bằng 0 (trả đủ bằng tài khoản)
@@ -296,7 +310,7 @@ const MAN_CAM_ON = { truong: { ...MAN, [C('tru_tai_khoan')]: 'tru_vi', [C('tien_
 const BC = {
   khoa_mang: { top_products: ['product_code', 'co_ma'] },
   truong: { ...TRA_LOI, ...theo('order_stats.', [['total_revenue', 'tong'], ['cash_revenue', 'tien_mat_thu'], ['transfer_revenue', 'chuyen_khoan'],
-    ['balance_revenue', 'tru_vi'], ['total_discount', 'giam_tong'], ['total_shipping', 'phi_khach'], ['completed_orders', 'so_don_xong'], ['total_orders', 'so_don_tat'],
+    ['balance_revenue', 'tru_vi_ca'], ['total_discount', 'giam_tong'], ['total_shipping', 'phi_khach'], ['completed_orders', 'so_don_xong'], ['total_orders', 'so_don_tat'],
     ['cancelled_orders', 'so_don_huy'], ['orders_with_discount_code', 'co_ma'], ['san_revenue', cho('2c', 'đơn sàn')],
     ['debt_revenue', 'no'], ['lam_tron_revenue', 'lam_tron?'], ['tien_thoi_revenue', SUY]]),   // SUA-TIEN-1 P2 (chat ghép main 24.12): ô Còn nợ + Làm tròn của báo cáo ngày
     // TIEN-THUA-2 (BC: A+B 25.12): tiền trả lại khách để lại trong ô Tiền mặt — máy chủ suy, CHƯA KIỂM (đơn bộ khớp không bấm nút → 0)
@@ -319,13 +333,13 @@ const SO_DIEM = { phan_biet: { history: 'don:order_id' }, truong: { ...TRA_LOI, 
 const G = (l) => `giam[loai=${l}].so_tien`;
 const BAO_GIA = {
   phan_biet: { giam: 'loai' },
-  truong: { ...TRA_LOI, tam_tinh: 'tam_tinh', tong: 'tong', diem_du_kien: 'diem', phi_giao: 'phi_goc?', qua_chao_mung_dung_duoc: 'qua_dung_duoc',
+  truong: { ...TRA_LOI, tam_tinh: 'tam_tinh', tong: 'tong', diem_du_kien: 'diem_du_kien', phi_giao: 'phi_goc?', qua_chao_mung_dung_duoc: 'qua_dung_duoc',
     ...Object.fromEntries([['gio_vang', 'giam_gv'], ['dot', 'giam_dot'], ['hang', 'giam_hang'], ['ma_giam', 'giam_ma'], ['voucher', 'giam_voucher'],
       ['voucher_ship', 'giam_ship'], ['ma_ahamove', 'giam_aha']].map(([l, dl]) => [`#${l}`, ham(`${dl}?`, [G(l)], (g) => cong(g(G(l)).map(Math.abs)))])),
     'giam[*].ma': MA, 'giam[*].ten': CHU, ...luatMonApp('dong', 'tam_tinh_dong', 'tam_tinh_ly'), 'ma_giam_loi.code': MA, 'ma_giam_loi.error': CHU,
     ...theo('voucher_loi[].', [['code', MA], ['error', CHU], ['ma', MA]]), ...theo('vouchers_xet[].', [['dung_duoc', CO], ['ly_do', CHU], ['ma', MA], ['code', MA]]) },
 };
-const DAT_APP = { truong: { ...TRA_LOI, tong: 'tong', con_lai: 'con_lai', giu_vi: 'tru_vi?', tra_qua_chao_mung: 'qua_dat?', ma_don: MA, 'qr.chuoi': MA, 'qr.het_han': GIO,
+const DAT_APP = { truong: { ...TRA_LOI, tong: 'tong', con_lai: 'con_lai', giu_vi: 'tru_vi?', tra_qua_chao_mung: 'qua_dat?', ma_don: MA, '#qr': qrTien('qr.chuoi'), 'qr.het_han': GIO,
   so_hd: MA, tien_trinh: CHU, trung: CO } };
 
 /** Một đơn trong Lịch sử đơn App (donApp.js tomDon): giam = hạng + Giờ vàng + đợt + mã / voucher món (không phí giao); tra[] = dòng đã trả. */
@@ -376,6 +390,13 @@ const TU_CHOI = { truong: { ...TRA_LOI, code: MA, error: CHU, ly_do: CHU, ma: MA
  *  D30 tự so order.id với đơn của lần chốt được. */
 const CHOT_LAP = { truong: { ...TRA_LOI, lap_lai: CO, 'order.id': MA, 'order.code': MA } };
 
+/** KHOP-TIEN-2b — GET /api/kh/toi: số dư khách nhìn thấy; GET /api/kh/vi: Σ dòng sổ ví của MỘT đơn (doc_noi.js đưa vào { so_tien } các dòng mới sau đơn). */
+const TOI_APP = { truong: { ...TRA_LOI, 'khach.so_du_vi': 'vi_con', ...theo('khach.', [['sdt', MA], ['ten', CHU], ['ngay_tao', GIO], ['xung_ho', CHU], ['dia_chi', CHU], ['ngay_sinh', GIO], ['email', CHU],
+  ['gioi_tinh', CHU], ['qr', MA], ['hang', CHU], ['hang.ten', CHU], ['hang.id', MA], ['hang.het_han', GIO], ['hang.phan_tram', SUY], ['hang.phan_tram_nhom_dac_biet', SUY], ['qua_chao_mung', CHU], ['qua_chao_mung.con', SUY], ['qua_chao_mung.so_tien', SUY], ['qua_chao_mung.het_han', GIO],
+  ['co_mat_khau', CO], ['co_pin', CO], ['gioi_thieu.ma', MA], ['gioi_thieu.da_moi', DEM], ['gioi_thieu.da_thuong_thang', DEM], ['gioi_thieu.tran_thang', DEM], ['gioi_thieu.bat', CO],
+  ['dong_y_phien_ban', DEM], ['dia_chi_ds', CHU], ['the_vi', CO]]) } };
+const VI_APP = { truong: { '#so': ham('vi_app?', ['dong[].so_tien'], (g) => cong(g('dong[].so_tien'))), ...theo('dong[].', [['ngay', GIO], ['loai', CHU], ['ghi_chu', CHU], ['thuong', SUY], ['ma_don', MA], ['qua', SUY], ['het_han', GIO]]) } };
+
 /** Tên nơi → bảng. Hai tên một bảng: câu trả lời cùng dạng mà số mong của thao tác khác (tạo đơn thẳng / chốt; đơn sau đổi cách trả / đơn đã ghi). */
 const NOI = {
   'giỏ quầy': GIO_QUAY, 'phiên thu': PHIEN, 'trả lời chốt': CHOT, 'trả lời tạo đơn thẳng': CHOT, 'màn khách đang thu': MAN_THU, 'màn khách cảm ơn': MAN_CAM_ON,
@@ -383,7 +404,9 @@ const NOI = {
   'dòng đơn báo cáo': DONG_BC, 'sổ ví': SO_VI, 'sổ điểm': SO_DIEM, 'báo giá App': BAO_GIA, 'đặt đơn App': DAT_APP, 'danh sách đơn App': DS_APP,
   'chi tiết đơn App': CT_APP, 'món trong App': MON_APP, 'bill trong App': BILL_APP, 'trả lời huỷ': HUY, 'trả lời hoàn': HOAN, 'trả lời đổi cách trả': DOI_CACH,
   'trả lời nhập mã bill': MA_BILL, 'trả lời thu nợ': THU_NO, 'trả lời bị từ chối': TU_CHOI, 'trả lời chốt lặp lại': CHOT_LAP,
+  // KHOP-TIEN-2b: dòng đơn ở màn Đơn, tờ lưu + tờ in lại của quầy, trang tài khoản / sổ ví / sổ điểm của App
+  'dòng đơn màn Đơn': DONG_MAN, 'tờ lưu quầy': TO, 'cây tờ lưu': CAY_TO, 'tài khoản App': TOI_APP, 'sổ ví App': VI_APP, 'sổ điểm App': SO_DIEM,
   'đặt đơn App (gửi lại)': DAT_APP,   // lần gửi thứ hai cùng khoá gửi trả lại ĐÚNG đơn (donApp.js traDon) — cùng bảng, cùng số mong
 };
 
-module.exports = { NOI, LY_DO, bo, cho, ham, sang, soTien, tuTo, diemTo };
+module.exports = { NOI, LY_DO, bo, cho, ham, sang, soTien, tuTo, diemTo, tienTrongQr };

@@ -34,10 +34,10 @@ const xemMan = async (K) => (await fetch(K.m.goc + '/man-khach/trang-thai', { he
 
 /** Đơn quầy. kh = khách (hoặc null = vãng lai), ma / vouchers = mã đã dựng, tra = { cach: 'tien_mat' | 'ck_tay' | 'payos' | 'tai_khoan' | 'thang',
  *  tru_vi, khach_dua (null = vừa đủ) }. Trả { ok, id, tinh, phien, chot, thang, khach_dua, man, tra_loi, loi } — loi = câu trả lời bị từ chối (status + code). */
-async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra, ct = null }) {
+async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra, ct = null, me = null }) {
   const goi = K.ctx.goiThang;
   const don = { items: gio.map((g) => dongQuay(K, g)), ...(kh ? { customer_phone: kh.sdt } : {}), ...(ma ? { discount_code: ma } : {}),
-    ...(vouchers.length ? { vouchers } : {}), ...(ct ? { chuong_trinh_id: K.ct[ct], da_xem_giay_to: true } : {}) };   // CT-1c: đúng hai trường màn Bán hàng gửi
+    ...(vouchers.length ? { vouchers } : {}), ...(ct ? { chuong_trinh_id: K.ct[ct], da_xem_giay_to: true } : {}), ...(me ? { parent_phone: me.sdt } : {}), ...(tra.them || {}) };   // KHOP-TIEN-2b: SĐT mẹ · trường lạ gửi kèm (chiết khấu gõ tay). CT-1c: đúng hai trường màn Bán hàng gửi
   const tinh = await goi('chu', 'POST', '/orders/tinh-thu', don);
   if (tinh.status !== 200) return { ok: false, loi: tinh, tinh };
   if (tra.cach === 'thang') {   // POST /orders thẳng — chỉ tiền mặt (cổng taoDon chặn ví / CK)
@@ -45,7 +45,7 @@ async function datQuay(K, gio, kh, { ma = null, vouchers = [], tra, ct = null })
     const r = await goi('chu', 'POST', '/orders', { ...don, payment_method: 'cash', cash_amount: tinh.total, cash_received: khachDua });
     return r.status === 200 ? { ok: true, id: r.order.id, tinh, chot: r, thang: true, khach_dua: khachDua } : { ok: false, loi: r, tinh };
   }
-  let p = await goi('chu', 'POST', '/thanh-toan/phien', { cach: tra.cach, don, ...(tra.tru_vi ? { tru_tai_khoan: true, pin: PIN } : {}) });
+  let p = await goi('chu', 'POST', '/thanh-toan/phien', { cach: tra.cach, don, ...(tra.tru_vi ? { tru_tai_khoan: true, pin: PIN } : {}), ...(tra.tru_vi_me ? { tru_tai_khoan_me: true, pin_me: PIN } : {}) });
   if (p.code === 'CACH_KHONG_KHOP' && tra.tru_vi) {   // tài khoản đủ trả cả đơn → màn chuyển sang "trả đủ bằng tài khoản" (máy chủ đòi đúng vậy)
     tra = { ...tra, cach: 'tai_khoan' };
     p = await goi('chu', 'POST', '/thanh-toan/phien', { cach: 'tai_khoan', don, tru_tai_khoan: true, pin: PIN });

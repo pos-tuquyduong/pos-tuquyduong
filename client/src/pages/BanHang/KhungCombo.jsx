@@ -1,18 +1,20 @@
 /**
  * COMBO-1b — khung chọn combo: mỗi ô một hàng nút (mặc định chọn sẵn), dưới món đã chọn là topping của CHÍNH món đó, mua kèm, ghi chú, số lượng.
  * Mở lại từ dòng giỏ để sửa / xoá (có `dong`). Dòng nền xanh lấy số từ POST /orders/tinh-thu của RIÊNG combo này — màn không tự tính tiền.
+ * COMBO-1d: `kenh` = { bang, ten } khi bán trên sàn — combo truyền vào đã ở giá sàn; dòng nền xanh cộng từ bảng giá máy chủ dựng, không hỏi tinh-thu (giá quầy).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { ordersApi } from '../../utils/api';
 import { kiemTraThem, loiTinhGia, thanTinhThu, toppingMoi, tpCanTrongGio } from './tinh';
-import { cauTinhCombo, chonMacDinh, chonMonO, cungMon, luaChonO, nhanLuaChon, phanTrongCombo, thieuMon } from './combo';
+import { cauComboKenh, dongKenh } from './kenh';   // COMBO-1d
+import { cauTinhCombo, chonMacDinh, chonMonO, cungMon, khoaChonCombo, luaChonO, nhanLuaChon, phanTrongCombo, thieuMon } from './combo';
 import { LuoiTopping, TOPPING_PHAN_MAC_DINH, tonCua, toppingCua } from './KhungChonMon';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const CHUA_BAN = 'Chưa bán được';
 const DO_TRE_HOI_MS = 200;   // gom các lần chạm liên tiếp thành một lần hỏi máy chủ
 
-export default function KhungCombo({ combo, dong, sp, gio, khach, hang, giaMon, giaTopping, noi, onLuu, onXoa, onMuaKem, onDong }) {
+export default function KhungCombo({ combo, dong, sp, gio, khach, hang, giaMon, giaTopping, noi, kenh, onLuu, onXoa, onMuaKem, onDong }) {
   const [chon, setChon] = useState(() => (dong?.chon.length === combo.o.length ? dong.chon : chonMacDinh(combo)));
   const [ghiChu, setGhiChu] = useState(dong?.note || '');
   const [sl, setSl] = useState(dong?.quantity || 1);
@@ -24,8 +26,9 @@ export default function KhungCombo({ combo, dong, sp, gio, khach, hang, giaMon, 
   const dongMoi = { combo_id: combo.id, combo, product_name: combo.ten, unit_price: combo.gia, quantity: sl, note: ghiChu.replace(/\s+/g, ' ').trim(), topping: [], chon };
 
   // Hỏi máy chủ giá của riêng combo (khách đang chọn → % hạng). Ghi chú không đổi giá nên không nằm trong khoá.
-  const khoa = JSON.stringify(thanTinhThu([{ ...dongMoi, note: '' }], khach, ''));
+  const khoa = kenh ? '' : JSON.stringify(thanTinhThu([{ ...dongMoi, note: '' }], khach, ''));
   useEffect(() => {
+    if (!khoa) return undefined;
     let huy = false;
     const h = setTimeout(() => {
       ordersApi.tinhThu(JSON.parse(khoa)).then((kq) => { if (!huy) setGia({ khoa, kq, loi: '' }); }, (e) => { if (!huy) setGia({ khoa, kq: null, loi: loiTinhGia(e) }); });
@@ -33,7 +36,7 @@ export default function KhungCombo({ combo, dong, sp, gio, khach, hang, giaMon, 
     return () => { huy = true; clearTimeout(h); };
   }, [khoa]);
   const dungKhoa = gia.khoa === khoa;
-  const cau = dungKhoa ? cauTinhCombo(gia.kq, combo.cong_hang ? combo.hang_pt?.[hang?.tier_id] : 0) : '';
+  const cau = kenh ? cauComboKenh(kenh.bang, dongMoi) : dungKhoa ? cauTinhCombo(gia.kq, combo.cong_hang ? combo.hang_pt?.[hang?.tier_id] : 0) : '';
 
   // Tồn: món / topping của khung này + các dòng KHÁC trong giỏ không vượt số còn (máy chủ vẫn kiểm lại khi thu).
   const con = (p) => tonCua(p) - tpCanTrongGio(gio, p.id, dong?.key);
@@ -50,7 +53,9 @@ export default function KhungCombo({ combo, dong, sp, gio, khach, hang, giaMon, 
   };
   const bot = (x, t) => dat(thayO(x.o, { ...x, topping: x.topping.map((y) => (y.product_id === t.id ? { ...y, so_phan: y.so_phan - 1 } : y)).filter((y) => y.so_phan > 0) }), sl);
   const muaKem = combo.mua_kem.map((id) => theoId.get(id)).filter(Boolean);
-  const luu = () => { const l = thieu(chon, sl); if (l) setBao(l); else onLuu(dongMoi); };
+  // COMBO-1d: dòng sàn đã ✎ sửa giá — chỉ đổi số lượng / ghi chú thì giữ giá sửa; đổi món / topping thì về giá sàn
+  const giuGiaSua = kenh && dong?.gia_sua != null && khoaChonCombo(dong) === khoaChonCombo(dongMoi) ? { gia_sua: dong.gia_sua, sua_boi: dong.sua_boi } : {};
+  const luu = () => { const l = thieu(chon, sl); if (l) setBao(l); else onLuu({ ...dongMoi, ...giuGiaSua }); };
 
   return (
     <div className="bh-lop" onClick={onDong}>
@@ -80,10 +85,10 @@ export default function KhungCombo({ combo, dong, sp, gio, khach, hang, giaMon, 
             </div>
           );
         })}
-        <div className="bh-kq-combo" role="status">{cau || (dungKhoa && gia.loi) || 'Đang hỏi máy chủ giá…'}</div>
+        <div className="bh-kq-combo" role="status">{cau || (kenh ? `Combo không còn bán trên ${kenh.ten}` : (dungKhoa && gia.loi) || 'Đang hỏi máy chủ giá…')}</div>
         {muaKem.length > 0 && (
           <div>
-            <div className="bh-muc-nho">Mua kèm · giá thường như món lẻ</div>
+            <div className="bh-muc-nho">Mua kèm · giá {kenh ? kenh.ten : 'thường'} như món lẻ</div>
             <div className="bh-chip-hang">
               {muaKem.map((p) => {
                 const daCo = gio.filter((m) => m.product_id === p.id).reduce((s, m) => s + m.quantity, 0);
@@ -104,7 +109,7 @@ export default function KhungCombo({ combo, dong, sp, gio, khach, hang, giaMon, 
           <b>{sl}</b>
           <button onClick={() => dat(chon, sl + 1, true)} aria-label="Thêm một combo">+</button>
         </div>
-        <button className="bh-nut" onClick={luu}>{dong ? 'Lưu' : 'Thêm vào giỏ'}{dungKhoa && gia.kq ? ` · ${vnd(gia.kq.total)}` : ''}</button>
+        <button className="bh-nut" onClick={luu}>{dong ? 'Lưu' : 'Thêm vào giỏ'}{kenh ? ` · ${vnd(dongKenh(kenh.bang, { ...dongMoi, ...giuGiaSua }).tien)}` : dungKhoa && gia.kq ? ` · ${vnd(gia.kq.total)}` : ''}</button>
         {dong && <button className="bh-nut bh-phu" onClick={onXoa}>Xoá khỏi giỏ</button>}
       </div>
     </div>

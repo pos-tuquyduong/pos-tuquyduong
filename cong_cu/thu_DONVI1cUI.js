@@ -124,7 +124,7 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[D] Đối soát · Sổ sách · Kênh — ghi rõ số của hộ nào, số nào của cả quán');
   await chay('D', async () => {
-    const M = await dung("export { default as DoiSoat } from './components/DoiSoat.jsx'; export { BangSoSach } from './components/SoSach.jsx'; export { default as Kenh } from './pages/Kenh/BaoCaoKenh.jsx'; export * from './components/hoQuay.js';");
+    const M = await dung("export { default as DoiSoat } from './components/DoiSoat.jsx'; export { BangSoSach } from './components/SoSach.jsx'; export { default as Kenh } from './pages/Kenh/BaoCaoKenh.jsx'; export { default as BaoCaoSan } from './pages/Kenh/BaoCaoSan.jsx'; export * from './components/hoQuay.js';");
     const tm = { rong: 1, ban: 1, thu_no: 0, nap_vi: 0, tra_ra: 0 };
     const the = { so_the: 1, vao_tk: 5, khach_tra: 5 };
     const kq = (ho) => ({ ket_qua: 'DO', kieu: 'thang', tu: '2026-12-01', den: '2026-12-31', hom_nay: '2026-12-26', bat_bien: [], cach_xu_ly: {}, so_luong: { do: 2, can_xem: 0, cu: 0, da_xu_ly: 0 }, can_xem: [], cu: [], da_xu_ly: [],
@@ -191,6 +191,11 @@ async function main() {
     const kA = cho(), kB = cho(); G.bao.length = 0; G.api.kenhApi.baoCao = async () => kA.p; hoK = HO1; await M.guiNhip(); await mk.on(); G.api.kenhApi.baoCao = async () => kB.p; hoK = HO2; await M.guiNhip(); await mk.on();
     kA.hong(); await mk.on(); const kGiua = [mk.chu().includes('LƯỢT CŨ HỎNG'), G.bao.length]; kB.hong(); await mk.on();
     k('D14 Kênh bán: lượt cũ hỏng → không báo; lượt mới hỏng → báo', js(kGiua) === js([false, 0]) && mk.chu().includes('LƯỢT CŨ HỎNG') && G.bao.length === 1, js([kGiua, G.bao]));
+    // ghép COMBO-1d: phần Báo cáo trong "Bán trên sàn" đọc CÙNG cửa với Kênh bán → cùng luật ghi hộ
+    let hoS = HO1, goiS = 0; const san = async (ho) => { goiS = 0; G.api = { kenhApi: { baoCao: async () => { goiS++; return kb(ho && hoS); } }, api: { post: async () => HAI(hoS) } }; await M.guiNhip(); const x = moMan(M.BaoCaoSan, { kenh: { id: 1, ten: 'GrabFood' } }); await x.on(); return x; };
+    const xs = await san(true), sTruoc = [xs.chu().includes(`Số của ${TEN1}`), goiS]; hoS = HO2; await M.guiNhip(); await xs.on(); const s3 = xs.chu(), goiSau = goiS;
+    k('D15 Bán trên sàn › Báo cáo: ghi hộ, đổi hộ thì tải lại đúng một lần; dự kiến của hộ và của cả quán, "sàn đã chuyển" là của cả quán', js([sTruoc, goiSau]) === js([[true, 1], 2]) && s3.includes(`Số của ${TEN2}`) && /Dự kiến sàn trả về ?40\.000đ/.test(s3) && /Dự kiến sàn trả về, cả quán ?100\.000đ/.test(s3) && /27\/12\/2026 ?\(cả quán\)/.test(s3), js([sTruoc, goiSau, s3]));
+    k('D16 Bán trên sàn › Báo cáo, quán một hộ: như cũ (K5)', !/Số của|cả quán/.test((await san(null)).chu()));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -319,6 +324,8 @@ async function main() {
     const n1 = cho(), n2 = cho(); G.bao.length = 0; G.api.reportsApi.daily = async () => n1.p; G.api.api.post = async () => HAI(HO1); await M.guiNhip(); await mn.on(); G.api.reportsApi.daily = async () => n2.p; G.api.api.post = async () => HAI(HO2); await M.guiNhip(); await mn.on();
     n1.hong(); await mn.on(); const nGiua = [G.bao.length, /Đang tải/.test(mn.chu())]; n2.hong(); await mn.on();
     k('B5 lượt cũ hỏng trước khi lượt mới xong → không báo lỗi cũ, vẫn "Đang tải"; lượt mới hỏng → báo, hết "Đang tải"', js([nGiua, G.bao.length, /Đang tải/.test(mn.chu())]) === js([[0, true], 1, false]), js([nGiua, G.bao]));
+    m = await man(HO2, 'tab=packages'); const gTruoc = m.chu(); G.bao.length = 0; G.api.api.get = async () => { throw new Error('MẤT MẠNG'); }; await m.bam('Đã xong / đã kết thúc');
+    k('B6 Gói SP: tải hỏng → báo lỗi, màn không sập, dòng "Số của" còn đúng hộ của danh sách đang hiện', gTruoc.includes(`Số của ${TEN2}`) && m.chu().includes(`Số của ${TEN2}`) && G.bao.length === 1, js(G.bao));
     m = await man(null); const b = m.chu(); await m.bam('Chiết khấu'); const c = m.chu(); await m.bam('Gói SP');
     k('B3 quán một hộ: không dòng "Số của" ở tab nào (K5)', ![b, c, m.chu()].some((x) => /Số của/.test(x)));
   });

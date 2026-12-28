@@ -22,7 +22,8 @@
  *               he_so (hệ số điểm lúc bán, 0 = tắt), gv: { pt } | { tru } | null, dot: { pt, cong_hang } | null }
  *   dòng combo (COMBO-1c) = { loai: 'combo', gia (giá combo), sl, h (% hạng RIÊNG của combo), tich_diem, cho_voucher,
  *               o: [{ le (giá lẻ món MẶC ĐỊNH của ô), chenh, he_so, topping: [{ gia, phan, h, he_so }] }] } — moDong mở ra từng món
- *   ma = { loai: 'percent' | 'fixed', gia_tri, tran, mot_mon: chỉ số dòng | null, dung_chung } | null
+ *   ma = { loai: 'percent' | 'fixed', gia_tri, tran, mot_mon: chỉ số dòng | null, dung_chung } | { sai: true } (mã không có thật) | null
+ *   voucher_toi_da = số voucher tối đa một đơn (QĐ 216, Cài đặt) — vắng = 3
  *   vouchers = [{ loai, gia_tri, tran, ship, dong: [chỉ số dòng] | null }]
  *   giao = { phi, giam_aha } | null
  *   khach = { tk (có tài khoản), kha_dung, qua (quà chào mừng trong kha_dung), kha_dung_me }
@@ -68,9 +69,9 @@ function chanCombo(dsCombo, ma, vouchers, flash) {
   return [ma, ...vouchers].some((v) => v && !comboNhan(dsCombo, v)) ? 'combo_chi_voucher_tien' : null;
 }
 
-/** Tiền giảm hạng của một dòng. SUA-TIEN-1 Q4 (chủ quán chốt "từng ly", ghi trong phiếu SUA-TIEN-1): làm tròn trên MỘT ly rồi nhân số lượng. Bộ đơn cũ của
- *  KHOP-TIEN viết trước quyết định đó nên còn làm tròn theo dòng (Phát hiện COMBO-1c) — `tungLy` bật cho đơn có combo. */
-const giamHangDong = (gia, sl, h, tungLy) => (h > 0 ? (tungLy ? pt(gia, h) * sl : pt(gia * sl, h)) : 0);
+/** Tiền giảm hạng của một dòng. SUA-TIEN-1 Q4 (chủ quán chốt "từng ly", ghi trong phiếu SUA-TIEN-1): làm tròn trên MỘT ly rồi nhân số lượng — MỌI đơn (KHOP-TIEN-2b: trước
+ *  đó đơn không combo còn tính theo dòng như quyết định cũ 22.12, sinh 228 dòng lệch giả). */
+const giamHangDong = (gia, sl, h) => (h > 0 ? pt(gia, h) * sl : 0);
 
 /** QĐ 57-58, 363, 485-487: giá Giờ vàng một đơn vị. { pt } → giá × (1 − pt%); { tru } ("giá còn lại") → cỡ Thường = giá còn lại, cỡ khác giữ
  *  chênh lệch (tru = giá Thường − giá còn lại). Không thấp hơn giá dòng / ≤ 0 → không có Giờ vàng. Topping chỉ giảm khi chính nó có mức. */
@@ -82,8 +83,8 @@ function giaGioVang(gia, muc) {
 
 /** QĐ 488-493, 508 (luật B): giá dòng sau đợt + hạng. Trả { nen (giá đơn vị sau đợt, hoặc giá gốc), dungDot, giamHang (theo DÒNG) }.
  *  Có tích "+ Hạng": hạng tính tiếp trên giá đợt. Không tích: lấy cách LỢI hơn (đợt HOẶC hạng); bằng nhau → đợt. */
-function giaLuatB(gia, sl, h, dot, tungLy = false) {
-  const giam = (g) => giamHangDong(g, sl, h, tungLy);
+function giaLuatB(gia, sl, h, dot) {
+  const giam = (g) => giamHangDong(g, sl, h);
   const gd = dot && dot.pt > 0 ? gia - pt(gia, dot.pt) : null;
   if (gd == null) return { nen: gia, dungDot: false, giamHang: giam(gia) };
   if (h > 0 && !dot.cong_hang) {
@@ -97,13 +98,13 @@ function giaLuatB(gia, sl, h, dot, tungLy = false) {
 /** QĐ 91-92, 133-135, 200-203 + 57-58: giá từng dòng. Đơn có Giờ vàng ở bất kỳ dòng nào → tắt hạng CẢ đơn (CHÉP TỪ CODE — QĐ 57-58 chỉ nói "Giờ vàng
  *  KHÔNG cộng thêm giảm hạng"). Dòng có đợt chỉ lấy Giờ vàng khi giá Giờ vàng thấp hơn hẳn giá luật B (QĐ 491 "Trùng Giờ vàng: giá thấp hơn").
  *  Dòng thẻ / nạp / gift / gói: đủ giá. */
-function giaCacDong(dong, tungLy = false) {
+function giaCacDong(dong) {
   const xet = (coHang) => dong.map((d) => {
     if (!laMonThuong(d)) return null;
     const g = giaGioVang(d.gia, d.gv);
     if (g == null) return null;
     if (!d.dot) return g;
-    const b = giaLuatB(d.gia, d.sl, coHang ? d.h : 0, d.dot, tungLy);
+    const b = giaLuatB(d.gia, d.sl, coHang ? d.h : 0, d.dot);
     return g * d.sl < b.nen * d.sl - b.giamHang ? g : null;
   });
   let gv = xet(true);
@@ -113,7 +114,7 @@ function giaCacDong(dong, tungLy = false) {
     const goc = d.gia * d.sl;
     if (!laMonThuong(d)) return { goc, gv: null, dot: null, giamGv: 0, giamDot: 0, giamHang: 0, cuoi: goc, flash };
     if (gv[i] != null) return { goc, gv: gv[i], dot: null, giamGv: (d.gia - gv[i]) * d.sl, giamDot: 0, giamHang: 0, cuoi: gv[i] * d.sl, flash };
-    const b = giaLuatB(d.gia, d.sl, flash ? 0 : d.h, d.dot, tungLy);
+    const b = giaLuatB(d.gia, d.sl, flash ? 0 : d.h, d.dot);
     const giamDot = b.dungDot ? (d.gia - b.nen) * d.sl : 0;
     return { goc, gv: null, dot: b.dungDot ? b.nen : null, giamGv: 0, giamDot, giamHang: b.giamHang, cuoi: goc - giamDot - b.giamHang, flash };
   });
@@ -144,8 +145,8 @@ function tienMa(ma, dong, cacDong, coHang) {
 }
 
 /** QĐ 95 (26.10): mã và giá hạng — máy chọn cách LỢI hơn cho khách (dung_chung = cài đặt loại mã cho dùng chung → cả hai). Bằng nhau → giữ hạng. */
-function chonMaHayHang(dong, ma, tungLy = false) {
-  const cacDong = (coHang) => giaCacDong(coHang ? dong : dong.map((d) => ({ ...d, h: 0 })), tungLy);
+function chonMaHayHang(dong, ma) {
+  const cacDong = (coHang) => giaCacDong(coHang ? dong : dong.map((d) => ({ ...d, h: 0 })));
   const coH = cacDong(true);
   const giamHang = coH.reduce((s, r) => s + r.giamHang, 0);
   if (!ma) return { coHang: true, cac: coH, giamMa: 0 };
@@ -203,6 +204,10 @@ function chiaTra(tong, khach, tra, coChiTienThat) {
   const truViMe = tra.tru_vi_me ? Math.min(khach.kha_dung_me || 0, tong - truVi) : 0;
   return { truVi, truViMe, quaDung: Math.min(khach.qua || 0, truVi), conLai: tong - truVi - truViMe };
 }
+
+/** SUA-TIEN-1 C5 (chủ quán 23.12): điểm DỰ KIẾN ở giỏ / báo giá trừ sẵn quà chào mừng khách đang có (chưa biết khách trả cách nào). Khách trả tiền mặt không đụng ví
+ *  thì điểm cộng thật NHIỀU hơn số hứa, không bao giờ ít hơn. */
+const quaSeTru = (khach, tong) => (khach ? Math.min(khach.qua || 0, khach.kha_dung || 0, tong) : 0);
 
 /** QĐ 92, 136, 204, 290, 543, 561-564: điểm = tiền khách trả THẬT (tiền mặt trước làm tròn + CK + tài khoản, KHÔNG phần quà, KHÔNG phí giao), phân
  *  theo giá dòng; dòng tắt điểm không tính, dòng × hệ số; làm tròn xuống MỘT lần cuối đơn. Đơn nạp / gift: 0. Đơn Giờ vàng: 0 (CHÉP TỪ CODE
@@ -277,8 +282,9 @@ function tinhDonCt(don) {
   return {
     tam_tinh: tamTinh, giam_gv: 0, giam_dot: 0, giam_hang: giamHang, giam_ma: giamMa, giam_voucher: v.giamMon, giam_ship: 0, giam_aha: 0, voucher_tung: v.tung, phi_khach: 0, tong,
     flash: false, co_hang: giamHang > 0, tru_vi: c.truVi, tru_vi_me: c.truViMe, qua_dung: c.quaDung, con_lai: c.conLai, lam_tron: lt.lamTron, tien_le: lt.tienLe,
-    tien_mat_thu: tienMatThu, chuyen_khoan: tra.cach === 'tien_mat' ? 0 : c.conLai, tra_lai: tra.cach === 'tien_mat' && tra.khach_dua != null ? tra.khach_dua - tienMatThu : 0,
+    tien_mat_thu: tienMatThu, chuyen_khoan: tra.cach === 'tien_mat' ? 0 : c.conLai, tra_lai: tra.cach === 'tien_mat' && tra.khach_dua != null && c.conLai > 0 ? tra.khach_dua - tienMatThu : 0,
     diem: ct.tich_diem ? diemDon({ cac, dong: cac, tong, phiKhach: 0, quaDung: c.quaDung, per: diem.per, flash: false }) : 0,
+    diem_du_kien: ct.tich_diem ? diemDon({ cac, dong: cac, tong, phiKhach: 0, quaDung: quaSeTru(khach, tong), per: diem.per, flash: false }) : 0,
     dong: cac.map((r) => ({ goc: r.goc, gv: null, dot: null, giam_hang: r.giamHang, cuoi: r.cuoi, ct: r.ct, phan: r.phan })),
     giam_ct: phan('mien') + phan('giam'), ct_mien: phan('mien'), ct_giam: phan('giam'), ct_khong_diem: !ct.tich_diem,
   };
@@ -287,16 +293,18 @@ function tinhDonCt(don) {
 /** Cả đơn. Trả mọi số mà các nơi hiện phải khớp, hoặc { chan: '<lý do>' } khi luật CHẶN đơn (vd voucher % trong Giờ vàng). */
 function tinhDon(don) {
   if (don.ct) return tinhDonCt(don);   // CT-1c
-  const { ma = null, vouchers = [], giao = null, khach = null, tra = { cach: 'tien_mat' }, diem = {} } = don;
-  const dsCombo = don.dong.filter((d) => d.loai === 'combo'), tungLy = dsCombo.length > 0;
+  const { vouchers = [], giao = null, khach = null, tra = { cach: 'tien_mat' }, diem = {} } = don;
+  const ma = don.ma && !don.ma.sai ? don.ma : null;   // KHOP-TIEN-2b: mã không có thật → bán như không mã (POST /orders bỏ mã, tinh-thu báo lỗi cho giỏ — D3 thu_P26c)
+  if (vouchers.length > (don.voucher_toi_da ?? 3)) return { chan: 'qua_so_voucher' };   // QĐ 216
+  const dsCombo = don.dong.filter((d) => d.loai === 'combo');
   const dong = moDong(don.dong);
   if (dsCombo.length) {
-    const chan = chanCombo(dsCombo, ma, vouchers, giaCacDong(dong, tungLy).some((r) => r.flash));
+    const chan = chanCombo(dsCombo, ma, vouchers, giaCacDong(dong).some((r) => r.flash));
     if (chan) return { chan };
   }
   const tamTinh = dong.reduce((s, d) => s + d.gia * d.sl, 0);
   if (ma && ma.mot_mon != null && dongMotMon(ma.mot_mon, dong) == null) return { chan: 'ma_khong_co_mon' };   // quầy: 400 MA_KHONG_CO_MON
-  const chon = chonMaHayHang(dong, ma, tungLy);
+  const chon = chonMaHayHang(dong, ma);
   const cac = chon.cac;
   const flash = cac.some((r) => r.flash);
   if (flash && ma && ma.loai === 'percent') return { chan: 'ma_phan_tram_trong_gio_vang' };   // CHÉP TỪ CODE (6): QĐ 216 chỉ nói voucher %, orders.js F2 chặn cả mã %
@@ -316,13 +324,14 @@ function tinhDon(don) {
   const khongTron = dong.some((d) => d.loai === 'nap' || d.loai === 'gift');
   const lt = tra.cach === 'tien_mat' ? lamTron(c.conLai, !!(khach && khach.tk), khongTron) : { lamTron: 0, tienLe: null };
   const tienMatThu = tra.cach === 'tien_mat' ? c.conLai + lt.lamTron : 0;
-  const traLai = tra.cach === 'tien_mat' && tra.khach_dua != null ? tra.khach_dua - tienMatThu : 0;
+  const traLai = tra.cach === 'tien_mat' && tra.khach_dua != null && c.conLai > 0 ? tra.khach_dua - tienMatThu : 0;   // tài khoản đã trả đủ thì không ai cầm tiền khách (KHOP-TIEN-2b)
   return {
     tam_tinh: tamTinh, giam_gv: giamGv, giam_dot: giamDot, giam_hang: giamHang, giam_ma: chon.giamMa, giam_voucher: v.giamMon, giam_ship: v.giamShip,
     giam_aha: giamAha, voucher_tung: v.tung, phi_khach: phiKhach, tong, flash, co_hang: chon.coHang,
     tru_vi: c.truVi, tru_vi_me: c.truViMe, qua_dung: c.quaDung, con_lai: c.conLai,
     lam_tron: lt.lamTron, tien_le: lt.tienLe, tien_mat_thu: tienMatThu, chuyen_khoan: tra.cach === 'tien_mat' ? 0 : c.conLai, tra_lai: traLai,
     diem: diemDon({ cac, dong, tong, phiKhach, quaDung: c.quaDung, per: diem.per, flash }),
+    diem_du_kien: diemDon({ cac, dong, tong, phiKhach, quaDung: coChiTienThat ? 0 : quaSeTru(khach, tong), per: diem.per, flash }),
     dong: cac.map((r, i) => ({ goc: r.goc, gv: r.gv, dot: r.dot, giam_hang: r.giamHang, cuoi: r.cuoi, ...(dong[i].combo ? { combo: dong[i].combo } : {}) })),
     ...(dsCombo.length ? soCombo(dsCombo, dong) : {}),
   };
@@ -332,7 +341,8 @@ function tinhDon(don) {
  *  → giữ cái đầu; mã giảm không áp được thì bỏ mã. LẶP tới khi hết chặn — các luật mềm XẾP CHỒNG (Giờ vàng + mã % + voucher % → bỏ cả hai; soát vòng 3,
  *  tầng đầy đủ S307). Trả kết quả tinhDon của đơn sau khi bỏ. */
 function boMem(d, chan) {
-  if (chan === 'ma_khong_co_mon' || chan === 'ma_phan_tram_trong_gio_vang') return { ...d, ma: null };   // mã hỏng: báo ma_giam_loi, đặt không mã
+  if (chan === 'qua_so_voucher') return { ...d, vouchers: d.vouchers.slice(0, d.voucher_toi_da ?? 3) };   // App: nhận N cái đầu theo thứ tự khách chọn
+  if (['ma_khong_co_mon', 'ma_phan_tram_trong_gio_vang'].includes(chan)) return { ...d, ma: null };   // mã hỏng: báo ma_giam_loi, đặt không mã
   if (chan === 'voucher_phan_tram_trong_gio_vang') return { ...d, vouchers: d.vouchers.filter((v) => v.ship || v.loai !== 'percent') };
   if (chan === 'hai_voucher_phan_tram') {
     const dau = d.vouchers.findIndex((v) => !v.ship && v.loai === 'percent');
