@@ -20,15 +20,17 @@ const TAB = [['etax', 'Gõ vào eTax'], ['so', 'Sổ doanh thu'], ['loai', 'Lo�
 export default function Thue() {
   const namNay = Number(ngayVN().slice(0, 4)), doiHo = useDoiHo(), chuQuan = useAuth().user?.role === 'owner';
   const [nam, setNam] = useState(namNay);
+  const [hoXem, setHoXem] = useState(null);   // null = hộ đang bán; id = đang xem một hộ đã tắt
   const [tab, setTab] = useState('etax');
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState('');
   const luot = useRef(0);   // đổi năm / đổi hộ nhanh → chỉ câu trả lời mới nhất được vẽ
   const tai = async () => {
     const l = ++luot.current;
-    try { const r = await thueApi.nam(nam); if (l === luot.current) { setD(r); setLoi(''); } } catch (e) { if (l === luot.current) { setD(null); setLoi(lyDoLoi(e)); baoLoiTu('tải số thuế', e); } }
+    try { const r = await thueApi.nam(nam, hoXem); if (l === luot.current) { setD(r); setLoi(''); } } catch (e) { if (l === luot.current) { setD(null); setLoi(lyDoLoi(e)); baoLoiTu('tải số thuế', e); } }
   };
-  useEffect(() => { setD(null); tai(); }, [nam, doiHo]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setHoXem(null); }, [doiHo]);
+  useEffect(() => { setD(null); tai(); }, [nam, hoXem, doiHo]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loi) return <div className="card"><p>Chưa tải được số thuế: {loi}</p><button type="button" className="btn btn-outline" onClick={() => { setLoi(''); tai(); }}>Tải lại</button></div>;
   if (!d) return <div className="loading">Đang tải...</div>;
@@ -38,6 +40,8 @@ export default function Thue() {
       <div className="thue-dau">
         <div className="thue-hai"><b className="thue-ho">{tenDai(d.ho.ten)}</b>
           <select className="input" aria-label="Năm" value={nam} onChange={(e) => setNam(Number(e.target.value))}>{nam_.map((n) => <option key={n} value={n}>Năm {n}</option>)}</select></div>
+        {d.ho.da_tat ? <p className="thue-nho">Hộ này đã tắt, vẫn xem và khai được phần đã bán. <button type="button" className="btn btn-outline" onClick={() => setHoXem(null)}>Về hộ đang bán</button></p>
+          : d.ho_da_tat.map((h) => <button key={h.id} type="button" className="btn btn-outline" onClick={() => setHoXem(h.id)}>Xem hộ đã tắt: {h.ten}</button>)}
         <div className="thue-tong">{vnd(d.tong)}</div>
         <div className="thue-thanh" role="progressbar" aria-label="So với mốc doanh thu một năm" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, d.phan_tram)}><i style={{ width: `${Math.min(100, d.phan_tram)}%` }} /></div>
         <p className={d.vuot ? 'thue-sai' : 'thue-nho'}>{String(d.phan_tram).replace('.', ',')}% của mốc {vnd(d.moc)} một năm. {cauMoc(d)}</p>
@@ -46,7 +50,7 @@ export default function Thue() {
       <div className="thue-tab" role="tablist">{TAB.map(([ma, ten]) => <button key={ma} type="button" role="tab" aria-selected={tab === ma} onClick={() => setTab(ma)}>{ten}</button>)}</div>
       {tab === 'etax' && <Etax key={`${d.ho.id}-${d.nam}`} d={d} chuQuan={chuQuan} daDoi={setD} />}
       {tab === 'so' && <SoDoanhThu key={`${d.ho.id}-${d.nam}`} d={d} />}
-      {tab === 'loai' && <LoaiHinh key={d.ho.id} d={d} chuQuan={chuQuan} daDoi={tai} />}
+      {tab === 'loai' && <LoaiHinh key={`${d.ho.id}-${d.nam}`} d={d} chuQuan={chuQuan} daDoi={tai} />}
     </div>
   );
 }

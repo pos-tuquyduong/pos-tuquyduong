@@ -6,9 +6,6 @@ import HoiPin from '../../components/HoiPin';
 import LoiO from '../../components/LoiO';
 import { so, vnd, docSo, chuPt, docPt } from './chung';
 
-/** Loại hình đang tính cho một món: món → nhóm → quán (như máy chủ, chỉ để hiện chữ "khác quán"). */
-const cuaMon = (dat, m, quan) => dat.mon[m.id] || dat.nhom[m.nhom] || quan;
-
 function BangLuat({ luat }) {
   return <table className="thue-tl"><thead><tr><th>Loại hình</th><th>GTGT</th><th>TNCN</th></tr></thead><tbody>{luat.nghe.map((n) => <tr key={n.ma}><td>{n.goi}</td><td>{chuPt(n.gtgt)}%</td><td>{chuPt(n.tncn)}%</td></tr>)}</tbody></table>;
 }
@@ -47,15 +44,15 @@ export default function LoaiHinh({ d, chuQuan, daDoi }) {
   const [loi, setLoi] = useState('');
   const [viec, setViec] = useState(null);   // { ten, lam(pin) } đang chờ PIN
   const [nhap, setNhap] = useState(false);
-  const tai = async () => { setLoi(''); try { setX(await thueApi.loaiHinh()); } catch (e) { setLoi(lyDoLoi(e)); } };
+  const tai = async () => { setLoi(''); try { setX(await thueApi.loaiHinh(d.nam, d.ho.id)); } catch (e) { setLoi(lyDoLoi(e)); } };
   useEffect(() => { tai(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (loi) return <p className="thue-buoc">Chưa tải được: {loi}. <button type="button" className="btn btn-outline" onClick={tai}>Tải lại</button></p>;
   if (!x) return <p className="thue-buoc">Đang tải…</p>;
-  const quan = x.dat.quan || x.mac_dinh;
+  const quan = x.quan;   // loại chính và loại của từng món (m.nghe) do máy chủ tính theo luật của năm đang xem
   const nghe = [...new Map(x.luat.flatMap((l) => l.nghe.map((n) => [n.ma, n]))).values()], ten = (ma) => nghe.find((n) => n.ma === ma)?.goi || ma;
-  const khac = x.mon.filter((m) => cuaMon(x.dat, m, quan) !== quan).length;
-  const dat = (than, chu) => setViec({ ten: chu, lam: async (pin) => { const r = await thueApi.datLoaiHinh({ ...than, pin }); setX({ ...x, dat: r.dat }); baoXong('Đã lưu. Các số ở tab Gõ vào eTax đã chia lại, tổng không đổi'); daDoi(); } });
-  const luat = (lam, chu) => setViec({ ten: chu, lam: async (pin) => { const r = await lam(pin); setX({ ...x, luat: r.luat }); setNhap(false); baoXong('Đã lưu luật thuế'); daDoi(); } });
+  const khac = x.mon.filter((m) => m.nghe !== quan).length;
+  const dat = (than, chu) => setViec({ ten: chu, lam: async (pin) => { setX(await thueApi.datLoaiHinh({ ...than, ho: d.ho.id, nam: d.nam, pin })); baoXong('Đã lưu. Các số ở tab Gõ vào eTax đã chia lại, tổng không đổi'); daDoi(); } });
+  const luat = (lam, chu) => setViec({ ten: chu, lam: async (pin) => { await lam(pin); setNhap(false); await tai(); baoXong('Đã lưu luật thuế'); daDoi(); } });
   const chon = (nhan, v, macDinh, than) => (
     <select className="input" aria-label={nhan} disabled={!chuQuan} value={v || ''} onChange={(e) => dat({ ...than, nghe: e.target.value || null }, nhan)}>
       {macDinh && <option value="">{macDinh}</option>}{nghe.map((n) => <option key={n.ma} value={n.ma}>{n.goi}</option>)}</select>);
@@ -66,7 +63,7 @@ export default function LoaiHinh({ d, chuQuan, daDoi }) {
       <div className="thue-buoc"><h3>1. Cả quán đang tính là</h3>{chon('Loại hình chính của quán', quan, '', { loai: 'quan' })}
         <p className="thue-nho">Mọi món, kể cả món thêm sau này, tự theo loại này. Bạn không phải làm gì thêm.</p></div>
       <div className="thue-buoc"><h3>2. Có món nào khác loại không?</h3><span className="thue-nho">{khac ? `Đang có ${khac} món tính khác quán.` : 'Chưa có, tất cả theo quán.'} Khi bán thêm hàng khác (trà gói, bình nước mua về bán lại) thì bấm vào nhóm để đổi.</span></div>
-      {x.nhom.map((g) => { const mon = x.mon.filter((m) => m.nhom === g.ma), loai = [...new Set(mon.map((m) => cuaMon(x.dat, m, quan)))]; return (
+      {x.nhom.map((g) => { const mon = x.mon.filter((m) => m.nhom === g.ma), loai = [...new Set(mon.map((m) => m.nghe))]; return (
         <details key={g.ma} className="thue-nhom"><summary><b>{g.ten}</b> <small>· {loai.some((l) => l !== quan) ? loai.map(ten).join(' và ') : 'theo quán'}</small></summary>
           {g.ma && <div className="thue-mon"><b>Cả nhóm</b>{chon(`Loại hình nhóm ${g.ten}`, x.dat.nhom[g.ma], 'Theo quán', { loai: 'nhom', khoa: g.ma })}</div>}
           {mon.map((m) => <div key={m.id} className="thue-mon"><span>{m.ten}</span>{chon(`Loại hình ${m.ten}`, x.dat.mon[m.id], 'Theo nhóm', { loai: 'mon', khoa: String(m.id) })}</div>)}</details>); })}

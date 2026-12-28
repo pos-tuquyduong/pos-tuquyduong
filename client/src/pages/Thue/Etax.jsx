@@ -16,7 +16,7 @@ export default function Etax({ d, chuQuan, daDoi }) {
   const danhDau = (x, co) => { const v = { ...daGo }; if (co) v[khoaSo(x)] = x.tien; else delete v[khoaSo(x)]; setDaGo(v); ghiDaGo(d, v); };
   const tongGo = docSo(tong), viSao = viSaoChuaNop(d, daGo, tongGo), lech = tongGo === null ? 0 : tongGo - d.tong;
   const lamPin = async (pin) => {
-    const r = hoi === 'bo' ? await thueApi.boNop(d.nam, pin) : await thueApi.nop({ nam: d.nam, tong: tongGo, ngay_nop: ngay, pin });
+    const r = hoi === 'bo' ? await thueApi.boNop(d.nam, pin, d.ho.id) : await thueApi.nop({ ho: d.ho.id, nam: d.nam, tong: tongGo, ngay_nop: ngay, pin });
     baoXong(hoi === 'bo' ? `Đã bỏ đánh dấu năm ${d.nam}` : `Đã ghi nộp thuế năm ${d.nam}`); daDoi(r);
   };
   return (
@@ -28,6 +28,7 @@ export default function Etax({ d, chuQuan, daDoi }) {
         {d.vuot ? <p className="thue-sai">Hộ đã vượt mốc nên không dùng tờ khai của hộ dưới mốc. Hỏi kế toán trước khi khai.</p>
           : <ol><li>Hộ kinh doanh › Khai thuế</li><li>Tờ khai doanh thu năm, mẫu 01/TKN-CNKD</li><li>Kỳ năm {d.nam}, doanh thu từ {vnd(d.moc)} trở xuống</li></ol>}</div>
       <div className="thue-buoc"><h3>2. Gõ từng số, gõ xong đánh dấu</h3><span className="thue-nho">Mỗi số gõ vào cả hai ô: GTGT và TNCN.</span></div>
+      {d.etax.some((x) => x.tien < 0) && <p className="thue-buoc thue-sai">Có số âm vì đơn kỳ trước bị huỷ hoặc hoàn sau khi đã chốt sổ. eTax không nhận số âm: hỏi kế toán trước khi khai.</p>}
       {!d.etax.length && <p className="thue-buoc">Năm này chưa có doanh thu.</p>}
       {d.etax.map((x) => { const k = khoaSo(x), roi = daGo[k] === x.tien; return (
         <div key={k} className={`thue-so ${roi ? 'roi' : ''}`}>

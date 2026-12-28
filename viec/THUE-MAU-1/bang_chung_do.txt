@@ -1,0 +1,37 @@
+THUE-MAU-1 — bằng chứng đỏ (K3): bài chép vào cây GỐC (viec/DONVI-1c 755de2f4) và chạy, so với code đã vá. 28.12.2026
+
+SỐ CA cong_cu/thu_THUEMAU1.js: 28
+== THUEMAU1 — GỐC: 0 đạt · 3 hỏng · ĐÃ VÁ: 28 đạt · 0 hỏng
+  ✗ A: bài chạy hết mục  — TypeError: T.chiaNguyen is not a function     at /tmp/k3/g/cong_cu/thu_THUEMAU1.js:39:71
+  ✗ B: bài chạy hết mục  — TypeError: L.khoanThue is not a function     at doc (/tmp/k3/g/cong_cu/thu_THUEMAU1.js:72:94)
+  ✗ C: bài chạy hết mục  — TypeError: L.khoanThue is not a function     at doc (/tmp/k3/g/cong_cu/thu_THUEMAU1.js:72:94)
+
+SỐ CA cong_cu/thu_SOTHUE1.js: 66
+== SOTHUE1 — GỐC: 0 đạt · 9 hỏng · ĐÃ VÁ: 66 đạt · 0 hỏng
+  ✗ S: bài chạy hết mục  — TypeError: S.chotBu is not a function     at /tmp/k3/g/cong_cu/thu_SOTHUE1.js:87:88
+  ✗ C1 nhân viên không xem được; quản lý xem được nhưng không đổi được, dù gõ đúng PIN  — [404,404,404,null] ≠ [403,200,403,"CHI_CHU_QUAN"]
+  ✗ C: bài chạy hết mục  — TypeError: Cannot read properties of undefined (reading 'map')     at e (/tmp/k3/g/cong_cu/thu_SOTHUE1.js:129:29)
+  ✗ N: bài chạy hết mục  — TypeError: S.chotBu is not a function     at /tmp/k3/g/cong_cu/thu_SOTHUE1.js:184:66
+
+SỐ CA cong_cu/thu_SOTHUE1UI.js: 37
+== SOTHUE1UI — GỐC: 0 đạt · 4 hỏng · ĐÃ VÁ: 37 đạt · 0 hỏng
+  ✗ H: bài chạy hết mục  — TypeError: Cannot read properties of undefined (reading 'docTim')     at /tmp/k3/g/cong_cu/thu_SOTHUE1UI.js:115:132
+  ✗ E: bài chạy hết mục  — TypeError: Cannot read properties of undefined (reading '1')     at /tmp/k3/g/cong_cu/thu_SOTHUE1UI.js:124:66
+  ✗ S: bài chạy hết mục  — Error: không thấy nút "Sổ doanh thu" — có: []     at Object.bam (/tmp/k3/g/cong_cu/thu_SOTHUE1UI.js:73:107)
+  ✗ L: bài chạy hết mục  — Error: không thấy nút "Loại hình" — có: []     at Object.bam (/tmp/k3/g/cong_cu/thu_SOTHUE1UI.js:73:107)
+
+SỐ CA cong_cu/thu_DONVI1c.js: 95
+== DONVI1c — GỐC: 94 đạt · 1 hỏng · ĐÃ VÁ: 95 đạt · 0 hỏng
+  ✗ T1 hai cửa cũ /reports/thue, /reports/thue/xuat đã bỏ → 404 (không còn hai con số doanh thu tính thuế khác nhau)
+
+SỐ CA cong_cu/thu_DONVI1cUI.js: 54
+== DONVI1cUI — GỐC: 52 đạt · 1 hỏng · ĐÃ VÁ: 54 đạt · 0 hỏng
+  ✗ T: bài chạy hết mục  — TypeError: import_api7.reportsApi.thue is not a function     at eval (eval at <anonymous> (/tmp/k3/g/cong_cu/thu_DONVI1cUI.js:52:55), <anonymous>:1643:28)
+
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+== NDAPI1 — GỐC: 84 đạt · 6 hỏng · ĐÃ VÁ: 90 đạt · 0 hỏng
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 0 khớp 0 · nd 66 · cors 75 · thêm 274
+  ✗ L1 PHIEN_BAN: 2; khối máy đọc liệt kê ĐÚNG tập cửa của router nd (so bằng, hai chiều; 15 cửa)  — code DELETE /hen/:id nd_cap_nhat,DELETE /nhap/:khoa nd_sua,GET /anh/:ma -,GET /ban-dang-chay
+  ✗ L2 giới hạn trong hợp đồng = hằng của server/nd/tinh.js = số viết tay  — undefined / {"khoa_toi_da":80,"ban_toi_da_byte":1048576,"anh_toi_da_byte":512000,"nhap_toan_bo_toi_da_byte":52428800,"sai_
+  ✗ L3 mã lỗi: đủ 8 mã tối thiểu đúng status; mọi mã trong server/nd/ có trong hợp đồng  — thiếu: CO_BAN_MOI_HON, QUA_LON, KHONG_TIM_THAY, KHONG_CO_NHAP, QUA_NHIEU_HEN, KHO_DA_CO_DU_LIEU, DU_L
+

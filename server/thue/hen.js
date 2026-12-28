@@ -1,6 +1,6 @@
 /**
- * THUE-MAU-1 — nhịp chốt sổ doanh thu (khuôn nd/hen.js): chạy lúc khởi động (máy vừa thức → chốt bù) rồi mỗi NHIP_MS. Đã chốt đủ thì mỗi nhịp chỉ là một câu
- * đọc cho mỗi hộ. Lỗi chỉ ghi log: nhịp sau chạy lại, và mở màn Thuế cũng chốt bù — quầy không bị ảnh hưởng.
+ * THUE-MAU-1 — nhịp chốt sổ doanh thu (khuôn nd/hen.js): chạy lúc khởi động (máy vừa thức → chốt bù) rồi mỗi NHIP_MS. Đã chốt đủ thì mỗi nhịp chỉ là vài câu
+ * đọc nhẹ (danh sách hộ + tháng chốt cuối của từng hộ). Lỗi chỉ ghi log: nhịp sau chạy lại, và mở màn Thuế cũng chốt bù — quầy không bị ảnh hưởng.
  */
 const csdl = require('../database');
 const { chotBu } = require('./soThue');

@@ -92,7 +92,7 @@ function chenhSauChot(so, song) {
 /** Mã đối chiếu của sổ: băm hộ (số thứ tự), tháng, từng ngày, từng dòng điều chỉnh, tổng. Sửa một đồng là ra mã khác.
  *  Tên / MST / địa chỉ KHÔNG vào mã: chủ quán điền MST sau khi máy đã chốt sổ thì tờ sổ có MST mà mã vẫn khớp. */
 function maDoiChieu({ ho, thang, tong, noi_dung: n }) {
-  const chu = JSON.stringify([ho, thang, tong, n.ngay, n.dieu_chinh.map((d) => [d.thang, d.tien])]);
+  const chu = JSON.stringify([ho, thang, tong, n.ngay, n.dieu_chinh.filter((d) => d.tien !== 0).map((d) => [d.thang, d.tien])]);
   return crypto.createHash('sha256').update(chu).digest('hex').slice(0, 8).toUpperCase().replace(/(.{4})/, '$1-');
 }
 

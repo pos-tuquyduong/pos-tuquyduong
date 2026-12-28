@@ -155,6 +155,9 @@ function chiaTienGoi(ds, don) {
   return ra;
 }
 
+/** THUE-MAU-1: lượt lấy NGAY trong đơn mua gói mà đơn đó sau này bị huỷ vẫn là lượt đã lấy (quán giữ tiền phần đó) → tính ở ngày lấy, đúng món. */
+const layTuGoiKeCaDonMuaHuy = `((${dieuKienLayTuGoi('g.id')}) OR (o.id = g.order_id AND o.customer_package_id = g.id AND o.status = 'cancelled' AND oi.product_id > 0 AND COALESCE(oi.unit_price, 0) = 0))`;
+
 /**
  * DOC-BAO-CAO-2 — các khoản giá trị gói trả trước (phép chia: tinh.chiaGoi) → [{ g, o, ngay, ho, loai, so_luot, gia_tri, mon? }], ngày bất kỳ (nơi gọi lọc
  * khoảng). Chỉ gói mà đơn mua còn tính doanh thu. Chọn đơn mua có gói được lấy hoặc kết thúc trong khoảng, rồi đọc MỌI lượt lấy của các gói đó (luỹ kế tính
@@ -170,7 +173,7 @@ async function khoanGoi(csdl, { tu, den, choThue = false }) {
   const ds = await csdl.query(`SELECT id, package_id, order_id, total_qty, delivered_qty, status, updated_at FROM pos_customer_packages WHERE order_id ${CUA_DON} ORDER BY id`, thamSo);
   const luot = gom(await csdl.query(`SELECT g.id AS goi, DATE(o.created_at) AS ngay, ${HO} AS ho, SUM(oi.quantity) AS sl${choThue ? ', oi.product_id AS mon' : ''}
     FROM pos_customer_packages g JOIN pos_orders o ON o.customer_package_id = g.id JOIN pos_order_items oi ON oi.order_id = o.id
-    WHERE ${dieuKienLayTuGoi('g.id')} AND g.order_id ${CUA_DON} GROUP BY g.id, o.id${choThue ? ', oi.product_id' : ''} ORDER BY o.created_at, o.id${choThue ? ', oi.product_id' : ''}`, thamSo), 'goi');
+    WHERE ${choThue ? layTuGoiKeCaDonMuaHuy : dieuKienLayTuGoi('g.id')} AND g.order_id ${CUA_DON} GROUP BY g.id, o.id${choThue ? ', oi.product_id' : ''} ORDER BY o.created_at, o.id${choThue ? ', oi.product_id' : ''}`, thamSo), 'goi');
   const hoan = new Set((await csdl.query(`SELECT order_id, created_at FROM pos_balance_transactions WHERE type = 'refund' AND amount > 0 AND order_id ${CUA_DON}`, thamSo))
     .map((h) => `${h.order_id}|${h.created_at}`));
   return chiaTienGoi(ds, don).flatMap(({ g, o, tien: tienGoi }) => chiaGoi({ tien: tienGoi, tong: Number(g.total_qty), da_giao: Number(g.delivered_qty), ho_ban: o.ho,

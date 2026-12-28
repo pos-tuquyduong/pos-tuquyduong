@@ -72,7 +72,9 @@ async function main() {
     return id;
   };
   const huy = (id) => db.run("UPDATE pos_orders SET status = 'cancelled' WHERE id = ?", [id]), phucHoi = (id) => db.run("UPDATE pos_orders SET status = 'completed' WHERE id = ?", [id]);
-  const so = (ho = 1) => db.query('SELECT thang, tong, ma, chot_luc, noi_dung FROM pos_thue_so WHERE ho_id = ? ORDER BY thang', [ho]);
+  /** Dòng sổ đọc thẳng từ kho, ghép điều chỉnh vào noi_dung. */
+  const so = async (ho = 1) => Promise.all((await db.query('SELECT id, thang, tong, ma, chot_luc, noi_dung FROM pos_thue_so WHERE ho_id = ? ORDER BY thang', [ho])).map(async ({ id, ...x }) => ({ ...x,
+    noi_dung: J({ ...JSON.parse(x.noi_dung), dieu_chinh: (await db.query('SELECT thang, tien, phan FROM pos_thue_so_dc WHERE so_id = ? ORDER BY thang', [id])).map((d) => ({ thang: d.thang, tien: Number(d.tien), phan: JSON.parse(d.phan) })) }) })));
   const gon = async (ho = 1) => (await so(ho)).map((x) => [x.thang, Number(x.tong), JSON.parse(x.noi_dung).dieu_chinh.map((d) => [d.thang, d.tien])]);
   const ho1 = async () => (await S.cacHo(db))[0];
   const mo = async (nam) => (await S.namThue(db, await ho1(), nam)).thang.filter((x) => x.trang_thai === 'mo').map((x) => [x.thang, x.tong]);
@@ -133,6 +135,11 @@ async function main() {
     bang('C4 món A là hàng bán lại: chỉ chia lại số eTax, tổng và sổ giữ nguyên', [dA.ma, e(sau), sau.tong, J(await so()) === soTruoc], [200, [[0, 'n1', 40000], [0, 'n4', 16000], [1, 'n1', 20000]], 76000, true]);
     const nk = await db.query("SELECT ten_muc, cu, moi FROM pos_nhat_ky_cai_dat WHERE cua = 'thue_loai_hinh'");
     k('C5 vào Nhật ký Cài đặt, ghi tên đời thường', nk.length === 1 && /Hàng mua về bán lại/.test(nk[0].moi), J(nk));
+    const cuaGhi = [['PUT', '/loai-hinh', { loai: 'quan', nghe: 'n1' }], ['PUT', '/luat', { tu_nam: 2027, moc: 5, nghe: [{ goi: 'x', gtgt: 1, tncn: 1 }] }], ['DELETE', '/luat/2027', {}], ['POST', '/nop', { nam: 2026, tong: 76000, ngay_nop: '2027-01-20' }], ['DELETE', '/nop/2026', {}]];
+    const anhThue = async () => J(await Promise.all(['pos_thue_nghe', 'pos_thue_luat', 'pos_thue_nop'].map((x) => db.query(`SELECT * FROM ${x}`)))), anh0 = await anhThue(), tung = [];
+    for (const [m, u, b] of cuaGhi) tung.push([(await goi(m, u, { ...b, pin: PIN }, tkQl)).b.code, (await goi(m, u, b)).b.code, (await goi(m, u, { ...b, pin: '0000' })).ma >= 400]);
+    bang('C5b CẢ NĂM cửa ghi: quản lý dù đúng PIN → CHI_CHU_QUAN; chủ quán thiếu PIN → CAN_PIN_CHU_QUAN; sai PIN → từ chối; kho không đổi', [tung, await anhThue() === anh0], [cuaGhi.map(() => ['CHI_CHU_QUAN', 'CAN_PIN_CHU_QUAN', true]), true]);
+    await db.run('UPDATE pos_pin_chu_quan SET sai = 0, khoa_den = NULL');
     const xau = [];
     for (const b of [{ loai: 'mon', khoa: '999999', nghe: 'n1' }, { loai: 'mon', khoa: `${A} OR 1=1`, nghe: 'n1' }, { loai: 'nhom', khoa: 'khong_co', nghe: 'n1' }, { loai: 'quan', nghe: 'zz' }, { loai: 'quan', nghe: null }, { loai: 'kia', nghe: 'n1' }]) xau.push((await goi('PUT', '/loai-hinh', b)).b.code);
     bang('C6 dữ liệu sai: từ chối TRƯỚC khi hỏi PIN', xau, ['MON_KHONG_CO', 'MON_KHONG_CO', 'NHOM_KHONG_CO', 'LOAI_HINH_SAI', 'LOAI_HINH_SAI', 'LOAI_SAI']);
@@ -154,51 +161,85 @@ async function main() {
     bang('C12 luật ban đầu không phải dòng đặt → không có gì để bỏ; đặt đè năm đầu rồi bỏ → về luật ban đầu', [(await goi('DELETE', '/luat/2026', { pin: PIN })).b.code,
       (await goi('PUT', '/luat', { ...moi, tu_nam: 2026, moc: 5 })).b.luat[0].moc, (await goi('DELETE', '/luat/2026', { pin: PIN })).b.luat[0].moc], ['LUAT_KHONG_CO', 5, 1000000000]);
 
+    await goi('PUT', '/loai-hinh', { loai: 'mon', khoa: String(A), nghe: 'm1', pin: PIN }); await goi('DELETE', '/luat/2027', { pin: PIN });
+    const l2 = await goi('PUT', '/luat', { ...moi, nghe: [...L0.nghe, { goi: 'Bán vé', gtgt: 500, tncn: 200 }] }); await goi('PUT', '/loai-hinh', { loai: 'mon', khoa: String(A), nghe: null, pin: PIN });
+    bang('C12b bỏ luật rồi thêm loại hình khác: mã mới, món còn gán mã cũ không tự nhảy sang loại vừa thêm', l2.b.luat?.[1].nghe.at(-1).ma, 'm2');
     const nop = (b) => goi('POST', '/nop', { nam: 2026, tong: 76000, ngay_nop: '2027-01-20', pin: PIN, ...b }), sai = [];
     for (const b of [{ nam: 2027 }, { tong: 76001 }, { tong: '76000' }, { ngay_nop: '2027-02-04' }, { ngay_nop: '2026-12-31' }, { ngay_nop: '2027-02-31' }]) { const r = await nop(b); sai.push([r.ma, r.b.code]); }
     bang('C13 năm chưa hết / tổng lệch 1 đồng / ngày sai: không đánh dấu', sai, [[409, 'CHUA_NOP_DUOC'], [409, 'TONG_KHONG_KHOP'], [409, 'TONG_KHONG_KHOP'], [400, 'NGAY_NOP_SAI'], [400, 'NGAY_NOP_SAI'], [400, 'NGAY_NOP_SAI']]);
-    const d1 = await nop({}), d2 = await nop({}), truoc = J([d1.b.etax, d1.b.tong]);
+    const [d1, d2] = (await Promise.all([nop({}), nop({})])).sort((x, y) => x.ma - y.ma), truoc = J([d1.b.etax, d1.b.tong]);
     await goi('PUT', '/loai-hinh', { loai: 'quan', nghe: 'n1', pin: PIN });
     const y = (await goi('GET', '/?nam=2026')).b;
-    bang('C14 đã nộp: số đã khai giữ nguyên dù đổi loại hình; nộp lần hai bị chặn', [d1.ma, d2.b.code, J([y.etax, y.tong]) === truoc, y.nop?.ngay_nop, y.nop_duoc], [200, 'DA_DANH_DAU_NOP', true, '2027-01-20', false]);
+    bang('C14 đã nộp: số đã khai giữ nguyên dù đổi loại hình; hai máy bấm nộp cùng lúc chỉ một lần được', [d1.ma, d2.b.code, J([y.etax, y.tong]) === truoc, y.nop?.ngay_nop, y.nop_duoc], [200, 'DA_DANH_DAU_NOP', true, '2027-01-20', false]);
+    const lan2 = await S.danhDauNop(db, await ho1(), { nam: 2026, tong: 76000, ngay_nop: '2027-01-20' }, 'chu').then(() => 'ghi', (e_) => e_.code); bang('C14b giao dịch ghi tự kiểm lại, không dựa vào lần kiểm trước khi hỏi PIN', lan2, 'DA_DANH_DAU_NOP');
     bang('C15 luật áp dụng cho năm đã nộp: không sửa được; năm sau vẫn sửa được', [(await goi('PUT', '/luat', { ...moi, tu_nam: 2026 })).b.code, (await goi('PUT', '/luat', { ...moi, moc: 3000, nghe: L0.nghe })).ma], ['NAM_DA_NOP', 200]);
     const bo = await goi('DELETE', '/nop/2026', { pin: PIN });
     bang('C16 bỏ đánh dấu: số tính lại theo loại hình đang đặt, dòng cũ còn làm vết', [bo.ma, bo.b.nop, bo.b.etax[0].nghe, (await db.query('SELECT huy_luc, huy_nguoi FROM pos_thue_nop')).map((r) => !!(r.huy_luc && r.huy_nguoi)), (await goi('DELETE', '/nop/2026', { pin: PIN })).b.code], [200, null, 'n1', [true], 'CHUA_DANH_DAU_NOP']);
     bang('C17 nộp lại được sau khi bỏ', (await nop({})).ma, 200);
   });
 
-  muc(`[N] hai hộ, 14 tháng ngẫu nhiên: huỷ / phục hồi / sửa đơn cũ bất kỳ, Σ sổ luôn = SUM thẳng từ bảng đơn (hạt ${HAT})`);
+  muc(`[N] hai hộ, 14 tháng ngẫu nhiên: huỷ / phục hồi / sửa / XOÁ HẲN đơn cũ, hoàn tiền, gói mua hộ này lấy hộ kia, Σ sổ luôn = số cộng tay lúc gieo (hạt ${HAT})`);
   await chay('N', async () => {
     await ghi('pos_ho_kd', { id: 2, ten_ho_kd: 'Hộ Hai Thử', ma_so_thue: '0202020202', dang_dung: 1, tao_luc: '2027-02-04T08:00:00' });
     bang('N0 hộ mới chưa bán đơn nào: không có sổ nào', [await S.chotBu(db), (await so(2)).length], [0, 0]);
-    const thuc = async (ho) => Number((await db.queryOne("SELECT COALESCE(SUM(total), 0) AS t FROM pos_orders WHERE status <> 'cancelled' AND COALESCE(ho_id, 1) = ?", [ho])).t)
-      - Number((await db.queryOne('SELECT COALESCE(SUM(h.so_tien), 0) AS t FROM pos_hoan_tien h JOIN pos_orders o ON o.id = h.order_id WHERE COALESCE(o.ho_id, 1) = ?', [ho])).t);
-    const ds = [], sai = [], coDc = [0, 0, 0], cuDoi = []; let anh = new Map();
+    const G7 = await ghi('pos_packages', { code: 'THG7', name: 'Gói 7', price: 100000, unit: 'ly', total_qty: 7, is_active: 1 });
+    // Trọng tài: chỉ dùng các biến gieo dưới đây, không đọc kho, không gọi server/thue. Đơn cũ của mục S / C = 116.000 của hộ 1 (a1 80.000 + a2 20.000 + 7.000 + 9.000)
+    const ds = [], goiDs = [], m7 = (x) => Math.ceil((100000 * x) / 7), DAU = 116000;
+    const thuc = (ho) => {
+      let t = ho === 1 ? DAU - boDau : 0;
+      for (const d of ds) if (d.ho === ho && !d.xoa && !d.huy) t += d.total - d.hoan;
+      for (const g of goiDs) {
+        if (g.ho === ho && !g.huy) t += g.kem;
+        let lay = 0;
+        for (const l of g.luot) if (!l.xoa) { if (l.ho === ho) t += m7(lay + l.sl) - m7(lay); lay += l.sl; }
+        if (g.ho === ho && g.ket === 'giu') t += 100000 - m7(lay);
+      }
+      return t;
+    };
+    let boDau = 0;
+    const sai = [], coDc = [0, 0, 0], cuDoi = [], dem = {}, anh = new Map(), co = (k_) => { dem[k_] = (dem[k_] || 0) + 1; };
     let thang = '2027-02';
     for (let i = 0; i < 14; i++) {
-      for (let j = 0; j < 9; j++) { const ho = 1 + R(2); ds.push({ id: await don(`${thang}-${String(4 + R(24)).padStart(2, '0')}T${String(8 + R(12)).padStart(2, '0')}:00:00`, [[A, 1000 * (1 + R(50))], [[B, C][R(2)], 500 * R(9)]], { ho_id: ho }), ho, thang, hoan: false }); }
-      for (let j = 0; j < 5; j++) {   // đụng đơn trong 10 tháng gần nhất
-        const d = ds[Math.max(0, ds.length - 90) + R(Math.min(90, ds.length))], kieu = R(4);
-        if (d.hoan) continue;
-        if (kieu === 0) await huy(d.id); else if (kieu === 1) await phucHoi(d.id);
-        else if (kieu === 2) { await db.run('UPDATE pos_orders SET total = total + 777, subtotal = subtotal + 777 WHERE id = ?', [d.id]); }
-        else if ((await db.queryOne('SELECT status FROM pos_orders WHERE id = ?', [d.id])).status === 'completed') { d.hoan = true; await ghi('pos_hoan_tien', { order_id: d.id, yeu_cau_id: 7000 + (++n), ma_don: `X${d.id}`, ngay_ban: `${d.thang}-04`, khach_sdt: '0900000000', so_tien: 500, cach: 'tien_mat', nguoi: 'chu', luc: `${thang}-28T21:00:00` }); }
+      for (let j = 0; j < 12; j++) {
+        const ho = 1 + R(2), luc = `${thang}-${String(4 + j * 2).padStart(2, '0')}T${String(8 + R(12)).padStart(2, '0')}:00:00`, kieu = R(5), g = goiDs.filter((x) => !x.ket && !x.huy && x.luot.reduce((s, l) => s + (l.xoa ? 0 : l.sl), 0) < 6);
+        if (kieu === 0) {   // mua gói kèm một ly, có khi lấy ngay 1 lượt trong chính đơn mua
+          const ngay = R(2), id = await don(luc, [[-G7, 100000], [B, 20000], ...(ngay ? [[A, 0]] : [])], { ho_id: ho }), gid = await ghi('pos_customer_packages', { customer_phone: '0900000000', package_id: G7, order_id: id, total_qty: 7, delivered_qty: ngay, status: 'active', created_at: luc, updated_at: luc });
+          if (ngay) await db.run('UPDATE pos_orders SET customer_package_id = ? WHERE id = ?', [gid, id]);
+          goiDs.push({ id: gid, don: id, ho, kem: 20000, luot: ngay ? [{ ho, sl: 1, don: id }] : [], ket: null }); co('mua gói');
+        } else if (kieu === 1 && g.length) {
+          const x = g[R(g.length)], id = await don(luc, [[[A, B, C][R(3)], 0]], { ho_id: ho, customer_package_id: x.id });
+          x.luot.push({ ho, sl: 1, don: id }); await db.run('UPDATE pos_customer_packages SET delivered_qty = delivered_qty + 1 WHERE id = ?', [x.id]); co('lấy gói');
+        } else { const dong = [[A, 1000 * (1 + R(50))], [[B, C][R(2)], 500 * R(9)]]; ds.push({ id: await don(luc, dong, { ho_id: ho }), ho, total: dong[0][1] + dong[1][1], hoan: 0 }); }
       }
-      datGio(`${thang}-28T22:00:00`);
-      if (R(4)) await S.chotBu(db);   // đôi khi máy ngủ, chốt bù ở lượt sau
-      for (const h of await S.cacHo(db)) {
-        await S.chotBu(db);
-        const moNay = (await S.namThue(db, h, thang.slice(0, 4))).thang.filter((x) => x.trang_thai === 'mo'), t = cong((await so(h.id)).map((x) => Number(x.tong))) + cong(moNay.map((x) => x.tong)), that = await thuc(h.id);
-        if (t !== that) sai.push(`${thang} hộ ${h.id}: sổ ${t}, đơn ${that}`);
-        for (const x of await so(h.id)) { const kh = `${h.id}|${x.thang}`; if (anh.has(kh) && anh.get(kh) !== J(x)) cuDoi.push(kh); anh.set(kh, J(x)); if (JSON.parse(x.noi_dung).dieu_chinh.length) coDc[h.id]++; }
+      const luc = `${thang}-28T21:00:00`;
+      for (let j = 0; j < 7; j++) {
+        const kieu = R(8), d = ds[R(ds.length)], g = goiDs.length ? goiDs[R(goiDs.length)] : null;
+        if (kieu < 5 && (d.xoa || d.hoan)) continue;
+        if (kieu === 0) { await huy(d.id); d.huy = true; } else if (kieu === 1) { await phucHoi(d.id); d.huy = false; }
+        else if (kieu === 2) { await db.run('UPDATE pos_orders SET total = total + 777, subtotal = subtotal + 777 WHERE id = ?', [d.id]); d.total += 777; }
+        else if (kieu === 3) { await db.run('DELETE FROM pos_order_items WHERE order_id = ?', [d.id]); await db.run('DELETE FROM pos_orders WHERE id = ?', [d.id]); d.xoa = true; co('xoá hẳn'); }
+        else if (kieu === 4 && !d.huy) { d.hoan = 500; await ghi('pos_hoan_tien', { order_id: d.id, yeu_cau_id: 7000 + (++n), ma_don: `X${d.id}`, ngay_ban: `${thang}-04`, khach_sdt: '0900000000', so_tien: 500, cach: 'tien_mat', nguoi: 'chu', luc }); co('hoàn'); }
+        else if (kieu === 5 && g && !g.ket && !g.huy) {   // kết thúc gói: nửa số lần có hoàn phần chưa lấy
+          g.ket = R(2) ? 'giu' : 'hoan'; await db.run("UPDATE pos_customer_packages SET status = 'cancelled', updated_at = ? WHERE id = ?", [luc, g.id]); co('kết thúc gói');
+          if (g.ket === 'hoan') await ghi('pos_balance_transactions', { customer_phone: '0900000000', customer_name: 'K', type: 'refund', amount: 1000, thuong: 0, qua: 0, order_id: g.don, created_at: luc });
+        } else if (kieu === 6 && g && !g.ket && !g.huy && g.luot.some((l) => !l.xoa)) { g.huy = true; await db.run("UPDATE pos_orders SET status = 'cancelled', huy_ly_do_ma = 'khach_doi_y' WHERE id = ?", [g.don]); await db.run("UPDATE pos_customer_packages SET status = 'cancelled', updated_at = ? WHERE id = ?", [luc, g.id]); co('huỷ mua gói'); }
+        else if (kieu === 7 && g && !g.ket && !g.huy) { const l = g.luot.find((x) => !x.xoa && x.don !== g.don); if (l) { l.xoa = true; await db.run('DELETE FROM pos_order_items WHERE order_id = ?', [l.don]); await db.run('DELETE FROM pos_orders WHERE id = ?', [l.don]); await db.run('UPDATE pos_customer_packages SET delivered_qty = delivered_qty - 1 WHERE id = ?', [g.id]); co('xoá đơn lấy gói'); } }
       }
-      thang = S.congThang(thang, 1);
+      thang = S.congThang(thang, 1); datGio(`${thang}-01T00:06:00`);
+      if (i % 4 === 2) continue;   // đôi khi máy ngủ qua đầu tháng, chốt bù ở tháng sau
+      await S.chotBu(db);
+      for (const h of [1, 2]) {
+        const t = cong((await so(h)).map((x) => Number(x.tong)));
+        if (t !== thuc(h)) sai.push(`${thang} hộ ${h}: sổ ${t}, đơn ${thuc(h)}`);
+        for (const x of await so(h)) { const kh = `${h}|${x.thang}`; if (anh.has(kh) && anh.get(kh) !== J(x)) cuDoi.push(kh); anh.set(kh, J(x)); if (JSON.parse(x.noi_dung).dieu_chinh.length) coDc[h]++; }
+      }
     }
-    k('N1 mỗi tháng, mỗi hộ: Σ sổ đã chốt + tháng đang mở = tiền các đơn, từng đồng', !sai.length && coDc[1] > 5 && coDc[2] > 5, `${sai.slice(0, 4).join(' · ')} dc ${coDc}`);
+    k('N1 mỗi lần chốt, mỗi hộ: Σ sổ = số cộng tay, từng đồng; có đủ mọi loại việc', !sai.length && coDc[1] > 5 && coDc[2] > 5 && ['mua gói', 'lấy gói', 'xoá hẳn', 'hoàn', 'kết thúc gói', 'huỷ mua gói', 'xoá đơn lấy gói'].every((x) => dem[x]), `${sai.slice(0, 4).join(' · ')} dc ${coDc} ${J(dem)}`);
     bang('N2 không sổ đã chốt nào đổi một ký tự', cuDoi, []);
-    await huy(a2); const cuoi1 = (await so(1)).at(-1).thang; datGio(`${S.congThang(cuoi1, 2)}-02T09:00:00`);
+    await huy(a2); boDau += 20000; const cuoi1 = (await so(1)).at(-1).thang; datGio(`${S.congThang(cuoi1, 1)}-15T09:00:00`);
+    const chuaThay = (await S.motSo(db, (await S.cacHo(db))[0], S.congThang(cuoi1, 1))).dieu_chinh.length; datGio(`${S.congThang(cuoi1, 2)}-02T09:00:00`);
     await S.chotBu(db); const cuoiCung = JSON.parse((await so(1)).at(-1).noi_dung).dieu_chinh.find((d) => d.thang === '2026-10');
-    bang('N6 huỷ đơn từ hơn một năm trước: lúc chốt vẫn vào điều chỉnh, Σ sổ vẫn khớp', [cuoiCung?.tien, cong((await so(1)).map((x) => Number(x.tong)))], [-20000, await thuc(1)]);
+    bang('N6 huỷ đơn từ hơn một năm trước: tháng đang mở chưa hiện, tới lúc chốt thì vào điều chỉnh, Σ sổ khớp', [chuaThay, cuoiCung?.tien, cong((await so(1)).map((x) => Number(x.tong)))], [0, -20000, thuc(1)]);
     const lech = [];
     for (const ho of [1, 2]) for (const x of await so(ho)) {
       const nd = JSON.parse(x.noi_dung), tn = cong(nd.ngay.map((d) => d[2])), tp = cong(nd.phan.map((d) => d[2])), td = cong(nd.dieu_chinh.map((d) => d.tien));
@@ -210,6 +251,20 @@ async function main() {
     k('N4 cửa trả số của hộ ĐANG bán, hộ kia không lẫn; Σ số eTax = tổng', h2.ho.id === 2 && h1.ho.id === 1 && h2.tong !== h1.tong && [h1, h2].every((h) => cong(h.etax.map((d) => d.tien)) === h.tong && cong(h.thang.map((x) => x.tong)) === h.tong), J([h2.ho, h1.ho, h2.tong, h1.tong]));
     k('N5 loại hình hộ 1 cài không dính sang hộ 2', h1.etax.every((d) => d.nghe === 'n1') && h2.etax.every((d) => d.nghe === 'n4'), J([h1.etax, h2.etax]));
   });
+  muc('[H] màn gửi kèm hộ đang hiện; hộ đã tắt');
+  await chay('H', async () => {
+    const ghi2 = await goi('PUT', '/loai-hinh', { loai: 'quan', nghe: 'n2', ho: 2, nam: 2027, pin: PIN }), dat = async (h) => (await db.query("SELECT nghe FROM pos_thue_nghe WHERE ho_id = ? AND loai = 'quan'", [h]))[0]?.nghe;
+    bang('H1 quầy đang bán hộ 1 mà màn đang hiện hộ 2: ghi đúng hộ 2, hộ 1 không đổi; nhật ký có tên hộ', [ghi2.b.ho?.id, await dat(2), await dat(1), (await db.query("SELECT ten_muc FROM pos_nhat_ky_cai_dat WHERE cua = 'thue_loai_hinh' ORDER BY id DESC LIMIT 1"))[0].ten_muc.includes('Hộ Hai Thử')], [2, 'n2', 'n1', true]);
+    bang('H2 hộ không có: từ chối', (await goi('GET', '/?nam=2027&ho=9')).b.code, 'HO_KHONG_CO');
+    await db.run('UPDATE pos_ho_kd SET dang_dung = 0 WHERE id = 2');
+    const m = (await goi('GET', '/?nam=2027')).b, t = (await goi('GET', '/?nam=2027&ho=2')).b, s = await goi('GET', '/so?thang=2027-03&ho=2'), n_ = await goi('POST', '/nop', { nam: 2027, tong: t.tong, ngay_nop: '2028-01-05', ho: 2, pin: PIN });
+    bang('H3 hộ đã tắt vẫn xem được số, mở được sổ, đánh dấu nộp được; màn của hộ đang bán chỉ đường sang', [m.ho.id, m.ho_da_tat, t.ho.id, t.ho.da_tat, s.ma, n_.ma, n_.b.nop?.ngay_nop], [1, [{ id: 2, ten: 'Hộ Hai Thử' }], 2, true, 200, 200, '2028-01-05']);
+    await goi('DELETE', '/nop/2027', { ho: 2, pin: PIN }); await db.run('UPDATE pos_ho_kd SET dang_dung = 1 WHERE id = 2'); await goi('PUT', '/loai-hinh', { loai: 'quan', nghe: 'n4', ho: 2, pin: PIN });
+    const lh = (await goi('GET', '/loai-hinh?nam=2027')).b; bang('H4 máy chủ trả sẵn từng món đang tính loại nào', [lh.quan, lh.mon.length > 3 && lh.mon.every((x) => x.nghe === 'n1')], ['n1', true]);
+    let dem = 0; const q = { query: (x, ...r) => { if (/pos_orders/.test(x)) dem++; return db.query(x, ...r); } }; const cuoiSo = (await so(1)).at(-1).thang; await S.motSo(q, (await S.cacHo(db))[0], cuoiSo);
+    bang('H5 mở sổ tháng đã chốt của năm nay: không đọc lại đơn nào', [dem, cuoiSo.slice(0, 4) === new Date().toISOString().slice(0, 4)], [0, true]);
+  });
+
   muc('[T] tờ S1a-HKD: dòng trên tờ, PDF, Excel');
   await chay('T', async () => {
     const To = thuTai('thue/to.js'), XLSX = nm('xlsx'), PDF = require(require.resolve('pdfkit', { paths: [MAY_CHU] }));
@@ -247,19 +302,19 @@ async function main() {
     k('D2 mỗi sổ một tệp PDF của đúng hộ, tên tệp không trùng nhau, có cả hai hộ', ca.length === 7 && ca.every((x) => Buffer.from(x.pdf, 'base64').slice(0, 5).toString() === '%PDF-' && x.ten_tep === `SoDoanhThu_${x.ho_id === 2 ? 'HoHaiThu' : 'HoMotThu'}_${x.thang}.pdf`) && new Set(ca.map((x) => x.ten_tep)).size === 7 && new Set(ca.map((x) => x.ho_id)).size === 2, J(ca.map((x) => x.ten_tep)));
     const sai = await lay('/tu-dong', 'posk_sai'), ve = await lay('/tu-dong', tkChu), chu = await lay('/tu-dong?sau=1%20OR%201=1');
     bang('D3 khoá sai, vé đăng nhập của quầy: 401; tham số lạ: 400', [sai.ma, ve.ma, chu.ma], [401, 401, 400]);
-    bang('D4 gọi quá 6 lần một giờ: 429', (await lay('/tu-dong')).ma, 429);
+    bang('D4 gọi quá 6 lần một giờ: 429', (await lay('/tu-dong')).ma, 429); k('D5 lượt gọi sổ thuế không ăn vào lượt của sao lưu đêm', !K.chanLuot('127.0.0.1') && !K.chanLuot('::ffff:127.0.0.1'));
   });
 
   muc('[K] sao lưu → khôi phục');
   await chay('K', async () => {
-    const XLSX = nm('xlsx'), KP = require(path.join(MAY_CHU, 'utils', 'khoiPhuc.js')), BANG = ['pos_thue_luat', 'pos_thue_nghe', 'pos_thue_so', 'pos_thue_nop'];
+    const XLSX = nm('xlsx'), KP = require(path.join(MAY_CHU, 'utils', 'khoiPhuc.js')), BANG = ['pos_thue_luat', 'pos_thue_nghe', 'pos_thue_so', 'pos_thue_so_dc', 'pos_thue_nop'];
     const chup = async () => J(await Promise.all(BANG.map((b) => db.query(`SELECT * FROM ${b} ORDER BY rowid`)))), truoc = await chup();
     im(); let wb; try { wb = XLSX.read(Buffer.from(await (await fetch(`http://127.0.0.1:${sv.address().port}/sl/export-all`, { headers: { Authorization: 'Bearer ' + tkChu } })).arrayBuffer())); } finally { noi(); }
-    const ds = ['Thuế - luật theo năm', 'Thuế - loại hình', 'Thuế - sổ đã chốt', 'Thuế - số đã khai'].map((label, i) => ({ name: BANG[i], label }));
+    const ds = ['Thuế - luật theo năm', 'Thuế - loại hình', 'Thuế - sổ đã chốt', 'Thuế - điều chỉnh sau chốt', 'Thuế - số đã khai'].map((label, i) => ({ name: BANG[i], label }));
     for (const b of BANG) await db.run(`DELETE FROM ${b}`);
     const kh = await KP.lapKeHoach({ ...wb, SheetNames: wb.SheetNames.filter((s) => ds.some((d) => KP.tenTrang(d) === s)) }, ds);
     await KP.thucHien(kh);
-    k('K1 xoá sạch bốn bảng thuế rồi khôi phục từ tệp sao lưu: y nguyên từng ký tự', kh.length === 4 && await chup() === truoc && JSON.parse(truoc).every((x) => x.length), J(kh.map((m) => [m.table, m.status, m.fileRows])));
+    k('K1 xoá sạch năm bảng thuế rồi khôi phục từ tệp sao lưu: y nguyên từng ký tự', kh.length === 5 && await chup() === truoc && JSON.parse(truoc).every((x) => x.length), J(kh.map((m) => [m.table, m.status, m.fileRows])));
     const src = fs.readFileSync(path.join(MAY_CHU, 'routes', 'backup.js'), 'utf8'), i = src.indexOf('const BANG_KHONG_KHOI_PHUC');
     k('K2 tệp cũ không đè được vào máy đang bán', BANG.every((b) => src.slice(i, src.indexOf('];', i)).includes(`'${b}'`)));
   });

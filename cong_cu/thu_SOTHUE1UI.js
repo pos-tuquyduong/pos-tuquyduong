@@ -89,18 +89,18 @@ async function main() {
 
   const ET = [{ san: 0, nghe: 'n4', tien: 76000000, ten: '(4) Sản xuất', goi: 'Đồ uống, món làm tại quán' }, { san: 0, nghe: 'n1', tien: 4000000, ten: '(1) Phân phối', goi: 'Hàng mua về bán lại' }, { san: 1, nghe: 'n4', tien: 20000000, ten: '(4) Sản xuất', goi: 'Đồ uống, món làm tại quán' }];
   const so = (thang, tong, them = {}) => ({ thang, trang_thai: 'chot', tong, ma: 'AB12-CD34', chot_luc: '2027-01-01T00:05:01', ...them });
-  const NAM = (them = {}) => ({ nam: 2026, ho: { id: 2, ten: 'Sami 15', ma_so_thue: '' }, thang: [so('2026-11', 60000000), so('2026-12', 40000000)], tong: 100000000, tong_so: 100000000, etax: ET, moc: 1000000000, phan_tram: 10, vuot: false, nop_duoc: true, han_nop: '2027-02-01', den: '2026-12-31', con_no: null, nop: null, ...them });
+  const NAM = (them = {}) => ({ nam: 2026, ho: { id: 2, ten: 'Sami 15', ma_so_thue: '', da_tat: false }, ho_da_tat: [], thang: [so('2026-11', 60000000), so('2026-12', 40000000)], tong: 100000000, tong_so: 100000000, etax: ET, moc: 1000000000, phan_tram: 10, vuot: false, nop_duoc: true, han_nop: '2027-02-01', den: '2026-12-31', con_no: null, nop: null, ...them });
   const NAY = NAM({ nam: 2027, thang: [so('2027-01', 5000000, { trang_thai: 'mo', ma: null, chot_luc: null })], tong: 5000000, tong_so: 5000000, etax: [{ ...ET[0], tien: 5000000 }], phan_tram: 0.5, nop_duoc: false, han_nop: '2028-01-31', den: '2027-01-05', con_no: { nam: 2026, han_nop: '2027-02-01' } });
   const SO12 = { ...so('2026-12', 40000000), ho: { ten: 'HỘ KINH DOANH SAMI 15', dia_chi: '', ma_so_thue: '' }, dong: [{ ngay: '15/12/2026', dien_giai: 'Bán hàng trong ngày, 30 đơn', tien: 40050000 }, { ngay: '', dien_giai: 'Điều chỉnh tháng 11/2026 (đơn đổi sau khi chốt sổ)', tien: -50000 }], chan: 'Sổ chốt 01/01/2027 · Mã đối chiếu AB12-CD34 · Trang 1/1', ten_tep: 'SoDoanhThu_Sami15_2026-12', mau: { so: 'Mẫu số S1a-HKD', kem_theo: '(Kèm theo…)', ten: 'SỔ DOANH THU' } };
   const L26 = { tu_nam: 2026, moc: 1000000000, tu_dat: false, nghe: [{ ma: 'n4', ten: '(4)', goi: 'Đồ uống, món làm tại quán', gtgt: 300, tncn: 150 }, { ma: 'n1', ten: '(1)', goi: 'Hàng mua về bán lại', gtgt: 100, tncn: 50 }] };
-  const LH = (dat_ = { quan: null, nhom: {}, mon: {} }, luat = [L26]) => ({ ho: { id: 2, ten: 'Sami 15' }, dat: dat_, mac_dinh: 'n4', luat, nhom: [{ ma: 'tra', ten: 'Trà' }, { ma: 'mv', ten: 'Mang về' }], mon: [{ id: 7, ten: 'Trà cúc', nhom: 'tra' }, { id: 8, ten: 'Bình nước', nhom: 'mv' }] });
+  const LH = (dat_ = { quan: null, nhom: {}, mon: {} }, luat = [L26]) => ({ ho: { id: 2, ten: 'Sami 15' }, dat: dat_, quan: 'n4', luat, nhom: [{ ma: 'tra', ten: 'Trà' }, { ma: 'mv', ten: 'Mang về' }], mon: [{ id: 7, ten: 'Trà cúc', nhom: 'tra', nghe: 'n4' }, { id: 8, ten: 'Bình nước', nhom: 'mv', nghe: dat_.mon[8] || 'n4' }] });
   const M = await dung("export { default as Thue } from './pages/Thue/Thue.jsx'; export * as C from './pages/Thue/chung.js';").catch(() => ({}));
-  const gui = []; let tra;
+  const gui = []; let tra, luatNay = [L26];
   const dungMan = async (d = NAM(), them = {}) => {
     gui.length = 0; G.bao = []; tra = d;
     G.api = { api: { get: async () => ({}), post: async () => ({ nhieu_ho: true, dang_ban: { ho: 2, ten: 'Sami 15', tong: 'do_son' } }) },
-      thueApi: { nam: async (n) => { gui.push(['nam', n]); return typeof tra === 'function' ? tra(n) : tra; }, so: async (t) => { gui.push(['so', t]); return { ...SO12, thang: t }; }, taiSo: async (...a) => { gui.push(['tai', ...a]); }, loaiHinh: async () => LH(),
-        datLoaiHinh: async (x) => { gui.push(['dat', x]); return { dat: { quan: null, nhom: {}, mon: { 8: 'n1' } } }; }, datLuat: async (x) => { gui.push(['luat', x]); return { luat: [L26, { ...L26, tu_nam: 2027, tu_dat: true }] }; }, boLuat: async (...a) => { gui.push(['bo_luat', ...a]); return { luat: [L26] }; },
+      thueApi: { nam: async (n, h) => { gui.push(['nam', n, h]); return typeof tra === 'function' ? tra(n, h) : tra; }, so: async (t, h) => { gui.push(['so', t, h]); return { ...SO12, thang: t }; }, taiSo: async (...a) => { gui.push(['tai', ...a]); }, loaiHinh: async (...a) => { gui.push(['lh', ...a]); return LH(undefined, luatNay); },
+        datLoaiHinh: async (x) => { gui.push(['dat', x]); return LH({ quan: null, nhom: {}, mon: { 8: 'n1' } }); }, datLuat: async (x) => { gui.push(['luat', x]); luatNay = [L26, { ...L26, tu_nam: 2027, tu_dat: true }]; }, boLuat: async (...a) => { gui.push(['bo_luat', ...a]); luatNay = [L26]; },
         nop: async (x) => { gui.push(['nop', x]); return NAM({ nop: { ngay_nop: '2027-01-05' }, nop_duoc: false }); }, boNop: async (...a) => { gui.push(['bo_nop', ...a]); return NAM(); }, ...them } };
     const m = moMan(M.Thue); await m.on();
     m.tich = async (n) => { const x = m.cac((y) => y.the === 'input' && y.p.type === 'checkbox')[n]; x.p.onChange({ target: { checked: !x.p.checked } }); await m.on(); };
@@ -134,13 +134,16 @@ async function main() {
     m = await dungMan(NAM()); k('E8 rời màn quay lại: dấu còn trên máy này', m.cac((x) => x.p.type === 'checkbox').every((x) => x.p.checked));
     m = await dungMan(NAM({ etax: [{ ...ET[0], tien: 75000000 }, ET[1], { ...ET[2], tien: 21000000 }] })); bang('E9 số đổi thì dấu của đúng số đó tự mất', m.cac((x) => x.p.type === 'checkbox').map((x) => x.p.checked), [false, true, false]);
     await m.go('Tổng trên eTax', '100000000'); k('E9b số đã đổi mà chưa đánh dấu lại → chưa cho đánh dấu nộp dù tổng khớp', vs());
-    m = await dungMan(NAM({ ho: { id: 1, ten: 'Tứ Quý Đường' } })); k('E10 dấu của hộ này không dính sang hộ kia', m.cac((x) => x.p.type === 'checkbox').every((x) => !x.p.checked));
+    m = await dungMan(NAM({ ho: { id: 1, ten: 'Tứ Quý Đường', da_tat: false } })); k('E10 dấu của hộ này không dính sang hộ kia', m.cac((x) => x.p.type === 'checkbox').every((x) => !x.p.checked));
     m = await dungMan(NAM()); await m.go('Tổng trên eTax', '100000000'); await m.bam('Đánh dấu đã nộp'); const chuaGui = !gui.some((x) => x[0] === 'nop'); await m.pin('2468');
-    k('E11 đánh dấu nộp: hỏi PIN trước, gửi đúng năm, tổng, ngày; xong hiện "Đã nộp ngày"', chuaGui && js(gui.find((x) => x[0] === 'nop')) === js(['nop', { nam: 2026, tong: 100000000, ngay_nop: '2027-01-05', pin: '2468' }]) && m.chu().includes('Đã nộp ngày 05/01/2027'), js(gui));
-    await m.bam('Bấm nhầm, bỏ đánh dấu'); await m.pin('2468'); bang('E12 bỏ đánh dấu cũng qua PIN', gui.at(-1), ['bo_nop', 2026, '2468']);
+    k('E11 đánh dấu nộp: hỏi PIN trước, gửi đúng năm, tổng, ngày; xong hiện "Đã nộp ngày"', chuaGui && js(gui.find((x) => x[0] === 'nop')) === js(['nop', { ho: 2, nam: 2026, tong: 100000000, ngay_nop: '2027-01-05', pin: '2468' }]) && m.chu().includes('Đã nộp ngày 05/01/2027'), js(gui));
+    await m.bam('Bấm nhầm, bỏ đánh dấu'); await m.pin('2468'); bang('E12 bỏ đánh dấu cũng qua PIN', gui.at(-1), ['bo_nop', 2026, '2468', 2]);
     G.user = { role: 'manager', username: 'ql' }; m = await dungMan(NAM()); const ql = m.nutO('Đánh dấu đã nộp'); G.user = { role: 'owner', username: 'chu' };
     k('E13 quản lý xem được số nhưng không có nút nộp', !ql && m.chu().includes('76.000.000'));
     m = await dungMan(NAM({ vuot: true, phan_tram: 110 })); k('E14 vượt mốc: không chỉ đường nộp tờ khai dưới mốc', m.chu().includes('Đã vượt mốc') && !m.chu().includes('01/TKN-CNKD'));
+    m = await dungMan(NAM({ etax: [ET[0], { ...ET[2], tien: -5000 }] })); k('E16 có số âm: dặn hỏi kế toán, không để người gõ số âm', m.chu().includes('Có số âm'));
+    tra = null; m = await dungMan((n, h) => (h === 3 ? NAM({ ho: { id: 3, ten: 'Hộ Cũ', da_tat: true } }) : NAM({ ho_da_tat: [{ id: 3, ten: 'Hộ Cũ' }] }))); await m.bam('Xem hộ đã tắt: Hộ Cũ'); const cu1 = m.chu().includes('HỘ KINH DOANH HỘ CŨ') && gui.at(-1)[2] === 3; await m.bam('Về hộ đang bán');
+    k('E17 hộ đã tắt: bấm xem được, có lối về hộ đang bán', cu1 && m.chu().includes('HỘ KINH DOANH SAMI 15') && !gui.at(-1)[2], js(gui));
     m = await dungMan(NAM(), { nam: async () => { throw new Error('mất mạng'); } }); k('E15 tải hỏng: nói lý do, có nút Tải lại', m.chu().includes('mất mạng') && m.nut().includes('Tải lại'));
   });
 
@@ -153,11 +156,11 @@ async function main() {
     await tim('3/3'); const l1 = m.chu(); await tim('15/12');
     k('S2 tìm 3/3 → chưa có sổ tháng 3; tìm 15/12 → mở tháng 12, tô đúng ngày 15', l1.includes('Chưa có sổ tháng 3/2026') && gui.at(-1)[1] === '2026-12' && m.cac((x) => x.p.className === 'thue-ngay tim').length === 1 && gon(chuCua(m.cac((x) => x.p.className === 'thue-ngay tim')[0])).startsWith('15/12'), m.chu().slice(0, 400));
     k('S3 từng ngày + dòng điều chỉnh, số âm có dấu trừ, mã đối chiếu', m.chu().includes('−50.000') && m.chu().includes('Điều chỉnh tháng 11/2026') && m.chu().includes('mã AB12-CD34'));
-    await m.bam('Lưu PDF'); await m.bam('Excel'); bang('S4 lưu PDF / Excel: đúng tháng, đúng tên tệp', gui.slice(-2), [['tai', '2026-12', 'pdf', 'SoDoanhThu_Sami15_2026-12'], ['tai', '2026-12', 'excel', 'SoDoanhThu_Sami15_2026-12']]);
+    await m.bam('Lưu PDF'); await m.bam('Excel'); bang('S4 lưu PDF / Excel: đúng tháng, đúng tên tệp', gui.slice(-2), [['tai', '2026-12', 'pdf', 'SoDoanhThu_Sami15_2026-12', 2], ['tai', '2026-12', 'excel', 'SoDoanhThu_Sami15_2026-12', 2]]);
     await m.bam('Xem tờ A4'); const to = m.cac((x) => x.p.className === 'to-a4');
     k('S5 xem tờ A4: đủ mẫu số, tên hộ, các dòng, tổng, chỗ ký, chân tờ; ô trống để chấm', to.length === 1 && ['Mẫu số S1a-HKD', 'HỘ KINH DOANH SAMI 15', 'Tháng 12/2026', '40.050.000', '−50.000', 'Tổng cộng', '40.000.000', 'NGƯỜI ĐẠI DIỆN', 'AB12-CD34', '....'].every((x) => chuCua(to[0]).includes(x)), to[0] && chuCua(to[0]));
     await m.bam('In A4'); k('S6 In A4: dựng một tờ riêng để in rồi mở hộp in đúng một lần', daIn === 1 && m.cac((x) => x.p.className === 'to-a4-in').length === 1, daIn);
-    await m.nutO('Tháng trước').p.onClick(); await m.on(); bang('S7 nút lùi tháng tải đúng tháng 11; tháng đầu thì khoá nút lùi', [gui.at(-1), m.nutO('Tháng trước').p.disabled], [['so', '2026-11'], true]);
+    await m.nutO('Tháng trước').p.onClick(); await m.on(); bang('S7 nút lùi tháng tải đúng tháng 11; tháng đầu thì khoá nút lùi', [gui.at(-1), m.nutO('Tháng trước').p.disabled], [['so', '2026-11', 2], true]);
     await m.bam('Tất cả các tháng'); k('S8 về lại danh sách tháng, tổng cả năm', m.chu().includes('Cả năm 2026') && m.chu().includes('100.000.000đ'));
   });
 
@@ -166,7 +169,7 @@ async function main() {
     let m = await dungMan(NAM()); await m.bam('Loại hình');
     k('L1 mặc định: cả quán là đồ uống, món làm tại quán; mọi nhóm theo quán', m.o('Loại hình chính của quán').p.value === 'n4' && m.chu().includes('Chưa có, tất cả theo quán.') && (m.chu().match(/· theo quán/g) || []).length === 2, m.chu().slice(0, 500));
     await m.go('Loại hình Bình nước', 'n1'); const chua = !gui.some((x) => x[0] === 'dat'); await m.pin('2468');
-    k('L2 đổi một món: hỏi PIN rồi mới gửi; xong hiện 1 món khác quán và tải lại số eTax', chua && js(gui.find((x) => x[0] === 'dat')) === js(['dat', { loai: 'mon', khoa: '8', nghe: 'n1', pin: '2468' }]) && m.chu().includes('Đang có 1 món tính khác quán') && gui.at(-1)[0] === 'nam', js(gui));
+    k('L2 đổi một món: hỏi PIN rồi mới gửi; xong hiện 1 món khác quán và tải lại số eTax', chua && js(gui.find((x) => x[0] === 'dat')) === js(['dat', { loai: 'mon', khoa: '8', nghe: 'n1', ho: 2, nam: 2026, pin: '2468' }]) && m.chu().includes('Đang có 1 món tính khác quán') && gui.at(-1)[0] === 'nam', js(gui));
     await m.go('Loại hình Bình nước', ''); await m.pin('2468'); bang('L3 chọn lại "Theo nhóm" → gửi bỏ đặt riêng', gui.filter((x) => x[0] === 'dat').at(-1)[1].nghe, null);
     await m.bam('Luật đổi thì thêm mức mới'); await m.go('Áp dụng từ năm', '2025'); await m.bam('Lưu'); const l1 = m.chu().includes('Năm phải từ 2026'); await m.go('Áp dụng từ năm', '2027'); await m.go('Mốc mới', '1200000000');
     await m.bam('Thêm loại hình'); await m.bam('Lưu'); const l2 = m.chu().includes('Còn ô trống'); await m.go('Tên loại hình 3', 'Cho thuê chỗ'); await m.go('GTGT 3', '5'); await m.go('TNCN 3', '0,5'); await m.bam('Lưu'); await m.pin('2468');

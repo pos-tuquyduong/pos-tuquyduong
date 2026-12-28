@@ -97,11 +97,12 @@ async function main() {
     const o8 = await don(`${D(8)}T09:00:00`, [[-G7, 1, 100000], [A, 1, 0]]), g8 = await goiKhach(o8, G7, 7, 3, `${D(8)}T09:00:00`);
     await db.run('UPDATE pos_orders SET customer_package_id = ? WHERE id = ?', [g8, o8]);
     await don(`${D(9)}T09:00:00`, [[A, 2, 0]], { customer_package_id: g8 });
-    const truoc = (await doc(D(8), D(9))).reduce((s, x) => s + x.tien, 0);
+    const chiTiet = gon(await doc(D(8), D(10))), truoc = (await doc(D(8), D(9))).reduce((s, x) => s + x.tien, 0);
     await db.run("UPDATE pos_orders SET status = 'cancelled', huy_ly_do_ma = 'khach_doi_y', cancelled_at = ? WHERE id = ?", [`${D(10)}T10:00:00`, o8]);
     await db.run("UPDATE pos_customer_packages SET status = 'cancelled', updated_at = ? WHERE id = ?", [`${D(10)}T10:00:00`, g8]);
     const sau = await doc(D(8), D(10));
     bang('B8 huỷ đơn mua gói sau khi khách lấy 3 lượt: vẫn tính đúng 42.858 quán giữ, không tính phần đã hoàn', [truoc, sau.reduce((s, x) => s + x.tien, 0)], [42858, 42858]);
+    bang('B8a …và vẫn ở NGÀY LẤY, đúng món: lượt lấy ngay trong đơn mua không nhảy sang ngày huỷ', gon(sau), chiTiet);
     const [bc] = [(await doanhThuKy(db.query, { tu: D(8), den: D(10), dang: '%Y-%m-%d' })).totals.total_doanh_thu_thuan]; bang('B8b (Báo cáo doanh thu không có số này — chỗ duy nhất hai bên khác ngoài gói)', Number(bc), 0);
     await db.run("UPDATE pos_orders SET huy_ly_do_ma = 'don_thu' WHERE id = ?", [o8]);
     bang('B9 đơn mua gói đánh dấu THỬ → không tính đồng nào', gon(await doc(D(8), D(10))), []);

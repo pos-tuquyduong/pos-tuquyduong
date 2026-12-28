@@ -426,17 +426,17 @@ export const chuongTrinhApi = {
   datKhoangTuoi: (toiThieu, toiDa) => api.put('/chuong-trinh/khoang-tuoi', { toi_thieu: toiThieu, toi_da: toiDa })
 };
 
-// THUE-MAU-1: Báo cáo › Thuế của hộ đang bán (máy chủ quyết hộ). Ghi CHỈ chủ quán + PIN chủ quán.
+// THUE-MAU-1: Báo cáo › Thuế. Lần đầu không gửi hộ → máy chủ trả hộ đang bán; các lời gọi sau gửi đúng hộ màn đang hiện. Ghi CHỈ chủ quán + PIN chủ quán.
 export const thueApi = {
-  nam: (nam) => api.get(`/thue?nam=${nam}`, DAI),
-  so: (thang) => api.get(`/thue/so?thang=${thang}`, DAI),
-  taiSo: (thang, kieu, ten) => api.download(`/thue/so/${kieu}?thang=${thang}`, `${ten}.${kieu === 'pdf' ? 'pdf' : 'xlsx'}`),
-  loaiHinh: () => api.get('/thue/loai-hinh'),
+  nam: (nam, ho) => api.get(`/thue?nam=${nam}${ho ? `&ho=${ho}` : ''}`, DAI),
+  so: (thang, ho) => api.get(`/thue/so?thang=${thang}&ho=${ho}`, DAI),
+  taiSo: (thang, kieu, ten, ho) => api.download(`/thue/so/${kieu}?thang=${thang}&ho=${ho}`, `${ten}.${kieu === 'pdf' ? 'pdf' : 'xlsx'}`),
+  loaiHinh: (nam, ho) => api.get(`/thue/loai-hinh?nam=${nam}&ho=${ho}`),
   datLoaiHinh: (than) => api.put('/thue/loai-hinh', than),
   datLuat: (than) => api.put('/thue/luat', than),
   boLuat: (nam, pin) => api.delete(`/thue/luat/${nam}`, { pin }),
   nop: (than) => api.post('/thue/nop', than),
-  boNop: (nam, pin) => api.delete(`/thue/nop/${nam}`, { pin })
+  boNop: (nam, pin, ho) => api.delete(`/thue/nop/${nam}`, { pin, ho })
 };
 
 // DONVI-1a: hộ kinh doanh + khung giờ tự đổi hộ + đổi hộ ngay (Cài đặt › Thông tin quán). Ghi CHỈ chủ quán + PIN (đổi hộ ngay: quyền Cài đặt + PIN).

@@ -25,7 +25,7 @@ function MotThang({ d, thang, ngayTim, doiThang, dong }) {
   const [dangIn, setDangIn] = useState(false);
   const [dangTai, setDangTai] = useState('');
   const luot = useRef(0), dongTim = useRef(null);
-  const tai = async () => { const l = ++luot.current; setLoi(''); try { const r = await thueApi.so(thang); if (l === luot.current) setS(r); } catch (e) { if (l === luot.current) setLoi(lyDoLoi(e)); } };
+  const tai = async () => { const l = ++luot.current; setLoi(''); try { const r = await thueApi.so(thang, d.ho.id); if (l === luot.current) setS(r); } catch (e) { if (l === luot.current) setLoi(lyDoLoi(e)); } };
   useEffect(() => { setS(null); tai(); }, [thang]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (s && ngayTim) dongTim.current?.scrollIntoView?.({ block: 'center' }); }, [s, ngayTim]);
   useEffect(() => {
@@ -34,7 +34,7 @@ function MotThang({ d, thang, ngayTim, doiThang, dong }) {
     kieu.textContent = IN_A4; document.head.appendChild(kieu); window.addEventListener('afterprint', xong); window.print();
     return () => { window.removeEventListener('afterprint', xong); kieu.remove(); };
   }, [dangIn]);
-  const luu = async (kieu) => { setDangTai(kieu); try { await thueApi.taiSo(thang, kieu, s.ten_tep); } catch (e) { baoLoiTu('lưu sổ doanh thu', e); } finally { setDangTai(''); } };
+  const luu = async (kieu) => { setDangTai(kieu); try { await thueApi.taiSo(thang, kieu, s.ten_tep, d.ho.id); } catch (e) { baoLoiTu('lưu sổ doanh thu', e); } finally { setDangTai(''); } };
   const i = d.thang.findIndex((t) => t.thang === thang), t = d.thang[i];
   return (
     <>

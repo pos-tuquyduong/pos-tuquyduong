@@ -87,6 +87,7 @@ const PIN = '2468';
 
   // ── chụp ──
   for (const [k_, v] of [['store_address', 'Nhà liền kề 4, ngõ 129D Trương Định, Tương Mai, Hà Nội']]) await datCaiDat(k_, v);
+  for (let ng = 1; ng <= 31; ng++) await gieo(`D31-${ng}`, 2, `${nam}-10-${String(ng).padStart(2, '0')}T11:00:00`, 1250000 + ng * 7000);   // tháng đủ 31 ngày bán → đo tờ in một trang
   const huy = await db.queryOne('SELECT id FROM pos_orders WHERE code = ?', [`CU-${thangNay - 1}-05`]);
   await goi('GET', '/thue');   // chốt bù các tháng trước
   await db.run("UPDATE pos_orders SET status = 'cancelled' WHERE id = ?", [huy.id]);   // đơn cũ huỷ sau khi chốt → dòng điều chỉnh
@@ -120,9 +121,10 @@ const PIN = '2468';
     if (rong === 1024) {
       const [tep] = await Promise.all([trang.waitForEvent('download'), nut('Lưu PDF').click()]); await tep.saveAs(path.join(THU_MUC, 'so.pdf')); ds.push(`  Lưu PDF: ${tep.suggestedFilename()} ${fs.statSync(path.join(THU_MUC, 'so.pdf')).size} byte`);
       const [x] = await Promise.all([trang.waitForEvent('download'), nut('Excel').click()]); ds.push(`  Excel: ${x.suggestedFilename()}`);
+      await nut('Tháng trước').click(); await trang.waitForTimeout(500); await nut('Tháng trước').click(); await trang.getByText('Tháng 10/').first().waitFor(); await trang.waitForTimeout(500);
       await nut('In A4').click(); await trang.waitForTimeout(400); await trang.emulateMedia({ media: 'print' });
       const pdf = await trang.pdf({ preferCSSPageSize: true, printBackground: true }); fs.writeFileSync(path.join(ANH, 'in_a4.pdf'), pdf);
-      ds.push(`  In A4: ${(pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length} trang, gọi hộp in ${await trang.evaluate(() => window.__in)} lần`);
+      ds.push(`  In A4 (tháng 10, 31 ngày bán): ${(pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length} trang, gọi hộp in ${await trang.evaluate(() => window.__in)} lần`);
       await trang.emulateMedia({ media: 'screen' }); await trang.evaluate(() => window.dispatchEvent(new Event('afterprint')));
     }
     await trang.getByRole('tab', { name: 'Loại hình' }).click(); await trang.locator('summary').first().waitFor(); await trang.locator('summary').first().click(); await chup('5_loai_hinh');

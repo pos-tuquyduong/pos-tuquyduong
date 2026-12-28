@@ -11,8 +11,7 @@ const { khoanThue, nhomCuaMon } = require('./duLieu');
 const T = require('./tinh');
 
 const GIO_CHOT = '00:05:00';
-const SO_THANG_XEM = 12;       // màn (tháng đang mở) so lại ngần này tháng đã chốt cho nhanh; lúc CHỐT thì so lại MỌI sổ → đơn cũ mấy cũng vào điều chỉnh
-const SO_THANG_MOT_LAN = 12;   // đọc đơn từng đoạn ngần này tháng, khỏi giữ nhiều năm đơn trong bộ nhớ
+const SO_THANG_XEM = 3;         // màn (tháng đang mở) chỉ so lại ngần này tháng đã chốt cho nhanh; đơn cũ hơn bị đổi thì tới lúc CHỐT (so lại MỌI sổ) mới hiện thành điều chỉnh
 const NAM_DAU = 2026;          // năm đầu của mẫu 01/TKN-CNKD + sổ S1a-HKD
 const so = Number;
 const loi = (status, code, error) => Object.assign(new Error(error), { status, code });
@@ -25,7 +24,7 @@ const thangChotDuoc = (now) => congThang(now.slice(0, 7), now.slice(8, 10) === '
 /** Các hộ của quán: [{ id, ten, ma_so_thue, dia_chi, nguoi_dai_dien, loc: id | null }] — quán một hộ: loc null (không lọc, đọc y câu gốc). */
 async function cacHo(q) {
   const ds = await dsHo(q);
-  return ds.map((h) => ({ id: h.id, ten: tenHo(ds, h.id), ma_so_thue: String(h.ma_so_thue || ''), dia_chi: String(h.dia_chi || ''), nguoi_dai_dien: String(h.nguoi_dai_dien || ''), loc: ds.length > 1 ? h.id : null }));
+  return ds.map((h) => ({ id: h.id, ten: tenHo(ds, h.id), ma_so_thue: String(h.ma_so_thue || ''), dia_chi: String(h.dia_chi || ''), nguoi_dai_dien: String(h.nguoi_dai_dien || ''), dang_dung: h.dang_dung, loc: ds.length > 1 ? h.id : null }));
 }
 
 /** Doanh thu tính thuế đang tính được từ tháng `tu` tới ngày `den`: hàm thang → { ngay: [[ngày, số đơn, tiền, trong đó sàn, hoàn]], phan, tong }. */
@@ -33,8 +32,8 @@ async function docSong(q, ho, tu, den) {
   const theo = new Map(), doc = kinhHo(q.query, ho.loc);
   const o = (thang) => { if (!theo.has(thang)) theo.set(thang, { ngay: new Map(), khoan: [] }); return theo.get(thang); };
   const n = (ngay) => { const m = o(ngay.slice(0, 7)).ngay; if (!m.has(ngay)) m.set(ngay, [ngay, 0, 0, 0, 0]); return m.get(ngay); };
-  for (let t = tu; `${t}-01` <= den; t = congThang(t, SO_THANG_MOT_LAN)) {
-    const cuoi = cuoiThang(congThang(t, SO_THANG_MOT_LAN - 1)), kh = await khoanThue(q, doc, ho.loc, { tu: `${t}-01`, den: cuoi < den ? cuoi : den });
+  for (let t = tu; `${t}-01` <= den; t = congThang(t, 1)) {   // từng tháng một: không câu nào đọc đơn của nhiều tháng, quầy xen vào được giữa các tháng
+    const cuoi = cuoiThang(t), kh = await khoanThue(q, doc, ho.loc, { tu: `${t}-01`, den: cuoi < den ? cuoi : den });
     for (const [ngay, sl] of kh.soDon) n(ngay)[1] = sl;
     for (const x of kh) { const d = n(x.ngay); d[2] += x.tien; if (x.san) d[3] += x.tien; if (x.loai === 'hoan') d[4] -= x.tien; o(x.ngay.slice(0, 7)).khoan.push([x.san, x.mon, x.tien]); }
   }
@@ -43,7 +42,23 @@ async function docSong(q, ho, tu, den) {
 
 const docDong = (r) => ({ id: so(r.id), ho_id: so(r.ho_id), thang: r.thang, tong: so(r.tong), ma: r.ma, chot_luc: r.chot_luc, noi_dung: JSON.parse(r.noi_dung) });
 /** Sổ đã chốt của hộ, từ tháng `tu` (mặc định tất cả), cũ trước. */
-const docSo = async (q, hoId, tu = '0000-00') => (await q.query('SELECT * FROM pos_thue_so WHERE ho_id = ? AND thang >= ? ORDER BY thang', [hoId, tu])).map(docDong);
+const docSo = (q, hoId, tu = '0000-00', den = '9999-12') => docSoTheo(q, 'ho_id = ? AND thang BETWEEN ? AND ? ORDER BY thang', [hoId, tu, den]);
+/** Đọc sổ kèm các dòng điều chỉnh. `dk` = điều kiện + thứ tự (hằng của nơi gọi). */
+async function docSoTheo(q, dk, thamSo) {
+  const ds = (await q.query(`SELECT * FROM pos_thue_so WHERE ${dk}`, thamSo)).map(docDong), theo = new Map(ds.map((s) => [s.id, s.noi_dung.dieu_chinh = []]));
+  if (ds.length) for (const d of await q.query(`SELECT * FROM pos_thue_so_dc WHERE so_id BETWEEN ? AND ? ORDER BY so_id, thang`, [Math.min(...theo.keys()), Math.max(...theo.keys())])) theo.get(so(d.so_id))?.push({ thang: d.thang, tien: so(d.tien), phan: JSON.parse(d.phan) });
+  return ds;
+}
+/** Ghi một sổ + các dòng điều chỉnh trong MỘT giao dịch. false = tháng này lượt khác vừa chốt. */
+async function ghiSo(csdl, ho, x, now) {
+  const { dieu_chinh, ...noi_dung } = x.noi_dung, tx = await csdl.beginTransaction();
+  try {
+    const r = await tx.run('INSERT INTO pos_thue_so (ho_id, thang, tong, noi_dung, ma, chot_luc) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(ho_id, thang) DO NOTHING', [ho.id, x.thang, x.tong, JSON.stringify(noi_dung), x.ma, now]);
+    if (r.changes === 1) for (const d of dieu_chinh) await tx.run('INSERT INTO pos_thue_so_dc (so_id, thang, tien, phan) VALUES (?, ?, ?, ?)', [so(r.lastInsertRowid), d.thang, d.tien, JSON.stringify(d.phan)]);
+    await tx.commit();
+    return r.changes === 1;
+  } catch (e) { await tx.rollback(); throw e; }
+}
 
 /** Dựng một sổ (chưa ghi): ngày của tháng + điều chỉnh các tháng đã chốt trước đó. */
 function dungSo(ho, thang, song, daChot) {
@@ -70,9 +85,7 @@ async function chotBu(csdl, now = getNow()) {
     const so0 = await docSo(csdl, ho.id), song = await docSong(csdl, ho, so0[0]?.thang || dau, cuoiThang(cuoi));
     for (let t = dau; t <= cuoi; t = congThang(t, 1)) {
       const x = dungSo(ho, t, song, so0);
-      const r = await csdl.run('INSERT INTO pos_thue_so (ho_id, thang, tong, noi_dung, ma, chot_luc) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(ho_id, thang) DO NOTHING',
-        [ho.id, t, x.tong, JSON.stringify(x.noi_dung), x.ma, now]);
-      if (r.changes !== 1) break;   // lượt khác vừa chốt tháng này → để lượt sau đọc lại từ đầu
+      if (!(await ghiSo(csdl, ho, x, now))) break;   // lượt khác vừa chốt tháng này → để lượt sau đọc lại từ đầu
       so0.push({ thang: t, noi_dung: x.noi_dung });
       dem++;
     }
@@ -110,7 +123,7 @@ function kiemNam(nam, now) {
 
 /** Các sổ của năm (đã chốt + đang mở): [{ thang, trang_thai: 'chot' | 'mo', tong, ma, chot_luc, noi_dung }]. */
 async function soCuaNam(q, ho, nam, now) {
-  const chot = (await docSo(q, ho.id, `${nam}-01`)).filter((x) => x.thang.startsWith(`${nam}-`)).map((x) => ({ ...x, trang_thai: 'chot' }));
+  const chot = (await docSo(q, ho.id, `${nam}-01`, `${nam}-12`)).map((x) => ({ ...x, trang_thai: 'chot' }));
   const mo = congThang(thangChotDuoc(now), 1).startsWith(`${nam}-`) || now.startsWith(`${nam}-`) ? (await thangDangMo(q, ho, now)).filter((x) => x.thang.startsWith(`${nam}-`)) : [];
   return [...chot, ...mo.filter((x) => !chot.some((c) => c.thang === x.thang)).map((x) => ({ ...x, ma: null, chot_luc: null, trang_thai: 'mo' }))];
 }
@@ -121,7 +134,7 @@ async function namThue(q, ho, namGo, now = getNow()) {
   const phan = T.gopPhan(...ds.flatMap((s) => [[s.noi_dung.phan, 1], ...s.noi_dung.dieu_chinh.map((d) => [d.phan, 1])]));
   const tong = ds.reduce((t, s) => t + s.tong, 0), du = ds.every((s) => s.trang_thai === 'chot') && (!ds.length || ds.at(-1).thang === `${nam}-12`);
   const etax = nop ? nop.etax : T.bangEtax(phan.map(([san, mon, tien]) => ({ san, mon, tien })), await nhomCuaMon(q), await docNghe(q, ho.id), luat).map((d) => ({ ...d, ...ten(luat, d.nghe) }));
-  return { nam, ho: { id: ho.id, ten: ho.ten, ma_so_thue: ho.ma_so_thue }, thang: ds.map(({ thang, trang_thai, tong: t, ma, chot_luc }) => ({ thang, trang_thai, tong: t, ma, chot_luc })),
+  return { nam, ho: { id: ho.id, ten: ho.ten, ma_so_thue: ho.ma_so_thue, da_tat: !ho.dang_dung }, thang: ds.map(({ thang, trang_thai, tong: t, ma, chot_luc }) => ({ thang, trang_thai, tong: t, ma, chot_luc })),
     tong: nop ? nop.tong : tong, tong_so: tong, etax, moc: luat.moc, phan_tram: Math.floor((Math.max(0, tong) * 1000) / luat.moc) / 10, vuot: tong > luat.moc, nop_duoc: du && !nop, han_nop: T.hanNop(nam), den: nam === so(now.slice(0, 4)) ? now.slice(0, 10) : `${nam}-12-31`, con_no: await namConNo(q, ho, nam, now),
     nop: nop && { id: nop.id, ngay_nop: nop.ngay_nop, nguoi: nop.nguoi } };
 }
@@ -136,7 +149,8 @@ const ten = (luat, ma) => { const n = luat.nghe.find((x) => x.ma === ma); return
 /** Một sổ tháng để xem / in / lưu. Tên, MST… giữ như lúc chốt; ô nào lúc chốt còn trống thì lấy ô đang có của hộ. */
 async function motSo(q, ho, thang, now = getNow()) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(thang ?? ''))) throw loi(400, 'THANG_SAI', 'Chọn tháng dạng YYYY-MM');
-  const s = (await soCuaNam(q, ho, kiemNam(thang.slice(0, 4), now), now)).find((x) => x.thang === thang);
+  const nam = kiemNam(thang.slice(0, 4), now), [chot] = await docSo(q, ho.id, thang, thang);   // tháng đã chốt: trả thẳng dòng sổ, không đọc lại đơn nào
+  const s = chot ? { ...chot, trang_thai: 'chot' } : (await soCuaNam(q, ho, nam, now)).find((x) => x.thang === thang);
   if (!s) throw loi(404, 'CHUA_CO_SO', 'Tháng này chưa có sổ');
   return raTo(s, ho);
 }
@@ -148,7 +162,7 @@ function raTo(s, ho) {
 
 /** Các sổ đã chốt có id > `sau`, mọi hộ, cũ trước, tối đa `n` — cho việc gửi Drive. → { ds: [{ id, ho_id, …tờ }], con_nua } */
 async function soChotSau(q, sau, n) {
-  const ho = new Map((await cacHo(q)).map((h) => [h.id, h])), r = (await q.query('SELECT * FROM pos_thue_so WHERE id > ? ORDER BY id LIMIT ?', [sau, n + 1])).map(docDong);
+  const ho = new Map((await cacHo(q)).map((h) => [h.id, h])), r = await docSoTheo(q, 'id > ? ORDER BY id LIMIT ?', [sau, n + 1]);
   return { ds: r.slice(0, n).map((x) => ({ id: x.id, ho_id: x.ho_id, ...raTo({ ...x, trang_thai: 'chot' }, ho.get(x.ho_id) || {}) })), con_nua: r.length > n };
 }
 
@@ -193,14 +207,14 @@ async function chanNamDaNop(tx, tuNam) {
   const [x] = await tx.query('SELECT MAX(nam) AS nam FROM pos_thue_nop WHERE huy_luc IS NULL', []);
   if (x?.nam != null && tuNam <= so(x.nam)) throw loi(409, 'NAM_DA_NOP', `Năm ${x.nam} đã nộp thuế rồi, chỉ đổi được luật từ năm ${so(x.nam) + 1}`);
 }
-/** Kiểm luật áp dụng từ năm `tu_nam` (hai hộ dùng chung — luật nhà nước). Loại hình mới (không có ma) được cấp mã m1, m2… không trùng mã nào đã dùng. → loại hình đã chuẩn */
+/** Kiểm luật áp dụng từ năm `tu_nam` (hai hộ dùng chung — luật nhà nước). Loại hình mới (không có ma) được cấp mã m1, m2… không trùng mã nào trong các luật hay đang gán cho món (luật cũ đã bỏ mà món còn gán thì món không tự nhảy sang loại mới). → loại hình đã chuẩn */
 async function kiemLuat(tx, { tu_nam, moc, nghe }, now = getNow()) {
   if (!Number.isSafeInteger(tu_nam) || tu_nam < NAM_DAU || tu_nam > so(now.slice(0, 4)) + 5) throw loi(400, 'NAM_SAI', `Năm áp dụng phải từ ${NAM_DAU}`);
   if (!Number.isSafeInteger(moc) || moc < 1) throw loi(400, 'MOC_SAI', 'Mốc doanh thu là số đồng lớn hơn 0');
   if (!Array.isArray(nghe) || !nghe.length || nghe.length > 20) throw loi(400, 'LOAI_HINH_TRONG', 'Cần ít nhất một loại hình');
   await chanNamDaNop(tx, tu_nam);
-  const cu = (await docLuat(tx)).flatMap((l) => l.nghe.map((n) => n.ma));
-  let m = Math.max(0, ...cu.map((x) => so(/^m(\d+)$/.exec(x)?.[1] || 0)));
+  const cu = (await docLuat(tx)).flatMap((l) => l.nghe.map((n) => n.ma)), dangGan = (await tx.query('SELECT DISTINCT nghe FROM pos_thue_nghe')).map((r) => r.nghe);
+  let m = Math.max(0, ...[...cu, ...dangGan].map((x) => so(/^m(\d+)$/.exec(x)?.[1] || 0)));
   const ds = nghe.map((n) => {
     const goi = String(n?.goi ?? '').trim().slice(0, 80), tenNhaNuoc = String(n?.ten ?? '').trim().slice(0, 200) || goi;
     if (!goi || !pv(n.gtgt) || !pv(n.tncn)) throw loi(400, 'LOAI_HINH_SAI', 'Mỗi loại hình cần tên và hai tỷ lệ từ 0 đến 100 %');
