@@ -13,6 +13,9 @@ Sửa: trước khi gieo bộ khách của mục N, bỏ ngày sinh của khách
 ## Bài thử cũ sửa
 - cong_cu/thu_KHACHTQ1.js — N1, S1 đếm khách sinh hôm nay: dọn khách của ca trước trùng ngày, hết đỏ oan vào 28/12, 04/01, 05/01, 28/02…; không đổi số mong, không bớt ca
 
+## Bài thử đỏ
+không — việc chỉ sửa bài thử, không đổi mã quầy; bài cũ chỉ đỏ vào đúng 6 ngày trong năm nên hôm chạy cổng nó xanh. Bằng chứng đỏ theo từng ngày giả ở `bang_chung_do.txt`.
+
 ## Đổi cấu trúc DB
 không
 
