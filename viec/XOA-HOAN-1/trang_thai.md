@@ -10,7 +10,7 @@ Dựng trên DONVI-1c (`755de2f4`). Gộp SAU PR #290.
 - Giả lập M12 (xoá hoàn ví bất kể trạng thái) mất đường tới sau khi chặn → KB14 thêm đơn THỬ đã trả ví rồi xoá.
 - Đường xoá đơn duy nhất: orders.js (`grep "DELETE FROM pos_orders"` → 1 chỗ).
 
-- Giả lập chia 4 → 5 lượt (`LUOT`, kich_ban.js): thêm ca T12 làm `thu_gia_lap` chạm hạn 120 s (122 s máy chat; máy GitHub 98 s trước khi thêm). Đo: 95 % là trễ mô phỏng 40 ms / câu kho, không phải CPU → chia thêm lượt, KHÔNG nới hạn, không bớt kịch bản. Sau: giả lập 79 → 63 s, thu_gia_lap 122 → 106 s (212 · 0, 13 đột biến E2 vẫn đỏ đúng), diễn tập khôi phục 32 · 0.
+- Giả lập chia 4 → 5 lượt (`LUOT`, kich_ban.js): thêm ca T12 làm `thu_gia_lap` chạm hạn 120 s (122 s máy chat; máy GitHub 98 s trước khi thêm). Đo: 95 % là trễ mô phỏng 40 ms / câu kho, không phải CPU → chia thêm lượt, KHÔNG nới hạn, không bớt kịch bản. Sau: giả lập 79 → 63 s, thu_gia_lap 122 → 106 s (212 · 0, 15 đột biến M1–M15 vẫn đỏ đúng), diễn tập khôi phục 32 · 0.
 
 ## Phát hiện (không sửa ở đây)
 1. `cong_cu/thu_GIAOMA1.js` (12 ca), `thu_QUATANG1.js` (4 ca), `thu_COLY1.js` (1 ca) đỏ sẵn trên main, không nằm trong bộ kiểm: bài cũ lệch luật mới.

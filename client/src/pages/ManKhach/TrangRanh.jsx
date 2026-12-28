@@ -1,11 +1,13 @@
 /**
  * Nội dung lúc rảnh: chạy vòng các "trang" quán đã cài (cách chia trang ở chiaTrang.js). Trang "Thực đơn" (MAN-KHACH-MENU-1): lưới ô món
  * 4 × 2 (ngang) / 2 × 4 (dọc), mỗi ô ảnh · tên · giá; chưa có ảnh hoặc ảnh lỗi → khung kem + chữ cái đầu.
+ * AO-MANKHACH-1: có áo → trang chào dịp lễ + hình góc và màu tiêu đề ở trang Thực đơn (AoDip.jsx); trang khác, lúc thu tiền giữ nguyên.
  * MANKHACH-2a: trang "ảnh" (hiện trọn ảnh trên nền tối) và "video" (khung YouTube nhúng, LUÔN TẮT TIẾNG, dựng từ MÃ video — không nhận link thô).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { qrSvg } from '../../utils/veQr';
 import { dungDanhSach, chuCaiDau } from './chiaTrang';
+import { TrangChao, HinhGoc } from './AoDip';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const duongVideo = (ma) => `https://www.youtube-nocookie.com/embed/${ma}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${ma}&rel=0&modestbranding=1`;
@@ -47,9 +49,11 @@ export default function TrangRanh({ nd }) {
 
   if (!cur) return <div className="mk-giua"><div className="mk-to">Xin chào quý khách</div></div>;
   return (
-    <div className={cur.loai === 'menu' ? 'mk-trang mk-trang-menu' : cur.loai === 'anh' || cur.loai === 'video' ? 'mk-trang mk-trang-phu' : 'mk-trang'} key={i}>
+    <div className={cur.loai === 'menu' ? 'mk-trang mk-trang-menu' : cur.loai === 'anh' || cur.loai === 'video' ? 'mk-trang mk-trang-phu' : cur.loai === 'chao' ? 'mk-trang mk-trang-chao' : 'mk-trang'} data-ao={nd?.ao?.mau} key={i}>
+      {cur.loai === 'chao' && <TrangChao ao={cur.ao} tenQuan={nd.ten_quan} />}
       {cur.loai === 'menu' && (
         <>
+          <HinhGoc ao={nd?.ao} />
           <div className="mk-to">{cur.nhom || 'Thực đơn'}</div>
           <div className="mk-luoi">{cur.mon.map((m) => <OMon key={`${m.ten}|${m.anh || ''}`} m={m} />)}</div>
         </>
