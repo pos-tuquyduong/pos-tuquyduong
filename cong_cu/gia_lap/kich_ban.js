@@ -585,14 +585,21 @@ const KICH_BAN = [
       `${c.ma(z)} / ${c.ma(xz)} · giao ${giao}`);
     const z2 = await lay();
     const xm = await xoa(m.id);
-    const con = await c.so('SELECT COUNT(*) FROM pos_customer_packages WHERE id = ?', [g]);
-    const tro = await c.so('SELECT COUNT(*) FROM pos_orders WHERE customer_package_id = ?', [g]);
-    c.mong('chủ xoá đơn mua gói → 200, gói bị xoá, đơn lấy còn lại không trỏ gói', z2.status === 200 && xm.status === 200 && con === 0 && tro === 0,
-      `${c.ma(z2)} / ${c.ma(xm)} · gói còn ${con} · ${tro} đơn trỏ`);
-    // P26c (Q4, H2 = 1B): gói 300.000 / 10 lượt trả tiền mặt, đã giao 2 → hoàn 240.000 TOÀN BỘ vào ví khách, ghi cách 'hoan_goi'.
+    const con = (id) => c.so('SELECT COUNT(*) FROM pos_customer_packages WHERE id = ?', [id]), tro = (id) => c.so('SELECT COUNT(*) FROM pos_orders WHERE customer_package_id = ?', [id]);
+    c.mong('chủ xoá đơn mua gói đã lấy 2/10 → 409 (XOA-HOAN-1, T12: chỉ huỷ), gói và ví còn nguyên', z2.status === 200 && xm.status === 409 && xm.code === 'DON_GOI_DA_LAY' && await con(g) === 1,
+      `${c.ma(z2)} / ${c.ma(xm)} · gói còn ${await con(g)}`);
+    // P26c (Q4, H2 = 1B): gói 300.000 / 10 lượt trả tiền mặt, đã giao 2 → hoàn 240.000 TOÀN BỘ vào ví khách (huỷ ghi cách 'huy_tien_mat', HUY-1).
+    const hm = await c.goi('chu', 'PUT', `/orders/${m.id}/cancel`, { reason: 'giả lập' });
     const hg = await c.db.queryOne("SELECT SUM(amount) AS n, MIN(payment_method) AS cach FROM pos_balance_transactions WHERE order_id = ? AND type = 'refund'", [m.id]);
-    c.mong('xoá đơn mua gói trả tiền mặt 300.000, đã giao 2/10 → ví khách +240.000, dòng sổ cách hoan_goi', Number(hg?.n) === gia * 8 / 10 && hg?.cach === 'hoan_goi',
-      JSON.stringify(hg));
+    c.mong('huỷ đơn mua gói trả tiền mặt 300.000, đã giao 2/10 → ví khách +240.000, dòng sổ cách huy_tien_mat', hm.status === 200 && Number(hg?.n) === gia * 8 / 10 && hg?.cach === 'huy_tien_mat',
+      `${c.ma(hm)} ${JSON.stringify(hg)}`);
+    // Gói chưa lấy lượt nào (lượt duy nhất đã huỷ, đơn lấy còn trỏ gói) → xoá như cũ, đơn lấy thôi trỏ gói.
+    const m2 = await c.taoDon('KB23 mua gói chưa lấy', { ...kh, items: [c.monKhongSx], package_buy: { package_id: c.goiId, total_qty: 5, pkg_qty: 1 }, payment_method: 'cash', cash_amount: gia + 10000 });
+    const g2 = await c.so('SELECT id FROM pos_customer_packages WHERE order_id = ?', [m2.id]);
+    const z3 = await c.goi('chu', 'POST', '/orders', { ...kh, items: [tuGoi], customer_package_id: g2, payment_method: 'cash', cash_amount: 0 });
+    const hz = await c.goi('chu', 'PUT', `/orders/${z3.order?.id}/cancel`, { reason: 'giả lập' }), truocTro = await tro(g2), x2 = await xoa(m2.id);
+    c.mong('mua gói, lấy 1 rồi huỷ lượt lấy, chủ xoá đơn mua → 200, gói bị xoá, đơn lấy còn lại không trỏ gói', z3.status === 200 && hz.status === 200 && truocTro === 1 && x2.status === 200 && await con(g2) === 0 && await tro(g2) === 0,
+      `${c.ma(z3)} / ${c.ma(hz)} / ${c.ma(x2)} · trỏ ${truocTro} → ${await tro(g2)} · gói còn ${await con(g2)}`);
   } },
   // KHO-3a (D4): SX đã ngắt — KB24 / KB25 cũ ("SX lỗi → nợ kho", "đẩy sổ nợ") thay bằng luật bán theo kho POS (chủ quán 17.11 18:47).
   { ten: 'kho POS: làm sẵn hết lô bị chặn, huỷ trả kho; món chưa công thức bị chặn', chay: async (c) => {

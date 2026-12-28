@@ -120,9 +120,9 @@ async function main() {
   const xoa = (id, the = tk.owner) => goi('DELETE', `/orders/${id}`, null, the);
   const BANG = ['pos_orders', 'pos_order_items', 'pos_hoan_tien', 'pos_hoan_tien_mat', 'pos_balance_transactions', 'pos_wallets', 'pos_point_transactions', 'pos_customer_packages'];
   const chup = async () => JSON.stringify(await Promise.all(BANG.map((b) => db.query(`SELECT * FROM ${b} ORDER BY 1`))));
-  const phaiChan = async (ten, id, chu) => {
+  const phaiChan = async (ten, id, chu, ma = 'DON_DA_HOAN_TIEN') => {
     const truoc = await chup(), r = await xoa(id), sau = await chup();
-    k(ten, r.status === 409 && r.code === 'DON_DA_HOAN_TIEN' && chu.test(r.error || '') && truoc === sau, `${moTa(r)}${truoc === sau ? '' : ' · DỮ LIỆU ĐÃ ĐỔI'}`);
+    k(ten, r.status === 409 && r.code === ma && chu.test(r.error || '') && truoc === sau, `${moTa(r)}${truoc === sau ? '' : ' · DỮ LIỆU ĐÃ ĐỔI'}`);
   };
   const phaiXoa = async (ten, id) => { const r = await xoa(id); k(ten, r.status === 200 && !(await don(id)) && (await so('SELECT COUNT(*) FROM pos_order_items WHERE order_id = ?', [id])) === 0, moTa(r)); };
   const hoanDuyet = (d, tien, cach) => db.run(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, ngay_ban, khach_sdt, so_tien, cach, nguoi, luc) VALUES (?, ?, ?, ?, ?, ?, ?, 'chu', ?)`,
@@ -159,10 +159,27 @@ async function main() {
     const b7 = await xoa(99999999); k('B7 đơn không có → 404', b7.status === 404, moTa(b7));
   }
 
+  muc('[G] đơn mua gói (T12): khách đã lấy một phần → chỉ huỷ; chưa lấy lượt nào → xoá như cũ');
+  {
+    const G7 = Number((await db.run("INSERT INTO pos_packages (code, name, price, unit, total_qty, is_active) VALUES ('XHG7', 'Gói 7', 50000, 'ly', 7, 1)")).lastInsertRowid);
+    const goiCua = async (d, lay, tt = 'active') => Number((await db.run("INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty, delivered_qty, status, created_at, updated_at) VALUES ('0937000000', ?, ?, 7, ?, ?, ?, ?)", [G7, d.id, lay, tt, getNow(), getNow()])).lastInsertRowid);
+    const conGoi = (id) => so('SELECT COUNT(*) FROM pos_customer_packages WHERE id = ?', [id]);
+    const g1 = await tienMat(null, 2), p1 = await goiCua(g1, 1);
+    await phaiChan('G1 đã lấy đúng 1 trong 7 → chặn, chỉ sang Huỷ đơn', g1.id, /dùng Huỷ đơn/, 'DON_GOI_DA_LAY'); k('G1b gói của khách còn nguyên', (await conGoi(p1)) === 1);
+    const g2 = await tienMat(null, 2), p2 = await goiCua(g2, 0); await phaiXoa('G2 chưa lấy lượt nào → xoá như cũ', g2.id); k('G2b gói đi theo đơn', (await conGoi(p2)) === 0);
+    const g3 = await tienMat(null, 2); await goiCua(g3, 0); await goiCua(g3, 2); await phaiChan('G3 đơn mua hai gói, chỉ gói thứ hai đã lấy → chặn', g3.id, /dùng Huỷ đơn/, 'DON_GOI_DA_LAY');
+    const g4 = await tienMat(null, 2); await goiCua(g4, 3, 'cancelled'); await db.run("UPDATE pos_orders SET status = 'cancelled', huy_ly_do_ma = 'khach_doi_y' WHERE id = ?", [g4.id]);
+    await phaiChan('G4 đã huỷ mà quán giữ phần khách đã lấy → chặn, nói để lại trong lịch sử', g4.id, /Cứ để lại trong lịch sử/, 'DON_GOI_DA_LAY');
+    const g5 = await tienMat(null, 2), p5 = await goiCua(g5, 2), l5 = await tienMat(null); await db.run('UPDATE pos_orders SET customer_package_id = ? WHERE id = ?', [p5, l5.id]);
+    await phaiXoa('G5 đơn LẤY từ gói (không phải đơn mua) → xoá như cũ', l5.id);
+    const g6 = await tienMat(null, 2); await goiCua(g6, 2, 'cancelled'); await db.run("UPDATE pos_orders SET status = 'cancelled', huy_ly_do_ma = 'don_thu' WHERE id = ?", [g6.id]);
+    await phaiXoa('G6 đơn THỬ mua gói → xoá như cũ', g6.id);
+  }
+
   muc('[C] màn: lời chặn nằm TRONG hộp Xoá hẳn');
   {
     const o = fs.readFileSync(path.join(GOC, 'client/src/pages/Orders.jsx'), 'utf8'), m = /if \((\[[^\]]*\])\.includes\(err\?\.code\)\) setLoiXoa\(lyDoLoi\(err\)\)/.exec(o);
-    k('C1 hai mã DON_GIAO_DA_GOI_XE, DON_DA_HOAN_TIEN → lời hiện trong hộp, kèm lối Huỷ đơn', !!m && JSON.stringify(eval(m[1]).sort()) === '["DON_DA_HOAN_TIEN","DON_GIAO_DA_GOI_XE"]', m?.[1]);
+    k('C1 ba mã DON_GIAO_DA_GOI_XE, DON_DA_HOAN_TIEN, DON_GOI_DA_LAY → lời hiện trong hộp, kèm lối Huỷ đơn', !!m && JSON.stringify(eval(m[1]).sort()) === '["DON_DA_HOAN_TIEN","DON_GIAO_DA_GOI_XE","DON_GOI_DA_LAY"]', m?.[1]);
   }
 
   console.log(`\nXOA-HOAN-1: ${dat} đạt · ${hong} hỏng`);

@@ -72,10 +72,13 @@ const PIN = '2468';
   };
   await ban(1);
   const donHo1 = await ban(2);
-  // bill mang ra bàn CHƯA THU của hộ 1 + đơn các tháng trước của hộ 2 (gieo thẳng — chỉ để có số mà xem)
+  // đơn App hộ 1 đã trả tiền, quán đang làm dở lúc đổi hộ (quầy KHÔNG còn bill chưa thu — quyết định 29.10) + đơn các tháng trước của hộ 2
   const gieo = (ma, ho, luc, tien, cot = {}) => { const c = { code: ma, customer_name: 'Khách lẻ', subtotal: tien, total: tien, payment_method: 'cash', cash_amount: tien, status: 'completed', payment_status: 'paid', created_by: 'chu', created_at: luc, ho_id: ho, ...cot };
     return db.run(`INSERT INTO pos_orders (${Object.keys(c).join(', ')}) VALUES (${Object.keys(c).map(() => '?').join(', ')})`, Object.values(c)); };
-  await gieo('CHO-THU-1', 1, getNow(), 85000, { payment_method: 'cho_thu', payment_status: 'pending', cash_amount: 0, debt_amount: 85000 });
+  const dApp = await ban(1), luc0 = getNow();
+  await db.run("UPDATE pos_orders SET code = REPLACE(code, 'HD', 'APP'), customer_name = 'Chị Hoa (mẫu)' WHERE id = ?", [dApp.id]);
+  const phien = Number((await db.run("INSERT INTO pos_phien_thanh_toan (than, tong, con_lai, cach, trang_thai, het_han, order_id, nguoi_tao, tao_luc) VALUES ('{}', 1000, 1000, 'payos', 'da_thu', ?, ?, 'app', ?)", [luc0, dApp.id, luc0])).lastInsertRowid);
+  await db.run("INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, phien_id, tien_trinh_quay, nguoi_lam, luc_lam, tao_luc) VALUES ('MAU1', '0900000000', 'mau1', 'x', '{}', ?, 'dang_lam', 'chu', ?, ?)", [phien, luc0, luc0]);
   const thangNay = Number(getNow().slice(5, 7)), nam = getNow().slice(0, 4);
   for (let t = 1; t < thangNay; t++) for (const [ngay, tien, cot] of [['05', 21400000, {}], ['15', 18750000, { cash_amount: 0, transfer_amount: 18750000, payment_method: 'transfer' }]]) {
     await gieo(`CU-${t}-${ngay}`, 2, `${nam}-${String(t).padStart(2, '0')}-${ngay}T10:00:00`, tien + t * 130000, cot.transfer_amount ? { ...cot, transfer_amount: tien + t * 130000 } : { cash_amount: tien + t * 130000 });
@@ -112,6 +115,13 @@ const PIN = '2468';
     await trang.goto(goc + '/orders');
     await trang.getByLabel('Đơn của hộ').waitFor();
     await chup('3_don_cua_ho');
+    // chủ quán hỏi T9: bấm vào đơn hộ kia có nhảy sang màn hộ kia không → đo thật
+    const dau = () => trang.locator('body').innerText().then((t) => t.split('\n').find((x) => /HỘ KINH DOANH/.test(x)));
+    const khung = trang.locator('.dg-ho-kia');
+    const d0 = await dau(); await khung.getByTitle('Xem chi tiết').click(); await trang.waitForTimeout(700); const d1 = await dau(); await chup('3c_bam_xem_don_ho_kia', false);
+    ds.push(`  bấm xem đơn hộ kia (${rong}): địa chỉ ${new URL(trang.url()).pathname}, dải đầu "${d0}" → "${d1}"`);
+    await trang.goto(goc + '/orders'); await khung.waitFor();
+    if (rong === 1024) { await khung.getByRole('button', { name: '→ Xong' }).click(); await trang.waitForTimeout(1500); ds.push(`  bấm Xong: còn ${await khung.count()} khung, dải đầu "${await dau()}", hộ đang bán ${(await db.queryOne("SELECT value FROM pos_settings WHERE key = 'ho_dang_ban'"))?.value}, đơn vẫn của hộ ${(await db.queryOne('SELECT ho_id FROM pos_orders WHERE id = ?', [dApp.id])).ho_id}`); }
     await trang.getByLabel('Đơn của hộ').selectOption('1');
     await trang.waitForTimeout(800);
     await chup('3b_don_xem_ho_kia');

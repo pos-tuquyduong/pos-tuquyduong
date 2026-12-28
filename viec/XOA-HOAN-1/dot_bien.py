@@ -11,9 +11,14 @@ DB = [
   ('VS-DON-KHAC', H, 'FROM pos_hoan_tien WHERE order_id = ?)', 'FROM pos_hoan_tien WHERE ? > 0)', r'✗ B(1|2|5) '),
   ('VS-DON-THU', H, 'if (o.huy_ly_do_ma === MA_THU) return null;', '', r'✗ B4 '),
   ('VS-MOI-DONG-VI', H, "AND type = 'refund' AND amount > 0) AS co", "OR amount > 0) AS co", r'✗ B(1|2|5) '),
-  ('BV-LOI-DON-HOAN-HET', H, "o.status === 'completed' ? 'Muốn", "o.status !== 'cancelled' ? 'Muốn", r'✗ A5 '),
+  ('BV-LOI-DON-HOAN-HET', H, "o.status === 'completed' ? 'Muốn bỏ đơn thì dùng Huỷ đơn.'", "o.status !== 'cancelled' ? 'Muốn bỏ đơn thì dùng Huỷ đơn.'", r'✗ A5 '),
   ('BV-GO-PHEP', O, 'if (chanHoan) {', 'if (false) {', r'✗ A1 '),
-  ('BV-MAN-TRONG-HOP', C, "['DON_GIAO_DA_GOI_XE', 'DON_DA_HOAN_TIEN']", "['DON_GIAO_DA_GOI_XE']", r'✗ C1 '),
+  ('BV-MAN-TRONG-HOP', C, "'DON_DA_HOAN_TIEN', 'DON_GOI_DA_LAY']", "'DON_GOI_DA_LAY']", r'✗ C1 '),
+  ('BV-MAN-GOI', C, "'DON_DA_HOAN_TIEN', 'DON_GOI_DA_LAY']", "'DON_DA_HOAN_TIEN']", r'✗ C1 '),
+  ('BV-GOI-GO', H, 'return chanXoaGoi(tx, o);', 'return null;', r'✗ G1 '),
+  ('BV-GOI-MOT-LUOT', H, 'delivered_qty > 0 LIMIT', 'delivered_qty > 1 LIMIT', r'✗ G1 '),
+  ('VS-GOI-CHUA-LAY', H, 'delivered_qty > 0 LIMIT', 'delivered_qty >= 0 LIMIT', r'✗ G2 '),
+  ('VS-GOI-DON-KHAC', H, 'WHERE order_id = ? AND delivered_qty', 'WHERE order_id >= ? * 0 AND delivered_qty', r'✗ G2 '),
 ]
 def chay(tep=None, a=None, b=None):
   tmp = tempfile.mkdtemp(prefix='db_xh_')

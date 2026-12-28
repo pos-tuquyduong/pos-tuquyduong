@@ -234,7 +234,7 @@ export default function Orders() {
       setDeleteOrder(null);
       loadOrders(); // Reload
     } catch (err) {
-      if (['DON_GIAO_DA_GOI_XE', 'DON_DA_HOAN_TIEN'].includes(err?.code)) setLoiXoa(lyDoLoi(err));   // DON-HOP-1: lời lỗi + nút Mở Huỷ đơn nằm trong hộp (thông báo nổi bị hộp tối che)
+      if (['DON_GIAO_DA_GOI_XE', 'DON_DA_HOAN_TIEN', 'DON_GOI_DA_LAY'].includes(err?.code)) setLoiXoa(lyDoLoi(err));   // DON-HOP-1: lời lỗi + nút Mở Huỷ đơn nằm trong hộp (thông báo nổi bị hộp tối che)
       else baoLoiTu('xóa đơn', err);
     } finally {
       setDeleting(false);

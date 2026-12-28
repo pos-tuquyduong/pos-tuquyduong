@@ -316,9 +316,10 @@ async function main() {
 
     const g6 = await goiDaLay(tron, 4);
     const x6 = await xoa(g6.don);
-    k('A5h owner xoá đơn mua gói trả ví 100.000 + tiền mặt 200.000, lấy 4 → ví +180.000, gói bị xoá', x6.status === 200
-      && await vi(g6.sdt) === g6.vi0 + 180000 && await so('SELECT COUNT(*) FROM pos_customer_packages WHERE id = ?', [g6.cp]) === 0,
-    `${moTa(x6)} · ví ${g6.vi0} → ${await vi(g6.sdt)}`);
+    k('A5h owner xoá đơn mua gói đã lấy 4 → 409, ví và gói không đổi (XOA-HOAN-1, chủ quán T12 28.12: chỉ huỷ)', x6.status === 409 && x6.code === 'DON_GOI_DA_LAY'
+      && await vi(g6.sdt) === g6.vi0 && await so('SELECT COUNT(*) FROM pos_customer_packages WHERE id = ?', [g6.cp]) === 1, `${moTa(x6)} · ví ${g6.vi0} → ${await vi(g6.sdt)}`);
+    const hh6 = await huy(g6.don);
+    k('A5h2 …dùng Huỷ thì khách vẫn được trả đúng 180.000 như xoá trước đây', hh6.status === 200 && await vi(g6.sdt) === g6.vi0 + 180000, `${moTa(hh6)} · ví ${g6.vi0} → ${await vi(g6.sdt)}`);
 
     await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'refund_package', 1)");
     const g7 = await goiDaLay(tron, 4);
