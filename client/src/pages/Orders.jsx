@@ -234,7 +234,7 @@ export default function Orders() {
       setDeleteOrder(null);
       loadOrders(); // Reload
     } catch (err) {
-      if (err?.code === 'DON_GIAO_DA_GOI_XE') setLoiXoa(lyDoLoi(err));   // DON-HOP-1: lời lỗi + nút Mở Huỷ đơn nằm trong hộp (thông báo nổi bị hộp tối che)
+      if (['DON_GIAO_DA_GOI_XE', 'DON_DA_HOAN_TIEN', 'DON_GOI_DA_LAY'].includes(err?.code)) setLoiXoa(lyDoLoi(err));   // DON-HOP-1: lời lỗi + nút Mở Huỷ đơn nằm trong hộp (thông báo nổi bị hộp tối che)
       else baoLoiTu('xóa đơn', err);
     } finally {
       setDeleting(false);
@@ -869,7 +869,7 @@ export default function Orders() {
                 {huyDuoc(deleteOrder) && !loiXoa && <button style={nutMoHuy} onClick={moHuyTuHopXoa}>Mở Huỷ đơn</button>}
               </div>
 
-              {/* DON-HOP-1: máy chủ không cho xoá đơn đã gọi xe Ahamove (giữ sổ phí giao) → lời lỗi ở ĐÂY, kèm lối đi: Huỷ đơn */}
+              {/* DON-HOP-1: máy chủ không cho xoá đơn đã gọi xe Ahamove (giữ sổ phí giao), XOA-HOAN-1: đơn đã hoàn tiền → lời lỗi ở ĐÂY, kèm lối đi: Huỷ đơn */}
               {loiXoa && (
                 <div style={{ marginBottom: '1rem', padding: '0.75rem', border: '1px solid var(--do)', borderRadius: '8px', background: 'var(--do-nhat)', color: 'var(--do)' }}>
                   <div style={{ fontWeight: '600' }}>Chưa xóa đơn được</div>

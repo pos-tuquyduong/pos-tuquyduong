@@ -298,14 +298,21 @@ const KICH_BAN = [
     const dy = await c.duyet(yc.refund_id);
     const truoc = await c.vi(KH.moi);
     const x = await c.goi('chu', 'DELETE', `/orders/${d.id}`);
-    c.mong('xoá đơn đã hoàn → 200, ví không đổi', yc.status === 200 && dy.status === 200 && x.status === 200 && await c.vi(KH.moi) === truoc,
+    c.mong('xoá đơn đã hoàn → 409 DON_DA_HOAN_TIEN (XOA-HOAN-1), ví không đổi', yc.status === 200 && dy.status === 200 && x.status === 409 && x.code === 'DON_DA_HOAN_TIEN' && await c.vi(KH.moi) === truoc,
       `${c.ma(yc)} / ${c.ma(dy)} / ${c.ma(x)} · ví ${truoc} → ${await c.vi(KH.moi)}`);
     const d2 = await c.taoDon('KB14b', body);
     const truoc2 = await c.vi(KH.moi);
     const [chen, x2] = await c.chong(() => c.huy(d2.id), () => c.goi('chu', 'DELETE', `/orders/${d2.id}`));
-    c.mong('xoá chồng lên huỷ → huỷ 200, xoá 200, ví +10.000 đúng một lần', chen?.status === 200 && x2.status === 200
+    c.mong('xoá chồng lên huỷ → huỷ 200, xoá 409 (vừa hoàn xong), ví +10.000 đúng một lần', chen?.status === 200 && x2.status === 409 && x2.code === 'DON_DA_HOAN_TIEN'
       && await c.vi(KH.moi) === truoc2 + 10000 && await c.dongHoan(d2.id) === 1,
     `${chen ? c.ma(chen) : 'móc không chạy'} / ${c.ma(x2)} · ví ${truoc2} → ${await c.vi(KH.moi)} · ${await c.dongHoan(d2.id)} dòng hoàn`);
+    // XOA-HOAN-1: đơn THỬ (két không tính) vẫn xoá được dù đã có dòng trả ví → đường duy nhất còn xoá một đơn đã trả ví: không được trả lần hai (M12)
+    await c.db.run("INSERT OR REPLACE INTO pos_pin_chu_quan (id, pin_bam, sai, khoa_den, dat_boi, dat_luc) VALUES (1, ?, 0, NULL, 'gia_lap', '2026-01-01T00:00:00')",
+      [require('bcryptjs').hashSync(PIN, 4)]);
+    const d3 = await c.taoDon('KB14c', body), thu = await c.goi('chu', 'PUT', `/orders/${d3.id}/don-thu`, { pin: PIN }), truoc3 = await c.vi(KH.moi);
+    const x3 = await c.goi('chu', 'DELETE', `/orders/${d3.id}`);
+    c.mong('đánh dấu đơn thử (trả lại ví 10.000) rồi xoá → 200, 200, ví không cộng lần hai', thu.status === 200 && x3.status === 200
+      && await c.vi(KH.moi) === truoc3, `${c.ma(thu)} / ${c.ma(x3)} · ví ${truoc3} → ${await c.vi(KH.moi)}`);
   } },
   { ten: 'bấm trùng huỷ đơn / tạo yêu cầu hoàn', chay: async (c) => {
     const d = await c.taoDon('KB15a', { customer_phone: KH.quen, customer_name: 'Khách quen', items: [c.mon(0)], payment_method: 'balance', balance_amount: 25000 });
@@ -578,14 +585,21 @@ const KICH_BAN = [
       `${c.ma(z)} / ${c.ma(xz)} · giao ${giao}`);
     const z2 = await lay();
     const xm = await xoa(m.id);
-    const con = await c.so('SELECT COUNT(*) FROM pos_customer_packages WHERE id = ?', [g]);
-    const tro = await c.so('SELECT COUNT(*) FROM pos_orders WHERE customer_package_id = ?', [g]);
-    c.mong('chủ xoá đơn mua gói → 200, gói bị xoá, đơn lấy còn lại không trỏ gói', z2.status === 200 && xm.status === 200 && con === 0 && tro === 0,
-      `${c.ma(z2)} / ${c.ma(xm)} · gói còn ${con} · ${tro} đơn trỏ`);
-    // P26c (Q4, H2 = 1B): gói 300.000 / 10 lượt trả tiền mặt, đã giao 2 → hoàn 240.000 TOÀN BỘ vào ví khách, ghi cách 'hoan_goi'.
+    const con = (id) => c.so('SELECT COUNT(*) FROM pos_customer_packages WHERE id = ?', [id]), tro = (id) => c.so('SELECT COUNT(*) FROM pos_orders WHERE customer_package_id = ?', [id]);
+    c.mong('chủ xoá đơn mua gói đã lấy 2/10 → 409 (XOA-HOAN-1, T12: chỉ huỷ), gói và ví còn nguyên', z2.status === 200 && xm.status === 409 && xm.code === 'DON_GOI_DA_LAY' && await con(g) === 1,
+      `${c.ma(z2)} / ${c.ma(xm)} · gói còn ${await con(g)}`);
+    // P26c (Q4, H2 = 1B): gói 300.000 / 10 lượt trả tiền mặt, đã giao 2 → hoàn 240.000 TOÀN BỘ vào ví khách (huỷ ghi cách 'huy_tien_mat', HUY-1).
+    const hm = await c.goi('chu', 'PUT', `/orders/${m.id}/cancel`, { reason: 'giả lập' });
     const hg = await c.db.queryOne("SELECT SUM(amount) AS n, MIN(payment_method) AS cach FROM pos_balance_transactions WHERE order_id = ? AND type = 'refund'", [m.id]);
-    c.mong('xoá đơn mua gói trả tiền mặt 300.000, đã giao 2/10 → ví khách +240.000, dòng sổ cách hoan_goi', Number(hg?.n) === gia * 8 / 10 && hg?.cach === 'hoan_goi',
-      JSON.stringify(hg));
+    c.mong('huỷ đơn mua gói trả tiền mặt 300.000, đã giao 2/10 → ví khách +240.000, dòng sổ cách huy_tien_mat', hm.status === 200 && Number(hg?.n) === gia * 8 / 10 && hg?.cach === 'huy_tien_mat',
+      `${c.ma(hm)} ${JSON.stringify(hg)}`);
+    // Gói chưa lấy lượt nào (lượt duy nhất đã huỷ, đơn lấy còn trỏ gói) → xoá như cũ, đơn lấy thôi trỏ gói.
+    const m2 = await c.taoDon('KB23 mua gói chưa lấy', { ...kh, items: [c.monKhongSx], package_buy: { package_id: c.goiId, total_qty: 5, pkg_qty: 1 }, payment_method: 'cash', cash_amount: gia + 10000 });
+    const g2 = await c.so('SELECT id FROM pos_customer_packages WHERE order_id = ?', [m2.id]);
+    const z3 = await c.goi('chu', 'POST', '/orders', { ...kh, items: [tuGoi], customer_package_id: g2, payment_method: 'cash', cash_amount: 0 });
+    const hz = await c.goi('chu', 'PUT', `/orders/${z3.order?.id}/cancel`, { reason: 'giả lập' }), truocTro = await tro(g2), x2 = await xoa(m2.id);
+    c.mong('mua gói, lấy 1 rồi huỷ lượt lấy, chủ xoá đơn mua → 200, gói bị xoá, đơn lấy còn lại không trỏ gói', z3.status === 200 && hz.status === 200 && truocTro === 1 && x2.status === 200 && await con(g2) === 0 && await tro(g2) === 0,
+      `${c.ma(z3)} / ${c.ma(hz)} / ${c.ma(x2)} · trỏ ${truocTro} → ${await tro(g2)} · gói còn ${await con(g2)}`);
   } },
   // KHO-3a (D4): SX đã ngắt — KB24 / KB25 cũ ("SX lỗi → nợ kho", "đẩy sổ nợ") thay bằng luật bán theo kho POS (chủ quán 17.11 18:47).
   { ten: 'kho POS: làm sẵn hết lô bị chặn, huỷ trả kho; món chưa công thức bị chặn', chay: async (c) => {
@@ -845,6 +859,7 @@ const KICH_BAN = [
 // ngắn nhất trừ khi dựa vào KB khác; đổi LUOT thì chạy lại thu_gia_lap (E2) — thử trước bằng viec/TACH-GL/do_chia_e2.js. Bảng + số đo:
 // viec/TACH-GL/ke_hoach.md mục 2–3.
 // UUDAI-1: KB33 đổi 3 khoá cài đặt "dùng chung với giá hạng" của kho lượt 1 rồi trả về '1' ở finally — KB thêm vào lượt 1 sau này chạy sau nó.
-const LUOT = [[2, 15, 17, 28, 30, 31, 33], [3, 10, 16, 18, 21, 32, 34, 35], [1, 4, 5, 6, 7, 8, 14, 23, 24, 25, 26, 27], [9, 11, 12, 13, 19, 20, 22, 29]];
+// XOA-HOAN-1 (28.12): 95 % thời gian là trễ mô phỏng (TRE_MS mỗi câu kho), không phải CPU → 4 lượt đã lên 74–77 s, sát hạn; chia 5 lượt, mỗi lượt 50–59 s.
+const LUOT = [[2, 17, 28, 30, 31, 33], [3, 10, 18, 21, 32, 34, 35], [1, 7, 14, 23, 24, 25, 27], [9, 11, 12, 13, 19, 20, 22, 29], [4, 5, 6, 8, 15, 16, 26]];
 
 module.exports = { KICH_BAN, dungDuLieu, KH, LUOT };
