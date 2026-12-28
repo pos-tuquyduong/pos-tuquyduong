@@ -18,6 +18,8 @@ Bài thử đỏ trên gốc → xanh; đột biến từng vế có đối ch�
 - client/src/pages/Orders.jsx
 - client/dist/**
 - cong_cu/**
+- cong_cu/gia_lap/kich_ban.js
+- cong_cu/thu_P26b.js
 - kiem_tra_truoc_khi_giao.js
 
 ## Ngân sách
