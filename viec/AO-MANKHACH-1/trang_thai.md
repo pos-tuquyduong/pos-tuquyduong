@@ -40,3 +40,7 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 0 · BỎ 0
 ```
 ## Bài học
 - KHOÁ: "giống kho kia" thì chạy chính mã kho kia (đóng thành tệp sinh tự động, có mã băm — A1), không chép từng mảnh rồi viết nốt phần còn lại.
+
+Bộ kiểm `--day-du` 29.12 00:43: PASS 283 · FAIL 0.
+
+HEAD ĐÃ KIỂM: c1757700
