@@ -1,7 +1,7 @@
 /**
  * DOC-BAO-CAO-1 (Q7) — MỘT chỗ cho biểu thức tiền của Báo cáo › Hàng ngày / Doanh thu / Sản phẩm (routes/reports.js) và cửa đọc Chi Mai
  * (chimai/duLieu.js /doanh-thu, /ban): cùng cột, cùng điều kiện lọc → số hai bên luôn BẰNG nhau.
- * DONVI-1c: thêm doanhThuKy — doanh thu theo kỳ, MỘT hàm cho Báo cáo › Doanh thu và tab Thuế / sổ doanh thu (ho/thue.js); đọc qua `doc` nơi gọi đưa vào.
+ * DONVI-1c: thêm doanhThuKy — doanh thu theo kỳ, MỘT hàm cho Báo cáo › Doanh thu (tab Thuế có phép riêng ở server/thue/: gói tính khi khách lấy); đọc qua `doc` nơi gọi đưa vào.
  */
 const { sqlTinhDoanhThu, SQL_HOAN_TRA } = require('../hoan/tinh');
 const { sqlDonNap, ID_NAP_TU } = require('./viKhach');

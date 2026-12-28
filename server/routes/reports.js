@@ -26,7 +26,6 @@ const DT_O = sqlTinhDoanhThu('o');   // cùng vị từ, bảng đơn đặt tê
 const { COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN, doanhThuKy } = require('../utils/doanhThuNgay');
 // DONVI-1c: mọi cửa báo cáo đọc qua `doc` của xemTheoHo — hai hộ thì chỉ thấy hộ đang bán, quán một hộ thì đúng hàm `query` cũ. /balance, hao hụt: số cả quán.
 const { xemTheoHo, hoDangXem } = require('../ho/loc');
-const thue = require('../ho/thue');
 
 const router = express.Router();
 const BAO_CAO_TOI_DA_NGAY = 366;   // khoảng dài nhất một lần xem (ngày) — chặn một yêu cầu đọc cả sổ (như báo cáo kênh)
@@ -419,28 +418,6 @@ router.get('/so-sach', authenticate, checkPermission('view_reports'), async (req
   } catch (err) {
     loiDoiSoat(res, err);
   }
-});
-
-/**
- * DONVI-1c — tab Thuế của hộ đang bán (ho/thue.js, chỉ đọc):
- * GET /api/pos/reports/thue?nam=YYYY          doanh thu tính thuế từng tháng, luỹ kế năm so ngưỡng, tiền nhận trước (không có năm = năm nay)
- * GET /api/pos/reports/thue/xuat?thang=YYYY-MM   sổ doanh thu tháng đó, tệp Excel
- */
-const loiThue = (res, err) => {
-  if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });
-  console.error('thue error:', err);
-  return res.status(500).json({ error: 'Không đọc được số thuế — thử lại sau', code: 'THUE_LOI' });
-};
-router.get('/thue', authenticate, checkPermission('view_reports'), async (req, res) => {
-  try { res.json(await thue.thueNam(csdl, req.query.nam)); } catch (err) { loiThue(res, err); }
-});
-router.get('/thue/xuat', authenticate, checkPermission('view_reports'), async (req, res) => {
-  try {
-    const { buffer, filename } = await thue.soDoanhThu(csdl, req.query.thang);
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.send(buffer);
-  } catch (err) { loiThue(res, err); }
 });
 
 router.post('/doi-soat/ghi', authenticate, checkPermission('view_reports'), async (req, res) => {

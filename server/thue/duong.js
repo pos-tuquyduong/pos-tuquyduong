@@ -20,6 +20,7 @@ const { chiChuHoac, CHI_CHU } = require('../utils/quyenThem');
 const nk = require('../utils/nhatKyCaiDat');
 const { hoDangXem } = require('../ho/loc');
 const S = require('./soThue');
+const { NGHE_MAC_DINH } = require('./tinh');
 const To = require('./to');
 
 const router = express.Router();
@@ -69,7 +70,7 @@ router.get('/so/excel', authenticate, xem, cua(async (req, res) => guiTep(res, T
 router.get('/loai-hinh', authenticate, xem, cua(async (req, res) => {
   const ho = await hoNay(), mon = await csdl.query('SELECT id, name, category FROM pos_products WHERE is_active = 1 ORDER BY name'), ten = new Map((await csdl.query('SELECT ma, ten FROM pos_nhom_mon ORDER BY thu_tu, id')).map((g) => [g.ma, g.ten]));
   const ma = [...ten.keys(), ...mon.map((m) => String(m.category || '')).filter((x) => !ten.has(x))].filter((x, i, a) => a.indexOf(x) === i && mon.some((m) => String(m.category || '') === x));
-  res.json({ ho: { id: ho.id, ten: ho.ten }, dat: await S.docNghe(csdl, ho.id), luat: await S.docLuat(csdl), nhom: ma.map((x) => ({ ma: x, ten: ten.get(x) || x || 'Chưa xếp nhóm' })), mon: mon.map((m) => ({ id: Number(m.id), ten: m.name, nhom: String(m.category || '') })) });
+  res.json({ ho: { id: ho.id, ten: ho.ten }, dat: await S.docNghe(csdl, ho.id), mac_dinh: NGHE_MAC_DINH, luat: await S.docLuat(csdl), nhom: ma.map((x) => ({ ma: x, ten: ten.get(x) || x || 'Chưa xếp nhóm' })), mon: mon.map((m) => ({ id: Number(m.id), ten: m.name, nhom: String(m.category || '') })) });
 }));
 
 router.put('/loai-hinh', authenticate, chiChu, cua(async (req, res) => {

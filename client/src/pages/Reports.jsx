@@ -5,7 +5,7 @@ import { api, reportsApi } from '../utils/api';
 import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ" (không theo ngôn ngữ máy)
 import DoiSoat from '../components/DoiSoat';
 import SoSach from '../components/SoSach';   // NAP-1: sổ sách tiền nạp
-import BaoCaoThue from '../components/BaoCaoThue';   // DONVI-1c
+import Thue from './Thue/Thue';   // THUE-MAU-1 (thay tab Thuế của DONVI-1c)
 import { SoCuaHo } from '../components/NhanHo';
 import { useDoiHo } from '../components/hoQuay';
 import { TheHoanTra } from '../components/BaoCaoHoan';   // HOAN-TIEN-2b
@@ -210,7 +210,7 @@ export default function Reports() {
         {activeTab === 'doisoat' && <DoiSoat />}
         {activeTab === 'sosach' && <SoSach />}
         {activeTab === 'kenh' && <BaoCaoKenh />}
-        {activeTab === 'thue' && <BaoCaoThue />}
+        {activeTab === 'thue' && <Thue />}
         <SoCuaHo ho={{ daily: report?.ho, discount: discountReport?.ho, packages: pkgHo }[activeTab]} />   {/* DONVI-1c: tab khác tự ghi trong thẻ của mình */}
 
         {/* Tab: Báo cáo hàng ngày */}

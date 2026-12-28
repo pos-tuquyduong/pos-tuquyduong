@@ -97,7 +97,7 @@ async function main() {
   imLang();
   datGio(`${HOM_NAY}T07:00:00`);
   const nm = (m) => require(path.join(GOC, 'node_modules', m));
-  const express = nm('express'), jwt = nm('jsonwebtoken'), bcrypt = nm('bcryptjs'), XLSX = nm('xlsx');
+  const express = nm('express'), jwt = nm('jsonwebtoken'), bcrypt = nm('bcryptjs');
   const db = require(path.join(MAY_CHU, 'database.js'));
   await db.initDatabase();
   await require('./gia_lap/monThu').dungMonThu(db);
@@ -478,77 +478,17 @@ async function main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════
-  muc('[T] tab Thuế + sổ doanh thu Excel');
+  muc('[T] tab Thuế: từ THUE-MAU-1 số thuế chỉ còn MỘT chỗ tính (server/thue/, bài thu_THUEMAU1 + thu_SOTHUE1)');
   await chay('T', async () => {
-    const thueCua = async (nam = 2026, tk = tkChu) => (await goi('GET', `/reports/thue?nam=${nam}`, undefined, { tk }));
-    // tháng 3/2026, hộ 2 (tính tay): tiền mặt 100.000 (thu 100.300 — tròn 300 không phải doanh thu) + 200.000 CK + 50.000 trừ tài khoản + 80.000 sàn + 30.000 nợ + gói 90.000 tiền mặt, khách để lại 5.000 tiền thừa ở đơn tiền mặt
-    const T3 = (n) => `2026-03-${String(n).padStart(2, '0')}T14:00:00`;
-    await don(T3(2), 2, [[mon6[0], 1, 100000]], { lam_tron: 300, tien_thoi: 5000, tien_thoi_trang_thai: 'cho', tien_thoi_het_han: '2026-03-04T14:00:00' });
-    const ck = await don(T3(3), 2, [[mon6[0], 1, 200000]], { transfer_amount: 200000 });
-    await don(T3(3), 2, [[mon6[0], 1, 50000]], { balance_amount: 50000 });
-    await don(T3(4), 2, [[mon6[0], 1, 80000]], { san_tra: 80000 });
-    await don(T3(4), 2, [[mon6[0], 1, 30000]], { debt_amount: 30000 });
-    await muaGoi(T3(5), 2, SDT[0]);
-    await don(T3(6), 2, [[-2000001, 1, 500000]]);                                  // bán gói nạp: tiền nhận trước, không doanh thu
-    await vi(SDT[0], 'topup', 70000, T3(6), { cach: 'transfer', ho: 2 });            // nạp tay
-    await don(T3(7), 2, [[-3000001, 1, 40000]]);                                     // gift card: tiền nhận trước
-    await don(T3(8), 2, [[mon6[0], 1, 60000]], { status: 'cancelled', cancelled_at: T3(8), huy_ly_do_ma: 'khach_doi_y' });
-    await don(T3(8), 1, [[mon6[0], 1, 999000]]);                                     // hộ 1 — không được lẫn
-    await hoanDuyet(ck, 'chuyen_khoan', 25000, '2026-04-02T10:00:00');               // hoàn THÁNG 4 → trừ tháng 4
-    await banHo(2);
-    const r = await thueCua(), th = (x, m) => (x.j.thang || []).find((t) => t.thang === m) || {};
-    const t3 = th(r, '2026-03'), t4 = th(r, '2026-04');
-    const COT = ['tien_mat', 'chuyen_khoan', 'tru_tai_khoan', 'san', 'con_no', 'tong_ban', 'hoan_tra', 'doanh_thu'];
-    k('T1 tháng 3 hộ 2: 190.000 tiền mặt (không gồm tròn 300, tiền thừa 5.000) · 200.000 CK · 50.000 trừ tài khoản · 80.000 sàn · 30.000 nợ = 550.000; không gói nạp, gift, đơn huỷ, đơn hộ 1', la(r, 200) && bang(COT.map((c) => t3[c]), [190000, 200000, 50000, 80000, 30000, 550000, 0, 550000]), `${moTa(r)} ${J(t3)}`);
-    k('T2 hoàn 25.000 của đơn tháng 3 làm ở tháng 4 → trừ vào THÁNG 4 (−25.000), như Báo cáo', bang(COT.map((c) => t4[c]), [0, 0, 0, 0, 0, 0, 25000, -25000]), J(t4));
-    k('T3 trong đó bán gói trả trước 90.000; tiền nhận trước trong tháng: nạp ví 570.000, gift card 40.000 (ghi riêng, không vào doanh thu)', t3.trong_do_goi === 90000 && bang(t3.nhan_truoc, { nap: 570000, gift: 40000 }), J([t3.trong_do_goi, t3.nhan_truoc]));
-    k('T4 ghi rõ hộ + mã số thuế; đủ 12 dòng tháng 1–12 của năm hiện tại, tháng sau rỗng', bang(r.j.ho, { id: 2, ten: 'Hộ Hai Thử', ma_so_thue: '0202020202' }) && (r.j.thang || []).map((t) => t.thang).join() === Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`).join(), J([r.j.ho, (r.j.thang || []).length]));
-    const lt = (await lay(CHUNG + 'sales?from=2026-01-01&to=2026-12-31&group_by=month'));
-    k('T5 từng tháng bằng Báo cáo › Doanh thu theo tháng của cùng hộ; cộng cả năm = dòng tổng', lt.sales.length > 3 && lt.sales.every((s) => th(r, s.period).tong_ban === s.revenue && th(r, s.period).doanh_thu === s.doanh_thu_thuan) && r.j.tong?.doanh_thu === lt.totals.total_doanh_thu_thuan
-      && COT.every((c) => r.j.tong[c] === r.j.thang.reduce((s, t) => s + t[c], 0)) && [...r.j.thang, r.j.tong].every((t) => t.tien_mat + t.chuyen_khoan + t.tru_tai_khoan + t.san + t.con_no === t.tong_ban && t.tong_ban - t.hoan_tra === t.doanh_thu), J(r.j.tong));
-    await banHo(1); const r1 = await thueCua();
-    const caNam = await motHo(() => thueCua());
-    k('T6 Σ hai hộ = cả quán từng tháng, từng cột (kể cả gói, tiền nhận trước)', soTong({ t: caNam.j.thang, s: caNam.j.tong }, { t: r1.j.thang, s: r1.j.tong }, { t: r.j.thang, s: r.j.tong }).lech.length === 0 && r1.j.tong?.doanh_thu > 0 && la(caNam, 200),
-      soTong({ t: caNam.j.thang, s: caNam.j.tong }, { t: r1.j.thang, s: r1.j.tong }, { t: r.j.thang, s: r.j.tong }).lech.slice(0, 4).join(' ; '));
-    k('T7 tiền đang giữ trong ví khách là số cả quán, bằng Sổ sách', r1.j.giu_ho_ca_quan === r.j.giu_ho_ca_quan && r.j.giu_ho_ca_quan === (await lay(CHUNG + 'so-sach')).giu_ho.tong && r.j.giu_ho_ca_quan !== 0, `${r.j.giu_ho_ca_quan}`);
-    // ngưỡng (năm 2025 chỉ có một đơn hộ 2 — đổi đúng một đồng)
-    await banHo(2);
-    const lon = await don('2025-06-10T10:00:00', 2, [[mon6[0], 1, 1000]]);
-    const muc1 = async (n) => { await db.run('UPDATE pos_orders SET total = ?, cash_amount = ? WHERE id = ?', [n, n, lon]); const x = (await thueCua(2025)).j; return [x.muc, x.phan_tram]; };
-    k('T8 ngưỡng 1.000.000.000: 799.999.999 → chưa nhắc 79,9 % · 800.000.000 → sắp tới 80 % · 1.000.000.000 → vẫn "sắp tới" 100 % · 1.000.000.001 → vượt',
-      bang([await muc1(799999999), await muc1(800000000), await muc1(1000000000), await muc1(1000000001)], [['binh_thuong', 79.9], ['sap_toi', 80], ['sap_toi', 100], ['vuot', 100]]), J([await muc1(799999999), await muc1(800000000), await muc1(1000000000), await muc1(1000000001)]));
-    await banHo(1);
-    k('T8b hộ 1 không bị tính vào ngưỡng của hộ 2 (không bù trừ, không cộng dồn hai hộ)', bang([(await thueCua(2025)).j.tong?.doanh_thu, (await thueCua(2025)).j.muc], [0, 'binh_thuong']));
-    k('T9 máy trả ngưỡng + căn cứ để màn ghi "chủ quán xác nhận với kế toán"', r.j.nguong === 1000000000 && r.j.nhac_tu === 80 && /141\/2026/.test(r.j.can_cu || ''), J([r.j.nguong, r.j.nhac_tu, r.j.can_cu]));
-    k('T10 không có quyền xem báo cáo → 403 ở cả hai cửa; năm sai → 400', (await thueCua(2026, tkNv)).status === 403 && (await goi('GET', '/reports/thue/xuat?thang=2026-03', undefined, { tk: tkNv })).status === 403
-      && la(await goi('GET', '/reports/thue?nam=20x6'), 400, 'NAM_SAI') && la(await goi('GET', '/reports/thue?nam=2027'), 400, 'NAM_SAI'));
-    k('T11 tháng sai / tương lai → 400', la(await goi('GET', '/reports/thue/xuat?thang=2026-13'), 400, 'THANG_SAI') && la(await goi('GET', '/reports/thue/xuat?thang=2027-01'), 400, 'THANG_SAI') && la(await goi('GET', '/reports/thue/xuat'), 400, 'THANG_SAI'));
-    // Excel
-    const mo = async (thang) => {
-      const x = await goi('GET', `/reports/thue/xuat?thang=${thang}`, undefined, { tho: true });
-      const dong = x.status === 200 ? XLSX.utils.sheet_to_json(Object.values(XLSX.read(x.buf, { type: 'buffer' }).Sheets)[0], { header: 1, blankrows: false }) : [];
-      const i = dong.findIndex((d) => d[0] === 'Ngày');
-      const than = dong.slice(i + 1);
-      return { x, dau: dong.slice(0, i).flat().join(' | '), tieuDe: dong[i] || [], ngay: than.filter((d) => /^\d/.test(String(d[0]))), tong: than.find((d) => /^Tổng/.test(String(d[0]))) || [] };
-    };
-    await banHo(2);
-    const f3 = await mo('2026-03'), f12 = await mo('2026-12');
-    k('T12 tệp tháng 3: 31 dòng ngày + dòng tổng; tên hộ, MST, tháng ở đầu; tải về đúng loại Excel', f3.ngay.length === 31 && /Hộ Hai Thử/.test(f3.dau) && /0202020202/.test(f3.dau) && /03\/2026/.test(f3.dau) && /spreadsheetml/.test(f3.x.dauTra?.get('content-type') || '') && /\.xlsx/.test(f3.x.dauTra?.get('content-disposition') || ''), `${moTa(f3.x)} ${f3.ngay.length} ${f3.dau}`);
-    // cột: Ngày | Tiền mặt | Chuyển khoản | Trừ tài khoản khách | Sàn thu hộ | Còn nợ | Tổng bán | Hoàn trả | Doanh thu tính thuế
-    k('T13 mở lại đọc ra đúng tổng 550.000 và đúng từng cột như tab Thuế', bang(f3.tong.slice(1), [190000, 200000, 50000, 80000, 30000, 550000, 0, 550000]) && f3.tieuDe.length === 9, J([f3.tieuDe, f3.tong]));
-    const cong = (f, c) => f.ngay.reduce((s, d) => s + Number(d[c]), 0);
-    k('T14 Σ các dòng ngày = dòng tổng, từng cột (tháng 3 và tháng 12); ngày 3.3 có 250.000', [f3, f12].every((f) => f.ngay.length > 0 && [1, 2, 3, 4, 5, 6, 7, 8].every((c) => cong(f, c) === f.tong[c])) && f3.ngay[2]?.[8] === 250000, J([f12.tong, f3.ngay[2]]));
-    const m12 = th(await thueCua(), '2026-12');
-    k('T15 tháng 12 (tháng đang chạy): dòng ngày chỉ tới hôm nay 26, tổng = tab Thuế', f12.ngay.length === 26 && bang(f12.tong.slice(1), COT.map((c) => m12[c])) && f12.tong[8] !== 0, `${f12.ngay.length} ${J(f12.tong)} ${J(m12)}`);
-    const mot1 = await motHo(async () => [await thueCua(), await mo('2026-03')]);
-    k('T16 quán MỘT hộ vẫn dùng được tab Thuế và tệp Excel (cả quán = hộ 1)', la(mot1[0], 200) && mot1[0].j.ho?.ten === 'Hộ Một Thử' && th(mot1[0], '2026-03').doanh_thu === 550000 + 999000 && mot1[1].tong[8] === 1549000, J([mot1[0].j.ho, mot1[1].tong]));
+    const ma = async (u) => (await goi('GET', u)).status;
+    k('T1 hai cửa cũ /reports/thue, /reports/thue/xuat đã bỏ → 404 (không còn hai con số doanh thu tính thuế khác nhau)', bang([await ma('/reports/thue?nam=2026'), await ma('/reports/thue/xuat?thang=2026-03')], [404, 404]));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[X] xoá hẳn dữ liệu hộ 1 → quán một hộ đọc ra đúng những gì hộ 2 đã thấy');
   await chay('X', async () => {
     datGio(`${HOM_NAY}T15:00:00`);
-    const ds = { ...CUA, thue: '/reports/thue?nam=2026' };
+    const ds = { ...CUA };
     await banHo(2);
     const truoc = await docHet({}, ds);
     const H1 = 'SELECT id FROM pos_orders WHERE COALESCE(ho_id, 1) <> 2';

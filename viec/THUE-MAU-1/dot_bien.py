@@ -2,7 +2,7 @@
 """THUE-MAU-1 — đột biến phần phép tính (có đối chứng). Chạy ở gốc kho: python3 viec/THUE-MAU-1/dot_bien.py [TÊN…]. Bài sập (không in dòng tổng) = LẠC, không tính là BẮT."""
 import os, re, shutil, subprocess, sys, tempfile
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-BAI = ['cong_cu/thu_THUEMAU1.js', 'cong_cu/thu_SOTHUE1.js']   # đột biến từ BV-GIO-CHOT trở đi chạy bài sổ
+BAI = ['cong_cu/thu_THUEMAU1.js', 'cong_cu/thu_SOTHUE1.js', 'cong_cu/thu_SOTHUE1UI.js']   # đột biến từ BV-GIO-CHOT trở đi chạy bài sổ
 T, L, C, CT = 'server/thue/tinh.js', 'server/thue/duLieu.js', 'server/chimai/duLieu.js', 'server/chimai/tinh.js'
 S, D, BK, TO = 'server/thue/soThue.js', 'server/thue/duong.js', 'server/routes/backup.js', 'server/thue/to.js'
 DB = [
@@ -68,11 +68,28 @@ DB_SO = [
   ('BV-CON-NO', S, 'nam === dangXem || await docNop(q, ho.id, nam)', 'await docNop(q, ho.id, nam)', r'✗ T8 '),
   ('BV-KHONG-DE-MAY-BAN', BK, "'pos_thue_so', 'pos_thue_nop',   // THUE", "// THUE", r'✗ K2 '),
 ]
+CH, ET, SD, LH = ('client/src/pages/Thue/' + x for x in ('chung.js', 'Etax.jsx', 'SoDoanhThu.jsx', 'LoaiHinh.jsx'))
+DB_MAN = [
+  ('MAN-DAU-THEO-SO', CH, 'daGo[khoaSo(x)] === x.tien);', 'khoaSo(x) in daGo);', r'✗ E'),
+  ('MAN-DAU-HIEN-THEO-SO', ET, 'roi = daGo[k] === x.tien', 'roi = k in daGo', r'✗ E9 '),
+  ('MAN-DAU-THEO-HO', CH, 'thue_da_go:${d.ho.id}:', 'thue_da_go:', r'✗ E10 '),
+  ('MAN-DU-DAU', CH, "if (!daGoDu(d, daGo)) return 'Đánh dấu đủ các số ở trên trước';", '', r'✗ E6 '),
+  ('MAN-TONG-KHOP', CH, "tongGo === d.tong ? ''", "true ? ''", r'✗ E7 '),
+  ('MAN-CHEP-SO-TRAN', ET, 'writeText(String(n))', 'writeText(so(n))', r'✗ E5 '),
+  ('MAN-NOP-CHU-QUAN', ET, '{chuQuan && <div className="thue-buoc thue-hang">', '{<div className="thue-buoc thue-hang">', r'✗ E13 '),
+  ('MAN-VUOT-MOC', ET, '{d.vuot ? <p', '{false ? <p', r'✗ E14 '),
+  ('MAN-TIM-NGAY', SD, "k.ngay ? String(k.ngay).padStart(2, '0') : ''", "''", r'✗ S2 '),
+  ('MAN-IN', SD, 'window.print();', '', r'✗ S6 '),
+  ('MAN-THEO-NHOM', LH, 'nghe: e.target.value || null', 'nghe: e.target.value', r'✗ L3 '),
+  ('MAN-CHIA-LAI', LH, 'tổng không đổi\'); daDoi(); }', "tổng không đổi'); }", r'✗ L2 '),
+  ('MAN-LUAT-NAM', LH, 'if (n < namDau) {', 'if (false) {', r'✗ L4 '),
+  ('MAN-QUAN-LY-KHOA', LH, 'disabled={!chuQuan}', 'disabled={false}', r'✗ L7 '),
+]
 def chay(ten=None, tep=None, a=None, b=None, bai=0):
   tmp = tempfile.mkdtemp(prefix='db_thue_')
   try:
-    for d in ('server', 'cong_cu'): shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), symlinks=False)
-    os.symlink(os.path.realpath(os.path.join(GOC, 'node_modules')), os.path.join(tmp, 'node_modules')); shutil.copy(os.path.join(GOC, 'package.json'), tmp)
+    for d in ('server', 'cong_cu', 'client/src'): shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), symlinks=False)
+    os.symlink(os.path.realpath(os.path.join(GOC, 'node_modules')), os.path.join(tmp, 'node_modules')); os.symlink(os.path.realpath(os.path.join(GOC, 'client', 'node_modules')), os.path.join(tmp, 'client', 'node_modules')); shutil.copy(os.path.join(GOC, 'package.json'), tmp)
     if tep:
       p = os.path.realpath(os.path.join(tmp, tep)); assert p.startswith(os.path.realpath(tmp))
       s = open(p, encoding='utf8').read()
@@ -84,11 +101,11 @@ def chay(ten=None, tep=None, a=None, b=None, bai=0):
     return ('XANH' if r.returncode == 0 else 'ĐỎ'), ra
   finally: shutil.rmtree(tmp, ignore_errors=True)
 if __name__ == '__main__':
-  for i in (0, 1):
+  for i in (0, 1, 2):
     tt, _ = chay(bai=i); print('ĐỐI CHỨNG', BAI[i], tt)
     if tt != 'XANH': sys.exit(1)
   chon, xau = sys.argv[1:], 0
-  for ten, tep, a, b, mau, bai in [(*x, 0) for x in DB] + [(*x, 1) for x in DB_SO]:
+  for ten, tep, a, b, mau, bai in [(*x, 0) for x in DB] + [(*x, 1) for x in DB_SO] + [(*x, 2) for x in DB_MAN]:
     if chon and ten not in chon: continue
     tt, ra = chay(ten, tep, a, b, bai); bat = tt == 'ĐỎ' and any(re.search(mau, l) for l in ra.splitlines())
     xau += not bat; print('BẮT ' if bat else tt if tt != 'XANH' else 'SỐNG', ten, '' if bat else ra[:80] if tt in ('HỎNG', 'LẠC') else [l[:60] for l in ra.splitlines() if '✗' in l][:3])

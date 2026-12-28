@@ -426,6 +426,19 @@ export const chuongTrinhApi = {
   datKhoangTuoi: (toiThieu, toiDa) => api.put('/chuong-trinh/khoang-tuoi', { toi_thieu: toiThieu, toi_da: toiDa })
 };
 
+// THUE-MAU-1: Báo cáo › Thuế của hộ đang bán (máy chủ quyết hộ). Ghi CHỈ chủ quán + PIN chủ quán.
+export const thueApi = {
+  nam: (nam) => api.get(`/thue?nam=${nam}`, DAI),
+  so: (thang) => api.get(`/thue/so?thang=${thang}`, DAI),
+  taiSo: (thang, kieu, ten) => api.download(`/thue/so/${kieu}?thang=${thang}`, `${ten}.${kieu === 'pdf' ? 'pdf' : 'xlsx'}`),
+  loaiHinh: () => api.get('/thue/loai-hinh'),
+  datLoaiHinh: (than) => api.put('/thue/loai-hinh', than),
+  datLuat: (than) => api.put('/thue/luat', than),
+  boLuat: (nam, pin) => api.delete(`/thue/luat/${nam}`, { pin }),
+  nop: (than) => api.post('/thue/nop', than),
+  boNop: (nam, pin) => api.delete(`/thue/nop/${nam}`, { pin })
+};
+
 // DONVI-1a: hộ kinh doanh + khung giờ tự đổi hộ + đổi hộ ngay (Cài đặt › Thông tin quán). Ghi CHỈ chủ quán + PIN (đổi hộ ngay: quyền Cài đặt + PIN).
 export const hoApi = {
   tai: () => api.get('/ho'),
@@ -747,9 +760,6 @@ export const reportsApi = {
   },
   // NAP-1: sổ sách tiền nạp (tiền thật vào quán · bán hàng trừ thưởng nạp đã dùng · quán đang giữ hộ khách)
   soSach: (tu, den) => api.get(`/reports/so-sach?tu=${tu}&den=${den}`, DAI),
-  // DONVI-1c: tab Thuế của hộ đang bán + sổ doanh thu tháng (tệp Excel — tên hộ nằm trong tệp)
-  thue: (nam) => api.get(`/reports/thue?nam=${nam}`, DAI),
-  xuatThue: (thang) => api.download(`/reports/thue/xuat?thang=${thang}`, `so-doanh-thu-${thang}.xlsx`),
   // LAM-LAI-1: khối Hao hụt của Đối soát (làm lại ly · phát sinh khác · đồ đã pha bỏ đi · kiểm kê)
   haoHut: (tu, den) => api.get(`/reports/doi-soat/hao-hut?tu=${tu}&den=${den}`, DAI),
 };
