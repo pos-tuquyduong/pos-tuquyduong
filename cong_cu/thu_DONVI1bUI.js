@@ -163,9 +163,13 @@ async function main() {
     k('N7 bỏ món đầu vào giỏ → báo máy chủ ngay; không đổi thì không gửi; nối đuôi — nhịp sau chỉ đi khi nhịp trước xong, nhịp cuối nói đúng giỏ hiện tại', dau === 1 && gui.length === 3 && gui[2].co_gio === true, js([dau, gui.map((x) => x.co_gio)]));
     M.datCoGio(false); await nghi();
     global.setInterval = setIntervalGoc; global.clearInterval = clearGoc;
+    // BH-GON-1: nút 🔔 truyền vào nằm TRONG dải tên hộ; quán một hộ không có dải thì không vẽ (nút nổi cũ vẫn dùng)
+    { const cu = tra; tra = { nhieu_ho: true, dang_ban: { ho: 2, ten: 'Sami 15', tong: 'xanh_thien_thanh', tu_luc: '' } };
+      const mc = moMan(M.DaiHo, { chuong: 'CHUONG' }); await mc.on(); const co = mc.cac((n) => n.p.className === 'dai-ho' && js(n.p.children).includes('CHUONG')).length;
+      tra = { nhieu_ho: false }; await nhipDinhKy[0](); await mc.on(); k('N10 nút 🔔 nằm trong dải tên hộ; quán một hộ → không dải, không nút', co === 1 && mc.chu().trim() === '', `${co} "${mc.chu()}"`); tra = cu; }
     const bhm = DOC('pages/BanHang/BanHangMoi.jsx');
     k('N8 màn Bán hàng báo giỏ theo số món và báo trống khi rời màn', /datCoGio\(gio\.length > 0\)/.test(bhm) && /=> \(\) => datCoGio\(false\)/.test(bhm));
-    k('N9 Layout đặt dải trong khu đo chiều cao (--cao-dai)', /className="khu-dai">\s*<DaiMang \/>\s*<DaiHo \/>/.test(DOC('components/Layout.jsx')));
+    k('N9 Layout đặt dải trong khu đo chiều cao (--cao-dai)', /className="khu-dai">\s*<DaiMang \/>\s*<DaiHo chuong=\{laManBanHang\(location\.pathname\) && <NutChuong lop="chuong-dai" \/>\} \/>/.test(DOC('components/Layout.jsx')));
   });
 
   // ═════════════════════════════════════════════════════════════════════════

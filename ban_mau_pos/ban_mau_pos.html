@@ -35,7 +35,8 @@
   .dau h1{margin:0;font-size:1.2rem}
   .cot{display:flex;gap:14px;align-items:flex-start}
   .trai{flex:1;min-width:0}
-  .tabs{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}
+  .tabs{display:flex;gap:7px;flex-wrap:nowrap;overflow-x:auto;margin:0 0 10px}
+  .tabs>*{flex:none;white-space:nowrap}
   .tabs div{padding:7px 12px;border-radius:8px;border:1px solid var(--vien);background:#fff;font-size:.8rem;font-weight:600}
   .tabs div.on{background:#dc2626;color:#fff;border-color:#dc2626}
   .luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px}
@@ -222,7 +223,7 @@
   .chip-cb small{display:block;font-size:.66rem;color:var(--mo);font-weight:400}.kq-cb{background:#f0fdf4;color:#166534;border-radius:9px;padding:8px 10px;margin-top:8px;font-size:.88rem}
   .dong-cb{font-size:.76rem;color:#475569;padding-left:12px}.cb-in{padding-left:8px;font-size:.66rem}.cb-tem{font-size:.56rem;color:#475569}.gia-gach{text-decoration:line-through;color:var(--mo);font-size:.72rem;margin-right:4px}
   /* CT-1c: nút chương trình + giỏ hai phần */
-  .hang-ct{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.nut-ct{border:1px solid var(--vien);background:#fff;border-radius:10px;padding:6px 10px;min-height:44px;font-weight:700;font-size:.82rem;cursor:pointer;text-align:left}
+  .nut-ct{border:1px solid var(--vien);background:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:.8rem;cursor:pointer;text-align:left}
   .nut-ct.on{border-color:var(--lam);background:var(--lam);color:#fff}.nut-ct:disabled{opacity:.5;cursor:default}.nut-ct small{display:block;font-weight:400;font-size:.66rem}
   .hoi-ct{background:#f8fafc;border:1px solid var(--vien);border-radius:10px;padding:9px;margin-bottom:8px;font-size:.84rem}
   .phan-ct{font-size:.76rem;font-weight:800;color:var(--lam);margin:8px 0 3px;border-bottom:1px solid var(--vien)}.do-ct{color:#dc2626;font-size:.74rem;font-weight:700}
@@ -378,8 +379,10 @@ function bamCt(id){ if(S.buoc!=='chon') return; if(S.ct===id){ boCt(); ve(); ret
 function batCt(id){ S.ct=id; S.hoiCt=null; const c=ctDang(); if(!c.vc){ boVoucher(); S.maKM=''; S.maGo=''; } if(S.tab==='cb') S.tab='tatca'; ve(); }
 const boCt=()=>{ S.ct=null; S.hoiCt=null; };               // MỘT chỗ bỏ chương trình: bấm lại, bỏ / đổi khách, đổi kênh, bán xong
 function ctLenDau(k){ const g=S.gio.find(x=>x.k===k); S.gio=[g,...S.gio.filter(x=>x!==g)]; ve(); }
-function hangCt(){ if(!CT.length) return ''; const mo=ctLyDoMo(), h=S.hoiCt&&CT.find(c=>c.id===S.hoiCt);
-  return `<div class="hang-ct" id="hang-ct">${CT.map(c=>`<button class="nut-ct${S.ct===c.id?' on':''}" id="ct-${c.id}" ${mo&&S.ct!==c.id?'disabled':''} onclick="bamCt(${c.id})">${c.ic} ${c.ten}${S.ct===c.id?'<small>đang bật · bấm để bỏ</small>':''}</button>`).join('')}</div>
+// BH-GON-1 (chủ quán 29.12): MỘT hàng kéo ngang trên lưới món — nhóm món rồi tới nút chương trình; chương trình đang bật nhảy lên đầu hàng.
+function hangNhom(nhom){ if(!CT.length) return `<div class="tabs">${nhom}</div>`; const mo=ctLyDoMo(), h=S.hoiCt&&CT.find(c=>c.id===S.hoiCt);
+  const nut=c=>`<button class="nut-ct${S.ct===c.id?' on':''}" id="ct-${c.id}" ${mo&&S.ct!==c.id?'disabled':''} onclick="bamCt(${c.id})">${c.ic} ${c.ten}${S.ct===c.id?'<small>đang bật · bấm để bỏ</small>':''}</button>`;
+  return `<div class="tabs hang-ct" id="hang-ct">${CT.filter(c=>S.ct===c.id).map(nut).join('')}${nhom}${CT.filter(c=>S.ct!==c.id).map(nut).join('')}</div>
     ${mo?`<div class="do-ct" id="ct-ly-do" style="margin:-4px 0 8px">${mo}</div>`:''}
     ${h?`<div class="hoi-ct" id="hoi-ct"><b>Đã xem ${h.giay}?</b><div style="display:flex;gap:6px;margin-top:6px"><button class="nut xam" style="flex:1" onclick="S.hoiCt=null;ve()">Chưa</button><button class="nut" style="flex:1" onclick="batCt(${h.id})">Đã xem</button></div></div>`:''}`; }
 // Chụp chương trình lúc bán: bill, màn Đơn, in lại đọc bản chụp, không đọc lại Cài đặt.
@@ -1140,7 +1143,7 @@ function khungChon(){
   soatVoucher();
   const T=phaiTra(), co=S.gio.length>0;
   const khoaCt=ctDang()&&ctDauSai(ctDang());
-  return `${hangKenh()}${S.kenh?'':oKhach()}${hangCt()}
+  return `${hangKenh()}${S.kenh?'':oKhach()}
     ${!co?'<div class="rong">Chạm món bên trái để bắt đầu</div>':ctDang()?gioCt():S.gio.map(g=>g.cb?`<div class="dong dong-combo">
       <div class="t1"><span style="cursor:pointer" onclick="suaCb(${g.k})"><b style="color:#b45309">🍱</b> ${g.ten}</span>
         <span style="display:flex;gap:6px;align-items:center"><button onclick="doi(${g.k},-1)">−</button><b>${g.sl}</b>
@@ -1560,7 +1563,7 @@ function ve(){
     <div class="dau"><h1>🛒 Bán hàng</h1>${nutTD()}<span style="color:#b45309;font-size:.85rem">Thứ Hai, 21/9/2026</span></div>
     <div class="cot">
       <div class="trai">
-        <div class="tabs"><div class="${S.tab==='tatca'?'on':''}" style="cursor:pointer" onclick="S.tab='tatca';ve()">Tất cả</div><div>🍵 Trà · 28</div><div>☕ Cà phê</div><div>🥤 Nước ép · hết</div>${dsCbO().length&&!S.ct?`<div class="${S.tab==='cb'?'on':''}" id="tab-combo" style="cursor:pointer" onclick="S.tab='cb';ve()">🍱 Combo</div>`:''}${TP.some(x=>x.rieng)?`<div class="${S.tab==='tp'?'on':''}" style="cursor:pointer" onclick="S.tab='tp';ve()">Topping</div>`:''}</div>
+        ${hangNhom(`<div class="${S.tab==='tatca'?'on':''}" style="cursor:pointer" onclick="S.tab='tatca';ve()">Tất cả</div><div>🍵 Trà · 28</div><div>☕ Cà phê</div><div>🥤 Nước ép · hết</div>${dsCbO().length&&!S.ct?`<div class="${S.tab==='cb'?'on':''}" id="tab-combo" style="cursor:pointer" onclick="S.tab='cb';ve()">🍱 Combo</div>`:''}${TP.some(x=>x.rieng)?`<div class="${S.tab==='tp'?'on':''}" style="cursor:pointer" onclick="S.tab='tp';ve()">Topping</div>`:''}`)}
         <div class="luoi">${S.tab==='cb'?luoiCb():S.tab==='tp'?TP.filter(x=>x.rieng).map(x=>{ const het=tpCan(x.ma)>=x.ton;
           return `<div class="sp tp-rieng ${het||ctChan('TP-'+x.ma)?'het':''}" onclick="themRieng('${x.ma}')"><span class="bg ${het?'b0':'bc'}">${het?'Hết':x.ton-tpCan(x.ma)}</span><div class="ic">🍡</div>
             <div class="tn">${x.ten} (phần riêng)</div><div class="gi">${t(S.kenh?giaKenh(x.rieng,kenhCua(S.kenh)):x.rieng)}</div></div>`; }).join(''):SP.filter(banKenh).map(s=>{const bg=s.ton===null?'<span class="bg bs">Có sẵn</span>':s.ton>0?`<span class="bg bc">${s.ton}</span>`:'<span class="bg b0">Hết</span>';

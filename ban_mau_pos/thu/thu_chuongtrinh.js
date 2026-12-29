@@ -24,6 +24,9 @@ batDau(); A.S.kenh=1; VE(); k('đơn sàn → nút mờ + lý do', /id="ct-1" di
 batDau(); A.S.khach=lan; A.them('DNL'); A.S.giao={chu:''}; VE(); k('đơn giao → nút mờ + lý do', /id="ct-1" disabled/.test(app())&&app().includes('Đơn giao không dùng chương trình'));
 batDau(); A.moCb(1); A.luuKhungCb(); VE(); k('có combo → nút mờ + lý do', /id="ct-1" disabled/.test(app())&&app().includes('Đơn có combo'));
 batDau(); bat(1); VE(); k('đang bật → không có ô Combo', !app().includes('id="tab-combo"')); A.moCb(1); k('đang bật → không mở được combo', !A.S.khungCb);
+{ const hang=()=>{ const s=app(), i=s.indexOf('id="hang-ct"'); return s.slice(i, s.indexOf('class="luoi"',i)); };   // BH-GON-1
+  batDau(); VE(); let h=hang(); k('BH-GON-1: nút chương trình CÙNG hàng nhóm món, đứng sau nhóm', h.indexOf('Tất cả')>=0&&h.indexOf('Tất cả')<h.indexOf('id="ct-1"')&&h.indexOf('id="ct-1"')<h.indexOf('id="ct-2"')&&app().split('id="ct-1"').length===2);
+  bat(1); VE(); h=hang(); k('BH-GON-1: đang bật → nhảy lên ĐẦU hàng', h.indexOf('id="ct-1"')>=0&&h.indexOf('id="ct-1"')<h.indexOf('Tất cả')&&h.indexOf('Tất cả')<h.indexOf('id="ct-2"')&&app().split('id="ct-1"').length===2); A.bamCt(1); }
 const luu=A.CT.splice(0); batDau(); VE(); k('không có chương trình nào → không vẽ hàng nút', !app().includes('hang-ct')); A.CT.push(...luu);
 
 console.log('\n── giỏ hai phần ──');

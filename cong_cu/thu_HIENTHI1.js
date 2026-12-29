@@ -79,13 +79,14 @@ const moi = (luat, chon, tt, dk) => luat.filter((r) => r.dk === dk && r.chon.inc
 function kiemCss(css, nhan) {
   const L = phanTich(css);
   const KHUNG = '.o-ban-hang .main-content';
-  k(`A1${nhan} điện thoại, màn Bán hàng: ${KHUNG} { display: flex; flex-direction: column } — khung chính là cột co giãn`,
-    cuoi(L, KHUNG, 'display', DT) === 'flex' && cuoi(L, KHUNG, 'flex-direction', DT) === 'column', `${cuoi(L, KHUNG, 'display', DT)} · ${cuoi(L, KHUNG, 'flex-direction', DT)}`);
-  const cao = moi(L, KHUNG, 'height', DT);
+  // BH-GON-1 (chủ quán 29.12): khung co giãn áp cho MỌI cỡ máy → luật nằm ngoài @media
+  k(`A1${nhan} mọi cỡ máy, màn Bán hàng: ${KHUNG} { display: flex; flex-direction: column } — khung chính là cột co giãn`,
+    cuoi(L, KHUNG, 'display', '') === 'flex' && cuoi(L, KHUNG, 'flex-direction', '') === 'column' && !L.some((r) => r.dk !== '' && r.chon.includes(KHUNG)), `${cuoi(L, KHUNG, 'display', '')} · ${cuoi(L, KHUNG, 'flex-direction', '')}`);
+  const cao = moi(L, KHUNG, 'height', '');
   k(`A2${nhan} ${KHUNG} cao ĐÚNG màn: khai cuối = calc(100dvh - env(safe-area-inset-top)) (thanh giờ đã nằm ở đệm trên của body), có dòng dự phòng 100vh trước`,
     cao.at(-1) === 'calc(100dvh-env(safe-area-inset-top))' && cao.slice(0, -1).includes('calc(100vh-env(safe-area-inset-top))'), cao.join(' | '));
-  const bhFlex = cuoi(L, '.bh', 'flex', DT);
-  k('A3' + nhan + ' điện thoại: .bh { flex: 1 } — lấy phần còn lại sau MỌI dải phía trên', bhFlex === '1' || /^1(1(0|0%|0px|auto)?)?$/.test(String(bhFlex)), bhFlex);
+  const bhFlex = cuoi(L, '.bh', 'flex', '');
+  k('A3' + nhan + ' mọi cỡ máy: .bh { flex: 1 } — lấy phần còn lại sau MỌI dải phía trên', bhFlex === '1' || /^1(1(0|0%|0px|auto)?)?$/.test(String(bhFlex)), bhFlex);
   k('A4' + nhan + ' điện thoại: .bh { min-height: 0 } — được co dưới nội dung (thắng min-height 480px của máy tính)', cuoi(L, '.bh', 'min-height', DT) === '0' || cuoi(L, '.bh', 'min-height', DT) === '0px', cuoi(L, '.bh', 'min-height', DT));
   const bhCao = moi(L, '.bh', 'height', DT);
   k('A5' + nhan + ' điện thoại: .bh KHÔNG còn chiều cao trừ cố định (100dvh / 100vh − …); chỉ được height: auto', bhCao.every((v) => v === 'auto') && !bhCao.some((v) => /\d+d?vh/.test(v)), bhCao.join(' | ') || '(không khai)');
@@ -94,15 +95,17 @@ function kiemCss(css, nhan) {
     pd.at(-1) === 'calc(var(--chua-duoi)+env(safe-area-inset-bottom))'
       && !L.some((r) => r.chon.some((c) => /(^|\s)\.bh$|main-content/.test(c)) && [...r.khai.entries()].some(([t, v]) => /height/.test(t) && v.some((x) => x.includes('--chua-duoi')))),
     pd.join(' | '));
-  const bhMay = moi(L, '.bh', 'height', '');
-  k('A7' + nhan + ' máy tính / bảng (ngoài @media) giữ nguyên: .bh height calc(100vh - 90px[ - env(safe-area-inset-top)]), min-height 480px; không có luật .o-ban-hang .main-content ngoài @media',
-    bhMay.join('|') === 'calc(100vh-90px)|calc(100vh-90px-env(safe-area-inset-top))' && cuoi(L, '.bh', 'min-height', '') === '480px'
-      && !L.some((r) => r.dk !== DT && r.chon.includes(KHUNG)), bhMay.join(' | '));
+  const bhMay = L.filter((r) => r.chon.includes('.bh') && r.khai.has('height'));
+  k('A7' + nhan + ' BH-GON-1: KHÔNG cỡ máy nào .bh có chiều cao trừ cứng (trước: máy tính calc(100vh - 90px) — có dải trạm in là đáy giỏ tụt khỏi màn); ngoài điện thoại min-height 480px (màn thấp thì cuộn trong khung)',
+    bhMay.length === 0 && cuoi(L, '.bh', 'min-height', '') === '480px', bhMay.map((r) => `${r.dk} ${r.khai.get('height')}`).join(' | '));
+  const vh = L.flatMap((r) => ['height', 'min-height'].filter((t) => /100vh/.test((r.khai.get(t) || []).at(-1) || '')).map((t) => `${r.chon.join(',')} ${t}`));
+  k('A13' + nhan + ' KHOÁ (BH-GON-1): không luật nào chốt height / min-height bằng 100vh — dòng cuối phải là 100dvh (iPhone / iPad mở từ biểu tượng: 100vh cao hơn phần web thật → cả trang trôi, dải trên bị cắt)', vh.length === 0
+    && ['body', '.app-layout', '.sidebar', '.login-container'].every((c) => L.some((r) => r.dk === '' && r.chon.includes(c) && ['height', 'min-height'].some((t) => /100dvh/.test((r.khai.get(t) || []).at(-1) || '')))), vh.join(' · '));
   const kh = moi(L, '.bh-khung:not(.bh-noi)', 'padding-bottom', '');
   k('A8' + nhan + ' khung chọn món (tấm trượt từ đáy) chừa vạch Home: .bh-khung:not(.bh-noi) padding-bottom cuối = calc(1rem + env(safe-area-inset-bottom)) (máy tính: env() = 0 → 1rem như cũ); không luật .bh-khung nào trong @media đặt lại padding-bottom',
     kh.at(-1) === 'calc(1rem+env(safe-area-inset-bottom))' && !L.some((r) => r.dk !== '' && r.chon.some((c) => c.startsWith('.bh-khung')) && (r.khai.has('padding-bottom') || r.khai.has('padding'))), kh.join(' | ') || '(không khai)');
-  k(`A9${nhan} ${KHUNG} (điện thoại) overflow-y: auto — khung cao cố định: nội dung dài hơn (màn báo lỗi…) vẫn cuộn được, không bị cắt`,
-    cuoi(L, KHUNG, 'overflow-y', DT) === 'auto' && !moi(L, KHUNG, 'overflow', DT).length, cuoi(L, KHUNG, 'overflow-y', DT));
+  k(`A9${nhan} ${KHUNG} overflow-y: auto — khung cao cố định: nội dung dài hơn (màn báo lỗi…) vẫn cuộn được, không bị cắt`,
+    cuoi(L, KHUNG, 'overflow-y', '') === 'auto' && !moi(L, KHUNG, 'overflow', '').length, cuoi(L, KHUNG, 'overflow-y', ''));
   const tl = L.filter((r) => r.chon.includes('.thanh-luu'));
   const tlPd = tl.flatMap((r) => r.khai.get('padding') || []);
   k('A10' + nhan + ' thanh "Có thay đổi chưa lưu" (.thanh-luu, cố định đáy màn): padding cuối có env(safe-area-inset-bottom) ở cạnh dưới; không luật nào đặt riêng padding-bottom; chỗ đệm cuối form .thanh-luu-cho cộng cùng phần đó',
@@ -180,7 +183,11 @@ const CO = [
   { ten: '375×667', w: 375, h: 667, tren: 0, duoi: 0 },
   { ten: '390×844', w: 390, h: 844, tren: 47, duoi: 34 },
   { ten: '430×932', w: 430, h: 932, tren: 47, duoi: 34 },
+  { ten: '430×873 mở từ biểu tượng', w: 430, h: 873, vh: 932, tren: 0, duoi: 34 },   // BH-GON-1: iOS, biểu tượng kiểu "default": 100vh = cả màn hình (932) > phần web thật (873) → trang trôi được 59 px (ảnh chủ quán 29.12)
 ];
+// BH-GON-1: máy rộng hơn 768 px (có thanh bên) — D9
+const CO_RONG = [{ ten: 'iPad đứng 820×1156', w: 820, h: 1156, vh: 1180 }, { ten: 'iPad ngang 1180×796', w: 1180, h: 796, vh: 820 }, { ten: 'máy tính 1280×720', w: 1280, h: 720, vh: 720 }];
+const vhThat = (css, vh) => (vh ? css.replace(/\b100vh\b/g, vh + 'px') : css);
 
 async function doThat() {
   let daIn = 0, sap = 0;
@@ -195,6 +202,8 @@ async function doThat() {
     const bcrypt = require(require.resolve('bcryptjs', { paths: [path.join(GOC, 'server')] }));
     const MK = 'hien_thi_1357';
     await may.db.run('UPDATE pos_users SET password = ?', [await bcrypt.hash(MK, 4)]);
+    await may.db.run("UPDATE pos_chuong_trinh SET dang_bat = 1 WHERE ma IN ('hoc_sinh_gioi', 'sinh_nhat')");   // BH-GON-1: đủ nút như quầy thật → hàng dài hơn màn (D10)
+    await may.db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, created_at, updated_at) VALUES ('Nạp thử', 100000, 110000, '2026-12-29T08:00:00', '2026-12-29T08:00:00')");
     const nv = (await may.db.queryOne("SELECT username FROM pos_users WHERE role = 'staff' ORDER BY id LIMIT 1")).username;
     const dangBan = async (bat) => { const r = await may.ctx.goi('chu', 'PUT', '/settings', { settings: { ban_khong_kiem_kho: bat ? '1' : '0' } }); if (r.status !== 200) throw new Error('bật / tắt bán không kiểm kho: HTTP ' + r.status); };
 
@@ -216,7 +225,7 @@ async function doThat() {
         if (/\/assets\/[^/]+\.css$/.test(u)) {   // giả lập safe-area của iPhone (Chromium luôn cho env() = 0)
           const r = await q.fetch();
           const body = (await r.text()).replace(/env\(\s*safe-area-inset-top\s*\)/g, co.tren + 'px').replace(/env\(\s*safe-area-inset-bottom\s*\)/g, co.duoi + 'px').replace(/env\(\s*safe-area-inset-(left|right)\s*\)/g, '0px');
-          return q.fulfill({ response: r, body });
+          return q.fulfill({ response: r, body: vhThat(body, co.vh) });
         }
         return q.continue();
       });
@@ -264,7 +273,10 @@ async function doThat() {
             if (THU_MUC_ANH && soMon === 1) await tr.screenshot({ path: path.join(THU_MUC_ANH, `ban_hang_mon_${co.w}_${soDai}dai.png`) });
           }
           // D6 · nội dung NGẮN (nhóm ít món nhất): .bh vẫn kéo tới sát thanh đáy — thanh "Xem giỏ" không lơ lửng giữa màn (chỉ flex-shrink thì .bh co theo nội dung)
-          const tab = tr.locator('.bh-hang-tren .bh-tab');
+          const tab = tr.locator('.bh-hang-tren .bh-tab:not(.bh-tab-ct)');
+          // D10 · BH-GON-1: chọn nhóm nằm ngoài mép phải → hàng tự kéo cho thấy ĐỦ nút
+          const nut = await tab.last().evaluate(async (e) => { const h = e.parentElement; h.scrollLeft = 0; const ngoai = e.getBoundingClientRect().right > innerWidth; e.click(); await new Promise((r) => setTimeout(r, 300)); const b = e.getBoundingClientRect(); return { ngoai, trai: Math.round(b.left), phai: Math.round(b.right) }; });
+          ghi(nut.trai >= 0 && nut.phai <= co.w, `D10 ${nhan} chọn nhóm cuối hàng${nut.ngoai ? ' (đang ngoài mép)' : ''}: thấy đủ nút (${nut.trai}–${nut.phai} trong ${co.w})`, JSON.stringify(nut));
           await tab.last().click();
           await tr.waitForTimeout(200);
           await tr.evaluate(() => window.scrollTo(0, 0));
@@ -358,6 +370,26 @@ async function doThat() {
         ghi(false, `D0 [${co.ten}] bước dừng giữa chừng`, String(e.message).split('\n').filter(Boolean).slice(0, 3).join(' · ').slice(0, 400)); sap = 1;
         if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `loi_${co.w}.png`) }).catch(() => {});
       }
+      await nc.close();
+    }
+    // D9 · BH-GON-1: máy tính bảng / máy tính, dải trạm in bật: trang không trôi, đáy khung bán nằm trong màn, cột món đủ rộng (iPad đứng trước đây còn ~190 px)
+    for (const co of CO_RONG) {
+      const nc = await trinh.newContext({ viewport: { width: co.w, height: co.h }, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' });
+      await nc.route('**/*', async (q) => {
+        const u = q.request().url();
+        if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(u)) return q.abort();
+        if (/\/api\/pos\/in\/tom-tat/.test(u)) return q.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, bat: true, tram_song: false, so_cho: 3, so_loi: 0 }) });
+        if (/\/assets\/[^/]+\.css$/.test(u)) { const r = await q.fetch(); return q.fulfill({ response: r, body: vhThat(await r.text(), co.vh) }); }
+        return q.continue();
+      });
+      const tr = await nc.newPage(); tr.setDefaultTimeout(10000);
+      try {
+        await tr.goto(goc + '/login'); await tr.getByPlaceholder('Nhập tên đăng nhập').fill(nv); await tr.getByPlaceholder('Nhập mật khẩu').fill(MK); await tr.locator('button.login-btn').click();
+        await tr.locator('button.bh-mon').first().waitFor(); await tr.getByText('Trạm in đang tắt').first().waitFor();
+        const d = await tr.evaluate(() => { const S = document.scrollingElement, mc = document.querySelector('.main-content'), b = (c) => document.querySelector(c).getBoundingClientRect(); S.scrollTop = 1e6; const troi = S.scrollTop; S.scrollTop = 0;
+          return { troi, khung: mc.scrollHeight - mc.clientHeight, day: Math.round(b('.bh').bottom), ben: Math.round(b('.sidebar').bottom), mon: Math.round(b('.bh-cot-mon').width), cao: innerHeight }; });
+        ghi(d.troi === 0 && d.khung <= 0 && d.day <= d.cao && d.ben <= d.cao && d.mon >= 300, `D9 [${co.ten}] trang không trôi, đáy khung bán ${d.day} và thanh bên ${d.ben} ≤ ${d.cao}, cột món rộng ${d.mon} ≥ 300 px`, JSON.stringify(d));
+      } catch (e) { ghi(false, `D9 [${co.ten}] bước dừng giữa chừng`, String(e.message).split('\n')[0].slice(0, 200)); sap = 1; }
       await nc.close();
     }
     await trinh.close();

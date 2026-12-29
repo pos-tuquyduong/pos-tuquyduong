@@ -414,7 +414,7 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
   const lay = SX('components', 'Layout.jsx'), noi = SX('components', 'DonAppNoi.jsx'), tram = SX('components', 'ThanhTramIn.jsx'), aha = SX('components', 'ThanhLoiAhamove.jsx');
   const tb = SX('components', 'ThongBao.jsx'), css = sach(DOC('client', 'src', 'index.css')), api = SX('utils', 'api.js'), route = sach(DOC('server', 'routes', 'giao-hang.js'));
   k('G1 Layout: hết dải đơn App (không <DaiDonApp, không import DaiDonApp); gắn <DaiMang /> một lần', !/DaiDonApp/.test(lay) && dem(lay, /<DaiMang\s*\/>/g) === 1);
-  k('G2 Layout: <NutChuong đúng 2 chỗ (thanh trái máy tính + nút nổi điện thoại); <ThongBao /> vẫn MỘT lần', dem(lay, /<NutChuong\b/g) === 2 && dem(lay, /<ThongBao\s*\/>/g) === 1, String(dem(lay, /<NutChuong\b/g)));
+  k('G2 Layout: <NutChuong đúng 3 chỗ (thanh trái máy tính + nút nổi điện thoại + trong dải tên hộ ở màn Bán hàng — BH-GON-1); <ThongBao /> vẫn MỘT lần', dem(lay, /<NutChuong\b/g) === 3 && dem(lay, /<ThongBao\s*\/>/g) === 1, String(dem(lay, /<NutChuong\b/g)));
   k('G3 Layout giữ nguyên neo thanh Ahamove (W9) + thanh trạm in: {coThanhAha && <ThanhLoiAhamove canhBao={canhBaoAha} />}, <ThanhTramIn />',
     lay.includes('{coThanhAha && <ThanhLoiAhamove canhBao={canhBaoAha} />}') && /<ThanhTramIn\s*\/>/.test(lay));
   k('G4 ThanhTramIn + ThanhLoiAhamove bọc phần vẽ cũ trong <DaiTren id=… nang=…>', /<DaiTren\b[^>]*\bid=/.test(tram) && /<DaiTren\b[^>]*\bnang=/.test(tram) && /<DaiTren\b[^>]*\bid=/.test(aha) && /<DaiTren\b[^>]*\bnang=/.test(aha));

@@ -176,8 +176,8 @@ async function main() {
 
   muc('S · nối Layout + CSS (nguồn bỏ chú thích; bản build)');
   const lay = sach(DOC('client', 'src', 'components', 'Layout.jsx'));
-  k('S1 Layout: <NutChuong lop="chuong-noi" keoDuoc /> đúng 1 · <NutChuong lop="chuong-trai" /> (máy tính, KHÔNG keoDuoc) đúng 1 · tổng 2',
-    (lay.match(/<NutChuong lop="chuong-noi" keoDuoc \/>/g) || []).length === 1 && (lay.match(/<NutChuong lop="chuong-trai" \/>/g) || []).length === 1 && (lay.match(/<NutChuong\b/g) || []).length === 2,
+  k('S1 Layout: <NutChuong lop="chuong-noi" keoDuoc /> đúng 1 · <NutChuong lop="chuong-trai" /> (máy tính, KHÔNG keoDuoc) đúng 1 · lop="chuong-dai" (BH-GON-1: trong dải tên hộ, KHÔNG keoDuoc) đúng 1 · tổng 3',
+    (lay.match(/<NutChuong lop="chuong-noi" keoDuoc \/>/g) || []).length === 1 && (lay.match(/<NutChuong lop="chuong-trai" \/>/g) || []).length === 1 && (lay.match(/<NutChuong lop="chuong-dai" \/>/g) || []).length === 1 && (lay.match(/<NutChuong\b/g) || []).length === 3,
     (lay.match(/<NutChuong[^>]*>/g) || []).join(' '));
   const tb = sach(DOC('client', 'src', 'components', 'ThongBao.jsx'));
   const nut = (tb.match(/<button type="button" className="chuong-nut".*$/m) || [''])[0];   // cả dòng: onClick có "=>" nên không cắt ở ">"

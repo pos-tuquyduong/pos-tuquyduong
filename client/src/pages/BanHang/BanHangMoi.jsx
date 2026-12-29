@@ -555,18 +555,19 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       <DaiBanKhongKiem />
       <HangKenh ds={dsKenh} chon={kenhId} coGio={gio.length > 0} onDoi={doiKenh} />
       {!kenh && <ThanhKhach khach={khach} hang={hang} onChon={chonKhach} onBo={boKhach} />}
-      <NutChuongTrinh ds={dsCt} dang={ct} lyDo={lyDoCt} onBat={batCt} onBo={() => setCtBat(null)} />
-      <div className="bh-hang-tren">
+      {/* BH-GON-1: nhóm món + nút chương trình (Học sinh giỏi, Sinh nhật…) + Nạp / Gift / Thẻ cùng MỘT hàng; điện thoại kéo ngang */}
+      <NutChuongTrinh ds={dsCt} dang={ct} lyDo={lyDoCt} onBat={batCt} onBo={() => setCtBat(null)} nhom={nhom} sau={<>
+        {!kenh && !ct && dsGoiNap.length > 0 && <NutTab chon={nhom === NHOM_NAP} anh={anhO.nap} onClick={() => setNhom(NHOM_NAP)}>Nạp tiền</NutTab>}
+        {!kenh && !ct && dsGift.length > 0 && <button className={`bh-tab${nhom === NHOM_GIFT ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_GIFT)}>Gift card</button>}
+        {!kenh && !ct && (dsGoiThe(dsHang).length > 0 || hangChiCap(dsHang).length > 0) && <NutTab chon={nhom === NHOM_THE} anh={anhO.the} onClick={() => setNhom(NHOM_THE)}>Thẻ thành viên</NutTab>}
+      </>}>
         {['all', ...dsNhom].map((n) => (
           <button key={n} className={`bh-tab bh-tab-co-ic${nhom === n ? ' bh-chon' : ''}`} onClick={() => setNhom(n)}><i className="bh-tab-ic">{n === 'all' ? <AnhTab anh={anhO.tat_ca}><LayoutGrid size={16} /></AnhTab> : <AnhTab anh={anhNhom[n]}><HinhLy nhom={n} kich={18} /></AnhTab>}</i>{n === 'all' ? 'Tất cả' : tenNhom[n] || n}</button>
         ))}
         {/* ANH-APP-1 (A1): tab Topping không phải tab nhóm (mã NHOM_TOPPING riêng) → vẽ ảnh nhóm theo mã nhóm THẬT của topping bán riêng */}
         {dsRieng.length > 0 && <NutTab chon={nhom === NHOM_TOPPING} anh={anhNhom[dsRieng[0].category]} onClick={() => setNhom(NHOM_TOPPING)}>Topping</NutTab>}
         {!ct && comboHien.length > 0 && <button className={`bh-tab bh-tab-co-ic${nhom === NHOM_COMBO ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_COMBO)}><i className="bh-tab-ic"><UtensilsCrossed size={16} /></i>Combo</button>}
-        {!kenh && !ct && dsGoiNap.length > 0 && <NutTab chon={nhom === NHOM_NAP} anh={anhO.nap} onClick={() => setNhom(NHOM_NAP)}>Nạp tiền</NutTab>}
-        {!kenh && !ct && dsGift.length > 0 && <button className={`bh-tab${nhom === NHOM_GIFT ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_GIFT)}>Gift card</button>}
-        {!kenh && !ct && (dsGoiThe(dsHang).length > 0 || hangChiCap(dsHang).length > 0) && <NutTab chon={nhom === NHOM_THE} anh={anhO.the} onClick={() => setNhom(NHOM_THE)}>Thẻ thành viên</NutTab>}
-      </div>
+      </NutChuongTrinh>
       <div className={`bh-luoi${xong && !daIn ? ' bh-khoa' : ''}`}>
         {nhom === NHOM_NAP && dsGoiNap.map((g) => (
           <div key={`nap-${g.id}`} className="bh-mon-bao">

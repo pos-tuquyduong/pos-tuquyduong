@@ -1,0 +1,25 @@
+BH-GON-1 — bài thử mới chạy trên main 9ca9986b (chép 10 bài sang bản trải của gốc):
+  cong_cu/thu_HIENTHI1.js     ✗ A1 · A2 · A3 · A7 · A9 · A13 (a + b)         18 đạt · 12 hỏng
+      Chromium: ✗ D5 ×6 + D8 [430×873 mở từ biểu tượng] (trang trôi) · D9 iPad đứng, iPad ngang · D10 ×6 nút nhóm cuối bị cắt   96/111
+  cong_cu/thu_CT1c.js         ✗ A7 · A8 · A9                                 66 đạt · 3 hỏng
+  cong_cu/thu_BH1.js          ✗ B7 · B8                                      75 đạt · 2 hỏng
+  cong_cu/thu_CHUONGKEO1.js   ✗ S1                                           39 đạt · 1 hỏng
+  cong_cu/thu_DONVI1bUI.js    ✗ N9 · N10                                     67 đạt · 2 hỏng
+  cong_cu/thu_GIAODIEN4b.js   ✗ B2f · E1d · E1f · E1g                        57 đạt · 4 hỏng
+  cong_cu/thu_GIAODIEN5.js    ✗ D6c · D6d · B2d                              78 đạt · 3 hỏng
+  cong_cu/thu_TBXEP1.js       ✗ G2                                           90 đạt · 1 hỏng
+  cong_cu/thu_GIAODIEN4.js    ✗ D5b                                          110 đạt · 1 hỏng
+  cong_cu/thu_KHACHTQ1.js     ✗ G5b                                          124 đạt · 1 hỏng
+  ban_mau_pos/thu/thu_chuongtrinh.js  2 ca BH-GON-1 hỏng trên bản mẫu cũ     48 đạt · 2 hỏng
+Sau khi sửa + build: 30 (D 111/111) · 69 · 77 · 40 · 69 · 61 · 81 · 91 · 111 · 125 đạt, 0 hỏng; bản mẫu 578 đạt · 0 hỏng (trước 576).
+Đo chup_man.js, 11 cỡ máy × 22 cảnh: trước sửa 10 màn lỗi (iPhone biểu tượng trôi 59 px, iPad 24 px), sau sửa 0/242.
+SỐ CA cong_cu/thu_HIENTHI1.js: 30
+SỐ CA cong_cu/thu_CT1c.js: 69
+SỐ CA cong_cu/thu_BH1.js: 77
+SỐ CA cong_cu/thu_CHUONGKEO1.js: 40
+SỐ CA cong_cu/thu_DONVI1bUI.js: 69
+SỐ CA cong_cu/thu_GIAODIEN4b.js: 61
+SỐ CA cong_cu/thu_GIAODIEN5.js: 81
+SỐ CA cong_cu/thu_TBXEP1.js: 91
+SỐ CA cong_cu/thu_GIAODIEN4.js: 111
+SỐ CA cong_cu/thu_KHACHTQ1.js: 125
