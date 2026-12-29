@@ -353,6 +353,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const khongMien = (id) => conThieuMien > 0 && !duocMienId(id);   // chưa đủ món miễn → chỉ bấm được món hợp lệ
   useEffect(() => { if (kenhId && !kenh) { setKenhId(null); setGio([]); } }, [kenhId, kenh]);
   const bang = kenh?.bang_gia || null;
+  const comboHien = kenh ? bang.combo || [] : dsCombo;       // COMBO-1d: đang bán trên sàn → combo chủ quán bật ở sàn đó, giá sàn
   const giaKenhHien = (s) => (s === khung?.sp ? giaMonKenh(bang, s.id, s.co_chon) : giaTpKenh(bang, s.product_id ?? s.id)) ?? 0;
   const xongKenh = async (o) => {   // đơn sàn đã ghi → màn kết thúc mở in ngay (bấm In ở màn xem trước = in)
     let dong = { id: o.id, code: o.code, invoice_number: o.so_bill, total: 0, payment_method: 'san' };
@@ -411,7 +412,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   };
   const moLaiDong = (d) => {
     if (d.the) { setGio((g) => g.filter((m) => m.key !== d.key)); return; }   // chạm dòng thẻ = bỏ thẻ
-    if (laCombo(d)) { setKhungCb({ combo: dsCombo.find((c) => c.id === d.combo_id) || d.combo, dong: d }); return; }
+    if (laCombo(d)) { setKhungCb({ combo: comboHien.find((c) => c.id === d.combo_id) || d.combo, dong: d }); return; }
     const s = sp.find((x) => x.id === d.product_id);
     if (s) setKhung({ sp: s.la_topping ? { ...s, price: s.gia_ban_rieng } : monTheoCo(s, d.co && (s.co || []).find((c) => c.ma === d.co)), dong: d });   // CO-LY-1: sửa dòng giữ cỡ
   };
@@ -540,7 +541,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const tenNhom = useMemo(() => Object.fromEntries(spBan.map((p) => [p.category, p.nhom_ten || p.category])), [spBan]);
   const dsNhom = useMemo(() => [...new Set(spBan.map((p) => p.category).filter(Boolean))]
     .sort((a, b) => (spBan.find((p) => p.category === a).nhom_thu_tu ?? 9999) - (spBan.find((p) => p.category === b).nhom_thu_tu ?? 9999)), [spBan]);
-  const dsMon = nhom === NHOM_TOPPING ? dsRieng.map((p) => ({ ...p, price: p.gia_ban_rieng })) : nhom === 'all' ? spBan : spBan.filter((p) => p.category === nhom);
+  const banKenh = (p) => !kenh || !bang.ngung?.includes(p.id);   // COMBO-1d: món bỏ tick ở sàn này không hiện
+  const dsMon = (nhom === NHOM_TOPPING ? dsRieng.map((p) => ({ ...p, price: p.gia_ban_rieng })) : nhom === 'all' ? spBan : spBan.filter((p) => p.category === nhom)).filter(banKenh);
   const nhomTheoId = useMemo(() => new Map(sp.map((p) => [p.id, p.category])), [sp]);   // GIAO-DIEN-4: dòng giỏ vẽ ly đúng màu nhóm
   const anhTheoId = useMemo(() => new Map(sp.map((p) => [p.id, p.anh])), [sp]);   // ANH-MON-1: dòng giỏ tìm ảnh theo món
   const nhomTheoMa = useMemo(() => Object.fromEntries(sp.filter((p) => p.code && p.category).map((p) => [p.code, p.category])), [sp]);
@@ -553,18 +555,19 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       <DaiBanKhongKiem />
       <HangKenh ds={dsKenh} chon={kenhId} coGio={gio.length > 0} onDoi={doiKenh} />
       {!kenh && <ThanhKhach khach={khach} hang={hang} onChon={chonKhach} onBo={boKhach} />}
-      <NutChuongTrinh ds={dsCt} dang={ct} lyDo={lyDoCt} onBat={batCt} onBo={() => setCtBat(null)} />
-      <div className="bh-hang-tren">
+      {/* BH-GON-1: nhóm món + nút chương trình (Học sinh giỏi, Sinh nhật…) + Nạp / Gift / Thẻ cùng MỘT hàng; điện thoại kéo ngang */}
+      <NutChuongTrinh ds={dsCt} dang={ct} lyDo={lyDoCt} onBat={batCt} onBo={() => setCtBat(null)} nhom={nhom} sau={<>
+        {!kenh && !ct && dsGoiNap.length > 0 && <NutTab chon={nhom === NHOM_NAP} anh={anhO.nap} onClick={() => setNhom(NHOM_NAP)}>Nạp tiền</NutTab>}
+        {!kenh && !ct && dsGift.length > 0 && <button className={`bh-tab${nhom === NHOM_GIFT ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_GIFT)}>Gift card</button>}
+        {!kenh && !ct && (dsGoiThe(dsHang).length > 0 || hangChiCap(dsHang).length > 0) && <NutTab chon={nhom === NHOM_THE} anh={anhO.the} onClick={() => setNhom(NHOM_THE)}>Thẻ thành viên</NutTab>}
+      </>}>
         {['all', ...dsNhom].map((n) => (
           <button key={n} className={`bh-tab bh-tab-co-ic${nhom === n ? ' bh-chon' : ''}`} onClick={() => setNhom(n)}><i className="bh-tab-ic">{n === 'all' ? <AnhTab anh={anhO.tat_ca}><LayoutGrid size={16} /></AnhTab> : <AnhTab anh={anhNhom[n]}><HinhLy nhom={n} kich={18} /></AnhTab>}</i>{n === 'all' ? 'Tất cả' : tenNhom[n] || n}</button>
         ))}
         {/* ANH-APP-1 (A1): tab Topping không phải tab nhóm (mã NHOM_TOPPING riêng) → vẽ ảnh nhóm theo mã nhóm THẬT của topping bán riêng */}
         {dsRieng.length > 0 && <NutTab chon={nhom === NHOM_TOPPING} anh={anhNhom[dsRieng[0].category]} onClick={() => setNhom(NHOM_TOPPING)}>Topping</NutTab>}
-        {!kenh && !ct && dsCombo.length > 0 && <button className={`bh-tab bh-tab-co-ic${nhom === NHOM_COMBO ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_COMBO)}><i className="bh-tab-ic"><UtensilsCrossed size={16} /></i>Combo</button>}
-        {!kenh && !ct && dsGoiNap.length > 0 && <NutTab chon={nhom === NHOM_NAP} anh={anhO.nap} onClick={() => setNhom(NHOM_NAP)}>Nạp tiền</NutTab>}
-        {!kenh && !ct && dsGift.length > 0 && <button className={`bh-tab${nhom === NHOM_GIFT ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_GIFT)}>Gift card</button>}
-        {!kenh && !ct && (dsGoiThe(dsHang).length > 0 || hangChiCap(dsHang).length > 0) && <NutTab chon={nhom === NHOM_THE} anh={anhO.the} onClick={() => setNhom(NHOM_THE)}>Thẻ thành viên</NutTab>}
-      </div>
+        {!ct && comboHien.length > 0 && <button className={`bh-tab bh-tab-co-ic${nhom === NHOM_COMBO ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_COMBO)}><i className="bh-tab-ic"><UtensilsCrossed size={16} /></i>Combo</button>}
+      </NutChuongTrinh>
       <div className={`bh-luoi${xong && !daIn ? ' bh-khoa' : ''}`}>
         {nhom === NHOM_NAP && dsGoiNap.map((g) => (
           <div key={`nap-${g.id}`} className="bh-mon-bao">
@@ -610,7 +613,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
             <button className="bh-mon" disabled><span className="bh-hinh" style={{ background: mauNhom().nen }}><AnhMon anh={t.anh} kich={96} bieuTuong={<BieuTuongThe loai="hang" co={44} />} /></span><span className="bh-chu-mon"><span className="bh-mon-ten">{t.name}</span><span className="bh-mon-ton">Chủ quán cấp</span></span></button>
           </div>
         ))}
-        {nhom === NHOM_COMBO && dsCombo.map((c) => (
+        {nhom === NHOM_COMBO && comboHien.map((c) => (
           <div key={`cb-${c.id}`} className="bh-mon-bao">
             <button className="bh-mon" disabled={c.het_hang} onClick={() => chamCombo(c)}>
               <span className="bh-hinh" style={{ background: mauNhom().nen }}><AnhMon anh={c.anh} kich={96} bieuTuong={<UtensilsCrossed size={44} color="#b45309" strokeWidth={1.6} aria-hidden="true" />} />
@@ -618,12 +621,12 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
               <span className="bh-chu-mon">
                 <span className="bh-mon-ten">{c.ten}</span>
                 <span className="bh-mon-ton">{c.o.map((o) => o.mac_dinh.ten).join(' + ')}</span>
-                <span>{c.gia_le > c.gia && <span className="bh-gia-goc">{vnd(c.gia_le)}</span>}<span className="bh-gia">{vnd(c.gia)}</span></span>
+                <span>{c.gia_le > c.gia && <span className="bh-gia-goc">{vnd(c.gia_le)}</span>}<span className="bh-gia" style={kenh ? { color: kenh.mau } : undefined}>{vnd(c.gia)}</span>{kenh && <span className="bh-mon-ton"> quầy {nghin(c.gia_quay)}</span>}</span>
               </span>
             </button>
           </div>
         ))}
-        {nhom === NHOM_COMBO && !dsCombo.length && <div className="bh-trong">Hôm nay không có combo nào đang chạy</div>}
+        {nhom === NHOM_COMBO && !comboHien.length && <div className="bh-trong">Hôm nay không có combo nào đang chạy</div>}
         {nhom !== NHOM_NAP && nhom !== NHOM_GIFT && nhom !== NHOM_THE && nhom !== NHOM_COMBO && dsMon.map((s) => {
           const gk = kenh ? giaMonKenh(bang, s.id) : null;   // KENH-1a: giá kênh (chỉ hiện; máy chủ tính lại) — món không có giá kênh: chạm báo lỗi (chamMon)
           const g = kenh ? gk ?? 0 : coGia(s) ? giaMotLy(s) : 0;
@@ -826,7 +829,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
           </button>
         </div>
       )}
-      {khungCb && <KhungCombo combo={khungCb.combo} dong={khungCb.dong} sp={sp} gio={gio} khach={khach} hang={hang} giaMon={giaMotLy} giaTopping={(t) => giaMotLy({ ...t, dot: null })} noi={!haiTrang}
+      {khungCb && <KhungCombo combo={khungCb.combo} dong={khungCb.dong} sp={sp} gio={gio} khach={khach} hang={hang} giaMon={kenh ? (p) => giaMonKenh(bang, p.id) : giaMotLy} giaTopping={kenh ? (t) => giaTpKenh(bang, t.product_id ?? t.id) : (t) => giaMotLy({ ...t, dot: null })} noi={!haiTrang}
+        kenh={kenh ? { bang, ten: kenh.ten } : null}
         onMuaKem={(p) => chamMon(p)} onLuu={luuCombo} onXoa={() => { setGio((g) => g.filter((m) => m.key !== khungCb.dong.key)); setKhungCb(null); }} onDong={() => setKhungCb(null)} />}
       {khung && <KhungChonMon sp={khung.sp} dong={khung.dong} dsTopping={sp.filter((p) => p.la_topping)} gio={gio} giaHang={kenh ? giaKenhHien : giaMotLy} noi={!haiTrang} cachPha={cachPha.theoId(khung.sp.id)}
         onLuu={luuKhung} onXoa={() => { setGio((g) => g.filter((m) => m.key !== khung.dong.key)); setKhung(null); }} onDong={() => setKhung(null)} />}

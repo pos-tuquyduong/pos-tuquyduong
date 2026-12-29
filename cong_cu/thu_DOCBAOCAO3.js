@@ -457,6 +457,8 @@ async function main() {
     };
     const s = khop(id.S), s5 = khop(id.S5);
     k('M8 khớp tồn món S: ra 100 − bán 5 − bỏ 25 − dùng làm thành phần 8 = tồn 62', bang(s, [100, 5, 25, 8, 62]), J(s));   // bỏ: 6 + 6 + 1 + 3 + 4 + 7 − 2 = 25
+    const phan5 = bn.filter((d) => d.mon_id === id.S5).reduce((s, d) => s + d.so_ly * d.he_so_co, 0);
+    k('M8b CHIMAI-4: nhân hệ số cỡ thì hết lệch vì cỡ — 2 ly × 1,5 + 1 ly = 4 phần, trừ 1 ly "Bán không kiểm kho" = 3 phần kho đã trừ (20 → 17)', phan5 === 4, J(bn.filter((d) => d.mon_id === id.S5)));
     k('M9 hai lệch ĐÃ BIẾT, hợp đồng ghi rõ, không nắn số: 2 ly cỡ lớn (hệ số 1,5) trừ 3 phần, 1 ly bán lúc "Bán không kiểm kho" không trừ → 20 − 3 ly mà tồn 17 vì 3 phần + 0', bang(s5, [20, 3, 0, 0, 17]), J(s5));
   });
 
@@ -533,7 +535,7 @@ async function main() {
     k('C1 đủ mười ba cửa; không SĐT / tên khách / ghi chú sàn / tài khoản ngân hàng nào', T.CUA.length === 13 && !/Bí Mật|BI MAT|0937\d{6}|0123456789/.test(chuoi) && !SDT.some((s) => chuoi.includes(s)), T.CUA.length);
     const md = doc(path.join(MAY_CHU, '..', 'HOP_DONG_CHI_MAI.md')) || doc(path.join(GOC, 'HOP_DONG_CHI_MAI.md'));
     const phan = md.split('## Tiền mặt và tiền tài khoản')[1]?.split('\n## ')[0] || '';
-    k('C2 hợp đồng bản 3 có mục "Tiền mặt và tiền tài khoản": không phải số dư ngân hàng, không có tiền quán chi ngoài POS, tiền sàn chỉ biết theo tuần', /^PHIEN_BAN: 3$/m.test(md)
+    k('C2 hợp đồng (nay bản 4) có mục "Tiền mặt và tiền tài khoản": không phải số dư ngân hàng, không có tiền quán chi ngoài POS, tiền sàn chỉ biết theo tuần', /^PHIEN_BAN: 4$/m.test(md)
       && /KHÔNG phải số dư ngân hàng/.test(phan) && /chi ngoài POS/.test(phan) && /theo TUẦN/.test(phan));
     k('C3 hợp đồng trả lời câu hỏi món pha có thành phần làm sẵn (kèm cảnh báo đếm hai lần nguyên liệu), và ghi lý do tồn lệch (hệ số cỡ, bán không kiểm kho)', /món pha tại chỗ có thành phần là món làm sẵn/i.test(md)
       && /đếm hai lần/.test(md) && /hệ số cỡ/.test(md) && /Bán không kiểm kho/.test(md));

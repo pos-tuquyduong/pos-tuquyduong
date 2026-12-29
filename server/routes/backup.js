@@ -89,6 +89,8 @@ const BACKUP_TABLES = [
   { name: 'pos_goi_nap', label: 'Gói nạp tiền', key: 'id' },   // NAP-1: danh mục gói — xuất được, KHÔNG khôi phục vào máy đang bán (chỉ sửa có PIN chủ quán)
   { name: 'pos_kenh', label: 'Kênh bán', key: 'id' },   // KENH-1a: % kênh / giá riêng / đơn sàn — xuất được, KHÔNG khôi phục vào máy đang bán (dưới)
   { name: 'pos_gia_kenh', label: 'Giá riêng theo kênh', key: 'rowid' },   // khoá chính hai cột → trang theo rowid (khuôn pos_mon_co)
+  { name: 'pos_mon_ngung_kenh', label: 'Món không bán theo kênh', key: 'rowid' },   // COMBO-1d
+  { name: 'pos_combo_kenh', label: 'Combo theo kênh', key: 'rowid' },   // COMBO-1d: công tắc + giá riêng combo ở từng kênh (như pos_gia_kenh)
   { name: 'pos_don_kenh', label: 'Đơn sàn', key: 'id' },
   { name: 'pos_kenh_chuyen', label: 'Sàn đã chuyển', key: 'id' },   // KENH-1b: sổ tiền sàn chuyển về theo tuần — xuất được, KHÔNG khôi phục vào máy đang bán
   { name: 'pos_gift_card_menh_gia', label: 'Mệnh giá gift card', key: 'id' },   // QUA-TANG-1: xuất được, KHÔNG khôi phục vào máy đang bán (như gói nạp)
@@ -134,6 +136,11 @@ const BACKUP_TABLES = [
   { name: 'pos_membership_purchases', label: 'Lịch sử mua thẻ', key: 'id' },
   { name: 'pos_pin_chu_quan', label: 'PIN chủ quán', key: 'id', boCot: ['pin_bam'] },   // HANG-1 (câu 4): KHÔNG xuất băm PIN — bảng không khôi phục được
   { name: 'pos_ho_kd', label: 'Hộ kinh doanh', key: 'id' },   // DONVI-1a: hộ 2…n (hộ 1 = Thông tin quán trong pos_settings) — không khôi phục vào máy đang bán
+  { name: 'pos_thue_luat', label: 'Thuế - luật theo năm', key: 'tu_nam' },   // THUE-MAU-1 (bước 134): năm bảng thuế — không khôi phục vào máy đang bán
+  { name: 'pos_thue_nghe', label: 'Thuế - loại hình', key: 'rowid' },
+  { name: 'pos_thue_so', label: 'Thuế - sổ đã chốt', key: 'id' },
+  { name: 'pos_thue_so_dc', label: 'Thuế - điều chỉnh sau chốt', key: 'rowid' },
+  { name: 'pos_thue_nop', label: 'Thuế - số đã khai', key: 'id' },
   { name: 'pos_ho_doi', label: 'Nhật ký đổi hộ đang bán', key: 'id' },   // DONVI-1b (bước 120): chỉ thêm
 
   // Sổ nợ kho — việc chưa gửi được sang SX. Mất là mất luôn dấu vết hàng
@@ -284,10 +291,11 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card',   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
   'pos_don_ct',   // CT-1b: file cũ xoá dòng sổ = trả lượt chương trình lần hai (miễn món thêm lần nữa)
   'pos_don_combo',   // COMBO-1a: sổ combo đi cùng đơn — file cũ chép đè làm lệch chữ bill / Đối soát với dòng đơn đang có
-  'pos_kenh', 'pos_gia_kenh', 'pos_don_kenh', 'pos_kenh_chuyen',   // KENH-1b: sổ tiền sàn chuyển về (chỉ thêm) · KENH-1a: % kênh / giá riêng chỉ chủ quán + PIN sửa (lối đổi tiền, như gói nạp); đơn sàn là sổ tiền sàn trả sau
+  'pos_kenh', 'pos_gia_kenh', 'pos_combo_kenh', 'pos_mon_ngung_kenh', 'pos_don_kenh', 'pos_kenh_chuyen',   // KENH-1b: sổ tiền sàn chuyển về (chỉ thêm) · KENH-1a: % kênh / giá riêng chỉ chủ quán + PIN sửa (lối đổi tiền, như gói nạp); đơn sàn là sổ tiền sàn trả sau
   'pos_yeu_cau', 'pos_viec_cai_dat',   // VIEC-DUYET-1: file cũ làm sống lại yêu cầu 'cho' (duyệt lại → in mã lần nữa) / mở quyền "Chỉ chủ quán" không qua PIN
   'kho_lam_lai', 'kho_lam_lai_dong',   // LAM-LAI-1: file cũ làm sống lại lượt 'cho_duyet' (duyệt lại → trừ kho + in lần nữa) / xoá dấu hao hụt
   'pos_ho_kd',   // DONVI-1a: hộ nhận tiền (pháp lý, MST) chỉ chủ quán + PIN sửa — file cũ không vượt PIN
+  'pos_thue_luat', 'pos_thue_nghe', 'pos_thue_so', 'pos_thue_so_dc', 'pos_thue_nop',   // THUE-MAU-1: sổ đã chốt / số đã khai không sửa; loại hình, luật chỉ chủ quán + PIN
   'pos_ho_doi',   // DONVI-1b: nhật ký đổi hộ + tiền máy tính lúc rút khay — két theo hộ đọc, file cũ không ghi đè
   'pos_chimai_khoa', 'pos_chimai_nhat_ky'];   // DOC-BAO-CAO-1: file cũ không làm sống lại khoá Chi Mai đã thu hồi / không xoá nhật ký đọc
 

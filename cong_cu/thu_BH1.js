@@ -69,6 +69,10 @@ async function main() {
   thu('B3 601 px tự động → hai cột', () => tt(601, 'tudong') === 'hai-cot');
   thu('B4 kiểu Điện thoại ép hai trang dù rộng 1200', () => tt(1200, 'dienthoai') === 'hai-trang');
   thu('B5 kiểu Máy tính bảng ép hai cột dù rộng 320', () => tt(320, 'maytinhbang') === 'hai-cot');
+  // BH-GON-1: từ 769 px có thanh bên 240 px — so phần còn lại với cùng ngưỡng 600
+  thu('B7 768 px (chưa có thanh bên) → hai cột; 769 px (còn 529) → hai trang', () => tt(768, 'tudong') === 'hai-cot' && tt(769, 'tudong') === 'hai-trang');
+  thu('B8 iPad đứng 820 / 834 → hai trang; ngay biên 839 (còn 599) hai trang, 840 (còn 600) hai cột', () => bang([820, 834, 839, 840].map((r) => tt(r, 'tudong')), ['hai-trang', 'hai-trang', 'hai-trang', 'hai-cot']));
+  thu('B9 (K5) iPad ngang 1024 / 1180, máy tính 1280 → vẫn hai cột', () => [1024, 1180, 1280].every((r) => tt(r, 'tudong') === 'hai-cot'));
   thu('B6 kiểu lạ / thiếu → coi như Tự động', () => tt(500, 'xyz') === 'hai-trang' && tt(900, undefined) === 'hai-cot');
 
   // BO-MAN-CU-1 (chủ quán 11.11): không còn công tắc màn cũ / mới — máy chỉ nhớ KIỂU bố cục (docKieu / ghiKieu).

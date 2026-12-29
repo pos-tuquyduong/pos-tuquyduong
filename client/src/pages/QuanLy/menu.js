@@ -8,16 +8,16 @@ const hien = (coQuyen, quyen) => !quyen || [].concat(quyen).some((q) => coQuyen(
 
 const MAY_TINH = [
   { to: '/', ten: 'Bán hàng' },
-  { to: '/hom-nay', ten: 'Hôm nay', quyen: 'view_reports' },
+  { to: '/hom-nay', ten: 'Báo cáo', quyen: 'view_reports' },
   { to: '/orders', ten: 'Đơn' },   // DON-GOP-1: một mục = đơn quầy + đơn App + đơn giao (trước là "Đơn hàng" + "Đơn App"); /don-app → /orders?loc=app (App.jsx)
   { to: '/viec', ten: 'Việc' },   // VIEC-DUYET-1 A1: giữa "Đơn" và "Khách hàng"; mọi vai trò (nhân viên thấy "Việc của tôi")
   { to: '/customers', ten: 'Khách hàng' },
   { to: '/kho', ten: 'Kho' },
   { to: '/quan-ly', ten: 'Cài đặt' },   // GIAO-DIEN-6: tab đổi chữ, đường dẫn /quan-ly GIỮ
 ];
-// Điện thoại (GIAO-DIEN-5 D1, chủ quán chốt 30.11): Hôm nay · Đơn · BÁN HÀNG (nút tròn ở GIỮA) · Khách · Thêm. Không có quyền Hôm nay → 4 mục, Bán hàng vẫn là nút tròn.
+// Điện thoại (GIAO-DIEN-5 D1, chủ quán chốt 30.11): Báo cáo (TEN-BAOCAO-1, trước 29.12 là "Hôm nay") · Đơn · BÁN HÀNG (nút tròn ở GIỮA) · Khách · Thêm. Không có quyền Báo cáo → 4 mục, Bán hàng vẫn là nút tròn.
 const DIEN_THOAI = [
-  { to: '/hom-nay', ten: 'Hôm nay', quyen: 'view_reports' },
+  { to: '/hom-nay', ten: 'Báo cáo', quyen: 'view_reports' },
   { to: '/orders', ten: 'Đơn' },
   { to: '/', ten: 'Bán hàng' },
   { to: '/customers', ten: 'Khách' },
@@ -50,7 +50,7 @@ const LOI_THEM = {
 };
 export const loiThem = (man, coQuyen) => (LOI_THEM[man] || []).filter((l) => hien(coQuyen, l.quyen));
 
-// GIAO-DIEN-2: 4 nhóm của trang Quản lý (M1; GON-MENU-1: món · nhóm · giá · in phiếu kho về Kho; GON-MENU-2: Báo cáo / Đối soát chỉ mở từ "Hôm nay", Hoàn tiền từ màn Đơn hàng), mỗi nút mở THẲNG đúng màn. `quyen` = ĐÚNG quyền thẻ / màn trước đây; `tuKhoa` cho ô tìm nhanh.
+// GIAO-DIEN-2: 4 nhóm của trang Quản lý (M1; GON-MENU-1: món · nhóm · giá · in phiếu kho về Kho; GON-MENU-2: Báo cáo / Đối soát chỉ mở từ mục "Báo cáo", Hoàn tiền từ màn Đơn hàng), mỗi nút mở THẲNG đúng màn. `quyen` = ĐÚNG quyền thẻ / màn trước đây; `tuKhoa` cho ô tìm nhanh.
 // GIAO-DIEN-4 E1: mỗi nhóm có `icon` (TÊN icon lucide — QuanLy.jsx ánh xạ, menu.js vẫn thuần) và `mau` (vang · lam · do · luc = lớp .ql-mau-* ở index.css).
 // `?the=` = mã thẻ trong CaiDat/theCaiDat.js (QUYEN_THE). Thẻ `packages` (gói tạm ngưng) cố ý không có nút; `signup`, `rewards` mở từ màn Điểm & quà.
 const NHOM_QUAN_LY = [
@@ -77,7 +77,7 @@ const NHOM_QUAN_LY = [
     { ten: 'Thông tin quán & giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['thong tin quan', 'ten quan', 'ho kinh doanh', 'dang ky kinh doanh', 'ma so thue', 'gio hoat dong', 'dong cua'] },   // GIAO-DIEN-6: chữ nút = tiêu đề trang (Settings.jsx TEN_THE.gioHoatDong); "giờ mở cửa" nằm trong tên nên ô tìm vẫn ra
     { ten: 'Âm thanh', to: '/settings?the=amThanh', quyen: 'manage_settings', tuKhoa: ['am thanh', 'chuong', 'tieng bao', 'chuong don app'] },   // AM-THANH-1
     { ten: 'Giao hàng', to: '/settings?the=giaoHang', quyen: 'manage_settings', tuKhoa: ['ship', 'ahamove', 'phi giao'] },
-    { ten: 'Kênh bán', to: '/settings?the=kenh', quyen: 'manage_products', tuKhoa: ['grab', 'shopee', 'be', 'xanh sm', 'kenh ban', 'san'] },   // KENH-1a
+    { ten: 'Bán trên sàn', to: '/settings?the=kenh', quyen: 'manage_products', tuKhoa: ['grab', 'shopee', 'be', 'xanh sm', 'kenh ban', 'san'] },   // KENH-1a
     { ten: 'In bill & tem', to: '/invoice-settings', quyen: 'manage_settings', tuKhoa: ['may in', 'hoa don', 'tem', 'bill'] },
     { ten: 'Màn khách', to: '/settings?the=manKhach', quyen: 'manage_settings', tuKhoa: ['man hinh khach', 'may tinh bang'] },
     { ten: 'Cỡ ly', to: '/settings?the=coLy', quyen: 'chi_chu_quan', tuKhoa: ['co ly', 'size', 'ly lon', 'he so'] },   // CO-LY-1

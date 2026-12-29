@@ -1,8 +1,9 @@
 /**
  * DOC-BAO-CAO-1 (Q7) — MỘT chỗ cho biểu thức tiền của Báo cáo › Hàng ngày / Doanh thu / Sản phẩm (routes/reports.js) và cửa đọc Chi Mai
- * (chimai/duLieu.js /doanh-thu, /ban): cùng cột, cùng điều kiện lọc → số hai bên luôn BẰNG nhau. Chỉ chuỗi SQL, không đọc CSDL.
+ * (chimai/duLieu.js /doanh-thu, /ban): cùng cột, cùng điều kiện lọc → số hai bên luôn BẰNG nhau.
+ * DONVI-1c: thêm doanhThuKy — doanh thu theo kỳ, MỘT hàm cho Báo cáo › Doanh thu (tab Thuế có phép riêng ở server/thue/: gói tính khi khách lấy); đọc qua `doc` nơi gọi đưa vào.
  */
-const { sqlTinhDoanhThu } = require('../hoan/tinh');
+const { sqlTinhDoanhThu, SQL_HOAN_TRA } = require('../hoan/tinh');
 const { sqlDonNap, ID_NAP_TU } = require('./viKhach');
 const { sqlKhongThu } = require('./danhDauThu');
 
@@ -39,4 +40,42 @@ const DK_TONG_DON = `(customer_package_id IS NULL OR total > 0) AND NOT ${sqlDon
 /** Dòng món của Báo cáo › Sản phẩm: đơn tính doanh thu, không gói nạp (bảng đơn bí danh `o`, dòng món `oi`). */
 const DK_DONG_BAN = `${sqlTinhDoanhThu('o')} AND oi.product_id > ${ID_NAP_TU}`;
 
-module.exports = { COT_CACH_TRA, cotCachTra, COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN };
+/** Doanh thu theo kỳ trong [tu, den]: `dang` = mẫu strftime của kỳ ('%Y-%m-%d' | '%Y-W%W' | '%Y-%m' — hằng của nơi gọi, không phải chữ người dùng gõ).
+ *  `doc(sql, thamSo)` → mảng dòng. → { sales: mỗi kỳ một dòng, totals: cả khoảng }, đã trừ hoàn theo NGÀY HOÀN. */
+async function doanhThuKy(doc, { tu, den, dang }) {
+  const sales = await doc(`
+    SELECT 
+      strftime('${dang}', created_at) as period,
+      COUNT(*) as order_count,
+      SUM(CASE WHEN ${DT} THEN total ELSE 0 END) as revenue,
+      ${cotCachTra((k) => k)},
+      SUM(CASE WHEN ${DT} THEN discount ELSE 0 END) as discount
+    FROM pos_orders
+    WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
+    GROUP BY period
+    ORDER BY period
+  `, [tu, den]);
+
+  // Tổng cộng
+  const [totals] = await doc(`
+    SELECT 
+      COUNT(*) as total_orders,
+      SUM(CASE WHEN ${DT} THEN total ELSE 0 END) as total_revenue,
+      ${cotCachTra((k) => `total_${k}`)}
+    FROM pos_orders
+    WHERE DATE(created_at) >= ? AND DATE(created_at) <= ? AND NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
+  `, [tu, den]);
+
+  // HOAN-TIEN-2 Q13: hoàn trả theo kỳ của NGÀY HOÀN; kỳ chỉ có hoàn (không bán) vẫn có dòng
+  const hoan = await doc(`SELECT strftime('${dang}', h.luc) AS period, SUM(h.so_tien) AS n FROM ${SQL_HOAN_TRA}
+    AND DATE(h.luc) >= ? AND DATE(h.luc) <= ? GROUP BY period`, [tu, den]);
+  const theoKy = new Map(sales.map((r) => [r.period, r]));
+  for (const h of hoan) if (!theoKy.has(h.period)) theoKy.set(h.period, { period: h.period, order_count: 0, revenue: 0, discount: 0, ...Object.fromEntries(COT_CACH_TRA.map(([k]) => [k, 0])) });
+  const hoanKy = new Map(hoan.map((h) => [h.period, Number(h.n)]));
+  const dsKy = [...theoKy.values()].sort((a, b) => String(a.period).localeCompare(String(b.period)))
+    .map((r) => ({ ...r, hoan_tra: hoanKy.get(r.period) || 0, doanh_thu_thuan: Number(r.revenue || 0) - (hoanKy.get(r.period) || 0) }));
+  const tongHoan = hoan.reduce((t, h) => t + Number(h.n), 0);
+  return { sales: dsKy, totals: { ...totals, total_hoan_tra: tongHoan, total_doanh_thu_thuan: Number(totals?.total_revenue || 0) - tongHoan } };
+}
+
+module.exports = { COT_CACH_TRA, cotCachTra, COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN, doanhThuKy };

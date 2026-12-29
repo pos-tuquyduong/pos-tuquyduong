@@ -8,6 +8,8 @@ import { khoaChonCombo, khoaCombo, laCombo, phanTrongCombo, soDongCua, thanCombo
 export const KHOA_KIEU = 'pos_man_ban_hang_kieu';
 export const KIEU_MAN = ['tudong', 'dienthoai', 'maytinhbang'];
 export const NGUONG_DIEN_THOAI = 600;                       // hẹp HƠN số này (px) → hai trang Món ↔ Giỏ
+// BH-GON-1: máy rộng hơn 768 px có thanh bên 240 px (index.css .sidebar) → máy tính bảng dựng đứng (820 px) chỉ còn 580 px cho màn bán, chia hai cột thì cột món bị bóp còn ~190 px
+const CO_THANH_BEN = 768, RONG_THANH_BEN = 240;
 export const TO_TIEN = [50000, 100000, 200000, 500000];
 export const SO_NUT_TIEN_TOI_DA = 4;                        // "Đúng tiền" + các tờ lớn hơn
 const HANG_TOI_DA = 90;                                     // khớp máy chủ (orders.js): không để giá âm
@@ -65,7 +67,8 @@ export function danhSachTo(phaiTra) {
 export function tachTrang(rong, kieu) {
   if (kieu === 'dienthoai') return 'hai-trang';
   if (kieu === 'maytinhbang') return 'hai-cot';
-  return so(rong) < NGUONG_DIEN_THOAI ? 'hai-trang' : 'hai-cot';
+  const w = so(rong);
+  return w - (w > CO_THANH_BEN ? RONG_THANH_BEN : 0) < NGUONG_DIEN_THOAI ? 'hai-trang' : 'hai-cot';   // BH-GON-1: so phần CÒN LẠI cho màn bán
 }
 
 /** kho = localStorage (hoặc giả). Hỏng / thiếu / lạ → Tự động. */

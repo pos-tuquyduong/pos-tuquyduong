@@ -213,7 +213,7 @@ async function dungHoaDon(o) {
     ma_nhan_diem: await dungMaNhanDiem(o),
     so_lan_in: soLan,
     giao: await giaoTrenHoaDon(o.id),   // GIAO-1: đơn giao → dòng "GIAO HÀNG: <địa chỉ>"; không giao → null
-    ...(dk ? { kenh: khoiKenh(dk, items) } : {}),
+    ...(dk ? { kenh: khoiKenh(dk, items, combo) } : {}),
     ...(lamTron ? { lam_tron: lamTron } : {}),
     ...(combo.length ? { combo } : {}),
     ...(tienThoi ? { tien_thoi: tienThoi } : {}),
@@ -225,12 +225,20 @@ async function dungHoaDon(o) {
 
 /** KENH-1a: khối đơn sàn cho bill gắn túi + bill nội bộ. SỐ TIỀN và % là số chụp lúc bán (pos_don_kenh); tên / tiền tố / màu kênh đọc từ pos_kenh
  *  HIỆN TẠI (đổi tiền tố thì tờ in lại của đơn cũ mang tiền tố mới). Ô số = tiền tố + 10 ký tự cuối mã sàn chuẩn (Q6). */
-function khoiKenh(dk, items) {
+function khoiKenh(dk, items, combo) {
+  // COMBO-1d: combo sửa giá = MỘT dòng (giá kênh cũ → giá mới của cả combo, chưa gồm topping), không liệt kê từng món bên trong
+  const dongSua = new Map();
+  for (const m of items.filter((x) => x.sua_gia_boi != null)) {
+    const khoa = m.combo_so != null ? `c${m.combo_so}` : m.id;
+    const d = dongSua.get(khoa) || { ten: m.combo_so != null ? combo.find((c) => c.so === so(m.combo_so))?.ten || 'Combo' : m.product_name, gia_kenh: 0, gia: 0, nguoi: m.sua_gia_boi };
+    d.gia_kenh += so(m.gia_kenh); d.gia += so(m.unit_price);
+    dongSua.set(khoa, d);
+  }
   return {
     ten: dk.kenh_ten, tien_to: dk.tien_to, mau: dk.mau, ma_san: dk.ma_san, o_so: `${dk.tien_to} ${String(dk.ma_san_chuan).slice(-10)}`,
     ten_khach: dk.ten_khach || null, tong_gia_kenh: so(dk.tong_gia_kenh), giam_quan: so(dk.giam_quan), phi_pn: so(dk.phi_pn), thue_pn: so(dk.thue_pn),
     phi: so(dk.phi), thue: so(dk.thue), du_kien_ve: so(dk.du_kien_ve),
-    dong_sua: items.filter((m) => m.sua_gia_boi != null).map((m) => ({ ten: m.product_name, gia_kenh: so(m.gia_kenh), gia: so(m.unit_price), nguoi: m.sua_gia_boi })),
+    dong_sua: [...dongSua.values()],
   };
 }
 

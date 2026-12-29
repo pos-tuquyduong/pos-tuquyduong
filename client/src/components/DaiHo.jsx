@@ -6,7 +6,8 @@ import { useState, useEffect } from 'react';
 import { chayNhip, cauChoDoi } from './hoQuay';
 import { tenDai } from '../utils/tenHo';
 
-export default function DaiHo() {
+/** `chuong` (BH-GON-1): nút 🔔 của màn Bán hàng trên điện thoại — nằm trong dải tên hộ, CSS ẩn ở máy rộng (đã có chuông ở thanh bên). */
+export default function DaiHo({ chuong = null }) {
   const [ho, setHo] = useState({ nhieu_ho: false });
   useEffect(() => chayNhip(setHo), []);
   const tong = ho.nhieu_ho ? ho.dang_ban.tong : null;
@@ -19,7 +20,7 @@ export default function DaiHo() {
   const nhac = cauChoDoi(ho);
   return (
     <>
-      <div className="dai-ho"><span>{tenDai(ho.dang_ban.ten)}</span></div>
+      <div className="dai-ho"><span>{tenDai(ho.dang_ban.ten)}</span>{chuong}</div>
       {nhac && <div className="dai-cho-doi" role="status">{nhac}</div>}
     </>
   );

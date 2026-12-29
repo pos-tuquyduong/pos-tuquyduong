@@ -3,6 +3,7 @@
  * đang bán + tông màu + đang chờ đổi. Máy chủ quyết đổi hộ (server/ho/doi.js) — màn chỉ hiện. Hỏi không được → giữ hộ / màu nhận được lần cuối.
  * Mã máy sống theo lần mở trang (không lưu: hai tab nhân đôi mà chung mã thì giỏ của tab này bị tab kia báo "trống").
  */
+import { useEffect, useState } from 'react';
 import { api } from '../utils/api';
 import { tenDai } from '../utils/tenHo';
 
@@ -14,8 +15,25 @@ let giu = CHUA_BIET;      // trả lời gần nhất của máy chủ
 let coGio = false;
 let chuoi = Promise.resolve();
 const nghe = new Set();
+const ngheDoi = new Set();   // DONVI-1c: màn số liệu đang mở — báo khi quầy sang hộ khác
 
-const dat = (r) => { giu = r; nghe.forEach((f) => f(r)); };
+const dat = (r) => {
+  const [cu, moi] = [giu, r].map((x) => (x.nhieu_ho ? x.dang_ban.ho : null));
+  giu = r;
+  nghe.forEach((f) => f(r));
+  if (cu !== null && moi !== null && cu !== moi) ngheDoi.forEach((f) => f());
+};
+
+/** DONVI-1c — bộ đếm tăng 1 mỗi lần quầy ĐỔI hộ (0 lúc mở màn). Đặt vào deps của câu tải: số liệu theo hộ mới, không tải thừa lần nào. */
+export function useDoiHo() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const f = () => setN((x) => x + 1);
+    ngheDoi.add(f);
+    return () => { ngheDoi.delete(f); };
+  }, []);
+  return n;
+}
 
 /** Gửi một nhịp. Nối đuôi nhau: nhịp "giỏ trống" gửi trước không được tới máy chủ SAU nhịp "có món". */
 export function guiNhip() {

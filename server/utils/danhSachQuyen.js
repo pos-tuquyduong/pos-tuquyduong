@@ -23,7 +23,7 @@ const QUYEN = [
     + 'Chỉ Quản lý — Nhân viên được tick vẫn phải gửi chủ quán duyệt', 0, 0),   // TANG-TAY-1
   q('topup_balance', 'Tiền & ví', 'Nạp tiền cho khách', 'Khách › Nhập mã gift card vào ví khách; Khách › Ví › Nạp tay: chỉ chủ quán', 0, 0),
   q('adjust_balance', 'Tiền & ví', 'Điều chỉnh số dư', 'Khách › Ví › Điều chỉnh số dư (có lý do)', 0, 0),
-  q('xac_nhan_ck_tay', 'Tiền & ví', 'Xác nhận chuyển khoản bằng tay', 'Bán hàng › màn QR; Hôm nay › Đối soát', 1, 0),
+  q('xac_nhan_ck_tay', 'Tiền & ví', 'Xác nhận chuyển khoản bằng tay', 'Bán hàng › màn QR; Báo cáo › Đối soát', 1, 0),
   q('refund_package', 'Tiền & ví', 'Kết thúc gói có hoàn tiền', 'Báo cáo › Gói khách; huỷ đơn mua gói', 0, 0),
   q('manage_products', 'Tiền & ví', 'Gift card & gói nạp (xem)', 'Quản lý › Gói nạp tiền (thêm / sửa / in lại gift card: chỉ chủ quán)', 1, 0),
   q('manage_promotions', 'Khuyến mãi', 'Khuyến mãi', 'Mã giảm giá, Hạng thành viên, Chương trình, Điểm & quà (tích điểm, kho quà, mẫu voucher). Nút Lưu Điểm thưởng / Hạng / Mẫu voucher cần thêm ô "Cài đặt quán"', 1, 0),

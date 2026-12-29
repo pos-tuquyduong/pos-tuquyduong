@@ -426,6 +426,19 @@ export const chuongTrinhApi = {
   datKhoangTuoi: (toiThieu, toiDa) => api.put('/chuong-trinh/khoang-tuoi', { toi_thieu: toiThieu, toi_da: toiDa })
 };
 
+// THUE-MAU-1: Báo cáo › Thuế. Lần đầu không gửi hộ → máy chủ trả hộ đang bán; các lời gọi sau gửi đúng hộ màn đang hiện. Ghi CHỈ chủ quán + PIN chủ quán.
+export const thueApi = {
+  nam: (nam, ho) => api.get(`/thue?nam=${nam}${ho ? `&ho=${ho}` : ''}`, DAI),
+  so: (thang, ho) => api.get(`/thue/so?thang=${thang}&ho=${ho}`, DAI),
+  taiSo: (thang, kieu, ten, ho) => api.download(`/thue/so/${kieu}?thang=${thang}&ho=${ho}`, `${ten}.${kieu === 'pdf' ? 'pdf' : 'xlsx'}`),
+  loaiHinh: (nam, ho) => api.get(`/thue/loai-hinh?nam=${nam}&ho=${ho}`),
+  datLoaiHinh: (than) => api.put('/thue/loai-hinh', than),
+  datLuat: (than) => api.put('/thue/luat', than),
+  boLuat: (nam, pin) => api.delete(`/thue/luat/${nam}`, { pin }),
+  nop: (than) => api.post('/thue/nop', than),
+  boNop: (nam, pin, ho) => api.delete(`/thue/nop/${nam}`, { pin, ho })
+};
+
 // DONVI-1a: hộ kinh doanh + khung giờ tự đổi hộ + đổi hộ ngay (Cài đặt › Thông tin quán). Ghi CHỈ chủ quán + PIN (đổi hộ ngay: quyền Cài đặt + PIN).
 export const hoApi = {
   tai: () => api.get('/ho'),
@@ -452,7 +465,7 @@ export const kenhApi = {
   tatCa: () => api.get('/kenh/tat-ca'),
   them: (d) => api.post('/kenh', d),
   sua: (id, d) => api.put(`/kenh/${id}`, d),
-  giaRieng: (id, d) => api.put(`/kenh/${id}/gia-rieng`, d),
+  luuBanSan: (d) => api.post('/kenh/ban-san', d),   // COMBO-1d: { ds: [{ loai, id, san }], pin } — nhiều món / combo một lần lưu
   taoDon: (d) => api.ghiTien('/kenh/don', d),
   baoCao: ({ nhom, tu, den, kenh_id }) => api.get(`/kenh/bao-cao?${new URLSearchParams({ nhom, tu, den, ...(kenh_id ? { kenh_id } : {}) })}`),   // KENH-1b
   ghiChuyen: (d) => api.ghiTien('/kenh/doi-soat', d),   // KENH-1b: số sàn chuyển (sổ chỉ thêm) — mã lượt bấm
@@ -728,7 +741,7 @@ export const syncApi = {
 
 // Reports API
 export const reportsApi = {
-  daily: (date) => api.get(`/reports/daily${date ? '?date=' + date : ''}`, DAI),
+  daily: ({ tu, den }) => api.get(`/reports/daily?tu=${tu}&den=${den}`, DAI),   // BAOCAO-KHOANG-1: một ngày thì tu = den
   sales: (from, to, group_by = 'day') => 
     api.get(`/reports/sales?from=${from}&to=${to}&group_by=${group_by}`, DAI),
   products: (params = {}) => {

@@ -216,8 +216,8 @@ async function main() {
       payment_method: 'balance', balance_amount: 25000 });
     const y3 = await yeuCau(l3.order?.id); const d3 = await duyet(y3.refund_id);
     const x3 = await xoa(l3.order?.id);
-    k('A1c (K5) đơn giao từ gói đã duyệt hoàn → xoá vẫn trừ 1 ly (4 → 3) — duyệt hoàn không đụng gói',
-      d3.status === 200 && x3.status === 200 && await daGiao(g.cp) === 3, `${moTa(d3)} / ${moTa(x3)} · ${await daGiao(g.cp)}`);
+    k('A1c đơn giao từ gói đã duyệt hoàn → xoá 409 (XOA-HOAN-1), gói giữ 4 ly đã giao',
+      d3.status === 200 && x3.status === 409 && x3.code === 'DON_DA_HOAN_TIEN' && await daGiao(g.cp) === 4, `${moTa(d3)} / ${moTa(x3)} · ${await daGiao(g.cp)}`);
   }
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -316,9 +316,10 @@ async function main() {
 
     const g6 = await goiDaLay(tron, 4);
     const x6 = await xoa(g6.don);
-    k('A5h owner xoá đơn mua gói trả ví 100.000 + tiền mặt 200.000, lấy 4 → ví +180.000, gói bị xoá', x6.status === 200
-      && await vi(g6.sdt) === g6.vi0 + 180000 && await so('SELECT COUNT(*) FROM pos_customer_packages WHERE id = ?', [g6.cp]) === 0,
-    `${moTa(x6)} · ví ${g6.vi0} → ${await vi(g6.sdt)}`);
+    k('A5h owner xoá đơn mua gói đã lấy 4 → 409, ví và gói không đổi (XOA-HOAN-1, chủ quán T12 28.12: chỉ huỷ)', x6.status === 409 && x6.code === 'DON_GOI_DA_LAY'
+      && await vi(g6.sdt) === g6.vi0 && await so('SELECT COUNT(*) FROM pos_customer_packages WHERE id = ?', [g6.cp]) === 1, `${moTa(x6)} · ví ${g6.vi0} → ${await vi(g6.sdt)}`);
+    const hh6 = await huy(g6.don);
+    k('A5h2 …dùng Huỷ thì khách vẫn được trả đúng 180.000 như xoá trước đây', hh6.status === 200 && await vi(g6.sdt) === g6.vi0 + 180000, `${moTa(hh6)} · ví ${g6.vi0} → ${await vi(g6.sdt)}`);
 
     await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'refund_package', 1)");
     const g7 = await goiDaLay(tron, 4);
@@ -553,14 +554,15 @@ async function main() {
       const xx = await xoa(id);
       sx.che = 'loi';
       const cho = await so('SELECT COUNT(*) FROM pos_stock_pending WHERE order_id = ?', [id]);
-      k(ten, h.status === 200 && xx.status === 200 && (await tonMon()) === ton0 && rong(id) === 0 && cho === 0,
+      k(ten, h.status === 200 && (cheHuy ? xx.status === 409 && xx.code === 'DON_DA_HOAN_TIEN' : xx.status === 200) &&   // XOA-HOAN-1: đã huỷ + trả tiền → không xoá
+        (await tonMon()) === ton0 && rong(id) === 0 && cho === 0,
         `${moTa(h)} / ${moTa(xx)} · kho ${ton0} → ${await tonMon()} · lệnh SX ${rong(id)} · nợ ${cho}`);
     };
     await caKho('C2b bán → xoá (SX giả lỗi — không liên quan): kho POS ròng 0, không lệnh SX, không nợ', 'loi', null, 'loi');
-    await caKho('C2e bán + huỷ → xoá: kho POS ròng 0 (huỷ trả kho, xoá đơn đã huỷ không trả lần hai)', 'loi', 'loi', 'loi');
-    await caKho('C2f bán → huỷ → xoá (SX giả sống): kho POS ròng 0, không lệnh SX', 'loi', 'song', 'song');
+    await caKho('C2e bán + huỷ → xoá (409): kho POS ròng 0 (huỷ trả kho, lệnh xoá bị chặn không trả lần hai)', 'loi', 'loi', 'loi');
+    await caKho('C2f bán → huỷ → xoá (409, SX giả sống): kho POS ròng 0, không lệnh SX', 'loi', 'song', 'song');
     await caKho('C2g bán (SX giả hết giờ) → xoá: kho POS ròng 0', 'het_gio', null, 'song');
-    await caKho('C2h bán → huỷ → xoá (SX giả hết giờ / lỗi): kho POS ròng 0', 'het_gio', 'loi', 'loi');
+    await caKho('C2h bán → huỷ → xoá (409, SX giả hết giờ / lỗi): kho POS ròng 0', 'het_gio', 'loi', 'loi');
     await caKho('C2i (K5) bán + xoá: kho POS ròng 0, không nợ', 'song', null, 'song');
   }
 

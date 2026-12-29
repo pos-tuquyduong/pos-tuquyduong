@@ -13,6 +13,11 @@ const giaKenh = (giaQuay, congPn) => Math.round((Number(giaQuay) * (1000 + Numbe
 /** Giá kênh một dòng: "Giá riêng" chỉ cho cỡ Thường (món một cỡ / cỡ gốc — Q5); cỡ khác và topping theo %. */
 const giaKenhDong = ({ giaQuay, coGoc, giaRieng, congPn }) => (coGoc && giaRieng != null ? Number(giaRieng) : giaKenh(giaQuay, congPn));
 
+/** COMBO-1d — bản chụp combo (utils/combo.chupCombo) → CÙNG combo ở giá kênh: giá = giá riêng của kênh hoặc giá quầy + %; tiền chênh từng món đổi + %.
+ *  Quy giá TRƯỚC rồi đi qua đúng moCombo của quầy nên luật chia giá chỉ có một chỗ. */
+const comboGiaKenh = (ct, giaRieng, congPn) => ({ ...ct, gia: giaRieng != null ? Number(giaRieng) : giaKenh(ct.gia, congPn),
+  o: ct.o.map((x) => ({ ...x, doi: x.doi.map((d) => ({ ...d, chenh: giaKenh(d.chenh, congPn) })) })) });
+
 /** Phần nghìn của một số tiền, làm tròn tới đồng. */
 const phanNghin = (tien, pn) => Math.round((Number(tien) * Number(pn)) / 1000);
 
@@ -69,8 +74,10 @@ const dongRong = (kenh, ky) => ({ ky_tu: ky.tu, ky_den: ky.den, kenh_id: kenh.ke
  * Luật: đơn hoàn tất cộng tiền; đơn huỷ (không phải đơn thử) chỉ tăng so_huy; đơn thử bỏ hẳn. Ngày: không cột chuyển. Tuần: số chuyển mới nhất
  * (chưa ghi → chua_ghi, không lệch). Tháng: tuần thuộc tháng theo NGÀY BẮT ĐẦU; đã chuyển = Σ tuần đã ghi; lệch = Σ (chuyển − dự kiến về CỦA TUẦN)
  * trên tuần đã ghi; đỏ khi CÓ tuần đỏ (lệch +/− không triệt tiêu).
+ * DONVI-1c — `donVe`: đơn sàn của CẢ quán khi `don` chỉ là của hộ đang xem. Sàn chuyển một khoản cho cả quán nên "đã chuyển" và lệch so với dự kiến về cả quán
+ * (cột thêm `ve_ca_quan`), không so với riêng một hộ.
  */
-function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den }) {
+function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den, donVe = null }) {
   const bang = new Map();
   const kenhCua = new Map();
   const lay = (k, ky) => {
@@ -80,15 +87,14 @@ function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den }) {
     return bang.get(khoa);
   };
   const veTuan = new Map();   // `${tuan_tu}|${kenh_id}` → dự kiến về của tuần (đơn hoàn tất)
-  for (const d of don) {
-    if (Number(d.la_thu)) continue;
+  for (const d of (donVe || don).filter(vaoTien)) {
+    const kt = `${tuanCua(d.ngay).tu}|${d.kenh_id}`;
+    veTuan.set(kt, (veTuan.get(kt) || 0) + Number(d.du_kien_ve));
+  }
+  const coDong = (d) => !Number(d.la_thu) && d.ngay >= tu && d.ngay <= den && (vaoTien(d) || d.trang_thai === 'cancelled');
+  for (const d of (donVe || []).filter(coDong)) lay(d, kyCua(d.ngay));   // hộ đang xem không có đơn trong kỳ vẫn có dòng để ghi số sàn đã chuyển
+  for (const d of don.filter(coDong)) {
     const xong = vaoTien(d);
-    if (xong) {
-      const kt = `${tuanCua(d.ngay).tu}|${d.kenh_id}`;
-      veTuan.set(kt, (veTuan.get(kt) || 0) + Number(d.du_kien_ve));
-    }
-    if (d.ngay < tu || d.ngay > den) continue;
-    if (!xong && d.trang_thai !== 'cancelled') continue;
     const r = lay(d, kyCua(d.ngay));
     if (!xong) { r.so_huy += 1; continue; }
     r.so_don += 1;
@@ -109,7 +115,8 @@ function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den }) {
       const ds = daGhi.get(khoa) || [];
       if (!ds.length) { Object.assign(r, { da_chuyen: null, lech: null, do: false, chua_ghi: true }); continue; }
       const tuan = ds.map((x) => ({ ...x, ...lechSan(x.so_tien, x.ve) }));
-      Object.assign(r, { da_chuyen: tuan.reduce((s, x) => s + x.so_tien, 0), lech: tuan.reduce((s, x) => s + x.lech, 0), do: tuan.some((x) => x.do), chua_ghi: false });
+      Object.assign(r, { da_chuyen: tuan.reduce((s, x) => s + x.so_tien, 0), lech: tuan.reduce((s, x) => s + x.lech, 0), do: tuan.some((x) => x.do), chua_ghi: false,
+        ...(donVe ? { ve_ca_quan: tuan.reduce((s, x) => s + x.ve, 0) } : {}) });
       if (nhom === 'tuan') Object.assign(r, { ghi_chu: ds[0].c.ghi_chu ?? null, nguoi: ds[0].c.nguoi ?? null, luc: ds[0].c.luc ?? null });
     }
   }
@@ -118,4 +125,4 @@ function gomBaoCao(don, chuyen, { nhom, kyCua, tuanCua, tu, den }) {
     || thuTu(a.kenh_id)[0] - thuTu(b.kenh_id)[0] || thuTu(a.kenh_id)[1] - thuTu(b.kenh_id)[1]);
 }
 
-module.exports = { DON_VI_LAM_TRON, giaKenh, giaKenhDong, phanNghin, tienDon, chuanMaSan, kiemTienTo, soNguyenKhongAm, LECH_TO_DO, lechSan, vaoTien, gomBaoCao };
+module.exports = { DON_VI_LAM_TRON, giaKenh, giaKenhDong, comboGiaKenh, phanNghin, tienDon, chuanMaSan, kiemTienTo, soNguyenKhongAm, LECH_TO_DO, lechSan, vaoTien, gomBaoCao };

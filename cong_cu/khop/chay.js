@@ -33,6 +33,7 @@ const { datKhoaKhach } = require('./khoa_gia.js');
 const { datQuay, datApp } = require('./dat.js');
 const { tinhDon, tinhDonMem } = require('./trong_tai.js');
 const { soDon, soMong, mong, dongTong, daiLuong, MA_CHAN, chanDung } = require('./so.js');
+const { DON_2B, donSan } = require('./don_2b.js');   // KHOP-TIEN-2b
 const { DON, dongTrongTai, traTrongTai, tatCt } = require('./don_co_dinh.js');
 const { PER, CT, dung } = require('./dung.js');
 const { taoDoc } = require('./doc_noi.js');
@@ -97,10 +98,13 @@ async function soDongCt(nhan, K, id, tt) {
 /** Đặt + đọc + so MỘT lần đặt (một đơn, một kênh). Trả { phep, hong }. */
 async function chayMot(K, doc, don, kenh) {
   const nhan = `${don.ma} ${kenh === 'quay' ? 'quầy' : 'App'}`;
+  if (don.san) return donSan(K, doc, don, `${don.ma} sàn`);   // KHOP-TIEN-2b
   if (don.dac) return don.dac(K, doc, nhan);
   if (coCombo(don)) await K.dungCombo();
   if (don.ct) await K.dungCt();
   const kh = don.khach === null && kenh === 'quay' ? null : await K.khach(don.khach || {});
+  const me = don.me ? await K.khach(don.me) : null;   // KHOP-TIEN-2b: trừ tài khoản mẹ
+  if (me) await K.db.run('UPDATE pos_customers SET parent_phone = ? WHERE phone = ?', [me.sdt, kh.sdt]);
   const u = (don.truoc && await don.truoc(K, kh)) || {};
   if (don.tat) await tatCt(K, don.tat, 1);
   if (don.giao) {   // App giao hàng: báo phí qua Ahamove GIẢ — trọng tài lấy phí của chính máy giả (K.m.aha.phi), POS báo sai phí thì lệch
@@ -114,9 +118,9 @@ async function chayMot(K, doc, don, kenh) {
     const maTT = u.tt?.ma && typeof u.tt.ma.mot_mon === 'string'   // mã một món: mọi dòng ly của món đó là ứng viên
       ? { ...u.tt.ma, mot_mon: dongTT.map((d, i) => (d.mon === u.tt.ma.mot_mon ? i : -1)).filter((i) => i >= 0) } : u.tt?.ma || null;
     const tt = (kenh === 'app' ? tinhDonMem : tinhDon)({ dong: dongTT, ct: CT[don.ct] || null, ma: maTT, vouchers: u.tt?.vouchers || [], giao: u.giao || null,
-      khach: kh ? { tk: true, kha_dung: kh.vi, qua: kh.qua || 0, kha_dung_me: 0 } : null, tra, diem: { per: PER } });
+      khach: kh ? { tk: true, kha_dung: kh.vi, qua: kh.qua || 0, kha_dung_me: me ? me.vi : 0 } : null, tra, diem: { per: PER } });
     const truoc = await doc.chup(kh);
-    const kq = kenh === 'quay' ? await datQuay(K, don.gio, kh, { ma: u.ma, vouchers: u.vouchers || [], tra: don.quay, ct: don.ct || null })
+    const kq = kenh === 'quay' ? await datQuay(K, don.gio, kh, { ma: u.ma, vouchers: u.vouchers || [], tra: don.quay, ct: don.ct || null, me })
       : await datApp(K, don.gio, kh, { ma: u.ma, vouchers: u.vouchers || [], tra: don.app, giao: u.giao || null });
     if (kq.boQua) return { phep: 0, hong: [], boQua: `${nhan}: bỏ ca — ${don.ten} (không dựng được lúc này)` };
     const hongDau = don.app?.truocDat && kenh === 'app' && !(kq.lanDau?.status === 409 && kq.lanDau?.code === 'GIA_DA_DOI')
@@ -200,7 +204,7 @@ async function chay() {
     const soNgauNhien = thamSo('--so', null);
     const chon = thamSo('--chon', null);
     const ds = chon ? [sinh.dungDon('RG', JSON.parse(chon))]
-      : soNgauNhien ? sinh.sinh(Number(soNgauNhien), Number(thamSo('--hat', '1')), process.argv.includes('--combo')) : DON;
+      : soNgauNhien ? sinh.sinh(Number(soNgauNhien), Number(thamSo('--hat', '1')), process.argv.includes('--combo')) : [...DON, ...DON_2B];
     let soDon = 0;
     const ngay = { truoc: await K.ctx.goi('chu', 'GET', '/reports/daily'), tong: 0, so: 0, hoan: 0, ct: [] };
     const daRut = new Set();

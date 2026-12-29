@@ -42,13 +42,13 @@ export default function ThanhTramIn() {
   if (!t) return null;
   return (
     <DaiTren id="in" nang={t.mau === 'do' ? 3 : 2}>
-      <div role="status" style={{
+      <div role="status" className={`dai-in dai-in-${t.mau}`} style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 12px', fontWeight: 700, fontSize: 13,
         background: t.mau === 'do' ? 'var(--do)' : 'var(--vang)', color: 'var(--trang)',
       }}>
-        <span><Printer className="ic" size="1em" /> {t.chu}</span>
+        <span className="dai-in-chu"><Printer className="ic" size="1em" /> {t.chu}</span>
         <button onClick={() => navigate('/tram-in')}
-          style={{ border: 'none', borderRadius: 999, padding: '4px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', background: 'var(--trang)', color: 'var(--do-dam)' }}>
+          style={{ flex: 'none', whiteSpace: 'nowrap', border: 'none', borderRadius: 999, padding: '4px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', background: 'var(--trang)', color: 'var(--do-dam)' }}>
           Trạm in
         </button>
       </div>

@@ -10,7 +10,8 @@ const CUA = [
     truong: ['ma', 'ngay', 'ho', 'ma_nl', 'loai', 'luong'] },
   { cua: '/pha-che', ngay: true, ten: 'Phiếu xuất pha chế: số phần ra và lượng từng thành phần của mỗi món làm sẵn (không giá vốn)',
     truong: ['ma', 'so_phieu', 'ngay', 'mon_id', 'mon', 'so_ra', 'ma_nl', 'tp_mon_id', 'luong'] },
-  { cua: '/ban', ngay: true, ten: 'Bán theo ngày × hộ × món × cỡ × kênh: số ly, doanh thu món', truong: ['ma', 'ngay', 'ho', 'mon_id', 'mon', 'co', 'kenh', 'so_ly', 'doanh_thu'] },
+  { cua: '/ban', ngay: true, ten: 'Bán theo ngày × hộ × món × cỡ × kênh: số ly, hệ số cỡ, doanh thu món',
+    truong: ['ma', 'ngay', 'ho', 'mon_id', 'mon', 'co', 'kenh', 'so_ly', 'doanh_thu', 'he_so_co'] },
   { cua: '/doanh-thu', ngay: true, ten: 'Doanh thu theo ngày × hộ: số đơn, giảm, ship, hoàn tiền, chia theo cách trả (bằng Báo cáo › Hàng ngày); phí giao thật, giảm đơn sàn, tiền bán gói',
     truong: ['ma', 'ngay', 'ho', 'so_don', 'don_huy', 'doanh_thu', 'giam', 'phi_ship', 'hoan', 'tien_mat', 'chuyen_khoan', 'tru_tai_khoan', 'san', 'con_no', 'lam_tron', 'tien_thoi',
       'phi_giao_that', 'phi_huy_giao', 'giam_san', 'tien_goi'] },
@@ -74,11 +75,11 @@ function chiaGoi({ tien, tong, da_giao: daGiao, ho_ban: hoBan, luot, het }) {
   const moc = (n) => Math.ceil((tien * n) / tong);
   const ra = [];
   let k = 0;
-  const them = (den, ngay, ho, loai) => {
+  const them = (den, ngay, ho, loai, kem) => {
     const m = Math.min(den, tong);
-    if (m > k) { ra.push({ ngay, ho, loai, so_luot: m - k, gia_tri: moc(m) - moc(k) }); k = m; }
+    if (m > k) { ra.push({ ngay, ho, loai, so_luot: m - k, gia_tri: moc(m) - moc(k), ...kem }); k = m; }
   };
-  for (const l of luot) them(k + l.sl, l.ngay, l.ho, 'giao');
+  for (const l of luot) them(k + l.sl, l.ngay, l.ho, 'giao', l.mon === undefined ? undefined : { mon: l.mon });   // mon: THUE-MAU-1
   if (het) {
     them(daGiao, het.ngay, hoBan, 'het_quyen');
     them(tong, het.ngay, hoBan, het.co_hoan ? 'tra_lai' : 'het_quyen');

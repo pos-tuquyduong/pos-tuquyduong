@@ -896,7 +896,7 @@ async function main() {
     k('B7b (K5) xoá đơn mua gói chưa kết thúc, chưa lấy → 200, hoàn 1.350.000, gói bị xoá', xb.status === 200 && await vi(b) === 1350000
       && (await ttGoi(gb.cp)) == null, `${moTa(xb)} · ví ${await vi(b)}`);
     const xa = await goi('DELETE', `/orders/${ga.don}`);
-    k('B7c (K5) xoá đơn mua ĐÃ HUỶ (gói cancelled do chính lệnh huỷ) → 200, ví không cộng thêm', xa.status === 200 && await vi(a) === 900000, `${moTa(xa)} · ví ${await vi(a)}`);
+    k('B7c xoá đơn mua ĐÃ HUỶ, đã hoàn vào ví (XOA-HOAN-1) → 409 DON_DA_HOAN_TIEN, ví không cộng thêm', xa.status === 409 && xa.code === 'DON_DA_HOAN_TIEN' && await vi(a) === 900000, `${moTa(xa)} · ví ${await vi(a)}`);
     const c = sdtMoi();
     const gc = await mua30(c);
     await huy(gc.don);

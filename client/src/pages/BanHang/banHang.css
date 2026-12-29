@@ -1,7 +1,10 @@
 /* Màn Bán hàng (BH-1). Mọi lớp bắt đầu bằng bh- để không đụng lớp của các màn khác. */
 /* GIAO-DIEN-4: màu lấy từ biến chung ở index.css (đỏ · vàng · kem), không rải mã màu ở đây */
 .bh { --bh-do: var(--do); --bh-tong: var(--primary); --bh-tong-nhat: var(--primary-nhat); --bh-xanh: #15803d; --bh-xam: var(--phu); --bh-vien: var(--vien);
-  display: flex; flex-direction: column; gap: 0.5rem; height: calc(100vh - 90px); height: calc(100vh - 90px - env(safe-area-inset-top)); min-height: 480px; position: relative; }
+  display: flex; flex-direction: column; gap: 0.5rem; flex: 1; min-height: 480px; padding: 6px 12px 12px; position: relative; }
+/* HIEN-THI-1 + BH-GON-1: bố cục CO GIÃN ở MỌI cỡ máy (trước: chỉ điện thoại; máy tính / máy tính bảng trừ cứng 90 px nên có dải trạm in là đáy giỏ tụt khỏi màn). Khung chính cao đúng màn
+   (thanh giờ nằm ở đệm trên của body), .bh lấy phần còn lại sau MỌI dải; nội dung dài hơn khung (màn báo lỗi, cửa sổ thấp hơn 480 px) thì cuộn trong khung. */
+.o-ban-hang .main-content { display: flex; flex-direction: column; height: 100vh; height: calc(100vh - env(safe-area-inset-top)); height: calc(100dvh - env(safe-area-inset-top)); overflow-y: auto; }
 .bh * { box-sizing: border-box; }
 .bh button { color: var(--chu); font-family: inherit; }
 .bh b { color: inherit; }
@@ -13,7 +16,7 @@
 .bh-than { flex: 1; min-height: 0; display: flex; gap: 0.75rem; }
 .bh-than.bh-hai-trang { display: block; }
 .bh-cot-mon { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; overflow: hidden; }
-.bh-cot-gio { width: 380px; display: flex; flex-direction: column; background: var(--giay); border: 1px solid var(--vien); border-bottom: 0; border-radius: 14px 14px 0 0; overflow-y: auto; padding-bottom: 14px;
+.bh-cot-gio { flex: none; width: min(380px, 52%); display: flex; flex-direction: column; background: var(--giay); border: 1px solid var(--vien); border-bottom: 0; border-radius: 14px 14px 0 0; overflow-y: auto; padding-bottom: 14px;
   -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 6px repeat-x;
   mask: linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 6px repeat-x; }
 .bh-hai-trang .bh-cot-mon, .bh-hai-trang .bh-cot-gio { width: 100%; height: 100%; }
@@ -130,15 +133,17 @@
 
 /* GIAO-DIEN-4b B2: điện thoại — hàng nhóm món (.bh-hang-tren, chip .bh-tab) là MỘT hàng vuốt ngang, ẩn thanh cuộn, chip không co chữ. Máy tính giữ xuống dòng.
    (Phiếu ghi lớp .bh-chip-hang — đó là chip ghi chú / voucher / màn kết thúc trong cửa sổ nhỏ, KHÔNG phải hàng nhóm; giữ nguyên chúng: xem Phát hiện.) */
+@media (min-width: 769px) and (pointer: coarse) {   /* BH-GON-1: máy tính bảng (chạm) cũng một hàng kéo ngang; máy tính dùng chuột thì xuống dòng */
+  .bh-hang-tren { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .bh-hang-tren::-webkit-scrollbar { display: none; }
+  .bh-hang-tren .bh-tab { flex: none; white-space: nowrap; }
+}
 @media (max-width: 768px) {
   .bh-hang-tren { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .bh-hang-tren::-webkit-scrollbar { display: none; }
   .bh-hang-tren .bh-tab { flex: none; white-space: nowrap; }
-  /* HIEN-THI-1: bố cục CO GIÃN thay phép trừ cố định (trước: .bh cao 100dvh − chừa đáy, KHÔNG trừ dải trạm in / mất mạng / việc cần duyệt phía trên →
-     có dải là đáy .bh — thanh "Xem giỏ" — tụt xuống dưới thanh đáy, chủ quán báo 12.12). Khung chính cao đúng màn (thanh giờ nằm ở đệm trên của body),
-     đệm dưới = chỗ chừa thanh đáy DUY NHẤT (.main-content, index.css, --chua-duoi); .bh lấy phần còn lại sau MỌI dải. */
-  .o-ban-hang .main-content { display: flex; flex-direction: column; height: calc(100vh - env(safe-area-inset-top)); height: calc(100dvh - env(safe-area-inset-top)); overflow-y: auto; }   /* cuộn dự phòng: nội dung dài hơn khung (màn báo lỗi) không bị cắt */
-  .bh { flex: 1; min-height: 0; height: auto; padding: 0 10px; }   /* GIAO-DIEN-5 B2: lề 10px — tên quán và thẻ món không dính mép màn */
+  /* HIEN-THI-1: đệm dưới của khung chính = chỗ chừa thanh đáy DUY NHẤT (.main-content, index.css, --chua-duoi) */
+  .bh { min-height: 0; padding: 6px 10px 0; }   /* GIAO-DIEN-5 B2: lề 10px — tên quán và thẻ món không dính mép màn */
   /* HIEN-THI-1: màn kết thúc (một cột) cuộn trong khung như trang giỏ — trước đây tràn xuống dưới thanh đáy, nút "Đơn mới" bị che (đo 791 > 721 ở 390×844).
      Lề tự động thay justify-content: center — vẫn căn giữa khi vừa, khi dài thì cuộn được tới dòng đầu (center trong khung cuộn cắt mất phần trên).
      Các con không co (khung xem trước hoá đơn max-height 260 tự cuộn — co thì còn 12 px). Chỉ điện thoại: ≥ 769 px giữ nguyên (phiếu). */
@@ -146,6 +151,9 @@
   .bh-hai-trang .bh-xong > * { flex-shrink: 0; }
   .bh-hai-trang .bh-xong > :first-child { margin-top: auto; }
   .bh-hai-trang .bh-xong > :last-child { margin-bottom: auto; }
+  /* BH-GON-1: ô tìm khách bỏ khung bọc ngoài (tiết kiệm 18 px cho lưới món) */
+  .bh-khach { background: none; border: 0; padding: 0; }
+  .bh-khach-o input { background: #fff; }
   .bh-an-dt { display: none; }   /* GIAO-DIEN-5 D3: nút quét thẻ chỉ còn biểu tượng máy ảnh */
   .bh-nut-nho { min-height: 44px; }   /* GIAO-DIEN-5 B2: vùng chạm ≥ 44 px (Thêm món, Xoá hết, Thử lại, Đóng, Xác nhận tay…) */
   .bh-khach-o .bh-nut-nho { min-width: 44px; min-height: 44px; }

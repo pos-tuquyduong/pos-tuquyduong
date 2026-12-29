@@ -1,0 +1,10 @@
+TEN-BAOCAO-1 — bốn bài thử mới chạy trên main 1dc34dad (menu còn "Hôm nay"):
+  cong_cu/thu_BH2.js        ✗ F1 · F2 · F5     97 đạt · 3 hỏng
+  cong_cu/thu_GIAODIEN1.js  ✗ B1 · B3          66 đạt · 2 hỏng
+  cong_cu/thu_GIAODIEN5.js  ✗ D1a · D1d        79 đạt · 2 hỏng
+  cong_cu/thu_DONGOP1.js    ✗ B1               80 đạt · 1 hỏng
+Sau khi đổi tên + build: 100 · 68 · 81 · 81 đạt, 0 hỏng.
+SỐ CA cong_cu/thu_BH2.js: 100
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+SỐ CA cong_cu/thu_GIAODIEN5.js: 81
+SỐ CA cong_cu/thu_DONGOP1.js: 81

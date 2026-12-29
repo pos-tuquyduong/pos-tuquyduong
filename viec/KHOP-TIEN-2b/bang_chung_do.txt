@@ -1,0 +1,17 @@
+BẰNG CHỨNG ĐỎ — KHOP-TIEN-2b · bài thử BẢN MỚI chạy trên bộ kiểm CHƯA VÁ (git archive của commit PHIEU, = mã COMBO-1d b73620b2)
+SỐ CA cong_cu/thu_KHOPTIEN2B.js: 20
+SỐ CA cong_cu/thu_KHOPTIEN1.js: 106
+SỐ CA cong_cu/thu_KHOPTIEN2.js: 121
+SỐ CA cong_cu/thu_gia_lap.js: 212
+
+1) thu_KHOPTIEN2B.js   GỐC: 0 đạt · 1 hỏng (chưa có don_2b.js)          VÁ: 20 đạt · 0 hỏng
+2) thu_KHOPTIEN1.js    GỐC: 102 đạt · 4 hỏng                              VÁ: 106 đạt · 0 hỏng
+  ✗ T3 hạng 15% từng ly 38.250: 5.737,5 → 5.738 × 3 = 17.214 — gốc ra 17.213 (làm tròn theo dòng)
+  ✗ T3 đợt 15% "+ Hạng" 7%: từng ly 1.755 × 2 = 3.510 — gốc ra 3.511
+  ✗ T5 mã 10% dùng chung: 6.502 — gốc ra 6.503
+  ✗ T11 Kim Cương 3 × 38.250: tổng 97.536 — gốc ra 97.537
+3) thu_KHOPTIEN2.js    GỐC: 29 đạt · 2 hỏng rồi sập (nơi lạ "dòng đơn màn Đơn")   VÁ: 121 đạt · 0 hỏng
+4) thu_gia_lap.js      GỐC: 210 đạt · 2 hỏng                              VÁ: 212 đạt · 0 hỏng
+  ✗ I20 đợt 2.000 + hạng 5.000 + voucher 25.000 = giảm 32.000 — sạch — gốc báo lệch oan
+5) Bộ khớp: node cong_cu/khop/chay.js   GỐC: 88 đơn · 31.786 phép · 228 chỗ hỏng    VÁ: 109 đơn · 0 chỗ hỏng
+   Ngẫu nhiên --so 300 --hat 4321       GỐC (đo ở COMBO-1c): 861 chỗ hỏng           VÁ: 0

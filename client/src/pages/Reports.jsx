@@ -1,18 +1,22 @@
 // Reports.jsx - Phase B: Thêm báo cáo chiết khấu + shipping + Gói SP
-import { useState, useEffect, useMemo, Fragment } from 'react';
+import { useState, useEffect, useMemo, useRef, Fragment } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { api, reportsApi } from '../utils/api';
 import { dinhDangTien } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ" (không theo ngôn ngữ máy)
 import DoiSoat from '../components/DoiSoat';
 import SoSach from '../components/SoSach';   // NAP-1: sổ sách tiền nạp
+import Thue from './Thue/Thue';   // THUE-MAU-1 (thay tab Thuế của DONVI-1c)
+import { SoCuaHo } from '../components/NhanHo';
+import { useDoiHo } from '../components/hoQuay';
 import { TheHoanTra } from '../components/BaoCaoHoan';   // HOAN-TIEN-2b
 import BaoCaoKenh from './Kenh/BaoCaoKenh';   // KENH-1b: báo cáo từng sàn + ghi tiền sàn chuyển
 import { useAuth } from '../contexts/AuthContext';
-import { ngayVN, hienNgay } from '../utils/ngayVN';
-import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
+import { hienNgay } from '../utils/ngayVN';
+import { baoXong, baoLoiTu, lyDoLoi } from '../components/thongBaoKho.js';   // BAO-1a
 import { Calendar, TrendingUp, TrendingDown, Truck, Percent, Tag, BarChart3, Package, ClipboardCheck, CreditCard, Wallet, Trophy, Ticket, Users, ShoppingBag, Clock, RefreshCw, Check, Ban, X } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import { useDonHoKhac } from '../components/DonHoKhac';   // DONVI-1b
+import ChonKy, { kyCua } from '../components/ChonKy';   // BAOCAO-KHOANG-1
 import NutLui from '../components/NutLui';   // DT-LUI-1
 
 /** SUA-TIEN-1 P2 (chủ quán duyệt 23.12) — các ô cách trả của báo cáo ngày, số máy chủ (reports.js COT_CACH_TRA); màn chỉ hiện. Tiền mặt = tiền mặt thật
@@ -49,23 +53,22 @@ export function TheCachTra({ s, formatPrice }) {
 export default function Reports() {
   const [report, setReport] = useState(null);
   const [discountReport, setDiscountReport] = useState(null);
-  const [date, setDate] = useState(ngayVN());
-  const [dateRange, setDateRange] = useState({
-    from: ngayVN().slice(0, 8) + '01', // Đầu tháng
-    to: ngayVN()
-  });
+  const [kyNgay, setKyNgay] = useState(() => kyCua('today'));      // BAOCAO-KHOANG-1: khoảng ngày của tab Hàng ngày / tab Chiết khấu — { nut, tu, den }
+  const [kyCK, setKyCK] = useState(() => kyCua('thisMonth'));
   const [loading, setLoading] = useState(true);
   // GOI-1 (Q3): /reports?tab=packages&goi=<mã gói> mở thẳng tab Gói SP, lọc sẵn gói đó + "Đang giao" (khớp "🔒 N KH" ở Cài đặt).
   const [searchParams, setSearchParams] = useSearchParams();
   const { pathname } = useLocation();
   const goiLoc = Number(searchParams.get('goi')) || null;
   const { hasPermission } = useAuth();
-  const [activeTab, setActiveTab] = useState(['packages', 'doisoat', 'kenh'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'daily'); // daily, discount, packages, doisoat (GIAO-DIEN-2: nút Đối soát tiền ở Quản lý)
+  const [activeTab, setActiveTab] = useState(['packages', 'doisoat', 'kenh', 'thue'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'daily'); // daily, discount, packages, doisoat (GIAO-DIEN-2: nút Đối soát tiền ở Quản lý)
 
   // GOI-2 (Q1, Q2): máy chủ gom MỖI KHÁCH MỘT DÒNG (`theo-khach`) + lọc Đang dùng / Lâu chưa lấy / Đã xong; ?goi= (từ Cài đặt) và ?phone=
   // (từ chi tiết khách) lọc sẵn; tìm tên / SĐT tại màn. Gói: Đã xong (lấy đủ) · Đã kết thúc (chủ quán kết thúc, Q4).
   const sdtLoc = searchParams.get('phone') || null;
   const [pkgData, setPkgData] = useState([]);
+  const [pkgHo, setPkgHo] = useState(null);   // DONVI-1c: hộ của danh sách gói đang xem (máy chủ gửi khi quán có từ hai hộ)
+  const doiHo = useDoiHo();
   const [pkgFilter, setPkgFilter] = useState('dang_dung');
   const [pkgSearch, setPkgSearch] = useState('');
   const [pkgKhachOpen, setPkgKhachOpen] = useState({});
@@ -81,35 +84,28 @@ export default function Reports() {
     } else if (activeTab === 'packages') {
       loadPackageData();
     }
-  }, [date, dateRange, activeTab, pkgFilter, goiLoc, sdtLoc]);
+  }, [kyNgay.tu, kyNgay.den, kyCK.tu, kyCK.den, activeTab, pkgFilter, goiLoc, sdtLoc, doiHo]);
 
-  const loadReport = async () => {
-    setLoading(true);
-    try { const data = await reportsApi.daily(date); setReport(data); }
-    catch (err) { console.error(err); baoLoiTu('tải báo cáo ngày', err); }
-    finally { setLoading(false); }
+  // BAOCAO-KHOANG-1 · DONVI-1c: bấm nhanh hai nút, quầy đổi hộ khi lượt cũ còn chạy → chỉ câu trả lời của lượt MỚI NHẤT được vẽ (số khoảng / hộ cũ không nằm dưới tên mới); tải hỏng → bỏ số cũ, báo rõ
+  const luot = useRef(0);
+  const [loiTai, setLoiTai] = useState('');
+  const tai = async (doc, ve, baoHong) => {
+    const l = ++luot.current;
+    setLoading(true); setLoiTai('');
+    try { const data = await doc(); if (l === luot.current) ve(data); }
+    catch (err) { console.error(err); if (l === luot.current) { ve(null); setLoiTai(lyDoLoi(err)); baoHong(err); } }
+    finally { if (l === luot.current) setLoading(false); }
   };
+  const loadReport = () => tai(() => reportsApi.daily(kyNgay), setReport, (err) => baoLoiTu('tải báo cáo ngày', err));
 
-  const loadDiscountReport = async () => {
-    setLoading(true);
-    try {
-      const data = await reportsApi.discounts({ from: dateRange.from, to: dateRange.to });
-      setDiscountReport(data);
-    }
-    catch (err) { console.error(err); baoLoiTu('tải báo cáo chiết khấu', err); }
-    finally { setLoading(false); }
-  };
+  const loadDiscountReport = () => tai(() => reportsApi.discounts({ from: kyCK.tu, to: kyCK.den }), setDiscountReport, (err) => baoLoiTu('tải báo cáo chiết khấu', err));
 
-  const loadPackageData = async () => {
-    setLoading(true);
-    try {
-      const qs = new URLSearchParams({ loc: pkgFilter });
-      if (goiLoc) qs.set('goi', goiLoc);
-      if (sdtLoc) qs.set('phone', sdtLoc);
-      const data = await api.get(`/packages/customer-packages/theo-khach?${qs}`);
-      if (data.success) setPkgData(data.data);
-    } catch (err) { console.error(err); baoLoiTu('tải danh sách gói', err); }
-    finally { setLoading(false); }
+  const loadPackageData = () => {
+    const qs = new URLSearchParams({ loc: pkgFilter });
+    if (goiLoc) qs.set('goi', goiLoc);
+    if (sdtLoc) qs.set('phone', sdtLoc);
+    return tai(() => api.get(`/packages/customer-packages/theo-khach?${qs}`), (data) => { if (data?.success) { setPkgData(data.data); setPkgHo(data.ho || null); } },
+      (e) => baoLoiTu('tải danh sách gói', e));
   };
 
   const loadDeliveries = async (cpId) => {
@@ -167,9 +163,9 @@ export default function Reports() {
 
   return (
     <>
-      <header className="page-header">
+      <header className="page-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>   {/* DONVI-1c: 7 tab — màn 1024 không đủ một hàng thì xuống dòng, không đè tiêu đề */}
         <div className="tieu-de-hang">{pathname === '/reports' && <NutLui den="/hom-nay" ten="màn trước" veTruoc />}<TieuDeMan icon={BarChart3} ten="Báo cáo" /></div>   {/* DT-LUI-1: /hom-nay nằm trên thanh dưới → không ←; /reports (mở từ link thẻ gói ở Cài đặt) có ← */}
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
           <button 
             className={`btn ${activeTab === 'daily' ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => setActiveTab('daily')}
@@ -205,6 +201,7 @@ export default function Reports() {
             className={`btn ${activeTab === 'kenh' ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => setActiveTab('kenh')}
           >Kênh bán</button>
+          <button className={`btn ${activeTab === 'thue' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setActiveTab('thue')}>Thuế</button>
         </div>
       </header>
 
@@ -213,25 +210,18 @@ export default function Reports() {
         {activeTab === 'doisoat' && <DoiSoat />}
         {activeTab === 'sosach' && <SoSach />}
         {activeTab === 'kenh' && <BaoCaoKenh />}
+        {activeTab === 'thue' && <Thue />}
+        <SoCuaHo ho={{ daily: report?.ho, discount: discountReport?.ho, packages: pkgHo }[activeTab]} />   {/* DONVI-1c: tab khác tự ghi trong thẻ của mình */}
 
         {/* Tab: Báo cáo hàng ngày */}
         {activeTab === 'daily' && (
           <>
-            <div className="card mb-1">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <Calendar size={18} />
-                <input 
-                  type="date" 
-                  className="input" 
-                  style={{ width: 'auto' }} 
-                  value={date} 
-                  onChange={e => setDate(e.target.value)} 
-                />
-              </div>
-            </div>
+            <ChonKy ky={kyNgay} doi={setKyNgay} />
 
             {loading ? (
               <div className="loading">Đang tải...</div>
+            ) : loiTai ? (
+              <div className="card">Chưa tải được số của khoảng này: {loiTai}. <button className="btn btn-outline" onClick={loadReport}>Tải lại</button></div>
             ) : (
               <>
                 <div className="grid grid-4 mb-2">
@@ -303,29 +293,12 @@ export default function Reports() {
         {/* Tab: Báo cáo chiết khấu */}
         {activeTab === 'discount' && (
           <>
-            <div className="card mb-1">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <Calendar size={18} />
-                <input 
-                  type="date" 
-                  className="input" 
-                  style={{ width: 'auto' }} 
-                  value={dateRange.from} 
-                  onChange={e => setDateRange({ ...dateRange, from: e.target.value })} 
-                />
-                <span>đến</span>
-                <input 
-                  type="date" 
-                  className="input" 
-                  style={{ width: 'auto' }} 
-                  value={dateRange.to} 
-                  onChange={e => setDateRange({ ...dateRange, to: e.target.value })} 
-                />
-              </div>
-            </div>
+            <ChonKy ky={kyCK} doi={setKyCK} />
 
             {loading ? (
               <div className="loading">Đang tải...</div>
+            ) : loiTai ? (
+              <div className="card">Chưa tải được số của khoảng này: {loiTai}. <button className="btn btn-outline" onClick={loadDiscountReport}>Tải lại</button></div>
             ) : (
               <>
                 {/* Tổng quan */}

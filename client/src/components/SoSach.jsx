@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import { Banknote, Receipt, Landmark } from 'lucide-react';
 import { reportsApi } from '../utils/api';
 import { ngayVN } from '../utils/ngayVN';
+import { SoCuaHo, caQuan } from './NhanHo';   // DONVI-1c
+import { useDoiHo } from './hoQuay';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const Dong = ({ ten, so, dam, phu }) => (
@@ -18,6 +20,8 @@ const Dong = ({ ten, so, dam, phu }) => (
 /** Ba ô sổ sách — số máy chủ trả (kq của GET /reports/so-sach); export để bài thử vẽ thật (cong_cu/thu_HOANTIEN2b.js). */
 export function BangSoSach({ kq }) {
   return (
+    <>
+    <SoCuaHo ho={kq.ho} />
     <div style={{ display: 'grid', gap: '0.75rem', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
       <div className="card">
         <div className="card-title"><Banknote className="ic" size="1em" /> Tiền thật đã vào quán</div>
@@ -36,13 +40,14 @@ export function BangSoSach({ kq }) {
         <Dong ten="Doanh thu thật" so={vnd(kq.ban_hang.doanh_thu_that)} dam />
       </div>
       <div className="card">
-        <div className="card-title"><Landmark className="ic" size="1em" /> Quán đang giữ hộ khách (cuối {kq.den})</div>
+        <div className="card-title"><Landmark className="ic" size="1em" /> Quán đang giữ hộ khách (cuối {kq.den}){caQuan(kq.ho)}</div>
         <Dong ten="Tiền nạp (gồm gift card đã nhập)" so={vnd(kq.giu_ho.tien_nap)} />
         <Dong ten="Thưởng nạp" so={vnd(kq.giu_ho.thuong_nap)} />
         <Dong ten="Quà chào mừng còn hạn" so={vnd(kq.giu_ho.qua_chao_mung)} />
         <Dong ten="Tổng số dư khách" so={vnd(kq.giu_ho.tong)} dam />
       </div>
     </div>
+    </>
   );
 }
 
@@ -50,13 +55,14 @@ export default function SoSach() {
   const [ky, setKy] = useState({ tu: ngayVN(), den: ngayVN() });
   const [kq, setKq] = useState(null);
   const [loi, setLoi] = useState('');
+  const doiHo = useDoiHo();
 
   useEffect(() => {
     let con = true;
     setLoi('');
     reportsApi.soSach(ky.tu, ky.den).then((r) => { if (con) setKq(r); }).catch((e) => { if (con) { setKq(null); setLoi(e.message || 'Không tải được sổ sách'); } });
     return () => { con = false; };
-  }, [ky]);
+  }, [ky, doiHo]);
 
   return (
     <>

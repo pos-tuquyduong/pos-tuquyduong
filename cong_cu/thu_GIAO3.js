@@ -456,6 +456,54 @@ async function main() {
       `màn "${man.chu(the())}" · máy chủ ${tt.j.thuc_thu}`);
     k('G3 dưới ô có dòng "= tiền thật vào quán (gồm tiền khách nạp, đã trừ hoàn) — khớp tab Đối soát" (GIAO-DIEN-2 F1, chủ quán đồng ý 19.11)', man.chu(the()).includes('= tiền thật vào quán (gồm tiền khách nạp, đã trừ hoàn) — khớp tab Đối soát'), man.chu(the()));
   } catch (e) { k('G màn dựng được Reports.jsx', false, e.message); }
+
+  // BAOCAO-KHOANG-1 (chủ quán 27.12 "Phần này cần có chọn theo ngày"): hàng nút chọn khoảng ở tab Hàng ngày. Số theo khoảng của máy chủ: thu_BAOCAOKHOANG1.js.
+  muc('[BK] Reports.jsx: chọn khoảng ngày');
+  const fetchMan = globalThis.fetch;
+  try {
+    const Reports = await M.nap(['pages', 'Reports.jsx'], tk), hom = getToday(), qua = addDaysToDateString(hom, -1);
+    const hoi = [], giu = {};   // hoi: khoảng đã hỏi máy chủ; giu['tu|den']: { cho } = giữ câu trả lời lại, { hong } = trả 500
+    globalThis.fetch = async (u, o) => {
+      const m = /reports\/daily\?tu=([\d-]*)&den=([\d-]*)$/.exec(String(u));
+      if (!m) return fetchMan(u, o);
+      const khoa = `${m[1]}|${m[2]}`; hoi.push(khoa);
+      if (giu[khoa]?.cho) await giu[khoa].cho;
+      return giu[khoa]?.hong ? new Response(JSON.stringify({ error: 'Kho đang bận' }), { status: 500, headers: { 'Content-Type': 'application/json' } }) : fetchMan(u, o);
+    };
+    const man = M.dung(Reports), cuoi = () => hoi[hoi.length - 1];
+    const o = (ten) => { const n = man.tim((x) => x.type === 'div' && /stat-card/.test(x.props.className || '') && man.chu(x).includes(ten))[0]; return n && man.chu(n); };
+    const nut = (ten) => man.tim((x) => x.type === 'button' && man.chu(x).trim() === ten)[0], bam = (ten) => nut(ten).props.onClick();
+    const dem = () => man.tim((x) => x.type === 'div' && x.props.className === 'chon-ky-chu').map(man.chu)[0], vn = (n) => n.split('-').reverse().map((x) => +x).join('/');   // như hienNgay: 1/12/2026
+    const oNgay = () => man.tim((x) => x.type === 'input' && x.props.type === 'date'), go = (i, v) => oNgay()[i].props.onChange(M.ev({ target: { value: v } }));
+    await man.doi(() => o('Thực thu'));
+    k('BK1 mở màn = Hôm nay: sáu nút đủ tên, nút Hôm nay đang chọn, hỏi đúng một ngày, dòng "Đang xem"', ['Hôm nay', 'Hôm qua', '7 ngày', 'Tháng này', 'Tháng trước', 'Chọn ngày'].every(nut) && J(hoi) === J([`${hom}|${hom}`])
+      && nut('Hôm nay').props['aria-pressed'] === true && nut('Hôm qua').props['aria-pressed'] === false && dem() === `Đang xem: ${vn(hom)}` && oNgay().length === 0, J([hoi, dem()]));
+    const moc = { 'Hôm qua': [qua, qua], '7 ngày': [addDaysToDateString(hom, -6), hom], 'Tháng này': [hom.slice(0, 8) + '01', hom] };
+    for (const [ten, [tu, den]] of Object.entries(moc)) {
+      bam(ten); await man.doi(() => cuoi() === `${tu}|${den}` && o('Thực thu'));
+      k(`BK2 bấm "${ten}" → hỏi máy chủ đúng khoảng, "Đang xem" ghi đúng khoảng đó`, cuoi() === `${tu}|${den}` && nut(ten).props['aria-pressed'] === true && dem().startsWith(`Đang xem: ${vn(tu)}${tu === den ? '' : ` – ${vn(den)}`}`), J([cuoi(), dem()]));
+    }
+    bam('7 ngày'); await man.doi(() => cuoi() === `${moc['7 ngày'][0]}|${hom}`); bam('Chọn ngày'); await man.doi(() => oNgay().length === 2);
+    k('BK3 "Chọn ngày" mở hai ô Từ / Đến, giữ khoảng đang xem (7 ngày)', J(oNgay().map((x) => x.props.value)) === J(moc['7 ngày']) && /\(7 ngày\)$/.test(dem()), J([oNgay().map((x) => x.props.value), dem()]));
+    go(1, '2026-01-05'); await man.doi(() => cuoi() === '2026-01-05|2026-01-05');
+    k('BK4 chọn "Đến" trước "Từ" → kéo "Từ" theo, không gửi khoảng ngược', cuoi() === '2026-01-05|2026-01-05', cuoi());
+    go(0, '2026-01-02'); await man.doi(() => cuoi() === '2026-01-02|2026-01-05'); const n = hoi.length; go(0, ''); await ngu(80);
+    k('BK5 xoá trắng ô ngày → giữ ngày cũ, không hỏi máy chủ khoảng rỗng', hoi.length === n && oNgay()[0].props.value === '2026-01-02', J(hoi.slice(n)));
+    let tha; giu[`${qua}|${qua}`] = { cho: new Promise((ok) => { tha = ok; }) };
+    bam('Hôm qua'); await man.doi(() => cuoi() === `${qua}|${qua}`);
+    bam('Hôm nay'); await man.doi(() => cuoi() === `${hom}|${hom}` && o('Thực thu')); const dungSo = o('Thực thu');
+    tha(); await ngu(400);
+    k('BK6 câu trả lời của khoảng cũ về MUỘN → bỏ, số trên màn vẫn là của Hôm nay', /[1-9]/.test(dungSo) && o('Thực thu') === dungSo && dem() === `Đang xem: ${vn(hom)}`, J([dungSo, o('Thực thu')]));
+    giu[`${qua}|${qua}`] = { hong: true }; bam('Hôm qua'); await man.doi(() => man.toan().includes('Chưa tải được'));
+    k('BK7 tải hỏng → không để số của khoảng trước, nói rõ lý do + nút "Tải lại"', !o('Thực thu') && man.toan().includes('Chưa tải được số của khoảng này: Kho đang bận') && !!nut('Tải lại'), man.toan().slice(-200));
+    giu[`${qua}|${qua}`] = null; bam('Tải lại'); await man.doi(() => o('Thực thu'));
+    k('BK8 "Tải lại" → số hiện lại, hết câu báo hỏng', !!o('Thực thu') && !man.toan().includes('Chưa tải được'), man.toan().slice(-200));
+    const ck = []; const truoc = globalThis.fetch;
+    globalThis.fetch = (u, o2) => { const m = /reports\/discounts\?(.*)$/.exec(String(u)); if (m) ck.push(m[1]); return truoc(u, o2); };
+    man.tim((x) => x.type === 'button' && man.chu(x).includes('Chiết khấu'))[0].props.onClick(); await man.doi(() => ck.length > 0 && !man.toan().includes('Đang tải'));
+    const macDinh = ck[0]; bam('Hôm qua'); await man.doi(() => ck.length > 1);
+    k('BK9 tab Chiết khấu cùng hàng nút, mở ra vẫn là Tháng này như trước; bấm "Hôm qua" → hỏi đúng ngày', macDinh === `from=${moc['Tháng này'][0]}&to=${hom}` && ck[1] === `from=${qua}&to=${qua}`, J(ck));
+  } catch (e) { k('BK dựng được hàng nút chọn khoảng', false, e.message); } finally { globalThis.fetch = fetchMan; }
   const reportsSrc = fs.readFileSync(path.join(SRC, 'pages', 'Reports.jsx'), 'utf8');
   k('G4 client/src/pages/Reports.jsx không còn tự cộng / trừ total_revenue / total_discount / total_shipping', !/(total_revenue|total_discount|total_shipping)[^\n]*\)\s*[-+]/.test(reportsSrc));
 

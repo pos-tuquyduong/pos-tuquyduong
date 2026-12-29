@@ -251,7 +251,7 @@ export default function Layout() {
       <main className="main-content">
         <div ref={khuDai} className="khu-dai">
           <DaiMang />
-          <DaiHo />
+          <DaiHo chuong={laManBanHang(location.pathname) && <NutChuong lop="chuong-dai" />} />
           <ThanhTramIn />
           {coThanhAha && <ThanhLoiAhamove canhBao={canhBaoAha} />}
         </div>

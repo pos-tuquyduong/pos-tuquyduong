@@ -227,8 +227,8 @@ async function main() {
   const tatCa = () => true;
   const dm = M.dungMenu ? M.dungMenu(tatCa) : { mayTinh: [], dienThoai: [], them: [] };
   const tenMt = dm.mayTinh.map((m) => m.ten), duongMt = dm.mayTinh.map((m) => m.to);
-  k('B1 máy tính: Bán hàng · Hôm nay · Đơn · Việc · Khách hàng · Kho · Cài đặt (7 mục — VIEC-DUYET-1 thêm "Việc"; MỘT mục "Đơn" → /orders, không còn "Đơn hàng" / "Đơn App")',
-    js(tenMt) === js(['Bán hàng', 'Hôm nay', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Cài đặt']) && dm.mayTinh.find((m) => m.ten === 'Đơn')?.to === '/orders' && !duongMt.includes('/don-app'), js(tenMt));
+  k('B1 máy tính: Bán hàng · Báo cáo · Đơn · Việc · Khách hàng · Kho · Cài đặt (7 mục — VIEC-DUYET-1 thêm "Việc"; MỘT mục "Đơn" → /orders, không còn "Đơn hàng" / "Đơn App")',
+    js(tenMt) === js(['Bán hàng', 'Báo cáo', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Cài đặt']) && dm.mayTinh.find((m) => m.ten === 'Đơn')?.to === '/orders' && !duongMt.includes('/don-app'), js(tenMt));
   k('B2 điện thoại: thanh dưới giữ "Đơn" (/orders); ngăn "Thêm" BỎ "Đơn App" (còn Việc & duyệt · Kho · Giao hàng · Màn khách · Cài đặt — VIEC-DUYET-1 thêm mục đầu)',
     dm.dienThoai.some((m) => m.to === '/orders' && m.ten === 'Đơn') && js(dm.them.map((m) => m.ten)) === js(['Việc & duyệt', 'Kho', 'Giao hàng', 'Màn khách', 'Cài đặt']), js(dm.them.map((m) => m.ten)));
   const sd = M.soDo || (() => 'thiếu');

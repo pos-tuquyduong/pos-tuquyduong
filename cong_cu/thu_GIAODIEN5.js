@@ -133,16 +133,16 @@ async function main() {
   k('A2i ← của các màn con KHÔNG tự ghi đè hành vi: không màn nào gọi navigate(-1) trần thay NutLui (màn A không còn "navigate(-1)")', MAN_A.every(([, f]) => !/navigate\(-1\)/.test(boChuThichJs(DOCCL(...f)))));
 
   // ═══ D · bố trí điện thoại ═══
-  muc('D1 · thanh dưới: Hôm nay · Đơn · Bán hàng · Khách · Thêm, nút tròn ở giữa');
+  muc('D1 · thanh dưới: Báo cáo · Đơn · Bán hàng · Khách · Thêm, nút tròn ở giữa');
   const [mMenu, loiMenu] = thuDung(`export { dungMenu } from ${JSON.stringify(CL('pages', 'QuanLy', 'menu.js'))};`, {});
   const dm = typeof mMenu.dungMenu === 'function' ? mMenu.dungMenu : () => ({ mayTinh: [], dienThoai: [], them: [] });
   const tuongTu = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const du = dm(() => true), khongBc = dm((q) => q !== 'view_reports');
   const ten = (ds) => ds.map((m) => m.ten);
-  k('D1a đủ quyền: thanh dưới = Hôm nay · Đơn · Bán hàng · Khách · Thêm (Bán hàng ở GIỮA)', tuongTu(ten(du.dienThoai), ['Hôm nay', 'Đơn', 'Bán hàng', 'Khách', 'Thêm']), ten(du.dienThoai).join(' · ') + ' ' + loiMenu);
-  k('D1b nhân viên không có quyền Hôm nay: Đơn · Bán hàng · Khách · Thêm (vẫn có Bán hàng, 4 mục)', tuongTu(ten(khongBc.dienThoai), ['Đơn', 'Bán hàng', 'Khách', 'Thêm']), ten(khongBc.dienThoai).join(' · '));
+  k('D1a đủ quyền: thanh dưới = Báo cáo · Đơn · Bán hàng · Khách · Thêm (Bán hàng ở GIỮA)', tuongTu(ten(du.dienThoai), ['Báo cáo', 'Đơn', 'Bán hàng', 'Khách', 'Thêm']), ten(du.dienThoai).join(' · ') + ' ' + loiMenu);
+  k('D1b nhân viên không có quyền Báo cáo: Đơn · Bán hàng · Khách · Thêm (vẫn có Bán hàng, 4 mục)', tuongTu(ten(khongBc.dienThoai), ['Đơn', 'Bán hàng', 'Khách', 'Thêm']), ten(khongBc.dienThoai).join(' · '));
   k('D1c đường dẫn của thanh dưới: / · /hom-nay · /orders · /customers · null (Thêm) — không đổi đường, chỉ đổi thứ tự', tuongTu(du.dienThoai.map((m) => m.to).slice().sort((a, b) => String(a).localeCompare(String(b))), ['/', '/customers', '/hom-nay', '/orders', null].sort((a, b) => String(a).localeCompare(String(b)))));
-  k('D1d thanh bên máy tính: đủ 7 mục, đúng thứ tự (Bán hàng · Hôm nay · Đơn · Việc · Khách hàng · Kho · Cài đặt) — DON-GOP-1 gộp Đơn hàng + Đơn App; VIEC-DUYET-1 thêm "Việc"', tuongTu(ten(du.mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Cài đặt']), ten(du.mayTinh).join(' · '));
+  k('D1d thanh bên máy tính: đủ 7 mục, đúng thứ tự (Bán hàng · Báo cáo · Đơn · Việc · Khách hàng · Kho · Cài đặt) — DON-GOP-1 gộp Đơn hàng + Đơn App; VIEC-DUYET-1 thêm "Việc"', tuongTu(ten(du.mayTinh), ['Bán hàng', 'Báo cáo', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Cài đặt']), ten(du.mayTinh).join(' · '));
   const gm = G('.bottom-nav-giua .tron', 'width', 390);
   k('D1e Layout gắn lớp bottom-nav-giua + .tron cho MỤC "Bán hàng" (to === \'/\') của thanh dưới — không gắn cho mục khác', /bottom-nav-giua/.test(boChuThichJs(lay)) && /className="tron"/.test(boChuThichJs(lay)) && /item\.to === '\/'/.test(boChuThichJs(lay)));
   const layJs = boChuThichJs(lay);
@@ -169,7 +169,7 @@ async function main() {
   const them = du.them || [], themKb = khongBc.them || [];
   const duongThem = (ds) => ds.map((m) => m.to ?? m.hanhDong);
   k('D4a mục của menu Thêm (đủ quyền) = Việc & duyệt · Kho · Giao hàng · Màn khách · Cài đặt (đúng thứ tự; DON-GOP-1: Đơn App đã gộp vào Đơn; VIEC-DUYET-1 thêm mục đầu)', tuongTu(ten(them), ['Việc & duyệt', 'Kho', 'Giao hàng', 'Màn khách', 'Cài đặt']), ten(them).join(' · '));
-  k('D4b KHÔNG chứa Bán hàng · Hôm nay · Đơn · Khách (đã có ở thanh dưới) — kể cả khi người dùng thiếu quyền; danh sách KHÔNG rỗng (tránh xanh oan)', them.length > 0 && ![...them, ...themKb].some((m) => ['/', '/hom-nay', '/orders', '/customers'].includes(m.to) || ['Bán hàng', 'Hôm nay', 'Đơn', 'Đơn hàng', 'Khách', 'Khách hàng'].includes(m.ten)));
+  k('D4b KHÔNG chứa Bán hàng · Báo cáo · Đơn · Khách (đã có ở thanh dưới) — kể cả khi người dùng thiếu quyền; danh sách KHÔNG rỗng (tránh xanh oan)', them.length > 0 && ![...them, ...themKb].some((m) => ['/', '/hom-nay', '/orders', '/customers'].includes(m.to) || ['Bán hàng', 'Báo cáo', 'Đơn', 'Đơn hàng', 'Khách', 'Khách hàng'].includes(m.ten)));
   k('D4c đường dẫn: Việc & duyệt → /viec · Kho → /kho · Giao hàng → /giao-hang · Cài đặt → /quan-ly; Màn khách là HÀNH ĐỘNG (không có đường dẫn riêng)', tuongTu(duongThem(them), ['/viec', '/kho', '/giao-hang', 'man-khach', '/quan-ly']), duongThem(them).join(' · '));
   k('D4d theo quyền: mỗi mục có `quyen` thì bị ẩn khi người dùng không có (mục không `quyen` hiện cho mọi người) — lọc cùng hàm với thanh dưới', them.every((m) => !m.quyen || !themKb.length || typeof m.quyen === 'string') && dm((q) => false).them?.length === them.filter((m) => !m.quyen).length);
   k('D4e Layout dựng ngăn kéo từ danh sách "Thêm" (không từ cả 7 mục máy tính); thanh bên máy tính vẫn dùng mayTinh', /them\b/.test(boChuThichJs(lay)) && dem(lay, /navItems=\{navItems\}/g) === 1 && dem(lay, /navItems=\{themItems\}/g) === 1);
@@ -185,8 +185,8 @@ async function main() {
   k('D6a MỘT bộ biến chừa chỗ: --chua-duoi = --cao-thanh-duoi + --nho-nut-giua (khai báo ở :root MỘT chỗ)', /^calc\(var\(--cao-thanh-duoi\) \+ var\(--nho-nut-giua\)\)$/.test(L(G(':root', chua, 390))) && dem(css, /--chua-duoi:/g) === 1, G(':root', chua, 390));
   k('D6b .main-content (điện thoại) padding-bottom đọc --chua-duoi (+ vùng an toàn), KHÔNG còn số 80px', /var\(--chua-duoi\)/.test(L(G('.main-content', 'padding-bottom', 390))) && /env\(safe-area-inset-bottom/.test(L(G('.main-content', 'padding-bottom', 390))) && !/80px/.test(L(G('.main-content', 'padding-bottom', 390))), G('.main-content', 'padding-bottom', 390));
   // HIEN-THI-1 (chủ quán báo 12.12): phép trừ cố định của .bh không trừ dải phía trên (trạm in…) → thay bằng khung co giãn; D6c / D6e / D6f khoá dạng mới
-  k('D6c .bh (điện thoại) co giãn — flex 1, min-height 0, height auto: KHÔNG còn phép trừ chiều cao cố định, KHÔNG còn số 160px (trừ HAI lần thanh dưới là nguyên nhân dải trống)', L(GB('.bh', 'height', 390)) === 'auto' && L(GB('.bh', 'flex', 390)) === '1' && L(GB('.bh', 'min-height', 390)) === '0' && !/160px/.test(boChuThich(bh)), `${GB('.bh', 'height', 390)} | ${GB('.bh', 'flex', 390)} | ${GB('.bh', 'min-height', 390)}`);
-  k('D6d máy tính (≥ 769 px) KHÔNG đổi: .bh height vẫn calc(100vh − 90px − vùng an toàn trên), .main-content không có padding-bottom thanh dưới', /100vh - 90px/.test(L(GB('.bh', 'height', 1280))) && !/chua-duoi/.test(L(GB('.bh', 'height', 1280))) && !/chua-duoi/.test(L(G('.main-content', 'padding-bottom', 1280))));
+  k('D6c .bh (điện thoại) co giãn — flex 1, min-height 0, không height: KHÔNG còn phép trừ chiều cao cố định, KHÔNG còn số 160px (trừ HAI lần thanh dưới là nguyên nhân dải trống)', !L(GB('.bh', 'height', 390)) && L(GB('.bh', 'flex', 390)) === '1' && L(GB('.bh', 'min-height', 390)) === '0' && !/160px/.test(boChuThich(bh)), `${GB('.bh', 'height', 390)} | ${GB('.bh', 'flex', 390)} | ${GB('.bh', 'min-height', 390)}`);
+  k('D6d máy tính (≥ 769 px), BH-GON-1: .bh co giãn như điện thoại (flex 1, không trừ cứng 90px), .main-content không có padding-bottom thanh dưới', L(GB('.bh', 'flex', 1280)) === '1' && !L(GB('.bh', 'height', 1280)) && !/chua-duoi/.test(L(G('.main-content', 'padding-bottom', 1280))));
   k('D6e phần cộng đúng: ở 390 px, khung màn Bán hàng (.o-ban-hang .main-content) cao 100dvh − vùng an toàn trên (body đã đệm trên), đệm dưới = --chua-duoi + vùng an toàn dưới — .bh lấy phần còn lại sau mọi dải', (() => {
     const h = L(GB('.o-ban-hang .main-content', 'height', 390)), p = L(G('.main-content', 'padding-bottom', 390));
     return /^calc\(100dvh - env\(safe-area-inset-top\)\)$/.test(h) && /^calc\(var\(--chua-duoi\) \+ env\(safe-area-inset-bottom\)\)$/.test(p) && L(GB('.o-ban-hang .main-content', 'flex-direction', 390)) === 'column';
@@ -200,7 +200,7 @@ async function main() {
   k('B2b nút / ô nhập / ô chọn TRẦN (chỉ có style nội dòng, không lớp) trong .main-content cũng ≥ 44 px ở điện thoại; ô tick (checkbox / radio) KHÔNG bị ép', px(G(trần, 'min-height', 390)) >= 44 && /:not\(\[type=checkbox\]\):not\(\[type=radio\]\)/.test(css) && px(G(trần, 'min-height', 1280)) !== 44, `${G(trần, 'min-height', 390)}`);
   const stg = boChuThichJs(settings);
   k('B2c bảng rộng của Cài đặt (nhân viên · gói · quà · khôi phục) cuộn ngang TRONG khung .table-responsive, không kéo cả trang (Chrome đo: /settings?the=users 625 → 390)', L(G('.table-responsive', 'overflow-x')) === 'auto' && dem(stg, /<div className="table-responsive">\s*<table className="table"/g) >= 4);
-  k('B2d Bán hàng điện thoại: .bh có lề hai bên (padding 0 10px) — tên quán và thẻ món không dính mép màn; máy tính không đổi', /^0 10px$/.test(L(GB('.bh', 'padding', 390))) && L(GB('.bh', 'padding', 1280)) === '');
+  k('B2d Bán hàng điện thoại: .bh có lề hai bên (10px) — tên quán và thẻ món không dính mép màn; BH-GON-1: máy tính / máy tính bảng có lề 12px', /^\S+ 10px \S+$/.test(L(GB('.bh', 'padding', 390))) && /^\S+ 12px 12px$/.test(L(GB('.bh', 'padding', 1280))), `${GB('.bh', 'padding', 390)} | ${GB('.bh', 'padding', 1280)}`);
   k('B2f Giao hàng điện thoại: .gh có lề (padding 0.5rem) — nút ← và hàng tab không dính mép màn; máy tính không đổi', (() => { const lg = phanTich(DOCCL('pages', 'GiaoHang', 'giaoHang.css')); return L(giaTri(lg, '.gh', 'padding', 390)) === '0.5rem' && giaTri(lg, '.gh', 'padding', 1280) === undefined; })(), String(giaTri(phanTich(DOCCL('pages', 'GiaoHang', 'giaoHang.css')), '.gh', 'padding', 390)));
   k('B2e Mẫu hoá đơn: nút nhỏ (preset / cỡ / căn lề) ≥ 44 px ở điện thoại', /\.preset-btn, \.size-btn, \.align-btn \{ min-height: 44px; min-width: 44px; \}/.test(DOCCL('pages', 'InvoiceSettings.jsx')));
 

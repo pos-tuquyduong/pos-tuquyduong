@@ -522,8 +522,8 @@ const BAT_BIEN = {
       const lech = [];
       if (so(r.n_sai)) lech.push(`đơn ${r.code}: ${so(r.n_sai)} voucher ghi số giảm âm / lẻ`);
       if (Math.abs(so(r.ship) - so(r.giam_ship)) > 0.5) lech.push(`đơn ${r.code}: voucher ship ${tien(r.ship)} ≠ giảm phí giao ${tien(r.giam_ship)}`);
-      const con = so(r.discount) - so(r.flash_discount) - so(r.tier_discount) - so(r.giam_ct);   // CT-1b: tiền chương trình nằm trong cột discount
-      const cau = `giảm ${tien(r.discount)} − flash ${tien(r.flash_discount)} − hạng ${tien(r.tier_discount)}${so(r.giam_ct) ? ` − chương trình ${tien(r.giam_ct)}` : ''}`;
+      const con = so(r.discount) - so(r.flash_discount) - so(r.tier_discount) - so(r.giam_ct) - so(r.giam_dot);   // CT-1b: tiền chương trình; KHOP-TIEN-2b: tiền đợt giảm giá — đều nằm trong cột discount
+      const cau = `giảm ${tien(r.discount)} − flash ${tien(r.flash_discount)} − hạng ${tien(r.tier_discount)}${so(r.giam_ct) ? ` − chương trình ${tien(r.giam_ct)}` : ''}${so(r.giam_dot) ? ` − đợt ${tien(r.giam_dot)}` : ''}`;
       if (!r.discount_code || so(r.o_ma)) {
         if (Math.abs(con - so(r.mon)) > 0.5) lech.push(`đơn ${r.code}: ${cau} ≠ voucher món ${tien(r.mon)} (không mã chung)`);
       } else if (so(r.mon) > con + 0.5) lech.push(`đơn ${r.code}: voucher món ${tien(r.mon)} > ${cau} (có mã chung ${r.discount_code})`);

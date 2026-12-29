@@ -188,6 +188,14 @@ async function main() {
     k('A5 có lý do → cả hai nút mờ + câu lý do', h2.split('disabled=""').length === 3 && /Đơn giao …/.test(h2));
     const h3 = ve({ ds: [ctCua(idSn)], dang: ctCua(idHsg) });
     k('A6 chương trình đang bật mà chủ quán vừa tắt → nút vẫn còn ("bấm để bỏ")', h3.split('<button').length === 3 && /bấm để bỏ/.test(h3) && /aria-pressed="true"/.test(h3), chuHtml(h3));
+    // BH-GON-1 (chủ quán 29.12): cùng MỘT hàng với nhóm món, kéo ngang
+    const chuTu = (x) => ['NHOM', 'Học sinh giỏi thử', 'Sinh nhật thử', 'SAU'].map((c) => x.indexOf(c)), tang = (a) => a.every((v, i) => v >= 0 && (!i || v > a[i - 1])), hang = (x) => x.split('class="bh-hang-tren"').length - 1;
+    const h4 = ve({ children: 'NHOM', sau: 'SAU' });
+    k('A7 một hàng duy nhất: nhóm món → chương trình → Nạp / Gift / Thẻ', hang(h4) === 1 && tang(chuTu(h4)), chuHtml(h4));
+    const h5 = ve({ children: 'NHOM', sau: 'SAU', dang: ctCua(idSn) }), v5 = chuTu(h5);
+    k('A8 chương trình đang bật đứng ĐẦU hàng (luôn thấy để bỏ), chương trình kia giữ chỗ sau nhóm món; không nút nào hiện hai lần', hang(h5) === 1 && v5[2] < v5[0] && v5[0] < v5[1] && v5[1] < v5[3] && h5.split('<button').length === 3, J(v5));
+    const h6 = ve({ ds: [], children: 'NHOM', sau: 'SAU', lyDo: 'Đơn giao …' });
+    k('A9 không chương trình nào → hàng nhóm món vẫn đủ, không câu lý do', hang(h6) === 1 && /NHOM/.test(h6) && /SAU/.test(h6) && !/<button/.test(h6) && !/Đơn giao/.test(h6), chuHtml(h6));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
