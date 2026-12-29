@@ -1,7 +1,7 @@
 # Hợp đồng cửa `/api/chimai` — POS → máy chủ app Chi Mai (chỉ đọc)
 
-PHIEN_BAN: 3
-NGAY: 2026-12-26
+PHIEN_BAN: 4
+NGAY: 2026-12-29
 DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT nguồn), server/chimai/duong.js (router), server/chimai/duLieu.js (câu đọc),
   server/chimai/khoa.js (khoá + nhật ký), server/chimai/caiDat.js (màn Cài đặt riêng), server/utils/doanhThuNgay.js (biểu thức chung với Báo cáo),
   server/utils/tienDaTra.js (tiền khách trả cho gói), server/utils/giaoHang.js (chuyến đã chạy), server/utils/goiKhach.js (lượt lấy từ gói),
@@ -30,6 +30,7 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
   Đơn cũ hơn 7 ngày vẫn có thể bị huỷ (gói sống nhiều tuần) → mỗi tháng, và trước mỗi lần chốt bù trừ hai hộ, kéo lại TỪ NGÀY ĐẦU các cửa `/doanh-thu`, `/goi`, `/vi`, `/tien`.
   Phiếu pha chế, đơn cũ hơn 7 ngày cũng có thể bị sửa / huỷ → trước khi chạy một phép kiểm "từ ngày đầu" / "từ phiếu đầu tiên" (mục Số khớp POS và `/mon-bo`), kéo lại từ ngày đầu MỌI cửa phép đó dùng.
   `/san-ve` lọc theo ngày ĐẦU TUẦN mà quán thường ghi số sau khi tuần đã hết → mỗi lần kéo lùi **ít nhất 5 tuần**.
+  Chi Mai (27.12.2026) mỗi lần bấm kéo **35 ngày** ở các cửa theo ngày và `/phieu-nhap` từ ngày đầu, vì sửa phiếu nhận cũ = huỷ phiếu đó + phiếu mới ghi ngày hôm nay; mỗi tháng kéo lại mọi cửa. Khoảng 20–25 yêu cầu một lần bấm, dưới trần.
   `/giu-khach` không theo ngày: mỗi ngày kéo ra một dòng của ngày đó, giữ lại dòng các ngày cũ (POS không trả lại số của ngày đã qua).
 - Mỗi lần đọc thành công POS ghi một dòng nhật ký (lúc, cửa, khoảng ngày, trang, số dòng, IP) — chủ quán xem ở thẻ Kết nối Chi Mai. POS không lưu
   bản sao dữ liệu đã trả. Đo 26.12 (bài thử, dữ liệu thử): một lần kéo 7 ngày đủ 13 cửa (trang 1) ≈ 52 KB JSON, trong đó danh mục 500 nguyên liệu ≈ 46 KB; mỗi dòng của bốn
@@ -45,7 +46,7 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
 | `GET /cong-thuc` | `trang?` | `ma, mon_id, mon, co` (mã cỡ; `null` = món một cỡ), `ma_nl, luong` (đơn vị lưu, cho **1 ly**, đã nhân hệ số cỡ) — chỉ món pha tại chỗ; món làm sẵn trừ thành phẩm, không có dòng | `ct:<mon_id>:<co\|->:<ma_nl>` |
 | `GET /tieu-hao` | `tu, den, trang?` | `ma, ngay` (ngày DUYỆT phiếu kho), `ho, ma_nl, loai, luong` (đơn vị lưu; dương = ra khỏi kho; kiểm kê dư = âm) | `th:<ngay>:<ho\|->:<ma_nl>:<loai>` |
 | `GET /pha-che` | `tu, den, trang?` | `ma, so_phieu, ngay` (ngày DUYỆT phiếu xuất), `mon_id, mon` (món làm sẵn được làm), `so_ra` (số phần ra của món đó trong phiếu, đã cộng / trừ kết quả thực; chưa điền kết quả thì là số chuẩn), `ma_nl` HOẶC `tp_mon_id` (thành phần là nguyên liệu, hoặc là một món làm sẵn khác — đúng một cái có giá trị, cái kia `null`), `luong` (đơn vị lưu, dương = đã dùng; nhiều lô cộng một dòng) | `pc:<phiếu>:<mon_id>:<nl<ma_nl>\|m<tp_mon_id>>` |
-| `GET /ban` | `tu, den, trang?` | `ma, ngay, ho, mon_id, mon, co, kenh` (`QUAY`, `APP` hoặc tiền tố kênh sàn), `so_ly, doanh_thu` | `ban:<ngay>:<ho>:<mon_id>:<co\|->:<kenh>` |
+| `GET /ban` | `tu, den, trang?` | `ma, ngay, ho, mon_id, mon, co, kenh` (`QUAY`, `APP` hoặc tiền tố kênh sàn), `so_ly, doanh_thu, he_so_co` (hệ số nguyên liệu của cỡ ĐANG cài ở món; món một cỡ, cỡ gốc, cỡ đã gỡ khỏi món = 1) | `ban:<ngay>:<ho>:<mon_id>:<co\|->:<kenh>` |
 | `GET /doanh-thu` | `tu, den, trang?` | `ma, ngay, ho, so_don, don_huy, doanh_thu, giam, phi_ship, hoan, tien_mat, chuyen_khoan, tru_tai_khoan, san, con_no, lam_tron, tien_thoi, phi_giao_that, phi_huy_giao, giam_san, tien_goi` | `dt:<ngay>:<ho>` |
 | `GET /goi` | `tu, den, trang?` | `ma, ngay, ho` (hộ của đơn lấy; `tra_lai` / `het_quyen` = hộ bán), `ho_ban` (hộ đã bán gói), `loai` (`giao` / `tra_lai` / `het_quyen`), `so_luot, gia_tri` | `goi:<ngay>:<ho>:<ho_ban>:<loai>` |
 | `GET /phieu-nhap` | `tu, den, trang?` | `ma, so_phieu, ngay` (ngày duyệt), `ma_nl, so_luong` (đơn vị lưu), `don_vi, gia` (giá nhập POS / đơn vị lưu) | `pn:<id dòng>` |
@@ -99,7 +100,7 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
 
 **Phép kiểm theo từng món làm sẵn**, từ phiếu đầu tiên: Σ `/pha-che.so_ra` (mỗi phiếu × món MỘT lần) − Σ `/ban.so_ly` − Σ `/mon-bo.so_phan` − Σ `/pha-che.luong` của các dòng `tp_mon_id` = món đó
 BẰNG tồn POS. Ví dụ (số của bài thử, ca M8): 100 − 5 − 25 − 8 = 62. Các lý do lệch đã biết, POS không nắn số:
-- **Cỡ có hệ số cỡ khác 1:** kho trừ số ly × hệ số cỡ, `/ban` đếm ly (2 ly cỡ hệ số 1,5 trừ 3 phần). Lấy `/ban` theo `co` rồi nhân hệ số là khớp.
+- **Cỡ có hệ số cỡ khác 1:** kho trừ số ly × hệ số cỡ, `/ban` đếm ly (2 ly cỡ hệ số 1,5 trừ 3 phần). Từ bản 4: Σ (`so_ly` × `he_so_co`) = số phần kho trừ. Hệ số là số đang cài lúc kéo: chủ quán đổi hệ số thì các ngày cũ kéo lại cũng mang số mới, còn kho giữ số lúc bán.
 - **Bật "Bán không kiểm kho":** đơn bán lúc đó không trừ kho, `/ban` vẫn đếm.
 - **Đơn cũ:** đơn bán trước ngày POS bắt đầu trừ kho có ở `/ban` mà không có phiếu kho; đơn hoàn tiền toàn bộ kiểu cũ không có ở `/ban` mà kho đã trừ.
 - **Món đổi kiểu kho** (pha tại chỗ ↔ làm sẵn): ly bán lúc đang là món pha tại chỗ có ở `/ban` mà chỉ trừ nguyên liệu, không trừ phần nào.
@@ -185,13 +186,13 @@ Ví khách dùng chung hai hộ: khách nạp ở hộ này, tiêu ở hộ kia.
 <!-- HOP_DONG_MAY_DOC:BAT_DAU -->
 ```json
 {
-  "phien_ban": 3,
+  "phien_ban": 4,
   "cua": {
     "/nguyen-lieu": ["ma", "ma_nl", "ten", "don_vi_luu", "nhom", "dang_dung"],
     "/cong-thuc": ["ma", "mon_id", "mon", "co", "ma_nl", "luong"],
     "/tieu-hao": ["ma", "ngay", "ho", "ma_nl", "loai", "luong"],
     "/pha-che": ["ma", "so_phieu", "ngay", "mon_id", "mon", "so_ra", "ma_nl", "tp_mon_id", "luong"],
-    "/ban": ["ma", "ngay", "ho", "mon_id", "mon", "co", "kenh", "so_ly", "doanh_thu"],
+    "/ban": ["ma", "ngay", "ho", "mon_id", "mon", "co", "kenh", "so_ly", "doanh_thu", "he_so_co"],
     "/doanh-thu": ["ma", "ngay", "ho", "so_don", "don_huy", "doanh_thu", "giam", "phi_ship", "hoan", "tien_mat", "chuyen_khoan", "tru_tai_khoan", "san", "con_no", "lam_tron", "tien_thoi", "phi_giao_that", "phi_huy_giao", "giam_san", "tien_goi"],
     "/goi": ["ma", "ngay", "ho", "ho_ban", "loai", "so_luot", "gia_tri"],
     "/phieu-nhap": ["ma", "so_phieu", "ngay", "ma_nl", "so_luong", "don_vi", "gia"],
@@ -211,3 +212,4 @@ Ví khách dùng chung hai hộ: khách nạp ở hộ này, tiêu ở hộ kia.
   `/vi` thêm `vao_that`, `ra_that`. `/doanh-thu` và `/vi` có thể có thêm dòng (ngày × hộ chỉ có số mới), các số bản 1 của dòng đó = 0. Mục "Bù trừ hai hộ".
 - v3 (26.12.2026, DOC-BAO-CAO-3): chỉ THÊM bốn cửa `/tien`, `/san-ve`, `/giu-khach`, `/mon-bo`; chín cửa bản 2 giữ nguyên tên, trường, nghĩa, số. Mục "Tiền mặt và tiền tài khoản", phép kiểm tồn món làm sẵn,
   câu trả lời về món pha tại chỗ có thành phần là món làm sẵn.
+- v4 (29.12.2026, CHIMAI-4): chỉ THÊM trường `he_so_co` ở `/ban` (món làm sẵn bán cỡ hệ số 1,5 thì kho trừ 1,5 phần). Số ly, doanh thu, `ma`, mọi cửa khác giữ nguyên.

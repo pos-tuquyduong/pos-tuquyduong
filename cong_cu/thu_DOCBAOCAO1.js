@@ -36,7 +36,7 @@ const TRUONG = {
   '/cong-thuc': ['ma', 'mon_id', 'mon', 'co', 'ma_nl', 'luong'],
   '/tieu-hao': ['ma', 'ngay', 'ho', 'ma_nl', 'loai', 'luong'],
   '/pha-che': ['ma', 'so_phieu', 'ngay', 'mon_id', 'mon', 'so_ra', 'ma_nl', 'tp_mon_id', 'luong'],   // DOC-BAO-CAO-2: chín cửa (số của cửa / trường mới: thu_DOCBAOCAO2.js)
-  '/ban': ['ma', 'ngay', 'ho', 'mon_id', 'mon', 'co', 'kenh', 'so_ly', 'doanh_thu'],
+  '/ban': ['ma', 'ngay', 'ho', 'mon_id', 'mon', 'co', 'kenh', 'so_ly', 'doanh_thu', 'he_so_co'],
   '/doanh-thu': ['ma', 'ngay', 'ho', 'so_don', 'don_huy', 'doanh_thu', 'giam', 'phi_ship', 'hoan', 'tien_mat', 'chuyen_khoan', 'tru_tai_khoan', 'san', 'con_no', 'lam_tron', 'tien_thoi',
     'phi_giao_that', 'phi_huy_giao', 'giam_san', 'tien_goi'],
   '/goi': ['ma', 'ngay', 'ho', 'ho_ban', 'loai', 'so_luot', 'gia_tri'],
@@ -459,6 +459,8 @@ async function main() {
     k('E1b số tay N1: Trà pha cỡ thường hộ 1 quầy 3 ly 90.000 (đơn 1 + đơn hoàn tiền vẫn ở ngày bán) · cỡ lớn hộ 2 quầy 1 ly 40.000 · làm sẵn hộ 1 kênh sàn 1 ly 25.000',
       ban.length === 3 && gan(dong(id.PHA, 'thuong', 1, 'QUAY')?.so_ly, 3) && gan(dong(id.PHA, 'thuong', 1, 'QUAY')?.doanh_thu, 90000) && gan(dong(id.PHA, 'lon', 2, 'QUAY')?.so_ly, 1)
       && gan(dong(id.SAN, null, 1, id.tienTo)?.doanh_thu, 25000), JSON.stringify(ban));
+    k('E1d CHIMAI-4 hệ số cỡ: Trà pha cỡ thường 1 · cỡ lớn 1,4 (đang cài ở món) · món làm sẵn một cỡ 1', gan(dong(id.PHA, 'thuong', 1, 'QUAY')?.he_so_co, 1) && gan(dong(id.PHA, 'lon', 2, 'QUAY')?.he_so_co, 1.4)
+      && gan(dong(id.SAN, null, 1, id.tienTo)?.he_so_co, 1), JSON.stringify(ban));
     const ban2 = (await keo(K, '/ban', `?tu=${N2}&den=${N2}`)).j.data || [];
     const dong2 = (kenh) => ban2.find((d) => d.mon_id === id.PHA && d.co === 'thuong' && d.ho === 2 && d.kenh === kenh);
     k("E1c kênh N2 hộ 2 Trà pha cỡ thường: đơn App (phiên đã thu + đơn App) → dòng kenh 'APP' 1 ly; đơn quầy → dòng 'QUAY' 4 ly (3 + 1, đơn nạp không vào)",
@@ -554,7 +556,7 @@ async function main() {
   muc('[B] Danh sách trắng (so BẰNG) · không lộ dữ liệu cá nhân');
   await doan('B', async () => {
     const hd = khoiMayDoc();
-    k('B1a HOP_DONG_CHI_MAI.md có khối máy đọc bản 3; trường mỗi cửa BẰNG danh sách tay', hd && hd.phien_ban === 3 && xep(Object.keys(hd.cua || {})) === xep(Object.keys(TRUONG))
+    k('B1a HOP_DONG_CHI_MAI.md có khối máy đọc bản 4; trường mỗi cửa BẰNG danh sách tay', hd && hd.phien_ban === 4 && xep(Object.keys(hd.cua || {})) === xep(Object.keys(TRUONG))
       && Object.entries(TRUONG).every(([c, t]) => JSON.stringify(hd.cua[c]) === JSON.stringify(t)), JSON.stringify(hd).slice(0, 200));
     const loaiCo = new Set();
     for (const cua of Object.keys(TRUONG)) {
@@ -584,8 +586,8 @@ async function main() {
     const moi = (await keo(K, '/ban', `?tu=${N1}&den=${N1}`)).j.data || [];
     const giu = cu.every((d) => JSON.stringify(moi.find((x) => x.ma === d.ma)) === JSON.stringify(d));
     const them = moi.filter((d) => !cu.some((x) => x.ma === d.ma));
-    k('C3 thêm đơn mới (món làm sẵn cỡ lớn, hộ 1, quầy — mã xếp GIỮA các mã cũ) rồi kéo lại → mọi dòng cũ giữ NGUYÊN mã + số; đúng 1 dòng mới 1 ly 40.000; tổng = cũ + 40.000',
-      giu && them.length === 1 && them[0].so_ly === 1 && gan(them[0].doanh_thu, 40000) && gan(moi.reduce((s, d) => s + d.doanh_thu, 0), cu.reduce((s, d) => s + d.doanh_thu, 0) + 40000)
+    k('C3 thêm đơn mới (món làm sẵn cỡ lớn, hộ 1, quầy — mã xếp GIỮA các mã cũ) rồi kéo lại → mọi dòng cũ giữ NGUYÊN mã + số; đúng 1 dòng mới 1 ly 40.000, cỡ món không còn bán → hệ số 1; tổng = cũ + 40.000',
+      giu && them.length === 1 && them[0].so_ly === 1 && gan(them[0].doanh_thu, 40000) && them[0].he_so_co === 1 && gan(moi.reduce((s, d) => s + d.doanh_thu, 0), cu.reduce((s, d) => s + d.doanh_thu, 0) + 40000)
       && moi.map((d) => d.ma).indexOf(them[0].ma) > 0 && moi.map((d) => d.ma).indexOf(them[0].ma) < moi.length - 1, JSON.stringify([cu.map((d) => d.ma), them]));
     const coSan = Number((await q('SELECT COUNT(*) AS n FROM kho_nguyen_lieu'))[0].n);
     for (let i = coSan; i < 500; i++) await q("INSERT INTO kho_nguyen_lieu (ten, ten_chuan, don_vi_luu, he_so_doi, tao_luc) VALUES (?, ?, 'g', 1, '2026-11-01T00:00:00')", [`NL thử ${i}`, `nl thu ${i}`]);
