@@ -12,3 +12,7 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 0 · BỎ 0
 SOÁT LẦN CUỐI: chat soát thay
 
 HEAD ĐÃ KIỂM: fabfa7b6
+
+Chủ quán ĐỒNG Ý 29.12.2026 20:05 (câu C7, trang bấm thử 2). Ghép main có CHIMAI-4, SAOLUU-NHE-1; phần sửa không đổi dòng nào.
+
+HEAD ĐÃ KIỂM: 2c1048ced
