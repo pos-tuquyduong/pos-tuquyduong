@@ -1,6 +1,6 @@
 /**
  * SAOLUU-DEM-1 — khoá sao lưu tự động của POS: MỘT khoá chỉ đọc `posk_…` cho Google Apps Script mỗi đêm lấy đúng tệp "Sao lưu toàn bộ"
- * (GET /api/pos/backup/tu-dong) và PDF sổ doanh thu đã chốt (GET /api/pos/thue/tu-dong, THUE-MAU-1; đếm lượt riêng). Khoá chỉ mở đúng hai cửa đó (vé POS thường, khoá `ndk_` của nội dung App đều không mở được).
+ * (GET /api/pos/backup/tu-dong) và PDF sổ doanh thu đã chốt (GET /api/pos/thue/tu-dong, THUE-MAU-1; đếm lượt riêng), ảnh mới (GET …/tu-dong/anh, SAOLUU-NHE-1; đếm lượt riêng). Khoá chỉ mở đúng ba cửa đó (vé POS thường, khoá `ndk_` của nội dung App đều không mở được).
  * Lưu MỘT dòng trong pos_settings (không bảng): chỉ băm SHA-256 + lúc tạo + người tạo + lần lấy gần nhất + cỡ tệp lần đó.
  * Dòng này không bao giờ ra ngoài qua cửa Cài đặt / tệp xuất / khôi phục (settings.js, backup.js dùng KHOA_CAI_DAT để lọc).
  * Trần lượt: TRAN_LUOT lần / giờ / IP (đúng lẫn sai), đếm trong bộ nhớ như utils/gioiHanDangNhap.js.
@@ -8,13 +8,14 @@
  */
 const crypto = require('crypto');
 const { queryOne, run } = require('../database');
-const { getNow } = require('./helpers');
+const { getNow, truGiay } = require('./helpers');
 
 const KHOA_CAI_DAT = 'khoa_sao_luu_pos';
 const TIEN_TO = 'posk_';
 const TRAN_LUOT = 6;
 const CUA_SO_PHUT = 60;
 const TRAN_MUC = 5000;
+const TRE_GIO = 36;   // SAOLUU-NHE-1: có khoá mà quá chừng này giờ không ai lấy bản sao → báo chủ quán (Google lấy mỗi đêm; lỡ một đêm chưa báo)
 
 const bam = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const luot = new Map();   // ip → { dem, hetHan }
@@ -34,10 +35,14 @@ const docDong = async () => {
   try { return r ? JSON.parse(r.value) : null; } catch { return null; }
 };
 
+/** Quá hạn lấy bản sao: tính từ lần lấy gần nhất, chưa lấy lần nào thì từ lúc tạo khoá. Ảnh chỉ tính khi script đã từng lấy ảnh (script Drive cũ chưa biết cửa ảnh). */
+const laTre = (d) => { if (!d) return false; const moc = truGiay(TRE_GIO * 3600); return String(d.lay_luc || d.tao_luc) < moc || (!!d.lay_anh_luc && String(d.lay_anh_luc) < moc); };
+const dangTre = async () => laTre(await docDong());
+
 /** Trạng thái cho chủ quán — KHÔNG có băm. */
 async function trangThai() {
   const d = await docDong();
-  return d ? { co_khoa: true, tao_luc: d.tao_luc, tao_boi: d.tao_boi, lay_luc: d.lay_luc ?? null, lay_co: d.lay_co ?? null } : { co_khoa: false };
+  return d ? { co_khoa: true, tao_luc: d.tao_luc, tao_boi: d.tao_boi, lay_luc: d.lay_luc ?? null, lay_co: d.lay_co ?? null, lay_anh_luc: d.lay_anh_luc ?? null, tre: laTre(d) } : { co_khoa: false };
 }
 
 /** Tạo khoá mới = thay khoá cũ (một dòng). Trả chuỗi khoá — chỉ hiện một lần. */
@@ -64,7 +69,10 @@ async function khoaDung(chuoi) {
 const ghiLanLay = (khoa, coTep) => run(`UPDATE pos_settings SET value = json_set(value, '$.lay_luc', ?, '$.lay_co', ?)
   WHERE key = ? AND json_extract(value, '$.ma_bam') = ?`, [getNow(), coTep, KHOA_CAI_DAT, bam(khoa)]);
 
+/** Lần gần nhất script hỏi cửa ảnh (có tấm mới hay không đều tính: ảnh trên Drive đã đủ tới lúc đó). */
+const ghiLanLayAnh = (khoa) => run(`UPDATE pos_settings SET value = json_set(value, '$.lay_anh_luc', ?) WHERE key = ? AND json_extract(value, '$.ma_bam') = ?`, [getNow(), KHOA_CAI_DAT, bam(khoa)]);
+
 /** Dòng khoá HIỆN TẠI nguyên văn — khôi phục chèn lại vào kế hoạch để cùng giao dịch DELETE + INSERT giữ nguyên khoá. */
 const dongHienTai = () => queryOne('SELECT key, value, updated_at FROM pos_settings WHERE key = ?', [KHOA_CAI_DAT]);
 
-module.exports = { KHOA_CAI_DAT, TIEN_TO, TRAN_LUOT, chanLuot, trangThai, taoKhoa, thuHoiKhoa, khoaDung, ghiLanLay, dongHienTai };
+module.exports = { KHOA_CAI_DAT, TIEN_TO, TRAN_LUOT, TRE_GIO, chanLuot, trangThai, dangTre, taoKhoa, thuHoiKhoa, khoaDung, ghiLanLay, ghiLanLayAnh, dongHienTai };

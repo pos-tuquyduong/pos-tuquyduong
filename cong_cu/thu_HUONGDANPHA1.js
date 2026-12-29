@@ -173,7 +173,7 @@ async function main() {
     noiLai();
     k('A4d chạy lại bước 064 không hỏng, không đổi gì', nguon !== '' && !kqChay.hong, js(kqChay));
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
-    k('A4e kho_san_pham nằm trong danh sách sao lưu + xuất bằng SELECT * (cột mới tự đi theo)', /name:\s*'kho_san_pham'/.test(bk) && /SELECT \* FROM \$\{tableName\}/.test(bk));
+    k('A4e kho_san_pham nằm trong danh sách sao lưu + xuất mọi cột (saoLuuNen docTheoMoc: không boCot → *; cột mới tự đi theo)', /name:\s*'kho_san_pham'/.test(bk) && !/name: 'kho_san_pham'[^}]*boCot/.test(bk) && /\.join\(', '\) : '\*';/.test(doc(path.join(MAY_CHU, 'utils', 'saoLuuNen.js'))));
     // khôi phục khứ hồi qua khoiPhuc.js thật
     const kp = nap('utils/khoiPhuc.js');
     const BANG = [{ name: 'kho_san_pham', label: 'Kho - Sản phẩm', key: 'pos_product_id' }];

@@ -112,10 +112,10 @@ async function main() {
   const bk = doc(path.join(SV, 'routes', 'backup.js'));
   const route = (duong) => { const i = bk.indexOf(`'${duong}'`); return i < 0 ? '' : bk.slice(i).split(/\nrouter\./)[0]; };   // chỉ thân MỘT route (tới `router.` kế tiếp)
   const dung = bk.split('async function dungTepSaoLuu')[1]?.split(/\nrouter\./)[0] || '';   // thân hàm (tới route kế tiếp)
-  k('A1a backup.js có hàm dungTepSaoLuu (có XLSX.write + bangDangCo); hai route /export-all, /tu-dong KHÔNG tự dựng tệp (không XLSX. / book_new / readTablePaged / bangDangCo)',
-    /XLSX\.write\(/.test(dung) && /bangDangCo\(\)/.test(dung) && ['/export-all', '/tu-dong'].every((d) => route(d) !== '' && !/XLSX\.|book_new|readTablePaged|bangDangCo/.test(route(d))),
+  k('A1a backup.js có hàm dungTepSaoLuu (có XLSX.write + docBang); hai route /export-all, /tu-dong KHÔNG tự dựng tệp (không XLSX. / book_new / docBang / docTheoMoc / bangDangCo)',
+    /XLSX\.write\(/.test(dung) && /docBang\(/.test(dung) && ['/export-all', '/tu-dong'].every((d) => route(d) !== '' && !/XLSX\.|book_new|docBang|docTheoMoc|bangDangCo/.test(route(d))),
     `thân hàm ${dung.length} ký tự`);
-  k("A1b /export-all và /tu-dong cùng gọi dungTepSaoLuu(", /dungTepSaoLuu\(/.test(route('/export-all')) && /dungTepSaoLuu\(/.test(route('/tu-dong')));
+  k("A1b /export-all và /tu-dong cùng dựng Excel bằng dungTepSaoLuu qua xuatYen (mốc chụp chung, sổ tiền đổi thì dựng lại — SAOLUU-NHE-1)", ['/export-all', '/tu-dong'].every((d) => /await xuatYen\(dungTepSaoLuu, res\)/.test(route(d))));
   const khoaMd = doc(path.join(SV, 'utils', 'khoaSaoLuuPos.js'));
   k(`B1a khoaSaoLuuPos.js xuất KHOA_CAI_DAT = '${KHOA_DB}' (tên khoá riêng một chỗ)`, new RegExp(`KHOA_CAI_DAT\\s*=\\s*'${KHOA_DB}'`).test(khoaMd) && /KHOA_CAI_DAT/.test(doc(path.join(SV, 'routes', 'settings.js'))));
   k('S1 khoaSaoLuuPos.js: so băm bằng crypto.timingSafeEqual (không === / == / Buffer.compare trên băm); ghiLanLay chỉ ghi khi dòng vẫn là khoá vừa dùng (json_extract ma_bam)',
@@ -209,7 +209,7 @@ async function main() {
     k('C4 trần 6 lần / giờ / IP, tính cả đúng lẫn sai: 6 lần đầu qua (200 / 401), lần 7 (khoá đúng) và lần 8 (sai) → 429 QUA_NHIEU_LAN; IP khác vẫn 200',
       th.join() === '200,401,200,401,200,401' && t7.status === 429 && t7.j.code === 'QUA_NHIEU_LAN' && t8.status === 429 && khacIp.status === 200, `${th.join()} | ${moTa(t7)} | ${moTa(t8)} | ${moTa(khacIp)}`);
     const g = await A.goi('GET', QL, { ve: A.vePos });
-    const bangCuoi = await tu(khoa2);
+    const bangCuoi = await tu(khoa2); await new Promise((r) => setTimeout(r, 300));   // ghi sau khi gửi hết (SAOLUU-NHE-1)
     const g3 = await A.goi('GET', QL, { ve: A.vePos });
     k('C5a lần lấy gần nhất: lay_luc giờ VN (không hậu tố) + lay_co = số byte của tệp vừa trả', /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(g3.j.data?.lay_luc || '') && g3.j.data?.lay_co === bangCuoi.b.length && g.j.data?.lay_co > 0,
       JSON.stringify(g3.j.data) + ' vs ' + bangCuoi.b.length);
@@ -294,7 +294,7 @@ async function main() {
       && (xt2.j.preview || []).find((p) => p.sheet === 'Cài đặt')?.currentRows === soDong, `${soDong}/${soTong} · ${inf.j.tables?.find((t) => t.name === 'pos_settings')?.count} · ${(xt2.j.preview || [])[0]?.currentRows}`);
     // G1: ghi "lần lấy gần nhất" hỏng (trigger ép lỗi) KHÔNG được làm mất tệp; lỗi không đưa khoá ra log
     await A.q("CREATE TRIGGER thu_khong_ghi BEFORE UPDATE ON pos_settings WHEN NEW.key = '" + KHOA_DB + "' BEGIN SELECT RAISE(ABORT, 'thu: khong ghi duoc'); END");
-    const hong = await tu(khoaNay);
+    const hong = await tu(khoaNay); await new Promise((r) => setTimeout(r, 300));   // ghi sau khi gửi hết (SAOLUU-NHE-1)
     await A.q('DROP TRIGGER thu_khong_ghi');
     const lg2 = A.log();
     k('G1 ghi lần-lấy-gần-nhất hỏng → vẫn 200 + đủ tệp (đúng bằng tệp bình thường), log báo lỗi, KHÔNG chứa khoá', hong.status === 200 && hong.b.length > 1000 && Object.keys(trangCua(hong.b)).length > 20
