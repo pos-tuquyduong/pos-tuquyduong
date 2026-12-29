@@ -1,0 +1,8 @@
+CHIMAI-4 — bài thử sửa chạy trên main 0d4c04b0:
+  cong_cu/thu_DOCBAOCAO1.js  ✗ F5 · E1d · B1a · B1 /ban · C3     97 đạt · 5 hỏng
+  cong_cu/thu_DOCBAOCAO2.js  ✗ C2 (PHIEN_BAN)                    69 đạt · 1 hỏng
+  cong_cu/thu_DOCBAOCAO3.js  ✗ M8b · C2                          47 đạt · 2 hỏng
+Sau khi sửa: 102 · 70 · 49 đạt, 0 hỏng.
+SỐ CA cong_cu/thu_DOCBAOCAO1.js: 102
+SỐ CA cong_cu/thu_DOCBAOCAO2.js: 70
+SỐ CA cong_cu/thu_DOCBAOCAO3.js: 49

@@ -90,12 +90,13 @@ const KENH = `COALESCE((SELECT k.tien_to FROM pos_don_kenh dk JOIN pos_kenh k ON
 /** Bán theo ngày × hộ × món × cỡ × kênh — CÙNG điều kiện dòng với Báo cáo › Sản phẩm (DK_DONG_BAN). */
 async function ban(csdl, { tu, den }) {
   const ds = await csdl.query(`SELECT DATE(o.created_at) AS ngay, ${HO} AS ho, oi.product_id AS mon_id, MIN(oi.product_name) AS mon, oi.co_ma AS co, ${KENH} AS kenh,
-      SUM(oi.quantity) AS so_ly, SUM(oi.total_price) AS doanh_thu
+      SUM(oi.quantity) AS so_ly, SUM(oi.total_price) AS doanh_thu,
+      (SELECT mc.he_so FROM pos_mon_co mc WHERE mc.san_pham_id = oi.product_id AND mc.co_ma = oi.co_ma) AS he_so_co
     FROM pos_order_items oi JOIN pos_orders o ON oi.order_id = o.id
     WHERE ${DK_DONG_BAN} AND DATE(o.created_at) BETWEEN ? AND ?
     GROUP BY 1, 2, 3, COALESCE(oi.co_ma, ''), 6`, [tu, den]);
   return ds.map((d) => ({ ma: `ban:${d.ngay}:${d.ho}:${d.mon_id}:${d.co ?? '-'}:${d.kenh}`, ngay: d.ngay, ho: so(d.ho), mon_id: so(d.mon_id), mon: d.mon, co: d.co ?? null,
-    kenh: d.kenh, so_ly: so(d.so_ly), doanh_thu: so(d.doanh_thu) }));
+    kenh: d.kenh, so_ly: so(d.so_ly), doanh_thu: so(d.doanh_thu), he_so_co: d.he_so_co === null ? 1 : so(d.he_so_co) }));   // CHIMAI-4: hệ số ĐANG cài; một cỡ / cỡ gốc / cỡ đã gỡ = 1
 }
 
 /** Đơn MUA GÓI còn tính doanh thu, thoả `dk` (điều kiện trên pos_orders) → { id, ngay, ho, goi: các dòng gói kèm da_tra }. Dòng thẻ hạng không phải gói.
