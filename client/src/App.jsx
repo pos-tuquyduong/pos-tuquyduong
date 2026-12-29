@@ -100,7 +100,7 @@ function AppRoutes() {
         <Route path="kho" element={<Kho />} />
         <Route path="thong-bao" element={<CanQuyen quyen="gui_thong_bao_khach"><ThongBaoKhach /></CanQuyen>} />   {/* THONG-BAO-KM-1 */}
         <Route path="viec" element={<Viec />} />   {/* VIEC-DUYET-1: Cần duyệt · Việc hôm nay · Cài đặt việc */}
-        <Route path="hom-nay" element={<CanQuyen quyen="view_reports"><Reports /></CanQuyen>} />   {/* BH-2: "Hôm nay" = Báo cáo / Đối soát (mặc định đã là ngày hôm nay) */}
+        <Route path="hom-nay" element={<CanQuyen quyen="view_reports"><Reports /></CanQuyen>} />   {/* BH-2: mục "Báo cáo" (TEN-BAOCAO-1) = Báo cáo / Đối soát (mặc định đã là ngày hôm nay) */}
         <Route path="quan-ly" element={<QuanLy />} />
         <Route path="nhat-ky-cai-dat" element={<CanQuyen quyen="xem_nhat_ky_cai_dat"><NhatKyCaiDat /></CanQuyen>} />   {/* NHATKY-CAIDAT-1: chủ quán / quản lý có quyền (máy chủ cùng kiểm) */}
         <Route path="nhat-ky-hoat-dong" element={<CanQuyen quyen="chi_chu_quan"><NhatKyHoatDong /></CanQuyen>} />   {/* NHAT-KY-1: chỉ chủ quán (máy chủ cùng chặn) */}
