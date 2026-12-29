@@ -305,6 +305,8 @@ async function main() {
   };
   const NGUOI = [['Nguyễn Thị Hà', 'chi', 'Chị Nguyễn Thị Hà ơi,'], ['D\'Arc "Lan" <b>', 'co', 'Cô D\'Arc "Lan" <b> ơi,'], ['Minh', null, 'Minh ơi,'], ['', 'anh', 'Bạn ơi,'], ['Khách hàng', null, 'Bạn ơi,'],
     ['Chị Hoà', 'chi', 'Chị Hoà ơi,'], ['Công Tằng Tôn Nữ Thị Phương Thảo', 'chi', 'Chị Thảo ơi,'], ['Giá $& $1 Đô', null, 'Giá $& $1 Đô ơi,']];
+  // THU-NGAY-1: khách của ca trước sinh đúng hôm nay (28/12, 04/01, 28/02 — sinh 29/02 thì năm thường mừng 28/02…) không lẫn vào số đếm
+  await db.run("UPDATE pos_customers SET ngay_sinh = NULL WHERE substr(ngay_sinh, 6) = ? OR (? = '02-28' AND substr(ngay_sinh, 6) = '02-29')", [homNay, homNay]);
   for (const n of NGUOI) { n.kh = await themKhach(n[0], { xung_ho: n[1], ngay_sinh: '1990-' + homNay }); n.may = await themMay(n.kh); }
   const Tat = await themKhach('Tắt Ưu Đãi', { ngay_sinh: '1990-' + homNay }); const mayTat = await themMay(Tat, 0);
   const KhongApp = await themKhach('Không Có App', { ngay_sinh: '1990-' + homNay });
@@ -445,6 +447,7 @@ async function main() {
       let lan = 0; await GUI.batDau(await db.queryOne('SELECT * FROM tb_km_tin WHERE id = ?', [r.tin.id]), cd, D + '20:59:00', () => (lan++ ? D + '21:00:00' : D + '20:59:30')); const truoc = [await dem('da'), await dem('cho')];
       await GUI.guiTin(r.tin.id, () => '2031-06-19T08:00:30'); ra.push({ truoc, sau: [await dem('da'), await dem('cho'), await dem('lo_gio')], ly: (await db.queryOne('SELECT ly_do FROM tb_km_tin WHERE id = ?', [r.tin.id])).ly_do });
     }
+    await db.run('UPDATE pos_customers SET ngay_sinh = NULL WHERE phone IN (?, ?)', [A.sdt, B.sdt]);   // THU-NGAY-1: chạy bài đúng 18/06 thì hai khách này không lẫn vào S1, S2
     await caiDat('tbkm_bo_gio_yen', '1'); const [a, b] = ra;
     return [a.truoc[0] === 1 && a.truoc[1] >= 1 && a.sau[0] === 1 && a.sau[1] === 0 && a.sau[2] === a.truoc[1] && a.ly === 'đã qua ngày' && b.truoc[1] >= 1 && b.sau[0] > 1 && b.sau[2] === 0, ra];
   });

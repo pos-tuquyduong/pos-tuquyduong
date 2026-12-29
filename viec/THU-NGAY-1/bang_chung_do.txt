@@ -1,0 +1,5 @@
+THU-NGAY-1 — bài CŨ sửa (chỉ gieo dữ liệu, không đổi số mong). Chạy ở nhiều ngày giả: NGAY_THU=<ngày> node -r <đổi giờ> cong_cu/thu_KHACHTQ1.js
+SỐ CA cong_cu/thu_KHACHTQ1.js: 124
+
+Bản cũ (main 3fe99aea): 28/12, 04/01, 05/01, 28/02, 29/02 → 122 đạt · 2 hỏng (N1, S1); 18/06 → 121 · 3 (N1, S1, S2); 29/12 → 124 · 0
+Bản mới: 28/12, 29/12, 04/01, 05/01, 28/02 (năm thường + năm nhuận), 29/02, 17/06, 18/06, 21/06, 25/06, 26/06 → 124 đạt · 0 hỏng
