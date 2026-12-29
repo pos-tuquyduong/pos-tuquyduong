@@ -1,6 +1,6 @@
 # CONG-IN-LOI-1 — cổng GitHub đỏ thì phải nói đỏ ở phép nào
 
-<!-- Chat POS bàn 54 soạn và làm 27.12.2026 (main 00d5a52b). Đổi bộ khung cổng → CHỜ chủ quán đồng ý mới gộp. -->
+<!-- Chat POS bàn 54 soạn và làm 27.12.2026 (main 00d5a52b). Đổi bộ khung cổng → CHỜ chủ quán đồng ý mới gộp. Chủ quán ĐỒNG Ý 29.12.2026 20:05 (câu C7). -->
 Bằng chứng: PR #287, #288, #290 đỏ A13 `PASS n · FAIL 1` nhưng nhật ký chỉ in 20 dòng cuối, không thấy tên phép; chạy lại thì xanh. 11 lượt đo riêng đều xanh nên không bắt được phép thất thường.
 
 ## Phải làm
