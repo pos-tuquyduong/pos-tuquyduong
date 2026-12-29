@@ -13,7 +13,7 @@ const KB = 1024;
 const hienCoTep = (n) => (n >= KB * KB ? `${(n / (KB * KB)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / KB))} KB`);
 
 export default function KhoaSaoLuuPos() {
-  const [tt, setTt] = useState(null);   // null = đang tải; { co_khoa, tao_luc, tao_boi, lay_luc, lay_co }
+  const [tt, setTt] = useState(null);   // null = đang tải; { co_khoa, tao_luc, tao_boi, lay_luc, lay_co, lay_anh_luc, tre }
   const [khoaMoi, setKhoaMoi] = useState('');   // khoá vừa tạo — chỉ giữ trong thẻ này; đóng hộp là mất
   const [hoiThay, setHoiThay] = useState(false);   // đã có khoá: hỏi lại trước khi thay
   const [taiLoi, setTaiLoi] = useState('');
@@ -36,8 +36,9 @@ export default function KhoaSaoLuuPos() {
     <div style={{ padding: '1rem', background: 'var(--kem)', borderRadius: 8, marginBottom: '1rem' }}>
       <div className="card-title" style={{ marginBottom: '0.5rem' }}><Cloud className="ic" size="1em" /> Sao lưu tự động lên Google Drive</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
-        Mỗi đêm Google tự lấy một bản "Sao lưu toàn bộ" (giống nút Tải tất cả) bằng một khoá chỉ đọc. Khoá không sửa được dữ liệu và không mở được chỗ nào khác.
+        Mỗi đêm Google tự lấy một bản "Sao lưu toàn bộ" bằng một khoá chỉ đọc. Khoá không sửa được dữ liệu và không mở được chỗ nào khác.
       </p>
+      <LoiO loi={tt?.tre && 'Đã quá 36 giờ Google chưa lấy bản sao lưu mới. Mở Google Drive › Nhat ky sao luu xem lỗi, hoặc nhắn chat POS.'} />
       <LoiO loi={taiLoi && `Chưa tải được trạng thái: ${taiLoi}`} />
       {tt && (
         <div style={{ marginBottom: '0.75rem' }}>
@@ -45,6 +46,7 @@ export default function KhoaSaoLuuPos() {
           <div style={{ fontSize: 13, color: 'var(--chu)' }}>
             Lần Google lấy gần nhất: {tt.lay_luc ? `${hienNgayGio(tt.lay_luc)} · ${hienCoTep(tt.lay_co)}` : 'Chưa lấy lần nào'}
           </div>
+          {tt.co_khoa && <div style={{ fontSize: 13, color: 'var(--chu)' }}>Ảnh, tiếng báo: {tt.lay_anh_luc ? `đã cất tới ${hienNgayGio(tt.lay_anh_luc)}` : 'chưa cất lên Google Drive (chờ bản script mới)'}</div>}
         </div>
       )}
       {khoaMoi && (

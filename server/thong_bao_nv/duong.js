@@ -90,7 +90,7 @@ async function quetThat() {
   }
   for (const s of chua) {
     if (!(await duLieu.gianh(s.ma, luc))) continue;   // lượt khác đã giành
-    const ds = may.filter((m) => tinh.nhanDuoc(s, m.loai_tin, tt.get(m.user_id)));
+    const ds = may.filter((m) => tinh.nhanDuoc(s, m.loai_tin, tt.get(m.user_id), m.role));
     if (ds.length && !xep(() => guiSuKien(c, s, ds))) console.warn(`Thông báo NV ${s.ma}: hàng đợi đầy — bỏ tin`);
   }
 }

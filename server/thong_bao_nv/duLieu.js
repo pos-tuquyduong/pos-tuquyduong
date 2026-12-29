@@ -5,6 +5,7 @@
 const { query, run, beginTransaction } = require('../database');
 const { soHdCuaMa } = require('../utils/helpers');
 const { dsDonMoi } = require('../utils/donApp');
+const khoaSaoLuu = require('../utils/khoaSaoLuuPos');
 const { NV } = require('./tinh');
 
 /** Gộp trùng theo endpoint + chuyển chủ sang người đang đăng nhập + giữ tối đa NV.TOI_DA_MAY máy / người — MỘT giao dịch. → id */
@@ -43,12 +44,14 @@ const mayNhan = async () => (await query(`SELECT m.id, m.user_id, m.dia_chi, m.p
 const SQL_YEU_CAU = "SELECT id, loai FROM pos_yeu_cau WHERE trang_thai = 'cho' AND het_han > ? AND xin_luc >= ? ORDER BY id";
 const SQL_PHIEU_CHO = "SELECT id FROM kho_phieu WHERE trang_thai = 'cho_duyet' AND tao_luc >= ? ORDER BY id";
 
-/** Sự kiện từ `moc`: yêu cầu Cần duyệt còn chờ · phiếu kho chờ duyệt · đơn App mới đã trả. */
+/** Sự kiện từ `moc`: yêu cầu Cần duyệt còn chờ · phiếu kho chờ duyệt · đơn App mới đã trả · sao lưu đêm trễ (từ 8 giờ sáng, mỗi ngày một tin). */
 async function suKien(luc, moc) {
   const yc = await query(SQL_YEU_CAU, [luc, moc]);
   const pk = await query(SQL_PHIEU_CHO, [moc]);
   const app = await dsDonMoi(moc);
+  const treSaoLuu = luc.slice(11, 13) >= '08' && await khoaSaoLuu.dangTre();
   return [
+    ...(treSaoLuu ? [{ ma: `sl:${luc.slice(0, 10)}`, loai: 'sao_luu' }] : []),
     ...yc.map((y) => ({ ma: `yc:${y.id}`, loai: 'can_duyet', nhom: 'cho_ids', id: Number(y.id), loai_viec: y.loai })),
     ...pk.map((p) => ({ ma: `pk:${p.id}`, loai: 'can_duyet', nhom: 'phieu_ids', id: Number(p.id), loai_viec: 'phieu_kho' })),
     ...app.map((a) => ({ ma: `app:${a.id}`, loai: 'don_app', so: soHdCuaMa(a.code) || a.ma })),

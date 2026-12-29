@@ -10,6 +10,7 @@
  *       rồi /export-all THẬT ra tệp.
  *    2. con B: máy TRỐNG (initDatabase mới + route sao lưu thật), đặt PIN chủ quán, khôi phục tệp → 200, kiểm sổ trên B = 0 ĐỎ, mọi trang
  *       được chép BẰNG trang của A từng ô, trang có dòng mà bị bỏ chỉ là trang LUÔN BỎ (mã lý do), B không còn "trống".
+ *    3. SAOLUU-NHE-1: con B thứ hai làm y như vậy với tệp NÉN của cửa tự động — mọi trang vẫn phải bằng tệp Excel của A từng ô.
  *  CHƯA KIỂM (in ra): đơn sàn — I6 chưa tính tiền sàn thu hộ (KENH-1 Q12), chủ quán Q2: chat thêm lúc ghép sau KENH-1b.
  * ═══════════════════════════════════════════════════════════════════════════
  */
@@ -81,18 +82,23 @@ async function conA(k, d) {
     giao: await dem('SELECT COUNT(*) AS n FROM pos_giao_chuyen') };
   const r = await fetch(A.goc + '/backup/export-all', { headers: { Authorization: 'Bearer ' + c.token.chu } });
   fs.writeFileSync(path.join(d, 'tep.xlsx'), Buffer.from(await r.arrayBuffer()));
-  fs.writeFileSync(path.join(d, 'a.json'), JSON.stringify({ do: lechA, tom, xuat: r.status }));
+  // SAOLUU-NHE-1: CÙNG kho A qua cửa tự động dạng nén (khoá thật) — máy B thứ hai khôi phục từ tệp này, so với cùng tệp Excel của A
+  const khoa = await require(path.join(MAY_CHU, 'utils', 'khoaSaoLuuPos.js')).taoKhoa('dien_tap');
+  const r2 = await fetch(A.goc + '/backup/tu-dong?dang=nen', { headers: { Authorization: 'Bearer ' + khoa } });
+  const nen = Buffer.from(await r2.arrayBuffer());
+  fs.writeFileSync(path.join(d, 'tep.jsonl.gz'), nen);
+  fs.writeFileSync(path.join(d, 'a.json'), JSON.stringify({ do: lechA, tom, xuat: r.status === 200 && nen[0] === 0x1f && nen[1] === 0x8b ? r2.status : `Excel ${r.status}, nén ${r2.status} ${nen.subarray(0, 2).toString('hex')}` }));
 }
 
 /** Con B: máy trống (initDatabase mới, route sao lưu thật), khôi phục tệp của A, so. */
-async function conB(k, d) {
+async function conB(k, d, dang) {
   const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
   const express = require(path.join(GOC, 'node_modules', 'express'));
   const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
   const bcrypt = require(path.join(GOC, 'node_modules', 'bcryptjs'));
   process.env.JWT_SECRET = 'dien_tap_khoiphuc1_' + Date.now();
   const kn = require.resolve(path.join(MAY_CHU, 'ketNoiKho.js'));
-  const file = path.join(d, 'b.db');
+  const file = path.join(d, `b_${dang}.db`);
   require.cache[kn] = { id: kn, filename: kn, loaded: true,
     exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + file } }), diaChiSX: () => '', FILE_THU: file } };
   console.log = () => {}; console.warn = () => {}; console.error = () => {};
@@ -105,12 +111,13 @@ async function conB(k, d) {
   const the = jwt.sign({ userId: (await db.queryOne("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1")).id }, process.env.JWT_SECRET);
   await db.run("INSERT INTO pos_pin_chu_quan (id, pin_bam, sai, dat_boi, dat_luc) VALUES (1, ?, 0, 'chu', '2026-12-17T08:00:00')", [bcrypt.hashSync(PIN, 4)]);
   const { mayTrong } = require(path.join(MAY_CHU, 'utils', 'khoiPhuc.js'));
-  const k1 = (ten, dung, them = '') => ra(`  ${dung ? '✓' : '✗'} ${ten}${!dung && them ? '  — ' + them : ''}`);
+  const k1 = (ten, dung, them = '') => ra(`  ${dung ? '✓' : '✗'} [${dang}] ${ten}${!dung && them ? '  — ' + them : ''}`);
   const trongTruoc = await mayTrong(db.query);
 
   const tepA = fs.readFileSync(path.join(d, 'tep.xlsx'));
+  const gui = dang === 'nen' ? 'tep.jsonl.gz' : 'tep.xlsx';
   const f = new FormData();
-  f.append('file', new Blob([tepA]), 'POS-backup-dien-tap.xlsx');
+  f.append('file', new Blob([fs.readFileSync(path.join(d, gui))]), 'POS-backup-dien-' + gui);
   f.append('pin', PIN);
   const r = await fetch(goc + '/restore', { method: 'POST', headers: { Authorization: 'Bearer ' + the }, body: f });
   const j = await r.json().catch(() => ({}));
@@ -130,7 +137,7 @@ async function conB(k, d) {
   const lech = chep.filter((s) => o(wbA, s) !== o(wbB, s));
   k1(`B${k} ${chep.length} trang được chép — trang nào cũng BẰNG máy A từng ô`, chep.length > 0 && !lech.length, `lệch: ${lech.join(', ')}`);
   const boLa = kq.filter((x) => x.status === 'skipped' && !(BO_DUOC.has(x.code) && (x.code !== 'GAN_VOI_MAY_CU' || TRANG_GAN_MAY.has(x.sheet)))
-    && !(x.code === 'BANG_LA' && x.sheet === TRANG_ND));
+    && !(x.code === 'BANG_LA' && (x.sheet === TRANG_ND || (dang === 'nen' && x.sheet === 'Nhật ký Cài đặt'))));   // sổ thay đổi Cài đặt: chỉ để xem
   // chiều ngược ("cho phép bỏ" ≠ "đòi phải bỏ"): trang gắn máy cũ / tin ưu đãi / nhân viên KHÔNG BAO GIỜ được chép
   const chepLa = kq.filter((x) => x.status !== 'skipped' && (TRANG_GAN_MAY.has(x.sheet) || /^tb_km_/.test(x.table) || x.table === 'pos_users'));
   k1(`B${k} trang bị bỏ chỉ là trang LUÔN BỎ / trống (PIN, máy nhận thông báo, màn khách, trạm in, nhân viên, tin ưu đãi, sổ nâng cấp) — và trang luôn bỏ không trang nào được chép`,
@@ -142,9 +149,9 @@ async function conB(k, d) {
 }
 
 /** Cha: mỗi lượt một cặp con (A rồi B), các lượt chạy song song. */
-function chayCon(vai, k, d) {
+function chayCon(vai, k, d, dang = 'excel') {
   return new Promise((ok) => {
-    const p = spawn(process.execPath, [__filename, '--vai', vai, '--luot-dt', String(k), '--thu-muc', d], { cwd: GOC, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(process.execPath, [__filename, '--vai', vai, '--luot-dt', String(k), '--thu-muc', d, '--dang', dang], { cwd: GOC, env: { ...process.env, TMPDIR: d }, stdio: ['ignore', 'pipe', 'pipe'] });   // tệp tạm nằm trong thư mục của lượt, xoá cùng lượt
     let out = '';
     p.stdout.on('data', (b) => { out += b; });
     p.stderr.on('data', (b) => { out += b; });
@@ -175,8 +182,8 @@ async function cha() {
       + ` · ${t.lam_tron} đơn làm tròn · ${t.lam_lai} lượt làm lại · ${t.gift} gift card · ${t.vi_me} đơn trừ ví mẹ) + xuất tệp 200${aj.do.length ? '  — ' + aj.do.slice(0, 3).join(' | ') : ''}`;
     const b = await chayCon('B', k, d);
     tongXnt += Number((/· B\d+ XNT (\d+)/.exec(b.out) || [])[1] || 0);
-    const bd = b.out.split('\n').filter((l) => /^\s*[✓✗]/.test(l));
-    return dong + '\n' + (bd.length ? bd.join('\n') : `  ✗ B${k} sập (thoát ${b.ma}): ${b.out.trim().split('\n').slice(-2).join(' · ').slice(0, 300)}`);
+    const dongB = (x, ten) => { const bd = x.out.split('\n').filter((l) => /^\s*[✓✗]/.test(l)); return bd.length ? bd.join('\n') : `  ✗ B${k} ${ten} sập (thoát ${x.ma}): ${x.out.trim().split('\n').slice(-2).join(' · ').slice(0, 300)}`; };
+    return `${dong}\n${dongB(b, 'excel')}\n${dongB(await chayCon('B', k, d, 'nen'), 'nen')}`;   // SAOLUU-NHE-1: máy trống thứ hai, tệp nén
   }));
   for (const s of ket) { ra(s); dem(s); }
   // nghiệm thu 9: 4 lượt GỘP lại phải phủ đủ loại dữ liệu kế hoạch §5 hứa (mỗi lượt khôi phục riêng — một loại rỗng ở mọi lượt = chưa diễn tập loại đó)
@@ -199,5 +206,5 @@ async function cha() {
 
 const vai = thamSo('--vai');
 if (!vai) cha().catch((e) => { ra('✖ Diễn tập sập: ' + (e && e.stack)); process.exit(2); });
-else (vai === 'A' ? conA : conB)(Number(thamSo('--luot-dt')), thamSo('--thu-muc'))
+else (vai === 'A' ? conA : conB)(Number(thamSo('--luot-dt')), thamSo('--thu-muc'), thamSo('--dang') || 'excel')
   .then(() => process.exit(0)).catch((e) => { ra(`  ✗ ${vai}${thamSo('--luot-dt')} sập: ${String(e && e.stack).slice(0, 400)}`); process.exit(1); });

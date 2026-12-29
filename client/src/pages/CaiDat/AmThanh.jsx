@@ -139,7 +139,7 @@ export default function AmThanh() {
       <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Bell className="ic" size="1em" /> Tiếng của quán</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Tải tiếng ngắn (mp3, m4a, wav, ogg) — mỗi tiếng tối đa {du.gioi_han.thoi_luong_ms / 1000} giây và {du.gioi_han.byte / 1024} KB, được {du.gioi_han.so_tieng} tiếng.
-        Tiếng không nằm trong file sao lưu: mất thì tải lại.
+        Tiếng không nằm trong tệp Tải tất cả, Google Drive cất riêng (xem Cài đặt › Sao lưu).
       </p>
       {du.tieng.length === 0 && <div style={{ color: 'var(--phu)', fontSize: 13, marginBottom: 8 }}>Chưa có tiếng nào tải lên — các việc đang dùng 3 tiếng có sẵn.</div>}
       {du.tieng.map((t) => (
