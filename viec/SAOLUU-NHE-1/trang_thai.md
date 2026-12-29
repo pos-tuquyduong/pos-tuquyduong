@@ -27,3 +27,27 @@
 - Ảnh biên lai hoàn tiền (`pos_hoan_tien.anh`) chưa có trong bản sao nào (từ HOAN-TIEN-2).
 - `multer` ở hai cửa khôi phục nhận tệp vào bộ nhớ trước khi kiểm chủ quán, không trần cỡ (có từ trước).
 - `/export/:table` tải một bảng lớn vẫn dựng Excel trong bộ nhớ.
+
+## Soát lần 3 (HEAD f344e7a5): ĐẠT, 0 nặng · 0 vừa
+Sửa thêm 1 lỗi nhẹ (sổ khách tự xoá tài khoản). Nhẹ để lại, bản đêm sau tự đúng: huỷ đơn 0đ dùng voucher / lấy từ gói / đơn sàn đúng lúc đang dựng; tiếng báo cấp số mới thì chọn lại tiếng trong Cài đặt.
+
+Đột biến 56/56 BẮT, đối chứng xanh.
+
+```
+VIỆC:        SAOLUU-NHE-1 — sao lưu đêm gọn, có cả ảnh
+ĐÃ SỬA:      server/utils/saoLuuNen.js (mới) — đọc theo mốc, ghi dần tệp nén, ảnh gửi dần, chép ảnh
+             server/routes/backup.js — ?dang=nen, /tu-dong/anh, dựng lại khi sổ tiền đổi, khôi phục hai dạng tệp, tải tay theo cỡ kho
+             server/utils/khoiPhuc.js, khoaSaoLuuPos.js; server/thong_bao_nv/ — báo trễ 36 giờ; server/kho/anhPhieu.js — ảnh phiếu sửa mang giờ chép
+             client: Settings.jsx, KhoaSaoLuuPos.jsx, AmThanh.jsx, api.js; dựng lại client/dist
+BÀI THỬ:     8 bài trên gốc ĐỎ (bang_chung_do.txt), sau sửa XANH; diễn tập 10 máy trống khớp từng ô
+ĐÃ RÀ K4:    grep "OFFSET", "docTrang", "\.xlsx", "export-all" → mọi đường xuất dùng chung một cách đọc; vùng KHÔNG đổi ghi ở Ảnh hưởng
+CHƯA KIỂM:   Turso, Render, Google Drive thật; script Drive bản mới do chat App KH viết; iPhone thật chọn tệp .gz
+GIT:         8e33b00f
+BÀI HỌC:     KHOÁ 3 (tệp bằng Excel từng ô · bỏ giữa chừng không tính đã lấy · sổ tiền đổi thì dựng lại) · NGUYÊN TẮC 0 · BỎ 0
+```
+
+SOÁT LẦN CUỐI: ĐẠT
+
+SOÁT BẢO MẬT: ĐẠT
+
+HEAD ĐÃ KIỂM: 8e33b00f1
