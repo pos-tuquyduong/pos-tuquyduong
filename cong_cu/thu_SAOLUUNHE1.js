@@ -284,6 +284,7 @@ async function phanMay() {
     while (!xong) { await A.q("INSERT INTO pos_nhat_ky_hoat_dong (luc, ai, loai) VALUES ('2026-12-01T08:00:00', 'x', 'dang_nhap')").catch((e) => { throw new Error('gieo nhật ký: ' + e.message); }); await new Promise((r) => setTimeout(r, 15)); }
     const t3 = await c3; await new Promise((r) => setTimeout(r, 200));
     k('V3 chỉ sổ phụ đổi (nhật ký hoạt động) → dựng đúng MỘT lần, tính là đã có bản sao', t3.status === 200 && !t3.h['x-tqd-dang-doi'] && soDung() - d0 === 1 && await lanLay() !== 'cu', `${soDung() - d0} lần`);
+    k('V4 khách tự xoá tài khoản (đổi SĐT ở mọi bảng) nằm trong các sổ làm dựng lại', /const SO_PHAI_YEN = \[[^\]]*'pos_xoa_tai_khoan'\]/.test(doc(path.join(SV, 'routes', 'backup.js'))));
     await A.q('DELETE FROM pos_sync_logs'); await A.q("DELETE FROM pos_balance_transactions"); await A.q("UPDATE pos_wallets SET balance = 0");
   });
 

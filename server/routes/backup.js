@@ -431,7 +431,8 @@ const NHAT_KY_CAI_DAT = { name: 'pos_nhat_ky_cai_dat', label: 'Nhật ký Cài �
 const LAN_DUNG = 3;
 // Có dòng mới ở các sổ này giữa lúc đọc = số dư, đơn, gói trong tệp có thể lệch nhau (tệp không khôi phục được). Sổ phụ (nhật ký, báo phí ship, tin đã gửi) không kể.
 const SO_PHAI_YEN = ['pos_orders', 'pos_order_log', 'pos_balance_transactions', 'pos_point_transactions', 'pos_customer_packages', 'pos_membership_purchases', 'pos_voucher_grants',
-  'pos_gift_card', 'pos_refund_requests', 'pos_hoan_tien', 'pos_hoan_tien_mat', 'pos_damage_logs'];
+  'pos_gift_card', 'pos_refund_requests', 'pos_hoan_tien', 'pos_hoan_tien_mat', 'pos_damage_logs',
+  'pos_xoa_tai_khoan'];   // khách tự xoá tài khoản: SĐT đổi ở mọi bảng
 /**
  * MỘT lượt xuất cả kho: chụp mốc cuối mọi bảng → dựng tệp → chụp lại. Sổ tiền có dòng mới giữa lúc đọc (nạp ví: số dư đã mới mà sổ ví trong tệp còn thiếu
  * dòng) thì dựng lại, tối đa LAN_DUNG lần. Vẫn đổi (quán đang đông) → trả tệp cuối kèm dang_doi: cửa tự động gửi nhưng KHÔNG tính là đã có bản sao.

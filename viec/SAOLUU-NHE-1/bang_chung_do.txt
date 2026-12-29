@@ -7,8 +7,8 @@ SAOLUU-NHE-1 — bài thử mới / sửa chạy trên main 0d4c04b0 (chép bài
   cong_cu/thu_QUYENRA1.js           ✗ V2a       76 đạt · 1 hỏng
   cong_cu/thu_AMTHANH1.js           ✗ G13      151 đạt · 1 hỏng
   cong_cu/thu_KHOIPHUC1_dien_tap.js ✗ A1 – A5   52 đạt · 5 hỏng
-Sau khi sửa + build: 51 · 40 · 42 · 81 · 81 · 77 · 152 · 57 đạt, 0 hỏng. Diễn tập: 5 máy trống nhận Excel + 5 máy trống nhận tệp nén, mọi trang bằng máy gốc từng ô, 0 lệch sổ.
-SỐ CA cong_cu/thu_SAOLUUNHE1.js: 51
+Sau khi sửa + build: 52 · 40 · 42 · 81 · 81 · 77 · 152 · 57 đạt, 0 hỏng. Diễn tập: 5 máy trống nhận Excel + 5 máy trống nhận tệp nén, mọi trang bằng máy gốc từng ô, 0 lệch sổ.
+SỐ CA cong_cu/thu_SAOLUUNHE1.js: 52
 SỐ CA cong_cu/thu_SAOLUUDEM1.js: 40
 SỐ CA cong_cu/thu_SAOLUU2.js: 42
 SỐ CA cong_cu/thu_HUONGDANPHA1.js: 81
