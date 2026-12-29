@@ -3,6 +3,7 @@
  * Content-Type); cỡ chặn ở bộ đọc thân (duong.js, GIOI_HAN_ANH_PHIEU). Ai xem được phiếu thì xem được ảnh — đọc luôn theo CẶP (phiếu, ảnh).
  */
 const { loaiAnh, SO_ANH_PHIEU_TOI_DA } = require('../utils/anhMon');
+const { getNow } = require('../utils/helpers');
 
 const loi = (http, code, error) => ({ loi: [http, { error, code }] });
 
@@ -35,8 +36,9 @@ const dsAnh = async (csdl, phieuId) => (await csdl.query('SELECT id, kieu, co FR
 /** Một ảnh theo CẶP (phiếu, ảnh) — id ảnh của phiếu khác → null. */
 const docAnh = (csdl, phieuId, anhId) => csdl.queryOne('SELECT kieu, du_lieu FROM kho_anh_phieu WHERE id = ? AND phieu_id = ?', [anhId, phieuId]);
 
-/** Chủ quán sửa phiếu nhận (= huỷ cũ + phiếu mới) → ảnh hoá đơn đi theo phiếu mới (chép, phiếu cũ giữ nguyên — sổ chỉ thêm). */
+/** Chủ quán sửa phiếu nhận (= huỷ cũ + phiếu mới) → ảnh hoá đơn đi theo phiếu mới (chép, phiếu cũ giữ nguyên — sổ chỉ thêm). tao_luc = lúc chép:
+ *  cửa sao lưu ảnh gửi theo giờ tăng dần (SAOLUU-NHE-1), giữ giờ cũ thì tấm của phiếu mới nằm sau mốc đã lấy, không bao giờ được cất. */
 const chepAnh = (tx, cuId, moiId) => tx.run(`INSERT INTO kho_anh_phieu (phieu_id, kieu, du_lieu, co, nguoi, tao_luc)
-  SELECT ?, kieu, du_lieu, co, nguoi, tao_luc FROM kho_anh_phieu WHERE phieu_id = ? ORDER BY id`, [moiId, cuId]);
+  SELECT ?, kieu, du_lieu, co, nguoi, ? FROM kho_anh_phieu WHERE phieu_id = ? ORDER BY id`, [moiId, getNow(), cuId]);
 
 module.exports = { duocGan, luuAnh, dsAnh, docAnh, chepAnh };

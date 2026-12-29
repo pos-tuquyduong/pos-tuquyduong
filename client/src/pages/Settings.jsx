@@ -202,7 +202,7 @@ export default function Settings() {
   const [exporting, setExporting] = useState(false);
   const [restorePreview, setRestorePreview] = useState(null);
   const [restoreFile, setRestoreFile] = useState(null);
-  const [laTepAnh, setLaTepAnh] = useState(false);   // SAOLUU-NHE-1: tệp ảnh chỉ thêm tấm còn thiếu
+  const [laTepAnh, setLaTepAnh] = useState(false);   // SAOLUU-NHE-1: tệp ảnh: thêm tấm còn thiếu hoặc mới hơn
   const [showRestoreConfirm, setShowRestoreConfirm] = useState(false);
   const [tomTatSo, setTomTatSo] = useState(null);   // KHOIPHUC-1: tệp có sổ tiền (máy trống) → tóm tắt + hỏi PIN chủ quán
   const [hoiPinSo, setHoiPinSo] = useState(false);
@@ -1191,7 +1191,7 @@ export default function Settings() {
               }}>
                 <strong><TriangleAlert className="ic" size="1em" /> Khôi phục từ tệp sao lưu</strong>
                 <p style={{ margin: '0.5rem 0', fontSize: '0.9rem', color: 'var(--phu)' }}>
-                  Chọn tệp sao lưu đã tải hoặc lấy từ Google Drive. Dữ liệu hiện tại sẽ bị ghi đè, riêng tệp ảnh chỉ thêm ảnh còn thiếu.
+                  Chọn tệp sao lưu đã tải hoặc lấy từ Google Drive. Dữ liệu hiện tại sẽ bị ghi đè, riêng tệp ảnh chỉ thêm ảnh còn thiếu hoặc mới hơn.
                 </p>
                 <label className="btn btn-outline" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Upload size={16} /> Chọn tệp để khôi phục
@@ -1218,7 +1218,7 @@ export default function Settings() {
                   <li>"Tải tất cả" → một tệp chứa toàn bộ dữ liệu: Excel khi kho còn nhỏ, tệp nén .gz khi kho đã lớn</li>
                   <li>Tải từng bảng để kiểm tra hoặc chỉnh sửa riêng</li>
                   <li>Khôi phục: upload file đã tải → xem preview → xác nhận</li>
-                  <li>Ảnh và tiếng báo của quán không nằm trong tệp này, Google Drive cất riêng mỗi đêm</li>   {/* AM-THANH-1, SAOLUU-NHE-1 */}
+                  <li>Ảnh và tiếng báo của quán không nằm trong tệp này, Google Drive cất riêng (xem ngay dưới)</li>   {/* AM-THANH-1, SAOLUU-NHE-1 */}
                 </ul>
               </div>
               {isAdmin && <KhoaSaoLuuPos />}   {/* SAOLUU-DEM-1: sao lưu tự động lên Google Drive — chỉ chủ quán */}
@@ -1837,7 +1837,7 @@ export default function Settings() {
             </div>
             <div className="modal-body">
               <p style={{ color: 'var(--do)', fontWeight: '500', marginTop: 0 }}>
-                {laTepAnh ? 'Tệp ảnh: chỉ thêm ảnh còn thiếu, ảnh đang có giữ nguyên.' : 'Dữ liệu hiện tại sẽ bị ghi đè bởi file backup!'}
+                {laTepAnh ? 'Tệp ảnh: thêm ảnh còn thiếu hoặc mới hơn, không xoá ảnh nào.' : 'Dữ liệu hiện tại sẽ bị ghi đè bởi file backup!'}
               </p>
               {tomTatSo && (
                 <div style={{ border: '1px solid var(--do)', borderRadius: 8, padding: 10, marginBottom: 10, fontSize: '0.9rem' }}>
@@ -1886,7 +1886,7 @@ export default function Settings() {
                 onClick={confirmRestore}
                 disabled={restoring}
               >
-                {restoring ? 'Đang khôi phục...' : <><TriangleAlert className="ic" size="1em" /> {laTepAnh ? 'Thêm ảnh còn thiếu' : tomTatSo ? 'Khôi phục sổ tiền vào máy trống' : 'Xác nhận ghi đè'}</>}
+                {restoring ? 'Đang khôi phục...' : <><TriangleAlert className="ic" size="1em" /> {laTepAnh ? 'Chép ảnh từ tệp' : tomTatSo ? 'Khôi phục sổ tiền vào máy trống' : 'Xác nhận ghi đè'}</>}
               </button>
             </div>
           </div>

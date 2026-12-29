@@ -15,7 +15,13 @@ const { pipeline } = require('stream/promises');
 const DINH_DANG = 'tqd-sao-luu';
 const BAN = 1;
 const DOC = { DAU: 5, TOI_DA: 200, NHE: 128 * 1024, NANG: 512 * 1024 };   // số dòng một lần đọc: bắt đầu ít, trang nhẹ thì gấp đôi, trang nặng (ảnh base64) thì giảm nửa
-const GIAI_NEN_TOI_DA = 512 * 1024 * 1024;   // tệp giả nén quá sâu không được làm sập máy
+const GIAI_NEN_TOI_DA = 300 * 1024 * 1024;   // tệp giả nén quá sâu không được làm sập máy
+// Máy chủ chết giữa lúc gửi thì tệp tạm (có dữ liệu khách) còn lại trên đĩa → dọn tệp quá một giờ mỗi lần khởi động.
+for (const f of fs.readdirSync(os.tmpdir())) {
+  if (!f.startsWith('tqd_sao_luu_')) continue;
+  const p = path.join(os.tmpdir(), f);
+  try { if (Date.now() - fs.statSync(p).mtimeMs > 3600e3) fs.rmSync(p); } catch { /* tiến trình khác vừa dọn */ }
+}
 const loiTep = (error) => Object.assign(new Error(error), { status: 400, code: 'TEP_SAO_LUU_HONG' });
 
 /** Mốc cuối (rowid) của mọi bảng ở MỘT câu: đơn bán chen giữa lúc đọc nằm ngoài mọi bảng, không thành dòng món thiếu đơn. → { <bảng>: số | null (trống) } */
@@ -28,13 +34,15 @@ async function mocCuoi(q, ds) {
 async function* docTheoMoc(q, t, moc = {}) {
   const tran = t.key === 'id' ? moc[t.name] : undefined;
   if (tran === null) return;
+  // chỉ kéo các cột được xuất: cột bỏ có thể là ảnh nặng (biên lai hoàn tiền) — kéo về rồi mới bỏ vừa phí vừa làm trang nặng quá hạn đọc kho
+  const cot = t.boCot ? (await q(`PRAGMA table_info(${t.name})`)).map((c) => c.name).filter((c) => !t.boCot.includes(c)).map((c) => `"${c}"`).join(', ') : '*';
   let tu = null, n = DOC.DAU;
   for (;;) {
     const dk = [tu === null ? '' : 'rowid > ?', tran === undefined ? '' : 'rowid <= ?'].filter(Boolean).join(' AND ');
-    const trang = await q(`SELECT rowid AS _moc, * FROM ${t.name}${dk ? ` WHERE ${dk}` : ''} ORDER BY rowid LIMIT ${n}`, [tu, tran].filter((x) => x !== null && x !== undefined));
+    const trang = await q(`SELECT rowid AS _moc, ${cot} FROM ${t.name}${dk ? ` WHERE ${dk}` : ''} ORDER BY rowid LIMIT ${n}`, [tu, tran].filter((x) => x !== null && x !== undefined));
     if (trang.length) tu = trang[trang.length - 1]._moc;
     const nang = JSON.stringify(trang).length, het = trang.length < n;
-    for (const d of trang) { delete d._moc; for (const c of t.boCot || []) delete d[c]; }
+    for (const d of trang) delete d._moc;
     if (trang.length) yield trang;
     if (het) return;
     if (nang < DOC.NHE) n = Math.min(DOC.TOI_DA, n * 2); else if (nang > DOC.NANG) n = Math.max(1, n >> 1);
@@ -101,7 +109,7 @@ function docTep(buf) {
       }
     }
   } catch { throw loiTep('Tệp sao lưu hỏng hoặc tải chưa hết — tải lại tệp rồi thử lại'); }
-  if (dau?.dinh_dang !== DINH_DANG || dau.ban !== BAN) throw loiTep('Không phải tệp sao lưu của POS Tứ Quý Đường (hoặc tệp của bản mới hơn)');
+  if (dau?.dinh_dang !== DINH_DANG || dau.ban !== BAN || !['toan_bo', 'anh'].includes(dau.loai)) throw loiTep('Không phải tệp sao lưu của POS Tứ Quý Đường (hoặc tệp của bản mới hơn)');
   if (!het || het.dong !== dem) throw loiTep('Tệp sao lưu hỏng hoặc tải chưa hết — tải lại tệp rồi thử lại');
   const { dinh_dang, ban, loai, ...meta } = dau;
   wb.loai = loai;
@@ -114,11 +122,11 @@ function docTep(buf) {
 // Bảng ảnh không vào tệp toàn bộ. Thứ tự là một phần của mốc `sau` script Drive đang nhớ → bảng mới CHỈ thêm ở cuối. kho_anh_viec không có ở đây: ảnh việc
 // tự dọn sau 30 ngày, mất không ảnh hưởng tiền (GIAO-VIEC-1).
 const BANG_ANH = [
-  { name: 'pos_anh_mon', label: 'Ảnh món', luc: 'sua_luc', co: 'co' },
-  { name: 'kho_anh_phieu', label: 'Ảnh hoá đơn nhập', luc: 'tao_luc', co: 'co' },
-  { name: 'pos_am_thanh', label: 'Tiếng báo', luc: 'tao_luc', co: 'kich_thuoc' },
-  { name: 'pos_anh_the', label: 'Ảnh thẻ, gói, nhóm', luc: 'sua_luc', co: 'co' },
-  { name: 'pos_anh_the_them', label: 'Ảnh thẻ (thêm)', luc: 'sua_luc', co: 'co' },
+  { name: 'pos_anh_mon', label: 'Ảnh món', khoa: 'product_id', luc: 'sua_luc', co: 'co' },
+  { name: 'kho_anh_phieu', label: 'Ảnh hoá đơn nhập', khoa: 'id', luc: 'tao_luc', co: 'co' },
+  { name: 'pos_am_thanh', label: 'Tiếng báo', khoa: 'id', luc: 'tao_luc', co: 'kich_thuoc' },
+  { name: 'pos_anh_the', label: 'Ảnh thẻ, gói, nhóm', khoa: 'loai, ma', luc: 'sua_luc', co: 'co' },
+  { name: 'pos_anh_the_them', label: 'Ảnh thẻ (thêm)', khoa: 'loai, ma', luc: 'sua_luc', co: 'co' },
 ];
 const GOI_ANH = { SO: 60, BYTE: 8 * 1024 * 1024 };   // một lần gửi: tối đa 60 tấm hoặc ~8 MB (tấm đầu luôn đi)
 
@@ -146,19 +154,25 @@ function ghiTepAnh(q, meta, chon) {
   return ghiTep('anh', meta, [...new Set(chon.map((x) => x.b))].sort((a, b) => a - b).map((b) => ({ trang: BANG_ANH[b].label, bang: BANG_ANH[b].name, dong: cua(b) })));
 }
 
-/** Chép tệp ảnh vào kho: CHỈ thêm tấm còn thiếu (không ghi đè tấm đang có). → [{ sheet, table, label, tep, them }] */
-async function themAnhThieu(tx, wb) {
+/**
+ * Chép tệp ảnh vào kho: thêm tấm còn thiếu; tấm đã có thì chỉ thay khi tấm trong tệp MỚI HƠN (chép các tệp đêm theo thứ tự nào cũng ra bộ ảnh cuối).
+ * Mỗi tấm một lệnh ghi riêng — không giữ khoá ghi suốt cả tệp trong lúc quầy đang bán; hỏng giữa chừng thì chép lại từ đầu, không sai gì.
+ * → [{ sheet, table, label, tep, them }]
+ */
+async function chepAnh({ query, run }, wb) {
   const ra = [];
   for (const sheet of wb.SheetNames) {
     const bang = BANG_ANH.find((t) => t.name === wb.Sheets[sheet].bang), dong = wb.Sheets[sheet].dongSan;
     if (!bang || !dong.length) continue;
-    const cotBang = new Set((await tx.query(`PRAGMA table_info(${bang.name})`)).map((c) => c.name)), cot = Object.keys(dong[0]).filter((c) => cotBang.has(c));
-    if (!cot.length) continue;
+    const cotBang = new Set((await query(`PRAGMA table_info(${bang.name})`)).map((c) => c.name)), cot = Object.keys(dong[0]).filter((c) => cotBang.has(c));
+    if (![bang.luc, ...bang.khoa.split(', ')].every((c) => cot.includes(c))) throw loiTep(`Tệp ảnh thiếu cột ở trang "${sheet}"`);
+    const cau = `INSERT INTO ${bang.name} (${cot.map((c) => `"${c}"`).join(', ')}) VALUES (${cot.map(() => '?').join(', ')})
+      ON CONFLICT (${bang.khoa}) DO UPDATE SET ${cot.map((c) => `"${c}" = excluded."${c}"`).join(', ')} WHERE excluded.${bang.luc} > ${bang.name}.${bang.luc}`;
     let them = 0;
-    for (const d of dong) them += (await tx.run(`INSERT INTO ${bang.name} (${cot.map((c) => `"${c}"`).join(', ')}) VALUES (${cot.map(() => '?').join(', ')}) ON CONFLICT DO NOTHING`, cot.map((c) => d[c]))).changes;
+    for (const d of dong) them += (await run(cau, cot.map((c) => d[c]))).changes;
     ra.push({ sheet, table: bang.name, label: bang.label, tep: dong.length, them });
   }
   return ra;
 }
 
-module.exports = { mocCuoi, docTheoMoc, ghiTep, laTepNen, docTep, BANG_ANH, GOI_ANH, docMoc, anhSau, ghiTepAnh, themAnhThieu };
+module.exports = { mocCuoi, docTheoMoc, ghiTep, laTepNen, docTep, BANG_ANH, GOI_ANH, docMoc, anhSau, ghiTepAnh, chepAnh };

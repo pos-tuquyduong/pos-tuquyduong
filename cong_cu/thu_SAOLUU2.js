@@ -212,8 +212,8 @@ async function main() {
     const kp = doc(path.join(MAY_CHU, 'utils', 'khoiPhuc.js'));
     k('B3 server/utils/khoiPhuc.js có và không còn console.error (lỗi chèn không bị nuốt)', kp.length > 0 && !/console\.error/.test(bo(kp)));
     const haiRoute = bo(backupSrc).slice(bo(backupSrc).indexOf("'/preview-restore'"));
-    k('B11 /preview-restore và /restore không trả nguyên câu lỗi nội bộ (err.message) — lỗi máy chủ qua loiGhi (có code)',
-      haiRoute.length > 0 && !/err\.message/.test(haiRoute) && (haiRoute.match(/loiGhi\(res, err\)/g) || []).length >= 2);
+    k('B11 /preview-restore và /restore không trả nguyên câu lỗi nội bộ (err.message) — lỗi máy chủ qua loiGhi (có code); chỉ lỗi tệp nén mang câu riêng (loiKhoiPhuc, SAOLUU-NHE-1)',
+      haiRoute.length > 0 && !/err\.message/.test(haiRoute) && (haiRoute.match(/loiKhoiPhuc\(res, err\)/g) || []).length >= 2 && /const loiKhoiPhuc = .*TEP_SAO_LUU_HONG.*: loiGhi\(res, err\)\);/.test(bo(backupSrc)));
   }
 
   // ═════════════════════════════════════════════════════════════════════════

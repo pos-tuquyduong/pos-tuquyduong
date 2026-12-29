@@ -35,14 +35,14 @@ const docDong = async () => {
   try { return r ? JSON.parse(r.value) : null; } catch { return null; }
 };
 
-/** Quá hạn lấy bản sao: tính từ lần lấy gần nhất, chưa lấy lần nào thì từ lúc tạo khoá. */
-const laTre = (d) => !!d && String(d.lay_luc || d.tao_luc) < truGiay(TRE_GIO * 3600);
+/** Quá hạn lấy bản sao: tính từ lần lấy gần nhất, chưa lấy lần nào thì từ lúc tạo khoá. Ảnh chỉ tính khi script đã từng lấy ảnh (script Drive cũ chưa biết cửa ảnh). */
+const laTre = (d) => { if (!d) return false; const moc = truGiay(TRE_GIO * 3600); return String(d.lay_luc || d.tao_luc) < moc || (!!d.lay_anh_luc && String(d.lay_anh_luc) < moc); };
 const dangTre = async () => laTre(await docDong());
 
 /** Trạng thái cho chủ quán — KHÔNG có băm. */
 async function trangThai() {
   const d = await docDong();
-  return d ? { co_khoa: true, tao_luc: d.tao_luc, tao_boi: d.tao_boi, lay_luc: d.lay_luc ?? null, lay_co: d.lay_co ?? null, tre: laTre(d) } : { co_khoa: false };
+  return d ? { co_khoa: true, tao_luc: d.tao_luc, tao_boi: d.tao_boi, lay_luc: d.lay_luc ?? null, lay_co: d.lay_co ?? null, lay_anh_luc: d.lay_anh_luc ?? null, tre: laTre(d) } : { co_khoa: false };
 }
 
 /** Tạo khoá mới = thay khoá cũ (một dòng). Trả chuỗi khoá — chỉ hiện một lần. */
@@ -69,7 +69,10 @@ async function khoaDung(chuoi) {
 const ghiLanLay = (khoa, coTep) => run(`UPDATE pos_settings SET value = json_set(value, '$.lay_luc', ?, '$.lay_co', ?)
   WHERE key = ? AND json_extract(value, '$.ma_bam') = ?`, [getNow(), coTep, KHOA_CAI_DAT, bam(khoa)]);
 
+/** Lần gần nhất script hỏi cửa ảnh (có tấm mới hay không đều tính: ảnh trên Drive đã đủ tới lúc đó). */
+const ghiLanLayAnh = (khoa) => run(`UPDATE pos_settings SET value = json_set(value, '$.lay_anh_luc', ?) WHERE key = ? AND json_extract(value, '$.ma_bam') = ?`, [getNow(), KHOA_CAI_DAT, bam(khoa)]);
+
 /** Dòng khoá HIỆN TẠI nguyên văn — khôi phục chèn lại vào kế hoạch để cùng giao dịch DELETE + INSERT giữ nguyên khoá. */
 const dongHienTai = () => queryOne('SELECT key, value, updated_at FROM pos_settings WHERE key = ?', [KHOA_CAI_DAT]);
 
-module.exports = { KHOA_CAI_DAT, TIEN_TO, TRAN_LUOT, TRE_GIO, chanLuot, trangThai, dangTre, taoKhoa, thuHoiKhoa, khoaDung, ghiLanLay, dongHienTai };
+module.exports = { KHOA_CAI_DAT, TIEN_TO, TRAN_LUOT, TRE_GIO, chanLuot, trangThai, dangTre, taoKhoa, thuHoiKhoa, khoaDung, ghiLanLay, ghiLanLayAnh, dongHienTai };

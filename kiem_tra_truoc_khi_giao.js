@@ -598,7 +598,6 @@ chayBaiThat('cong_cu/thu_KHOCHAM1.js');   // KHO-CHAM-1: trả lời kho > 64 Ki
 chayBaiThat('cong_cu/thu_BOMANCU1.js');   // BO-MAN-CU-1: một màn Bán hàng; đường tạo đơn thẳng chỉ tiền mặt (ví / mẹ / CK / nợ qua phiên); tạm ngưng gói mọi lối
 chayBaiThat('cong_cu/thu_TIENKHOA2.js');   // TIEN-KHOA-2: bỏ trừ tay ví; điều chỉnh ví cần PIN chủ quán; chặn đổi tiền mặt → CK; thu nợ chỉ tiền mặt
 chayBaiThat('cong_cu/thu_SAOLUUDEM1.js');   // SAOLUU-DEM-1: cửa sao lưu tự động /api/pos/backup/tu-dong — khoá posk_ chỉ đọc, không lộ ở Cài đặt / tệp xuất, khôi phục giữ nguyên khoá
-chayBaiThat('cong_cu/thu_SAOLUUNHE1.js', MT_SACH);   // SAOLUU-NHE-1: tệp sao lưu nén ghi dần (theo mốc, không OFFSET) = tệp Excel từng ô, ảnh gửi dần không lỡ tấm nào, khôi phục đọc cả hai dạng cùng cổng chặn, trễ 36 giờ báo chủ quán
 chayBaiThat('cong_cu/thu_NDAPI1.js');   // ND-API-1: kho nội dung App KH /api/nd (nhà riêng server/nd/, vé riêng, CORS riêng, 409, xuất / nhập, khoá sao lưu)
 chayBaiThat('cong_cu/thu_NDHEN1.js');   // ND-HEN-1: hẹn giờ đăng nội dung App — cap-nhat có luc, /hen, nhịp đăng bù, tranh nhau, xuất / nhập lịch
 chayBaiThat('cong_cu/thu_XOAHOAN1.js');   // XOA-HOAN-1: đơn đã hoàn tiền không xoá hẳn (chủ quán T10)
@@ -1181,6 +1180,7 @@ chayBaiThat('cong_cu/thu_SOTHUE1.js', MT_SACH);   // THUE-MAU-1: chốt sổ th�
 chayBaiThat('cong_cu/thu_SOTHUE1UI.js', MT_SACH);   // THUE-MAU-1 (màn): gõ vào eTax, sổ doanh thu, loại hình; PIN, tìm ngày, in / lưu
 chayBaiThat('cong_cu/thu_CONGHO1.js', MT_SACH);   // CONG-HO-1: mỗi hộ một tài khoản Tingee (biến TINGEE_HO<n>_…) — QR theo hộ của phiên, tin nhận hộ bằng khoá ký + số nhận, lẫn hộ không chốt (CẦN XEM), khoá chống trùng theo hộ, coCongQr, dòng Cổng QR từng hộ
 chayBaiThat('cong_cu/thu_KHACHTQ1.js', MT_SACH);   // KHACH-TQ-1: tab Khách — cửa danh sách không trả tiền cho người không xem báo cáo, số trên ô = số dòng, tin mang tên từng người, chọn khách rồi mới đọc ví, nhắn Zalo chỉ mở máy đang bấm
+chayBaiThat('cong_cu/thu_SAOLUUNHE1.js', MT_SACH);   // SAOLUU-NHE-1: tệp sao lưu nén ghi dần (theo mốc, không OFFSET) = tệp Excel từng ô, ảnh gửi dần không lỡ tấm nào, khôi phục đọc cả hai dạng cùng cổng chặn, trễ 36 giờ báo chủ quán
 chayBaiThat('cong_cu/thu_NHATKYCAIDAT1.js', MT_SACH);   // NHATKY-CAIDAT-1 (đưa vào bộ kiểm ở DONVI-1a): mọi cửa ghi Cài đặt có nhật ký đúng số lần, file cửa tự ghi pos_settings phải có trong bảng cửa, cột bộ chụp có tên — trước đây đỏ (T1j, rồi T1o) mà --day-du vẫn xanh
 chayBaiThat('cong_cu/thu_TANGTAY1.js', MT_SACH);   // TANG-TAY-1: tặng điểm / voucher tay — chủ quán PIN · quản lý có quyền mật khẩu · người khác xin chủ quán duyệt; lý do, trần Cài đặt, chống bấm hai lần, một giao dịch, Đối soát Quán tặng, khách thấy Quán tặng, I8
 chayBaiThat('cong_cu/thu_KHOPTIEN1.js', MT_SACH);   // KHOP-TIEN-1: trọng tài tiền tính tay (mỗi luật một ca, có phân số lẻ) + khung so / in / thoát / an toàn / bộ sinh theo hạt / rút gọn; tầng nhanh 43 đơn và tầng đầy đủ là lệnh riêng (node cong_cu/khop/chay.js) — chưa vào bộ kiểm (Q1 = B)

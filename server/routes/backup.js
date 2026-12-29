@@ -5,17 +5,18 @@
  */
 
 const fs = require('fs');
+const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const express = require('express');
 const router = express.Router();
 const XLSX = require('xlsx');
 const multer = require('multer');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
-const { query } = require('../database');
+const { query, run } = require('../database');
 const { getNow, getToday, truGiay } = require('../utils/helpers');
 const { docTrang, docMeta, tenTrang, lapKeHoach, thucHien, mayTrong, LOI_MAY_CO, tomTat, khachXoaConSo, kiemSo } = require('../utils/khoiPhuc');
 const { thieuTrangKhach, chayLaiAnDanh, TIEN_TO: TIEN_TO_XOA } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: ẩn danh lại khách đã xoá sau khôi phục
-const { loiGhi, trongGiaoDich } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi khác → 500 không lộ câu nội bộ
+const { loiGhi } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi khác → 500 không lộ câu nội bộ
 const { chiaPhan } = require('../utils/donThu');
 const nk = require('../utils/nhatKyCaiDat');
 const { duocLam, CHI_CHU } = require('../utils/quyenThem');   // QUYEN-THEM-1
@@ -427,8 +428,23 @@ async function dongNoiDungApp() {
 // SAOLUU-NHE-1: quá chừng này dòng thì "Tải tất cả" đưa tệp nén thay Excel — đo kho giả: 64.000 dòng dựng Excel ngốn thêm ~380 MB bộ nhớ của máy chủ quầy.
 const EXCEL_TOI_DA_DONG = 20000;
 const NHAT_KY_CAI_DAT = { name: 'pos_nhat_ky_cai_dat', label: 'Nhật ký Cài đặt', key: 'id' };   // chỉ ở tệp nén, để xem: khôi phục coi là trang lạ, bỏ qua (NHATKY-CAIDAT-1)
-/** Việc chung đầu mỗi lượt xuất: bảng đang có + mốc cuối của chúng (một câu). */
-async function chupMoc() { const co = await bangDangCo(); return { co, moc: await nen.mocCuoi(query, co) }; }
+const LAN_DUNG = 3;
+/**
+ * MỘT lượt xuất cả kho: chụp mốc cuối mọi bảng → dựng tệp → chụp lại. Có dòng tiền mới giữa lúc đọc (nạp ví: số dư đã mới mà sổ ví trong tệp còn thiếu dòng →
+ * tệp không khôi phục được) thì dựng lại, tối đa LAN_DUNG lần; vẫn đổi (quán đang đông) → vẫn trả tệp cuối, ghi log. `dung(co, moc)` → tệp.
+ */
+async function xuatYen(dung) {
+  for (let lan = 1; ; lan++) {
+    const co = await bangDangCo(), moc = await nen.mocCuoi(query, co), tep = await dung(co, moc);
+    const tien = co.filter((t) => t.key === 'id' && BANG_TIEN_CHEP.includes(t.name) && t.name !== 'pos_chimai_nhat_ky'), sau = await nen.mocCuoi(query, tien);
+    const doi = tien.filter((t) => sau[t.name] !== moc[t.name]).map((t) => t.name);
+    if (!doi.length) return tep;
+    if (lan === LAN_DUNG) { console.warn(`[sao-luu] sổ tiền vẫn đổi sau ${lan} lần dựng: ${doi.join(', ')}`); return tep; }
+    if (tep.tep) await fs.promises.rm(tep.tep, { force: true });
+  }
+}
+/** Số dòng cả kho — chỉ cho nút tải tay (đếm = quét, không gọi ở lượt đêm). */
+const tongDong = async () => Number((await query(`SELECT ${(await bangDangCo()).map((t) => `(SELECT COUNT(*) FROM ${t.name})`).join(' + ')} AS n`))[0].n);
 
 /** SAOLUU-NHE-1 — tệp "Sao lưu toàn bộ" dạng nén: cùng trang, cùng dòng, cùng cột bỏ với tệp Excel; ghi dần ra đĩa. → { tep, co, sha256, dong, filename } */
 async function dungTepNen(co, moc) {
@@ -476,10 +492,13 @@ async function dungTepSaoLuu(co, moc) {
   return { buffer, filename };
 }
 
-const guiTepXlsx = (res, { buffer, filename }) => {
+/** Gửi tệp Excel; xong khi đã gửi HẾT, bên nhận bỏ giữa chừng → ném (như guiTepNen). */
+const guiTepXlsx = async (res, { buffer, filename }) => {
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-  res.send(buffer);
+  res.setHeader('Content-Length', String(buffer.length));
+  await new Promise((r) => setTimeout(r, 20));   // dựng Excel chiếm trọn tiến trình: nhường một nhịp để thấy bên nhận đã bỏ trong lúc đó
+  await pipeline(Readable.from([buffer]), res);
 };
 
 /**
@@ -492,9 +511,8 @@ router.get('/export-all', authenticate, async (req, res) => {
     if (req.user.role !== 'owner') {
       return res.status(403).json({ error: 'Chỉ owner mới có quyền backup' });
     }
-    const { co, moc } = await chupMoc();
-    if (co.reduce((s, t) => s + (t.key === 'id' ? Number(moc[t.name] || 0) : 0), 0) > EXCEL_TOI_DA_DONG) return await guiTepNen(res, await dungTepNen(co, moc));
-    guiTepXlsx(res, await dungTepSaoLuu(co, moc));
+    if (await tongDong() > EXCEL_TOI_DA_DONG) return await guiTepNen(res, await xuatYen(dungTepNen));
+    await guiTepXlsx(res, await xuatYen(dungTepSaoLuu));
   } catch (err) {
     console.error('[export-all] LOI:', err);
     if (res.headersSent) return res.destroy();
@@ -521,34 +539,34 @@ const cuaKhoa = (nhom, lam) => async (req, res) => {
   }
 };
 // thống kê "lần lấy gần nhất" hỏng KHÔNG được làm mất tệp (lỗi phụ không phá đường chính) — chỉ log, không in khoá
-const ghiLanLay = (khoa, co) => khoaTuDong.ghiLanLay(khoa, co).catch((e) => console.error('[sao-luu-tu-dong] khong ghi duoc lan lay gan nhat:', e.message));
+const ghiLanLay = (khoa, co) => (co === null ? khoaTuDong.ghiLanLayAnh(khoa) : khoaTuDong.ghiLanLay(khoa, co)).catch((e) => console.error('[sao-luu-tu-dong] khong ghi duoc lan lay gan nhat:', e.message));
 router.get('/tu-dong', cuaKhoa('', async (req, res, khoa) => {
   const { dang } = req.query;
   if (dang !== undefined && dang !== 'nen') return res.status(400).json({ error: 'Dạng tệp không hợp lệ', code: 'DANG_SAI' });
-  const { co, moc } = await chupMoc();
+  // ghi "lần lấy" chỉ khi đã gửi HẾT: bên nhận bỏ giữa chừng không tính là đã có bản sao, không thì báo trễ 36 giờ bị mù
   if (dang === 'nen') {
-    const t = await dungTepNen(co, moc);
+    const t = await xuatYen(dungTepNen);
     await guiTepNen(res, t);
-    await ghiLanLay(khoa, t.co);   // sau khi gửi HẾT: bỏ giữa chừng không tính là đã có bản sao
-    return undefined;
+    return ghiLanLay(khoa, t.co);
   }
-  const tep = await dungTepSaoLuu(co, moc);
-  await ghiLanLay(khoa, tep.buffer.length);
+  const tep = await xuatYen(dungTepSaoLuu);
+  await guiTepXlsx(res, tep);
   console.log(`[sao-luu-tu-dong] da gui ${tep.filename} (${tep.buffer.length} byte) cho ${req.ip}`);
-  return guiTepXlsx(res, tep);
+  return ghiLanLay(khoa, tep.buffer.length);
 }));
 
 /**
  * GET /api/pos/backup/tu-dong/anh?sau=<mốc> — SAOLUU-NHE-1: ảnh món, ảnh hoá đơn nhập, tiếng báo… mới hoặc vừa đổi sau `sau` (rỗng = từ đầu), cũ trước.
  * Cùng khoá `posk_`, đếm lượt riêng. 200 tệp nén + X-TQD-Moc (script nhớ, lần sau gửi lại) + X-TQD-Con 1 | 0; không có tấm mới → 204.
  */
-router.get('/tu-dong/anh', cuaKhoa('anh:', async (req, res) => {
+router.get('/tu-dong/anh', cuaKhoa('anh:', async (req, res, khoa) => {
   const sau = nen.docMoc(req.query.sau);
   if (!sau) return res.status(400).json({ error: 'Tham số sau không đúng dạng', code: 'SAU_SAI' });
   const { chon, con } = await nen.anhSau(query, sau, truGiay(60));
-  if (!chon.length) return res.status(204).end();
+  if (!chon.length) { await ghiLanLay(khoa, null); return res.status(204).end(); }
   const t = await nen.ghiTepAnh(query, { backup_date: getNow(), system: 'POS Tứ Quý Đường' }, chon), cuoi = chon[chon.length - 1];
-  return guiTepNen(res, { ...t, filename: `POS-anh-${cuoi.luc.slice(0, 10)}-${cuoi.b}-${cuoi.r}.jsonl.gz` }, { 'X-TQD-Moc': `${cuoi.luc}~${cuoi.b}~${cuoi.r}`, 'X-TQD-Con': con ? '1' : '0' });
+  await guiTepNen(res, { ...t, filename: `POS-anh-${cuoi.luc.slice(0, 10)}-${cuoi.b}-${cuoi.r}.jsonl.gz` }, { 'X-TQD-Moc': `${cuoi.luc}~${cuoi.b}~${cuoi.r}`, 'X-TQD-Con': con ? '1' : '0' });
+  return ghiLanLay(khoa, null);
 }));
 
 /** Cửa quản lý khoá tự động: CHỈ chủ quán; tạo / thu hồi hỏi PIN chủ quán (cùng hàm kiemPinChuQuan của ND-API-1). */
@@ -623,7 +641,7 @@ const docTepTaiLen = (buf) => (nen.laTepNen(buf) ? nen.docTep(buf) : XLSX.read(b
 /** loiGhi + lỗi có mã của docTepTaiLen. */
 const loiKhoiPhuc = (res, err) => (err.code === 'TEP_SAO_LUU_HONG' ? res.status(err.status).json({ error: err.message, code: err.code }) : loiGhi(res, err));
 
-// SAOLUU-NHE-1: tệp ẢNH — chỉ thêm tấm còn thiếu, không ghi đè, không xoá; không dính tiền nên không hỏi PIN, máy đang bán cũng chép được.
+// SAOLUU-NHE-1: tệp ẢNH — thêm tấm còn thiếu, thay tấm cũ hơn, không xoá tấm nào; không dính tiền nên không hỏi PIN, máy đang bán cũng chép được.
 const NK_CHEP_ANH = { cua: 'khoi_phuc_anh', man: 'Sao lưu',
   chup: async (tx, kq) => ({ anh: { ten: 'Khôi phục ảnh', cot: { du_lieu: kq ? kq.chu : 'trước khi khôi phục' } } }) };
 async function xemTepAnh(res, wb) {
@@ -635,11 +653,9 @@ async function xemTepAnh(res, wb) {
   return res.json({ success: true, tep_anh: true, preview });
 }
 async function chepTepAnh(req, res, wb) {
-  const { ds } = await trongGiaoDich((tx) => nk.boc(tx, req, NK_CHEP_ANH, async () => {
-    const kq = await nen.themAnhThieu(tx, wb);
-    return { ds: kq, chu: `đã thêm ${kq.reduce((s, x) => s + x.them, 0)} tấm còn thiếu` };
-  }));
-  return res.json({ success: true, message: 'Đã thêm ảnh còn thiếu', results: ds.map((x) => ({ sheet: x.label, table: x.table, status: 'restored', rows: x.them, total: x.tep, cot_bo_qua: [] })) });
+  const ds = await nen.chepAnh({ query, run }, wb);
+  await nk.ghi(req, NK_CHEP_ANH, async () => ({ chu: `đã chép ${ds.reduce((s, x) => s + x.them, 0)} tấm từ tệp ảnh` }));
+  return res.json({ success: true, message: 'Đã chép ảnh từ tệp', results: ds.map((x) => ({ sheet: x.label, table: x.table, status: 'restored', rows: x.them, total: x.tep, cot_bo_qua: [] })) });
 }
 
 /**

@@ -94,12 +94,14 @@ async function moMay() {
   }
   const db = createClient({ url: 'file:' + fileKho });
   await db.execute('PRAGMA busy_timeout = 5000');
+  await db.execute('PRAGMA journal_mode = WAL');   // kho file: người đọc không bị người ghi khoá (Turso vốn vậy) — ca V1 nạp ví trong lúc máy đang đọc
   const q = async (sql, a = []) => (await db.execute({ sql, args: a })).rows.map((r) => ({ ...r }));
+  const lo = (ds) => db.batch(ds, 'write');
   let ipDem = 10;
   const ipMoi = () => `10.8.${Math.floor(++ipDem / 200)}.${ipDem % 200 + 1}`;
   const goi = (method, duong, { ve, body, ip = ipMoi(), headers = {} } = {}) => goiTho(cong, method, duong, { body, headers: { ...headers, 'cf-connecting-ip': ip, ...(ve ? { Authorization: 'Bearer ' + ve } : {}) } });
   const id = Number((await q("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1"))[0].id);
-  return { q, goi, ipMoi, vePos: jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '1h' }), log: () => log };
+  return { q, lo, cong, goi, ipMoi, vePos: jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '1h' }), log: () => log };
 }
 
 // ═══ M · module trên kho tạm ═══
@@ -121,13 +123,18 @@ async function phanModule() {
     cau.length = 0;
     const da = await gom(N.docTheoMoc(q, A));
     k('M1 đọc đủ 1.003 dòng (mã thưa), đúng thứ tự, không lặp; cột bỏ + cột mốc không ra ngoài', da.length === 1003 && da.every((d, i) => Number(d.id) === (i + 1) * 3 && js(Object.keys(d)) === '["id","ten"]'), `${da.length} ${js(da[0])}`);
-    k('M2 không câu nào dùng OFFSET; kho quét đúng số dòng đọc ra (không tăng bình phương); trang nhẹ thì đọc dày lên', cau.every((c) => !/OFFSET/i.test(c.sql)) && cau.reduce((s, c) => s + c.n, 0) === 1003 && cau.length < 20, `${cau.length} câu`);
+    k('M2 không câu nào dùng OFFSET; kho quét đúng số dòng đọc ra (không tăng bình phương); trang nhẹ thì đọc dày lên', cau.every((c) => !/OFFSET/i.test(c.sql)) && cau.filter((c) => !/PRAGMA/.test(c.sql)).reduce((s, c) => s + c.n, 0) === 1003 && cau.length < 20, `${cau.length} câu`);
     k('M3 bảng có đúng số dòng bằng một lần đọc (5) và bảng trống', (await gom(N.docTheoMoc(q, B))).length === 5 && (await gom(N.docTheoMoc(q, B, { b: null }))).length === 0);
     await q('CREATE TABLE nang (id INTEGER PRIMARY KEY, anh TEXT)');
     await q("WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM s WHERE i < 60) INSERT INTO nang SELECT i, CASE WHEN i > 20 THEN hex(zeroblob(100000)) ELSE '' END FROM s");
     cau.length = 0;
     const dn = await gom(N.docTheoMoc(q, { name: 'nang', key: 'id' }));
     k('M4 gặp dòng nặng (ảnh 200 KB) thì đọc ít lại: đủ 60 dòng, hết đoạn đầu không câu trả lời nào quá 4 MB, các câu cuối ≤ 2 MB', dn.length === 60 && Math.max(...cau.map((c) => c.co)) < 5 * 1024 * 1024 && cau.slice(-3).every((c) => c.co <= 2 * 1024 * 1024), cau.map((c) => `${c.n}:${Math.round(c.co / 1024)}K`).join(' '));
+    await q('CREATE TABLE bien_lai (id INTEGER PRIMARY KEY, tien INTEGER, anh BLOB)');
+    await q('WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM s WHERE i < 50) INSERT INTO bien_lai SELECT i, i, zeroblob(100000) FROM s');
+    cau.length = 0;
+    const bl = await gom(N.docTheoMoc(q, { name: 'bien_lai', key: 'id', boCot: ['anh'] }));
+    k('M4b cột bỏ (ảnh biên lai) không bị kéo khỏi kho: câu đọc không nhắc tới nó, đủ 50 dòng', bl.length === 50 && js(Object.keys(bl[0])) === '["id","tien"]' && cau.every((c) => /PRAGMA/.test(c.sql) || !/\*|anh/.test(c.sql)), cau.map((c) => c.sql).slice(0, 2).join(' | '));
     // đơn chen giữa: chụp mốc → đọc a → bán thêm (a + b) → đọc b: dòng con của đơn mới KHÔNG được ra tệp
     const moc = await N.mocCuoi(q, [A, B, CH]);
     const a1 = await gom(N.docTheoMoc(q, A, moc));
@@ -153,9 +160,9 @@ async function phanModule() {
       && wb.Sheets._Metadata.dongSan[0].backup_date === 'x' && wb.loai === 'toan_bo');
     const thu = (b) => { try { N.docTep(b); return 'nhận'; } catch (e) { return e.code; } };
     const dong = zlib.gunzipSync(buf).toString().trimEnd().split('\n').map((s) => JSON.parse(s));
-    k('M10 tệp hỏng đều bị từ chối TEP_SAO_LUU_HONG: đứt đuôi nén · thiếu dòng cuối · mất một dòng giữa · dòng lệch cột · còn dòng sau dòng cuối · định dạng lạ · bản mới hơn · hai trang trùng tên',
+    k('M10 tệp hỏng đều bị từ chối TEP_SAO_LUU_HONG: đứt đuôi nén · thiếu dòng cuối · mất một dòng giữa · dòng lệch cột · còn dòng sau dòng cuối · định dạng lạ · loại lạ · bản mới hơn · hai trang trùng tên',
       [buf.subarray(0, buf.length - 20), nenTay(dong.slice(0, -1)), nenTay([...dong.slice(0, 5), ...dong.slice(6)]), nenTay([DAU, { trang: 'T', bang: 't', cot: ['a', 'b'] }, [1], { het: true, dong: 1 }]),
-        nenTay([DAU, { het: true, dong: 0 }, { trang: 'T', bang: 't', cot: [] }]), nenTay([{ khac: 1 }, { het: true, dong: 0 }]), nenTay([{ ...DAU, ban: 2 }, { het: true, dong: 0 }]),
+        nenTay([DAU, { het: true, dong: 0 }, { trang: 'T', bang: 't', cot: [] }]), nenTay([{ khac: 1 }, { het: true, dong: 0 }]), nenTay([{ ...DAU, ban: 2 }, { het: true, dong: 0 }]), nenTay([{ ...DAU, loai: 'khac' }, { het: true, dong: 0 }]),
         nenTay([DAU, { trang: 'T', bang: 't', cot: [] }, { trang: 'T', bang: 't', cot: [] }, { het: true, dong: 0 }]), zlib.gzipSync('chữ thường')].every((b) => thu(b) === 'TEP_SAO_LUU_HONG')
       && thu(nenTay([DAU, { het: true, dong: 0 }])) === 'nhận');
   });
@@ -174,6 +181,9 @@ async function phanModule() {
     await dat1({ tao: gio(100), lay: gio(35.9) }); kq.g359 = [await sk(G), (await K.trangThai()).tre];
     await dat1({ tao: gio(100), lay: gio(36.1) }); kq.g361 = [await sk(G), (await K.trangThai()).tre]; kq.dem = await sk('2026-12-30T07:59:59'); kq.sang = await sk('2026-12-30T08:00:00');
     await dat1({ tao: gio(36.1) }); kq.chuaLay = await sk(G);
+    const anh = async (h) => { await dat1({ tao: gio(100), lay: gio(1) }); await kho.run(`UPDATE pos_settings SET value = json_set(value, '$.lay_anh_luc', ?) WHERE key = ?`, [h === null ? null : gio(h), K.KHOA_CAI_DAT]); return (await K.trangThai()).tre; };
+    const ka = [await anh(null), await anh(35.9), await anh(36.1)];
+    k('T1b cửa ảnh: chưa từng lấy (script cũ) → không kêu; đã từng lấy mà quá 36 giờ → trễ', js(ka) === '[false,false,true]', js(ka));
     k('T1 không khoá / khoá vừa tạo / lấy 35 giờ 54 phút trước → không báo; 36 giờ 6 phút → báo một mã theo ngày, thẻ Cài đặt có cờ trễ; chưa lấy lần nào thì tính từ lúc tạo khoá',
       kq.chua === '' && kq.moi === '' && js(kq.g359) === '["",false]' && js(kq.g361) === '["sl:2026-12-30",true]' && kq.chuaLay === 'sl:2026-12-30', js(kq));
     k('T2 trước 8 giờ sáng không báo, từ 8 giờ thì báo', kq.dem === '' && kq.sang === 'sl:2026-12-30', js(kq));
@@ -214,7 +224,7 @@ async function phanMay() {
     const xt = wb.SheetNames.filter((s) => s !== '_Metadata'), ndT = 'Nội dung App (JSON)';
     const lech = xt.filter((s) => { const x = XLSX.utils.sheet_to_json(wb.Sheets[s], { defval: null }), y = n.trang[s]?.dong; if (!y) return true;
       if (s === ndT) return boGio(x) !== boGio(y);
-      return s === 'Cài đặt' ? x.length !== y.length : js(x) !== js(y); });
+      return js(x) !== js(y); });
     k('C3 CÙNG mọi trang và từng ô với tệp Excel; tệp nén chỉ hơn đúng trang Nhật ký Cài đặt', xt.length > 60 && !lech.length && js(n.thuTu.filter((s) => !xt.includes(s))) === js(['Nhật ký Cài đặt']) && n.trang['Nhật ký Cài đặt'].dong.length > 0, `${xt.length} trang · lệch ${lech.join(', ')} · hơn ${n.thuTu.filter((s) => !xt.includes(s))}`);
     const chu = zlib.gunzipSync(nen.b).toString(), bamNv = (await A.q('SELECT password FROM pos_users')).map((d) => d.password);
     k('C4 tệp nén không mang bí mật: băm mật khẩu nhân viên, băm PIN, khoá sao lưu (và băm của nó); chữ khách có xuống dòng, dấu nháy giữ nguyên', bamNv.length > 0 && bamNv.every((b) => !chu.includes(b)) && !chu.includes(sha(khoa)) && !chu.includes(khoa) && !/\$2[aby]\$/.test(chu)
@@ -223,8 +233,35 @@ async function phanMay() {
     await tu('?dang=nen'); await new Promise((r) => setTimeout(r, 200));
     const t2 = await A.goi('GET', '/api/pos/backup/khoa-tu-dong', { ve: A.vePos });
     k('C5 lấy tệp nén ghi "lần Google lấy gần nhất" (giờ + cỡ đúng tệp nén), không còn trễ; không sót tệp tạm; log không có khoá', tt.j.data?.lay_luc && Math.abs(t2.j.data?.lay_co - nen.b.length) < 4096 && t2.j.data?.tre === false && soTam() === 0 && !A.log().includes(khoa.slice(5)), js(t2.j.data) + ' sót ' + soTam());
+    // bên nhận bỏ giữa chừng (Google hết giờ chờ) → KHÔNG tính là đã lấy, ở cả hai dạng; máy vẫn sống, không sót tệp
+    const bo = [];
+    for (const d of ['', '?dang=nen']) {
+      await A.q("UPDATE pos_settings SET value = json_set(value, '$.lay_luc', 'cu') WHERE key = 'khoa_sao_luu_pos'");
+      await new Promise((ok) => { const y = http.request({ agent: false, host: '127.0.0.1', port: A.cong, path: CUA + d, headers: { Authorization: 'Bearer ' + khoa, 'cf-connecting-ip': A.ipMoi() } }); y.on('error', ok); y.end(); y.on('socket', (s) => s.on('connect', () => setTimeout(() => { y.destroy(); ok(); }, 8))); });
+      await new Promise((r) => setTimeout(r, 2500));
+      bo.push((await A.goi('GET', '/api/pos/backup/khoa-tu-dong', { ve: A.vePos })).j.data?.lay_luc);
+    }
+    await tu(); await new Promise((r) => setTimeout(r, 300));
+    const du = (await A.goi('GET', '/api/pos/backup/khoa-tu-dong', { ve: A.vePos })).j.data?.lay_luc;
+    k('C7 bên nhận bỏ giữa chừng → "lần lấy" KHÔNG đổi ở cả Excel lẫn tệp nén (báo trễ không bị mù); lấy đủ thì đổi; không sót tệp tạm', js(bo) === '["cu","cu"]' && /^\d{4}-/.test(du) && soTam() === 0, js([bo, du, soTam()]));
     const cam = [await tu('?dang=nen', { khoa: 'posk_' + 'A'.repeat(43) }), await A.goi('GET', CUA + '?dang=nen', { ve: A.vePos }), await A.goi('GET', CUA + '?dang=nen'), await tu('/anh', { khoa: 'posk_' + 'A'.repeat(43) }), await A.goi('GET', CUA + '/anh', { ve: A.vePos }), await A.goi('GET', CUA + '/anh')];
     k('C6 khoá sai / vé POS / không khoá → 401 CHUA_DANG_NHAP ở cả hai cửa', cam.every((r) => r.status === 401 && r.j.code === 'CHUA_DANG_NHAP'), cam.map(moTa).join(' | '));
+  });
+
+  muc('[V] Khách nạp ví đúng lúc đang dựng tệp');
+  await doan('V', async () => {
+    const V = "SELECT COALESCE(SUM(balance), 0) AS n FROM pos_wallets", S = "SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions";
+    await A.q("INSERT INTO pos_wallets (phone, balance) VALUES ('0900000001', 0)").catch(() => {});
+    // nhiều dòng cho lượt dựng kéo dài, rồi nạp ví liên tục 1 giây đầu (cộng ví + ghi sổ trong một lô như ghiVi)
+    await A.q("WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM s WHERE i < 15000) INSERT INTO pos_sync_logs (type, status) SELECT 't', 'success' FROM s");
+    const cho = tu('?dang=nen');
+    let n = 0;
+    for (; n < 6; n++) { await A.lo(["UPDATE pos_wallets SET balance = balance + 1000 WHERE phone = '0900000001'", "INSERT INTO pos_balance_transactions (customer_phone, type, amount, balance_before, balance_after, created_at) VALUES ('0900000001', 'topup', 1000, 0, 0, '2026-12-01T10:00:00')"]); await new Promise((r) => setTimeout(r, 40)); }
+    const tl = await cho;
+    if (tl.status !== 200) return k('V1 — không lấy được tệp', false, moTa(tl) + A.log().split('\n').filter((l) => /LOI|rror/.test(l)).slice(-4).join(' / '));
+    const t = docNen(tl.b), vi = t.trang['Số dư'].dong.reduce((s, d) => s + d.balance, 0), so = t.trang['Giao dịch số dư'].dong.reduce((s, d) => s + d.amount, 0);
+    k('V1 số dư ví trong tệp BẰNG tổng sổ ví trong tệp dù có 6 lần nạp chen giữa (tệp khôi phục được)', n === 6 && vi === so && vi === Number((await A.q(V))[0].n) && so === Number((await A.q(S))[0].n), `ví ${vi} · sổ ${so}`);
+    await A.q('DELETE FROM pos_sync_logs'); await A.q("DELETE FROM pos_balance_transactions"); await A.q("UPDATE pos_wallets SET balance = 0");
   });
 
   muc('[A] Ảnh gửi dần');
@@ -263,9 +300,23 @@ async function phanMay() {
     const truoc = (await A.q('SELECT COUNT(*) AS n FROM pos_anh_mon'))[0].n;
     const kp = await gui('restore', l1.r.b);
     const sau = (await A.q('SELECT COUNT(*) AS n FROM pos_anh_mon'))[0].n, d905 = (await A.q('SELECT du_lieu FROM pos_anh_mon WHERE product_id = 905'))[0].du_lieu, d901 = (await A.q('SELECT du_lieu, sua_luc FROM pos_anh_mon WHERE product_id = 901'))[0];
-    k('A7 khôi phục tệp ảnh trên máy đang bán: thêm đúng 2 tấm thiếu, tấm đã đổi GIỮ bản mới; xem trước báo là tệp ảnh; quản lý → 403', xem.status === 200 && xem.j.tep_anh === true && xem.j.preview?.[0]?.fileRows === 60 && qly.every((r) => r.status === 403)
+    k('A7 khôi phục tệp ảnh trên máy đang bán: thêm đúng 2 tấm thiếu, tấm đã đổi (mới hơn tệp) GIỮ bản mới; xem trước báo là tệp ảnh; quản lý → 403', xem.status === 200 && xem.j.tep_anh === true && xem.j.preview?.[0]?.fileRows === 60 && qly.every((r) => r.status === 403)
       && kp.status === 200 && Number(sau) === Number(truoc) + 2 && d905 === 'doi' && d901?.du_lieu === 'anh1' && d901.sua_luc === T0 && kp.j.results?.[0]?.rows === 2 && kp.j.results[0].total === 60, `${truoc}→${sau} ${d905} ${moTa(kp)} ${js(kp.j.results)}`);
-    k('A8 ghi một dòng Nhật ký Cài đặt', (await A.q("SELECT moi FROM pos_nhat_ky_cai_dat WHERE cua = 'khoi_phuc_anh'")).map((d) => d.moi).join() === 'đã thêm 2 tấm còn thiếu', js(await A.q("SELECT * FROM pos_nhat_ky_cai_dat WHERE cua = 'khoi_phuc_anh'")));
+    k('A8 ghi một dòng Nhật ký Cài đặt', (await A.q("SELECT moi FROM pos_nhat_ky_cai_dat WHERE cua = 'khoi_phuc_anh'")).map((d) => d.moi).join() === 'đã chép 2 tấm từ tệp ảnh', js(await A.q("SELECT * FROM pos_nhat_ky_cai_dat WHERE cua = 'khoi_phuc_anh'")));
+    await A.q("UPDATE pos_anh_mon SET du_lieu = 'cu', sua_luc = '2026-11-01T00:00:00' WHERE product_id = 905");
+    const kp4 = await gui('restore', l4.r.b), sau4 = (await A.q('SELECT du_lieu, sua_luc FROM pos_anh_mon WHERE product_id = 905'))[0];
+    await gui('restore', l1.r.b);
+    const cuoi4 = (await A.q('SELECT du_lieu FROM pos_anh_mon WHERE product_id = 905'))[0].du_lieu;
+    k('A7b tấm trong tệp MỚI HƠN tấm đang có → thay; chép tiếp tệp đêm cũ hơn → KHÔNG quay lại ảnh cũ (thứ tự nào cũng ra ảnh cuối)', kp4.j.results?.[0]?.rows === 1 && js(sau4) === js({ du_lieu: 'doi', sua_luc: '2026-12-03T08:00:00' }) && cuoi4 === 'doi', js([sau4, cuoi4]));
+    const thieu = await gui('restore', nenTay([{ ...DAU, loai: 'anh' }, { trang: 'Ảnh món', bang: 'pos_anh_mon', cot: ['kieu'] }, ['x'], { het: true, dong: 1 }]));
+    k('A7c tệp ảnh thiếu cột → 400 câu rõ, không phải lỗi máy chủ', thieu.status === 400 && thieu.j.code === 'TEP_SAO_LUU_HONG', moTa(thieu));
+    const AP = require(path.join(SV, 'kho', 'anhPhieu.js'));
+    await AP.chepAnh({ run: (s, a) => A.q(s, a) }, 7, 8);   // chủ quán sửa phiếu nhận = phiếu mới + chép ảnh
+    await A.q("UPDATE kho_anh_phieu SET tao_luc = strftime('%Y-%m-%dT%H:%M:%S', tao_luc, '-2 minutes') WHERE phieu_id = 8");   // như đã qua hai phút
+    const l7 = await lay(l6.r.h['x-tqd-moc']);
+    k('A10 sửa phiếu nhận: ảnh hoá đơn của phiếu MỚI được gửi ở lần lấy sau (không nằm sau mốc cũ)', gop([l7]).some((s) => s.startsWith('kho_anh_phieu:') && s.endsWith(':hoadon')), js(gop([l7])));
+    const tt = (await A.goi('GET', '/api/pos/backup/khoa-tu-dong', { ve: A.vePos })).j.data;
+    k('A11 thẻ Sao lưu biết ảnh đã cất tới lúc nào', /^\d{4}-\d\d-\d\dT/.test(tt?.lay_anh_luc || '') && tt.tre === false, js(tt));
     const la = nenTay([{ ...DAU, loai: 'anh' }, { trang: 'Ảnh món', bang: 'pos_users', cot: ['id', 'username'] }, [999, 'ke_gian'], { het: true, dong: 1 }]);
     const kl = await gui('restore', la);
     k('A9 tệp ảnh khai bảng ngoài danh sách ảnh (pos_users) → không ghi gì vào bảng đó', kl.status === 200 && js(kl.j.results) === '[]' && !(await A.q("SELECT id FROM pos_users WHERE username = 'ke_gian'")).length, moTa(kl));
@@ -302,7 +353,7 @@ async function phanMay() {
     const kieu = (t) => ({ headers: { get: () => t } });
     k('E3 tên tệp tải về theo đúng loại nhận được (nén → .jsonl.gz, Excel giữ .xlsx) ở cả Cài đặt lẫn api.download (màn Dọn dữ liệu thử)', ten('POS-backup-2026.xlsx', kieu('application/gzip')) === 'POS-backup-2026.jsonl.gz' && ten('POS-backup-2026.xlsx', kieu('application/vnd…')) === 'POS-backup-2026.xlsx' && ten('a.pdf', kieu(null)) === 'a.pdf'
       && /a\.download = tenTepTai\(`POS-backup-/.test(cd) && /link\.download = tenTepTai\(/.test(api));
-    k('E4 màn Sao lưu nhận tệp .gz, tệp ảnh nói rõ "chỉ thêm ảnh còn thiếu"; thẻ tự động báo đỏ khi trễ', /accept="\.xlsx,\.gz"/.test(cd) && /\\\.\(xlsx\|gz\)\$\/i\.test\(file\.name\)/.test(cd) && /laTepAnh \? 'Tệp ảnh: chỉ thêm ảnh còn thiếu/.test(cd) && /<LoiO loi=\{tt\?\.tre && /.test(th));
+    k('E4 màn Sao lưu nhận tệp .gz, tệp ảnh nói rõ không xoá ảnh nào; thẻ tự động báo đỏ khi trễ và nói ảnh đã cất chưa', /accept="\.xlsx,\.gz"/.test(cd) && /\\\.\(xlsx\|gz\)\$\/i\.test\(file\.name\)/.test(cd) && /laTepAnh \? 'Tệp ảnh: thêm ảnh còn thiếu hoặc mới hơn, không xoá ảnh nào/.test(cd) && /tt\.lay_anh_luc \? /.test(th) && /<LoiO loi=\{tt\?\.tre && /.test(th));
   });
 }
 
