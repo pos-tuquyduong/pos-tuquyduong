@@ -461,10 +461,10 @@ async function thuMan(ap) {
     globalThis.fetch = async () => new Response(JSON.stringify({ tables: [{ name: 'pos_users', label: 'Nhân viên', count: 2 }], totalRows: 2 }), { status: 200 });
     const sl = async (vai, ds) => (await veSt({}, { auth: quyenLa(vai, ds), sp: new URLSearchParams('the=backup') }))();
     // đếm NÚT / nhãn tải và cột "Tải về" — không dò chữ (phần "Hướng dẫn" có nhắc chữ "Tải tất cả")
-    const nutSl = (cay) => [nutCo(cay, 'Tải tất cả').length, nutCo(cay, 'Chọn file .xlsx để khôi phục').length, duyet(cay, (e) => e.type === 'th' && chuCua(e) === 'Tải về').length];
+    const nutSl = (cay) => [nutCo(cay, 'Tải tất cả').length, nutCo(cay, 'Chọn tệp để khôi phục').length, duyet(cay, (e) => e.type === 'th' && chuCua(e) === 'Tải về').length];
     const cSlChu = await sl('owner', []), cSlQl = await sl('manager', ['export_data']);
     const slChu = chuCua(cSlChu), slQl = chuCua(cSlQl);
-    k('V2a Sao lưu — chủ quán: nút "Tải tất cả", cột "Tải về", nhãn "Chọn file .xlsx để khôi phục"', bang(nutSl(cSlChu), [1, 1, 1]), js(nutSl(cSlChu)));
+    k('V2a Sao lưu — chủ quán: nút "Tải tất cả", cột "Tải về", nhãn "Chọn tệp để khôi phục"', bang(nutSl(cSlChu), [1, 1, 1]), js(nutSl(cSlChu)));
     k('V2b Sao lưu — quản lý có export_data: KHÔNG nút tải / khôi phục (máy chủ chỉ chủ quán), thấy "Chỉ chủ quán tải / khôi phục được" + số dòng (K5)',
       bang(nutSl(cSlQl), [0, 0, 0]) && /Chỉ chủ quán tải \/ khôi phục được/.test(slQl) && /pos_users/.test(slQl) && !/Chỉ chủ quán tải/.test(slChu), `${js(nutSl(cSlQl))} ${slQl.slice(0, 120)}`);
     const goiInfo = globalThis.__QR.fch.filter((u) => u.includes('/backup/info'));

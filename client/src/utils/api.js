@@ -121,6 +121,8 @@ async function goiFetch(url, options, han, doc) {
 /** HAN-CHO-1: lối cho các chỗ fetch cũ của màn — đọc HẾT thân trong hạn rồi trả Response mới (màn giữ nguyên res.ok / res.json() / res.blob()). */
 export const fetchCoHan = (url, options = {}, han = hanTheoThan(options.body)) => goiFetch(url, options, han,
   async (r) => new Response(r.status === 204 ? null : await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }));
+/** SAOLUU-NHE-1: kho lớn thì máy chủ đưa tệp nén thay Excel — đặt đuôi theo đúng loại tệp nhận được. */
+export const tenTepTai = (ten, res) => (/gzip/.test(res.headers.get('content-type') || '') ? ten.replace(/\.xlsx$/, '.jsonl.gz') : ten);
 const MA_TRANG_PROXY = [502, 503, 504, 520, 521, 522, 523, 524];   // trang lỗi (không JSON) của Render / Cloudflare đứng trước máy chủ
 
 /** Dựng Error mang theo status + code để nơi gọi phân nhánh được nếu cần. */
@@ -343,7 +345,7 @@ class ApiClient {
     const downloadUrl = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = downloadUrl;
-    link.download = filename || 'download';
+    link.download = tenTepTai(filename || 'download', response);
     document.body.appendChild(link);
     link.click();
     link.remove();

@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { productsApi, usersApi, authApi, api, fetchCoHan, HAN_QUAY, anhTheApi } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
+import { productsApi, usersApi, authApi, api, fetchCoHan, tenTepTai, HAN_QUAY, anhTheApi } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
 import ThuLai from '../components/ThuLai';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { dinhDangTien, dinhDangSo } from '../utils/hoaDon';   // LOI-NHO-1 C: số tiền "107.750đ" / số điểm "1.250" một kiểu (không theo ngôn ngữ máy)
@@ -202,6 +202,7 @@ export default function Settings() {
   const [exporting, setExporting] = useState(false);
   const [restorePreview, setRestorePreview] = useState(null);
   const [restoreFile, setRestoreFile] = useState(null);
+  const [laTepAnh, setLaTepAnh] = useState(false);   // SAOLUU-NHE-1: tệp ảnh chỉ thêm tấm còn thiếu
   const [showRestoreConfirm, setShowRestoreConfirm] = useState(false);
   const [tomTatSo, setTomTatSo] = useState(null);   // KHOIPHUC-1: tệp có sổ tiền (máy trống) → tóm tắt + hỏi PIN chủ quán
   const [hoiPinSo, setHoiPinSo] = useState(false);
@@ -737,7 +738,7 @@ export default function Settings() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `POS-backup-${ngayVN()}.xlsx`;
+      a.download = tenTepTai(`POS-backup-${ngayVN()}.xlsx`, res);
       a.click();
       URL.revokeObjectURL(url);
       baoXong('Đã tải file backup');
@@ -774,8 +775,8 @@ export default function Settings() {
     const file = e.target.files[0];
     if (!file) return;
 
-    if (!file.name.endsWith('.xlsx')) {
-      baoLoi('Chưa đọc file khôi phục được', 'Vui lòng chọn file .xlsx');
+    if (!/\.(xlsx|gz)$/i.test(file.name)) {
+      baoLoi('Chưa đọc file khôi phục được', 'Vui lòng chọn file sao lưu đuôi .xlsx hoặc .gz');
       e.target.value = '';
       return;
     }
@@ -795,6 +796,7 @@ export default function Settings() {
       const data = await res.json();
       if (data.success) {
         setRestorePreview(data.preview);
+        setLaTepAnh(!!data.tep_anh);
         setTomTatSo(data.tom_tat || null);
         setRestoreFile(file);
         setShowRestoreConfirm(true);
@@ -1107,7 +1109,7 @@ export default function Settings() {
           ) : tab === 'backup' ? (
             /* TAB SAO LƯU */
             <>
-              <div className="card-title"><Database className="ic" size="1em" /> Sao lưu & Khôi phục (Excel)</div>
+              <div className="card-title"><Database className="ic" size="1em" /> Sao lưu & Khôi phục</div>
 
               {backupInfo?.error && (
                 <div style={{ background: 'var(--do-nhat)', color: 'var(--do)', padding: '0.75rem 1rem', borderRadius: 8, marginBottom: '1rem', fontSize: 13.5 }}>
@@ -1136,7 +1138,7 @@ export default function Settings() {
                       disabled={exporting}
                       style={{ fontSize: '0.85rem' }}
                     >
-                      {exporting ? 'Đang xuất...' : <><Download className="ic" size="1em" /> Tải tất cả (.xlsx)</>}
+                      {exporting ? 'Đang xuất...' : <><Download className="ic" size="1em" /> Tải tất cả</>}
                     </button> : <span style={{ fontSize: '0.85rem', color: 'var(--phu)' }}>Chỉ chủ quán tải / khôi phục được</span>}   {/* QUYEN-RA-1 L3 */}
                   </div>
 
@@ -1187,15 +1189,15 @@ export default function Settings() {
                 borderRadius: '8px',
                 marginBottom: '1rem'
               }}>
-                <strong><TriangleAlert className="ic" size="1em" /> Khôi phục từ file Excel</strong>
+                <strong><TriangleAlert className="ic" size="1em" /> Khôi phục từ tệp sao lưu</strong>
                 <p style={{ margin: '0.5rem 0', fontSize: '0.9rem', color: 'var(--phu)' }}>
-                  Upload file .xlsx đã backup trước đó. Dữ liệu hiện tại sẽ bị ghi đè.
+                  Chọn tệp sao lưu đã tải hoặc lấy từ Google Drive. Dữ liệu hiện tại sẽ bị ghi đè, riêng tệp ảnh chỉ thêm ảnh còn thiếu.
                 </p>
                 <label className="btn btn-outline" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Upload size={16} /> Chọn file .xlsx để khôi phục
+                  <Upload size={16} /> Chọn tệp để khôi phục
                   <input 
                     type="file" 
-                    accept=".xlsx" 
+                    accept=".xlsx,.gz" 
                     style={{ display: 'none' }} 
                     onChange={handleRestoreFile}
                     disabled={restoring}
@@ -1213,10 +1215,10 @@ export default function Settings() {
                 <strong><Lightbulb className="ic" size="1em" /> Hướng dẫn:</strong>
                 <ul style={{ margin: '0.5rem 0 0 1rem', padding: 0 }}>
                   <li>Nên backup định kỳ mỗi ngày</li>
-                  <li>"Tải tất cả" → 1 file Excel chứa toàn bộ data</li>
+                  <li>"Tải tất cả" → một tệp chứa toàn bộ dữ liệu: Excel khi kho còn nhỏ, tệp nén .gz khi kho đã lớn</li>
                   <li>Tải từng bảng để kiểm tra hoặc chỉnh sửa riêng</li>
                   <li>Khôi phục: upload file đã tải → xem preview → xác nhận</li>
-                  <li>Tiếng của quán không nằm trong sao lưu — mất thì tải lại</li>   {/* AM-THANH-1 */}
+                  <li>Ảnh và tiếng báo của quán không nằm trong tệp này, Google Drive cất riêng mỗi đêm</li>   {/* AM-THANH-1, SAOLUU-NHE-1 */}
                 </ul>
               </div>
               {isAdmin && <KhoaSaoLuuPos />}   {/* SAOLUU-DEM-1: sao lưu tự động lên Google Drive — chỉ chủ quán */}
@@ -1835,7 +1837,7 @@ export default function Settings() {
             </div>
             <div className="modal-body">
               <p style={{ color: 'var(--do)', fontWeight: '500', marginTop: 0 }}>
-                Dữ liệu hiện tại sẽ bị ghi đè bởi file backup!
+                {laTepAnh ? 'Tệp ảnh: chỉ thêm ảnh còn thiếu, ảnh đang có giữ nguyên.' : 'Dữ liệu hiện tại sẽ bị ghi đè bởi file backup!'}
               </p>
               {tomTatSo && (
                 <div style={{ border: '1px solid var(--do)', borderRadius: 8, padding: 10, marginBottom: 10, fontSize: '0.9rem' }}>
@@ -1884,7 +1886,7 @@ export default function Settings() {
                 onClick={confirmRestore}
                 disabled={restoring}
               >
-                {restoring ? 'Đang khôi phục...' : <><TriangleAlert className="ic" size="1em" /> {tomTatSo ? 'Khôi phục sổ tiền vào máy trống' : 'Xác nhận ghi đè'}</>}
+                {restoring ? 'Đang khôi phục...' : <><TriangleAlert className="ic" size="1em" /> {laTepAnh ? 'Thêm ảnh còn thiếu' : tomTatSo ? 'Khôi phục sổ tiền vào máy trống' : 'Xác nhận ghi đè'}</>}
               </button>
             </div>
           </div>

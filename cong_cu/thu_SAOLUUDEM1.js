@@ -112,10 +112,10 @@ async function main() {
   const bk = doc(path.join(SV, 'routes', 'backup.js'));
   const route = (duong) => { const i = bk.indexOf(`'${duong}'`); return i < 0 ? '' : bk.slice(i).split(/\nrouter\./)[0]; };   // chỉ thân MỘT route (tới `router.` kế tiếp)
   const dung = bk.split('async function dungTepSaoLuu')[1]?.split(/\nrouter\./)[0] || '';   // thân hàm (tới route kế tiếp)
-  k('A1a backup.js có hàm dungTepSaoLuu (có XLSX.write + bangDangCo); hai route /export-all, /tu-dong KHÔNG tự dựng tệp (không XLSX. / book_new / readTablePaged / bangDangCo)',
-    /XLSX\.write\(/.test(dung) && /bangDangCo\(\)/.test(dung) && ['/export-all', '/tu-dong'].every((d) => route(d) !== '' && !/XLSX\.|book_new|readTablePaged|bangDangCo/.test(route(d))),
+  k('A1a backup.js có hàm dungTepSaoLuu (có XLSX.write + docBang); hai route /export-all, /tu-dong KHÔNG tự dựng tệp (không XLSX. / book_new / docBang / docTheoMoc / bangDangCo)',
+    /XLSX\.write\(/.test(dung) && /docBang\(/.test(dung) && ['/export-all', '/tu-dong'].every((d) => route(d) !== '' && !/XLSX\.|book_new|docBang|docTheoMoc|bangDangCo/.test(route(d))),
     `thân hàm ${dung.length} ký tự`);
-  k("A1b /export-all và /tu-dong cùng gọi dungTepSaoLuu(", /dungTepSaoLuu\(/.test(route('/export-all')) && /dungTepSaoLuu\(/.test(route('/tu-dong')));
+  k("A1b /export-all và /tu-dong cùng gọi dungTepSaoLuu( với mốc chụp chung của cả lượt (SAOLUU-NHE-1)", ['/export-all', '/tu-dong'].every((d) => /await chupMoc\(\)/.test(route(d)) && /dungTepSaoLuu\(co, moc\)/.test(route(d))));
   const khoaMd = doc(path.join(SV, 'utils', 'khoaSaoLuuPos.js'));
   k(`B1a khoaSaoLuuPos.js xuất KHOA_CAI_DAT = '${KHOA_DB}' (tên khoá riêng một chỗ)`, new RegExp(`KHOA_CAI_DAT\\s*=\\s*'${KHOA_DB}'`).test(khoaMd) && /KHOA_CAI_DAT/.test(doc(path.join(SV, 'routes', 'settings.js'))));
   k('S1 khoaSaoLuuPos.js: so băm bằng crypto.timingSafeEqual (không === / == / Buffer.compare trên băm); ghiLanLay chỉ ghi khi dòng vẫn là khoá vừa dùng (json_extract ma_bam)',

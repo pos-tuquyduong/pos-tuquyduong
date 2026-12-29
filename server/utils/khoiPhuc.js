@@ -13,7 +13,8 @@ const { chuanHoaGio } = require('./chuanHoaGio');   // GIO-VN-1: bản sao lưu 
 const { getNow } = require('./helpers');
 const { quaConHan } = require('./viKhach');
 
-const docTrang = (ws) => XLSX.utils.sheet_to_json(ws, { defval: null });
+// SAOLUU-NHE-1: trang của tệp nén (saoLuuNen.docTep) đã là các dòng — cùng khuôn với trang Excel đọc ra (ô trống = null, __rowNum__).
+const docTrang = (ws) => (ws.dongSan ? [...ws.dongSan] : XLSX.utils.sheet_to_json(ws, { defval: null }));
 const docMeta = (wb) => (wb.Sheets._Metadata ? docTrang(wb.Sheets._Metadata)[0] || {} : {});
 // MỘT tên trang cho xuất và đọc lại: Excel cắt tên trang ở 31 ký tự (hai trang mã Ahamove dài hơn — trước KHOIPHUC-1 đọc lại không nhận ra).
 const tenTrang = (t) => t.label.substring(0, 31);

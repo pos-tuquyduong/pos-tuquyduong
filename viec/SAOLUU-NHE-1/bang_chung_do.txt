@@ -1,0 +1,12 @@
+SAOLUU-NHE-1 — bài thử mới / sửa chạy trên main 0d4c04b0 (chép bài sang bản trải của gốc):
+  cong_cu/thu_SAOLUUNHE1.js         ✗ Module sập (chưa có saoLuuNen.js) · C sập (?dang=nen vẫn trả Excel) · A1 · A sập · K2 · K3 · K4 · E1 · E3 · E4     2 đạt · 10 hỏng
+  cong_cu/thu_SAOLUUDEM1.js         ✗ A1b (chưa chụp mốc chung)                                                                                        39 đạt · 1 hỏng
+  cong_cu/thu_QUYENRA1.js           ✗ V2a (nhãn nút khôi phục)                                                                                         76 đạt · 1 hỏng
+  cong_cu/thu_AMTHANH1.js           ✗ G13 (câu nói ảnh, tiếng báo nằm ở đâu)                                                                           151 đạt · 1 hỏng
+  cong_cu/thu_KHOIPHUC1_dien_tap.js ✗ A1 – A5 (cửa tự động chưa trả tệp nén)                                                                           52 đạt · 5 hỏng
+Sau khi sửa + build: 38 · 40 · 77 · 152 · 57 đạt, 0 hỏng. Diễn tập: 5 máy trống nhận Excel + 5 máy trống nhận tệp nén, mọi trang bằng máy gốc từng ô, 0 lệch sổ.
+SỐ CA cong_cu/thu_SAOLUUNHE1.js: 38
+SỐ CA cong_cu/thu_SAOLUUDEM1.js: 40
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
+SỐ CA cong_cu/thu_AMTHANH1.js: 152
+SỐ CA cong_cu/thu_KHOIPHUC1_dien_tap.js: 57

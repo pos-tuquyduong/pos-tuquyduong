@@ -28,12 +28,14 @@ function kiemLoaiTin(ds, vaiTro) {
   return [...new Set(ds)].filter((m) => !LOAI_TIN[m].chiNguoiDuyet || laNguoiDuyet(vaiTro));
 }
 
-/** Máy (loại tin đã bật) có nhận sự kiện s không. Cần duyệt: id phải nằm trong tóm tắt Cần duyệt của CHÍNH chủ máy (tt = viec/duLieu.tomTat). */
-const nhanDuoc = (s, loaiTin, tt) => loaiTin.includes(s.loai) && (s.loai !== 'can_duyet' || !!tt?.[s.nhom]?.includes(s.id));
+/** SAOLUU-NHE-1: tin "sao lưu trễ" không có công tắc riêng — tới mọi máy CHỦ QUÁN đã bật báo (loại nào cũng được).
+ *  Máy (loại tin đã bật) có nhận sự kiện s không. Cần duyệt: id phải nằm trong tóm tắt Cần duyệt của CHÍNH chủ máy (tt = viec/duLieu.tomTat). */
+const nhanDuoc = (s, loaiTin, tt, vaiTro) => (s.loai === 'sao_luu' ? vaiTro === 'owner' && loaiTin.length > 0 : loaiTin.includes(s.loai) && (s.loai !== 'can_duyet' || !!tt?.[s.nhom]?.includes(s.id)));
 
 /** Sự kiện → thân tin cho sw.js. Không SĐT, tên khách, số tiền (màn khoá ai cũng thấy). */
 function noiDung(s) {
   if (s.loai === 'don_app') return { tieu_de: 'Đơn App mới', noi_dung: `Đơn App mới #${s.so}`, url: '/orders?loc=app', tag: s.ma };
+  if (s.loai === 'sao_luu') return { tieu_de: 'Sao lưu', noi_dung: 'Hơn một ngày rưỡi chưa có bản sao lưu mới trên Google Drive', url: '/settings?the=backup', tag: 'sao_luu' };
   return { tieu_de: 'Cần duyệt', noi_dung: `Có 1 yêu cầu cần duyệt: ${LOAI[s.loai_viec]?.ten || 'Việc'}`, url: '/viec?tab=can-duyet', tag: s.ma };
 }
 

@@ -598,6 +598,7 @@ chayBaiThat('cong_cu/thu_KHOCHAM1.js');   // KHO-CHAM-1: trả lời kho > 64 Ki
 chayBaiThat('cong_cu/thu_BOMANCU1.js');   // BO-MAN-CU-1: một màn Bán hàng; đường tạo đơn thẳng chỉ tiền mặt (ví / mẹ / CK / nợ qua phiên); tạm ngưng gói mọi lối
 chayBaiThat('cong_cu/thu_TIENKHOA2.js');   // TIEN-KHOA-2: bỏ trừ tay ví; điều chỉnh ví cần PIN chủ quán; chặn đổi tiền mặt → CK; thu nợ chỉ tiền mặt
 chayBaiThat('cong_cu/thu_SAOLUUDEM1.js');   // SAOLUU-DEM-1: cửa sao lưu tự động /api/pos/backup/tu-dong — khoá posk_ chỉ đọc, không lộ ở Cài đặt / tệp xuất, khôi phục giữ nguyên khoá
+chayBaiThat('cong_cu/thu_SAOLUUNHE1.js', MT_SACH);   // SAOLUU-NHE-1: tệp sao lưu nén ghi dần (theo mốc, không OFFSET) = tệp Excel từng ô, ảnh gửi dần không lỡ tấm nào, khôi phục đọc cả hai dạng cùng cổng chặn, trễ 36 giờ báo chủ quán
 chayBaiThat('cong_cu/thu_NDAPI1.js');   // ND-API-1: kho nội dung App KH /api/nd (nhà riêng server/nd/, vé riêng, CORS riêng, 409, xuất / nhập, khoá sao lưu)
 chayBaiThat('cong_cu/thu_NDHEN1.js');   // ND-HEN-1: hẹn giờ đăng nội dung App — cap-nhat có luc, /hen, nhịp đăng bù, tranh nhau, xuất / nhập lịch
 chayBaiThat('cong_cu/thu_XOAHOAN1.js');   // XOA-HOAN-1: đơn đã hoàn tiền không xoá hẳn (chủ quán T10)
