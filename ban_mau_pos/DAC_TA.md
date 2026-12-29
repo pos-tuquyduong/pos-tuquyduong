@@ -223,7 +223,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
   *Mức giá*: một % cho cả sàn (tròn 1.000đ), hoặc gõ thẳng vào ô giá của món — ô nào cũng gõ được, gõ rồi thì đổi % không đổi giá đó, xoá trống là về theo %. *Báo cáo*: số đơn, tổng, phí, thuế, dự kiến về của sàn. Bật sàn là hiện ngay ở màn Bán hàng và lưu luôn phần đang sửa. Lưu một lần, PIN một lần. Form món và form combo không có phần này. Tiền chênh và topping cũng + % sàn. Giỏ đơn sàn: combo một dòng, ✎ sửa giá CẢ combo (gồm chênh, chưa gồm topping). Bill túi: một dòng + món bên trong, không dòng "không tích điểm".
 
 **Chương trình đặc biệt ở quầy (CT-1c, chủ quán chốt Q1–Q14 ở CT-1b)** — `thu/thu_chuongtrinh.js`
-- `[CHẮC]` Mỗi chương trình đang chạy = một nút ảnh + tên trên thực đơn. Không có chương trình → không vẽ gì. Chỉ đơn Tại quầy: đơn sàn, đơn giao, giỏ có combo / gói nạp / thẻ /
+- `[CHẮC]` Mỗi chương trình đang chạy = một nút ảnh + tên, nằm CÙNG HÀNG với các nhóm món trên thực đơn, kéo ngang để tìm; chương trình đang bật nhảy lên đầu hàng (BH-GON-1, chủ quán 29.12). Không có chương trình → không vẽ nút. Chỉ đơn Tại quầy: đơn sàn, đơn giao, giỏ có combo / gói nạp / thẻ /
   gift card → nút mờ kèm một câu lý do.
 - `[CHẮC]` Bấm → hỏi "Đã xem <giấy tờ>?" (chương trình không cần giấy thì bật ngay). Bấm lại = bỏ, về giá thường. Bỏ khách, đổi sang khách khác, đổi kênh, đơn mới → tự bỏ.
   Bật rồi mới chọn khách thì giữ.

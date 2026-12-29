@@ -553,7 +553,7 @@ function khungMan(cong) {
       if (typeof el !== 'object') return [String(el)];
       const { type, props: p } = el;
       if (type === FRAG) return veNut(p.children, duong + '~', gap);
-      if (typeof type === 'function' && mo.includes(type.name)) {
+      if (typeof type === 'function' && mo.includes(type.name)) {   // BH-GON-1: hàng nhóm món nằm trong NutChuongTrinh → mở cả nó
         const kh = `${duong}/${type.name}${el.key ?? ''}`;
         if (!ds.has(kh)) ds.set(kh, { s: [], fx: [] });
         const x = ds.get(kh); gap.add(kh);
@@ -605,7 +605,7 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
   const BH = await napCo(['pages', 'BanHang', 'BanHangMoi.jsx']);
   const theo = (m) => m.tp('TheKhach')[0]?.props.khach;
   const goKhach = async (m, q) => { m.go('Tìm khách', q); await m.doi(() => m.tim((n) => n.props.className === 'bh-goi-y').length > 0); };
-  const banHang = async (q) => { const m = M.dung(BH, {}, ['BanHangMoi', 'ThanhKhach', 'NutTab']); if (q) await goKhach(m, q); return m; };
+  const banHang = async (q) => { const m = M.dung(BH, {}, ['BanHangMoi', 'ThanhKhach', 'NutTab', 'NutChuongTrinh']); if (q) await goKhach(m, q); return m; };
   const chamVi = (sdt, cho) => { G.chan = (u) => (u.endsWith('/v2/customers/' + sdt) ? { cho } : null); };
   const coVi = (m, so) => m.doi(() => theo(m)?.balance === so);
   await ca('G1 nhân viên tìm rồi chọn khách ở Bán hàng: gợi ý không có tiền, một chạm là khách vào đơn, ví và ví người thân tự về (bán bằng ví như cũ, không thêm thao tác)', async () => {
@@ -654,10 +654,14 @@ async function manHinh({ goi, tkNv, tkChu, CONG, Me, Con, Ha, db, themKhach, vi,
   });
   await ca('G5 từ tab Khách bấm "Nạp tiền" (nhân viên): màn Bán hàng mở với đúng khách, có ví, đang ở nhóm Nạp tiền; dùng một lần', async () => {
     await lam(); nv(); await db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, created_at, updated_at) VALUES ('Nạp thử', 100000, 110000, ?, ?)", [getNow(), getNow()]);
-    G.state = { khach: Con.sdt, nhom: 'nap' }; const m = M.dung(BH, {}, ['BanHangMoi', 'ThanhKhach', 'NutTab']);
+    G.state = { khach: Con.sdt, nhom: 'nap' }; const m = M.dung(BH, {}, ['BanHangMoi', 'ThanhKhach', 'NutTab', 'NutChuongTrinh']);
     await m.doi(() => theo(m)); await m.doi(() => m.tim((n) => String(n.props.className || '').includes('bh-tab') && n.props.className.includes('bh-chon') && m.chu(n).includes('Nạp tiền')).length > 0, 2000);
     const tab = m.tim((n) => String(n.props.className || '').includes('bh-tab') && n.props.className.includes('bh-chon')).map((n) => m.chu(n)).join();
     return [theo(m)?.phone === Con.sdt && theo(m).balance === 6543219 && tab.includes('Nạp tiền') && G.state === null, { ten: theo(m)?.name, tab, state: G.state }];
+  });
+  await ca('G5b BH-GON-1: nút "Nạp tiền" nằm CÙNG hàng với nhóm món (một hàng bh-hang-tren), hàng biết nhóm đang chọn để tự kéo tới nút đó', async () => {
+    await lam(); nv(); G.state = { khach: Con.sdt, nhom: 'nap' }; const m = M.dung(BH, {}, ['BanHangMoi', 'ThanhKhach', 'NutTab', 'NutChuongTrinh']); await m.doi(() => m.nut('Nạp tiền')); await m.doi(() => m.tp('NutChuongTrinh')[0]?.props.nhom, 2000);
+    const h = m.tim((n) => n.props.className === 'bh-hang-tren'), hang = m.tp('NutChuongTrinh')[0]; return [h.length === 1 && /Tất cả[\s\S]*Nạp tiền/.test(m.chu(h[0])) && m.chu(hang).includes('Nạp tiền') && hang.props.nhom !== undefined, { h: h.map((x) => m.chu(x)), nhom: hang?.props.nhom }];
   });
   await ca('G6 từ tab Khách bấm "Bán hàng" với khách có thẻ: ưu đãi hạng hiện ngay (không phải -0%)', async () => {
     await lam(); nv(); const the = await themKhach('Khách Có Thẻ'), h = await db.queryOne('SELECT id, name, discount_percent FROM pos_membership_tiers ORDER BY sort_order LIMIT 1');

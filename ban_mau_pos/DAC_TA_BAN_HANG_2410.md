@@ -9,7 +9,7 @@
 ## 1. Quyết định đã chốt (THAY bản mẫu cũ)
 1. Gọi món và trả tiền luôn tại quầy. BỎ "In bill mang ra bàn / Chưa thu", BỎ dãy thẻ bill chờ, BỎ "Ghi nợ". Bán hàng không có công nợ.
 2. BỎ hộp thanh toán (popup). Mọi thứ trên một màn: lưới món + cột giỏ & thanh toán.
-3. Giao diện tự theo độ rộng màn hình: điện thoại (hẹp hơn ~600 px) = hai trang Món ↔ Giỏ; máy tính bảng / máy quầy = món trái, giỏ phải.
+3. Giao diện tự theo độ rộng màn hình: điện thoại (hẹp hơn ~600 px) và máy tính bảng dựng đứng (phần còn lại cạnh thanh bên hẹp hơn 600 px — BH-GON-1, 29.12) = hai trang Món ↔ Giỏ; máy tính bảng / máy quầy = món trái, giỏ phải.
    Cài đặt có ô "Kiểu màn hình: Tự động / Điện thoại / Máy tính bảng" lưu RIÊNG trên từng máy (mặc định Tự động).
 4. Chọn khách nằm ngay trên màn (không phải bước riêng, không khoá lưới): ô "Khách quen? Gõ SĐT / tên — trống = khách lẻ" + nút Quét thẻ.
    Khách lẻ không cần chạm gì. Chọn khách lúc nào thì giá hạng áp lúc đó cho cả giỏ.
