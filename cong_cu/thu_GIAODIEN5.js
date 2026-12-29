@@ -133,16 +133,16 @@ async function main() {
   k('A2i ← của các màn con KHÔNG tự ghi đè hành vi: không màn nào gọi navigate(-1) trần thay NutLui (màn A không còn "navigate(-1)")', MAN_A.every(([, f]) => !/navigate\(-1\)/.test(boChuThichJs(DOCCL(...f)))));
 
   // ═══ D · bố trí điện thoại ═══
-  muc('D1 · thanh dưới: Hôm nay · Đơn · Bán hàng · Khách · Thêm, nút tròn ở giữa');
+  muc('D1 · thanh dưới: Báo cáo · Đơn · Bán hàng · Khách · Thêm, nút tròn ở giữa');
   const [mMenu, loiMenu] = thuDung(`export { dungMenu } from ${JSON.stringify(CL('pages', 'QuanLy', 'menu.js'))};`, {});
   const dm = typeof mMenu.dungMenu === 'function' ? mMenu.dungMenu : () => ({ mayTinh: [], dienThoai: [], them: [] });
   const tuongTu = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const du = dm(() => true), khongBc = dm((q) => q !== 'view_reports');
   const ten = (ds) => ds.map((m) => m.ten);
-  k('D1a đủ quyền: thanh dưới = Hôm nay · Đơn · Bán hàng · Khách · Thêm (Bán hàng ở GIỮA)', tuongTu(ten(du.dienThoai), ['Hôm nay', 'Đơn', 'Bán hàng', 'Khách', 'Thêm']), ten(du.dienThoai).join(' · ') + ' ' + loiMenu);
-  k('D1b nhân viên không có quyền Hôm nay: Đơn · Bán hàng · Khách · Thêm (vẫn có Bán hàng, 4 mục)', tuongTu(ten(khongBc.dienThoai), ['Đơn', 'Bán hàng', 'Khách', 'Thêm']), ten(khongBc.dienThoai).join(' · '));
+  k('D1a đủ quyền: thanh dưới = Báo cáo · Đơn · Bán hàng · Khách · Thêm (Bán hàng ở GIỮA)', tuongTu(ten(du.dienThoai), ['Báo cáo', 'Đơn', 'Bán hàng', 'Khách', 'Thêm']), ten(du.dienThoai).join(' · ') + ' ' + loiMenu);
+  k('D1b nhân viên không có quyền Báo cáo: Đơn · Bán hàng · Khách · Thêm (vẫn có Bán hàng, 4 mục)', tuongTu(ten(khongBc.dienThoai), ['Đơn', 'Bán hàng', 'Khách', 'Thêm']), ten(khongBc.dienThoai).join(' · '));
   k('D1c đường dẫn của thanh dưới: / · /hom-nay · /orders · /customers · null (Thêm) — không đổi đường, chỉ đổi thứ tự', tuongTu(du.dienThoai.map((m) => m.to).slice().sort((a, b) => String(a).localeCompare(String(b))), ['/', '/customers', '/hom-nay', '/orders', null].sort((a, b) => String(a).localeCompare(String(b)))));
-  k('D1d thanh bên máy tính: đủ 7 mục, đúng thứ tự (Bán hàng · Hôm nay · Đơn · Việc · Khách hàng · Kho · Cài đặt) — DON-GOP-1 gộp Đơn hàng + Đơn App; VIEC-DUYET-1 thêm "Việc"', tuongTu(ten(du.mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Cài đặt']), ten(du.mayTinh).join(' · '));
+  k('D1d thanh bên máy tính: đủ 7 mục, đúng thứ tự (Bán hàng · Báo cáo · Đơn · Việc · Khách hàng · Kho · Cài đặt) — DON-GOP-1 gộp Đơn hàng + Đơn App; VIEC-DUYET-1 thêm "Việc"', tuongTu(ten(du.mayTinh), ['Bán hàng', 'Báo cáo', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Cài đặt']), ten(du.mayTinh).join(' · '));
   const gm = G('.bottom-nav-giua .tron', 'width', 390);
   k('D1e Layout gắn lớp bottom-nav-giua + .tron cho MỤC "Bán hàng" (to === \'/\') của thanh dưới — không gắn cho mục khác', /bottom-nav-giua/.test(boChuThichJs(lay)) && /className="tron"/.test(boChuThichJs(lay)) && /item\.to === '\/'/.test(boChuThichJs(lay)));
   const layJs = boChuThichJs(lay);
@@ -169,7 +169,7 @@ async function main() {
   const them = du.them || [], themKb = khongBc.them || [];
   const duongThem = (ds) => ds.map((m) => m.to ?? m.hanhDong);
   k('D4a mục của menu Thêm (đủ quyền) = Việc & duyệt · Kho · Giao hàng · Màn khách · Cài đặt (đúng thứ tự; DON-GOP-1: Đơn App đã gộp vào Đơn; VIEC-DUYET-1 thêm mục đầu)', tuongTu(ten(them), ['Việc & duyệt', 'Kho', 'Giao hàng', 'Màn khách', 'Cài đặt']), ten(them).join(' · '));
-  k('D4b KHÔNG chứa Bán hàng · Hôm nay · Đơn · Khách (đã có ở thanh dưới) — kể cả khi người dùng thiếu quyền; danh sách KHÔNG rỗng (tránh xanh oan)', them.length > 0 && ![...them, ...themKb].some((m) => ['/', '/hom-nay', '/orders', '/customers'].includes(m.to) || ['Bán hàng', 'Hôm nay', 'Đơn', 'Đơn hàng', 'Khách', 'Khách hàng'].includes(m.ten)));
+  k('D4b KHÔNG chứa Bán hàng · Báo cáo · Đơn · Khách (đã có ở thanh dưới) — kể cả khi người dùng thiếu quyền; danh sách KHÔNG rỗng (tránh xanh oan)', them.length > 0 && ![...them, ...themKb].some((m) => ['/', '/hom-nay', '/orders', '/customers'].includes(m.to) || ['Bán hàng', 'Báo cáo', 'Đơn', 'Đơn hàng', 'Khách', 'Khách hàng'].includes(m.ten)));
   k('D4c đường dẫn: Việc & duyệt → /viec · Kho → /kho · Giao hàng → /giao-hang · Cài đặt → /quan-ly; Màn khách là HÀNH ĐỘNG (không có đường dẫn riêng)', tuongTu(duongThem(them), ['/viec', '/kho', '/giao-hang', 'man-khach', '/quan-ly']), duongThem(them).join(' · '));
   k('D4d theo quyền: mỗi mục có `quyen` thì bị ẩn khi người dùng không có (mục không `quyen` hiện cho mọi người) — lọc cùng hàm với thanh dưới', them.every((m) => !m.quyen || !themKb.length || typeof m.quyen === 'string') && dm((q) => false).them?.length === them.filter((m) => !m.quyen).length);
   k('D4e Layout dựng ngăn kéo từ danh sách "Thêm" (không từ cả 7 mục máy tính); thanh bên máy tính vẫn dùng mayTinh', /them\b/.test(boChuThichJs(lay)) && dem(lay, /navItems=\{navItems\}/g) === 1 && dem(lay, /navItems=\{themItems\}/g) === 1);
