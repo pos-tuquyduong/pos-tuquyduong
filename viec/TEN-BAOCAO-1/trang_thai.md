@@ -13,3 +13,5 @@ BÀI HỌC:     KHOÁ 0 · NGUYÊN TẮC 0 · BỎ 0
 SOÁT LẦN CUỐI: chat soát thay
 
 HEAD ĐÃ KIỂM: cec2d79d
+
+Đột biến 5/5 BẮT, đối chứng xanh: BV-TEN-CU · VS-SOT-DIEN-THOAI · VS-SOT-MAY-TINH · VS-DOI-DUONG · VS-MAT-QUYEN.
