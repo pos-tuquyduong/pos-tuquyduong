@@ -123,7 +123,7 @@ async function phanModule() {
     cau.length = 0;
     const da = await gom(N.docTheoMoc(q, A));
     k('M1 đọc đủ 1.003 dòng (mã thưa), đúng thứ tự, không lặp; cột bỏ + cột mốc không ra ngoài', da.length === 1003 && da.every((d, i) => Number(d.id) === (i + 1) * 3 && js(Object.keys(d)) === '["id","ten"]'), `${da.length} ${js(da[0])}`);
-    k('M2 không câu nào dùng OFFSET; kho quét đúng số dòng đọc ra (không tăng bình phương); trang nhẹ thì đọc dày lên', cau.every((c) => !/OFFSET/i.test(c.sql)) && cau.filter((c) => !/PRAGMA/.test(c.sql)).reduce((s, c) => s + c.n, 0) === 1003 && cau.length < 20, `${cau.length} câu`);
+    k('M2 không câu nào dùng OFFSET; kho quét đúng số dòng đọc ra (không tăng bình phương); trang nhẹ thì đọc dày lên', cau.every((c) => !/OFFSET/i.test(c.sql)) && cau.filter((c) => !/pragma_table_info/.test(c.sql)).reduce((s, c) => s + c.n, 0) === 1003 && cau.length < 20, `${cau.length} câu`);
     k('M3 bảng có đúng số dòng bằng một lần đọc (5) và bảng trống', (await gom(N.docTheoMoc(q, B))).length === 5 && (await gom(N.docTheoMoc(q, B, { b: null }))).length === 0);
     await q('CREATE TABLE nang (id INTEGER PRIMARY KEY, anh TEXT)');
     await q("WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM s WHERE i < 60) INSERT INTO nang SELECT i, CASE WHEN i > 20 THEN hex(zeroblob(100000)) ELSE '' END FROM s");
@@ -134,7 +134,7 @@ async function phanModule() {
     await q('WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM s WHERE i < 50) INSERT INTO bien_lai SELECT i, i, zeroblob(100000) FROM s');
     cau.length = 0;
     const bl = await gom(N.docTheoMoc(q, { name: 'bien_lai', key: 'id', boCot: ['anh'] }));
-    k('M4b cột bỏ (ảnh biên lai) không bị kéo khỏi kho: câu đọc không nhắc tới nó, đủ 50 dòng', bl.length === 50 && js(Object.keys(bl[0])) === '["id","tien"]' && cau.every((c) => /PRAGMA/.test(c.sql) || !/\*|anh/.test(c.sql)), cau.map((c) => c.sql).slice(0, 2).join(' | '));
+    k('M4b cột bỏ (ảnh biên lai) không bị kéo khỏi kho: câu đọc không nhắc tới nó, đủ 50 dòng', bl.length === 50 && js(Object.keys(bl[0])) === '["id","tien"]' && cau.every((c) => /pragma_table_info/.test(c.sql) || !/\*|anh/.test(c.sql)), cau.map((c) => c.sql).slice(0, 2).join(' | '));
     // đơn chen giữa: chụp mốc → đọc a → bán thêm (a + b) → đọc b: dòng con của đơn mới KHÔNG được ra tệp
     const moc = await N.mocCuoi(q, [A, B, CH]);
     const a1 = await gom(N.docTheoMoc(q, A, moc));
@@ -167,9 +167,18 @@ async function phanModule() {
       && thu(nenTay([DAU, { het: true, dong: 0 }])) === 'nhận');
   });
 
+  await doan('D', async () => {
+    const f1 = path.join(THU_MUC, 'tqd_sao_luu_999999999_x.gz'), f2 = path.join(THU_MUC, `tqd_sao_luu_${process.ppid}_x.gz`), chay = (tmp) => require('child_process').spawnSync(process.execPath, ['-e', `require(${js(path.join(SV, 'utils', 'saoLuuNen.js'))})`], { env: { ...process.env, TMPDIR: tmp }, encoding: 'utf8' });
+    fs.writeFileSync(f1, 'x'); fs.writeFileSync(f2, 'x');
+    const r1 = chay(THU_MUC), con = [f1, f2].map((f) => fs.existsSync(f)); fs.rmSync(f2, { force: true });
+    const r2 = chay('/khong/co/thu/muc');
+    k('M11 khởi động dọn tệp tạm của tiến trình đã chết, giữ tệp của tiến trình đang chạy; thư mục tạm hỏng → quầy VẪN mở được', r1.status === 0 && js(con) === '[false,true]' && r2.status === 0, js([r1.status, con, r2.status, r2.stderr.slice(0, 200)]));
+  });
+
   muc('[T] Báo sao lưu trễ (module)');
   await doan('T', async () => {
-    process.env.TURSO_DATABASE_URL = 'file:' + path.join(THU_MUC, 't.db'); process.env.NODE_ENV = 'production';
+    const kn = require.resolve(path.join(SV, 'ketNoiKho.js')), tep = path.join(THU_MUC, 't.db');   // thay module kết nối trong bộ nhớ (khuôn thu_KHOIPHUC1_dien_tap.js)
+    require.cache[kn] = { id: kn, filename: kn, loaded: true, exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + tep } }), diaChiSX: () => '', FILE_THU: tep } };
     const im = console.log; console.log = () => {};
     const kho = require(path.join(SV, 'database.js')); await kho.initDatabase(); console.log = im;
     const K = require(path.join(SV, 'utils', 'khoaSaoLuuPos.js')), D = require(path.join(SV, 'thong_bao_nv', 'duLieu.js')), T = require(path.join(SV, 'thong_bao_nv', 'tinh.js')), { truGiay } = require(path.join(SV, 'utils', 'helpers.js'));
@@ -261,6 +270,20 @@ async function phanMay() {
     if (tl.status !== 200) return k('V1 — không lấy được tệp', false, moTa(tl) + A.log().split('\n').filter((l) => /LOI|rror/.test(l)).slice(-4).join(' / '));
     const t = docNen(tl.b), vi = t.trang['Số dư'].dong.reduce((s, d) => s + d.balance, 0), so = t.trang['Giao dịch số dư'].dong.reduce((s, d) => s + d.amount, 0);
     k('V1 số dư ví trong tệp BẰNG tổng sổ ví trong tệp dù có 6 lần nạp chen giữa (tệp khôi phục được)', n === 6 && vi === so && vi === Number((await A.q(V))[0].n) && so === Number((await A.q(S))[0].n), `ví ${vi} · sổ ${so}`);
+    // quán đông: nạp ví suốt lúc dựng → hết lượt vẫn đưa tệp nhưng đánh dấu, KHÔNG tính là đã có bản sao
+    const nap = () => A.lo(["UPDATE pos_wallets SET balance = balance + 1000 WHERE phone = '0900000001'", "INSERT INTO pos_balance_transactions (customer_phone, type, amount, balance_before, balance_after, created_at) VALUES ('0900000001', 'topup', 1000, 0, 0, '2026-12-01T10:00:00')"]);
+    const lanLay = async () => (await A.goi('GET', '/api/pos/backup/khoa-tu-dong', { ve: A.vePos })).j.data?.lay_luc;
+    const datCu = () => A.q("UPDATE pos_settings SET value = json_set(value, '$.lay_luc', 'cu') WHERE key = 'khoa_sao_luu_pos'");
+    const soDung = () => (A.log().match(/\[sao-luu-nen\]/g) || []).length;
+    await datCu();
+    let xong = false; const c2 = tu('?dang=nen').then((r) => { xong = true; return r; });
+    while (!xong) { await nap(); await new Promise((r) => setTimeout(r, 15)); }
+    const t2 = await c2; await new Promise((r) => setTimeout(r, 200));
+    k('V2 sổ ví đổi suốt lúc dựng → vẫn đưa tệp kèm X-TQD-Dang-Doi, nhưng "lần lấy" KHÔNG đổi (36 giờ sau vẫn báo)', t2.status === 200 && t2.h['x-tqd-dang-doi'] === '1' && await lanLay() === 'cu', `${moTa(t2)} ${t2.h['x-tqd-dang-doi']} ${await lanLay()}`);
+    const d0 = soDung(); xong = false; const c3 = tu('?dang=nen').then((r) => { xong = true; return r; });
+    while (!xong) { await A.q("INSERT INTO pos_nhat_ky_hoat_dong (luc, ai, loai) VALUES ('2026-12-01T08:00:00', 'x', 'dang_nhap')").catch((e) => { throw new Error('gieo nhật ký: ' + e.message); }); await new Promise((r) => setTimeout(r, 15)); }
+    const t3 = await c3; await new Promise((r) => setTimeout(r, 200));
+    k('V3 chỉ sổ phụ đổi (nhật ký hoạt động) → dựng đúng MỘT lần, tính là đã có bản sao', t3.status === 200 && !t3.h['x-tqd-dang-doi'] && soDung() - d0 === 1 && await lanLay() !== 'cu', `${soDung() - d0} lần`);
     await A.q('DELETE FROM pos_sync_logs'); await A.q("DELETE FROM pos_balance_transactions"); await A.q("UPDATE pos_wallets SET balance = 0");
   });
 
@@ -275,10 +298,14 @@ async function phanMay() {
     await A.q("INSERT INTO pos_anh_the (loai, ma, kieu, du_lieu, co, phien_ban, sua_luc) VALUES ('nap', 1, 'image/webp', 'vua', 100, 'v1', ?)", [nay]);
     const lay = async (sau) => { const r = await tu('/anh' + (sau ? '?sau=' + encodeURIComponent(sau) : '')); return { r, n: r.status === 200 ? docNen(r.b) : null }; };
     const gop = (ls) => ls.flatMap((x) => Object.values(x.n?.trang || {}).flatMap((t) => t.dong.map((d) => `${t.bang}:${d.product_id ?? d.id}:${d.du_lieu}`)));
-    const l1 = await lay(), l2 = await lay(l1.r.h['x-tqd-moc']), l3 = await lay(l2.r.h['x-tqd-moc']);
+    const datA = async () => (await A.goi('GET', '/api/pos/backup/khoa-tu-dong', { ve: A.vePos })).j.data?.lay_anh_luc;
+    const l1 = await lay(); await new Promise((r) => setTimeout(r, 100));
+    const giuaChung = await datA();
+    const l2 = await lay(l1.r.h['x-tqd-moc']), l3 = await lay(l2.r.h['x-tqd-moc']);
     const tat = gop([l1, l2]);
     k('A1 lần đầu 60 tấm, còn nữa = 1; lần sau nốt 4 tấm, còn nữa = 0; KHÔNG lỡ, không lặp tấm nào dù 63 tấm cùng một giây; rồi 204', l1.r.status === 200 && gop([l1]).length === 60 && l1.r.h['x-tqd-con'] === '1' && gop([l2]).length === 4 && l2.r.h['x-tqd-con'] === '0'
       && tat.length === 64 && new Set(tat).size === 64 && tat.some((s) => s.endsWith(':hoadon')) && tat.some((s) => s.endsWith(':tieng')) && l3.r.status === 204 && l3.r.b.length === 0, `${gop([l1]).length}/${gop([l2]).length} ${moTa(l3.r)}`);
+    k('A1b còn tấm chưa gửi thì thẻ chưa nói "đã cất tới"; gửi hết mới nói', giuaChung === null && /^\d{4}-/.test(await datA() || ''), giuaChung);
     k('A2 tấm ghi chưa qua một phút chưa gửi (tấm cùng giây sau mốc không bị lỡ); tệp ảnh tự khai loai = anh, SHA-256 khớp', !tat.some((s) => s.endsWith(':vua')) && l1.n.dau.loai === 'anh' && l1.r.h['x-tqd-sha256'] === sha(l1.r.b));
     await A.q("UPDATE pos_anh_mon SET du_lieu = 'doi', sua_luc = '2026-12-03T08:00:00' WHERE product_id = 905");
     const l4 = await lay(l2.r.h['x-tqd-moc']);
@@ -308,6 +335,14 @@ async function phanMay() {
     await gui('restore', l1.r.b);
     const cuoi4 = (await A.q('SELECT du_lieu FROM pos_anh_mon WHERE product_id = 905'))[0].du_lieu;
     k('A7b tấm trong tệp MỚI HƠN tấm đang có → thay; chép tiếp tệp đêm cũ hơn → KHÔNG quay lại ảnh cũ (thứ tự nào cũng ra ảnh cuối)', kp4.j.results?.[0]?.rows === 1 && js(sau4) === js({ du_lieu: 'doi', sua_luc: '2026-12-03T08:00:00' }) && cuoi4 === 'doi', js([sau4, cuoi4]));
+    // máy dựng lại đánh số ảnh từ 1: cùng id mà là ảnh của phiếu khác → KHÔNG đè, KHÔNG bỏ; chép lại lần hai không nhân đôi
+    await A.q("INSERT INTO kho_anh_phieu (id, phieu_id, kieu, du_lieu, co, tao_luc) VALUES (500, 77, 'image/jpeg', 'cua77', 5, '2026-12-05T08:00:00')");
+    const tepAp = nenTay([{ ...DAU, loai: 'anh' }, { trang: 'Ảnh hoá đơn nhập', bang: 'kho_anh_phieu', cot: ['id', 'phieu_id', 'kieu', 'du_lieu', 'co', 'nguoi', 'tao_luc'] },
+      [500, 5, 'image/jpeg', 'cua5', 4, 'chu', '2026-12-20T08:00:00'], [501, 6, 'image/jpeg', 'cua6', 4, 'chu', '2026-11-01T08:00:00'], { het: true, dong: 2 }]);
+    const ap1 = await gui('restore', tepAp), ap2 = await gui('restore', tepAp);
+    const ap = (await A.q("SELECT id, phieu_id, du_lieu FROM kho_anh_phieu WHERE phieu_id IN (5, 6, 77) ORDER BY phieu_id")).map((d) => [d.phieu_id, d.du_lieu, d.phieu_id === 77 ? d.id : d.id !== 500]);
+    k('A7d ảnh hoá đơn trùng số id với phiếu khác: tấm đang có nguyên, hai tấm trong tệp đều vào; chép lại lần hai không thêm gì', js(ap) === js([[5, 'cua5', true], [6, 'cua6', true], [77, 'cua77', 500]]) && ap1.j.results?.[0]?.rows === 2 && ap2.j.results?.[0]?.rows === 0, js([ap, ap1.j.results, ap2.j.results]));
+    await A.q('DELETE FROM kho_anh_phieu WHERE phieu_id IN (5, 6, 77)');
     const thieu = await gui('restore', nenTay([{ ...DAU, loai: 'anh' }, { trang: 'Ảnh món', bang: 'pos_anh_mon', cot: ['kieu'] }, ['x'], { het: true, dong: 1 }]));
     k('A7c tệp ảnh thiếu cột → 400 câu rõ, không phải lỗi máy chủ', thieu.status === 400 && thieu.j.code === 'TEP_SAO_LUU_HONG', moTa(thieu));
     const AP = require(path.join(SV, 'kho', 'anhPhieu.js'));

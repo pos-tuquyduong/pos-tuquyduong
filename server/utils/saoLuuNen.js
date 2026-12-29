@@ -16,12 +16,12 @@ const DINH_DANG = 'tqd-sao-luu';
 const BAN = 1;
 const DOC = { DAU: 5, TOI_DA: 200, NHE: 128 * 1024, NANG: 512 * 1024 };   // số dòng một lần đọc: bắt đầu ít, trang nhẹ thì gấp đôi, trang nặng (ảnh base64) thì giảm nửa
 const GIAI_NEN_TOI_DA = 300 * 1024 * 1024;   // tệp giả nén quá sâu không được làm sập máy
-// Máy chủ chết giữa lúc gửi thì tệp tạm (có dữ liệu khách) còn lại trên đĩa → dọn tệp quá một giờ mỗi lần khởi động.
-for (const f of fs.readdirSync(os.tmpdir())) {
-  if (!f.startsWith('tqd_sao_luu_')) continue;
-  const p = path.join(os.tmpdir(), f);
-  try { if (Date.now() - fs.statSync(p).mtimeMs > 3600e3) fs.rmSync(p); } catch { /* tiến trình khác vừa dọn */ }
-}
+// Máy chủ chết giữa lúc gửi thì tệp tạm (có dữ liệu khách) còn trên đĩa → lần khởi động sau dọn tệp của tiến trình không còn chạy. Dọn hỏng không được chặn quầy mở.
+const TIEN_TO_TAM = 'tqd_sao_luu_';
+const conSong = (pid) => { if (pid === process.pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+try {
+  for (const f of fs.readdirSync(os.tmpdir())) if (f.startsWith(TIEN_TO_TAM) && !conSong(parseInt(f.slice(TIEN_TO_TAM.length), 10) || 0)) fs.rmSync(path.join(os.tmpdir(), f), { force: true });
+} catch (e) { console.warn('[sao-luu] chưa dọn được tệp tạm cũ:', e.message); }
 const loiTep = (error) => Object.assign(new Error(error), { status: 400, code: 'TEP_SAO_LUU_HONG' });
 
 /** Mốc cuối (rowid) của mọi bảng ở MỘT câu: đơn bán chen giữa lúc đọc nằm ngoài mọi bảng, không thành dòng món thiếu đơn. → { <bảng>: số | null (trống) } */
@@ -35,7 +35,7 @@ async function* docTheoMoc(q, t, moc = {}) {
   const tran = t.key === 'id' ? moc[t.name] : undefined;
   if (tran === null) return;
   // chỉ kéo các cột được xuất: cột bỏ có thể là ảnh nặng (biên lai hoàn tiền) — kéo về rồi mới bỏ vừa phí vừa làm trang nặng quá hạn đọc kho
-  const cot = t.boCot ? (await q(`PRAGMA table_info(${t.name})`)).map((c) => c.name).filter((c) => !t.boCot.includes(c)).map((c) => `"${c}"`).join(', ') : '*';
+  const cot = t.boCot ? (await q(`SELECT name FROM pragma_table_info('${t.name}')`)).map((c) => c.name).filter((c) => !t.boCot.includes(c)).map((c) => `"${c}"`).join(', ') : '*';
   let tu = null, n = DOC.DAU;
   for (;;) {
     const dk = [tu === null ? '' : 'rowid > ?', tran === undefined ? '' : 'rowid <= ?'].filter(Boolean).join(' AND ');
@@ -51,7 +51,7 @@ async function* docTheoMoc(q, t, moc = {}) {
 
 /** Ghi một tệp: `trang` = dãy { trang, bang, dong: dãy (async) các mảng dòng }. → { tep, co, sha256, dong }. Hỏng giữa chừng → xoá tệp, ném. Nơi gọi xoá tệp khi gửi xong. */
 async function ghiTep(loai, meta, dsTrang) {
-  const tep = path.join(os.tmpdir(), `tqd_sao_luu_${crypto.randomUUID()}.gz`);
+  const tep = path.join(os.tmpdir(), `${TIEN_TO_TAM}${process.pid}_${crypto.randomUUID()}.gz`);
   const nen = zlib.createGzip(), bam = crypto.createHash('sha256');
   let co = 0, dong = 0;
   const xong = pipeline(nen, async function* (vao) { for await (const b of vao) { bam.update(b); co += b.length; yield b; } }, fs.createWriteStream(tep, { mode: 0o600, flags: 'wx' }));
@@ -123,8 +123,8 @@ function docTep(buf) {
 // tự dọn sau 30 ngày, mất không ảnh hưởng tiền (GIAO-VIEC-1).
 const BANG_ANH = [
   { name: 'pos_anh_mon', label: 'Ảnh món', khoa: 'product_id', luc: 'sua_luc', co: 'co' },
-  { name: 'kho_anh_phieu', label: 'Ảnh hoá đơn nhập', khoa: 'id', luc: 'tao_luc', co: 'co' },
-  { name: 'pos_am_thanh', label: 'Tiếng báo', khoa: 'id', luc: 'tao_luc', co: 'kich_thuoc' },
+  { name: 'kho_anh_phieu', label: 'Ảnh hoá đơn nhập', khoa: 'id', nhanDang: ['phieu_id', 'du_lieu'], luc: 'tao_luc', co: 'co' },
+  { name: 'pos_am_thanh', label: 'Tiếng báo', khoa: 'id', nhanDang: ['ten', 'du_lieu'], luc: 'tao_luc', co: 'kich_thuoc' },
   { name: 'pos_anh_the', label: 'Ảnh thẻ, gói, nhóm', khoa: 'loai, ma', luc: 'sua_luc', co: 'co' },
   { name: 'pos_anh_the_them', label: 'Ảnh thẻ (thêm)', khoa: 'loai, ma', luc: 'sua_luc', co: 'co' },
 ];
@@ -156,6 +156,7 @@ function ghiTepAnh(q, meta, chon) {
 
 /**
  * Chép tệp ảnh vào kho: thêm tấm còn thiếu; tấm đã có thì chỉ thay khi tấm trong tệp MỚI HƠN (chép các tệp đêm theo thứ tự nào cũng ra bộ ảnh cuối).
+ * Bảng có `nhanDang` (số id tự tăng, dòng không bao giờ sửa): máy dựng lại đánh số từ 1 nên cùng id có thể là tấm KHÁC → so bằng nội dung, id đã có chủ thì cấp id mới.
  * Mỗi tấm một lệnh ghi riêng — không giữ khoá ghi suốt cả tệp trong lúc quầy đang bán; hỏng giữa chừng thì chép lại từ đầu, không sai gì.
  * → [{ sheet, table, label, tep, them }]
  */
@@ -164,12 +165,23 @@ async function chepAnh({ query, run }, wb) {
   for (const sheet of wb.SheetNames) {
     const bang = BANG_ANH.find((t) => t.name === wb.Sheets[sheet].bang), dong = wb.Sheets[sheet].dongSan;
     if (!bang || !dong.length) continue;
-    const cotBang = new Set((await query(`PRAGMA table_info(${bang.name})`)).map((c) => c.name)), cot = Object.keys(dong[0]).filter((c) => cotBang.has(c));
-    if (![bang.luc, ...bang.khoa.split(', ')].every((c) => cot.includes(c))) throw loiTep(`Tệp ảnh thiếu cột ở trang "${sheet}"`);
-    const cau = `INSERT INTO ${bang.name} (${cot.map((c) => `"${c}"`).join(', ')}) VALUES (${cot.map(() => '?').join(', ')})
+    const cotBang = new Set((await query(`SELECT name FROM pragma_table_info('${bang.name}')`)).map((c) => c.name)), cot = Object.keys(dong[0]).filter((c) => cotBang.has(c));
+    if (![bang.luc, ...bang.khoa.split(', ')].every((c) => cot.includes(c)) || (bang.nhanDang || []).some((c) => !cot.includes(c))) throw loiTep(`Tệp ảnh thiếu cột ở trang "${sheet}"`);
+    const chen = (cs) => `INSERT INTO ${bang.name} (${cs.map((c) => `"${c}"`).join(', ')}) VALUES (${cs.map(() => '?').join(', ')})`;
+    const cau = `${chen(cot)}
       ON CONFLICT (${bang.khoa}) DO UPDATE SET ${cot.map((c) => `"${c}" = excluded."${c}"`).join(', ')} WHERE excluded.${bang.luc} > ${bang.name}.${bang.luc}`;
     let them = 0;
-    for (const d of dong) them += (await run(cau, cot.map((c) => d[c]))).changes;
+    for (const d of dong) {
+      let cs = cot, sql = cau;
+      if (bang.nhanDang) {
+        const [r] = await query(`SELECT (SELECT COUNT(*) FROM ${bang.name} WHERE ${bang.nhanDang.map((c) => `"${c}" = ?`).join(' AND ')}) AS co, (SELECT COUNT(*) FROM ${bang.name} WHERE id = ?) AS trung_id`,
+          [...bang.nhanDang.map((c) => d[c]), d.id]);
+        if (Number(r.co)) continue;
+        if (Number(r.trung_id)) cs = cot.filter((c) => c !== 'id');
+        sql = chen(cs);
+      }
+      them += (await run(sql, cs.map((c) => d[c]))).changes;
+    }
     ra.push({ sheet, table: bang.name, label: bang.label, tep: dong.length, them });
   }
   return ra;

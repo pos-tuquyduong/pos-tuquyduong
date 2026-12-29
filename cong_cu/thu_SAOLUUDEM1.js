@@ -115,7 +115,7 @@ async function main() {
   k('A1a backup.js có hàm dungTepSaoLuu (có XLSX.write + docBang); hai route /export-all, /tu-dong KHÔNG tự dựng tệp (không XLSX. / book_new / docBang / docTheoMoc / bangDangCo)',
     /XLSX\.write\(/.test(dung) && /docBang\(/.test(dung) && ['/export-all', '/tu-dong'].every((d) => route(d) !== '' && !/XLSX\.|book_new|docBang|docTheoMoc|bangDangCo/.test(route(d))),
     `thân hàm ${dung.length} ký tự`);
-  k("A1b /export-all và /tu-dong cùng dựng Excel bằng dungTepSaoLuu qua xuatYen (mốc chụp chung, sổ tiền đổi thì dựng lại — SAOLUU-NHE-1)", ['/export-all', '/tu-dong'].every((d) => /await xuatYen\(dungTepSaoLuu\)/.test(route(d))));
+  k("A1b /export-all và /tu-dong cùng dựng Excel bằng dungTepSaoLuu qua xuatYen (mốc chụp chung, sổ tiền đổi thì dựng lại — SAOLUU-NHE-1)", ['/export-all', '/tu-dong'].every((d) => /await xuatYen\(dungTepSaoLuu, res\)/.test(route(d))));
   const khoaMd = doc(path.join(SV, 'utils', 'khoaSaoLuuPos.js'));
   k(`B1a khoaSaoLuuPos.js xuất KHOA_CAI_DAT = '${KHOA_DB}' (tên khoá riêng một chỗ)`, new RegExp(`KHOA_CAI_DAT\\s*=\\s*'${KHOA_DB}'`).test(khoaMd) && /KHOA_CAI_DAT/.test(doc(path.join(SV, 'routes', 'settings.js'))));
   k('S1 khoaSaoLuuPos.js: so băm bằng crypto.timingSafeEqual (không === / == / Buffer.compare trên băm); ghiLanLay chỉ ghi khi dòng vẫn là khoá vừa dùng (json_extract ma_bam)',

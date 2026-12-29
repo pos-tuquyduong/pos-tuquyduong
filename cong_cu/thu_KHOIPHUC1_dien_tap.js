@@ -151,7 +151,7 @@ async function conB(k, d, dang) {
 /** Cha: mỗi lượt một cặp con (A rồi B), các lượt chạy song song. */
 function chayCon(vai, k, d, dang = 'excel') {
   return new Promise((ok) => {
-    const p = spawn(process.execPath, [__filename, '--vai', vai, '--luot-dt', String(k), '--thu-muc', d, '--dang', dang], { cwd: GOC, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(process.execPath, [__filename, '--vai', vai, '--luot-dt', String(k), '--thu-muc', d, '--dang', dang], { cwd: GOC, env: { ...process.env, TMPDIR: d }, stdio: ['ignore', 'pipe', 'pipe'] });   // tệp tạm nằm trong thư mục của lượt, xoá cùng lượt
     let out = '';
     p.stdout.on('data', (b) => { out += b; });
     p.stderr.on('data', (b) => { out += b; });

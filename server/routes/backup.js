@@ -429,18 +429,25 @@ async function dongNoiDungApp() {
 const EXCEL_TOI_DA_DONG = 20000;
 const NHAT_KY_CAI_DAT = { name: 'pos_nhat_ky_cai_dat', label: 'Nhật ký Cài đặt', key: 'id' };   // chỉ ở tệp nén, để xem: khôi phục coi là trang lạ, bỏ qua (NHATKY-CAIDAT-1)
 const LAN_DUNG = 3;
+// Có dòng mới ở các sổ này giữa lúc đọc = số dư, đơn, gói trong tệp có thể lệch nhau (tệp không khôi phục được). Sổ phụ (nhật ký, báo phí ship, tin đã gửi) không kể.
+const SO_PHAI_YEN = ['pos_orders', 'pos_order_log', 'pos_balance_transactions', 'pos_point_transactions', 'pos_customer_packages', 'pos_membership_purchases', 'pos_voucher_grants',
+  'pos_gift_card', 'pos_refund_requests', 'pos_hoan_tien', 'pos_hoan_tien_mat', 'pos_damage_logs'];
 /**
- * MỘT lượt xuất cả kho: chụp mốc cuối mọi bảng → dựng tệp → chụp lại. Có dòng tiền mới giữa lúc đọc (nạp ví: số dư đã mới mà sổ ví trong tệp còn thiếu dòng →
- * tệp không khôi phục được) thì dựng lại, tối đa LAN_DUNG lần; vẫn đổi (quán đang đông) → vẫn trả tệp cuối, ghi log. `dung(co, moc)` → tệp.
+ * MỘT lượt xuất cả kho: chụp mốc cuối mọi bảng → dựng tệp → chụp lại. Sổ tiền có dòng mới giữa lúc đọc (nạp ví: số dư đã mới mà sổ ví trong tệp còn thiếu
+ * dòng) thì dựng lại, tối đa LAN_DUNG lần. Vẫn đổi (quán đang đông) → trả tệp cuối kèm dang_doi: cửa tự động gửi nhưng KHÔNG tính là đã có bản sao.
  */
-async function xuatYen(dung) {
+async function xuatYen(dung, res) {
   for (let lan = 1; ; lan++) {
+    if (res.destroyed) throw new Error('Bên nhận đã bỏ trong lúc dựng tệp');
     const co = await bangDangCo(), moc = await nen.mocCuoi(query, co), tep = await dung(co, moc);
-    const tien = co.filter((t) => t.key === 'id' && BANG_TIEN_CHEP.includes(t.name) && t.name !== 'pos_chimai_nhat_ky'), sau = await nen.mocCuoi(query, tien);
-    const doi = tien.filter((t) => sau[t.name] !== moc[t.name]).map((t) => t.name);
-    if (!doi.length) return tep;
-    if (lan === LAN_DUNG) { console.warn(`[sao-luu] sổ tiền vẫn đổi sau ${lan} lần dựng: ${doi.join(', ')}`); return tep; }
-    if (tep.tep) await fs.promises.rm(tep.tep, { force: true });
+    let giu = false;
+    try {
+      const tien = co.filter((t) => SO_PHAI_YEN.includes(t.name)), sau = await nen.mocCuoi(query, tien);
+      const doi = tien.filter((t) => sau[t.name] !== moc[t.name]).map((t) => t.name);
+      giu = !doi.length || lan === LAN_DUNG;
+      if (doi.length) console.warn(`[sao-luu] sổ đổi trong lúc dựng (lần ${lan}): ${doi.join(', ')}`);
+      if (giu) return { ...tep, dang_doi: doi.length > 0 };
+    } finally { if (!giu && tep.tep) await fs.promises.rm(tep.tep, { force: true }); }
   }
 }
 /** Số dòng cả kho — chỉ cho nút tải tay (đếm = quét, không gọi ở lượt đêm). */
@@ -511,8 +518,8 @@ router.get('/export-all', authenticate, async (req, res) => {
     if (req.user.role !== 'owner') {
       return res.status(403).json({ error: 'Chỉ owner mới có quyền backup' });
     }
-    if (await tongDong() > EXCEL_TOI_DA_DONG) return await guiTepNen(res, await xuatYen(dungTepNen));
-    await guiTepXlsx(res, await xuatYen(dungTepSaoLuu));
+    if (await tongDong() > EXCEL_TOI_DA_DONG) return await guiTepNen(res, await xuatYen(dungTepNen, res));
+    await guiTepXlsx(res, await xuatYen(dungTepSaoLuu, res));
   } catch (err) {
     console.error('[export-all] LOI:', err);
     if (res.headersSent) return res.destroy();
@@ -545,14 +552,14 @@ router.get('/tu-dong', cuaKhoa('', async (req, res, khoa) => {
   if (dang !== undefined && dang !== 'nen') return res.status(400).json({ error: 'Dạng tệp không hợp lệ', code: 'DANG_SAI' });
   // ghi "lần lấy" chỉ khi đã gửi HẾT: bên nhận bỏ giữa chừng không tính là đã có bản sao, không thì báo trễ 36 giờ bị mù
   if (dang === 'nen') {
-    const t = await xuatYen(dungTepNen);
-    await guiTepNen(res, t);
-    return ghiLanLay(khoa, t.co);
+    const t = await xuatYen(dungTepNen, res);
+    await guiTepNen(res, t, t.dang_doi ? { 'X-TQD-Dang-Doi': '1' } : {});
+    return t.dang_doi ? undefined : ghiLanLay(khoa, t.co);
   }
-  const tep = await xuatYen(dungTepSaoLuu);
+  const tep = await xuatYen(dungTepSaoLuu, res);
   await guiTepXlsx(res, tep);
   console.log(`[sao-luu-tu-dong] da gui ${tep.filename} (${tep.buffer.length} byte) cho ${req.ip}`);
-  return ghiLanLay(khoa, tep.buffer.length);
+  return tep.dang_doi ? undefined : ghiLanLay(khoa, tep.buffer.length);
 }));
 
 /**
@@ -566,7 +573,7 @@ router.get('/tu-dong/anh', cuaKhoa('anh:', async (req, res, khoa) => {
   if (!chon.length) { await ghiLanLay(khoa, null); return res.status(204).end(); }
   const t = await nen.ghiTepAnh(query, { backup_date: getNow(), system: 'POS Tứ Quý Đường' }, chon), cuoi = chon[chon.length - 1];
   await guiTepNen(res, { ...t, filename: `POS-anh-${cuoi.luc.slice(0, 10)}-${cuoi.b}-${cuoi.r}.jsonl.gz` }, { 'X-TQD-Moc': `${cuoi.luc}~${cuoi.b}~${cuoi.r}`, 'X-TQD-Con': con ? '1' : '0' });
-  return ghiLanLay(khoa, null);
+  return con ? undefined : ghiLanLay(khoa, null);   // còn tấm chưa gửi thì chưa phải "đã cất tới"
 }));
 
 /** Cửa quản lý khoá tự động: CHỈ chủ quán; tạo / thu hồi hỏi PIN chủ quán (cùng hàm kiemPinChuQuan của ND-API-1). */
