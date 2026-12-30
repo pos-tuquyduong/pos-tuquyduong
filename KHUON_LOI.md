@@ -91,10 +91,8 @@ từ gói, server vẫn cho 0 đồng. Sửa đúng thì cảnh báo tự tắt,
 
 
 ## Bổ sung 11.11.2026 (chat soát DIEM-MON-1, BAO-1a, VI-ME-1)
-- K3 · Tiền / điểm qua nhiều lần chia rồi làm tròn: tính bằng số nguyên. Ca thử phải có bộ số đi qua phân số lẻ và so với SỐ TÍNH TAY —
-  trọng tài chép cùng công thức không bắt được lỗi làm tròn (DIEM-MON-1: 13 điểm còn 10 thay vì 11).
-- K4 · Đổi luật chia / trừ theo PHẦN: rà mọi hàm tính số tiền của khoản đó (hoàn, đền, kết thúc gói, đối soát). Đổi cách báo lỗi một màn:
-  grep mọi chỗ vẽ biến lỗi cũ, kể cả bên trong popup (BAO-1a).
+- K3 · Tiền / điểm qua nhiều lần chia rồi làm tròn: tính bằng số nguyên. Ca thử phải có bộ số đi qua phân số lẻ và so với SỐ TÍNH TAY — trọng tài chép cùng công thức không bắt được lỗi làm tròn (DIEM-MON-1: 13 điểm còn 10 thay vì 11).
+- K4 · Đổi luật chia / trừ theo PHẦN: rà mọi hàm tính số tiền của khoản đó (hoàn, đền, kết thúc gói, đối soát). Đổi cách báo lỗi một màn: grep mọi chỗ vẽ biến lỗi cũ, kể cả bên trong popup (BAO-1a).
 - K3 · Giới hạn "tối đa N" có thứ tự loại bỏ phải có ca mà phần tử MỚI chính là cái bị loại. Bài thử một thành phần giao diện phải khoá
   nhánh vẽ (đột biến "luôn trả null"), không chỉ dò chuỗi (BAO-1a). Chặn ở máy chủ phải có đột biến cho TỪNG vế kiểm (VI-ME-1).
 - K6 · Mục "## Bài thử cũ sửa" chỉ cho bài mà BẢN GỐC chạy trên code mới vẫn xanh. Bài bị bản vá chặn là bài sửa thường → cần ca đỏ trên gốc
@@ -102,12 +100,14 @@ từ gói, server vẫn cho 0 đồng. Sửa đúng thì cảnh báo tự tắt,
 - K1 · Đoán nguyên nhân phải đo trước (BAO-1a đoán sai file làm số fetch giảm). Sau mỗi vòng sửa cập nhật lại MỌI số trong báo cáo (số ca,
   đột biến, mã commit, hằng số). Việc tiền: chạy --day-du / cong.js chay rồi mới viết "xanh" (VI-ME-1 bỏ sót giả lập quầy).
 
-## Bổ sung 12–14.11.2026 (chat bàn 36: soát BAO-1b vòng 2–3, DANG-NHAP-2)
+## Bổ sung 12–14.11.2026 (chat bàn 36: soát BAO-1b vòng 2–3, DANG-NHAP-2) và 30.12.2026 (bàn 55: BAN-THAT-1)
 - K4 · Sửa kiểu "lỗi chỉ ghi log" (console.error): grep CẢ `.catch(() => {})` và `catch {}` rỗng — lỗi bị nuốt im lặng cũng là lỗi giấu.
-- K7 · Báo lỗi rõ làm lộ lỗi cũ bị giấu (BAO-1b lộ "socket hang up" Render → Turso): lỗi mạng ≠ lỗi mã; đường GHI tiền không được tự gửi lại
-  nếu không có mã chống trùng (KET-NOI-1).
+- K7 · Báo lỗi rõ làm lộ lỗi cũ bị giấu (BAO-1b lộ "socket hang up" Render → Turso): lỗi mạng ≠ lỗi mã; đường GHI tiền không được tự gửi lại nếu không có mã chống trùng (KET-NOI-1).
 - K7 · Thư viện khoá bản đứng yên thì lỗ hổng công bố sau đó không ai báo, và bản VÁ cũng đổi hành vi (multer 2.5 làm lọt ảnh quá cỡ) → nâng xong chạy HẾT bài thử, xem CHECKLIST B8–B9 (THU-VIEN-1).
 - K1 · Render LUÔN có Cloudflare đứng trước: với trust proxy 1, `req.ip` là IP Cloudflare (nhiều khách chung vài IP) → giới hạn theo IP chặn oan hàng loạt. IP thật lấy ở MỘT chỗ ở cửa vào (`true-client-ip` / `cf-connecting-ip`, DANG-NHAP-2); kiểm nhanh: `<tên miền>/cdn-cgi/trace`.
+- K4 · Đổi chỗ đọc / ghi dữ liệu (kho khác, bản sao): rà CẢ biến nhớ cấp tệp — nhớ số của kho này mà đọc ở kho kia là số giả → `theoKho` / `mapTheoKho` (`server/ban_that/nguCanh.js`; ca L8 `thu_BANTHAT1.js` canh).
+- K5 · Khoá theo đường dẫn: Express không phân biệt hoa thường → so trên đường đã đổi chữ thường, không thì gõ hoa là lách (BAN-THAT-1).
+- K7 · Vừa ghi sổ vừa đổi bộ nhớ: ghi sổ XONG mới đổi bộ nhớ; đổi trước mà ghi hỏng thì lần khởi động sau trạng thái cũ sống lại (BAN-THAT-1).
 
 ## NĂM CÂU TỰ HỎI TRƯỚC KHI BÁO "XONG" — bắt buộc trả lời từng câu
 

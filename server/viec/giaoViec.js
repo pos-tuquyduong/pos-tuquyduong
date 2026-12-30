@@ -4,6 +4,7 @@
  * Ảnh khi xong: kho_anh_viec (một ảnh / việc), dọn sau tinh.GIU_ANH_NGAY; dòng giao dọn sau tinh.GIU_DONG_THANG. Quyền xem: MỘT vị từ tinh.xemDuoc — máy
  * chủ lọc, màn không lọc quyền. Hàm nhận `csdl` = module database hoặc giao dịch (cùng query / queryOne / run). Lỗi trả { loi: [http, code, lời] }.
  */
+const { theoKho } = require('../ban_that/nguCanh');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 const { DUNG_THU } = require('../kho/viec');
@@ -36,13 +37,13 @@ async function don(csdl, luc) {
   await csdl.run('DELETE FROM kho_anh_viec WHERE luc <= ?', [m.anh]);
   await csdl.run('DELETE FROM kho_viec WHERE nguoi_giao IS NOT NULL AND ngay < ?', [m.dong]);
 }
-let ngayDaLam = '';
+const daLam = theoKho(() => ({ ngay: '' }));   // BAN-THAT-1: theo kho — sinh việc ở bản test không được tính là đã sinh ở kho thật
 /** Nhịp hỏi (tóm tắt) chạy ở mọi máy mỗi 20 giây — sinh + dọn chỉ MỘT lần / ngày / máy chủ (danh sách thì luôn chạy). */
 async function moiNgay(csdl, luc) {
-  if (ngayDaLam === luc.slice(0, 10)) return;
+  if (daLam().ngay === luc.slice(0, 10)) return;
   await sinh(csdl, luc);
   await don(csdl, luc);
-  ngayDaLam = luc.slice(0, 10);
+  daLam().ngay = luc.slice(0, 10);
 }
 
 /** MỘT vị từ "chưa xong còn phải làm" cho danh sách VÀ nhắc: việc một lần; bản lặp của hôm nay (bỏ lỡ hôm qua không kéo sang); bản bị "Làm lại" (mọi ngày). */
@@ -158,4 +159,4 @@ async function tomTat(csdl, ai, luc) {
   return { nhac: await nhac(csdl, ai, luc, await phutNhac(csdl)), kiem_ids: (await choKiem(csdl, ai)).filter((v) => v.duoc_kiem).map((v) => v.id) };
 }
 
-module.exports = { sinh, don, danhSach, nguoiNhan, tao, xong, docAnh, kiem, ngungLap, choKiem, nhac, tomTat };
+module.exports = { sinh, don, moiNgay, danhSach, nguoiNhan, tao, xong, docAnh, kiem, ngungLap, choKiem, nhac, tomTat };

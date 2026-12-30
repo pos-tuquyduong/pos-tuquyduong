@@ -22,6 +22,7 @@ import QuanLy from './pages/QuanLy/QuanLy';
 import ThanhLoi from './pages/QuanLy/ThanhLoi';
 import { duongMoiCuaThe } from './pages/QuanLy/menu';
 import { laTheCaiDat } from './pages/CaiDat/theCaiDat';
+import BanThat from './pages/BanThat/BanThat';   // BAN-THAT-1
 import DonThu from './pages/DonThu';
 import NhatKyCaiDat from './pages/NhatKyCaiDat';   // NHATKY-CAIDAT-1
 import NhatKyHoatDong from './pages/QuanLy/NhatKyHoatDong';   // NHAT-KY-1
@@ -104,6 +105,7 @@ function AppRoutes() {
         <Route path="quan-ly" element={<QuanLy />} />
         <Route path="nhat-ky-cai-dat" element={<CanQuyen quyen="xem_nhat_ky_cai_dat"><NhatKyCaiDat /></CanQuyen>} />   {/* NHATKY-CAIDAT-1: chủ quán / quản lý có quyền (máy chủ cùng kiểm) */}
         <Route path="nhat-ky-hoat-dong" element={<CanQuyen quyen="chi_chu_quan"><NhatKyHoatDong /></CanQuyen>} />   {/* NHAT-KY-1: chỉ chủ quán (máy chủ cùng chặn) */}
+        <Route path="trang-thai-quan" element={<BanThat />} />   {/* BAN-THAT-1: chỉ chủ quán (màn + máy chủ cùng kiểm) */}
         <Route path="don-thu" element={<DonThu />} />   {/* KH-SDT-1: chỉ chủ quán (màn + máy chủ cùng kiểm) */}
         <Route path="don-app" element={<Navigate to="/orders?loc=app" replace />} />   {/* DON-GOP-1: màn Đơn App gộp vào 📦 Đơn; dấu trang / thông báo cũ vẫn mở được */}
         <Route path="tram-in" element={<TramIn />} />   {/* P17 */}

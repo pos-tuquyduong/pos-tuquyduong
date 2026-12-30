@@ -14,6 +14,7 @@
  * Thứ tự kiểm: quyền → dữ liệu (gõ sai không tốn lượt PIN) → có PIN (thiếu → 403 CAN_PIN_CHU_QUAN, không ăn lượt) → đúng PIN → ghi.
  * Mọi lần ghi qua nhật ký Cài đặt (nk.ghi — ai · lúc · cũ → mới, cùng giao dịch). Không cột / khoá bí mật nào (khoá cổng thanh toán chỉ ở biến môi trường).
  */
+const { dangTest, voiThat } = require('../ban_that/nguCanh');
 const express = require('express');
 const csdl = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
@@ -143,7 +144,9 @@ router.put('/lich', authenticate, chiChuQuan, async (req, res) => {
 
 router.post('/nhip', authenticate, async (req, res) => {
   try {
-    res.json({ success: true, ...await nhipQuay(csdl, trongGiaoDich, { may: req.body?.may, coGio: req.body?.co_gio === true }) });
+    const nhip = (coGio) => nhipQuay(csdl, trongGiaoDich, { may: req.body?.may, coGio });
+    if (dangTest()) await voiThat(() => nhip(false));   // BAN-THAT-1: lịch đổi hộ của kho thật vẫn chạy lúc test — đơn App rơi đúng hộ; giỏ thử không giữ chân
+    res.json({ success: true, ...await nhip(req.body?.co_gio === true) });
   } catch (err) {
     loiGhi(res, err);
   }

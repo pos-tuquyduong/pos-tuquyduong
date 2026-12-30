@@ -17,6 +17,8 @@ const { ipKhach } = require('../utils/ipKhach');
 const H = require('../utils/hangDoiIn');
 const K = require('../utils/khoaTramIn');
 const nk = require('../utils/nhatKyCaiDat');
+const { phienNay } = require('../ban_that/phien');
+const { voiKho } = require('../ban_that/nguCanh');
 
 const router = express.Router();
 const THU_MUC_TRAM = path.join(__dirname, '..', '..', 'tram_in');
@@ -60,11 +62,26 @@ async function xacThucTram(req, res, next) {
     return res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
   }
 }
-router.post('/may/nhan', xacThucTram, lam(async (req, res) => res.json({ success: true, ...(await H.tramNhan(req.body?.may, req.body?.dia_chi, req.body?.ho_tro)) })));
+// BAN-THAT-1: đang test thì trạm lấy lệnh của kho THẬT trước (đơn App), hết mới tới lệnh của bản sao — số lệnh test mang SO_TEST để báo kết quả về đúng kho.
+const SO_TEST = 10 ** 12;
+const khoCuaLenh = () => { const p = phienNay(); return p?.trang_thai === 'san_sang' ? p.kho : null; };
+router.post('/may/nhan', xacThucTram, lam(async (req, res) => {
+  const nhan = () => H.tramNhan(req.body?.may, req.body?.dia_chi, req.body?.ho_tro);
+  let kq = await nhan();
+  const kho = kq.lenh ? null : khoCuaLenh();
+  if (kho) {
+    const thu = await voiKho(kho, nhan);
+    if (thu.lenh) kq = { ...kq, lenh: { ...thu.lenh, id: thu.lenh.id + SO_TEST } };
+  }
+  res.json({ success: true, ...kq });
+}));
 router.post('/may/xong/:id', xacThucTram, lam(async (req, res) => {
   const id = soId(req.params.id);
   const ok = req.body?.ok === true;
-  if (!id || !(await H.tramXong(id, ok, req.body?.ma_loi))) return res.status(409).json({ error: 'Lệnh không còn đang in', code: 'LENH_KHONG_DANG_IN' });
+  const kho = id > SO_TEST ? khoCuaLenh() : null;
+  if (id > SO_TEST && !kho) return res.json({ success: true });   // tờ thử in xong sau khi đã tắt test
+  const xong = () => H.tramXong(kho ? id - SO_TEST : id, ok, req.body?.ma_loi);
+  if (!id || !(await (kho ? voiKho(kho, xong) : xong()))) return res.status(409).json({ error: 'Lệnh không còn đang in', code: 'LENH_KHONG_DANG_IN' });
   return res.json({ success: true });
 }));
 

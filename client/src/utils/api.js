@@ -6,6 +6,7 @@
 
 import { ngayVN } from './ngayVN';
 import { boMaGhi } from './maGhi.js';
+import { dauKho, xetDoiKho } from './khoQuay.js';   // BAN-THAT-1: trang khai mình đang ở kho nào
 import { dinhDangTien } from './hoaDon.js';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ"
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api/pos';
@@ -108,7 +109,9 @@ async function goiFetch(url, options, han, doc) {
   const theo = () => huy.abort();
   if (rieng) { if (rieng.aborted) huy.abort(); else rieng.addEventListener('abort', theo, { once: true }); }
   try {
-    return await doc(await fetch(url, { ...options, signal: huy.signal }));
+    const tl = await fetch(url, { ...options, headers: { ...options.headers, ...dauKho() }, signal: huy.signal });
+    await xetDoiKho(tl);
+    return await doc(tl);
   } catch (e) {
     if (rieng?.aborted) throw e;
     if (huy.signal.aborted) throw loiQuaHan(laLoiGhi(options));

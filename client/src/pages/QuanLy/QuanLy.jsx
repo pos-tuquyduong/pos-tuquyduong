@@ -56,6 +56,13 @@ export default function QuanLy() {
           })}
         </div>
         <div style={{ fontSize: '0.8rem', color: 'var(--phu)', margin: '1rem 0' }}>Mỗi nút mở thẳng đúng màn. Một món chỉ sửa ở MỘT chỗ.</div>
+        {user?.role === 'owner' && (   // BAN-THAT-1: ngoài các nhóm (menu.js); chỉ chủ quán
+          <div className="card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', maxWidth: 360, marginBottom: '0.75rem' }}>
+            <b>Trạng thái quán</b>
+            <span style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>Tạm dừng để test: tập cho nhân viên, thử máy, tắt là về như cũ</span>
+            <div><Link to="/trang-thai-quan" className="btn btn-outline">Mở</Link></div>
+          </div>
+        )}
         {user?.role === 'owner' && (   // KH-SDT-1: ngoài các nhóm (menu.js); chỉ chủ quán
           <div className="card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', maxWidth: 360 }}>
             <b>Dọn dữ liệu thử</b>

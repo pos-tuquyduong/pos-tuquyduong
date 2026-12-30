@@ -94,9 +94,11 @@ app.use((req, res, next) => {
 // KET-NOI-1: đo mỗi yêu cầu /api/* + lỗi mạng tới kho → 503 KHO_MAT_KET_NOI. TRƯỚC mọi route /api/pos (/api/nd đo riêng ở trên).
 app.use('/api', doYeuCau);
 app.use('/api/pos', mocLoiKho);
+app.use('/api/pos', require('./ban_that/cua').chonKho);   // BAN-THAT-1: lúc test, quầy làm việc trên bản sao — TRƯỚC mọi route
 
 // API Routes
 app.use('/api/pos/auth', authRoutes);
+app.use('/api/pos/ban-that', require('./ban_that/duong'));   // BAN-THAT-1: bật / tắt test (chủ quán), chế độ đang chạy
 app.use('/api/pos/customers', customerRoutes);
 app.use('/api/pos/customers', require('./passkey/duong'));   // FACEID-1: máy khách đang bật Face ID / vân tay + Gỡ (PIN chủ quán)
 app.use('/api/pos/products', productRoutes);
@@ -250,6 +252,7 @@ async function startServer() {
     const dbPath = process.env.DB_PATH || './data/pos.db';
     await initDatabase(dbPath);
     console.log('✅ Database initialized');
+    await require('./ban_that/phien').khoiDong();   // BAN-THAT-1: phiên test còn mở → dựng lại bản sao (hỏng thì chỉ ghi log, quầy mở trên kho thật)
     require('./thong_bao/gui').batNhip();   // THONG-BAO-KM-1: nhịp tin hẹn — chạy ngay (gửi bù sau khi ngủ) rồi mỗi phút
     require('./nd/hen').batNhip();   // ND-HEN-1: nhịp đăng nội dung App đã hẹn giờ — cùng khuôn
     require('./thue/hen').batNhip();   // THUE-MAU-1: chốt sổ doanh thu tháng trước (chốt bù khi máy ngủ qua đầu tháng)

@@ -1251,3 +1251,23 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .chon-ky-o label { font-size: 0.85rem; color: var(--phu); min-width: 0; }
 .chon-ky-o .input { width: 100%; min-width: 0; }
 .chon-ky-chu { margin-top: 0.6rem; font-size: 0.9rem; }
+
+/* BAN-THAT-1 — dải lúc test + trang Trạng thái quán */
+.dai-test { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: #f7c948; color: #3b2a00; font-weight: 700; font-size: 13px; line-height: 1.35; }
+.dai-test button { flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #fff; color: #7a1414; font: inherit; cursor: pointer; }
+.dai-test-phu { background: #fff3c4; font-weight: 600; }
+.dai-test-that { background: #0b7a3b; color: #fff; }
+.dai-test-that button { color: #0b5a2c; }
+@media (max-width: 768px) { .dai-test { padding-right: 60px; } }   /* chừa chỗ nút chuông nổi */
+.bt-cot { display: flex; flex-direction: column; gap: 14px; max-width: 620px; }
+.bt-cot .card { margin: 0; padding: 16px; }
+.bt-cot h2 { margin: 0 0 4px; font-family: var(--font-chu-dep); font-size: 1.08rem; color: var(--do-dam); }
+.bt-cot p { margin: 0 0 8px; font-size: 14px; line-height: 1.5; }
+.bt-cot ul { margin: 0 0 12px; padding-left: 18px; font-size: 14px; line-height: 1.55; }
+.bt-test { background: #fff8dd; border: 1px solid #e8cd78; }
+.bt-nhan { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.bt-chon { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bt-chon button { min-height: 44px; border: 1px solid var(--vien); border-radius: 10px; background: #fff; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.bt-chon button[aria-pressed=true] { background: #1f3a68; border-color: #1f3a68; color: #fff; }
+.bt-nut { width: 100%; min-height: 46px; margin-top: 12px; justify-content: center; border: 1px solid #d9a91f; background: #f7c948; color: #3b2a00; font-size: 15px; }
+.bt-cot .bt-nho { color: var(--phu); font-size: 13px; }

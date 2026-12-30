@@ -1602,6 +1602,7 @@ function doYeuCau(req, res, next) {
 }
 /** F1 "ngoài": bọc fetch toàn cục (SX, Ahamove, cổng QR — kho Turso đi fetchGoc chụp TRƯỚC khi bọc nên không bị tính). */
 const bocFetchNgoai = (fetchGoc) => async (...a) => {
+  if (khoTest()) throw Object.assign(new Error('Đang test — không gọi ra ngoài'), { code: 'TEST_KHOA' });   // BAN-THAT-1: lớp khoá cuối (Ahamove, cổng QR, thông báo đẩy)
   const d = doDo.getStore(), t = Date.now();
   try { return await fetchGoc(...a); } finally { if (d) d.ngoaiMs += Date.now() - t; }
 };
@@ -1626,6 +1627,11 @@ async function fetchKho(yc) {
   return new Response(than.byteLength ? than : null, { status: tl.status, statusText: tl.statusText, headers: tl.headers });
 }
 const taoKetNoi = (cauHinh) => createClient({ ...cauHinh, fetch: fetchKho });   // kho file (Replit) bỏ qua `fetch`
+// BAN-THAT-1: MỘT chỗ chọn kho — trong ngữ cảnh test là bản sao (ban_that/nguCanh.js), còn lại là kho thật.
+const { khoTest } = require('./ban_that/nguCanh');
+const dbNay = () => khoTest()?.goc.db || db;
+/** Mở một kho tệp (bản sao lúc test). → { db, duong } */
+const moKhoTep = (duong) => ({ db: taoKetNoi({ url: 'file:' + duong }), duong });
 
 // DOISOAT-NHANH B1 + KHO-CHAM-1: hết hạn → ném KHO_QUA_HAN rồi huỷ yêu cầu HTTP đang bay (kho file: chỉ thôi chờ). Đối soát truyền `han` riêng.
 const loiQuaHan = () => Object.assign(new Error('Câu đọc quá hạn'), { code: 'KHO_QUA_HAN' });
@@ -1655,6 +1661,7 @@ async function query(sql, params = [], han = null) {
     const ms = Math.min(moc.ms, moc.het - Date.now());
     if (ms <= 0) throw han ? loiQuaHan() : loiKho(loiQuaHan(), doc ? 'doc' : 'ghi');   // hết mốc TRƯỚC khi gửi: không gửi, không tính là rớt (soát vòng 1)
     try {
+      const db = dbNay();   // lấy trong vòng: lần thử trước có thể đã thay kết nối
       const result = await chayKho(() => db.execute(cau), ms);
       if (lan) demRot.thu_lai_dat++;
       return result.rows.map(row => ({ ...row }));
@@ -1698,6 +1705,7 @@ const soDong = (v) => (v == null ? v : Number(v));
  */
 async function run(sql, params = []) {
   try {
+    const db = dbNay();
     const result = await chayKho(() => db.execute({
       sql: sql,
       args: sanitizeArgs(params)
@@ -1737,7 +1745,13 @@ const cho = (ms) => new Promise((xong) => setTimeout(xong, ms));
 // (SELECT bận cũng làm hỏng kết nối, lộ ở giao dịch THỨ HAI — Q8a, ca D10) và vòng BEGIN. Turso (HTTP) không
 // đụng — đóng client sẽ huỷ các yêu cầu đang bay của người khác.
 function thayKetNoiNeuBan(err) {
-  if (!laLoiBan(err) || db.protocol !== 'file') return;
+  if (!laLoiBan(err) || dbNay().protocol !== 'file') return;
+  const banSao = khoTest()?.goc;
+  if (banSao) {   // BAN-THAT-1: bản sao đang test
+    try { banSao.db.close(); } catch (e) { /* đã đóng */ }
+    banSao.db = moKhoTep(banSao.duong).db;
+    return;
+  }
   try { db.close(); } catch (e) { /* đã đóng */ }
   db = taoKetNoi(cauHinhTurso().cauHinh);
 }
@@ -1758,7 +1772,7 @@ async function beginTransaction() {
     if (tx) return chayKho(() => tx.execute(cau)).catch(nemLoiGhi);
     for (let lan = 0; ; lan++) {
       try {
-        tx = await db.transaction("write");
+        tx = await dbNay().transaction("write");
         return await chayKho(() => tx.execute(cau));
       } catch (err) {
         if (!laLoiBan(err)) nemLoiGhi(err);
@@ -1796,6 +1810,7 @@ module.exports = {
   beginTransaction,
   saveDatabase,
   laLoiBan,
+  moKhoTep,
   CHO_BEGIN_MS,
   layNangCapHong: () => nangCapHong,
   // KET-NOI-1

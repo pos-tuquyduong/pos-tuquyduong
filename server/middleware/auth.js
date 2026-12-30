@@ -9,6 +9,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { query, traLoiKho } = require('../database');
 const { docQuyenThem, duocLam, MO_O } = require('../utils/quyenThem');
+const { voiThat } = require('../ban_that/nguCanh');
 
 /**
  * So sánh chuỗi bí mật theo thời gian hằng số (chống dò timing).
@@ -51,7 +52,8 @@ async function authenticate(req, res, next) {
     // Đọc lại người dùng MỖI lần (khoá / đổi vai trò là có hiệu lực ngay). SELECT * rồi chọn trường: máy chưa chạy bước 045 (chưa có cột
     // phien_so) vẫn đăng nhập được; req.user chỉ mang 5 trường + quyen_them (không password / phien_so / pin_duyet_bam).
     // QUYEN-THEM-1: quyen_them = mã quyền thêm hợp lệ của CHÍNH người này (vai khác manager → []) — trao / thu có hiệu lực ở lần gọi kế tiếp.
-    const dong = (await query('SELECT * FROM pos_users WHERE id = ?', [decoded.userId]))[0];
+    // BAN-THAT-1: người dùng luôn đọc ở kho THẬT — khoá tài khoản, đổi mật khẩu giữa lúc test có hiệu lực ngay.
+    const dong = (await voiThat(() => query('SELECT * FROM pos_users WHERE id = ?', [decoded.userId])))[0];
     const user = dong && { id: dong.id, username: dong.username, display_name: dong.display_name, role: dong.role, is_active: dong.is_active,
       quyen_them: docQuyenThem(dong) };
 

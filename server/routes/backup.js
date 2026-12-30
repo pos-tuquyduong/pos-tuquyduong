@@ -138,6 +138,7 @@ const BACKUP_TABLES = [
   { name: 'pos_thue_so_dc', label: 'Thuế - điều chỉnh sau chốt', key: 'rowid' },
   { name: 'pos_thue_nop', label: 'Thuế - số đã khai', key: 'id' },
   { name: 'pos_ho_doi', label: 'Nhật ký đổi hộ đang bán', key: 'id' },   // DONVI-1b (bước 120): chỉ thêm
+  { name: 'pos_phien_test', label: 'Sổ các lần test ở quầy', key: 'id' },   // BAN-THAT-1 (bước 136): chỉ thêm
 
   // Sổ nợ kho — việc chưa gửi được sang SX. Mất là mất luôn dấu vết hàng
   // đã bán mà kho chưa trừ.
@@ -293,6 +294,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_ho_kd',   // DONVI-1a: hộ nhận tiền (pháp lý, MST) chỉ chủ quán + PIN sửa — file cũ không vượt PIN
   'pos_thue_luat', 'pos_thue_nghe', 'pos_thue_so', 'pos_thue_so_dc', 'pos_thue_nop',   // THUE-MAU-1: sổ đã chốt / số đã khai không sửa; loại hình, luật chỉ chủ quán + PIN
   'pos_ho_doi',   // DONVI-1b: nhật ký đổi hộ + tiền máy tính lúc rút khay — két theo hộ đọc, file cũ không ghi đè
+  'pos_phien_test',   // BAN-THAT-1: sổ bật / tắt test — khôi phục đè có thể mở lại một phiên đã tắt
   'pos_chimai_khoa', 'pos_chimai_nhat_ky'];   // DOC-BAO-CAO-1: file cũ không làm sống lại khoá Chi Mai đã thu hồi / không xoá nhật ký đọc
 
 /** Trang _Metadata của mọi file sao lưu — backup_date giờ VN dạng T: khôi phục nhận ra file MỚI (GIO-VN-1), không đổi giờ. */

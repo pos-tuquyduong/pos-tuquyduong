@@ -9,6 +9,7 @@
  *   Xác nhận tay sau khi QR hết hạn / đã huỷ (chủ quán Q1a 05.11) và tiền QR về muộn của đơn App chỉ thẻ / chỉ nạp (KH-NAP-1, chủ quán 14.11 —
  *   thanh-toan.js xuLyTienVe): cờ `muon` CHỈ nới điều kiện thời gian của cổng, vẫn một câu ghi.
  */
+const { dangTest, nemKhoa } = require('../ban_that/nguCanh');
 const { query, queryOne, run } = require('../database');
 const { getNow, normalizePhone, capSoHoaDon, noiDungCk } = require('./helpers');
 const { trongGiaoDich, khaDungVi } = require('../routes/wallets');
@@ -72,6 +73,7 @@ async function phienCuaMa(q, maGui, thanDon, cach, nguoi, truTK) {
 
 /** kenh: 'APP' CHỈ donApp.js truyền (tham số, không đọc từ thân yêu cầu — quầy không tự xưng kênh App). */
 async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
+  if (b?.cach === 'payos' && dangTest()) nemKhoa('qr');   // BAN-THAT-1 lớp 2: SePay / Tingee tự dựng QR, không qua fetch nên lớp khoá fetch không thấy
   const { cach } = b;
   if (!CACH.includes(cach)) return loi(400, 'CACH_KHONG_HOP_LE', 'Cách trả phải là payos, ck_tay, tien_mat hoặc tai_khoan');
   const maGui = b.ma_gui ?? null;   // KET-NOI-1 B1: mã lượt bấm của quầy — không gửi = như cũ (đơn App tự dựng thân, không mang mã)

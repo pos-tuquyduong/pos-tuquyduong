@@ -3,6 +3,8 @@
  * Cache-first + TTL 24h: trả cache ngay, tự refresh nền nếu cũ
  * Mọi trang import { getLogo } từ đây
  */
+import { dauKho } from './khoQuay.js';   // BAN-THAT-1
+
 const CACHE_KEY = 'pos_invoice_settings_cache';
 const TTL = 24 * 60 * 60 * 1000; // 24 giờ
 export const HAN_CHO_LOGO_MS = 8000; // LOGO-CHO-1: tải logo kẹt thì bỏ sau 8 giây
@@ -36,7 +38,7 @@ async function fetchLogoFromAPI(hanMs) {
     const token = localStorage.getItem('pos_token');
     if (!token) return '';
     const res = await fetch('/api/pos/settings/store_logo', {
-      headers: { 'Authorization': 'Bearer ' + token },
+      headers: { 'Authorization': 'Bearer ' + token, ...dauKho() },
       signal: huy.signal
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);

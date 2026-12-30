@@ -10,6 +10,7 @@
  * - MANKHACH-3 (chủ quán 23.12): giỏ hiện từ món đầu cho MỌI khách (khách lẻ: không thẻ voucher); chào tên + hạng (khi bật); "được N điểm" — N là số
  *   máy chủ tính như lúc ghi đơn, chỉ hiện khi CHẮC đúng (C3); gợi ý ăn kèm + thông điệp; cảm ơn: điểm đã cộng / QR nhận điểm khách lẻ (C2 a).
  */
+const { mapTheoKho } = require('../ban_that/nguCanh');
 const crypto = require('crypto');
 const { query, queryOne, run } = require('../database');
 const { getNow, normalizePhone } = require('./helpers');
@@ -326,7 +327,7 @@ async function dungCamOn(p) {
 
 // ── MANKHACH-2b: bước thu (nhân viên vừa chạm nút thu, chưa có phiên) — bộ nhớ, sống SONG_GIAY như QUET-2 ─────────────────────
 // B = { than, khoaThan, hien, tinhLuc, cach, khach_dua, phone, luc }
-const boNhoThu = new Map();         // quay_id → B
+const boNhoThu = mapTheoKho();         // quay_id → B
 const laySongThu = (quayId) => { const B = boNhoThu.get(quayId); return B && B.hien?.tong != null && bayMs() - B.luc <= SONG_GIAY * 1000 ? B : null; };
 
 /** Bản màn khách của bước thu: hoá đơn (máy chủ dựng) + tiền mặt theo ĐÚNG hàm của phiên; tài khoản → chỉ "mời nhập PIN". */
@@ -373,7 +374,7 @@ async function baoThu(quayId, than, thu, nguoi) {
 
 // ── QUET-2: chọn voucher — MỘT nguồn sự thật theo máy quầy (quầy và màn khách cùng lật ở đây) ───────────────────────────────
 // S = { phone, than, nguoi, ds: [{ id, code, mo_ta }], chon: [code IN HOA], loi: { code: lời }, lan, luc, khoa, hien }. Không mã / SĐT nào ra màn khách.
-const boNhoChonVc = new Map();      // quay_id → S
+const boNhoChonVc = mapTheoKho();      // quay_id → S
 let lanChung = Date.now();          // số lần đổi — CHUNG mọi quầy, chỉ tăng, khởi động lại vẫn lớn hơn số cũ (quầy bỏ bản về muộn theo số này)
 const laySong = (quayId) => { const S = boNhoChonVc.get(quayId); return S && bayMs() - S.luc <= SONG_GIAY * 1000 ? S : null; };
 const choKhachCham = async () => (await caiDat('man_khach_chon_voucher')) !== '0';   // thiếu dòng = BẬT
