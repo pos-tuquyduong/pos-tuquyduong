@@ -9,6 +9,13 @@
 - A3 Bài thử khoá mức bản thấp nhất, đỏ trên khoá bản cũ.
 - A4 Dựng lại `client/dist`; mọi bài thử cũ, giả lập quầy xanh, không sửa bài nào.
 
+### Bổ sung 30.12 08:20 (chủ quán 07:59: "tìm hiểu nguyên nhân, lưu vào kiến thức, rà lỗi tương tự, giải pháp triệt để nhưng đơn giản")
+- A5 multer 2.5 đổi nghĩa trần cỡ tệp → ảnh nội dung App dư 1 byte bị lọt (thu_NDAPI1 D4 đỏ). Sửa ở cửa ảnh; bài cũ xanh lại, không sửa bài.
+- A6 Hai cửa khôi phục (`/backup/restore`, `/preview-restore`): kiểm chủ quán TRƯỚC khi nhận tệp, trần 100 MB → 413 `TEP_QUA_LON`. Câu 403 giữ nguyên.
+- A7 Bài thử gõ mọi cửa không vé: cửa mở phải có tên trong danh sách kèm lý do.
+- A8 Cổng PR (`--day-du`) tự hỏi npm có lỗ hổng mới: chặn khi mức cao / nghiêm trọng ở thư viện chạy thật và đã có bản vá không phải bản lớn; mất mạng thì chỉ nhắc.
+- A9 Ghi bài học vào `KHUON_LOI.md` (trong 120 dòng) và `CHECKLIST_CODE.md` B8, B9, mục G.
+
 ## Phạm vi
 - viec/THU-VIEN-1/**
 - package-lock.json
@@ -16,9 +23,14 @@
 - client/dist/**
 - cong_cu/thu_THUVIEN1.js
 - kiem_tra_truoc_khi_giao.js
+- cong_cu/thu_CUAMO1.js
+- server/nd/duong.js
+- server/routes/backup.js
+- KHUON_LOI.md
+- CHECKLIST_CODE.md
 
 ## Ngân sách
-0 dòng mã máy chủ.
+≤ 20 dòng mã máy chủ (chỉ A5, A6).
 
 ## Đổi cấu trúc DB
 không
@@ -30,4 +42,4 @@ không thêm thư viện; chỉ nâng bản vá của thư viện đang dùng v�
 có
 
 ## Cấm
-- Không `--force`, không nâng bản lớn. Không sửa mã quầy, không sửa bài thử cũ.
+- Không `--force`, không nâng bản lớn. Không sửa mã quầy ngoài A5, A6; không sửa bài thử cũ.
