@@ -2,7 +2,7 @@
 
 ## Ảnh hưởng (rà trước và trong khi viết)
 - ĐỔI: mọi câu đọc / ghi của `server/database.js` chọn kho qua `dbNay()`; bảng mới `pos_phien_test` (bước 136); cửa mới `/api/pos/ban-that`; tiêu đề `X-Kho` trong mọi lời gọi của quầy;
-  trang mới Trạng thái quán, dải đầu màn; trạm in lấy lệnh kho thật trước, hết mới tới lệnh thử; bốn chỗ nhớ trong tiến trình tách theo kho (màn khách, PIN khách, nhịp đổi hộ, việc giao hằng ngày, áo dịp lễ).
+  trang mới Trạng thái quán, dải đầu màn; trạm in lấy lệnh kho thật trước, hết mới tới lệnh thử; bốn chỗ nhớ trong tiến trình tách theo kho (màn khách và PIN khách, nhịp đổi hộ, việc giao hằng ngày, áo dịp lễ).
 - GIỮ NGUYÊN: không test thì mọi cửa chạy như trước (trang cũ chưa khai `X-Kho` vẫn bán được); `/api/kh`, hợp đồng, webhook tiền về, `/api/chimai`, sao lưu đêm, cách tính tiền, bill và tem.
 - Song song: không PR nào khác đang mở đụng các tệp này.
 
@@ -19,7 +19,7 @@ Lúc test, yêu cầu của quầy chạy trên tệp SQLite chép từ kho th�
 Đột biến 48/48 BẮT, đối chứng xanh.
 
 ## Soát độc lập (agent, soát mã + bảo mật)
-- Lần 1: 1 nặng (trang test bấm xong đơn App thật), 5 vừa, 5 nhẹ. Lần 2: 1 vừa (khoá màn khách kiểm ở bản sao), 4 nhẹ. Đã sửa hết, mỗi lỗi có ca thử + đột biến.
+- Lần 1: 1 nặng (trang test bấm xong đơn App thật), 5 vừa, 5 nhẹ. Lần 2: 1 vừa (khoá màn khách kiểm ở bản sao), 4 nhẹ. Lần 3: không còn lỗi, ĐẠT cả hai. Đã sửa hết, mỗi lỗi có ca thử + đột biến.
 - Nhẹ để lại: cảnh báo Ahamove gần đây (`giaoHang.js` loiGanDay) dùng chung hai kho — chỉ là dòng cảnh báo, Ahamove khoá lúc test.
 
 ## Phát hiện (ngoài phiếu)
@@ -32,6 +32,14 @@ VIỆC:        BAN-THAT-1 — tạm dừng để test: quầy làm đủ chức 
 BÀI THỬ:     thu_BANTHAT1.js trên code gốc → ĐỎ 9 ca (không có chế độ test, trang khai phiên cũ vẫn ghi đơn); sau vá → 107 XANH
 ĐÃ RÀ K4:    mọi biến nhớ cấp tệp của server/ (ca L8 quét, phải xếp loại); mọi chỗ gọi mạng của quầy (2 chỗ); vùng KHÔNG đổi ghi ở Ảnh hưởng
 CHƯA KIỂM:   thời gian chép kho thật từ Turso lên máy chủ Render; máy in thật; iPhone / iPad thật. Mất vài phút đầu khi máy chủ lên bản mới giữa lúc test: số thử bị dựng lại từ đầu (số thật không sao)
-GIT:         HEAD_GHI
+GIT:         541fabfac
 BÀI HỌC:     KHOÁ 1 (ca L8) · NGUYÊN TẮC 3 (KHUON_LOI 30.12) · BỎ 0
 ```
+
+Bộ kiểm đầy đủ trên 541fabfac: 294 PASS · 0 FAIL. Sau lần soát 3 chỉ dời dải test xuống dưới dải tên hộ, tách lời gọi ra banThatApi.js, sửa danh sách ở hai bài cũ (chat soát).
+
+SOÁT LẦN CUỐI: ĐẠT
+
+SOÁT BẢO MẬT: ĐẠT
+
+HEAD ĐÃ KIỂM: 541fabfac
