@@ -19,6 +19,7 @@ const KHONG_CHEP = new Set(['tb_thiet_bi', 'nv_tb_may', 'pos_phien_test']);
 const boQuaBang = (t) => /^(sqlite_|_sao_luu_|libsql_|_litestream)/.test(t);
 
 let dangTat = null;   // lượt tắt đang chạy
+let dangBat = false;  // một lượt bật một lúc
 let dang = null;   // { id, bat_luc, bat_boi, hen_tat, trang_thai: 'dung' | 'san_sang', kho: { db, duong } }
 
 function xoaTep(duong) { for (const d of ['', '-journal', '-wal', '-shm']) { try { fs.rmSync(duong + d, { force: true }); } catch (e) { console.warn('[test] chưa xoá được tệp tạm:', e.code); } } }
@@ -84,17 +85,18 @@ function moPhien(dong) {
   dang = p;
   p.xong = voiThat(() => dungBanSao(p)).catch(async (e) => {
     console.error('[test] không dựng được bản sao:', e.message);
-    if (dang === p) { dang = null; dongSoToiKhiDuoc('không dựng được bản sao'); }   // quầy về kho thật NGAY; sổ đóng sau, không thì lần khởi động tới phiên sống lại
+    if (dang === p) { dang = null; dongSoToiKhiDuoc(p.id, 'không dựng được bản sao'); }   // quầy về kho thật NGAY; sổ đóng sau, không thì lần khởi động tới phiên sống lại
   });
   return p;
 }
 
-const dongSo = (nguoi, lyDo) => voiThat(() => run('UPDATE pos_phien_test SET tat_luc = ?, tat_boi = ?, ly_do = ? WHERE tat_luc IS NULL', [getNow(), nguoi, lyDo]));
+/** id = null: mọi dòng còn mở. */
+const dongSo = (nguoi, lyDo, id = null) => voiThat(() => run('UPDATE pos_phien_test SET tat_luc = ?, tat_boi = ?, ly_do = ? WHERE tat_luc IS NULL AND (? IS NULL OR id = ?)', [getNow(), nguoi, lyDo, id, id]));
 const NHIP_DONG_SO_MS = 5000;
-function dongSoToiKhiDuoc(lyDo) {
-  dongSo('hệ thống', lyDo).catch((e) => {
+function dongSoToiKhiDuoc(id, lyDo) {
+  dongSo('hệ thống', lyDo, id).catch((e) => {
     console.error('[test] chưa đóng được sổ, thử lại:', e.message);
-    setTimeout(() => { if (!dang) dongSoToiKhiDuoc(lyDo); }, NHIP_DONG_SO_MS).unref();
+    setTimeout(dongSoToiKhiDuoc, NHIP_DONG_SO_MS, id, lyDo).unref();
   });
 }
 
@@ -107,8 +109,17 @@ function phienNay() {
 
 const loi = (status, code, error) => ({ loi: { status, code, error } });
 
+/** Số mã QR quầy (đơn thật) đang chờ khách quét — tiền về trong lúc trang ở bản test thì quầy không thấy. */
+const soQrCho = async () => Number((await voiThat(() => query(`SELECT COUNT(*) AS n FROM pos_phien_thanh_toan p WHERE p.trang_thai = 'cho' AND p.cach = 'payos' AND p.het_han > ?
+  AND NOT EXISTS (SELECT 1 FROM pos_don_app d WHERE d.phien_id = p.id)`, [getNow()])))[0].n);
+
 /** henTat: 'YYYY-MM-DDTHH:mm' giờ Việt Nam, hoặc rỗng = không hẹn. */
 async function bat(nguoi, henTat) {
+  if (dangBat) return loi(409, 'DANG_TEST_ROI', 'Quầy đang bật test rồi');
+  dangBat = true;
+  try { return await batThat(nguoi, henTat); } finally { dangBat = false; }
+}
+async function batThat(nguoi, henTat) {
   if (phienNay()) return loi(409, 'DANG_TEST_ROI', 'Quầy đang test rồi');
   const now = getNow();
   let hen = null;
@@ -120,8 +131,7 @@ async function bat(nguoi, henTat) {
     if (hen <= now) return loi(400, 'GIO_HEN_SAI', 'Giờ tự tắt phải sau bây giờ');
     if (ms - Date.parse(now + 'Z') > HEN_TOI_DA_GIO * 3600000) return loi(400, 'GIO_HEN_SAI', `Hẹn tối đa ${HEN_TOI_DA_GIO / 24} ngày`);
   }
-  if ((await voiThat(() => query(`SELECT 1 AS co FROM pos_phien_thanh_toan p WHERE p.trang_thai = 'cho' AND p.cach = 'payos' AND p.het_han > ?
-      AND NOT EXISTS (SELECT 1 FROM pos_don_app d WHERE d.phien_id = p.id) LIMIT 1`, [now])))[0]) {
+  if (await soQrCho()) {
     return loi(409, 'DANG_CHO_QR', 'Quầy đang chờ khách quét mã QR. Thu xong hoặc huỷ bill đó rồi bật test');   // tiền về giữa lúc test thì quầy không thấy
   }
   await tat('hệ thống', 'sổ còn sót');   // bộ nhớ trống mà sổ còn dòng mở (lần trước đóng hỏng)
@@ -154,4 +164,4 @@ async function khoiDong() {
   return phienNay();
 }
 
-module.exports = { phienNay, bat, tat, khoiDong, CHU_THU, TIEN_TO, KHONG_CHEP };
+module.exports = { phienNay, soQrCho, bat, tat, khoiDong, CHU_THU, TIEN_TO, KHONG_CHEP };

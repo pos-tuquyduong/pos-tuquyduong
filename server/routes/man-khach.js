@@ -32,7 +32,7 @@ const bao = (fn) => async (req, res) => {
 
 async function canKhoaMan(req, res, next) {
   try {
-    const kq = await mk.xacThucKhoa(req.get('X-Man-Khach-Khoa'));
+    const kq = await voiThat(() => mk.xacThucKhoa(req.get('X-Man-Khach-Khoa')));   // khoá máy luôn kiểm ở kho THẬT: thu hồi / ghép giữa lúc test có hiệu lực ngay
     if (kq.loi) return loiRa(res, kq.loi);
     req.manKhach = kq.may;
     // BAN-THAT-1: quầy của màn này đang làm đơn THẬT (nút "Mở đơn thật") → màn khách theo đơn thật

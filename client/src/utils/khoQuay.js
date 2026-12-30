@@ -6,7 +6,7 @@
 const KHOA = 'kho_quay';
 const NHIP_TAI_LAI_MS = 3000;   // máy chặn lưu thì không tải lại mãi
 const NHO_CAU_HINH_BILL = 'pos_invoice_settings_cache';   // bản nhớ cấu hình bill trên máy: ở bản test mang chữ ĐƠN THỬ, không để lẫn sang kho kia
-let nho = null, dangDoi = null;
+let nho = null, dangDoi = null, lucDoi = 0;
 
 export function khoNay() {
   if (nho === null) { try { nho = sessionStorage.getItem(KHOA) || '0'; } catch { nho = '0'; } }
@@ -21,13 +21,13 @@ export const dauKho = () => ({ 'X-Kho': khoNay() });
 export function doiKho(moi, taiLai = () => window.location.reload()) {
   const gia = String(moi || '0');
   if (gia === khoNay()) return false;
-  if (gia === dangDoi) return true;
+  if (gia === dangDoi && Date.now() - lucDoi < 2 * NHIP_TAI_LAI_MS) return true;   // quá lâu mà chưa tải lại (bấm "Ở lại" ở hộp hỏi rời trang) → lần sau tải lại nữa
   try {
     const cu = Number(sessionStorage.getItem(`${KHOA}_luc`)) || 0;
     sessionStorage.setItem(KHOA, gia); sessionStorage.setItem(`${KHOA}_luc`, String(Date.now()));
     if (gia === '0' && khoNay() === 'that') { nho = gia; return false; }   // hết test lúc đang ở đơn thật: vẫn là kho thật, giữ giỏ
     localStorage.removeItem(NHO_CAU_HINH_BILL);
-    dangDoi = gia;
+    dangDoi = gia; lucDoi = Date.now();
     if (Date.now() - cu < NHIP_TAI_LAI_MS) setTimeout(taiLai, NHIP_TAI_LAI_MS); else taiLai();
     return true;
   } catch { return false; }

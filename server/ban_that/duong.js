@@ -19,7 +19,7 @@ const lam = (fn) => async (req, res) => { try { await fn(req, res); } catch (e) 
 router.get('/che-do', authenticate, lam(async (req, res) => {
   const p = P.phienNay();
   const cho = p ? (await dsQuay()).filter((d) => d.tien_trinh === 'da_tra').length : 0;
-  res.set('Cache-Control', 'no-store').json({ success: true, ...tom(p), don_app_cho: cho });
+  res.set('Cache-Control', 'no-store').json({ success: true, ...tom(p), don_app_cho: cho, qr_cho: p ? await P.soQrCho() : 0 });
 }));
 router.post('/bat', authenticate, chiChuQuan, lam(async (req, res) => {
   const pin = await kiemPinChuQuan(req.body?.pin);

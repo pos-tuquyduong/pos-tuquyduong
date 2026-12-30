@@ -5,7 +5,7 @@
 import { useState, useEffect } from 'react';
 import { banThatApi } from '../utils/api';
 import { khoNay, doiKho, khoPhaiO } from '../utils/khoQuay';
-import { baoLoiTu } from './thongBaoKho.js';
+import { baoLoi, baoLoiTu } from './thongBaoKho.js';
 import { cauHen } from '../pages/BanThat/tinh';
 
 const NHIP_MS = 15000;
@@ -22,7 +22,7 @@ export default function DaiTest({ chuQuan }) {
       try { r = await banThatApi.cheDo(); } catch { /* mất mạng: đã có DaiMang báo; giữ dải cũ, nhịp sau hỏi lại */ }
       if (tat) return;
       if (r) {
-        if (doiKho(khoPhaiO(khoNay(), r.phien))) return;
+        if (doiKho(khoPhaiO(khoNay(), r.phien))) { h = setTimeout(xem, NHIP_MS); return; }   // đang tải lại; người dùng giữ trang lại thì nhịp sau thử tiếp
         const dung = !!r.phien && r.trang_thai !== 'san_sang';
         if (choDung && !dung && khoNay() !== 'that') { window.location.reload(); return; }
         choDung = dung;
@@ -38,8 +38,15 @@ export default function DaiTest({ chuQuan }) {
     setDang(true);
     try { await banThatApi.tat(); doiKho('0'); } catch (e) { baoLoiTu('tắt test', e); } finally { setDang(false); }
   };
+  const veTest = async () => {
+    try {
+      const r = await banThatApi.cheDo();
+      if (r.qr_cho > 0) baoLoi('Chưa quay lại test được', 'Đang chờ khách quét mã QR. Thu xong hoặc huỷ bill đó đã');   // ở bản test thì không thấy tiền về
+      else doiKho(khoPhaiO('0', r.phien));
+    } catch (e) { baoLoiTu('quay lại test', e); }
+  };
   if (khoNay() === 'that') {
-    return <div className="dai-test dai-test-that" role="status"><span>ĐƠN THẬT · bấm thu là tiền thật</span><button type="button" onClick={() => doiKho(cd.phien)}>Quay lại test</button></div>;
+    return <div className="dai-test dai-test-that" role="status"><span>ĐƠN THẬT · bấm thu là tiền thật</span><button type="button" onClick={veTest}>Quay lại test</button></div>;
   }
   if (cd.trang_thai !== 'san_sang') return <div className="dai-test" role="status"><span>Đang chuẩn bị bản test, chờ vài giây…</span></div>;
   return (
