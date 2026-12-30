@@ -20,6 +20,8 @@
   cả kho App KH (chép y bộ khung). Việc mở trước 1.9.0 (SEPAY-1, MANKHACH-1, KH-SDT-1…): chat soát bảo mật khi gộp. KHÔNG cài Superpowers
   (trùng + đụng bộ khung); GitHub Action soát bảo mật (cần khoá API riêng) — xem lại sau khai trương.
 
+- 29.12 20:05 + 30.12 14:03 · **Tạm dừng để test** (BAN-THAT-1): đang test thì làm đủ chức năng, tắt là mọi thứ về như cũ; tự chọn giờ tự tắt hoặc không hẹn;
+  App khách vẫn nhận đơn thật. Lúc test khoá sáu thứ: gọi Ahamove, hoàn chuyển khoản, mã QR nhận tiền, gửi tin khách, sửa Cài đặt, sổ thuế. Chỉ chủ quán bật / tắt.
 - 30.12 13:34 · **Bỏ Replit.** Chat POS được tự cài bộ kiểm (từ `tu_chay/`) thay chủ quán, với ba điều kiện: chỉ chép nguyên byte bản đã soát
   (cổng A8 so lại); không bỏ, không nới người gác hay luật chặn, muốn đổi phải hỏi chủ quán; mỗi lần cài báo một dòng. Máy tự chạy và chat khác vẫn
   KHÔNG được cài. (đổi 30.12, trước: chỉ chủ quán gõ lệnh cài trong Shell Replit)

@@ -98,6 +98,21 @@ const goi = (m, p, { ve, than, kho, dau = {} } = {}) => new Promise((xong) => {
   });
   if (!phien || !P1) { k('không có chế độ test', false); return; }
 
+  await chay('B2. Lúc bật mà đang có việc dở', async () => {
+    await goi('POST', '/api/pos/ban-that/tat', { ve: chu, than: {} });
+    const chen = (app, han) => run("INSERT INTO pos_phien_thanh_toan (than, tong, con_lai, cach, trang_thai, het_han, nguoi_tao, tao_luc) VALUES ('{}', 1000, 1000, 'payos', 'cho', ?, ?, '2026-12-30T08:00:00')", [han, app]);
+    const bat = () => goi('POST', '/api/pos/ban-that/bat', { ve: chu, than: { pin: PIN } });
+    const a = await chen('thu', '2099-01-01T00:00:00');
+    const r1 = await bat();
+    k('B7 quầy đang chờ khách quét QR → không cho bật', r1.ma === 409 && r1.b?.code === 'DANG_CHO_QR' && phien.phienNay() === null, r1);
+    await run("UPDATE pos_phien_thanh_toan SET het_han = '2026-01-01T00:00:00' WHERE id = ?", [a.lastInsertRowid]);
+    await run("INSERT INTO pos_phien_test (bat_luc, bat_boi) VALUES ('2026-12-30T07:00:00', 'sót')");   // sổ còn dòng mở mà bộ nhớ trống
+    const r2 = await bat(); await choXong();
+    k('B8 QR hết hạn, sổ còn dòng sót → vẫn bật được, dòng sót đã đóng', r2.ma === 200 && Number((await queryOne('SELECT COUNT(*) AS n FROM pos_phien_test WHERE tat_luc IS NULL')).n) === 1, r2);
+    await run("UPDATE pos_phien_thanh_toan SET trang_thai = 'huy' WHERE id = ?", [a.lastInsertRowid]);
+    P1 = phien.phienNay().id;
+  });
+
   await chay('C. Đang test: làm đủ chức năng, kho thật đứng yên', async () => {
     const truoc = await chup();
     const cu = await don(0);
@@ -125,20 +140,22 @@ const goi = (m, p, { ve, than, kho, dau = {} } = {}) => new Promise((xong) => {
     const ds = [...cua].filter((c) => /^(POST|PUT|DELETE|PATCH) \/api\/pos\//.test(c) && !LUON_THAT.test(c.split(' ')[1].slice('/api/pos'.length)) && !/\/in\/may\//.test(c));
     k('D0 đếm được cửa ghi', ds.length >= 200, ds.length);
     const THAN = [{}, { pin: PIN, phone: '0900000001', customer_phone: '0900000001', amount: 1000, so_tien: 1000, name: 'x', ten: 'x', ly_do: 'thử nghiệm', reason: 'thử nghiệm', cach: 'tien_mat', id: 1, order_id: 1, items: [{ product_id: mon.id, quantity: 1 }], points: 5, diem: 5, bat: true, value: 'x', key: 'store_name', store_name: 'BỊ SỬA' }];
-    const truoc = await chup(), dut = [];
+    const truoc = await chup(), dut = [], nhan = new Set();
     for (const c of ds) for (const than of THAN) {
       const [m, p] = c.split(' ');
       const r = await goi(m, p.replace(/:(phone|sdt)/gi, '0900000001').replace(/:\w+/g, '1'), { ve: chu, kho: P1, than });
       if (r.ma === 0) dut.push(c);
+      if (r.ma >= 200 && r.ma < 300) nhan.add(c);
     }
     k('D1 không cửa nào treo', !dut.length, dut.join(' | '));
     const kx = khac(truoc, await chup());
     k(`D2 ${ds.length} cửa ghi × ${THAN.length} thân: kho thật không đổi MỘT dòng`, !kx.length, kx.join(', '));
+    k('D2b trong đó có cửa làm được việc thật (không phải chỉ bị từ chối)', nhan.size >= 15, nhan.size);
     k('D3 phiên test vẫn mở, tên quán thật còn nguyên', phien.phienNay()?.id === P1 && !/BỊ SỬA|ĐƠN THỬ/.test(JSON.stringify(await query("SELECT value FROM pos_settings WHERE key = 'store_name'"))));
   });
 
   await chay('E. Sáu thứ bị khoá', async () => {
-    const thu = async (ten, loai, m, p, than) => { const r = await goi(m, p, { ve: chu, kho: P1, than }); k(`E ${ten} → 423 ${loai}`, r.ma === 423 && r.b?.code === 'TEST_KHOA' && r.b?.loai === loai && /Đang test/.test(r.b?.error), r); };
+    const thu = async (ten, loai, m, p, than) => { const r = await goi(m, p, { ve: chu, kho: P1, than }); k(`E ${ten} → 423 ${loai}`, r.ma === 423 && r.b?.code === 'TEST_KHOA' && r.b?.loai === loai && /Đang test|đơn thật/.test(r.b?.error), r); };
     await thu('gọi xe Ahamove', 'ahamove', 'POST', '/api/pos/giao-hang/1/goi-xe', {});
     await thu('báo phí Ahamove', 'ahamove', 'POST', '/api/pos/giao-hang/bao-phi', {});
     await thu('hoàn chuyển khoản', 'hoan_ck', 'POST', '/api/pos/hoan', { order_id: 1, so_tien: 1000, cach: 'chuyen_khoan' });
@@ -152,6 +169,14 @@ const goi = (m, p, { ve, than, kho, dau = {} } = {}) => new Promise((xong) => {
     k('E hoàn TIỀN MẶT vẫn làm được (không 423)', tm.ma !== 423, tm);
     k('E gọi ra ngoài trong lúc test bị chặn ở fetch', await nguCanh.voiKho(phien.phienNay().kho, () => fetch('http://127.0.0.1:1/').then(() => false, (e) => e.code === 'TEST_KHOA')));
     k('E ngoài lúc test fetch chạy như thường (đối chứng)', await fetch(`http://127.0.0.1:${CONG}/api/pos/health`).then((r) => r.ok));
+    await thu('gõ hoa đường dẫn', 'qr', 'POST', '/api/pos/THANH-TOAN/Phien', { cach: 'payos' });
+    k('E khôi phục gõ hoa, khai đơn thật → vẫn 423', (await goi('POST', '/api/pos/Backup/restore', { ve: chu, kho: 'that', than: {} })).ma === 423);
+    const GC = P('utils/giuCho.js'), taoQrLop2 = await nguCanh.voiKho(phien.phienNay().kho, () => GC.taoPhien({ cach: 'payos', than: { items: [{ product_id: mon.id, quantity: 1 }] } }, 'thu').then((x) => x, (e) => e));
+    k('E lớp 2: tạo QR trong ruột cũng bị chặn', taoQrLop2?.code === 'TEST_KHOA', taoQrLop2);
+    const truocApp = await chup();
+    for (const p of ['/kh/don-app/1/dang-lam', '/kh/don-app/1/xong', '/kh/cap-ma', '/KH/don-app/1/xong']) await thu(`trang test bấm ${p}`, 'don_app', 'POST', '/api/pos' + p, { phone: '0900000001', sdt: '0900000001' });
+    k('E đơn App thật không đổi sau các cú bấm đó', !khac(truocApp, await chup()).length);
+    { const r = await goi('POST', '/api/pos/kh/don-app/999999/xong', { ve: chu, kho: 'that', than: {} }); k('E ở phần đơn thật thì tới được cửa đơn App (bị từ chối vì không có đơn 999999, không phải vì test)', r.ma >= 400 && r.ma < 500 && r.ma !== 423 && !!r.b?.error, r); }
     k('E khôi phục sao lưu giữa lúc test → 423', (await goi('POST', '/api/pos/backup/restore', { ve: chu, kho: P1, than: {} })).ma === 423);
   });
 
@@ -165,6 +190,12 @@ const goi = (m, p, { ve, than, kho, dau = {} } = {}) => new Promise((xong) => {
     await run('UPDATE pos_users SET is_active = 0 WHERE id = 9002');
     k('F4 khoá nhân viên ở kho thật có hiệu lực ngay lúc test', (await goi('GET', '/api/pos/products', { ve: nv, kho: P1 })).ma === 401);
     await run('UPDATE pos_users SET is_active = 1 WHERE id = 9002');
+    const TBao = P('utils/thongBao.js'), kho = phien.phienNay().kho; let chayTin = 0;
+    nguCanh.voiKho(kho, () => TBao.xep(async () => { chayTin++; }));
+    const may = await nguCanh.voiKho(kho, () => TBao.guiMayTho({ mayChu: 'https://127.0.0.1:1' }, { loai: 'apns', dia_chi: 'x' }, {}));
+    k('F5 tin cho khách sinh ra lúc test: không xếp hàng, không gửi', chayTin === 0 && may.loi === 'dang_test', [chayTin, may]);
+    TBao.xep(async () => { chayTin++; });
+    k('F6 tin của đơn thật vẫn vào hàng gửi', chayTin === 1);
   });
 
   await chay('G. In', async () => {
@@ -196,12 +227,18 @@ const goi = (m, p, { ve, than, kho, dau = {} } = {}) => new Promise((xong) => {
     k('L2 màn khách chưa biết đang test → báo lệch kho để tự tải lại', (await goi('GET', '/api/pos/man-khach/noi-dung', { dau: mk })).b?.code === 'DOI_CHE_DO');
     const that = await goi('GET', '/api/pos/man-khach/noi-dung', { kho: 'that', dau: mk });
     k('L3 kho thật: không nhãn', that.ma === 200 && !('dang_test' in that.b), that.ma);
+    k('L3b ghép màn khách lúc test: nói rõ phải tắt test', /Quầy đang test/.test((await goi('POST', '/api/pos/man-khach/ghep', { than: { ma: '000000', ten: 'x' } })).b?.error));
     const PK = P('utils/pinManKhach.js'), MK = P('utils/manKhach.js'), goc = phien.phienNay().kho;
     for (const [ten, m] of [['đang thu', MK.boNhoThu], ['voucher đang chọn', MK.boNhoChonVc], ['lượt gõ PIN', PK.boNhoPin]]) {
       NC.voiKho(goc, () => m.set(q, { luc: 0 }));
       k(`L4 màn khách "${ten}": bản sao và kho thật tách ngăn`, NC.voiKho(goc, () => m.has(q)) && !m.has(q));
       NC.voiKho(goc, () => m.delete(q));
     }
+    MK.boNhoThu.set(q, { luc: Date.now(), hien: { tong: 30000, mon: [], giam: [] }, thu: { buoc: 'cach' } });
+    const dangThu = (await MK.trangThai(q)).che_do;
+    const nd2 = await goi('GET', '/api/pos/man-khach/noi-dung', { kho: P1, dau: mk });
+    k('L4b quầy đang thu đơn THẬT giữa lúc test → màn khách theo đơn thật, không nhãn tập huấn', dangThu !== 'ranh' && nd2.ma === 200 && !('dang_test' in nd2.b), [dangThu, nd2.ma]);
+    MK.boNhoThu.delete(q);
     const nhip = P('ho/nhip.js');
     await goi('POST', '/api/pos/ho/nhip', { ve: nv, kho: P1, than: { may: 'máy thử', co_gio: true } });
     k('L5 giỏ thử không giữ chân lịch đổi hộ của kho thật', NC.voiKho(goc, () => nhip.coGioDo()) === true && nhip.coGioDo() === false);
@@ -214,16 +251,16 @@ const goi = (m, p, { ve, than, kho, dau = {} } = {}) => new Promise((xong) => {
     await GV.moiNgay(dem, '2099-01-01T08:00:40');
     k('L7 việc giao hằng ngày: sinh ở bản test không tính là đã sinh ở kho thật; mỗi kho một lần', n1 > 0 && n2 === n1 * 2 && dem.n === n2, [n1, n2, dem.n]);
     // Mọi biến nhớ cấp tệp phải được xếp loại: theo kho (theoKho / mapTheoKho) hoặc nằm trong danh sách này vì KHÔNG chứa số liệu của kho
-    const KHONG_THEO_KHO = new Set(`ban_that/phien.js dang|chimai/duong.js luot|database.js cotDaBiet|database.js db|database.js nangCapHong|ho/nhip.js batDau|nd/hen.js henNhip
+    const KHONG_THEO_KHO = new Set(`ban_that/phien.js dang|ban_that/phien.js dangTat|chimai/duong.js luot|database.js cotDaBiet|database.js db|database.js nangCapHong|ho/nhip.js batDau|nd/hen.js henNhip
       |thong_bao/gui.js henNhip|thong_bao_nv/duong.js dangQuet|thue/hen.js henNhip|utils/ahamove.js token|utils/chuKhach.js nap|utils/donApp.js luot|utils/dongHoaDon.js nap
-      |utils/giaoHang.js tinDangXuLy|utils/gioiHanDangNhap.js cap|utils/gioiHanDangNhap.js theoIp|utils/guiMaKhach.js maGiaCuoi|utils/hangDoiIn.js napInPhieu|utils/khoaSaoLuuPos.js luot
+      |utils/giaoHang.js tinDangXuLy|utils/giaoHang.js loiGanDay|utils/thongBao.js hangDoi|utils/gioiHanDangNhap.js cap|utils/gioiHanDangNhap.js theoIp|utils/guiMaKhach.js maGiaCuoi|utils/hangDoiIn.js napInPhieu|utils/khoaSaoLuuPos.js luot
       |utils/khoaThongBao.js daCanh|utils/khoaThongBao.js jwtGiu|utils/khoaTramIn.js sai|utils/maKhach.js boDem|utils/manKhach.js lanChung|utils/manKhach.js lanSai
       |utils/nhipManKhach.js lanChamMan|utils/theVi.js daNho|utils/thongBao.js dangChay|utils/thongBao.js lanGuiCuoi|utils/thongBao.js webPush`.split('|').map((x) => x.trim()));
     const SV = path.join(GOC_THU, 'server'), thay = [];
     for (const f of fs.readdirSync(SV, { recursive: true }).map(String)) {
       const ten = f.split(path.sep).join('/');
       if (!ten.endsWith('.js') || ten.endsWith('.gen.js') || /(^|\/)(node_modules|nang_cap)\//.test(ten)) continue;
-      for (const m of fs.readFileSync(path.join(SV, f), 'utf8').matchAll(/^(?:let (\w+)(?=\s*[=;,])|const (\w+) = new (?:Map|Set|WeakMap)\(\))/gm)) thay.push(`${ten} ${m[1] || m[2]}`);
+      for (const m of fs.readFileSync(path.join(SV, f), 'utf8').matchAll(/^(?:let (\w+)(?=\s*[=;,])|const (\w+) = (?:new (?:Map|Set|WeakMap)\(\)|\[\]|\{\});)/gm)) thay.push(`${ten} ${m[1] || m[2]}`);
     }
     const la = thay.filter((x) => !KHONG_THEO_KHO.has(x));
     k('L8 không có biến nhớ cấp tệp nào chưa xếp loại (nhớ số liệu của kho → dùng theoKho / mapTheoKho)', la.length === 0 && thay.length >= 25, la.length ? la : thay.length);
@@ -248,7 +285,6 @@ const goi = (m, p, { ve, than, kho, dau = {} } = {}) => new Promise((xong) => {
     await choXong();
     k('I1 hẹn một giờ nữa: vẫn đang test', r.b?.hen_tat === sau + ':00' && phien.phienNay()?.id === r.b.phien, r);
     phien.phienNay().hen_tat = getNow();
-    phien.phienNay();
     k('I2 tới giờ hẹn → tự tắt, sổ ghi lý do', phien.phienNay() === null);
     await new Promise((x) => { setTimeout(x, 100); });
     k('I3 sổ đã đóng', (await queryOne('SELECT ly_do FROM pos_phien_test ORDER BY id DESC LIMIT 1')).ly_do === 'tới giờ hẹn');
@@ -257,6 +293,15 @@ const goi = (m, p, { ve, than, kho, dau = {} } = {}) => new Promise((xong) => {
     k('I4 máy chủ khởi động lại: phiên còn, bản sao dựng lại', x?.trang_thai === 'san_sang', x);
     k('I5 làm việc tiếp được trên bản sao mới', (await vi(x.phien)) === 500000);
     await phien.tat('thu');
+    await goi('POST', '/api/pos/ban-that/bat', { ve: chu, than: { pin: PIN } }); const z = await choXong();
+    k('I5b tệp bản sao chỉ tiến trình này đọc được', (fs.statSync(phien.phienNay().kho.duong).mode & 0o077) === 0);
+    await run('ALTER TABLE pos_phien_test RENAME TO pos_phien_test_x');   // kho thật "rớt" đúng lúc bấm tắt
+    const t1 = await goi('POST', '/api/pos/ban-that/tat', { ve: chu, than: {} });
+    k('I5c tắt mà không ghi được sổ → báo lỗi, phiên còn nguyên để bấm lại', t1.ma >= 500 && phien.phienNay()?.id === z.phien, t1);
+    const kd = await phien.khoiDong().then(() => 'chạy tiếp', (e) => e.message);
+    k('I5d thiếu bảng sổ (bước nâng cấp hỏng): khởi động không ném lỗi, quầy vẫn mở', kd === 'chạy tiếp', kd);
+    await run('ALTER TABLE pos_phien_test_x RENAME TO pos_phien_test');
+    k('I5e kho sống lại, bấm lại là tắt được', (await goi('POST', '/api/pos/ban-that/tat', { ve: chu, than: {} })).ma === 200 && phien.phienNay() === null && !(await queryOne('SELECT 1 AS co FROM pos_phien_test WHERE tat_luc IS NULL')));
     const cu = process.env.TMPDIR; process.env.TMPDIR = path.join(THU_MUC, 'khong_co');
     await goi('POST', '/api/pos/ban-that/bat', { ve: chu, than: { pin: PIN } }); const y = await choXong();
     k('I6 không dựng được bản sao → tự tắt, quầy về kho thật', y?.phien === 0 && (await queryOne('SELECT ly_do FROM pos_phien_test ORDER BY id DESC LIMIT 1')).ly_do === 'không dựng được bản sao', y);
@@ -268,21 +313,28 @@ const goi = (m, p, { ve, than, kho, dau = {} } = {}) => new Promise((xong) => {
     const SRC = path.join(GOC_THU, 'client', 'src');
     const kho = () => { const m = new Map(); return { getItem: (x) => (m.has(x) ? m.get(x) : null), setItem: (x, v) => m.set(x, String(v)), removeItem: (x) => m.delete(x) }; };
     globalThis.sessionStorage = kho(); globalThis.localStorage = kho();
-    const Q = await import(pathToFileURL(path.join(SRC, 'utils', 'khoQuay.js')).href);
-    let tai = 0; const taiLai = () => { tai++; };
+    let lan = 0; const napTrang = () => import(`${pathToFileURL(path.join(SRC, 'utils', 'khoQuay.js')).href}?trang=${++lan}`);   // mỗi lần = trang vừa tải lại
+    let Q = await napTrang(), tai = 0; const taiLai = () => { tai++; };
     k('K1 máy chưa ghi gì: kho thật', Q.khoNay() === '0' && Q.dauKho()['X-Kho'] === '0');
     k('K2 cùng kho: không tải lại', Q.doiKho('0', taiLai) === false && Q.doiKho(0, taiLai) === false && tai === 0);
     localStorage.setItem('pos_invoice_settings_cache', '{"config":{"store_name":"ĐƠN THỬ"}}');
-    k('K3 sang bản test: ghi lại, tải lại một lần, bỏ cấu hình bill đã nhớ', Q.doiKho(7, taiLai) && tai === 1 && Q.dauKho()['X-Kho'] === '7' && localStorage.getItem('pos_invoice_settings_cache') === null);
+    k('K3 sang bản test: tải lại một lần, bỏ cấu hình bill đã nhớ', Q.doiKho(7, taiLai) && Q.doiKho(7, taiLai) && tai === 1 && localStorage.getItem('pos_invoice_settings_cache') === null);
+    k('K3b tới khi tải lại xong, trang vẫn mang nhãn CŨ — giỏ cũ gửi đi bị từ chối, không lọt sang kho mới', Q.khoNay() === '0');
+    Q = await napTrang(); k('K3c tải lại xong: đúng kho mới', Q.dauKho()['X-Kho'] === '7');
     k('K4 kho phải ở theo chế độ máy chủ', Q.khoPhaiO('0', 7) === '7' && Q.khoPhaiO('7', 7) === '7' && Q.khoPhaiO('7', 8) === '8' && Q.khoPhaiO('that', 7) === 'that'
       && Q.khoPhaiO('that', 0) === '0' && Q.khoPhaiO('7', 0) === '0');
     const tl = (ma, than) => new Response(JSON.stringify(than), { status: ma });
     globalThis.window = { location: { reload: taiLai } };
     await Q.xetDoiKho(tl(409, { code: 'DA_THU_ROI', phien: 9 })); await Q.xetDoiKho(tl(200, { code: 'DOI_CHE_DO', phien: 9 }));
-    k('K5 lỗi 409 khác, trả lời thường: không đổi kho', Q.khoNay() === '7');
+    k('K5 lỗi 409 khác, trả lời thường: không đổi kho', sessionStorage.getItem('kho_quay') === '7');
     const t = tl(409, { code: 'DOI_CHE_DO', phien: 0 }); await Q.xetDoiKho(t);
-    k('K6 máy chủ báo lệch: về đúng kho, thân vẫn đọc được', Q.khoNay() === '0' && (await t.json()).code === 'DOI_CHE_DO');
-    k('K7 đổi dồn dập (máy chặn lưu): chờ rồi mới tải lại, không quay vòng', tai === 1);
+    k('K6 máy chủ báo lệch: ghi kho mới, thân vẫn đọc được', sessionStorage.getItem('kho_quay') === '0' && (await t.json()).code === 'DOI_CHE_DO');
+    k('K7 đổi dồn dập: chờ rồi mới tải lại, không quay vòng', tai === 1);
+    sessionStorage.setItem('kho_quay', 'that'); Q = await napTrang();
+    k('K7b hết test lúc đang ở đơn thật: chỉ đổi nhãn, không tải lại (giữ giỏ)', Q.doiKho('0', taiLai) === false && Q.khoNay() === '0' && tai === 1);
+    globalThis.sessionStorage = { getItem: () => null, setItem: () => { throw new Error('chặn'); } }; Q = await napTrang();
+    k('K7c máy chặn lưu: không tải lại mãi, giữ nhãn cũ', Q.doiKho(7, taiLai) === false && Q.khoNay() === '0' && tai === 1);
+    globalThis.sessionStorage = kho();
     const cs = (f) => fs.readFileSync(path.join(SRC, f), 'utf8');
     const goiMang = []; globalThis.fetch = async (u, o) => { goiMang.push([u, o.headers]); return tl(200, { success: true, phien: 0 }); };
     const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));

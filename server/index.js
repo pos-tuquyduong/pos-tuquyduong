@@ -252,7 +252,7 @@ async function startServer() {
     const dbPath = process.env.DB_PATH || './data/pos.db';
     await initDatabase(dbPath);
     console.log('✅ Database initialized');
-    await require('./ban_that/phien').khoiDong();   // BAN-THAT-1: phiên test còn mở → dựng lại bản sao
+    await require('./ban_that/phien').khoiDong();   // BAN-THAT-1: phiên test còn mở → dựng lại bản sao (hỏng thì chỉ ghi log, quầy mở trên kho thật)
     require('./thong_bao/gui').batNhip();   // THONG-BAO-KM-1: nhịp tin hẹn — chạy ngay (gửi bù sau khi ngủ) rồi mỗi phút
     require('./nd/hen').batNhip();   // ND-HEN-1: nhịp đăng nội dung App đã hẹn giờ — cùng khuôn
     require('./thue/hen').batNhip();   // THUE-MAU-1: chốt sổ doanh thu tháng trước (chốt bù khi máy ngủ qua đầu tháng)

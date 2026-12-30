@@ -18,6 +18,7 @@ const LO_CHEN = 50;                 // dòng một lượt ghi vào bản sao
 const KHONG_CHEP = new Set(['tb_thiet_bi', 'nv_tb_may', 'pos_phien_test']);
 const boQuaBang = (t) => /^(sqlite_|_sao_luu_|libsql_|_litestream)/.test(t);
 
+let dangTat = null;   // lượt tắt đang chạy
 let dang = null;   // { id, bat_luc, bat_boi, hen_tat, trang_thai: 'dung' | 'san_sang', kho: { db, duong } }
 
 function xoaTep(duong) { for (const d of ['', '-journal', '-wal', '-shm']) { try { fs.rmSync(duong + d, { force: true }); } catch (e) { console.warn('[test] chưa xoá được tệp tạm:', e.code); } } }
@@ -62,6 +63,7 @@ async function donBanSao(db) {
 
 async function dungBanSao(p) {
   const duong = path.join(os.tmpdir(), `${TIEN_TO}${process.pid}_${p.id}_${Date.now()}.db`);
+  fs.writeFileSync(duong, '', { mode: 0o600 });   // bản sao chứa cả kho khách: chỉ tiến trình này đọc được (như tệp sao lưu)
   const kho = moKhoTep(duong);
   try {
     await chepKho(kho.db);
@@ -82,15 +84,25 @@ function moPhien(dong) {
   dang = p;
   p.xong = voiThat(() => dungBanSao(p)).catch(async (e) => {
     console.error('[test] không dựng được bản sao:', e.message);
-    if (dang === p) await tat('hệ thống', 'không dựng được bản sao').catch(() => {});
+    if (dang === p) { dang = null; dongSoToiKhiDuoc('không dựng được bản sao'); }   // quầy về kho thật NGAY; sổ đóng sau, không thì lần khởi động tới phiên sống lại
   });
   return p;
 }
 
-/** Phiên đang mở (đã qua giờ hẹn thì tắt luôn) hoặc null. */
+const dongSo = (nguoi, lyDo) => voiThat(() => run('UPDATE pos_phien_test SET tat_luc = ?, tat_boi = ?, ly_do = ? WHERE tat_luc IS NULL', [getNow(), nguoi, lyDo]));
+const NHIP_DONG_SO_MS = 5000;
+function dongSoToiKhiDuoc(lyDo) {
+  dongSo('hệ thống', lyDo).catch((e) => {
+    console.error('[test] chưa đóng được sổ, thử lại:', e.message);
+    setTimeout(() => { if (!dang) dongSoToiKhiDuoc(lyDo); }, NHIP_DONG_SO_MS).unref();
+  });
+}
+
+/** Phiên đang mở, hoặc null. Đã qua giờ hẹn = null ngay; đóng sổ hỏng (kho rớt) thì lần hỏi sau đóng lại. */
 function phienNay() {
-  if (dang && dang.hen_tat && dang.hen_tat <= getNow()) tat('hẹn giờ', 'tới giờ hẹn').catch((e) => console.error('[test] tắt theo giờ:', e.message));
-  return dang;
+  if (!dang?.hen_tat || dang.hen_tat > getNow()) return dang;
+  if (!dangTat) tat('hẹn giờ', 'tới giờ hẹn').catch((e) => console.error('[test] tắt theo giờ:', e.message));
+  return null;
 }
 
 const loi = (status, code, error) => ({ loi: { status, code, error } });
@@ -108,26 +120,37 @@ async function bat(nguoi, henTat) {
     if (hen <= now) return loi(400, 'GIO_HEN_SAI', 'Giờ tự tắt phải sau bây giờ');
     if (ms - Date.parse(now + 'Z') > HEN_TOI_DA_GIO * 3600000) return loi(400, 'GIO_HEN_SAI', `Hẹn tối đa ${HEN_TOI_DA_GIO / 24} ngày`);
   }
+  if ((await voiThat(() => query(`SELECT 1 AS co FROM pos_phien_thanh_toan p WHERE p.trang_thai = 'cho' AND p.cach = 'payos' AND p.het_han > ?
+      AND NOT EXISTS (SELECT 1 FROM pos_don_app d WHERE d.phien_id = p.id) LIMIT 1`, [now])))[0]) {
+    return loi(409, 'DANG_CHO_QR', 'Quầy đang chờ khách quét mã QR. Thu xong hoặc huỷ bill đó rồi bật test');   // tiền về giữa lúc test thì quầy không thấy
+  }
+  await tat('hệ thống', 'sổ còn sót');   // bộ nhớ trống mà sổ còn dòng mở (lần trước đóng hỏng)
   let id;
   try { id = (await voiThat(() => run('INSERT INTO pos_phien_test (bat_luc, bat_boi, hen_tat) VALUES (?, ?, ?)', [now, nguoi, hen]))).lastInsertRowid; }
   catch (e) { if (/UNIQUE/i.test(e.message)) return loi(409, 'DANG_TEST_ROI', 'Quầy đang test rồi'); throw e; }
   return { phien: moPhien({ id, bat_luc: now, bat_boi: nguoi, hen_tat: hen }) };
 }
 
-/** Tắt: bỏ bản sao. Bấm lại không sao. Bộ nhớ bỏ TRƯỚC (không yêu cầu nào vào bản sao nữa) rồi mới ghi sổ. */
-async function tat(nguoi, lyDo = null) {
+/** Tắt: đóng sổ XONG mới bỏ bản sao — đóng hỏng (kho rớt) thì phiên còn nguyên và người bấm thấy lỗi, bấm lại được. Bấm hai lần không sao. */
+function tat(nguoi, lyDo = null) {
+  if (dangTat) return dangTat;
   const p = dang;
-  dang = null;
-  if (p?.kho) boKho(p.kho);
-  await voiThat(() => run('UPDATE pos_phien_test SET tat_luc = ?, tat_boi = ?, ly_do = ? WHERE tat_luc IS NULL', [getNow(), nguoi, lyDo]));
-  return { da_tat: !!p };
+  dangTat = (async () => {
+    await dongSo(nguoi, lyDo);
+    if (dang === p) dang = null;
+    if (p?.kho) boKho(p.kho);
+    return { da_tat: !!p };
+  })().finally(() => { dangTat = null; });
+  return dangTat;
 }
 
-/** Gọi sau khi kho thật sẵn sàng: dọn tệp tạm cũ, mở lại phiên còn dở. */
+/** Gọi sau khi kho thật sẵn sàng (chưa phiên nào chạy): dọn tệp tạm cũ, mở lại phiên còn dở. */
 async function khoiDong() {
-  for (const f of fs.readdirSync(os.tmpdir())) if (f.startsWith(TIEN_TO) && !f.startsWith(`${TIEN_TO}${process.pid}_`)) xoaTep(path.join(os.tmpdir(), f));
-  const cu = (await query('SELECT * FROM pos_phien_test WHERE tat_luc IS NULL'))[0];
-  if (cu) moPhien(cu);
+  try {
+    for (const f of fs.readdirSync(os.tmpdir())) if (f.startsWith(TIEN_TO)) xoaTep(path.join(os.tmpdir(), f));
+    const cu = (await query('SELECT * FROM pos_phien_test WHERE tat_luc IS NULL'))[0];
+    if (cu) moPhien(cu);
+  } catch (e) { console.error('[test] không mở lại được phiên test:', e.message); }   // bước nâng cấp 136 hỏng, kho chập chờn…: quầy vẫn mở (như mọi bước nâng cấp)
   return phienNay();
 }
 

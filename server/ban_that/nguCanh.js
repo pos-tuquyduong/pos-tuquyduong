@@ -36,6 +36,7 @@ const KHOA = {
   tin_khach: 'Đang test — không gửi tin cho khách',
   cai_dat: 'Đang test — không sửa Cài đặt. Tắt test rồi sửa',
   thue: 'Đang test — không chốt, không khai sổ thuế',
+  don_app: 'Đơn App là đơn thật của khách. Bấm "Mở đơn thật" ở đầu màn rồi làm',
 };
 const thanKhoa = (loai) => ({ error: KHOA[loai], code: 'TEST_KHOA', loai });
 /** Chặn trong ruột (lớp 2): nhớ lý do để cua.js trả 423 dù cửa bắt lỗi theo kiểu riêng của nó. */

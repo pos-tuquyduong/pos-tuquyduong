@@ -1,0 +1,5 @@
+BAN-THAT-1 — chạy bài mới trên code gốc main fb185048 (`node cong_cu/thu_BANTHAT1.js --goc <bản gốc>`): 2 đạt · 9 hỏng, dừng vì gốc không có chế độ test:
+  A1 chế độ = kho thật · A4 trang khai phiên test đã tắt vẫn ghi đơn vào kho thật · B1–B6 không có cửa bật / tắt, không có bản sao.
+Lỗi người soát tìm ra (30.12) → mỗi lỗi một đột biến đưa đúng lỗi đó trở lại, đều ĐỎ: xem trang_thai.md.
+Sau khi sửa: 102 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_BANTHAT1.js: 102

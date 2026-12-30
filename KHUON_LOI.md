@@ -109,6 +109,12 @@ từ gói, server vẫn cho 0 đồng. Sửa đúng thì cảnh báo tự tắt,
 - K7 · Thư viện khoá bản đứng yên thì lỗ hổng công bố sau đó không ai báo, và bản VÁ cũng đổi hành vi (multer 2.5 làm lọt ảnh quá cỡ) → nâng xong chạy HẾT bài thử, xem CHECKLIST B8–B9 (THU-VIEN-1).
 - K1 · Render LUÔN có Cloudflare đứng trước: với trust proxy 1, `req.ip` là IP Cloudflare (nhiều khách chung vài IP) → giới hạn theo IP chặn oan hàng loạt. IP thật lấy ở MỘT chỗ ở cửa vào (`true-client-ip` / `cf-connecting-ip`, DANG-NHAP-2); kiểm nhanh: `<tên miền>/cdn-cgi/trace`.
 
+## Bổ sung 30.12.2026 (chat bàn 55: BAN-THAT-1)
+- K4 · Đổi chỗ đọc / ghi dữ liệu (kho khác, bản sao) thì rà CẢ bộ nhớ trong tiến trình: biến cấp tệp nhớ số liệu của kho này mà đọc ở kho kia là số giả. Nhớ số liệu
+  của kho → `theoKho` / `mapTheoKho` (`server/ban_that/nguCanh.js`); ca L8 của `thu_BANTHAT1.js` bắt biến nhớ mới chưa xếp loại.
+- K5 · Khoá theo đường dẫn: Express không phân biệt hoa thường → so trên đường đã đổi chữ thường, không thì gõ hoa là lách.
+- K7 · Việc "ghi sổ + đổi bộ nhớ": ghi sổ xong mới đổi bộ nhớ. Đổi trước mà ghi hỏng thì lần khởi động sau sống lại trạng thái cũ.
+
 ## NĂM CÂU TỰ HỎI TRƯỚC KHI BÁO "XONG" — bắt buộc trả lời từng câu
 
 1. **Bài thử này có chạy trên bản CHƯA vá không, và nó có hỏng không?** (K3)

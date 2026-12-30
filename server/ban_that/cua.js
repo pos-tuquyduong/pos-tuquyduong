@@ -16,7 +16,8 @@ const KHOA_CUA = [
   ['qr', /^\/thanh-toan\/phien\/?$/, (b) => b?.cach === 'payos'],
 ];
 const DOC = new Set(['GET', 'HEAD', 'OPTIONS']);
-const biKhoa = (req) => (DOC.has(req.method) ? null : KHOA_CUA.find(([, duong, khi]) => duong.test(req.path) && (!khi || khi(req.body)))?.[0] || null);
+const duongCua = (req) => req.path.toLowerCase();   // Express không phân biệt hoa thường — so chữ thường, không thì gõ hoa là lách được khoá
+const biKhoa = (req) => (DOC.has(req.method) ? null : KHOA_CUA.find(([, duong, khi]) => duong.test(duongCua(req)) && (!khi || khi(req.body)))?.[0] || null);
 const cuaQuay = (req) => /^Bearer /.test(req.get('authorization') || '') || !!req.get('x-man-khach-khoa');
 const doiCheDo = (res, phien) => res.status(409).json({ error: phien ? 'Quầy vừa chuyển sang chế độ test — đang tải lại trang' : 'Đã tắt test — đang tải lại trang', code: 'DOI_CHE_DO', phien });
 
@@ -30,12 +31,14 @@ function chayTrenBanSao(kho, res, next) {
 }
 
 function chonKho(req, res, next) {
-  const p = phienNay();
-  if (LUON_THAT.test(req.path) || !cuaQuay(req)) {
-    if (p && !DOC.has(req.method) && /^\/backup(\/|$)/.test(req.path)) return res.status(423).json(thanKhoa('cai_dat'));   // khôi phục giữa lúc test: không
+  const p = phienNay(), duong = duongCua(req), khai = String(req.get('x-kho') || '0');
+  if (LUON_THAT.test(duong) || !cuaQuay(req)) {
+    if (p && !DOC.has(req.method)) {
+      if (/^\/backup(\/|$)/.test(duong)) return res.status(423).json(thanKhoa('cai_dat'));   // khôi phục giữa lúc test: không
+      if (/^\/kh(\/|$)/.test(duong) && khai !== 'that') return res.status(423).json(thanKhoa('don_app'));   // trang đang tập không bấm nhầm vào đơn App thật (đọc thì vẫn được — chuông)
+    }
     return next();
   }
-  const khai = String(req.get('x-kho') || '0');
   if (!p) return khai === '0' || khai === 'that' ? next() : doiCheDo(res, 0);
   if (khai === 'that') return next();
   if (khai !== String(p.id)) return doiCheDo(res, p.id);

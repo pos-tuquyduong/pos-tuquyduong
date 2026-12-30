@@ -6,7 +6,7 @@
 const KHOA = 'kho_quay';
 const NHIP_TAI_LAI_MS = 3000;   // máy chặn lưu thì không tải lại mãi
 const NHO_CAU_HINH_BILL = 'pos_invoice_settings_cache';   // bản nhớ cấu hình bill trên máy: ở bản test mang chữ ĐƠN THỬ, không để lẫn sang kho kia
-let nho = null;
+let nho = null, dangDoi = null;
 
 export function khoNay() {
   if (nho === null) { try { nho = sessionStorage.getItem(KHOA) || '0'; } catch { nho = '0'; } }
@@ -14,17 +14,23 @@ export function khoNay() {
 }
 export const dauKho = () => ({ 'X-Kho': khoNay() });
 
-/** Đổi kho của trang rồi tải lại. Đang ở đúng kho đó → không làm gì. */
+/**
+ * Đổi kho của trang rồi tải lại → true. Nhãn của trang NÀY không đổi tới khi tải lại xong: giỏ soạn ở kho cũ gửi trong lúc chờ vẫn mang nhãn cũ và bị máy
+ * chủ từ chối, không lọt sang kho mới. Máy chặn lưu → không tải lại (tải lại cũng quên), mọi lần ghi bị từ chối.
+ */
 export function doiKho(moi, taiLai = () => window.location.reload()) {
   const gia = String(moi || '0');
   if (gia === khoNay()) return false;
-  let cu = 0;
-  try { cu = Number(sessionStorage.getItem(`${KHOA}_luc`)) || 0; sessionStorage.setItem(KHOA, gia); sessionStorage.setItem(`${KHOA}_luc`, String(Date.now())); } catch { nho = gia; return false; }
-  nho = gia;
-  try { localStorage.removeItem(NHO_CAU_HINH_BILL); } catch { /* máy chặn lưu: không có gì để xoá */ }
-  if (Date.now() - cu < NHIP_TAI_LAI_MS) { setTimeout(taiLai, NHIP_TAI_LAI_MS); return true; }
-  taiLai();
-  return true;
+  if (gia === dangDoi) return true;
+  try {
+    const cu = Number(sessionStorage.getItem(`${KHOA}_luc`)) || 0;
+    sessionStorage.setItem(KHOA, gia); sessionStorage.setItem(`${KHOA}_luc`, String(Date.now()));
+    if (gia === '0' && khoNay() === 'that') { nho = gia; return false; }   // hết test lúc đang ở đơn thật: vẫn là kho thật, giữ giỏ
+    localStorage.removeItem(NHO_CAU_HINH_BILL);
+    dangDoi = gia;
+    if (Date.now() - cu < NHIP_TAI_LAI_MS) setTimeout(taiLai, NHIP_TAI_LAI_MS); else taiLai();
+    return true;
+  } catch { return false; }
 }
 
 /** Trả lời của máy chủ có báo lệch kho không (đọc trên bản sao — nơi gọi vẫn đọc được thân). */
