@@ -31,6 +31,12 @@ BẢN SAO của kho trên đĩa tạm của máy chủ; kho thật không nhận
 - server/utils/nhatKyCaiDat.js
 - server/utils/thongBao.js
 - server/thong_bao_nv/duong.js
+- server/utils/giuCho.js
+- server/utils/manKhach.js
+- server/utils/pinManKhach.js
+- server/ho/nhip.js
+- server/viec/giaoViec.js
+- server/ao/aoHomNay.js
 - client/src/**
 - client/dist/**
 - cong_cu/**
