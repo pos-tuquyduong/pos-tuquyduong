@@ -1,11 +1,13 @@
 /**
- * BAN-THAT-1 — dải đầu màn lúc test (Layout, khu dải). Vàng = đang test trên bản sao; xanh = đang xem đơn thật giữa lúc test.
+ * BAN-THAT-1 — dải đầu màn lúc test (Layout, khu dải). Dải vàng = đang test trên bản sao; ở phần đơn thật thì không dải nào.
  * Hỏi chế độ theo nhịp: bật / tắt ở máy khác thì trang này tự chuyển theo (khoQuay.js). Hỏi hỏng → giữ dải cũ, không làm hỏng màn bán.
  */
 import { useState, useEffect } from 'react';
+import { FlaskConical } from 'lucide-react';
 import { banThatApi } from '../utils/banThatApi';
 import { khoNay, doiKho, khoPhaiO } from '../utils/khoQuay';
-import { baoLoi, baoLoiTu } from './thongBaoKho.js';
+import { diHoacHoi } from '../utils/chuaLuu';
+import { baoLoi, baoLoiTu, baoXong } from './thongBaoKho.js';
 import { cauHen } from '../pages/BanThat/tinh';
 
 const NHIP_MS = 15000;
@@ -38,16 +40,7 @@ export default function DaiTest({ chuQuan }) {
     setDang(true);
     try { await banThatApi.tat(); doiKho('0'); } catch (e) { baoLoiTu('tắt test', e); } finally { setDang(false); }
   };
-  const veTest = async () => {
-    try {
-      const r = await banThatApi.cheDo();
-      if (r.qr_cho > 0) baoLoi('Chưa quay lại test được', 'Đang chờ khách quét mã QR. Thu xong hoặc huỷ bill đó đã');   // ở bản test thì không thấy tiền về
-      else doiKho(khoPhaiO('0', r.phien));
-    } catch (e) { baoLoiTu('quay lại test', e); }
-  };
-  if (khoNay() === 'that') {
-    return <div className="dai-test dai-test-that" role="status"><span>ĐƠN THẬT · bấm thu là tiền thật</span><button type="button" onClick={veTest}>Quay lại test</button></div>;
-  }
+  if (khoNay() === 'that') return null;   // chủ quán 30.12: không có thông báo test = đơn thật, không cần dải nào. Lối quay lại: NutVeTest trong menu
   if (cd.trang_thai !== 'san_sang') return <div className="dai-test" role="status"><span>Đang chuẩn bị bản test, chờ vài giây…</span></div>;
   return (
     <>
@@ -73,4 +66,18 @@ export default function DaiTest({ chuQuan }) {
       )}
     </>
   );
+}
+
+/** Lối quay lại bản test khi trang đang ở phần đơn thật — nằm trong menu (thanh trái / ngăn "Thêm") và trang Trạng thái quán. Lúc khác không vẽ gì. */
+export function NutVeTest({ xong, lop = 'nav-item' }) {
+  if (khoNay() !== 'that') return null;
+  const ve = async () => {
+    try {
+      const r = await banThatApi.cheDo();
+      if (!r.phien) { doiKho('0'); baoXong('Test đã tắt, quầy đang bán thật'); return; }   // tự tắt đúng lúc này: vẫn là kho thật, giữ giỏ
+      if (r.qr_cho > 0) baoLoi('Chưa quay lại test được', 'Đang chờ khách quét mã QR. Thu xong hoặc huỷ bill đó đã');   // ở bản test thì không thấy tiền về
+      else doiKho(r.phien);
+    } catch (e) { baoLoiTu('quay lại test', e); }
+  };
+  return <button type="button" className={lop} onClick={() => { xong?.(); diHoacHoi(ve); }}><FlaskConical size={20} /><span>Quay lại test</span></button>;
 }

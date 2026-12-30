@@ -36,7 +36,7 @@ import { useViec, DaiViec } from './ViecNoi';   // VIEC-DUYET-1 A7: số vàng �
 import { suKienShip, docDaBao, ghiDaBao } from '../utils/shipBao';   // TB-XEP-1 A3: thẻ 🛵 khi chuyến giao đổi trạng thái
 import BaoDienThoai from './BaoDienThoai';   // THONG-BAO-POS-1: hộp "Báo về điện thoại này" (mở từ khối tên người)
 import ThanhTramIn from './ThanhTramIn';   // P17: thanh đỏ / vàng của trạm in ở MỌI màn
-import DaiTest from './DaiTest';   // BAN-THAT-1
+import DaiTest, { NutVeTest } from './DaiTest';   // BAN-THAT-1
 import DaiHo from './DaiHo';   // DONVI-1b: hộ đang bán → tông màu + dải tên + dải nhắc chờ đổi
 import ThanhLoiAhamove from './ThanhLoiAhamove';   // GIAO-MA-TAI-1 A7: lỗi Ahamove gộp theo số phút máy chủ trả — chỉ ở màn Bán hàng + Giao hàng
 const NHIP_CANH_BAO_AHA_MS = 30000;
@@ -84,6 +84,7 @@ function NoiDungMenu({ navItems, user, donApp, soViec = 0, dangXuat, moBao, chon
             </NavLink>
           );
         })}
+        <NutVeTest xong={chon} />   {/* BAN-THAT-1b: chỉ hiện khi đang ở phần đơn thật giữa lúc test; cuối danh sách cho khỏi chạm nhầm */}
       </nav>
       <div className="sidebar-chan">
         <div className="sidebar-nguoi">

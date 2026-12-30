@@ -1256,8 +1256,6 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .dai-test { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: #f7c948; color: #3b2a00; font-weight: 700; font-size: 13px; line-height: 1.35; }
 .dai-test button { flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #fff; color: #7a1414; font: inherit; cursor: pointer; }
 .dai-test-phu { background: #fff3c4; font-weight: 600; }
-.dai-test-that { background: #0b7a3b; color: #fff; }
-.dai-test-that button { color: #0b5a2c; }
 @media (max-width: 768px) { .dai-test { padding-right: 60px; } }   /* chừa chỗ nút chuông nổi */
 .bt-cot { display: flex; flex-direction: column; gap: 14px; max-width: 620px; }
 .bt-cot .card { margin: 0; padding: 16px; }
