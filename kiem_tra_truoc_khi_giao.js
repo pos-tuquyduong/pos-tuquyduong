@@ -1181,6 +1181,8 @@ chayBaiThat('cong_cu/thu_SOTHUE1UI.js', MT_SACH);   // THUE-MAU-1 (màn): gõ v�
 chayBaiThat('cong_cu/thu_CONGHO1.js', MT_SACH);   // CONG-HO-1: mỗi hộ một tài khoản Tingee (biến TINGEE_HO<n>_…) — QR theo hộ của phiên, tin nhận hộ bằng khoá ký + số nhận, lẫn hộ không chốt (CẦN XEM), khoá chống trùng theo hộ, coCongQr, dòng Cổng QR từng hộ
 chayBaiThat('cong_cu/thu_KHACHTQ1.js', MT_SACH);   // KHACH-TQ-1: tab Khách — cửa danh sách không trả tiền cho người không xem báo cáo, số trên ô = số dòng, tin mang tên từng người, chọn khách rồi mới đọc ví, nhắn Zalo chỉ mở máy đang bấm
 chayBaiThat('cong_cu/thu_SAOLUUNHE1.js', MT_SACH);   // SAOLUU-NHE-1: tệp sao lưu nén ghi dần (theo mốc, không OFFSET) = tệp Excel từng ô, ảnh gửi dần không lỡ tấm nào, khôi phục đọc cả hai dạng cùng cổng chặn, trễ 36 giờ báo chủ quán
+chayBaiThat('cong_cu/thu_THUVIEN1.js');   // THU-VIEN-1: khoá thư viện không lùi về bản có lỗ hổng đã công bố
+chayBaiThat('cong_cu/thu_CUAMO1.js', MT_SACH);   // THU-VIEN-1: gõ mọi cửa không vé — cửa mở phải có tên trong danh sách; tệp khôi phục chặn trước khi nhận
 chayBaiThat('cong_cu/thu_NHATKYCAIDAT1.js', MT_SACH);   // NHATKY-CAIDAT-1 (đưa vào bộ kiểm ở DONVI-1a): mọi cửa ghi Cài đặt có nhật ký đúng số lần, file cửa tự ghi pos_settings phải có trong bảng cửa, cột bộ chụp có tên — trước đây đỏ (T1j, rồi T1o) mà --day-du vẫn xanh
 chayBaiThat('cong_cu/thu_TANGTAY1.js', MT_SACH);   // TANG-TAY-1: tặng điểm / voucher tay — chủ quán PIN · quản lý có quyền mật khẩu · người khác xin chủ quán duyệt; lý do, trần Cài đặt, chống bấm hai lần, một giao dịch, Đối soát Quán tặng, khách thấy Quán tặng, I8
 chayBaiThat('cong_cu/thu_KHOPTIEN1.js', MT_SACH);   // KHOP-TIEN-1: trọng tài tiền tính tay (mỗi luật một ca, có phân số lẻ) + khung so / in / thoát / an toàn / bộ sinh theo hạt / rút gọn; tầng nhanh 43 đơn và tầng đầy đủ là lệnh riêng (node cong_cu/khop/chay.js) — chưa vào bộ kiểm (Q1 = B)
@@ -1242,6 +1244,8 @@ const NGUONG_BAT_BIEN = 18;   // 10 → 16: LUOI-1 thêm I12–I17; 16 → 18: P
     chayBaiThat('cong_cu/thu_KHOIPHUC1_dien_tap.js', MT_SACH);
     // KHOIPHUC-1b (nghiệm thu 1): đơn sàn, hoàn TM / CK + ảnh, mã bill qua App, đơn App, tặng, hệ số, Giờ vàng, đổi cách trả → B = A, Đối soát B = A
     chayBaiThat('cong_cu/thu_KHOIPHUC1b_dien_tap.js', MT_SACH);
+    // THU-VIEN-1: hỏi thêm npm có lỗ hổng MỚI công bố không (cần mạng; mất mạng chỉ nhắc, không chặn)
+    chayBaiThat('cong_cu/thu_THUVIEN1.js', { ...process.env, HOI_LO_HONG: '1' });
   }
   // S3 — I4/I5 chép danh sách trắng ví (wallets.js không export): hai bản phải đi cùng nhau
   const dsVi = (p) => {
