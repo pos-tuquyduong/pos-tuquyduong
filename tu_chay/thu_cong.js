@@ -71,6 +71,7 @@ const PHIEU = ['# X — phiếu thử cổng', '', '## Mục tiêu', 'thử cổ
 const THU_HOP_LE = "require('fs').appendFileSync(process.env.THU_DAU || '/dev/null', 'x');\nconsole.log('thu: 1 đạt · 0 hỏng');\n"
   + "process.exit(require('fs').existsSync('server/moi.js') ? 0 : 1);\n";
 const KIEM_GIA = "const fs = require('fs');\nfs.appendFileSync(process.env.THU_DAU || '/dev/null', 'k');\n"
+  + "if (process.argv.includes('--day-du') && fs.existsSync('DO_DAYDU.md')) fs.writeSync(1, fs.readFileSync('DO_DAYDU.md'));\n"
   + "process.exit(fs.existsSync('DO_TEST.md') || (process.argv.includes('--day-du') && fs.existsSync('DO_DAYDU.md')) ? 1 : 0);\n";
 // KHUNG-GIO-2: như bộ kiểm thật, --day-du chạy lại mọi phép của bản nhanh (DO_TEST.md đỏ cả hai). scripts.test khác → cổng KHÔNG bỏ trùng.
 const GOI_KHAC = '{ "name": "kho-thu", "private": true, "scripts": { "test": "node kiem_tra_truoc_khi_giao.js --nhanh" } }\n';
@@ -292,6 +293,10 @@ function baiCong() {
   ca('A12 đổi code, không bài thử, không miễn', [['code', { 'server/a.js': 'module.exports = 3;\n' }]], 'ĐỎ', { che: 'tinh', chua: ['bài thử'] });
   ca('A13 npm test đỏ', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'DO_TEST.md': 'x\n', 'package.json': GOI_KHAC }]], 'ĐỎ', { che: 'chay', chua: ['`npm test` đỏ'] });
   ca('A13 --day-du đỏ', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'DO_DAYDU.md': 'x\n' }]], 'ĐỎ', { che: 'chay', chua: ['--day-du'] });
+  // CONG-IN-LOI-1: phép đỏ nằm ở ĐẦU đầu ra, sau nó 40 dòng xanh → nhật ký cổng vẫn phải nêu đúng phép đó; dòng xanh ở đầu thì không chép
+  ca('CONG-IN-LOI-1 A13 --day-du đỏ: in phép đỏ dù nằm trước 20 dòng cuối', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv,
+    'DO_DAYDU.md': `  ✓ phép xanh đầu\n  ✗ phép thất thường  → lý do\n${'  ✓ dòng xanh\n'.repeat(40)}  ĐẾM: FAIL 1\n` }]], 'ĐỎ',
+  { che: 'chay', chua: ['✗ phép thất thường  → lý do', 'ĐẾM: FAIL 1'], khong: ['phép xanh đầu'], soLyDo: 1 });
   // KHUNG-GIO-2: `npm test` = `node kiem_tra_truoc_khi_giao.js`, cấu hình có bản `--day-du` của nó → chỉ chạy bản bao trùm, MỘT lần
   ca('KHUNG-GIO-2 A13 bỏ chạy trùng: bản nhanh đỏ → --day-du đỏ, MỘT lý do', [['t', { 'cong_cu/thu_a.js': THU_HOP_LE, ...sv, 'DO_TEST.md': 'x\n' }]],
     'ĐỎ', { che: 'chay', chua: ['[A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ'], khong: ['`npm test` đỏ', 'A13 `npm test`:'], soLyDo: 1 });

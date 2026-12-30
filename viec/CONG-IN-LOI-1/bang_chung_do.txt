@@ -1,0 +1,5 @@
+CONG-IN-LOI-1 — tu_chay/thu_cong.js với cong.js của main 00d5a52b:
+  ✗ CONG-IN-LOI-1 A13 --day-du đỏ: in phép đỏ dù nằm trước 20 dòng cuối: lý do có "✗ phép thất thường  → lý do"
+  thu_cong: 426 phép · 1 chỗ hỏng
+Sau vá: thu_cong: 426 phép · 0 chỗ hỏng (149 đơn vị)
+SỐ CA tu_chay/thu_cong.js: 426
