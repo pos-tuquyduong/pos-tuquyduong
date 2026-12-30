@@ -18,3 +18,8 @@ Chủ quán ĐỒNG Ý 29.12.2026 20:05 (câu C7, trang bấm thử 2). Ghép ma
 Ghép main có THU-VIEN-1 (30.12), không xung đột, phần sửa không đổi dòng nào; thu_cong.js chạy lại xanh.
 
 HEAD ĐÃ KIỂM: a111c1a84
+
+Chủ quán ĐỒNG Ý 30.12.2026 13:34 cho chat POS cài thay (sổ quyết định). Đã chép hai tệp cong.js, thu_cong.js, so khớp từng byte với tu_chay/; settings.json, người gác không đổi.
+Vì sao Replit đỏ: dựng lại bằng Node 20.20.2 ra ba bài đỏ (KHOCHAM1, thu_cong, CT1b — Node 20 không có node:sqlite); Node 22 (cổng GitHub) xanh.
+
+HEAD ĐÃ KIỂM: ff529dd72
