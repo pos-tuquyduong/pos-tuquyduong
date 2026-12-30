@@ -31,3 +31,22 @@ Quầy không dính đúng cách khai thác: `trust proxy = 1` là đếm một 
 ## Phát hiện (ngoài phiếu, chưa làm)
 - `.replit` dùng Node 20 (hết hạn hỗ trợ 04.2026), chỉ là máy thử. Bản Node trên Render: chưa kiểm.
 
+
+```
+VIỆC:        THU-VIEN-1 — nâng thư viện có lỗ hổng, rà lỗ hổng tương tự, thêm máy canh
+ĐÃ SỬA:      package-lock.json, client/package-lock.json — bản vá; dựng lại client/dist
+             server/nd/duong.js — trần cỡ ảnh theo cách hiểu của multer mới
+             server/routes/backup.js — kiểm chủ quán trước khi nhận tệp khôi phục, trần 100 MB
+             cong_cu/thu_THUVIEN1.js, thu_CUAMO1.js (mới); KHUON_LOI.md, CHECKLIST_CODE.md B8, B9, G
+BÀI THỬ:     trên code gốc ĐỎ 13 ca khoá bản + 4 ca tệp khôi phục (bang_chung_do.txt); sau sửa XANH
+ĐÃ RÀ K4:    grep "multer(" → 3 chỗ, đã xét hết; gõ 565 cửa không vé; vùng KHÔNG đổi ghi ở Ảnh hưởng
+CHƯA KIỂM:   máy chủ thật sau khi lên bản; bản Node trên Render; kho Chi Mai, App iPhone, Android (đã gửi thư)
+GIT:         9f209bac
+BÀI HỌC:     KHOÁ 2 (tự hỏi lỗ hổng mới · danh sách cửa mở) · NGUYÊN TẮC 2 (B8, B9) · BỎ 0
+```
+
+SOÁT LẦN CUỐI: ĐẠT
+
+SOÁT BẢO MẬT: ĐẠT
+
+HEAD ĐÃ KIỂM: 9f209bac8
