@@ -11,6 +11,7 @@
  * Hai lượt quét cách nhau ≥ NV.QUET_NHIP_MS dù ai gọi (trạm in POST mỗi 5 giây): gọi trong khoảng giãn → hẹn MỘT lượt bù ở cuối khoảng.
  * Log chỉ mã sự kiện + số máy + mã kết quả — không endpoint, khoá, nội dung.
  */
+const { voiThat } = require('../ban_that/nguCanh');
 const { performance } = require('perf_hooks');
 const express = require('express');
 const csdl = require('../database');
@@ -118,7 +119,7 @@ function quet() {
 function quetSau(req, res, next) {
   const nhip = req.method === 'GET' && req.originalUrl.startsWith('/api/pos/viec/tom-tat');
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !nhip) return next();   // đọc / hỏi trước CORS: không quét
-  res.on('finish', () => { if (res.statusCode < 400) quet(); });
+  res.on('finish', () => { if (res.statusCode < 400) voiThat(quet); });   // BAN-THAT-1: lượt quét luôn ở kho thật
   return next();
 }
 

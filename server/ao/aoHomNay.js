@@ -5,6 +5,7 @@
  *   Tệp này chỉ thêm ba thứ App không cần: hình riêng của màn khách, dòng nhỏ dưới lời chúc, địa chỉ đầy đủ của ảnh.
  * - Lỗi gì cũng trả null (không áo): màn khách chạy như ngày thường.
  */
+const { theoKho } = require('../ban_that/nguCanh');
 const { getNow } = require('../utils/helpers');
 const nd = require('../nd/duLieu');
 
@@ -34,11 +35,12 @@ function aoTheo(giaTri, now) {
     anh_nen: diaChi(khach) || diaChi(ao.ngang), anh_doc: diaChi(ao.mo), anh_goc: A.tetCo('goc') ? diaChi(ao.goc) : '', anh_roi: diaChi(ao.canh), logo: diaChi(A.ndAnh('splash.logo')), chu: diaChi(A.ndAnh('splash.chu')) };
 }
 
-let nho = null;   // { so_ban, gia_tri } — bản nội dung nặng, chỉ đọc lại khi số bản đổi
+const nhoAo = theoKho(() => ({ so_ban: null, gia_tri: {} }));   // theo kho (BAN-THAT-1) — bản nội dung nặng, chỉ đọc lại khi số bản đổi
 async function aoHomNay(now = getNow()) {
   try {
     const so = await nd.soBanDangChay();
-    if (nho?.so_ban !== so) { const b = await nd.banDangChay(); nho = { so_ban: b.so_ban, gia_tri: b.gia_tri || {} }; }
+    const nho = nhoAo();
+    if (nho.so_ban !== so) { const b = await nd.banDangChay(); Object.assign(nho, { so_ban: b.so_ban, gia_tri: b.gia_tri || {} }); }
     return aoTheo(nho.gia_tri, now);
   } catch (e) {
     console.error('Màn khách: không đọc được áo —', e && e.message);

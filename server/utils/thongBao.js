@@ -11,6 +11,7 @@
  * (server/thong_bao/gui.js); máy hỏng → `goMay` (gỡ + sổ đồng ý go_may) — MỘT chỗ gỡ máy của mọi đường gửi.
  */
 const http2 = require('http2');
+const { dangTest } = require('../ban_that/nguCanh');
 const { query, queryOne, run } = require('../database');
 const { getNow, soHdCuaMa } = require('./helpers');
 const khoa = require('./khoaThongBao');
@@ -55,6 +56,7 @@ async function chayHang() {
   } finally { dangChay = false; }
 }
 function xep(viec) {
+  if (dangTest()) return true;   // BAN-THAT-1: lúc test không báo cho ai (hàng đợi chạy ngoài ngữ cảnh test nên phải chặn TRƯỚC khi xếp)
   if (hangDoi.length >= TB.TOI_DA_HANG_DOI) return false;
   hangDoi.push(viec);
   if (!dangChay) chayHang();
@@ -100,6 +102,7 @@ const canGo = (loai, kq) => (loai === 'apns' ? kq.ma === 410 || (kq.ma === 400 &
 /** Gửi MỘT máy theo nhịp chung (choLuot) → { ma?, ly?, loi?, ok, go } (go = máy hỏng, người gọi gỡ). Không ném, KHÔNG tự gỡ máy.
  *  Dùng cho tin nhân viên (server/thong_bao_nv — THONG-BAO-POS-1, bảng máy riêng); máy khách đi qua guiMay bên dưới (gỡ + sổ đồng ý). */
 async function guiMayTho(c, may, than) {
+  if (dangTest()) return { loi: 'dang_test', ok: false, go: false };
   await choLuot();
   let kq;
   try { kq = may.loai === 'apns' ? await guiApns(c, may, than) : await guiWeb(c, may, than); }

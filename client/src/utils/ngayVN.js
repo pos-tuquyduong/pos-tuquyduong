@@ -9,6 +9,11 @@ export function ngayVN(d = new Date()) {
   return d.toLocaleDateString('sv-SE', { timeZone: MUI });
 }
 
+/** "YYYY-MM-DDTHH:mm:ss" theo giờ Việt Nam của thời điểm `d` — cùng dạng giờ máy chủ (getNow). */
+export function bayGioVN(d = new Date()) {
+  return d.toLocaleString('sv-SE', { timeZone: MUI }).replace(' ', 'T');
+}
+
 /** Giờ máy chủ → Date. Không hậu tố = giờ VN (gắn +07:00); dấu cách của dữ liệu cũ đổi T; ngày thuần = 00:00 giờ VN;
  *  có Z / +hh:mm thì giữ nguyên; Date truyền vào trả lại chính nó. Rỗng / lạ → Date không hợp lệ. */
 export function docGioVN(s) {
@@ -32,6 +37,11 @@ export function hienNgayGio(s, tuy) { return inVN(s, 'toLocaleString', tuy); }
 export function congNgay(ngay, n) {
   const [y, m, d] = ngay.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/** Cộng n giờ vào giờ VN "YYYY-MM-DDTHH:mm:ss" → "YYYY-MM-DDTHH:mm" — phép trên lịch thuần như congNgay. */
+export function congGio(luc, n) {
+  return new Date(Date.parse(`${luc}Z`) + n * 3600000).toISOString().slice(0, 16);
 }
 
 /** Số ngày từ `tu` tới `den` (hai ngày lịch "YYYY-MM-DD"), phép trên lịch thuần như congNgay; den trước tu → số âm. */

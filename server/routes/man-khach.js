@@ -6,6 +6,7 @@
  *   · công khai duy nhất: POST /ghep (nhập mã ghép; giới hạn lần sai theo IP)
  * Không ghi tiền / đơn / phiên (QUET-2 chỉ đổi danh sách voucher chọn trong bộ nhớ — giá vẫn do máy chủ tính lúc thu). Quy tắc nằm ở utils/manKhach.js.
  */
+const { dangTest } = require('../ban_that/nguCanh');
 const express = require('express');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const mk = require('../utils/manKhach');
@@ -66,7 +67,7 @@ router.post('/may/:id/thu-hoi', authenticate, checkPermission('manage_settings')
 // ── Màn khách ──
 router.post('/ghep', bao(async (req) => mk.ghep(req.body?.ma, req.body?.ten, req.ip)));
 router.get('/trang-thai', canKhoaMan, bao((req) => mk.trangThai(req.manKhach.quay_id)));
-router.get('/noi-dung', canKhoaMan, bao(() => mk.noiDung()));
+router.get('/noi-dung', canKhoaMan, bao(async () => ({ ...(await mk.noiDung()), ...(dangTest() ? { dang_test: true } : {}) })));
 router.post('/voucher', canKhoaMan, bao((req) => mk.latTuMan(req.manKhach, req.body?.id)));   // QUET-2: khách chạm thẻ voucher (quầy lấy từ khoá)
 router.post('/pin', canKhoaMan, bao((req) => pinMk.ghiPin(req.manKhach, req.body)));   // MANKHACH-2c: khách gửi PIN / huỷ (quầy lấy từ khoá)
 

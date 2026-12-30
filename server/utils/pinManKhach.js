@@ -5,6 +5,7 @@
  *   quầy mở (luot bí mật + ma_luot công khai + tài khoản mở) → màn khách gửi PIN / huỷ theo ma_luot (quầy lấy từ KHOÁ màn) → quầy lấy MỘT lần
  *   (đúng luot + đúng tài khoản) → quầy đóng. Quầy thôi hỏi quá SONG_GIAY → lượt chết.
  */
+const { mapTheoKho } = require('../ban_that/nguCanh');
 const crypto = require('crypto');
 const { queryOne } = require('../database');
 const { SONG_GIAY, TOI_DA_QUAY_NHO, bayMs, chamQuaNhanh } = require('./nhipManKhach');   // nhịp chung với chọn voucher / bước thu
@@ -14,7 +15,7 @@ const DANG_PIN = /^\d{4}$/;      // chỉ kiểm DẠNG (cùng pinKhach.kiemDang
 const BUOC = ['khach', 'me'];
 
 // quay_id → R = { luot, ma_luot, nguoi, buoc, lai, pin, da_lay, huy, luc, hen }
-const boNhoPin = new Map();
+const boNhoPin = mapTheoKho();
 const loi = (status, code, error) => ({ loi: { status, code, error } });
 const ngauNhien = (n) => crypto.randomBytes(n).toString('hex');
 

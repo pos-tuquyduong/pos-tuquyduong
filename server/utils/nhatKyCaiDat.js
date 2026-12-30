@@ -10,6 +10,7 @@
  *   TRONG giao dịch: giá trị trước = `moi` của dòng (người khác vừa đổi / vừa khôi phục → 409 DA_DOI_SAU), sau khi ghi CHỈ đúng mục đó đổi và bằng `cu`
  *   (→ 400 KHOI_PHUC_SAI). Cửa không có choKhoiPhuc bỏ qua `khoi_phuc_tu` (lưu như thường, không ghi là khôi phục).
  */
+const { dangTest, nemKhoa } = require('../ban_that/nguCanh');
 const { queryOne } = require('../database');
 const { getNow } = require('./helpers');
 const { duocLam, xacNhanPin, CHI_CHU } = require('./quyenThem');   // QUYEN-THEM-1
@@ -151,7 +152,9 @@ async function boc(tx, req, { cua, man, chup }, lam) {
   if (dong.length) await tx.run(`DELETE FROM ${BANG} WHERE luc < strftime('%Y-%m-%dT%H:%M:%S', ?, ?)`, [luc, `-${GIU_THANG} months`]);
   return kq;
 }
-const ghi = (req, opts, lam) => require('../routes/wallets').trongGiaoDich((tx) => boc(tx, req, opts, lam));   // nạp lười: wallets.js nạp gián tiếp file này
+/** Mọi cửa sửa Cài đặt đi qua đây → BAN-THAT-1: lúc test chặn Ở ĐÂY, cửa mới không lọt. */
+const ghi = async (req, opts, lam) => (dangTest() ? nemKhoa('cai_dat') : ghiThat(req, opts, lam));
+const ghiThat = (req, opts, lam) => require('../routes/wallets').trongGiaoDich((tx) => boc(tx, req, opts, lam));   // nạp lười: wallets.js nạp gián tiếp file này
 
 /** Dòng này khôi phục được không (cửa K, mục cho phép, có giá trị cũ, không bí mật / ảnh, không phải tạo / xoá cả đối tượng). */
 const khoiPhucDuoc = (d) => !!(d && KHOI_PHUC_DUOC[d.cua] && KHOI_PHUC_DUOC[d.cua](d.khoa) && d.cu !== null && !d.kieu?.match(/^(bi_mat|anh)$/)

@@ -82,6 +82,7 @@ export default function ManChay({ khoa, onMatQuyen }) {
 
   return (
     <>
+      {nd?.dang_test && <div className="mk-vang">Quầy đang tập huấn — chưa thu tiền thật</div>}
       {soLoi >= SO_LAN_LOI_BAO && <div className="mk-vang">Mất kết nối — đang thử lại</div>}
       {tt?.che_do === 'thu' && bao && <div className="mk-vang">{bao}</div>}
       {tt?.che_do === 'thu' && <ManThu thu={tt.thu} nhanLuc={tt.nhanLuc} onGuiPin={guiPin} />}
