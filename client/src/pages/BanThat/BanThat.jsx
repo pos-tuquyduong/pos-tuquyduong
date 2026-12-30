@@ -5,8 +5,9 @@ import { useState, useEffect } from 'react';
 import { banThatApi } from '../../utils/banThatApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { bayGioVN } from '../../utils/ngayVN';
-import { doiKho } from '../../utils/khoQuay';
+import { doiKho, khoNay } from '../../utils/khoQuay';
 import { baoLoiTu } from '../../components/thongBaoKho.js';
+import { NutVeTest } from '../../components/DaiTest';
 import HoiPin from '../../components/HoiPin';
 import LoiO from '../../components/LoiO';
 import NutLui from '../../components/NutLui';
@@ -34,7 +35,8 @@ export default function BanThat() {
       <header className="page-header"><div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Cài đặt" /><TieuDeMan icon={FlaskConical} ten="Trạng thái quán" /></div></header>
       <div className="page-content bt-cot">
         {cd?.phien ? (
-          <div className="card bt-test"><h2>Đang test</h2><p>Bật lúc {cauTuLuc(cd.bat_luc)}{cauHen(cd.hen_tat)}. Muốn tắt: bấm <b>Kết thúc</b> ở dải vàng đầu màn.</p></div>
+          <div className="card bt-test"><h2>Đang test</h2><p>Bật lúc {cauTuLuc(cd.bat_luc)}{cauHen(cd.hen_tat)}. {khoNay() === 'that' ? 'Trang này đang ở phần đơn thật. Quay lại test rồi bấm Kết thúc.' : <>Muốn tắt: bấm <b>Kết thúc</b> ở dải vàng đầu màn.</>}</p>
+            <NutVeTest lop="btn btn-outline" /></div>
         ) : (
           <div className="card bt-test">
             <h2>Tạm dừng để test</h2>

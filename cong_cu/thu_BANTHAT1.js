@@ -363,6 +363,34 @@ const goi = (m, p, { ve, than, kho, dau = {} } = {}) => new Promise((xong) => {
     const luc = '2026-12-31T23:30:05';
     k('K10 giờ tự tắt tính theo giờ Việt Nam', T.gioHen('khong', '', luc) === null && T.gioHen('1', '', luc) === '2027-01-01T00:30' && T.gioHen('2', '', luc) === '2027-01-01T01:30'
       && T.gioHen('nay', '', luc) === '2026-12-31T23:59' && T.gioHen('tu_chon', '2027-01-02T08:00', luc) === '2027-01-02T08:00');
+    // BAN-THAT-1b: dựng component THẬT, thay React bằng bản tối giản (useState đầu = chế độ máy chủ báo), thay mạng
+    const G = globalThis.__BT = { cd: null, tra: {}, bao: [], goi: 0 };
+    const vo = { react: 'let n = 0; export const dauVe = () => { n = 0; }; export const useState = (d) => [n++ === 0 ? globalThis.__BT.cd : d, () => {}]; export const useEffect = () => {};',
+      'react/jsx-runtime': 'export const jsx = (t, p) => (typeof t === "function" ? { t: "f", p: {} } : { t, p }); export const jsxs = jsx; export const Fragment = "x";',
+      'lucide-react': 'export const FlaskConical = () => null;', '../utils/banThatApi': 'export const banThatApi = { cheDo: async () => { globalThis.__BT.goi++; return globalThis.__BT.tra; }, tat: async () => {} };',
+      './thongBaoKho.js': 'export const baoLoi = (a, b) => globalThis.__BT.bao.push(b); export const baoLoiTu = (a) => globalThis.__BT.bao.push(a);' };
+    const napDai = async (o) => {   // mỗi lần = trang vừa tải lại ở kho `o`
+      sessionStorage.setItem('kho_quay', o); sessionStorage.removeItem('kho_quay_luc');
+      const kq = await esbuild.build({ stdin: { contents: `export * from ${JSON.stringify(path.join(SRC, 'components', 'DaiTest.jsx'))}; export { default as Dai } from ${JSON.stringify(path.join(SRC, 'components', 'DaiTest.jsx'))}; export { dauVe } from 'react';`, resolveDir: GOC },
+        bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
+        plugins: [{ name: 'vo', setup(b) { b.onResolve({ filter: /.*/ }, (x) => (vo[x.path] ? { path: x.path, namespace: 'vo' } : undefined)); b.onLoad({ filter: /.*/, namespace: 'vo' }, (x) => ({ contents: vo[x.path], loader: 'js' })); } }] });
+      const m = { exports: {} }; new Function('module', 'exports', 'require', kq.outputFiles[0].text)(m, m.exports, require); return m.exports;
+    };
+    const chuCua = (x) => (Array.isArray(x) ? x.map(chuCua).join(' ') : x && typeof x === 'object' ? chuCua(x.p?.children) : x === null || x === undefined || x === false ? '' : String(x));
+    const veDai = (M) => { M.dauVe?.(); return M.Dai({ chuQuan: true }); };
+    G.cd = { phien: 7, trang_thai: 'san_sang', don_app_cho: 2, hen_tat: null };
+    let M = await napDai('that');
+    k('K12 đang ở phần đơn thật giữa lúc test: đầu màn không có dải nào', veDai(M) === null, chuCua(veDai(M)));
+    const nut = M.NutVeTest?.({ xong: () => { G.dong = true; } });
+    k('K13 menu có nút "Quay lại test"', /Quay lại test/.test(chuCua(nut)) && /<NutVeTest /.test(cs('components/Layout.jsx')), chuCua(nut));
+    const tai0 = tai; G.tra = { phien: 7, qr_cho: 1 }; await nut?.p.onClick();
+    k('K14 còn khách chờ quét QR: báo rõ, ở lại phần đơn thật', G.bao.length === 1 && /QR/.test(G.bao[0]) && tai === tai0 && G.dong === true, G.bao);
+    G.tra = { phien: 7, qr_cho: 0 }; await nut?.p.onClick();
+    k('K15 không còn QR chờ: bấm là về bản test', tai === tai0 + 1 && sessionStorage.getItem('kho_quay') === '7');
+    M = await napDai('7'); const d7 = chuCua(veDai(M));
+    k('K16 đang test: dải vàng, nút Kết thúc, Mở đơn thật còn nguyên; menu không có nút Quay lại test', /ĐANG TEST/.test(d7) && /Kết thúc/.test(d7) && /2 đơn App thật/.test(d7) && /Mở đơn thật/.test(d7) && M.NutVeTest?.({}) === null, d7);
+    G.cd = { phien: 0 }; M = await napDai('0');
+    k('K17 không test: không dải, không nút', veDai(M) === null && M.NutVeTest?.({}) === null);
     k('K11 dải test nằm trong khung mọi màn', /<DaiTest /.test(cs('components/Layout.jsx')) && /nd\?\.dang_test/.test(cs('pages/ManKhach/ManChay.jsx')));
   });
 })().catch((e) => k('bài sập', false, e.stack)).finally(() => {

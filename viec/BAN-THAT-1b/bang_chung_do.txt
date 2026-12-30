@@ -1,0 +1,2 @@
+BAN-THAT-1b — chạy bài mới trên code gốc main 35708edf (--goc): 107 đạt · 6 hỏng (K12 dải "ĐƠN THẬT · bấm thu là tiền thật" còn đó; K13–K17 menu chưa có nút Quay lại test). Sau sửa: 113 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_BANTHAT1.js: 113
