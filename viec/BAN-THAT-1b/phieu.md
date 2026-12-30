@@ -12,7 +12,7 @@ Chủ quán 30.12 17:16: "Không cần phải có dải xanh nói là đơn th�
 - viec/BAN-THAT-1b/**
 - client/src/components/DaiTest.jsx
 - client/src/components/Layout.jsx
-- client/src/pages/BanThat/tinh.js
+- client/src/pages/BanThat/BanThat.jsx
 - client/src/index.css
 - client/dist/**
 - cong_cu/thu_BANTHAT1.js
