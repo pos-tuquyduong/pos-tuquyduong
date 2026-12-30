@@ -20,6 +20,10 @@
   cả kho App KH (chép y bộ khung). Việc mở trước 1.9.0 (SEPAY-1, MANKHACH-1, KH-SDT-1…): chat soát bảo mật khi gộp. KHÔNG cài Superpowers
   (trùng + đụng bộ khung); GitHub Action soát bảo mật (cần khoá API riêng) — xem lại sau khai trương.
 
+- 30.12 13:34 · **Bỏ Replit.** Chat POS được tự cài bộ kiểm (từ `tu_chay/`) thay chủ quán, với ba điều kiện: chỉ chép nguyên byte bản đã soát
+  (cổng A8 so lại); không bỏ, không nới người gác hay luật chặn, muốn đổi phải hỏi chủ quán; mỗi lần cài báo một dòng. Máy tự chạy và chat khác vẫn
+  KHÔNG được cài. (đổi 30.12, trước: chỉ chủ quán gõ lệnh cài trong Shell Replit)
+
 - 28.10 · Mọi hệ thống (POS, App KH, máy App KH sau này) dùng **giờ Việt Nam (UTC+7)**: giờ lưu, giờ so, giờ hiện đều là giờ VN; "bây giờ"
   lấy từ máy chủ POS, không lấy đồng hồ điện thoại.
 - 28.10 · **Giờ hoạt động của quán = giờ hoạt động của App**: cài một chỗ trong POS (từng ngày trong tuần, ngày nghỉ, câu thông báo). Ngoài
