@@ -20,8 +20,8 @@ router.use((req, res, next) => { console.log(`${getNow()} | ${req.method} /api/n
 
 const thanThuong = express.json({ limit: T.GIOI_HAN.ban_toi_da_byte + 512 * 1024 });   // một bản 1 MB + vỏ
 const thanLon = express.json({ limit: T.GIOI_HAN.nhap_toan_bo_toi_da_byte });
-// multer coi tệp ĐÚNG bằng fileSize là vượt (đo: 512.000 với fileSize 512.000 → 413) → đặt giới hạn + 1: ≤ 512.000 qua, 512.001 → 413
-const nhanAnh = multer({ storage: multer.memoryStorage(), limits: { fileSize: T.GIOI_HAN.anh_toi_da_byte + 1, files: 1, fields: 5 } }).single('anh');
+// THU-VIEN-1: multer từ 2.5 hiểu fileSize = số byte TỐI ĐA CHO QUA (bản cũ: chạm mức là chặn, phải cộng 1). ≤ 512.000 qua, 512.001 → 413 (thu_NDAPI1 D4 canh hai mép)
+const nhanAnh = multer({ storage: multer.memoryStorage(), limits: { fileSize: T.GIOI_HAN.anh_toi_da_byte, files: 1, fields: 5 } }).single('anh');
 const lam = (fn) => (req, res, next) => fn(req, res).catch(next);
 const tra = (res, kq) => (kq.loi ? guiLoi(res, kq.loi) : res.json({ success: true, ...kq }));
 const soDuong = (x) => (/^\d{1,9}$/.test(String(x)) ? Number(x) : NaN);

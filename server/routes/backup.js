@@ -28,7 +28,14 @@ const { xuat: xuatNoiDungApp } = require('../nd/duLieu');   // ND-API-1: chỗ D
 const { chupChu, boMayDoiChu } = require('../passkey/duLieu');   // FACEID-1
 const nen = require('../utils/saoLuuNen');   // SAOLUU-NHE-1: đọc theo mốc + tệp nén + ảnh gửi dần
 
-const upload = multer({ storage: multer.memoryStorage() });
+// THU-VIEN-1: tệp khôi phục nằm trọn trong bộ nhớ máy chủ → kiểm chủ quán TRƯỚC khi nhận byte nào, và có trần. Ảnh đi tệp riêng ~8 MB nên 100 MB còn rất rộng.
+const TEP_KHOI_PHUC_MB = 100;
+const nhanTep = multer({ storage: multer.memoryStorage(), limits: { fileSize: TEP_KHOI_PHUC_MB * 1024 * 1024, files: 1 } }).single('file');
+const nhanTepChuQuan = (viec) => [authenticate, (req, res, next) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: `Chỉ owner mới có quyền ${viec}` });
+  return nhanTep(req, res, (err) => (err && err.code === 'LIMIT_FILE_SIZE'
+    ? res.status(413).json({ error: `Tệp quá lớn (tối đa ${TEP_KHOI_PHUC_MB} MB) — kiểm lại có đúng tệp sao lưu không`, code: 'TEP_QUA_LON' }) : next(err)));
+}];
 
 /** Các dòng của một bảng để xuất, từng trang theo mốc (SAOLUU-NHE-1: Excel lẫn tệp nén đọc MỘT đường này). SAOLUU-DEM-1: pos_settings bỏ dòng khoá sao lưu
  *  tự động — băm khoá không bao giờ vào tệp (export-all, export/:table, cửa tự động). `moc` = nen.mocCuoi của cả lượt xuất. */
@@ -670,15 +677,8 @@ async function chepTepAnh(req, res, wb) {
  * POST /api/pos/backup/preview-restore
  * Preview file Excel trước khi restore
  */
-router.post('/preview-restore', authenticate, upload.single('file'), async (req, res) => {
+router.post('/preview-restore', nhanTepChuQuan('xem trước file khôi phục'), async (req, res) => {
   try {
-    // Đồng bộ với /restore ngay sau đây trong cùng luồng — không có lý do để 1 nhân viên
-    // xem trước nội dung file backup (bao gồm số dòng mỗi bảng) nếu không phải người sẽ
-    // thực hiện restore, việc mà đã khoá cứng owner-only từ trước.
-    if (req.user.role !== 'owner') {
-      return res.status(403).json({ error: 'Chỉ owner mới có quyền xem trước file khôi phục' });
-    }
-
     if (!req.file) {
       return res.status(400).json({ error: 'Không có file upload' });
     }
@@ -706,12 +706,8 @@ router.post('/preview-restore', authenticate, upload.single('file'), async (req,
  * POST /api/pos/backup/restore
  * Khôi phục data từ file Excel backup
  */
-router.post('/restore', authenticate, upload.single('file'), async (req, res) => {
+router.post('/restore', nhanTepChuQuan('khôi phục'), async (req, res) => {
   try {
-    if (req.user.role !== 'owner') {
-      return res.status(403).json({ error: 'Chỉ owner mới có quyền khôi phục' });
-    }
-
     if (!req.file) {
       return res.status(400).json({ error: 'Không có file upload' });
     }
