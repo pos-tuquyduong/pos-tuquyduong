@@ -6,7 +6,8 @@ import { useState, useEffect } from 'react';
 import { FlaskConical } from 'lucide-react';
 import { banThatApi } from '../utils/banThatApi';
 import { khoNay, doiKho, khoPhaiO } from '../utils/khoQuay';
-import { baoLoi, baoLoiTu } from './thongBaoKho.js';
+import { diHoacHoi } from '../utils/chuaLuu';
+import { baoLoi, baoLoiTu, baoXong } from './thongBaoKho.js';
 import { cauHen } from '../pages/BanThat/tinh';
 
 const NHIP_MS = 15000;
@@ -71,12 +72,12 @@ export default function DaiTest({ chuQuan }) {
 export function NutVeTest({ xong, lop = 'nav-item' }) {
   if (khoNay() !== 'that') return null;
   const ve = async () => {
-    xong?.();
     try {
       const r = await banThatApi.cheDo();
+      if (!r.phien) { doiKho('0'); baoXong('Test đã tắt, quầy đang bán thật'); return; }   // tự tắt đúng lúc này: vẫn là kho thật, giữ giỏ
       if (r.qr_cho > 0) baoLoi('Chưa quay lại test được', 'Đang chờ khách quét mã QR. Thu xong hoặc huỷ bill đó đã');   // ở bản test thì không thấy tiền về
-      else doiKho(khoPhaiO('0', r.phien));
+      else doiKho(r.phien);
     } catch (e) { baoLoiTu('quay lại test', e); }
   };
-  return <button type="button" className={lop} onClick={ve}><FlaskConical size={20} /><span>Quay lại test</span></button>;
+  return <button type="button" className={lop} onClick={() => { xong?.(); diHoacHoi(ve); }}><FlaskConical size={20} /><span>Quay lại test</span></button>;
 }

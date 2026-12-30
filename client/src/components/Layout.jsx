@@ -60,7 +60,6 @@ function NoiDungMenu({ navItems, user, donApp, soViec = 0, dangXuat, moBao, chon
       </div>
       {children}
       <nav className="sidebar-nav">
-        <NutVeTest xong={chon} />   {/* BAN-THAT-1b: chỉ hiện khi đang ở phần đơn thật giữa lúc test */}
         {navItems.map((item) => {
           if (item.hanhDong) {   // GIAO-DIEN-5 D4: mục LÀM việc (không đổi màn bằng đường dẫn)
             return (
@@ -85,6 +84,7 @@ function NoiDungMenu({ navItems, user, donApp, soViec = 0, dangXuat, moBao, chon
             </NavLink>
           );
         })}
+        <NutVeTest xong={chon} />   {/* BAN-THAT-1b: chỉ hiện khi đang ở phần đơn thật giữa lúc test; cuối danh sách cho khỏi chạm nhầm */}
       </nav>
       <div className="sidebar-chan">
         <div className="sidebar-nguoi">

@@ -363,34 +363,63 @@ const goi = (m, p, { ve, than, kho, dau = {} } = {}) => new Promise((xong) => {
     const luc = '2026-12-31T23:30:05';
     k('K10 giờ tự tắt tính theo giờ Việt Nam', T.gioHen('khong', '', luc) === null && T.gioHen('1', '', luc) === '2027-01-01T00:30' && T.gioHen('2', '', luc) === '2027-01-01T01:30'
       && T.gioHen('nay', '', luc) === '2026-12-31T23:59' && T.gioHen('tu_chon', '2027-01-02T08:00', luc) === '2027-01-02T08:00');
-    // BAN-THAT-1b: dựng component THẬT, thay React bằng bản tối giản (useState đầu = chế độ máy chủ báo), thay mạng
-    const G = globalThis.__BT = { cd: null, tra: {}, bao: [], goi: 0 };
-    const vo = { react: 'let n = 0; export const dauVe = () => { n = 0; }; export const useState = (d) => [n++ === 0 ? globalThis.__BT.cd : d, () => {}]; export const useEffect = () => {};',
-      'react/jsx-runtime': 'export const jsx = (t, p) => (typeof t === "function" ? { t: "f", p: {} } : { t, p }); export const jsxs = jsx; export const Fragment = "x";',
-      'lucide-react': 'export const FlaskConical = () => null;', '../utils/banThatApi': 'export const banThatApi = { cheDo: async () => { globalThis.__BT.goi++; return globalThis.__BT.tra; }, tat: async () => {} };',
-      './thongBaoKho.js': 'export const baoLoi = (a, b) => globalThis.__BT.bao.push(b); export const baoLoiTu = (a) => globalThis.__BT.bao.push(a);' };
-    const napDai = async (o) => {   // mỗi lần = trang vừa tải lại ở kho `o`
+    // BAN-THAT-1b: dựng component THẬT (DaiTest, Layout, BanThat), thay React bằng bản tối giản và thay mạng; thứ không liên quan = vỏ rỗng
+    const G = globalThis.__BT = { cd: null, tra: {}, bao: [], hoi: null, chuaLuu: false };
+    const VO = { react: 'let n = 0; export const dauVe = () => { n = 0; }; export const useState = (d) => [n++ === 0 && globalThis.__BT.cd ? globalThis.__BT.cd : d === false ? !!globalThis.__BT.mo : d, () => {}]; export const useEffect = () => {}; export const useRef = () => ({ current: null });',
+      'react/jsx-runtime': 'export const jsx = (t, p) => ({ t, p }); export const jsxs = jsx; export const Fragment = "x";',
+      banThatApi: 'export const banThatApi = { cheDo: async () => { const t = globalThis.__BT.tra; if (t instanceof Error) throw t; return t; }, tat: async () => {} };',
+      'thongBaoKho.js': 'export const baoLoi = (a, b) => globalThis.__BT.bao.push("lỗi: " + b); export const baoLoiTu = (a) => globalThis.__BT.bao.push("lỗi: " + a); export const baoXong = (a) => globalThis.__BT.bao.push("xong: " + a); export const laManBanHang = () => false; export const baoGoc = () => {};',
+      'thayDoiKho.js': 'export const coChuaLuu = () => globalThis.__BT.chuaLuu;',
+      'QuanLy/menu': 'export const dungMenu = () => ({ mayTinh: [{ to: "/", ten: "Bán hàng" }], dienThoai: [{ to: null, ten: "Thêm" }], them: [{ to: "/kho", ten: "Kho" }] }); export const soDo = () => 0; export const KHAU_HIEU = "";',
+      'react-router-dom': 'export const useNavigate = () => () => {}; export const useLocation = () => ({ pathname: "/" }); export const NavLink = "a"; export const Outlet = "o"; export const Link = "a";',
+      AuthContext: 'export const useAuth = () => ({ user: { role: "owner", username: "c" }, logout() {}, hasPermission: () => true });',
+      NutLui: 'export const useGhiDuongTruoc = () => {}; export default "n";',
+      DonAppNoi: 'export const useDonApp = () => ({ soMoi: 0 });', ViecNoi: 'export const useViec = () => ({ so: 0 }); export const DaiViec = "d";' };
+    const THAT = /(DaiTest|khoQuay|chuaLuu|BanThat\/tinh|\.\/tinh|ngayVN)(\.js)?$/;
+    const napMan = async (tep, o) => {   // mỗi lần = trang vừa tải lại ở kho `o`
       sessionStorage.setItem('kho_quay', o); sessionStorage.removeItem('kho_quay_luc');
-      const kq = await esbuild.build({ stdin: { contents: `export * from ${JSON.stringify(path.join(SRC, 'components', 'DaiTest.jsx'))}; export { default as Dai } from ${JSON.stringify(path.join(SRC, 'components', 'DaiTest.jsx'))}; export { dauVe } from 'react';`, resolveDir: GOC },
-        bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent',
-        plugins: [{ name: 'vo', setup(b) { b.onResolve({ filter: /.*/ }, (x) => (vo[x.path] ? { path: x.path, namespace: 'vo' } : undefined)); b.onLoad({ filter: /.*/, namespace: 'vo' }, (x) => ({ contents: vo[x.path], loader: 'js' })); } }] });
-      const m = { exports: {} }; new Function('module', 'exports', 'require', kq.outputFiles[0].text)(m, m.exports, require); return m.exports;
+      const f = JSON.stringify(path.join(SRC, tep));
+      const kq = await esbuild.build({ stdin: { contents: `export * from ${f}; export { default as Man } from ${f}; export { dauVe } from 'react'; export { dangKyHoi } from ${JSON.stringify(path.join(SRC, 'utils', 'chuaLuu.js'))};`, resolveDir: GOC },
+        bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', logLevel: 'silent', loader: { '.png': 'text' },
+        plugins: [{ name: 'vo', setup(b) {
+          b.onResolve({ filter: /.*/ }, (x) => { if (x.path === path.join(SRC, tep) || x.kind === 'entry-point' || THAT.test(x.path)) return undefined;
+            const c = Object.keys(VO).find((v) => x.path === v || x.path.endsWith('/' + v)); return { path: c || x.path, namespace: 'vo' }; });
+          b.onLoad({ filter: /.*/, namespace: 'vo' }, (x) => ({ contents: VO[x.path] || 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Vo() { return null; }) });', loader: 'js' })); } }] });
+      const m = { exports: {} }; new Function('module', 'exports', 'require', kq.outputFiles[0].text)(m, m.exports, require);
+      m.exports.dangKyHoi?.((h) => { G.hoi = h; }); return m.exports;
     };
-    const chuCua = (x) => (Array.isArray(x) ? x.map(chuCua).join(' ') : x && typeof x === 'object' ? chuCua(x.p?.children) : x === null || x === undefined || x === false ? '' : String(x));
-    const veDai = (M) => { M.dauVe?.(); return M.Dai({ chuQuan: true }); };
+    const duyet = (x, f, ra = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, ra)); else if (x && typeof x === 'object' && x.p) { if (f(x)) ra.push(x); duyet(x.p.children, f, ra); } return ra; };
+    const chuCua = (x) => (Array.isArray(x) ? x.map(chuCua).join(' ') : x && typeof x === 'object' ? chuCua(x.p?.children) : x === null || x === undefined || x === false || x === true ? '' : String(x));
+    const ve = (M, p) => { M.dauVe?.(); return M.Man(p); };
+    const bam = async (nut) => { nut?.p.onClick(); await new Promise((x) => { setTimeout(x, 5); }); };
+    const DAI = 'components/DaiTest.jsx';
     G.cd = { phien: 7, trang_thai: 'san_sang', don_app_cho: 2, hen_tat: null };
-    let M = await napDai('that');
-    k('K12 đang ở phần đơn thật giữa lúc test: đầu màn không có dải nào', veDai(M) === null, chuCua(veDai(M)));
-    const nut = M.NutVeTest?.({ xong: () => { G.dong = true; } });
-    k('K13 menu có nút "Quay lại test"', /Quay lại test/.test(chuCua(nut)) && /<NutVeTest /.test(cs('components/Layout.jsx')), chuCua(nut));
-    const tai0 = tai; G.tra = { phien: 7, qr_cho: 1 }; await nut?.p.onClick();
-    k('K14 còn khách chờ quét QR: báo rõ, ở lại phần đơn thật', G.bao.length === 1 && /QR/.test(G.bao[0]) && tai === tai0 && G.dong === true, G.bao);
-    G.tra = { phien: 7, qr_cho: 0 }; await nut?.p.onClick();
+    let M = await napMan(DAI, 'that');
+    k('K12 đang ở phần đơn thật giữa lúc test: đầu màn không có dải nào', ve(M, { chuQuan: true }) === null, chuCua(ve(M, { chuQuan: true })));
+    G.cd = null; G.mo = true;   // mo: ngăn "Thêm" của điện thoại đang mở
+    const L = await napMan('components/Layout.jsx', 'that'), menu = duyet(ve(L), (x) => x.t?.name === 'NoiDungMenu');
+    const nutMenu = menu.map((x) => duyet(x.t(x.p), (y) => y.t?.name === 'NutVeTest')).map((ds) => (ds.length === 1 ? { xong: ds[0].p.xong, nut: ds[0].t(ds[0].p) } : null));
+    k('K13 nút "Quay lại test" có ở CẢ thanh trái lẫn ngăn "Thêm" của điện thoại, đóng ngăn khi bấm', menu.length === 2 && nutMenu.every((x) => /Quay lại test/.test(chuCua(x?.nut))) && nutMenu.filter((x) => typeof x?.xong === 'function').length === 1,
+      [menu.length, nutMenu.map((x) => x && [chuCua(x.nut), typeof x.xong])]);
+    G.mo = false; G.cd = { phien: 7, bat_luc: '2026-12-30T08:00:00', hen_tat: null };
+    const B = await napMan('pages/BanThat/BanThat.jsx', 'that');
+    k('K13b trang Trạng thái quán cũng có nút', duyet(ve(B), (x) => x.t?.name === 'NutVeTest').length === 1);
+    let dong = 0; const nut = M.NutVeTest?.({ xong: () => { dong++; } }), tai0 = tai;
+    G.tra = { phien: 7, qr_cho: 1 }; await bam(nut);
+    k('K14 còn khách chờ quét QR: báo rõ, ở lại phần đơn thật', G.bao.length === 1 && /QR/.test(G.bao[0]) && tai === tai0 && dong === 1, G.bao);
+    G.tra = new Error('mất mạng'); G.bao = []; await bam(nut);
+    k('K14b mất mạng lúc bấm: có báo lỗi, ở lại', G.bao.length === 1 && /^lỗi: quay lại test/.test(G.bao[0]) && tai === tai0, G.bao);
+    G.tra = { phien: 7, qr_cho: 0 }; G.chuaLuu = true; await bam(nut);
+    k('K14c màn còn thay đổi chưa lưu: hỏi trước, chưa đi', !!G.hoi && tai === tai0 && sessionStorage.getItem('kho_quay') === 'that'); G.chuaLuu = false;
+    await bam(nut);
     k('K15 không còn QR chờ: bấm là về bản test', tai === tai0 + 1 && sessionStorage.getItem('kho_quay') === '7');
-    M = await napDai('7'); const d7 = chuCua(veDai(M));
+    M = await napMan(DAI, 'that'); G.tra = { phien: 0, qr_cho: 0 }; G.bao = []; await bam(M.NutVeTest?.({}));
+    k('K15b test vừa tự tắt: báo rõ, không tải lại (giữ giỏ)', tai === tai0 + 1 && /^xong: Test đã tắt/.test(G.bao[0] || '') && sessionStorage.getItem('kho_quay') === '0', G.bao);
+    G.cd = { phien: 7, trang_thai: 'san_sang', don_app_cho: 2, hen_tat: null };
+    M = await napMan(DAI, '7'); const d7 = chuCua(ve(M, { chuQuan: true }));
     k('K16 đang test: dải vàng, nút Kết thúc, Mở đơn thật còn nguyên; menu không có nút Quay lại test', /ĐANG TEST/.test(d7) && /Kết thúc/.test(d7) && /2 đơn App thật/.test(d7) && /Mở đơn thật/.test(d7) && M.NutVeTest?.({}) === null, d7);
-    G.cd = { phien: 0 }; M = await napDai('0');
-    k('K17 không test: không dải, không nút', veDai(M) === null && M.NutVeTest?.({}) === null);
+    G.cd = { phien: 0 }; M = await napMan(DAI, '0');
+    k('K17 không test: không dải, không nút', ve(M, { chuQuan: true }) === null && M.NutVeTest?.({}) === null);
     k('K11 dải test nằm trong khung mọi màn', /<DaiTest /.test(cs('components/Layout.jsx')) && /nd\?\.dang_test/.test(cs('pages/ManKhach/ManChay.jsx')));
   });
 })().catch((e) => k('bài sập', false, e.stack)).finally(() => {
