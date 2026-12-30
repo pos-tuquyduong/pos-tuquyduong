@@ -15,4 +15,6 @@ HEAD ĐÃ KIỂM: fabfa7b6
 
 Chủ quán ĐỒNG Ý 29.12.2026 20:05 (câu C7, trang bấm thử 2). Ghép main có CHIMAI-4, SAOLUU-NHE-1; phần sửa không đổi dòng nào.
 
-HEAD ĐÃ KIỂM: 2c1048ced
+Ghép main có THU-VIEN-1 (30.12), không xung đột, phần sửa không đổi dòng nào; thu_cong.js chạy lại xanh.
+
+HEAD ĐÃ KIỂM: a111c1a84
