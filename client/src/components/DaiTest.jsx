@@ -3,7 +3,7 @@
  * Hỏi chế độ theo nhịp: bật / tắt ở máy khác thì trang này tự chuyển theo (khoQuay.js). Hỏi hỏng → giữ dải cũ, không làm hỏng màn bán.
  */
 import { useState, useEffect } from 'react';
-import { banThatApi } from '../utils/api';
+import { banThatApi } from '../utils/banThatApi';
 import { khoNay, doiKho, khoPhaiO } from '../utils/khoQuay';
 import { baoLoi, baoLoiTu } from './thongBaoKho.js';
 import { cauHen } from '../pages/BanThat/tinh';

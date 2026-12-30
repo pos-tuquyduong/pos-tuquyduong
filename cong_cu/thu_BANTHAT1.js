@@ -356,7 +356,7 @@ const goi = (m, p, { ve, than, kho, dau = {} } = {}) => new Promise((xong) => {
     const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
     const goiKem = await esbuild.build({ entryPoints: [path.join(SRC, 'utils', 'api.js')], bundle: true, write: false, format: 'cjs', platform: 'node', logLevel: 'silent', define: { 'import.meta.env': '{}' } });
     const nhoMo = { exports: {} }; new Function('module', 'exports', 'require', goiKem.outputFiles[0].text)(nhoMo, nhoMo.exports, require); const A = nhoMo.exports;
-    await A.banThatApi.cheDo(); await A.fetchCoHan('/api/pos/orders', { headers: { a: '1' } });
+    await A.api.get('/ban-that/che-do'); await A.fetchCoHan('/api/pos/orders', { headers: { a: '1' } });
     k('K8 mọi lời gọi máy chủ đều khai kho, giữ tiêu đề cũ', goiMang.length === 2 && goiMang.every(([, h]) => h['X-Kho'] === '0') && goiMang[1][1].a === '1', goiMang);
     k('K9 lời gọi logo riêng cũng khai kho', /\.\.\.dauKho\(\)/.test(cs('utils/logoCache.js')));
     const T = await import(pathToFileURL(path.join(SRC, 'pages', 'BanThat', 'tinh.js')).href);

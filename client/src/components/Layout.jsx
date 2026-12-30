@@ -252,8 +252,8 @@ export default function Layout() {
       <main className="main-content">
         <div ref={khuDai} className="khu-dai">
           <DaiMang />
-          <DaiTest chuQuan={user?.role === 'owner'} />   {/* BAN-THAT-1 */}
           <DaiHo chuong={laManBanHang(location.pathname) && <NutChuong lop="chuong-dai" />} />
+          <DaiTest chuQuan={user?.role === 'owner'} />   {/* BAN-THAT-1 */}
           <ThanhTramIn />
           {coThanhAha && <ThanhLoiAhamove canhBao={canhBaoAha} />}
         </div>

@@ -360,13 +360,6 @@ export const api = new ApiClient();
 const DAI = { han: HAN_QUAY.DAI_MS };   // HAN-CHO-1: lời gọi hợp lệ dài (báo cáo theo kỳ, Ahamove, phiên thanh toán)
 
 // Auth API
-/** BAN-THAT-1 — chế độ test ở quầy (server/ban_that). */
-export const banThatApi = {
-  cheDo: () => api.get('/ban-that/che-do'),
-  bat: (than) => api.post('/ban-that/bat', than),
-  tat: () => api.post('/ban-that/tat', {}),
-};
-
 export const authApi = {
   login: (username, password) => api.post('/auth/login', { username, password }),
   logout: () => api.post('/auth/logout', {}),

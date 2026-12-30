@@ -2,7 +2,7 @@
  * BAN-THAT-1 — trang "Trạng thái quán" (/trang-thai-quan, chỉ chủ quán): tạm dừng để test. Phần "Bán thật (xoá số liệu thử)" là BAN-THAT-2.
  */
 import { useState, useEffect } from 'react';
-import { banThatApi } from '../../utils/api';
+import { banThatApi } from '../../utils/banThatApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { bayGioVN } from '../../utils/ngayVN';
 import { doiKho } from '../../utils/khoQuay';
