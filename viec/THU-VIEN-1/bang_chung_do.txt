@@ -1,0 +1,8 @@
+THU-VIEN-1 — chạy bài mới trên code gốc main fd78d480 (node_modules cài đúng khoá cũ, `--goc`):
+- cong_cu/thu_THUVIEN1.js: 13 ca khoá bản ĐỎ (proxy-addr 2.0.7, body-parser 2.2.1, multer 2.2.0, qs 6.15.3, joi 17.13.4, node-forge 1.4.4, semver 7.7.3, ws 8.21.0; client vite, zod, source-map-js, axios, react-router).
+  Với HOI_LO_HONG=1 thêm 2 ca ĐỎ: máy chủ body-parser, joi, multer, node-forge, passkit-generator, proxy-addr, ws; giao diện axios, form-data, react-router, react-router-dom.
+- cong_cu/thu_CUAMO1.js: 4 ca ĐỎ — nhân viên gửi tệp vào /restore và /preview-restore: máy chủ cứ nhận, không từ chối (treo); chủ quán gửi 100 MB + 1 byte: nhận trọn, trả 200.
+Sau khi sửa: tất cả XANH. npm audit: gốc 9 → 0 mục, client 23 → 0 mục.
+Trong lúc làm: thu_NDAPI1 (bài cũ, không sửa) 90 đạt trên khoá cũ, 8 hỏng khi mới nâng multer 2.5 (ảnh 512.001 byte lọt), 90 đạt sau khi sửa cửa ảnh.
+SỐ CA cong_cu/thu_THUVIEN1.js: 18
+SỐ CA cong_cu/thu_CUAMO1.js: 13

@@ -139,6 +139,19 @@ là hai bảng mà cờ Đợt D chuyển nguồn đọc. Khoá bằng `authenti
 `const` khai báo sau chỗ dùng → `ReferenceError`, server KHÔNG khởi động được.
 Dùng `function` khai báo sớm, đọc `process.env` lúc CHẠY.
 
+### B8. Thư viện cũ dần thành lỗ hổng dù mình không sửa gì (THU-VIEN-1, 30.12.2026)
+`proxy-addr` 2.0.7 (Express kéo theo) bị công bố lỗ hổng nghiêm trọng 15.09.2026, bản vá 2.0.8 ra cùng ngày. `package-lock.json` giữ
+đúng bản cũ, không phép kiểm nào hỏi → 3,5 tháng sau mới biết, nhờ Replit từ chối tải.
+- **Máy canh:** `cong_cu/thu_THUVIEN1.js` khoá mức thấp nhất; ở `--day-du` (cổng PR) hỏi thêm `npm audit`.
+- **Đỏ thì:** `npm audit fix` (KHÔNG `--force`), giữ nguyên nguồn + băm của `xlsx`, dựng lại `client/dist`, chạy HẾT bài thử.
+- **Bản vá cũng đổi hành vi:** multer 2.5 đổi nghĩa `limits.fileSize` từ "chạm mức là chặn" sang "tối đa cho qua" → mã đang cộng bù 1 byte
+  làm lọt ảnh quá cỡ. Chỗ nào bù cho thói quen của thư viện thì phải có ca thử hai mép (vừa đủ / dư 1).
+
+### B9. Kiểm quyền TRƯỚC khi nhận tệp, và tệp nào cũng có trần
+`multer.memoryStorage()` giữ trọn tệp trong bộ nhớ. Đặt `upload.single()` trước chỗ kiểm chủ quán thì nhân viên nào cũng làm đầy bộ nhớ
+máy chủ được → quầy đứng. Thứ tự đúng: vé → vai trò → nhận tệp (có `fileSize`) → việc. Cửa mới quên khoá: `cong_cu/thu_CUAMO1.js` tự đi
+hết mọi cửa, cửa nào mở mà không có tên trong danh sách thì đỏ.
+
 ---
 
 ## C. DỮ LIỆU & GIAO DỊCH
@@ -415,6 +428,8 @@ không kiểm được**, phải tự đọc:
 □ Tên hàm/route mới có trùng gì có sẵn không? (grep, phải = 0)
 □ Middleware khai báo TRƯỚC chỗ dùng?
 □ Nếu khoá route: hệ thống khác (SX, App KH) có gọi vào không?
+□ Cửa nhận tệp: kiểm quyền TRƯỚC khi nhận, có trần cỡ? (B9)
+□ Nâng thư viện: đã chạy HẾT bài thử, không chỉ bài liên quan? (B8)
 □ Nếu đổi hình dạng dữ liệu: đã rà HẾT chỗ đọc rải rác chưa? (C9)
 □ Có cắm số cứng nào không? (production khác dev)
 □ Cấu hình rỗng có bị coi là khớp không? (B5)
