@@ -35,7 +35,7 @@ const NHOM = { 'Khuyến mãi': ['Mã giảm giá', 'Giờ vàng', 'Đợt giả
     const express = require(path.join(NHA, 'node_modules', 'express')), jwt = require(path.join(NHA, 'node_modules', 'jsonwebtoken'));
     const db = require(path.join(GOC, 'server', 'database.js')); await db.initDatabase();
     const { getNow, truGiay } = require(path.join(GOC, 'server', 'utils', 'helpers.js'));
-    const app = express(); app.use(express.json()); app.use('/s', require(path.join(GOC, 'server', 'routes', 'settings.js')));
+    const app = express(); app.use(express.json()); app.use('/s', require(path.join(GOC, 'server', 'routes', 'settings.js'))); app.use('/ho', require(path.join(GOC, 'server', 'ho', 'duong.js')));
     sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
     const dt = (key, v) => db.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, v, getNow()]);
     const chu = (await db.queryOne("SELECT id FROM pos_users WHERE role = 'owner' LIMIT 1")).id;
@@ -53,17 +53,20 @@ const NHOM = { 'Khuyến mãi': ['Mã giảm giá', 'Giờ vàng', 'Đợt giả
     k('A5 quán mới dựng: PIN chưa đặt, chưa tự sao lưu → đánh dấu cần để ý; trạm in chưa bật thì không', r.d.pin.xau === true && r.d.backup.chu === 'Chưa tự sao lưu' && r.d.backup.xau === true && r.d.tramIn === 'Chưa bật', r.d);
     k('A5b giờ mở: chưa đặt → nói chưa đặt, không bịa giờ', r.d.gioHoatDong === 'Chưa đặt giờ' && r.d.flash === 'Đang tắt' && r.d.trangThaiQuan === 'Đang bán thật', r.d);
 
-    await dt('flash_enabled', 'true'); await dt('flash_start', '14:00'); await dt('flash_end', '16:00'); await dt('loyalty_enabled', 'false');
-    await db.run('DELETE FROM pos_discount_codes'); const ma = (c, bat, den) => db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, is_active, valid_to) VALUES (?, 'percent', 10, ?, ?)", [c, bat, den]);
+    await dt('flash_enabled', 'true'); await dt('flash_start', '14:00'); await dt('flash_end', '16:00'); await dt('loyalty_enabled', 'true'); await dt('loyalty_earn_per_amount', '10000');
+    await db.run('DELETE FROM pos_discount_codes'); const ma = (c, bat, den, tu = null, tran = 0, dung = 0) => db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, is_active, valid_to, valid_from, usage_limit, used_count) VALUES (?, 'percent', 10, ?, ?, ?, ?, ?)", [c, bat, den, tu, tran, dung]);
     const nay = getNow().slice(0, 10), mai = truGiay(-86400).slice(0, 10), qua = truGiay(86400).slice(0, 10);
     await ma('A', 1, null); await ma('B', 1, nay); await ma('B2', 1, mai + 'T00:00:00'); await ma('C', 1, qua); await ma('D', 0, null);
+    await ma('E', 1, null, nay); await ma('F', 1, null, mai); await ma('V1', 1, null, null, 1, 1); await ma('V2', 1, null, null, 2, 1);
     await db.run('UPDATE pos_nhan_mon SET hien = 0'); await db.run('UPDATE pos_nhan_mon SET hien = 1 WHERE id IN (SELECT id FROM pos_nhan_mon ORDER BY thu_tu, id LIMIT 3)');
     const nhan = (await db.query('SELECT ten FROM pos_nhan_mon WHERE hien = 1 ORDER BY thu_tu, id')).map((x) => x.ten);
     await db.run('INSERT OR IGNORE INTO pos_tram_in (id) VALUES (1)'); await db.run("UPDATE pos_tram_in SET ma_bam = 'BAM_BI_MAT', bao_luc = ? WHERE id = 1", [getNow()]);
     await dt('khoa_sao_luu_pos', JSON.stringify({ ma_bam: 'BAM_BI_MAT', tao_luc: getNow(), tao_boi: 'x', lay_luc: getNow(), lay_co: 1 }));
     r = await goi(chu); let d = r.d;
-    k('A6 giờ vàng bật → đúng khung giờ; tích điểm tắt', d.flash === '14:00 – 16:00' && d.loyalty === 'Đang tắt', d);
-    k('A7 mã đang bật: không hạn + hết hạn HÔM NAY + ngày mai tính; hết hạn hôm qua, đã tắt thì không → 3', d.maGiam === '3 mã đang bật', d.maGiam);
+    k('A6 giờ vàng bật → đúng khung giờ; tích điểm bật', d.flash === '14:00 – 16:00' && d.loyalty === 'Đang tích điểm', d);
+    await dt('loyalty_earn_per_amount', '0'); const d0 = (await goi(chu)).d.loyalty; await dt('loyalty_earn_per_amount', '10000'); await dt('loyalty_enabled', 'false');
+    k('A6b "tiền mỗi điểm" = 0, hoặc tắt công tắc → Đang tắt (cùng luật với lúc bán)', d0 === 'Đang tắt' && (await goi(chu)).d.loyalty === 'Đang tắt', d0);
+    k('A7 mã: không hạn, hết hạn HÔM NAY / ngày mai, bắt đầu hôm nay, còn lượt thì đếm; hết hạn hôm qua, đã tắt, mai mới bắt đầu, voucher dùng hết lượt thì không → 5', d.maGiam === '5 mã đang bật', d.maGiam);
     k('A8 nhãn: hai tên đầu rồi "+n"', d.nhanMon === `${nhan[0]} · ${nhan[1]} +1`, d.nhanMon);
     k('A9 trạm in đang báo → Đang chạy; sao lưu vừa lấy → ngày giờ, không đỏ', d.tramIn === 'Đang chạy' && /^\d\d\/\d\d lúc \d{1,2}:\d\d$/.test(d.backup), d);
     await db.run('UPDATE pos_tram_in SET bao_luc = ? WHERE id = 1', [truGiay(3600)]); await dt('khoa_sao_luu_pos', JSON.stringify({ ma_bam: 'BAM_BI_MAT', tao_luc: truGiay(9e5), tao_boi: 'x', lay_luc: truGiay(5e5), lay_co: 1 }));
@@ -71,11 +74,49 @@ const NHOM = { 'Khuyến mãi': ['Mã giảm giá', 'Giờ vàng', 'Đợt giả
     r = await goi(chu); d = r.d;
     const lich = (x) => dt('gio_hd_lich', JSON.stringify(Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map((t) => [t, x]))));
     await lich({ mo: '07:30', dong: '22:00' }); const gio1 = (await goi(chu)).d.gioHoatDong; await lich({ nghi: true }); const gio2 = (await goi(chu)).d.gioHoatDong;
-    k('A9b giờ mở hôm nay theo lịch; ngày nghỉ nói nghỉ', gio1 === 'Hôm nay 7:30 – 22:00' && gio2 === 'Hôm nay nghỉ', [gio1, gio2]);
+    await dt('gio_hd_lich', '{hong'); const gio3 = (await goi(chu)).d.gioHoatDong; await dt('gio_hd_lich', ''); await dt('gio_hd_ngay_nghi', JSON.stringify([{ ngay: nay, ly_do: 'x' }])); const gio4 = (await goi(chu)).d.gioHoatDong;
+    await dt('gio_hd_ngay_nghi', '[]');
+    k('A9b giờ mở hôm nay theo lịch; ngày nghỉ nói nghỉ (cả khi chưa đặt lịch); lịch hỏng = chưa đặt, không nói nghỉ', gio1 === 'Hôm nay 7:30 – 22:00' && gio2 === 'Hôm nay nghỉ' && gio3 === 'Chưa đặt giờ' && gio4 === 'Hôm nay nghỉ', [gio1, gio2, gio3, gio4]);
+
+    // A14 — từng phần: một thứ đang dùng + một thứ đã tắt / đã hết → chỉ nói thứ đang dùng
+    for (const [b, c] of [['pos_chuong_trinh', 'dang_bat'], ['pos_goi_nap', 'is_active'], ['pos_quang_cao', 'bat'], ['pos_nhu_cau', 'hien'], ['pos_co_ly', 'hien'], ['pos_membership_tiers', 'is_active'], ['pos_kenh', 'bat'], ['pos_dot_giam', 'bat']]) await db.run(`UPDATE ${b} SET ${c} = 0`);
+    d = (await goi(chu)).d;
+    k('A14 tắt hết: mỗi phần nói không có', d.chuongTrinh === 'Không có' && d.goiNap === 'Chưa có gói' && d.quangCao === 'Chưa có' && d.nhuCau === 'Chưa có' && d.coLy === 'Một cỡ' && d.tiers === 'Chưa có hạng' && d.kenh === 'Chưa bật' && d.dotGiam === 'Không có đợt nào'
+      && d.manKhach === 'Chưa ghép máy' && d.danhGia === 'Đang tắt' && d.giaoHang === 'Chưa đặt điểm lấy', d);
+    const now = getNow(), ct = (await db.query('SELECT id FROM pos_chuong_trinh ORDER BY id LIMIT 3')).map((x) => x.id);
+    await db.run('UPDATE pos_chuong_trinh SET dang_bat = 1, bat_dau = NULL, ket_thuc = NULL WHERE id = ?', [ct[0]]); await db.run('UPDATE pos_chuong_trinh SET dang_bat = 1, bat_dau = NULL, ket_thuc = ? WHERE id = ?', [qua, ct[1]]);
+    for (const a of [1, 1, 1, 0]) await db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, is_active, created_at, updated_at) VALUES ('G', 1000, 1000, ?, ?, ?)", [a, now, now]);
+    for (const [kieu, den, b] of [['hang_ngay', null, 1], ['khoang', nay, 1], ['khoang', qua, 1], ['hang_ngay', null, 0]]) await db.run("INSERT INTO pos_quang_cao (chu_dai, kieu_ngay, tu_ngay, den_ngay, bat, created_at, updated_at) VALUES ('Q', ?, ?, ?, ?, ?, ?)", [kieu, den && qua, den, b, now, now]);
+    await db.run('UPDATE pos_nhu_cau SET hien = 1 WHERE id IN (SELECT id FROM pos_nhu_cau ORDER BY id LIMIT 4)'); await db.run('UPDATE pos_co_ly SET hien = 1 WHERE ma = (SELECT ma FROM pos_co_ly ORDER BY thu_tu LIMIT 1)');
+    for (const [b, th] of [['a', null], ['b', now]]) await db.run("INSERT INTO pos_man_khach_may (quay_id, ten, khoa_bam, tao_luc, thu_hoi_luc) VALUES ('q', 'M', ?, ?, ?)", [b, now, th]);
+    for (const [t, tu, den, b] of [['DOT_CHAY', qua, nay, 1], ['DOT_TAT', qua, nay, 0]]) await db.run('INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, bat, tao_luc) VALUES (?, ?, ?, ?, ?)', [t, tu, den, b, now]);
+    await db.run("INSERT INTO pos_membership_tiers (name, sort_order, is_active) VALUES ('HANG_MOT', 1, 1), ('HANG_TAT', 2, 0)"); await db.run("INSERT INTO pos_kenh (ten, tien_to, mau, bat) VALUES ('KENH_MOT', 'KM', '#000000', 1), ('KENH_TAT', 'KT', '#000000', 0)");
+    await dt('danh_gia_link', 'https://g.page/r/abc/review'); await dt('danh_gia_bat', '1'); await dt('giao_diem_lay', JSON.stringify({ dia_chi: 'x', lat: 21, lng: 105 })); await db.run('UPDATE pos_users SET is_active = 0 WHERE id = ?', [nv]);
+    d = (await goi(chu)).d; const nguoi = (await db.queryOne('SELECT COUNT(*) AS n FROM pos_users')).n - 1;
+    k('A14b chương trình, gói nạp, quảng cáo: chỉ đếm thứ đang chạy', d.chuongTrinh === '1 đang chạy' && d.goiNap === '3 gói' && d.quangCao === '2 đang bật', d);
+    k('A14c nhu cầu, cỡ ly, màn khách (không đếm máy đã thu hồi), tài khoản (không đếm người đã khoá)', d.nhuCau === '4 nhu cầu' && d.coLy === '1 cỡ' && d.manKhach === '1 máy' && d.users === `${nguoi} người`, d);
+    k('A14d đợt giảm, hạng, kênh: tên thứ đang chạy, không tên thứ đã tắt', d.dotGiam === 'DOT_CHAY' && d.tiers === 'HANG_MOT' && d.kenh === 'KENH_MOT', d);
+    k('A14e đánh giá Google, giao hàng: bật / đã đặt', d.danhGia === 'Đang mời' && d.giaoHang === 'Đã đặt điểm lấy', d);
+    await db.run('UPDATE pos_dot_giam SET tu_ngay = ?, den_ngay = ? WHERE ten = ?', [mai, mai, 'DOT_CHAY']); k('A14f đợt chưa tới ngày → Sắp chạy', (await goi(chu)).d.dotGiam === 'Sắp chạy');
     k('A10 trạm in im một giờ → Đang tắt, đỏ; sao lưu quá hạn → Trễ, đỏ', d.tramIn.chu === 'Đang tắt' && d.tramIn.xau && /^Trễ/.test(d.backup.chu) && d.backup.xau, d);
     k('A11 PIN đã đặt chỉ nói "Đã đặt"; không lộ băm khoá / PIN / tên hộ', d.pin === 'Đã đặt' && !/BAM_BI_MAT|HO_KIN|\$2[aby]\$/.test(r.tho), r.tho);
     await db.run('ALTER TABLE pos_kenh RENAME TO pos_kenh_x'); loi.length = 0; r = await goi(chu); await db.run('ALTER TABLE pos_kenh_x RENAME TO pos_kenh');
     k('A12 một phần đọc hỏng: 200, chỉ thiếu đúng phần đó, máy chủ có ghi lỗi', r.st === 200 && ten(r.d) === [...CHUNG, ...RIENG].filter((x) => x !== 'kenh').sort().join() && loi.some((x) => /Tóm tắt Cài đặt.*pos_kenh/.test(x)), [ten(r.d), loi]);
+    // A16 — mục kín khoá cả ở máy chủ
+    await db.run("INSERT INTO pos_ho_kd (id, ten_ho_kd, dang_dung, tao_luc) VALUES (2, 'HO_KIN_HAI', 1, ?)", [getNow()]);
+    const xem = async (id, u) => { const x = await fetch(`http://127.0.0.1:${sv.address().port}${u}`, { headers: { Authorization: 'Bearer ' + jwt.sign({ userId: id }, process.env.JWT_SECRET) } }); return { st: x.status, tho: await x.text() }; };
+    const ho = [await xem(ql, '/ho'), await xem(ql, '/ho/nhat-ky'), await xem(ql, '/s'), await xem(chu, '/ho'), await xem(chu, '/ho/nhat-ky'), await xem(chu, '/s')], qr = [JSON.parse(ho[2].tho).cong_qr, JSON.parse(ho[5].tho).cong_qr];
+    k('A16 quản lý có "Cài đặt quán" mà không được trao quyền hộ: /ho và nhật ký đổi hộ → 403; cửa Cài đặt chỉ nói hộ đang bán, không tên', ho[0].st === 403 && ho[1].st === 403 && !/HO_KIN/.test(ho[0].tho + ho[1].tho) && ho[2].st === 200 && qr[0].cac_ho.length === 1 && qr[0].cac_ho[0].id === qr[0].dang_ban && !('ten' in qr[0].cac_ho[0]) && !/HO_KIN/.test(JSON.stringify(qr[0])), [ho[0].st, ho[1].st, qr[0]]);
+    k('A16b chủ quán: vẫn đủ hai hộ, có tên', ho[3].st === 200 && /HO_KIN_HAI/.test(ho[3].tho) && ho[4].st === 200 && qr[1].cac_ho.length === 2 && /HO_KIN_HAI/.test(JSON.stringify(qr[1])), qr[1]);
+    await db.run("UPDATE pos_users SET quyen_them = 'qt_ho_kenh' WHERE id = ?", [ql]);
+    const trao = await xem(ql, '/ho'); k('A16c quản lý ĐƯỢC TRAO quyền hộ: vẫn mở được', trao.st === 200 && /HO_KIN_HAI/.test(trao.tho), trao);
+
+    // A15 — đang test thật (phiên + bản sao thật): trang nói Đang test, sao lưu vẫn đọc ở kho thật
+    const phien = require(path.join(GOC, 'server', 'ban_that', 'phien.js')), { voiKho } = require(path.join(GOC, 'server', 'ban_that', 'nguCanh.js')), { tomTat } = require(path.join(GOC, 'server', 'utils', 'tomTatCaiDat.js'));
+    await phien.bat('chu', null); const p = phien.phienNay(); await p.xong;
+    await dt('khoa_sao_luu_pos', JSON.stringify({ ma_bam: 'x', tao_luc: getNow(), tao_boi: 'x', lay_luc: getNow(), lay_co: 1 }));   // Google lấy ở kho thật SAU lúc chép
+    d = await voiKho(p.kho, () => tomTat(true)); await phien.tat('chu', 'xong');
+    k('A15 lúc test: "Đang test" đỏ; sao lưu đọc kho thật, không báo trễ oan', d.trangThaiQuan?.chu === 'Đang test' && d.trangThaiQuan.xau && /^\d\d\/\d\d lúc/.test(d.backup), d);
     k('A13 mọi phần màn có đọc (tt) đều có máy chủ trả', (() => { const tt = [...doc('pages', 'QuanLy', 'menu.js').matchAll(/ tt: '(\w+)'/g)].map((x) => x[1]); return tt.length === 21 && tt.every((x) => [...CHUNG, ...RIENG].includes(x)); })());
   });
   sv?.close();
@@ -105,6 +146,7 @@ const NHOM = { 'Khuyến mãi': ['Mã giảm giá', 'Giờ vàng', 'Đợt giả
   await muc('C. Mục kín: hộ kinh doanh, kết nối Linh Mai', async () => {
     k('C1 tên nhóm, tên nút, từ khoá: không nhắc', !KIN.test(JSON.stringify(menu.luoiQuanLy(() => true))));
     k('C2 gõ tìm không ra gì, kể cả chủ quán', ['hộ kinh doanh', 'ho kinh doanh', 'đổi hộ', 'chuyển hộ', 'linh mai', 'chi mai', 'sami'].every((x) => menu.timMuc(x, () => true).length === 0), ['ho kinh doanh', 'doi ho', 'chuyen ho', 'linh mai', 'chi mai'].filter((x) => menu.timMuc(x, () => true).length));
+    k('C3b tên cũ của mục đổi tên vẫn tìm ra', [['nhân viên', 'users'], ['tài khoản nhân viên', 'users'], ['quảng cáo trên app', 'quangCao']].every(([x, t]) => menu.timMuc(x, () => true).some((g) => g.nut.some((n) => n.to.endsWith(t)))) && menu.timMuc('thông báo cho khách', () => true)[0]?.nut[0].to === '/thong-bao');
     k('C3 vẫn tìm được mục khác: giờ mở cửa, máy in, PIN', menu.timMuc('giờ mở cửa', () => true)[0]?.nut[0].to === '/settings?the=gioHoatDong' && menu.timMuc('may in', () => true).length === 1 && menu.timMuc('pin', () => true).some((g) => g.nut.some((n) => n.to === '/settings?the=pin')));
     const bo = (s) => s.replace(/\{?\/\*[\s\S]*?\*\/\}?/g, '').replace(/(^|[^:'"])\/\/[^\n]*/g, '$1').replace(/^import .*$/gm, '');
     k('C4 trang PIN chủ quán không nhắc tên trước khi gõ PIN', !KIN.test(bo(doc('pages', 'CaiDat', 'PinChuQuan.jsx'))));
@@ -145,7 +187,7 @@ const NHOM = { 'Khuyến mãi': ['Mã giảm giá', 'Giờ vàng', 'Đợt giả
     k('E3 nút Hoàn tiền nằm trong tiêu đề màn Đơn, App.jsx không còn bọc hàng riêng', /<header className="page-header">\s*<div className="tieu-de-hang"><TieuDeMan icon=\{Package\} ten="Đơn" \/><LoiThem man="orders" \/><\/div>/.test(doc('pages', 'Orders.jsx')) && !/<ThanhLoi\b/.test(doc('App.jsx')));
     k('E4 Hoàn tiền vẫn đòi đúng quyền', menu.loiThem('orders', (q) => q === 'approve_refund').length === 1 && menu.loiThem('orders', (q) => q !== 'approve_refund').length === 0);
     const css = doc('index.css'), cam = css.slice(css.indexOf('@media (pointer: coarse) and (min-width: 769px)')).split('\n}')[0];
-    k('E5 ô nhập .form-input có bo góc; nút canh lề và cỡ giấy ở In bill ≥ 40 px trên máy tính bảng', /:where\(\.form-input\) \{[^}]*border-radius/.test(css) && /\.align-btn, \.size-btn, \.preset-btn \{ min-height: 40px; min-width: 40px; \}/.test(cam));
+    k('E5 ô nhập .form-input có bo góc; nút canh lề và cỡ giấy ở In bill ≥ 40 px trên máy tính bảng', /:where\(\.form-input:not\(\[type=color\]\)\) \{[^}]*border-radius/.test(css) && /\.align-btn, \.size-btn, \.preset-btn \{ min-height: 40px; min-width: 40px; \}/.test(cam));
   });
 
   ra(`\n${dat} đạt · ${hong} hỏng`);

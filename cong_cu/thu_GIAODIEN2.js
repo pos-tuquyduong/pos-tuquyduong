@@ -121,7 +121,7 @@ async function main() {
   k('A2c "hang vang" và "kim cuong" → Hạng thành viên', bang(ten('hang vang'), ['Hạng thành viên']) && bang(ten('kim cuong'), ['Hạng thành viên']));
   k('A2d "may in" → In bill & tem, Trạm in (GON-MENU-2: ô tìm chỉ tìm nút của trang này — In phiếu kho ở Kho)', bang(ten('may in'), ['In bill & tem', 'Trạm in']), ten('may in').join('|'));
   k('A2e "vi" và "so du" → KHÔNG ra Danh sách khách (GON-MENU-2: Khách hàng mở ở menu chính, không qua ô tìm của Quản lý)', !ten('vi').includes('Danh sách khách') && !ten('so du').includes('Danh sách khách'));
-  k('A2f "mat khau" → có Tài khoản', ten('mat khau').includes('Tài khoản'));
+  k('A2f "nhan vien" → Tài khoản', ten('nhan vien').includes('Tài khoản'));
   k('A2g có dấu + hoa thường như nhau: "PIN", "Giờ Mở Cửa", "HẠNG VÀNG"', bang(ten('PIN'), ten('pin')) && bang(ten('Giờ Mở Cửa'), ten('gio mo cua')) && bang(ten('HẠNG VÀNG'), ten('hang vang')));
   k('A2h rỗng / chỉ khoảng trắng → đủ 8 nhóm', bang(tim('', tatCa).map((g) => g.ten), NHOM_TEN) && bang(tim('   ', tatCa).map((g) => g.ten), NHOM_TEN));
   k('A2i không khớp → danh sách rỗng', bang(tim('zzzqqq', tatCa), []));

@@ -1,6 +1,6 @@
 /**
  * Trang Cài đặt, đường /quan-ly (CAI-DAT-GON-1, chủ quán duyệt mẫu 01.01.2027, kiểu danh sách): 8 nhóm, mỗi mục mở THẲNG đúng màn, bên phải nói đang đặt thế nào + ô "Tìm nhanh".
- * MỘT nguồn dữ liệu (menu.js) cho cả máy tính (hai cột) lẫn điện thoại (một cột, CSS @media 768 ở index.css).
+ * MỘT nguồn dữ liệu (menu.js) cho cả máy tính (hai cột) lẫn điện thoại (một cột, CSS @media 900 ở index.css).
  * Chỉ dẫn tới trang — quyền mỗi nút giữ đúng quyền trước đây (nút cần quyền mà người dùng không có thì ẩn; máy chủ vẫn là bên kiểm quyền thật).
  */
 import { useEffect, useState } from 'react';

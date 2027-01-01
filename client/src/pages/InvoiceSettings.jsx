@@ -1247,7 +1247,7 @@ export default function InvoiceSettings() {
         
         
         
-        .settings-panel select, .settings-panel input:not([type=checkbox]):not([type=radio]):not([type=file]), .settings-panel textarea { border: 1px solid var(--vien); border-radius: 8px; padding: 0.3rem 0.5rem; background: #fff; }
+        .settings-panel :where(select, input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea) { border: 1px solid var(--vien); border-radius: 8px; padding: 0.3rem 0.5rem; background: #fff; }
         .preset-bar { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: var(--kem); border-radius: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
         .preset-label { font-weight: 500; color: var(--phu); }
         .preset-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }

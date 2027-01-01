@@ -68,8 +68,8 @@ const NHOM_QUAN_LY = [
   ] },
   { ten: 'App & tin nhắn', icon: 'Smartphone', mau: 'lam', nut: [
     { ten: 'App khách hàng', icon: 'Smartphone', to: '/settings?the=appKh', quyen: ['chi_chu_quan', 'qt_hoa_don', 'qt_ban_khong_kiem', 'qt_thong_bao', 'qt_xoa_tk_khach'], tuKhoa: ['app', 'noi dung app'] },
-    { ten: 'Quảng cáo', icon: 'Image', to: '/settings?the=quangCao', quyen: 'manage_settings', tuKhoa: ['banner', 'app khach'], tt: 'quangCao' },
-    { ten: 'Gửi thông báo', icon: 'BellRing', to: '/thong-bao', quyen: 'gui_thong_bao_khach', tuKhoa: ['gui tin', 'thong bao', 'tin khuyen mai', 'mon moi'] },   // THONG-BAO-KM-1
+    { ten: 'Quảng cáo', icon: 'Image', to: '/settings?the=quangCao', quyen: 'manage_settings', tuKhoa: ['banner', 'app khach', 'quang cao tren app'], tt: 'quangCao' },
+    { ten: 'Gửi thông báo', icon: 'BellRing', to: '/thong-bao', quyen: 'gui_thong_bao_khach', tuKhoa: ['gui tin', 'thong bao cho khach', 'tin khuyen mai', 'mon moi'] },   // THONG-BAO-KM-1
     { ten: 'Chữ gửi khách', icon: 'MessageSquareText', to: '/settings?the=chuKhach', quyen: 'sua_chu_khach', tuKhoa: ['chu tren bill', 'noi dung chuyen khoan', 'loi cam on', 'tin nhan'] },   // CHU-KHACH-1
   ] },
   { ten: 'Món bán', icon: 'CupSoda', mau: 'luc', nut: [
@@ -90,7 +90,7 @@ const NHOM_QUAN_LY = [
     { ten: 'Giao hàng', icon: 'Bike', to: '/settings?the=giaoHang', quyen: 'manage_settings', tuKhoa: ['ship', 'ahamove', 'phi giao'], tt: 'giaoHang' },
   ] },
   { ten: 'Nhân viên', icon: 'UserCog', mau: 'luc', nut: [
-    { ten: 'Tài khoản', icon: 'KeyRound', to: '/settings?the=users', quyen: 'manage_users', tuKhoa: ['nguoi dung', 'mat khau', 'tai khoan'], tt: 'users' },
+    { ten: 'Tài khoản', icon: 'KeyRound', to: '/settings?the=users', quyen: 'manage_users', tuKhoa: ['tai khoan nhan vien', 'nguoi dung', 'mat khau'], tt: 'users' },
     { ten: 'Ai được làm gì', icon: 'ListChecks', to: '/settings?the=permissions', quyen: 'chi_chu_quan', tuKhoa: ['phan quyen', 'quyen han'] },
     { ten: 'Nhật ký hoạt động', icon: 'History', to: '/nhat-ky-hoat-dong', quyen: 'chi_chu_quan', tuKhoa: ['nhat ky hoat dong', 'ai lam gi', 'lich su', 'dang nhap', 'sua khach', 'huy don', 'hoan tien'] },   // NHAT-KY-1: chỉ chủ quán (không trao được)
     { ten: 'Nhật ký Cài đặt', icon: 'FileClock', to: '/nhat-ky-cai-dat', quyen: 'xem_nhat_ky_cai_dat', tuKhoa: ['nhat ky', 'lich su cai dat', 'khoi phuc', 'ai doi'] },   // NHATKY-CAIDAT-1

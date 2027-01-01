@@ -26,7 +26,7 @@ export function DongCongQr({ cong }) {
   return (
     <div className="ql-y" role="alert">
       <TriangleAlert size={20} aria-hidden="true" />
-      <span><b>{hong.loi === 'trung_so' ? 'Cổng QR: số tài khoản nhận tiền đang trùng với hộ khác' : 'Cổng QR chưa cài'}</b><small>Khách chưa quét mã trả tiền được ({cong.ten})</small></span>
+      <span><b>{hong.loi === 'trung_so' ? 'Cổng QR: số tài khoản nhận tiền đang bị trùng' : 'Cổng QR chưa cài'}</b><small>Khách chưa quét mã trả tiền được ({cong.ten})</small></span>
     </div>
   );
 }

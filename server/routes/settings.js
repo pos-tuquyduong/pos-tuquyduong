@@ -128,6 +128,7 @@ router.get('/', authenticate, async (req, res) => {
       cong_qr.cac_ho = hoDung.map((h) => { const loi = loiCongQr(h.id);
         return { id: h.id, ten: tenHo(ho, h.id), da_cai: loi === null, loi, ...(loi === 'trung_so' ? { trung_voi: tenHo(ho, trungVoi(h.id)) } : {}) }; });
       cong_qr.dang_ban = await hoLuc({ queryOne, query }, getNow());   // BAN-MOI-1: màn chỉ nói về hộ đang bán
+      if (!duocLam(req.user, 'qt_ho_kenh')) cong_qr.cac_ho = cong_qr.cac_ho.filter((h) => h.id === cong_qr.dang_ban).map(({ ten, trung_voi, ...h }) => h);   // CAI-DAT-GON-1: hộ kinh doanh là mục kín
     }
     res.json({ success: true, data: settingsObj, cong_qr });
   } catch (err) {
@@ -201,7 +202,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     }
     // DONVI-1a: lịch tự đổi hộ / hộ mặc định / đổi tay CHỈ ghi qua /api/pos/ho (chủ quán + PIN) — cửa này không lách được PIN
     if (KHOA_HO.some((key) => key in settings)) {
-      return res.status(403).json({ success: false, error: 'Hộ kinh doanh và khung giờ sửa ở Cài đặt › Thông tin quán (cần PIN chủ quán)', code: 'KHOA_RIENG' });
+      return res.status(403).json({ success: false, error: 'Khoá này chỉ chủ quán sửa, ở PIN chủ quán › Cài đặt riêng', code: 'KHOA_RIENG' });
     }
     const khoaTbkm = Object.keys(settings).filter((key) => key.startsWith('tbkm_'));
     if (khoaTbkm.length && !duocLam(req.user, 'qt_thong_bao')) {

@@ -108,7 +108,7 @@ export default function SoanTin({ ma, guiCho, khach, dsGui = 'khách', dong }) {
                 )}
                 <p>{van || TIN_MOT_CHIEU}</p>
               </>
-            ) : !tt.bat ? <p>Quán đang tắt Thông báo cho khách. Bật ở màn Thông báo cho khách rồi gửi.</p> : (
+            ) : !tt.bat ? <p>Quán đang tắt Thông báo cho khách. Bật ở Cài đặt › Gửi thông báo rồi gửi.</p> : (
               <>
                 <p>{tt.so_nhan} khách có App sẽ nhận, mỗi người một tin mang tên mình.
                   {tt.chua_app > 0 && ` ${tt.chua_app} khách chưa có App: mở từng khách để nhắn Zalo.`}

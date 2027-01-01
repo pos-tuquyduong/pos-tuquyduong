@@ -477,7 +477,7 @@ async function main() {
       k('M2 không biết hộ nào đang bán → xét cả danh sách, không giấu lỗi', bo(hai(undefined)) === CHUA, hai(undefined));
       const trung = bo(chu(ve({ cong: { ten: 'Tingee', da_cai: true, dang_ban: 2, cac_ho: [{ id: 1, ten: 'Tứ Quý Đường', da_cai: true, loi: null },
         { id: 2, ten: TEN_HO2, da_cai: false, loi: 'trung_so', trung_voi: 'Tứ Quý Đường' }] } })));
-      k('M2 trùng số: nói rõ trùng số tài khoản, không nêu tên hộ', trung === 'Cổng QR: số tài khoản nhận tiền đang trùng với hộ khácKhách chưa quét mã trả tiền được (Tingee)', trung);
+      k('M2 trùng số: nói rõ trùng số tài khoản, không nêu tên hộ', trung === 'Cổng QR: số tài khoản nhận tiền đang bị trùngKhách chưa quét mã trả tiền được (Tingee)', trung);
       const mot = chu(ve({ cong: { ten: 'Tingee', da_cai: true } })), motChua = bo(chu(ve({ cong: { ten: 'Tingee', da_cai: false } })));
       k('M2 quán một hộ: cài rồi → không hiện; chưa cài → dòng vàng', mot === '' && motChua === CHUA, `${mot} | ${motChua}`);
     }

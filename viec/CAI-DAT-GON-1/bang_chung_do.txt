@@ -24,8 +24,8 @@ Chạy trên gốc eb74654d (bài mới chép vào bản gốc / --goc)
   ✗ E2 Trạm in: không còn mã màu viết cứng  — #dc2626
   ✗ E3 nút Hoàn tiền nằm trong tiêu đề màn Đơn, App.jsx không còn bọc hàng riêng
   ✗ E5 ô nhập .form-input có bo góc; nút canh lề và cỡ giấy ở In bill ≥ 40 px trên máy tính bảng
-10 đạt · 23 hỏng
-SỐ CA cong_cu/thu_CAIDATGON1.js: 41
+11 đạt · 23 hỏng
+SỐ CA cong_cu/thu_CAIDATGON1.js: 53
 
 == cong_cu/thu_AMTHANH1.js trên gốc
   ✗ G23 K5: "gio mo cua" vẫn ra "Thông tin & giờ mở"
@@ -60,6 +60,11 @@ SỐ CA cong_cu/thu_CONGHO1.js: 59
 101 đạt · 1 hỏng
 SỐ CA cong_cu/thu_DOCBAOCAO1.js: 102
 
+== cong_cu/thu_DONVI1a.js trên gốc
+  ✗ G0b quản lý có quyền Cài đặt mà không được trao quyền hộ → xem hộ 403 (CAI-DAT-GON-1: mục kín, chủ quán 01.01.2027); Đổi hộ ngay + PIN chủ quán → 200 như cũ (Q4, K5)  — HTTP 200 | HTTP 200
+DONVI-1a: 69 đạt · 1 hỏng
+SỐ CA cong_cu/thu_DONVI1a.js: 70
+
 == cong_cu/thu_DTLUI1.js trên gốc
   ✗ A2d Trạm in: CẢ HAI nhánh vẽ (bình thường + "Quán chưa bật trạm in") đều có ← — cùng vẽ khối tiêu đề DAU (có NutLui) — 2 chỗ  — 0 chỗ
 49 đạt · 1 hỏng
@@ -85,7 +90,7 @@ SỐ CA cong_cu/thu_GIAODIEN1.js: 68
   ✗ A1e quản lý: thấy nút theo quyền, KHÔNG thấy PIN chủ quán / App khách hàng (chỉ chủ quán)  — Hạng thành viên|Điểm & quà|Gói nạp tiền|Mã giảm giá|Giờ vàng|Đợt giảm giá|Chương trình|Quảng cáo trên App|Tài khoản nhân viên|Thông tin qu�
   ✗ A2b "gio mo cua" → Thông tin & giờ mở  — Thông tin quán & giờ mở cửa
   ✗ A2d "may in" → In bill & tem, Trạm in (GON-MENU-2: ô tìm chỉ tìm nút của trang này — In phiếu kho ở Kho)  — In bill & tem
-  ✗ A2f "mat khau" → có Tài khoản
+  ✗ A2f "nhan vien" → Tài khoản
   ✗ A2h rỗng / chỉ khoảng trắng → đủ 8 nhóm
   ✗ A2j kết quả lọc giữ cả quyền: quản lý gõ "pin" → không thấy gì  — Giờ vàng|Thông tin quán & giờ mở cửa
   ✗ A2k kết quả giữ dạng nhóm (có `ten` nhóm + `nut`) — lưới chỉ còn nút khớp

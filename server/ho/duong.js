@@ -34,7 +34,7 @@ const { nhieuHo, batDau, doi, nhipQuay, nhatKy } = require('./doi');
 const router = express.Router();
 const MAN = 'Thông tin quán › Hộ kinh doanh';
 const loi = (res, status, code, error) => res.status(status).json({ error, code });
-const chiChuQuan = chiChuHoac('qt_ho_kenh', 'Chỉ chủ quán thêm / sửa hộ kinh doanh và khung giờ');
+const chiChuQuan = chiChuHoac('qt_ho_kenh', 'Chỉ chủ quán xem / sửa hộ kinh doanh và khung giờ');
 const nkHo = (id) => ({ cua: 'ho_kd', man: MAN, chup: (tx, kq) => ((id ?? kq?.id) == null ? {}
   : nk.chupDong(tx, `SELECT 'ho:' || id AS _id, ten_ho_kd AS _ten, ${duLieu.TRUONG_HO.join(', ')}, dang_dung FROM pos_ho_kd WHERE id = ?`,
     [Number(id ?? kq.id)])) });
@@ -92,7 +92,7 @@ async function kiemLuuLich(q, b) {
   return { lich: k.sach, macDinh };
 }
 
-router.get('/', authenticate, checkPermission('manage_settings'), async (req, res) => {
+router.get('/', authenticate, chiChuQuan, async (req, res) => {
   try {
     const c = await duLieu.docCauHinh(csdl);
     const ho = (await duLieu.dsHo(csdl)).map((h) => ({ ...h, tong: duLieu.tongCua(c, h.id), tien_dau_ket: Number(c.dauKet[h.id]) || 0, co_cong: coCongQr(h.id) }));
@@ -152,7 +152,7 @@ router.post('/nhip', authenticate, async (req, res) => {
   }
 });
 
-router.get('/nhat-ky', authenticate, checkPermission('manage_settings'), async (req, res) => {
+router.get('/nhat-ky', authenticate, chiChuQuan, async (req, res) => {
   try {
     res.json({ success: true, data: await nhatKy(csdl) });
   } catch (err) {

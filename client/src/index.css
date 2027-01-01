@@ -287,7 +287,7 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   color: var(--chu);
 }
 
-:where(.form-input) { padding: 0.5rem 0.75rem; border: 1px solid var(--vien); border-radius: 0.5rem; font: inherit; font-size: 0.875rem; background: #fff; color: var(--chu); }   /* CAI-DAT-GON-1: ô nhập không tự giãn hết hàng như .input */
+:where(.form-input:not([type=color])) { padding: 0.5rem 0.75rem; border: 1px solid var(--vien); border-radius: 0.5rem; font: inherit; font-size: 0.875rem; background: #fff; color: var(--chu); }   /* CAI-DAT-GON-1: ô nhập không tự giãn hết hàng như .input */
 
 .input:focus, .select:focus {
   outline: none;
