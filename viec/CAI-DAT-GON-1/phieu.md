@@ -7,7 +7,7 @@ Chủ quán 01.01 12:31: "Trong phần cài đặt nên sắp xếp lại … go
 ## Nghiệm thu
 - A1 Trang Cài đặt 8 nhóm đúng thứ tự, đúng mục, đúng tên như bản duyệt; mỗi mục có biểu tượng riêng. Mọi đường dẫn và quyền của từng mục giữ như cũ; mục cũ không mất mục nào.
 - A2 Bên phải mỗi mục nói đang đặt thế nào (đang tắt, số mã, giờ mở…). Đọc không được thì để trống, trang vẫn dùng được. Không trả khoá, PIN, tên hộ.
-- A3 Hộ kinh doanh và Kết nối Linh Mai chỉ nằm trong PIN chủ quán › Cài đặt riêng: trang Cài đặt, ô tìm, câu giới thiệu ở trang PIN và màn Thông tin quán không nhắc tên. Người khác chủ quán: chỉ ai được chủ quán trao quyền hộ mới còn thấy khối hộ ở Thông tin quán.
+- A3 Hộ kinh doanh và Kết nối Linh Mai chỉ nằm trong PIN chủ quán › Cài đặt riêng: trang Cài đặt, ô tìm, câu giới thiệu ở trang PIN và màn Thông tin quán không nhắc tên. Người khác chủ quán: chỉ ai được chủ quán trao quyền hộ mới còn thấy khối hộ ở Thông tin quán. Máy chủ cũng khoá: GET /ho, /ho/nhat-ky chỉ người đó; GET /settings không trả tên hộ cho người khác.
 - A4 Dòng "Cổng QR" chỉ hiện khi hộ đang bán có lỗi, là dòng vàng đầu trang; cài xong thì không hiện.
 - A5 Trạm in, In bill & tem, Giao hàng cùng kiểu nút, ô nhập, thẻ, tiêu đề với các màn khác; nút "Hoàn tiền" ở màn Đơn nằm cùng hàng tiêu đề; ô nhập ở Nhãn món, Nhu cầu món, Chữ gửi khách bo góc như chỗ khác. KHÔNG đổi chức năng, chữ cảnh báo, thứ tự bước.
 
@@ -16,6 +16,10 @@ Chủ quán 01.01 12:31: "Trong phần cài đặt nên sắp xếp lại … go
 - server/utils/tomTatCaiDat.js
 - server/routes/settings.js
 - server/utils/hangDoiIn.js
+- server/utils/danhSachQuyen.js
+- server/routes/users.js
+- server/ho/duong.js
+- client/src/pages/Khach/SoanTin.jsx
 - client/src/pages/QuanLy/**
 - client/src/pages/Settings.jsx
 - client/src/pages/InvoiceSettings.jsx
