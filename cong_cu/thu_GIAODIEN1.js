@@ -130,10 +130,10 @@ async function phanThuan() {
   thu('D3 chỉ approve_refund: lưới trống; /refunds ở màn Đơn hàng (loiThem), không /hom-nay', () => luoi(quyen('approve_refund')).length === 0 && loiHoan(quyen('approve_refund')).includes('/refunds') && !homNay(quyen('approve_refund')));
   thu('D4 chỉ view_reports: lưới trống; "Báo cáo" có (Báo cáo / Đối soát), không lối Hoàn tiền', () => luoi(quyen('view_reports')).length === 0 && homNay(quyen('view_reports')) && loiHoan(quyen('view_reports')).length === 0);
   // QUYEN-RA-1 (chủ quán duyệt 06.12): /discount-codes theo manage_promotions, /invoice-settings theo manage_settings (cùng cổng máy chủ) — bộ 4 quyền của bài KHÔNG thấy hai lối đó
-  thu('D5 mọi đích còn trong lưới có lối: /discount-codes (manage_promotions), /invoice-settings (manage_settings), /settings (qua ?the=); bộ quyền của bài: 1 nhóm, thêm hai quyền: đủ 4 nhóm (GON-MENU-2; /kho, /customers, /hom-nay ở menu chính)', () => {
+  thu('D5 mọi đích còn trong lưới có lối: /discount-codes (manage_promotions), /invoice-settings (manage_settings), /settings (qua ?the=); bộ quyền của bài: 1 nhóm, thêm hai quyền: 6 nhóm (CAI-DAT-GON-1: Món bán, An toàn đòi quyền khác; /kho, /customers, /hom-nay ở menu chính)', () => {
     const t = tuNut(tatCa), du = quyen('view_reports', 'manage_users', 'approve_refund', 'manage_promotions', 'manage_settings'), t2 = tuNut(du);
     return !['/discount-codes', '/invoice-settings'].some((x) => t.includes(x)) && t.some((x) => x.startsWith('/settings?the=')) && luoi(tatCa).length === 1
-      && ['/discount-codes', '/invoice-settings'].every((x) => t2.includes(x)) && luoi(du).length === 4;   // bộ quyền của bài chỉ có 4 quyền → "Khách & thẻ" (đòi manage_promotions / manage_settings / manage_products) ẩn cả nhóm
+      && ['/discount-codes', '/invoice-settings'].every((x) => t2.includes(x)) && luoi(du).length === 6;   // bộ quyền của bài chỉ có 4 quyền → "Khách & thẻ" (đòi manage_promotions / manage_settings / manage_products) ẩn cả nhóm
   });
 
   // ═══ C · Số dư gộp vào Khách hàng ═══════════════════════════════════════

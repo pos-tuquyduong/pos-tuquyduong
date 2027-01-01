@@ -14,6 +14,7 @@ import { taiLieuIn, inQuaIframe } from '../../components/InPhieu';
 import HopLyDo from './HopLyDo';
 import './giaoHang.css';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
+import TieuDeMan from '../../components/TieuDeMan';
 import NutLui from '../../components/NutLui';   // GIAO-DIEN-5
 
 const COT = [['moi', 'Mới'], ['dang_pha', 'Đang pha'], ['doi_tai_xe', 'Đợi tài xế'], ['dang_giao', 'Đang giao']];
@@ -148,9 +149,9 @@ export default function GiaoHang() {
   const daPha = ct && ['dang_pha', 'chuyen_huy'].includes(ct.trang_thai);
   return (
     <div className="gh">
-      <div className="gh-dau"><div className="tieu-de-hang"><NutLui den="/" ten="Bán hàng" /><h2>Giao hàng · Ahamove</h2></div><button className="gh-nut-phu" onClick={() => tai(true)}>Tải lại</button></div>
+      <div className="gh-dau"><div className="tieu-de-hang"><NutLui den="/" ten="Bán hàng" /><TieuDeMan icon={Bike} ten="Giao hàng" phu="Ahamove" /></div><button className="btn btn-outline" onClick={() => tai(true)}>Tải lại</button></div>
       {loi && <div className="gh-loi gh-loi-to">{loi}</div>}
-      {maAha?.sap_het && <div className="gh-loi-to" style={{ background: '#fff4c2', color: '#6b5300', padding: '0.5rem 0.8rem', borderRadius: 8 }}>{maAha.con > 0 ? `Mã giảm phí Ahamove sắp hết — còn ${maAha.con}` : 'Mã giảm phí Ahamove đã hết'} · Cài đặt › Giao hàng để thêm mã</div>}
+      {maAha?.sap_het && <div className="gh-loi-to" style={{ background: 'var(--vang-nhat)', color: 'var(--vang-dam)' }}>{maAha.con > 0 ? `Mã giảm phí Ahamove sắp hết — còn ${maAha.con}` : 'Mã giảm phí Ahamove đã hết'} · Cài đặt › Giao hàng để thêm mã</div>}
       <div className="gh-tab">
         {COT.map(([k, ten]) => <button key={k} className={`gh-tab-${k}${tab === k ? ' gh-chon' : ''}`} onClick={() => setTab(k)}>{ten} ({ds.filter((c) => c.cot === k).length})</button>)}
       </div>

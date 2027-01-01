@@ -1030,9 +1030,9 @@ async function main() {
     const M = await napEs('pages', 'QuanLy', 'menu.js');
     const luoi = (q) => (M.luoiQuanLy ? M.luoiQuanLy(q) : []);
     const nut = (q) => luoi(q).flatMap((g) => g.nut.map((n) => ({ ...n, nhom: g.ten })));
-    const n1 = nut(() => true).find((n) => n.ten === 'Thông báo cho khách');
-    k('U1 Quản lý › Khuyến mãi có nút "Thông báo cho khách" → /thong-bao, quyền gui_thong_bao_khach; không quyền thì ẩn, chỉ quyền đó thì hiện',
-      !!n1 && n1.nhom === 'Khuyến mãi' && n1.to === '/thong-bao' && n1.quyen === 'gui_thong_bao_khach' && !nut((q) => q === 'manage_settings').some((n) => n.to === '/thong-bao')
+    const n1 = nut(() => true).find((n) => n.ten === 'Gửi thông báo');
+    k('U1 Cài đặt › App & tin nhắn có nút "Gửi thông báo" → /thong-bao, quyền gui_thong_bao_khach; không quyền thì ẩn, chỉ quyền đó thì hiện',
+      !!n1 && n1.nhom === 'App & tin nhắn' && n1.to === '/thong-bao' && n1.quyen === 'gui_thong_bao_khach' && !nut((q) => q === 'manage_settings').some((n) => n.to === '/thong-bao')
       && nut((q) => q === 'gui_thong_bao_khach').some((n) => n.to === '/thong-bao'), JSON.stringify(n1) + (M.loiNap || ''));
     const app = boCm(tep('App.jsx'));
     k('U2 App.jsx: đường "thong-bao" bọc CanQuyen gui_thong_bao_khach (gõ thẳng địa chỉ cũng gác quyền)',
@@ -1069,10 +1069,8 @@ async function main() {
     k('U4 nút Sửa CHỈ vẽ khi kt.duoc_sua (máy chủ tính theo vai trò) và mở tấm soạn với suaId; tấm soạn có suaId thì gọi PUT /thong-bao/tin/:id',
       nutSua.length === 1 && /\{kt\?\.duoc_sua && <button[^\n]*data-viec="sua"[^\n]*suaId: t\.id/.test(nutSua[0])
       && /suaId \? api\.put\(`\/thong-bao\/tin\/\$\{suaId\}`/.test(soan) && /api\.post\('\/thong-bao\/tin'/.test(soan), nutSua.join(' | ').slice(0, 200));
-    k('U5 Gửi thử: nút + ô SĐT mờ khi KHÔNG phải chủ quán, kèm dòng "Chỉ chủ quán gửi thử được"; ô SĐT điền sẵn sdt_quan; thân có sdt',
-      /data-viec="gui-thu" disabled=\{!kt\.la_chu_quan \|\|/.test(soan) && /value=\{sdtThu\}[^\n]*disabled=\{!kt\.la_chu_quan\}/.test(soan)
-      && /\{!kt\.la_chu_quan && <span[^>]*>Chỉ chủ quán gửi thử được<\/span>\}/.test(soan) && /useState\(kt\.sdt_quan \|\| ''\)/.test(soan)
-      && /api\.post\('\/thong-bao\/gui-thu', \{[^}]*sdt: sdtThu\.trim\(\)/.test(soan));
+    k('U5 Gửi thử: ô SĐT điền sẵn sdt_quan; thân có sdt; máy chủ chặn người không được trao (QUYEN-THEM-1: qt_thong_bao)', /useState\(kt\.sdt_quan \|\| ''\)/.test(soan)
+      && /api\.post\('\/thong-bao\/gui-thu', \{[^}]*sdt: sdtThu\.trim\(\)/.test(soan) && /gui-thu[^\n]*\n\s*if \(!duocLam\(req\.user, 'qt_thong_bao'\)\) return res\.status\(403\)/.test(fs.readFileSync(path.join(SRC, '..', '..', 'server', 'thong_bao', 'duong.js'), 'utf8')));
     const api = boCm(tep('utils', 'api.js'));
     k('U6 giờ yên lặng: api.js mang goi_y của lỗi; tấm soạn gặp 409 GIO_YEN_LANG có goi_y → hỏi rồi gửi lại với giờ gợi ý (không tự gửi khi chưa hỏi)',
       /err\.goi_y = data && data\.goi_y;/.test(api) && /e\.code === 'GIO_YEN_LANG' && e\.goi_y && window\.confirm\([^\n]*\)\) return gui\(e\.goi_y\);/.test(soan));

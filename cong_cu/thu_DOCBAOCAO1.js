@@ -723,8 +723,8 @@ async function main() {
     k('G3 PinChuQuan.jsx có ô "Cài đặt riêng" mở HoiPin (hỏi PIN mỗi lần vào), chỉ chủ quán; CaiDatRieng.jsx gọi /cai-dat-rieng/vao và gắn <KetNoiChiMai',
       /Cài đặt riêng/.test(pc) && /<HoiPin /.test(pc) && /<CaiDatRieng\b/.test(pc) && /user\?\.role === 'owner'/.test(pc) && /\/cai-dat-rieng\/vao/.test(cr) && /<KetNoiChiMai\b/.test(cr));
     const stg = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'Settings.jsx'));
-    k('G3b chuyển hộ (chủ quán 26.12): CaiDatRieng.jsx gắn <HoKinhDoanh />; Cài đặt › Thông tin quán chỉ còn vẽ cho người KHÔNG phải chủ quán (quản lý được trao quyền — mỗi người thấy đúng một chỗ), chủ quán thấy dòng chỉ đường tới ?the=pin',
-      /<HoKinhDoanh \/>/.test(cr) && (stg.match(/<HoKinhDoanh\b/g) || []).length === 1 && /toi\?\.role === 'owner'\s*\?\s*<Link to="\/settings\?the=pin"[\s\S]{0,200}?: <HoKinhDoanh \/>/.test(stg));
+    k('G3b chuyển hộ (chủ quán 26.12): CaiDatRieng.jsx gắn <HoKinhDoanh />; Cài đặt › Thông tin quán chỉ vẽ cho người KHÔNG phải chủ quán mà ĐƯỢC TRAO quyền hộ (CAI-DAT-GON-1: mục kín — không nhắc tên cho ai khác, không còn dòng chỉ đường)',
+      /<HoKinhDoanh \/>/.test(cr) && (stg.match(/<HoKinhDoanh\b/g) || []).length === 1 && /\{toi\?\.role !== 'owner' && hasPermission\('qt_ho_kenh'\) && <HoKinhDoanh \/>\}/.test(stg) && !/Hộ kinh doanh/.test(stg.replace(/\{\/\*[\s\S]*?\*\/\}|\/\/[^\n]*/g, '')));
     const hk = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'HoKinhDoanh.jsx'));
     // LICH-HO-2: hai hộ gọn được → <LichHo> (lịch theo thứ + ngày); MỌI trường hợp khác → khối "Lịch chuyển hộ theo giờ". Điều kiện duy nhất là `gon` → luôn thấy đúng một lịch.
     const lichNgoai = /\n {6}\{!gon && <div style=\{\{ marginTop: '1rem' \}\}>\n {8}<div style=[^\n]*Lịch chuyển hộ theo giờ<\/div>\n/.test(hk) && /\n {6}\{gon \? <LichHo /.test(hk);

@@ -493,5 +493,5 @@ async function danhSach() {
   return [...mo, ...xong].map((l) => ({ ...l, so_bill: soHdCuaMa(l.code), in_lai: so(l.in_lai) === 1, co_lenh_sau: so(l.co_lenh_sau) === 1 }));
 }
 
-module.exports = { duLieuVe, LOAI, CHE_DO, MAY_CUA, TT_MAY, NHIP_BAO_GIAY, TRAM_TAT_GIAY, DANG_IN_TOI_DA_GIAY, SO_LIEN_TOI_DA,
+module.exports = { tramSong, duLieuVe, LOAI, CHE_DO, MAY_CUA, TT_MAY, NHIP_BAO_GIAY, TRAM_TAT_GIAY, DANG_IN_TOI_DA_GIAY, SO_LIEN_TOI_DA,
   docTram, mayCuaTo, luuCauHinh, quayGuiIn, quayGuiThu, tramNhan, tramXong, inLaiLenh, inTay, datTamDungApp, tomTat, danhSach, themLenhGift, themLenhLamLai, xepLenhLamLaiChuaIn, duLieuLamLai, inTrinhDuyetLamLai, loaiLamLai };

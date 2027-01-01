@@ -133,11 +133,11 @@ export default function Settings() {
 
   // GIAO-DIEN-2 / GON-MENU-2: /settings?the=<mã thẻ> mở THẲNG thẻ đó (nút ở trang Quản lý); không có ?the= hoặc thẻ lạ → App.jsx chuyển về /quan-ly. Bảng quyền ở CaiDat/theCaiDat.js.
   const TEN_THE = {
-    packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản nhân viên', permissions: 'Ai được làm gì',
-    backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', dotGiam: 'Đợt giảm giá', tiers: 'Hạng thành viên', gioHoatDong: 'Thông tin quán & giờ mở cửa', amThanh: 'Âm thanh',
-    manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán', danhGia: 'Đánh giá Google',
+    packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản', permissions: 'Ai được làm gì',
+    backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', dotGiam: 'Đợt giảm giá', tiers: 'Hạng thành viên', gioHoatDong: 'Thông tin & giờ mở', amThanh: 'Âm thanh',
+    manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo', appKh: 'App khách hàng', pin: 'PIN chủ quán', danhGia: 'Đánh giá Google',
     chuKhach: 'Chữ gửi khách', coLy: 'Cỡ ly', kenh: 'Bán trên sàn',
-    nhanMon: 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', nhuCau: 'Nhu cầu món',   // ANH-O-2: chữ = chữ nút ở QuanLy/menu.js
+    nhanMon: 'Nhãn món', nhuCau: 'Nhu cầu món',   // ANH-O-2: chữ = chữ nút ở QuanLy/menu.js
   };
   const [timKiem, datTimKiem] = useSearchParams();
   const theUrl = timKiem.get('the');
@@ -1667,8 +1667,8 @@ export default function Settings() {
             </>
           ) : tab === 'gioHoatDong' ? (
             <><ThongTinQuan /><GioHoatDong />
-              {/* chủ quán 26.12: chuyển hộ nằm trong PIN chủ quán › Cài đặt riêng; quản lý được trao quyền (không vào được màn đó) vẫn dùng ở đây */}
-              {toi?.role === 'owner' ? <Link to="/settings?the=pin" className="btn btn-outline" style={{ marginTop: '1rem' }}>Hộ kinh doanh, đổi hộ: ở PIN chủ quán › Cài đặt riêng ›</Link> : <HoKinhDoanh />}</>
+              {/* chủ quán 26.12 + 01.01.2027: hộ kinh doanh là mục KÍN (PIN chủ quán › Cài đặt riêng), ở đây không nhắc tên. Quản lý ĐƯỢC TRAO quyền hộ không vào được màn đó → vẫn dùng ở đây. */}
+              {toi?.role !== 'owner' && hasPermission('qt_ho_kenh') && <HoKinhDoanh />}</>
           ) : tab === 'amThanh' ? (
             <AmThanh />   /* AM-THANH-1: chuông đơn App (KH-MUA-1) dời vào đây */
           ) : tab === 'manKhach' ? (

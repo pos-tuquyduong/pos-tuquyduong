@@ -127,7 +127,7 @@ export default function AppKhachHang() {
         </div>
       ))}
       <div style={{ display: 'flex', gap: 8, marginTop: '0.75rem', maxWidth: 420 }}>
-        <input className="form-input" value={ten} maxLength={60} onChange={(e) => setTen(e.target.value)} placeholder="Tên khoá" aria-label="Tên khoá" />
+        <input className="form-input" style={{ flex: 1, minWidth: 0 }} value={ten} maxLength={60} onChange={(e) => setTen(e.target.value)} placeholder="Tên khoá" aria-label="Tên khoá" />
         <button className="btn btn-primary" disabled={!ten.trim()} onClick={tao}><Plus size={16} /> Tạo khoá</button>
       </div>
       {dongY !== null && (

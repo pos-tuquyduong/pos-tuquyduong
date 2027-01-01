@@ -316,20 +316,20 @@ async function main() {
   await chay('N', async () => {
     const MENU = await import(pathToFileURL(path.join(CLIENT, 'pages', 'QuanLy', 'menu.js')).href);
     const THE = await import(pathToFileURL(path.join(CLIENT, 'pages', 'CaiDat', 'theCaiDat.js')).href);
-    const CHU_NHAN = 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', CHU_NC = 'Nhu cầu món';
+    const CHU_NHAN = 'Nhãn món', CHU_NC = 'Nhu cầu món';
     const chuQuan = () => true;
-    const nhom = MENU.luoiQuanLy(chuQuan).find((g) => g.ten === 'Cài đặt quán') || { nut: [] };
+    const nhom = MENU.luoiQuanLy(chuQuan).find((g) => g.ten === 'Món bán') || { nut: [] };
     const nhan = nhom.nut.find((n) => n.ten === CHU_NHAN), nc = nhom.nut.find((n) => n.ten === CHU_NC);
-    k('N1 nhóm "Cài đặt quán" có nút "Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)" → /settings?the=nhanMon, quyền chủ quán hoặc qt_hoa_don (QUYEN-THEM-1)', !!nhan && nhan.to === '/settings?the=nhanMon' && js(nhan.quyen) === js(['chi_chu_quan', 'qt_hoa_don']), js(nhom.nut.map((n) => n.ten)));
+    k('N1 nhóm "Món bán" có nút "Nhãn món" → /settings?the=nhanMon, quyền chủ quán hoặc qt_hoa_don (QUYEN-THEM-1)', !!nhan && nhan.to === '/settings?the=nhanMon' && js(nhan.quyen) === js(['chi_chu_quan', 'qt_hoa_don']), js(nhom.nut.map((n) => n.ten)));
     k('N2 …và nút "Nhu cầu món" → /settings?the=nhuCau, quyền chi_chu_quan', !!nc && nc.to === '/settings?the=nhuCau' && nc.quyen === 'chi_chu_quan');
     const quanLy = (q) => q !== 'chi_chu_quan' && !q.startsWith('qt_');   // quản lý KHÔNG được trao quyền thêm nào
     const ten = MENU.luoiQuanLy(quanLy).flatMap((g) => g.nut.map((n) => n.ten));
     k('N3 người không phải chủ quán (không quyền thêm) KHÔNG thấy hai nút (nhưng vẫn thấy các nút khác)', !ten.includes(CHU_NHAN) && !ten.includes(CHU_NC) && ten.includes('Giao hàng'), js(ten));
     const tenHd = MENU.luoiQuanLy((q) => q !== 'chi_chu_quan' && (!q.startsWith('qt_') || q === 'qt_hoa_don')).flatMap((g) => g.nut.map((n) => n.ten));
     k('N3b quản lý được trao qt_hoa_don THẤY "Nhãn món", vẫn KHÔNG thấy "Nhu cầu món" (QUYEN-THEM-1)', tenHd.includes(CHU_NHAN) && !tenHd.includes(CHU_NC), js(tenHd));
-    const ttq = (MENU.luoiQuanLy(chuQuan).find((g) => g.ten === 'Cài đặt quán') || { nut: [] }).nut.find((n) => n.to === '/settings?the=gioHoatDong') || {};
-    k('N4 nút Thông tin quán có thêm từ khoá `dang ky kinh doanh`, `ma so thue` (ô tìm nhanh tìm ra nó); từ khoá cũ còn nguyên',
-      (ttq.tuKhoa || []).includes('dang ky kinh doanh') && (ttq.tuKhoa || []).includes('ma so thue') && (ttq.tuKhoa || []).includes('ho kinh doanh')
+    const ttq = MENU.luoiQuanLy(chuQuan).flatMap((g) => g.nut).find((n) => n.to === '/settings?the=gioHoatDong') || {};
+    k('N4 nút Thông tin quán có thêm từ khoá `dang ky kinh doanh`, `ma so thue` (ô tìm nhanh tìm ra nó); không còn từ khoá tên mục kín (CAI-DAT-GON-1)',
+      (ttq.tuKhoa || []).includes('dang ky kinh doanh') && (ttq.tuKhoa || []).includes('ma so thue') && !(ttq.tuKhoa || []).includes('ho kinh doanh')
       && ['dang ky kinh doanh', 'ma so thue'].every((q) => MENU.timMuc(q, chuQuan).flatMap((g) => g.nut).some((n) => n.to === '/settings?the=gioHoatDong')), js(ttq.tuKhoa));
     k('N5 theCaiDat: nhanMon + nhuCau là thẻ hợp lệ, nhanMon = chủ quán hoặc qt_hoa_don (QUYEN-THEM-1), nhuCau = chi_chu_quan (thẻ lạ vẫn bị loại)', js(THE.QUYEN_THE.nhanMon) === js(['chi_chu_quan', 'qt_hoa_don']) && THE.QUYEN_THE.nhuCau === 'chi_chu_quan' && THE.laTheCaiDat('nhanMon') && THE.laTheCaiDat('nhuCau') && !THE.laTheCaiDat('khong_co'));
     const st = sach(doc(path.join(CLIENT, 'pages', 'Settings.jsx')));

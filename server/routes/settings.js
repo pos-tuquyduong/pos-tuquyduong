@@ -15,7 +15,8 @@ const path = require('path');
 const fs = require('fs');
 const { query, queryOne, run, saveDatabase } = require('../database');
 const { getToday, getNow } = require('../utils/helpers');
-const { authenticate, checkPermission } = require('../middleware/auth');
+const { authenticate, checkPermission, quaO, loiMayChu } = require('../middleware/auth');
+const { tomTat } = require('../utils/tomTatCaiDat');   // CAI-DAT-GON-1
 const { KHOA_HOA_DON_HIEN } = require('../utils/hoSoKhach');   // HO-SO-2
 const { KHOA_BAT: KHOA_THE_VI } = require('../utils/theVi');   // WALLET-1: công tắc thẻ Ví Apple — tên khoá một chỗ
 const { KHONG_AN_DUOC } = require('./hoaDon');   // HD-1
@@ -102,6 +103,9 @@ function nhanLogo(req, res, next) {
   });
 }
 
+/** CAI-DAT-GON-1: lịch đổi hộ, tiền đầu két… là mục kín — chỉ chủ quán / người được trao quyền hộ đọc được (cùng luật GET /ho). */
+const khoaKin = (user, key) => KHOA_HO.includes(key) && !duocLam(user, 'qt_ho_kenh');
+
 // ═══════════════════════════════════════════════════════════════════════════
 // GET /api/pos/settings - Lấy tất cả settings
 // ═══════════════════════════════════════════════════════════════════════════
@@ -113,7 +117,7 @@ router.get('/', authenticate, async (req, res) => {
     // Chuyển array thành object để dễ sử dụng
     const settingsObj = {};
     settings.forEach(s => {
-      settingsObj[s.key] = s.value;
+      if (!khoaKin(req.user, s.key)) settingsObj[s.key] = s.value;
     });
     // VOUCHER-3 (1): N ĐANG DÙNG (thiếu dòng / sai → mặc định của máy chủ) + trần — quầy và màn Mẫu voucher không tự giữ số riêng.
     settingsObj.voucher_toi_da = String(await layToiDaVoucher());
@@ -127,12 +131,21 @@ router.get('/', authenticate, async (req, res) => {
       cong_qr.cac_ho = hoDung.map((h) => { const loi = loiCongQr(h.id);
         return { id: h.id, ten: tenHo(ho, h.id), da_cai: loi === null, loi, ...(loi === 'trung_so' ? { trung_voi: tenHo(ho, trungVoi(h.id)) } : {}) }; });
       cong_qr.dang_ban = await hoLuc({ queryOne, query }, getNow());   // BAN-MOI-1: màn chỉ nói về hộ đang bán
+      if (!duocLam(req.user, 'qt_ho_kenh')) cong_qr.cac_ho = cong_qr.cac_ho.filter((h) => h.id === cong_qr.dang_ban).map(({ ten, trung_voi, ...h }) => h);   // CAI-DAT-GON-1: hộ kinh doanh là mục kín
     }
     res.json({ success: true, data: settingsObj, cong_qr });
   } catch (err) {
     console.error('GET settings error:', err);
     res.status(500).json({ success: false, error: err.message });
   }
+});
+
+// CAI-DAT-GON-1: trang Cài đặt — mỗi mục đang đặt thế nào (chỉ chữ ngắn). Ai không có quyền "Cài đặt quán" nhận rỗng, trang vẫn mở được. TRƯỚC /:key
+router.get('/tom-tat', authenticate, async (req, res) => {
+  try {
+    const laChu = req.user.role === 'owner';
+    res.json({ success: true, data: laChu || await quaO({ query }, req.user, 'manage_settings') ? await tomTat(laChu) : {} });
+  } catch (err) { return loiMayChu(res, err, 'tóm tắt cài đặt'); }
 });
 
 // CHU-KHACH-1: /settings/chu-khach (sửa + xem trước chữ gửi khách, quyền sua_chu_khach) — đặt TRƯỚC /:key
@@ -144,7 +157,7 @@ router.use('/chu-khach', require('./chu-khach'));
 router.get('/:key', authenticate, async (req, res) => {
   try {
     const { key } = req.params;
-    if (key === KHOA_CAI_DAT) return res.status(404).json({ success: false, error: 'Không tìm thấy cài đặt' });   // SAOLUU-DEM-1
+    if (key === KHOA_CAI_DAT || khoaKin(req.user, key)) return res.status(404).json({ success: false, error: 'Không tìm thấy cài đặt' });   // SAOLUU-DEM-1
     const setting = await queryOne('SELECT key, value, updated_at FROM pos_settings WHERE key = ?', [key]);
 
     if (!setting) {
@@ -192,7 +205,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     }
     // DONVI-1a: lịch tự đổi hộ / hộ mặc định / đổi tay CHỈ ghi qua /api/pos/ho (chủ quán + PIN) — cửa này không lách được PIN
     if (KHOA_HO.some((key) => key in settings)) {
-      return res.status(403).json({ success: false, error: 'Hộ kinh doanh và khung giờ sửa ở Cài đặt › Thông tin quán (cần PIN chủ quán)', code: 'KHOA_RIENG' });
+      return res.status(403).json({ success: false, error: 'Khoá này chỉ chủ quán sửa, ở PIN chủ quán › Cài đặt riêng', code: 'KHOA_RIENG' });
     }
     const khoaTbkm = Object.keys(settings).filter((key) => key.startsWith('tbkm_'));
     if (khoaTbkm.length && !duocLam(req.user, 'qt_thong_bao')) {

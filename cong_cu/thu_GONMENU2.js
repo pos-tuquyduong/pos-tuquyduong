@@ -111,16 +111,16 @@ async function chay() {
     }
     k('B1c tìm "pin" vẫn ra đúng MỘT nút "PIN chủ quán" → /settings?the=pin (K5 — ô tìm vẫn chạy với nút của Quản lý)', f(menu, 'nutDuyNhat')(tim('pin', chuQuan))?.to === '/settings?the=pin');
     k('B1d tìm "máy in" vẫn ra "In bill & tem" (từ khoá cũ của chính nút)', lois('may in').includes('/invoice-settings'), js(lois('may in')));
-    k('B1e chuỗi rỗng → đúng 4 khối, không khối phụ', tim('', chuQuan).length === 4, js(tim('', chuQuan).map((g) => g.ten)));
+    k('B1e chuỗi rỗng → đúng 8 khối, không khối phụ', tim('', chuQuan).length === 8, js(tim('', chuQuan).map((g) => g.ten)));
   });
 
   muc('[B2] Quản lý — 4 khối; Báo cáo / Đối soát / Hoàn tiền chỉ còn lối ở "Hôm nay" và màn Đơn hàng');
   thu('B2', () => {
     const luoi = f(menu, 'luoiQuanLy')(chuQuan);
-    k('B2a chủ quán thấy ĐÚNG 4 khối: Khách & thẻ · Khuyến mãi · Nhân viên · Cài đặt quán', js(luoi.map((g) => g.ten)) === js(['Khách & thẻ', 'Khuyến mãi', 'Nhân viên', 'Cài đặt quán']), js(luoi.map((g) => g.ten)));
+    k('B2a chủ quán thấy ĐÚNG 8 khối (CAI-DAT-GON-1, chủ quán duyệt 01.01.2027)', js(luoi.map((g) => g.ten)) === js(['Khuyến mãi', 'Khách & thẻ', 'App & tin nhắn', 'Món bán', 'Máy ở quầy', 'Quán', 'Nhân viên', 'An toàn & dữ liệu']), js(luoi.map((g) => g.ten)));
     const to = luoi.flatMap((g) => g.nut.map((n) => n.to));
     k('B2b không nút nào mở /reports hay /refunds (lưới Quản lý)', !to.some((t) => /^\/(reports|refunds)/.test(t)), js(to.filter((t) => /^\/(reports|refunds)/.test(t))));
-    k('B2c số nút giữ: Khách & thẻ 3 · Khuyến mãi 6 (+ Thông báo cho khách THONG-BAO-KM-1, + Đợt giảm giá GIAM-DOT-1) · Nhân viên 4 (+ Nhật ký Cài đặt NHATKY-CAIDAT-1, + Nhật ký hoạt động NHAT-KY-1) · Cài đặt quán 13 (K5 — không bớt oan; 7 + Âm thanh AM-THANH-1 + Đánh giá Google DANH-GIA-1 + Cỡ ly CO-LY-1 + Nhãn món + Nhu cầu món ANH-O-2 + Kênh bán KENH-1a)', js(luoi.map((g) => g.nut.length)) === js([3, 6, 4, 13]), js(luoi.map((g) => g.nut.length)));
+    k('B2c số nút từng khối (CAI-DAT-GON-1: 26 nút cũ + Chữ gửi khách, Trạm in, Trạng thái quán, Dọn dữ liệu thử)', js(luoi.map((g) => g.nut.length)) === js([4, 4, 4, 4, 4, 3, 4, 3]), js(luoi.map((g) => g.nut.length)));
     k('B2d nhân viên chỉ có view_reports → lưới trống (không còn khối báo cáo); chỉ có approve_refund → cũng trống', f(menu, 'luoiQuanLy')(chiCo('view_reports')).length === 0 && f(menu, 'luoiQuanLy')(chiCo('approve_refund')).length === 0);
     k('B2e Hoàn tiền vẫn mở được từ màn Đơn hàng (loiThem orders, quyền approve_refund) — K5', js(f(menu, 'loiThem')('orders', chuQuan).map((l) => l.to)) === js(['/refunds']) && f(menu, 'loiThem')('orders', chiCo('view_reports')).length === 0);
     k('B2f "Hôm nay" vẫn là lối mở Báo cáo / Đối soát ở thanh trái và điện thoại (quyền view_reports) — K5', js(f(menu, 'dungMenu')(chuQuan).mayTinh.filter((m) => m.to === '/hom-nay').length) === '1' && f(menu, 'dungMenu')(chuQuan).dienThoai.some((m) => m.to === '/hom-nay'));
@@ -129,13 +129,13 @@ async function chay() {
   // soát QUYEN-RA-1 lần 1: /reports gác danh sách QUYEN_BAO_CAO (view_reports · sua_khach · refund_package) — thẻ Gói SP là lối vào của người giữ gói
   k('B2g App.jsx còn đủ đường cũ /reports · /refunds · /hom-nay (dấu trang không gãy), gác QUYEN_BAO_CAO / approve_refund / view_reports', /path="reports" element=\{<CanQuyen quyen=\{QUYEN_BAO_CAO\}><Reports \/>/.test(app)
     && /path="refunds" element=\{<CanQuyen quyen="approve_refund"><Refunds \/>/.test(app) && /path="hom-nay" element=\{<CanQuyen quyen="view_reports"><Reports \/>/.test(app));
-  k('B2h QuanLy.jsx không còn icon Wallet / khối tiền', !/Wallet/.test(ql) && !/Tiền & báo cáo/.test(menuNguon));
+  k('B2h không còn khối tiền', !/Tiền & báo cáo/.test(menuNguon));
 
   muc('[B3] /settings trần (hoặc ?the= lạ) → /quan-ly; thẻ hợp lệ giữ; trang Cài đặt cũ gỡ hẳn');
   thu('B3 hàm', () => {
     const hop = f(the, 'laTheCaiDat');
     const tuMenu = [...menuNguon.matchAll(/\/settings\?the=(\w+)/g)].map((m) => m[1]);
-    k('B3a MỌI nút của Quản lý trỏ /settings?the=<mã> đều là thẻ hợp lệ (K5 — không nút nào bị đẩy về /quan-ly; 21 nút sau ghép GIAM-DOT-1 + CO-LY-1 + ANH-O-2 thêm Nhãn món, Nhu cầu món + KENH-1a Kênh bán)', tuMenu.length === 21 && tuMenu.every((t) => hop(t)), js(tuMenu.filter((t) => !hop(t))) + ' · ' + tuMenu.length);
+    k('B3a MỌI nút của Quản lý trỏ /settings?the=<mã> đều là thẻ hợp lệ (K5 — không nút nào bị đẩy về /quan-ly; 22 nút: + Chữ gửi khách CAI-DAT-GON-1)', tuMenu.length === 22 && tuMenu.every((t) => hop(t)), js(tuMenu.filter((t) => !hop(t))) + ' · ' + tuMenu.length);
     k('B3b rỗng / thiếu / lạ → KHÔNG hợp lệ (chuyển về /quan-ly): "" · null · undefined · "lạ" · "constructor" · "__proto__" · "toString"', ['', null, undefined, 'lạ', 'constructor', '__proto__', 'toString', 'hasOwnProperty'].every((t) => hop(t) === false), js(['', null, 'constructor'].map(hop)));
     k('B3c thẻ packages (tạm ngưng, không có nút) và thẻ rewards / signup (mở từ màn Điểm & quà) vẫn hợp lệ — K5', hop('packages') && hop('rewards') && hop('signup') && hop('loyalty'));
     // QUYEN-THEM-1: appKh mở bằng MỘT trong các quyền thêm của thẻ (chủ quán luôn có) — mảng mã; thẻ "Ai được làm gì" chỉ chủ quán (luật 4)

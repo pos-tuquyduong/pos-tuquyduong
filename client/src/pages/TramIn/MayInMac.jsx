@@ -9,8 +9,8 @@ export function MacMayIn({ m }) {
   if (!m?.mac) return null;
   return (
     <>
-      <div style={{ fontSize: 12, color: '#64748b' }}>MAC {m.mac}{m.doi ? ` · tự đổi ${m.doi.cu} → ${m.doi.moi} lúc ${gio(m.doi.luc)}` : ''}</div>
-      {m.canh && <div style={{ fontSize: 12, color: '#dc2626' }}>⚠ Máy khác (MAC {m.canh.mac}) đang ở {m.canh.ip} — thay máy in thì xoá ô, Lưu, nhập lại</div>}
+      <div style={{ fontSize: 12, color: 'var(--phu)' }}>MAC {m.mac}{m.doi ? ` · tự đổi ${m.doi.cu} → ${m.doi.moi} lúc ${gio(m.doi.luc)}` : ''}</div>
+      {m.canh && <div style={{ fontSize: 12, color: 'var(--do)' }}>⚠ Máy khác (MAC {m.canh.mac}) đang ở {m.canh.ip} — thay máy in thì xoá ô, Lưu, nhập lại</div>}
     </>
   );
 }

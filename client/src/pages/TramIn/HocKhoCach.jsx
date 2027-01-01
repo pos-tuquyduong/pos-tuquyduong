@@ -5,9 +5,8 @@
  */
 import { CACH_HOC_KHO } from '../../utils/tramIn';
 
-const gap = { border: 'none', background: 'none', padding: '6px 0', minHeight: 44, font: 'inherit', fontSize: 14, color: '#2563eb', fontWeight: 700, cursor: 'pointer' };
-const nho = { border: '1px solid #0f766e', borderRadius: 8, padding: '6px 10px', background: '#fff', color: '#0f766e', fontWeight: 700, cursor: 'pointer' };
-const chu = { fontSize: 13, color: '#64748b', marginTop: 6 };
+const gap = { border: 'none', background: 'none', padding: '6px 0', minHeight: 44, font: 'inherit', fontSize: 14, color: 'var(--lam)', fontWeight: 700, cursor: 'pointer' };
+const chu = { fontSize: 13, color: 'var(--phu)', marginTop: 6 };
 
 export function HocKhoCach({ hien, mo, doiMo, gui, ban }) {
   if (!hien) return null;
@@ -17,7 +16,7 @@ export function HocKhoCach({ hien, mo, doiMo, gui, ban }) {
       {mo && (
         <div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {CACH_HOC_KHO.map((c) => <button key={c.cach} type="button" style={nho} disabled={ban} onClick={() => gui(c)}>{c.ten}</button>)}
+            {CACH_HOC_KHO.map((c) => <button key={c.cach} type="button" className="btn btn-outline" disabled={ban} onClick={() => gui(c)}>{c.ten}</button>)}
           </div>
           <div style={chu}>Bấm từng cách, cách nào làm máy tem chạy ra vài tem rồi dừng đúng mép là được — nhắn chat tên cách đó.</div>
           <div style={chu}>Hoặc giữ nút FEED trên máy tem 2–3 giây tới khi kêu bíp.</div>

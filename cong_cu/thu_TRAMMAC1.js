@@ -637,13 +637,13 @@ async function phanC() {
   const ve = (m) => V.renderToStaticMarkup(V.createElement(V.MacMayIn, { m }));
   const doiLuc = { mac: MAC, doi: { cu: '192.168.1.4', moi: '192.168.1.11', luc: '2026-12-07T14:30:05' } };
   const h1 = ve({ mac: MAC });
-  k('C1 đã học MAC → một dòng chữ nhỏ (12 px, xám) "MAC 6C:C1:…"; chưa học / không có → không vẽ gì', /^<div style="font-size:12px;color:#64748b">MAC 6C:C1:47:55:0D:54<\/div>$/.test(h1)
+  k('C1 đã học MAC → một dòng chữ nhỏ (12 px, xám) "MAC 6C:C1:…"; chưa học / không có → không vẽ gì', /^<div style="font-size:12px;color:var\(--phu\)">MAC 6C:C1:47:55:0D:54<\/div>$/.test(h1)
     && ve(undefined) === '' && ve({}) === '' && ve(null) === '', h1);
   const h2 = ve(doiLuc);
   k('C2 dòng tự đổi gần nhất: "tự đổi 192.168.1.4 → 192.168.1.11 lúc 14:30 07/12"', h2.includes('MAC 6C:C1:47:55:0D:54 · tự đổi 192.168.1.4 → 192.168.1.11 lúc 14:30 07/12'), h2);
   const h3 = ve({ ...doiLuc, canh: { mac: MAC2, ip: '192.168.1.11', luc: '2026-12-07T15:00:00' } });
-  k('C3 cảnh báo đỏ khi máy KHÁC ở IP đã lưu: MAC lạ + IP; không có nút', /<div style="font-size:12px;color:#dc2626">⚠ Máy khác \(MAC AA:BB:CC:00:11:22\) đang ở 192\.168\.1\.11/.test(h3)
-    && !h2.includes('#dc2626') && !/<button/.test(h3), h3);
+  k('C3 cảnh báo đỏ khi máy KHÁC ở IP đã lưu: MAC lạ + IP; không có nút', /<div style="font-size:12px;color:var\(--do\)">⚠ Máy khác \(MAC AA:BB:CC:00:11:22\) đang ở 192\.168\.1\.11/.test(h3)
+    && !h2.includes('var(--do)') && !/<button/.test(h3), h3);
   const goc = { bill: '192.168.1.4', tem: '192.168.1.5' };
   const moi = { bill: '192.168.1.11', tem: '192.168.1.5', pc: '192.168.1.11' };
   const g1 = V.gopIpKhiLuu({ ...goc }, goc, moi);

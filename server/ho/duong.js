@@ -1,6 +1,6 @@
 /**
  * DONVI-1a — đường /api/pos/ho: danh sách hộ kinh doanh, lịch khung giờ tự đổi hộ, đổi hộ ngay (chủ quán duyệt kế hoạch 18.12).
- * - GET  /           quyền manage_settings — hộ (hộ 1 = Thông tin quán), lịch, hộ mặc định, đổi tay, hộ đang bán.
+ * - GET  /           chủ quán hoặc người được trao qt_ho_kenh — hộ (hộ 1 = Thông tin quán), lịch, hộ mặc định, đổi tay, hộ đang bán.
  * - POST /           thêm hộ — CHỈ chủ quán + PIN chủ quán (Q5).
  * - PUT  /lich       lưu lịch + hộ mặc định — chủ quán + PIN (Q5). Khung nửa mở [Từ, Đến), nối liền, không qua nửa đêm (Q1); theo thứ / ngày cụ thể
  *                    (LICH-HO-2). Ngày cụ thể đã qua: GET không trả, lần lưu kế tiếp dọn.
@@ -9,7 +9,7 @@
  * DONVI-1b:
  * - POST /nhip       mọi nhân viên đăng nhập — quầy báo { may, co_gio }; máy chủ trả hộ đang bán + tông màu, và ĐỔI hộ khi tới giờ mà không còn giỏ dở.
  * - PUT  /tuy-chinh  { ho, tong?, tien_dau_ket? } hoặc { dong_bill } — chủ quán + PIN: tông màu, tiền đầu két của hộ, công tắc dòng hộ trên bill.
- * - GET  /nhat-ky    quyền manage_settings — các lần đổi hộ.
+ * - GET  /nhat-ky    chủ quán hoặc người được trao qt_ho_kenh — các lần đổi hộ.
  * - PUT  /lich từ chối hộ ≥ 2 chưa có cổng nhận chuyển khoản; "Đổi hộ ngay" vẫn cho, kèm cảnh báo.
  * Thứ tự kiểm: quyền → dữ liệu (gõ sai không tốn lượt PIN) → có PIN (thiếu → 403 CAN_PIN_CHU_QUAN, không ăn lượt) → đúng PIN → ghi.
  * Mọi lần ghi qua nhật ký Cài đặt (nk.ghi — ai · lúc · cũ → mới, cùng giao dịch). Không cột / khoá bí mật nào (khoá cổng thanh toán chỉ ở biến môi trường).
@@ -34,7 +34,7 @@ const { nhieuHo, batDau, doi, nhipQuay, nhatKy } = require('./doi');
 const router = express.Router();
 const MAN = 'Thông tin quán › Hộ kinh doanh';
 const loi = (res, status, code, error) => res.status(status).json({ error, code });
-const chiChuQuan = chiChuHoac('qt_ho_kenh', 'Chỉ chủ quán thêm / sửa hộ kinh doanh và khung giờ');
+const chiChuQuan = chiChuHoac('qt_ho_kenh', 'Chỉ chủ quán xem / sửa hộ kinh doanh và khung giờ');
 const nkHo = (id) => ({ cua: 'ho_kd', man: MAN, chup: (tx, kq) => ((id ?? kq?.id) == null ? {}
   : nk.chupDong(tx, `SELECT 'ho:' || id AS _id, ten_ho_kd AS _ten, ${duLieu.TRUONG_HO.join(', ')}, dang_dung FROM pos_ho_kd WHERE id = ?`,
     [Number(id ?? kq.id)])) });
@@ -92,7 +92,7 @@ async function kiemLuuLich(q, b) {
   return { lich: k.sach, macDinh };
 }
 
-router.get('/', authenticate, checkPermission('manage_settings'), async (req, res) => {
+router.get('/', authenticate, chiChuQuan, async (req, res) => {
   try {
     const c = await duLieu.docCauHinh(csdl);
     const ho = (await duLieu.dsHo(csdl)).map((h) => ({ ...h, tong: duLieu.tongCua(c, h.id), tien_dau_ket: Number(c.dauKet[h.id]) || 0, co_cong: coCongQr(h.id) }));
@@ -152,7 +152,7 @@ router.post('/nhip', authenticate, async (req, res) => {
   }
 });
 
-router.get('/nhat-ky', authenticate, checkPermission('manage_settings'), async (req, res) => {
+router.get('/nhat-ky', authenticate, chiChuQuan, async (req, res) => {
   try {
     res.json({ success: true, data: await nhatKy(csdl) });
   } catch (err) {

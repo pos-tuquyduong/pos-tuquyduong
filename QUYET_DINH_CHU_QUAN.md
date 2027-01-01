@@ -582,6 +582,16 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
 - 21.12 21:15 · **Luật mới LUAT_XAY_APP.md §9 "Không làm ảnh hưởng hệ thống đang chạy"** (rà vùng ảnh hưởng, không chồng chéo, không xung đột việc song song, giữ tương thích,
   hồi quy, ghép theo ý nghĩa).
 
+## Đợt quyết định 29.12.2026 – 01.01.2027 (chat bàn 55 — CAI-DAT-GON-1)
+- 30.12 · **Bỏ Replit.** Việc cài bộ kiểm (`tu_chay/` → `.claude/`) do chat POS tự làm, ba điều kiện: chỉ chép nguyên byte bản đã soát; không bỏ, không nới người gác hay luật
+  chặn (muốn đổi phải hỏi); mỗi lần cài báo một dòng. Máy tự chạy và chat khác KHÔNG được.
+- 30.12 · Không có dải "đơn thật": không thấy thông báo test thì nghiễm nhiên là bán thật.
+- 01.01 · **Cảnh báo của hộ nào chỉ hiện khi quầy đang bán bằng hộ đó.** Cổng QR cài xong thì không nhắc; có lỗi mới hiện một dòng vàng đầu trang Cài đặt.
+- 01.01 · **Hộ kinh doanh và Kết nối Linh Mai là mục riêng tư kín:** chỉ nằm trong PIN chủ quán › Cài đặt riêng; trang Cài đặt, ô tìm, màn khác không nhắc tên. Quản lý chỉ còn thấy
+  khối hộ ở Thông tin quán khi được chủ quán trao quyền hộ.
+- 01.01 · **Trang Cài đặt** (duyệt bản bấm thử 3: E1 kiểu 2, E2 hợp, E3 làm luôn): danh sách 8 nhóm trên mọi máy, mỗi mục một biểu tượng, bên phải nói đang đặt thế nào; Trạm in, In bill & tem,
+  Giao hàng, nút Hoàn tiền, ô nhập cùng một kiểu với các màn khác.
+
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,
   nhóm, món, công thức) — không lấy tồn, khách, gói. Tồn POS bắt đầu từ kiểm kê đầu kỳ. App SX tắt khi POS tự trừ kho (KHO-3).

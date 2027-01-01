@@ -542,8 +542,8 @@ async function main() {
     const g0x = await goi('GET', '/pos/ho', undefined, tkQl);
     const g0d = await doiTay(2, {}, tkQl);
     await db.run("DELETE FROM pos_settings WHERE key = 'ho_doi_tay'");
-    k('G0b quản lý có quyền Cài đặt (không phải chủ quán) → xem hộ 200; Đổi hộ ngay + PIN chủ quán → 200 (Q4 — không chỉ chủ quán, K5)',
-      la(g0x, 200) && Array.isArray(g0x.j.ho) && la(g0d, 200) && g0d.j.doi_tay?.ho === 2, `${moTa(g0x)} | ${moTa(g0d)}`);
+    k('G0b quản lý có quyền Cài đặt mà không được trao quyền hộ → xem hộ 403 (CAI-DAT-GON-1: mục kín, chủ quán 01.01.2027); Đổi hộ ngay + PIN chủ quán → 200 như cũ (Q4, K5)',
+      la(g0x, 403) && !g0x.j.ho && la(g0d, 200) && g0d.j.doi_tay?.ho === 2, `${moTa(g0x)} | ${moTa(g0d)}`);
     const g1a = await goi('PUT', '/pos/ho/2', { dia_chi: 'NV SỬA', pin: PIN }, tkNv);
     const g1b = await goi('PUT', '/pos/ho/2', { dia_chi: 'KHÔNG PIN' });
     const dc = (await mot('SELECT dia_chi FROM pos_ho_kd WHERE id = 2'))?.dia_chi;

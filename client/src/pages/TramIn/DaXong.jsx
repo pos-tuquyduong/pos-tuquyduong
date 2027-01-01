@@ -18,20 +18,20 @@ export function DaXong({ xong, dong }) {
   return (
     <div>
       {(tatCa ? nhom : nhom.slice(0, SO_DON_HIEN)).map((g) => (
-        <div key={g.khoa} style={{ borderTop: '1px solid #f1f5f9' }}>
+        <div key={g.khoa} style={{ borderTop: '1px solid var(--vien)' }}>
           <button type="button" style={dongGop} aria-expanded={mo.has(g.khoa)} onClick={() => doi(g.khoa)}>
             <span>{mo.has(g.khoa) ? '▾' : '▸'}</span>
-            <b style={g.thu ? { color: '#0f766e' } : undefined}>{g.thu ? 'In thử' : g.code}</b>
-            {g.app && <b style={{ color: '#7c3aed' }}>· App</b>}
+            <b style={g.thu ? { color: 'var(--lam)' } : undefined}>{g.thu ? 'In thử' : g.code}</b>
+            {g.app && <b style={{ color: 'var(--lam)' }}>· App</b>}
             <span style={{ flex: '1 1 140px', fontSize: 14 }}>{g.tomTat}</span>
-            <span style={{ fontSize: 12, color: '#64748b' }}>{g.gio} {g.nguoi}</span>
-            <b style={{ color: g.du ? '#15803d' : '#ca8a04' }}>{g.du ? '✓ Đã in' : '⚠ có tờ bị bỏ'}</b>
+            <span style={{ fontSize: 12, color: 'var(--phu)' }}>{g.gio} {g.nguoi}</span>
+            <b style={{ color: g.du ? 'var(--luc)' : 'var(--vang-dam)' }}>{g.du ? '✓ Đã in' : '⚠ có tờ bị bỏ'}</b>
           </button>
           {mo.has(g.khoa) && <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}><tbody>{g.lenh.map(dong)}</tbody></table>}
         </div>
       ))}
       {nhom.length > SO_DON_HIEN && (
-        <button type="button" style={{ ...dongGop, justifyContent: 'center', color: '#2563eb', fontWeight: 700 }} onClick={() => setTatCa(!tatCa)}>
+        <button type="button" style={{ ...dongGop, justifyContent: 'center', color: 'var(--lam)', fontWeight: 700 }} onClick={() => setTatCa(!tatCa)}>
           {tatCa ? 'Thu gọn' : `Xem tất cả (${nhom.length} đơn)`}
         </button>
       )}
