@@ -19,23 +19,27 @@ export default function TuCapNhat() {
   const luc = useRef(Date.now());
   const cham = useRef(false);
   const dangHoi = useRef(false);
+  const luot = useRef(0);   // lần chuyển màn thứ mấy: câu hỏi của màn trước về muộn thì bỏ
   const xet = useRef(null);
   xet.current = async (doiMan, kemViec) => {
     const duoc = () => nenTai({ moi: coBanMoi(), ban: dangBan(), chuaLuu: coChuaLuu(), hop: !!document.querySelector(HOP), cham: cham.current, kemViec,
       chuong: mayOQuan(), doiMan, nghi: Date.now() - luc.current, duong: window.location.pathname });
     if (dangHoi.current || !duoc()) return;
     dangHoi.current = true;
-    try { await api.get('/health', { thuLai: false }); } catch { return; } finally { dangHoi.current = false; }   // không tới được máy chủ → để yên, lượt sau xét lại
-    if (duoc()) taiBanMoi();
+    const lan = luot.current;
+    try { await api.get(api.getToken() ? '/auth/me' : '/health', { thuLai: false }); } catch { return; } finally { dangHoi.current = false; }   // có phiên thì hỏi đúng câu mà trang mới mở sẽ hỏi: hỏng là bị đăng xuất
+    if (lan === luot.current && duoc()) taiBanMoi();
   };
   useEffect(() => {
     const c = () => { luc.current = Date.now(); cham.current = true; };
+    const cuon = () => { luc.current = Date.now(); };   // đang đọc: chưa phải làm dở, nhưng không phải bỏ đó
     CHAM.forEach((t) => window.addEventListener(t, c, { capture: true, passive: true }));
+    window.addEventListener('wheel', cuon, { capture: true, passive: true });
     const h = setInterval(() => xet.current(false), NHIP_MS);
-    return () => { CHAM.forEach((t) => window.removeEventListener(t, c, { capture: true })); clearInterval(h); };
+    return () => { CHAM.forEach((t) => window.removeEventListener(t, c, { capture: true })); window.removeEventListener('wheel', cuon, { capture: true }); clearInterval(h); };
   }, []);
   useEffect(() => {
-    cham.current = false; luc.current = Date.now();
+    cham.current = false; luc.current = Date.now(); luot.current++;
     xet.current(true, !!state);
   }, [pathname]);   // eslint-disable-line react-hooks/exhaustive-deps
   return null;
