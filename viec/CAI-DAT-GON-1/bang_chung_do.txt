@@ -25,7 +25,7 @@ Chạy trên gốc eb74654d (bài mới chép vào bản gốc / --goc)
   ✗ E3 nút Hoàn tiền nằm trong tiêu đề màn Đơn, App.jsx không còn bọc hàng riêng
   ✗ E5 ô nhập .form-input có bo góc; nút canh lề và cỡ giấy ở In bill ≥ 40 px trên máy tính bảng
 11 đạt · 23 hỏng
-SỐ CA cong_cu/thu_CAIDATGON1.js: 53
+SỐ CA cong_cu/thu_CAIDATGON1.js: 54
 
 == cong_cu/thu_AMTHANH1.js trên gốc
   ✗ G23 K5: "gio mo cua" vẫn ra "Thông tin & giờ mở"
@@ -35,7 +35,7 @@ SỐ CA cong_cu/thu_AMTHANH1.js: 152
 == cong_cu/thu_ANHO2.js trên gốc
   ✗ N1 nhóm "Món bán" có nút "Nhãn món" → /settings?the=nhanMon, quyền chủ quán hoặc qt_hoa_don (QUYEN-THEM-1)  — []
   ✗ N2 …và nút "Nhu cầu món" → /settings?the=nhuCau, quyền chi_chu_quan
-  ✗ N3b quản lý được trao qt_hoa_don THẤY "Nhãn món", vẫn KHÔNG thấy "Nhu cầu món" (QUYEN-THEM-1)  — ["Hạng thành viên","Điểm & quà","Gói nạp tiền","Mã giảm giá","Giờ vàng","Đợt giảm giá","Chương trình","Quảng cáo trên App","Thông báo cho kh�
+  ✗ N3b quản lý được trao qt_hoa_don THẤY "Nhãn món", vẫn KHÔNG thấy "Nhu cầu món" (QUYEN-THEM-1)  — ["Hạng thành viên","Điểm & quà","Gói nạp tiền","Mã giảm giá","Giờ vàng","Đợt giảm giá","Chương trình","Quảng cáo trên App","Thông báo cho kh
   ✗ N4 nút Thông tin quán có thêm từ khoá `dang ky kinh doanh`, `ma so thue` (ô tìm nhanh tìm ra nó); không còn từ khoá tên mục kín (CAI-DAT-GON-1)  — ["thong tin quan","ten quan","ho kinh doanh","dang ky kinh doanh","ma so thue","gio hoat dong","dong cua"]
   ✗ N6 Settings.jsx: tiêu đề thẻ = chữ nút (TEN_THE.nhanMon / nhuCau)
 TỔNG: 49 đạt · 5 hỏng
@@ -87,7 +87,7 @@ SỐ CA cong_cu/thu_GIAODIEN1.js: 68
   ✗ B1 nút "Trạng thái quán" → /trang-thai-quan · quyền chi_chu_quan
   ✗ B1 nút "Tài khoản" → /settings?the=users · quyền manage_users
   ✗ B1 nút "Dọn dữ liệu thử" → /don-thu · quyền chi_chu_quan
-  ✗ A1e quản lý: thấy nút theo quyền, KHÔNG thấy PIN chủ quán / App khách hàng (chỉ chủ quán)  — Hạng thành viên|Điểm & quà|Gói nạp tiền|Mã giảm giá|Giờ vàng|Đợt giảm giá|Chương trình|Quảng cáo trên App|Tài khoản nhân viên|Thông tin qu�
+  ✗ A1e quản lý: thấy nút theo quyền, KHÔNG thấy PIN chủ quán / App khách hàng (chỉ chủ quán)  — Hạng thành viên|Điểm & quà|Gói nạp tiền|Mã giảm giá|Giờ vàng|Đợt giảm giá|Chương trình|Quảng cáo trên App|Tài khoản nhân viên|Thông tin qu
   ✗ A2b "gio mo cua" → Thông tin & giờ mở  — Thông tin quán & giờ mở cửa
   ✗ A2d "may in" → In bill & tem, Trạm in (GON-MENU-2: ô tìm chỉ tìm nút của trang này — In phiếu kho ở Kho)  — In bill & tem
   ✗ A2f "nhan vien" → Tài khoản

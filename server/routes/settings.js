@@ -103,6 +103,9 @@ function nhanLogo(req, res, next) {
   });
 }
 
+/** CAI-DAT-GON-1: lịch đổi hộ, tiền đầu két… là mục kín — chỉ chủ quán / người được trao quyền hộ đọc được (cùng luật GET /ho). */
+const khoaKin = (user, key) => KHOA_HO.includes(key) && !duocLam(user, 'qt_ho_kenh');
+
 // ═══════════════════════════════════════════════════════════════════════════
 // GET /api/pos/settings - Lấy tất cả settings
 // ═══════════════════════════════════════════════════════════════════════════
@@ -114,7 +117,7 @@ router.get('/', authenticate, async (req, res) => {
     // Chuyển array thành object để dễ sử dụng
     const settingsObj = {};
     settings.forEach(s => {
-      settingsObj[s.key] = s.value;
+      if (!khoaKin(req.user, s.key)) settingsObj[s.key] = s.value;
     });
     // VOUCHER-3 (1): N ĐANG DÙNG (thiếu dòng / sai → mặc định của máy chủ) + trần — quầy và màn Mẫu voucher không tự giữ số riêng.
     settingsObj.voucher_toi_da = String(await layToiDaVoucher());
@@ -154,7 +157,7 @@ router.use('/chu-khach', require('./chu-khach'));
 router.get('/:key', authenticate, async (req, res) => {
   try {
     const { key } = req.params;
-    if (key === KHOA_CAI_DAT) return res.status(404).json({ success: false, error: 'Không tìm thấy cài đặt' });   // SAOLUU-DEM-1
+    if (key === KHOA_CAI_DAT || khoaKin(req.user, key)) return res.status(404).json({ success: false, error: 'Không tìm thấy cài đặt' });   // SAOLUU-DEM-1
     const setting = await queryOne('SELECT key, value, updated_at FROM pos_settings WHERE key = ?', [key]);
 
     if (!setting) {

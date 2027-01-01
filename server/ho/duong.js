@@ -1,6 +1,6 @@
 /**
  * DONVI-1a — đường /api/pos/ho: danh sách hộ kinh doanh, lịch khung giờ tự đổi hộ, đổi hộ ngay (chủ quán duyệt kế hoạch 18.12).
- * - GET  /           quyền manage_settings — hộ (hộ 1 = Thông tin quán), lịch, hộ mặc định, đổi tay, hộ đang bán.
+ * - GET  /           chủ quán hoặc người được trao qt_ho_kenh — hộ (hộ 1 = Thông tin quán), lịch, hộ mặc định, đổi tay, hộ đang bán.
  * - POST /           thêm hộ — CHỈ chủ quán + PIN chủ quán (Q5).
  * - PUT  /lich       lưu lịch + hộ mặc định — chủ quán + PIN (Q5). Khung nửa mở [Từ, Đến), nối liền, không qua nửa đêm (Q1); theo thứ / ngày cụ thể
  *                    (LICH-HO-2). Ngày cụ thể đã qua: GET không trả, lần lưu kế tiếp dọn.
@@ -9,7 +9,7 @@
  * DONVI-1b:
  * - POST /nhip       mọi nhân viên đăng nhập — quầy báo { may, co_gio }; máy chủ trả hộ đang bán + tông màu, và ĐỔI hộ khi tới giờ mà không còn giỏ dở.
  * - PUT  /tuy-chinh  { ho, tong?, tien_dau_ket? } hoặc { dong_bill } — chủ quán + PIN: tông màu, tiền đầu két của hộ, công tắc dòng hộ trên bill.
- * - GET  /nhat-ky    quyền manage_settings — các lần đổi hộ.
+ * - GET  /nhat-ky    chủ quán hoặc người được trao qt_ho_kenh — các lần đổi hộ.
  * - PUT  /lich từ chối hộ ≥ 2 chưa có cổng nhận chuyển khoản; "Đổi hộ ngay" vẫn cho, kèm cảnh báo.
  * Thứ tự kiểm: quyền → dữ liệu (gõ sai không tốn lượt PIN) → có PIN (thiếu → 403 CAN_PIN_CHU_QUAN, không ăn lượt) → đúng PIN → ghi.
  * Mọi lần ghi qua nhật ký Cài đặt (nk.ghi — ai · lúc · cũ → mới, cùng giao dịch). Không cột / khoá bí mật nào (khoá cổng thanh toán chỉ ở biến môi trường).

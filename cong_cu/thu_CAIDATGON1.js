@@ -105,9 +105,12 @@ const NHOM = { 'Khuyến mãi': ['Mã giảm giá', 'Giờ vàng', 'Đợt giả
     // A16 — mục kín khoá cả ở máy chủ
     await db.run("INSERT INTO pos_ho_kd (id, ten_ho_kd, dang_dung, tao_luc) VALUES (2, 'HO_KIN_HAI', 1, ?)", [getNow()]);
     const xem = async (id, u) => { const x = await fetch(`http://127.0.0.1:${sv.address().port}${u}`, { headers: { Authorization: 'Bearer ' + jwt.sign({ userId: id }, process.env.JWT_SECRET) } }); return { st: x.status, tho: await x.text() }; };
+    await dt('ho_lich', '[]'); await dt('ho_tien_dau_ket', '{"1":777000}');
     const ho = [await xem(ql, '/ho'), await xem(ql, '/ho/nhat-ky'), await xem(ql, '/s'), await xem(chu, '/ho'), await xem(chu, '/ho/nhat-ky'), await xem(chu, '/s')], qr = [JSON.parse(ho[2].tho).cong_qr, JSON.parse(ho[5].tho).cong_qr];
     k('A16 quản lý có "Cài đặt quán" mà không được trao quyền hộ: /ho và nhật ký đổi hộ → 403; cửa Cài đặt chỉ nói hộ đang bán, không tên', ho[0].st === 403 && ho[1].st === 403 && !/HO_KIN/.test(ho[0].tho + ho[1].tho) && ho[2].st === 200 && qr[0].cac_ho.length === 1 && qr[0].cac_ho[0].id === qr[0].dang_ban && !('ten' in qr[0].cac_ho[0]) && !/HO_KIN/.test(JSON.stringify(qr[0])), [ho[0].st, ho[1].st, qr[0]]);
     k('A16b chủ quán: vẫn đủ hai hộ, có tên', ho[3].st === 200 && /HO_KIN_HAI/.test(ho[3].tho) && ho[4].st === 200 && qr[1].cac_ho.length === 2 && /HO_KIN_HAI/.test(JSON.stringify(qr[1])), qr[1]);
+    const mot = [await xem(ql, '/s/ho_tien_dau_ket'), await xem(ql, '/s/flash_start'), await xem(chu, '/s/ho_tien_dau_ket')];
+    k('A16d cửa Cài đặt không đưa lịch hộ, tiền đầu két cho người khác (cả lô lẫn từng khoá); khoá thường và chủ quán vẫn đủ', !/"ho_|777000/.test(ho[2].tho) && mot[0].st === 404 && mot[1].st === 200 && /777000/.test(ho[5].tho) && mot[2].st === 200 && /"flash_start"/.test(ho[2].tho), mot.map((x) => x.st));
     await db.run("UPDATE pos_users SET quyen_them = 'qt_ho_kenh' WHERE id = ?", [ql]);
     const trao = await xem(ql, '/ho'); k('A16c quản lý ĐƯỢC TRAO quyền hộ: vẫn mở được', trao.st === 200 && /HO_KIN_HAI/.test(trao.tho), trao);
 

@@ -70,6 +70,9 @@ DOT_BIEN = [
   ('BV-TEN-HO-RA-CUA', ST, ".map(({ ten, trung_voi, ...h }) => h)", "", BAI, r'✗ A16 '),
   ('BV-HO-KIA-RA-CUA', ST, ".filter((h) => h.id === cong_qr.dang_ban)", "", BAI, r'✗ A16 '),
   ('VS-CHU-MAT-TEN', ST, "if (!duocLam(req.user, 'qt_ho_kenh')) cong_qr", "cong_qr", BAI, r'✗ A16b'),
+  ('BV-KHOA-HO-CA-LO', ST, "if (!khoaKin(req.user, s.key)) settingsObj", "settingsObj", BAI, r'✗ A16d'),
+  ('BV-KHOA-HO-TUNG-CAI', ST, "key === KHOA_CAI_DAT || khoaKin(req.user, key)", "key === KHOA_CAI_DAT", BAI, r'✗ A16d'),
+  ('VS-CHU-MAT-KHOA', ST, "KHOA_HO.includes(key) && !duocLam(user, 'qt_ho_kenh')", "KHOA_HO.includes(key)", BAI, r'✗ A16d'),
   ('BV-MAT-TEN-CU', M, "'tai khoan nhan vien', ", "", BAI, r'✗ C3b'),
 ]
 def chay(kho, bai):
