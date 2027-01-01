@@ -1,9 +1,8 @@
-// TINGEE-1 — dòng "Cổng QR: <tên> ✓ / chưa cài ✗" đầu màn Cài đặt. Máy chủ chỉ trả tên cổng + đã cài đủ biến chưa (GET /settings → cong_qr),
-// không bao giờ trả khoá. Đổi cổng = biến CONG_QR trên Render (viec/TINGEE-1/cai_dat_tingee.md), không đổi ở đây.
-// CONG-HO-1: ≥ 2 hộ đang dùng → máy chủ trả thêm cac_ho + dang_ban. BAN-MOI-1 (chủ quán 01.01.2027: "cảnh báo hộ nào thì khi vào hộ đó mới hiện"): dòng CHỈ nói về hộ
-// đang bán, quầy đổi hộ thì đọc lại. Một hộ → y cũ.
+// TINGEE-1 / CONG-HO-1 — cổng QR nhận tiền của hộ đang bán. Máy chủ chỉ trả tên cổng + đã cài đủ biến chưa (GET /settings → cong_qr), không bao giờ trả khoá.
+// Đổi cổng = biến trên Render (viec/TINGEE-1/cai_dat_tingee.md), không đổi ở đây.
+// CAI-DAT-GON-1 (chủ quán 01.01.2027): CHỈ hiện khi có lỗi, một dòng vàng đầu trang Cài đặt; và chỉ của hộ đang bán (BAN-MOI-1) — quầy đổi hộ thì đọc lại.
 import { useState, useEffect } from 'react';
-import { Check, X } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
@@ -18,25 +17,16 @@ export default function CongQr() {
   return <DongCongQr cong={cong} />;
 }
 
-/** Phần vẽ thuần (props → dòng) — bài thử cong_cu/thu_CONGHO1.js vẽ thẳng hàm này. */
+/** Phần vẽ thuần (props → dòng) — bài thử cong_cu/thu_CONGHO1.js vẽ thẳng hàm này. Không thấy hộ đang bán trong danh sách → xét cả danh sách. */
 export function DongCongQr({ cong }) {
   if (!cong) return null;
-  if (Array.isArray(cong.cac_ho)) {
-    return (
-      <div style={{ fontSize: 13.5, marginBottom: 8 }}>
-        Cổng QR: <b>{cong.ten}</b> —{' '}
-        {(cong.cac_ho.some((h) => h.id === cong.dang_ban) ? cong.cac_ho.filter((h) => h.id === cong.dang_ban) : cong.cac_ho).map((h) => (
-          <span key={h.id} style={{ color: h.da_cai ? 'var(--luc)' : 'var(--do)' }}>
-            {h.ten}{h.da_cai ? <> <Check className="ic" size="1em" /></>
-              : <>: {h.loi === 'trung_so' ? `trùng số tài khoản với ${h.trung_voi}` : 'chưa cài'} <X className="ic" size="1em" /></>}
-          </span>
-        ))}
-      </div>
-    );
-  }
+  const cacHo = cong.cac_ho || [{ da_cai: cong.da_cai }], dangBan = cacHo.filter((h) => h.id === cong.dang_ban);
+  const hong = (dangBan.length ? dangBan : cacHo).find((h) => !h.da_cai);
+  if (!hong) return null;
   return (
-    <div style={{ fontSize: 13.5, marginBottom: 8, color: cong.da_cai ? 'var(--luc)' : 'var(--do)' }}>
-      Cổng QR: <b>{cong.ten}</b> {cong.da_cai ? <Check className="ic" size="1em" /> : <>— chưa cài <X className="ic" size="1em" /></>}
+    <div className="ql-y" role="alert">
+      <TriangleAlert size={20} aria-hidden="true" />
+      <span><b>{hong.loi === 'trung_so' ? 'Cổng QR: số tài khoản nhận tiền đang trùng với hộ khác' : 'Cổng QR chưa cài'}</b><small>Khách chưa quét mã trả tiền được ({cong.ten})</small></span>
     </div>
   );
 }

@@ -250,9 +250,9 @@ async function main() {
     const meTk = await goi('GET', '/api/pos/auth/me', await ve(id.qtk));
     const MENU = await import(require('url').pathToFileURL(path.join(GOC, 'client', 'src', 'pages', 'QuanLy', 'menu.js')).href);
     const tenTk = MENU.luoiQuanLy((m) => meTk.j.permissions?.[m] === true).flatMap((g) => g.nut.map((n) => n.ten));
-    ca('B4b quản lý có qt_tai_khoan: permissions.manage_users = true (ô MO_O theo mã), KHÔNG mở gui_thong_bao_khach / xem_nhat_ky_cai_dat; menu từ permissions có "Tài khoản nhân viên"',
+    ca('B4b quản lý có qt_tai_khoan: permissions.manage_users = true (ô MO_O theo mã), KHÔNG mở gui_thong_bao_khach / xem_nhat_ky_cai_dat; menu từ permissions có "Tài khoản"',
       meTk.status === 200 && meTk.j.permissions?.manage_users === true && meTk.j.permissions?.gui_thong_bao_khach !== true && meTk.j.permissions?.xem_nhat_ky_cai_dat !== true
-        && tenTk.includes('Tài khoản nhân viên') && !tenTk.includes('Nhật ký Cài đặt'), [meTk.j.permissions?.manage_users, tenTk.length]);
+        && tenTk.includes('Tài khoản') && !tenTk.includes('Nhật ký Cài đặt'), [meTk.j.permissions?.manage_users, tenTk.length]);
     await datQ(id.qtk, ['qt_tai_khoan', 'qt_thong_bao', 'qt_khoi_phuc']);
     const lg = await goi('GET', '/api/pos/auth/me', await ve(id.qtk));
     ca('B4c trao đủ 3 quyền mở ô → permissions có đủ manage_users · gui_thong_bao_khach · xem_nhat_ky_cai_dat', ['manage_users', 'gui_thong_bao_khach', 'xem_nhat_ky_cai_dat'].every((o) => lg.j.permissions?.[o] === true), lg.j.permissions);

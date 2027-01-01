@@ -269,11 +269,11 @@ async function main() {
   muc('E1 · 5 thẻ nhóm có ô icon màu');
   let MN = null;
   try { MN = dung(`export * from ${J(['pages', 'QuanLy', 'menu.js'])};`); } catch (e) { k('E1a nạp được menu.js', false, String(e.message).split('\n')[0]); }
-  const MAU_NHOM = { 'Cài đặt quán': 'vang', 'Khách & thẻ': 'lam', 'Nhân viên': 'lam', 'Khuyến mãi': 'do' };   // GON-MENU-2: bỏ khối "Tiền & báo cáo" (màu luc vẫn là một màu của bảng màu — dòng E1d bên dưới)
+  const MAU_NHOM = { 'Khuyến mãi': 'do', 'Khách & thẻ': 'lam', 'App & tin nhắn': 'lam', 'Món bán': 'luc', 'Máy ở quầy': 'vang', 'Quán': 'vang', 'Nhân viên': 'luc', 'An toàn & dữ liệu': 'do' };   // GON-MENU-2: bỏ khối "Tiền & báo cáo" (màu luc vẫn là một màu của bảng màu — dòng E1d bên dưới)
   const ql = DOCCL('pages', 'QuanLy', 'QuanLy.jsx');
   if (MN) {
     const nhom = MN.luoiQuanLy(() => true);
-    k('E1a luoiQuanLy(chủ quán) còn đủ 4 nhóm (GON-MENU-1: bỏ khối "Món & giá"; GON-MENU-2: bỏ khối "Tiền & báo cáo")', nhom.length === 4, nhom.map((g) => g.ten).join(' · '));
+    k('E1a luoiQuanLy(chủ quán) đủ 8 nhóm (CAI-DAT-GON-1)', nhom.length === 8, nhom.map((g) => g.ten).join(' · '));
     for (const g of nhom) {
       k(`E1b nhóm "${g.ten}": mau = ${MAU_NHOM[g.ten]} + có tên icon`, g.mau === MAU_NHOM[g.ten] && typeof g.icon === 'string' && /^[A-Z][A-Za-z0-9]+$/.test(g.icon), `mau=${g.mau} icon=${g.icon}`);
       k(`E1c nhóm "${g.ten}": QuanLy.jsx nhập + ánh xạ icon ${g.icon} từ lucide-react`, typeof g.icon === 'string' && (ql.match(new RegExp(`\\b${g.icon}\\b`, 'g')) || []).length >= 2 && /from 'lucide-react'/.test(ql));
@@ -281,8 +281,8 @@ async function main() {
   }
   k('E1d CSS: bốn lớp màu thẻ (--mau): vàng #c8962e · lam #29406b · đỏ #b91c1c · lục #3f7a45',
     [['vang', '#c8962e'], ['lam', '#29406b'], ['do', '#b91c1c'], ['luc', '#3f7a45']].every(([m, v]) => L(V(G(`.ql-mau-${m}`, '--mau'))) === v), ['vang', 'lam', 'do', 'luc'].map((m) => G(`.ql-mau-${m}`, '--mau')).join(' '));
-  k('E1e tên nhóm Playfair; mỗi dòng có "›" (.ql-nut::after hoặc .ql-chevron); máy tính vẫn lưới 3 cột', co(G('.ql-the-ten', 'font-family'), /playfair|font-chu-dep/) && /ql-chevron/.test(ql) && co(G('.ql-luoi', 'grid-template-columns', 1280), /repeat\(3/));
-  k('E1f dòng danh sách ở điện thoại giữ GIAO-DIEN-2: cao ≥ 52px, 1 cột (≤ 768px)', /^(5[2-9]|[6-9]\d)px$/.test(L(G('.ql-nut', 'min-height', 390))) && co(G('.ql-luoi', 'grid-template-columns', 390), /^1fr$/));
+  k('E1e tên nhóm Playfair; mỗi dòng có "›" (.ql-nut::after hoặc .ql-chevron); máy tính lưới 2 cột', co(G('.ql-the-ten', 'font-family'), /playfair|font-chu-dep/) && /ql-chevron/.test(ql) && co(G('.ql-luoi', 'grid-template-columns', 1280), /repeat\(2/));
+  k('E1f dòng danh sách ở điện thoại giữ GIAO-DIEN-2: cao ≥ 52px, 1 cột (≤ 768px)', /^(5[2-9]|[6-9]\d)px$/.test(L(G('.ql-nut', 'min-height', 390))) && co(G('.ql-luoi', 'grid-template-columns', 390), /^minmax\(0, 1fr\)$/));
 
   // ═══ R · vòng sửa 1 (soát độc lập 28.11) — mỗi ca ứng một lỗi người soát tìm ra ═══
   muc('R · lỗi soát độc lập: vạch vàng bị cắt · thẻ Nạp/Thẻ mất khung · .bh-to quá rộng · tờ in `.card-title` · ly topping · màu thiếu');
@@ -298,7 +298,7 @@ async function main() {
   k('R4b in không đổi — `.table th` màu #b91c1c như hôm nay', I('.table th', 'color') === '#b91c1c', I('.table th', 'color'));
   { const kc = DOCCL('pages', 'BanHang', 'KhungChonMon.jsx');
     k('R5 KhungChonMon.jsx (trong Phạm vi): ô ảnh topping truyền nhóm (`nhom=`), không còn prop chết `ten=`', /<AnhMon\b[^>]*\bnhom=\{t\.category\}/.test(kc) && !/<AnhMon\b[^>]*\bten=/.test(kc)); }
-  k('R6 .ql-the-o: màu có dự phòng khi nhóm thiếu / lạ `mau` (var(--mau, …)) — không thành ô trong suốt chữ trắng', /^var\(--mau, ?var\(--dat\)\)$/.test(L(G('.ql-the-o', 'background'))), String(G('.ql-the-o', 'background')));
+  k('R6 .ql-nut-o: biểu tượng mục có màu dự phòng khi nhóm thiếu / lạ `mau` (var(--mau, …))', /^var\(--mau, ?var\(--dat\)\)$/.test(L(G('.ql-nut-o', 'color'))), String(G('.ql-nut-o', 'color')));
   k('R7 chip nhóm: đệm hai bên bằng nhau (chip Topping / Nạp tiền / Thẻ không có ô icon); chip CÓ ô icon thu đệm trái bằng lớp riêng (bh-tab-co-ic)', /^\S+ \S+$/.test(L(GB('.bh-tab', 'padding'))) && so(GB('.bh-tab-co-ic', 'padding-left')) > 0 && /bh-tab-co-ic/.test(bhm), `${GB('.bh-tab', 'padding')} | ${GB('.bh-tab-co-ic', 'padding-left')}`);
   k('R8 AnhMon không dùng Object.hasOwn (lần đầu xuất hiện ở client/src; iPad / iPhone cũ < iOS 15.4 sập cả màn Bán hàng)', !/Object\.hasOwn\(/.test(DOCCL('pages', 'BanHang', 'AnhMon.jsx')));
 

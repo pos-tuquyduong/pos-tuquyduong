@@ -693,7 +693,7 @@ async function main() {
     const menu = doc('client/src/pages/QuanLy/menu.js');
     const app = doc('client/src/App.jsx');
     const man = doc('client/src/pages/QuanLy/NhatKyHoatDong.jsx');
-    ca('M1 menu.js: nút "Nhật ký hoạt động" → /nhat-ky-hoat-dong, quyen: \'chi_chu_quan\'', /\{ ten: 'Nhật ký hoạt động', to: '\/nhat-ky-hoat-dong', quyen: 'chi_chu_quan',/.test(menu));
+    ca('M1 menu.js: nút "Nhật ký hoạt động" → /nhat-ky-hoat-dong, quyen: \'chi_chu_quan\'', /\{ ten: 'Nhật ký hoạt động', icon: '\w+', to: '\/nhat-ky-hoat-dong', quyen: 'chi_chu_quan',/.test(menu));
     ca('M2 App.jsx: đường nhat-ky-hoat-dong bọc <CanQuyen quyen="chi_chu_quan">', /path="nhat-ky-hoat-dong" element=\{<CanQuyen quyen="chi_chu_quan"><NhatKyHoatDong \/><\/CanQuyen>\}/.test(app)
       && /import NhatKyHoatDong from '\.\/pages\/QuanLy\/NhatKyHoatDong'/.test(app));
     ca('M3 màn không có fetch trần, gọi qua api.get của utils/api.js, không có nút sửa / xoá (chỉ đọc)', man.length > 0 && !/\bfetch\s*\(/.test(man) && /api\.get\(`\/nhat-ky-hoat-dong/.test(man)

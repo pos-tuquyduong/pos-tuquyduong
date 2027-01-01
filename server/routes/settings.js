@@ -15,7 +15,8 @@ const path = require('path');
 const fs = require('fs');
 const { query, queryOne, run, saveDatabase } = require('../database');
 const { getToday, getNow } = require('../utils/helpers');
-const { authenticate, checkPermission } = require('../middleware/auth');
+const { authenticate, checkPermission, quaO, loiMayChu } = require('../middleware/auth');
+const { tomTat } = require('../utils/tomTatCaiDat');   // CAI-DAT-GON-1
 const { KHOA_HOA_DON_HIEN } = require('../utils/hoSoKhach');   // HO-SO-2
 const { KHOA_BAT: KHOA_THE_VI } = require('../utils/theVi');   // WALLET-1: công tắc thẻ Ví Apple — tên khoá một chỗ
 const { KHONG_AN_DUOC } = require('./hoaDon');   // HD-1
@@ -133,6 +134,14 @@ router.get('/', authenticate, async (req, res) => {
     console.error('GET settings error:', err);
     res.status(500).json({ success: false, error: err.message });
   }
+});
+
+// CAI-DAT-GON-1: trang Cài đặt — mỗi mục đang đặt thế nào (chỉ chữ ngắn). Ai không có quyền "Cài đặt quán" nhận rỗng, trang vẫn mở được. TRƯỚC /:key
+router.get('/tom-tat', authenticate, async (req, res) => {
+  try {
+    const laChu = req.user.role === 'owner';
+    res.json({ success: true, data: laChu || await quaO({ query }, req.user, 'manage_settings') ? await tomTat(laChu) : {} });
+  } catch (err) { return loiMayChu(res, err, 'tóm tắt cài đặt'); }
 });
 
 // CHU-KHACH-1: /settings/chu-khach (sửa + xem trước chữ gửi khách, quyền sua_chu_khach) — đặt TRƯỚC /:key

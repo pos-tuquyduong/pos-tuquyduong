@@ -1,0 +1,169 @@
+Chạy trên gốc eb74654d (bài mới chép vào bản gốc / --goc)
+
+== cong_cu/thu_CAIDATGON1.js trên gốc
+  ✗ A2 không có quyền Cài đặt quán → rỗng (trang vẫn mở được)  — {"st":404,"tho":"{\"success\":false,\"error\":\"Không tìm thấy cài đặt\"}"}
+  ✗ A3 quản lý có quyền: đúng 17 phần chung, KHÔNG có bốn phần của chủ quán
+  ✗ A4 chủ quán: 17 phần chung + 4 phần riêng
+  ✗ A. Máy chủ: GET /settings/tom-tat: mục chạy hết  — Cannot read properties of undefined (reading 'pin')
+  ✗ B1 đúng 8 nhóm, đúng mục, đúng thứ tự, đúng tên như bản chủ quán duyệt  — ["Khách & thẻ","Khuyến mãi","Nhân viên","Cài đặt quán"]
+  ✗ B2 giữ đường /trang-thai-quan quyền chi_chu_quan  — mất
+  ✗ B2 giữ đường /don-thu quyền chi_chu_quan  — mất
+  ✗ B2 28 đường cũ còn đủ, đúng quyền; mỗi đường một chỗ
+  ✗ B3 mỗi mục một biểu tượng, không trùng
+  ✗ C2 gõ tìm không ra gì, kể cả chủ quán  — ["ho kinh doanh","doi ho","chuyen ho"]
+  ✗ C4 trang PIN chủ quán không nhắc tên trước khi gõ PIN
+  ✗ C5 Thông tin quán: khối hộ chỉ vẽ cho người không phải chủ quán mà ĐƯỢC TRAO quyền; chủ quán không thấy chữ nào
+  ✗ D1 gọi đúng một cửa; chưa có trả lời vẫn vẽ đủ 30 mục, bên phải trống
+  ✗ D2 có trả lời: chữ nằm đúng mục của nó  — Giờ vàng<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" str
+  ✗ D3 chỗ cần để ý tô đỏ, chỗ thường không
+  ✗ D4 mọi biểu tượng vẽ được, không mục nào rơi về hình dự phòng (chỉ tên lạ mới rơi)  — 0
+  ✗ D5 không còn thẻ rời: Trạng thái quán và Dọn dữ liệu thử là mục trong nhóm
+  ✗ D7 đọc hỏng: trang vẫn đủ 30 mục, không chữ lỗi
+  ✗ D9 cửa tóm tắt khai TRƯỚC /:key (không thì bị nuốt)
+  ✗ E1 Trạm in, Giao hàng: dùng khối tiêu đề chung
+  ✗ E2 Trạm in: không còn mã màu viết cứng  — #dc2626
+  ✗ E3 nút Hoàn tiền nằm trong tiêu đề màn Đơn, App.jsx không còn bọc hàng riêng
+  ✗ E5 ô nhập .form-input có bo góc; nút canh lề và cỡ giấy ở In bill ≥ 40 px trên máy tính bảng
+10 đạt · 23 hỏng
+SỐ CA cong_cu/thu_CAIDATGON1.js: 41
+
+== cong_cu/thu_AMTHANH1.js trên gốc
+  ✗ G23 K5: "gio mo cua" vẫn ra "Thông tin & giờ mở"
+  151 đạt · 1 hỏng
+SỐ CA cong_cu/thu_AMTHANH1.js: 152
+
+== cong_cu/thu_ANHO2.js trên gốc
+  ✗ N1 nhóm "Món bán" có nút "Nhãn món" → /settings?the=nhanMon, quyền chủ quán hoặc qt_hoa_don (QUYEN-THEM-1)  — []
+  ✗ N2 …và nút "Nhu cầu món" → /settings?the=nhuCau, quyền chi_chu_quan
+  ✗ N3b quản lý được trao qt_hoa_don THẤY "Nhãn món", vẫn KHÔNG thấy "Nhu cầu món" (QUYEN-THEM-1)  — ["Hạng thành viên","Điểm & quà","Gói nạp tiền","Mã giảm giá","Giờ vàng","Đợt giảm giá","Chương trình","Quảng cáo trên App","Thông báo cho kh�
+  ✗ N4 nút Thông tin quán có thêm từ khoá `dang ky kinh doanh`, `ma so thue` (ô tìm nhanh tìm ra nó); không còn từ khoá tên mục kín (CAI-DAT-GON-1)  — ["thong tin quan","ten quan","ho kinh doanh","dang ky kinh doanh","ma so thue","gio hoat dong","dong cua"]
+  ✗ N6 Settings.jsx: tiêu đề thẻ = chữ nút (TEN_THE.nhanMon / nhuCau)
+TỔNG: 49 đạt · 5 hỏng
+SỐ CA cong_cu/thu_ANHO2.js: 54
+
+== cong_cu/thu_BH2.js trên gốc
+  ✗ F6 lưới Quản lý (bộ quyền của bài): đúng nhóm, đúng nút, đúng đường dẫn theo quyền
+BH-2: 99 đạt · 1 hỏng
+SỐ CA cong_cu/thu_BH2.js: 100
+
+== cong_cu/thu_CONGHO1.js trên gốc
+  ✗ M2 đang bán hộ 1 (đã cài): không hiện gì, không nhắc hộ 2 chưa cài  — Cổng QR: Tingee — Tứ Quý Đường ✓
+  ✗ M2 đang bán hộ 2 (chưa cài): dòng "Cổng QR chưa cài", không nêu tên hộ nào  — Cổng QR: Tingee — Sami 15: chưa cài ✗
+  ✗ M2 không biết hộ nào đang bán → xét cả danh sách, không giấu lỗi  — Cổng QR: Tingee — Tứ Quý Đường ✓Sami 15: chưa cài ✗
+  ✗ M2 trùng số: nói rõ trùng số tài khoản, không nêu tên hộ  — Cổng QR: Tingee — Sami 15: trùng số tài khoản với Tứ Quý Đường ✗
+  ✗ M2 quán một hộ: cài rồi → không hiện; chưa cài → dòng vàng  — Cổng QR: Tingee ✓ | Cổng QR: Tingee — chưa cài ✗
+  54 đạt · 5 hỏng
+SỐ CA cong_cu/thu_CONGHO1.js: 59
+
+== cong_cu/thu_DOCBAOCAO1.js trên gốc
+  ✗ G3b chuyển hộ (chủ quán 26.12): CaiDatRieng.jsx gắn <HoKinhDoanh />; Cài đặt › Thông tin quán chỉ vẽ cho người KHÔNG phải chủ quán mà ĐƯỢC TRAO quyền hộ (CAI-DAT-GON-1: mục kín — không nhắc tên cho ai khác, không còn dòng chỉ đường)
+101 đạt · 1 hỏng
+SỐ CA cong_cu/thu_DOCBAOCAO1.js: 102
+
+== cong_cu/thu_DTLUI1.js trên gốc
+  ✗ A2d Trạm in: CẢ HAI nhánh vẽ (bình thường + "Quán chưa bật trạm in") đều có ← — cùng vẽ khối tiêu đề DAU (có NutLui) — 2 chỗ  — 0 chỗ
+49 đạt · 1 hỏng
+SỐ CA cong_cu/thu_DTLUI1.js: 50
+
+== cong_cu/thu_GIAODIEN1.js trên gốc
+  ✗ D5 mọi đích còn trong lưới có lối: /discount-codes (manage_promotions), /invoice-settings (manage_settings), /settings (qua ?the=); bộ quyền của bài: 1 nhóm, thêm hai quyền: 6 nhóm (CAI-DAT-GON-1: Món bán, An toàn đòi quyền khác; /kho, /customers, /hom-nay ở me
+67 đạt · 1 hỏng
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+
+== cong_cu/thu_GIAODIEN2.js trên gốc
+  ✗ A1b đúng 8 nhóm (CAI-DAT-GON-1), đúng tên và thứ tự  — ["Khách & thẻ","Khuyến mãi","Nhân viên","Cài đặt quán"]
+  ✗ A1c đúng số nút, đúng tên + thứ tự từng nhóm (bảng B1 + 2 nút phiếu thêm)
+  ✗ B1 nút "Quảng cáo" → /settings?the=quangCao · quyền manage_settings
+  ✗ B1 nút "Gửi thông báo" → /thong-bao · quyền gui_thong_bao_khach
+  ✗ B1 nút "Chữ gửi khách" → /settings?the=chuKhach · quyền sua_chu_khach
+  ✗ B1 nút "Nhãn món" → /settings?the=nhanMon · quyền chi_chu_quan | qt_hoa_don
+  ✗ B1 nút "Trạm in" → /tram-in · quyền manage_settings | qt_may_in
+  ✗ B1 nút "Thông tin & giờ mở" → /settings?the=gioHoatDong · quyền manage_settings
+  ✗ B1 nút "Trạng thái quán" → /trang-thai-quan · quyền chi_chu_quan
+  ✗ B1 nút "Tài khoản" → /settings?the=users · quyền manage_users
+  ✗ B1 nút "Dọn dữ liệu thử" → /don-thu · quyền chi_chu_quan
+  ✗ A1e quản lý: thấy nút theo quyền, KHÔNG thấy PIN chủ quán / App khách hàng (chỉ chủ quán)  — Hạng thành viên|Điểm & quà|Gói nạp tiền|Mã giảm giá|Giờ vàng|Đợt giảm giá|Chương trình|Quảng cáo trên App|Tài khoản nhân viên|Thông tin qu�
+  ✗ A2b "gio mo cua" → Thông tin & giờ mở  — Thông tin quán & giờ mở cửa
+  ✗ A2d "may in" → In bill & tem, Trạm in (GON-MENU-2: ô tìm chỉ tìm nút của trang này — In phiếu kho ở Kho)  — In bill & tem
+  ✗ A2f "mat khau" → có Tài khoản
+  ✗ A2h rỗng / chỉ khoảng trắng → đủ 8 nhóm
+  ✗ A2j kết quả lọc giữ cả quyền: quản lý gõ "pin" → không thấy gì  — Giờ vàng|Thông tin quán & giờ mở cửa
+  ✗ A2k kết quả giữ dạng nhóm (có `ten` nhóm + `nut`) — lưới chỉ còn nút khớp
+  ✗ A3c index.css: lưới 2 cột ở máy tính (CAI-DAT-GON-1)
+  ✗ A3d index.css: màn ≤ 900px lưới còn 1 cột, dòng cao ≥ 52px ở mọi cỡ máy
+  ✗ A4 "Dọn dữ liệu thử", "Trạng thái quán" nằm TRONG nhóm, chỉ chủ quán; trang không còn thẻ rời
+106 đạt · 21 hỏng
+SỐ CA cong_cu/thu_GIAODIEN2.js: 127
+
+== cong_cu/thu_GIAODIEN4.js trên gốc
+  ✗ E1a luoiQuanLy(chủ quán) đủ 8 nhóm (CAI-DAT-GON-1)  — Khách & thẻ · Khuyến mãi · Nhân viên · Cài đặt quán
+  ✗ E1b nhóm "Nhân viên": mau = luc + có tên icon  — mau=lam icon=UserCog
+  ✗ E1b nhóm "Cài đặt quán": mau = undefined + có tên icon  — mau=vang icon=Store
+  ✗ E1e tên nhóm Playfair; mỗi dòng có "›" (.ql-nut::after hoặc .ql-chevron); máy tính lưới 2 cột
+  ✗ E1f dòng danh sách ở điện thoại giữ GIAO-DIEN-2: cao ≥ 52px, 1 cột (≤ 768px)
+  ✗ R6 .ql-nut-o: biểu tượng mục có màu dự phòng khi nhóm thiếu / lạ `mau` (var(--mau, …))  — undefined
+105 đạt · 6 hỏng
+SỐ CA cong_cu/thu_GIAODIEN4.js: 119
+
+== cong_cu/thu_GIAODIEN6.js trên gốc
+  ✗ B1 nút mở ?the=gioHoatDong ghi đúng "Thông tin & giờ mở"  — "Thông tin quán & giờ mở cửa"
+  ✗ B2 Settings.jsx TEN_THE.gioHoatDong (tiêu đề trang) cùng chữ với nút  — "Thông tin quán & giờ mở cửa"
+  ✗ B3a tìm "ten quan" · "thong tin quan" ra nút; "ho kinh doanh" · "doi ho" · "linh mai" KHÔNG ra gì (mục kín — chủ quán 01.01.2027)  — [["Thông tin quán & giờ mở cửa"],["Thông tin quán & giờ mở cửa"],["Thông tin quán & giờ mở cửa"]]
+  ✗ B3b K5 tìm "gio mo cua" · "gio hoat dong" · "dong cua" vẫn ra nút (từ khoá cũ không mất)  — [["Thông tin quán & giờ mở cửa"],["Thông tin quán & giờ mở cửa"],["Thông tin quán & giờ mở cửa"]]
+THỬ GIAO-DIEN-6: 42 đạt · 4 hỏng
+SỐ CA cong_cu/thu_GIAODIEN6.js: 50
+
+== cong_cu/thu_GONMENU1.js trên gốc
+  ✗ A3a chủ quán thấy ĐÚNG 8 khối theo thứ tự (CAI-DAT-GON-1; tên nút từng khối khoá ở thu_GIAODIEN2 A1c)  — ["Khách & thẻ","Khuyến mãi","Nhân viên","Cài đặt quán"]
+  ✗ A3f chỉ có manage_products: thấy "Gói nạp tiền" (K5 — quyền cũ giữ) + "Kênh bán" (KENH-1a: xem bảng giá kênh — GET /kenh/tat-ca cùng quyền)
+  ✗ A3g chuỗi tìm rỗng → vẫn đúng 8 khối, KHÔNG nhóm phụ
+73 đạt · 3 hỏng
+SỐ CA cong_cu/thu_GONMENU1.js: 76
+
+== cong_cu/thu_GONMENU2.js trên gốc
+  ✗ B1e chuỗi rỗng → đúng 8 khối, không khối phụ  — ["Khách & thẻ","Khuyến mãi","Nhân viên","Cài đặt quán"]
+  ✗ B2a chủ quán thấy ĐÚNG 8 khối (CAI-DAT-GON-1, chủ quán duyệt 01.01.2027)  — ["Khách & thẻ","Khuyến mãi","Nhân viên","Cài đặt quán"]
+  ✗ B2c số nút từng khối (CAI-DAT-GON-1: 26 nút cũ + Chữ gửi khách, Trạm in, Trạng thái quán, Dọn dữ liệu thử)  — [3,6,4,13]
+  ✗ B3a MỌI nút của Quản lý trỏ /settings?the=<mã> đều là thẻ hợp lệ (K5 — không nút nào bị đẩy về /quan-ly; 22 nút: + Chữ gửi khách CAI-DAT-GON-1)  — [] · 21
+59 đạt · 4 hỏng
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+
+== cong_cu/thu_NDAPI1.js trên gốc
+  ✗ D4 ảnh WebP đúng 512.000 byte qua (K5); 512.001 → 413 QUA_LON  — HTTP 413 · QUA_LON · Quá lớn: một bản tối đa 1 MB, một ảnh tối đa 500 KB, tệp nhập tối đa 50 MB / HTTP 413 · QUA_LON · Quá lớn: một bản tối đa 1 MB, một ảnh tối đa 500 KB, tệ
+  ✗ K1 export-all có trang "Nội dung App (JSON)" = tệp Xuất (bản, ảnh, nháp giống hệt); ô dài nhất ≤ 32.767; không trang thô nào của bảng nd_*  — HTTP 200 · 1 dòng · dài 6868 · nhãn 8
+  ✗ S1 Settings.jsx: bảng "Ai được làm gì" hiện tiêu đề nhóm (p.nhom); thẻ "App khách hàng" = chủ quán hoặc quyền thêm của thẻ (bảng thẻ + nút Quản lý CÙNG danh sách), mã ở CaiDat/AppKhachHang.jsx
+87 đạt · 3 hỏng
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+== cong_cu/thu_NHATKY1.js trên gốc
+  ✗ M1 menu.js: nút "Nhật ký hoạt động" → /nhat-ky-hoat-dong, quyen: 'chi_chu_quan'
+ĐẾM: 104 đạt · 1 hỏng
+SỐ CA cong_cu/thu_NHATKY1.js: 105
+
+== cong_cu/thu_QCAPP1.js trên gốc
+  ✗ H3 thẻ quangCao: Settings.jsx nhập QuangCao + nhánh vẽ <QuangCao, quyền manage_settings ở bảng thẻ, tên thẻ "Quảng cáo"
+  ✗ H3b lối vào chỉ hiện khi có quyền: nút "Quảng cáo" của trang Cài đặt (menu.js) đòi manage_settings (lưới lọc theo quyền)
+125 đạt · 2 hỏng
+SỐ CA cong_cu/thu_QCAPP1.js: 127
+
+== cong_cu/thu_QUYENRA1.js trên gốc
+  ✗ T3b chỗ màn dùng manage_users / manage_settings / sua_khach / sua_mon_gia / manage_promotions so BẰNG danh sách chốt (file × khoá × số lần)  — pages/QuanLy/menu.js: chốt {"manage_promotions":4,"manage_settings":9,"manage_users":1} · thật {"manage_promotions":4,"manage_se
+  ✗ T3d menu Quản lý: Mã giảm giá = manage_promotions (L1), In bill & tem = manage_settings (L2), Điểm & quà = manage_promotions (Q5)
+TỔNG: 75 đạt · 2 hỏng
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
+
+== cong_cu/thu_QUYENTHEM1.js trên gốc
+  ✗ B4b quản lý có qt_tai_khoan: permissions.manage_users = true (ô MO_O theo mã), KHÔNG mở gui_thong_bao_khach / xem_nhat_ky_cai_dat; menu từ permissions có "Tài khoản"  — [true,16]
+146 đạt · 1 hỏng
+SỐ CA cong_cu/thu_QUYENTHEM1.js: 147
+
+== cong_cu/thu_THONGBAOKM1.js trên gốc
+  ✗ U1 Cài đặt › App & tin nhắn có nút "Gửi thông báo" → /thong-bao, quyền gui_thong_bao_khach; không quyền thì ẩn, chỉ quyền đó thì hiện  — undefined
+  175 đạt · 1 hỏng
+SỐ CA cong_cu/thu_THONGBAOKM1.js: 176
+
+== cong_cu/thu_TRAMMAC1.js trên gốc
+  ✗ C1 đã học MAC → một dòng chữ nhỏ (12 px, xám) "MAC 6C:C1:…"; chưa học / không có → không vẽ gì  — <div style="font-size:12px;color:#64748b">MAC 6C:C1:47:55:0D:54</div>
+  ✗ C3 cảnh báo đỏ khi máy KHÁC ở IP đã lưu: MAC lạ + IP; không có nút  — <div style="font-size:12px;color:#64748b">MAC 6C:C1:47:55:0D:54 · tự đổi 192.168.1.4 → 192.168.1.11 lúc 14:30 07/12</div><div style="font-size:12px;color:#dc2626">⚠ Máy khác (MAC AA:BB:CC:00:
+62 đạt · 2 hỏng
+SỐ CA cong_cu/thu_TRAMMAC1.js: 64

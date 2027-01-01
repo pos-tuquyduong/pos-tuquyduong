@@ -470,13 +470,16 @@ async function main() {
       const chu = (h) => h.replace(/<svg[\s\S]*?<\/svg>/g, (m) => (/lucide-check/.test(m) ? '✓' : /lucide-x/.test(m) ? '✗' : '?')).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
       const hai = (dang_ban) => chu(ve({ cong: { ten: 'Tingee', da_cai: true, dang_ban, cac_ho: [{ id: 1, ten: 'Tứ Quý Đường', da_cai: true, loi: null }, { id: 2, ten: TEN_HO2, da_cai: false, loi: 'chua_cai' }] } }));
       // BAN-MOI-1 (chủ quán 01.01.2027: "cảnh báo hộ nào thì khi vào hộ đó mới hiện"): chỉ nói về hộ đang bán
-      k('M2 đang bán hộ 1: "Cổng QR: Tingee — Tứ Quý Đường ✓", không nhắc hộ 2 chưa cài', hai(1) === 'Cổng QR: Tingee — Tứ Quý Đường ✓', hai(1));
-      k('M2 đang bán hộ 2: "Cổng QR: Tingee — Sami 15: chưa cài ✗"', hai(2) === 'Cổng QR: Tingee — Sami 15: chưa cài ✗', hai(2));
-      const trung = chu(ve({ cong: { ten: 'Tingee', da_cai: true, dang_ban: 2, cac_ho: [{ id: 1, ten: 'Tứ Quý Đường', da_cai: true, loi: null },
-        { id: 2, ten: TEN_HO2, da_cai: false, loi: 'trung_so', trung_voi: 'Tứ Quý Đường' }] } }));
-      k('M2 vẽ trùng số: "… · Sami 15: trùng số tài khoản với Tứ Quý Đường ✗"', trung === 'Cổng QR: Tingee — Sami 15: trùng số tài khoản với Tứ Quý Đường ✗', trung);
-      const mot = chu(ve({ cong: { ten: 'Tingee', da_cai: true } })), motChua = chu(ve({ cong: { ten: 'Tingee', da_cai: false } }));
-      k('M2 K5 một hộ vẽ y cũ: "Cổng QR: Tingee ✓" / "Cổng QR: Tingee — chưa cài ✗"', mot === 'Cổng QR: Tingee ✓' && motChua === 'Cổng QR: Tingee — chưa cài ✗', `${mot} | ${motChua}`);
+      // CAI-DAT-GON-1: cài xong thì KHÔNG hiện gì; có lỗi mới hiện một dòng vàng, không nêu tên hộ
+      const CHUA = 'Cổng QR chưa càiKhách chưa quét mã trả tiền được (Tingee)', bo = (x) => x.replace(/^\?/, '');
+      k('M2 đang bán hộ 1 (đã cài): không hiện gì, không nhắc hộ 2 chưa cài', hai(1) === '', hai(1));
+      k('M2 đang bán hộ 2 (chưa cài): dòng "Cổng QR chưa cài", không nêu tên hộ nào', bo(hai(2)) === CHUA, hai(2));
+      k('M2 không biết hộ nào đang bán → xét cả danh sách, không giấu lỗi', bo(hai(undefined)) === CHUA, hai(undefined));
+      const trung = bo(chu(ve({ cong: { ten: 'Tingee', da_cai: true, dang_ban: 2, cac_ho: [{ id: 1, ten: 'Tứ Quý Đường', da_cai: true, loi: null },
+        { id: 2, ten: TEN_HO2, da_cai: false, loi: 'trung_so', trung_voi: 'Tứ Quý Đường' }] } })));
+      k('M2 trùng số: nói rõ trùng số tài khoản, không nêu tên hộ', trung === 'Cổng QR: số tài khoản nhận tiền đang trùng với hộ khácKhách chưa quét mã trả tiền được (Tingee)', trung);
+      const mot = chu(ve({ cong: { ten: 'Tingee', da_cai: true } })), motChua = bo(chu(ve({ cong: { ten: 'Tingee', da_cai: false } })));
+      k('M2 quán một hộ: cài rồi → không hiện; chưa cài → dòng vàng', mot === '' && motChua === CHUA, `${mot} | ${motChua}`);
     }
   });
 

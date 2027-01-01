@@ -19,7 +19,6 @@ import Kho from './pages/Kho';
 import Viec from './pages/Viec';   // VIEC-DUYET-1
 import ThongBaoKhach from './pages/ThongBaoKhach';   // THONG-BAO-KM-1
 import QuanLy from './pages/QuanLy/QuanLy';
-import ThanhLoi from './pages/QuanLy/ThanhLoi';
 import { duongMoiCuaThe } from './pages/QuanLy/menu';
 import { laTheCaiDat } from './pages/CaiDat/theCaiDat';
 import TuCapNhat from './components/TuCapNhat';   // BAN-MOI-1
@@ -89,9 +88,9 @@ function AppRoutes() {
         </ProtectedRoute>
       }>
         <Route index element={<TrangChu />} />
-        <Route path="customers" element={<ThanhLoi man="customers"><Customers /></ThanhLoi>} />
+        <Route path="customers" element={<Customers />} />
         <Route path="balance" element={<Navigate to="/customers" replace />} />   {/* GIAO-DIEN-1 C: Số dư gộp vào Khách hàng — link cũ không gãy */}
-        <Route path="orders" element={<ThanhLoi man="orders"><Orders /></ThanhLoi>} />
+        <Route path="orders" element={<Orders />} />
         <Route path="registrations" element={<Navigate to="/customers" replace />} />   {/* GIAO-DIEN-2: trang Đăng ký / Export SX đã bỏ — link cũ không gãy */}
         <Route path="sync" element={<Navigate to="/customers" replace />} />
         <Route path="reports" element={<CanQuyen quyen={QUYEN_BAO_CAO}><Reports /></CanQuyen>} />

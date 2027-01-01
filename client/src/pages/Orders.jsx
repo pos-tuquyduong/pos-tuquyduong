@@ -18,6 +18,7 @@ import NutCachPhaDon from './Orders/NutCachPhaDon.jsx';
 import { useCachPha } from '../components/useCachPha';   // HUONG-DAN-PHA-1: tải cách pha MỘT lần ở cấp màn, đưa vào nút ở chi tiết đơn
 import { getLogo } from '../utils/logoCache';
 import { Printer, X, Banknote, Trash2, AlertTriangle, Package, Landmark, Wallet, NotebookPen, ClipboardList, ShoppingCart, CalendarDays, Gift } from 'lucide-react';
+import LoiThem from './QuanLy/ThanhLoi';   // BH-2: lối sang Hoàn tiền (theo quyền)
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
 import TheKhach from '../components/TheKhach';   // SO-DIA-CHI-1: thẻ khách gọn dùng chung
@@ -406,7 +407,7 @@ export default function Orders() {
   return (
     <>
       <header className="page-header">
-        <TieuDeMan icon={Package} ten="Đơn" />
+        <div className="tieu-de-hang"><TieuDeMan icon={Package} ten="Đơn" /><LoiThem man="orders" /></div>
         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
           {[
             { key: 'today', label: 'Hôm nay' },

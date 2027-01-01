@@ -287,6 +287,8 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   color: var(--chu);
 }
 
+:where(.form-input) { padding: 0.5rem 0.75rem; border: 1px solid var(--vien); border-radius: 0.5rem; font: inherit; font-size: 0.875rem; background: #fff; color: var(--chu); }   /* CAI-DAT-GON-1: ô nhập không tự giãn hết hàng như .input */
+
 .input:focus, .select:focus {
   outline: none;
   border-color: var(--primary-light);
@@ -1031,27 +1033,25 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .hoi-pin { width: min(360px, 100%); padding: 16px; border-radius: 10px; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 
 /* GIAO-DIEN-2: trang Quản lý — lưới 3 cột (máy tính), danh sách 1 cột dòng cao ≥ 52px có "›" (điện thoại, cùng ngưỡng 768) */
-.ql-luoi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; align-items: start; }
-.ql-the { padding: 0; overflow: hidden; }
+.ql-luoi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; align-items: start; }
+.ql-the { padding: 0.75rem 0.875rem 0.25rem; margin: 0; }
 .ql-mau-vang { --mau: #c8962e; --mau-nhat: #f7ecd0; }
 .ql-mau-lam { --mau: #29406b; --mau-nhat: #dde4f1; }
 .ql-mau-do { --mau: var(--primary); --mau-nhat: var(--primary-nhat); }
 .ql-mau-luc { --mau: #3f7a45; --mau-nhat: #dfeedd; }
-.ql-the-ten { display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem 1rem; font-family: var(--font-chu-dep); font-size: 1rem; font-weight: 700; color: var(--do-dam); background: linear-gradient(90deg, var(--mau-nhat, #f7ecd0), transparent); }
-.ql-the-o { flex: none; width: 36px; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--mau, var(--dat)); color: #fff; box-shadow: 0 3px 8px rgba(0,0,0,0.15); }
-.ql-nut-hang { display: flex; flex-direction: column; }
-.ql-nut { display: flex; align-items: center; justify-content: space-between; border: 0; border-top: 1px dashed #ecdcc6; border-radius: 0; background: transparent; color: var(--chu); padding: 0.625rem 1rem; font-weight: 400; }
-.ql-chevron { display: inline; color: var(--dat); font-size: 1.1rem; line-height: 1; }
-@media (max-width: 768px) {
-  .ql-luoi { grid-template-columns: 1fr; gap: 1rem; }
-  .ql-the { padding: 0; background: transparent; border: 0; box-shadow: none; }
-  .ql-the-ten { gap: 0.5rem; padding: 0 0 0.4rem 0.25rem; font-size: 0.9rem; background: none; }
-  .ql-the-o { width: 28px; height: 28px; border-radius: 9px; }
-  .ql-the-o svg { width: 16px; height: 16px; }
-  .ql-nut-hang { flex-direction: column; flex-wrap: nowrap; gap: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; }
-  .ql-nut { min-height: 52px; display: flex; align-items: center; justify-content: space-between; border-radius: 0; border: 0; border-bottom: 1px solid #f1f5f9; }
-  .ql-chevron { display: inline; color: #94a3b8; }
-}
+.ql-the-ten { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.25rem 0.5rem; font-family: var(--font-chu-dep); font-size: 1rem; font-weight: 700; color: var(--do-dam); }
+.ql-the-ten svg { flex: none; color: var(--mau); }
+.ql-nut { display: flex; align-items: center; gap: 0.75rem; min-height: 52px; padding: 0.25rem; border-top: 1px solid var(--vien); color: var(--chu); text-decoration: none; }
+.ql-nut:hover, .ql-nut:focus-visible { background: var(--mau-nhat); }
+.ql-nut-o { flex: none; width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: var(--mau-nhat, #f7ecd0); color: var(--mau, var(--dat)); }
+.ql-nut-ten { flex: 1 0 auto; }
+.ql-tt { min-width: 0; color: var(--phu); font-size: 0.8125rem; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ql-tt-xau { color: var(--do); font-weight: 600; }
+.ql-chevron { flex: none; color: var(--dat); }
+.ql-y { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0.75rem; margin-bottom: 0.75rem; border: 1px solid var(--vang); border-radius: 14px; background: var(--vang-nhat); color: var(--vang-dam); }
+.ql-y > svg { flex: none; }
+.ql-y b, .ql-y small { display: block; }
+@media (max-width: 900px) { .ql-luoi { grid-template-columns: minmax(0, 1fr); } }
 
 /* GIAO-DIEN-4 F2: in không đổi. Kho in bằng window.print() trên chính trang nên thừa hưởng phông + màu của body / h1-h6 / strong / td ở trên; trả lại giá trị cũ cho giấy in, riêng tiêu đề + chữ đậm theo tông của hộ đang bán (DONVI-1b) (bill, tem, phiếu pha chế in qua iframe riêng — không chịu ảnh hưởng). */
 @media print {
@@ -1194,10 +1194,13 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 @media (pointer: coarse) and (min-width: 769px) {
   .btn, .select, select.form-input, .main-content button:not([class]), .main-content select:not([class]) { min-height: 40px; }
   .btn.nc-nho, .btn-sm { min-width: 40px; }
+  .align-btn, .size-btn, .preset-btn { min-height: 40px; min-width: 40px; }   /* In bill & tem */
 }
 /* Giờ vàng: máy hẹp thì chữ một hàng, hai ô giờ xuống hàng dưới */
 .gv-hang { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .gv-hang > :first-child { flex: 1 1 200px; }
+.tr-cot { max-width: 900px; margin: 0 auto; }   /* màn Trạm in */
+.tr-khoi { padding: 1rem; margin-bottom: 0.75rem; }
 /* BAN-THU-1: dải nhắc một dòng khi đang "Bán không kiểm kho" (màn Bán hàng, Kho) */
 .dai-ban-khong-kiem { background: var(--vang-nhat); color: var(--vang-dam); border: 1px solid var(--vang); border-radius: 8px; padding: 0.4rem 0.75rem; font-weight: 600; font-size: 14px; margin-bottom: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

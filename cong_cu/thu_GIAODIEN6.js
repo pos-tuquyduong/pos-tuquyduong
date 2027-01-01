@@ -2,7 +2,7 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ GIAO-DIEN-6 — (A) tab "Quản lý" → "Cài đặt" (đường /quan-ly + TÊN VAI TRÒ "Quản lý" giữ nguyên) ·
- *  (B) nút "Giờ mở cửa" → "Thông tin quán & giờ mở cửa" + mọi nút của trang Cài đặt trùng tiêu đề trang nó mở ·
+ *  (B) nút "Giờ mở cửa" → "Thông tin & giờ mở" + mọi nút của trang Cài đặt trùng tiêu đề trang nó mở ·
  *  (C) bảng "Gắn nhu cầu cho món": kéo CẢ TRANG thì hàng tiêu đề + cột tên món vẫn đứng yên (Chromium thật, 390 · 820 · 1440 px).
  * ═══════════════════════════════════════════════════════════════════════════
  *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ. Chạy ở GỐC kho:  node cong_cu/thu_GIAODIEN6.js [--goc <thư mục gốc bản sao>]   (viec/GIAO-DIEN-6/dot_bien.py dùng --goc)
@@ -73,19 +73,20 @@ async function main() {
   const du = /TEN_THE\[tab\] \|\| '([^']*)'/.exec(SX('pages', 'Settings.jsx'));
   k('A8 không lặp "← Cài đặt | Cài đặt …": tiêu đề màn con + tiêu đề dự phòng của Settings không bắt đầu bằng "Cài đặt"', tieuDeLap.length === 0 && !!du && !/^Cài đặt/.test(du[1]), js([tieuDeLap, du && du[1]]));
 
-  // ═══ B · "Thông tin quán & giờ mở cửa" + nút ↔ tiêu đề ═════════════════
-  muc('B · nút "Thông tin quán & giờ mở cửa" · nút khớp tiêu đề trang');
-  const NHAN = 'Thông tin quán & giờ mở cửa';
+  // ═══ B · "Thông tin & giờ mở" + nút ↔ tiêu đề ═════════════════
+  muc('B · nút "Thông tin & giờ mở" · nút khớp tiêu đề trang');
+  const NHAN = 'Thông tin & giờ mở';
   const nutGio = luoi.flatMap((g) => g.nut).find((n) => n.to === '/settings?the=gioHoatDong') || {};
   k('B1 nút mở ?the=gioHoatDong ghi đúng "' + NHAN + '"', nutGio.ten === NHAN, js(nutGio.ten));
   const khoiThe = (/const TEN_THE = \{([\s\S]*?)\};/.exec(SX('pages', 'Settings.jsx')) || [, ''])[1];
   const tenThe = (ma) => (new RegExp(`\\b${ma}: '([^']+)'`).exec(khoiThe) || [])[1];
   k('B2 Settings.jsx TEN_THE.gioHoatDong (tiêu đề trang) cùng chữ với nút', tenThe('gioHoatDong') === NHAN, js(tenThe('gioHoatDong')));
   const tim = (q) => (M.timMuc ? M.timMuc(q, tatCa) : []).flatMap((g) => g.nut).map((n) => n.ten);
-  k('B3a tìm "ho kinh doanh" · "ten quan" · "thong tin quan" ra nút mới', ['ho kinh doanh', 'ten quan', 'thong tin quan'].every((q) => tim(q).includes(NHAN)), js(['ho kinh doanh', 'ten quan', 'thong tin quan'].map(tim)));
+  k('B3a tìm "ten quan" · "thong tin quan" ra nút; "ho kinh doanh" · "doi ho" · "linh mai" KHÔNG ra gì (mục kín — chủ quán 01.01.2027)', ['ten quan', 'thong tin quan'].every((q) => tim(q).includes(NHAN)) && ['ho kinh doanh', 'hộ kinh doanh', 'doi ho', 'chuyen ho', 'linh mai'].every((q) => tim(q).length === 0), js(['ho kinh doanh', 'ten quan', 'thong tin quan'].map(tim)));
   k('B3b K5 tìm "gio mo cua" · "gio hoat dong" · "dong cua" vẫn ra nút (từ khoá cũ không mất)', ['gio mo cua', 'gio hoat dong', 'dong cua'].every((q) => tim(q).includes(NHAN)), js(['gio mo cua', 'gio hoat dong', 'dong cua'].map(tim)));
   // B4: mọi nút của lưới ↔ tiêu đề trang nó mở. Đường không phải /settings?the= → tiêu đề đọc ở file màn (TieuDeMan ten="…"); đường lạ = đỏ (thêm nút mới phải thêm dòng ở đây).
-  const FILE_MAN = { '/invoice-settings': ['pages', 'InvoiceSettings.jsx'], '/discount-codes': ['pages', 'DiscountCodes.jsx'], '/thong-bao': ['pages', 'ThongBaoKhach', 'index.jsx'], '/nhat-ky-cai-dat': ['pages', 'NhatKyCaiDat', 'index.jsx'], '/nhat-ky-hoat-dong': ['pages', 'QuanLy', 'NhatKyHoatDong.jsx'] };   // NHAT-KY-1: + màn Nhật ký hoạt động
+  const FILE_MAN = { '/invoice-settings': ['pages', 'InvoiceSettings.jsx'], '/discount-codes': ['pages', 'DiscountCodes.jsx'], '/thong-bao': ['pages', 'ThongBaoKhach', 'index.jsx'], '/nhat-ky-cai-dat': ['pages', 'NhatKyCaiDat', 'index.jsx'], '/nhat-ky-hoat-dong': ['pages', 'QuanLy', 'NhatKyHoatDong.jsx'],
+    '/tram-in': ['pages', 'TramIn', 'index.jsx'], '/trang-thai-quan': ['pages', 'BanThat', 'BanThat.jsx'], '/don-thu': ['pages', 'DonThu.jsx'] };   // NHAT-KY-1: + màn Nhật ký hoạt động
   for (const n of luoi.flatMap((g) => g.nut)) {
     const the = /^\/settings\?the=(\w+)$/.exec(n.to);
     const tieuDe = the ? tenThe(the[1]) : (FILE_MAN[n.to] ? (/<TieuDeMan\b[^>]*\bten="([^"]+)"/.exec(SX(...FILE_MAN[n.to])) || [])[1] : undefined);

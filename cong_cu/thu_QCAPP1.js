@@ -388,9 +388,9 @@ async function main() {
   k('H2 api.js có quangCaoApi (GET / PUT /quang-cao qua axios chung)', /export const quangCaoApi = \{/.test(api) && /api\.get\('\/quang-cao'\)/.test(api) && /api\.put\('\/quang-cao'/.test(api));
   // GON-MENU-2: hàng nhóm / nút thẻ của trang Cài đặt cũ đã gỡ — bảng thẻ + quyền ở CaiDat/theCaiDat.js, lối vào là nút của Quản lý (menu.js)
   const theCaiDat = sach(doc('client', 'src', 'pages', 'CaiDat', 'theCaiDat.js')), menuQl = sach(doc('client', 'src', 'pages', 'QuanLy', 'menu.js'));
-  k('H3 thẻ quangCao: Settings.jsx nhập QuangCao + nhánh vẽ <QuangCao, quyền manage_settings ở bảng thẻ, tên thẻ "Quảng cáo trên App"',
-    /import QuangCao from '\.\/CaiDat\/QuangCao'/.test(st) && /quangCao: 'manage_settings'/.test(theCaiDat) && st.includes("quangCao: 'Quảng cáo trên App'") && /tab === 'quangCao'[\s\S]{0,80}<QuangCao \/>/.test(st));
-  k('H3b lối vào chỉ hiện khi có quyền: nút "Quảng cáo trên App" của Quản lý (menu.js) đòi manage_settings (lưới lọc theo quyền)', /\{ ten: 'Quảng cáo trên App', to: '\/settings\?the=quangCao', quyen: 'manage_settings'/.test(menuQl));
+  k('H3 thẻ quangCao: Settings.jsx nhập QuangCao + nhánh vẽ <QuangCao, quyền manage_settings ở bảng thẻ, tên thẻ "Quảng cáo"',
+    /import QuangCao from '\.\/CaiDat\/QuangCao'/.test(st) && /quangCao: 'manage_settings'/.test(theCaiDat) && st.includes("quangCao: 'Quảng cáo'") && /tab === 'quangCao'[\s\S]{0,80}<QuangCao \/>/.test(st));
+  k('H3b lối vào chỉ hiện khi có quyền: nút "Quảng cáo" của trang Cài đặt (menu.js) đòi manage_settings (lưới lọc theo quyền)', /\{ ten: 'Quảng cáo', icon: '\w+', to: '\/settings\?the=quangCao', quyen: 'manage_settings'/.test(menuQl));
   k('H4 QuangCao.jsx nối ThanhLuu + HoiPin + useThayDoi + LoiO + thông báo chung (baoXong/baoLoi/baoLoiTu)',
     /<ThanhLuu id="quang-cao"/.test(qc) && /<HoiPin /.test(qc) && /useThayDoi\(/.test(qc) && /<LoiO /.test(qc) && /import \{[^}]*baoXong[^}]*\} from '\.\.\/\.\.\/components\/thongBaoKho\.js'/.test(qc)
     && dem(qc, /\bbao(?:Xong|Loi|LoiTu)\(/g) >= 4);

@@ -382,7 +382,7 @@ function ChuHoaDon({ c, setC, caiDat, size }) {
   const mauDangXem = MAU_XEM_TRUOC.find((m) => m.khoa === mau) || MAU_XEM_TRUOC[0];
   const to = dungHoaDon(mauDangXem.hd, settings, { lien, inLai: mauDangXem.inLai });
   const coQuaDai = NHOM_CHU.some((n) => n[1].some(([k]) => demChu(c.chu[k], gioiHanChu(k)).qua));
-  const chip = (on) => ({ minHeight: 36, padding: "0 12px", borderRadius: 18, border: "1px solid " + (on ? "#1C1B1A" : "#D6D2CA"), background: on ? "#1C1B1A" : "#fff", color: on ? "#fff" : "#1C1B1A", cursor: "pointer" });
+  const chip = (on) => ({ minHeight: 36, padding: "0 12px", borderRadius: 18, border: "1px solid " + (on ? "var(--primary)" : "var(--vien)"), background: on ? "var(--primary)" : "#fff", color: on ? "#fff" : "var(--chu)", cursor: "pointer" });
   return (
     <div className="section" style={{ padding: "0.75rem 1rem" }}>
       <b><FileText className="ic" size="1em" /> Chữ trên hoá đơn &amp; tem</b>
@@ -397,8 +397,8 @@ function ChuHoaDon({ c, setC, caiDat, size }) {
       <label style={{ display: "block", padding: "0.35rem 0" }}>Địa chỉ đăng ký App KH (in thành QR; {"{ma}"} = mã nhận điểm của khách lẻ){" "}
         <input style={{ width: "100%" }} value={c.khUrl} placeholder="https://<địa-chỉ-app>/?ma={ma}" onChange={(e) => setC((x) => ({ ...x, khUrl: e.target.value }))} />
       </label>
-      {!c.khUrl.trim() && <div style={{ color: "#B42318", fontSize: 13 }}><TriangleAlert className="ic" size="1em" /> Chưa có địa chỉ App KH — hoá đơn sẽ KHÔNG in QR đăng ký.</div>}
-      {coQuaDai && <div style={{ color: "#B42318", fontSize: 13, fontWeight: 700 }}><TriangleAlert className="ic" size="1em" /> Có dòng quá {GIOI_HAN_CHU} ký tự (tem: {GIOI_HAN_TEM}) — giấy 58 mm sẽ bị cắt / xuống dòng.</div>}
+      {!c.khUrl.trim() && <div style={{ color: "var(--do)", fontSize: 13 }}><TriangleAlert className="ic" size="1em" /> Chưa có địa chỉ App KH — hoá đơn sẽ KHÔNG in QR đăng ký.</div>}
+      {coQuaDai && <div style={{ color: "var(--do)", fontSize: 13, fontWeight: 700 }}><TriangleAlert className="ic" size="1em" /> Có dòng quá {GIOI_HAN_CHU} ký tự (tem: {GIOI_HAN_TEM}) — giấy 58 mm sẽ bị cắt / xuống dòng.</div>}
       {NHOM_CHU.map(([ten, dong]) => (
         <details key={ten} style={{ margin: "0.4rem 0" }}>
           <summary style={{ cursor: "pointer", fontWeight: 600 }}>{ten}</summary>
@@ -409,9 +409,9 @@ function ChuHoaDon({ c, setC, caiDat, size }) {
               <div key={k} style={{ display: "flex", gap: 8, alignItems: "center", padding: "3px 0", flexWrap: "wrap" }}>
                 <span style={{ minWidth: 150 }}>{nhan}</span>
                 <input style={{ flex: 1, minWidth: 160 }} value={c.chu[k]} onChange={(e) => sua(k, e.target.value)} />
-                <span style={{ fontSize: 11, color: dem.qua ? "#B42318" : "#8A847A", fontWeight: dem.qua ? 700 : 400 }}>{dem.dai}{Number.isFinite(gh) ? `/${gh}` : ""}</span>
+                <span style={{ fontSize: 11, color: dem.qua ? "var(--do)" : "var(--phu)", fontWeight: dem.qua ? 700 : 400 }}>{dem.dai}{Number.isFinite(gh) ? `/${gh}` : ""}</span>
                 {KHONG_AN.includes(k)
-                  ? <span style={{ fontSize: 11, color: "#8A847A", minWidth: 84 }}>luôn hiện</span>
+                  ? <span style={{ fontSize: 11, color: "var(--phu)", minWidth: 84 }}>luôn hiện</span>
                   : <button type="button" style={chip(!c.an[k])} onClick={() => an(k)}>{c.an[k] ? "Đang ẩn" : "Hiện"}</button>}
               </div>
             );
@@ -743,7 +743,7 @@ export default function InvoiceSettings() {
         <style>{`
           .invoice-settings { padding: 1rem; }
           .loading-container { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 50vh; gap: 1rem; }
-          .spinner { width: 40px; height: 40px; border: 3px solid #e2e8f0; border-top-color: #10b981; border-radius: 50%; animation: spin 1s linear infinite; }
+          .spinner { width: 40px; height: 40px; border: 3px solid var(--vien); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
           @keyframes spin { to { transform: rotate(360deg); } }
         `}</style>
       </div>
@@ -1238,76 +1238,71 @@ export default function InvoiceSettings() {
       <style>{`
         .invoice-settings { padding: 1rem; max-width: 1600px; margin: 0 auto; }
         .loading-container { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 50vh; gap: 1rem; }
-        .spinner { width: 40px; height: 40px; border: 3px solid #e2e8f0; border-top-color: #10b981; border-radius: 50%; animation: spin 1s linear infinite; }
+        .spinner { width: 40px; height: 40px; border: 3px solid var(--vien); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
         
         .settings-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem; }
         .settings-header h1 { margin: 0; font-size: 1.5rem; }
         .header-actions { display: flex; gap: 0.5rem; }
         
-        .btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 500; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
-        .btn-primary { background: #10b981; color: white; border: none; }
-        .btn-primary:hover { background: #059669; }
-        .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
-        .btn-outline { background: white; color: #374151; border: 1px solid #d1d5db; }
-        .btn-outline:hover { background: #f3f4f6; }
         
         
-        .preset-bar { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: #f8fafc; border-radius: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
-        .preset-label { font-weight: 500; color: #64748b; }
+        .settings-panel select, .settings-panel input:not([type=checkbox]):not([type=radio]):not([type=file]), .settings-panel textarea { border: 1px solid var(--vien); border-radius: 8px; padding: 0.3rem 0.5rem; background: #fff; }
+        .preset-bar { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: var(--kem); border-radius: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+        .preset-label { font-weight: 500; color: var(--phu); }
         .preset-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-        .preset-btn { padding: 0.375rem 0.75rem; border: 1px solid #d1d5db; border-radius: 4px; background: white; cursor: pointer; font-size: 0.875rem; transition: all 0.2s; }
-        .preset-btn:hover { border-color: #10b981; color: #10b981; }
-        .preset-btn.active { background: #10b981; color: white; border-color: #10b981; }
+        .preset-btn { padding: 0.375rem 0.75rem; border: 1px solid var(--vien); border-radius: 8px; background: var(--giay); cursor: pointer; font-size: 0.875rem; transition: all 0.2s; }
+        .preset-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .preset-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
         .size-selector { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
-        .size-selector select { padding: 0.375rem 0.5rem; border: 1px solid #d1d5db; border-radius: 4px; }
+        .size-selector select { padding: 0.375rem 0.5rem; border: 1px solid var(--vien); border-radius: 8px; }
         
         .settings-content { display: grid; grid-template-columns: 380px 1fr; gap: 1.5rem; }
         @media (max-width: 1024px) { .settings-content { grid-template-columns: 1fr; } }
         
-        .settings-panel { background: white; border-radius: 8px; border: 1px solid #e2e8f0; overflow: hidden; }
-        .settings-panel h2 { margin: 0; padding: 1rem; font-size: 1rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+        .settings-panel { background: var(--giay); border-radius: 16px; border: 1px solid var(--vien); overflow: hidden; }
+        .settings-panel h2 { margin: 0; padding: 1rem; font-size: 1rem; background: var(--kem); border-bottom: 1px solid var(--vien); }
         
-        .section { border-bottom: 1px solid #e2e8f0; }
+        .section { border-bottom: 1px solid var(--vien); }
         .section:last-child { border-bottom: none; }
         .section-header { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; cursor: pointer; background: #fafafa; user-select: none; }
-        .section-header:hover { background: #f0f0f0; }
-        .section-title { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 0.8rem; color: #374151; }
+        .section-header:hover { background: var(--kem); }
+        .section-title { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 0.8rem; color: var(--chu); }
         .align-buttons { display: flex; gap: 2px; }
-        .align-btn { padding: 4px 6px; border: 1px solid #d1d5db; background: white; cursor: pointer; color: #64748b; border-radius: 3px; }
-        .align-btn:hover { background: #f3f4f6; }
-        .align-btn.active { background: #10b981; color: white; border-color: #10b981; }
+        .align-btn { padding: 4px 6px; border: 1px solid var(--vien); background: var(--giay); cursor: pointer; color: var(--phu); border-radius: 3px; }
+        .align-btn:hover { background: var(--kem); }
+        .align-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
         .section-content { padding: 0.5rem 1rem 1rem; }
         
         .toggle-field { margin-bottom: 0.5rem; }
         .toggle-label { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; padding: 0.25rem 0; }
         .toggle-label input { display: none; }
-        .toggle-switch { width: 36px; height: 20px; background: #d1d5db; border-radius: 10px; position: relative; transition: background 0.2s; flex-shrink: 0; }
-        .toggle-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: white; border-radius: 50%; transition: transform 0.2s; }
-        .toggle-label input:checked + .toggle-switch { background: #10b981; }
+        .toggle-switch { width: 36px; height: 20px; background: var(--vien); border-radius: 10px; position: relative; transition: background 0.2s; flex-shrink: 0; }
+        .toggle-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: var(--giay); border-radius: 50%; transition: transform 0.2s; }
+        .toggle-label input:checked + .toggle-switch { background: var(--primary); }
         .toggle-label input:checked + .toggle-switch::after { transform: translateX(16px); }
-        .toggle-text { font-size: 0.875rem; color: #374151; }
+        .toggle-text { font-size: 0.875rem; color: var(--chu); }
         .toggle-input { margin-top: 0.375rem; margin-left: 44px; }
-        .toggle-input input { width: 100%; padding: 0.375rem 0.5rem; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.875rem; }
-        .toggle-input input:focus { outline: none; border-color: #10b981; }
+        .toggle-input input { width: 100%; padding: 0.375rem 0.5rem; border: 1px solid var(--vien); border-radius: 8px; font-size: 0.875rem; }
+        .toggle-input input:focus { outline: none; border-color: var(--primary); }
         
         .logo-field { display: flex; align-items: center; justify-content: space-between; }
         .logo-upload { display: flex; align-items: center; gap: 12px; }   /* ANH-XEM-1: nút Xoá logo nhô ra 6px — chừa chỗ cho nút Tải ảnh về */
         .logo-preview { position: relative; width: 40px; height: 40px; }
-        .logo-preview img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; border: 1px solid #e2e8f0; }
+        .logo-preview img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; border: 1px solid var(--vien); }
         .btn-remove-logo { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: #ef4444; color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-        .upload-btn { display: flex; align-items: center; gap: 0.25rem; padding: 0.375rem 0.5rem; background: #f3f4f6; border: 1px dashed #d1d5db; border-radius: 4px; cursor: pointer; font-size: 0.75rem; color: #64748b; }
-        .upload-btn:hover { background: #e5e7eb; }
-        .logo-loi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding: 0.5rem; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 4px; color: #b91c1c; font-size: 0.8rem; }
+        .upload-btn { display: flex; align-items: center; gap: 0.25rem; padding: 0.375rem 0.5rem; background: var(--kem); border: 1px dashed var(--vien); border-radius: 8px; cursor: pointer; font-size: 0.75rem; color: var(--phu); }
+        .upload-btn:hover { background: var(--dat-nhat); }
+        .logo-loi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding: 0.5rem; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; color: #b91c1c; font-size: 0.8rem; }
         
-        .preview-panel { background: white; border-radius: 8px; border: 1px solid #e2e8f0; overflow: hidden; }
-        .preview-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+        .preview-panel { background: var(--giay); border-radius: 16px; border: 1px solid var(--vien); overflow: hidden; }
+        .preview-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: var(--kem); border-bottom: 1px solid var(--vien); }
         .preview-header h2 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
         .preview-size-buttons { display: flex; gap: 0.25rem; }
-        .size-btn { padding: 0.375rem 0.75rem; border: 1px solid #d1d5db; background: white; cursor: pointer; font-size: 0.75rem; font-weight: 500; border-radius: 4px; }
-        .size-btn:hover { background: #f3f4f6; }
-        .size-btn.active { background: #1e293b; color: white; border-color: #1e293b; }
-        .preview-container { padding: 1.5rem; background: #f1f5f9; min-height: 600px; display: flex; justify-content: center; overflow: auto; }
+        .size-btn { padding: 0.375rem 0.75rem; border: 1px solid var(--vien); background: var(--giay); cursor: pointer; font-size: 0.75rem; font-weight: 500; border-radius: 8px; }
+        .size-btn:hover { background: var(--kem); }
+        .size-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .preview-container { padding: 1.5rem; background: var(--kem); min-height: 600px; display: flex; justify-content: center; overflow: auto; }
         
         @media (max-width: 640px) {
           .settings-header { flex-direction: column; align-items: stretch; }

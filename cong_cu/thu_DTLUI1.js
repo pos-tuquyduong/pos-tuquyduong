@@ -172,7 +172,7 @@ async function main() {
   const ql = boChuThichJs(DOCCL('pages', 'QuanLy', 'QuanLy.jsx'));
   k('A2b Cài đặt (/quan-ly): ← trong khối tiêu đề, trái tiêu đề; ô tìm nhanh vẫn nằm trong header', /<div className="tieu-de-hang"><NutLui\b[^>]*\/><TieuDeMan icon=\{LayoutGrid\} ten="Cài đặt" \/><\/div>/.test(ql) && /<input type="search"/.test(ql));
   const tram = boChuThichJs(DOCCL('pages', 'TramIn', 'index.jsx'));
-  k('A2d Trạm in: CẢ HAI nhánh vẽ (bình thường + "Quán chưa bật trạm in") đều có ← — đếm <NutLui ≥ 2', dem(tram, /<NutLui\b/g) >= 2, `${dem(tram, /<NutLui\b/g)} nút`);
+  k('A2d Trạm in: CẢ HAI nhánh vẽ (bình thường + "Quán chưa bật trạm in") đều có ← — cùng vẽ khối tiêu đề DAU (có NutLui) — 2 chỗ', /const DAU = <header[^\n]*<NutLui\b/.test(tram) && dem(tram, /\{DAU\}/g) === 2, `${dem(tram, /\{DAU\}/g)} chỗ`);
   const rep = boChuThichJs(DOCCL('pages', 'Reports.jsx'));
   k('A2e Báo cáo: ← chỉ khi mở ở /reports (pathname === \'/reports\'); /hom-nay là màn trên thanh dưới → KHÔNG ←', /pathname === '\/reports'/.test(rep) && /useLocation/.test(rep) && /\{[^{}]*pathname === '\/reports'[^{}]*&&\s*<NutLui\b|\{[^{}]*pathname === '\/reports'\s*\?\s*<NutLui\b|laBaoCao[\s\S]{0,80}<NutLui\b/.test(rep));
   const khongCo = [['Bán hàng', ['pages', 'BanHang', 'BanHangMoi.jsx']], ['Đơn hàng', ['pages', 'Orders.jsx']], ['Khách hàng', ['pages', 'Customers.jsx']]];

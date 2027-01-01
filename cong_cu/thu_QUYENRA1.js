@@ -69,7 +69,7 @@ const CHO_MAN = {
   'pages/Kho/SanPham.jsx': { manage_settings: 1, sua_mon_gia: 1 },   // ghép main: XOA-MON-1 nút Xoá món (manage_settings)
   'pages/Kho/index.jsx': { sua_mon_gia: 1 },
   'pages/QuanLy/QuanLy.jsx': { manage_settings: 1 },
-  'pages/QuanLy/menu.js': { manage_promotions: 4, manage_settings: 8, manage_users: 1 },   // GIAM-DOT-1: + nút Đợt giảm giá
+  'pages/QuanLy/menu.js': { manage_promotions: 4, manage_settings: 9, manage_users: 1 },   // GIAM-DOT-1: + nút Đợt giảm giá; CAI-DAT-GON-1: + nút Trạm in
   'pages/Settings.jsx': { manage_promotions: 2, manage_settings: 5 },   // vòng sửa 4: +2 dòng chữ "Nút Lưu phần này cần thêm quyền…"
 };
 const THEO_DOI = ['manage_users', 'manage_settings', 'sua_khach', 'sua_mon_gia', 'manage_promotions'];
@@ -172,8 +172,8 @@ async function main() {
   const the = doc('client', 'src', 'pages', 'CaiDat', 'theCaiDat.js'), menu = doc('client', 'src', 'pages', 'QuanLy', 'menu.js');
   k('T3c thẻ: packages = sua_khach (L21), loyalty = manage_promotions (Q5)', /packages: 'sua_khach'/.test(the) && /loyalty: 'manage_promotions'/.test(the));
   k('T3d menu Quản lý: Mã giảm giá = manage_promotions (L1), In bill & tem = manage_settings (L2), Điểm & quà = manage_promotions (Q5)',
-    /ten: 'Mã giảm giá', to: '\/discount-codes', quyen: 'manage_promotions'/.test(menu) && /ten: 'In bill & tem', to: '\/invoice-settings', quyen: 'manage_settings'/.test(menu)
-    && /ten: 'Điểm & quà', to: '\/settings\?the=loyalty', quyen: 'manage_promotions'/.test(menu));
+    /ten: 'Mã giảm giá', icon: '\w+', to: '\/discount-codes', quyen: 'manage_promotions'/.test(menu) && /ten: 'In bill & tem', icon: '\w+', to: '\/invoice-settings', quyen: 'manage_settings'/.test(menu)
+    && /ten: 'Điểm & quà', icon: '\w+', to: '\/settings\?the=loyalty', quyen: 'manage_promotions'/.test(menu));
   const app = doc('client', 'src', 'App.jsx');
   k('T3e App.jsx gác /hom-nay (view_reports), /refunds (approve_refund), /invoice-settings (manage_settings) — L17',
     /path="hom-nay" element=\{<CanQuyen quyen="view_reports"><Reports \/><\/CanQuyen>\}/.test(app)

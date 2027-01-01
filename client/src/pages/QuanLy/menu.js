@@ -1,5 +1,5 @@
 /**
- * QuanLy/menu.js — menu POS (BH-2, chủ quán duyệt 27.10) và 4 nhóm trang Cài đặt (đường /quan-ly; GIAO-DIEN-6 đổi chữ tab "Quản lý" → "Cài đặt", TÊN VAI TRÒ "Quản lý" giữ) (GIAO-DIEN-2; GON-MENU-1 bỏ khối Món & giá; GON-MENU-2 bỏ khối Tiền & báo cáo). HÀM THUẦN: không React, không mạng.
+ * QuanLy/menu.js — menu POS (BH-2, chủ quán duyệt 27.10) và 8 nhóm trang Cài đặt (đường /quan-ly; GIAO-DIEN-6 đổi chữ tab "Quản lý" → "Cài đặt", TÊN VAI TRÒ "Quản lý" giữ) (GIAO-DIEN-2; GON-MENU-1 bỏ khối Món & giá; GON-MENU-2 bỏ khối Tiền & báo cáo). HÀM THUẦN: không React, không mạng.
  * Chỉ dời đường dẫn: mọi đường cũ vẫn mở được (App.jsx), quyền giữ đúng như từng mục cũ. Bài thử: cong_cu/thu_BH2.js.
  * `coQuyen(tên)` = hasPermission của AuthContext. Icon do Layout.jsx gắn theo đường dẫn.
  */
@@ -44,49 +44,61 @@ export const soDo = (to, so) => (SO_CUA[to] && Number(so?.[SO_CUA[to]]) > 0 ? Nu
 /** VIEC-DUYET-1 A1: "Việc hôm nay" đã dời khỏi Kho — dấu trang cũ /kho?muc=viec mở /viec; mục khác của Kho → null (Kho mở như thường). */
 export const duongKhoCu = (muc) => (muc === 'viec' ? '/viec?tab=hom-nay' : null);
 
-// Lối thêm trên màn đã có (App.jsx bọc ThanhLoi quanh màn, không sửa màn): Đơn hàng → Hoàn tiền. (Số dư đã gộp vào trang Khách hàng — GIAO-DIEN-1 C.)
+// Lối thêm cạnh tiêu đề màn đã có (ThanhLoi.jsx): Đơn hàng → Hoàn tiền. (Số dư đã gộp vào trang Khách hàng — GIAO-DIEN-1 C.)
 const LOI_THEM = {
   orders: [{ to: '/refunds', ten: 'Hoàn tiền', quyen: 'approve_refund' }],
 };
 export const loiThem = (man, coQuyen) => (LOI_THEM[man] || []).filter((l) => hien(coQuyen, l.quyen));
 
-// GIAO-DIEN-2: 4 nhóm của trang Quản lý (M1; GON-MENU-1: món · nhóm · giá · in phiếu kho về Kho; GON-MENU-2: Báo cáo / Đối soát chỉ mở từ mục "Báo cáo", Hoàn tiền từ màn Đơn hàng), mỗi nút mở THẲNG đúng màn. `quyen` = ĐÚNG quyền thẻ / màn trước đây; `tuKhoa` cho ô tìm nhanh.
-// GIAO-DIEN-4 E1: mỗi nhóm có `icon` (TÊN icon lucide — QuanLy.jsx ánh xạ, menu.js vẫn thuần) và `mau` (vang · lam · do · luc = lớp .ql-mau-* ở index.css).
-// `?the=` = mã thẻ trong CaiDat/theCaiDat.js (QUYEN_THE). Thẻ `packages` (gói tạm ngưng) cố ý không có nút; `signup`, `rewards` mở từ màn Điểm & quà.
+// CAI-DAT-GON-1 (chủ quán duyệt 01.01.2027): 8 nhóm theo việc, mỗi nút mở THẲNG đúng màn. `icon` = TÊN icon lucide (QuanLy.jsx ánh xạ, menu.js vẫn thuần), `mau` = lớp .ql-mau-* ở
+// index.css, `tt` = tên phần ở GET /settings/tom-tat (chữ "đang đặt thế nào" bên phải). `?the=` = mã thẻ trong CaiDat/theCaiDat.js (QUYEN_THE). Thẻ `packages` (gói tạm ngưng) cố ý
+// không có nút; `signup`, `rewards` mở từ màn Điểm & quà. Hộ kinh doanh và Kết nối Linh Mai là mục KÍN (PIN chủ quán › Cài đặt riêng): không có nút, không có từ khoá tìm.
 const NHOM_QUAN_LY = [
-  { ten: 'Khách & thẻ', icon: 'Users', mau: 'lam', nut: [
-    { ten: 'Hạng thành viên', to: '/settings?the=tiers', quyen: 'manage_promotions', tuKhoa: ['hang vang', 'kim cuong', 'the thanh vien', 'goi hang'] },
-    { ten: 'Điểm & quà', to: '/settings?the=loyalty', quyen: 'manage_promotions', tuKhoa: ['tich diem', 'doi qua', 'kho qua', 'khach moi'] },
-    { ten: 'Gói nạp tiền', to: '/settings?the=goiNap', quyen: 'manage_products', tuKhoa: ['nap tien', 'goi nap', 'gift card'] },   // QUA-TANG-1: thẻ này có cả khối Gift card
-  ] },
   { ten: 'Khuyến mãi', icon: 'Megaphone', mau: 'do', nut: [
-    { ten: 'Mã giảm giá', to: '/discount-codes', quyen: 'manage_promotions', tuKhoa: ['ma chiet khau', 'voucher', 'khuyen mai'] },
-    { ten: 'Giờ vàng', to: '/settings?the=flash', quyen: 'manage_settings', tuKhoa: ['flash sale', 'giam gia gio'] },
-    { ten: 'Đợt giảm giá', to: '/settings?the=dotGiam', quyen: 'manage_settings', tuKhoa: ['khai truong', 'giam gia dot', 'sale'] },   // GIAM-DOT-1
-    { ten: 'Chương trình', to: '/settings?the=chuongTrinh', quyen: 'manage_promotions', tuKhoa: ['khuyen mai', 'combo'] },
-    { ten: 'Quảng cáo trên App', to: '/settings?the=quangCao', quyen: 'manage_settings', tuKhoa: ['banner', 'app khach'] },
-    { ten: 'Thông báo cho khách', to: '/thong-bao', quyen: 'gui_thong_bao_khach', tuKhoa: ['gui tin', 'thong bao', 'tin khuyen mai', 'mon moi'] },   // THONG-BAO-KM-1
+    { ten: 'Mã giảm giá', icon: 'TicketPercent', to: '/discount-codes', quyen: 'manage_promotions', tuKhoa: ['ma chiet khau', 'voucher', 'khuyen mai'], tt: 'maGiam' },
+    { ten: 'Giờ vàng', icon: 'Zap', to: '/settings?the=flash', quyen: 'manage_settings', tuKhoa: ['flash sale', 'giam gia gio'], tt: 'flash' },
+    { ten: 'Đợt giảm giá', icon: 'Tag', to: '/settings?the=dotGiam', quyen: 'manage_settings', tuKhoa: ['khai truong', 'giam gia dot', 'sale'], tt: 'dotGiam' },   // GIAM-DOT-1
+    { ten: 'Chương trình', icon: 'Gift', to: '/settings?the=chuongTrinh', quyen: 'manage_promotions', tuKhoa: ['khuyen mai', 'combo'], tt: 'chuongTrinh' },
   ] },
-  { ten: 'Nhân viên', icon: 'UserCog', mau: 'lam', nut: [
-    { ten: 'Tài khoản nhân viên', to: '/settings?the=users', quyen: 'manage_users', tuKhoa: ['nguoi dung', 'mat khau', 'tai khoan'] },
-    { ten: 'Ai được làm gì', to: '/settings?the=permissions', quyen: 'chi_chu_quan', tuKhoa: ['phan quyen', 'quyen han'] },
-    { ten: 'Nhật ký Cài đặt', to: '/nhat-ky-cai-dat', quyen: 'xem_nhat_ky_cai_dat', tuKhoa: ['nhat ky', 'lich su cai dat', 'khoi phuc', 'ai doi'] },   // NHATKY-CAIDAT-1
-    { ten: 'Nhật ký hoạt động', to: '/nhat-ky-hoat-dong', quyen: 'chi_chu_quan', tuKhoa: ['nhat ky hoat dong', 'ai lam gi', 'lich su', 'dang nhap', 'sua khach', 'huy don', 'hoan tien'] },   // NHAT-KY-1: chỉ chủ quán (không trao được)
+  { ten: 'Khách & thẻ', icon: 'Users', mau: 'lam', nut: [
+    { ten: 'Hạng thành viên', icon: 'Crown', to: '/settings?the=tiers', quyen: 'manage_promotions', tuKhoa: ['hang vang', 'kim cuong', 'the thanh vien', 'goi hang'], tt: 'tiers' },
+    { ten: 'Điểm & quà', icon: 'Star', to: '/settings?the=loyalty', quyen: 'manage_promotions', tuKhoa: ['tich diem', 'doi qua', 'kho qua', 'khach moi'], tt: 'loyalty' },
+    { ten: 'Gói nạp tiền', icon: 'Wallet', to: '/settings?the=goiNap', quyen: 'manage_products', tuKhoa: ['nap tien', 'goi nap', 'gift card'], tt: 'goiNap' },   // QUA-TANG-1: thẻ này có cả khối Gift card
+    { ten: 'Đánh giá Google', icon: 'MapPin', to: '/settings?the=danhGia', quyen: 'qt_hoa_don', tuKhoa: ['google maps', 'moi danh gia', 'review', 'link google'], tt: 'danhGia' },   // DANH-GIA-1
   ] },
-  { ten: 'Cài đặt quán', icon: 'Store', mau: 'vang', nut: [
-    { ten: 'Thông tin quán & giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['thong tin quan', 'ten quan', 'ho kinh doanh', 'dang ky kinh doanh', 'ma so thue', 'gio hoat dong', 'dong cua'] },   // GIAO-DIEN-6: chữ nút = tiêu đề trang (Settings.jsx TEN_THE.gioHoatDong); "giờ mở cửa" nằm trong tên nên ô tìm vẫn ra
-    { ten: 'Âm thanh', to: '/settings?the=amThanh', quyen: 'manage_settings', tuKhoa: ['am thanh', 'chuong', 'tieng bao', 'chuong don app'] },   // AM-THANH-1
-    { ten: 'Giao hàng', to: '/settings?the=giaoHang', quyen: 'manage_settings', tuKhoa: ['ship', 'ahamove', 'phi giao'] },
-    { ten: 'Bán trên sàn', to: '/settings?the=kenh', quyen: 'manage_products', tuKhoa: ['grab', 'shopee', 'be', 'xanh sm', 'kenh ban', 'san'] },   // KENH-1a
-    { ten: 'In bill & tem', to: '/invoice-settings', quyen: 'manage_settings', tuKhoa: ['may in', 'hoa don', 'tem', 'bill'] },
-    { ten: 'Màn khách', to: '/settings?the=manKhach', quyen: 'manage_settings', tuKhoa: ['man hinh khach', 'may tinh bang'] },
-    { ten: 'Cỡ ly', to: '/settings?the=coLy', quyen: 'chi_chu_quan', tuKhoa: ['co ly', 'size', 'ly lon', 'he so'] },   // CO-LY-1
-    { ten: 'PIN chủ quán', to: '/settings?the=pin', quyen: 'chi_chu_quan', tuKhoa: ['ma pin', 'doi pin', 'mat khau', 'cai dat rieng', 'doi ho', 'chuyen ho'] },   // chỉ chủ quán: không vai trò nào có quyền này
-    { ten: 'Sao lưu', to: '/settings?the=backup', quyen: 'export_data', tuKhoa: ['backup', 'khoi phuc', 'google drive'] },
-    { ten: 'Nhãn món (Mới · Hot · Bán chạy · Đặc biệt)', to: '/settings?the=nhanMon', quyen: ['chi_chu_quan', 'qt_hoa_don'], tuKhoa: ['nhan mon', 'moi', 'hot', 'ban chay', 'dac biet', 'anh nhom', 'nhieu uu dai', 'so ngay moi'] },   // ANH-O-2: chữ nút = TEN_THE.nhanMon
-    { ten: 'Nhu cầu món', to: '/settings?the=nhuCau', quyen: 'chi_chu_quan', tuKhoa: ['nhu cau', 'gan nhu cau', 'bang tick'] },   // ANH-O-2
-    { ten: 'App khách hàng', to: '/settings?the=appKh', quyen: ['chi_chu_quan', 'qt_hoa_don', 'qt_ban_khong_kiem', 'qt_thong_bao', 'qt_xoa_tk_khach'], tuKhoa: ['app', 'noi dung app'] },
-    { ten: 'Đánh giá Google', to: '/settings?the=danhGia', quyen: 'qt_hoa_don', tuKhoa: ['google maps', 'moi danh gia', 'review', 'link google'] },   // DANH-GIA-1
+  { ten: 'App & tin nhắn', icon: 'Smartphone', mau: 'lam', nut: [
+    { ten: 'App khách hàng', icon: 'Smartphone', to: '/settings?the=appKh', quyen: ['chi_chu_quan', 'qt_hoa_don', 'qt_ban_khong_kiem', 'qt_thong_bao', 'qt_xoa_tk_khach'], tuKhoa: ['app', 'noi dung app'] },
+    { ten: 'Quảng cáo', icon: 'Image', to: '/settings?the=quangCao', quyen: 'manage_settings', tuKhoa: ['banner', 'app khach'], tt: 'quangCao' },
+    { ten: 'Gửi thông báo', icon: 'BellRing', to: '/thong-bao', quyen: 'gui_thong_bao_khach', tuKhoa: ['gui tin', 'thong bao', 'tin khuyen mai', 'mon moi'] },   // THONG-BAO-KM-1
+    { ten: 'Chữ gửi khách', icon: 'MessageSquareText', to: '/settings?the=chuKhach', quyen: 'sua_chu_khach', tuKhoa: ['chu tren bill', 'noi dung chuyen khoan', 'loi cam on', 'tin nhan'] },   // CHU-KHACH-1
+  ] },
+  { ten: 'Món bán', icon: 'CupSoda', mau: 'luc', nut: [
+    { ten: 'Nhãn món', icon: 'Sparkles', to: '/settings?the=nhanMon', quyen: ['chi_chu_quan', 'qt_hoa_don'], tuKhoa: ['nhan mon', 'moi', 'hot', 'ban chay', 'dac biet', 'anh nhom', 'nhieu uu dai', 'so ngay moi'], tt: 'nhanMon' },   // ANH-O-2
+    { ten: 'Nhu cầu món', icon: 'HeartPulse', to: '/settings?the=nhuCau', quyen: 'chi_chu_quan', tuKhoa: ['nhu cau', 'gan nhu cau', 'bang tick'], tt: 'nhuCau' },   // ANH-O-2
+    { ten: 'Cỡ ly', icon: 'Ruler', to: '/settings?the=coLy', quyen: 'chi_chu_quan', tuKhoa: ['co ly', 'size', 'ly lon', 'he so'], tt: 'coLy' },   // CO-LY-1
+    { ten: 'Bán trên sàn', icon: 'ShoppingBag', to: '/settings?the=kenh', quyen: 'manage_products', tuKhoa: ['grab', 'shopee', 'be', 'xanh sm', 'kenh ban', 'san'], tt: 'kenh' },   // KENH-1a
+  ] },
+  { ten: 'Máy ở quầy', icon: 'MonitorCog', mau: 'vang', nut: [
+    { ten: 'In bill & tem', icon: 'Receipt', to: '/invoice-settings', quyen: 'manage_settings', tuKhoa: ['may in', 'hoa don', 'tem', 'bill'] },
+    { ten: 'Trạm in', icon: 'Printer', to: '/tram-in', quyen: ['manage_settings', 'qt_may_in'], tuKhoa: ['may in', 'in lai', 'hoc kho tem', 'khoa tram'], tt: 'tramIn' },   // P17
+    { ten: 'Màn khách', icon: 'Tablet', to: '/settings?the=manKhach', quyen: 'manage_settings', tuKhoa: ['man hinh khach', 'may tinh bang'], tt: 'manKhach' },
+    { ten: 'Âm thanh', icon: 'Volume2', to: '/settings?the=amThanh', quyen: 'manage_settings', tuKhoa: ['am thanh', 'chuong', 'tieng bao', 'chuong don app'] },   // AM-THANH-1
+  ] },
+  { ten: 'Quán', icon: 'Store', mau: 'vang', nut: [
+    { ten: 'Thông tin & giờ mở', icon: 'Clock', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['thong tin quan', 'ten quan', 'dang ky kinh doanh', 'ma so thue', 'gio hoat dong', 'gio mo cua', 'dong cua'], tt: 'gioHoatDong' },
+    { ten: 'Trạng thái quán', icon: 'CirclePause', to: '/trang-thai-quan', quyen: 'chi_chu_quan', tuKhoa: ['test', 'tam dung', 'ban thu', 'ban that', 'tap huan'], tt: 'trangThaiQuan' },   // BAN-THAT-1
+    { ten: 'Giao hàng', icon: 'Bike', to: '/settings?the=giaoHang', quyen: 'manage_settings', tuKhoa: ['ship', 'ahamove', 'phi giao'], tt: 'giaoHang' },
+  ] },
+  { ten: 'Nhân viên', icon: 'UserCog', mau: 'luc', nut: [
+    { ten: 'Tài khoản', icon: 'KeyRound', to: '/settings?the=users', quyen: 'manage_users', tuKhoa: ['nguoi dung', 'mat khau', 'tai khoan'], tt: 'users' },
+    { ten: 'Ai được làm gì', icon: 'ListChecks', to: '/settings?the=permissions', quyen: 'chi_chu_quan', tuKhoa: ['phan quyen', 'quyen han'] },
+    { ten: 'Nhật ký hoạt động', icon: 'History', to: '/nhat-ky-hoat-dong', quyen: 'chi_chu_quan', tuKhoa: ['nhat ky hoat dong', 'ai lam gi', 'lich su', 'dang nhap', 'sua khach', 'huy don', 'hoan tien'] },   // NHAT-KY-1: chỉ chủ quán (không trao được)
+    { ten: 'Nhật ký Cài đặt', icon: 'FileClock', to: '/nhat-ky-cai-dat', quyen: 'xem_nhat_ky_cai_dat', tuKhoa: ['nhat ky', 'lich su cai dat', 'khoi phuc', 'ai doi'] },   // NHATKY-CAIDAT-1
+  ] },
+  { ten: 'An toàn & dữ liệu', icon: 'ShieldCheck', mau: 'do', nut: [
+    { ten: 'PIN chủ quán', icon: 'Lock', to: '/settings?the=pin', quyen: 'chi_chu_quan', tuKhoa: ['ma pin', 'doi pin', 'mat khau', 'cai dat rieng'], tt: 'pin' },   // không nhắc tên mục nằm trong Cài đặt riêng
+    { ten: 'Sao lưu', icon: 'CloudUpload', to: '/settings?the=backup', quyen: 'export_data', tuKhoa: ['backup', 'khoi phuc', 'google drive'], tt: 'backup' },
+    { ten: 'Dọn dữ liệu thử', icon: 'Eraser', to: '/don-thu', quyen: 'chi_chu_quan', tuKhoa: ['don thu', 'xoa thu', 'khai truong'] },   // KH-SDT-1
   ] },
 ];
 
