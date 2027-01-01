@@ -1784,13 +1784,16 @@ async function beginTransaction() {
     }
   };
   return {
-    /** BAN-THAT-2: nhiều câu trong MỘT lượt gửi (kho ở xa: mỗi lượt là một vòng mạng, giao dịch kéo dài thì kho cắt). ds = [[sql, thamSo]] → [{ rows, changes }] cùng thứ tự; hỏng một câu → ném, như chay. */
-    async batch(ds) {
-      const ra = [];
-      if (ds.length && !tx) ra.push(await chay(...ds[0]));   // câu đầu mở giao dịch, đi đường chay để được chờ khi kho bận
-      const con = ds.slice(ra.length).map(([sql, params]) => ({ sql, args: sanitizeArgs(params || []) }));
-      if (con.length) ra.push(...await chayKho(() => tx.batch(con)).catch(nemLoiGhi));
-      return ra.map((k) => ({ rows: k.rows.map((row) => ({ ...row })), changes: k.rowsAffected }));
+    /** BAN-THAT-2: nhiều câu gửi CÙNG LÚC theo đúng thứ tự — kho ở xa thì cả loạt đi chung một vòng mạng (hrana gom lệnh chờ của một luồng vào một lượt gửi), giao dịch
+     *  không kéo dài tới mức kho cắt. Từng câu vẫn qua chay (có hạn, đổi lỗi mạng). ds = [[sql, thamSo]] → [{ rows, changes }]. Một câu hỏng → đợi cả loạt xong rồi ném lỗi
+     *  đầu tiên; nơi gọi rollback. Chỉ dùng khi câu sau không cần kết quả câu trước trả về máy chủ. */
+    async nhieu(ds) {
+      const gui = ([sql, params]) => chay(sql, params || []);
+      const dau = ds.length && !tx ? [await gui(ds[0])] : [];   // câu đầu mở giao dịch: chờ được khi kho bận
+      const con = await Promise.allSettled(ds.slice(dau.length).map(gui));
+      const loi = con.find((k) => k.status === 'rejected');
+      if (loi) throw loi.reason;
+      return [...dau, ...con.map((k) => k.value)].map((k) => ({ rows: k.rows.map((row) => ({ ...row })), changes: k.rowsAffected }));
     },
     async query(sql, params = []) {
       const result = await chay(sql, params);

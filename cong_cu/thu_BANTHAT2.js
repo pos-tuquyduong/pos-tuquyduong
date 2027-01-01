@@ -220,8 +220,9 @@ const DUOC_DOI = ['pos_orders', 'pos_order_items', 'pos_order_log', 'pos_invoice
     const { trong } = await DV.docDonVi({ query: q }, { now: getNow(), theoKhach: BG.THEO_KHACH });
     for (const id of g) { for (const d of trong.get(id).don) giuDon.add(Number(d)); for (const s of trong.get(id).sdt) giuSdt.add(s); }
     const bbTruoc = await batBien(); truoc = await chup(); seq = J(await sqlSeq());
-    const TX = require(path.join(path.dirname(require.resolve('@libsql/client')), 'sqlite3.js')).Sqlite3Transaction.prototype, gocTx = {}, luotGui = { n: 0 };   // đếm lượt gửi của giao dịch (mỗi lượt = một vòng mạng ở Turso)
-    for (const ten of ['execute', 'batch', 'commit']) { gocTx[ten] = TX[ten]; TX[ten] = function dem(...b2) { luotGui.n++; return gocTx[ten].apply(this, b2); }; }
+    // đếm lượt gửi của giao dịch: lệnh gọi lúc không còn lệnh nào đang chờ = một vòng mạng mới (mỗi lệnh giả trễ 3 ms; lệnh vẫn chạy đúng thứ tự gọi)
+    const TX = require(path.join(path.dirname(require.resolve('@libsql/client')), 'sqlite3.js')).Sqlite3Transaction.prototype, gocTx = {}, luotGui = { n: 0, cho: 0 };
+    for (const ten of ['execute', 'batch', 'commit']) { gocTx[ten] = TX[ten]; TX[ten] = async function dem(...b2) { if (!luotGui.cho++) luotGui.n++; try { return await gocTx[ten].apply(this, b2); } finally { await new Promise((ok) => { setTimeout(ok, 3); }); luotGui.cho--; } }; }
     const r = await gui({ ma: x.ma, go: '  bán   thật ', ...c });
     Object.assign(TX, gocTx);
     sau = await chup();
@@ -300,6 +301,16 @@ const DUOC_DOI = ['pos_orders', 'pos_order_items', 'pos_order_log', 'pos_invoice
     k('H4 không sổ nào lệch', (await batBien()).size === 0, [...await batBien()].slice(0, 3));
     await db.run('DELETE FROM pos_ban_that'); x = await xem(); const than = { ma: x.ma, giu: [], xoa: x.don_vi.filter((d) => !d.an).map((d) => d.id) };
     const [a, b] = await Promise.all([gui(than), gui(than)]); k('H5 hai máy cùng bấm: đúng một máy được', [a.status, b.status].sort().join() === '200,409', [a, b]);
+  });
+
+  await chay('H2. Gửi nhiều câu một lượt trong giao dịch', async () => {
+    const mo = () => db.beginTransaction(), dem = () => mot("SELECT COUNT(*) FROM pos_settings WHERE key LIKE 'bt2_%'"), ghi = (k2, v) => ['INSERT INTO pos_settings (key, value) VALUES (?, ?)', [k2, v]];
+    let t = await mo(); const r = await t.nhieu([ghi('bt2_a', '1'), ["UPDATE pos_settings SET value = value || 'x' WHERE key = ?", ['bt2_a']], ["SELECT value FROM pos_settings WHERE key = 'bt2_a'"], ghi('bt2_b', null)]);
+    k('H2a đúng thứ tự: câu sau thấy câu trước, kết quả trả đúng chỗ', r.length === 4 && r[0].changes === 1 && r[2].rows[0].value === '1x' && r[3].changes === 1, r); await t.rollback();
+    k('H2b huỷ thì không còn dòng nào', await dem() === 0);
+    t = await mo(); let loi2 = ''; try { await t.nhieu([ghi('bt2_a', '1'), ['INSERT INTO bang_khong_co VALUES (1)'], ghi('bt2_b', '2')]); } catch (e) { loi2 = e.message; } await t.rollback();
+    k('H2c một câu hỏng → báo đúng lỗi, huỷ sạch', /bang_khong_co/.test(loi2) && await dem() === 0, loi2);
+    t = await mo(); k('H2d danh sách rỗng', J(await t.nhieu([])) === '[]'); await t.nhieu([ghi('bt2_a', '1')]); await t.commit(); k('H2e chốt thì còn', await dem() === 1); await db.run("DELETE FROM pos_settings WHERE key LIKE 'bt2_%'");
   });
 
   await chay('I. Số hoá đơn, sao lưu', async () => {

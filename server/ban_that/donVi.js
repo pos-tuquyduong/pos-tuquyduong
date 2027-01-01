@@ -30,7 +30,7 @@ const CAU_DAY = `
   UNION SELECT id, parent_phone, 0 FROM pos_orders
   UNION SELECT order_id, claimed_phone, 0 FROM pos_signup_codes UNION SELECT order_id, diem_nhan_phone, 0 FROM pos_signup_codes UNION SELECT order_id, nhap_phone, 0 FROM pos_signup_codes`;
 
-/** Mọi câu đọc, gửi MỘT lượt (giao dịch: batch; xem trước: song song). */
+/** Mọi câu đọc, gửi MỘT lượt (giao dịch: nhieu; xem trước: song song). */
 const cacCau = (now, theoKhach) => ({
   don: [`SELECT o.id, o.code, o.created_at, o.customer_name, o.total, o.status, COALESCE(o.transfer_amount, 0) AS ck, COALESCE(o.cash_amount, 0) AS tm, COALESCE(o.san_tra, 0) AS san,
       EXISTS (SELECT 1 FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id WHERE p.order_id = o.id) AS app,
@@ -53,8 +53,8 @@ const cacCau = (now, theoKhach) => ({
   qua: ["SELECT customer_phone AS sdt, COUNT(*) AS n FROM pos_doi_qua WHERE loai = 'hien_vat' AND trang_thai = 'chua_nhan' AND hoan_luc IS NULL GROUP BY customer_phone"],
 });
 
-/** Gửi nhiều câu một lượt → mảng [dòng]. `q` = giao dịch (có batch) hoặc kho. */
-const docNhieu = async (q, ds) => (q.batch ? (await q.batch(ds)).map((k) => k.rows) : Promise.all(ds.map(([sql, ts = []]) => q.query(sql, ts))));
+/** Gửi nhiều câu một lượt → mảng [dòng]. `q` = giao dịch (có nhieu) hoặc kho. */
+const docNhieu = async (q, ds) => (q.nhieu ? (await q.nhieu(ds)).map((k) => k.rows) : Promise.all(ds.map(([sql, ts = []]) => q.query(sql, ts))));
 
 /** Còn gì của từng khách: Map SĐT → { chu: [câu], nap }. */
 function conGi(d, now) {

@@ -3,7 +3,7 @@
  * tải bản sao → gõ chữ + PIN → xoá trong MỘT giao dịch. Hỏng ở bất kỳ câu nào → không xoá gì.
  * Câu đầu của giao dịch ghi dấu pos_ban_that (id = 1): bấm đôi, hai máy cùng bấm → máy sau đụng khoá. Danh sách đọc lại TRONG giao dịch và so `ma`: có đơn / nạp mới từ
  * lúc xem → 409, xem lại. Số tự tăng của mọi bảng giữ nguyên: mã đơn, mã phiên cũ không bao giờ trỏ sang đơn mới.
- * Kho ở xa (Turso): giao dịch chỉ gửi vài lượt (batch) — mỗi câu một lượt thì gần tám mươi vòng mạng, kho cắt giữa chừng và quầy khác phải chờ.
+ * Kho ở xa (Turso): giao dịch chỉ gửi vài lượt (tx.nhieu) — mỗi câu một lượt thì gần tám mươi vòng mạng, kho cắt giữa chừng và quầy khác phải chờ.
  */
 const { query, queryOne, beginTransaction } = require('../database');
 const { getNow } = require('../utils/helpers');
@@ -110,7 +110,7 @@ async function xoa(tx, { don, sdt, tienVe }, now) {
   for (const r of quaTra) cau.push(['UPDATE pos_reward_catalog SET con = con + ? WHERE id = ? AND con IS NOT NULL', [so(r.n), r.reward_id]]);
 
   const dem = {};
-  for (const [i, k] of (await tx.batch(cau)).entries()) if (xoaO.has(i) && k.changes) dem[xoaO.get(i)] = (dem[xoaO.get(i)] || 0) + k.changes;
+  for (const [i, k] of (await tx.nhieu(cau)).entries()) if (xoaO.has(i) && k.changes) dem[xoaO.get(i)] = (dem[xoaO.get(i)] || 0) + k.changes;
   return { dem, tong: Object.values(dem).reduce((t, n) => t + n, 0) };
 }
 
