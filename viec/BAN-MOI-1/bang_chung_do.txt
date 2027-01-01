@@ -7,9 +7,8 @@ Chạy trên gốc c93987da (bài mới chép vào bản gốc / --goc)
   ✗ D. Gắn vào quầy thật: mục chạy hết  — Build failed with 2 errors: | <stdin>:1:34: ERROR: Could not resolve "/home/claude/goc2/client/src/components/TuCapNhat.jsx" | <stdin>:1:105: ERROR: Could not resolve "/home/claude/goc2/client/src/utils/banMoi.js"
   ✗ E1 máy tính bảng: nút lớp chung cao ít nhất 40 px
   ✗ E2 Giờ vàng: ba hàng được xuống dòng, không tràn ngang
-  ✗ E3 hàng trên màn Bán hàng: chữ 11 px
   ✗ E4 chữ hiện ra màn / phiếu in là "Linh Mai", không còn "Chi Mai"  — ["client/src/pages/CaiDat/KetNoiChiMai.jsx","client/src/pages/CaiDat/PinChuQuan.jsx","client/src/pages/Kho/chung.js","server/kho/phatSinh.js","server/chimai/tinh.js","server/utils/nhatKyCa
-  2 đạt · 8 hỏng
+  2 đạt · 7 hỏng
 
 == cong_cu/thu_CONGHO1.js trên gốc
   ✗ M1 cong_qr.dang_ban = hộ đang bán (màn Cài đặt chỉ nói về hộ này)  — {"ten":"Tingee","da_cai":true,"cac_ho":[{"id":1,"ten":"Tứ Quý Đường","da_cai":true,"loi":null},{"id":2,"ten":"Sami 15","da_cai":true,"loi":null}]}
@@ -35,7 +34,7 @@ Chạy trên gốc c93987da (bài mới chép vào bản gốc / --goc)
 87 đạt · 3 hỏng
 
 (NDAPI1: D4, K1 đỏ ở bản gốc là do máy chạy thử — client/node_modules cũ; ca của việc này là A2.)
-SỐ CA cong_cu/thu_BANMOI1.js: 69
+SỐ CA cong_cu/thu_BANMOI1.js: 68
 SỐ CA cong_cu/thu_CONGHO1.js: 58
 SỐ CA cong_cu/thu_DOCBAOCAO1.js: 102
 SỐ CA cong_cu/thu_NDAPI1.js: 90

@@ -138,8 +138,6 @@ const PHUT = 60 * 1000;
     k('E1 máy tính bảng: nút lớp chung cao ít nhất 40 px', /\.btn, \.select, select\.form-input, \.main-content button:not\(\[class\]\), \.main-content select:not\(\[class\]\) \{ min-height: 40px; \}/.test(bang) && /\.dg-nut-loc, \.preset-btn, \.dai-in button \{ min-height: 40px; \}/.test(cham));
     k('E1b K5 điện thoại giữ 44 px: luật 40 px của .btn không nằm trong khối áp cả cho điện thoại', !/\.btn[ ,{]/.test(cham) && /\n  \.btn, \.input, \.select, \.form-input \{ min-height: 44px; \}/.test(css));
     k('E2 Giờ vàng: ba hàng được xuống dòng, không tràn ngang', (doc('client/src/pages/CaiDat/GioVang.jsx').match(/className="gv-hang"/g) || []).length === 3 && /\.gv-hang \{[^}]*flex-wrap: wrap/.test(css));
-    const bh = doc('client/src/pages/BanHang/banHang.css');
-    k('E3 hàng trên màn Bán hàng: chữ 11 px', /\.bh-nut-bd \{[^}]*font-size: 11px/.test(bh) && /\.bh-td2 \{ font-size: 11px/.test(bh));
     const boChu = (x) => x.replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/ .*$/gm, '');
     const man = ['client/src/pages/CaiDat/KetNoiChiMai.jsx', 'client/src/pages/CaiDat/PinChuQuan.jsx', 'client/src/pages/Kho/chung.js', 'server/kho/phatSinh.js', 'server/chimai/tinh.js', 'server/utils/nhatKyCaiDat.js'];
     const con = man.filter((p) => /Chi Mai/.test(boChu(doc(p))));

@@ -15,7 +15,7 @@ const CHAM = ['pointerdown', 'keydown', 'input'];
 export const HOP = '[role="dialog"], [role="alertdialog"], dialog[open], .modal, .bh-lop, [class$="-nen"]:not(img), [class*="-nen "]:not(img), [style*="position: fixed"]';
 
 export default function TuCapNhat() {
-  const { pathname, state } = useLocation();   // chỉ xét đường dẫn: đổi ?the= / ?muc= có khi vẫn là màn cũ
+  const { pathname, state } = useLocation();   // chỉ xét đường dẫn: đổi ?the= / ?muc= có khi vẫn ở nguyên màn
   const luc = useRef(Date.now());
   const cham = useRef(false);
   const dangHoi = useRef(false);
