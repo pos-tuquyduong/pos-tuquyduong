@@ -27,7 +27,7 @@ const nap = (f) => { try { return require(path.join(SV, 'ban_that', f)); } catch
 
 // Danh sách viết TAY (không đọc bang.js)
 const PHAI_TRONG = ['kho_phieu', 'kho_phieu_dong', 'kho_lo', 'kho_anh_phieu', 'kho_chot', 'kho_dien_bien', 'kho_lam_lai', 'kho_lam_lai_dong', 'pos_thue_so', 'pos_thue_so_dc', 'pos_thue_nop',
-  'pos_kenh_chuyen', 'pos_ho_doi', 'pos_nhat_ky_hoat_dong', 'pos_sync_logs', 'pos_stock_pending'];
+  'pos_ho_doi', 'kho_dien_bien_xem', 'pos_export_logs', 'pos_nhat_ky_hoat_dong', 'pos_sync_logs', 'pos_stock_pending'];
 const PHAI_NGUYEN = ['pos_products', 'pos_nhom_mon', 'pos_co_ly', 'pos_mon_co', 'pos_chuong_trinh', 'pos_kenh', 'pos_gia_kenh', 'pos_dot_giam', 'pos_packages', 'pos_goi_nap', 'pos_gift_card_menh_gia', 'pos_mau_voucher',
   'pos_membership_tiers', 'pos_quang_cao', 'pos_anh_mon', 'kho_nguyen_lieu', 'kho_cong_thuc', 'kho_san_pham', 'kho_dinh_muc', 'kho_nha_cung_cap', 'kho_quy_cach', 'kho_viec_mau', 'kho_nhat_ky_sua', 'pos_customers', 'pos_khach_dia_chi',
   'pos_kh_dong_y', 'pos_kh_passkey', 'pos_qua_da_nhan', 'pos_xoa_tai_khoan', 'pos_khoa_khach', 'tb_thiet_bi', 'tb_km_tin', 'pos_users', 'pos_permissions', 'pos_settings', 'pos_nhat_ky_cai_dat', 'pos_ho_kd', 'pos_thue_luat',
@@ -35,15 +35,21 @@ const PHAI_NGUYEN = ['pos_products', 'pos_nhom_mon', 'pos_co_ly', 'pos_mon_co', 
 const BANG_KHACH = { pos_wallets: 'phone', pos_balance_transactions: 'customer_phone', pos_point_transactions: 'customer_phone', pos_voucher_grants: 'customer_phone', pos_customer_packages: 'customer_phone',
   pos_membership_purchases: 'customer_phone', pos_doi_qua: 'customer_phone' };
 
+// bảng chỉ xoá một phần, hoặc đếm lại
+const DUOC_DOI = ['pos_orders', 'pos_order_items', 'pos_order_log', 'pos_invoice_logs', 'pos_refund_requests', 'pos_damage_logs', 'pos_promotion_usage', 'pos_signup_codes', 'pos_gift_card', 'pos_giao_bao_phi', 'pos_giao_chuyen',
+  'pos_ma_ahamove_dung', 'pos_lenh_in', 'pos_don_kenh', 'pos_don_ct', 'pos_don_combo', 'pos_hoan_tien', 'pos_hoan_tien_mat', 'pos_phien_thanh_toan', 'pos_don_app', 'pos_payos_su_kien', 'pos_tien_ve_xu_ly', 'pos_so_hoa_don',
+  'pos_giao_tin', 'pos_discount_codes', 'pos_reward_catalog', 'pos_gioi_thieu', 'pos_yeu_cau', 'pos_man_khach_quay', 'kho_viec', 'kho_anh_viec', 'pos_doi_soat_ghi', 'pos_kenh_chuyen'];
+
 (async () => {
   const m = await dungMay();   // đặt kho tạm TRƯỚC khi nạp mã máy chủ
   const X = nap('xoaThu.js'), BG = nap('bang.js'), DV = nap('donVi.js'), P = nap('phien.js');
   const { db, ctx } = m, q = (s, a) => db.query(s, a), mot = async (s, a) => Number(Object.values((await q(s, a))[0] || { x: NaN })[0]);
   const goi = (ai, mth, url, b) => (ctx.goiThang || ctx.goi)(ai, mth, url, b);
   const { getNow } = require(path.join(SV, 'utils', 'helpers.js'));
-  for (const kb of KICH_BAN) await kb.chay(ctx).catch(() => {});
+  const hongDung = [];   // kịch bản nào dựng hỏng cũng phải thấy
+  for (const kb of KICH_BAN) await kb.chay(ctx).catch((e) => hongDung.push(`${kb.ten}: ${e.message}`));
   const K = await dung(m), doc = taoDoc(K);
-  for (const [i, d] of [...DON.filter((_, j) => j % 3 === 0), ...DON_2B].entries()) for (const kenh of d.kenh === 'ca_hai' ? [i % 2 ? 'app' : 'quay'] : [d.kenh]) await chayMot(K, doc, d, kenh).catch(() => {});
+  for (const [i, d] of [...DON.filter((_, j) => j % 3 === 0), ...DON_2B].entries()) for (const kenh of d.kenh === 'ca_hai' ? [i % 2 ? 'app' : 'quay'] : [d.kenh]) await chayMot(K, doc, d, kenh).catch((e) => hongDung.push(`${d.ma}: ${e.message}`));
   await db.run("INSERT INTO pos_users (id, username, password, display_name, role, is_active) VALUES (9100, 'ql_thu', 'x', 'Quản lý', 'manager', 1)");
   ctx.token.ql = require(path.join(GOC, 'node_modules', 'jsonwebtoken')).sign({ userId: 9100, pv: 0 }, process.env.JWT_SECRET);
 
@@ -51,6 +57,8 @@ const BANG_KHACH = { pos_wallets: 'phone', pos_balance_transactions: 'customer_p
   const now = getNow(), nay = now.slice(0, 10), homQua = new Date(Date.parse(`${nay}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
   const chen = async (bang, o) => Number((await db.run(`INSERT INTO ${bang} (${Object.keys(o).join(', ')}) VALUES (${Object.keys(o).map(() => '?').join(', ')})`, Object.values(o))).lastInsertRowid);
   await K.dot(null); await K.gioVang(null);
+  const chuyen = (order_id, them) => chen('pos_giao_chuyen', { order_id, ten_nhan: 'A', sdt_nhan: '0900000000', dia_chi: 'Hà Nội', loai_xe: 'BIKE', nhan_luc: now, tao_luc: now, phi_khach: 0, ...them });
+  const phMau = (await q("SELECT * FROM pos_phien_thanh_toan WHERE cach = 'payos' LIMIT 1"))[0], phMoi = async (them) => { const { id: _b, ...cot } = phMau; return chen('pos_phien_thanh_toan', { ...cot, order_id: null, phone: null, phone_me: null, trang_thai: 'huy', ma_gui: null, ...them }); };
   const phaiDuoc = (r) => { if (!r.success) throw new Error('dựng đơn mẫu hỏng: ' + J(r)); return r; };
   const MON = [{ product_id: K.mon.C.id, sx_product_type: K.mon.C.sx_product_type, sx_product_id: K.mon.C.sx_product_id, quantity: 2 }];   // 2 × 29.500 = 59.000: chẵn nghìn, không sinh tiền lẻ vào ví
   const banLe = async (them = {}) => { const don = { items: MON, ...them }, t = phaiDuoc(await goi('chu', 'POST', '/orders/tinh-thu', don)); return phaiDuoc(await goi('chu', 'POST', '/orders', { ...don, payment_method: 'cash', cash_amount: t.total, cash_received: t.total })); };
@@ -104,6 +112,7 @@ const BANG_KHACH = { pos_wallets: 'phone', pos_balance_transactions: 'customer_p
   let x = null;
 
   await chay('A. Mọi bảng đều đã được xếp loại', async () => {
+    k('A0 mọi kịch bản mẫu dựng được', hongDung.length === 0, hongDung);
     const ten = (await q("SELECT name FROM sqlite_master WHERE type = 'table'")).map((r) => r.name);
     k('A1 không bảng nào chưa kê', !!BG && BG.bangLa(ten).length === 0, BG?.bangLa(ten) || 'chưa có bang.js');
     const ke = BG ? [...BG.GIU, ...BG.XOA, ...Object.keys(BG.THEO_DON), ...Object.keys(BG.THEO_KHACH), ...BG.RIENG] : [];
@@ -111,6 +120,8 @@ const BANG_KHACH = { pos_wallets: 'phone', pos_balance_transactions: 'customer_p
     const coDon = []; for (const t of ten.filter((y) => !/^(_sao_luu|sqlite)/.test(y))) if ((await q(`PRAGMA table_info("${t}")`)).some((c) => c.name === 'order_id')) coDon.push(t);
     k('A3 bảng nào có cột mã đơn cũng đi theo đơn, theo khách hoặc có câu riêng, không bị bỏ quên ở nhóm Giữ', !!BG && coDon.length > 20 && coDon.every((t) => !BG.GIU.includes(t)), coDon.filter((t) => BG?.GIU.includes(t)));
   });
+  k('A4 nhóm Giữ = MỌI bảng trừ đúng các bảng viết tay ở đầu bài (dời một bảng sang nhóm khác là đỏ)', !!BG && J([...BG.GIU].sort()) === J((await q("SELECT name FROM sqlite_master WHERE type = 'table'")).map((r) => r.name)
+    .filter((t) => !/^(_sao_luu|sqlite)/.test(t) && !PHAI_TRONG.includes(t) && !(t in BANG_KHACH) && !DUOC_DOI.includes(t)).sort()), BG?.GIU.filter((t) => DUOC_DOI.includes(t)));
   if (!X) return;
 
   await chay('B. Ai được mở, xem không ghi gì', async () => {
@@ -142,8 +153,29 @@ const BANG_KHACH = { pos_wallets: 'phone', pos_balance_transactions: 'customer_p
     const moi = dv.flatMap((d) => d.can.map((c) => [d.id, c])); k('C10 dây chỉ trỏ tới dòng có thật', moi.length > 0 && moi.every(([, c]) => !!cua(c)));
   });
 
+  await chay('C2. Mọi dây đơn ↔ khách', async () => {
+    // mỗi dây dựng MỘT đơn tiền mặt không khách + đúng một dòng nối tới một khách riêng → chỉ dây đó nối được hai bên. Xong thì gỡ ra (không để sổ lệch cho mục sau)
+    const go = [], noi = [];
+    const them = async (ten, chat, lam) => { const kh = await K.khach({}), id = (await banLe()).order.id; await chen('pos_point_transactions', { customer_phone: kh.sdt, type: 'earn', points: 1, reason: 'dây', created_by: 'day', created_at: now }); go.push(...await lam(id, kh.sdt)); noi.push({ ten, chat, id, sdt: kh.sdt }); };
+    const dongMoi = (bang, o) => chen(bang, o).then((id) => [`DELETE FROM ${bang} WHERE id = ${id}`]);
+    await them('sổ ví (ví người nhà trả, hoàn, tiền lẻ)', true, (id, s) => dongMoi('pos_balance_transactions', { customer_phone: s, type: 'adjust', amount: 0, balance_before: 0, balance_after: 0, order_id: id, created_at: now }));
+    await them('mua gói', true, (id, s) => dongMoi('pos_customer_packages', { customer_phone: s, package_id: 1, order_id: id, total_qty: 1, delivered_qty: 0, status: 'x', created_at: now }));
+    await them('lấy từ gói', true, async (id, s) => { const g = await dongMoi('pos_customer_packages', { customer_phone: s, package_id: 1, total_qty: 1, delivered_qty: 0, status: 'x', created_at: now }); await db.run('UPDATE pos_orders SET customer_package_id = (SELECT MAX(id) FROM pos_customer_packages) WHERE id = ?', [id]); return [`UPDATE pos_orders SET customer_package_id = NULL WHERE id = ${id}`, ...g]; });
+    await them('mua thẻ', true, (id, s) => dongMoi('pos_membership_purchases', { customer_phone: s, tier_id: K.hang.vang, tier_name: 'Vàng', price_paid: 0, order_id: id, purchased_at: now, expires_at: now }));
+    await them('dùng voucher', true, (id, s) => dongMoi('pos_voucher_grants', { code: 'DAY1', customer_phone: s, status: 'used', granted_at: now, used_order_id: id }));
+    await them('điểm', false, (id, s) => dongMoi('pos_point_transactions', { customer_phone: s, type: 'earn', points: 0, order_id: id, reason: 'dây', created_at: now }));
+    await them('ví mẹ ghi trên đơn', false, async (id, s) => { await db.run('UPDATE pos_orders SET parent_phone = ? WHERE id = ?', [s, id]); return [`UPDATE pos_orders SET parent_phone = NULL WHERE id = ${id}`]; });
+    for (const cot of ['claimed_phone', 'diem_nhan_phone', 'nhap_phone']) await them(`mã bill ${cot}`, false, async (id, s) => { const cu = await q('SELECT id FROM pos_signup_codes WHERE order_id = ?', [id]);
+      if (cu.length) { await db.run(`UPDATE pos_signup_codes SET ${cot} = ? WHERE id = ?`, [s, cu[0].id]); return [`UPDATE pos_signup_codes SET ${cot} = NULL WHERE id = ${cu[0].id}`]; } return dongMoi('pos_signup_codes', { code: `DAY${cot}`, order_id: id, issued_at: now, [cot]: s }); });
+    const d = await DV.docDonVi({ query: q }, { now: getNow(), theoKhach: BG.THEO_KHACH });
+    for (const n of noi) { const a = [...d.trong].find(([, c]) => c.don.includes(Number(n.id)))[0], b = [...d.trong].find(([, c]) => c.sdt.includes(n.sdt))[0];
+      k(`C2 dây ${n.ten}: ${n.chat ? 'đi cùng nhau thành một dòng' : 'giữ đơn thì phải giữ khách, khách thì tuỳ chọn'}`, n.chat ? a === b : a !== b && DV.keoTheo(d.donVi, [a]).has(b) && !DV.keoTheo(d.donVi, [b]).has(a), [a, b]); }
+    for (const c of go) await db.run(c);
+    x = await xem();   // các đơn mẫu vừa thêm là đơn thật của bài: danh sách mới
+  });
+
   await chay('D. Từ chối: không xoá một dòng nào', async () => {
-    const BO = ['pos_pin_chu_quan', 'pos_phien_test'], truoc = bamKho(await chup(), BO), het = chia(dv, []);   // hai bảng này ghi lượt gõ PIN, lượt test
+    const BO = ['pos_pin_chu_quan', 'pos_phien_test'], truoc = bamKho(await chup(), BO), het = chia(x.don_vi, []);   // hai bảng này ghi lượt gõ PIN, lượt test
     const thu = async (ten, than, ma, code, ai) => { const r = await gui({ ma: x.ma, ...het, ...than }, ai); k(ten, r.status === ma && r.code === code, r); };
     await thu('D1 sai PIN', { pin: '0000' }, 400, 'PIN_CHU_QUAN_SAI');
     await thu('D2 gõ sai chữ', { go: 'BAN THAT' }, 400, 'CHU_XAC_NHAN_SAI');
@@ -156,23 +188,40 @@ const BANG_KHACH = { pos_wallets: 'phone', pos_balance_transactions: 'customer_p
     await goi('chu', 'POST', '/ban-that/bat', { pin: PIN_CHU }); await thu('D9 đang test', {}, 409, 'DANG_TEST'); await goi('chu', 'POST', '/ban-that/tat', {}); k('D9b đã tắt test', P.phienNay() === null);
     await db.run("CREATE TRIGGER hong BEFORE DELETE ON pos_orders BEGIN SELECT RAISE(ABORT, 'hong'); END"); const r = await gui({ ma: x.ma, ...het }); await db.run('DROP TRIGGER hong');
     k('D10 hỏng ở câu cuối → báo lỗi', r.status >= 500, r);
+    const phQr = await phMoi({ trang_thai: 'cho', het_han: '2099-01-01T00:00:00', ma_payos: 990009 }); await thu('D10b còn mã QR chờ khách quét', {}, 409, 'DANG_DO'); await db.run('DELETE FROM pos_phien_thanh_toan WHERE id = ?', [phQr]);
+    const cg = await chuyen(donLe2, { trang_thai: 'dang_tim' }); await thu('D10c còn chuyến giao đang chạy', {}, 409, 'DANG_DO'); await db.run('DELETE FROM pos_giao_chuyen WHERE id = ?', [cg]);
     k('D11 sau mọi lần từ chối: kho y nguyên từng dòng', bamKho(await chup(), BO) === truoc && await mot('SELECT COUNT(*) FROM pos_ban_that') === 0);
     const don1 = (await banLe()).order?.id; const r2 = await gui({ ma: x.ma, ...het });
     k('D12 có đơn mới bán sau lúc xem → từ chối, đơn mới còn', r2.status === 409 && r2.code === 'DANH_SACH_DA_DOI' && await mot('SELECT COUNT(*) FROM pos_orders WHERE id = ?', [don1]) === 1, r2);
   });
 
+  // thứ phải giữ một phần: sàn đã chuyển, mã Ahamove đã gọi xe, tiền về đã tự vào ví, màn khách đang nhớ phiên cũ
+  const san = (await q("SELECT k.order_id, k.kenh_id, DATE(o.created_at) AS ngay FROM pos_don_kenh k JOIN pos_orders o ON o.id = k.order_id WHERE o.status = 'completed' ORDER BY k.id"))[0], tuan0 = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+  const thu2 = tuan0(san.ngay, -((new Date(`${san.ngay}T00:00:00Z`).getUTCDay() + 6) % 7));
+  const chuyenGiu = await chen('pos_kenh_chuyen', { kenh_id: san.kenh_id, tuan_tu: thu2, so_tien: 314170, nguoi: 'chu', luc: now }), chuyenBo = await chen('pos_kenh_chuyen', { kenh_id: san.kenh_id, tuan_tu: tuan0(thu2, -7), so_tien: 1000, nguoi: 'chu', luc: now });
+  const maAha = await chen('pos_ma_ahamove', { ma: 'AHATHU', kieu: 'chung', kieu_giam: 'tien', gia_tri: 5000, luot_tong: 5, tao_luc: now, nguoi_tao: 'chu', lo: 'x' });
+  const donAha = (await banLe()).order.id, donAha2 = (await banLe()).order.id;
+  for (const [id, ma] of [[donAha, 'AHA-THAT'], [donAha2, null]]) { await chuyen(id, { ma_ahamove: ma, trang_thai: 'xong' }); await chen('pos_ma_ahamove_dung', { ma_id: maAha, order_id: id, trang_thai: 'dung', luc: now, che_do: 'quan_giu' }); }
+  const khMuon = await K.khach({ vi: 60000 });
+  const phVi = await phMoi({ phone: khMuon.sdt, ma_payos: 990001 }), phBo = await phMoi({ phone: khNap0.sdt, ma_payos: 990002 });
+  for (const [ma, n] of [[990001, 1], [990002, 2]]) await chen('pos_payos_su_kien', { khoa: `sepay:vi_${n}`, ma_payos: ma, so_tien: 60000, ket_qua: 'vao_vi', ly_do: 'tiền về muộn', du_lieu: '{}', luc: now });
+  await db.run("INSERT INTO pos_man_khach_quay (id, ma, ma_het_han, phien_id, hien, tao_luc) VALUES ('quay-bt2', '123456', '', ?, '{}', ?)", [phBo, now]);
   let giuDon = new Set(), giuSdt = new Set(), truoc = null, sau = null, seq = null;
   await chay('E. Giữ một phần', async () => {
     x = await xem(); const d2 = x.don_vi;
     const chonKhach = d2.filter((d) => d.nhom === 'khach' && !d.an).filter((_, i) => i % 3 === 0).map((d) => d.id);
-    const muon = [...chonKhach, dOf(donDiem), dOf(donLe), dOf(donMa1), dOf(donCu), dOf(gift2), `t:${veA}`, `k:${khQua.sdt}`, `k:${khGift.sdt}`, ...d2.filter((d) => d.nhom === 'ngan_hang' && d.id[0] === 'd').filter((_, i) => i % 2).map((d) => d.id)]
-      .filter((i) => ![`k:${khQua2.sdt}`, `k:${khNap0.sdt}`].includes(i));
+    const muon = [...chonKhach, dOf(donDiem), dOf(donLe), dOf(donMa1), dOf(donCu), dOf(gift2), `t:${veA}`, `k:${khQua.sdt}`, `k:${khGift.sdt}`, `k:${khMuon.sdt}`, dOf(san.order_id), ...d2.filter((d) => d.nhom === 'ngan_hang' && d.id[0] === 'd').filter((_, i) => i % 2).map((d) => d.id)]
+      .filter((i) => ![`k:${khQua2.sdt}`, `k:${khNap0.sdt}`, dOf(donAha), dOf(donAha2)].includes(i));
     const c = chia(d2, muon), g = DV.keoTheo(d2, c.giu);
     const { trong } = await DV.docDonVi({ query: q }, { now: getNow(), theoKhach: BG.THEO_KHACH });
     for (const id of g) { for (const d of trong.get(id).don) giuDon.add(Number(d)); for (const s of trong.get(id).sdt) giuSdt.add(s); }
     const bbTruoc = await batBien(); truoc = await chup(); seq = J(await sqlSeq());
+    const TX = require(path.join(path.dirname(require.resolve('@libsql/client')), 'sqlite3.js')).Sqlite3Transaction.prototype, gocTx = {}, luotGui = { n: 0 };   // đếm lượt gửi của giao dịch (mỗi lượt = một vòng mạng ở Turso)
+    for (const ten of ['execute', 'batch', 'commit']) { gocTx[ten] = TX[ten]; TX[ten] = function dem(...b2) { luotGui.n++; return gocTx[ten].apply(this, b2); }; }
     const r = await gui({ ma: x.ma, go: '  bán   thật ', ...c });
+    Object.assign(TX, gocTx);
     sau = await chup();
+    k('E0 giao dịch gửi ít lượt (kho ở xa): dưới 15 lượt', luotGui.n > 0 && luotGui.n < 15, luotGui.n);
     k('E1 bấm được (chữ thường, dư khoảng trắng vẫn nhận)', r.status === 200 && r.tong_dong > 500, r);
     const bbSau = [...await batBien()].filter((l) => !bbTruoc.has(l)); k('E2 sổ sách không lệch thêm chỗ nào', bbSau.length === 0, bbSau);
     k('E3 đơn còn lại đúng bằng các đơn được giữ', giuDon.size > 20 && J((await q('SELECT id FROM pos_orders ORDER BY id')).map((o) => Number(o.id))) === J([...giuDon].sort((a, b) => a - b)), [giuDon.size, sau.get('pos_orders').length]);
@@ -180,7 +229,7 @@ const BANG_KHACH = { pos_wallets: 'phone', pos_balance_transactions: 'customer_p
     const cotDon = []; for (const t of sau.keys()) if (!/^_sao_luu/.test(t) && (await q(`PRAGMA table_info("${t}")`)).some((y) => y.name === 'order_id')) cotDon.push(t);
     const cuaDon = (c2, t) => c2.get(t).filter((d) => giuDon.has(Number(JSON.parse(d).order_id)));
     const lech = cotDon.filter((t) => !(t in BANG_KHACH) && J(cuaDon(truoc, t)) !== J(cuaDon(sau, t))); k('E4 đơn được giữ: mọi dòng món, in, giao, hoàn, phiên QR… còn nguyên từng chữ', cotDon.length > 20 && lech.length === 0, lech);
-    const sot = cotDon.filter((t) => !(t in BANG_KHACH) && t !== 'pos_so_hoa_don').filter((t) => sau.get(t).some((d) => { const i = JSON.parse(d).order_id; return i != null && !giuDon.has(Number(i)); })); k('E5 đơn bị xoá: không sót dòng nào', sot.length === 0, sot);
+    const sot = cotDon.filter((t) => !(t in BANG_KHACH) && !['pos_so_hoa_don', 'pos_ma_ahamove_dung'].includes(t)).filter((t) => sau.get(t).some((d) => { const i = JSON.parse(d).order_id; return i != null && !giuDon.has(Number(i)); })); k('E5 đơn bị xoá: không sót dòng nào', sot.length === 0, sot);
     k('E5b chính dòng đơn được giữ không đổi', J(sau.get('pos_orders')) === J(truoc.get('pos_orders').filter((d) => giuDon.has(Number(JSON.parse(d).id)))));
     for (const [t, cot] of Object.entries(BANG_KHACH)) k(`E6 ${t}: khách được giữ còn đủ, khách về 0 sạch`, J(sau.get(t)) === J(truoc.get(t).filter((d) => giuSdt.has(JSON.parse(d)[cot]))), [truoc.get(t).length, sau.get(t).length]);
     k('E6b có cả khách giữ lẫn khách về 0', giuSdt.size > 15 && !giuSdt.has(khQua2.sdt) && await mot('SELECT COUNT(*) FROM pos_wallets WHERE phone = ?', [khNap0.sdt]) === 0 && truoc.get('pos_wallets').length > sau.get('pos_wallets').length);
@@ -198,14 +247,22 @@ const BANG_KHACH = { pos_wallets: 'phone', pos_balance_transactions: 'customer_p
     k('E14 voucher của khách về 0 chết hẳn (mã không dùng được nữa), của khách được giữ còn', [...vcT].some((c3) => !vcS.has(c3)) && [...vcT].filter((c3) => !vcS.has(c3)).every((c3) => !ma2.has(c3)) && [...vcS].every((c3) => ma2.has(c3) || !truoc.get('pos_discount_codes').some((d) => JSON.parse(d).code.toUpperCase() === c3)));
     k('E15 quà hiện vật phát ở lượt thử trả lại kho quà', await mot('SELECT con FROM pos_reward_catalog WHERE id = ?', [quaId]) === 8);
     k('E16 giới thiệu: lời mời chưa chốt còn, lời đã thưởng trên đơn thử thì bỏ', await mot("SELECT COUNT(*) FROM pos_gioi_thieu WHERE duoc_moi = '0988000001'") === 1 && await mot("SELECT COUNT(*) FROM pos_gioi_thieu WHERE duoc_moi = '0988000002'") === 0);
+    const co = (t, cot, v) => sau.get(t).some((d) => JSON.parse(d)[cot] === v);
+    k('E19 sổ "sàn đã chuyển": tuần còn đơn sàn được giữ thì giữ, tuần khác bỏ', giuDon.has(Number(san.order_id)) && co('pos_kenh_chuyen', 'id', chuyenGiu) && !co('pos_kenh_chuyen', 'id', chuyenBo));
+    k('E20 mã Ahamove: chuyến đã gọi xe thật thì mã vẫn tính đã dùng, chưa gọi xe thì nhả', co('pos_ma_ahamove_dung', 'order_id', donAha) && !co('pos_ma_ahamove_dung', 'order_id', donAha2) && !giuDon.has(donAha));
+    k('E21 tiền về đã tự cộng vào ví: giữ khách thì giữ cả báo tiền về, khách về 0 thì bỏ', co('pos_phien_thanh_toan', 'id', phVi) && co('pos_payos_su_kien', 'ma_payos', 990001) && !co('pos_phien_thanh_toan', 'id', phBo) && !co('pos_payos_su_kien', 'ma_payos', 990002));
+    k('E22 màn khách không còn nhớ bill cũ, máy vẫn ghép', co('pos_man_khach_quay', 'id', 'quay-bt2') && !co('pos_man_khach_quay', 'phien_id', phBo));
+    const khacTay = [...truoc.keys()].filter((t) => t !== 'pos_ban_that' && !PHAI_TRONG.includes(t) && !(t in BANG_KHACH) && !DUOC_DOI.includes(t) && J(truoc.get(t)) !== J(sau.get(t))); k('E7b mọi bảng khác (kể cả bản chép cũ) không đổi một chữ', khacTay.length === 0, khacTay);
     k('E17 số tự tăng không quay lại: mã đơn cũ không trỏ nhầm sang đơn mới', J((await sqlSeq()).filter((s) => s.name !== 'pos_doi_soat_ghi')) === J(JSON.parse(seq).filter((s) => s.name !== 'pos_doi_soat_ghi')));
     k('E18 khoá ngoại không gãy', (await q('PRAGMA foreign_key_check')).length === 0);
   });
 
   await chay('F. Khoá hẳn, quầy bán được ngay', async () => {
-    const y = await xem(); k('F1 trang báo đã bán thật, không còn danh sách', y.da_ban_that?.giu_don === giuDon.size && !y.don_vi && !J(y.da_ban_that).includes('09'), y);
+    const y = await xem(); k('F1 trang báo đã bán thật, không còn danh sách', y.da_ban_that?.giu_don === giuDon.size && !y.don_vi && !/0\d{9}/.test(J(y.da_ban_that)), y);
     const t2 = bamKho(await chup(), ['pos_pin_chu_quan']); const r = await gui({ ma: x.ma, giu: [], xoa: [] });
     k('F2 bấm lần hai → từ chối, không xoá gì', r.status === 409 && r.code === 'DA_BAN_THAT' && bamKho(await chup(), ['pos_pin_chu_quan']) === t2, r);
+    const het1 = await goi('chu', 'POST', '/orders', { items: MON, payment_method: 'cash', cash_amount: 59000, cash_received: 59000 }); k('F2a kho về 0 thì chưa bán được, màn đã báo trước', het1.code === 'HET_HANG' && x.can_hang === true, [het1.code, x.can_hang]);
+    const cu409 = await goi('chu', 'POST', '/don-thu/liet-ke', { truoc_ngay: homQua }); k('F2c công cụ dọn cũ đóng hẳn sau khi bán thật', cu409.status === 409 && cu409.code === 'DA_BAN_THAT', cu409);
     const pc = await phaChe(); k('F2b tồn về 0, pha chế phiếu mới là bán được ngay', pc.status === 200, pc);
     const cu = new Set(truoc.get('pos_orders').map((d) => JSON.parse(d).code)), moi = await banLe();
     k('F3 bán đơn mới được, số đơn không trùng đơn cũ', moi.success && !cu.has(moi.order.code) && moi.order.id > Math.max(...truoc.get('pos_orders').map((d) => JSON.parse(d).id)), moi.order?.code || moi);
@@ -262,10 +319,14 @@ const BANG_KHACH = { pos_wallets: 'phone', pos_balance_transactions: 'customer_p
     for (let i = 0; i < 400; i++) { ngauNhien = U.datChon(dv, ngauNhien, [hien[rd(hien.length)].id], rd(2) ? 'giu' : 'xoa').chon; if (i % 20 === 19) { const day = U.datChon(dv, {}, hien.filter((d) => !ngauNhien[d.id]).map((d) => d.id), 'xoa').chon; const c = { ...day, ...ngauNhien }; const t = U.thanGui(c); if (U.chuaChon(dv, ngauNhien) === 0 && X.docChon(dv, t).loi) sai++; if ([...DV.keoTheo(dv, U.thanGui(ngauNhien).giu)].some((id) => ngauNhien[id] === 'xoa')) sai++; } }
     k('J6 bấm lung tung 400 lần: không bao giờ ra lựa chọn mà máy chủ từ chối', sai === 0, sai);
     const X0 = { dang_test: false, dang_do: [], don_vi: ds, chu: 'BÁN THẬT' }, du = U.datChon(ds, {}, ds.filter((d) => !d.an).map((d) => d.id), 'xoa').chon, t = (o) => U.conThieu({ x: X0, chon: du, daTai: true, go: 'bán thật', ...o });
+    const c9 = { d1: 'giu', k1: 'giu', k2: 'xoa' }; k('J7a có đơn mới: dòng y như cũ giữ lựa chọn, dòng mới hoặc đã đổi hỏi lại', J(U.giuLuaChon(ds, [ds[0], { ...ds[3], so_don: 9 }, ds[4], { id: 'moi', can: [], so_don: 1 }], c9)) === J({ d1: 'giu', k2: 'xoa' }) && J(U.giuLuaChon(null, ds, {})) === '{}');
+    k('J7b cộng đúng số đơn, số tiền sẽ giữ, sẽ xoá', J(U.cong([{ id: 'a', so_don: 2, tien: 5000 }, { id: 'b', so_don: 1, tien: 700 }, { id: 'c', so_don: 1, tien: 1 }], { a: 'giu', b: 'xoa' }, 'giu')) === J({ don: 2, tien: 5000 }));
     k('J7 thiếu gì nói nấy, đủ cả mới bấm được', t({}) === '' && /test/.test(t({ x: { ...X0, dang_test: true } })) && /2 đơn App/.test(t({ x: { ...X0, dang_do: ['2 đơn App chưa làm xong'] } })) && /Còn 6 dòng/.test(t({ chon: {} })) && /bản sao/.test(t({ daTai: false })) && /Gõ chữ/.test(t({ go: 'ban that' })), [t({}), t({ chon: {} })]);
     k('J8 gõ kiểu iPhone (dấu rời) vẫn nhận', U.dungChu('BÁN THẬT'.normalize('NFD'), 'BÁN THẬT') && !U.dungChu('BÁN', 'BÁN THẬT'));
     const man = fs.readFileSync(path.join(CL, 'BanThat', 'XoaThu.jsx'), 'utf8'), trang = fs.readFileSync(path.join(CL, 'BanThat', 'BanThat.jsx'), 'utf8'), menu = fs.readFileSync(path.join(CL, 'QuanLy', 'menu.js'), 'utf8');
     k('J9 nút xoá luôn qua phép "còn thiếu", rồi mới hỏi PIN', /const bam = \(\) => \{ if \(thieu\) \{ setLoi\(thieu\); return; \} setLoi\(''\); setHoi\(true\); \};/.test(man) && /conThieu\(\{ x, chon, daTai, go \}\)/.test(man) && /onClick=\{bam\}/.test(man) && (man.match(/setHoi\(true\)/g) || []).length === 1);
+    k('J9b đơn đang Giữ không bao giờ tự thành Xoá: phải qua hộp hỏi', /if \(gia === 'xoa' && r\.keo\) \{[\s\S]{0,420}setHoiKeo\([\s\S]{0,420}return;\s*\}\s*ap\(r\)/.test(man) && /<HopHoi hoi=\{hoiKeo\}/.test(man));
+    k('J9c ô PIN nói rõ xoá bao nhiêu đơn, bao nhiêu tiền; màn báo trước kho về 0', /tieuDe=\{`Xoá \$\{so\(bo\.don\)\} đơn \(\$\{so\(bo\.tien\)\}đ\)/.test(man) && /x\.can_hang && /.test(man) && /đóng cửa/.test(man));
     k('J10 nút nằm ở trang Trạng thái quán, ẩn lúc đang test; menu không còn mục "Dọn dữ liệu thử" cũ', /\{cd && !cd\.phien && <XoaThu \/>\}/.test(trang) && !/Dọn dữ liệu thử/.test(menu));
   });
 })().catch((e) => k('bài sập', false, e.stack)).finally(() => { inRa(`\n  ${dat} đạt · ${hong} hỏng\n`); process.exit(hong || !dat ? 1 : 0); });

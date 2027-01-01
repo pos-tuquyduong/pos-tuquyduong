@@ -30,19 +30,19 @@ const GIU = [
 ];
 const XOA = [
   'kho_lam_lai_dong', 'kho_lam_lai', 'kho_anh_phieu', 'kho_phieu_dong', 'kho_lo', 'kho_phieu', 'kho_chot', 'kho_dien_bien', 'kho_dien_bien_xem', 'pos_stock_pending',   // kho: phần phát sinh, tồn về 0
-  'pos_thue_so_dc', 'pos_thue_so', 'pos_thue_nop', 'pos_doi_soat_ghi', 'pos_ho_doi', 'pos_kenh_chuyen',   // sổ thuế, két, đối soát
+  'pos_thue_so_dc', 'pos_thue_so', 'pos_thue_nop', 'pos_doi_soat_ghi', 'pos_ho_doi',   // sổ thuế, két, đối soát
   'pos_nhat_ky_hoat_dong', 'pos_sync_logs', 'pos_export_logs',   // nhật ký lúc chạy thử (chủ quán 01.01 F3)
 ];
 const THEO_DON = {
   pos_order_items: 'order_id', pos_order_log: 'order_id', pos_invoice_logs: 'order_id', pos_refund_requests: 'order_id', pos_damage_logs: 'order_id', pos_promotion_usage: 'order_id',
-  pos_signup_codes: 'order_id', pos_gift_card: 'order_id', pos_giao_bao_phi: 'order_id', pos_giao_chuyen: 'order_id', pos_ma_ahamove_dung: 'order_id', pos_lenh_in: 'order_id',
+  pos_signup_codes: 'order_id', pos_gift_card: 'order_id', pos_giao_bao_phi: 'order_id', pos_giao_chuyen: 'order_id', pos_lenh_in: 'order_id',
   pos_don_kenh: 'order_id', pos_don_ct: 'order_id', pos_don_combo: 'order_id', pos_hoan_tien: 'order_id', pos_hoan_tien_mat: 'order_id',
 };
 const THEO_KHACH = {
   pos_wallets: 'phone', pos_balance_transactions: 'customer_phone', pos_point_transactions: 'customer_phone', pos_voucher_grants: 'customer_phone', pos_customer_packages: 'customer_phone',
   pos_membership_purchases: 'customer_phone', pos_doi_qua: 'customer_phone',
 };
-const RIENG = ['pos_orders', 'pos_phien_thanh_toan', 'pos_don_app', 'pos_payos_su_kien', 'pos_tien_ve_xu_ly', 'pos_so_hoa_don', 'pos_giao_tin', 'pos_discount_codes', 'pos_reward_catalog',
+const RIENG = ['pos_orders', 'pos_kenh_chuyen', 'pos_ma_ahamove_dung', 'pos_phien_thanh_toan', 'pos_don_app', 'pos_payos_su_kien', 'pos_tien_ve_xu_ly', 'pos_so_hoa_don', 'pos_giao_tin', 'pos_discount_codes', 'pos_reward_catalog',
   'pos_gioi_thieu', 'pos_yeu_cau', 'pos_man_khach_quay', 'kho_viec', 'kho_anh_viec'];
 
 const DA_KE = new Set([...GIU, ...XOA, ...Object.keys(THEO_DON), ...Object.keys(THEO_KHACH), ...RIENG]);

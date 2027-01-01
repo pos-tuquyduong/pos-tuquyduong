@@ -27,8 +27,13 @@ export const chuaChon = (donVi, chon) => donVi.filter((d) => !d.an && !chon[d.id
 export const thanGui = (chon) => ({ giu: Object.keys(chon).filter((k) => chon[k] === 'giu'), xoa: Object.keys(chon).filter((k) => chon[k] === 'xoa') });
 /** Gõ thường, dư khoảng trắng, dấu tổ hợp kiểu iPhone đều nhận (cùng luật gonChu của máy chủ). */
 export const dungChu = (go, chu) => String(go || '').normalize('NFC').trim().replace(/\s+/g, ' ').toUpperCase() === chu;
-/** Số đơn được giữ theo lựa chọn hiện tại (đơn lẻ + đơn đi theo khách). */
-export const soDonGiu = (donVi, chon) => donVi.reduce((t, d) => t + (chon[d.id] === 'giu' ? d.so_don : 0), 0);
+/** Cộng theo lựa chọn (đơn lẻ + đơn đi theo khách) → { don, tien }. */
+export const cong = (donVi, chon, gia) => donVi.reduce((t, d) => (chon[d.id] === gia ? { don: t.don + d.so_don, tien: t.tien + d.tien } : t), { don: 0, tien: 0 });
+/** Danh sách vừa đọc lại (có đơn mới): dòng nào y như cũ thì giữ lựa chọn cũ, chỉ hỏi dòng mới hoặc đã đổi. */
+export function giuLuaChon(cu, moi, chon) {
+  const truoc = new Map((cu || []).map((d) => [d.id, JSON.stringify(d)]));
+  return Object.fromEntries(moi.filter((d) => !d.an && chon[d.id] && truoc.get(d.id) === JSON.stringify(d)).map((d) => [d.id, chon[d.id]]));
+}
 /** Chưa bấm xoá được vì còn thiếu gì — câu nói với chủ quán, '' = đủ. */
 export function conThieu({ x, chon, daTai, go }) {
   if (x.dang_test) return 'Quầy đang test. Kết thúc test trước';

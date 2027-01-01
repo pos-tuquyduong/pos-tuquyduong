@@ -30,54 +30,62 @@ const CAU_DAY = `
   UNION SELECT id, parent_phone, 0 FROM pos_orders
   UNION SELECT order_id, claimed_phone, 0 FROM pos_signup_codes UNION SELECT order_id, diem_nhan_phone, 0 FROM pos_signup_codes UNION SELECT order_id, nhap_phone, 0 FROM pos_signup_codes`;
 
+/** Mọi câu đọc, gửi MỘT lượt (giao dịch: batch; xem trước: song song). */
+const cacCau = (now, theoKhach) => ({
+  don: [`SELECT o.id, o.code, o.created_at, o.customer_name, o.total, o.status, COALESCE(o.transfer_amount, 0) AS ck, COALESCE(o.cash_amount, 0) AS tm, COALESCE(o.san_tra, 0) AS san,
+      EXISTS (SELECT 1 FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id WHERE p.order_id = o.id) AS app,
+      (SELECT COUNT(*) FROM pos_gift_card g WHERE g.order_id = o.id AND g.nhap_luc IS NULL AND g.huy_luc IS NULL) AS gift
+    FROM pos_orders o`],
+  // tiền về dính phiên đã thành đơn thì đi theo đơn đó, không hỏi riêng
+  tienVe: [`SELECT s.id, s.so_tien, s.luc FROM pos_payos_su_kien s WHERE s.ket_qua IN ('chua_khop', 'khong_phien') AND s.so_tien > 0
+      AND COALESCE((SELECT y.hanh_dong FROM pos_tien_ve_xu_ly y WHERE y.id = ${SQL_MOI_NHAT}), '') <> 'xu_ly'
+      AND NOT EXISTS (SELECT 1 FROM pos_phien_thanh_toan p WHERE p.ma_payos = s.ma_payos AND p.order_id IS NOT NULL)`],
+  sdt: [Object.entries(theoKhach).map(([t, c]) => `SELECT ${c} AS sdt FROM ${t}`).join(' UNION ')],   // mọi SĐT có dòng ở bảng theo khách
+  ten: ['SELECT phone, name FROM pos_customers'],
+  day: [CAU_DAY],
+  vi: ['SELECT phone AS sdt, balance AS n FROM pos_wallets WHERE balance <> 0 OR thuong <> 0 OR qua <> 0'],
+  nap: ["SELECT customer_phone AS sdt, SUM(amount) AS n FROM pos_balance_transactions WHERE type IN ('topup', 'gift_card') GROUP BY customer_phone"],
+  diem: ['SELECT customer_phone AS sdt, SUM(points) AS n FROM pos_point_transactions WHERE expires_at IS NULL OR expires_at > ? GROUP BY customer_phone HAVING SUM(points) <> 0', [now]],
+  voucher: ["SELECT customer_phone AS sdt, COUNT(*) AS n FROM pos_voucher_grants WHERE status = 'available' AND (expires_at IS NULL OR expires_at > ?) GROUP BY customer_phone", [now]],
+  goi: [`SELECT g.customer_phone AS sdt, p.name AS ten, SUM(g.total_qty - COALESCE(g.delivered_qty, 0)) AS n FROM pos_customer_packages g LEFT JOIN pos_packages p ON p.id = g.package_id
+      WHERE g.status = 'active' AND COALESCE(g.delivered_qty, 0) < g.total_qty GROUP BY g.customer_phone, g.package_id`],
+  the: ['SELECT * FROM pos_membership_purchases ORDER BY purchased_at, id'],
+  qua: ["SELECT customer_phone AS sdt, COUNT(*) AS n FROM pos_doi_qua WHERE loai = 'hien_vat' AND trang_thai = 'chua_nhan' AND hoan_luc IS NULL GROUP BY customer_phone"],
+});
+
+/** Gửi nhiều câu một lượt → mảng [dòng]. `q` = giao dịch (có batch) hoặc kho. */
+const docNhieu = async (q, ds) => (q.batch ? (await q.batch(ds)).map((k) => k.rows) : Promise.all(ds.map(([sql, ts = []]) => q.query(sql, ts))));
+
 /** Còn gì của từng khách: Map SĐT → { chu: [câu], nap }. */
-async function conGi(q, now) {
+function conGi(d, now) {
   const ra = new Map();
   const o = (sdt) => { if (!ra.has(sdt)) ra.set(sdt, { chu: [], nap: 0 }); return ra.get(sdt); };
-  const [vi, nap, diem, voucher, goi, the, qua] = [
-    await q.query('SELECT phone AS sdt, balance AS n FROM pos_wallets WHERE balance <> 0 OR thuong <> 0 OR qua <> 0'),
-    await q.query("SELECT customer_phone AS sdt, SUM(amount) AS n FROM pos_balance_transactions WHERE type IN ('topup', 'gift_card') GROUP BY customer_phone"),
-    await q.query('SELECT customer_phone AS sdt, SUM(points) AS n FROM pos_point_transactions WHERE expires_at IS NULL OR expires_at > ? GROUP BY customer_phone HAVING SUM(points) <> 0', [now]),
-    await q.query("SELECT customer_phone AS sdt, COUNT(*) AS n FROM pos_voucher_grants WHERE status = 'available' AND (expires_at IS NULL OR expires_at > ?) GROUP BY customer_phone", [now]),
-    await q.query(`SELECT g.customer_phone AS sdt, p.name AS ten, SUM(g.total_qty - COALESCE(g.delivered_qty, 0)) AS n FROM pos_customer_packages g LEFT JOIN pos_packages p ON p.id = g.package_id
-      WHERE g.status = 'active' AND COALESCE(g.delivered_qty, 0) < g.total_qty GROUP BY g.customer_phone, g.package_id`),
-    await q.query('SELECT * FROM pos_membership_purchases ORDER BY purchased_at, id'),
-    await q.query("SELECT customer_phone AS sdt, COUNT(*) AS n FROM pos_doi_qua WHERE loai = 'hien_vat' AND trang_thai = 'chua_nhan' AND hoan_luc IS NULL GROUP BY customer_phone"),
-  ];
-  for (const r of vi) o(r.sdt).chu.push(`Ví ${dong(so(r.n))}`);
-  for (const r of diem) o(r.sdt).chu.push(`${so(r.n).toLocaleString('vi-VN')} điểm`);
+  for (const r of d.vi) o(r.sdt).chu.push(`Ví ${dong(so(r.n))}`);
+  for (const r of d.diem) o(r.sdt).chu.push(`${so(r.n).toLocaleString('vi-VN')} điểm`);
   const theo = new Map();
-  for (const r of the) theo.set(r.customer_phone, [...(theo.get(r.customer_phone) || []), r]);
+  for (const r of d.the) theo.set(r.customer_phone, [...(theo.get(r.customer_phone) || []), r]);
   for (const [sdt, ds] of theo) for (const { han, ten } of hanCacHang(ds).values()) if (han && han > now) o(sdt).chu.push(han.startsWith('9999') ? `Thẻ ${ten}` : `Thẻ ${ten} tới ${ngayVN(han)}`);
-  for (const r of voucher) o(r.sdt).chu.push(`${so(r.n)} voucher chưa dùng`);
-  for (const r of goi) o(r.sdt).chu.push(`${r.ten || 'Gói'} còn ${so(r.n)}`);
-  for (const r of qua) o(r.sdt).chu.push(`${so(r.n)} quà chưa nhận`);
-  for (const r of nap) o(r.sdt).nap = so(r.n);
+  for (const r of d.voucher) o(r.sdt).chu.push(`${so(r.n)} voucher chưa dùng`);
+  for (const r of d.goi) o(r.sdt).chu.push(`${r.ten || 'Gói'} còn ${so(r.n)}`);
+  for (const r of d.qua) o(r.sdt).chu.push(`${so(r.n)} quà chưa nhận`);
+  for (const r of d.nap) o(r.sdt).nap = so(r.n);
   return ra;
 }
 
-/** Bảng theo khách: mọi SĐT có dòng. */
-const dsSdt = async (q, theoKhach) => (await q.query(Object.entries(theoKhach).map(([t, c]) => `SELECT ${c} AS sdt FROM ${t}`).join(' UNION '))).map((r) => r.sdt).filter((s) => s != null && s !== '');
-
 /**
- * → { donVi: [{ id, nhom: 'khach' | 'ngan_hang' | 'tien_mat' | null, ten, mo_ta, tien, luc, so_don, can: [id đơn vị phải giữ theo], an }], trong: Map id → { don: [id], sdt: [..], tienVe: [..] }, ma }
- * `q` = kho hoặc giao dịch (query).
+ * Dòng đã đọc → { donVi: [{ id, nhom: 'khach' | 'ngan_hang' | 'tien_mat', ten, mo_ta, tien, luc, so_don, can: [id đơn vị phải giữ theo], an }], trong: Map id → { don: [id], sdt: [..], tienVe: [..] }, ma,
+ *   don_an: số đơn không hỏi tới }.
  */
-async function docDonVi(q, { now, theoKhach }) {
-  const don = new Map((await q.query(`SELECT o.id, o.code, o.created_at, o.customer_name, o.customer_phone, o.total, o.status, COALESCE(o.transfer_amount, 0) AS ck, COALESCE(o.cash_amount, 0) AS tm, COALESCE(o.san_tra, 0) AS san,
-      EXISTS (SELECT 1 FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id WHERE p.order_id = o.id) AS app,
-      (SELECT COUNT(*) FROM pos_gift_card g WHERE g.order_id = o.id AND g.nhap_luc IS NULL AND g.huy_luc IS NULL) AS gift
-    FROM pos_orders o`)).map((r) => [Number(r.id), r]));
-  const tienVe = await q.query(`SELECT s.id, s.so_tien, s.luc FROM pos_payos_su_kien s WHERE s.ket_qua IN ('chua_khop', 'khong_phien') AND s.so_tien > 0 AND COALESCE((SELECT y.hanh_dong FROM pos_tien_ve_xu_ly y WHERE y.id = ${SQL_MOI_NHAT}), '') <> 'xu_ly'`);
-  const sdt = new Set(await dsSdt(q, theoKhach)), con = await conGi(q, now);
-  const ten = new Map((await q.query('SELECT phone, name FROM pos_customers')).map((r) => [r.phone, r.name]));
+function dungDonVi(d, now) {
+  const don = new Map(d.don.map((r) => [Number(r.id), r]));
+  const sdt = new Set(d.sdt.map((r) => r.sdt).filter((s) => s != null && s !== '')), con = conGi(d, now), ten = new Map(d.ten.map((r) => [r.phone, r.name]));
 
   // gom theo dây chặt
   const cha = new Map();
   const goc = (x) => { let g = x; while (cha.get(g) !== g) g = cha.get(g); cha.set(x, g); return g; };
   for (const id of don.keys()) cha.set(nutDon(id), nutDon(id));
   for (const s of sdt) cha.set(nutKhach(s), nutKhach(s));
-  const day = (await q.query(CAU_DAY)).filter((r) => don.has(Number(r.don)) && sdt.has(r.sdt));
+  const day = d.day.filter((r) => don.has(Number(r.don)) && sdt.has(r.sdt));
   for (const r of day) if (so(r.chat)) { const a = goc(nutDon(r.don)), b = goc(nutKhach(r.sdt)); if (a !== b) cha.set(a, b); }
   const cum = new Map();
   for (const x of cha.keys()) { const g = goc(x); if (!cum.has(g)) cum.set(g, { don: [], sdt: [] }); cum.get(g)[x[0] === 'd' ? 'don' : 'sdt'].push(x[0] === 'd' ? Number(x.slice(2)) : x.slice(2)); }
@@ -100,7 +108,7 @@ async function docDonVi(q, { now, theoKhach }) {
         mo_ta: [so(o.app) ? 'App' : so(o.san) > 0 ? 'Sàn' : '', so(o.ck) > 0 ? 'Chuyển khoản' : '', so(o.tm) > 0 ? 'Tiền mặt' : '', so(o.gift) ? `${so(o.gift)} gift card chưa nhập` : ''].filter(Boolean).join(' · ') });
     }
   }
-  for (const s of tienVe) {
+  for (const s of d.tienVe) {
     const id = `t:${Number(s.id)}`;
     trong.set(id, { don: [], sdt: [], tienVe: [Number(s.id)] });
     donVi.push({ id, nhom: 'ngan_hang', ten: 'Tiền về chưa rõ của đơn nào', mo_ta: 'Chuyển khoản', tien: so(s.so_tien), luc: s.luc, so_don: 0, an: false });
@@ -113,7 +121,12 @@ async function docDonVi(q, { now, theoKhach }) {
   for (const d of donVi) d.can = [...(can.get(d.id) || [])].sort();
   donVi.sort((a, b) => (String(b.luc || '') > String(a.luc || '') ? 1 : String(b.luc || '') < String(a.luc || '') ? -1 : a.id < b.id ? -1 : 1));
   const ma = crypto.createHash('sha256').update(JSON.stringify([donVi, [...trong]])).digest('hex');
-  return { donVi, trong, ma };
+  return { donVi, trong, ma, don_an: donVi.filter((x) => x.an).reduce((t, x) => t + trong.get(x.id).don.length, 0) };
+}
+
+async function docDonVi(q, { now, theoKhach }) {
+  const c = cacCau(now, theoKhach), kq = await docNhieu(q, Object.values(c));
+  return dungDonVi(Object.fromEntries(Object.keys(c).map((k, i) => [k, kq[i]])), now);
 }
 
 /** Giữ `ids` thì phải giữ thêm những đơn vị nào: đi hết dây một chiều. → Set id */
@@ -123,4 +136,4 @@ function keoTheo(donVi, ids) {
   return ra;
 }
 
-module.exports = { docDonVi, keoTheo };
+module.exports = { docDonVi, docNhieu, keoTheo };

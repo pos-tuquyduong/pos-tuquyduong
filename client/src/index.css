@@ -1283,6 +1283,7 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .bt-cot .bt-nho { color: var(--phu); font-size: 13px; }
 /* BAN-THAT-2: xoá số liệu thử */
 .bt-xoa { border: 1px solid #e3a9a0; }
+.bt-cot .bt-luu-y { background: #fff3e0; border: 1px solid #f0c48a; border-radius: 10px; padding: 10px 12px; }
 .bt-xoa h3 { margin: 18px 0 6px; font-size: 1rem; }
 .bt-rong { width: 100%; min-height: 48px; justify-content: center; font-size: 15px; }
 .bt-go + .bt-rong, .bt-go + * + .bt-rong { margin-top: 12px; }

@@ -120,7 +120,7 @@ async function chay() {
     k('B2a chủ quán thấy ĐÚNG 8 khối (CAI-DAT-GON-1, chủ quán duyệt 01.01.2027)', js(luoi.map((g) => g.ten)) === js(['Khuyến mãi', 'Khách & thẻ', 'App & tin nhắn', 'Món bán', 'Máy ở quầy', 'Quán', 'Nhân viên', 'An toàn & dữ liệu']), js(luoi.map((g) => g.ten)));
     const to = luoi.flatMap((g) => g.nut.map((n) => n.to));
     k('B2b không nút nào mở /reports hay /refunds (lưới Quản lý)', !to.some((t) => /^\/(reports|refunds)/.test(t)), js(to.filter((t) => /^\/(reports|refunds)/.test(t))));
-    k('B2c số nút từng khối (CAI-DAT-GON-1: 26 nút cũ + Chữ gửi khách, Trạm in, Trạng thái quán, Dọn dữ liệu thử)', js(luoi.map((g) => g.nut.length)) === js([4, 4, 4, 4, 4, 3, 4, 3]), js(luoi.map((g) => g.nut.length)));
+    k('B2c số nút từng khối (CAI-DAT-GON-1: 26 nút cũ + Chữ gửi khách, Trạm in, Trạng thái quán; BAN-THAT-2 bỏ Dọn dữ liệu thử)', js(luoi.map((g) => g.nut.length)) === js([4, 4, 4, 4, 4, 3, 4, 2]), js(luoi.map((g) => g.nut.length)));
     k('B2d nhân viên chỉ có view_reports → lưới trống (không còn khối báo cáo); chỉ có approve_refund → cũng trống', f(menu, 'luoiQuanLy')(chiCo('view_reports')).length === 0 && f(menu, 'luoiQuanLy')(chiCo('approve_refund')).length === 0);
     k('B2e Hoàn tiền vẫn mở được từ màn Đơn hàng (loiThem orders, quyền approve_refund) — K5', js(f(menu, 'loiThem')('orders', chuQuan).map((l) => l.to)) === js(['/refunds']) && f(menu, 'loiThem')('orders', chiCo('view_reports')).length === 0);
     k('B2f "Hôm nay" vẫn là lối mở Báo cáo / Đối soát ở thanh trái và điện thoại (quyền view_reports) — K5', js(f(menu, 'dungMenu')(chuQuan).mayTinh.filter((m) => m.to === '/hom-nay').length) === '1' && f(menu, 'dungMenu')(chuQuan).dienThoai.some((m) => m.to === '/hom-nay'));

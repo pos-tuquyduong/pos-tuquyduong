@@ -30,7 +30,7 @@ const bang = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const nap = async (...p) => { try { return await import(pathToFileURL(path.join(SRC, ...p)).href); } catch (e) { return { loiNap: e.message }; } };
 const f = (X, ten) => (typeof X[ten] === 'function' ? X[ten] : () => { throw new Error('thiếu hàm ' + ten); });
 
-// Bảng [nhóm, nút, to, quyền] — CAI-DAT-GON-1 (chủ quán duyệt 01.01.2027): 8 nhóm. 26 đường + quyền cũ giữ NGUYÊN, thêm 4 (Chữ gửi khách, Trạm in, Trạng thái quán, Dọn dữ liệu thử)
+// Bảng [nhóm, nút, to, quyền] — CAI-DAT-GON-1 (chủ quán duyệt 01.01.2027): 8 nhóm. 26 đường + quyền cũ giữ NGUYÊN, thêm 3 (Chữ gửi khách, Trạm in, Trạng thái quán); BAN-THAT-2 bỏ Dọn dữ liệu thử
 const BANG = [
   ['Khuyến mãi', 'Mã giảm giá', '/discount-codes', 'manage_promotions'],   // QUYEN-RA-1 L1: cùng cổng máy chủ /discount-codes
   ['Khuyến mãi', 'Giờ vàng', '/settings?the=flash', 'manage_settings'],
@@ -61,7 +61,6 @@ const BANG = [
   ['Nhân viên', 'Nhật ký Cài đặt', '/nhat-ky-cai-dat', 'xem_nhat_ky_cai_dat'],   // NHATKY-CAIDAT-1: cùng cổng máy chủ GET /nhat-ky-cai-dat
   ['An toàn & dữ liệu', 'PIN chủ quán', '/settings?the=pin', 'chi_chu_quan'],
   ['An toàn & dữ liệu', 'Sao lưu', '/settings?the=backup', 'export_data'],
-  ['An toàn & dữ liệu', 'Dọn dữ liệu thử', '/don-thu', 'chi_chu_quan'],
 ];
 const NHOM_TEN = ['Khuyến mãi', 'Khách & thẻ', 'App & tin nhắn', 'Món bán', 'Máy ở quầy', 'Quán', 'Nhân viên', 'An toàn & dữ liệu'];
 const tatCa = () => true;                                     // chủ quán: mọi quyền
@@ -137,7 +136,7 @@ async function main() {
   const css = DOC('client', 'src', 'index.css');
   k('A3c index.css: lưới 2 cột ở máy tính (CAI-DAT-GON-1)', /\.ql-luoi\s*\{[^}]*repeat\(2/.test(css));
   k('A3d index.css: màn ≤ 900px lưới còn 1 cột, dòng cao ≥ 52px ở mọi cỡ máy', /\.ql-luoi\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)\s*;/.test(khoiMedia(css, '@media (max-width: 900px)')) && /\.ql-nut\s*\{[^}]*min-height:\s*(5[2-9]|[6-9]\d)px/.test(css));
-  k('A4 "Dọn dữ liệu thử", "Trạng thái quán" nằm TRONG nhóm, chỉ chủ quán; trang không còn thẻ rời', !/role === 'owner'/.test(ql_jsx) && !/don-thu|trang-thai-quan/.test(ql_jsx) && !ql.includes('Dọn dữ liệu thử') && !ql.includes('Trạng thái quán') && tenNut(day).includes('Dọn dữ liệu thử') && tenNut(day).includes('Trạng thái quán'));
+  k('A4 "Trạng thái quán" nằm TRONG nhóm, chỉ chủ quán; "Dọn dữ liệu thử" đã bỏ (BAN-THAT-2); trang không còn thẻ rời', !/role === 'owner'/.test(ql_jsx) && !/don-thu|trang-thai-quan/.test(ql_jsx) && !ql.includes('Dọn dữ liệu thử') && !ql.includes('Trạng thái quán') && !tenNut(day).includes('Dọn dữ liệu thử') && tenNut(day).includes('Trạng thái quán'));
 
   // ═══ B · mở thẳng đúng màn ══════════════════════════════════════════════
   muc('B1 · mỗi `to` là route có thật, mỗi ?the= là thẻ có thật + đúng quyền');

@@ -1784,6 +1784,14 @@ async function beginTransaction() {
     }
   };
   return {
+    /** BAN-THAT-2: nhiều câu trong MỘT lượt gửi (kho ở xa: mỗi lượt là một vòng mạng, giao dịch kéo dài thì kho cắt). ds = [[sql, thamSo]] → [{ rows, changes }] cùng thứ tự; hỏng một câu → ném, như chay. */
+    async batch(ds) {
+      const ra = [];
+      if (ds.length && !tx) ra.push(await chay(...ds[0]));   // câu đầu mở giao dịch, đi đường chay để được chờ khi kho bận
+      const con = ds.slice(ra.length).map(([sql, params]) => ({ sql, args: sanitizeArgs(params || []) }));
+      if (con.length) ra.push(...await chayKho(() => tx.batch(con)).catch(nemLoiGhi));
+      return ra.map((k) => ({ rows: k.rows.map((row) => ({ ...row })), changes: k.rowsAffected }));
+    },
     async query(sql, params = []) {
       const result = await chay(sql, params);
       return result.rows.map(row => ({ ...row }));
