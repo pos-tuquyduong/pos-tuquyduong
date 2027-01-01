@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Pencil } from 'lucide-react';
 import { api } from '../../utils/api';
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import SuaLoat from './SuaLoat';   // KHO-SUA-LOAT-1
 import { AnhNho } from './AnhNguyenLieu';
@@ -91,6 +92,7 @@ export default function NguyenLieu({ quanLy, man, moMan, lui, moThe, lamMoi = 0 
 function NhomNguyenLieu({ ds, tai }) {
   const [moi, setMoi] = useState('');
   const [dangGhi, setDangGhi] = useState(false);
+  useChuaLuu('kho-nhom-nl', !dangGhi && moi !== '');
   const ghi = async (id, than) => {
     setDangGhi(true);
     try {

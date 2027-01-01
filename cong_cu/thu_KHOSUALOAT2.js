@@ -88,6 +88,7 @@ async function chayMan(tep = 'SuaLoat.jsx', { hieuUng = false, voThem = {} } = {
     useMemo(fn, deps) { const s = slot(() => ({})); if (!('v' in s) || khac(s.deps, deps)) { s.v = fn(); s.deps = deps; } return s.v; } });
   globalThis.__SL2 = { R, put: [], tra: () => Promise.resolve({}), get: () => ({}) };
   const vo = { 'utils/api': 'export const api = { put: (u, b) => { globalThis.__SL2.put.push(b); return globalThis.__SL2.tra(b); }, get: async (u) => globalThis.__SL2.get(u) };',
+    'components/ThanhLuu': 'export const useChuaLuu = () => {};',   // KHO-GON-3: sổ chưa lưu — thử ở thu_KHOGON3
     'thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = () => {};', 'thayDoiKho.js': 'export const datChuaLuu = () => {};',
     '/HopLyDo': 'export default function HopLyDo() { return null; }', '/HopHoi': 'export default function HopHoi() { return null; }',
     react: 'module.exports = globalThis.__SL2.R;', 'react/jsx-runtime': 'module.exports = globalThis.__SL2.R;', ...voThem };

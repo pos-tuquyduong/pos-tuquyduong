@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import HopLyDo from './HopLyDo';
 import NhatKySua from './NhatKySua';
@@ -25,6 +26,7 @@ export default function NhaCungCap() {
   const [lan, setLan] = useState(0);
   const tai = () => api.get('/kho/nha-cung-cap').then((r) => { setDl(r); setLan((x) => x + 1); }).catch((e) => setLoi(e.message));
   useEffect(() => { tai(); }, []);
+  useChuaLuu('kho-ncc', !dang && (!!sua || moi.ten !== '' || moi.sdt !== ''));
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
 
   const lam = async (viec, tin) => {

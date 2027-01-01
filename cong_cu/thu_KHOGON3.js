@@ -67,7 +67,7 @@ async function nap(ma, vo = {}) {
     k('A8 (K5) màn Nhận hàng vẫn nhận danh sách đơn mở như trước: đúng trường, còn lại đúng số', js(gy.don_mo?.map((x) => [Object.keys(x).sort().join(), x.so_phieu, x.con_lai[0].con_lai])) === js([['con_lai,id,nha_cung_cap_id,so_phieu,tao_luc', 'DH-kg3-1', 5]]), gy.don_mo || gy);
     // Đối chiếu cách đọc gộp với cách cũ (từng đơn một, đi ngược chuỗi sửa) trên 40 đơn sinh theo hạt
     const DL = require(path.join(MAY, 'kho', 'duLieu.js')), NH = require(path.join(MAY, 'kho', 'nhapHang.js')), { conLaiDon } = require(path.join(MAY, 'kho', 'tinh.js'));
-    let hat = 7; const rn = (n) => { hat = (hat * 1103515245 + 12345) % 2147483648; return hat % n; };
+    let hat = 7; const rn = (n) => { hat = (hat * 1103515245 + 12345) % 2147483648; return (hat >> 9) % n; };
     const don = [];
     for (let i = 0; i < 40; i++) {
       const sua = don.length && rn(3) === 0 ? don[rn(don.length)] : null;
@@ -79,6 +79,8 @@ async function nap(ma, vo = {}) {
       await db.query(`SELECT d.nguyen_lieu_id, d.so_luong FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id WHERE p.loai = 'PN' AND p.don_id IN (${ids.map(() => '?').join(', ')}) AND p.trang_thai IN ('cho_duyet', 'da_duyet') AND d.loai = 'nhap'`, ids)); };
     const moi = await DL.docConLaiNhieuDon(db, don); let lech = 0, du = 0; for (const id of don) { const x = await cu(id); du += x.du; if (js(x) !== js(moi.get(id))) lech++; }
     k('A8b đọc gộp nhiều đơn = đọc từng đơn như trước: 40 đơn có chuỗi sửa, phiếu nhận huỷ / chờ duyệt, 0 đơn lệch (có cả đơn đủ lẫn thiếu)', lech === 0 && du > 0 && du < 40, [lech, du]);
+    const kh = []; await DL.docConLaiNhieuDon({ query: async (s, t) => { kh.push(...(await db.query('EXPLAIN QUERY PLAN ' + s, t)).map((x) => x.detail)); return []; } }, don);
+    k('A8d câu đọc đơn đi theo chỉ mục don_id, không quét bảng phiếu (bảng có cả phiếu bán, ngày một dài)', kh.some((x) => /don_id/.test(x)) && !kh.some((x) => /SCAN (p|d|kho_phieu|kho_phieu_dong)\b|trang_thai=/.test(x)), kh);
     let dem = 0; const dbDem = { ...db, query: (...x) => { dem++; return db.query(...x); }, queryOne: (...x) => { dem++; return db.queryOne(...x); } };
     await NH.donMo(dbDem); k('A8c đọc đơn đang về: số câu hỏi kho không tăng theo số đơn (≤ 3)', dem <= 3, dem);
     await db.run("DELETE FROM kho_phieu_dong WHERE phieu_id IN (SELECT id FROM kho_phieu WHERE so_phieu LIKE '%-hat-%')"); await db.run("DELETE FROM kho_phieu WHERE so_phieu LIKE 'PN-hat-%'"); await db.run("UPDATE kho_phieu SET thay_cho_id = NULL WHERE so_phieu LIKE 'DH-hat-%'"); await db.run("DELETE FROM kho_phieu WHERE so_phieu LIKE 'DH-hat-%'");
@@ -141,14 +143,14 @@ async function nap(ma, vo = {}) {
   await muc('C. Mũi tên lùi (NutLui.jsx)', async () => {
     // Trình duyệt giả: lịch sử thật (đẩy / thế chỗ / lùi) + hook chạy sau mỗi lần đổi màn như Layout
     const V = await nap(`export { useGhiDuongTruoc, useLui } from ${js(path.join(SRC, 'components', 'NutLui.jsx'))};`, {
-      react: 'export const useRef = (x) => (globalThis.__rieng ? { current: x } : (globalThis.__o ??= { current: x })); export const useEffect = (f) => f();',
-      'lucide-react': 'export const ArrowLeft = () => null;', 'react-router-dom': `export const useLocation = () => { const [pathname, s] = globalThis.__ls.ds[globalThis.__ls.i].split('?'); return { pathname, search: s ? '?' + s : '', key: globalThis.__ls.lan }; };
+      react: 'export const useRef = (x) => (globalThis.__rieng ? (globalThis.__rieng.r ??= { current: x }) : (globalThis.__o ??= { current: x })); export const useEffect = (f) => f();',
+      'lucide-react': 'export const ArrowLeft = () => null;', 'react-router-dom': `export const useLocation = () => { const [pathname, s] = globalThis.__ls.ds[globalThis.__ls.i].split('?'); return { pathname, search: s ? '?' + s : '', key: globalThis.__ls.i + globalThis.__ls.ds[globalThis.__ls.i] }; };
         export const useNavigate = () => (d, o = {}) => { const L = globalThis.__ls; L.lan = (L.lan || 0) + 1; L.goi = (L.goi || 0) + 1; if (typeof d === 'number') { L.i = Math.max(0, L.i + d); } else if (o.replace) L.ds[L.i] = d; else { L.ds = L.ds.slice(0, L.i + 1); L.ds.push(d); L.i++; } globalThis.__xong(); };`,
       '/utils/chuaLuu': 'export const diHoacHoi = (f) => f();' });
     const mo = (...ds) => { globalThis.__o = undefined; globalThis.__ls = { ds: [ds[0]], i: 0 }; globalThis.window = { history: { get state() { return { idx: globalThis.__ls.i }; } } };
       globalThis.__xong = () => V.useGhiDuongTruoc(); V.useGhiDuongTruoc(); for (const d of ds.slice(1)) { globalThis.__ls.ds.push(d); globalThis.__ls.i++; V.useGhiDuongTruoc(); } };
     const day = () => globalThis.__ls.ds[globalThis.__ls.i];
-    const lay = (den, ve) => { globalThis.__rieng = true; const f = V.useLui(den, ve); globalThis.__rieng = false; return f; };
+    const lay = (den, ve, o = {}) => { globalThis.__rieng = o; const f = V.useLui(den, ve); globalThis.__rieng = null; return f; };   // o = ô nhớ của một nút giữ qua nhiều lần vẽ
     const lui = (den, ve = true) => { lay(den, ve)(); return day(); };
     mo('/', '/kho', '/kho?muc=ton', '/kho?muc=ton&the=4', '/kho?muc=ton&the=4&man=xuat');
     k('C1 đi sâu bốn lớp rồi lùi: đúng từng lớp một, về tới màn trước Kho', js([lui('/kho?muc=ton&the=4'), lui('/kho?muc=ton'), lui('/kho'), lui('/')]) === js(['/kho?muc=ton&the=4', '/kho?muc=ton', '/kho', '/']));
@@ -167,6 +169,10 @@ async function nap(ma, vo = {}) {
     mo('/', '/kho', '/kho?muc=ton', '/kho?muc=ton&the=4');
     const hai = lay('/kho?muc=ton', true); hai(); hai();
     k('C8 bấm ← hai lần liền tay: chỉ lùi MỘT lớp', day() === '/kho?muc=ton' && globalThis.__ls.goi === 1, [day(), globalThis.__ls.goi]);
+    const o = {}; mo('/', '/kho', '/kho?muc=ton', '/kho?muc=ton&the=4');
+    lay('/kho?muc=ton', true, o)(); lay('/kho', true, o); globalThis.__ls.i++; V.useGhiDuongTruoc();   // lùi, rồi bấm Tiến của trình duyệt
+    lay('/kho?muc=ton', true, o)();
+    k('C9 lùi › Tiến › lùi: mũi tên vẫn chạy', day() === '/kho?muc=ton', day());
     delete globalThis.window;
   });
 
@@ -255,6 +261,12 @@ async function nap(ma, vo = {}) {
     const co = (f, id, dk) => doc('pages', 'Kho', f).includes(`useChuaLuu('${id}', ${dk}`);
     k('E13 màn đang gõ dở đều ghi sổ chưa lưu (bấm "Kho", menu, chuông thì được hỏi); gửi xong thì không hỏi oan', co('KiemKe.jsx', 'kho-kiem-ke', '!daChot && ') && co('NhanHang.jsx', 'kho-nhan-hang', '!dangGui && ') && co('PhatSinh.jsx', 'kho-phat-sinh', '!dangGui && ')
       && co('DatHang.jsx', 'kho-dat-hang', '!dangGui && ') && co('ChinhTonTay.jsx', 'kho-chinh-ton', '!dang && ') && co('TheNguyenLieu.jsx', 'kho-the-moi', '!dang && '));
+    // Mọi tệp màn Kho có ô gõ: tự ghi sổ chưa lưu, hoặc nằm trong danh sách dưới kèm lý do. Màn mới không ghi sổ → đỏ.
+    const MIEN = { 'AnhNguyenLieu.jsx': 'chọn ảnh, gửi ngay', 'BangCo.jsx': 'ô của SanPham', 'KhoiCachPha.jsx': 'ô của SanPham', 'KhoiCongThuc.jsx': 'ô của SanPham', 'ToppingMon.jsx': 'ô của SanPham', 'KhoiNhapLo.jsx': 'ô của TheNguyenLieu',
+      'ChonCo.jsx': 'ô con', 'ChonDonVi.jsx': 'ô con', 'ChonNguyenLieu.jsx': 'ô tìm', 'HopLyDo.jsx': 'hộp hỏi', 'DsPhieu.jsx': 'bộ lọc', 'HaoHut.jsx': 'chọn ngày', 'ThanhPham.jsx': 'ô tìm', 'TrangKho.jsx': 'ô tìm', 'ViecHomNay.jsx': 'ở mục Việc' };
+    const thieu = fs.readdirSync(path.join(SRC, 'pages', 'Kho')).filter((f) => /\.jsx$/.test(f) && !MIEN[f]).filter((f) => { const s = doc('pages', 'Kho', f); return /<input|<textarea|<OSoLuong/.test(s) && !/useChuaLuu\(|datChuaLuu\(|<ThanhLuu/.test(s); });
+    k('E16 không màn Kho nào có ô gõ mà quên ghi sổ chưa lưu', thieu.length === 0, thieu);
+    k('E17 năm chỗ soát lần 2 nêu: so đúng thứ đang gõ', co('DinhMuc.jsx', 'kho-dinh-muc', '!dang && !!dl && ') && co('ViecCoDinh.jsx', 'kho-viec-co-dinh', '!dang && !!sua') && co('NhaCungCap.jsx', 'kho-ncc', '!dang && (!!sua') && co('TheNguyenLieu.jsx', 'kho-sua-the', 'sua && !dang') && co('XemPhieu.jsx', 'kho-phieu', '!mau && !dangGhi'));
     k('E14 (K5) Pha chế: số máy tự điền sẵn chưa ai sửa thì không hỏi', co('PhaChe.jsx', 'kho-pha-che', '!dangGui && !!dl && JSON.stringify(chon) !== JSON.stringify(tuDien(mon))'));
     k('E15 máy chủ trả chậm mà người dùng đã sang màn khác: không tự lùi / đổi màn nữa', /const conO = \(\) => dangO\.current === search;/.test(idx) && /const lui = \(\) => \{ if \(conO\(\)\) luiMot\(\); \};/.test(idx) && /const di = \(q, thay = false\) => \{ if \(!conO\(\)\) return;/.test(idx) && /return \(\) => \{ dangO\.current = null; \}/.test(idx));
     const kt = fs.readFileSync(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'), 'utf8');

@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, TriangleAlert } from 'lucide-react';
 import { api, anhTheApi } from '../../utils/api';
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import AnhMon, { OAnhThe, OAnhCoDinh } from '../BanHang/AnhMon';
@@ -45,6 +46,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
   const [dem, setDem] = useState({});   // B6: { mã nhóm: số phần 30 ngày } sau khi bấm Xếp theo bán chạy — chỉ hiện khi đang sắp
   const [nhap, setNhap] = useState(null);   // { ma: null (nhóm mới) | mã nhóm, ten }
   const [dang, setDang] = useState(false);
+  useChuaLuu('kho-nhom-mon', !dang && !!nhap && (nhap.ma !== null || !!nhap.ten));
   const nhom = dl.nhom_mon;
 
   const theoNhom = useMemo(() => {

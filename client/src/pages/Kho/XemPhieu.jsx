@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check } from 'lucide-react';
 import { api } from '../../utils/api';
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { so, soGon, tien, gio, TRANG_THAI, TEN_SU_CO, SU_CO_KHONG_SUA } from './chung';
 import { themBanDau, chuDaDung, thanSua } from './suaPhieu';   // KHO-2c: hàm thuần, có bài thử
@@ -253,6 +254,7 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
   }, 'lưu kết quả', 'Đã lưu kết quả');
 
   const mac = docInPhieuKho(caiDat, dl?.phieu.loai);
+  useChuaLuu('kho-phieu', !mau && !dangGhi && (!!sua || !!them || Object.keys(nhap).length > 0));
   if (!dl) return <div>{loi ? <div className="kho-loi">{loi}</div> : 'Đang tải…'}</div>;
   const p = dl.phieu;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';

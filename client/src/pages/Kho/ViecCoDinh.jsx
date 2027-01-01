@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../utils/api';
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import useGhiKho from './useGhiKho';
 
 const GIAO = { nv: 'Nhân viên', sang: 'Ca sáng / đầu ngày', toi: 'Ca tối / cuối ngày', ql: 'Quản lý', tat_ca: 'Mọi người' };
@@ -20,6 +21,7 @@ export default function ViecCoDinh({ vaiTro }) {
   const tai = () => Promise.all([api.get('/kho/cai-dat-viec'), api.get('/kho/viec-mau')]).then(([c, m]) => { setCd(c); setMau(m.mau); }).catch((e) => setLoi(e.message));
   useEffect(() => { tai(); }, []);
   const [dang, ghi] = useGhiKho(tai);
+  useChuaLuu('kho-viec-co-dinh', !dang && !!sua && (!!sua.id || sua.ten !== ''));
   if (!cd) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   const luuMau = async () => {
     const than = { ten: sua.ten, giao: sua.giao, gio_han: sua.gio_han || null };

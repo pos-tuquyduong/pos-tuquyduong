@@ -94,6 +94,7 @@ function SuaDauThe({ n, dl, taiDl, goiY, xong, dong }) {
   const [hop, setHop] = useState(null);   // { tieuDe, dong, lam(lyDo), loi }
   const goc = dl.nguyen_lieu.find((x) => x.id === n.id);
   const sua = !!dl.duoc_sua;
+  useChuaLuu('kho-sua-the', sua && !dang && (daDoiChu(f.ten, n.ten) || (f.nhom ?? null) !== (n.nhom_id ?? null) || (f.ncc ?? null) !== (n.nha_cung_cap_id ?? null) || (!!f.chip && f.chip !== n.don_vi)));
   const tenNhom = (id) => dl.nhom.find((x) => x.id === id)?.ten ?? 'Chưa xếp nhóm';
   const tenNcc = (id) => dl.nha_cung_cap.find((x) => x.id === id)?.ten ?? 'Chưa chọn';
   const loiHop = (e) => setHop((h) => h && { ...h, loi: e.message });   // lỗi hiện cả trong hộp (giữ lý do đã gõ) lẫn thông báo

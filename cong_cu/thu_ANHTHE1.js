@@ -81,7 +81,7 @@ const VO_CHUNG = {
   '/Kho/anh': 'export const thuNhoAnh = async () => ({ type: "image/webp", size: 10 }); export const ANH_MON = { canh: 1000 };',
   'thongBaoKho.js': 'export const baoXong = (t) => globalThis.__AT.bao.push(["xong", t]); export const baoLoiTu = (t, e) => globalThis.__AT.bao.push(["loi", t, e && e.message]); export const baoLoi = (t) => globalThis.__AT.bao.push(["loi", t]); export const lyDoLoi = (e) => (e && e.message) || "lỗi";',
   '/contexts/AuthContext': 'export const useAuth = () => ({ user: globalThis.__AT.user, hasPermission: () => true });',
-  'components/LoiO': 'export default () => null;', 'components/ThanhLuu': 'export default () => null;', 'components/HoiPin': 'export default () => null;',
+  'components/LoiO': 'export default () => null;', 'components/ThanhLuu': 'export const useChuaLuu = () => {}; export default () => null;', 'components/HoiPin': 'export default () => null;',
   'components/useThayDoi': 'export default () => [false, () => {}];',
   'components/kiemCaiDat.js': 'export const kiemHang = () => null; export const ghepSauTai = (a, b) => b;',
   'react-router-dom': 'export const Link = () => null;',
