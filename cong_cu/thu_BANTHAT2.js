@@ -315,6 +315,7 @@ const DUOC_DOI = ['pos_orders', 'pos_order_items', 'pos_order_log', 'pos_invoice
     const U = await import(pathToFileURL(path.join(CL, 'BanThat', 'chonGiu.js')).href);
     const ds = [{ id: 'd1', can: ['k1'], so_don: 1, nhom: 'tien_mat' }, { id: 'd2', can: ['k1', 'an'], so_don: 1, nhom: 'tien_mat' }, { id: 'd3', can: [], so_don: 1, nhom: 'tien_mat' }, { id: 'k1', can: ['k2'], so_don: 2, nhom: 'khach' }, { id: 'k2', can: [], so_don: 0, nhom: 'khach' }, { id: 'an', an: true, can: ['k3'], so_don: 0 }, { id: 'k3', can: [], so_don: 0, nhom: 'khach' }];
     let r = U.datChon(ds, {}, ['d1'], 'giu'); k('J1 giữ đơn → khách của đơn tự giữ, đi hết dây', J(r.chon) === J({ d1: 'giu', k1: 'giu', k2: 'giu' }) && r.keo === 0 && r.them === 2, r);
+    k('J1b máy chủ cũng đi hết dây, không dừng ở một bậc', J([...DV.keoTheo(ds, ['d1'])].sort()) === J(['d1', 'k1', 'k2']) && J([...DV.keoTheo(ds, ['d2'])].sort()) === J(['an', 'd2', 'k1', 'k2', 'k3']));
     r = U.datChon(ds, r.chon, ['k2'], 'xoa'); k('J2 xoá khách → đơn cần khách đó tự xoá, báo số dòng đổi theo', J(r.chon) === J({ d1: 'xoa', k1: 'xoa', k2: 'xoa', d2: 'xoa' }) && r.keo === 2 && r.them === 1, r);
     r = U.datChon(ds, {}, ['d2'], 'giu'); k('J3 đi xuyên qua dòng ẩn, không gửi dòng ẩn', J(Object.keys(r.chon).sort()) === J(['d2', 'k1', 'k2', 'k3']), r);
     r = U.datChon(ds, { d1: 'giu', k1: 'giu', k2: 'giu' }, ['d1'], 'xoa'); k('J4 xoá đơn thì khách vẫn giữ được', J(r.chon) === J({ d1: 'xoa', k1: 'giu', k2: 'giu' }), r);
