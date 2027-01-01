@@ -5,4 +5,6 @@ export const banThatApi = {
   cheDo: () => api.get('/ban-that/che-do'),
   bat: (than) => api.post('/ban-that/bat', than),
   tat: () => api.post('/ban-that/tat', {}),
+  xemXoaThu: () => api.get('/ban-that/xoa-thu'),   // BAN-THAT-2
+  xoaThu: (than) => api.post('/ban-that/xoa-thu', than),
 };

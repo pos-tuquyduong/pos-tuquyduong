@@ -86,7 +86,7 @@ const NHOM_QUAN_LY = [
   ] },
   { ten: 'Quán', icon: 'Store', mau: 'vang', nut: [
     { ten: 'Thông tin & giờ mở', icon: 'Clock', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['thong tin quan', 'ten quan', 'dang ky kinh doanh', 'ma so thue', 'gio hoat dong', 'gio mo cua', 'dong cua'], tt: 'gioHoatDong' },
-    { ten: 'Trạng thái quán', icon: 'CirclePause', to: '/trang-thai-quan', quyen: 'chi_chu_quan', tuKhoa: ['test', 'tam dung', 'ban thu', 'ban that', 'tap huan'], tt: 'trangThaiQuan' },   // BAN-THAT-1
+    { ten: 'Trạng thái quán', icon: 'CirclePause', to: '/trang-thai-quan', quyen: 'chi_chu_quan', tuKhoa: ['test', 'tam dung', 'ban thu', 'ban that', 'tap huan', 'xoa so lieu thu', 'don du lieu thu', 'khai truong'], tt: 'trangThaiQuan' },   // BAN-THAT-1
     { ten: 'Giao hàng', icon: 'Bike', to: '/settings?the=giaoHang', quyen: 'manage_settings', tuKhoa: ['ship', 'ahamove', 'phi giao'], tt: 'giaoHang' },
   ] },
   { ten: 'Nhân viên', icon: 'UserCog', mau: 'luc', nut: [
@@ -98,7 +98,6 @@ const NHOM_QUAN_LY = [
   { ten: 'An toàn & dữ liệu', icon: 'ShieldCheck', mau: 'do', nut: [
     { ten: 'PIN chủ quán', icon: 'Lock', to: '/settings?the=pin', quyen: 'chi_chu_quan', tuKhoa: ['ma pin', 'doi pin', 'mat khau', 'cai dat rieng'], tt: 'pin' },   // không nhắc tên mục nằm trong Cài đặt riêng
     { ten: 'Sao lưu', icon: 'CloudUpload', to: '/settings?the=backup', quyen: 'export_data', tuKhoa: ['backup', 'khoi phuc', 'google drive'], tt: 'backup' },
-    { ten: 'Dọn dữ liệu thử', icon: 'Eraser', to: '/don-thu', quyen: 'chi_chu_quan', tuKhoa: ['don thu', 'xoa thu', 'khai truong'] },   // KH-SDT-1
   ] },
 ];
 

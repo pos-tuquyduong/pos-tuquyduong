@@ -8,8 +8,9 @@ const { getNow, getToday } = require('./helpers');
 /** Số hoá đơn kế tiếp của năm hiện tại: { invoiceNumber, nextNumber, year }. */
 async function soHoaDonKeTiep() {
   const year = Number(getToday().slice(0, 4));   // GIO-VN-1: năm theo giờ VN
-  const r = await queryOne('SELECT COUNT(*) as count FROM pos_invoice_logs WHERE invoice_number LIKE ?', [`%/${year}`]);
-  const nextNumber = (r?.count || 0) + 1;
+  // BAN-THAT-2: sau khi xoá số liệu thử mà giữ vài đơn, số dòng ít hơn số lớn nhất đã in → lấy số lớn hơn, không cấp lại số đã in
+  const r = await queryOne('SELECT COUNT(*) AS n, MAX(CAST(invoice_number AS INTEGER)) AS lon FROM pos_invoice_logs WHERE invoice_number LIKE ?', [`%/${year}`]);
+  const nextNumber = Math.max(Number(r?.n || 0), Number(r?.lon || 0)) + 1;
   return { invoiceNumber: `${String(nextNumber).padStart(5, '0')}/${year}`, nextNumber, year };
 }
 
