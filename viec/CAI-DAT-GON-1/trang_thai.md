@@ -34,3 +34,5 @@ SOÁT LẦN CUỐI: ĐẠT
 SOÁT BẢO MẬT: ĐẠT
 
 Bộ kiểm đầy đủ trên ea3cf343d: 294 PASS · 2 FAIL (thu_CT1a D1, thu_KHSDT1 D12: hai ca dò chữ ở vị trí cũ của nút). Đã sửa hai ca theo chỗ mới, chạy lại xanh; mã quầy không đổi từ lần đó. Bộ kiểm đầy đủ trên HEAD do cổng PR chạy.
+
+HEAD ĐÃ KIỂM: 1ac72b8bf
