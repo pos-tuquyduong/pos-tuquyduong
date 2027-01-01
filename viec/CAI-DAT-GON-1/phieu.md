@@ -15,10 +15,12 @@ Chủ quán 01.01 12:31: "Trong phần cài đặt nên sắp xếp lại … go
 - viec/CAI-DAT-GON-1/**
 - server/utils/tomTatCaiDat.js
 - server/routes/settings.js
+- server/utils/hangDoiIn.js
 - client/src/pages/QuanLy/**
 - client/src/pages/Settings.jsx
 - client/src/pages/InvoiceSettings.jsx
 - client/src/pages/CaiDat/**
+- client/src/pages/ThongBaoKhach/index.jsx
 - client/src/pages/TramIn/**
 - client/src/pages/GiaoHang/**
 - client/src/pages/Orders.jsx
