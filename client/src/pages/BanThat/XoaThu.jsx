@@ -72,8 +72,8 @@ export default function XoaThu() {
   const [hoiKeo, setHoiKeo] = useState(null);
   const [loi, setLoi] = useState('');
   useChuaLuu('ban-that', Object.keys(chon).length > 0);
-  const doc = async (cu) => {   // cu = danh sách đang hiện: có đơn mới thì chỉ hỏi thêm dòng mới
-    try { const r = await banThatApi.xemXoaThu(); setX(r); setChon((c) => (r.don_vi ? giuLuaChon(cu, r.don_vi, c) : {})); setKeo(0); setDaTai(false); } catch (e) { setLoi(e.message); }
+  const doc = async (cu) => {   // cu = màn đang hiện: có đơn mới thì chỉ hỏi thêm dòng mới
+    try { const r = await banThatApi.xemXoaThu(); setX({ ...r, vua_xong: !!cu?.can_hang }); setChon((c) => (r.don_vi ? giuLuaChon(cu?.don_vi, r.don_vi, c) : {})); setKeo(0); setDaTai(false); } catch (e) { setLoi(e.message); }
   };
   useEffect(() => { doc(); }, []);
   const theoNhom = useMemo(() => NHOM.map((n) => ({ n, ds: (x?.don_vi || []).filter((d) => !d.an && d.nhom === n.ma) })), [x]);
@@ -83,8 +83,9 @@ export default function XoaThu() {
   const ap = (r) => { setChon(r.chon); setLoi(''); };
   const dat = (ids, gia) => {
     const r = datChon(x.don_vi, chon, ids, gia);
-    if (gia === 'xoa' && r.keo) {   // không bao giờ lật đơn đang Giữ sang Xoá mà không hỏi
-      setHoiKeo({ tieuDe: 'Xoá cả đơn đang Giữ?', loi: `${so(r.keo)} dòng đang chọn Giữ sẽ chuyển thành Xoá, vì khách của các đơn đó về 0.`, dongY: `Xoá cả ${so(r.keo)} dòng`, onDongY: () => { ap(r); setKeo(0); } });
+    if (gia === 'xoa' && r.keo + r.them) {   // không đơn nào tự thành Xoá mà không hỏi
+      const noi = [r.keo && `${so(r.keo)} dòng đang chọn Giữ`, r.them && `${so(r.them)} dòng chưa chọn`].filter(Boolean).join(' và ');
+      setHoiKeo({ tieuDe: 'Xoá cả đơn của khách này?', loi: `${noi} sẽ thành Xoá theo, vì khách của các đơn đó về 0.`, dongY: `Xoá cả ${so(r.keo + r.them)} dòng`, onDongY: () => { ap(r); setKeo(0); } });
       return;
     }
     ap(r); setKeo(r.keo);
@@ -100,7 +101,7 @@ export default function XoaThu() {
     const r = await banThatApi.xoaThu({ pin, go, ma: x.ma, ...thanGui(chon) });
     setChon({}); setX({ da_ban_that: r, vua_xong: x.can_hang }); baoXong('Đã xoá số liệu thử');
   };
-  const hong = async (e) => { baoLoiTu('xoá số liệu thử', e); setLoi(e.message); await doc(x.don_vi); setLoi(e.message); };   // mất mạng giữa chừng: đọc lại là biết đã xoá xong hay chưa
+  const hong = async (e) => { baoLoiTu('xoá số liệu thử', e); setLoi(e.message); await doc(x); setLoi(e.message); };   // mất mạng giữa chừng: đọc lại là biết đã xoá xong hay chưa
   return (
     <div className="card bt-xoa">
       <h2>Bán thật (xoá số liệu thử)</h2>

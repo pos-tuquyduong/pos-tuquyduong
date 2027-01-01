@@ -8,14 +8,14 @@ const diHet = (dau, buoc) => {
   return ra;
 };
 
-/** → { chon, keo: số dòng khác bị đổi theo } */
+/** → { chon, keo: số dòng khác đã chọn mà bị đổi theo, them: số dòng khác chưa chọn mà được chọn theo } */
 export function datChon(donVi, chon, ids, gia) {
   const buoc = new Map();
   for (const d of donVi) for (const c of d.can) { const [tu, den] = gia === 'giu' ? [d.id, c] : [c, d.id]; buoc.set(tu, [...(buoc.get(tu) || []), den]); }
   const hien = new Set(donVi.filter((d) => !d.an).map((d) => d.id)), bam = new Set(ids), moi = { ...chon };
-  let keo = 0;
-  for (const id of diHet(ids, buoc)) { if (!hien.has(id)) continue; if (!bam.has(id) && moi[id] && moi[id] !== gia) keo++; moi[id] = gia; }
-  return { chon: moi, keo };
+  let keo = 0, them = 0;
+  for (const id of diHet(ids, buoc)) { if (!hien.has(id)) continue; if (!bam.has(id) && moi[id] !== gia) { if (moi[id]) keo++; else them++; } moi[id] = gia; }
+  return { chon: moi, keo, them };
 }
 
 export const NHOM = [

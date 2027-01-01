@@ -36,10 +36,10 @@ const cacCau = (now, theoKhach) => ({
       EXISTS (SELECT 1 FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id WHERE p.order_id = o.id) AS app,
       (SELECT COUNT(*) FROM pos_gift_card g WHERE g.order_id = o.id AND g.nhap_luc IS NULL AND g.huy_luc IS NULL) AS gift
     FROM pos_orders o`],
-  // tiền về dính phiên đã thành đơn thì đi theo đơn đó, không hỏi riêng
+  // tiền về dính đơn đang hỏi thì đi theo đơn đó; dính đơn đã huỷ / 0đ (không hỏi) thì vẫn là tiền thật chưa xử lý → hỏi riêng
   tienVe: [`SELECT s.id, s.so_tien, s.luc FROM pos_payos_su_kien s WHERE s.ket_qua IN ('chua_khop', 'khong_phien') AND s.so_tien > 0
       AND COALESCE((SELECT y.hanh_dong FROM pos_tien_ve_xu_ly y WHERE y.id = ${SQL_MOI_NHAT}), '') <> 'xu_ly'
-      AND NOT EXISTS (SELECT 1 FROM pos_phien_thanh_toan p WHERE p.ma_payos = s.ma_payos AND p.order_id IS NOT NULL)`],
+      AND NOT EXISTS (SELECT 1 FROM pos_phien_thanh_toan p JOIN pos_orders o ON o.id = p.order_id WHERE p.ma_payos = s.ma_payos AND o.status = 'completed' AND o.total > 0)`],
   sdt: [Object.entries(theoKhach).map(([t, c]) => `SELECT ${c} AS sdt FROM ${t}`).join(' UNION ')],   // mọi SĐT có dòng ở bảng theo khách
   ten: ['SELECT phone, name FROM pos_customers'],
   day: [CAU_DAY],

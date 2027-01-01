@@ -147,6 +147,10 @@ const DUOC_DOI = ['pos_orders', 'pos_order_items', 'pos_order_log', 'pos_invoice
     k('C4 đơn dính sổ ví đi theo khách, không thành dòng riêng', conVi.length > 10 && (await q("SELECT DISTINCT order_id AS d FROM pos_balance_transactions WHERE order_id IS NOT NULL")).every((r) => !cua(dOf(r.d))));
     k('C5 gift card đã nhập dính với ví người nhập; gift chưa nhập là dòng riêng có ghi chú', nhapGift.status === 200 && !cua(dOf(donGift)) && cua(`k:${khGift.sdt}`)?.so_don === 1 && /1 gift card chưa nhập/.test(cua(dOf(gift2))?.mo_ta || ''), [nhapGift.status, cua(`k:${khGift.sdt}`), cua(dOf(gift2))]);
     k('C6 tiền về chưa rõ đơn nằm trong danh sách; khoản đã xử lý thì không', cua(`t:${veA}`)?.tien === 77000 && !!cua(`t:${veB}`) && !cua(`t:${veXong}`));
+    const dh = (await q("SELECT id FROM pos_orders WHERE status = 'cancelled' LIMIT 1"))[0].id, dg = donLe2, tam = [];
+    for (const [id, ma, n] of [[dh, 990011, 11], [dg, 990012, 12]]) tam.push([await phMoi({ order_id: id, trang_thai: 'da_thu', ma_payos: ma }), await chen('pos_payos_su_kien', { khoa: `sepay:thua_${n}`, ma_payos: ma, so_tien: 250000, ket_qua: 'chua_khop', du_lieu: '{}', luc: now })]);
+    const c6b = (await xem()).don_vi; k('C6b tiền về dính đơn đã huỷ vẫn hỏi riêng (tiền thật chưa xử lý); dính đơn đang hỏi thì đi theo đơn', c6b.some((d) => d.id === `t:${tam[0][1]}`) && !c6b.some((d) => d.id === `t:${tam[1][1]}`));
+    for (const [a, b] of tam) { await db.run('DELETE FROM pos_phien_thanh_toan WHERE id = ?', [a]); await db.run('DELETE FROM pos_payos_su_kien WHERE id = ?', [b]); }
     k('C7 khách hiện đúng số còn: ví, điểm, thẻ, gói', /Ví 50\.000đ/.test(cua(`k:${khNap0.sdt}`)?.mo_ta || '') && dv.some((d) => /Thẻ Vàng/.test(d.mo_ta)) && dv.some((d) => /còn \d+/.test(d.mo_ta)) && dv.some((d) => /voucher chưa dùng/.test(d.mo_ta)) && /15 điểm/.test(cua(`k:${khQua.sdt}`)?.mo_ta || ''), [cua(`k:${khNap0.sdt}`), cua(`k:${khQua.sdt}`)]);
     k('C8 đơn sàn, đơn App, chuyển khoản nằm nhóm có tiền vào tài khoản', dv.some((d) => d.nhom === 'ngan_hang' && /Sàn/.test(d.mo_ta)) && dv.some((d) => d.nhom === 'ngan_hang' && /App/.test(d.mo_ta)) && dv.every((d) => d.nhom !== 'tien_mat' || !/App|Chuyển khoản|Sàn/.test(d.mo_ta)));
     const huy = await q("SELECT id FROM pos_orders WHERE status = 'cancelled'"); k('C9 đơn đã huỷ không hỏi', huy.length > 3 && huy.every((r) => !cua(dOf(r.id)) || cua(dOf(r.id)).an));
@@ -310,8 +314,8 @@ const DUOC_DOI = ['pos_orders', 'pos_order_items', 'pos_order_log', 'pos_invoice
     const { pathToFileURL } = require('url'), CL = path.join(GOC, 'client', 'src', 'pages');
     const U = await import(pathToFileURL(path.join(CL, 'BanThat', 'chonGiu.js')).href);
     const ds = [{ id: 'd1', can: ['k1'], so_don: 1, nhom: 'tien_mat' }, { id: 'd2', can: ['k1', 'an'], so_don: 1, nhom: 'tien_mat' }, { id: 'd3', can: [], so_don: 1, nhom: 'tien_mat' }, { id: 'k1', can: ['k2'], so_don: 2, nhom: 'khach' }, { id: 'k2', can: [], so_don: 0, nhom: 'khach' }, { id: 'an', an: true, can: ['k3'], so_don: 0 }, { id: 'k3', can: [], so_don: 0, nhom: 'khach' }];
-    let r = U.datChon(ds, {}, ['d1'], 'giu'); k('J1 giữ đơn → khách của đơn tự giữ, đi hết dây', J(r.chon) === J({ d1: 'giu', k1: 'giu', k2: 'giu' }) && r.keo === 0, r);
-    r = U.datChon(ds, r.chon, ['k2'], 'xoa'); k('J2 xoá khách → đơn cần khách đó tự xoá, báo số dòng đổi theo', J(r.chon) === J({ d1: 'xoa', k1: 'xoa', k2: 'xoa', d2: 'xoa' }) && r.keo === 2, r);
+    let r = U.datChon(ds, {}, ['d1'], 'giu'); k('J1 giữ đơn → khách của đơn tự giữ, đi hết dây', J(r.chon) === J({ d1: 'giu', k1: 'giu', k2: 'giu' }) && r.keo === 0 && r.them === 2, r);
+    r = U.datChon(ds, r.chon, ['k2'], 'xoa'); k('J2 xoá khách → đơn cần khách đó tự xoá, báo số dòng đổi theo', J(r.chon) === J({ d1: 'xoa', k1: 'xoa', k2: 'xoa', d2: 'xoa' }) && r.keo === 2 && r.them === 1, r);
     r = U.datChon(ds, {}, ['d2'], 'giu'); k('J3 đi xuyên qua dòng ẩn, không gửi dòng ẩn', J(Object.keys(r.chon).sort()) === J(['d2', 'k1', 'k2', 'k3']), r);
     r = U.datChon(ds, { d1: 'giu', k1: 'giu', k2: 'giu' }, ['d1'], 'xoa'); k('J4 xoá đơn thì khách vẫn giữ được', J(r.chon) === J({ d1: 'xoa', k1: 'giu', k2: 'giu' }), r);
     const moi = U.NHOM.reduce((c, n) => U.datChon(dv, c, dv.filter((d) => !d.an && d.nhom === n.ma).map((d) => d.id), 'giu').chon, {}); k('J5 bấm "Tất cả" ở ba nhóm là chọn hết, gửi đi máy chủ nhận', U.chuaChon(dv, moi) === 0 && !X.docChon(dv, U.thanGui(moi)).loi);
@@ -325,7 +329,7 @@ const DUOC_DOI = ['pos_orders', 'pos_order_items', 'pos_order_log', 'pos_invoice
     k('J8 gõ kiểu iPhone (dấu rời) vẫn nhận', U.dungChu('BÁN THẬT'.normalize('NFD'), 'BÁN THẬT') && !U.dungChu('BÁN', 'BÁN THẬT'));
     const man = fs.readFileSync(path.join(CL, 'BanThat', 'XoaThu.jsx'), 'utf8'), trang = fs.readFileSync(path.join(CL, 'BanThat', 'BanThat.jsx'), 'utf8'), menu = fs.readFileSync(path.join(CL, 'QuanLy', 'menu.js'), 'utf8');
     k('J9 nút xoá luôn qua phép "còn thiếu", rồi mới hỏi PIN', /const bam = \(\) => \{ if \(thieu\) \{ setLoi\(thieu\); return; \} setLoi\(''\); setHoi\(true\); \};/.test(man) && /conThieu\(\{ x, chon, daTai, go \}\)/.test(man) && /onClick=\{bam\}/.test(man) && (man.match(/setHoi\(true\)/g) || []).length === 1);
-    k('J9b đơn đang Giữ không bao giờ tự thành Xoá: phải qua hộp hỏi', /if \(gia === 'xoa' && r\.keo\) \{[\s\S]{0,420}setHoiKeo\([\s\S]{0,420}return;\s*\}\s*ap\(r\)/.test(man) && /<HopHoi hoi=\{hoiKeo\}/.test(man));
+    k('J9b đơn khác (đang Giữ hoặc chưa chọn) không bao giờ tự thành Xoá: phải qua hộp hỏi', /if \(gia === 'xoa' && r\.keo \+ r\.them\) \{[\s\S]{0,420}setHoiKeo\([\s\S]{0,420}return;\s*\}\s*ap\(r\)/.test(man) && /<HopHoi hoi=\{hoiKeo\}/.test(man));
     k('J9c ô PIN nói rõ xoá bao nhiêu đơn, bao nhiêu tiền; màn báo trước kho về 0', /tieuDe=\{`Xoá \$\{so\(bo\.don\)\} đơn \(\$\{so\(bo\.tien\)\}đ\)/.test(man) && /x\.can_hang && /.test(man) && /đóng cửa/.test(man));
     k('J10 nút nằm ở trang Trạng thái quán, ẩn lúc đang test; menu không còn mục "Dọn dữ liệu thử" cũ', /\{cd && !cd\.phien && <XoaThu \/>\}/.test(trang) && !/Dọn dữ liệu thử/.test(menu));
   });

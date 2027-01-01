@@ -34,7 +34,7 @@ DOT_BIEN = [
   ('BV-MAN-KHACH-NHO-CU', XT, "SET phien_id = NULL, hien = NULL", "SET hien = NULL", B, r'✗ E22 '),
   ('BV-DON-CU-CON-SONG', 'server/routes/don-thu.js', "if (await daBanThat())", "if (false)", B, r'✗ F2c '),
   ('BV-KHONG-BAO-HET-HANG', XT, "can_hang: !(await dangBanKhongKiem({ queryOne }))", "can_hang: false", B, r'✗ F2a '),
-  ('BV-MAN-LAT-KHONG-HOI', MX, "if (gia === 'xoa' && r.keo) {", "if (false) {", B, r'✗ J9b '),
+  ('BV-MAN-LAT-KHONG-HOI', MX, "if (gia === 'xoa' && r.keo + r.them) {", "if (false) {", B, r'✗ J9b '),
   ('BV-MAN-QUEN-LUA-CHON', CG, "truoc.get(d.id) === JSON.stringify(d)", "false", B, r'✗ J7a '),
   ('BV-MAN-GIU-LUA-CHON-CU', CG, " && truoc.get(d.id) === JSON.stringify(d)", "", B, r'✗ J7a '),
   ('VS-DANG-DO-MAI', XT, "const GIO_DANG_DO = 12;", "const GIO_DANG_DO = 24 * 365;", B, r'✗ C1 '),
@@ -50,6 +50,8 @@ DOT_BIEN = [
   ('BV-DAY-MA-BILL-MAT', DV, " UNION SELECT order_id, diem_nhan_phone, 0 FROM pos_signup_codes", "", B, r'✗ C2 dây mã bill diem_nhan_phone'),
   ('BV-TIEN-VE-QUEN', DV, "AND s.so_tien > 0", "AND 0", B, r'✗ C6 '),
   ('BV-TIEN-VE-DA-XU-LY', DV, "'') <> 'xu_ly'", "'') <> 'x'", B, r'✗ C6 '),
+  ('BV-TIEN-VE-DON-HUY-MAT', DV, " AND o.status = 'completed' AND o.total > 0)`],", ")`],", B, r'✗ C6b '),
+  ('BV-MAN-KEO-IM-LANG', CG, "else them++;", "", B, r'✗ J1 '),
   ('BV-HOI-DON-HUY', DV, "o.status === 'completed' && so(o.total) > 0", "so(o.total) > 0", B, r'✗ C9 '),
   ('BV-APP-VAO-TIEN-MAT', DV, "so(o.ck) > 0 || so(o.san) > 0 || so(o.app) === 1", "so(o.ck) > 0", B, r'✗ C8 '),
   ('BV-KEO-MOT-BAC', DV, "ra.add(x); cho.push(...(theo.get(x) || []));", "ra.add(x); if (ids.has?.(x) ?? [...ids].includes(x)) for (const y of theo.get(x) || []) ra.add(y);", B, r'✗ '),
@@ -86,7 +88,7 @@ if __name__ == '__main__':
   tam = tempfile.mkdtemp(prefix='db_bt2_'); kho = os.path.join(tam, 'kho'); ok = True
   try:
     os.makedirs(kho)
-    for d in ('server', 'client', 'cong_cu', 'app_kh'):
+    for d in ('server', 'client', 'cong_cu', 'tu_chay'):
       if os.path.isdir(os.path.join(GOC, d)): shutil.copytree(os.path.join(GOC, d), os.path.join(kho, d), ignore=shutil.ignore_patterns('node_modules'))
     for f in os.listdir(GOC):
       if os.path.isfile(os.path.join(GOC, f)): shutil.copy(os.path.join(GOC, f), kho)
