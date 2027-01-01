@@ -34,3 +34,5 @@ SOÁT LẦN CUỐI: ĐẠT
 SOÁT BẢO MẬT: ĐẠT
 
 Bộ kiểm đầy đủ: 298 PASS · 0 FAIL ở `4c34463f4`; sau đó chỉ thêm chốt của câu xoá (`xoaThu.js`) và hai ca thử, bài thu_BANTHAT2 chạy lại xanh 125/125, bộ kiểm đầy đủ trên HEAD do cổng PR chạy.
+
+HEAD ĐÃ KIỂM: 2b6168eee
