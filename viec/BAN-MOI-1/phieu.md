@@ -6,8 +6,8 @@ Nguyên nhân: trang mở liền nhiều ngày không bao giờ tải lại, má
 
 ## Nghiệm thu
 - A1 Máy chủ nói mình đang chạy bản quầy nào ở mọi trả lời `/api/pos` (một tiêu đề). Không thêm lượt hỏi nào.
-- A2 Trang biết mình cũ thì TỰ tải lại ở lúc an toàn: (a) vừa chuyển sang màn khác, hoặc (b) không ai chạm máy một lúc. Không hiện thông báo gì.
-- A3 KHÔNG tải lại khi: giỏ còn món · còn thay đổi chưa lưu · hộp đang mở · đang gõ dở ở màn này · màn khách đang phục vụ khách · trang trạm in đang vẽ tờ in.
+- A2 Trang biết mình cũ thì TỰ tải lại ở lúc an toàn: (a) vừa chuyển sang màn khác, hoặc (b) màn mở ra để yên, chưa ai chạm. Không hiện thông báo gì.
+- A3 KHÔNG tải lại khi: đã chạm / gõ gì ở màn này · giỏ còn món · còn thay đổi chưa lưu · hộp đang mở · lời ghi đang gửi · chuyển màn mang theo khách · màn khách đang phục vụ khách · trang trạm in đang vẽ tờ in · không tới được máy chủ · máy kêu chuông đơn App đang vắng người.
 - A4 Lúc máy chủ đổi bản (hai bản trả lời xen nhau) không tải lại vòng vòng; máy chặn lưu thì không tự tải lại.
 - A5 Dòng "Cổng QR" ở Cài đặt: quán nhiều hộ chỉ nói về hộ đang bán; đổi hộ thì dòng đổi theo. Quán một hộ như cũ.
 - A6 (rà 11 cỡ máy × 50 màn 01.01) Mọi nút dùng lớp chung trên máy tính bảng cảm ứng cao ≥ 40 px; hàng "Khung giờ" của Giờ vàng không tràn ngang trên điện thoại; chữ nhỏ nhất ở hàng trên màn Bán hàng 11 px.
