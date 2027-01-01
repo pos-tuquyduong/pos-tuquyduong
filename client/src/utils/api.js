@@ -6,7 +6,7 @@
 
 import { ngayVN } from './ngayVN';
 import { boMaGhi } from './maGhi.js';
-import { xetBan } from './banMoi.js';   // BAN-MOI-1: máy chủ nói bản quầy đang chạy → trang cũ tự tải lại lúc rảnh
+import { xetBan, datBan } from './banMoi.js';   // BAN-MOI-1: máy chủ nói bản quầy đang chạy → trang cũ tự tải lại lúc rảnh
 import { dauKho, xetDoiKho } from './khoQuay.js';   // BAN-THAT-1: trang khai mình đang ở kho nào
 import { dinhDangTien } from './hoaDon.js';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ"
 
@@ -103,7 +103,11 @@ const hanTheoThan = (body) => (body && typeof body !== 'string' ? HAN_QUAY.DAI_M
  *  (không gửi lại — máy chủ có thể vẫn đang chạy). Không có trả lời → MAT_KET_NOI. Tín hiệu RIÊNG của nơi gọi (options.signal) nối tay vào bộ huỷ
  *  (không dùng AbortSignal.any — thiếu ở Edge / Safari cũ); nơi gọi tự huỷ thì nhận lại đúng lỗi gốc (AbortError — trước
  *  HAN-CHO-1 là MAT_KET_NOI; nơi duy nhất truyền tín hiệu là layByte, DonAppNoi.jsx chỉ bắt rồi kêu Ding, không phân nhánh theo mã). */
+let dangGui = 0;   // BAN-MOI-1: lời ghi / tệp sao lưu đang bay → trang không tự tải lại (cắt ngang là mất, không ai báo)
+const demGui = (n) => { dangGui += n; datBan('dang-gui', dangGui > 0); };
 async function goiFetch(url, options, han, doc) {
+  const canGiu = laLoiGhi(options) || han >= HAN_QUAY.SAO_LUU_MS ? 1 : 0;
+  demGui(canGiu);
   const huy = new AbortController();
   const hen = setTimeout(() => huy.abort(), han);
   const rieng = options.signal;
@@ -119,6 +123,7 @@ async function goiFetch(url, options, han, doc) {
     if (huy.signal.aborted) throw loiQuaHan(laLoiGhi(options));
     throw e?.status !== undefined ? e : loiMatKetNoi();
   } finally {
+    demGui(-canGiu);
     clearTimeout(hen);
     rieng?.removeEventListener('abort', theo);
   }

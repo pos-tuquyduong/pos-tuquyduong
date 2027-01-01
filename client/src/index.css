@@ -1188,10 +1188,12 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
    áp CÙNG luật cho mọi màn hình cảm ứng (con trỏ thô), không phụ thuộc bề rộng. Máy tính dùng chuột giữ cỡ cũ. */
 @media (pointer: coarse) {
   input, select, textarea, .input, .select, .form-input { font-size: 16px !important; }
-  /* BAN-MOI-1 (rà 01.01.2027: iPad rộng hơn 768 px còn nút 20–31 px) — vùng chạm ở MỌI màn cảm ứng; điện thoại có luật 44 px riêng ở trên */
-  .btn, .dg-nut-loc, .preset-btn, .dai-in button, select.form-input { min-height: 40px; }
+  .dg-nut-loc, .preset-btn, .dai-in button { min-height: 40px; }
+}
+/* BAN-MOI-1 (rà 01.01.2027: iPad rộng hơn 768 px còn nút 20–31 px) — vùng chạm trên máy tính bảng; điện thoại giữ luật 44 px ở trên */
+@media (pointer: coarse) and (min-width: 769px) {
+  .btn, .select, select.form-input, .main-content button:not([class]), .main-content select:not([class]) { min-height: 40px; }
   .btn.nc-nho, .btn-sm { min-width: 40px; }
-  .main-content button:not([class]) { min-height: 40px; }
 }
 /* Giờ vàng: máy hẹp thì chữ một hàng, hai ô giờ xuống hàng dưới */
 .gv-hang { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

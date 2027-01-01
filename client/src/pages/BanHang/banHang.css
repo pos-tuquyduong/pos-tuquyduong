@@ -31,7 +31,7 @@
 /* GIAO-DIEN-5 D2: hàng trên cùng — tên quán bên trái + 3 nút biểu tượng (biểu tượng trên, chữ 10 px dưới). Lớp riêng: .bh-nut-nho còn dùng ở KhungGiao / ManQr / ThuTien. */
 .bh-hang-quan { display: flex; align-items: center; gap: 6px; position: relative; }
 .bh-ten-quan { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-chu-dep); font-size: 1.15rem; color: var(--primary); }
-.bh-nut-bd { position: relative; flex: none; width: 58px; height: 46px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; border: 1px solid var(--bh-vien); background: var(--giay); border-radius: 10px; font-size: 11px; line-height: 1.1; white-space: nowrap; cursor: pointer; }
+.bh-nut-bd { position: relative; flex: none; width: 62px; height: 46px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; border: 1px solid var(--bh-vien); background: var(--giay); border-radius: 10px; font-size: 11px; line-height: 1.1; white-space: nowrap; cursor: pointer; }
 .bh-nut-bd-so { position: absolute; top: -6px; right: -6px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--do); color: #fff; font-size: 10px; font-style: normal; font-weight: 700; line-height: 16px; }
 /* TAM-DUNG-BH-1 + 2: MỘT nút hai dòng chữ (to = đang ở đâu, nhỏ = bấm để làm gì) trong hàng trên — cao đúng 46 px như .bh-nut-bd (hàng vẫn một hàng,
    chuông nổi điện thoại canh theo chiều cao này). Chữ giống nhau ở mọi cỡ màn (không còn dạng gọn); chấm số đơn chờ ở góc nút như chấm của nút Màn khách. */

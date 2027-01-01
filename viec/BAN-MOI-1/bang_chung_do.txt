@@ -35,7 +35,7 @@ Chạy trên gốc c93987da (bài mới chép vào bản gốc / --goc)
 87 đạt · 3 hỏng
 
 (NDAPI1: D4, K1 đỏ ở bản gốc là do máy chạy thử — client/node_modules cũ; ca của việc này là A2.)
-SỐ CA cong_cu/thu_BANMOI1.js: 43
+SỐ CA cong_cu/thu_BANMOI1.js: 65
 SỐ CA cong_cu/thu_CONGHO1.js: 58
 SỐ CA cong_cu/thu_DOCBAOCAO1.js: 102
 SỐ CA cong_cu/thu_NDAPI1.js: 90

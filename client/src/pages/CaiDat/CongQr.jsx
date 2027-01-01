@@ -25,7 +25,7 @@ export function DongCongQr({ cong }) {
     return (
       <div style={{ fontSize: 13.5, marginBottom: 8 }}>
         Cổng QR: <b>{cong.ten}</b> —{' '}
-        {cong.cac_ho.filter((h) => h.id === cong.dang_ban).map((h) => (
+        {(cong.cac_ho.some((h) => h.id === cong.dang_ban) ? cong.cac_ho.filter((h) => h.id === cong.dang_ban) : cong.cac_ho).map((h) => (
           <span key={h.id} style={{ color: h.da_cai ? 'var(--luc)' : 'var(--do)' }}>
             {h.ten}{h.da_cai ? <> <Check className="ic" size="1em" /></>
               : <>: {h.loi === 'trung_so' ? `trùng số tài khoản với ${h.trung_voi}` : 'chưa cài'} <X className="ic" size="1em" /></>}
