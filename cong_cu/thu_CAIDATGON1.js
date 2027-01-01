@@ -180,6 +180,7 @@ const NHOM = { 'Khuyến mãi': ['Mã giảm giá', 'Giờ vàng', 'Đợt giả
     k('D7 đọc hỏng: trang vẫn đủ 30 mục, không chữ lỗi', (b.match(/class="ql-nut"/g) || []).length === 30 && !/mất mạng|ql-tt/.test(b));
     [, b] = await V.ve(() => false, () => Promise.resolve({ data: {} }));
     k('D8 không quyền nào: không mục, không cổng QR, có câu giải thích', !/ql-nut|CONGQR/.test(b) && /chưa có mục nào ở đây/.test(b));
+    k('D10 thẻ nhóm vẽ bằng thành phần dùng chung với màn Kho (NhomMuc.jsx — KHO-GON-3), QuanLy.jsx không giữ bản riêng', /<NhomMuc key=\{g\.ten\} g=\{g\} tt=\{tt\} \/>/.test(goc) && !/className="ql-nut"/.test(goc));
     k('D9 cửa tóm tắt khai TRƯỚC /:key (không thì bị nuốt)', (() => { const s = fs.readFileSync(path.join(GOC, 'server', 'routes', 'settings.js'), 'utf8'); const x = s.indexOf("router.get('/tom-tat'"); return x > 0 && x < s.indexOf("router.get('/:key'"); })());
   });
 

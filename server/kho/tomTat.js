@@ -39,8 +39,8 @@ const QUAN_LY = [
     const b = await haoHut.docBang(csdl, haoHut.khoangNgay({ so_ngay: 7 }, luc.slice(0, 10)));   // cùng khoảng với nút "7 ngày" của màn Hao hụt
     return { haohut: b.nguyen_lieu.length ? `7 ngày: ${b.tong_tien.toLocaleString('vi-VN')}đ` : 'Chưa kiểm kê' };
   },
-  async (csdl) => ({ sp: dem(await soDem(csdl, 'SELECT COUNT(*) AS n FROM pos_products WHERE is_active = 1 AND COALESCE(da_xoa, 0) = 0'), 'món đang bán', 'Chưa có'),
-    dm: dem(await soDem(csdl, 'SELECT COUNT(DISTINCT san_pham_id) AS n FROM kho_dinh_muc WHERE so_luong > 0'), 'món đã đặt', 'Chưa đặt'),
+  async (csdl) => ({ sp: dem(await soDem(csdl, 'SELECT COUNT(*) AS n FROM pos_products WHERE is_active = 1 AND COALESCE(da_xoa, 0) = 0 AND COALESCE(la_topping, 0) = 0'), 'món đang bán', 'Chưa có'),
+    dm: dem((await duLieu.docDinhMuc(csdl)).mon.filter((m) => m.dinh_muc.some((d) => d.so_luong > 0)).length, 'món đã đặt', 'Chưa đặt'),
     ncc: dem(await soDem(csdl, 'SELECT COUNT(*) AS n FROM kho_nha_cung_cap WHERE dang_dung = 1'), 'nơi', 'Chưa có'),
     khn: dem(await soDem(csdl, 'SELECT COUNT(*) AS n FROM kho_nguyen_lieu WHERE dang_dung = 1 AND kiem_hang_ngay = 1'), 'thứ', 'Chưa chọn') }),
   async (csdl) => ({ vcd: `${(await viec.dsMau(csdl)).length} việc · ${(await viec.docCaiDat(csdl)).so_ca} ca` }),

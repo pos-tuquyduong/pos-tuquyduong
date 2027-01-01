@@ -65,6 +65,23 @@ async function nap(ma, vo = {}) {
     k('A7 đơn đang về: chỉ đơn đã duyệt còn thiếu hàng', r.d.nh === '1 đơn đang về', r.d.nh);
     const gy = JSON.parse((await goi(nv, '/goi-y-nhap')).tho || '{}');
     k('A8 (K5) màn Nhận hàng vẫn nhận danh sách đơn mở như trước: đúng trường, còn lại đúng số', js(gy.don_mo?.map((x) => [Object.keys(x).sort().join(), x.so_phieu, x.con_lai[0].con_lai])) === js([['con_lai,id,nha_cung_cap_id,so_phieu,tao_luc', 'DH-kg3-1', 5]]), gy.don_mo || gy);
+    // Đối chiếu cách đọc gộp với cách cũ (từng đơn một, đi ngược chuỗi sửa) trên 40 đơn sinh theo hạt
+    const DL = require(path.join(MAY, 'kho', 'duLieu.js')), NH = require(path.join(MAY, 'kho', 'nhapHang.js')), { conLaiDon } = require(path.join(MAY, 'kho', 'tinh.js'));
+    let hat = 7; const rn = (n) => { hat = (hat * 1103515245 + 12345) % 2147483648; return hat % n; };
+    const don = [];
+    for (let i = 0; i < 40; i++) {
+      const sua = don.length && rn(3) === 0 ? don[rn(don.length)] : null;
+      const id = await phieu('DH', `DH-hat-${i}`, rn(5) ? 'da_duyet' : 'huy'); if (sua) await db.run('UPDATE kho_phieu SET thay_cho_id = ? WHERE id = ?', [sua, id]);
+      don.push(id); for (const n of [a, b, d]) if (rn(3)) await dong(id, 'dat', n, 1 + rn(9) / 2);
+      for (let j = rn(4); j > 0; j--) { const p = await phieu('PN', `PN-hat-${i}-${j}`, ['da_duyet', 'cho_duyet', 'huy'][rn(3)], don[rn(don.length)]); for (const n of [a, b, d]) if (rn(2)) await dong(p, 'nhap', n, 1 + rn(9) / 2); }
+    }
+    const cu = async (id) => { const ids = await DL.chuoiDon(db, id); return conLaiDon(await db.query("SELECT nguyen_lieu_id, so_luong FROM kho_phieu_dong WHERE phieu_id = ? AND loai = 'dat' ORDER BY id", [id]),
+      await db.query(`SELECT d.nguyen_lieu_id, d.so_luong FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id WHERE p.loai = 'PN' AND p.don_id IN (${ids.map(() => '?').join(', ')}) AND p.trang_thai IN ('cho_duyet', 'da_duyet') AND d.loai = 'nhap'`, ids)); };
+    const moi = await DL.docConLaiNhieuDon(db, don); let lech = 0, du = 0; for (const id of don) { const x = await cu(id); du += x.du; if (js(x) !== js(moi.get(id))) lech++; }
+    k('A8b đọc gộp nhiều đơn = đọc từng đơn như trước: 40 đơn có chuỗi sửa, phiếu nhận huỷ / chờ duyệt, 0 đơn lệch (có cả đơn đủ lẫn thiếu)', lech === 0 && du > 0 && du < 40, [lech, du]);
+    let dem = 0; const dbDem = { ...db, query: (...x) => { dem++; return db.query(...x); }, queryOne: (...x) => { dem++; return db.queryOne(...x); } };
+    await NH.donMo(dbDem); k('A8c đọc đơn đang về: số câu hỏi kho không tăng theo số đơn (≤ 3)', dem <= 3, dem);
+    await db.run("DELETE FROM kho_phieu_dong WHERE phieu_id IN (SELECT id FROM kho_phieu WHERE so_phieu LIKE '%-hat-%')"); await db.run("DELETE FROM kho_phieu WHERE so_phieu LIKE 'PN-hat-%'"); await db.run("UPDATE kho_phieu SET thay_cho_id = NULL WHERE so_phieu LIKE 'DH-hat-%'"); await db.run("DELETE FROM kho_phieu WHERE so_phieu LIKE 'DH-hat-%'");
     const chot = (che, ngay, gio, anh = []) => db.run('INSERT INTO kho_chot (che_do, ngay, luc, nguoi, anh) VALUES (?, ?, ?, ?, ?)', [che, ngay, `${ngay}T${gio}:00`, 'nv', js(anh)]);
     const qua = addDaysToDateString(nay, -1);
     await chot('bangiao', qua, '08:00'); await chot('kiemke', qua, '21:30');
@@ -77,6 +94,11 @@ async function nap(ma, vo = {}) {
     k('A11 hao hụt 7 ngày = 2×50.000 + 1×30.000 = 130.000đ (ngày thứ 7 tính, thứ 8 không)', r.d.haohut === '7 ngày: 130.000đ', r.d.haohut);
     k('A12 nhân viên vẫn không nhận số tiền nào, kể cả giá nhập', !/130|77777|77\.777|đ"/.test((await goi(nv)).tho));
     const dat2 = (key, v) => db.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, v, luc]);
+    // món: hai món thường (một tắt bán), một topping; mức cần giữ đặt cho cả món đã tắt bán
+    await db.run('UPDATE pos_products SET is_active = 0'); await db.run('DELETE FROM kho_dinh_muc');
+    const mon = async (t, bat, tp) => { const id = Number((await db.run("INSERT INTO pos_products (code, name, category, price, is_active, la_topping) VALUES (?, ?, 'nuoc_ep', 1000, ?, ?)", [t, t, bat, tp])).lastInsertRowid); await db.run("INSERT INTO kho_san_pham (pos_product_id, kieu) VALUES (?, 'lam_san')", [id]); await db.run('INSERT INTO kho_dinh_muc (san_pham_id, thu, so_luong) VALUES (?, NULL, 3)', [id]); return id; };
+    await mon('M1 kg3', 1, 0); await mon('M2 kg3', 0, 0); await mon('T1 kg3', 1, 1);
+    r = await goi(chu); k('A12b món đang bán không đếm topping, món tắt bán; mức cần giữ đếm đúng những món màn đó hiện', r.d.sp === '1 món đang bán' && r.d.dm === '2 món đã đặt' && r.d.pc.chu === '2 món cần làm', [r.d.sp, r.d.dm, r.d.pc]);
     await dat2('ban_khong_kiem_kho', '1'); await dat2('in_phieu_dh_kho', 'a4'); await dat2('kho_so_ca', '2'); await dat2('kho_hao_hut_mac_dinh', '2.5');
     r = await goi(chu);
     k('A13 bán không kiểm kho đang bật → tô đỏ; khổ giấy, số ca, % theo cài đặt', js(r.d.bkk) === js({ chu: 'Đang bật', xau: true }) && r.d.inphieu === 'A5 · A4' && / · 2 ca$/.test(r.d.vcd) && r.d.hhcp === '2,5%' && r.d.khn === '1 thứ', r.d);
@@ -108,7 +130,7 @@ async function nap(ma, vo = {}) {
     k('B9 thẻ mở không qua mục nào (từ mục Việc, ô tìm): lùi về trang Kho; thiếu tên vẫn mở', js(mo('the=4')) === js(['Nguyên liệu', '/kho']));
     k('B10 phiếu: lùi về mục đang đứng (Phiếu kho, Pha chế)', js(mo('muc=phieu&phieu=9')) === js(['Phiếu', '/kho?muc=phieu']) && mo('muc=pc&phieu=9')[1] === '/kho?muc=pc');
     k('B11 món: sửa / thêm; màn con của Nguyên liệu: nhóm, sửa cả loạt', js(mo('muc=sp&mon=3')) === js(['Sửa món', '/kho?muc=sp']) && mo('muc=sp&mon=moi')[0] === 'Thêm món' && js(mo('muc=ton&man=loat')) === js(['Sửa cả loạt', '/kho?muc=ton']) && mo('muc=ton&man=nhom')[0] === 'Nhóm nguyên liệu');
-    k('B12 tham số sai: số âm, chữ, màn con của mục khác, tên hàm có sẵn → bỏ qua, không vỡ', mo('muc=ton&the=-1')[0] === 'Nguyên liệu' && mo('muc=ton&the=abc')[0] === 'Nguyên liệu' && mo('muc=pc&mon=3')[0] === 'Pha chế' && mo('muc=pc&man=loat')[0] === 'Pha chế' && mo('muc=ton&the=4&man=toString')[1] === '/kho?muc=ton' && mo('muc=ton&man=constructor')[0] === 'Nguyên liệu');
+    k('B12 tham số sai: số âm, chữ, màn con của mục khác, tên hàm có sẵn → bỏ qua, không vỡ', ['-1', '0', '1.5', 'abc'].every((x) => js(mo('muc=ton&the=' + x)) === js(['Nguyên liệu', '/kho'])) && mo('muc=pc&mon=3')[0] === 'Pha chế' && mo('muc=pc&man=loat')[0] === 'Pha chế' && mo('muc=ton&the=4&man=toString')[1] === '/kho?muc=ton' && mo('muc=ton&man=constructor')[0] === 'Nguyên liệu');
     k('B13 nhân viên gõ thẳng đường của quản lý → trang Kho; không mở được thêm nguyên liệu, sửa cả loạt', ['sp', 'nhomgia', 'dm', 'ncc', 'vcd', 'hhcp', 'khn', 'inphieu', 'bkk', 'haohut'].every((m) => mo('muc=' + m, NV)[0] === 'Kho') && mo('muc=sp&mon=3', NV)[0] === 'Kho'
       && mo('muc=ton&the=moi', NV)[0] === 'Nguyên liệu' && mo('muc=ton&man=loat', NV)[0] === 'Nguyên liệu' && mo('muc=ton&the=moi')[0] === 'Thêm nguyên liệu');
     const tim = (q, quyen = () => true) => M.timTrong(M.luoiKho(quyen), q).flatMap((g) => g.nut.map((n) => n.ten));
@@ -119,14 +141,15 @@ async function nap(ma, vo = {}) {
   await muc('C. Mũi tên lùi (NutLui.jsx)', async () => {
     // Trình duyệt giả: lịch sử thật (đẩy / thế chỗ / lùi) + hook chạy sau mỗi lần đổi màn như Layout
     const V = await nap(`export { useGhiDuongTruoc, useLui } from ${js(path.join(SRC, 'components', 'NutLui.jsx'))};`, {
-      react: 'export const useRef = (x) => (globalThis.__o ??= { current: x }); export const useEffect = (f) => f();',
-      'lucide-react': 'export const ArrowLeft = () => null;', 'react-router-dom': `export const useLocation = () => { const [pathname, s] = globalThis.__ls.ds[globalThis.__ls.i].split('?'); return { pathname, search: s ? '?' + s : '' }; };
-        export const useNavigate = () => (d, o = {}) => { const L = globalThis.__ls; if (typeof d === 'number') { L.i = Math.max(0, L.i + d); } else if (o.replace) L.ds[L.i] = d; else { L.ds = L.ds.slice(0, L.i + 1); L.ds.push(d); L.i++; } globalThis.__xong(); };`,
+      react: 'export const useRef = (x) => (globalThis.__rieng ? { current: x } : (globalThis.__o ??= { current: x })); export const useEffect = (f) => f();',
+      'lucide-react': 'export const ArrowLeft = () => null;', 'react-router-dom': `export const useLocation = () => { const [pathname, s] = globalThis.__ls.ds[globalThis.__ls.i].split('?'); return { pathname, search: s ? '?' + s : '', key: globalThis.__ls.lan }; };
+        export const useNavigate = () => (d, o = {}) => { const L = globalThis.__ls; L.lan = (L.lan || 0) + 1; L.goi = (L.goi || 0) + 1; if (typeof d === 'number') { L.i = Math.max(0, L.i + d); } else if (o.replace) L.ds[L.i] = d; else { L.ds = L.ds.slice(0, L.i + 1); L.ds.push(d); L.i++; } globalThis.__xong(); };`,
       '/utils/chuaLuu': 'export const diHoacHoi = (f) => f();' });
     const mo = (...ds) => { globalThis.__o = undefined; globalThis.__ls = { ds: [ds[0]], i: 0 }; globalThis.window = { history: { get state() { return { idx: globalThis.__ls.i }; } } };
       globalThis.__xong = () => V.useGhiDuongTruoc(); V.useGhiDuongTruoc(); for (const d of ds.slice(1)) { globalThis.__ls.ds.push(d); globalThis.__ls.i++; V.useGhiDuongTruoc(); } };
     const day = () => globalThis.__ls.ds[globalThis.__ls.i];
-    const lui = (den, ve = true) => { V.useLui(den, ve)(); return day(); };
+    const lay = (den, ve) => { globalThis.__rieng = true; const f = V.useLui(den, ve); globalThis.__rieng = false; return f; };
+    const lui = (den, ve = true) => { lay(den, ve)(); return day(); };
     mo('/', '/kho', '/kho?muc=ton', '/kho?muc=ton&the=4', '/kho?muc=ton&the=4&man=xuat');
     k('C1 đi sâu bốn lớp rồi lùi: đúng từng lớp một, về tới màn trước Kho', js([lui('/kho?muc=ton&the=4'), lui('/kho?muc=ton'), lui('/kho'), lui('/')]) === js(['/kho?muc=ton&the=4', '/kho?muc=ton', '/kho', '/']));
     mo('/', '/viec?tab=hom-nay', '/kho?muc=kk');
@@ -141,7 +164,44 @@ async function nap(ma, vo = {}) {
     k('C6 (K5) màn trước đúng là đích → lùi một bước, không thêm lịch sử', lui('/quan-ly', false) === '/quan-ly' && globalThis.__ls.i === 1);
     mo('/', '/orders', '/settings?the=flash'); globalThis.__o = undefined; V.useGhiDuongTruoc();
     k('C7 (K5) tải lại trang ở màn có đích cố định → vẫn đi tới đích, không lùi bừa', lui('/quan-ly', false) === '/quan-ly');
+    mo('/', '/kho', '/kho?muc=ton', '/kho?muc=ton&the=4');
+    const hai = lay('/kho?muc=ton', true); hai(); hai();
+    k('C8 bấm ← hai lần liền tay: chỉ lùi MỘT lớp', day() === '/kho?muc=ton' && globalThis.__ls.goi === 1, [day(), globalThis.__ls.goi]);
     delete globalThis.window;
+  });
+
+  await muc('F. Thẻ nguyên liệu chạy thật: nhập lô xong vẫn ở thẻ', async () => {
+    globalThis.window = { crypto: require('crypto').webcrypto };
+    const H = { s: [], i: 0, fx: [] };
+    const khac = (a, b) => !a || !b || a.some((x, i) => !Object.is(x, b[i]));
+    globalThis.__H = { useState(d) { const c = H.i++; if (!(c in H.s)) H.s[c] = typeof d === 'function' ? d() : d; return [H.s[c], (v) => { H.s[c] = typeof v === 'function' ? v(H.s[c]) : v; }]; },
+      useEffect(f, d) { const c = H.i++; if (khac(H.s[c], d)) { H.s[c] = d; H.fx.push(f); } }, useMemo: (f) => f(), useRef(x) { const c = H.i++; return (H.s[c] ??= { current: x }); }, useCallback: (f) => f };
+    const gui = [], so = {};
+    globalThis.__api = { get: async (u) => (/\/the$/.test(u) ? { nguyen_lieu: { id: 5, ten: 'Gừng', don_vi: 'kg', don_vi_luu: 'kg', don_vi_hien: 'kg', he_so_doi: 1, dang_dung: 1, ton_hien: 1, nhan: 'du', don_vi_chon: [{ don_vi: 'kg', he_so: 1 }] }, lo: [], lich_su_lo: [], lich_su: [], cho_duyet: [], dung_cho_mon: [], lo_truoc: null }
+      : u === '/kho/ton' ? { nguyen_lieu: [{ id: 5, ten: 'Gừng' }], duoc_chinh_tay: true } : { nguyen_lieu: [], nhom: [], nha_cung_cap: [], ten: [] }), post: async (u, b) => { gui.push([u, b]); return { phieu: { id: 1 } }; } };
+    globalThis.__so = so;
+    const T = (await nap(`export { default as T } from ${js(path.join(SRC, 'pages', 'Kho', 'TheNguyenLieu.jsx'))};`, {
+      react: 'module.exports = { ...globalThis.__H, createContext: () => ({}), useContext: () => ({}) };', 'react/jsx-runtime': "export const jsx = (type, props) => ({ type, props: props || {} }); export const jsxs = jsx; export const Fragment = 'frag';", 'lucide-react': 'module.exports = new Proxy({}, { get: () => () => null });', '/utils/api': 'export const api = globalThis.__api;', '/components/ThanhLuu': 'export const useChuaLuu = (id, c) => { globalThis.__so[id] = !!c; };',
+      '/thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = (v, e) => { globalThis.__api.loi = v + e.message; };', './guiPhieu': 'export const useGuiPhieu = () => ({ guiPhieu: (u, b) => globalThis.__api.post(u, b), hopChon: null });',
+      './KhoiNhapLo': "export default function KhoiNhapLo() { return null; } export const oNhapMoi = () => ({ so: '', dv: 'kg' }); export const dongNhap = (n) => ({ so: Number(n.so) }); export const nhapHopLe = (n) => Number(n.so) > 0;",
+      '/AnhNguyenLieu': 'export const AnhNho = () => null; export const KhoiAnh = () => null; export const guiAnhNguyenLieu = () => null;' })).T;
+    const duyet = (x, f, kq = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, kq)); else if (x && typeof x === 'object' && x.props) { if (f(x)) kq.push(x); duyet(x.props.children, f, kq); } return kq; };
+    const chu = (x) => (Array.isArray(x) ? x.map(chu).join('') : x && typeof x === 'object' ? chu(x.props?.children) : x == null || typeof x === 'boolean' ? '' : String(x));
+    let veThe = 0; const P = { id: 5, man: null, vaiTro: 'owner', moMan() {}, dong() {}, onTen() {}, onTao() {}, veThe: () => { veThe++; P.man = null; } };
+    const ve = () => { H.i = 0; const c = T(P); for (const f of H.fx.splice(0)) f(); return c; };
+    const cho = async () => { ve(); await new Promise((r) => setTimeout(r, 3)); return ve(); };
+    const nut = (c, t) => duyet(c, (e) => e.type === 'button' && chu(e.props.children).trim() === t)[0];
+    await cho(); let c = await cho();
+    nut(c, '+ Nhập').props.onClick(); c = ve();
+    duyet(c, (e) => e.type?.name === 'KhoiNhapLo')[0].props.doi({ so: '5' }); c = ve();
+    k('F1 đang gõ lô dở → có trong sổ chưa lưu (rời màn được hỏi)', so['kho-the'] === true, so);
+    nut(c, 'Lưu lô mới').props.onClick(); await cho(); c = await cho();
+    k('F2 lưu lô mới: ghi đúng một phiếu nhận, KHÔNG rời thẻ, khối nhập đóng, sổ chưa lưu sạch', gui.length === 1 && gui[0][0] === '/kho/phieu-nhan' && veThe === 0 && !duyet(c, (e) => e.type?.name === 'KhoiNhapLo').length && so['kho-the'] === false && !globalThis.__api.loi, [gui.length, veThe, so, globalThis.__api.loi]);
+    P.man = 'xuat'; c = await cho();
+    duyet(c, (e) => e.props['aria-label'] === 'Số xuất')[0].props.onChange('0,2', { so: 0.2 }); c = ve();
+    k('F3 đang gõ số xuất dở → có trong sổ chưa lưu', so['kho-the'] === true, so);
+    nut(c, 'Ghi hỏng').props.onClick(); await cho(); await cho();
+    k('F4 ghi xuất xong: lùi về thẻ đúng một lần', gui.length === 2 && veThe === 1, [gui.map((x) => x[0]), veThe, globalThis.__api.loi]);
   });
 
   await muc('D. Trang Kho vẽ thật', async () => {
@@ -192,6 +252,11 @@ async function nap(ma, vo = {}) {
     const ps = doc('pages', 'Kho', 'PhatSinh.jsx'), nh = doc('pages', 'Kho', 'NhanHang.jsx');
     k('E12 màn nhiều bước: cùng mũi tên đầu màn về bước trước, không nút "← Quay lại" thứ hai; đang mở phiếu thì mũi tên đóng phiếu', /datLui\(buoc > 1 \? \(\) => setBuoc\(buoc - 1\) : null\); return \(\) => datLui\(null\)/.test(ps) && /datLui\(cheDo \? \(\) => setCheDo\(null\) : null\); return \(\) => datLui\(null\)/.test(nh)
       && !/← Quay lại/.test(ps + nh) && /const coBuoc = !dangMo && luiBuoc;/.test(idx) && /lui=\{coBuoc\}/.test(idx) && /onClick=\{\(\) => \(lui \? lui\(\) : diHoacHoi\(ve\)\)\}/.test(doc('components', 'NutLui.jsx')));
+    const co = (f, id, dk) => doc('pages', 'Kho', f).includes(`useChuaLuu('${id}', ${dk}`);
+    k('E13 màn đang gõ dở đều ghi sổ chưa lưu (bấm "Kho", menu, chuông thì được hỏi); gửi xong thì không hỏi oan', co('KiemKe.jsx', 'kho-kiem-ke', '!daChot && ') && co('NhanHang.jsx', 'kho-nhan-hang', '!dangGui && ') && co('PhatSinh.jsx', 'kho-phat-sinh', '!dangGui && ')
+      && co('DatHang.jsx', 'kho-dat-hang', '!dangGui && ') && co('ChinhTonTay.jsx', 'kho-chinh-ton', '!dang && ') && co('TheNguyenLieu.jsx', 'kho-the-moi', '!dang && '));
+    k('E14 (K5) Pha chế: số máy tự điền sẵn chưa ai sửa thì không hỏi', co('PhaChe.jsx', 'kho-pha-che', '!dangGui && !!dl && JSON.stringify(chon) !== JSON.stringify(tuDien(mon))'));
+    k('E15 máy chủ trả chậm mà người dùng đã sang màn khác: không tự lùi / đổi màn nữa', /const conO = \(\) => dangO\.current === search;/.test(idx) && /const lui = \(\) => \{ if \(conO\(\)\) luiMot\(\); \};/.test(idx) && /const di = \(q, thay = false\) => \{ if \(!conO\(\)\) return;/.test(idx) && /return \(\) => \{ dangO\.current = null; \}/.test(idx));
     const kt = fs.readFileSync(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'), 'utf8');
     k('E11 bộ kiểm chạy bài này', /chayBaiThat\('cong_cu\/thu_KHOGON3\.js', MT_SACH\)/.test(kt));
   });

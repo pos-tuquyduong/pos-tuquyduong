@@ -7,6 +7,7 @@
  * CAN-DUYET-2: loại có `khoaAiDuyet` (Kim Cương — chỉ chủ quán) khoá ô "Ai duyệt" và không có ô "để biết"; ba loại ví / hạng / huỷ gift dùng chung MỘT tiếng.
  */
 import { useEffect, useState } from 'react';
+import { useChuaLuu } from '../../components/ThanhLuu';
 import { Play, Save } from 'lucide-react';
 import { api, viecApi } from '../../utils/api';
 import { keuChuong } from '../../components/DonAppNoi';
@@ -37,12 +38,13 @@ export default function CaiDatViec({ laChu: laChuTong, pinDuyet = false }) {
   };
   useEffect(() => { tai(); }, []);
 
+  const doiCai = () => Object.fromEntries(Object.entries(nhap).filter(([l, c]) => JSON.stringify(c) !== JSON.stringify(du.cai_dat[l])));
+  useChuaLuu('viec-cai-dat', !!du && (Object.keys(doiCai()).length > 0 || am.some((v) => nhapAm[v.ma] !== oAm(v))));
   if (!du) return <LoiO loi={loi && `Chưa tải được Cài đặt việc: ${loi}`} />;
   const viecAm = (ma) => am.find((v) => v.ma === ma);
   const sua = (loai, phan) => setNhap((n) => ({ ...n, [loai]: { ...n[loai], ...phan } }));
   const nghe = (ma) => { const g = nhapAm[ma]; const v = viecAm(ma); if (g && g !== 'tat') keuChuong(g, v?.am_luong, g.startsWith('tai:') ? v?.duong : undefined); };
 
-  const doiCai = () => Object.fromEntries(Object.entries(nhap).filter(([l, c]) => JSON.stringify(c) !== JSON.stringify(du.cai_dat[l])));
   const luu = async (pin) => {
     const cai = doiCai();
     const settings = {};

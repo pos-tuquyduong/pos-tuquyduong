@@ -352,7 +352,7 @@ function khungManHinh() {
   R.default = R;
   globalThis.__HC1_REACT = R;
   const VO = { AuthContext: 'module.exports = { useAuth: () => ({ hasPermission: () => true, isAdmin: true, user: { role: "owner", username: "chu" } }) };',
-    'react-router-dom': 'module.exports = { useSearchParams: () => [new URLSearchParams(globalThis.__HC1_TIM || ""), () => {}], Link: () => null, useNavigate: () => () => {} };',   // Settings ?the=
+    'react-router-dom': 'module.exports = { useSearchParams: () => [new URLSearchParams(globalThis.__HC1_TIM || ""), () => {}], Link: () => null, useNavigate: () => () => {}, useLocation: () => ({ pathname: "/settings", search: "", key: "x" }) };',   // Settings ?the=
     thongBaoKho: 'const b = () => () => {}; module.exports = { baoXong: b(), baoLoi: b(), baoLoiTu: b(), lyDoLoi: (e) => (e && e.message) || "", dangKy: () => () => {}, laySnapshot: () => [], bo: () => {} };' };
   const tenNhap = (file, goi) => {
     const e = goi.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), ds = new Set();

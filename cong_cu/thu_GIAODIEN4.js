@@ -281,7 +281,7 @@ async function main() {
   }
   k('E1d CSS: bốn lớp màu thẻ (--mau): vàng #c8962e · lam #29406b · đỏ #b91c1c · lục #3f7a45',
     [['vang', '#c8962e'], ['lam', '#29406b'], ['do', '#b91c1c'], ['luc', '#3f7a45']].every(([m, v]) => L(V(G(`.ql-mau-${m}`, '--mau'))) === v), ['vang', 'lam', 'do', 'luc'].map((m) => G(`.ql-mau-${m}`, '--mau')).join(' '));
-  k('E1e tên nhóm Playfair; mỗi dòng có "›" (.ql-nut::after hoặc .ql-chevron); máy tính lưới 2 cột', co(G('.ql-the-ten', 'font-family'), /playfair|font-chu-dep/) && /ql-chevron/.test(ql) && co(G('.ql-luoi', 'grid-template-columns', 1280), /repeat\(2/));
+  k('E1e tên nhóm Playfair; mỗi dòng có "›" (.ql-nut::after hoặc .ql-chevron); máy tính lưới 2 cột', co(G('.ql-the-ten', 'font-family'), /playfair|font-chu-dep/) && /ql-chevron/.test(ql) && /import NhomMuc from '\.\/NhomMuc'/.test(ql) && co(G('.ql-luoi', 'grid-template-columns', 1280), /repeat\(2/));
   k('E1f dòng danh sách ở điện thoại giữ GIAO-DIEN-2: cao ≥ 52px, 1 cột (≤ 768px)', /^(5[2-9]|[6-9]\d)px$/.test(L(G('.ql-nut', 'min-height', 390))) && co(G('.ql-luoi', 'grid-template-columns', 390), /^minmax\(0, 1fr\)$/));
 
   // ═══ R · vòng sửa 1 (soát độc lập 28.11) — mỗi ca ứng một lỗi người soát tìm ra ═══

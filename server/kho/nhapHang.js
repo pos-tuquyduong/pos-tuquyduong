@@ -93,11 +93,11 @@ async function ghiKhoNhan(tx, id, luc) {
   return {};
 }
 
-/** Đơn đặt đã duyệt còn hàng chưa về (mới trước) — màn Nhận hàng và dòng "đơn đang về" của màn Kho. Đọc song song: mỗi đơn là vài câu hỏi kho. */
+/** Đơn đặt đã duyệt còn hàng chưa về (mới trước) — màn Nhận hàng và dòng "đơn đang về" của màn Kho. */
 async function donMo(csdl) {
   const ds = await csdl.query("SELECT id, so_phieu, nha_cung_cap_id, tao_luc FROM kho_phieu WHERE loai = 'DH' AND trang_thai = 'da_duyet' ORDER BY id DESC LIMIT 50");
-  const con = await Promise.all(ds.map((d) => duLieu.docConLaiDon(csdl, d.id)));
-  return ds.map((d, i) => ({ ...d, id: Number(d.id), con_lai: con[i].con_lai, du: con[i].du })).filter((d) => !d.du).map(({ du, ...d }) => d);
+  const con = await duLieu.docConLaiNhieuDon(csdl, ds.map((d) => d.id));
+  return ds.map((d) => ({ ...d, id: Number(d.id), con_lai: con.get(Number(d.id)).con_lai })).filter((d) => !con.get(d.id).du);
 }
 
 /** Màn Đặt hàng / Nhận hàng: nguyên liệu đang dùng (tồn, cờ dưới tối thiểu), "hay mua", món có công thức (lượng 1 phần), đơn đã duyệt còn mở. */

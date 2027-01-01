@@ -57,7 +57,12 @@ export default function Kho() {
   const [tenThe, setTenThe] = useState({});   // id nguyên liệu → tên máy chủ trả (đường dẫn có thể không kèm tên, hoặc vừa đổi tên)
   const tenCua = (i) => (the && i === lop.length - (man ? 2 : 1) && tenThe[the]) || lop[i].ten;
   const tieuDe = cha ? tenCua(lop.length - 1) : ten;
-  const lui = useLui(cha?.duong || '/', true);
+  const luiMot = useLui(cha?.duong || '/', true);
+  /** Việc làm xong mới gọi (máy chủ trả chậm): người dùng đã tự sang màn khác thì thôi, không lùi / đổi màn lần nữa. */
+  const dangO = useRef(null);
+  useEffect(() => { dangO.current = search; return () => { dangO.current = null; }; }, [search]);
+  const conO = () => dangO.current === search;
+  const lui = () => { if (conO()) luiMot(); };
 
   const cuon = useRef({});   // ?query → chỗ cuộn lúc rời màn đó đi sâu vào
   const nhoCho = () => { cuon.current[search] = window.scrollY; };
@@ -67,7 +72,7 @@ export default function Kho() {
     return () => cancelAnimationFrame(h);
   }, [search]);   // eslint-disable-line react-hooks/exhaustive-deps
   /** Mở một lớp màn; thay = thế chỗ màn đang mở (vừa tạo xong, phiếu sửa thay phiếu cũ) — mũi tên không quay lại màn đã xong. */
-  const di = (q, thay = false) => { nhoCho(); navigate(duongKho(q), { replace: thay, state: thay ? state : { tu: tieuDe } }); };
+  const di = (q, thay = false) => { if (!conO()) return; nhoCho(); navigate(duongKho(q), { replace: thay, state: thay ? state : { tu: tieuDe } }); };
   const diHoi = (q) => diHoacHoi(() => di(q));
   const moPhieu = (id, thay = false) => di({ muc, phieu: id }, thay);
   const moThe = (id, tenNL) => di({ muc, the: id, ten: tenNL });

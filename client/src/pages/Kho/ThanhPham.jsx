@@ -10,12 +10,14 @@ import ChinhTonTay from './ChinhTonTay';
 
 const HAN = { sap_het: ['kho-am', 'sắp hết hạn'], qua_han: ['kho-am kho-dam', 'quá hạn'] };
 const conHang = (m) => m.ton > 1e-9;
+const SAP_XEP = { con: ['Còn hàng trước', (a, b) => conHang(b) - conHang(a) || SAP_XEP_NL.ten(a, b)], ton: ['Tồn ít trước', SAP_XEP_NL.ton], han: ['Hạn gần trước', SAP_XEP_NL.han] };
 
 export default function ThanhPham() {
   const [dl, setDl] = useState(null);
   const [loi, setLoi] = useState('');
   const [tim, setTim] = useState('');
   const [nhom, setNhom] = useState('tat_ca');
+  const [sapXep, setSapXep] = useState('con');
   const [mo, setMo] = useState(null);   // id món đang mở
   const [chinh, setChinh] = useState(false);
   const tai = () => api.get('/kho/ton').then(setDl).catch((e) => setLoi(e.message));
@@ -23,10 +25,11 @@ export default function ThanhPham() {
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   const t = boDau(tim.trim());
   const ds = dl.thanh_pham.filter((m) => (nhom === 'tat_ca' || m.nhom_id === nhom) && (!t || boDau(m.ten).includes(t)))
-    .sort((a, b) => conHang(b) - conHang(a) || SAP_XEP_NL.ten(a, b));
+    .sort(SAP_XEP[sapXep][1]);
   return (
     <div>
-      <div className="kho-hang"><input className="input" type="search" placeholder="Tìm món" aria-label="Tìm món" value={tim} onChange={(e) => setTim(e.target.value)} /></div>
+      <div className="kho-hang"><input className="input" type="search" placeholder="Tìm món" aria-label="Tìm món" value={tim} onChange={(e) => setTim(e.target.value)} />
+        <select className="input kho-o-sap-xep" aria-label="Sắp xếp" value={sapXep} onChange={(e) => setSapXep(e.target.value)}>{Object.entries(SAP_XEP).map(([ma, [ten]]) => <option key={ma} value={ma}>{ten}</option>)}</select></div>
       <div className="kho-tabs">
         {[{ id: 'tat_ca', ten: 'Tất cả' }, ...dl.nhom_cong_thuc].map((n) => <button key={n.id} className={`kho-tab ${nhom === n.id ? 'on' : ''}`} aria-pressed={nhom === n.id} onClick={() => setNhom(n.id)}>{n.ten}</button>)}
       </div>

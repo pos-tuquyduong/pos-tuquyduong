@@ -20,6 +20,7 @@ import ChonCo from './ChonCo';
 import ChinhTonTay from './ChinhTonTay';
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2
 import { chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import KhoiNhapLo, { oNhapMoi, dongNhap, nhapHopLe } from './KhoiNhapLo';
 import { AnhNho, KhoiAnh } from './AnhNguyenLieu';
 import QuyCach from './QuyCach';
@@ -44,6 +45,7 @@ function TheMoi({ dl, taiDl, goiY, onTao }) {
   const [maGui] = useState(maGuiMoi);
   const ds = dsTuChip(f.chip);
   const coNhap = n.so !== '';
+  useChuaLuu('kho-the-moi', !dang && (f.ten !== '' || coNhap));
   const doiChip = (c) => {
     if (c === f.chip) return;   // bấm lại chip đang chọn: không xoá giá, không đổi đơn vị khối nhập
     setF({ ...f, chip: c }); setN(nhapKhiDoiChip(n, dsTuChip(c)[0].don_vi));   // giá theo đơn vị cũ không còn nghĩa → ô giá trống
@@ -172,6 +174,7 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, onTen, on
   }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setF({ so: '', ghi_chu: '', su_co: 'hong', lo_id: '', dv: '' }); setMaGui(maGuiMoi()); }, [man, id]);   // đổi nguyên liệu → bỏ đơn vị đã chọn
 
+  useChuaLuu('kho-the', !dang && ((!!man && (f.so !== '' || f.ghi_chu !== '')) || !!nhap?.so));
   const tenNL = the?.nguyen_lieu.ten;
   useEffect(() => { if (tenNL && onTen) onTen(tenNL); }, [tenNL]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -181,7 +184,7 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, onTen, on
   const thuTon = ton.nguyen_lieu.find((x) => x.id === id);
   const nDv = { he_so_doi: n.he_so_doi, don_vi_luu: n.don_vi_luu, don_vi_hien: n.don_vi_hien, don_vi_chon: n.don_vi_chon };
   const dv = f.dv || dvMacDinh(nDv.don_vi_chon);
-  const xong = async (tin) => { baoXong(tin); veThe(); await taiLai(); };
+  const xong = async (tin) => { baoXong(tin); if (man) veThe(); await taiLai(); };   // đang ở thẻ (nhập lô) thì đứng yên, xem số mới
   const gui = async (viec, lam, tin) => {
     if (dang) return;
     setDang(true);

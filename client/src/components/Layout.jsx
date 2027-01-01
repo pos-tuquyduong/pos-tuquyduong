@@ -190,7 +190,7 @@ export default function Layout() {
   // QUAN-TT-1 A5: còn thay đổi chưa lưu (sổ thayDoiKho) mà rời màn bằng menu chính / Màn khách / Đăng xuất → hộp hỏi, [Bỏ thay đổi] mới đi
   const [hoiRoi, setHoiRoi] = useState(null);
   useEffect(() => { dangKyHoi(setHoiRoi); return () => dangKyHoi(null); }, []);   // hộp chung cho thẻ thông báo / dải / Trạm in (hoiTruoc)
-  const chanRoi = (e, to) => to !== location.pathname && chanLink(e, () => navigate(to), setHoiRoi);   // mục của màn đang đứng: Link không dựng lại màn → không hỏi
+  const chanRoi = (e, to) => to !== location.pathname + location.search && chanLink(e, () => navigate(to), setHoiRoi);   // đúng đường dẫn đang đứng: Link không dựng lại màn → không hỏi. So cả ?query (KHO-GON-3): màn con của Kho, thẻ của Việc nằm ở đó
   const dangXuat = () => diHoacHoi(handleLogout, setHoiRoi);
   const [baoMo, setBaoMo] = useState(false);   // THONG-BAO-POS-1: hộp "Báo về điện thoại này"
 

@@ -508,7 +508,7 @@ async function main() {
     const viecIdx = docTep('client', 'src', 'pages', 'Viec', 'index.jsx');   // VIEC-DUYET-1: huy hiệu Việc đi cùng tab Việc hôm nay sang mục Việc
     k('D1c không còn "Nhập từ SX", "Chưa sẵn sàng bán" trong Kho/index.jsx; số phiếu chờ ở dòng Phiếu kho (TrangKho), huy hiệu Việc ở mục Việc', !/Nhập từ SX|Chưa sẵn sàng bán|NhapSx|ChuaSan/.test(idx)
       && /soChoDuyet=\{choDuyet\.length\}/.test(idx) && /soChoDuyet > 0 \? \{ chu: `\$\{soChoDuyet\} chờ duyệt`, xau: true \}/.test(kho('TrangKho.jsx')) && !/soMoi > 0/.test(idx) && /soMoi > 0/.test(viecIdx));
-    k('D1d sang mục khác khi còn thay đổi chưa lưu → hỏi bằng hộp chung (diHoacHoi; mũi tên: NutLui)', /const diHoi = \(q\) => diHoacHoi\(\(\) => di\(q\)\);/.test(idx) && /moTab=\{\(m\) => diHoi\(\{ muc: m \}\)\}/.test(idx));
+    k('D1d sang mục khác khi còn thay đổi chưa lưu → hỏi bằng hộp chung (diHoacHoi; mũi tên: NutLui; bấm "Kho" trên menu: thử hành vi ở thu_QUANTT1 F7d2)', /const diHoi = \(q\) => diHoacHoi\(\(\) => di\(q\)\);/.test(idx) && /moTab=\{\(m\) => diHoi\(\{ muc: m \}\)\}/.test(idx));
     const spx = kho('SanPham.jsx');
     k('C1a món đang sửa nằm trên đường dẫn (?mon=), mũi tên và tiêu đề do index.jsx vẽ; màn món không tự giữ', /chon=\{mon\}/.test(idx) && /export default function SanPham\(\{ vaiTro, hasPermission, chon, moMon, dong \}\)/.test(spx) && !/useState\(null\);   \/\/ id món/.test(spx));
     k('C1b chưa lưu mà bấm ← → hộp hỏi chung: màn món ghi sổ chưa lưu (ThanhLuu id kho-mon), NutLui hỏi (diHoacHoi); không window.confirm / alert ở các file Kho', /<ThanhLuu id="kho-mon" coDoi=\{coDoi\}/.test(spx) && /onClick=\{\(\) => \(lui \? lui\(\) : diHoacHoi\(ve\)\)\}/.test(docTep('client', 'src', 'components', 'NutLui.jsx'))

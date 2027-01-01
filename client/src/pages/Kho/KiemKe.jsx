@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { so, gio, maGuiMoi, raHien, luuCua, dongSo, dvMacDinh } from './chung';
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2: ô lượng chung ("1,5kg" — đơn vị gõ thắng chip)
 import { chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
@@ -27,6 +28,7 @@ export default function KiemKe({ cheDo, xong }) {
 
   const tai = () => api.get(`/kho/kiem-ke?che_do=${cheDo}`).then(setDl).catch((e) => setLoi(e.message));
   useEffect(() => { tai(); }, [cheDo]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useChuaLuu('kho-kiem-ke', !daChot && (chung !== '' || Object.values(nhap).some((x) => x.so !== '' || x.ghi !== '')));
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
 
   const o = (d) => nhap[khoa(d)] || { so: '', ghi: '', dv: dvMacDinh(d.don_vi_chon) };

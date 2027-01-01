@@ -155,6 +155,7 @@ export default function SanPham({ vaiTro, hasPermission, chon, moMon, dong }) { 
   if (chon != null && (chon === 'moi' || sp)) {
     return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} duocSua={duocSua} tai={tai} taiNL={taiNL} dong={dong} moMon={moMon} hasPermission={hasPermission} />;
   }
+  if (chon != null) return <p className="text-gray">Món này không còn.</p>;
   return <DanhSachMon dl={dl} quanLy={quanLy} onMo={moMon} onThem={() => moMon('moi')} tai={tai} />;
 }
 

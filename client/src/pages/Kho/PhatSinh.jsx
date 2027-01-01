@@ -8,6 +8,7 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ChonNguyenLieu from './ChonNguyenLieu';
 import { so, gio, maGuiMoi, raHien, SU_CO, dongSo, dvMacDinh } from './chung';
 import { useGuiPhieu } from './guiPhieu';   // QUYEN-THEM-2: phiếu chờ duyệt → hỏi gửi ai duyệt
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2
 import { docSoLuong, soViet, chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
@@ -28,6 +29,7 @@ export default function PhatSinh({ moPhieu, quanLy = false, datLui = () => {} })
   const { guiPhieu, hopChon } = useGuiPhieu();
   useEffect(() => { datLui(buoc > 1 ? () => setBuoc(buoc - 1) : null); return () => datLui(null); }, [buoc, datLui]);
 
+  useChuaLuu('kho-phat-sinh', !dangGui && (ghiChu !== '' || Object.keys(chon).length > 0));
   const chonSuCo = async (ma) => {
     setLoi('');
     try {

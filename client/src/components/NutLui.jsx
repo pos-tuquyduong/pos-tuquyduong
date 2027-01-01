@@ -29,7 +29,13 @@ export function useGhiDuongTruoc() {
 /** Hàm lùi một bước, cùng luật với nút ← — cho màn tự lùi sau khi làm xong việc (lưu, xoá, chốt). */
 export function useLui(den, veTruoc = false) {
   const navigate = useNavigate();
-  return () => navigate(quyetDinhLui(duongTruoc, den, veTruoc), { replace: true });   // navigate(-1) bỏ qua replace; navigate('/đích') thế chỗ màn đang mở
+  const { key } = useLocation();
+  const daLui = useRef(null);   // đã lùi từ màn này rồi: bấm hai lần liền tay không lùi hai lớp
+  return () => {
+    if (daLui.current === key) return;
+    daLui.current = key;
+    navigate(quyetDinhLui(duongTruoc, den, veTruoc), { replace: true });   // navigate(-1) bỏ qua replace; navigate('/đích') thế chỗ màn đang mở
+  };
 }
 
 export default function NutLui({ den, ten, veTruoc = false, chiDienThoai = false, lui = null }) {   // lui: màn đang ở bước 2, 3… của cùng một việc → ← về bước trước, không rời màn. chiDienThoai: máy tính đã có lối ở thanh trái → chỉ hiện ở ≤ 768 px

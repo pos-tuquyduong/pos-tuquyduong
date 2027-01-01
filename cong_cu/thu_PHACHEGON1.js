@@ -84,6 +84,7 @@ async function chayMan(tep) {
     useMemo(fn, deps) { const s = slot(() => ({})); if (!('v' in s) || khac(s.deps, deps)) { s.v = fn(); s.deps = deps; } return s.v; } });
   globalThis.__HD = { R };
   const vo = { 'utils/api': 'export const api = { get: async (u) => globalThis.__PC.tra(u), post: async (u, b) => { globalThis.__PC.posts.push([u, b]); return { phieu: { id: 99 } }; } };',
+    'components/ThanhLuu': 'export const useChuaLuu = () => {};',   // KHO-GON-3: sổ chưa lưu — thử ở thu_KHOGON3
     'thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = () => {};',
     '/guiPhieu': 'import { api } from "utils/api"; export const useGuiPhieu = () => ({ guiPhieu: (d, t) => api.post(d, t), hopChon: null }); export const duyetDuocPhieu = () => true;',   // QUYEN-THEM-2: màn gửi phiếu qua useGuiPhieu — vỏ gửi thẳng api.post như cũ (móc thật: thu_QUYENTHEM2 UI1–UI7)
     'lucide-react': 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });',
