@@ -13,7 +13,7 @@
 ## Soát độc lập
 Lần 1: 2 nặng (giao dịch 78 lượt gửi, quá dài cho kho ở xa; đơn đang Giữ bị lật sang Xoá không hỏi), 5 vừa, 5 nhẹ, 12 đột biến sống. Đã sửa hết.
 Lần 2: 1 vừa (tiền về dính đơn đã huỷ bị xoá im lặng), 3 nhẹ. Đã sửa. Người soát thử thêm trên máy chủ kho giả qua HTTP: đứt mạng, kho bận, treo đều không xoá dở dang.
-Lần 3: ĐẠT, không còn nặng / vừa. Sau đó bộ kiểm HAN-CHO-1 không nhận lệnh gửi gộp của thư viện → đổi sang gửi cùng lúc qua đúng lối có hạn sẵn có (không sửa bộ kiểm), soát lần 4 cho riêng chỗ này: 1 nặng (kho tự huỷ giao dịch giữa loạt thì các câu sau chạy ngoài giao dịch) → mọi câu ghi của loạt mang chốt "còn dấu của giao dịch này"; người soát đã thử cách sửa này trên máy chủ kho giả: kho y nguyên. Bảo mật ĐẠT cả ba lần.
+Lần 3: ĐẠT, không còn nặng / vừa. Sau đó bộ kiểm HAN-CHO-1 không nhận lệnh gửi gộp của thư viện → đổi sang gửi cùng lúc qua đúng lối có hạn sẵn có (không sửa bộ kiểm), soát lần 4 cho riêng chỗ này: 1 nặng (kho tự huỷ giao dịch giữa loạt thì các câu sau chạy ngoài giao dịch) → mọi câu ghi của loạt mang chốt "còn dấu của giao dịch này"; người soát đã thử cách sửa này trên máy chủ kho giả: kho y nguyên. Lần 5: kho giả tự huỷ ở 10 vị trí, 19 lượt, lượt nào cũng y nguyên; ĐẠT. Bảo mật ĐẠT mọi lần.
 
 ## Phát hiện (chưa làm)
 - 1. Công cụ dọn cũ (`server/utils/donThu.js`, màn `DonThu.jsx`, `thu_KHSDT1.js`) nay là mã thừa: gỡ ở việc dọn riêng.
@@ -32,3 +32,5 @@ BÀI HỌC:     KHOÁ 1 (ca A4: bảng mới chưa xếp loại giữ / xoá →
 
 SOÁT LẦN CUỐI: ĐẠT
 SOÁT BẢO MẬT: ĐẠT
+
+Bộ kiểm đầy đủ: 298 PASS · 0 FAIL ở `4c34463f4`; sau đó chỉ thêm chốt của câu xoá (`xoaThu.js`) và hai ca thử, bài thu_BANTHAT2 chạy lại xanh 125/125, bộ kiểm đầy đủ trên HEAD do cổng PR chạy.
