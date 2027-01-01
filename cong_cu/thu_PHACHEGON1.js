@@ -84,7 +84,7 @@ async function chayMan(tep) {
     useMemo(fn, deps) { const s = slot(() => ({})); if (!('v' in s) || khac(s.deps, deps)) { s.v = fn(); s.deps = deps; } return s.v; } });
   globalThis.__HD = { R };
   const vo = { 'utils/api': 'export const api = { get: async (u) => globalThis.__PC.tra(u), post: async (u, b) => { globalThis.__PC.posts.push([u, b]); return { phieu: { id: 99 } }; } };',
-    'components/ThanhLuu': 'export const useChuaLuu = () => {};',   // KHO-GON-3: sổ chưa lưu — thử ở thu_KHOGON3
+    'components/ThanhLuu': 'export const useChuaLuu = (id, c) => { (globalThis.__SO_CL ??= []).push([id, !!c]); };',   // KHO-GON-3: sổ chưa lưu — thử ở thu_KHOGON3
     'thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = () => {};',
     '/guiPhieu': 'import { api } from "utils/api"; export const useGuiPhieu = () => ({ guiPhieu: (d, t) => api.post(d, t), hopChon: null }); export const duyetDuocPhieu = () => true;',   // QUYEN-THEM-2: màn gửi phiếu qua useGuiPhieu — vỏ gửi thẳng api.post như cũ (móc thật: thu_QUYENTHEM2 UI1–UI7)
     'lucide-react': 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });',
@@ -331,6 +331,8 @@ async function main() {
   k('B1t index.jsx truyền moTab + quanLy vào PhaChe (nút "Đặt mức →" chỉ tới được tab khi quản lý)', /<PhaChe\b[^>]*\bmoTab=\{[^}]+\}[^>]*\bquanLy=\{quanLy\}/.test(idx), '');
   const pc = doc(tepMan);
   k('F2 PhaChe.jsx không có fetch trần (đi qua utils/api)', !/\bfetch\s*\(/.test(pc) && /utils\/api/.test(pc));
+  const pcCL = (globalThis.__SO_CL || []).filter((x) => x[0] === 'kho-pha-che').map((x) => x[1]);
+  k('CL (KHO-GON-3) Pha chế vẽ thật: lúc vừa mở, số máy điền sẵn → không báo chưa lưu; sửa số → báo', pcCL.length > 0 && pcCL[0] === false && pcCL.includes(true), JSON.stringify(pcCL.slice(0, 5)));
   k('F1 bộ kiểm chạy bài này', /chayBaiThat\('cong_cu\/thu_PHACHEGON1\.js'\)/.test(doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'))));
 
   console.log(`\n  ${dat + hong} ca · ${dat} đạt · ${hong} hỏng\n`);

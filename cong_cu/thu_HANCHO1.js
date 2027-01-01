@@ -330,6 +330,7 @@ async function main() {
 
   globalThis.fetch = fetchGoc;
   svQ.close();
+  k('NL (KHO-GON-3) nút ← nhớ theo từng màn (key của đường dẫn) — vỏ router của bài này phải có useLocation', /const \{ key \} = useLocation\(\);/.test(fs.readFileSync(path.join(__dirname, '..', 'client', 'src', 'components', 'NutLui.jsx'), 'utf8')));
   ra(`\n${C.dam}HAN-CHO-1: ${dat} đạt · ${hong} hỏng${C.het}`);
   process.exit(hong ? 1 : 0);
 }

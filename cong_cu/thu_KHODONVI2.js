@@ -56,7 +56,7 @@ globalThis.__DV2 = { R, put: [], post: [], get: () => ({}) };
 const VO = {
   'utils/api': `export const api = { put: async (u, b) => { globalThis.__DV2.put.push({ u, b }); return {}; }, post: async (u, b) => { globalThis.__DV2.post.push({ u, b }); return { id: 1 }; },
     get: async (u) => globalThis.__DV2.get(u), request: async () => ({}) };`,
-  'components/ThanhLuu': 'export const useChuaLuu = () => {};',   // KHO-GON-3: sổ chưa lưu — thử ở thu_KHOGON3
+  'components/ThanhLuu': 'export const useChuaLuu = (id, c) => { (globalThis.__SO_CL ??= []).push([id, !!c]); };',   // KHO-GON-3: sổ chưa lưu — thử ở thu_KHOGON3
   'thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = () => {};', 'thayDoiKho.js': 'export const datChuaLuu = () => {};',
   'lucide-react': 'export const X = () => null;',
   '/guiPhieu': 'import { api } from "utils/api"; export const useGuiPhieu = () => ({ guiPhieu: (d, t) => api.post(d, t), hopChon: null }); export const duyetDuocPhieu = () => true;',   // QUYEN-THEM-2: màn gửi phiếu qua useGuiPhieu — vỏ gửi thẳng api.post như cũ (móc thật: thu_QUYENTHEM2 UI1–UI7)
@@ -539,6 +539,8 @@ async function phanMayChu() {
     await phanMayChu();
   } catch (e) { noiLai(); console.log('Bài thử sập: ' + (e && e.stack || e)); hong++; }
   noiLai();
+  const soCL = new Set((globalThis.__SO_CL || []).map((x) => x[0]));
+  k('CL (KHO-GON-3) bốn màn có ô lượng đều ghi sổ chưa lưu lúc vẽ thật: Nhận hàng · Phát sinh · Chỉnh tồn · Kiểm kê', ['kho-nhan-hang', 'kho-phat-sinh', 'kho-chinh-ton', 'kho-kiem-ke'].every((x) => soCL.has(x)), [...soCL].join(' '));
   console.log(`\nKHO-DON-VI-2: ${dat} đạt · ${hong} hỏng`);
   fs.rmSync(THU_MUC, { recursive: true, force: true });
   process.exit(hong ? 1 : 0);
