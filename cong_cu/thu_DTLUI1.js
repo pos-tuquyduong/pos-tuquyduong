@@ -108,7 +108,7 @@ const TIEN_TO_THANH_DUOI = { '': '/', customers: '/customers', orders: '/orders'
 // màn 'lui' → [file, có chiDienThoai?, den]: `den` = nơi tới khi KHÔNG có màn trước (mở bằng đường dẫn / tải lại) — KHÔNG được là chính màn đó (nút chết).  Kho / Quản lý có lối trên thanh trái ở máy tính → ← chỉ ở điện thoại; Trạm in + Báo cáo (/reports) không có lối → ← mọi cỡ
 const MAN_MOI = [
   ['Việc & duyệt', ['pages', 'Viec', 'index.jsx'], true, '/'],   // VIEC-DUYET-1
-  ['Kho', ['pages', 'Kho', 'index.jsx'], true, '/'],
+  ['Kho', ['pages', 'Kho', 'TrangKho.jsx'], true, '/'],
   ['Quản lý', ['pages', 'QuanLy', 'QuanLy.jsx'], true, '/'],
   ['Trạm in', ['pages', 'TramIn', 'index.jsx'], false, '/'],
   ['Báo cáo (/reports)', ['pages', 'Reports.jsx'], false, '/hom-nay'],
@@ -137,8 +137,8 @@ async function main() {
   k('A0b quyetDinhLui(…, veTruoc = true): CÓ màn trước (bất kỳ, kể cả khác đích) → -1 (về đúng chỗ vừa ở); KHÔNG có (mở bằng đường dẫn / tải lại: null · undefined · "") → đi tới đích',
     qd('/', '/', true) === -1 && qd('/orders?code=1', '/', true) === -1 && qd('/quan-ly', '/', true) === -1 && qd(null, '/', true) === '/' && qd(undefined, '/', true) === '/' && qd('', '/', true) === '/', loiNL);
   k('A0c veTruoc = false (nói rõ) cũng giữ luật cũ — chỉ cờ BẬT mới đổi', qd('/orders', '/', false) === '/' && qd('/', '/', false) === -1, loiNL);
-  k('A0d NutLui nhận prop veTruoc + chiDienThoai; bấm ← gọi navigate(quyetDinhLui(duongTruoc, den, veTruoc)) (không navigate(-1) trần); aria-label vẫn "Quay lại <ten>"',
-    /function NutLui\(\{[^}]*\bveTruoc\b[^}]*\}\)/.test(nlJs) && /function NutLui\(\{[^}]*\bchiDienThoai\b[^}]*\}\)/.test(nlJs) && /navigate\(quyetDinhLui\(duongTruoc, den, veTruoc\)\)/.test(nlJs) && !/navigate\(-1\)/.test(nlJs) && /aria-label=\{`Quay lại \$\{ten\}`\}/.test(nlJs));
+  k('A0d NutLui nhận prop veTruoc + chiDienThoai; bấm ← gọi useLui → navigate(quyetDinhLui(duongTruoc, den, veTruoc), { replace: true }) (không navigate(-1) trần; đi thẳng tới đích thì thế chỗ — KHO-GON-3); aria-label vẫn "Quay lại <ten>"',
+    /function NutLui\(\{[^}]*\bveTruoc\b[^}]*\}\)/.test(nlJs) && /function NutLui\(\{[^}]*\bchiDienThoai\b[^}]*\}\)/.test(nlJs) && /const ve = useLui\(den, veTruoc\);/.test(nlJs) && /navigate\(quyetDinhLui\(duongTruoc, den, veTruoc\), \{ replace: true \}\)/.test(nlJs) && !/navigate\(-1\)/.test(nlJs) && /aria-label=\{`Quay lại \$\{ten\}`\}/.test(nlJs));
   k('A0e chiDienThoai thêm lớp nut-lui-dt vào NÚT (cùng lớp nut-lui, không viết nút mới)', /className=\{`nut-lui\$\{chiDienThoai \? ' nut-lui-dt' : ''\}`\}/.test(nlJs) || /className=\{chiDienThoai \? 'nut-lui nut-lui-dt' : 'nut-lui'\}/.test(nlJs));
   const sel = '.nut-lui.nut-lui-dt', dtCss = (w) => L(G(sel, 'display', w)?.v);
   k('A0f CSS nut-lui-dt: điện thoại 390 và biên 768 → hiện (inline-flex) · máy tính bảng 769 / 820 / 1280 → ẩn (none)', dtCss(390) === 'inline-flex' && dtCss(768) === 'inline-flex' && dtCss(769) === 'none' && dtCss(820) === 'none' && dtCss(1280) === 'none', [390, 768, 769, 1280].map(dtCss).join(' | '));
@@ -167,8 +167,8 @@ async function main() {
     k(`A2 ${ten}: MỌI nút có den="${denDung}" (nơi tới khi không có màn trước; đổi sang chính màn này = nút chết sau khi tải lại)`, nut.length > 0 && nut.every((n) => new RegExp(`\\bden="${denDung}"`).test(n)), nut.join(' '));
     k(`A2 ${ten}: ${chiDt ? 'có chiDienThoai (máy tính đã có lối ở thanh trái — giữ nguyên)' : 'KHÔNG chiDienThoai (không có lối ở thanh trái → ← mọi cỡ màn)'}`, nut.length > 0 && nut.every((n) => /\bchiDienThoai\b/.test(n) === chiDt));
   }
-  const kho = boChuThichJs(DOCCL('pages', 'Kho', 'index.jsx'));
-  k('A2a Kho: ← nằm TRONG khối tiêu đề, đứng TRÁI "Quản lý kho" (<div className="tieu-de-hang"><NutLui … /><TieuDeMan …)', /<div className="tieu-de-hang"><NutLui\b[^>]*\/><TieuDeMan icon=\{Package\} ten="Quản lý kho" \/><\/div>/.test(kho));
+  const kho = boChuThichJs(DOCCL('pages', 'Kho', 'TrangKho.jsx'));
+  k('A2a Kho: ← nằm TRONG khối tiêu đề, đứng TRÁI tên màn "Kho" (<div className="tieu-de-hang"><NutLui … /><TieuDeMan …)', /<div className="tieu-de-hang"><NutLui\b[^>]*\/><TieuDeMan icon=\{Warehouse\} ten="Kho" \/><\/div>/.test(kho));
   const ql = boChuThichJs(DOCCL('pages', 'QuanLy', 'QuanLy.jsx'));
   k('A2b Cài đặt (/quan-ly): ← trong khối tiêu đề, trái tiêu đề; ô tìm nhanh vẫn nằm trong header', /<div className="tieu-de-hang"><NutLui\b[^>]*\/><TieuDeMan icon=\{LayoutGrid\} ten="Cài đặt" \/><\/div>/.test(ql) && /<input type="search"/.test(ql));
   const tram = boChuThichJs(DOCCL('pages', 'TramIn', 'index.jsx'));
@@ -178,7 +178,8 @@ async function main() {
   const khongCo = [['Bán hàng', ['pages', 'BanHang', 'BanHangMoi.jsx']], ['Đơn hàng', ['pages', 'Orders.jsx']], ['Khách hàng', ['pages', 'Customers.jsx']]];
   const nham = khongCo.filter(([, f]) => /<NutLui\b/.test(boChuThichJs(DOCCL(...f)))).map(([t]) => t);
   k('A2f màn NẰM trên thanh dưới (Bán hàng · Đơn hàng · Khách hàng) KHÔNG có NutLui', nham.length === 0 && DOCCL('pages', 'Customers.jsx').length > 0 && DOCCL('pages', 'Orders.jsx').length > 0, nham.join(' | '));
-  k('A2g màn con của Kho: Phiếu · Sản phẩm · Nguyên liệu vẫn có ThanhLui riêng (không đụng, không thêm NutLui đè)', ['XemPhieu.jsx', 'SanPham.jsx', 'NguyenLieu.jsx'].every((f) => /^[^\n]*<ThanhLui\b/m.test(DOCCL('pages', 'Kho', f).split('\n').filter((d) => !/^\s*(\/\/|\*|\/\*)/.test(d)).join('\n'))) && !['XemPhieu.jsx', 'SanPham.jsx', 'NguyenLieu.jsx'].some((f) => /<NutLui\b/.test(boChuThichJs(DOCCL('pages', 'Kho', f)))));
+  k('A2g màn con của Kho (KHO-GON-3): MỘT mũi tên ở đầu màn, do index.jsx vẽ (mọi cỡ máy, về lớp màn ngay dưới); không tệp con nào tự vẽ nút lùi', (boChuThichJs(DOCCL('pages', 'Kho', 'index.jsx')).match(/<NutLui den=\{cha\.duong\}[^>]* veTruoc lui=\{coBuoc\} \/>/g) || []).length === 1
+    && !/chiDienThoai/.test(boChuThichJs(DOCCL('pages', 'Kho', 'index.jsx'))) && fs.readdirSync(CL('pages', 'Kho')).filter((f) => /\.jsx$/.test(f) && !['index.jsx', 'TrangKho.jsx'].includes(f)).every((f) => !/<NutLui\b|<ThanhLui\b|>\s*← /.test(boChuThichJs(DOCCL('pages', 'Kho', f)))));
 
   // ═══ B · chống tự phóng iPhone ═══
   muc('B · ô nhập ở điện thoại cỡ chữ ≥ 16 px (iOS Safari phóng to khi chạm ô < 16 px và không thu lại)');

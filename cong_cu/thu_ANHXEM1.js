@@ -579,8 +579,9 @@ async function main() {
       /<BamXemAnh\b[^>]*anh=\{logo\}/.test(kLogo) && /<NutTaiAnh\b[^>]*anh=\{logo\}/.test(inv), kLogo.slice(0, 80));
     const the = boChu(doc('pages', 'Kho', 'TheNguyenLieu.jsx'));
     k('N3 (mẫu nguồn) TheNguyenLieu: ảnh đầu thẻ <AnhNho … co={56} xem={n.ten} />; khối sửa ảnh <KhoiAnh id={n.id} … ten={n.ten}', /<AnhNho id=\{n\.id\} anh=\{n\.anh\} co=\{56\} xem=\{n\.ten\} \/>/.test(the) && /<KhoiAnh id=\{n\.id\}[^>]*ten=\{n\.ten\}/.test(the));
-    const ds = ['pages/Kho/NguyenLieu.jsx', 'pages/Kho/TonKho.jsx'].map((f) => boChu(doc(...f.split('/'))));
-    k('N4 (K5, mẫu nguồn) danh sách Nguyên liệu / Tồn kho: AnhNho KHÔNG có xem (bấm thẻ = mở thẻ)', ds.every((s) => /<AnhNho id=\{n\.id\} anh=\{n\.anh\} \/>/.test(s) && !/<AnhNho[^>]*xem=/.test(s)));
+    k('N4b danh sách nguyên liệu chỉ còn MỘT tệp (KHO-GON-3: TonKho.jsx gộp vào NguyenLieu.jsx) — không có danh sách thứ hai cần khoá ảnh', !fs.existsSync(path.join(GOC, 'client', 'src', 'pages', 'Kho', 'TonKho.jsx')));
+    const ds = ['pages/Kho/NguyenLieu.jsx'].map((f) => boChu(doc(...f.split('/'))));
+    k('N4 (K5, mẫu nguồn) danh sách Nguyên liệu (KHO-GON-3: gộp Tồn kho): AnhNho KHÔNG có xem (bấm dòng = mở thẻ)', ds.every((s) => /<AnhNho id=\{n\.id\} anh=\{n\.anh\} \/>/.test(s) && !/<AnhNho[^>]*xem=/.test(s)));
     const bh = boChu(doc('pages', 'BanHang', 'BanHangMoi.jsx'));
     k('N5 (K5, mẫu nguồn) màn Bán hàng KHÔNG dùng XemAnh / BamXemAnh / NutTaiAnh (bấm thẻ món = thêm vào giỏ)', !/XemAnh|NutTaiAnh/.test(bh));
     const am = T_AM(AM);

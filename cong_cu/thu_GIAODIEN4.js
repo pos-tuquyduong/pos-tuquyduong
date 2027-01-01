@@ -270,7 +270,7 @@ async function main() {
   let MN = null;
   try { MN = dung(`export * from ${J(['pages', 'QuanLy', 'menu.js'])};`); } catch (e) { k('E1a nạp được menu.js', false, String(e.message).split('\n')[0]); }
   const MAU_NHOM = { 'Khuyến mãi': 'do', 'Khách & thẻ': 'lam', 'App & tin nhắn': 'lam', 'Món bán': 'luc', 'Máy ở quầy': 'vang', 'Quán': 'vang', 'Nhân viên': 'luc', 'An toàn & dữ liệu': 'do' };   // GON-MENU-2: bỏ khối "Tiền & báo cáo" (màu luc vẫn là một màu của bảng màu — dòng E1d bên dưới)
-  const ql = DOCCL('pages', 'QuanLy', 'QuanLy.jsx');
+  const ql = DOCCL('pages', 'QuanLy', 'QuanLy.jsx') + DOCCL('pages', 'QuanLy', 'NhomMuc.jsx');   // KHO-GON-3: thẻ nhóm + bảng icon tách ra, Kho dùng chung
   if (MN) {
     const nhom = MN.luoiQuanLy(() => true);
     k('E1a luoiQuanLy(chủ quán) đủ 8 nhóm (CAI-DAT-GON-1)', nhom.length === 8, nhom.map((g) => g.ten).join(' · '));
@@ -281,7 +281,7 @@ async function main() {
   }
   k('E1d CSS: bốn lớp màu thẻ (--mau): vàng #c8962e · lam #29406b · đỏ #b91c1c · lục #3f7a45',
     [['vang', '#c8962e'], ['lam', '#29406b'], ['do', '#b91c1c'], ['luc', '#3f7a45']].every(([m, v]) => L(V(G(`.ql-mau-${m}`, '--mau'))) === v), ['vang', 'lam', 'do', 'luc'].map((m) => G(`.ql-mau-${m}`, '--mau')).join(' '));
-  k('E1e tên nhóm Playfair; mỗi dòng có "›" (.ql-nut::after hoặc .ql-chevron); máy tính lưới 2 cột', co(G('.ql-the-ten', 'font-family'), /playfair|font-chu-dep/) && /ql-chevron/.test(ql) && co(G('.ql-luoi', 'grid-template-columns', 1280), /repeat\(2/));
+  k('E1e tên nhóm Playfair; mỗi dòng có "›" (.ql-nut::after hoặc .ql-chevron); máy tính lưới 2 cột', co(G('.ql-the-ten', 'font-family'), /playfair|font-chu-dep/) && /ql-chevron/.test(ql) && /import NhomMuc from '\.\/NhomMuc'/.test(ql) && co(G('.ql-luoi', 'grid-template-columns', 1280), /repeat\(2/));
   k('E1f dòng danh sách ở điện thoại giữ GIAO-DIEN-2: cao ≥ 52px, 1 cột (≤ 768px)', /^(5[2-9]|[6-9]\d)px$/.test(L(G('.ql-nut', 'min-height', 390))) && co(G('.ql-luoi', 'grid-template-columns', 390), /^minmax\(0, 1fr\)$/));
 
   // ═══ R · vòng sửa 1 (soát độc lập 28.11) — mỗi ca ứng một lỗi người soát tìm ra ═══

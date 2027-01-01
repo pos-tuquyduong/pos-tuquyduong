@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { THU } from './chung';
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2 B3: "1,5" = 1,5 phần (dấu phẩy là số lẻ)
@@ -13,6 +14,12 @@ const O = ['', 0, 1, 2, 3, 4, 5, 6];   // '' = mọi ngày, rồi CN..T7
 const khoaO = (thu) => (thu == null ? '' : thu);
 const PHAN = { don_vi_luu: 'phần' };   // số phần món — không đơn vị khối lượng
 const docPhan = (x) => docSoLuong(x, PHAN);
+
+/** Ô đang gõ ↔ số máy chủ trả: một chỗ cho lúc tải và lúc hỏi "đã đổi chưa". */
+const nhapTu = (r) => Object.fromEntries(r.mon.map((m) => [m.san_pham_id, Object.fromEntries(m.dinh_muc.map((d) => [khoaO(d.thu), soViet(d.so_luong)]))]));
+/** Chữ trong các ô → SỐ, bỏ ô trống: chạm vào ô ("3" tự thành "3 phần") hay gõ rồi xoá thì không phải đã đổi. */
+const soTheoO = (n) => JSON.stringify(Object.keys(n).map((id) => [id, O.filter((t) => (n[id][t] ?? '') !== '').map((t) => [t, docPhan(n[id][t]).so ?? n[id][t]])]));
+const lechTu = (r) => Object.fromEntries(r.nhom.map((n) => [n.id, n.lech_cho_phep == null ? '' : String(n.lech_cho_phep)]));
 
 export default function DinhMuc({ vaiTro, hasPermission = () => false }) {   // hasPermission: index.jsx truyền xuống (như SanPham — màn không tự gọi useAuth)
   const duocSuaLech = hasPermission('sua_mon_gia');   // QUYEN-RA-1 L5: % lệch lưu qua PUT /products/nhom/:ma
@@ -25,8 +32,7 @@ export default function DinhMuc({ vaiTro, hasPermission = () => false }) {   // 
 
   const tai = () => api.get('/kho/dinh-muc').then((r) => {
     setDl(r);
-    setNhap(Object.fromEntries(r.mon.map((m) => [m.san_pham_id, Object.fromEntries(m.dinh_muc.map((d) => [khoaO(d.thu), soViet(d.so_luong)]))])));
-    setLech(Object.fromEntries(r.nhom.map((n) => [n.id, n.lech_cho_phep == null ? '' : String(n.lech_cho_phep)])));
+    setNhap(nhapTu(r)); setLech(lechTu(r));
   }).catch((e) => setLoi(e.message));
   useEffect(() => { tai(); }, []);
 
@@ -41,6 +47,8 @@ export default function DinhMuc({ vaiTro, hasPermission = () => false }) {   // 
   const luuLech = (n) => lam(() => api.put(`/products/nhom/${n.ma}`, { lech_cho_phep: lech[n.id] === '' ? null : Number(lech[n.id]) }), `Đã lưu ${n.ten}`);
   const luuHanMuc = (khoa) => lam(() => api.put('/settings', { settings: { [khoa]: String(hanMuc[khoa]).trim() } }), 'Đã lưu hạn mức');
 
+  useChuaLuu('kho-dinh-muc', !dang && !!dl && (soTheoO(nhap) !== soTheoO(nhapTu(dl)) || JSON.stringify(lech) !== JSON.stringify(lechTu(dl))
+    || Object.entries(hanMuc).some(([khoa, v]) => Number(v) !== Number(dl[khoa.slice(4)]))));
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   return (
     <div>

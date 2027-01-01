@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../utils/api';
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { soGon } from './chung';
 
@@ -9,6 +10,7 @@ import { soGon } from './chung';
 export default function QuyCach({ nl, ds, ten, tai }) {
   const [moi, setMoi] = useState({ don_vi: '', so: '' });
   const [dang, setDang] = useState(false);
+  useChuaLuu('kho-quy-cach', !dang && moi.so !== '');
   const dvHien = nl.don_vi_hien || nl.don_vi_luu;
   const ghi = async (lam, tin) => {
     if (dang) return false;

@@ -332,7 +332,7 @@ async function main() {
     const { T, mo: M, lam, duyet1 } = G;
     T.caiDat = { [KHOA_CT]: '1' };
     const d1 = (await lam(M.DaiBanKhongKiem)).xem();
-    k('T20 bật → dải vàng một dòng, đúng chữ', /^Đang bán không kiểm kho — tắt ở Kho › Thiết lập › Cài đặt kho$/.test(d1.chu) && d1.cay?.props?.className === 'dai-ban-khong-kiem', d1.chu);
+    k('T20 bật → dải vàng một dòng, đúng chữ', /^Đang bán không kiểm kho — tắt ở Kho › Bán không kiểm kho$/.test(d1.chu) && d1.cay?.props?.className === 'dai-ban-khong-kiem', d1.chu);
     k('T20 dải đọc qua GET /settings', T.goi.some((g) => g[0] === 'GET' && g[1] === '/settings'), JSON.stringify(T.goi));
     for (const [v, ten] of [['0', "'0'"], [undefined, 'không có khoá'], ['true', "'true'"]]) {
       T.caiDat = v === undefined ? {} : { [KHOA_CT]: v };
@@ -416,8 +416,9 @@ async function main() {
     const kho = fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'index.jsx'), 'utf8');
     const nhap = /import BanKhongKiemKho, \{ DaiBanKhongKiem \} from '\.\.\/CaiDat\/BanKhongKiemKho';|import \{ DaiBanKhongKiem \} from '\.\.\/CaiDat\/BanKhongKiemKho';/;
     k('T24 màn Bán hàng nhập + vẽ <DaiBanKhongKiem /> ở đầu cột món', nhap.test(bh) && /<div className="bh-cot-mon">\s*<DaiBanKhongKiem \/>/.test(bh));
-    k('T24 màn Kho nhập + vẽ <DaiBanKhongKiem /> đầu trang và thẻ bật / tắt trong tab Cài đặt kho (chủ quán có nút)', nhap.test(kho)
-      && /<div className="page-content">\s*<DaiBanKhongKiem \/>/.test(kho) && /tab === 'caidat' && quanLy && <BanKhongKiemKho chuQuan=\{vaiTro === 'owner'\} \/>/.test(kho));
+    k('T24 màn Kho nhập + vẽ <DaiBanKhongKiem /> đầu trang và thẻ bật / tắt ở mục Bán không kiểm kho (KHO-GON-3; mục chỉ của chủ / quản lý, nút theo qt_ban_khong_kiem)', nhap.test(kho)
+      && /<div className="page-content">\s*<DaiBanKhongKiem \/>/.test(kho) && /muc === 'bkk' && <BanKhongKiemKho \/>/.test(kho)
+      && /\{ ma: 'bkk', ten: 'Bán không kiểm kho'[^\n]*quyen: QL/.test(fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'mucKho.js'), 'utf8')));
   });
 
   noiLai();

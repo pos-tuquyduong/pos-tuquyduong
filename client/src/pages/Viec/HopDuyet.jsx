@@ -144,7 +144,7 @@ export default function HopDuyet({ vaiTro, nguoi }) {
           <div className="viec-the-dau"><b>{TEN_PHIEU[p.loai] || `Phiếu ${p.loai}`} {p.so_phieu}</b>{p.can_chu_quan && <span className="viec-phu">vượt hạn mức — chủ quán duyệt</span>}</div>
           <div className="viec-phu">{dongNho(p, nguoi) ? <><b>{dongNho(p, nguoi)}</b> · tạo</> : `${p.nguoi_tao} tạo`} lúc {gio(p.tao_luc)} · chờ {p.cho_phut} phút{p.ghi_chu ? ` · ${p.ghi_chu}` : ''}</div>
           <div className="viec-the-nut">
-            <button className="btn btn-outline" onClick={() => navigate(`/kho?muc=phieu&phieu=${p.id}`)}><FileText size={16} /> Mở phiếu</button>
+            <button className="btn btn-outline" onClick={() => navigate(`/kho?muc=phieu&phieu=${p.id}`, { state: { tu: 'Việc' } })}><FileText size={16} /> Mở phiếu</button>
             {p.duoc_duyet && <button className="btn btn-primary" disabled={dang} onClick={() => setHoiPhieu(p)}><Check size={16} /> Duyệt</button>}
           </div>
         </div>

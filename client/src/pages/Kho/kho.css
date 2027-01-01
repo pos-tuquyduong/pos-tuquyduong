@@ -51,6 +51,7 @@
 /* KHO-GON-1 — kiểm kê / bàn giao: điện thoại 390 px mỗi dòng một thẻ, nút chốt dính đáy màn */
 .kho-kiem .kho-the.kho-dong { flex-wrap: wrap; margin-bottom: 0.5rem; }
 .kho-kiem .kho-the.kho-dong > .input:not(.kho-hep) { flex: 1 1 12rem; }
+.kho-dong .kho-o-so-luong > .input { flex: none; }   /* KHO-GON-3: khung ô lượng xếp dọc — "flex: 1" của .kho-dong .input kéo ô cao gần 100 px */
 .kho-chan { position: sticky; bottom: 0; z-index: 5; background: var(--giay); border-top: 1px solid var(--vien); padding: 0.6rem 0; margin-top: 0.75rem;
   display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; }
 .kho-chan .btn { padding: 0.8rem 1.2rem; font-size: 1.05rem; }
@@ -62,7 +63,6 @@
 .kho-dong .input.kho-o-so, .kho-o-so { width: 4.2rem; min-width: 3.5rem; flex: 0 0 auto; min-height: 2.5rem; text-align: center; }
 .kho-chan { position: sticky; bottom: 0; background: var(--giay); padding: 0.5rem 0 0.25rem; border-top: 1px solid var(--vien); z-index: 2; }
 .kho-chan .kho-nut-lon { margin-top: 0.4rem; }
-.kho-duong-dan { font-size: 0.85rem; color: var(--phu); margin: 0 0 0.5rem; }
 .kho-ton-to { font-size: 2rem; font-weight: 700; line-height: 1.1; }
 .kho-nhan-ton { display: inline-block; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; font-weight: 600; }
 .kho-nhan-ton.du { background: var(--luc-nhat); color: var(--luc); }
@@ -71,9 +71,7 @@
 .kho-anh-hd { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0; }
 .kho-anh-hd img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--vien); cursor: zoom-in; }
 .kho-anh-hd-o { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }   /* ANH-XEM-1: ảnh + nút Tải ảnh về; xem to = components/XemAnh */
-/* KHO-MON-1 — nút lui ở trên, hàng Thiết lập, hộp hỏi trong màn, danh sách món theo nhóm, chip chọn, công tắc */
-.kho-thanh-lui { margin-bottom: 0.5rem; }
-.kho-thanh-lui .btn { margin-bottom: 0.25rem; }
+/* KHO-MON-1 — hộp hỏi trong màn, danh sách món theo nhóm, chip chọn, công tắc */
 .kho-hop-nen { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 1rem; }
 .kho-hop { background: var(--giay); border-radius: 14px; padding: 1rem 1.1rem; max-width: 26rem; width: 100%; border: 1px solid var(--vien); }
 .kho-hop h4 { margin: 0 0 0.4rem; }
@@ -93,7 +91,6 @@
 .kho-goi-y button { display: flex; justify-content: space-between; width: 100%; padding: 0.5rem 0.75rem; background: none; border: 0; font: inherit; cursor: pointer; text-align: left; }
 .kho-sap-nut { min-width: 2.25rem; min-height: 2.25rem; padding: 0; }
 @media (max-width: 420px) {
-  .kho-lui-chu { display: none; }
   .kho-so-nhap { margin-left: auto; }
   .kho-nhan .kho-dong .input.kho-hep { flex: 1 1 5rem; }
 }
@@ -164,3 +161,29 @@
 .kho-pc-hang { cursor: default; display: flex; flex-direction: row; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .kho-pc-hang .kho-pc-ten { flex: 1 1 8rem; font-size: 1rem; }
 .kho-pc-so { text-align: left; font: inherit; cursor: pointer; width: 100%; min-height: 2.75rem; }
+
+/* KHO-GON-3 — trang Kho (hai cột trên máy tính: hằng ngày + xem kho | món bán + cài đặt), danh sách nguyên liệu / thành phẩm mỗi thứ một dòng */
+.kho-nha .ql-the { margin-bottom: 0.75rem; }
+.kho-nha.mot-cot { grid-template-columns: minmax(0, 1fr); }
+.kho-hang .kho-o-sap-xep { flex: 0 0 auto; width: auto; min-width: 9rem; }
+.kho-tabs { scrollbar-width: none; }
+.kho-tab { flex: none; min-height: 2.5rem; }
+.card.kho-ds { padding: 0 0.875rem; margin: 0; }
+.kho-ds-dong { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 56px; padding: 0.375rem 0.25rem; border: 0; border-top: 1px solid var(--vien); background: none; color: var(--chu); font: inherit; text-align: left; cursor: pointer; }
+.kho-ds-dong:focus-visible { background: var(--vang-nhat); }
+@media (hover: hover) { .kho-ds-dong:hover { background: var(--vang-nhat); } }
+.kho-ds-dong.ngung { opacity: 0.55; }
+.kho-ds > :first-child, .kho-ds > :first-child > .kho-ds-dong { border-top: 0; }
+.kho-ds-ten { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kho-ds-ten b, .kho-ds-ten small { display: block; }
+.kho-ds-ten small { color: var(--phu); font-size: 0.8125rem; }
+.kho-ds-so { flex: none; font-weight: 600; text-align: right; }
+.kho-ds-mo { transform: rotate(180deg); }
+.kho-ds-trong { padding: 0 0.25rem 0.75rem; }
+.kho-dong-chon { min-height: 44px; margin: 0; border-top: 1px solid var(--vien); cursor: pointer; }
+.kho-dong-chon input { width: 1.25rem; height: 1.25rem; flex: none; }
+@media (min-width: 901px) {
+  button.kho-ds-dong { break-inside: avoid; }
+  .kho-ds:not(:has(.kho-ds-khoi)) { columns: 2; column-gap: 1.5rem; column-rule: 1px solid var(--vien); }
+}
+@media (max-width: 768px) { .kho-chan { bottom: var(--chua-duoi); bottom: calc(var(--chua-duoi) + env(safe-area-inset-bottom)); } }   /* nút dính đáy nằm TRÊN thanh menu dưới, trước đây bị che khi danh sách dài */

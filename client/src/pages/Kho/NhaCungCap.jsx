@@ -1,11 +1,12 @@
 /**
- * KHO-SUA-LOAT-1 E0–E2 — Kho › Thiết lập › Nhà cung cấp (dời khối "Nhà cung cấp" khỏi màn Nguyên liệu). Mỗi nhà cung cấp: Tên · SĐT · Ghi chú · số nguyên
+ * KHO-SUA-LOAT-1 E0–E2 — Kho › Nhà cung cấp (dời khối "Nhà cung cấp" khỏi màn Nguyên liệu). Mỗi nhà cung cấp: Tên · SĐT · Ghi chú · số nguyên
  * liệu hay mua · số lô đã nhập · Đang dùng / Ngừng dùng. "＋ Thêm" (tên bắt buộc, SĐT tuỳ chọn) KHÔNG hỏi lý do. Sửa / ngừng dùng / xoá qua hộp lý do
  * (HopLyDo) → ghiNguyenLieu.sua / .xoa ở máy chủ (cùng quyền kho_sua_nguyen_lieu, nhật ký đối tượng nha_cung_cap). Xoá chỉ khi chưa nguyên liệu nào hay mua và
  * chưa phiếu nào (nhận / đặt / đã huỷ) — nút "Xoá hẳn" hiện theo cờ xoa_duoc máy chủ tính bằng CÙNG câu chặn (ghiNguyenLieu.NCC_CHUA_DUNG).
  */
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import HopLyDo from './HopLyDo';
 import NhatKySua from './NhatKySua';
@@ -13,6 +14,8 @@ import { daDoiChu } from './chung';
 
 const O = [['ten', 'Tên'], ['sdt', 'SĐT'], ['ghi_chu', 'Ghi chú']];
 const chu = (x) => (x == null || x === '' ? '(trống)' : x);
+
+const oNcc = (c) => ({ id: c.id, ten: c.ten, sdt: c.sdt || '', ghi_chu: c.ghi_chu || '' });
 
 export default function NhaCungCap() {
   const [dl, setDl] = useState(null);
@@ -25,6 +28,7 @@ export default function NhaCungCap() {
   const [lan, setLan] = useState(0);
   const tai = () => api.get('/kho/nha-cung-cap').then((r) => { setDl(r); setLan((x) => x + 1); }).catch((e) => setLoi(e.message));
   useEffect(() => { tai(); }, []);
+  useChuaLuu('kho-ncc', !dang && ((!!sua && JSON.stringify(sua) !== JSON.stringify(oNcc(dl.nha_cung_cap.find((c) => c.id === sua.id) || {}))) || moi.ten !== '' || moi.sdt !== ''));
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
 
   const lam = async (viec, tin) => {
@@ -83,7 +87,7 @@ export default function NhaCungCap() {
               <div className="kho-nho">{[c.sdt, c.ghi_chu].filter(Boolean).join(' · ') || 'Chưa có SĐT'}</div>
               <div className="kho-nho">Hay mua {c.so_nguyen_lieu} nguyên liệu · đã nhập {c.so_lo} lô</div>
               <div className="kho-hang" style={{ marginTop: '0.4rem', marginBottom: 0 }}>
-                {dl.duoc_sua && <button className="btn btn-sm btn-outline" onClick={() => setSua({ id: c.id, ten: c.ten, sdt: c.sdt || '', ghi_chu: c.ghi_chu || '' })}>Sửa</button>}
+                {dl.duoc_sua && <button className="btn btn-sm btn-outline" onClick={() => setSua(oNcc(c))}>Sửa</button>}
                 {dl.duoc_sua && <button className="btn btn-sm btn-outline" disabled={dang} onClick={() => doiDung(c)}>{c.dang_dung ? 'Ngừng dùng' : 'Dùng lại'}</button>}
                 {dl.duoc_sua && c.xoa_duoc && <button className="btn btn-sm btn-outline" disabled={dang} onClick={() => xoa(c)}>Xoá hẳn</button>}
                 <button className="btn btn-sm btn-outline" onClick={() => setMo(mo === c.id ? null : c.id)}>{mo === c.id ? 'Ẩn nhật ký' : 'Nhật ký'}</button>

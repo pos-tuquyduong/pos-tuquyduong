@@ -4,26 +4,15 @@
  * Chỉ dẫn tới trang — quyền mỗi nút giữ đúng quyền trước đây (nút cần quyền mà người dùng không có thì ẩn; máy chủ vẫn là bên kiểm quyền thật).
  */
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { LayoutGrid, ChevronRight, Star, Megaphone, TicketPercent, Zap, Tag, Gift, Users, Crown, Wallet, MapPin, Smartphone, Image, BellRing, MessageSquareText, CupSoda, Sparkles,
-  HeartPulse, Ruler, ShoppingBag, MonitorCog, Receipt, Printer, Tablet, Volume2, Store, Clock, CirclePause, Bike, UserCog, KeyRound, ListChecks, History, FileClock, ShieldCheck, Lock,
-  CloudUpload, Eraser } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { LayoutGrid, Star } from 'lucide-react';
 import TieuDeMan from '../../components/TieuDeMan';   // GIAO-DIEN-4
 import NutLui from '../../components/NutLui';   // DT-LUI-1
+import NhomMuc from './NhomMuc';   // KHO-GON-3: một thẻ nhóm — dùng chung với màn Kho
 import CongQr from '../CaiDat/CongQr';   // TINGEE-1: chỉ hiện khi cổng QR của hộ đang bán có lỗi
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../utils/api';
 import { timMuc, nutDuyNhat } from './menu';
-
-// Tên icon (menu.js) → icon lucide. Tên lạ → LayoutGrid, không vỡ màn.
-const ICON = { Megaphone, TicketPercent, Zap, Tag, Gift, Users, Crown, Star, Wallet, MapPin, Smartphone, Image, BellRing, MessageSquareText, CupSoda, Sparkles, HeartPulse, Ruler,
-  ShoppingBag, MonitorCog, Receipt, Printer, Tablet, Volume2, Store, Clock, CirclePause, Bike, UserCog, KeyRound, ListChecks, History, FileClock, ShieldCheck, Lock, CloudUpload, Eraser };
-
-/** Chữ "đang đặt thế nào" của một mục: chuỗi, hoặc { chu, xau } (cần để ý — chữ đỏ). Chưa đọc được → trống. */
-function DangDat({ tt }) {
-  const o = typeof tt === 'string' ? { chu: tt } : tt;
-  return o?.chu ? <span className={`ql-tt${o.xau ? ' ql-tt-xau' : ''}`}>{o.chu}</span> : null;
-}
 
 export default function QuanLy() {
   const { hasPermission, user } = useAuth();
@@ -53,22 +42,7 @@ export default function QuanLy() {
           <div style={{ fontSize: '0.85rem', color: 'var(--phu)', margin: '0 0 0.75rem' }}><Star size={14} style={{ verticalAlign: '-2px' }} /> Bạn được trao thêm quyền: {user.quyen_them.map((q) => q.ten).join(', ')}</div>
         )}
         <div className="ql-luoi">
-          {nhom.map((g) => {
-            const IconNhom = ICON[g.icon] || LayoutGrid;
-            return (
-            <div key={g.ten} className={`card ql-the ql-mau-${g.mau}`}>
-              <div className="ql-the-ten"><IconNhom size={18} aria-hidden="true" />{g.ten}</div>
-              {g.nut.map((n) => {
-                const Icon = ICON[n.icon] || LayoutGrid;
-                return (
-                <Link key={n.ten} to={n.to} className="ql-nut">
-                  <span className="ql-nut-o" aria-hidden="true"><Icon size={19} /></span><span className="ql-nut-ten">{n.ten}</span><DangDat tt={tt[n.tt]} /><ChevronRight className="ql-chevron" size={16} aria-hidden="true" />
-                </Link>
-                );
-              })}
-            </div>
-            );
-          })}
+          {nhom.map((g) => <NhomMuc key={g.ten} g={g} tt={tt} />)}
         </div>
       </div>
     </div>

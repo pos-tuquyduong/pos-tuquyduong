@@ -2,19 +2,20 @@
  * KHO-2b — Xử lý phát sinh, 4 bước: Chuyện gì xảy ra? → Món nào? (máy chủ chỉ gợi ý thứ liên quan) → Bao nhiêu? → Xem phiếu rồi mới gửi.
  * Quay lại từ bước 4 = chưa ghi gì. Máy chủ quyết tự duyệt / chờ duyệt (hạn mức nội bộ, công tắc) và trừ kho theo lô hạn gần trước.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ChonNguyenLieu from './ChonNguyenLieu';
 import { so, gio, maGuiMoi, raHien, SU_CO, dongSo, dvMacDinh } from './chung';
 import { useGuiPhieu } from './guiPhieu';   // QUYEN-THEM-2: phiếu chờ duyệt → hỏi gửi ai duyệt
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2
 import { docSoLuong, soViet, chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
 
 const khoaCua = (m) => (m.lo_id ? `lo${m.lo_id}` : m.nguyen_lieu_id ? `nl${m.nguyen_lieu_id}` : `sp${m.san_pham_id}`);
 
-export default function PhatSinh({ moPhieu, quanLy = false }) {
+export default function PhatSinh({ moPhieu, quanLy = false, datLui = () => {} }) {   // datLui: mũi tên ở đầu màn về bước trước (index.jsx)
   const [buoc, setBuoc] = useState(1);
   const [suCo, setSuCo] = useState('');
   const [ds, setDs] = useState([]);
@@ -26,7 +27,9 @@ export default function PhatSinh({ moPhieu, quanLy = false }) {
   const [dangGui, setDangGui] = useState(false);
   const [maGui, setMaGui] = useState(maGuiMoi);
   const { guiPhieu, hopChon } = useGuiPhieu();
+  useEffect(() => { datLui(buoc > 1 ? () => setBuoc(buoc - 1) : null); return () => datLui(null); }, [buoc, datLui]);
 
+  useChuaLuu('kho-phat-sinh', !dangGui && (ghiChu !== '' || Object.keys(chon).length > 0));
   const chonSuCo = async (ma) => {
     setLoi('');
     try {
@@ -56,7 +59,7 @@ export default function PhatSinh({ moPhieu, quanLy = false }) {
   return (
     <div>
       {hopChon}
-      {buoc > 1 && <div className="kho-hang"><button className="btn btn-outline" onClick={() => setBuoc(buoc - 1)}>← Quay lại</button><b>{SU_CO[suCo]} · bước {buoc}/4</b></div>}
+      {buoc > 1 && <div className="kho-hang"><b>{SU_CO[suCo]} · bước {buoc}/4</b></div>}
       {buoc === 1 && (
         <>
           <h4 className="kho-muc">1 · Chuyện gì xảy ra?</h4>

@@ -93,6 +93,13 @@ async function ghiKhoNhan(tx, id, luc) {
   return {};
 }
 
+/** Đơn đặt đã duyệt còn hàng chưa về (mới trước) — màn Nhận hàng và dòng "đơn đang về" của màn Kho. */
+async function donMo(csdl) {
+  const ds = await csdl.query("SELECT id, so_phieu, nha_cung_cap_id, tao_luc FROM kho_phieu WHERE loai = 'DH' AND trang_thai = 'da_duyet' ORDER BY id DESC LIMIT 50");
+  const con = await duLieu.docConLaiNhieuDon(csdl, ds.map((d) => d.id));
+  return ds.map((d) => ({ ...d, id: Number(d.id), con_lai: con.get(Number(d.id)).con_lai })).filter((d) => !con.get(d.id).du);
+}
+
 /** Màn Đặt hàng / Nhận hàng: nguyên liệu đang dùng (tồn, cờ dưới tối thiểu), "hay mua", món có công thức (lượng 1 phần), đơn đã duyệt còn mở. */
 async function goiYNhap(csdl, luc) {
   const ton = await duLieu.docTon(csdl, luc);
@@ -102,13 +109,8 @@ async function goiYNhap(csdl, luc) {
   const bang = await duLieu.docBangCongThuc(csdl);
   const mon = (await csdl.query(`SELECT p.id, p.name FROM pos_products p WHERE p.is_active = 1 AND EXISTS (SELECT 1 FROM kho_cong_thuc c WHERE c.san_pham_id = p.id)
     ORDER BY p.sort_order, p.name`)).map((p) => ({ san_pham_id: Number(p.id), ten: p.name, mot_phan: tinh.trienKhai({ goc: Number(p.id), bang }, 1) }));
-  const donMo = [];
-  for (const d of await csdl.query("SELECT id, so_phieu, nha_cung_cap_id, tao_luc FROM kho_phieu WHERE loai = 'DH' AND trang_thai = 'da_duyet' ORDER BY id DESC LIMIT 50")) {
-    const c = await duLieu.docConLaiDon(csdl, d.id);
-    if (!c.du) donMo.push({ ...d, id: Number(d.id), con_lai: c.con_lai });
-  }
-  return { nguyen_lieu: ton.nguyen_lieu.filter((n) => n.dang_dung), nhom: ton.nhom_nguyen_lieu, hay_mua: hay.map((h) => Number(h.nguyen_lieu_id)), mon, don_mo: donMo,
+  return { nguyen_lieu: ton.nguyen_lieu.filter((n) => n.dang_dung), nhom: ton.nhom_nguyen_lieu, hay_mua: hay.map((h) => Number(h.nguyen_lieu_id)), mon, don_mo: await donMo(csdl),
     nha_cung_cap: await csdl.query('SELECT id, ten, sdt FROM kho_nha_cung_cap WHERE dang_dung = 1 ORDER BY ten') };
 }
 
-module.exports = { taoDatHang, taoPhieuNhan, ghiKhoNhan, goiYNhap };
+module.exports = { taoDatHang, taoPhieuNhan, ghiKhoNhan, goiYNhap, donMo };

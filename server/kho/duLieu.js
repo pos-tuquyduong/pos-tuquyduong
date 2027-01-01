@@ -456,14 +456,21 @@ async function chuoiDon(csdl, id) {
   return ids;
 }
 
-/** Phần còn lại của đơn = dòng đặt − dòng nhận của phiếu nhận chờ duyệt / đã duyệt cùng chuỗi đơn (từ chối / huỷ → phần đó mở lại). */
-async function docConLaiDon(csdl, donId) {
-  const ids = await chuoiDon(csdl, donId);
-  const dat = await csdl.query("SELECT nguyen_lieu_id, so_luong FROM kho_phieu_dong WHERE phieu_id = ? AND loai = 'dat' ORDER BY id", [donId]);
-  const nhan = await csdl.query(`SELECT d.nguyen_lieu_id, d.so_luong FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id WHERE p.loai = 'PN'
-    AND p.don_id IN (${dauHoi(ids)}) AND p.trang_thai IN ('cho_duyet', 'da_duyet') AND d.loai = 'nhap'`, ids);
-  return conLaiDon(dat, nhan);
+/** Phần còn lại của đơn = dòng đặt − dòng nhận của phiếu nhận chờ duyệt / đã duyệt cùng chuỗi đơn (từ chối / huỷ → phần đó mở lại).
+ *  Nhiều đơn một lần, HAI câu cho cả danh sách (KHO-GON-3: 50 đơn từng là 150 câu): Map id đơn → { con_lai, du }. Chuỗi đơn = chuoiDon viết bằng đệ quy.
+ *  CROSS JOIN giữ thứ tự đọc chuỗi → phiếu nhận (chỉ mục don_id) → dòng; để máy tự chọn thì nó quét mọi phiếu đã duyệt, kể cả phiếu bán. */
+async function docConLaiNhieuDon(csdl, donIds) {
+  const ids = [...new Set(donIds.map(Number))];
+  if (!ids.length) return new Map();
+  const dat = await csdl.query(`SELECT phieu_id AS goc, nguyen_lieu_id, so_luong FROM kho_phieu_dong WHERE phieu_id IN (${dauHoi(ids)}) AND loai = 'dat' ORDER BY id`, ids);
+  const nhan = await csdl.query(`WITH RECURSIVE chuoi(goc, id) AS (SELECT id, id FROM kho_phieu WHERE id IN (${dauHoi(ids)})
+      UNION SELECT c.goc, p.thay_cho_id FROM chuoi c JOIN kho_phieu p ON p.id = c.id WHERE p.thay_cho_id IS NOT NULL)
+    SELECT c.goc, d.nguyen_lieu_id, d.so_luong FROM chuoi c CROSS JOIN kho_phieu p ON p.don_id = c.id CROSS JOIN kho_phieu_dong d ON d.phieu_id = p.id
+    WHERE p.loai = 'PN' AND p.trang_thai IN ('cho_duyet', 'da_duyet') AND d.loai = 'nhap' ORDER BY d.id`, ids);
+  const cua = (ds, id) => ds.filter((x) => Number(x.goc) === id).map(({ goc, ...x }) => x);
+  return new Map(ids.map((id) => [id, conLaiDon(cua(dat, id), cua(nhan, id))]));
 }
+const docConLaiDon = async (csdl, donId) => (await docConLaiNhieuDon(csdl, [donId])).get(Number(donId));
 
 /** KHO-2b: phiếu DH / PN / PS — bảng dòng (tên, đơn vị hiện, hạn, lô). DH: tổng ước tính, cần chủ quán, còn lại. PN theo đơn: cờ lệch / ngoài đơn. */
 async function docPhieuNhap(csdl, p, dong) {
@@ -564,4 +571,4 @@ module.exports = {
   LAM_LAI_CON_GIU, docNguyenLieu, cotNguyenLieu, themNguyenLieu, xoaNguyenLieu, docBangCongThuc, docSanPham, luuSanPham,
   demThieu, tenSanPham, hanLo, docDinhMuc, luuDinhMuc, taoPhieuXuat, duyetPhieu, kiemTruocDuyet, tuChoiPhieu, huyPhieu, dhCanChuQuan,
   suaPhieu, ghiKetQua, docPhieu, dsPhieu, dsChoDuyet, docTon, chotCham, COT_TON_NL, docMonLamSan,
-  KHOA_HAN_MUC_DAT_HANG, KHOA_HAN_MUC_NOI_BO, DA_DUYET, theoId, dauHoi, conLaiTheoLo, loNguyenLieuXuat, docHanMuc, soPhieuMoi, themPhieu, docConLaiDon, chuoiDon };
+  KHOA_HAN_MUC_DAT_HANG, KHOA_HAN_MUC_NOI_BO, DA_DUYET, theoId, dauHoi, conLaiTheoLo, loNguyenLieuXuat, docHanMuc, soPhieuMoi, themPhieu, docConLaiDon, docConLaiNhieuDon, chuoiDon };

@@ -1,116 +1,117 @@
 /**
- * KHO-1 — Nguyên liệu: tìm (gõ không dấu vẫn ra), sắp xếp, tab theo nhóm; quản lý nhóm + nhà cung cấp. Chỉ chủ / quản lý vào màn này.
- * KHO-GON-2 D1/D3: chạm một nguyên liệu → thẻ nguyên liệu (moThe).
- * KHO-THE-1: thêm / sửa / ngừng dùng / xoá / quy cách / ảnh đều ở THẺ (A1 "+ Thêm" mở thẻ ở chế độ mới — bỏ form 10 ô); sắp xếp dùng chung với Tồn kho
- * (SAP_XEP_NL — cần tồn + lô nên tải thêm /kho/ton), nhớ theo máy.
- * KHO-SUA-LOAT-1: nút "✎ Sửa hàng loạt" (chỉ người máy chủ cho sửa — duoc_sua) → bảng SuaLoat thay lưới thẻ, bộ lọc nhóm + ô tìm dùng tiếp; khối
- * "Nhà cung cấp" dời sang tab riêng Kho › Thiết lập › Nhà cung cấp (NhaCungCap.jsx) — ở đây chỉ còn Nhóm nguyên liệu.
- * KHO-SUA-LOAT-2: giữ quyền chỉnh tay + số máy chủ dùng + mốc của /kho/ton (kiem) cho cột "Đang có" của bảng; bấm "Tên" ở bảng → tenChieu (A→Z / Z→A),
- * chọn ở ô sắp xếp thì bỏ.
+ * KHO-GON-3 (gộp TonKho + NguyenLieu cũ) — MỘT danh sách nguyên liệu cho mọi vai trò: mỗi thứ một dòng (tên, nhóm, hạn gần nhất, số đang có), chạm → thẻ nguyên liệu
+ * (Nhập, Xuất, Chỉnh tồn, sửa, ảnh — KHO-THE-1). Lọc Sắp hết / Gần hết hạn / từng nhóm, ô tìm gõ không dấu, sắp xếp nhớ theo máy. Cờ thiếu / hạn do máy chủ tính.
+ * Chủ / quản lý thêm: "+ Thêm", "Sửa cả loạt" (SuaLoat — chỉ người máy chủ cho sửa: duoc_sua), "Nhóm nguyên liệu". Hai màn đó là lớp `man` trên đường dẫn (index.jsx).
+ * KHO-SUA-LOAT-2: bảng sửa cần quyền chỉnh tay + số máy chủ dùng + mốc của /kho/ton (kiem); bấm "Tên" ở bảng → tenChieu (A→Z / Z→A), chọn ở ô sắp xếp thì bỏ.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { ChevronRight, Pencil } from 'lucide-react';
 import { api } from '../../utils/api';
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
-import ThanhLui from './ThanhLui';   // KHO-MON-1 D3: nút lui ở trên
 import SuaLoat from './SuaLoat';   // KHO-SUA-LOAT-1
 import { AnhNho } from './AnhNguyenLieu';
-import { boDau, so, SAP_XEP_NL, TEN_SAP_XEP_NL, docSapXep, ghiSapXep, sapTheoTen } from './chung';
+import { boDau, so, sapHet, canHan, SAP_XEP_NL, TEN_SAP_XEP_NL, docSapXep, ghiSapXep, sapTheoTen } from './chung';
 
-const KHOA_SAP_XEP = 'kho_sx_nl';
+const KHOA_SAP_XEP = 'kho_sx_ton';
+const TAT_CA = 'tat_ca';
+const LOC = { het: sapHet, han: (n) => !!canHan(n.lo) };
+const CHU_HAN = { sap_het: 'sắp hết hạn', qua_han: 'quá hạn' };
+const ddmm = (luc) => `${luc.slice(8, 10)}/${luc.slice(5, 7)}`;
+const DL_TRONG = { nguyen_lieu: [], nhom: [], nha_cung_cap: [] };
 
-export default function NguyenLieu({ moThe, lamMoi = 0 }) {
-  const [dl, setDl] = useState({ nguyen_lieu: [], nhom: [], nha_cung_cap: [] });
-  const [ton, setTon] = useState(new Map());
-  const [kiem, setKiem] = useState({});
+/** Dòng phụ dưới tên: nhóm · hạn gần nhất (đỏ khi sắp / quá hạn). */
+function DongPhu({ n }) {
+  const han = (n.lo || []).find((l) => l.han_dung), xau = canHan(n.lo);
+  return <small>{[!n.dang_dung && 'Ngừng dùng', n.nhom_ten || 'Chưa xếp nhóm'].filter(Boolean).join(' · ')}{han && ` · hạn ${ddmm(han.han_dung)}`}{xau && <span className="kho-am"> · {CHU_HAN[xau]}</span>}</small>;
+}
+
+export default function NguyenLieu({ quanLy, man, moMan, lui, moThe, lamMoi = 0 }) {
+  const [ton, setTon] = useState(null);
+  const [dl, setDl] = useState(DL_TRONG);   // chủ / quản lý: dữ liệu để sửa
   const [loi, setLoi] = useState('');
   const [tim, setTim] = useState('');
   const [sapXep, setSapXep] = useState(() => docSapXep(KHOA_SAP_XEP, 'ten'));
-  const [tab, setTab] = useState('tat_ca');
-  const [danhMuc, setDanhMuc] = useState(false);
-  const [suaLoat, setSuaLoat] = useState(false);
+  const [loc, setLoc] = useState(TAT_CA);   // TAT_CA | 'het' | 'han' | id nhóm
   const [tenChieu, setTenChieu] = useState(null);
 
-  const tai = () => Promise.all([api.get('/kho/nguyen-lieu'), api.get('/kho/ton')])
-    .then(([n, t]) => { setDl(n); setTon(new Map(t.nguyen_lieu.map((x) => [x.id, x]))); setKiem({ duoc_chinh_tay: t.duoc_chinh_tay, ton_kiem: t.ton_kiem, moc: t.moc, moc_luc: t.moc_luc }); }).catch((e) => setLoi(e.message));
-  useEffect(() => { tai(); }, [lamMoi]);   // KHO-GON-2 D3: tải lại khi đóng thẻ nguyên liệu (giữ bộ lọc, ô tìm)
+  const tai = () => Promise.all([api.get('/kho/ton'), quanLy ? api.get('/kho/nguyen-lieu') : DL_TRONG]).then(([t, n]) => { setTon(t); setDl(n); setLoi(''); }).catch((e) => setLoi(e.message));
+  useEffect(() => { tai(); }, [lamMoi]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  const kiem = useMemo(() => ({ duoc_chinh_tay: ton?.duoc_chinh_tay, ton_kiem: ton?.ton_kiem, moc: ton?.moc, moc_luc: ton?.moc_luc }), [ton]);   // KHO-SUA-LOAT-2: quyền chỉnh tay + số máy chủ dùng + mốc
+  const suaLoat = man === 'loat' && dl.duoc_sua;
+  const tonTheo = useMemo(() => new Map((ton?.nguyen_lieu || []).map((n) => [n.id, n])), [ton]);
   const ds = useMemo(() => {
     const t = boDau(tim.trim());
-    const loc = dl.nguyen_lieu.map((n) => ({ ...n, ton: ton.get(n.id)?.ton ?? 0, ton_hien: ton.get(n.id)?.ton_hien, lo: ton.get(n.id)?.lo || [], anh: ton.get(n.id)?.anh ?? null }))
-      .filter((n) => tab === 'tat_ca' || n.nhom_id === tab)
-      .filter((n) => !t || boDau(n.ten).includes(t));
-    return suaLoat && tenChieu ? sapTheoTen(loc, tenChieu) : loc.sort(SAP_XEP_NL[sapXep]);
-  }, [dl, ton, tim, tab, sapXep, suaLoat, tenChieu]);
+    const nguon = suaLoat ? dl.nguyen_lieu.map((n) => ({ ...tonTheo.get(n.id), ...n, ton: tonTheo.get(n.id)?.ton ?? 0, lo: tonTheo.get(n.id)?.lo || [] })) : [...(ton?.nguyen_lieu || [])];
+    const r = nguon.filter((n) => loc === TAT_CA || (LOC[loc] ? LOC[loc](n) : n.nhom_id === loc)).filter((n) => !t || boDau(n.ten).includes(t));
+    if (suaLoat && tenChieu) return sapTheoTen(r, tenChieu);
+    return r.sort((a, b) => (Number(b.dang_dung) - Number(a.dang_dung)) || SAP_XEP_NL[sapXep](a, b));   // thứ ngừng dùng xuống cuối
+  }, [ton, dl, tonTheo, tim, loc, sapXep, suaLoat, tenChieu]);
   const doiSapXep = (v) => { setSapXep(v); ghiSapXep(KHOA_SAP_XEP, v); setTenChieu(null); };
   const bamTen = () => setTenChieu((c) => ((c ?? (sapXep === 'ten' ? 'az' : null)) === 'az' ? 'za' : 'az'));
 
-  if (danhMuc) return <DanhMuc dl={dl} tai={tai} dong={() => setDanhMuc(false)} />;
+  if (!ton) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
+  if (man === 'nhom') return <NhomNguyenLieu ds={dl.nhom} tai={tai} />;
+  const dem = (ma) => ton.nguyen_lieu.filter(LOC[ma]).length;
+  const chip = [[TAT_CA, 'Tất cả'], ['het', 'Sắp hết', dem('het')], ['han', 'Gần hết hạn', dem('han')], ...ton.nhom_nguyen_lieu.map((n) => [n.id, n.ten])];
   return (
     <div>
       {loi && <div className="kho-loi">{loi}</div>}
       <div className="kho-hang">
-        <input className="input" placeholder="Tìm nguyên liệu (gõ không dấu được)" value={tim} onChange={(e) => setTim(e.target.value)} />
-        <select className="input" style={{ flex: 0, minWidth: '9rem' }} aria-label="Sắp xếp" value={sapXep} onChange={(e) => doiSapXep(e.target.value)}>
+        <input className="input" type="search" placeholder="Tìm nguyên liệu" aria-label="Tìm nguyên liệu" value={tim} onChange={(e) => setTim(e.target.value)} />
+        <select className="input kho-o-sap-xep" aria-label="Sắp xếp" value={sapXep} onChange={(e) => doiSapXep(e.target.value)}>
           {Object.entries(TEN_SAP_XEP_NL).map(([ma, ten]) => <option key={ma} value={ma}>{ten}</option>)}
         </select>
-        {!suaLoat && <button className="btn btn-primary" onClick={() => moThe('moi', 'Thêm nguyên liệu')}>+ Thêm</button>}
-        {!suaLoat && dl.duoc_sua && <button className="btn btn-outline" onClick={() => setSuaLoat(true)}><Pencil className="ic" size="1em" /> Sửa hàng loạt</button>}
-        {!suaLoat && <button className="btn btn-outline" onClick={() => setDanhMuc(true)}>Nhóm nguyên liệu</button>}
+        {quanLy && !suaLoat && <button className="btn btn-primary" onClick={() => moThe('moi')}>+ Thêm</button>}
+        {quanLy && !suaLoat && dl.duoc_sua && <button className="btn btn-outline" onClick={() => { setTenChieu(null); moMan('loat'); }}><Pencil className="ic" size="1em" /> Sửa cả loạt</button>}
       </div>
       <div className="kho-tabs">
-        {[{ id: 'tat_ca', ten: 'Tất cả' }, ...dl.nhom].map((n) => (
-          <button key={n.id} className={`kho-tab ${tab === n.id ? 'on' : ''}`} onClick={() => setTab(n.id)}>{n.ten}</button>
+        {chip.map(([ma, ten, n]) => (
+          <button key={ma} className={`kho-tab ${loc === ma ? 'on' : ''}`} aria-pressed={loc === ma} onClick={() => setLoc(ma)}>{ten}{n > 0 && <span className="kho-huy-hieu">{n}</span>}</button>
         ))}
       </div>
-      {suaLoat && <SuaLoat dl={dl} ds={ds} ton={ton} kiem={kiem} tenChieu={tenChieu} bamTen={bamTen} thoat={() => { setSuaLoat(false); setTenChieu(null); }} taiLai={tai} />}
-      {!suaLoat && <div className="kho-luoi">
+      {suaLoat && <SuaLoat dl={dl} ds={ds} ton={tonTheo} kiem={kiem} tenChieu={tenChieu} bamTen={bamTen} thoat={lui} taiLai={tai} />}
+      {!suaLoat && ds.length > 0 && <div className="card kho-ds">
         {ds.map((n) => (
-          <div key={n.id} className={`kho-the ${n.dang_dung ? '' : 'ngung'}`} onClick={() => moThe(n.id, n.ten)}>
-            <div className="kho-hang" style={{ alignItems: 'center', flexWrap: 'nowrap', margin: 0 }}>
-              <AnhNho id={n.id} anh={n.anh} />
-              <b>{n.ten}{!n.dang_dung && ' · ngừng dùng'}</b>
-            </div>
-            <div className="kho-nho">{n.nhom_ten || 'Chưa có nhóm'} · đơn vị {n.don_vi_hien || n.don_vi_luu}{n.nha_cung_cap_ten && ` · ${n.nha_cung_cap_ten}`}</div>
-            <div className="kho-nho">Đang có {so(n.ton_hien)} {n.don_vi_hien || n.don_vi_luu}{n.lo.length > 0 && ` · ${n.lo.length} lô`}</div>
-          </div>
+          <button key={n.id} type="button" className={`kho-ds-dong ${n.dang_dung ? '' : 'ngung'}`} onClick={() => moThe(n.id, n.ten)}>
+            <AnhNho id={n.id} anh={n.anh} />
+            <span className="kho-ds-ten"><b>{n.ten}</b><DongPhu n={n} /></span>
+            <span className={`kho-ds-so ${sapHet(n) ? 'kho-am' : ''}`}>{so(n.ton_hien)} {n.don_vi_hien || n.don_vi_luu}</span>
+            <ChevronRight className="ql-chevron" size={16} aria-hidden="true" />
+          </button>
         ))}
       </div>}
       {!ds.length && <p className="text-gray">Không có nguyên liệu nào khớp.</p>}
+      {quanLy && !suaLoat && <button className="btn btn-outline" style={{ marginTop: '0.75rem' }} onClick={() => moMan('nhom')}>Nhóm nguyên liệu</button>}
     </div>
   );
 }
 
-/** Nhóm nguyên liệu: sửa tên tại chỗ, thêm mới (nhà cung cấp: tab riêng — KHO-SUA-LOAT-1 E0). */
-function DanhMuc({ dl, tai, dong }) {
-  const [moi, setMoi] = useState({ nhom: '' });
+/** Nhóm nguyên liệu: sửa tên tại chỗ, thêm mới. */
+function NhomNguyenLieu({ ds, tai }) {
+  const [moi, setMoi] = useState('');
   const [dangGhi, setDangGhi] = useState(false);
-  const ghi = async (duong, id, than) => {
+  useChuaLuu('kho-nhom-nl', !dangGhi && moi !== '');
+  const ghi = async (id, than) => {
     setDangGhi(true);
     try {
-      const r = id ? await api.put(`/kho/${duong}/${id}`, than) : await api.post(`/kho/${duong}`, than);
+      const r = id ? await api.put(`/kho/nhom/${id}`, than) : await api.post('/kho/nhom', than);
       baoXong(id ? 'Đã lưu thay đổi' : r.da_co ? 'Tên này đã có — dùng dòng có sẵn' : 'Đã thêm mới');   // KHO-THE-1 B3/B4: trùng không dấu → dòng có sẵn
       tai(); return true;
     } catch (e) { baoLoiTu('lưu', e); return false; } finally { setDangGhi(false); }
   };
-  const khoi = (duong, tieuDe, ds) => (
-    <div className="card" style={{ padding: '1rem', marginBottom: '1rem' }}>
-      <h3 className="card-title">{tieuDe}</h3>
+  return (
+    <div className="card" style={{ padding: '1rem' }}>
       {ds.map((x) => (
         <div key={x.id} className="kho-dong">
-          <input className="input" defaultValue={x.ten} onBlur={(e) => e.target.value !== x.ten && ghi(duong, x.id, { ...x, ten: e.target.value })} />
+          <input className="input" aria-label={`Tên nhóm ${x.ten}`} defaultValue={x.ten} onBlur={(e) => e.target.value !== x.ten && ghi(x.id, { ...x, ten: e.target.value })} />
         </div>
       ))}
       <div className="kho-dong">
-        <input className="input" placeholder="Thêm mới…" value={moi[duong]} onChange={(e) => setMoi({ ...moi, [duong]: e.target.value })} />
-        <button className="btn btn-outline" disabled={dangGhi} onClick={async () => { if (await ghi(duong, null, { ten: moi[duong] })) setMoi({ ...moi, [duong]: '' }); }}>{dangGhi ? 'Đang lưu…' : 'Thêm'}</button>
+        <input className="input" placeholder="Thêm nhóm mới…" value={moi} onChange={(e) => setMoi(e.target.value)} />
+        <button className="btn btn-outline" disabled={dangGhi || !moi.trim()} onClick={async () => { if (await ghi(null, { ten: moi })) setMoi(''); }}>{dangGhi ? 'Đang lưu…' : 'Thêm'}</button>
       </div>
-    </div>
-  );
-  return (
-    <div>
-      <ThanhLui ten="Nguyên liệu" duong="Kho › Thiết lập › Nguyên liệu › Nhóm nguyên liệu" onLui={dong} />
-      {khoi('nhom', 'Nhóm nguyên liệu', dl.nhom)}
     </div>
   );
 }

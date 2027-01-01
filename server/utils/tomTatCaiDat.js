@@ -72,10 +72,12 @@ const CHU_QUAN = [
   async () => ({ trangThaiQuan: phienNay() ? { chu: 'Đang test', xau: true } : 'Đang bán thật' }),
 ];
 
-async function tomTat(laChu) {
-  const kq = await Promise.allSettled([...CHUNG, ...(laChu ? CHU_QUAN : [])].map((f) => f()));
-  for (const k of kq) if (k.status === 'rejected') console.error('Tóm tắt Cài đặt:', k.reason?.message);
+/** Chạy song song từng phần, gộp kết quả; phần nào hỏng thì ghi log rồi bỏ riêng phần đó (màn Kho dùng chung — KHO-GON-3). */
+async function gopPhan(ds, nhan) {
+  const kq = await Promise.allSettled(ds.map((f) => f()));
+  for (const k of kq) if (k.status === 'rejected') console.error(`${nhan}:`, k.reason?.message);
   return Object.assign({}, ...kq.map((k) => k.value));
 }
+const tomTat = (laChu) => gopPhan([...CHUNG, ...(laChu ? CHU_QUAN : [])], 'Tóm tắt Cài đặt');
 
-module.exports = { tomTat, noi };
+module.exports = { tomTat, noi, dem, gopPhan };

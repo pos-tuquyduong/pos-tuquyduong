@@ -445,10 +445,10 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[C1 · C2] Màn (dò mã nguồn — chủ quán 30.11: cả ba cấp % ở Cài đặt kho, KHÔNG ở form nguyên liệu)');
   const kd = path.join(CLIENT, 'pages', 'Kho');
-  const cdk = doc(path.join(kd, 'CaiDatKho.jsx'));
-  k('H21a Cài đặt kho: ô "Hao hụt cho phép mặc định (%)", đọc /kho/hao-hut/cai-dat, lưu PUT /kho/hao-hut', /Hao hụt cho phép mặc định \(%\)/.test(cdk)
+  const cdk = doc(path.join(kd, 'HaoHutChoPhep.jsx'));
+  k('H21a Kho › Hao hụt cho phép (KHO-GON-3): ô "Hao hụt cho phép mặc định (%)", đọc /kho/hao-hut/cai-dat, lưu PUT /kho/hao-hut', /Hao hụt cho phép mặc định \(%\)/.test(cdk)
     && /\/kho\/hao-hut\/cai-dat/.test(cdk) && /api\.put\('\/kho\/hao-hut'/.test(cdk));
-  k('H21b Cài đặt kho: ô % theo nhóm + theo nguyên liệu, chữ mờ "đang áp … theo nhóm / mặc định"', /nhom:\s*\[/.test(cdk) && /nguyen_lieu:\s*\[/.test(cdk)
+  k('H21b Kho › Hao hụt cho phép: ô % theo nhóm + theo nguyên liệu, chữ mờ "đang áp … theo nhóm / mặc định"', /nhom:\s*\[/.test(cdk) && /nguyen_lieu:\s*\[/.test(cdk)
     && /đang áp/.test(cdk) && /theo nhóm/.test(cdk) && /theo mặc định/.test(cdk));
   const oHH = cdk.match(/aria-label=\{`Hao hụt[^>]*/g) || [];
   k('H21c MỌI ô % (mặc định · nhóm · nguyên liệu) khoá với người không phải chủ quán', oHH.length === 3 && oHH.every((o) => /disabled=\{!chuQuan/.test(o)),
@@ -456,7 +456,8 @@ async function main() {
   k('H21d form / khối nhóm của NguyenLieu.jsx KHÔNG có ô hao hụt (chờ KHO-THE-1)', !/hao_hut|Hao hụt/.test(doc(path.join(kd, 'NguyenLieu.jsx'))));
   const idx = doc(path.join(kd, 'index.jsx'));
   const hh = doc(path.join(kd, 'HaoHut.jsx'));
-  k('H21e tab "Hao hụt" chỉ chủ / quản lý (Thiết lập — KHO-MON-1 hai tầng)', /const TAB_THIET_LAP = \[[^\]]*\{ ma: 'haohut', ten: 'Hao hụt' \}/.test(idx) && /tab === 'haohut' && quanLy && <HaoHut\b/.test(idx));
+  k('H21e mục "Hao hụt" và "Hao hụt cho phép" chỉ chủ / quản lý (KHO-GON-3: mucKho)', /\{ ma: 'haohut', ten: 'Hao hụt'[^\n]*quyen: QL/.test(doc(path.join(kd, 'mucKho.js'))) && /\{ ma: 'hhcp', ten: 'Hao hụt cho phép'[^\n]*quyen: QL/.test(doc(path.join(kd, 'mucKho.js')))
+    && /muc === 'haohut' && <HaoHut \/>/.test(idx) && /muc === 'hhcp' && <HaoHutChoPhep\b/.test(idx));
   k('H21f HaoHut.jsx: nút 7 ngày / 30 ngày / khoảng ngày, gọi /kho/hao-hut, dòng tổng, "chưa có giá", "giá hiện tại", "dư"', /so_ngay=7/.test(hh.replace(/\$\{[^}]*\}/g, '7'))
     && /7 ngày/.test(hh) && /30 ngày/.test(hh) && /Khoảng ngày/.test(hh) && /\/kho\/hao-hut\?/.test(hh) && /tong_tien/.test(hh) && /chưa có giá/.test(hh)
     && /giá hiện tại/.test(hh) && /dư/.test(hh));

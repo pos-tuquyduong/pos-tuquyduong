@@ -22,6 +22,7 @@ const TAB = [
   { ma: 'hom-nay', ten: 'Việc hôm nay' },
   { ma: 'cai-dat', ten: 'Cài đặt việc' },
 ];
+const TU_VIEC = { state: { tu: 'Việc' } };   // KHO-GON-3: nhãn mũi tên ở màn Kho = nơi vừa rời
 const HOI_SO_MOI_MS = 30000;   // huy hiệu diễn biến kho chưa xem — cùng nhịp vòng hỏi cũ của Kho (KHO-GON-1)
 
 /** Tab mở được: nhân viên chỉ "hom-nay" (Việc của tôi); chủ / quản lý theo ?tab=, mã lạ → Cần duyệt. Thuần — bài thử gọi thẳng. */
@@ -33,7 +34,8 @@ export default function Viec() {
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
   const [timKiem] = useSearchParams();
   const navigate = useNavigate();
-  const [tab, setTab] = useState(() => tabDau(timKiem.get('tab'), quanLy));
+  const tab = tabDau(timKiem.get('tab'), quanLy);   // KHO-GON-3: thẻ nằm trên đường dẫn — sang Kho làm xong, bấm ← về đúng thẻ vừa đứng
+  const setTab = (ma) => navigate(`/viec?tab=${ma}`, { replace: true });
   const [soMoi, setSoMoi] = useState(0);   // diễn biến kho chưa xem (huy hiệu cũ của tab Việc hôm nay ở Kho)
   useEffect(() => {
     if (!quanLy) return undefined;
@@ -42,8 +44,8 @@ export default function Viec() {
     const t = setInterval(hoi, HOI_SO_MOI_MS);
     return () => clearInterval(t);
   }, [quanLy]);
-  const moTab = (ma) => navigate(`/kho?muc=${encodeURIComponent(ma)}`);
-  const moThe = (id, ten) => navigate(`/kho?the=${encodeURIComponent(id)}&ten=${encodeURIComponent(ten || '')}`);
+  const moTab = (ma) => navigate(`/kho?muc=${encodeURIComponent(ma)}`, TU_VIEC);
+  const moThe = (id, ten) => navigate(`/kho?the=${encodeURIComponent(id)}&ten=${encodeURIComponent(ten || '')}`, TU_VIEC);
 
   return (
     <div>

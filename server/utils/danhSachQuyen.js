@@ -27,8 +27,8 @@ const QUYEN = [
   q('refund_package', 'Tiền & ví', 'Kết thúc gói có hoàn tiền', 'Báo cáo › Gói khách; huỷ đơn mua gói', 0, 0),
   q('manage_products', 'Tiền & ví', 'Gift card & gói nạp (xem)', 'Quản lý › Gói nạp tiền (thêm / sửa / in lại gift card: chỉ chủ quán)', 1, 0),
   q('manage_promotions', 'Khuyến mãi', 'Khuyến mãi', 'Mã giảm giá, Hạng thành viên, Chương trình, Điểm & quà (tích điểm, kho quà, mẫu voucher). Nút Lưu Điểm thưởng / Hạng / Mẫu voucher cần thêm ô "Cài đặt quán"', 1, 0),
-  q('sua_mon_gia', 'Món & giá', 'Sửa món, giá, nhóm món', 'Kho › Món & công thức (thêm / lưu món, nhóm, thứ tự, ảnh, topping); Kho › Định mức (% lệch); Kho › Giá bán (cột "Voucher KH mới" cần thêm ô "Cài đặt quán"). '
-    + 'Chỉ Quản lý — Nhân viên được tick không vào được Kho › Thiết lập', 0, 0),
+  q('sua_mon_gia', 'Món & giá', 'Sửa món, giá, nhóm món', 'Kho › Món & công thức (thêm / lưu món, nhóm, thứ tự, ảnh, topping); Kho › Mức cần giữ (% lệch); Kho › Giá bán (cột "Voucher KH mới" cần thêm ô "Cài đặt quán"). '
+    + 'Chỉ Quản lý — Nhân viên được tick không mở được Món bán và Cài đặt kho', 0, 0),
   q('kho_sua_nguyen_lieu', 'Kho', 'Sửa thông tin nguyên liệu & nhà cung cấp', 'Kho › Nguyên liệu, Nhà cung cấp', 0, 0),
   q('kho_chinh_tay', 'Kho', 'Chỉnh tồn tay', 'Kho › Nguyên liệu › Chỉnh tồn', 0, 0),
   q('kho_xuat_khong_duyet', 'Kho', 'Xuất kho không cần duyệt', 'Kho › Phiếu xuất: tự duyệt, không chờ người duyệt', 1, 0),

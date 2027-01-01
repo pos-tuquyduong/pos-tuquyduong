@@ -403,7 +403,7 @@ async function main() {
       && iBan > 0 && iKhoi > iBan && iKhoi < iCt && (giua.match(/<div className="card"/g) || []).length === 0, js([iBan, iKhoi, iCt]));
     const ng = doc(path.join(CLIENT, 'pages', 'CaiDat', 'NhomGiaBan.jsx'));
     k('D6 trang Giá bán (NhomGiaBan.jsx) KHÔNG còn form / ô nhập thông tin món', ng.length > 0 && !/FormThongTinMon/.test(ng) && !/monMoThongTin/.test(ng) && !/updateThongTin/.test(ng) && !/<textarea/.test(ng), '');
-    k('D6b thay bằng một dòng chữ "Mô tả hiển thị trên web sửa ở Kho › Thiết lập › Món & công thức › <món>" (NHAN-RO-1)', /Mô tả hiển thị trên web sửa ở Kho › Thiết lập › Món &(amp;)? công thức ›/.test(ng));
+    k('D6b thay bằng một dòng chữ "Mô tả hiển thị trên web sửa ở Kho › Món & công thức › <món>" (NHAN-RO-1)', /Mô tả hiển thị trên web sửa ở Kho › Món &(amp;)? công thức ›/.test(ng));
     const ds = [];
     const quet = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) quet(p); else if (/\.jsx?$/.test(f.name) && /<FormThongTinMon\b/.test(doc(p))) ds.push(path.relative(CLIENT, p)); } };
     quet(CLIENT);

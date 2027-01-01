@@ -436,9 +436,9 @@ async function main() {
     && js(tDao.lo.map((l) => l.so_lo).sort()) === '[1,2]' && tDao.lo.some((l) => l.so_lo === 1 && l.han === 'sap_het' && String(l.tao_luc).startsWith('2026-12-01')), js(tDao?.lo));
   const tonNv = await goi('nv', 'GET', '/kho/ton');
   k('T18b nhân viên /ton: có lô nhưng KHÔNG khoá giá', (tonNv.nguyen_lieu || []).find((n) => n.id === dao)?.lo?.length === 2 && !coKhoaGia(tonNv.nguyen_lieu));
-  const tk = doc(path.join(KD, 'TonKho.jsx'));
-  k('T18c Tồn kho: dòng "N lô · cũ nhất nhập · hạn", nút + Nhập (mở thẻ ở khối nhập) và − Xuất trên dòng, ảnh nhỏ', /lô · cũ nhất nhập/.test(tk) && /moThe\(n\.id, n\.ten, 'nhap'\)/.test(tk)
-    && /moThe\(n\.id, n\.ten, 'xuat'\)/.test(tk) && /AnhNho/.test(tk));
+  const tk = doc(path.join(KD, 'NguyenLieu.jsx'));
+  k('T18c (KHO-GON-3: một dòng mỗi thứ, Nhập / Xuất ở thẻ) danh sách: nhóm · hạn gần nhất + cờ sắp / quá hạn máy chủ gắn, số đang có, ảnh nhỏ, chạm mở thẻ', /hạn \$\{ddmm\(han\.han_dung\)\}/.test(tk) && /CHU_HAN\[xau\]/.test(tk)
+    && /moThe\(n\.id, n\.ten\)/.test(tk) && /<AnhNho\b/.test(tk) && /\+ Nhập<\/button>/.test(doc(path.join(KD, 'TheNguyenLieu.jsx'))) && /− Xuất \/ hao hụt<\/button>/.test(doc(path.join(KD, 'TheNguyenLieu.jsx'))));
   const dsSx = [{ id: 1, ten: 'B', ton: 5, nhom_ten: 'Y', lo: [{ han_dung: '2026-12-20T00:00:00', tao_luc: '2026-12-01T00:00:00' }] },
     { id: 2, ten: 'A', ton: 1, nhom_ten: 'Z', lo: [] }, { id: 3, ten: 'C', ton: 3, nhom_ten: 'X', lo: [{ han_dung: null, tao_luc: '2026-11-01T00:00:00' },
       { han_dung: '2026-12-10T00:00:00', tao_luc: '2026-12-05T00:00:00' }] }];   // lô ĐẦU không hạn — hạn gần nhất nằm ở lô sau
@@ -475,8 +475,7 @@ async function main() {
     && /onThemDv=\{/.test(tnlNay) && /<ChonDonVi [^\n]*onThem=\{/.test(tnlNay));
   k('T21c tạo nguyên liệu trong công thức thêm dòng bằng hàm cập nhật (không ghi đè ô vừa sửa trong lúc chờ máy chủ)',
     /doi\(\(x\) => \(\{ dong: \[\.\.\.x\.dong,/.test(kct) && /typeof gt === 'function' \? gt\(x\) : gt/.test(spx));
-  k('T19c Thiết lập › Nguyên liệu dùng CÙNG SAP_XEP_NL + nhớ sắp xếp; Tồn kho cũng vậy', /SAP_XEP_NL/.test(doc(path.join(KD, 'NguyenLieu.jsx'))) && /SAP_XEP_NL/.test(tk)
-    && /docSapXep\(/.test(tk) && /docSapXep\(/.test(doc(path.join(KD, 'NguyenLieu.jsx'))));
+  k('T19c danh sách Nguyên liệu (một chỗ — KHO-GON-3) dùng SAP_XEP_NL + nhớ sắp xếp theo máy; Thành phẩm dùng cùng hàm xếp tên', /SAP_XEP_NL\[sapXep\]/.test(tk) && /docSapXep\(/.test(tk) && /ghiSapXep\(/.test(tk) && /SAP_XEP_NL\.ten/.test(doc(path.join(KD, 'ThanhPham.jsx'))));
 
   // ════════ E1 — ảnh nguyên liệu ════════
   muc('E1 · ảnh nguyên liệu');

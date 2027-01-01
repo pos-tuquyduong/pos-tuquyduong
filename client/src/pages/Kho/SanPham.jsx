@@ -1,7 +1,7 @@
 /**
- * KHO-1 → KHO-MON-1 — Món & công thức (Kho › Thiết lập). Danh sách theo nhóm món ở DanhSachMon.jsx; bấm món → MỘT màn sửa:
- *  - Thanh trên: "← Món & công thức" + "Kho › Thiết lập › Món & công thức › <tên>"; đang có thay đổi mà lui / đổi tab Kho → hộp hỏi trong màn
- *    (ThanhLuu ghi vào thayDoiKho — Kho/index.jsx hỏi khi đổi tab); đóng / tải lại trình duyệt → hộp beforeunload của trình duyệt (Q4).
+ * KHO-1 → KHO-MON-1 — Món & công thức. Danh sách theo nhóm món ở DanhSachMon.jsx; bấm món → MỘT màn sửa:
+ *  - Món đang sửa nằm trên đường dẫn (?muc=sp&mon=<id | moi> — KHO-GON-3), mũi tên ở đầu màn; còn thay đổi mà lùi / sang mục khác → hộp hỏi chung
+ *    (ThanhLuu ghi vào thayDoiKho — NutLui, Layout hỏi); đóng / tải lại trình duyệt → hộp beforeunload của trình duyệt (Q4).
  *  - Thanh Lưu dính đáy CHỈ khi có thay đổi (ThanhLuu + useThayDoi dùng chung). Lưu = MỘT yêu cầu POST / PUT /kho/mon (máy chủ kiểm quyền từng phần,
  *    một giao dịch). Topping đang dùng ra khỏi nhóm / món có topping vào nhóm Topping → máy chủ 409 CAN_XAC_NHAN → hỏi rồi gửi lại kèm xac_nhan_go.
  *  - Ảnh giữ đường riêng (ANH-MON-1 → ANH-MON-2: thu nhỏ ở máy, tối đa 1000 × 1000, tự hạ chất lượng; máy chủ kiểm + lưu ≤ 200 KB).
@@ -19,9 +19,7 @@ import KhoiCongThuc, { dongGui } from './KhoiCongThuc';
 import KhoiCachPha from './KhoiCachPha';   // HUONG-DAN-PHA-1
 import ToppingMon from './ToppingMon';
 import GiaTheoHang from './GiaTheoHang';   // BH-3: dòng "Giá theo hạng" dưới ô giá — số do máy chủ tính
-import ThanhLui from './ThanhLui';
 import HopHoi from './HopHoi';
-import { coChuaLuu } from '../../components/thayDoiKho.js';
 import XoaMon from './XoaMon';   // XOA-MON-1
 import ThongTinKhach from './ThongTinKhach';   // THONG-TIN-MON-1: mô tả hiển thị trên web — MỘT chỗ sửa
 import BangCo from './BangCo';   // CO-LY-1
@@ -139,14 +137,13 @@ function AnhMonXem({ sp }) {
   );
 }
 
-export default function SanPham({ vaiTro, hasPermission }) {
+export default function SanPham({ vaiTro, hasPermission, chon, moMon, dong }) {   // chon = id món | 'moi' | null (index.jsx đọc từ đường dẫn)
   const chuQuan = vaiTro === 'owner';
   const duocSua = hasPermission('sua_mon_gia');   // QUYEN-RA-1 L5: lưu món, nhóm, ảnh, trạng thái món, chép nhóm — cùng cổng máy chủ
   const quanLy = chuQuan || vaiTro === 'manager';
   const [dl, setDl] = useState(null);
   const [nl, setNl] = useState([]);
   const [loi, setLoi] = useState('');
-  const [chon, setChon] = useState(null);   // id món | 'moi'
 
   const tai = () => Promise.all([api.get('/kho/san-pham'), api.get('/kho/nguyen-lieu')])
     .then(([sp, n]) => { setDl(sp); setNl(n.nguyen_lieu); return sp; }).catch((e) => setLoi(e.message));
@@ -156,9 +153,10 @@ export default function SanPham({ vaiTro, hasPermission }) {
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p className="text-gray">Đang tải…</p>;
   const sp = chon === 'moi' ? null : dl.san_pham.find((p) => p.id === chon);
   if (chon != null && (chon === 'moi' || sp)) {
-    return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} duocSua={duocSua} tai={tai} taiNL={taiNL} dong={() => setChon(null)} moMon={setChon} hasPermission={hasPermission} />;
+    return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} duocSua={duocSua} tai={tai} taiNL={taiNL} dong={dong} moMon={moMon} hasPermission={hasPermission} />;
   }
-  return <DanhSachMon dl={dl} quanLy={quanLy} onMo={setChon} onThem={() => setChon('moi')} tai={tai} />;
+  if (chon != null) return <p className="text-gray">Chưa thấy món này trong danh sách. <button type="button" className="btn btn-sm btn-outline" onClick={tai}>Tải lại</button></p>;
+  return <DanhSachMon dl={dl} quanLy={quanLy} onMo={moMon} onThem={() => moMon('moi')} tai={tai} />;
 }
 
 function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, hasPermission = () => false }) {   // hasPermission: index.jsx truyền xuống (ghép XOA-MON-1 — màn không tự gọi useAuth)
@@ -189,10 +187,6 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
     || (f.unit !== DON_VI_MON_MOI && f.unit !== DON_VI_TOPPING);
   const tenNhom = dl.nhom_mon.find((n) => n.ma === f.category)?.ten;
   const donVi = [...new Set([...dl.don_vi_ban, f.unit].filter(Boolean))];
-  const lui = () => ((coDoi || coChuaLuu())   // QUAN-TT-1: coChuaLuu — khối "Mô tả hiển thị trên web" có nút Lưu riêng, ghi sổ chưa lưu
-    ? setHoi({ tieuDe: 'Chưa lưu thay đổi', loi: 'Bạn đã sửa món này mà chưa bấm Lưu. Quay lại thì các thay đổi sẽ mất.', dongY: 'Bỏ thay đổi, quay lại', onDongY: dong })
-    : dong());
-
   // Soát lần 1 (K5): chỉ gửi phần ĐÃ ĐỔI — dữ liệu cũ (tên trùng, đơn vị dài, danh sách có topping / món đã ẩn) không chặn các lần lưu khác.
   const khac = (c) => !sp || JSON.stringify(f[c]) !== JSON.stringify(goc[c]);
   const than = () => {
@@ -234,7 +228,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
       baoXong(sp ? `Đã lưu ${f.name}` : `Đã thêm món ${f.name}`);
       if (r.loiAnh) baoLoiTu('lưu ảnh', new Error('Món đã thêm nhưng chưa lưu được ảnh — chọn lại ảnh trong món'));
       const moi = await tai();
-      if (!sp) moMon(r.id);
+      if (!sp) moMon(r.id, true);
       else if (moi) setF(oCua(moi.san_pham.find((p) => p.id === sp.id), moi));   // ô = số máy chủ giữ → thanh Lưu tắt
       else { chup(f); baoLoiTu('tải lại món sau khi lưu', new Error('Đã lưu — chưa tải lại được số mới, bấm ← rồi mở lại món')); }   // soát lần 3
     } catch (e) {
@@ -251,7 +245,6 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
 
   return (
     <div>
-      <ThanhLui ten="Món & công thức" duong={`Kho › Thiết lập › Món & công thức › ${f.name || 'Món mới'}`} onLui={lui} />
       {duocSua ? <DongTrangThai spId={sp?.id} dl={dl} coDoi={coDoi} /> : <div className="kho-trang-thai">Bạn chỉ xem được — cần quyền "Sửa món, giá, nhóm món" để lưu.</div>}
       <div className="card" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
         <h3 className="card-title">{sp ? 'Thông tin bán' : 'Thêm món'}</h3>

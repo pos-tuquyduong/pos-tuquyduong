@@ -1,5 +1,5 @@
 /**
- * KHO-GON-1 (tách KHO-GON-2) — khối "Chỉnh tồn tay" dùng CHUNG cho Tồn kho và thẻ nguyên liệu: số đang có thật + lý do → phiếu KK (POST /kho/chinh-tay).
+ * KHO-GON-1 (tách KHO-GON-2) — khối "Chỉnh tồn tay" dùng CHUNG cho Thành phẩm và thẻ nguyên liệu: số đang có thật + lý do → phiếu KK (POST /kho/chinh-tay).
  * ton = phản hồi GET /kho/ton (duoc_chinh_tay, ton_kiem, moc, moc_luc — máy chủ kiểm mốc C5). Quyền do máy chủ kiểm (chủ quán; quản lý khi được bật).
  */
 import { useState } from 'react';
@@ -7,6 +7,7 @@ import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { so, maGuiMoi, luuCua, dongSo, dvMacDinh, soSanh, doiGan, mayGhi } from './chung';   // mayGhi (Q11): dùng chung với bảng sửa loạt — KHO-SUA-LOAT-2
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2: gõ "1,5kg" — đơn vị gõ thắng chip
 import { chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
 
@@ -19,6 +20,7 @@ export default function ChinhTonTay({ ton, thu, xong, thoi }) {
   const [maGui] = useState(maGuiMoi);
   const [dang, setDang] = useState(false);
   const m = mayGhi(ton, t);
+  useChuaLuu('kho-chinh-ton', !dang && (soThat !== '' || lyDo !== ''));
   const he = t.he_so_doi || 1;
   const dvHien = t.don_vi_hien || t.don_vi_luu || 'phần';
   const moi = soThat === '' ? null : luuCua(t, soThat, dv) / he;   // chỉ để xem trước — máy chủ tự đổi lại

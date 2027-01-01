@@ -1,0 +1,166 @@
+Chạy trên gốc db2aba670 (bài mới chép vào bản gốc)
+
+== cong_cu/thu_ANHTHE1.js trên gốc
+  ✗ CL (KHO-GON-3) danh sách món vẽ thật có ghi sổ chưa lưu cho ô tên nhóm món
+SỐ CA cong_cu/thu_ANHTHE1.js: 188
+
+== cong_cu/thu_ANHXEM1.js trên gốc
+  ✗ N4b danh sách nguyên liệu chỉ còn MỘT tệp (KHO-GON-3: TonKho.jsx gộp vào NguyenLieu.jsx) — không có danh sách thứ hai cần khoá ảnh
+SỐ CA cong_cu/thu_ANHXEM1.js: 121
+
+== cong_cu/thu_BANTHU1.js trên gốc
+  ✗ T20 bật → dải vàng một dòng, đúng chữ  — Đang bán không kiểm kho — tắt ở Kho › Thiết lập › Cài đặt kho
+  ✗ T24 màn Kho nhập + vẽ <DaiBanKhongKiem /> đầu trang và thẻ bật / tắt ở mục Bán không kiểm kho (KHO-GON-3; mục chỉ của chủ / quản lý, nút theo qt_ban_khong_kiem)
+SỐ CA cong_cu/thu_BANTHU1.js: 62
+
+== cong_cu/thu_CAIDATGON1.js trên gốc
+  ✗ D10 thẻ nhóm vẽ bằng thành phần dùng chung với màn Kho (NhomMuc.jsx — KHO-GON-3), QuanLy.jsx không giữ bản riêng
+SỐ CA cong_cu/thu_CAIDATGON1.js: 55
+
+== cong_cu/thu_DTLUI1.js trên gốc
+  ✗ A0d NutLui nhận prop veTruoc + chiDienThoai; bấm ← gọi useLui → navigate(quyetDinhLui(duongTruoc, den, veTruoc), { replace: true }) (không navigate(-1) trần; đi thẳng tới đích thì thế chỗ — KHO-GON-3); aria-label vẫn
+  ✗ A2 Kho: có <NutLui den=… ten=… veTruoc> và import NutLui  — 0 nút
+  ✗ A2 Kho: MỌI nút có den="/" (nơi tới khi không có màn trước; đổi sang chính màn này = nút chết sau khi tải lại)
+  ✗ A2 Kho: có chiDienThoai (máy tính đã có lối ở thanh trái — giữ nguyên)
+  ✗ A2a Kho: ← nằm TRONG khối tiêu đề, đứng TRÁI tên màn "Kho" (<div className="tieu-de-hang"><NutLui … /><TieuDeMan …)
+  ✗ A2g màn con của Kho (KHO-GON-3): MỘT mũi tên ở đầu màn, do index.jsx vẽ (mọi cỡ máy, về lớp màn ngay dưới); không tệp con nào tự vẽ nút lùi
+SỐ CA cong_cu/thu_DTLUI1.js: 50
+
+== cong_cu/thu_GIAODIEN4.js trên gốc
+  ✗ E1e tên nhóm Playfair; mỗi dòng có "›" (.ql-nut::after hoặc .ql-chevron); máy tính lưới 2 cột
+SỐ CA cong_cu/thu_GIAODIEN4.js: 119
+
+== cong_cu/thu_GIAODIEN5.js trên gốc
+  ✗ A1j bấm ← đi đúng đường quyetDinhLui: navigate(quyetDinhLui(duongTruoc, den)) — không navigate(den) / navigate(-1) trần; hook đặt duongTruoc = màn đứng TRƯỚC (hienTai.current), không phải màn hiện tại
+SỐ CA cong_cu/thu_GIAODIEN5.js: 81
+
+== cong_cu/thu_GONMENU1.js trên gốc
+  ✗ A4b lối mới của hai thẻ dời nằm trong Kho (?muc=nhomgia / ?muc=inphieu), khách hàng ở /customers  — ["/kho?muc=nhomgia","/kho?muc=caidat"]
+  ✗ B3a thẻ cũ products → /kho?muc=nhomgia · inPhieu → /kho?muc=inphieu (KHO-GON-3: mục riêng)
+  ✗ B4 (KHO-GON-3) nhóm "Làm hằng ngày" sáu việc theo thứ tự trong ngày · "Xem kho" bốn mục  — [[],[]]
+  ✗ B1a "Giá bán" (nhomgia) ngay SAU "Món & công thức" (sp) trong nhóm Món bán  — []
+  ✗ B1b mục nhomgia đòi quyền sua_mon_gia (QUYEN-RA-1 L22 — cùng cổng máy chủ giá) VÀ vai chủ / quản lý; danh sách lọc theo quyền đó
+  ✗ B1c Kho vẽ thành phần dùng chung: muc === 'nhomgia' → <NhomGiaBan />
+  ✗ B2a Kho › In phiếu kho vẽ <InPhieu /> nguyên vẹn, mục đòi manage_settings
+  ✗ B2b "In phiếu kho" là một mục riêng trong nhóm Cài đặt kho (KHO-GON-3), chỉ vẽ ở MỘT chỗ  — []
+  ✗ B3d Kho chọn màn theo ?muc= qua docMan (chỉ nhận mã có trong danh sách đã lọc quyền; mã lạ → trang Kho) — hành vi thử ở thu_KHOGON3
+  ✗ B7a ESLint chạy được trên các file client  — No files matching '/home/claude/goc2/client/src/pages/Kho/mucKho.js' were found.
+SỐ CA cong_cu/thu_GONMENU1.js: 76
+
+== cong_cu/thu_GONMENU2.js trên gốc
+  ✗ A3a Kho: mục mã nhomgia tên "Giá bán", quyền sua_mon_gia (QUYEN-RA-1 L22 — cùng cổng máy chủ giá); không còn chữ "Nhóm & giá bán" ở BẤT KỲ file client nào  — []
+  ✗ A3d dấu trang cũ /settings?the=products → /kho?muc=nhomgia, inPhieu → /kho?muc=inphieu (KHO-GON-3) vẫn đúng (mã tab nhomgia GIỮ)
+  ✗ C2a nhóm Món bán: Món & công thức · Giá bán · Mức cần giữ; nhóm Cài đặt kho: Nhà cung cấp · Việc cố định · Hao hụt cho phép · Kiểm hằng ngày · In phiếu kho · Bán không kiểm kho  — [[],[]]
+  ✗ C0 nhóm Làm hằng ngày + Xem kho  — [[],[]]
+  ✗ C2b index.jsx không còn hàng nút ngang nào (kho-tabs, TAB_CHINH, TAB_THIET_LAP, "Thiết lập")
+  ✗ C3a /kho?muc=<mã> mở thẳng màn đó (K5): màn đọc từ đường dẫn qua docMan, không giữ tab trong state
+  ✗ C3c quyền mục Giá bán như cũ: danh sách lọc theo quyền (luoiCua + quyenTrongKho)
+SỐ CA cong_cu/thu_GONMENU2.js: 61
+
+== cong_cu/thu_HANCHO1.js trên gốc
+  ✗ NL (KHO-GON-3) nút ← nhớ theo từng màn (key của đường dẫn) — vỏ router của bài này phải có useLocation
+SỐ CA cong_cu/thu_HANCHO1.js: 55
+
+== cong_cu/thu_HAOHUT1.js trên gốc
+  ✗ H21a Kho › Hao hụt cho phép (KHO-GON-3): ô "Hao hụt cho phép mặc định (%)", đọc /kho/hao-hut/cai-dat, lưu PUT /kho/hao-hut
+  ✗ H21b Kho › Hao hụt cho phép: ô % theo nhóm + theo nguyên liệu, chữ mờ "đang áp … theo nhóm / mặc định"
+  ✗ H21c MỌI ô % (mặc định · nhóm · nguyên liệu) khoá với người không phải chủ quán  — 0 ô
+  ✗ H21e mục "Hao hụt" và "Hao hụt cho phép" chỉ chủ / quản lý (KHO-GON-3: mucKho)
+SỐ CA cong_cu/thu_HAOHUT1.js: 97
+
+== cong_cu/thu_INTHU1.js trên gốc
+  ✗ C5 XemPhieu có prop `mau`: không gọi POST /kho/phieu/:id/in (không đếm lần in) khi in mẫu; nạp CSS in của phiếu kho
+SỐ CA cong_cu/thu_INTHU1.js: 49
+
+== cong_cu/thu_KHO2a.js trên gốc
+  ✗ K2 màn Kho: PhaChe · NguyenLieu · ThanhPham · DsPhieu · XemPhieu · DinhMuc có; nhóm đầu là việc hằng ngày, có Pha chế (VIEC-DUYET-1: Việc hôm nay dời sang mục Việc)
+SỐ CA cong_cu/thu_KHO2a.js: 87
+
+== cong_cu/thu_KHO2b.js trên gốc
+  ✗ G1 thứ tự mục (KHO-GON-3, chủ quán 01.01): Pha chế · Nhận hàng · Phát sinh · Đặt hàng · Kiểm kê · Nguyên liệu · Thành phẩm · Phiếu · Món · Giá bán · Mức cần giữ  — [-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]
+SỐ CA cong_cu/thu_KHO2b.js: 81
+
+== cong_cu/thu_KHODONVI2.js trên gốc
+  ✗ CL (KHO-GON-3) bốn màn có ô lượng đều ghi sổ chưa lưu lúc vẽ thật: Nhận hàng · Phát sinh · Chỉnh tồn · Kiểm kê
+SỐ CA cong_cu/thu_KHODONVI2.js: 130
+
+== cong_cu/thu_KHOGON1.js trên gốc
+  ✗ E2a (KHO-GON-3) /kho?muc=viec chuyển /viec; nhóm "Làm hằng ngày" theo thứ tự trong ngày: Nhận bàn giao · Pha chế · Nhận hàng · Phát sinh · Đặt hàng · Kiểm kê, rồi Nguyên liệu · Thành phẩm · Phiếu
+  ✗ E2b Cài đặt kho (KHO-GON-3) tách sáu mục, mục nào cũng đòi chủ / quản lý hoặc quyền riêng
+  ✗ E2c màn có đủ: ViecHomNay · KiemKe · ViecCoDinh · KiemHangNgay
+SỐ CA cong_cu/thu_KHOGON1.js: 146
+
+== cong_cu/thu_KHOGON2.js trên gốc
+  ✗ D2b Chỉnh tồn: MỘT khối dùng chung cho Thành phẩm và thẻ (/kho/chinh-tay), chỉ hiện khi duoc_chinh_tay
+  ✗ D3a điều hướng (KHO-GON-3): lớp màn nằm trên đường dẫn, MỘT mũi tên; nội dung mục ẩn bằng display khi mở thẻ HOẶC phiếu, không tháo ra
+  ✗ D3d đóng phiếu / thẻ → màn ghi phiếu dựng lại (key lanDong), Danh sách phiếu · Nguyên liệu tải lại mà GIỮ bộ lọc (Việc hôm nay ở mục Việc — VIEC-DUYET-1)
+  ✗ D3e vị trí cuộn: nhớ theo từng đường dẫn lúc đi sâu vào, mở màn mới thì lên đầu, lùi thì trả lại
+  ✗ D3b mở thẻ từ danh sách Nguyên liệu, ô tìm ở trang Kho và dải dưới ngưỡng ở Việc hôm nay
+  ✗ E2d (KHO-SUA-LOAT-1 B2) công tắc quyền không nằm ở Kho — Việc cố định có dòng dẫn tới "Ai được làm gì"; không còn nhãn ngược "cần duyệt"
+SỐ CA cong_cu/thu_KHOGON2.js: 97
+
+== cong_cu/thu_KHOGON3.js trên gốc
+  ✗ A2 nhân viên: đúng 6 phần, KHÔNG có phần của quản lý (Hao hụt có số tiền)  — {"error":"Không có quyền truy cập đường này","code":"DUONG_LA"}
+  ✗ A3 quản lý: 6 phần chung + 9 phần quản lý
+  ✗ A4 chủ quán: như quản lý
+  ✗ A. Máy chủ: GET /kho/tom-tat: mục chạy hết  — Cannot read properties of undefined (reading 'bg')
+  ✗ B. Bản đồ màn Kho (mucKho.js): mục chạy hết  — Build failed with 1 error: | <stdin>:1:14: ERROR: Could not resolve "/home/claude/goc2/client/src/pages/Kho/mucKho.js"
+  ✗ C. Mũi tên lùi (NutLui.jsx): mục chạy hết  — Build failed with 1 error: | <stdin>:1:27: ERROR: No matching export in "client/src/components/NutLui.jsx" for import "useLui"
+  ✗ F1 đang gõ lô dở → có trong sổ chưa lưu (rời màn được hỏi)  — {}
+  ✗ F2 lưu lô mới: ghi đúng một phiếu nhận, KHÔNG rời thẻ, khối nhập đóng, sổ chưa lưu sạch  — [1,1,{},null]
+  ✗ F3 đang gõ số xuất dở → có trong sổ chưa lưu  — {}
+  ✗ F4 ghi xuất xong: lùi về thẻ đúng một lần  — [["/kho/phieu-nhan","/kho/phieu-phat-sinh"],2,null]
+  ✗ D. Trang Kho vẽ thật: mục chạy hết  — ENOENT: no such file or directory, open '/home/claude/goc2/client/src/pages/Kho/TrangKho.jsx'
+  ✗ G1 Mức cần giữ: vừa tải → sạch; "3" thành "3 phần" → sạch; 4 → chưa lưu; gõ lại 3 → sạch  — [null,null,null,null]
+SỐ CA cong_cu/thu_KHOGON3.js: 76
+
+== cong_cu/thu_KHOIN1.js trên gốc
+  ✗ B2 Kho › In phiếu kho: index.jsx import và vẽ khối, mục đòi quyền manage_settings; Settings.jsx hết tab inPhieu
+SỐ CA cong_cu/thu_KHOIN1.js: 69
+
+== cong_cu/thu_KHOMON1.js trên gốc
+  ✗ D3c thêm / sửa nguyên liệu: "+ Thêm" mở thẻ (moThe('moi')); không tệp nào của Kho còn thanh lùi riêng (KHO-GON-3: một mũi tên ở đầu màn)
+  ✗ MAN: bài chạy hết mục  — TypeError: Cannot read properties of undefined (reading 'split') |     at /home/claude/goc2/cong_cu/thu_KHOMON1.js:505:110
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+
+== cong_cu/thu_KHOSUALOAT1.js trên gốc
+  ✗ S16b Kiểm hằng ngày (KHO-GON-3 tách khỏi Cài đặt kho) không có ô ngưỡng (ton_toi_thieu); duLieu.js không còn suaNguyenLieu (ghi đè 12 cột)
+  ✗ B2 Kho › Việc cố định có dòng dẫn tới "Ai được làm gì" (/settings?the=permissions)
+  ✗ V4c danh sách Nguyên liệu: số đang có theo đơn vị HIỆN, dưới ngưỡng thì đỏ (sapHet); ngưỡng cụ thể ở thẻ, chia he_so_doi
+  ✗ S26 "Nhà cung cấp" là mục riêng, đầu nhóm Cài đặt kho (KHO-GON-3); không có khối Nhà cung cấp trong NguyenLieu.jsx
+SỐ CA cong_cu/thu_KHOSUALOAT1.js: 75
+
+== cong_cu/thu_KHOSUALOAT2.js trên gốc
+  ✗ C1c NguyenLieu thật: bấm "Tên" → Z→A (Dừa, Ba kích, Ân) · bấm lại → A→Z · chọn ô sắp xếp → bỏ chiều (null) · đang sắp khác bấm "Tên" → A→Z  — {"dau":[null,""],"loi":"Cannot read properties of undefined (reading 'bamT
+  ✗ V11 NguyenLieu thật: kiem bảng sửa nhận = đúng 4 trường của /kho/ton (duoc_chinh_tay · ton_kiem gồm phiếu chờ · moc · moc_luc)
+  ✗ V8c thoát bảng sửa rồi vào lại → không còn chiều sắp theo tên cũ (null)  — {"dau":[null,""],"loi":"Cannot read properties of undefined (reading 'bamTen')"}
+SỐ CA cong_cu/thu_KHOSUALOAT2.js: 63
+
+== cong_cu/thu_KHOTHE1.js trên gốc
+  ✗ T18c (KHO-GON-3: một dòng mỗi thứ, Nhập / Xuất ở thẻ) danh sách: nhóm · hạn gần nhất + cờ sắp / quá hạn máy chủ gắn, số đang có, ảnh nhỏ, chạm mở thẻ
+  ✗ T19c danh sách Nguyên liệu (một chỗ — KHO-GON-3) dùng SAP_XEP_NL + nhớ sắp xếp theo máy; Thành phẩm dùng cùng hàm xếp tên
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
+
+== cong_cu/thu_NHANRO1.js trên gốc
+  ✗ N6 pages/CaiDat/NhomGiaBan.jsx: "Mô tả hiển thị trên web sửa ở Kho › Món & công thức › &lt;mó" ×1, hết "Thông tin cho khách sửa ở"  — có 0 lần
+SỐ CA cong_cu/thu_NHANRO1.js: 32
+
+== cong_cu/thu_PHACHEGON1.js trên gốc
+  ✗ CL (KHO-GON-3) Pha chế vẽ thật: lúc vừa mở, số máy điền sẵn → không báo chưa lưu; sửa số → báo  — []
+SỐ CA cong_cu/thu_PHACHEGON1.js: 79
+
+== cong_cu/thu_QUANTT1.js trên gốc
+  ✗ F3 Kho › món (KHO-GON-3): mũi tên ở đầu màn là NutLui chung nên hỏi khi sổ chưa lưu có mục — gồm cả món (ThanhLuu kho-mon) lẫn form mô tả; màn món không còn nút lùi riêng bỏ qua sổ
+  ✗ F6 Layout: mọi <NavLink> (thanh trái + thanh đáy) gọi chanRoi(e, item.to) — chanRoi = chanLink(e, () => navigate(to), setHoiRoi) trừ đúng đường dẫn đang đứng (F7d)  — NavLink: 2
+  ✗ F7d2 đang sửa món ở Kho (/kho?muc=sp&mon=…), bấm "Kho" khi chưa lưu → chặn + hộp, CHƯA đi  — [0,[]]
+  ✗ F7d3 [Bỏ thay đổi] → về trang Kho  — []
+SỐ CA cong_cu/thu_QUANTT1.js: 193
+
+== cong_cu/thu_QUYENRA1.js trên gốc
+  ✗ T1m sua_mon_gia: % lệch ở Kho › Mức cần giữ; Nhân viên được tick vẫn không mở được Món bán, Cài đặt kho (mucKho.quyenTrongKho)  — Kho › Món & công thức (thêm / lưu món, nhóm, thứ tự, ảnh, topping); Kho › Định mức (% 
+  ✗ T3b chỗ màn dùng manage_users / manage_settings / sua_khach / sua_mon_gia / manage_promotions so BẰNG danh sách chốt (file × khoá × số lần)  — pages/Kho/mucKho.js: chốt {"manage_settings":1,"sua_mon_gia":1} · thật {}
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
+
+== cong_cu/thu_THONGTINMON1.js trên gốc
+  ✗ D6b thay bằng một dòng chữ "Mô tả hiển thị trên web sửa ở Kho › Món & công thức › <món>" (NHAN-RO-1)
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89

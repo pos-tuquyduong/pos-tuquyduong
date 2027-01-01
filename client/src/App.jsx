@@ -55,7 +55,7 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
-// GON-MENU-1: thẻ "Giá bán & nhóm món" và "In phiếu kho" đã dời về Kho › Thiết lập — dấu trang cũ /settings?the=<mã> tự chuyển.
+// GON-MENU-1: thẻ "Giá bán & nhóm món" và "In phiếu kho" đã dời về Kho — dấu trang cũ /settings?the=<mã> tự chuyển.
 // GON-MENU-2: thẻ hợp lệ → Cài đặt (một thẻ); /settings trần hoặc thẻ lạ → /quan-ly (không còn trang Cài đặt đủ hàng nhóm — Quản lý là lối vào duy nhất).
 function CaiDat() {
   const [timKiem] = useSearchParams();

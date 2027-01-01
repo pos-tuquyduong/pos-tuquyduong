@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import ChonNguyenLieu from './ChonNguyenLieu';
 import { so, maGuiMoi, veLuu, raHien } from './chung';
 import { useGuiPhieu } from './guiPhieu';   // QUYEN-THEM-2: phiếu chờ duyệt → hỏi gửi ai duyệt
@@ -22,6 +23,7 @@ export default function DatHang({ moPhieu }) {
   const { guiPhieu, hopChon } = useGuiPhieu();
 
   useEffect(() => { api.get('/kho/goi-y-nhap').then(setGy).catch((e) => setLoi(e.message)); }, []);
+  useChuaLuu('kho-dat-hang', !dangGui && (ghiChu !== '' || Object.keys(mon).length > 0 || Object.keys(le).length > 0));
   if (!gy) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   const nl = gy.nguyen_lieu.map((n) => ({ ...n, don_vi: n.don_vi_hien || n.don_vi_luu }));
   const theoId = new Map(nl.map((n) => [n.id, n]));

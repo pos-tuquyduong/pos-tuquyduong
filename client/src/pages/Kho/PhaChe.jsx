@@ -14,6 +14,7 @@ import { so, maGuiMoi, raHien, THU } from './chung';
 import { useGuiPhieu } from './guiPhieu';   // QUYEN-THEM-2: phiếu chờ duyệt → hỏi gửi ai duyệt
 import { HopCachPha } from '../../components/CachPha';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import { SAI_SO, soDang, donVi, soGuiCua, tuDien, chiaNhom, monGui, tenThieu, bangNhan, locSo } from './phaCheGon';
 
 export default function PhaChe({ moPhieu, moTab = () => {}, quanLy = false }) {
@@ -43,6 +44,7 @@ export default function PhaChe({ moPhieu, moTab = () => {}, quanLy = false }) {
   const kho = useMemo(() => new Map((dl?.kho || []).map((k) => [k.khoa, k])), [dl]);
   const mon = dl?.mon || [];
   const gui = monGui(mon, chon);
+  useChuaLuu('kho-pha-che', !dangGui && !!dl && JSON.stringify(chon) !== JSON.stringify(tuDien(mon)));   // số máy điền sẵn chưa ai sửa → không hỏi
   // Tổng cần theo từng thứ của mọi món đang làm → thứ nào vượt tồn
   const can = new Map();
   for (const { m, so_phan: sp } of gui) for (const d of m.mot_phan) can.set(d.khoa, (can.get(d.khoa) || 0) + d.luong * sp);

@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { so, gio, maGuiMoi, raHien, luuCua, dongSo, dvMacDinh } from './chung';
+import { useChuaLuu } from '../../components/ThanhLuu';   // rời màn khi đang gõ dở → được hỏi
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2: ô lượng chung ("1,5kg" — đơn vị gõ thắng chip)
 import { chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
@@ -27,6 +28,7 @@ export default function KiemKe({ cheDo, xong }) {
 
   const tai = () => api.get(`/kho/kiem-ke?che_do=${cheDo}`).then(setDl).catch((e) => setLoi(e.message));
   useEffect(() => { tai(); }, [cheDo]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useChuaLuu('kho-kiem-ke', !daChot && (chung !== '' || Object.values(nhap).some((x) => x.so !== '' || x.ghi !== '')));
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
 
   const o = (d) => nhap[khoa(d)] || { so: '', ghi: '', dv: dvMacDinh(d.don_vi_chon) };
@@ -67,20 +69,18 @@ export default function KiemKe({ cheDo, xong }) {
         </div>
         <div className="kho-hang kho-khong-in" style={{ marginTop: '1rem' }}>
           <button className="btn btn-outline" onClick={() => window.print()}>In bảng chốt</button>
-          <button className="btn btn-primary" onClick={xong}>Về Việc hôm nay</button>
+          <button className="btn btn-primary" onClick={xong}>Xong</button>
         </div>
       </div>
     );
   }
   return (
     <div className="kho-kiem">
-      <div className="kho-hang"><button className="btn btn-outline btn-sm" onClick={xong}>← Việc hôm nay</button>
-        <b>{laKiemKe ? 'Kiểm kê cuối ngày' : 'Nhận bàn giao'}</b></div>
       <p className="kho-nho">{laKiemKe ? 'Đếm thực tế, gõ số cho MỌI dòng (máy không hiện số để đếm khách quan). Ghi chú dòng nào cũng được.'
         : `So với số chốt ${dl.chua_co_chot ? '(chưa có lần chốt — so với máy)' : `lúc ${gio(dl.chot_luc)}`}. Ô trống = đúng.`} {!laKiemKe && ' Dòng lệch phải ghi chú.'}</p>
       <p className="kho-ghi-chu-so">{ghiChuSo(dl.dong.some((d) => d.don_vi_chon?.length))}</p>
       {!laKiemKe && dl.ca_truoc_dan && <div className="kho-canh"><b>Ca trước dặn:</b> {dl.ca_truoc_dan}</div>}
-      {!dl.dong.length && <p className="text-gray">Chưa có thứ nào để kiểm — tick "Kiểm hằng ngày" ở Cài đặt kho.</p>}
+      {!dl.dong.length && <p className="text-gray">Chưa có thứ nào để kiểm — chủ quán / quản lý chọn ở Kho › Kiểm hằng ngày.</p>}
       {dl.dong.map((d) => {
         const c = lechCua(d);
         return (

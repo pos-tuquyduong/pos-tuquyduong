@@ -61,7 +61,7 @@ export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, monDaXoa = []
       baoXong(`Đã tạo nguyên liệu ${ten}`);
       setTim(null); setTao(null);
     } catch (e) {
-      baoLoiTu('tạo nguyên liệu', e.code === 'TEN_TRUNG' ? new Error(`Đã có nguyên liệu "${ten}" (có thể đang ngừng dùng) — bật lại ở Thiết lập › Nguyên liệu`) : e);
+      baoLoiTu('tạo nguyên liệu', e.code === 'TEN_TRUNG' ? new Error(`Đã có nguyên liệu "${ten}" (có thể đang ngừng dùng) — bật lại ở Kho › Nguyên liệu`) : e);
     } finally { setDangTao(false); }
   };
   const kieuNut = (ma, ten) => (
@@ -125,7 +125,7 @@ export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, monDaXoa = []
       {chiTiet && f.kieu === 'pha_tai_cho' && (
         <label className="kho-cong-tac">
           <input type="checkbox" disabled={!chuQuan} checked={f.cho_ban_thieu} onChange={(e) => doi({ cho_ban_thieu: e.target.checked })} />
-          <span><b>Vẫn cho bán khi thiếu nguyên liệu</b><small>Vẫn bán, ghi âm kho, báo đỏ ở Tồn kho</small></span>
+          <span><b>Vẫn cho bán khi thiếu nguyên liệu</b><small>Vẫn bán, ghi âm kho, báo đỏ ở Kho › Nguyên liệu</small></span>
         </label>
       )}
       {gui.length > 0 && (
