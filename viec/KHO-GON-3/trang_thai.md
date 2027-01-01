@@ -31,5 +31,5 @@ GIT:         xem HEAD ĐÃ KIỂM
 BÀI HỌC:     KHOÁ 1 (ca E16: màn Kho mới có ô gõ mà quên hỏi trước khi rời → đỏ) · NGUYÊN TẮC 1 (dời trạng thái màn lên đường dẫn thì bấm lại đúng mục đó trên menu thành RỜI màn) · BỎ 0
 ```
 
-SOÁT LẦN CUỐI: ĐẠT
+SOÁT LẦN CUỐI: chat soát thay
 SOÁT BẢO MẬT: ĐẠT
