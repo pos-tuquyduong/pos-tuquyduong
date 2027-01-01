@@ -30,6 +30,6 @@ BÀI HỌC:     KHOÁ 0 · NGUYÊN TẮC 1 (màn đã có người chạm là đ
 
 SOÁT LẦN CUỐI: chat soát thay
 
-Bộ kiểm đầy đủ trên dc70df547: 294 PASS · 1 FAIL (thu_BOMANCU1 A2b: một chữ trong chú thích). Đã đổi chữ đó ở c83a52f9c (client/dist không đổi byte nào), thu_BOMANCU1 xanh lại; bộ kiểm đầy đủ trên HEAD do cổng PR chạy.
+Bộ kiểm đầy đủ trên dc70df547 (trước khi xếp lại commit, cùng nội dung): 294 PASS · 1 FAIL (thu_BOMANCU1 A2b: một chữ trong chú thích). Đã đổi chữ đó ngay sau đó (client/dist không đổi byte nào), thu_BOMANCU1 xanh lại; bộ kiểm đầy đủ trên HEAD do cổng PR chạy.
 
-HEAD ĐÃ KIỂM: c83a52f9c
+HEAD ĐÃ KIỂM: 5e4c4d941
