@@ -173,11 +173,11 @@ async function main() {
     const cam = /(UPDATE\s+pos_kh_dong_y\b|DELETE\s+FROM\s+pos_kh_dong_y\b|REPLACE\s+INTO\s+pos_kh_dong_y\b|DROP\s+TABLE\s+(IF\s+EXISTS\s+)?pos_kh_dong_y\b)/i;
     const viPham = ds.filter((p) => cam.test(fs.readFileSync(p, 'utf8'))).map((p) => path.relative(MAY_CHU, p));
     const nhac = ds.filter((p) => fs.readFileSync(p, 'utf8').includes(BANG)).map((p) => path.relative(MAY_CHU, p)).sort();
-    const CHO = ['nang_cap/048_dong_y_chinh_sach.js', 'routes/backup.js', 'utils/dongY.js'];
+    const CHO = ['ban_that/bang.js', 'nang_cap/048_dong_y_chinh_sach.js', 'routes/backup.js', 'utils/dongY.js'];
     const dongYJs = path.join(MAY_CHU, 'utils', 'dongY.js');
     const coGhi = fs.existsSync(dongYJs) && /INSERT INTO pos_kh_dong_y\b/.test(fs.readFileSync(dongYJs, 'utf8'));
     k('T1b không câu UPDATE / DELETE / REPLACE / DROP nào vào pos_kh_dong_y trong server/', viPham.length === 0, viPham.join(', '));
-    k('T1b tên bảng CHỈ ở bước 048, backup.js, utils/dongY.js (routes/kh + maKhach.js gọi hàm chung) và dongY.js có câu INSERT',
+    k('T1b tên bảng CHỈ ở bước 048, backup.js, danh sách GIỮ của nút Bán thật (ban_that/bang.js), utils/dongY.js (routes/kh + maKhach.js gọi hàm chung) và dongY.js có câu INSERT',
       JSON.stringify(nhac) === JSON.stringify(CHO) && coGhi, nhac.join(', '));
   });
 

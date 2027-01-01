@@ -364,8 +364,8 @@ async function main() {
       && fs.readFileSync(p, 'utf8').includes('pos_kenh_chuyen')) coTen.push(path.relative(MAY_CHU, p).split(path.sep).join('/')); } };
     quet2(MAY_CHU);
     const xtk26 = fs.existsSync(path.join(MAY_CHU, 'utils', 'xoaTaiKhoan.js')) ? fs.readFileSync(path.join(MAY_CHU, 'utils', 'xoaTaiKhoan.js'), 'utf8') : '';
-    k('B26b tên pos_kenh_chuyen chỉ ở bước 092 · kenh/duLieu.js · routes/backup.js · utils/xoaTaiKhoan.js (đúng một lần, đúng cột ghi_chu) — không danh sách SQL động THEO TÊN nào khác (chuanHoaGio theo sqlite_master: ngoài phép dò)',
-      js(coTen.sort()) === js(['kenh/duLieu.js', 'nang_cap/092_kenh_chuyen.js', 'routes/backup.js', 'utils/xoaTaiKhoan.js'])
+    k('B26b tên pos_kenh_chuyen chỉ ở bước 092 · kenh/duLieu.js · routes/backup.js · utils/xoaTaiKhoan.js (đúng một lần, đúng cột ghi_chu) · nút Bán thật (ban_that/, chủ quán bấm một lần) — không danh sách SQL động THEO TÊN nào khác (chuanHoaGio theo sqlite_master: ngoài phép dò)',
+      js(coTen.sort()) === js(['ban_that/bang.js', 'ban_that/xoaThu.js', 'kenh/duLieu.js', 'nang_cap/092_kenh_chuyen.js', 'routes/backup.js', 'utils/xoaTaiKhoan.js'])
       && (xtk26.match(/pos_kenh_chuyen/g) || []).length === 1 && /\bpos_kenh_chuyen: \['ghi_chu'\],/.test(xtk26), js(coTen));
   }
   {

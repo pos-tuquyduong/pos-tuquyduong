@@ -1,0 +1,38 @@
+Chạy trên gốc ef0a618ee (bài mới chép vào bản gốc)
+
+== cong_cu/thu_BANTHAT2.js trên gốc
+  ✗ A1 không bảng nào chưa kê  — chưa có bang.js
+  ✗ A2 mỗi bảng đúng một loại, không kê bảng không có  — []
+  ✗ A3 bảng nào có cột mã đơn cũng đi theo đơn, theo khách hoặc có câu riêng, không bị bỏ quên ở nhóm Giữ  — []
+  ✗ A4 nhóm Giữ = MỌI bảng trừ đúng các bảng viết tay ở đầu bài (dời một bảng sang nhóm khác là đỏ)
+SỐ CA cong_cu/thu_BANTHAT2.js: 125
+
+== cong_cu/thu_CAIDATGON1.js trên gốc
+  ✗ B1 đúng 8 nhóm, đúng mục, đúng thứ tự, đúng tên như bản chủ quán duyệt  — ["Khuyến mãi","Khách & thẻ","App & tin nhắn","Món bán","Máy ở quầy","Quán","Nhân viên","An toàn & dữ liệu"]
+  ✗ B2 27 đường cũ còn đủ, đúng quyền; mỗi đường một chỗ; không còn mục dọn dữ liệu thử kiểu cũ
+  ✗ D1 gọi đúng một cửa; chưa có trả lời vẫn vẽ đủ 29 mục, bên phải trống
+  ✗ D4 mọi biểu tượng vẽ được, không mục nào rơi về hình dự phòng (chỉ tên lạ mới rơi)  — 0
+  ✗ D5 không còn thẻ rời: Trạng thái quán là mục trong nhóm, không còn Dọn dữ liệu thử
+  ✗ D7 đọc hỏng: trang vẫn đủ 29 mục, không chữ lỗi
+SỐ CA cong_cu/thu_CAIDATGON1.js: 55
+
+== cong_cu/thu_DONGY1.js trên gốc
+  ✗ T1b tên bảng CHỈ ở bước 048, backup.js, danh sách GIỮ của nút Bán thật (ban_that/bang.js), utils/dongY.js (routes/kh + maKhach.js gọi hàm chung) và dongY.js có câu INSERT  — nang_cap/048_dong_y_chinh_sach.js, routes/backup.js, utils/dongY.js
+SỐ CA cong_cu/thu_DONGY1.js: 41
+
+== cong_cu/thu_GIAODIEN2.js trên gốc
+  ✗ A1c đúng số nút, đúng tên + thứ tự từng nhóm (bảng B1 + 2 nút phiếu thêm)
+  ✗ A4 "Trạng thái quán" nằm TRONG nhóm, chỉ chủ quán; "Dọn dữ liệu thử" đã bỏ (BAN-THAT-2); trang không còn thẻ rời
+SỐ CA cong_cu/thu_GIAODIEN2.js: 125
+
+== cong_cu/thu_GONMENU2.js trên gốc
+  ✗ B2c số nút từng khối (CAI-DAT-GON-1: 26 nút cũ + Chữ gửi khách, Trạm in, Trạng thái quán; BAN-THAT-2 bỏ Dọn dữ liệu thử)  — [4,4,4,4,4,3,4,3]
+SỐ CA cong_cu/thu_GONMENU2.js: 61
+
+== cong_cu/thu_KENH1b.js trên gốc
+  ✗ B26b tên pos_kenh_chuyen chỉ ở bước 092 · kenh/duLieu.js · routes/backup.js · utils/xoaTaiKhoan.js (đúng một lần, đúng cột ghi_chu) · nút Bán thật (ban_that/, chủ quán bấm một lần) — không danh sách SQL động THEO TÊN nào khác (chuanHoaGio theo sqlite_maste
+SỐ CA cong_cu/thu_KENH1b.js: 109
+
+== cong_cu/thu_KHSDT1.js trên gốc
+  ✗ D12 Cài đặt: không còn mục Dọn dữ liệu thử (BAN-THAT-2: nút "Bán thật" ở Trạng thái quán thay, chỉ chủ quán)
+SỐ CA cong_cu/thu_KHSDT1.js: 95

@@ -6,12 +6,12 @@
 import { Link } from 'react-router-dom';
 import { LayoutGrid, ChevronRight, Star, Megaphone, TicketPercent, Zap, Tag, Gift, Users, Crown, Wallet, MapPin, Smartphone, Image, BellRing, MessageSquareText, CupSoda, Sparkles,
   HeartPulse, Ruler, ShoppingBag, MonitorCog, Receipt, Printer, Tablet, Volume2, Store, Clock, CirclePause, Bike, UserCog, KeyRound, ListChecks, History, FileClock, ShieldCheck, Lock,
-  CloudUpload, Eraser, Sunrise, CookingPot, PackageCheck, TriangleAlert, ShoppingBasket, ClipboardCheck, Warehouse, Leaf, Milk, FileText, TrendingDown, BookOpen, Target, Settings, Truck,
+  CloudUpload, Sunrise, CookingPot, PackageCheck, TriangleAlert, ShoppingBasket, ClipboardCheck, Warehouse, Leaf, Milk, FileText, TrendingDown, BookOpen, Target, Settings, Truck,
   Percent, CalendarCheck, PackageOpen } from 'lucide-react';
 
 // Tên icon (QuanLy/menu.js, Kho/mucKho.js) → icon lucide. Tên lạ → LayoutGrid, không vỡ màn.
 const ICON = { Megaphone, TicketPercent, Zap, Tag, Gift, Users, Crown, Star, Wallet, MapPin, Smartphone, Image, BellRing, MessageSquareText, CupSoda, Sparkles, HeartPulse, Ruler,
-  ShoppingBag, MonitorCog, Receipt, Printer, Tablet, Volume2, Store, Clock, CirclePause, Bike, UserCog, KeyRound, ListChecks, History, FileClock, ShieldCheck, Lock, CloudUpload, Eraser,
+  ShoppingBag, MonitorCog, Receipt, Printer, Tablet, Volume2, Store, Clock, CirclePause, Bike, UserCog, KeyRound, ListChecks, History, FileClock, ShieldCheck, Lock, CloudUpload,
   Sunrise, CookingPot, PackageCheck, TriangleAlert, ShoppingBasket, ClipboardCheck, Warehouse, Leaf, Milk, FileText, TrendingDown, BookOpen, Target, Settings, Truck, Percent,
   CalendarCheck, PackageOpen };
 

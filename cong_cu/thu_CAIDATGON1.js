@@ -24,10 +24,10 @@ const CU = { '/discount-codes': 'manage_promotions', '/settings?the=flash': 'man
   '/settings?the=quangCao': 'manage_settings', '/thong-bao': 'gui_thong_bao_khach', '/settings?the=nhanMon': 'chi_chu_quan|qt_hoa_don', '/settings?the=nhuCau': 'chi_chu_quan', '/settings?the=coLy': 'chi_chu_quan',
   '/settings?the=kenh': 'manage_products', '/invoice-settings': 'manage_settings', '/settings?the=manKhach': 'manage_settings', '/settings?the=amThanh': 'manage_settings', '/settings?the=gioHoatDong': 'manage_settings',
   '/settings?the=giaoHang': 'manage_settings', '/settings?the=users': 'manage_users', '/settings?the=permissions': 'chi_chu_quan', '/nhat-ky-hoat-dong': 'chi_chu_quan', '/nhat-ky-cai-dat': 'xem_nhat_ky_cai_dat',
-  '/settings?the=pin': 'chi_chu_quan', '/settings?the=backup': 'export_data', '/trang-thai-quan': 'chi_chu_quan', '/don-thu': 'chi_chu_quan' };
+  '/settings?the=pin': 'chi_chu_quan', '/settings?the=backup': 'export_data', '/trang-thai-quan': 'chi_chu_quan' };   // BAN-THAT-2: '/don-thu' bỏ khỏi trang — nút "Bán thật" ở Trạng thái quán thay
 const NHOM = { 'Khuyến mãi': ['Mã giảm giá', 'Giờ vàng', 'Đợt giảm giá', 'Chương trình'], 'Khách & thẻ': ['Hạng thành viên', 'Điểm & quà', 'Gói nạp tiền', 'Đánh giá Google'],
   'App & tin nhắn': ['App khách hàng', 'Quảng cáo', 'Gửi thông báo', 'Chữ gửi khách'], 'Món bán': ['Nhãn món', 'Nhu cầu món', 'Cỡ ly', 'Bán trên sàn'], 'Máy ở quầy': ['In bill & tem', 'Trạm in', 'Màn khách', 'Âm thanh'],
-  'Quán': ['Thông tin & giờ mở', 'Trạng thái quán', 'Giao hàng'], 'Nhân viên': ['Tài khoản', 'Ai được làm gì', 'Nhật ký hoạt động', 'Nhật ký Cài đặt'], 'An toàn & dữ liệu': ['PIN chủ quán', 'Sao lưu', 'Dọn dữ liệu thử'] };
+  'Quán': ['Thông tin & giờ mở', 'Trạng thái quán', 'Giao hàng'], 'Nhân viên': ['Tài khoản', 'Ai được làm gì', 'Nhật ký hoạt động', 'Nhật ký Cài đặt'], 'An toàn & dữ liệu': ['PIN chủ quán', 'Sao lưu'] };
 
 (async () => {
   let sv;
@@ -138,7 +138,7 @@ const NHOM = { 'Khuyến mãi': ['Mã giảm giá', 'Giờ vàng', 'Đợt giả
     k('B1 đúng 8 nhóm, đúng mục, đúng thứ tự, đúng tên như bản chủ quán duyệt', JSON.stringify(Object.fromEntries(g.map((x) => [x.ten, x.nut.map((n) => n.ten)]))) === JSON.stringify(NHOM), g.map((x) => x.ten));
     const moi = Object.fromEntries(nut.map((n) => [n.to, [].concat(n.quyen || '').join('|')]));
     for (const [to, q] of Object.entries(CU)) if (moi[to] !== q) k(`B2 giữ đường ${to} quyền ${q}`, false, moi[to] ?? 'mất');
-    k('B2 28 đường cũ còn đủ, đúng quyền; mỗi đường một chỗ', Object.entries(CU).every(([t, q]) => moi[t] === q) && Object.keys(moi).length === nut.length);
+    k('B2 27 đường cũ còn đủ, đúng quyền; mỗi đường một chỗ; không còn mục dọn dữ liệu thử kiểu cũ', !moi['/don-thu'] && Object.entries(CU).every(([t, q]) => moi[t] === q) && Object.keys(moi).length === nut.length);
     k('B3 mỗi mục một biểu tượng, không trùng', nut.every((n) => n.icon) && new Set(nut.map((n) => n.icon)).size === nut.length);
     const { QUYEN_THE } = await nap(`export * from ${js('pages', 'CaiDat', 'theCaiDat.js')}`);
     k('B4 quyền của nút = quyền của thẻ nó mở', nut.filter((n) => /the=/.test(n.to)).every((n) => [].concat(n.quyen).join() === [].concat(QUYEN_THE[n.to.split('the=')[1]]).join()));
@@ -170,14 +170,14 @@ const NHOM = { 'Khuyến mãi': ['Mã giảm giá', 'Giờ vàng', 'Đợt giả
       '/utils/api': "export const api = { get: (u) => { globalThis.__duong = u; return globalThis.__tra(); } };", '/CaiDat/CongQr': 'export default () => <i>CONGQR</i>;', '/components/NutLui': 'export default () => null;',
       '/components/TieuDeMan': 'export default ({ ten }) => <h1>{ten}</h1>;', [path.join(SRC, 'pages', 'QuanLy', 'QuanLy.jsx')]: goc.replace("from 'react'", "from 'hook'").replace(/from '\.\/menu'/, `from ${js('pages', 'QuanLy', 'menu.js')}`).replace(/from '\.\/NhomMuc'/, `from ${js('pages', 'QuanLy', 'NhomMuc.jsx')}`) });
     let [a, b] = await V.ve(() => true, () => Promise.resolve({ data: { flash: '14:00 – 16:00', backup: { chu: 'Trễ, xem lại', xau: true }, la: 'KHONG_CO_CHO' } }));
-    k('D1 gọi đúng một cửa; chưa có trả lời vẫn vẽ đủ 30 mục, bên phải trống', globalThis.__duong === '/settings/tom-tat' && (a.match(/class="ql-nut"/g) || []).length === 30 && !/ql-tt/.test(a));
+    k('D1 gọi đúng một cửa; chưa có trả lời vẫn vẽ đủ 29 mục, bên phải trống', globalThis.__duong === '/settings/tom-tat' && (a.match(/class="ql-nut"/g) || []).length === 29 && !/ql-tt/.test(a));
     k('D2 có trả lời: chữ nằm đúng mục của nó', /Giờ vàng<\/span><span class="ql-tt">14:00 – 16:00<\/span>/.test(b) && (b.match(/class="ql-tt/g) || []).length === 2, b.match(/Giờ vàng.{0,120}/)?.[0]);
     k('D3 chỗ cần để ý tô đỏ, chỗ thường không', /Sao lưu<\/span><span class="ql-tt ql-tt-xau">Trễ, xem lại<\/span>/.test(b) && (b.match(/ql-tt-xau/g) || []).length === 1);
-    k('D4 mọi biểu tượng vẽ được, không mục nào rơi về hình dự phòng (chỉ tên lạ mới rơi)', (a.match(/lucide-layout-grid/g) || []).length === 0 && (a.match(/class="ql-nut-o"[^>]*><svg/g) || []).length === 30, (a.match(/lucide-layout-grid/g) || []).length);
-    k('D5 không còn thẻ rời: Trạng thái quán và Dọn dữ liệu thử là mục trong nhóm', !/class="btn btn-outline"/.test(a) && /href="\/trang-thai-quan" class="ql-nut"|class="ql-nut" href="\/trang-thai-quan"/.test(a) && /"\/don-thu"/.test(a));
+    k('D4 mọi biểu tượng vẽ được, không mục nào rơi về hình dự phòng (chỉ tên lạ mới rơi)', (a.match(/lucide-layout-grid/g) || []).length === 0 && (a.match(/class="ql-nut-o"[^>]*><svg/g) || []).length === 29, (a.match(/lucide-layout-grid/g) || []).length);
+    k('D5 không còn thẻ rời: Trạng thái quán là mục trong nhóm, không còn Dọn dữ liệu thử', !/class="btn btn-outline"/.test(a) && /href="\/trang-thai-quan" class="ql-nut"|class="ql-nut" href="\/trang-thai-quan"/.test(a) && !/"\/don-thu"/.test(a));
     k('D6 cả trang không nhắc mục kín', !KIN.test(b));
     [a, b] = await V.ve(() => true, () => Promise.reject(new Error('mất mạng')));
-    k('D7 đọc hỏng: trang vẫn đủ 30 mục, không chữ lỗi', (b.match(/class="ql-nut"/g) || []).length === 30 && !/mất mạng|ql-tt/.test(b));
+    k('D7 đọc hỏng: trang vẫn đủ 29 mục, không chữ lỗi', (b.match(/class="ql-nut"/g) || []).length === 29 && !/mất mạng|ql-tt/.test(b));
     [, b] = await V.ve(() => false, () => Promise.resolve({ data: {} }));
     k('D8 không quyền nào: không mục, không cổng QR, có câu giải thích', !/ql-nut|CONGQR/.test(b) && /chưa có mục nào ở đây/.test(b));
     k('D10 thẻ nhóm vẽ bằng thành phần dùng chung với màn Kho (NhomMuc.jsx — KHO-GON-3), QuanLy.jsx không giữ bản riêng', /<NhomMuc key=\{g\.ten\} g=\{g\} tt=\{tt\} \/>/.test(goc) && !/className="ql-nut"/.test(goc));

@@ -595,7 +595,7 @@ async function main() {
       && /type="date"[^>]*onChange=\{doiTieuChi\(setNgay\)\}/.test(dt) && /<textarea[^>]*onChange=\{doiTieuChi\(setOSdt\)\}/.test(dt), doiTc);
     k('D12 màn hiện SĐT giữ lại kèm lý do', /gl\.sdt/.test(dt) && /ly_do_sdt/.test(dt));
     const ql = sach(doc('client/src/pages/QuanLy/menu.js'));
-    k("D12 Quản lý: ô Dọn dữ liệu thử chỉ hiện với owner", /to: '\/don-thu', quyen: 'chi_chu_quan'/.test(ql));
+    k('D12 Cài đặt: không còn mục Dọn dữ liệu thử (BAN-THAT-2: nút "Bán thật" ở Trạng thái quán thay, chỉ chủ quán)', !/\/don-thu/.test(ql) && /to: '\/trang-thai-quan', quyen: 'chi_chu_quan'/.test(ql));
     k('D12 App.jsx có route /don-thu tới DonThu', /path="don-thu"\s+element=\{<DonThu\s*\/>\}/.test(doc('client/src/App.jsx')));
     k('D12 server/index.js mount /api/pos/don-thu', /app\.use\('\/api\/pos\/don-thu', require\('\.\/routes\/don-thu'\)\)/.test(doc('server/index.js')));
   }

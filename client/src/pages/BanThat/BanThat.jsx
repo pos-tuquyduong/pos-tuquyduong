@@ -1,5 +1,5 @@
 /**
- * BAN-THAT-1 — trang "Trạng thái quán" (/trang-thai-quan, chỉ chủ quán): tạm dừng để test. Phần "Bán thật (xoá số liệu thử)" là BAN-THAT-2.
+ * BAN-THAT-1 — trang "Trạng thái quán" (/trang-thai-quan, chỉ chủ quán): tạm dừng để test · "Bán thật (xoá số liệu thử)" (XoaThu.jsx, BAN-THAT-2).
  */
 import { useState, useEffect } from 'react';
 import { banThatApi } from '../../utils/banThatApi';
@@ -14,6 +14,7 @@ import NutLui from '../../components/NutLui';
 import TieuDeMan from '../../components/TieuDeMan';
 import { FlaskConical } from 'lucide-react';
 import { CACH_HEN, gioHen, cauHen, cauTuLuc } from './tinh';
+import XoaThu from './XoaThu';
 
 export default function BanThat() {
   const { user } = useAuth();
@@ -54,7 +55,8 @@ export default function BanThat() {
             <button type="button" className="btn bt-nut" onClick={bam}>Tạm dừng để test</button>
           </div>
         )}
-        <p className="bt-nho">Chỉ chủ quán thấy trang này. Phần "Bán thật (xoá số liệu thử)" đang làm, sẽ có ở đây.</p>
+        {cd && !cd.phien && <XoaThu />}
+        <p className="bt-nho">Chỉ chủ quán thấy trang này.</p>
       </div>
       <HoiPin mo={hoi} tieuDe="Bật test — gõ PIN chủ quán" ten="bật test" chay={bat} loiKhac={(e) => baoLoiTu('bật test', e)} dong={() => setHoi(false)} />
     </div>
