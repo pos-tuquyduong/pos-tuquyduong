@@ -93,6 +93,7 @@ app.use((req, res, next) => {
 });
 // KET-NOI-1: đo mỗi yêu cầu /api/* + lỗi mạng tới kho → 503 KHO_MAT_KET_NOI. TRƯỚC mọi route /api/pos (/api/nd đo riêng ở trên).
 app.use('/api', doYeuCau);
+app.use('/api/pos', require('./utils/banQuay').noiBan());   // BAN-MOI-1: nói mình đang phục vụ bản quầy nào — trang cũ tự tải lại lúc rảnh
 app.use('/api/pos', mocLoiKho);
 app.use('/api/pos', require('./ban_that/cua').chonKho);   // BAN-THAT-1: lúc test, quầy làm việc trên bản sao — TRƯỚC mọi route
 

@@ -1,0 +1,41 @@
+Chạy trên gốc c93987da (bài mới chép vào bản gốc / --goc)
+
+== cong_cu/thu_BANMOI1.js trên gốc
+  ✗ A. Máy chủ nói bản quầy đang phục vụ: mục chạy hết  — Cannot find module '/home/claude/goc2/server/utils/banQuay.js' | Require stack: | - /home/claude/goc/cong_cu/thu_BANMOI1.js
+  ✗ B. Trang biết mình cũ: mục chạy hết  — Build failed with 1 error: | <stdin>:1:14: ERROR: Could not resolve "/home/claude/goc2/client/src/utils/banMoi.js"
+  ✗ C. Lúc nào được tải lại: mục chạy hết  — Build failed with 1 error: | <stdin>:1:14: ERROR: Could not resolve "/home/claude/goc2/client/src/utils/banMoi.js"
+  ✗ D. Gắn vào quầy thật: mục chạy hết  — Build failed with 2 errors: | <stdin>:1:29: ERROR: Could not resolve "/home/claude/goc2/client/src/components/TuCapNhat.jsx" | <stdin>:1:100: ERROR: Could not resolve "/home/claude/goc2/client/src/util
+  ✗ E1 màn cảm ứng: nút lớp chung cao ít nhất 40 px (iPad rộng hơn 768 px không có luật của điện thoại)
+  ✗ E2 Giờ vàng: ba hàng được xuống dòng, không tràn ngang
+  ✗ E3 hàng trên màn Bán hàng: chữ 11 px
+  ✗ E4 chữ hiện ra màn / phiếu in là "Linh Mai", không còn "Chi Mai"  — ["client/src/pages/CaiDat/KetNoiChiMai.jsx","client/src/pages/CaiDat/PinChuQuan.jsx","client/src/pages/Kho/chung.js","server/kho/phatSinh.js","server/chimai/tinh.js","server/
+  1 đạt · 8 hỏng
+
+== cong_cu/thu_CONGHO1.js trên gốc
+  ✗ M1 cong_qr.dang_ban = hộ đang bán (màn Cài đặt chỉ nói về hộ này)  — {"ten":"Tingee","da_cai":true,"cac_ho":[{"id":1,"ten":"Tứ Quý Đường","da_cai":true,"loi":null},{"id":2,"ten":"Sami 15","da_cai":true,"loi":null}]}
+  ✗ M2 đang bán hộ 1: "Cổng QR: Tingee — Tứ Quý Đường ✓", không nhắc hộ 2 chưa cài  — Cổng QR: Tingee — Tứ Quý Đường ✓ · Sami 15: chưa cài ✗
+  ✗ M2 đang bán hộ 2: "Cổng QR: Tingee — Sami 15: chưa cài ✗"  — Cổng QR: Tingee — Tứ Quý Đường ✓ · Sami 15: chưa cài ✗
+  ✗ M2 vẽ trùng số: "… · Sami 15: trùng số tài khoản với Tứ Quý Đường ✗"  — Cổng QR: Tingee — Tứ Quý Đường ✓ · Sami 15: trùng số tài khoản với Tứ Quý Đường ✗
+  ✓ M2 K5 một hộ vẽ y cũ: "Cổng QR: Tingee ✓" / "Cổng QR: Tingee — chưa cài ✗"
+  54 đạt · 4 hỏng
+
+== cong_cu/thu_DOCBAOCAO1.js trên gốc
+  ✓ D5 lý do cũ (đổ vỡ, nội bộ, khác, hết hạn — hỏng ở D2b) tạo được, tự duyệt, và vào khối phát sinh của Hao hụt như cũ
+  ✓ E15 dữ liệu cũ (hợp đồng): đơn chưa có hộ (ho_id NULL) → hộ 1 ở /ban (1 ly 30.000), /doanh-thu (doanh thu 30.000, hoàn 30.000), /tieu-hao (Đường bán 15 g); hộ 2 ngày N3 không đơn nào vẫn có dòng dt chỉ có hoàn 2
+  ✓ A9b CSDL không đổi sau các lần gọi ghi (đếm dòng 6 bảng; nhật ký đọc không thêm dòng cho lần gọi hỏng)
+  ✗ G2 Kho/chung.js: SU_CO có chi_mai: 'Xuất sang Linh Mai' (danh sách chọn của Phát sinh + thẻ nguyên liệu); tinh.js máy chủ có 'chi_mai' trong SU_CO
+101 đạt · 1 hỏng
+
+== cong_cu/thu_NDAPI1.js trên gốc
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 66 · cors 75 · thêm 55
+  ✓ C6 JSON hỏng → 400 DU_LIEU_KHONG_HOP_LE (JSON, không trang lỗi HTML)
+  ✗ D4 ảnh WebP đúng 512.000 byte qua (K5); 512.001 → 413 QUA_LON  — HTTP 413 · QUA_LON · Quá lớn: một bản tối đa 1 MB, một ảnh tối đa 500 KB, tệp nhập tối đa 50 MB / HTTP 413 · QUA_LON · Quá lớn: một bản tối đa 
+  ✗ K1 export-all có trang "Nội dung App (JSON)" = tệp Xuất (bản, ảnh, nháp giống hệt); ô dài nhất ≤ 32.767; không trang thô nào của bảng nd_*  — HTTP 200 · 1 dòng · dài 6868 · nhãn 8
+  ✓ X2 bản đang chạy lệch mãi → xuat() NÉM lỗi, không trả tệp hỏng
+87 đạt · 3 hỏng
+
+(NDAPI1: D4, K1 đỏ ở bản gốc là do máy chạy thử — client/node_modules cũ; ca của việc này là A2.)
+SỐ CA cong_cu/thu_BANMOI1.js: 43
+SỐ CA cong_cu/thu_CONGHO1.js: 58
+SỐ CA cong_cu/thu_DOCBAOCAO1.js: 102
+SỐ CA cong_cu/thu_NDAPI1.js: 90

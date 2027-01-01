@@ -112,7 +112,7 @@ async function taoPhatSinh(tx, { suCo, muc, ghiChu, nguoi, quanLy, vaiTro, maGui
   if (!ds.length || ds.some((m) => [m.lo_id, m.nguyen_lieu_id, m.san_pham_id].filter((x) => x > 0).length !== 1 || !(m.luong > 0) || !Number.isFinite(m.luong))) {
     return loi(400, 'DONG_SAI', 'Chọn món và số lượng lớn hơn 0');
   }
-  if (suCo === tinh.SU_CO_CHI_MAI && ds.some((m) => !m.nguyen_lieu_id)) return loi(400, 'DONG_SAI', 'Xuất sang Chi Mai chỉ ghi nguyên liệu');   // không lô chọn sẵn, không thành phẩm
+  if (suCo === tinh.SU_CO_CHI_MAI && ds.some((m) => !m.nguyen_lieu_id)) return loi(400, 'DONG_SAI', 'Xuất sang Linh Mai chỉ ghi nguyên liệu');   // không lô chọn sẵn, không thành phẩm
   if (await duLieu.demThieu(tx, 'pos_products', ds.filter((m) => m.san_pham_id).map((m) => m.san_pham_id))) return loi(400, 'KHONG_THAY', 'Món không có');
   const r = await lapDong(tx, ds);
   if (r.loi) return r;

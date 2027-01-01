@@ -6,6 +6,7 @@
 
 import { ngayVN } from './ngayVN';
 import { boMaGhi } from './maGhi.js';
+import { xetBan } from './banMoi.js';   // BAN-MOI-1: máy chủ nói bản quầy đang chạy → trang cũ tự tải lại lúc rảnh
 import { dauKho, xetDoiKho } from './khoQuay.js';   // BAN-THAT-1: trang khai mình đang ở kho nào
 import { dinhDangTien } from './hoaDon.js';   // LOI-NHO-1 C: số tiền một kiểu "107.750đ"
 
@@ -110,6 +111,7 @@ async function goiFetch(url, options, han, doc) {
   if (rieng) { if (rieng.aborted) huy.abort(); else rieng.addEventListener('abort', theo, { once: true }); }
   try {
     const tl = await fetch(url, { ...options, headers: { ...options.headers, ...dauKho() }, signal: huy.signal });
+    xetBan(tl);
     await xetDoiKho(tl);
     return await doc(tl);
   } catch (e) {

@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { api } from '../utils/api';
+import { datBan } from '../utils/banMoi.js';
 import { tenDai } from '../utils/tenHo';
 
 const NHIP_HO_MS = 30000;
@@ -47,6 +48,7 @@ export function guiNhip() {
 export function datCoGio(co) {
   if (co === coGio) return;
   coGio = co;
+  datBan('gio', co);   // BAN-MOI-1: còn giỏ dở thì trang không tự tải lại
   if (nghe.size) guiNhip();
 }
 

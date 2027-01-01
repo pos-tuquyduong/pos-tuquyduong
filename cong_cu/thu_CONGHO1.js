@@ -440,6 +440,7 @@ async function main() {
     datHo(2, { ...TG2, soTk: undefined });
     const g2 = await goi('GET', '/pos/settings');
     datHo(2, TG2);
+    k('M1 cong_qr.dang_ban = hộ đang bán (màn Cài đặt chỉ nói về hộ này)', g.j.cong_qr?.dang_ban === 1, js(g.j.cong_qr));
     const h2 = (g2.j.cong_qr?.cac_ho || []).find((h) => h.id === 2) || {};
     k("M1 hộ 2 thiếu số TK → cac_ho hộ 2 da_cai false, loi 'chua_cai'", h2.da_cai === false && h2.loi === 'chua_cai', js(g2.j.cong_qr));
     k('M1 cong_qr không chứa số tài khoản / khoá / Client ID của hộ nào (kể cả 4 số cuối)', ![TG1.soTk, TG2.soTk, TG1.khoa, TG2.khoa, TG1.id, TG2.id, TG2.soTk.slice(-4), TG1.soTk.slice(-4)]
@@ -467,11 +468,13 @@ async function main() {
     } catch (e) { k('M2 dựng được CongQr.jsx (DongCongQr) để vẽ thử', false, e.message.slice(0, 160)); }
     if (ve) {
       const chu = (h) => h.replace(/<svg[\s\S]*?<\/svg>/g, (m) => (/lucide-check/.test(m) ? '✓' : /lucide-x/.test(m) ? '✗' : '?')).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-      const hai = chu(ve({ cong: { ten: 'Tingee', da_cai: true, cac_ho: [{ id: 1, ten: 'Tứ Quý Đường', da_cai: true, loi: null }, { id: 2, ten: TEN_HO2, da_cai: false, loi: 'chua_cai' }] } }));
-      k('M2 vẽ hai hộ: "Cổng QR: Tingee — Tứ Quý Đường ✓ · Sami 15: chưa cài ✗"', hai === 'Cổng QR: Tingee — Tứ Quý Đường ✓ · Sami 15: chưa cài ✗', hai);
-      const trung = chu(ve({ cong: { ten: 'Tingee', da_cai: true, cac_ho: [{ id: 1, ten: 'Tứ Quý Đường', da_cai: true, loi: null },
+      const hai = (dang_ban) => chu(ve({ cong: { ten: 'Tingee', da_cai: true, dang_ban, cac_ho: [{ id: 1, ten: 'Tứ Quý Đường', da_cai: true, loi: null }, { id: 2, ten: TEN_HO2, da_cai: false, loi: 'chua_cai' }] } }));
+      // BAN-MOI-1 (chủ quán 01.01.2027: "cảnh báo hộ nào thì khi vào hộ đó mới hiện"): chỉ nói về hộ đang bán
+      k('M2 đang bán hộ 1: "Cổng QR: Tingee — Tứ Quý Đường ✓", không nhắc hộ 2 chưa cài', hai(1) === 'Cổng QR: Tingee — Tứ Quý Đường ✓', hai(1));
+      k('M2 đang bán hộ 2: "Cổng QR: Tingee — Sami 15: chưa cài ✗"', hai(2) === 'Cổng QR: Tingee — Sami 15: chưa cài ✗', hai(2));
+      const trung = chu(ve({ cong: { ten: 'Tingee', da_cai: true, dang_ban: 2, cac_ho: [{ id: 1, ten: 'Tứ Quý Đường', da_cai: true, loi: null },
         { id: 2, ten: TEN_HO2, da_cai: false, loi: 'trung_so', trung_voi: 'Tứ Quý Đường' }] } }));
-      k('M2 vẽ trùng số: "… · Sami 15: trùng số tài khoản với Tứ Quý Đường ✗"', trung === 'Cổng QR: Tingee — Tứ Quý Đường ✓ · Sami 15: trùng số tài khoản với Tứ Quý Đường ✗', trung);
+      k('M2 vẽ trùng số: "… · Sami 15: trùng số tài khoản với Tứ Quý Đường ✗"', trung === 'Cổng QR: Tingee — Sami 15: trùng số tài khoản với Tứ Quý Đường ✗', trung);
       const mot = chu(ve({ cong: { ten: 'Tingee', da_cai: true } })), motChua = chu(ve({ cong: { ten: 'Tingee', da_cai: false } }));
       k('M2 K5 một hộ vẽ y cũ: "Cổng QR: Tingee ✓" / "Cổng QR: Tingee — chưa cài ✗"', mot === 'Cổng QR: Tingee ✓' && motChua === 'Cổng QR: Tingee — chưa cài ✗', `${mot} | ${motChua}`);
     }
