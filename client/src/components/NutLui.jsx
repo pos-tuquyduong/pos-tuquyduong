@@ -31,7 +31,7 @@ export function useLui(den, veTruoc = false) {
   const navigate = useNavigate();
   const { key } = useLocation();
   const daLui = useRef(null);   // đã lùi từ màn này rồi: bấm hai lần liền tay không lùi hai lớp
-  useEffect(() => { daLui.current = null; }, [key]);   // bấm Tiến quay lại đúng màn cũ (key cũ) → ← lại dùng được
+  useEffect(() => { daLui.current = null; }, [key]);   // bấm Tiến quay lại đúng màn vừa rời (key như trước) → ← lại dùng được
   return () => {
     if (daLui.current === key) return;
     daLui.current = key;
