@@ -1786,7 +1786,8 @@ async function beginTransaction() {
   return {
     /** BAN-THAT-2: nhiều câu gửi CÙNG LÚC theo đúng thứ tự — kho ở xa thì cả loạt đi chung một vòng mạng (hrana gom lệnh chờ của một luồng vào một lượt gửi), giao dịch
      *  không kéo dài tới mức kho cắt. Từng câu vẫn qua chay (có hạn, đổi lỗi mạng). ds = [[sql, thamSo]] → [{ rows, changes }]. Một câu hỏng → đợi cả loạt xong rồi ném lỗi
-     *  đầu tiên; nơi gọi rollback. Chỉ dùng khi câu sau không cần kết quả câu trước trả về máy chủ. */
+     *  đầu tiên; nơi gọi rollback. Chỉ dùng khi câu sau không cần kết quả câu trước trả về máy chủ.
+     *  LOẠT CÂU GHI phải tự có chốt (vd EXISTS dấu ghi ở câu đầu giao dịch — ban_that/xoaThu.js CON_DAU): kho tự huỷ giao dịch giữa loạt thì các câu sau chạy ngoài giao dịch. */
     async nhieu(ds) {
       const gui = ([sql, params]) => chay(sql, params || []);
       const dau = ds.length && !tx ? [await gui(ds[0])] : [];   // câu đầu mở giao dịch: chờ được khi kho bận

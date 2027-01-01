@@ -5,7 +5,7 @@ Chạy trên gốc ef0a618ee (bài mới chép vào bản gốc)
   ✗ A2 mỗi bảng đúng một loại, không kê bảng không có  — []
   ✗ A3 bảng nào có cột mã đơn cũng đi theo đơn, theo khách hoặc có câu riêng, không bị bỏ quên ở nhóm Giữ  — []
   ✗ A4 nhóm Giữ = MỌI bảng trừ đúng các bảng viết tay ở đầu bài (dời một bảng sang nhóm khác là đỏ)
-SỐ CA cong_cu/thu_BANTHAT2.js: 123
+SỐ CA cong_cu/thu_BANTHAT2.js: 125
 
 == cong_cu/thu_CAIDATGON1.js trên gốc
   ✗ B1 đúng 8 nhóm, đúng mục, đúng thứ tự, đúng tên như bản chủ quán duyệt  — ["Khuyến mãi","Khách & thẻ","App & tin nhắn","Món bán","Máy ở quầy","Quán","Nhân viên","An toàn & dữ liệu"]

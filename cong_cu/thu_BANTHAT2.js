@@ -192,6 +192,8 @@ const DUOC_DOI = ['pos_orders', 'pos_order_items', 'pos_order_log', 'pos_invoice
     await goi('chu', 'POST', '/ban-that/bat', { pin: PIN_CHU }); await thu('D9 đang test', {}, 409, 'DANG_TEST'); await goi('chu', 'POST', '/ban-that/tat', {}); k('D9b đã tắt test', P.phienNay() === null);
     await db.run("CREATE TRIGGER hong BEFORE DELETE ON pos_orders BEGIN SELECT RAISE(ABORT, 'hong'); END"); const r = await gui({ ma: x.ma, ...het }); await db.run('DROP TRIGGER hong');
     k('D10 hỏng ở câu cuối → báo lỗi', r.status >= 500, r);
+    await db.run("CREATE TRIGGER hong BEFORE DELETE ON pos_order_items BEGIN SELECT RAISE(ROLLBACK, 'kho tu huy'); END"); const r3 = await gui({ ma: x.ma, ...het }); await db.run('DROP TRIGGER hong');
+    k('D10d kho tự huỷ giao dịch giữa loạt → báo lỗi (D11 soi kho y nguyên)', r3.status >= 500, r3);
     const phQr = await phMoi({ trang_thai: 'cho', het_han: '2099-01-01T00:00:00', ma_payos: 990009 }); await thu('D10b còn mã QR chờ khách quét', {}, 409, 'DANG_DO'); await db.run('DELETE FROM pos_phien_thanh_toan WHERE id = ?', [phQr]);
     const cg = await chuyen(donLe2, { trang_thai: 'dang_tim' }); await thu('D10c còn chuyến giao đang chạy', {}, 409, 'DANG_DO'); await db.run('DELETE FROM pos_giao_chuyen WHERE id = ?', [cg]);
     k('D11 sau mọi lần từ chối: kho y nguyên từng dòng', bamKho(await chup(), BO) === truoc && await mot('SELECT COUNT(*) FROM pos_ban_that') === 0);
@@ -221,12 +223,13 @@ const DUOC_DOI = ['pos_orders', 'pos_order_items', 'pos_order_log', 'pos_invoice
     for (const id of g) { for (const d of trong.get(id).don) giuDon.add(Number(d)); for (const s of trong.get(id).sdt) giuSdt.add(s); }
     const bbTruoc = await batBien(); truoc = await chup(); seq = J(await sqlSeq());
     // đếm lượt gửi của giao dịch: lệnh gọi lúc không còn lệnh nào đang chờ = một vòng mạng mới (mỗi lệnh giả trễ 3 ms; lệnh vẫn chạy đúng thứ tự gọi)
-    const TX = require(path.join(path.dirname(require.resolve('@libsql/client')), 'sqlite3.js')).Sqlite3Transaction.prototype, gocTx = {}, luotGui = { n: 0, cho: 0 };
-    for (const ten of ['execute', 'batch', 'commit']) { gocTx[ten] = TX[ten]; TX[ten] = async function dem(...b2) { if (!luotGui.cho++) luotGui.n++; try { return await gocTx[ten].apply(this, b2); } finally { await new Promise((ok) => { setTimeout(ok, 3); }); luotGui.cho--; } }; }
+    const TX = require(path.join(path.dirname(require.resolve('@libsql/client')), 'sqlite3.js')).Sqlite3Transaction.prototype, gocTx = {}, luotGui = { n: 0, cho: 0, ghi: [] };
+    for (const ten of ['execute', 'batch', 'commit']) { gocTx[ten] = TX[ten]; TX[ten] = async function dem(...b2) { if (!luotGui.cho++) luotGui.n++; if (/^(DELETE|UPDATE)/.test(b2[0]?.sql || '')) luotGui.ghi.push(b2[0].sql); try { return await gocTx[ten].apply(this, b2); } finally { await new Promise((ok) => { setTimeout(ok, 3); }); luotGui.cho--; } }; }
     const r = await gui({ ma: x.ma, go: '  bán   thật ', ...c });
     Object.assign(TX, gocTx);
     sau = await chup();
     k('E0 giao dịch gửi ít lượt (kho ở xa): dưới 15 lượt', luotGui.n > 0 && luotGui.n < 15, luotGui.n);
+    const thieuChot = luotGui.ghi.filter((c3) => !/WHERE (\([\s\S]*\) AND )?EXISTS \(SELECT 1 FROM pos_ban_that WHERE id = 1\)$/.test(c3) && !/^UPDATE pos_ban_that /.test(c3)); k('E0b mọi câu xoá, sửa đều có chốt "còn dấu của giao dịch này" (kho tự huỷ giữa loạt thì câu sau không xoá gì)', luotGui.ghi.length > 50 && thieuChot.length === 0, [luotGui.ghi.length, thieuChot.slice(0, 2)]);
     k('E1 bấm được (chữ thường, dư khoảng trắng vẫn nhận)', r.status === 200 && r.tong_dong > 500, r);
     const bbSau = [...await batBien()].filter((l) => !bbTruoc.has(l)); k('E2 sổ sách không lệch thêm chỗ nào', bbSau.length === 0, bbSau);
     k('E3 đơn còn lại đúng bằng các đơn được giữ', giuDon.size > 20 && J((await q('SELECT id FROM pos_orders ORDER BY id')).map((o) => Number(o.id))) === J([...giuDon].sort((a, b) => a - b)), [giuDon.size, sau.get('pos_orders').length]);

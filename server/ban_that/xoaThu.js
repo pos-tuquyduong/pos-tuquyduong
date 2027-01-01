@@ -61,11 +61,16 @@ function docChon(donVi, than) {
   return { giu: du };
 }
 
+/** Chốt của từng câu ghi: chỉ chạy khi dấu "đã bán thật" của CHÍNH giao dịch này còn đó. Cả loạt gửi cùng lúc nên nếu kho tự huỷ giao dịch giữa loạt (hết giờ, đầy đĩa) thì các câu
+ *  sau sẽ chạy NGOÀI giao dịch; dấu đã mất theo giao dịch → chúng không đụng dòng nào. */
+const CON_DAU = 'EXISTS (SELECT 1 FROM pos_ban_that WHERE id = 1)';
+
 /** Xoá theo bang.js, ba lượt gửi: đọc trước · mọi câu xoá · xong. → { bảng: số dòng đã xoá } */
 async function xoa(tx, { don, sdt, tienVe }, now) {
   const ngoai = (cot, tap) => `(${cot} IS NULL OR ${cot} NOT IN ${tap})`;
   const D = dsSo(don), homNay = now.slice(0, 10), cau = [], xoaO = new Map();   // xoaO: số thứ tự câu xoá → tên bảng
-  const bo = (bang, dk, ts = []) => { xoaO.set(cau.length, bang); cau.push([`DELETE FROM ${bang}${dk ? ` WHERE ${dk}` : ''}`, ts]); };
+  const ghi = (dau2, dk, ts = []) => cau.push([`${dau2} WHERE ${dk ? `(${dk}) AND ` : ''}${CON_DAU}`, ts]);   // MỌI câu ghi của loạt đi qua đây
+  const bo = (bang, dk, ts) => { xoaO.set(cau.length, bang); ghi(`DELETE FROM ${bang}`, dk, ts); };
 
   const [quaTra, maBo, phien] = await docNhieu(tx, [
     // quà hiện vật đã phát ở lượt thử trả lại kho quà
@@ -82,7 +87,7 @@ async function xoa(tx, { don, sdt, tienVe }, now) {
   bo('pos_payos_su_kien', `NOT (id IN ${dsSo(tienVe)} OR COALESCE(ma_payos, '') IN (SELECT COALESCE(ma_payos, '-') FROM pos_phien_thanh_toan WHERE id IN ${PH}))`);
   bo('pos_tien_ve_xu_ly', `su_kien_id NOT IN (SELECT id FROM pos_payos_su_kien WHERE ket_qua IN ${LOAI_BAO})`);
   bo('pos_don_app', `phien_id IS NULL OR phien_id NOT IN ${PH}`);
-  cau.push([`UPDATE pos_man_khach_quay SET phien_id = NULL, hien = NULL WHERE ${ngoai('phien_id', PH)}`]);
+  ghi('UPDATE pos_man_khach_quay SET phien_id = NULL, hien = NULL', ngoai('phien_id', PH));
   bo('pos_phien_thanh_toan', `id NOT IN ${PH}`);
   // số hoá đơn của HÔM NAY giữ hết: cấp lại cùng số trong ngày thì nội dung chuyển khoản trùng nhau trên sao kê
   bo('pos_so_hoa_don', `ngay <> ? AND ${ngoai('order_id', D)} AND ${ngoai('phien_id', PH)}`, [homNay]);
@@ -105,9 +110,9 @@ async function xoa(tx, { don, sdt, tienVe }, now) {
   // ── lượt dùng đếm lại theo các đơn còn. Mã của voucher / mã bill đã bỏ thì xoá hẳn; mã voucher khách được giữ không đụng
   const conGiu = '(SELECT UPPER(code) FROM pos_voucher_grants UNION SELECT UPPER(code) FROM pos_signup_codes)';
   for (let i = 0; i < ma.length; i += 500) { const lo = ma.slice(i, i + 500); bo('pos_discount_codes', `UPPER(code) IN ${dau(lo)} AND UPPER(code) NOT IN ${conGiu}`, lo); }
-  cau.push([`UPDATE pos_discount_codes SET used_count = (SELECT COUNT(*) FROM pos_orders o WHERE o.status = 'completed' AND (o.discount_code_id = pos_discount_codes.id OR UPPER(o.discount_code) = UPPER(pos_discount_codes.code)))
-    WHERE UPPER(code) NOT IN ${conGiu}`]);
-  for (const r of quaTra) cau.push(['UPDATE pos_reward_catalog SET con = con + ? WHERE id = ? AND con IS NOT NULL', [so(r.n), r.reward_id]]);
+  ghi(`UPDATE pos_discount_codes SET used_count = (SELECT COUNT(*) FROM pos_orders o WHERE o.status = 'completed' AND (o.discount_code_id = pos_discount_codes.id OR UPPER(o.discount_code) = UPPER(pos_discount_codes.code)))`,
+    `UPPER(code) NOT IN ${conGiu}`);
+  for (const r of quaTra) ghi('UPDATE pos_reward_catalog SET con = con + ?', 'id = ? AND con IS NOT NULL', [so(r.n), r.reward_id]);
 
   const dem = {};
   for (const [i, k] of (await tx.nhieu(cau)).entries()) if (xoaO.has(i) && k.changes) dem[xoaO.get(i)] = (dem[xoaO.get(i)] || 0) + k.changes;
