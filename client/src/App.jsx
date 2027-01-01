@@ -22,6 +22,7 @@ import QuanLy from './pages/QuanLy/QuanLy';
 import ThanhLoi from './pages/QuanLy/ThanhLoi';
 import { duongMoiCuaThe } from './pages/QuanLy/menu';
 import { laTheCaiDat } from './pages/CaiDat/theCaiDat';
+import TuCapNhat from './components/TuCapNhat';   // BAN-MOI-1
 import BanThat from './pages/BanThat/BanThat';   // BAN-THAT-1
 import DonThu from './pages/DonThu';
 import NhatKyCaiDat from './pages/NhatKyCaiDat';   // NHATKY-CAIDAT-1
@@ -125,6 +126,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <AppRoutes />
+        <TuCapNhat />   {/* BAN-MOI-1 */}
       </AuthProvider>
     </BrowserRouter>
   );

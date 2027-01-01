@@ -3,6 +3,7 @@
  * Mất mạng → GIỮ NGUYÊN màn đang hiện (chỉ hiện chấm vàng sau vài lần hỏng), có mạng lại tự nối. Mỗi vòng là MỘT setTimeout, trạng thái
  * chỉ giữ bản mới nhất — chạy cả ngày không đầy bộ nhớ. Màn khách không tính tiền: mọi số lấy nguyên từ máy chủ.
  */
+import { datBan } from '../../utils/banMoi';
 import { useEffect, useRef, useState } from 'react';
 import { manKhachApi } from '../../utils/api';
 import ManThu, { ManCamOn } from './ManThu';
@@ -52,6 +53,7 @@ export default function ManChay({ khoa, onMatQuyen }) {
         const r = await manKhachApi.trangThai(khoa);
         if (dung) return;
         setTt({ ...r, nhanLuc: performance.now() }); setSoLoi(0);
+        datBan('man-khach', r.che_do !== 'ranh');   // BAN-MOI-1: đang phục vụ khách thì không tự tải lại
         cho = r.che_do === 'ranh' ? NHIP_RANH_MS : NHIP_THU_MS;
       } catch (e) {
         if (dung) return;
@@ -62,7 +64,7 @@ export default function ManChay({ khoa, onMatQuyen }) {
     };
     vong();
     hoiNgay.current = () => { if (!dung) { clearTimeout(h); vong(); } };
-    return () => { dung = true; clearTimeout(h); };
+    return () => { dung = true; clearTimeout(h); datBan('man-khach', false); };
   }, [khoa]);
 
   useEffect(() => {

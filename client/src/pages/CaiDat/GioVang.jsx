@@ -9,7 +9,7 @@ import ThuLai from '../../components/ThuLai';   // HAN-CHO-1: tải hỏng / qu�
 import { docCauHinh, apPtChung, tichMon, giaSau, thanLuu } from './gioVangTinh.js';
 
 const tien = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
-const hang = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' };
+const hang = { padding: '0.75rem 0', borderTop: '1px solid var(--vien)' };
 const phu = { fontSize: 12, color: 'var(--phu)' };
 
 export default function GioVang() {
@@ -61,14 +61,14 @@ export function BangGioVang({ st, setSt, mon, trangThai, loi, dangLuu, luu }) {
       </p>
       <LoiO loi={loi} />
 
-      <div style={hang}>
+      <div className="gv-hang" style={hang}>
         <div><div style={{ fontWeight: 600 }}>Bật Giờ vàng</div><div style={phu}>Tắt thì không món nào được giảm</div></div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <input type="checkbox" checked={st.enabled} onChange={(e) => setSt({ ...st, enabled: e.target.checked })} />
           <span>{st.enabled ? 'Đang bật' : 'Đang tắt'}</span>
         </label>
       </div>
-      <div style={hang}>
+      <div className="gv-hang" style={hang}>
         <div><div style={{ fontWeight: 600 }}>Khung giờ <span style={{ color: 'var(--lam)' }}>(giờ Việt Nam)</span></div><div style={phu}>Chỉ giảm trong khoảng này mỗi ngày</div></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <input type="time" className="input" style={{ width: 110 }} value={st.start} onChange={(e) => setSt({ ...st, start: e.target.value })} />
@@ -76,7 +76,7 @@ export function BangGioVang({ st, setSt, mon, trangThai, loi, dangLuu, luu }) {
           <input type="time" className="input" style={{ width: 110 }} value={st.end} onChange={(e) => setSt({ ...st, end: e.target.value })} />
         </div>
       </div>
-      <div style={hang}>
+      <div className="gv-hang" style={hang}>
         <div><div style={{ fontWeight: 600 }}>% chung</div><div style={phu}>Món mới tích mang sẵn % này</div></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <input type="number" className="input" style={{ width: 80, textAlign: 'right' }} min="1" max="90" value={st.ptChung}

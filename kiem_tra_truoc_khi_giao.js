@@ -1184,6 +1184,7 @@ chayBaiThat('cong_cu/thu_SAOLUUNHE1.js', MT_SACH);   // SAOLUU-NHE-1: tệp sao 
 chayBaiThat('cong_cu/thu_THUVIEN1.js');   // THU-VIEN-1: khoá thư viện không lùi về bản có lỗ hổng đã công bố
 chayBaiThat('cong_cu/thu_CUAMO1.js', MT_SACH);   // THU-VIEN-1: gõ mọi cửa không vé — cửa mở phải có tên trong danh sách; tệp khôi phục chặn trước khi nhận
 chayBaiThat('cong_cu/thu_BANTHAT1.js', MT_SACH);   // BAN-THAT-1: lúc test quầy làm trên bản sao, kho thật không đổi một dòng
+chayBaiThat('cong_cu/thu_BANMOI1.js');   // BAN-MOI-1: trang mở lâu tự lên bản mới lúc an toàn
 chayBaiThat('cong_cu/thu_NHATKYCAIDAT1.js', MT_SACH);   // NHATKY-CAIDAT-1 (đưa vào bộ kiểm ở DONVI-1a): mọi cửa ghi Cài đặt có nhật ký đúng số lần, file cửa tự ghi pos_settings phải có trong bảng cửa, cột bộ chụp có tên — trước đây đỏ (T1j, rồi T1o) mà --day-du vẫn xanh
 chayBaiThat('cong_cu/thu_TANGTAY1.js', MT_SACH);   // TANG-TAY-1: tặng điểm / voucher tay — chủ quán PIN · quản lý có quyền mật khẩu · người khác xin chủ quán duyệt; lý do, trần Cài đặt, chống bấm hai lần, một giao dịch, Đối soát Quán tặng, khách thấy Quán tặng, I8
 chayBaiThat('cong_cu/thu_KHOPTIEN1.js', MT_SACH);   // KHOP-TIEN-1: trọng tài tiền tính tay (mỗi luật một ca, có phân số lẻ) + khung so / in / thoát / an toàn / bộ sinh theo hạt / rút gọn; tầng nhanh 43 đơn và tầng đầy đủ là lệnh riêng (node cong_cu/khop/chay.js) — chưa vào bộ kiểm (Q1 = B)

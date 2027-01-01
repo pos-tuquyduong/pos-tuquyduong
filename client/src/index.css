@@ -1188,7 +1188,16 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
    áp CÙNG luật cho mọi màn hình cảm ứng (con trỏ thô), không phụ thuộc bề rộng. Máy tính dùng chuột giữ cỡ cũ. */
 @media (pointer: coarse) {
   input, select, textarea, .input, .select, .form-input { font-size: 16px !important; }
+  .dg-nut-loc, .preset-btn, .dai-in button { min-height: 40px; }
 }
+/* BAN-MOI-1 (rà 01.01.2027: iPad rộng hơn 768 px còn nút 20–31 px) — vùng chạm trên máy tính bảng; điện thoại giữ luật 44 px ở trên */
+@media (pointer: coarse) and (min-width: 769px) {
+  .btn, .select, select.form-input, .main-content button:not([class]), .main-content select:not([class]) { min-height: 40px; }
+  .btn.nc-nho, .btn-sm { min-width: 40px; }
+}
+/* Giờ vàng: máy hẹp thì chữ một hàng, hai ô giờ xuống hàng dưới */
+.gv-hang { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.gv-hang > :first-child { flex: 1 1 200px; }
 /* BAN-THU-1: dải nhắc một dòng khi đang "Bán không kiểm kho" (màn Bán hàng, Kho) */
 .dai-ban-khong-kiem { background: var(--vang-nhat); color: var(--vang-dam); border: 1px solid var(--vang); border-radius: 8px; padding: 0.4rem 0.75rem; font-weight: 600; font-size: 14px; margin-bottom: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

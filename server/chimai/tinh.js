@@ -6,7 +6,7 @@
 const CUA = [
   { cua: '/nguyen-lieu', ngay: false, ten: 'Danh mục nguyên liệu (mã POS, tên, đơn vị lưu, nhóm)', truong: ['ma', 'ma_nl', 'ten', 'don_vi_luu', 'nhom', 'dang_dung'] },
   { cua: '/cong-thuc', ngay: false, ten: 'Công thức món — lượng nguyên liệu cho 1 ly mỗi cỡ', truong: ['ma', 'mon_id', 'mon', 'co', 'ma_nl', 'luong'] },
-  { cua: '/tieu-hao', ngay: true, ten: 'Tiêu hao nguyên liệu theo ngày × hộ: bán, pha chế, hao hụt, kiểm kê lệch, xuất sang Chi Mai',
+  { cua: '/tieu-hao', ngay: true, ten: 'Tiêu hao nguyên liệu theo ngày × hộ: bán, pha chế, hao hụt, kiểm kê lệch, xuất sang Linh Mai',
     truong: ['ma', 'ngay', 'ho', 'ma_nl', 'loai', 'luong'] },
   { cua: '/pha-che', ngay: true, ten: 'Phiếu xuất pha chế: số phần ra và lượng từng thành phần của mỗi món làm sẵn (không giá vốn)',
     truong: ['ma', 'so_phieu', 'ngay', 'mon_id', 'mon', 'so_ra', 'ma_nl', 'tp_mon_id', 'luong'] },

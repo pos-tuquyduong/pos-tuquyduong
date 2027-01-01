@@ -32,7 +32,7 @@ const { TANG_TAY, KHOA_TRAN_TANG, tranHopLe } = require('../viec/tinh');   // TA
 const { hopLeCaiDat: hopLeTienThoi, KHOANG: KHOANG_TIEN_THOI } = require('../utils/tienThoi');   // TIEN-THUA-2: trần + hạn — vị từ một chỗ
 const { GIOI_HAN_MA_QUAY, gioiHanHopLe } = require('../utils/capMaQuay');   // OTP-QUAY-2: trần cấp mã đăng nhập App ở quầy — tên khoá + vị từ một chỗ
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
-const { KHOA_HO, dsHo, tenHo } = require('../ho/duLieu');   // DONVI-1a: khoá hộ chỉ ghi qua /api/pos/ho
+const { KHOA_HO, dsHo, tenHo, hoLuc } = require('../ho/duLieu');   // DONVI-1a: khoá hộ chỉ ghi qua /api/pos/ho
 const { KHOA_CONG_TAC: KHOA_XOA_TK } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: công tắc xoá tài khoản — chỉ chủ quán, '0' | '1'
 const danhGia = require('../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google — khoá danh_gia_*
 const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá chuông / tiếng báo của MỌI việc — MỘT chỗ kiểm (gồm 3 khoá cũ don_app_chuong_*)
@@ -126,6 +126,7 @@ router.get('/', authenticate, async (req, res) => {
     if (hoDung.length >= 2) {
       cong_qr.cac_ho = hoDung.map((h) => { const loi = loiCongQr(h.id);
         return { id: h.id, ten: tenHo(ho, h.id), da_cai: loi === null, loi, ...(loi === 'trung_so' ? { trung_voi: tenHo(ho, trungVoi(h.id)) } : {}) }; });
+      cong_qr.dang_ban = await hoLuc({ queryOne, query }, getNow());   // BAN-MOI-1: màn chỉ nói về hộ đang bán
     }
     res.json({ success: true, data: settingsObj, cong_qr });
   } catch (err) {
