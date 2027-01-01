@@ -594,8 +594,8 @@ async function main() {
       /setKetQua\(null\)/.test(doiTc) && /setDaTaiDs\(false\)/.test(doiTc) && /setDaTaiSaoLuu\(false\)/.test(doiTc)
       && /type="date"[^>]*onChange=\{doiTieuChi\(setNgay\)\}/.test(dt) && /<textarea[^>]*onChange=\{doiTieuChi\(setOSdt\)\}/.test(dt), doiTc);
     k('D12 màn hiện SĐT giữ lại kèm lý do', /gl\.sdt/.test(dt) && /ly_do_sdt/.test(dt));
-    const ql = sach(doc('client/src/pages/QuanLy/QuanLy.jsx'));
-    k("D12 Quản lý: ô Dọn dữ liệu thử chỉ hiện với owner", /role\s*===\s*'owner'\s*&&[\s\S]{0,400}to="\/don-thu"/.test(ql));
+    const ql = sach(doc('client/src/pages/QuanLy/menu.js'));
+    k("D12 Quản lý: ô Dọn dữ liệu thử chỉ hiện với owner", /to: '\/don-thu', quyen: 'chi_chu_quan'/.test(ql));
     k('D12 App.jsx có route /don-thu tới DonThu', /path="don-thu"\s+element=\{<DonThu\s*\/>\}/.test(doc('client/src/App.jsx')));
     k('D12 server/index.js mount /api/pos/don-thu', /app\.use\('\/api\/pos\/don-thu', require\('\.\/routes\/don-thu'\)\)/.test(doc('server/index.js')));
   }

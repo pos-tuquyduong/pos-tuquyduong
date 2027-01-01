@@ -172,3 +172,13 @@ SỐ CA cong_cu/thu_THONGBAOKM1.js: 176
   ✗ C3 cảnh báo đỏ khi máy KHÁC ở IP đã lưu: MAC lạ + IP; không có nút  — <div style="font-size:12px;color:#64748b">MAC 6C:C1:47:55:0D:54 · tự đổi 192.168.1.4 → 192.168.1.11 lúc 14:30 07/12</div><div style="font-size:12px;color:#dc2626">⚠ Máy khác (MAC AA:BB:CC:00:
 62 đạt · 2 hỏng
 SỐ CA cong_cu/thu_TRAMMAC1.js: 64
+
+== cong_cu/thu_CT1a.js trên gốc
+  ✗ D1 thẻ chuongTrinh (quyền manage_promotions, bảng CaiDat/theCaiDat.js) có nút ở Quản lý (menu.js) cùng quyền, và Settings.jsx nạp CaiDat/ChuongTrinh
+  74 đạt · 1 hỏng
+SỐ CA cong_cu/thu_CT1a.js: 75
+
+== cong_cu/thu_KHSDT1.js trên gốc
+  ✗ D12 Quản lý: ô Dọn dữ liệu thử chỉ hiện với owner
+94 đạt · 1 hỏng
+SỐ CA cong_cu/thu_KHSDT1.js: 95

@@ -447,7 +447,7 @@ async function main() {
   // GON-MENU-2: bảng thẻ + quyền dời sang CaiDat/theCaiDat.js; hàng nhóm "Khách hàng" của trang Cài đặt cũ đã gỡ — lối vào là nút "Chương trình" của Quản lý (menu.js, nhóm Khuyến mãi)
   k('D1 thẻ chuongTrinh (quyền manage_promotions, bảng CaiDat/theCaiDat.js) có nút ở Quản lý (menu.js) cùng quyền, và Settings.jsx nạp CaiDat/ChuongTrinh',
     /chuongTrinh: 'manage_promotions'/.test(doc('client', 'src', 'pages', 'CaiDat', 'theCaiDat.js')) && /CaiDat\/ChuongTrinh/.test(st)
-    && /\{ ten: 'Chương trình', to: '\/settings\?the=chuongTrinh', quyen: 'manage_promotions'/.test(doc('client', 'src', 'pages', 'QuanLy', 'menu.js')));
+    && /\{ ten: 'Chương trình', icon: '\w+', to: '\/settings\?the=chuongTrinh', quyen: 'manage_promotions'/.test(doc('client', 'src', 'pages', 'QuanLy', 'menu.js')));
   k('D2 ChuongTrinh.jsx gọi qua utils/api.js; không fetch trần; xoá KHÔNG dùng hộp thoại trình duyệt (bấm 2 lần)',
     ctJsx.length > 500 && /from '\.\.\/\.\.\/utils\/api'/.test(ctJsx) && !/\bfetch\s*\(/.test(ctJsx) && !/window\.confirm|\bconfirm\s*\(|\balert\s*\(/.test(ctJsx));
   k('D3 api.js có chuongTrinhApi (danh sách · tạo · sửa · xoá · khoảng tuổi) và khachApi/ngay-sinh', /chuongTrinhApi/.test(apiJs) && /ngay-sinh/.test(apiJs));
