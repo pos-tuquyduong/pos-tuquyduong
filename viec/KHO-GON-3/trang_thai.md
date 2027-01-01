@@ -35,3 +35,5 @@ SOÁT LẦN CUỐI: chat soát thay
 SOÁT BẢO MẬT: ĐẠT
 
 Bộ kiểm đầy đủ: 296 PASS · 1 FAIL (thu_BOMANCU1 A2b: một chú thích ở NutLui.jsx dùng chữ bị cấm). Đã đổi chữ chú thích, chạy lại bài đó xanh; mã chạy không đổi (client/dist giống từng byte). Bộ kiểm đầy đủ trên HEAD do cổng PR chạy.
+
+HEAD ĐÃ KIỂM: d6e9dd3d4
