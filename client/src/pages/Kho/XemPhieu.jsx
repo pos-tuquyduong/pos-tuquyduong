@@ -202,6 +202,9 @@ function BangDong({ dl }) {
 }
 
 /** `mau` (IN-THU-1): phiếu mẫu có sẵn (utils/inPhieu.js PHIEU_MAU) — không tải, không gọi POST /in (không đếm lần in), chỉ có nút In thử. */
+/** Ô lượng lúc vừa bấm Sửa — cũng là mốc để biết đã đổi gì chưa. */
+const suaBanDau = (dl) => (dl.phieu.loai === 'PX' ? Object.fromEntries(dl.theo_mon.map((m) => [m.san_pham_id, String(m.so_phan)])) : Object.fromEntries(dl.dong.map((d) => [d.id, soGon(d.luong_hien)])));
+
 export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, moPhieu, mau }) {
   const [dl, setDl] = useState(null);
   const [loi, setLoi] = useState('');
@@ -214,7 +217,7 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
   const [hoiPin, setHoiPin] = useState(false);   // QUYEN-THEM-2 F2A: đang hỏi PIN duyệt phiếu
 
   const tai = () => (mau ? Promise.resolve(setDl(mau)) : api.get(`/kho/phieu/${id}`).then(setDl).catch((e) => setLoi(e.message)));
-  useEffect(() => { setDl(null); setSua(null); setHoiPin(false); tai(); }, [id]);   // KHO-2c: đổi phiếu (vd "Thay cho phiếu cũ") → đóng ô sửa + ô PIN của phiếu trước
+  useEffect(() => { setDl(null); setSua(null); setNhap({}); setHoiPin(false); tai(); }, [id]);   // KHO-2c: đổi phiếu (vd "Thay cho phiếu cũ") → đóng ô sửa, ô kết quả đang gõ + ô PIN của phiếu trước
   useEffect(() => { api.get('/settings').then((r) => setCaiDat(r.data || {})).catch(() => {}); }, []);
   useEffect(() => {
     if (dl?.phieu.trang_thai !== 'cho_duyet') return undefined;
@@ -254,7 +257,8 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
   }, 'lưu kết quả', 'Đã lưu kết quả');
 
   const mac = docInPhieuKho(caiDat, dl?.phieu.loai);
-  useChuaLuu('kho-phieu', !mau && !dangGhi && (!!sua || !!them || Object.keys(nhap).length > 0));
+  useChuaLuu('kho-phieu', !mau && !dangGhi && (Object.keys(nhap).length > 0
+    || (!!sua && !!dl && (JSON.stringify(sua) !== JSON.stringify(suaBanDau(dl)) || (!!them && JSON.stringify(them) !== JSON.stringify(themBanDau(dl)))))));
   if (!dl) return <div>{loi ? <div className="kho-loi">{loi}</div> : 'Đang tải…'}</div>;
   const p = dl.phieu;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
@@ -376,7 +380,7 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
         {chuQuan && !mau && ['cho_duyet', 'da_duyet'].includes(p.trang_thai) && !SU_CO_KHONG_SUA.includes(p.su_co) && !sua && (   // KHO-3a: phiếu bán chỉ đổi theo đơn · LAM-LAI-1: phiếu làm lại
           <>
             {(laPX || daDuyet) && <button className="btn btn-outline" onClick={() => { setThem(p.loai === 'PN' ? themBanDau(dl) : null);
-              setSua(laPX ? Object.fromEntries(dl.theo_mon.map((m) => [m.san_pham_id, String(m.so_phan)])) : Object.fromEntries(dl.dong.map((d) => [d.id, soGon(d.luong_hien)]))); }}>Sửa</button>}
+              setSua(suaBanDau(dl)); }}>Sửa</button>}
             {dl.phan_da_dung?.length ? <span className="kho-thieu">Đã dùng {dl.phan_da_dung.map((x) => `${x.luong_hien} ${x.don_vi} ${x.ten}`).join(', ')} — không huỷ được{p.loai === 'KK' ? '' : ', chỉ sửa số được'}</span>
               : <button className="btn btn-outline" disabled={dangGhi} onClick={huy}>Huỷ phiếu</button>}
           </>

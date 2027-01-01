@@ -30,6 +30,20 @@ async function nap(ma, vo = {}) {
   return require(ra2);
 }
 
+/** Chạy một màn thật bằng bộ hook nhỏ (không trình duyệt): vẽ ra cây phần tử, đọc / bấm nút, xem sổ chưa lưu (globalThis.__so). */
+function khungHook() {
+    const H = { s: [], i: 0, fx: [] };
+    const khac = (a, b) => !a || !b || a.some((x, i) => !Object.is(x, b[i]));
+    globalThis.__H = { useState(d) { const c = H.i++; if (!(c in H.s)) H.s[c] = typeof d === 'function' ? d() : d; return [H.s[c], (v) => { H.s[c] = typeof v === 'function' ? v(H.s[c]) : v; }]; },
+      useEffect(f, d) { const c = H.i++; if (khac(H.s[c], d)) { H.s[c] = d; H.fx.push(f); } }, useMemo: (f) => f(), useRef(x) { const c = H.i++; return (H.s[c] ??= { current: x }); }, useCallback: (f) => f };
+    const VO = { react: 'module.exports = { ...globalThis.__H, createContext: () => ({}), useContext: () => ({}) };', 'react/jsx-runtime': "export const jsx = (type, props) => ({ type, props: props || {} }); export const jsxs = jsx; export const Fragment = 'frag';",
+      'lucide-react': 'module.exports = new Proxy({}, { get: () => () => null });', 'react-dom': 'export const createPortal = (x) => x;', '/utils/api': 'export const api = globalThis.__api;', '/components/ThanhLuu': 'export const useChuaLuu = (id, c) => { globalThis.__so[id] = !!c; };',
+      '/thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = (v, e) => { globalThis.__api.loi = v + e.message; };' };
+    const duyet = (x, f, kq = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, kq)); else if (x && typeof x === 'object' && x.props) { if (f(x)) kq.push(x); duyet(x.props.children, f, kq); } return kq; };
+    const chu = (x) => (Array.isArray(x) ? x.map(chu).join('') : x && typeof x === 'object' ? chu(x.props?.children) : x == null || typeof x === 'boolean' ? '' : String(x));
+    return { H, VO, duyet, chu };
+}
+
 (async () => {
   let sv;
   await muc('A. Máy chủ: GET /kho/tom-tat', async () => {
@@ -178,21 +192,15 @@ async function nap(ma, vo = {}) {
 
   await muc('F. Thẻ nguyên liệu chạy thật: nhập lô xong vẫn ở thẻ', async () => {
     globalThis.window = { crypto: require('crypto').webcrypto };
-    const H = { s: [], i: 0, fx: [] };
-    const khac = (a, b) => !a || !b || a.some((x, i) => !Object.is(x, b[i]));
-    globalThis.__H = { useState(d) { const c = H.i++; if (!(c in H.s)) H.s[c] = typeof d === 'function' ? d() : d; return [H.s[c], (v) => { H.s[c] = typeof v === 'function' ? v(H.s[c]) : v; }]; },
-      useEffect(f, d) { const c = H.i++; if (khac(H.s[c], d)) { H.s[c] = d; H.fx.push(f); } }, useMemo: (f) => f(), useRef(x) { const c = H.i++; return (H.s[c] ??= { current: x }); }, useCallback: (f) => f };
+    const { H, VO, duyet, chu } = khungHook();
     const gui = [], so = {};
     globalThis.__api = { get: async (u) => (/\/the$/.test(u) ? { nguyen_lieu: { id: 5, ten: 'Gừng', don_vi: 'kg', don_vi_luu: 'kg', don_vi_hien: 'kg', he_so_doi: 1, dang_dung: 1, ton_hien: 1, nhan: 'du', don_vi_chon: [{ don_vi: 'kg', he_so: 1 }] }, lo: [], lich_su_lo: [], lich_su: [], cho_duyet: [], dung_cho_mon: [], lo_truoc: null }
       : u === '/kho/ton' ? { nguyen_lieu: [{ id: 5, ten: 'Gừng' }], duoc_chinh_tay: true } : { nguyen_lieu: [], nhom: [], nha_cung_cap: [], ten: [] }), post: async (u, b) => { gui.push([u, b]); return { phieu: { id: 1 } }; } };
     globalThis.__so = so;
     const T = (await nap(`export { default as T } from ${js(path.join(SRC, 'pages', 'Kho', 'TheNguyenLieu.jsx'))};`, {
-      react: 'module.exports = { ...globalThis.__H, createContext: () => ({}), useContext: () => ({}) };', 'react/jsx-runtime': "export const jsx = (type, props) => ({ type, props: props || {} }); export const jsxs = jsx; export const Fragment = 'frag';", 'lucide-react': 'module.exports = new Proxy({}, { get: () => () => null });', '/utils/api': 'export const api = globalThis.__api;', '/components/ThanhLuu': 'export const useChuaLuu = (id, c) => { globalThis.__so[id] = !!c; };',
-      '/thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = (v, e) => { globalThis.__api.loi = v + e.message; };', './guiPhieu': 'export const useGuiPhieu = () => ({ guiPhieu: (u, b) => globalThis.__api.post(u, b), hopChon: null });',
+      ...VO, './guiPhieu': 'export const useGuiPhieu = () => ({ guiPhieu: (u, b) => globalThis.__api.post(u, b), hopChon: null });',
       './KhoiNhapLo': "export default function KhoiNhapLo() { return null; } export const oNhapMoi = () => ({ so: '', dv: 'kg' }); export const dongNhap = (n) => ({ so: Number(n.so) }); export const nhapHopLe = (n) => Number(n.so) > 0;",
       '/AnhNguyenLieu': 'export const AnhNho = () => null; export const KhoiAnh = () => null; export const guiAnhNguyenLieu = () => null;' })).T;
-    const duyet = (x, f, kq = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, kq)); else if (x && typeof x === 'object' && x.props) { if (f(x)) kq.push(x); duyet(x.props.children, f, kq); } return kq; };
-    const chu = (x) => (Array.isArray(x) ? x.map(chu).join('') : x && typeof x === 'object' ? chu(x.props?.children) : x == null || typeof x === 'boolean' ? '' : String(x));
     let veThe = 0; const P = { id: 5, man: null, vaiTro: 'owner', moMan() {}, dong() {}, onTen() {}, onTao() {}, veThe: () => { veThe++; P.man = null; } };
     const ve = () => { H.i = 0; const c = T(P); for (const f of H.fx.splice(0)) f(); return c; };
     const cho = async () => { ve(); await new Promise((r) => setTimeout(r, 3)); return ve(); };
@@ -242,6 +250,38 @@ async function nap(ma, vo = {}) {
     k('D8 không khớp gì: nói rõ', /Không có mục hay nguyên liệu nào khớp/.test(ds[3]) && !/Không có mục hay nguyên liệu/.test(ds[2]));
   });
 
+  await muc('G. Sổ chưa lưu: lưu xong, bấm Thôi, chạm ô mà không đổi thì KHÔNG hỏi', async () => {
+    const dung = async (tep, P, api, vo = {}) => {
+      const { H, VO, duyet, chu } = khungHook(); globalThis.__so = {}; globalThis.__api = api;
+      const C = (await nap(`export { default as C } from ${js(path.join(SRC, 'pages', 'Kho', tep))};`, { ...VO, ...vo })).C;
+      const ve = () => { H.i = 0; const c = C(P); for (const f of H.fx.splice(0)) f(); return c; };
+      const cho = async () => { ve(); await new Promise((r) => setTimeout(r, 3)); ve(); return ve(); };
+      const tim = (f) => duyet(ve(), f)[0]?.props;
+      return { ve, cho, tim, nut: (t) => tim((e) => e.type === 'button' && chu(e.props.children).trim() === t), o: (nhan) => tim((e) => e.props['aria-label'] === nhan), so: (id) => { ve(); return globalThis.__so[id]; } };
+    };
+    let muc3 = 3, hanMuc = 500000;
+    let m = await dung('DinhMuc.jsx', { vaiTro: 'owner', hasPermission: () => true }, { get: async () => ({ mon: [{ san_pham_id: 1, ten: 'A', nhom_id: 1, dinh_muc: [{ thu: null, so_luong: muc3 }] }], nhom: [{ id: 1, ten: 'N', ma: 'n', lech_cho_phep: 5 }], han_muc_dat_hang: hanMuc, han_muc_noi_bo: 0 }),
+      put: async (u, b) => { if (u === '/settings') hanMuc = Number(Object.values(b.settings)[0]); else muc3 = b.dinh_muc[0].so_luong; return {}; } });
+    await m.cho(); const id = 'kho-dinh-muc', oA = () => m.o('Mọi ngày A');
+    const g1 = [m.so(id)]; oA().onChange('3 phần'); g1.push(m.so(id)); oA().onChange('4'); g1.push(m.so(id)); oA().onChange('3'); g1.push(m.so(id));
+    k('G1 Mức cần giữ: vừa tải → sạch; "3" thành "3 phần" → sạch; 4 → chưa lưu; gõ lại 3 → sạch', js(g1) === js([false, false, true, false]), g1);
+    oA().onChange('7'); const luuMon = () => m.tim((e) => e.type === 'button' && /btn-primary/.test(e.props.className || ''));
+    luuMon().onClick(); await m.cho(); await m.cho();
+    k('G2 lưu định mức xong → sạch', muc3 === 7 && m.so(id) === false, [muc3, m.so(id), globalThis.__api.loi]);
+    const oHM = () => m.tim((e) => e.type === 'input' && e.props.step === '1000'); oHM().onChange({ target: { value: '800000' } }); const truoc = m.so(id);
+    m.tim((e) => e.type === 'button' && /btn-outline/.test(e.props.className || '') && !e.props.disabled).onClick(); await m.cho(); await m.cho();
+    k('G3 sửa hạn mức → chưa lưu; lưu xong → sạch', truoc === true && hanMuc === 800000 && m.so(id) === false, [truoc, hanMuc, m.so(id)]);
+    m = await dung('QuyCach.jsx', { nl: { id: 1, don_vi_hien: 'kg' }, ds: [], ten: ['túi', 'hộp'], tai: async () => {} }, { post: async () => ({}) });
+    m.o('Tên quy cách').onChange({ target: { value: 'hộp' } }); const g4 = [m.so('kho-quy-cach')]; m.o('Số kg').onChange({ target: { value: '2' } }); g4.push(m.so('kho-quy-cach'));
+    m.nut('Thêm').onClick(); await m.cho(); g4.push(m.so('kho-quy-cach'));
+    k('G4 Quy cách: chọn tên → sạch; gõ số → chưa lưu; thêm xong → sạch', js(g4) === js([false, true, false]), g4);
+    const PN = { phieu: { id: 9, loai: 'PN', so_phieu: 'PN1', trang_thai: 'da_duyet', nguoi_tao: 'x', tao_luc: '2027-01-01T08:00:00', ghi_chu: 'HD1' }, dong: [{ id: 5, ten: 'Gừng', don_vi: 'kg', luong_hien: 2, so_luong: 2, don_gia: 1000, han_dung: '2027-02-01T00:00:00', he_so_doi: 1, luong: 2 }], tong: [], theo_mon: [], con_lai: [], anh: [] };
+    m = await dung('XemPhieu.jsx', { id: 9, vaiTro: 'owner', tenDangNhap: 'chu', moPhieu() {} }, { get: async (u) => (u === '/settings' ? { data: {} } : JSON.parse(js(PN))) }, { './guiPhieu': 'export const duyetDuocPhieu = () => true;', './HoiPinDuyet': 'export default () => null;', '/components/ThuLai': 'export default () => null;', '/components/XemAnh': 'export const BamXemAnh = () => null; export const NutTaiAnh = () => null;' });
+    await m.cho(); const P = 'kho-phieu', g5 = [m.so(P)]; m.nut('Sửa').onClick(); g5.push(m.so(P));
+    const oHan = () => m.tim((e) => e.type === 'input' && e.props.type === 'date'); oHan().onChange({ target: { value: '2027-03-01' } }); g5.push(m.so(P)); m.nut('Thôi').onClick(); g5.push(m.so(P));
+    k('G5 Phiếu: xem → sạch; bấm Sửa chưa đổi gì → sạch; đổi hạn → chưa lưu; Thôi → sạch', js(g5) === js([false, false, true, false]), g5);
+  });
+
   await muc('E. Danh sách nguyên liệu, kiểu dáng, dọn tệp cũ', async () => {
     const C = await nap(`export { sapHet, canHan } from ${js(path.join(SRC, 'pages', 'Kho', 'chung.js'))};`);
     k('E1 "sắp hết" ở màn = phép đếm của máy chủ: dưới ngưỡng hoặc âm, và đang dùng', C.sapHet({ dang_dung: 1, duoi_toi_thieu: true }) && C.sapHet({ dang_dung: 1, am: true }) && !C.sapHet({ dang_dung: 0, duoi_toi_thieu: true }) && !C.sapHet({ dang_dung: 1 }));
@@ -266,7 +306,7 @@ async function nap(ma, vo = {}) {
       'ChonCo.jsx': 'ô con', 'ChonDonVi.jsx': 'ô con', 'ChonNguyenLieu.jsx': 'ô tìm', 'HopLyDo.jsx': 'hộp hỏi', 'DsPhieu.jsx': 'bộ lọc', 'HaoHut.jsx': 'chọn ngày', 'ThanhPham.jsx': 'ô tìm', 'TrangKho.jsx': 'ô tìm', 'ViecHomNay.jsx': 'ở mục Việc' };
     const thieu = fs.readdirSync(path.join(SRC, 'pages', 'Kho')).filter((f) => /\.jsx$/.test(f) && !MIEN[f]).filter((f) => { const s = doc('pages', 'Kho', f); return /<input|<textarea|<OSoLuong/.test(s) && !/useChuaLuu\(|datChuaLuu\(|<ThanhLuu/.test(s); });
     k('E16 không màn Kho nào có ô gõ mà quên ghi sổ chưa lưu', thieu.length === 0, thieu);
-    k('E17 năm chỗ soát lần 2 nêu: so đúng thứ đang gõ', co('DinhMuc.jsx', 'kho-dinh-muc', '!dang && !!dl && ') && co('ViecCoDinh.jsx', 'kho-viec-co-dinh', '!dang && !!sua') && co('NhaCungCap.jsx', 'kho-ncc', '!dang && (!!sua') && co('TheNguyenLieu.jsx', 'kho-sua-the', 'sua && !dang') && co('XemPhieu.jsx', 'kho-phieu', '!mau && !dangGhi'));
+    k('E17 năm chỗ soát lần 2 nêu: so đúng thứ đang gõ', co('DinhMuc.jsx', 'kho-dinh-muc', '!dang && !!dl && ') && co('ViecCoDinh.jsx', 'kho-viec-co-dinh', '!dang && !!sua && JSON.stringify(sua) !==') && co('NhaCungCap.jsx', 'kho-ncc', '!dang && ((!!sua && JSON.stringify(sua) !==') && co('TheNguyenLieu.jsx', 'kho-sua-the', 'sua && !dang') && co('XemPhieu.jsx', 'kho-phieu', '!mau && !dangGhi'));
     k('E14 (K5) Pha chế: số máy tự điền sẵn chưa ai sửa thì không hỏi', co('PhaChe.jsx', 'kho-pha-che', '!dangGui && !!dl && JSON.stringify(chon) !== JSON.stringify(tuDien(mon))'));
     k('E15 máy chủ trả chậm mà người dùng đã sang màn khác: không tự lùi / đổi màn nữa', /const conO = \(\) => dangO\.current === search;/.test(idx) && /const lui = \(\) => \{ if \(conO\(\)\) luiMot\(\); \};/.test(idx) && /const di = \(q, thay = false\) => \{ if \(!conO\(\)\) return;/.test(idx) && /return \(\) => \{ dangO\.current = null; \}/.test(idx));
     const kt = fs.readFileSync(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'), 'utf8');

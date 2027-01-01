@@ -10,7 +10,7 @@ import { soGon } from './chung';
 export default function QuyCach({ nl, ds, ten, tai }) {
   const [moi, setMoi] = useState({ don_vi: '', so: '' });
   const [dang, setDang] = useState(false);
-  useChuaLuu('kho-quy-cach', !dang && (moi.don_vi !== '' || moi.so !== ''));
+  useChuaLuu('kho-quy-cach', !dang && moi.so !== '');
   const dvHien = nl.don_vi_hien || nl.don_vi_luu;
   const ghi = async (lam, tin) => {
     if (dang) return false;

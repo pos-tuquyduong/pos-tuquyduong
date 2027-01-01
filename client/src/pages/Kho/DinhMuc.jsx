@@ -17,6 +17,8 @@ const docPhan = (x) => docSoLuong(x, PHAN);
 
 /** Ô đang gõ ↔ số máy chủ trả: một chỗ cho lúc tải và lúc hỏi "đã đổi chưa". */
 const nhapTu = (r) => Object.fromEntries(r.mon.map((m) => [m.san_pham_id, Object.fromEntries(m.dinh_muc.map((d) => [khoaO(d.thu), soViet(d.so_luong)]))]));
+/** Chữ trong các ô → SỐ, bỏ ô trống: chạm vào ô ("3" tự thành "3 phần") hay gõ rồi xoá thì không phải đã đổi. */
+const soTheoO = (n) => JSON.stringify(Object.keys(n).map((id) => [id, O.filter((t) => (n[id][t] ?? '') !== '').map((t) => [t, docPhan(n[id][t]).so ?? n[id][t]])]));
 const lechTu = (r) => Object.fromEntries(r.nhom.map((n) => [n.id, n.lech_cho_phep == null ? '' : String(n.lech_cho_phep)]));
 
 export default function DinhMuc({ vaiTro, hasPermission = () => false }) {   // hasPermission: index.jsx truyền xuống (như SanPham — màn không tự gọi useAuth)
@@ -45,7 +47,8 @@ export default function DinhMuc({ vaiTro, hasPermission = () => false }) {   // 
   const luuLech = (n) => lam(() => api.put(`/products/nhom/${n.ma}`, { lech_cho_phep: lech[n.id] === '' ? null : Number(lech[n.id]) }), `Đã lưu ${n.ten}`);
   const luuHanMuc = (khoa) => lam(() => api.put('/settings', { settings: { [khoa]: String(hanMuc[khoa]).trim() } }), 'Đã lưu hạn mức');
 
-  useChuaLuu('kho-dinh-muc', !dang && !!dl && (Object.keys(hanMuc).length > 0 || JSON.stringify(nhap) !== JSON.stringify(nhapTu(dl)) || JSON.stringify(lech) !== JSON.stringify(lechTu(dl))));
+  useChuaLuu('kho-dinh-muc', !dang && !!dl && (soTheoO(nhap) !== soTheoO(nhapTu(dl)) || JSON.stringify(lech) !== JSON.stringify(lechTu(dl))
+    || Object.entries(hanMuc).some(([khoa, v]) => Number(v) !== Number(dl[khoa.slice(4)]))));
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   return (
     <div>

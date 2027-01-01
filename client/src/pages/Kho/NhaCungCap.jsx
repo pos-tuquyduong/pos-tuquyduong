@@ -15,6 +15,8 @@ import { daDoiChu } from './chung';
 const O = [['ten', 'Tên'], ['sdt', 'SĐT'], ['ghi_chu', 'Ghi chú']];
 const chu = (x) => (x == null || x === '' ? '(trống)' : x);
 
+const oNcc = (c) => ({ id: c.id, ten: c.ten, sdt: c.sdt || '', ghi_chu: c.ghi_chu || '' });
+
 export default function NhaCungCap() {
   const [dl, setDl] = useState(null);
   const [loi, setLoi] = useState('');
@@ -26,7 +28,7 @@ export default function NhaCungCap() {
   const [lan, setLan] = useState(0);
   const tai = () => api.get('/kho/nha-cung-cap').then((r) => { setDl(r); setLan((x) => x + 1); }).catch((e) => setLoi(e.message));
   useEffect(() => { tai(); }, []);
-  useChuaLuu('kho-ncc', !dang && (!!sua || moi.ten !== '' || moi.sdt !== ''));
+  useChuaLuu('kho-ncc', !dang && ((!!sua && JSON.stringify(sua) !== JSON.stringify(oNcc(dl.nha_cung_cap.find((c) => c.id === sua.id) || {}))) || moi.ten !== '' || moi.sdt !== ''));
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
 
   const lam = async (viec, tin) => {
@@ -85,7 +87,7 @@ export default function NhaCungCap() {
               <div className="kho-nho">{[c.sdt, c.ghi_chu].filter(Boolean).join(' · ') || 'Chưa có SĐT'}</div>
               <div className="kho-nho">Hay mua {c.so_nguyen_lieu} nguyên liệu · đã nhập {c.so_lo} lô</div>
               <div className="kho-hang" style={{ marginTop: '0.4rem', marginBottom: 0 }}>
-                {dl.duoc_sua && <button className="btn btn-sm btn-outline" onClick={() => setSua({ id: c.id, ten: c.ten, sdt: c.sdt || '', ghi_chu: c.ghi_chu || '' })}>Sửa</button>}
+                {dl.duoc_sua && <button className="btn btn-sm btn-outline" onClick={() => setSua(oNcc(c))}>Sửa</button>}
                 {dl.duoc_sua && <button className="btn btn-sm btn-outline" disabled={dang} onClick={() => doiDung(c)}>{c.dang_dung ? 'Ngừng dùng' : 'Dùng lại'}</button>}
                 {dl.duoc_sua && c.xoa_duoc && <button className="btn btn-sm btn-outline" disabled={dang} onClick={() => xoa(c)}>Xoá hẳn</button>}
                 <button className="btn btn-sm btn-outline" onClick={() => setMo(mo === c.id ? null : c.id)}>{mo === c.id ? 'Ẩn nhật ký' : 'Nhật ký'}</button>

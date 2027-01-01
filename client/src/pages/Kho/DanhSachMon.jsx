@@ -46,7 +46,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
   const [dem, setDem] = useState({});   // B6: { mã nhóm: số phần 30 ngày } sau khi bấm Xếp theo bán chạy — chỉ hiện khi đang sắp
   const [nhap, setNhap] = useState(null);   // { ma: null (nhóm mới) | mã nhóm, ten }
   const [dang, setDang] = useState(false);
-  useChuaLuu('kho-nhom-mon', !dang && !!nhap && (nhap.ma !== null || !!nhap.ten));
+  useChuaLuu('kho-nhom-mon', !dang && !!nhap && nhap.ten !== (nhap.ma === null ? '' : dl.nhom_mon.find((n) => n.ma === nhap.ma)?.ten ?? ''));
   const nhom = dl.nhom_mon;
 
   const theoNhom = useMemo(() => {

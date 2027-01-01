@@ -11,6 +11,7 @@ import useGhiKho from './useGhiKho';
 const GIAO = { nv: 'Nhân viên', sang: 'Ca sáng / đầu ngày', toi: 'Ca tối / cuối ngày', ql: 'Quản lý', tat_ca: 'Mọi người' };
 const LOAI = { bangiao: 'Nhận bàn giao', phache: 'Pha chế', kiemke: 'Kiểm kê' };
 const MAU_TRONG = { ten: '', giao: 'nv', gio_han: '' };
+const oViec = (m) => ({ id: m.id, ten: m.ten, giao: m.giao, gio_han: m.gio_han || '' });
 
 export default function ViecCoDinh({ vaiTro }) {
   const chuQuan = vaiTro === 'owner';
@@ -21,7 +22,7 @@ export default function ViecCoDinh({ vaiTro }) {
   const tai = () => Promise.all([api.get('/kho/cai-dat-viec'), api.get('/kho/viec-mau')]).then(([c, m]) => { setCd(c); setMau(m.mau); }).catch((e) => setLoi(e.message));
   useEffect(() => { tai(); }, []);
   const [dang, ghi] = useGhiKho(tai);
-  useChuaLuu('kho-viec-co-dinh', !dang && !!sua && (!!sua.id || sua.ten !== ''));
+  useChuaLuu('kho-viec-co-dinh', !dang && !!sua && JSON.stringify(sua) !== JSON.stringify(sua.id ? oViec(mau.find((m) => m.id === sua.id) || {}) : MAU_TRONG));
   if (!cd) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   const luuMau = async () => {
     const than = { ten: sua.ten, giao: sua.giao, gio_han: sua.gio_han || null };
@@ -43,7 +44,7 @@ export default function ViecCoDinh({ vaiTro }) {
             <span className="kho-nho">{m.gio_han && `trước ${m.gio_han} · `}{GIAO[m.giao]}{LOAI[m.loai] && ` · ${LOAI[m.loai]}`}</span></span>
           <button className="btn btn-sm btn-outline" aria-label="Lên" disabled={dang || !i} onClick={() => ghi(() => api.post(`/kho/viec-mau/${m.id}/len`), 'đổi thứ tự', 'Đã đổi thứ tự')}>↑</button>
           <button className="btn btn-sm btn-outline" aria-label="Xuống" disabled={dang || i === mau.length - 1} onClick={() => ghi(() => api.post(`/kho/viec-mau/${m.id}/xuong`), 'đổi thứ tự', 'Đã đổi thứ tự')}>↓</button>
-          <button className="btn btn-sm btn-outline" onClick={() => setSua({ id: m.id, ten: m.ten, giao: m.giao, gio_han: m.gio_han || '' })}>Sửa</button>
+          <button className="btn btn-sm btn-outline" onClick={() => setSua(oViec(m))}>Sửa</button>
           <button className="btn btn-sm btn-outline" disabled={dang || m.loai !== 'thuong'} onClick={() => ghi(() => api.delete(`/kho/viec-mau/${m.id}`), 'xoá việc', 'Đã xoá')}>Xoá</button>
         </div>
       ))}
