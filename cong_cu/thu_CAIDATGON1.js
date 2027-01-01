@@ -168,7 +168,7 @@ const NHOM = { 'Khuyến mãi': ['Mã giảm giá', 'Giờ vàng', 'Đợt giả
     const goc = fs.readFileSync(path.join(SRC, 'pages', 'QuanLy', 'QuanLy.jsx'), 'utf8');
     const V = await nap(ma, { hook, '/contexts/AuthContext': "export const useAuth = () => ({ hasPermission: globalThis.__q, user: { role: 'owner' } });",
       '/utils/api': "export const api = { get: (u) => { globalThis.__duong = u; return globalThis.__tra(); } };", '/CaiDat/CongQr': 'export default () => <i>CONGQR</i>;', '/components/NutLui': 'export default () => null;',
-      '/components/TieuDeMan': 'export default ({ ten }) => <h1>{ten}</h1>;', [path.join(SRC, 'pages', 'QuanLy', 'QuanLy.jsx')]: goc.replace("from 'react'", "from 'hook'").replace(/from '\.\/menu'/, `from ${js('pages', 'QuanLy', 'menu.js')}`) });
+      '/components/TieuDeMan': 'export default ({ ten }) => <h1>{ten}</h1>;', [path.join(SRC, 'pages', 'QuanLy', 'QuanLy.jsx')]: goc.replace("from 'react'", "from 'hook'").replace(/from '\.\/menu'/, `from ${js('pages', 'QuanLy', 'menu.js')}`).replace(/from '\.\/NhomMuc'/, `from ${js('pages', 'QuanLy', 'NhomMuc.jsx')}`) });
     let [a, b] = await V.ve(() => true, () => Promise.resolve({ data: { flash: '14:00 – 16:00', backup: { chu: 'Trễ, xem lại', xau: true }, la: 'KHONG_CO_CHO' } }));
     k('D1 gọi đúng một cửa; chưa có trả lời vẫn vẽ đủ 30 mục, bên phải trống', globalThis.__duong === '/settings/tom-tat' && (a.match(/class="ql-nut"/g) || []).length === 30 && !/ql-tt/.test(a));
     k('D2 có trả lời: chữ nằm đúng mục của nó', /Giờ vàng<\/span><span class="ql-tt">14:00 – 16:00<\/span>/.test(b) && (b.match(/class="ql-tt/g) || []).length === 2, b.match(/Giờ vàng.{0,120}/)?.[0]);

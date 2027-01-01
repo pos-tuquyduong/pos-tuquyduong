@@ -41,7 +41,7 @@ const tenNut = (luoi) => luoi.map((g) => [g.ten, g.nut.map((n) => n.ten)]);
 async function chay() {
   const menu = await nap('pages', 'QuanLy', 'menu.js');
   const the = await nap('pages', 'CaiDat', 'theCaiDat.js');
-  const ng = sx('pages', 'CaiDat', 'NhomGiaBan.jsx'), dsm = sx('pages', 'Kho', 'DanhSachMon.jsx'), idx = sx('pages', 'Kho', 'index.jsx');
+  const ng = sx('pages', 'CaiDat', 'NhomGiaBan.jsx'), dsm = sx('pages', 'Kho', 'DanhSachMon.jsx'), idx = sx('pages', 'Kho', 'index.jsx'), mk = sx('pages', 'Kho', 'mucKho.js');
   const st = sx('pages', 'Settings.jsx'), app = sx('App.jsx'), ql = sx('pages', 'QuanLy', 'QuanLy.jsx'), menuNguon = sx('pages', 'QuanLy', 'menu.js');
   const css = sach(doc('pages', 'Kho', 'kho.css'));
   const sp = (() => { try { return sach(fs.readFileSync(path.join(MAY_CHU, 'routes', 'products.js'), 'utf8')); } catch { return ''; } })();
@@ -86,8 +86,8 @@ async function chay() {
     && /\.catch\(\(e\) => \{ setXem\(null\); baoLoiTu\('tải nhóm khách thấy trên App', e\); \}\)/.test(dsm), js(dsm.match(/const \[xem[^\n]*/)));
 
   muc('[A3] Tab "Giá bán" — đổi tên, câu đầu trang mới; bảng giá + tick voucher + MỘT nút lưu còn nguyên (K5)');
-  k('A3a Kho › Thiết lập: tab mã nhomgia tên "Giá bán", quyền sua_mon_gia (QUYEN-RA-1 L22 — cùng cổng máy chủ giá); không còn chữ "Nhóm & giá bán" ở BẤT KỲ file client nào',
-    /ma: 'nhomgia', ten: 'Giá bán', quyen: 'sua_mon_gia'/.test(idx) && dinhNghia(/Nhóm & giá bán/).length === 0, js(dinhNghia(/Nhóm & giá bán/)));
+  k('A3a Kho: mục mã nhomgia tên "Giá bán", quyền sua_mon_gia (QUYEN-RA-1 L22 — cùng cổng máy chủ giá); không còn chữ "Nhóm & giá bán" ở BẤT KỲ file client nào',
+    /ma: 'nhomgia', ten: 'Giá bán', icon: 'Tag', quyen: 'sua_mon_gia'/.test(mk) && dinhNghia(/Nhóm & giá bán/).length === 0, js(dinhNghia(/Nhóm & giá bán/)));
   const tho = cayFile(SRC).filter((p) => /Nhóm & giá bán/.test(fs.readFileSync(p, 'utf8'))).map((p) => path.relative(SRC, p));
   k('A3a2 kể cả CHÚ THÍCH: không file nào của client/src còn chữ "Nhóm & giá bán" (chú thích sai tên tab là hồ sơ sai — K1)', tho.length === 0, js(tho));
   k('A3b câu đầu trang NGUYÊN VĂN: "Giá từng món sửa ở Món & công thức; ở đây chỉnh giá hàng loạt, nhóm đặc biệt và món tặng khách mới." — câu cũ đã bỏ',
@@ -97,8 +97,8 @@ async function chay() {
     && (ng.match(/onClick=\{luuTatCaThayDoi\}/g) || []).length === 1);
   k('A3e bảng giá 7 cột nằm trong khung cuộn ngang (overflowX auto) — màn hẹp (390 / 820 px) không tràn trang (Chrome đo: scrollWidth 886 / 914 trước khi bọc)',
     /<div style=\{\{ overflowX: 'auto' \}\}>\s*<table className="table">[\s\S]*<\/table>\s*<\/div>/.test(ng));
-  thu('A3d', () => k('A3d dấu trang cũ /settings?the=products → /kho?muc=nhomgia, inPhieu → /kho?muc=caidat vẫn đúng (mã tab nhomgia GIỮ)',
-    f(menu, 'duongMoiCuaThe')('products') === '/kho?muc=nhomgia' && f(menu, 'duongMoiCuaThe')('inPhieu') === '/kho?muc=caidat'));
+  thu('A3d', () => k('A3d dấu trang cũ /settings?the=products → /kho?muc=nhomgia, inPhieu → /kho?muc=inphieu (KHO-GON-3) vẫn đúng (mã tab nhomgia GIỮ)',
+    f(menu, 'duongMoiCuaThe')('products') === '/kho?muc=nhomgia' && f(menu, 'duongMoiCuaThe')('inPhieu') === '/kho?muc=inphieu'));
 
   muc('[B1] Quản lý — ô tìm chỉ tìm nút của Quản lý, không trỏ sang Kho / khách');
   k('B1a menu.js hết LOI_TAT và nhóm "Ở Kho và Khách hàng"', !/LOI_TAT|Ở Kho và Khách hàng/.test(menuNguon), js(menuNguon.match(/LOI_TAT|Ở Kho và Khách hàng/g)));
@@ -154,20 +154,15 @@ async function chay() {
   k('B3h dòng "Cổng QR" (CongQr, TINGEE-1) không mất theo trang cũ: vẽ ở đầu trang Quản lý, chỉ khi có quyền manage_settings',
     /import CongQr from '\.\.\/CaiDat\/CongQr'/.test(ql) && /hasPermission\('manage_settings'\) && <CongQr \/>/.test(ql));
 
-  muc('[C] Kho hai tầng — MỘT hàng tại một lúc: ⚙ Thiết lập ⇄ ← Việc hằng ngày');
-  const tab = (ten) => [...(((idx.match(new RegExp('const ' + ten + ' = \\[([\\s\\S]*?)\\];')) || [])[1]) || '').matchAll(/ma: '([^']*)'/g)].map((x) => x[1]);
-  k('C2a thứ tự hàng Thiết lập: Món & công thức · Giá bán · Nguyên liệu · Nhà cung cấp (KHO-SUA-LOAT-1 E0) · Định mức · Hao hụt · Cài đặt kho', js(tab('TAB_THIET_LAP')) === js(['sp', 'nhomgia', 'nl', 'ncc', 'dm', 'haohut', 'caidat']), js(tab('TAB_THIET_LAP')));
-  k('C0 hàng chính 6 tab (VIEC-DUYET-1: Việc hôm nay dời sang mục Việc)', js(tab('TAB_CHINH')) === js(['pc', 'ton', 'nh', 'ps', 'dh', 'phieu']), js(tab('TAB_CHINH')));
-  const m = idx.match(/quanLy && laThietLap\(tab\)\s*\?\s*(<div[\s\S]*?<\/div>)\s*:\s*(<div[\s\S]*?<\/div>)/);
-  const thietLap = m ? m[1] : '', chinh = m ? m[2] : '';
-  k('C2b đang ở Thiết lập (chủ / quản lý): CHỈ vẽ hàng Thiết lập — không TAB_CHINH.map, không nút Thiết lập', !!m && /TAB_THIET_LAP\.filter\(duoc\)\.map\(nutTab\)/.test(thietLap) && !/TAB_CHINH/.test(thietLap) && !/> Thiết lập<\/button>/.test(thietLap), js(thietLap.slice(0, 120)));
-  k('C2c đầu hàng Thiết lập có nút "← Việc hằng ngày" về hàng chính (doiTab(\'pc\') — tab đầu Pha chế từ VIEC-DUYET-1; vẫn hỏi khi còn thay đổi chưa lưu), đứng TRƯỚC các tab', /<button className="kho-tab" onClick=\{\(\) => doiTab\('pc'\)\}>← Việc hằng ngày<\/button>/.test(thietLap) && thietLap.indexOf('Việc hằng ngày') < thietLap.indexOf('TAB_THIET_LAP'));
-  k('C1a đang ở tab chính: hàng chính + nút bánh răng "Thiết lập" (icon lucide — luật GIAO-DIEN-4b cấm emoji ⚙ trong mã Kho) ở CUỐI hàng, chỉ chủ / quản lý, mở tab đầu của Thiết lập (sp)', !!m && /TAB_CHINH\.map\(nutTab\)/.test(chinh) && /quanLy && <button className="kho-tab" onClick=\{\(\) => doiTab\('sp'\)\}><Settings className="ic" size="1em" \/> Thiết lập<\/button>/.test(chinh) && chinh.indexOf('TAB_CHINH') < chinh.indexOf('> Thiết lập</button>') && !/TAB_THIET_LAP/.test(chinh), js(chinh.slice(0, 120)));
-  k('C1b nút Thiết lập cùng cỡ / kiểu các tab: lớp kho-tab thuần, không lớp riêng (thiet-lap) và kho.css hết luật riêng cho nó', !/thiet-lap|kho-tabs-con/.test(idx) && !/thiet-lap|kho-tabs-con/.test(css), js([idx.match(/thiet-lap|kho-tabs-con/g), css.match(/thiet-lap|kho-tabs-con/g)]));
-  k('C3a /kho?muc=<mã> mở thẳng tab đó như cũ: hopLe + useState(timKiem.get(\'muc\')) nguyên (K5)',
-    /const hopLe = \(ma\) => TAB_CHINH\.some\(\(t\) => t\.ma === ma\) \|\| ma === 'kk' \|\| ma === 'bg' \|\| \(quanLy && TAB_THIET_LAP\.some\(\(t\) => t\.ma === ma && duoc\(t\)\)\)/.test(idx) && /useState\(\(\) => \(hopLe\(timKiem\.get\('muc'\)\) \? timKiem\.get\('muc'\) : 'pc'\)\)/.test(idx));
+  muc('[C] Kho (KHO-GON-3): một trang bốn nhóm, không còn hàng nút ngang');
+  const tab = (ten) => [...(mk.split(`ten: '${ten}', icon`)[1] || '').split(/\n\s*\] \}/)[0].matchAll(/ma: '([^']*)'/g)].map((x) => x[1]);
+  k('C2a nhóm Món bán: Món & công thức · Giá bán · Mức cần giữ; nhóm Cài đặt kho: Nhà cung cấp · Việc cố định · Hao hụt cho phép · Kiểm hằng ngày · In phiếu kho · Bán không kiểm kho', js([tab('Món bán'), tab('Cài đặt kho')]) === js([['sp', 'nhomgia', 'dm'], ['ncc', 'vcd', 'hhcp', 'khn', 'inphieu', 'bkk']]), js([tab('Món bán'), tab('Cài đặt kho')]));
+  k('C0 nhóm Làm hằng ngày + Xem kho', js([tab('Làm hằng ngày'), tab('Xem kho')]) === js([['bg', 'pc', 'nh', 'ps', 'dh', 'kk'], ['ton', 'tp', 'phieu', 'haohut']]), js([tab('Làm hằng ngày'), tab('Xem kho')]));
+  k('C2b index.jsx không còn hàng nút ngang nào (kho-tabs, TAB_CHINH, TAB_THIET_LAP, "Thiết lập")', !/kho-tabs|TAB_CHINH|TAB_THIET_LAP|Thiết lập/.test(idx));
+  k('C1b không còn lớp riêng cho nút Thiết lập (thiet-lap, kho-tabs-con) trong mã lẫn kho.css', !/thiet-lap|kho-tabs-con/.test(idx) && !/thiet-lap|kho-tabs-con/.test(css), js([idx.match(/thiet-lap|kho-tabs-con/g), css.match(/thiet-lap|kho-tabs-con/g)]));
+  k('C3a /kho?muc=<mã> mở thẳng màn đó (K5): màn đọc từ đường dẫn qua docMan, không giữ tab trong state', /docMan\(\(k\) => timKiem\.get\(k\)/.test(idx) && !/setTab\(/.test(idx));
   k('C3b điện thoại: hàng tab cuộn ngang, không tràn trang (.kho-tabs display:flex + overflow-x:auto)', /\.kho-tabs \{[^}]*display: flex[^}]*overflow-x: auto/.test(css));
-  k('C3c quyền tab Giá bán như cũ: hàng Thiết lập lọc theo quyền (duoc) — người không manage_settings không thấy tab', /const duoc = \(t\) => !t\.quyen \|\| hasPermission\(t\.quyen\)/.test(idx));
+  k('C3c quyền mục Giá bán như cũ: danh sách lọc theo quyền (luoiCua + quyenTrongKho)', /luoiKho = \(coQuyenKho\) => luoiCua\(NHOM_KHO, coQuyenKho\)/.test(mk) && /quyenTrongKho\(quanLy, hasPermission\)/.test(idx));
 
   muc('[D2] K4 — ESLint: không định danh thiếu, không import thừa ở file việc này chạm (vite build vẫn xanh khi thiếu, chỉ lộ lúc chạy)');
   try {

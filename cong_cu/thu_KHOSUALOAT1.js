@@ -300,8 +300,8 @@ async function main() {
   });
   k('S16a ngoài ghiNguyenLieu.js không còn câu ghi cột A2 của nguyên liệu (trừ giá / hạn theo lô ở loNguyenLieu.js), không còn đường ghi nhà cung cấp',
     !ghiNgoai.length, ghiNgoai.join(' · '));
-  k('S16b Cài đặt kho không còn ô ngưỡng (ton_toi_thieu); duLieu.js không còn suaNguyenLieu (ghi đè 12 cột)', !/ton_toi_thieu/.test(doc(path.join(KD, 'CaiDatKho.jsx')))
-    && /Kiểm hằng ngày/.test(doc(path.join(KD, 'CaiDatKho.jsx'))) && !/suaNguyenLieu/.test(doc(path.join(khoDir, 'duLieu.js'))));
+  k('S16b Kiểm hằng ngày (KHO-GON-3 tách khỏi Cài đặt kho) không có ô ngưỡng (ton_toi_thieu); duLieu.js không còn suaNguyenLieu (ghi đè 12 cột)', !/ton_toi_thieu/.test(doc(path.join(KD, 'KiemHangNgay.jsx')))
+    && /kiem_hang_ngay/.test(doc(path.join(KD, 'KiemHangNgay.jsx'))) && !/suaNguyenLieu/.test(doc(path.join(khoDir, 'duLieu.js'))));
 
   // ════════ B1 — nhân viên không bao giờ (chặn theo vai trò) ════════
   muc('B1 · chặn nhân viên theo vai trò');
@@ -387,7 +387,7 @@ async function main() {
   const dm = await goi('chu', 'GET', '/kho/dinh-muc');
   k('S20f Định mức không còn trả nv_can_duyet; DinhMuc.jsx / CaiDatKho.jsx không còn công tắc kho_px_nv_can_duyet / ql_chinh_tay', dm.status === 200 && !('nv_can_duyet' in dm)
     && !/kho_px_nv_can_duyet|nv_can_duyet|ql_chinh_tay/.test(doc(path.join(KD, 'DinhMuc.jsx')) + doc(path.join(KD, 'CaiDatKho.jsx'))), moTa(dm));
-  k('B2 Cài đặt kho có dòng dẫn tới "Ai được làm gì" (/settings?the=permissions)', /settings\?the=permissions/.test(doc(path.join(KD, 'CaiDatKho.jsx'))));
+  k('B2 Kho › Việc cố định có dòng dẫn tới "Ai được làm gì" (/settings?the=permissions)', /settings\?the=permissions/.test(doc(path.join(KD, 'ViecCoDinh.jsx'))));
 
   // ════════ B3 / B4 — "Ai được làm gì" ════════
   muc('B3 / B4 · Ai được làm gì');
@@ -548,8 +548,8 @@ async function main() {
   k('V4a daDoiChu(chữ gõ, chữ đang có): so chữ THÔ — "Bột thử " gõ lại y hệt → false; bỏ khoảng trắng cuối → true; "" / null → false', !ddLech.length, ddLech.join(' · '));
   const goiDD = ['TheNguyenLieu.jsx', 'NhaCungCap.jsx', 'SuaLoat.jsx'].filter((f) => !/daDoiChu\(/.test(doc(path.join(KD, f))));
   k('V4b thẻ · màn NCC · bảng sửa loạt đều dùng daDoiChu cho "đã đổi?" (một vị từ)', !goiDD.length, goiDD.join(', '));
-  k('V4c Tồn kho: "dưới tối thiểu" theo đơn vị HIỆN (chia he_so_doi, kèm chữ đơn vị) như thẻ', /dưới tối thiểu \$\{so\(n\.ton_toi_thieu \/ \(n\.he_so_doi \|\| 1\)\)\} \$\{n\.don_vi_hien \|\| n\.don_vi_luu\}/
-    .test(doc(path.join(KD, 'TonKho.jsx'))));
+  k('V4c danh sách Nguyên liệu: số đang có theo đơn vị HIỆN, dưới ngưỡng thì đỏ (sapHet); ngưỡng cụ thể ở thẻ, chia he_so_doi', /so\(n\.ton_hien\)\} \{n\.don_vi_hien \|\| n\.don_vi_luu\}/.test(doc(path.join(KD, 'NguyenLieu.jsx')))
+    && /sapHet\(n\) \? 'kho-am'/.test(doc(path.join(KD, 'NguyenLieu.jsx'))) && /n\.ton_toi_thieu \/ \(n\.he_so_doi \|\| 1\)/.test(doc(path.join(KD, 'TheNguyenLieu.jsx'))));
   const sl = doc(path.join(KD, 'SuaLoat.jsx'));
   const css = doc(path.join(KD, 'kho.css'));
   k('S23c SuaLoat.jsx: MỘT yêu cầu PUT /kho/nguyen-lieu, hộp lý do dùng chung, hỏi khi rời (datChuaLuu + beforeunload), apPhanTram; kho.css cột Tên sticky + ô gõ 16px',
@@ -560,8 +560,8 @@ async function main() {
     && /Nhật ký sửa/.test(doc(path.join(KD, 'NhatKySua.jsx'))));
   const idx = doc(path.join(KD, 'index.jsx'));
   const viTri = (ma) => idx.indexOf(`{ ma: '${ma}'`);
-  k('S26 tab "Nhà cung cấp" đặt NGAY sau "Nguyên liệu" trong Thiết lập; khối Nhà cung cấp bỏ khỏi NguyenLieu.jsx', viTri('ncc') > viTri('nl') && viTri('nl') > 0
-    && !/\{ ma: '[a-z]+'/.test(idx.slice(viTri('nl') + 5, viTri('ncc'))) && /NhaCungCap/.test(idx) && !/'nha-cung-cap', 'Nhà cung cấp'/.test(doc(path.join(KD, 'NguyenLieu.jsx'))));
+  k('S26 "Nhà cung cấp" là mục riêng, đầu nhóm Cài đặt kho (KHO-GON-3); không có khối Nhà cung cấp trong NguyenLieu.jsx', /ten: 'Cài đặt kho'[^\n]*\n\s*\{ ma: 'ncc', ten: 'Nhà cung cấp'/.test(doc(path.join(KD, 'mucKho.js')))
+    && /muc === 'ncc' && <NhaCungCap \/>/.test(idx) && !/nha-cung-cap/.test(doc(path.join(KD, 'NguyenLieu.jsx'))));
 
   // ════════ B-THE-2 — ảnh nguyên liệu tự hạ chất lượng ════════
   muc('B-THE-2 · ảnh nguyên liệu');

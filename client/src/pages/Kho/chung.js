@@ -107,7 +107,7 @@ export async function luuMonKemAnh(api, than, khoi) {
   } catch (loiAnh) { return { id: r.id, loiAnh }; }
 }
 
-/** KHO-THE-1 D2: sắp xếp nguyên liệu MỘT chỗ cho Tồn kho và Thiết lập › Nguyên liệu. Dòng cần `ten`, `ton`, `nhom_ten`, `lo` [{ han_dung, tao_luc }] (lô còn). */
+/** KHO-THE-1 D2: sắp xếp nguyên liệu MỘT chỗ cho danh sách Nguyên liệu (và bảng sửa cả loạt). Dòng cần `ten`, `ton`, `nhom_ten`, `lo` [{ han_dung, tao_luc }] (lô còn). */
 const hanGan = (n) => (n.lo || []).map((l) => l.han_dung).filter(Boolean).sort()[0] || '9';
 const nhapMoi = (n) => (n.lo || []).map((l) => l.tao_luc || '').sort().pop() || '';
 const theoTen = (a, b) => String(a.ten).localeCompare(String(b.ten), 'vi');
@@ -118,6 +118,10 @@ export const SAP_XEP_NL = {
   nhap: (a, b) => nhapMoi(b).localeCompare(nhapMoi(a)) || theoTen(a, b),
   nhom: (a, b) => String(a.nhom_ten || '').localeCompare(String(b.nhom_ten || ''), 'vi') || theoTen(a, b),
 };
+/** KHO-GON-3: nguyên liệu đang dùng mà dưới ngưỡng / âm — cùng phép đếm "thứ sắp hết" của máy chủ (server/kho/tomTat.js). */
+export const sapHet = (n) => !!n.dang_dung && !!(n.duoi_toi_thieu || n.am);
+/** Cờ hạn xấu nhất trong các lô còn hàng (máy chủ gắn): 'qua_han' | 'sap_het' | null. */
+export const canHan = (lo) => ['qua_han', 'sap_het'].find((h) => (lo || []).some((l) => l.han === h)) || null;
 export const TEN_SAP_XEP_NL = { ten: 'Theo tên', ton: 'Tồn ít trước', han: 'Hạn gần trước', nhap: 'Nhập gần nhất', nhom: 'Theo nhóm' };
 /** Nhớ lựa chọn sắp xếp theo MÁY (localStorage bọc try/catch — trình duyệt chặn / riêng tư thì dùng mặc định, không vỡ). */
 export const docSapXep = (khoa, macDinh) => {

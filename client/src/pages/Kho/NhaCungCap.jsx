@@ -1,5 +1,5 @@
 /**
- * KHO-SUA-LOAT-1 E0–E2 — Kho › Thiết lập › Nhà cung cấp (dời khối "Nhà cung cấp" khỏi màn Nguyên liệu). Mỗi nhà cung cấp: Tên · SĐT · Ghi chú · số nguyên
+ * KHO-SUA-LOAT-1 E0–E2 — Kho › Nhà cung cấp (dời khối "Nhà cung cấp" khỏi màn Nguyên liệu). Mỗi nhà cung cấp: Tên · SĐT · Ghi chú · số nguyên
  * liệu hay mua · số lô đã nhập · Đang dùng / Ngừng dùng. "＋ Thêm" (tên bắt buộc, SĐT tuỳ chọn) KHÔNG hỏi lý do. Sửa / ngừng dùng / xoá qua hộp lý do
  * (HopLyDo) → ghiNguyenLieu.sua / .xoa ở máy chủ (cùng quyền kho_sua_nguyen_lieu, nhật ký đối tượng nha_cung_cap). Xoá chỉ khi chưa nguyên liệu nào hay mua và
  * chưa phiếu nào (nhận / đặt / đã huỷ) — nút "Xoá hẳn" hiện theo cờ xoa_duoc máy chủ tính bằng CÙNG câu chặn (ghiNguyenLieu.NCC_CHUA_DUNG).

@@ -1,5 +1,5 @@
 // BAN-THU-1 — công tắc tạm "Bán không kiểm kho" (khoá `ban_khong_kiem_kho`): bật thì mọi món đang bán sáng ở quầy / App, bán được, kho KHÔNG bị trừ.
-// Thẻ bật / tắt nằm ở Kho › Thiết lập › Cài đặt kho (chỉ chủ quán có nút — máy chủ chặn lần nữa, CHI_CHU_QUAN); dải vàng nhắc ở màn Bán hàng và Kho.
+// Thẻ bật / tắt nằm ở Kho › Bán không kiểm kho (chỉ chủ quán có nút — máy chủ chặn lần nữa, CHI_CHU_QUAN); dải vàng nhắc ở màn Bán hàng và Kho.
 // Đọc qua GET /settings (utils/api.js) — CHỈ '1' là bật, cùng vị từ máy chủ (kho/banHang.js dangBanKhongKiem).
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
@@ -8,7 +8,7 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { useAuth } from '../../contexts/AuthContext';
 
 const KHOA = 'ban_khong_kiem_kho';
-const NOI_TAT = 'Kho › Thiết lập › Cài đặt kho';
+const NOI_TAT = 'Kho › Bán không kiểm kho';
 const CAU_DAN = 'Chỉ bật khi quán không bán thật. Tắt khi không có khách đang chờ quét QR.';   // chủ quán 06.12 (cách 1): phiên chờ trả vắt qua lúc tắt → lưới hoàn tiền KHO-3a
 const CAU_HOI_BAT = 'Món sẽ bán được dù kho chưa đủ; kho không bị trừ. Bật?';
 

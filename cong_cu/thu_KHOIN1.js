@@ -199,8 +199,8 @@ async function main() {
   k('B2 đọc lại từ GET /settings qua docInPhieuKho (cùng hàm với màn xem phiếu)', /api\.get\('\/settings'\)\.then\(\(\w+\) => \{[\s\S]{0,200}docInPhieuKho\(\w+\.data/.test(cd));
   k('B2 không cho Lưu khi chưa tải được cài đặt (hàm luu thoát sớm khi tải lỗi / chưa có dữ liệu)', /const luu = async \(\) => \{\s*if \(taiLoi \|\| !\w+\) return;/.test(cd));
   // GON-MENU-1 (chủ quán 30.11): khối dời từ Cài đặt về Kho › Thiết lập › Cài đặt kho (quyền manage_settings), Settings không còn tab inPhieu
-  const ckho = boChuThich(doc('client/src/pages/Kho/CaiDatKho.jsx'));
-  k('B2 CaiDatKho.jsx import và vẽ khối, quyền manage_settings; Settings.jsx hết tab inPhieu', /from '\.\.\/CaiDat\/InPhieu'/.test(ckho) && /hasPermission\('manage_settings'\) && <InPhieu \/>/.test(ckho) && !/InPhieu|inPhieu/.test(st));
+  const ckho = boChuThich(doc('client/src/pages/Kho/index.jsx')), mk = boChuThich(doc('client/src/pages/Kho/mucKho.js'));   // KHO-GON-3: thành một mục riêng của Kho
+  k('B2 Kho › In phiếu kho: index.jsx import và vẽ khối, mục đòi quyền manage_settings; Settings.jsx hết tab inPhieu', /from '\.\.\/CaiDat\/InPhieu'/.test(ckho) && /muc === 'inphieu' && <InPhieu \/>/.test(ckho) && /\{ ma: 'inphieu', ten: 'In phiếu kho'[^\n]*quyen: 'manage_settings'/.test(mk) && !/InPhieu|inPhieu/.test(st));
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[C] Ô "Khổ mặc định" của hoá đơn (InvoiceSettings.jsx) ghi đúng khoá lệnh in đọc');

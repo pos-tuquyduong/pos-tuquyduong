@@ -1,4 +1,4 @@
-// GON-MENU-1 — Kho › Thiết lập › "Giá bán" (GON-MENU-2 đổi tên; mã tab nhomgia giữ): bảng "Quản lý giá bán" + MỘT nút lưu cả giá lẫn tick voucher
+// GON-MENU-1 — Kho › "Giá bán" (GON-MENU-2 đổi tên; mã tab nhomgia giữ): bảng "Quản lý giá bán" + MỘT nút lưu cả giá lẫn tick voucher
 // (POS-MOTNUTLUU-v1; BAO-1b: thanh "Có thay đổi chưa lưu"), nhóm đặc biệt, món tặng khách mới. MỘT thành phần, không còn bản ở Settings.
 // GON-MENU-2: nhóm món (thêm / đổi tên / thứ tự / hiện quầy / hiện App) và số phần topping tối đa chỉ còn ở Kho › Món & công thức (DanhSachMon.jsx).
 import { useState, useEffect } from 'react';
@@ -84,7 +84,7 @@ export default function NhomGiaBan() {
     <div className="card">
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>Giá từng món sửa ở Món & công thức; ở đây chỉnh giá hàng loạt, nhóm đặc biệt và món tặng khách mới.</p>
       {/* THONG-TIN-MON-1: form thông tin món đã dời về trang món ở Kho — không còn hai chỗ sửa */}
-      <p style={{ color: 'var(--phu)', fontSize: 12, margin: '0 0 0.75rem' }}>Mô tả hiển thị trên web sửa ở Kho › Thiết lập › Món & công thức › &lt;món&gt;.</p>
+      <p style={{ color: 'var(--phu)', fontSize: 12, margin: '0 0 0.75rem' }}>Mô tả hiển thị trên web sửa ở Kho › Món & công thức › &lt;món&gt;.</p>
       <div className="flex flex-between mb-2">
         <div className="card-title" style={{ margin: 0 }}>Quản lý giá bán</div>
         <button className={`btn ${soDoi > 0 ? 'btn-primary' : 'btn-outline'}`} onClick={luuTatCaThayDoi} disabled={saving || soDoi === 0}

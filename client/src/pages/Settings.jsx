@@ -42,7 +42,7 @@ import ChuKhach from './CaiDat/ChuKhach';   // CHU-KHACH-1: chữ POS in / gửi
 import AmThanh from './CaiDat/AmThanh';   // AM-THANH-1: tiếng báo ở quầy (thay thẻ chuông đơn App cũ)
 import GioVang from './CaiDat/GioVang';   // GIOVANG-1: Giờ vàng mức từng món (tách khỏi file này)
 import DotGiam from './CaiDat/DotGiam';   // GIAM-DOT-1: đợt giảm giá (nhóm Khuyến mãi, ngay sau Giờ vàng)
-import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Thiết lập › Giá bán
+import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Giá bán
 
 
 // QUYEN-RA-1 A2: tên vai trò tiếng Việt — bảng tài khoản, ô chọn vai, "Ai được làm gì"

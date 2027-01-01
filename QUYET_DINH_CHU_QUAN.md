@@ -591,6 +591,10 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
   khối hộ ở Thông tin quán khi được chủ quán trao quyền hộ.
 - 01.01 · **Trang Cài đặt** (duyệt bản bấm thử 3: E1 kiểu 2, E2 hợp, E3 làm luôn): danh sách 8 nhóm trên mọi máy, mỗi mục một biểu tượng, bên phải nói đang đặt thế nào; Trạm in, In bill & tem,
   Giao hàng, nút Hoàn tiền, ô nhập cùng một kiểu với các màn khác.
+- 01.01.2027 19:09 · Màn Kho (KHO-GON-3): một trang bốn nhóm kiểu danh sách như trang Cài đặt (Làm hằng ngày · Xem kho · Món bán · Cài đặt kho); Tồn kho và Nguyên liệu gộp thành MỘT danh sách
+  "Nguyên liệu"; mỗi mục một màn, một mũi tên lùi đúng một bước.
+- 01.01.2027 19:25 · Nút "Bán thật (xoá số liệu thử)" (BAN-THAT-2): danh sách xoá gì, giữ gì ĐỒNG Ý; chủ quán không nhớ đã có khách trả tiền thật chưa → phải chọn được TỪNG giao dịch hoặc "Tất cả" để giữ / xoá;
+  nhật ký hoạt động lúc chạy thử thì xoá.
 
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,

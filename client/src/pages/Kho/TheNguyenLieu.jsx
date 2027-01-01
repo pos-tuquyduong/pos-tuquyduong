@@ -7,7 +7,7 @@
  *  - Lịch sử lô (A5): Lô số K · nhập dd.mm · còn / nhập · số đã gõ · giá · hạn · nhà cung cấp · người nhập; lô hết mờ "dùng hết dd.mm". Rồi lịch sử nhập / xuất.
  * KHO-SUA-LOAT-1 D1 / D2: Lưu · Ngừng dùng · Xoá hẳn đi qua hộp "cũ → mới + Lý do" (HopLyDo, cùng hộp với bảng sửa loạt) → PUT / DELETE có ly_do; ô tên / nhóm /
  *  nhà cung cấp / đơn vị + Ngừng dùng / Xoá chỉ hiện khi máy chủ cho sửa (duoc_sua); ảnh + quy cách giữ như cũ. Dưới lịch sử lô: "Nhật ký sửa" (NhatKySua).
- * Điều hướng (← / đường dẫn) do index.jsx giữ; `man` = màn con đang mở (null = thẻ); `khoi` = 'nhap' → mở sẵn khối nhập (nút "+ Nhập" ở Tồn kho).
+ * Điều hướng (mũi tên, tiêu đề, đường dẫn) do index.jsx giữ; `man` = màn con đang mở (null = thẻ); onTen báo tên nguyên liệu lên tiêu đề màn.
  */
 import { useEffect, useState } from 'react';
 import { Pencil } from 'lucide-react';
@@ -29,7 +29,6 @@ import NhatKySua from './NhatKySua';
 
 const NHAN = { du: 'Đủ', duoi_nguong: 'Dưới ngưỡng', het: 'Hết' };
 const TEN_LOAI = { PN: 'Nhận hàng', PX: 'Pha chế', PS: 'Phát sinh', KK: 'Kiểm kê / chỉnh tay' };
-export const TEN_MAN = { xuat: 'Xuất / hao hụt', chinh: 'Chỉnh tồn tay' };
 const CHIP_GOC = ['g', 'ml', 'cái'];
 /** Ô đơn vị của khối "Đang có sẵn" khi CHƯA có nguyên liệu: theo chip (chỉ để xem trước — máy chủ tự đặt và tự đổi, tinh.donViTuChip). */
 const dsTuChip = (c) => (c === 'g' ? [{ don_vi: 'g', so_luu: 0.001 }, { don_vi: 'kg', so_luu: 1 }] : c === 'ml' ? [{ don_vi: 'ml', so_luu: 0.001 }, { don_vi: 'lít', so_luu: 1 }]
@@ -148,7 +147,7 @@ function SuaDauThe({ n, dl, taiDl, goiY, xong, dong }) {
   );
 }
 
-export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = null, onTao, dong }) {
+export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, onTen, onTao, dong }) {
   const suaDuoc = vaiTro === 'owner' || vaiTro === 'manager';
   const [the, setThe] = useState(null);
   const [ton, setTon] = useState(null);
@@ -169,9 +168,12 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
     setThe(null); setSua(false); setNhap(null);
     taiDl();
     if (suaDuoc) api.get('/kho/quy-cach/goi-y').then((r) => setGoiY(r.ten || [])).catch(() => {});
-    taiLai().then((t) => { if (t && khoi === 'nhap') setNhap(oNhapMoi(t.nguyen_lieu.don_vi_chon, t.lo_truoc)); });
+    taiLai();
   }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setF({ so: '', ghi_chu: '', su_co: 'hong', lo_id: '', dv: '' }); setMaGui(maGuiMoi()); }, [man, id]);   // đổi nguyên liệu → bỏ đơn vị đã chọn
+
+  const tenNL = the?.nguyen_lieu.ten;
+  useEffect(() => { if (tenNL && onTen) onTen(tenNL); }, [tenNL]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (id === 'moi') return dl ? <TheMoi dl={dl} taiDl={taiDl} goiY={goiY} onTao={onTao} /> : loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   if (!the || !ton || !dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
@@ -230,8 +232,7 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
       <div className="kho-hang" style={{ alignItems: 'center' }}>
         <AnhNho id={n.id} anh={n.anh} co={56} xem={n.ten} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h3 className="card-title" style={{ margin: 0 }}>{n.ten}{!n.dang_dung && <span className="kho-nho"> · ngừng dùng</span>}</h3>
-          <div className="kho-nho">{n.nhom_ten || 'Chưa xếp nhóm'} · đơn vị {n.don_vi}{n.nha_cung_cap_ten && ` · mua ở ${n.nha_cung_cap_ten}`}</div>
+          <div>{!n.dang_dung && <b>Ngừng dùng · </b>}{n.nhom_ten || 'Chưa xếp nhóm'} · đơn vị {n.don_vi}{n.nha_cung_cap_ten && ` · mua ở ${n.nha_cung_cap_ten}`}</div>
         </div>
         {suaDuoc && <button className="btn btn-sm btn-outline" aria-label="Sửa nguyên liệu" onClick={() => setSua(!sua)}><Pencil className="ic" size="1em" /></button>}
       </div>
@@ -248,8 +249,8 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
       )}
       <div className="kho-hang">
         <button className="btn btn-primary" onClick={() => setNhap(nhap ? null : oNhapMoi(n.don_vi_chon, the.lo_truoc))}>+ Nhập</button>
-        <button className="btn btn-outline" onClick={() => moMan('xuat', TEN_MAN.xuat)}>− Xuất / hao hụt</button>
-        {ton.duoc_chinh_tay && <button className="btn btn-outline" onClick={() => moMan('chinh', TEN_MAN.chinh)}>Chỉnh tồn</button>}
+        <button className="btn btn-outline" onClick={() => moMan('xuat')}>− Xuất / hao hụt</button>
+        {ton.duoc_chinh_tay && <button className="btn btn-outline" onClick={() => moMan('chinh')}>Chỉnh tồn</button>}
       </div>
       {nhap && (
         <div className="card kho-khoi-the">

@@ -1,5 +1,5 @@
 /**
- * THONG-TIN-MON-1 · NHAN-RO-1 — khối gập "Mô tả hiển thị trên web" (trước là "Thông tin cho khách") của trang món (Kho › Thiết lập › Món & công thức › <món>), ngay dưới thẻ "Thông tin bán".
+ * THONG-TIN-MON-1 · NHAN-RO-1 — khối gập "Mô tả hiển thị trên web" (trước là "Thông tin cho khách") của trang món (Kho › Món & công thức › <món>), ngay dưới thẻ "Thông tin bán".
  * MỘT chỗ sửa mọi thông tin món cho khách (trang Giá bán không còn form). Mở khối mới đọc máy chủ (GET /products/:id/thong-tin — cả món tắt bán);
  * form + nút Lưu riêng của khối (FormThongTinMon), không đi chung thanh Lưu của món. Không quyền sua_mon_gia → chỉ xem. Món chưa lưu → báo lưu trước.
  */

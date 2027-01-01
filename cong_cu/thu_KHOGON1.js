@@ -825,16 +825,15 @@ async function main() {
   muc('[E2 · sao lưu · bộ kiểm] tĩnh');
   const kd = path.join(CLIENT, 'pages', 'Kho');
   const idx = doc(path.join(kd, 'index.jsx'));
-  // KHO-MON-1 D1: hàng chính là mảng TAB_CHINH; Cài đặt kho vào hàng Thiết lập (TAB_THIET_LAP) — cả hàng Thiết lập chỉ chủ / quản lý
-  k('E2a Kho: tab đầu Pha chế (pc) — "Việc hôm nay" dời sang mục Việc (VIEC-DUYET-1), /kho?muc=viec chuyển /viec; Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu theo sau (GON-MENU-1 B4)', /TAB_CHINH = \[[^\n]*\n\s*\{ ma: 'pc'/.test(idx)
-    && !/\{ ma: 'viec'/.test(idx) && /const cu = duongKhoCu\(timKiem\.get\('muc'\)\);\s*if \(cu\) return <Navigate to=\{cu\} replace \/>;/.test(idx)
-    && ['pc', 'ton', 'nh', 'ps', 'dh', 'phieu'].map((m) => idx.indexOf(`ma: '${m}'`)).every((v, i, a) => v > 0 && (i === 0 || v > a[i - 1])));
-  k('E2b tab "Cài đặt kho" chỉ chủ / quản lý (trong hàng Thiết lập, chỉ vẽ khi quanLy)', /TAB_THIET_LAP = \[[^\]]*\{ ma: 'caidat', ten: 'Cài đặt kho' \}/.test(idx)
-    && /quanLy && laThietLap\(tab\)\s*\?\s*<div[^>]*>[\s\S]*?TAB_THIET_LAP/.test(idx) && /tab === 'caidat' && quanLy &&/.test(idx));   // GON-MENU-2: hàng Thiết lập đổi chỗ hàng chính (một hàng một lúc)
+  const mk = doc(path.join(kd, 'mucKho.js'));   // KHO-GON-3: bản đồ mục của màn Kho (thay hai hàng tab)
+  k('E2a (KHO-GON-3) /kho?muc=viec chuyển /viec; nhóm "Làm hằng ngày" theo thứ tự trong ngày: Nhận bàn giao · Pha chế · Nhận hàng · Phát sinh · Đặt hàng · Kiểm kê, rồi Nguyên liệu · Thành phẩm · Phiếu',
+    !/\{ ma: 'viec'/.test(mk) && /const cu = duongKhoCu\(timKiem\.get\('muc'\)\);\s*if \(cu\) return <Navigate to=\{cu\} replace \/>;/.test(idx)
+    && ['bg', 'pc', 'nh', 'ps', 'dh', 'kk', 'ton', 'tp', 'phieu'].map((m) => mk.indexOf(`ma: '${m}'`)).every((v, i, a) => v > 0 && (i === 0 || v > a[i - 1])));
+  k('E2b Cài đặt kho (KHO-GON-3) tách sáu mục, mục nào cũng đòi chủ / quản lý hoặc quyền riêng', ['ncc', 'vcd', 'hhcp', 'khn', 'inphieu', 'bkk'].every((m) => new RegExp(`\\{ ma: '${m}'[^\\n]*quyen: `).test(mk) && new RegExp(`muc === '${m}' && <`).test(idx)));
   const vi = doc(path.join(kd, '..', 'Viec', 'index.jsx'));   // VIEC-DUYET-1: huy hiệu "chưa xem" theo tab Việc hôm nay sang mục Việc
   k('B5f MỘT vòng hỏi 30 s (một setInterval) ở Kho; số chưa xem hỏi theo nhịp ở mục Việc (tab Việc hôm nay)', (idx.match(/setInterval/g) || []).length === 1
     && !/\/kho\/dien-bien\/so/.test(idx) && (vi.match(/setInterval/g) || []).length === 1 && /\/kho\/dien-bien\/so/.test(vi));
-  k('E2c màn mới có: ViecHomNay · KiemKe · CaiDatKho', ['ViecHomNay', 'KiemKe', 'CaiDatKho'].every((f) => fs.existsSync(path.join(kd, f + '.jsx'))));
+  k('E2c màn có đủ: ViecHomNay · KiemKe · ViecCoDinh · KiemHangNgay', ['ViecHomNay', 'KiemKe', 'ViecCoDinh', 'KiemHangNgay'].every((f) => fs.existsSync(path.join(kd, f + '.jsx'))));
   const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
   const vt = (t) => bk.indexOf(`name: '${t}'`);
   k('S1 sao lưu có 5 bảng mới, mẫu việc trước việc', ['kho_viec_mau', 'kho_viec', 'kho_dien_bien', 'kho_dien_bien_xem', 'kho_chot'].every((t) => vt(t) > 0) && vt('kho_viec_mau') < vt('kho_viec'));

@@ -43,7 +43,7 @@ const GOI_Y = { mo_ta: WEB_QUAY, thanh_phan: WEB_QUAY, cong_dung: WEB_QUAY, nhu_
 const BANG = [
   ['pages/Kho/ThongTinKhach.jsx', 'Lưu món trước — rồi mở lại món để nhập mô tả hiển thị trên web.', 1, 'video cho App.'],
   ['pages/Kho/ThongTinKhach.jsx', "baoLoiTu('tải mô tả hiển thị trên web', e)", 1, "baoLoiTu('tải thông tin cho khách', e)"],
-  ['pages/CaiDat/NhomGiaBan.jsx', 'Mô tả hiển thị trên web sửa ở Kho › Thiết lập › Món & công thức › &lt;món&gt;.', 1, 'Thông tin cho khách sửa ở'],
+  ['pages/CaiDat/NhomGiaBan.jsx', 'Mô tả hiển thị trên web sửa ở Kho › Món & công thức › &lt;món&gt;.', 1, 'Thông tin cho khách sửa ở'],
   ['pages/Kho/ToppingMon.jsx', '>Ghi chú nhanh — nút chọn khi gọi món (quầy và App)</h3>', 1, '>Ghi chú nhanh</h3>'],
   ['pages/Kho/SanPham.jsx', '<span className="kho-nho">Ảnh hiện ở quầy và trên App</span>', 2, null],
   ['pages/CaiDat/NhuCau.jsx', '>Gắn nhu cầu cho món — hiển thị trên App + thẻ ⓘ ở quầy</div>', 1, '>Gắn nhu cầu cho món</div>'],

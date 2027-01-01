@@ -451,20 +451,19 @@ async function main() {
   k('D2a2 (QUYEN-THEM-2) thẻ: phiếu phát sinh "− Xuất / hao hụt" gửi qua guiPhieu (hỏi người duyệt khi phiếu chờ duyệt), không còn api.post trần',
     /guiPhieu\('\/kho\/phieu-phat-sinh'/.test(tnl) && !/api\.post\('\/kho\/phieu-phat-sinh'/.test(tnl) && /\{hopChon\}/.test(tnl));
   const ct = doc(path.join(kd, 'ChinhTonTay.jsx'));
-  k('D2b Chỉnh tồn: MỘT khối dùng chung cho Tồn kho và thẻ (/kho/chinh-tay), chỉ hiện khi duoc_chinh_tay', /\/kho\/chinh-tay/.test(ct) && /ChinhTonTay/.test(doc(path.join(kd, 'TonKho.jsx')))
-    && !/\/kho\/chinh-tay/.test(doc(path.join(kd, 'TonKho.jsx'))) && /duoc_chinh_tay/.test(tnl));
+  k('D2b Chỉnh tồn: MỘT khối dùng chung cho Thành phẩm và thẻ (/kho/chinh-tay), chỉ hiện khi duoc_chinh_tay', /\/kho\/chinh-tay/.test(ct) && /<ChinhTonTay\b/.test(doc(path.join(kd, 'ThanhPham.jsx')))
+    && /dl\.duoc_chinh_tay && !chinh/.test(doc(path.join(kd, 'ThanhPham.jsx'))) && !/\/kho\/chinh-tay/.test(doc(path.join(kd, 'ThanhPham.jsx')) + doc(path.join(kd, 'NguyenLieu.jsx'))) && /duoc_chinh_tay/.test(tnl));
   k('D1h thẻ hiện: tồn chữ to, phiếu chờ, Dùng cho món, lô, lịch sử', /Dùng cho món/.test(tnl) && /cho_duyet/.test(tnl) && /lich_su/.test(tnl) && /\.lo\b|lo\.map|\.lo\.map/.test(tnl));
   const idx = doc(path.join(kd, 'index.jsx'));
-  k('D3a điều hướng: ngăn xếp màn, "←" + đường dẫn "›"; nội dung tab ẩn bằng display khi mở thẻ HOẶC phiếu, không còn tháo theo phieuMo',
-    /ngan/.test(idx) && /←/.test(idx) && /' › '/.test(idx) && /display: ngan\.length \|\| phieuMo \? 'none'/.test(idx) && /TheNguyenLieu/.test(idx)
-    && !/!phieuMo && tab ===/.test(idx) && !/!phieuMo && \(tab ===/.test(idx));
+  k('D3a điều hướng (KHO-GON-3): lớp màn nằm trên đường dẫn, MỘT mũi tên; nội dung mục ẩn bằng display khi mở thẻ HOẶC phiếu, không tháo ra', /const dangMo = !!\(phieu \|\| the\);/.test(idx) && /display: dangMo \? 'none' : undefined/.test(idx) && /<TheNguyenLieu\b/.test(idx)
+    && (idx.match(/<NutLui\b/g) || []).length === 1 && !/!phieu && muc ===|!dangMo && muc ===/.test(idx));
   const dsp = doc(path.join(kd, 'DsPhieu.jsx'));
-  k('D3d đóng phiếu / thẻ → màn ghi phiếu dựng lại (key lanDong), Danh sách phiếu · Tồn kho · Nguyên liệu tải lại mà GIỮ bộ lọc (Việc hôm nay dời sang mục Việc — VIEC-DUYET-1)',
-    (idx.match(/key=\{lanDong\} moPhieu=\{moPhieuTuDs\}/g) || []).length === 4 && (idx.match(/lamMoi=\{lanDong\}/g) || []).length === 3 && /\[loc, lamMoi\]/.test(dsp)
-    && ['TonKho', 'NguyenLieu', 'ViecHomNay'].every((f) => /\[lamMoi\]\);/.test(doc(path.join(kd, f + '.jsx')))) && /if \(ngan\.length === 1\) setLanDong/.test(idx));
-  k('D3e vị trí cuộn: nhớ lúc mở phiếu / thẻ từ danh sách, mở thì lên đầu, đóng thì trả lại', /cuon\.current = window\.scrollY/.test(idx)
-    && /window\.scrollTo\(0, cuon\.current\)/.test(idx) && /if \(dangMo\) window\.scrollTo\(0, 0\)/.test(idx));
-  k('D3b mở thẻ từ Tồn kho, Nguyên liệu và dải dưới ngưỡng ở Việc hôm nay', /moThe/.test(doc(path.join(kd, 'TonKho.jsx'))) && /moThe/.test(doc(path.join(kd, 'NguyenLieu.jsx')))
+  k('D3d đóng phiếu / thẻ → màn ghi phiếu dựng lại (key lanDong), Danh sách phiếu · Nguyên liệu tải lại mà GIỮ bộ lọc (Việc hôm nay ở mục Việc — VIEC-DUYET-1)',
+    (idx.match(/key=\{lanDong\} moPhieu=\{moPhieu\}/g) || []).length === 4 && (idx.match(/lamMoi=\{lanDong\}/g) || []).length === 2 && /\[loc, lamMoi\]/.test(dsp)
+    && ['NguyenLieu', 'ViecHomNay'].every((f) => /\[lamMoi\]\);/.test(doc(path.join(kd, f + '.jsx')))) && /if \(truocMo\.current && !dangMo\) \{ setLanDong/.test(idx));
+  k('D3e vị trí cuộn: nhớ theo từng đường dẫn lúc đi sâu vào, mở màn mới thì lên đầu, lùi thì trả lại', /cuon\.current\[search\] = window\.scrollY/.test(idx)
+    && /kieuDi === 'POP' \? cuon\.current\[search\] \|\| 0 : 0/.test(idx) && /window\.scrollTo\(0, y\)/.test(idx));
+  k('D3b mở thẻ từ danh sách Nguyên liệu, ô tìm ở trang Kho và dải dưới ngưỡng ở Việc hôm nay', /moThe\(n\.id, n\.ten\)/.test(doc(path.join(kd, 'NguyenLieu.jsx'))) && /duongKho\(\{ the: n\.id/.test(doc(path.join(kd, 'TrangKho.jsx')))
     && /moThe/.test(doc(path.join(kd, 'ViecHomNay.jsx'))));
   k('D3c lưu xong ở thẻ → về đúng thẻ, tải lại số (xong → tai lại)', /xongViec|veThe|taiLai\(\)/.test(tnl));
   const chung = doc(path.join(kd, 'chung.js'));
@@ -478,10 +477,10 @@ async function main() {
   k('D5 MỘT hàm làm tròn gọn (soGon) ở chung.js; ô sửa công thức + ô sửa phiếu dùng nó, SanPham bỏ bản so() chép', /export const soGon = /.test(chung)
     && /soGon\(d\.luong_hien\)/.test(sp + chung) && /soGon\(d\.luong_hien\)/.test(xp)   /* KHO-MON-1: ô màn món dời sang chung.js (oCua) */ && !/^const so = /m.test(sp));
   k('D5c KHO-MON-1: ô công thức của màn món tạo ở oCua (chung.js) bằng soGon — không chép lại cách làm tròn', /export function oCua\(sp, dl\) \{[\s\S]*soGon\(d\.luong_hien\)/.test(chung));
-  const cd = doc(path.join(kd, 'CaiDatKho.jsx'));
+  const cd = doc(path.join(kd, 'ViecCoDinh.jsx'));
   const dmx = doc(path.join(kd, 'DinhMuc.jsx'));
-  k('E2d (KHO-SUA-LOAT-1 B2) công tắc rời Cài đặt kho + Định mức — Cài đặt kho có dòng dẫn tới "Ai được làm gì"; không còn nhãn ngược "cần duyệt"',
-    /Quản lý › Ai được làm gì/.test(cd) && /settings\?the=permissions/.test(cd) && !/kho_px_nv_can_duyet|nv_can_duyet/.test(cd + dmx)
+  k('E2d (KHO-SUA-LOAT-1 B2) công tắc quyền không nằm ở Kho — Việc cố định có dòng dẫn tới "Ai được làm gì"; không còn nhãn ngược "cần duyệt"',
+    /Cài đặt › Ai được làm gì/.test(cd) && /settings\?the=permissions/.test(cd) && !/kho_px_nv_can_duyet|nv_can_duyet/.test(cd + dmx)
     && !/Nhân viên xuất kho cần duyệt/.test(dmx));
   const css = doc(path.join(kd, 'kho.css'));
   k('C1 màn hẹp: nút − / + ≥ 40 px, thanh nút chính dính đáy, không tràn ngang', /\.kho-nut-so[^}]*min-width: 2\.5rem/.test(css) && /\.kho-chan[^}]*position: sticky[^}]*bottom: 0/.test(css)

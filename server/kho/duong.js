@@ -40,6 +40,7 @@ const loNguyenLieu = require('./loNguyenLieu');   // KHO-THE-1
 const loDaDung = require('./loDaDung');   // KHO-2c
 const anhNguyenLieu = require('./anhNguyenLieu');   // KHO-THE-1
 const quyenKho = require('./quyenKho');   // KHO-SUA-LOAT-1
+const { tomTat } = require('./tomTat');   // KHO-GON-3
 const viecTinh = require('../viec/tinh');   // VIEC-DUYET-1: ai duyệt phiếu kho theo Cài đặt việc
 const viecDuLieu = require('../viec/duLieu');
 const { xacNhanNguoiDuyet } = require('../utils/xacNhanDuyet');   // QUYEN-THEM-2 F2A: CÙNG hàm PIN của /viec/yeu-cau/:id/duyet
@@ -268,7 +269,7 @@ router.put('/dinh-muc', QUAN_LY, async (req, res) => {
     return res.status(400).json({ error: 'Định mức sai: mỗi thứ (0–6 hoặc mọi ngày) một dòng, số phần ≥ 0', code: 'DINH_MUC_SAI' });
   }
   try {
-    const kq = await nk.ghi(req, { cua: 'dinh_muc', man: 'Kho › Định mức', chup: (tx) => nk.chupDong(tx, `SELECT 'dinh_muc:' || ? AS _id,
+    const kq = await nk.ghi(req, { cua: 'dinh_muc', man: 'Kho › Mức cần giữ', chup: (tx) => nk.chupDong(tx, `SELECT 'dinh_muc:' || ? AS _id,
       'Định mức ' || COALESCE((SELECT name FROM pos_products WHERE id = ?), ?) AS _ten,
       (SELECT json_group_array(json_array(d.thu, d.so_luong)) FROM (SELECT * FROM kho_dinh_muc WHERE san_pham_id = ? ORDER BY thu) d) AS dinh_muc`, [spId, spId, spId, spId]) },
     async (tx) => {
@@ -488,6 +489,9 @@ router.get('/nguyen-lieu/:id/the', NHAN_VIEN, async (req, res) => {
 
 router.get('/mon-chua-san', QUAN_LY, doc(() => banHang.monChuaSan(csdl, getNow())));   // KHO-3a A7
 
+// KHO-GON-3: tình trạng từng mục của màn Kho. Số tiền chỉ ở phần chủ quán / quản lý.
+router.get('/tom-tat', NHAN_VIEN, doc(async (req) => ({ data: await tomTat(csdl, { quanLy: VAI_QUAN_LY.includes(req.user.role), luc: getNow() }) })));
+
 // KHO-GON-1: kèm quyền chỉnh tay (nút ở chi tiết một thứ) + mốc lúc đọc (C5 — kiemKe.js).
 router.get('/ton', NHAN_VIEN, doc(async (req) => {
   const luc = getNow();
@@ -533,7 +537,7 @@ router.put('/cai-dat-viec', CHU_QUAN, ghiVaTra(async (req, tx, luc) => {
   if ('so_ca' in b && soCa === undefined) return { loi: [400, { error: 'Số ca là 1 hoặc 2', code: 'CAI_DAT_KHONG_HOP_LE' }] };
   await viec.luuCaiDat(tx, { soCa }, luc);
   return {};
-}, { cua: 'cai_dat_viec', man: 'Kho › Thiết lập', chup: (tx) => nk.chupKhoa(tx, [viec.KHOA_SO_CA]) }));
+}, { cua: 'cai_dat_viec', man: 'Kho › Việc cố định', chup: (tx) => nk.chupKhoa(tx, [viec.KHOA_SO_CA]) }));
 // "Kiểm hằng ngày" từng nguyên liệu (Cài đặt kho). KHO-SUA-LOAT-1 A5: ngưỡng "báo sắp hết" CHỈ sửa ở bảng sửa loạt (ghiNguyenLieu.sua, có lý do)
 // → gửi ton_toi_thieu ở đây = 400 (không còn đường ghi ngưỡng thứ hai).
 router.put('/nguong', QUAN_LY, ghiVaTra(async (req, tx) => {
@@ -546,7 +550,7 @@ router.put('/nguong', QUAN_LY, ghiVaTra(async (req, tx) => {
   }
   for (const d of ds) await tx.run('UPDATE kho_nguyen_lieu SET kiem_hang_ngay = ? WHERE id = ?', [Number(d.kiem_hang_ngay), Number(d.id)]);
   return {};
-}, { cua: 'kiem_hang_ngay', man: 'Kho › Thiết lập', chup: (tx) => nk.chupDong(tx, "SELECT 'nl:' || id AS _id, ten AS _ten, kiem_hang_ngay FROM kho_nguyen_lieu") }));
+}, { cua: 'kiem_hang_ngay', man: 'Kho › Kiểm hằng ngày', chup: (tx) => nk.chupDong(tx, "SELECT 'nl:' || id AS _id, ten AS _ten, kiem_hang_ngay FROM kho_nguyen_lieu") }));
 
 router.get('/kiem-ke', NHAN_VIEN, (req, res, next) => (CHE_DO.includes(req.query.che_do) ? next()
   : res.status(400).json({ error: 'Chế độ là kiemke hoặc bangiao', code: 'CHE_DO_SAI' })), doc((req) => kiemKe.docDanhSach(csdl, req.query.che_do, getNow()).then(kemDonVi('dong'))));

@@ -502,16 +502,17 @@ async function main() {
   const nlC = {};
   try {
     globalThis.localStorage = { getItem: () => null, setItem() {} };
-    const dung = await chayMan('NguyenLieu.jsx', { hieuUng: true, voThem: { 'lucide-react': 'export const Pencil = () => null;',
-      '/ThanhLui': 'export default function ThanhLui() { return null; }', '/AnhNguyenLieu': 'export const AnhNho = () => null;',
+    const dung = await chayMan('NguyenLieu.jsx', { hieuUng: true, voThem: { 'lucide-react': 'export const Pencil = () => null; export const ChevronRight = () => null;',
+      '/AnhNguyenLieu': 'export const AnhNho = () => null;',
       '/SuaLoat': 'export default function SuaLoat() { return null; }' } });
     const ds3 = ['Dừa', 'Ân', 'Ba kích'].map((t, i) => ({ id: i + 1, ten: t, dang_dung: 1, nhom_id: null }));
     globalThis.__SL2.get = (u) => (u === '/kho/nguyen-lieu' ? { nguyen_lieu: ds3, nhom: [], nha_cung_cap: [], duoc_sua: true }
-      : { nguyen_lieu: ds3.map((n) => ({ id: n.id, ton: 1, ton_hien: 1 })), duoc_chinh_tay: true, ton_kiem: [{ nguyen_lieu_id: 2, ton: 0.8, cho: -0.2 }], moc: 7,
+      : { nguyen_lieu: ds3.map((n) => ({ id: n.id, ten: n.ten, dang_dung: 1, ton: 1, ton_hien: 1 })), nhom_nguyen_lieu: [], duoc_chinh_tay: true, ton_kiem: [{ nguyen_lieu_id: 2, ton: 0.8, cho: -0.2 }], moc: 7,
         moc_luc: '2026-12-04T08:00:00', khac: 'không truyền' });
-    const man = dung({ moThe() {} });
+    const P = { quanLy: true, man: null, moThe() {}, moMan: (m) => { P.man = m; }, lui: () => { P.man = null; } };   // KHO-GON-3: lớp màn (man) do index.jsx giữ trên đường dẫn
+    const man = dung(P);
     man.cay(); await man.cho(); await man.cho();
-    man.bam('Sửa hàng loạt');
+    man.bam('Sửa cả loạt');
     const sl = () => man.tim((e) => e.type?.name === 'SuaLoat');
     const tt = () => [sl()?.tenChieu ?? null, (sl()?.ds || []).map((x) => x.ten).join(',')];
     nlC.dau = tt();
@@ -521,7 +522,7 @@ async function main() {
     man.tim((e) => e.type === 'select' && e.props['aria-label'] === 'Sắp xếp').onChange({ target: { value: 'ton' } });
     nlC.sx = tt()[0];
     sl().bamTen(); nlC.lan3 = tt()[0];   // đang "Tồn ít trước": bấm Tên → A→Z
-    sl().thoat(); man.bam('Sửa hàng loạt'); nlC.vaoLai = tt()[0];
+    sl().thoat(); man.bam('Sửa cả loạt'); nlC.vaoLai = tt()[0];
   } catch (e) { nlC.loi = e.message; }
   k('C1c NguyenLieu thật: bấm "Tên" → Z→A (Dừa, Ba kích, Ân) · bấm lại → A→Z · chọn ô sắp xếp → bỏ chiều (null) · đang sắp khác bấm "Tên" → A→Z',
     js(nlC.dau) === js([null, 'Ân,Ba kích,Dừa']) && js(nlC.lan1) === js(['za', 'Dừa,Ba kích,Ân']) && js(nlC.lan2) === js(['az', 'Ân,Ba kích,Dừa'])

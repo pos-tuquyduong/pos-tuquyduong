@@ -102,22 +102,23 @@ const NHOM_QUAN_LY = [
   ] },
 ];
 
-// GON-MENU-1: hai thẻ của Settings đã dời về Kho › Thiết lập — dấu trang cũ `/settings?the=<mã>` tự chuyển (App.jsx). Lối mới ở MỘT chỗ này.
-const THE_DA_DOI = { products: '/kho?muc=nhomgia', inPhieu: '/kho?muc=caidat' };
+// GON-MENU-1: hai thẻ của Settings đã dời về Kho — dấu trang cũ `/settings?the=<mã>` tự chuyển (App.jsx). Lối mới ở MỘT chỗ này.
+const THE_DA_DOI = { products: '/kho?muc=nhomgia', inPhieu: '/kho?muc=inphieu' };
 export const duongMoiCuaThe = (the) => (Object.prototype.hasOwnProperty.call(THE_DA_DOI, the) ? THE_DA_DOI[the] : null);
 
 /** Lưới trang Quản lý: nút cần quyền mà người dùng không có bị ẩn; nhóm hết nút thì ẩn cả nhóm. */
-export function luoiQuanLy(coQuyen) {
-  return NHOM_QUAN_LY.map((g) => ({ ...g, nut: g.nut.filter((n) => hien(coQuyen, n.quyen)) })).filter((g) => g.nut.length > 0);
+export function luoiCua(nhom, coQuyen) {   // màn Kho dùng chung (Kho/mucKho.js — KHO-GON-3)
+  return nhom.map((g) => ({ ...g, nut: g.nut.filter((n) => hien(coQuyen, n.quyen)) })).filter((g) => g.nut.length > 0);
 }
+export const luoiQuanLy = (coQuyen) => luoiCua(NHOM_QUAN_LY, coQuyen);
 
 /** Bỏ dấu + chữ thường: "Giờ Mở Cửa" → "gio mo cua". */
 export const boDau = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
 
 /** Ô tìm nhanh: chuỗi rỗng → đủ nhóm; ngược lại chỉ còn nút của Quản lý có tên / từ khoá chứa chuỗi (không dấu). Quyền áp như luoiQuanLy. GON-MENU-2: không trỏ sang Kho / Khách hàng / Báo cáo. */
-export function timMuc(chuoi, coQuyen) {
+export const timMuc = (chuoi, coQuyen) => timTrong(luoiQuanLy(coQuyen), chuoi);
+export function timTrong(luoi, chuoi) {
   const q = boDau(chuoi);
-  const luoi = luoiQuanLy(coQuyen);
   if (!q) return luoi;
   const khop = (n) => boDau([n.ten, ...n.tuKhoa].join(' ')).includes(q);
   return luoi.map((g) => ({ ...g, nut: g.nut.filter(khop) })).filter((g) => g.nut.length > 0);

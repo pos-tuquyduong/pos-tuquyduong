@@ -327,7 +327,7 @@ async function main() {
     k('C4 trang vẽ: lệnh thử (du_lieu.thu) → chữ IN THỬ cho bill (khung đầu mỗi liên), tem (dòng đầu `dau`), phiếu pha chế (dòng mã tờ `ma`)',
       /d\.thu === true/.test(ve) && ve.includes(`const CHU_IN_THU = '${CHU}'`) && /class="lien">\$\{khung\}/.test(ve) && /\.dau = CHU_IN_THU/.test(ve) && /\.ma = CHU_IN_THU/.test(ve));
     k('C5 XemPhieu có prop `mau`: không gọi POST /kho/phieu/:id/in (không đếm lần in) khi in mẫu; nạp CSS in của phiếu kho', /\bmau\b/.test(xem) && /onClick=\{\(\) => \(mau \? setKho\(k\) : inRa\(k\)\)\}/.test(xem) && /import '\.\/inPhieuKho\.css'/.test(xem)
-      && /const lui = mau \? null/.test(xem));
+      && !/NutLui|ThanhLui/.test(xem));   // KHO-GON-3: mũi tên ở đầu màn Kho, phiếu mẫu không có nút lùi nào
     k('C6 Cài đặt › In phiếu: hai nút "In thử A5" / "In thử A4", vẽ bằng XemPhieu (không chép khuôn) với PHIEU_MAU', /<XemPhieu [^>]*\bmau=\{PHIEU_MAU\}/.test(cd) && /NHAN_NUT_THU = \{ a5: 'In thử A5', a4: 'In thử A4' \}/.test(xem));
     const P = await import(pathToFileURL(path.join(CS, 'utils', 'inPhieu.js')).href);
     const m = P.PHIEU_MAU;
@@ -384,18 +384,15 @@ async function main() {
       const goiIn = [];
       m.on('pageerror', (e) => loiTrang.push(String(e).slice(0, 120)));
       m.on('request', (r) => { if (/\/kho\/phieu\/[^/]+\/in$/.test(r.url())) goiIn.push(r.method()); });
-      await m.goto(`http://127.0.0.1:${A.cong}/kho`);
-      for (const ten of ['Thiết lập', 'Cài đặt kho']) {
-        const nut = m.getByRole('button', { name: new RegExp(ten) }).first();
-        await nut.waitFor({ timeout: 8000 }).catch(() => {});
-        if (await nut.count()) { await nut.click(); await m.waitForTimeout(800); }
-      }
+      await m.goto(`http://127.0.0.1:${A.cong}/settings?the=inPhieu`);
+      await m.waitForURL(/\/kho\?muc=inphieu/, { timeout: 8000 }).catch(() => {});   // KHO-GON-3: dấu trang cũ của Cài đặt → mục In phiếu kho
+      await m.getByRole('button', { name: /In thử A5/ }).first().waitFor({ timeout: 8000 }).catch(() => {});
       const chu = (await m.innerText('body')).replace(/\s+/g, ' ');
       const nutA5 = m.getByRole('button', { name: /In thử A5/ }).first();
       const co = (await nutA5.count()) > 0 && (await m.getByRole('button', { name: /In thử A4/ }).count()) > 0;
       if (co) { await nutA5.click(); await m.waitForTimeout(800); }
       const daIn = await m.evaluate(() => window.__inSo);
-      k('V4 Kho › Thiết lập › Cài đặt kho › In phiếu: có "In thử A5" + "In thử A4" và chữ IN THỬ của phiếu mẫu; bấm A5 → hộp in mở đúng 1 lần; KHÔNG gọi POST /in; trang không lỗi',
+      k('V4 Kho › In phiếu kho (mở bằng dấu trang cũ): có "In thử A5" + "In thử A4" và chữ IN THỬ của phiếu mẫu; bấm A5 → hộp in mở đúng 1 lần; KHÔNG gọi POST /in; trang không lỗi',
         co && /IN THỬ — KHÔNG PHẢI PHIẾU/.test(chu) && daIn === 1 && goiIn.length === 0 && loiTrang.length === 0, `${co} ${daIn} ${goiIn} ${loiTrang} | ${chu.slice(0, 200)}`);
     } finally { await trinhDuyet.close(); }
   });

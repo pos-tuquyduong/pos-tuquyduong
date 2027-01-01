@@ -344,8 +344,7 @@ async function main() {
     const dinhNghia = ['kho/duong.js', 'kho/tinh.js', 'routes/products.js'].map((f) => (docTep('server', ...f.split('/')).match(/const soKhongAm = \(/g) || []).length);
     k('L1 soKhongAm MỘT định nghĩa (kho/tinh.js) — duong.js + products.js dùng chung (LUAT §2)', js(dinhNghia) === '[0,1,0]', js(dinhNghia));
     // KHO-THE-1 (LUAT §6.8): form thêm / sửa bỏ — "+ Thêm" mở THẺ (thanh lui của thẻ do index.jsx vẽ); NguyenLieu.jsx còn ThanhLui ở Nhóm & nhà cung cấp
-    k('D3c thêm / sửa nguyên liệu: "+ Thêm" mở thẻ (moThe(\'moi\')) có ThanhLui ở trên (index.jsx); Nhóm & nhà cung cấp có ThanhLui', /moThe\('moi'/.test(kho('NguyenLieu.jsx'))
-      && (kho('NguyenLieu.jsx').match(/<ThanhLui\b/g) || []).length >= 1 && /<ThanhLui\b[^\n]*\/>\s*<TheNguyenLieu\b/.test(kho('index.jsx')));
+    k('D3c thêm / sửa nguyên liệu: "+ Thêm" mở thẻ (moThe(\'moi\')); không tệp nào của Kho còn thanh lùi riêng (KHO-GON-3: một mũi tên ở đầu màn)', /moThe\('moi'/.test(kho('NguyenLieu.jsx')) && !/<ThanhLui\b/.test(kho('NguyenLieu.jsx') + kho('index.jsx')));
     const ton = await goi('ql', 'GET', '/pos/kho/ton');
     k('A3i Tồn kho chỉ vẽ tab nhóm CÓ thành phẩm (như Pha chế) — không tab rỗng (vd nhóm Cà phê KM1 chưa có món làm sẵn)', (ton.j.nhom_cong_thuc || []).length > 0
       && (ton.j.nhom_cong_thuc || []).every((n) => (ton.j.thanh_pham || []).some((m) => m.nhom_id === n.id)), js(ton.j.nhom_cong_thuc));
@@ -500,24 +499,22 @@ async function main() {
   muc('[Màn] dò nguồn client/src/pages/Kho');
   await chay('MAN', async () => {
     const idx = kho('index.jsx');
-    const tabs = (idx.match(/const TAB_CHINH = \[([\s\S]*?)\];/) || [])[1] || '';
-    const con = (idx.match(/const TAB_THIET_LAP = \[([\s\S]*?)\];/) || [])[1] || '';
+    const mk = kho('mucKho.js');   // KHO-GON-3: bốn nhóm mục thay hai hàng tab
+    const con = (mk.split("ten: 'Món bán', icon")[1] || '').split('].map(')[0];
     const ten = (s) => [...s.matchAll(/ten: '([^']+)'/g)].map((m) => m[1]);
-    k('D1a hàng chính (GON-MENU-1 B4, chủ quán 2A; VIEC-DUYET-1: Việc hôm nay dời sang mục Việc): Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu', js(ten(tabs)) === js(['Pha chế', 'Tồn kho', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Phiếu']), js(ten(tabs)));
-    k('D1b Thiết lập (chỉ chủ / quản lý) → Món & công thức · Giá bán (GON-MENU-1; GON-MENU-2 đổi tên) · Nguyên liệu · Nhà cung cấp (KHO-SUA-LOAT-1 E0) · Định mức · Hao hụt (HAO-HUT-1) · Cài đặt kho', js(ten(con)) === js(['Món & công thức', 'Giá bán', 'Nguyên liệu', 'Nhà cung cấp', 'Định mức', 'Hao hụt', 'Cài đặt kho'])
-      && /quanLy && [^\n]*> Thiết lập<\/button>/.test(idx), js(ten(con)));
+    k('D1a nhóm việc hằng ngày và nhóm Xem kho (KHO-GON-3)', js(ten(mk.split("ten: 'Làm hằng ngày', icon")[1].split("ten: 'Món bán', icon")[0]).filter((x) => x !== 'Xem kho')) === js(['Nhận bàn giao', 'Pha chế', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Kiểm kê cuối ngày', 'Nguyên liệu', 'Thành phẩm', 'Phiếu kho', 'Hao hụt']));
+    k('D1b nhóm Món bán và Cài đặt kho (chỉ chủ / quản lý: mục nào cũng có quyền)', js(ten(con).filter((x) => x !== 'Cài đặt kho')) === js(['Món & công thức', 'Giá bán', 'Mức cần giữ', 'Nhà cung cấp', 'Việc cố định', 'Hao hụt cho phép', 'Kiểm hằng ngày', 'In phiếu kho', 'Bán không kiểm kho'])
+      && (con.match(/\{ ma: '/g) || []).length === (con.match(/\{ ma: '[^\n]*quyen: /g) || []).length, js(ten(con)));
     const viecIdx = docTep('client', 'src', 'pages', 'Viec', 'index.jsx');   // VIEC-DUYET-1: huy hiệu Việc đi cùng tab Việc hôm nay sang mục Việc
-    k('D1c không còn "Nhập từ SX", "Chưa sẵn sàng bán" trong Kho/index.jsx; huy hiệu Phiếu giữ ở Kho, huy hiệu Việc ở mục Việc', !/Nhập từ SX|Chưa sẵn sàng bán|NhapSx|ChuaSan/.test(idx)
-      && /choDuyet\.length > 0/.test(idx) && !/soMoi > 0/.test(idx) && /soMoi > 0/.test(viecIdx));
-    k('D1d đổi tab khi còn thay đổi chưa lưu → hỏi (coChuaLuu) bằng hộp trong màn', /coChuaLuu\(\)/.test(idx) && /<HopHoi\b/.test(idx));
+    k('D1c không còn "Nhập từ SX", "Chưa sẵn sàng bán" trong Kho/index.jsx; số phiếu chờ ở dòng Phiếu kho (TrangKho), huy hiệu Việc ở mục Việc', !/Nhập từ SX|Chưa sẵn sàng bán|NhapSx|ChuaSan/.test(idx)
+      && /soChoDuyet=\{choDuyet\.length\}/.test(idx) && /soChoDuyet > 0 \? \{ chu: `\$\{soChoDuyet\} chờ duyệt`, xau: true \}/.test(kho('TrangKho.jsx')) && !/soMoi > 0/.test(idx) && /soMoi > 0/.test(viecIdx));
+    k('D1d sang mục khác khi còn thay đổi chưa lưu → hỏi bằng hộp chung (diHoacHoi; mũi tên: NutLui)', /const diHoi = \(q\) => diHoacHoi\(\(\) => di\(q\)\);/.test(idx) && /moTab=\{\(m\) => diHoi\(\{ muc: m \}\)\}/.test(idx));
     const spx = kho('SanPham.jsx');
-    k('C1a thanh trên: ThanhLui "Món & công thức" + đường dẫn "Kho › Thiết lập › Món & công thức ›"', /<ThanhLui\b/.test(spx) && /Món & công thức/.test(spx) && /Kho › Thiết lập › Món & công thức ›/.test(spx));
-    k('C1b chưa lưu mà bấm ← → hộp hỏi "Chưa lưu thay đổi" trong màn; không window.confirm / alert ở các file Kho mới', /Chưa lưu thay đổi/.test(spx) && /<HopHoi\b/.test(spx)
-      && !['SanPham.jsx', 'DanhSachMon.jsx', 'KhoiCongThuc.jsx', 'ToppingMon.jsx', 'ThanhLui.jsx', 'index.jsx'].some((f) => /window\.(confirm|alert)\(/.test(kho(f))));
+    k('C1a món đang sửa nằm trên đường dẫn (?mon=), mũi tên và tiêu đề do index.jsx vẽ; màn món không tự giữ', /chon=\{mon\}/.test(idx) && /export default function SanPham\(\{ vaiTro, hasPermission, chon, moMon, dong \}\)/.test(spx) && !/useState\(null\);   \/\/ id món/.test(spx));
+    k('C1b chưa lưu mà bấm ← → hộp hỏi chung: màn món ghi sổ chưa lưu (ThanhLuu id kho-mon), NutLui hỏi (diHoacHoi); không window.confirm / alert ở các file Kho', /<ThanhLuu id="kho-mon" coDoi=\{coDoi\}/.test(spx) && /onClick=\{\(\) => \(lui \? lui\(\) : diHoacHoi\(ve\)\)\}/.test(docTep('client', 'src', 'components', 'NutLui.jsx'))
+      && !['SanPham.jsx', 'DanhSachMon.jsx', 'KhoiCongThuc.jsx', 'ToppingMon.jsx', 'TrangKho.jsx', 'NguyenLieu.jsx', 'index.jsx'].some((f) => /window\.(confirm|alert)\(/.test(kho(f))));
     k('C1c rời / tải lại trang khi có thay đổi → beforeunload (Q4), gắn khi coDoi', /window\.addEventListener\('beforeunload', chan\)/.test(spx) && /if \(!coDoi\) return undefined;/.test(spx));
-    const tl = kho('ThanhLui.jsx');
-    k('C1d ThanhLui: nút ← + chữ ẩn ở màn hẹp (kho-lui-chu) + dòng đường dẫn kho-duong-dan', /←/.test(tl) && /kho-lui-chu/.test(tl) && /kho-duong-dan/.test(tl)
-      && /\.kho-lui-chu[^}]*display: none/.test(kho('kho.css')));
+    k('C1d thanh lùi riêng của Kho đã bỏ hẳn (tệp + luật CSS)', !coTep('client', 'src', 'pages', 'Kho', 'ThanhLui.jsx') && !/kho-lui-chu|kho-duong-dan|kho-thanh-lui/.test(kho('kho.css')));
     k('C2a thanh Lưu chung (ThanhLuu: "Có thay đổi chưa lưu" · Bỏ · Lưu) chỉ hiện khi có thay đổi; MỘT lời gọi /kho/mon', /<ThanhLuu\b/.test(spx) && /useThayDoi/.test(spx)
       && (spx.match(/\/kho\/mon/g) || []).length >= 1 && !/\/products\/price|productsApi\.update|\/kho\/san-pham\/\$\{[^}]*\}`, \{ kieu/.test(spx));
     // 7 ô của khối công thức: 2 chip cách làm (một chỗ kieuNut) · ô số · nút ✕ · hạn · mẻ ra · ghi chú mẻ · cho bán khi thiếu
@@ -543,9 +540,8 @@ async function main() {
     k('A2b ô chọn nhóm của món có "+ Tạo nhóm mới…"', /\+ Tạo nhóm mới…/.test(spx));
     k('A1c danh sách xếp theo nhom_mon (category), "Chưa xếp nhóm" cuối; không còn nhom_id công thức', /nhom_mon/.test(dsm) && /Chưa xếp nhóm/.test(dsm) && !/nhom_id/.test(dsm + spx));
     k('A3h Định mức sửa % lệch qua PUT /products/nhom/:ma (không còn /kho/nhom-cong-thuc)', /\/products\/nhom\/\$\{/.test(kho('DinhMuc.jsx')) && !/nhom-cong-thuc/.test(kho('DinhMuc.jsx')));
-    k('D3a XemPhieu và Nguyên liệu (danh mục) có ThanhLui ở trên, không còn nút "Quay lại" / "Xong" cuối', /<ThanhLui\b/.test(kho('XemPhieu.jsx')) && !/>Quay lại</.test(kho('XemPhieu.jsx'))
-      && /<ThanhLui\b/.test(kho('NguyenLieu.jsx')) && !/>Xong</.test(kho('NguyenLieu.jsx')));
-    k('D3b index.jsx: thẻ nguyên liệu dùng ThanhLui (không tự vẽ nút ← lần hai)', /<ThanhLui\b/.test(idx) && !/className="btn btn-outline" onClick=\{luiNgan\}/.test(idx));
+    k('D3a XemPhieu và Nguyên liệu không có nút "Quay lại" / "Xong" / "← …" riêng', !/>Quay lại<|>\s*← /.test(kho('XemPhieu.jsx')) && !/>Xong<|>\s*← /.test(kho('NguyenLieu.jsx')));
+    k('D3b index.jsx: một NutLui cho mọi màn con, đích = lớp màn ngay dưới', (idx.match(/<NutLui\b/g) || []).length === 1 && /<NutLui den=\{cha\.duong\}/.test(idx));
   });
 
   sv.close();

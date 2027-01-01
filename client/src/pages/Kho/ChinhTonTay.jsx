@@ -1,5 +1,5 @@
 /**
- * KHO-GON-1 (tách KHO-GON-2) — khối "Chỉnh tồn tay" dùng CHUNG cho Tồn kho và thẻ nguyên liệu: số đang có thật + lý do → phiếu KK (POST /kho/chinh-tay).
+ * KHO-GON-1 (tách KHO-GON-2) — khối "Chỉnh tồn tay" dùng CHUNG cho Thành phẩm và thẻ nguyên liệu: số đang có thật + lý do → phiếu KK (POST /kho/chinh-tay).
  * ton = phản hồi GET /kho/ton (duoc_chinh_tay, ton_kiem, moc, moc_luc — máy chủ kiểm mốc C5). Quyền do máy chủ kiểm (chủ quán; quản lý khi được bật).
  */
 import { useState } from 'react';

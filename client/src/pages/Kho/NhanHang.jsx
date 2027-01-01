@@ -21,7 +21,7 @@ const dongMoi = (n, datHien = null) => ({ nguyen_lieu_id: n.id, ten: n.ten, don_
 /** KHO-DON-VI-1: số nhận theo đơn vị HIỆN (để so với số đặt) — chỉ để hiện, máy chủ tự đổi lại. */
 const nhanHien = (d) => docSoLuong(d.nhan, d, d.don_vi_chon?.length ? d.dv : undefined).so_hien ?? NaN;   // KHO-DON-VI-2: một lần đọc (cùng phép dongSo); rỗng / lỗi → NaN
 
-export default function NhanHang({ moPhieu, quanLy = false }) {
+export default function NhanHang({ moPhieu, quanLy = false, datLui = () => {} }) {   // datLui: mũi tên ở đầu màn về danh sách đơn (index.jsx)
   const [gy, setGy] = useState(null);
   const [cheDo, setCheDo] = useState(null);   // null | 'don' | 'le'
   const [don, setDon] = useState(null);
@@ -34,6 +34,7 @@ export default function NhanHang({ moPhieu, quanLy = false }) {
   const [dangGui, setDangGui] = useState(false);
   const [maGui, setMaGui] = useState(maGuiMoi);
 
+  useEffect(() => { datLui(cheDo ? () => setCheDo(null) : null); return () => datLui(null); }, [cheDo, datLui]);
   useEffect(() => { api.get('/kho/goi-y-nhap').then(setGy).catch((e) => setLoi(e.message)); }, []);
   if (!gy) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   const nl = gy.nguyen_lieu.map((n) => ({ ...n, don_vi: n.don_vi_hien || n.don_vi_luu }));
@@ -133,7 +134,7 @@ export default function NhanHang({ moPhieu, quanLy = false }) {
   }
   return (
     <div className="kho-nhan">
-      <div className="kho-hang"><button className="btn btn-outline" onClick={() => setCheDo(null)}>← Quay lại</button><b>{don ? `Nhận theo đơn ${don.so_phieu}` : 'Mua lẻ'}</b></div>
+      <div className="kho-hang"><b>{don ? `Nhận theo đơn ${don.so_phieu}` : 'Mua lẻ'}</b></div>
       <p className="kho-ghi-chu-so">{ghiChuSo(dong.some((d) => d.don_vi_chon?.length))}</p>
       {don && (
         <>

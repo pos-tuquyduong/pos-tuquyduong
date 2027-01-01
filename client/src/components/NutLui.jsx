@@ -2,7 +2,8 @@
  * GIAO-DIEN-5 A1 — nút ← chung của màn con (màn KHÔNG nằm trong menu chính): đứng bên trái tiêu đề, cao ≥ 44 px.
  * Dùng: <NutLui den="/quan-ly" ten="Cài đặt" />. Điện thoại chỉ còn mũi tên (chữ ẩn bằng CSS, aria-label giữ nguyên).
  * Đi về đâu: nếu màn đứng ngay trước CHÍNH LÀ đích → lùi một bước lịch sử (giữ cuộn, bộ lọc của màn trước); không thì đi thẳng tới đích
- * (mở bằng đường dẫn, tải lại trang, hoặc trước đó là một thẻ khác) — nhãn "← Cài đặt" luôn đúng với nơi tới.
+ * (mở bằng đường dẫn, tải lại trang, hoặc trước đó là một thẻ khác) — nhãn "← Cài đặt" luôn đúng với nơi tới. Đi thẳng tới đích thì THẾ CHỖ màn đang mở
+ * (KHO-GON-3): bấm ← tiếp không quay ngược lại màn vừa rời.
  */
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -20,14 +21,21 @@ export const quyetDinhLui = (truoc, den, veTruoc = false) => (truoc && (veTruoc 
 export function useGhiDuongTruoc() {
   const { pathname, search } = useLocation();   // cả search: đổi thẻ ?the= bằng Link cùng đường dẫn vẫn là đổi màn
   const hienTai = useRef(null);
-  useEffect(() => { duongTruoc = hienTai.current; hienTai.current = pathname + search; }, [pathname, search]);
+  // window.history.state.idx (react-router ghi, tải lại trang vẫn còn): 0 = màn đầu tiên — không có gì để lùi về, kể cả khi vừa đổi màn bằng thế chỗ.
+  // Vừa tải lại trang giữa chừng: có màn trước nhưng không biết là màn nào → '?' (chỉ nút veTruoc lùi, nút có đích cố định vẫn đi thẳng tới đích).
+  useEffect(() => { const idx = window.history?.state?.idx; duongTruoc = idx > 0 ? hienTai.current ?? '?' : null; hienTai.current = pathname + search; }, [pathname, search]);
 }
 
-export default function NutLui({ den, ten, veTruoc = false, chiDienThoai = false }) {   // chiDienThoai: máy tính đã có lối ở thanh trái → chỉ hiện ở ≤ 768 px
+/** Hàm lùi một bước, cùng luật với nút ← — cho màn tự lùi sau khi làm xong việc (lưu, xoá, chốt). */
+export function useLui(den, veTruoc = false) {
   const navigate = useNavigate();
-  const ve = () => navigate(quyetDinhLui(duongTruoc, den, veTruoc));   // navigate(-1) hoặc navigate('/đích')
+  return () => navigate(quyetDinhLui(duongTruoc, den, veTruoc), { replace: true });   // navigate(-1) bỏ qua replace; navigate('/đích') thế chỗ màn đang mở
+}
+
+export default function NutLui({ den, ten, veTruoc = false, chiDienThoai = false, lui = null }) {   // lui: màn đang ở bước 2, 3… của cùng một việc → ← về bước trước, không rời màn. chiDienThoai: máy tính đã có lối ở thanh trái → chỉ hiện ở ≤ 768 px
+  const ve = useLui(den, veTruoc);
   return (
-    <button type="button" className={`nut-lui${chiDienThoai ? ' nut-lui-dt' : ''}`} onClick={() => diHoacHoi(ve)} aria-label={`Quay lại ${ten}`}>
+    <button type="button" className={`nut-lui${chiDienThoai ? ' nut-lui-dt' : ''}`} onClick={() => (lui ? lui() : diHoacHoi(ve))} aria-label={`Quay lại ${ten}`}>
       <ArrowLeft size={20} aria-hidden="true" />
       <span className="nut-lui-chu">{ten}</span>
     </button>

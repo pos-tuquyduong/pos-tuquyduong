@@ -496,7 +496,7 @@ async function main() {
       && !Object.values(globalThis.__TT.so).some(Boolean), js([doi2, globalThis.__TT.so]));
     // F3 SanPham: lui đọc sổ chưa lưu (form mô tả nằm ngoài f của món)
     const sp = doc(path.join(CLIENT, 'pages', 'Kho', 'SanPham.jsx'));
-    k('F3 Kho › món: nút lui hỏi khi món có đổi HOẶC sổ chưa lưu có mục (form mô tả) — nhánh hỏi chỉ mở hộp, [đồng ý] mới dong()', /const lui = \(\) => \(\(coDoi \|\| coChuaLuu\(\)\)[^\n]*\n\s*\? setHoi\(\{[^\n]*onDongY: dong \}\)\n\s*: dong\(\)\);/.test(sp) && /import \{[^}]*coChuaLuu[^}]*\} from '..\/..\/components\/thayDoiKho\.js'/.test(sp));
+    k('F3 Kho › món (KHO-GON-3): mũi tên ở đầu màn là NutLui chung nên hỏi khi sổ chưa lưu có mục — gồm cả món (ThanhLuu kho-mon) lẫn form mô tả; màn món không còn nút lùi riêng bỏ qua sổ', /<ThanhLuu id="kho-mon" coDoi=\{coDoi\}/.test(sp) && !/const lui =/.test(sp) && /<NutLui den=\{cha\.duong\}/.test(doc(path.join(CLIENT, 'pages', 'Kho', 'index.jsx'))));
     // F4 NutLui: sổ có mục → hộp, không đi; [Bỏ thay đổi] → đi; sổ rỗng → đi ngay
     const manL = await chayMan(path.join(CLIENT, 'components', 'NutLui.jsx'));
     const l1 = await manL({ den: '/quan-ly', ten: 'Quản lý' }, async () => ({}), { 'thong-tin-quan': true });

@@ -90,8 +90,8 @@ async function phanClient() {
     for (const chuoi of ['nhóm món', 'giá bán', 'in phiếu kho', 'danh sách khách', 'nhóm đặc biệt', 'món tặng khách mới', 'công thức', 'nguyên liệu']) {
       k(`A4 gõ "${chuoi}" → KHÔNG ra lối nào (Kho / Khách hàng không còn trong ô tìm của Quản lý)`, lois(chuoi).length === 0, js(lois(chuoi)));
     }
-    k('A4b lối mới của hai thẻ dời nằm trong Kho (?muc=nhomgia / ?muc=caidat), khách hàng ở /customers',
-      den('products') === '/kho?muc=nhomgia' && den('inPhieu') === '/kho?muc=caidat', js([den('products'), den('inPhieu')]));
+    k('A4b lối mới của hai thẻ dời nằm trong Kho (?muc=nhomgia / ?muc=inphieu), khách hàng ở /customers',
+      den('products') === '/kho?muc=nhomgia' && den('inPhieu') === '/kho?muc=inphieu', js([den('products'), den('inPhieu')]));
     const q = chiCo('view_reports');
     k('A4e không có quyền manage_settings: "giá bán" / "in phiếu kho" / "danh sách khách" KHÔNG ra lối nào; "pin" của chủ quán vẫn ra (K5 — ô tìm chạy với nút của Quản lý)',
       tim('giá bán', q) === null && tim('in phiếu kho', q) === null && tim('danh sách khách', q) === null && tim('pin', chuQuan)?.to === '/settings?the=pin', js([tim('giá bán', q), tim('in phiếu kho', q)]));
@@ -100,22 +100,21 @@ async function phanClient() {
   });
   thu('B3 hàm', () => {
     const den = f(menu, 'duongMoiCuaThe');
-    k('B3a thẻ cũ products → /kho?muc=nhomgia · inPhieu → /kho?muc=caidat', den('products') === '/kho?muc=nhomgia' && den('inPhieu') === '/kho?muc=caidat');
+    k('B3a thẻ cũ products → /kho?muc=nhomgia · inPhieu → /kho?muc=inphieu (KHO-GON-3: mục riêng)', den('products') === '/kho?muc=nhomgia' && den('inPhieu') === '/kho?muc=inphieu');
     k('B3b thẻ khác (tiers, goiNap, pin, signup), rỗng, lạ → null (không chặn nhầm luồng hợp lệ — K5)', ['tiers', 'goiNap', 'pin', 'signup', 'loyalty', '', null, undefined, 'constructor', '__proto__'].every((t) => den(t) === null), js(['tiers', 'goiNap', '', null, 'constructor'].map(den)));
   });
 
   muc('[B] Kho › Thiết lập — thứ tự tab, "Nhóm & giá bán" một định nghĩa, "In phiếu kho" ở Cài đặt kho, lối cũ chuyển đúng');
-  const idx = sx('pages', 'Kho', 'index.jsx'), st = sx('pages', 'Settings.jsx'), cd = sx('pages', 'Kho', 'CaiDatKho.jsx'), app = sx('App.jsx');
-  const mang = (ten) => (idx.match(new RegExp('const ' + ten + ' = \\[([\\s\\S]*?)\\];')) || [])[1] || '';
+  const idx = sx('pages', 'Kho', 'index.jsx'), st = sx('pages', 'Settings.jsx'), mk = sx('pages', 'Kho', 'mucKho.js'), app = sx('App.jsx');
+  const nhomMuc = (ten) => (mk.split(`ten: '${ten}', icon`)[1] || '').split(/\n\s*\] \}/)[0];   // KHO-GON-3: bốn nhóm mục thay hai hàng tab
   const tenTab = (m) => [...m.matchAll(/ten: '([^']*)'/g)].map((x) => x[1]);
   const maTab = (m) => [...m.matchAll(/ma: '([^']*)'/g)].map((x) => x[1]);
-  k('B4 hàng chính Kho: Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu (rồi nút Thiết lập; VIEC-DUYET-1: Việc hôm nay dời sang mục Việc)',
-    js(tenTab(mang('TAB_CHINH'))) === js(['Pha chế', 'Tồn kho', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Phiếu']) && /Thiết lập<\/button>/.test(idx), js(tenTab(mang('TAB_CHINH'))));
-  k('B1a Thiết lập: "Giá bán" (nhomgia; GON-MENU-2 đổi tên) ngay SAU "Món & công thức" (sp), trước Nguyên liệu',
-    js(maTab(mang('TAB_THIET_LAP')).slice(0, 3)) === js(['sp', 'nhomgia', 'nl']) && tenTab(mang('TAB_THIET_LAP'))[1] === 'Giá bán', js(maTab(mang('TAB_THIET_LAP'))));
-  k('B1b tab nhomgia đòi quyền sua_mon_gia (QUYEN-RA-1 L22 — cùng cổng máy chủ giá) và hàng tab lọc theo quyền đó',
-    /ma: 'nhomgia', ten: 'Giá bán', quyen: 'sua_mon_gia'/.test(idx) && /!t\.quyen \|\| hasPermission\(t\.quyen\)/.test(idx));
-  k('B1c Kho vẽ thành phần dùng chung: tab === \'nhomgia\' && quanLy → <NhomGiaBan />', /tab === 'nhomgia' && quanLy && <NhomGiaBan\b/.test(idx) && /import NhomGiaBan from '\.\.\/CaiDat\/NhomGiaBan'/.test(idx));
+  k('B4 (KHO-GON-3) nhóm "Làm hằng ngày" sáu việc theo thứ tự trong ngày · "Xem kho" bốn mục', js(tenTab(nhomMuc('Làm hằng ngày'))) === js(['Nhận bàn giao', 'Pha chế', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Kiểm kê cuối ngày'])
+    && js(tenTab(nhomMuc('Xem kho'))) === js(['Nguyên liệu', 'Thành phẩm', 'Phiếu kho', 'Hao hụt']), js([tenTab(nhomMuc('Làm hằng ngày')), tenTab(nhomMuc('Xem kho'))]));
+  k('B1a "Giá bán" (nhomgia) ngay SAU "Món & công thức" (sp) trong nhóm Món bán', js(maTab(nhomMuc('Món bán'))) === js(['sp', 'nhomgia', 'dm']) && tenTab(nhomMuc('Món bán'))[1] === 'Giá bán', js(maTab(nhomMuc('Món bán'))));
+  k('B1b mục nhomgia đòi quyền sua_mon_gia (QUYEN-RA-1 L22 — cùng cổng máy chủ giá) VÀ vai chủ / quản lý; danh sách lọc theo quyền đó',
+    /ma: 'nhomgia', ten: 'Giá bán', icon: 'Tag', quyen: 'sua_mon_gia'/.test(mk) && /quyenTrongKho = \(quanLy, coQuyen\) => \(q\) => quanLy && \(q === QL \|\| coQuyen\(q\)\)/.test(mk));
+  k('B1c Kho vẽ thành phần dùng chung: muc === \'nhomgia\' → <NhomGiaBan />', /muc === 'nhomgia' && <NhomGiaBan \/>/.test(idx) && /import NhomGiaBan from '\.\.\/CaiDat\/NhomGiaBan'/.test(idx));
   const nhomGia = sx('pages', 'CaiDat', 'NhomGiaBan.jsx');
   const tatCa = cayFile(SRC).map((p) => [path.relative(SRC, p), sach(fs.readFileSync(p, 'utf8'))]);
   const dinhNghia = (re) => tatCa.filter(([, s]) => re.test(s)).map(([p]) => p);
@@ -129,14 +128,13 @@ async function phanClient() {
   k('B1j thẻ signup của Settings còn nguyên danh sách tick + nút "Lưu nhóm sản phẩm" (dùng products / signupGroupMembers của Settings) — K5',
     /Lưu nhóm sản phẩm/.test(st) && /products\.map\(p =>/.test(st) && /signupGroupMembers\.has\(uid\)/.test(st));
   k('B1i công tắc hiện quầy / App ở bút chì nhóm chỉ sửa được khi sua_mon_gia (duocSua — QUYEN-RA-1 tách khỏi manage_settings)', /const duocSua = hasPermission\('sua_mon_gia'\)/.test(sx('pages', 'Kho', 'DanhSachMon.jsx')));
-  k('B2a Cài đặt kho vẽ <InPhieu /> nguyên vẹn, đòi manage_settings', /import InPhieu from '\.\.\/CaiDat\/InPhieu'/.test(cd) && /hasPermission\('manage_settings'\) && <InPhieu \/>/.test(cd), '');
-  k('B2b "In phiếu kho" là phần CUỐI của Cài đặt kho (sau bảng ngưỡng)', cd.lastIndexOf('<InPhieu') > cd.lastIndexOf('Lưu ngưỡng') && cd.lastIndexOf('<InPhieu') > 0);
+  k('B2a Kho › In phiếu kho vẽ <InPhieu /> nguyên vẹn, mục đòi manage_settings', /import InPhieu from '\.\.\/CaiDat\/InPhieu'/.test(idx) && /muc === 'inphieu' && <InPhieu \/>/.test(idx) && /ma: 'inphieu', ten: 'In phiếu kho', icon: 'Printer', quyen: 'manage_settings'/.test(mk));
+  k('B2b "In phiếu kho" là một mục riêng trong nhóm Cài đặt kho (KHO-GON-3), chỉ vẽ ở MỘT chỗ', maTab(nhomMuc('Cài đặt kho')).includes('inphieu') && tatCa.filter(([, s]) => /<InPhieu\b/.test(s)).length === 1, js(maTab(nhomMuc('Cài đặt kho'))));
   k('B2c Settings.jsx hết thẻ inPhieu: không import InPhieu, không tab === \'inPhieu\', không khoá inPhieu trong TAB_PERMISSION / NHOM_THE', !/InPhieu|'inPhieu'|inPhieu:/.test(st), js(st.match(/InPhieu|'inPhieu'|inPhieu:/g)));
   k('B3c App.jsx: route settings tự chuyển thẻ cũ bằng duongMoiCuaThe (Navigate replace), thẻ khác vẫn mở Settings',
     /import \{[^}]*\bduongMoiCuaThe\b[^}]*\} from '\.\/pages\/QuanLy\/menu'/.test(app) && /duongMoiCuaThe\(/.test(app) && /<Navigate to=\{[^}]*\} replace \/>[\s\S]{0,80}<Settings \/>/.test(app) && /path="settings" element=\{<CaiDat\b/.test(app));
-  k('B3d Kho chọn tab đầu theo ?muc= (useSearchParams, get(\'muc\')), chỉ nhận mã tab CÓ THẬT (+ kk / bg từ nút "Làm" của mục Việc — VIEC-DUYET-1); tab Thiết lập chỉ khi chủ / quản lý; mã lạ → Pha chế',
-    /useSearchParams/.test(idx) && /const hopLe = \(ma\) => TAB_CHINH\.some\(\(t\) => t\.ma === ma\) \|\| ma === 'kk' \|\| ma === 'bg' \|\| \(quanLy && TAB_THIET_LAP\.some\(\(t\) => t\.ma === ma && duoc\(t\)\)\)/.test(idx)
-    && /useState\(\(\) => \(hopLe\(timKiem\.get\('muc'\)\) \? timKiem\.get\('muc'\) : 'pc'\)\)/.test(idx));
+  k('B3d Kho chọn màn theo ?muc= qua docMan (chỉ nhận mã có trong danh sách đã lọc quyền; mã lạ → trang Kho) — hành vi thử ở thu_KHOGON3', /useSearchParams/.test(idx) && /docMan\(\(k\) => timKiem\.get\(k\), \{ coQuyenKho, quanLy \}\)/.test(idx)
+    && /luoiKho\(coQuyenKho\)\.flatMap\(\(g\) => g\.nut\)\.find\(\(n\) => n\.ma === ma\) \|\| null/.test(mk));
   const hasOwnMoi = tatCa.filter(([, s]) => /Object\.hasOwn\b/.test(s)).map(([p]) => p);
   k('B3f client/src không dùng Object.hasOwn (Safari < 15.4 / Chrome < 93 ném TypeError — duongMoiCuaThe bọc MỌI trang /settings; luật R8 của GIAODIEN-4)', hasOwnMoi.length === 0, js(hasOwnMoi));
   const conLoiCu = tatCa.filter(([, s]) => /the=products|the=inPhieu/.test(s)).map(([p]) => p);
@@ -184,11 +182,11 @@ async function phanClient() {
   try {
     const { ESLint } = require(path.join(GOC, 'client', 'node_modules', 'eslint'));
     const e = new ESLint({ cwd: path.join(GOC_BAN, 'client'), overrideConfigFile: path.join(GOC, 'client', 'eslint.config.js') });
-    const ds = ['pages/Settings.jsx', 'pages/CaiDat/NhomGiaBan.jsx', 'pages/CaiDat/nhomKhachMoi.js', 'pages/Kho/index.jsx', 'pages/Kho/CaiDatKho.jsx', 'pages/Kho/DanhSachMon.jsx',
+    const ds = ['pages/Settings.jsx', 'pages/CaiDat/NhomGiaBan.jsx', 'pages/CaiDat/nhomKhachMoi.js', 'pages/Kho/index.jsx', 'pages/Kho/mucKho.js', 'pages/Kho/TrangKho.jsx', 'pages/Kho/DanhSachMon.jsx',
       'pages/Kho/chung.js', 'pages/QuanLy/QuanLy.jsx', 'pages/QuanLy/menu.js', 'App.jsx'].map((x) => path.join(GOC_BAN, 'client', 'src', x));
     const kq = await e.lintFiles(ds);
     const thieu = kq.flatMap((r) => r.messages.filter((m) => m.ruleId === 'no-undef' || (m.fatal && /Parsing/.test(m.message))).map((m) => `${path.basename(r.filePath)}:${m.line} ${m.message}`));
-    k('B7a ESLint no-undef trên 10 file client việc này chạm: 0 định danh thiếu (Settings.jsx còn dùng api ở thẻ Hạng thành viên)', kq.length === ds.length && thieu.length === 0, thieu.join(' | ') || `${kq.length} file`);
+    k('B7a ESLint no-undef trên các file client việc này chạm: 0 định danh thiếu (Settings.jsx còn dùng api ở thẻ Hạng thành viên)', kq.length === ds.length && thieu.length === 0, thieu.join(' | ') || `${kq.length} file`);
   } catch (e2) { k('B7a ESLint chạy được trên các file client', false, String(e2.message).slice(0, 160)); }
   const ql = sx('pages', 'QuanLy', 'QuanLy.jsx');
   k('B7b lưới trống mà chưa gõ gì (người không quyền nào bấm Quản lý) → câu rõ "chưa có mục nào", KHÔNG hiện Không có mục nào khớp ""', /chuoi\.trim\(\) === ''\s*\? '[^']*chưa có mục nào/.test(ql) && /Không có mục nào khớp/.test(ql));

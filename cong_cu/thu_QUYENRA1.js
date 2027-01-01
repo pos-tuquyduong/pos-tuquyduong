@@ -63,11 +63,10 @@ const CHO_MAN = {
   'pages/CaiDat/ToppingToiDa.jsx': { manage_settings: 1 },
   'pages/CaiDat/theCaiDat.js': { manage_promotions: 4, manage_settings: 8, manage_users: 1, sua_khach: 1 },   // GIAM-DOT-1: + thẻ dotGiam
   'pages/Customers.jsx': { sua_khach: 2 },
-  'pages/Kho/CaiDatKho.jsx': { manage_settings: 1 },
   'pages/Kho/DanhSachMon.jsx': { sua_mon_gia: 1 },
   'pages/Kho/DinhMuc.jsx': { sua_mon_gia: 1 },
   'pages/Kho/SanPham.jsx': { manage_settings: 1, sua_mon_gia: 1 },   // ghép main: XOA-MON-1 nút Xoá món (manage_settings)
-  'pages/Kho/index.jsx': { sua_mon_gia: 1 },
+  'pages/Kho/mucKho.js': { manage_settings: 1, sua_mon_gia: 1 },   // KHO-GON-3: quyền từng mục của màn Kho ở một chỗ (trước: index.jsx + CaiDatKho.jsx)
   'pages/QuanLy/QuanLy.jsx': { manage_settings: 1 },
   'pages/QuanLy/menu.js': { manage_promotions: 4, manage_settings: 9, manage_users: 1 },   // GIAM-DOT-1: + nút Đợt giảm giá; CAI-DAT-GON-1: + nút Trạm in
   'pages/Settings.jsx': { manage_promotions: 2, manage_settings: 5 },   // vòng sửa 4: +2 dòng chữ "Nút Lưu phần này cần thêm quyền…"
@@ -105,7 +104,7 @@ async function main() {
   // soát lần 2: mô tả viết từ grep MỌI chỗ màn dùng khoá (A2 "cho làm gì, ở màn nào") — mỗi việc dưới đây là một hasPermission('<khoá>') thật
   const moTaO = (key) => (Q.find((x) => x.key === key) || {}).mo_ta || '';
   const tenCaiDat = (Q.find((x) => x.key === 'manage_settings') || {}).ten || '?';
-  const VIEC_CAI_DAT = ['Voucher KH mới', 'In phiếu kho', 'topping tối đa', 'Điểm thưởng', 'Hạng', 'Mẫu voucher', 'Cổng QR'];   // NhomGiaBan · CaiDatKho · ToppingToiDa · Settings ×2 · MauVoucher · QuanLy
+  const VIEC_CAI_DAT = ['Voucher KH mới', 'In phiếu kho', 'topping tối đa', 'Điểm thưởng', 'Hạng', 'Mẫu voucher', 'Cổng QR'];   // NhomGiaBan · Kho/mucKho · ToppingToiDa · Settings ×2 · MauVoucher · QuanLy
   k('T1j mô tả manage_settings nhắc mọi việc màn gác bằng nó (Kho › Giá bán cột Voucher KH mới, In phiếu kho, topping tối đa, nút Lưu Điểm thưởng / Hạng / Mẫu voucher, Cổng QR)',
     VIEC_CAI_DAT.every((v) => moTaO('manage_settings').includes(v)), js(VIEC_CAI_DAT.filter((v) => !moTaO('manage_settings').includes(v))));
   k('T1k mô tả sua_mon_gia nói cột "Voucher KH mới" ở Giá bán cần thêm ô "' + tenCaiDat + '" (một nút khoá theo khoá khác)',
@@ -113,8 +112,8 @@ async function main() {
   // soát lần 3 (vòng sửa 4): mô tả SAI so với code — mỗi ca một ô, đọc từ code thật
   k('T1l cap_hang: cấp / thu hồi hạng "chỉ cấp", mỗi lần cần PIN chủ quán (membership.js docYeuCau + kiemPinChuQuan); không viết cứng tên hạng',
     /chỉ cấp/.test(moTaO('cap_hang')) && /PIN chủ quán/.test(moTaO('cap_hang')) && !/Kim Cương|Vàng|Bạch Kim/.test(moTaO('cap_hang')), moTaO('cap_hang'));
-  k('T1m sua_mon_gia: % lệch ở Kho › Định mức; Nhân viên được tick không vào được Kho › Thiết lập (Kho/index.jsx quanLy)',
-    /Kho › Định mức \(% lệch\)/.test(moTaO('sua_mon_gia')) && /Nhân viên được tick không vào được Kho › Thiết lập/.test(moTaO('sua_mon_gia')), moTaO('sua_mon_gia'));
+  k('T1m sua_mon_gia: % lệch ở Kho › Mức cần giữ; Nhân viên được tick vẫn không mở được Món bán, Cài đặt kho (mucKho.quyenTrongKho)',
+    /Kho › Mức cần giữ \(% lệch\)/.test(moTaO('sua_mon_gia')) && /Nhân viên được tick không mở được Món bán và Cài đặt kho/.test(moTaO('sua_mon_gia')), moTaO('sua_mon_gia'));
   k('T1n topup_balance: Nạp tay chỉ chủ quán (ViKhach.jsx nút theo vai owner); ô tick mở nhập mã gift card',
     /Nạp tay: chỉ chủ quán/.test(moTaO('topup_balance')) && /gift card/.test(moTaO('topup_balance')), moTaO('topup_balance'));
   k('T1o manage_promotions nói nút Lưu Điểm thưởng / Hạng / Mẫu voucher cần thêm ô "' + tenCaiDat + '" (phụ thuộc ghi CẢ hai phía)',

@@ -16,7 +16,6 @@ import { so, soGon, tien, gio, TRANG_THAI, TEN_SU_CO, SU_CO_KHONG_SUA } from './
 import { themBanDau, chuDaDung, thanSua } from './suaPhieu';   // KHO-2c: hàm thuần, có bài thử
 import { thuNhoAnh, guiAnhPhieu, ANH_HOA_DON, SO_ANH_HOA_DON, kb } from './anh';
 import { docInPhieuKho, thuTuNutIn } from '../../utils/inPhieu';
-import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
 import { duyetDuocPhieu } from './guiPhieu';   // QUYEN-THEM-2: phiếu gửi đích danh một người duyệt
 import HoiPinDuyet from './HoiPinDuyet';   // QUYEN-THEM-2 F2A (chủ quán 26.12): Duyệt hỏi PIN — cùng hộp với thẻ Việc › Cần duyệt
 import ThuLai from '../../components/ThuLai';   // HAN-CHO-1
@@ -202,7 +201,7 @@ function BangDong({ dl }) {
 }
 
 /** `mau` (IN-THU-1): phiếu mẫu có sẵn (utils/inPhieu.js PHIEU_MAU) — không tải, không gọi POST /in (không đếm lần in), chỉ có nút In thử. */
-export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, moPhieu, dong, mau }) {
+export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, moPhieu, mau }) {
   const [dl, setDl] = useState(null);
   const [loi, setLoi] = useState('');
   const [dangGhi, setDangGhi] = useState(false);
@@ -244,7 +243,7 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
     if (!l) return;
     const than = dl.phieu.loai === 'PX' ? { mon: Object.entries(sua).map(([sp, sl]) => ({ san_pham_id: Number(sp), so_phan: Number(sl) })) } : thanSua(dl, sua, them);
     const r = await ghi(() => api.post(`/kho/phieu/${id}/sua`, { ly_do: l, ...than }), 'sửa phiếu', 'Đã sửa phiếu — phiếu mới thay phiếu cũ');
-    if (r?.phieu) { setSua(null); moPhieu(r.phieu.id); }
+    if (r?.phieu) { setSua(null); moPhieu(r.phieu.id, true); }
   };
   const inRa = async (k) => { if (await ghi(() => api.post(`/kho/phieu/${id}/in`))) setKho(k); };
   const ketQua = (m, than) => ghi(async () => {
@@ -254,8 +253,7 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
   }, 'lưu kết quả', 'Đã lưu kết quả');
 
   const mac = docInPhieuKho(caiDat, dl?.phieu.loai);
-  const lui = mau ? null : <ThanhLui ten="Phiếu" onLui={dong} />;   // KHO-MON-1 D3: nút lui ở TRÊN
-  if (!dl) return <div>{lui}{loi ? <div className="kho-loi">{loi}</div> : 'Đang tải…'}</div>;
+  if (!dl) return <div>{loi ? <div className="kho-loi">{loi}</div> : 'Đang tải…'}</div>;
   const p = dl.phieu;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
   const chuQuan = vaiTro === 'owner';
@@ -328,7 +326,6 @@ export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, mo
 
   return (
     <div>
-      <div className="kho-khong-in">{lui}</div>
       <div>{noiDung}</div>
       {kho && createPortal(<ToInPhieu dl={dl} caiDat={caiDat} kho={kho} ban={mac.ban} />, document.body)}
 

@@ -270,7 +270,7 @@ async function main() {
   let MN = null;
   try { MN = dung(`export * from ${J(['pages', 'QuanLy', 'menu.js'])};`); } catch (e) { k('E1a nạp được menu.js', false, String(e.message).split('\n')[0]); }
   const MAU_NHOM = { 'Khuyến mãi': 'do', 'Khách & thẻ': 'lam', 'App & tin nhắn': 'lam', 'Món bán': 'luc', 'Máy ở quầy': 'vang', 'Quán': 'vang', 'Nhân viên': 'luc', 'An toàn & dữ liệu': 'do' };   // GON-MENU-2: bỏ khối "Tiền & báo cáo" (màu luc vẫn là một màu của bảng màu — dòng E1d bên dưới)
-  const ql = DOCCL('pages', 'QuanLy', 'QuanLy.jsx');
+  const ql = DOCCL('pages', 'QuanLy', 'QuanLy.jsx') + DOCCL('pages', 'QuanLy', 'NhomMuc.jsx');   // KHO-GON-3: thẻ nhóm + bảng icon tách ra, Kho dùng chung
   if (MN) {
     const nhom = MN.luoiQuanLy(() => true);
     k('E1a luoiQuanLy(chủ quán) đủ 8 nhóm (CAI-DAT-GON-1)', nhom.length === 8, nhom.map((g) => g.ten).join(' · '));
