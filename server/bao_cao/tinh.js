@@ -3,11 +3,12 @@
  */
 const { addDaysToDateString: congNgay } = require('../utils/helpers');
 
-/** Khung giờ chủ quán duyệt 30.12.2026 (D4): [tu, den) theo giờ bán. Ngoài các khung → "Ngoài giờ", không mất ly nào. */
+/** Khung giờ BAN ĐẦU chủ quán duyệt 30.12.2026 (D4): [tu, den) theo giờ bán. Ngoài các khung → "Ngoài giờ", không mất ly nào. Khung đang dùng do chủ quán sửa: khungGio.docKhung (BAOCAO-KM-1)
+ *  → mọi phép dưới đây nhận `K`, không tự lấy hằng này trừ khi nơi gọi bỏ trống. */
 const KHUNG_GIO = Object.freeze([
-  { ma: 'sang', ten: 'Sáng', tu: 8, den: 11 }, { ma: 'trua', ten: 'Trưa', tu: 11, den: 14 }, { ma: 'chieu', ten: 'Chiều', tu: 14, den: 17 }, { ma: 'toi', ten: 'Tối', tu: 17, den: 22 },
+  { ten: 'Sáng', tu: 8, den: 11 }, { ten: 'Trưa', tu: 11, den: 14 }, { ten: 'Chiều', tu: 14, den: 17 }, { ten: 'Tối', tu: 17, den: 22 },
 ]);
-const khungCua = (gio) => KHUNG_GIO.findIndex((k) => gio >= k.tu && gio < k.den);
+const khungCua = (gio, K = KHUNG_GIO) => K.findIndex((k) => gio >= k.tu && gio < k.den);
 
 // Gợi ý chỉ nói khi có đủ số: xét 28 ngày trước hôm nay, ít nhất 20 ngày có bán.
 const SO_NGAY_XET = 28, NGAY_CO_BAN_TOI_THIEU = 20;
@@ -31,11 +32,11 @@ const o = () => ({ ly: 0, tien: 0 });
 const cong = (a, d) => { a.ly += so(d.ly); a.tien += so(d.tien); };
 
 /** Dòng { mon_id, ten, gio, kenh ('QUAY' | 'APP' | tiền tố sàn), ly, tien, ly_goi } → { mon[], khung[4], ngoai, ly, ly_goi }. Món: nhiều ly trước, bằng nhau thì nhiều tiền, rồi theo tên. */
-function xepMon(dong) {
-  const theo = new Map(), khung = KHUNG_GIO.map(o), ngoai = o();
+function xepMon(dong, K = KHUNG_GIO) {
+  const theo = new Map(), khung = K.map(o), ngoai = o();
   for (const d of dong) {
-    const id = Number(d.mon_id), m = theo.get(id) || { id, ten: d.ten, ...o(), ly_goi: 0, khung: KHUNG_GIO.map(o), ngoai: o(), kenh: { quay: 0, app: 0, san: 0 } };
-    const i = khungCua(Number(d.gio));
+    const id = Number(d.mon_id), m = theo.get(id) || { id, ten: d.ten, ...o(), ly_goi: 0, khung: K.map(o), ngoai: o(), kenh: { quay: 0, app: 0, san: 0 } };
+    const i = khungCua(Number(d.gio), K);
     cong(m, d); cong(i < 0 ? m.ngoai : m.khung[i], d); cong(i < 0 ? ngoai : khung[i], d);
     m.ly_goi += so(d.ly_goi);
     m.kenh[d.kenh === 'QUAY' ? 'quay' : d.kenh === 'APP' ? 'app' : 'san'] += so(d.ly);
@@ -47,18 +48,18 @@ function xepMon(dong) {
 
 /** Mai chuẩn bị bao nhiêu phần: món LÀM SẴN, số bán đúng thứ đó của bốn tuần gần đây; bán ít nhất ba trong bốn tuần mới nói. Số gợi ý = ngày bán nhiều nhất trong bốn.
  *  khung = buổi bán nhiều nhất (null khi bán nhiều nhất ở ngoài các khung); truoc_gio chỉ có khi KHÔNG ly nào bán sớm hơn buổi đó — sáng đã cần hàng thì không bảo "trước 14 giờ". */
-function chuanBi({ mai, dong, lamSan }) {
+function chuanBi({ mai, dong, lamSan, K = KHUNG_GIO }) {
   const ngay = [7, 14, 21, 28].map((n) => congNgay(mai, -n)), theo = new Map();
   for (const d of dong) {
     const j = ngay.indexOf(d.ngay), id = Number(d.mon_id);
     if (j < 0 || !lamSan.has(id)) continue;
-    const m = theo.get(id) || { id, ten: d.ten, ngay: [0, 0, 0, 0], khung: KHUNG_GIO.map(() => 0), ngoai: 0, som: 24 }, gio = Number(d.gio), i = khungCua(gio);
+    const m = theo.get(id) || { id, ten: d.ten, ngay: [0, 0, 0, 0], khung: K.map(() => 0), ngoai: 0, som: 24 }, gio = Number(d.gio), i = khungCua(gio, K);
     m.ngay[j] += so(d.ly); m.som = Math.min(m.som, gio); if (i >= 0) m.khung[i] += so(d.ly); else m.ngoai += so(d.ly);
     theo.set(id, m);
   }
   const chay = (m) => { const n = Math.max(...m.khung); return n > m.ngoai ? m.khung.indexOf(n) : null; };
   return [...theo.values()].map((m) => ({ k: chay(m), m })).map(({ k, m }) => ({ mon_id: m.id, ten: m.ten, phan: Math.max(...m.ngay), it: Math.min(...m.ngay), nhieu: Math.max(...m.ngay), tong: m.ngay.reduce((a, b) => a + b, 0), so_tuan: m.ngay.filter((n) => n > 0).length,
-    khung: k, truoc_gio: k !== null && m.som >= KHUNG_GIO[k].tu ? KHUNG_GIO[k].tu : null }))
+    khung: k, truoc_gio: k !== null && m.som >= K[k].tu ? K[k].tu : null }))
     .filter((m) => m.so_tuan >= 3 && m.phan >= PHAN_TOI_THIEU).sort((a, b) => b.tong - a.tong || a.mon_id - b.mon_id).slice(0, SO_MON_CHUAN_BI);
 }
 
@@ -71,13 +72,13 @@ function banKem({ cap, donMon, tongDon }) {
 }
 
 /** Buổi vắng nhất so với buổi đông nhất, tính ly MỖI GIỜ. Buổi gần như không bán (quán chưa mở) và buổi đã có Giờ vàng đang bật → không gợi ý. gioVang = { tu, den } phút | null. */
-function buoiVang({ dong, soNgay, gioVang }) {
-  const ly = KHUNG_GIO.map(() => 0);
-  for (const d of dong) { const i = khungCua(Number(d.gio)); if (i >= 0) ly[i] += so(d.ly); }
-  const nhip = ly.map((n, i) => n / soNgay / (KHUNG_GIO[i].den - KHUNG_GIO[i].tu));
+function buoiVang({ dong, soNgay, gioVang, K = KHUNG_GIO }) {
+  const ly = K.map(() => 0);
+  for (const d of dong) { const i = khungCua(Number(d.gio), K); if (i >= 0) ly[i] += so(d.ly); }
+  const nhip = ly.map((n, i) => n / soNgay / (K[i].den - K[i].tu));
   const mo = nhip.map((n, i) => ({ n, i })).filter((x) => x.n >= NHIP_MO_CUA);
   if (mo.length < 2) return null;
-  const vang = mo.reduce((a, b) => (b.n < a.n ? b : a)), dong_ = mo.reduce((a, b) => (b.n > a.n ? b : a)), k = KHUNG_GIO[vang.i];
+  const vang = mo.reduce((a, b) => (b.n < a.n ? b : a)), dong_ = mo.reduce((a, b) => (b.n > a.n ? b : a)), k = K[vang.i];
   const trung = gioVang && (gioVang.tu < gioVang.den ? gioVang.tu < k.den * 60 && gioVang.den > k.tu * 60 : gioVang.tu < k.den * 60 || gioVang.den > k.tu * 60);
   return vang.n / dong_.n > TI_LE_VANG || trung ? null
     : { khung: vang.i, dong: dong_.i, ly_gio: Math.round(vang.n * 10) / 10, ly_gio_dong: Math.round(dong_.n * 10) / 10 };

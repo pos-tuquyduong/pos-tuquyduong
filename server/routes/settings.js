@@ -44,6 +44,7 @@ const { KHOA_DOI_QUA } = require('../utils/doiQua');   // DOI-QUA-TAT-1: công t
 const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
 const thongTinQuan = require('../utils/thongTinQuan');   // QUAN-TT-1/2: các ô Thông tin quán (KHOA_QUAN) + cờ hiện web — MỘT chỗ kiểm
 const nk = require('../utils/nhatKyCaiDat');   // NHATKY-CAIDAT-1: nhật ký Cài đặt — cùng giao dịch với lệnh ghi
+const { KHOA: KHOA_KHUNG_GIO } = require('../bao_cao/khungGio');
 const { docMonGia } = require('../utils/flashState');   // GIOVANG-1: mức Giờ vàng từng món — cùng hàm với đường đọc (chat = true)
 const { KHOA_BAT_LAI: KHOA_TB_BAT_LAI } = require('../thong_bao/hangSo');   // THONG-BAO-KM-1: mốc bật lại công tắc thông báo — máy chủ ghi
 const { duocLam, CHI_CHU } = require('../utils/quyenThem');   // QUYEN-THEM-1: khoá "chỉ chủ quán" mở cho quản lý được trao đúng mã (kho_*, đồng ý chính sách: vẫn chỉ chủ quán)
@@ -244,6 +245,8 @@ router.put('/', authenticate, checkPermission('manage_settings'), nk.choKhoiPhuc
     if ('tb_bat' in settings && String(settings.tb_bat) === '1' && (await queryOne("SELECT value FROM pos_settings WHERE key = 'tb_bat'"))?.value !== '1') {
       settings[KHOA_TB_BAT_LAI] = getNow();   // ghi cùng vòng lưu bên dưới — máy chỉ được đẩy tin ưu đãi khi App báo lại sau mốc này
     }
+    // BAOCAO-KM-1: khung giờ báo cáo có cửa riêng (chỉ chủ quán, có kiểm) — cửa chung không nhận khoá này.
+    if (KHOA_KHUNG_GIO in settings) return res.status(400).json({ success: false, error: 'Khung giờ sửa ở Báo cáo › Món & người bán', code: 'CAI_DAT_KHONG_HOP_LE' });
     // GIOVANG-1: mức Giờ vàng từng món `{ "<type_id>": { pt 1–90 } | { gia nguyên ≥ 1 } }` — sai bất kỳ mục nào → 400, không ghi gì (quyền như mọi khoá flash_*).
     if ('flash_mon_gia' in settings && (typeof settings.flash_mon_gia !== 'string' || !docMonGia(settings.flash_mon_gia, true))) {
       return res.status(400).json({ success: false, error: 'Mức Giờ vàng từng món không hợp lệ (mỗi món: % từ 1 đến 90, hoặc giá còn lại là số nguyên đồng)', code: 'CAI_DAT_KHONG_HOP_LE' });

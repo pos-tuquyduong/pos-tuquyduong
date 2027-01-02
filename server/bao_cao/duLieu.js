@@ -8,6 +8,7 @@ const { KENH } = require('../chimai/duLieu');
 const { readFlashState, isValidHHmm } = require('../utils/flashState');
 const { getNow, addDaysToDateString } = require('../utils/helpers');
 const T = require('./tinh');
+const { docKhung } = require('./khungGio');
 
 const DK_LY = `${DK_DONG_BAN} AND oi.product_id > 0 AND oi.dong_cha_id IS NULL`;   // > 0: dòng bán gói, bán thẻ (id âm) có doanh thu nhưng không phải ly
 const GIO = `CAST(substr(o.created_at, 12, 2) AS INTEGER)`;   // created_at = giờ VN 'YYYY-MM-DDTHH:mm:ss' (getNow)
@@ -17,7 +18,7 @@ const BANG = 'pos_order_items oi JOIN pos_orders o ON o.id = oi.order_id LEFT JO
 
 const phut = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
 
-async function goiY(doc, csdl) {
+async function goiY(doc, csdl, K) {
   const homNay = getNow().slice(0, 10), khoang = [addDaysToDateString(homNay, -T.SO_NGAY_XET), addDaysToDateString(homNay, -1)];
   const dong = await doc(`SELECT DATE(o.created_at) AS ngay, oi.product_id AS mon_id, ${TEN} AS ten, ${GIO} AS gio, SUM(oi.quantity) AS ly FROM ${BANG}
     WHERE ${DK_LY} AND DATE(o.created_at) BETWEEN ? AND ? GROUP BY 1, 2, 4`, khoang);
@@ -36,14 +37,15 @@ async function goiY(doc, csdl) {
   ]);
   const ten = new Map(dong.map((d) => [Number(d.mon_id), d.ten])), mai = addDaysToDateString(homNay, 1), ban = new Set(conBan.map((p) => Number(p.id)));
   const k = T.banKem({ cap: cap.filter((c) => ban.has(Number(c.a)) && ban.has(Number(c.b))), donMon: new Map(moi.map((m) => [Number(m.id), Number(m.don)])), tongDon: Number(tong.n) });
-  return { mai, thu: new Date(`${mai}T00:00:00Z`).getUTCDay(), chuan_bi: T.chuanBi({ mai, dong, lamSan: new Set(lamSan.map((r) => Number(r.id)).filter((id) => ban.has(id))) }),
+  return { mai, thu: new Date(`${mai}T00:00:00Z`).getUTCDay(), chuan_bi: T.chuanBi({ K, mai, dong, lamSan: new Set(lamSan.map((r) => Number(r.id)).filter((id) => ban.has(id))) }),
     ban_kem: k && { ...k, ten_a: ten.get(k.a), ten_b: ten.get(k.b) },
-    buoi_vang: T.buoiVang({ dong, soNgay, gioVang: flash.enabled && isValidHHmm(flash.start) && isValidHHmm(flash.end) ? { tu: phut(flash.start), den: phut(flash.end) } : null }) };
+    buoi_vang: T.buoiVang({ K, dong, soNgay, gioVang: flash.enabled && isValidHHmm(flash.start) && isValidHHmm(flash.end) ? { tu: phut(flash.start), den: phut(flash.end) } : null }) };
 }
 
 /** Cả màn cho một khoảng ngày. `chuQuan` = false → không đọc, không trả người bán. */
 async function monNguoi(doc, csdl, { tu, den, chuQuan }) {
   const bayGio = getNow(), homNay = bayGio.slice(0, 10), truoc = T.kyTruoc(tu, den > homNay && tu <= homNay ? homNay : den, bayGio);   // "Đến" chọn quá hôm nay: phần chưa tới không tính vào kỳ
+  const K = await docKhung(csdl);
   const [dong, topping, dongTruoc, dt, dangBan, nguoi, gy] = await Promise.all([
     doc(`SELECT oi.product_id AS mon_id, ${TEN} AS ten, ${GIO} AS gio, ${KENH} AS kenh, SUM(oi.quantity) AS ly, SUM(oi.total_price) AS tien,
         SUM(CASE WHEN o.customer_package_id IS NOT NULL AND COALESCE(oi.total_price, 0) = 0 THEN oi.quantity ELSE 0 END) AS ly_goi
@@ -55,10 +57,10 @@ async function monNguoi(doc, csdl, { tu, den, chuQuan }) {
     doanhThuKy(doc, { tu, den, dang: '%Y' }),
     csdl.query(`SELECT id, name AS ten FROM pos_products WHERE ${DANG_BAN} AND COALESCE(la_topping, 0) = 0 AND price > 0 ORDER BY sort_order, name`),
     chuQuan ? doanhThuNguoi(doc, { tu, den }) : null,
-    goiY(doc, csdl),
+    goiY(doc, csdl, K),
   ]);
-  const x = T.xepMon(dong), cu = new Map(dongTruoc.map((d) => [Number(d.mon_id), Number(d.ly)])), coBan = new Set(x.mon.map((m) => m.id));
-  return { tu, den, khung_gio: T.KHUNG_GIO, ly: x.ly, ly_goi: x.ly_goi, doanh_thu_thuan: Number(dt.totals.total_doanh_thu_thuan) || 0,
+  const x = T.xepMon(dong, K), cu = new Map(dongTruoc.map((d) => [Number(d.mon_id), Number(d.ly)])), coBan = new Set(x.mon.map((m) => m.id));
+  return { tu, den, khung_gio: K, ly: x.ly, ly_goi: x.ly_goi, doanh_thu_thuan: Number(dt.totals.total_doanh_thu_thuan) || 0,
     ky_truoc: { ...truoc, ly: [...cu.values()].reduce((a, b) => a + b, 0) }, khung: x.khung, ngoai: x.ngoai,
     mon: x.mon.map((m) => ({ ...m, ly_truoc: cu.get(m.id) || 0 })), chua_ban: dangBan.filter((p) => !coBan.has(Number(p.id))).map((p) => p.ten),
     topping: topping.map((t) => ({ ten: t.ten, phan: Number(t.phan), tien: Number(t.tien) || 0 })), goi_y: gy,
@@ -66,4 +68,4 @@ async function monNguoi(doc, csdl, { tu, den, chuQuan }) {
       .map((n) => ({ ten: n.staff, don: Number(n.order_count) - Number(n.cancelled_count), tien: n.doanh_thu_thuan })) } : {}) };
 }
 
-module.exports = { monNguoi };
+module.exports = { monNguoi, DK_LY, GIO };

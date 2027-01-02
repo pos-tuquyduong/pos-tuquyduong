@@ -5,6 +5,8 @@ export const so = (n) => (Number(n) || 0).toLocaleString('vi-VN');
 /** 12.345.678 → "12,3 triệu"; dưới một triệu ghi đủ. */
 export const tienGon = (n) => (Math.abs(n) >= 1e6 ? `${(Math.round(n / 1e5) / 10).toLocaleString('vi-VN')} triệu` : dinhDangTien(n));
 export const gioKhung = (k) => `${k.tu} – ${k.den} giờ`;
+/** Tên buổi đứng giữa câu: "Sáng" → "buổi sáng", "Buổi khuya" → "buổi khuya", tên tự đặt khác → giờ "Cao điểm". */
+export const tenBuoi = (ten) => { const t = ten.toLowerCase(); return /^buổi\s/.test(t) ? t : /^(sáng|trưa|chiều|tối|đêm|khuya)(\s|$)/.test(t) ? `buổi ${t}` : `giờ "${ten}"`; };
 const hoa = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const ngayThang = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
@@ -37,14 +39,14 @@ const THU = ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm',
 /** Gợi ý của máy chủ → [{ khoa, chu, vi }]: nên làm gì + dựa vào đâu. null (chưa đủ bốn tuần) → [] . */
 export function cauGoiY(g, khung) {
   if (!g) return [];
-  const ra = [], thu = THU[g.thu], buoi = (i) => khung[i].ten.toLowerCase();
+  const ra = [], thu = THU[g.thu], buoi = (i) => tenBuoi(khung[i].ten);
   for (const c of g.chuan_bi) {
     ra.push({ khoa: `cb${c.mon_id}`, chu: `Mai ${thu}, chuẩn bị ${so(c.phan)} phần ${c.ten}${c.truoc_gio === null ? '' : ` trước ${c.truoc_gio} giờ`}.`,
-      vi: `Bốn ${thu} gần đây bán ${c.it === c.nhieu ? so(c.it) : `${so(c.it)} đến ${so(c.nhieu)}`} phần một ngày${c.khung === null ? '' : `, nhiều nhất buổi ${buoi(c.khung)}`}.` });
+      vi: `Bốn ${thu} gần đây bán ${c.it === c.nhieu ? so(c.it) : `${so(c.it)} đến ${so(c.nhieu)}`} phần một ngày${c.khung === null ? '' : `, nhiều nhất ${buoi(c.khung)}`}.` });
   }
   const k = g.ban_kem;
   if (k) ra.push({ khoa: 'kem', chu: `Mời thêm ${k.ten_b} khi khách mua ${k.ten_a}.`, vi: `Bốn tuần qua, cứ 10 đơn có ${k.ten_a} thì ${so(k.tren_10)} đơn mua thêm món này. Có thể làm combo.` });
   const v = g.buoi_vang;
-  if (v) ra.push({ khoa: 'vang', chu: `Buổi ${buoi(v.khung)} vắng nhất, thử Giờ vàng ${gioKhung(khung[v.khung])}.`, vi: `Bốn tuần qua mỗi giờ bán ${so(v.ly_gio)} ly, buổi ${buoi(v.dong)} bán ${so(v.ly_gio_dong)} ly.` });
+  if (v) ra.push({ khoa: 'vang', chu: `${buoi(v.khung)} vắng nhất, thử Giờ vàng ${gioKhung(khung[v.khung])}.`, vi: `Bốn tuần qua mỗi giờ bán ${so(v.ly_gio)} ly, ${buoi(v.dong)} bán ${so(v.ly_gio_dong)} ly.` });
   return ra.map((x) => ({ ...x, chu: hoa(x.chu) }));
 }

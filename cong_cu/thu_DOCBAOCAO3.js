@@ -532,10 +532,10 @@ async function main() {
     const het = [];
     for (const c of T.CUA) het.push(...await keo(c.cua, '2026-10-01', DEN));
     const chuoi = J(het);
-    k('C1 đủ mười ba cửa; không SĐT / tên khách / ghi chú sàn / tài khoản ngân hàng nào', T.CUA.length === 13 && !/Bí Mật|BI MAT|0937\d{6}|0123456789/.test(chuoi) && !SDT.some((s) => chuoi.includes(s)), T.CUA.length);
+    k('C1 đủ mười sáu cửa (bản 5); không SĐT / tên khách / ghi chú sàn / tài khoản ngân hàng nào', T.CUA.length === 16 && !/Bí Mật|BI MAT|0937\d{6}|0123456789/.test(chuoi) && !SDT.some((s) => chuoi.includes(s)), T.CUA.length);
     const md = doc(path.join(MAY_CHU, '..', 'HOP_DONG_CHI_MAI.md')) || doc(path.join(GOC, 'HOP_DONG_CHI_MAI.md'));
     const phan = md.split('## Tiền mặt và tiền tài khoản')[1]?.split('\n## ')[0] || '';
-    k('C2 hợp đồng (nay bản 4) có mục "Tiền mặt và tiền tài khoản": không phải số dư ngân hàng, không có tiền quán chi ngoài POS, tiền sàn chỉ biết theo tuần', /^PHIEN_BAN: 4$/m.test(md)
+    k('C2 hợp đồng (nay bản 5) có mục "Tiền mặt và tiền tài khoản": không phải số dư ngân hàng, không có tiền quán chi ngoài POS, tiền sàn chỉ biết theo tuần', /^PHIEN_BAN: 5$/m.test(md)
       && /KHÔNG phải số dư ngân hàng/.test(phan) && /chi ngoài POS/.test(phan) && /theo TUẦN/.test(phan));
     k('C3 hợp đồng trả lời câu hỏi món pha có thành phần làm sẵn (kèm cảnh báo đếm hai lần nguyên liệu), và ghi lý do tồn lệch (hệ số cỡ, bán không kiểm kho)', /món pha tại chỗ có thành phần là món làm sẵn/i.test(md)
       && /đếm hai lần/.test(md) && /hệ số cỡ/.test(md) && /Bán không kiểm kho/.test(md));

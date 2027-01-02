@@ -11,7 +11,10 @@ import ChonKy, { kyCua } from '../../components/ChonKy';
 import ThuLai from '../../components/ThuLai';
 import { SoCuaHo } from '../../components/NhanHo';
 import { useDoiHo } from '../../components/hoQuay';
-import { so, tienGon, gioKhung, tenKy, tenKyTruoc, soSanh, dinh, cauChuaBan, cauNoiBan, cauGoiY } from './chuMon.js';
+import { useAuth } from '../../contexts/AuthContext';
+import SuaKhung from './SuaKhung';
+import KhuyenMai from './KhuyenMai';
+import { so, tienGon, gioKhung, tenKy, tenKyTruoc, soSanh, dinh, cauChuaBan, cauNoiBan, cauGoiY, tenBuoi } from './chuMon.js';
 
 const SO_MON_DAU = 5;
 const Thanh = ({ n, max, chinh = true }) => <span className="mn-thanh"><i className={chinh ? '' : 'phu'} style={{ width: `${max ? Math.max(n ? 3 : 0, Math.round((n / max) * 100)) : 0}%` }} /></span>;
@@ -39,7 +42,7 @@ function TomTat({ d, ky }) {
       <div className="mn-ky">{tenKy(ky)}</div>
       <div className="mn-to"><b>{so(d.ly)} ly</b><b>{tienGon(d.doanh_thu_thuan)}</b></div>
       <div className="mn-cau">{soSanh(d.ly, d.ky_truoc.ly, tenKyTruoc(d.ky_truoc))}.</div>
-      {d.mon.length > 0 && <div className="mn-cau">Chạy nhất <b>{d.mon[0].ten}</b>.{iDong >= 0 && <> Đông nhất buổi <b>{K[iDong].ten.toLowerCase()}</b>, {gioKhung(K[iDong])}.</>}</div>}
+      {d.mon.length > 0 && <div className="mn-cau">Chạy nhất <b>{d.mon[0].ten}</b>.{iDong >= 0 && <> Đông nhất <b>{tenBuoi(K[iDong].ten)}</b>, {gioKhung(K[iDong])}.</>}</div>}
       {d.chua_ban.length > 0 && <div className="mn-cau">Chưa ai mua <b>{cauChuaBan(d.chua_ban)}</b>.</div>}
       <div className="mn-nho">Tiền là doanh thu đã trừ hoàn, bằng "Doanh thu thuần" ở tab Hàng ngày.{d.ly_goi > 0 && ` Số ly gồm ${so(d.ly_goi)} ly khách lấy từ gói đã mua.`}</div>
     </div>
@@ -47,10 +50,11 @@ function TomTat({ d, ky }) {
 }
 
 /** Các khối dưới ô chọn ngày. */
-function ChiTiet({ d }) {
+function ChiTiet({ d, taiLai }) {
   const [moKhung, setMoKhung] = useState(null);
   const [moMon, setMoMon] = useState(null);
   const [het, setHet] = useState(false);
+  const [sua, setSua] = useState(false);
   const truoc = tenKyTruoc(d.ky_truoc), iDong = dinh(d.khung), K = d.khung_gio;
   const khung = [...d.khung.map((x, i) => ({ ...x, i, ten: `${K[i].ten}, ${gioKhung(K[i])}` })), ...(d.ngoai.ly > 0 ? [{ ...d.ngoai, i: 'ngoai', ten: 'Ngoài các giờ trên' }] : [])];
   const maxKhung = Math.max(...khung.map((x) => x.ly)), cua = (m, i) => (i === 'ngoai' ? m.ngoai : m.khung[i]);
@@ -67,7 +71,8 @@ function ChiTiet({ d }) {
       {d.mon.length === 0 ? <div className="card mb-2">Khoảng này chưa bán ly nào.</div> : (
         <>
           <div className="card mb-2">
-            <div className="card-title">Khung giờ bán chạy</div>
+            <div className="mn-dau"><div className="card-title">Khung giờ bán chạy</div>{taiLai && !sua && <button type="button" className="btn btn-outline" onClick={() => setSua(true)}>Sửa giờ</button>}</div>
+            {sua && <SuaKhung khung={K} dong={() => setSua(false)} xong={taiLai} />}
             {khung.map((x) => (
               <DongMo key={x.i} ten={x.ten} ly={x.ly} max={maxKhung} chinh={x.i === iDong} mo={moKhung === x.i} bam={() => setMoKhung(moKhung === x.i ? null : x.i)}>
                 {x.ly === 0 ? <p>Buổi này chưa bán ly nào.</p>
@@ -81,7 +86,7 @@ function ChiTiet({ d }) {
               const i = dinh(m.khung);
               return (
                 <DongMo key={m.id} ten={`${n + 1}. ${m.ten}`} ly={m.ly} max={d.mon[0].ly} mo={moMon === m.id} bam={() => setMoMon(moMon === m.id ? null : m.id)}
-                  duoi={<span className="mn-duoi"><span>{i >= 0 ? `Chạy nhất buổi ${K[i].ten.toLowerCase()}` : 'Bán ngoài các khung giờ'}</span><span>{dinhDangTien(m.tien)}</span></span>}>
+                  duoi={<span className="mn-duoi"><span>{i >= 0 ? `Chạy nhất ${tenBuoi(K[i].ten)}` : 'Bán ngoài các khung giờ'}</span><span>{dinhDangTien(m.tien)}</span></span>}>
                   {m.khung.map((x, j) => <DongCt key={j} ten={`${K[j].ten}, ${gioKhung(K[j])}`} {...x} />)}
                   {m.ngoai.ly > 0 && <DongCt ten="Ngoài các giờ trên" {...m.ngoai} />}
                   <p>{cauNoiBan(m.kenh)} {soSanh(m.ly, m.ly_truoc, truoc)}.</p>
@@ -112,12 +117,12 @@ function ChiTiet({ d }) {
 }
 
 /** Cả màn theo một lượt tải (tách khỏi phần tải để bài thử vẽ được). Ô chọn ngày LUÔN ở cùng một vị trí trong cây: đổi ngày không dựng lại ô đang gõ. */
-export function ThanMon({ d, ky, chonKy, cho = null }) {
+export function ThanMon({ d, ky, chonKy, cho = null, taiLai = null }) {
   return (
     <>
       {d && <TomTat d={d} ky={ky} />}
       {chonKy}
-      {d ? <ChiTiet key={`${d.tu}|${d.den}`} d={d} /> : cho}
+      {d ? <ChiTiet key={`${d.tu}|${d.den}`} d={d} taiLai={taiLai} /> : cho}
     </>
   );
 }
@@ -126,7 +131,7 @@ export default function MonNguoiBan() {
   const [ky, setKy] = useState(() => kyCua('7days'));
   const [d, setD] = useState(null);
   const [loi, setLoi] = useState(null);
-  const doiHo = useDoiHo();
+  const doiHo = useDoiHo(), chuQuan = useAuth().user?.role === 'owner';
   const luot = useRef(0);   // chỉ câu trả lời của lượt MỚI NHẤT được vẽ (đổi ngày / đổi hộ khi lượt cũ còn chạy)
   const tai = async () => {
     const l = ++luot.current;
@@ -137,7 +142,8 @@ export default function MonNguoiBan() {
   return (
     <>
       <SoCuaHo ho={d?.ho} />
-      <ThanMon d={d} ky={ky} chonKy={<ChonKy ky={ky} doi={setKy} />} cho={loi ? <ThuLai loi={loi} onThuLai={tai} /> : <div className="loading">Đang tải...</div>} />
+      <ThanMon d={d} ky={ky} chonKy={<ChonKy ky={ky} doi={setKy} />} taiLai={chuQuan ? tai : null} cho={loi ? <ThuLai loi={loi} onThuLai={tai} /> : <div className="loading">Đang tải...</div>} />
+      <KhuyenMai key={doiHo} />
     </>
   );
 }

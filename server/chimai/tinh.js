@@ -25,6 +25,11 @@ const CUA = [
   { cua: '/giu-khach', ngay: false, ten: 'Tổng tiền quán đang giữ của khách hôm nay (không theo khách): ví, gift card chưa nhập, gói chưa lấy',
     truong: ['ma', 'ngay', 'tien_nap', 'thuong_nap', 'qua', 'gift_chua_nhap', 'goi_chua_lay'] },
   { cua: '/mon-bo', ngay: true, ten: 'Món làm sẵn bỏ đi theo ngày × món: hỏng, hết hạn, nội bộ, làm lại, kiểm kê lệch', truong: ['ma', 'ngay', 'mon_id', 'mon', 'loai', 'so_phan'] },
+  { cua: '/khung-gio', ngay: false, ten: 'Khung giờ của báo cáo chủ quán đang đặt (Sáng, Trưa…)', truong: ['ma', 'thu_tu', 'ten', 'tu', 'den'] },
+  { cua: '/ban-gio', ngay: true, ten: 'Số ly bán theo ngày × hộ × giờ (0–23)', truong: ['ma', 'ngay', 'ho', 'gio', 'so_ly', 'tien_mon'] },
+  { cua: '/khuyen-mai', ngay: false, ten: 'Khuyến mãi có hiệu quả không, theo hộ: trước, sau, đã giảm, kết luận (bằng Báo cáo › Món & người bán)',
+    truong: ['ma', 'ho', 'loai', 'ten', 'gio_tu', 'gio_den', 'tu_ngay', 'den_ngay', 'dang_chay', 'ket_luan', 'ly_do', 'so_ngay_so', 'ly_truoc', 'ly_sau', 'ly_ngay_truoc', 'ly_ngay_sau', 'tien_ngay_truoc', 'tien_ngay_sau',
+      'da_giam', 'so_don', 'khach_tra', 'khach_moi'] },
 ];
 const DONG_MOI_TRANG = 500;
 const TRAN_LUOT = 60;   // lần / phút / IP (chủ quán Q5)

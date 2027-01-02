@@ -13,7 +13,8 @@ const express = require('express');
 const csdl = require('../database');
 const { query, queryOne } = csdl;
 const { authenticate, checkPermission } = require('../middleware/auth');
-const { getToday, addDaysToDateString } = require('../utils/helpers');
+const { getToday, getNow, addDaysToDateString } = require('../utils/helpers');
+const { loiGhi } = require('./wallets');
 const doiSoat = require('../utils/doiSoat');
 const { ghiXuLy } = require('../utils/tienVeDaXuLy');   // DOISOAT-XULY-1
 const { sqlKhongThu } = require('../utils/danhDauThu');   // DON-THU-2: đơn thử không tính vào báo cáo (số đơn, đơn huỷ)
@@ -26,6 +27,9 @@ const { COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN, doanhThuKy, doanhThuNguoi } = re
 // DONVI-1c: mọi cửa báo cáo đọc qua `doc` của xemTheoHo — hai hộ thì chỉ thấy hộ đang bán, quán một hộ thì đúng hàm `query` cũ. /balance, hao hụt: số cả quán.
 const { xemTheoHo, hoDangXem } = require('../ho/loc');
 const { monNguoi } = require('../bao_cao/duLieu');   // BAOCAO-MON-1
+const khungGio = require('../bao_cao/khungGio');   // BAOCAO-KM-1
+const { manKhuyenMai } = require('../bao_cao/khuyenMai');
+const nk = require('../utils/nhatKyCaiDat');
 
 const router = express.Router();
 const BAO_CAO_TOI_DA_NGAY = 366;   // khoảng dài nhất một lần xem (ngày) — chặn một yêu cầu đọc cả sổ (như báo cáo kênh)
@@ -126,6 +130,30 @@ router.get('/mon', authenticate, checkPermission('view_reports'), async (req, re
     console.error('reports/mon:', err.message);
     res.status(500).json({ error: 'Chưa đọc được báo cáo món', code: 'BAO_CAO_LOI' });
   }
+});
+
+/** GET /api/pos/reports/khuyen-mai?ma=… — BAOCAO-KM-1: danh sách khuyến mãi + kết quả của một cái (bỏ trống → cái mới nhất). */
+router.get('/khuyen-mai', authenticate, checkPermission('view_reports'), async (req, res) => {
+  try {
+    const { ho, doc, kem } = await xemTheoHo(csdl);
+    res.json({ ...(await manKhuyenMai(doc, csdl, ho && ho.id, String(req.query.ma || ''))), ...kem });
+  } catch (err) {
+    console.error('reports/khuyen-mai:', err.message);
+    res.status(500).json({ error: 'Chưa đọc được hiệu quả khuyến mãi', code: 'BAO_CAO_LOI' });
+  }
+});
+
+/** PUT /api/pos/reports/khung-gio { khung: [{ ten, tu, den }] | null } — BAOCAO-KM-1: chủ quán sửa khung giờ của báo cáo; null = về ban đầu. */
+router.put('/khung-gio', authenticate, async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán sửa khung giờ', code: 'CHI_CHU_QUAN' });
+  const gui = req.body?.khung, kq = gui === null ? { khung: null } : khungGio.kiemKhung(gui);
+  if (kq.loi) return res.status(400).json({ error: kq.loi, code: 'KHUNG_GIO_SAI' });
+  try {
+    await nk.ghi(req, { cua: 'khung_gio_bao_cao', man: 'Báo cáo', chup: (tx) => nk.chupKhoa(tx, [khungGio.KHOA]) }, (tx) => (kq.khung === null
+      ? tx.run('DELETE FROM pos_settings WHERE key = ?', [khungGio.KHOA])
+      : tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at', [khungGio.KHOA, JSON.stringify(kq.khung), getNow()])));
+    return res.json({ khung_gio: await khungGio.docKhung(csdl) });
+  } catch (err) { return loiGhi(res, err); }
 });
 
 /**

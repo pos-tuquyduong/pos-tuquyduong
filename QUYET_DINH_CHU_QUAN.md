@@ -600,6 +600,8 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
 - 29.12.2026 20:06 – 30.12 14:03 · Báo cáo "Món & người bán" (BAOCAO-MON-1), duyệt bản bấm thử 3: tổng kết trên cùng, chọn ngày, khung giờ bán chạy (sáng 8–11, trưa 11–14, chiều 14–17, tối 17–22) và món bán chạy
   bấm vào ra danh sách; số theo người bán CHỈ chủ quán xem; ba gợi ý (mai chuẩn bị bao nhiêu, mời mua kèm, buổi vắng), chưa đủ bốn tuần bán thì ẩn, chỉ gợi ý chứ không tự làm.
   Muốn thêm: tự cài khung giờ, chọn Giờ vàng / khuyến mãi để xem hiệu quả → làm sau, có bản bấm thử trước.
+- 02.01.2027 18:34 · Tự sửa khung giờ + "Khuyến mãi có hiệu quả không?" (BAOCAO-KM-1), duyệt trang bấm thử D6, D7; D8 = A: "có hiệu quả" tính theo tiền bán thu về đã trừ giảm giá, chưa trừ nguyên liệu (ghi rõ trên màn).
+  Khách chỉ dời giờ thì là chưa hiệu quả. Chưa đủ 7 ngày thì không kết luận. "Nhớ đảm bảo dữ liệu cũng được gọi sang" Linh Mai → ba cửa mới, hợp đồng Linh Mai bản 5.
 
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,

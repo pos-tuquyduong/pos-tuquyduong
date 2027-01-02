@@ -1287,6 +1287,27 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .mn-ct-tien { text-align: right; color: var(--phu); }
 .mn-ct p { margin: 0.25rem 0 0.35rem; font-size: 0.85rem; color: var(--phu); }
 .mn-het { width: 100%; min-height: 44px; margin-top: 0.5rem; justify-content: center; }
+/* BAOCAO-KM-1: sửa khung giờ + khuyến mãi có hiệu quả không */
+.mn-dau { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.mn-dau .btn, .mn-nut .btn, .km-chon .btn { min-height: 44px; }
+.mn-sua { background: var(--kem); border-radius: 10px; padding: 0.6rem; margin: 0.5rem 0; }
+.mn-sua-dong { display: grid; grid-template-columns: minmax(0, 1fr) 4.6rem 4.6rem 44px; gap: 0.4rem; align-items: end; margin-bottom: 0.5rem; }
+.mn-sua label { display: block; color: var(--phu); font-size: 0.8rem; }
+.mn-sua .input { width: 100%; min-height: 44px; padding: 0.4rem 0.5rem; }
+.mn-sua-dong .btn { min-height: 44px; padding: 0; justify-content: center; }
+.mn-loi { color: var(--do); font-weight: 600; margin: 0.4rem 0; }
+.mn-nut, .km-chon { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
+.km-cho { opacity: 0.5; }
+.km-kl { border-radius: 12px; padding: 0.75rem; margin-bottom: 0.75rem; background: var(--kem); line-height: 1.5; }
+.km-kl b { display: block; font-size: 1.1rem; }
+.km-kl.tot { background: #e5f4ea; color: #14532d; }
+.km-kl.xau { background: #fde8e6; color: #8f1717; }
+.km-so { border-top: 1px solid var(--vien); padding: 0.6rem 0; }
+.km-so > b { font-weight: 600; }
+.km-dong { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; margin-top: 0.35rem; font-size: 0.9rem; }
+.km-dong .mn-thanh { margin-top: 0; }
+.km-dong b { white-space: nowrap; }
+@media (min-width: 900px) { .km-hai { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.75rem; align-items: start; } }
 
 /* BAN-THAT-1 — dải lúc test + trang Trạng thái quán */
 .dai-test { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: #f7c948; color: #3b2a00; font-weight: 700; font-size: 13px; line-height: 1.35; }

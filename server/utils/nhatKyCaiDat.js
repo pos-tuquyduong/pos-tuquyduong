@@ -100,6 +100,7 @@ const TEN_COT = {
   ten_ho_kd: 'tên hộ kinh doanh', nguoi_dai_dien: 'người đại diện', ma_so_thue: 'mã số thuế', dia_chi: 'địa chỉ', so_dkhkd: 'số GCN đăng ký hộ kinh doanh',
   ngay_cap_dkhkd: 'ngày cấp', noi_cap_dkhkd: 'nơi cấp', ho_lich: 'khung giờ tự đổi hộ', ho_mac_dinh: 'hộ mặc định (ngoài khung giờ)', ho_doi_tay: 'đổi hộ ngay',
   loai_hinh: 'loại hình tính thuế', moc: 'mốc doanh thu năm', cac_loai: 'các loại hình và tỷ lệ', da_nop: 'đã nộp thuế',   // THUE-MAU-1
+  bao_cao_khung_gio: 'khung giờ báo cáo',   // BAOCAO-KM-1
   ho_tong_mau: 'tông màu theo hộ', ho_dong_bill: 'dòng hộ kinh doanh trên bill', ho_tien_dau_ket: 'tiền đầu két theo hộ',
 };
 const tenMuc = (ten, khoa) => { const t = TEN_COT[khoa] || khoa; return ten === khoa ? t : `${ten} · ${t}`; };

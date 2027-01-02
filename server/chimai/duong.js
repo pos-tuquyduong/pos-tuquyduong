@@ -9,7 +9,7 @@ const { query, queryOne, traLoiKho } = require('../database');
 const { khoangNgay } = require('../kho/haoHut');
 const T = require('./tinh');
 const K = require('./khoa');
-const { DOC } = require('./duLieu');
+const DOC = { ...require('./duLieu').DOC, ...require('./baoCaoBan').DOC };
 
 const router = express.Router();
 const CUA_SO_MS = 60 * 1000;
