@@ -50,9 +50,31 @@ Chạy trên gốc 7eb695f2 (bài mới chép vào bản gốc)
   ✗ F3 hai khung có giờ chung
   ✗ F4 thu thêm: phần khuyến mãi phải thêm từ nửa ly VÀ 5% một ngày, và góp ít nhất nửa số ly tăng  — [null,null]
   ✗ F5 thu ít đi: chỉ nói "khách dời" khi giờ khác mất ít nhất nửa số ly thêm; không thì là giảm nhiều quá
-  ✗ F6 chạy 28 ngày, ngày thứ 15 bấm nhầm giờ 5 phút: một nút, so đủ 28 ngày, có hiệu quả  — [null,null,null]
-  ✗ F7 nghỉ một ngày rồi chạy lại: lần sau không có giá thường để so → chưa nói được, không vẽ số; lần đầu vẫn có kết quả  — ["[null,null,null]",null]
-  ✗ bài chạy được tới cuối  — TypeError: Cannot read properties of undefined (reading 'ly_do')
+  ✗ F6 chạy 28 ngày, ngày thứ 15 bấm nhầm giờ 5 phút: một nút, so đủ 28 ngày, có hiệu quả  — [[],null,null]
+  ✗ F7 nghỉ một ngày rồi chạy lại: lần sau không có giá thường để so → chưa nói được, không vẽ số; lần đầu vẫn có kết quả  — ["[[],null,null]",null]
+  ✗ F7b nghỉ 6 ngày: chưa đủ tuần giá thường; nghỉ 7 ngày: so 7 ngày; nghỉ 15 ngày: so 14 ngày, toàn ngày giá thường  — [[null,null,null,null],[null,null,null,null],[null,null,null,null]]
+  ✗ F8 nới giờ kết thúc (khung khác nhưng chung giờ): cũng không có giá thường để so
+  ✗ F9 ngày đổi khung giờ nằm ở cả hai lần: tiền đã giảm chia đúng theo lúc, không đếm hai lần  — [null,null]
+  ✗ F10 bật mà những ngày đem so chưa giảm đồng nào (đơn huỷ không tính): không khen  — {}
+  ✗ F11 không có nhật ký: ngày đầu lấy theo đơn còn tính, đơn thử / đơn huỷ không kéo ngày đầu ra xa  — [[],null,null]
+  ✗ F12 khung qua đêm 22:00 – 02:00 đếm cả hai đầu; topping không phải ly  — [null,null,null]
+  ✗ F13 sáu đợt nháp đã tắt không đẩy đợt thật khỏi danh sách  — []
+  ✗ F14 đợt nối tiếp cùng món: không có giá thường để so; đợt món khác thì vẫn so  — [null,null]
+  ✗ F15 đợt đã xong chỉ ba ngày: nói "Chỉ chạy 3 ngày", không hẹn "đủ 7 ngày"
+  ✗ F16 gói tính tiền khi khách lấy: 30.000 → 40.000 + 30.000 mỗi ngày  — [null,null]
+  ✗ F17 trừ tiền đã hoàn: bốn đơn, một đơn hoàn hết không đếm; khách trả 15.000 + 1 + 0; đã tặng 50.000; khách mới tính cả quán, đơn huỷ không làm thành khách cũ  — {}
+  ✗ F18 chương trình, voucher chỉ dùng ở hộ kia: không hiện ở hộ đang bán  — []
+  ✗ F19 Linh Mai: hộ đã tắt vẫn có số; lịch Giờ vàng và đợt giảm đọc MỘT lần cho hai hộ; đọc cùng lúc, có trần  — [[],0]
+  ✗ F20 chạy cùng lúc không quá trần, trả đúng thứ tự; danh sách rỗng  — [0,null]
+  ✗ F21 tên buổi chỉ có ký tự vô hình → coi như trống; lẫn vào thì bỏ đi  — undefined
+  ✗ F22 buổi mở từ 0 giờ: không có "trước 0 giờ"; mở từ 1 giờ thì có
+  ✗ F23 gợi ý dùng khung chủ quán đã sửa  — {"mai":"2027-01-03","thu":0,"chuan_bi":[{"mon_id":9,"ten":"Món TRA","phan":10,"it":10,"nhieu":10,"tong":40,"so_tuan":4,"khung":1,"truoc_gio":11}],"ban_kem":null,"buoi_vang":{"khung":3,"dong":1,"ly_gio":0.2,"ly_gio_do
+  ✗ F24 ô chương trình: chưa có đơn, khách trả 0đ → không xanh; có tiền → xanh  — C.cauLuot is not a function
+  ✗ F25 câu chữ khớp số đang hiện: bán thêm 0,3 ly thì nói "chỉ bán thêm 0,3 ly", không nói "không bán nhiều hơn"; tăng ở giờ khác / món khác nói đúng chỗ
+  ✗ F26 khoảng ngày chưa bán ly nào: chủ quán vẫn có nút "Sửa giờ"  — veSua.than is not a function
+  ✗ F27 bấm "Lưu" gửi đúng các buổi đang sửa; "Về như ban đầu" mới gửi trống  — [[],"Build failed with 2 errors:\n<stdin>:1:31: ERROR: Could not resolve \"/home/claude/goc2/client/src/pages/BaoCao/SuaKhung.jsx\"\n<stdin>:1:296: ERROR: Could not resolve \"/home
+  ✗ F28 màn có thẻ Khuyến mãi; chỉ chủ quán có nút sửa (quản lý, nhân viên không)  — Build failed with 2 errors:
+  ✗ F29 thẻ Khuyến mãi đang tải thì nói đang tải, không để trống  — M.KM is not a function
 SỐ CA cong_cu/thu_BAOCAOKM1.js: 75
 
 == cong_cu/thu_BAOCAOMON1.js trên gốc

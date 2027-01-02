@@ -204,7 +204,8 @@ async function main() {
 
   const sach = async () => { for (const b of ['pos_hoan_tien', 'pos_don_ct', 'pos_voucher_grants', 'pos_order_items', 'pos_orders', 'pos_dot_giam_mon', 'pos_dot_giam', 'pos_customer_packages', 'pos_nhat_ky_cai_dat']) await db.run(`DELETE FROM ${b}`); };
   const gv = async (s, e, on = 'true') => { for (const [kh, v] of [['flash_enabled', on], ['flash_start', s], ['flash_end', e]]) await db.run('UPDATE pos_settings SET value = ? WHERE key = ?', [v, kh]); };
-  const xemF = async (ma = '') => (await goi(`/reports/khuyen-mai?ma=${encodeURIComponent(ma)}`)).j, tin = (r) => J([r.ds?.map((x) => x.ma), r.chon?.ly_do, r.chon?.so_ngay]);
+  const xemF = async (ma = '') => { const { j } = await goi(`/reports/khuyen-mai?ma=${encodeURIComponent(ma)}`); return { ds: j.ds || [], chon: j.chon || {} }; },   // code gốc: 404 → rỗng, bài vẫn chạy tới cuối
+     tin = (r) => J([r.ds?.map((x) => x.ma), r.chon?.ly_do, r.chon?.so_ngay]);
   const ma14 = (x, e = '17:00') => `gv:${N(x)}:14:00-${e}`, nen = async (tu, den, ly, o) => { for (let i = tu; i >= den; i--) { await don(`${N(i)}T10:00:00`, [['TRA', 4, 30000]]); await don(`${N(i)}T15:00:00`, [['TRA', ly, 30000, o]]); } };
   await db.run('PRAGMA foreign_keys = OFF');
   await sach(); await gv('14:00', '17:00'); await nkGhi(`${N(28)}T07:00:00`, 'flash_enabled', 'false'); await nen(56, 29, 1); await nen(28, 1, 4, { flash: 20000 });
