@@ -18,19 +18,20 @@ const TO_CHUC = /^(công ty|cty|văn phòng|vp|cửa hàng|quán|nhà hàng|nhà
 // Danh xưng hay gõ sẵn ở quầy, ngoài bảy xưng hô của App (thong_bao/loiGoi.js) — chỉ tem dùng.
 const DANH = [[/^(bác sĩ|bác sỹ|bs\.?|dr\.?)\s+/i, 'Bác sĩ'], [/^(ông|bà|dì|cậu|mợ|thím|dượng|thầy|mẹ|bố|ba|má|bé|cháu|sếp)\s+/i, null]];
 // Ghi chú nhân viên hay gõ sau tên — CHỈ cụm chắc chắn không phải tên người ("Công", "Chung", "Đường" là tên thật nên không kê chữ đơn).
-const GHI_CHU = /\s(nhà thuốc|kế toán|lễ tân|bảo vệ|công ty|cty|văn phòng|vp|chung cư|toà nhà|tòa nhà|cơ quan|ngân hàng|hàng xóm|giáo viên|nhân viên|khách quen|bán(?=\s)|tầng|lầu|spa|shop)(\s.*)?$/i;
+const GHI_CHU = /\s(nhà thuốc|kế toán|lễ tân|bảo vệ|công ty|cty|công an|vp|chung cư|toà nhà|tòa nhà|cơ quan|ngân hàng|hàng xóm|giáo viên|nhân viên|khách quen|đối diện|zalo|sđt|đt|(?:văn phòng|bán|tầng|lầu)(?=\s)|spa|shop)(\s.*)?$/i;
 const VI_TRI = new Set('phòng p số nhà toà tòa khu lô căn ngõ ngách bàn lớp quận kiot'.split(' '));   // chỉ là ghi chú khi đứng ngay trước con số ("phòng 302")
 const hoaDau = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Bỏ phần không phải tên: trong ngoặc, sau dấu "-" "," "/", số điện thoại, ghi chú ("Lan nhà thuốc", "Lan tầng 3"). Nhân viên hay gõ thêm vào ô tên. */
 function chiConTen(tho) {
-  const s = String(tho || '').normalize('NFC').replace(/\([^)]*\)?/g, ' ').replace(/\+?\d[\d .-]{6,}/g, ' ').split(/\s[-–—]+\s*|[,;/|:]/).find((x) => /\p{L}/u.test(x)) || '';
+  const s = String(tho || '').normalize('NFKC').replace(/\([^)]*\)?/g, ' ').replace(/\+?\d[\d ._-]{6,}/g, ' ').split(/\s[-–—]+\s*|[,;/|:]/).find((x) => /\p{L}/u.test(x)) || '';
   const ten = s.replace(/[^\p{L}\p{N}\s.'-]/gu, ' ').replace(/\s+/g, ' ').replace(/^[\d .-]+|[ .-]+$/g, '').trim();
   if (TO_CHUC.test(ten)) return ten;
   const chu = ten.replace(GHI_CHU, '').split(' ');
   let het = chu.findIndex((x) => /\d/.test(x));
   if (het > 1 && VI_TRI.has(chu[het - 1].toLowerCase())) het--;
-  return (het < 0 ? chu : chu.slice(0, het)).join(' ');
+  const con = het < 0 ? chu : chu.slice(0, het);
+  return het >= 0 && con.length === 1 && VI_TRI.has(con[0].toLowerCase()) ? '' : con.join(' ');   // "Phòng 302" không phải tên người
 }
 
 /**
@@ -41,7 +42,7 @@ function goiTrenTem(tenTho, ma) {
   let ten = chiConTen(tenTho);
   if (!/\p{L}/u.test(ten)) return '';
   if (TO_CHUC.test(ten)) return [...ten].length > GOI_TOI_DA ? [...ten].slice(0, GOI_TOI_DA - 1).join('') + '…' : ten;
-  if (/^khách(\s|$)/i.test(ten)) return '';   // tên máy tự đặt ("Khách", "Khách lẻ") lẫn "Khách mới" nhân viên gõ
+  if (/^kh[áa]ch(\s|$)/i.test(ten)) return '';   // tên máy tự đặt ("Khách", "Khách lẻ") lẫn "Khách mới" nhân viên gõ
   if (ten === ten.toUpperCase() || ten === ten.toLowerCase()) ten = ten.toLowerCase().split(' ').map(hoaDau).join(' ');
   const danh = DANH.find(([m]) => m.test(ten));
   const { xung, rieng } = danh ? { xung: danh[1] || ten.split(' ')[0], rieng: ten.replace(danh[0], '') } : tachXung(ten, ma);
@@ -52,7 +53,7 @@ function goiTrenTem(tenTho, ma) {
   let chu = rieng.split(' ');
   const lot = chu.findLastIndex((x, i) => i < chu.length - 1 && co(LOT, LOT_TRON, x) && (i > 0 || boDau(x) === 'thi'));
   if (lot >= 0) chu = chu.slice(lot + 1);   // trước "Thị" / "Văn" luôn là họ, kể cả họ không kê ở trên ("Mai Thị Lan"); "Van Anh" giữ đủ
-  else if (chu.length > 1 && co(HO_TRUOC_SAU, TRUOC_SAU_TRON, chu.at(-1)) && !co(HO_TRUOC_SAU, TRUOC_SAU_TRON, chu[0])) chu.pop();
+  else if (chu.length > 1 && co(HO_TRUOC_SAU, TRUOC_SAU_TRON, chu.at(-1)) && !co(chu.length > 2 ? HO : HO_TRUOC_SAU, chu.length > 2 ? HO_TRON : TRUOC_SAU_TRON, chu[0])) chu.pop();
   else if (chu.length > 2 ? co(HO, HO_TRON, chu[0]) || chu.length > 3 : chu.length === 2 && co(HO, HO_TRON, chu[0]) && !laXungHo(chu[1])) chu.shift();   // "Hoàng Anh" giữ đủ: "Anh Hoàng Anh", không "Anh Anh"
   chu = chu.slice(-2);
   const dau = hoaDau(xung || XUNG_HO.ban);

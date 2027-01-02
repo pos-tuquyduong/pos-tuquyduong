@@ -73,6 +73,8 @@ async function phanG() {
     ['G55 tên Công, Chung không phải ghi chú', 'Phạm Văn Công', 'anh', 'Anh Công'], ['G56 "Kim Chung"', 'Kim Chung', 'chi', 'Chị Kim Chung'], ['G57 tên Bán', 'Nguyễn Thị Bán', null, 'Bạn Bán'],
     ['G58 không dấu: "Bao Tran" không bị coi là họ ở cuối', 'Bao Tran', 'chi', 'Chị Bao Tran'], ['G59 "Van Anh"', 'Van Anh', 'chi', 'Chị Van Anh'], ['G60 "Hoàng Nguyễn"', 'Hoàng Nguyễn', 'anh', 'Anh Hoàng'],
     ['G61 số dính liền tên', 'Lan0900000999', null, 'Bạn Lan'], ['G62 "Lan phòng 302"', 'Lan phòng 302', null, 'Bạn Lan'], ['G63 "Cô giáo Lan"', 'Cô giáo Lan', null, 'Cô Giáo Lan'],
+    ['G64 tên Phòng', 'Nguyễn Văn Phòng', 'anh', 'Anh Phòng'], ['G65 tên Huỳnh, đủ họ ở đầu', 'Võ Kim Huỳnh', 'chi', 'Chị Kim Huỳnh'], ['G66 chỉ ghi vị trí → không gọi', 'Phòng 302', null, ''],
+    ['G67 "Khach le" không dấu → không gọi', 'Khach le', null, ''], ['G68 số gõ kiểu toàn khổ', 'Lan ０９０００００９９９', null, 'Bạn Lan'], ['G69 "Chị Lan công an"', 'Chị Lan công an', null, 'Chị Lan'],
     ['G46 trường học thật giữ nguyên', 'Trường Tiểu học Kim Liên', 'chi', 'Trường Tiểu học Kim Liên'], ['G47 "anh Hải" chữ thường đầu', 'anh Hải', null, 'Anh Hải'],
   ];
   for (const [ten, t, ma, dung] of ca) { const r = thu(() => goi(t, ma)); k(ten, r === dung, J(r)); }
