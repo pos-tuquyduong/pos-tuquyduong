@@ -61,7 +61,7 @@ const CUA = {
   'routes/discount-codes.js': { ghi: ['POST /', 'PUT /:id', 'DELETE /:id'], L: ['POST /validate', 'POST /:id/increment-usage'] },
   'routes/product-groups.js': { ghi: ['PUT /:code/members'] },
   'routes/quang-cao.js': { ghi: ['PUT /'] },
-  'routes/reports.js': { ghi: ['PUT /khung-gio'] },   // BAOCAO-KM-1: khung giờ báo cáo (chỉ chủ quán)
+  'routes/reports.js': { ghi: ['PUT /khung-gio'], L: ['POST /doi-soat/ghi', 'POST /doi-soat/xu-ly'] },   // BAOCAO-KM-1: khung giờ báo cáo (chỉ chủ quán)
   'routes/am-thanh.js': { ghi: ['POST /', 'DELETE /:id'] },
   'routes/in.js': { ghi: ['PUT /tram', 'POST /tram/khoa', 'POST /tram/khoa/thu-hoi'],
     L: ['POST /may/nhan', 'POST /may/xong/:id', 'POST /lenh', 'POST /thu', 'POST /lenh/:id/in-lai', 'POST /in-tay', 'POST /tam-dung-app'] },
