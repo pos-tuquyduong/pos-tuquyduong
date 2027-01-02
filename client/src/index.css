@@ -1264,6 +1264,30 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .chon-ky-o .input { width: 100%; min-width: 0; }
 .chon-ky-chu { margin-top: 0.6rem; font-size: 0.9rem; }
 
+/* BAOCAO-MON-1 — Báo cáo › Món & người bán */
+.mn-tom { border-color: var(--do); }
+.mn-ky { font-weight: 700; color: var(--do-dam); }
+.mn-to { display: flex; flex-wrap: wrap; gap: 0 1.25rem; font-size: 1.6rem; line-height: 1.3; color: var(--do); margin: 0.15rem 0 0.25rem; }
+.mn-cau { line-height: 1.5; }
+.mn-nho { color: var(--phu); font-size: 0.85rem; margin-top: 0.5rem; }
+.mn-goi, .mn-dong { border-top: 1px solid var(--vien); padding: 0.55rem 0; }
+.mn-goi b, .mn-goi span { display: block; }
+.mn-goi b { font-weight: 600; }
+.mn-goi span { color: var(--phu); font-size: 0.85rem; margin-top: 0.15rem; }
+.mn-khung { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--vien); padding: 0.6rem 0.5rem; font: inherit; color: inherit; cursor: pointer; }
+.mn-tren { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
+.mn-tren b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.mn-so { font-weight: 700; white-space: nowrap; }
+.mn-duoi { display: flex; justify-content: space-between; gap: 0.75rem; color: var(--phu); font-size: 0.85rem; margin-top: 0.2rem; }
+.mn-thanh { display: block; height: 8px; border-radius: 4px; background: var(--kem); margin-top: 0.35rem; overflow: hidden; }
+.mn-thanh i { display: block; height: 100%; border-radius: 4px; background: var(--do); }
+.mn-thanh i.phu { background: var(--vang); }
+.mn-ct { background: var(--kem); border-radius: 8px; padding: 0.35rem 0.6rem; margin: 0 0.25rem 0.6rem; }
+.mn-ct-dong { display: grid; grid-template-columns: minmax(0, 1fr) auto 5.8rem; gap: 0.6rem; padding: 0.35rem 0; font-size: 0.9rem; align-items: baseline; }
+.mn-ct-tien { text-align: right; color: var(--phu); }
+.mn-ct p { margin: 0.25rem 0 0.35rem; font-size: 0.85rem; color: var(--phu); }
+.mn-het { width: 100%; min-height: 44px; margin-top: 0.5rem; justify-content: center; }
+
 /* BAN-THAT-1 — dải lúc test + trang Trạng thái quán */
 .dai-test { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: #f7c948; color: #3b2a00; font-weight: 700; font-size: 13px; line-height: 1.35; }
 .dai-test button { flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #fff; color: #7a1414; font: inherit; cursor: pointer; }

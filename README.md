@@ -50,10 +50,9 @@ cd client && npm run build
 npm start  # Serve cả frontend
 ```
 
-## Đăng nhập mặc định
+## Đăng nhập
 
-- Username: `admin`
-- Password: `admin123`
+Kho dữ liệu còn trống thì máy tự tạo một tài khoản chủ quán đầu tiên (`seedDefaultData` trong `server/database.js`). Đổi mật khẩu ngay sau lần vào đầu. Kho đã có người dùng thì không tạo gì.
 
 ## Tính năng
 

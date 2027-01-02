@@ -78,4 +78,21 @@ async function doanhThuKy(doc, { tu, den, dang }) {
   return { sales: dsKy, totals: { ...totals, total_hoan_tra: tongHoan, total_doanh_thu_thuan: Number(totals?.total_revenue || 0) - tongHoan } };
 }
 
-module.exports = { COT_CACH_TRA, cotCachTra, COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN, doanhThuKy };
+/** Doanh thu theo người bán (pos_orders.created_by), đã trừ hoàn của đơn người đó theo NGÀY HOÀN. tu / den bỏ trống = không chặn đầu đó. MỘT hàm cho /reports/staff và tab Món & người bán. */
+async function doanhThuNguoi(doc, { tu, den } = {}) {
+  const thamSo = [tu, den].filter(Boolean), loc = (cot) => `${tu ? ` AND DATE(${cot}) >= ?` : ''}${den ? ` AND DATE(${cot}) <= ?` : ''}`;
+  const ds = await doc(`
+      SELECT 
+        created_by as staff,
+        COUNT(*) as order_count,
+        SUM(CASE WHEN ${DT} THEN total ELSE 0 END) as revenue,
+        SUM(CASE WHEN status = 'cancelled' OR status = 'refunded' THEN 1 ELSE 0 END) as cancelled_count
+      FROM pos_orders
+      WHERE NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}${loc('created_at')} GROUP BY created_by ORDER BY revenue DESC`, thamSo);
+  const hoan = await doc(`SELECT o.created_by AS staff, SUM(h.so_tien) AS n FROM ${SQL_HOAN_TRA}${loc('h.luc')} GROUP BY o.created_by`, thamSo);
+  const theo = new Map(hoan.map((h) => [h.staff, Number(h.n)]));
+  for (const h of hoan) if (!ds.some((r) => r.staff === h.staff)) ds.push({ staff: h.staff, order_count: 0, revenue: 0, cancelled_count: 0 });   // kỳ chỉ có hoàn vẫn có dòng
+  return ds.map((r) => ({ ...r, hoan_tra: theo.get(r.staff) || 0, doanh_thu_thuan: Number(r.revenue || 0) - (theo.get(r.staff) || 0) }));
+}
+
+module.exports = { doanhThuNguoi, COT_CACH_TRA, cotCachTra, COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN, doanhThuKy };

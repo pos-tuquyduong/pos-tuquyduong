@@ -16,16 +16,16 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { getToday, addDaysToDateString } = require('../utils/helpers');
 const doiSoat = require('../utils/doiSoat');
 const { ghiXuLy } = require('../utils/tienVeDaXuLy');   // DOISOAT-XULY-1
-const { sqlDonNap } = require('../utils/viKhach');   // NAP-1: đơn nạp không là doanh thu — loại khỏi số bán hàng
 const { sqlKhongThu } = require('../utils/danhDauThu');   // DON-THU-2: đơn thử không tính vào báo cáo (số đơn, đơn huỷ)
 const { sqlTinhDoanhThu, SQL_HOAN_TRA } = require('../hoan/tinh');   // HOAN-TIEN-2 Q13 cách B: đơn hoàn tiền vẫn ở ngày bán, phần hoàn trừ ở NGÀY HOÀN
 const DT = sqlTinhDoanhThu('pos_orders');
 const DT_O = sqlTinhDoanhThu('o');   // cùng vị từ, bảng đơn đặt tên o (top món, sản phẩm, voucher)
 
 // SUA-TIEN-1 P2 · DOC-BAO-CAO-1 Q7: cột cách trả, tổng đơn ngày, dòng món — MỘT chỗ (utils/doanhThuNgay.js), cửa đọc Chi Mai dùng chung.
-const { COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN, doanhThuKy } = require('../utils/doanhThuNgay');
+const { COT_TONG_DON, DK_TONG_DON, DK_DONG_BAN, doanhThuKy, doanhThuNguoi } = require('../utils/doanhThuNgay');
 // DONVI-1c: mọi cửa báo cáo đọc qua `doc` của xemTheoHo — hai hộ thì chỉ thấy hộ đang bán, quán một hộ thì đúng hàm `query` cũ. /balance, hao hụt: số cả quán.
 const { xemTheoHo, hoDangXem } = require('../ho/loc');
+const { monNguoi } = require('../bao_cao/duLieu');   // BAOCAO-MON-1
 
 const router = express.Router();
 const BAO_CAO_TOI_DA_NGAY = 366;   // khoảng dài nhất một lần xem (ngày) — chặn một yêu cầu đọc cả sổ (như báo cáo kênh)
@@ -111,6 +111,20 @@ router.get('/daily', authenticate, checkPermission('view_reports'), async (req, 
   } catch (err) {
     if (err.status) return res.status(err.status).json({ error: err.message, code: err.code });   // soSach: ngày sai dạng → 400 DOI_SOAT_KY_SAI
     res.status(500).json({ error: err.message });
+  }
+});
+
+/** GET /api/pos/reports/mon?tu=…&den=… — BAOCAO-MON-1: tab "Món & người bán" (server/bao_cao/). Người bán chỉ gửi cho chủ quán. */
+router.get('/mon', authenticate, checkPermission('view_reports'), async (req, res) => {
+  try {
+    const { tu = getToday(), den = tu } = req.query;
+    if (!doiSoat.ngayHopLe(tu) || !doiSoat.ngayHopLe(den) || tu > den) return res.status(400).json({ error: 'Ngày không đúng dạng YYYY-MM-DD (từ ≤ đến)', code: 'DOI_SOAT_KY_SAI' });
+    if (den > addDaysToDateString(tu, BAO_CAO_TOI_DA_NGAY - 1)) return res.status(400).json({ error: `Báo cáo xem tối đa ${BAO_CAO_TOI_DA_NGAY} ngày một lần`, code: 'BAO_CAO_SAI' });
+    const { doc, kem } = await xemTheoHo(csdl);
+    res.json({ ...(await monNguoi(doc, csdl, { tu, den, chuQuan: req.user.role === 'owner' })), ...kem });
+  } catch (err) {
+    console.error('reports/mon:', err.message);
+    res.status(500).json({ error: 'Chưa đọc được báo cáo món', code: 'BAO_CAO_LOI' });
   }
 });
 
@@ -251,43 +265,14 @@ router.get('/balance', authenticate, checkPermission('view_reports'), async (req
 
 /**
  * GET /api/pos/reports/staff
- * Báo cáo theo nhân viên
+ * Báo cáo theo nhân viên — BAOCAO-MON-1 (chủ quán D2 A, 29.12): chỉ chủ quán xem ai bán bao nhiêu
  */
 router.get('/staff', authenticate, checkPermission('view_reports'), async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán xem số theo người bán', code: 'CHI_CHU_QUAN' });
   try {
     const { from, to } = req.query;
-
     const { doc } = await xemTheoHo(csdl);
-    let sql = `
-      SELECT 
-        created_by as staff,
-        COUNT(*) as order_count,
-        SUM(CASE WHEN ${DT} THEN total ELSE 0 END) as revenue,
-        SUM(CASE WHEN status = 'cancelled' OR status = 'refunded' THEN 1 ELSE 0 END) as cancelled_count
-      FROM pos_orders
-      WHERE NOT ${sqlDonNap('pos_orders')} AND ${sqlKhongThu('pos_orders')}
-    `;
-    const params = [];
-
-    if (from) {
-      sql += ` AND DATE(created_at) >= ?`;
-      params.push(from);
-    }
-    if (to) {
-      sql += ` AND DATE(created_at) <= ?`;
-      params.push(to);
-    }
-
-    sql += ` GROUP BY created_by ORDER BY revenue DESC`;
-
-    const staffStats = await doc(sql, params);
-    // HOAN-TIEN-2 Q13: hoàn trả của đơn người đó bán, theo NGÀY HOÀN trong kỳ
-    const hoan = await doc(`SELECT o.created_by AS staff, SUM(h.so_tien) AS n FROM ${SQL_HOAN_TRA}${from ? ' AND DATE(h.luc) >= ?' : ''}${to ? ' AND DATE(h.luc) <= ?' : ''}
-      GROUP BY o.created_by`, params);
-    const hoanNguoi = new Map(hoan.map((h) => [h.staff, Number(h.n)]));
-    for (const h of hoan) if (!staffStats.some((r) => r.staff === h.staff)) staffStats.push({ staff: h.staff, order_count: 0, revenue: 0, cancelled_count: 0 });
-
-    res.json(staffStats.map((r) => ({ ...r, hoan_tra: hoanNguoi.get(r.staff) || 0, doanh_thu_thuan: Number(r.revenue || 0) - (hoanNguoi.get(r.staff) || 0) })));
+    res.json(await doanhThuNguoi(doc, { tu: from, den: to }));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
