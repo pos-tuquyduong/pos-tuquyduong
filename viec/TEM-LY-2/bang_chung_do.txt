@@ -33,6 +33,7 @@ SỐ CA cong_cu/thu_P16.js: 89
   ✗ M4 khách có SĐT nhưng chưa có trong danh sách khách → "Bạn …"
   ✗ M6 giao cho chính khách → "Chị Lan", nhan "giao", bốn số cuối
   ✗ M7 giao cho NGƯỜI KHÁC → tên + số người nhận, không lấy xưng hô của người đặt ("Chị Nam")  — null
+  ✗ M7b giao cho người khác nhưng ghi CÙNG số → không lấy xưng hô của người đặt  — null
   ✗ M8 đơn sàn → tên khách của sàn + tên sàn, không SĐT  — null
   ✗ M9 đơn sàn không có tên khách → rỗng (không lấy tên khách quầy)
   ✗ M10 đọc khách lỗi → tem không tên, KHÔNG ném (hoá đơn, việc in vẫn chạy)  — null
@@ -55,10 +56,10 @@ SỐ CA cong_cu/thu_P16.js: 89
   ✗ T21 tem làm lại: ngày giờ của lần làm lại, dải LÀM LẠI còn nguyên  — {"kieu":"tem","rong":50,"cao":30,"ten":"Trà An Nhiên","ghiChu":"","khach":"Nguyễn Thị Lan · 0678","ma":"007","gio":"10:20","stt":"1/1","inLai":false,"chuInLai":"IN LẠI","dau":"↻ LÀM LẠI ·
   ✗ N1 trình duyệt, trạm in, làm lại: dungBoIn nhận kem từ hoa_don.tem
   ✗ N2 Cài đặt: ô giờ từng nhóm, gợi ý dòng cuối, chặn lưu khi gõ sai, lưu dạng số
-  ✗ V1 30 tem (3 khổ × 10 kiểu xấu nhất): không tràn khổ, đủ món · ghi chú · topping · số ly  — 50x30 thuong: dọc -58.7 ngang -5.7 cuộn 0/0 đủ chữ false | 50x30 coGhiChu: dọc -47.2 ngang -5.7 cuộn 0/0 đủ chữ false | 50x30 coChan: dọc -25.7 ngang -5.7 cuộn 0/0 
+  ✗ V1 52 tem (4 khổ × 13 kiểu xấu nhất): không tràn khổ, đủ số đơn · khách · cách nhận · món · combo · ghi chú · topping · số ly · dải đầu · nhãn in lại  — 50x30 thuong: dọc -58.7 ngang -5.7 cuộn 0/0 đủ chữ false | 50x30 coGhiChu: dọc -47.2 ngang -5.7 cuộn 0/
   ✗ V2 tem thường có dòng cuối thì in được dòng cuối (chỉ tem quá chật mới bỏ)  — bỏ 0
   ✗ V3 tem ít chữ dùng cỡ chữ to nhất, không gộp topping
-SỐ CA cong_cu/thu_TEMLY2.js: 65
+SỐ CA cong_cu/thu_TEMLY2.js: 94
 
 == cong_cu/thu_TRAMINTEM1.js trên gốc
   ✗ S4b InPhieu.jsx: @page tem suy từ khổ cài (khoGiayTem), lề 0 cho tem — không còn bảng khổ cứng cho tem
