@@ -61,7 +61,7 @@ function ChiTiet({ d }) {
         <div className="card mb-2">
           <div className="card-title">Gợi ý cho bạn</div>
           {goiY.map((g) => <div key={g.khoa} className="mn-goi"><b>{g.chu}</b><span>{g.vi}</span></div>)}
-          {d.ho && <div className="mn-nho">Chỉ tính hộ đang bán. Hộ kia bán cùng món thì cộng thêm.</div>}
+          {d.ho && d.goi_y.chuan_bi.length > 0 && <div className="mn-nho">Số phần chỉ tính hộ đang bán. Hộ kia bán cùng món thì cộng thêm.</div>}
         </div>
       )}
       {d.mon.length === 0 ? <div className="card mb-2">Khoảng này chưa bán ly nào.</div> : (

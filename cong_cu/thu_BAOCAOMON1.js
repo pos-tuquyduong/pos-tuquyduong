@@ -167,6 +167,7 @@ async function main() {
     await don(luc, [['N1', 1, 1000], ['N2', 1, 1000]]); await don(luc, [['X1', 1, 1000], ['X2', 1, 1000]]); await don(luc, [['H1', 1, 1000], ['H2', 1, 1000]], { ho: 2 });
   }
   for (const n of [7, 14, 21, 28]) await don(`${ngayMau(n)}T08:10:00`, [['TAU', 30, 30000]], { ho: 2 });
+  for (let n = 1; n <= 28; n++) { const luc = `${cn(nay, -n)}T09:30:00`; await don(luc, [['EP', 1, 1000], ['CUC', 1, 1000]], { ho: 2 }); for (const ma of ['EP', 'CUC', 'CUC']) await don(luc, [[ma, 1, 1000]], { ho: 2 }); }   // hộ kia bán CHÍNH cặp đó và bán lẻ từng món
   const g2 = (await goi(`/mon?tu=${N1}&den=${N2}`)).j.goi_y || {};
   k('E3b món trong combo, lượt lấy từ gói, món ngừng bán, món đã xoá, đơn của hộ kia: không thành gợi ý bán kèm', J(g2.ban_kem) === J(g.ban_kem) && !!g2.ban_kem, J(g2.ban_kem));
   k('E2b món làm sẵn đã ngừng bán / đã xoá và số của hộ kia không vào gợi ý chuẩn bị', J(g2.chuan_bi) === J(g.chuan_bi) && g2.chuan_bi?.length === 1, J(g2.chuan_bi));
@@ -182,7 +183,7 @@ async function main() {
   k('E6 chuẩn bị: bán ba trong bốn tuần mới nói; dưới 3 phần thì thôi; ngày khác thứ không tính', cb([5, 5, 0, 5])?.length === 1 && cb([5, 5, 0, 5])[0].it === 0 && cb([5, 5, 0, 0])?.length === 0 && cb([2, 2, 2, 2])?.length === 0
     && T.chuanBi({ mai: '2027-01-29', lamSan: new Set([1]), dong: [1, 2, 3, 4].map((i) => ({ ngay: cn('2027-01-29', -i), mon_id: 1, ten: 'X', gio: 9, ly: 9 })) }).length === 0);
   const cg = (gio) => T.chuanBi?.({ mai: '2027-01-29', lamSan: new Set([1]), dong: [1, 2, 3, 4].flatMap((i) => gio.map(([h, ly]) => ({ ngay: cn('2027-01-29', -7 * i), mon_id: 1, ten: 'X', gio: h, ly }))) })?.[0];
-  k('E6b sáng đã bán thì không bảo "trước 14 giờ"; bán nhiều nhất ngoài khung thì không nói buổi nào', cg([[9, 6], [15, 7]])?.khung === 2 && cg([[9, 6], [15, 7]]).truoc_gio === null && cg([[15, 7], [18, 6]])?.truoc_gio === 14 && cg([[7, 20], [18, 1]])?.khung === null && cg([[7, 20], [18, 1]]).truoc_gio === null, J([cg([[9, 6], [15, 7]]), cg([[7, 20], [18, 1]])]));
+  k('E6b sáng đã bán thì không bảo "trước 14 giờ"; bán nhiều nhất ngoài khung thì không nói buổi nào', cg([[9, 6], [15, 7]])?.khung === 2 && cg([[9, 6], [15, 7]]).truoc_gio === null && cg([[15, 7], [18, 6]])?.truoc_gio === 14 && cg([[7, 2], [15, 10]])?.khung === 2 && cg([[7, 2], [15, 10]]).truoc_gio === null && cg([[7, 20], [18, 1]])?.khung === null && cg([[7, 20], [18, 1]]).truoc_gio === null, J([cg([[9, 6], [15, 7]]), cg([[7, 20], [18, 1]])]));
   const bv = (ly, gioVang = null) => T.buoiVang?.({ soNgay: 1, gioVang, dong: ly.map((n, i) => ({ gio: [8, 11, 14, 17][i], ly: n })) });
   k('E7 buổi vắng tính theo MỖI GIỜ: tối 20 ly / 5 giờ vắng hơn sáng 15 ly / 3 giờ', bv([15, 30, 30, 20])?.khung === 3 && bv([15, 30, 30, 20]).ly_gio === 4, J(bv([15, 30, 30, 20])));
   k('E8 không chênh nhiều / buổi quán chưa mở (0 ly) → không gợi ý', bv([30, 30, 30, 45]) === null && bv([0, 30, 30, 48]) === null && bv([0.2, 30, 30, 48]) === null && bv([0.33, 30, 30, 48])?.khung === 0, J([bv([30, 30, 30, 45]), bv([0, 30, 30, 48])]));
@@ -209,7 +210,8 @@ async function main() {
   k('F7 quản lý: màn không có phần Người bán; chưa đủ số: không có phần Gợi ý', h2.includes('Món bán chạy') && !h2.includes('>Người bán<') && !h1.includes('Gợi ý cho bạn'));
   k('F8 có dòng "Ngoài các giờ trên" khi bán ngoài khung; câu chạy nhất, đông nhất, chưa ai mua', h1.includes('Ngoài các giờ trên') && /Chạy nhất <b>Tàu hũ<\/b>/.test(h1) && /Đông nhất buổi <b>chiều<\/b>, 14 – 17 giờ/.test(h1) && /Chưa ai mua <b>Trà cúc<\/b>/.test(h1));
   const h3 = b.mon ? ve1({ d: { ...b, ho: { id: 1, ten: 'Hộ A' }, goi_y: { mai: '2027-01-06', thu: 3, chuan_bi: [{ mon_id: 1, ten: 'Tàu hũ', phan: 14, it: 11, nhieu: 14, khung: 2, truoc_gio: 14 }], ban_kem: null, buoi_vang: null } }, ky: { nut: '7days', tu: N1, den: N2 }, chonKy: '' }) : '';
-  k('F7b có gợi ý thì hiện; quán hai hộ ghi rõ chỉ tính hộ đang bán', h3.includes('Gợi ý cho bạn') && h3.includes('chuẩn bị 14 phần Tàu hũ') && h3.includes('Chỉ tính hộ đang bán'), h3.slice(0, 200));
+  const h4 = b.mon ? ve1({ d: { ...b, ho: { id: 1, ten: 'Hộ A' }, goi_y: { mai: '2027-01-06', thu: 3, chuan_bi: [], ban_kem: { ten_a: 'A', ten_b: 'B', tren_10: 3 }, buoi_vang: null } }, ky: { nut: '7days', tu: N1, den: N2 }, chonKy: '' }) : '';
+  k('F7b có gợi ý thì hiện; quán hai hộ ghi rõ chỉ tính hộ đang bán', h3.includes('Gợi ý cho bạn') && h3.includes('chuẩn bị 14 phần Tàu hũ') && h3.includes('chỉ tính hộ đang bán') && !h4.includes('chỉ tính hộ đang bán') && h4.includes('Mời thêm B'), h3.slice(0, 200));
   const hc = ve1({ d: null, ky: { nut: '7days', tu: N1, den: N2 }, chonKy: 'CHON-NGAY', cho: 'DANG-TAI' });
   k('F7c đang tải: vẫn có ô chọn ngày, chưa có số', hc === 'CHON-NGAYDANG-TAI', hc);
   const hr = rong.mon ? ve1({ d: rong, ky: { nut: 'custom', tu: '2026-01-01', den: '2026-01-02' }, chonKy: 'CHON-NGAY' }) : '';
