@@ -37,8 +37,23 @@ Chạy trên gốc 7eb695f2 (bài mới chép vào bản gốc)
   ✗ D5 /khung-gio = khung chủ quán đang đặt
   ✗ D6 mỗi cửa mới trả ĐỦ và ĐÚNG các trường đã khai
   ✗ D7 cửa thật nối đủ mười sáu cửa
-  ✗ bài chạy được tới cuối  — TypeError: C.cauKetLuan is not a function
-SỐ CA cong_cu/thu_BAOCAOKM1.js: 45
+  ✗ E1 mười ba lý do đều có câu, không undefined / NaN, màu đúng chiều  — C.cauKetLuan is not a function
+  ✗ E2 câu tốt nói đủ thêm mấy ly, thêm bao nhiêu tiền
+  ✗ E3 lượt: cứ tặng 1.000đ; chưa tặng đồng nào thì không chia cho 0; không đơn nào
+  ✗ E4 tên nút; hai lần cùng khung thì kèm ngày
+  ✗ E5 tên buổi tự đặt đứng giữa câu
+  ✗ E6 thẻ: kết luận đứng trước số so; đủ bốn phần; nhắc chưa trừ nguyên liệu, khuyến mãi chạy chung
+  ✗ E7 chưa đủ ngày: nói chưa kết luận, không vẽ số so; chương trình: khách trả, đã tặng; chưa có khuyến mãi nào: một câu
+  ✗ E8 nút "Sửa giờ" chỉ khi là chủ quán; bảng sửa có đủ ô
+  ✗ F1 bấm nhầm rồi sửa lại, tối tắt sáng bật, tắt một lúc: vẫn MỘT lần chạy (cả khung qua đêm)  — ["","","","",""]
+  ✗ F2 có một ngày vắng hẳn Giờ vàng thì là hai lần; ngày bị cắt dở vẫn nối  — ["","",""]
+  ✗ F3 hai khung có giờ chung
+  ✗ F4 thu thêm: phần khuyến mãi phải thêm từ nửa ly VÀ 5% một ngày, và góp ít nhất nửa số ly tăng  — [null,null]
+  ✗ F5 thu ít đi: chỉ nói "khách dời" khi giờ khác mất ít nhất nửa số ly thêm; không thì là giảm nhiều quá
+  ✗ F6 chạy 28 ngày, ngày thứ 15 bấm nhầm giờ 5 phút: một nút, so đủ 28 ngày, có hiệu quả  — [null,null,null]
+  ✗ F7 nghỉ một ngày rồi chạy lại: lần sau không có giá thường để so → chưa nói được, không vẽ số; lần đầu vẫn có kết quả  — ["[null,null,null]",null]
+  ✗ bài chạy được tới cuối  — TypeError: Cannot read properties of undefined (reading 'ly_do')
+SỐ CA cong_cu/thu_BAOCAOKM1.js: 75
 
 == cong_cu/thu_BAOCAOMON1.js trên gốc
   ✗ F8 có dòng "Ngoài các giờ trên" khi bán ngoài khung; câu chạy nhất, đông nhất, chưa ai mua
@@ -63,3 +78,7 @@ SỐ CA cong_cu/thu_DOCBAOCAO2.js: 70
   ✗ C1 đủ mười sáu cửa (bản 5); không SĐT / tên khách / ghi chú sàn / tài khoản ngân hàng nào  — 13
   ✗ C2 hợp đồng (nay bản 5) có mục "Tiền mặt và tiền tài khoản": không phải số dư ngân hàng, không có tiền quán chi ngoài POS, tiền sàn chỉ biết theo tuần
 SỐ CA cong_cu/thu_DOCBAOCAO3.js: 49
+
+== cong_cu/thu_NHATKYCAIDAT1.js trên gốc
+  ✗ T1c bảng không trỏ cửa ma (mọi dòng bảng có thật trong file)  — routes/reports.js PUT /khung-gio
+SỐ CA cong_cu/thu_NHATKYCAIDAT1.js: 83
