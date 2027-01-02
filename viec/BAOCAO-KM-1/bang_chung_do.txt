@@ -1,0 +1,65 @@
+Chạy trên gốc 7eb695f2 (bài mới chép vào bản gốc)
+
+== cong_cu/thu_BAOCAOKM1.js trên gốc
+  ✗ A1 hợp lệ → xếp theo giờ, tên gọn khoảng trắng  — undefined
+  ✗ A2 mười hai kiểu sai đều có câu nhắc, không kiểu nào lọt  — [null,null,null,null,null,null,null,null,null,null,null,null]
+  ✗ A3 sát biên vẫn được: 6 buổi, 0–24 giờ, tên 20 chữ, buổi liền nhau
+  ✗ A5 chủ quán lưu → cả tab theo khung mới (ly từng buổi, ngoài giờ, từng món)  — {}
+  ✗ A6 có một dòng Nhật ký Cài đặt, tên đời thường  — []
+  ✗ A7 quản lý, nhân viên → 403; chưa đăng nhập → 401; không đổi gì  — [404,404,404]
+  ✗ A8 cửa Cài đặt chung không nhận khoá này (quản lý không đi vòng được); gửi sai / thiếu → 400 KHUNG_GIO_SAI  — [{"success":true,"message":"Đã cập nhật 1 cài đặt","updated":1},{},{}]
+  ✗ A9 khoá hỏng trong kho → về bốn buổi ban đầu, báo cáo không sập
+  ✗ A10 "Về như ban đầu" xoá khoá
+  ✗ B1 dựng lại lịch: bật 1/10, đổi giờ 5/10, tắt 9/10, bật lại 20/10
+  ✗ B2 tắt rồi bật lại trong ngày: vẫn một lần; đang tắt và chưa từng bật: không có; không có nhật ký mà đang bật: một lần chưa rõ ngày đầu
+  ✗ B3 chỉ tính ngày TRỌN: bật đúng giờ bắt đầu thì tính, trễ một phút thì từ hôm sau; tắt đúng giờ kết thúc thì tính, sớm một phút thì tới hôm trước; đang chạy tới hết hôm qua; qua đêm  — [null,null,null,null,null]
+  ✗ B4 kỳ so: 6 ngày → chưa; 7 → 7; 13 → 7; 14 → 14; 60 → 28 ngày đầu; đúng ngần ấy ngày LIỀN trước  — undefined
+  ✗ B5 kết luận theo tiền và phần khuyến mãi
+  ✗ B6 ngưỡng 3%: đúng 3% là có đổi, 2,9% thì không; cả hai chiều
+  ✗ B7 chưa đủ số: chưa đủ tuần; trước / sau bán dưới 7 phần 10 số ngày; trước chưa thu đồng nào
+  ✗ B8 chia cho số ngày CÓ BÁN, không phải số ngày lịch
+  ✗ C1 danh sách: hai lần Giờ vàng (mới trước), hai đợt có bán; không đợt chưa tới, đợt nhân điểm, đợt tắt trước khi bán  — []
+  ✗ C2 mở ra là cái mới nhất: 14 ngày so 14 ngày liền trước  — {}
+  ✗ C3 ly trong giờ vàng 0,9 → 3 (14:00:00 và 16:59:59 tính, 17:00 không), cả ngày 5 → 7  — [null,null]
+  ✗ C4 tiền mỗi ngày 150.000 → 179.000 (trừ giá Giờ vàng, trừ hoàn 14.000; không gồm tiền bán gói, phí giao, đơn huỷ)  — [null,null]
+  ✗ C5 đã giảm cả lần chạy, kể cả hôm nay: 14 × 30.000 + 5.000
+  ✗ C6 lần cũ: 15 ngày, so 14 ngày đầu; buổi sáng 1 → 3 ly mà mỗi ngày 180.000 → 120.000 → khách chỉ dời giờ  — {}
+  ✗ C7 đợt sáu ngày → chưa nói được, không có số so  — {}
+  ✗ C8 đợt tắt giữa chừng: tới ngày cuối còn bán giá đợt (10 ngày), so 7 ngày đầu; món trong đợt 1 → 2; 60.000 → 78.000; đã giảm 120.000  — {}
+  ✗ C9 nhắc khuyến mãi khác chạy chung thời gian so  — [null,null]
+  ✗ C10 chương trình 90 ngày: 3 đơn (không đơn huỷ, không đơn cũ), đã tặng 33.000, khách trả 87.000 không gồm phí giao, 1 khách mới (hai đơn một người; khách cũ không tính)  — {}
+  ✗ C11 voucher: hai voucher trong MỘT đơn → 1 đơn, tặng 20.000, khách trả 10.000 một lần  — {}
+  ✗ C12 quyền: quản lý có quyền báo cáo xem được, nhân viên 403; mã lạ → về cái mới nhất; không có số điện thoại trong câu trả lời  — [404,404,null]
+  ✗ D1 cửa /khuyen-mai = đúng số màn đang hiện, từng khuyến mãi  — []
+  ✗ D2 thêm số của hộ hai vào mọi kỳ: sáu kết quả của hộ đang bán y nguyên  — []
+  ✗ D3 Linh Mai nhận cả hai hộ, mỗi hộ số riêng, mã không trùng  — [null,null,null,null,null,0,[]]
+  ✗ D4 /ban-gio cộng theo khung = "Khung giờ bán chạy" của màn; tổng ly khớp; mã ổn định  — [[0,0,0,0],[{"ly":112,"tien":3360000},{"ly":5,"tien":150000},{"ly":55,"tien":1650000},{"ly":1,"tien":30000}],173]
+  ✗ D5 /khung-gio = khung chủ quán đang đặt
+  ✗ D6 mỗi cửa mới trả ĐỦ và ĐÚNG các trường đã khai
+  ✗ D7 cửa thật nối đủ mười sáu cửa
+  ✗ bài chạy được tới cuối  — TypeError: C.cauKetLuan is not a function
+SỐ CA cong_cu/thu_BAOCAOKM1.js: 45
+
+== cong_cu/thu_BAOCAOMON1.js trên gốc
+  ✗ F8 có dòng "Ngoài các giờ trên" khi bán ngoài khung; câu chạy nhất, đông nhất, chưa ai mua
+SỐ CA cong_cu/thu_BAOCAOMON1.js: 56
+
+== cong_cu/thu_DOCBAOCAO1.js trên gốc
+  ✗ F5 loại dữ liệu cửa trả (một nguồn với cửa) = ĐÚNG 16 cửa, trường mỗi cửa BẰNG danh sách tay, mỗi cửa có tên lời thường  — [{"cua":"/nguyen-lieu","ten":"Danh mục nguyên liệu (mã POS, tên, đơn vị lưu, nhóm)","truong":["ma","ma_nl","ten","don_vi_luu","nhom",
+  ✗ A8 khoá đúng → cả 16 cửa 200 success: true, data là mảng  — /nguyen-lieu: HTTP 200 | /cong-thuc: HTTP 200 | /tieu-hao: HTTP 200 | /pha-che: HTTP 200 | /ban: HTTP 200 | /doanh-thu: HTTP 200 | /goi: HTTP 200 | /phieu-nhap: HTTP 200 | /vi: HTTP 200 | /tien: H
+  ✗ B1a HOP_DONG_CHI_MAI.md có khối máy đọc bản 5; trường mỗi cửa BẰNG danh sách tay  — {"phien_ban":4,"cua":{"/nguyen-lieu":["ma","ma_nl","ten","don_vi_luu","nhom","dang_dung"],"/cong-thuc":["ma","mon_id","mon","co","ma_nl","luong"],"/tieu-hao":["ma","ngay","
+  ✗ B1 /khung-gio: ≥ 1 dòng; tầng ngoài ĐÚNG {success, data, trang, con_nua}; mỗi dòng ĐÚNG 5 trường của danh sách  — HTTP 404 · KHONG_CO_CUA · Không có cửa này ngoài ["code","error"] lệch {}
+  ✗ B1 /ban-gio: ≥ 1 dòng; tầng ngoài ĐÚNG {success, data, trang, con_nua}; mỗi dòng ĐÚNG 6 trường của danh sách  — HTTP 404 · KHONG_CO_CUA · Không có cửa này ngoài ["code","error"] lệch {}
+  ✗ B1 /khuyen-mai: ≥ 1 dòng; tầng ngoài ĐÚNG {success, data, trang, con_nua}; mỗi dòng ĐÚNG 22 trường của danh sách  — HTTP 404 · KHONG_CO_CUA · Không có cửa này ngoài ["code","error"] lệch {}
+  ✗ H8 phép đo có thật: cả 16 cửa trong lần đo đều có ≥ 1 dòng  — /khung-gio /ban-gio /khuyen-mai
+SỐ CA cong_cu/thu_DOCBAOCAO1.js: 108
+
+== cong_cu/thu_DOCBAOCAO2.js trên gốc
+  ✗ C1 đủ mười sáu cửa (bản 5), không SĐT / tên khách / địa chỉ nào  — 13
+  ✗ C2 hợp đồng (nay bản 5) có mục "Bù trừ hai hộ", nói tien_goi không gồm thẻ hạng, ghi ca lệch của phép kiểm và nghĩa huỷ đơn mua gói
+SỐ CA cong_cu/thu_DOCBAOCAO2.js: 70
+
+== cong_cu/thu_DOCBAOCAO3.js trên gốc
+  ✗ C1 đủ mười sáu cửa (bản 5); không SĐT / tên khách / ghi chú sàn / tài khoản ngân hàng nào  — 13
+  ✗ C2 hợp đồng (nay bản 5) có mục "Tiền mặt và tiền tài khoản": không phải số dư ngân hàng, không có tiền quán chi ngoài POS, tiền sàn chỉ biết theo tuần
+SỐ CA cong_cu/thu_DOCBAOCAO3.js: 49
