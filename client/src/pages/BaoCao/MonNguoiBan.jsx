@@ -58,6 +58,12 @@ function ChiTiet({ d, taiLai }) {
   const truoc = tenKyTruoc(d.ky_truoc), iDong = dinh(d.khung), K = d.khung_gio;
   const khung = [...d.khung.map((x, i) => ({ ...x, i, ten: `${K[i].ten}, ${gioKhung(K[i])}` })), ...(d.ngoai.ly > 0 ? [{ ...d.ngoai, i: 'ngoai', ten: 'Ngoài các giờ trên' }] : [])];
   const maxKhung = Math.max(...khung.map((x) => x.ly)), cua = (m, i) => (i === 'ngoai' ? m.ngoai : m.khung[i]);
+  const dauKhung = (   // có cả khi khoảng ngày chưa bán ly nào
+    <>
+      <div className="mn-dau"><div className="card-title">Khung giờ bán chạy</div>{taiLai && !sua && <button type="button" className="btn btn-outline" onClick={() => setSua(true)}>Sửa giờ</button>}</div>
+      {sua && <SuaKhung khung={K} dong={() => setSua(false)} xong={taiLai} />}
+    </>
+  );
   const goiY = cauGoiY(d.goi_y, K), lyTopping = d.topping.reduce((t, x) => t + x.phan, 0);
   return (
     <>
@@ -68,11 +74,10 @@ function ChiTiet({ d, taiLai }) {
           {d.ho && d.goi_y.chuan_bi.length > 0 && <div className="mn-nho">Số phần chỉ tính hộ đang bán. Hộ kia bán cùng món thì cộng thêm.</div>}
         </div>
       )}
-      {d.mon.length === 0 ? <div className="card mb-2">Khoảng này chưa bán ly nào.</div> : (
+      {d.mon.length === 0 ? <div className="card mb-2">{dauKhung}Khoảng này chưa bán ly nào.</div> : (
         <>
           <div className="card mb-2">
-            <div className="mn-dau"><div className="card-title">Khung giờ bán chạy</div>{taiLai && !sua && <button type="button" className="btn btn-outline" onClick={() => setSua(true)}>Sửa giờ</button>}</div>
-            {sua && <SuaKhung khung={K} dong={() => setSua(false)} xong={taiLai} />}
+            {dauKhung}
             {khung.map((x) => (
               <DongMo key={x.i} ten={x.ten} ly={x.ly} max={maxKhung} chinh={x.i === iDong} mo={moKhung === x.i} bam={() => setMoKhung(moKhung === x.i ? null : x.i)}>
                 {x.ly === 0 ? <p>Buổi này chưa bán ly nào.</p>

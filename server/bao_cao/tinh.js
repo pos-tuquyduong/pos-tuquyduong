@@ -47,7 +47,7 @@ function xepMon(dong, K = KHUNG_GIO) {
 }
 
 /** Mai chuẩn bị bao nhiêu phần: món LÀM SẴN, số bán đúng thứ đó của bốn tuần gần đây; bán ít nhất ba trong bốn tuần mới nói. Số gợi ý = ngày bán nhiều nhất trong bốn.
- *  khung = buổi bán nhiều nhất (null khi bán nhiều nhất ở ngoài các khung); truoc_gio chỉ có khi KHÔNG ly nào bán sớm hơn buổi đó — sáng đã cần hàng thì không bảo "trước 14 giờ". */
+ *  khung = buổi bán nhiều nhất (null khi bán nhiều nhất ở ngoài các khung); truoc_gio chỉ có khi KHÔNG ly nào bán sớm hơn buổi đó — sáng đã cần hàng thì không bảo "trước 14 giờ"; buổi mở từ 0 giờ cũng không có "trước 0 giờ". */
 function chuanBi({ mai, dong, lamSan, K = KHUNG_GIO }) {
   const ngay = [7, 14, 21, 28].map((n) => congNgay(mai, -n)), theo = new Map();
   for (const d of dong) {
@@ -59,7 +59,7 @@ function chuanBi({ mai, dong, lamSan, K = KHUNG_GIO }) {
   }
   const chay = (m) => { const n = Math.max(...m.khung); return n > m.ngoai ? m.khung.indexOf(n) : null; };
   return [...theo.values()].map((m) => ({ k: chay(m), m })).map(({ k, m }) => ({ mon_id: m.id, ten: m.ten, phan: Math.max(...m.ngay), it: Math.min(...m.ngay), nhieu: Math.max(...m.ngay), tong: m.ngay.reduce((a, b) => a + b, 0), so_tuan: m.ngay.filter((n) => n > 0).length,
-    khung: k, truoc_gio: k !== null && m.som >= K[k].tu ? K[k].tu : null }))
+    khung: k, truoc_gio: k !== null && K[k].tu > 0 && m.som >= K[k].tu ? K[k].tu : null }))
     .filter((m) => m.so_tuan >= 3 && m.phan >= PHAN_TOI_THIEU).sort((a, b) => b.tong - a.tong || a.mon_id - b.mon_id).slice(0, SO_MON_CHUAN_BI);
 }
 

@@ -15,7 +15,7 @@ const ly = (v) => `${so(v)} ly`;
 
 /** Phần vẽ (tách khỏi phần tải để bài thử vẽ được). */
 export function TheKhuyenMai({ d, chon, dang }) {
-  const x = d.chon, kl = x && (x.kieu === 'ngay' ? cauKetLuan(x) : { kieu: 'tot', ...cauLuot(x) });
+  const x = d.chon, kl = x && (x.kieu === 'ngay' ? cauKetLuan(x) : cauLuot(x));
   return (
     <div className="card mb-2">
       <div className="card-title">Khuyến mãi có hiệu quả không?</div>
@@ -31,7 +31,7 @@ export function TheKhuyenMai({ d, chon, dang }) {
                 {x.ly && <div className="mn-nho">{cauCoSo(x)}</div>}
                 {x.ly && x.chay_chung.length > 0 && <div className="mn-nho">Trong những ngày đem so còn có: {x.chay_chung.join(', ')}. Kết quả có thể lẫn vào nhau.</div>}
               </>
-            ) : x.so_don > 0 && <><Dong ten="Khách đã trả" tien={x.khach_tra} /><Dong ten="Đã tặng khách" tien={x.da_giam} /><div className="mn-nho">Tính 90 ngày qua, không gồm phí giao. Chương trình và voucher không theo giờ nên không so trước, sau.</div></>}
+            ) : x.so_don > 0 && <><Dong ten="Khách đã trả" tien={x.khach_tra} /><Dong ten="Đã tặng khách" tien={x.da_giam} /><div className="mn-nho">Tính 90 ngày qua, không gồm phí giao, đã trừ tiền hoàn. Chương trình và voucher không theo giờ nên không so trước, sau.</div></>}
           </div>
         </>
       )}
@@ -51,5 +51,5 @@ export default function KhuyenMai() {
   };
   useEffect(() => { tai(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (loi) return <ThuLai loi={loi} onThuLai={tai} />;
-  return d ? <TheKhuyenMai d={d} dang={dang} chon={(m) => { ma.current = m; tai(); }} /> : null;
+  return d ? <TheKhuyenMai d={d} dang={dang} chon={(m) => { ma.current = m; tai(); }} /> : <div className="card mb-2"><div className="card-title">Khuyến mãi có hiệu quả không?</div><div className="mn-nho">Đang tải…</div></div>;
 }

@@ -6,13 +6,14 @@ const { KHUNG_GIO } = require('./tinh');
 
 const KHOA = 'bao_cao_khung_gio';
 const TOI_DA = 6, TEN_DAI = 20;
+const KHONG_THAY = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\u115F\u1160\u3164\uFFA0\u2800]/gu;   // ký tự vô hình / đảo chiều chữ: tên chỉ toàn thứ này là tên trống
 
 /** [{ ten, tu, den }] → { khung: đã xếp theo giờ } | { loi: câu cho người dùng }. Giờ nguyên 0–24, [tu, den), không trùng nhau. */
 function kiemKhung(ds) {
   if (!Array.isArray(ds) || ds.length < 1 || ds.length > TOI_DA) return { loi: `Cần từ 1 đến ${TOI_DA} buổi` };
   const ra = [];
   for (const x of ds) {
-    const ten = typeof x?.ten === 'string' ? x.ten.normalize('NFC').replace(/\s+/g, ' ').trim() : '';
+    const ten = typeof x?.ten === 'string' ? x.ten.normalize('NFC').replace(/\s+/g, ' ').replace(KHONG_THAY, '').replace(/ +/g, ' ').trim() : '';
     if (!ten) return { loi: 'Buổi nào cũng phải có tên' };
     if ([...ten].length > TEN_DAI) return { loi: `Tên buổi dài quá ${TEN_DAI} chữ` };
     if (!Number.isInteger(x.tu) || !Number.isInteger(x.den) || x.tu < 0 || x.den > 24 || x.tu >= x.den) return { loi: `${ten}: giờ "đến" phải sau giờ "từ"` };

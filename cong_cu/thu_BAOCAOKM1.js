@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * THỬ BAOCAO-KM-1 — tự sửa khung giờ báo cáo · khuyến mãi có hiệu quả không · ba cửa Linh Mai bản 5. BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ.   Chạy ở GỐC kho POS:   node cong_cu/thu_BAOCAOKM1.js
- * Kho TẠM + database.js thật (chỉ thay ketNoiKho), route thật, gieo đơn thẳng vào kho; số mong đợi viết TAY. [A] khung giờ · [B] phép thuần · [C] số hai bên · [D] Linh Mai · [E] câu chữ + vẽ màn.
+ * Kho TẠM + database.js thật (chỉ thay ketNoiKho), route thật, gieo đơn thẳng vào kho; số mong đợi viết TAY. [A] khung giờ · [B] phép thuần · [C] số hai bên · [D] Linh Mai · [E] câu chữ + vẽ màn · [F] các lỗi soát lần 1 (kho gieo lại từ đầu).
  */
 const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
 const { pathToFileURL } = require('url');
@@ -164,9 +164,9 @@ async function main() {
   k('D7 cửa thật nối đủ mười sáu cửa', T5.CUA?.length === 16 && (() => { const D = { ...thuNap('chimai', 'duLieu.js').DOC, ...CM }; return T5.CUA.every((c) => typeof D[c.cua] === 'function') && /baoCaoBan'\)\.DOC/.test(duong); })());
 
   ra('\n[E] Câu chữ và màn');
-  const C = await nap('pages/BaoCao/chuKhuyenMai.js'), C0 = await nap('pages/BaoCao/chuMon.js'), LY = ['dong_hon', 'doi_gio', 'khong_dong', 'khong_nho', 'dong_khong_loi', 'khong_doi', 'moi_chay', 'truoc_it', 'sau_it'];
+  const C = await nap('pages/BaoCao/chuKhuyenMai.js'), C0 = await nap('pages/BaoCao/chuMon.js'), LY = ['dong_hon', 'doi_gio', 'giam_nhieu', 'khong_dong', 'khong_nho', 'khac_nhieu', 'dong_khong_loi', 'khong_doi', 'moi_chay', 'chua_giam', 'truoc_da_giam', 'truoc_it', 'sau_it'];
   const mau1 = (ly_do, loai = 'gio_vang') => ({ loai, gio: ['14:00', '17:00'], ly: [14, 22], tien_ngay: [1740000, 1890000], so_ngay: 4, ly_do });
-  k('E1 chín lý do đều có câu, không undefined / NaN, màu đúng chiều', LY.every((x) => ['gio_vang', 'dot_giam'].every((l) => { const c = C.cauKetLuan(mau1(x, l)); return c.dau && c.chu && !/undefined|NaN|null/.test(J(c)); })) && C.cauKetLuan(mau1('dong_hon')).kieu === 'tot' && C.cauKetLuan(mau1('doi_gio')).kieu === 'xau' && C.cauKetLuan(mau1('moi_chay')).kieu === 'cho');
+  k('E1 mười ba lý do đều có câu, không undefined / NaN, màu đúng chiều', () => LY.every((x) => ['gio_vang', 'dot_giam'].every((l) => { const c = C.cauKetLuan(mau1(x, l)); return c.dau && c.chu && !/undefined|NaN|null/.test(J(c)); })) && C.cauKetLuan(mau1('dong_hon')).kieu === 'tot' && C.cauKetLuan(mau1('doi_gio')).kieu === 'xau' && C.cauKetLuan(mau1('moi_chay')).kieu === 'cho');
   k('E2 câu tốt nói đủ thêm mấy ly, thêm bao nhiêu tiền', C.cauKetLuan?.(mau1('dong_hon')).chu === 'Khung giờ này bán thêm 8 ly mỗi ngày. Đã giảm giá mà mỗi ngày vẫn thu thêm 150.000đ.' && /thu thêm 194\.000đ/.test(C.cauKetLuan({ ...mau1('dong_hon'), tien_ngay: [1086429, 1280714] }).chu) === false && /thu thêm 195\.000đ/.test(C.cauKetLuan({ ...mau1('dong_hon'), tien_ngay: [1086429, 1280714] }).chu), C.cauKetLuan?.(mau1('dong_hon')).chu);
   k('E3 lượt: cứ tặng 1.000đ; chưa tặng đồng nào thì không chia cho 0; không đơn nào', C.cauLuot?.({ so_don: 18, khach_tra: 640000, da_giam: 270000, khach_moi: 7 }).dau === 'Cứ tặng 1.000đ thì khách trả 2.370đ' && !/Infinity|NaN/.test(J(C.cauLuot({ so_don: 1, khach_tra: 5, da_giam: 0, khach_moi: 0 }))) && C.cauLuot({ so_don: 0 }).dau === 'Chưa có đơn nào dùng');
   const hai = [{ ma: 'a', loai: 'gio_vang', gio: ['14:00', '17:30'], tu: '2026-12-12' }, { ma: 'b', loai: 'gio_vang', gio: ['14:00', '17:30'], tu: '2026-10-01' }, { ma: 'c', loai: 'dot_giam', ten: 'Tết' }];
@@ -184,6 +184,122 @@ async function main() {
   k('E7 chưa đủ ngày: nói chưa kết luận, không vẽ số so; chương trình: khách trả, đã tặng; chưa có khuyến mãi nào: một câu', w3.includes('Chưa nói được') && !w3.includes('Trước đó') && w5.includes('87.000đ') && w5.includes('33.000đ') && !w5.includes('Trước đó') && w0.includes('Chưa có Giờ vàng') && !/undefined|NaN/.test(w1 + w3 + w5 + w0));
   const thanD = mo.mon ? { ...mo, ky_truoc: mo.ky_truoc } : null, tv = (p) => (veSua.than && thanD ? veSua.than({ d: thanD, ky: { nut: '7days', tu: N(28), den: N(1) }, chonKy: '', ...p }) : '');
   k('E8 nút "Sửa giờ" chỉ khi là chủ quán; bảng sửa có đủ ô', tv({ taiLai() {} }).includes('Sửa giờ') && tv({}).includes('Khung giờ bán chạy') && !tv({}).includes('Sửa giờ') && (veSua.sua?.({ khung: [{ ten: 'Sáng', tu: 8, den: 11 }], dong() {}, xong() {} }) || '').includes('Về như ban đầu'));
+
+  ra('\n[F] Các lỗi soát lần 1');
+  const nkF = (ds, ht) => (L(ds, ht) || []).map((x) => `${x.tu_luc ? x.tu_luc.slice(5, 16) : '…'}>${x.den_luc ? x.den_luc.slice(5, 16) : 'nay'}`).join(' | '), doiF = (...ds) => ds.map(([l, kh, cu]) => [`2026-10-${l}:00`, kh, cu]), G = bat('14:00', '17:00');
+  const f1 = [nkF(doiF(['01T07:00', 'flash_enabled', 'false'], ['10T09:00', 'flash_end', '17:00'], ['10T09:05', 'flash_end', '18:00']), G),          // bấm nhầm giờ kết thúc rồi sửa lại, ngoài giờ vàng
+    nkF(doiF(['01T07:00', 'flash_enabled', 'false'], ['10T15:00', 'flash_end', '17:00'], ['10T15:05', 'flash_end', '18:00']), G),                     // y vậy, ngay trong giờ vàng
+    nkF(doiF(['01T07:00', 'flash_enabled', 'false'], ['01T21:00', 'flash_enabled', 'true'], ['02T07:00', 'flash_enabled', 'false'], ['02T21:00', 'flash_enabled', 'true'], ['03T07:00', 'flash_enabled', 'false']), G),   // tối tắt sáng bật
+    nkF(doiF(['01T07:00', 'flash_enabled', 'false'], ['10T15:00', 'flash_enabled', 'true'], ['10T15:30', 'flash_enabled', 'false']), G),               // tắt nửa tiếng giữa giờ vàng
+    nkF(doiF(['01T22:00', 'flash_enabled', 'false'], ['10T12:00', 'flash_enabled', 'true'], ['10T21:00', 'flash_enabled', 'false']), bat('22:00', '02:00'))];
+  k('F1 bấm nhầm rồi sửa lại, tối tắt sáng bật, tắt một lúc: vẫn MỘT lần chạy (cả khung qua đêm)', J(f1) === J(['10-01T07:00>nay', '10-01T07:00>nay', '10-01T07:00>nay', '10-01T07:00>nay', '10-01T22:00>nay']), J(f1));
+  const f2 = [nkF(doiF(['01T07:00', 'flash_enabled', 'false'], ['09T20:00', 'flash_enabled', 'true'], ['11T07:00', 'flash_enabled', 'false']), G), nkF(doiF(['01T07:00', 'flash_enabled', 'false'], ['10T13:59', 'flash_enabled', 'true'], ['10T17:00', 'flash_enabled', 'false']), G),
+    nkF(doiF(['01T07:00', 'flash_enabled', 'false'], ['10T14:01', 'flash_enabled', 'true'], ['11T16:59', 'flash_enabled', 'false']), G)];
+  k('F2 có một ngày vắng hẳn Giờ vàng thì là hai lần; ngày bị cắt dở vẫn nối', J(f2) === J(['10-11T07:00>nay | 10-01T07:00>10-09T20:00', '10-10T17:00>nay | 10-01T07:00>10-10T13:59', '10-01T07:00>nay']), J(f2));
+  k('F3 hai khung có giờ chung', J([[['14:00', '17:00'], ['16:59', '18:00']], [['14:00', '17:00'], ['17:00', '18:00']], [['22:00', '02:00'], ['01:00', '03:00']], [['22:00', '02:00'], ['02:00', '22:00']], [['22:00', '02:00'], ['23:00', '01:00']]].map(([a, b]) => KM.chungGio?.(a, b))) === J([true, false, true, false, true]));
+  const kF = (a, b) => KM.ketLuan?.({ n: 7 }, B(...a), B(...b))?.ly_do;   // mỗi bên 7 ngày: [ly khuyến mãi, ly cả ngày, tiền]
+  k('F4 thu thêm: phần khuyến mãi phải thêm từ nửa ly VÀ 5% một ngày, và góp ít nhất nửa số ly tăng', J([kF([70, 210, 700], [73.5, 213.5, 800]), kF([70, 210, 700], [72.8, 212.8, 800]), kF([140, 280, 700], [147, 287, 800]), kF([140, 280, 700], [146.3, 286.3, 800]), kF([70, 210, 700], [77, 224, 800]), kF([70, 210, 700], [77, 224.7, 800]), kF([70, 210, 700], [72.1, 352.1, 1400]), kF([7, 210, 700], [9.8, 212.8, 800])])
+    === J(['dong_hon', 'khong_nho', 'dong_hon', 'khong_nho', 'dong_hon', 'khac_nhieu', 'khong_nho', 'khong_nho']), J([kF([70, 210, 700], [77, 224, 800]), kF([70, 210, 700], [77, 224.7, 800])]));
+  k('F5 thu ít đi: chỉ nói "khách dời" khi giờ khác mất ít nhất nửa số ly thêm; không thì là giảm nhiều quá', J([kF([140, 350, 700], [168, 378, 600]), kF([140, 350, 700], [168, 364, 600]), kF([140, 350, 700], [168, 364.7, 600]), kF([140, 350, 700], [140, 300, 600])]) === J(['giam_nhieu', 'doi_gio', 'giam_nhieu', 'khong_dong']));
+
+  const sach = async () => { for (const b of ['pos_hoan_tien', 'pos_don_ct', 'pos_voucher_grants', 'pos_order_items', 'pos_orders', 'pos_dot_giam_mon', 'pos_dot_giam', 'pos_customer_packages', 'pos_nhat_ky_cai_dat']) await db.run(`DELETE FROM ${b}`); };
+  const gv = async (s, e, on = 'true') => { for (const [kh, v] of [['flash_enabled', on], ['flash_start', s], ['flash_end', e]]) await db.run('UPDATE pos_settings SET value = ? WHERE key = ?', [v, kh]); };
+  const xemF = async (ma = '') => (await goi(`/reports/khuyen-mai?ma=${encodeURIComponent(ma)}`)).j, tin = (r) => J([r.ds?.map((x) => x.ma), r.chon?.ly_do, r.chon?.so_ngay]);
+  const ma14 = (x, e = '17:00') => `gv:${N(x)}:14:00-${e}`, nen = async (tu, den, ly, o) => { for (let i = tu; i >= den; i--) { await don(`${N(i)}T10:00:00`, [['TRA', 4, 30000]]); await don(`${N(i)}T15:00:00`, [['TRA', ly, 30000, o]]); } };
+  await db.run('PRAGMA foreign_keys = OFF');
+  await sach(); await gv('14:00', '17:00'); await nkGhi(`${N(28)}T07:00:00`, 'flash_enabled', 'false'); await nen(56, 29, 1); await nen(28, 1, 4, { flash: 20000 });
+  await nkGhi(`${N(14)}T09:00:00`, 'flash_end', '17:00'); await nkGhi(`${N(14)}T09:05:00`, 'flash_end', '18:00');
+  const f6 = await xemF(); k('F6 chạy 28 ngày, ngày thứ 15 bấm nhầm giờ 5 phút: một nút, so đủ 28 ngày, có hiệu quả', tin(f6) === J([[ma14(28)], 'dong_hon', 28]) && f6.chon.so_ngay_so === 28, tin(f6));
+  await sach(); await nkGhi(`${N(40)}T07:00:00`, 'flash_enabled', 'false'); await nkGhi(`${N(16)}T20:00:00`, 'flash_enabled', 'true'); await nkGhi(`${N(14)}T07:00:00`, 'flash_enabled', 'false'); await nen(80, 41, 1); await nen(40, 1, 4, { flash: 20000 });
+  const f7 = await xemF(), f7b = await xemF(ma14(40));
+  k('F7 nghỉ một ngày rồi chạy lại: lần sau không có giá thường để so → chưa nói được, không vẽ số; lần đầu vẫn có kết quả', tin(f7) === J([[ma14(14), ma14(40)], 'truoc_da_giam', 14]) && !f7.chon.ly && f7.chon.ket_luan === 'cho' && f7b.chon.ly_do === 'dong_hon', J([tin(f7), f7b.chon?.ly_do]));
+  // chạy 24 ngày, nghỉ `nghi` ngày, chạy lại 28 ngày: kỳ trước chỉ lấy trong quãng nghỉ
+  const nghiF = async (nghi) => { await sach(); const a = 28 + nghi; await nkGhi(`${N(a + 24)}T07:00:00`, 'flash_enabled', 'false'); await nkGhi(`${N(a + 1)}T20:00:00`, 'flash_enabled', 'true'); await nkGhi(`${N(28)}T07:00:00`, 'flash_enabled', 'false');
+    await nen(a + 24, a + 1, 4, { flash: 20000 }); await nen(a, 29, 1); await nen(28, 1, 4, { flash: 20000 }); const c = (await xemF()).chon; return [c.ly_do, c.so_ngay_so, c.ly?.[0] ?? null, c.truoc?.tu ?? null]; };
+  const f7c = [await nghiF(6), await nghiF(7), await nghiF(15)];
+  k('F7b nghỉ 6 ngày: chưa đủ tuần giá thường; nghỉ 7 ngày: so 7 ngày; nghỉ 15 ngày: so 14 ngày, toàn ngày giá thường', J(f7c) === J([['truoc_da_giam', 0, null, null], ['dong_hon', 7, 1, N(35)], ['dong_hon', 14, 1, N(42)]]), J(f7c));
+  await sach(); await nkGhi(`${N(40)}T07:00:00`, 'flash_enabled', 'false'); await nkGhi(`${N(14)}T13:00:00`, 'flash_end', '18:00'); await nen(80, 41, 1); await nen(40, 1, 4, { flash: 20000 });
+  k('F8 nới giờ kết thúc (khung khác nhưng chung giờ): cũng không có giá thường để so', (await xemF()).chon.ly_do === 'truoc_da_giam');
+  await sach(); await gv('14:00', '17:00'); for (const [kh, cu] of [['flash_start', '08:00'], ['flash_end', '11:00']]) await nkGhi(`${N(10)}T13:00:00`, kh, cu); await nkGhi(`${N(20)}T07:00:00`, 'flash_enabled', 'false');
+  for (let i = 30; i >= 1; i--) await don(`${N(i)}T09:00:00`, [['TRA', 2, 30000, i <= 20 && i >= 10 ? { flash: 20000 } : undefined]]); for (let i = 30; i >= 1; i--) await don(`${N(i)}T15:00:00`, [['TRA', 2, 30000, i <= 10 ? { flash: 25000 } : undefined]]);
+  const f9 = await xemF(), f9b = await xemF(`gv:${N(20)}:08:00-11:00`);
+  k('F9 ngày đổi khung giờ nằm ở cả hai lần: tiền đã giảm chia đúng theo lúc, không đếm hai lần', f9.chon.da_giam === 10 * 10000 && f9b.chon.da_giam === 11 * 20000, J([f9.chon.da_giam, f9b.chon?.da_giam]));
+  await sach(); await nkGhi(`${N(20)}T07:00:00`, 'flash_enabled', 'false'); await nen(40, 21, 1); await nen(20, 1, 4); await don(`${nay}T00:00:01`, [['TRA', 1, 30000, { flash: 20000 }]]); await don(`${N(3)}T15:00:00`, [['TRA', 1, 30000, { flash: 20000 }]], { tt: 'cancelled' });
+  const f10 = await xemF(); k('F10 bật mà những ngày đem so chưa giảm đồng nào (đơn huỷ không tính): không khen', f10.chon.ly_do === 'chua_giam' && f10.chon.ket_luan === 'cho' && !f10.chon.ly && f10.chon.da_giam === 10000, J(f10.chon));
+  await sach(); await nen(40, 15, 1); await nen(14, 1, 4, { flash: 20000 }); await don(`${N(35)}T15:00:00`, [['TRA', 1, 30000, { flash: 20000 }]], { tt: 'cancelled' }); await don(`${N(36)}T15:00:00`, [['TRA', 1, 30000]], { tt: 'cancelled' });
+  k('F11 không có nhật ký: ngày đầu lấy theo đơn còn tính, đơn thử / đơn huỷ không kéo ngày đầu ra xa', tin(await xemF()) === J([[ma14(14)], 'dong_hon', 14]), tin(await xemF()));
+  await sach(); await gv('22:00', '02:00'); await nkGhi(`${N(14)}T20:00:00`, 'flash_enabled', 'false');
+  for (let i = 28; i >= 1; i--) { await don(`${N(i)}T12:00:00`, [['TRA', 2, 30000]]); const c = await don(`${N(i)}T01:59:59`, [['TRA', i <= 14 ? 3 : 1, 30000, i <= 14 ? { flash: 20000 } : undefined]]); await don(`${N(i)}T22:00:00`, [['TRA', 1, 30000]]); await don(`${N(i)}T02:00:00`, [['TRA', 1, 30000]]);
+    await db.run("INSERT INTO pos_order_items (order_id, product_id, product_code, product_name, quantity, unit_price, total_price, dong_cha_id) SELECT order_id, ?, 'SEN', 'SEN', 5, 0, 0, id FROM pos_order_items WHERE order_id = ?", [mon.SEN, c]); }
+  const f12 = (await xemF()).chon; k('F12 khung qua đêm 22:00 – 02:00 đếm cả hai đầu; topping không phải ly', J([f12.ly, f12.ly_ngay, f12.ly_do]) === J([[2, 4], [5, 7], 'dong_hon']), J([f12.ly, f12.ly_ngay, f12.ly_do]));
+  await sach(); await gv('14:00', '17:00', 'false');
+  const dotF = async (ten, tu, den, batD, ds = [mon.CUC]) => { const id = Number((await db.run("INSERT INTO pos_dot_giam (ten, tu_ngay, den_ngay, kenh, bat, tao_luc) VALUES (?, ?, ?, 'ca_hai', ?, 'x')", [ten, N(tu), N(den), batD])).lastInsertRowid); for (const m of ds) await db.run('INSERT INTO pos_dot_giam_mon (dot_id, product_id, pt) VALUES (?, ?, 20)', [id, m]); return id; };
+  for (let j = 0; j < 6; j++) await dotF(`Nháp ${j}`, 5 + j, 2, 0); const dA = await dotF('Đợt thật', 20, 11, 1, [mon.CUC, mon.TAU]), dB = await dotF('Nối tiếp', 10, 1, 1), dC = await dotF('Món khác', 10, 1, 1, [mon.TRA]), dD = await dotF('Ba ngày', 60, 58, 1);
+  for (let i = 40; i >= 1; i--) { await don(`${N(i)}T12:00:00`, [['CUC', i <= 20 ? 3 : 1, 30000, i <= 20 ? { dot: [i > 10 ? dA : dB, 24000] } : undefined]]); await don(`${N(i)}T13:00:00`, [['TRA', 2, 30000, i <= 10 ? { dot: [dC, 29000] } : undefined]]); }
+  const f13 = await xemF(`dot:${dA}`), f13b = (await xemF(`dot:${dB}`)).chon, f13c = (await xemF(`dot:${dC}`)).chon, f13d = (await xemF(`dot:${dD}`)).chon;
+  k('F13 sáu đợt nháp đã tắt không đẩy đợt thật khỏi danh sách', J(f13.ds.map((x) => x.ma)) === J([dC, dB, dA, dD].map((x) => `dot:${x}`)) && f13.chon.ly_do === 'dong_hon', J(f13.ds.map((x) => x.ten)));
+  k('F14 đợt nối tiếp cùng món: không có giá thường để so; đợt món khác thì vẫn so', f13b.ly_do === 'truoc_da_giam' && f13c.ly_do === 'khong_doi' && J(f13c.tien_ngay) === J([132000, 130000]), J([f13b.ly_do, f13c.ly_do]));
+  const C5 = (x) => C.cauKetLuan?.(x)?.chu || '';
+  k('F15 đợt đã xong chỉ ba ngày: nói "Chỉ chạy 3 ngày", không hẹn "đủ 7 ngày"', f13d.ly_do === 'moi_chay' && C5(f13d) === 'Chỉ chạy 3 ngày. Cần ít nhất 7 ngày mới so được.' && /Mới chạy trọn 4 ngày\. Đủ 7 ngày/.test(C5({ ...mau1('moi_chay'), dang_chay: true })), C5(f13d));
+  // gói tính khi khách lấy: mua gói 300.000 / 10 ly ngoài kỳ so, lấy 7 ly trong kỳ "sau"
+  await sach(); await gv('14:00', '17:00'); await nkGhi(`${N(7)}T07:00:00`, 'flash_enabled', 'false'); for (let i = 14; i >= 1; i--) await don(`${N(i)}T15:00:00`, [['TRA', i <= 7 ? 2 : 1, 30000, i <= 7 ? { flash: 20000 } : undefined]]);
+  await db.run("INSERT OR IGNORE INTO pos_packages (id, code, name, price, total_qty) VALUES (77, 'G77', 'Gói 77', 300000, 10)");
+  const mua = await don(`${N(30)}T12:00:00`, [[-77, 1, 300000]], { sdt: '0911000005' }), cp = Number((await db.run("INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty, delivered_qty, status) VALUES ('0911000005', 77, ?, 10, 7, 'active')", [mua])).lastInsertRowid);
+  for (let i = 7; i >= 1; i--) { const o = await don(`${N(i)}T12:00:00`, [['TRA', 1, 0]], { sdt: '0911000005' }); await db.run('UPDATE pos_orders SET customer_package_id = ? WHERE id = ?', [cp, o]); }
+  const f16 = (await xemF()).chon; k('F16 gói tính tiền khi khách lấy: 30.000 → 40.000 + 30.000 mỗi ngày', J(f16.tien_ngay) === J([30000, 70000]) && J(f16.ly_ngay) === J([1, 3]), J([f16.tien_ngay, f16.ly_ngay]));
+
+  // chương trình / voucher: hoàn tiền, khách mới, hai hộ
+  await sach(); await gv('14:00', '17:00', 'false');
+  const gan = async (o, sdt, ct2 = ctId) => db.run("INSERT INTO pos_don_ct (order_id, chuong_trinh_id, ten_ct, sdt, ky, luc) VALUES (?, ?, 'Học sinh giỏi', ?, ?, ?)", [o, ct2, sdt, `k${o}`, `${N(5)}T12:00:00`]), hoanF = async (o, tien, tt) => { await db.run("INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, ngay_ban, so_tien, cach, nguoi, luc) VALUES (?, ?, 'x', ?, ?, 'tien_mat', 'a', ?)", [o, 1000 + o * 10 + (tien % 10), N(5), tien, `${N(4)}T18:00:00`]); if (tt) await db.run("UPDATE pos_orders SET status = 'refunded' WHERE id = ?", [o]); };
+  const donCT = async (sdt, o = {}) => { const id = await don(`${N(5)}T12:00:00`, [['CUC', 1, 30000]], { giam: 10000, ct: 10000, sdt, ...o }); await gan(id, sdt); return id; };
+  const h1F = await donCT('0911000011'), h2F = await donCT('0911000012', { ship: 15000 }), h3F = await donCT('0911000013'); await donCT('0911000014', { giam: 30000, ct: 30000 });
+  await hoanF(h1F, 20000, true); await hoanF(h2F, 5000); await hoanF(h3F, 19999);
+  await don(`${N(9)}T12:00:00`, [['CUC', 1, 30000]], { sdt: '0911000012', ho: 2 }); await don(`${N(9)}T12:00:00`, [['CUC', 1, 30000]], { sdt: '0911000013', tt: 'cancelled' });   // 12 từng mua ở hộ kia → khách cũ; 13 chỉ có đơn huỷ → khách mới
+  const f17 = (await xemF(`ct:${ctId}`)).chon; k('F17 trừ tiền đã hoàn: bốn đơn, một đơn hoàn hết không đếm; khách trả 15.000 + 1 + 0; đã tặng 50.000; khách mới tính cả quán, đơn huỷ không làm thành khách cũ', J([f17.so_don, f17.khach_tra, f17.da_giam, f17.khach_moi]) === J([3, 15001, 50000, 2]), J(f17));
+  const ct2F = Number((await db.queryOne('SELECT id FROM pos_chuong_trinh WHERE id <> ? ORDER BY id LIMIT 1', [ctId]))?.id || ctId + 1), oH2 = await don(`${N(5)}T12:00:00`, [['CUC', 1, 30000]], { ho: 2, ct: 1000, giam: 1000 }); await gan(oH2, '', ct2F);
+  const m2F = Number((await db.run("INSERT INTO pos_mau_voucher (ten, kieu, gia_tri, han_ngay, tao_luc) VALUES ('Chỉ hộ hai', 'tien', 10000, 30, 'x')")).lastInsertRowid); await db.run("INSERT INTO pos_voucher_grants (code, customer_phone, status, used_order_id, used_at, mau_id, so_tien_giam) VALUES ('V9', '', 'used', ?, ?, ?, 1000)", [oH2, `${N(5)}T12:00:00`, m2F]);
+  k('F18 chương trình, voucher chỉ dùng ở hộ kia: không hiện ở hộ đang bán', J((await xemF()).ds.map((x) => x.ma)) === J([`ct:${ctId}`]), J((await xemF()).ds));
+  await db.run('UPDATE pos_ho_kd SET dang_dung = 0 WHERE id = 2'); let dem = 0, dinhF = 0; const sqlF = [];   // dinhF: mấy khuyến mãi đang được tính cùng lúc (mỗi cái đúng một câu này)
+  const csdlF = { ...csdl, query: async (...a) => { const dau = /AS trong| y\.hoan/.test(a[0]) ? 1 : 0; sqlF.push(a[0]); dem += dau; dinhF = Math.max(dinhF, dem); await new Promise((ok) => setTimeout(ok, 2)); try { return await db.query(...a); } finally { dem -= dau; } } };
+  await gv('14:00', '17:00'); await nkGhi(`${N(14)}T07:00:00`, 'flash_enabled', 'false'); await nen(28, 15, 1); await nen(14, 1, 2, { flash: 20000 });
+  const f19 = CM['/khuyen-mai'] ? await CM['/khuyen-mai'](csdlF, {}) : [];
+  k('F19 Linh Mai: hộ đã tắt vẫn có số; lịch Giờ vàng và đợt giảm đọc MỘT lần cho hai hộ; đọc cùng lúc, có trần', J(f19.map((x) => x.ma)) === J([`km:1:${ma14(14)}`, `km:1:ct:${ctId}`, `km:2:${ma14(14)}`, `km:2:ct:${ct2F}`, `km:2:vc:${m2F}`]) && sqlF.filter((x) => /FROM pos_nhat_ky_cai_dat/.test(x)).length === 1 && sqlF.filter((x) => /FROM pos_dot_giam WHERE he_so/.test(x)).length === 1 && dinhF === 5, J([f19.map((x) => x.ma), dinhF]));
+  let cung = 0, maxC = 0; const CL = thuNap('chimai', 'baoCaoBan.js').cungLuc, f20 = CL ? await CL([5, 1, 4, 2, 3, 1, 1, 2, 9, 3], 3, async (x) => { cung++; maxC = Math.max(maxC, cung); await new Promise((ok) => setTimeout(ok, x)); cung--; return x * 2; }) : null;
+  k('F20 chạy cùng lúc không quá trần, trả đúng thứ tự; danh sách rỗng', maxC === 3 && J(f20) === J([10, 2, 8, 4, 6, 2, 2, 4, 18, 6]) && J(await CL([], 3)) === '[]', J([maxC, f20]));
+
+  const ten = (x) => kg([{ ten: x, tu: 0, den: 4 }]);
+  k('F21 tên buổi chỉ có ký tự vô hình → coi như trống; lẫn vào thì bỏ đi', ['\u200b', '\u2800', '\u3164 \u200d', '\u202e'].every((x) => /phải có tên/.test(ten(x)?.loi || '')) && ten('Kh\u200buya\n muộn\u202e')?.khung?.[0].ten === 'Khuya muộn', J(ten('Kh\u200buya\n muộn\u202e')));
+  const TT = thuNap('bao_cao', 'tinh.js'), dongCB = [7, 14, 21, 28].map((d) => ({ ngay: cn('2026-12-30', -d), mon_id: 1, ten: 'Tàu hũ', gio: 2, ly: 8 })), cb = (K) => TT.chuanBi({ mai: '2026-12-30', dong: dongCB, lamSan: new Set([1]), K })[0] || {};
+  k('F22 buổi mở từ 0 giờ: không có "trước 0 giờ"; mở từ 1 giờ thì có', cb([{ ten: 'Khuya', tu: 0, den: 4 }]).truoc_gio === null && cb([{ ten: 'Khuya', tu: 1, den: 4 }]).truoc_gio === 1);
+  // gợi ý theo khung đã sửa: 28 ngày bán 12 giờ nhiều, 20 giờ ít
+  await sach(); await gv('14:00', '17:00', 'false'); for (let i = 28; i >= 1; i--) { await don(`${N(i)}T12:00:00`, [['TRA', 9, 30000]]); await don(`${N(i)}T20:00:00`, [['TRA', 1, 30000]]); }
+  await db.run('UPDATE pos_products SET is_active = 1');
+  const cot = (await db.query("SELECT name, type, \"notnull\" AS nn, dflt_value AS d FROM pragma_table_info('kho_san_pham')")).filter((c) => c.nn && c.d === null && c.name !== 'id'), gtF = { pos_product_id: mon.TRA, kieu: 'lam_san' }; for (const c of cot) if (!(c.name in gtF)) gtF[c.name] = /INT|REAL/i.test(c.type) ? 1 : 'x';
+  await db.run(`INSERT OR REPLACE INTO kho_san_pham (${Object.keys(gtF)}) VALUES (${Object.keys(gtF).map(() => '?')})`, Object.values(gtF));
+  await goi('/reports/khung-gio', chu, { khung: [{ ten: 'Cao điểm', tu: 12, den: 13 }, { ten: 'Muộn', tu: 20, den: 21 }] });
+  const f23 = (await goi(Q)).j.goi_y || {}; k('F23 gợi ý dùng khung chủ quán đã sửa', J([f23.buoi_vang?.khung, f23.buoi_vang?.ly_gio, f23.buoi_vang?.ly_gio_dong, f23.chuan_bi?.[0]?.khung, f23.chuan_bi?.[0]?.truoc_gio]) === J([1, 1, 9, 0, 12]), J(f23));
+
+  k('F24 ô chương trình: chưa có đơn, khách trả 0đ → không xanh; có tiền → xanh', () => C.cauLuot({ so_don: 0 }).kieu === 'cho' && C.cauLuot({ so_don: 1, khach_tra: 0, da_giam: 30000, khach_moi: 0 }).kieu === 'cho' && C.cauLuot({ so_don: 1, khach_tra: 1, da_giam: 30000, khach_moi: 0 }).kieu === 'tot' && ve({ d: { ds: [c5], chon: { ...c5, khach_tra: 0 } }, chon() {} }).includes('km-kl cho'));
+  k('F25 câu chữ khớp số đang hiện: bán thêm 0,3 ly thì nói "chỉ bán thêm 0,3 ly", không nói "không bán nhiều hơn"; tăng ở giờ khác / món khác nói đúng chỗ', () => /khung giờ này chỉ bán thêm 0,3 ly/.test(C5({ ...mau1('khong_nho'), ly: [10, 10.3] })) && /khung giờ này không bán được nhiều hơn/.test(C5({ ...mau1('khong_nho'), ly: [10, 9] })) && /chủ yếu ở giờ khác/.test(C5(mau1('khac_nhieu'))) && /chủ yếu ở món khác/.test(C5(mau1('khac_nhieu', 'dot_giam'))) && /không bù được/.test(C5(mau1('giam_nhieu'))) && !/dời|đổi từ/.test(C5(mau1('giam_nhieu'))));
+  const rong = thanD && { ...thanD, mon: [], ly: 0, khung: thanD.khung_gio.map(() => ({ ly: 0, tien: 0 })), ngoai: { ly: 0, tien: 0 }, topping: [] };
+  k('F26 khoảng ngày chưa bán ly nào: chủ quán vẫn có nút "Sửa giờ"', () => { const a = veSua.than({ d: rong, ky: { nut: '7days', tu: N(3), den: N(1) }, chonKy: '', taiLai() {} }), b = veSua.than({ d: rong, ky: { nut: '7days', tu: N(3), den: N(1) }, chonKy: '' }); return a.includes('chưa bán ly nào') && a.includes('Sửa giờ') && !b.includes('Sửa giờ'); });
+  // bấm thật vào cây màn hình: thay hook của React và cửa máy chủ bằng bản giả
+  let M = {};
+  try {
+    const gia = { react: `const R = require(${J(path.join(GOC, 'client', 'node_modules', 'react'))}); const st = (v) => { const x = typeof v === 'function' ? v() : v; return [x === null && globalThis.__d ? globalThis.__d : x, () => {}]; }; module.exports = { ...R, useState: st, useEffect() {}, useLayoutEffect() {}, useRef: (v) => ({ current: v }), useContext: () => ({ user: globalThis.__ai }), useSyncExternalStore: (a, g) => g(), useMemo: (f) => f(), useCallback: (f) => f };`,
+      api: 'export const api = {}, authApi = {}; export const reportsApi = { luuKhungGio: async (x) => { globalThis.__gui.push(x); } }; export default {};' };
+    const kq = await require(path.join(GOC, 'client', 'node_modules', 'esbuild')).build({ stdin: { contents: `export { default as Sua } from ${J(path.join(SRC, 'pages', 'BaoCao', 'SuaKhung.jsx'))}; export { default as Man } from ${J(path.join(SRC, 'pages', 'BaoCao', 'MonNguoiBan.jsx'))}; export { ThanMon } from ${J(path.join(SRC, 'pages', 'BaoCao', 'MonNguoiBan.jsx'))}; export { default as KM } from ${J(path.join(SRC, 'pages', 'BaoCao', 'KhuyenMai.jsx'))};`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
+      bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent', loader: { '.css': 'empty' },
+      plugins: [{ name: 'gia', setup(b) { b.onResolve({ filter: /^react$/ }, (a) => (a.namespace === 'gia' ? undefined : { path: 'react', namespace: 'gia' })); b.onResolve({ filter: /utils\/api(\.js)?$/ }, () => ({ path: 'api', namespace: 'gia' })); b.onLoad({ filter: /.*/, namespace: 'gia' }, (a) => ({ contents: gia[a.path], loader: 'js', resolveDir: path.join(GOC, 'client') })); } }] });
+    const mo3 = { exports: {} }; new Function('module', 'exports', 'require', 'localStorage', 'window', 'sessionStorage', kq.outputFiles[0].text)(mo3, mo3.exports, require, { getItem: () => null, setItem() {}, removeItem() {} }, { addEventListener() {}, dispatchEvent() {} }, { getItem: () => null, setItem() {} }); M = mo3.exports;
+  } catch (e) { M = { loi: e.message }; }
+  const duyet = (e, ra2 = []) => { if (Array.isArray(e)) e.forEach((x) => duyet(x, ra2)); else if (e && typeof e === 'object') { ra2.push(e); duyet(e.props?.children, ra2); } return ra2; }, chuCua = (e) => [].concat(e.props?.children ?? []).join('');
+  globalThis.__gui = []; const kh2 = [{ ten: 'Sáng', tu: 8, den: 11 }, { ten: 'Khuya', tu: 22, den: 24 }], nut = (ten2) => duyet(M.Sua?.({ khung: kh2, dong() {}, xong() {} })).find((x) => x.type === 'button' && chuCua(x) === ten2);
+  await nut('Lưu')?.props.onClick(); await nut('Về như ban đầu')?.props.onClick();
+  k('F27 bấm "Lưu" gửi đúng các buổi đang sửa; "Về như ban đầu" mới gửi trống', J(globalThis.__gui) === J([kh2, null]), J([globalThis.__gui, M.loi]));
+  const manCua = (role) => { globalThis.__ai = { role }; globalThis.__d = null; return duyet(M.Man?.()); }, suaDuoc = (role) => !!manCua(role).find((x) => x.type === M.ThanMon)?.props.taiLai;
+  k('F28 màn có thẻ Khuyến mãi; chỉ chủ quán có nút sửa (quản lý, nhân viên không)', () => manCua('owner').some((x) => x.type === M.KM) && suaDuoc('owner') && !suaDuoc('manager') && !suaDuoc('staff'), M.loi);
+  k('F29 thẻ Khuyến mãi đang tải thì nói đang tải, không để trống', () => JSON.stringify(M.KM()).includes('Đang tải'));
   sv.close();
 }
 main().catch((e) => k('bài chạy được tới cuối', false, e.stack)).finally(() => { ra(`\nBAOCAO-KM-1: ${dat} đạt · ${hong} hỏng`); process.exit(hong ? 1 : 0); });
