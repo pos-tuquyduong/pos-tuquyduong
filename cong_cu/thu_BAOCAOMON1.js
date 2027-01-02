@@ -105,7 +105,9 @@ async function main() {
     await don(`${qua}T00:00:30`, [['EP', 3, 3000]]); await don(`${qua}T23:59:00`, [['EP', 40, 4000]]); await don(`${nay}T00:00:10`, [['EP', 5, 5000]]);
     const h = (await goi(`/mon?tu=${nay}&den=${nay}`)).j;
     k('B5 hôm nay 5 ly so với hôm qua TỚI GIỜ NÀY 3 ly (không tính 40 ly bán tối qua)', h.ly === 5 && h.ky_truoc?.ly === 3, J([h.ly, h.ky_truoc]));
-  } else k('B5 (sát nửa đêm: không dựng được hai mốc giờ, chỉ kiểm phép thuần B4)', !!T.kyTruoc);
+    const q2 = (await goi(`/mon?tu=${nay}&den=${cn(nay, 1)}`)).j;
+    k('B5b "Đến" chọn quá hôm nay: vẫn so như hôm nay, không lấy trọn tối qua', q2.ky_truoc?.ly === 3 && q2.ky_truoc.tu === qua && q2.ky_truoc.den === qua, J(q2.ky_truoc));
+  } else k('B5 (sát nửa đêm: không dựng được hai mốc giờ, chỉ kiểm phép thuần B4)', !!T.kyTruoc), k('B5b (như trên)', !!T.kyTruoc);
 
   ra('\n[C] Khớp các báo cáo đang có (K1)');
   const ngay = (await goi(`/daily?tu=${N1}&den=${N2}`)).j;
@@ -130,9 +132,14 @@ async function main() {
   { const cot = (await db.query("SELECT name, type, \"notnull\" AS nn, dflt_value AS d, pk FROM pragma_table_info('pos_ho_kd')")).filter((c) => c.nn && c.d === null && !c.pk), gt = {};
     for (const c of cot) gt[c.name] = /INT|REAL/i.test(c.type) ? 1 : `Hộ hai ${c.name}`;
     if (!(await db.queryOne('SELECT 1 AS co FROM pos_ho_kd WHERE id = 2'))) await db.run(`INSERT INTO pos_ho_kd (id${cot.map((c) => `, ${c.name}`).join('')}) VALUES (2${cot.map(() => ', ?').join('')})`, Object.values(gt));
-    await don(`${N1}T09:00:00`, [['CUC', 20, 20000]], { ho: 2 });
+    const stCu = (await goi(`/staff?from=${N1}&to=${N2}`)).j;
+    const o2 = await don(`${N1}T09:00:00`, [['CUC', 20, 20000, { topping: [['SEN', 4, 4000]] }]], { ho: 2, nguoi: 'Người hộ hai' }); await don('2026-11-02T09:00:00', [['TRA', 30, 30000]], { ho: 2 });
+    await db.run(`INSERT INTO pos_hoan_tien (order_id, yeu_cau_id, ma_don, ngay_ban, khach_sdt, so_tien, cach, nguoi, luc) VALUES (?, 2, 'y', ?, '0900000002', 7000, 'tien_mat', 'admin', ?)`, [o2, N1, `${N2}T18:30:00`]);
     const h = (await goi(`/mon?tu=${N1}&den=${N2}`)).j;
-    k('D6 quán hai hộ: chỉ số của hộ đang bán, kèm tên hộ; 20 ly của hộ kia không lẫn vào', h.ho?.id === 1 && h.ly === 14 && !h.mon.some((x) => x.ten === 'Trà cúc'), J([h.ho, h.ly])); }
+    k('D6 quán hai hộ: chỉ số của hộ đang bán, kèm tên hộ; 20 ly của hộ kia không lẫn vào', h.ho?.id === 1 && h.ly === 14 && !h.mon.some((x) => x.ten === 'Trà cúc'), J([h.ho, h.ly]));
+    const { ho: _, ...khongHo } = h;
+    k('D7 MỌI phần khác (kỳ trước, tiền, topping, người bán, chưa ai mua) y hệt lúc chưa có số của hộ kia', J(khongHo) === J(b), J(Object.keys(b).filter((x) => J(b[x]) !== J(h[x])).map((x) => [x, b[x], h[x]])));
+    k('D8 cửa /staff cũng chỉ số của hộ đang bán', stCu.length > 0 && J((await goi(`/staff?from=${N1}&to=${N2}`)).j) === J(stCu)); }
 
   ra('\n[E] Gợi ý');
   k('E1 chưa đủ bốn tuần bán → không gợi ý', b.goi_y === null, J(b.goi_y));
@@ -143,23 +150,42 @@ async function main() {
     await db.run(`INSERT OR REPLACE INTO kho_san_pham (${Object.keys(gt)}) VALUES (${Object.keys(gt).map(() => '?')})`, Object.values(gt)); });
   await db.run('DELETE FROM pos_order_items WHERE order_id IN (SELECT id FROM pos_orders WHERE DATE(created_at) >= ?)', [cn(nay, -40)]); await db.run('DELETE FROM pos_orders WHERE DATE(created_at) >= ?', [cn(nay, -40)]);
   const coGoiY = [];
-  for (let n = 1; n <= 28; n++) { await don(`${cn(nay, -n)}T15:00:00`, [['TRA', 3, 90000]]); if (n === 19 || n === 20) coGoiY.push((await goi(`/mon?tu=${N1}&den=${N2}`)).j.goi_y); }                 // ngày nào cũng có bán, buổi chiều
+  for (let n = 1; n <= 28; n++) { await don(`${cn(nay, -n)}T15:00:00`, [['TRA', 2, 60000]]); await don(`${cn(nay, -n)}T16:00:00`, [['TRA', 1, 30000]]); if (n === 19 || n === 20) coGoiY.push((await goi(`/mon?tu=${N1}&den=${N2}`)).j.goi_y); }                 // ngày nào cũng có bán, buổi chiều
   for (const [n, sl] of [[7, 11], [14, 14], [21, 12], [28, 13]]) await don(`${ngayMau(n)}T14:10:00`, [['TAU', sl, sl * 1000]]);
   for (let n = 1; n <= 12; n++) await don(`${cn(nay, -n)}T09:00:00`, [['EP', 1, 1000], ['CUC', 1, 1000]]);   // 12 đơn mua chung
   k('E1b đúng ngưỡng: 19 ngày có bán → chưa gợi ý, 20 ngày → có', coGoiY[0] === null && coGoiY[1]?.mai === mai, J(coGoiY));
   const g = (await goi(`/mon?tu=${N1}&den=${N2}`)).j.goi_y || {};
-  k('E2 mai chuẩn bị: Tàu hũ 14 phần (nhiều nhất trong bốn tuần), bán 11–14, trước khung chiều; Trà không phải món làm sẵn nên không nhắc', J(g.chuan_bi) === J([{ mon_id: mon.TAU, ten: 'Tàu hũ', phan: 14, it: 11, nhieu: 14, tong: 50, so_tuan: 4, khung: 2 }]) && g.mai === mai, J(g));
+  k('E2 mai chuẩn bị: Tàu hũ 14 phần (nhiều nhất trong bốn tuần), bán 11–14, trước khung chiều; Trà không phải món làm sẵn nên không nhắc', J(g.chuan_bi) === J([{ mon_id: mon.TAU, ten: 'Tàu hũ', phan: 14, it: 11, nhieu: 14, tong: 50, so_tuan: 4, khung: 2, truoc_gio: 14 }]) && g.mai === mai && g.thu === new Date(`${mai}T12:00:00Z`).getUTCDay(), J(g));
   k('E3 bán kèm: Nước ép với Trà cúc, 10 trên 10', g.ban_kem?.don === 12 && g.ban_kem.tren_10 === 10 && [g.ban_kem.ten_a, g.ban_kem.ten_b].sort().join() === 'Nước ép,Trà cúc', J(g.ban_kem));
   k('E4 buổi vắng: sáng so với chiều', g.buoi_vang?.khung === 0 && g.buoi_vang.dong === 2, J(g.buoi_vang));
+  const them = async (ma, o = {}) => Number((await db.run('INSERT INTO pos_products (code, name, category, price, is_active, da_xoa) VALUES (?, ?, ?, 30000, ?, ?)', [ma, `Món ${ma}`, 'tra', o.ngung ? 0 : 1, o.xoa ? 1 : 0])).lastInsertRowid);
+  for (const [ma, o] of [['C1', {}], ['C2', {}], ['G1', {}], ['G2', {}], ['N1', { ngung: 1 }], ['N2', {}], ['X1', {}], ['X2', { xoa: 1 }], ['H1', {}], ['H2', {}], ['L1', { ngung: 1 }], ['L2', { xoa: 1 }]]) mon[ma] = await them(ma, o);
+  for (const ma of ['L1', 'L2']) { const c = await db.queryOne('SELECT * FROM kho_san_pham WHERE pos_product_id = ?', [mon.TAU]), dong = { ...c, pos_product_id: mon[ma] }; delete dong.id; await db.run(`INSERT INTO kho_san_pham (${Object.keys(dong)}) VALUES (${Object.keys(dong).map(() => '?')})`, Object.values(dong)); for (const n of [7, 14, 21, 28]) await don(`${ngayMau(n)}T15:20:00`, [[ma, 90, 9000]]); }
+  for (let n = 1; n <= 14; n++) {   // 14 đơn mỗi cặp, nhiều hơn cặp thật (12): chỉ cần một phép lọc hỏng là cặp đó thắng
+    const luc = `${cn(nay, -n)}T15:30:00`;
+    await don(luc, [['C1', 1, 1000, { combo: 1 }], ['C2', 1, 1000, { combo: 1 }]]); await don(luc, [['G1', 1, 0], ['G2', 1, 0]], { goi: 55, tong: 0 });
+    await don(luc, [['N1', 1, 1000], ['N2', 1, 1000]]); await don(luc, [['X1', 1, 1000], ['X2', 1, 1000]]); await don(luc, [['H1', 1, 1000], ['H2', 1, 1000]], { ho: 2 });
+  }
+  for (const n of [7, 14, 21, 28]) await don(`${ngayMau(n)}T08:10:00`, [['TAU', 30, 30000]], { ho: 2 });
+  const g2 = (await goi(`/mon?tu=${N1}&den=${N2}`)).j.goi_y || {};
+  k('E3b món trong combo, lượt lấy từ gói, món ngừng bán, món đã xoá, đơn của hộ kia: không thành gợi ý bán kèm', J(g2.ban_kem) === J(g.ban_kem) && !!g2.ban_kem, J(g2.ban_kem));
+  k('E2b món làm sẵn đã ngừng bán / đã xoá và số của hộ kia không vào gợi ý chuẩn bị', J(g2.chuan_bi) === J(g.chuan_bi) && g2.chuan_bi?.length === 1, J(g2.chuan_bi));
+  const gv = (await db.query("SELECT key, value FROM pos_settings WHERE key IN ('flash_enabled', 'flash_start', 'flash_end')"));
+  const datGv = async (o) => { for (const [x, v] of Object.entries(o)) await db.run('UPDATE pos_settings SET value = ? WHERE key = ?', [v, x]); };
+  await datGv({ flash_enabled: 'true', flash_start: '08:00', flash_end: '11:00' });
+  k('E4b buổi vắng đang có Giờ vàng thật trong Cài đặt → không nhắc', gv.length === 3 && !!g2.buoi_vang && (await goi(`/mon?tu=${N1}&den=${N2}`)).j.goi_y?.buoi_vang === null);
+  await datGv(Object.fromEntries(gv.map((x) => [x.key, x.value])));
   const bk = (cap, mot, tong) => T.banKem?.({ cap, donMon: new Map(mot), tongDon: tong });
   k('E5 bán kèm cần ≥ 10 đơn chung, ≥ 2 trên 10 khách, hơn hẳn mức tình cờ', bk([{ a: 1, b: 2, don: 9 }], [[1, 10], [2, 10]], 100) === null && bk([{ a: 1, b: 2, don: 10 }], [[1, 50], [2, 15]], 100)?.tren_10 === 2
     && bk([{ a: 1, b: 2, don: 10 }], [[1, 51], [2, 11]], 100) === null && bk([{ a: 1, b: 2, don: 50 }], [[1, 100], [2, 50]], 100) === null);
   const cb = (sl) => T.chuanBi?.({ mai: '2027-01-29', lamSan: new Set([1]), dong: sl.map((ly, i) => ({ ngay: cn('2027-01-29', -7 * (i + 1)), mon_id: 1, ten: 'X', gio: 9, ly })) });
   k('E6 chuẩn bị: bán ba trong bốn tuần mới nói; dưới 3 phần thì thôi; ngày khác thứ không tính', cb([5, 5, 0, 5])?.length === 1 && cb([5, 5, 0, 5])[0].it === 0 && cb([5, 5, 0, 0])?.length === 0 && cb([2, 2, 2, 2])?.length === 0
     && T.chuanBi({ mai: '2027-01-29', lamSan: new Set([1]), dong: [1, 2, 3, 4].map((i) => ({ ngay: cn('2027-01-29', -i), mon_id: 1, ten: 'X', gio: 9, ly: 9 })) }).length === 0);
+  const cg = (gio) => T.chuanBi?.({ mai: '2027-01-29', lamSan: new Set([1]), dong: [1, 2, 3, 4].flatMap((i) => gio.map(([h, ly]) => ({ ngay: cn('2027-01-29', -7 * i), mon_id: 1, ten: 'X', gio: h, ly }))) })?.[0];
+  k('E6b sáng đã bán thì không bảo "trước 14 giờ"; bán nhiều nhất ngoài khung thì không nói buổi nào', cg([[9, 6], [15, 7]])?.khung === 2 && cg([[9, 6], [15, 7]]).truoc_gio === null && cg([[15, 7], [18, 6]])?.truoc_gio === 14 && cg([[7, 20], [18, 1]])?.khung === null && cg([[7, 20], [18, 1]]).truoc_gio === null, J([cg([[9, 6], [15, 7]]), cg([[7, 20], [18, 1]])]));
   const bv = (ly, gioVang = null) => T.buoiVang?.({ soNgay: 1, gioVang, dong: ly.map((n, i) => ({ gio: [8, 11, 14, 17][i], ly: n })) });
   k('E7 buổi vắng tính theo MỖI GIỜ: tối 20 ly / 5 giờ vắng hơn sáng 15 ly / 3 giờ', bv([15, 30, 30, 20])?.khung === 3 && bv([15, 30, 30, 20]).ly_gio === 4, J(bv([15, 30, 30, 20])));
-  k('E8 không chênh nhiều / buổi quán chưa mở (0 ly) → không gợi ý', bv([30, 30, 30, 45]) === null && bv([0, 30, 30, 48]) === null, J([bv([30, 30, 30, 45]), bv([0, 30, 30, 48])]));
+  k('E8 không chênh nhiều / buổi quán chưa mở (0 ly) → không gợi ý', bv([30, 30, 30, 45]) === null && bv([0, 30, 30, 48]) === null && bv([0.2, 30, 30, 48]) === null && bv([0.33, 30, 30, 48])?.khung === 0, J([bv([30, 30, 30, 45]), bv([0, 30, 30, 48])]));
   k('E9 buổi vắng đã có Giờ vàng (kể cả khung qua nửa đêm) → không nhắc; Giờ vàng buổi khác thì vẫn nhắc', bv([30, 30, 30, 5], { tu: 1260, den: 1320 }) === null && bv([30, 30, 30, 5], { tu: 1380, den: 1080 }) === null && bv([30, 30, 30, 5], { tu: 840, den: 1020 })?.khung === 3);
 
   ra('\n[F] Câu chữ và màn');
@@ -168,8 +194,8 @@ async function main() {
   k('F1b tên kỳ đang xem: nút bấm sẵn, một ngày, một khoảng (ngày/tháng)', C.tenKy?.({ nut: '7days', tu: N1, den: N2 }) === '7 ngày qua' && C.tenKy({ nut: 'custom', tu: N1, den: N1 }) === 'Ngày 03/11' && C.tenKy({ nut: 'custom', tu: N1, den: N2 }) === 'Từ 03/11 đến 04/11', C.tenKy?.({ nut: 'custom', tu: N1, den: N2 }));
   k('F2 so sánh: tăng / giảm / bằng / gần bằng / kỳ trước chưa bán (không chia 0)', C.soSanh?.(112, 100, 'K') === 'Tăng 12% so với K' && C.soSanh(50, 100, 'K') === 'Giảm 50% so với K' && C.soSanh(5, 5, 'K') === 'Bằng K' && C.soSanh(1001, 1000, 'K') === 'Gần bằng K' && /chưa bán ly nào/.test(C.soSanh(5, 0, 'K')));
   k('F3 tiền gọn', C.tienGon?.(12345678) === '12,3 triệu' && C.tienGon(999999) === '999.999đ', C.tienGon?.(12345678));
-  const KG = T.KHUNG_GIO || [], cau = C.cauGoiY?.({ mai: '2027-01-06', chuan_bi: [{ mon_id: 1, ten: 'Tàu hũ', phan: 14, it: 11, nhieu: 14, khung: 2 }], ban_kem: { ten_a: 'A', ten_b: 'B', tren_10: 3 }, buoi_vang: { khung: 1, dong: 2, ly_gio: 1.5, ly_gio_dong: 6 } }, KG) || [];
-  k('F4 câu gợi ý nói rõ nên làm gì + dựa vào đâu', J(cau.map((x) => [x.chu, x.vi])) === J([['Mai thứ Tư, chuẩn bị 14 phần Tàu hũ trước 14 giờ.', 'Bốn thứ Tư gần đây bán 11 đến 14 phần một ngày, nhiều nhất buổi chiều.'],
+  const KG = T.KHUNG_GIO || [], cau = C.cauGoiY?.({ mai: '2027-01-06', thu: 3, chuan_bi: [{ mon_id: 1, ten: 'Tàu hũ', phan: 14, it: 11, nhieu: 14, khung: 2, truoc_gio: 14 }, { mon_id: 2, ten: 'Bánh', phan: 9, it: 9, nhieu: 9, khung: 2, truoc_gio: null }, { mon_id: 3, ten: 'Chè', phan: 5, it: 0, nhieu: 5, khung: null, truoc_gio: null }], ban_kem: { ten_a: 'A', ten_b: 'B', tren_10: 3 }, buoi_vang: { khung: 1, dong: 2, ly_gio: 1.5, ly_gio_dong: 6 } }, KG) || [];
+  k('F4 câu gợi ý nói rõ nên làm gì + dựa vào đâu', J(cau.map((x) => [x.chu, x.vi])) === J([['Mai thứ Tư, chuẩn bị 14 phần Tàu hũ trước 14 giờ.', 'Bốn thứ Tư gần đây bán 11 đến 14 phần một ngày, nhiều nhất buổi chiều.'], ['Mai thứ Tư, chuẩn bị 9 phần Bánh.', 'Bốn thứ Tư gần đây bán 9 phần một ngày, nhiều nhất buổi chiều.'], ['Mai thứ Tư, chuẩn bị 5 phần Chè.', 'Bốn thứ Tư gần đây bán 0 đến 5 phần một ngày.'],
     ['Mời thêm B khi khách mua A.', 'Bốn tuần qua, cứ 10 đơn có A thì 3 đơn mua thêm món này. Có thể làm combo.'], ['Buổi trưa vắng nhất, thử Giờ vàng 11 – 14 giờ.', 'Bốn tuần qua mỗi giờ bán 1,5 ly, buổi chiều bán 6 ly.']]), J(cau));
   k('F5 chưa ai mua: dài quá thì gom', C.cauChuaBan?.(['a', 'b', 'c', 'd']) === 'a, b, c, d' && C.cauChuaBan(['a', 'b', 'c', 'd', 'e']) === 'a, b, c và 2 món khác');
   let ve1 = () => '';
@@ -182,6 +208,10 @@ async function main() {
   k('F6 thứ tự màn: tổng kết → chọn ngày → khung giờ → món → người bán', vt('14 ly') > 0 && vt('14 ly') < vt('CHON-NGAY') && vt('CHON-NGAY') < vt('Khung giờ bán chạy') && vt('Khung giờ bán chạy') < vt('Món bán chạy') && vt('Món bán chạy') < vt('>Người bán<'), h1.slice(0, 300));
   k('F7 quản lý: màn không có phần Người bán; chưa đủ số: không có phần Gợi ý', h2.includes('Món bán chạy') && !h2.includes('>Người bán<') && !h1.includes('Gợi ý cho bạn'));
   k('F8 có dòng "Ngoài các giờ trên" khi bán ngoài khung; câu chạy nhất, đông nhất, chưa ai mua', h1.includes('Ngoài các giờ trên') && /Chạy nhất <b>Tàu hũ<\/b>/.test(h1) && /Đông nhất buổi <b>chiều<\/b>, 14 – 17 giờ/.test(h1) && /Chưa ai mua <b>Trà cúc<\/b>/.test(h1));
+  const h3 = b.mon ? ve1({ d: { ...b, ho: { id: 1, ten: 'Hộ A' }, goi_y: { mai: '2027-01-06', thu: 3, chuan_bi: [{ mon_id: 1, ten: 'Tàu hũ', phan: 14, it: 11, nhieu: 14, khung: 2, truoc_gio: 14 }], ban_kem: null, buoi_vang: null } }, ky: { nut: '7days', tu: N1, den: N2 }, chonKy: '' }) : '';
+  k('F7b có gợi ý thì hiện; quán hai hộ ghi rõ chỉ tính hộ đang bán', h3.includes('Gợi ý cho bạn') && h3.includes('chuẩn bị 14 phần Tàu hũ') && h3.includes('Chỉ tính hộ đang bán'), h3.slice(0, 200));
+  const hc = ve1({ d: null, ky: { nut: '7days', tu: N1, den: N2 }, chonKy: 'CHON-NGAY', cho: 'DANG-TAI' });
+  k('F7c đang tải: vẫn có ô chọn ngày, chưa có số', hc === 'CHON-NGAYDANG-TAI', hc);
   const hr = rong.mon ? ve1({ d: rong, ky: { nut: 'custom', tu: '2026-01-01', den: '2026-01-02' }, chonKy: 'CHON-NGAY' }) : '';
   k('F9 khoảng chưa bán: nói rõ, vẫn chọn được ngày khác', hr.includes('Khoảng này chưa bán ly nào') && hr.includes('CHON-NGAY') && !/NaN|Infinity|undefined/.test(hr), hr.slice(0, 200));
   const rp = fs.readFileSync(path.join(SRC, 'pages', 'Reports.jsx'), 'utf8');

@@ -37,9 +37,9 @@ const THU = ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm',
 /** Gợi ý của máy chủ → [{ khoa, chu, vi }]: nên làm gì + dựa vào đâu. null (chưa đủ bốn tuần) → [] . */
 export function cauGoiY(g, khung) {
   if (!g) return [];
-  const ra = [], thu = THU[new Date(`${g.mai}T00:00:00Z`).getUTCDay()], buoi = (i) => khung[i].ten.toLowerCase();
+  const ra = [], thu = THU[g.thu], buoi = (i) => khung[i].ten.toLowerCase();
   for (const c of g.chuan_bi) {
-    ra.push({ khoa: `cb${c.mon_id}`, chu: `Mai ${thu}, chuẩn bị ${so(c.phan)} phần ${c.ten}${c.khung === null ? '' : ` trước ${khung[c.khung].tu} giờ`}.`,
+    ra.push({ khoa: `cb${c.mon_id}`, chu: `Mai ${thu}, chuẩn bị ${so(c.phan)} phần ${c.ten}${c.truoc_gio === null ? '' : ` trước ${c.truoc_gio} giờ`}.`,
       vi: `Bốn ${thu} gần đây bán ${c.it === c.nhieu ? so(c.it) : `${so(c.it)} đến ${so(c.nhieu)}`} phần một ngày${c.khung === null ? '' : `, nhiều nhất buổi ${buoi(c.khung)}`}.` });
   }
   const k = g.ban_kem;

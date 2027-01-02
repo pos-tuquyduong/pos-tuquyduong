@@ -31,8 +31,23 @@ function DongMo({ ten, ly, max, chinh, mo, bam, duoi, children }) {
   );
 }
 
-/** Phần số của một khoảng đã tải (tách khỏi phần tải để bài thử vẽ được). */
-export function ThanMon({ d, ky, chonKy }) {
+/** Tổng kết trên cùng. */
+function TomTat({ d, ky }) {
+  const iDong = dinh(d.khung), K = d.khung_gio;
+  return (
+    <div className="card mb-2 mn-tom">
+      <div className="mn-ky">{tenKy(ky)}</div>
+      <div className="mn-to"><b>{so(d.ly)} ly</b><b>{tienGon(d.doanh_thu_thuan)}</b></div>
+      <div className="mn-cau">{soSanh(d.ly, d.ky_truoc.ly, tenKyTruoc(d.ky_truoc))}.</div>
+      {d.mon.length > 0 && <div className="mn-cau">Chạy nhất <b>{d.mon[0].ten}</b>.{iDong >= 0 && <> Đông nhất buổi <b>{K[iDong].ten.toLowerCase()}</b>, {gioKhung(K[iDong])}.</>}</div>}
+      {d.chua_ban.length > 0 && <div className="mn-cau">Chưa ai mua <b>{cauChuaBan(d.chua_ban)}</b>.</div>}
+      <div className="mn-nho">Tiền là doanh thu đã trừ hoàn, bằng "Doanh thu thuần" ở tab Hàng ngày.{d.ly_goi > 0 && ` Số ly gồm ${so(d.ly_goi)} ly khách lấy từ gói đã mua.`}</div>
+    </div>
+  );
+}
+
+/** Các khối dưới ô chọn ngày. */
+function ChiTiet({ d }) {
   const [moKhung, setMoKhung] = useState(null);
   const [moMon, setMoMon] = useState(null);
   const [het, setHet] = useState(false);
@@ -42,19 +57,11 @@ export function ThanMon({ d, ky, chonKy }) {
   const goiY = cauGoiY(d.goi_y, K), lyTopping = d.topping.reduce((t, x) => t + x.phan, 0);
   return (
     <>
-      <div className="card mb-2 mn-tom">
-        <div className="mn-ky">{tenKy(ky)}</div>
-        <div className="mn-to"><b>{so(d.ly)} ly</b><b>{tienGon(d.doanh_thu_thuan)}</b></div>
-        <div className="mn-cau">{soSanh(d.ly, d.ky_truoc.ly, truoc)}.</div>
-        {d.mon.length > 0 && <div className="mn-cau">Chạy nhất <b>{d.mon[0].ten}</b>.{iDong >= 0 && <> Đông nhất buổi <b>{K[iDong].ten.toLowerCase()}</b>, {gioKhung(K[iDong])}.</>}</div>}
-        {d.chua_ban.length > 0 && <div className="mn-cau">Chưa ai mua <b>{cauChuaBan(d.chua_ban)}</b>.</div>}
-        <div className="mn-nho">Tiền là doanh thu đã trừ hoàn, bằng "Doanh thu thuần" ở tab Hàng ngày.{d.ly_goi > 0 && ` Số ly gồm ${so(d.ly_goi)} ly khách lấy từ gói đã mua.`}</div>
-      </div>
-      {chonKy}
       {goiY.length > 0 && (
         <div className="card mb-2">
           <div className="card-title">Gợi ý cho bạn</div>
           {goiY.map((g) => <div key={g.khoa} className="mn-goi"><b>{g.chu}</b><span>{g.vi}</span></div>)}
+          {d.ho && <div className="mn-nho">Chỉ tính hộ đang bán. Hộ kia bán cùng món thì cộng thêm.</div>}
         </div>
       )}
       {d.mon.length === 0 ? <div className="card mb-2">Khoảng này chưa bán ly nào.</div> : (
@@ -104,6 +111,17 @@ export function ThanMon({ d, ky, chonKy }) {
   );
 }
 
+/** Cả màn theo một lượt tải (tách khỏi phần tải để bài thử vẽ được). Ô chọn ngày LUÔN ở cùng một vị trí trong cây: đổi ngày không dựng lại ô đang gõ. */
+export function ThanMon({ d, ky, chonKy, cho = null }) {
+  return (
+    <>
+      {d && <TomTat d={d} ky={ky} />}
+      {chonKy}
+      {d ? <ChiTiet key={`${d.tu}|${d.den}`} d={d} /> : cho}
+    </>
+  );
+}
+
 export default function MonNguoiBan() {
   const [ky, setKy] = useState(() => kyCua('7days'));
   const [d, setD] = useState(null);
@@ -116,11 +134,10 @@ export default function MonNguoiBan() {
     try { const r = await reportsApi.mon(ky); if (l === luot.current) setD(r); } catch (e) { console.error(e); if (l === luot.current) setLoi({ code: e.code, message: `Chưa tải được: ${lyDoLoi(e)}` }); }
   };
   useEffect(() => { tai(); }, [ky.tu, ky.den, doiHo]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const chonKy = <ChonKy ky={ky} doi={setKy} />;
   return (
     <>
       <SoCuaHo ho={d?.ho} />
-      {d ? <ThanMon key={`${d.tu}|${d.den}`} d={d} ky={ky} chonKy={chonKy} /> : <>{chonKy}{loi ? <ThuLai loi={loi} onThuLai={tai} /> : <div className="loading">Đang tải...</div>}</>}
+      <ThanMon d={d} ky={ky} chonKy={<ChonKy ky={ky} doi={setKy} />} cho={loi ? <ThuLai loi={loi} onThuLai={tai} /> : <div className="loading">Đang tải...</div>} />
     </>
   );
 }

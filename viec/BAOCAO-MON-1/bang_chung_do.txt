@@ -1,0 +1,57 @@
+Chạy trên gốc 55c4f5b0 (bài mới chép vào bản gốc)
+
+== cong_cu/thu_BAOCAOMON1.js trên gốc
+  ✗ A1 tổng 14 ly (topping, gói trả trước, nạp, đơn huỷ, đơn thử không đếm; ly lấy từ gói CÓ đếm)  — [404,null,null,null]
+  ✗ A2 khung: sáng 3 · trưa 1 · chiều 6 · tối 2 · ngoài giờ 2 — cộng lại đủ 14  — [null,null]
+  ✗ A3 tiền từng khung: sáng 100.000 · trưa 35.000 · chiều 215.000 · tối 30.000  — undefined
+  ✗ A4 xếp món: Tàu hũ 6 · Trà 5 · Nước ép 3; tên HIỆN NAY của món, không phải tên lúc bán  — undefined
+  ✗ A5 một món theo khung: Trà sáng 2, chiều 1, tối 1, ngoài giờ 1  — {}
+  ✗ A6 bán ở đâu: Nước ép quầy 1 · App 1 · sàn 1  — undefined
+  ✗ A7 chưa ai mua: chỉ món đang bán (không topping, không món ngừng bán)  — undefined
+  ✗ A8 topping đếm riêng: Hạt sen 2 phần 10.000  — undefined
+  ✗ A9 khoảng chưa bán gì → 0 ly, danh sách rỗng, không lỗi  — {}
+  ✗ B1 hai ngày → hai ngày liền trước (01–02/11), không lấn 31/10 và 05/11  — undefined
+  ✗ B2 trọn một tháng → trọn tháng trước (tháng dài ngắn khác nhau)
+  ✗ B3 tháng chưa hết → đúng số ngày liền trước
+  ✗ B4 kỳ có hôm nay → chỉ so tới cùng giờ
+  ✗ B5 hôm nay 5 ly so với hôm qua TỚI GIỜ NÀY 3 ly (không tính 40 ly bán tối qua)  — [null,null]
+  ✗ B5b "Đến" chọn quá hôm nay: vẫn so như hôm nay, không lấy trọn tối qua  — undefined
+  ✗ C1 tiền tổng kết = Doanh thu thuần của tab Hàng ngày = số tay 960.000  — [null,960000]
+  ✗ C2 số ly, tiền từng món = báo cáo Sản phẩm  — [{"product_id":10,"product_code":"TAU","co_ma":null,"product_name":"Tên cũ TAU","total_quantity":6,"so_ly_combo":0,"total_revenue":175000,"order_count":4},{"product_id":9,"product_code":"TRA","co_ma":null,"prod
+  ✗ C4 người bán cộng lại = doanh thu thuần; đơn huỷ / thử không tính  — undefined
+  ✗ D1 ?tu=2026-11-04&den=2026-11-03 → 400 DOI_SOAT_KY_SAI  — [404,{}]
+  ✗ D1 ?tu=abc&den=abc → 400 DOI_SOAT_KY_SAI  — [404,{}]
+  ✗ D1 ?tu=2026-11-31&den=2026-12-01 → 400 DOI_SOAT_KY_SAI  — [404,{}]
+  ✗ D2 367 ngày bị chặn, 366 ngày xem được  — [404,404]
+  ✗ D3 quản lý xem được món nhưng KHÔNG nhận người bán  — [404,[]]
+  ✗ D4 cửa cũ /staff: quản lý → 403 CHI_CHU_QUAN, chủ quán vẫn xem
+  ✗ D5 không có quyền báo cáo → 403; không đăng nhập → 401  — [404,404]
+  ✗ D6 quán hai hộ: chỉ số của hộ đang bán, kèm tên hộ; 20 ly của hộ kia không lẫn vào  — [null,null]
+  ✗ E1 chưa đủ bốn tuần bán → không gợi ý  — undefined
+  ✗ E1b đúng ngưỡng: 19 ngày có bán → chưa gợi ý, 20 ngày → có  — [null,null]
+  ✗ E2 mai chuẩn bị: Tàu hũ 14 phần (nhiều nhất trong bốn tuần), bán 11–14, trước khung chiều; Trà không phải món làm sẵn nên không nhắc  — {}
+  ✗ E3 bán kèm: Nước ép với Trà cúc, 10 trên 10  — undefined
+  ✗ E4 buổi vắng: sáng so với chiều  — undefined
+  ✗ E3b món trong combo, lượt lấy từ gói, món ngừng bán, món đã xoá, đơn của hộ kia: không thành gợi ý bán kèm  — undefined
+  ✗ E2b món làm sẵn đã ngừng bán / đã xoá và số của hộ kia không vào gợi ý chuẩn bị  — undefined
+  ✗ E4b buổi vắng đang có Giờ vàng thật trong Cài đặt → không nhắc
+  ✗ E5 bán kèm cần ≥ 10 đơn chung, ≥ 2 trên 10 khách, hơn hẳn mức tình cờ
+  ✗ E6 chuẩn bị: bán ba trong bốn tuần mới nói; dưới 3 phần thì thôi; ngày khác thứ không tính
+  ✗ E6b sáng đã bán thì không bảo "trước 14 giờ"; bán nhiều nhất ngoài khung thì không nói buổi nào  — [null,null]
+  ✗ E7 buổi vắng tính theo MỖI GIỜ: tối 20 ly / 5 giờ vắng hơn sáng 15 ly / 3 giờ  — undefined
+  ✗ E8 không chênh nhiều / buổi quán chưa mở (0 ly) → không gợi ý  — [null,null]
+  ✗ E9 buổi vắng đã có Giờ vàng (kể cả khung qua nửa đêm) → không nhắc; Giờ vàng buổi khác thì vẫn nhắc
+  ✗ F1 tên kỳ trước
+  ✗ F1b tên kỳ đang xem: nút bấm sẵn, một ngày, một khoảng (ngày/tháng)
+  ✗ F2 so sánh: tăng / giảm / bằng / gần bằng / kỳ trước chưa bán (không chia 0)
+  ✗ F3 tiền gọn
+  ✗ F4 câu gợi ý nói rõ nên làm gì + dựa vào đâu  — []
+  ✗ F5 chưa ai mua: dài quá thì gom
+  ✗ F6 thứ tự màn: tổng kết → chọn ngày → khung giờ → món → người bán
+  ✗ F7 quản lý: màn không có phần Người bán; chưa đủ số: không có phần Gợi ý
+  ✗ F8 có dòng "Ngoài các giờ trên" khi bán ngoài khung; câu chạy nhất, đông nhất, chưa ai mua
+  ✗ F7b có gợi ý thì hiện; quán hai hộ ghi rõ chỉ tính hộ đang bán
+  ✗ F7c đang tải: vẫn có ô chọn ngày, chưa có số
+  ✗ F9 khoảng chưa bán: nói rõ, vẫn chọn được ngày khác
+  ✗ F10 Báo cáo có tab, mở thẳng được bằng ?tab=mon
+SỐ CA cong_cu/thu_BAOCAOMON1.js: 56

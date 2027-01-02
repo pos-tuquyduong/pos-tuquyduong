@@ -11,6 +11,7 @@ const T = require('./tinh');
 
 const DK_LY = `${DK_DONG_BAN} AND oi.product_id > 0 AND oi.dong_cha_id IS NULL`;   // > 0: dòng bán gói, bán thẻ (id âm) có doanh thu nhưng không phải ly
 const GIO = `CAST(substr(o.created_at, 12, 2) AS INTEGER)`;   // created_at = giờ VN 'YYYY-MM-DDTHH:mm:ss' (getNow)
+const DANG_BAN = 'is_active = 1 AND COALESCE(da_xoa, 0) = 0';
 const TEN = 'COALESCE(MAX(p.name), MIN(oi.product_name))';    // tên hiện nay; món đã xoá hẳn → tên lúc bán
 const BANG = 'pos_order_items oi JOIN pos_orders o ON o.id = oi.order_id LEFT JOIN pos_products p ON p.id = oi.product_id';
 
@@ -24,7 +25,8 @@ async function goiY(doc, csdl) {
   if (soNgay < T.NGAY_CO_BAN_TOI_THIEU) return null;
   // món trong combo luôn đi cùng nhau, lượt lấy từ gói không phải lần mua → không tính là "hay mua kèm"
   const kem = (x) => `${x}.product_id > 0 AND ${x}.dong_cha_id IS NULL AND ${x}.combo_so IS NULL`, DON = `${DK_DONG_BAN} AND DATE(o.created_at) BETWEEN ? AND ? AND ${kem('oi')} AND o.customer_package_id IS NULL`;
-  const [lamSan, cap, moi, [tong], flash] = await Promise.all([
+  const [conBan, lamSan, cap, moi, [tong], flash] = await Promise.all([
+    csdl.query(`SELECT id FROM pos_products WHERE ${DANG_BAN}`),   // món ngừng bán, đã xoá: không gợi ý
     csdl.query("SELECT pos_product_id AS id FROM kho_san_pham WHERE kieu = 'lam_san'"),
     doc(`SELECT oi.product_id AS a, k.product_id AS b, COUNT(DISTINCT o.id) AS don FROM pos_order_items oi JOIN pos_orders o ON o.id = oi.order_id
       JOIN pos_order_items k ON k.order_id = oi.order_id AND k.product_id <> oi.product_id AND ${kem('k')} WHERE ${DON} GROUP BY 1, 2`, khoang),
@@ -32,16 +34,16 @@ async function goiY(doc, csdl) {
     doc(`SELECT COUNT(DISTINCT o.id) AS n FROM pos_order_items oi JOIN pos_orders o ON o.id = oi.order_id WHERE ${DON}`, khoang),
     readFlashState(csdl.query, getNow),
   ]);
-  const ten = new Map(dong.map((d) => [Number(d.mon_id), d.ten])), mai = addDaysToDateString(homNay, 1);
-  const k = T.banKem({ cap, donMon: new Map(moi.map((m) => [Number(m.id), Number(m.don)])), tongDon: Number(tong.n) });
-  return { mai, chuan_bi: T.chuanBi({ mai, dong, lamSan: new Set(lamSan.map((r) => Number(r.id))) }),
+  const ten = new Map(dong.map((d) => [Number(d.mon_id), d.ten])), mai = addDaysToDateString(homNay, 1), ban = new Set(conBan.map((p) => Number(p.id)));
+  const k = T.banKem({ cap: cap.filter((c) => ban.has(Number(c.a)) && ban.has(Number(c.b))), donMon: new Map(moi.map((m) => [Number(m.id), Number(m.don)])), tongDon: Number(tong.n) });
+  return { mai, thu: new Date(`${mai}T00:00:00Z`).getUTCDay(), chuan_bi: T.chuanBi({ mai, dong, lamSan: new Set(lamSan.map((r) => Number(r.id)).filter((id) => ban.has(id))) }),
     ban_kem: k && { ...k, ten_a: ten.get(k.a), ten_b: ten.get(k.b) },
     buoi_vang: T.buoiVang({ dong, soNgay, gioVang: flash.enabled && isValidHHmm(flash.start) && isValidHHmm(flash.end) ? { tu: phut(flash.start), den: phut(flash.end) } : null }) };
 }
 
 /** Cả màn cho một khoảng ngày. `chuQuan` = false → không đọc, không trả người bán. */
 async function monNguoi(doc, csdl, { tu, den, chuQuan }) {
-  const bayGio = getNow(), truoc = T.kyTruoc(tu, den, bayGio);
+  const bayGio = getNow(), homNay = bayGio.slice(0, 10), truoc = T.kyTruoc(tu, den > homNay && tu <= homNay ? homNay : den, bayGio);   // "Đến" chọn quá hôm nay: phần chưa tới không tính vào kỳ
   const [dong, topping, dongTruoc, dt, dangBan, nguoi, gy] = await Promise.all([
     doc(`SELECT oi.product_id AS mon_id, ${TEN} AS ten, ${GIO} AS gio, ${KENH} AS kenh, SUM(oi.quantity) AS ly, SUM(oi.total_price) AS tien,
         SUM(CASE WHEN o.customer_package_id IS NOT NULL AND COALESCE(oi.total_price, 0) = 0 THEN oi.quantity ELSE 0 END) AS ly_goi
@@ -51,7 +53,7 @@ async function monNguoi(doc, csdl, { tu, den, chuQuan }) {
     doc(`SELECT oi.product_id AS mon_id, SUM(oi.quantity) AS ly FROM pos_order_items oi JOIN pos_orders o ON o.id = oi.order_id WHERE ${DK_LY} AND DATE(o.created_at) BETWEEN ? AND ?
       AND (DATE(o.created_at) < ? OR substr(o.created_at, 12, 8) <= ?) GROUP BY 1`, [truoc.tu, truoc.den, truoc.den, truoc.toi_gio || '99']),
     doanhThuKy(doc, { tu, den, dang: '%Y' }),
-    csdl.query('SELECT id, name AS ten FROM pos_products WHERE is_active = 1 AND COALESCE(da_xoa, 0) = 0 AND COALESCE(la_topping, 0) = 0 AND price > 0 ORDER BY sort_order, name'),
+    csdl.query(`SELECT id, name AS ten FROM pos_products WHERE ${DANG_BAN} AND COALESCE(la_topping, 0) = 0 AND price > 0 ORDER BY sort_order, name`),
     chuQuan ? doanhThuNguoi(doc, { tu, den }) : null,
     goiY(doc, csdl),
   ]);
