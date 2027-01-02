@@ -69,9 +69,22 @@ async function phanG() {
     ['G44 "Hoàng Anh" không thành "Anh Anh"', 'Hoàng Anh', 'anh', 'Anh Hoàng Anh'], ['G45 "Trường Giang" là người, không phải trường học', 'Trường Giang', 'anh', 'Anh Trường Giang'],
     ['G48 gõ thường hết kèm số', 'lan 0900000999', null, 'Bạn Lan'], ['G49 ghi chú chữ thường bất kỳ', 'Chị Hà bán bún', null, 'Chị Hà'], ['G50 gõ thường hết, sau dấu gạch', 'lan - times city', null, 'Bạn Lan'],
     ['G51 "Khách Mới" viết hoa → không gọi', 'Khách Mới', null, ''],
+    ['G52 bàn phím chỉ viết hoa chữ đầu', 'Nguyễn thị lan', 'chi', 'Chị Lan'], ['G53 "Chị lan"', 'Chị lan', null, 'Chị Lan'], ['G54 "Minh tuấn"', 'Minh tuấn', 'anh', 'Anh Minh Tuấn'],
+    ['G55 tên Công, Chung không phải ghi chú', 'Phạm Văn Công', 'anh', 'Anh Công'], ['G56 "Kim Chung"', 'Kim Chung', 'chi', 'Chị Kim Chung'], ['G57 tên Bán', 'Nguyễn Thị Bán', null, 'Bạn Bán'],
+    ['G58 không dấu: "Bao Tran" không bị coi là họ ở cuối', 'Bao Tran', 'chi', 'Chị Bao Tran'], ['G59 "Van Anh"', 'Van Anh', 'chi', 'Chị Van Anh'], ['G60 "Hoàng Nguyễn"', 'Hoàng Nguyễn', 'anh', 'Anh Hoàng'],
+    ['G61 số dính liền tên', 'Lan0900000999', null, 'Bạn Lan'], ['G62 "Lan phòng 302"', 'Lan phòng 302', null, 'Bạn Lan'], ['G63 "Cô giáo Lan"', 'Cô giáo Lan', null, 'Cô Giáo Lan'],
     ['G46 trường học thật giữ nguyên', 'Trường Tiểu học Kim Liên', 'chi', 'Trường Tiểu học Kim Liên'], ['G47 "anh Hải" chữ thường đầu', 'anh Hải', null, 'Anh Hải'],
   ];
   for (const [ten, t, ma, dung] of ca) { const r = thu(() => goi(t, ma)); k(ten, r === dung, J(r)); }
+  // 46 tên gọi × 5 họ × 10 cách gõ: luôn ra đúng "Chị <tên>", không mất tên, không thành họ, không lộ số
+  const TEN = 'Lan Hà Mai Hoa Hương Linh Trang Thảo Phương Ngọc Anh Dung Hạnh Hiền Yến Nga Thuý Vân Châu Giang Nam Tuấn Hùng Dũng Minh Đức Long Công Chung Sơn Hải Quân Khoa Bình Thắng Tùng Kiên Cường Phúc An Khánh Lễ Đường Số Khu Kế'.split(' ');
+  const khongDau = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+  const sai = [];
+  for (const t of TEN) for (const ho of ['Nguyễn', 'Lê', 'Đinh', 'Hoàng', 'Mai']) {
+    for (const [go, dung] of [[`${ho} Thị ${t}`, t], [`${ho} Văn ${t}`, t], [`${ho} thị ${t.toLowerCase()}`, t], [`Chị ${t}`, t], [`Chị ${t.toLowerCase()}`, t], [t, t], [`${t} 0900000999`, t],
+      [`${ho} Ngọc ${t}`, `Ngọc ${t}`], [khongDau(`${ho} Thi ${t}`), khongDau(t)], [`${ho} Thị ${t}`.toUpperCase(), t]]) { const r = thu(() => goi(go, 'chi')); if (r !== `Chị ${dung}`) sai.push(`${go} → ${r}`); }
+  }
+  k('G70 46 tên × 5 họ × 10 cách gõ: 2.300 lượt đều gọi đúng tên', TEN.length === 46 && sai.length === 0, `${sai.length} sai: ${sai.slice(0, 6).join(' | ')}`);
   const dai = thu(() => goi('Alexandriana Wolfeschlegelsteinhausen', 'ban'));
   k('G21 tên dài: không quá 24 ký tự, vẫn có xưng hô', typeof dai === 'string' && [...dai].length <= 24 && dai.startsWith('Bạn '), J(dai));
   const ctDai = thu(() => goi('Công ty Cổ phần Thương mại Dịch vụ Hoa Sen', null));

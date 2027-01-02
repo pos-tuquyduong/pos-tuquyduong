@@ -13,21 +13,23 @@ const HO = new Set(('nguyễn trần lê phạm hoàng huỳnh phan vũ võ đ�
   + 'triệu hứa mạc văn cù viên ninh giáp khổng la lâm').split(' '));
 const HO_TRUOC_SAU = new Set('nguyễn trần phạm huỳnh đặng bùi đỗ ngô'.split(' '));   // không ai đặt làm tên gọi → đứng CUỐI ("Lan Anh Nguyễn") cũng là họ
 const LOT = new Set(['thị', 'văn']);
-const HO_TRON = new Set([...HO].map(boDau)), TRUOC_SAU_TRON = new Set([...HO_TRUOC_SAU].map(boDau)), LOT_TRON = new Set([...LOT].map(boDau));
+const HO_TRON = new Set([...HO].map(boDau)), TRUOC_SAU_TRON = new Set(['nguyen', 'pham', 'huynh']), LOT_TRON = new Set([...LOT].map(boDau));
 const TO_CHUC = /^(công ty|cty|văn phòng|vp|cửa hàng|quán|nhà hàng|nhà thuốc|khách sạn|shop|spa|bệnh viện|trường (mầm non|mẫu giáo|tiểu học|trung học|thcs|thpt|đại học|cao đẳng|học|quốc tế))(\s|$)/i;   // không phải tên người
 // Danh xưng hay gõ sẵn ở quầy, ngoài bảy xưng hô của App (thong_bao/loiGoi.js) — chỉ tem dùng.
 const DANH = [[/^(bác sĩ|bác sỹ|bs\.?|dr\.?)\s+/i, 'Bác sĩ'], [/^(ông|bà|dì|cậu|mợ|thím|dượng|thầy|mẹ|bố|ba|má|bé|cháu|sếp)\s+/i, null]];
-const GHI_CHU = new Set('tầng lầu phòng nhà toà tòa ngõ ngách số kế lễ bên ở cty công chung khu quận phường đường cạnh gần'.split(' '));   // chữ mở đầu ghi chú vị trí / việc làm sau tên
+// Ghi chú nhân viên hay gõ sau tên — CHỈ cụm chắc chắn không phải tên người ("Công", "Chung", "Đường" là tên thật nên không kê chữ đơn).
+const GHI_CHU = /\s(nhà thuốc|kế toán|lễ tân|bảo vệ|công ty|cty|văn phòng|vp|chung cư|toà nhà|tòa nhà|cơ quan|ngân hàng|hàng xóm|giáo viên|nhân viên|khách quen|bán(?=\s)|tầng|lầu|spa|shop)(\s.*)?$/i;
+const VI_TRI = new Set('phòng p số nhà toà tòa khu lô căn ngõ ngách bàn lớp quận kiot'.split(' '));   // chỉ là ghi chú khi đứng ngay trước con số ("phòng 302")
 const hoaDau = (x) => x.charAt(0).toUpperCase() + x.slice(1);
-const laHoa = (x) => x.charAt(0) !== x.charAt(0).toLowerCase();
 
 /** Bỏ phần không phải tên: trong ngoặc, sau dấu "-" "," "/", số điện thoại, ghi chú ("Lan nhà thuốc", "Lan tầng 3"). Nhân viên hay gõ thêm vào ô tên. */
 function chiConTen(tho) {
-  const s = String(tho || '').normalize('NFC').replace(/\([^)]*\)?/g, ' ').split(/\s[-–—]+\s*|[,;/|:]/).find((x) => /\p{L}/u.test(x)) || '';
-  const ten = s.replace(/[^\p{L}\p{N}\s.'-]/gu, ' ').replace(/\s+/g, ' ').trim();
-  if (TO_CHUC.test(ten)) return ten.replace(/\d[\d .-]{4,}/g, ' ').replace(/\s+/g, ' ').trim();
-  const chu = ten.split(' ').filter((x, i, ds) => !/\d/.test(x) || ds.slice(0, i).some((y) => /\p{L}/u.test(y)));
-  const het = chu.findIndex((x, i) => /\d/.test(x) || (i > 0 && (GHI_CHU.has(x.toLowerCase()) || (!laHoa(x) && laHoa(chu[i - 1]) && !(i === 1 && DANH.some(([m]) => m.test(`${chu[0]} ${x} `)))))));
+  const s = String(tho || '').normalize('NFC').replace(/\([^)]*\)?/g, ' ').replace(/\+?\d[\d .-]{6,}/g, ' ').split(/\s[-–—]+\s*|[,;/|:]/).find((x) => /\p{L}/u.test(x)) || '';
+  const ten = s.replace(/[^\p{L}\p{N}\s.'-]/gu, ' ').replace(/\s+/g, ' ').replace(/^[\d .-]+|[ .-]+$/g, '').trim();
+  if (TO_CHUC.test(ten)) return ten;
+  const chu = ten.replace(GHI_CHU, '').split(' ');
+  let het = chu.findIndex((x) => /\d/.test(x));
+  if (het > 1 && VI_TRI.has(chu[het - 1].toLowerCase())) het--;
   return (het < 0 ? chu : chu.slice(0, het)).join(' ');
 }
 
@@ -48,9 +50,9 @@ function goiTrenTem(tenTho, ma) {
   const tron = ten === ten.normalize('NFD') && !/đ/i.test(ten);   // gõ không dấu ("Nguyen Van Nam") → so họ không dấu
   const co = (tap, tapTron, x) => (tron ? tapTron.has(boDau(x)) : tap.has(x.toLowerCase()));
   let chu = rieng.split(' ');
-  const lot = chu.findLastIndex((x, i) => i < chu.length - 1 && co(LOT, LOT_TRON, x));
-  if (lot >= 0) chu = chu.slice(lot + 1);   // trước "Thị" / "Văn" luôn là họ, kể cả họ không kê ở trên ("Mai Thị Lan")
-  else if (chu.length > 1 && co(HO_TRUOC_SAU, TRUOC_SAU_TRON, chu.at(-1)) && !co(HO, HO_TRON, chu[0])) chu.pop();
+  const lot = chu.findLastIndex((x, i) => i < chu.length - 1 && co(LOT, LOT_TRON, x) && (i > 0 || boDau(x) === 'thi'));
+  if (lot >= 0) chu = chu.slice(lot + 1);   // trước "Thị" / "Văn" luôn là họ, kể cả họ không kê ở trên ("Mai Thị Lan"); "Van Anh" giữ đủ
+  else if (chu.length > 1 && co(HO_TRUOC_SAU, TRUOC_SAU_TRON, chu.at(-1)) && !co(HO_TRUOC_SAU, TRUOC_SAU_TRON, chu[0])) chu.pop();
   else if (chu.length > 2 ? co(HO, HO_TRON, chu[0]) || chu.length > 3 : chu.length === 2 && co(HO, HO_TRON, chu[0]) && !laXungHo(chu[1])) chu.shift();   // "Hoàng Anh" giữ đủ: "Anh Hoàng Anh", không "Anh Anh"
   chu = chu.slice(-2);
   const dau = hoaDau(xung || XUNG_HO.ban);
