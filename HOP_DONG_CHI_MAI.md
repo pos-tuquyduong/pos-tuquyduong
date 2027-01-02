@@ -3,7 +3,7 @@
 PHIEN_BAN: 5
 NGAY: 2027-01-02
 DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT nguồn), server/chimai/duong.js (router), server/chimai/duLieu.js (câu đọc),
-  server/chimai/khoa.js (khoá + nhật ký), server/chimai/caiDat.js (màn Cài đặt riêng), server/utils/doanhThuNgay.js (biểu thức chung với Báo cáo),
+  server/chimai/baoCaoBan.js + server/bao_cao/khuyenMai.js (khung giờ, ly theo giờ, khuyến mãi), server/chimai/khoa.js (khoá + nhật ký), server/chimai/caiDat.js (màn Cài đặt riêng), server/utils/doanhThuNgay.js (biểu thức chung với Báo cáo),
   server/utils/tienDaTra.js (tiền khách trả cho gói), server/utils/giaoHang.js (chuyến đã chạy), server/utils/goiKhach.js (lượt lấy từ gói),
   server/utils/doiSoat.js (tiền mặt / chuyển khoản, tiền giữ của khách), server/utils/giftCard.js (thẻ chưa nhập), server/kenh/duLieu.js (tiền sàn chuyển)
   — bài thử cong_cu/thu_DOCBAOCAO1.js (và số của bản 2: cong_cu/thu_DOCBAOCAO2.js, bản 3: cong_cu/thu_DOCBAOCAO3.js) so BẰNG khối máy đọc dưới đây với câu trả lời thật và với danh sách thẻ "Kết nối Chi Mai"
@@ -56,7 +56,7 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
 | `GET /giu-khach` | `trang?` | `ma, ngay` (hôm nay), `tien_nap, thuong_nap, qua, gift_chua_nhap, goi_chua_lay` — luôn đúng MỘT dòng | `gk:<ngay>` |
 | `GET /mon-bo` | `tu, den, trang?` | `ma, ngay` (ngày DUYỆT phiếu kho), `mon_id, mon` (món làm sẵn), `loai, so_phan` (dương = mất đi; kiểm kê dư = âm) | `mb:<ngay>:<mon_id>:<loai>` |
 | `GET /khung-gio` | `trang?` | `ma, thu_tu, ten, tu, den` (giờ nguyên, tính từ `tu` tới TRƯỚC `den`) — khung giờ chủ quán đang đặt ở POS | `kg:<thu_tu>` |
-| `GET /ban-gio` | `tu, den, trang?` | `ma, ngay, ho, gio` (0–23), `so_ly, tien_mon` (giá GỐC của món, chưa trừ giảm giá nào: Giờ vàng, đợt giảm giá, hạng thẻ, mã, giảm chung; chưa trừ hoàn — KHÔNG phải doanh thu, doanh thu lấy ở `/doanh-thu`) — không topping, không dòng bán gói / thẻ | `bg:<ngay>:<ho>:<gio hai số>` |
+| `GET /ban-gio` | `tu, den, trang?` | `ma, ngay, ho, gio` (0–23), `so_ly, tien_mon` (giá ghi trên dòng món: món thường = giá GỐC, chưa trừ Giờ vàng, đợt giảm giá, hạng thẻ, mã, giảm chung; món trong combo = phần giá combo chia cho món; món lấy từ gói = 0; chưa trừ hoàn — KHÔNG phải doanh thu, doanh thu lấy ở `/doanh-thu`) — không topping, không dòng bán gói / thẻ | `bg:<ngay>:<ho>:<gio hai số>` |
 | `GET /khuyen-mai` | `trang?` | mỗi khuyến mãi × hộ một dòng, xem mục "Khuyến mãi có hiệu quả không" | `km:<ho>:<mã>` |
 
 ### Phiếu xuất pha chế (`/pha-che`)
@@ -92,10 +92,11 @@ DOC_TU_CODE: server/chimai/tinh.js (danh sách cửa + trường — MỘT ngu�
 - `gio_vang`, `dot_giam`: so `so_ngay_so` ngày đầu (7, 14, 21 hoặc 28) với ngần ấy ngày liền trước. Trung bình MỖI NGÀY CÓ BÁN: `ly_truoc` / `ly_sau` = ly trong giờ vàng (hoặc của các món giảm), `ly_ngay_*` = ly cả ngày,
   `tien_ngay_*` = tiền món khách trả cả ngày sau mọi giảm giá, đã trừ hoàn, gói tính khi khách lấy, KHÔNG gồm tiền bán gói, thẻ, phí giao; chưa trừ nguyên liệu. `da_giam` = tổng đã giảm cả lần chạy.
   `ket_luan`: `tot` (có hiệu quả) / `xau` (chưa hiệu quả) / `ngang` (không đổi, hoặc thu thêm mà không chắc nhờ khuyến mãi) / `cho` (chưa so được, các cặp số = `null`). "Đông hơn" = phần khuyến mãi thêm ít nhất nửa ly một ngày và 5%.
-  `ly_do` của `tot`: `dong_hon` · của `xau`: `doi_gio` (chủ yếu khách dời từ giờ / món khác sang), `giam_nhieu` (bán thêm thật nhưng không bù được phần giảm), `khong_dong` · của `ngang`: `khong_nho` (thu thêm, phần khuyến mãi
-  không đông hơn), `khac_nhieu` (thu thêm, số ly tăng chủ yếu ở giờ / món khác), `dong_khong_loi`, `khong_doi` · của `cho`: `moi_chay` (chưa đủ 7 ngày), `truoc_it` / `sau_it` (quá ít ngày có bán), `chua_giam` (những ngày đem so
-  chưa giảm cho khách đồng nào), `truoc_da_giam` (trước đó cùng giờ / cùng món vừa giảm giá, chưa trọn một tuần giá thường để so). Gặp `ly_do` lạ (bản sau thêm) thì chỉ hiện theo `ket_luan`.
-- `chuong_trinh`, `voucher`: 90 ngày qua (`tu_ngay` – `den_ngay`): `so_don`, `da_giam` (đã tặng), `khach_tra` (không gồm phí giao, đã trừ tiền hoàn; đơn đã hoàn hết tiền món thì không đếm), `khach_moi` (chưa từng mua trước đó). Không so trước sau, `ket_luan` = `null`.
+  `ly_do` của `tot`: `dong_hon` · của `xau`: `doi_gio` (chủ yếu khách dời từ giờ / món khác sang, không thu thêm), `giam_nhieu` (bán thêm thật nhưng không bù được phần giảm), `khong_dong` · của `ngang`: `khong_nho` (thu thêm, phần khuyến mãi
+  không đông hơn), `khac_nhieu` (thu thêm, số ly tăng chủ yếu ở giờ / món khác), `viec_khac` (đông hơn mà thu ít đi, chủ yếu do chuyện khác), `dong_khong_loi`, `khong_doi` · của `cho`: `moi_chay` (chưa đủ 7 ngày), `truoc_it` / `sau_it` (quá ít ngày có bán), `chua_giam` (những ngày đem so
+  quá ít ngày khách mua giá giảm), `truoc_da_giam` (trước đó cùng giờ / cùng món vừa giảm giá, chưa trọn một tuần giá thường để so). Gặp `ly_do` lạ (bản sau thêm) thì chỉ hiện theo `ket_luan`.
+- `chuong_trinh`, `voucher`: 90 ngày qua (`tu_ngay` – `den_ngay`): `so_don`, `da_giam` (đã tặng), `khach_tra` (không gồm phí giao, đã trừ phần hoàn của tiền món; đơn đã hoàn hết thì không đếm), `khach_moi` (chưa từng mua trước đó). Không so trước sau, `ket_luan` = `null`.
+- `tu_ngay` – `den_ngay` của `gio_vang`, `dot_giam`: ngày đầu và ngày cuối có giảm (đang chạy → hôm qua; `den_ngay` = `null` khi vừa bật hôm nay). Một ngày Giờ vàng mở từ 8 phần 10 khung trở lên mới là ngày trọn.
 - Không có tên, số điện thoại khách. Mỗi loại tối đa 6 dòng gần nhất × hộ.
 
 ### Nghĩa từng loại tiêu hao (`/tieu-hao` · `loai`)
