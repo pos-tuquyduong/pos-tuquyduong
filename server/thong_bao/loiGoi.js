@@ -36,4 +36,4 @@ function goiKhach(kh) {
 /** Chữ một khách đọc được. kh = null (hộp tin chung, chưa đăng nhập) → "Bạn ơi, …". */
 const dienTen = (chu, kh) => (coTen(chu) ? `${goiKhach(kh)} ${loiViet(chu)}` : chu);
 
-module.exports = { XUNG_HO, TEN_MAC_DINH, coTen, loiViet, tachXung, goiKhach, dienTen };
+module.exports = { XUNG_HO, coTen, loiViet, tachXung, goiKhach, dienTen };

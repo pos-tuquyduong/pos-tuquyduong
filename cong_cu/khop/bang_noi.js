@@ -249,6 +249,7 @@ const HOA_DON = {
     [HM('combo_so')]: MA, ...luatKhoiCombo('hoa_don.combo'),   // COMBO-1c
     ...theo('hoa_don.don.', [['code', MA], ['id', MA], ['so_bill', MA], ['ma_gd', MA], ['gio', GIO], ['nhan_vien', CHU], ['thanh_toan_trang_thai', CHU], ['trang_thai', CHU]]),
     ...theo('hoa_don.khach.', [['hang', CHU], ['la_khach_le', CO], ['phan_tram', SUY], ['sdt_che', MA], ['ten', CHU]]),
+    ...theo('hoa_don.tem.', [['goi', CHU], ['nhan', CHU], ['san', CHU], ['duoi_sdt', MA]]),   // TEM-LY-2: chữ trên tem ly, không phải tiền
     ...theo('hoa_don.quan.', [['dia_chi', CHU], ['sdt', MA], ['ten', CHU], ['dong_ho', CHU]]), 'hoa_don.so_lan_in': cho('2b', 'in lại'), 'hoa_don.kenh': CHU },
 };
 

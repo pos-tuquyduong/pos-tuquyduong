@@ -1,0 +1,65 @@
+Chạy trên gốc fd08e031 (bài mới chép vào bản gốc)
+
+== cong_cu/thu_CHUKHACH1.js trên gốc
+  ✗ A9b màn Chữ gửi khách: xem trước bằng hàm dựng THẬT (dungHoaDon + HoaDonTo, dungTem, cửa xem-trước), nút "Về chữ mặc định" từng ô, vẽ theo 6 nhóm, ô CK đếm sau khi điền mã  — thiếu: dungTem(DON_TEM, {}, { khong_pha: [] }, nhan === 'quay', caiDatXem | <Vung
+SỐ CA cong_cu/thu_CHUKHACH1.js: 42
+
+== cong_cu/thu_COMBO1b.js trên gốc
+  ✗ T1 tem (số ly đếm cả đơn, TEM-LY-2): 2 ly Trà trong combo + 1 ly lẻ = 3 tem; bánh (nhóm không pha) không in; ly trong combo ghi "Trong Combo Trà Bánh"  — [["Trà A · THƯỜNG","Trong Combo Trà Bánh","1/2"],["Trà A · THƯỜNG","Trong Combo Trà Bánh","2/2"],["Trà
+SỐ CA cong_cu/thu_COMBO1b.js: 88
+
+== cong_cu/thu_HD1.js trên gốc
+  ✗ F2 chữ đầu / chân tem tự điền tên GỌI khách (TEM-LY-2: "Anh An"), có ở MỌI tem  — {"kieu":"tem","rong":50,"cao":30,"ten":"Trà gừng","ghiChu":"Ít đá","khach":"An","ma":"012","gio":"09:30","stt":"1/2","inLai":false,"chuInLai":"IN LẠI","dau":"Tứ Quý Đường","c
+SỐ CA cong_cu/thu_HD1.js: 161
+
+== cong_cu/thu_KENH1b.js trên gốc
+  ✗ P3 đơn QUẦY: tem đúng các khoá (TEM-LY-2 thêm nhan · ngay · ly), phiếu đúng các khoá cũ (không soNoiBo), ô số = đuôi mã / mã đơn (K5)  — ["kieu","rong","cao","ten","ghiChu","khach","ma","gio","stt","inLai","chuInLai","dau","chan"] ["kieu","ma","gio","dong"
+  ✗ T0 TEM-LY-2: hoá đơn quầy mang hoa_don.tem — đơn sàn ghi tên sàn, đơn quầy "quay"  — [null,null]
+SỐ CA cong_cu/thu_KENH1b.js: 110
+
+== cong_cu/thu_P16.js trên gốc
+  ✗ A4 tem ghi tên gọi + 4 số cuối SĐT (TEM-LY-2: lấy từ hoa_don.tem của máy chủ) — "Lan · 5678"
+  ✗ A8 hai món khác nhau: số thứ tự đếm theo CẢ ĐƠN (TEM-LY-2)
+  ✗ A25 đơn có họ tên + SĐT nhưng thiếu hoa_don.tem → tem KHÔNG in họ tên, SĐT (TEM-LY-2)
+  ✗ A27 chỉ có tên gọi, không đuôi SĐT → chỉ ghi tên (cắt tên, lấy số: thu_TEMLY2.js)
+  ✗ D4 tem 2 bản lặp lại cả bộ: 1/3 2/3 3/3 1/3 2/3 3/3 — ["1/2","2/2","1/1","1/2","2/2","1/1"]
+SỐ CA cong_cu/thu_P16.js: 89
+
+== cong_cu/thu_TEMLY2.js trên gốc
+  ✗ G0 có server/utils/temDon.js  — MODULE_NOT_FOUND
+  ✗ M1 đơn tại quầy của khách đã chọn xưng hô → { goi: "Chị Lan", nhan: "quay" }, không SĐT  — undefined
+  ✗ M2 đơn App khách tự lấy → nhan "app"  — undefined
+  ✗ M3 khách lẻ → goi rỗng, vẫn có cách nhận
+  ✗ M4 khách có SĐT nhưng chưa có trong danh sách khách → "Bạn …"
+  ✗ M6 giao cho chính khách → "Chị Lan", nhan "giao", bốn số cuối
+  ✗ M7 giao cho NGƯỜI KHÁC → tên + số người nhận, không lấy xưng hô của người đặt ("Chị Nam")  — null
+  ✗ M8 đơn sàn → tên khách của sàn + tên sàn, không SĐT  — null
+  ✗ M9 đơn sàn không có tên khách → rỗng (không lấy tên khách quầy)
+  ✗ M10 đọc khách lỗi → tem không tên, KHÔNG ném (hoá đơn, việc in vẫn chạy)  — null
+  ✗ M11 in thử: có tên mẫu trên tem
+  ✗ T1 ba món khác nhau → "Ly 1/3", "Ly 2/3", "Ly 3/3"  — [null,null,null]
+  ✗ T4 tên gọi, cách nhận, ngày, giờ  — {"kieu":"tem","rong":50,"cao":30,"ten":"Trà An Nhiên","ghiChu":"","khach":"Nguyễn Thị Lan · 0678","ma":"007","gio":"09:05","stt":"1/1","inLai":false,"chuInLai":"IN LẠI","dau":"","chan":""}
+  ✗ T5 App → "App, tự lấy" · giao → "Giao hàng" · sàn → tên sàn · không biết → trống
+  ✗ T6 đơn giao có bốn số cuối
+  ✗ T7 họ tên đầy đủ và SĐT của đơn KHÔNG có ở đâu trên tem
+  ✗ T8 chữ sửa ở Chữ gửi khách: "Cốc {so}", "Mang đi"
+  ✗ T10 nhóm có giờ → "Ngon nhất trong 2 giờ"  — ""
+  ✗ T11 giờ lẻ in dấu phẩy: 1,5
+  ✗ T12 chỉ nhóm có giờ mới in câu nhắc
+  ✗ T13 chủ quán tự viết câu không có {gio} → in trên MỌI tem dù chưa có giờ
+  ✗ T14 chủ quán tự viết câu có {gio}: nhóm có giờ → điền; chưa có → không in
+  ✗ T16 khách lẻ: {ten_khach} → "quý khách"
+  ✗ T17 số giờ: "1,5" → 1.5 · "2" → 2 · 72 được · 73, 0, âm, chữ, 1.55 → null
+  ✗ T18 ô giờ: trống hợp lệ, gõ sai → có lời báo
+  ✗ T20 bộ in chưa có giờ → docBoIn giữ đúng hình dạng cũ (không khoá thừa)
+  ✗ T21 tem làm lại: ngày giờ của lần làm lại, dải LÀM LẠI còn nguyên  — {"kieu":"tem","rong":50,"cao":30,"ten":"Trà An Nhiên","ghiChu":"","khach":"Nguyễn Thị Lan · 0678","ma":"007","gio":"10:20","stt":"1/1","inLai":false,"chuInLai":"IN LẠI","dau":"↻ LÀM LẠI ·
+  ✗ N1 trình duyệt, trạm in, làm lại: dungBoIn nhận kem từ hoa_don.tem
+  ✗ N2 Cài đặt: ô giờ từng nhóm, gợi ý dòng cuối, chặn lưu khi gõ sai, lưu dạng số
+  ✗ V1 30 tem (3 khổ × 10 kiểu xấu nhất): không tràn khổ, đủ món · ghi chú · topping · số ly  — 50x30 thuong: dọc -58.7 ngang -5.7 cuộn 0/0 đủ chữ false | 50x30 coGhiChu: dọc -47.2 ngang -5.7 cuộn 0/0 đủ chữ false | 50x30 coChan: dọc -25.7 ngang -5.7 cuộn 0/0 
+  ✗ V2 tem thường có dòng cuối thì in được dòng cuối (chỉ tem quá chật mới bỏ)  — bỏ 0
+  ✗ V3 tem ít chữ dùng cỡ chữ to nhất, không gộp topping
+SỐ CA cong_cu/thu_TEMLY2.js: 65
+
+== cong_cu/thu_TRAMINTEM1.js trên gốc
+  ✗ S4b InPhieu.jsx: @page tem suy từ khổ cài (khoGiayTem), lề 0 cho tem — không còn bảng khổ cứng cho tem
+SỐ CA cong_cu/thu_TRAMINTEM1.js: 70

@@ -4,7 +4,7 @@
  *  [G] tên gọi trên tem: "Chị Lan", chưa có xưng hô → "Bạn Lan", không bao giờ họ tên đầy đủ
  *  [M] hoa_don.tem từ kho THẬT (database.js + libsql trên tệp tạm): tại quầy · App · giao · giao hộ người khác · kho lỗi
  *  [T] dungTem / dungBoIn: số ly cả đơn, cách nhận, ngày, dòng cuối, giờ từng nhóm; bill + phiếu pha chế KHÔNG đổi
- *  [V] vẽ THẬT bằng Chromium: mọi tem xấu nhất nằm gọn trong khổ, đủ món · ghi chú · topping
+ *  [V] vẽ THẬT bằng Chromium: mọi tem xấu nhất nằm gọn trong khổ, đủ số đơn · khách · món · ghi chú · topping
  */
 const fs = require('fs');
 const os = require('os');
@@ -58,6 +58,18 @@ async function phanG() {
     ['G19 tên gõ tổ hợp dấu rời (NFD) vẫn ra đúng', 'Nguyễn Thị Lan'.normalize('NFD'), 'chi', 'Chị Lan'],
     ['G20 tên chỉ có họ thường gặp (một chữ) → vẫn gọi', 'Dương', 'anh', 'Anh Dương'],
     ['G23 tên nhiều chữ: tối đa hai chữ cuối (không đọc ra họ tên đầy đủ)', 'Nguyễn Thị Minh Ngọc Lan', 'chi', 'Chị Ngọc Lan'],
+    ['G24 số điện thoại gõ kèm tên KHÔNG ra tem', 'Lan 0900000999', 'chi', 'Chị Lan'], ['G25 số có dấu cách', 'Lan 0900 000 999', null, 'Bạn Lan'], ['G26 số đứng trước tên', '0900000999 Lan', null, 'Bạn Lan'],
+    ['G27 tổ chức kèm số điện thoại → bỏ số', 'Công ty ABC 0900000999', null, 'Công ty ABC'],
+    ['G28 họ ít gặp hơn cũng bỏ', 'Đinh Lan', 'chi', 'Chị Lan'], ['G29 tên gõ không dấu', 'Nguyen Van Nam', 'anh', 'Anh Nam'], ['G30 "Mai Thị Lan": trước "Thị" là họ', 'Mai Thị Lan', 'chi', 'Chị Lan'],
+    ['G31 họ gõ ở cuối', 'Lan Anh Nguyễn', 'chi', 'Chị Lan Anh'],
+    ['G32 ghi chú sau tên: nhà thuốc', 'Chị Lan nhà thuốc', null, 'Chị Lan'], ['G33 ghi chú: tầng 3', 'Chị Lan tầng 3', null, 'Chị Lan'], ['G34 ghi chú: kế toán', 'Chị Hà kế toán', null, 'Chị Hà'],
+    ['G35 ghi chú sau dấu gạch', 'Chị Lan - Times City', null, 'Chị Lan'], ['G36 gõ thường hết kèm ghi chú', 'chị lan tầng 3', null, 'Chị Lan'],
+    ['G37 "Ông" gõ sẵn', 'Ông Nguyễn Văn Ba', null, 'Ông Ba'], ['G38 "Bà Năm"', 'Bà Năm', null, 'Bà Năm'], ['G39 "BS Minh" → "Bác sĩ Minh"', 'BS Minh', null, 'Bác sĩ Minh'], ['G40 "Bé Na"', 'Bé Na', null, 'Bé Na'],
+    ['G41 "Khách mới" → không gọi', 'Khách mới', null, ''], ['G42 ô tên chỉ gõ "Anh" → không gọi', 'Anh', 'anh', ''], ['G43 người tên Anh, xưng hô chị → vẫn gọi', 'Anh', 'chi', 'Chị Anh'],
+    ['G44 "Hoàng Anh" không thành "Anh Anh"', 'Hoàng Anh', 'anh', 'Anh Hoàng Anh'], ['G45 "Trường Giang" là người, không phải trường học', 'Trường Giang', 'anh', 'Anh Trường Giang'],
+    ['G48 gõ thường hết kèm số', 'lan 0900000999', null, 'Bạn Lan'], ['G49 ghi chú chữ thường bất kỳ', 'Chị Hà bán bún', null, 'Chị Hà'], ['G50 gõ thường hết, sau dấu gạch', 'lan - times city', null, 'Bạn Lan'],
+    ['G51 "Khách Mới" viết hoa → không gọi', 'Khách Mới', null, ''],
+    ['G46 trường học thật giữ nguyên', 'Trường Tiểu học Kim Liên', 'chi', 'Trường Tiểu học Kim Liên'], ['G47 "anh Hải" chữ thường đầu', 'anh Hải', null, 'Anh Hải'],
   ];
   for (const [ten, t, ma, dung] of ca) { const r = thu(() => goi(t, ma)); k(ten, r === dung, J(r)); }
   const dai = thu(() => goi('Alexandriana Wolfeschlegelsteinhausen', 'ban'));
@@ -100,6 +112,8 @@ async function phanM() {
   k('M6 giao cho chính khách → "Chị Lan", nhan "giao", bốn số cuối', J(await tc(a, { giao: { nguoi_nhan: 'Nguyễn Thị Lan', sdt: '0900 000 678' } })) === J({ goi: 'Chị Lan', nhan: 'giao', duoi_sdt: '0678' }));
   const ho = await tc(a, { giao: { nguoi_nhan: 'Trần Văn Nam', sdt: '0900000222' } });
   k('M7 giao cho NGƯỜI KHÁC → tên + số người nhận, không lấy xưng hô của người đặt ("Chị Nam")', J(ho) === J({ goi: 'Bạn Nam', nhan: 'giao', duoi_sdt: '0222' }), J(ho));
+  const cungSo = await tc(a, { giao: { nguoi_nhan: 'Trần Văn Nam', sdt: '0900000678' } });
+  k('M7b giao cho người khác nhưng ghi CÙNG số → không lấy xưng hô của người đặt', cungSo?.goi === 'Bạn Nam', J(cungSo));
   const san = await tc(q, { kenh: { ten: 'GrabFood', ten_khach: 'Hoa' } });
   k('M8 đơn sàn → tên khách của sàn + tên sàn, không SĐT', J(san) === J({ goi: 'Bạn Hoa', nhan: 'san', san: 'GrabFood' }), J(san));
   k('M9 đơn sàn không có tên khách → rỗng (không lấy tên khách quầy)', (await tc(q, { kenh: { ten: 'GrabFood', ten_khach: null } }))?.goi === '');
@@ -138,7 +152,8 @@ async function phanT() {
   k('T11 giờ lẻ in dấu phẩy: 1,5', chan({ gio_ngon: { tra: 1.5 } }, {}) === 'Ngon nhất trong 1,5 giờ');
   k('T12 chỉ nhóm có giờ mới in câu nhắc', (() => { const x = bo(ba, st({ gio_ngon: { nuoc: 1 } })); return x[0]?.chan === '' && x[1]?.chan === 'Ngon nhất trong 1 giờ' && x[2]?.chan === ''; })());
   k('T13 chủ quán tự viết câu không có {gio} → in trên MỌI tem dù chưa có giờ', chan({}, { invoice_chu_tem_chan: 'Cảm ơn {ten_khach}' }) === 'Cảm ơn Chị Lan');
-  k('T14 chủ quán tự viết câu có {gio}: nhóm có giờ → điền; chưa có → không in', chan({ gio_ngon: { tra: 3 } }, { invoice_chu_tem_chan: 'Uống trong {gio} tiếng' }) === 'Uống trong 3 tiếng' && chan({}, { invoice_chu_tem_chan: 'Uống trong {gio} tiếng' }) === '');
+  k('T14 chủ quán tự viết câu có {gio}: nhóm có giờ → điền; chưa có → không in', chan({ gio_ngon: { tra: 3 } }, { invoice_chu_tem_chan: 'Uống trong {gio} tiếng' }) === 'Uống trong 3 tiếng' && chan({}, { invoice_chu_tem_chan: 'Uống trong {gio} tiếng' }) === ''
+    && chan({ gio_ngon: { tra: 3 } }, { invoice_chu_tem_chan: 'Uống trong { GIO } tiếng' }) === 'Uống trong 3 tiếng');
   k('T15 tắt dòng cuối → không in dù có giờ', chan({ gio_ngon: { tra: 2 } }, { invoice_an_tem_chan: 'true' }) === '');
   k('T16 khách lẻ: {ten_khach} → "quý khách"', chan({}, { invoice_chu_tem_chan: 'Cảm ơn {ten_khach}' }, DON(), { goi: '', nhan: 'quay' }) === 'Cảm ơn quý khách');
   const so = (v) => I.soGioNgon?.(v);
@@ -157,7 +172,7 @@ async function phanT() {
   const doc = (...p) => fs.readFileSync(path.join(SRC, ...p), 'utf8');
   k('N1 trình duyệt, trạm in, làm lại: dungBoIn nhận kem từ hoa_don.tem', /kem: hd\?\.tem/.test(doc('components', 'InvoicePrint.jsx')) && /kem: d\.hoa_don\?\.tem/.test(doc('components', 'HopLamLai.jsx')) && /kem: hd\?\.tem/.test(doc('pages', 'TramIn', 'VeTrang.jsx')));
   const cd = doc('pages', 'InvoiceSettings.jsx');
-  k('N2 Cài đặt: ô giờ từng nhóm, gợi ý dòng cuối, chặn lưu khi gõ sai, lưu dạng số', /gio_ngon: \{ \.\.\.b\.gio_ngon, \[g\.ma\]: e\.target\.value \}/.test(cd) && /k === "tem_chan" \? CAU_NHAC_TEM/.test(cd) && /kiemGioNgon\(boIn\.gio_ngon\)/.test(cd) && /soGioNgon\(v\)\]\)\.filter/.test(cd));
+  k('N2 Cài đặt: ô giờ từng nhóm, gợi ý dòng cuối, chặn lưu khi gõ sai, lưu dạng số', /gio_ngon: \{ \.\.\.b\.gio_ngon, \[g\.ma\]: e\.target\.value \}/.test(cd) && /k === "tem_chan" \? CAU_NHAC_TEM/.test(cd) && /kiemGioNgon\(Object\.fromEntries\(Object\.entries\(boIn\.gio_ngon \|\| \{\}\)\.filter\(\(\[g\]\) => !boIn\.khong_pha\.includes\(g\)\)\)\)/.test(cd) && /soGioNgon\(v\)\]\)\.filter/.test(cd));
 }
 
 async function phanV() {
@@ -186,24 +201,27 @@ async function phanV() {
       san: { ma: 'GF GF-48219KX7', soNoiBo: 'GF4821', nhan: 'ShopeeFood', ly: 'Ly 10/12', topping: TP4, ghiChu: cat(GC) },
       chuHoa: { ten: 'TRÀ DƯỠNG NHAN THẢO MỘC HOA CÚC MẬT ONG…', ghiChu: 'KHÔNG ĐƯỜNG KHÔNG ĐÁ THÊM GỪNG NÓNG NHÉ…' },
       haiDongGhiChu: { ghiChu: 'Ít đường\nMang ra xe' },
+      sanDai: { ma: 'XX WWMMWW48219', soNoiBo: 'GF4821', nhan: 'ShopeeFood', ly: 'Ly 10/12' },
+      inLaiDai: { inLai: true, chuInLai: 'IN LẠI THEO YÊU CẦU KHÁCH HÀNG Ở QUẦY · LẦN 2', topping: TP4, ghiChu: cat(GC) },
+      coMoc: { ten: 'Trưởng Dưỡng Ươm Hương Sườn Thượng Hươ…', ghiChu: 'Đường đường đường được nước ngược ươn…', topping: TP4 },
       lamLai: { dau: '↻ LÀM LẠI · Khách đổi ý muốn ly khác…', ghiChu: cat(GC), topping: TP4 },
     };
     const trang = await tr.newPage();
     const raXau = [];
     let soTem = 0, boChan = 0;
-    for (const [rong, cao] of [[50, 30], [40, 30], [60, 40]]) {
+    for (const [rong, cao] of [[50, 30], [40, 30], [60, 40], [35, 25]]) {
       for (const [ten, o] of Object.entries(ds)) {
         const t = { ...goc, rong, cao, ...o };
         await trang.setContent(mo.exports.ve({ loai: 'tem', kho: `${rong}x${cao}`, trang: [t] }));
         const r = await trang.evaluate(() => { const e = document.querySelector('.trang'), k = e.getBoundingClientRect();
           const con = [...e.querySelectorAll('*')].map((x) => x.getBoundingClientRect()); return { tran: Math.max(...con.map((c) => c.bottom)) - k.bottom, ngang: Math.max(...con.map((c) => c.right)) - k.right, cuon: e.scrollHeight - e.clientHeight, cuonN: e.scrollWidth - e.clientWidth, chu: e.innerText.replace(/\s+/g, ' ') }; });
         soTem++;
-        const du = [t.ten, t.ghiChu, ...(t.topping || []).map((x) => x.replace(/^\+ /, '')), t.ly, t.gio].filter(Boolean).every((x) => r.chu.includes(x.replace(/\s+/g, ' ')));
+        const du = [t.ten, t.ghiChu, ...(t.topping || []).map((x) => x.replace(/^\+ /, '')), t.ly, t.gio, t.ngay, t.ma, t.khach, t.nhan, t.soNoiBo, t.dau, t.combo, t.inLai && t.chuInLai].filter(Boolean).every((x) => r.chu.includes(x.replace(/\s+/g, ' ')));
         if (t.chan && !r.chu.includes(t.chan)) boChan++;
         if (r.tran > 0.5 || r.ngang > 0.5 || r.cuon > 1 || r.cuonN > 1 || !du) raXau.push(`${rong}x${cao} ${ten}: dọc ${r.tran.toFixed(1)} ngang ${r.ngang.toFixed(1)} cuộn ${r.cuon}/${r.cuonN} đủ chữ ${du}`);
       }
     }
-    k(`V1 ${soTem} tem (3 khổ × ${Object.keys(ds).length} kiểu xấu nhất): không tràn khổ, đủ món · ghi chú · topping · số ly`, soTem === 3 * Object.keys(ds).length && raXau.length === 0, raXau.join(' | '));
+    k(`V1 ${soTem} tem (4 khổ × ${Object.keys(ds).length} kiểu xấu nhất): không tràn khổ, đủ số đơn · khách · cách nhận · món · combo · ghi chú · topping · số ly · dải đầu · nhãn in lại`, soTem === 4 * Object.keys(ds).length && raXau.length === 0, raXau.join(' | '));
     k('V2 tem thường có dòng cuối thì in được dòng cuối (chỉ tem quá chật mới bỏ)', I.xepTem?.({ ...goc, ...ds.coChan }).chan === true && boChan > 0, `bỏ ${boChan}`);
     k('V3 tem ít chữ dùng cỡ chữ to nhất, không gộp topping', (() => { const x = I.xepTem?.({ ...goc, ...ds.coChan }); return x?.co.ten === 10.5 && x.gop === false && x.so === 15; })());
   } finally { await tr.close(); }

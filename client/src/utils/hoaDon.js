@@ -495,7 +495,7 @@ export function chuTem(settings, khoa, tenKhach) {
 export const CAU_NHAC_TEM = 'Ngon nhất trong {gio} giờ';
 export function chanTem(settings, goi, gio) {
   const { chu, an } = docChu(settings);
-  const mau = String(chu.tem_chan).trim() || CAU_NHAC_TEM;
+  const mau = String(chu.tem_chan).trim().replace(/\{\s*gio\s*\}/gi, '{gio}') || CAU_NHAC_TEM;
   if (an.tem_chan || (mau.includes('{gio}') && !gio)) return '';
   return cat(dienChu(mau, { ten_khach: goi || chuKhach(settings, 'quy_khach'), gio }));
 }

@@ -664,7 +664,7 @@ export default function InvoiceSettings() {
   const handleSave = async () => {
     const loiKhoTem = boInDaNap ? kiemKhoTem(boIn.tem) : null;   // TRAM-IN-TEM-1: khổ tem sai → báo lời, không gửi gì
     if (loiKhoTem) { baoLoi("Chưa lưu được", loiKhoTem); return; }
-    const loiGio = boInDaNap ? kiemGioNgon(boIn.gio_ngon) : null;   // TEM-LY-2
+    const loiGio = boInDaNap ? kiemGioNgon(Object.fromEntries(Object.entries(boIn.gio_ngon || {}).filter(([g]) => !boIn.khong_pha.includes(g)))) : null;   // TEM-LY-2
     if (loiGio) { baoLoi("Chưa lưu được", loiGio); return; }
     setSaving(true);
     try {

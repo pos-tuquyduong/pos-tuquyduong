@@ -264,9 +264,9 @@ const MM = 0.3528;            // 1 pt
 const LE = { ngang: 1.5, doc: 0.8, ke: 1.25, mep: 0.5, du: 0.5 };   // mm: lề, một đường kẻ cả khoảng cách, phần tem chừa dưới (InPhieu.jsx CHUA_MEP_TEM_MM), dư phòng ước lệch
 export const GIAN_DONG = 1.15;
 const CO_TO = { ten: 10.5, ghi: 9, tp: 7.5, phu: 6.5 }, CO_VUA = { ten: 9, ghi: 7.5, tp: 7, phu: 6 }, CO_NHO = { ten: 7.5, ghi: 6.5, tp: 6, phu: 5.5 };
-const emCua = (c) => (/\s/.test(c) ? 0.28 : /[iljtIf.,:;!|'’·]/.test(c) ? 0.34 : /[mwMW%@]/.test(c) ? 0.92 : /\p{Lu}/u.test(c) ? 0.74 : 0.59);
+const emCua = (c) => (c === '…' ? 1 : c.normalize('NFD').includes('\u031b') ? (/\p{Lu}/u.test(c) ? 0.87 : 0.74) : /\s/.test(c) ? 0.28 : /[iljtIf.,:;!|'’·]/.test(c) ? 0.34 : /[mwMW%@]/.test(c) ? 0.92 : /\p{Lu}/u.test(c) ? 0.74 : 0.59);
 /** Bề rộng (mm) một chuỗi Arial đậm cỡ pt. */
-export const rongChu = (s, pt) => [...String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')].reduce((t, c) => t + emCua(c), 0) * pt * MM;
+export const rongChu = (s, pt) => [...String(s).normalize('NFC')].reduce((t, c) => t + emCua(c), 0) * pt * MM;
 /** Số dòng khi xuống dòng theo từ trong bề rộng mm (từ dài hơn cả dòng thì bị bẻ); xuống dòng tay tính riêng. */
 function soDong(s, pt, rong) {
   let n = 0;
@@ -296,11 +296,12 @@ export function xepTem(t) {
     + h(co.phu, Math.max(1, soDong(dongKhach(t), co.phu, rong - rongChu(`${t.ngay} ${t.gio}`, co.phu) - 1)))
     + h(co.ten, soDong(t.ten, co.ten, rong)) + (t.combo ? h(6, soDong(t.combo, 6, rong)) : 0) + (t.ghiChu ? h(co.ghi, soDong(t.ghiChu, co.ghi, rong)) : 0)
     + (gop ? (tps.length ? h(co.tp, soDong(gopTopping(tps), co.tp, rong)) : 0) : tps.reduce((s, x) => s + h(co.tp, soDong(x, co.tp, rong)), 0))
-    + (t.inLai ? h(7) + 0.6 : 0) + (chan ? LE.ke + h(6.5, soDong(t.chan, 6.5, rong)) : 0);
+    + (t.inLai ? h(7, soDong(t.chuInLai || '', 7, rong - 3.5)) + 0.6 : 0) + (chan ? LE.ke + h(6.5, soDong(t.chan, 6.5, rong)) : 0);
   const c = !!t.chan;
   const cach = [{ co: CO_TO, gop: false, chan: c }, { co: CO_TO, gop: true, chan: c }, { co: CO_TO, gop: true, chan: false }, { co: CO_VUA, gop: true, chan: false }, { co: CO_NHO, gop: true, chan: false }];
   const chon = cach.find((x) => can(x) <= cao);
-  return { so, thu: chon ? 1 : Math.floor((cao / can(cach.at(-1))) * 100) / 100, ...(chon || cach.at(-1)) };
+  const ngang = rong / (rongChu(`#${t.ma}`, so) + ly);   // số đơn sàn dài trên khổ hẹp: số ly không được bị cắt
+  return { so, thu: Math.floor(Math.min(1, ngang, chon ? 1 : cao / can(cach.at(-1))) * 100) / 100, ...(chon || cach.at(-1)) };
 }
 /** ["+ Nếp cẩm x2", "+ Nhựa đào"] → "+ Nếp cẩm x2, Nhựa đào". */
 export const gopTopping = (ds) => `+ ${ds.map((x) => x.replace(/^\+ /, '')).join(', ')}`;
