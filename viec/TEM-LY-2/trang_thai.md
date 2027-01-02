@@ -40,3 +40,5 @@ SOÁT LẦN CUỐI: ĐẠT
 
 Bộ kiểm đầy đủ: 299 PASS · 0 FAIL. Bản mẫu quầy: 582 đạt · 0 hỏng.
 Cổng GitHub lần 1 đỏ A16: máy GitHub không có Chromium nên bài thử in ít hơn 3 ca. Đã sửa cho số ca bằng nhau ở mọi máy (chỉ đổi bài thử, mã chạy thật không đổi).
+
+HEAD ĐÃ KIỂM: b3dc39415
