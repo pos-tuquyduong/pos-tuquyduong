@@ -38,3 +38,5 @@ SOÁT LẦN CUỐI: ĐẠT
 SOÁT BẢO MẬT: ĐẠT
 
 Bộ kiểm đầy đủ: 300 PASS · 0 FAIL.
+
+HEAD ĐÃ KIỂM: 89c8890e5
