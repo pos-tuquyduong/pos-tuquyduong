@@ -36,3 +36,5 @@ BÀI HỌC:     KHOÁ 1 (ca D7: thêm số hộ kia rồi so CẢ câu trả l�
 
 SOÁT LẦN CUỐI: ĐẠT
 SOÁT BẢO MẬT: ĐẠT
+
+Bộ kiểm đầy đủ: 300 PASS · 0 FAIL.
