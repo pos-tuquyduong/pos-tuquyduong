@@ -11,11 +11,13 @@ Chạy trên gốc 7eb695f2 (bài mới chép vào bản gốc)
   ✗ A9 khoá hỏng trong kho → về bốn buổi ban đầu, báo cáo không sập
   ✗ A10 "Về như ban đầu" xoá khoá
   ✗ B1 dựng lại lịch: bật 1/10, đổi giờ 5/10, tắt 9/10, bật lại 20/10
-  ✗ B2 tắt rồi bật lại trong ngày: vẫn một lần; đang tắt và chưa từng bật: không có; không có nhật ký mà đang bật: một lần chưa rõ ngày đầu
-  ✗ B3 chỉ tính ngày TRỌN: bật đúng giờ bắt đầu thì tính, trễ một phút thì từ hôm sau; tắt đúng giờ kết thúc thì tính, sớm một phút thì tới hôm trước; đang chạy tới hết hôm qua; qua đêm  — [null,null,null,null,null]
+  ✗ B2 đang tắt và chưa từng bật: không có; không có nhật ký mà đang bật: tính từ ngày đầu có bán giá Giờ vàng; giờ hỏng: không có
+  ✗ B3 ngày TRỌN = mở từ 8 phần 10 khung (10–12 giờ: bật 10:24 được, 10:25 không); có mở từ 2 phần 10 là ngày đã giảm giá, ít hơn thì không; đang chạy tới hết hôm qua; qua đêm tính theo ngày mở khung  — Cannot read properties of undefined (reading '0')
+  ✗ B3b một ngày bị tắt năm phút rồi bật lại: cộng cả hai khúc, vẫn là ngày trọn
   ✗ B4 kỳ so: 6 ngày → chưa; 7 → 7; 13 → 7; 14 → 14; 60 → 28 ngày đầu; đúng ngần ấy ngày LIỀN trước  — undefined
   ✗ B5 kết luận theo tiền và phần khuyến mãi
   ✗ B6 ngưỡng 3%: đúng 3% là có đổi, 2,9% thì không; cả hai chiều
+  ✗ B6b khách dời giờ mà tiền gần như cũ (−2,8%, +1%): vẫn là dời giờ, chưa hiệu quả (phiếu A6)
   ✗ B7 chưa đủ số: chưa đủ tuần; trước / sau bán dưới 7 phần 10 số ngày; trước chưa thu đồng nào
   ✗ B8 chia cho số ngày CÓ BÁN, không phải số ngày lịch
   ✗ C1 danh sách: hai lần Giờ vàng (mới trước), hai đợt có bán; không đợt chưa tới, đợt nhân điểm, đợt tắt trước khi bán  — []
@@ -37,7 +39,7 @@ Chạy trên gốc 7eb695f2 (bài mới chép vào bản gốc)
   ✗ D5 /khung-gio = khung chủ quán đang đặt
   ✗ D6 mỗi cửa mới trả ĐỦ và ĐÚNG các trường đã khai
   ✗ D7 cửa thật nối đủ mười sáu cửa
-  ✗ E1 mười ba lý do đều có câu, không undefined / NaN, màu đúng chiều  — C.cauKetLuan is not a function
+  ✗ E1 mười bốn lý do đều có câu, không undefined / NaN, màu đúng chiều  — C.cauKetLuan is not a function
   ✗ E2 câu tốt nói đủ thêm mấy ly, thêm bao nhiêu tiền
   ✗ E3 lượt: cứ tặng 1.000đ; chưa tặng đồng nào thì không chia cho 0; không đơn nào
   ✗ E4 tên nút; hai lần cùng khung thì kèm ngày
@@ -47,9 +49,11 @@ Chạy trên gốc 7eb695f2 (bài mới chép vào bản gốc)
   ✗ E8 nút "Sửa giờ" chỉ khi là chủ quán; bảng sửa có đủ ô
   ✗ F1 bấm nhầm rồi sửa lại, tối tắt sáng bật, tắt một lúc: vẫn MỘT lần chạy (cả khung qua đêm)  — ["","","","",""]
   ✗ F2 có một ngày vắng hẳn Giờ vàng thì là hai lần; ngày bị cắt dở vẫn nối  — ["","",""]
+  ✗ F2b ngày nào cũng bật tay trễ 5 phút: một lần chạy đủ ngày; mỗi ngày hai khung luân phiên: hai lần chạy liền  — ["",""]
   ✗ F3 hai khung có giờ chung
   ✗ F4 thu thêm: phần khuyến mãi phải thêm từ nửa ly VÀ 5% một ngày, và góp ít nhất nửa số ly tăng  — [null,null]
   ✗ F5 thu ít đi: chỉ nói "khách dời" khi giờ khác mất ít nhất nửa số ly thêm; không thì là giảm nhiều quá
+  ✗ F5b giờ khác mất hơn gấp đôi số ly thêm, hoặc phần giảm giá không tới nửa số tiền hụt: do chuyện khác, không đổ cho khuyến mãi
   ✗ F6 chạy 28 ngày, ngày thứ 15 bấm nhầm giờ 5 phút: một nút, so đủ 28 ngày, có hiệu quả  — [[],null,null]
   ✗ F7 nghỉ một ngày rồi chạy lại: lần sau không có giá thường để so → chưa nói được, không vẽ số; lần đầu vẫn có kết quả  — ["[[],null,null]",null]
   ✗ F7b nghỉ 6 ngày: chưa đủ tuần giá thường; nghỉ 7 ngày: so 7 ngày; nghỉ 15 ngày: so 14 ngày, toàn ngày giá thường  — [[null,null,null,null],[null,null,null,null],[null,null,null,null]]
@@ -60,22 +64,34 @@ Chạy trên gốc 7eb695f2 (bài mới chép vào bản gốc)
   ✗ F12 khung qua đêm 22:00 – 02:00 đếm cả hai đầu; topping không phải ly  — [null,null,null]
   ✗ F13 sáu đợt nháp đã tắt không đẩy đợt thật khỏi danh sách  — []
   ✗ F14 đợt nối tiếp cùng món: không có giá thường để so; đợt món khác thì vẫn so  — [null,null]
-  ✗ F15 đợt đã xong chỉ ba ngày: nói "Chỉ chạy 3 ngày", không hẹn "đủ 7 ngày"
+  ✗ F15 đợt đã xong chỉ ba ngày: nói "Chỉ có 3 ngày", không hẹn "đủ 7 ngày"
+  ✗ F30 bật lần đầu lúc 14:40 (ngày đó đã giảm giá nhưng chưa trọn): không tính vào bên nào, kỳ trước toàn ngày giá thường  — [null,null,null,null,null,null]
+  ✗ F31 lần trước tắt lúc 16:50 thì hôm đó là ngày giảm giá (còn 6 ngày giá thường, chưa so); tắt lúc 14:30 (mở nửa tiếng) thì coi như ngày thường (đủ 7)  — ["[null,null,null,null,null,null]","[null,null,null,null,null,null]"]
+  ✗ F32 hai tuần bật tay trễ 5 phút rồi để bật luôn: một lần chạy 21 ngày, so với trước khi có Giờ vàng  — [null,null,null,null,null,null]
+  ✗ F33 mở 14 ngày mà chỉ ngày cuối có giảm giá: chưa khen  — [null,null,null,null,null,null]
+  ✗ F34 ít nhất nửa số ngày bán phải có khách mua giá giảm: 7 / 14 được, 6 / 14 chưa  — [null,null]
+  ✗ F35 mỗi bên phải bán ít nhất 7 phần 10 số ngày: 15 / 21 được, 14 / 21 chưa  — [null,null]
+  ✗ F36 vừa bật hôm nay: có trong danh sách, ngày cuối để trống, chưa nói được  — [{},{}]
+  ✗ F37 mỗi loại sáu dòng gần nhất; đợt thứ bảy không hiện nhưng vẫn làm đợt thứ sáu hết giá thường để so  — [[],null]
+  ✗ F38 đợt đang chạy: hôm nay vào "đã giảm", không vào số đem so  — {}
+  ✗ F39 chương trình tính 90 ngày kể cả hôm nay: đơn 89 ngày trước vào, 90 ngày trước không
+  ✗ F40 không trường nội bộ nào lọt ra màn
   ✗ F16 gói tính tiền khi khách lấy: 30.000 → 40.000 + 30.000 mỗi ngày  — [null,null]
-  ✗ F17 trừ tiền đã hoàn: bốn đơn, một đơn hoàn hết không đếm; khách trả 15.000 + 1 + 0; đã tặng 50.000; khách mới tính cả quán, đơn huỷ không làm thành khách cũ  — {}
+  ✗ F17 trừ tiền đã hoàn: bốn đơn, một đơn hoàn hết không đếm; khách trả 17.143 (hoàn 5.000 của đơn 35.000 gồm phí giao → 2.857 là tiền món) + 1 + 0; đã tặng 50.000; khách mới tính cả quán, đơn huỷ không làm thành khách cũ  — {}
   ✗ F18 chương trình, voucher chỉ dùng ở hộ kia: không hiện ở hộ đang bán  — []
   ✗ F19 Linh Mai: hộ đã tắt vẫn có số; lịch Giờ vàng và đợt giảm đọc MỘT lần cho hai hộ; đọc cùng lúc, có trần  — [[],0]
   ✗ F20 chạy cùng lúc không quá trần, trả đúng thứ tự; danh sách rỗng  — [0,null]
   ✗ F21 tên buổi chỉ có ký tự vô hình → coi như trống; lẫn vào thì bỏ đi  — undefined
   ✗ F22 buổi mở từ 0 giờ: không có "trước 0 giờ"; mở từ 1 giờ thì có
   ✗ F23 gợi ý dùng khung chủ quán đã sửa  — {"mai":"2027-01-03","thu":0,"chuan_bi":[{"mon_id":9,"ten":"Món TRA","phan":10,"it":10,"nhieu":10,"tong":40,"so_tuan":4,"khung":1,"truoc_gio":11}],"ban_kem":null,"buoi_vang":{"khung":3,"dong":1,"ly_gio":0.2,"ly_gio_do
-  ✗ F24 ô chương trình: chưa có đơn, khách trả 0đ → không xanh; có tiền → xanh  — C.cauLuot is not a function
+  ✗ F24 ô chương trình: chưa có đơn, khách trả không hơn phần tặng → không xanh  — C.cauLuot is not a function
   ✗ F25 câu chữ khớp số đang hiện: bán thêm 0,3 ly thì nói "chỉ bán thêm 0,3 ly", không nói "không bán nhiều hơn"; tăng ở giờ khác / món khác nói đúng chỗ
   ✗ F26 khoảng ngày chưa bán ly nào: chủ quán vẫn có nút "Sửa giờ"  — veSua.than is not a function
   ✗ F27 bấm "Lưu" gửi đúng các buổi đang sửa; "Về như ban đầu" mới gửi trống  — [[],"Build failed with 2 errors:\n<stdin>:1:31: ERROR: Could not resolve \"/home/claude/goc2/client/src/pages/BaoCao/SuaKhung.jsx\"\n<stdin>:1:296: ERROR: Could not resolve \"/home
+  ✗ F27b bỏ đúng buổi được bấm; "Thêm buổi" nối sau buổi cuối; chọn được 0 đến 24 giờ; lưu xong thì đóng bảng và tải lại báo cáo  — [[],0,0]
   ✗ F28 màn có thẻ Khuyến mãi; chỉ chủ quán có nút sửa (quản lý, nhân viên không)  — Build failed with 2 errors:
   ✗ F29 thẻ Khuyến mãi đang tải thì nói đang tải, không để trống  — M.KM is not a function
-SỐ CA cong_cu/thu_BAOCAOKM1.js: 75
+SỐ CA cong_cu/thu_BAOCAOKM1.js: 91
 
 == cong_cu/thu_BAOCAOMON1.js trên gốc
   ✗ F8 có dòng "Ngoài các giờ trên" khi bán ngoài khung; câu chạy nhất, đông nhất, chưa ai mua
