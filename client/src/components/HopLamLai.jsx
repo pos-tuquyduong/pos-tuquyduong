@@ -60,7 +60,7 @@ export default function HopLamLai({ order, dong: dongHop }) {
         tai();
       } else {
         const d = k.du_lieu;
-        const viec = (k.to || []).flatMap((t) => dungBoIn(d.order, d.settings || {}, { nhomTheoMa: d.nhom || {}, loai: [t.loai], inLai: t.in_lai, lan: t.in_lai ? t.lan : null }));
+        const viec = (k.to || []).flatMap((t) => dungBoIn(d.order, d.settings || {}, { nhomTheoMa: d.nhom || {}, loai: [t.loai], inLai: t.in_lai, lan: t.in_lai ? t.lan : null, kem: d.hoa_don?.tem }));
         if (viec.length) { setInTo({ viec }); return; }
         baoXong('Cài đặt in đang tắt cả phiếu pha chế lẫn tem — không có tờ nào để in');
       }

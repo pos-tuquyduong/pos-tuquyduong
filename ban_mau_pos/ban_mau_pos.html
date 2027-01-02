@@ -131,14 +131,16 @@
     align-items:center;justify-content:center;font-size:.55rem;color:#94a3b8;text-align:center}
   .bill.pc{border-color:#f59e0b;background:#fffbeb}
   .tems{display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
-  .tem{width:152px;height:114px;background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:6px 8px;
-    font-family:ui-monospace,Menlo,Consolas,monospace;display:flex;flex-direction:column;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  .tem{width:210px;min-height:126px;background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:6px 8px;
+    font-family:Arial,sans-serif;display:flex;flex-direction:column;box-shadow:0 2px 6px rgba(0,0,0,.08)}
   .tem .h{display:flex;justify-content:space-between;align-items:baseline}
-  .tem .h b{font-size:1.25rem;letter-spacing:-1px} .tem .h span{font-size:.72rem;font-weight:800;background:#1f2937;color:#fff;border-radius:4px;padding:0 5px}
+  .tem .h b{font-size:1.25rem;letter-spacing:-1px} .tem .h span{font-size:.82rem;font-weight:800;white-space:nowrap}
   .tem .ten{font-size:.8rem;font-weight:800;margin-top:3px;line-height:1.15}
   .tem .tc{font-size:.74rem;font-weight:800;color:#b91c1c;margin-top:2px;line-height:1.15;flex:1}
-  .tem .rg{margin-top:2px;font-size:.66rem;font-weight:800;color:#fff;background:#b91c1c;border-radius:3px;padding:1px 4px;line-height:1.2}
-  .tem .ch{font-size:.58rem;color:#64748b;display:flex;justify-content:space-between}
+  .tem .rg{margin-top:2px;font-size:.66rem;font-weight:800;text-decoration:underline;line-height:1.2}
+  .tem .kh span:last-child{white-space:nowrap}
+  .tem .kh{font-size:.58rem;font-weight:700;display:flex;justify-content:space-between;gap:4px;border-bottom:1px solid #1f2937;padding-bottom:2px}
+  .tem .ch{font-size:.58rem;color:#1f2937;text-align:center;border-top:1px solid #1f2937;padding-top:1px}
   .kh-tim{margin-bottom:10px}
   .kh-tim input{width:100%;padding:8px 10px;border:1px solid var(--vien);border-radius:9px;font-size:.84rem}
   .kh-kq{padding:7px 9px;border:1px solid var(--vien);border-top:none;background:#fff;font-size:.8rem;cursor:pointer}
@@ -481,6 +483,7 @@ const ghiChuLuu=g=>[chonCua(g),g.rieng].filter(Boolean).join('\n');
 const QR=(n=18,v=4)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-${v}px"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>`;
 const t=n=>n.toLocaleString('vi-VN')+'đ';
 const so3=n=>'#'+String(n).padStart(3,'0');
+const ngayThang=ms=>{ const n=new Date(ms); return String(n.getDate()).padStart(2,'0')+'/'+String(n.getMonth()+1).padStart(2,'0'); };
 const gio=ms=>new Date(ms).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
 
 const S={man:'ban',ct:null,hoiCt:null,hoTrenBill:false,mkPin:null,kenh:null,hoiKenh:null,maSan:'',tenSan:'',giamQuan:'',suaGia:null,loiSan:null,inNB:true,bsSan:1,bsTab:'mon',bsMo:{},daPha:false,khach:null,timKH:'',quet:null,amThanh:true,loc:'tatca',nguon:'tatca',chiCho:false,tim:'',tamDungApp:false,giuApp:[],hoiTD:false,chon:null,doi:null,lyDoi:null,huy:null,lyDo:null,huyDon:null,lyDoHuy:null,ghiThemHuy:'',
@@ -641,9 +644,13 @@ function xemTruoc(kieu,dua){ if(ctDang()&&ctDauSai(ctDang())) return; if(kieu===
   ve(); }
 function quayLai(){ S.buoc='chon'; S.kieu=null; S.loiSan=null; ve(); }
 
+// TEM-LY-2 (chủ quán duyệt 02.01.2027): tem gọi "Chị Lan" (chưa biết xưng hô → "Bạn Lan"), không in họ tên đầy đủ; cách nhận: Tại quầy · App, tự lấy · Giao hàng · tên sàn.
+const goiTem=ten=>{ const c=String(ten||'').replace(/\([^)]*\)/g,'').trim().split(/\s+/).filter(Boolean); if(!c.length||/^khách lẻ$/i.test(c.join(' '))) return ''; return /^(chị|anh|cô|chú|bác|em|bạn)$/i.test(c[0])&&c[1]?c[0]+' '+c[c.length-1]:'Bạn '+c[c.length-1]; };
+const nhanTem=d=>d.kenh?d.kenh.ten:d.ship?'Giao hàng':d.nguon==='app'?'📱 APP, tự lấy':'Tại quầy';
+const CHAN_TEM='';   // dòng cuối tem: câu nhắc "Ngon nhất trong N giờ" chỉ in khi chủ quán đã gõ số giờ của nhóm món (hôm nay để trống)
 function temCua(d){
   const tong=soLy(d.mon); let i=0; const ra=[];
-  traiCb(d.mon).forEach(g=>{ if(g.cbTen&&!canTem(g.ma)) return; for(let j=0;j<g.sl;j++){ i++; ra.push({so:d.so,san:d.kenh?oSoSan(d):null,noiBo:d.kenh?maNoiBo(d):null,kenhTen:d.kenh&&d.kenh.ten,i,tong,ten:g.ten,chon:chonCua(g),rieng:g.rieng,luc:d.tao,app:d.nguon==='app',ll:g.lyLL,...(g.cbTen?{cb:g.cbTen}:{}),
+  traiCb(d.mon).forEach(g=>{ if(g.cbTen&&!canTem(g.ma)) return; for(let j=0;j<g.sl;j++){ i++; ra.push({so:d.so,san:d.kenh?oSoSan(d):null,noiBo:d.kenh?maNoiBo(d):null,kenhTen:d.kenh&&d.kenh.ten,i,tong,goi:goiTem(d.khach&&d.khach.ten),nhan:nhanTem(d),ten:g.ten,chon:chonCua(g),rieng:g.rieng,luc:d.tao,app:d.nguon==='app',ll:g.lyLL,...(g.cbTen?{cb:g.cbTen}:{}),
     tp:(g.tps||[]).map(x=>`+ ${tpCua(x.ma).ten}${x.so>1?' x'+x.so:''}`)}); } });   // TOPPING-1: mỗi ly một tem, topping in trên tem của ly
   return ra;
 }
@@ -901,11 +908,11 @@ function billGiay(d,loai,lan){
   </div>`;
 }
 function temGiay(x){ return `<div class="tem">
-  <div class="h"><b>${x.san||so3(x.so)}</b><span>${x.i}/${x.tong}</span></div>${x.noiBo?`<div class="so-noi-bo" style="font-size:.55rem;color:#475569">${x.noiBo}</div>`:''}
-  ${x.ll?`<div class="ll-tem">↻ LÀM LẠI · ${x.ll}</div>`:''}<div class="ten">${x.ten}</div>${x.cb?`<div class="cb-tem">${x.cb}</div>`:''}${(x.tp||[]).map(s=>`<div class="tp-tem">${s}</div>`).join('')}
+  <div class="h"><b>${x.san||so3(x.so)}</b><span>Ly <b style="font-size:inherit;letter-spacing:0">${x.i}/${x.tong}</b></span></div><div class="kh"><span>${[x.goi,x.nhan].filter(Boolean).join(' · ')}</span><span>${ngayThang(x.luc)} ${gio(x.luc)}</span></div>${x.noiBo?`<div class="so-noi-bo" style="font-size:.55rem;color:#475569">${x.noiBo}</div>`:''}
+  ${x.ll?`<div class="ll-tem">↻ LÀM LẠI · ${x.ll}</div>`:''}<div class="ten">${x.ten}</div>${x.cb?`<div class="cb-tem">${x.cb}</div>`:''}
   <div class="tc">${x.chon||(x.rieng?'':'<span style="color:#94a3b8;font-weight:400">— bình thường —</span>')}
-    ${x.rieng?`<div class="rg">✎ ${x.rieng.length>TEM_TOI_DA?x.rieng.slice(0,TEM_TOI_DA-1)+'…':x.rieng}</div>`:''}</div>
-  <div class="ch"><span>${gio(x.luc)}</span><span>${x.lan>1?'<b style="color:#1f2937">IN LẠI '+x.lan+'</b>':x.app?'📱 APP':x.san?'🛍 '+x.kenhTen:'Tứ Quý Đường'}</span></div></div>`; }
+    ${x.rieng?`<div class="rg">✎ ${x.rieng.length>TEM_TOI_DA?x.rieng.slice(0,TEM_TOI_DA-1)+'…':x.rieng}</div>`:''}${(x.tp||[]).map(s=>`<div class="tp-tem">${s}</div>`).join('')}</div>
+  ${x.lan>1?`<div class="ch"><b>IN LẠI ${x.lan}</b></div>`:CHAN_TEM?`<div class="ch">${CHAN_TEM}</div>`:''}</div>`; }
 
 // ─── KENH-1: bán theo kênh ở màn Bán hàng ───
 // Hàng chip [🏪 Tại quầy] [GrabFood] … (chỉ kênh ĐANG BẬT; không kênh nào bật → không có hàng) ngay TRÊN ô "Tìm khách" — điện thoại, máy tính bảng,

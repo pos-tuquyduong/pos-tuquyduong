@@ -108,7 +108,7 @@ async function main() {
   k('A8 quyền sua_chu_khach trong danhSachQuyen: quản lý 0 · nhân viên 0 (mặc định TẮT)', !!quyen && quyen.mac_dinh.manager === 0 && quyen.mac_dinh.staff === 0, js(quyen));
   const the = doc(path.join(CLIENT, 'pages', 'CaiDat', 'theCaiDat.js')), man = doc(path.join(CLIENT, 'pages', 'CaiDat', 'ChuKhach.jsx'));
   k('A9 thẻ Cài đặt chuKhach (quyền sua_chu_khach) + Settings.jsx vẽ màn', /chuKhach:\s*'sua_chu_khach'/.test(the) && /tab === 'chuKhach'/.test(doc(path.join(CLIENT, 'pages', 'Settings.jsx'))) && man.length > 0);
-  const canMan = ['<HoaDonTo to={dungHoaDon(HD_MAU, caiDatXem', 'dungTem(DON_TEM, {}, { khong_pha: [] }, true, caiDatXem', "api.post('/settings/chu-khach/xem-truoc'", "api.put('/settings/chu-khach'",
+  const canMan = ['<HoaDonTo to={dungHoaDon(HD_MAU, caiDatXem', "dungTem(DON_TEM, {}, { khong_pha: [] }, nhan === 'quay', caiDatXem", '<VungTrang viec={{', "api.post('/settings/chu-khach/xem-truoc'", "api.put('/settings/chu-khach'",
     "setChu((c) => ({ ...c, [m.khoa]: '' }))", 'Về chữ mặc định', 'NHOM_CHU_KHACH.map(', "m.khoa === 'ck' ? daiCk("].filter((x) => !man.includes(x));
   k('A9b màn Chữ gửi khách: xem trước bằng hàm dựng THẬT (dungHoaDon + HoaDonTo, dungTem, cửa xem-trước), nút "Về chữ mặc định" từng ô, vẽ theo 6 nhóm, ô CK đếm sau khi điền mã', canMan.length === 0, 'thiếu: ' + canMan.join(' | '));
   k('A10 bộ kiểm (npm test) chạy bài này', doc(path.join(MAY_CHU, '..', 'kiem_tra_truoc_khi_giao.js')).includes("chayBaiThat('cong_cu/thu_CHUKHACH1.js')"));

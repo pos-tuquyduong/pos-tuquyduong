@@ -135,7 +135,7 @@ async function main() {
   const inPhieuJsx = doc('client', 'src', 'components', 'InPhieu.jsx');
   ca('S4 InPhieu.jsx: tờ tem rộng theo t.rong, cao theo t.cao trừ chừa mép (không viết cứng)', /width: `\$\{t\.rong\}mm`, height: `\$\{t\.cao - CHUA_MEP_TEM_MM\}mm`/.test(inPhieuJsx) && /const CHUA_MEP_TEM_MM = 0\.5;/.test(inPhieuJsx));
   ca('S4b InPhieu.jsx: @page tem suy từ khổ cài (khoGiayTem), lề 0 cho tem — không còn bảng khổ cứng cho tem',
-    /size: \$\{KHO_GIAY\[kho\] \|\| khoGiayTem\(kho\) \|\| 'auto'\}; margin: \$\{khoGiayTem\(kho\) \? '0' : '2mm'\}/.test(inPhieuJsx) && /import \{ khoGiayTem \} from '\.\.\/utils\/inPhieu'/.test(inPhieuJsx));
+    /size: \$\{KHO_GIAY\[kho\] \|\| khoGiayTem\(kho\) \|\| 'auto'\}; margin: \$\{khoGiayTem\(kho\) \? '0' : '2mm'\}/.test(inPhieuJsx) && /import \{ khoGiayTem,[^}]*\} from '\.\.\/utils\/inPhieu'/.test(inPhieuJsx));
   const veTrang = doc('client', 'src', 'pages', 'TramIn', 'VeTrang.jsx');
   ca('S5 VeTrang.jsx: khổ tem đọc từ docBoIn(st).tem (cài đặt đi cùng lệnh), @page theo viec.kho', /const khoTem = docBoIn\(st\)\.tem;/.test(veTrang) && /taiLieuIn\(`Tem \$\{ma\}`, than, viec\.kho\)/.test(veTrang) && !/'40x30'/.test(veTrang));
   ca('S5b VeTrang.jsx: khung tem = rộng × 8 chấm, cao × 8 chấm (203 dpi), hằng 8', /rong: khoTem\.rong \* CHAM_MOI_MM, cao: khoTem\.cao \* CHAM_MOI_MM/.test(veTrang) && /const CHAM_MOI_MM = 8;/.test(veTrang));

@@ -488,6 +488,18 @@ export function chuTem(settings, khoa, tenKhach) {
   return cat(dienChu(chu[khoa], { ten_khach: tenKhach || chuKhach(settings, 'quy_khach') }));
 }
 
+/**
+ * TEM-LY-2: dòng cuối tem (ô "Dòng cuối tem" ở In bill & tem). `gio` = chữ số giờ dùng ngon của nhóm món ('' = nhóm chưa cài).
+ * Ô trống → câu nhắc mặc định khi nhóm có giờ · chữ có {gio} mà nhóm chưa có giờ → không in · chữ không có {gio} → luôn in · ẩn → không in.
+ */
+export const CAU_NHAC_TEM = 'Ngon nhất trong {gio} giờ';
+export function chanTem(settings, goi, gio) {
+  const { chu, an } = docChu(settings);
+  const mau = String(chu.tem_chan).trim() || CAU_NHAC_TEM;
+  if (an.tem_chan || (mau.includes('{gio}') && !gio)) return '';
+  return cat(dienChu(mau, { ten_khach: goi || chuKhach(settings, 'quy_khach'), gio }));
+}
+
 // Hoá đơn mẫu cho nút Xem trước ở Cài đặt (số giả, đúng hình dạng GET /hoa-don/:id)
 export const HOA_DON_MAU_QUEN = {
   quan: { ten: '', dia_chi: '', sdt: '' },

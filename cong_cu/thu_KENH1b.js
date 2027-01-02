@@ -263,8 +263,8 @@ async function main() {
     k('P2 phiếu pha chế đơn sàn: ô số "GF GF-4821" + soNoiBo cùng số', pc?.ma === 'GF GF-4821' && pc?.soNoiBo === noiBo, js(chon(pc, ['ma', 'soNoiBo'])));
     const temQ = IQ.dungTem ? IQ.dungTem({ ...dQuay, items: ly }, {}, { khong_pha: [] })[0] : null;
     const pcQ = IQ.dungPhieuPhaChe ? IQ.dungPhieuPhaChe({ ...dQuay, items: ly }, {}, { khong_pha: [] }) : null;
-    k('P3 đơn QUẦY: tem / phiếu đúng các khoá cũ (không soNoiBo), ô số = đuôi mã / mã đơn (K5)', !!dQuay
-      && js(Object.keys(temQ || {})) === js(['kieu', 'rong', 'cao', 'ten', 'ghiChu', 'khach', 'ma', 'gio', 'stt', 'inLai', 'chuInLai', 'dau', 'chan'])
+    k('P3 đơn QUẦY: tem đúng các khoá (TEM-LY-2 thêm nhan · ngay · ly), phiếu đúng các khoá cũ (không soNoiBo), ô số = đuôi mã / mã đơn (K5)', !!dQuay
+      && js(Object.keys(temQ || {})) === js(['kieu', 'rong', 'cao', 'ten', 'ghiChu', 'khach', 'nhan', 'ma', 'ngay', 'gio', 'stt', 'inLai', 'ly', 'chuInLai', 'dau', 'chan'])
       && js(Object.keys(pcQ || {})) === js(['kieu', 'ma', 'gio', 'dong', 'inLai']) && temQ.ma === String(dQuay.code).split('-').pop() && pcQ.ma === dQuay.code,
       `${js(Object.keys(temQ || {}))} ${js(Object.keys(pcQ || {}))}`);
     const VP = await veTep('components/InPhieu.jsx', 'VungTrang');
@@ -283,6 +283,7 @@ async function main() {
     const HQ = await napQuay('utils', 'hoaDon.js');
     const hSan = (await goi('GET', `/hoa-don/${G1}`, null, tk.staff)).hoa_don;
     const hQuay = (await goi('GET', `/hoa-don/${Q1}`, null, tk.staff)).hoa_don;
+    k('T0 TEM-LY-2: hoá đơn quầy mang hoa_don.tem — đơn sàn ghi tên sàn, đơn quầy "quay"', hSan?.tem?.nhan === 'san' && hSan.tem.san === hSan.kenh.ten && hQuay?.tem?.nhan === 'quay', js([hSan?.tem, hQuay?.tem]));
     const lien = (ds) => js((ds || []).map((t) => t.lien));
     const dt = (...a) => (HQ.danhSachTo ? HQ.danhSachTo(...a) : null);
     k('T1 đơn sàn, cài đặt 1 tờ, lời gọi như in trình duyệt (settings, { inLai }) → [khach, luu]', !!hSan?.kenh && lien(dt(hSan, { invoice_so_to: '1' }, { inLai: false })) === js(['khach', 'luu']),

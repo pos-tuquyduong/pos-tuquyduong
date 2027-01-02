@@ -8,8 +8,8 @@
  *   vừa tạo (POST /orders): `note`; đã lưu (GET /orders/:id): `notes`
  */
 
-import { chuTem } from './hoaDon.js';
-import { chuDien, TEN_KHACH_LE_LUU } from './chuKhach.js';
+import { chuTem, chanTem } from './hoaDon.js';
+import { chuDien } from './chuKhach.js';
 
 export const KHOA_BO_IN = 'invoice_print_set';
 export const LOAI_IN = ['bill', 'tem', 'pha_che'];
@@ -50,7 +50,6 @@ export const KHO_PHIEU = ['80mm', '58mm'];
 export const SO_BAN_TOI_DA = 3;
 export const TEM_TOI_DA_KY_TU = 40;   // DAC_TA mục 4: ước lượng, chưa in thử tem thật
 const DON_KHONG_PHA = ['cancelled', 'refunded'];   // pos_orders.status đã huỷ (orders.js) / đã hoàn tiền (refunds.js)
-const KHACH_LE = TEN_KHACH_LE_LUU;   // chuỗi máy chủ gán khi đơn không có tên (orders.js) — MỘT mốc ở utils/chuKhach.js
 
 export const MAC_DINH_BO_IN = {
   bill: { bat: true, ban: 1, kho: '80mm' },   // khổ bill thiếu cài đặt → invoice_default_size (nếu hợp lệ) → khổ này
@@ -59,6 +58,20 @@ export const MAC_DINH_BO_IN = {
   khong_pha: [],                            // nhóm món KHÔNG phải đồ uống pha: không tem, không vào phiếu pha chế
   tu_mo: false,
 };
+
+// TEM-LY-2: số giờ dùng ngon của từng nhóm món { mã nhóm: giờ } — nằm trong bộ in đã lưu; nhóm trống / sai = không có câu nhắc.
+export const GIO_NGON_TOI_DA = 72;
+/** "1,5" / "2" / 2 → số giờ (0 < giờ ≤ 72, tối đa một chữ số lẻ); rỗng / sai → null. */
+export function soGioNgon(v) {
+  const s = String(v ?? '').trim().replace(',', '.');
+  const n = /^\d{1,2}(\.\d)?$/.test(s) ? Number(s) : NaN;
+  return n > 0 && n <= GIO_NGON_TOI_DA ? n : null;
+}
+const docGioNgon = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).map(([k, v]) => [k, soGioNgon(v)]).filter(([, v]) => v !== null));
+/** Ô nhập giờ: null = hợp lệ (trống cũng hợp lệ), không thì lời tiếng Việt. */
+export function kiemGioNgon(o) {
+  return Object.values(o || {}).some((v) => String(v ?? '').trim() && soGioNgon(v) === null) ? `Giờ dùng ngon: gõ số từ 0,5 đến ${GIO_NGON_TOI_DA}, hoặc để trống` : null;
+}
 
 const soBan = (v, macDinh) => {
   const n = Number(v);
@@ -107,12 +120,14 @@ export function docBoIn(settings) {
     ban: soBan(luu[ten]?.ban, D[ten].ban),
     kho: chonKho(luu[ten]?.kho, dsKho, khoMacDinh),
   });
+  const gioNgon = docGioNgon(luu.gio_ngon);
   return {
     bill: loai('bill', KHO_BILL, khoHoaDon(settings?.invoice_default_size)),
     tem: { bat: luu.tem?.bat === undefined ? D.tem.bat : !!luu.tem.bat, ban: soBan(luu.tem?.ban, D.tem.ban), ...docKhoTem(luu.tem) },
     pha_che: loai('pha_che', KHO_PHIEU, D.pha_che.kho),
     khong_pha: Array.isArray(luu.khong_pha) ? luu.khong_pha.filter((g) => typeof g === 'string') : [],
     tu_mo: luu.tu_mo === undefined ? D.tu_mo : !!luu.tu_mo,
+    ...(Object.keys(gioNgon).length ? { gio_ngon: gioNgon } : {}),
   };
 }
 
@@ -120,6 +135,7 @@ const ghiChuMon = (m) => String(m.note ?? m.notes ?? '').trim();
 const soLy = (m) => Math.max(0, Math.floor(Number(m.quantity)) || 0);
 const cat = (s) => (s.length > TEM_TOI_DA_KY_TU ? s.slice(0, TEM_TOI_DA_KY_TU - 1) + '…' : s);
 const gioHHmm = (s) => { const m = /(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+const ngayDDMM = (s) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? `${m[2]}/${m[1]}` : ''; };
 const rutGonMa = (code) => String(code || '').split('-').pop();
 /** KENH-1a: ô số đơn sàn "GF <10 ký tự cuối mã sàn chuẩn>" (Q6) — đơn mang `kenh` (GET /orders gắn); đơn khác → null. */
 export const oSoDon = (don) => { const k = don?.kenh; const m = String(k?.ma_san ?? '').replace(/\s+/g, '').toUpperCase(); return k && m ? `${k.tien_to} ${m.slice(-10)}` : null; };
@@ -159,14 +175,13 @@ function dongLy(items, combo) {
   });
 }
 
-function khachTem(don) {
-  const ten = String(don?.customer_name || '').trim();
-  const sdt = String(don?.customer_phone || '').replace(/\D/g, '');
-  return [ten && ten !== KHACH_LE ? ten : '', sdt ? sdt.slice(-4) : ''].filter(Boolean).join(' · ');
-}
+const KHOA_NHAN = { quay: 'tem_quay', app: 'tem_app', giao: 'tem_giao' };
+/** TEM-LY-2: chữ cách nhận của đơn — sàn: tên sàn lúc này; quầy / App / giao: chữ ở Cài đặt (chu_khach_tem_*). Chưa biết → ''. */
+const chuNhan = (kem, settings) => (kem?.nhan === 'san' ? String(kem.san || '') : KHOA_NHAN[kem?.nhan] ? chuDien(settings, KHOA_NHAN[kem.nhan], {}) : '');
 
 /**
- * Mỗi đơn vị ly một tem, "1/n"…"n/n" tính riêng từng dòng món.
+ * Mỗi đơn vị ly một tem, "1/n"…"n/n" đếm theo CẢ ĐƠN (TEM-LY-2: ba món khác nhau = Ly 1/3, 2/3, 3/3 — nhìn một tem biết đơn mấy ly).
+ * `kem` = hoa_don.tem của máy chủ (utils/temDon.js: goi "Chị Lan" · nhan · san · duoi_sdt); không có → tem không tên, không cách nhận, món vẫn đủ.
  * HD-1: `settings` (tuỳ chọn) mang chữ dòng đầu / cuối tem (invoice_chu_tem_dau / tem_chan, tự điền {ten_khach}, ≤ 40 ký tự); không có → không dòng.
  * P17: `lan` (tuỳ chọn) = lần in của tờ in lại → nhãn "<chữ IN LẠI> · LẦN n" (luật 4 bản mẫu); không truyền → nhãn như cũ.
  */
@@ -177,22 +192,26 @@ const tenPha = (m) => { const ten = String(m.product_name || ''); return m.co_te
 // có dải "↻ LÀM LẠI · người · giờ làm lại" + chân "Không thu thêm tiền", lý do từng món; tem "↻ LÀM LẠI · lý do", giờ làm lại.
 const LAM_LAI = '↻ LÀM LẠI';
 const lyDoLamLai = (don, m) => (don?.lam_lai?.dong || []).find((d) => Number(d.dong_id) === Number(m.id))?.ly_do_chu || '';
-const gioDon = (don) => gioHHmm(don?.lam_lai ? don.lam_lai.luc : don?.created_at);
+const lucDon = (don) => (don?.lam_lai ? don.lam_lai.luc : don?.created_at);
+const gioDon = (don) => gioHHmm(lucDon(don));
 const nhanLan = (chu, lan, settings) => (lan ? `${chu} · ${chuDien(settings, 'tem_lan', { lan })}` : chu);   // CHU-KHACH-1: "LẦN {lan}" ở cài đặt
-export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, lan = null) {
+export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, lan = null, kem = null) {
   const tem = [];
-  const tenKhach = String(don?.customer_name || '').trim() === KHACH_LE ? '' : String(don?.customer_name || '').trim();
+  const tenKhach = kem?.goi || '';   // tem dán ngoài ly: {ten_khach} cũng chỉ là tên gọi, không phải họ tên đầy đủ
   const dauDon = settings ? chuTem(settings, 'tem_dau', tenKhach) : '';
-  const chan = settings ? chuTem(settings, 'tem_chan', tenKhach) : '';
   const { rong, cao } = docKhoTem(cfg?.tem);   // lời gọi cũ truyền cfg chỉ có { khong_pha } → khổ mặc định, không ném
-  for (const m of dongLy(don?.items, don?.combo)) {
-    if (!laMonPha(m, nhomTheoMa, cfg)) continue;
+  const dongPha = dongLy(don?.items, don?.combo).filter((m) => laMonPha(m, nhomTheoMa, cfg));
+  const tong = dongPha.reduce((s, m) => s + soLy(m), 0);
+  for (const m of dongPha) {
     const n = soLy(m);
+    const gioNgon = cfg?.gio_ngon?.[nhomTheoMa?.[m.product_code]];
+    const chan = settings ? chanTem(settings, tenKhach, gioNgon ? String(gioNgon).replace('.', ',') : '') : '';
     const dau = don?.lam_lai ? cat([LAM_LAI, lyDoLamLai(don, m)].filter(Boolean).join(' · ')) : dauDon;
     for (let i = 1; i <= n; i++) {
       tem.push({
-        kieu: 'tem', rong, cao, ten: cat(tenPha(m)), ...(m.cb ? { combo: cat(`Trong ${m.cb}`) } : {}), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)), khach: khachTem(don),
-        ma: oSoDon(don) || rutGonMa(don.code), ...soNoiBo(don), gio: gioDon(don), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan, settings), dau, chan,
+        kieu: 'tem', rong, cao, ten: cat(tenPha(m)), ...(m.cb ? { combo: cat(`Trong ${m.cb}`) } : {}), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)),
+        khach: [tenKhach, kem?.duoi_sdt || ''].filter(Boolean).join(' · '), nhan: chuNhan(kem, settings),
+        ma: oSoDon(don) || rutGonMa(don.code), ...soNoiBo(don), ngay: ngayDDMM(lucDon(don)), gio: gioDon(don), stt: `${tem.length + 1}/${tong}`, inLai, ly: settings ? chuDien(settings, 'tem_ly', { so: `${tem.length + 1}/${tong}` }) : `${tem.length + 1}/${tong}`, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan, settings), dau, chan,
       });
     }
   }
@@ -220,7 +239,7 @@ export function dungPhieuPhaChe(don, nhomTheoMa, cfg, inLai = false, lan = null)
  * Danh sách việc in theo thứ tự bill → tem → phiếu pha chế: [{ loai, kho, inLai, trang[] }].
  * `trang` đã nhân số bản. `loai` (mảng) chọn loại thay cho cờ bật của cài đặt (màn In lại). Loại không có gì để in bị bỏ.
  */
-export function dungBoIn(don, settings, { nhomTheoMa = {}, loai, inLai = false, lan = null } = {}) {
+export function dungBoIn(don, settings, { nhomTheoMa = {}, loai, inLai = false, lan = null, kem = null } = {}) {
   const cfg = docBoIn(settings);
   const viec = [];
   for (const ten of LOAI_IN) {
@@ -228,7 +247,7 @@ export function dungBoIn(don, settings, { nhomTheoMa = {}, loai, inLai = false, 
     if (ten !== 'bill' && DON_KHONG_PHA.includes(don?.status)) continue;   // đơn huỷ / hoàn tiền: chỉ còn bill, tem + phiếu làm người pha pha thừa ly
     let moi;
     if (ten === 'bill') moi = [{ kieu: 'bill', inLai }];
-    else if (ten === 'tem') moi = dungTem(don, nhomTheoMa, cfg, inLai, settings, inLai ? lan : null);
+    else if (ten === 'tem') moi = dungTem(don, nhomTheoMa, cfg, inLai, settings, inLai ? lan : null, kem);
     else {
       const p = dungPhieuPhaChe(don, nhomTheoMa, cfg, inLai, inLai ? lan : null);
       moi = p.dong.length ? [p] : [];
@@ -238,6 +257,53 @@ export function dungBoIn(don, settings, { nhomTheoMa = {}, loai, inLai = false, 
   }
   return viec;
 }
+
+// ─── TEM-LY-2: xếp chữ vào khổ tem ───────────────────────────────────────
+// Tem là HTML tĩnh (trạm vẽ ngoài màn, trình duyệt in qua iframe) nên không đo được lúc vẽ → ước bề rộng chữ Arial ĐẬM rồi chọn cách xếp. Ước dư chứ không thiếu.
+const MM = 0.3528;            // 1 pt
+const LE = { ngang: 1.5, doc: 0.8, ke: 1.25, mep: 0.5, du: 0.5 };   // mm: lề, một đường kẻ cả khoảng cách, phần tem chừa dưới (InPhieu.jsx CHUA_MEP_TEM_MM), dư phòng ước lệch
+export const GIAN_DONG = 1.15;
+const CO_TO = { ten: 10.5, ghi: 9, tp: 7.5, phu: 6.5 }, CO_VUA = { ten: 9, ghi: 7.5, tp: 7, phu: 6 }, CO_NHO = { ten: 7.5, ghi: 6.5, tp: 6, phu: 5.5 };
+const emCua = (c) => (/\s/.test(c) ? 0.28 : /[iljtIf.,:;!|'’·]/.test(c) ? 0.34 : /[mwMW%@]/.test(c) ? 0.92 : /\p{Lu}/u.test(c) ? 0.74 : 0.59);
+/** Bề rộng (mm) một chuỗi Arial đậm cỡ pt. */
+export const rongChu = (s, pt) => [...String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')].reduce((t, c) => t + emCua(c), 0) * pt * MM;
+/** Số dòng khi xuống dòng theo từ trong bề rộng mm (từ dài hơn cả dòng thì bị bẻ); xuống dòng tay tính riêng. */
+function soDong(s, pt, rong) {
+  let n = 0;
+  for (const doan of String(s).split('\n')) {
+    let dang = 0; n++;
+    for (const tu of doan.split(/\s+/).filter(Boolean)) {
+      const r = rongChu(tu, pt), cach = dang ? rongChu(' ', pt) : 0;
+      if (dang && dang + cach + r > rong) { n++; dang = 0; }
+      if (r > rong) { n += Math.ceil(r / rong) - 1; dang = r % rong; } else dang += (dang ? cach : 0) + r;
+    }
+  }
+  return n;
+}
+/** Dòng khách của tem: "Chị Lan · 5678 · App, tự lấy". */
+export const dongKhach = (t) => [t.khach, t.nhan, t.soNoiBo].filter(Boolean).join(' · ');
+/**
+ * Cách xếp một tem vào khổ của nó: { co, gop, chan, so, thu }. Chật thì theo thứ tự: gộp topping một dòng → bỏ dòng cuối → chữ nhỏ dần → thu cả tem (`thu` < 1).
+ * Món, ghi chú, topping, số đơn, số ly không bao giờ bị bỏ.
+ */
+export function xepTem(t) {
+  const rong = t.rong - 2 * LE.ngang, cao = t.cao - LE.mep - 2 * LE.doc - LE.du;
+  const ly = rongChu(t.ly || t.stt, 10) + 1.5;
+  const so = [15, 11, 8].find((pt) => rongChu(`#${t.ma}`, pt) <= rong - ly) || 7;
+  const h = (pt, n = 1) => pt * MM * GIAN_DONG * n;
+  const tps = t.topping || [];
+  const can = ({ co, gop, chan }) => (t.dau ? h(7, soDong(t.dau, 7, rong)) : 0) + h(Math.max(so, 10)) + LE.ke
+    + h(co.phu, Math.max(1, soDong(dongKhach(t), co.phu, rong - rongChu(`${t.ngay} ${t.gio}`, co.phu) - 1)))
+    + h(co.ten, soDong(t.ten, co.ten, rong)) + (t.combo ? h(6, soDong(t.combo, 6, rong)) : 0) + (t.ghiChu ? h(co.ghi, soDong(t.ghiChu, co.ghi, rong)) : 0)
+    + (gop ? (tps.length ? h(co.tp, soDong(gopTopping(tps), co.tp, rong)) : 0) : tps.reduce((s, x) => s + h(co.tp, soDong(x, co.tp, rong)), 0))
+    + (t.inLai ? h(7) + 0.6 : 0) + (chan ? LE.ke + h(6.5, soDong(t.chan, 6.5, rong)) : 0);
+  const c = !!t.chan;
+  const cach = [{ co: CO_TO, gop: false, chan: c }, { co: CO_TO, gop: true, chan: c }, { co: CO_TO, gop: true, chan: false }, { co: CO_VUA, gop: true, chan: false }, { co: CO_NHO, gop: true, chan: false }];
+  const chon = cach.find((x) => can(x) <= cao);
+  return { so, thu: chon ? 1 : Math.floor((cao / can(cach.at(-1))) * 100) / 100, ...(chon || cach.at(-1)) };
+}
+/** ["+ Nếp cẩm x2", "+ Nhựa đào"] → "+ Nếp cẩm x2, Nhựa đào". */
+export const gopTopping = (ds) => `+ ${ds.map((x) => x.replace(/^\+ /, '')).join(', ')}`;
 
 // Đơn mẫu cho nút Xem trước ở Cài đặt hoá đơn
 export const DON_MAU = {
@@ -249,6 +315,7 @@ export const DON_MAU = {
   ],
   subtotal: 100000, total: 100000, payment_method: 'cash', cash_received: 100000, change_amount: 0,
 };
+export const KEM_MAU = { goi: 'Chị Lan', nhan: 'app' };   // TEM-LY-2: khách mẫu trên tem
 export const NHOM_MAU = { 'EP-CAM': 'juice', 'TRA-GUNG': 'tea' };
 
 // IN-THU-1: phiếu xuất MẪU cho "In thử A5 / A4" ở Cài đặt › In phiếu — đúng dạng GET /kho/phieu/:id (phieu · tong · theo_mon), vẽ bằng XemPhieu

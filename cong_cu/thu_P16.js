@@ -69,16 +69,16 @@ async function main() {
   ca('C26 số bản lẻ làm tròn xuống: 1.5 → 1 · 2.9 → 2', ban(1.5) === 1 && ban(2.9) === 2, [ban(1.5), ban(2.9)]);
 
   // ── A · tem cốc ──
-  const t2 = dungTem(donMoi([monMoi({ quantity: 2, note: 'Ít đường' })]), NHOM, macDinh);
+  const t2 = dungTem(donMoi([monMoi({ quantity: 2, note: 'Ít đường' })]), NHOM, macDinh, false, null, null, { goi: 'Chị Lan', nhan: 'giao', duoi_sdt: '5678' });
   ca('A1 2 ly cùng món → 2 tem', t2.length === 2, t2.length);
   ca('A2 đánh 1/2, 2/2', bang(t2.map((t) => t.stt), ['1/2', '2/2']), t2.map((t) => t.stt));
   ca('A3 tem ghi tên món + ghi chú', t2[0].ten === 'Nước ép cam' && t2[0].ghiChu === 'Ít đường', t2[0]);
-  ca('A4 tem ghi tên + 4 số cuối SĐT', t2[0].khach.includes('Lan') && t2[0].khach.includes('5678') && !t2[0].khach.includes('0912'), t2[0].khach);
+  ca('A4 tem ghi tên gọi + 4 số cuối SĐT (TEM-LY-2: lấy từ hoa_don.tem của máy chủ)', t2[0].khach.includes('Chị Lan') && t2[0].khach.includes('5678') && !t2[0].khach.includes('0912'), t2[0].khach);
   ca('A5 mã đơn rút gọn (đoạn cuối)', t2[0].ma === '007', t2[0].ma);
   ca('A6 giờ HH:mm lấy thẳng từ created_at (không đổi múi giờ)', t2[0].gio === '14:03', t2[0].gio);
   ca('A7 1 ly → 1 tem "1/1"', bang(dungTem(donMoi([monMoi()]), NHOM, macDinh).map((t) => t.stt), ['1/1']));
-  ca('A8 hai món khác nhau: số thứ tự tính riêng từng món',
-    bang(dungTem(donMoi([monMoi({ quantity: 2 }), monMoi({ product_code: 'TRA-GUNG', product_name: 'Trà gừng' })]), NHOM, macDinh).map((t) => t.stt), ['1/2', '2/2', '1/1']));
+  ca('A8 hai món khác nhau: số thứ tự đếm theo CẢ ĐƠN (TEM-LY-2)',
+    bang(dungTem(donMoi([monMoi({ quantity: 2 }), monMoi({ product_code: 'TRA-GUNG', product_name: 'Trà gừng' })]), NHOM, macDinh).map((t) => t.stt), ['1/3', '2/3', '3/3']));
   ca('A9 khách lẻ không SĐT: không in tên "Khách lẻ"',
     dungTem(donMoi([monMoi()], { customer_name: 'Khách lẻ', customer_phone: null }), NHOM, macDinh)[0].khach === '');
   ca('A10 thiếu created_at → giờ rỗng, không ném', dungTem(donMoi([monMoi()], { created_at: undefined }), NHOM, macDinh)[0].gio === '');
@@ -117,10 +117,9 @@ async function main() {
     dungTem(donMoi([monMoi({ product_name: 'b'.repeat(40) })]), NHOM, macDinh)[0].ten === 'b'.repeat(40)
     && dungTem(donMoi([monMoi({ product_name: 'b'.repeat(41) })]), NHOM, macDinh)[0].ten === 'b'.repeat(39) + '…');
   ca('A24 giờ 1 chữ số được đệm 0: "9:05" → "09:05"', dungTem(donMoi([monMoi()], { created_at: '2026-10-18 9:05:00' }), NHOM, macDinh)[0].gio === '09:05');
-  ca('A25 tên khách có khoảng trắng thừa được cắt', dungTem(donMoi([monMoi()], { customer_name: '  Lan  ' }), NHOM, macDinh)[0].khach === 'Lan · 5678');
+  ca('A25 đơn có họ tên + SĐT nhưng thiếu hoa_don.tem → tem KHÔNG in họ tên, SĐT (TEM-LY-2)', dungTem(donMoi([monMoi()], { customer_name: 'Nguyễn Thị Lan' }), NHOM, macDinh)[0].khach === '');
   ca('A26 số lượng lẻ 1.9 → 1 tem (làm tròn xuống)', dungTem(donMoi([monMoi({ quantity: 1.9 })]), NHOM, macDinh).length === 1);
-  ca('A27 khách có tên, không SĐT → vẫn ghi tên', dungTem(donMoi([monMoi()], { customer_name: 'Lan', customer_phone: '' }), NHOM, macDinh)[0].khach === 'Lan');
-  ca('A28 SĐT có dấu chấm / cách: lấy 4 số cuối', dungTem(donMoi([monMoi()], { customer_phone: '0912.345.678' }), NHOM, macDinh)[0].khach === 'Lan · 5678');
+  ca('A27 chỉ có tên gọi, không đuôi SĐT → chỉ ghi tên (cắt tên, lấy số: thu_TEMLY2.js)', dungTem(donMoi([monMoi()]), NHOM, macDinh, false, null, null, { goi: 'Bạn Lan' })[0].khach === 'Bạn Lan');
   ca('A29 số lượng âm → 0 tem, không vào phiếu',
     dungTem(donMoi([monMoi({ quantity: -2 })]), NHOM, macDinh).length === 0 && dungPhieuPhaChe(donMoi([monMoi({ quantity: -2 })]), NHOM, macDinh).dong.length === 0);
   ca('A22 tem in lại mang cờ inLai', dungTem(donMoi([monMoi()]), NHOM, macDinh, true)[0].inLai === true && t2[0].inLai === false);
@@ -156,7 +155,7 @@ async function main() {
   ca('D2 mặc định: bill 1 trang, tem 3 trang, phiếu 1 trang', bang(bo.map((j) => j.trang.length), [1, 3, 1]), bo.map((j) => j.trang.length));
   const bo2 = dungBoIn(don, { [KHOA_BO_IN]: JSON.stringify({ bill: { ban: 2 }, tem: { ban: 2 }, pha_che: { ban: 3 } }) }, { nhomTheoMa: NHOM });
   ca('D3 số bản nhân số trang (bill 2 · tem 3×2=6 · phiếu 3)', bang(bo2.map((j) => j.trang.length), [2, 6, 3]), bo2.map((j) => j.trang.length));
-  ca('D4 tem 2 bản lặp lại cả bộ: 1/2 2/2 1/1 1/2 2/2 1/1', bang(bo2[1].trang.map((t) => t.stt), ['1/2', '2/2', '1/1', '1/2', '2/2', '1/1']), bo2[1].trang.map((t) => t.stt));
+  ca('D4 tem 2 bản lặp lại cả bộ: 1/3 2/3 3/3 1/3 2/3 3/3', bang(bo2[1].trang.map((t) => t.stt), ['1/3', '2/3', '3/3', '1/3', '2/3', '3/3']), bo2[1].trang.map((t) => t.stt));
   const tatHet = JSON.stringify({ bill: { bat: false }, tem: { bat: false }, pha_che: { bat: false } });
   ca('D5 tắt hết → không có việc in nào', dungBoIn(don, { [KHOA_BO_IN]: tatHet }, { nhomTheoMa: NHOM }).length === 0);
   const chiTem = dungBoIn(don, { [KHOA_BO_IN]: JSON.stringify({ tem: { bat: false } }) }, { nhomTheoMa: NHOM });

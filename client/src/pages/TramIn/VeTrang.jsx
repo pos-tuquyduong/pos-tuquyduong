@@ -55,7 +55,7 @@ export function dungTaiLieu(lenh) {
     const than = motBan.repeat(docBoIn(st).bill.ban);   // số bản bill × các liên — như đường trình duyệt (InvoicePrint inBill)
     return { taiLieu: taiLieuBill(`Hóa đơn ${ma}`, than, PAPER_SIZES['80mm']), chon: '.lien', rong: CHAM.bill, cao: null };
   }
-  const viec = dungBoIn(d.order, st, { nhomTheoMa: d.nhom || {}, loai: [lenh.loai], inLai: !!lenh.in_lai, lan: lenh.in_lai ? soLanInLai(hd) : null })[0];
+  const viec = dungBoIn(d.order, st, { nhomTheoMa: d.nhom || {}, loai: [lenh.loai], inLai: !!lenh.in_lai, lan: lenh.in_lai ? soLanInLai(hd) : null, kem: hd?.tem })[0];
   if (!viec) return { taiLieu: taiLieuIn(ma, '', '80mm'), chon: '.trang', rong: CHAM.bill, cao: null };   // không có món cần in → 0 tờ
   if (thu) viec.trang.forEach((t) => { if (lenh.loai === 'tem') t.dau = CHU_IN_THU; else t.ma = CHU_IN_THU; });   // tem: dòng đầu · phiếu pha chế: dòng mã tờ
   if (lenh.loai === 'tem' && lenh.to_so > 0) {

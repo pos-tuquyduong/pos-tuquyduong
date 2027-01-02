@@ -14,6 +14,7 @@ const { docDuLieuNhanDiem, tinhDiemNhanMa } = require('../utils/nhanDiem');
 const { docCauHinhNhanDiem, heSoNhapMa } = require('./signup-codes');
 const { conHanMa, hetHanMaDon, conHanMaDon } = require('../utils/maBill');   // LAM-TRON-1b · TIEN-THUA-2 (hạn theo đơn)
 const { giaoTrenHoaDon } = require('../utils/giaoHang');   // GIAO-1
+const { temCuaDon } = require('../utils/temDon');
 const { demLanIn } = require('../utils/soHoaDonIn');        // P17: một chỗ đếm số lần in (trạm chốt số này vào lệnh in lại)
 const { tongTheoDot } = require('../utils/dotGiam');         // GIAM-DOT-1: dòng "Ưu đãi <tên đợt>"
 const { laDonKenh } = require('../kenh/duLieu');            // KENH-1a: đơn sàn — một vị từ (dòng pos_don_kenh, không đọc payment_method)
@@ -248,6 +249,7 @@ async function hoaDonCuaQuay(o) {
   const hd = await dungHoaDon(o);
   const dongHo = await dongHoBill({ query }, o.ho_id);
   if (dongHo) hd.quan.dong_ho = dongHo;
+  hd.tem = await temCuaDon(o, hd);   // TEM-LY-2: tên gọi + cách nhận trên tem ly — chỉ hoá đơn của quầy
   return hd;
 }
 

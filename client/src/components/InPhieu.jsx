@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { productsApi } from '../utils/api';
-import { khoGiayTem } from '../utils/inPhieu';
+import { khoGiayTem, xepTem, dongKhach, gopTopping, GIAN_DONG } from '../utils/inPhieu';
 
 const KHO_GIAY = { '58mm': '58mm auto', '80mm': '80mm auto', a5: 'A5', a4: 'A4' };   // tem: khoGiayTem (khổ do chủ quán cài)
 const CHUA_MEP_TEM_MM = 0.5;   // tờ tem thấp hơn khổ giấy chừng này, không thì trình duyệt đẻ thêm một trang trắng
@@ -39,23 +39,31 @@ export function useNhomTheoMa(bietSan) {
 const chuKieu = { fontFamily: 'Arial, sans-serif', color: '#000', boxSizing: 'border-box', overflow: 'hidden', background: '#fff' };
 const nhanInLai = (chu = 'IN LẠI') => <b style={{ border: '1px solid #000', padding: '0 1mm', marginLeft: '1mm' }}>{chu}</b>;
 
+const KE = { borderTop: '0.25mm solid #000', margin: '0.5mm 0' };
+
 function Tem({ t }) {
-  // HD-1: số bill TO ở đầu tem; dòng đầu / cuối là chữ chủ quán tự đặt (trống thì không có)
+  // TEM-LY-2 (chủ quán duyệt 02.01.2027): số đơn + "Ly 2/3" · khách, cách nhận, ngày giờ · món · ghi chú gạch chân · topping · dòng cuối. Chật thì xepTem gộp / bỏ dòng cuối / thu chữ
+  const { so, co, gop, chan, thu } = xepTem(t);
+  const b = (pt) => ({ fontSize: `${pt}pt`, fontWeight: 'bold', overflowWrap: 'anywhere' });
   return (
-    <div className="trang" style={{ ...chuKieu, width: `${t.rong}mm`, height: `${t.cao - CHUA_MEP_TEM_MM}mm`, padding: '1mm 1.5mm', fontSize: '7.5pt', lineHeight: 1.15, pageBreakAfter: 'always' }}>
-      {t.dau && <div style={{ fontSize: '6.5pt', textAlign: 'center' }}>{t.dau}</div>}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <span style={{ fontSize: '15pt', fontWeight: 'bold' }}>#{t.ma}</span>
-        <span style={{ fontSize: '10pt', fontWeight: 'bold' }}>{t.stt}</span>
+    <div className="trang" style={{ ...chuKieu, width: `${t.rong}mm`, height: `${t.cao - CHUA_MEP_TEM_MM}mm`, padding: '0.8mm 1.5mm', fontSize: `${co.phu}pt`, lineHeight: GIAN_DONG, pageBreakAfter: 'always' }}><div style={{ height: '100%', display: 'flex', flexDirection: 'column', ...(thu < 1 ? { zoom: thu } : {}) }}>
+      {t.dau && <div style={{ ...b(7), textAlign: 'center' }}>{t.dau}</div>}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', whiteSpace: 'nowrap' }}>
+        <span style={b(so)}>#{t.ma}</span>
+        <span style={b(10)}>{t.ly}</span>
       </div>
-      {t.soNoiBo && <div className="so-noi-bo" style={{ fontSize: '7pt' }}>{t.soNoiBo}</div>}{/* KENH-1b: đơn sàn — số nội bộ nhỏ dưới ô số sàn */}
-      <div style={{ fontSize: '9.5pt', fontWeight: 'bold' }}>{t.ten}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1mm' }}>
+        <b>{dongKhach({ ...t, soNoiBo: null })}{t.soNoiBo && <> · <span className="so-noi-bo">{t.soNoiBo}</span></>}</b>
+        <span style={{ whiteSpace: 'nowrap' }}>{[t.ngay, t.gio].filter(Boolean).join(' ')}</span>
+      </div>
+      <div style={KE} />
+      <div style={b(co.ten)}>{t.ten}</div>
       {t.combo && <div style={{ fontSize: '6pt' }}>{t.combo}</div>}{/* COMBO-1b: chữ nhỏ tên combo */}
-      {(t.topping || []).map((x) => <div key={x} style={{ fontWeight: 'bold' }}>{x}</div>)}{/* TOPPING-1: "+ Nếp cẩm x2" */}
-      {t.ghiChu &&<div style={{ fontWeight: 'bold', whiteSpace: 'pre-line' }}>{t.ghiChu}</div>}
-      <div>{[t.khach, t.gio].filter(Boolean).join(' · ')}{t.inLai && nhanInLai(t.chuInLai)}</div>
-      {t.chan && <div style={{ fontSize: '6.5pt', textAlign: 'center' }}>{t.chan}</div>}
-    </div>
+      {t.ghiChu && <div style={{ ...b(co.ghi), textDecoration: 'underline', whiteSpace: 'pre-line' }}>{t.ghiChu}</div>}
+      {t.topping?.length > 0 && (gop ? [gopTopping(t.topping)] : t.topping).map((x) => <div key={x} style={b(co.tp)}>{x}</div>)}{/* TOPPING-1: "+ Nếp cẩm x2" */}
+      {t.inLai && <div style={{ fontSize: '7pt' }}>{nhanInLai(t.chuInLai)}</div>}
+      {chan && <div style={{ marginTop: 'auto', fontSize: '6.5pt', textAlign: 'center' }}><div style={KE} />{t.chan}</div>}
+    </div></div>
   );
 }
 

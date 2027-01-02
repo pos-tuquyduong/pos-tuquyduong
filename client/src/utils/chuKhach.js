@@ -22,6 +22,10 @@ export const CHU_KHACH = [
   c('giam_ship', 'Hoá đơn', 'Dòng giảm phí giao (voucher)', 'Giảm phí giao', BILL),
   c('ma_gd', 'Hoá đơn', 'Nhãn mã giao dịch ngân hàng', 'Mã GD', BILL),
   c('giao_hang', 'Hoá đơn', 'Dòng địa chỉ đơn giao', 'GIAO HÀNG: {dia_chi}', BILL, ['dia_chi'], ['dia_chi']),
+  c('tem_ly', 'Tem ly', 'Số ly của đơn', 'Ly {so}', 12, ['so'], ['so']),   // TEM-LY-2: {so} = "2/3"
+  c('tem_quay', 'Tem ly', 'Đơn bán tại quầy', 'Tại quầy', 20),
+  c('tem_app', 'Tem ly', 'Đơn App khách tự lấy', 'App, tự lấy', 20),
+  c('tem_giao', 'Tem ly', 'Đơn giao hàng', 'Giao hàng', 20),
   c('tem_lan', 'Tem ly', 'Số lần trên tem in lại (sau "IN LẠI · ")', 'LẦN {lan}', 20, ['lan'], ['lan']),
   c('ck', 'Chuyển khoản', 'Nội dung chuyển khoản trong QR', '{ma}', 25, ['ma'], ['ma']),
   c('mk_gio_vang', 'Màn khách', 'Dòng giảm Giờ vàng', 'Giờ vàng', MAN),

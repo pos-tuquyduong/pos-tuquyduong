@@ -50,4 +50,12 @@ console.log('\n── chỉ chọn được máy đúng khổ ──');
 A.S.man='cai'; VE();
 const h=app(); const oTem=h.slice(h.indexOf('Tem cốc'), h.indexOf('Phiếu pha chế'));
 k('ô "in ra máy" của tem cốc CHỈ có máy tem', oTem.includes('Máy in tem') && !oTem.includes('Máy in bill'));
+console.log('\n── TEM-LY-2: tem gọi khách, cách nhận, số ly cả đơn ──');
+global.T2={};eval(js+';global.T2={temCua,temGiay,goiTem};');
+{ const mon=[{ma:'DNL',ten:'Trà A',sl:1,tps:[],gc:[]},{ma:'CF01',ten:'Cà Phê Đen',sl:2,tps:[],gc:[]}], luc=Date.now();
+  const q=T2.temCua({so:7,mon,tao:luc,khach:{ten:'Nguyễn Thị Lan'}}).map(T2.temGiay), a=T2.temGiay(T2.temCua({so:8,mon,tao:luc,nguon:'app',khach:{ten:'Chị Lan (app)'}})[0]);
+  k('số ly đếm cả đơn: Ly 1/3 … 3/3', q.length===3 && q.every((h,i)=>h.includes('>'+(i+1)+'/3<')));
+  k('chưa biết xưng hô → "Bạn Lan", không in họ tên đầy đủ, ghi "Tại quầy"', q[0].includes('Bạn Lan · Tại quầy') && !q[0].includes('Nguyễn'));
+  k('đơn App của Chị Lan → "Chị Lan · 📱 APP, tự lấy"', a.includes('Chị Lan · 📱 APP, tự lấy'));
+  k('khách lẻ → không tên', T2.goiTem('Khách lẻ')==='' && T2.goiTem('')===''); }
 console.log(`\n  → ${d} đạt · ${x} hỏng\n`);

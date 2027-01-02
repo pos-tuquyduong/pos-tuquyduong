@@ -222,6 +222,7 @@ async function duLieuThu() {
     mon: [mon(items[0]), mon(items[1], 0), mon(items[2])],
     tien: { gia_goc: tong, giam_hang: 0, giam_flash: 0, giam_ma: 0, ma_giam: null, phi_giao: 0, tong },
     thanh_toan: [{ loai: 'tien_mat', so_tien: tong }], khach_dua: tong, tra_lai: 0, diem: null, ma_nhan_diem: null, so_lan_in: 0, giao: null,
+    tem: { goi: 'Chị Lan', nhan: 'quay' },   // TEM-LY-2: tên mẫu
   };
   return { order, hoa_don, settings, nhom: {}, thu: true };
 }
