@@ -754,6 +754,7 @@ export const syncApi = {
 // Reports API
 export const reportsApi = {
   daily: ({ tu, den }) => api.get(`/reports/daily?tu=${tu}&den=${den}`, DAI),   // BAOCAO-KHOANG-1: một ngày thì tu = den
+  mon: ({ tu, den }) => api.get(`/reports/mon?tu=${tu}&den=${den}`, DAI),   // BAOCAO-MON-1
   sales: (from, to, group_by = 'day') => 
     api.get(`/reports/sales?from=${from}&to=${to}&group_by=${group_by}`, DAI),
   products: (params = {}) => {

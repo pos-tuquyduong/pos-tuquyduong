@@ -288,4 +288,4 @@ async function monBo(csdl, { tu, den }) {
 const DOC = { '/nguyen-lieu': nguyenLieu, '/cong-thuc': congThuc, '/tieu-hao': tieuHao, '/pha-che': phaChe, '/ban': ban, '/doanh-thu': doanhThu, '/goi': goi,
   '/phieu-nhap': phieuNhap, '/vi': vi, '/tien': tien, '/san-ve': sanVe, '/giu-khach': giuKhach, '/mon-bo': monBo };
 
-module.exports = { DOC, donMuaGoi, khoanGoi };
+module.exports = { DOC, donMuaGoi, khoanGoi, KENH };

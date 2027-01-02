@@ -9,6 +9,7 @@ import Thue from './Thue/Thue';   // THUE-MAU-1 (thay tab Thuế của DONVI-1c)
 import { SoCuaHo } from '../components/NhanHo';
 import { useDoiHo } from '../components/hoQuay';
 import { TheHoanTra } from '../components/BaoCaoHoan';   // HOAN-TIEN-2b
+import MonNguoiBan from './BaoCao/MonNguoiBan';   // BAOCAO-MON-1
 import BaoCaoKenh from './Kenh/BaoCaoKenh';   // KENH-1b: báo cáo từng sàn + ghi tiền sàn chuyển
 import { useAuth } from '../contexts/AuthContext';
 import { hienNgay } from '../utils/ngayVN';
@@ -61,7 +62,7 @@ export default function Reports() {
   const { pathname } = useLocation();
   const goiLoc = Number(searchParams.get('goi')) || null;
   const { hasPermission } = useAuth();
-  const [activeTab, setActiveTab] = useState(['packages', 'doisoat', 'kenh', 'thue'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'daily'); // daily, discount, packages, doisoat (GIAO-DIEN-2: nút Đối soát tiền ở Quản lý)
+  const [activeTab, setActiveTab] = useState(['mon', 'packages', 'doisoat', 'kenh', 'thue'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'daily'); // daily, discount, packages, doisoat (GIAO-DIEN-2: nút Đối soát tiền ở Quản lý)
 
   // GOI-2 (Q1, Q2): máy chủ gom MỖI KHÁCH MỘT DÒNG (`theo-khach`) + lọc Đang dùng / Lâu chưa lấy / Đã xong; ?goi= (từ Cài đặt) và ?phone=
   // (từ chi tiết khách) lọc sẵn; tìm tên / SĐT tại màn. Gói: Đã xong (lấy đủ) · Đã kết thúc (chủ quán kết thúc, Q4).
@@ -172,6 +173,7 @@ export default function Reports() {
           >
             Hàng ngày
           </button>
+          <button className={`btn ${activeTab === 'mon' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setActiveTab('mon')}>Món & người bán</button>
           <button 
             className={`btn ${activeTab === 'discount' ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => setActiveTab('discount')}
@@ -207,6 +209,7 @@ export default function Reports() {
 
       <div className="page-content">
         {/* Tab: Đối soát (DOI-SOAT-1) — chỉ báo, không tự sửa số */}
+        {activeTab === 'mon' && <MonNguoiBan />}
         {activeTab === 'doisoat' && <DoiSoat />}
         {activeTab === 'sosach' && <SoSach />}
         {activeTab === 'kenh' && <BaoCaoKenh />}

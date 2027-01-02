@@ -818,4 +818,4 @@ async function ghiMoi(b, nguoi) {
 }
 // </ghi-moi>
 
-module.exports = { chayDoiSoat, ganHo, ghiMoi, ketNgay, HAN, kiemTraGhi, tinhKy, tienTheoSo, cauDongTienSo, tongHop, soSach, tienNap, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };
+module.exports = { ngayHopLe, chayDoiSoat, ganHo, ghiMoi, ketNgay, HAN, kiemTraGhi, tinhKy, tienTheoSo, cauDongTienSo, tongHop, soSach, tienNap, lechToanSo, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };

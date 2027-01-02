@@ -597,6 +597,9 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
   nhật ký hoạt động lúc chạy thử thì xoá.
 - 02.01.2027 13:06 · Tem dán ly mới (TEM-LY-2), duyệt trang bấm thử "G1: Hợp, làm luôn": gọi khách "Chị Lan" theo xưng hô khách đã chọn, chưa có xưng hô thì "Bạn Lan"; số ly đếm cả đơn
   ("Ly 2/3"); ghi rõ Tại quầy / App, tự lấy / Giao hàng / tên sàn. Dòng cuối tem phải sửa được trong Cài đặt. Số giờ "Ngon nhất trong N giờ" từng nhóm món: làm sẵn ô, để trống, chủ quán gõ sau.
+- 29.12.2026 20:06 – 30.12 14:03 · Báo cáo "Món & người bán" (BAOCAO-MON-1), duyệt bản bấm thử 3: tổng kết trên cùng, chọn ngày, khung giờ bán chạy (sáng 8–11, trưa 11–14, chiều 14–17, tối 17–22) và món bán chạy
+  bấm vào ra danh sách; số theo người bán CHỈ chủ quán xem; ba gợi ý (mai chuẩn bị bao nhiêu, mời mua kèm, buổi vắng), chưa đủ bốn tuần bán thì ẩn, chỉ gợi ý chứ không tự làm.
+  Muốn thêm: tự cài khung giờ, chọn Giờ vàng / khuyến mãi để xem hiệu quả → làm sau, có bản bấm thử trước.
 
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,
