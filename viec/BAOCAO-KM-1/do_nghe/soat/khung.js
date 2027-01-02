@@ -1,0 +1,7 @@
+(async()=>{const G='/home/claude/soat_km1',T=require(G+'/server/bao_cao/tinh.js'),KG=require(G+'/server/bao_cao/khungGio.js');const C=await import('file://'+G+'/client/src/pages/BaoCao/chuMon.js');
+const I=(a,b)=>a+Math.floor(Math.random()*(b-a+1));let hong=0,co=0;
+for(let v=0;v<20000;v++){const c=new Set();const k=I(1,6);while(c.size<k*2)c.add(I(0,24));const a=[...c].sort((x,y)=>x-y),ten=['Sáng','Buổi khuya','Cao điểm','🍵🍵','TỐI muộn','<b>x</b>'];let K=KG.kiemKhung(Array.from({length:k},(_,i)=>({ten:ten[i],tu:a[2*i],den:a[2*i+1]})).reverse()).khung;
+ const mai='2027-01-03',dong=[];for(let d=1;d<=28;d++)for(let j=0;j<3;j++)dong.push({ngay:new Date(Date.parse(mai)-d*864e5).toISOString().slice(0,10),mon_id:I(1,3),ten:'M',gio:I(0,23),ly:I(1,9),tien:1,kenh:'QUAY',ly_goi:0});
+ const x=T.xepMon(dong,K),tong=dong.reduce((t,d)=>t+d.ly,0);if(x.khung.reduce((t,q)=>t+q.ly,0)+x.ngoai.ly!==tong||x.khung.length!==k)hong++;K.forEach((q,i)=>{if(x.khung[i].ly!==dong.filter(d=>d.gio>=q.tu&&d.gio<q.den).reduce((t,d)=>t+d.ly,0))hong++});
+ const g={mai,thu:0,chuan_bi:T.chuanBi({K,mai,dong,lamSan:new Set([1,2,3])}),ban_kem:null,buoi_vang:T.buoiVang({K,dong,soNgay:28,gioVang:null})};if(g.buoi_vang)co++;const s=JSON.stringify(C.cauGoiY(g,K));if(/undefined|NaN|null/.test(s)){hong++;console.log(s)}if(v<2||(g.buoi_vang&&co<4))console.log(s)}
+console.log('hỏng',hong,'có buổi vắng',co);console.log(C.tenBuoi('Sáng Chủ nhật'),C.tenBuoi('Giờ tan tầm'),C.tenBuoi('Buổi'),C.tenBuoi('Cao điểm'))})()

@@ -1,0 +1,1 @@
+for i in $(seq 1 57); do gh api repos/pos-tuquyduong/pos-tuquyduong/commits/$1/check-runs -q '.check_runs[]|[.name,.status,.conclusion]|@tsv' > /tmp/cr; [ "$(grep -c completed /tmp/cr)" -ge 2 ] && break; sleep 10; done; cat /tmp/cr
