@@ -59,7 +59,7 @@ SỐ CA cong_cu/thu_P16.js: 89
   ✗ V1 52 tem (4 khổ × 13 kiểu xấu nhất): không tràn khổ, đủ số đơn · khách · cách nhận · món · combo · ghi chú · topping · số ly · dải đầu · nhãn in lại  — 50x30 thuong: dọc -58.7 ngang -5.7 cuộn 0/0 đủ chữ false | 50x30 coGhiChu: dọc -47.2 ngang -5.7 cuộn 0/
   ✗ V2 tem thường có dòng cuối thì in được dòng cuối (chỉ tem quá chật mới bỏ)  — bỏ 0
   ✗ V3 tem ít chữ dùng cỡ chữ to nhất, không gộp topping
-SỐ CA cong_cu/thu_TEMLY2.js: 94
+SỐ CA cong_cu/thu_TEMLY2.js: 107
 
 == cong_cu/thu_TRAMINTEM1.js trên gốc
   ✗ S4b InPhieu.jsx: @page tem suy từ khổ cài (khoGiayTem), lề 0 cho tem — không còn bảng khổ cứng cho tem
