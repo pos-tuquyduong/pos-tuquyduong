@@ -336,10 +336,10 @@ async function phanF() {
   const I = await nap('inPhieu.js');
   if (I.loi) { k('F0 nạp được inPhieu.js', false, I.loi); return; }
   const don = { code: 'ORD-20261027-012', created_at: '2026-10-27T09:30:00', customer_name: 'An', customer_phone: '', items: [{ product_id: 1, product_code: 'A', product_name: 'Trà gừng', quantity: 2, note: 'Ít đá' }] };
-  const tem = (st) => I.dungBoIn(don, st, { loai: ['tem'] })[0].trang;
+  const tem = (st) => I.dungBoIn(don, st, { loai: ['tem'], kem: { goi: 'Anh An', nhan: 'quay' } })[0].trang;
   k('F1 mặc định (không chữ tuỳ chỉnh): tem không có dòng đầu / cuối — giữ nguyên tem P16', tem({}).every((t) => !t.dau && !t.chan) && tem({}).length === 2);
   const t = tem({ invoice_chu_tem_dau: 'Tứ Quý Đường', invoice_chu_tem_chan: 'Cảm ơn {ten_khach}!' });
-  k('F2 chữ đầu / chân tem tự điền tên khách, có ở MỌI tem', t.every((x) => x.dau === 'Tứ Quý Đường' && x.chan === 'Cảm ơn An!'), JSON.stringify(t[0]));
+  k('F2 chữ đầu / chân tem tự điền tên GỌI khách (TEM-LY-2: "Anh An"), có ở MỌI tem', t.every((x) => x.dau === 'Tứ Quý Đường' && x.chan === 'Cảm ơn Anh An!'), JSON.stringify(t[0]));
   k('F3 chữ tem quá 40 ký tự bị cắt (39 + …), đúng 40 giữ nguyên', tem({ invoice_chu_tem_dau: 'a'.repeat(41) })[0].dau === 'a'.repeat(39) + '…' && tem({ invoice_chu_tem_dau: 'a'.repeat(40) })[0].dau === 'a'.repeat(40));
   k('F4 tắt dòng tem (invoice_an_tem_chan) → không in chân', tem({ invoice_chu_tem_chan: 'x', invoice_an_tem_chan: 'true' }).every((x) => !x.chan));
   k('F5 số bill trên tem + "1/2" + tên món + ghi chú + giờ vẫn đủ', t[0].ma === '012' && t[0].stt === '1/2' && t[0].ten === 'Trà gừng' && t[0].ghiChu === 'Ít đá' && t[0].gio === '09:30');

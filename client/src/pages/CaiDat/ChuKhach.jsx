@@ -10,6 +10,7 @@ import { CHU_KHACH, NHOM_CHU_KHACH, TIEN_TO_CHU_KHACH, kiemChuKhach, daiCk } fro
 import { dungHoaDon } from '../../utils/hoaDon.js';
 import { dungTem } from '../../utils/inPhieu.js';
 import { HoaDonTo } from '../../components/InvoicePreview';
+import { VungTrang } from '../../components/InPhieu';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 
@@ -71,11 +72,11 @@ export default function ChuKhach() {
 
   if (taiLoi) return <LoiO loi={taiLoi} />;
   if (!caiDat) return <div className="loading">Đang tải...</div>;
-  const tem = dungTem(DON_TEM, {}, { khong_pha: [] }, true, caiDatXem, 2)[0];
+  const temMau = ['quay', 'app', 'giao'].map((nhan) => dungTem(DON_TEM, {}, { khong_pha: [] }, nhan === 'quay', caiDatXem, 2, { goi: nhan === 'quay' ? '' : 'Chị Lan', nhan })[0]);   // tem mẫu: tại quầy (in lại) · App · giao
   const mk = Object.fromEntries((xt?.man_khach || []).map((d) => [d.khoa, d.chu]));
   const xem = {
     'Hoá đơn': <div style={{ maxWidth: 320 }}><HoaDonTo to={dungHoaDon(HD_MAU, caiDatXem, { lien: 'khach' })} size="58mm" /></div>,
-    'Tem ly': <div className="o-xem">Tem in lại: <b>{tem?.chuInLai}</b></div>,
+    'Tem ly': <div style={{ zoom: 1.5, display: 'flex', flexWrap: 'wrap', gap: 4 }}>{temMau.map((t, i) => <div key={i} style={{ border: '1px solid var(--vien)' }}><VungTrang viec={{ loai: 'tem', trang: [t] }} cha={null} /></div>)}</div>,
     'Chuyển khoản': <div className="o-xem">Nội dung trong QR: <b>{xt?.ck ?? '…'}</b></div>,
     'Màn khách': <div className="o-xem">{CHU_KHACH.filter((m) => m.nhom === 'Màn khách').map((m) => <div key={m.khoa}>{mk[m.khoa] ?? '…'}</div>)}</div>,
   };

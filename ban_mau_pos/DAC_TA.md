@@ -85,6 +85,9 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Lưu xuống máy chủ vẫn **một cột `notes`**, hai phần cách nhau bằng **dấu xuống dòng**; ô gõ một dòng nên không bao giờ lẫn ranh giới. Máy chủ cắt 200 ký tự (`server/routes/orders.js:363`; màn hình cũng cắt ở `client/src/pages/Sales.jsx:717`).
 - `[CHẮC]` **Tách ly**: ly mới **sạch ghi chú**, ô gõ mở sẵn. Chạm thêm món luôn vào **dòng chưa có ghi chú**.
 - `[CHẮC]` Giới hạn tem ~**40 ký tự**: quá thì tem cắt kèm "…", bill khách và phiếu pha chế vẫn in đủ, màn xem trước báo trước. *(Con số 40 là **ước lượng**, chưa in thử tem thật.)*
+- `[CHẮC]` **Tem ly (TEM-LY-2, chủ quán duyệt 02.01.2027):** số đơn to + **"Ly 2/3"** đếm theo CẢ đơn · **"Chị Lan"** (xưng hô khách chọn trong App + tên gọi; chưa có → "Bạn Lan"; không in họ tên đầy đủ;
+  bốn số cuối điện thoại chỉ ở đơn giao hàng) · cách nhận (Tại quầy · App, tự lấy · Giao hàng · tên sàn) · ngày giờ · món · ghi chú gạch chân · topping · **dòng cuối sửa được ở Cài đặt**: để trống thì in
+  "Ngon nhất trong N giờ" khi nhóm món đã gõ số giờ, chưa gõ thì không in. Chật: gộp topping một dòng → bỏ dòng cuối → chữ nhỏ lại; không bao giờ bỏ món, ghi chú, topping.
 
 **Khách (P15)**
 - `[CHẮC]` Khách quen: bill in *"+N điểm · tổng M"*. Khách lẻ/mới: bill in **mã nhận điểm + QR**, ghi rõ được bao nhiêu điểm và hạn 24 giờ.

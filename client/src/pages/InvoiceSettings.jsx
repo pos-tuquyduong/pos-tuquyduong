@@ -26,11 +26,11 @@ import { BamXemAnh, NutTaiAnh } from "../components/XemAnh";   // ANH-XEM-1: b�
 import { baoXong, baoLoi, baoLoiTu } from "../components/thongBaoKho.js";   // BAO-1a
 import {
   KHOA_BO_IN, LOAI_IN, NHAN_LOAI, NHAN_NHOM, KHO_BILL, KHO_PHIEU, SO_BAN_TOI_DA, KHO_TEM_HAN,
-  DON_MAU, NHOM_MAU, docBoIn, dungBoIn, khoHoaDon, kiemKhoTem,
+  DON_MAU, NHOM_MAU, KEM_MAU, docBoIn, dungBoIn, khoHoaDon, kiemKhoTem, kiemGioNgon, soGioNgon,
 } from "../utils/inPhieu";
 import {
   NHOM_CHU, KHONG_AN, CHU_MAC_DINH, chuMacDinhCuaQuan, GIOI_HAN_CHU, GIOI_HAN_TEM, gioiHanChu, KHOA_DIA_CHI_KH, KHOA_SO_TO,
-  MAU_XEM_TRUOC, caiDatTuChuDangSua, khoaChuGhiKhiReset, docChu, soToTuCaiDat, demChu, dungHoaDon,
+  MAU_XEM_TRUOC, CAU_NHAC_TEM, caiDatTuChuDangSua, khoaChuGhiKhiReset, docChu, soToTuCaiDat, demChu, dungHoaDon,
 } from "../utils/hoaDon";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -373,7 +373,40 @@ function chuHdThanhCaiDat(c) {
   return out;
 }
 
-function ChuHoaDon({ c, setC, caiDat, size }) {
+/**
+ * TEM-LY-2 — phần riêng của nhóm "Tem ly": số giờ dùng ngon từng nhóm món (lưu trong bộ in, `gio_ngon`) + xem thử tem bằng đúng mẫu in.
+ * Nhóm lấy từ GET /products/nhom; nhóm cố định (Topping) và nhóm không in tem thì không hỏi giờ.
+ */
+function TemLyCaiDat({ boIn, setBoIn, caiDatChu }) {
+  const [nhom, setNhom] = useState(null);
+  const [loi, setLoi] = useState(null);
+  const tai = () => { setLoi(null); apiChung.get("/products/nhom").then((r) => setNhom((r.data || []).filter((g) => !g.co_dinh))).catch(setLoi); };
+  useEffect(tai, []);
+  const ds = (nhom || []).filter((g) => !boIn.khong_pha.includes(g.ma));
+  const gio = boIn.gio_ngon || {};
+  const loiGio = kiemGioNgon(gio);
+  const mau = ds.find((g) => soGioNgon(gio[g.ma])) || ds[0];   // tem mẫu thuộc nhóm đã có giờ để thấy câu nhắc
+  const viec = dungBoIn(DON_MAU, { ...caiDatChu, [KHOA_BO_IN]: JSON.stringify(boIn) }, { nhomTheoMa: mau ? Object.fromEntries(Object.keys(NHOM_MAU).map((m) => [m, mau.ma])) : {}, loai: ["tem"], kem: KEM_MAU })[0];
+  return (
+    <div style={{ padding: "0.35rem 0" }}>
+      <div><b>Dùng ngon trong bao lâu</b> (giờ). Nhóm để trống thì tem không in câu nhắc.</div>
+      {loi && <ThuLai loi={loi} onThuLai={tai} />}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "0.35rem 0" }}>
+        {ds.map((g) => (
+          <label key={g.ma} style={{ display: "flex", alignItems: "center", gap: 6 }}>{g.ten}
+            <input inputMode="decimal" maxLength={4} style={{ width: "4rem", minHeight: 40 }} aria-label={`Giờ dùng ngon ${g.ten}`} value={String(gio[g.ma] ?? "").replace(".", ",")}
+              onChange={(e) => setBoIn((b) => ({ ...b, gio_ngon: { ...b.gio_ngon, [g.ma]: e.target.value } }))} />
+          </label>
+        ))}
+      </div>
+      {loiGio && <div style={{ color: "var(--do)", fontSize: 13 }}>{loiGio}</div>}
+      <small>Dòng cuối tem để trống thì in "{CAU_NHAC_TEM.replace("{gio}", "N")}" cho nhóm đã gõ giờ. Tự viết câu khác: gõ {"{gio}"} vào chỗ số giờ; câu không có {"{gio}"} thì in trên mọi tem.</small>
+      {viec && <div style={{ zoom: 1.6, display: "inline-block", boxShadow: "0 0 4px #888", marginTop: 6 }}><VungTrang viec={{ ...viec, trang: viec.trang.slice(0, 1) }} cha={null} /></div>}
+    </div>
+  );
+}
+
+function ChuHoaDon({ c, setC, caiDat, size, boIn, setBoIn }) {
   const [mau, setMau] = useState("quen");
   const [lien, setLien] = useState("khach");
   const sua = (k, v) => setC((x) => ({ ...x, chu: { ...x.chu, [k]: v }, daSua: x.daSua.includes(k) ? x.daSua : [...x.daSua, k] }));
@@ -408,7 +441,7 @@ function ChuHoaDon({ c, setC, caiDat, size }) {
             return (
               <div key={k} style={{ display: "flex", gap: 8, alignItems: "center", padding: "3px 0", flexWrap: "wrap" }}>
                 <span style={{ minWidth: 150 }}>{nhan}</span>
-                <input style={{ flex: 1, minWidth: 160 }} value={c.chu[k]} onChange={(e) => sua(k, e.target.value)} />
+                <input style={{ flex: 1, minWidth: 160 }} value={c.chu[k]} placeholder={k === "tem_chan" ? CAU_NHAC_TEM : undefined} onChange={(e) => sua(k, e.target.value)} />
                 <span style={{ fontSize: 11, color: dem.qua ? "var(--do)" : "var(--phu)", fontWeight: dem.qua ? 700 : 400 }}>{dem.dai}{Number.isFinite(gh) ? `/${gh}` : ""}</span>
                 {KHONG_AN.includes(k)
                   ? <span style={{ fontSize: 11, color: "var(--phu)", minWidth: 84 }}>luôn hiện</span>
@@ -416,6 +449,7 @@ function ChuHoaDon({ c, setC, caiDat, size }) {
               </div>
             );
           })}
+          {ten === "Tem ly" && <TemLyCaiDat boIn={boIn} setBoIn={setBoIn} caiDatChu={settings} />}
         </details>
       ))}
       <small>Chữ tự điền: {"{ten_khach} {hang} {phan_tram} {diem} {gio} {lan}"} (mỗi dòng dùng được những chữ hợp với nó). Số tiền, điểm, số bill do máy chủ tính — không sửa ở đây.</small>
@@ -444,7 +478,7 @@ function BoInCaiDat({ boIn, setBoIn, xemBill, caiDatChu }) {
   const dsNhom = [...new Set(Object.values(nhomTheoMa))];
   const sua = (loai, kv) => setBoIn((b) => ({ ...b, [loai]: { ...b[loai], ...kv } }));
   const viec = xem && xem !== "bill"
-    ? dungBoIn(DON_MAU, { ...caiDatChu, [KHOA_BO_IN]: JSON.stringify(boIn) }, { nhomTheoMa: NHOM_MAU, loai: [xem], inLai: xemInLai })[0] : null;
+    ? dungBoIn(DON_MAU, { ...caiDatChu, [KHOA_BO_IN]: JSON.stringify(boIn) }, { nhomTheoMa: NHOM_MAU, loai: [xem], inLai: xemInLai, kem: KEM_MAU })[0] : null;
   const dong = { display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap", padding: "0.35rem 0" };
   return (
     <div className="section" style={{ padding: "0.75rem 1rem" }}>
@@ -630,9 +664,12 @@ export default function InvoiceSettings() {
   const handleSave = async () => {
     const loiKhoTem = boInDaNap ? kiemKhoTem(boIn.tem) : null;   // TRAM-IN-TEM-1: khổ tem sai → báo lời, không gửi gì
     if (loiKhoTem) { baoLoi("Chưa lưu được", loiKhoTem); return; }
+    const loiGio = boInDaNap ? kiemGioNgon(Object.fromEntries(Object.entries(boIn.gio_ngon || {}).filter(([g]) => !boIn.khong_pha.includes(g)))) : null;   // TEM-LY-2
+    if (loiGio) { baoLoi("Chưa lưu được", loiGio); return; }
     setSaving(true);
     try {
-      const boInLuu = boInDaNap ? { ...boIn, tem: { ...boIn.tem, rong: Number(boIn.tem.rong), cao: Number(boIn.tem.cao), khe: Number(boIn.tem.khe) } } : null;   // ô nhập giữ chuỗi → lưu số
+      const boInLuu = boInDaNap ? { ...boIn, tem: { ...boIn.tem, rong: Number(boIn.tem.rong), cao: Number(boIn.tem.cao), khe: Number(boIn.tem.khe) },
+        gio_ngon: Object.fromEntries(Object.entries(boIn.gio_ngon || {}).map(([g, v]) => [g, soGioNgon(v)]).filter(([, v]) => v)) } : null;   // ô nhập giữ chuỗi → lưu số
       await api.saveConfig(config, boInLuu, chuHdDaNap ? chuHdThanhCaiDat(chuHd) : null);
       // Update cache
       try {
@@ -820,7 +857,7 @@ export default function InvoiceSettings() {
           </fieldset>
 
           <fieldset disabled={!chuHdDaNap} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-            <ChuHoaDon c={chuHd} setC={setChuHd} caiDat={caiDatTho} size={boIn.bill.kho} />
+            <ChuHoaDon c={chuHd} setC={setChuHd} caiDat={caiDatTho} size={boIn.bill.kho} boIn={boIn} setBoIn={setBoIn} />
           </fieldset>
 
           {/* Khối Đầu bill */}

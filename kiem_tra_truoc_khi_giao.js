@@ -1185,6 +1185,7 @@ chayBaiThat('cong_cu/thu_THUVIEN1.js');   // THU-VIEN-1: khoá thư viện khôn
 chayBaiThat('cong_cu/thu_CUAMO1.js', MT_SACH);   // THU-VIEN-1: gõ mọi cửa không vé — cửa mở phải có tên trong danh sách; tệp khôi phục chặn trước khi nhận
 chayBaiThat('cong_cu/thu_BANTHAT1.js', MT_SACH);   // BAN-THAT-1: lúc test quầy làm trên bản sao, kho thật không đổi một dòng
 chayBaiThat('cong_cu/thu_BANTHAT2.js', MT_SACH);   // BAN-THAT-2: xoá số liệu thử — đơn, khách được giữ còn nguyên từng dòng, mọi bảng phải được xếp loại
+chayBaiThat('cong_cu/thu_TEMLY2.js', MT_SACH);   // TEM-LY-2: tem dán ly — gọi "Chị Lan", số ly cả đơn, dòng cuối tự cài, tem xấu nhất không tràn khổ
 chayBaiThat('cong_cu/thu_BANMOI1.js');   // BAN-MOI-1: trang mở lâu tự lên bản mới lúc an toàn
 chayBaiThat('cong_cu/thu_CAIDATGON1.js', MT_SACH);   // CAI-DAT-GON-1: trang Cài đặt 8 nhóm, mỗi mục nói đang đặt thế nào; hộ kinh doanh + Linh Mai là mục kín
 chayBaiThat('cong_cu/thu_KHOGON3.js', MT_SACH);   // KHO-GON-3: màn Kho một trang bốn nhóm, mỗi mục một màn, mũi tên lùi đúng một bước; cửa đọc /kho/tom-tat phân vai

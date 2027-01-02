@@ -375,8 +375,8 @@ async function main() {
     const nhom = { [A.code]: 'tra', [C.code]: 'banh', [B.code]: 'banh', [M.code]: 'tra' };
     const cfg = { khong_pha: ['banh'] };
     const tem = IP.dungTem(don, nhom, cfg);
-    k('T1 tem: 2 ly Trà trong combo + 1 ly lẻ = 3 tem; bánh (nhóm không pha) không in; ly trong combo ghi "Trong Combo Trà Bánh"', J(tem.map((t) => [t.ten, t.combo ?? null, t.stt]))
-      === J([['Trà A · THƯỜNG', 'Trong Combo Trà Bánh', '1/2'], ['Trà A · THƯỜNG', 'Trong Combo Trà Bánh', '2/2'], ['Trà A · THƯỜNG', null, '1/1']]), J(tem.map((t) => [t.ten, t.combo, t.stt])));
+    k('T1 tem (số ly đếm cả đơn, TEM-LY-2): 2 ly Trà trong combo + 1 ly lẻ = 3 tem; bánh (nhóm không pha) không in; ly trong combo ghi "Trong Combo Trà Bánh"', J(tem.map((t) => [t.ten, t.combo ?? null, t.stt]))
+      === J([['Trà A · THƯỜNG', 'Trong Combo Trà Bánh', '1/3'], ['Trà A · THƯỜNG', 'Trong Combo Trà Bánh', '2/3'], ['Trà A · THƯỜNG', null, '3/3']]), J(tem.map((t) => [t.ten, t.combo, t.stt])));
     k('T2 mọi ly của combo mang ghi chú của combo + topping của mình', tem[0].ghiChu === 'ít đá' && J(tem[0].topping) === J(['+ Trân châu T']) && tem[2].ghiChu === '', J(tem[0]));
     const don4 = await goi('GET', `/pos/orders/${(await ban([cb(CB1, [c(0, A), c(1, B)], 1, 'mang về')])).order?.id}`);
     k('T2b món đầu của combo là món không in tem (Trà tắt) → ghi chú vẫn tới tem của món sau', IP.dungTem(don4, nhom, { khong_pha: ['tra'] })[0]?.ghiChu === 'mang về', J(IP.dungTem(don4, nhom, { khong_pha: ['tra'] })));

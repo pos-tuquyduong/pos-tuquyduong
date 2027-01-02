@@ -203,8 +203,8 @@ export default function InvoicePrint({
   const [lyBo, setLyBo] = useState(() => new Set());   // in lại: các ly (1..n) KHÔNG in tem
   const lanInLai = inLai ? soLanInLai(hd) : null;   // MỘT công thức "LẦN n" cho mọi tờ, mọi đường (utils/hoaDon.js)
   const tatCa = useMemo(
-    () => dungBoIn(order, settings, { nhomTheoMa, loai: LOAI_IN, inLai, lan: lanInLai }),
-    [order, settings, nhomTheoMa, inLai, lanInLai],
+    () => dungBoIn(order, settings, { nhomTheoMa, loai: LOAI_IN, inLai, lan: lanInLai, kem: hd?.tem }),   // TEM-LY-2: tên gọi + cách nhận do máy chủ dựng
+    [order, settings, nhomTheoMa, inLai, lanInLai, hd],
   );
   const temGoc = tatCa.find((v) => v.loai === 'tem');
   const soTemBan = Math.max(1, Number(boIn.tem.ban) || 1);
