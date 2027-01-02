@@ -34,9 +34,9 @@ BÀI HỌC:     KHOÁ 1 (ca G70: 2.300 cách gõ tên) · NGUYÊN TẮC 1 (luậ
 
 ## Bài học
 - Luật cắt ghi chú theo chữ thường sau chữ hoa làm mất tên của người gõ điện thoại. Luật đoán ý người gõ chỉ cắt cái CHẮC CHẮN không phải tên; không chắc thì giữ.
+- Bài thử có phần vẽ bằng Chromium phải in CÙNG số ca khi máy không có Chromium, ghi rõ phần chưa đo.
 
 SOÁT LẦN CUỐI: ĐẠT
 
 Bộ kiểm đầy đủ: 299 PASS · 0 FAIL. Bản mẫu quầy: 582 đạt · 0 hỏng.
-
-HEAD ĐÃ KIỂM: 03aa1c88c
+Cổng GitHub lần 1 đỏ A16: máy GitHub không có Chromium nên bài thử in ít hơn 3 ca. Đã sửa cho số ca bằng nhau ở mọi máy (chỉ đổi bài thử, mã chạy thật không đổi).

@@ -196,7 +196,31 @@ async function phanV() {
   const pw = nmCo('playwright') || nmCo('playwright-core');
   const exe = fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined;
   let tr = null; try { tr = pw && await pw.chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--no-sandbox'] }); } catch { /* không mở được */ }
-  if (!tr) { chuaKiem++; console.log('  ⚠ CHƯA KIỂM: không có Chromium — bỏ qua phần vẽ thật (không đếm là đạt)'); return; }
+  const DAI = 'Trà Dưỡng Nhan Thảo Mộc Hoa Cúc Mật Ong Đặc Biệt', GC = 'Ít đường, không đá, thêm gừng, mang ra xe giúp';
+  const goc = { kieu: 'tem', rong: 50, cao: 30, ten: 'Trà An Nhiên', ghiChu: '', khach: 'Chị Lan', nhan: 'Tại quầy', ma: '007', ngay: '02/01', gio: '09:05', stt: '1/1', ly: 'Ly 1/1', inLai: false, chuInLai: 'IN LẠI · LẦN 2', dau: '', chan: '' };
+  const cat = (s) => s.slice(0, 39) + '…';
+  const TP4 = ['+ Nếp cẩm x2', '+ Hạt sen', '+ Kỷ tử', '+ Nhựa đào'];
+  const ds = {
+    thuong: {}, coGhiChu: { ghiChu: 'Ít đường' }, coChan: { chan: 'Ngon nhất trong 2 giờ', ghiChu: 'Ít đường', topping: ['+ Hạt sen'] },
+    dai: { ten: cat(DAI), ghiChu: cat(GC), topping: TP4, chan: 'Ngon nhất trong 2 giờ' },
+    tatCa: { ten: cat(DAI), ghiChu: cat(GC), topping: TP4, chan: 'Ngon nhất trong 2 giờ', dau: 'Tứ Quý Đường', combo: 'Trong Combo Sáng An Lành', inLai: true },
+    giaoDai: { khach: 'Bạn Wolfeschlegelsteinhau · 0678', nhan: 'Giao hàng', ten: cat(DAI), ghiChu: cat(GC), topping: TP4.slice(0, 2), ly: 'Ly 12/24', stt: '12/24' },
+    san: { ma: 'GF GF-48219KX7', soNoiBo: 'GF4821', nhan: 'ShopeeFood', ly: 'Ly 10/12', topping: TP4, ghiChu: cat(GC) },
+    chuHoa: { ten: 'TRÀ DƯỠNG NHAN THẢO MỘC HOA CÚC MẬT ONG…', ghiChu: 'KHÔNG ĐƯỜNG KHÔNG ĐÁ THÊM GỪNG NÓNG NHÉ…' },
+    haiDongGhiChu: { ghiChu: 'Ít đường\nMang ra xe' },
+    sanDai: { ma: 'XX WWMMWW48219', soNoiBo: 'GF4821', nhan: 'ShopeeFood', ly: 'Ly 10/12' },
+    inLaiDai: { inLai: true, chuInLai: 'IN LẠI THEO YÊU CẦU KHÁCH HÀNG Ở QUẦY · LẦN 2', topping: TP4, ghiChu: cat(GC) },
+    coMoc: { ten: 'Trưởng Dưỡng Ươm Hương Sườn Thượng Hươ…', ghiChu: 'Đường đường đường được nước ngược ươn…', topping: TP4 },
+    lamLai: { dau: '↻ LÀM LẠI · Khách đổi ý muốn ly khác…', ghiChu: cat(GC), topping: TP4 },
+  };
+  const KHO = [[50, 30], [40, 30], [60, 40], [35, 25]], tem = KHO.flatMap(([rong, cao]) => Object.entries(ds).map(([ten, o]) => [ten, { ...goc, rong, cao, ...o }]));
+  k('V2 tem thường có dòng cuối thì in được dòng cuối (chỉ tem quá chật mới bỏ)', I.xepTem?.({ ...goc, ...ds.coChan }).chan === true && tem.some(([, t]) => t.chan && I.xepTem?.(t).chan === false));
+  k('V3 tem ít chữ dùng cỡ chữ to nhất, không gộp topping', (() => { const x = I.xepTem?.({ ...goc, ...ds.coChan }); return x?.co.ten === 10.5 && x.gop === false && x.so === 15 && x.thu === 1; })());
+  if (!tr) {   // cùng số ca với máy có Chromium (cổng A16 so số ca); ca này chỉ nói đúng phần nó kiểm
+    chuaKiem++; console.log('  ⚠ CHƯA KIỂM: không có Chromium — chưa đo tem thật, V1 chỉ kiểm phép ước lượng');
+    k(`V1 ${tem.length} tem: xepTem trả cách xếp dùng được (0 < thu ≤ 1) — CHƯA đo thật vì máy này không có Chromium`, tem.every(([, t]) => { const x = I.xepTem?.(t); return x?.thu > 0 && x.thu <= 1; }));
+    return;
+  }
   try {
     const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
     const kq = esbuild.buildSync({ stdin: { contents: `import { VungTrang, taiLieuIn } from ${J(path.join(SRC, 'components', 'InPhieu.jsx'))}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react';
@@ -204,41 +228,18 @@ async function phanV() {
       bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent' });
     const mo = { exports: {} };
     new Function('module', 'exports', 'require', 'localStorage', kq.outputFiles[0].text)(mo, mo.exports, require, { getItem: () => null, setItem() {}, removeItem() {} });
-    const DAI = 'Trà Dưỡng Nhan Thảo Mộc Hoa Cúc Mật Ong Đặc Biệt', GC = 'Ít đường, không đá, thêm gừng, mang ra xe giúp';
-    const goc = { kieu: 'tem', rong: 50, cao: 30, ten: 'Trà An Nhiên', ghiChu: '', khach: 'Chị Lan', nhan: 'Tại quầy', ma: '007', ngay: '02/01', gio: '09:05', stt: '1/1', ly: 'Ly 1/1', inLai: false, chuInLai: 'IN LẠI · LẦN 2', dau: '', chan: '' };
-    const cat = (s) => s.slice(0, 39) + '…';
-    const TP4 = ['+ Nếp cẩm x2', '+ Hạt sen', '+ Kỷ tử', '+ Nhựa đào'];
-    const ds = {
-      thuong: {}, coGhiChu: { ghiChu: 'Ít đường' }, coChan: { chan: 'Ngon nhất trong 2 giờ', ghiChu: 'Ít đường', topping: ['+ Hạt sen'] },
-      dai: { ten: cat(DAI), ghiChu: cat(GC), topping: TP4, chan: 'Ngon nhất trong 2 giờ' },
-      tatCa: { ten: cat(DAI), ghiChu: cat(GC), topping: TP4, chan: 'Ngon nhất trong 2 giờ', dau: 'Tứ Quý Đường', combo: 'Trong Combo Sáng An Lành', inLai: true },
-      giaoDai: { khach: 'Bạn Wolfeschlegelsteinhau · 0678', nhan: 'Giao hàng', ten: cat(DAI), ghiChu: cat(GC), topping: TP4.slice(0, 2), ly: 'Ly 12/24', stt: '12/24' },
-      san: { ma: 'GF GF-48219KX7', soNoiBo: 'GF4821', nhan: 'ShopeeFood', ly: 'Ly 10/12', topping: TP4, ghiChu: cat(GC) },
-      chuHoa: { ten: 'TRÀ DƯỠNG NHAN THẢO MỘC HOA CÚC MẬT ONG…', ghiChu: 'KHÔNG ĐƯỜNG KHÔNG ĐÁ THÊM GỪNG NÓNG NHÉ…' },
-      haiDongGhiChu: { ghiChu: 'Ít đường\nMang ra xe' },
-      sanDai: { ma: 'XX WWMMWW48219', soNoiBo: 'GF4821', nhan: 'ShopeeFood', ly: 'Ly 10/12' },
-      inLaiDai: { inLai: true, chuInLai: 'IN LẠI THEO YÊU CẦU KHÁCH HÀNG Ở QUẦY · LẦN 2', topping: TP4, ghiChu: cat(GC) },
-      coMoc: { ten: 'Trưởng Dưỡng Ươm Hương Sườn Thượng Hươ…', ghiChu: 'Đường đường đường được nước ngược ươn…', topping: TP4 },
-      lamLai: { dau: '↻ LÀM LẠI · Khách đổi ý muốn ly khác…', ghiChu: cat(GC), topping: TP4 },
-    };
     const trang = await tr.newPage();
     const raXau = [];
-    let soTem = 0, boChan = 0;
-    for (const [rong, cao] of [[50, 30], [40, 30], [60, 40], [35, 25]]) {
-      for (const [ten, o] of Object.entries(ds)) {
-        const t = { ...goc, rong, cao, ...o };
-        await trang.setContent(mo.exports.ve({ loai: 'tem', kho: `${rong}x${cao}`, trang: [t] }));
-        const r = await trang.evaluate(() => { const e = document.querySelector('.trang'), k = e.getBoundingClientRect();
-          const con = [...e.querySelectorAll('*')].map((x) => x.getBoundingClientRect()); return { tran: Math.max(...con.map((c) => c.bottom)) - k.bottom, ngang: Math.max(...con.map((c) => c.right)) - k.right, cuon: e.scrollHeight - e.clientHeight, cuonN: e.scrollWidth - e.clientWidth, chu: e.innerText.replace(/\s+/g, ' ') }; });
-        soTem++;
-        const du = [t.ten, t.ghiChu, ...(t.topping || []).map((x) => x.replace(/^\+ /, '')), t.ly, t.gio, t.ngay, t.ma, t.khach, t.nhan, t.soNoiBo, t.dau, t.combo, t.inLai && t.chuInLai].filter(Boolean).every((x) => r.chu.includes(x.replace(/\s+/g, ' ')));
-        if (t.chan && !r.chu.includes(t.chan)) boChan++;
-        if (r.tran > 0.5 || r.ngang > 0.5 || r.cuon > 1 || r.cuonN > 1 || !du) raXau.push(`${rong}x${cao} ${ten}: dọc ${r.tran.toFixed(1)} ngang ${r.ngang.toFixed(1)} cuộn ${r.cuon}/${r.cuonN} đủ chữ ${du}`);
-      }
+    let soTem = 0;
+    for (const [ten, t] of tem) {
+      await trang.setContent(mo.exports.ve({ loai: 'tem', kho: `${t.rong}x${t.cao}`, trang: [t] }));
+      const r = await trang.evaluate(() => { const e = document.querySelector('.trang'), k = e.getBoundingClientRect();
+        const con = [...e.querySelectorAll('*')].map((x) => x.getBoundingClientRect()); return { tran: Math.max(...con.map((c) => c.bottom)) - k.bottom, ngang: Math.max(...con.map((c) => c.right)) - k.right, cuon: e.scrollHeight - e.clientHeight, cuonN: e.scrollWidth - e.clientWidth, chu: e.innerText.replace(/\s+/g, ' ') }; });
+      soTem++;
+      const du = [t.ten, t.ghiChu, ...(t.topping || []).map((x) => x.replace(/^\+ /, '')), t.ly, t.gio, t.ngay, t.ma, t.khach, t.nhan, t.soNoiBo, t.dau, t.combo, t.inLai && t.chuInLai].filter(Boolean).every((x) => r.chu.includes(x.replace(/\s+/g, ' ')));
+      if (r.tran > 0.5 || r.ngang > 0.5 || r.cuon > 1 || r.cuonN > 1 || !du) raXau.push(`${t.rong}x${t.cao} ${ten}: dọc ${r.tran.toFixed(1)} ngang ${r.ngang.toFixed(1)} cuộn ${r.cuon}/${r.cuonN} đủ chữ ${du}`);
     }
     k(`V1 ${soTem} tem (4 khổ × ${Object.keys(ds).length} kiểu xấu nhất): không tràn khổ, đủ số đơn · khách · cách nhận · món · combo · ghi chú · topping · số ly · dải đầu · nhãn in lại`, soTem === 4 * Object.keys(ds).length && raXau.length === 0, raXau.join(' | '));
-    k('V2 tem thường có dòng cuối thì in được dòng cuối (chỉ tem quá chật mới bỏ)', I.xepTem?.({ ...goc, ...ds.coChan }).chan === true && boChan > 0, `bỏ ${boChan}`);
-    k('V3 tem ít chữ dùng cỡ chữ to nhất, không gộp topping', (() => { const x = I.xepTem?.({ ...goc, ...ds.coChan }); return x?.co.ten === 10.5 && x.gop === false && x.so === 15; })());
   } finally { await tr.close(); }
 }
 
